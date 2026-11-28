@@ -481,3 +481,11 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
 - wp/REL060: merged main (889a0834) and wp/F8-cycle (**f3e28f1b**), no conflicts. Loader check `line_problems` on
   0.6 = `[]`; `tests/test_rel*.py tests/test_f8_*.py` 498 passed. Full gate on f3e28f1b started 10:37 in detached
   worktree `rel060-gate`, PID 1371687, summary `~/.cache/line06/rel060/gate-f3e28f1b.log`.
+- 2026-11-28 12:10, full gate on f3e28f1b: **FAIL** (miss recorded): 1 failed, 22098 passed, 107 skipped, 3 xfailed
+  (1:32:36). Both defects in `scripts/wheel_data_check.py` (R-WV machinery): ruff E501 at :554 (docstring) and
+  `test_x07a_git_show_separator` at :926 (`git show <rev>:<path>` without the final `--`). The commit-time checks
+  of R-WV/R-FIX ran the named tests, not ruff over the repo nor the X07a scan. Fixed by the orchestrator in
+  **02f7b92b** (two lines, one file; ruff clean; the X07a test plus 5 test_rel files naming the script: 152 passed).
+  Full gate re-run on 02f7b92b from 12:15, worktree `rel060-gate`, summary `~/.cache/line06/rel060/gate-02f7b92b.log`.
+- K3 brief `docs/briefs/LINE06-K3.md` written (1ecc56de): REL051 harvest, 0.6.0, v0.6-envelope-1, RELEASE_PINS
+  pre-ruled as 0.5.1's K3'. Dispatch after the REL060 merge into main.

@@ -9,14 +9,16 @@ Procedure: `.claude/skills/line06/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 Amendment 3. Line acceptance: a v2 revision with store-pinned records solves on the legacy route on all three OSes;
 the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 
-## Position (2026-11-28, ~10:40)
+## Position (2026-11-28, ~12:15)
 
 - **F2** merged (`f1fdda2b`). **X06** merged (`9532829b`). **F8** merged (`2aa6fcc6`, card `ofs-f8-merge` A, executed);
   main pushed at `2aa6fcc6`; local main ahead (docs only).
-- **REL060**: worktree `.claude/worktrees/rel060`, branch `wp/REL060` (local) at **f3e28f1b** = machinery (LINE06-L1,
-  R-TO, R-WV, R-REV, R-FIX all PASS) + main 2aa6fcc6 + wp/F8-cycle d04439c6 (import-cycle fix, per card A it reaches
-  main only through REL060's gate and CI). Loader `[]`; rel+f8 tests 498 passed. Build decisions `docs/REL060_DECISIONS.md`.
+- **REL060**: worktree `.claude/worktrees/rel060`, branch `wp/REL060` (local) at **02f7b92b** = f3e28f1b (machinery
+  LINE06-L1, R-TO, R-WV, R-REV, R-FIX + main 2aa6fcc6 + wp/F8-cycle d04439c6) + a two-line lint fix in
+  `scripts/wheel_data_check.py` (the gate on f3e28f1b FAILED on exactly those two; 22098 passed). Build decisions
+  `docs/REL060_DECISIONS.md`.
 - wp/F8-cycle (worktree f8cyc) is merged into wp/REL060; delete it when wp/REL060 lands.
+- K3 brief ready: `docs/briefs/LINE06-K3.md` (state the HEAD in the dispatch message).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -37,17 +39,17 @@ the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 Parallelism: at most two agents. F2 first; D1 runs beside F2 once the X06 scope card is answered; F8-WO1 can start
 once F2-WO4 is on wp/F2 (F8 branches from wp/F2's head, merges after F2).
 
-## Next action (2026-11-28 ~10:40; NO agent of this session is running)
+## Next action (2026-11-28 ~12:15; NO agent of this session is running)
 
-Running: full gate on f3e28f1b in detached worktree `.claude/worktrees/rel060-gate`, PID 1371687 (started 10:37,
-~1.5 h), summary `~/.cache/line06/rel060/gate-f3e28f1b.log`, full log `~/.cache/line06/rel060/gate-f3e28f1b.full.log`.
-When it ends: log in LINE06_DECISIONS; remove worktree rel060-gate.
+Running: full gate on 02f7b92b in detached worktree `.claude/worktrees/rel060-gate` (started ~12:15, ~1.5 h; find
+the PID with `pgrep -f gate-02f7b92b`), summary `~/.cache/line06/rel060/gate-02f7b92b.log`, full log
+`~/.cache/line06/rel060/gate-02f7b92b.full.log`. When it ends: log in LINE06_DECISIONS; remove worktree rel060-gate.
 - PASS: push wp/REL060 (`git -c credential.helper= -c credential.helper='!gh auth git-credential' push -u origin
-  wp/REL060`), CI waiter (poll every 300 s, memory gh-api-rate-limit), then K3 etc. below while CI runs.
-- FAIL: `grep -nE 'FAILED|ERROR'` the full log, brief a fix.
+  wp/REL060`), CI waiter (poll every 300 s, memory gh-api-rate-limit), then the merge card when CI is green.
+- FAIL: `grep -nE 'FAILED|ERROR|^E[0-9]'` the full log, fix or brief a fix.
 
 1. The REL060 merge card (`ofs-rel060-merge`) comes when the release steps need main, per the rel050 order.
-2. Then K3 per the rel050 skill order (`.claude/skills/rel050/SKILL.md`; `.git/codehealth/briefs/REL050-K3.md`), J,
+2. Then K3 (brief `docs/briefs/LINE06-K3.md`, opus-engineer) per the rel050 skill order (`.claude/skills/rel050/SKILL.md`; `.git/codehealth/briefs/REL050-K3.md`), J,
    C, RC steps 1-17 (items WHEEL-F2, F2-THREE-OS at step 17), verdict, step 18, message 1 (no claim-set change;
    predicted lapses V17 carry, V14 (b): note §9), dry run, dispatch, PyPI (each the user's card).
 3. OpenFlowsheet code-health backlog (session code_health declined them as not tool defects): F8 debt (platform_refs
