@@ -425,13 +425,14 @@ def _alpha_tests_with(pairs: tuple[tuple[str, str], ...]) -> str:
 
 #: Every release's pin pairs in release order (RP §7.2, RP.S04): 0.2.0's, 0.3.0's, then each later
 #: release's, as `test_m07_v0_2_gate.py` declares them (0.4.0's appended at 0.4.0's K3, 0.5.0's at
-#: 0.5.0's K3, 0.5.1's at 0.5.1's K3').
+#: 0.5.0's K3, 0.5.1's at 0.5.1's K3', 0.6.0's at 0.6.0's K3).
 RELEASE_PINS = (
     m07.A10_PINS_0_2_0
     + m07.A10_PINS_0_3_0
     + m07.A10_PINS_0_4_0
     + m07.A10_PINS_0_5_0
     + m07.A10_PINS_0_5_1
+    + m07.A10_PINS_0_6_0
 )
 
 
@@ -466,6 +467,7 @@ def test_a04_the_committed_test_holds_and_a_swap_fails() -> None:
         + m07.A10_PINS_0_4_0
         + m07.A10_PINS_0_5_0
         + m07.A10_PINS_0_5_1
+        + m07.A10_PINS_0_6_0
     )
     assert not _a31_b_holds(_alpha_tests_with(swapped))
     assert not _a31_b_holds(_alpha_tests_with(tagged + m07.A10_PINS_0_2_0 + m07.A10_PINS_0_3_0))
@@ -473,6 +475,8 @@ def test_a04_the_committed_test_holds_and_a_swap_fails() -> None:
     assert not _a31_b_holds(_alpha_tests_with(pre_0_5))
     pre_0_5_1 = pre_0_5 + m07.A10_PINS_0_5_0
     assert not _a31_b_holds(_alpha_tests_with(pre_0_5_1))
+    pre_0_6_0 = pre_0_5_1 + m07.A10_PINS_0_5_1
+    assert not _a31_b_holds(_alpha_tests_with(pre_0_6_0))
 
 
 def test_a04_the_pairs_undo_a_0_3_0_pin() -> None:
