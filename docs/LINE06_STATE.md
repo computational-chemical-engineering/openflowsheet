@@ -42,8 +42,7 @@ J PASS: **J = 2eef9baf**, **C = c9380cac** (pushed as `rc/c9380ca`; wp/REL060 pu
   items at C, waits on CI push run 46178787013 and `release_rc` dispatch 46178795650, writes the RC records and
   the lapse report under `evidence/REL060/c9380cac.../`, commits in worktree rel060. Judge on the brief; then the
   verdict pass (RP §9.2 step 3; precedent `.git/codehealth/briefs/REL051-verdict.md`), then ledger/H, step 18.
-- **Local full gate at C**, detached worktree `rel060-gate` (background shell; after a reset `pgrep -f gate-c9380cac`),
-  summary `~/.cache/line06/rel060/gate-c9380cac.log`. When it ends: log; remove the worktree.
+- Local full gate at C: **PASS** 21:36 (22116 passed; worktree removed).
 If this session reset: ListAgents; if the RC agent is gone, read wp/REL060's log for its commits.
 
 Then verdict, step 18, message 1 (no claim-set change;

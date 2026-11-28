@@ -517,3 +517,5 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
   (`gh workflow run ci.yml --ref rc/c9380ca -f release_rc=true`) run 46178795650. wp/REL060 pushed at 02239230.
   Local full gate at C in detached worktree `rel060-gate` (0 lines clean), summary
   `~/.cache/line06/rel060/gate-c9380cac.log`. RC work order `docs/briefs/LINE06-RC.md` to opus-engineer (RC tree rc-c-060).
+- 2026-11-28 21:36 local full gate at **C c9380cac PASS**: 22116 passed, 107 skipped, 226 deselected, 3 xfailed
+  (1:35:24); tree clean after; worktree rel060-gate removed. RC job (opus-engineer) still running.
