@@ -9,16 +9,12 @@ Procedure: `.claude/skills/line06/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 Amendment 3. Line acceptance: a v2 revision with store-pinned records solves on the legacy route on all three OSes;
 the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 
-## Position (2026-11-28, ~12:15)
+## Position (2026-11-28, ~16:05)
 
-- **F2** merged (`f1fdda2b`). **X06** merged (`9532829b`). **F8** merged (`2aa6fcc6`, card `ofs-f8-merge` A, executed);
-  main pushed at `2aa6fcc6`; local main ahead (docs only).
-- **REL060**: worktree `.claude/worktrees/rel060`, branch `wp/REL060` (local) at **02f7b92b** = f3e28f1b (machinery
-  LINE06-L1, R-TO, R-WV, R-REV, R-FIX + main 2aa6fcc6 + wp/F8-cycle d04439c6) + a two-line lint fix in
-  `scripts/wheel_data_check.py` (the gate on f3e28f1b FAILED on exactly those two; 22098 passed). Build decisions
-  `docs/REL060_DECISIONS.md`.
-- wp/F8-cycle (worktree f8cyc) is merged into wp/REL060; delete it when wp/REL060 lands.
-- K3 brief ready: `docs/briefs/LINE06-K3.md` (state the HEAD in the dispatch message).
+- **F2**, **X06**, **F8** merged. **wp/REL060 merged** into main as **46da5cac** (card `ofs-rel060-merge` A,
+  executed); F0 PASS; main pushed at 46da5cac. wp/F8-cycle and its worktree deleted.
+- **REL060**: worktree `.claude/worktrees/rel060`, branch `wp/REL060` at 46da5cac (= main). Build decisions
+  `docs/REL060_DECISIONS.md`. Release order from here: K3 -> J -> C -> RC steps 1-17 -> verdict -> ledger/H -> step 18.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -39,20 +35,17 @@ the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 Parallelism: at most two agents. F2 first; D1 runs beside F2 once the X06 scope card is answered; F8-WO1 can start
 once F2-WO4 is on wp/F2 (F8 branches from wp/F2's head, merges after F2).
 
-## Next action (2026-11-28 ~15:20; NO agent of this session is running)
+## Next action (2026-11-28 ~16:05)
 
-Gate on 02f7b92b **PASS** (22099 passed, 1:31:14); worktree rel060-gate removed; wp/REL060 pushed at 02f7b92b
-13:45. CI 46146105239 **green** at 02f7b92b (all four check legs, identity, codehealth; Site success), 15:19.
-Waiting: card `ofs-rel060-merge`, sent to hub 15:20 (open). On hub's ring: verify A, merge, F0, push main, write
-`executed`, then dispatch K3. Card action texts:
-  A: "Merge wp/REL060 at 02f7b92b into main with a merge commit; run F0 on the merge commit and push main only if F0
-  passes and main's commits since the merge base touch no src, tests or schemas; otherwise push nothing."
-  B: "Do not merge wp/REL060 now; nothing is pushed."
+Running: **K3** (opus-engineer, background agent of this session), brief `docs/briefs/LINE06-K3.md`, in worktree
+rel060 from 46da5cac. When it reports: check `git -C .claude/worktrees/rel060 status` and ListAgents; judge on the
+brief's acceptance (two commits, the named tests, F0 PASS, P1/P3/P4/P6, failing ids classed (a)/(b)); log it; push
+wp/REL060 for CI only if CI must judge it (memory push-only-when-ci-must-judge); then J per the rel050 skill order
+(brief `.git/codehealth/briefs/REL050-J.md` as the precedent, write `docs/briefs/LINE06-J.md`).
+If this session reset while K3 ran: ListAgents; if the agent is gone, read wp/REL060's log for its commits.
 
-1. The REL060 merge card (`ofs-rel060-merge`): open, above.
-2. Then K3 (brief `docs/briefs/LINE06-K3.md`, opus-engineer) per the rel050 skill order (`.claude/skills/rel050/SKILL.md`; `.git/codehealth/briefs/REL050-K3.md`), J,
-   C, RC steps 1-17 (items WHEEL-F2, F2-THREE-OS at step 17), verdict, step 18, message 1 (no claim-set change;
-   predicted lapses V17 carry, V14 (b): note §9), dry run, dispatch, PyPI (each the user's card).
+Then J, C, RC steps 1-17 (items WHEEL-F2, F2-THREE-OS at step 17), verdict, step 18, message 1 (no claim-set change;
+predicted lapses V17 carry, V14 (b): note §9), dry run, dispatch, PyPI (each the user's card).
 3. OpenFlowsheet code-health backlog (session code_health declined them as not tool defects): F8 debt (platform_refs
    23, bundle_v2 9); F2 `application/validation.py` large_file (nloc 1003); S2 `reproduce` AttributeError on a named
    bundle; `render_error` without code prefix; REL060 review notes N-2..N-5 (`docs/reviews/REL060-machinery.md`).

@@ -494,3 +494,8 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
 - 2026-11-28 15:19 **REL060 CI green at 02f7b92b** (run 46146105239: check on ubuntu-latest, ubuntu-24.04-arm,
   macos-latest, windows-latest, default-install, identity, codehealth `success`; Site 46146105242 success).
   DECISION-REQUEST `ofs-rel060-merge` sent to hub with the A/B texts of LINE06_STATE (A recommended).
+- 2026-11-28 ~16:05 Card `ofs-rel060-merge` choice A **VERIFIED** (signed 2026-11-28T15:53:36Z, key 032ee0a5ae620a90).
+  main's commits since the merge base 2aa6fcc6: docs only (LINE06 state, log, K3 brief). Merged wp/REL060 at 02f7b92b
+  as **46da5cac** (merge commit); F0 PASS (M1 50/50 ... M9 42/42); main pushed 2aa6fcc6..46da5cac; `executed`
+  written (card v3). Worktree f8cyc removed, wp/F8-cycle deleted (local only, never pushed). wp/REL060 fast-forwarded
+  to 46da5cac. K3 dispatched (opus-engineer, brief `docs/briefs/LINE06-K3.md`, HEAD 46da5cac).
