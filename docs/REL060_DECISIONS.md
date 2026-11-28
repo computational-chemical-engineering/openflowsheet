@@ -41,3 +41,25 @@ alternative and how to reverse it. The design authority is `docs/briefs/REL060-l
   Reversible by dropping `=N` from `release/lines/0.6.json` (the parser keeps the old form).
 - **DECISION R-FIX-4 (N-1): controls for a push run not `completed` (fails exactly `legs.push_run`) and control (d)
   asserts `== {"legs.cases"}`.** Tests only. F-3 and N-1 share one commit (one test file).
+
+## LINE06-K3 (2026-11-28): harvest `edbfde65`, K3 `92e1b20b43a011b5961b135d2b7c1ebfc80fd5d0`
+
+- Harvest (RP §5.2): REL051's manifest (`ee934680…`) has 3 limitations and 0 non-pass checks; all 3 classed P in
+  REL050's rows' form (no scientific judgement needed). `HARVEST_EXCLUDED = ("evidence/REL060/",)`. `HARVEST_SIZE`
+  (111, 1188, 154) -> (112, 1191, 154), measured. Matrix 1342 -> 1345 items, P 841 -> 844; `--check` 0 problems.
+  `evidence/REL060/` does not exist.
+- K3: 0.6.0 in `pyproject.toml`, `__init__.py`, the two project_summary fixtures, `test_m06_w27_coverage.py`;
+  envelope `v0.6-envelope-1` / `0.6.0` plus one header line; `ENVELOPE_ID`; `A10_PINS_0_6_0` (test_m07 sum and
+  docstring, test_m07a loop, test_v03 `RELEASE_PINS`, swap control and a `pre_0_6_0` control). `RELEASED` in
+  `test_v02_main_version.py` already holds 0.5.1; 0.6.0 enters after the tag, so nothing there at K3.
+  `tests/fixtures/x06/pre_x06_policy_surface.json` keeps `0.6.0.dev0`: a snapshot taken at `aa5822ac`, and its test
+  substitutes `__version__`.
+- **DECISION K3-README: the status row's "New in 0.6.0" clause names F2 (material model, v2 specification and
+  revision, lowered to the same solve), F8 WO1-WO3 as the bundle v2 format "no solve writes it yet" (WO6 wiring is
+  0.7; `bundle_v2` is reached only by the CLI reader), X06's four capabilities, and "job resume is not in 0.6.0".**
+  Evidence classes (F8-WO4) and per-platform records (WO5 has no real record yet) are left out. Alternative: a bare
+  "Released in 0.6.0" row without a clause. Reversible by editing the README row (docs only, a D2.4 path: before C).
+- Tests (K3 brief set plus the surface suites `test_t07_*`, `test_m07a_surface_chain`): 4284 passed, 73 skipped at
+  the harvest and again at K3; no failure at K3. F0 at K3: PASS (M1 50/50 ... M9 42/42). Ruff check and format clean.
+- Preconditions at K3: P1 all 28 packages have a `tested` manifest at an ancestor of K3; P3 36 of 36 required ADRs
+  Accepted; P4 `RP.L01-L11: PASS`; P6 `ref-x86-64`.
