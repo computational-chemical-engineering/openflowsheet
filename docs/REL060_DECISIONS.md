@@ -94,3 +94,50 @@ alternative and how to reverse it. The design authority is `docs/briefs/REL060-l
   `git diff --name-only K3 C`: 42 m05 records, 12 journey files, 1 docs file (this log, before this entry).
 - Load at the samples: 0.35 to 1.31 (1-min). No stop. Run worktrees removed; outputs kept in
   `~/.cache/line06/rel060-cut/`.
+
+## 2026-11-28: the RC job at C (build lane, work order LINE06-RC); STOP: step 14 and E01-G6-nlp fail
+
+- Host SMM-TR09, kernel 6.12.86+deb13-amd64 at every start. RC tree `git worktree add --detach
+  .claude/worktrees/rc-c-060 c9380cac`; `git status --porcelain --ignored` 0 lines at 2026-11-28T20:01:53+01:00. W27
+  tarball SHA-256 `6d42c02fdc7e8e4c81c861d77fd5b546198a2bfd7d9c87212c97149e50ea4526` (= the registered `6d42c02f…4526`).
+  gh 2.105.0 (`/usr/bin/gh`, has `--json attempt`).
+- Drivers `~/.cache/line06/rel060-cut/bin/rc_local.sh` and `rc_items.sh` (logs `~/.cache/line06/rel060-cut/logs/rc-*`,
+  runner work `~/.cache/line06/rel060-cut/rc/`): `release_rc.py local --line 0.6` by `$R/.venv/bin/python -B` with
+  `PYTHONPATH=src`, inputs as the work order, `--ci-run 46178795650`. A `2,6,7,8,9,11,13` 19:02-19:17Z exit 0; B `12,10`
+  19:17-20:24Z exit 0; C `14,15,16` 20:24-20:36Z exit 1 (`record-step14`); after CI: `step1` exit 0, `ci` exit 0 (14
+  artifacts, 13 job logs), D `local --steps 17` 21:44-21:48Z exit 1 (`step17-items`).
+- DECISION: step 17 in its own `local --steps 17` after step 1 and `ci`, not inside C. F2-THREE-OS reads step 1's
+  record and needs the push run completed; `local` builds cpvenv and venv-lca as RP names them. Alternative: `items`
+  by hand with `local`'s argv. Reversible by: re-running step 17 that way.
+- DECISION: the heavy-start wait is "1-min load < 12, at most 60 min" (0.5.1's was < 8, 2 h), since the orchestrator's
+  gate ran beside this job and the rule bounds this job's threads, not the host's. No invocation waited.
+- Records (pass/total): 1 4/4 (push 46178787013 `success`, attempt 1); 2 3/3; 6 7/7; 7 12/12; 8 18/18 (c_13 to c_1 as
+  registered, G16-b 40/40); 9 "A30 PASS" (381 objects, 8 distributions, closure 150); 10 2/2 (77 certificates, 0
+  violations); 11 3/3 (`differing_members` []); 12 6/6 and `r375.audit` 1/1; 13 3/3 (11943 claims); **14 4/5 FAIL**;
+  15 3/3 (carried, ACCEPT, bitwise); 16 4/4. Steps 14 and 15: `host_platform` = `record_platform` =
+  `Linux-6.12.86+deb13-amd64-x86_64-with-glibc2.41`.
+- Items: WHEEL-F2 pass (wheel.built, f2.inputs, f2.probes, f2.v2_runs_as_v1, f2.r0_registered, f2.refusal);
+  F2-THREE-OS pass (legs.push_run, junit, cases 56 and 1 on x86_64/aarch64/Windows-X64/macOS-ARM64, passed, same_set);
+  E01-A48, S07-F8, MR12-coolprop, MR12-lca, E01-G5-lca, WHEEL-DATA, WHEEL-F1-F3, PTC-R1 pass; **E01-G6-nlp fail**.
+- **Stop (RP §12): step 14 `a60.w24.nlp_tier_and_inventory` and item E01-G6-nlp fail with one cause.** Both run
+  `scripts/m03_nlp_check.sh`: its `pytest -m nlp` passes (215; 27 for the item), then `m03_ipopt_inventory.py --env
+  .venv-nlp --check` prints `--check FAILED: …/benchmarks/m03/ipopt-inventory-x86_64.json differs in workload` (exit 1);
+  the trsp-exe check passes. Diagnosis (one re-take to scratch from the runner's clean nlp-wt at C, not a step
+  re-run): the only difference is `workload.{nlp-first,project-first}.skipped_modules`, which now also lists
+  `openflowsheet.application.bindings.mcp_http` (added by X06-WO1 4e1116eb, 2026-11-26); the committed inventory was
+  last taken 2026-10-17 (33b03b63). Deterministic, not load. A fix touches `benchmarks/` (D2.4), so a new C; not chosen
+  here.
+- CI at C: push run 46178787013 `success` (attempt 1; check on 4 OS, default-install, identity, codehealth);
+  dispatch 46178795650 `success` (attempt 1). `ci/job-logs/identity.log` by `gh api --allow-escape-sequences
+  .../actions/jobs/141127617746/logs` (28331 bytes, raw form; "G05: R0 structural identity equal across 4 platforms").
+- `records` (131 cited: REL051's 126 + WHEEL-F2's and F2-THREE-OS's record and log + `F2-THREE-OS/junit-cases.json`;
+  `tools/cited.txt` 0924a45f…; 6 gzip) exit 0. `rc/records.json` 31927216e78a95652a52bd39dda8975ee06d4fae9b2b0d510b192c5e28d95cae;
+  `docs/REL060-rc-record.md` fdf66667d1124f03f48a236718be6cd93d2a92f4561272a41d89db76f60f6443 (71 rows, 2 FAIL);
+  `release/rc-trees/<C>.json` 55c91c2f7823e8a63860de34e4ebe036e7c6d04c85fa3fd284d98e5e1fff3af9 (exit 0);
+  `acceptance-lapses.txt` 3ccb31c21bdf2d171805b1de7a6f13df9df3bfc39abeff94debce8fcd9c4a6e3 (`--lapses` exit 0, stderr
+  empty; stdout committed as the file). Commits 74e4bf96, 0d01e5d6, 7ae666b6. No D2.4 path after C.
+- Lapse report: 5 stand (X31 (c), Claim set, M02 N1, M03 N1, coolprop and lca licences), 2 lapsed (V14 (b) on 93
+  `src/` paths; V17 carry `extract:links; extract:served_digest`), 0 unsupported; verbatim in the file.
+- Peak 1-min load 19.23 at 19:36Z (invocation B, G11's pool beside the orchestrator's gate and other sessions); during
+  step 1/ci/items 1.26. Artifacts (`<rc>`) copied to `rel060`'s `evidence/REL060/<C>/artifacts/rc/` (git-ignored, `diff
+  -rq` equal) before `rc-c-060`, `nlp-wt` and `idaes-wt` were removed. `~/.cache/line06/rel060-cut/` kept.
