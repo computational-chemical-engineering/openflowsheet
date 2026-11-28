@@ -506,3 +506,14 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
   PASS; P6 ref-x86-64. Engineer's DECISION K3-README accepted: "New in 0.6.0" says bundle v2 "no solve writes it
   yet" (orchestrator check: solve paths call run.bundle.write_bundle (v1) only; ADR 0067 puts WO6 wiring in 0.7).
   Not pushed (CI judges C). J brief `docs/briefs/LINE06-J.md` written; J dispatched (opus-engineer).
+- 2026-11-28 ~19:55 **LINE06-J PASS** (opus-engineer, Opus, ~103k): **J = 2eef9bafe986d10f21e4da61fb3ba266c4c614a0** (42
+  m05 record files), **C = c9380cacf9e44f5ccb97688d7bd3a3d24473dd0f** (journey record, 12 files), log 02239230. Proofs
+  all PASS with counts equal to 0.5.1's (five G10 platform=0 other=0 environment=equal; REAL version=0 other=0
+  environment=equal, 2011 s; IDAES byte-identical). REPLAY PASS; journey 4557 s, refined, T* 653.1500351610193; 71/10794
+  leaves differ from 0.5.1's record, allowed classes only, every number bitwise; check ACCEPT; replay bitwise both
+  PYTHONPATH forms; journey_carry carried. Orchestrator spot-check: `git diff --name-only K3 C` = 42 m05 records, 12
+  journey files, 1 docs file; the record's decision values equal 0.5.1's (653.15, 653.1500351610193, 673.15).
+- C pushed alone as `rc/c9380ca` (RP §6.2, A-4): push run 46178787013; `release_rc` dispatch
+  (`gh workflow run ci.yml --ref rc/c9380ca -f release_rc=true`) run 46178795650. wp/REL060 pushed at 02239230.
+  Local full gate at C in detached worktree `rel060-gate` (0 lines clean), summary
+  `~/.cache/line06/rel060/gate-c9380cac.log`. RC work order `docs/briefs/LINE06-RC.md` to opus-engineer (RC tree rc-c-060).
