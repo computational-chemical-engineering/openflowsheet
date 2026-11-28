@@ -141,3 +141,50 @@ alternative and how to reverse it. The design authority is `docs/briefs/REL060-l
 - Peak 1-min load 19.23 at 19:36Z (invocation B, G11's pool beside the orchestrator's gate and other sessions); during
   step 1/ci/items 1.26. Artifacts (`<rc>`) copied to `rel060`'s `evidence/REL060/<C>/artifacts/rc/` (git-ignored, `diff
   -rq` equal) before `rc-c-060`, `nlp-wt` and `idaes-wt` were removed. `~/.cache/line06/rel060-cut/` kept.
+
+## 2026-11-29: J' and C' (build lane, work order LINE06-J2): J' `412dd30b41bcacb1b90b7fa7294b32cff0347d2f`, proposed C' `139a20e774ee45c506a7577414f01231e12b5b42`
+
+- Host SMM-TR09, kernel 6.12.86+deb13-amd64 at every start; `t08_rc.machine_class()` `ref-x86-64`. Drivers
+  `~/.cache/line06/rel060-cut2/bin/` (the J drivers retargeted, plus `nlp_check*.sh`, `precond.py`, `vs_j.sh`,
+  `compare.sh`, `classify.py`); logs `~/.cache/line06/rel060-cut2/logs/`.
+- Preconditions at K3' `8583730c` (measured, nothing changed): P1 28/28 packages with a `tested`/`reviewed` manifest
+  at an ancestor; P3 36/36 required ADRs Accepted; P4 `RP.L01-L11: PASS`; P6 `ref-x86-64`.
+- **Premise correction: the committed G10/REAL/IDAES records at K3' are K3's, not J's.** K3' descends from f1d3e40f,
+  not from J 2eef9baf, so the five G10 coupling records carry `openflowsheet_version` `0.6.0.dev0` (read from the
+  files); sidecars `SMM-TR09`; IDAES platform `Linux-6.12.86+deb13-amd64-x86_64-with-glibc2.41`. The proofs therefore
+  used `--old-version 0.6.0.dev0` as J did, and G10 shows `version` 4/7/4/3/4 (not 0); REAL `version=0`.
+- Step 14's line (`env -i HOME PATH LANG bash scripts/m03_nlp_check.sh .venv-nlp .reference-downloads/m03-ipopt --
+  -o junit_family=xunit1 --junitxml=… --basetemp=… <the 20 mark.nlp modules>`), each time in its own clean detached
+  tree (0 lines), junit and basetemp outside it. **At K3': exit 1**: both inventory `--check` passed (the stop's
+  cure holds), but `pytest -m nlp` 5 failed, 210 passed: `test_m05_g10_replay` x5, the `0.6.0.dev0` vs `0.6.0`
+  version cascade that J' cures (as at K3). **At J': exit 0**, `pytest -m nlp` 215 passed, both inventory checks
+  passed, `=== m03_nlp_check.sh: PASSED ===` (213 s).
+- DECISION: the step-14 line ran in a second clean tree (`rc-k3-060b-nlp`, later `rc-j-060b-nlp`) instead of the
+  re-take tree, so the re-take tree stayed clean (RP §7.1) and pytest's caches never entered it; the RC runner
+  likewise uses its own clean nlp tree. Alternative: run it in `rc-k3-060b` after the re-takes. Reversible by
+  re-running the line there.
+- Re-takes from clean `rc-k3-060b` at K3' (0 lines, 2026-11-28T23:02:00+01:00, load 0.54): five G10 4-7 s, IDAES 7 s,
+  REAL 2011 s (DECISION_STABLE, T* 653.1500351610193, run_cold 32), all exit 0, file sets equal (51 files).
+- Proofs, counts equal to J's: TR-E2 41/146/20, TR-E2-FAR 79/320/35, TR-E2-FD 70/215/20, LOOP-R 91/285/26, LOOP-S
+  37/124/20 (changed-digests/digest/timing; path=0 platform=0 other=0 environment=equal host=0); REAL PASS
+  changed-digests=5 digest=9 timing=528 path=0 version=0 platform=0 other=0 environment=equal host=0; IDAES PASS
+  differing= platform=0 inputs=0 other=0 (byte-identical, not changed). Cross-check against J's records (2eef9baf,
+  no relabel): all six PASS with version=0 platform=0 other=0; IDAES byte-identical to J's.
+- **J' = 412dd30b41bcacb1b90b7fa7294b32cff0347d2f** (the same 42 paths as J's commit, on e38542ce). At J':
+  `-m nlp test_m05_g10_replay` 5 passed; REAL `--replay` REPLAY PASS differences=0 (6 s); retake and journey-record
+  tests 193 passed, 6 deselected.
+- Journey from clean `rc-j-060b` at J' (0 lines, 23:36:33), PYTHONPATH=src: exit 0, 4562 s, refined, R0 INDIFFERENT,
+  R1 DECIDED, R2 SURROGATE_NOT_PROMOTABLE, R3 DECISION_STABLE, T* 653.1500351610193 (BOUND_LOWER), J*
+  0.4524965242483627 mol/s; walls R0 4.54, R1 2141.7, R3 2011.7, R3 re-solve 401.7, journey 4559.7 s.
+- **C' (proposed) = 139a20e774ee45c506a7577414f01231e12b5b42**, 12 files, file set equal to J's and 0.5.1's records.
+  journey.json against J's (2eef9baf, read from c9380cac) and against 0.5.1's (6cf18bb1): 71 of 10794 leaves each,
+  all in allowed classes (wall_s 27; digests and `m05_record` 43, i.e. J's 39 + 4 counted by key; `commit` 1); no
+  other leaf; every number bitwise. Other files: coupling 34/34/34/30, m05 experiments 48/144, m05 study 15/446,
+  ledger, store and environment 0; journey experiments 58/174 vs J, 148/228 vs 0.5.1; both experiment stores
+  NORM-EQUAL against both. journey.md differs only in digests and walls.
+- At C' in clean `rc-c-060b` (0 lines, 00:53:28): `check` ACCEPT; replay bitwise 26 s (PYTHONPATH=src) and 26 s
+  (src:<nlp-test-tools>, step 15's line), tree clean after; OMP_NUM_THREADS=2 exit 2 (refused, as designed);
+  `journey_carry(J', C')` carried, differs=(); `tests/test_m07_journey_record.py` 124 passed, 7 deselected.
+  `git diff --name-only K3' C'`: 42 m05 records, 12 journey files, 1 docs file (this log, before this entry).
+- Load (1-min) 0.54 to 3.74 at the samples. No stop. Run worktrees removed; outputs kept in
+  `~/.cache/line06/rel060-cut2/`.
