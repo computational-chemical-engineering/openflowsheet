@@ -499,3 +499,10 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
   as **46da5cac** (merge commit); F0 PASS (M1 50/50 ... M9 42/42); main pushed 2aa6fcc6..46da5cac; `executed`
   written (card v3). Worktree f8cyc removed, wp/F8-cycle deleted (local only, never pushed). wp/REL060 fast-forwarded
   to 46da5cac. K3 dispatched (opus-engineer, brief `docs/briefs/LINE06-K3.md`, HEAD 46da5cac).
+- 2026-11-28 ~17:10 **LINE06-K3 PASS** (opus-engineer, Opus, ~131k): harvest edbfde65 (REL051 manifest: 3 limitations,
+  all P; HARVEST_SIZE (111,1188,154) -> (112,1191,154); matrix 1342 -> 1345; --check 0), **K3 = 92e1b20b43a011b5961b135d2b7c1ebfc80fd5d0**
+  (0.6.0, v0.6-envelope-1, A10_PINS_0_6_0, RELEASE_PINS with a pre_0_6_0 control), log f1d3e40f. Tests 4284 passed
+  0 failed at both commits (serial); F0 PASS at K3; P1 28/28 tested at ancestors; P3 36/36 Accepted; P4 RP.L01-L11
+  PASS; P6 ref-x86-64. Engineer's DECISION K3-README accepted: "New in 0.6.0" says bundle v2 "no solve writes it
+  yet" (orchestrator check: solve paths call run.bundle.write_bundle (v1) only; ADR 0067 puts WO6 wiring in 0.7).
+  Not pushed (CI judges C). J brief `docs/briefs/LINE06-J.md` written; J dispatched (opus-engineer).

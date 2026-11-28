@@ -35,16 +35,18 @@ the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 Parallelism: at most two agents. F2 first; D1 runs beside F2 once the X06 scope card is answered; F8-WO1 can start
 once F2-WO4 is on wp/F2 (F8 branches from wp/F2's head, merges after F2).
 
-## Next action (2026-11-28 ~16:05)
+## Next action (2026-11-28 ~17:10)
 
-Running: **K3** (opus-engineer, background agent of this session), brief `docs/briefs/LINE06-K3.md`, in worktree
-rel060 from 46da5cac. When it reports: check `git -C .claude/worktrees/rel060 status` and ListAgents; judge on the
-brief's acceptance (two commits, the named tests, F0 PASS, P1/P3/P4/P6, failing ids classed (a)/(b)); log it; push
-wp/REL060 for CI only if CI must judge it (memory push-only-when-ci-must-judge); then J per the rel050 skill order
-(brief `.git/codehealth/briefs/REL050-J.md` as the precedent, write `docs/briefs/LINE06-J.md`).
-If this session reset while K3 ran: ListAgents; if the agent is gone, read wp/REL060's log for its commits.
+K3 PASS: **K3 = 92e1b20b** (wp/REL060 HEAD f1d3e40f, not pushed). Running: **J** (opus-engineer, background agent of
+this session), brief `docs/briefs/LINE06-J.md`: re-takes at K3 in run tree `rc-k3-060`, commit J, journey at J (~75
+min), the record commit = proposed C. Outputs `~/.cache/line06/rel060-cut/`. When it reports: `git -C
+.claude/worktrees/rel060 status`, ListAgents, `git worktree list` (run trees removed); judge on the brief (proofs PASS,
+REPLAY PASS, check ACCEPT, replay bitwise, only allowed leaf classes differ, `git diff --name-only K3 C` = m05
+records, IDAES, journey files); then push C as `rc/<C8>` and wp/REL060 (rel050 precedent, RP §6.2, A-4) and the RC
+job per the rel050 order (brief precedent `.git/codehealth/briefs/REL050-RC.md`).
+If this session reset while J ran: ListAgents; if the agent is gone, read wp/REL060's log for its commits.
 
-Then J, C, RC steps 1-17 (items WHEEL-F2, F2-THREE-OS at step 17), verdict, step 18, message 1 (no claim-set change;
+Then RC steps 1-17 (items WHEEL-F2, F2-THREE-OS at step 17), verdict, step 18, message 1 (no claim-set change;
 predicted lapses V17 carry, V14 (b): note §9), dry run, dispatch, PyPI (each the user's card).
 3. OpenFlowsheet code-health backlog (session code_health declined them as not tool defects): F8 debt (platform_refs
    23, bundle_v2 9); F2 `application/validation.py` large_file (nloc 1003); S2 `reproduce` AttributeError on a named
