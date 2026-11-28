@@ -94,13 +94,13 @@
    "purge": "none",
    "splitter": "none"
   },
-  "coupling_record_sha256": "f3bfc93227c04d016f2134e1a7dce16a7e4784098e5a7aeaed33a03b4368ce11",
+  "coupling_record_sha256": "943bafa3a2815cdc027556e88254f6797940b3c174b7e8ddc12be5d59345bd58",
   "experiments": {
    "executions": 4,
    "store_hits": 0
   },
   "limitations": [],
-  "wall_s": 168.07560382038355
+  "wall_s": 168.2786508873105
  },
  "stage_a": {
   "executed": false,
@@ -502,7 +502,7 @@
       "purge": "none",
       "splitter": "none"
      },
-     "coupling_record_sha256": "3b89c03cc7706591c7de9f7c08caf12081ac8f74f92eccf768db90d84eac9652",
+     "coupling_record_sha256": "04712b84fd1a144ea3f2961bf5b7ae1671b72a7bb4511153be872993494af1a7",
      "experiments": {
       "executions": 4,
       "store_hits": 0
@@ -510,7 +510,7 @@
      "limitations": [
       "extrapolated"
      ],
-     "wall_s": 402.10388923063874
+     "wall_s": 399.21639804169536
     },
     {
      "check_id": "cand-C1-poll-preheater.T_spec-minus",
@@ -539,13 +539,13 @@
       "purge": "none",
       "splitter": "none"
      },
-     "coupling_record_sha256": "8690089c70beb84b22650b326599acbd27a40c37bb6d972ed1d5f0cc64b62b34",
+     "coupling_record_sha256": "f587a063c48cf7373208519de08a96c323d9fbf64e17ae570430d81b0eedaca6",
      "experiments": {
       "executions": 4,
       "store_hits": 0
      },
      "limitations": [],
-     "wall_s": 402.7836151830852
+     "wall_s": 400.8084482960403
     },
     {
      "check_id": "cand-C1-poll-preheater.T_spec-plus",
@@ -574,13 +574,13 @@
       "purge": "none",
       "splitter": "none"
      },
-     "coupling_record_sha256": "d297f9ada4190702d43bd034dbbf278119bd698c81695290220b1df2f17d7c99",
+     "coupling_record_sha256": "527c8daca92c8659635485e7ab010652a5dff2db5b87708640df8cc95ae1cb87",
      "experiments": {
       "executions": 4,
       "store_hits": 0
      },
      "limitations": [],
-     "wall_s": 402.5457708723843
+     "wall_s": 399.3671786375344
     }
    ]
   }
@@ -706,29 +706,29 @@
  },
  "artifacts": {
   "ledger": "c32c23be3e783dc6927cc262736b1ce862c2e3d84736255308f2389beb4f7b96",
-  "experiment_store": "d572cd85cf7e4ed3f7938c7bda8ca3a98478af7cfddcc218e77965b93b6029fe",
+  "experiment_store": "4b786194900f512dca816de094796ae6993b10cef36d0c720363bd18bfd63392",
   "coupled_runs": [
    {
     "check_id": "S0",
-    "sha256": "f3bfc93227c04d016f2134e1a7dce16a7e4784098e5a7aeaed33a03b4368ce11"
+    "sha256": "943bafa3a2815cdc027556e88254f6797940b3c174b7e8ddc12be5d59345bd58"
    },
    {
     "check_id": "cand-C1-P1",
-    "sha256": "3b89c03cc7706591c7de9f7c08caf12081ac8f74f92eccf768db90d84eac9652"
+    "sha256": "04712b84fd1a144ea3f2961bf5b7ae1671b72a7bb4511153be872993494af1a7"
    },
    {
     "check_id": "cand-C1-poll-preheater.T_spec-minus",
-    "sha256": "8690089c70beb84b22650b326599acbd27a40c37bb6d972ed1d5f0cc64b62b34"
+    "sha256": "f587a063c48cf7373208519de08a96c323d9fbf64e17ae570430d81b0eedaca6"
    },
    {
     "check_id": "cand-C1-poll-preheater.T_spec-plus",
-    "sha256": "d297f9ada4190702d43bd034dbbf278119bd698c81695290220b1df2f17d7c99"
+    "sha256": "527c8daca92c8659635485e7ab010652a5dff2db5b87708640df8cc95ae1cb87"
    }
   ]
  },
  "provenance": {
-  "run_commit": "8f7ce045ce7bb1d09fa957184019f9fa6808ef50",
+  "run_commit": "8583730cc6797db29ff6bea35f682953595da242",
   "tree_clean": true,
-  "wall_s": 2020.285135846585
+  "wall_s": 2009.9621369205415
  }
 }
