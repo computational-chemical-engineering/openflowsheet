@@ -518,8 +518,8 @@ def text_sha256(item: str | Mapping[str, Any]) -> str:
 #: 0.2.0's; the next envelope's package harvests it (R-911). Since 0.4.0 the tuple names the
 #: release line's own package (RP §5.2): 0.4.0 excluded `evidence/REL040/`, 0.5.0 harvests it and
 #: excludes `evidence/REL050/`; 0.5.1 (REL051, R-1069) harvests REL050's and excludes
-#: `evidence/REL051/`.
-HARVEST_EXCLUDED: tuple[str, ...] = ("evidence/REL051/",)
+#: `evidence/REL051/`; 0.6.0 (REL060, R-1070) harvests REL051's and excludes `evidence/REL060/`.
+HARVEST_EXCLUDED: tuple[str, ...] = ("evidence/REL060/",)
 
 
 def harvest_items(
