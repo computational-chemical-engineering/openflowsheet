@@ -36,14 +36,17 @@ the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 Parallelism: at most two agents. F2 first; D1 runs beside F2 once the X06 scope card is answered; F8-WO1 can start
 once F2-WO4 is on wp/F2 (F8 branches from wp/F2's head, merges after F2).
 
-## Next action (2026-11-28 ~23:00)
+## Next action (2026-11-29 ~01:25)
 
-Running: **J'** (opus-engineer, background agent), brief `docs/briefs/LINE06-J2.md` (= LINE06-J.md with K3' and new
-paths): P1/P3/P4/P6 and the nlp check at K3', re-takes, J', journey, C'. Outputs `~/.cache/line06/rel060-cut2/`.
-When it reports: judge as J (proofs PASS, journey numbers bitwise to J's and 0.5.1's, check ACCEPT, `git diff
---name-only K3' C'` = records + journey), then push C' as `rc/<C'7>` (NOT wp/REL060), dispatch `release_rc`, full
-gate at C' in a detached worktree, and an RC' work order = `docs/briefs/LINE06-RC.md` with C', J', K3', run ids.
-If this session reset: ListAgents; if the agent is gone, read wp/REL060's log for its commits.
+J' PASS: **K3' 8583730c, J' 412dd30b, C' 139a20e7** (pushed as `rc/139a20e`; wp/REL060 local HEAD a157ef5d, not pushed).
+Running:
+- **RC' job** (opus-engineer, background agent), brief `docs/briefs/LINE06-RC2.md` (= LINE06-RC.md with C'): waits on
+  push run 46203913060 and dispatch 46203912943, writes records under `evidence/REL060/139a20e7.../` in rel060.
+- **Full gate at C'**, detached `rel060-gate` (background shell; `pgrep -f gate-139a20e7`), summary
+  `~/.cache/line06/rel060/gate-139a20e7.log`. When it ends: log; remove the worktree.
+Then: verdict pass (RP §9.2 step 3; precedent `.git/codehealth/briefs/REL051-verdict.md`), message 1 (lapses V14 (b),
+V17 carry), ledger/H, step 18.
+If this session reset: ListAgents; if the RC' agent is gone, read wp/REL060's log for its commits.
 
 Then verdict, step 18, message 1 (no claim-set change;
 predicted lapses V17 carry, V14 (b): note §9), dry run, dispatch, PyPI (each the user's card).

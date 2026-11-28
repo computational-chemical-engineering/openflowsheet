@@ -537,3 +537,16 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
   remote wp/REL060 (02239230) is stale and is not force-pushed. Alternatives: a hand-edited inventory keeping the old
   host state (rejected: a constructed fixture); a commit after C (refused by RP §5.1). Reversible by: dropping K3'
   and the new line. J' dispatched (opus-engineer, `docs/briefs/LINE06-J2.md`).
+- 2026-11-29 ~01:20 **LINE06-J2 PASS** (opus-engineer, Opus, ~127k): **J' = 412dd30b41bcacb1b90b7fa7294b32cff0347d2f**,
+  **C' = 139a20e774ee45c506a7577414f01231e12b5b42**, log a157ef5d. At K3': P1 28/28, P3 36/36, P4 RP.L01-L11 PASS, P6
+  ref-x86-64. Proofs PASS, counts equal to J's (G10 version 4/7/4/3/4 against 0.6.0.dev0; REAL version=0; IDAES
+  byte-identical); cross-check against J's records PASS x6 with version=0. REPLAY PASS. Journey 4562 s, refined,
+  T* 653.1500351610193, J* 0.4524965242483627; 71/10794 leaves differ from J's and 0.5.1's, allowed classes, every
+  number bitwise. check ACCEPT, replay bitwise both forms, journey_carry carried. Orchestrator: `git diff --name-only
+  K3' C'` = 42 records, 12 journey, 1 docs.
+  Brief errors (the orchestrator's, recorded): J2 said the K3' records were J's (they are K3's, 0.6.0.dev0; the
+  engineer read the files) and required the step-14 nlp line to exit 0 at K3' (it cannot before the G10 re-takes: 5
+  G10-replay failures, both inventory checks PASS there; at J' it exits 0, 215 passed). The stop's cure is the
+  inventory checks; RC step 14 runs at C' = J' + journey. Judged met on that reading.
+- C' pushed alone as `rc/139a20e`: push run 46203913060, `release_rc` dispatch 46203912943. Full gate at C' in
+  detached `rel060-gate`, summary `~/.cache/line06/rel060/gate-139a20e7.log`. RC' work order `docs/briefs/LINE06-RC2.md`.
