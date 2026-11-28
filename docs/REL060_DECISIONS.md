@@ -63,3 +63,34 @@ alternative and how to reverse it. The design authority is `docs/briefs/REL060-l
   the harvest and again at K3; no failure at K3. F0 at K3: PASS (M1 50/50 ... M9 42/42). Ruff check and format clean.
 - Preconditions at K3: P1 all 28 packages have a `tested` manifest at an ancestor of K3; P3 36 of 36 required ADRs
   Accepted; P4 `RP.L01-L11: PASS`; P6 `ref-x86-64`.
+
+## LINE06-J (2026-11-28): J `2eef9bafe986d10f21e4da61fb3ba266c4c614a0`, proposed C `c9380cacf9e44f5ccb97688d7bd3a3d24473dd0f`
+
+- Re-takes from clean `rc-k3-060` at K3 92e1b20b (`git status --porcelain --ignored`: 0 lines, 18:04:43; kernel
+  6.12.86+deb13-amd64; load 0.35), recipe of 0.5.1's J' (`run_case` + `write_files`; scripts under
+  `~/.cache/line06/rel060-cut/bin/`): five G10 4-7 s, IDAES 8 s, REAL 2011 s (DECISION_STABLE, T* 653.1500351610193,
+  run_cold 32), all exit 0, file sets equal (51 files). Old version and host read from the committed records:
+  `0.6.0.dev0` (G10, re-taken by 0252f93f), sidecars `SMM-TR09`, platform
+  `Linux-6.12.86+deb13-amd64-x86_64-with-glibc2.41`.
+- Proofs: five G10 PASS with counts equal to 0.5.1's (TR-E2 41/146/20, TR-E2-FAR 79/320/35, TR-E2-FD 70/215/20,
+  LOOP-R 91/285/26, LOOP-S 37/124/20; path=0 platform=0 other=0 environment=equal host=0); REAL PASS changed-digests=5
+  digest=9 timing=528 path=0 version=0 platform=0 other=0 environment=equal host=0; IDAES PASS differing= platform=0
+  inputs=0 other=0 (byte-identical, not changed).
+- **J = 2eef9bafe986d10f21e4da61fb3ba266c4c614a0** (42 files, on f1d3e40f). At J: `-m nlp test_m05_g10_replay` 5
+  passed; REAL `--replay` REPLAY PASS differences=0 (7 s); retake and journey-record tests 193 passed, 6 deselected.
+- Journey from clean `rc-j-060` at J (0 lines, 18:39:48), PYTHONPATH=src: exit 0, 4557 s, refined, R3
+  DECISION_STABLE, T* 653.1500351610193.
+- **C (proposed) = c9380cacf9e44f5ccb97688d7bd3a3d24473dd0f**, the record under `benchmarks/m07/journey/2eef9baf.../`
+  (12 files, file set equal to 0.5.1's). Against 0.5.1's record (6cf18bb1): journey.json 71 of 10794 leaves differ,
+  the same classes and counts as 0.5.1 against 0.5.0: wall_s 27 (R0/R1 grid 9+9, budgets R0/R1/R3, accounting
+  R0/R1/R3/journey/t_star_resolve, R3 t_star_resolve), digests 39 (coupling_sha256 R0/R1 grid and artifacts 9 each,
+  R3 candidate coupling_record_sha256, parent_checks R3/journey run_sha256), `commit`, R3's `m05_record` 4 (path,
+  sha256, offered.sha256, offered.anchor). Every number bitwise equal. The other files' counts equal the 0.5.0 to
+  0.5.1 pair's (experiments 148/228, coupling 34/34/34/30, m05 experiments 48/144, m05 study 15/446: timing, digests,
+  `run_commit`); both experiment stores equal after dropping timing and digest leaves.
+- At C in clean `rc-c-060` (0 lines, 19:57:21): `check` ACCEPT; replay bitwise 26 s (PYTHONPATH=src) and 25 s
+  (src:<nlp-test-tools>, step 15's line), tree clean after; OMP_NUM_THREADS=2 exit 2 (refused, as designed);
+  `journey_carry(J, C)` carried, differs=(); `tests/test_m07_journey_record.py` 124 passed, 7 deselected.
+  `git diff --name-only K3 C`: 42 m05 records, 12 journey files, 1 docs file (this log, before this entry).
+- Load at the samples: 0.35 to 1.31 (1-min). No stop. Run worktrees removed; outputs kept in
+  `~/.cache/line06/rel060-cut/`.
