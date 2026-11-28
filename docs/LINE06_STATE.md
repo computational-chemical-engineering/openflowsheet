@@ -41,12 +41,14 @@ once F2-WO4 is on wp/F2 (F8 branches from wp/F2's head, merges after F2).
 
 ## Next action (2026-11-28 ~12:15; NO agent of this session is running)
 
-Running: full gate on 02f7b92b in detached worktree `.claude/worktrees/rel060-gate` (started ~12:15, ~1.5 h; find
-the PID with `pgrep -f gate-02f7b92b`), summary `~/.cache/line06/rel060/gate-02f7b92b.log`, full log
-`~/.cache/line06/rel060/gate-02f7b92b.full.log`. When it ends: log in LINE06_DECISIONS; remove worktree rel060-gate.
-- PASS: push wp/REL060 (`git -c credential.helper= -c credential.helper='!gh auth git-credential' push -u origin
-  wp/REL060`), CI waiter (poll every 300 s, memory gh-api-rate-limit), then the merge card when CI is green.
-- FAIL: `grep -nE 'FAILED|ERROR|^E[0-9]'` the full log, fix or brief a fix.
+Gate on 02f7b92b **PASS** (22099 passed, 1:31:14); worktree rel060-gate removed; wp/REL060 pushed at 02f7b92b
+13:45. Running: CI run 46146105239 (ci) and 46146105242 (Site); waiter polls every 300 s (background shell of this
+session; after a reset, `gh run view 46146105239 --json conclusion,jobs`). When green on all four check legs:
+DECISION-REQUEST `ofs-rel060-merge` to hub, action texts:
+  A: "Merge wp/REL060 at 02f7b92b into main with a merge commit; run F0 on the merge commit and push main only if F0
+  passes and main's commits since the merge base touch no src, tests or schemas; otherwise push nothing."
+  B: "Do not merge wp/REL060 now; nothing is pushed."
+Red: read the failing job's log by grep, fix, gate, re-push.
 
 1. The REL060 merge card (`ofs-rel060-merge`) comes when the release steps need main, per the rel050 order.
 2. Then K3 (brief `docs/briefs/LINE06-K3.md`, opus-engineer) per the rel050 skill order (`.claude/skills/rel050/SKILL.md`; `.git/codehealth/briefs/REL050-K3.md`), J,

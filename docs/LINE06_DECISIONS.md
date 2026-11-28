@@ -489,3 +489,5 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
   Full gate re-run on 02f7b92b from 12:15, worktree `rel060-gate`, summary `~/.cache/line06/rel060/gate-02f7b92b.log`.
 - K3 brief `docs/briefs/LINE06-K3.md` written (1ecc56de): REL051 harvest, 0.6.0, v0.6-envelope-1, RELEASE_PINS
   pre-ruled as 0.5.1's K3'. Dispatch after the REL060 merge into main.
+- 2026-11-28 13:43 full gate on **02f7b92b PASS**: 22099 passed, 107 skipped, 3 xfailed (1:31:14). Worktree rel060-gate
+  removed. wp/REL060 pushed at 02f7b92b (first push of the branch); CI run 46146105239, Site 46146105242.
