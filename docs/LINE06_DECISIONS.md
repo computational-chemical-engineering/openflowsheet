@@ -471,3 +471,13 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
 - Full gate on d04439c6 (wp/F8-cycle, detached worktree f8cyc-gate): **GATE PASS**, 22056 passed, 107 skipped,
   225 deselected, 3 xfailed in 1:29:13 (log `~/.cache/line06/f8cyc/gate-d04439c6.full.log`). Option B of
   `ofs-f8-merge` is now ready to push without another gate. Card still open (unanswered at 09:10).
+
+## 2026-11-28 ~10:35, F8 merged; REL060 integrates main and the cycle fix
+
+- Card `ofs-f8-merge` choice A **VERIFIED** (signed 2026-11-28T09:30:54Z, key 50ad2f710ab1ebe8). main's commits since
+  merge base a54dff43 touch 0 files under src/tests/schemas. wp/F8 d3846b8d merged into main as **2aa6fcc6** (merge
+  commit); F0 PASS (M1 50/50 ... M9 42/42); main pushed 9532829b..2aa6fcc6; `executed` written (card v4). Worktree f8
+  removed, branch wp/F8 deleted.
+- wp/REL060: merged main (889a0834) and wp/F8-cycle (**f3e28f1b**), no conflicts. Loader check `line_problems` on
+  0.6 = `[]`; `tests/test_rel*.py tests/test_f8_*.py` 498 passed. Full gate on f3e28f1b started 10:37 in detached
+  worktree `rel060-gate`, PID 1371687, summary `~/.cache/line06/rel060/gate-f3e28f1b.log`.

@@ -9,17 +9,14 @@ Procedure: `.claude/skills/line06/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 Amendment 3. Line acceptance: a v2 revision with store-pinned records solves on the legacy route on all three OSes;
 the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 
-## Position (2026-11-28, ~07:45)
+## Position (2026-11-28, ~10:40)
 
-- **F2** merged (`f1fdda2b`). **X06** merged (`9532829b`). main pushed at `9532829b`; local main ahead (docs only).
-- **F8** (ADR 0067 + ADR 0019 Amendment 12 Accepted): gate PASS at b7f99d18; wp/F8 `d3846b8d` pushed; **CI 46098069377
-  green** (four check legs, default-install, identity, Site). codehealth (informational): NEW import cycle
-  run.replay <-> run.replay_v2, debt 19.30 -> 54.60. Card **`ofs-f8-merge` open** (A: merge now, cycle fix reaches main
-  via REL060's gate+CI; B: fix on wp/F8 first, gate, CI, new card; C: no). Verbatim texts: LINE06_DECISIONS 06:12 entry.
-- **F8-CYC PASS** (cycle fix): local branch `wp/F8-cycle` (worktree `.claude/worktrees/f8cyc`) `d04439c6` =
-  d3846b8d + `befa9e60` (leaf `run/replay_rules.py`) + `d04439c6` (one comparison loop). 0 cycles; debt -> 48.00.
-- **REL060 started early**: worktree `.claude/worktrees/rel060`, branch `wp/REL060` (local). LINE06-L1, R-TO, R-WV,
-  R-REV, R-FIX all PASS; `tests/test_rel*.py` 338 passed. Build decisions `docs/REL060_DECISIONS.md`.
+- **F2** merged (`f1fdda2b`). **X06** merged (`9532829b`). **F8** merged (`2aa6fcc6`, card `ofs-f8-merge` A, executed);
+  main pushed at `2aa6fcc6`; local main ahead (docs only).
+- **REL060**: worktree `.claude/worktrees/rel060`, branch `wp/REL060` (local) at **f3e28f1b** = machinery (LINE06-L1,
+  R-TO, R-WV, R-REV, R-FIX all PASS) + main 2aa6fcc6 + wp/F8-cycle d04439c6 (import-cycle fix, per card A it reaches
+  main only through REL060's gate and CI). Loader `[]`; rel+f8 tests 498 passed. Build decisions `docs/REL060_DECISIONS.md`.
+- wp/F8-cycle (worktree f8cyc) is merged into wp/REL060; delete it when wp/REL060 lands.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -40,18 +37,16 @@ the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 Parallelism: at most two agents. F2 first; D1 runs beside F2 once the X06 scope card is answered; F8-WO1 can start
 once F2-WO4 is on wp/F2 (F8 branches from wp/F2's head, merges after F2).
 
-## Next action (2026-11-28 ~09:10; NO agent of this session is running)
+## Next action (2026-11-28 ~10:40; NO agent of this session is running)
 
-Gate on d04439c6 **PASS** (09:10, 22056 passed; LINE06_DECISIONS 09:10). No job running.
+Running: full gate on f3e28f1b in detached worktree `.claude/worktrees/rel060-gate`, PID 1371687 (started 10:37,
+~1.5 h), summary `~/.cache/line06/rel060/gate-f3e28f1b.log`, full log `~/.cache/line06/rel060/gate-f3e28f1b.full.log`.
+When it ends: log in LINE06_DECISIONS; remove worktree rel060-gate.
+- PASS: push wp/REL060 (`git -c credential.helper= -c credential.helper='!gh auth git-credential' push -u origin
+  wp/REL060`), CI waiter (poll every 300 s, memory gh-api-rate-limit), then K3 etc. below while CI runs.
+- FAIL: `grep -nE 'FAILED|ERROR'` the full log, brief a fix.
 
-1. **Card `ofs-f8-merge`** (hub rings on sign-off). Verify with the exact text of the signed option
-   (`python3 ~/.claude/tools/decision_desk_verify.py D ofs-f8-merge --action "<text>"`; ArtifactData get `decisions`,
-   list `keys`, same out_dir D).
-   - **A VERIFIED:** merge wp/F8 at d3846b8d into main (merge commit), F0, push main (only if main's commits since the
-     merge base touch no src/tests/schemas), `executed`, remove worktree f8. Then on wp/REL060: merge main, merge
-     wp/F8-cycle; loader check; full gate in a detached worktree; push wp/REL060; CI; card `ofs-rel060-merge`.
-   - **B VERIFIED:** `git -C .claude/worktrees/f8 merge --ff-only wp/F8-cycle` (wp/F8 -> d04439c6); with the gate on
-     d04439c6 PASS push wp/F8, CI waiter, then a new merge card. Then REL060 as in A.
+1. The REL060 merge card (`ofs-rel060-merge`) comes when the release steps need main, per the rel050 order.
 2. Then K3 per the rel050 skill order (`.claude/skills/rel050/SKILL.md`; `.git/codehealth/briefs/REL050-K3.md`), J,
    C, RC steps 1-17 (items WHEEL-F2, F2-THREE-OS at step 17), verdict, step 18, message 1 (no claim-set change;
    predicted lapses V17 carry, V14 (b): note §9), dry run, dispatch, PyPI (each the user's card).
