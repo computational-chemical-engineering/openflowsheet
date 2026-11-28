@@ -519,3 +519,21 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
   `~/.cache/line06/rel060/gate-c9380cac.log`. RC work order `docs/briefs/LINE06-RC.md` to opus-engineer (RC tree rc-c-060).
 - 2026-11-28 21:36 local full gate at **C c9380cac PASS**: 22116 passed, 107 skipped, 226 deselected, 3 xfailed
   (1:35:24); tree clean after; worktree rel060-gate removed. RC job (opus-engineer) still running.
+- 2026-11-28 ~22:40 **LINE06-RC at C c9380cac: STOP (RP §12)**, miss recorded (opus-engineer, Opus, ~176k). Step 14
+  (4/5) and item E01-G6-nlp FAIL, one cause: `m03_ipopt_inventory.py --check` "differs in workload": the committed
+  m03 inventory (2026-10-17, 33b03b63) predates X06-WO1's `bindings.mcp_http` (4e1116eb), which the nlp env skips as a
+  server-extra binding. All other steps PASS (1-13, 15 carried/ACCEPT/bitwise, 16, 17); items WHEEL-F2 PASS (6/6),
+  F2-THREE-OS PASS (56 run + 1 count cases on all four legs), the other eight PASS. CI at C: push 46178787013 success,
+  dispatch 46178795650 success. Lapse report: 5 stand, 2 lapsed (V14 (b): 93 src paths; V17 carry: extract:links,
+  extract:served_digest), 0 unsupported. Records committed as they are (74e4bf96, 0d01e5d6, 7ae666b6, log e00848ea).
+  Gap: the nlp inventory check runs in no CI leg and not in gate.sh, so X06's merge could not see it.
+- DECISION (orchestrator): new cut from K3. RP §5.1 admits only J's records and the journey between K3 and C, so the
+  fix goes into **K3' = 8583730cc6797db29ff6bea35f682953595da242** (K3 + log f1d3e40f + full re-take of the m03 and
+  trsp inventories in a clean tree at f1d3e40f, the practice of b074d57e/33b03b63; host state moved, not compared:
+  libc6 deb13u4 -> u5, pynumero lookup '~/.pyomo/...' (TRS2) -> '(none)'; test_hm22 now sets both sides of that member
+  instead of reading the file). Tests touching the inventories 141 passed; both `--check` passed; F0 PASS at K3'.
+  The failed line is kept as local branch `wp/REL060-c1` (e00848ea, records of C c9380cac; not pushed, to spare a
+  CI run); `wp/REL060` is the new line (f1d3e40f + K3' + the J and RC log entries cherry-picked, HEAD e38542ce);
+  remote wp/REL060 (02239230) is stale and is not force-pushed. Alternatives: a hand-edited inventory keeping the old
+  host state (rejected: a constructed fixture); a commit after C (refused by RP §5.1). Reversible by: dropping K3'
+  and the new line. J' dispatched (opus-engineer, `docs/briefs/LINE06-J2.md`).

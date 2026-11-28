@@ -9,12 +9,13 @@ Procedure: `.claude/skills/line06/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 Amendment 3. Line acceptance: a v2 revision with store-pinned records solves on the legacy route on all three OSes;
 the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 
-## Position (2026-11-28, ~16:05)
+## Position (2026-11-28, ~23:00)
 
-- **F2**, **X06**, **F8** merged. **wp/REL060 merged** into main as **46da5cac** (card `ofs-rel060-merge` A,
-  executed); F0 PASS; main pushed at 46da5cac. wp/F8-cycle and its worktree deleted.
-- **REL060**: worktree `.claude/worktrees/rel060`, branch `wp/REL060` at 46da5cac (= main). Build decisions
-  `docs/REL060_DECISIONS.md`. Release order from here: K3 -> J -> C -> RC steps 1-17 -> verdict -> ledger/H -> step 18.
+- **F2**, **X06**, **F8** merged. wp/REL060 merged into main as 46da5cac (card executed); main pushed at 46da5cac.
+- First cut: K3 92e1b20b, J 2eef9baf, C c9380cac: gate at C PASS, CI at C green, **RC job STOP** at step 14 / E01-G6-nlp
+  (stale m03 inventory). Kept on local branch `wp/REL060-c1` (records under evidence/REL060/c9380cac...).
+- **Second cut**: `wp/REL060` (worktree rel060) = f1d3e40f + **K3' 8583730c** (inventories re-taken) + two log commits,
+  HEAD e38542ce. Remote wp/REL060 (02239230) is stale; never force-push it (the merge into main goes from local).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -35,15 +36,14 @@ the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 Parallelism: at most two agents. F2 first; D1 runs beside F2 once the X06 scope card is answered; F8-WO1 can start
 once F2-WO4 is on wp/F2 (F8 branches from wp/F2's head, merges after F2).
 
-## Next action (2026-11-28 ~19:55)
+## Next action (2026-11-28 ~23:00)
 
-J PASS: **J = 2eef9baf**, **C = c9380cac** (pushed as `rc/c9380ca`; wp/REL060 pushed at 02239230). Running:
-- **RC job** (opus-engineer, background agent of this session), brief `docs/briefs/LINE06-RC.md`: RC steps 1-17 and
-  items at C, waits on CI push run 46178787013 and `release_rc` dispatch 46178795650, writes the RC records and
-  the lapse report under `evidence/REL060/c9380cac.../`, commits in worktree rel060. Judge on the brief; then the
-  verdict pass (RP §9.2 step 3; precedent `.git/codehealth/briefs/REL051-verdict.md`), then ledger/H, step 18.
-- Local full gate at C: **PASS** 21:36 (22116 passed; worktree removed).
-If this session reset: ListAgents; if the RC agent is gone, read wp/REL060's log for its commits.
+Running: **J'** (opus-engineer, background agent), brief `docs/briefs/LINE06-J2.md` (= LINE06-J.md with K3' and new
+paths): P1/P3/P4/P6 and the nlp check at K3', re-takes, J', journey, C'. Outputs `~/.cache/line06/rel060-cut2/`.
+When it reports: judge as J (proofs PASS, journey numbers bitwise to J's and 0.5.1's, check ACCEPT, `git diff
+--name-only K3' C'` = records + journey), then push C' as `rc/<C'7>` (NOT wp/REL060), dispatch `release_rc`, full
+gate at C' in a detached worktree, and an RC' work order = `docs/briefs/LINE06-RC.md` with C', J', K3', run ids.
+If this session reset: ListAgents; if the agent is gone, read wp/REL060's log for its commits.
 
 Then verdict, step 18, message 1 (no claim-set change;
 predicted lapses V17 carry, V14 (b): note §9), dry run, dispatch, PyPI (each the user's card).
