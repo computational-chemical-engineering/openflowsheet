@@ -491,3 +491,6 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
   pre-ruled as 0.5.1's K3'. Dispatch after the REL060 merge into main.
 - 2026-11-28 13:43 full gate on **02f7b92b PASS**: 22099 passed, 107 skipped, 3 xfailed (1:31:14). Worktree rel060-gate
   removed. wp/REL060 pushed at 02f7b92b (first push of the branch); CI run 46146105239, Site 46146105242.
+- 2026-11-28 15:19 **REL060 CI green at 02f7b92b** (run 46146105239: check on ubuntu-latest, ubuntu-24.04-arm,
+  macos-latest, windows-latest, default-install, identity, codehealth `success`; Site 46146105242 success).
+  DECISION-REQUEST `ofs-rel060-merge` sent to hub with the A/B texts of LINE06_STATE (A recommended).

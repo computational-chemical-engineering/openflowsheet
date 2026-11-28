@@ -39,18 +39,17 @@ the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 Parallelism: at most two agents. F2 first; D1 runs beside F2 once the X06 scope card is answered; F8-WO1 can start
 once F2-WO4 is on wp/F2 (F8 branches from wp/F2's head, merges after F2).
 
-## Next action (2026-11-28 ~12:15; NO agent of this session is running)
+## Next action (2026-11-28 ~15:20; NO agent of this session is running)
 
 Gate on 02f7b92b **PASS** (22099 passed, 1:31:14); worktree rel060-gate removed; wp/REL060 pushed at 02f7b92b
-13:45. Running: CI run 46146105239 (ci) and 46146105242 (Site); waiter polls every 300 s (background shell of this
-session; after a reset, `gh run view 46146105239 --json conclusion,jobs`). When green on all four check legs:
-DECISION-REQUEST `ofs-rel060-merge` to hub, action texts:
+13:45. CI 46146105239 **green** at 02f7b92b (all four check legs, identity, codehealth; Site success), 15:19.
+Waiting: card `ofs-rel060-merge`, sent to hub 15:20 (open). On hub's ring: verify A, merge, F0, push main, write
+`executed`, then dispatch K3. Card action texts:
   A: "Merge wp/REL060 at 02f7b92b into main with a merge commit; run F0 on the merge commit and push main only if F0
   passes and main's commits since the merge base touch no src, tests or schemas; otherwise push nothing."
   B: "Do not merge wp/REL060 now; nothing is pushed."
-Red: read the failing job's log by grep, fix, gate, re-push.
 
-1. The REL060 merge card (`ofs-rel060-merge`) comes when the release steps need main, per the rel050 order.
+1. The REL060 merge card (`ofs-rel060-merge`): open, above.
 2. Then K3 (brief `docs/briefs/LINE06-K3.md`, opus-engineer) per the rel050 skill order (`.claude/skills/rel050/SKILL.md`; `.git/codehealth/briefs/REL050-K3.md`), J,
    C, RC steps 1-17 (items WHEEL-F2, F2-THREE-OS at step 17), verdict, step 18, message 1 (no claim-set change;
    predicted lapses V17 carry, V14 (b): note §9), dry run, dispatch, PyPI (each the user's card).
