@@ -1,0 +1,38 @@
+{
+ "assertion": "F2's v2 route answers from the installed wheel as from C: the raised twins of F0's g8/SYN-001-T06-NET02 and s11-gp/GP-C1 solve as their v1 runs (artifact index equal to the v1 run's, artifact_r0_sha256 F0's registered M3) and a non-expressible variant is refused unsupported(construct_unavailable(thermal_coordinate:h_mass, F6)) (0.6 ships package data that only the v2 route reads, RP 3.6 item 4; WV-1 to WV-6 of docs/briefs/REL060-line-0.6.md)",
+ "checks": [
+  {
+   "argv": [
+    "/home/eajfpeters/.cache/line06/rel060-cut2/rc/rcvenv/bin/python",
+    "scripts/wheel_data_check.py",
+    "--commit",
+    "139a20e774ee45c506a7577414f01231e12b5b42",
+    "--f2"
+   ],
+   "environment": "project",
+   "exit_status": 0,
+   "id": "WHEEL-F2",
+   "output": "step17/WHEEL-F2.log",
+   "output_sha256": "dcfecb9d83e99630b0b7c07ba31fc58faafa8d6d3ad078ab9d9226a5340e31b8",
+   "records": {},
+   "result": "pass"
+  }
+ ],
+ "format": "t08-rc-v1",
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "139a20e774ee45c506a7577414f01231e12b5b42",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "step": "WHEEL-F2"
+}

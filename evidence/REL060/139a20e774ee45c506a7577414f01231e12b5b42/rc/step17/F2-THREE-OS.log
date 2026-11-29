@@ -1,0 +1,6 @@
+PASS legs.push_run
+PASS legs.junit
+PASS legs.cases
+PASS legs.passed
+PASS legs.same_set
+junit cases (F2-THREE-OS): PASS (/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c-060b/evidence/REL060/139a20e774ee45c506a7577414f01231e12b5b42/artifacts/rc/step17/F2-THREE-OS/junit-cases.json)

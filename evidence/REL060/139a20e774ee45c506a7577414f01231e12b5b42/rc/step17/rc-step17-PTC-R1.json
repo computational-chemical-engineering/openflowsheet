@@ -1,0 +1,43 @@
+{
+ "assertion": "T08's registered PTC-R1 comparison runs to completion at C on both legs (N-2)",
+ "checks": [
+  {
+   "artifacts": {
+    "ptc-r1-ubuntu-24.04-arm/results-ci-aarch64.json": "3fa1d53940f6e64075b3346058524b6fc6d24373a0ee8ba50a9ec1492dd5c75c",
+    "ptc-r1-ubuntu-24.04-arm/results-ci-aarch64.md": "147424af95d6a4956cfa622ec4a043d7a53cc7338fe6eba13283719f253dd945",
+    "ptc-r1-ubuntu-latest/results-ci-x86-64.json": "0d543a18cbd17e29c42f173a0ae24e61b0f3341c2a1f997638745d3bb796708d",
+    "ptc-r1-ubuntu-latest/results-ci-x86-64.md": "edc6b97ba76fb61da6138384d226df83ea357c6f50d59192777f5542c05db842"
+   },
+   "conclusions": {
+    "ptc-r1 (ubuntu-24.04-arm)": "success",
+    "ptc-r1 (ubuntu-latest)": "success"
+   },
+   "download": {
+    "attempt": 1,
+    "exit_status": 0,
+    "files": 4,
+    "run_id": 46203912943
+   },
+   "id": "PTC-R1",
+   "job": "ptc-r1",
+   "result": "pass"
+  }
+ ],
+ "format": "t08-rc-v1",
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "139a20e774ee45c506a7577414f01231e12b5b42",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "step": "PTC-R1"
+}
