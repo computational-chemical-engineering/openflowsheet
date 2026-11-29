@@ -646,3 +646,6 @@ dry_run=true` -> run 46274175828 (head a663d951). On success: the same with `dry
 - Dry run 46274175828 `success` (gate `success`, log line `v0.6.0 tag may be proposed: YES`; build `success`; tag,
   github-release, pypi `skipped` as a dry run). Real release dispatched (`dry_run=false`, same version and rc, origin/main
   still a663d951): run 46274734253. PyPI waits for the user's approval in the GitHub `pypi` environment.
+- Release run 46274734253: gate, tag, build `success`; tag `v0.6.0` (tag object bdbbadbd) points at a663d951 (main's
+  head). PyPI job `waiting` for the user's approval in the GitHub `pypi` environment; the GitHub release follows it
+  (`needs: [build, pypi]`).
