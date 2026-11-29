@@ -22,8 +22,8 @@ import functools
 import hashlib
 import json
 import shutil
-import stat
 import subprocess
+import sys
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 from pathlib import Path
@@ -43,8 +43,8 @@ HEAD = "a" * 40
 def fake_claude(directory: Path, version: str = "2.1.283") -> Path:
     """A stand-in binary: it prints `version` for `--version` and, asked anything else, records
     that it was launched."""
-    if not hasattr(stat, "S_IXUSR"):  # pragma: no cover
-        pytest.skip("the stand-in claude is a shebang script: POSIX only")
+    if sys.platform == "win32":  # X07a platform limit, as tests/test_t07_v17_c2.py `_posix_only`
+        pytest.skip("V17 harness: the stand-in claude is a shebang script, Linux workstation only")
     script = directory / f"claude-{version}"
     script.write_text(
         f"""#!/usr/bin/env python3

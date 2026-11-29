@@ -141,3 +141,13 @@ Not applied: F-6 (keep the pin test; nothing to change), F-9 (a line for the REL
 - Identity: `python -m benchmarks.t07.v17.harness canary-identity --name ii-e --campaign v17-c3 --work <W> --oauth-token-file <TOKEN> [--expect-version <v>]` -> `runs/canary/c3-ii-e@<v>`; `--name ii-e-control` -> `c3-ii-e-control@<v>`.
 - Preflight: `python -m benchmarks.t07.v17.harness preflight --campaign v17-c3 [--claude-code-version <v> --fallback-canary <stem>@2.1.283]`.
 - Campaign: as WO-5, with `--fallback-canary <stem>@2.1.283 --claude-code-version <v>` under the fallback rule.
+
+## 2026-11-29 CI at d618cc1d: Windows leg failure, fixed by the X07a platform limit
+
+- CI 46303371556: every leg success except `check (windows-latest)`: 9 failed, 18815 passed, all in
+  `tests/test_t07_v17_c3_harness.py`, each from the shebang stand-in `claude` (`WinError 193 ... not a valid Win32
+  application`, and the dry run's `0 == 33` downstream of it). Cause: `fake_claude`'s guard
+  `hasattr(stat, "S_IXUSR")` is true on Windows, so it never skipped.
+- Fix (orchestrator): the guard is now `sys.platform == "win32"`, the X07a platform limit c2's `_posix_only` applies
+  (docs/X07a_DECISIONS.md: the V17 harness runs on the Linux workstation). No harness code changed. Local: the file
+  39 passed; ruff, ruff format, mypy clean. The manifest at c691ae44 is unaffected (its battery ran on Linux).
