@@ -234,3 +234,28 @@ alternative and how to reverse it. The design authority is `docs/briefs/REL060-l
 - Peak 1-min load 19.96 at 00:28Z (invocation B, G11 beside the orchestrator's gate); during step 1/ci/items 3.26.
   Artifacts copied to `rel060`'s `evidence/REL060/<C'>/artifacts/rc/` (git-ignored, `diff -rq` equal) before
   `rc-c-060b`, `nlp-wt` and `idaes-wt` were removed. `~/.cache/line06/rel060-cut2/` kept.
+
+## 2026-11-29: ledger, notes, H1, H2, step 18 at H2 (RP §9.2 steps 3-7; build lane, work order LINE06-H)
+
+- Ledger 9735c5fa (RP.S17): 0.6.0 notes on V14 (the user's row 44d3874f), V17 (the `V17 carry` row renewed at C',
+  thirteen links) and X31; no verdict moves against 0.5.1's released ledger. `tests/test_rel060_ledger.py` (baseline
+  v0.5.1 ca65ec1a, line 0.6, REL060): 7 passed; control (V14 to PASS) 2 failed
+  (`test_the_claimed_verdicts_are_the_documents`, `test_the_ledger_moves_only_what_the_document_moves`). Ledger tests
+  (`tests/test_*ledger*.py`) 71 passed, 1 skipped.
+- Notes a29df9a1 (RP §10, verdict F-3, F-4): `## v0.6.0 — unreleased` (house form, 0.5.1 F-9) with F2 (ADR 0062) and
+  F8 WO1-WO3, WO5 (ADR 0067) entries added, X06 moved from Unreleased (ADR 0019 Amendment 18 now "accepted"), the
+  `--markdown` table, the RP.S10 lines (V14 (b) 2026-11-29, X31 (c) 2026-10-30), W26's G14 sentence with 0.6.0, L46
+  verbatim, the seven rows, the 26 phrases once each (measured with `changelog_section.section`: 0 not once; both
+  failure lines once). Notes tests (every `tests/*.py` that names CHANGELOG) 350 passed, 2 skipped. README untouched
+  (F-5 to F-7 deferred to 0.6.1).
+- **H1 = 775bca32** at G = a29df9a1 (clean): `release_evidence_manifest.py --line 0.6 --commit C' --k3 8583730c
+  --ci-run 46203913060 --ci-run 46203912943` (PYTHONPATH=src:.), exit 0, first run: `REL060 tested 139a20e7: 33
+  checks, 33 pass, 0 fail, 0 unsupported; not pass: none`. Manifest SHA-256
+  c45b5c9fcaf49311aa31e5fadcd6149aff5312c2113c07fbb2064a66de6a6c14. No record cell needed a fix.
+- H2: nothing to mark (RP.S16: 36 required ADRs, problems [], manifest_adrs []). H2 = H1.
+- **Step 18 at H2** (HEAD 775bca32, clean): `release_gate.py --line 0.6 --rc 139a20e7...` exit 0, last line
+  **`v0.6.0 tag may be proposed: YES`**; log `evidence/REL060/<C'>/artifacts/step18-H2.log` (git-ignored, 50 lines),
+  SHA-256 d3a95eed93e3eea6b756cf16920075fde8ded3a8a8b98ec10cfa2e2f5ce004b8. RP.S08 grammar: first line `v0.6 gates
+  (v0.6-gate-v1) at C = 139a20e7...; candidate 775bca32...`; 17 claimed rows plus W27 `not claimed`; non-PASS rows
+  V14 FAIL and X31 FAIL; tree check equal to C; all seven standing acceptances, scope unchanged.
+- D2.4: `git diff --name-only C' HEAD` touches none of the D2.4 paths (checked before each commit).
