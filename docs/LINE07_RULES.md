@@ -1,0 +1,50 @@
+# LINE07 standing rules (every worker gets these; they decide nothing here)
+
+- **Scope** (roadmap `docs/roadmap/roadmap.md` "### 0.7"; card `ofs-line06-rest`, choice A, signed
+  2026-11-26T20:39:40Z; R-1070, ADR 0057 Amendment 3): V17 `v17-c3` first; F4 (ADR 0063), F5 (ADR 0064), F6 (ADR
+  0065); F8 WO4 and WO6 (ADR 0067); X01 selectability, X10 gaps, X09, X08, X17, X11 rest, PrISMa; then the 0.7.0
+  release (REL070). Nothing else enters 0.7 without the user. F7, TX, X13, X07b are 0.8.
+- **The user's words** (2026-11-29, chat): "Carrying v17-c2 for 0.6.0, with v17-c3 the first item for 0.7. Make sure
+  it is done then." 0.7.0 never carries `v17-c2` again. "Make it a (very) long term goal to be able to handle the full
+  450 cases" (OpenIDAES-450; no line, no date; roadmap "Long-term goals").
+- **The user on cost** (2026-11-24): "there is too much testing and CI going on and this slows down development,
+  wasting tokens". Push a branch only when CI must judge a commit (a merge into `main`, a release candidate); docs, log
+  and state commits stay local and ride along. No backup pushes. **At a release the merge commit goes straight to
+  `main`** (the user, 2026-11-29: "Yes, for next releases push the merge commit straight to main."); main's push run is
+  its one CI check, and the release dispatch waits for it green.
+- **Authority:** the package's ADR as it stands, read by section; `CLAUDE.md` (Scientific conduct; Branch and merge
+  discipline; the two lanes; never set `reviewed` on your own package); for V17 the T07 tasks spec
+  `docs/derivations/T07-v17-tasks-spec.md` and R-111 to R-116; for the release RP
+  `docs/derivations/release-procedure.md` and the `rel050` skill's order.
+- **Proposed ADRs:** F4, F5, F6 are built on ADR 0063, 0064, 0065 as written (as F2 on 0062), after a premise check
+  (P-row of the state file). Their status lines say "built in 0.6"; that is stale (R-1070), not an instruction. A branch
+  merges into `main` only after its ADR is Accepted on a signed Decision Desk card. Where an ADR is silent, the engineer
+  takes the reading that changes no existing byte, logs it as `DECISION` in the package's decisions file, isolated in
+  one commit, and carries on.
+- **Identity:** no work order changes a released number, hash or replay. F0 (`scripts/corpus_identity.py --check`)
+  passes on every branch before its merge and on `main` after it. A changed digit is a bug in the change until shown
+  otherwise. ADR 0065 D17's legacy freeze: `std.*` is proved equivalent to the legacy units; legacy bytes never move.
+- **Stops (report, do not choose):** a scientific ambiguity (escalate to the design lane through the state file); an
+  ADR premise that the current code contradicts; a change that would move F0; a test that can only pass by relaxing a
+  check; any billed V17 run without a signed card naming it. A failed gate stays failed.
+- **Lanes:** build lane: the work orders marked Opus or Sonnet, manifests, CI, docs. Design lane: `specifier` for
+  v17-c3's registration and for X09, X08, X17, X11 rest, PrISMa; one `reviewer` pass per package before its merge;
+  for the release one `specifier` (line file) and one `verdict`.
+- **Agents:** at most 2 at a time; small work orders (about 150k context each; at the cap commit, write where it
+  stopped, end); never resume a large-context agent; a fresh agent per follow-up; no agent spawns agents. Reports of
+  200 to 300 words; numbers go into the decisions file.
+- **The user:** decisions go to the Decision Desk through hub (DECISION-REQUEST: "the user", never a first name;
+  action text for every option). Act on a card only after `python3 ~/.claude/tools/decision_desk_verify.py` prints
+  VERIFIED for the exact action; afterwards write `executed` on it. Every merge into `main`, every ADR acceptance,
+  every billed run, the tag, the dispatch and the PyPI approval are the user's.
+- **Git:** one branch per package (`wp/F4`, `wp/F5`, `wp/F6`, `wp/V17C3`, ...) in `.claude/worktrees/<id>`; merge
+  commits, never squash; stage named paths, never `git add -A`; pushes need
+  `git -c credential.helper= -c credential.helper='!gh auth git-credential' push`. Delete a worktree when its branch
+  lands. Never copy the V17 login token (R-116); never read or touch `~/.config/procsim/`.
+- **Every work order's acceptance includes the surface suites:** `tests/test_t07_*.py`, `tests/test_t08_w2_*.py` and
+  `tests/test_m07a_surface_chain.py` besides F0. A change that moves a served digest registers the move in the same
+  work order (the `without_<pkg>` pattern in `tests/test_t08_w2_surface_digest.py`).
+- **Runs:** tests a commit touches run locally; the full gate (`scripts/gate.sh`) only before a release-candidate cut,
+  in its own clean detached worktree (`PATH=<main>/.venv/bin:$PATH PYTHONPATH=src`), no commits during the run. Long
+  runs go through `.claude/skills/line07/run.sh` (one summary line, log in a file, PID recorded). GitHub: poll CI every
+  300 s at most (shared API quota).
