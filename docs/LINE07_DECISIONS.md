@@ -230,3 +230,17 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   were applied). No design pass: D3 pre-rules the mechanism and the closed-list form. Alternatives: a generic
   `V17C[0-9]` (D3 rejects generic shapes); file under `T07` (would shadow T07's released manifest in the harvest).
   Reversible by: reverting that commit.
+
+## 2026-11-29 V17C3-CO2 PASS (close-out)
+
+- Commit A = G = c691ae44 touches exactly three files (schema pattern `|V17C3`, ADR 0059 Amendment 1, RID.A01 test).
+  Commit B = d618cc1d: manifest `evidence/V17C3/c691ae44.../manifest.json` (`status: tested`, 16 checks, 5
+  limitations, review "pending", never `reviewed`), harvest rows re-pointed to c691ae44, `HARVEST_SIZE`
+  (113, 1196, 154), support-matrix regenerated. Tree clean.
+- Battery at G, one process: 3417 passed, 47 skipped, 3 xfailed, 0 failed (1572 s). After B: manifest, harvest and
+  support-envelope tests 741 passed, 19 skipped; `t08_support_matrix.py --check` 0 problems. F0 PASS (M1 50/50 ...
+  M9 42/42). `t07_reference.py --check` 0; c3 document unchanged (b839c85e).
+- Spot-checked by the orchestrator: `git show --stat c691ae44` (3 files), manifest `commit` = G and `status` tested,
+  `git status` clean. Judged PASS. Agent: sonnet-implementer, about 93k tokens.
+- Next: push `wp/V17C3` for CI (it touches `scripts/m07a_rc.py`, `scripts/t08_rc.py`); on green on all legs, the merge
+  card and the V1 spend card to hub.
