@@ -262,3 +262,19 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
 - Pushed `wp/REL060-after` for CI (run 46308637141). DECISION: it reaches main together with the V17C3 merge in one
   main push, under one card naming both merges. Alternative: push main for it alone (one extra 2.5 h main run).
   Reversible by: splitting the card.
+
+## 2026-11-29 Codex review triage: the user adopts rows 1, 3, 4, 5
+
+- Review `docs/reviews/EXT-codex-project-review.md` (d042796f) and triage (1161c2e4), both on `review/codex-2026-11`.
+- The user (AskUserQuestion, 2026-11-29) adopted: **1** 0.7 as a vertical slice, the turbine with no declared phases
+  end to end (F4 composed properties, F6 generic unit, certificate, native v2 bundle, installed-wheel replay) before
+  widening, then the VLLE decanter, then Seider VCM; **3** RC preflight of every pinned inventory and selection before
+  step 1, CI runner time and time to first failure recorded per release, one written gate rule replacing CLAUDE.md's
+  and LINE06's two; **4** the OpenIDAES-450 census re-run at each release with separate counts (accessible,
+  representable, solvable, verified, optimizable) and unmet capabilities ranked by cases unlocked; **5** one hard
+  recycle and one phase-boundary case registered beside Seider VCM, budgets and tolerances before the run.
+  Rows 2, 6, 7 proceed as planned (v17-c3 first; refusal guidance into F6/X01; diagnostic phase failures into F5).
+- Consequences: F4-WO1 and F6-WO1 are not started as briefed; one `architect` pass (LINE07-SLICE) first names the
+  minimal work-order path to the turbine exit across ADR 0063/0065/F8 and re-orders the gate table. Row 5 is one
+  `specifier` pass after it. Row 3's gate-rule text goes to the user before CLAUDE.md changes. Row 4: a census
+  baseline at 0.6.0 is scoped by `recon` first.
