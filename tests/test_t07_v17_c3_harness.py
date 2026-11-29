@@ -266,9 +266,13 @@ def test_a23_the_record_check_passes_on_a_dry_run(dry_run: Path) -> None:
         "runs_ok": 33,
         "dry_run": True,
         "transcripts": 0,
+        "refused_outside_calls": [],
         "problems": [],
     }
-    start = json.loads((dry_run / "campaign.json").read_text(encoding="utf-8"))
+    start = json.loads((dry_run / "campaign-start.json").read_text(encoding="utf-8"))
+    assert (dry_run / "campaign.json").read_bytes() == (
+        dry_run / "campaign-start.json"
+    ).read_bytes()
     assert (
         start["claude_code_version"] == "2.1.283" and start["claude_code_version_rule"] == "pinned"
     )
@@ -314,6 +318,11 @@ def test_a23_the_record_check_fails_on_a_damaged_record(dry_run: Path, tmp_path:
             lambda root: (root / "campaign.json").write_text(
                 json.dumps(
                     {**json.loads((root / "campaign.json").read_text()), "product_commit": 1}
+                )
+            ),
+            lambda root: (root / "campaign-start.json").write_text(
+                json.dumps(
+                    {**json.loads((root / "campaign-start.json").read_text()), "product_commit": 1}
                 )
             ),
         )
@@ -428,6 +437,79 @@ def test_a23_a_real_looking_c3_transcript_passes_in_the_record_check(
     assert verdict["passed"] is True and verdict["transcripts"] == 1
     lines[0]["tools"] = names[:-1]
     assert _damaged(dry_run, tmp_path / "fail", add)["passed"] is False
+
+
+def _refused_write(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """`lines` and a call to `Write` the client refused, as `v17-c2`'s T01-1 holds one."""
+    return [
+        *lines,
+        {
+            "type": "assistant",
+            "message": {
+                "content": [{"type": "tool_use", "id": "w1", "name": "Write", "input": {}}]
+            },
+        },
+        {
+            "type": "user",
+            "message": {
+                "content": [
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": "w1",
+                        "is_error": True,
+                        "content": "<tool_use_error>Error: No such tool available: Write"
+                        "</tool_use_error>",
+                    }
+                ]
+            },
+        },
+    ]
+
+
+def test_f4_refused_outside_calls_are_reported_not_failed(dry_run: Path, tmp_path: Path) -> None:
+    """Build review F-4 and ruling 1b: a call the client refused (`No such tool available`) is an
+    attempt; `record_check` and `can_c1_verdict` report it (run, tool) and still pass."""
+    assert c3_checks.refused_calls(C2_RUNS / "V17-T01-1" / "transcript.jsonl", _c2_names()) == [
+        "Write"
+    ]
+    names = sorted(c3_checks.served_names(harness.served_tools()))
+    lines = _refused_write([{"type": "system", "subtype": "init", "tools": names}])
+
+    def add(root: Path) -> None:
+        text = "".join(json.dumps(line) + "\n" for line in lines)
+        (root / "V17-T04-2" / "transcript.jsonl").write_text(text, encoding="utf-8")
+
+    verdict = _damaged(dry_run, tmp_path / "refused", add)
+    assert verdict["passed"] is True
+    assert verdict["refused_outside_calls"] == [["V17-T04-2", "Write"]]
+    tools = harness.served_tools()
+    canary = c3_checks.can_c1_verdict(
+        _canary_record(tmp_path / "can", tools, lines=_refused_write), tools
+    )
+    assert canary["passed"] is True and canary["refused_outside_calls"] == ["Write"]
+
+
+def test_f4_a_session_without_a_transcript_fails_the_record_check(
+    dry_run: Path, tmp_path: Path
+) -> None:
+    """Build review F-4: outside a dry run, a run with no transcript is a problem unless its
+    `run.json` records an infrastructure failure."""
+
+    def real(root: Path) -> None:
+        for name in ("campaign-start.json", "campaign.json"):
+            record = json.loads((root / name).read_text(encoding="utf-8"))
+            record.pop("dry_run")
+            record["product_commit"] = "b" * 40
+            (root / name).write_text(json.dumps(record), encoding="utf-8")
+        failed = root / "V17-T07-3" / "run.json"
+        record = json.loads(failed.read_text(encoding="utf-8"))
+        record["infrastructure_failure"] = {"reason": "wall_cap"}
+        failed.write_text(json.dumps(record), encoding="utf-8")
+
+    verdict = _damaged(dry_run, tmp_path / "real", real)
+    assert verdict["passed"] is False and verdict["dry_run"] is False
+    flagged = [problem for problem in verdict["problems"] if "no transcript" in problem]
+    assert len(flagged) == 32 and not any("V17-T07-3" in problem for problem in flagged)
 
 
 # =============================================================================================
@@ -772,8 +854,8 @@ def test_f2_a_canary_is_recorded_under_its_client_version(
 
 
 class StubSessions:
-    """A `run_one` that checks `campaign.json` already holds the header, then writes a minimal
-    run directory the aggregate can read."""
+    """A `run_one` that reads the start record (it must exist before the session), then writes a
+    minimal run directory the aggregate can read."""
 
     def __init__(self) -> None:
         self.headers: list[dict[str, Any]] = []
@@ -782,7 +864,7 @@ class StubSessions:
         self, task_id: str, repetition: int, campaign: str, *, runs_root: Path, **_: Any
     ) -> Path:
         self.headers.append(
-            json.loads((runs_root / campaign / "campaign.json").read_text(encoding="utf-8"))
+            json.loads((runs_root / campaign / "campaign-start.json").read_text(encoding="utf-8"))
         )
         run_dir = runs_root / campaign / f"{task_id}-{repetition}"
         run_dir.mkdir(parents=True)
@@ -834,6 +916,15 @@ def test_campaign_json_is_written_before_the_first_session_and_kept(
         key: first[key] for key in harness.CLIENT_MEMBERS
     }
     assert final["schema"] == scorer.AGGREGATE_SCHEMA and final["order"] == first["order"]
+    # Build review F-3: the start record is never rewritten, and the committed aggregate is
+    # reproduced byte for byte from the directory alone (the A15 / G16-c re-score).
+    assert (campaign_dir / "campaign-start.json").read_bytes() == scorer.dump(first)
+    assert (
+        scorer.dump(scorer.aggregate_campaign(campaign_dir))
+        == (campaign_dir / "campaign.json").read_bytes()
+    )
+    differ = "campaign.json: the client members differ from campaign-start.json"
+    assert differ not in c3_checks.record_check(campaign_dir)["problems"]
     # A resumed campaign holds the binary to the recorded version.
     with pytest.raises(harness.HarnessError, match="reports"):
         harness.campaign(

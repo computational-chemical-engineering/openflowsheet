@@ -6,9 +6,10 @@ Everything here reads files and the served tool list, offline; nothing starts a 
   byte-equal to the registered text (A22).
 - `transcript_problems`, `transcripts_check`: A23's per-transcript rule: `init` lists exactly the
   expected `mcp__procsim__<name>` names, no `tool_use` outside them, no `tool_reference` block.
-- `record_check`: A23 over a campaign directory, real or dry-run: `campaign.json` (version, rule,
-  C, product commit, the registered order), every `run.json` (model, effort, version, turns, wall
-  cap, budget, isolation flags, served digest, fixture digest, prompt hash) and every transcript.
+- `record_check`: A23 over a campaign directory, real or dry-run: `campaign-start.json` (version,
+  rule, C, product commit, the registered order) and `campaign.json`'s copy of them, every
+  `run.json` (model, effort, version, turns, wall cap, budget, isolation flags, served digest,
+  fixture digest, prompt hash) and every transcript.
 - `tool_list_bytes`: A26's byte rule.
 """
 
@@ -106,11 +107,12 @@ def transcript_problems(path: Path, names: Collection[str]) -> list[str]:
 NO_SUCH_TOOL: Final[str] = "No such tool available"
 
 
-def _deferral(entries: Sequence[Mapping[str, Any]], names: Collection[str]) -> list[str]:
-    """CAN-c1 (e): a `tool_use` of a tool outside `names` that the client served (a deferred-tool
-    or tool-search step), or a `tool_reference` block. A call the client refused with
-    `NO_SUCH_TOOL` is not one: `v17-c2`'s T01-1 holds such a call (a `Write`), and A23 registers
-    that its 30 transcripts pass (DECISION in `docs/V17C3_DECISIONS.md`)."""
+def _outside_calls(
+    entries: Sequence[Mapping[str, Any]], names: Collection[str]
+) -> tuple[set[str], list[str]]:
+    """The `tool_use` blocks of a tool outside `names`, split into those the client served (a
+    deferred-tool or tool-search step) and those it refused with `NO_SUCH_TOOL` (an attempt,
+    in transcript order)."""
     blocks = [block for entry in entries for block in _blocks(entry)]
     results = {
         str(block.get("tool_use_id")): block
@@ -118,17 +120,35 @@ def _deferral(entries: Sequence[Mapping[str, Any]], names: Collection[str]) -> l
         if block.get("type") == "tool_result"
     }
     served: set[str] = set()
+    refused: list[str] = []
     for block in blocks:
         if block.get("type") != "tool_use" or str(block.get("name")) in names:
             continue
         result = results.get(str(block.get("id")))
-        refused = (
+        if (
             result is not None
             and result.get("is_error") is True
             and NO_SUCH_TOOL in json.dumps(result.get("content"))
-        )
-        if not refused:
+        ):
+            refused.append(str(block.get("name")))
+        else:
             served.add(str(block.get("name")))
+    return served, refused
+
+
+def refused_calls(path: Path, names: Collection[str]) -> list[str]:
+    """Ruling 1b (build review 4f41e9f0): the tools outside `names` an agent tried and the client
+    refused (`NO_SUCH_TOOL`), in transcript order. Each is an attempt: reported, not a failure."""
+    return _outside_calls(_entries(path), names)[1]
+
+
+def _deferral(entries: Sequence[Mapping[str, Any]], names: Collection[str]) -> list[str]:
+    """CAN-c1 (e): a `tool_use` of a tool outside `names` that the client served (a deferred-tool
+    or tool-search step), or a `tool_reference` block. A call the client refused with
+    `NO_SUCH_TOOL` is not one but an attempt (ruling 1b; `refused_calls` reports it): `v17-c2`'s
+    T01-1 holds such a call (a `Write`), and A23 registers that its 30 transcripts pass."""
+    served, _ = _outside_calls(entries, names)
+    blocks = [block for entry in entries for block in _blocks(entry)]
     problems: list[str] = []
     if served:
         problems.append(f"tool_use outside the registered names: {sorted(served)}")
@@ -174,6 +194,7 @@ def can_c1_verdict(
     result["c"] = isinstance(listed, list) and sorted(listed) == sorted(names)
     result["d"] = _first_call_valid(entries, schemas)
     result["e"] = not _deferral(entries, names)
+    refused = _outside_calls(entries, names)[1]
     result["f"] = _no_effect(run_dir)
     prompt = (run_dir / harness.PROMPT_FILE).read_bytes()
     failed = sorted(key for key in "abcdef" if not result[key])
@@ -185,6 +206,7 @@ def can_c1_verdict(
         "prompt_equals_registered_text": prompt == harness.CAN_C1_TEXT.encode("utf-8"),
         "model": init.get("model"),
         "tools": len(listed) if isinstance(listed, list) else None,
+        "refused_outside_calls": refused,
     }
 
 
@@ -228,41 +250,51 @@ def _no_effect(run_dir: Path) -> bool:
 def record_check(
     campaign_dir: Path, tools: Sequence[Mapping[str, Any]] | None = None
 ) -> dict[str, Any]:
-    """A23 over a campaign directory (real or dry-run): `campaign.json` records the client
-    version, its rule, C and the product commit and lists the runs in the registered order;
-    every run's `run.json` records the model, effort, version, turns, wall cap, budget,
-    `--setting-sources ""`, the served digest, the fixture digest and a prompt that hashes as
-    registered; every transcript passes `transcript_problems`. A dry run has no transcript and
-    may have no product commit (the tag does not exist yet): both are reported, not hidden."""
+    """A23 over a campaign directory (real or dry-run): the start record (`campaign-start.json`)
+    holds the client version, its rule, C and the product commit and lists the runs in the
+    registered order, and `campaign.json` (the start record, or the final aggregate) carries the
+    same client members; every run's `run.json` records the model, effort, version, turns, wall
+    cap, budget, `--setting-sources ""`, the served digest, the fixture digest and a prompt that
+    hashes as registered; every transcript passes `transcript_problems`, and a run of a real
+    campaign without a transcript is a problem unless it recorded an infrastructure failure
+    (build review F-4). The outside calls the client refused are reported as
+    `refused_outside_calls`, `[run, tool]` (ruling 1b). A dry run has no transcript and may have
+    no product commit (the tag does not exist yet): both are reported, not hidden."""
     tools = harness.served_tools() if tools is None else tools
     name = campaign_dir.name
     reference = scorer.load_reference(scorer.reference_path(name))
     problems: list[str] = []
-    document = json.loads((campaign_dir / harness.CAMPAIGN_FILE).read_text(encoding="utf-8"))
+    document = json.loads((campaign_dir / harness.START_FILE).read_text(encoding="utf-8"))
     dry = document.get("dry_run") is True
+    final_path = campaign_dir / harness.CAMPAIGN_FILE
+    final = json.loads(final_path.read_text(encoding="utf-8")) if final_path.is_file() else None
+    if final is not None and any(
+        final.get(member) != document.get(member) for member in harness.CLIENT_MEMBERS
+    ):
+        problems.append("campaign.json: the client members differ from campaign-start.json")
     version = document.get("claude_code_version")
     order = [f"{task}-{rep}" for task, rep in scorer.run_order(reference)]
     if document.get("campaign") != name:
-        problems.append("campaign.json: campaign")
+        problems.append("campaign-start.json: campaign")
     if document.get("order") != order:
-        problems.append("campaign.json: order is not the registered order")
+        problems.append("campaign-start.json: order is not the registered order")
     if not isinstance(version, str) or not version:
-        problems.append("campaign.json: claude_code_version")
+        problems.append("campaign-start.json: claude_code_version")
     rule = document.get("claude_code_version_rule")
     pinned = harness.registered_version(name)
     if rule == "pinned":
         if version != pinned:
-            problems.append(f"campaign.json: the pinned rule needs version {pinned}")
+            problems.append(f"campaign-start.json: the pinned rule needs version {pinned}")
     elif rule != "fallback" or not document.get("claude_code_fallback_canary"):
-        problems.append("campaign.json: claude_code_version_rule")
+        problems.append("campaign-start.json: claude_code_version_rule")
     commit = document.get("checkout_commit")
     if not isinstance(commit, str) or not HEX40.fullmatch(commit):
-        problems.append("campaign.json: checkout_commit")
+        problems.append("campaign-start.json: checkout_commit")
     product = document.get("product_commit")
     if not (isinstance(product, str) and HEX40.fullmatch(product)) and not (
         dry and product is None
     ):
-        problems.append("campaign.json: product_commit")
+        problems.append("campaign-start.json: product_commit")
     digest, count = harness.SERVED_SURFACES[name]
     configuration = {
         "model": harness.AGENT.model,
@@ -273,6 +305,7 @@ def record_check(
         "isolation": ["--setting-sources", ""],
     }
     complete = 0
+    refused: list[list[str]] = []
     for run_name in order:
         run_dir = campaign_dir / run_name
         task_id = run_name.rsplit("-", 1)[0]
@@ -306,8 +339,12 @@ def record_check(
             wrong.append("prompt.txt")
         if record.get("task_id") != task_id or record.get("campaign") != name:
             wrong.append("task_id or campaign")
-        if (run_dir / scorer.TRANSCRIPT_FILE).is_file():
-            wrong += transcript_problems(run_dir / scorer.TRANSCRIPT_FILE, served_names(tools))
+        transcript = run_dir / scorer.TRANSCRIPT_FILE
+        if transcript.is_file():
+            wrong += transcript_problems(transcript, served_names(tools))
+            refused += [[run_name, tool] for tool in refused_calls(transcript, served_names(tools))]
+        elif not dry and record.get("infrastructure_failure") is None:
+            wrong.append("no transcript of a session that ran")
         if wrong:
             problems.append(f"{run_name}: {wrong}")
         else:
@@ -318,5 +355,6 @@ def record_check(
         "runs_ok": complete,
         "dry_run": dry,
         "transcripts": len(list(campaign_dir.glob(f"*/{scorer.TRANSCRIPT_FILE}"))),
+        "refused_outside_calls": refused,
         "problems": problems,
     }

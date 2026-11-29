@@ -144,6 +144,17 @@ TRANSCRIPT_FILE: Final = "transcript.jsonl"
 RESULT_FILE: Final = "result.json"
 STORE_EXPORT_FILE: Final = "store-export.json"
 SCORES_FILE: Final = "scores.json"
+#: V17-c3 §6, A23: a campaign's start record, written before its first session and never
+#: rewritten; the members of it the aggregate carries (the client version, its rule, the
+#: fallback's failing canary, the checkout commit C and the product commit).
+START_FILE: Final = "campaign-start.json"
+CLIENT_MEMBERS: Final[tuple[str, ...]] = (
+    "claude_code_version",
+    "claude_code_version_rule",
+    "claude_code_fallback_canary",
+    "checkout_commit",
+    "product_commit",
+)
 
 #: §4.4: the job every fixture names.
 FIXTURE_JOB: Final = "job-000001"
@@ -2917,7 +2928,9 @@ def aggregate_campaign(campaign_dir: Path, reference: Mapping[str, Any] | None =
     and a run recorded for another campaign is refused, `campaign_mismatch` (G16-a.R6-6,
     CAMP-05). A registration that carries R6's `registration` (`v17-c2`) also records, from the
     runs' own `run.json`, the campaign, the reference's SHA-256, the commit and whether the tree
-    was clean (CAMP-01); `v17-c1`'s aggregate is unchanged."""
+    was clean (CAMP-01); `v17-c1`'s aggregate is unchanged. A campaign with a start record
+    (`START_FILE`, `v17-c3`) carries its `CLIENT_MEMBERS`, so that the aggregate the harness
+    wrote is reproduced from the directory alone."""
     name = campaign_dir.name
     registered = name in CAMPAIGN_REFERENCES
     reference = reference if reference is not None else load_reference(reference_path(name))
@@ -2958,6 +2971,10 @@ def aggregate_campaign(campaign_dir: Path, reference: Mapping[str, Any] | None =
                 and all(run.get("git", {}).get("dirty") is False for run in runs),
             }
         )
+    start = campaign_dir / START_FILE
+    if start.is_file():
+        recorded = _read_json(start)
+        document.update({member: recorded.get(member) for member in CLIENT_MEMBERS})
     return document
 
 

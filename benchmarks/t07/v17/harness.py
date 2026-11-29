@@ -36,9 +36,11 @@ Its Claude Code binary is the absolute path in `V17_CLAUDE_BIN`, never a `PATH` 
 `campaign` and `canary` check the served tool list (`SERVED_SURFACES`) and the binary's version
 (`check_client`) **before** anything is created, so a refusal leaves no work or run directory
 (a directory written first would be a recorded infrastructure failure, which R6.7 (4) counts and
-never re-runs). `campaign.json` is written before the first session with the client version, its
-rule, the checkout commit C and the product commit, and `--dry-run` writes the 33 prompts and
-planned run records without launching anything.
+never re-runs). The start record (`campaign-start.json`, never rewritten; `campaign.json` holds
+the same bytes until the final aggregate replaces it) is written before the first session with the
+client version, its rule, the checkout commit C and the product commit; the aggregate carries
+those members (`scorer.aggregate_campaign`). `--dry-run` writes the 33 prompts and planned run
+records without launching anything.
 
 `run.json` is written twice: first, before anything is launched, with `infrastructure_failure`
 set to `harness_incomplete`, so a run the harness never finishes is recorded as an
@@ -127,6 +129,7 @@ PROMPT_FILE: Final[str] = "prompt.txt"
 MCP_FILE: Final[str] = "mcp.json"
 STDERR_FILE: Final[str] = "stderr.txt"
 CAMPAIGN_FILE: Final[str] = "campaign.json"
+START_FILE: Final[str] = scorer.START_FILE
 #: §8 R6: the variables that isolate the session from the operator's account.
 CONFIG_DIR_VARIABLE: Final[str] = "CLAUDE_CONFIG_DIR"
 OAUTH_TOKEN_VARIABLE: Final[str] = "CLAUDE_CODE_OAUTH_TOKEN"
@@ -155,13 +158,7 @@ CAMPAIGN_PRODUCTS: Final[Mapping[str, str]] = {"v17-c3": "v0.6.0"}
 #: the pinned version's, and a canary is still never repeated.
 C3_CANARY_STEMS: Final[tuple[str, ...]] = ("c3-can-c1", "c3-ii-e", "c3-ii-e-control")
 #: The members the campaign's start record adds to the aggregate (A23).
-CLIENT_MEMBERS: Final[tuple[str, ...]] = (
-    "claude_code_version",
-    "claude_code_version_rule",
-    "claude_code_fallback_canary",
-    "checkout_commit",
-    "product_commit",
-)
+CLIENT_MEMBERS: Final[tuple[str, ...]] = scorer.CLIENT_MEMBERS
 START_SCHEMA: Final[str] = "t07-v17-campaign-start-v1"
 
 
@@ -731,8 +728,8 @@ def check_client(campaign: str, config: AgentConfig, expected_version: str | Non
 
 
 def recorded_version(runs_root: Path, campaign: str) -> str | None:
-    """The client version `campaign.json` recorded before the first session (None if absent)."""
-    path = runs_root / campaign / CAMPAIGN_FILE
+    """The client version the start record (`START_FILE`) holds (None if absent)."""
+    path = runs_root / campaign / START_FILE
     if not path.is_file():
         return None
     version = json.loads(path.read_text(encoding="utf-8")).get("claude_code_version")
@@ -1116,8 +1113,10 @@ def campaign(
     `v17-c2` starts only when P1–P8 hold (Amendment R6.8): a new `v17-c2` runs `preflight`
     (default `benchmarks.t07.v17.preflight.require`) before anything is created. A campaign with
     a registered surface (`v17-c3`) first checks the served tool list and the binary against
-    `client` (A21), then its own preconditions, and writes `campaign.json` with the client
-    version, its rule, C and the product commit before the first session; a resumed one holds
+    `client` (A21), then its own preconditions (P7 on `client`'s version), and writes its start
+    record (`START_FILE`, never rewritten, and `campaign.json` until the aggregate replaces it)
+    with the client version, its rule, C and the product commit before the first session; the
+    aggregate carries those members from it. A resumed one holds
     the binary to the version that file recorded."""
     config.check()
     if name == CANARY_CAMPAIGN:
@@ -1134,7 +1133,7 @@ def campaign(
         if resume:
             recorded = recorded_version(runs_root, name)
             check_client(name, config, recorded)
-            start = json.loads((campaign_dir / CAMPAIGN_FILE).read_text(encoding="utf-8"))
+            start = json.loads((campaign_dir / START_FILE).read_text(encoding="utf-8"))
             header = {member: start.get(member) for member in CLIENT_MEMBERS}
         else:
             if client is None:
@@ -1149,9 +1148,9 @@ def campaign(
         preflight()
     campaign_dir.mkdir(parents=True, exist_ok=True)
     if header is not None and not resume:
-        (campaign_dir / CAMPAIGN_FILE).write_bytes(
-            scorer.dump(start_record(name, reference, header))
-        )
+        record = scorer.dump(start_record(name, reference, header))
+        (campaign_dir / START_FILE).write_bytes(record)
+        (campaign_dir / CAMPAIGN_FILE).write_bytes(record)
     for task_id, repetition in scorer.run_order(reference):
         if (campaign_dir / f"{task_id}-{repetition}").exists():
             continue
@@ -1169,10 +1168,7 @@ def campaign(
             raise HarnessError(
                 f"{run_dir.name} ran outside the registered configuration: {problems}"
             )
-    aggregate = scorer.aggregate_campaign(campaign_dir)
-    if header is not None:
-        aggregate = {**aggregate, **header}
-    (campaign_dir / CAMPAIGN_FILE).write_bytes(scorer.dump(aggregate))
+    (campaign_dir / CAMPAIGN_FILE).write_bytes(scorer.dump(scorer.aggregate_campaign(campaign_dir)))
     return campaign_dir
 
 
@@ -1201,9 +1197,9 @@ def dry_run_campaign(
     if campaign_dir.exists():
         raise HarnessError(f"{campaign_dir} exists")
     campaign_dir.mkdir(parents=True)
-    (campaign_dir / CAMPAIGN_FILE).write_bytes(
-        scorer.dump(start_record(name, reference, header, dry_run=True))
-    )
+    record = scorer.dump(start_record(name, reference, header, dry_run=True))
+    (campaign_dir / START_FILE).write_bytes(record)
+    (campaign_dir / CAMPAIGN_FILE).write_bytes(record)
     digest = tool_descriptions_sha256()
     for task_id, repetition in scorer.run_order(reference):
         prompt = campaign_prompt(reference, task_id)
