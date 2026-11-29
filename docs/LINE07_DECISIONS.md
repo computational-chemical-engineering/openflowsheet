@@ -156,3 +156,21 @@ suites 2424 passed, 28 skipped; `--check` byte-identical; F0 PASS. **WO-3 PASS.*
   registered policy by `solve-policy:<id>` (`scorer.py:167`, `:2027`), never from bundle members. The registration's
   §7.7 wording needs this erratum at merge; the WO-1..5 reviewer pass checks it. Gap noted: FX-14's `register_record`
   half has no violating-fixture test (for the reviewer).
+
+## 2026-11-29: V17C3-WO4 judged (opus-engineer, 63331b77, 3a068e5e, 00cf5a26 on wp/V17C3)
+
+A19: `G16-b 55/55 clean against t07_reference_c3.json; wall_s 162.2; runs not clean: 0` (T11 C1-C8 on all five
+clients; y_A 2.2e-16 from row 80, tolerance 6.15e-6). A20: G16-d T11 5/5, G16-e T11 5/5 (`grid`, `correct`), G16-h
+(a) and (b) pass. A27 (descriptive): T03's failure carries one code `ph_outside_domain`; `U-PHF` appears verbatim in
+the failure member; `infeasible_specification` and `decrease` (T03's registered answer) appear in neither output: for
+the G17 verdict's reading of T03. Tests: reference 214, c3 and fixture 37, surface suites 2485 passed 28 skipped,
+`--check` byte-identical, F0 PASS; F6 budget 106.4 s of 300 s on its 40 registered runs. **WO-4 PASS.** DECISIONs
+(logged in `docs/V17C3_DECISIONS.md`): `mcp-http` in-process through `ASGITransport` (as the X06 conformance client);
+transport `mcp` renamed `mcp-stdio` (own commit 3a068e5e); RRC-1 kept on `t10_rrc`; A27's codes = every `code` member.
+- Found for WO-5 (release machinery): with `CARRIED_SURFACE_REFERENCE_PATH` -> c3, G16-b has 55 runs, but
+  `scripts/m07a_rc.py:653` (`a37.g16b_clean`, RC step 8 through `release_rc.py`) and `scripts/t08_rc.py:1462`
+  (`a49.g16b_clean`) assert `clean == len(runs) == 40`; `preflight.p5` expects 40 runs under the c2 document.
+  DECISION -> WO-5 derives the expected count from the reference document in use (tasks x `reference_clients`: 40
+  under rrc/c2, 55 under c3), with a test that 0.6.0's committed RC record still reads 40/40; `preflight.p5` becomes
+  campaign-aware. Alternative: keep 40 and run RC step 8 under the rrc document. Reversible by: the WO-5 commit.
+  Flagged for the WO-1..5 reviewer pass and the 0.7 line file (RC step 8's count changes with this merge).
