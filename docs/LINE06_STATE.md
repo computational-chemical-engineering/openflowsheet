@@ -9,7 +9,7 @@ Procedure: `.claude/skills/line06/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 Amendment 3. Line acceptance: a v2 revision with store-pinned records solves on the legacy route on all three OSes;
 the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 
-## Position (2026-11-28, ~23:00)
+## Position (2026-11-29, ~04:50)
 
 - **F2**, **X06**, **F8** merged. wp/REL060 merged into main as 46da5cac (card executed); main pushed at 46da5cac.
 - First cut: K3 92e1b20b, J 2eef9baf, C c9380cac: gate at C PASS, CI at C green, **RC job STOP** at step 14 / E01-G6-nlp
@@ -36,18 +36,19 @@ the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 Parallelism: at most two agents. F2 first; D1 runs beside F2 once the X06 scope card is answered; F8-WO1 can start
 once F2-WO4 is on wp/F2 (F8 branches from wp/F2's head, merges after F2).
 
-## Next action (2026-11-29 ~01:25)
+## Next action (2026-11-29 ~04:50): STOPPED, waits for the user
 
-J' PASS: **K3' 8583730c, J' 412dd30b, C' 139a20e7** (pushed as `rc/139a20e`; wp/REL060 local HEAD a157ef5d, not pushed).
-Running:
-- **RC' job** (opus-engineer, background agent), brief `docs/briefs/LINE06-RC2.md` (= LINE06-RC.md with C'): waits on
-  push run 46203913060 and dispatch 46203912943, writes records under `evidence/REL060/139a20e7.../` in rel060.
-- Full gate at C': **PASS** 02:32 (22116 passed; worktree removed).
-**The user's authorization (2026-11-29 01:40, LINE06_DECISIONS):** proceed with the 0.6 release if all CI is green;
-conditions as logged (step 18 YES, only the predicted lapses, no stop). No cards needed for message 1, merge, dispatch.
-Then: verdict pass (RP §9.2 step 3; precedent `.git/codehealth/briefs/REL051-verdict.md`), message 1 (lapses V14 (b),
-V17 carry), ledger/H, step 18.
-If this session reset: ListAgents; if the RC' agent is gone, read wp/REL060's log for its commits.
+RC' at **C' 139a20e7**: steps 1-17 and all 11 items PASS; CI push 46203913060 and dispatch 46203912943 `success`;
+gate at C' PASS. wp/REL060 local HEAD 18e33ddb (records 7ac3de31, tree 9a01c49e, lapses c9e35754, log 18e33ddb).
+Lapse report: V14 (b), V17 carry (predicted) and **M03 N1** (not predicted: K3' re-took the m03 inventory, which is in
+its scope; libc6 u4->u5, pynumero lookup, mcp_http module; nlp pins unchanged). The 01:40 authorization's condition
+"only the predicted lapses" is not met: STOP (LINE06_DECISIONS 2026-11-29 ~04:50).
+**Card `ofs-rel060-m03n1`** (via hub): A re-accept M03 N1 at C' and resume; B leave stopped.
+On A VERIFIED: write the M03 N1 row (answer verbatim, fingerprint at C', dated >= 2026-11-29, old row to history,
+§8.4), then fill FILL-RC/FILL-LAPSES in `docs/briefs/LINE06-verdict.md` (add M03 N1 to the lapses), dispatch the
+`verdict` agent, then ledger, V14 (b) renewal as 0.5.1, H1, H2, step 18, merge, main CI, dry run, dispatch; the 01:40
+authorization's other conditions still apply.
+No agent running. Worktree rel060 only.
 
 Then verdict, step 18, message 1 (no claim-set change;
 predicted lapses V17 carry, V14 (b): note §9), dry run, dispatch, PyPI (each the user's card).

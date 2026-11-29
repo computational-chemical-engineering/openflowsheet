@@ -560,3 +560,25 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
   only the user can give, it waits.
 - 2026-11-29 02:32 local full gate at **C' 139a20e7 PASS**: 22116 passed, 107 skipped, 226 deselected, 3 xfailed
   (1:35:37); tree clean; worktree rel060-gate removed.
+
+## 2026-11-29 ~04:50: RC' at C' 139a20e7 judged; STOP on the user's condition (unpredicted lapse M03 N1)
+
+- RC' job (opus-engineer, brief LINE06-RC2): steps 1-17 all pass (step 14 5/5, 215 passed, both inventory checks; step
+  15 3/3, ACCEPT, bitwise); items all 11 PASS (WHEEL-F2 6/6, F2-THREE-OS 56 and 1 on four legs). CI push run
+  46203913060 `success`, dispatch 46203912943 `success`, attempt 1. Commits on wp/REL060 (local): 7ac3de31 records + RC
+  record, 9a01c49e tree record, c9e35754 `acceptance-lapses.txt`, 18e33ddb log. No D2.4 path after C'.
+- Lapse report (checked by the orchestrator in the file): 4 stand, 3 lapsed, 0 unsupported. Lapsed: `V14 (b)` and
+  `V17 carry` (predicted) and **`M03 N1: lapsed (benchmarks/m03/ipopt-inventory-x86_64.json)`** (not predicted).
+- Cause: K3' re-took `benchmarks/m03/ipopt-inventory-x86_64.json` (the cure of the first cut's stop), and that file is
+  in M03 N1's `paths:` scope (`release/acceptances.md` row M03 N1, accepted 2026-10-30). The diff 92e1b20b..8583730c:
+  libc6 2.41-12+deb13u4 -> u5 (origins, two library sha256), `pynumero_asl_lookup_without_pyomo_config_dir`
+  `~/.pyomo/...` -> `(none)`, `openflowsheet.application.bindings.mcp_http` added to two workload lists. The nlp extra's
+  pins are unchanged (`cyipopt==1.7.0, packaging==26.3, pyomo==6.10.1`); no licence-bearing package changed.
+- Orchestrator's miss: this lapse was predictable when K3' was cut; the J2/RC2 briefs and the authorization's
+  conditions named only V14 (b) and V17 carry.
+- Judgement: the user's condition "the lapse report shows only the predicted V14 (b) and V17 carry" is NOT met. STOP:
+  no verdict pass, no message-1 rows, no merge, no dispatch. M03 N1 is a decision item in `frank_items`; W24's
+  re-judgement waits on it; RP §8.5 asks it in message 1, before the verdict; a new row dated on or after 2026-11-29
+  with the fingerprint at C' (§8.4).
+- DECISION-REQUEST `ofs-rel060-m03n1` to hub: A re-accept M03 N1 at C' and resume the release under the 01:40
+  authorization's other conditions; B do not re-accept, leave the release stopped.
