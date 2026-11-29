@@ -131,3 +131,13 @@ Engineer's DECISIONs in `docs/V17C3_DECISIONS.md`.
   `T06-fixture`), and still raises on a double match within one task. Alternative: accept the double match when both
   entries give the same judgment. Reversible by: one function in `scorer.py` before the WO-5 dry run; c1/c2 re-scores
   use their own documents (A15 byte-identity proves no change).
+
+## 2026-11-29: V17C3-WO2 judged (opus-engineer, ff32706c, 5f68a459, 4a1b1db8 on wp/V17C3)
+
+Export members of §7.6; scorer for v17-c3 (§7.2 effects, §7.5, §7.6, T10 (c3) and T11 oracles, the double-match
+ruling as decided, G17 by `zero_term_groups`). Acceptance: (1) G16-a.C3-1 to C3-5 pass (`tests/test_t07_v17_c3.py` 32
+tests; 10 scorer mutations each fail 1 to 12 of them); (2) A15: 60 committed runs (30 c1, 30 c2) re-score
+byte-identical, both `campaign.json` too, now a permanent test; (3) A8 rights test 14 rows; (4) `--check` GC-19 73/73,
+surface suites 2419 passed 28 skipped, other scorer/harness suites 50 passed 24 skipped, F0 PASS. Orchestrator re-ran
+the A15 selection at 4a1b1db8: 2 passed. **WO-2 PASS.** Ten DECISIONs in `docs/V17C3_DECISIONS.md`, each confined to a
+named function. Left: WO-4 `CARRIED_SURFACE_REFERENCE_PATH`; WO-5 `preflight.REGISTERED_SHA256` c3 entry.
