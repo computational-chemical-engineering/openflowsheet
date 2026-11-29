@@ -558,3 +558,5 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
   for the user). This authorization replaces the Decision Desk cards for message 1, the merge and the dispatch for
   0.6.0 only; it is recorded here as the approval. PyPI: if the publish job waits on an environment approval that
   only the user can give, it waits.
+- 2026-11-29 02:32 local full gate at **C' 139a20e7 PASS**: 22116 passed, 107 skipped, 226 deselected, 3 xfailed
+  (1:35:37); tree clean; worktree rel060-gate removed.

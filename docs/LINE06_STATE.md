@@ -42,8 +42,7 @@ J' PASS: **K3' 8583730c, J' 412dd30b, C' 139a20e7** (pushed as `rc/139a20e`; wp/
 Running:
 - **RC' job** (opus-engineer, background agent), brief `docs/briefs/LINE06-RC2.md` (= LINE06-RC.md with C'): waits on
   push run 46203913060 and dispatch 46203912943, writes records under `evidence/REL060/139a20e7.../` in rel060.
-- **Full gate at C'**, detached `rel060-gate` (background shell; `pgrep -f gate-139a20e7`), summary
-  `~/.cache/line06/rel060/gate-139a20e7.log`. When it ends: log; remove the worktree.
+- Full gate at C': **PASS** 02:32 (22116 passed; worktree removed).
 **The user's authorization (2026-11-29 01:40, LINE06_DECISIONS):** proceed with the 0.6 release if all CI is green;
 conditions as logged (step 18 YES, only the predicted lapses, no stop). No cards needed for message 1, merge, dispatch.
 Then: verdict pass (RP §9.2 step 3; precedent `.git/codehealth/briefs/REL051-verdict.md`), message 1 (lapses V14 (b),
