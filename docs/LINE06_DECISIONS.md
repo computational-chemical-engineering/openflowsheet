@@ -635,3 +635,11 @@ The user, in chat: "Yes, for next releases push the merge commit straight to mai
 commit goes straight to main and main's push run is its one CI check (no `rel/` branch run first). Why: at 0.6.0 the
 merge commit 03e338ea ran on `rel/v0.6.0-merge` and main's run tests the same code again. Recorded in session memory
 `release-merge-straight-to-main`; the rel050/line skills' merge order should say so when next edited.
+
+## 2026-11-29: main's push run green; release dry run dispatched
+
+Main's push run at a663d951: ci 46263771366 `success` (check on all four legs, codehealth, default-install, identity
+`success`; dispatch-only jobs `skipped`), Site 46263771354 `success`. Release dry run dispatched:
+`gh workflow run release.yml --ref main -f version=0.6.0 -f rc=139a20e774ee45c506a7577414f01231e12b5b42 -f
+dry_run=true` -> run 46274175828 (head a663d951). On success: the same with `dry_run=false` (the user's 2026-11-29
+01:40 authorization, all CI green so far).
