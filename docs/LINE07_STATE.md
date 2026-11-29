@@ -14,8 +14,11 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 
 - Preparation only. 0.6.0's release is still in LINE06 (main's push run at a663d951, then dry run, dispatch, PyPI).
   No LINE07 branch or worktree exists. The 0.7 work starts from `main` after 0.6.0's tag and the 0.7.0.dev0 commit.
-- Running: P4/P5 premise check of ADR 0063 and 0064 (recon, read-only); V0 v17-c3 registration (specifier, worktree
-  `.claude/worktrees/v17c3`, `wp/V17C3`, brief `docs/briefs/LINE07-V0.md`).
+- P4, P5, P6 PASS (log 2026-11-29; open rows carried to F5-WO4, F6-WO4, F6-WO6). Briefs ready, not started:
+  `docs/briefs/LINE07-F4-WO1.md`, `docs/briefs/LINE07-F6-WO1.md` (base commit FILL at start); waiting for the user's
+  word on starting before or after the 0.6.0 tag.
+- Running: V0 v17-c3 registration (specifier, worktree `.claude/worktrees/v17c3`, `wp/V17C3`, brief
+  `docs/briefs/LINE07-V0.md`).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -40,9 +43,9 @@ F6a beside F4. At most two agents.
 
 ## Next action
 
-1. Judge P4/P5 when recon reports; log the table.
+1. On the user's word: worktrees `f4` (`wp/F4`) and `f6` (`wp/F6`) from main, fill the base commits, start F4-WO1
+   (sonnet-implementer) and F6-WO1 (opus-engineer); at most two agents with V0.
 2. Judge V0 when the specifier reports (registration committed on `wp/V17C3`); then V0r (reviewer).
-3. P6 (ADR 0065) premise check, then the F4-WO1 and F6-WO1 briefs.
 4. Cards for the user, later: ADR 0063/0064/0065 acceptance (before each merge); V1 billed campaign (after V0r).
 
 ## Open decisions (defaults stand until the user says otherwise)
