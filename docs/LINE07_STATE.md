@@ -32,22 +32,25 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 | V1 | the billed campaign at v0.6.0 | engineer (runs), the user (card: sessions, model, spend) | card VERIFIED before the first session; preflight all pass; records committed unedited with SHA256SUMS |
 | V2 | G17 on v17-c3 | verdict | MET or NOT MET recorded; no carry |
 | P4, P5, P6 | premise checks of ADR 0063, 0064, 0065 against main after 0.6 | orchestrator (recon for location) | a table in the log with 0 unresolved rows, or a STOP to the design lane |
-| F4 | wp/F4 WO1 to WO6 | Sonnet WO1, WO6; Opus WO2 to WO5 | E-F4-1 to E-F4-8; F0 PASS; surface suites; manifest `tested` |
-| F6a | wp/F6 WO1 to WO3 (may start now: F1-WO2 and F2-WO3 are on main) | Opus, Sonnet fixtures | E-F6-2, E-F6-3, E-F6-12; F0; surface suites |
-| F5 | wp/F5 WO1 to WO6 (after F4-WO4) | Opus; Sonnet close-out | E-F5-1 to E-F5-10, Q5.A1 to A10; F0; manifest `tested` |
-| F6b | wp/F6 WO4 to WO9 (WO4 after F4-WO4 and F5-WO3) | Opus; Sonnet close-out | all E-F6, F6S.A1 to A11; F0; manifest `tested` |
-| F8b | F8 WO4 (after F4-WO4), WO6 (after F6-WO4) | Opus | ADR 0067's exits for WO4, WO6; F0 |
+| SL | slice work orders SL-01 to SL-21 (`docs/derivations/LINE07-slice.md` §4) | specifier SL-01; Sonnet SL-02, 19, 21; Opus the rest; reviewer SL-09, 16, 20 | each work order's acceptance as in §4; F0; surface suites; reviews with no open must-fix |
+| SX | slice exit at `wp/F8`'s head | orchestrator | S-1 to S-8 PASS with §5's numbers |
+| SM | slice milestone | the user (cards), orchestrator | ADR 0063/0064/0065 acceptance card VERIFIED; CI `success` on four legs at `wp/F8`'s head; merge card VERIFIED; `wp/F4`, `wp/F5`, `wp/F6`, `wp/F8` merged in that order; F0 PASS on `main` after each |
+| W2 | decanter (§7) | specifier X08; Opus; reviewer per package at its end | the decanter `VERIFIED` and replayed from the wheel; E-F5-3, -4, -5, -10; E-F6-9, -10 |
+| W3 | Seider VCM (§7) plus the row-5 hard-case panel | specifier (row 5, Seider); engineers | Table 2.7 within the registered tolerances; the panel's registered criteria |
+| WT | tail (§7) | as each package | every remaining E-F4, E-F5, E-F6 exit; manifests `tested` in full |
 | Xs | specifier passes for X09, X08, X17, X11 rest, PrISMa; then their WOs; X10 gaps; X01 | specifier, engineers | each item's registered exits; F0 |
 | per pkg r, m | reviewer pass; ADR acceptance card; CI; merge card; merge; F0 on main | reviewer, the user | no open must-fix; card VERIFIED; CI `success` on all four legs; F0 PASS |
 | R | REL070: line file 0.7 (specifier), K3, J, C, RC, verdict, ledger, H1, step 18, merge straight to main, dry run, dispatch | rel050 order | step 18 `v0.7.0 tag may be proposed: YES`; release run `success`; PyPI approved by the user |
 
-Critical path: F4 WO1 to WO4 -> F5 WO1 to WO3 -> F6 WO4 to WO6 -> X10, X08 -> REL070. Parallel from the start: V0 and
-F6a beside F4. At most two agents.
+Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 -> SL-18, 19 -> SX, SM -> W2 -> W3 ->
+X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
+with F8), one per package at its widening end.
 
 ## Next action
 
-1. On the user's word: worktrees `f4` (`wp/F4`) and `f6` (`wp/F6`) from main, fill the base commits, start F4-WO1
-   (sonnet-implementer) and F6-WO1 (opus-engineer); at most two agents with V0.
+1. Running: SL-02 (F4-WO1, sonnet-implementer, `.claude/worktrees/f4`, `wp/F4`) and SL-03 (F6-WO1, opus-engineer,
+   `.claude/worktrees/f6`, `wp/F6`), both from 64fa9c19. Next in lane B: SL-01 (FB-04 registration, specifier); lane A:
+   SL-05 after SL-02. Slice defaults Q1-Q8 (§10) stand unless the user says otherwise.
 2. `wp/V17C3` closed out (manifest `tested` at c691ae44); CI 46303371556 failed on Windows only (c3 stand-in; fixed c007f635);
    re-run 46319683375 (watcher balftxqkn; old watcher
    shell bzrkbu393). On green on all legs: DECISION-REQUESTs to hub, the merge card and the V1 spend card (33 sessions,

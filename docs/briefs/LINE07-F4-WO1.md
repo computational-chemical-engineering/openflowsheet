@@ -8,7 +8,7 @@ paths only, messages prefixed `F4-WO1`, trailers `Co-Authored-By: Claude Opus 5.
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/f4`, branch `wp/F4` from main (FILL: base commit).
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/f4`, branch `wp/F4` from main (base 64fa9c19; SL-02 of `docs/derivations/LINE07-slice.md`).
 Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src` (add `:scripts` where a test
 needs it); pytest-xdist is not installed (no `-n`).
 

@@ -308,3 +308,13 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   stand-in, WinError 193). Fixed by c007f635 (the X07a Linux-only limit, as c2's `_posix_only`; test-only; log in
   `docs/V17C3_DECISIONS.md`). Re-pushed; CI 46319683375. A miss recorded as a miss: the close-out's battery ran on
   Linux only and could not see it.
+
+## 2026-11-29 LINE07-SLICE judged PASS (architect, Opus, about 267k tokens)
+
+- Note `docs/derivations/LINE07-slice.md` (ffddb980, merged into main 64fa9c19): 18 WOs + 3 reviewer passes to
+  E-F6-16 plus a native v2 bundle replayed from a wheel; exit S-1 to S-8 with numbers; no ADR amendment (four line
+  notes, §6); decanter second, Seider VCM third; gate table §8 applied to the state file. Checked: §0, §5, §8, §10
+  read; the two ready briefs valid as SL-02, SL-03 (base filled, F6-WO1's "which is WO4" -> "F6-S1").
+- DECISION: §10's defaults Q1-Q8 stand (milestone merge of four partial packages; ADRs 0063-0065 accepted at the
+  milestone on one card; six reviewer passes; slice E2E in CI clean-install; line notes; FB-04 numbers by SL-01;
+  one EO solve for Seider; policy id by pattern). Reported to the user; each reversible before the milestone card.
