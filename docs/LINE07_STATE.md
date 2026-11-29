@@ -46,7 +46,7 @@ F6a beside F4. At most two agents.
 1. On the user's word: worktrees `f4` (`wp/F4`) and `f6` (`wp/F6`) from main, fill the base commits, start F4-WO1
    (sonnet-implementer) and F6-WO1 (opus-engineer); at most two agents with V0.
 2. Judge V0 when the specifier reports (registration committed on `wp/V17C3`); then V0r (reviewer).
-4. Cards for the user, later: ADR 0063/0064/0065 acceptance (before each merge); V1 billed campaign (after V0r).
+3. Cards for the user, later: ADR 0063/0064/0065 acceptance (before each merge); V1 billed campaign (after V0r).
 
 ## Open decisions (defaults stand until the user says otherwise)
 
