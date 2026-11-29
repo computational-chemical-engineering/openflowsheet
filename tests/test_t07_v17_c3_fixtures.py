@@ -75,6 +75,21 @@ def test_fx13_to_fx15_hold_and_each_refuses_its_violation(seeded: Path) -> None:
         _check(seeded)
 
 
+def test_fx14_refuses_a_register_record_audit_row(seeded: Path) -> None:
+    """Build review F-7: FX-14's second half, a `register_record` row in the audit at the
+    session boundary, refuses on its own (no registered solve policy present)."""
+    _check(seeded)
+    with LocalApplication.open(seeded) as app:
+        with app.store.writing() as connection:
+            connection.execute(
+                "INSERT INTO audit (at, principal_id, capability_id, operation, outcome, code,"
+                " request_sha256, effect) VALUES ('2026-01-01T00:00:00Z', 'p', 'c',"
+                " 'register_record', 'allowed', NULL, NULL, 'records:x')"
+            )
+    with pytest.raises(fixtures.FixtureRefusedError, match="FX-14.*0 registered solve policies"):
+        _check(seeded)
+
+
 def test_fx15_refuses_an_administration_member(seeded: Path) -> None:
     set_administration(seeded, True)
     with pytest.raises(fixtures.FixtureRefusedError, match="FX-15"):
