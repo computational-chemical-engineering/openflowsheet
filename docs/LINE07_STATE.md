@@ -16,9 +16,10 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   No LINE07 branch or worktree exists. The 0.7 work starts from `main` after 0.6.0's tag and the 0.7.0.dev0 commit.
 - P4, P5, P6 PASS (log 2026-11-29; open rows carried to F5-WO4, F6-WO4, F6-WO6). Briefs ready, not started:
   `docs/briefs/LINE07-F4-WO1.md`, `docs/briefs/LINE07-F6-WO1.md` (base commit FILL at start); waiting for the user's
-  word on starting before or after the 0.6.0 tag.
-- V0 PASS: registration `docs/derivations/V17-c3-registration.md` on `wp/V17C3` (33e59e19).
-- Running: V0r reviewer (brief `docs/briefs/LINE07-V0r.md`, worktree v17c3). External Codex project review requested
+  word; held until the Codex review is triaged (the user: use the review "as a step to improve the development").
+- V0 PASS, V0r closed after fix round V0f: registration `docs/derivations/V17-c3-registration.md` on `wp/V17C3`
+  (75864a47; 28 assertions; Q9 decided in the log).
+- Running: V17C3-WO1 (opus-engineer, brief `docs/briefs/LINE07-V17C3-WO1.md`, worktree v17c3). External Codex project review requested
   via hub (brief `docs/briefs/EXT-codex-project-review.md`, worktree `.claude/worktrees/codex-review`).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
@@ -46,8 +47,8 @@ F6a beside F4. At most two agents.
 
 1. On the user's word: worktrees `f4` (`wp/F4`) and `f6` (`wp/F6`) from main, fill the base commits, start F4-WO1
    (sonnet-implementer) and F6-WO1 (opus-engineer); at most two agents with V0.
-2. Judge V0r; then the registration's fix round (specifier, fresh) if must-fixes; then V17C3 WO-1 to WO-5 (one engineer
-   at a time) and the V1 spend card (33 sessions, `claude-sonnet-5`, about USD 12.5, cap USD 195).
+2. Judge V17C3-WO1; then WO-2 (Opus), WO-3 (Sonnet), WO-4 (Opus), WO-5 (Sonnet), one at a time (registration §10);
+   one reviewer pass on WO-1 to WO-5; merge card and the V1 spend card (33 sessions, `claude-sonnet-5`, about USD 12.5, cap USD 195).
 3. Cards for the user, later: ADR 0063/0064/0065 acceptance (before each merge); V1 billed campaign (after V0r).
 
 ## Open decisions (defaults stand until the user says otherwise)
