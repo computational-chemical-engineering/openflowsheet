@@ -628,3 +628,10 @@ macos-latest, windows-latest, codehealth, default-install, identity all `success
 as on every push), Site 46254413170 `success`. The 01:40 condition holds for this run. main pushed 46da5cac ->
 a663d951 (fast-forward; after 03e338ea only docs files: LINE06_DECISIONS, LINE06_STATE, roadmap). Main's push run:
 ci 46263771366, Site 46263771354. The release dry run waits for both green (memory: release waits for main CI).
+
+## 2026-11-29: the user, on release merge pushes
+
+The user, in chat: "Yes, for next releases push the merge commit straight to main." From 0.6.1 on, the release merge
+commit goes straight to main and main's push run is its one CI check (no `rel/` branch run first). Why: at 0.6.0 the
+merge commit 03e338ea ran on `rel/v0.6.0-merge` and main's run tests the same code again. Recorded in session memory
+`release-merge-straight-to-main`; the rel050/line skills' merge order should say so when next edited.
