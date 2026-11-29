@@ -12,7 +12,8 @@ registered descriptor gives it (an id of the space's kind; for `x`, a name some 
 provides). An unresolved token is never satisfied, and every admission naming one carries the
 notice `capability_unresolved`.
 
-This module is the lowest layer of `openflowsheet.registry`: standard library only.
+This module is the lowest layer of `openflowsheet.registry`: standard library only (and the
+standard-library-only `methods.vocabulary`, the source of the `vocab` space).
 """
 
 from __future__ import annotations
@@ -22,6 +23,8 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Final, NamedTuple
+
+from openflowsheet.methods.vocabulary import NAMES
 
 #: D4's token grammar.
 TOKEN_PATTERN: Final = re.compile(r"^[a-z_]+:[A-Za-z0-9][A-Za-z0-9_.+-]*(:(0|[1-9][0-9]*))?$")
@@ -57,9 +60,9 @@ CONVENTIONS: Final = frozenset(
         "S10-VER-ref-v1",
     }
 )
-#: F4's vocabulary registry. Empty until ADR-F4 installs its validator, so every `vocab:` token is
-#: `capability_unknown` until then (F1 build decision, `docs/F1_DECISIONS.md`).
-VOCABULARY: Final[frozenset[str]] = frozenset()
+#: F4's vocabulary registry `vocab-v1` (ADR 0063 D1; installed by F4-WO1, so a `vocab:` token of a
+#: `vocab-v1` item validates and any other name is `capability_unknown`).
+VOCABULARY: Final[frozenset[str]] = NAMES
 
 #: The static spaces and the fixed source of their names.
 STATIC_SPACES: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
