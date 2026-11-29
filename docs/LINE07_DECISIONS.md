@@ -215,3 +215,18 @@ surface suites plus rc-record tests 2619 passed 28 skipped; F0 PASS. Orchestrato
 **V17C3-R closed (0 open must-fix).** Next: close-out (manifest `tested`, brief `docs/briefs/LINE07-V17C3-CO.md`),
 then push `wp/V17C3` for CI (it touches `scripts/m07a_rc.py`, `scripts/t08_rc.py`, RP), then the merge card and the
 V1 campaign card. P1's attestation line is the orchestrator's, written only after the V1 card verifies.
+
+## 2026-11-29: V17C3-CO stopped (schema), orchestrator ruling
+
+The close-out (sonnet-implementer) stopped: `schemas/evidence-manifest.schema.json` `work_package` pattern refuses
+`V17C3`; `requirements` (`^[DA][0-9]{2}$`) cannot hold `V17C3.A*` ids (set `[]`, limitation, check ids carry them).
+Left uncommitted in the worktree: `evidence/V17C3/a3737adf…/manifest.json` (16 checks, 5 limitations; generator
+`/tmp/claude-1000/co/gen.py`), 5 harvest rows (class P) in `benchmarks/t08/support_envelope.yaml`, `HARVEST_SIZE`
+(112, 1191, 154) -> (113, 1196, 154), `docs/support-matrix.md` regenerated. Battery at G a3737adf (without the manifest
+test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
+- DECISION: admit `V17C3` -> by ADR 0059 D3 as written ("A named track that is not in D1 gets its id by amending D1
+  (one alternative per id)"): append the single alternative `|V17C3`, record it as ADR 0059 Amendment 1 citing D3,
+  update `tests/test_evidence_manifests.py` RID.A01's pinned string, in one isolated commit (as ADR 0059 and 0074 D1
+  were applied). No design pass: D3 pre-rules the mechanism and the closed-list form. Alternatives: a generic
+  `V17C[0-9]` (D3 rejects generic shapes); file under `T07` (would shadow T07's released manifest in the harvest).
+  Reversible by: reverting that commit.
