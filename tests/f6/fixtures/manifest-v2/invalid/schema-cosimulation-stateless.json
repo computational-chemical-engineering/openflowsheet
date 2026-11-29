@@ -1,0 +1,11 @@
+{
+  "base": "cosimulation-variant",
+  "set": {
+    "/stateful": false
+  },
+  "rule": "cosimulation requires stateful",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/stateful"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "manifest_format": "openflowsheet-unit-manifest-v2",
+  "modes": [
+    "steady"
+  ],
+  "variant_of": null,
+  "ports": [
+    {
+      "name": "inlet",
+      "kind": "material",
+      "direction": "inlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ]
+    }
+  ],
+  "parameters": [],
+  "internal_variables": [],
+  "state_points": [],
+  "control_volumes": [],
+  "rows": [],
+  "zero_flow_forms": [],
+  "zero_holdup_forms": [],
+  "reactivation": {},
+  "t_seed": "first_flowing_inlet",
+  "phase_routing": [],
+  "heat_ports": [],
+  "heat_curve": null,
+  "derivatives": [
+    {
+      "output": "residuals",
+      "with_respect_to": [
+        "x"
+      ],
+      "method": "analytic"
+    }
+  ],
+  "initialization": {
+    "strategy": "none",
+    "notes": "A sink holds no variable."
+  },
+  "execution": {
+    "class": "native",
+    "derivative_method": "analytic",
+    "thread_safety": "thread_safe",
+    "cost_class": "cheap"
+  },
+  "stateful": false,
+  "causal_evaluation": false,
+  "semantic_roles": [
+    "product_sink"
+  ],
+  "validity": {
+    "domain": {
+      "phases": [
+        "VAPOR",
+        "LIQUID"
+      ]
+    },
+    "limitations": []
+  }
+}

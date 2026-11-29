@@ -1,0 +1,205 @@
+{
+  "manifest_format": "openflowsheet-unit-manifest-v2",
+  "modes": [
+    "steady"
+  ],
+  "variant_of": null,
+  "ports": [
+    {
+      "name": "feed",
+      "kind": "material",
+      "direction": "inlet",
+      "multiplicity": "many",
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ]
+    },
+    {
+      "name": "vapor",
+      "kind": "material",
+      "direction": "outlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ]
+    },
+    {
+      "name": "liquid",
+      "kind": "material",
+      "direction": "outlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ]
+    },
+    {
+      "name": "duty",
+      "kind": "energy",
+      "direction": "inlet",
+      "multiplicity": 1,
+      "subset_fill": false
+    }
+  ],
+  "parameters": [
+    {
+      "name": "t_guess",
+      "quantity_kind": "temperature",
+      "structural": false,
+      "domain": {
+        "min": 1,
+        "integer": false
+      },
+      "manipulable": false
+    }
+  ],
+  "internal_variables": [
+    {
+      "name": "h_drum",
+      "field": "x",
+      "quantity_kind": "specific_enthalpy"
+    }
+  ],
+  "state_points": [
+    {
+      "id": "drum",
+      "side": "main",
+      "amounts": {
+        "rows": [
+          "n_split"
+        ]
+      },
+      "spec": [
+        [
+          "h",
+          "specific"
+        ],
+        [
+          "P",
+          "molar"
+        ]
+      ],
+      "candidates": "method",
+      "outputs": [
+        "T",
+        "beta"
+      ],
+      "formulation": "procedural"
+    }
+  ],
+  "control_volumes": [],
+  "rows": [
+    {
+      "id": "n_split",
+      "accumulation": {
+        "kind": "algebraic"
+      },
+      "quantity_kind": "molar_flow",
+      "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "statement": "n_vapor + n_liquid - sum n_feed = 0",
+      "index": "carried"
+    },
+    {
+      "id": "h_drum",
+      "accumulation": {
+        "kind": "algebraic"
+      },
+      "quantity_kind": "heat_rate",
+      "dimension": [
+        1,
+        2,
+        -3,
+        0,
+        0,
+        0,
+        0
+      ],
+      "statement": "H_drum - sum H_feed - Q = 0"
+    }
+  ],
+  "zero_flow_forms": [
+    {
+      "id": "vapor_absent",
+      "trigger": {
+        "phase_inactive": {
+          "point": "drum",
+          "slot": "VAPOR"
+        }
+      },
+      "swap": [
+        "h_drum"
+      ],
+      "labels": []
+    }
+  ],
+  "zero_holdup_forms": [],
+  "reactivation": {
+    "vapor": {
+      "kind": "phase_outlet",
+      "point": "drum"
+    },
+    "liquid": {
+      "kind": "phase_outlet",
+      "point": "drum"
+    }
+  },
+  "t_seed": {
+    "parameter": "t_guess"
+  },
+  "phase_routing": [
+    {
+      "point": "drum",
+      "vapor": "vapor",
+      "light_to_heavy": [
+        "liquid"
+      ],
+      "solids": null
+    }
+  ],
+  "heat_ports": [],
+  "heat_curve": null,
+  "derivatives": [
+    {
+      "output": "residuals",
+      "with_respect_to": [
+        "x"
+      ],
+      "method": "analytic"
+    }
+  ],
+  "initialization": {
+    "strategy": "upstream_propagation",
+    "notes": "Outlets from the inlets."
+  },
+  "execution": {
+    "class": "native",
+    "derivative_method": "analytic",
+    "thread_safety": "thread_safe",
+    "cost_class": "cheap"
+  },
+  "stateful": false,
+  "causal_evaluation": true,
+  "semantic_roles": [
+    "flash",
+    "separator"
+  ],
+  "validity": {
+    "domain": {
+      "phases": [
+        "VAPOR",
+        "LIQUID"
+      ]
+    },
+    "limitations": []
+  }
+}

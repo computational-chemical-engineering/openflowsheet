@@ -1,0 +1,11 @@
+{
+  "base": "exchanger-two-sides",
+  "set": {
+    "/ports/0/side": "cold"
+  },
+  "rule": "sides partition: the port's side is another",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/ports/0/side"
+  }
+}

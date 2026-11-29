@@ -1,0 +1,11 @@
+{
+  "base": "sink-minimal",
+  "set": {
+    "/defaults": {}
+  },
+  "rule": "closed object",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": ""
+  }
+}

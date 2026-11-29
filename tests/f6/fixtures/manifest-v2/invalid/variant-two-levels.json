@@ -1,0 +1,12 @@
+{
+  "base": "cosimulation-variant",
+  "set": {},
+  "rule": "at most one variant_of chain level",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/variant_of"
+  },
+  "context_manifests": {
+    "acme.vessel": "cosimulation-variant"
+  }
+}

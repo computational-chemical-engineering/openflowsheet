@@ -1,0 +1,250 @@
+"""`ModelManifest` v2 (ADR 0065 D2): its schema check and D2's validation rules.
+
+A v2 manifest is the payload of a `unit_model` v2 descriptor (ADR 0060 D2), so the descriptor's
+`descriptor_sha256` covers it. `manifest_problem` returns the JSON pointer, relative to the
+manifest, of its first problem, in this order: the schema (`schemas/model-manifest-v2.schema.json`,
+closed objects), a node with no canonical JSON form (ADR 0002 D3), then D2's rules a schema cannot
+state, in the ADR's order:
+
+- the sides partition (D2's `sides` row): every material port is in exactly one side, a side lists
+  material ports only, and a port's own `side`, where given, is that side;
+- every `holdup_balance` row's `holdup.kind` is a registered holdup kind (ADR 0066 D3);
+- every state point's `side` is declared;
+- every `reactivation` key is an outlet material port;
+- every `phase_routing` port is an outlet of its point's side (and the point is declared);
+- at most one `variant_of` level: the model a variant names is not itself a variant;
+- every `holdup_balance` row names a declared control volume;
+- control-volume ids and state-point ids are disjoint.
+
+Validation is typed and happens at registration: a refused manifest is refused
+`extension_invalid(<entry point>, <pointer>)` (ADR 0060 D7's code, the pointer into the package
+document; `manifest_refusal`), and a built-in that fails is a build failure. D2's `out_min <=
+out_max` for `std.pid` (D10) needs the instance's values and is not checked here (F6 decisions
+WO1). Nothing here reads a property, a unit's code or the registry: the facts a rule needs from
+outside the manifest come in a `ManifestContext`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field
+from types import MappingProxyType
+from typing import Any, Final
+
+from openflowsheet.canonical import first_noncanonical
+from openflowsheet.registry.tokens import Coded
+from openflowsheet.schema_check import DocumentSchemaError, validate_document
+
+__all__ = [
+    "MANIFEST_FORMAT",
+    "MANIFEST_SCHEMA",
+    "SEEDED_HOLDUP_KINDS",
+    "SEMANTIC_ROLES",
+    "ManifestContext",
+    "manifest_problem",
+    "manifest_refusal",
+    "material_sides",
+]
+
+MANIFEST_FORMAT: Final = "openflowsheet-unit-manifest-v2"
+MANIFEST_SCHEMA: Final = "model-manifest-v2.schema.json"
+#: The side a manifest without `sides` has, over all its material ports (D2).
+DEFAULT_SIDE: Final = "main"
+#: ADR 0066 D3's seeded holdup kinds: the default registered set until F7-WO1 registers the F1
+#: kind `holdup_kind` and the registry supplies it.
+SEEDED_HOLDUP_KINDS: Final = frozenset(
+    {"amount", "attribute", "internal_energy", "wall_energy", "angular_momentum"}
+)
+#: D15's built-in `semantic_role` vocabulary: ADR 0054's fourteen values (the v1 enum of
+#: `process-revision.schema.json`, unchanged) in their order, then ADR 0062 D11's four.
+SEMANTIC_ROLES: Final = (
+    "feed",
+    "product_sink",
+    "mixer",
+    "heater",
+    "flash",
+    "splitter",
+    "reactor",
+    "separator",
+    "valve",
+    "pump",
+    "heat_exchanger",
+    "compressor",
+    "turbine",
+    "other",
+    "utility",
+    "controller",
+    "shaft",
+    "relief_device",
+)
+
+
+@dataclass(frozen=True)
+class ManifestContext:
+    """What D2's rules read from outside the manifest: the registered holdup kinds and, by unit
+    model id, the v2 manifests a `variant_of` may name (a model absent here is not judged: its
+    resolution is the registry's)."""
+
+    holdup_kinds: frozenset[str] = SEEDED_HOLDUP_KINDS
+    manifests: Mapping[str, Mapping[str, Any]] = field(default_factory=lambda: MappingProxyType({}))
+
+
+def material_sides(manifest: Mapping[str, Any]) -> dict[str, str]:
+    """Each material port's side by D2: the declared side listing it, else `main` when the
+    manifest declares no `sides`. A port no side lists is absent."""
+    material = [port["name"] for port in manifest["ports"] if port["kind"] == "material"]
+    if "sides" not in manifest:
+        return dict.fromkeys(material, DEFAULT_SIDE)
+    found: dict[str, str] = {}
+    for side in manifest["sides"]:
+        for name in side["ports"]:
+            found.setdefault(name, side["id"])
+    return found
+
+
+def _side_ids(manifest: Mapping[str, Any]) -> list[str]:
+    if "sides" not in manifest:
+        return [DEFAULT_SIDE]
+    return [side["id"] for side in manifest["sides"]]
+
+
+def _sides_partition(manifest: Mapping[str, Any]) -> str | None:
+    ports = {port["name"]: (index, port) for index, port in enumerate(manifest["ports"])}
+    seen: set[str] = set()
+    for i, side in enumerate(manifest.get("sides", ())):
+        for j, name in enumerate(side["ports"]):
+            if name not in ports or ports[name][1]["kind"] != "material" or name in seen:
+                return f"/sides/{i}/ports/{j}"
+            seen.add(name)
+    sides = material_sides(manifest)
+    for name, (index, port) in ports.items():
+        if port["kind"] != "material":
+            continue
+        if name not in sides:
+            return f"/ports/{index}"
+        if "side" in port and port["side"] != sides[name]:
+            return f"/ports/{index}/side"
+    return None
+
+
+def _holdup_rows(manifest: Mapping[str, Any]) -> Iterator[tuple[int, Mapping[str, Any]]]:
+    for index, row in enumerate(manifest["rows"]):
+        if row["accumulation"]["kind"] == "holdup_balance":
+            yield index, row["accumulation"]["holdup"]
+
+
+def _holdup_kinds_registered(manifest: Mapping[str, Any], context: ManifestContext) -> str | None:
+    for index, holdup in _holdup_rows(manifest):
+        if holdup["kind"] not in context.holdup_kinds:
+            return f"/rows/{index}/accumulation/holdup/kind"
+    return None
+
+
+def _point_sides_declared(manifest: Mapping[str, Any]) -> str | None:
+    sides = set(_side_ids(manifest))
+    for index, point in enumerate(manifest["state_points"]):
+        if point["side"] not in sides:
+            return f"/state_points/{index}/side"
+    return None
+
+
+def _outlets(manifest: Mapping[str, Any]) -> dict[str, str]:
+    """Outlet material ports and their sides."""
+    sides = material_sides(manifest)
+    return {
+        port["name"]: sides[port["name"]]
+        for port in manifest["ports"]
+        if port["kind"] == "material" and port["direction"] == "outlet" and port["name"] in sides
+    }
+
+
+def _reactivation_outlets(manifest: Mapping[str, Any]) -> str | None:
+    outlets = _outlets(manifest)
+    for name in manifest["reactivation"]:
+        if name not in outlets:
+            return f"/reactivation/{name}"  # a name: nothing to escape
+    return None
+
+
+def _routing_outlets(manifest: Mapping[str, Any]) -> str | None:
+    outlets = _outlets(manifest)
+    points = {point["id"]: point["side"] for point in manifest["state_points"]}
+    for index, routing in enumerate(manifest["phase_routing"]):
+        where = f"/phase_routing/{index}"
+        side = points.get(routing["point"])
+        if side is None:
+            return where + "/point"
+        named = [("vapor", routing["vapor"]), ("solids", routing["solids"])]
+        named[1:1] = [(f"light_to_heavy/{j}", p) for j, p in enumerate(routing["light_to_heavy"])]
+        for member, port in named:
+            if port is not None and outlets.get(port) != side:
+                return f"{where}/{member}"
+    return None
+
+
+def _one_variant_level(manifest: Mapping[str, Any], context: ManifestContext) -> str | None:
+    named = manifest["variant_of"]
+    if named is not None and context.manifests.get(named, {}).get("variant_of") is not None:
+        return "/variant_of"
+    return None
+
+
+def _volumes_declared(manifest: Mapping[str, Any]) -> str | None:
+    volumes = {volume["id"] for volume in manifest["control_volumes"]}
+    for index, holdup in _holdup_rows(manifest):
+        if holdup["cv"] not in volumes:
+            return f"/rows/{index}/accumulation/holdup/cv"
+    return None
+
+
+def _volume_point_ids_disjoint(manifest: Mapping[str, Any]) -> str | None:
+    points = {point["id"] for point in manifest["state_points"]}
+    for index, volume in enumerate(manifest["control_volumes"]):
+        if volume["id"] in points:
+            return f"/control_volumes/{index}/id"
+    return None
+
+
+def manifest_problem(
+    manifest: Mapping[str, Any], context: ManifestContext | None = None
+) -> str | None:
+    """The pointer, relative to the manifest, of its first problem (the module's order), or
+    `None` when it is valid under `context` (default: the seeded holdup kinds, no models)."""
+    try:
+        validate_document(MANIFEST_SCHEMA, manifest)
+    except DocumentSchemaError as error:
+        return error.pointer
+    found = first_noncanonical(manifest)
+    if found is not None:
+        return found
+    context = context or ManifestContext()
+    for found in (
+        _sides_partition(manifest),
+        _holdup_kinds_registered(manifest, context),
+        _point_sides_declared(manifest),
+        _reactivation_outlets(manifest),
+        _routing_outlets(manifest),
+        _one_variant_level(manifest, context),
+        _volumes_declared(manifest),
+        _volume_point_ids_disjoint(manifest),
+    ):
+        if found is not None:
+            return found
+    return None
+
+
+def manifest_refusal(
+    manifest: Mapping[str, Any],
+    *,
+    entry_point: str,
+    where: str,
+    context: ManifestContext | None = None,
+) -> Coded | None:
+    """The registration refusal of a v2 manifest at `where` (the pointer of its descriptor in the
+    package document): `extension_invalid(<entry point>, <where>/payload<pointer>)`, or `None`."""
+    found = manifest_problem(manifest, context)
+    if found is None:
+        return None
+    return Coded(
+        "extension_invalid", {"entry_point": entry_point, "pointer": f"{where}/payload{found}"}
+    )

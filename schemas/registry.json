@@ -23,6 +23,7 @@
   "job.schema.json",
   "message-catalogue.schema.json",
   "model-evidence.schema.json",
+  "model-manifest-v2.schema.json",
   "model-manifest.schema.json",
   "model-replacement.schema.json",
   "model-variant.schema.json",
@@ -56,5 +57,6 @@
   "surrogate-manifest.schema.json",
   "transaction-result.schema.json",
   "trust-region-study.schema.json",
+  "unit-declaration.schema.json",
   "validation-report.schema.json"
 ]

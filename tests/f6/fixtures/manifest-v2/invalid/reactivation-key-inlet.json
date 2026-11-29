@@ -1,0 +1,13 @@
+{
+  "base": "heater-energy-forms",
+  "set": {
+    "/reactivation/inlet": {
+      "kind": "unit_code"
+    }
+  },
+  "rule": "every reactivation key an outlet material port",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/reactivation/inlet"
+  }
+}

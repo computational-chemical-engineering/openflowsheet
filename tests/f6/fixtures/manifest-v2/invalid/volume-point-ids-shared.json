@@ -1,0 +1,32 @@
+{
+  "base": "drum-holdup-dynamic",
+  "set": {
+    "/state_points": [
+      {
+        "id": "vessel",
+        "side": "main",
+        "amounts": {
+          "port": "inlet"
+        },
+        "spec": [
+          [
+            "T",
+            "molar"
+          ],
+          [
+            "P",
+            "molar"
+          ]
+        ],
+        "candidates": "method",
+        "outputs": [],
+        "formulation": "procedural"
+      }
+    ]
+  },
+  "rule": "volume ids and point ids disjoint",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/control_volumes/0/id"
+  }
+}
