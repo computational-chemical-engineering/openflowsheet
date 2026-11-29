@@ -582,3 +582,4 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
   with the fingerprint at C' (§8.4).
 - DECISION-REQUEST `ofs-rel060-m03n1` to hub: A re-accept M03 N1 at C' and resume the release under the 01:40
   authorization's other conditions; B do not re-accept, leave the release stopped.
+- 2026-11-29 ~05:00: hub filed card `ofs-rel060-m03n1` (A and B word for word; hub agrees with A; context note: the 01:40 authorization is chat-only, the card covers only the re-acceptance and the resume). Open; act only on VERIFIED.
