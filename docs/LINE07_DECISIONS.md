@@ -301,3 +301,10 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   report since it is an outside download of a third-party dataset); (2) one `specifier` pass, a W27 v4 registration
   defining the five counts and the ranking rule, after SLICE and the row-5 panel pass; (3) its WOs; first census at
   0.7.0's RC, a 0.6.0 baseline if the archive is in hand earlier.
+
+## 2026-11-29 wp/V17C3 CI: Windows leg red, fixed
+
+- CI 46303371556 at d618cc1d: all legs green except `check (windows-latest)` (9 failures, all the c3 harness's shebang
+  stand-in, WinError 193). Fixed by c007f635 (the X07a Linux-only limit, as c2's `_posix_only`; test-only; log in
+  `docs/V17C3_DECISIONS.md`). Re-pushed; CI 46319683375. A miss recorded as a miss: the close-out's battery ran on
+  Linux only and could not see it.
