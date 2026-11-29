@@ -753,9 +753,51 @@ def test_the_preflight_command_takes_the_campaign(
     passing = {f"P{k}": (lambda: {"passed": True}) for k in range(1, 11)}
     monkeypatch.setattr(preflight, "C3_CHECKS", passing)
     assert harness.main(["preflight", "--campaign", C3]) == 0
+    capsys.readouterr()
     monkeypatch.setattr(preflight, "C3_CHECKS", {**passing, "P1": preflight.p1_c3})
     assert harness.main(["preflight", "--campaign", C3]) == 1
-    assert '"P1": {\n  "passed": false' in capsys.readouterr().out
+    assert json.loads(capsys.readouterr().out)["P1"]["passed"] is False
+
+
+@pytest.mark.usefixtures("clean_git")
+def test_f1_the_committed_attestation_line_is_what_starts_the_campaign(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mcp: Any
+) -> None:
+    """Build review F-1: `campaign` runs the real `require(C3)` (no `preflight` stub) with the real
+    `p1_c3` and P2 to P10 passing. Over a copy of `docs/V17C3_DECISIONS.md`, P1 is not met (and
+    nothing is created) until the line `V17C3 P1 VERIFIED: <card id>` is in it; a line without a
+    card id is not an attestation."""
+    monkeypatch.setattr(harness, "product_commit", lambda _: "b" * 40)
+    passing = {f"P{k}": (lambda *_, **__: {"passed": True}) for k in range(2, 11)}
+    monkeypatch.setattr(preflight, "C3_CHECKS", {"P1": preflight.p1_c3, **passing})
+    copy = tmp_path / "V17C3_DECISIONS.md"
+    copy.write_bytes(preflight.DECISIONS_C3.read_bytes())
+    monkeypatch.setattr(preflight, "DECISIONS_C3", copy)
+    binary = fake_claude(tmp_path)
+
+    def start(runs_root: Path) -> Path:
+        return harness.campaign(
+            C3,
+            work=tmp_path / "work",
+            config=configured(binary),
+            runs_root=runs_root,
+            run_one=StubSessions(),
+            client=harness.ClientRecord("2.1.283"),
+        )
+
+    for line in ("", f"{preflight.P1_ATTESTATION_C3}\n"):
+        copy.write_text(copy.read_text(encoding="utf-8") + line, encoding="utf-8")
+        with pytest.raises(preflight.PreflightError, match=r"\['P1'\] not met"):
+            start(tmp_path / "refused")
+        assert not (tmp_path / "refused").exists()
+    copy.write_text(
+        copy.read_text(encoding="utf-8") + f"{preflight.P1_ATTESTATION_C3} card-test-0001\n",
+        encoding="utf-8",
+    )
+    assert preflight.p1_c3()["cards"] == ["card-test-0001"]
+    campaign_dir = start(tmp_path / "runs")
+    assert (campaign_dir / "V17-T11-3" / "run.json").is_file()
+    assert not (tmp_path / "launched").exists()
 
 
 class _Record:

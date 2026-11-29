@@ -65,6 +65,10 @@ C2: Final[str] = "v17-c2"
 C3: Final[str] = "v17-c3"
 REGISTRATION_C3: Final[Path] = ROOT / "docs" / "derivations" / "V17-c3-registration.md"
 DECISIONS_C3: Final[Path] = ROOT / "docs" / "V17C3_DECISIONS.md"
+#: P1 (v17-c3): the line the orchestrator commits, followed by the card's id, only after
+#: `~/.claude/tools/decision_desk_verify.py` printed VERIFIED for the billed campaign's exact action
+#: (P4's pattern; `v17-c2`'s `FRANK_APPROVAL`).
+P1_ATTESTATION_C3: Final[str] = "V17C3 P1 VERIFIED:"
 #: P4 (v17-c3): the line a reviewer's acceptance of WO-1 to WO-5 and the merge's CI is recorded by.
 P4_ATTESTATION_C3: Final[str] = "V17C3 P4 MET:"
 #: P3 (A28): the product tag and the files whose bytes C carries from it.
@@ -465,13 +469,15 @@ def p6(work: Path | None = None) -> Verdict:
 
 
 def p1_c3() -> Verdict:
-    """P1 is the user's Decision Desk card for the exact billed action; `decision_desk_verify.py`
-    judges it, outside this repository. It is never established here."""
-    return _verdict(
-        False,
-        reason="the Decision Desk card naming the billed campaign v17-c3 is verified by "
-        "~/.claude/tools/decision_desk_verify.py, not by this check",
-    )
+    """P1 is the user's Decision Desk card for the exact billed action. `decision_desk_verify.py`
+    judges the card outside this repository; this check reads what the orchestrator commits after
+    it printed VERIFIED: a line `V17C3 P1 VERIFIED: <card id>` in `docs/V17C3_DECISIONS.md` (P4's
+    pattern). P8 holds the file committed (a clean tree)."""
+    lines = _attested(DECISIONS_C3, P1_ATTESTATION_C3)
+    texts = DECISIONS_C3.read_text(encoding="utf-8").splitlines() if lines else []
+    cards = [texts[k - 1][len(P1_ATTESTATION_C3) :].strip() for k in lines]
+    cards = [card for card in cards if card]
+    return _verdict(bool(cards), file=DECISIONS_C3.name, lines=lines, cards=cards)
 
 
 def p2_c3() -> Verdict:
