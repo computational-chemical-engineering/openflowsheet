@@ -139,6 +139,15 @@ is unchanged.)*
 - **X23**: P&ID drawing and DEXPI exchange · X16 · architect.
 - *Line acceptance:* a solids train with a PSD; a polymerisation; a DEXPI round trip.
 
+## Long-term goals (no line, no date)
+
+- **The full OpenIDAES-450 set** (`benchmarks/m06/openidaes450`, the W27 cases): "Make it a (very) long term goal to be
+  able to handle the full 450 cases" (the user, 2026-11-29, in the research-TR09 session's chat; relayed to this
+  session the same day). No dates and no scope change are implied. At 0.3, 0 of 450 cases were representable
+  (`docs/m06-w27-coverage.md`). research-TR09's rough reach estimate, which this session has not checked: about 33
+  cases with 0.7, about 17 more with 0.8, about 400 later (WaterTAP, planning, PrOMMiS, biochemical, Reaktoro). A gap
+  map that ranks missing features by the cases they unlock is a candidate student project.
+
 ## Design waves
 
 - **W1, during 0.4.** A short specifier pass rules on the five open items (the conserved-basis boundary, the enthalpy
