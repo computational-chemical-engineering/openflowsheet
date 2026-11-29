@@ -70,3 +70,13 @@ generic upper-case pattern: a closed list keeps a mistyped id (`FO`, `MGS`) from
 2. A unit check that the new pattern accepts every id matching the old one (an exhaustive enumeration is cheap:
    6 × 100 × 27) and accepts `F0`, `X07a`, `MSG`, `PrISMa`, while it refuses `L01`, `C9`, `E01`, `W1`, `FB-04`, `f0`, `F10`.
 3. No other file changes in the commit.
+
+## Amendment 1 (2026-11-29, by D3): `V17C3`
+
+D3 says a named track gets its id by amending D1, one alternative per id. The V17 campaign `v17-c3` (LINE07) is such a
+track, and its evidence package is `V17C3`. The single alternative `|V17C3` is appended to
+`properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after the `REL`
+alternative of ADR 0074. The change is additive: every id the previous pattern accepts is still accepted, and no
+other id is admitted (`V17`, `V17C`, `V17C4` and `V03` stay refused). It is applied in one isolated commit (subject
+`V17C3-CO: work-package id V17C3 (ADR 0059 D3)`) with the pinned pattern string in
+`tests/test_evidence_manifests.py` updated.

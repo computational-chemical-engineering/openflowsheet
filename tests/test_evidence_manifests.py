@@ -80,14 +80,31 @@ def test_work_package_pattern_widening_is_additive(manifest_schema: dict[str, An
     ids = [f"{letter}{n:02d}{s}" for letter in "PKTMSR" for n in range(100) for s in suffixes]
     assert len(ids) == 6 * 100 * 27 and all(old.match(i) for i in ids)
     assert all(pattern.match(i) for i in ids)
-    for admitted in ("F0", "F9", "X07a", "X26", "TX", "MSG", "ST", "OPT", "RRC", "PrISMa"):
+    for admitted in ("F0", "F9", "X07a", "X26", "TX", "MSG", "ST", "OPT", "RRC", "PrISMa", "V17C3"):
         assert pattern.match(admitted), admitted
-    for refused in ("L01", "C9", "E01", "V03", "W1", "FB-04", "f0", "F10", "FO", "MGS", "", "<id>"):
+    for refused in (
+        "L01",
+        "C9",
+        "E01",
+        "V03",
+        "V17",
+        "V17C",
+        "V17C4",
+        "W1",
+        "FB-04",
+        "f0",
+        "F10",
+        "FO",
+        "MGS",
+        "",
+        "<id>",
+    ):
         assert not pattern.match(refused), refused
 
 
 ADR0059_PATTERN = r"^(?:[PKTMSR][0-9]{2}[a-z]?|F[0-9]|X[0-9]{2}[a-z]?|TX|MSG|ST|OPT|RRC|PrISMa)$"
 REL_ALTERNATIVE = "|REL(?:[0-9]|b[1-9][0-9]|c[1-9][0-9]{2}|d[1-9][0-9]{3}){3}"
+V17C3_ALTERNATIVE = "|V17C3"
 RID_SET = (0, 1, 2, 9, 10, 11, 99, 100, 101, 999, 1000, 1001, 9999)
 
 
@@ -107,7 +124,7 @@ def rel_pattern(manifest_schema: dict[str, Any]) -> re.Pattern[str]:
 
 def test_rid_a01_pattern_is_one_alternative_added(manifest_schema: dict[str, Any]) -> None:
     """ADR 0074 RID.A01: ADR 0059 D1's string with exactly the REL alternative before `)$`."""
-    expected = ADR0059_PATTERN[: -len(")$")] + REL_ALTERNATIVE + ")$"
+    expected = ADR0059_PATTERN[: -len(")$")] + REL_ALTERNATIVE + V17C3_ALTERNATIVE + ")$"
     assert manifest_schema["properties"]["work_package"]["pattern"] == expected
 
 
