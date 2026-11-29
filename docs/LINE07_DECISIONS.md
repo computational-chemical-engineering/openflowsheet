@@ -174,3 +174,18 @@ transport `mcp` renamed `mcp-stdio` (own commit 3a068e5e); RRC-1 kept on `t10_rr
   under rrc/c2, 55 under c3), with a test that 0.6.0's committed RC record still reads 40/40; `preflight.p5` becomes
   campaign-aware. Alternative: keep 40 and run RC step 8 under the rrc document. Reversible by: the WO-5 commit.
   Flagged for the WO-1..5 reviewer pass and the 0.7 line file (RC step 8's count changes with this merge).
+
+## 2026-11-29: V17C3-WO5 judged (sonnet-implementer, 10be2438 on wp/V17C3)
+
+Harness campaign `v17-c3` (`V17_CLAUDE_BIN`; A21 checks before token, `prepare`, `mkdir`; `campaign.json` header before
+the first session; `--dry-run`), preflight P1-P10 (p5 campaign-aware; P3 by A28; `REGISTERED_SHA256` c3), new
+`c3_checks.py` (CAN-c1 (a)-(f), A23, A26), `reference.expected_runs` used by `scripts/m07a_rc.py:653` and
+`scripts/t08_rc.py:1462`. Acceptance: dry run 33 of 33 prompt SHA-256 equal; A21 controls refuse with no directory;
+A23 positive control 30/30 v17-c2 transcripts, negative controls fail; A26 110,989 / 28,901 / 70,321; A28 and
+controls; RC count 40 under c1/c2/t08/rrc, 55 under c3, 0.6.0's step 8 record reads 40 of 40; `--check`; 331 V17
+tests; surface suites 2517 passed 28 skipped; F0 PASS. Preflight at the time: P3 not met because the local clone had
+no `v0.6.0` tag; the orchestrator fetched it (`v0.6.0^{}` = a663d951). **WO-5 PASS.**
+- For the design lane (reviewer pass): CAN-c1 (e) and A23 read literally fail A23's own positive control (v17-c2
+  V17-T01-1 holds a `Write` tool_use the client refused, "No such tool available"); WO-5 counts an outside tool_use as
+  a deferral step unless the client refused it that way (`c3_checks._deferral`).
+- Canary and campaign commands (ready, not run): end of `docs/V17C3_DECISIONS.md`.
