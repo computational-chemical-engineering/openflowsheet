@@ -550,3 +550,11 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
   inventory checks; RC step 14 runs at C' = J' + journey. Judged met on that reading.
 - C' pushed alone as `rc/139a20e`: push run 46203913060, `release_rc` dispatch 46203912943. Full gate at C' in
   detached `rel060-gate`, summary `~/.cache/line06/rel060/gate-139a20e7.log`. RC' work order `docs/briefs/LINE06-RC2.md`.
+- 2026-11-29 ~01:40 **The user (chat, verbatim):** "I am going to bed now, but if all CI is green, you can proceed with
+  the 0.6 release." Orchestrator's reading: authority to carry the release through (verdict, ledger/H, step 18,
+  merge of the release line into main, the tag/dispatch per RELEASING), on these conditions: every CI run green
+  (C' push run and dispatch, main's push run after the merge, the release run); step 18 YES; the lapse report shows
+  only the predicted V14 (b) and V17 carry (anything else, any RP §12 stop, or a verdict not met: stop and leave it
+  for the user). This authorization replaces the Decision Desk cards for message 1, the merge and the dispatch for
+  0.6.0 only; it is recorded here as the approval. PyPI: if the publish job waits on an environment approval that
+  only the user can give, it waits.

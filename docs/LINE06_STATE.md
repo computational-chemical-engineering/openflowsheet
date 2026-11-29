@@ -44,6 +44,8 @@ Running:
   push run 46203913060 and dispatch 46203912943, writes records under `evidence/REL060/139a20e7.../` in rel060.
 - **Full gate at C'**, detached `rel060-gate` (background shell; `pgrep -f gate-139a20e7`), summary
   `~/.cache/line06/rel060/gate-139a20e7.log`. When it ends: log; remove the worktree.
+**The user's authorization (2026-11-29 01:40, LINE06_DECISIONS):** proceed with the 0.6 release if all CI is green;
+conditions as logged (step 18 YES, only the predicted lapses, no stop). No cards needed for message 1, merge, dispatch.
 Then: verdict pass (RP §9.2 step 3; precedent `.git/codehealth/briefs/REL051-verdict.md`), message 1 (lapses V14 (b),
 V17 carry), ledger/H, step 18.
 If this session reset: ListAgents; if the RC' agent is gone, read wp/REL060's log for its commits.
