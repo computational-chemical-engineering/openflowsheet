@@ -33,7 +33,9 @@ def _equal(a: dict[str, Any], b: dict[str, Any]) -> bool:
 
 def test_hm22_the_lookup_without_pyomo_config_dir_is_host_state() -> None:
     committed, now = _pair()
-    assert committed[MEMBER] == "~/.pyomo/lib/libpynumero_ASL.so"
+    # Set both sides: the committed value is itself host state (SMM-TRS2's `~/.pyomo` until the
+    # 0.6.0 re-take on SMM-TR09 recorded "(none)"), so this case does not read it from the file.
+    committed[MEMBER] = "~/.pyomo/lib/libpynumero_ASL.so"
     now[MEMBER] = "(none)"
     assert _equal(committed, now)
     assert inventory.host_state_drift(committed, now) == [

@@ -14,6 +14,8 @@
 # working form by the first D2.4 change after the tag (release procedure §7.4, R-460).
 # Pinned at 0.5.1's cut commit K3' as `v0.5-envelope-2`, release 0.5.1, straight from 0.5.0's pin (a patch release on
 # the 0.5 line, R-1069); returned to the working form by the first D2.4 change after the tag (release procedure §7.4).
+# Pinned at 0.6.0's cut commit K3 as `v0.6-envelope-1`, release 0.6.0 (release procedure §7.1, R-1070); returned to the
+# working form by the first D2.4 change after the tag (release procedure §7.4, R-460).
 #
 # Machine-readable source of `docs/support-matrix.md`, which `scripts/t08_support_matrix.py --emit`
 # renders and `--check` holds to this file byte for byte (T08.A23). `--check` also compares the
@@ -31,8 +33,8 @@
 #   starts across runs" is no longer true; the GUESS-role half stands.
 # - L18 onward are rows the harvest (W2.2) needed that §5.5's seed does not carry.
 
-envelope_id: v0.2-envelope-dev
-release: 0.2.0.dev0
+envelope_id: v0.6-envelope-1
+release: 0.6.0
 
 axes:
   - id: property_model
@@ -10166,3 +10168,21 @@ harvest:
   class: P
   to: []
   note: 'process note: forced_replay, F8-WO7, built with TX'
+- manifest: evidence/REL051/ee934680d94879032b34ae8649baa31ff5a210c8/manifest.json
+  item: limitations[0]
+  sha256: b18417241ee5486ed354645f133e3e6e1b113b52c7b61a2d00a2ca78ac11fbd3
+  class: P
+  to: []
+  note: 'provenance note: REL051''s evidence class (verification at C; self-generated records are regression evidence, not validation)'
+- manifest: evidence/REL051/ee934680d94879032b34ae8649baa31ff5a210c8/manifest.json
+  item: limitations[1]
+  sha256: defb67e97c99e70cc30eb2368f23a614bd06246be9ec5da9cba8faba2275be27
+  class: P
+  to: []
+  note: 'process note: REL051''s manifest was not harvested into v0.5-envelope-2 (RP §5.2); this harvest, at 0.6.0''s envelope, takes it'
+- manifest: evidence/REL051/ee934680d94879032b34ae8649baa31ff5a210c8/manifest.json
+  item: limitations[2]
+  sha256: f74722f154bb04591faa8c5b62abf32ec965dbd69cf1fc5025a27520e59d39bb
+  class: P
+  to: []
+  note: 'release-candidate item: step 18 (release_gate.py --line 0.5 --rc C) is judged from its output in the build log (R-914, RP §6.8)'

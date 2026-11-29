@@ -1,0 +1,312 @@
+﻿2026-11-29T02:49:01.4941163Z Current runner version: '2.338.2'
+2026-11-29T02:49:01.4970947Z ##[group]Runner Image Provisioner
+2026-11-29T02:49:01.4971953Z Hosted Compute Agent
+2026-11-29T02:49:01.4972702Z Version: 20261111.635
+2026-11-29T02:49:01.4973518Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-29T02:49:01.4974441Z Build Date: 2026-11-11T01:49:01Z
+2026-11-29T02:49:01.4975251Z Worker ID: {e7574810-67c3-4535-ab1d-8741219b1e80}
+2026-11-29T02:49:01.4976250Z Region: eastus2
+2026-11-29T02:49:01.4977011Z Cloud: Azure
+2026-11-29T02:49:01.4977650Z ##[endgroup]
+2026-11-29T02:49:01.4979434Z ##[group]Operating System
+2026-11-29T02:49:01.4980218Z Ubuntu
+2026-11-29T02:49:01.4980899Z 26.04.1
+2026-11-29T02:49:01.4981555Z LTS
+2026-11-29T02:49:01.4982300Z ##[endgroup]
+2026-11-29T02:49:01.4982978Z ##[group]Runner Image
+2026-11-29T02:49:01.4983819Z Image: ubuntu-26.04
+2026-11-29T02:49:01.4984485Z Version: 20261122.9.1
+2026-11-29T02:49:01.4986397Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+2026-11-29T02:49:01.4988516Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+2026-11-29T02:49:01.4989702Z ##[endgroup]
+2026-11-29T02:49:01.4993764Z ##[group]GITHUB_TOKEN Permissions
+2026-11-29T02:49:01.4996367Z Actions: write
+2026-11-29T02:49:01.4997099Z ArtifactMetadata: write
+2026-11-29T02:49:01.4997926Z Attestations: write
+2026-11-29T02:49:01.4998597Z Checks: write
+2026-11-29T02:49:01.4999362Z CodeQuality: write
+2026-11-29T02:49:01.5000021Z Contents: write
+2026-11-29T02:49:01.5000802Z CopilotRequests: write
+2026-11-29T02:49:01.5001506Z Deployments: write
+2026-11-29T02:49:01.5002229Z Discussions: write
+2026-11-29T02:49:01.5002970Z Drives: write
+2026-11-29T02:49:01.5003611Z Issues: write
+2026-11-29T02:49:01.5004567Z Metadata: read
+2026-11-29T02:49:01.5005206Z Models: read
+2026-11-29T02:49:01.5006151Z Packages: write
+2026-11-29T02:49:01.5006869Z Pages: write
+2026-11-29T02:49:01.5007584Z PullRequests: write
+2026-11-29T02:49:01.5008294Z RepositoryProjects: write
+2026-11-29T02:49:01.5009114Z SecurityEvents: write
+2026-11-29T02:49:01.5009824Z Statuses: write
+2026-11-29T02:49:01.5010663Z VulnerabilityAlerts: read
+2026-11-29T02:49:01.5011395Z ##[endgroup]
+2026-11-29T02:49:01.5014314Z Secret source: Actions
+2026-11-29T02:49:01.5015695Z Cache mode: write
+2026-11-29T02:49:01.5017008Z Prepare workflow directory
+2026-11-29T02:49:01.5408286Z Prepare all required actions
+2026-11-29T02:49:01.5467160Z Getting action download info
+2026-11-29T02:49:01.7506267Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-29T02:49:01.8675924Z Download action repository 'actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c' (SHA:3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c)
+2026-11-29T02:49:02.0724917Z Download action repository 'actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97' (SHA:5fda3b95a4ea91299a34e894583c3862153e4b97)
+2026-11-29T02:49:02.2822376Z Complete job name: identity
+2026-11-29T02:49:02.3602426Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-29T02:49:02.3603873Z with:
+2026-11-29T02:49:02.3604632Z   repository: computational-chemical-engineering/openflowsheet
+2026-11-29T02:49:02.3609399Z   token: ***
+2026-11-29T02:49:02.3609791Z   ssh-strict: true
+2026-11-29T02:49:02.3610165Z   ssh-user: git
+2026-11-29T02:49:02.3610531Z   persist-credentials: true
+2026-11-29T02:49:02.3610938Z   clean: true
+2026-11-29T02:49:02.3611304Z   sparse-checkout-cone-mode: true
+2026-11-29T02:49:02.3611732Z   fetch-depth: 1
+2026-11-29T02:49:02.3612092Z   fetch-tags: false
+2026-11-29T02:49:02.3612464Z   show-progress: true
+2026-11-29T02:49:02.3612878Z   lfs: false
+2026-11-29T02:49:02.3613225Z   submodules: false
+2026-11-29T02:49:02.3613596Z   set-safe-directory: true
+2026-11-29T02:49:02.3614011Z   allow-unsafe-pr-checkout: false
+2026-11-29T02:49:02.3614703Z ##[endgroup]
+2026-11-29T02:49:02.8640867Z Syncing repository: computational-chemical-engineering/openflowsheet
+2026-11-29T02:49:02.8643441Z ##[group]Getting Git version info
+2026-11-29T02:49:02.8644203Z Working directory is '/home/runner/work/openflowsheet/openflowsheet'
+2026-11-29T02:49:02.8645275Z [command]/usr/bin/git version
+2026-11-29T02:49:02.8659675Z git version 2.56.1
+2026-11-29T02:49:02.8675752Z ##[endgroup]
+2026-11-29T02:49:02.8684499Z Temporarily overriding HOME='/home/runner/work/_temp/e4af22d7-67f2-45c4-92ca-a700e3461d3a' before making global git config changes
+2026-11-29T02:49:02.8688316Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-29T02:49:02.8689787Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/openflowsheet/openflowsheet
+2026-11-29T02:49:02.9095968Z Deleting the contents of '/home/runner/work/openflowsheet/openflowsheet'
+2026-11-29T02:49:02.9104299Z ##[group]Determining repository object format
+2026-11-29T02:49:02.9106214Z ##[endgroup]
+2026-11-29T02:49:02.9107613Z ##[group]Initializing the repository
+2026-11-29T02:49:02.9108925Z [command]/usr/bin/git init /home/runner/work/openflowsheet/openflowsheet
+2026-11-29T02:49:02.9178044Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-29T02:49:02.9179341Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-29T02:49:02.9180490Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-29T02:49:02.9181462Z hint: call:
+2026-11-29T02:49:02.9182096Z hint:
+2026-11-29T02:49:02.9182961Z hint: 	git config --global init.defaultBranch <name>
+2026-11-29T02:49:02.9184285Z hint:
+2026-11-29T02:49:02.9185607Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-29T02:49:02.9187425Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-29T02:49:02.9188855Z hint:
+2026-11-29T02:49:02.9189769Z hint: 	git branch -m <name>
+2026-11-29T02:49:02.9190799Z hint:
+2026-11-29T02:49:02.9192092Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-29T02:49:02.9194045Z Initialized empty Git repository in /home/runner/work/openflowsheet/openflowsheet/.git/
+2026-11-29T02:49:02.9197989Z [command]/usr/bin/git remote add origin https://github.com/computational-chemical-engineering/openflowsheet
+2026-11-29T02:49:02.9241689Z ##[endgroup]
+2026-11-29T02:49:02.9243630Z ##[group]Disabling automatic garbage collection
+2026-11-29T02:49:02.9245074Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-29T02:49:02.9275138Z ##[endgroup]
+2026-11-29T02:49:02.9277385Z ##[group]Setting up auth
+2026-11-29T02:49:02.9278502Z Removing SSH command configuration
+2026-11-29T02:49:02.9280031Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-29T02:49:02.9309937Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-29T02:49:02.9880637Z Removing HTTP extra header
+2026-11-29T02:49:02.9886138Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-29T02:49:02.9916169Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-29T02:49:03.0166609Z Removing includeIf entries pointing to credentials config files
+2026-11-29T02:49:03.0170209Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-29T02:49:03.0203178Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-29T02:49:03.0445669Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-75437c24-8e9b-47d0-b67c-ac38d62cc5b8.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-29T02:49:03.0481756Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/openflowsheet/openflowsheet/.git.path /home/runner/work/_temp/git-credentials-75437c24-8e9b-47d0-b67c-ac38d62cc5b8.config
+2026-11-29T02:49:03.0511794Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/openflowsheet/openflowsheet/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-75437c24-8e9b-47d0-b67c-ac38d62cc5b8.config
+2026-11-29T02:49:03.0541516Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-75437c24-8e9b-47d0-b67c-ac38d62cc5b8.config
+2026-11-29T02:49:03.0568845Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-75437c24-8e9b-47d0-b67c-ac38d62cc5b8.config
+2026-11-29T02:49:03.0596309Z ##[endgroup]
+2026-11-29T02:49:03.0597955Z ##[group]Fetching the repository
+2026-11-29T02:49:03.0602355Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +139a20e774ee45c506a7577414f01231e12b5b42:refs/remotes/origin/rc/139a20e
+2026-11-29T02:49:06.6851653Z From https://github.com/computational-chemical-engineering/openflowsheet
+2026-11-29T02:49:06.6853217Z  * [new ref]         139a20e774ee45c506a7577414f01231e12b5b42 -> origin/rc/139a20e
+2026-11-29T02:49:06.6859137Z [command]/usr/bin/git branch --list --remote origin/rc/139a20e
+2026-11-29T02:49:06.6885993Z   origin/rc/139a20e
+2026-11-29T02:49:06.6893349Z [command]/usr/bin/git rev-parse refs/remotes/origin/rc/139a20e
+2026-11-29T02:49:06.6914432Z 139a20e774ee45c506a7577414f01231e12b5b42
+2026-11-29T02:49:06.6918573Z ##[endgroup]
+2026-11-29T02:49:06.6919617Z ##[group]Determining the checkout info
+2026-11-29T02:49:06.6920608Z ##[endgroup]
+2026-11-29T02:49:06.6922699Z [command]/usr/bin/git sparse-checkout disable
+2026-11-29T02:49:06.6967800Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-29T02:49:06.6996917Z ##[group]Checking out the ref
+2026-11-29T02:49:06.7000040Z [command]/usr/bin/git checkout --progress --force -B rc/139a20e refs/remotes/origin/rc/139a20e
+2026-11-29T02:49:07.3310022Z Switched to a new branch 'rc/139a20e'
+2026-11-29T02:49:07.3312881Z branch 'rc/139a20e' set up to track 'origin/rc/139a20e'.
+2026-11-29T02:49:07.3369524Z ##[endgroup]
+2026-11-29T02:49:07.3436989Z [command]/usr/bin/git log -1 --format=%H
+2026-11-29T02:49:07.3443852Z 139a20e774ee45c506a7577414f01231e12b5b42
+2026-11-29T02:49:07.3781364Z ##[group]Run actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+2026-11-29T02:49:07.3781715Z with:
+2026-11-29T02:49:07.3781906Z   pattern: structural-identity-*
+2026-11-29T02:49:07.3782124Z   path: identities
+2026-11-29T02:49:07.3782321Z   merge-multiple: false
+2026-11-29T02:49:07.3782594Z   repository: computational-chemical-engineering/openflowsheet
+2026-11-29T02:49:07.3782875Z   run-id: 46203913060
+2026-11-29T02:49:07.3783055Z   skip-decompress: false
+2026-11-29T02:49:07.3783257Z   digest-mismatch: error
+2026-11-29T02:49:07.3783449Z ##[endgroup]
+2026-11-29T02:49:07.6024280Z Found 14 artifact(s)
+2026-11-29T02:49:07.6024884Z Filtering artifacts by pattern 'structural-identity-*'
+2026-11-29T02:49:07.6040153Z Preparing to download the following artifacts:
+2026-11-29T02:49:07.6040988Z - structural-identity-windows-latest (ID: 15291873386, Size: 198136, Expected Digest: sha256:032225354c2ef40c9709c8fd6414ec9a70ada555fd69e904cdfcd726f734858e)
+2026-11-29T02:49:07.6042176Z - structural-identity-ubuntu-24.04-arm (ID: 15289987664, Size: 190001, Expected Digest: sha256:effd910e9d152106efffcfff424d3c241d9655125786a357258e7b9f58c8682b)
+2026-11-29T02:49:07.6043473Z - structural-identity-ubuntu-latest (ID: 15289893959, Size: 190006, Expected Digest: sha256:6d6d2346dc345b8f6b19d386045399a82bcebf6d652ed91a429f92760e2fe69b)
+2026-11-29T02:49:07.6044805Z - structural-identity-macos-latest (ID: 15289166330, Size: 190000, Expected Digest: sha256:3fbccee65a8db4fad6b4555c79481b86ff3d8d41fc6bd3269f4fcc91f3585889)
+2026-11-29T02:49:07.7547753Z Redirecting to blob download url: https://productionresultssa18.blob.core.windows.net/actions-results/db991f00-e458-8f53-b57e-4bdad099ee2e/workflow-job-run-ef8df487-f46f-55f0-ad34-1d3db0d0cc17/artifacts/ef221bb74224ac37c9e9ddd558f40a7f990a53cc059f1ee22cb3007961d23479.zip
+2026-11-29T02:49:07.7549245Z Starting download of artifact to: /home/runner/work/openflowsheet/openflowsheet/identities/structural-identity-windows-latest
+2026-11-29T02:49:07.7837236Z (node:2196) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-11-29T02:49:07.7838087Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-29T02:49:07.7873807Z Redirecting to blob download url: https://productionresultssa18.blob.core.windows.net/actions-results/db991f00-e458-8f53-b57e-4bdad099ee2e/workflow-job-run-3bdf606c-f723-52da-b407-ae3989b072e9/artifacts/311b1d67c140c151d759f3e44d31a0a3b12b964419759907445c032ecb5d3121.zip
+2026-11-29T02:49:07.7875008Z Starting download of artifact to: /home/runner/work/openflowsheet/openflowsheet/identities/structural-identity-ubuntu-latest
+2026-11-29T02:49:07.7983863Z Redirecting to blob download url: https://productionresultssa18.blob.core.windows.net/actions-results/db991f00-e458-8f53-b57e-4bdad099ee2e/workflow-job-run-3a45cc02-cb3c-56f3-97ec-b999b1a41bac/artifacts/22536bfd67ae0f4206246b574d054ce30e4220dc3e36a807dbb8a6442c62fe4b.zip
+2026-11-29T02:49:07.7985059Z Starting download of artifact to: /home/runner/work/openflowsheet/openflowsheet/identities/structural-identity-macos-latest
+2026-11-29T02:49:07.8083789Z Redirecting to blob download url: https://productionresultssa18.blob.core.windows.net/actions-results/db991f00-e458-8f53-b57e-4bdad099ee2e/workflow-job-run-cc19c9ca-d76d-567c-9335-5f344f059fa6/artifacts/a8bd061afccd26c2a08b238dd0ca769d1ac2934954d09356bc80933e11ce2d67.zip
+2026-11-29T02:49:07.8085005Z Starting download of artifact to: /home/runner/work/openflowsheet/openflowsheet/identities/structural-identity-ubuntu-24.04-arm
+2026-11-29T02:49:07.8182948Z SHA256 digest of downloaded artifact is 032225354c2ef40c9709c8fd6414ec9a70ada555fd69e904cdfcd726f734858e
+2026-11-29T02:49:07.8183474Z Artifact download completed successfully.
+2026-11-29T02:49:07.8393104Z SHA256 digest of downloaded artifact is 6d6d2346dc345b8f6b19d386045399a82bcebf6d652ed91a429f92760e2fe69b
+2026-11-29T02:49:07.8394267Z Artifact download completed successfully.
+2026-11-29T02:49:07.8414403Z SHA256 digest of downloaded artifact is 3fbccee65a8db4fad6b4555c79481b86ff3d8d41fc6bd3269f4fcc91f3585889
+2026-11-29T02:49:07.8415272Z Artifact download completed successfully.
+2026-11-29T02:49:07.8454083Z SHA256 digest of downloaded artifact is effd910e9d152106efffcfff424d3c241d9655125786a357258e7b9f58c8682b
+2026-11-29T02:49:07.8454765Z Artifact download completed successfully.
+2026-11-29T02:49:07.8455183Z Total of 4 artifact(s) downloaded
+2026-11-29T02:49:07.8459802Z Download artifact has finished successfully
+2026-11-29T02:49:07.8624696Z ##[group]Run actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+2026-11-29T02:49:07.8625069Z with:
+2026-11-29T02:49:07.8625268Z   python-version: 3.13
+2026-11-29T02:49:07.8625729Z   check-latest: false
+2026-11-29T02:49:07.8627909Z   token: ***
+2026-11-29T02:49:07.8628110Z   update-environment: true
+2026-11-29T02:49:07.8628338Z   allow-prereleases: false
+2026-11-29T02:49:07.8628555Z   freethreaded: false
+2026-11-29T02:49:07.8628762Z ##[endgroup]
+2026-11-29T02:49:07.9618289Z ##[group]Installed versions
+2026-11-29T02:49:07.9701400Z Successfully set up CPython (3.13.18)
+2026-11-29T02:49:07.9702079Z ##[endgroup]
+2026-11-29T02:49:07.9822643Z ##[group]Run python -m pip install -c requirements.lock pyyaml numpy jsonschema
+2026-11-29T02:49:07.9823238Z [36;1mpython -m pip install -c requirements.lock pyyaml numpy jsonschema[0m
+2026-11-29T02:49:07.9868844Z shell: /usr/bin/bash -e {0}
+2026-11-29T02:49:07.9869119Z env:
+2026-11-29T02:49:07.9869385Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T02:49:07.9869981Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T02:49:07.9870351Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T02:49:07.9870684Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T02:49:07.9871013Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T02:49:07.9871336Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T02:49:07.9871634Z ##[endgroup]
+2026-11-29T02:49:09.2412852Z Collecting pyyaml
+2026-11-29T02:49:09.4247398Z   Downloading PyYAML-6.0.2-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (2.1 kB)
+2026-11-29T02:49:09.6241199Z Collecting numpy
+2026-11-29T02:49:09.6829592Z   Downloading numpy-2.2.4-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (62 kB)
+2026-11-29T02:49:09.8062994Z Collecting jsonschema
+2026-11-29T02:49:09.8634273Z   Downloading jsonschema-4.26.0-py3-none-any.whl.metadata (7.6 kB)
+2026-11-29T02:49:09.9153259Z Collecting attrs>=22.2.0 (from jsonschema)
+2026-11-29T02:49:09.9731996Z   Downloading attrs-26.1.0-py3-none-any.whl.metadata (8.8 kB)
+2026-11-29T02:49:10.0059993Z Collecting jsonschema-specifications>=2023.03.6 (from jsonschema)
+2026-11-29T02:49:10.0630880Z   Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl.metadata (2.9 kB)
+2026-11-29T02:49:10.3789409Z Collecting referencing>=0.28.4 (from jsonschema)
+2026-11-29T02:49:10.4372784Z   Downloading referencing-0.37.0-py3-none-any.whl.metadata (2.8 kB)
+2026-11-29T02:49:10.6339090Z Collecting rpds-py>=0.25.0 (from jsonschema)
+2026-11-29T02:49:10.6988664Z   Downloading rpds_py-2026.6.3-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.1 kB)
+2026-11-29T02:49:10.9905302Z Downloading PyYAML-6.0.2-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (759 kB)
+2026-11-29T02:49:11.1636902Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 759.5/759.5 kB 5.6 MB/s  0:00:00
+2026-11-29T02:49:11.2230824Z Downloading numpy-2.2.4-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (16.1 MB)
+2026-11-29T02:49:11.5822761Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.1/16.1 MB 45.3 MB/s  0:00:00
+2026-11-29T02:49:11.6398174Z Downloading jsonschema-4.26.0-py3-none-any.whl (90 kB)
+2026-11-29T02:49:11.6987877Z Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+2026-11-29T02:49:11.7588250Z Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)
+2026-11-29T02:49:11.8192013Z Downloading referencing-0.37.0-py3-none-any.whl (26 kB)
+2026-11-29T02:49:11.8802725Z Downloading rpds_py-2026.6.3-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (365 kB)
+2026-11-29T02:49:12.4787049Z Installing collected packages: rpds-py, pyyaml, numpy, attrs, referencing, jsonschema-specifications, jsonschema
+2026-11-29T02:49:14.4620415Z 
+2026-11-29T02:49:14.4633261Z Successfully installed attrs-26.1.0 jsonschema-4.26.0 jsonschema-specifications-2025.9.1 numpy-2.2.4 pyyaml-6.0.2 referencing-0.37.0 rpds-py-2026.6.3
+2026-11-29T02:49:14.5391709Z ##[group]Run python - <<'PY'
+2026-11-29T02:49:14.5392040Z [36;1mpython - <<'PY'[0m
+2026-11-29T02:49:14.5392273Z [36;1mimport json, pathlib, sys[0m
+2026-11-29T02:49:14.5392606Z [36;1mfound = sorted(pathlib.Path("identities").rglob("identity.json"))[0m
+2026-11-29T02:49:14.5392940Z [36;1mif len(found) < 2:[0m
+2026-11-29T02:49:14.5393248Z [36;1m    sys.exit(f"G05 needs two platforms; found {len(found)}")[0m
+2026-11-29T02:49:14.5393693Z [36;1mdocuments = {path.parent.name: json.loads(path.read_text()) for path in found}[0m
+2026-11-29T02:49:14.5394069Z [36;1mnames = sorted(documents)[0m
+2026-11-29T02:49:14.5394317Z [36;1mfirst = documents[names[0]][0m
+2026-11-29T02:49:14.5394555Z [36;1mfailures = [][0m
+2026-11-29T02:49:14.5394765Z [36;1msys.path.insert(0, "src")[0m
+2026-11-29T02:49:14.5395059Z [36;1mfrom openflowsheet.run.compare import differences[0m
+2026-11-29T02:49:14.5395532Z [36;1mfloats = {[0m
+2026-11-29T02:49:14.5395854Z [36;1m    path.parent.name: json.loads(path.read_text())[0m
+2026-11-29T02:49:14.5396353Z [36;1m    for path in pathlib.Path("identities").rglob("t02-floats.json")[0m
+2026-11-29T02:49:14.5396664Z [36;1m}[0m
+2026-11-29T02:49:14.5396863Z [36;1mif sorted(floats) != names:[0m
+2026-11-29T02:49:14.5397223Z [36;1m    failures.append(f"t02-floats.json from {sorted(floats)}, identities from {names}")[0m
+2026-11-29T02:49:14.5397597Z [36;1mfor name in names[1:]:[0m
+2026-11-29T02:49:14.5397831Z [36;1m    other = documents[name][0m
+2026-11-29T02:49:14.5398098Z [36;1m    for key in sorted(set(first) | set(other)):[0m
+2026-11-29T02:49:14.5398387Z [36;1m        if first.get(key) != other.get(key):[0m
+2026-11-29T02:49:14.5398689Z [36;1m            failures.append(f"{key}: {names[0]} != {name}")[0m
+2026-11-29T02:49:14.5399003Z [36;1m    if name in floats and names[0] in floats:[0m
+2026-11-29T02:49:14.5399267Z [36;1m        failures += [[0m
+2026-11-29T02:49:14.5399512Z [36;1m            f"{found} ({names[0]} vs {name})"[0m
+2026-11-29T02:49:14.5399783Z [36;1m            for found in differences([0m
+2026-11-29T02:49:14.5400039Z [36;1m                floats[name],[0m
+2026-11-29T02:49:14.5400286Z [36;1m                floats[names[0]],[0m
+2026-11-29T02:49:14.5400532Z [36;1m                "t02_floats",[0m
+2026-11-29T02:49:14.5400820Z [36;1m                # ADR 0025 W5: registered comparisons keep v1 (RC F4).[0m
+2026-11-29T02:49:14.5401161Z [36;1m                policy_id="K04-numerical-policy-v1",[0m
+2026-11-29T02:49:14.5401429Z [36;1m            )[0m
+2026-11-29T02:49:14.5401620Z [36;1m        ][0m
+2026-11-29T02:49:14.5401822Z [36;1mfor name in names:[0m
+2026-11-29T02:49:14.5402101Z [36;1m    print(f"{name}: {documents[name]['structural_sha256']}")[0m
+2026-11-29T02:49:14.5402386Z [36;1mif failures:[0m
+2026-11-29T02:49:14.5402720Z [36;1m    sys.exit("R0 structural artifacts differ across platforms:\n  " + "\n  ".join(failures))[0m
+2026-11-29T02:49:14.5403188Z [36;1mprint(f"G05: R0 structural identity equal across {len(names)} platforms")[0m
+2026-11-29T02:49:14.5403513Z [36;1mPY[0m
+2026-11-29T02:49:14.5433356Z shell: /usr/bin/bash -e {0}
+2026-11-29T02:49:14.5433595Z env:
+2026-11-29T02:49:14.5433847Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T02:49:14.5434224Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T02:49:14.5434584Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T02:49:14.5434907Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T02:49:14.5435230Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T02:49:14.5435771Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T02:49:14.5436057Z ##[endgroup]
+2026-11-29T02:49:14.9029920Z structural-identity-macos-latest: ed6d11f3beb78c6f1debc481c6e525ce3ccb120bd30cdfd07e470f728e082e90
+2026-11-29T02:49:14.9030597Z structural-identity-ubuntu-24.04-arm: ed6d11f3beb78c6f1debc481c6e525ce3ccb120bd30cdfd07e470f728e082e90
+2026-11-29T02:49:14.9031744Z structural-identity-ubuntu-latest: ed6d11f3beb78c6f1debc481c6e525ce3ccb120bd30cdfd07e470f728e082e90
+2026-11-29T02:49:14.9032345Z structural-identity-windows-latest: ed6d11f3beb78c6f1debc481c6e525ce3ccb120bd30cdfd07e470f728e082e90
+2026-11-29T02:49:14.9032800Z G05: R0 structural identity equal across 4 platforms
+2026-11-29T02:49:14.9849137Z Post job cleanup.
+2026-11-29T02:49:15.0959797Z Post job cleanup.
+2026-11-29T02:49:15.1675231Z [command]/usr/bin/git version
+2026-11-29T02:49:15.1742315Z git version 2.56.1
+2026-11-29T02:49:15.1771204Z Temporarily overriding HOME='/home/runner/work/_temp/565c84a5-3681-481e-b87f-7953d4397835' before making global git config changes
+2026-11-29T02:49:15.1772344Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-29T02:49:15.1776635Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/openflowsheet/openflowsheet
+2026-11-29T02:49:15.1808351Z Removing SSH command configuration
+2026-11-29T02:49:15.1813246Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-29T02:49:15.1845294Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-29T02:49:15.2099060Z Removing HTTP extra header
+2026-11-29T02:49:15.2103326Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-29T02:49:15.2133864Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-29T02:49:15.2381605Z Removing includeIf entries pointing to credentials config files
+2026-11-29T02:49:15.2387382Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-29T02:49:15.2410925Z includeif.gitdir:/home/runner/work/openflowsheet/openflowsheet/.git.path
+2026-11-29T02:49:15.2411664Z includeif.gitdir:/home/runner/work/openflowsheet/openflowsheet/.git/worktrees/*.path
+2026-11-29T02:49:15.2412081Z includeif.gitdir:/github/workspace/.git.path
+2026-11-29T02:49:15.2412405Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-29T02:49:15.2417995Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/openflowsheet/openflowsheet/.git.path
+2026-11-29T02:49:15.2438512Z /home/runner/work/_temp/git-credentials-75437c24-8e9b-47d0-b67c-ac38d62cc5b8.config
+2026-11-29T02:49:15.2447886Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/openflowsheet/openflowsheet/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-75437c24\-8e9b\-47d0\-b67c\-ac38d62cc5b8\.config
+2026-11-29T02:49:15.2479497Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/openflowsheet/openflowsheet/.git/worktrees/*.path
+2026-11-29T02:49:15.2507063Z /home/runner/work/_temp/git-credentials-75437c24-8e9b-47d0-b67c-ac38d62cc5b8.config
+2026-11-29T02:49:15.2514387Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/openflowsheet/openflowsheet/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-75437c24\-8e9b\-47d0\-b67c\-ac38d62cc5b8\.config
+2026-11-29T02:49:15.2756583Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-29T02:49:15.2791584Z /github/runner_temp/git-credentials-75437c24-8e9b-47d0-b67c-ac38d62cc5b8.config
+2026-11-29T02:49:15.2807604Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-75437c24\-8e9b\-47d0\-b67c\-ac38d62cc5b8\.config
+2026-11-29T02:49:15.2833131Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-29T02:49:15.2856691Z /github/runner_temp/git-credentials-75437c24-8e9b-47d0-b67c-ac38d62cc5b8.config
+2026-11-29T02:49:15.2863447Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-75437c24\-8e9b\-47d0\-b67c\-ac38d62cc5b8\.config
+2026-11-29T02:49:15.2899687Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-29T02:49:15.3168556Z Removing credentials config '/home/runner/work/_temp/git-credentials-75437c24-8e9b-47d0-b67c-ac38d62cc5b8.config'
+2026-11-29T02:49:15.3330701Z Cleaning up orphan processes

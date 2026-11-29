@@ -1,0 +1,43 @@
+{
+ "assertion": "S07 F-8: the CoolProp modules pass with the coolprop lock on both legs (V03 17b, R-906)",
+ "checks": [
+  {
+   "artifacts": {
+    "rc-coolprop-ubuntu-24.04-arm/17b-ubuntu-24.04-arm.log": "1afef5741573cfb78a454001ce22069e9a247bbecf374217428355d811d27158",
+    "rc-coolprop-ubuntu-24.04-arm/modules-ubuntu-24.04-arm.txt": "1d2a5e3a94db7f6a93a8db848ec1625a1f41605382567761da189114b32f5a1d",
+    "rc-coolprop-ubuntu-latest/17b-ubuntu-latest.log": "c9142477d40c7707be4dd9d5572ecce2cd68e71908a9631ad7af90772eb2da1b",
+    "rc-coolprop-ubuntu-latest/modules-ubuntu-latest.txt": "1d2a5e3a94db7f6a93a8db848ec1625a1f41605382567761da189114b32f5a1d"
+   },
+   "conclusions": {
+    "rc-coolprop (ubuntu-24.04-arm)": "success",
+    "rc-coolprop (ubuntu-latest)": "success"
+   },
+   "download": {
+    "attempt": 1,
+    "exit_status": 0,
+    "files": 4,
+    "run_id": 46203912943
+   },
+   "id": "S07-F8",
+   "job": "rc-coolprop",
+   "result": "pass"
+  }
+ ],
+ "format": "t08-rc-v1",
+ "passed": true,
+ "provenance": {
+  "architecture": "x86_64",
+  "commit": "139a20e774ee45c506a7577414f01231e12b5b42",
+  "environment_lock_sha256": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4",
+  "github_actions": false,
+  "machine_class": "ref-x86-64",
+  "python": "3.13.5",
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "tree_clean": true
+ },
+ "step": "S07-F8"
+}

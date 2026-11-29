@@ -1,0 +1,16 @@
+=== pytest -m nlp (/home/eajfpeters/Code/OpenFlowsheet/.venv-nlp) ===
+........................................................................ [ 33%]
+........................................................................ [ 66%]
+.......................................................................  [100%]
+- generated xml file: /home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/rc-c-060b/evidence/REL060/139a20e774ee45c506a7577414f01231e12b5b42/artifacts/rc/step14/nlp.junit.xml -
+MSG WO-5a: 117 bundles scanned; no sidecar key in any written document
+MSG WO-6: 0 run results checked, 0 with a failure; failure non-null iff a failure_bundle output in every one
+215 passed, 225 deselected in 179.85s (0:02:59)
+--- pytest -m nlp: exit 0
+=== inventory --check (NLP-1 workload) ===
+--check passed: /home/eajfpeters/.cache/line06/rel060-cut2/rc/nlp-wt/benchmarks/m03/ipopt-inventory-x86_64.json reproduced (G1 PASS G2 PASS G3 PASS G4 PASS G5 PASS G6 PASS)
+--- inventory --check: exit 0
+=== inventory --check (ipopt executable workload) ===
+--check passed: /home/eajfpeters/.cache/line06/rel060-cut2/rc/nlp-wt/benchmarks/m05/trsp-inventory-x86_64.json reproduced (G1 PASS G2 PASS G3 PASS G4 PASS G5 PASS G6 PASS)
+--- inventory --check (trsp-exe): exit 0
+=== m03_nlp_check.sh: PASSED ===
