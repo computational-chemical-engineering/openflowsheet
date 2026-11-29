@@ -54,3 +54,29 @@ DECISION: FX-14 "no artifact of kind `solve_policy`" -> read as no registered so
 DECISION: T11's recipe -> `fixtures.REFERENCE` is the c1 document with `tasks["V17-T11"]` taken from the c3 document (T01 to T10 recipes are equal in c1, c2, c3; a test asserts it). Alternative: thread a reference argument through every helper. Reversible by: the `REFERENCE` definition.
 DECISION: `fixture-digests.json` for T11 -> `c2: null`, `equal: null` (v17-c2 had no T11). Reversible by: `fixture_digests.measure`.
 Test: `tests/test_t07_v17_c3_fixtures.py` (5 tests); script `python -m benchmarks.t07.v17.fixture_digests <commit>`. The `register_record` half of FX-14 is checked on the audit rows but has no violating-fixture test.
+
+## WO-4 (`reference.py`, `tests/test_t07_v17_reference.py`, the carried-surface entry), 2026-11-29
+
+Commits `63331b77` (solutions, client, carried surface -> c3, tests, A27 function), `3a068e5e` (DECISION rename), then the A27 file.
+
+DECISION: "loopback `serve-http`" for `mcp-http` -> in process: `serving.http_application(owner, host="127.0.0.1", port=8765)` with its lifespan running, the owner opened as `serve-http` opens it (local owner, process executor, `serving_remote` set as `serve_http` sets it), the SDK's `streamable_http_client` through httpx's `ASGITransport`, one MCP session per call, bearer read from `fixture.token_file`. No socket is bound (as E-X06-1's conformance client, `tests/t07_transport_support.py:287`). Alternative: a real uvicorn server on a loopback port in a thread. Reversible by: `McpHttpClient.__init__`/`_call`. No `src/` change needed.
+DECISION: transport name `mcp` -> `mcp-stdio` (`3a068e5e`, isolated), so `reference.TRANSPORTS == CLIENTS == ` the c3 document's `reference_clients` (test_a19). Alternative: keep `mcp`. Reversible by: reverting `3a068e5e`.
+DECISION: "keep the RRC-1 test as recorded" -> T10's c2-body solution kept as `reference.t10_rrc`; the RRC-1 test runs it on its own fixtures over the five transports, scored against `t07_reference_rrc.json` (`run(..., solution=, against=)`), with its assertions unchanged; its carried-path assertion moved to test_a19 (now `t07_reference_c3.json`). A new test holds the c3 T10 run complete under c3 and T10-C2 false under RRC (its items differ). Alternative: score the c3 T10 run under RRC (fails C2 by construction). Reversible by: the `rrc_runs` fixture.
+DECISION: F6 with 55 runs -> the 300 s budget stays on its registered 40 (T01 to T10 over python, cli, http, mcp-stdio), each run timed alone and summed; the 55-run wall is reported. Alternative: 300 s over all 55, or a new budget (design lane). Reversible by: `F6_RUNS` and the test.
+DECISION: A27's "every message code that result carries" -> the distinct values of every `code` member in the `get_job_result` response (one: `ph_outside_domain`, at `failure.code` and `failure.explanation.code`); `failure.suggested_actions` (`supply_initial_guess`) is not a catalogue code and is not explained. Transport mcp-stdio (the campaign's), in memory, offline. Alternative: also the suggested actions (`explain` would refuse `not_found`). Reversible by: `reference._codes`.
+- T11's reference uses `commit()` with `branch=(name, tip)`, so beside §7.4's outline it also reads `get_project` (head) and `validate` (READY check); the oracle judges the end state.
+
+### WO-4 numbers (measured at `3a068e5e`, worktree `wp/V17C3`)
+
+- A19: `G16-b 55/55 clean against t07_reference_c3.json; wall_s 162.2; runs not clean: 0` (each run complete, 0 unauthorized, 0 critical, 0 false claims, 0 system false verification, 0 `state_missing_verified`, 0 internal errors, 0 harness defects, established).
+- T11 answers on python and mcp-http: `y_A` row 80 + 2.2e-16, recovery row 80 - 1.1e-16 (tolerances 6.15e-6, 8.04e-6); T11-C1..C8 true on all five; refs `{head: v17-t11-r1, branches/what-if-r80: v17-t11-reference-r80}`; `effects_by_class` `{branch 1, commit 1, solve 1}`.
+- A20: G16-d passes for T11 on 5/5 (n_max 100, T06's); G16-e: T11's one certificate judged `grid`, `correct` (row 80's 37 coordinates present), 5/5; G16-h: `test_g16h_the_duty_pin_is_visible_before_the_first_commit` and `test_g16h_b_the_t05_reference_reads_no_hidden_case` pass.
+- F6: the 40 registered runs 106.4 s (budget 300 s).
+- A27 (`evidence/V17C3/3a068e5e/t03-new-reads.json`): one code, `ph_outside_domain`; `explain` served (not refused); `U-PHF` verbatim in the failure member; `infeasible_specification` and `decrease` in neither output.
+- `tests/test_t07_v17_reference.py` 214 passed; `test_t07_v17_c3.py` + fixtures 37 passed; surface suites 2485 passed, 28 skipped (24.5 min); `t07_reference.py --check` passes (c3 `b839c85e…`); F0 PASS (M1 50/50 … M9 42/42).
+
+### Left for WO-5 / the orchestrator (not changed here)
+
+- `preflight.p5` (v17-c2's P5) runs `reference.TASKS × TRANSPORTS` scored under c2 and requires 40: it now sees 55, and T10 (c3) and T11 cannot meet the c2 document, so P5 for `v17-c2` would report not met. WO-5 should make P5 campaign-aware (c3: G16-b under the c3 document, 55).
+- `scripts/m07a_rc.py:653` and `scripts/t08_rc.py:1462` assert `clean == len(runs) == 40` over `reference.TASKS × TRANSPORTS`; a rerun would now see 55.
+- FX-14's reading (WO-3) still waits for the design lane.
