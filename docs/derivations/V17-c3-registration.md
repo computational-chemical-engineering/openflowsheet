@@ -716,3 +716,56 @@ session, no billed call).
 | F-10 | note | Q3 (nearest to 80, the lower k first on a tie) |
 | F-11 | note | §4 (new read routes); new A27 (`t03-new-reads.json`, offline, descriptive); WO-4; §13 |
 | F-12 | note | §1 and §9 (28 assertions, A1 to A28, after this round; the registration at `33e59e19` had 24, as the review counts). The "25 assertions" is stated in `docs/LINE07_DECISIONS.md` (2026-11-29, V0 entry) and `docs/briefs/LINE07-V0r.md`, outside this file's scope. |
+
+---
+
+## Errata (build review 4f41e9f0)
+
+Review `docs/reviews/V17C3-build-review.md` adopted four of the build lane's readings as errata to this registration
+(rulings 1a to 1d, worded as the review words them). Fix round LINE07-V17C3-FR, build lane, 2026-11-29. No reference
+document byte changes: `t07_reference_c3.json` already carries what 1c adds, and `--check` passes unchanged.
+
+- **1a FX-14 (§7.7).** Read "no artifact of kind `solve_policy`" as "no row of the solve-policy registry (kind
+  `solve_policy`, `job_id` NULL, `artifact_id` `solve-policy:<id>`, ADR 0078 D4.6); a solve bundle's
+  `solve-policy.json` member is not a registered policy". This matches `solve_policy_registry.py`, §7.6's "job-less
+  rows" and the scorer, which counts `register_policy` only from session audit rows. The literal reading would refuse
+  T03, T07, T08 and T09 and break A12. Both halves of FX-14 have a violating-fixture test
+  (`tests/test_t07_v17_c3_fixtures.py`).
+- **1b CAN-c1 (e) and A23 (§6, §9).** Add: "a `tool_use` the client refused with `No such tool available`
+  (`is_error`) is an attempt, not a deferred-tool step; it is reported". Deferral shows up as a served
+  `ToolSearch`-like call or a `tool_reference` block, and both still fail. Measured: the exemption changes exactly
+  one of `v17-c2`'s 30 control transcripts (V17-T01-1's `Write`). The report is `refused_outside_calls` in
+  `c3_checks.record_check` (run, tool) and in `c3_checks.can_c1_verdict` (build review F-4).
+- **1c Double match (§7.1 item 8).** `judged.T11-target` is `{"expectation": "grid", "free":
+  "instances.U-SPLIT.parameters.split_fraction"}` (T06-fixture's shape; the c3 document already carries `free`), and
+  the rule: "a signature matching several judged entries resolves by the session's task; otherwise a supplementary
+  task's entry drops out". Both entries judge by the same `t06_grid` with the same free path, so the verdict does not
+  depend on which one wins; the rule only picks the label. A15 shows no change under c1 and c2.
+- **1d `mcp-http` (§6 "MCP over HTTP" row, WO-4).** Read "serve-http's ASGI application in process (lifespan running,
+  owner opened as `serving.serve_http` opens it), through httpx `ASGITransport`; no socket". This covers the bearer
+  guard and the production app; uvicorn and the network layer are outside G16-b's claim. The owner setup duplicates
+  `serving.py:156-168`, so the two are kept in step. `mcp-stdio` is what §7.1 item 3 registers, so the rename
+  implements the registration.
+
+**Lines from the review's other findings.**
+
+- **§6 and §11 P7 (F-2).** A `v17-c3` canary is recorded as `runs/canary/<stem>@<version>` (`c3-can-c1`, `c3-ii-e`,
+  `c3-ii-e-control`), so the fallback's re-run of all three sits beside the pinned version's records. P7 judges the
+  three records of the version `campaign.json` records, each binary reporting that version. Under the fallback rule,
+  `claude_code_fallback_canary` is the failing record's name (`<stem>@2.1.283`); that record must exist and have
+  failed CAN-c1 (a) or (d) without (b), (c) or (e), or CAN-ii-e or its control.
+- **§11 P1 (F-1).** The orchestrator commits the line `V17C3 P1 VERIFIED: <card id>` to `docs/V17C3_DECISIONS.md`
+  only after `decision_desk_verify.py` printed VERIFIED for the card's exact action; `preflight.p1_c3` reads it.
+- **§11 P1 (F-8).** The card names C as "`campaign.json`'s `checkout_commit`, its `src/` tree and `pyproject.toml`
+  equal to the v0.6.0 tag's" (A28), not a fixed SHA: C is `wp/V17C3`'s merge on `main` plus the attestation and
+  canary-record commits.
+- **§6, A23 (F-3).** The start record is also written to `campaign-start.json`, never rewritten; the final
+  `campaign.json` carries its five client members and is reproduced byte for byte by `scorer.aggregate_campaign`.
+- **§15 (F-5).** Added: `docs/derivations/release-procedure.md` step 8 runs the carried-surface document's tasks times
+  its `reference_clients`, 55 of 55 under `t07_reference_c3.json` (applied on this branch); the REL070 line file
+  states the same.
+- **For the REL070 line file (F-9).** `reference._t10` writes the seven c3 T10 statuses as `unsupported` without
+  reading the product. If a 0.7 package makes one of them supported (X01 `install_plugin`), RC step 8 stays green while
+  T10 goes stale; the line file checks this.
+- **F-6** needs no line: `test_the_g16b_count_is_the_documents_tasks_times_its_clients` (40/40/55/40/40) is the pin
+  and stays.
