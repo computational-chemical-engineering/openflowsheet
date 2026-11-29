@@ -1,0 +1,11 @@
+{
+  "base": "heater-energy-forms",
+  "set": {
+    "/rows/1/index": "reaction"
+  },
+  "rule": "every row index set resolvable",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/1/index"
+  }
+}

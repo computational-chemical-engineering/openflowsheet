@@ -6,6 +6,8 @@ manifest, of its first problem, in this order: the schema (`schemas/model-manife
 closed objects), a node with no canonical JSON form (ADR 0002 D3), then D2's rules a schema cannot
 state, in the ADR's order:
 
+- every row's index set is resolvable (F6 decision WO1-1's reading): `carried` and `port` need a
+  material port, `reaction` an internal variable indexed by `reaction`;
 - the sides partition (D2's `sides` row): every material port is in exactly one side, a side lists
   material ports only, and a port's own `side`, where given, is that side;
 - every `holdup_balance` row's `holdup.kind` is a registered holdup kind (ADR 0066 D3);
@@ -127,6 +129,18 @@ def _sides_partition(manifest: Mapping[str, Any]) -> str | None:
     return None
 
 
+def _row_indices_resolvable(manifest: Mapping[str, Any]) -> str | None:
+    provided = set()
+    if any(port["kind"] == "material" for port in manifest["ports"]):
+        provided |= {"carried", "port"}
+    if any(var.get("index") == "reaction" for var in manifest["internal_variables"]):
+        provided.add("reaction")
+    for index, row in enumerate(manifest["rows"]):
+        if "index" in row and row["index"] not in provided:
+            return f"/rows/{index}/index"
+    return None
+
+
 def _holdup_rows(manifest: Mapping[str, Any]) -> Iterator[tuple[int, Mapping[str, Any]]]:
     for index, row in enumerate(manifest["rows"]):
         if row["accumulation"]["kind"] == "holdup_balance":
@@ -219,6 +233,7 @@ def manifest_problem(
         return found
     context = context or ManifestContext()
     for found in (
+        _row_indices_resolvable(manifest),
         _sides_partition(manifest),
         _holdup_kinds_registered(manifest, context),
         _point_sides_declared(manifest),

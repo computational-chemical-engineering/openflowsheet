@@ -39,6 +39,7 @@ INVALID = sorted((FIXTURES / "invalid").glob("*.json"))
 SCHEMAS = ("model-manifest-v2.schema.json", "unit-declaration.schema.json")
 #: D2's validation list as `units_v2.manifest` states it (and the sides partition of D2's table).
 RULES = {
+    "every row index set resolvable",
     "sides partition: a port in two sides",
     "sides partition: a material port in no side",
     "sides partition: the port's side is another",
