@@ -59,6 +59,12 @@ F6a beside F4. At most two agents.
 - v17-c3's model pin: v17-c2 used `claude-sonnet-5` (T07_DECISIONS 2026-09-28). The specifier proposes; the user
   signs it on the V1 card.
 
+- Codex review triage (`review/codex-2026-11` 1161c2e4, `docs/reviews/EXT-codex-project-review-triage.md`): asked
+  the user which of rows 1 (vertical-slice order: turbine end to end first), 3 (RC preflight, CI metrics, one gate
+  rule), 4 (census each release), 5 (hard-case panel), 10 (1.0 contract) to adopt. Default: none; plan unchanged.
+- `wp/REL060-after` (0.7.0.dev0, re-takes, CHANGELOG date; head aaa83570) CI 46308637141 (watcher bv5vzsddr);
+  reaches main with the V17C3 merge, one card naming both merges, one main push.
+
 ## Estimate (extrapolated, not measured)
 
 ADR work orders: F4 6, F5 6, F6 9, F8 2 = 23; the seven X items need specifier passes and perhaps 15 to 20 work orders;
