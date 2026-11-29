@@ -286,3 +286,18 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   pinned inventory, selection and environment check, then the full gate once at K3; each release logs CI runner time
   and time to first failure. Rejected: the full gate before every merge (about 1.5 h each on top of CI).
 - Still to build for row 3: the RC preflight script (a WO after the slice design), and the metrics lines in REL070.
+
+## 2026-11-29 CENSUS recon (Codex row 4), recon about 50k tokens
+
+- Tooling: `benchmarks/m06/w27/coverage.py` (classify :568, coverage_document :584, v1/v2/v3 schemas, CLI :1093),
+  `snapshot.py` (`reading_for` :285, `bases-v1` at 0.6), `report.py` (renders `docs/m06-w27-coverage.md`),
+  `facts.py`, `scripts/m06_w27_acquire.py`. Registrations W27 v1 (R24, R25, R53, R58), v2, v3.
+- **The OpenIDAES-450 archive is absent on TR09** (`evidence/M06/W27/artifacts` does not exist); W27 tests skip.
+  Acquisition by `scripts/m06_w27_acquire.py` (GitHub release download).
+- Of the five counts, accessible (access_report.json) and representable (CANDIDATE class) exist; solvable,
+  numerically verified and optimization-eligible have no code and no registered definition; no ranked
+  "capability -> cases unlocked" list (needs a rule for multi-reason cases).
+- Plan: (1) acquire the archive on TR09 (a public download by the committed script; asked of the user with the next
+  report since it is an outside download of a third-party dataset); (2) one `specifier` pass, a W27 v4 registration
+  defining the five counts and the ranking rule, after SLICE and the row-5 panel pass; (3) its WOs; first census at
+  0.7.0's RC, a 0.6.0 baseline if the archive is in hand earlier.
