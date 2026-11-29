@@ -56,3 +56,14 @@ vocabulary at `models/lifted.py:19`, `numerics/solve_record.py:445`). Other move
 `canonical.py:481-500`, `:502`, `:514` (ADR says 444-496); ADR 0054's `semantic_role` v1 enum is in
 `process-revision.schema.json`, not `model-manifest.schema.json`.
 **P6 PASS** (0 unresolved for WO1 to WO3; two open rows carried to WO4 and WO6's briefs).
+
+## 2026-11-29: external Codex project review requested
+
+The user, in chat: "I would like Codex to review the project. The main goals, the current implementations, the
+roadmap, etc? How does it compare to SOTA and e.g. IDAES and DWSIM? Recommendations for further development. ... I
+would like to use the review as a step to improve the development." Brief `docs/briefs/EXT-codex-project-review.md`
+(fbc9f40b); worktree `.claude/worktrees/codex-review` on `review/codex-2026-11` (from main 126cf336); output
+`docs/reviews/EXT-codex-project-review.md` there, uncommitted. Request sent to hub (REVIEW-REQUEST) for routing to a
+Codex session on the strongest available model. When it reports: read the summary, commit the file on the review
+branch, then triage its recommendations against LINE07 (a ranked list for the user; nothing changes plan or scope
+without the user).
