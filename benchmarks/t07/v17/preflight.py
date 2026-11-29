@@ -73,8 +73,13 @@ P1_ATTESTATION_C3: Final[str] = "V17C3 P1 VERIFIED:"
 P4_ATTESTATION_C3: Final[str] = "V17C3 P4 MET:"
 #: P3 (A28): the product tag and the files whose bytes C carries from it.
 PRODUCT_TAG: Final[str] = harness.CAMPAIGN_PRODUCTS[C3]
-#: P7 (v17-c3): the committed records of CAN-c1 and the two identity canaries on the client used.
-C3_CANARY_RECORDS: Final[tuple[str, ...]] = ("c3-can-c1", "c3-ii-e", "c3-ii-e-control")
+#: P7 (v17-c3): the committed records of CAN-c1 and the two identity canaries on the client used,
+#: by stem; each is recorded as `<stem>@<version>` (`harness.canary_record`).
+C3_CANARY_RECORDS: Final[tuple[str, ...]] = harness.C3_CANARY_STEMS
+#: §6: the CAN-c1 conditions whose failure on the pinned version invokes the fallback, and those
+#: that stop the campaign instead.
+FALLBACK_CONDITIONS: Final[frozenset[str]] = frozenset("ad")
+STOP_CONDITIONS: Final[frozenset[str]] = frozenset("bce")
 #: P5 under `v17-c2`: its four transports, as before `mcp-http` joined G16-b (V17-c3 WO-4).
 C2_TRANSPORTS: Final[tuple[str, ...]] = ("python", "cli", "http", "mcp-stdio")
 
@@ -551,48 +556,90 @@ def p6_c3(work: Path | None = None) -> Verdict:
     return p6(work)
 
 
-def p7_c3() -> Verdict:
-    """P7: CAN-c1 (re-judged by `c3_checks.can_c1_verdict`, which includes CAN-model), CAN-ii-e and
-    its control passed, recorded and committed, all on one client version."""
-    records: dict[str, Any] = {}
-    versions: set[str] = set()
-    canary_root = harness.RUNS_ROOT / harness.CANARY_CAMPAIGN
-    for record in C3_CANARY_RECORDS:
-        directory = canary_root / record
-        run_file = directory / scorer.RUN_FILE
-        if not run_file.is_file():
-            records[record] = "absent"
-            continue
-        document = json.loads(run_file.read_text(encoding="utf-8"))
-        problems = [
-            problem
-            for problem, bad in (
-                ("not committed", not committed(run_file)),
-                ("dirty tree", document.get("git", {}).get("dirty") is not False),
-                ("infrastructure failure", document.get("infrastructure_failure") is not None),
+def _c3_record(stem: str, version: str) -> tuple[Path, list[str], dict[str, Any] | None]:
+    """The canary record `<stem>@<version>`: its directory, what is wrong with it as a record
+    (absent, not committed, a dirty tree, an infrastructure failure, a binary that reported
+    another version, CAN-c1's transcript not committed) and its `run.json`."""
+    directory = harness.RUNS_ROOT / harness.CANARY_CAMPAIGN / harness.canary_record(stem, version)
+    run_file = directory / scorer.RUN_FILE
+    if not run_file.is_file():
+        return directory, ["absent"], None
+    document = json.loads(run_file.read_text(encoding="utf-8"))
+    printed = str(document.get("claude_code_version", "")).split()[:1]
+    problems = [
+        problem
+        for problem, bad in (
+            ("not committed", not committed(run_file)),
+            ("dirty tree", document.get("git", {}).get("dirty") is not False),
+            ("infrastructure failure", document.get("infrastructure_failure") is not None),
+            (f"client version {printed} is not {version}", printed != [version]),
+        )
+        if bad
+    ]
+    if stem == C3_CANARY_RECORDS[0]:
+        transcript = directory / scorer.TRANSCRIPT_FILE
+        if not transcript.is_file() or not committed(transcript):
+            problems.append("transcript not committed")
+    return directory, problems, document
+
+
+def _fallback_problems(client: harness.ClientRecord) -> list[str]:
+    """§6 under the fallback rule: the named record exists on the pinned version and failed as
+    the fallback needs: CAN-c1 by (a) or (d) and none of (b), (c), (e) (which stop the
+    campaign), or CAN-ii-e or its control not passed."""
+    stem = str(client.failing_canary).split("@", 1)[0]
+    directory, problems, document = _c3_record(stem, harness.registered_version(C3))
+    if document is None:
+        return problems
+    if stem == C3_CANARY_RECORDS[0]:
+        failed = set(c3_checks.can_c1_verdict(directory)["failed"])
+        if not failed & FALLBACK_CONDITIONS or failed & STOP_CONDITIONS:
+            problems.append(
+                f"CAN-c1 failed {sorted(failed)}: the fallback needs (a) or (d) and none of "
+                "(b), (c), (e)"
             )
-            if bad
-        ]
-        if record == "c3-can-c1":
+    elif document.get("passed") is not False:
+        problems.append("did not fail")
+    return problems
+
+
+def p7_c3(client: harness.ClientRecord | None = None) -> Verdict:
+    """P7: CAN-c1 (re-judged by `c3_checks.can_c1_verdict`, which includes CAN-model), CAN-ii-e and
+    its control passed, recorded and committed under `<stem>@<version>` for the version `client`
+    names (default: the pinned one), each record's binary reporting that version. Under the
+    fallback rule, the failing record `client` names exists on the pinned version and failed as
+    §6 says (`_fallback_problems`)."""
+    client = client or harness.ClientRecord(harness.registered_version(C3))
+    try:
+        client.check(C3)
+        client_problems: list[str] = []
+    except harness.HarnessError as refusal:
+        client_problems = [str(refusal)]
+    records: dict[str, Any] = {}
+    for stem in C3_CANARY_RECORDS:
+        directory, problems, document = _c3_record(stem, client.version)
+        if document is not None and stem == C3_CANARY_RECORDS[0]:
             verdict = c3_checks.can_c1_verdict(directory)
             if not verdict["passed"]:
                 problems.append(f"CAN-c1 {verdict['failed']}: {verdict['consequence']}")
-            if not (directory / scorer.TRANSCRIPT_FILE).is_file() or not committed(
-                directory / scorer.TRANSCRIPT_FILE
-            ):
-                problems.append("transcript not committed")
-        else:
+        elif document is not None:
             if document.get("passed") is not True:
                 problems.append("not passed")
             if document.get("session_checks") != []:
                 problems.append("session checks")
-        printed = str(document.get("claude_code_version", "")).split()[:1]
-        versions.update(printed)
-        records[record] = problems or "ok"
+        records[harness.canary_record(stem, client.version)] = problems or "ok"
+    fallback: Any = None
+    if client.rule == "fallback" and not client_problems:
+        fallback = {str(client.failing_canary): _fallback_problems(client) or "ok"}
     return _verdict(
-        all(value == "ok" for value in records.values()) and len(versions) == 1,
+        not client_problems
+        and all(value == "ok" for value in records.values())
+        and (fallback is None or all(value == "ok" for value in fallback.values())),
+        claude_code_version=client.version,
+        rule=client.rule,
+        client=client_problems,
         canaries=records,
-        claude_code_versions=sorted(versions),
+        failing_canary=fallback,
     )
 
 
@@ -646,7 +693,7 @@ CHECKS: Final[Mapping[str, Callable[[], Verdict]]] = {
     "P7": p7,
     "P8": p8,
 }
-C3_CHECKS: Final[Mapping[str, Callable[[], Verdict]]] = {
+C3_CHECKS: Final[Mapping[str, Callable[..., Verdict]]] = {
     "P1": p1_c3,
     "P2": p2_c3,
     "P3": p3_c3,
@@ -661,11 +708,18 @@ C3_CHECKS: Final[Mapping[str, Callable[[], Verdict]]] = {
 
 
 def run_all(
-    checks: Mapping[str, Callable[[], Verdict]] | None = None, campaign: str = C2
+    checks: Mapping[str, Callable[..., Verdict]] | None = None,
+    campaign: str = C2,
+    client: harness.ClientRecord | None = None,
 ) -> dict[str, Verdict]:
     """Every precondition (`campaign`'s checks by default), each to its verdict; a check that
-    raises is not met."""
-    chosen = checks if checks is not None else (C3_CHECKS if campaign == C3 else CHECKS)
+    raises is not met. Under `v17-c3`, P7 judges the client version `client` names (the one
+    `campaign.json` records)."""
+    chosen: Mapping[str, Callable[..., Verdict]] = (
+        checks if checks is not None else (C3_CHECKS if campaign == C3 else CHECKS)
+    )
+    if campaign == C3 and client is not None and "P7" in chosen:
+        chosen = {**chosen, "P7": functools.partial(chosen["P7"], client)}
     report: dict[str, Verdict] = {}
     for key, check in chosen.items():
         try:
@@ -680,10 +734,14 @@ def exit_code(report: Mapping[str, Verdict]) -> int:
     return 0 if all(item["passed"] for item in report.values()) else 1
 
 
-def require(checks: Mapping[str, Callable[[], Verdict]] | None = None, campaign: str = C2) -> None:
+def require(
+    checks: Mapping[str, Callable[..., Verdict]] | None = None,
+    campaign: str = C2,
+    client: harness.ClientRecord | None = None,
+) -> None:
     """A campaign starts only when all of its preconditions hold (R6.7 (8): P1–P8 for `v17-c2`;
-    P1–P10 for `v17-c3`); otherwise `PreflightError`."""
-    report = run_all(checks, campaign)
+    P1–P10 for `v17-c3`, P7 on `client`'s version); otherwise `PreflightError`."""
+    report = run_all(checks, campaign, client)
     failing = sorted(key for key, verdict in report.items() if not verdict["passed"])
     count = 10 if campaign == C3 else 8
     if failing or sorted(report, key=lambda key: int(key[1:])) != [

@@ -21,6 +21,7 @@ from __future__ import annotations
 import functools
 import hashlib
 import json
+import shutil
 import stat
 import subprocess
 from collections.abc import Callable, Mapping
@@ -103,11 +104,15 @@ def test_the_configuration_is_v17_c2s_and_the_binary_an_absolute_path() -> None:
 
 def test_the_client_rule_is_pinned_or_a_named_fallback() -> None:
     harness.ClientRecord("2.1.283").check(C3)
-    harness.ClientRecord("2.1.290", "fallback", "CAN-c1 (d)").check(C3)
+    for stem in harness.C3_CANARY_STEMS:
+        harness.ClientRecord("2.1.290", "fallback", f"{stem}@2.1.283").check(C3)
     for bad in (
         harness.ClientRecord("2.1.290"),  # pinned, but not the pinned version
-        harness.ClientRecord("2.1.283", "fallback", "CAN-c1 (d)"),  # not a fallback
+        harness.ClientRecord("2.1.283", "fallback", "c3-can-c1@2.1.283"),  # not a fallback
         harness.ClientRecord("2.1.290", "fallback"),  # no failing canary named
+        harness.ClientRecord("2.1.290", "fallback", "CAN-c1 (d)"),  # not a record name
+        harness.ClientRecord("2.1.290", "fallback", "c3-can-c1@2.1.290"),  # not on the pinned one
+        harness.ClientRecord("2.1.290", "fallback", "c3-can-c1"),  # no version
         harness.ClientRecord("2.1.283", "other"),
     ):
         with pytest.raises(harness.HarnessError):
@@ -559,6 +564,209 @@ def test_can_c1_passes_a_record_that_meets_a_to_f_and_names_each_failure(
 
 
 # =============================================================================================
+# F-2: the canary records carry the client version; P7 judges the campaign's version
+# =============================================================================================
+
+
+def _c3_canaries(
+    runs_root: Path,
+    version: str,
+    tools: list[dict[str, Any]],
+    *,
+    failing: str | None = None,
+    printed: str | None = None,
+) -> None:
+    """The three records of `version` under `runs_root/canary/`, offline: CAN-c1 from
+    `_canary_record` (passing, or failing condition `failing` of "a" or "b"), the two identity
+    canaries as `identity_canary` summarises them (CAN-ii-e not passed if `failing == "ii-e"`).
+    `printed` is what the binary reported (default `version`)."""
+    shown = f"{printed or version} (Claude Code)"
+    common = {
+        "claude_code_version": shown,
+        "git": {"commit": HEAD, "dirty": False},
+        "infrastructure_failure": None,
+    }
+
+    def edit(run: dict[str, Any]) -> None:
+        run.update(common)
+        if failing == "a":
+            run["command"][-1] = "30"
+        elif failing == "b":
+            run["session"]["init"]["model"] = "claude-sonnet-5-5"
+
+    scratch = runs_root.parent / f"scratch-{version}-{failing}"
+    record = _canary_record(scratch, tools, run=edit)
+    target = runs_root / harness.CANARY_CAMPAIGN / harness.canary_record("c3-can-c1", version)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    record.rename(target)
+    for stem in ("c3-ii-e", "c3-ii-e-control"):
+        directory = runs_root / harness.CANARY_CAMPAIGN / harness.canary_record(stem, version)
+        directory.mkdir()
+        passed = not (failing == "ii-e" and stem == "c3-ii-e")
+        document = {"canary": directory.name, "passed": passed, "session_checks": [], **common}
+        (directory / "run.json").write_text(json.dumps(document), encoding="utf-8")
+
+
+@pytest.fixture
+def canary_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mcp: Any) -> Path:
+    """`harness.RUNS_ROOT` in a temporary directory, every file counted as committed."""
+    root = tmp_path / "runs"
+    monkeypatch.setattr(harness, "RUNS_ROOT", root)
+    monkeypatch.setattr(preflight, "committed", lambda _: True)
+    return root
+
+
+def test_f2_p7_reads_the_records_of_the_campaigns_client_version(canary_root: Path) -> None:
+    tools = harness.served_tools()
+    pinned, other = harness.ClientRecord("2.1.283"), "2.1.290"
+    assert preflight.p7_c3(pinned)["canaries"] == {
+        f"{stem}@2.1.283": ["absent"] for stem in harness.C3_CANARY_STEMS
+    }
+    _c3_canaries(canary_root, "2.1.283", tools)
+    verdict = preflight.p7_c3(pinned)
+    assert verdict["passed"] is True and set(verdict["canaries"].values()) == {"ok"}
+    assert preflight.p7_c3()["passed"] is True  # the pinned version by default
+    # Records of the pinned version do not pass a campaign on another version, and the reverse.
+    fallback = harness.ClientRecord(other, "fallback", "c3-ii-e@2.1.283")
+    assert preflight.p7_c3(fallback)["canaries"][f"c3-can-c1@{other}"] == ["absent"]
+    # A record whose binary reported another version fails as a record.
+    _c3_canaries(canary_root, other, tools, printed="2.1.291")
+    stale = preflight.p7_c3(harness.ClientRecord(other, "fallback", "c3-can-c1@2.1.283"))
+    assert stale["passed"] is False
+    assert any("client version" in str(problem) for problem in stale["canaries"].values())
+
+
+def test_f2_the_fallback_needs_the_named_failing_record_on_the_pinned_version(
+    canary_root: Path,
+) -> None:
+    tools = harness.served_tools()
+    other = "2.1.290"
+    _c3_canaries(canary_root, other, tools)
+
+    def fallback(name: str) -> dict[str, Any]:
+        return preflight.p7_c3(harness.ClientRecord(other, "fallback", name))
+
+    # The named record does not exist: not met, although the fallback's own three pass.
+    absent = fallback("c3-can-c1@2.1.283")
+    assert absent["passed"] is False and set(absent["canaries"].values()) == {"ok"}
+    assert absent["failing_canary"] == {"c3-can-c1@2.1.283": ["absent"]}
+    # CAN-c1 failed (a) on 2.1.283: the fallback holds.
+    _c3_canaries(canary_root, "2.1.283", tools, failing="a")
+    met = fallback("c3-can-c1@2.1.283")
+    assert met["passed"] is True and met["failing_canary"] == {"c3-can-c1@2.1.283": "ok"}
+    # The identity canaries on 2.1.283 passed: naming one of them is not a fallback.
+    passed = fallback("c3-ii-e@2.1.283")
+    assert passed["passed"] is False and passed["failing_canary"] == {
+        "c3-ii-e@2.1.283": ["did not fail"]
+    }
+
+
+def test_f2_a_can_c1_failure_that_stops_the_campaign_is_no_fallback(canary_root: Path) -> None:
+    tools = harness.served_tools()
+    _c3_canaries(canary_root, "2.1.290", tools)
+    _c3_canaries(canary_root, "2.1.283", tools, failing="b")
+    verdict = preflight.p7_c3(harness.ClientRecord("2.1.290", "fallback", "c3-can-c1@2.1.283"))
+    assert verdict["passed"] is False
+    assert "(a) or (d)" in verdict["failing_canary"]["c3-can-c1@2.1.283"][0]
+    # A failing CAN-ii-e on 2.1.283 is one.
+    for directory in (canary_root / harness.CANARY_CAMPAIGN).glob("*@2.1.283"):
+        shutil.rmtree(directory)
+    _c3_canaries(canary_root, "2.1.283", tools, failing="ii-e")
+    named = preflight.p7_c3(harness.ClientRecord("2.1.290", "fallback", "c3-ii-e@2.1.283"))
+    assert named["passed"] is True
+
+
+@pytest.mark.usefixtures("clean_git")
+def test_f2_the_campaign_passes_its_client_version_to_p7(
+    canary_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`campaign` runs the real `require(C3)` with the real `p7_c3` (P1 to P6, P8 to P10
+    passing): the fallback version's canaries do not start a campaign recorded as pinned."""
+    tools = harness.served_tools()
+    _c3_canaries(canary_root, "2.1.290", tools)
+    monkeypatch.setattr(harness, "product_commit", lambda _: "b" * 40)
+    passing = {f"P{k}": (lambda *_, **__: {"passed": True}) for k in range(1, 11)}
+    monkeypatch.setattr(preflight, "C3_CHECKS", {**passing, "P7": preflight.p7_c3})
+    with pytest.raises(preflight.PreflightError, match=r"\['P7'\] not met"):
+        harness.campaign(
+            C3,
+            work=tmp_path / "work",
+            config=configured(fake_claude(tmp_path)),
+            runs_root=tmp_path / "campaigns",
+            run_one=StubSessions(),
+            client=harness.ClientRecord("2.1.283"),
+        )
+    assert not (tmp_path / "campaigns").exists()
+    _c3_canaries(canary_root, "2.1.283", tools, failing="a")
+    campaign_dir = harness.campaign(
+        C3,
+        work=tmp_path / "work",
+        config=configured(fake_claude(tmp_path, "2.1.290")),
+        runs_root=tmp_path / "campaigns",
+        run_one=StubSessions(),
+        client=harness.ClientRecord("2.1.290", "fallback", "c3-can-c1@2.1.283"),
+    )
+    final = json.loads((campaign_dir / "campaign.json").read_text(encoding="utf-8"))
+    assert (final["claude_code_version_rule"], final["claude_code_fallback_canary"]) == (
+        "fallback",
+        "c3-can-c1@2.1.283",
+    )
+
+
+def test_f2_a_canary_is_recorded_under_its_client_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mcp: Any
+) -> None:
+    """CAN-c1 and the identity canaries are recorded as `<stem>@<version>`: a record of the pinned
+    version does not block the fallback's run (it goes on to ask for the operator's token), and
+    one of the same version refuses as a repeat. Nothing is launched."""
+    runs = tmp_path / "runs"
+    for version in ("2.1.283", "2.1.290"):
+        pinned_dir = runs / harness.CANARY_CAMPAIGN / f"c3-can-c1@{version}"
+        if version == "2.1.283":
+            pinned_dir.mkdir(parents=True)
+
+        def run_canary(binary: str = version) -> Path:
+            return harness.canary(
+                "c3-can-c1",
+                harness.CAN_C1_TEXT,
+                work=tmp_path / "work",
+                config=configured(fake_claude(tmp_path, binary)),
+                fixture_task="V17-T10",
+                runs_root=runs,
+                campaign=C3,
+                expected_version=binary,
+            )
+
+        match = "never repeated" if version == "2.1.283" else "operator_identity_isolation"
+        with pytest.raises(harness.HarnessError, match=match) as refusal:
+            run_canary()
+        if version == "2.1.283":
+            assert "c3-can-c1@2.1.283" in str(refusal.value)
+    operator = harness.Operator(address="operator@example.invalid", token_file=None)
+    (runs / harness.CANARY_CAMPAIGN / "c3-ii-e@2.1.283").mkdir()
+    with pytest.raises(harness.HarnessError, match="c3-ii-e@2.1.283 exists"):
+        harness.identity_canary(
+            "ii-e",
+            work=tmp_path / "work",
+            operator=operator,
+            artifacts=tmp_path / "a",
+            runs_root=runs,
+            campaign=C3,
+        )
+    with pytest.raises(harness.HarnessError, match="c3-ii-e@<version>"):
+        harness.identity_canary(
+            "ii-e",
+            work=tmp_path / "work",
+            operator=operator,
+            artifacts=tmp_path / "a",
+            runs_root=runs,
+            campaign=C3,
+            record="c3-ii-e-control",
+        )
+    assert not (tmp_path / "launched").exists() and not (tmp_path / "work").exists()
+
+
+# =============================================================================================
 # campaign.json before the first session
 # =============================================================================================
 
@@ -750,7 +958,7 @@ def test_the_c3_preflight_has_ten_preconditions_and_p1_is_the_users_card() -> No
 def test_the_preflight_command_takes_the_campaign(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    passing = {f"P{k}": (lambda: {"passed": True}) for k in range(1, 11)}
+    passing = {f"P{k}": (lambda *_: {"passed": True}) for k in range(1, 11)}
     monkeypatch.setattr(preflight, "C3_CHECKS", passing)
     assert harness.main(["preflight", "--campaign", C3]) == 0
     capsys.readouterr()

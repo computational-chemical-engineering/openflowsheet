@@ -150,6 +150,10 @@ SERVED_SURFACES: Final[Mapping[str, tuple[str, int]]] = {
 }
 #: V17-c3 §2: the product under test, a tag; `campaign.json` records the commit it points at.
 CAMPAIGN_PRODUCTS: Final[Mapping[str, str]] = {"v17-c3": "v0.6.0"}
+#: V17-c3 §6 and P7: the three canaries each client version must pass, by record stem. A record
+#: is named `<stem>@<version>` (`canary_record`), so the fallback version's records sit beside
+#: the pinned version's, and a canary is still never repeated.
+C3_CANARY_STEMS: Final[tuple[str, ...]] = ("c3-can-c1", "c3-ii-e", "c3-ii-e-control")
 #: The members the campaign's start record adds to the aggregate (A23).
 CLIENT_MEMBERS: Final[tuple[str, ...]] = (
     "claude_code_version",
@@ -662,18 +666,27 @@ class ClientRecord:
     failing_canary: str | None = None
 
     def check(self, campaign: str) -> None:
+        """The rule's form. Under `fallback`, `failing_canary` is the record name of a canary on
+        the pinned version (`<stem>@<pinned>`); that the record exists and failed as §6 says is
+        P7's to check (`preflight.p7_c3`)."""
         pinned = registered_version(campaign)
         if self.rule == "pinned":
             if self.version != pinned or self.failing_canary is not None:
                 raise HarnessError(f"the pinned rule needs version {pinned} and no failing canary")
         elif self.rule == "fallback":
-            if not self.failing_canary or not self.version or self.version == pinned:
+            named = {canary_record(stem, pinned) for stem in C3_CANARY_STEMS}
+            if self.failing_canary not in named or not self.version or self.version == pinned:
                 raise HarnessError(
-                    f"the fallback rule needs the failing canary's name and a version other "
-                    f"than {pinned}"
+                    f"the fallback rule needs a version other than {pinned} and the failing "
+                    f"canary's record, one of {sorted(named)}"
                 )
         else:
             raise HarnessError(f"unknown client version rule {self.rule!r}")
+
+
+def canary_record(stem: str, version: str) -> str:
+    """The name a `v17-c3` canary is recorded under: its stem and the client version it ran on."""
+    return f"{stem}@{version}"
 
 
 def check_served_surface(campaign: str) -> None:
@@ -1132,7 +1145,7 @@ def campaign(
         if preflight is None:
             from benchmarks.t07.v17 import preflight as preconditions
 
-            preflight = functools.partial(preconditions.require, campaign=name)
+            preflight = functools.partial(preconditions.require, campaign=name, client=client)
         preflight()
     campaign_dir.mkdir(parents=True, exist_ok=True)
     if header is not None and not resume:
@@ -1248,9 +1261,13 @@ def canary(
 
     A canary for a campaign with a registered surface (`campaign`) first checks the served tool
     list and that the binary reports the version under test (`expected_version`, else the
-    campaign's pinned one), A21, before anything is created."""
+    campaign's pinned one), A21, before anything is created. A registered canary of such a
+    campaign (`REGISTERED_CANARIES`) is recorded as `<name>@<version>` (`canary_record`)."""
     if campaign is not None:
-        check_client(campaign, config, expected_version or registered_version(campaign))
+        version = expected_version or registered_version(campaign)
+        check_client(campaign, config, version)
+        if campaign in SERVED_SURFACES and name in REGISTERED_CANARIES:
+            name = canary_record(name, version)
     run_dir = runs_root / CANARY_CAMPAIGN / name
     paths = work_paths(work, CANARY_CAMPAIGN, name)
     if run_dir.exists():
@@ -1364,13 +1381,19 @@ def identity_canary(
     """Run one identity canary over the T01 fixture into `artifacts/canary/<record>/` (outside
     git), judge it, and write only the verdict and counts to `runs_root/canary/<record>/run.json`.
     Returns that file. `record` (default `name`) names the record: `v17-c3` re-runs both
-    canaries on its client under `c3-ii-e` and `c3-ii-e-control`, beside `v17-c2`'s, which are
-    never repeated. `campaign` and `expected_version` are `canary`'s (A21)."""
+    canaries on its client under `c3-ii-e@<version>` and `c3-ii-e-control@<version>`
+    (`canary_record`), beside `v17-c2`'s, which are never repeated. `campaign` and
+    `expected_version` are `canary`'s (A21)."""
     if name not in IDENTITY_CANARIES:
         raise HarnessError(f"unknown identity canary {name!r}")
     _, config = IDENTITY_CANARIES[name]
     if claude is not None:
         config = replace(config, claude=claude)
+    if campaign is not None and campaign in SERVED_SURFACES:
+        stem = record or f"c3-{name}"
+        if stem != f"c3-{name}":
+            raise HarnessError(f"{campaign} records {name} as c3-{name}@<version>, not {stem}")
+        record = canary_record(stem, expected_version or registered_version(campaign))
     record = record or name
     record_dir = runs_root / CANARY_CAMPAIGN / record
     if record_dir.exists():
@@ -1492,16 +1515,23 @@ def _main(argv: Sequence[str] | None = None) -> int:
         help="write the start record, prompts and planned run records under <work>/dry-run; "
         "launch nothing (v17-c3)",
     )
-    many.add_argument(
-        "--claude-code-version",
-        default=None,
-        help="the client version campaign.json records (default: the registered one)",
+    preflight_parser = sub.add_parser(
+        "preflight", help="P1–P8 (v17-c2) or P1–P10 (v17-c3); exit 1 unless all hold"
     )
-    many.add_argument(
-        "--fallback-canary",
-        default=None,
-        help="the failing canary's name: records the fallback rule (§6)",
-    )
+    preflight_parser.add_argument("--campaign", default="v17-c2")
+    for with_client in (many, preflight_parser):
+        with_client.add_argument(
+            "--claude-code-version",
+            default=None,
+            help="the client version campaign.json records and P7 checks (default: the "
+            "registered one)",
+        )
+        with_client.add_argument(
+            "--fallback-canary",
+            default=None,
+            help="the failing canary's record on the pinned version (<stem>@<pinned>): records "
+            "the fallback rule (§6)",
+        )
     for with_token in (one, many):
         with_token.add_argument(
             "--oauth-token-file",
@@ -1509,10 +1539,6 @@ def _main(argv: Sequence[str] | None = None) -> int:
             default=None,
             help="an isolated configuration's token (§8 R6): a credentials file or a setup-token",
         )
-    preflight_parser = sub.add_parser(
-        "preflight", help="P1–P8 (v17-c2) or P1–P10 (v17-c3); exit 1 unless all hold"
-    )
-    preflight_parser.add_argument("--campaign", default="v17-c2")
     probe = sub.add_parser("canary", help="one canary session (W7a)")
     probe.add_argument("--name", required=True)
     probe.add_argument(
@@ -1579,7 +1605,12 @@ def _main(argv: Sequence[str] | None = None) -> int:
     if arguments.command == "preflight":
         from benchmarks.t07.v17 import preflight
 
-        report = preflight.run_all(campaign=arguments.campaign)
+        client = (
+            _client_record(arguments, arguments.campaign)
+            if arguments.campaign in SERVED_SURFACES
+            else None
+        )
+        report = preflight.run_all(campaign=arguments.campaign, client=client)
         print(json.dumps(report, indent=1, sort_keys=True))
         return preflight.exit_code(report)
     config = _configured(arguments)
