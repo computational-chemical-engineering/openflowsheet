@@ -202,3 +202,16 @@ machinery: released records safe; at the 0.7.0 RC step 8 becomes 55/55 under c3 
 `release-procedure.md:454` and `m07a_rc` docstrings still say 40 (F-5). Should-fix F-3 (start record overwritten),
 F-4 (missing transcript passes A23), F-5; notes F-6 to F-9. Spot-runs 68 passed (A15 60/60, A12 10/10, P3 against the
 real tag). **V17C3-R: 2 open must-fix -> fix round** (opus-engineer, brief `docs/briefs/LINE07-V17C3-FR.md`).
+
+## 2026-11-29: V17C3-FR judged (opus-engineer, 7 commits to a3737adf on wp/V17C3)
+
+F-1: P1 under v17-c3 passes only on a committed `V17C3 P1 VERIFIED: <card id>` line in `docs/V17C3_DECISIONS.md`
+(0406f589), tested through the real `require(C3)`. F-2: canary records `<stem>@<version>`, P7 checks that version's
+records, fallback needs the named failing `@2.1.283` record (8f2214e4; five tests). F-3 `campaign-start.json` written
+once, `campaign.json` re-aggregates byte for byte; F-4 missing transcript is a problem, refused outside calls reported;
+F-5 RP step 8 and `m07a_rc` docstrings (ab354306); errata 1a-1d in the registration (570da513; c3 document unchanged,
+`free` already present); F-7 test, F-8 errata line. Full V17 set 323 passed; A15 60/60; `--check` byte-identical;
+surface suites plus rc-record tests 2619 passed 28 skipped; F0 PASS. Orchestrator re-ran the F-1/F-2 tests: 6 passed.
+**V17C3-R closed (0 open must-fix).** Next: close-out (manifest `tested`, brief `docs/briefs/LINE07-V17C3-CO.md`),
+then push `wp/V17C3` for CI (it touches `scripts/m07a_rc.py`, `scripts/t08_rc.py`, RP), then the merge card and the
+V1 campaign card. P1's attestation line is the orchestrator's, written only after the V1 card verifies.
