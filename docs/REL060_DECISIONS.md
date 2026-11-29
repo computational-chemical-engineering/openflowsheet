@@ -188,3 +188,49 @@ alternative and how to reverse it. The design authority is `docs/briefs/REL060-l
   `git diff --name-only K3' C'`: 42 m05 records, 12 journey files, 1 docs file (this log, before this entry).
 - Load (1-min) 0.54 to 3.74 at the samples. No stop. Run worktrees removed; outputs kept in
   `~/.cache/line06/rel060-cut2/`.
+
+## 2026-11-29: the RC job at C' (build lane, work order LINE06-RC2): every step and item passes; M03 N1 lapses
+
+- Host SMM-TR09, kernel 6.12.86+deb13-amd64 at every start. RC tree `git worktree add --detach
+  .claude/worktrees/rc-c-060b 139a20e7`; `git status --porcelain --ignored` 0 lines at 2026-11-29T00:56:47+01:00 (and 0
+  at the start and end of step 17). W27 tarball SHA-256 `6d42c02fdc7e8e4c81c861d77fd5b546198a2bfd7d9c87212c97149e50ea4526`.
+  gh 2.105.0. CI runs were created 2026-11-28T23:55:37Z (the brief's "~01:25" is not the run's time).
+- Drivers `~/.cache/line06/rel060-cut2/bin/rc_local.sh`, `rc_items.sh` (the first attempt's, retargeted to C', J'
+  `412dd30b`, `--ci-run 46203912943`, work `~/.cache/line06/rel060-cut2/rc/`; logs `…/rel060-cut2/logs/rc-*`). The two
+  DECISIONs of the RC job at C apply unchanged. A `2,6,7,8,9,11,13` 23:57-00:12Z exit 0; B `12,10` 00:12-01:20Z exit 0;
+  C `14,15,16` 01:20-01:32Z exit 0; after CI: `step1` exit 0, `ci` exit 0 (14 artifacts, 13 job logs), D `local --steps
+  17` 02:55-02:59Z exit 0. No heavy start waited. Non-zero command exits only by design: `step14-nlp-collect-all` (2),
+  `step16-dryrun` (1).
+- Records (pass/total): 1 4/4 (push 46203913060 `success`, attempt 1); 2 3/3; 6 7/7 (worst 0.0968, 25 of 25 MATCH); 7
+  12/12; 8 18/18 (chain as registered, G16-b 40/40); 9 "A30 PASS" (381 objects, 8 distributions, closure 150); 10 2/2
+  (77 certificates, 0 violations); 11 3/3; 12 6/6 and `r375.audit` 1/1; 13 3/3 (11943 claims); **14 5/5** (`pytest -m
+  nlp` 215 passed, both inventory `--check` passed, `=== m03_nlp_check.sh: PASSED ===`; M03/M05 713 tests; REAL
+  differences=0); 15 3/3 (J' journey carried, ACCEPT, bitwise); 16 4/4. Steps 14, 15: `host_platform` =
+  `record_platform` = `Linux-6.12.86+deb13-amd64-x86_64-with-glibc2.41`.
+- Items, all pass: WHEEL-F2 (wheel.built, f2.inputs, f2.probes, f2.v2_runs_as_v1, f2.r0_registered, f2.refusal);
+  F2-THREE-OS (legs.push_run, junit, cases 56 and 1 on x86_64/aarch64/Windows-X64/macOS-ARM64, passed, same_set);
+  E01-A48, S07-F8, MR12-coolprop, MR12-lca, E01-G5-lca, **E01-G6-nlp** (27 passed, both inventory checks passed),
+  WHEEL-DATA, WHEEL-F1-F3, PTC-R1.
+- Against the first attempt: step 14 4/5 -> 5/5 and E01-G6-nlp fail -> pass (the K3' re-take cures the stop); every
+  other step and item has the same result and check count; the RC artifact file set equals the first's up to hashed
+  experiment directory names.
+- CI at C': push run 46203913060 `success` (attempt 1; check on 4 OS, default-install, identity, codehealth); dispatch
+  46203912943 `success` (attempt 1). `ci/job-logs/identity.log` by `gh api --allow-escape-sequences
+  .../actions/jobs/141204875815/logs` (28332 bytes; "G05: R0 structural identity equal across 4 platforms").
+- `records` (131 cited, the first attempt's list, `tools/cited.txt` 0924a45f…; 6 gzip) exit 0. `rc/records.json`
+  e43b16b4f3f6bad890a431cb989ed874b0290834100b75737f5bbc444ba85555; `docs/REL060-rc-record.md`
+  cae47e93d30cba1dc37d4414a1bcbfe2d2bd09cb3b3ece47416aed4140f58c1d (71 rows: 58 PASS, 2 success, 11 —; by
+  `tools/make_record.py.txt`); `release/rc-trees/<C'>.json`
+  06d741964d2b7fd42723d8ba92c8396b0ee54eebd296641def2a4505c0425e86 (exit 0); `acceptance-lapses.txt`
+  5f98b8b95c863be0241d5250dc72bdb6fa2e0798025dfa0180818e3203d44835 (`--lapses` exit 0, stderr empty). Commits
+  7ac3de31, 9a01c49e, c9e35754. No D2.4 path after C'.
+- **Lapse report: 4 stand (X31 (c), Claim set, M02 N1, coolprop and lca licences), 3 lapsed, 0 unsupported.** V14 (b)
+  on 93 `src/` paths and V17 carry `extract:links; extract:served_digest`, as at C. **New: `M03 N1: lapsed
+  (benchmarks/m03/ipopt-inventory-x86_64.json)`** (stood at C). M03 N1 (the user's acceptance of the `nlp` extra's
+  licences, 2026-10-30) hashes `paths:…,benchmarks/m03/ipopt-inventory-*.json,…`; K3' re-took that inventory (the
+  stop's cure), so the row lapses by construction. It is a `frank_items` row and W24's re-judgement waits on it
+  (`release/lines/0.6.json` `rejudge_waits`): it belongs in the user's first message (RP §8.5). Not a stop under
+  LINE06-RC; reported for the orchestrator.
+- Peak 1-min load 19.96 at 00:28Z (invocation B, G11 beside the orchestrator's gate); during step 1/ci/items 3.26.
+  Artifacts copied to `rel060`'s `evidence/REL060/<C'>/artifacts/rc/` (git-ignored, `diff -rq` equal) before
+  `rc-c-060b`, `nlp-wt` and `idaes-wt` were removed. `~/.cache/line06/rel060-cut2/` kept.
