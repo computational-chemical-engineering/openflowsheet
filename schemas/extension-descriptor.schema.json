@@ -717,6 +717,62 @@
         }
       }
     },
+    "payload_semantic_role": {
+      "description": "ADR 0065 D15 (F6-WO1): a semantic role is its id; its payload says what the role means. Built-in only: ADR 0054's fourteen values and `utility`, `controller`, `shaft`, `relief_device` (ADR 0062 D11). Roles stay descriptive: no solver or verifier code reads them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description"
+      ],
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "payload_equipment_class": {
+      "description": "ADR 0065 D15 (F6-WO1; `preview`, shared with X12, X16, X23): an equipment class, its parent class (null at a root) and the quantities that size it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parent",
+        "sizing_quantities"
+      ],
+      "properties": {
+        "parent": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/id"
+            }
+          ]
+        },
+        "sizing_quantities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "quantity_kind"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "quantity_kind": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
     "names": {
       "description": "A list of distinct non-empty names, in the order their source gives them.",
       "type": "array",
