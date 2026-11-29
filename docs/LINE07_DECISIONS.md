@@ -318,3 +318,11 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
 - DECISION: §10's defaults Q1-Q8 stand (milestone merge of four partial packages; ADRs 0063-0065 accepted at the
   milestone on one card; six reviewer passes; slice E2E in CI clean-install; line notes; FB-04 numbers by SL-01;
   one EO solve for Seider; policy id by pattern). Reported to the user; each reversible before the milestone card.
+
+## 2026-11-30 SL-02 (F4-WO1) PASS
+
+- dabbed30 on `wp/F4` (sonnet-implementer, about 98k tokens): `vocab-v1`, four legacy adapters, VOCABULARY filled;
+  `tests/f4` 31 passed; F0 PASS 9/9; surface + f1/f2 suites 3283 passed; no registry hash, served digest or F0 moved.
+  DECISIONs F4-WO1-1 (unset D1 fields; no byte depends) and -2 (`vocab:lnphi_<c>` stays unknown) noted for the F4
+  review (SL-09). Spot-check: tree clean; `tests/f4` + `test_f1_registry_core.py` 112 passed. Next: SL-05 brief
+  `docs/briefs/LINE07-F4-WO2.md` (Opus).
