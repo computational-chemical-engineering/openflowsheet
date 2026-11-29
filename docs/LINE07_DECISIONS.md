@@ -141,3 +141,18 @@ byte-identical, both `campaign.json` too, now a permanent test; (3) A8 rights te
 surface suites 2419 passed 28 skipped, other scorer/harness suites 50 passed 24 skipped, F0 PASS. Orchestrator re-ran
 the A15 selection at 4a1b1db8: 2 passed. **WO-2 PASS.** Ten DECISIONs in `docs/V17C3_DECISIONS.md`, each confined to a
 named function. Left: WO-4 `CARRIED_SURFACE_REFERENCE_PATH`; WO-5 `preflight.REGISTERED_SHA256` c3 entry.
+
+## 2026-11-29: V17C3-WO3 judged (sonnet-implementer, 5337cf06, ebe35ed5 on wp/V17C3)
+
+T11 fixture recipe from the c3 document; FX-13 to FX-15 in `fixtures._check_boundary`; `fixture_digests.py`;
+`tests/test_t07_v17_c3_fixtures.py` 5 passed. A11: 33 fixtures seed with FX-01 to FX-15; FX-10 holds for T11. A12:
+`evidence/V17C3/5337cf06/fixture-digests.json`: T01-T10 c3 digest equal to c2's in every task (T11 null, no c2). Surface
+suites 2424 passed, 28 skipped; `--check` byte-identical; F0 PASS. **WO-3 PASS.**
+- The engineer's FX-14 reading ("no artifact of kind `solve_policy`" fails T03, T07, T08, T09: a solve's bundle member
+  `solve-policy.json` and T09's imported bundle are also of that kind) -> read as "no *registered* solve policy"
+  (kind `solve_policy`, `job_id` NULL, id prefix `solve-policy:`). Orchestrator confirms: it matches FX-14's purpose
+  (a registered policy at the end can only be the agent's) and the scorer's effect test, which counts a
+  `register_policy` effect from the audit row `solve_policy:<id>:registered` (`scorer.py:175-179`) and reads a
+  registered policy by `solve-policy:<id>` (`scorer.py:167`, `:2027`), never from bundle members. The registration's
+  §7.7 wording needs this erratum at merge; the WO-1..5 reviewer pass checks it. Gap noted: FX-14's `register_record`
+  half has no violating-fixture test (for the reviewer).
