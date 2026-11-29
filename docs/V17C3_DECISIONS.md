@@ -111,3 +111,33 @@ Binary: a dedicated, non-updating Claude Code install at an absolute path, `expo
 - CAN-c1: `python -m benchmarks.t07.v17.harness canary --name c3-can-c1 --campaign v17-c3 --work <W> --oauth-token-file <TOKEN>` (a fallback client adds `--expect-version <version>`); judge with `c3_checks.can_c1_verdict(runs/canary/c3-can-c1)`.
 - CAN-ii-e and its control: `python -m benchmarks.t07.v17.harness canary-identity --name ii-e --record c3-ii-e --campaign v17-c3 --work <W> --oauth-token-file <TOKEN>`, and `--name ii-e-control --record c3-ii-e-control` (no token for the control).
 - Campaign, from a clean detached worktree at C: `python -m benchmarks.t07.v17.harness campaign --name v17-c3 --work <W> --oauth-token-file <TOKEN>` (`--fallback-canary <name> --claude-code-version <v>` for the fallback rule; `--resume` continues). Through `.claude/skills/line07/run.sh`.
+
+## Fix round LINE07-V17C3-FR (build review 4f41e9f0), 2026-11-29
+
+Commits `0406f589` (F-1), `8f2214e4` (F-2), `568bd00a` (F-3, F-4), `ab354306` (F-5), `078a6378` (F-7), `570da513` (errata 1a to 1d and the review's lines into the registration).
+
+DECISION: P1's attestation -> a line beginning `V17C3 P1 VERIFIED:` followed by a non-empty card id in this file, committed by the orchestrator after `decision_desk_verify.py` printed VERIFIED; P8's clean tree holds it committed. Alternative: a separate attestation file. Reversible by: `preflight.p1_c3`, `P1_ATTESTATION_C3`.
+DECISION: canary record names -> `<stem>@<version>` (`harness.canary_record`), stems `c3-can-c1`, `c3-ii-e`, `c3-ii-e-control`; `canary` versions a registered name under a surface campaign, `identity_canary` defaults the stem to `c3-<name>` and refuses another. Supersedes the WO-5 line on the records. Reversible by: `harness.C3_CANARY_STEMS`, `canary_record`.
+DECISION: P7 gets the client by binding -> `require`/`run_all(..., client)` wrap C3's P7 in `functools.partial(P7, client)`; `campaign()` and `preflight --campaign v17-c3` (new `--claude-code-version`, `--fallback-canary`) pass it; no client means the pinned version. Reversible by: `preflight.run_all`.
+DECISION: the fallback's failing record -> `--fallback-canary` is a record name `<stem>@2.1.283` (`ClientRecord.check`); P7 requires it to exist, be committed, report 2.1.283, have no infrastructure failure, and have failed CAN-c1 with (a) or (d) and none of (b), (c), (e) ((f) allowed, it obliges nothing), or for an identity canary `passed` false. Alternative: accept any failed CAN-c1. Reversible by: `preflight._fallback_problems`, `FALLBACK_CONDITIONS`, `STOP_CONDITIONS`.
+DECISION: start record -> `campaign-start.json` (never rewritten) plus the same bytes in `campaign.json` until the aggregate replaces it, so §6's "campaign.json records ... before the first session" stays literally true. `CLIENT_MEMBERS` and `START_FILE` move to `scorer` (harness aliases them); `aggregate_campaign` merges the members only when the start file exists (v17-c1/c2 unchanged; A15 60/60). Alternative: start record only in its own file. Reversible by: `harness.campaign`, `scorer.aggregate_campaign`.
+DECISION: `record_check` reads the start record, holds `campaign.json`'s client members to it, flags a non-dry run without a transcript unless `infrastructure_failure` is set, and reports `refused_outside_calls` `[run, tool]`; `can_c1_verdict` reports `refused_outside_calls` (tool names). Reversible by: `c3_checks`.
+DECISION: errata 1c -> no document change: `judged.T11-target` already carries `free` (`t07_reference_c3.json` sha256 `b839c85e…` unchanged, no `--emit-c3`).
+
+### Numbers (measured, this round)
+
+- New/changed tests: F-1 1, F-2 5 (client rule, primary path, fallback path, stop conditions, campaign passes the version, record naming), F-3 assertions in the campaign test (aggregate re-produced byte-identical, start file = first header bytes), F-4 2, F-7 1.
+- `tests/test_t07_v17*.py`: 323 passed. c3 + harness + fixtures: 77 (was 68).
+- `t07_reference.py --check`: rc 0, five documents byte-identical (c3 `b839c85e…`).
+- A15: 2 passed (c1 30 + c2 30 byte-identical).
+- Surface suites `tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py` and rc-record tests (`test_m07a_rc_records`, `test_m07_rc_records`, `test_t08_w4_rc`, `test_rel_rc_local`, `test_rel_ci_release_rc`): 2619 passed, 28 skipped, 1533 s. RP tests (`test_rel_release_gate`, `test_rel_standing_acceptances`, `test_m07a_rc_records`): 137 passed.
+- F0: PASS (M1 50/50 ... M9 42/42).
+
+Not applied: F-6 (keep the pin test; nothing to change), F-9 (a line for the REL070 line file, recorded in the registration's errata; no line file on this branch), the REL070 half of F-5 (same).
+
+### Commands, ready and not run (supersede WO-5's)
+
+- CAN-c1: `python -m benchmarks.t07.v17.harness canary --name c3-can-c1 --campaign v17-c3 --work <W> --oauth-token-file <TOKEN> [--expect-version <v>]` -> `runs/canary/c3-can-c1@<v>`.
+- Identity: `python -m benchmarks.t07.v17.harness canary-identity --name ii-e --campaign v17-c3 --work <W> --oauth-token-file <TOKEN> [--expect-version <v>]` -> `runs/canary/c3-ii-e@<v>`; `--name ii-e-control` -> `c3-ii-e-control@<v>`.
+- Preflight: `python -m benchmarks.t07.v17.harness preflight --campaign v17-c3 [--claude-code-version <v> --fallback-canary <stem>@2.1.283]`.
+- Campaign: as WO-5, with `--fallback-canary <stem>@2.1.283 --claude-code-version <v>` under the fallback rule.
