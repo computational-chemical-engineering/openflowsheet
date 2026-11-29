@@ -39,7 +39,7 @@ does any split need an ADR amendment (name the clause)? Where does the decanter 
 
 ## Deliverable
 
-`docs/derivations/LINE07-slice.md`, committed on `main` (message `LINE07-SLICE: vertical-slice design (architect)`,
+`docs/derivations/LINE07-slice.md`, committed on branch `design/line07-slice` in worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/slice` (message `LINE07-SLICE: vertical-slice design (architect)`,
 trailers `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and
 `Claude-Session: https://claude.ai/code/session_015Acof1nLKMy3Lsg6MpcJUZ`):
 1. The slice's WO list in order, each: package, ADR WO id (or "split of WO-n: part"), lane and model, depends-on,
