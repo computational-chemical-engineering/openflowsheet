@@ -32,3 +32,27 @@ Predecessors done: F2-WO3 (`docs/F2_DECISIONS.md:191`), F3-WO3/WO4 (`docs/F3_DEC
   module-level `run/identity.py:65` (and `graph/report.py:190`). Default for the brief: call the module function, add
   no certificate method (changes no byte); confirm in F5's reviewer pass.
 - **P4 PASS** (0 unresolved after re-anchoring). **P5 PASS** with the one open row above, carried to F5-WO4's brief.
+
+## 2026-11-29: P6 (ADR 0065, F6) premise check, at main 08e5b72a (recon, read-only; orchestrator spot-checks)
+
+Recon counts: resolved 21, moved 3, changed 3, missing 13, new 13, clash 0. Prerequisites: F1-WO2/WO3 on main (wp/F1
+merge aa2d0a4d, `docs/F1_DECISIONS.md:87`, `:152`), F2-WO3 on main (baf4bd11, `docs/F2_DECISIONS.md:191`): **F6
+WO1 to WO3 may start**; WO4 waits for F4-WO4 and F5's contract (neither exists yet), as the ADR says.
+Orchestrator's judgment of recon's seven "contradictions":
+1. `revision_binding.py:1579-1674` -> moved (S19): `MODEL_BUILDERS` `application/model_builders.py:721`,
+   `MODEL_SIGNATURES` `application/model_signatures.py:814`, `MODEL_BASES` :848. Re-anchor.
+2. "`EquationSpec.build` missing": **recon wrong**. `build: RowBuilder` is a field of `EquationSpec`
+   (`compile/spec.py:112`ff; `RowBuilder` :61 receives the `Algebra` :43). Resolves.
+3. ADR 0060 "D12" for admission: a citation slip; the content is ADR 0060 D5 (:179). Re-anchor.
+4. The v1 constants rule (D3's v2-compiled fingerprint): not at `revision_flowsheet.py:925-945`; `constants_sha256`
+   is in `application/coupled_run.py:187`, `:195`, `:571`. **Open for F6-WO4's brief** (recon locates it then).
+5. `vid.py` has no unit-owned fields: expected, F6-WO1 appends them (D4; `material/vid.py:15-19` says so). Not a
+   contradiction.
+6. "ADR 0019 Amendment 10 missing": the number is reserved for F6 (ADR 0019 has 1-4, 7-9, 12, 13, 15-18; 10 is
+   ADR 0065's, `0065:26`). Not a contradiction; F6-WO2 writes it.
+7. ADR 0065 Proposed: expected (acceptance card before F6's merge).
+Also open, for F6-WO6's brief: ADR 0065 D17's "T05b signature-unit registry" is not one object on main (T05b
+vocabulary at `models/lifted.py:19`, `numerics/solve_record.py:445`). Other moved items: structure v1 members
+`canonical.py:481-500`, `:502`, `:514` (ADR says 444-496); ADR 0054's `semantic_role` v1 enum is in
+`process-revision.schema.json`, not `model-manifest.schema.json`.
+**P6 PASS** (0 unresolved for WO1 to WO3; two open rows carried to WO4 and WO6's briefs).
