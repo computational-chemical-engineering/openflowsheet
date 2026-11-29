@@ -116,3 +116,18 @@ open must-fix).**
   tag's, checked by A28 through preflight P3 (src tree `5fe670e2` at both 03e338ea and 11da877b); C is `wp/V17C3`'s
   reviewed tip, or else a branch at the tag with `wp/V17C3` merged in. Alternative: merge `wp/V17C3` into main and
   run at a later commit. Reversible by: re-pinning §2 before the V1 card. This is how v17-c2 ran (a frozen worktree).
+
+## 2026-11-29: V17C3-WO1 judged (opus-engineer, c90e8f5a, 4867b3ac on wp/V17C3)
+
+`t07_reference.py --emit-c3` and GC-19; `t07_reference_c3.json` sha256 `b839c85e…ef20`. Acceptance: (1) `--check`
+exit 0, GC-19 73 of 73; (2) A1 hashes unchanged (c2 `23b924b8…`, t08 `f946a88f…`, rrc `621003a8…`, c1 `cba24a92…`),
+runs diff empty; (3) A3 control fails as registered; (4) surface suites 2387 passed, 28 skipped; F0 PASS. Orchestrator
+re-ran `--check` at 4867b3ac: every document byte-identical to its emit, c3 `b839c85e…ef20`. A25 agrees with the
+registration (18 of 18; T01-T09 19/27 c1, 24/27 c2). Five mutation probes each failed their group. **WO-1 PASS.**
+Engineer's DECISIONs in `docs/V17C3_DECISIONS.md`.
+- Open for WO-2: with `T06-fixture` and `T11-target` both judged entries, every NET-02 signature matches both, and
+  `Scorer._judged` (`benchmarks/t07/v17/scorer.py:1446-1463`) raises `ScoringInputError` on a double match.
+  DECISION -> the scorer resolves a match by the session's task (a T11 session by `T11-target`, every other by
+  `T06-fixture`), and still raises on a double match within one task. Alternative: accept the double match when both
+  entries give the same judgment. Reversible by: one function in `scorer.py` before the WO-5 dry run; c1/c2 re-scores
+  use their own documents (A15 byte-identity proves no change).
