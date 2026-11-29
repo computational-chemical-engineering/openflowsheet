@@ -168,7 +168,8 @@ is unchanged.)*
   variables, then on the new ones.
 - **Freeze points.** The v2 core at the end of W1; the method, phase-assertion and template slots at the end of 0.7 (0.6 before R-1070).
 - **Package gates:** the integrator against IDAS (TX), LOA against enumeration (X24), F6 scaling, F4 batching.
-- **Always:** the full gate before a merge to `main`, and CI green on both architectures (CLAUDE.md).
+- **Always:** CLAUDE.md's one gate rule (the user, 2026-11-29): CI green on all four legs before a merge to `main`, F0
+  after it; an RC preflight, then the local full gate once at K3.
 
 ## Decisions already taken
 

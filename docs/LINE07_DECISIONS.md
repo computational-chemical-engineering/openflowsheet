@@ -278,3 +278,11 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   minimal work-order path to the turbine exit across ADR 0063/0065/F8 and re-orders the gate table. Row 5 is one
   `specifier` pass after it. Row 3's gate-rule text goes to the user before CLAUDE.md changes. Row 4: a census
   baseline at 0.6.0 is scoped by `recon` first.
+
+## 2026-11-29 One gate rule (Codex row 3; the user chose "Yes, as drafted")
+
+- CLAUDE.md "Gate by risk" replaced by "One gate rule"; roadmap.md "Always" line points at it. Docs-only: no local
+  gate; code: touched tests; merge: CI green on all four legs at the branch head, F0 after; RC: preflight of every
+  pinned inventory, selection and environment check, then the full gate once at K3; each release logs CI runner time
+  and time to first failure. Rejected: the full gate before every merge (about 1.5 h each on top of CI).
+- Still to build for row 3: the RC preflight script (a WO after the slice design), and the metrics lines in REL070.

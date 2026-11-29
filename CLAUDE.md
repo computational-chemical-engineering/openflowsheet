@@ -54,15 +54,18 @@ Token usage is a constraint. These rules cut it without dropping a review, a gat
   summary line; the failing lines only on failure; full log in a file). Read a log only on failure, by `grep`/`tail`.
   Start long runs in the background and wait for the one completion notice; no polling.
 - **Short reports, 200–300 words.** Full detail goes into the package's build-decisions log in the repository.
-- **Gate by risk, not by commit (Frank, 2026-10-22; replaces "the full gate before every commit").**
-  - Docs-only commits (`docs/`, ADRs, briefs, state and log files, `.claude/`) need no local gate. CI checks them on
-    push. Where a committed generator covers the text, run its `--check`.
-  - Code, test, schema or benchmark commits run the tests they touch locally. A work-package branch may be pushed
+- **One gate rule (the user, 2026-11-29; replaces "Gate by risk" of 2026-10-22 and roadmap.md's "full gate before a
+  merge"; Codex review row 3).**
+  - Docs-only commits (`docs/`, ADRs, briefs, state and log files, `.claude/`): no local gate. Where a committed
+    generator covers the text, run its `--check`.
+  - Code, test, schema or benchmark commits: the tests they touch, locally. A work-package branch may be pushed
     without the full suite.
-  - CI green on both architectures is the merge condition for a branch into `main` (Frank, 2026-11-08: CI runs the
-    same `scripts/check.sh` with more tests — the CoolProp extra, the browser — so a local full gate repeats it). After
-    the merge, `scripts/corpus_identity.py --check` (F0) runs on `main` before the push.
-  - The local full gate (`scripts/gate.sh`) runs only before a release-candidate cut or tag.
+  - Merge into `main`: CI green on all four legs at the branch head (one CI run per package; CI runs the same
+    `scripts/check.sh` with more tests, so a local full gate would repeat it). After the merge,
+    `scripts/corpus_identity.py --check` (F0) runs on `main` before the push.
+  - Release candidate: an RC preflight first (every pinned inventory, test selection and environment check; minutes,
+    not hours), then the local full gate (`scripts/gate.sh`) once at K3.
+  - Each release logs its CI runner time and its time to first failure in the release's decisions log.
 - **Unchanged:** one design-lane spec or design pass and one `reviewer` pass per package, and decisions recorded in the
   register.
 
