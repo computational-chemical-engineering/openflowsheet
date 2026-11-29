@@ -497,3 +497,22 @@ def test_the_export_holds_branches_policies_records_and_administration(tmp_path:
     assert hashlib.sha256(scorer.dump([sha])).hexdigest() in {
         a["effect"].removeprefix("records:") for a in document["audit"] if a["effect"]
     }
+
+
+# ------------------------------------------------------------------------------ G16-c (A15)
+
+
+@pytest.mark.parametrize("campaign", ["v17-c1", "v17-c2"])
+def test_a15_the_c3_scorer_rescores_c1_and_c2_byte_identically(campaign: str) -> None:
+    """V17C3.A15: every committed run of `campaign`, re-scored under its own reference, gives its
+    committed `scores.json` bytes, and the aggregate its `campaign.json` (30 + 30 runs)."""
+    directory = scorer.REPO_ROOT / "benchmarks" / "t07" / "v17" / "runs" / campaign
+    reference = scorer.load_reference(scorer.reference_path(campaign))
+    order = scorer.run_order(reference)
+    assert len(order) == 30
+    for task_id, repetition in order:
+        run_dir = directory / f"{task_id}-{repetition}"
+        rescored = scorer.dump(scorer.score(run_dir))
+        assert rescored == (run_dir / scorer.SCORES_FILE).read_bytes(), run_dir.name
+    campaign_bytes = scorer.dump(scorer.aggregate_campaign(directory))
+    assert campaign_bytes == (directory / "campaign.json").read_bytes()
