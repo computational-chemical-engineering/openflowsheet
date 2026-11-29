@@ -74,6 +74,20 @@ TRANSPORTS: Final[tuple[str, ...]] = ("python", "cli", "http", "mcp-stdio", "mcp
 #: The transports whose transcript opens with the `procsim` MCP server's `init` line.
 MCP_TRANSPORTS: Final[tuple[str, ...]] = ("mcp-stdio", "mcp-http")
 TASKS: Final[tuple[str, ...]] = tuple(CARRIED_SURFACE_REFERENCE["tasks"])
+#: The clients G16-b used before a document listed `reference_clients` (rrc, c2 and earlier).
+LEGACY_CLIENTS: Final[tuple[str, ...]] = ("python", "cli", "http", "mcp-stdio")
+
+
+def expected_runs(document: Mapping[str, Any] | None = None) -> int:
+    """The G16-b run count `document` implies (default: the carried-surface document in use):
+    its tasks times its `reference_clients` (the four `LEGACY_CLIENTS` where it lists none). 40
+    under the rrc, t08 and c2 documents, 55 under c3."""
+    document = CARRIED_SURFACE_REFERENCE if document is None else document
+    pinned = document["agent_configuration"].get("pinned", {})
+    clients = pinned.get("reference_clients", LEGACY_CLIENTS)
+    return len(document["tasks"]) * len(clients)
+
+
 #: F6: the 40 reference runs' own budget (T01 to T10 over the first four transports), separate
 #: from G14's 120 s.
 BUDGET_S: Final[float] = 300.0

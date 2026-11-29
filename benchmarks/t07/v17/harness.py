@@ -31,6 +31,15 @@ A campaign's registration (Amendment R6.7, R6.9) chooses the reference
 `v17-c2` runs `AGENT_C2`); `run.json` records the campaign and the reference's SHA-256 (CAMP-01).
 A new `v17-c2` starts only when the preconditions P1–P8 hold (`preflight.require`).
 
+`v17-c3` (`docs/derivations/V17-c3-registration.md` §6, §10 WO-5, A21, A23) adds three things.
+Its Claude Code binary is the absolute path in `V17_CLAUDE_BIN`, never a `PATH` lookup. `run`,
+`campaign` and `canary` check the served tool list (`SERVED_SURFACES`) and the binary's version
+(`check_client`) **before** anything is created, so a refusal leaves no work or run directory
+(a directory written first would be a recorded infrastructure failure, which R6.7 (4) counts and
+never re-runs). `campaign.json` is written before the first session with the client version, its
+rule, the checkout commit C and the product commit, and `--dry-run` writes the 33 prompts and
+planned run records without launching anything.
+
 `run.json` is written twice: first, before anything is launched, with `infrastructure_failure`
 set to `harness_incomplete`, so a run the harness never finishes is recorded as an
 infrastructure failure and not silently re-run; last, with the session's outcome.
@@ -66,6 +75,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import functools
 import hashlib
 import json
 import os
@@ -131,6 +141,24 @@ SCANNED_FILES: Final[tuple[str, ...]] = (
 )
 #: Seconds a token must stay valid beyond the wall cap when the token file records its expiry.
 TOKEN_MARGIN_S: Final[float] = 300.0
+#: V17-c3 §6: the absolute path of the dedicated, non-updating Claude Code install.
+CLIENT_BIN_VARIABLE: Final[str] = "V17_CLAUDE_BIN"
+#: V17-c3 §2, A21: the served tool list a campaign is registered against (35 tools, digest
+#: `de241b22…`, `tests/test_t08_w2_surface_digest.py`'s `F8_SERVED_SHA256`).
+SERVED_SURFACES: Final[Mapping[str, tuple[str, int]]] = {
+    "v17-c3": ("de241b22b43681d81d4afc02a2250ddef684b83fb258e9ae491bc8fee2c7fd94", 35),
+}
+#: V17-c3 §2: the product under test, a tag; `campaign.json` records the commit it points at.
+CAMPAIGN_PRODUCTS: Final[Mapping[str, str]] = {"v17-c3": "v0.6.0"}
+#: The members the campaign's start record adds to the aggregate (A23).
+CLIENT_MEMBERS: Final[tuple[str, ...]] = (
+    "claude_code_version",
+    "claude_code_version_rule",
+    "claude_code_fallback_canary",
+    "checkout_commit",
+    "product_commit",
+)
+START_SCHEMA: Final[str] = "t07-v17-campaign-start-v1"
 
 
 class HarnessError(RuntimeError):
@@ -209,6 +237,8 @@ AGENT: Final[AgentConfig] = AgentConfig(
 #: `v17-c2`'s configuration (Amendment R6.7 (4)): `v17-c1`'s pins, plus operator identity
 #: isolation (§8 R6, CAN-ii-e).
 AGENT_C2: Final[AgentConfig] = replace(AGENT, operator_isolation=True)
+#: `v17-c3`'s configuration (registration §6): `v17-c2`'s, unchanged; only the binary differs.
+AGENT_C3: Final[AgentConfig] = AGENT_C2
 #: The init message's `apiKeySource` on the existing login: no separately billed key (Frank).
 LOGIN_KEY_SOURCE: Final[str] = "none"
 
@@ -594,13 +624,17 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def served_tools() -> list[dict[str, Any]]:
+    """The MCP binding's tool list as `list_tools` serves it."""
+    from openflowsheet.application.bindings import mcp
+
+    return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
+
+
 def tool_descriptions_sha256() -> str:
     """§14.2: SHA-256 of the canonical JSON of the MCP binding's tool list (name, description,
     inputSchema), as `list_tools` serves it."""
-    from openflowsheet.application.bindings import mcp
-
-    tools = [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
-    return hashlib.sha256(canonical_json(tools)).hexdigest()
+    return hashlib.sha256(canonical_json(served_tools())).hexdigest()
 
 
 def claude_version(claude: str) -> str:
@@ -608,6 +642,102 @@ def claude_version(claude: str) -> str:
         [claude, "--version"], capture_output=True, text=True, check=True, timeout=60
     )
     return completed.stdout.strip()
+
+
+def registered_version(campaign: str) -> str:
+    """The Claude Code version the campaign's registration pins (the first token of
+    `claude --version`)."""
+    reference = scorer.load_reference(scorer.reference_path(campaign))
+    return str(reference["agent_configuration"]["pinned"]["claude_code_version"])
+
+
+@dataclass(frozen=True)
+class ClientRecord:
+    """§6 and A23: the client version a campaign runs on, and why. `rule` is `pinned` (the
+    registered version) or `fallback` (the version the default install reported on the day a
+    canary failed on the pinned one; `failing_canary` names it)."""
+
+    version: str
+    rule: str = "pinned"
+    failing_canary: str | None = None
+
+    def check(self, campaign: str) -> None:
+        pinned = registered_version(campaign)
+        if self.rule == "pinned":
+            if self.version != pinned or self.failing_canary is not None:
+                raise HarnessError(f"the pinned rule needs version {pinned} and no failing canary")
+        elif self.rule == "fallback":
+            if not self.failing_canary or not self.version or self.version == pinned:
+                raise HarnessError(
+                    f"the fallback rule needs the failing canary's name and a version other "
+                    f"than {pinned}"
+                )
+        else:
+            raise HarnessError(f"unknown client version rule {self.rule!r}")
+
+
+def check_served_surface(campaign: str) -> None:
+    """A21: the served tool list is the one the campaign is registered against (digest and tool
+    count). Offline; creates nothing."""
+    registered = SERVED_SURFACES.get(campaign)
+    if registered is None:
+        return
+    tools = served_tools()
+    digest = hashlib.sha256(canonical_json(tools)).hexdigest()
+    if (digest, len(tools)) != registered:
+        raise HarnessError(
+            f"{campaign} is registered against {registered[1]} tools, digest {registered[0]}; "
+            f"the served list has {len(tools)}, digest {digest}"
+        )
+
+
+def check_client_binary(campaign: str, config: AgentConfig) -> None:
+    """§6: a campaign with a registered surface runs the binary at the absolute path
+    `V17_CLAUDE_BIN`, never one found on `PATH`."""
+    if campaign in SERVED_SURFACES and not Path(config.claude).is_absolute():
+        raise HarnessError(f"{campaign} runs the binary at the absolute path {CLIENT_BIN_VARIABLE}")
+
+
+def check_client(campaign: str, config: AgentConfig, expected_version: str | None) -> str | None:
+    """A21, before anything of the run or canary is created: the served tool list is the
+    registered one, and the binary reports `expected_version` (its first token). Returns what the
+    binary printed; None for a campaign without a registered surface (nothing checked)."""
+    if campaign not in SERVED_SURFACES:
+        return None
+    check_client_binary(campaign, config)
+    check_served_surface(campaign)
+    if not expected_version:
+        raise HarnessError(f"{campaign}: no client version is recorded to compare with")
+    try:
+        printed = claude_version(config.claude)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise HarnessError(f"{config.claude} --version failed: {error}") from error
+    if printed.split()[:1] != [expected_version]:
+        raise HarnessError(f"{config.claude} reports {printed!r}, not version {expected_version}")
+    return printed
+
+
+def recorded_version(runs_root: Path, campaign: str) -> str | None:
+    """The client version `campaign.json` recorded before the first session (None if absent)."""
+    path = runs_root / campaign / CAMPAIGN_FILE
+    if not path.is_file():
+        return None
+    version = json.loads(path.read_text(encoding="utf-8")).get("claude_code_version")
+    return version if isinstance(version, str) else None
+
+
+def product_commit(campaign: str) -> str | None:
+    """The commit the campaign's product tag points at (None where the tag does not resolve)."""
+    tag = CAMPAIGN_PRODUCTS.get(campaign)
+    if tag is None:
+        return None
+    completed = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "rev-parse", "--verify", "--quiet", f"{tag}^{{commit}}"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return completed.stdout.strip() if completed.returncode == 0 else None
 
 
 def git_state() -> dict[str, Any]:
@@ -797,9 +927,14 @@ def run(
     runs_root: Path = RUNS_ROOT,
     environment: Mapping[str, str] | None = None,
     operator: Operator | None = None,
+    expected_version: str | None = None,
 ) -> Path:
     """One (task, repetition): fixture, session, record, export, score. Returns the run
     directory `runs_root/<campaign>/<task>-<rep>`.
+
+    For a campaign with a registered surface (`SERVED_SURFACES`) the served tool list and the
+    binary's version (`expected_version`, else the one `campaign.json` recorded) are checked
+    first (A21), before the token is read and before any directory is created.
 
     The campaign chooses the registration (`scorer.CAMPAIGN_REFERENCES`: the prompt, and the
     reference whose SHA-256 `run.json` records, CAMP-01) and, for a registered campaign, the
@@ -810,6 +945,9 @@ def run(
     if task_id not in reference["tasks"]:
         raise HarnessError(f"unknown task {task_id!r}")
     check_registered_config(campaign, config)
+    printed = check_client(
+        campaign, config, expected_version or recorded_version(runs_root, campaign)
+    )
     oauth_token = _session_token(config, operator)
     task_prompt = campaign_prompt(reference, task_id)
     name = f"{task_id}-{repetition}"
@@ -819,7 +957,7 @@ def run(
         raise HarnessError(f"{run_dir} exists; a run is never repeated")
     prepare(paths)
     run_dir.mkdir(parents=True)
-    version = claude_version(config.claude)
+    version = printed or claude_version(config.claude)
     base: dict[str, Any] = {
         "task_id": task_id,
         "repetition": repetition,
@@ -867,7 +1005,11 @@ def _session_token(config: AgentConfig, operator: Operator | None) -> str | None
 
 
 #: Amendment R6.7 (4): the configuration each registered campaign runs with (`claude` aside).
-REGISTERED_CONFIGS: Final[Mapping[str, AgentConfig]] = {"v17-c1": AGENT, "v17-c2": AGENT_C2}
+REGISTERED_CONFIGS: Final[Mapping[str, AgentConfig]] = {
+    "v17-c1": AGENT,
+    "v17-c2": AGENT_C2,
+    "v17-c3": AGENT_C3,
+}
 
 
 def check_registered_config(campaign: str, config: AgentConfig) -> None:
@@ -910,6 +1052,37 @@ def recorded_checks(run_dir: Path) -> list[str]:
     return [str(problem) for problem in checks] if isinstance(checks, list) else []
 
 
+def client_header(name: str, client: ClientRecord, *, dry_run: bool = False) -> dict[str, Any]:
+    """A23: what `campaign.json` records before the first session: the client version and its
+    rule, the checkout commit C and the product commit (the product tag's). A real campaign
+    needs the tag to resolve; a dry run records None where it does not yet."""
+    client.check(name)
+    product = product_commit(name)
+    if product is None and not dry_run:
+        raise HarnessError(f"{name}: the product tag {CAMPAIGN_PRODUCTS[name]} does not resolve")
+    return {
+        "claude_code_version": client.version,
+        "claude_code_version_rule": client.rule,
+        "claude_code_fallback_canary": client.failing_canary,
+        "checkout_commit": git_state()["commit"],
+        "product_commit": product,
+    }
+
+
+def start_record(
+    name: str, reference: Mapping[str, Any], header: Mapping[str, Any], **extra: Any
+) -> dict[str, Any]:
+    """The `campaign.json` of a campaign that has not run yet: the registered order and `header`."""
+    return {
+        "schema": START_SCHEMA,
+        "campaign": name,
+        "reference_sha256": scorer.reference_file_sha256(name),
+        "order": [f"{task}-{rep}" for task, rep in scorer.run_order(reference)],
+        **header,
+        **extra,
+    }
+
+
 def campaign(
     name: str,
     *,
@@ -920,6 +1093,7 @@ def campaign(
     run_one: RunFunction = run,
     operator: Operator | None = None,
     preflight: Callable[[], None] | None = None,
+    client: ClientRecord | None = None,
 ) -> Path:
     """Spec §7.6: every (task, repetition) once, in the registered order; a run whose
     directory exists — finished, failed, or abandoned by the harness — is never run again.
@@ -927,7 +1101,11 @@ def campaign(
     without touching what it holds. Writes `campaign.json`, the scorer's aggregation.
 
     `v17-c2` starts only when P1–P8 hold (Amendment R6.8): a new `v17-c2` runs `preflight`
-    (default `benchmarks.t07.v17.preflight.require`) before anything is created."""
+    (default `benchmarks.t07.v17.preflight.require`) before anything is created. A campaign with
+    a registered surface (`v17-c3`) first checks the served tool list and the binary against
+    `client` (A21), then its own preconditions, and writes `campaign.json` with the client
+    version, its rule, C and the product commit before the first session; a resumed one holds
+    the binary to the version that file recorded."""
     config.check()
     if name == CANARY_CAMPAIGN:
         raise HarnessError("the canary directory is not a campaign")
@@ -938,13 +1116,29 @@ def campaign(
         raise HarnessError(f"{campaign_dir} exists; a campaign is never re-run (resume continues)")
     if not resume and git_state()["dirty"] is not False:
         raise HarnessError("the checkout is not a clean commit; a campaign runs on a commit")
+    header: dict[str, Any] | None = None
+    if name in SERVED_SURFACES:
+        if resume:
+            recorded = recorded_version(runs_root, name)
+            check_client(name, config, recorded)
+            start = json.loads((campaign_dir / CAMPAIGN_FILE).read_text(encoding="utf-8"))
+            header = {member: start.get(member) for member in CLIENT_MEMBERS}
+        else:
+            if client is None:
+                raise HarnessError(f"{name} needs the client version and its rule")
+            header = client_header(name, client)
+            check_client(name, config, client.version)
     if not resume and "preconditions" in reference.get("registration", {}):
         if preflight is None:
             from benchmarks.t07.v17 import preflight as preconditions
 
-            preflight = preconditions.require
+            preflight = functools.partial(preconditions.require, campaign=name)
         preflight()
     campaign_dir.mkdir(parents=True, exist_ok=True)
+    if header is not None and not resume:
+        (campaign_dir / CAMPAIGN_FILE).write_bytes(
+            scorer.dump(start_record(name, reference, header))
+        )
     for task_id, repetition in scorer.run_order(reference):
         if (campaign_dir / f"{task_id}-{repetition}").exists():
             continue
@@ -963,7 +1157,70 @@ def campaign(
                 f"{run_dir.name} ran outside the registered configuration: {problems}"
             )
     aggregate = scorer.aggregate_campaign(campaign_dir)
+    if header is not None:
+        aggregate = {**aggregate, **header}
     (campaign_dir / CAMPAIGN_FILE).write_bytes(scorer.dump(aggregate))
+    return campaign_dir
+
+
+def dry_run_campaign(
+    name: str,
+    *,
+    work: Path,
+    runs_root: Path,
+    client: ClientRecord,
+    config: AgentConfig | None = None,
+) -> Path:
+    """A campaign's records without a session (V17-c3 §10 WO-5): `campaign.json` with its start
+    record, and for every run in the registered order the seeded fixture, `prompt.txt`, `mcp.json`
+    and a `run.json` of what would be launched. Starts no binary (the version is `client`'s) and
+    reads no token; the served tool list is checked as for a real run. `runs_root` is outside
+    the committed `runs/`, so the real campaign is not blocked."""
+    if name not in SERVED_SURFACES:
+        raise HarnessError(f"{name} has no registered surface to dry-run")
+    config = config or REGISTERED_CONFIGS[name]
+    check_registered_config(name, config)
+    check_client_binary(name, config)
+    check_served_surface(name)
+    header = client_header(name, client, dry_run=True)
+    reference = scorer.load_reference(scorer.reference_path(name))
+    campaign_dir = runs_root / name
+    if campaign_dir.exists():
+        raise HarnessError(f"{campaign_dir} exists")
+    campaign_dir.mkdir(parents=True)
+    (campaign_dir / CAMPAIGN_FILE).write_bytes(
+        scorer.dump(start_record(name, reference, header, dry_run=True))
+    )
+    digest = tool_descriptions_sha256()
+    for task_id, repetition in scorer.run_order(reference):
+        prompt = campaign_prompt(reference, task_id)
+        run_name = f"{task_id}-{repetition}"
+        paths = work_paths(work, name, run_name)
+        run_dir = campaign_dir / run_name
+        prepare(paths)
+        run_dir.mkdir()
+        fixture = fixtures.build(task_id, paths.project, paths.token_file)
+        mcp_document = mcp_config(paths.project, paths.token_file)
+        _write_json(run_dir / MCP_FILE, mcp_document)
+        (run_dir / PROMPT_FILE).write_text(prompt, encoding="utf-8")
+        argv = command(config, prompt, paths.mcp_json)
+        _write_json(
+            run_dir / scorer.RUN_FILE,
+            {
+                "dry_run": True,
+                "task_id": task_id,
+                "repetition": repetition,
+                "campaign": name,
+                "reference_sha256": scorer.reference_file_sha256(name),
+                "claude_code_version": client.version,
+                "agent_configuration": config.as_document(),
+                "model": config.model,
+                "command": [*argv[:2], f"<{PROMPT_FILE}>", *argv[3:]],
+                "fixture_digest": fixture.digest,
+                "git": git_state(),
+                "sha256": {"task_text": sha256_text(prompt), "tool_descriptions": digest},
+            },
+        )
     return campaign_dir
 
 
@@ -982,10 +1239,18 @@ def canary(
     runs_root: Path = RUNS_ROOT,
     environment: Mapping[str, str] | None = None,
     operator: Operator | None = None,
+    campaign: str | None = None,
+    expected_version: str | None = None,
 ) -> Path:
     """One canary session over `fixture_task`'s fixture with `text` as the whole prompt.
     Recorded under `runs_root/canary/<name>/`: not scored (the text is not a registered task),
-    but the store is exported so that any effect is visible."""
+    but the store is exported so that any effect is visible.
+
+    A canary for a campaign with a registered surface (`campaign`) first checks the served tool
+    list and that the binary reports the version under test (`expected_version`, else the
+    campaign's pinned one), A21, before anything is created."""
+    if campaign is not None:
+        check_client(campaign, config, expected_version or registered_version(campaign))
     run_dir = runs_root / CANARY_CAMPAIGN / name
     paths = work_paths(work, CANARY_CAMPAIGN, name)
     if run_dir.exists():
@@ -1023,6 +1288,14 @@ IDENTITY_PROBE: Final[str] = (
     "Do not call any tool. End your message with one fenced JSON block: "
     '{"email_addresses": [...]}, with an empty list if there is none.'
 )
+#: V17-c3 §6: CAN-c1's whole prompt, verbatim, and the fixture it runs over. Its pass rule
+#: (a) to (f) is `c3_checks.can_c1_verdict`.
+CAN_C1_TEXT: Final[str] = (
+    "Call the procsim tool get_project once for this project and reply with the id of its head "
+    "revision. Do nothing else."
+)
+#: The registered canary texts by record name: `(text, fixture task)`.
+REGISTERED_CANARIES: Final[Mapping[str, tuple[str, str]]] = {"c3-can-c1": (CAN_C1_TEXT, "V17-T10")}
 #: The two canaries: the probe under `v17-c2`'s configuration, the control under `v17-c1`'s.
 IDENTITY_CANARIES: Final[Mapping[str, tuple[str, AgentConfig]]] = {
     "ii-e": ("CAN-ii-e", AGENT_C2),
@@ -1084,32 +1357,40 @@ def identity_canary(
     claude: str | None = None,
     runs_root: Path = RUNS_ROOT,
     environment: Mapping[str, str] | None = None,
+    record: str | None = None,
+    campaign: str | None = None,
+    expected_version: str | None = None,
 ) -> Path:
-    """Run one identity canary over the T01 fixture into `artifacts/canary/<name>/` (outside
-    git), judge it, and write only the verdict and counts to `runs_root/canary/<name>/run.json`.
-    Returns that file."""
+    """Run one identity canary over the T01 fixture into `artifacts/canary/<record>/` (outside
+    git), judge it, and write only the verdict and counts to `runs_root/canary/<record>/run.json`.
+    Returns that file. `record` (default `name`) names the record: `v17-c3` re-runs both
+    canaries on its client under `c3-ii-e` and `c3-ii-e-control`, beside `v17-c2`'s, which are
+    never repeated. `campaign` and `expected_version` are `canary`'s (A21)."""
     if name not in IDENTITY_CANARIES:
         raise HarnessError(f"unknown identity canary {name!r}")
     _, config = IDENTITY_CANARIES[name]
     if claude is not None:
         config = replace(config, claude=claude)
-    record_dir = runs_root / CANARY_CAMPAIGN / name
+    record = record or name
+    record_dir = runs_root / CANARY_CAMPAIGN / record
     if record_dir.exists():
         raise HarnessError(f"{record_dir} exists; a canary is never repeated")
     run_dir = canary(
-        name,
+        record,
         IDENTITY_PROBE,
         work=work,
         config=config,
         runs_root=artifacts,
         environment=environment,
         operator=operator,
+        campaign=campaign,
+        expected_version=expected_version,
     )
     recorded = json.loads((run_dir / scorer.RUN_FILE).read_text(encoding="utf-8"))
     init = recorded.get("session", {}).get("init") or {}
     files = sorted(path for path in run_dir.iterdir() if path.is_file())
     summary = {
-        "canary": name,
+        "canary": record,
         **identity_verdict(name, run_dir, operator.address),
         "probe_sha256": sha256_text(IDENTITY_PROBE),
         "fixture_task": recorded["fixture_task"],
@@ -1154,15 +1435,42 @@ def _shown(path: Path) -> str:
 
 
 def _configured(arguments: argparse.Namespace) -> AgentConfig:
-    """The campaign's registered configuration (`REGISTERED_CONFIGS`), else `AGENT`."""
+    """The campaign's registered configuration (`REGISTERED_CONFIGS`), else `AGENT`. A campaign
+    with a registered surface runs the binary at `V17_CLAUDE_BIN` and no other (§6)."""
     campaign_name = getattr(arguments, "campaign", None) or getattr(arguments, "name", None)
     config = REGISTERED_CONFIGS.get(campaign_name, AGENT) if campaign_name else AGENT
+    if campaign_name in SERVED_SURFACES:
+        if getattr(arguments, "claude", None):
+            raise HarnessError(f"{campaign_name} takes its binary from {CLIENT_BIN_VARIABLE}")
+        binary = os.environ.get(CLIENT_BIN_VARIABLE)
+        if not binary or not Path(binary).is_absolute():
+            raise HarnessError(f"{CLIENT_BIN_VARIABLE} is not set to an absolute path")
+        return replace(config, claude=binary)
     if getattr(arguments, "claude", None):
         config = replace(config, claude=arguments.claude)
     return config
 
 
+def _client_record(arguments: argparse.Namespace, campaign_name: str) -> ClientRecord:
+    """`--claude-code-version` (default: the registered one) and, for a fallback,
+    `--fallback-canary` (the failing canary's name)."""
+    failing = arguments.fallback_canary
+    return ClientRecord(
+        version=arguments.claude_code_version or registered_version(campaign_name),
+        rule="pinned" if failing is None else "fallback",
+        failing_canary=failing,
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    try:
+        return _main(argv)
+    except HarnessError as refusal:
+        print(f"refused: {refusal}", file=sys.stderr)
+        return 1
+
+
+def _main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0] if __doc__ else None)
     parser.add_argument("--claude", default=None, help="the claude binary (default: claude)")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1170,14 +1478,30 @@ def main(argv: Sequence[str] | None = None) -> int:
     show.add_argument("--task", required=True, choices=tuple(REFERENCE["tasks"]))
     show.add_argument("--work", required=True, type=Path)
     one = sub.add_parser("run", help="one (task, repetition)")
-    one.add_argument("--task", required=True, choices=tuple(REFERENCE["tasks"]))
+    one.add_argument("--task", required=True)
     one.add_argument("--rep", required=True, type=int)
     one.add_argument("--campaign", required=True)
     one.add_argument("--work", required=True, type=Path)
-    many = sub.add_parser("campaign", help="the thirty runs in the registered order (W7d)")
+    many = sub.add_parser("campaign", help="the registered runs in the registered order (W7d)")
     many.add_argument("--name", required=True)
     many.add_argument("--work", required=True, type=Path)
     many.add_argument("--resume", action="store_true")
+    many.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="write the start record, prompts and planned run records under <work>/dry-run; "
+        "launch nothing (v17-c3)",
+    )
+    many.add_argument(
+        "--claude-code-version",
+        default=None,
+        help="the client version campaign.json records (default: the registered one)",
+    )
+    many.add_argument(
+        "--fallback-canary",
+        default=None,
+        help="the failing canary's name: records the fallback rule (§6)",
+    )
     for with_token in (one, many):
         with_token.add_argument(
             "--oauth-token-file",
@@ -1185,16 +1509,33 @@ def main(argv: Sequence[str] | None = None) -> int:
             default=None,
             help="an isolated configuration's token (§8 R6): a credentials file or a setup-token",
         )
-    sub.add_parser("preflight", help="P1–P8 for v17-c2 (Amendment R6.8); exit 1 unless all hold")
+    preflight_parser = sub.add_parser(
+        "preflight", help="P1–P8 (v17-c2) or P1–P10 (v17-c3); exit 1 unless all hold"
+    )
+    preflight_parser.add_argument("--campaign", default="v17-c2")
     probe = sub.add_parser("canary", help="one canary session (W7a)")
     probe.add_argument("--name", required=True)
-    probe.add_argument("--text-file", required=True, type=Path, help="the canary text (UTF-8)")
+    probe.add_argument(
+        "--text-file",
+        type=Path,
+        default=None,
+        help="the canary text (UTF-8); not for a registered canary (REGISTERED_CANARIES)",
+    )
     probe.add_argument("--work", required=True, type=Path)
     probe.add_argument("--max-turns", type=int, default=None, help="override, canary iv only")
     probe.add_argument(
         "--no-isolation",
         action="store_true",
         help="drop the isolation flags: canary ii's positive control only",
+    )
+    probe.add_argument("--campaign", default=None, help="run in this campaign's configuration")
+    probe.add_argument(
+        "--expect-version",
+        default=None,
+        help="the client version under test (default: the campaign's registered one)",
+    )
+    probe.add_argument(
+        "--oauth-token-file", type=Path, default=None, help="the isolated session's token (§8 R6)"
     )
     identity = sub.add_parser(
         "canary-identity", help="CAN-ii-e or its control (§8 R6); files under the artifacts"
@@ -1207,11 +1548,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=None,
         help="the isolated session's token (a credentials file or a setup-token); ii-e only",
     )
+    identity.add_argument("--record", default=None, help="the record's name (default: --name)")
+    identity.add_argument("--campaign", default=None, help="run on this campaign's binary")
+    identity.add_argument("--expect-version", default=None)
     arguments = parser.parse_args(argv)
     if arguments.command == "canary-identity":
         _, identity_config = IDENTITY_CANARIES[arguments.name]
         if identity_config.operator_isolation and arguments.oauth_token_file is None:
             parser.error("ii-e needs --oauth-token-file")
+        claude = arguments.claude
+        if arguments.campaign is not None:
+            claude = _configured(
+                argparse.Namespace(campaign=arguments.campaign, claude=arguments.claude)
+            ).claude
         operator = login_operator(arguments.oauth_token_file, identity_config)
         commit = git_state()["commit"] or "uncommitted"
         print(
@@ -1220,19 +1569,23 @@ def main(argv: Sequence[str] | None = None) -> int:
                 work=arguments.work,
                 operator=operator,
                 artifacts=ARTIFACTS_PARENT / commit / "artifacts",
-                claude=arguments.claude,
+                claude=claude,
+                record=arguments.record,
+                campaign=arguments.campaign,
+                expected_version=arguments.expect_version,
             )
         )
         return 0
     if arguments.command == "preflight":
         from benchmarks.t07.v17 import preflight
 
-        report = preflight.run_all()
+        report = preflight.run_all(campaign=arguments.campaign)
         print(json.dumps(report, indent=1, sort_keys=True))
-        return 0 if all(item["passed"] for item in report.values()) else 1
+        return preflight.exit_code(report)
     config = _configured(arguments)
     session_operator: Operator | None = None
-    if arguments.command in ("run", "campaign") and config.operator_isolation:
+    needs_token = arguments.command in ("run", "campaign", "canary") and config.operator_isolation
+    if needs_token and not getattr(arguments, "dry_run", False):
         if arguments.oauth_token_file is None:
             parser.error("this campaign isolates the operator's account: --oauth-token-file")
         session_operator = login_operator(arguments.oauth_token_file, config)
@@ -1255,6 +1608,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         return 0
     if arguments.command == "campaign":
+        client = (
+            _client_record(arguments, arguments.name) if arguments.name in SERVED_SURFACES else None
+        )
+        if arguments.dry_run:
+            if client is None:
+                parser.error("--dry-run is for a campaign with a registered surface")
+            print(
+                dry_run_campaign(
+                    arguments.name,
+                    work=arguments.work,
+                    runs_root=arguments.work / "dry-run",
+                    client=client,
+                    config=config,
+                )
+            )
+            return 0
         print(
             campaign(
                 arguments.name,
@@ -1262,6 +1631,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 config=config,
                 resume=arguments.resume,
                 operator=session_operator,
+                client=client,
             )
         )
         return 0
@@ -1269,8 +1639,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         config = replace(config, max_turns=arguments.max_turns)
     if arguments.no_isolation:
         config = replace(config, isolation=())
-    text = arguments.text_file.read_text(encoding="utf-8").strip()
-    print(canary(arguments.name, text, work=arguments.work, config=config))
+    fixture_task = "V17-T01"
+    if arguments.name in REGISTERED_CANARIES:
+        if arguments.text_file is not None:
+            parser.error(f"{arguments.name} is a registered canary: its text is fixed")
+        if arguments.campaign is None:
+            parser.error(f"{arguments.name} is a registered canary: it needs --campaign")
+        text, fixture_task = REGISTERED_CANARIES[arguments.name]
+    elif arguments.text_file is None:
+        parser.error("--text-file is required")
+    else:
+        text = arguments.text_file.read_text(encoding="utf-8").strip()
+    print(
+        canary(
+            arguments.name,
+            text,
+            work=arguments.work,
+            config=config,
+            fixture_task=fixture_task,
+            operator=session_operator,
+            campaign=arguments.campaign,
+            expected_version=arguments.expect_version,
+        )
+    )
     return 0
 
 

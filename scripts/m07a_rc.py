@@ -650,7 +650,7 @@ def g16b(out: Path, checks: list[dict[str, Any]], expected_class: str) -> list[d
     t08_rc.check(
         checks,
         "a37.g16b_clean",
-        clean == len(runs) == 40,
+        clean == len(runs) == reference.expected_runs(),
         clean=clean,
         runs=len(runs),
         not_clean=[(r["task"], r["transport"]) for r in runs if not r["clean"]],

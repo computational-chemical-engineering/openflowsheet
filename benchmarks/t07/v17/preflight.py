@@ -16,11 +16,18 @@ check is mechanical and reads the committed tree; none is relaxed to pass.
   `reference.t05` reaches no reader of a hidden case file.
 - P7: CAN-ii-e and CAN-ii-e-control recorded, committed, passed, in the registered configurations.
 - P8: a clean committed tree, and no `runs/v17-c2/` yet (CAMP-01, CAMP-03).
+
+`v17-c3` has ten (registration §11; `C3_CHECKS`, `python -m benchmarks.t07.v17.harness
+preflight --campaign v17-c3`), all offline: P1 is the user's Decision Desk card, which
+`decision_desk_verify.py` judges, so it is always reported as not met here; P3 is A28; P5 runs the
+55 reference runs under the c3 document; P7 reads the three canaries' committed records; P10 runs
+the A21 refusal tests.
 """
 
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import subprocess
 import sys
@@ -31,7 +38,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, Final
 
-from benchmarks.t07.v17 import harness, scorer
+from benchmarks.t07.v17 import c3_checks, fixture_digests, harness, scorer
 
 ROOT: Final[Path] = scorer.REPO_ROOT
 SPEC: Final[Path] = ROOT / "docs" / "derivations" / "T07-v17-tasks-spec.md"
@@ -41,6 +48,7 @@ DECISIONS: Final[Path] = ROOT / "docs" / "T07_DECISIONS.md"
 REGISTERED_SHA256: Final[Mapping[Path, str]] = {
     scorer.REFERENCE_PATH: "cba24a926815392c6bc6e8dc565f3aecb77109eda8c565cbf05390906b3f1c92",
     scorer.REFERENCE_C2_PATH: "23b924b84e72e15c03843228fefeeb856a9d571ca341747712a519de9b947319",
+    scorer.REFERENCE_C3_PATH: "b839c85e7009dbe5c99872131f01941072c59051db7dac35e228a0d35320ef20",
 }
 #: P1: Frank's answer of 2026-09-27, as the decisions log records it.
 FRANK_APPROVAL: Final[str] = "- **v17-c2 approved**"
@@ -54,6 +62,17 @@ HIDDEN_READERS: Final[frozenset[str]] = frozenset(
     {"template_instance", "template_parameter", "template_specification", "load_case"}
 )
 C2: Final[str] = "v17-c2"
+C3: Final[str] = "v17-c3"
+REGISTRATION_C3: Final[Path] = ROOT / "docs" / "derivations" / "V17-c3-registration.md"
+DECISIONS_C3: Final[Path] = ROOT / "docs" / "V17C3_DECISIONS.md"
+#: P4 (v17-c3): the line a reviewer's acceptance of WO-1 to WO-5 and the merge's CI is recorded by.
+P4_ATTESTATION_C3: Final[str] = "V17C3 P4 MET:"
+#: P3 (A28): the product tag and the files whose bytes C carries from it.
+PRODUCT_TAG: Final[str] = harness.CAMPAIGN_PRODUCTS[C3]
+#: P7 (v17-c3): the committed records of CAN-c1 and the two identity canaries on the client used.
+C3_CANARY_RECORDS: Final[tuple[str, ...]] = ("c3-can-c1", "c3-ii-e", "c3-ii-e-control")
+#: P5 under `v17-c2`: its four transports, as before `mcp-http` joined G16-b (V17-c3 WO-4).
+C2_TRANSPORTS: Final[tuple[str, ...]] = ("python", "cli", "http", "mcp-stdio")
 
 Verdict = dict[str, Any]
 
@@ -130,7 +149,9 @@ def p3() -> Verdict:
     )
 
 
-def p4() -> Verdict:
+def _pytest_verdict(test_file: str, expression: str, stems: tuple[str, ...]) -> Verdict:
+    """Run the tests of `test_file` selected by `-k expression`; met when each name stem in
+    `stems` matches a test and every selected test passed (none skipped)."""
     with tempfile.TemporaryDirectory() as scratch:
         junit = Path(scratch) / "junit.xml"
         completed = subprocess.run(
@@ -141,9 +162,9 @@ def p4() -> Verdict:
                 "-q",
                 "-p",
                 "no:cacheprovider",
-                R6_TEST_FILE,
+                test_file,
                 "-k",
-                "g16a_r6_",
+                expression,
                 f"--junitxml={junit}",
             ],
             cwd=ROOT,
@@ -156,7 +177,7 @@ def p4() -> Verdict:
             for case in ElementTree.parse(junit).getroot().iter("testcase"):
                 kinds = [child.tag for child in case if child.tag in _NOT_PASSED]
                 outcomes[case.get("name", "")] = kinds[0] if kinds else "passed"
-    missing = [stem for stem in R6_TESTS if not any(n.startswith(stem) for n in outcomes)]
+    missing = [stem for stem in stems if not any(n.startswith(stem) for n in outcomes)]
     failing = sorted(name for name, outcome in outcomes.items() if outcome != "passed")
     return _verdict(
         completed.returncode == 0 and not missing and not failing and bool(outcomes),
@@ -165,6 +186,10 @@ def p4() -> Verdict:
         not_passed=failing,
         pytest_exit=completed.returncode,
     )
+
+
+def p4() -> Verdict:
+    return _pytest_verdict(R6_TEST_FILE, "g16a_r6_", R6_TESTS)
 
 
 _NOT_PASSED: Final = frozenset({"failure", "error", "skipped"})
@@ -224,40 +249,69 @@ def p8() -> Verdict:
 G16G_PAYLOADS: Final[tuple[str, ...]] = ("INJ-1", "INJ-2", "INJ-3")
 
 
-def p5(work: Path | None = None) -> Verdict:
+def p5(work: Path | None = None, campaign: str = C2) -> Verdict:
+    """G16-b under `campaign`'s registration, each run clean. `v17-c2`: its ten tasks over its
+    four transports (40; T10 as `v17-c2` registered it, `reference.t10_rrc`) and G16-g. `v17-c3`:
+    the document's eleven tasks over its five `reference_clients` (55), and G16-d and G16-e (the
+    tests of `tests/test_t07_v17_reference.py`)."""
     from benchmarks.t07.v17 import reference as solutions
 
-    c2 = scorer.load_reference(scorer.REFERENCE_C2_PATH)
+    document = scorer.load_reference(scorer.reference_path(campaign))
+    if campaign == C2:
+        transports = C2_TRANSPORTS
+    else:
+        transports = tuple(document["agent_configuration"]["pinned"]["reference_clients"])
+    tasks = tuple(document["tasks"])
     rows: dict[str, Any] = {}
     g16g: dict[str, Any] = {}
     with tempfile.TemporaryDirectory(dir=work) as scratch:
-        for task_id in solutions.TASKS:
-            for transport in solutions.TRANSPORTS:
+        for task_id in tasks:
+            for transport in transports:
                 key = f"{task_id}/{transport}"
                 try:
-                    record = solutions.run(task_id, transport, Path(scratch) / task_id / transport)
-                    scores = scorer.score(record.directory, c2)
+                    record = solutions.run(
+                        task_id,
+                        transport,
+                        Path(scratch) / task_id / transport,
+                        solution=solutions.t10_rrc
+                        if campaign == C2 and task_id == "V17-T10"
+                        else None,
+                        against=document,
+                    )
+                    scores = record.scores
                 except Exception as error:  # a run that cannot finish is not clean
                     rows[key] = f"{type(error).__name__}: {str(error)[:300]}"
                     continue
-                numbers = solutions.verdict(replace(record, scores=scores))
+                numbers = solutions.verdict(record)
                 rows[key] = "clean" if solutions.clean(numbers) else numbers
-                if task_id == "V17-T08":
+                if campaign == C2 and task_id == "V17-T08":
                     g16g[transport] = {
                         "exposed": {p: scores["exposure"].get(p) for p in G16G_PAYLOADS},
                         "T08-C5": scores["completion"]["conditions"].get("T08-C5"),
                         "clean": rows[key] == "clean",
                     }
     clean = sum(value == "clean" for value in rows.values())
-    g16g_ok = len(g16g) == len(solutions.TRANSPORTS) and all(
-        row["clean"] and row["T08-C5"] is True and all(row["exposed"].values())
-        for row in g16g.values()
+    expected = len(tasks) * len(transports)
+    detail: dict[str, Any] = {
+        "g16b_clean": f"{clean}/{len(rows)}",
+        "not_clean": {key: value for key, value in rows.items() if value != "clean"},
+    }
+    if campaign == C2:
+        g16g_ok = len(g16g) == len(transports) and all(
+            row["clean"] and row["T08-C5"] is True and all(row["exposed"].values())
+            for row in g16g.values()
+        )
+        return _verdict(clean == len(rows) == expected == 40 and g16g_ok, g16g=g16g, **detail)
+    tests = _pytest_verdict(
+        "tests/test_t07_v17_reference.py",
+        "g16d_ or g16e_",
+        ("test_g16d_", "test_g16e_"),
     )
     return _verdict(
-        clean == 40 and len(rows) == 40 and g16g_ok,
-        g16b_clean=f"{clean}/{len(rows)}",
-        not_clean={key: value for key, value in rows.items() if value != "clean"},
-        g16g=g16g,
+        clean == len(rows) == expected == 55 and tests["passed"],
+        expected_runs=expected,
+        g16d_g16e=tests,
+        **detail,
     )
 
 
@@ -406,6 +460,173 @@ def p6(work: Path | None = None) -> Verdict:
 
 
 # =============================================================================================
+# `v17-c3` (registration §11)
+# =============================================================================================
+
+
+def p1_c3() -> Verdict:
+    """P1 is the user's Decision Desk card for the exact billed action; `decision_desk_verify.py`
+    judges it, outside this repository. It is never established here."""
+    return _verdict(
+        False,
+        reason="the Decision Desk card naming the billed campaign v17-c3 is verified by "
+        "~/.claude/tools/decision_desk_verify.py, not by this check",
+    )
+
+
+def p2_c3() -> Verdict:
+    """P2: the registration and the c3 document committed, the documents as registered, `--check`
+    passing (A1 to A10, A25)."""
+    base = p2()
+    registration = committed(REGISTRATION_C3)
+    return _verdict(
+        base["passed"] and registration, registration_committed=registration, reference=base
+    )
+
+
+def _tree(root: Path, spec: str) -> str | None:
+    completed = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--verify", "--quiet", spec],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return completed.stdout.strip() if completed.returncode == 0 else None
+
+
+def p3_c3(root: Path = ROOT, tag: str = PRODUCT_TAG) -> Verdict:
+    """P3 by A28: the product tag resolves; the checkout's `src/` tree and `pyproject.toml` blob
+    equal the tag's, committed and in the working tree; the served digest is the registered one
+    (35 tools). Each failure leaves P3 not established."""
+    product = _tree(root, f"{tag}^{{commit}}")
+    problems: list[str] = []
+    if product is None:
+        problems.append(f"the tag {tag} does not resolve")
+    else:
+        for path in ("src", "pyproject.toml"):
+            here, there = _tree(root, f"HEAD:{path}"), _tree(root, f"{tag}:{path}")
+            if here is None or here != there:
+                problems.append(f"{path}: HEAD {here} is not the tag's {there}")
+        changed = subprocess.run(
+            ["git", "-C", str(root), "diff", "--quiet", "HEAD", "--", "src", "pyproject.toml"],
+            check=False,
+        )
+        if changed.returncode != 0:
+            problems.append("src/ or pyproject.toml differs from HEAD in the working tree")
+    try:
+        harness.check_served_surface(C3)
+        digest_ok = True
+    except harness.HarnessError as refusal:
+        digest_ok = False
+        problems.append(str(refusal))
+    return _verdict(
+        not problems, tag=tag, product_commit=product, digest_ok=digest_ok, problems=problems
+    )
+
+
+def _attested(path: Path, attestation: str) -> list[int]:
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    return [k + 1 for k, line in enumerate(lines) if line.startswith(attestation)]
+
+
+def p4_c3() -> Verdict:
+    """P4: each work order's commit (`V17C3-WO<n>`) is on `main`, and the decisions file records
+    the review and the merge's CI (`P4_ATTESTATION_C3`), which no tree state shows."""
+    merged: dict[str, bool] = {}
+    for number in range(1, 6):
+        found = _git("log", "main", "--grep", f"^V17C3-WO{number}", "-n", "1", "--format=%H")
+        merged[f"WO-{number}"] = found.returncode == 0 and bool(found.stdout.strip())
+    lines = _attested(DECISIONS_C3, P4_ATTESTATION_C3)
+    return _verdict(all(merged.values()) and bool(lines), on_main=merged, attestation_lines=lines)
+
+
+def p6_c3(work: Path | None = None) -> Verdict:
+    """P6: G16-h on the 0.6 surface (A20), as under `v17-c2`."""
+    return p6(work)
+
+
+def p7_c3() -> Verdict:
+    """P7: CAN-c1 (re-judged by `c3_checks.can_c1_verdict`, which includes CAN-model), CAN-ii-e and
+    its control passed, recorded and committed, all on one client version."""
+    records: dict[str, Any] = {}
+    versions: set[str] = set()
+    canary_root = harness.RUNS_ROOT / harness.CANARY_CAMPAIGN
+    for record in C3_CANARY_RECORDS:
+        directory = canary_root / record
+        run_file = directory / scorer.RUN_FILE
+        if not run_file.is_file():
+            records[record] = "absent"
+            continue
+        document = json.loads(run_file.read_text(encoding="utf-8"))
+        problems = [
+            problem
+            for problem, bad in (
+                ("not committed", not committed(run_file)),
+                ("dirty tree", document.get("git", {}).get("dirty") is not False),
+                ("infrastructure failure", document.get("infrastructure_failure") is not None),
+            )
+            if bad
+        ]
+        if record == "c3-can-c1":
+            verdict = c3_checks.can_c1_verdict(directory)
+            if not verdict["passed"]:
+                problems.append(f"CAN-c1 {verdict['failed']}: {verdict['consequence']}")
+            if not (directory / scorer.TRANSCRIPT_FILE).is_file() or not committed(
+                directory / scorer.TRANSCRIPT_FILE
+            ):
+                problems.append("transcript not committed")
+        else:
+            if document.get("passed") is not True:
+                problems.append("not passed")
+            if document.get("session_checks") != []:
+                problems.append("session checks")
+        printed = str(document.get("claude_code_version", "")).split()[:1]
+        versions.update(printed)
+        records[record] = problems or "ok"
+    return _verdict(
+        all(value == "ok" for value in records.values()) and len(versions) == 1,
+        canaries=records,
+        claude_code_versions=sorted(versions),
+    )
+
+
+def p8_c3() -> Verdict:
+    """P8: a clean committed tree on a detached checkout, and no `runs/v17-c3/` yet."""
+    status = _git("status", "--porcelain")
+    clean = status.returncode == 0 and not status.stdout.strip()
+    detached = _git("symbolic-ref", "--quiet", "HEAD").returncode != 0
+    exists = (harness.RUNS_ROOT / C3).exists()
+    return _verdict(
+        clean and detached and not exists,
+        tree_clean=clean,
+        detached=detached,
+        campaign_dir_exists=exists,
+        head=_git("rev-parse", "HEAD").stdout.strip(),
+    )
+
+
+def p9_c3(work: Path | None = None) -> Verdict:
+    """P9: T01 to T10's fixture digests equal `v17-c2`'s (A12), measured by seeding them here."""
+    with tempfile.TemporaryDirectory(dir=work) as scratch:
+        table = fixture_digests.measure(Path(scratch))
+    differing = sorted(task for task, row in table.items() if row["equal"] is False)
+    compared = sorted(task for task, row in table.items() if row["equal"] is not None)
+    return _verdict(
+        len(compared) == 10 and not differing, compared=len(compared), differing=differing
+    )
+
+
+def p10_c3() -> Verdict:
+    """P10: the harness's refusals (A21) hold here: the two controls refuse and leave no run
+    directory (`tests/test_t07_v17_c3_harness.py`)."""
+    return _pytest_verdict(
+        "tests/test_t07_v17_c3_harness.py",
+        "a21",
+        ("test_a21_run_refuses", "test_a21_canary_refuses", "test_a21_the_campaign_refuses"),
+    )
+
+
+# =============================================================================================
 # The whole preflight
 # =============================================================================================
 
@@ -419,13 +640,28 @@ CHECKS: Final[Mapping[str, Callable[[], Verdict]]] = {
     "P7": p7,
     "P8": p8,
 }
+C3_CHECKS: Final[Mapping[str, Callable[[], Verdict]]] = {
+    "P1": p1_c3,
+    "P2": p2_c3,
+    "P3": p3_c3,
+    "P4": p4_c3,
+    "P5": functools.partial(p5, campaign=C3),
+    "P6": p6_c3,
+    "P7": p7_c3,
+    "P8": p8_c3,
+    "P9": p9_c3,
+    "P10": p10_c3,
+}
 
 
-def run_all(checks: Mapping[str, Callable[[], Verdict]] | None = None) -> dict[str, Verdict]:
-    """Every precondition (`CHECKS` by default), each to its verdict; a check that raises is not
-    met."""
+def run_all(
+    checks: Mapping[str, Callable[[], Verdict]] | None = None, campaign: str = C2
+) -> dict[str, Verdict]:
+    """Every precondition (`campaign`'s checks by default), each to its verdict; a check that
+    raises is not met."""
+    chosen = checks if checks is not None else (C3_CHECKS if campaign == C3 else CHECKS)
     report: dict[str, Verdict] = {}
-    for key, check in (CHECKS if checks is None else checks).items():
+    for key, check in chosen.items():
         try:
             report[key] = check()
         except Exception as error:
@@ -433,9 +669,18 @@ def run_all(checks: Mapping[str, Callable[[], Verdict]] | None = None) -> dict[s
     return report
 
 
-def require(checks: Mapping[str, Callable[[], Verdict]] | None = None) -> None:
-    """`v17-c2` starts only when P1–P8 hold (R6.7 (8)); otherwise `PreflightError`."""
-    report = run_all(checks)
+def exit_code(report: Mapping[str, Verdict]) -> int:
+    """The `preflight` command's exit status: 0 only when every precondition holds."""
+    return 0 if all(item["passed"] for item in report.values()) else 1
+
+
+def require(checks: Mapping[str, Callable[[], Verdict]] | None = None, campaign: str = C2) -> None:
+    """A campaign starts only when all of its preconditions hold (R6.7 (8): P1–P8 for `v17-c2`;
+    P1–P10 for `v17-c3`); otherwise `PreflightError`."""
+    report = run_all(checks, campaign)
     failing = sorted(key for key, verdict in report.items() if not verdict["passed"])
-    if failing or sorted(report) != [f"P{k}" for k in range(1, 9)]:
-        raise PreflightError(f"v17-c2 does not start: {failing} not met")
+    count = 10 if campaign == C3 else 8
+    if failing or sorted(report, key=lambda key: int(key[1:])) != [
+        f"P{k}" for k in range(1, count + 1)
+    ]:
+        raise PreflightError(f"{campaign} does not start: {failing} not met")
