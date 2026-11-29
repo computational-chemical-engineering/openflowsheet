@@ -47,3 +47,10 @@ DECISION: T10-C2's members -> the task's `exact` answer members (asserted 7), no
 - A15: 60/60 `scores.json` byte-identical (`v17-c1` 30, `v17-c2` 30), both `campaign.json` byte-identical.
 - Mutation checks (scratch, reverted): predicate off, branch canary off, ref condition true, transcript policy observer off, policy double count, T10-C2 true, v2 signature kept, T11-C5 true, own-task resolution off, groups off: each fails 1 to 12 tests.
 - `t07_reference.py --check` passes (five documents byte-identical; c3 `b839c85e…`). Surface suites 2419 passed, 28 skipped (23 min); `test_m06_w27_*`, `test_t08_w1_records` 50 passed, 24 skipped. F0 PASS (M1 50/50 … M9 42/42).
+
+## WO-3 (fixtures, FX-13 to FX-15, digests)
+
+DECISION: FX-14 "no artifact of kind `solve_policy`" -> read as no registered solve policy (kind `solve_policy`, `job_id` NULL, `artifact_id` `solve-policy:<id>`). The literal reading fails T03, T07, T08 and T09: a solve's bundle member `solve-policy.json` (and T09's imported bundle) is also kind `solve_policy`, and those fixtures equal v17-c2's (A12). The registration's own gloss (§7.7: FX-13 and FX-14 "make refs and project policies empty") and §7.6 ("job-less rows") point at the registry rows. Alternative: literal, which would refuse four fixtures and break A12. Reversible by: `fixtures._check_boundary`. FOR THE DESIGN LANE TO CONFIRM (the registration text is silent on bundle members).
+DECISION: T11's recipe -> `fixtures.REFERENCE` is the c1 document with `tasks["V17-T11"]` taken from the c3 document (T01 to T10 recipes are equal in c1, c2, c3; a test asserts it). Alternative: thread a reference argument through every helper. Reversible by: the `REFERENCE` definition.
+DECISION: `fixture-digests.json` for T11 -> `c2: null`, `equal: null` (v17-c2 had no T11). Reversible by: `fixture_digests.measure`.
+Test: `tests/test_t07_v17_c3_fixtures.py` (5 tests); script `python -m benchmarks.t07.v17.fixture_digests <commit>`. The `register_record` half of FX-14 is checked on the audit rows but has no violating-fixture test.
