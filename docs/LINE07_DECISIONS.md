@@ -101,3 +101,18 @@ notes F-8 to F-12. **V0r: 3 open must-fix -> fix round.**
   the 0.6.0 release creates before any V1 session (the V1 card comes after the build lane's five WOs). The registration
   names the tag and, as its fallback, the commit the tag points at. Alternative: pin the merge commit 03e338ea now.
   Reversible by: re-pinning in §2 before the card.
+
+## 2026-11-29: V0f judged (fix round, fresh specifier, 75864a47 on wp/V17C3)
+
+All twelve V0r findings applied; "## Review applied (V0r, 5913df36)" closes the registration. Spot-check F-2: the
+registration's anchors are right (`harness.py:820-821` `prepare(paths)`, `run_dir.mkdir`; canary :994-995), and A21's
+checks now run before them. Assertions now **28** (A1 to A28). Correction: this log's V0 entry said "25 assertions";
+the author's count was wrong, the document had 24. F-4 measured: the agent's tool definitions are 110,989 bytes for 35
+tools against 28,901 for v17-c2's 17 at their own texts (digest `6d13e13d` confirmed), 3.84 times. **V0r closed (0
+open must-fix).**
+- DECISION: Q9 (F-8 cannot hold literally: the v0.6.0 tag's lineage cannot contain the harness work orders on
+  `wp/V17C3`) -> the specifier's reading: the product under test is the v0.6.0 tag's (`src/` and `pyproject.toml`;
+  fallback: the commit it points at); the harness runs from a checkout C whose `src/` and `pyproject.toml` equal the
+  tag's, checked by A28 through preflight P3 (src tree `5fe670e2` at both 03e338ea and 11da877b); C is `wp/V17C3`'s
+  reviewed tip, or else a branch at the tag with `wp/V17C3` merged in. Alternative: merge `wp/V17C3` into main and
+  run at a later commit. Reversible by: re-pinning §2 before the V1 card. This is how v17-c2 ran (a frozen worktree).
