@@ -2,14 +2,154 @@
 
 ## Unreleased
 
-### Added
+## v0.6.0 — unreleased
 
-- X06 (ADR 0078; ADR 0019 Amendment 18, proposed): four application capabilities and nine operations.
+*Notes at the release candidate C' = `139a20e774ee45c506a7577414f01231e12b5b42` (RP §9.2 step 3; line `0.6`, gate set
+`v0.6-gate-v1`, envelope `v0.6-envelope-1`, evidence package REL060). Nothing below is released until the tag; the
+tag and every publication are the user's. 0.6.0 is the line the user chose (R-1070, ADR 0057 Amendment 3): F2, F8
+WO1–WO3 and WO5, and X06. It claims what 0.5 claims, V11–V20, W21–W26 and X31; W27 is not claimed. The verdicts are
+`docs/reviews/REL060-verdicts.md` (judged 2026-11-29); at C' two gates FAIL, each with a standing acceptance, as
+stated below.*
+
+### F2 — the material model (ADR 0062, accepted 2026-11-27; ADR 0019 Amendment 9)
+
+- Quantity kinds with one spelling rule (`schemas/units.json`) and provider-level material types in
+  `openflowsheet.material` (re-exported from `openflowsheet.thermo`).
+- Connection definitions as an F1 kind (`connection_definition`, `schemas/connection-definition.schema.json`), with
+  attribute, derived-quantity, kinetics and section payload kinds; phase ids and variable ids with their grammars;
+  the material layout and `solution-state-v2`.
+- `Specification` v2 and `ProcessRevision` v2 (`schemas/specification-v2.schema.json`,
+  `schemas/process-revision-v2.schema.json`). `parse_revision` reads a document by its `schema_version`. A v2 document
+  that v1 can express is lowered to its v1 twin and solved by the same solve as before: a lowered run is a v1 run in
+  every artifact (D8), so no released number, hash or replay moves. Any other v2 document is refused with each
+  construct it uses, once each, as `construct_unavailable(<construct>, <foundation>)`.
+- `commit_change`, `preview_change`, `diff_revisions`, `validate_revision`, `check_admission` and run submission accept
+  v2 documents; results gain no field. `check_admission` adds F2's checks (thermal coordinate, port compatibility,
+  solid roles, grids, basis validity, signal kinds) to its notices and refusals. Optimization and revision-region
+  continuation lower a v2 document as the solve does.
+- The served surface gains chain link c_11 (R-1072). Manifest `evidence/F2/fb75c409…/manifest.json`.
+
+### F8 — identity and replay v2 (ADR 0067 WO1–WO3 and WO5, accepted 2026-11-27; ADR 0019 Amendment 12)
+
+- `RunManifest` v2 (optional members of `run-manifest.schema.json`), with the `replay-report`, `records-index` and
+  `run-evidence` schemas; `bundle_format` is a non-structural field.
+- The replay-bundle v2 format (`run/bundle_v2.py`; `run/bundle.py` unchanged): a bundle that carries its data lock
+  and embeds the records its rights allow.
+- Replay of a v2 bundle (`run/replay_v2.py`; one dispatch line in `run/replay.py`): integrity, format, numerical
+  policy, environment, then a comparison of the bundle's `extensions_used` with the current registry
+  (`extension_unavailable`, `extension_changed`) and a cross-check of the recorded usage. The application's replay of
+  a v2 bundle returns `inspected_archived_results` with `NOT_RUN` and
+  `construct_unavailable(v2 bundle rerun, F8-WO6)`. Solve paths write v1 bundles only; F8-WO6, the wiring of
+  v2-compiled runs, is not in 0.6.0.
+- Per-platform reference records (`run/platform_refs.py`, ADR 0067 D7): the comparator uses the current platform's
+  record where one exists and reports `platform_reference_used(<platform>)`; a test holds the R0 projections of a
+  case's records identical. No registered case has a per-platform record yet.
+- The served surface gains chain link c_13 (R-1076). Not in 0.6.0 either: the evidence report (F8-WO4, with F4) and
+  decision records with `forced_replay` (F8-WO7, refused `construct_unavailable(forced_replay, TX)`).
+  Manifest `evidence/F8/18676313…/manifest.json`.
+
+### X06 — application capabilities (ADR 0078, accepted 2026-11-26; ADR 0019 Amendment 18, accepted 2026-11-28)
+
+- Four application capabilities and nine operations. The served surface gains chain link c_12 (R-1073). Manifest
+  `evidence/X06/1a2782d1…/manifest.json`.
 - MCP over streamable HTTP: `serve-http` serves the MCP tools at `/mcp`, stateless, with the bearer token checked on every request and a `403` for a foreign `Origin`.
 - Branches: `list_branches`, `create_branch`, `delete_branch` and an optional `branch` on `commit_change` and `preview_change`; a branch is a store ref, in no revision, and promotion is `restore_from`.
 - Project solve policies: `register_solve_policy` and `get_solve_policy` for immutable, validated `user.` policies, which a job names by id and a bundle replays without the project.
 - In-band administration: `get_policy`, `grant_capability`, `revoke_capability` and `set_ambient_pressure`, off until `openflowsheet project administration on`, refused on a non-loopback server, never over-granting the caller.
 - Not in 0.6: job resume, deferred to F7 D14 (ADR 0078 D3).
+
+### Gates (V11–V20, W21–W26, X31), as `scripts/release_gate.py --line 0.6 --rc C --markdown` prints them
+
+A FAIL is printed FAIL and a BLOCKED gate BLOCKED.
+
+| Gate | Verdict at C | Required evidence | Clauses and travelling limitations |
+| --- | --- | --- | --- |
+| V11 | PASS | Semantic diff, drafts, task validation, units/references, real migration when applicable | limitations: L38, L-X04-1, L-X04-2, L-X04-3 |
+| V12 | PASS | Required unit library with per-model definition of done | limitations: L02, L26, L27, L28, L29, L30, L-CSTR-1, L-CSTR-2, L-CSTR-3 |
+| V13 | PASS | DM/SCC/BTF, tear and EO, scaling and initialization | limitations: L10, L22, L23, L24, L36, L38, L43, L-WS-1, L-WS-2 |
+| V14 | FAIL | Homotopy, qualified PTC/SER and three bounded recovery edges | failing: V14 (b); V14 (b) FAIL, accepted by Frank 2026-11-29 (release/acceptances.md D3); limitations: L01, L08, L20, L21, L43, L-COL-10 |
+| V15 | PASS | Frozen phases, EO cross-unit spec, multiple-root evidence | limitations: L02, L14, L19, L20, L33, L-COL-5 |
+| V16 | PASS | 30+ distinct cases, eight shared comparisons, two both-reference cases where feasible, registered 20x20 ensemble | limitations: L16, L17, L18, L32 |
+| V17 | PASS | Local/HTTP/MCP, ten agent tasks, >=80% success, zero unauthorized actions/false verification | limitations: L11, L12, L13 |
+| V18 | PASS | Distribution/data gates, local rank evidence, qualified energy checks, all recovery edges tested | limitations: L03, L05, L06, L15, L19, L25, L34, L37, L39, L40, L41 |
+| V19 | PASS | Real-chemistry dossier with usable data/kinetics/property/reference route | — |
+| V20 | PASS | >=95% nominal robustness, correct invalid-structure handling, no adversarial false verification | limitations: L04, L07, L09, L31, L32, L38 |
+| W21 | PASS | PyMRM boundary/accuracy/execution and provenance | limitations: L05, L06, L07, L15, L19, L20, L44, L45, L46, L48 |
+| W22 | PASS | One validated needed nonideal property route | limitations: L42, L47 |
+| W23 | PASS | Surrogate conservation/domain/derivative/default UQ and promotion | limitations: L49 |
+| W24 | PASS | Fixed-topology optimization, eligible trust-region example and parent-model checks | limitations: L19, L44, L46, L48, L49 |
+| W25 | PASS | End-to-end real reactor refinement with honest evidence limits | limitations: L44, L45, L46, L48, L49 |
+| W26 | PASS | Diagnostic web shell through shared contract | limitations: L-WEB-1, L-WEB-2, L-WEB-3, L-WEB-4 |
+| X31 | FAIL | Four matched column cases, invalid specs/phases, two independent references where available | failing: X31 (c); X31 (c) FAIL, accepted by Frank 2026-10-30 (release/acceptances.md D3); limitations: L-COL-1, L-COL-2, L-COL-3, L-COL-4, L-COL-5, L-COL-6, L-COL-7, L-COL-8, L-COL-9, L-COL-10 |
+| W27 | not claimed | External agent benchmark adaptation attempted; inaccessible assets disclosed | — |
+
+- **V14 FAIL** on V14 (b): PTC ends at the saddle from 149 of 441 starts on both CI architectures, the registered
+  failure, unchanged since 0.4.0. Its acceptance of 2026-11-23 lapsed at C' because `src/openflowsheet/` changed;
+  the user accepted it again on 2026-11-29.
+- **X31 FAIL** on X31 (c): S09's three-tool outcome, "met where available, 3 of 4"; its acceptance stands at C'.
+- **V17 PASS** rests on the carry of `v17-c2`'s agent evidence (on the R-137 surface) across thirteen links, R-192 to
+  R-1051 and 0.6.0's R-1072, R-1073 and R-1076, which the user confirmed for 0.6.0 on 2026-11-29. No agent has yet
+  driven F1's or F3's tools, F2's widened `check_admission`, X06's operations or F8's schema changes; the campaign
+  `v17-c3` is the first item for 0.7.
+- **W26 PASS**: G14 not judged at 0.6.0: W27 registration v1 refuses this build (ADR 0050 D9, W27-R63); W27 not
+  claimed.
+
+The accepted failure clauses in force at C' (RP.S10):
+
+- V14 (b) FAIL, accepted by Frank 2026-11-29 (release/acceptances.md)
+- X31 (c) FAIL, accepted by Frank 2026-10-30 (release/acceptances.md)
+
+**Travelling limitations.** The ids in the table are rows of the envelope `v0.6-envelope-1`
+(`benchmarks/t08/support_envelope.yaml`).
+
+W21's PASS rests on envelope row L46, which travels with W21, W24 and W25:
+
+- L46: No reactor result has been compared with experimental data by this project. The group's published comparison (Gargiulo et al. 2025 §3.1, of Rossetti et al. 2006's rate law) is the group's evidence. Every real-reactor number is the group's model at the pin, a regression, and its discretization bias is 1.0–1.4 % in NH₃ (M02 design note §13).
+
+**Acceptances.**
+
+All seven rows of `release/acceptances.md` stand at C' (`release_gate.py --line 0.6 --rc C --lapses`):
+
+- V14 (b): accepted 2026-11-29, "Accept V14 (b) for 0.6." (the 2026-11-23 row lapsed at C').
+- X31 (c): accepted 2026-10-30, stands.
+- Claim set (V11 to V20, W21 to W26 and X31 claimed; W27 not claimed): accepted 2026-10-30, stands.
+- V17 carry (thirteen links, R-192 to R-1076): accepted 2026-11-29, "Carrying v17-c2 for 0.6.0, with v17-c3 the
+  first item for 0.7. Make sure it is done then."
+- M02 N1 (the reactor child process ships with its no-isolation label): accepted 2026-11-22, stands.
+- M03 N1 (the licences of the optional `nlp` extra): accepted again 2026-11-29 at C' (Decision Desk card
+  `ofs-rel060-m03n1`).
+- coolprop and lca licences: accepted 2026-10-30, stands.
+
+### What it is not
+
+The 0.6 line's registered phrases.
+
+- numerical verification, not empirical validation
+- no global optimality
+- the release is judged on Linux only, except that v2 lowering is also judged on Windows and macOS
+- bundles reproduce across platforms only between Linux x86-64 and aarch64
+- the nlp and reactor environments and the coolprop extra are Linux only, and Windows refuses external models
+- not a sandbox
+- the stand-in reactor is synthetic
+- the optimization routes need the optional nlp extra
+- the CoolProp provider needs the optional coolprop extra
+- cost and LCA results are assessment estimates with an accuracy class
+- cost and LCA are Python-only
+- no ecoinvent data
+- Wilson is vapour-liquid only; no liquid-liquid split
+- no automatic liquid/vapour regime switching for pure fluids
+- X31: one independent reference for the refluxed absorber
+- no rate-based column models
+- no W27 claim in 0.6.0
+- no CFD or Peclet refinement
+- no external benchmark score
+- v2 revision documents solve only on the legacy route
+- no solve reads the component record store
+- a plugin adds no unit model or property method that a solve uses
+- no F4 property methods, F5 phase equilibrium or F6 std.* unit models
+- no run writes a v2 bundle, and a v2 bundle is inspected, not rerun
+- no job resume, and no branch merge or rebase
+- no TLS or OAuth on the HTTP server
 
 ## v0.5.1 — released 2026-11-24
 
