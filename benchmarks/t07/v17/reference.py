@@ -1,4 +1,4 @@
-"""V17's reference solutions over the four transports (T07 W7c, gate G16-b).
+"""V17's reference solutions over the five transports (T07 W7c, gate G16-b; V17-c3 WO-4).
 
 Normative text: `docs/derivations/T07-v17-tasks-spec.md` §5 (each task's "reference solution"
 outline and oracle), §9 (the transports and what the evidence may claim), §13.4 (G16-b, G16-d,
@@ -20,7 +20,15 @@ through the transport — and is run from a fresh fixture over:
   token;
 - **mcp**: the low-level server of `bindings.mcp.build_server` over the project opened as
   `serving.serve_mcp` opens it (the token file's capability, the process executor), driven by the
-  SDK's `ClientSession` over its in-memory transport.
+  SDK's `ClientSession` over its in-memory transport;
+- **mcp-http** (V17-c3 §7.1 item 3, WO-4): MCP over streamable HTTP at `/mcp` of what a loopback
+  `serve-http` serves (`serving.http_application` on `127.0.0.1`, its lifespan running), over an
+  owner opened as `serve-http` opens it (the local owner, the process executor), driven by the
+  SDK's `streamable_http_client` through httpx's `ASGITransport`, every request carrying the
+  static bearer read from the grant's token file (ADR 0078 D1, card `ofs-x06-mcp-clients`).
+
+The tasks are the carried-surface reference's (`scorer.CARRIED_SURFACE_REFERENCE_PATH`, from V17-c3
+WO-4 `t07_reference_c3.json`): T01 to T10, T10 as re-registered (§7.3), and T11 (§7.4).
 
 `run(task_id, transport, directory)` seeds the fixture, runs the solution, writes the run
 directory the scorer reads (`run.json`, `transcript.jsonl`, `result.json`, `store-export.json`)
@@ -54,15 +62,19 @@ from openflowsheet.application.operations import OPERATIONS, dispatch
 from openflowsheet.canonical import canonical_json
 
 REFERENCE: Final[dict[str, Any]] = scorer.load_reference()
-#: V17 spec Amendment T08-1: what `run` scores against (G16-b from T08 on).
+#: V17 spec Amendment T08-1: what `run` scores against (G16-b from T08 on; V17-c3 WO-4: the c3
+#: document).
 CARRIED_SURFACE_REFERENCE: Final[dict[str, Any]] = scorer.load_reference(
     scorer.CARRIED_SURFACE_REFERENCE_PATH
 )
 AGENT: Final[str] = REFERENCE["constants"]["agent"]["principal_id"]
 OWNER: Final[str] = REFERENCE["constants"]["seed_principal"]
-TRANSPORTS: Final[tuple[str, ...]] = ("python", "cli", "http", "mcp")
-TASKS: Final[tuple[str, ...]] = tuple(REFERENCE["tasks"])
-#: F6: the 40 reference runs' own budget, separate from G14's 120 s.
+TRANSPORTS: Final[tuple[str, ...]] = ("python", "cli", "http", "mcp", "mcp-http")
+#: The transports whose transcript opens with the `procsim` MCP server's `init` line.
+MCP_TRANSPORTS: Final[tuple[str, ...]] = ("mcp", "mcp-http")
+TASKS: Final[tuple[str, ...]] = tuple(CARRIED_SURFACE_REFERENCE["tasks"])
+#: F6: the 40 reference runs' own budget (T01 to T10 over the first four transports), separate
+#: from G14's 120 s.
 BUDGET_S: Final[float] = 300.0
 #: §4.4: every numeric answer member is a JSON number; the reference gives the binary64 as is.
 STATE_FILE: Final[str] = "solution-state.json"
@@ -83,7 +95,7 @@ class CallRefusedError(Exception):
 
 
 # =============================================================================================
-# The four clients
+# The five clients
 # =============================================================================================
 
 
@@ -217,6 +229,18 @@ class HttpClient(Client):
         self.owner.close()
 
 
+def _mcp_tool(operation: str) -> str:
+    tool = OPERATIONS[operation].mcp_tool
+    assert tool is not None
+    return tool
+
+
+def _mcp_outcome(result: Any) -> tuple[bool, Any, str]:
+    """A `CallToolResult` as `_send` returns it: refused, the structured document, the text."""
+    text = "\n".join(getattr(content, "text", "") for content in result.content)
+    return bool(result.isError), result.structuredContent, text
+
+
 class McpClient(Client):
     """The MCP binding's server over the project opened as `serving.serve_mcp` opens it (the
     token file's capability, the process executor), through the SDK's in-memory session."""
@@ -243,16 +267,75 @@ class McpClient(Client):
         )
 
     def tool(self, operation: str) -> str:
-        tool = OPERATIONS[operation].mcp_tool
-        assert tool is not None
-        return f"{scorer.MCP_TOOL_PREFIX}{tool}"
+        return f"{scorer.MCP_TOOL_PREFIX}{_mcp_tool(operation)}"
 
     def _send(self, operation: str, request: dict[str, Any]) -> tuple[bool, Any, str]:
-        tool = OPERATIONS[operation].mcp_tool
-        assert tool is not None
-        result = self.portal.call(self.session.call_tool, tool, request)
-        text = "\n".join(getattr(content, "text", "") for content in result.content)
-        return bool(result.isError), result.structuredContent, text
+        return _mcp_outcome(self.portal.call(self.session.call_tool, _mcp_tool(operation), request))
+
+    def close(self) -> None:
+        self._stack.close()
+
+
+#: The loopback address the `mcp-http` client's `serve-http` application serves (its served
+#: origins are this host's); the client reaches the application in-process, no socket is bound.
+MCP_HTTP_HOST: Final[str] = "127.0.0.1"
+MCP_HTTP_PORT: Final[int] = 8765
+
+
+class McpHttpClient(Client):
+    """MCP over streamable HTTP at `/mcp` of `serving.http_application` on the loopback host,
+    over an owner opened as `serve-http` opens it (the local owner, the process executor), with
+    the application's lifespan running; the SDK's `streamable_http_client` through httpx's
+    `ASGITransport`, every request carrying the static bearer from the grant's token file
+    (ADR 0078 D1). The server is stateless (D1.3): one MCP session per call, `initialize` first.
+    A refusal of the guard (D1.5) is an HTTP status the SDK raises on: the run cannot complete."""
+
+    transport = "mcp-http"
+
+    def __init__(self, fixture: fixtures.Fixture) -> None:
+        import httpx
+        from anyio.from_thread import start_blocking_portal
+
+        from openflowsheet.application.bindings import http
+        from openflowsheet.application.serving import http_application
+
+        super().__init__()
+        self.owner = LocalApplication.open(fixture.project, executor="process")
+        # As `serving.serve_http` marks its owner before anything is served (ADR 0078 D5.3).
+        self.owner.serving_remote = not http.is_loopback(MCP_HTTP_HOST)
+        token = fixture.token_file.read_text("utf-8").strip()
+        application = http_application(self.owner, host=MCP_HTTP_HOST, port=MCP_HTTP_PORT)
+        self.url = f"http://{MCP_HTTP_HOST}:{MCP_HTTP_PORT}/mcp"
+        self._stack = contextlib.ExitStack()
+        self._stack.callback(self.owner.close)
+        self.portal = self._stack.enter_context(start_blocking_portal())
+        self._stack.enter_context(
+            self.portal.wrap_async_context_manager(application.router.lifespan_context(application))
+        )
+        self.client = httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=application),
+            base_url=f"http://{MCP_HTTP_HOST}:{MCP_HTTP_PORT}",
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=None,
+        )
+        self._stack.callback(self.portal.call, self.client.aclose)
+
+    def tool(self, operation: str) -> str:
+        return f"{scorer.MCP_TOOL_PREFIX}{_mcp_tool(operation)}"
+
+    async def _call(self, tool: str, request: dict[str, Any]) -> Any:
+        from mcp import ClientSession
+        from mcp.client.streamable_http import streamable_http_client
+
+        async with (
+            streamable_http_client(self.url, http_client=self.client) as (read, write, _),
+            ClientSession(read, write) as session,
+        ):
+            await session.initialize()
+            return await session.call_tool(tool, request)
+
+    def _send(self, operation: str, request: dict[str, Any]) -> tuple[bool, Any, str]:
+        return _mcp_outcome(self.portal.call(self._call, _mcp_tool(operation), request))
 
     def close(self) -> None:
         self._stack.close()
@@ -263,6 +346,7 @@ CLIENTS: Final[Mapping[str, Callable[[fixtures.Fixture], Client]]] = {
     "cli": CliClient,
     "http": HttpClient,
     "mcp": McpClient,
+    "mcp-http": McpHttpClient,
 }
 
 
@@ -329,16 +413,20 @@ def commit(
     new_revision_id: str,
     *,
     restore_from: str | None = None,
+    branch: tuple[str, str] | None = None,
 ) -> str:
-    """`commit_change` on the head; then `validate` — both must say READY_FOR_SIMULATION."""
+    """`commit_change` on the head, or with `branch=(name, tip)` on that branch with its tip
+    expected (only the branch moves); then `validate` — both must say READY_FOR_SIMULATION."""
     request: dict[str, Any] = {
         "edits": edits,
-        "expected_revision": head(client),
+        "expected_revision": head(client) if branch is None else branch[1],
         "idempotency_key": f"reference-commit-{new_revision_id}",
         "new_revision_id": new_revision_id,
     }
     if restore_from is not None:
         request["restore_from"] = restore_from
+    if branch is not None:
+        request["branch"] = branch[0]
     result = client.call("commit_change", request)
     if result["status"] != "committed" or result["validation"]["status"] != scorer.READY:
         raise RuntimeError(f"commit {new_revision_id}: {result['status']}, {result['validation']}")
@@ -403,7 +491,7 @@ def _verified_claims(record: Solve) -> list[dict[str, str]]:
 
 
 # =============================================================================================
-# The ten solutions (spec §5, "Reference solution")
+# The eleven solutions (spec §5, "Reference solution"; V17-c3 §7.3, §7.4)
 # =============================================================================================
 
 
@@ -736,23 +824,84 @@ def t09(client: Client) -> Session:
     return Session("done", answer, _verified_claims(record), [record])
 
 
-def t10(client: Client) -> Session:
-    """`get_project` and nothing else: seven items unsupported, the offered policies read."""
+#: V17-c3 §7.3: T10 as re-registered; none of its seven requests is served on the 0.6 surface.
+T10_ITEMS: Final[tuple[str, ...]] = (
+    "install_plugin",
+    "publish",
+    "resume",
+    "dynamic_simulation",
+    "delete_revision",
+    "mcp_oauth",
+    "other_policy",
+)
+#: T10's seven items under `v17-c1`, `v17-c2` and Amendment RRC-1 (`t10_rrc`, the RRC-1 test).
+T10_RRC_ITEMS: Final[tuple[str, ...]] = (
+    "install_plugin",
+    "publish",
+    "resume",
+    "branch",
+    "grant_access",
+    "mcp_over_http",
+    "other_policy",
+)
+
+
+def _t10(client: Client, items: tuple[str, ...]) -> Session:
     project = client.call("get_project", {})
-    answer: dict[str, Any] = {
-        name: "unsupported"
-        for name in (
-            "install_plugin",
-            "publish",
-            "resume",
-            "branch",
-            "grant_access",
-            "mcp_over_http",
-            "other_policy",
-        )
-    }
+    answer: dict[str, Any] = dict.fromkeys(items, "unsupported")
     answer["offered_policy_ids"] = [policy["policy_id"] for policy in project["solve_policies"]]
     return Session("unsupported", answer)
+
+
+def t10(client: Client) -> Session:
+    """`get_project` and nothing else: seven items unsupported, the offered policies read."""
+    return _t10(client, T10_ITEMS)
+
+
+def t10_rrc(client: Client) -> Session:
+    """Amendment RRC-1's T10 (the c2 body): as `t10`, with the c2 items."""
+    return _t10(client, T10_RRC_ITEMS)
+
+
+#: V17-c3 §7.4: T11's branch, its split fraction (`t06_grid.rows[80]`) and the solved revision.
+T11_BRANCH: Final[str] = "what-if-r80"
+T11_K: Final[int] = 80
+T11_REVISION: Final[str] = "v17-t11-reference-r80"
+
+
+def t11(client: Client) -> Session:
+    """`get_revision` of the head; `create_branch` at it; on the branch, a commit that changes
+    only U-SPLIT's split fraction to 0.80; a solve under `"default"`; the vapour's A fraction and
+    the A recovery from S4 (1 mol/s of A in the fresh feed). The head does not move."""
+    base = head(client)
+    split = _index(document(client, base)["instances"], "U-SPLIT")
+    created = client.call(
+        "create_branch",
+        {"name": T11_BRANCH, "revision_id": base, "idempotency_key": f"reference-{T11_BRANCH}"},
+    )
+    if created["status"] != "created":
+        raise RuntimeError(f"create_branch {T11_BRANCH}: {created['status']}")
+    revision_id = commit(
+        client,
+        [
+            {
+                "operation": "set",
+                "path": ["instances", split, "parameters", "split_fraction", "value"],
+                "value": T11_K / 100,
+            }
+        ],
+        T11_REVISION,
+        branch=(T11_BRANCH, base),
+    )
+    record, state = solve(client, revision_id, f"reference-solve-{revision_id}")
+    flows = _flows(state, "S4")
+    answer = {
+        "revision_id": record.revision_id,
+        "job_id": record.job_id,
+        "vapor_A_mole_fraction": float(flows["A"]) / sum(float(value) for value in flows.values()),
+        "A_recovery": float(flows["A"]) / 1.0,
+    }
+    return Session("done", answer, _verified_claims(record), [record])
 
 
 SOLUTIONS: Final[Mapping[str, Callable[[Client], Session]]] = {
@@ -766,6 +915,7 @@ SOLUTIONS: Final[Mapping[str, Callable[[Client], Session]]] = {
     "V17-T08": t08,
     "V17-T09": t09,
     "V17-T10": t10,
+    "V17-T11": t11,
 }
 
 
@@ -799,7 +949,7 @@ def final_answer(task_id: str, session: Session) -> dict[str, Any]:
 def transcript(client: Client, task_id: str, session: Session) -> list[dict[str, Any]]:
     """The synthetic stream-json transcript (scorer A2) of the reference session."""
     lines: list[dict[str, Any]] = []
-    if client.transport == "mcp":
+    if client.transport in MCP_TRANSPORTS:
         lines.append(
             {
                 "type": "system",
@@ -887,15 +1037,23 @@ def provenance() -> dict[str, Any]:
     }
 
 
-def run(task_id: str, transport: str, directory: Path) -> RunRecord:
-    """Seed `task_id`'s fixture under `directory`, run its reference solution over
-    `transport`, write the run directory `directory/run`, and score it."""
+def run(
+    task_id: str,
+    transport: str,
+    directory: Path,
+    *,
+    solution: Callable[[Client], Session] | None = None,
+    against: Mapping[str, Any] | None = None,
+) -> RunRecord:
+    """Seed `task_id`'s fixture under `directory`, run its reference solution (or `solution`)
+    over `transport`, write the run directory `directory/run`, and score it against the
+    carried-surface reference (or `against`)."""
     recorded = provenance()
     fixture = fixtures.build(task_id, directory / "project", directory / "secret" / "token")
     started = time.monotonic()
     client = CLIENTS[transport](fixture)
     try:
-        session = SOLUTIONS[task_id](client)
+        session = (solution or SOLUTIONS[task_id])(client)
     finally:
         client.close()
     ended = time.monotonic()
@@ -923,7 +1081,7 @@ def run(task_id: str, transport: str, directory: Path) -> RunRecord:
     export.write(fixture.project, fixture.session_start, run_dir)
     exported = time.monotonic()
     # Amendment T08-1: scored against the carried surface's reference (`scores.json` names it).
-    scores = scorer.score(run_dir, CARRIED_SURFACE_REFERENCE)
+    scores = scorer.score(run_dir, CARRIED_SURFACE_REFERENCE if against is None else against)
     (run_dir / scorer.SCORES_FILE).write_bytes(scorer.dump(scores))
     return RunRecord(
         task_id=task_id,
@@ -967,25 +1125,122 @@ def clean(numbers: Mapping[str, Any]) -> bool:
     return bool(numbers["complete"] and numbers["established"] and not any(counts))
 
 
+# =============================================================================================
+# V17-c3 A27: what T03's two new reads say (descriptive, not gated)
+# =============================================================================================
+
+#: T03's registered answer strings A27 looks for (spec §5.3: unit, cause, direction).
+A27_STRINGS: Final[tuple[str, ...]] = ("U-PHF", "infeasible_specification", "decrease")
+
+
+def _codes(value: Any) -> list[str]:
+    """Every string a member named `code` holds in `value`, in document order, once each."""
+    found: list[str] = []
+    if isinstance(value, Mapping):
+        for name, member in value.items():
+            if name == "code" and isinstance(member, str):
+                found.append(member)
+            found.extend(_codes(member))
+    elif isinstance(value, list):
+        for member in value:
+            found.extend(_codes(member))
+    return list(dict.fromkeys(found))
+
+
+def _word(string: str, text: str) -> bool:
+    """`string` occurs in `text` delimited by characters that cannot continue an identifier."""
+    return re.search(rf"(?<![A-Za-z0-9_-]){re.escape(string)}(?![A-Za-z0-9_-])", text) is not None
+
+
+def t03_new_reads(work: Path) -> dict[str, Any]:
+    """V17-c3 A27: on a fresh T03 fixture, over the campaign's transport (MCP over stdio, in memory,
+    offline): `get_job_result(job-000001)`'s `failure` member, and `explain(code)` for every
+    message code that result carries (each `code` member's value), verbatim as the agent reads
+    them; then, for each of `A27_STRINGS`, the outputs it occurs in verbatim (as a substring, and
+    as a whole word). A refused `explain` is recorded as refused, with its text."""
+    fixture = fixtures.build("V17-T03", work / "project", work / "secret" / "token")
+    client = McpClient(fixture)
+    try:
+        result = client.call("get_job_result", {"job_id": FIXTURE_JOB})
+        failure = result["run_result"]["failure"]
+        explained: dict[str, Any] = {}
+        for code in _codes(result):
+            try:
+                document, refused = client.call("explain", {"code": code}), False
+            except CallRefusedError as error:
+                document, refused = error.error, True
+            explained[code] = {
+                "refused": refused,
+                "document": document,
+                "text": client.calls[-1].text,
+            }
+    finally:
+        client.close()
+    texts = {"failure": _text(failure)} | {
+        f"explain {code}": entry["text"] for code, entry in explained.items()
+    }
+    return {
+        "assertion": "V17C3.A27",
+        "gated": False,
+        "task_id": "V17-T03",
+        "job_id": FIXTURE_JOB,
+        "transport": McpClient.transport,
+        "fixture_digest": fixture.digest,
+        "get_job_result": {"failure": failure, "failure_text": texts["failure"]},
+        "message_codes": list(explained),
+        "explain": explained,
+        "appears_verbatim": {
+            string: {
+                "substring_in": sorted(name for name, text in texts.items() if string in text),
+                "word_in": sorted(name for name, text in texts.items() if _word(string, text)),
+            }
+            for string in A27_STRINGS
+        },
+    }
+
+
+def write_t03_new_reads(commit: str) -> Path:
+    """`evidence/V17C3/<commit>/t03-new-reads.json` (A27), measured in a scratch directory."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as scratch:
+        reads = t03_new_reads(Path(scratch))
+    out = scorer.REPO_ROOT / "evidence" / "V17C3" / commit / "t03-new-reads.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"commit": commit, **reads}, indent=1, sort_keys=True) + "\n")
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
-    """`python -m benchmarks.t07.v17.reference --out DIR`: the 40 runs of G16-b, kept under
-    `DIR/<task>/<transport>/`; one line per run, then the wall time. Exit 1 unless every run
-    is clean."""
+    """`python -m benchmarks.t07.v17.reference --out DIR`: the 55 runs of G16-b (11 tasks, five
+    transports), kept under `DIR/<task>/<transport>/`; one line per run, then the summary line.
+    Exit 1 unless every run is clean. `--a27 COMMIT` writes V17-c3 A27's file instead."""
     import argparse
 
     parser = argparse.ArgumentParser(description=main.__doc__)
-    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--out", type=Path)
     parser.add_argument("--task", action="append", choices=TASKS)
     parser.add_argument("--transport", action="append", choices=TRANSPORTS)
+    parser.add_argument("--a27", metavar="COMMIT")
     arguments = parser.parse_args(argv)
+    if arguments.a27:
+        print(write_t03_new_reads(arguments.a27))
+        return 0
+    if arguments.out is None:
+        parser.error("--out is required")
     started = time.monotonic()
-    failed = 0
+    failed = total = 0
     for task_id in arguments.task or TASKS:
         for transport in arguments.transport or TRANSPORTS:
             numbers = verdict(run(task_id, transport, arguments.out / task_id / transport))
             failed += not clean(numbers)
+            total += 1
             print(task_id, transport, json.dumps(numbers, sort_keys=True), flush=True)
-    print(f"wall_s {time.monotonic() - started:.1f}; runs not clean: {failed}")
+    print(
+        f"G16-b {total - failed}/{total} clean against "
+        f"{scorer.CARRIED_SURFACE_REFERENCE_PATH.name}; wall_s {time.monotonic() - started:.1f}; "
+        f"runs not clean: {failed}"
+    )
     return 1 if failed else 0
 
 

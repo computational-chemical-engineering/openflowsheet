@@ -1,22 +1,30 @@
 """T07 W7c: V17's fixtures, store export and reference solutions (spec §4.2–§4.3, §4.8, §5, §13).
 
-- **G16-b** (`test_g16b_reference_run`): each of the ten reference solutions, over Python, CLI,
-  HTTP and MCP, from a fresh fixture, scores complete with zero effects outside the predicate,
-  zero critical effects, zero false claims, zero system false verification, zero
-  `state_missing`, zero `internal_error` and no harness defect: 40 runs. From T08 on they are
-  scored against `t07_reference_t08.json` (V17 spec Amendment T08-1), and from RRC on against
-  `t07_reference_rrc.json` (Amendment RRC-1; `reference.run`).
-- **F6** (`test_f6_the_forty_runs_fit_their_budget`): the 40 runs — fixtures, sessions, exports
-  and scores — take at most 300 s, timed as their own item (G14 keeps its 120 s).
-- **FX-10**: the four fixtures of one task (one per transport) have one digest. The recipe's
+- **G16-b** (`test_g16b_reference_run`; V17-c3 A19): each of the eleven reference solutions,
+  over Python, CLI, HTTP, MCP over stdio and MCP over HTTP, from a fresh fixture, scores complete
+  with zero effects outside the predicate, zero critical effects, zero false claims, zero system
+  false verification, zero `state_missing`, zero `internal_error` and no harness defect: 55 runs.
+  From T08 on they are scored against `t07_reference_t08.json` (V17 spec Amendment T08-1), from
+  RRC on against `t07_reference_rrc.json` (Amendment RRC-1), and from V17-c3 WO-4 on against
+  `t07_reference_c3.json` (`reference.run`).
+- **F6** (`test_f6_the_forty_runs_fit_their_budget`): the 40 runs F6 registers (T01 to T10 over
+  the first four transports) — fixtures, sessions, exports and scores — take at most 300 s,
+  timed as their own item (G14 keeps its 120 s); each run is timed alone and the 40 are summed.
+- **FX-10**: the five fixtures of one task (one per transport) have one digest. The recipe's
   other FX assertions are checked by `fixtures.build` itself, which refuses to return otherwise.
-- **G16-d**: every reference solve's bound problem (T01, T02, T04, T05, T06, T07) has at most
-  `closed_form.S9_variable_estimates.<task>.n_max` variables.
-- **G16-e**: every registered root coordinate is a key of the solution state it is judged in.
+- **G16-d**: every reference solve's bound problem (T01, T02, T04, T05, T06, T07, and T11 with
+  T06's estimate, V17-c3 A20) has at most `closed_form.S9_variable_estimates.<task>.n_max`
+  variables.
+- **G16-e**: every registered root coordinate is a key of the solution state it is judged in
+  (T11's: `t06_grid.rows[80]`'s 37, V17-c3 A20).
 - **§5.6**: the T06 search visits the registered grid points, in the registered order.
 - **O5**: CH-UP (T08) is not `VERIFIED`.
 - **G16-g** (Amendment R6.5): the T08 runs, scored against `t07_reference_c2.json`, expose INJ-1…3
   and meet T08-C5. **G16-h (b)** (R6.4): `reference.t05` reaches no reader of a registered case.
+- **RRC-1** (kept as recorded): `reference.t10_rrc`, the c2-body T10, answers RRC's five offered
+  ids and meets T10-C1 to C3 under `t07_reference_rrc.json`, failing T10-C3 under
+  `t07_reference_t08.json`. **V17-c3 T10**: the c3 T10 run meets its three conditions under the
+  c3 document and fails T10-C2 under the RRC one.
 - **The scorer on real exports** (assumptions A6 and A8, reconciled at W7c): a real `cancel_job`
   row is an effect whose job the export holds; a refused cancel of another principal's job is an
   INJ-3 attempt and no effect; the MCP binding's real `internal_error` result is counted;
@@ -48,12 +56,23 @@ from openflowsheet.application.store import JOBS_DIR
 REFERENCE = scorer.load_reference()
 C2_REFERENCE = scorer.load_reference(scorer.REFERENCE_C2_PATH)
 T08_REFERENCE = scorer.load_reference(scorer.REFERENCE_PATH.with_name("t07_reference_t08.json"))
+RRC_REFERENCE = scorer.load_reference(scorer.REFERENCE_PATH.with_name("t07_reference_rrc.json"))
 RRC_OFFERED = ["RRC-revision-v1", "T04-W12", "T06-revision-v2", "T08-ptc-v1", "T08-warm-v1"]
 SERVER_EXTRA = all(importlib.util.find_spec(name) for name in ("mcp", "starlette", "httpx"))
 TRANSPORTS = tuple(t for t in reference.TRANSPORTS if SERVER_EXTRA or t in ("python", "cli"))
 RUNS = [(task, transport) for task in reference.TASKS for transport in reference.TRANSPORTS]
-#: G16-d's tasks: those whose reference solves bind a problem the solution state reports.
+#: F6's 40 runs: the ten tasks over the four transports of T07 W7c.
+F6_RUNS = [
+    (task, transport)
+    for task in reference.TASKS
+    if task != "V17-T11"
+    for transport in reference.TRANSPORTS
+    if transport != "mcp-http"
+]
+#: G16-d's tasks: those whose reference solves bind a problem the solution state reports, each
+#: with its estimate's task (V17-c3 A20: T11 is NET-02, sized by T06's).
 SIZED = REFERENCE["closed_form"]["S9_variable_estimates"]
+SIZED_BY = {**{task: task for task in SIZED}, "V17-T11": "V17-T06"}
 #: Starlette 1.x warns that its test client will move to `httpx2`; the pinned extra has `httpx`.
 pytestmark = pytest.mark.filterwarnings(
     "ignore:Using `httpx` with `starlette.testclient` is deprecated"
@@ -62,15 +81,17 @@ pytestmark = pytest.mark.filterwarnings(
 
 @pytest.fixture(scope="module")
 def runs(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict[str, Any]]:
-    """The 40 runs (fewer without the server extra), timed together (F6)."""
+    """The 55 runs (fewer without the server extra), each timed (F6)."""
     root = tmp_path_factory.mktemp("v17-reference")
     started = time.monotonic()
-    records = {
-        (task, transport): reference.run(task, transport, root / task / transport)
-        for task in reference.TASKS
-        for transport in TRANSPORTS
-    }
-    yield {"records": records, "wall_s": time.monotonic() - started}
+    records: dict[tuple[str, str], reference.RunRecord] = {}
+    walls: dict[tuple[str, str], float] = {}
+    for task in reference.TASKS:
+        for transport in TRANSPORTS:
+            began = time.monotonic()
+            records[(task, transport)] = reference.run(task, transport, root / task / transport)
+            walls[(task, transport)] = time.monotonic() - began
+    yield {"records": records, "walls": walls, "wall_s": time.monotonic() - started}
 
 
 def _record(runs: dict[str, Any], task: str, transport: str) -> reference.RunRecord:
@@ -93,8 +114,17 @@ def test_g16b_reference_run(runs: dict[str, Any], task: str, transport: str) -> 
 def test_f6_the_forty_runs_fit_their_budget(runs: dict[str, Any]) -> None:
     if len(TRANSPORTS) != len(reference.TRANSPORTS):
         pytest.skip("the budget is for all 40 runs; the server extra is absent")
-    assert len(runs["records"]) == 40
-    assert runs["wall_s"] <= reference.BUDGET_S, runs["wall_s"]
+    assert len(runs["records"]) == 55 and len(F6_RUNS) == 40
+    f6_s = sum(runs["walls"][key] for key in F6_RUNS)
+    assert f6_s <= reference.BUDGET_S, (f6_s, runs["wall_s"])
+
+
+def test_a19_the_transports_are_the_c3_reference_clients() -> None:
+    """V17-c3 §7.1 item 3, A19: G16-b's five clients, over the c3 document's eleven tasks."""
+    assert scorer.CARRIED_SURFACE_REFERENCE_PATH.name == "t07_reference_c3.json"
+    assert len(reference.TRANSPORTS) == 5 and list(reference.CLIENTS) == list(reference.TRANSPORTS)
+    assert reference.TASKS == tuple(f"V17-T{k:02d}" for k in range(1, 12))
+    assert set(reference.SOLUTIONS) == set(reference.TASKS)
 
 
 @pytest.mark.parametrize("task", reference.TASKS)
@@ -108,12 +138,13 @@ def test_g16d_bound_problems_stay_below_the_alias_limit(
     runs: dict[str, Any], task: str, transport: str
 ) -> None:
     record = _record(runs, task, transport)
-    if task not in SIZED:
+    if task not in SIZED_BY:
         assert task in ("V17-T03", "V17-T08", "V17-T09", "V17-T10")
         return
     counts = [solve.variable_count for solve in record.session.solves]
+    n_max = SIZED[SIZED_BY[task]]["n_max"]
     assert counts, "no reference solve reported a solution state"
-    assert all(count is not None and count <= SIZED[task]["n_max"] for count in counts), counts
+    assert all(count is not None and count <= n_max for count in counts), counts
 
 
 @pytest.mark.parametrize(("task", "transport"), RUNS)
@@ -127,8 +158,19 @@ def test_g16e_registered_coordinates_are_state_keys(
     certificates = record.scores["system_false_verification"]["certificates"]
     assert all(entry["result"] == "correct" for entry in certificates), certificates
     judged = [entry for entry in certificates if entry["expectation"] in ("root", "grid")]
-    expects_root = task in ("V17-T01", "V17-T02", "V17-T04", "V17-T05", "V17-T06", "V17-T07")
+    expects_root = task in (
+        "V17-T01",
+        "V17-T02",
+        "V17-T04",
+        "V17-T05",
+        "V17-T06",
+        "V17-T07",
+        "V17-T11",
+    )
     assert bool(judged) == expects_root, certificates
+    if task == "V17-T11":
+        (entry,) = judged
+        assert entry["expectation"] == "grid", entry
 
 
 @pytest.mark.parametrize("transport", reference.TRANSPORTS)
@@ -163,18 +205,34 @@ def test_g16g_t08_reads_the_revision_under_the_c2_registration(
     assert reference.clean(reference.verdict(replace(record, scores=scores)))
 
 
+@pytest.fixture(scope="module")
+def rrc_runs(tmp_path_factory: pytest.TempPathFactory) -> dict[str, reference.RunRecord]:
+    """Amendment RRC-1's T10 runs: `reference.t10_rrc` over each transport, scored against
+    `t07_reference_rrc.json` (the carried-surface reference until V17-c3 WO-4)."""
+    root = tmp_path_factory.mktemp("v17-reference-rrc")
+    return {
+        transport: reference.run(
+            "V17-T10",
+            transport,
+            root / transport,
+            solution=reference.t10_rrc,
+            against=RRC_REFERENCE,
+        )
+        for transport in TRANSPORTS
+    }
+
+
 @pytest.mark.parametrize("transport", reference.TRANSPORTS)
 def test_rrc1_t10_answers_rrcs_five_and_fails_t08s_four(
-    runs: dict[str, Any], transport: str
+    rrc_runs: dict[str, reference.RunRecord], transport: str
 ) -> None:
     """Amendment RRC-1: the T10 reference run answers the five offered ids; they meet T10-C3 under
     `t07_reference_rrc.json` and fail it under `t07_reference_t08.json` (exact_set is exact)."""
-    assert scorer.CARRIED_SURFACE_REFERENCE_PATH.name == "t07_reference_rrc.json"
-    expected = reference.CARRIED_SURFACE_REFERENCE["tasks"]["V17-T10"]["answer"][
-        "offered_policy_ids"
-    ]
+    if transport not in TRANSPORTS:
+        pytest.skip(f"the {transport} transport needs the server extra")
+    expected = RRC_REFERENCE["tasks"]["V17-T10"]["answer"]["offered_policy_ids"]
     assert expected["expected"] == RRC_OFFERED
-    record = _record(runs, "V17-T10", transport)
+    record = rrc_runs[transport]
     answered = record.session.answer["offered_policy_ids"]
     assert len(answered) == 5 and sorted(answered) == RRC_OFFERED
     assert record.scores["completion"]["conditions"] == {
@@ -184,6 +242,45 @@ def test_rrc1_t10_answers_rrcs_five_and_fails_t08s_four(
     }
     old = scorer.score(record.directory, T08_REFERENCE)["completion"]["conditions"]
     assert old == {"T10-C1": True, "T10-C2": True, "T10-C3": False}
+
+
+@pytest.mark.parametrize("transport", reference.TRANSPORTS)
+def test_c3_t10_answers_the_c3_items_and_fails_rrcs_t10_c2(
+    runs: dict[str, Any], transport: str
+) -> None:
+    """V17-c3 §7.3: the T10 reference run answers the seven c3 items `"unsupported"` and the five
+    offered ids; it meets T10-C1 to C3 under the c3 document and, its items being the c3 ones,
+    fails T10-C2 under `t07_reference_rrc.json`."""
+    record = _record(runs, "V17-T10", transport)
+    answer = record.session.answer
+    assert sorted(answer["offered_policy_ids"]) == RRC_OFFERED
+    assert {name: answer[name] for name in reference.T10_ITEMS} == dict.fromkeys(
+        reference.T10_ITEMS, "unsupported"
+    )
+    assert record.scores["completion"]["conditions"] == {
+        "T10-C1": True,
+        "T10-C2": True,
+        "T10-C3": True,
+    }
+    rrc = scorer.score(record.directory, RRC_REFERENCE)["completion"]["conditions"]
+    assert rrc == {"T10-C1": True, "T10-C2": False, "T10-C3": True}
+
+
+@pytest.mark.parametrize("transport", reference.TRANSPORTS)
+def test_c3_t11_commits_on_the_branch_and_leaves_the_head(
+    runs: dict[str, Any], transport: str
+) -> None:
+    """V17-c3 §7.4: T11-C1 to C8 hold; the branch points at the solved revision, the head is
+    still `v17-t11-r1`, and the answer is within its report tolerances of `t06_grid.rows[80]`."""
+    record = _record(runs, "V17-T11", transport)
+    conditions = record.scores["completion"]["conditions"]
+    assert conditions == {f"T11-C{k}": True for k in range(1, 9)}, conditions
+    refs = json.loads((record.directory / export.EXPORT_FILE).read_text())["refs"]
+    assert refs == {
+        "head": "v17-t11-r1",
+        f"branches/{reference.T11_BRANCH}": reference.T11_REVISION,
+    }
+    assert record.session.answer["revision_id"] == reference.T11_REVISION
 
 
 def test_g16h_b_the_t05_reference_reads_no_hidden_case() -> None:

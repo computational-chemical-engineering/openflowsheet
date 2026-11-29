@@ -133,12 +133,11 @@ CAMPAIGN_REFERENCES: Final[Mapping[str, Path]] = {
     "v17-c2": REFERENCE_C2_PATH,
     "v17-c3": REFERENCE_C3_PATH,
 }
-#: Amendments T08-1 and RRC-1: the reference runs of the carried surface (G16-b) are scored
-#: against `t07_reference_rrc.json` from RRC on (`t07_reference_t08.json` from T08 to RRC,
-#: frozen), `v17-c2`'s document with only the offered set changed. A named entry beside the
-#: campaigns', not one of them: no campaign is scored against it, and the default for an unnamed
-#: campaign is unchanged.
-CARRIED_SURFACE_REFERENCE_PATH: Final = REFERENCE_PATH.with_name("t07_reference_rrc.json")
+#: Amendments T08-1 and RRC-1, V17-c3 §10 WO-4: the reference runs of the carried surface
+#: (G16-b) are scored against `t07_reference_c3.json` from V17-c3 on (`t07_reference_t08.json`
+#: from T08 to RRC, `t07_reference_rrc.json` from RRC to V17-c3, both frozen). A named entry
+#: beside the campaigns': the default for an unnamed campaign is unchanged.
+CARRIED_SURFACE_REFERENCE_PATH: Final = REFERENCE_C3_PATH
 
 RUN_FILE: Final = "run.json"
 TRANSCRIPT_FILE: Final = "transcript.jsonl"
