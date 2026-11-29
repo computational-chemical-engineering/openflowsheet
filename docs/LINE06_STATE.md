@@ -9,7 +9,7 @@ Procedure: `.claude/skills/line06/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 Amendment 3. Line acceptance: a v2 revision with store-pinned records solves on the legacy route on all three OSes;
 the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 
-## Position (2026-11-29, ~09:25)
+## Position (2026-11-29, ~10:50)
 
 - **F2**, **X06**, **F8** merged. wp/REL060 merged into main as 46da5cac (card executed); main pushed at 46da5cac.
 - First cut: K3 92e1b20b, J 2eef9baf, C c9380cac: gate at C PASS, CI at C green, **RC job STOP** at step 14 / E01-G6-nlp
@@ -36,17 +36,17 @@ the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 Parallelism: at most two agents. F2 first; D1 runs beside F2 once the X06 scope card is answered; F8-WO1 can start
 once F2-WO4 is on wp/F2 (F8 branches from wp/F2's head, merges after F2).
 
-## Next action (2026-11-29 ~09:25): verdict pass running
+## Next action (2026-11-29 ~10:50): H job running
 
-C' 139a20e7: RC steps 1-17 and 11 items PASS, CI green, gate PASS. Card `ofs-rel060-m03n1` VERIFIED and executed;
-M03 N1 and V17 carry rows renewed at C' (wp/REL060 921e8126); lapse report re-run: only V14 (b) lapsed.
-Running: **`verdict` agent** (background), brief `docs/briefs/LINE06-verdict.md`, deliverable
-`docs/reviews/REL060-verdicts.md` committed on wp/REL060 (worktree rel060).
-When it reports: check git status in rel060 and ListAgents. Every gate as predicted (V14 FAIL on (b) only, as at 0.5.1)
--> ledger (`docs/requirements.yaml`), V14 (b) row renewal dated >= Judged (the 01:40 answer as message 2, as 0.5.1),
-CHANGELOG `## v0.6.0`, H1, H2, step 18 YES, merge into main, F0, push main, main CI green, dry run, dispatch. Any other
-FAIL/BLOCKED or a README finding needing a new C': stop and leave it for the user.
-The 01:40 authorization's conditions still apply (LINE06_DECISIONS).
+Verdicts at C' (a00b64a7): 15 PASS, V14 (b) and X31 (c) FAIL, as 0.5.1. Messages 1 and 2 answered; all seven
+acceptances stand at C' (wp/REL060 44d3874f). The user: v17-c3 is the FIRST item of 0.7 (roadmap, memory).
+Running: **opus-engineer, brief `docs/briefs/LINE06-H.md`**: ledger, notes `## v0.6.0`, H1, H2, step 18 at H2 in rel060.
+When it reports: git status in rel060, ListAgents; judge on step 18 `v0.6.0 tag may be proposed: YES`. Then (the
+01:40 authorization; 0.5.1's order, `docs/REL051_DECISIONS.md` 2026-11-23/24): push wp/REL060 (CI must judge H3), CI
+green on all legs -> merge into main (merge commit; main has docs-only commits since 46da5cac), F0 on main, push main,
+main's push-run CI green -> `gh workflow run release.yml --ref main -f version=0.6.0 -f rc=<C'> -f dry_run=true` ->
+success -> same with dry_run=false -> PyPI waits for the user's approval in the GitHub `pypi` environment -> main's
+working form 0.7.0.dev0 (RP 7.4). Backlog for 0.6.1: README F-5, F-6, F-7 (REL060-verdicts).
 
 Then verdict, step 18, message 1 (no claim-set change;
 predicted lapses V17 carry, V14 (b): note §9), dry run, dispatch, PyPI (each the user's card).
