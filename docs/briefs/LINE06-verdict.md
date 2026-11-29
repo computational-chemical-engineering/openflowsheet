@@ -44,8 +44,19 @@ Three further questions, each answered in its own short section:
 - Full local gate at C': `GATE PASS 139a20e7: 22116 passed, 107 skipped, 226 deselected, 3 xfailed`.
 - Re-takes at K3' and the journey at J': see the J2 entry of `docs/REL060_DECISIONS.md` (all proofs PASS; journey
   T* 653.1500351610193, every number bitwise equal to 0.5.1's; check ACCEPT; replay bitwise; carried).
-- RC job at C': FILL-RC (per step, items, CI runs and attempts, record count).
-- Acceptances: FILL-LAPSES. The user's answer for 0.6.0 (chat, 2026-11-29 01:40, `docs/LINE06_DECISIONS.md`): "if all
+- RC job at C' (`docs/REL060_DECISIONS.md` entry `## 2026-11-29: the RC job at C'`; RC record `docs/REL060-rc-record.md`, 71 rows;
+  131 records, 6 gzipped, commit 7ac3de31; tree record 9a01c49e): every step passes: 1 4/4; 2 3/3; 6 7/7; 7 12/12; 8 18/18
+  (G16-b 40/40); 9 A30 PASS (381 objects, closure 150); 10 2/2 (77 certificates, 0 violations); 11 3/3; 12 6/6 plus r375
+  1/1; 13 3/3 (11943 claims); 14 5/5 (215 passed, both inventory checks); 15 3/3 (journey at J', ACCEPT, bitwise); 16 4/4;
+  host platform = record platform at 14 and 15. Items all PASS: WHEEL-F2 6/6, F2-THREE-OS (56 and 1 cases on all four
+  legs, same set), E01-A48, S07-F8, MR12-coolprop, MR12-lca, E01-G5-lca, E01-G6-nlp (27 passed), WHEEL-DATA, WHEEL-F1-F3,
+  PTC-R1. CI: push run 46203913060 `success`, dispatch 46203912943 `success`, both attempt 1. Against the first attempt
+  at C: step 14 4/5 -> 5/5 and E01-G6-nlp fail -> pass; all else equal.
+- Acceptances: lapse report `evidence/REL060/<C'>/acceptance-lapses.txt` (c9e35754): 4 stand, 3 lapsed (`V14 (b)`, `V17
+  carry`, `M03 N1`). M03 N1 (not predicted: K3' re-took the m03 inventory) re-accepted on Decision Desk card
+  `ofs-rel060-m03n1` (choice A, VERIFIED, signed 2026-11-29T09:00:19Z); V17 carry accepted by the user's chat answer below;
+  both rows renewed at C' in `release/acceptances.md` (wp/REL060 commit 921e8126, the worktree HEAD); re-run lapse report: only V14 (b)
+  lapsed (a failure clause, message 2 after `Judged`, as at 0.5.1). The user's answer for 0.6.0 (chat, 2026-11-29 01:40, `docs/LINE06_DECISIONS.md`): "if all
   CI is green, you can proceed with the 0.6 release"; the orchestrator reads it as accepting the predicted lapses
   V14 (b) and V17 carry. Judge V14 on the evidence; if (b) fails, list it as failing.
 - No release manifest exists yet (§9.2 step 4 comes after you).

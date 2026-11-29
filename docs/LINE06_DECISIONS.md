@@ -583,3 +583,10 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
 - DECISION-REQUEST `ofs-rel060-m03n1` to hub: A re-accept M03 N1 at C' and resume the release under the 01:40
   authorization's other conditions; B do not re-accept, leave the release stopped.
 - 2026-11-29 ~05:00: hub filed card `ofs-rel060-m03n1` (A and B word for word; hub agrees with A; context note: the 01:40 authorization is chat-only, the card covers only the re-acceptance and the resume). Open; act only on VERIFIED.
+- 2026-11-29 ~09:20: card `ofs-rel060-m03n1` **VERIFIED** (choice A, signed 2026-11-29T09:00:19.076Z, key
+  032ee0a5ae620a90; the user also said in chat "I approved the card"). M03 N1 and V17 carry rows renewed at C' in
+  `release/acceptances.md` (wp/REL060 921e8126; fingerprints e7a21cfb... and f35ce5d5..., controls reproduce the committed
+  rows' 8eafbfef... and 9f4fb274...). V17 carry's answer is the 01:40 chat answer (message 1 for 0.6.0, as logged),
+  confirmed by the card's resume clause; no v17-c3 campaign at 0.6.0 (the 2026-11-22 answer had planned one "in 0.6":
+  flagged to the user). Re-run lapse report: only V14 (b) lapsed. `executed` written (card v3). Verdict brief filled;
+  `verdict` agent dispatched.
