@@ -643,3 +643,6 @@ Main's push run at a663d951: ci 46263771366 `success` (check on all four legs, c
 `gh workflow run release.yml --ref main -f version=0.6.0 -f rc=139a20e774ee45c506a7577414f01231e12b5b42 -f
 dry_run=true` -> run 46274175828 (head a663d951). On success: the same with `dry_run=false` (the user's 2026-11-29
 01:40 authorization, all CI green so far).
+- Dry run 46274175828 `success` (gate `success`, log line `v0.6.0 tag may be proposed: YES`; build `success`; tag,
+  github-release, pypi `skipped` as a dry run). Real release dispatched (`dry_run=false`, same version and rc, origin/main
+  still a663d951): run 46274734253. PyPI waits for the user's approval in the GitHub `pypi` environment.
