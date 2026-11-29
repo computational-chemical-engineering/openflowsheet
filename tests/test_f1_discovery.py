@@ -575,20 +575,22 @@ def test_factory_resolution_of_the_legacy_built_ins(builtins: Registry) -> None:
         except FactoryRefusedError as error:
             refused[entry.id] = error.reason
             continue
-        expected = (
-            revision_binding.basis_provider
-            if entry.kind == "property_method"
-            else model_builders.MODEL_BUILDERS[entry.id]
-        )
+        if entry.id.startswith("composed."):
+            # F4-WO2 (ADR 0063 D2): a delegating method's factory is its adapter's `DELEGATE`.
+            module = entry.document["implementation"]["factory"]["module"]
+            expected = importlib.import_module(module).DELEGATE
+        elif entry.kind == "property_method":
+            expected = revision_binding.basis_provider
+        else:
+            expected = model_builders.MODEL_BUILDERS[entry.id]
         assert found is expected, entry.id
     # Without CoolProp installed, its method is refused before its factory (F1 review SF-3).
     coolprop = (
         {}
         if _installed_extra("CoolProp")
         else {
-            "coolprop-heos-v1": Coded(
-                "dependency_missing", {"id": "coolprop-heos-v1", "extra": "coolprop"}
-            )
+            method: Coded("dependency_missing", {"id": method, "extra": "coolprop"})
+            for method in ("coolprop-heos-v1", "composed.coolprop-heos-v1")
         }
     )
     assert refused == {
