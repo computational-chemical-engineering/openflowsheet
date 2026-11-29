@@ -189,3 +189,16 @@ no `v0.6.0` tag; the orchestrator fetched it (`v0.6.0^{}` = a663d951). **WO-5 PA
   V17-T01-1 holds a `Write` tool_use the client refused, "No such tool available"); WO-5 counts an outside tool_use as
   a deferral step unless the client refused it that way (`c3_checks._deferral`).
 - Canary and campaign commands (ready, not run): end of `docs/V17C3_DECISIONS.md`.
+
+## 2026-11-29: V17C3-R judged (reviewer, 4f41e9f0 on wp/V17C3)
+
+`docs/reviews/V17C3-build-review.md`: "yes after must-fixes"; both must-fixes fail closed. F-1: the campaign can never
+start (`preflight.p1_c3` :467 always not met; `harness.campaign` requires it, :1131-1136; tests stub preflight). F-2:
+the registered fallback client cannot run (fixed canary record names :73, :1298; never repeated :1257, :1377; P7 does
+not tie the records to the campaign's version). Rulings 1a-1d all adopted as errata at merge (FX-14 "no registered
+solve policy" = `solve_policy_registry.py:4,31`; a refused outside call is an attempt, reported, not a deferral; double
+match by session task plus `free` on the T11 entry; `mcp-http` in-process, `mcp-stdio` as §7.1 registers). Release
+machinery: released records safe; at the 0.7.0 RC step 8 becomes 55/55 under c3 (about 162 s); RP
+`release-procedure.md:454` and `m07a_rc` docstrings still say 40 (F-5). Should-fix F-3 (start record overwritten),
+F-4 (missing transcript passes A23), F-5; notes F-6 to F-9. Spot-runs 68 passed (A15 60/60, A12 10/10, P3 against the
+real tag). **V17C3-R: 2 open must-fix -> fix round** (opus-engineer, brief `docs/briefs/LINE07-V17C3-FR.md`).
