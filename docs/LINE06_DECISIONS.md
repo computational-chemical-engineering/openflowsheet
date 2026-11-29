@@ -605,3 +605,18 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
   first item for 0.7. Make sure it is done then." V14 (b) row at C' (fingerprint 6d092ba6..., control 5718167d... at
   ee934680) and the V17 carry answer cell replaced by these words (scope and fingerprint unchanged), wp/REL060
   44d3874f; lapse report re-run: all seven stand. `v17-c3` written into docs/roadmap/roadmap.md as the first 0.7 item.
+
+## 2026-11-29 ~11:30: H job judged; merge commit built; CI to judge it
+
+- LINE06-H (opus-engineer, ~149k): ledger 9735c5fa (test_rel060_ledger 7 passed, control 2 failed), notes a29df9a1
+  (`## v0.6.0`, F2 and F8 entries per F-4, 26 phrases once each; notes tests 350 passed), H1 = 775bca32 (`REL060 tested
+  139a20e7: 33 checks, 33 pass, 0 fail, 0 unsupported`, manifest SHA-256 c45b5c9f...6c14), H2 = H1, step 18 at H2 YES
+  (log SHA-256 d3a95eed...04b8), log ae05b512. Orchestrator re-ran step 18 at ae05b512: exit 0, YES; D2.4 diff C'..HEAD
+  empty.
+- DECISION: the remote `wp/REL060` (02239230) is the first cut's line and must not be force-pushed -> merge wp/REL060
+  (ae05b512) into local main as **03e338ea** (merge commit; main was 17 docs-only commits ahead of origin/main
+  46da5cac), F0 PASS on it (M1 50/50 ... M9 42/42), step 18 at 03e338ea YES, and push 03e338ea as branch
+  `rel/v0.6.0-merge` so CI judges exactly the commit main will become. Alternative: push wp/REL060 under a new name
+  and merge after. Reversible by: `git reset --hard 46da5cac`-free; main is not pushed until CI is green.
+- CI at 03e338ea: ci 46254413208, Site 46254413170. On green: push main (fast-forward origin/main 46da5cac ->
+  03e338ea), wait for main's push run, then the dry run.
