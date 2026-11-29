@@ -6,7 +6,10 @@ delimiters, none of which is in the id alphabet or a phase rendering: the one `~
 from the field; the field runs to the first `[`, and each `[...]` is one index; the head splits on
 `#` into the owner (with its `@` substream), the state point and its phase; the owner splits on
 `/`. The parts' own grammar is checked by `VariableId`'s constructor and, for the phase, by D6's
-parser (`f2.phase_id_parse`).
+parser (`f2.phase_id_parse`). ADR 0065 D4's unit-owned and parameter fields (`Q[<port>]`, `x`,
+`xi`, `r`, `p`, `z`; `N`, `A`, `U`, `K` at a control volume) need no rule of their own: the same
+delimiters split them, and the constructor's field table decides; `tests/f6/test_vid_unit_fields.py`
+extends E-F2-5's proof to them.
 """
 
 from __future__ import annotations
