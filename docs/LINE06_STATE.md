@@ -9,7 +9,7 @@ Procedure: `.claude/skills/line06/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 Amendment 3. Line acceptance: a v2 revision with store-pinned records solves on the legacy route on all three OSes;
 the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 
-## Position (2026-11-29, ~10:50)
+## Position (2026-11-29, ~11:35)
 
 - **F2**, **X06**, **F8** merged. wp/REL060 merged into main as 46da5cac (card executed); main pushed at 46da5cac.
 - First cut: K3 92e1b20b, J 2eef9baf, C c9380cac: gate at C PASS, CI at C green, **RC job STOP** at step 14 / E01-G6-nlp
@@ -36,17 +36,18 @@ the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 Parallelism: at most two agents. F2 first; D1 runs beside F2 once the X06 scope card is answered; F8-WO1 can start
 once F2-WO4 is on wp/F2 (F8 branches from wp/F2's head, merges after F2).
 
-## Next action (2026-11-29 ~10:50): H job running
+## Next action (2026-11-29 ~11:35): CI at the merge commit running
 
-Verdicts at C' (a00b64a7): 15 PASS, V14 (b) and X31 (c) FAIL, as 0.5.1. Messages 1 and 2 answered; all seven
-acceptances stand at C' (wp/REL060 44d3874f). The user: v17-c3 is the FIRST item of 0.7 (roadmap, memory).
-Running: **opus-engineer, brief `docs/briefs/LINE06-H.md`**: ledger, notes `## v0.6.0`, H1, H2, step 18 at H2 in rel060.
-When it reports: git status in rel060, ListAgents; judge on step 18 `v0.6.0 tag may be proposed: YES`. Then (the
-01:40 authorization; 0.5.1's order, `docs/REL051_DECISIONS.md` 2026-11-23/24): push wp/REL060 (CI must judge H3), CI
-green on all legs -> merge into main (merge commit; main has docs-only commits since 46da5cac), F0 on main, push main,
-main's push-run CI green -> `gh workflow run release.yml --ref main -f version=0.6.0 -f rc=<C'> -f dry_run=true` ->
-success -> same with dry_run=false -> PyPI waits for the user's approval in the GitHub `pypi` environment -> main's
-working form 0.7.0.dev0 (RP 7.4). Backlog for 0.6.1: README F-5, F-6, F-7 (REL060-verdicts).
+H job done: step 18 at H2 (775bca32) YES, re-run by the orchestrator. wp/REL060 (ae05b512) merged into LOCAL main as
+**03e338ea** (F0 PASS, step 18 YES at 03e338ea); main local HEAD = 03e338ea + docs logs; origin/main still 46da5cac.
+03e338ea pushed as branch `rel/v0.6.0-merge`: **ci 46254413208, Site 46254413170** (~2.5 h); a background loop in this
+session polls every 300 s. If this session reset: `gh run view 46254413208 --json status,conclusion`.
+On green on every leg: push main (origin/main 46da5cac -> local main), wait for main's push run green (memory: release
+waits for main CI), then `gh workflow run release.yml --ref main -f version=0.6.0 -f
+rc=139a20e774ee45c506a7577414f01231e12b5b42 -f dry_run=true`; on success the same with `dry_run=false`; PyPI waits for
+the user in the GitHub `pypi` environment; then main's working form 0.7.0.dev0 (RP 7.4), delete `rel/v0.6.0-merge`.
+Any red leg: stop and leave it for the user (01:40 conditions). Backlog for 0.6.1: README F-5, F-6, F-7.
+0.7: v17-c3 FIRST (the user, 2026-11-29).
 
 Then verdict, step 18, message 1 (no claim-set change;
 predicted lapses V17 carry, V14 (b): note §9), dry run, dispatch, PyPI (each the user's card).
