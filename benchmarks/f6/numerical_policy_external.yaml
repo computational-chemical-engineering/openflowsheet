@@ -1,0 +1,17 @@
+# F6 (ADR 0065 D2, D3; ADR 0025 D2.3): the `sha256`-bearing property names that F6's schemas add.
+# A separate table beside F8's, so that the registered numerical policies keep their ids and their
+# contents (M02's precedent; F6 decision WO1-7 in `docs/F6_DECISIONS.md`).
+#
+# Read by `scripts/t08_numerical_policy.py --check` (the closed partition of `sha256` names, one
+# addendum after another). The documents hold declarations and digests, never solved values: the
+# table carries no `rules`.
+numerical_policy_external:
+  id: F6-numerical-policy-external-v1
+  schemas:
+  - model-manifest-v2.schema.json
+  - unit-declaration.schema.json
+  # An exact digest (ADR 0007 D1, digest row; ADR 0025 D2): each preimage is a canonical document.
+  # `definition_sha256` keeps F2's class.
+  # - `method_set_sha256`: the SHA of a side's method set (ADR 0063 D5) in a unit declaration (D3).
+  exact_sha256:
+  - method_set_sha256
