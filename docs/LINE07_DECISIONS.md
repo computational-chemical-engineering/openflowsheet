@@ -326,3 +326,9 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   DECISIONs F4-WO1-1 (unset D1 fields; no byte depends) and -2 (`vocab:lnphi_<c>` stays unknown) noted for the F4
   review (SL-09). Spot-check: tree clean; `tests/f4` + `test_f1_registry_core.py` 112 passed. Next: SL-05 brief
   `docs/briefs/LINE07-F4-WO2.md` (Opus).
+
+## 2026-11-30 wp/REL060-after CI green
+
+- CI 46308637141 at d1bae546: `success` on all four check legs, default-install, codehealth, identity. The head
+  aaa83570 adds only the CHANGELOG date (docs-only; no local gate, CI judges it on the main push). Waits for V17C3's
+  re-run (46319683375) for the joint merge card.
