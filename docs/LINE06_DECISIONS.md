@@ -620,3 +620,11 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
   and merge after. Reversible by: `git reset --hard 46da5cac`-free; main is not pushed until CI is green.
 - CI at 03e338ea: ci 46254413208, Site 46254413170. On green: push main (fast-forward origin/main 46da5cac ->
   03e338ea), wait for main's push run, then the dry run.
+
+## 2026-11-29: CI at the merge commit green; main pushed
+
+CI at 03e338ea (branch `rel/v0.6.0-merge`): ci 46254413208 `success` (check on ubuntu-latest, ubuntu-24.04-arm,
+macos-latest, windows-latest, codehealth, default-install, identity all `success`; the dispatch-only RC jobs `skipped`
+as on every push), Site 46254413170 `success`. The 01:40 condition holds for this run. main pushed 46da5cac ->
+a663d951 (fast-forward; after 03e338ea only docs files: LINE06_DECISIONS, LINE06_STATE, roadmap). Main's push run:
+ci 46263771366, Site 46263771354. The release dry run waits for both green (memory: release waits for main CI).

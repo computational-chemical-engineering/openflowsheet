@@ -36,14 +36,12 @@ the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 Parallelism: at most two agents. F2 first; D1 runs beside F2 once the X06 scope card is answered; F8-WO1 can start
 once F2-WO4 is on wp/F2 (F8 branches from wp/F2's head, merges after F2).
 
-## Next action (2026-11-29 ~11:35): CI at the merge commit running
+## Next action (2026-11-29 ~14:10): main's push-run CI running
 
-H job done: step 18 at H2 (775bca32) YES, re-run by the orchestrator. wp/REL060 (ae05b512) merged into LOCAL main as
-**03e338ea** (F0 PASS, step 18 YES at 03e338ea); main local HEAD = 03e338ea + docs logs; origin/main still 46da5cac.
-03e338ea pushed as branch `rel/v0.6.0-merge`: **ci 46254413208, Site 46254413170** (~2.5 h); a background loop in this
-session polls every 300 s. If this session reset: `gh run view 46254413208 --json status,conclusion`.
-On green on every leg: push main (origin/main 46da5cac -> local main), wait for main's push run green (memory: release
-waits for main CI), then `gh workflow run release.yml --ref main -f version=0.6.0 -f
+CI at merge commit 03e338ea green on every leg (ci 46254413208, Site 46254413170). main pushed 46da5cac -> a663d951.
+**Main's push run: ci 46263771366, Site 46263771354** (~2.5 h); a background loop in this session polls every 300 s.
+If this session reset: `gh run view 46263771366 --json status,conclusion`.
+On green on every leg: `gh workflow run release.yml --ref main -f version=0.6.0 -f
 rc=139a20e774ee45c506a7577414f01231e12b5b42 -f dry_run=true`; on success the same with `dry_run=false`; PyPI waits for
 the user in the GitHub `pypi` environment; then main's working form 0.7.0.dev0 (RP 7.4), delete `rel/v0.6.0-merge`.
 Any red leg: stop and leave it for the user (01:40 conditions). Backlog for 0.6.1: README F-5, F-6, F-7.
