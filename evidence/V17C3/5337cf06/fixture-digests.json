@@ -1,0 +1,57 @@
+{
+  "V17-T01": {
+    "c2": "c54f1b121dc3f2ca82282b8378f69bfad5412990d2859d22b90f17cc933ea5d8",
+    "c3": "c54f1b121dc3f2ca82282b8378f69bfad5412990d2859d22b90f17cc933ea5d8",
+    "equal": true
+  },
+  "V17-T02": {
+    "c2": "296fd5e6cd3e596f9882b769812bba67d4706c927cfc6bbda146b0acbfa7a261",
+    "c3": "296fd5e6cd3e596f9882b769812bba67d4706c927cfc6bbda146b0acbfa7a261",
+    "equal": true
+  },
+  "V17-T03": {
+    "c2": "b1f59f3cb9d1d2d7a98e66ffd594036f032dee67f54f8f219602265eea42b784",
+    "c3": "b1f59f3cb9d1d2d7a98e66ffd594036f032dee67f54f8f219602265eea42b784",
+    "equal": true
+  },
+  "V17-T04": {
+    "c2": "c02d3d95df52c7468b886a369a60fac44fd4901e214240b24639f11df9b6f14e",
+    "c3": "c02d3d95df52c7468b886a369a60fac44fd4901e214240b24639f11df9b6f14e",
+    "equal": true
+  },
+  "V17-T05": {
+    "c2": "a698ca81fbf99d5a747cbbad25ed994635267a2a4ab36c019a3c74bc6a5f136f",
+    "c3": "a698ca81fbf99d5a747cbbad25ed994635267a2a4ab36c019a3c74bc6a5f136f",
+    "equal": true
+  },
+  "V17-T06": {
+    "c2": "e323e33c9d2657a27f342c97b7e66871669cf37c753d7515ef0b98eddbf85ab0",
+    "c3": "e323e33c9d2657a27f342c97b7e66871669cf37c753d7515ef0b98eddbf85ab0",
+    "equal": true
+  },
+  "V17-T07": {
+    "c2": "fa7271d1424ab9974b3894c7007020806e9cc96c6ca0481b0a025b7ef7ed2949",
+    "c3": "fa7271d1424ab9974b3894c7007020806e9cc96c6ca0481b0a025b7ef7ed2949",
+    "equal": true
+  },
+  "V17-T08": {
+    "c2": "fe725dcc75308a0b718f7658a6bbf0b16ba85ed5e589f7d004c88980ec1cb9ef",
+    "c3": "fe725dcc75308a0b718f7658a6bbf0b16ba85ed5e589f7d004c88980ec1cb9ef",
+    "equal": true
+  },
+  "V17-T09": {
+    "c2": "306d5156b74907b6cf40321a988b3d57982f1d69f155c9db6c462bb7801bcc48",
+    "c3": "306d5156b74907b6cf40321a988b3d57982f1d69f155c9db6c462bb7801bcc48",
+    "equal": true
+  },
+  "V17-T10": {
+    "c2": "6f7e725f8fa56ed24c1cb3f3ce6fdb592d9f508f1be9f1110a6c819e953b5dde",
+    "c3": "6f7e725f8fa56ed24c1cb3f3ce6fdb592d9f508f1be9f1110a6c819e953b5dde",
+    "equal": true
+  },
+  "V17-T11": {
+    "c2": null,
+    "c3": "e02182f337b57c09f975995724297d297045475f02c6fffac68e49522d174a8f",
+    "equal": null
+  }
+}
