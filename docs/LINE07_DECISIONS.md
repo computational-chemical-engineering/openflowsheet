@@ -67,3 +67,18 @@ would like to use the review as a step to improve the development." Brief `docs/
 Codex session on the strongest available model. When it reports: read the summary, commit the file on the review
 branch, then triage its recommendations against LINE07 (a ranked list for the user; nothing changes plan or scope
 without the user).
+
+## 2026-11-29: V0 judged (v17-c3 registration, specifier, 33e59e19 on wp/V17C3)
+
+`docs/derivations/V17-c3-registration.md` (7966 words, 25 assertions V17C3.A*, register entries R-xxxa, R-xxxb, 5
+work orders, 7 open questions with defaults). Spot-check: the served digest it registers, `de241b22…`, equals
+`F8_SERVED_SHA256` at `tests/test_t08_w2_surface_digest.py:207` (35 tools; v17-c2 served 17). Coverage: X06 branches
+by new task T11 (supplementary, x/3); F1, F2, F8 and the three changed texts through T01-T09 re-pinned (byte-identical
+prompt, fixture recipe, oracle); F3 records, X06 solve policies and administration excluded as task subjects (their
+writes under the effect rules); MCP over HTTP out for the agent, in for G16-b. T10 re-registered (its rows 4-6 are
+false on 0.6) and marked "not comparable" with v17-c2. G17 unchanged: at least 24 of 30 (T01-T10); zero terms over all
+33 sessions. Model `claude-sonnet-5` (still served), effort high; Claude Code 2.1.283 if its canary passes, else
+2.1.332 recorded as a confound. Spend estimate about USD 12.5 (33 sessions plus at most 6 canaries), cap USD 195.
+**V0 PASS** on its criterion. For V0r (reviewer): whether re-registered T10 keeps R-115 ("none eases a task") given
+it counts in the gate while marked not comparable; executability of the oracles and fixtures; the 8 effect writes the
+T07 spec misses.
