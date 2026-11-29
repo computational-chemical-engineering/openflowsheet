@@ -649,3 +649,12 @@ dry_run=true` -> run 46274175828 (head a663d951). On success: the same with `dry
 - Release run 46274734253: gate, tag, build `success`; tag `v0.6.0` (tag object bdbbadbd) points at a663d951 (main's
   head). PyPI job `waiting` for the user's approval in the GitHub `pypi` environment; the GitHub release follows it
   (`needs: [build, pypi]`).
+
+## 2026-11-29 0.6.0 released
+
+- Release run 46274734253 completed success on every job (gate, tag, build, pypi after the user's approval in the
+  `pypi` environment, github-release). PyPI lists 0.6.0; GitHub release v0.6.0 published (not draft, not prerelease)
+  with `openflowsheet-0.6.0-py3-none-any.whl` and `openflowsheet-0.6.0.tar.gz`. `v0.6.0^{}` = a663d951.
+- `rel/v0.6.0-merge` (03e338ea, an ancestor of origin/main) deleted on the remote and locally.
+- RP §7.4 (0.7.0.dev0, working envelope, five G10 re-takes) runs as LINE07-REL060-after on `wp/REL060-after`; it is
+  pushed with the next main push that CI must judge (the V17C3 merge), not on its own.

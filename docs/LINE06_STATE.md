@@ -36,16 +36,11 @@ the ADR acceptances of card `ofs-line06-adr-clause`; X06's exits.
 Parallelism: at most two agents. F2 first; D1 runs beside F2 once the X06 scope card is answered; F8-WO1 can start
 once F2-WO4 is on wp/F2 (F8 branches from wp/F2's head, merges after F2).
 
-## Next action (2026-11-29 ~14:10): main's push-run CI running
+## Next action (2026-11-29): 0.6.0 released; LINE06 closed
 
-CI at merge commit 03e338ea green on every leg (ci 46254413208, Site 46254413170). main pushed 46da5cac -> a663d951.
-**Main's push run: ci 46263771366, Site 46263771354** (~2.5 h); a background loop in this session polls every 300 s.
-If this session reset: `gh run view 46263771366 --json status,conclusion`.
-On green on every leg: `gh workflow run release.yml --ref main -f version=0.6.0 -f
-rc=139a20e774ee45c506a7577414f01231e12b5b42 -f dry_run=true`; on success the same with `dry_run=false`; PyPI waits for
-the user in the GitHub `pypi` environment; then main's working form 0.7.0.dev0 (RP 7.4), delete `rel/v0.6.0-merge`.
-Any red leg: stop and leave it for the user (01:40 conditions). Backlog for 0.6.1: README F-5, F-6, F-7.
-0.7: v17-c3 FIRST (the user, 2026-11-29).
+v0.6.0 on PyPI and GitHub (release run 46274734253, all jobs success). `rel/v0.6.0-merge` deleted. RP 7.4
+(0.7.0.dev0) runs as LINE07-REL060-after; the 0.7 line continues in `docs/LINE07_STATE.md`.
+Backlog for 0.6.1: README F-5, F-6, F-7.
 
 Then verdict, step 18, message 1 (no claim-set change;
 predicted lapses V17 carry, V14 (b): note §9), dry run, dispatch, PyPI (each the user's card).
