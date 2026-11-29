@@ -48,8 +48,9 @@ F6a beside F4. At most two agents.
 
 1. On the user's word: worktrees `f4` (`wp/F4`) and `f6` (`wp/F6`) from main, fill the base commits, start F4-WO1
    (sonnet-implementer) and F6-WO1 (opus-engineer); at most two agents with V0.
-2. Judge V17C3-R; fix round if must-fixes (registration errata for FX-14 and A23 as ruled); merge card; push
-   `wp/V17C3` for CI first (it touches `scripts/m07a_rc.py`, `scripts/t08_rc.py`) and the V1 spend card (33 sessions, `claude-sonnet-5`, about USD 12.5, cap USD 195).
+2. `wp/V17C3` closed out (manifest `tested` at c691ae44, head d618cc1d) and pushed; CI run 46303371556 (watcher
+   shell bzrkbu393). On green on all legs: DECISION-REQUESTs to hub, the merge card and the V1 spend card (33 sessions,
+   `claude-sonnet-5`, about USD 12.5, cap USD 195). On a red leg: stop, read the failing job, brief a fix.
 3. Cards for the user, later: ADR 0063/0064/0065 acceptance (before each merge); V1 billed campaign (after V0r).
 
 ## Open decisions (defaults stand until the user says otherwise)
