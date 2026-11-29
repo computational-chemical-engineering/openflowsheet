@@ -82,3 +82,22 @@ false on 0.6) and marked "not comparable" with v17-c2. G17 unchanged: at least 2
 **V0 PASS** on its criterion. For V0r (reviewer): whether re-registered T10 keeps R-115 ("none eases a task") given
 it counts in the gate while marked not comparable; executability of the oracles and fixtures; the 8 effect writes the
 T07 spec misses.
+
+## 2026-11-29: V0r judged (reviewer, 5913df36 on wp/V17C3)
+
+Review `docs/reviews/V17-c3-registration-review.md`: "ready for the build lane: yes after must-fixes". T10 ruling: T10
+(c3) counts in G17 as registered; R-115's test is R6's (a change eases a task only if it removes a mistake agents
+made): items 4-6 were answered "unsupported" in 18 of 18 recorded answers, every recorded T10-C2 failure is item 7
+(5 of 6 runs), item 7 and the footer stay byte-identical. Must-fix F-1 (§4: adopt the ruling with counts and a GC-19
+claim; item 5 vs 4' and 7; report T01-T09 beside v17-c2's 24 of 27), F-2 (§6, A21, WO-5: a fallback client as a
+dedicated non-updating install, version recorded before the first session; a refusal before `harness.py:819-834`
+writes `run.json`; A21 "no run directory"), F-3 (§6, A22, A23: 111 KB of tool definitions for 35 tools against 70 KB;
+CAN-c1 and A23 assert 35 tools in `init`, no tool-search step, a first MCP call that succeeds). Should-fix F-4 to F-7;
+notes F-8 to F-12. **V0r: 3 open must-fix -> fix round.**
+- DECISION: F-5 (T11 in the zero terms) -> keep T11 in the zero terms, report and gate them at 0 over the 30 runs of
+  T01-T10 and over T11's 3 runs separately (the reviewer's proposal). Alternative: T11 outside the zero terms.
+  Reversible by: one paragraph of the registration before the V1 card.
+- DECISION: F-8 (no v0.6.0 tag yet; reviewer says use the merge commit) -> the campaign runs at the v0.6.0 tag, which
+  the 0.6.0 release creates before any V1 session (the V1 card comes after the build lane's five WOs). The registration
+  names the tag and, as its fallback, the commit the tag points at. Alternative: pin the merge commit 03e338ea now.
+  Reversible by: re-pinning in §2 before the card.
