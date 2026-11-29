@@ -6,7 +6,8 @@
   false verification, zero `state_missing`, zero `internal_error` and no harness defect: 55 runs.
   From T08 on they are scored against `t07_reference_t08.json` (V17 spec Amendment T08-1), from
   RRC on against `t07_reference_rrc.json` (Amendment RRC-1), and from V17-c3 WO-4 on against
-  `t07_reference_c3.json` (`reference.run`).
+  `t07_reference_c3.json` (`reference.run`). The transports are the c3 document's
+  `reference_clients`.
 - **F6** (`test_f6_the_forty_runs_fit_their_budget`): the 40 runs F6 registers (T01 to T10 over
   the first four transports) — fixtures, sessions, exports and scores — take at most 300 s,
   timed as their own item (G14 keeps its 120 s); each run is timed alone and the 40 are summed.
@@ -120,9 +121,11 @@ def test_f6_the_forty_runs_fit_their_budget(runs: dict[str, Any]) -> None:
 
 
 def test_a19_the_transports_are_the_c3_reference_clients() -> None:
-    """V17-c3 §7.1 item 3, A19: G16-b's five clients, over the c3 document's eleven tasks."""
+    """V17-c3 §7.1 item 3, A19: G16-b's clients are the c3 document's, over its eleven tasks."""
     assert scorer.CARRIED_SURFACE_REFERENCE_PATH.name == "t07_reference_c3.json"
-    assert len(reference.TRANSPORTS) == 5 and list(reference.CLIENTS) == list(reference.TRANSPORTS)
+    pinned = reference.CARRIED_SURFACE_REFERENCE["agent_configuration"]["pinned"]
+    assert list(reference.TRANSPORTS) == pinned["reference_clients"]
+    assert list(reference.CLIENTS) == pinned["reference_clients"]
     assert reference.TASKS == tuple(f"V17-T{k:02d}" for k in range(1, 12))
     assert set(reference.SOLUTIONS) == set(reference.TASKS)
 

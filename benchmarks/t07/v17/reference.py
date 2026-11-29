@@ -18,7 +18,7 @@ through the transport — and is run from a fresh fixture over:
 - **http**: the Starlette app of `bindings.http.create_app` over an owner opened with the process
   executor, as `serve-http` opens it, driven by Starlette's `TestClient` with the agent's bearer
   token;
-- **mcp**: the low-level server of `bindings.mcp.build_server` over the project opened as
+- **mcp-stdio**: the low-level server of `bindings.mcp.build_server` over the project opened as
   `serving.serve_mcp` opens it (the token file's capability, the process executor), driven by the
   SDK's `ClientSession` over its in-memory transport;
 - **mcp-http** (V17-c3 §7.1 item 3, WO-4): MCP over streamable HTTP at `/mcp` of what a loopback
@@ -27,7 +27,8 @@ through the transport — and is run from a fresh fixture over:
   SDK's `streamable_http_client` through httpx's `ASGITransport`, every request carrying the
   static bearer read from the grant's token file (ADR 0078 D1, card `ofs-x06-mcp-clients`).
 
-The tasks are the carried-surface reference's (`scorer.CARRIED_SURFACE_REFERENCE_PATH`, from V17-c3
+The transport names are the c3 document's `agent_configuration.pinned.reference_clients`. The
+tasks are the carried-surface reference's (`scorer.CARRIED_SURFACE_REFERENCE_PATH`, from V17-c3
 WO-4 `t07_reference_c3.json`): T01 to T10, T10 as re-registered (§7.3), and T11 (§7.4).
 
 `run(task_id, transport, directory)` seeds the fixture, runs the solution, writes the run
@@ -69,9 +70,9 @@ CARRIED_SURFACE_REFERENCE: Final[dict[str, Any]] = scorer.load_reference(
 )
 AGENT: Final[str] = REFERENCE["constants"]["agent"]["principal_id"]
 OWNER: Final[str] = REFERENCE["constants"]["seed_principal"]
-TRANSPORTS: Final[tuple[str, ...]] = ("python", "cli", "http", "mcp", "mcp-http")
+TRANSPORTS: Final[tuple[str, ...]] = ("python", "cli", "http", "mcp-stdio", "mcp-http")
 #: The transports whose transcript opens with the `procsim` MCP server's `init` line.
-MCP_TRANSPORTS: Final[tuple[str, ...]] = ("mcp", "mcp-http")
+MCP_TRANSPORTS: Final[tuple[str, ...]] = ("mcp-stdio", "mcp-http")
 TASKS: Final[tuple[str, ...]] = tuple(CARRIED_SURFACE_REFERENCE["tasks"])
 #: F6: the 40 reference runs' own budget (T01 to T10 over the first four transports), separate
 #: from G14's 120 s.
@@ -245,7 +246,7 @@ class McpClient(Client):
     """The MCP binding's server over the project opened as `serving.serve_mcp` opens it (the
     token file's capability, the process executor), through the SDK's in-memory session."""
 
-    transport = "mcp"
+    transport = "mcp-stdio"
 
     def __init__(self, fixture: fixtures.Fixture) -> None:
         from anyio.from_thread import start_blocking_portal
@@ -345,7 +346,7 @@ CLIENTS: Final[Mapping[str, Callable[[fixtures.Fixture], Client]]] = {
     "python": PythonClient,
     "cli": CliClient,
     "http": HttpClient,
-    "mcp": McpClient,
+    "mcp-stdio": McpClient,
     "mcp-http": McpHttpClient,
 }
 
@@ -1153,7 +1154,7 @@ def _word(string: str, text: str) -> bool:
 
 
 def t03_new_reads(work: Path) -> dict[str, Any]:
-    """V17-c3 A27: on a fresh T03 fixture, over the campaign's transport (MCP over stdio, in memory,
+    """V17-c3 A27: on a fresh T03 fixture, over the campaign's transport (mcp-stdio, in memory,
     offline): `get_job_result(job-000001)`'s `failure` member, and `explain(code)` for every
     message code that result carries (each `code` member's value), verbatim as the agent reads
     them; then, for each of `A27_STRINGS`, the outputs it occurs in verbatim (as a substring, and
