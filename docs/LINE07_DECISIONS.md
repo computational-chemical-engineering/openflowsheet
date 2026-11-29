@@ -244,3 +244,21 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   `git status` clean. Judged PASS. Agent: sonnet-implementer, about 93k tokens.
 - Next: push `wp/V17C3` for CI (it touches `scripts/m07a_rc.py`, `scripts/t08_rc.py`); on green on all legs, the merge
   card and the V1 spend card to hub.
+
+## 2026-11-29 REL060-after (RP 7.4): 0.7.0.dev0 on `wp/REL060-after`
+
+- Commit 1 6afaf320 (sonnet-implementer, about 96k tokens): 0.7.0.dev0, envelope `v0.2-envelope-dev` / `0.2.0.dev0`,
+  `ENVELOPE_ID`, RELEASED 0.6.0 = a663d951, RELEASING line, support matrix (0 problems), two schema fixtures, W27
+  coverage test. Version-sensitive tests 3361 passed, 29 skipped; its 6 `test_t07_v17_c2.py` failures ("/tmp/.git is
+  visible") were the agent's sandbox view: in this session the file passes 32/32 and `/tmp/.git` does not exist.
+- The agent stopped on commit 2: all five proofs FAIL on `environment differs (['distributions'])` (20 vs 17), counts
+  otherwise equal 0.5.1's, other=0. Cause found by the orchestrator: its runs lacked 0.6.0 J''s environment
+  (`env -i`, `PYTHONNOUSERSITE=1`, `PYTHONPATH=src:<nlp-test-tools>`; `~/.cache/line06/rel060-cut/bin/retakes.sh`),
+  so user-site packages (pytest, pluggy, iniconfig, mortonarith ...) entered. No tool or tolerance was changed.
+- Commit 2 d1bae546 (orchestrator): re-takes from clean detached `rel060-retake2` at 6afaf320 (0 lines) with J''s
+  recipe; proofs `--old-version 0.6.0 --old-host SMM-TR09` all PASS, environment=equal, counts tr-e2 41/146/20,
+  far 79/320/35, fd 70/215/20, loop-r 91/285/26, loop-s 37/124/20 (equal to 0.5.1's and J''s); file sets equal (42),
+  36 changed; `-m nlp test_m05_g10_replay` 5 passed; F0 PASS. Re-take worktrees removed.
+- Pushed `wp/REL060-after` for CI (run 46308637141). DECISION: it reaches main together with the V17C3 merge in one
+  main push, under one card naming both merges. Alternative: push main for it alone (one extra 2.5 h main run).
+  Reversible by: splitting the card.
