@@ -332,3 +332,21 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
 - CI 46308637141 at d1bae546: `success` on all four check legs, default-install, codehealth, identity. The head
   aaa83570 adds only the CHANGELOG date (docs-only; no local gate, CI judges it on the main push). Waits for V17C3's
   re-run (46319683375) for the joint merge card.
+
+## 2026-11-30 SL-03 (F6-WO1) PASS with two carries
+
+- `wp/F6` 18a98fae..26d8484c (opus-engineer, about 266k tokens): E-F6-2 schema part 33 passed (7 valid shapes,
+  18 invalid fixtures, each `extension_invalid` at its pointer); E-F2-5 extended 32 passed (10^4 structures);
+  F0 PASS 9/9; surface suites 2387 passed; `registry_sha256` unchanged (1b7db34e), built-in tables and served
+  digests byte-identical; `tables.sha256` moves by design (as F2-WO2; F0 does not read it). DECISIONs WO1-1 to
+  WO1-7 (each isolated) go to the F6 review (SL-20); WO1-7 amends the m05 addenda-order pin.
+- Carry 1 (the WO's stop, correctly taken): the 18 built-in `semantic_role` descriptors (ADR 0065:325) move
+  `registry_sha256`. DECISION: registered in SL-06 (F6-WO2, admission, which reads `semantic_roles`) under I8 (move
+  registered in the same WO, old/new hash in `docs/F6_DECISIONS.md`); description texts one neutral sentence each
+  from ADR 0054's enum meaning plus ADR 0062 D11 for the four new roles, descriptive only (no code reads them; ADR
+  0054 D2), reviewed in SL-20. Alternative: a design-lane pass for the texts. Reversible before the milestone.
+- Carry 2: D2's `out_min <= out_max` needs instance values; to F6-WO7 (`std.pid`, outside the slice); its code is an
+  open question for that WO.
+- Backlog: `tests/test_m05_study_record.py::test_the_schema_rejects_an_undeclared_field` fails 5 cases in the
+  combined f1/x01/f2/f6/registry run on main 28da062d too (alone 53/53; CI green): a test-order dependence, not WO1's.
+- Next lane B: SL-01 (FB-04 registration, specifier) in `.claude/worktrees/f5` (`wp/F5` from 64fa9c19).
