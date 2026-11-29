@@ -601,3 +601,7 @@ Reversible by: <how>.` Package build decisions go in the package's own file (`do
   so it is not used. F-2: V17 carry row's answer is general; one plain-words confirmation recommended before the tag.
   Both asked in chat 2026-11-29. F-4: the `## v0.6.0` notes must add F2 and F8 and the 26 "what it is not" phrases.
   F-5, F-6, F-7: README wording (needs a new C'; not required): backlog for 0.6.1.
+- 2026-11-29 ~10:40 **The user (chat, verbatim):** "Accept V14 (b) for 0.6. Carrying v17-c2 for 0.6.0, with v17-c3 the
+  first item for 0.7. Make sure it is done then." V14 (b) row at C' (fingerprint 6d092ba6..., control 5718167d... at
+  ee934680) and the V17 carry answer cell replaced by these words (scope and fingerprint unchanged), wp/REL060
+  44d3874f; lapse report re-run: all seven stand. `v17-c3` written into docs/roadmap/roadmap.md as the first 0.7 item.

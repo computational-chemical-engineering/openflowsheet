@@ -79,6 +79,11 @@ Format: **package**: what it delivers · needs first · design pass.
 2026-11-26T20:39:40Z. Dynamics, the design toolkit and batch/relief/synthesis/electrolytes each move one line up; 1.0
 is unchanged.)*
 
+- **V17 `v17-c3` (first item of 0.7; the user, 2026-11-29: "Carrying v17-c2 for 0.6.0, with v17-c3 the first item for 0.7. Make
+  sure it is done then.")**: a registered V17 agent campaign on the 0.6 surface (F1's 2 and F3's 5 tools, X06's 9 tools and
+  the ChangeSet `branch` member, F2's v2 revisions and quantity kinds, F8's replay-report members, the changed
+  `commit_change.md`, `preview_change.md`, `check_admission.md`), via the design lane (registration, tasks, references,
+  threshold), then the billed runs. 0.7.0 does not carry `v17-c2` again. · none · specifier.
 - **X01 selectability**: library-only providers and units become selectable · F2, F4, F6 · none. *(from 0.5, R-1065)*
 - **F4**: property methods and thermo interface · F2, F3 · architect (W1).
 - **F5**: phase equilibrium, including regime discovery (FB-04 part 2) · F4 · architect (W1).
