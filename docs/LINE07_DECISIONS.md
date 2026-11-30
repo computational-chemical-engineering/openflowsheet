@@ -825,3 +825,19 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   (3) S-4's usage clause will fail at SL-19 (route does not resolve std.*, phase_set, zero_flow_form via registry).
 - All three are design-lane (frozen interface; evidence semantics). One batched `architect` pass, brief
   `docs/briefs/LINE07-SL-18-R.md`. SL-19 waits for its work order(s).
+
+## 2026-11-30 SL-18-R PASS (architect, about 279k tokens): ruling d995bc42 on wp/F8
+
+- `docs/design/LINE07-SL18-route-ruling.md`. (1) `solve_path` gains `v2_compiled`, default policy `F6-compiled-v1`
+  by name, `route_admits` cross-refusal; edit to Proposed ADR 0065 (ADR 0019 Amendment 10 part 2, ADR 0020 pointer),
+  rides the 0063-0065 acceptance card; new `select_solve_route` on the solve path only. (2) Q9.A4/A7 at the slice exit:
+  F8-WO4's double as registered, E-F8-7 `tested` with a stated limitation; S-6 gains a real-run R0 check; real-run
+  form to F4-WO5 (`cubic.pr-v1`) by an ADR 0063 line note. (3) S-4: std.* built through `registry.factory` (recorded
+  truly); `phase_set`, `zero_flow_form` erratum (no implementation to resolve).
+- Defects found: F-1 nested `usage()` shadowing (orchestrator confirmed at `registry/__init__.py:841-850`); F-2
+  DECISION F8-SL18b-4 built `extensions_used` from usage, against ADR 0060 D8 (makes S-4's subset vacuous).
+- Work orders SL-18c, -18d, -18e (Opus, sequential). For the merge card: `v2_compiled`, `F6-compiled-v1` public
+  names; owners of three new refusals (default `unassigned`); `F6-compiled-v1` refused on v1 routes; S-4 erratum,
+  S-6 addition; E-F8-7 limitation. Specifier question (molar_mass as a validation entry; default no change) batched
+  to the SL-20 review round.
+- Brief `docs/briefs/LINE07-SL-18c.md`; launched.
