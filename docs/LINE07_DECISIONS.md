@@ -650,3 +650,21 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   refuses C > 1 with a ValueError meanwhile: should be a typed refusal), S2-1 (std descriptors registered in SL-18,
   moving registry_sha256 and the coverage matrix). The contract adapter used by the test is test code; SL-17 owns
   the real route.
+
+## 2026-11-30 wp/F6 merges wp/F5 (F5-FR1); SL-12 PASS; SL-17 split at the context cap
+
+- wp/F6 merge of wp/F5 at bc6bbfc5: a43486b1, clean, registry unchanged; F0 9/9; surface 2395 passed; package set
+  1448 passed, 1 failed (`test_b06`: F6's turbine test policy). Fixed by DECISION S2-6 (4f68117e, F5 Ruling 1's
+  table); `tests/test_t05b_literal.py` joins every F work order's test set.
+- SL-12 F8-WO4 (opus-engineer, about 257k tokens, over the 100k budget): PASS at f95c7767 on new `wp/F8` (from wp/F4
+  c4b42cb6). F0 9/9; surface + `test_f8_*` + `tests/f4` 2681 passed, 28 skipped; `test_f8_run_evidence.py` 14 passed
+  (orchestrator re-run with `test_t05b_literal.py`: 27 passed); no served, catalogue or registry move. Judged on the
+  ADR's E-F8-7 (r0_sha256 unchanged under a mutated report); the brief's added "replay verdict unchanged" clause is
+  read as WO4-4 (an in-place edit fails integrity, NOT_RUN; a rewritten bundle replays MATCH): accepted, to the F8
+  review (SL-20). Carry to SL-18: Q9.A4 and A7 on a real run (WO4-5's double); `run_evidence(...)` takes
+  `converged` {T, P} per point (WO4-7). Doc anchors into `run/identity.py` off by 10 lines in three older design
+  docs: left.
+- SL-17 F6-S3 (opus-engineer, about 163k tokens): stopped at the cap at e261cf27 after R2 (16a5485b, G2 4 passed, F0
+  9/9, tests/f6 + backend 311 passed) and `verify/energy_check.py` (FB-04 turbine residual 2.9e-11 W vs tau_E
+  0.018134910 W; E-F4-5 at the check). Rulings S3-1..3 (99bd363f; S3-3: optional `SolvePolicy.energy_check`, omitted
+  when None, v1 bytes unchanged). Continuation brief `docs/briefs/LINE07-F6-S3b.md`, running.

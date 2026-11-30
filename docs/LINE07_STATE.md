@@ -46,15 +46,13 @@ Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 ->
 X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
 with F8), one per package at its widening end.
 
-## Next action (2026-11-30, SL-12 and SL-17 running)
+## Next action (2026-11-30, SL-17b running)
 
-1. Slice (`docs/derivations/LINE07-slice.md` §4). PASS: SL-01..08, 10, 11, 13, 14, 15a, 15; reviews SL-09 (F4,
-   closed by F4-FR1) and SL-16 (F5, closed by F5-FR1). wp/F6 merged wp/F5 through FR1 (a43486b1; F0 9/9, surface
-   2395, pkg 1448 + S2-6 fix 4f68117e). **Running (2 agents):** SL-12 F8-WO4 (opus-engineer, worktree
-   `.claude/worktrees/f8`, new branch `wp/F8` from wp/F4 c4b42cb6, brief `docs/briefs/LINE07-F8-WO4.md`); SL-17
-   F6-S3 (opus-engineer, worktree f6 from 4f68117e, brief `docs/briefs/LINE07-F6-S3.md`, R2 first). If the session
-   resets with them running: their reports arrive as notifications; judge each on its brief's acceptance; check
-   `git status` in its worktree.
+1. Slice (`docs/derivations/LINE07-slice.md` §4). PASS: SL-01..08, 10, 11, 12, 13, 14, 15a, 15; reviews SL-09 (F4,
+   closed by F4-FR1) and SL-16 (F5, closed by F5-FR1). Heads: wp/F8 f95c7767 (SL-12), wp/F6 99bd363f + SL-17b.
+   **Running (1 agent):** SL-17b F6-S3 continuation (opus-engineer, worktree f6 from 99bd363f, brief
+   `docs/briefs/LINE07-F6-S3b.md`; first commit S3-3). On its report: judge on the brief's acceptance; `git status`
+   in f6. If it stops at the cap again, a fresh engineer continues from `docs/F6_DECISIONS.md`'s handoff.
    **Then:** (c) the Amendment 10 `check_admission` sides form as c_16 / R-1079 (ruling in LINE07_DECISIONS
    "wp/F6 merges wp/F5 (73538cb8)"), before SL-18; (d) wp/F8 merges wp/F6 after SL-17 (D-S7); SL-18 E2E public route
    (registers std descriptors, S2-1; registered v2 policy via `V2_SOURCES` pattern, S2-6), SL-19, SL-20 F6+F8
