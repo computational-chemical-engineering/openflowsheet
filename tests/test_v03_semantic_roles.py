@@ -12,8 +12,8 @@
   from an instance; no file of the solver or verifier packages names it. (b) binding a corpus
   document whose roles lie in v1's fourteen with every role set to `other` gives the same
   outcome, compared as S11's identity recorder compares one. (c) FB-04 with every role `other`
-  is `compiled`, and its run's `artifact_r0_sha256` and every `state_sha256` equal the
-  original's.
+  is `compiled`, and its run's `artifact_r0_sha256`, every `state_sha256` and its `model_version`
+  equal the original's (the last since ADR 0065 D3's SL-20 F-6 amendment, LINE07-F6F8-FR2).
 
 The corpus, Table R and the nine cases are **real records** (the committed files and the
 specification's text). The controls are constructed in memory from them and say so.
@@ -633,9 +633,9 @@ def _state_digests(node: Any, path: str = "") -> Iterator[tuple[str, Any]]:
             yield from _state_digests(value, f"{path}[{index}]")
 
 
-def _fb04_run(document: Document, bundle: Path) -> tuple[str, list[tuple[str, Any]]]:
-    """FB-04's run on the registered policy: its `artifact_r0_sha256` and every `state_sha256`
-    of its bundle's JSON files."""
+def _fb04_run(document: Document, bundle: Path) -> tuple[str, str, list[tuple[str, Any]]]:
+    """FB-04's run on the registered policy: its `artifact_r0_sha256`, its `model_version` and
+    every `state_sha256` of its bundle's JSON files."""
     from f8_bundle_v2_support import gate  # noqa: PLC0415
 
     from openflowsheet.application.revision_run import (  # noqa: PLC0415
@@ -662,12 +662,14 @@ def _fb04_run(document: Document, bundle: Path) -> tuple[str, list[tuple[str, An
         for path in sorted(bundle.rglob("*.json"))
         for member, value in _state_digests(json.loads(path.read_text(encoding="utf-8")))
     ]
-    return manifest.artifact_r0_sha256, digests
+    return manifest.artifact_r0_sha256, manifest.model_version, digests
 
 
 def test_a31_c_fb04_with_every_role_other_runs_identically(tmp_path: Path) -> None:
-    """The v2-compiled route: every role `other` is still `compiled`, and the run's R0 digest and
-    every state digest equal the original's (ADR 0065 D15, restated A31 (c))."""
+    """The v2-compiled route: every role `other` is still `compiled`, and the run's R0 digest,
+    every state digest and its `model_version` equal the original's (ADR 0065 D15, restated A31
+    (c), with ruling 1's `model_version` clause: the role leaves the configuration source, D3
+    Amended SL-20 F-6)."""
     from openflowsheet.application.validation import v2_admission  # noqa: PLC0415
     from openflowsheet.revision_v2 import parse  # noqa: PLC0415
 
@@ -679,7 +681,7 @@ def test_a31_c_fb04_with_every_role_other_runs_identically(tmp_path: Path) -> No
     assert v2_admission(parse(other)).outcome == "compiled"
     first = _fb04_run(document, tmp_path / "original")
     second = _fb04_run(other, tmp_path / "other")
-    assert len(first[1]) >= 2
+    assert len(first[2]) >= 2
     assert first == second
 
 

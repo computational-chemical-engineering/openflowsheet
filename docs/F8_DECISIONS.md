@@ -1380,3 +1380,25 @@ included. So the question is open, deferred by WO6b-4 to F4; a design-lane call.
   `solution-state.json` 93721a5d... and the unknowns (`FB04_X_BASE`) unchanged. `eta` 1.5 and 0.0 through public
   `solve`: `completed`, `FAILED`, the row `fail` with value -0.5 and 1.0 (`tests/test_f8_fr2.py`). Old code: the
   three new tests and the G3 pin fail (4 failed, measured by reverting `v2_certificate.py`).
+- **F-6 (item 2; LINE07_DECISIONS 2026-11-30 adopts it).** ADR 0065 D3 gains the line "Amended (SL-20 F-6): ...";
+  `structure_v2.configuration_document` keeps of an instance, a connection and a `sections` entry only the members
+  that select rows or ids. FB-04 (three roles; no notes, descriptions or sections): `configuration_sha256`
+  31a6aa2ba65f2c697762b077ff9d15e2cfb3f5635919990b9a2eb1a11a6da3d3 -> 4dc08514026c0dc62642bf590f63e4ddf32dc6b6e8fc33c3
+  af1270dd600a5a32 (label `FSR2-31a6aa2ba65f` -> `FSR2-4dc08514026c`). `compile/structure_v2.py` is in
+  `COMPILER_MODULES`, so its edit also moves the `compiler` row (the self-hash, as SL-19b's `resources.py` did):
+  f55364df9230272022afd74d5d62f3545ac719e1f9432ccb8ad956ca108ae36e -> 1aab274f49c7e4e2f4123eea13e95cf98f4545d212b9
+  1d8ef167fdfb3bc5ba58. Decomposed: with the dropped members restored the configuration document hashes to 31a6aa2b
+  bitwise; with that row and the compiler row at f55364df the structure document gives SL-19b's `model_version`
+  ...@1704b7a8 exactly; with that `model_version` the manifest's structural document hashes to item 1's 1fca5b22.
+  Pinned in `tests/test_f8_v2_route.py` (`FB04_ROWS_BEFORE_FR2`, `test_fr2_f6_model_version_moves_only_by_the_
+  descriptive_members`; the G3 structure pin undoes both rows first). R0, `state_sha256`, the unknowns and
+  `solution-state.json` unchanged. A31 (c) now asserts `model_version` equal with every role `other` (ruling 1 (c)).
+  Old code: the six "stays" cases, the registration test, A31 (c) and the schema guard fail (measured by reverting
+  `structure_v2.py`; the "moves" cases pass on both, as they must).
+- **DECISION F8-FR2-1 (how F-6 is written).** The first form named the dropped members; it failed V03.A31 (a) as
+  restated (ruling 1: no file under `compile/` contains the text `semantic_role`, docstrings included). So the rule
+  lists what stays (`_INSTANCE_MEMBERS`, `_CONNECTION_MEMBERS`, `_SECTION_MEMBERS`), which on every schema-valid
+  document (the schema's objects are closed) is the same function; `tests/test_f8_fr2.py` holds each list equal to
+  the schema's member set minus the descriptive ones, so a new schema member fails until it is classed (the safety a
+  drop-list had by default). Alternative: name the members and add `compile/structure_v2.py` to A31 (a)'s site list
+  (a design-lane restatement). Reversible by reverting the item-2 commit's `structure_v2.py` hunk and that test.

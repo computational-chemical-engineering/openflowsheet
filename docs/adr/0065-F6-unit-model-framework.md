@@ -165,6 +165,11 @@ revision's structural half comes back as the `configuration` source (W1 P3 revie
 see a specification's target kind or quantity, a stoichiometric coefficient, `phase_order_keys`, or the probe and sink
 wiring of energy and signal connections.
 
+Amended (SL-20 F-6): the `configuration` source also drops each instance's and connection's `semantic_role`, `notes`
+and `description`, and each `sections` entry's `body` (its namespace and `schema` stay): by ADR 0054 D2's
+descriptiveness rule no solver or verifier code reads them, so they select no row or id and leave `model_version`
+unmoved (LINE07 DECISION 2026-11-30; FB-04's move registered in `docs/F8_DECISIONS.md` FR2).
+
 ### D4. Unit-owned variable and parameter ids (ADR 0062 D7 field table, appended; core)
 
 Owner = the instance path (`uid ("/" uid)*`, D13). Control volumes and state points share one per-unit id namespace

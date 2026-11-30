@@ -24,8 +24,15 @@ and prose members (`revision_id`, `parent_revision`, `content_hash`, `title`, `d
 `provenance`), each instance parameter reduced to its quantity kind (the value and its unit are
 the pin; a structural parameter's value re-enters through the unit's declaration), and each
 specification without `value`, `bounds`, `unit`, `tolerance`, `provenance` and `notes` (its target
-and kind stay: a target kind or quantity selects a row). A stoichiometric coefficient, a
-`phase_order_keys` entry and the wiring of energy and signal connections stay, so each moves it.
+and kind stay: a target kind or quantity selects a row). An instance and a connection keep only
+the members that select rows or ids (`_INSTANCE_MEMBERS`, `_CONNECTION_MEMBERS`), and a `sections`
+entry only its `schema` (ADR 0065 D3, Amended SL-20 F-6): an instance's role, notes and description,
+a connection's notes and description, and a section's body are descriptive (ADR 0054 D2). The
+lists are written as what stays, so the role's name is not written here (V03.A31 (a) as restated:
+no file under `compile/` names it); `tests/test_f8_fr2.py` holds them, with the descriptive
+members, equal to the v2 schema's member sets, so a new schema member fails until it is classed.
+A stoichiometric coefficient, a `phase_order_keys` entry and the wiring of energy and signal
+connections stay, so each moves it.
 """
 
 from __future__ import annotations
@@ -131,6 +138,22 @@ _DROPPED_MEMBERS: Final = (
     "description",
     "provenance",
 )
+#: What an instance, a connection and a `sections` entry keep (ADR 0065 D3, Amended SL-20 F-6):
+#: every v2 schema member but the descriptive ones, which no solver or verifier code reads (ADR
+#: 0054 D2) and which so select no row or id.
+_INSTANCE_MEMBERS: Final = ("id", "model", "parameters", "references", "template", "policy")
+_CONNECTION_MEMBERS: Final = (
+    "id",
+    "kind",
+    "from",
+    "to",
+    "definition",
+    "quantity_kind",
+    "phase_assertion",
+    "phase_capability",
+    "initialization_hint",
+)
+_SECTION_MEMBERS: Final = ("schema",)
 #: A specification's pinned members (its value, bounds, the unit they are written in, and the
 #: check tolerance) and its prose.
 _DROPPED_SPECIFICATION: Final = ("value", "bounds", "unit", "tolerance", "provenance", "notes")
@@ -155,11 +178,23 @@ def configuration_document(revision: Mapping[str, Any]) -> dict[str, Any]:
             name: {key: value for key, value in quantity.items() if key == "kind"}
             for name, quantity in instance.get("parameters", {}).items()
         }
+    for key, kept in (("instances", _INSTANCE_MEMBERS), ("connections", _CONNECTION_MEMBERS)):
+        if key in document:
+            document[key] = [_kept(element, kept) for element in document[key]]
+    if "sections" in document:
+        document["sections"] = {
+            namespace: _kept(section, _SECTION_MEMBERS)
+            for namespace, section in document["sections"].items()
+        }
     document["specifications"] = [
         {key: value for key, value in specification.items() if key not in _DROPPED_SPECIFICATION}
         for specification in document.get("specifications", [])
     ]
     return document
+
+
+def _kept(element: Mapping[str, Any], members: Sequence[str]) -> dict[str, Any]:
+    return {key: value for key, value in element.items() if key in members}
 
 
 def configuration_sha256(revision: Mapping[str, Any]) -> str:

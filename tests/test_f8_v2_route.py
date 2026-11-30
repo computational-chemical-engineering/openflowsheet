@@ -382,6 +382,31 @@ FB04_EFFICIENCY_ROW: Final = "bounds_and_domain.turbine.efficiency"
 #: FR2 (the G17 string of SL-19b) and after item 1; with R0 at `FB04_R0_BASE` it is the former.
 FB04_STRUCTURAL_SL19B: Final = "17496c93b92eda2ed30069d89cf72c9327c6cc00d99f4d547f7b7e01eea64a2d"
 FB04_STRUCTURAL_FR2_F3: Final = "1fca5b220182735c0c9a2fa2df7b8832ccf26bebd1d277d2fdcb5f239f96d846"
+#: LINE07-F6F8-FR2 item 2 (ADR 0065 D3, Amended SL-20 F-6): the `configuration` source drops each
+#: instance's and connection's `semantic_role`, `notes` and `description` and each section's `body`.
+#: FB-04 carries three roles (no notes, descriptions or sections), so its configuration source and
+#: the label moved; `compile/structure_v2.py` is in `COMPILER_MODULES`, so its edit moved the
+#: `compiler` row (the self-hash) too; `model_version` and (through it) `structural_sha256` moved
+#: with both. With those members restored the configuration document hashes to the SL-19b value,
+#: and with that source and the compiler row before FR2 the structure document gives SL-19b's
+#: `model_version`; with that `model_version` the manifest's structural document hashes to
+#: `FB04_STRUCTURAL_FR2_F3`.
+FB04_CONFIGURATION_SL19B: Final = "31a6aa2ba65f2c697762b077ff9d15e2cfb3f5635919990b9a2eb1a11a6da3d3"
+FB04_CONFIGURATION_FR2: Final = "4dc08514026c0dc62642bf590f63e4ddf32dc6b6e8fc33c3af1270dd600a5a32"
+FB04_COMPILER_BEFORE_FR2: Final = "f55364df9230272022afd74d5d62f3545ac719e1f9432ccb8ad956ca108ae36e"
+FB04_COMPILER_FR2: Final = "1aab274f49c7e4e2f4123eea13e95cf98f4545d212b91d8ef167fdfb3bc5ba58"
+#: The rows FR2 item 2 moved, at their values before it.
+FB04_ROWS_BEFORE_FR2: Final = {
+    "compiler": FB04_COMPILER_BEFORE_FR2,
+    "configuration": FB04_CONFIGURATION_SL19B,
+}
+FB04_MODEL_VERSION_SL19B: Final = (
+    "FSR2-31a6aa2ba65f@1704b7a86291666c03bfaf087fbde3b6ac53b7411ff921956e56788862f75cad"
+)
+FB04_MODEL_VERSION_FR2: Final = (
+    "FSR2-4dc08514026c@af8e16b7b571be4342502779116eda41da2e9987d1fb7e6895333afb0f738390"
+)
+FB04_STRUCTURAL_FR2: Final = "44c3dc5fd1aacc43b4667ef09b10d750b154cf84bb66ed37362370dd422afb79"
 FB04_ROWS_BEFORE_SL19B: Final = {
     "compiler": "73fa6630a4a0a63216514cb373e51f6a336edcdd9fc5c70963678dc7fdabc0a8",
     "data_lock": "93d71487d59c3395dd66d597012ac48e371d4878ddcb9f9be71847b41b5429e1",
@@ -412,6 +437,12 @@ def test_sl18c_c7_g3_no_float_moves_and_the_structure_moves_only_in_unit_sources
     units = [row for row in structure["sources"] if row[0] == "unit"]
     assert [row[1] for row in units] == ["feed", "sink", "turbine"]
     structure["sources"] = [row for row in structure["sources"] if row[0] != "unit"]
+    # FR2 item 2 moved the `configuration` and `compiler` rows (`test_fr2_f6_*`): back to their
+    # values before it.
+    structure["sources"] = [
+        [role, ident, FB04_ROWS_BEFORE_FR2.get(role, sha)]
+        for role, ident, sha in structure["sources"]
+    ]
     assert document_sha256(structure) == FB04_STRUCTURE_NO_UNIT_SL19B
     structure["sources"] = [
         [role, ident, FB04_ROWS_BEFORE_SL19B.get(role, sha)]
@@ -441,10 +472,56 @@ def test_fr2_f3_r0_moves_only_by_the_efficiency_row(fb04_run: _Run) -> None:
     assert [(row["result"], row["value"]) for row in rows] == [("pass", 0.0)]
     certificate["checks"] = [c for c in certificate["checks"] if c["id"] != FB04_EFFICIENCY_ROW]
     assert r0_sha256(r0_projection(written)) == FB04_R0_BASE
-    assert fb04_run.manifest.structural_sha256 == FB04_STRUCTURAL_FR2_F3
     structural = dict(fb04_run.manifest.structural_document)
+    structural["model_version"] = FB04_MODEL_VERSION_SL19B  # FR2 item 2's move, undone
+    assert hashlib.sha256(canonical_json(structural)).hexdigest() == FB04_STRUCTURAL_FR2_F3
     structural["artifact_r0_sha256"] = FB04_R0_BASE
     assert hashlib.sha256(canonical_json(structural)).hexdigest() == FB04_STRUCTURAL_SL19B
+
+
+def test_fr2_f6_model_version_moves_only_by_the_descriptive_members(fb04_run: _Run) -> None:
+    """FB-04's configuration source with the dropped members restored is SL-19b's, bitwise; the
+    structure document with that source and the compiler row before FR2 (the self-hash moved with
+    `compile/structure_v2.py`'s bytes) gives SL-19b's `model_version`, and the manifest's
+    structural document with that `model_version` hashes to `FB04_STRUCTURAL_FR2_F3`."""
+    import hashlib  # noqa: PLC0415
+
+    from openflowsheet.canonical import canonical_json, document_sha256  # noqa: PLC0415
+    from openflowsheet.compile.structure_v2 import (  # noqa: PLC0415
+        compiler_sha256,
+        configuration_document,
+        configuration_sha256,
+        v2_model_version,
+    )
+
+    revision = _fb04()
+    assert configuration_sha256(revision) == FB04_CONFIGURATION_FR2
+    restored = configuration_document(revision)
+    for key in ("instances", "connections"):
+        for element, original in zip(restored[key], revision[key], strict=True):
+            element.update(
+                {m: original[m] for m in ("semantic_role", "notes", "description") if m in original}
+            )
+    for namespace, section in revision["sections"].items():
+        restored["sections"][namespace]["body"] = section["body"]
+    assert document_sha256(restored) == FB04_CONFIGURATION_SL19B
+
+    structure = _plain(fb04_run.run.problem.compiled.structure)
+    rows = {role: sha for role, _, sha in structure["sources"] if role in FB04_ROWS_BEFORE_FR2}
+    assert rows == {"compiler": FB04_COMPILER_FR2, "configuration": FB04_CONFIGURATION_FR2}
+    assert compiler_sha256() == FB04_COMPILER_FR2
+    assert v2_model_version(FB04_CONFIGURATION_FR2, structure) == FB04_MODEL_VERSION_FR2
+    assert fb04_run.manifest.model_version == FB04_MODEL_VERSION_FR2
+    structure["sources"] = [
+        [role, ident, FB04_ROWS_BEFORE_FR2.get(role, sha)]
+        for role, ident, sha in structure["sources"]
+    ]
+    assert v2_model_version(FB04_CONFIGURATION_SL19B, structure) == FB04_MODEL_VERSION_SL19B
+
+    assert fb04_run.manifest.structural_sha256 == FB04_STRUCTURAL_FR2
+    structural = dict(fb04_run.manifest.structural_document)
+    structural["model_version"] = FB04_MODEL_VERSION_SL19B
+    assert hashlib.sha256(canonical_json(structural)).hexdigest() == FB04_STRUCTURAL_FR2_F3
 
 
 def test_sl18c_c8_g16_the_coordinates_are_registered_and_never_used(fb04_run: _Run) -> None:
