@@ -1005,3 +1005,19 @@ PASS; ruff check and format clean; mypy clean (489 files). SL-18e not started.
   - a v2-kind policy on a v1 route is refused `policy_unsupported_on_route`;
   - a v3 policy without v2 kinds is refused at admission;
   - R-1075 is restated over the union.
+
+### F8-1 second pass: Amendment F8-1 written (base 6a0c587b)
+
+- **Written.** T07 V17 spec "## Amendment F8-1" (after RRC-1, in RRC-1's form, with Q1 and the numbered successor
+  assertions F8-R1 to R4 and F8-S1 to S6); `t07_reference.py` section 12 (`carry_f8`, `f8_document`,
+  `register_section`, `run_f8_claims` = GC-20, `build_f8`), `--emit-f8`, the module docstring's emit list;
+  `docs/derivations/scripts/t07_reference_f8.json` (260931 bytes, sha256
+  `2e1dccec4c7311a0a4905497e843ce1a9164a8640fe57fb86d57fffa6d8b7712`); register R-1082.
+- **Measured.** `--check` exit 0: GC-01 to GC-15 2808/2808, GC-16 40/40, GC-17 7/7, GC-18 8/8, GC-19 73/73,
+  GC-20 11/11 (control `GC-20.changes_exactly` fails as it must); claim count 2936 -> 2947. Against c3's document
+  the f8 document differs in exactly `carry`, `constants.offered_policy_ids` and
+  `tasks.V17-T10.answer.offered_policy_ids.expected`, plus `generator_claims` (`count` and the six `GC-20.*`
+  families), as T08-1's and RRC-1's do. The five earlier documents are byte-identical before and after:
+  `cba24a92…`, `23b924b8…`, `f946a88f…`, `621003a8…`, `b839c85e…`.
+- **Next (build lane).** Amendment F8-1's B1 to B4: the scorer line, the RRC-1 test's new reading, the successor of
+  c3's T10 test, the g16b count table, two docstrings. The 15 failures stand until then; nothing was relaxed.

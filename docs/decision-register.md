@@ -20670,3 +20670,37 @@ test; the frozenset stays in `admission`, still empty. The served move is one ch
 (chain) and `without_f8_route` (`tests/f8_route_schema_support.py`) taking the value, its sentence and the offered policy
 out. c_17 decomposes onto F6's c_16 (R-1072's merge-order rule). The public names `v2_compiled` and `F6-compiled-v1` are
 defaults for the user's merge card (slice Q8; ruling R5).
+
+
+## R-1082: V17-T10 after F8's `F6-compiled-v1`: a sixth carried-surface reference, `t07_reference_f8.json`; c3's is frozen in that role (2026-11-30)
+
+| | |
+| --- | --- |
+| Date | 2026-11-30 |
+| Decided by | design lane (`specifier`, LINE07-F8-1 second pass; plan `docs/F8_DECISIONS.md` "F8-1 stop"), by R-996's rule; the build lane applies Amendment F8-1's B1 to B4 on wp/F8 |
+| Normative text | T07 V17 spec Amendment F8-1 (GC-20, section 12 of `docs/derivations/scripts/t07_reference.py`) |
+| Evidence | `t07_reference.py --check` exit 0 on wp/F8: GC-01 to GC-15 2808/2808, GC-16 40/40, GC-17 7/7, GC-18 8/8, GC-19 73/73, GC-20 11/11; `t07_reference_f8.json` sha256 `2e1dccec4c7311a0a4905497e843ce1a9164a8640fe57fb86d57fffa6d8b7712`, differing from c3's in exactly the three registered paths (`generator_claims` aside); the five earlier documents byte-identical (`cba24a92…`, `23b924b8…`, `f946a88f…`, `621003a8…`, `b839c85e…`); before the amendment, 15 tests failed on `6a0c587b`, all T10-C3 with six ids served against five expected |
+| Affected packages | F8 (SL-18d, SL-18e); V17 (G16-b, the RC job's step 8); every later package that adds an id to `get_project.solve_policies` |
+
+**Decision.** F8 offers `F6-compiled-v1` by name (R-1080, R-1081). Under R-996, `t07_reference.py --emit-f8` writes
+`docs/derivations/scripts/t07_reference_f8.json`: `t07_reference_c3.json`'s document with exactly `carry`,
+`constants.offered_policy_ids` and `tasks.V17-T10.answer.offered_policy_ids.expected` changed. The offered set is
+`["F6-compiled-v1", "RRC-revision-v1", "T04-W12", "T06-revision-v2", "T08-ptc-v1", "T08-warm-v1"]`, and T10-C3 stays
+an `exact_set` against it for reference runs from F8-1 on. `scorer.CARRIED_SURFACE_REFERENCE_PATH` moves to the new
+document, and with it `reference.run`, G16-b and the RC job's step 8. `v17-c3` keeps `t07_reference_c3.json` as its
+campaign document (`CAMPAIGN_REFERENCES`, preflight's `REGISTERED_SHA256`, P5 and the T11 fixture are unchanged).
+RRC-1's test changes its reading: the c2-body run answers six ids and fails T10-C3 under RRC-1's and T08-1's documents.
+c3's T10 test is replaced by F8-1's successor, which meets T10-C3 under F8-1's document and fails it under c3's.
+
+**Rejected alternatives.**
+- *A document based on `t07_reference_rrc.json`:* no `main` tree would read it after the V17-c3 merge, so one content
+  change would get two documents.
+- *That document with the scorer line resolved toward it:* it reverts V17-c3 WO-4.
+- *Editing c3's set in place:* it moves the bytes `v17-c3` was scored against.
+- *Leaving the id out of T10-C3 until SL-18e:* T10-C3 measures what the contract lists.
+
+**Watch for.**
+- A rename of `F6-compiled-v1` on the merge card: an erratum before the merge, a new amendment after it (F8-1 Q1).
+- `t07_reference_c3.json` edited.
+- A later offered id without its own amendment.
+- One of T10's items 1 to 7 becoming served: that is F-C3-2's case, which G16-b cannot see.

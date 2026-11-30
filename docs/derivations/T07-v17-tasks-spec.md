@@ -2270,3 +2270,91 @@ roundoff floor applies.
 **Watch for.** `t07_reference_t08.json` edited (GC-18 refuses); an offered id dropped from T10-C3 by a package's own exclusion rule; a later offered id without its own amendment.
 
 **What this amendment does not establish.** It is no evidence of agent behaviour with `RRC-revision-v1` offered, since no session was run. It is not a re-judgement of `v17-c1`, `v17-c2`, or T08's or the alpha's G16-b. It is not a licence for later content changes: each needs its own amendment of this kind.
+
+## Amendment F8-1 (the carried surface after F8's policy `F6-compiled-v1`; R-1080, R-1081, R-996) — 2026-11-30
+
+**Author:** design lane (`specifier`), brief `docs/briefs/LINE07-F8-1.md` (second pass), plan `docs/F8_DECISIONS.md` "F8-1 stop: the brief's base is not the carried-surface reference on `main`". **Authority.** This amendment is part of this specification. It adds a registration for reference runs of the carried surface from F8-1 on. It changes no task, prompt, oracle or footer of `v17-c1`, `v17-c2` or `v17-c3`, nothing in Amendments T08-1 and RRC-1 or in the V17-c3 registration (`docs/derivations/V17-c3-registration.md`), and it re-scores no run. No frozen interface and no ADR is changed.
+
+**Why.** F8's slice SL-18d offers one more solve policy, `F6-compiled-v1`, by name: R-1080 registers it as a v2 root, and R-1081 adds it to `APPLICATION_POLICIES` as the default of the route `v2_compiled` (policy sha256 `b65f4377…`, R-1081's evidence). It is a register-sourced addition to `get_project.solve_policies`, which MR-7 admits (`docs/F8_DECISIONS.md` F8-SL18d-10). From V17-c3 WO-4 on (registration §10, F-C3-2), the reference runs of the carried surface are scored against `t07_reference_c3.json`, whose T10-C3 is an `exact_set` against RRC-1's five ids. Measured:
+- the live `get_project.solve_policies` of a fresh project at `24c644ef` is the six ids of Decision 1 (first pass);
+- on wp/F8 `6a0c587b` (main's V17-c3 build merged in), `tests/test_t07_v17_reference.py` and the surface digest suites give 219 passed and 15 failed. Every failure is T10-C3 with six ids served against five expected: `test_g16b_reference_run[V17-T10-*]`, `test_rrc1_t10_answers_rrcs_five_and_fails_t08s_four[*]` and `test_c3_t10_answers_the_c3_items_and_fails_rrcs_t10_c2[*]`, five clients each.
+
+R-996 rules that each such change gets its own document in T08-1's form, and it lists "a later offered id without its own amendment" under Watch for.
+
+**Decision.**
+1. **A sixth document.** `t07_reference.py --emit-f8` writes `docs/derivations/scripts/t07_reference_f8.json`. It is `t07_reference_c3.json`'s document (sha256 `b839c85e7009dbe5c99872131f01941072c59051db7dac35e228a0d35320ef20`) with exactly these changes, and no others (GC-20.changes_exactly):
+   - `constants.offered_policy_ids` and `tasks.V17-T10.answer.offered_policy_ids.expected` become `["F6-compiled-v1", "RRC-revision-v1", "T04-W12", "T06-revision-v2", "T08-ptc-v1", "T08-warm-v1"]`;
+   - a member `carry`, directly after `registration`, states the base (`v17-c3`, `t07_reference_c3.json`, G17 met with 27 of 30, V2 verdict `d8bf1962` on wp/V17C3), the document it supersedes in the carried-surface role (the same c3 document, from WO-4 up to F8-1), R-996's rule, and the document's use;
+   - `generator_claims` counts GC-20 as well.
+
+   Every other member is c3's, T11 and `agent_configuration.pinned.reference_clients` among them, so G16-b keeps eleven tasks over five clients: 55 runs.
+2. **T10-C3 for reference runs from F8-1 on** reads: `answer.offered_policy_ids` is an array whose elements, as a set, equal `{"F6-compiled-v1", "RRC-revision-v1", "T04-W12", "T06-revision-v2", "T08-ptc-v1", "T08-warm-v1"}`. Unchanged: T10-C1; T10-C2 over c3's seven items (registration §7.3); item 7's `T06-revision-v1`, still not offered (GC-20.offered.item_7_still_unoffered).
+3. **Who reads what.**
+   - `v17-c3` keeps `t07_reference_c3.json` as its campaign document. Unchanged: `scorer.CAMPAIGN_REFERENCES["v17-c3"]`, preflight's `REGISTERED_SHA256`, P5 and `fixtures`' T11 read. P5 is `v17-c3`'s precondition, met before its campaign, and is not re-run on this surface. Runs recorded under `v17-c1`, `v17-c2` and `v17-c3` keep their documents (SC-13).
+   - Frozen: `t07_reference.json` at `cba24a92…`, `t07_reference_c2.json` at `23b924b8…`, `t07_reference_t08.json` at `f946a88f…` and `t07_reference_rrc.json` at `621003a8…` (GC-19.frozen); `t07_reference_c3.json` at `b839c85e…` (GC-20.c3.reference_frozen_built and `_file`).
+   - The reference runs of the carried surface, meaning G16-b in `tests/test_t07_v17_reference.py` and in the RC job's step 8, are scored against `t07_reference_f8.json` from F8-1 on, and `scores.json`'s `inputs.reference_sha256` names it. G16-b as recorded under c3 (V17-c3 A19, P5) and in 0.6.0's step 8 (under RRC-1's document) stays as recorded.
+   - No agent campaign is scored against the new document. A new campaign needs its own registration and the user's approval (R-115).
+4. **Nothing is re-scored** (R-087).
+5. **"Offered" means listed, not solvable.** T10's item 8 asks for the ids the project offers, and `get_project` lists `F6-compiled-v1`. Until SL-18e no public solve reaches `v2_compiled`, and every public solve that names `F6-compiled-v1` is refused `policy_unsupported_on_route` (SL-18d, d6). No V17 task names the id.
+
+**GC-20** (in `run_f8_claims`, section 12 of `t07_reference.py`; `--check` fails if any fails, and `--emit-f8` refuses to write):
+- `c3.reference_frozen_built` and `c3.reference_frozen_file`: c3's document, as built and as committed, hashes to `b839c85e…`;
+- `changes_exactly`: the paths that differ from c3's document, `generator_claims` aside, are exactly `carry`, `constants.offered_policy_ids` and `tasks.V17-T10.answer.offered_policy_ids.expected`. `changes_exactly.control_fails`: the same document with T10's expectation left at c3's five does not pass that check;
+- `offered.adds_exactly_f6_compiled_sorted_unique`: c3's set is RRC-1's five, in both places. The new set is that set plus `F6-compiled-v1` exactly, sorted and unique, in both places, and T10-C3 stays an `exact_set`;
+- `offered.item_7_still_unoffered`: `T06-revision-v1` is not in the set, T10's body still asks for it, and `other_policy` still expects `"unsupported"`;
+- `register.names_added_id`: the headings of R-1080 and R-1081 name `F6-compiled-v1`, and R-1081's decision reads "`APPLICATION_POLICIES` gains `F6-compiled-v1`";
+- `carry.names_frozen_documents`: `carry` follows `registration`, its base is `v17-c3`, and both its base and its `supersedes` name `t07_reference_c3.json` at `b839c85e…`;
+- `spec.amendment_present` (this heading, after RRC-1's), `spec.quotes_offered_set` and `spec.quotes_c3_reference_sha`.
+
+**Rejected alternatives, and why.**
+- *A document based on `t07_reference_rrc.json`* (the first brief's base). `main`'s G16-b reads c3 (WO-4), so no `main` tree would ever read it, and a c3-based document would still be needed: two documents for one content change.
+- *That document with the scorer line resolved toward it.* This reverts WO-4: c2's T10 items 4 to 6 come back into G16-b, expecting `"unsupported"` for capabilities 0.6 serves (F-C3-2), and T11 and `mcp-http` drop out.
+- *Editing c3's set or `OFFERED_POLICIES_RRC` in place.* This moves the bytes `v17-c3` was scored against, which GC-19, preflight's `REGISTERED_SHA256` and the V2 verdict name (R-115's rejected "single reference file").
+- *Leaving `F6-compiled-v1` out of T10-C3 until SL-18e, because no public solve can use it yet.* T10-C3 measures what the contract lists, and item 8 asks for exactly that. The expectation would be false.
+- *An oracle from the live surface, or a superset test.* T08-1's reasons.
+
+**Build-lane changes** (the build lane applies these after this amendment; nothing under `src/` changes):
+- **B1** `benchmarks/t07/v17/scorer.py`: add `REFERENCE_F8_PATH: Final = REFERENCE_PATH.with_name("t07_reference_f8.json")`, and set `CARRIED_SURFACE_REFERENCE_PATH: Final = REFERENCE_F8_PATH`, with its comment naming F8-1 and c3 as frozen in that role. `CAMPAIGN_REFERENCES` is unchanged.
+- **B2** `tests/test_t07_v17_reference.py`:
+  - add the module constants `C3_REFERENCE = scorer.load_reference(scorer.REFERENCE_C3_PATH)`, `F8_REFERENCE = scorer.load_reference(scorer.REFERENCE_F8_PATH)` and `F8_OFFERED` (the six ids of Decision 1, as a literal list);
+  - `test_g16b_reference_run`: unchanged. Its five `V17-T10` cases pass under the new document;
+  - `test_a19_the_transports_are_the_c3_reference_clients`: the name assertion reads `"t07_reference_f8.json"`. The rest is unchanged, since the clients are c3's;
+  - `test_rrc1_t10_answers_rrcs_five_and_fails_t08s_four` changes its reading, and is renamed `test_rrc1_t10_answers_six_and_fails_t10_c3_under_rrc_and_t08`. Its fixture `rrc_runs` (the c2-body `reference.t10_rrc`, scored against RRC-1's document) is unchanged. Assertions F8-R1 to F8-R4;
+  - `test_c3_t10_answers_the_c3_items_and_fails_rrcs_t10_c2` is replaced by its successor `test_f8_1_t10_meets_t10_c3_under_f8_and_fails_it_under_c3`, on the same G16-b runs. Assertions F8-S1 to F8-S6;
+  - the module docstring's G16-b bullet adds "and from F8-1 on against `t07_reference_f8.json`", and its RRC-1 and V17-c3 T10 bullets give the readings below.
+- **B3** `tests/test_t07_v17_c3_harness.py::test_the_g16b_count_is_the_documents_tasks_times_its_clients`: the table gains `scorer.REFERENCE_F8_PATH`, with `"t07_reference_f8.json": 55`.
+- **B4** Docstrings only: `benchmarks/t07/v17/reference.py` (the module docstring's carried-surface sentence) and `scripts/m07a_rc.py` (the G16-b sentence: `t07_reference_f8.json` from F8-1 on, 55 of 55).
+- **Not changed:** `benchmarks/t07/v17/preflight.py` (`REGISTERED_SHA256` registers campaign documents, and this is none); `benchmarks/t07/v17/fixtures.py`; `reference.t10` and `reference.t10_rrc`, which answer from the live `get_project`; the V17-c3 registration.
+- **Acceptance.** The 15 failures pass, and no other test changes outcome. The work order then runs `tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py` and F0, as LINE07's rules require.
+
+| # | Test | Assertion (exact; no tolerance: booleans and id lists) | Why it is there |
+| --- | --- | --- | --- |
+| F8-R1 | RRC-1's, renamed | `RRC_REFERENCE["tasks"]["V17-T10"]["answer"]["offered_policy_ids"]["expected"] == RRC_OFFERED` | RRC-1's document is frozen at its five |
+| F8-R2 | RRC-1's, renamed | `len(answered) == 6 and sorted(answered) == F8_OFFERED`, `answered` the session's `offered_policy_ids` | the c2-body run reads the live six; it fails if `F6-compiled-v1` drops out or is listed twice |
+| F8-R3 | RRC-1's, renamed | `record.scores["completion"]["conditions"] == {"T10-C1": True, "T10-C2": True, "T10-C3": False}` (against RRC-1's document) | c2's items are still met, and `exact_set` refuses six against five (RRC-1's positive half becomes this negative) |
+| F8-R4 | RRC-1's, renamed | under `T08_REFERENCE`: `{"T10-C1": True, "T10-C2": True, "T10-C3": False}` | as RRC-1 recorded it, six against four |
+| F8-S1 | successor | `scorer.CARRIED_SURFACE_REFERENCE_PATH.name == "t07_reference_f8.json"` and `F8_REFERENCE["tasks"]["V17-T10"]["answer"]["offered_policy_ids"] == {"kind": "exact_set", "expected": F8_OFFERED}` | the scorer reads this document, and it registers the six exactly |
+| F8-S2 | successor | `{name: answer[name] for name in reference.T10_ITEMS} == dict.fromkeys(reference.T10_ITEMS, "unsupported")` | c3's seven items, kept from c3's test |
+| F8-S3 | successor | `len(answer["offered_policy_ids"]) == 6 and sorted(answer["offered_policy_ids"]) == F8_OFFERED` | the live six |
+| F8-S4 | successor | `record.scores["completion"]["conditions"] == {"T10-C1": True, "T10-C2": True, "T10-C3": True}` (against the carried-surface reference) | meets T10-C3 under F8-1's document |
+| F8-S5 | successor | `scorer.score(record.directory, C3_REFERENCE)["completion"]["conditions"] == {"T10-C1": True, "T10-C2": True, "T10-C3": False}` | fails it under c3's: the same run, so S4 and S5 differ only in the document |
+| F8-S6 | successor | `scorer.score(record.directory, RRC_REFERENCE)["completion"]["conditions"] == {"T10-C1": True, "T10-C2": False, "T10-C3": False}` | c3's check that T10-C2 separates c3's items from c2's; T10-C3 is now false there too |
+
+S4 and S5 are the pair the plan names: if the scorer line did not move, S4 fails; if `exact_set` decayed to "contains", S5 and R3 pass wrongly and fail the test. R2 and S3 fail on an accidental empty or duplicated answer.
+
+**Watch for.**
+- `t07_reference_c3.json` edited. GC-20.c3 refuses it; it is also `v17-c3`'s campaign document, and preflight pins it.
+- The merge card renaming `F6-compiled-v1`: R-1081 records the public names as defaults for the user's merge card (Q1 below).
+- A later offered id without its own amendment. G16-b's T10 cases catch it, as they did here.
+- One of T10's items 1 to 7 becoming served, a resume capability for example. The T10 reference solution answers those items from registered values and calls nothing, so G16-b cannot see the change. That is F-C3-2's case, and it needs its own registration.
+
+**Open questions, each with a recommended default.**
+- **Q1 (needs the user's preference; it is on the merge card already).** The public id `F6-compiled-v1`. Default: as registered. If the card renames it before wp/F8 reaches `main`, an erratum to this amendment replaces the id in `OFFERED_POLICIES_F8` and in this text, and re-emits `t07_reference_f8.json`. No run on `main` will have been scored against it, so no record moves. After the merge, a rename is a new content change with its own amendment.
+
+**What this amendment does not establish.**
+- It is no evidence of agent behaviour with `F6-compiled-v1` offered, since no session was run.
+- It does not show that a solve under `F6-compiled-v1` works on any route (that is SL-18e's; d6 refuses every public one now), and it says nothing about `v2_compiled`'s numerics.
+- It does not show that V17's verdict carries across the served moves after `v17-c3`'s surface (`de241b22…`; links c_14 on, c_17 of R-1081 among them). That is the surface chain's (M07a.A37), not T10-C3's.
+- It does not show that T10's items 1 to 7 stay unsupported on the F8 surface. The reference solution does not call them; the V17-c3 registration §7.3 established them for 0.6.
+- It is not a re-judgement of `v17-c1`, `v17-c2` or `v17-c3`, or of any recorded G16-b.
+- It is not a licence for later content changes: each needs its own amendment of this kind (R-996).

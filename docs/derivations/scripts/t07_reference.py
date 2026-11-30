@@ -28,11 +28,12 @@ Run from the repository root inside the project environment::
         --emit-c2 docs/derivations/scripts/t07_reference_c2.json \
         --emit-t08 docs/derivations/scripts/t07_reference_t08.json \
         --emit-rrc docs/derivations/scripts/t07_reference_rrc.json \
-        --emit-c3 docs/derivations/scripts/t07_reference_c3.json
+        --emit-c3 docs/derivations/scripts/t07_reference_c3.json \
+        --emit-f8 docs/derivations/scripts/t07_reference_f8.json
 
-``--emit`` is byte-reproducible. ``--check`` also confirms that the five committed JSON files
-are byte-identical to what ``--emit``, ``--emit-c2``, ``--emit-t08``, ``--emit-rrc`` and
-``--emit-c3`` would write.
+``--emit`` is byte-reproducible. ``--check`` also confirms that the six committed JSON files
+are byte-identical to what ``--emit``, ``--emit-c2``, ``--emit-t08``, ``--emit-rrc``,
+``--emit-c3`` and ``--emit-f8`` would write.
 
 Two registrations (spec Amendment R6). ``t07_reference.json`` is campaign ``v17-c1``'s, frozen
 at its recorded sha (GC-16.c1.reference_frozen). ``t07_reference_c2.json`` is campaign
@@ -55,6 +56,12 @@ surface). ``t07_reference_c3.json`` is ``v17-c2``'s document with exactly the ch
 that registration lists (GC-19.changes_exactly): T10 re-registered, the supplementary T11, the
 extended effect predicate and ``effect_classes``. The four earlier documents keep their bytes
 (GC-19.frozen).
+
+A sixth document (spec Amendment F8-1, 2026-11-30; R-1080, R-1081, R-996's rule).
+``t07_reference_f8.json`` is what reference runs of the carried surface are scored against from
+F8-1 on: ``t07_reference_c3.json``'s document with exactly the offered solve policies changed
+(``F6-compiled-v1`` added; GC-20.changes_exactly) and a ``carry`` member. The c3 document keeps
+its bytes and stays ``v17-c3``'s campaign document (GC-20.c3.reference_frozen).
 """
 
 from __future__ import annotations
@@ -3589,6 +3596,216 @@ def build_c3(
     return c3_document(c3[1]["c2_doc"], claim_summary(merged))
 
 
+# =============================================================================================
+# 12. Amendment F8-1 (spec; R-1080, R-1081, R-996's rule): the carried surface after F8's policy
+# =============================================================================================
+#
+# F8 (SL-18d) offers one more solve policy, `F6-compiled-v1`, by name: R-1080 registers it as a
+# v2 root, R-1081 adds it to `APPLICATION_POLICIES` as the default of the route `v2_compiled`.
+# R-996: each content change to `get_project.solve_policies` that T10-C3 registers gets its own
+# carried-surface reference. From V17-c3 WO-4 on that reference is `t07_reference_c3.json`, so
+# `t07_reference_f8.json` is c3's document with exactly F8_CHANGED_PATHS changed. c3's bytes,
+# which are also `v17-c3`'s campaign document, stay (GC-20.c3.reference_frozen); GC-19.frozen
+# keeps the four documents before it.
+
+F8_JSON = HERE / "t07_reference_f8.json"
+C3_JSON_RELATIVE = "docs/derivations/scripts/t07_reference_c3.json"
+REGISTER_PATH = HERE.parents[1] / "decision-register.md"
+#: The bytes `v17-c3` was run and scored against (G17 met, 27 of 30), which were also the
+#: carried-surface reference from V17-c3 WO-4 to F8-1.
+C3_REFERENCE_SHA256 = "b839c85e7009dbe5c99872131f01941072c59051db7dac35e228a0d35320ef20"
+#: The id F8 adds, and the solve policies the contract offers from F8-1 on (R-1080, R-1081).
+F8_ADDED_POLICY = "F6-compiled-v1"
+OFFERED_POLICIES_F8 = (
+    "F6-compiled-v1",
+    "RRC-revision-v1",
+    "T04-W12",
+    "T06-revision-v2",
+    "T08-ptc-v1",
+    "T08-warm-v1",
+)
+F8_CHANGED_PATHS = {
+    "carry",
+    "constants.offered_policy_ids",
+    "tasks.V17-T10.answer.offered_policy_ids.expected",
+}
+#: The register entries that name the added id (its root row, its offer) and the sentence of
+#: R-1081's decision that offers it.
+F8_REGISTER_ENTRIES = ("R-1080", "R-1081")
+F8_REGISTER_OFFER = "`APPLICATION_POLICIES` gains `F6-compiled-v1`"
+
+
+def carry_f8() -> dict[str, Any]:
+    return {
+        "amendment": "T07-v17-tasks-spec.md Amendment F8-1 (R-1080, R-1081; R-996's rule)",
+        "rule": "R-996: each content change to get_project.solve_policies that T10-C3 registers "
+        "gets its own carried-surface reference, in Amendment T08-1's form; F6-compiled-v1 is a "
+        "register-sourced addition named by R-1081 (MR-7, F8-SL18d-10). The served move c_17 "
+        "(R-1081) is the surface chain's (M07a.A37), not this document's",
+        "base": {
+            "campaign": C3,
+            "reference": C3_JSON_RELATIVE,
+            "reference_sha256": C3_REFERENCE_SHA256,
+            "records": f"benchmarks/t07/v17/runs/{C3}/",
+            "result": "G17 met: 27 of 30 (V2 verdict, docs/reviews/V17C3-G17-verdict.md, "
+            "wp/V17C3 d8bf1962); carried, never re-scored against this document",
+        },
+        "supersedes": {
+            "reference": C3_JSON_RELATIVE,
+            "reference_sha256": C3_REFERENCE_SHA256,
+            "use": "reference runs of the carried surface from V17-c3 WO-4 up to F8-1 (G16-b; RC "
+            "step 8); still v17-c3's campaign document; frozen, never re-scored against this "
+            "document",
+        },
+        "use": "reference runs of the carried surface from F8-1 on (G16-b; RC step 8); no agent "
+        "campaign is scored against this document",
+        "change": "the offered solve policies (T10-C3 and constants.offered_policy_ids): "
+        "F6-compiled-v1 added",
+    }
+
+
+def f8_document(c3_doc: Mapping[str, Any], summary: dict[str, Any] | None) -> dict[str, Any]:
+    """c3's document with F8's offered set and a `carry` member after `registration`; `summary`
+    replaces `generator_claims` when given. `rrc_document`'s form, on c3's document."""
+    doc: dict[str, Any] = json.loads(json.dumps(c3_doc))
+    doc["constants"]["offered_policy_ids"] = list(OFFERED_POLICIES_F8)
+    doc["tasks"]["V17-T10"]["answer"]["offered_policy_ids"]["expected"] = list(OFFERED_POLICIES_F8)
+    ordered: dict[str, Any] = {}
+    for key, value in doc.items():
+        ordered[key] = value
+        if key == "registration":
+            ordered["carry"] = carry_f8()
+    if summary is not None:
+        ordered["generator_claims"] = summary
+    return ordered
+
+
+def register_section(text: str, entry: str) -> list[str]:
+    """The decision register's lines from the heading `## <entry>` (either heading form, `:` or
+    ` —`) up to the next `## ` heading; empty when the entry is absent."""
+    lines = text.splitlines()
+    for start, line in enumerate(lines):
+        rest = line[len(f"## {entry}") :]
+        if line.startswith(f"## {entry}") and rest[:1] in (":", " "):
+            end = next(
+                (k for k in range(start + 1, len(lines)) if lines[k].startswith("## ")), len(lines)
+            )
+            return lines[start:end]
+    return []
+
+
+def run_f8_claims(
+    result: tuple[Claims, dict[str, Any]],
+    r6: tuple[Claims, dict[str, Any]],
+    t08: tuple[Claims, dict[str, Any]],
+    rrc: tuple[Claims, dict[str, Any]],
+    c3: tuple[Claims, dict[str, Any]],
+) -> tuple[Claims, dict[str, Any]]:
+    """GC-20: every statement Amendment F8-1 makes about its own document."""
+    c = Claims()
+    controls: list[str] = []
+    c3_doc = build_c3(result, r6, t08, rrc, c3)
+    built = hashlib.sha256(dump(c3_doc)).hexdigest()
+    c.check("GC-20.c3.reference_frozen_built", built == C3_REFERENCE_SHA256, built)
+    on_disk = _sha256_file(C3_JSON) if C3_JSON.exists() else ""
+    c.check("GC-20.c3.reference_frozen_file", on_disk == C3_REFERENCE_SHA256, on_disk)
+
+    body = f8_document(c3_doc, None)
+    base = _without(c3_doc, "generator_claims")
+    diff = set(sig_diff(base, _without(body, "generator_claims")))
+    c.check("GC-20.changes_exactly", diff == F8_CHANGED_PATHS, sorted(diff ^ F8_CHANGED_PATHS))
+    # Control: T10's expectation left at c3's five (only the constant moved) must not pass.
+    stale = f8_document(c3_doc, None)
+    stale["tasks"]["V17-T10"]["answer"]["offered_policy_ids"]["expected"] = list(
+        c3_doc["tasks"]["V17-T10"]["answer"]["offered_policy_ids"]["expected"]
+    )
+    stale_diff = set(sig_diff(base, _without(stale, "generator_claims")))
+    controls.append(
+        "control GC-20.changes_exactly (T10's expected left at c3's five): "
+        f"{'FAILS as it must' if stale_diff != F8_CHANGED_PATHS else 'PASSES (defect)'}"
+    )
+    c.check("GC-20.changes_exactly.control_fails", stale_diff != F8_CHANGED_PATHS, stale_diff)
+
+    t10_c3 = c3_doc["tasks"]["V17-T10"]["answer"]
+    t10_f8 = body["tasks"]["V17-T10"]["answer"]
+    c3_offered = t10_c3["offered_policy_ids"]["expected"]
+    c.check(
+        "GC-20.offered.adds_exactly_f6_compiled_sorted_unique",
+        c3_offered == list(OFFERED_POLICIES_RRC) == c3_doc["constants"]["offered_policy_ids"]
+        and set(OFFERED_POLICIES_F8) - set(c3_offered) == {F8_ADDED_POLICY}
+        and set(c3_offered) < set(OFFERED_POLICIES_F8)
+        and list(OFFERED_POLICIES_F8) == sorted(set(OFFERED_POLICIES_F8))
+        and t10_f8["offered_policy_ids"]
+        == {"kind": "exact_set", "expected": list(OFFERED_POLICIES_F8)}
+        and body["constants"]["offered_policy_ids"] == list(OFFERED_POLICIES_F8),
+        t10_f8["offered_policy_ids"],
+    )
+    # T10 item 7 asks for T06-revision-v1, which must stay unoffered for its "unsupported"
+    c.check(
+        "GC-20.offered.item_7_still_unoffered",
+        "T06-revision-v1" not in OFFERED_POLICIES_F8
+        and '"T06-revision-v1"' in body["tasks"]["V17-T10"]["body"]
+        and t10_f8["other_policy"] == exact("unsupported"),
+        "",
+    )
+    register = REGISTER_PATH.read_text(encoding="utf-8") if REGISTER_PATH.exists() else ""
+    sections = {entry: register_section(register, entry) for entry in F8_REGISTER_ENTRIES}
+    c.check(
+        "GC-20.register.names_added_id",
+        all(lines and f"`{F8_ADDED_POLICY}`" in lines[0] for lines in sections.values())
+        and any(F8_REGISTER_OFFER in line for line in sections["R-1081"]),
+        {entry: lines[0] if lines else "" for entry, lines in sections.items()},
+    )
+    keys = list(body)
+    c.check(
+        "GC-20.carry.names_frozen_documents",
+        body["carry"]["base"]["campaign"] == C3
+        and body["carry"]["base"]["reference_sha256"] == C3_REFERENCE_SHA256
+        and body["carry"]["supersedes"]["reference_sha256"] == C3_REFERENCE_SHA256
+        and body["carry"]["base"]["reference"]
+        == body["carry"]["supersedes"]["reference"]
+        == C3_JSON_RELATIVE
+        and keys[keys.index("registration") + 1] == "carry",
+        "",
+    )
+    spec = SPEC_PATH.read_text(encoding="utf-8") if SPEC_PATH.exists() else ""
+    quoted = "{" + ", ".join(f'"{p}"' for p in OFFERED_POLICIES_F8) + "}"
+    c.check(
+        "GC-20.spec.amendment_present",
+        "## Amendment F8-1" in spec
+        and "## Amendment RRC-1" in spec
+        and spec.index("## Amendment F8-1") > spec.index("## Amendment RRC-1"),
+        "",
+    )
+    c.check("GC-20.spec.quotes_offered_set", quoted in spec, quoted)
+    c.check("GC-20.spec.quotes_c3_reference_sha", C3_REFERENCE_SHA256 in spec, "")
+    return c, {"c3_doc": c3_doc, "controls": controls}
+
+
+def build_f8(
+    result: tuple[Claims, dict[str, Any]],
+    r6: tuple[Claims, dict[str, Any]],
+    t08: tuple[Claims, dict[str, Any]],
+    rrc: tuple[Claims, dict[str, Any]],
+    c3: tuple[Claims, dict[str, Any]],
+    f8: tuple[Claims, dict[str, Any]],
+) -> dict[str, Any]:
+    if f8[0].failed:
+        raise SystemExit(
+            f"refusing to emit: {len(f8[0].failed)} claims fail, first {f8[0].failed[0]}"
+        )
+    merged = Claims()
+    merged.results = (
+        result[0].results
+        + r6[0].results
+        + t08[0].results
+        + rrc[0].results
+        + c3[0].results
+        + f8[0].results
+    )
+    return f8_document(f8[1]["c3_doc"], claim_summary(merged))
+
+
 def _report(claims: Claims, label: str) -> bool:
     for name, ok, detail in claims.results:
         if not ok:
@@ -3620,6 +3837,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--emit-c3", metavar="PATH", help="write the v17-c3 reference JSON (V17-c3 registration)"
     )
+    parser.add_argument(
+        "--emit-f8",
+        metavar="PATH",
+        help="write the carried-surface reference JSON after F8's policy (F8-1)",
+    )
     args = parser.parse_args(argv)
     if (
         not args.check
@@ -3628,16 +3850,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         and not args.emit_t08
         and not args.emit_rrc
         and not args.emit_c3
+        and not args.emit_f8
     ):
         parser.error(
             "choose --check and/or --emit PATH, --emit-c2 PATH, --emit-t08 PATH, --emit-rrc PATH, "
-            "--emit-c3 PATH"
+            "--emit-c3 PATH, --emit-f8 PATH"
         )
     result = run_claims()
     r6: tuple[Claims, dict[str, Any]] | None = None
     t08: tuple[Claims, dict[str, Any]] | None = None
     rrc: tuple[Claims, dict[str, Any]] | None = None
     c3: tuple[Claims, dict[str, Any]] | None = None
+    f8: tuple[Claims, dict[str, Any]] | None = None
     if args.check:
         ok = _report(result[0], "claims (GC-01…GC-15)")
         if not ok:
@@ -3656,12 +3880,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(line)
         if not _report(c3[0], "claims of the v17-c3 registration (GC-19)"):
             return 1
+        f8 = run_f8_claims(result, r6, t08, rrc, c3)
+        for line in f8[1]["controls"]:
+            print(line)
+        if not _report(f8[0], "claims of Amendment F8-1 (GC-20)"):
+            return 1
         for path, fresh in (
             (DEFAULT_JSON, dump(build(result))),
             (C2_JSON, dump(build_c2(result, r6))),
             (T08_JSON, dump(build_t08(result, r6, t08))),
             (RRC_JSON, dump(build_rrc(result, r6, t08, rrc))),
             (C3_JSON, dump(build_c3(result, r6, t08, rrc, c3))),
+            (F8_JSON, dump(build_f8(result, r6, t08, rrc, c3, f8))),
         ):
             if not path.exists():
                 print(f"FAIL {path} is missing")
@@ -3693,6 +3923,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         rrc = rrc if rrc is not None else run_rrc_claims(result, r6, t08)
         c3 = c3 if c3 is not None else run_c3_claims(result, r6, t08, rrc)
         _write(args.emit_c3, dump(build_c3(result, r6, t08, rrc, c3)))
+    if args.emit_f8:
+        r6 = r6 if r6 is not None else run_r6_claims(result)
+        t08 = t08 if t08 is not None else run_t08_claims(result, r6)
+        rrc = rrc if rrc is not None else run_rrc_claims(result, r6, t08)
+        c3 = c3 if c3 is not None else run_c3_claims(result, r6, t08, rrc)
+        f8 = f8 if f8 is not None else run_f8_claims(result, r6, t08, rrc, c3)
+        _write(args.emit_f8, dump(build_f8(result, r6, t08, rrc, c3, f8)))
     return 0
 
 
