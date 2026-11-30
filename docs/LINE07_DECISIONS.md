@@ -402,3 +402,18 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   c007f635 with merge commits, F0 after each, push main once; B: REL060-after only; C: nothing) and
   `ofs-line07-v17c3-campaign` (A: canaries then 33 sessions, claude-sonnet-5, v0.6.0 product, cap USD 195; B:
   canaries only; C: not now). Act only on VERIFIED.
+
+## 2026-11-30 SL-04 (F5-S2a) partial: E-F5-1 PASS, served move unregistered (context cap)
+
+- `wp/F5` ff36ac36, 05ea769f, 2f6651f7 (opus-engineer, about 222k tokens): E-F5-1 61 cases (45 v2, 16 v1), 1159
+  events, 84 attempts, 0 differ; falsifier (v3 removed): 17 cases differ; refusal tested. Moves registered:
+  `registry_sha256` 1b7db34e -> b83b5833 (`phase.json` table), R4-G3 `get_solve_policy` 528b6090 -> 1e1414d2. F0
+  PASS 9/9. Item 3 open: served MCP digest D_13 de241b22 -> 845c352e (register/get_solve_policy schemas embed
+  `solve-policy.schema.json`), `without_f5` returns D_13 exactly; 22 surface tests fail until link c_14 exists.
+- DECISION: register numbers and chain link ids are allocated by the orchestrator. R-1077 = F5-S2a's c_14 (ADR 0064
+  D3). The slice merges F4, F5, F6, F8 in that order; F4 has moved no served digest, so F5's link is c_14. A later
+  served move on wp/F4 or wp/F6 takes the next free R number and link id from the orchestrator and re-bases at the
+  milestone merge. Alternative: wait for ADR 0064's acceptance. Reversible by renumbering before the milestone.
+- S2a-5 (the t05b guard exempts `tests/f5/test_dispatch.py` by path, keyword count pinned, as it exempts its own
+  file) is not a relaxed gate: the guard keeps registered policies at v1 and E-F5-1 registers none. Flagged for the
+  F5 review (SL-?). Finish: `docs/briefs/LINE07-F5-S2a-fin.md` (sonnet-implementer).
