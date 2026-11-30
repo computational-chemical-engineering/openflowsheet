@@ -761,3 +761,16 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
 - To the SL-20 review: 120 (legacy unit, composed method, mat-v1) rows now refused at D5 step 2 (`conn:nTP-v1`)
   instead of step 1 (`conn:mat-v1`); no verdict flips; no fixture or served byte holds them. Accepted as the ruling's
   consequence through D5's step order. cc827962 (F4 gates log) reaches wp/F6 at the next merge.
+
+## 2026-11-30 v17-c3 canaries, attempt 1: authentication failure (401), no canary judged
+
+- Card `ofs-line07-v17c3-campaign` re-verified (VERIFIED, not executed). Ran CAN-c1, ii-e, ii-e-control at C
+  a43821a9 (detached worktree `v17c3-run`, client 2.1.283, `--work ~/.cache/v17c3-work/*`).
+- CAN-c1 and ii-e: `result.json` `is_error` true, `api_error_status` 401, "Failed to authenticate. API Error: 401
+  Invalid bearer token", `total_cost_usd` 0, `infrastructure_failure` `service_error`. `can_c1_verdict` reports (d)
+  failed only because no tool call was made; model `claude-sonnet-5` and 35 tools in `init`. ii-e-control (no token)
+  passed. Spend 0.
+- Not a fallback trigger: the cause is the token file (92 bytes; contents not read), not the client version, and
+  P7's fallback record must have no infrastructure failure. Records moved out of the tree to
+  `~/.cache/v17c3-work/failed-401-2026-11-30/` (kept, not committed). Asked the user to re-create the token file
+  (likely truncated at a wrapped line by `read`). The canaries re-run when it is replaced.
