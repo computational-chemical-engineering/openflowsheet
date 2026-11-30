@@ -1102,7 +1102,7 @@ branch; `revision_replay` :435 (`SOLVE_PATHS` has no `v2_compiled`; a v2 bundle 
 
 **Open (escalated, not fixed).** `get_stream_table` on a v2-compiled job ends `internal_error` ("the bundle's
 revision does not parse: schema_invalid(/schema_version)"): `stream_table` reads the v2 `revision.json` with the v1
-parser. A typed refusal or a v2 stream table is an ADR 0068 question. Default: unchanged in SL-18e.
+parser. A typed refusal or a v2 stream table is an ADR 0068 question. Default: unchanged in SL-18e. Ruled: LINE07-SL-18-R2 §12.4.
 
 **SL-18e gate numbers (SMM-TR09, logs `~/.cache/line07/sl18e-*.log`).** `tests/test_f8_v2_public.py` 74 passed.
 Shard A (`tests/f6`, `test_f1_*`, `test_f8_*`, `test_t05b_literal`, `test_x06_*`, `test_m07a_surface_chain`,
@@ -1113,3 +1113,25 @@ shard C (last 28, with `test_t07_v17_reference`, `test_t07_v17_c3_harness`) 1660
 (the surface suites pass unchanged; no c_18, R-1083 not used). `t07_schema_fixtures.py --write`: every fixture
 `same`. `msg_catalogue check` PASS; `doc_pages --check` up to date; `t08_support_matrix --check` 0 problems; ruff
 check and format clean; mypy `src/openflowsheet/application` clean.
+
+## SL-18f (LINE07-SL-18-R2 §12.6)
+
+Code: `v2_compiled_run._dormant_refusal` (called in `_start`'s `std.feed` branch before `model.open`; a dormant
+feed outlet ends `construct_unavailable(zero_flow_form:present, F6-WO4)`); `stream_table.from_bundle` refuses a
+manifest with `bundle_format` `unsupported`, `construct_unavailable(stream_table:<fmt>, unassigned)`. Text pastes:
+`docs/derivations/LINE07-slice.md` S-8 (12.5.1) and `docs/adr/0068-stream-table.md` D2 (12.5.2).
+
+- **SL18f-1:** every `definition_incompatible` string of 12.5.3's `ntp` row matched as written (substring of a FAIL
+  check message): no substitution; SL-19 takes 12.5.3's strings.
+- **SL18f-2:** no new transport test (the shared `unsupported` branch is tested in `tests/test_st_operation.py`).
+
+**G17** (FB-04 direct `run_v2_compiled_session`, run_id `g17`, one script, b1d4a2e4 in a detached worktree vs
+the SL-18f code): equal.
+`model_version` FSR2-31a6aa2ba65f@ff4fc85e34377ccd2386105d2e9912080bc13c9413857468f28485884dff9a48;
+`structural_sha256` 00eafb491360d6b51613f46ea1b63eeaefc8c621814f68619893ebb1996eeb4c;
+`artifact_r0_sha256` 35f4b790bf8f52dcf8773321c97e5af782286a9318d9087a21accac80fc52132;
+`state_sha256` (sorted, every key of that name in the bundle's JSON) [b77e8241d5f9713b58f222a6a005d53480f5d139c1e7a50709b35e35d2a8594c].
+
+**Gate numbers (SMM-TR09).** `tests/test_f8_v2_public.py` 76 passed (74 + the two new tests; S8_PATHS now tuples,
+5 cases). F0 PASS 9/9. G18: `test_sl18f_3_*` passes (`unsupported`, audited `refused`/`unsupported`).
+Battery (`tests/f6`, `test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`, `test_st_*`, `test_s11_*`, `test_f8_v2_route`, `test_f1_operations`, `test_x06_mcp_http`, `test_t05b_literal`): 3977 passed, 34 skipped, 0 failed (log `~/.cache/line07/f8f-battery.log`); no served digest moved. `msg_catalogue check` PASS; ruff check and format clean; mypy `src/openflowsheet/application` clean.
