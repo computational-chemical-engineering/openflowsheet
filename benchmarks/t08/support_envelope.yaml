@@ -33,8 +33,8 @@
 #   starts across runs" is no longer true; the GUESS-role half stands.
 # - L18 onward are rows the harvest (W2.2) needed that §5.5's seed does not carry.
 
-envelope_id: v0.6-envelope-1
-release: 0.6.0
+envelope_id: v0.2-envelope-dev
+release: 0.2.0.dev0
 
 axes:
   - id: property_model
@@ -10191,3 +10191,33 @@ harvest:
   class: P
   to: []
   note: 'release-candidate item: step 18 (release_gate.py --line 0.5 --rc C) is judged from its output in the build log (R-914, RP §6.8)'
+- manifest: evidence/V17C3/c691ae4482feacca6a16fe77e6c20c6a4255fad7/manifest.json
+  item: limitations[0]
+  sha256: 32d2bbc35145b8703f0ad47057e1e84a80b2e64baeeddb02aaabfd4d10131d65
+  class: P
+  to: []
+  note: 'provenance note: software verification of the v17-c3 build (A1 to A21, A23, A25 to A28); tested, no campaign run, no CI run recorded, not reviewed'
+- manifest: evidence/V17C3/c691ae4482feacca6a16fe77e6c20c6a4255fad7/manifest.json
+  item: limitations[1]
+  sha256: f171436c475cdebaff49f7dc43c2190f652933e75d9d940dd0a6c4e112f8ab8f
+  class: P
+  to: []
+  note: 'process note: V17C3.A22 (canaries) and A24 (G17 verdict) need the billed campaign; P1, P3, P4, P7, P8 not met by design until the card, the tag, the canaries and a clean detached worktree'
+- manifest: evidence/V17C3/c691ae4482feacca6a16fe77e6c20c6a4255fad7/manifest.json
+  item: limitations[2]
+  sha256: 3cddb7d518d91930feefe7f228ea581840af3d858d15e1a2af7df3f9f06f7dd1
+  class: P
+  to: []
+  note: 'process note: errata 1a to 1d adopted in the registration; the FX-14 and CAN-c1 (e) readings wait for the design lane'
+- manifest: evidence/V17C3/c691ae4482feacca6a16fe77e6c20c6a4255fad7/manifest.json
+  item: limitations[3]
+  sha256: dccaba6b409ff6fd405bf14a29971be76d41ebc9b5cbf8c65313e030b37e46c8
+  class: P
+  to: []
+  note: 'process note: CAN-c1 pending, the pinned client 2.1.283 not yet run against this surface'
+- manifest: evidence/V17C3/c691ae4482feacca6a16fe77e6c20c6a4255fad7/manifest.json
+  item: limitations[4]
+  sha256: 136ad2e9d403e43b48b6b356980f58fb6e13ea307e9226b15484edb040d3d23e
+  class: P
+  to: []
+  note: 'process note: the two design-lane reviews are recorded and closed; no human sign-off; the merge needs a user card and CI'

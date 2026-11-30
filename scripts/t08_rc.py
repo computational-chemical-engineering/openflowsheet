@@ -1459,7 +1459,7 @@ def step_surface(arguments: argparse.Namespace) -> int:
     check(
         checks,
         "a49.g16b_clean",
-        clean == len(runs) == 40,
+        clean == len(runs) == reference.expected_runs(),
         clean=clean,
         runs=len(runs),
         not_clean=[(r["task"], r["transport"]) for r in runs if not r["clean"]],

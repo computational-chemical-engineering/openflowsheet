@@ -15,10 +15,13 @@ writes M07a.A37's record:
 4. the MCP tools are exactly the 17 of `V17_C2_FILE_SHA256`, and each description file's SHA-256 is
    that table's value, except `validate` and `commit_change`, whose files are R-133's;
 
-then G16-b, 40 of 40 clean against the carried-surface reference
+then G16-b, every run clean against the carried-surface reference
 (`scorer.CARRIED_SURFACE_REFERENCE_PATH`: `t07_reference_t08.json` at the alpha,
-`t07_reference_rrc.json` from RRC on, V17 spec Amendment RRC-1; unchanged from T08.A49; the loop is
-`t08_rc.step_surface`'s, restated here because that step is not edited). §5.3's negative controls
+`t07_reference_rrc.json` from RRC on, V17 spec Amendment RRC-1, `t07_reference_c3.json` from V17-c3
+on). The run count is the document's tasks times its `reference_clients`
+(`reference.expected_runs()`): 40 of 40 under the t08, rrc and c2 documents (ten tasks, four
+transports), 55 of 55 under c3 (eleven tasks, the five transports with `mcp-http`). The loop is
+`t08_rc.step_surface`'s, restated here because that step is not edited. §5.3's negative controls
 (i)–(iv) are in `tests/test_m07a_surface_chain.py`.
 
 **The links** (§5.3's table; a new MCP-visible change is a new link with a register entry, a strip
@@ -719,7 +722,8 @@ def served_texts_are_the_files(tools: Tools, texts: Mapping[str, str]) -> bool:
 
 
 def g16b(out: Path, checks: list[dict[str, Any]], expected_class: str) -> list[dict[str, Any]]:
-    """G16-b over the reference tasks and four transports (`t08_rc.step_surface`'s loop)."""
+    """G16-b over the carried-surface document's tasks and transports (`t08_rc.step_surface`'s
+    loop): `reference.expected_runs()` runs, 40 under rrc and c2, 55 under c3."""
     t08_rc._tests_on_path()
     from benchmarks.t07.v17 import reference  # noqa: PLC0415
 
@@ -745,7 +749,7 @@ def g16b(out: Path, checks: list[dict[str, Any]], expected_class: str) -> list[d
     t08_rc.check(
         checks,
         "a37.g16b_clean",
-        clean == len(runs) == 40,
+        clean == len(runs) == reference.expected_runs(),
         clean=clean,
         runs=len(runs),
         not_clean=[(r["task"], r["transport"]) for r in runs if not r["clean"]],

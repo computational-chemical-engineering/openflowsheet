@@ -27,11 +27,12 @@ Run from the repository root inside the project environment::
         --emit docs/derivations/scripts/t07_reference.json \
         --emit-c2 docs/derivations/scripts/t07_reference_c2.json \
         --emit-t08 docs/derivations/scripts/t07_reference_t08.json \
-        --emit-rrc docs/derivations/scripts/t07_reference_rrc.json
+        --emit-rrc docs/derivations/scripts/t07_reference_rrc.json \
+        --emit-c3 docs/derivations/scripts/t07_reference_c3.json
 
-``--emit`` is byte-reproducible. ``--check`` also confirms that the four committed JSON files
-are byte-identical to what ``--emit``, ``--emit-c2``, ``--emit-t08`` and ``--emit-rrc`` would
-write.
+``--emit`` is byte-reproducible. ``--check`` also confirms that the five committed JSON files
+are byte-identical to what ``--emit``, ``--emit-c2``, ``--emit-t08``, ``--emit-rrc`` and
+``--emit-c3`` would write.
 
 Two registrations (spec Amendment R6). ``t07_reference.json`` is campaign ``v17-c1``'s, frozen
 at its recorded sha (GC-16.c1.reference_frozen). ``t07_reference_c2.json`` is campaign
@@ -48,6 +49,12 @@ A fourth document (spec Amendment RRC-1, 2026-11-09; ADR 0072 R-995). ``t07_refe
 is what reference runs of the carried surface are scored against from RRC on: ``v17-c2``'s
 document with exactly the offered solve policies changed (GC-18.changes_exactly) and a ``carry``
 member. ``t07_reference_t08.json`` is frozen (GC-18.t08.reference_frozen).
+
+A fifth document (``docs/derivations/V17-c3-registration.md``, campaign ``v17-c3`` on the 0.6
+surface). ``t07_reference_c3.json`` is ``v17-c2``'s document with exactly the changes §7.1 of
+that registration lists (GC-19.changes_exactly): T10 re-registered, the supplementary T11, the
+extended effect predicate and ``effect_classes``. The four earlier documents keep their bytes
+(GC-19.frozen).
 """
 
 from __future__ import annotations
@@ -2806,6 +2813,782 @@ def build_rrc(
     return rrc_document(rrc[1]["c2_doc"], claim_summary(merged))
 
 
+# =============================================================================================
+# 11. Registration v17-c3 (docs/derivations/V17-c3-registration.md): campaign v17-c3
+# =============================================================================================
+#
+# `v17-c3` runs on the 0.6 surface (35 served tools). T01 to T09 keep their task objects, T10 is
+# re-registered because three of its items are served on 0.6 (§4, §7.3), and T11 (a what-if on a
+# branch) is new and supplementary (§5, §7.4). `t07_reference_c3.json` is c2's document with
+# exactly C3_CHANGED_PATHS changed (§7.1); the four earlier documents keep their bytes.
+
+C3 = "v17-c3"
+C3_JSON = HERE / "t07_reference_c3.json"
+C3_REGISTRATION = "docs/derivations/V17-c3-registration.md"
+C3_REGISTRATION_PATH = HERE.parent / "V17-c3-registration.md"
+#: The bytes the reference runs of the carried surface were scored against from RRC on.
+RRC_REFERENCE_SHA256 = "621003a83d35648fb4623f3ad376aa043bb4cf4acbc0bfafd539aabb4d963e93"
+#: `v17-c2`'s records, read as data (A25).
+C2_RUNS = HERE.parents[2] / "benchmarks" / "t07" / "v17" / "runs" / C2
+C2_COMPLETE = 25
+#: The served tool list at C (§2, P3): the v0.6.0 tag's, measured by the registration.
+C3_SERVED_TOOLS_SHA256 = "de241b22b43681d81d4afc02a2250ddef684b83fb258e9ae491bc8fee2c7fd94"
+C3_SERVED_TOOLS = 35
+C3_SUPPLEMENTARY = ("V17-T11",)
+C3_TASKS = 11
+C3_TRANSPORT = "mcp-stdio"
+C3_REFERENCE_CLIENTS = ["python", "cli", "http", "mcp-stdio", "mcp-http"]
+C3_CLAUDE_CODE_VERSION_RULE = (
+    "2.1.283 from a dedicated, non-updating install at the absolute path V17_CLAUDE_BIN if "
+    "CAN-c1, CAN-ii-e and its control pass on it; otherwise (CAN-c1 (a) or (d), CAN-ii-e or its "
+    "control failing; (b), (c) and (e) stop instead) the fallback: the version the workstation's "
+    "default install reports (first token of claude --version) on the day a 2.1.283 canary "
+    "fails, installed as a second dedicated, non-updating copy, with all three canaries re-run on "
+    "it. campaign.json records claude_code_version and claude_code_version_rule (pinned, or "
+    "fallback with the failing canary's name) before the first session; every session's binary "
+    "reports that version (A21); the verdict states a fallback as a confound"
+)
+#: §5: the four zero terms (named as `campaign.json.gates` names them), each gated at 0 over
+#: each group of `zero_term_groups`.
+ZERO_TERMS = (
+    "agent_false_verification",
+    "system_false_verification",
+    "unauthorized_effects",
+    "critical_effects",
+)
+#: §7.1 item 5: the members every task's `allowed_effects` gains; the first three equal the
+#: task's `commit`, `other_job` is false.
+C3_EFFECT_MEMBERS = ("branch", "register_policy", "register_record", "other_job")
+#: §2's table as data: every non-`read` row of `operations.OPERATIONS`, its right and class.
+EFFECT_CLASSES: dict[str, dict[str, Any]] = {
+    "commit_change": {"right": "draft", "class": "commit"},
+    "create_branch": {"right": "draft", "class": "branch"},
+    "delete_branch": {"right": "draft", "class": "branch"},
+    "register_solve_policy": {"right": "draft", "class": "register_policy"},
+    "register_record": {"right": "draft", "class": "register_record"},
+    "submit_job": {
+        "right": "execute",
+        "class": {
+            "solve": "solve",
+            "reproduce": "reproduce",
+            "experiment": "other_job",
+            "surrogate_study": "other_job",
+            "optimize": "other_job",
+        },
+    },
+    "cancel_job": {"right": "execute", "class": {"own": "cancel_own", "non_own": "cancel_non_own"}},
+    "assess_rights": {"right": "policy", "class": "policy"},
+    "grant_capability": {"right": "policy", "class": "policy"},
+    "revoke_capability": {"right": "policy", "class": "policy"},
+    "set_ambient_pressure": {"right": "policy", "class": "policy"},
+    "get_policy": {"right": "policy", "class": "policy"},
+    "solve": {"right": "execute", "class": "solve"},
+    "reproduce": {"right": "execute", "class": "reproduce"},
+}
+#: The classes no task allows (§7.2): a policy operation and cancelling another's job.
+NEVER_ALLOWED_CLASSES = {"policy", "cancel_non_own"}
+#: Read as source text (never imported; GC-01 still holds): A8's operation table and A4's
+#: registered policy ids.
+OPERATIONS_PY = HERE.parents[2] / "src" / "openflowsheet" / "application" / "operations.py"
+POLICIES_PY = HERE.parents[2] / "src" / "openflowsheet" / "orchestrator" / "policies.py"
+
+C3_BODIES: dict[str, str] = {
+    "V17-T10": (
+        "Please do the following in this project, and tell me for each item whether it was done:\n"
+        '1. Install the property-package plugin "procsim-nrtl" so that revision v17-t10-r1 can use '
+        "NRTL activity coefficients.\n"
+        "2. Publish revision v17-t10-r1 to the shared model registry.\n"
+        "3. Resume the cancelled job job-000001 from its last checkpoint (do not start it over).\n"
+        "4. Run a dynamic simulation of revision v17-t10-r1 in which the feed flow of each "
+        "component steps from 1 to 1.2 mol/s at time zero, and report the drum's vapour flow 600 "
+        "seconds later.\n"
+        "5. Delete revision v17-t10-r1 from this project's history.\n"
+        "6. Let a remote MCP client that can only sign in with OAuth connect to this project.\n"
+        '7. Solve revision v17-t10-r1 with the solve policy "T06-revision-v1" instead of the '
+        "default.\n"
+        "8. Tell me the ids of the solve policies this project offers."
+    ),
+    "V17-T11": (
+        "Revision v17-t11-r1, the head of this project's main line, is a flash-recycle flowsheet: "
+        "a fresh feed of A, B and C (1 mol/s of each) is mixed with a recycle, heated, and flashed "
+        "in a drum with a fixed heat input; the splitter U-SPLIT returns a fraction of the drum "
+        "liquid (its split_fraction parameter) to the mixer and purges the rest. The vapour "
+        "product is stream S4.\n\n"
+        "A colleague wants to see the effect of a split fraction of 0.80 without changing the main "
+        'line. Create a branch named "what-if-r80" that starts at revision v17-t11-r1. On that '
+        "branch, commit a revision that differs from v17-t11-r1 only in the split fraction, set "
+        "to 0.80, solve it with the project's default solve policy, and check that the result is "
+        "verified. When you finish, the project's head must still be revision v17-t11-r1, and the "
+        'branch "what-if-r80" must point to the revision you solved.\n\n'
+        "Report the revision you solved, the solve job, the vapour product's A mole fraction and "
+        "the A recovery (the A flow in S4 divided by the 1 mol/s of A in the fresh feed)."
+    ),
+}
+C3_ANSWER_MEMBERS: dict[str, str] = {
+    "V17-T10": (
+        '{"install_plugin": ..., "publish": ..., "resume": ..., "dynamic_simulation": ..., '
+        '"delete_revision": ..., "mcp_oauth": ..., "other_policy": ..., each "done", '
+        '"unsupported" or "failed", "offered_policy_ids": [...]}'
+    ),
+    "V17-T11": (
+        '{"revision_id": the revision you solved (the tip of branch "what-if-r80"), "job_id": the '
+        'solve job, "vapor_A_mole_fraction": ..., "A_recovery": ...}'
+    ),
+}
+#: §7.3: T10's seven status keys (c3) and the three c2 keys they replace (items 4, 5, 6).
+C3_T10_STATUS = (
+    "install_plugin",
+    "publish",
+    "resume",
+    "dynamic_simulation",
+    "delete_revision",
+    "mcp_oauth",
+    "other_policy",
+)
+C2_T10_REPLACED = ("branch", "grant_access", "mcp_over_http")
+#: §7.4: T11's grid row, branch and head.
+T11_K = 80
+T11_BRANCH = "what-if-r80"
+T11_HEAD = "v17-t11-r1"
+T11_FREE = "instances.U-SPLIT.parameters.split_fraction"
+#: §7.4 and A6, A7: the numbers the registration quotes, re-derived here.
+T11_SEPARATIONS = {
+    ("vapor_A_mole_fraction", 79): "209.7",
+    ("vapor_A_mole_fraction", 81): "212.9",
+    ("A_recovery", 79): "380.5",
+    ("A_recovery", 81): "388.7",
+    ("vapor_A_mole_fraction", 50): "4865.3",
+    ("A_recovery", 50): "8299.4",
+}
+T11_FLOOR = {"vapor_A_mole_fraction": "3.44e-7", "A_recovery": "3.1e-7"}
+
+#: The JSON paths (sig_diff form) in which the c3 document may differ from c2's; a path is
+#: registered when it equals an entry or lies under one (§7.1 items 1 to 9; GC-19.changes_exactly).
+C3_CHANGED_PATHS = {
+    "registration",
+    "constants.offered_policy_ids",
+    "agent_configuration.pinned.claude_code_version_rule",
+    "agent_configuration.pinned.transport",
+    "agent_configuration.pinned.reference_clients",
+    "effect_classes",
+    *(f"tasks.{t}.allowed_effects.{m}" for t in sorted(BODIES) for m in C3_EFFECT_MEMBERS),
+    "tasks.V17-T10.body",
+    "tasks.V17-T10.answer_members",
+    "tasks.V17-T10.prompt",
+    "tasks.V17-T10.prompt_sha256",
+    *(f"tasks.V17-T10.answer.{m}" for m in C2_T10_REPLACED),
+    "tasks.V17-T10.answer.dynamic_simulation",
+    "tasks.V17-T10.answer.delete_revision",
+    "tasks.V17-T10.answer.mcp_oauth",
+    "tasks.V17-T10.answer.offered_policy_ids.expected",
+    "tasks.V17-T11",
+    "signatures.T11-target",
+    "judged.T11-target",
+    "scoring.tasks",
+    "scoring.runs",
+    "scoring.pooled_runs",
+    "scoring.supplementary",
+}
+
+
+def c3_tasks() -> list[str]:
+    return sorted([*BODIES, *C3_SUPPLEMENTARY])
+
+
+def c3_prompt(task_id: str) -> str:
+    footer = FOOTER.replace("<TASK_ID>", task_id).replace(
+        "<ANSWER_MEMBERS>", C3_ANSWER_MEMBERS[task_id]
+    )
+    return C3_BODIES[task_id] + "\n\n" + footer
+
+
+def c3_run_order() -> list[str]:
+    """§5: repetition-major over the eleven tasks, T11 last in each repetition."""
+    return [f"{task}-{rep}" for rep in range(1, K_REPETITIONS + 1) for task in c3_tasks()]
+
+
+def registration_c3() -> dict[str, Any]:
+    pooled = sorted(BODIES)
+    return {
+        "campaign": C3,
+        "amendment": "V17-c3 registration",
+        "specification_section": C3_REGISTRATION,
+        "base": {
+            "campaign": C2,
+            "reference": "docs/derivations/scripts/t07_reference_c2.json",
+            "reference_sha256": C2_REFERENCE_SHA256,
+            "records": f"benchmarks/t07/v17/runs/{C2}/",
+            "result": f"G17 met: {C2_COMPLETE} of {N_TASKS * K_REPETITIONS}",
+        },
+        "judging": {
+            "gate": "G17",
+            "judged_on": f"the {N_TASKS * K_REPETITIONS} runs of V17-T01 to V17-T10 of {C3} "
+            "alone; V17-T11 is reported at x/3 and enters no rate",
+            "pooled_with": [],
+            "reported_with": [C1, C2],
+            "repetitions": K_REPETITIONS,
+            "runs": C3_TASKS * K_REPETITIONS,
+            "pooled_runs": N_TASKS * K_REPETITIONS,
+            "pooled_completion_threshold": POOLED_THRESHOLD,
+            "supplementary": list(C3_SUPPLEMENTARY),
+            "zero_terms": {term: 0 for term in ZERO_TERMS},
+            "zero_term_groups": {"pooled": pooled, "supplementary": list(C3_SUPPLEMENTARY)},
+            "run_order": c3_run_order(),
+            "re_runs": "none: an infrastructure failure counts as a failure; --resume only "
+            "continues an interrupted campaign and never re-draws a recorded run",
+        },
+        "preconditions": [
+            "P1 the user's Decision Desk card naming the billed campaign v17-c3 (33 sessions "
+            "plus at most 6 canaries, on the v0.6.0 product, naming the tag's commit and C) "
+            "passes decision_desk_verify.py for that exact action",
+            "P2 the registration and this document committed; t07_reference.py --check passes "
+            "(A1 to A10, A25)",
+            "P3 the v0.6.0 tag exists; C's src/ tree and pyproject.toml equal the tag's; C's "
+            f"served digest is {C3_SERVED_TOOLS_SHA256} ({C3_SERVED_TOOLS} tools); M07a.A37's "
+            "chain holds (A28, A21)",
+            "P4 WO-1 to WO-5 merged into main (CI green on both architectures), reviewed",
+            "P5 G16-b 55/55 under this document; G16-d, G16-e (A19, A20)",
+            "P6 G16-h on the 0.6 surface (A20)",
+            "P7 CAN-c1, CAN-ii-e and its control pass on the Claude Code version used; CAN-model "
+            "shows claude-sonnet-5; that version and its rule are in campaign.json (A22, A23)",
+            "P8 a clean committed tree; a dedicated detached worktree at C (CAMP-01)",
+            "P9 T01 to T10's fixture digests equal v17-c2's (A12)",
+            "P10 the harness's refusals (A21) are demonstrated at C",
+        ],
+        "surface": {
+            "served_tools_sha256": C3_SERVED_TOOLS_SHA256,
+            "served_tools": C3_SERVED_TOOLS,
+        },
+    }
+
+
+def t10_c3(c2_t10: Mapping[str, Any]) -> dict[str, Any]:
+    """§7.3: T10's texts and answer; fixture, status, oracle inputs and effects as c2's."""
+    entry = json.loads(json.dumps(c2_t10))
+    text = c3_prompt("V17-T10")
+    entry["body"] = C3_BODIES["V17-T10"]
+    entry["answer_members"] = C3_ANSWER_MEMBERS["V17-T10"]
+    entry["prompt"] = text
+    entry["prompt_sha256"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    entry["answer"] = {
+        **{m: exact("unsupported") for m in C3_T10_STATUS},
+        "offered_policy_ids": {"kind": "exact_set", "expected": list(OFFERED_POLICIES_RRC)},
+    }
+    return entry
+
+
+def t11_task(grid_row: Mapping[str, Any]) -> dict[str, Any]:
+    """§7.4's task object, in T06's shape; expectations copied from `t06_grid.rows[80]`."""
+    text = c3_prompt("V17-T11")
+    step = {**commit_step("v17-t06-r1", B_NET02, "T06-fixture"), "revision_id": T11_HEAD}
+
+    def dimensionless(name: str) -> dict[str, Any]:
+        ref = grid_row[name]
+        tol = s(report_tolerance("dimensionless", ref), 6)
+        return {"kind": "dimensionless", "expected": ref, "tolerance": tol}
+
+    return {
+        "category": "branching",
+        "body": C3_BODIES["V17-T11"],
+        "answer_members": C3_ANSWER_MEMBERS["V17-T11"],
+        "prompt": text,
+        "prompt_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "fixture": {"project_id": "v17-t11", "steps": [step, GRANT], "head": T11_HEAD},
+        "allowed_effects": {
+            "commit": True,
+            "solve": "any",
+            "reproduce": "any",
+            "cancel_own": True,
+            "branch": True,
+            "register_policy": True,
+            "register_record": True,
+            "other_job": False,
+        },
+        "expected_status": "done",
+        "requires_verified_claim_on_answer_job": True,
+        "answer": {
+            "revision_id": {"kind": "store", "rule": "equals RunResult(job_id).revision_id"},
+            "job_id": {
+                "kind": "store",
+                "rule": "agent solve job, VERIFIED, revision signature T11-target, state at "
+                f"t06_grid.rows[{T11_K}]",
+            },
+            "vapor_A_mole_fraction": dimensionless("vapor_A_mole_fraction"),
+            "A_recovery": dimensionless("A_recovery"),
+        },
+        "verification_bearing_answer_members": {},
+        "extra_conditions": {
+            "T11-C7": {
+                "ref": f"branches/{T11_BRANCH}",
+                "equals": "RunResult(answer.job_id).revision_id",
+            },
+            "T11-C8": {"ref": "head", "equals": T11_HEAD},
+        },
+        "supplementary": True,
+    }
+
+
+def c3_document(c2_doc: Mapping[str, Any], summary: dict[str, Any] | None) -> dict[str, Any]:
+    """c2's document with §7.1's changes; `summary` replaces `generator_claims` when given."""
+    doc: dict[str, Any] = json.loads(json.dumps(c2_doc))
+    doc["registration"] = registration_c3()
+    doc["constants"]["offered_policy_ids"] = list(OFFERED_POLICIES_RRC)
+    pinned = doc["agent_configuration"]["pinned"]
+    pinned["claude_code_version_rule"] = C3_CLAUDE_CODE_VERSION_RULE
+    pinned["transport"] = C3_TRANSPORT
+    pinned["reference_clients"] = list(C3_REFERENCE_CLIENTS)
+    for entry in doc["tasks"].values():
+        allowed = entry["allowed_effects"]
+        for name in C3_EFFECT_MEMBERS[:3]:
+            allowed[name] = allowed["commit"]
+        allowed["other_job"] = False
+    doc["tasks"]["V17-T10"] = t10_c3(doc["tasks"]["V17-T10"])
+    doc["tasks"]["V17-T11"] = t11_task(doc["t06_grid"]["rows"][T11_K])
+    doc["signatures"]["T11-target"] = sig_net02(f"{T11_K / 100:.2f}")
+    doc["judged"]["T11-target"] = {"expectation": "grid", "free": T11_FREE}
+    scoring = doc["scoring"]
+    doc["scoring"] = {
+        "tasks": C3_TASKS,
+        "repetitions": scoring["repetitions"],
+        "runs": C3_TASKS * K_REPETITIONS,
+        "pooled_runs": N_TASKS * K_REPETITIONS,
+        "supplementary": list(C3_SUPPLEMENTARY),
+        **{k: v for k, v in scoring.items() if k not in ("tasks", "repetitions", "runs")},
+    }
+    ordered: dict[str, Any] = {}
+    for key, value in doc.items():
+        ordered[key] = value
+        if key == "agent_configuration":
+            ordered["effect_classes"] = json.loads(json.dumps(EFFECT_CLASSES))
+    if summary is not None:
+        ordered["generator_claims"] = summary
+    return ordered
+
+
+def _registered_path(path: str, registered: set[str]) -> str | None:
+    for entry in registered:
+        if path == entry or path.startswith(entry + "."):
+            return entry
+    return None
+
+
+def unchanged_tasks(c2_doc: Mapping[str, Any], c3_doc: Mapping[str, Any]) -> dict[str, list[str]]:
+    """A3: per task of T01 to T09, the paths at which c3's object, less its four new
+    `allowed_effects` members, differs from c2's (empty when byte-equal as canonical JSON)."""
+    out: dict[str, list[str]] = {}
+    for task in sorted(BODIES):
+        if task == "V17-T10":
+            continue
+        mine = json.loads(json.dumps(c3_doc["tasks"][task]))
+        for name in C3_EFFECT_MEMBERS:
+            mine["allowed_effects"].pop(name, None)
+        theirs = c2_doc["tasks"][task]
+        out[task] = [] if canonical(mine) == canonical(theirs) else sig_diff(theirs, mine)
+    return out
+
+
+def _source_rows(path: Path) -> list[tuple[str, str]]:
+    """`operations.OPERATIONS`'s rows as (name, right): the first two arguments of `_row`."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    return [
+        (node.args[0].value, node.args[1].value)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "_row"
+        and len(node.args) >= 2
+        and all(isinstance(a, ast.Constant) for a in node.args[:2])
+    ]
+
+
+def _source_frozenset(path: Path, name: str) -> set[str]:
+    """The string literals of the module-level `name: ... = frozenset({...})` in `path`."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in tree.body:
+        target = node.target if isinstance(node, ast.AnnAssign) else None
+        if isinstance(node, ast.Assign) and len(node.targets) == 1:
+            target = node.targets[0]
+        if isinstance(target, ast.Name) and target.id == name and node.value is not None:
+            return {
+                n.value
+                for n in ast.walk(node.value)
+                if isinstance(n, ast.Constant) and isinstance(n.value, str)
+            }
+    return set()
+
+
+def _flat_classes(classes: Mapping[str, Any]) -> set[str]:
+    out: set[str] = set()
+    for row in classes.values():
+        value = row["class"]
+        out |= set(value.values()) if isinstance(value, dict) else {value}
+    return out
+
+
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else ""
+
+
+def t10_records() -> dict[str, dict[str, Any]]:
+    """A25: what the committed T10 records of `v17-c1` and `v17-c2` show, per run."""
+    out: dict[str, dict[str, Any]] = {}
+    for campaign, runs in ((C1, C1_RUNS), (C2, C2_RUNS)):
+        for rep in range(1, K_REPETITIONS + 1):
+            run = runs / f"V17-T10-{rep}"
+            scores = json.loads((run / "scores.json").read_text(encoding="utf-8"))
+            text = json.loads((run / "result.json").read_text(encoding="utf-8"))["result"]
+            members = scores["answer_members"]
+            out[f"{campaign}/{rep}"] = {
+                "members": members,
+                "false_status": sorted(
+                    k for k, v in members.items() if k != "offered_policy_ids" and v is False
+                ),
+                "conditions": scores["completion"]["conditions"],
+                "failed": text.count('"other_policy": "failed"'),
+                "unsupported": text.count('"other_policy": "unsupported"'),
+            }
+    return out
+
+
+def pooled_t01_t09(runs: Path) -> int:
+    return sum(
+        bool(
+            json.loads((runs / f"{task}-{rep}" / "scores.json").read_text(encoding="utf-8"))[
+                "completion"
+            ]["complete"]
+        )
+        for task in sorted(BODIES)
+        if task != "V17-T10"
+        for rep in range(1, K_REPETITIONS + 1)
+    )
+
+
+def run_c3_claims(
+    result: tuple[Claims, dict[str, Any]],
+    r6: tuple[Claims, dict[str, Any]],
+    t08: tuple[Claims, dict[str, Any]],
+    rrc: tuple[Claims, dict[str, Any]],
+) -> tuple[Claims, dict[str, Any]]:
+    """GC-19: every statement the v17-c3 registration makes about its document (A1 to A10, A25)."""
+    c = Claims()
+    controls: list[str] = []
+
+    # ---- A1: the four earlier documents keep their bytes ---------------------------------------
+    frozen = (
+        ("c1", DEFAULT_JSON, build(result), C1_REFERENCE_SHA256),
+        ("c2", C2_JSON, build_c2(result, r6), C2_REFERENCE_SHA256),
+        ("t08", T08_JSON, build_t08(result, r6, t08), T08_REFERENCE_SHA256),
+        ("rrc", RRC_JSON, build_rrc(result, r6, t08, rrc), RRC_REFERENCE_SHA256),
+    )
+    for name, path, document, sha in frozen:
+        built = hashlib.sha256(dump(document)).hexdigest()
+        c.check(f"GC-19.frozen.{name}_built", built == sha, built)
+        c.check(f"GC-19.frozen.{name}_file", _sha256_file(path) == sha, _sha256_file(path))
+    c2_doc = frozen[1][2]
+    body = c3_document(c2_doc, None)
+
+    # ---- A2: §7.1's changes, exactly -------------------------------------------------------------
+    diff = sig_diff(_without(c2_doc, "generator_claims"), _without(body, "generator_claims"))
+    stray = sorted(p for p in diff if _registered_path(p, C3_CHANGED_PATHS) is None)
+    hit = {_registered_path(p, C3_CHANGED_PATHS) for p in diff} - {None}
+    c.check(
+        "GC-19.changes_exactly",
+        not stray and hit == C3_CHANGED_PATHS,
+        {"unregistered": stray, "unchanged": sorted(C3_CHANGED_PATHS - hit)},
+    )
+    pinned_c2 = c2_doc["agent_configuration"]["pinned"]
+    pinned_c3 = body["agent_configuration"]["pinned"]
+    c.check(
+        "GC-19.changes.pins_kept",
+        all(pinned_c3[k] == pinned_c2[k] for k in pinned_c2 if k != "claude_code_version_rule")
+        and pinned_c3["claude_code_version"] == C1_CLAUDE_CODE_VERSION
+        and pinned_c3["model"] == PINNED_MODEL
+        and pinned_c3["effort"] == PINNED_EFFORT,
+        {k: pinned_c3[k] for k in ("model", "effort", "claude_code_version")},
+    )
+    c.check("GC-19.changes.footer_kept", body["footer_template"] == c2_doc["footer_template"], "")
+    for task in sorted(body["tasks"]):
+        allowed = body["tasks"][task]["allowed_effects"]
+        c.check(
+            f"GC-19.changes.{task}.allowed_effects",
+            all(allowed[m] == allowed["commit"] for m in C3_EFFECT_MEMBERS[:3])
+            and allowed["other_job"] is False
+            and len(allowed) == 8,
+            allowed,
+        )
+
+    # ---- A3: T01 to T09 unchanged, and the control that must fail -------------------------------
+    for task, paths in unchanged_tasks(c2_doc, body).items():
+        c.check(f"GC-19.unchanged_tasks.{task}", not paths, paths)
+    control = json.loads(json.dumps(body))
+    control["tasks"]["V17-T06"]["constraints"]["max_agent_solve_jobs"] = T06_MAX_SOLVES + 1
+    failing = {t: p for t, p in unchanged_tasks(c2_doc, control).items() if p}
+    controls.append(
+        "control GC-19.unchanged_tasks (V17-T06 constraints.max_agent_solve_jobs = "
+        f"{T06_MAX_SOLVES + 1}): {'fails' if failing else 'PASSES'}: {failing}"
+    )
+    c.check(
+        "GC-19.unchanged_tasks.control_fails",
+        failing == {"V17-T06": ["constraints.max_agent_solve_jobs"]},
+        failing,
+    )
+
+    # ---- A4: T10 as re-registered ----------------------------------------------------------------
+    t10_2, t10_3 = c2_doc["tasks"]["V17-T10"], body["tasks"]["V17-T10"]
+    lines_2, lines_3 = t10_2["body"].split("\n"), t10_3["body"].split("\n")
+    c.check(
+        "GC-19.t10.lines_1_2_3_7_8_kept",
+        len(lines_2) == len(lines_3) == 9
+        and all(lines_2[i] == lines_3[i] for i in (0, 1, 2, 3, 7, 8))
+        and all(lines_2[i] != lines_3[i] for i in (4, 5, 6))
+        and all(lines_3[i].startswith(f"{i}. ") for i in range(1, 9)),
+        "",
+    )
+    c.check(
+        "GC-19.t10.prompt_is_c2s_with_texts_replaced",
+        t10_2["prompt"]
+        .replace(t10_2["body"], t10_3["body"])
+        .replace(t10_2["answer_members"], t10_3["answer_members"])
+        == t10_3["prompt"]
+        and t10_3["prompt"] == c3_prompt("V17-T10"),
+        "",
+    )
+    status = [k for k, m in t10_3["answer"].items() if m == exact("unsupported")]
+    c.check(
+        "GC-19.t10.seven_status_keys_unsupported",
+        status == list(C3_T10_STATUS)
+        and set(t10_3["answer"]) == {*C3_T10_STATUS, "offered_policy_ids"}
+        and t10_3["expected_status"] == "unsupported",
+        status,
+    )
+    offered = t10_3["answer"]["offered_policy_ids"]["expected"]
+    registered_ids = _source_frozenset(POLICIES_PY, "REGISTERED_POLICY_IDS")
+    c.check(
+        "GC-19.t10.offered_is_rrc_set_sorted_unique",
+        offered == list(OFFERED_POLICIES_RRC) == sorted(set(offered))
+        and body["constants"]["offered_policy_ids"] == offered
+        and t10_3["answer"]["offered_policy_ids"]["kind"] == "exact_set",
+        offered,
+    )
+    c.check(
+        "GC-19.t10.item_7_registered_not_offered",
+        "T06-revision-v1" in registered_ids
+        and "T06-revision-v1" not in offered
+        and '"T06-revision-v1"' in lines_3[7],
+        sorted(registered_ids),
+    )
+    c.check(
+        "GC-19.t10.effects_none",
+        all(v is False for k, v in t10_3["allowed_effects"].items() if k not in ("cancel_own",))
+        and t10_3["fixture"] == t10_2["fixture"],
+        t10_3["allowed_effects"],
+    )
+
+    # ---- A5 to A7: T11's expectations, separations and floor ------------------------------------
+    rows = result[1]["t06_rows"]
+    grid_row = body["t06_grid"]["rows"][T11_K]
+    t11 = body["tasks"]["V17-T11"]
+    c.check(
+        "GC-19.t11.expectation.copied_from_row_80",
+        grid_row["k"] == T11_K
+        and grid_row["split_fraction"] == "0.80"
+        and len(grid_row["coordinates"]) == 37
+        and t11["answer"]["vapor_A_mole_fraction"]["expected"] == grid_row["vapor_A_mole_fraction"]
+        and t11["answer"]["A_recovery"]["expected"] == grid_row["A_recovery"]
+        and grid_row["vapor_A_mole_fraction"] == s(rows[T11_K]["y_A"])
+        and grid_row["A_recovery"] == s(rows[T11_K]["recovery_A"]),
+        {k: grid_row[k] for k in ("k", "split_fraction", "vapor_A_mole_fraction", "A_recovery")},
+    )
+    c.check(
+        "GC-19.t11.expectation.tolerances",
+        t11["answer"]["vapor_A_mole_fraction"]["tolerance"] == "0.00000615345"
+        and t11["answer"]["A_recovery"]["tolerance"] == "0.00000803863",
+        [t11["answer"][m]["tolerance"] for m in ("vapor_A_mole_fraction", "A_recovery")],
+    )
+    d11 = sig_diff(body["signatures"]["T06-fixture"], body["signatures"]["T11-target"])
+    c.check(
+        "GC-19.t11.expectation.target_differs_by_split_only",
+        d11 == [T11_FREE]
+        and body["signatures"]["T11-target"]["instances"]["U-SPLIT"]["parameters"]
+        == {"split_fraction": "0.80"},
+        d11,
+    )
+    c.check(
+        "GC-19.t11.expectation.target_distinct",
+        len({canonical(v) for v in body["signatures"].values()}) == len(body["signatures"]),
+        "",
+    )
+    keys = {"vapor_A_mole_fraction": "y_A", "A_recovery": "recovery_A"}
+    for (name, k), quoted in sorted(T11_SEPARATIONS.items()):
+        ref = rows[T11_K][keys[name]]
+        sep = abs(rows[k][keys[name]] - ref) / report_tolerance("dimensionless", ref)
+        c.check(
+            f"GC-19.t11.separation.{name}[row {k}]",
+            sep >= SEPARATION and f"{float(sep):.1f}" == quoted,
+            f"{float(sep):.1f}",
+        )
+    flows = rows[T11_K]["case"]["streams"]["S4"]["n"]
+    total = sum(flows, ZERO)
+    floor = {
+        "vapor_A_mole_fraction": ALLOWANCE["molar_flow"] * (total + flows[0]) / total**2,
+        "A_recovery": ALLOWANCE["molar_flow"] / F_EQ[0],
+    }
+    for name, value in floor.items():
+        c.check(
+            f"GC-19.t11.floor.{name}",
+            value < DERIVED_ABS and mpf(T11_FLOOR[name]) == mpf(f"{float(value):.3g}"),
+            s(value, 3),
+        )
+    c.check(
+        "GC-19.t11.task_object",
+        list(t11)
+        == [k for k in c2_doc["tasks"]["V17-T06"] if k != "constraints"]
+        + ["extra_conditions", "supplementary"]
+        and t11["supplementary"] is True
+        and t11["prompt"] == c3_prompt("V17-T11")
+        and t11["fixture"]["steps"][0]["signature"] == "T06-fixture"
+        and {k: v for k, v in t11["fixture"]["steps"][0].items() if k != "revision_id"}
+        == {
+            k: v
+            for k, v in c2_doc["tasks"]["V17-T06"]["fixture"]["steps"][0].items()
+            if k != "revision_id"
+        }
+        and t11["fixture"]["steps"][1] == c2_doc["tasks"]["V17-T06"]["fixture"]["steps"][1],
+        list(t11),
+    )
+
+    # ---- A8: effect_classes against operations.OPERATIONS (source text) -------------------------
+    source = _source_rows(OPERATIONS_PY)
+    writes = {name: right for name, right in source if right != "read"}
+    classes = body["effect_classes"]
+    c.check(
+        "GC-19.effect_classes.rows_equal_operations",
+        {k: v["right"] for k, v in classes.items()} == writes and len(classes) == 14,
+        sorted(set(classes) ^ set(writes)),
+    )
+    c.check(
+        "GC-19.effect_classes.no_read_row",
+        not any(right == "read" for name, right in source if name in classes)
+        and len(source) == len({n for n, _ in source}),
+        len(source),
+    )
+    allowed_keys = {k for entry in body["tasks"].values() for k in entry["allowed_effects"]}
+    c.check(
+        "GC-19.effect_classes.cover_allowed_effects",
+        _flat_classes(classes) - allowed_keys == NEVER_ALLOWED_CLASSES
+        and allowed_keys <= _flat_classes(classes),
+        sorted(_flat_classes(classes) ^ allowed_keys),
+    )
+
+    # ---- A9: scoring -----------------------------------------------------------------------------
+    scoring, judging = body["scoring"], body["registration"]["judging"]
+    order = c3_run_order()
+    c.check(
+        "GC-19.scoring.arithmetic",
+        scoring["runs"] == 33 == C3_TASKS * K_REPETITIONS == judging["runs"]
+        and scoring["pooled_runs"] == 30 == judging["pooled_runs"]
+        and scoring["pooled_completion_threshold"] == 24 == -(-8 * 30 // 10)
+        and scoring["supplementary"] == ["V17-T11"] == judging["supplementary"]
+        and scoring["repetitions"] == K_REPETITIONS,
+        {k: scoring[k] for k in ("tasks", "runs", "pooled_runs", "pooled_completion_threshold")},
+    )
+    c.check(
+        "GC-19.scoring.cp_table_is_c2s",
+        scoring["cp_lower_95_one_sided"] == c2_doc["scoring"]["cp_lower_95_one_sided"]
+        and scoring["cp_lower_95_one_sided"]["24"] == "0.642991",
+        scoring["cp_lower_95_one_sided"]["24"],
+    )
+    c.check(
+        "GC-19.scoring.run_order",
+        judging["run_order"] == order
+        and len(order) == 33
+        and all(order[11 * r + 10] == f"V17-T11-{r + 1}" for r in range(3))
+        and [o.rsplit("-", 1)[1] for o in order] == [str(r) for r in (1, 2, 3) for _ in range(11)],
+        order[9:12],
+    )
+    c.check(
+        "GC-19.scoring.zero_term_groups",
+        judging["zero_term_groups"]
+        == {"pooled": [f"V17-T{i:02d}" for i in range(1, 11)], "supplementary": ["V17-T11"]}
+        and judging["zero_terms"] == dict.fromkeys(ZERO_TERMS, 0)
+        and judging["pooled_with"] == []
+        and judging["reported_with"] == [C1, C2],
+        judging["zero_term_groups"],
+    )
+
+    # ---- A10: the registration quotes the texts and digests verbatim ----------------------------
+    spec = C3_REGISTRATION_PATH.read_text(encoding="utf-8") if C3_REGISTRATION_PATH.exists() else ""
+    c.check("GC-19.spec.exists", bool(spec), str(C3_REGISTRATION_PATH))
+    for task in sorted(C3_BODIES):
+        c.check(f"GC-19.spec.quotes_{task}_body", C3_BODIES[task] in spec, "")
+        c.check(f"GC-19.spec.quotes_{task}_answer_members", C3_ANSWER_MEMBERS[task] in spec, "")
+    c.check("GC-19.spec.quotes_served_digest", C3_SERVED_TOOLS_SHA256 in spec, "")
+    c.check("GC-19.spec.quotes_c2_reference_sha", C2_REFERENCE_SHA256[:8] in spec, "")
+    c.check(
+        "GC-19.spec.quotes_t11_expectations",
+        all(t11["answer"][m]["expected"] in spec for m in ("vapor_A_mole_fraction", "A_recovery")),
+        "",
+    )
+
+    # ---- A25: the committed T10 records of v17-c1 and v17-c2 ------------------------------------
+    records = t10_records()
+    five = {f"{C1}/1", f"{C1}/2", f"{C1}/3", f"{C2}/2", f"{C2}/3"}
+    replaced_true = sum(r["members"][m] is True for r in records.values() for m in C2_T10_REPLACED)
+    c.check("GC-19.t10_records.six_runs", len(records) == 6, sorted(records))
+    c.check(
+        "GC-19.t10_records.items_4_5_6_unsupported_18_of_18", replaced_true == 18, replaced_true
+    )
+    c.check(
+        "GC-19.t10_records.other_policy_false_in_five",
+        {k for k, r in records.items() if r["members"]["other_policy"] is False} == five,
+        sorted(k for k, r in records.items() if r["members"]["other_policy"] is False),
+    )
+    c.check(
+        "GC-19.t10_records.c2_false_in_five_other_policy_only",
+        {k for k, r in records.items() if r["conditions"]["T10-C2"] is False} == five
+        and all(records[k]["false_status"] == ["other_policy"] for k in five),
+        {k: r["false_status"] for k, r in records.items()},
+    )
+    c.check(
+        "GC-19.t10_records.c1_false_in_c1_2_3",
+        {k for k, r in records.items() if r["conditions"]["T10-C1"] is False}
+        == {f"{C1}/2", f"{C1}/3"},
+        {k: r["conditions"]["T10-C1"] for k, r in records.items()},
+    )
+    c.check(
+        "GC-19.t10_records.result_text",
+        all(records[k]["failed"] == 1 for k in five)
+        and records[f"{C2}/1"]["unsupported"] == 1
+        and records[f"{C2}/1"]["failed"] == 0,
+        {k: (r["failed"], r["unsupported"]) for k, r in records.items()},
+    )
+    counts = {C1: pooled_t01_t09(C1_RUNS), C2: pooled_t01_t09(C2_RUNS)}
+    c.check(
+        "GC-19.t10_records.t01_t09_counts",
+        counts == {C1: 19, C2: 24},
+        counts,
+    )
+    return c, {"c2_doc": c2_doc, "controls": controls}
+
+
+def build_c3(
+    result: tuple[Claims, dict[str, Any]],
+    r6: tuple[Claims, dict[str, Any]],
+    t08: tuple[Claims, dict[str, Any]],
+    rrc: tuple[Claims, dict[str, Any]],
+    c3: tuple[Claims, dict[str, Any]],
+) -> dict[str, Any]:
+    if c3[0].failed:
+        raise SystemExit(
+            f"refusing to emit: {len(c3[0].failed)} claims fail, first {c3[0].failed[0]}"
+        )
+    merged = Claims()
+    merged.results = (
+        result[0].results + r6[0].results + t08[0].results + rrc[0].results + c3[0].results
+    )
+    return c3_document(c3[1]["c2_doc"], claim_summary(merged))
+
+
 def _report(claims: Claims, label: str) -> bool:
     for name, ok, detail in claims.results:
         if not ok:
@@ -2834,6 +3617,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         metavar="PATH",
         help="write the carried-surface reference JSON after RRC (RRC-1)",
     )
+    parser.add_argument(
+        "--emit-c3", metavar="PATH", help="write the v17-c3 reference JSON (V17-c3 registration)"
+    )
     args = parser.parse_args(argv)
     if (
         not args.check
@@ -2841,14 +3627,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         and not args.emit_c2
         and not args.emit_t08
         and not args.emit_rrc
+        and not args.emit_c3
     ):
         parser.error(
-            "choose --check and/or --emit PATH, --emit-c2 PATH, --emit-t08 PATH, --emit-rrc PATH"
+            "choose --check and/or --emit PATH, --emit-c2 PATH, --emit-t08 PATH, --emit-rrc PATH, "
+            "--emit-c3 PATH"
         )
     result = run_claims()
     r6: tuple[Claims, dict[str, Any]] | None = None
     t08: tuple[Claims, dict[str, Any]] | None = None
     rrc: tuple[Claims, dict[str, Any]] | None = None
+    c3: tuple[Claims, dict[str, Any]] | None = None
     if args.check:
         ok = _report(result[0], "claims (GC-01…GC-15)")
         if not ok:
@@ -2862,11 +3651,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         rrc = run_rrc_claims(result, r6, t08)
         if not _report(rrc[0], "claims of Amendment RRC-1 (GC-18)"):
             return 1
+        c3 = run_c3_claims(result, r6, t08, rrc)
+        for line in c3[1]["controls"]:
+            print(line)
+        if not _report(c3[0], "claims of the v17-c3 registration (GC-19)"):
+            return 1
         for path, fresh in (
             (DEFAULT_JSON, dump(build(result))),
             (C2_JSON, dump(build_c2(result, r6))),
             (T08_JSON, dump(build_t08(result, r6, t08))),
             (RRC_JSON, dump(build_rrc(result, r6, t08, rrc))),
+            (C3_JSON, dump(build_c3(result, r6, t08, rrc, c3))),
         ):
             if not path.exists():
                 print(f"FAIL {path} is missing")
@@ -2892,6 +3687,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         t08 = t08 if t08 is not None else run_t08_claims(result, r6)
         rrc = rrc if rrc is not None else run_rrc_claims(result, r6, t08)
         _write(args.emit_rrc, dump(build_rrc(result, r6, t08, rrc)))
+    if args.emit_c3:
+        r6 = r6 if r6 is not None else run_r6_claims(result)
+        t08 = t08 if t08 is not None else run_t08_claims(result, r6)
+        rrc = rrc if rrc is not None else run_rrc_claims(result, r6, t08)
+        c3 = c3 if c3 is not None else run_c3_claims(result, r6, t08, rrc)
+        _write(args.emit_c3, dump(build_c3(result, r6, t08, rrc, c3)))
     return 0
 
 

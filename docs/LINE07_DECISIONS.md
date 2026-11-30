@@ -308,3 +308,585 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   stand-in, WinError 193). Fixed by c007f635 (the X07a Linux-only limit, as c2's `_posix_only`; test-only; log in
   `docs/V17C3_DECISIONS.md`). Re-pushed; CI 46319683375. A miss recorded as a miss: the close-out's battery ran on
   Linux only and could not see it.
+
+## 2026-11-29 LINE07-SLICE judged PASS (architect, Opus, about 267k tokens)
+
+- Note `docs/derivations/LINE07-slice.md` (ffddb980, merged into main 64fa9c19): 18 WOs + 3 reviewer passes to
+  E-F6-16 plus a native v2 bundle replayed from a wheel; exit S-1 to S-8 with numbers; no ADR amendment (four line
+  notes, §6); decanter second, Seider VCM third; gate table §8 applied to the state file. Checked: §0, §5, §8, §10
+  read; the two ready briefs valid as SL-02, SL-03 (base filled, F6-WO1's "which is WO4" -> "F6-S1").
+- DECISION: §10's defaults Q1-Q8 stand (milestone merge of four partial packages; ADRs 0063-0065 accepted at the
+  milestone on one card; six reviewer passes; slice E2E in CI clean-install; line notes; FB-04 numbers by SL-01;
+  one EO solve for Seider; policy id by pattern). Reported to the user; each reversible before the milestone card.
+
+## 2026-11-30 SL-02 (F4-WO1) PASS
+
+- dabbed30 on `wp/F4` (sonnet-implementer, about 98k tokens): `vocab-v1`, four legacy adapters, VOCABULARY filled;
+  `tests/f4` 31 passed; F0 PASS 9/9; surface + f1/f2 suites 3283 passed; no registry hash, served digest or F0 moved.
+  DECISIONs F4-WO1-1 (unset D1 fields; no byte depends) and -2 (`vocab:lnphi_<c>` stays unknown) noted for the F4
+  review (SL-09). Spot-check: tree clean; `tests/f4` + `test_f1_registry_core.py` 112 passed. Next: SL-05 brief
+  `docs/briefs/LINE07-F4-WO2.md` (Opus).
+
+## 2026-11-30 wp/REL060-after CI green
+
+- CI 46308637141 at d1bae546: `success` on all four check legs, default-install, codehealth, identity. The head
+  aaa83570 adds only the CHANGELOG date (docs-only; no local gate, CI judges it on the main push). Waits for V17C3's
+  re-run (46319683375) for the joint merge card.
+
+## 2026-11-30 SL-03 (F6-WO1) PASS with two carries
+
+- `wp/F6` 18a98fae..26d8484c (opus-engineer, about 266k tokens): E-F6-2 schema part 33 passed (7 valid shapes,
+  18 invalid fixtures, each `extension_invalid` at its pointer); E-F2-5 extended 32 passed (10^4 structures);
+  F0 PASS 9/9; surface suites 2387 passed; `registry_sha256` unchanged (1b7db34e), built-in tables and served
+  digests byte-identical; `tables.sha256` moves by design (as F2-WO2; F0 does not read it). DECISIONs WO1-1 to
+  WO1-7 (each isolated) go to the F6 review (SL-20); WO1-7 amends the m05 addenda-order pin.
+- Carry 1 (the WO's stop, correctly taken): the 18 built-in `semantic_role` descriptors (ADR 0065:325) move
+  `registry_sha256`. DECISION: registered in SL-06 (F6-WO2, admission, which reads `semantic_roles`) under I8 (move
+  registered in the same WO, old/new hash in `docs/F6_DECISIONS.md`); description texts one neutral sentence each
+  from ADR 0054's enum meaning plus ADR 0062 D11 for the four new roles, descriptive only (no code reads them; ADR
+  0054 D2), reviewed in SL-20. Alternative: a design-lane pass for the texts. Reversible before the milestone.
+- Carry 2: D2's `out_min <= out_max` needs instance values; to F6-WO7 (`std.pid`, outside the slice); its code is an
+  open question for that WO.
+- Backlog: `tests/test_m05_study_record.py::test_the_schema_rejects_an_undeclared_field` fails 5 cases in the
+  combined f1/x01/f2/f6/registry run on main 28da062d too (alone 53/53; CI green): a test-order dependence, not WO1's.
+- Next lane B: SL-01 (FB-04 registration, specifier) in `.claude/worktrees/f5` (`wp/F5` from 64fa9c19).
+
+## 2026-11-30 OpenIDAES-450 acquired on TR09
+
+- The user pointed at the authors' repository (Galigeigei-Z/CRAFTS-Multi-agent-for-Equation-oriented-PSE, MIT); it
+  is the repository and release asset `scripts/m06_w27_acquire.py` pins (`openidaes450-demo-2026-09-26`, 220 802 919
+  bytes; no upstream change since 2026-09-26). Acquired by the committed script into `evidence/M06/W27/artifacts/`
+  (git-ignored). `--check`: "archive 220802919 bytes sha256 6d42c02f...; both JSON files reproduce byte-identically";
+  no committed file changed. Census WOs (row 4) can now run on TR09.
+- Zotero (via session `zotero`, collection projects/OpenFlowsheet): dataset `zhang2026openidaes` (T5FHBXS8, linked URL
+  to the release asset, provenance note with size, sha256 and the TR09 path) and preprint `zhang2026crafts`
+  (4HUTMBWE, arXiv 2608.01369, "CRAFTS: Collaborative Role-Adaptive Fine-Tuning of LLM Agents for Chemical Process
+  Simulation"; v1 PDF attached), related both ways.
+
+## 2026-11-30 SL-01 (FB-04 registration) PASS
+
+- 3d4196d2 on `wp/F5` (specifier, about 170k tokens): `docs/derivations/FB04-registration.md` (FB04.A1-A10),
+  `benchmarks/f5/fb04/reference.json` (50 digits), `s05_reference.py --fb04 --check` (47 claims, byte-identical; S05's
+  own 2848 claims unchanged), `fb04_floor.py`. Case: water s05, 100 mol/s, 623.15 K, 3.0 MPa -> 75 kPa, eta 0.85;
+  beta_isen 0.886141, beta_out 0.933094, W -1.0918803 MW. Synthetic (a textbook ideal-Rankine example has the same
+  states and x = 0.8861 but its edition and page were not checked; O1).
+- Three sources agree: the 50-digit mpmath route; the legacy double kernels (`fb04_floor.py`, re-run by the
+  orchestrator: worst error/tolerance 7.37e-5); hand steam tables (actual drop about 605 kJ/kg vs 606.07 registered).
+- Changed slice defaults (accepted): S-2 beta 1e-10 (was 1e-9); S-2 h 1e-5 J/kg absolute (was 1e-9 relative on a
+  convention-shifted value). O2 default (E sums the unit's own connections), O3 (SL-10 measures the derivative floor)
+  and O4 (F4's O-1 report measures the solve floor) carried into those WOs' briefs.
+- Next lane B: SL-04 (F5-S2a) brief `docs/briefs/LINE07-F5-S2a.md`.
+
+## 2026-11-30 SL-05 (F4-WO2) PASS; two questions batched to the F4 review
+
+- `wp/F4` a2bd71e3..3a6f0b8d (opus-engineer, about 305k tokens; above the 150k guide, no harm): compose 26 passed;
+  M2 bitwise 606 floats equal over M6's 8 requests x 4 providers; point check 4125 results, 13959 floats bitwise at
+  four solved runs' states; risk 1: `_implementation_sha256` grep = the seven legacy files; F0 PASS 9/9 at the first
+  descriptor commit and later; risk 4: wheel probe 5/5, `composed.iapws95-v1` descriptor d6ed17d7.../self 2a17f28e...
+  equal in checkout and wheel; 3833 passed. I8 moves: `registry_sha256` 1b7db34e -> faa8bdca -> bd178465 (two
+  logged steps); catalogue digest 430780d5 -> 87080447; six application-result fixtures regenerated; served tool-list
+  digests unchanged. Spot-check: tree clean, fixture file = bd178465.
+- Batched to the F4 review (SL-09), not stops (reversible readings, no numerics moved): F4-WO2-1 (D2 vs M2 (i) on
+  `state_definition`, `phases`, `flashes`; D2's values taken). **Water record**: s05's H2O has no InChIKey, so D2's
+  iapws95 rule refuses the record FB-04 (SL-01) registered; tests use l01's H2O. Must be ruled before SL-08's
+  composed IAPWS use reaches SL-15; options for the reviewer: amend D2's identification rule (ADR amendment), add the
+  key to s05 (a data change, identity risk), or move FB-04 to l01 (a shift-constant change in its h values only).
+- Not done: MethodSet `sources?`/`assign?` in the revision schema (compose takes `assign` as an argument): to SL-18
+  or the F4 widening; logged.
+- Next lane A: SL-07 brief `docs/briefs/LINE07-F4-WO3.md`.
+
+## 2026-11-30 Both branches green; two cards requested
+
+- CI 46319683375 at c007f635 (`wp/V17C3`): success on all four legs, default-install, codehealth, identity.
+- DECISION-REQUESTs to hub: `ofs-line07-merge-v17c3-rel060after` (A: merge wp/REL060-after aaa83570 then wp/V17C3
+  c007f635 with merge commits, F0 after each, push main once; B: REL060-after only; C: nothing) and
+  `ofs-line07-v17c3-campaign` (A: canaries then 33 sessions, claude-sonnet-5, v0.6.0 product, cap USD 195; B:
+  canaries only; C: not now). Act only on VERIFIED.
+
+## 2026-11-30 SL-04 (F5-S2a) partial: E-F5-1 PASS, served move unregistered (context cap)
+
+- `wp/F5` ff36ac36, 05ea769f, 2f6651f7 (opus-engineer, about 222k tokens): E-F5-1 61 cases (45 v2, 16 v1), 1159
+  events, 84 attempts, 0 differ; falsifier (v3 removed): 17 cases differ; refusal tested. Moves registered:
+  `registry_sha256` 1b7db34e -> b83b5833 (`phase.json` table), R4-G3 `get_solve_policy` 528b6090 -> 1e1414d2. F0
+  PASS 9/9. Item 3 open: served MCP digest D_13 de241b22 -> 845c352e (register/get_solve_policy schemas embed
+  `solve-policy.schema.json`), `without_f5` returns D_13 exactly; 22 surface tests fail until link c_14 exists.
+- DECISION: register numbers and chain link ids are allocated by the orchestrator. R-1077 = F5-S2a's c_14 (ADR 0064
+  D3). The slice merges F4, F5, F6, F8 in that order; F4 has moved no served digest, so F5's link is c_14. A later
+  served move on wp/F4 or wp/F6 takes the next free R number and link id from the orchestrator and re-bases at the
+  milestone merge. Alternative: wait for ADR 0064's acceptance. Reversible by renumbering before the milestone.
+- S2a-5 (the t05b guard exempts `tests/f5/test_dispatch.py` by path, keyword count pinned, as it exempts its own
+  file) is not a relaxed gate: the guard keeps registered policies at v1 and E-F5-1 registers none. Flagged for the
+  F5 review (SL-?). Finish: `docs/briefs/LINE07-F5-S2a-fin.md` (sonnet-implementer).
+
+## 2026-11-30 SL-07 (F4-WO3) PASS; one more question to the F4 review
+
+- `wp/F4` f5e35057, e5b261f7, 55c7a595 (opus-engineer, about 265k tokens): `tests/f4/test_convention.py` 24 passed
+  (Q2.A1 at 268 + 1513 + 1489 solver states; IAPWS-95 phi-zero anchor rel 0.0 / 2.3e-16 against a new 50-digit
+  generator, `--check` 8 claims PASS; Q2.A11 (b) 118 fluids admitted, 5 refused); E-F4-3 PR-C1 half exact (0.0) for
+  N2, CH4, departure -7.69 / -18.15 J/mol, mutation fails; three refusals triggered and catalogued; F0 9/9; 606 floats
+  bitwise; 3831 passed. Moves: `registry_sha256` bd178465 -> c4588881; catalogue 87080447 -> 4494240e (5 entries);
+  served digests unchanged. Tree clean.
+- To the F4 review (SL-09), with F4-WO2-1 and the s05 water record: **F4-WO3-3** wilson-ig-v2's declared T box
+  [300, 400] K excludes T° = 298.15 K, so every s10 component is refused `anchor_unavailable(..., out_of_domain)` on
+  ELEMENTAL-ref-v1; may an `ig` anchor from a method's ideal-gas part skip the declared box? Left refused as ruled.
+  Not on the turbine path.
+- Next lane A: SL-08 brief `docs/briefs/LINE07-F4-WO4a.md` (includes FB-04's O4 floor and a served-move ask-first stop).
+
+## 2026-11-30 SL-04 (F5-S2a) PASS after the finish
+
+- 86a964f9 on `wp/F5` (sonnet-implementer, about 113k tokens): link `c_14` (R-1077, `strip_f5`, D_14 845c352e onto
+  D_13 de241b22), `F5_SERVED_SHA256` and its decomposition test, the chain tests (L13, c_14 strip/control tests;
+  control i's first failure now c_14, the last link, by construction), `tests/test_x06_mcp_http.py`'s pin, `## R-1077`.
+  Surface suites + x06 http 2416 passed, 0 failed; f5/t05b/schema/registry 441 passed; F0 9/9; ruff clean; mypy's 4
+  errors in the two chain test files are the same on main (pre-existing). No stash left (`git stash list` empty).
+- Next lane B: SL-06 (F6-WO2 with the 18 semantic roles) brief `docs/briefs/LINE07-F6-WO2.md`.
+
+## 2026-11-30 SL-08 (F4-WO4a) PASS with one carry
+
+- `wp/F4` d050952f, 1e1242a2 (opus-engineer, about 218k tokens): material tests 10 + 3 + 3 passed; Q1.A2 as written;
+  E-F4-5 scales and h step bounds bitwise under +1e6 J/mol (control: the shift moved by exactly 1e6); O-1 on composed
+  IAPWS-95, 10 points: scaled PH residual 0.0 at 9, max 1.616e-14 (700 K, 30 MPa); FB-04 inlet residual 0.0,
+  |dT| 6.8e-13 K, 6 iterations; Jacobian vs central difference <= 2.7e-10 (four methods); F0 9/9; 3895 passed;
+  registry and catalogue unchanged. Decisions F4-WO4a-1..6 to the F4 review (SL-09); -6 (record molar mass
+  0.01801528 vs IAPWS 0.018015268, 7e-7 relative) is a question for FB-04's h basis, to SL-09 and SL-10.
+- Carry (its correct stop): `energy_check` and `scales["specific_enthalpy"]` in `solve-policy.schema.json` move the
+  served list. DECISION: done on `wp/F5` after it merges `wp/F4` (the slice's planned merge after SL-08), as link
+  c_15 / R-1078, so every chain link lives on one branch in milestone order (F4 moved no served digest). Brief
+  `docs/briefs/LINE07-F5-mergeF4.md` (sonnet). Trial merge: conflicts in the five registry-table files only (F4's
+  `methods.json` vs F5's `phase.json`); aborted for the agent.
+- Next: SL-09 F4 review (reviewer) can start now in parallel (read-only on wp/F4 at 1e1242a2).
+
+## 2026-11-30 SL-09 F4 slice review: yes after two must-fixes; fix round FR1
+
+- `docs/reviews/F4-slice-review.md` (3d415c2f on wp/F4; reviewer, about 227k tokens). Must-fix: F-1 the pi = 1 point
+  solve loops at a collapsed bracket (2 of 30 PH round trips fail at n = 7 and 100; FB-04's inlet at n = 100 fails;
+  O-1 and Q1.A2 tested n = 1 only); F-2 s05 water refused (no InChIKey) and l01's M 0.01801528 gives h off by
+  -6.66e-7 relative (-2.08 J/kg at FB-04's inlet vs a 1e-5 tolerance). Should-fix F-3 (second shift implementation),
+  F-4 (Jacobian check PH only, scale too loose on P), F-5 (thermo-face files in no identity set: SL-11). Rulings:
+  (1) adopt D2's values, amend M2 (i); (2) amend D2: water by InChIKey or CAS, molar mass must equal iapws95.M
+  exactly; (3) keep the Wilson T-box refusal; (4) FB-04 uses M = 0.018015268.
+- A miss caught by review, as designed: SL-08's acceptance tested one amount only. Fix round brief
+  `docs/briefs/LINE07-F4-FR1.md` (opus-engineer). ADR 0063 is Proposed: the amendments appear on the milestone's
+  acceptance card. wp/F5 merged wp/F4 at 1e1242a2 and will re-merge after FR1.
+
+## 2026-11-30 SL-06 (F6-WO2) PASS with one carry
+
+- `wp/F6` e8cad239..c8de1a74 (opus-engineer, about 204k tokens): E-F6-3 1085 single-side verdicts bitwise equal to
+  ADR 0060 D5's (31x7x5) and 1760 with a probe package; two-side probe per side and refusal naming the side;
+  `semantic_role_mismatch` triggered; `coverage_matrix.py --write/--check` clean (0 native triples until WO5;
+  mutation control); 18 roles in `units.json`, `registry_sha256` 1b7db34e -> 03c38a48; catalogue 430780d5 ->
+  456ec59c re-pinned in two fixtures; F0 9/9; served digests unchanged. Orchestrator re-run of the surface suites at
+  the head: 2387 passed, 28 skipped, 0 failed. Decisions WO2-1..4 to the F6 review (SL-20). Found: WO1 fixture
+  `exchanger-two-sides.json` uses `prop:h_mass` (invalid token space; refused once WO1-4 wires the check).
+- Carry (its correct stop): Amendment 10's `check_admission {unit, sides}` request form moves the served list.
+  DECISION: after `wp/F6` merges `wp/F5` (the slice's plan, after SL-13/14), as link c_16 / R-1079 on top of F5's
+  c_14, c_15. Needed by S-1 (SL-18). Alternative: now on wp/F6 and re-base at the merge (renumbering). Reversible.
+- Catalogue and registry merges ahead: F4 (methods.json, catalogue 4494240e), F5 (phase.json), F6 (units.json,
+  catalogue 456ec59c) each moved the same pins from main's values; every branch merge regenerates them by the
+  committed generators.
+
+## 2026-11-30 wp/F5 merges wp/F4; link c_15 (R-1078) PASS
+
+- eaf9030a (merge of wp/F4 at 1e1242a2; conflicts only the five registry-table files, union, regenerated by
+  `registry_builtin.py --write`; 62 descriptors in 6 tables; combined `registry_sha256` 2437c954...; served digest
+  stays D_14) and 88a116c0 (`energy_check` {capacity_ref, delta_T_ref} and a documentary
+  `scales.properties.specific_enthalpy`; D_15 59eba35f..., `strip_f4` back to D_14 exactly; R4-G3 get_solve_policy
+  1e1414d2 -> 3b6f1cec; `test_t07_q26` scalar inventory + 3 paths; `## R-1078`). Sonnet, about 144k tokens. F0 9/9.
+- The documentary `specific_enthalpy` entry accepts exactly what the open map did: accepted (it makes the strip
+  remove exactly the two named members). Orchestrator re-run at 88a116c0: surface suites + x06 http + tests/f4 +
+  tests/f5: 2539 passed, 28 skipped, 0 failed.
+- wp/F5 re-merges wp/F4 after F4-FR1, before SL-10.
+
+## 2026-11-30 F4-FR1 PASS; wp/F5 re-merged wp/F4; SL-10 next
+
+- `wp/F4` baccb27b..9a112f6a (opus-engineer, about 219k tokens): ADR 0063 Amendment SL-09 (D2 water by InChIKey or
+  CAS, molar mass = iapws95.M exactly; M2 (i) per ruling 1; D4 sentence on s10 water) in its own commit; F-1 floor
+  cases (Newton correction rounds to zero; collapsed bracket) with 7 new/extended tests failing on the old solver;
+  F-2 s05 admitted, l01 and s10 refused `records_not_delegable`; F-3 one shift implementation (+0.0 at zero flow);
+  F-4 Jacobian over PH, PS and three kinds. Measured: O-1 30 solves worst residual 3.46e-14; review cases converge
+  (FB-04 inlet n = 100: dT -2.27e-13 K); FB-04 inlet h 1.164e-10 J/kg from the reference; 606 and 13959 floats
+  unchanged; F0 9/9; 2800 passed. `registry_sha256` c4588881 -> 8b930a46. Orchestrator spot-check: point-solve and
+  material tests 15 passed. SL-09's must-fixes closed.
+- F4-FR1-2 (open, to the milestone card): the review's molar-mass check for CoolProp is not in the amendment text;
+  no effect today (all 123 s07 molar masses equal CoolProp's). DECISION: add the clause to D2's CoolProp bullet at
+  the F4 widening (WT), shown on the acceptance card. Reversible.
+- 670b2cfd on wp/F5: merge of wp/F4 at 9a112f6a by the orchestrator; one conflict (registry pin) regenerated by
+  `registry_builtin.py --write`; registry b0a1c9c6; F0 9/9; f4/f5/F1/digest/chain 481 passed.
+- Next lane A: SL-10 F5-S1 brief `docs/briefs/LINE07-F5-S1.md`.
+
+## 2026-11-30 wp/F6 merges wp/F5 (73538cb8); Amendment 10's form ruled, deferred; SL-11 next
+
+- Merge (sonnet, about 101k tokens): exactly the eight files, union, regenerated: registry 93eafd01 (80 descriptors,
+  7 tables), catalogue 159f6cfc (477 entries; re-pinned in two fixtures); MSG and doc_pages checks pass; served
+  digest D_15; surface + x06 http + F1: 2713 passed; f4/f5/f6 203 passed; F0 9/9.
+- Part 2 stopped on three open points of the served form (correct: a frozen surface). Ruling by the ADR's own text
+  (ADR 0065 D5, :170-174): the request is `{unit, sides: {<side>: {method, definition}}}` beside ADR 0060 D11's two
+  forms (a third `oneOf` member); no `unit_version`, no per-side `method_version` (not in the ADR); the verdict is
+  one combined report that refuses with the first failing side in manifest order as `capability_missing(<unit>,
+  <method>, <clause>)` with `params.side` (no `side` member on `AdmissionPair`; no existing byte changes). Built as a
+  small WO with R-1079 / c_16 before SL-18 (S-1 needs it), not now. The F6 review (SL-20) checks the reading.
+- Next lane B: SL-11 F6-S1 brief `docs/briefs/LINE07-F6-S1.md`.
+
+## 2026-11-30 SL-10 (F5-S1) PASS
+
+- `wp/F5` 3519a8fc, 4e9c51e0, 47a89dcf (opus-engineer, about 239k tokens): `phase/` at C = 1 per D-S3. Against the
+  50-digit reference: T 1.24e-13 K (tol 3e-9), beta 2.7e-16 (1e-10), h at isen 2.45e-10 J/kg (1e-5); IFT vs central
+  differences 3.4e-12 / 3.6e-12 / 1.1e-7 (superheated, wet, subcooled; tol 1e-6); dT/dh +0.0 at pi = 2; discovered
+  one-phase points bitwise equal to declared ones; E-F5-6 signatures {VAPOR} -> {VAPOR, LIQUID}; risk 2 max 1.40e-14
+  (20 pressures; O-2 1e-10); O-2 at E-F5-6 5.66e-15; floors logged; F0 9/9; 2550 passed; registry and served digests
+  unchanged. Orchestrator spot-check: flash, FB-04 probe and m2 bitwise 27 passed; tree clean.
+- Note: it moved MaterialModel's one-phase helpers into a new `material/point_eval.py` (416 floats hash-identical
+  before/after). The F4 review's F-5 closure (SL-11 asserts `material/{model,point_solve,scales}.py`) must also hold
+  `point_eval.py` after wp/F6 re-merges wp/F5: carried to that merge. S1-6 (Richardson derivative check, absolute
+  1e-12 for analytic zeros) to the F5 review (SL-16). FB04 O3 and O4 close at their defaults (floors far below).
+- Next lane A: SL-13 F5-S2b brief `docs/briefs/LINE07-F5-S2b.md`.
+
+## 2026-11-30 SL-13 (F5-S2b) PASS
+
+- `wp/F5` b4adc83e..0f9b20ec (opus-engineer, about 240k tokens): `phase/indicators.py` (C = 1, within 1e-13 of
+  h - Ts at 16 states, bitwise equal to the closure's tm*), `phase/contract.py` v3 attempt loop reusing
+  `orchestrator/phase_contract.py` helpers unedited (only restart selection overridden), MaterialModel
+  `discover`/`indicators`/`stability`. Toy: attempt 0 {VAPOR} 2 iterations wall restart, attempt 1 {VAPOR, LIQUID}
+  1 iteration CONVERGED, T and beta within FB-04's tolerances; reopen removed -> PHASE_UPDATE_REQUIRED; risk 3
+  pattern nnz 7 -> 10, no entry outside its attempt's pattern. F0 9/9; 286 + 2395 passed. `registry_sha256`
+  unchanged (status is unhashed; only `tables.sha256`'s phase row moves); no served move.
+- To the F5 review (SL-16): S2b-3 (v3 signatures passed to K03's core through a `cast`; widen `PhaseSignature`?),
+  S2b-6 (the mutation removes the reopen; adjacency only decides with two points or C > 1). `zero_flow_form` is a
+  protocol stub here (`present` refused) until wp/F5 has F6-S1's dormancy test.
+- Next: SL-14 F5-S3 brief `docs/briefs/LINE07-F5-S3.md`.
+
+## 2026-11-30 SL-11 (F6-S1) PASS; four design points to one architect ruling
+
+- `wp/F6` 92dbfda3..4420c4f6 (opus-engineer, about 263k tokens): compiler, points handle, forms, structure v2,
+  binding. Probe rows bitwise equal to hand-written rows (24 states, 336 entries); E-F6-17 met; F-5 met (closure = 37
+  modules incl. material/{model,point_solve,scales}); Q5.A8 168 entries unchanged, mutation refused and moves at 12
+  states; refusals typed; `zero_flow_form` registered; F0 9/9; 2395 + 1338 passed; generators clean. Moves:
+  registry 93eafd01 -> b9f860fa; catalogue 159f6cfc -> 86de8722 (two fixtures). No served move.
+- Open points F6-S1-2 (configuration hash fields), -5 (v2 model_version through the backend), -6 (the isentropic
+  point's inputs: blocks SL-15), and specification rows without a D4 id (blocks SL-15): one `architect` ruling
+  (brief `docs/briefs/LINE07-F6-D1.md`), the batched design round at this natural break. `material/point_eval.py`
+  (F5-S1) joins F-5's closure check after wp/F6 re-merges wp/F5 (before SL-15).
+
+## 2026-11-30 F6-D1 rulings (architect) judged; SL-15 split into SL-15a and SL-15
+
+- `docs/derivations/F6-S1-rulings.md` (9577854d on wp/F6; architect, about 240k tokens): R1 unit and tolerance stay
+  out of the configuration hash (a tolerance never sets a scale); R2 no inert override: `ProblemSpec` gains optional
+  `structure_sources` and the backend computes the v2 `model_version` (first commit of SL-17); R3 a state point's
+  optional `inputs` names each spec value's source (port slot or owned `x` variable with a tie row; the turbine's
+  `isen` = [{variable: isen_s}, {port: outlet}], tie x[isen_s] - S(in) = 0); R4 specification value `<S>~p`, row
+  `<S>#spec`, `{variable}` targets with `role: fixed` only. Premise correction accepted: FB-04's P_out is a turbine
+  parameter; the feed amount becomes one fixed specification on the feed outlet's n[H2O]; FB-04 = 9 variables,
+  9 rows, 5 parameters. Gates G1 to G4 with numbers. Open defaults (§9) adopted, incl. feed amounts as
+  specifications (FB-04's registration keeps its numbers; the specifier's sheet note to the F6 review).
+- SL-15a brief `docs/briefs/LINE07-F6-S15a.md` (opus): R0 (Amendment 6 into ADR 0065, isolated), R3, R4.
+
+## 2026-11-30 SL-14 (F5-S3) PASS; F5 slice part complete; SL-16 review next
+
+- `wp/F5` db24f4bd, 6801c3b8, a8ddfcb2 (opus-engineer): `verify/phase_report.py` (`SolutionCertificate.phase_report`
+  None by default, absent from `as_document` and R0 when None; R0 carries words and flags only), the certificate
+  schema's optional member, N4 AST test with a planted call; `verify/phase_check.py` on a fresh composition, no import
+  of `phase/`, `material.point_eval` or `material.model` (checked transitively), six checks. E-F5-6 isen passes all
+  six (equilibrium -5.66e-15); stability at Tsat(1 +/- 1e-9) +/-1.35e-8 as expected; six mutations fail; two F0
+  certificates byte-identical (be24dc4e, 3cb9083f), R0 = M3; F0 9/9; 2639 passed; no registry, catalogue or served
+  move. S3-4 (spec-row check) to the review.
+- SL-16 brief `docs/briefs/LINE07-F5-R1.md` (reviewer, rulings on S2a-5, S1-6, S2b-3, S2b-6, S3-4).
+
+## 2026-11-30 SL-15a PASS; SL-16 F5 review: yes after must-fixes; wp/F6 merges wp/F5
+
+- SL-15a (`wp/F6` 87363e91 ADR 0065 Amendment 6, 9a72cd64 inputs, 65d79a8f specifications; opus, about 239k
+  tokens): G3 (a) 7 fixtures, (g) refused; G4 n = 100.0 exactly, 100 -> 120 moves constants not model_version; G1 as
+  ruled; probe 336 entries bitwise; F0 9/9; 2395 + 1363 passed; no registry, catalogue or served move. S15a-4, -5
+  (SpecificationRow's fifth field `dimension`, a departure from the ruled shape to keep COMPILER_MODULES small), -6
+  (mol/h refused on {variable} amounts) to the F6 review (SL-20).
+- SL-16 `docs/reviews/F5-slice-review.md` (2e967c98; reviewer, about 235k tokens): numerics right (IFT rows
+  re-derived; FB-04 third source CoolProp 8.0.0: T 2.2e-11 K, beta 4e-14, dh 8e-8 J/kg); E-F5-1 falsifier 17/61
+  confirmed. Must-fix F-1 (`test_b06` red since e4f3db5d: S2b/S3 acceptance runs never included it; a miss),
+  F-2 (W5 gate pin lacks the `composed.*` module sets: from F4). Should-fix F-3 (13 toy solve events violate
+  `solve-event.schema.json`), F-4 (no test where adjacency decides), F-5 (free-text reason in R0), F-6 (UNVERIFIED
+  instead of FAILED). Rulings: adopt S2a-5 (+ F-1), S1-6, S2b-6 (+ F-4), S3-4 (+ D7 clause, tau_E on H-dot);
+  change S2b-3 (widen AttemptSignature to str; v3 form in the event schema). Fix round brief
+  `docs/briefs/LINE07-F5-FR1.md` (opus).
+- a30bd900 on wp/F6: merge of wp/F5 at a8ddfcb2 by the orchestrator; one conflict (tables.sha256) regenerated;
+  registry check clean (81 in 7 tables); MSG PASS 478; the F-5 closure test caught F5's 8 modules entering the
+  compiler's import closure: `COMPILER_MODULES` 37 -> 45 (compiler self-hash moves by design); tests/f6 122 passed;
+  digest/chain/f5 132 passed; F0 9/9. wp/F6 re-merges wp/F5 after F5-FR1.
+
+## 2026-11-30 Cards signed A (07:13Z, 07:14Z), both VERIFIED by the orchestrator
+
+- `ofs-line07-merge-v17c3-rel060after` executed: wp/REL060-after merged c0145203 (F0 9/9), wp/V17C3 merged 78da88da
+  (F0 9/9); support matrix 0 problems; manifest/harvest/envelope/version/c3/W27 tests 878 passed, 1 failed: the
+  harvest test globs `evidence/**/manifest.json` and picks up a manifest inside the git-ignored OpenIDAES-450
+  extraction (`evidence/M06/W27/artifacts/extracted/...`); with the archive moved aside 5/5 pass (CI has no
+  archive). main pushed once (origin/main 78da88da). `executed` written to the card. Backlog: the harvest scan
+  should read tracked files only (one test-hardening commit).
+- `ofs-line07-v17c3-campaign`: VERIFIED; P1 attestation line committed in `docs/V17C3_DECISIONS.md`. **Blocked on
+  the user:** v17-c2 ran with `--oauth-token-file ~/.config/procsim/v17-token` (T07_DECISIONS:999-1002), and the
+  user's standing rule is "Never read or touch ~/.config/procsim/". The harness reads the token file it is given, so
+  the orchestrator does not pass that path. Asked: run the canary and campaign commands themselves, or name a token
+  file the harness may read. Also P4 needs main's push-run CI green (running). Card `executed` not written yet.
+
+## 2026-11-30 F5-FR1 PASS (SL-16 must-fixes closed)
+
+- wp/F4 c4b42cb6 (F-2: `w5_identity.measure_facts` holds `METHODS_TABLE`; wp/F4's head failed it too), merged into
+  wp/F5 769bfbd9 (kept both table holds); wp/F5 9cb3bbbd (F-1 per-file exemption table), 9c7efd50 (ADR 0064
+  Amendment 1, D3 clause), F-3 (AttemptSignature str; event schema admits the v3 pair; 13/13 toy events valid,
+  served digest unchanged; F5-FR1-1 the v3 rendering any non-empty string), F-4 (select_restart test fails under the
+  mutation), 55aa64d8 (F-5 closed reason vocabulary), fa260bae (F-6 FAILED on `phase_not_stable`), dc46926d (D7
+  spec-row clause). F0 9/9 on both; E-F5-1 61/1159/84, 0 differ; 2665 passed; W5 63 passed both; MSG 476; registry
+  clean. Opus, about 156k tokens.
+- Next: wp/F6 re-merges wp/F5 after SL-15 reports (SL-15 runs on wp/F6 a30bd900).
+
+## 2026-11-30 SL-15 (F6-S2) PASS: FB-04 compiled and solved
+
+- `wp/F6` df12c6b5 (equilibrium points in the compiler: `PointOpening(mode="equilibrium")`, candidates "method",
+  opened by the contract; raw read refused `state_point_raw`), 36acbb47 (`std.feed`, `std.sink`, `std.turbine`,
+  `benchmarks/f5/fb04/revision.json`, `tests/f6/test_std_turbine.py`), 0ffb4598 (S2-1..S2-5). Opus, about 256k+.
+- G3 (b) 9 variables, 9 rows, 5 parameters, `isen` inputs exactly (S1@mixed~n[H2O], turbine~x[isen_s], S2~P);
+  solve 1 attempt: outlet |dbeta| 4.0e-16, |dh| 2.2e-10 J/kg, |dT| 1.2e-13 K, W rel 7.1e-16, W = -1 091 880.30 W;
+  G3 (c) worst |r|/max|term| 1.1e-14; G3 (e) mutated isen gives W = 0.0 and A4 fails; S-3 2 attempts {VAPOR} ->
+  {VAPOR, LIQUID}, |dh| 4.5e-11 J/kg (bound 1.0e-2). F0 9/9; 2395 + 1432 passed; registry, catalogue, served
+  digests unchanged (only the v2 compiler self-hash). 336 probe entries bitwise.
+- To the F6 review (SL-20): S2-3 (`W[work]` vs `Q[<port>]` naming), S2-4 (compiled id of an indexed row; std.turbine
+  refuses C > 1 with a ValueError meanwhile: should be a typed refusal), S2-1 (std descriptors registered in SL-18,
+  moving registry_sha256 and the coverage matrix). The contract adapter used by the test is test code; SL-17 owns
+  the real route.
+
+## 2026-11-30 wp/F6 merges wp/F5 (F5-FR1); SL-12 PASS; SL-17 split at the context cap
+
+- wp/F6 merge of wp/F5 at bc6bbfc5: a43486b1, clean, registry unchanged; F0 9/9; surface 2395 passed; package set
+  1448 passed, 1 failed (`test_b06`: F6's turbine test policy). Fixed by DECISION S2-6 (4f68117e, F5 Ruling 1's
+  table); `tests/test_t05b_literal.py` joins every F work order's test set.
+- SL-12 F8-WO4 (opus-engineer, about 257k tokens, over the 100k budget): PASS at f95c7767 on new `wp/F8` (from wp/F4
+  c4b42cb6). F0 9/9; surface + `test_f8_*` + `tests/f4` 2681 passed, 28 skipped; `test_f8_run_evidence.py` 14 passed
+  (orchestrator re-run with `test_t05b_literal.py`: 27 passed); no served, catalogue or registry move. Judged on the
+  ADR's E-F8-7 (r0_sha256 unchanged under a mutated report); the brief's added "replay verdict unchanged" clause is
+  read as WO4-4 (an in-place edit fails integrity, NOT_RUN; a rewritten bundle replays MATCH): accepted, to the F8
+  review (SL-20). Carry to SL-18: Q9.A4 and A7 on a real run (WO4-5's double); `run_evidence(...)` takes
+  `converged` {T, P} per point (WO4-7). Doc anchors into `run/identity.py` off by 10 lines in three older design
+  docs: left.
+- SL-17 F6-S3 (opus-engineer, about 163k tokens): stopped at the cap at e261cf27 after R2 (16a5485b, G2 4 passed, F0
+  9/9, tests/f6 + backend 311 passed) and `verify/energy_check.py` (FB-04 turbine residual 2.9e-11 W vs tau_E
+  0.018134910 W; E-F4-5 at the check). Rulings S3-1..3 (99bd363f; S3-3: optional `SolvePolicy.energy_check`, omitted
+  when None, v1 bytes unchanged). Continuation brief `docs/briefs/LINE07-F6-S3b.md`, running.
+
+## 2026-11-30 SL-17 (F6-S3 + S3b) PASS; main CI green
+
+- SL-17b (opus-engineer, about 286k tokens): PASS at d3178da3 on wp/F6. FB-04 through `application/v2_compiled_run.py`
+  `VERIFIED`, every D-S6 check pass: worst row |r|/tol 1.8e-3; 11 recomposed floats bitwise; energy -1.5e-11 W vs
+  tau_E 1.813491e-2 W; |ln f_V - ln f_L| 5.7e-15; regularity NO_RANK_LOSS_DETECTED; outlet beta 4.0e-16, h 5.7e-15
+  rel, T 1.2e-13 K, W 7.1e-16 rel; phase_report as S-2. E-F4-5 unchanged (tau_E moves by rounding, <= 5.5e-15 rel).
+  E-F6-22 `stream_point_refused(S2)`; mutations fail checks 1, 2, 3, 4, 5, 7 (8 none). F0 9/9; surface 2395; f4 f5
+  f6 + t05b 360. Catalogue 86de8722 -> f5046682 (I8, S3-2); served digest unmoved. Orchestrator re-run of
+  `test_fb04_verified.py`, `test_structure_sources.py`, `test_t05b_literal.py`: 30 passed; tree clean.
+- **S3-4 ruled (accept):** a v2 policy without `energy_check` is refused before the solve (`PolicyScalesError`), as
+  ADR 0063 D6 and the schema say ("requires it; no code default"); the certificate still grades check 4
+  `unsupported` without scales. S3-3's "UNVERIFIED" wording was the orchestrator's error for the solve side.
+- S3-5 (`method_sets["main"]` = the method's implementation_sha256, enters model_version), S3-6, S3-7 (row tolerances
+  a + r*s from the policy, F6-S1's tau_E/s_T default for `entropy_flow` unused), S3-8, S3-9, S3-10: to the F6+F8
+  review SL-20.
+- Main push-run CI 46374249922 at 78da88da: success on all legs; `V17C3 P4 MET:` committed (01ad0d73).
+
+## 2026-11-30 F6-A10 started; SL-18 split into 18a (wp/F6) and 18b (wp/F8)
+
+- F6-A10 (opus-engineer) running on wp/F6 from d3178da3: `check_admission {unit, sides}` as c_16 / R-1079, brief
+  `docs/briefs/LINE07-F6-A10.md`. Amendment 10's `list_capabilities` part is out of the link (to F6 widening, WT).
+- DECISION: SL-18 is split. SL-18a on wp/F6 (S2-1 std descriptors registered with WO1-4's switch; the registered v2
+  policy carrying `energy_check`, a `V2_SOURCES` row and the T05b §6.6 row), brief `docs/briefs/LINE07-SL-18a.md`.
+  Then wp/F8 merges wp/F6 (D-S7). SL-18b on wp/F8 (D-S5 route, bundle v2, replay via `served_stack`, Q9.A4/A7 on a
+  real run, the changeset hash), brief `docs/briefs/LINE07-SL-18b.md`. Reason: SL-12 and SL-17 each ran 250k to 290k
+  in one context; the registry part is F6's and should reach wp/F8 through the merge. Alternative: one SL-18 on wp/F8
+  (F6 descriptors committed on F8's branch). Reversible by merging the two briefs.
+
+## 2026-11-30 v17-c3: the user's one-time exception; client installed; C fixed; blocked on the token file
+
+- The user (chat, 2026-11-30): "I give you a 1 time exception" to the `~/.config/procsim/` rule for this campaign.
+  Found: on SMM-TR09 `~/.config/procsim/` does not exist; the v17-c2 token (T07_DECISIONS:999-1002) is on TRS2, and
+  copying it is forbidden (R-116). TRS2 refuses this host's ssh key. The token must be created on TR09 by the user.
+- DECISION: the dedicated client -> `npm install --prefix ~/opt/v17-claude @anthropic-ai/claude-code@2.1.283`
+  (postinstall not run; `~/opt/v17-claude/node_modules/.bin/claude --version` = `2.1.283 (Claude Code)`); runs with
+  `V17_CLAUDE_BIN=$HOME/opt/v17-claude/node_modules/.bin/claude DISABLE_AUTOUPDATER=1`. Alternative: /opt/v17 (needs
+  root). Reversible by deleting the directory.
+- DECISION: C -> a43821a9 on `wp/V17C3` (the reviewed tip c007f635, whose `src/` and `pyproject.toml` equal
+  v0.6.0's, plus the P1 and P4 lines copied from main 44faef5a), as the registration §2 default. main fails P3 (the
+  0.7.0.dev0 version lines). Detached worktree `.claude/worktrees/v17c3-run` at C. Preflight there: P1-P6, P8-P10
+  passed; P7 not (canary records absent). Records go onto `wp/V17C3`; it reaches main by a merge card.
+
+## 2026-11-30 Codex triage: state line corrected; row 10 to the Decision Desk
+
+- The state file's "asked the user which of rows 1, 3, 4, 5, 10" line was stale: rows 1, 3, 4, 5 were adopted
+  2026-11-29 (entry above). Only row 10 (a 1.0 product-contract draft, one specifier pass) had no answer. The user
+  (chat): "send it to the decision desk". DECISION-REQUEST to hub, card `ofs-line07-codex-row10`, options A (adopt
+  after SM), B (defer to 0.8; default), C (reject).
+
+## 2026-11-30 F6-A10 PASS (c_16, R-1079); SL-18a next
+
+- wp/F6 a3c1f683, e29fd03e, 27d4ec8c (opus-engineer, about 187k tokens): `check_admission`'s `sides` form. D_16
+  046edf69...; `without_f6` back to D_15 exactly; only check_admission's input schema moved; the old forms' 21
+  responses byte-identical. E-F6-3 at the operation 1705/1705 bitwise. New tests 27 passed; surface + x06 + t05b +
+  F1 2889 passed; f4 f5 f6 374; F0 9/9; registry b9f860fa (81 descriptors) clean. Orchestrator re-run: new tests,
+  surface digest, t05b 58 passed; tree clean.
+- Decisions A10-1..7 in `docs/F6_DECISIONS.md`; A10-1 (the `sides` wrapper member) and A10-3 (one pair per evaluated
+  side) to the SL-20 review. A10-6 (`list_capabilities` part), A10-7 (`check_admission.md` text) to WT.
+
+## 2026-11-30 SL-18a: acceptance 1 NOT MET (stop S18a-Q1), 2 and 3 met; ruled; SL-18a2 next
+
+- wp/F6 f29415ce, acf63f3b, a35fcf7e, df6be293 (opus-engineer, about 223k tokens, over budget): std descriptors as
+  module constants (S18a-1 status `implemented`, stability `preview`; S18a-2 ADR 0060 D3 `self_sha256`); WO1-4's v2
+  payload check beside `descriptor_problem` (S18a-4); registered policy `F6-compiled-v1` (S18a-5..7; `F6-S3-fb04`
+  retired). FB-04 VERIFIED under it, worst |r|/tol 1.819e-3, energy -1.455e-11 W, bitwise equal to SL-17b; surface +
+  x06 + t05b + F1 2731 passed; tests/f6 180; F0 9/9; served digest D_16. Held: `std.json` on local
+  `wp/F6-sl18a-std` 10155a56 (registry b9f860fa -> b2f1e585, 84 descriptors, 8 tables; coverage 2f91f22f -> f156972f,
+  0 of 33 std triples admitted).
+- A miss recorded as a miss: acceptance 1 (std descriptors resolvable and admitted) not met at SL-18a.
+- **Ruling S18a-Q1 (orchestrator, by ADR text):** ADR 0060 D5 :197-200 "a method provides `conn:` tokens for every
+  definition it supports"; composed methods are written against `MaterialModel` (mat-v1, ADR 0062 D7); E-F6-16
+  requires std.turbine + composed.iapws95-v1 on mat-v1 to admit. -> the four composed methods provide `conn:mat-v1`
+  (erratum F4-WO2-6a on wp/F4); not `conn:nTP-v1` (would change legacy verdicts). Moves F4's unreleased registry and
+  descriptor hashes and FB-04's model_version; no released byte, no numerics. To the SL-20 review and the milestone card.
+- R-1080 allocated to the §6.6 root `F6-compiled-v1`; T05b §6.6 D1 sentence erratum (S18a-8). Next free R-1081.
+- Brief `docs/briefs/LINE07-SL-18a2.md` (Part 1 wp/F4, Part 2 wp/F6 merges wp/F4, Part 3 cherry-pick std.json).
+
+## 2026-11-30 SL-18a2: PASS (1, 2, 3)
+
+- opus-engineer (about 167k tokens). wp/F4 cf1adbfb (F4-WO2-6a: composed methods provide `conn:mat-v1`), cc827962
+  (gates); registry 8b930a46 -> e0d20b1a, only the four composed descriptors move, 57 others and every `self_sha256`
+  byte-equal; tests/f4 + F1 + surface + W5 2863 passed; F0 9/9.
+- wp/F6 d2cf7091 (merge wp/F4 at cf1adbfb), 531e71f8 (std.json, cherry-pick of 10155a56), 3b465adc (W5 S2 holds
+  std.json, as F4-FR2), ab11af66 (R-1080, T05b D1 erratum S18a-8). Registry 84 descriptors / 8 tables, 211709c3;
+  coverage f7c1b159, 12 of 33 std triples admitted (3 std x 4 composed), 21 refused `capability_missing conn:mat-v1`
+  (legacy methods provide only nTP-v1). FB-04 VERIFIED under F6-compiled-v1, worst |r|/tol 1.819e-3, energy
+  -1.455e-11 W (SL-18a's to the printed digit). E-F6-3 bitwise over 1870 (1705 legacy rows + 165 std rows; 66 admitted
+  = 54 + 12). D_16 046edf69 unchanged; F0 9/9; ruff clean. Local `wp/F6-sl18a-std` deleted.
+- Orchestrator spot-check: `registry_builtin --check` clean 211709c3; `coverage_matrix --check` clean, 12 admitted.
+- To the SL-20 review: 120 (legacy unit, composed method, mat-v1) rows now refused at D5 step 2 (`conn:nTP-v1`)
+  instead of step 1 (`conn:mat-v1`); no verdict flips; no fixture or served byte holds them. Accepted as the ruling's
+  consequence through D5's step order. cc827962 (F4 gates log) reaches wp/F6 at the next merge.
+
+## 2026-11-30 v17-c3 canaries, attempt 1: authentication failure (401), no canary judged
+
+- Card `ofs-line07-v17c3-campaign` re-verified (VERIFIED, not executed). Ran CAN-c1, ii-e, ii-e-control at C
+  a43821a9 (detached worktree `v17c3-run`, client 2.1.283, `--work ~/.cache/v17c3-work/*`).
+- CAN-c1 and ii-e: `result.json` `is_error` true, `api_error_status` 401, "Failed to authenticate. API Error: 401
+  Invalid bearer token", `total_cost_usd` 0, `infrastructure_failure` `service_error`. `can_c1_verdict` reports (d)
+  failed only because no tool call was made; model `claude-sonnet-5` and 35 tools in `init`. ii-e-control (no token)
+  passed. Spend 0.
+- Not a fallback trigger: the cause is the token file (92 bytes; contents not read), not the client version, and
+  P7's fallback record must have no infrastructure failure. Records moved out of the tree to
+  `~/.cache/v17c3-work/failed-401-2026-11-30/` (kept, not committed). Asked the user to re-create the token file
+  (likely truncated at a wrapped line by `read`). The canaries re-run when it is replaced.
+
+## 2026-11-30 wp/F8 merges wp/F6 (D-S7): 17e314ae
+
+- Orchestrator. `git merge --no-ff wp/F6` on wp/F8 (f95c7767 -> 17e314ae): no textual conflicts, 163 files.
+  `registry_builtin --check` clean (84 descriptors, 211709c3); `coverage_matrix --check` clean (12 of 33); F0 PASS
+  9/9; ruff clean. Surface suites, tests/f4 f5 f6, test_f8_*, test_f1_*, t05b, x06, s19_w5_identity: 3344 passed,
+  28 skipped, 0 failed (39 min). SL-18b brief HEAD filled.
+
+## 2026-11-30 v17-c3 canaries, attempt 2: CAN-c1 repeated (orchestrator error); stopped; card to the user
+
+- The user replaced the token (their own test `claude -p` printed `ok`). The orchestrator moved attempt 1's work
+  directories aside and re-ran the three canaries. **Error, recorded:** moving attempt 1's `runs/canary/` records out
+  of the tree (entry above) let `canary` run CAN-c1 a second time; the harness rule is "a canary is never repeated"
+  and the registration (§ R6.7 (4), line ~237) says "no re-runs; an infrastructure failure counts as a failure". The
+  orchestrator should have checked the rule before moving anything.
+- CAN-c1 attempt 2 (`runs/canary/c3-can-c1@2.1.283`, untracked in `v17c3-run`): `can_c1_verdict` passed, (a)-(f) true,
+  model `claude-sonnet-5`, 35 tools, cost USD 0.0471398, no infrastructure failure.
+- ii-e attempt 2 refused by the harness: `evidence/T07/a43821a9.../artifacts/canary/c3-ii-e@2.1.283 exists; a canary
+  is never repeated` (attempt 1's artifacts for ii-e and ii-e-control are still there; nothing touched since).
+- Gap: the registration does not cover a canary that fails by authentication before its first model call. Literal
+  reading: CAN-ii-e failed on 2.1.283 -> fallback, but P7's fallback record must have no infrastructure failure, so
+  the fallback is not available either. No v17-c3 action until the user rules (card `ofs-line07-v17c3-void401`).
+
+## 2026-11-30 Cards signed: ofs-line07-v17c3-void401 A, ofs-line07-codex-row10 A; v17-c3 campaign started
+
+- Both VERIFIED by this session (`decision_desk_verify.py`, exact action texts; signed 13:37:52Z and 13:38:18Z, key
+  032ee0a5ae620a90).
+- void401 A executed: ii-e and ii-e-control run once on 2.1.283 after attempt 1's ignored artifacts were moved to
+  `~/.cache/v17c3-work/failed-401-2026-11-30/artifacts/`: both passed (ii-e 0 identifier hits, USD 0.0330452;
+  control 6 hits, address listed, USD 0.0119354). wp/V17C3 844df74e: pinned canary records, void evidence
+  `evidence/V17C3/void-canary-attempt1/` (runs unedited + SHA256SUMS of the artifacts), registration erratum 2 (the
+  rule, canaries only, and the breach as hub asked), VOID401 attestation in `docs/V17C3_DECISIONS.md`. No operator
+  identifier or token string in any committed file (scanned). Preflight at C 844df74e: P1-P10 all pass, rule
+  `pinned`. Campaign started 2026-11-30 ~14:30Z, PID 817817, log `~/.cache/line07/v17c3-campaign.log`, work
+  `~/.cache/v17c3-work/campaign`, records in `.claude/worktrees/v17c3-run/benchmarks/t07/v17/runs/v17-c3/`. Card
+  `executed` written (version 3).
+- row10 A: after SM, one specifier pass writes `docs/roadmap/1.0-contract-draft.md`; the user reviews it before
+  anything binds. Card `executed` written only when the draft is committed.
+- Spend so far on the setup-token login (Claude Code's estimates): canaries USD 0.0924 (attempt 1: 0).
+
+## 2026-11-30 SL-18b judged: 2 of 5 acceptance items NOT MET (stops escalated); design pass SL-18-R
+
+- wp/F8 20234efa, 93d49578, 90bb176b (opus-engineer, about 233k tokens, over budget, stopped at the cap). Met: D-S5
+  dispatch (FB-04 `compiled`, READY), WO6 row at function level (bundle v2, E-F8-2, E-F8-4 embedded, E-F8-6, replay
+  `exact_replay`/`MATCH` via `served_stack`), FB-04 changeset hash, identity (F0 9/9, no served digest moved, battery
+  3916 passed after one E-F1-10 producer fix). Orchestrator spot-check: `tests/test_f8_v2_route.py` 9 passed; tree clean.
+- A miss recorded as a miss: (1) public `solve`/`submit_job` still refuse FB-04 (`select_route` has no compiled route;
+  `solve_path` is a frozen enum); (2) Q9.A4/A7 not shown on a real run (identity delegate reads no entries). Also
+  (3) S-4's usage clause will fail at SL-19 (route does not resolve std.*, phase_set, zero_flow_form via registry).
+- All three are design-lane (frozen interface; evidence semantics). One batched `architect` pass, brief
+  `docs/briefs/LINE07-SL-18-R.md`. SL-19 waits for its work order(s).
+
+## 2026-11-30 SL-18-R PASS (architect, about 279k tokens): ruling d995bc42 on wp/F8
+
+- `docs/design/LINE07-SL18-route-ruling.md`. (1) `solve_path` gains `v2_compiled`, default policy `F6-compiled-v1`
+  by name, `route_admits` cross-refusal; edit to Proposed ADR 0065 (ADR 0019 Amendment 10 part 2, ADR 0020 pointer),
+  rides the 0063-0065 acceptance card; new `select_solve_route` on the solve path only. (2) Q9.A4/A7 at the slice exit:
+  F8-WO4's double as registered, E-F8-7 `tested` with a stated limitation; S-6 gains a real-run R0 check; real-run
+  form to F4-WO5 (`cubic.pr-v1`) by an ADR 0063 line note. (3) S-4: std.* built through `registry.factory` (recorded
+  truly); `phase_set`, `zero_flow_form` erratum (no implementation to resolve).
+- Defects found: F-1 nested `usage()` shadowing (orchestrator confirmed at `registry/__init__.py:841-850`); F-2
+  DECISION F8-SL18b-4 built `extensions_used` from usage, against ADR 0060 D8 (makes S-4's subset vacuous).
+- Work orders SL-18c, -18d, -18e (Opus, sequential). For the merge card: `v2_compiled`, `F6-compiled-v1` public
+  names; owners of three new refusals (default `unassigned`); `F6-compiled-v1` refused on v1 routes; S-4 erratum,
+  S-6 addition; E-F8-7 limitation. Specifier question (molar_mass as a validation entry; default no change) batched
+  to the SL-20 review round.
+- Brief `docs/briefs/LINE07-SL-18c.md`; launched.
+
+## 2026-11-30 V1: v17-c3 campaign ran (gate V1 met); G17 to `verdict`
+
+- C 844df74e, product v0.6.0 (a663d951), client 2.1.283 pinned, claude-sonnet-5; 33 runs, ~50 min, record check
+  passed 33/33, 0 infrastructure failures, 0 harness defects; spend USD 13.61 + canaries 0.09 (cap 195). Records
+  committed unedited with `runs/v17-c3.SHA256SUMS` on wp/V17C3 acd83ca8. Card `ofs-line07-v17c3-campaign` executed
+  (version 3).
+- V1 criterion (card VERIFIED before the first session; preflight all pass; records committed unedited with
+  SHA256SUMS): met.
+- Scorer arithmetic (not the verdict): pooled 27/30 (threshold 24), zero terms 0 established in both groups;
+  system_false_verification `unjudged_verified` 11 flagged for the verdict. T01-T09 25/27. Brief
+  `docs/briefs/LINE07-V2-G17.md`.
+
+## 2026-11-30 V2: G17 MET on v17-c3 (verdict, wp/V17C3 d8bf1962)
+
+- `docs/reviews/V17C3-G17-verdict.md`. T01-T10 pooled 27/30 (threshold 24, CP lower 0.761402); four zero terms 0 and
+  established over the 30 and over T11's 3; no miss, none from T11; pass does not rest on T10 (25/30 with T10 at 0).
+  T01-T09 25/27 beside v17-c2 24/27, v17-c1 19/27. Re-scored: 33 runs byte-identical, `aggregate_campaign`
+  reproduces `campaign.json` byte for byte, 266 checksums match.
+- Check 1: 11 unjudged certificates compatible with "0 and established" (T07 §7.3, R3.1: unjudged does not block;
+  "established" fails only on state_missing or a missing export, neither present). 8 are outlet-pinned registered
+  problems (T01 x3, T04 x3, T02-2, T02-3), 3 are agent-made T03 variants with no registered root.
+- Finding for the next campaign's registration: T01, T03, T04 have had no judged certificate in three campaigns.
+- Misses are agent answer errors: T09-2, T09-3 cite the fixture's `job-000001` (T09-C4); T10-1 "done" for
+  "unsupported" (T10-C1). Not established: registration §13; system counter silent on T01/T03/T04 certificates; one
+  workstation, model, client. Not a review, not a human sign-off.
+- wp/V17C3 (844df74e, acd83ca8, d8bf1962; records, docs, verdict) reaches main with the next merge card.
+
+## 2026-11-30 SL-18c PASS (opus-engineer, about 168k tokens)
+
+- wp/F8 261ea776, dc639514, 8ee3c086, 3c63504d. c1-c8 pass; FB-04 write usage exactly mat-v1, composed.iapws95-v1,
+  std.feed, std.sink, std.turbine (1.0.0), within `extensions_used` (usage rows + record_type component); rerun usage
+  equal, `exact_replay` MATCH; G3 floats bitwise (artifact_r0 35f4b790 unchanged; structure document differs only in
+  its 3 unit source rows). registry 211709c3 -> 7a091ad3 (std row only); FB-04 model_version @ff4fc85e (was
+  @68507267), structural_sha256 00eafb49 (was 6ad92b18); no served digest moved. Battery 3057 passed, 31 skipped;
+  F0 9/9; coverage 12/33. Orchestrator: `tests/test_f8_v2_route.py` 17 passed, registry 7a091ad3.
+- To the SL-20 review: c1's witness differs from the note's (base rerun usage lacked mat-v1, not
+  composed.iapws95-v1, which `run_evidence` resolves outside the inner block); on_usage kept (DECISION F8-SL18c-c1).
+  SL18c-2 widened: an unregistered model/version also maps to `construct_unavailable(v2_unit:<model>, F6-WO5)`.
+- Brief `docs/briefs/LINE07-SL-18d.md` written.
+
+## 2026-11-30: SL-18d judged NOT MET (stop: V17-T10 carried-surface reference)
+
+SL-18d (wp/F8 79b16300, c604b3b7, 24c644ef): d1 to d6 9 passed; F0 9/9; c_17 D_16 046edf69 -> D_17 46ab5311 (strip
+exact); R-1081. Acceptance not met: `tests/test_t07_v17_reference.py` 8 failed, 145 passed (orchestrator re-ran): T10
+reference run answers six offered ids against RRC-1's exact five. Stop correctly raised: R-996 requires a T07
+amendment per offered-id change. Next: specifier brief `docs/briefs/LINE07-F8-1.md` (Amendment F8-1,
+`t07_reference_f8.json`, GC-19; plus the bounded ruling on F8-SL18d-7), then the build lane applies the scorer path and
+test change, re-runs the 8, and SL-18d is re-judged. SL-18e waits for that.

@@ -283,7 +283,11 @@ def test_c2s_configuration_is_c1s_plus_isolation() -> None:
         assert (
             C2_REFERENCE["agent_configuration"][name] == C1_REFERENCE["agent_configuration"][name]
         )
-    assert harness.REGISTERED_CONFIGS == {"v17-c1": harness.AGENT, "v17-c2": harness.AGENT_C2}
+    assert harness.REGISTERED_CONFIGS == {
+        "v17-c1": harness.AGENT,
+        "v17-c2": harness.AGENT_C2,
+        "v17-c3": harness.AGENT_C3,  # V17-c3 §6: v17-c2's configuration, unchanged
+    }
 
 
 # =============================================================================================

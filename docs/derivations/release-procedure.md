@@ -451,7 +451,9 @@ whose gates are all unclaimed is left out of `rc_steps` by the line file and is 
    `rc-ensemble`. Checks `a46.*`, `a47.no_verified_outside_s3`, `a34.ensemble_certificates`. Gates: V20. RP.S11.
 7. **Adversarial, invalid-structure and reference subsets** (T08.A47, A48). Local; CI `rc-steps` on both legs. Checks
    `a47.T06.*`, `a48.T06.*`. Gates: V16, V20. RP.S11.
-8. **The surface chain and G16-b 40 of 40** (alpha §5.3; §4.4 here). Local; CI `rc-steps` on both legs. Checks
+8. **The surface chain and G16-b, the carried-surface document's tasks times its `reference_clients`, all clean**
+   (40 of 40 under the rrc and c2 documents; 55 of 55 under `t07_reference_c3.json`, T11 and `mcp-http` added, from
+   0.7.0 on; `reference.expected_runs()`) (alpha §5.3; §4.4 here). Local; CI `rc-steps` on both legs. Checks
    `a37.*`, `a16.g16b_records_attributable`. Gates: V13, V17. RP.S11, RP.S14.
 9. **The [A10] inventory** (T08.A30; MR-12) over the default install and `server`. Its workload imports every module
    except the registered `nlp`-extra modules, which must fail on cyipopt or pyomo and are recorded (M07 §24.1 [A7],

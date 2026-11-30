@@ -882,3 +882,35 @@ def test_f8_routes_surface_move_decomposes_onto_f6s(mcp: ModuleType) -> None:
     assert route["enum"] == [*PRE_F8_ROUTES, F8_ROUTE] and prior["enum"] == list(PRE_F8_ROUTES)
     assert route["description"] == prior["description"] + F8_ROUTE_SENTENCE
     assert json.dumps(served).count(F8_ROUTE) == 2  # the enum value and the sentence
+
+
+def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:
+    """V17-c3 A26 (registration §4's byte rule): 110,989 bytes for the 35 tools served at C;
+    28,901 for `v17-c2`'s 17 tools as it served them (the strip chain of
+    `test_restoring_the_two_files_reproduces_v17_c2s_digest`, whose digest is `6d13e13d…`);
+    70,321 for the same 17 names as served at C."""
+    from benchmarks.t07.v17 import c3_checks
+
+    served = _before_f5(mcp)  # C is F8's 0.6 list; the 0.7 layers postdate it
+    assert len(served) == 35 and _digest(served) == F8_SERVED_SHA256
+    assert c3_checks.tool_list_bytes(served) == 110_989
+    texts = {
+        OPERATIONS[name].mcp_tool: (V17_C2_TEXTS / f"{name}.md").read_text("utf-8")
+        for name in CHANGED
+    }
+    stripped = _without_a3_2(
+        without_m02(
+            without_m04(
+                without_msg(without_x02(without_opt(without_st(without_x04(_before_f1(mcp))))))
+            )
+        )
+    )
+    for tool in stripped:
+        tool["description"] = texts.get(tool["name"], tool["description"])
+    assert _digest(stripped) == _v17_c2_digest()
+    assert len(stripped) == 17 and c3_checks.tool_list_bytes(stripped) == 28_901
+    names = {tool["name"] for tool in stripped}
+    assert c3_checks.tool_list_bytes([t for t in served if t["name"] in names]) == 70_321
+    # The control: one description changed by a byte moves the count.
+    changed = [{**tool, "description": tool["description"] + "x"} for tool in served[:1]]
+    assert c3_checks.tool_list_bytes(changed + served[1:]) == 110_990

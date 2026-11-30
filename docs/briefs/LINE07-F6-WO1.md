@@ -9,7 +9,7 @@ tag or workflow dispatch. Budget about 150k context: at the cap commit what is c
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/f6`, branch `wp/F6` from main (FILL: base commit).
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/f6`, branch `wp/F6` from main (base 64fa9c19; SL-03 of `docs/derivations/LINE07-slice.md`).
 Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src` (add `:scripts` where needed);
 pytest-xdist is not installed (no `-n`).
 
@@ -18,7 +18,7 @@ pytest-xdist is not installed (no `-n`).
 ADR 0065 (`docs/adr/0065-F6-unit-model-framework.md`; read by section, `grep -n '^#'`) "## Work orders" row 1
 (line 499): `src/openflowsheet/units_v2/{__init__,types,manifest}.py` (D1, the protocol and its types; D2's validation
 rules); `schemas/model-manifest-v2.schema.json` and `schemas/unit-declaration.schema.json` (D2, closed objects; D3 for
-the declaration's members, without the v2-compiled fingerprint's computation, which is WO4); the unit-owned variable
+the declaration's members, without the v2-compiled fingerprint's computation, which is F6-S1 (LINE07-slice)); the unit-owned variable
 and parameter id fields of D4 appended to `src/openflowsheet/material/vid.py` (ADR 0062 D7 field table,
 `docs/adr/0062-F2-material-model.md:188`; `vid.py:15-19` says these come by amendment; `CONNECTION_FIELDS` :49,
 `POINT_FIELDS` :51) and to the generator `tests/f2/vid_parse.py`; F1 payload schemas for `unit_model` v2,

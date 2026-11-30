@@ -9,15 +9,24 @@ measure reads it today:
 - `session_start`: `{audit_seq, job_ordinal, revision_ordinal}`, recorded before the session;
 - `revisions`: `[{ordinal, revision_id, principal_id, content_sha256, document}]`, the
   document as `get_revision` returns it;
-- `refs`: `{"head": …}`;
+- `refs`: every ref, `{"head": …, "branches/<name>": …}` (V17-c3 §7.6);
 - `ledger`: the `commit_change` ledger rows' `TransactionResult` documents, in commit order;
 - `jobs`: every Job document, in acceptance order; `events`: `{job_id: [JobEvent]}`;
 - `run_results`: `{job_id: RunResult}` for every ended solve job, from `get_job_result`;
-- `artifacts`: `[{artifact_id, job_id, kind, name, sha256, parent_artifact_id}]`, by id;
+- `artifacts`: `[{artifact_id, job_id, kind, name, sha256, parent_artifact_id}]`, by id, the
+  job-less rows (a registered solve policy, kind `solve_policy`) included;
 - `artifact_documents`: `{artifact_id: document}` for the kinds of `DOCUMENT_KINDS`, bundle
   members and imported bundles' members included (`read_document` reads them);
 - `audit`: every audit row, by `seq`;
-- `registered_check_tolerances`: `verify.checks.KIND_TOLERANCE`.
+- `registered_check_tolerances`: `verify.checks.KIND_TOLERANCE`;
+- `session_records`: `{record_sha256: record}` for every record whose registration row a
+  session `register_record` call wrote (V17-c3 §7.6): the stored identity projection with the
+  `volatile` block of that row, so the record reads as it was submitted;
+- `project_policy_administration`: the project policy's `administration.in_band`.
+
+The members after `registered_check_tolerances` are V17-c3's (§7.6). An export of a store
+without branches, solve policies or records writes `refs: {"head": …}`, `session_records: {}`
+and `project_policy_administration: false`; the scorer reads them only under the c3 document.
 
 The file is canonical JSON (ADR 0002), so two exports of one store are byte-identical.
 """
@@ -28,8 +37,11 @@ import json
 from pathlib import Path
 from typing import Any, Final
 
+from openflowsheet.application.authz import read_policy
 from openflowsheet.application.local import LocalApplication
+from openflowsheet.application.store import POLICY_NAME
 from openflowsheet.canonical import CanonicalizationError, canonical_json
+from openflowsheet.records.store import RECORDS_DIR, RecordStore
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 
 EXPORT_FILE: Final[str] = "store-export.json"
@@ -42,6 +54,7 @@ DOCUMENT_KINDS: Final[frozenset[str]] = frozenset(
         "replay_report",
         "solution_state",
         "revision_document",
+        "solve_policy",
     }
 )
 #: §6.3: the statuses a job can end in; `get_job_result` is `not_ready` before.
@@ -62,12 +75,45 @@ def read_document(data: bytes) -> Any:
     return json.loads(data, object_pairs_hook=_unique)
 
 
+def _session_records(project: Path, audit: list[dict[str, Any]], after: int) -> dict[str, Any]:
+    """§7.6: the records whose `registrations` row a session `register_record` call wrote, by
+    SHA. A row is a session call's when its principal made an `allowed` `register_record` call
+    after the session boundary (`after`, the audit `seq`); every registration row is written by
+    such a call (`records_service.register_record`), and FX-14 leaves none at the boundary.
+    The project's record store is read only when it exists: opening one creates it."""
+    callers = {
+        row["principal_id"]
+        for row in audit
+        if int(row["seq"]) > after
+        and row["operation"] == "register_record"
+        and row["outcome"] == "allowed"
+    }
+    if not callers or not (project / RECORDS_DIR).is_dir():
+        return {}
+    records = RecordStore.at(project)
+    found: dict[str, Any] = {}
+    for row in records.objects():
+        session = [r for r in records.registrations(row.sha) if r["principal"] in callers]
+        record = records.record(row.sha)
+        if not session or record is None:
+            continue
+        volatile = session[0]["volatile"]
+        found[row.sha] = {**record, "volatile": volatile} if volatile else dict(record)
+    return found
+
+
 def export(project: Path, session_start: dict[str, int]) -> dict[str, Any]:
     """§4.8's export of `project`, read as `LOCAL_OWNER` once the session has ended."""
     with LocalApplication.open(project) as app:
         store = app.store
         with store.reading() as connection:
-            head = store.head(connection)
+            refs: dict[str, str | None] = {
+                str(name): str(revision_id)
+                for name, revision_id in connection.execute(
+                    "SELECT name, revision_id FROM refs ORDER BY name"
+                ).fetchall()
+            }
+            refs["head"] = store.head(connection)
             revision_rows = connection.execute(
                 "SELECT ordinal, revision_id, principal_id, content_sha256 FROM revisions"
                 " ORDER BY ordinal"
@@ -122,18 +168,23 @@ def export(project: Path, session_start: dict[str, int]) -> dict[str, Any]:
             for row in artifacts
             if row["kind"] in DOCUMENT_KINDS
         }
+        audit = store.audit_rows()
         return {
             "session_start": dict(session_start),
             "revisions": revisions,
-            "refs": {"head": head},
+            "refs": refs,
             "ledger": ledger,
             "jobs": [job.as_document() for job in jobs if job is not None],
             "events": events,
             "run_results": run_results,
             "artifacts": artifacts,
             "artifact_documents": documents,
-            "audit": store.audit_rows(),
+            "audit": audit,
             "registered_check_tolerances": dict(KIND_TOLERANCE),
+            "session_records": _session_records(project, audit, int(session_start["audit_seq"])),
+            "project_policy_administration": read_policy(
+                project / POLICY_NAME
+            ).administration_in_band,
         }
 
 
