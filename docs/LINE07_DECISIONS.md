@@ -468,3 +468,19 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
 - A miss caught by review, as designed: SL-08's acceptance tested one amount only. Fix round brief
   `docs/briefs/LINE07-F4-FR1.md` (opus-engineer). ADR 0063 is Proposed: the amendments appear on the milestone's
   acceptance card. wp/F5 merged wp/F4 at 1e1242a2 and will re-merge after FR1.
+
+## 2026-11-30 SL-06 (F6-WO2) PASS with one carry
+
+- `wp/F6` e8cad239..c8de1a74 (opus-engineer, about 204k tokens): E-F6-3 1085 single-side verdicts bitwise equal to
+  ADR 0060 D5's (31x7x5) and 1760 with a probe package; two-side probe per side and refusal naming the side;
+  `semantic_role_mismatch` triggered; `coverage_matrix.py --write/--check` clean (0 native triples until WO5;
+  mutation control); 18 roles in `units.json`, `registry_sha256` 1b7db34e -> 03c38a48; catalogue 430780d5 ->
+  456ec59c re-pinned in two fixtures; F0 9/9; served digests unchanged. Orchestrator re-run of the surface suites at
+  the head: 2387 passed, 28 skipped, 0 failed. Decisions WO2-1..4 to the F6 review (SL-20). Found: WO1 fixture
+  `exchanger-two-sides.json` uses `prop:h_mass` (invalid token space; refused once WO1-4 wires the check).
+- Carry (its correct stop): Amendment 10's `check_admission {unit, sides}` request form moves the served list.
+  DECISION: after `wp/F6` merges `wp/F5` (the slice's plan, after SL-13/14), as link c_16 / R-1079 on top of F5's
+  c_14, c_15. Needed by S-1 (SL-18). Alternative: now on wp/F6 and re-base at the merge (renumbering). Reversible.
+- Catalogue and registry merges ahead: F4 (methods.json, catalogue 4494240e), F5 (phase.json), F6 (units.json,
+  catalogue 456ec59c) each moved the same pins from main's values; every branch merge regenerates them by the
+  committed generators.
