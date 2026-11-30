@@ -668,3 +668,20 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   9/9, tests/f6 + backend 311 passed) and `verify/energy_check.py` (FB-04 turbine residual 2.9e-11 W vs tau_E
   0.018134910 W; E-F4-5 at the check). Rulings S3-1..3 (99bd363f; S3-3: optional `SolvePolicy.energy_check`, omitted
   when None, v1 bytes unchanged). Continuation brief `docs/briefs/LINE07-F6-S3b.md`, running.
+
+## 2026-11-30 SL-17 (F6-S3 + S3b) PASS; main CI green
+
+- SL-17b (opus-engineer, about 286k tokens): PASS at d3178da3 on wp/F6. FB-04 through `application/v2_compiled_run.py`
+  `VERIFIED`, every D-S6 check pass: worst row |r|/tol 1.8e-3; 11 recomposed floats bitwise; energy -1.5e-11 W vs
+  tau_E 1.813491e-2 W; |ln f_V - ln f_L| 5.7e-15; regularity NO_RANK_LOSS_DETECTED; outlet beta 4.0e-16, h 5.7e-15
+  rel, T 1.2e-13 K, W 7.1e-16 rel; phase_report as S-2. E-F4-5 unchanged (tau_E moves by rounding, <= 5.5e-15 rel).
+  E-F6-22 `stream_point_refused(S2)`; mutations fail checks 1, 2, 3, 4, 5, 7 (8 none). F0 9/9; surface 2395; f4 f5
+  f6 + t05b 360. Catalogue 86de8722 -> f5046682 (I8, S3-2); served digest unmoved. Orchestrator re-run of
+  `test_fb04_verified.py`, `test_structure_sources.py`, `test_t05b_literal.py`: 30 passed; tree clean.
+- **S3-4 ruled (accept):** a v2 policy without `energy_check` is refused before the solve (`PolicyScalesError`), as
+  ADR 0063 D6 and the schema say ("requires it; no code default"); the certificate still grades check 4
+  `unsupported` without scales. S3-3's "UNVERIFIED" wording was the orchestrator's error for the solve side.
+- S3-5 (`method_sets["main"]` = the method's implementation_sha256, enters model_version), S3-6, S3-7 (row tolerances
+  a + r*s from the policy, F6-S1's tau_E/s_T default for `entropy_flow` unused), S3-8, S3-9, S3-10: to the F6+F8
+  review SL-20.
+- Main push-run CI 46374249922 at 78da88da: success on all legs; `V17C3 P4 MET:` committed (01ad0d73).

@@ -46,17 +46,20 @@ Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 ->
 X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
 with F8), one per package at its widening end.
 
-## Next action (2026-11-30, SL-17b running)
+## Next action (2026-11-30, after SL-17)
 
-1. Slice (`docs/derivations/LINE07-slice.md` §4). PASS: SL-01..08, 10, 11, 12, 13, 14, 15a, 15; reviews SL-09 (F4,
-   closed by F4-FR1) and SL-16 (F5, closed by F5-FR1). Heads: wp/F8 f95c7767 (SL-12), wp/F6 99bd363f + SL-17b.
-   **Running (1 agent):** SL-17b F6-S3 continuation (opus-engineer, worktree f6 from 99bd363f, brief
-   `docs/briefs/LINE07-F6-S3b.md`; first commit S3-3). On its report: judge on the brief's acceptance; `git status`
-   in f6. If it stops at the cap again, a fresh engineer continues from `docs/F6_DECISIONS.md`'s handoff.
-   **Then:** (c) the Amendment 10 `check_admission` sides form as c_16 / R-1079 (ruling in LINE07_DECISIONS
-   "wp/F6 merges wp/F5 (73538cb8)"), before SL-18; (d) wp/F8 merges wp/F6 after SL-17 (D-S7); SL-18 E2E public route
-   (registers std descriptors, S2-1; registered v2 policy via `V2_SOURCES` pattern, S2-6), SL-19, SL-20 F6+F8
-   review (open points: S15a-4..6, S2-3, S2-4, WO2-1..4, WO1 fixture `prop:h_mass`), SL-21 close-out, SX, SM.
+1. Slice (`docs/derivations/LINE07-slice.md` §4). PASS: SL-01..08, 10..15, 15a, 17; reviews SL-09 (F4, closed by
+   F4-FR1) and SL-16 (F5, closed by F5-FR1). No agent running. Heads: wp/F4 c4b42cb6, wp/F5 bc6bbfc5, wp/F6 d3178da3,
+   wp/F8 f95c7767 (from wp/F4). Worktrees f4 f5 f6 f8 under `.claude/worktrees/`.
+   **Next, in order:** (a) Amendment 10's `check_admission {unit, sides}` request form on wp/F6 as surface link c_16 /
+   R-1079 (ruling in LINE07_DECISIONS "wp/F6 merges wp/F5 (73538cb8)", lines ~517-528; pattern: c_15 / R-1078 on wp/F5,
+   LINE07_DECISIONS "wp/F5 merges wp/F4; link c_15", brief `docs/briefs/LINE07-F5-mergeF4.md`); write brief
+   `docs/briefs/LINE07-F6-A10.md` (Opus: served surface). (b) wp/F8 merges wp/F6 (D-S7; expect registry-table and
+   `run/` conflicts; run F0, surface, tests/f4 f5 f6, test_f8_*, t05b). (c) SL-18 F8-WO6 + public route on wp/F8
+   (slice §4 row SL-18 and paragraph ~line 207): registers std descriptors (S2-1), a registered v2 policy via the
+   `V2_SOURCES` pattern (S2-6) carrying `energy_check` (S3-4), wires `run/evidence.run_evidence(...)` (SL-12, WO4-7
+   `converged` {T,P}), Q9.A4/A7 on a real run (WO4-5). Then SL-19, SL-20 F6+F8 review (open points: S15a-4..6, S2-3,
+   S2-4, S3-5..10, WO2-1..4, WO4-4, WO1 fixture `prop:h_mass`), SL-21 close-out, SX, SM.
    Every F work order's test set includes `tests/test_t05b_literal.py` (S2-6).
    Allocated: R-1077 c_14, R-1078 c_15 (wp/F5), R-1079 c_16 (reserved, Amendment 10), next free R-1080.
 2. Main CI 46374249922 at 78da88da green (all legs); `V17C3 P4 MET:` committed in `docs/V17C3_DECISIONS.md`.
