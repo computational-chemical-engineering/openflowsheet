@@ -985,3 +985,22 @@ exit); accepted, wording to backlog. **Found:** `test_v03_semantic_roles::test_a
 and wp/F8 (F6's ADR 0065 D15 code names `semantic_role` in 7 files against A31 (a)); a design conflict, to SL-20 as
 ruling 1, must be closed before any push. SL19-5 (project records do not validate on the public route) to SL-20.
 Next: `reviewer` on `docs/briefs/LINE07-SL-20.md`.
+
+## 2026-11-30: SL-20 review: yes after must-fixes; fix round FR1, then FR2
+
+reviewer on wp/F8, `docs/reviews/F6F8-slice-review.md` (0d16b5c0, about 286k tokens). Must-fix: F-1 A31 (a) restated
+(ADR 0065 D15 right; line text given); F-2 `_unbuilt` admits `phase_assertion`, `references`, `sections` that the v2
+route ignores (measured: LIQUID-only assertion on the two-phase outlet ends VERIFIED); F-3 `eta = 1.5` VERIFIED (no
+efficiency bound in v2 `unit_checks`); F-4 untyped ends (feed at 200 K `DomainError`; turbine at 1 Pa
+`render_phase_set(())`); F-5 shipping the s05 water record needs the user's ship sign-off (merge card; A26 (a)
+restated text given). Rulings 1 to 6 adopted; SL19-5 acceptable with an S-6 erratum and an F8 manifest limitation,
+owner F4 in 0.7 before REL070.
+DECISION (orchestrator): F-6 -> adopt the reviewer's recommendation (amend Proposed ADR 0065 D3: `semantic_role`,
+`notes`, `description` of instances and connections and `sections` bodies leave the v2 configuration hash; one FB-04
+`model_version` move, registered). Alternative: restate ADR 0054's identity line for v2. Reversible by: reverting
+FR2's isolated commit before the acceptance card. On the acceptance card.
+DECISION (orchestrator): F-7 -> adopt (step 4 refuses on `v2_compiled` a policy member the route does not apply when
+it differs from `F6_COMPILED_V1`'s value, `policy_unsupported_on_route`, detail naming the member). Alternative:
+admit and list as a limitation. Reversible by: reverting FR2's commit. On the acceptance card.
+Carry: S15a-6 and S2-3 to F6-WO5/WO7; S2-4 row id with F-8's coupling to F5-WO2 (before 0.7.0); S15a-5 line note
+to WT. Next: `opus-engineer` on `docs/briefs/LINE07-F6F8-FR1.md`; then FR2 (F-6, F-7).

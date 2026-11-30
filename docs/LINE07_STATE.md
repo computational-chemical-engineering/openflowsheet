@@ -27,8 +27,8 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   document. Register next free R-1083. Surface links up to c_17 (D_17 46ab5311).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
 - SL-18e NOT MET on G11 only (wp/F8 b1d4a2e4; LINE07_DECISIONS 2026-11-30). Ruling SL-18-R2 a3304391; SL-18f PASS 44c622a1; SL-19 + SL-19b PASS at 1e34b7b1 (slice_e2e 8/8).
-  **Running:** `reviewer` on `docs/briefs/LINE07-SL-20.md` (writes `docs/reviews/F6F8-slice-review.md` on wp/F8).
-  Known: `test_v03_semantic_roles::test_a31_a` fails on wp/F6, wp/F8 (SL-20 ruling 1); close before any push. If this session dies, check
+  SL-20 review 0d16b5c0: yes after must-fixes. **Running:** `opus-engineer` on `docs/briefs/LINE07-F6F8-FR1.md`.
+  Known until FR1 lands: `test_v03_semantic_roles::test_a31_a` fails on wp/F6, wp/F8; close before any push. If this session dies, check
   `git -C .claude/worktrees/f8 log` and `docs/F8_DECISIONS.md` for its commits before relaunching.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
@@ -56,7 +56,8 @@ with F8), one per package at its widening end.
 
 ## Next action (2026-11-30, after SL-18d PASS)
 
-1. **Read SL-20's review**, brief the fix round (must-fixes, ruling 1's A31 change), then SL-21, SX; review
+1. **Judge FR1**, then write and launch FR2 (F-6 D3 amendment + model_version move registered, F-7 step-4
+   refusal, ruling 1 (c)'s model_version clause), then SL-21 (manifest limitation SL19-5), SX; review
    (reviewer, wp/F6 and wp/F8), SL-21, SX; merge card adds route-ruling §12.9's items with HEAD 57facc1a stated in the launch prompt (the
    brief leaves the head to the launch). Before launch, add to the brief's acceptance: (i) the F8-1-2 exit: a project
    policy with the v2 kinds removed that meets `route_admits` ends on `v2_compiled` in a named refusal or a failure
