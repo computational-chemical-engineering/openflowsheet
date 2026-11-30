@@ -8,7 +8,7 @@ trailers `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/f8`, branch `wp/F8`, HEAD: FILL (the merge of wp/F6
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/f8`, branch `wp/F8`, HEAD: 17e314ae (the merge of wp/F6
 after SL-18a). Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.`.
 
 ## Task (slice `docs/derivations/LINE07-slice.md` D-S5 lines ~101-109, §4 row SL-18, paragraph ~line 207; ADR 0067

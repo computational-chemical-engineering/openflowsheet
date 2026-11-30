@@ -774,3 +774,10 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   P7's fallback record must have no infrastructure failure. Records moved out of the tree to
   `~/.cache/v17c3-work/failed-401-2026-11-30/` (kept, not committed). Asked the user to re-create the token file
   (likely truncated at a wrapped line by `read`). The canaries re-run when it is replaced.
+
+## 2026-11-30 wp/F8 merges wp/F6 (D-S7): 17e314ae
+
+- Orchestrator. `git merge --no-ff wp/F6` on wp/F8 (f95c7767 -> 17e314ae): no textual conflicts, 163 files.
+  `registry_builtin --check` clean (84 descriptors, 211709c3); `coverage_matrix --check` clean (12 of 33); F0 PASS
+  9/9; ruff clean. Surface suites, tests/f4 f5 f6, test_f8_*, test_f1_*, t05b, x06, s19_w5_identity: 3344 passed,
+  28 skipped, 0 failed (39 min). SL-18b brief HEAD filled.
