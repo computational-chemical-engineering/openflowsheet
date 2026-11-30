@@ -323,3 +323,9 @@ the surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test
   The verifier's own check reasons (`verify/phase_check.py`) are not phase-report fields and are unchanged.
   `test_a_mutated_report_fails`'s witnessed mutation now also sets `reason="witness"` (else it is refused at
   construction). Test: `test_the_reason_is_a_closed_word_so_r0_holds_no_number` (a float-carrying reason refused).
+- **F-6:** `verify/phase_check.py`: an active phase refused with the phase rule's `phase_not_stable`
+  (`PHASE_RULE_REFUSAL`, the message prefix `thermo/iapws95.py` and `thermo/coolprop_heos.py` write) fails
+  `stability`; `equilibrium` and `spec` stay `unsupported` (they need that phase's answer); any other refusal leaves
+  all three `unsupported`. Test `test_an_active_phase_the_phase_rule_refuses_fails_stability`: {VAPOR} at
+  Tsat(P_out) − 10 K grades FAILED; the same point under a `not_converged` refusal grades UNVERIFIED; the test fails
+  on the old code (measured).

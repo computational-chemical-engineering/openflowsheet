@@ -34,7 +34,7 @@ from openflowsheet.compiled import EvaluationContext  # noqa: E402
 from openflowsheet.material.model import OutputRequest, PhasePolicy, StateInputs  # noqa: E402
 from openflowsheet.material.state import EvaluationState  # noqa: E402
 from openflowsheet.methods.compose import ComposedProvider, compose  # noqa: E402
-from openflowsheet.thermo import PropertyRequest  # noqa: E402
+from openflowsheet.thermo import PropertyRequest, PropertyResult  # noqa: E402
 from openflowsheet.verify import CheckResult  # noqa: E402
 from openflowsheet.verify.phase_check import PhasePoint, phase_check  # noqa: E402
 from openflowsheet.verify.phase_report import (  # noqa: E402
@@ -42,6 +42,7 @@ from openflowsheet.verify.phase_report import (  # noqa: E402
     PointPhaseReport,
     StabilityWitness,
 )
+from openflowsheet.verify.verdict import CheckPolicy, grade  # noqa: E402
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 MODULE: Final = ROOT / "src" / "openflowsheet" / "verify" / "phase_check.py"
@@ -192,6 +193,47 @@ def test_stability_inside_the_band_judges_the_answered_candidate(
     assert 0.0 < found["above"].value < 1e-7
     assert found["below"].result == "fail"
     assert found["below"].reason.startswith("witness LIQUID")
+
+
+class _Refusing:
+    """`fresh` with every VAPOR answer replaced by a refusal of status `not_converged`."""
+
+    def __init__(self, inner: ComposedProvider) -> None:
+        self._inner = inner
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
+
+    def evaluate_phase(self, request: PropertyRequest, context: EvaluationContext) -> Any:
+        if request.phase == "VAPOR":
+            return PropertyResult(
+                status="not_converged", phase_signature=None, values={}, message="sat: at 1 K"
+            )
+        return self._inner.evaluate_phase(request, context)
+
+
+def test_an_active_phase_the_phase_rule_refuses_fails_stability(
+    points: Any, fresh: ComposedProvider
+) -> None:
+    """F5 slice review F-6: a {VAPOR} point at a subcooled (T, P) outside the ε_σ band. The method
+    refuses VAPOR `phase_not_stable` there (its admissibility decision, Q5.R5), so `stability`
+    fails and the verdict is FAILED; `equilibrium` and `spec` cannot be evaluated and are
+    `unsupported`. Any other refusal of the active phase leaves all three `unsupported`
+    (UNVERIFIED)."""
+    _, entry = points["feed"]
+    context = EvaluationContext(WATER, fresh.describe().data_sha256)
+    request = PropertyRequest(EvaluationState((N,), 300.0, P_OUT), "VAPOR", ("Tsat",), ())
+    saturation = float(fresh.evaluate_phase(request, context).values["Tsat"])
+    subcooled = PhasePoint("feed", (N,), saturation - 10.0, P_OUT, (("VAPOR", N),))
+    found = _judge(fresh, subcooled, entry)
+    assert found["stability"].result == "fail"
+    assert "phase_not_stable" in found["stability"].reason
+    assert found["equilibrium"].result == found["spec"].result == "unsupported"
+    assert grade(tuple(found.values()), policy=CheckPolicy())[0] == "FAILED"
+    other = phase_check(_Refusing(fresh), subcooled, entry, context)  # type: ignore[arg-type]
+    by_name = {check.id.rsplit(".", 1)[1]: check for check in other}
+    assert [by_name[n].result for n in ("equilibrium", "spec", "stability")] == ["unsupported"] * 3
+    assert grade(other, policy=CheckPolicy())[0] == "UNVERIFIED"
 
 
 def _with_amounts(point: PhasePoint, vapor: float, liquid: float) -> PhasePoint:

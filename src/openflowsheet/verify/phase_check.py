@@ -22,7 +22,11 @@ The spec row is what fixes the lever rule at π = 2: with T = Tsat(P), ln f, the
 amounts' signs are all unchanged by moving amount from one phase to the other, so a shifted β is
 caught by `spec` alone. Its tolerance is the caller's (SL-17 states the run's); this module holds
 no default. A candidate the method refuses at (T, P) is the method's admissibility decision
-(Q5.R5), not a witness, as in the solver. Labels other than a first, unqualified slot (C > 1,
+(Q5.R5), not a witness, as in the solver. By the same reading, an **active** phase the method
+refuses by its phase rule (`phase_not_stable`: a VAPOR below saturation outside the legacy band)
+is that decision against the point's own set, so `stability` fails (F5 slice review F-6), and
+`equilibrium` and `spec`, which need that phase's answer, are `unsupported`; any other refusal of
+an active phase leaves all three `unsupported`. Labels other than a first, unqualified slot (C > 1,
 FLUID) are F5-WO4's W4 part: such a point's checks are `unsupported`.
 """
 
@@ -49,6 +53,9 @@ TAU_LNF: Final = 1e-10
 #: The claim of the one-component test.
 CLAIM_EXACT: Final = "exact"
 CATEGORY: Final = "phase_admissibility"
+#: The refusal of the methods' phase rule (`thermo/iapws95.py`, `thermo/coolprop_heos.py`): the
+#: method does not answer the requested phase at (T, P), its admissibility decision (Q5.R5).
+PHASE_RULE_REFUSAL: Final = "phase_not_stable"
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,8 +166,24 @@ def phase_check(
             reason = f"phase_check: {label} refused at (T, P): {found}"
             results += [
                 unsupported(id=f"{prefix}.{check}", category=CATEGORY, subject=name, reason=reason)
-                for check in ("equilibrium", "spec", "stability")
+                for check in ("equilibrium", "spec")
             ]
+            if found.startswith(PHASE_RULE_REFUSAL):
+                results.append(
+                    CheckResult(
+                        id=f"{prefix}.stability",
+                        category=CATEGORY,
+                        subject=name,
+                        result="fail",
+                        reason=f"active {label} is not admissible at (T, P): {found}",
+                    )
+                )
+            else:
+                results.append(
+                    unsupported(
+                        id=f"{prefix}.stability", category=CATEGORY, subject=name, reason=reason
+                    )
+                )
             return tuple(results)
         active[label] = found
     reference = active[labels[0]][lnphi]
