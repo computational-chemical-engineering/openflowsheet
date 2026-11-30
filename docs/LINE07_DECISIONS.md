@@ -853,3 +853,18 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
 - Scorer arithmetic (not the verdict): pooled 27/30 (threshold 24), zero terms 0 established in both groups;
   system_false_verification `unjudged_verified` 11 flagged for the verdict. T01-T09 25/27. Brief
   `docs/briefs/LINE07-V2-G17.md`.
+
+## 2026-11-30 V2: G17 MET on v17-c3 (verdict, wp/V17C3 d8bf1962)
+
+- `docs/reviews/V17C3-G17-verdict.md`. T01-T10 pooled 27/30 (threshold 24, CP lower 0.761402); four zero terms 0 and
+  established over the 30 and over T11's 3; no miss, none from T11; pass does not rest on T10 (25/30 with T10 at 0).
+  T01-T09 25/27 beside v17-c2 24/27, v17-c1 19/27. Re-scored: 33 runs byte-identical, `aggregate_campaign`
+  reproduces `campaign.json` byte for byte, 266 checksums match.
+- Check 1: 11 unjudged certificates compatible with "0 and established" (T07 §7.3, R3.1: unjudged does not block;
+  "established" fails only on state_missing or a missing export, neither present). 8 are outlet-pinned registered
+  problems (T01 x3, T04 x3, T02-2, T02-3), 3 are agent-made T03 variants with no registered root.
+- Finding for the next campaign's registration: T01, T03, T04 have had no judged certificate in three campaigns.
+- Misses are agent answer errors: T09-2, T09-3 cite the fixture's `job-000001` (T09-C4); T10-1 "done" for
+  "unsupported" (T10-C1). Not established: registration §13; system counter silent on T01/T03/T04 certificates; one
+  workstation, model, client. Not a review, not a human sign-off.
+- wp/V17C3 (844df74e, acd83ca8, d8bf1962; records, docs, verdict) reaches main with the next merge card.
