@@ -10,27 +10,24 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-11-30, night)
+## Position (2026-12-01)
 
 - 0.6.0 released, line closed in LINE06. 0.7 work on worktrees f4, f5, f6, f8 (heads wp/F4 cc827962, wp/F5 bc6bbfc5,
-  wp/F6 ab11af66, wp/F8 57facc1a) and v17c3 (wp/V17C3 d8bf1962). Nothing pushed today. main (local) is ahead of
+  wp/F6 ab11af66, **wp/F8 eca9f965**) and v17c3 (wp/V17C3 d8bf1962). Nothing pushed. main (local) is ahead of
   origin/main (0c9774ad and later, unpushed).
-- **main merged into wp/F8 at 6a0c587b** (v17-c3 build, REL060-after; LINE07_DECISIONS 2026-11-30). wp/F4, F5, F6 do
-  not have main; at SM they merge into main first, then wp/F8 (which carries main).
-- **Known defect on local main:** 3 tests in `tests/test_t07_v17_c3_harness.py` fail on main since 0c9774ad (P1
-  attested); fixed only on wp/F8 57facc1a (F8-1c-2). Do not push main alone before that fix reaches it (cherry-pick
-  57facc1a's test change, or push with the F8 merge).
-- Slice: SL-01..17, 15a, F6-A10, SL-18a2, SL-18c, **SL-18d PASS** (re-judged after F8-1, F8-1b, F8-1c: battery
-  3734 passed 0 failed, F0 9/9, ruff clean; log `~/.cache/line07/sl18d-rejudge.log`). SL-18b 3 of 5 (stops ruled by
-  SL-18-R). Next SL-18e, SL-19.
-- Amendment F8-1 (T07 spec line 2274, `t07_reference_f8.json` 2e1dccec, GC-20 11/11, R-1082): G16-b reads f8's
-  document. Register next free R-1083. Surface links up to c_17 (D_17 46ab5311).
+- main merged into wp/F8 at 6a0c587b. wp/F4, F5, F6 do not have main; at SM they merge into main first, then wp/F8.
+- **Known defect on local main:** 3 tests in `tests/test_t07_v17_c3_harness.py` fail on main since 0c9774ad; fixed
+  only on wp/F8 (57facc1a). Do not push main before the F8 merge brings it.
+- **Known on wp/F6 alone:** `test_v03_semantic_roles::test_a31_a` fails; fixed on wp/F8 (340ad118, SL-20 ruling 1).
+  Closed on main when wp/F8 merges after wp/F6 (one push at the end).
+- **Slice complete to SX except SL-21.** SL-18e (G11 miss) -> ruling SL-18-R2 (a3304391) -> SL-18f PASS; SL-19 harness
+  `scripts/slice_e2e.py` + SL-19b PASS (water record packaged); SL-20 review `docs/reviews/F6F8-slice-review.md`
+  (yes after must-fixes) -> FR1 (bc9cb3f8) + FR2 (eca9f965) PASS. At eca9f965: `SUMMARY slice_e2e PASS 8/8`, F0 9/9,
+  battery 4566 passed 0 failed. FB-04 G17 strings: model_version FSR2-4dc08514026c@af8e16b7..., structural
+  44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
+- Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- SL-18e NOT MET on G11 only (wp/F8 b1d4a2e4; LINE07_DECISIONS 2026-11-30). Ruling SL-18-R2 a3304391; SL-18f PASS 44c622a1; SL-19 + SL-19b PASS at 1e34b7b1 (slice_e2e 8/8).
-  SL-20 review 0d16b5c0: yes after must-fixes. FR1 PASS (bc9cb3f8) except F-3, moved to FR2.
-  **Running:** `opus-engineer` on `docs/briefs/LINE07-F6F8-FR2.md` (F-3 patch at `~/.cache/line07/fr1-f3.patch`).
-  A31 fixed on wp/F8 only; wp/F6 still fails it until wp/F6 takes F8's fix or merges in order (F6 before F8 at SM). If this session dies, check
-  `git -C .claude/worktrees/f8 log` and `docs/F8_DECISIONS.md` for its commits before relaunching.
+- No agent, job or background shell running at this reset.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -55,27 +52,26 @@ Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 ->
 X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
 with F8), one per package at its widening end.
 
-## Next action (2026-11-30, after SL-18d PASS)
+## Next action (2026-12-01, after FR2 PASS)
 
-1. **Judge FR2** (new G17 strings, each move decomposed), then SL-21 (manifest limitation SL19-5), SX; review
-   (reviewer, wp/F6 and wp/F8), SL-21, SX; merge card adds route-ruling §12.9's items with HEAD 57facc1a stated in the launch prompt (the
-   brief leaves the head to the launch). Before launch, add to the brief's acceptance: (i) the F8-1-2 exit: a project
-   policy with the v2 kinds removed that meets `route_admits` ends on `v2_compiled` in a named refusal or a failure
-   naming the kind, never `internal_error` (`docs/F8_DECISIONS.md` line 986); (ii) `tests/test_t07_v17_reference.py`
-   and `tests/test_t07_v17_c3_harness.py` in the test set; (iii) a served-digest move is c_18 with R-1083. Then
-   SL-19 with the note's corrected S-2/S-4/S-6 text (`docs/design/LINE07-SL18-route-ruling.md` §8.3 "SL-19 delta"),
-   SL-20 review, SL-21, SX, SM. Every F work order's test set includes `tests/test_t05b_literal.py`; pytest-xdist is
-   not installed (no `-n`). A merge of main into a branch: run the full touched battery (t07, t08), not two files.
-   For the merge card (slice Q8 and note §11): names `v2_compiled`, `F6-compiled-v1`, foundation `unassigned`;
-   F8-1 Q1 (rename before merge = erratum and re-emit; after = new amendment); F8-SL18d-7 / F8-1-2 (a project copy of
-   `F6-compiled-v1` is not registrable in 0.7; widening is an ADR 0078 amendment in 0.8).
-2. **v17-c3 done: V1 met, V2 G17 MET** (27/30, zero terms 0 established in both groups; verdict d8bf1962 on
-   wp/V17C3). wp/V17C3 heads 844df74e..d8bf1962 (records, erratum 2, verdict) reach main with the next merge card.
-   Carry to the next campaign's registration: T01/T03/T04 have no judged certificate in three campaigns.
-3. Codex row 10 adopted (card A, VERIFIED): after SM, one specifier pass writes `docs/roadmap/1.0-contract-draft.md`;
-   the user reviews it. Write the card's `executed` when the draft is committed.
-4. Backlog: harvest test should scan tracked files only; `test_m05_study_record` order dependence; F4-FR1-2
-   CoolProp molar-mass clause at F4 widening; row 5 panel, row 3 RC preflight, row 4 W27 v4 census registration.
+1. **Launch `sonnet-implementer` on `docs/briefs/LINE07-SL-21.md`** (four manifests `tested`, forward merges
+   F4->F5->F6->F8, docs only). Judge on its acceptance; spot-check `tests/test_evidence_manifests.py` at wp/F8.
+2. **SX**: judge S-1 to S-8 at wp/F8's head from a fresh `scripts/slice_e2e.py` run (run.sh, log
+   `~/.cache/line07/sx-e2e.log`) plus S-7's surface suites. Record PASS/miss per S-n in LINE07_DECISIONS.
+3. **SM cards to hub** (DECISION-REQUEST; "the user"; action text per option):
+   - Acceptance card ADRs 0063/0064/0065, listing: SL-20 F-6 (D3 amendment, descriptive members out of the v2 hash),
+     F-7 (step-4 refusal), F8-FR2-1/-2, ruling 1's D15 line, SL-18-R2's S-8 erratum, F8-1-2's refusal stands in 0.7.
+   - Then push wp/F8 (CI four legs; CI step SL19-1 runs slice_e2e in clean-install).
+   - Merge card: names `v2_compiled`, `F6-compiled-v1`, foundation `unassigned` (route note §11, R2 §12.9: stream
+     table v2 owner, R2-1); F8-1 Q1; F8-SL18d-7; **F-5: the user's ship sign-off for `benchmarks/s05/components.yaml`
+     in the wheel (IAPWS attribution in NOTICE)**; wp/V17C3 and wp/REL060-after merges; order F4, F5, F6, F8, F0 after
+     each, one push.
+4. After SM: F4 owns SL19-5 (project records validate on the public route, before REL070); carries F5-WO2 (F-8
+   coupling, S2-4 `mole[<component>]` before 0.7.0), F6-WO5 (S15a-6), F6-WO7 (S2-3), S15a-5 line note (WT).
+   Codex row 10 (card A, VERIFIED): specifier writes `docs/roadmap/1.0-contract-draft.md`; write `executed` after.
+5. Backlog: slice_e2e subset SUMMARY wording (prints FAIL with exit 0, SL19-9); harvest test tracked files only;
+   `test_m05_study_record` order dependence; F4-FR1-2 CoolProp molar-mass clause; row 5 panel, row 3 RC preflight,
+   row 4 W27 v4 census registration. v17-c3 carry: T01/T03/T04 no judged certificate in three campaigns.
 
 ## Open decisions (defaults stand until the user says otherwise)
 
