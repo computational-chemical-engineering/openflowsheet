@@ -83,11 +83,7 @@ def r0_projection(artifacts: Mapping[str, Any]) -> dict[str, Any]:
     0062 D8), and the failure bundle (`_failure_r0`). The documents `R0_EXCLUDED` names, and
     the embedded records, are dropped first (ADR 0067 D6).
     """
-    artifacts = {
-        name: document
-        for name, document in artifacts.items()
-        if name not in R0_EXCLUDED and not name.startswith(R0_EXCLUDED_PREFIX)
-    }
+    artifacts = _r0_inputs(artifacts)
     projection: dict[str, Any] = {}
 
     plan = artifacts.get("solve-plan.json")
@@ -145,6 +141,15 @@ def r0_projection(artifacts: Mapping[str, Any]) -> dict[str, Any]:
     if isinstance(bundle, dict):
         projection["failure"] = _failure_r0(bundle)
     return projection
+
+
+def _r0_inputs(artifacts: Mapping[str, Any]) -> dict[str, Any]:
+    """`artifacts` without the documents ADR 0067 D6 puts outside every identity."""
+    return {
+        name: document
+        for name, document in artifacts.items()
+        if name not in R0_EXCLUDED and not name.startswith(R0_EXCLUDED_PREFIX)
+    }
 
 
 def _plan_r0(plan: dict[str, Any]) -> dict[str, Any]:

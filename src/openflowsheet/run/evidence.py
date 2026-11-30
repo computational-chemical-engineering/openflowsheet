@@ -111,23 +111,34 @@ def validation_entries(
     points cross or approach it, DECISION F8-WO4-2)."""
     found: dict[tuple[str, str], tuple[str, set[tuple[str, float]], set[tuple[str, float]]]] = {}
     for point_id in sorted(converged):
-        state = converged[point_id]
         for read in model.entries_read(point_id):
             key = (read.component, read.entry)
             sha, outside, near = found.setdefault(key, (read.record_sha256, set(), set()))
             if sha != read.record_sha256:
                 raise ValueError(f"{key} is read from two records, {sha} and {read.record_sha256}")
-            for variable, (low, high) in read.validity.items():
-                value = _converged_value(point_id, state, variable)
-                near.update((variable, b) for b in (low, high) if _near(value, b))
-                if value < low:
-                    outside.add((variable, low))
-                elif value > high:
-                    outside.add((variable, high))
+            _judge(read, point_id, converged[point_id], outside, near)
     return [
         _entry(component, entry, sha, outside, near, records(sha))
         for (component, entry), (sha, outside, near) in sorted(found.items())
     ]
+
+
+def _judge(
+    read: EntryRead,
+    point_id: str,
+    state: Mapping[str, float],
+    outside: set[tuple[str, float]],
+    near: set[tuple[str, float]],
+) -> None:
+    """Add to `outside` each bound of `read`'s validity box (closed) the converged `state` lies
+    beyond, and to `near` each bound it lies within 1e-9 relative of, either side."""
+    for variable, (low, high) in read.validity.items():
+        value = _converged_value(point_id, state, variable)
+        near.update((variable, bound) for bound in (low, high) if _near(value, bound))
+        if value < low:
+            outside.add((variable, low))
+        elif value > high:
+            outside.add((variable, high))
 
 
 def _converged_value(point_id: str, state: Mapping[str, float], variable: str) -> float:

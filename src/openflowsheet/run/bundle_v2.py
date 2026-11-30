@@ -223,6 +223,8 @@ def verify_bundle(directory: Path) -> BundleIntegrity:
     _cross_check_solution_state(directory, manifest.artifacts, missing, tampered)
     _cross_check_solve_path(directory, manifest, missing, tampered)
     _cross_check_v2(root, manifest, missing, tampered)
+    if RUN_EVIDENCE_NAME not in manifest.artifacts or not (root / RUN_EVIDENCE_NAME).is_file():
+        missing.append(RUN_EVIDENCE_NAME)  # D6: every v2 run has its evidence report
 
     if document.get("manifest_sha256") != manifest.manifest_sha256:
         tampered.append(MANIFEST_NAME)
@@ -242,8 +244,8 @@ def _cross_check_v2(
 ) -> None:
     """D3: the lock and the snapshot hash to the manifest's values; the records index names
     exactly the lock's records; the record files are exactly the embedded ones, each hashing to
-    its own SHA; the evidence report is there. A file the index omits is reported missing here,
-    since a forger who drops a file drops its index entry with it."""
+    its own SHA. A file the index omits is reported missing here, since a forger who drops a file
+    drops its index entry with it."""
     expected = {
         DATA_LOCK_NAME: manifest.data_lock_sha256,
         REGISTRY_SNAPSHOT_NAME: manifest.environment_registry.snapshot_sha256,
@@ -254,8 +256,6 @@ def _cross_check_v2(
             missing.append(name)
         elif file_sha256(path) != sha:
             tampered.append(name)
-    if RUN_EVIDENCE_NAME not in manifest.artifacts or not (root / RUN_EVIDENCE_NAME).is_file():
-        missing.append(RUN_EVIDENCE_NAME)
 
     index_path = root / RECORDS_INDEX_NAME
     lock_path = root / DATA_LOCK_NAME
