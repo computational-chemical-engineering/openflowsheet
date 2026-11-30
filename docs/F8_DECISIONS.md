@@ -1106,9 +1106,8 @@ parser. A typed refusal or a v2 stream table is an ADR 0068 question. Default: u
 
 **SL-18e gate numbers (SMM-TR09, logs `~/.cache/line07/sl18e-*.log`).** `tests/test_f8_v2_public.py` 74 passed.
 Shard A (`tests/f6`, `test_f1_*`, `test_f8_*`, `test_t05b_literal`, `test_x06_*`, `test_m07a_surface_chain`,
-`test_t08_w2_*`) 1031 passed, 3 skipped, 0 failed. Shard B (`test_t07_*` first 27) 687 passed, 28 skipped, 1 failed;
-shard C (last 28, with `test_t07_v17_reference`, `test_t07_v17_c3_harness`, `test_t07_b3_policies`) 1660 passed, 2
-failed. The 3 failures patched `select_route` on admission and the runner; repointed to `select_solve_route` in
+`test_t08_w2_*`) 1031 passed, 3 skipped, 0 failed. Shard B (`test_t07_*` first 27, with `test_t07_b3_policies`) 687 passed, 28 skipped, 1 failed;
+shard C (last 28, with `test_t07_v17_reference`, `test_t07_v17_c3_harness`) 1660 passed, 2 failed. The 3 failures patched `select_route` on admission and the runner; repointed to `select_solve_route` in
 `794872c1` (with `test_m02_experiment_body_isolation`'s tripwires): those three files 152 passed. F0 PASS 9/9 (M1
 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). No served digest moved
 (the surface suites pass unchanged; no c_18, R-1083 not used). `t07_schema_fixtures.py --write`: every fixture
