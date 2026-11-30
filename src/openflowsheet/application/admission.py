@@ -28,7 +28,9 @@ The steps, in order:
    `policy_unsupported_on_route(<id>,<route>)`: a (policy, route) pair listed in
    `POLICY_UNSUPPORTED_ON_ROUTE` (R2.3; the list is empty — W3a measured no pair that raises
    untyped, `docs/t07-measurements.md` W3a.4), a policy without `F5-phase-contract-v3` and an
-   `energy_check` on `v2_compiled`, or `F6-compiled-v1` on a v1 route;
+   `energy_check` on `v2_compiled`, or one that sets a member that route does not apply to a
+   value other than `F6-compiled-v1`'s (`policies.unapplied_on_route`, review F6F8-slice F-7;
+   the detail's `members` names them), or `F6-compiled-v1` on a v1 route;
 5. each `check_tolerances` value is at most the registered `KIND_TOLERANCE` value, else
    `verification_weakening_refused` naming the kind; an unknown kind is `invalid_request` (I3);
 6. `max_property_calls` is at most the resolved policy's, else `budget_exceeds_ceiling`;
@@ -94,6 +96,7 @@ from openflowsheet.orchestrator.policies import (
     SolvePath,
     resolve_policy,
     route_admits,
+    unapplied_on_route,
 )
 from openflowsheet.orchestrator.policy_validation import is_project_policy_id
 from openflowsheet.studies.surrogate.iterations import StoredManifest
@@ -340,11 +343,13 @@ def resolve_policies(
         assert resolved is not None
         policy = resolved
     if not route_admits(policy, route.solve_path, unsupported=POLICY_UNSUPPORTED_ON_ROUTE):
+        unapplied = unapplied_on_route(policy, route.solve_path)
         return _error(
             "unsupported",
             f"policy_unsupported_on_route({policy.policy_id},{route.solve_path})",
             policy_id=policy.policy_id,
             solve_path=route.solve_path,
+            **({"members": list(unapplied)} if unapplied else {}),
         )
 
     # 5. Check tolerances only tighten (I3).

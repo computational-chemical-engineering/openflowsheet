@@ -1402,3 +1402,18 @@ included. So the question is open, deferred by WO6b-4 to F4; a design-lane call.
   the schema's member set minus the descriptive ones, so a new schema member fails until it is classed (the safety a
   drop-list had by default). Alternative: name the members and add `compile/structure_v2.py` to A31 (a)'s site list
   (a design-lane restatement). Reversible by reverting the item-2 commit's `structure_v2.py` hunk and that test.
+- **F-7 (item 3; LINE07_DECISIONS 2026-11-30 adopts it).** `policies.V2_COMPILED_UNAPPLIED` (`derivative_path`,
+  `initializer_chain`, `linear_solver`, `max_property_calls`, `recycle`) and `unapplied_on_route`; `route_admits`
+  on `v2_compiled` is now the two necessary conditions and no such member differing from `F6_COMPILED_V1`'s
+  (compared as the policy documents write them). Admission step 4's refusal adds `detail.members` when they are the
+  reason. Tests (`tests/test_f8_fr2.py`): per member, `route_admits` false on `v2_compiled` and true on the three v1
+  routes, `resolve_policies` refuses naming it, the public `solve` refuses with 0 jobs; a policy equal in the five
+  is admitted (pure: resolved to itself; public: a job, ending at the run's own `missing` refusal, F8-1-2's). A
+  differing `linear_solver` never registers (`solve_policy_invalid`, ADR 0004 D1), so its public case is that
+  refusal. G6's 24-cell table (`test_f8_route_policy.py` d1) unchanged and passing. Old behaviour (route_admits
+  without the member clause): 14 of the 19 F-7 tests fail; the 5 that pass assert admission or no member.
+- **DECISION F8-FR2-2 (F-7's detail).** `unapplied_on_route` is `()` for a policy that lacks contract v3 or an
+  `energy_check`: such a policy is refused for those, and its refusal's detail stays `{policy_id, solve_path}` as
+  before (measured: without this, `T08-warm-v1` on `v2_compiled` gained `members: [initializer_chain]` and
+  `test_e3_g9_*[T08-warm-v1]` failed). Alternative: name the differing members on every `v2_compiled` refusal
+  (moves that registered detail). Reversible by dropping the `_v2_conditions` guard in `unapplied_on_route`.

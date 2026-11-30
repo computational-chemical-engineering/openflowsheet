@@ -70,9 +70,11 @@ __all__ = [
     "T08_PTC_V1",
     "T08_WARM_V1",
     "V2_COMPILED_POLICIES",
+    "V2_COMPILED_UNAPPLIED",
     "SolvePath",
     "resolve_policy",
     "route_admits",
+    "unapplied_on_route",
 ]
 
 #: The solve routes (ruling round 1 R2.1; `revision_coupled`, M02 design note §4.4, ADR 0034
@@ -168,6 +170,19 @@ ROUTE_DEFAULT_POLICY: Final[Mapping[SolvePath, str]] = {
 V2_COMPILED_POLICIES: Final[frozenset[str]] = frozenset({"F6-compiled-v1"})
 
 
+#: Review F6F8-slice F-7 (LINE07 DECISION 2026-11-30): the policy members no code on
+#: `v2_compiled` reads (`phase/`, `orchestrator/phase_contract.py`, `region.py`,
+#: `v2_compiled_run.py`), so a value other than `F6_COMPILED_V1`'s would be recorded as applied
+#: and never applied.
+V2_COMPILED_UNAPPLIED: Final[tuple[str, ...]] = (
+    "derivative_path",
+    "initializer_chain",
+    "linear_solver",
+    "max_property_calls",
+    "recycle",
+)
+
+
 #: M02 design note §4.4: a route whose inner solves are another route's, and so whose default
 #: policy is that route's (`revision_coupled`'s inner plan is `plan_revision`'s, as `revision_eo`).
 INNER_ROUTE: Final[Mapping[SolvePath, SolvePath]] = {"revision_coupled": "revision_eo"}
@@ -193,11 +208,32 @@ def route_admits(
     False exactly when (a) `(policy_id, solve_path)` is in `unsupported` (admission's
     `POLICY_UNSUPPORTED_ON_ROUTE`, measured v1 pairs, passed by the caller); (b) the route is
     `v2_compiled` and the policy lacks either of that route's necessary conditions, ADR 0064 D3's
-    `F5-phase-contract-v3` and an `energy_check` (ruling S3-4); or (c) the route is a v1 route and
-    the policy is one of `V2_COMPILED_POLICIES`. Pure: a project policy (ADR 0078) is judged by
-    (b) on `v2_compiled` and is unchanged on the v1 routes."""
+    `F5-phase-contract-v3` and an `energy_check` (ruling S3-4), or sets a member the route does
+    not apply to a value other than `F6_COMPILED_V1`'s (`unapplied_on_route`, review F6F8-slice
+    F-7); or (c) the route is a v1 route and the policy is one of `V2_COMPILED_POLICIES`. Pure: a
+    project policy (ADR 0078) is judged by (b) on `v2_compiled` and is unchanged on the v1
+    routes."""
     if (policy.policy_id, solve_path) in unsupported:
         return False
     if solve_path == "v2_compiled":
-        return policy.phase_contract == CONTRACT_V3 and policy.energy_check is not None
+        return _v2_conditions(policy) and not unapplied_on_route(policy, solve_path)
     return policy.policy_id not in V2_COMPILED_POLICIES
+
+
+def _v2_conditions(policy: SolvePolicy) -> bool:
+    """`v2_compiled`'s two necessary conditions: ADR 0064 D3's contract and an `energy_check`."""
+    return policy.phase_contract == CONTRACT_V3 and policy.energy_check is not None
+
+
+def unapplied_on_route(policy: SolvePolicy, solve_path: SolvePath) -> tuple[str, ...]:
+    """Why `route_admits` refuses a policy that meets `v2_compiled`'s two necessary conditions
+    (review F6F8-slice F-7): the members of `V2_COMPILED_UNAPPLIED` whose value in `policy`
+    differs from `F6_COMPILED_V1`'s, compared as the policy documents write them, in that tuple's
+    order. `()` on every other route and for a policy without those conditions, which is refused
+    for them (so its refusal's detail is what it was before F-7; DECISION F8-FR2-2)."""
+    if solve_path != "v2_compiled" or not _v2_conditions(policy):
+        return ()
+    document, registered = policy.as_document(), F6_COMPILED_V1.as_document()
+    return tuple(
+        member for member in V2_COMPILED_UNAPPLIED if document[member] != registered[member]
+    )
