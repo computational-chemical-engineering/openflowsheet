@@ -907,8 +907,9 @@ def run_v2_compiled_session(
     references.append(("property_method", document["property_methods"]["default"], None))
     references.extend(used.sorted())
     extensions = registry.extensions_used(references)
-    if extensions.unregistered:
-        raise RunUnsupportedError(f"extension_unregistered({extensions.unregistered})")
+    # `admit` resolved every unit model and the method before the run, and the usage rows are
+    # descriptors the registry returned: an unregistered reference is a producer defect.
+    assert not extensions.unregistered, extensions.unregistered
     manifest = RunManifestV2(
         run_id=run_id,
         model_version=run.problem.backend.metadata.model_version,

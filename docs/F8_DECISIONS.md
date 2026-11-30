@@ -760,3 +760,49 @@ Commits `8e467dfd` (schema), `fbc04b42` (writer, wiring, tests), `1ffce7e8` (deb
 - **DECISION F8-SL18b-6. `admit` skips an instance whose model version the registry cannot read** (not semantic,
   e.g. `1.0.0-declared`): `resolve` raised `ValueError`, uncaught; such a model is F2's to refuse, as an unknown
   one is. Found by `test_row_7...` once the dispatch reached `admit` for every non-lowering revision.
+- **DECISION F8-SL18b-4. `extensions_used` of a v2-compiled run** is the registry's rows of the references the
+  revision makes (each instance's `unit_model` at its version, the default `property_method`) and of every
+  descriptor the run resolved under `registry.usage()`. On FB-04 the run resolves only `composed.iapws95-v1`
+  (the route builds `std.*` from `_UNITS`, not through `resolve`), so the recorded rows are `mat-v1`,
+  `composed.iapws95-v1`, `std.feed`, `std.sink`, `std.turbine`. Alternative: the document's references only.
+- **DECISION F8-SL18b-5. A v2 bundle carries no `solve-path.json`**: the route is the bundle's format (only the
+  v2-compiled route writes one), and v1's `_cross_check_solve_path` would judge `F6-compiled-v1` against the v1
+  routes' policy registry. The reproduce reads the policies from `solve-policy.json`/`check-policy.json`
+  (`_recorded_policies`, the hashes recomputed). Alternative: a `v2_compiled` solve path (a frozen enum).
+- **DECISION F8-SL18b-7. A v2 bundle whose `revision.json` is not a v2 document** (F8-WO2's test-only factory's)
+  is inspected on reproduce with `rerun_unsupported(not_v2_compiled)`; `V2_RERUN_UNAVAILABLE` is gone.
+  `test_the_served_reproduce_of_a_v2_bundle_is_inspected`'s rerun reason changed accordingly.
+
+### SL-18b stop (context cap), where the work stands
+
+Done (commits `20234efa`, `93d49578`): D-S5 dispatch; `revision_run.run_v2_compiled_session` (bundle v2 with
+evidence); `revision_replay._reproduce_v2` (D5 decides first, rerun through `served_stack` with the project's store,
+`RerunV2` with usage; `exact_replay`/`MATCH` on FB-04, also from a store with no record); FB-04 `changeset.json`
+(hash equal, `READY_FOR_SIMULATION`). Tests: `tests/test_f8_v2_route.py` (9).
+Not done:
+1. **The job path (public `solve`/`submit_job`)**: admission step 3 and the runner call `select_route`, which has no
+   route for a `compiled` revision, so the public operation still refuses it `revision_unsupported` after
+   validation READY. Wiring it needs a route value for the run record: `run-result.schema.json` `solve_path` and
+   `job_records.SolvePath` are the frozen enum (`revision_eo`, `legacy_eo`, `revision_coupled`), plus admission's
+   policy resolution for `F6-compiled-v1` (`orchestrator.policies` registers none for a v2 route). Proposed:
+   `solve_path` `v2_compiled`, default policy `F6-compiled-v1`, a schema enum addition registered as the next
+   free surface link (served digests move); the runner calls `run_v2_compiled_session` with
+   `ServiceCore.records`. Needs the design lane (frozen interface, D-S5 is silent on the route name).
+2. **Q9.A4 and Q9.A7 on a real run: blocked by the method, escalated.** FB-04's `composed.iapws95-v1` is the
+   `identity` delegate: `entries_read` is `()` and the s05 water record has no `entries` (nor `formation`), so the
+   real run's validation class is empty; flipping an origin cannot change it. The `file`/`record` delegates
+   (`composed.pr-c1-v1`, `wilson-ig-v2`, `coolprop-heos-v1`) refuse an edited record (`records_not_delegable`). A
+   real-run Q9.A4/A7 needs an entries-reading delegate that admits a non-committed record (X17 sources) or a
+   ruling that the identity delegate's reads count. The WO4-5 double stays the evidence until then.
+3. S-4's usage clause (`std.*`, `phase_set`, `zero_flow_form` in the rerun's usage) does not hold: the route does
+   not resolve them through the registry (SL-19 will see it).
+
+### SL-18b gate numbers (SMM-TR09)
+
+- Battery at `93d49578` (`test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`, `test_x06_mcp_http`, `tests/f4
+  f5 f6`, `test_f8_*`, `test_t05b_literal`, `test_f1_*`, `test_f2_*`, `test_s19_w5_identity`): 3916 passed, 28
+  skipped, 1 failed (41 min): `test_e_f1_10...` found an uncatalogued `extension_unregistered` spelling in
+  `run_v2_compiled_session`; replaced by an assertion (a producer defect, `admit` resolved every reference), then
+  `test_f1_operations.py` + `test_f8_v2_route.py`: 55 passed. No surface test failed, so no served digest moved.
+- F0 (`scripts/corpus_identity.py --check`, this worktree, at `93d49578`): PASS, M1 50/50, M2-M5 61/61, M6 85/85,
+  M7 52/52, M8 105/105, M9 42/42. ruff check and format: clean.
