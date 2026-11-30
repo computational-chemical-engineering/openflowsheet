@@ -579,3 +579,14 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   9 rows, 5 parameters. Gates G1 to G4 with numbers. Open defaults (§9) adopted, incl. feed amounts as
   specifications (FB-04's registration keeps its numbers; the specifier's sheet note to the F6 review).
 - SL-15a brief `docs/briefs/LINE07-F6-S15a.md` (opus): R0 (Amendment 6 into ADR 0065, isolated), R3, R4.
+
+## 2026-11-30 SL-14 (F5-S3) PASS; F5 slice part complete; SL-16 review next
+
+- `wp/F5` db24f4bd, 6801c3b8, a8ddfcb2 (opus-engineer): `verify/phase_report.py` (`SolutionCertificate.phase_report`
+  None by default, absent from `as_document` and R0 when None; R0 carries words and flags only), the certificate
+  schema's optional member, N4 AST test with a planted call; `verify/phase_check.py` on a fresh composition, no import
+  of `phase/`, `material.point_eval` or `material.model` (checked transitively), six checks. E-F5-6 isen passes all
+  six (equilibrium -5.66e-15); stability at Tsat(1 +/- 1e-9) +/-1.35e-8 as expected; six mutations fail; two F0
+  certificates byte-identical (be24dc4e, 3cb9083f), R0 = M3; F0 9/9; 2639 passed; no registry, catalogue or served
+  move. S3-4 (spec-row check) to the review.
+- SL-16 brief `docs/briefs/LINE07-F5-R1.md` (reviewer, rulings on S2a-5, S1-6, S2b-3, S2b-6, S3-4).
