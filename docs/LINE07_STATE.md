@@ -46,18 +46,20 @@ Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 ->
 X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
 with F8), one per package at its widening end.
 
-## Next action (2026-11-30)
+## Next action (2026-11-30, late)
 
-1. Slice (`docs/derivations/LINE07-slice.md` §4). PASS: SL-01 (wp/F5 3d4196d2), SL-02, SL-05, SL-07 (wp/F4 to
-   55c7a595), SL-03 (wp/F6 26d8484c), SL-04 (wp/F5 86a964f9). Running: SL-08 F4-WO4a (opus, wp/F4) and SL-06 F6-WO2
-   (opus, wp/F6). Next: lane A SL-09 F4 review (reviewer) after SL-08, with the three batched questions (F4-WO2-1,
-   the s05 water record without InChIKey vs FB-04, F4-WO3-3 Wilson T box); lane B SL-10 F5-S1 after SL-08.
-   Register numbers and chain link ids are allocated by the orchestrator (last: R-1077, c_14 on wp/F5).
+1. Slice (`docs/derivations/LINE07-slice.md` §4). PASS: SL-01..SL-08, SL-10, SL-11, SL-13, SL-14, SL-15a; SL-09 (F4
+   review) closed by F4-FR1; SL-16 (F5 review) "yes after must-fixes". Running: **F5-FR1** (opus; F-2 on wp/F4 then
+   wp/F5; brief `docs/briefs/LINE07-F5-FR1.md`) and **SL-15** F6-S2 (opus; wp/F6; brief `LINE07-F6-S2.md`).
+   Branch heads: wp/F4 9a112f6a (+review 3d415c2f), wp/F5 2e967c98, wp/F6 a30bd900 (merged wp/F5 a8ddfcb2).
+   After FR1: wp/F6 re-merges wp/F5 (regenerate `tables.sha256` by `registry_builtin.py --write`; check
+   `COMPILER_MODULES` against the closure test). Then SL-12 F8-WO4, SL-17 (R2 `structure_sources` first, v3 events),
+   the Amendment 10 form (c_16 / R-1079), SL-18, SL-19, SL-20 F6+F8 review, SL-21 close-out, SX, SM.
+   Allocated: R-1077 c_14, R-1078 c_15 (wp/F5), R-1079 c_16 (reserved, Amendment 10), next free R-1080.
 2. Cards filed, waiting for the user: `ofs-line07-merge-v17c3-rel060after` (A: merge wp/REL060-after aaa83570 then
    wp/V17C3 c007f635, F0 after each, push main once) and `ofs-line07-v17c3-campaign` (A: canaries then 33 sessions,
    cap USD 195). On VERIFIED: act, write `executed`. Both branches CI green (46308637141, 46319683375).
-3. Later: row 5 hard-case panel (specifier, after W2 design), row 3 RC preflight WO, row 4 W27 v4 census
-   registration (archive now on TR09). Codex triage: `review/codex-2026-11` 1161c2e4.
+3. Later: row 5 hard-case panel (specifier), row 3 RC preflight WO, row 4 W27 v4 census registration (archive on TR09).
 
 ## Open decisions (defaults stand until the user says otherwise)
 
