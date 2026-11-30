@@ -934,3 +934,74 @@ SL18d-10; re-run 8 passed). F0 PASS 9/9 (M1 50/50, M2 61/61, M3 61/61, M4 61/61,
 105/105, M9 42/42). `t08_support_matrix --check` 0 problems; `doc_pages --check` up to date; `msg_catalogue check`
 PASS; ruff check and format clean; mypy clean (489 files). SL-18e not started.
 
+## LINE07 F8-1 (design lane, `specifier`; brief `docs/briefs/LINE07-F8-1.md`; base 24c644ef), 2026-11-30
+
+### F8-1 stop: the brief's base is not the carried-surface reference on `main`
+
+- **The premise, measured false.** The brief holds that `wp/V17C3` "does not move `CARRIED_SURFACE_REFERENCE_PATH`".
+  `main` (125c6d60) carries the V17C3 build (merge 78da88da), and there `benchmarks/t07/v17/scorer.py:140` reads
+  `CARRIED_SURFACE_REFERENCE_PATH: Final = REFERENCE_C3_PATH` (V17-c3 registration §10 WO-4, F-C3-2). `main`'s G16-b
+  runs eleven tasks over five clients against `t07_reference_c3.json` (sha256
+  `b839c85e7009dbe5c99872131f01941072c59051db7dac35e228a0d35320ef20`, the same on `wp/V17C3`). Its T10-C3 is the five
+  RRC ids, held in exactly `constants.offered_policy_ids` and `tasks.V17-T10.answer.offered_policy_ids.expected`. The
+  T10 reference answers from the live `get_project` (`main:benchmarks/t07/v17/reference.py:867`). None of `wp/F4`,
+  `wp/F5`, `wp/F6`, `wp/F8` contains 78da88da.
+- **Consequence.** A document built on `t07_reference_rrc.json` would clear wp/F8's 8 failures only until `main` is
+  merged into wp/F8. On the merged tree G16-b reads c3, and T10-C3 fails again: six ids served, five expected. If the
+  scorer line were resolved toward F8's document instead, WO-4 would be reverted: c2's T10 items 4 to 6 would come back
+  into G16-b, expecting `"unsupported"` for capabilities that 0.6 serves (F-C3-2), and T11 and `mcp-http` would drop out.
+- **Also measured.** On `main`, GC-19 is v17-c3's family (`run_c3_claims`, section 11 of `t07_reference.py`). F8-1's
+  family is therefore GC-20 in a section 12. The live `get_project.solve_policies` at 24c644ef (fresh project, sorted)
+  is `["F6-compiled-v1", "RRC-revision-v1", "T04-W12", "T06-revision-v2", "T08-ptc-v1", "T08-warm-v1"]`, with
+  `F6-compiled-v1` at `b65f4377…` (R-1081).
+- **Not written:** the amendment text, the generator part, `t07_reference_f8.json` and a register entry. The four
+  documents are untouched: `cba24a92…`, `23b924b8…`, `f946a88f…`, `621003a8…`, the same before and after.
+- **Recommended default.** This needs the orchestrator's merge action, not a scientific choice. Merge `main` into
+  wp/F8 (build lane). Then one `specifier` pass on the merged tree writes Amendment F8-1 in RRC-1's form, based on
+  `t07_reference_c3.json`. `t07_reference_f8.json` is c3's document with exactly these changed:
+  - `carry`, a new member after `registration`;
+  - `constants.offered_policy_ids` and `tasks.V17-T10.answer.offered_policy_ids.expected`, both set to the six ids
+    above.
+
+  The carry's `base` is `v17-c3` (c3's sha; G17 met, 27 of 30, verdict d8bf1962). Its `supersedes` is c3 in its
+  carried-surface role (WO-4).
+
+  GC-20, in `run_f8_claims`, holds these claims:
+  - `c3.reference_frozen` (built and file);
+  - `changes_exactly` (against c3, `generator_claims` aside);
+  - `offered.adds_exactly_f6_compiled_sorted_unique`;
+  - `offered.item_7_still_unoffered`;
+  - `register.names_added_id` (R-1080 and R-1081 name `F6-compiled-v1`);
+  - `carry.names_frozen_documents`;
+  - `spec.*`.
+
+  After the pass, `CARRIED_SURFACE_REFERENCE_PATH` points to the f8 document. The successor of `main`'s c3 T10 test
+  reads: the T10 run meets T10-C3 under F8-1's document and fails it under c3's. There is one document for the one
+  content change (R-996). GC-19.frozen keeps c1, c2, t08 and rrc frozen.
+- **Rejected.** (a) The brief's rrc-based document now and a c3-based one at the merge: that makes two documents for
+  one content change, and the first is read on no `main` tree. (b) The rrc-based document with the scorer line
+  resolved toward it: that reverts WO-4.
+- **Meanwhile** wp/F8's 8 failures stand as recorded under SL-18d. Nothing is relaxed.
+
+### DECISION F8-1-2: ruling on F8-SL18d-7
+
+- **The refusal stands for 0.7.** The validator is unchanged, and the refusal is listed on the merge card as "no
+  project policy can use the v2 kinds in 0.7". The reasons:
+  - ADR 0078 D4.3(d) (Accepted, the user) checks the keys against "the registry the solver dispatches on". A policy is
+    registered without a route, so admitting `entropy_flow`, `power` and `specific_enthalpy` needs a check that
+    depends on the route. That is a new rule in an Accepted ADR, not a validator edit.
+  - R-1075's grant of `scales` rests on `QUANTITY_KINDS` being closed.
+  - The refusal is explicit and pinned (E-X06-11c, four pointers).
+  - No 0.7 scope item (R-1070) needs it.
+- **Premise corrected (measured at 24c644ef).** F8-SL18d-7 says no project policy can satisfy route_admits (b). One
+  can: `F6-compiled-v1`'s document with the four v2-kind entries removed registers with `problems == []`, and it
+  carries `F5-phase-contract-v3` and `energy_check`. On `v2_compiled` such a policy would raise `PolicyScalesError`
+  ("no residual tolerance for kind 'entropy_flow'", `v2_compiled_run.py:421-426`) at run time. **SL-18e's exit should
+  add:** that policy on `v2_compiled` ends in a named refusal at admission or an explicit failure that names the
+  kind, never `internal_error` and never a defaulted tolerance.
+- **The widening, if wanted, goes to 0.8, not to 0.7:** an ADR 0078 amendment to D4.3(d), with keys checked against
+  the union of the route registries at registration and against the named route's registry at admission. Its exit:
+  - E-X06-11c's F6 copy gives `[]`;
+  - a v2-kind policy on a v1 route is refused `policy_unsupported_on_route`;
+  - a v3 policy without v2 kinds is refused at admission;
+  - R-1075 is restated over the union.
