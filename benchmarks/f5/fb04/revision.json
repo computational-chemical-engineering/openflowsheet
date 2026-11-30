@@ -1,0 +1,204 @@
+{
+ "schema_version": 2,
+ "revision_id": "fb04-r1",
+ "parent_revision": null,
+ "convention": "ELEMENTAL-ref-v1",
+ "component_set": {
+  "components": [
+   {
+    "id": "H2O",
+    "record": "5cfda8d64d7a089ef9288f56ab310964d2c32a7518c92ae54f126e90c6117f86"
+   }
+  ],
+  "parameter_sets": []
+ },
+ "materials": {
+  "thermal_coordinate": "h_mass",
+  "definitions": [
+   {
+    "id": "water",
+    "template": "mat-v1",
+    "thermal_coordinate": "h_mass",
+    "substreams": [
+     {
+      "id": "mixed",
+      "kind": "mixed",
+      "components": [
+       "H2O"
+      ],
+      "conserved_basis": {
+       "preset": "true"
+      },
+      "grids": [],
+      "attributes": []
+     }
+    ]
+   }
+  ]
+ },
+ "reaction_sets": [],
+ "property_methods": {
+  "default": "composed.iapws95-v1",
+  "overrides": []
+ },
+ "instances": [
+  {
+   "id": "feed",
+   "model": {
+    "id": "std.feed",
+    "version": "1.0.0",
+    "artifact_ref": null
+   },
+   "semantic_role": "feed",
+   "parameters": {
+    "t_spec": {
+     "kind": "temperature",
+     "unit": "K",
+     "value": 623.15,
+     "dimension": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+     ],
+     "meaning": "feed temperature (FB-04 T_in)",
+     "role": "fixed"
+    },
+    "p_spec": {
+     "kind": "pressure",
+     "unit": "Pa",
+     "value": 3000000.0,
+     "dimension": [
+      -1,
+      1,
+      -2,
+      0,
+      0,
+      0,
+      0
+     ],
+     "meaning": "feed pressure (FB-04 P_in)",
+     "role": "fixed"
+    }
+   },
+   "policy": {
+    "fidelity": "nominal",
+    "validity": "declared"
+   }
+  },
+  {
+   "id": "turbine",
+   "model": {
+    "id": "std.turbine",
+    "version": "1.0.0",
+    "artifact_ref": null
+   },
+   "semantic_role": "turbine",
+   "parameters": {
+    "p_spec": {
+     "kind": "pressure",
+     "unit": "Pa",
+     "value": 75000.0,
+     "dimension": [
+      -1,
+      1,
+      -2,
+      0,
+      0,
+      0,
+      0
+     ],
+     "meaning": "outlet pressure (FB-04 P_out)",
+     "role": "fixed"
+    },
+    "eta": {
+     "kind": "dimensionless",
+     "unit": "1",
+     "value": 0.85,
+     "dimension": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "meaning": "isentropic efficiency (FB-04 eta)",
+     "role": "fixed"
+    }
+   },
+   "policy": {
+    "fidelity": "nominal",
+    "validity": "declared"
+   }
+  },
+  {
+   "id": "sink",
+   "model": {
+    "id": "std.sink",
+    "version": "1.0.0",
+    "artifact_ref": null
+   },
+   "semantic_role": "product_sink",
+   "parameters": {},
+   "policy": {
+    "fidelity": "nominal",
+    "validity": "declared"
+   }
+  }
+ ],
+ "connections": [
+  {
+   "id": "S1",
+   "kind": "material",
+   "from": {
+    "instance": "feed",
+    "port": "outlet"
+   },
+   "to": {
+    "instance": "turbine",
+    "port": "inlet"
+   },
+   "definition": "water"
+  },
+  {
+   "id": "S2",
+   "kind": "material",
+   "from": {
+    "instance": "turbine",
+    "port": "outlet"
+   },
+   "to": {
+    "instance": "sink",
+    "port": "inlet"
+   },
+   "definition": "water"
+  }
+ ],
+ "specifications": [
+  {
+   "id": "n_feed",
+   "target": {
+    "variable": "S1@mixed~n[H2O]"
+   },
+   "kind": "molar_flow",
+   "unit": "mol/s",
+   "value": 100,
+   "tolerance": {
+    "absolute": 1e-09
+   },
+   "role": "fixed",
+   "provenance": "FB-04 n_H2O (docs/derivations/FB04-registration.md)"
+  }
+ ],
+ "sections": {},
+ "provenance": {
+  "actor": "F6-S2",
+  "operation": "create",
+  "timestamp": "2026-11-30T00:00:00Z"
+ }
+}
