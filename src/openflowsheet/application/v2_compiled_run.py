@@ -671,9 +671,12 @@ def run_v2_compiled(
         _facts(parsed, material.lock),
         problem.variable_ids,
     )
+    # A point whose opening failed has no phase set: it is absent from `state_points`, and the
+    # run's outcome says why (review F6F8-slice F-4 (b), DECISION F8-FR1-3).
     state_points = [
-        (pid, render_phase_set(tuple(label(f) for f in (model.signature(pid) or ()))))
+        (pid, render_phase_set(tuple(label(f) for f in signature)))
         for pid in compiled.points
+        if (signature := model.signature(pid))
     ]
     state = document_v2(problem.variable_ids, x, layout, state_points)
     artifacts = {

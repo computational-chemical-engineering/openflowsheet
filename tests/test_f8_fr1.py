@@ -8,6 +8,12 @@ kind `revision_v2.lower._unclassified` and `_structure` refuse is refused by `ad
 honoured by the route (`HONOURED`), so a construct the lowering refuses cannot again be compiled
 and ignored. A reaction set whose kinetics is not an expression is refused
 `reaction_set:<id>, F6` (DECISION F8-FR1-1).
+
+F-4: no public `solve` of a v2-compiled revision ends `internal_error`. A feed at 200 K (below
+IAPWS-95's range) is refused typed with the provider's own `out_of_domain` text, the state point
+in the detail (DECISION F8-FR1-2); a turbine at `p_spec = 1 Pa`, whose `turbine#isen` never
+opens, writes its bundle with its outcome and grade, the unopened point absent from
+`state_points` (DECISION F8-FR1-3).
 """
 
 from __future__ import annotations
@@ -20,10 +26,12 @@ from pathlib import Path
 from typing import Any, Final
 
 import pytest
-from test_f8_v2_public import _jobs, _refusal, _variant
+from f8_bundle_v2_support import gate
+from test_f8_v2_public import _bundle, _jobs, _refusal, _variant
 
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.revision_v2 import parse
+from openflowsheet.run.bundle import read_artifact
 from openflowsheet.units_v2.binding import admit
 
 ROOT: Final = Path(__file__).resolve().parents[1]
@@ -231,3 +239,47 @@ def test_f2_parity_admit_refuses_each_refused_kind(kind: str) -> None:
     document = copy.deepcopy(_fb04())
     change(document)
     assert string in _rendered(document)
+
+
+# -- F-4 -----------------------------------------------------------------------------------------
+
+
+def _parameter(name: str, parameter: str, value: float) -> Callable[[dict[str, Any]], None]:
+    def change(document: dict[str, Any]) -> None:
+        (instance,) = (i for i in document["instances"] if i["id"] == name)
+        instance["parameters"][parameter]["value"] = value
+
+    return change
+
+
+def _public_solve(tmp_path: Path, change: Callable[[dict[str, Any]], None], name: str) -> Any:
+    app = LocalApplication.create(tmp_path / "p", project_id="f8-fr1-f4")
+    revision_id = _variant(app, change, name)
+    with gate.pinned_threads():
+        run = app.solve(revision_id, "default").as_document()
+    return app, run
+
+
+def test_f4_a_feed_below_the_method_s_range_is_refused_typed(tmp_path: Path) -> None:
+    """Measured before: `internal_error` ("the job runner raised DomainError")."""
+    app, run = _public_solve(tmp_path, _parameter("feed", "t_spec", 200.0), "fr1-feed-200k")
+    with app:
+        assert (run["job_status"], run["solve_path"]) == ("failed", "v2_compiled")
+        error = run["error"]
+        assert error["code"] == "unsupported"
+        assert error["message"] == "out_of_domain: temperature 200.0 K outside [273.16, 1273.15] K"
+        assert error["detail"]["point"] == "feed#feed"
+        (job,) = _jobs(app)
+        assert app.store.artifact(f"{job.job_id}:bundle") is None
+
+
+def test_f4_b_a_turbine_point_that_never_opens_writes_its_bundle(tmp_path: Path) -> None:
+    """Measured before: `internal_error` (`render_phase_set(())` raised `ValueError`)."""
+    app, run = _public_solve(tmp_path, _parameter("turbine", "p_spec", 1.0), "fr1-turbine-1pa")
+    with app:
+        assert (run["job_status"], run["solve_path"]) == ("completed", "v2_compiled")
+        assert (run["outcome"], run["verification_status"]) == ("EVALUATION_ERROR", "FAILED")
+        state = read_artifact(_bundle(app, run["job_id"]), "solution-state.json")
+        points = [entry["point"] for entry in state["state_points"]]
+        assert "turbine#isen" not in points
+        assert points  # the points that opened keep their phase sets

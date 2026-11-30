@@ -1335,3 +1335,18 @@ included. So the question is open, deferred by WO6b-4 to F4; a design-lane call.
   reverting this commit (the parity test then fails on `reaction_set`, by design). Honoured (the test's `HONOURED`):
   `thermal_coordinate`, `semantic_role`, `definition`, `target` (a `{variable}` target). `probe` and `parameter`
   endpoints exist only on signal connections (schema), refused `signal:<c>, F6-WO7`.
+- **F-3 STOPPED (not committed).** The minimal fix (`bounds_and_domain.<unit>.efficiency` in `unit_checks`, v1's
+  `outside`, tolerance 0) works: `eta` 1.5 gives value -0.5, 0.0 gives 1.0, both `FAILED`; FB-04 stays `VERIFIED`
+  with 39 checks (36 pass, one more). No std byte and no state moves (`solution-state.json` 93721a5d...). But the
+  certificate is inside R0, so FB-04's `artifact_r0_sha256` moves 35f4b790... -> 71b6cdde1c519bce4bdf70bf292496e4
+  cb5dbe6565dd39a165aa4df8e4a7e7a7, which the brief lists as a stop. The move decomposes exactly: the new
+  certificate with that one row removed equals the old certificate member for member. Needs: the caller's
+  acceptance of the R0 move (re-pin `FB04_R0_BASE` with this decomposition registered), or another placement.
+- **DECISION F8-FR1-2 (F-4 (a)):** `_refused_typed` maps `DomainError` to `RunUnsupportedError` whose code is the
+  message after the `<instance>#<point>: ` prefix, the provider's own text, which the catalogue parses with all
+  params (`out_of_domain: temperature 200.0 K outside [273.16, 1273.15] K`); `detail.point` = `feed#feed`. A
+  message without that prefix is the code whole. Alternative: `out_of_domain(<point>)`, which the parser reads with
+  no params (measured). No bundle is written (a refusal before the solve).
+- **DECISION F8-FR1-3 (F-4 (b)):** an unopened point (signature `None`) is absent from `state_points`, the review's
+  first option; the turbine at `p_spec = 1 Pa` now ends `completed`, `EVALUATION_ERROR`, `FAILED`, with its bundle.
+  Alternative: refuse typed. FB-04's R0, certificate and state are unchanged (measured equal).

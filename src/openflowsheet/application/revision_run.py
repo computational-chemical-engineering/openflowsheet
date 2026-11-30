@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import sys
 import time
 from collections.abc import Callable, Mapping
@@ -1037,6 +1038,10 @@ def run_v2_compiled_session(
     )
 
 
+#: A `DomainError`'s message from `MaterialModel`: `<instance>#<point>: <reason>`.
+_POINT_PREFIXED: Final = re.compile(r"(?P<point>[^\s:#]+#[^\s:]+): (?P<reason>.+)", re.DOTALL)
+
+
 def _refused_typed(run: Callable[[], Any], policy_id: str) -> Any:
     """`run()`, its typed refusals as `RunUnsupportedError` (LINE07 SL-18-R §5.4 G-2, §8.3): a
     `V2RunRefusedError` is its refusals rendered (`validation.rendered_coded`) and joined by
@@ -1044,9 +1049,13 @@ def _refused_typed(run: Callable[[], Any], policy_id: str) -> Any:
     `StatePointRefusedError` (a state point the material model refuses, DECISION F8-SL18e-5) its
     `coded`, rendered; a `PolicyScalesError` (a constant the policy does not carry, never
     defaulted) `policy_unsupported_on_route(<policy_id>,v2_compiled)`, with what is missing in
-    the detail (DECISION F8-SL18e-6)."""
+    the detail (DECISION F8-SL18e-6); a `DomainError` (a specified state outside the property
+    method's range, met before the solve) its message's code, the provider's own text as v1
+    reports it (`out_of_domain: temperature 200.0 K outside [273.16, 1273.15] K`), with the
+    state point it names in the detail (review F6F8-slice F-4 (a), DECISION F8-FR1-2)."""
     from openflowsheet.application.v2_compiled_run import V2RunRefusedError
     from openflowsheet.application.validation import rendered_coded
+    from openflowsheet.compile.spec import DomainError
     from openflowsheet.material.model import StatePointRefusedError
     from openflowsheet.material.scales import PolicyScalesError
     from openflowsheet.phase.contract import ContractRefusedError
@@ -1064,6 +1073,11 @@ def _refused_typed(run: Callable[[], Any], policy_id: str) -> Any:
             f"policy_unsupported_on_route({policy_id},v2_compiled)",
             {"policy_id": policy_id, "solve_path": "v2_compiled", "missing": str(refused)},
         ) from refused
+    except DomainError as refused:
+        found = _POINT_PREFIXED.fullmatch(str(refused))
+        if found is None:
+            raise RunUnsupportedError(str(refused)) from refused
+        raise RunUnsupportedError(found["reason"], {"point": found["point"]}) from refused
 
 
 def write_revision_bundle(
