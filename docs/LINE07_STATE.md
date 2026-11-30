@@ -59,13 +59,11 @@ with F8), one per package at its widening end.
    (open points as before plus the 120 refusal-parameter moves of SL-18a2), SL-21, SX, SM. Every F work order's test
    set includes `tests/test_t05b_literal.py`; pytest-xdist is not installed (no `-n`).
    Allocated: R-1077 c_14, R-1078 c_15, R-1079 c_16, R-1080 F6-compiled-v1 (§6.6 row); next free R-1081.
-2. **v17-c3: token file replaced by the user once, rejected (401 Invalid bearer token, 92 bytes, probably truncated);**
-   canary attempt 1 not judged, spend 0, records in `~/.cache/v17c3-work/failed-401-2026-11-30/` (LINE07_DECISIONS
-   2026-11-30). Asked the user to re-create it (`tr -d '[:space:]'` paste). When done: stat mode/owner only, re-run
-   CAN-c1, ii-e, ii-e-control from `.claude/worktrees/v17c3-run` (C a43821a9, `V17_CLAUDE_BIN=$HOME/opt/v17-claude/
-   node_modules/.bin/claude`, `DISABLE_AUTOUPDATER=1`, `--work ~/.cache/v17c3-work/<name>`, via run.sh), judge with
-   `c3_checks.can_c1_verdict`, commit records on wp/V17C3, new C, preflight 10/10, then the campaign. Card
-   `ofs-line07-v17c3-campaign` VERIFIED (re-checked 2026-11-30), `executed` only after the campaign ran.
+2. **v17-c3: stopped for a ruling, card `ofs-line07-v17c3-void401` (A void attempt 1, keep CAN-c1 attempt 2, run
+   ii-e + control once, erratum; B fallback client; C stop and amend; default: nothing runs).** Token works now. Attempt
+   1 401 (records `~/.cache/v17c3-work/failed-401-2026-11-30/`, ii-e artifacts still under `v17c3-run/evidence/T07/
+   a43821a9.../artifacts/canary/`); attempt 2 CAN-c1 passed, untracked in `v17c3-run/benchmarks/t07/v17/runs/canary/`;
+   repeat was an orchestrator error (LINE07_DECISIONS a0011545). Touch nothing there until the card is VERIFIED.
 3. Card `ofs-line07-codex-row10` (Codex row 10, 1.0 contract draft) filed by hub; options A adopt after SM, B defer
    to 0.8 (default), C reject; hub recommends A. Act on VERIFIED only.
 4. Backlog: harvest test should scan tracked files only; `test_m05_study_record` order dependence; F4-FR1-2
