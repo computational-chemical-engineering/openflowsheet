@@ -696,3 +696,17 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   real run, the changeset hash), brief `docs/briefs/LINE07-SL-18b.md`. Reason: SL-12 and SL-17 each ran 250k to 290k
   in one context; the registry part is F6's and should reach wp/F8 through the merge. Alternative: one SL-18 on wp/F8
   (F6 descriptors committed on F8's branch). Reversible by merging the two briefs.
+
+## 2026-11-30 v17-c3: the user's one-time exception; client installed; C fixed; blocked on the token file
+
+- The user (chat, 2026-11-30): "I give you a 1 time exception" to the `~/.config/procsim/` rule for this campaign.
+  Found: on SMM-TR09 `~/.config/procsim/` does not exist; the v17-c2 token (T07_DECISIONS:999-1002) is on TRS2, and
+  copying it is forbidden (R-116). TRS2 refuses this host's ssh key. The token must be created on TR09 by the user.
+- DECISION: the dedicated client -> `npm install --prefix ~/opt/v17-claude @anthropic-ai/claude-code@2.1.283`
+  (postinstall not run; `~/opt/v17-claude/node_modules/.bin/claude --version` = `2.1.283 (Claude Code)`); runs with
+  `V17_CLAUDE_BIN=$HOME/opt/v17-claude/node_modules/.bin/claude DISABLE_AUTOUPDATER=1`. Alternative: /opt/v17 (needs
+  root). Reversible by deleting the directory.
+- DECISION: C -> a43821a9 on `wp/V17C3` (the reviewed tip c007f635, whose `src/` and `pyproject.toml` equal
+  v0.6.0's, plus the P1 and P4 lines copied from main 44faef5a), as the registration §2 default. main fails P3 (the
+  0.7.0.dev0 version lines). Detached worktree `.claude/worktrees/v17c3-run` at C. Preflight there: P1-P6, P8-P10
+  passed; P7 not (canary records absent). Records go onto `wp/V17C3`; it reaches main by a merge card.
