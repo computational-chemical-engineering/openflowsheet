@@ -199,14 +199,17 @@ def _builder(
     registry: Registry, model_id: str, version: str
 ) -> Callable[[Mapping[str, float]], Any] | Coded:
     """The unit's D7 factory, version-exact through the registry (recorded in the run's usage,
-    ADR 0060 D8; LINE07 SL-18-R §5.1), or its refusal (DECISION F8-SL18c-2): no factory, or a
-    model or version the registry does not hold (F2 refuses that before a run; `admit` skips
-    it, DECISION F8-SL18b-6), is
-    `construct_unavailable(v2_unit:<model>, F6-WO5)`; any other factory refusal is its own."""
+    ADR 0060 D8; LINE07 SL-18-R §5.1), or its refusal (DECISION F8-SL18c-2): no factory is
+    `construct_unavailable(v2_unit:<model>, F6-WO5)`; any other factory refusal is its own. A
+    model or version the registry does not hold is unreachable here: F2 refuses it before a run
+    (`admit` skips it, DECISION F8-SL18b-6), so it raises `AssertionError`, kept under `-O`
+    (review F6F8-slice ruling 6, SL18c-2)."""
     try:
         found = registry.factory("unit_model", model_id, version)
-    except (KeyError, ValueError):
-        return _unavailable(f"v2_unit:{model_id}", "F6-WO5")
+    except (KeyError, ValueError) as unheld:
+        raise AssertionError(
+            f"{model_id} {version}: not in the registry; F2 refuses it before a run"
+        ) from unheld
     except FactoryRefusedError as refused:
         if refused.reason.code == "factory_unavailable":
             return _unavailable(f"v2_unit:{model_id}", "F6-WO5")

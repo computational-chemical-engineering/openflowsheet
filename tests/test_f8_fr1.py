@@ -19,6 +19,10 @@ F-8: while `std.turbine` raises `ValueError` on more than one carried amount
 (`std/machines.py`, F6 decision S2-4), the run's C > 1 guard (`v2_compiled_run._topology`,
 DECISION F8-SL18e-7) must refuse the multicomponent variant typed first; the coupling is a carry
 of F5-WO2 (`docs/F5_DECISIONS.md`).
+
+SL18c-2 (ruling 6): a model or version the registry does not hold is an `AssertionError` in
+`v2_compiled_run._builder`, no longer `construct_unavailable(v2_unit:<model>, F6-WO5)` (F2 refuses
+it before a run); no factory stays that refusal.
 """
 
 from __future__ import annotations
@@ -338,3 +342,26 @@ def test_f8_the_c_gt_1_guard_stays_while_the_turbine_refuses_more_amounts(
             policy_requested=F6_COMPILED_V1.policy_id,
         )
     assert refused.value.code == "construct_unavailable(flash:multicomponent, F5-WO2)"
+
+
+# -- SL18c-2 -------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("model_id", "version"), [("std.nothing", "1.0.0"), ("std.turbine", "9.9")]
+)
+def test_sl18c_2_a_model_the_registry_does_not_hold_is_an_assertion(
+    model_id: str, version: str
+) -> None:
+    from openflowsheet.application.v2_compiled_run import _builder  # noqa: PLC0415
+    from openflowsheet.registry import default_registry  # noqa: PLC0415
+
+    with pytest.raises(AssertionError, match="F2 refuses it before a run"):
+        _builder(default_registry(), model_id, version)
+
+
+def test_sl18c_2_a_held_model_still_gets_its_factory() -> None:
+    from openflowsheet.application.v2_compiled_run import _builder  # noqa: PLC0415
+    from openflowsheet.registry import default_registry  # noqa: PLC0415
+
+    assert callable(_builder(default_registry(), "std.turbine", "1.0.0"))

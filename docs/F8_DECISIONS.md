@@ -1350,3 +1350,9 @@ included. So the question is open, deferred by WO6b-4 to F4; a design-lane call.
 - **DECISION F8-FR1-3 (F-4 (b)):** an unopened point (signature `None`) is absent from `state_points`, the review's
   first option; the turbine at `p_spec = 1 Pa` now ends `completed`, `EVALUATION_ERROR`, `FAILED`, with its bundle.
   Alternative: refuse typed. FB-04's R0, certificate and state are unchanged (measured equal).
+- **F-8:** `tests/test_f8_fr1.py` pins the guard to the turbine's raise (AST of `Turbine.contribute`); measured with
+  the guard removed: `ValueError: turbine: std.turbine carries one amount in the slice`, test fails. Carry registered
+  in `docs/F5_DECISIONS.md` (appended section, with S2-4's `mole[<component>]`).
+- **SL18c-2 (ruling 6, :880):** `_builder`'s `KeyError`/`ValueError` branch raises `AssertionError` (an explicit
+  raise, not `assert`, so it holds under `-O`, F-9's point); `factory_unavailable` keeps
+  `construct_unavailable(v2_unit:<model>, F6-WO5)`.
