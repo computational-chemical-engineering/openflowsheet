@@ -917,3 +917,10 @@ harness file). The harness refusal is right; the tests assume the tree serves C.
 the strip chain (`_before_f5` form) by monkeypatching `harness.served_tools`; one new test asserts the live tree is
 refused. Alternative: re-register v17-c3's surface (wrong: the campaign ran at C). Reversible by: revert F8-1c's commit.
 Next: `sonnet-implementer` on `docs/briefs/LINE07-F8-1c.md`, then SL-18d re-judged.
+
+## 2026-11-30: SL-18d PASS on re-judgement
+
+After F8-1 (e6172c73), F8-1b (55377758), F8-1c (f9935d2e, 57facc1a) on wp/F8: f6, F1, F8, X06, t05b, all t07 and t08,
+surface chain, rrc_edge3: 3734 passed, 55 skipped, 0 failed (31 min); F0 PASS 9/9; ruff clean; tree clean. F8-1c-2
+(orchestrator): three c3 harness tests failing on local main since 0c9774ad (P1 attested) now read an unattested copy;
+the fix is on wp/F8 only. Next: SL-18e.
