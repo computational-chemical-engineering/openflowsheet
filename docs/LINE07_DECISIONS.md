@@ -624,3 +624,14 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   user's standing rule is "Never read or touch ~/.config/procsim/". The harness reads the token file it is given, so
   the orchestrator does not pass that path. Asked: run the canary and campaign commands themselves, or name a token
   file the harness may read. Also P4 needs main's push-run CI green (running). Card `executed` not written yet.
+
+## 2026-11-30 F5-FR1 PASS (SL-16 must-fixes closed)
+
+- wp/F4 c4b42cb6 (F-2: `w5_identity.measure_facts` holds `METHODS_TABLE`; wp/F4's head failed it too), merged into
+  wp/F5 769bfbd9 (kept both table holds); wp/F5 9cb3bbbd (F-1 per-file exemption table), 9c7efd50 (ADR 0064
+  Amendment 1, D3 clause), F-3 (AttemptSignature str; event schema admits the v3 pair; 13/13 toy events valid,
+  served digest unchanged; F5-FR1-1 the v3 rendering any non-empty string), F-4 (select_restart test fails under the
+  mutation), 55aa64d8 (F-5 closed reason vocabulary), fa260bae (F-6 FAILED on `phase_not_stable`), dc46926d (D7
+  spec-row clause). F0 9/9 on both; E-F5-1 61/1159/84, 0 differ; 2665 passed; W5 63 passed both; MSG 476; registry
+  clean. Opus, about 156k tokens.
+- Next: wp/F6 re-merges wp/F5 after SL-15 reports (SL-15 runs on wp/F6 a30bd900).
