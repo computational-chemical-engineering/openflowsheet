@@ -329,3 +329,15 @@ the surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test
   all three `unsupported`. Test `test_an_active_phase_the_phase_rule_refuses_fails_stability`: {VAPOR} at
   Tsat(P_out) − 10 K grades FAILED; the same point under a `not_converged` refusal grades UNVERIFIED; the test fails
   on the old code (measured).
+- **Ruling 5:** the review's D7 clause for the spec row is in ADR 0064 Amendment 1 (dc46926d).
+- **Notes, acknowledged (no change in this round):** F-7 (Q4.R3 slot order not checked by `phase_check`), F-8
+  (`fixed_set.py` reads `Tsat` from `active[0]`; pass `discover`'s T_σ), F-9 (π = 2 rows for absent components;
+  F5-WO2), F-10 (`StatePointRefusedError` propagates from an opening; SL-17's route maps both), F-11 (c_14, c_15
+  consistent; F4's manifest to say its schema member ships with `wp/F5`).
+- **Acceptance (F5-FR1, after the last change fa260bae + dc46926d):** F0 PASS on wp/F5 (M1 50/50, M2 to M5 61/61, M6
+  85/85, M7 52/52, M8 105/105, M9 42/42) and on wp/F4 at c4b42cb6 (same counts); `registry_builtin --check` clean
+  (62 descriptors, 6 tables; no write needed, no registry move); `msg_catalogue.py check` PASS (476 entries); E-F5-1
+  61 cases (45 v2, 16 v1), 1159 events, 84 attempts, 0 differ; `tests/f4`, `tests/f5`, `tests/test_t05b_literal.py`,
+  `tests/test_s19_w5_gate.py`, `tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`:
+  2665 passed, 28 skipped, 0 failed (31 min); ruff (1424 files), ruff format --check, mypy (470 files) clean. No
+  served-digest move, no legacy byte changed.
