@@ -868,3 +868,16 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   "unsupported" (T10-C1). Not established: registration §13; system counter silent on T01/T03/T04 certificates; one
   workstation, model, client. Not a review, not a human sign-off.
 - wp/V17C3 (844df74e, acd83ca8, d8bf1962; records, docs, verdict) reaches main with the next merge card.
+
+## 2026-11-30 SL-18c PASS (opus-engineer, about 168k tokens)
+
+- wp/F8 261ea776, dc639514, 8ee3c086, 3c63504d. c1-c8 pass; FB-04 write usage exactly mat-v1, composed.iapws95-v1,
+  std.feed, std.sink, std.turbine (1.0.0), within `extensions_used` (usage rows + record_type component); rerun usage
+  equal, `exact_replay` MATCH; G3 floats bitwise (artifact_r0 35f4b790 unchanged; structure document differs only in
+  its 3 unit source rows). registry 211709c3 -> 7a091ad3 (std row only); FB-04 model_version @ff4fc85e (was
+  @68507267), structural_sha256 00eafb49 (was 6ad92b18); no served digest moved. Battery 3057 passed, 31 skipped;
+  F0 9/9; coverage 12/33. Orchestrator: `tests/test_f8_v2_route.py` 17 passed, registry 7a091ad3.
+- To the SL-20 review: c1's witness differs from the note's (base rerun usage lacked mat-v1, not
+  composed.iapws95-v1, which `run_evidence` resolves outside the inner block); on_usage kept (DECISION F8-SL18c-c1).
+  SL18c-2 widened: an unregistered model/version also maps to `construct_unavailable(v2_unit:<model>, F6-WO5)`.
+- Brief `docs/briefs/LINE07-SL-18d.md` written.

@@ -56,8 +56,9 @@ with F8), one per package at its widening end.
    **Done 2026-11-30:** SL-18a2 PASS (wp/F4 cc827962, wp/F6 ab11af66; 12 of 33 std triples admitted); wp/F8 merged
    wp/F6 at 17e314ae (3344 passed). SL-18b judged 2026-11-30: 3 of 5 met, stops (public route / frozen `solve_path`;
    Q9.A4/A7 real run; S-4 usage) escalated. SL-18-R ruling d995bc42 on wp/F8 (`docs/design/LINE07-SL18-route-ruling.md`
-   §8: SL-18c, -18d, -18e, Opus, sequential). **Running:** `opus-engineer` on `docs/briefs/LINE07-SL-18c.md`. Then
-   briefs for SL-18d, SL-18e from §8.2, §8.3, then SL-19 with the note's corrected S-2/S-4/S-6 text,
+   §8: SL-18c, -18d, -18e, Opus, sequential). SL-18c PASS (wp/F8 head 3c63504d). **Next: launch `opus-engineer` on
+   `docs/briefs/LINE07-SL-18d.md`** (no agent running at the reset). Then the SL-18e brief from the note's §8.3 (same
+   shape as SL-18d's brief), then SL-19 with the note's corrected S-2/S-4/S-6 text,
    finishing work order brief(s), then SL-19, SL-20 review, SL-21, SX, SM. Every F work order's test set includes
    `tests/test_t05b_literal.py`; pytest-xdist is not installed (no `-n`).
    Allocated: R-1077 c_14, R-1078 c_15, R-1079 c_16, R-1080 F6-compiled-v1 (§6.6 row); next free R-1081.
