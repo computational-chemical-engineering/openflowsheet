@@ -554,3 +554,15 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   S2b-6 (the mutation removes the reopen; adjacency only decides with two points or C > 1). `zero_flow_form` is a
   protocol stub here (`present` refused) until wp/F5 has F6-S1's dormancy test.
 - Next: SL-14 F5-S3 brief `docs/briefs/LINE07-F5-S3.md`.
+
+## 2026-11-30 SL-11 (F6-S1) PASS; four design points to one architect ruling
+
+- `wp/F6` 92dbfda3..4420c4f6 (opus-engineer, about 263k tokens): compiler, points handle, forms, structure v2,
+  binding. Probe rows bitwise equal to hand-written rows (24 states, 336 entries); E-F6-17 met; F-5 met (closure = 37
+  modules incl. material/{model,point_solve,scales}); Q5.A8 168 entries unchanged, mutation refused and moves at 12
+  states; refusals typed; `zero_flow_form` registered; F0 9/9; 2395 + 1338 passed; generators clean. Moves:
+  registry 93eafd01 -> b9f860fa; catalogue 159f6cfc -> 86de8722 (two fixtures). No served move.
+- Open points F6-S1-2 (configuration hash fields), -5 (v2 model_version through the backend), -6 (the isentropic
+  point's inputs: blocks SL-15), and specification rows without a D4 id (blocks SL-15): one `architect` ruling
+  (brief `docs/briefs/LINE07-F6-D1.md`), the batched design round at this natural break. `material/point_eval.py`
+  (F5-S1) joins F-5's closure check after wp/F6 re-merges wp/F5 (before SL-15).
