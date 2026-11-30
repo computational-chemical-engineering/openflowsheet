@@ -455,3 +455,16 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   `docs/briefs/LINE07-F5-mergeF4.md` (sonnet). Trial merge: conflicts in the five registry-table files only (F4's
   `methods.json` vs F5's `phase.json`); aborted for the agent.
 - Next: SL-09 F4 review (reviewer) can start now in parallel (read-only on wp/F4 at 1e1242a2).
+
+## 2026-11-30 SL-09 F4 slice review: yes after two must-fixes; fix round FR1
+
+- `docs/reviews/F4-slice-review.md` (3d415c2f on wp/F4; reviewer, about 227k tokens). Must-fix: F-1 the pi = 1 point
+  solve loops at a collapsed bracket (2 of 30 PH round trips fail at n = 7 and 100; FB-04's inlet at n = 100 fails;
+  O-1 and Q1.A2 tested n = 1 only); F-2 s05 water refused (no InChIKey) and l01's M 0.01801528 gives h off by
+  -6.66e-7 relative (-2.08 J/kg at FB-04's inlet vs a 1e-5 tolerance). Should-fix F-3 (second shift implementation),
+  F-4 (Jacobian check PH only, scale too loose on P), F-5 (thermo-face files in no identity set: SL-11). Rulings:
+  (1) adopt D2's values, amend M2 (i); (2) amend D2: water by InChIKey or CAS, molar mass must equal iapws95.M
+  exactly; (3) keep the Wilson T-box refusal; (4) FB-04 uses M = 0.018015268.
+- A miss caught by review, as designed: SL-08's acceptance tested one amount only. Fix round brief
+  `docs/briefs/LINE07-F4-FR1.md` (opus-engineer). ADR 0063 is Proposed: the amendments appear on the milestone's
+  acceptance card. wp/F5 merged wp/F4 at 1e1242a2 and will re-merge after FR1.
