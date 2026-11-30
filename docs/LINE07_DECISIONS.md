@@ -440,3 +440,18 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   Surface suites + x06 http 2416 passed, 0 failed; f5/t05b/schema/registry 441 passed; F0 9/9; ruff clean; mypy's 4
   errors in the two chain test files are the same on main (pre-existing). No stash left (`git stash list` empty).
 - Next lane B: SL-06 (F6-WO2 with the 18 semantic roles) brief `docs/briefs/LINE07-F6-WO2.md`.
+
+## 2026-11-30 SL-08 (F4-WO4a) PASS with one carry
+
+- `wp/F4` d050952f, 1e1242a2 (opus-engineer, about 218k tokens): material tests 10 + 3 + 3 passed; Q1.A2 as written;
+  E-F4-5 scales and h step bounds bitwise under +1e6 J/mol (control: the shift moved by exactly 1e6); O-1 on composed
+  IAPWS-95, 10 points: scaled PH residual 0.0 at 9, max 1.616e-14 (700 K, 30 MPa); FB-04 inlet residual 0.0,
+  |dT| 6.8e-13 K, 6 iterations; Jacobian vs central difference <= 2.7e-10 (four methods); F0 9/9; 3895 passed;
+  registry and catalogue unchanged. Decisions F4-WO4a-1..6 to the F4 review (SL-09); -6 (record molar mass
+  0.01801528 vs IAPWS 0.018015268, 7e-7 relative) is a question for FB-04's h basis, to SL-09 and SL-10.
+- Carry (its correct stop): `energy_check` and `scales["specific_enthalpy"]` in `solve-policy.schema.json` move the
+  served list. DECISION: done on `wp/F5` after it merges `wp/F4` (the slice's planned merge after SL-08), as link
+  c_15 / R-1078, so every chain link lives on one branch in milestone order (F4 moved no served digest). Brief
+  `docs/briefs/LINE07-F5-mergeF4.md` (sonnet). Trial merge: conflicts in the five registry-table files only (F4's
+  `methods.json` vs F5's `phase.json`); aborted for the agent.
+- Next: SL-09 F4 review (reviewer) can start now in parallel (read-only on wp/F4 at 1e1242a2).
