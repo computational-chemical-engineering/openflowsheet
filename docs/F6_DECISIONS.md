@@ -417,3 +417,38 @@ Gates (measured 2026-11-30 at 36acbb47; `pytest -s tests/f6/test_std_turbine.py`
   refused (`labelled`), no `data_lock` source and two `compiler` sources refused; an AST scan of `src` finds
   `structure_sources=` set only in `units_v2/compile.py`, so every v1 spec has `None`. F0 PASS (M1 50/50, M2-M5
   61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `tests/f6` and the backend/twin suites 311 passed.
+- **`verify/energy_check.py`** (D-S6 (4)): `energy_checks(scales, units)` gives `energy_balance.<unit>` per balanced
+  unit and `energy_balance.overall` (inner connections cancel and leave E); residual Σ_out Ḣ − Σ_in Ḣ − ΣQ − ΣW by
+  `math.fsum`; τ_E through F4's `material.scales.energy_tolerance` (no second formula). `tests/f6/test_energy_check.py`
+  4 passed on FB-04's registered numbers: residual 2.9e-11 W, τ_E 0.018134910176597713 W = reference
+  `tau_E_turbine` (E = |W| + 2 ṁ c_ref ΔT_ref = 1 812 491.0 W); Ḣ shifted by 1e6 J/mol·n (E-F4-5): τ_E identical,
+  residual 1.4e-9 W, pass; W + 2τ_E fails unit and overall.
+
+### Where S3 stopped (context cap, 2026-11-30): handoff for a fresh engineer
+
+Done: R2 + G2 (16a5485b), `verify/energy_check.py` (this commit). **Not built:** `application/v2_compiled_run.py`,
+`verify/{v2_certificate,stream_point}.py`, `tests/f6/test_fb04_verified.py`, acceptance 2 to 5. Plan, with anchors:
+- **Route.** Lift `tests/f6/test_std_turbine.py`'s `compiled_fb04` (units from the revision's instances: `std.feed`,
+  `std.turbine`, `std.sink` by `model.id`; connections drafted with `revision.connection_inputs()` and
+  `MaterialFacts` as `revision_v2/validate.py:494-515`; `binding.specification_rows`) and `Fb04Problem` + `_start`
+  (`:157-243`) into `application/v2_compiled_run.py`; the material model from the data lock as
+  `tests/f4/material_support.py:33-42` (`compose(descriptor, lock, substream, convention=revision["convention"])`,
+  `MaterialModel(lock, [Composition(...)], energy_scales(policy))`); solve by `phase.contract.solve`.
+- **Certificate.** `verify/v2_certificate.py` builds `SolutionCertificate` with `grade()` (`verify/verdict.py:222`):
+  (1) residual rows from a second `compile_units` on a fresh `compose` of the same lock (ADR 0063 D8), category
+  `residual`; (2) each point's `evaluate` on the fresh model vs the solver model, bitwise (struct pack), count
+  printed; (3) `turbine.mole` as `material_balance`; (4) `energy_check.energy_checks` with Ḣ = ṁ ĥ from the slots;
+  (5) `verify.phase_check.phase_check` per point (`tests/f5/test_phase_check_c1.py:66-130` shows `PhasePoint` and
+  `PointPhaseReport` from `model.open(...)`'s `signature`/`stability`), spec tolerance τ_E of the point's unit (PH)
+  and τ_E/T (PS) per ADR 0064 Amendment 1 D7; (6) `stream_point` per flowing connection (`_stream_point`,
+  `test_std_turbine.py:283-301`, on the fresh composition), refusal → `bounds_and_domain` fail with reason
+  `stream_point_refused(<connection>)`; (7) turbine one-sided: P_spec ≤ P_I, W ≤ 0, inlet signature without
+  LIQUID, category `phase_admissibility`/`bounds_and_domain`; (8) `verify/regularity.screen`. Any that cannot run:
+  `unsupported` in a REQUIRED category → `UNVERIFIED`.
+- **Open choices (defaults):** S3-1 the route takes a `StoreStack` (the lock's records) and the policy as
+  arguments; tests pass `compose_support.stack()`. S3-2 `stream_point_refused` is not in the catalogue yet (ADR 0065
+  line 531 lists it): adding it moves the catalogue digest (I8: re-pin the two `message_entry` fixtures). **S3-3
+  (stop-adjacent, for the orchestrator): `SolvePolicy` has no `energy_check` member** (`numerics/solve_record.py`
+  ~:679; ADR 0063 D6 names it, required in a v2 policy, absent from v1 so v1 `policy_sha256` must not move). Until
+  it lands the route reads `{capacity_ref, delta_T_ref}` from a test-only v2 policy document passed beside the
+  `SolvePolicy`. E-F4-5: `tests/f4/compose_support.water_with_formation(store, 1e6)`.
