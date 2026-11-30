@@ -1,0 +1,416 @@
+[
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "compressor",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that raises the pressure of a gas stream with shaft work."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role compressor",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "controller",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that sets a manipulated input from a measured signal to hold a set point."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role controller",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "feed",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that brings a material stream into the flowsheet from outside it."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role feed",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "flash",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that brings a stream to phase equilibrium and separates the phases that coexist."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role flash",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "heat_exchanger",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that transfers heat between two streams without mixing them."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role heat_exchanger",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "heater",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that adds heat to, or removes heat from, a single stream."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role heater",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "mixer",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that combines two or more inlet streams into one outlet stream."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role mixer",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "other",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit whose function none of the other roles describes."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role other",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "product_sink",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that takes a material stream out of the flowsheet as a product."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role product_sink",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "pump",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that raises the pressure of a liquid stream with shaft work."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role pump",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "reactor",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit in which chemical reactions convert the material passing through it."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role reactor",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "relief_device",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that discharges material when the pressure it protects exceeds a set limit."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role relief_device",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "separator",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit, such as a column, that separates its feed into outlet streams of different composition."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role separator",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "shaft",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that carries shaft work between the units it connects."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role shaft",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "splitter",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that divides one stream into outlet streams of the same composition."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role splitter",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "turbine",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that lowers the pressure of a stream while delivering shaft work."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role turbine",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "utility",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that supplies or absorbs heat or work as a service to other units."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role utility",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "valve",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "semantic_role",
+    "limitations": [],
+    "payload": {
+      "description": "A unit that lowers the pressure of a stream without exchanging work or heat."
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Semantic role valve",
+    "version": "1.0.0"
+  }
+]

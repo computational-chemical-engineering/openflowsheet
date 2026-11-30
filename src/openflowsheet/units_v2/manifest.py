@@ -42,6 +42,7 @@ __all__ = [
     "MANIFEST_SCHEMA",
     "SEEDED_HOLDUP_KINDS",
     "SEMANTIC_ROLES",
+    "SEMANTIC_ROLE_DESCRIPTIONS",
     "ManifestContext",
     "manifest_problem",
     "manifest_refusal",
@@ -78,6 +79,42 @@ SEMANTIC_ROLES: Final = (
     "controller",
     "shaft",
     "relief_device",
+)
+#: D15's built-in descriptors' payloads `{description}`, in `SEMANTIC_ROLES`' order: one neutral
+#: sentence each, from ADR 0054's enum meaning and ADR 0062 D11. Descriptive only: no solver or
+#: verifier code reads a role (ADR 0054 D2). `scripts/registry_builtin.py` writes them to
+#: `registry/builtin/units.json`.
+SEMANTIC_ROLE_DESCRIPTIONS: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "feed": "A unit that brings a material stream into the flowsheet from outside it.",
+        "product_sink": "A unit that takes a material stream out of the flowsheet as a product.",
+        "mixer": "A unit that combines two or more inlet streams into one outlet stream.",
+        "heater": "A unit that adds heat to, or removes heat from, a single stream.",
+        "flash": (
+            "A unit that brings a stream to phase equilibrium and separates the phases that "
+            "coexist."
+        ),
+        "splitter": "A unit that divides one stream into outlet streams of the same composition.",
+        "reactor": "A unit in which chemical reactions convert the material passing through it.",
+        "separator": (
+            "A unit, such as a column, that separates its feed into outlet streams of different "
+            "composition."
+        ),
+        "valve": "A unit that lowers the pressure of a stream without exchanging work or heat.",
+        "pump": "A unit that raises the pressure of a liquid stream with shaft work.",
+        "heat_exchanger": "A unit that transfers heat between two streams without mixing them.",
+        "compressor": "A unit that raises the pressure of a gas stream with shaft work.",
+        "turbine": "A unit that lowers the pressure of a stream while delivering shaft work.",
+        "other": "A unit whose function none of the other roles describes.",
+        "utility": "A unit that supplies or absorbs heat or work as a service to other units.",
+        "controller": (
+            "A unit that sets a manipulated input from a measured signal to hold a set point."
+        ),
+        "shaft": "A unit that carries shaft work between the units it connects.",
+        "relief_device": (
+            "A unit that discharges material when the pressure it protects exceeds a set limit."
+        ),
+    }
 )
 
 

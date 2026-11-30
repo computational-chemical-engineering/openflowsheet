@@ -4,9 +4,9 @@
     python scripts/registry_builtin.py --check   # regenerates them in memory and compares
 
 The tables are package data under `src/openflowsheet/registry/builtin/`: `legacy.json` (D6),
-`core.json` (D7: the E01 contributors), `records.json` (ADR 0061, F3-WO1) and `material.json`
-(ADR 0062, F2-WO2). `--check` fails with the JSON pointers at which a committed table differs from
-the regenerated one.
+`core.json` (D7: the E01 contributors), `records.json` (ADR 0061, F3-WO1), `material.json`
+(ADR 0062, F2-WO2) and `units.json` (ADR 0065, F6-WO2). `--check` fails with the JSON pointers at
+which a committed table differs from the regenerated one.
 
 Two digests are written beside them and held by `--check`:
 
@@ -60,6 +60,11 @@ moves the descriptor and fails `--check`.
 of the grammar moves the template's descriptor and fails `--check`; a family's payload is empty.
 Every one's modules are empty (the descriptor is its whole content) and its status `implemented`
 until F2's close-out.
+
+`units.json` holds ADR 0065 D15's 18 built-in `semantic_role` descriptors (ADR 0054's fourteen
+values, then `utility`, `controller`, `shaft`, `relief_device`), read from
+`openflowsheet.units_v2.manifest`'s `SEMANTIC_ROLES` and `SEMANTIC_ROLE_DESCRIPTIONS`; payload
+`{description}`, no modules, no tokens, status `implemented` until F6's close-out.
 """
 
 from __future__ import annotations
@@ -82,6 +87,7 @@ TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "legacy.json"
 CORE_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "core.json"
 RECORDS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "records.json"
 MATERIAL_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "material.json"
+UNITS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "units.json"
 #: SF-8: each table's `discovery.table_sha256`, package data beside the tables.
 DIGEST_RECORD: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "tables.sha256"
 #: E-F1-5: the built-in registry's `registry_sha256`.
@@ -719,6 +725,34 @@ def material() -> list[dict[str, Any]]:
     return found
 
 
+# -- units (ADR 0065) ------------------------------------------------------------------------
+
+#: F6-WO2: the status of ADR 0065's built-ins until F6's close-out (an evidence field, unhashed).
+UNITS_STATUS: Final = "implemented"
+
+
+def unit_vocabulary() -> list[dict[str, Any]]:
+    """ADR 0065 D15's built-in `semantic_role` descriptors: `SEMANTIC_ROLES`, each with its
+    `{description}` payload. A role has no modules (the descriptor is its whole content) and
+    provides no token (no capability space names roles)."""
+    from openflowsheet.units_v2.manifest import SEMANTIC_ROLE_DESCRIPTIONS, SEMANTIC_ROLES
+
+    return [
+        _descriptor(
+            "semantic_role",
+            role,
+            f"Semantic role {role}",
+            requires=[],
+            provides=[],
+            modules=[],
+            factory=None,
+            payload={"description": SEMANTIC_ROLE_DESCRIPTIONS[role]},
+            status=UNITS_STATUS,
+        )
+        for role in SEMANTIC_ROLES
+    ]
+
+
 # -- the tables ------------------------------------------------------------------------------
 
 
@@ -746,6 +780,11 @@ def material_table() -> list[dict[str, Any]]:
     return _sorted(material())
 
 
+def units_table() -> list[dict[str, Any]]:
+    """The units table (`units.json`), sorted by (kind, id)."""
+    return _sorted(unit_vocabulary())
+
+
 def tables() -> dict[Path, list[dict[str, Any]]]:
     """Each built-in table's file and its regenerated rows."""
     return {
@@ -753,6 +792,7 @@ def tables() -> dict[Path, list[dict[str, Any]]]:
         CORE_TABLE: core_table(),
         RECORDS_TABLE: records_table(),
         MATERIAL_TABLE: material_table(),
+        UNITS_TABLE: units_table(),
     }
 
 

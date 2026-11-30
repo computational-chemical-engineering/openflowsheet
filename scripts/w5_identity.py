@@ -195,6 +195,10 @@ def measure_facts(root: Path, legacy: Path | None, core: Path | None) -> Facts:
     material = getattr(registry_builtin, "MATERIAL_TABLE", None)
     if material is not None:
         held["material"] = material
+    # F6 (ADR 0065): likewise units.json, the semantic roles.
+    units_table = getattr(registry_builtin, "UNITS_TABLE", None)
+    if units_table is not None:
+        held["units"] = units_table
     implementation: dict[str, list[str]] = {}
     for name, path in held.items():
         for row in json.loads(Path(path).read_text(encoding="utf-8")):
