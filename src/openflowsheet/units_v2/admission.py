@@ -28,7 +28,7 @@ from openflowsheet.registry.descriptor import Registered
 from openflowsheet.registry.tokens import Coded, normalise_requires
 from openflowsheet.units_v2.manifest import DEFAULT_SIDE
 
-__all__ = ["OTHER_ROLE", "admit_sides", "role_refusal", "side_ids"]
+__all__ = ["OTHER_ROLE", "admit_sides", "role_refusal", "side_ids", "side_verdicts"]
 
 #: ADR 0054 D2: the role of an instance whose unit none of the listed roles describes.
 OTHER_ROLE: Final = "other"
@@ -52,11 +52,14 @@ def _notices(notices: list[Coded]) -> tuple[Coded, ...]:
     return tuple(unique[key] for key in sorted(unique))
 
 
-def admit_sides(
+def side_verdicts(
     unit: Registered, bindings: Mapping[str, tuple[Registered, Registered]]
-) -> Admission:
-    """D5's per-side admission of `unit` with `bindings`, each side id mapped to its (method,
-    definition) descriptors. `ValueError` unless `bindings` names exactly the unit's sides."""
+) -> tuple[tuple[str, Admission], ...]:
+    """D5's per-side verdicts of `unit` with `bindings`, each side id mapped to its (method,
+    definition) descriptors: `(side, verdict)` in manifest order, up to and including the first
+    refused side (the sides after it are not evaluated). A unit without `sides` gives one,
+    `(main, capability.admit's verdict)`; a declared side's `capability_missing` carries
+    `params.side`. `ValueError` unless `bindings` names exactly the unit's sides."""
     if unit.kind != "unit_model":
         raise ValueError(f"{unit.id!r} is a {unit.kind}, not a unit_model")
     expected = side_ids(unit)
@@ -67,8 +70,8 @@ def admit_sides(
     sides = _sides(unit)
     if sides is None:
         method, definition = bindings[DEFAULT_SIDE]
-        return admit(unit, method, definition)
-    seen: list[Coded] = []
+        return ((DEFAULT_SIDE, admit(unit, method, definition)),)
+    found: list[tuple[str, Admission]] = []
     for side in sides:
         method, definition = bindings[side["id"]]
         clauses = normalise_requires((*unit.requires, *side["requires"]))
@@ -77,13 +80,33 @@ def admit_sides(
             document={**unit.document, "requires": [list(clause) for clause in clauses]},
         )
         verdict = admit(conjoined, method, definition)
-        seen.extend(verdict.notices)
+        if verdict.refusal is not None and verdict.refusal.code == "capability_missing":
+            refusal = Coded(
+                verdict.refusal.code, {**verdict.refusal.params, "side": str(side["id"])}
+            )
+            verdict = Admission(verdict.admitted, refusal, verdict.notices)
+        found.append((str(side["id"]), verdict))
         if verdict.refusal is not None:
-            refusal = verdict.refusal
-            if refusal.code == "capability_missing":
-                refusal = Coded(refusal.code, {**refusal.params, "side": str(side["id"])})
-            return Admission(False, refusal, _notices(seen))
-    return Admission(True, None, _notices(seen))
+            break
+    return tuple(found)
+
+
+def admit_sides(
+    unit: Registered, bindings: Mapping[str, tuple[Registered, Registered]]
+) -> Admission:
+    """D5's per-side admission of `unit` with `bindings`, each side id mapped to its (method,
+    definition) descriptors: `side_verdicts` combined, the last verdict's (the first refused
+    side's, or the last side's) `admitted` and `refusal` with the evaluated sides' notices.
+    `ValueError` unless `bindings` names exactly the unit's sides."""
+    verdicts = side_verdicts(unit, bindings)
+    if _sides(unit) is None:
+        return verdicts[0][1]
+    last = verdicts[-1][1]
+    return Admission(
+        last.refusal is None,
+        last.refusal,
+        _notices([notice for _, verdict in verdicts for notice in verdict.notices]),
+    )
 
 
 def role_refusal(instance: str, role: str, manifest: Mapping[str, Any]) -> Coded | None:
