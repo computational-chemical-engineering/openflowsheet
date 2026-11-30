@@ -847,6 +847,34 @@ def run_revision_session(
     )
 
 
+def _v2_references(
+    document: Mapping[str, Any], lock: Mapping[str, Any], store: StoreStack
+) -> list[tuple[str, str, str | None]]:
+    """ADR 0060 D8's references of a v2-compiled run, derived from its documents (LINE07
+    SL-18-R §5.3 F-2): each instance's `unit_model` at its version, each data-lock method row's
+    `property_method` at its version, each distinct `materials.definitions[*].template` as a
+    `connection_definition` (the highest registered version, as the run resolves it), and each
+    distinct locked record's `record_type` at its `type_version` (D8's "record types it
+    reads"). The route uses no contributor."""
+    from openflowsheet.run.bundle_v2 import locked_records
+
+    references: list[tuple[str, str, str | None]] = [
+        ("unit_model", instance["model"]["id"], instance["model"]["version"])
+        for instance in document["instances"]
+    ]
+    references.extend(("property_method", row["method"], row["version"]) for row in lock["methods"])
+    references.extend(
+        ("connection_definition", template, None)
+        for template in sorted({d["template"] for d in document["materials"]["definitions"]})
+    )
+    types = {
+        (record["record_type"], record["type_version"])
+        for record in (store.record(sha) for sha in locked_records(lock))
+    }
+    references.extend(("record_type", kind, version) for kind, version in sorted(types))
+    return references
+
+
 def run_v2_compiled_session(
     document: Mapping[str, Any],
     directory: Path,
@@ -858,6 +886,7 @@ def run_v2_compiled_session(
     policy_requested: str,
     stage: Stage | None = None,
     on_run: Callable[[Any], None] | None = None,
+    on_usage: Callable[[tuple[tuple[str, str, str], ...]], None] | None = None,
 ) -> RunManifestV2:
     """LINE07-slice D-S5 (SL-18, F8-WO6): run a v2 revision the compiler admits (outcome
     `compiled`) on the v2-compiled route (`v2_compiled_run.run_v2_compiled`, its records read
@@ -868,12 +897,16 @@ def run_v2_compiled_session(
     The run's artifacts are its v2 `revision.json`, the two policy documents, and the R0
     artifacts the route returns (`solution-certificate.json`, `solution-state.json`, a
     `solution-state-v2`); no `solve-path.json`, since the route is the bundle's format (DECISION
-    F8-SL18b-5). `extensions_used` (ADR 0060 D8) is the registry's rows of the references the
-    revision makes (each instance's unit model at its version, the default property method) and
-    of every descriptor the run resolved (`registry.usage()`), DECISION F8-SL18b-4. The
-    evidence report (ADR 0067 D6, `run.evidence.run_evidence`) reads the run's material model
-    and each state point's converged {T, P} (F8 decision WO4-7). `on_run`, when given, receives
-    the `V2CompiledRun` before the bundle is written (a rerun reads its declared kinds)."""
+    F8-SL18b-5). `extensions_used` (ADR 0060 D8) is derived from the run's documents, not from a
+    recorder (`_v2_references`; LINE07 SL-18-R §5.3 F-2, replacing DECISION F8-SL18b-4). The
+    run's usage (`registry.usage()`, one block from the run to its evidence report) is what
+    `resolve` and `factory` returned; a use outside `extensions_used` is a producer defect, an
+    assertion (DECISION F8-SL18c-4). The evidence report (ADR 0067 D6,
+    `run.evidence.run_evidence`) reads the run's material model and each state point's converged
+    {T, P} (F8 decision WO4-7). `on_run`, when given, receives the `V2CompiledRun` before the
+    bundle is written (a rerun reads its declared kinds); `on_usage`, when given, receives the
+    usage (`Usage.sorted()`) once, before the bundle is written (a rerun's `RerunV2.usage`,
+    SL-18-R §5.3 F-1)."""
     from openflowsheet.application.run_session import EXTERNAL_PROVIDERS, _numerical_policy_id
     from openflowsheet.application.v2_compiled_run import converged_states, run_v2_compiled
     from openflowsheet.canonical import document_sha256
@@ -889,59 +922,60 @@ def run_v2_compiled_session(
     at("solve")
     with usage() as used:
         run = run_v2_compiled(document, store, policy)
-    if on_run is not None:
-        on_run(run)
-    at("bundle")
-    artifacts: dict[str, Any] = {
-        "revision.json": dict(document),
-        "solve-policy.json": policy.as_document(),
-        "check-policy.json": check_policy_document(check_policy),
-        **run.artifacts,
-    }
-    written = json.loads(canonical_json(artifacts))
-    snapshot = registry.snapshot()
-    references: list[tuple[str, str, str | None]] = [
-        ("unit_model", instance["model"]["id"], instance["model"]["version"])
-        for instance in document["instances"]
-    ]
-    references.append(("property_method", document["property_methods"]["default"], None))
-    references.extend(used.sorted())
-    extensions = registry.extensions_used(references)
-    # `admit` resolved every unit model and the method before the run, and the usage rows are
-    # descriptors the registry returned: an unregistered reference is a producer defect.
-    assert not extensions.unregistered, extensions.unregistered
-    manifest = RunManifestV2(
-        run_id=run_id,
-        model_version=run.problem.backend.metadata.model_version,
-        constants_sha256=run.problem.backend.metadata.constants_sha256,
-        policy_id=policy.policy_id,
-        plan_id="",
-        check_policy_sha256=check_policy.sha256,
-        policy_sha256=policy_sha256(policy),
-        artifact_r0_sha256=r0_sha256(r0_projection(written)),
-        numerical_policy_id=_numerical_policy_id(),
-        environment=environment(),
-        artifacts={},
-        outcome=run.result.outcome,
-        verification_status=run.certificate.verification_status,
-        # Computed as `run_session` computes it: R3 iff the run's method is external.
-        reproducibility_class="R3" if run.evidence.method_id in EXTERNAL_PROVIDERS else "R1",
-        started_at=started,
-        elapsed_seconds=time.monotonic() - clock,
-        data_lock_sha256=run.data_lock_sha256,
-        extensions_used=extensions_used_rows(extensions.descriptors),
-        environment_registry=EnvironmentRegistry(
-            registry.registry_sha256, document_sha256(snapshot)
-        ),
-    )
-    evidence = run_evidence(
-        manifest,
-        written,
-        snapshot,
-        model=run.problem.model,
-        converged=converged_states(run),
-        records=store.record,
-    )
+        if on_run is not None:
+            on_run(run)
+        at("bundle")
+        artifacts: dict[str, Any] = {
+            "revision.json": dict(document),
+            "solve-policy.json": policy.as_document(),
+            "check-policy.json": check_policy_document(check_policy),
+            **run.artifacts,
+        }
+        written = json.loads(canonical_json(artifacts))
+        snapshot = registry.snapshot()
+        extensions = registry.extensions_used(_v2_references(document, run.data_lock, store))
+        # `admit` resolved every unit model, the method and each template before the run, and
+        # every locked record was read: an unregistered reference is a producer defect.
+        assert not extensions.unregistered, extensions.unregistered
+        manifest = RunManifestV2(
+            run_id=run_id,
+            model_version=run.problem.backend.metadata.model_version,
+            constants_sha256=run.problem.backend.metadata.constants_sha256,
+            policy_id=policy.policy_id,
+            plan_id="",
+            check_policy_sha256=check_policy.sha256,
+            policy_sha256=policy_sha256(policy),
+            artifact_r0_sha256=r0_sha256(r0_projection(written)),
+            numerical_policy_id=_numerical_policy_id(),
+            environment=environment(),
+            artifacts={},
+            outcome=run.result.outcome,
+            verification_status=run.certificate.verification_status,
+            # Computed as `run_session` computes it: R3 iff the run's method is external.
+            reproducibility_class="R3" if run.evidence.method_id in EXTERNAL_PROVIDERS else "R1",
+            started_at=started,
+            elapsed_seconds=time.monotonic() - clock,
+            data_lock_sha256=run.data_lock_sha256,
+            extensions_used=extensions_used_rows(extensions.descriptors),
+            environment_registry=EnvironmentRegistry(
+                registry.registry_sha256, document_sha256(snapshot)
+            ),
+        )
+        evidence = run_evidence(
+            manifest,
+            written,
+            snapshot,
+            model=run.problem.model,
+            converged=converged_states(run),
+            records=store.record,
+        )
+    # D8's cross-check at write (DECISION F8-SL18c-4): every use is a descriptor the documents
+    # declare, beside the `unregistered` assertion above.
+    declared = {(entry.kind, entry.id, entry.version) for entry in extensions.descriptors}
+    undeclared = sorted(set(used.entries) - declared)
+    assert not undeclared, undeclared
+    if on_usage is not None:
+        on_usage(used.sorted())
     return bundle_v2.write_bundle(
         Path(directory),
         manifest,

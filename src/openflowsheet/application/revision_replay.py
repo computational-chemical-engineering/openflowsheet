@@ -321,10 +321,11 @@ def _reproduce_v2(
     """ADR 0067 D5 for a v2 bundle (F8-WO6): `replay_v2` decides first, without a rerun; when
     it would compare, the recorded v2 revision is rerun on the v2-compiled route under the
     recorded policies (`_recorded_policies`), its records read from the bundle before `store`
-    (`served_stack`), its `registry.usage()` recorded (a `RerunV2`, F8 decision WO3-5), and
-    compared. Nothing is rerun when D5 inspects, or when the policy documents do not recompute
-    to the manifest's hashes (`policy_document_mismatch`)."""
-    from openflowsheet.registry import usage
+    (`served_stack`), the usage the session recorded handed over (`on_usage`, a `RerunV2`, F8
+    decision WO3-5; LINE07 SL-18-R §5.3 F-1: an outer `usage()` block here would see none of the
+    session's resolves, nested blocks recording into the innermost), and compared. Nothing is
+    rerun when D5 inspects, or when the policy documents do not recompute to the manifest's
+    hashes (`policy_document_mismatch`)."""
     from openflowsheet.run import bundle_v2
     from openflowsheet.run.replay_v2 import RerunV2, installation_stack, replay_v2, served_stack
 
@@ -346,18 +347,19 @@ def _reproduce_v2(
         at("compare")
         return Reproduction(_inspected(directory, NOT_V2_COMPILED))
     runs: list[Any] = []
+    used: list[tuple[tuple[str, str, str], ...]] = []
     at("rerun")
-    with usage() as used:
-        fresh = revision_run.run_v2_compiled_session(
-            document,
-            rerun_directory,
-            run_id=run_id,
-            store=served_stack(directory, local),
-            policy=policy,
-            check_policy=check_policy,
-            policy_requested=manifest.policy_id,
-            on_run=runs.append,
-        )
+    fresh = revision_run.run_v2_compiled_session(
+        document,
+        rerun_directory,
+        run_id=run_id,
+        store=served_stack(directory, local),
+        policy=policy,
+        check_policy=check_policy,
+        policy_requested=manifest.policy_id,
+        on_run=runs.append,
+        on_usage=used.append,
+    )
     # The run's own artifacts: D3's lock, snapshot, index, evidence and records are the bundle
     # writer's, checked by D5's steps 1, 5 and 6, never compared (`replay_v2._v1_artifacts`).
     artifacts = {
@@ -369,7 +371,7 @@ def _reproduce_v2(
     rerun = RerunV2(
         artifacts,
         variable_kinds=declared_kinds(runs[0].problem.compiled.spec),
-        usage=used.sorted(),
+        usage=used[0],
     )
     return Reproduction(replay_v2(directory, rerun, store=local), fresh)
 

@@ -95,7 +95,11 @@ def test_d_s5_a_compiler_refusal_refuses_with_f2_and_the_compiler() -> None:
 class _Run:
     bundle: Path
     manifest: RunManifestV2
+    #: The session's usage, handed over by `on_usage` (SL-18c).
     usage: tuple[tuple[str, str, str], ...]
+    #: What a `usage()` block opened around the session recorded (SL-18c c1: nothing).
+    outer: tuple[tuple[str, str, str], ...]
+    run: Any
 
 
 def _legacy_stack() -> StoreStack:
@@ -105,7 +109,9 @@ def _legacy_stack() -> StoreStack:
 @pytest.fixture(scope="module")
 def fb04_run(tmp_path_factory: pytest.TempPathFactory) -> Iterator[_Run]:
     bundle = tmp_path_factory.mktemp("sl18b") / "bundle"
-    with gate.pinned_threads(), usage() as used:
+    handed: list[tuple[tuple[str, str, str], ...]] = []
+    runs: list[Any] = []
+    with gate.pinned_threads(), usage() as outer:
         manifest = run_v2_compiled_session(
             _fb04(),
             bundle,
@@ -114,8 +120,11 @@ def fb04_run(tmp_path_factory: pytest.TempPathFactory) -> Iterator[_Run]:
             policy=F6_COMPILED_V1,
             check_policy=CheckPolicy(),
             policy_requested=F6_COMPILED_V1.policy_id,
+            on_run=runs.append,
+            on_usage=handed.append,
         )
-    yield _Run(bundle, manifest, used.sorted())
+    (used,) = handed
+    yield _Run(bundle, manifest, used, outer.sorted(), runs[0])
 
 
 def test_e_f8_2_a_real_v2_run_writes_a_bundle_v2(fb04_run: _Run) -> None:
@@ -205,6 +214,197 @@ def test_e_f8_4_embedded_the_rerun_reads_served_stack_without_the_local_record(
         result = _reproduce(fb04_run, tmp_path, empty)
     assert (result.report.mode, result.report.verdict) == ("exact_replay", "MATCH")
     assert result.report.data_availability == {"embedded": 1, "from_store": 0, "missing": []}
+
+
+# -- SL-18c: usage, extensions used, `std.*` factories (SL-18-R §5.1, §5.3; gates G3, G4, G5, G16)
+
+#: c2/G4: FB-04's write usage, in full (`Usage.sorted()`).
+FB04_USAGE: Final = (
+    ("connection_definition", "mat-v1", "1.0.0"),
+    ("property_method", "composed.iapws95-v1", "1.0.0"),
+    ("unit_model", "std.feed", "1.0.0"),
+    ("unit_model", "std.sink", "1.0.0"),
+    ("unit_model", "std.turbine", "1.0.0"),
+)
+#: c4/G5: D8's rows derived from FB-04's documents (`revision_run._v2_references`).
+FB04_EXTENSIONS: Final = (
+    ("connection_definition", "mat-v1", "1.0.0"),
+    ("property_method", "composed.iapws95-v1", "1.0.0"),
+    ("record_type", "component", "1.0.0"),
+    ("unit_model", "std.feed", "1.0.0"),
+    ("unit_model", "std.sink", "1.0.0"),
+    ("unit_model", "std.turbine", "1.0.0"),
+)
+
+
+def test_sl18c_c1_an_outer_usage_block_sees_none_of_the_session_resolves(fb04_run: _Run) -> None:
+    """F-1 (SL-18-R §5.3): nested `usage()` blocks record into the innermost, so a block around
+    the session records nothing the session resolves; the session hands its usage out instead.
+
+    Measured at the base commit d995bc42 (before the fix): the rerun's usage (`_reproduce_v2`'s
+    outer block) was `(property_method, composed.iapws95-v1, 1.0.0)` only, a resolve made by the
+    evidence report outside the session's block; it lacked `connection_definition mat-v1`, which
+    `admit` and `_topology` resolve inside it (DECISION F8-SL18c-c1)."""
+    from openflowsheet.registry import default_registry  # noqa: PLC0415
+
+    with usage() as outer, usage() as inner:
+        default_registry().resolve("connection_definition", "mat-v1")
+    assert (outer.sorted(), inner.sorted()) == ((), (("connection_definition", "mat-v1", "1.0.0"),))
+    assert fb04_run.outer == ()
+    assert ("connection_definition", "mat-v1", "1.0.0") in fb04_run.usage
+
+
+def test_sl18c_c2_the_write_usage_is_the_five_rows_within_extensions_used(fb04_run: _Run) -> None:
+    assert fb04_run.usage == FB04_USAGE
+    assert not [row for row in fb04_run.usage if row[0] == "discrete_coordinate"]
+    assert set(fb04_run.usage) <= {row[:3] for row in fb04_run.manifest.extensions_used}
+
+
+def test_sl18c_c3_the_rerun_usage_equals_the_write_usage(
+    fb04_run: _Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from openflowsheet.application import revision_run  # noqa: PLC0415
+
+    session = revision_run.run_v2_compiled_session
+    handed: list[tuple[tuple[str, str, str], ...]] = []
+
+    def spying(*arguments: Any, on_usage: Any, **keywords: Any) -> Any:
+        def both(used: tuple[tuple[str, str, str], ...]) -> None:
+            handed.append(used)
+            on_usage(used)
+
+        return session(*arguments, on_usage=both, **keywords)
+
+    monkeypatch.setattr(revision_run, "run_v2_compiled_session", spying)
+    with gate.pinned_threads():
+        result = _reproduce(fb04_run, tmp_path, _legacy_stack())
+    assert (result.report.mode, result.report.verdict) == ("exact_replay", "MATCH")
+    assert handed == [fb04_run.usage]
+
+
+def test_sl18c_c4_extensions_used_is_the_derived_rows(fb04_run: _Run) -> None:
+    from openflowsheet.registry import default_registry  # noqa: PLC0415
+
+    rows = fb04_run.manifest.extensions_used
+    assert tuple(row[:3] for row in rows) == FB04_EXTENSIONS
+    registry = default_registry()
+    for kind, ident, version, descriptor_sha, self_sha in rows:
+        entry = registry.resolve(kind, ident, version)
+        assert (descriptor_sha, self_sha) == (entry.descriptor_sha256, entry.self_sha256)
+
+
+def test_sl18c_c5_a_hidden_resolve_at_write_fails_the_assertion(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A use the documents do not declare is a producer defect at write (DECISION F8-SL18c-4).
+    On a rerun only, D5 step 7 reports it `extension_use_undeclared`
+    (`tests/test_f8_replay_v2.py::test_e_f8_6_a_hidden_resolve_is_extension_use_undeclared`)."""
+    from openflowsheet.application import v2_compiled_run  # noqa: PLC0415
+    from openflowsheet.registry import default_registry  # noqa: PLC0415
+
+    run = v2_compiled_run.run_v2_compiled
+
+    def resolving(*arguments: Any, **keywords: Any) -> Any:
+        default_registry().resolve("property_method", "composed.pr-c1-v1")
+        return run(*arguments, **keywords)
+
+    monkeypatch.setattr(v2_compiled_run, "run_v2_compiled", resolving)
+    with gate.pinned_threads(), pytest.raises(AssertionError, match=r"composed\.pr-c1-v1"):
+        run_v2_compiled_session(
+            _fb04(),
+            tmp_path / "bundle",
+            run_id="sl18c-hidden",
+            store=_legacy_stack(),
+            policy=F6_COMPILED_V1,
+            check_policy=CheckPolicy(),
+            policy_requested=F6_COMPILED_V1.policy_id,
+        )
+    assert not (tmp_path / "bundle").exists()
+
+
+def test_sl18c_c6_a_std_unit_is_built_by_its_registered_factory() -> None:
+    from openflowsheet.registry import default_registry  # noqa: PLC0415
+    from openflowsheet.std import feed, machines, sink  # noqa: PLC0415
+
+    registry = default_registry()
+    assert (
+        registry.factory("unit_model", "std.turbine", "1.0.0") is machines.BUILDERS["std.turbine"]
+    )
+    assert registry.factory("unit_model", "std.feed", "1.0.0") is feed.BUILDERS["std.feed"]
+    assert registry.factory("unit_model", "std.sink", "1.0.0") is sink.BUILDERS["std.sink"]
+    for module, attribute in (
+        (feed, "DESCRIPTOR"),
+        (sink, "DESCRIPTOR"),
+        (machines, "TURBINE_DESCRIPTOR"),
+    ):
+        factory = getattr(module, attribute)["implementation"]["factory"]
+        assert factory == {
+            "module": module.__name__,
+            "attribute": "BUILDERS",
+            "key": getattr(module, attribute)["id"],
+        }
+
+
+#: G3: FB-04's unknowns at the base commit d995bc42 (`float.hex`), bitwise.
+FB04_X_BASE: Final = {
+    "S1@mixed~n[H2O]": "0x1.9000000000000p+6",
+    "S1~P": "0x1.6e36000000000p+21",
+    "S1~h": "0x1.15623ac60a43dp+19",
+    "S2@mixed~n[H2O]": "0x1.9000000000000p+6",
+    "S2~P": "0x1.24f8000000000p+16",
+    "S2~h": "-0x1.28e8774e3e7b0p+15",
+    "feed~x[feed_t]": "0x1.3793333333333p+9",
+    "turbine~W[work]": "-0x1.0a9284c336e49p+20",
+    "turbine~x[isen_s]": "-0x1.91c2ff41144a0p+8",
+}
+#: G3 at d995bc42: the manifest's `artifact_r0_sha256` (the R0 projection of the revision, the
+#: policies, the certificate and the state), `solution-state.json`'s bytes, and the structure
+#: document v2 without its `unit` sources (the declarations moved with the descriptors).
+FB04_R0_BASE: Final = "35f4b790bf8f52dcf8773321c97e5af782286a9318d9087a21accac80fc52132"
+FB04_STATE_BASE: Final = "93721a5db9c3eafab8fc7224d4630a05f6b8165b5ea6ffae3ff1ccf63f87d91d"
+FB04_STRUCTURE_NO_UNIT_BASE: Final = (
+    "064e7543d89c04b7cc692234582e806474d2a0634ac522875b54c093c009b181"
+)
+
+
+def _plain(value: Any) -> Any:
+    from collections.abc import Mapping  # noqa: PLC0415
+
+    if isinstance(value, Mapping):
+        return {str(k): _plain(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [_plain(v) for v in value]
+    return value
+
+
+def test_sl18c_c7_g3_no_float_moves_and_the_structure_moves_only_in_unit_sources(
+    fb04_run: _Run,
+) -> None:
+    from openflowsheet.canonical import document_sha256  # noqa: PLC0415
+
+    run = fb04_run.run
+    assert {v: x.hex() for v, x in run.state().items()} == FB04_X_BASE
+    assert fb04_run.manifest.artifact_r0_sha256 == FB04_R0_BASE
+    state = fb04_run.bundle / "artifacts" / "solution-state.json"
+    assert file_sha256(state) == FB04_STATE_BASE
+    structure = _plain(run.problem.compiled.structure)
+    units = [row for row in structure["sources"] if row[0] == "unit"]
+    assert [row[1] for row in units] == ["feed", "sink", "turbine"]
+    structure["sources"] = [row for row in structure["sources"] if row[0] != "unit"]
+    assert document_sha256(structure) == FB04_STRUCTURE_NO_UNIT_BASE
+
+
+def test_sl18c_c8_g16_the_coordinates_are_registered_and_never_used(fb04_run: _Run) -> None:
+    coordinates = {coordinate for coordinate, _ in fb04_run.run.problem.coordinates}
+    assert coordinates == {"phase_set", "zero_flow_form"}
+    snapshot = json.loads(
+        (fb04_run.bundle / "artifacts" / bundle_v2.REGISTRY_SNAPSHOT_NAME).read_text("utf-8")
+    )
+    registered = {
+        row["id"] for row in snapshot["extensions"] if row["kind"] == "discrete_coordinate"
+    }
+    assert coordinates <= registered
+    assert not [row for row in fb04_run.usage if row[0] == "discrete_coordinate"]
 
 
 # -- item 5: the change set ---------------------------------------------------------------------
