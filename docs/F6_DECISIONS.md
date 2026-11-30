@@ -346,3 +346,49 @@ specifications on the probe heater's connections `S1`, `S2` and owned `U1~x[q]`,
 - The closure test (F4 review F-5) caught F5's modules entering `units_v2/compile.py`'s import closure through
   `material/model.py`: `COMPILER_MODULES` 37 -> 45 (+ `material/point_eval.py`, `phase/{fixed_set,flash,indicators,
   labels,order,stability,types}.py`); the compiler self-hash moves by design. tests/f6 122 passed.
+
+## F6-S2 (SL-15: `std.feed`, `std.sink`, `std.turbine`, FB-04), 2026-11-30 (base a30bd900)
+
+Commits df12c6b5 (compiler: equilibrium points), 36acbb47 (std units, `revision.json`, test). Files:
+`src/openflowsheet/units_v2/{compile,points,types,manifest}.py`, `src/openflowsheet/std/{__init__,feed,sink,
+machines}.py`, `benchmarks/f5/fb04/revision.json`, `tests/f6/test_std_turbine.py`.
+- **DECISION S2-1. The `std.*` descriptors are not registered in the built-in registry yet.** Each unit states its
+  manifest (`MANIFEST`, D2's rules pass: `manifest_problem` is `None` for all three) and its `unit_model` descriptor
+  (`std.descriptor`, status `preview`, `requires [["conn:mat-v1"]]`); the declaration's `model` is (id, `1.0.0`,
+  that descriptor's `descriptor_sha256`, SHA-256 of the module's bytes). No registry, catalogue, coverage-matrix or
+  served digest moves. Alternative: a built-in table entry now (moves `registry_sha256` and the coverage matrix,
+  needs WO1-4's `descriptor_problem` switch); S-1 (SL-18) needs it. **Question for the orchestrator.**
+- **DECISION S2-2. `PointOpening(mode="equilibrium")`** (`units_v2.compile`): the point registers with
+  `PhasePolicy("method", "equilibrium")`, `active` = every candidate, `n_p` = the model's `<slot>.n` output (+0.0
+  at an inactive slot, Q5.R7), so the compiled spec is one function at every opening and the contract opens the
+  points. A `raw` read of such a point is refused `construct_unavailable(state_point_raw:<point>, F6-WO4)` (the
+  no-read rule per opening is W4b's). `fixed` openings unchanged (`test_compile.py`'s 336 entries bitwise).
+- **DECISION S2-3. An unconnected energy port's variable** is owned `W[work]` for a port named `work`, else
+  `Q[<port>]` (`std.declaration`): D2's port entry has no heat/work member. Kind `power`, row kind `heat_rate`.
+- **DECISION S2-4. `std.turbine` declares one `mole` row** and raises `ValueError` when its inlet carries more than
+  one amount: D2's `carried` index has no compiled-id rule (C > 1 is `flash:multicomponent` in the slice anyway).
+  **Design-lane question:** the compiled id of an indexed row (`mole[<c>]`?).
+- **DECISION S2-5. The contract adapter is test code** (`Fb04Problem` in the test): CasADi backend of the spec,
+  coordinates = points then forms in compile order, `pattern` the backend-declared structure (nnz 24 at every
+  opening), scales by kind nominal (`entropy_flow` 1e3 W/K per ruling §6 item 6), row tolerances 1e-6 (Pa, W),
+  1e-9 otherwise. SL-17's `v2_compiled_run.py` owns the real one.
+- **Not built:** `evaluate` (causal initialization; the start is upstream propagation plus `initialize`'s seeds,
+  P_O = p_spec, W = 0, ĥ_O = ĥ_I); `benchmarks/f6/coverage-bases.yaml`; `entropy_flow` was refused by no consumer
+  on this path (no kind table edit).
+
+Gates (measured 2026-11-30 at 36acbb47; `pytest -s tests/f6/test_std_turbine.py`, 5 passed):
+- **G3 (b)** 9 variables, 9 rows, 5 parameters (623.15, 3.0e6, 7.5e4, 0.85, 100.0); `isen`'s block inputs
+  (`S1@mixed~n[H2O]`, `turbine~x[isen_s]`, `S2~P`).
+- **G3 (d) / acceptance 1** (start P_O = p_spec): 1 attempt, `isen` {VAPOR, LIQUID}, 1 Newton iteration; outlet
+  |Δβ| 4.0e-16, |Δĥ| 2.2e-10 J/kg, |ΔT| 1.2e-13 K, |ΔW|/|W| 7.1e-16, W = -1 091 880.2976597717 W < 0; n = 100.
+- **G3 (c)** worst |r|/max|term| 1.1e-14 (`tie_isen_s`); `mch_work` 6.4e-16, `feed_h` 3.4e-16 (class R 1e-12).
+- **G3 (e)** mutation `isen` inputs `[{variable: isen_s}, {port: inlet}]`: W = 0.0 (τ_E 1.8e-2 W); A4 fails.
+- **G3 (f) / S-3** (start P_O = P_I): 2 attempts, opening `isen` {VAPOR} (`PHASE_UPDATE_REQUIRED`, wall
+  VAPOR->VAPOR+LIQUID), closing {VAPOR, LIQUID} from the α = 1 trial, 1 iteration; |Δβ| 4.0e-16, |Δĥ| 4.5e-11
+  J/kg vs the reference; vs the unperturbed solve |Δĥ| 2.6e-10 J/kg, |ΔW| 4.7e-10 W (bound τ_E/ṁ = 1.0e-2 J/kg).
+- Battery after the last code change (36acbb47; log `~/.cache/line07/f6-s2-battery.log`): F0 PASS (M1 50/50,
+  M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); surface suites 2395 passed, 28 skipped; `tests/f2 f4 f5
+  f6`, `test_f1_*`, `test_f2_*`, `test_msg_*`, `test_doc_pages*`, `test_x01*`, `test_s19_w5_identity*` 1432 passed,
+  3 xfailed; `registry_builtin --check` clean (`registry_sha256` b9f860fa... held), `coverage_matrix --check` clean
+  (0 v2 units registered); ruff, ruff format --check, mypy clean on the 9 touched Python files. The compiler
+  self-hash moves (v2-only, unreleased); no registry, catalogue or served digest moves.
