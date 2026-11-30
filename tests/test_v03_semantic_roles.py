@@ -6,9 +6,14 @@
   the v2 schema); a role V17 c1's agents wrote (`purge_sink`) still fails it, in v1 and in v2.
 - **A30** `tests/semantic_roles.py` is Table R, every corpus instance of a bound model carries its
   row's role, and the five S11 builders take it from there.
-- **A31** nothing under `src/` reads the role but the lowering's vocabulary check (ADR 0062 D12 (c),
-  F2-R1): binding a corpus document whose roles lie in v1's fourteen with every role set to
-  `other` gives the same outcome, compared as S11's identity recorder compares one.
+- **A31** as restated (SL-20, ADR 0065 D15): (a) under `src/openflowsheet/` the role is named only
+  by the lowering's vocabulary check (ADR 0062 D12 (c), F2-R1), by `units_v2.admission`'s
+  `role_refusal`, by the binding's one call of it in `admit`, and as a declared name never read
+  from an instance; no file of the solver or verifier packages names it. (b) binding a corpus
+  document whose roles lie in v1's fourteen with every role set to `other` gives the same
+  outcome, compared as S11's identity recorder compares one. (c) FB-04 with every role `other`
+  is `compiled`, and its run's `artifact_r0_sha256` and every `state_sha256` equal the
+  original's.
 
 The corpus, Table R and the nine cases are **real records** (the committed files and the
 specification's text). The controls are constructed in memory from them and say so.
@@ -312,6 +317,14 @@ def test_a30_d_control_a_literal_other_is_seen() -> None:
 
 
 LOWER = "src/openflowsheet/revision_v2/lower.py"
+ADMISSION = "src/openflowsheet/units_v2/admission.py"
+BINDING = "src/openflowsheet/units_v2/binding.py"
+#: Where the role is a declared name, never read from an instance (ADR 0065 D15, the restated
+#: A31 (a)): the manifest member `semantic_roles` and the F1 kind `semantic_role`.
+DECLARING = ("src/openflowsheet/units_v2/manifest.py", "src/openflowsheet/registry/descriptor.py")
+STD = "src/openflowsheet/std/"
+#: The packages that contain the text nowhere (the restated A31 (a)).
+FORBIDDEN = ("compile", "numerics", "phase", "material", "orchestrator", "verify", "run")
 
 
 def _role_uses(tree: ast.AST) -> Iterator[tuple[ast.AST, ast.Constant]]:
@@ -322,22 +335,104 @@ def _role_uses(tree: ast.AST) -> Iterator[tuple[ast.AST, ast.Constant]]:
                 yield parent, child
 
 
-def test_a31_a_no_source_file_names_the_role() -> None:
-    """Only the lowering names the role, and only in `_unclassified`, whose one use of it is the
-    `not in V1_ROLES` vocabulary test and the refusal's construct string (ADR 0062 D12 (c),
-    ruling F2-R1)."""
+def _module(path: str) -> ast.Module:
+    return ast.parse((REPO_ROOT / path).read_text(encoding="utf-8"))
+
+
+def _function(module: ast.Module, name: str) -> ast.FunctionDef:
+    (function,) = [
+        node for node in module.body if isinstance(node, ast.FunctionDef) and node.name == name
+    ]
+    return function
+
+
+def _docstrings(tree: ast.AST) -> set[int]:
+    """The ids of the docstring constants under `tree`."""
+    found: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef):
+            first = node.body[0] if node.body else None
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
+                found.add(id(first.value))
+    return found
+
+
+def _code_constants(tree: ast.AST) -> list[ast.Constant]:
+    """Every string constant under `tree` that contains `semantic_role` and is not a docstring."""
+    docstrings = _docstrings(tree)
+    return [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and "semantic_role" in node.value
+        and id(node) not in docstrings
+    ]
+
+
+def _names(tree: ast.AST) -> list[str]:
+    """Every identifier under `tree` (names, attributes, arguments, keywords) that contains
+    `semantic_role`."""
+    found: list[str] = []
+    for node in ast.walk(tree):
+        for name in (
+            getattr(node, "id", None),
+            getattr(node, "attr", None),
+            getattr(node, "arg", None),
+        ):
+            if isinstance(name, str) and "semantic_role" in name:
+                found.append(name)
+    return found
+
+
+def _reads(tree: ast.AST) -> list[str]:
+    """Every read of a role-named member under `tree`: a subscript by such a key, a `.get` or
+    `getattr` of it, or an attribute so named."""
+    reads: list[str] = []
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Subscript)
+            and isinstance(node.slice, ast.Constant)
+            and isinstance(node.slice.value, str)
+            and "semantic_role" in node.slice.value
+        ):
+            reads.append(ast.unparse(node))
+        elif isinstance(node, ast.Call) and any(
+            isinstance(argument, ast.Constant)
+            and isinstance(argument.value, str)
+            and "semantic_role" in argument.value
+            for argument in node.args
+        ):
+            function = node.func
+            if (isinstance(function, ast.Attribute) and function.attr == "get") or (
+                isinstance(function, ast.Name) and function.id == "getattr"
+            ):
+                reads.append(ast.unparse(node))
+        elif isinstance(node, ast.Attribute) and "semantic_role" in node.attr:
+            reads.append(ast.unparse(node))
+    return reads
+
+
+def test_a31_a_the_role_is_named_only_at_the_restated_sites() -> None:
+    """The text occurs only in the lowering, the admission check, the binding's one call and
+    the declaring files, and in none of the packages the restated A31 (a) lists."""
     naming = [
         path.relative_to(REPO_ROOT).as_posix()
         for path in sorted((REPO_ROOT / "src" / "openflowsheet").rglob("*.py"))
         if "semantic_role" in path.read_text(encoding="utf-8")
     ]
-    assert naming == [LOWER]
-    module = ast.parse((REPO_ROOT / LOWER).read_text(encoding="utf-8"))
-    (unclassified,) = [
-        node
-        for node in module.body
-        if isinstance(node, ast.FunctionDef) and node.name == "_unclassified"
-    ]
+    allowed = {LOWER, ADMISSION, BINDING, *DECLARING}
+    assert [path for path in naming if path not in allowed and not path.startswith(STD)] == []
+    assert {LOWER, ADMISSION, BINDING} <= set(naming)
+    forbidden = tuple(f"src/openflowsheet/{package}/" for package in FORBIDDEN)
+    assert [path for path in naming if path.startswith(forbidden)] == []
+
+
+def test_a31_a_the_lowering_names_the_role_only_in_unclassified() -> None:
+    """Only `_unclassified`, whose one use of it is the `not in V1_ROLES` vocabulary test and
+    the refusal's construct string (ADR 0062 D12 (c), ruling F2-R1)."""
+    module = _module(LOWER)
+    unclassified = _function(module, "_unclassified")
     inside = {id(node) for node in ast.walk(unclassified)}
     assert all(id(constant) in inside for _, constant in _role_uses(module))
     tested = refused = 0
@@ -367,6 +462,81 @@ def test_a31_a_no_source_file_names_the_role() -> None:
     assert (tested, refused) == (1, 1)
     # Every `"semantic_role"` constant is one of those two subscripts' keys.
     assert sum(1 for _ in _role_uses(unclassified)) == 2
+
+
+def test_a31_a_admission_reads_the_role_only_in_role_refusal_s_test() -> None:
+    """`role_refusal`'s test `role == OTHER_ROLE or role in manifest["semantic_roles"]`,
+    returning `semantic_role_mismatch(<instance>)` or `None` (ADR 0065 D15)."""
+    module = _module(ADMISSION)
+    refusal = _function(module, "role_refusal")
+    inside = {id(node) for node in ast.walk(refusal)}
+    constants = _code_constants(module)
+    assert sorted(constant.value for constant in constants) == [
+        "semantic_role_mismatch",
+        "semantic_roles",
+    ]
+    assert all(id(constant) in inside for constant in constants)
+    assert _names(module) == []
+    _, test, last = refusal.body
+    assert isinstance(test, ast.If) and not test.orelse
+    assert ast.unparse(test.test) == "role == OTHER_ROLE or role in manifest['semantic_roles']"
+    assert [ast.unparse(statement) for statement in test.body] == ["return None"]
+    assert ast.unparse(last) == "return Coded('semantic_role_mismatch', {'instance': instance})"
+
+
+def test_a31_a_binding_calls_role_refusal_once_in_admit() -> None:
+    """The binding's one `"semantic_role"` is the instance's role handed to the one call of
+    `role_refusal`, in `admit`."""
+    module = _module(BINDING)
+    calls = [
+        node
+        for node in ast.walk(module)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "role_refusal"
+    ]
+    (call,) = calls
+    assert id(call) in {id(node) for node in ast.walk(_function(module, "admit"))}
+    (constant,) = _code_constants(module)
+    assert constant.value == "semantic_role"
+    (read,) = _reads(module)
+    assert read == "instance['semantic_role']"
+    assert [ast.unparse(argument) for argument in call.args] == [
+        "instance['id']",
+        read,
+        "manifest",
+    ]
+    assert _names(module) == []
+
+
+def _declaring() -> list[str]:
+    return [
+        *DECLARING,
+        *(
+            path.relative_to(REPO_ROOT).as_posix()
+            for path in sorted((REPO_ROOT / STD).rglob("*.py"))
+            if "semantic_role" in path.read_text(encoding="utf-8")
+        ),
+    ]
+
+
+@pytest.mark.parametrize("path", _declaring())
+def test_a31_a_a_declaring_file_never_reads_the_role(path: str) -> None:
+    """The manifest member `semantic_roles` and the F1 kind `semantic_role` are declared names:
+    no subscript, `.get`, `getattr` or attribute reads them."""
+    module = _module(path)
+    assert _reads(module) == []
+    assert set(_names(module)) <= {"semantic_roles"}
+
+
+def test_a31_a_control_a_read_of_the_role_is_seen() -> None:
+    """Constructed: the three read forms are each seen by `_reads`."""
+    source = (
+        "def f(instance):\n"
+        "    return instance['semantic_role'], instance.get('semantic_role'), "
+        "getattr(instance, 'semantic_role'), instance.semantic_role\n"
+    )
+    assert len(_reads(ast.parse(source))) == 4
 
 
 def _sha256(document: Document) -> str | None:
@@ -446,6 +616,71 @@ def test_a31_b_control_a_parameter_nudge_moves_the_outcome() -> None:
     document = CORPUS["benchmarks/s11/gp/GP-M1.json"]
     nudged = _nudge(document, "M", "efficiency", lambda v: math.nextafter(v, math.inf))
     assert _outcome(document) != _outcome(nudged)
+
+
+FB04 = REPO_ROOT / "benchmarks" / "f5" / "fb04" / "revision.json"
+
+
+def _state_digests(node: Any, path: str = "") -> Iterator[tuple[str, Any]]:
+    """Every member whose name ends `state_sha256` under `node`, with its path."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if str(key).endswith("state_sha256"):
+                yield f"{path}/{key}", value
+            yield from _state_digests(value, f"{path}/{key}")
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from _state_digests(value, f"{path}[{index}]")
+
+
+def _fb04_run(document: Document, bundle: Path) -> tuple[str, list[tuple[str, Any]]]:
+    """FB-04's run on the registered policy: its `artifact_r0_sha256` and every `state_sha256`
+    of its bundle's JSON files."""
+    from f8_bundle_v2_support import gate  # noqa: PLC0415
+
+    from openflowsheet.application.revision_run import (  # noqa: PLC0415
+        run_v2_compiled_session,
+    )
+    from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: PLC0415
+    from openflowsheet.records.importers.legacy import available_records  # noqa: PLC0415
+    from openflowsheet.records.stack import LegacyStore, StoreStack  # noqa: PLC0415
+    from openflowsheet.records.store import RecordStore  # noqa: PLC0415
+    from openflowsheet.verify.verdict import CheckPolicy  # noqa: PLC0415
+
+    with gate.pinned_threads():
+        manifest = run_v2_compiled_session(
+            document,
+            bundle,
+            run_id="v03-a31-c",
+            store=StoreStack(RecordStore.in_memory(), LegacyStore(available_records)),
+            policy=F6_COMPILED_V1,
+            check_policy=CheckPolicy(),
+            policy_requested=F6_COMPILED_V1.policy_id,
+        )
+    digests = [
+        (f"{path.relative_to(bundle).as_posix()}{member}", value)
+        for path in sorted(bundle.rglob("*.json"))
+        for member, value in _state_digests(json.loads(path.read_text(encoding="utf-8")))
+    ]
+    return manifest.artifact_r0_sha256, digests
+
+
+def test_a31_c_fb04_with_every_role_other_runs_identically(tmp_path: Path) -> None:
+    """The v2-compiled route: every role `other` is still `compiled`, and the run's R0 digest and
+    every state digest equal the original's (ADR 0065 D15, restated A31 (c))."""
+    from openflowsheet.application.validation import v2_admission  # noqa: PLC0415
+    from openflowsheet.revision_v2 import parse  # noqa: PLC0415
+
+    document = json.loads(FB04.read_text(encoding="utf-8"))
+    other = _all_other(document)
+    assert [i["semantic_role"] for i in document["instances"]] != [
+        i["semantic_role"] for i in other["instances"]
+    ]
+    assert v2_admission(parse(other)).outcome == "compiled"
+    first = _fb04_run(document, tmp_path / "original")
+    second = _fb04_run(other, tmp_path / "other")
+    assert len(first[1]) >= 2
+    assert first == second
 
 
 def test_the_nine_cases_carry_no_other() -> None:

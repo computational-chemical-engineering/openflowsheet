@@ -366,6 +366,16 @@ null, sizing_quantities: [{name, quantity_kind}]}`; F6 seeds one class per `std.
 `valve.control`, `pump.centrifugal`, `compressor.centrifugal`, `turbine.expander`, `mixer.junction`, `splitter.tee`)
 and leaves the taxonomy's growth to X12. Identity follows use (note §2.4.10).
 
+V03.A31 is restated (SL-20): (a) under `src/openflowsheet/` the text `semantic_role` occurs only in
+`revision_v2/lower.py` inside `_unclassified` (F2-R1); in `units_v2/admission.py`, whose one read of an instance's role
+is `role_refusal`'s test `role == OTHER_ROLE or role in manifest["semantic_roles"]`, returning
+`semantic_role_mismatch(<instance>)` or `None`; in `units_v2/binding.py`, one call of `role_refusal` in `admit`; and as
+a declared name never read from an instance (the manifest member `semantic_roles` in `units_v2/manifest.py` and
+`std/*.py`, the F1 kind in `registry/descriptor.py` and `units_v2/manifest.py`). No file under `compile/`, `numerics/`,
+`phase/`, `material/`, `orchestrator/`, `verify/` or `run/` contains it. (b) unchanged. (c) FB-04 with every role set
+to `other`: `v2_admission` is `compiled`, and the run's `artifact_r0_sha256` and every `state_sha256` equal the
+original's (and `model_version` once F-6 is decided that way). (Ruling 1, `docs/reviews/F6F8-slice-review.md`.)
+
 ### D16. The `std.*` seed, its equations, and the coverage matrix
 
 **Seed** (`src/openflowsheet/std/`): `std.feed`, `std.sink`, `std.mixer`, `std.splitter`, `std.heater`, `std.valve`,
