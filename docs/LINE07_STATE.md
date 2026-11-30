@@ -59,13 +59,13 @@ with F8), one per package at its widening end.
    (open points as before plus the 120 refusal-parameter moves of SL-18a2), SL-21, SX, SM. Every F work order's test
    set includes `tests/test_t05b_literal.py`; pytest-xdist is not installed (no `-n`).
    Allocated: R-1077 c_14, R-1078 c_15, R-1079 c_16, R-1080 F6-compiled-v1 (§6.6 row); next free R-1081.
-2. **v17-c3: stopped for a ruling, card `ofs-line07-v17c3-void401` (A void attempt 1, keep CAN-c1 attempt 2, run
-   ii-e + control once, erratum; B fallback client; C stop and amend; default: nothing runs).** Token works now. Attempt
-   1 401 (records `~/.cache/v17c3-work/failed-401-2026-11-30/`, ii-e artifacts still under `v17c3-run/evidence/T07/
-   a43821a9.../artifacts/canary/`); attempt 2 CAN-c1 passed, untracked in `v17c3-run/benchmarks/t07/v17/runs/canary/`;
-   repeat was an orchestrator error (LINE07_DECISIONS a0011545). Touch nothing there until the card is VERIFIED.
-3. Card `ofs-line07-codex-row10` (Codex row 10, 1.0 contract draft) filed by hub; options A adopt after SM, B defer
-   to 0.8 (default), C reject; hub recommends A. Act on VERIFIED only.
+2. **v17-c3 campaign RUNNING** (started 2026-11-30 ~14:30Z): PID 817817 (`kill 817817` stops it), log
+   `~/.cache/line07/v17c3-campaign.log`, from detached `.claude/worktrees/v17c3-run` at C 844df74e (preflight 10/10,
+   rule pinned, client 2.1.283), work `~/.cache/v17c3-work/campaign`. When it ends: if interrupted, `--resume` only;
+   copy `runs/v17-c3/` to wp/V17C3 unedited with SHA256SUMS, run `c3_checks.record_check`, commit, then G17 to
+   `verdict`. Card `ofs-line07-v17c3-campaign` `executed` after the records are committed. void401 executed.
+3. Codex row 10 adopted (card A, VERIFIED): after SM, one specifier pass writes `docs/roadmap/1.0-contract-draft.md`;
+   the user reviews it. Write the card's `executed` when the draft is committed.
 4. Backlog: harvest test should scan tracked files only; `test_m05_study_record` order dependence; F4-FR1-2
    CoolProp molar-mass clause at F4 widening; row 5 panel, row 3 RC preflight, row 4 W27 v4 census registration.
 

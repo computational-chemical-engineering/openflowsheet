@@ -796,3 +796,20 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
 - Gap: the registration does not cover a canary that fails by authentication before its first model call. Literal
   reading: CAN-ii-e failed on 2.1.283 -> fallback, but P7's fallback record must have no infrastructure failure, so
   the fallback is not available either. No v17-c3 action until the user rules (card `ofs-line07-v17c3-void401`).
+
+## 2026-11-30 Cards signed: ofs-line07-v17c3-void401 A, ofs-line07-codex-row10 A; v17-c3 campaign started
+
+- Both VERIFIED by this session (`decision_desk_verify.py`, exact action texts; signed 13:37:52Z and 13:38:18Z, key
+  032ee0a5ae620a90).
+- void401 A executed: ii-e and ii-e-control run once on 2.1.283 after attempt 1's ignored artifacts were moved to
+  `~/.cache/v17c3-work/failed-401-2026-11-30/artifacts/`: both passed (ii-e 0 identifier hits, USD 0.0330452;
+  control 6 hits, address listed, USD 0.0119354). wp/V17C3 844df74e: pinned canary records, void evidence
+  `evidence/V17C3/void-canary-attempt1/` (runs unedited + SHA256SUMS of the artifacts), registration erratum 2 (the
+  rule, canaries only, and the breach as hub asked), VOID401 attestation in `docs/V17C3_DECISIONS.md`. No operator
+  identifier or token string in any committed file (scanned). Preflight at C 844df74e: P1-P10 all pass, rule
+  `pinned`. Campaign started 2026-11-30 ~14:30Z, PID 817817, log `~/.cache/line07/v17c3-campaign.log`, work
+  `~/.cache/v17c3-work/campaign`, records in `.claude/worktrees/v17c3-run/benchmarks/t07/v17/runs/v17-c3/`. Card
+  `executed` written (version 3).
+- row10 A: after SM, one specifier pass writes `docs/roadmap/1.0-contract-draft.md`; the user reviews it before
+  anything binds. Card `executed` written only when the draft is committed.
+- Spend so far on the setup-token login (Claude Code's estimates): canaries USD 0.0924 (attempt 1: 0).
