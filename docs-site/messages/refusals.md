@@ -706,6 +706,28 @@ The anchor phase s:ice-Ih of component H2O is not allowed.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#anchor_phase_invalid
 ```
 
+<a id="anchor_unavailable"></a>
+
+## `anchor_unavailable`: A property method cannot evaluate a component in its anchor phase
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The property method &lt;method&gt; cannot evaluate component &lt;component&gt; in its anchor phase &lt;phase&gt; at 298.15 K and 1e5 Pa (&lt;cause&gt;).
+- **Why:** On the elemental reference every method puts a component's enthalpy and entropy on its formation data by evaluating the component in its anchor phase at 298.15 K and 1e5 Pa. A method that refuses that evaluation (outside its domain, a failed guard), or cannot evaluate the phase at all and has no transition datum to bridge from a phase it can, cannot be shifted for that component. A bridged method whose datum gives no entropy part is refused this way for entropy and Gibbs energy only.
+- **Do:** Choose a method that evaluates the component in its anchor phase, add a transition datum to the record, or use the method on its own native convention.
+- **Parameters:** `method` (text), `component` (text), `phase` (text), `cause` (text, optional)
+
+Example:
+
+```text
+The property method composed.coolprop-heos-v1 cannot evaluate component CycloHexane in its anchor phase ig at 298.15 K and 1e5 Pa (out_of_domain).
+  Why:     On the elemental reference every method puts a component's enthalpy and entropy on its formation data by evaluating the component in its anchor phase at 298.15 K and 1e5 Pa. A method that refuses that evaluation (outside its domain, a failed guard), or cannot evaluate the phase at all and has no transition datum to bridge from a phase it can, cannot be shifted for that component. A bridged method whose datum gives no entropy part is refused this way for entropy and Gibbs energy only.
+  Do:      Choose a method that evaluates the component in its anchor phase, add a transition datum to the record, or use the method on its own native convention.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    anchor_unavailable (openflowsheet explain anchor_unavailable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#anchor_unavailable
+```
+
 <a id="attribute_grid_mismatch"></a>
 
 ## `attribute_grid_mismatch`: An attribute or a port does not match its grid
@@ -1099,6 +1121,28 @@ The key C2H6O matches more than one stored record.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#component_ambiguous
 ```
 
+<a id="component_not_reaction_consistent"></a>
+
+## `component_not_reaction_consistent`: A reacting component has no formation data for the quantity asked
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Component &lt;component&gt; cannot take part in this reaction: its record gives no formation data for the quantity the reaction needs.
+- **Why:** A component without formation enthalpy has its enthalpy set to zero in its anchor phase, and one without third-law entropy has its entropy set to zero. Such a datum cancels wherever the amount of the component is conserved, but not where it changes, so a reaction enthalpy (without formation enthalpy) or a reaction entropy, Gibbs energy or equilibrium constant (without entropy) would be wrong.
+- **Do:** Use a record of the component that gives its formation data, or keep the component inert (coefficient zero) in this reaction.
+- **Parameters:** `component` (text)
+
+Example:
+
+```text
+Component H2O cannot take part in this reaction: its record gives no formation data for the quantity the reaction needs.
+  Why:     A component without formation enthalpy has its enthalpy set to zero in its anchor phase, and one without third-law entropy has its entropy set to zero. Such a datum cancels wherever the amount of the component is conserved, but not where it changes, so a reaction enthalpy (without formation enthalpy) or a reaction entropy, Gibbs energy or equilibrium constant (without entropy) would be wrong.
+  Do:      Use a record of the component that gives its formation data, or keep the component inert (coefficient zero) in this reaction.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    component_not_reaction_consistent (openflowsheet explain component_not_reaction_consistent)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#component_not_reaction_consistent
+```
+
 <a id="component_unknown"></a>
 
 ## `component_unknown`: Component unknown
@@ -1162,6 +1206,28 @@ property_methods is not available in this version; it needs foundation F4.
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: continuation level.
+
+<a id="convention_mismatch"></a>
+
+## `convention_mismatch`: A property method cannot be used on the flowsheet's reference convention
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The property method &lt;method&gt; cannot be used on the reference convention &lt;convention&gt;.
+- **Why:** A flowsheet states enthalpy and entropy on one reference convention. A method is shifted only to the elemental one; on any other convention it is admitted only when that convention is its own native one, where no shift is needed.
+- **Do:** Use the elemental reference convention, or a method whose native convention is the one the flowsheet names.
+- **Parameters:** `method` (text), `convention` (text)
+
+Example:
+
+```text
+The property method composed.pr-c1-v1 cannot be used on the reference convention IAPWS95-ref-v1.
+  Why:     A flowsheet states enthalpy and entropy on one reference convention. A method is shifted only to the elemental one; on any other convention it is admitted only when that convention is its own native one, where no shift is needed.
+  Do:      Use the elemental reference convention, or a method whose native convention is the one the flowsheet names.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    convention_mismatch (openflowsheet explain convention_mismatch)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#convention_mismatch
+```
 
 <a id="correlation_coefficients_invalid"></a>
 
@@ -3157,6 +3223,28 @@ The value at /entries/1 has a quantity kind that is not registered, or a unit th
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#record_unit_invalid
 ```
 
+<a id="records_not_delegable"></a>
+
+## `records_not_delegable`: A delegating property method cannot read exactly the locked data
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The property method &lt;method&gt; cannot be composed on substream &lt;substream&gt;: its legacy provider would not read exactly the records locked for it.
+- **Why:** A delegating method calls a legacy provider unchanged, and that provider reads its own data file. It is admitted only when the substream's locked records are exactly what the provider reads: one legacy file's indexed records in file order, the one record of a fluid file, or the one record carrying the compound's InChIKey. An edited record, a subset, another order or an extra parameter set would make the results describe data the lock does not name.
+- **Do:** Lock the records the method delegates to unchanged (in their file order), or choose a method that reads the records you locked.
+- **Parameters:** `method` (text), `substream` (text)
+
+Example:
+
+```text
+The property method composed.pr-c1-v1 cannot be composed on substream mixed: its legacy provider would not read exactly the records locked for it.
+  Why:     A delegating method calls a legacy provider unchanged, and that provider reads its own data file. It is admitted only when the substream's locked records are exactly what the provider reads: one legacy file's indexed records in file order, the one record of a fluid file, or the one record carrying the compound's InChIKey. An edited record, a subset, another order or an extra parameter set would make the results describe data the lock does not name.
+  Do:      Lock the records the method delegates to unchanged (in their file order), or choose a method that reads the records you locked.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    records_not_delegable (openflowsheet explain records_not_delegable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#records_not_delegable
+```
+
 <a id="recovery_feed_not_positive"></a>
 
 ## `recovery_feed_not_positive`: Recovery feed not positive
@@ -3556,6 +3644,28 @@ This project has registered no solve policy.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    solve_policy_not_found, in not_found (openflowsheet explain solve_policy_not_found)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#solve_policy_not_found
+```
+
+<a id="source_conflict"></a>
+
+## `source_conflict`: Two property sources provide one quantity
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Both &lt;a&gt; and &lt;b&gt; provide &lt;item&gt;, and the method set does not say which to use.
+- **Why:** Each quantity a method set needs is taken from exactly one source: the thermodynamic method first, then the property sources in the order listed. When two of them provide the same quantity, choosing one silently would make the result depend on the order of a list.
+- **Do:** Add an assignment of &lt;item&gt; to one of the two sources in the method set, or remove one source.
+- **Parameters:** `item` (text), `a` (text), `b` (text)
+
+Example:
+
+```text
+Both composed.pr-c1-v1 and test.enthalpy-source provide h, and the method set does not say which to use.
+  Why:     Each quantity a method set needs is taken from exactly one source: the thermodynamic method first, then the property sources in the order listed. When two of them provide the same quantity, choosing one silently would make the result depend on the order of a list.
+  Do:      Add an assignment of h to one of the two sources in the method set, or remove one source.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    source_conflict (openflowsheet explain source_conflict)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#source_conflict
 ```
 
 <a id="species_basis_incompatible"></a>

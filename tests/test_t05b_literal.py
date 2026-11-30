@@ -43,8 +43,9 @@ def _policy(**overrides: object) -> SolvePolicy:
     return SolvePolicy(policy_id="T05b-B06", residual_tolerances={}, scales={}, **overrides)  # type: ignore[arg-type]
 
 
-def test_b06_the_type_has_exactly_the_two_literals_and_defaults_to_v1() -> None:
-    assert typing.get_args(PhaseContract) == (V1, V2)
+def test_b06_the_type_has_exactly_its_literals_and_defaults_to_v1() -> None:
+    # ADR 0064 D3 (F5-S2a) appends the third value, `F5-phase-contract-v3`; the default stays v1.
+    assert typing.get_args(PhaseContract) == (V1, V2, "F5-phase-contract-v3")
     assert _policy().phase_contract == V1
     assert _policy().as_document()["phase_contract"] == V1
 
@@ -121,6 +122,14 @@ V2_SOURCES = (
 )
 
 
+#: ADR 0064 D3 (F5-S2a, E-F5-1; `docs/F5_DECISIONS.md` S2a-5): the dispatch test registers no
+#: policy. It rewrites each F0 corpus run's registered policy to `F5-phase-contract-v3` for one
+#: run (`_under`) and constructs one policy per contract to show the v2-compiled refusal, as this
+#: file constructs v2 to show the schema accepts it. Exempt by path, with its keywords counted.
+F5_DISPATCH_TEST = REPO_ROOT / "tests" / "f5" / "test_dispatch.py"
+F5_DISPATCH_KEYWORDS = 3
+
+
 T05B_SPEC = REPO_ROOT / "docs" / "derivations" / "T05b-limitations-spec.md"
 _REGISTER_OPEN, _REGISTER_CLOSE = "<!-- B06-V2-REGISTER -->", "<!-- /B06-V2-REGISTER -->"
 
@@ -159,7 +168,8 @@ def test_b06_no_registered_policy_names_v2() -> None:
     and no committed document outside this package's evidence spells v2: every registered
     policy — SYN-001's, T02–T04's fixtures and tests, T05's `T05-W13` — stays v1, except the
     v2 roots of spec §6.6 as amended (D1, R-560; `test_b06_the_v2_register_is_the_specs`).
-    Three exemptions: this file, which constructs v2 to show the schema accepts it; the T05b
+    Four exemptions: this file, which constructs v2 to show the schema accepts it; F5's dispatch
+    test (`F5_DISPATCH_TEST`), which registers none; the T05b
     cases' own policy `T05b-v2` (`t05b_support.POLICY_V2`), constructed once in
     `T05B_V2_SOURCE`; and S01's registered policy `s01-default-v1` (S01 spec §4, §7; R-505),
     constructed once in `S01_V2_SOURCE`. Each exempt source constructs exactly one policy with a
@@ -167,13 +177,19 @@ def test_b06_no_registered_policy_names_v2() -> None:
     exempt = {source for source, *_ in V2_SOURCES}
     offenders: list[str] = []
     for path in _sources():
-        if path.name == Path(__file__).name or path in exempt:
+        if path.name == Path(__file__).name or path in exempt or path == F5_DISPATCH_TEST:
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.keyword) and node.arg == "phase_contract":
                 offenders.append(f"{path.relative_to(REPO_ROOT)}:{node.value.lineno}")
     assert offenders == []
+    f5_keywords = [
+        node
+        for node in ast.walk(ast.parse(F5_DISPATCH_TEST.read_text(encoding="utf-8")))
+        if isinstance(node, ast.keyword) and node.arg == "phase_contract"
+    ]
+    assert len(f5_keywords) == F5_DISPATCH_KEYWORDS
     for source, module, name, policy_id in V2_SOURCES:
         constructed = [
             node

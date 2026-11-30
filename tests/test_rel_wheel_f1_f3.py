@@ -52,6 +52,10 @@ N, N_PKG = len(INDEX_PAIRS), len(PACKAGE_PAIRS)
 CORE = Path("registry/builtin/core.json")
 INDEX = Path("records/legacy_index.json")
 M01 = Path("_data/benchmarks/m01/components.yaml")
+#: F4-WO2 (LINE07 slice note §9 risk 4): the composed methods' built-in table.
+METHODS_JSON = Path("registry/builtin/methods.json")
+#: F4-WO2: a delegated legacy module of `COMPOSED_PROBE`, edited in the installed copy.
+IAPWS95 = Path("thermo/iapws95.py")
 
 
 def _probe(out: Path, *, cwd: Path, pythonpath: Path, checkout: bool) -> dict[str, Any]:
@@ -83,14 +87,24 @@ def probes(tmp_path_factory: pytest.TempPathFactory) -> dict[str, dict[str, Any]
             tmp / "checkout.json", cwd=REPO_ROOT, pythonpath=REPO_ROOT / "src", checkout=True
         )
     }
-    for name, deleted in (("intact", None), ("a", CORE), ("b", INDEX), ("e", M01)):
+    for name, deleted in (
+        ("intact", None),
+        ("a", CORE),
+        ("b", INDEX),
+        ("e", M01),
+        ("m", METHODS_JSON),
+        ("i", IAPWS95),
+    ):
         site = tmp / name / "venv" / "lib" / "python3.13" / "site-packages"
         shutil.copytree(
             REPO_ROOT / "src" / "openflowsheet",
             site / "openflowsheet",
             ignore=shutil.ignore_patterns("__pycache__"),
         )
-        if deleted is not None:
+        if deleted == IAPWS95:
+            edited = site / "openflowsheet" / deleted
+            edited.write_bytes(edited.read_bytes() + b"\n# edited in the installed copy\n")
+        elif deleted is not None:
             (site / "openflowsheet" / deleted).unlink()
         found[name] = _probe(tmp / f"{name}.json", cwd=empty, pythonpath=site, checkout=False)
         assert found[name]["module_file"] == str(site / "openflowsheet" / "__init__.py")
@@ -143,6 +157,17 @@ def test_an_intact_installed_copy_passes_wf4(probes: dict[str, dict[str, Any]]) 
     assert _findings(probes["intact"], probes["checkout"])["legacy_records"] is True
 
 
+@pytest.mark.parametrize("control", ["m", "i"])
+def test_control_f4_composed_identity_methods_json_deleted_or_a_delegated_module_edited(
+    probes: dict[str, dict[str, Any]], control: str
+) -> None:
+    """Risk 4's falsifier: without `methods.json`, or with the delegated `thermo/iapws95.py`
+    edited, the installed side's composed identity differs from the checkout's."""
+    assert probes["intact"]["composed"] == probes["checkout"]["composed"]
+    assert probes[control]["composed"] != probes["checkout"]["composed"]
+    assert _findings(probes[control], probes["checkout"])["composed_identity"] is False
+
+
 def test_control_a_core_json_deleted_from_the_installed_package(
     probes: dict[str, dict[str, Any]],
 ) -> None:
@@ -172,6 +197,7 @@ def test_control_c_another_digest(probes: dict[str, dict[str, Any]]) -> None:
         "site_packages": True,
         "no_extensions": True,
         "legacy_records": True,
+        "composed_identity": True,
     }
 
 
@@ -192,6 +218,7 @@ def test_control_d_one_installed_item_dropped(probes: dict[str, dict[str, Any]])
         "site_packages",
         "no_extensions",
         "registry_sha256",
+        "composed_identity",
     }
     # The installed side is compared with its own index list: without that pair there, it passes.
     package = list(PACKAGE_PAIRS)
@@ -257,6 +284,9 @@ def test_more_pages_than_the_bound_fail_wf4(probes: dict[str, dict[str, Any]], s
         ("legacy_records", lambda d: d["records"]["items"][0].update(store="project")),
         ("legacy_records", lambda d: d.update(records={"error": {"type": "OSError"}})),
         ("legacy_records", lambda d: d["records"].pop("pages")),
+        ("composed_identity", lambda d: d["composed"].update(self_sha256="0" * 64)),
+        ("composed_identity", lambda d: d["composed"].update(descriptor_sha256="F" * 64)),
+        ("composed_identity", lambda d: d.update(composed={"error": {"type": "KeyError"}})),
     ],
 )
 def test_each_further_clause_fails_its_check(

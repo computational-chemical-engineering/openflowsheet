@@ -441,8 +441,9 @@ REGISTERED_ADMISSIBILITY_EPSILON: Final = 1e-12
 
 RecycleMethod = Literal["auto", "newton_tear", "anderson", "eo"]
 
-#: ADR 0005 D1's rule-set literals: T03's contract, and ADR 0012 D4's (T05b) second value.
-PhaseContract = Literal["T03-phase-contract-v1", "T05b-phase-contract-v2"]
+#: ADR 0005 D1's rule-set literals: T03's contract, ADR 0012 D4's (T05b) second value and ADR
+#: 0064 D3's (F5) third (`orchestrator/contract_dispatch.py`).
+PhaseContract = Literal["T03-phase-contract-v1", "T05b-phase-contract-v2", "F5-phase-contract-v3"]
 
 
 @dataclass(frozen=True)

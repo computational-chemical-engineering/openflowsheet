@@ -44,6 +44,11 @@ ship broken and pass every other step.
   wheel and contributes no records. The probe itself stops after `PROBE_MAX_PAGES` pages and
   records `pagination did not end`, so a cursor that never ends fails the check instead of
   hanging it.
+- `f4.composed_identity` (LINE07 slice note §9 risk 4, F4-WO2): on each side, the process
+  registry's `COMPOSED_PROBE` descriptor (`composed.iapws95-v1`): its `descriptor_sha256` and
+  `self_sha256` are 64-hex strings, equal between the installed package and the checkout, so a
+  descriptor file, a schema or an implementation module missing from the wheel, or hashing
+  differently there, fails by name.
 
 With `--f2`, RC item `WHEEL-F2` (line 0.6's design note `docs/briefs/REL060-line-0.6.md` D-5):
 the installed package *uses* F2's data on the v2 route (its schemas, the legacy index the
@@ -120,6 +125,8 @@ LEGACY_INDEX = Path("src/openflowsheet/records/legacy_index.json")
 HEX64 = re.compile("[0-9a-f]{64}")
 PAGE_LIMIT = 200
 PROBE_MAX_PAGES = 100
+#: `f4.composed_identity`: the composed method whose registered identity both sides must share.
+COMPOSED_PROBE = "composed.iapws95-v1"
 #: WHEEL-F2: the states R (`<set>`, `<name>`) of WV-3 and WV-4, the base N is raised from, the
 #: pointer at which N differs from it, WV-5's refusal (ADR 0062 D12, F2 decision WO6b-5), the
 #: thread variables both probes run with (WV-2), and F0's registry, whose M3 is WV-4's expectation.
@@ -314,6 +321,7 @@ def probe_f1f3(checkout: bool) -> dict[str, Any]:
         raise SystemExit(f"probe --in-checkout --f1-f3: openflowsheet is not imported from {ROOT}")
     from openflowsheet.application.local import LocalApplication  # noqa: PLC0415
 
+    found["composed"] = probe_composed()
     try:
         application = LocalApplication.in_memory()
     except Exception as error:  # noqa: BLE001 - WF-3 and WF-4 record what was raised
@@ -409,6 +417,32 @@ def _paged(document: Mapping[str, Any], bound: int) -> bool:
     return isinstance(pages, int) and 1 <= pages <= bound
 
 
+def probe_composed() -> dict[str, Any]:
+    """`f4.composed_identity`'s probe: `COMPOSED_PROBE`'s registered `descriptor_sha256` and
+    `self_sha256` in the process registry, or what resolving it raised."""
+    from openflowsheet.registry import default_registry  # noqa: PLC0415
+
+    try:
+        entry = default_registry().resolve("property_method", COMPOSED_PROBE)
+    except Exception as error:  # noqa: BLE001 - the check records what was raised
+        return {"error": _raised(error)}
+    return {
+        "id": entry.id,
+        "descriptor_sha256": entry.descriptor_sha256,
+        "self_sha256": entry.self_sha256,
+    }
+
+
+def _composed_identity(sides: Sequence[Mapping[str, Any]]) -> bool:
+    found = [side.get("composed", {}) for side in sides]
+    hashes = [(item.get("descriptor_sha256"), item.get("self_sha256")) for item in found]
+    return (
+        all(item.get("id") == COMPOSED_PROBE for item in found)
+        and all(isinstance(h, str) and HEX64.fullmatch(h) for pair in hashes for h in pair)
+        and hashes[0] == hashes[1]
+    )
+
+
 def f1f3_findings(
     installed: Mapping[str, Any],
     checkout: Mapping[str, Any],
@@ -435,6 +469,7 @@ def f1f3_findings(
         and all(_paged(side, bound) for side in sides)
         and listed[0] == sorted(package_pairs)
         and listed[1] == sorted(index_pairs),
+        "composed_identity": _composed_identity(sides),
     }
 
 
@@ -872,8 +907,15 @@ def run_f1f3_checks(commit: str, work: Path) -> tuple[list[dict[str, Any]], dict
         page_bound=page_bound(count),
         **records,
     )
+    _check(
+        checks,
+        "f4.composed_identity",
+        found["composed_identity"],
+        **{side: doc.get("composed") for side, doc in sides.items()},
+    )
     findings = {
         "registry_sha256": digests,
+        "composed_identity": {side: doc.get("composed") for side, doc in sides.items()},
         "legacy_records": legacy,
         "wheel_sha256": sha256(wheel.read_bytes()) if wheel is not None else None,
     }

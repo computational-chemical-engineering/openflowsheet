@@ -1,0 +1,23 @@
+[
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "phase_set",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "discrete_coordinate",
+    "limitations": [],
+    "payload": {},
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "declared",
+    "title": "Discrete coordinate phase_set (phase set per state point)",
+    "version": "1.0.0"
+  }
+]
