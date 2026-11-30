@@ -46,16 +46,18 @@ Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 ->
 X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
 with F8), one per package at its widening end.
 
-## Next action
+## Next action (2026-11-30)
 
-1. Running: SL-02 (F4-WO1, sonnet-implementer, `.claude/worktrees/f4`, `wp/F4`) and SL-03 (F6-WO1, opus-engineer,
-   `.claude/worktrees/f6`, `wp/F6`), both from 64fa9c19. Next in lane B: SL-01 (FB-04 registration, specifier); lane A:
-   SL-05 after SL-02. Slice defaults Q1-Q8 (§10) stand unless the user says otherwise.
-2. `wp/V17C3` closed out (manifest `tested` at c691ae44); CI 46303371556 failed on Windows only (c3 stand-in; fixed c007f635);
-   re-run 46319683375 (watcher balftxqkn; old watcher
-   shell bzrkbu393). On green on all legs: DECISION-REQUESTs to hub, the merge card and the V1 spend card (33 sessions,
-   `claude-sonnet-5`, about USD 12.5, cap USD 195). On a red leg: stop, read the failing job, brief a fix.
-3. Cards for the user, later: ADR 0063/0064/0065 acceptance (before each merge); V1 billed campaign (after V0r).
+1. Slice (`docs/derivations/LINE07-slice.md` §4). PASS: SL-01 (wp/F5 3d4196d2), SL-02, SL-05, SL-07 (wp/F4 to
+   55c7a595), SL-03 (wp/F6 26d8484c), SL-04 (wp/F5 86a964f9). Running: SL-08 F4-WO4a (opus, wp/F4) and SL-06 F6-WO2
+   (opus, wp/F6). Next: lane A SL-09 F4 review (reviewer) after SL-08, with the three batched questions (F4-WO2-1,
+   the s05 water record without InChIKey vs FB-04, F4-WO3-3 Wilson T box); lane B SL-10 F5-S1 after SL-08.
+   Register numbers and chain link ids are allocated by the orchestrator (last: R-1077, c_14 on wp/F5).
+2. Cards filed, waiting for the user: `ofs-line07-merge-v17c3-rel060after` (A: merge wp/REL060-after aaa83570 then
+   wp/V17C3 c007f635, F0 after each, push main once) and `ofs-line07-v17c3-campaign` (A: canaries then 33 sessions,
+   cap USD 195). On VERIFIED: act, write `executed`. Both branches CI green (46308637141, 46319683375).
+3. Later: row 5 hard-case panel (specifier, after W2 design), row 3 RC preflight WO, row 4 W27 v4 census
+   registration (archive now on TR09). Codex triage: `review/codex-2026-11` 1161c2e4.
 
 ## Open decisions (defaults stand until the user says otherwise)
 
