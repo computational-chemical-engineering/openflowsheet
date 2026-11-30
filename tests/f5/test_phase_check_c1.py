@@ -234,6 +234,7 @@ def test_a_mutated_report_fails(points: Any, fresh: ComposedProvider) -> None:
             entry_in.phase_stability,
             result="witness",
             witness=StabilityWitness((1.0,), -1.0, "LIQUID"),
+            reason="witness",
         ),
     )
     assert _failed(_judge(fresh, point_in, witnessed)) == {"stability"}

@@ -30,6 +30,7 @@ from referencing.jsonschema import DRAFT202012
 
 from openflowsheet.run.identity import r0_projection
 from openflowsheet.verify.phase_report import (
+    REASONS,
     PhaseReport,
     PhaseStabilityEntry,
     PointPhaseReport,
@@ -55,7 +56,7 @@ def _validator() -> Draft202012Validator:
 
 
 def _stable(tm_min: float | None) -> PhaseStabilityEntry:
-    reason = "stable" if tm_min is not None else "no inactive candidate answered"
+    reason = "stable" if tm_min is not None else "no_inactive_candidate_answered"
     return PhaseStabilityEntry("stable", "exact", None, "scalar-c1", reason, False, tm_min)
 
 
@@ -75,7 +76,7 @@ REPORT: Final = PhaseReport(
                 "exact",
                 StabilityWitness((1.0,), -2.5e-3, "VAPOR"),
                 "scalar-c1",
-                "witness VAPOR",
+                "witness",
                 False,
                 -2.5e-3,
             ),
@@ -159,6 +160,25 @@ def test_the_report_refuses_inconsistent_entries() -> None:
         )
     with pytest.raises(ValueError, match="unsupported reason"):
         PhaseStabilityEntry("unsupported", "none", None, "scalar-c1", "because", False, None)
+
+
+def test_the_reason_is_a_closed_word_so_r0_holds_no_number() -> None:
+    """F5 slice review F-5: `reason` is in R0, so it is a word of `REASONS[result]`; a free-text
+    reason carrying a float (the verifier's own `witness ... (tm* = ...)` format) is refused."""
+    witness = StabilityWitness((1.0,), -2.5e-3, "VAPOR")
+    for reason in ("witness VAPOR (tm* = -0.0025)", "witness VAPOR", "stable"):
+        with pytest.raises(ValueError, match="witness reason"):
+            PhaseStabilityEntry("witness", "exact", witness, "scalar-c1", reason, False, -2.5e-3)
+    for reason in ("stable 0.1", "witness", "no inactive candidate answered", "near_critical"):
+        with pytest.raises(ValueError, match="stable reason"):
+            PhaseStabilityEntry("stable", "exact", None, "scalar-c1", reason, False, 0.1)
+    for result, words in REASONS.items():
+        for word in words:
+            found = StabilityWitness((1.0,), -1.0, "VAPOR") if result == "witness" else None
+            entry = PhaseStabilityEntry(result, "exact", found, "scalar-c1", word, False, None)  # type: ignore[arg-type]
+            assert PhaseStabilityEntry.from_document(entry.as_document()) == entry
+    every = {word for vocabulary in REASONS.values() for word in vocabulary}
+    assert {point.phase_stability.reason for point in REPORT.points} <= every
     with pytest.raises(ValueError, match="finite"):
         _stable(float("nan"))
     with pytest.raises(ValueError, match="repeated"):

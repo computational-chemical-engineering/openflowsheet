@@ -11,7 +11,9 @@ entry per state point whose phase set the method discovers, in the order the run
   switch records of the point's attempts (none at C = 1, `phase/labels.py`);
 - `phase_stability`: `{result, claim_level, witness, trial_set, reason, near_threshold, tm_min}`;
   `result` is `stable`, `witness` or `unsupported` (D7's unsupported reasons), and `witness`, when
-  there is one, is `{W, tm, trial}`: the trial composition, its tm* and the trial phase.
+  there is one, is `{W, tm, trial}`: the trial composition, its tm* and the trial phase. `reason`
+  is a word of a closed vocabulary per result (`REASONS`), so the R0 projection, which carries it,
+  never carries a number (F5 slice review F-5).
 
 This module is the type only, with its document and back; the independent check that re-judges a
 report against a fresh composition is `verify/phase_check.py`. Floats are written as they are
@@ -27,6 +29,7 @@ from dataclasses import dataclass
 from typing import Any, Final, Literal
 
 __all__ = [
+    "REASONS",
     "STABILITY_RESULTS",
     "UNSUPPORTED_REASONS",
     "PhaseReport",
@@ -45,6 +48,12 @@ UNSUPPORTED_REASONS: Final = (
     "near_critical",
     "near_spinodal",
 )
+#: `phase_stability.reason`'s words, per result: a closed vocabulary, no free text (F-5).
+REASONS: Final[Mapping[str, tuple[str, ...]]] = {
+    "stable": ("stable", "no_inactive_candidate_answered"),
+    "witness": ("witness",),
+    "unsupported": UNSUPPORTED_REASONS,
+}
 
 
 def _finite(value: float, where: str) -> float:
@@ -96,8 +105,8 @@ class PhaseStabilityEntry:
             raise ValueError(f"phase_report: stability result {self.result!r}")
         if (self.result == "witness") != (self.witness is not None):
             raise ValueError("phase_report: a witness is given exactly when the result is witness")
-        if self.result == "unsupported" and self.reason not in UNSUPPORTED_REASONS:
-            raise ValueError(f"phase_report: unsupported reason {self.reason!r}")
+        if self.reason not in REASONS[self.result]:
+            raise ValueError(f"phase_report: {self.result} reason {self.reason!r}")
         if self.tm_min is not None:
             _finite(self.tm_min, "tm_min")
 

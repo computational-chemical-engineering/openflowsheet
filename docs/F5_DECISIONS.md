@@ -316,3 +316,10 @@ the surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test
   suites) 494 passed, 3 xfailed; F0 PASS (nine checks); `registry_builtin --check` clean.
 - **F-4:** `test_restart_selection_by_adjacency_decides_the_candidate`: candidates {L} at α 1, {V+L} at α 0.5, frozen
   {V}; {V+L} chosen. With `contract.adjacent` patched to `False` it picks {L} and fails (measured).
+- **F-5:** `verify.phase_report.REASONS` is `phase_stability.reason`'s closed vocabulary per result (`stable`:
+  `stable`, `no_inactive_candidate_answered`; `witness`: `witness`; `unsupported`: D7's four), checked in
+  `PhaseStabilityEntry.__post_init__`, so R0 (which carries `reason`) holds no number. `phase/stability.py` writes
+  those words (was "no inactive candidate answered" and "witness <rendering>"; the trial phase stays in `witness`).
+  The verifier's own check reasons (`verify/phase_check.py`) are not phase-report fields and are unchanged.
+  `test_a_mutated_report_fails`'s witnessed mutation now also sets `reason="witness"` (else it is refused at
+  construction). Test: `test_the_reason_is_a_closed_word_so_r0_holds_no_number` (a float-carrying reason refused).

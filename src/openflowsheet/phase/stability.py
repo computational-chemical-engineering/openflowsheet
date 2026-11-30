@@ -74,10 +74,11 @@ def stability(
             tm_min = tm
             witness = phase if tm < 0.0 else None
     near = tm_min is not None and abs(tm_min) <= TAU_TM
+    # `verify.phase_report.REASONS`' words (F5 slice review F-5): the witness is in `witness`
     reason = (
-        "no inactive candidate answered"
+        "no_inactive_candidate_answered"
         if tm_min is None
-        else f"witness {witness.render()}"
+        else "witness"
         if witness is not None
         else "stable"
     )
