@@ -36,7 +36,7 @@ naming both). Expression and template sources are refused by
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import Final, Literal
 
@@ -151,7 +151,6 @@ class CompiledUnitsV2:
     signature: tuple[tuple[str, str, str], ...]
     structure: Mapping[str, object]
     model_version: str
-    sources: tuple[tuple[str, str, str], ...] = field(default=())
 
 
 def row_id(instance: str, row: str) -> str:
@@ -495,7 +494,10 @@ def compile_units(
         sources,
     )
     version = v2_model_version(configuration_sha256, structure)
-    spec = replace(spec, label=version.partition("@")[0])
+    ordered = tuple(
+        sorted(set(sources), key=lambda s: (s[0].encode("utf-8"), s[1].encode("utf-8")))
+    )
+    spec = replace(spec, label=version.partition("@")[0], structure_sources=ordered)
     spec.validate()
     return CompiledUnitsV2(
         spec,
@@ -506,7 +508,6 @@ def compile_units(
         zero_flow.signature_entries(values),
         MappingProxyType(structure),
         version,
-        tuple(sorted(set(sources), key=lambda s: (s[0].encode("utf-8"), s[1].encode("utf-8")))),
     )
 
 

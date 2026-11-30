@@ -78,9 +78,12 @@ def test_e_f6_17_model_version_moves_on_each_structural_source(
         base.spec.parameter_ids,
         base.spec.row_accumulation,
     )
-    with_expression = structure_document_v2(*args, [*base.sources, ("expression", "e1", "1" * 64)])
+    with_expression = structure_document_v2(
+        *args, [*(base.spec.structure_sources or ()), ("expression", "e1", "1" * 64)]
+    )
     assert (
-        v2_model_version("c" * 64, structure_document_v2(*args, base.sources)) == base.model_version
+        v2_model_version("c" * 64, structure_document_v2(*args, base.spec.structure_sources or ()))
+        == base.model_version
     )
     assert v2_model_version("c" * 64, with_expression) != base.model_version
 
@@ -188,7 +191,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 
 def test_sources_are_sorted_and_checked() -> None:
     base = _compiled()
-    keys = [(r.encode(), i.encode()) for r, i, _ in base.sources]
+    keys = [(r.encode(), i.encode()) for r, i, _ in base.spec.structure_sources or ()]
     assert keys == sorted(keys)
     with pytest.raises(ValueError, match="role"):
         structure_document_v2((), (), (), {}, [("revision", "", "0" * 64)])

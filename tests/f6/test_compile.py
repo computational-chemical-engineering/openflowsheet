@@ -141,7 +141,7 @@ def test_the_compile_records_ids_points_and_identity() -> None:
     assert all(row.raw_reads == frozenset() for row in compiled.rows.values())
     assert compiled.model_version.startswith(f"FSR2-{CONFIGURATION[:12]}@")
     assert compiled.spec.label == f"FSR2-{CONFIGURATION[:12]}"
-    roles = [source[0] for source in compiled.sources]
+    roles = [source[0] for source in compiled.spec.structure_sources or ()]
     assert roles == ["compiler", "configuration", "data_lock", "definition", "unit"]
     assert [e.origin for e in compiled.spec.equations] == [
         "test.probe_heater#mole",

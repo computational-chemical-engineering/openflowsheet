@@ -404,3 +404,16 @@ Gates (measured 2026-11-30 at 36acbb47; `pytest -s tests/f6/test_std_turbine.py`
   acceptance did not run `tests/test_t05b_literal.py`; it joins every F6 work order's test set from SL-17 on. SL-18's
   registered v2 policy goes through `V2_SOURCES`' pattern, not this table. Alternative: rename the table to cover
   both packages (churn in a frozen test). Reversible by: dropping the entry.
+
+## F6-S3 (SL-17: the v2-compiled run route and its certificate), 2026-11-30 (base 4f68117e)
+
+- **R2 (first commit).** `ProblemSpec.structure_sources` (default `None`); `compile/structure_v2.py`
+  `spec_model_version(spec)` (one helper, called by `CasadiCompiledProblem` and `ParametricTwin` after their v1
+  lines, which are untouched) and `check_structure_sources(label, sources)` (called by `ProblemSpec.validate`);
+  `CompiledUnitsV2.sources` removed (tests read `spec.structure_sources`). The compiler self-hash moves (`spec.py`,
+  `structure_v2.py`, `units_v2/compile.py` are in `COMPILER_MODULES`; v2-only, unreleased).
+- **G2** (`tests/f6/test_structure_sources.py`, 4 passed): FB-04 compiler = backend = twin =
+  `FSR2-31a6aa2ba65f@83bd14d4...0d6a`; `S1@mixed~n[H2O]` and `S1~h` swapped: `...@71e98106...`; label `"x"`
+  refused (`labelled`), no `data_lock` source and two `compiler` sources refused; an AST scan of `src` finds
+  `structure_sources=` set only in `units_v2/compile.py`, so every v1 spec has `None`. F0 PASS (M1 50/50, M2-M5
+  61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `tests/f6` and the backend/twin suites 311 passed.

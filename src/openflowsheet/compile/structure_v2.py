@@ -33,10 +33,13 @@ from __future__ import annotations
 import copy
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.canonical import document_sha256, model_version
 from openflowsheet.registry.selfhash import self_sha256
+
+if TYPE_CHECKING:
+    from openflowsheet.compile.spec import ProblemSpec
 
 __all__ = [
     "COMPILER_ID",
@@ -44,9 +47,11 @@ __all__ = [
     "LABEL_SCHEME",
     "ROLES",
     "STRUCTURE_SCHEMA_V2",
+    "check_structure_sources",
     "compiler_sha256",
     "configuration_document",
     "configuration_sha256",
+    "spec_model_version",
     "structure_document_v2",
     "v2_model_version",
 ]
@@ -194,3 +199,46 @@ def structure_document_v2(
 def v2_model_version(configuration_sha: str, structure: Mapping[str, object]) -> str:
     """`FSR2-<configuration_sha256[:12]>@sha256(structure document v2)` (D3)."""
     return model_version(f"{LABEL_SCHEME}-{configuration_sha[:12]}", document_sha256(structure))
+
+
+#: Ruling F6-S1 R2: the roles a v2-compiled spec's sources hold exactly once.
+SINGLE_ROLES: Final = ("compiler", "configuration", "data_lock")
+
+
+def check_structure_sources(label: str, sources: Sequence[tuple[str, str, str]]) -> None:
+    """R2's `ProblemSpec.validate` refusals (ValueError): exactly one `compiler`, one
+    `configuration` and one `data_lock` source, and `label` = `FSR2-` + the configuration
+    source's sha[:12]."""
+    for role in SINGLE_ROLES:
+        count = sum(1 for source in sources if source[0] == role)
+        if count != 1:
+            raise ValueError(
+                f"structure_sources holds {count} {role!r} sources; a v2-compiled spec holds "
+                "exactly one (ADR 0065 D3, ruling F6-S1 R2)"
+            )
+    (configuration,) = [sha for role, _, sha in sources if role == "configuration"]
+    expected = f"{LABEL_SCHEME}-{configuration[:12]}"
+    if label != expected:
+        raise ValueError(
+            f"a spec with structure_sources is labelled {expected!r} (FSR2- and its configuration "
+            f"source), not {label!r} (ADR 0065 D3, ruling F6-S1 R2)"
+        )
+
+
+def spec_model_version(spec: ProblemSpec) -> str:
+    """R2: the v2 `model_version` of a spec with `structure_sources`, from its own ids: the one
+    helper `CasadiCompiledProblem` and the parametric twin both call."""
+    if spec.structure_sources is None:
+        raise ValueError("spec_model_version: a v1 spec has no structure sources")
+    return model_version(
+        spec.label,
+        document_sha256(
+            structure_document_v2(
+                spec.variable_ids,
+                spec.equation_ids,
+                spec.parameter_ids,
+                spec.row_accumulation,
+                spec.structure_sources,
+            )
+        ),
+    )
