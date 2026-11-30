@@ -362,3 +362,17 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   to the release asset, provenance note with size, sha256 and the TR09 path) and preprint `zhang2026crafts`
   (4HUTMBWE, arXiv 2608.01369, "CRAFTS: Collaborative Role-Adaptive Fine-Tuning of LLM Agents for Chemical Process
   Simulation"; v1 PDF attached), related both ways.
+
+## 2026-11-30 SL-01 (FB-04 registration) PASS
+
+- 3d4196d2 on `wp/F5` (specifier, about 170k tokens): `docs/derivations/FB04-registration.md` (FB04.A1-A10),
+  `benchmarks/f5/fb04/reference.json` (50 digits), `s05_reference.py --fb04 --check` (47 claims, byte-identical; S05's
+  own 2848 claims unchanged), `fb04_floor.py`. Case: water s05, 100 mol/s, 623.15 K, 3.0 MPa -> 75 kPa, eta 0.85;
+  beta_isen 0.886141, beta_out 0.933094, W -1.0918803 MW. Synthetic (a textbook ideal-Rankine example has the same
+  states and x = 0.8861 but its edition and page were not checked; O1).
+- Three sources agree: the 50-digit mpmath route; the legacy double kernels (`fb04_floor.py`, re-run by the
+  orchestrator: worst error/tolerance 7.37e-5); hand steam tables (actual drop about 605 kJ/kg vs 606.07 registered).
+- Changed slice defaults (accepted): S-2 beta 1e-10 (was 1e-9); S-2 h 1e-5 J/kg absolute (was 1e-9 relative on a
+  convention-shifted value). O2 default (E sums the unit's own connections), O3 (SL-10 measures the derivative floor)
+  and O4 (F4's O-1 report measures the solve floor) carried into those WOs' briefs.
+- Next lane B: SL-04 (F5-S2a) brief `docs/briefs/LINE07-F5-S2a.md`.
