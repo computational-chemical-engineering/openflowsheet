@@ -144,6 +144,12 @@ F5_EXEMPT_TESTS = (
         "F6-S2 (SL-15): FB-04's unregistered v3 test policy `F6-S2-fb04`, solved through "
         "`phase/contract.py` before the run route exists (`docs/F6_DECISIONS.md` S2-6)",
     ),
+    (
+        REPO_ROOT / "tests" / "f6" / "test_fb04_verified.py",
+        1,
+        "F6-S3 (SL-17): FB-04's unregistered v3 test policy `F6-S3-fb04` for the internal "
+        "v2-compiled route; SL-18 registers the v2 policy (`docs/F6_DECISIONS.md` S3-10)",
+    ),
 )
 
 
