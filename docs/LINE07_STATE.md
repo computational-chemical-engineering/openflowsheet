@@ -10,18 +10,15 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-11-30)
+## Position (2026-11-30, evening)
 
-- Preparation only. 0.6.0's release is still in LINE06 (main's push run at a663d951, then dry run, dispatch, PyPI).
-  No LINE07 branch or worktree exists. The 0.7 work starts from `main` after 0.6.0's tag and the 0.7.0.dev0 commit.
-- P4, P5, P6 PASS (log 2026-11-29; open rows carried to F5-WO4, F6-WO4, F6-WO6). Briefs ready, not started:
-  `docs/briefs/LINE07-F4-WO1.md`, `docs/briefs/LINE07-F6-WO1.md` (base commit FILL at start); waiting for the user's
-  word; held until the Codex review is triaged (the user: use the review "as a step to improve the development").
-- V0 PASS, V0r closed after fix round V0f: registration `docs/derivations/V17-c3-registration.md` on `wp/V17C3`
-  (75864a47; 28 assertions; Q9 decided in the log).
-- V17C3 WO-1 to WO-5 PASS on `wp/V17C3` (head 10be2438; log 2026-11-29). Running: V17C3-R build review (reviewer,
-  brief `docs/briefs/LINE07-V17C3-R.md`). 0.6.0: tagged (a663d951), PyPI waits for the user (run 46274734253). External Codex project review requested
-  via hub (brief `docs/briefs/EXT-codex-project-review.md`, worktree `.claude/worktrees/codex-review`).
+- 0.6.0 released line closed in LINE06. 0.7 work on worktrees f4, f5, f6, f8 (heads wp/F4 cc827962, wp/F5 bc6bbfc5,
+  wp/F6 ab11af66, wp/F8 3c63504d) and v17c3 (wp/V17C3 d8bf1962). Nothing pushed today.
+- Slice: SL-01..17, 15a, F6-A10, SL-18a2, SL-18c PASS; SL-18b 3 of 5 (stops ruled by SL-18-R, design note
+  `docs/design/LINE07-SL18-route-ruling.md` d995bc42 on wp/F8). Next SL-18d, SL-18e, SL-19.
+- v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30). Cards `ofs-line07-v17c3-campaign` and `ofs-line07-v17c3-void401`
+  executed. wp/V17C3 reaches main with the next merge card.
+- Codex row 10 adopted (after SM). No agent, job or background shell running at this reset.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
