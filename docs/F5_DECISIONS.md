@@ -290,3 +290,54 @@ leave a balance-preserving β shift to D-S6 (2)'s bitwise re-evaluation. Revert:
   `tests/test_m07a_surface_chain.py` and the certificate-schema tests (k04, t04 schemas, rrc_continuation,
   t07_w1f_followup): 2639 passed, 28 skipped; ruff, ruff format --check, mypy (470 files) clean. No registry,
   catalogue or served-digest move (I8: nothing to register).
+
+## F5-FR1 (fix round after the slice review SL-16, `docs/reviews/F5-slice-review.md`; 2026-11-30)
+
+F5's per-work-order test set from here on: `tests/f5`, `tests/test_t05b_literal.py`, `tests/test_s19_w5_gate.py`,
+the surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`) and F0.
+
+- **F-2** (on wp/F4 as F4-FR2, c4b42cb6, merged here 769bfbd9): wp/F4's head 9a112f6a failed
+  `test_s2_the_real_chain_passes_a_comment_edited_tier_3_step` too ("held None" for every `methods:` row).
+  `w5_identity.measure_facts` now holds `METHODS_TABLE`; the merge conflict with F5-S2a's `PHASE_TABLE` hold was
+  resolved by keeping both (methods, then phase). `tests/test_s19_w5_gate.py` 63 passed on both branches;
+  `registry_builtin.py --check` clean on both without a write (wp/F5: 62 descriptors, registry_sha256 b0a1c9c6...).
+- **F-1 (Ruling 1):** `test_b06_no_registered_policy_names_v2`'s exemption is the table `F5_EXEMPT_TESTS`
+  (path, pinned keyword count, reason): `tests/f5/test_dispatch.py` 3, `tests/f5/test_contract_v2.py` 2.
+  `tests/test_t05b_literal.py` 13 passed (was 1 failed).
+- **F-3 (Ruling 3; ADR 0064 Amendment 1, D3 clause, 9c7efd50):** `numerics/solve_record.AttemptSignature` is
+  `tuple[tuple[str, str], ...]` (was `PhaseSignature` values; `PhaseSignature` itself unchanged); `core_signature`
+  drops its `cast`. `solve-event.schema.json`'s signature item is `anyOf` the legacy pair `[string, regime enum]` and
+  the v3 pair `[^[a-z][a-z0-9_]*:.+$, non-empty string]`. **DECISION F5-FR1-1:** the v3 rendering is any non-empty
+  string (the renderings are `render_phase_set`'s and `absent`/`present`; a closed list would need every coordinate's
+  vocabulary in the schema). Alternative: enumerate. Reversible by: the schema item alone. Measured: the toy's 13
+  events, 13 invalid under the old schema, 0 under the new (`test_the_toys_solve_events_validate_against_the_schema`,
+  with two negative controls). **No served-digest move:** `tests/test_t08_w2_surface_digest.py` and the chain suite
+  62 passed unchanged; `msg_catalogue.py check` PASS (476 entries); schema consumers (k03, t04, m06, t06-f4, t02, msg
+  suites) 494 passed, 3 xfailed; F0 PASS (nine checks); `registry_builtin --check` clean.
+- **F-4:** `test_restart_selection_by_adjacency_decides_the_candidate`: candidates {L} at α 1, {V+L} at α 0.5, frozen
+  {V}; {V+L} chosen. With `contract.adjacent` patched to `False` it picks {L} and fails (measured).
+- **F-5:** `verify.phase_report.REASONS` is `phase_stability.reason`'s closed vocabulary per result (`stable`:
+  `stable`, `no_inactive_candidate_answered`; `witness`: `witness`; `unsupported`: D7's four), checked in
+  `PhaseStabilityEntry.__post_init__`, so R0 (which carries `reason`) holds no number. `phase/stability.py` writes
+  those words (was "no inactive candidate answered" and "witness <rendering>"; the trial phase stays in `witness`).
+  The verifier's own check reasons (`verify/phase_check.py`) are not phase-report fields and are unchanged.
+  `test_a_mutated_report_fails`'s witnessed mutation now also sets `reason="witness"` (else it is refused at
+  construction). Test: `test_the_reason_is_a_closed_word_so_r0_holds_no_number` (a float-carrying reason refused).
+- **F-6:** `verify/phase_check.py`: an active phase refused with the phase rule's `phase_not_stable`
+  (`PHASE_RULE_REFUSAL`, the message prefix `thermo/iapws95.py` and `thermo/coolprop_heos.py` write) fails
+  `stability`; `equilibrium` and `spec` stay `unsupported` (they need that phase's answer); any other refusal leaves
+  all three `unsupported`. Test `test_an_active_phase_the_phase_rule_refuses_fails_stability`: {VAPOR} at
+  Tsat(P_out) − 10 K grades FAILED; the same point under a `not_converged` refusal grades UNVERIFIED; the test fails
+  on the old code (measured).
+- **Ruling 5:** the review's D7 clause for the spec row is in ADR 0064 Amendment 1 (dc46926d).
+- **Notes, acknowledged (no change in this round):** F-7 (Q4.R3 slot order not checked by `phase_check`), F-8
+  (`fixed_set.py` reads `Tsat` from `active[0]`; pass `discover`'s T_σ), F-9 (π = 2 rows for absent components;
+  F5-WO2), F-10 (`StatePointRefusedError` propagates from an opening; SL-17's route maps both), F-11 (c_14, c_15
+  consistent; F4's manifest to say its schema member ships with `wp/F5`).
+- **Acceptance (F5-FR1, after the last change fa260bae + dc46926d):** F0 PASS on wp/F5 (M1 50/50, M2 to M5 61/61, M6
+  85/85, M7 52/52, M8 105/105, M9 42/42) and on wp/F4 at c4b42cb6 (same counts); `registry_builtin --check` clean
+  (62 descriptors, 6 tables; no write needed, no registry move); `msg_catalogue.py check` PASS (476 entries); E-F5-1
+  61 cases (45 v2, 16 v1), 1159 events, 84 attempts, 0 differ; `tests/f4`, `tests/f5`, `tests/test_t05b_literal.py`,
+  `tests/test_s19_w5_gate.py`, `tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`:
+  2665 passed, 28 skipped, 0 failed (31 min); ruff (1424 files), ruff format --check, mypy (470 files) clean. No
+  served-digest move, no legacy byte changed.

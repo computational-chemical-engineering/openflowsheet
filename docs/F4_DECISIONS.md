@@ -299,3 +299,14 @@ test_material_model,test_scales,test_entries_read}.py`).
   85/85, M7 52/52, M8 105/105, M9 42/42); `tests/f4`, `tests/test_f1_*`, `tests/test_t07_*`,
   `tests/test_t08_w2_*`, `tests/test_m07a_surface_chain.py`: 2800 passed, 28 skipped, 0 failed;
   `registry_builtin.py --check` clean; ruff, ruff format --check, mypy clean on touched files.
+
+## F4-FR2 (F5 slice review F-2: the W5 pin holds `methods.json`)
+
+- **Measured on wp/F4 at 9a112f6a:** `tests/test_s19_w5_gate.py::test_s2_the_real_chain_passes_a_comment_edited_tier_3_step`
+  FAILED (`predict exit 1`, "held None, generated [...]" for every `methods:property_method:composed.*` row). F4 added
+  `methods.json` to the generator (`registry_builtin.METHODS_TABLE`) but `scripts/w5_identity.py` `measure_facts` did
+  not hold it.
+- **Fix:** `measure_facts` holds `METHODS_TABLE` beside `RECORDS_TABLE`, `MATERIAL_TABLE` (same `getattr` pattern as
+  DECISION F2-S2; a root before F4 yields none). After: `tests/test_s19_w5_gate.py` 63 passed; `w5_identity.py sets
+  --check` PASS (|R| 80, |F| 42, tiers 38/28/13/1, T-2a 27 unit hashes); F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85,
+  M7 52/52, M8 105/105, M9 42/42). No registry byte moves (the script is not hashed into any record).

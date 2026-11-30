@@ -27,10 +27,12 @@ import pytest
 import scipy.sparse as sp
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f4"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from compose_support import SUBSTREAM, legacy_lock, method  # noqa: E402
 from material_support import model_of  # noqa: E402
 from test_flash_c1 import P_IN, P_OUT, T_IN, M, N, _ref, _s_in_molar_elemental  # noqa: E402
+from test_k03_schemas import errors_for  # noqa: E402
 
 import openflowsheet.phase.contract as contract  # noqa: E402
 from openflowsheet.compiled import EvaluationContext  # noqa: E402
@@ -46,6 +48,7 @@ from openflowsheet.methods.compose import ComposedProvider, compose  # noqa: E40
 from openflowsheet.numerics.scaling import Scaling  # noqa: E402
 from openflowsheet.numerics.solve_record import SolvePolicy, Trace  # noqa: E402
 from openflowsheet.orchestrator.contract_dispatch import CONTRACT_V3  # noqa: E402
+from openflowsheet.orchestrator.phase_contract import Candidate  # noqa: E402
 from openflowsheet.phase import stability  # noqa: E402
 from openflowsheet.phase.contract import (  # noqa: E402
     PHASE_SET,
@@ -54,6 +57,8 @@ from openflowsheet.phase.contract import (  # noqa: E402
     ContractResult,
     Slot,
     adjacent,
+    core_signature,
+    select_restart,
     solve,
 )
 from openflowsheet.phase.indicators import indicators  # noqa: E402
@@ -281,6 +286,53 @@ def test_adjacency_of_the_coordinates() -> None:
     assert adjacent((v, absent), (vl, present))  # every coordinate at most one step
     assert not adjacent((v, absent), (lq, present))
     assert not adjacent((v,), (Slot(PHASE_SET, "other", (VAPOR, LIQUID)),))
+
+
+def test_restart_selection_by_adjacency_decides_the_candidate() -> None:
+    """F5 slice review F-4: the largest-α candidate is {LIQUID}, two steps from the frozen
+    {VAPOR}; the adjacent {VAPOR, LIQUID} at α = 0.5 is chosen. With `adjacent` always False the
+    fallback picks the largest-α one, {LIQUID}, so this test fails that mutation."""
+    frozen = (Slot(PHASE_SET, POINT, (VAPOR,)),)
+    liquid = (Slot(PHASE_SET, POINT, (LIQUID,)),)
+    two_phase = (Slot(PHASE_SET, POINT, (VAPOR, LIQUID)),)
+    signatures = {core_signature(s): s for s in (liquid, two_phase)}
+    x = np.zeros(1)
+    candidates = (
+        Candidate(iteration=3, halving=0, alpha=1.0, x=x, signature=core_signature(liquid)),
+        Candidate(iteration=3, halving=1, alpha=0.5, x=x, signature=core_signature(two_phase)),
+    )
+    chosen = select_restart(candidates, frozen, signatures)
+    assert chosen is candidates[1]
+    # no adjacent candidate: T03 §4.5's fallback, the largest-α one
+    assert select_restart(candidates[:1], frozen, signatures) is candidates[0]
+    assert select_restart((), frozen, signatures) is None
+
+
+# -- solve events against the published schema (F-3, ADR 0064 D3 Amendment 1) --------------------
+
+
+def test_the_toys_solve_events_validate_against_the_schema() -> None:
+    trace = Trace()
+    result = solve(TurbineToy(P_OUT), _start(), POLICY, trace=trace)
+    assert result.converged
+    documents = [event.as_document() for event in trace.events]
+    assert len(documents) == 13
+    signatures = {tuple(map(tuple, d["signature"])) for d in documents if "signature" in d}
+    assert signatures, "no event carries a signature"
+    assert any(
+        len(s) == 2 and s[1] == ("zero_flow_form:turbine:isentropic", "absent") for s in signatures
+    )
+    for index, document in enumerate(documents):
+        assert errors_for("solve_event", document) == [], index
+    # the v3 form is (coordinate:subject, rendering); a key without a coordinate is refused
+    # unless its value is a legacy regime
+    carrying = documents[0]
+    for bad, good in (
+        ([["isen", "VAPOR+LIQUID"]], [["phase_set:isen", "VAPOR+LIQUID"]]),
+        ([["phase_set:isen", ""]], [["unit", "TWO_PHASE"]]),
+    ):
+        assert errors_for("solve_event", {**carrying, "signature": bad}) != []
+        assert errors_for("solve_event", {**carrying, "signature": good}) == []
 
 
 # -- refusals --------------------------------------------------------------------------------------

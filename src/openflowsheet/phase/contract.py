@@ -151,11 +151,8 @@ def rendered(signature: Signature) -> tuple[Entry, ...]:
 
 def core_signature(signature: Signature) -> AttemptSignature:
     """The K03 core's view (module docstring): `(coordinate:subject, rendering)` per entry."""
-    return cast(
-        AttemptSignature,
-        tuple(
-            (f"{coordinate}:{subject}", value) for coordinate, subject, value in rendered(signature)
-        ),
+    return tuple(
+        (f"{coordinate}:{subject}", value) for coordinate, subject, value in rendered(signature)
     )
 
 

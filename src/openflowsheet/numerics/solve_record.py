@@ -21,8 +21,6 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from typing import Any, Final, Literal
 
-from openflowsheet.compiled import PhaseSignature
-
 #: §11.1. `PHYSICALLY_INFEASIBLE` is deliberately absent: blueprint §7.7 forbids calling a
 #: failure to converge an infeasibility without independent evidence, and K03 has none.
 SolveOutcome = Literal[
@@ -95,8 +93,10 @@ EoRecoveryUnsupported = Literal[
     "restart_initializer_failed",
 ]
 
-#: §9.1. The phase selections an attempt freezes, in a fixed order, as `(unit_id, signature)`.
-AttemptSignature = tuple[tuple[str, PhaseSignature], ...]
+#: §9.1. The phase selections an attempt freezes, in a fixed order, as `(unit_id, signature)`;
+#: under `F5-phase-contract-v3` as `(coordinate:subject, rendering)` (ADR 0064 D3, Amendment 1).
+#: The core treats the value as opaque, so it is a `str`; `PhaseSignature` is the v1 values.
+AttemptSignature = tuple[tuple[str, str], ...]
 
 
 @dataclass(frozen=True)
