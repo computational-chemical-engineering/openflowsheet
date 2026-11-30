@@ -4,9 +4,9 @@
     python scripts/registry_builtin.py --check   # regenerates them in memory and compares
 
 The tables are package data under `src/openflowsheet/registry/builtin/`: `legacy.json` (D6),
-`core.json` (D7: the E01 contributors), `records.json` (ADR 0061, F3-WO1) and `material.json`
-(ADR 0062, F2-WO2). `--check` fails with the JSON pointers at which a committed table differs from
-the regenerated one.
+`core.json` (D7: the E01 contributors), `records.json` (ADR 0061, F3-WO1), `material.json`
+(ADR 0062, F2-WO2) and `phase.json` (ADR 0064, F5-S2a). `--check` fails with the JSON pointers
+at which a committed table differs from the regenerated one.
 
 Two digests are written beside them and held by `--check`:
 
@@ -60,6 +60,12 @@ moves the descriptor and fails `--check`.
 of the grammar moves the template's descriptor and fails `--check`; a family's payload is empty.
 Every one's modules are empty (the descriptor is its whole content) and its status `implemented`
 until F2's close-out.
+
+`phase.json` holds ADR 0064's built-in discrete coordinates (D3: `phase_set`), read from
+`openflowsheet.orchestrator.contract_dispatch.DISCRETE_COORDINATES` (F5-S2a). The kind has no
+payload schema yet ("per ADR-F5", ADR 0060 D1), so the payload is empty and the descriptor
+`preview`; its modules are empty and its status `declared` until F5-S2b builds the controller
+that reads it.
 """
 
 from __future__ import annotations
@@ -82,6 +88,7 @@ TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "legacy.json"
 CORE_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "core.json"
 RECORDS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "records.json"
 MATERIAL_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "material.json"
+PHASE_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "phase.json"
 #: SF-8: each table's `discovery.table_sha256`, package data beside the tables.
 DIGEST_RECORD: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "tables.sha256"
 #: E-F1-5: the built-in registry's `registry_sha256`.
@@ -719,6 +726,33 @@ def material() -> list[dict[str, Any]]:
     return found
 
 
+# -- phase (ADR 0064) ------------------------------------------------------------------------
+
+#: F5-S2a: the status of ADR 0064's discrete coordinates until F5-S2b builds the controller that
+#: reads them (an evidence field, unhashed).
+PHASE_STATUS: Final = "declared"
+
+
+def phase() -> list[dict[str, Any]]:
+    """ADR 0064's built-in discrete coordinates (D3: `phase_set`)."""
+    from openflowsheet.orchestrator.contract_dispatch import DISCRETE_COORDINATES
+
+    return [
+        _descriptor(
+            "discrete_coordinate",
+            identifier,
+            title,
+            requires=[],
+            provides=[],
+            modules=[],
+            factory=None,
+            payload={},
+            status=PHASE_STATUS,
+        )
+        for identifier, title in DISCRETE_COORDINATES.items()
+    ]
+
+
 # -- the tables ------------------------------------------------------------------------------
 
 
@@ -746,6 +780,11 @@ def material_table() -> list[dict[str, Any]]:
     return _sorted(material())
 
 
+def phase_table() -> list[dict[str, Any]]:
+    """The phase table (`phase.json`), sorted by (kind, id)."""
+    return _sorted(phase())
+
+
 def tables() -> dict[Path, list[dict[str, Any]]]:
     """Each built-in table's file and its regenerated rows."""
     return {
@@ -753,6 +792,7 @@ def tables() -> dict[Path, list[dict[str, Any]]]:
         CORE_TABLE: core_table(),
         RECORDS_TABLE: records_table(),
         MATERIAL_TABLE: material_table(),
+        PHASE_TABLE: phase_table(),
     }
 
 

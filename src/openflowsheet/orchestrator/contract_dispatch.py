@@ -14,6 +14,8 @@ policy (its `phase_contract`, hence `policy_sha256`) differs.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from types import MappingProxyType
 from typing import Final
 
 from openflowsheet.numerics.solve_record import SolvePolicy
@@ -22,6 +24,7 @@ from openflowsheet.registry.tokens import Coded
 
 __all__ = [
     "CONTRACT_V3",
+    "DISCRETE_COORDINATES",
     "T05B_RULES",
     "t05b_rules",
     "v2_compiled_refusal",
@@ -33,6 +36,15 @@ CONTRACT_V3: Final = "F5-phase-contract-v3"
 #: The values under which the v1 path applies T05b's rules (T05b spec §6–§7): v2's own, and v3's
 #: by ADR 0064 D3's dispatch rule.
 T05B_RULES: Final = frozenset({CONTRACT_V2, CONTRACT_V3})
+
+#: ADR 0064 D3: F5's built-in discrete coordinates (F1 kind `discrete_coordinate`), by id, with
+#: their titles; `scripts/registry_builtin.py` writes them to `registry/builtin/phase.json`.
+#: `phase_set` is one state point's phase set (one count chain per family and qualifier); its
+#: values are `material.phase_id.render_phase_set`'s renderings. The generalised controller that
+#: reads it is F5-S2b's (`phase/contract.py`); the v1 path never does.
+DISCRETE_COORDINATES: Final[Mapping[str, str]] = MappingProxyType(
+    {"phase_set": "Discrete coordinate phase_set (phase set per state point)"}
+)
 
 
 def t05b_rules(contract: str) -> bool:

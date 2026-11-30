@@ -195,6 +195,10 @@ def measure_facts(root: Path, legacy: Path | None, core: Path | None) -> Facts:
     material = getattr(registry_builtin, "MATERIAL_TABLE", None)
     if material is not None:
         held["material"] = material
+    # F5 (ADR 0064, F5-S2a): likewise phase.json, the discrete coordinates.
+    phase = getattr(registry_builtin, "PHASE_TABLE", None)
+    if phase is not None:
+        held["phase"] = phase
     implementation: dict[str, list[str]] = {}
     for name, path in held.items():
         for row in json.loads(Path(path).read_text(encoding="utf-8")):

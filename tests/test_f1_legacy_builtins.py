@@ -499,8 +499,9 @@ def test_e_f1_4_a_crlf_copy_hashes_the_same(registry: Registry, tmp_path: Path) 
 def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> None:
     assert registry_builtin.main(["--check"]) == 0
     (line,) = capsys.readouterr().out.splitlines()
-    # 49 in 3 tables until F2-WO2 added `material.json` (ADR 0062: 4 templates, 4 phase families).
-    assert line.startswith("registry_builtin --check: clean, 57 descriptors in 4 tables")
+    # 49 in 3 tables until F2-WO2 added `material.json` (ADR 0062: 4 templates, 4 phase families);
+    # 57 in 4 until F5-S2a added `phase.json` (ADR 0064 D3: `phase_set`).
+    assert line.startswith("registry_builtin --check: clean, 58 descriptors in 5 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(
