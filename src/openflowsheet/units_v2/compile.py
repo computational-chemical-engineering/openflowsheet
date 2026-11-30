@@ -13,13 +13,16 @@ Ids (DECISION F6-S1-1): a compiled row is `<instance>.<row>` (a row id is in the
 alphabet, which holds no `.`, so the last `.` splits it), its origin `<model id>#<row>`; a point
 is `<instance>#<point>` (D4's `#point` slot). Variables are the connections' slots in the given
 connection order, then each instance's owned variables; parameters each instance's in declaration
-order.
+order. A point's spec entries come from its `inputs` (D2, Amendment 6): a `{port}` source's slot or
+a `{variable}` source's owned `<instance>~x[<name>]`; omitted, the amounts port's slots.
 
 Refused typed (`CompileRefusedError`, I4), each with the work order that builds it:
 a dynamic mode (`mode:dynamic`, F6-WO5, which builds E-F6-13's `mode_unsupported`); a selected
 zero-flow form (`zero_flow_form:present`, F6-WO4 W4b); a point whose amounts are rows, whose port
-carries more than one connection or more than one substream, or whose spec quantity is not a slot
-of the port's connection (`state_point_*`, F6-WO5); a point the material model refuses (its code);
+carries more than one connection or more than one substream, whose spec quantity is not a slot of
+its `{port}` input's connection, or whose input's quantity kind is not the spec entry's
+(`state_point_spec:<q>/<k>`; all `state_point_*`, F6-WO5); a point the material model refuses (its
+code);
 `inactive_phase_read(<row>, <phase>)` (D6). Expression and template sources are refused by
 `units_v2.binding` before a compile.
 """
@@ -47,6 +50,7 @@ from openflowsheet.material.model import (
     StateInputs,
     StatePointRefusedError,
 )
+from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2.points import (
@@ -56,6 +60,7 @@ from openflowsheet.units_v2.points import (
     record_raw_reads,
 )
 from openflowsheet.units_v2.types import (
+    PointInput,
     RowSpecV2,
     StatePointRequest,
     UnitBinding,
@@ -144,60 +149,97 @@ def _unavailable(construct: str, foundation: str = POINT_FOUNDATION) -> Coded:
     return Coded("construct_unavailable", {"construct": construct, "foundation": foundation})
 
 
-def _slot_ids(connection: ConnectionLayout) -> dict[str, str]:
-    """A connection's single-valued slots (`h`, `T`, `P`) by field."""
+def _slots(connection: ConnectionLayout) -> dict[str, tuple[str, str]]:
+    """A connection's single-valued slots (`h`, `T`, `P`) by field: (variable id, kind)."""
     return {
-        slot.field: connection.variable_id(slot)
+        slot.field: (connection.variable_id(slot), slot.quantity_kind)
         for slot in connection.slots
         if slot.substream is None
     }
 
 
-def _point_inputs(request: StatePointRequest, wiring: WiringV2) -> tuple[StateInputs, str]:
-    """The variable ids feeding `request` and the substream whose method evaluates it."""
-    if request.amounts[0] != "port":
-        raise CompileRefusedError([_unavailable("state_point_amounts:rows")])
-    port = request.amounts[1]
+def _one_connection(wiring: WiringV2, port: str) -> ConnectionLayout:
     connections = wiring.material.get(port, ())
     if len(connections) != 1:
         raise CompileRefusedError([_unavailable(f"state_point_port:{len(connections)}")])
-    (connection,) = connections
+    return connections[0]
+
+
+def _spec_entry(quantity: str, kind: str) -> tuple[str, str]:
+    """A D2 spec entry as the `MaterialModel`'s (quantity, quantity kind)."""
+    if quantity == "T":
+        return ("T", "temperature")
+    if quantity == "P":
+        return ("P", "pressure")
+    found = _SPEC_KINDS.get((quantity, kind))
+    if found is None:
+        raise CompileRefusedError([_unavailable(f"state_point_spec:{quantity}/{kind}")])
+    return (quantity, found)
+
+
+def _spec_input(
+    instance: str,
+    source: PointInput,
+    entry: tuple[str, str],
+    wiring: WiringV2,
+    owned: Mapping[str, str],
+) -> str:
+    """The variable id that supplies the spec entry `entry` (D2 `inputs`, Amendment 6): a
+    `{port}` source's slot, or a `{variable}` source's unit-owned `x[<name>]`; its quantity kind
+    must be the entry's."""
+    quantity, kind = entry
+    expected = _spec_entry(quantity, kind)[1]
+    if source[0] == "port":
+        slots = _slots(_one_connection(wiring, source[1]))
+        if quantity not in slots:
+            raise CompileRefusedError([_unavailable(f"state_point_spec:{quantity}")])
+        vid, found = slots[quantity]
+    else:
+        vid = VariableId(tuple(instance.split("/")), "x", (source[1],)).render()
+        if vid not in owned:
+            raise ValueError(f"{instance}: the point input {vid!r} is not an owned variable")
+        found = owned[vid]
+    if found != expected:
+        raise CompileRefusedError([_unavailable(f"state_point_spec:{quantity}/{kind}")])
+    return vid
+
+
+def _point_inputs(
+    instance: str, request: StatePointRequest, wiring: WiringV2, owned: Mapping[str, str]
+) -> tuple[StateInputs, str]:
+    """The variable ids feeding `request` and the substream whose method evaluates it. Each spec
+    entry comes from its `inputs` source (default: the amounts port's slot)."""
+    if request.amounts[0] != "port":
+        raise CompileRefusedError([_unavailable("state_point_amounts:rows")])
+    port = request.amounts[1]
+    connection = _one_connection(wiring, port)
     if len(connection.substreams) != 1:
         raise CompileRefusedError([_unavailable("state_point_substreams")])
     (substream,) = connection.substreams
     amounts = tuple(connection.variable_id(connection.slots[i]) for i in substream.carried)
-    single = _slot_ids(connection)
-    spec_ids = []
-    for quantity, _ in request.spec:
-        if quantity not in single:
-            raise CompileRefusedError([_unavailable(f"state_point_spec:{quantity}")])
-        spec_ids.append(single[quantity])
-    return StateInputs(amounts, (spec_ids[0], spec_ids[1])), substream.substream
+    default: PointInput = ("port", port)
+    first, second = request.inputs or (default, default)
+    spec = (
+        _spec_input(instance, first, request.spec[0], wiring, owned),
+        _spec_input(instance, second, request.spec[1], wiring, owned),
+    )
+    return StateInputs(amounts, spec), substream.substream
 
 
 def _material_spec(request: StatePointRequest) -> tuple[tuple[str, str], tuple[str, str]]:
-    def one(quantity: str, kind: str) -> tuple[str, str]:
-        if quantity == "T":
-            return ("T", "temperature")
-        if quantity == "P":
-            return ("P", "pressure")
-        found = _SPEC_KINDS.get((quantity, kind))
-        if found is None:
-            raise CompileRefusedError([_unavailable(f"state_point_spec:{quantity}/{kind}")])
-        return (quantity, found)
-
     first, second = request.spec
-    return one(*first), one(*second)
+    return _spec_entry(*first), _spec_entry(*second)
 
 
 def _bind_point(
     instance: str,
     request: StatePointRequest,
     wiring: WiringV2,
+    owned: Mapping[str, str],
     material: MaterialModel,
     opening: PointOpening,
 ) -> BoundPoint:
-    inputs, substream = _point_inputs(request, wiring)
+    inputs, substream = _point_inputs(instance, request, wiring, owned)
     active = tuple(slot for slot in opening.candidates if slot in opening.active)
     mixture = tuple(o for o in request.outputs if o in _MIXTURE)
     per_phase = tuple(o for o in request.outputs if o not in _MIXTURE)
@@ -273,12 +315,13 @@ def compile_units(
         contribution = unit.model.contribute(decl, unit.wiring, material, "steady")
         _checked(decl, contribution.rows, [v.vid for v in contribution.owned_variables])
         local: dict[str, BoundPoint] = {}
+        owned = {v.vid: v.quantity_kind for v in contribution.owned_variables}
         for request in contribution.state_points:
             compiled = point_id(instance, request.id)
             if compiled not in opening:
                 raise ValueError(f"the opening holds no phase set for point {compiled!r}")
             local[request.id] = _bind_point(
-                instance, request, unit.wiring, material, opening[compiled]
+                instance, request, unit.wiring, owned, material, opening[compiled]
             )
             points[compiled] = local[request.id]
         port_amounts = {

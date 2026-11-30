@@ -33,6 +33,7 @@ __all__ = [
     "ContributionV2",
     "Mode",
     "OwnedVariable",
+    "PointInput",
     "RawRead",
     "RowSpecV2",
     "StatePointRequest",
@@ -55,6 +56,9 @@ type OpeningView = Any
 type ReseedValue = Any
 #: A state-point spec: two (quantity, kind) pairs (D2).
 type PointSpec = tuple[tuple[str, str], tuple[str, str]]
+#: A source of one state-point spec value (D2 `inputs`, Amendment 6): `("port", <port>)`, that
+#: port's one connection's slot, or `("variable", <name>)`, the unit-owned `x[<name>]`.
+type PointInput = tuple[Literal["port", "variable"], str]
 
 
 def _frozen(mapping: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -90,7 +94,9 @@ class UnitBinding:
 @dataclass(frozen=True)
 class StatePointRequest:
     """A state point the unit asks for (D2 `state_points`, D6): its id, side, amounts (`("port",
-    <port>)` or `("rows", (<row id>, ...))`), spec and outputs; candidates are the method's."""
+    <port>)` or `("rows", (<row id>, ...))`), spec and outputs; candidates are the method's.
+    `inputs[i]` supplies `spec[i]`; `None` (the manifest omits `inputs`) is the amounts port
+    twice."""
 
     id: str
     side: str
@@ -98,6 +104,7 @@ class StatePointRequest:
     spec: PointSpec
     outputs: tuple[str, ...]
     candidates: Literal["method"] = "method"
+    inputs: tuple[PointInput, PointInput] | None = None
 
 
 @dataclass(frozen=True)

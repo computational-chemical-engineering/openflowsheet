@@ -10,7 +10,8 @@
   dynamic variant. Each passes the schema and every D2 rule.
 - One invalid fixture per D2 validation rule (`.../invalid/`, a valid fixture with JSON-pointer
   edits), each refused `extension_invalid` at its stated pointer, plus schema refusals of D2's
-  table. Every rule of `units_v2.manifest` has a fixture.
+  table. Every rule of `units_v2.manifest` has a fixture, including one per `inputs` rule of D2
+  (Amendment 6; the flash's point takes `inputs: [{variable: h_drum}, {port: vapor}]`).
 """
 
 from __future__ import annotations
@@ -50,6 +51,13 @@ RULES = {
     "at most one variant_of chain level",
     "every holdup_balance row names a declared volume",
     "volume ids and point ids disjoint",
+    # Amendment 6: a state point's `inputs` (E-F6-2: one invalid fixture per `inputs` rule).
+    "inputs has two entries",
+    "a point with amounts rows declares inputs",
+    "a port input names a material port of the point's side",
+    "a port input's quantity is T, P or h",
+    "a variable input names an x variable without index",
+    "a variable input has the spec entry's kind",
 }
 
 

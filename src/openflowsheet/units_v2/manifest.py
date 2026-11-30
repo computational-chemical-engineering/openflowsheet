@@ -12,6 +12,10 @@ state, in the ADR's order:
   material ports only, and a port's own `side`, where given, is that side;
 - every `holdup_balance` row's `holdup.kind` is a registered holdup kind (ADR 0066 D3);
 - every state point's `side` is declared;
+- every state point's `inputs` (Amendment 6): a point with `amounts: {rows}` declares them; a
+  `{port}` source names a material port of the point's side and its spec quantity is `T`, `P` or
+  `h`; a `{variable}` source names an internal variable with `field: x` and no `index` whose
+  `quantity_kind` is the spec entry's (`v` and `beta` take none);
 - every `reactivation` key is an outlet material port;
 - every `phase_routing` port is an outlet of its point's side (and the point is declared);
 - at most one `variant_of` level: the model a variant names is not itself a variant;
@@ -53,6 +57,21 @@ MANIFEST_FORMAT: Final = "openflowsheet-unit-manifest-v2"
 MANIFEST_SCHEMA: Final = "model-manifest-v2.schema.json"
 #: The side a manifest without `sides` has, over all its material ports (D2).
 DEFAULT_SIDE: Final = "main"
+#: The quantity kind a `{variable}` point input must have, per spec entry (D2, Amendment 6).
+_INPUT_KINDS: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
+    {
+        **{("T", kind): "temperature" for kind in ("molar", "specific", "extensive")},
+        **{("P", kind): "pressure" for kind in ("molar", "specific", "extensive")},
+        ("h", "specific"): "specific_enthalpy",
+        ("h", "molar"): "molar_enthalpy",
+        ("h", "extensive"): "enthalpy_flow",
+        ("s", "specific"): "specific_entropy",
+        ("s", "molar"): "molar_entropy",
+        ("s", "extensive"): "entropy_flow",
+    }
+)
+#: The spec quantities a `{port}` input reads: a connection's single-valued slots.
+_PORT_QUANTITIES: Final = frozenset({"T", "P", "h"})
 #: ADR 0066 D3's seeded holdup kinds: the default registered set until F7-WO1 registers the F1
 #: kind `holdup_kind` and the registry supplies it.
 SEEDED_HOLDUP_KINDS: Final = frozenset(
@@ -199,6 +218,32 @@ def _point_sides_declared(manifest: Mapping[str, Any]) -> str | None:
     return None
 
 
+def _point_inputs(manifest: Mapping[str, Any]) -> str | None:
+    sides = material_sides(manifest)
+    owned = {
+        var["name"]: var["quantity_kind"]
+        for var in manifest["internal_variables"]
+        if var["field"] == "x" and "index" not in var
+    }
+    for index, point in enumerate(manifest["state_points"]):
+        where = f"/state_points/{index}"
+        if "inputs" not in point:
+            if "rows" in point["amounts"]:
+                return where
+            continue
+        for j, (source, (quantity, kind)) in enumerate(
+            zip(point["inputs"], point["spec"], strict=True)
+        ):
+            if "port" in source:
+                if sides.get(source["port"]) != point["side"]:
+                    return f"{where}/inputs/{j}/port"
+                if quantity not in _PORT_QUANTITIES:
+                    return f"{where}/inputs/{j}"
+            elif owned.get(source["variable"]) != _INPUT_KINDS.get((quantity, kind), ""):
+                return f"{where}/inputs/{j}/variable"
+    return None
+
+
 def _outlets(manifest: Mapping[str, Any]) -> dict[str, str]:
     """Outlet material ports and their sides."""
     sides = material_sides(manifest)
@@ -274,6 +319,7 @@ def manifest_problem(
         _sides_partition(manifest),
         _holdup_kinds_registered(manifest, context),
         _point_sides_declared(manifest),
+        _point_inputs(manifest),
         _reactivation_outlets(manifest),
         _routing_outlets(manifest),
         _one_variant_level(manifest, context),

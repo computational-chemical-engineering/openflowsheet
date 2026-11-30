@@ -1,0 +1,13 @@
+{
+  "base": "flash-point-routing",
+  "set": {
+    "/state_points/0/inputs/0": {
+      "variable": "h_flash"
+    }
+  },
+  "rule": "a variable input names an x variable without index",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/state_points/0/inputs/0/variable"
+  }
+}

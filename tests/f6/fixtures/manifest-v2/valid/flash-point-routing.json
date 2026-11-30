@@ -81,6 +81,14 @@
           "molar"
         ]
       ],
+      "inputs": [
+        {
+          "variable": "h_drum"
+        },
+        {
+          "port": "vapor"
+        }
+      ],
       "candidates": "method",
       "outputs": [
         "T",

@@ -1,0 +1,13 @@
+{
+  "base": "flash-point-routing",
+  "set": {
+    "/state_points/0/inputs/1": {
+      "port": "duty"
+    }
+  },
+  "rule": "a port input names a material port of the point's side",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/state_points/0/inputs/1/port"
+  }
+}

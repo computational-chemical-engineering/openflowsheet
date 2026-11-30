@@ -288,6 +288,40 @@
             "minItems": 2,
             "maxItems": 2
           },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "port"
+                  ],
+                  "properties": {
+                    "port": {
+                      "$ref": "#/$defs/name"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "variable"
+                  ],
+                  "properties": {
+                    "variable": {
+                      "$ref": "#/$defs/name"
+                    }
+                  }
+                }
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "ADR 0065 D2 (Amendment 6): inputs[i] supplies spec[i]; omitted = the amounts port twice."
+          },
           "candidates": {
             "const": "method"
           },

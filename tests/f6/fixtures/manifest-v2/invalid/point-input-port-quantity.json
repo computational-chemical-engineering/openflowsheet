@@ -1,0 +1,14 @@
+{
+  "base": "flash-point-routing",
+  "set": {
+    "/state_points/0/spec/1": [
+      "s",
+      "molar"
+    ]
+  },
+  "rule": "a port input's quantity is T, P or h",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/state_points/0/inputs/1"
+  }
+}

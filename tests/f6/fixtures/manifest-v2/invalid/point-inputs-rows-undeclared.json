@@ -1,0 +1,35 @@
+{
+  "base": "flash-point-routing",
+  "set": {
+    "/state_points/0": {
+      "id": "drum",
+      "side": "main",
+      "amounts": {
+        "rows": [
+          "n_split"
+        ]
+      },
+      "spec": [
+        [
+          "h",
+          "specific"
+        ],
+        [
+          "P",
+          "molar"
+        ]
+      ],
+      "candidates": "method",
+      "outputs": [
+        "T",
+        "beta"
+      ],
+      "formulation": "procedural"
+    }
+  },
+  "rule": "a point with amounts rows declares inputs",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/state_points/0"
+  }
+}
