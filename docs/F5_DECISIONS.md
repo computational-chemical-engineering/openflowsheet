@@ -73,3 +73,15 @@ Left (one small work order, mechanical once the register question is answered):
 4. **Question (orchestrator):** the chain test reads a decision-register entry `## R-<n>` carrying D_14 and D_13.
    The register's last entry is R-1076; is R-1077 F5-S2a's (ADR 0064 D3's surface move), or does the register number
    wait for ADR 0064's acceptance? Default if unanswered: R-1077, entry text naming ADR 0064 D3, F5-S2a, both digests.
+
+## S2a-fin: the served-list move registered as chain link c_14 (2026-11-30)
+
+R-1077 (orchestrator's answer to item 4) is F5-S2a's register entry for ADR 0064 D3's surface move, written in
+R-1076's form with D_14 `845c352e...` and D_13 `de241b22...`. `scripts/m07a_rc.py`: `strip_f5` and
+`Link("c_14", "R-1077", strip_f5, D_14)`, docstring item c_14. `tests/test_t08_w2_surface_digest.py`: `F5_SERVED_SHA256`,
+`_before_f5` (F8's and every earlier decomposition strip F5 first), `test_f5s_surface_move_decomposes_onto_f8s`.
+`tests/test_m07a_surface_chain.py`: `L13`, `test_f5_link_c_14_is_f5s_strip_and_digest`, `test_f5_control_c_14_left_in_place`;
+chain order and row counts moved by one link; control i (a member added to `get_project`) now first fails at c_14.
+`tests/test_x06_mcp_http.py`: the served-digest pin is `F5_SERVED_SHA256`, with F5 then F8 stripped. No digest value,
+strip semantics or control's failing link changed otherwise.
+

@@ -110,6 +110,12 @@ function, a registered digest and Frank's carry extended to name it):
   `tests/test_t08_w2_surface_digest.py`'s `F8_SERVED_SHA256`). F2 and X06 merge first, so c_13
   decomposes onto X06's c_12 (R-1072, R-1073: the third to merge decomposes onto the second's).
   F8 adds no tool and changes no description text, so item 4 is unchanged by it.
+- c_14, R-1077 (ADR 0064 D3, F5-S2a): F5's third phase contract `F5-phase-contract-v3` and its
+  description sentence, served in the solve-policy schema that `register_solve_policy`'s input
+  and `get_solve_policy`'s output embed, stripped by `tests/f5_schema_support.py`'s `without_f5`;
+  `D_14` = `845c352e…` (`tests/test_t08_w2_surface_digest.py`'s `F5_SERVED_SHA256`), which
+  decomposes onto F8's c_13 (`D_13` = `de241b22…`). F5 adds no tool and changes no description
+  text, so item 4 is unchanged by it.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -373,6 +379,17 @@ def strip_f8(tools: Tools) -> Tools:
     return stripped
 
 
+def strip_f5(tools: Tools) -> Tools:
+    """s_14 (R-1077): `tools` without F5's third phase contract and its sentence
+    (`f5_schema_support.without_f5`)."""
+    t08_rc._tests_on_path()
+    from f5_schema_support import without_f5  # noqa: PLC0415
+
+    stripped = without_f5(copy.deepcopy(tools))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -462,6 +479,12 @@ LINKS: Final = (
         "R-1076",
         strip_f8,
         "de241b22b43681d81d4afc02a2250ddef684b83fb258e9ae491bc8fee2c7fd94",
+    ),
+    Link(
+        "c_14",
+        "R-1077",
+        strip_f5,
+        "845c352eda2e5e5b0e56bc55e53f03ac33d8b084c016a77140d45110229cfbae",
     ),
 )
 
@@ -554,7 +577,8 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     The other links changed no existing text (MSG's c_4 added `explain.md`, ST's c_7
     `get_stream_table.md`, F1's c_9 `list_capabilities.md` and `check_admission.md`, F3's c_10
     five `Records` files, X06's c_12 nine files (`Branches`, `SolvePolicies`, `Administration`),
-    each pinned at its own hash; F2's c_11 added none; F8's c_13 changed no file and added none)."""
+    each pinned at its own hash; F2's c_11 added none; F8's c_13 and F5's c_14 changed no file
+    and added none)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
     from opt_schema_support import OPT_DESCRIPTIONS, pre_opt_text  # noqa: PLC0415

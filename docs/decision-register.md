@@ -20570,3 +20570,19 @@ link, c_13, with `strip_f8` (chain) and `without_f8` (the R4-G3 snapshot decompo
 On wp/F8, which branches from wp/F2, c_13 decomposes onto F2's c_11 until the merges. R-1072's merge-order rule
 holds: links are renumbered in the order their branches merge into `main`, and the later branch decomposes onto the
 earlier one's digest in its merge commit. F8 merges after F2 (LINE06 order).
+
+## R-1077: F5's surface link c_14 (2026-11-30)
+
+| | |
+| --- | --- |
+| Date | 2026-11-30 |
+| Decided by | orchestrator (LINE07), build lane; the link's content follows the c_4 to c_13 pattern of `scripts/m07a_rc.py` |
+| Normative text | ADR 0064 D3 (`F5-phase-contract-v3`, the third value of `phase_contract` in `solve-policy.schema.json`) |
+| Evidence | F5-S2a on wp/F5 (`ff36ac36`, `05ea769f`, this link; `docs/F5_DECISIONS.md`): `tests/test_m07a_surface_chain.py` passes with `strip_f5`; `D_14` = `F5_SERVED_SHA256` = `845c352eda2e5e5b0e56bc55e53f03ac33d8b084c016a77140d45110229cfbae`, decomposing onto c_13 `de241b22b43681d81d4afc02a2250ddef684b83fb258e9ae491bc8fee2c7fd94` (F8) exactly; only `register_solve_policy` (input schema) and `get_solve_policy` (output schema) moved, both embedding `solve-policy.schema.json`. R4-G3: `get_solve_policy`'s snapshot re-pinned (`SNAPSHOT_F5`), returned to X06's value by `without_f5`; F0 PASS |
+| Affected packages | F5; F8 (R-1076) |
+
+**Decision.** F5's move of the served surface (the third phase contract and its description sentence, in the embedded
+solve-policy schema) is one chain link, c_14, with `strip_f5` (chain) and `without_f5` (the R4-G3 snapshot
+decomposition) taking F5's additions out. c_14 decomposes onto F8's c_13 (R-1076's merge-order rule: the later branch
+decomposes onto the earlier one's digest in its merge commit; F5 merges after F8).
+
