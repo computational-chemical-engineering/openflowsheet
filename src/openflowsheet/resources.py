@@ -9,7 +9,8 @@ component records the provider `pr-c1-v1` reads (`benchmarks/m01/components.yaml
 since M02 the external addendum whose `compare` rules a coupled replay reads
 (`benchmarks/m02/numerical_policy_external.yaml`, register R-317 (b)), since S05 the IAPWS-95
 coefficient file the library-only provider `iapws95-v1` reads
-(`benchmarks/s05/iapws95_coefficients.json`, R-616; its attribution is in NOTICE), the
+(`benchmarks/s05/iapws95_coefficients.json`, R-616; its attribution is in NOTICE) and since
+LINE07-SL-19b the water record of that basis (`benchmarks/s05/components.yaml`), the
 diagnostic web shell's static files (`apps/web/`, served by `serve-http --ui`; M06, ADR 0030 D2),
 since E01 the assessment data (`assessment/{cost,index,lca}/*.json`: the SSLW cost set, the
 capital-chain presets, three index series and two LCA tables, ADR 0052; their attributions are in
@@ -63,6 +64,10 @@ PACKAGED: Final[tuple[str, ...]] = (
     # S05 (R-616): the IAPWS-95 coefficient file `iapws95-v1` reads; one file entry, so nothing
     # placed beside it later ships (spec S05 §16.2 A26 (a)).
     "benchmarks/s05/iapws95_coefficients.json",
+    # LINE07-SL-19b (F-1): the water record of the IAPWS-95 basis (`legacy.s05`,
+    # `models/revision_flowsheet.IAPWS95_RECORDS`), which an installed wheel's run locks; one file
+    # entry like the coefficients beside it, with IAPWS's attribution in NOTICE.
+    "benchmarks/s05/components.yaml",
     # E01 (ADR 0052): the assessment data, one file entry each like S05's (a file placed beside them
     # fails T08's package-data check); the third-party ones carry their attribution in NOTICE.
     "assessment/cost/chains.json",

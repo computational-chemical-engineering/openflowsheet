@@ -166,3 +166,20 @@ took, for methanol, ethanol and water:
 The file openflowsheet/_data/benchmarks/s10/vle/kurihara1993_binaries.csv
 (repository path benchmarks/s10/vle/kurihara1993_binaries.csv) transcribes
 the 49 measured points (T, x1, y1 at 101.3 kPa) of Table II of that paper.
+
+Third-party data: the IAPWS-95 water record
+
+The file openflowsheet/_data/benchmarks/s05/components.yaml (repository path
+benchmarks/s05/components.yaml), the water record of the IAPWS-95 basis that a
+run's data lock reads, was written by this project; its one published value,
+the molar mass of ordinary water substance, is taken from IAPWS R6-95(2018).
+That release is © 2018 International Association for the Properties of Water
+and Steam. Its terms: "Publication in whole or in part is allowed in all
+countries provided that attribution is given to the International Association
+for the Properties of Water and Steam". Attribution is hereby given to the
+International Association for the Properties of Water and Steam (IAPWS).
+
+Please cite as: International Association for the Properties of Water and
+Steam, IAPWS R6-95(2018), Revised Release on the IAPWS Formulation 1995 for
+the Thermodynamic Properties of Ordinary Water Substance for General and
+Scientific Use (2018).

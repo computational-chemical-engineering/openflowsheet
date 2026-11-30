@@ -94,8 +94,8 @@ def test_every_packaged_file_reads_the_repository_bytes() -> None:
     # packaged single files, which `PACKAGED` lists.) S05 (R-616) added the IAPWS-95 coefficients;
     # E01 (ADR 0052) the seven assessment data files.
     # V03 (R-880) Wilson's records and the Kurihara 1993 Table II points. X05 (ADR 0069 D1) the
-    # lock `environment()` verifies.
-    assert sum(1 for r in expected if r in PACKAGED) == 16
+    # lock `environment()` verifies. LINE07-SL-19b the IAPWS-95 basis's water record.
+    assert sum(1 for r in expected if r in PACKAGED) == 17
     for relative, data in expected.items():
         assert packaged(relative).read_bytes() == data, relative
     assert sorted(

@@ -256,9 +256,12 @@ DATA_PATTERNS: list[str] = tomllib.loads((ROOT / "pyproject.toml").read_text("ut
 def test_a26_the_coefficient_file_is_a_packaged_single_file() -> None:
     from openflowsheet.resources import DIRECTORIES
 
-    # (a) one file entry; nothing below benchmarks/s05 is an entry or a directory entry
+    # (a) one file entry; nothing below benchmarks/s05 is an entry or a directory entry but the
+    # basis's water record, one file entry of its own since LINE07-SL-19b (F-1)
     assert COEFFICIENT_FILE in PACKAGED
-    assert not [e for e in PACKAGED if e != COEFFICIENT_FILE and e.startswith("benchmarks/s05")]
+    assert [e for e in PACKAGED if e != COEFFICIENT_FILE and e.startswith("benchmarks/s05")] == [
+        "benchmarks/s05/components.yaml"
+    ]
     assert not [e for e in DIRECTORIES if e.startswith("benchmarks/s05")]
     # (b) the package copy is a link to the one repository copy, and hashes to H_C
     assert PACKAGE_COPY.is_symlink()
