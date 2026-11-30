@@ -46,20 +46,30 @@ Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 ->
 X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
 with F8), one per package at its widening end.
 
-## Next action (2026-11-30, late)
+## Next action (2026-11-30, after SL-15)
 
-1. Slice (`docs/derivations/LINE07-slice.md` §4). PASS: SL-01..SL-08, SL-10, SL-11, SL-13, SL-14, SL-15a; SL-09 (F4
-   review) closed by F4-FR1; SL-16 (F5 review) "yes after must-fixes". Running: **F5-FR1** (opus; F-2 on wp/F4 then
-   wp/F5; brief `docs/briefs/LINE07-F5-FR1.md`) and **SL-15** F6-S2 (opus; wp/F6; brief `LINE07-F6-S2.md`).
-   Branch heads: wp/F4 9a112f6a (+review 3d415c2f), wp/F5 2e967c98, wp/F6 a30bd900 (merged wp/F5 a8ddfcb2).
-   After FR1: wp/F6 re-merges wp/F5 (regenerate `tables.sha256` by `registry_builtin.py --write`; check
-   `COMPILER_MODULES` against the closure test). Then SL-12 F8-WO4, SL-17 (R2 `structure_sources` first, v3 events),
-   the Amendment 10 form (c_16 / R-1079), SL-18, SL-19, SL-20 F6+F8 review, SL-21 close-out, SX, SM.
+1. Slice (`docs/derivations/LINE07-slice.md` §4). PASS: SL-01..08, 10, 11, 13, 14, 15a, 15; reviews SL-09 (F4,
+   closed by F4-FR1) and SL-16 (F5, closed by F5-FR1). No agent running. Heads: wp/F4 c4b42cb6, wp/F5 dc46926d
+   (+F5-FR1), wp/F6 0ffb4598 (merged wp/F5 at a8ddfcb2 only).
+   **Next:** (a) wp/F6 re-merges wp/F5 (expect `tables.sha256` -> regenerate by `registry_builtin.py --write`;
+   check `COMPILER_MODULES` vs the closure test `tests/f6/test_structure_v2.py`; run tests/f4 f5 f6, digest, chain,
+   F0); (b) SL-12 F8-WO4 (needs wp/F8 from wp/F4, slice line ~125) and SL-17 (R2 `structure_sources` first per
+   `docs/derivations/F6-S1-rulings.md` §7; the internal run route and certificate; spec-row tolerance tau_E per
+   F5 review ruling 5); (c) the Amendment 10 `check_admission` sides form as c_16 / R-1079 (ruling in LINE07_DECISIONS
+   "wp/F6 merges wp/F5 (73538cb8)"); (d) SL-18 E2E public route (registers std descriptors, S2-1), SL-19, SL-20 F6+F8
+   review (open points: S15a-4..6, S2-3, S2-4, WO2-1..4, WO1 fixture `prop:h_mass`), SL-21 close-out, SX, SM.
    Allocated: R-1077 c_14, R-1078 c_15 (wp/F5), R-1079 c_16 (reserved, Amendment 10), next free R-1080.
-2. Cards filed, waiting for the user: `ofs-line07-merge-v17c3-rel060after` (A: merge wp/REL060-after aaa83570 then
-   wp/V17C3 c007f635, F0 after each, push main once) and `ofs-line07-v17c3-campaign` (A: canaries then 33 sessions,
-   cap USD 195). On VERIFIED: act, write `executed`. Both branches CI green (46308637141, 46319683375).
-3. Later: row 5 hard-case panel (specifier), row 3 RC preflight WO, row 4 W27 v4 census registration (archive on TR09).
+2. Merge card `ofs-line07-merge-v17c3-rel060after` EXECUTED (origin/main 78da88da). Main push-run CI 46374249922
+   (watcher shell bt5p4z40p; if lost: `gh run view 46374249922 --json status,conclusion`). On green: add the line
+   `V17C3 P4 MET: ...` to `docs/V17C3_DECISIONS.md` (rule at its line ~93).
+3. **Campaign card `ofs-line07-v17c3-campaign` VERIFIED, P1 attested, BLOCKED on the user**: the token is at
+   `~/.config/procsim/v17-token` (T07_DECISIONS:999-1002) and the user's rule forbids touching `~/.config/procsim/`.
+   Asked the user: (1) they run the commands, (2) another token path, (3) a one-time exception. Commands at
+   `docs/V17C3_DECISIONS.md` lines ~111-143; run from a clean detached worktree at C (a main commit holding the P1
+   and P4 lines). Write `executed` only after the campaign ran.
+4. Backlog: harvest test should scan tracked files only (it picks up the ignored OpenIDAES-450 extraction);
+   `test_m05_study_record` order dependence; F4-FR1-2 CoolProp molar-mass clause at F4 widening; row 5 panel, row 3
+   RC preflight, row 4 W27 v4 census registration.
 
 ## Open decisions (defaults stand until the user says otherwise)
 

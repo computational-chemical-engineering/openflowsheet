@@ -635,3 +635,18 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   spec-row clause). F0 9/9 on both; E-F5-1 61/1159/84, 0 differ; 2665 passed; W5 63 passed both; MSG 476; registry
   clean. Opus, about 156k tokens.
 - Next: wp/F6 re-merges wp/F5 after SL-15 reports (SL-15 runs on wp/F6 a30bd900).
+
+## 2026-11-30 SL-15 (F6-S2) PASS: FB-04 compiled and solved
+
+- `wp/F6` df12c6b5 (equilibrium points in the compiler: `PointOpening(mode="equilibrium")`, candidates "method",
+  opened by the contract; raw read refused `state_point_raw`), 36acbb47 (`std.feed`, `std.sink`, `std.turbine`,
+  `benchmarks/f5/fb04/revision.json`, `tests/f6/test_std_turbine.py`), 0ffb4598 (S2-1..S2-5). Opus, about 256k+.
+- G3 (b) 9 variables, 9 rows, 5 parameters, `isen` inputs exactly (S1@mixed~n[H2O], turbine~x[isen_s], S2~P);
+  solve 1 attempt: outlet |dbeta| 4.0e-16, |dh| 2.2e-10 J/kg, |dT| 1.2e-13 K, W rel 7.1e-16, W = -1 091 880.30 W;
+  G3 (c) worst |r|/max|term| 1.1e-14; G3 (e) mutated isen gives W = 0.0 and A4 fails; S-3 2 attempts {VAPOR} ->
+  {VAPOR, LIQUID}, |dh| 4.5e-11 J/kg (bound 1.0e-2). F0 9/9; 2395 + 1432 passed; registry, catalogue, served
+  digests unchanged (only the v2 compiler self-hash). 336 probe entries bitwise.
+- To the F6 review (SL-20): S2-3 (`W[work]` vs `Q[<port>]` naming), S2-4 (compiled id of an indexed row; std.turbine
+  refuses C > 1 with a ValueError meanwhile: should be a typed refusal), S2-1 (std descriptors registered in SL-18,
+  moving registry_sha256 and the coverage matrix). The contract adapter used by the test is test code; SL-17 owns
+  the real route.
