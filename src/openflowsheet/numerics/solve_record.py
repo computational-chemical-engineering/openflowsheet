@@ -665,6 +665,29 @@ class GlobalizationPolicy:
 
 
 @dataclass(frozen=True)
+class EnergyCheckPolicy:
+    """`SolvePolicy.energy_check` (ADR 0063 D6): c_ref (J/(kg K)) and ΔT_ref (K), the constants of
+    the specific-enthalpy scale and of the energy check τ_E = 1e-5 W + 1e-8 E. A v2-compiled run
+    requires it and the code supplies no default (`material.scales.energy_scales`); a v1 policy
+    carries none, so its document and `policy_sha256` are unchanged."""
+
+    capacity_ref: float
+    delta_T_ref: float  # noqa: N815 (the schema's member name)
+
+    def __post_init__(self) -> None:
+        if not (self.capacity_ref > 0.0 and self.delta_T_ref > 0.0):
+            raise ValueError(f"energy_check: both constants must be positive: {self}")
+
+    def as_document(self) -> dict[str, Any]:
+        return {"capacity_ref": self.capacity_ref, "delta_T_ref": self.delta_T_ref}
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> EnergyCheckPolicy:
+        """The inverse of `as_document`."""
+        return cls(**_members(document, "energy_check", _names(cls)))
+
+
+@dataclass(frozen=True)
 class SolvePolicy:
     """§12.1. What a solve was told to do, recorded so a run can be replayed and judged.
 
@@ -708,8 +731,18 @@ class SolvePolicy:
     #: in the document for the same reason `recycle` is; a replay under a policy without it is
     #: refused (the schema requires it).
     globalization: GlobalizationPolicy = field(default_factory=GlobalizationPolicy)
+    #: ADR 0063 D6 (F4; F6 ruling S3-3): the energy check's constants, required by a v2-compiled
+    #: run and absent from every v1 policy. `as_document` writes it only when it is not `None`,
+    #: so a v1 document and its `policy_sha256` are byte-identical to before the member existed.
+    energy_check: EnergyCheckPolicy | None = None
 
     def as_document(self) -> dict[str, Any]:
+        document = self._document()
+        if self.energy_check is not None:
+            document["energy_check"] = self.energy_check.as_document()
+        return document
+
+    def _document(self) -> dict[str, Any]:
         return {
             "policy_id": self.policy_id,
             "residual_tolerances": {
@@ -743,10 +776,11 @@ class SolvePolicy:
         """The inverse of `as_document`: `from_document(d).as_document() == d` for every document
         `as_document` writes (T07 design note §12.3: a revision bundle's rerun rebuilds its policy
         from `solve-policy.json` and refuses it unless it recomputes to the manifest's hash).
-        Every member is required, as the schema requires it; none is filled from a default."""
+        Every member is required, as the schema requires it; none is filled from a default, and
+        `energy_check` (optional, ADR 0063 D6) is `None` when the document does not carry it."""
         import copy
 
-        members = _members(document, "solve-policy", _names(cls))
+        members = _members(document, "solve-policy", _names(cls), optional=("energy_check",))
         members["residual_tolerances"] = {
             kind: dict(entry) for kind, entry in members["residual_tolerances"].items()
         }
@@ -755,6 +789,8 @@ class SolvePolicy:
         members["linear_solver"] = copy.deepcopy(dict(members["linear_solver"]))
         members["recycle"] = RecyclePolicy.from_document(members["recycle"])
         members["globalization"] = GlobalizationPolicy.from_document(members["globalization"])
+        if "energy_check" in members:
+            members["energy_check"] = EnergyCheckPolicy.from_document(members["energy_check"])
         return cls(**members)
 
     def __post_init__(self) -> None:
