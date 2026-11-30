@@ -1004,3 +1004,17 @@ it differs from `F6_COMPILED_V1`'s value, `policy_unsupported_on_route`, detail 
 admit and list as a limitation. Reversible by: reverting FR2's commit. On the acceptance card.
 Carry: S15a-6 and S2-3 to F6-WO5/WO7; S2-4 row id with F-8's coupling to F5-WO2 (before 0.7.0); S15a-5 line note
 to WT. Next: `opus-engineer` on `docs/briefs/LINE07-F6F8-FR1.md`; then FR2 (F-6, F-7).
+
+## 2026-11-30: FR1 PASS except F-3 (stopped by the brief); F-3's R0 move accepted; FR2 launched
+
+opus-engineer on wp/F8, 0d16b5c0..bc9cb3f8: F-1 340ad118 (D15 line; A31 (a) as AST site tests, (c) R0 and state equal
+with every role `other`; v03 32 passed); F-2 db22cc00 and 164e54f5 (FR1-1: non-expression reaction sets also refused
+`reaction_set:<id>, F6`; S-8 strings unchanged); F-4 001ce86d (FR1-2 feed at 200 K `unsupported` `out_of_domain`;
+FR1-3 turbine at 1 Pa completed EVALUATION_ERROR FAILED with bundle); F-8 a8e2daf7 (carry in F5_DECISIONS); SL18c-2
+37963489; texts bc9cb3f8 (A26 (a), S-6 erratum, L40 tail; catalogue sha b65f624d -> 9fa7d4dd, unpinned).
+slice_e2e 8/8, F0 9/9, battery 4528 passed 0 failed, G17 unchanged, ruff/mypy/catalogue clean. F-3 stopped: the
+efficiency row moves FB-04's R0 35f4b790 -> 71b6cdde, decomposing exactly. DECISION: accept F-3's R0 move -> v2 R0
+is unreleased, the move is one added check row, exactly decomposed, and the check is a must-fix (eta 1.5 VERIFIED).
+Alternative: a check outside R0 (none exists for unit checks). Reversible by: reverting FR2's F-3 commit. Grouped with
+F-6's move in FR2 so v2 identity moves once more before the acceptance card. Next: `opus-engineer` on
+`docs/briefs/LINE07-F6F8-FR2.md`.
