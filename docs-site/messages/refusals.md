@@ -932,10 +932,10 @@ The project policy already holds a grant.
 
 **Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
 
-- **Summary:** Unit model &lt;unit&gt; is not admitted with property method &lt;method&gt;: nothing provides &lt;capability&gt;.
+- **Summary:** Unit model &lt;unit&gt; is not admitted with property method &lt;method&gt; on its side &lt;side&gt;: nothing provides &lt;capability&gt;.
 - **Why:** A unit model states the capabilities it needs from the property method and from the stream definition, and a property method states those it needs from the stream definition. A pair is admitted only when every stated need is met. A capability written as several tokens separated by a vertical bar is met by any one of them.
 - **Do:** Choose a property method that provides &lt;capability&gt;, or a unit model that does not need it. The list_capabilities operation lists what each registered model and method requires and provides; check_admission tests a pair.
-- **Parameters:** `unit` (text), `method` (text), `capability` (text)
+- **Parameters:** `unit` (text), `method` (text), `capability` (text), `side` (text, optional)
 - **Not supported:** missing capability: a property method or stream definition that provides the capability the error names
 - **See also:** [`model_unsupported`](#model_unsupported), [`capability_unresolved`](notices.md#capability_unresolved)
 
@@ -945,6 +945,17 @@ Example:
 Unit model thermal.heater is not admitted with property method pr-lib-v1: nothing provides conn:nTP-v1.
   Why:     A unit model states the capabilities it needs from the property method and from the stream definition, and a property method states those it needs from the stream definition. A pair is admitted only when every stated need is met. A capability written as several tokens separated by a vertical bar is met by any one of them.
   Do:      Choose a property method that provides conn:nTP-v1, or a unit model that does not need it. The list_capabilities operation lists what each registered model and method requires and provides; check_admission tests a pair.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    capability_missing (openflowsheet explain capability_missing)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#capability_missing
+```
+
+Example:
+
+```text
+Unit model acme.exchanger is not admitted with property method pr-lib-v1 on its side cold: nothing provides phase:LIQUID.
+  Why:     A unit model states the capabilities it needs from the property method and from the stream definition, and a property method states those it needs from the stream definition. A pair is admitted only when every stated need is met. A capability written as several tokens separated by a vertical bar is met by any one of them.
+  Do:      Choose a property method that provides phase:LIQUID, or a unit model that does not need it. The list_capabilities operation lists what each registered model and method requires and provides; check_admission tests a pair.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    capability_missing (openflowsheet explain capability_missing)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#capability_missing
@@ -3368,6 +3379,28 @@ The file acme/units/mixer.py of extension acme.slurry-mixer cannot be read, so i
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    self_hash_unavailable (openflowsheet explain self_hash_unavailable)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#self_hash_unavailable
+```
+
+<a id="semantic_role_mismatch"></a>
+
+## `semantic_role_mismatch`: The instance's role is not one its unit model lists
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Unit instance &lt;instance&gt; is given a semantic role that its unit model does not list.
+- **Why:** A unit model lists the semantic roles it can play, such as heater or flash. An instance takes one of them, or 'other' when none describes it. The role is descriptive: no solver or check reads it, so a mismatch is caught here rather than giving a wrong label.
+- **Do:** Give &lt;instance&gt; one of the roles its unit model lists (list_capabilities shows them), or 'other'.
+- **Parameters:** `instance` (text)
+
+Example:
+
+```text
+Unit instance E-101 is given a semantic role that its unit model does not list.
+  Why:     A unit model lists the semantic roles it can play, such as heater or flash. An instance takes one of them, or 'other' when none describes it. The role is descriptive: no solver or check reads it, so a mismatch is caught here rather than giving a wrong label.
+  Do:      Give E-101 one of the roles its unit model lists (list_capabilities shows them), or 'other'.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    semantic_role_mismatch (openflowsheet explain semantic_role_mismatch)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#semantic_role_mismatch
 ```
 
 <a id="signal_kind_mismatch"></a>

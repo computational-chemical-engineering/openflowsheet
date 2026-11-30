@@ -2289,3 +2289,18 @@ entries:
         params: {capability_id: cap-agent}
       - chain: [invalid_request, capability_exists]
         params: {}
+
+  # ADR 0065 (F6-WO2): D15's check of an instance's role against its unit model's roles.
+  - code: semantic_role_mismatch
+    family: refusal
+    kind: input
+    complete: true
+    title: The instance's role is not one its unit model lists
+    args: [instance]
+    params:
+      instance: {type: text, label: unit instance}
+    summary: "Unit instance {instance!raw} is given a semantic role that its unit model does not list."
+    why: "A unit model lists the semantic roles it can play, such as heater or flash. An instance takes one of them, or 'other' when none describes it. The role is descriptive: no solver or check reads it, so a mismatch is caught here rather than giving a wrong label."
+    action: "Give {instance!raw} one of the roles its unit model lists (list_capabilities shows them), or 'other'."
+    examples:
+      - params: {instance: E-101}
