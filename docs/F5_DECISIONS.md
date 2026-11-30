@@ -118,3 +118,63 @@ Served digest D_15 `59eba35fdaa86017c7092308168ab2ed9e2ce2bd464ec9ec055ba71b981f
   `scripts/registry_builtin.py --write`; `--check` clean, 62 descriptors in 6 tables; combined `registry_sha256`
   b0a1c9c62a7aa673a698f77d42e8c6429670186dfc8b7f3ab14add910b3aa4da. F0 PASS 9/9; tests/f4, tests/f5, F1, the
   surface-digest and chain tests: 481 passed. Served digest unchanged (D_15).
+
+## F5-S1 (SL-10): the phase service at C = 1 (2026-11-30)
+
+**S1-1 DECISION (structure, inert): `material/point_eval.py`.** `MaterialModel`'s one-phase helpers (`_state`,
+`_extensive`, `_output`, `_target`, the π = 1 residual, seed and box, `_sensitivities`) moved unchanged into
+`material/point_eval.py` (`evaluate_state`, `extensive`, `output_partials`, `spec_target`, `one_phase_temperature`,
+`one_phase_sensitivities`), so `phase/fixed_set.py` solves π = 1 by the same float path (D-S3) without an import
+cycle (`material.model` imports `phase` to open points). Proof: 416 floats (values, Jacobians, T, iterations,
+residuals of declared TP and PH points of `composed.pr-c1-v1`, `iapws95-v1`, `coolprop-heos-v1` at three states)
+SHA-256 `34247467…` at 670b2cfd and at the change; tests/f4 120 passed. Rejected: `phase/` importing
+`material.model`'s private names (a cycle and a second owner). Revert: the S1 commit's `point_eval` hunk.
+
+**S1-2 DECISION: D1's bracketed search at C = 1.** The bracket is the method's T box at P, its ends labelled by the
+TP flash. One label: π = 1. Two labels with `Tsat`(P) answered: the only set change is at T_σ; r_p = F_p(T_σ) − t at
+both sides (both answered inside the guard) decides: r_low ≥ 0 low phase, r_high ≤ 0 high phase, else the union
+(the fixed-set C = 1 reduction finishes). Two labels without `Tsat` (above p_σ(647 K)): the label change is bisected
+to adjacent doubles over the TP flash; a sign change there is refused. Rejected: bisecting T over the TP flash in
+every case (its midpoints fall in the ε_σ band where the TP flash refuses `tp_flash_degenerate`, and it collapses
+onto the same T_σ after ~50 property evaluations per opening).
+
+**S1-3 DECISION: the API's argument types.** `flash(inputs, spec, candidates, method, basis, context=None)`: inputs
+and spec as `MaterialModel`'s (amounts, then the spec values in spec order); `candidates` a phase set or `"method"`;
+`method` the `ComposedProvider`; `basis` = `FlashBasis(molar_masses)` (component amounts, the slice's one basis).
+`EquilibriumResult` adds to D1's fields the solved T, `temperature_row` and `amount_rows` (IFT over the inputs), the
+spec row's residual, the π = 1 iterations and the route. Refusals: C > 1 `flash:multicomponent`/F5-WO2 (the brief);
+zero amounts `flash:zero_flow`/F6-WO4; `fluid_model: single` `fluid_model:single`/F5-WO1; other spec pairs
+`flash_spec:<a>/<b>`/F5-WO1.
+
+**S1-4 DECISION: `MaterialModel` points with `PhasePolicy("method", "equilibrium")`.** Outputs are requested per
+candidate (`VAPOR.<item>`, `LIQUID.<item>`); `open(point_id, inputs)` runs `phase.flash` and fixes the signature
+until the next opening (SL-13's contract drives it); `evaluate` before an opening is a `DomainError`. π = 1 evaluates
+the declared-phase path at the active phase (bitwise equal to a declared point: `test_a_discovered_one_phase_point_
+is_the_declared_one_bitwise`, TP/PH/PS); π = 2 is `fixed_set`'s reduction; an inactive candidate's outputs are +0.0
+with +0.0 rows (Q5.R7). New per-phase output `n` (the phase's amount, mol/s; ∂/∂n_c = 1 at π = 1). Declared points'
+cache key and outputs are unchanged.
+
+**S1-5 DECISION: stability at C = 1.** tm* = ln φ_trial − ln φ_ref (`lnphi_<c>`), reference the first active phase;
+trial set label `scalar-c1` (not a registered `stability_trial_set`); a candidate the method refuses at (T, P)
+(`phase_not_stable` outside the band) is recorded `unanswered`, not a witness (Q5.R5); `near_threshold` at
+|tm_min| ≤ τ_tm = 1e-8; `active_tm_max` is O-2's quantity.
+
+**S1-6 (flagged for review): the derivative check's reading.** Central differences of the fixed-set solve with
+Richardson on h = 1e-3 relative and 2h (at 1e-6 without Richardson the subcooled dT/dP moves T by 4e-8 K against
+~1e-12 K of solve noise: 2.7e-5 relative, a property of the check, not of the IFT). Entries that vanish analytically
+(dT/dn at an intensive spec) are held absolutely: |IFT|·h and |CD|·h ≤ 1e-12 of the value. Measured max relative
+error: superheated 3.4e-12, wet 3.6e-12, subcooled 1.1e-7 (CD noise).
+
+**Measured (acceptance 3).**
+- Risk 2: |ln f_V − ln f_L| at the method's T_σ(P), 20 pressures log-spaced 7.5e4 to 3.0e6 Pa: max **1.40e-14**
+  (at 9.11e4 Pa; min 8.3e-17); below O-2's 1e-10, so no design-lane fact. Table: `pytest -s tests/f5/test_flash_c1.py
+  -k risk_2`.
+- O-2 at E-F5-6's states (feed, in, isen): max |tm*| = **5.66e-15**.
+- E-F5-6 at `isen` against the 50-digit reference: β_V +2.7e-16, β_L −2.7e-16, ĥ −2.45e-10 J/kg, T −1.24e-13 K;
+  `in`: T −1.14e-13 K; feed ĥ +8.9e-11 J/kg.
+- Residual floors at FB-04's states (FB04 O4, review F-9): π = 1 PH at `in` r = 0.0 W (6 iterations), π = 1 PS at the
+  inlet state r = 0.0 W/K (10 iterations, T −1.14e-13 K); π = 2 PS at `isen` r = 2.3e-13 W/K (scaled 6.3e-17); π = 2
+  PH at the outlet r = −2.0e-10 W (scaled −5.7e-16). All far below FB04 §4's 1e-5 J/kg (O4's default stands).
+- Derivative floor at FB-04's states (FB04 O3): against the reference, ∂ĥ/∂P at fixed Ṡ −2.0e-16, ∂ĥ/∂ŝ at fixed P
+  −1.8e-16, dT/dĥ at `in` −4.0e-16 relative; IFT against Richardson differences 3.6e-12 (wet), 3.4e-12
+  (superheated). Below 1e-8, so A8's 1e-6 stands (O3's default).
