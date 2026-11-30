@@ -881,3 +881,12 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   composed.iapws95-v1, which `run_evidence` resolves outside the inner block); on_usage kept (DECISION F8-SL18c-c1).
   SL18c-2 widened: an unregistered model/version also maps to `construct_unavailable(v2_unit:<model>, F6-WO5)`.
 - Brief `docs/briefs/LINE07-SL-18d.md` written.
+
+## 2026-11-30: SL-18d judged NOT MET (stop: V17-T10 carried-surface reference)
+
+SL-18d (wp/F8 79b16300, c604b3b7, 24c644ef): d1 to d6 9 passed; F0 9/9; c_17 D_16 046edf69 -> D_17 46ab5311 (strip
+exact); R-1081. Acceptance not met: `tests/test_t07_v17_reference.py` 8 failed, 145 passed (orchestrator re-ran): T10
+reference run answers six offered ids against RRC-1's exact five. Stop correctly raised: R-996 requires a T07
+amendment per offered-id change. Next: specifier brief `docs/briefs/LINE07-F8-1.md` (Amendment F8-1,
+`t07_reference_f8.json`, GC-19; plus the bounded ruling on F8-SL18d-7), then the build lane applies the scorer path and
+test change, re-runs the 8, and SL-18d is re-judged. SL-18e waits for that.
