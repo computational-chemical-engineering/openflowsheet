@@ -20586,3 +20586,19 @@ solve-policy schema) is one chain link, c_14, with `strip_f5` (chain) and `witho
 decomposition) taking F5's additions out. c_14 decomposes onto F8's c_13 (R-1076's merge-order rule: the later branch
 decomposes onto the earlier one's digest in its merge commit; F5 merges after F8).
 
+
+## R-1078: F4's surface link c_15 (2026-11-30)
+
+| | |
+| --- | --- |
+| Date | 2026-11-30 |
+| Decided by | orchestrator (LINE07), build lane; the link's content follows the c_4 to c_14 pattern of `scripts/m07a_rc.py` |
+| Normative text | ADR 0063 D6 (`SolvePolicy.energy_check: {capacity_ref, delta_T_ref}` and `scales["specific_enthalpy"]` in `solve-policy.schema.json`), F4-WO4 |
+| Evidence | F4-WO4a's schema step on wp/F5 after the merge of wp/F4 (`docs/F5_DECISIONS.md`): `tests/test_m07a_surface_chain.py` passes with `strip_f4`; `D_15` = `F4_SERVED_SHA256` = `59eba35fdaa86017c7092308168ab2ed9e2ce2bd464ec9ec055ba71b981f1a45`, decomposing onto c_14 `845c352eda2e5e5b0e56bc55e53f03ac33d8b084c016a77140d45110229cfbae` (F5) exactly; only `register_solve_policy` (input schema) and `get_solve_policy` (output schema) moved, both embedding `solve-policy.schema.json`. R4-G3: `get_solve_policy`'s snapshot re-pinned (`SNAPSHOT_F4`), returned to F5's value by `without_f4`; F0 PASS |
+| Affected packages | F4; F5 (R-1077) |
+
+**Decision.** F4's move of the served surface (the optional member `energy_check` and the named property
+`scales.specific_enthalpy`, in the embedded solve-policy schema) is one chain link, c_15, with `strip_f4` (chain) and
+`without_f4` (the R4-G3 snapshot decomposition) taking F4's two additions out. c_15 decomposes onto F5's c_14 (R-1072's
+merge-order rule: the later branch decomposes onto the earlier one's digest in its merge commit; F4's schema step lands
+on wp/F5 after the merge of wp/F4).

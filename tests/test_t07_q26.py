@@ -205,7 +205,9 @@ OPT_REQUEST_SCALARS = frozenset(
 )
 #: X06 (ADR 0078 D4.3(d), D4.5; ADR 0078, section 'X06 ruling round R1 applied'; R-1075): a
 #: registered solve policy's scalars (path below the request's `policy/`), and nowhere else. The
-#: ruling lists 39; `admissibility_epsilon`, measured as the 40th, is X06 DECISION WO3b-1.
+#: ruling lists 39; `admissibility_epsilon`, measured as the 40th, is X06 DECISION WO3b-1. F4's
+#: three (ADR 0063 D6; R-1078) are registered energy constants, `energy_check/*` and the named
+#: `scales/specific_enthalpy`, not state.
 SOLVE_POLICY_PREFIXES = {"register_solve_policy": "policy/"}
 SOLVE_POLICY_SCALARS = frozenset(
     {
@@ -220,6 +222,8 @@ SOLVE_POLICY_SCALARS = frozenset(
         "stagnation_ratio",
         "stagnation_window",
         "step_halvings_max",
+        "energy_check/capacity_ref",
+        "energy_check/delta_T_ref",
         "globalization/eo_recovery_max_count",
         "globalization/homotopy/corrector_max_iterations",
         "globalization/homotopy/growth",
@@ -249,6 +253,7 @@ SOLVE_POLICY_SCALARS = frozenset(
         "residual_tolerances/*/absolute",
         "residual_tolerances/*/relative",
         "residual_tolerances/*/scale",
+        "scales/specific_enthalpy",
     }
 )
 #: X06 (ADR 0078 D5.2; X06 review ruling 1): the in-band administration requests' numeric

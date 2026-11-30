@@ -95,3 +95,19 @@ registry fixture were regenerated with `scripts/registry_builtin.py --write`, no
 descriptors in 6 tables; combined `registry_sha256`
 `2437c9540350d2762879625129708426c897fbf1ebd3cd262f9a888db9e576f1`. The served digest stays D_14 `845c352e...`
 (`test_t08_w2_surface_digest` and `test_m07a_surface_chain` pass at the merge).
+
+## F5-merge-2: F4-WO4a's schema step, chain link c_15 (R-1078, 2026-11-30)
+
+`schemas/solve-policy.schema.json` gains, as ADR 0063 D6 states: the optional top-level `energy_check`
+(`{capacity_ref, delta_T_ref}`, both required inside it, `exclusiveMinimum` 0, `additionalProperties: false`; not in the
+policy's `required`, so every v1 policy and its `policy_sha256` is untouched; "required in a v2-compiled run" is held by
+`material/scales.py`, `PolicyScalesError`), and a named `scales.properties.specific_enthalpy` (positive number; `scales`
+stays an open map, so no document changes validity).
+**Interpretation (the brief says "two members"; F4-WO4a said `scales` needs no schema edit):** the `scales` entry is
+documentary and is what makes the strip's two members visible; it accepts exactly what the open map accepted.
+Served digest D_15 `59eba35fdaa86017c7092308168ab2ed9e2ce2bd464ec9ec055ba71b981f1a45`; `strip_f4` (`without_f4`,
+`tests/f4_schema_support.py`) takes it back to D_14 `845c352e...` exactly; moved tools `register_solve_policy` and
+`get_solve_policy`. R4-G3 `get_solve_policy` `1e1414d2...` -> `SNAPSHOT_F4` `3b6f1cec...`. Also moved:
+`tests/test_t07_q26.py`'s pinned policy-scalar inventory (+`energy_check/capacity_ref`, `energy_check/delta_T_ref`,
+`scales/specific_enthalpy`). Registered as c_15 in `scripts/m07a_rc.py`, `tests/test_t08_w2_surface_digest.py`,
+`tests/test_m07a_surface_chain.py`, `tests/test_x06_mcp_http.py`, `tests/test_t07_w5e_application_results.py`.
