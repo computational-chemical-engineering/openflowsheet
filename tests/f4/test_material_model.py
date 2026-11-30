@@ -1,18 +1,20 @@
 """F4-WO4a: `MaterialModel.state_point` and the π = 1 point solve (ADR 0063 D7, LINE07-slice
-D-S3): Q1.A2 through the thermo face on `composed.iapws95-v1` (`l01`'s H2O, DECISION F4-WO3-2),
-E-F4-4's O-1 measurement (the achieved PH residual, FB-04's inlet among the points), the state
-point's Jacobian against central differences on one point per composed method, the block
-structure, the exact cache and the refusals."""
+D-S3): Q1.A2 through the thermo face on `composed.iapws95-v1` (`s05`'s H2O, D2 as amended by ADR
+0063 Amendment SL-09), E-F4-4's O-1 measurement (the achieved PH residual, FB-04's inlet among the
+points) at n in {1, 7, 100} mol/s, the review's two floor failures (F-1), FB-04's inlet ĥ against
+its reference, the state point's Jacobian against central differences, the block structure, the
+exact cache and the refusals."""
 
 from __future__ import annotations
 
 import importlib.util
 import math
 import struct
+from typing import Final
 
 import pytest
-from compose_support import SUBSTREAM
-from material_support import OUTPUTS, PH, POLICY, PS, TP, model_of, point
+from compose_support import SUBSTREAM, indexed, lock_of, method, stack
+from material_support import ELEMENTAL, OUTPUTS, PH, POLICY, PS, TP, model_of, point
 
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compiled import EvaluationContext
@@ -24,11 +26,15 @@ from openflowsheet.material.model import (
     StatePointRefusedError,
 )
 from openflowsheet.material.scales import energy_scales
+from openflowsheet.methods import compose as compose_module
 from openflowsheet.thermo import FlashRequest, PropertyRequest, StreamState
 from openflowsheet.thermo.iapws95 import Iapws95Provider
+from openflowsheet.thermo.iapws95 import M as M_H2O  # `s05`'s H2O record carries it exactly
 
 WATER = "composed.iapws95-v1"
-M_H2O = 0.01801528  # l01's H2O record, kg/mol
+M_L01 = 0.01801528  # `l01`'s H2O record, kg/mol (refused by D2's M clause)
+#: The amounts (mol/s) every round trip runs at (F-1: n = 1 alone hid the floor).
+AMOUNTS = (1.0, 7.0, 100.0)
 P_ATM = 101325.0
 #: FB-04's inlet (docs/derivations/FB04-registration.md): water, 623.15 K, 3.0 MPa.
 FB04_INLET = (623.15, 3.0e6)
@@ -47,9 +53,17 @@ O1_POINTS = (
 )
 
 
-def _hhat(model: MaterialModel, point_id: str, t: float, p: float) -> float:
-    """ĥ (J/kg) of a TP point of 1 mol/s water: Ḣ/ṁ."""
-    return model.evaluate(point_id, (1.0, t, p)).values[1] / M_H2O
+#: FB-04's inlet ĥ on `ELEMENTAL-ref-v1` with the `s05` record (anchor ig, datum 0), J/kg:
+#: `wp/F5:benchmarks/f5/fb04/reference.json` `inlet.h_mass_elemental` (50 digits, generator
+#: `docs/derivations/scripts/s05_reference.py --fb04`); FB-04's ĥ tolerance 1e-5 J/kg.
+FB04_INLET_HHAT = float("568081.83667481633644844895280128009460483837436721")
+
+
+def _hhat(
+    model: MaterialModel, point_id: str, t: float, p: float, n: float = 1.0, m: float = M_H2O
+) -> float:
+    """ĥ (J/kg) of a TP point of n mol/s water: Ḣ/ṁ."""
+    return model.evaluate(point_id, (n, t, p)).values[1] / (n * m)
 
 
 def _water() -> MaterialModel:
@@ -74,93 +88,178 @@ def test_q1_a2_off_degenerate_control() -> None:
     model = _water()
     t_sat = _tsat(P_ATM)
     composed = model_of(WATER)._compositions[SUBSTREAM].provider  # noqa: SLF001
-    for phase, offset in (("VAPOR", 1.0e5), ("LIQUID", -1.0e5)):
-        target = _hhat(model, f"tp{phase}", t_sat, P_ATM) + offset
-        solved = model.evaluate(f"ph{phase}", (1.0, target, P_ATM))
-        t = solved.temperature
-        assert (t - t_sat > 20.0) if phase == "VAPOR" else (t_sat - t > 20.0), (phase, t, t_sat)
-        flash = composed.flash(FlashRequest(StreamState((1.0,), t, P_ATM)), _context())
-        assert flash.status == "ok" and flash.phase_signature == phase
-        back = _hhat(model, f"tp{phase}", t, P_ATM)
-        assert abs(back - target) <= 1e-11 * max(abs(target), 1.0e5), (phase, back - target)
+    for n in AMOUNTS:
+        for phase, offset in (("VAPOR", 1.0e5), ("LIQUID", -1.0e5)):
+            target = _hhat(model, f"tp{phase}", t_sat, P_ATM, n) + offset
+            solved = model.evaluate(f"ph{phase}", (n, target, P_ATM))
+            t = solved.temperature
+            assert (t - t_sat > 20.0) if phase == "VAPOR" else (t_sat - t > 20.0), (n, phase, t)
+            flash = composed.flash(FlashRequest(StreamState((n,), t, P_ATM)), _context())
+            assert flash.status == "ok" and flash.phase_signature == phase
+            back = _hhat(model, f"tp{phase}", t, P_ATM, n)
+            assert abs(back - target) <= 1e-11 * max(abs(target), 1.0e5), (n, phase, back - target)
 
 
 def _context() -> EvaluationContext:
     return EvaluationContext(WATER, "")
 
 
-def test_o1_achieved_ph_residual() -> None:
-    """E-F4-4's O-1: at each point, ĥ from the TP point, then the PH point; the achieved
-    residual |Ḣ(T*) − ṁĥ|/(ṁ s_ĥ) and the round trip |ĥ(T*) − ĥ|/max(|ĥ|, 1e5) stay below Q1.A2's
-    1e-11 (the measured values are logged in docs/F4_DECISIONS.md, F4-WO4a)."""
-    model = _water()
+def _round_trips(
+    model: MaterialModel, points: tuple[tuple[float, float, str], ...], m: float, label: str
+) -> float:
+    """At each point and n in `AMOUNTS`: ĥ from the TP point, then the PH point; prints the
+    achieved residual |Ḣ(T*) − ṁĥ|/(ṁ s_ĥ), the round trip |ĥ(T*) − ĥ|/max(|ĥ|, 1e5), |T* − T|
+    and the iterations; returns the worst of the first two."""
     worst = 0.0
-    for t, p, phase in O1_POINTS:
-        target = _hhat(model, f"tp{phase}", t, p)
-        solved = model.evaluate(f"ph{phase}", (1.0, target, p))
-        back = _hhat(model, f"tp{phase}", solved.temperature, p)
-        trip = abs(back - target) / max(abs(target), 1.0e5)
-        print(
-            f"O-1 {phase} T={t} P={p}: scaled residual {abs(solved.scaled_residual):.3e}, "
-            f"round trip {trip:.3e}, |dT| {abs(solved.temperature - t):.3e} K, "
-            f"iterations {solved.iterations}"
-        )
-        worst = max(worst, abs(solved.scaled_residual), trip)
-    assert worst <= 1e-11
+    for t, p, phase in points:
+        for n in AMOUNTS:
+            target = _hhat(model, f"tp{phase}", t, p, n, m)
+            solved = model.evaluate(f"ph{phase}", (n, target, p))
+            back = _hhat(model, f"tp{phase}", solved.temperature, p, n, m)
+            trip = abs(back - target) / max(abs(target), 1.0e5)
+            print(
+                f"{label} {phase} T={t} P={p} n={n}: scaled residual "
+                f"{abs(solved.scaled_residual):.3e}, round trip {trip:.3e}, "
+                f"|dT| {abs(solved.temperature - t):.3e} K, iterations {solved.iterations}"
+            )
+            worst = max(worst, abs(solved.scaled_residual), trip)
+    return worst
 
 
-def _difference_check(model: MaterialModel, point_id: str, x: tuple[float, ...]) -> float:
-    """max over entries of |J − central difference| / max(|J|, |row|∞·|x_j|/|x|... ) as stated:
-    each entry is judged relative to the row's largest |J_ij·x_j| over |x_j| (a scale-free
-    floor), with the step 1e-6·|x_j|."""
+def test_o1_achieved_ph_residual() -> None:
+    """E-F4-4's O-1 at n in {1, 7, 100} mol/s: the achieved residual and the round trip stay
+    below Q1.A2's 1e-11 (the measured values are logged in docs/F4_DECISIONS.md, F4-FR1)."""
+    assert _round_trips(_water(), O1_POINTS, M_H2O, "O-1") <= 1e-11
+
+
+def test_f1_floor_on_l01_water_at_300_k() -> None:
+    """The review's failure (a): `l01`'s H2O (admission bypassed: D2 refuses its M), (300 K,
+    1 atm, LIQUID) at n = 7 and 100 mol/s looped at T = 299.99999999999795 K, r = +1 ulp of Ḣ."""
+    store = stack()
+    (row,) = [
+        r
+        for r in indexed("benchmarks/l01/components.yaml")
+        if r["record_type"] == "component" and r["id"] == "H2O"
+    ]
+    lock = lock_of([("H2O", row["sha256"])], (), [method(WATER)], store)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(compose_module, "_admitted", lambda delegate, lock, substream: ("H2O",))
+        model = model_of(WATER, ELEMENTAL, lock)
+    for phase in ("VAPOR", "LIQUID"):
+        point(model, f"tp{phase}", TP, phase, 1)
+        point(model, f"ph{phase}", PH, phase, 1)
+    assert _round_trips(model, ((300.0, P_ATM, "LIQUID"),), M_L01, "l01") <= 1e-11
+
+
+def test_fb04_inlet_on_s05_matches_the_reference() -> None:
+    """D2 admits `s05`'s water; at FB-04's own n = 100 mol/s its inlet ĥ (TP) equals the
+    registered reference within FB-04's 1e-5 J/kg, and the PH solve from the reference ĥ (the
+    review's failure (b)) converges to the inlet T."""
+    model = _water()
+    n = 100.0
+    hhat = _hhat(model, "tpVAPOR", *FB04_INLET, n)
+    print(f"FB-04 inlet: ĥ − reference = {hhat - FB04_INLET_HHAT:.3e} J/kg")
+    assert abs(hhat - FB04_INLET_HHAT) <= 1e-5
+    solved = model.evaluate("phVAPOR", (n, FB04_INLET_HHAT, FB04_INLET[1]))
+    print(
+        f"FB-04 inlet PH at n = 100: T − 623.15 = {solved.temperature - FB04_INLET[0]:.3e} K, "
+        f"scaled residual {abs(solved.scaled_residual):.3e}, iterations {solved.iterations}"
+    )
+    assert abs(solved.temperature - FB04_INLET[0]) <= 1e-9
+
+
+def _difference_check(
+    model: MaterialModel, point_id: str, x: tuple[float, ...], native: tuple[float, ...]
+) -> float:
+    """max over entries of e_ij = |CD_ij − J_ij|·|x_j| / max(|J_ij·x_j|, 1e-3·|y_i°|), CD the
+    central difference with step 1e-6·|x_j|, y_i° output i on the method's native convention at
+    the same state (`native`: no elemental shift enters the scale). Every entry with |J_ij·x_j|
+    above the floor is judged against itself (a relative error of J_ij); the floor only judges
+    the structurally zero entries (e.g. dT/dn at fixed ĥ), whose CD is the solve's rounding."""
     evaluation = model.evaluate(point_id, x)
     worst = 0.0
     for i, row in enumerate(evaluation.jacobian):
-        scale = max(abs(d * v) for d, v in zip(row, x, strict=True))
+        floor = 1e-3 * abs(native[i])
         for j, analytic in enumerate(row):
             step = 1e-6 * abs(x[j])
             up = model.evaluate(point_id, x[:j] + (x[j] + step,) + x[j + 1 :]).values[i]
             down = model.evaluate(point_id, x[:j] + (x[j] - step,) + x[j + 1 :]).values[i]
             central = (up - down) / (2.0 * step)
-            error = abs(central - analytic) * abs(x[j]) / scale
-            worst = max(worst, error)
+            scale = max(abs(analytic * x[j]), floor)
+            worst = max(worst, abs(central - analytic) * abs(x[j]) / scale)
     return worst
 
 
-#: One point per composed method: (method, convention, spec, phase, inputs).
+H_MOLAR: Final = (("h", "molar_enthalpy"), ("P", "pressure"))
+H_FLOW: Final = (("h", "enthalpy_flow"), ("P", "pressure"))
+S_MOLAR: Final = (("s", "molar_entropy"), ("P", "pressure"))
+S_FLOW: Final = (("s", "entropy_flow"), ("P", "pressure"))
+#: The spec kinds (D7): specific, molar and extensive, of h and of s.
+KINDS: Final = {"PH": PH, "PH-molar": H_MOLAR, "PH-flow": H_FLOW, "PS": PS}
+KINDS_S: Final = {"PS-molar": S_MOLAR, "PS-flow": S_FLOW}
+#: (method, convention, kinds, phase, n, T_ref, P): every kind on water; PR-C1 (no s) and
+#: Wilson the h kinds; CoolProp PH and (Ṡ, P), the isentropic reference's pair (B-6).
 DERIVATIVE_POINTS = (
-    (WATER, "ELEMENTAL-ref-v1", PH, "VAPOR", (1.0, -1.2e7, 3.0e6)),
-    ("composed.pr-c1-v1", "ELEMENTAL-ref-v1", PH, "VAPOR", (0.3, 1.0, 0.2, 0.1, 0.4, None, 2.0e6)),
-    ("composed.wilson-ig-v2", None, PH, "VAPOR", (0.5, 0.3, 0.2, None, P_ATM)),
-    ("composed.coolprop-heos-v1", None, PH, "VAPOR", (1.0, None, 1.0e6)),
+    (WATER, ELEMENTAL, {**KINDS, **KINDS_S}, "VAPOR", (2.0,), 600.0, 3.0e6),
+    (
+        "composed.pr-c1-v1",
+        ELEMENTAL,
+        {k: KINDS[k] for k in ("PH", "PH-molar", "PH-flow")},
+        "VAPOR",
+        (0.3, 1.0, 0.2, 0.1, 0.4),
+        400.0,
+        2.0e6,
+    ),
+    ("composed.wilson-ig-v2", None, {"PH": PH}, "VAPOR", (0.5, 0.3, 0.2), 380.0, P_ATM),
+    (
+        "composed.coolprop-heos-v1",
+        None,
+        {"PH": PH, "PS-flow": S_FLOW},
+        "VAPOR",
+        (1.0,),
+        350.0,
+        1.0e6,
+    ),
 )
+
+
+def _spec_value(model: MaterialModel, kind: str, n: tuple[float, ...], t: float, p: float) -> float:
+    """The spec's first value at (n, T, P) from the TP point (outputs T, Ḣ, Ṡ when provided)."""
+    values = model.evaluate("tp", (*n, t, p)).values
+    flow = values[1] if kind.startswith("PH") else values[2]
+    if kind.endswith("-flow"):
+        return flow
+    if kind.endswith("-molar"):
+        return flow / sum(n)
+    masses = model._points["tp"].masses  # noqa: SLF001
+    return flow / sum(m * a for m, a in zip(masses, n, strict=True))
 
 
 @pytest.mark.parametrize("case", DERIVATIVE_POINTS, ids=[c[0] for c in DERIVATIVE_POINTS])
 def test_state_point_jacobian_against_central_differences(case: tuple) -> None:  # type: ignore[type-arg]
-    """Acceptance 3: d(outputs)/d(n, ĥ, P) by the IFT equals the central difference within
-    1e-6 relative (scale stated in `_difference_check`); outputs T, Ḣ, the phase's h and v."""
-    identifier, convention, spec, phase, inputs = case
+    """Acceptance 3 (F-4): d(outputs)/d(n, spec, P) by the IFT equals the central difference
+    within 1e-6 at every entry (scale stated in `_difference_check`), for every spec kind listed;
+    outputs T, Ḣ (and Ṡ where the method provides s), the phase's h (and v)."""
+    identifier, convention, kinds, phase, n, t_ref, pressure = case
     if identifier == "composed.coolprop-heos-v1" and importlib.util.find_spec("CoolProp") is None:
         pytest.skip("the coolprop extra is not installed")
-    model = model_of(identifier, convention)
-    components = len(inputs) - 2
+    entropy = any(kind.startswith("PS") for kind in kinds)
     outputs = OutputRequest(
         per_phase=("h",) if identifier == "composed.wilson-ig-v2" else ("h", "v"),
-        mixture=("T", "enthalpy_flow"),
+        mixture=("T", "enthalpy_flow", "entropy_flow") if entropy else ("T", "enthalpy_flow"),
     )
-    point(model, "tp", TP, phase, components, outputs)
-    point(model, "ph", spec, phase, components, outputs)
-    n = inputs[:components]
-    t_ref = {WATER: 600.0, "composed.pr-c1-v1": 400.0}.get(identifier, 380.0)
-    if identifier == "composed.coolprop-heos-v1":
-        t_ref = 350.0
-    mass = sum(m * a for m, a in zip(model._points["tp"].masses, n, strict=True))  # noqa: SLF001
-    hhat = model.evaluate("tp", (*n, t_ref, inputs[-1])).values[1] / mass
-    x = (*n, hhat, inputs[-1])
-    worst = _difference_check(model, "ph", x)
-    print(f"{identifier}: worst scaled |J − FD| = {worst:.3e}")
-    assert worst <= 1e-6
+    models = {"on": model_of(identifier, convention), "native": model_of(identifier, None)}
+    for model in models.values():
+        point(model, "tp", TP, phase, len(n), outputs)
+        for kind, spec in kinds.items():
+            point(model, kind, spec, phase, len(n), outputs)
+    for kind in kinds:
+        x = (*n, _spec_value(models["on"], kind, n, t_ref, pressure), pressure)
+        y = (*n, _spec_value(models["native"], kind, n, t_ref, pressure), pressure)
+        native = models["native"].evaluate(kind, y).values
+        worst = _difference_check(models["on"], kind, x, native)
+        print(f"{identifier} {kind}: worst e_ij = {worst:.3e}")
+        assert worst <= 1e-6, (kind, worst)
 
 
 def test_one_block_per_method_block_diagonal() -> None:
