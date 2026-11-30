@@ -36,6 +36,7 @@ from typing import Any
 
 import pytest
 from conftest import REPO_ROOT
+from f1_harness import v2_manifest
 
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.model_signatures import MODEL_BASES
@@ -115,7 +116,7 @@ def _extension(kind: str, identifier: str, **fields: Any) -> dict[str, Any]:
         "pip_extra": None,
         "data_rights": None,
         "implementation": {"modules": [], "factory": None},
-        "payload": {},
+        "payload": v2_manifest() if kind == "unit_model" else {},
     }
     document.update(fields)
     return document
@@ -239,7 +240,6 @@ def test_e_f1_2_an_extension_unit_requiring_legacy_is_quarantined() -> None:
         "unit_model",
         "acme.unit",
         requires=[["conn:nTP-v1"], ["legacy:pr-c1-v1"]],
-        payload={"bindable": True},
     )
     built = _build(packages=[_package("acme", [unit])])
     (quarantine,) = built.quarantined

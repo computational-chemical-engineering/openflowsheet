@@ -229,6 +229,20 @@ def _payload_schema_problem(document: Mapping[str, Any], root: Path | None) -> s
     return None if found == named["sha256"] else "/payload/payload_schema/sha256"
 
 
+def _manifest_problem(document: Mapping[str, Any], legacy_form: bool) -> str | None:
+    """F6 decision WO1-4's switch (S18a-4): the `/payload` pointer of the first ADR 0065 D2
+    problem of a `unit_model` descriptor's v2 payload (`units_v2.manifest.manifest_problem`), or
+    `None`. A legacy-form descriptor (D6's table) keeps its legacy payload schema only. Checked
+    here, not in `descriptor_problem`, whose module is in the composed methods' implementation
+    sets (ADR 0060 D3), so their identity does not move. A schema-valid descriptor only."""
+    if document["kind"] != "unit_model" or legacy_form:
+        return None
+    from openflowsheet.units_v2.manifest import manifest_problem  # noqa: PLC0415
+
+    found = manifest_problem(document["payload"])
+    return None if found is None else "/payload" + found
+
+
 def _extension_invalid(entry_point: str, pointer: str) -> Coded:
     """D7's quarantine reason for an extension package whose problem is at `pointer`."""
     return Coded("extension_invalid", {"entry_point": entry_point, "pointer": pointer})
@@ -367,6 +381,8 @@ class Registry:
         pointer = (
             None if validated else descriptor_problem(document, legacy_form=source.legacy_form)
         )
+        if pointer is None and not validated:
+            pointer = _manifest_problem(document, source.legacy_form)
         if pointer is None and document["limitations"]:
             pointer = _limitation_problem(document, self._messages.core_codes())
         if pointer is None:
@@ -484,6 +500,8 @@ class Registry:
         for index, descriptor in enumerate(descriptors):
             where = f"/descriptors/{index}"
             found = descriptor_problem(descriptor)
+            if found is None:
+                found = _manifest_problem(descriptor, False)
             if found is None:
                 found = _payload_schema_problem(descriptor, package.import_root)
             if found is not None:
