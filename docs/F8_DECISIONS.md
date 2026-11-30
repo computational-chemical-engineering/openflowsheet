@@ -665,3 +665,67 @@ lines are left as each side has them). Logs `~/.cache/line06/f8-fr1/`.
   `codehealth arch`: 0 violations, 0 cycles. The one remaining FAIL is F8's debt over touched files, 19.30 -> 48.00
   (was 54.60 at `d3846b8d`; `run/replay.py` 7.3 -> 0.0, `replay_rules.py` 2.0, `replay_v2.py` 2.0, the rest is F8's
   `platform_refs.py` 23.0, `bundle_v2.py` 9.0 and others, untouched here).
+
+## F8-WO4 (the evidence report `run-evidence.json`, ADR 0067 D6, exit E-F8-7), 2026-11-30
+
+Brief `docs/briefs/LINE07-F8-WO4.md` (SL-12). Branch `wp/F8` from `wp/F4` at `c4b42cb6`. Files:
+`src/openflowsheet/run/evidence.py` (new), `run/bundle_v2.py`, `run/identity.py`,
+`schemas/run-evidence.schema.json`, `tests/f8_bundle_v2_support.py`, `tests/test_f8_bundle_v2.py`,
+`tests/test_f8_run_evidence.py` (new). Nothing in `material/` or `methods/` changed.
+
+**The call SL-18 makes.** `run_evidence(manifest, artifacts, snapshot, *, model, converged, records,
+optimality=SIMULATION)` returns the document; `write_bundle(..., evidence=<it>)` writes it. `converged` maps each
+state point id the run solved to its converged state `{variable: value}` (`T`, `P`): the brief's "converged point
+ids" carry no values, and a validity box is judged on values (DECISION F8-WO4-7). `records` is `StoreStack.record`.
+
+- **DECISION F8-WO4-1. A bound is reported by its value**, `{variable, bound: <number>}` (D6 says `{variable,
+  bound}`; Q9.R6 says `extrapolated(<component>, <entry>, <variable>)`). The box is closed (a state on a bound is
+  inside); `near_threshold` is |x − b| ≤ 1e-9·|b|, on either side, so a state just outside is both. Rows sorted by
+  (component, entry), bounds by (variable, bound). Alternative: `"lower"`/`"upper"`. Reversible in
+  `run/evidence.py::_bounds` and the schema's `bound`.
+- **DECISION F8-WO4-2. A (component, entry) read at several converged points is judged against all of them**, each
+  bound listed once (D6's row has no point member). The same (component, entry) from two record SHAs is refused
+  (`ValueError`); it cannot arise with one substream per component.
+- **DECISION F8-WO4-3 (test-only). A corpus case recorded as v2 by the factory has an empty validation class.** It
+  is a v1-path run: its providers read records through the legacy loaders, which have no F4 hook, and it has no
+  `MaterialModel`. `run_evidence(model=None)` means exactly that and refuses converged states. Tests pass a model.
+- **DECISION F8-WO4-4. "Mutating `run-evidence.json` leaves the replay verdict unchanged" is read on a bundle written
+  with a different report.** A byte edit in place leaves the recomputed `r0_sha256` unchanged (tested) but, like an
+  edit of any indexed artifact, fails `verify_bundle` (`tampered`), so replay is `NOT_RUN`; exempting the report from
+  the integrity index would be a new rule, not this WO's. Written through `write_bundle`, the different report gives
+  the recorded `structural_sha256`, `artifact_r0_sha256` and R0 hash, and replay `exact_replay`/`MATCH` with the
+  original's reasons and differences. `replay_v2` compares only the run's own artifacts (`V2_NAMES` now holds the
+  report's name).
+- **DECISION F8-WO4-5 (test-only). Q9.A4 and Q9.A7 read edited records through a SHA-substituting double of the F4
+  hook.** A composed delegate admits only the committed legacy records (ADR 0063 D2, `records_not_delegable`), so
+  no `MaterialModel` can be built on a record whose origin was flipped or whose fit origin was set. The double
+  returns the real model's `entries_read` with the edited record's SHA. Q9.A4's full-run form (one run per record,
+  certificates compared) needs a v2-compiled run: SL-18.
+- **DECISION F8-WO4-6. The schema's entry and extension-row members are filled in** (closed objects, D6's members;
+  the snapshot schema's enums for `origin`, `effective_status`, `evidence_class`, `stability`). Checked against D6,
+  the envelope matched; its items were open objects marked "Members: F8-WO4", which is the only change. Not a
+  silent edit: own commit `8e467dfd`.
+- **Note F8-WO4-8. Integrity and identity.** `verify_bundle` reports a v2 bundle without the report `missing` (D6:
+  every v2 run has one). `run.identity.R0_EXCLUDED` (the report, the snapshot, the records index) and
+  `R0_EXCLUDED_PREFIX` (`records/`) are dropped before `r0_projection` reads anything; none is a name it reads, so
+  no projection moves (F0 below).
+- **Observation for SL-18.** PR-C1 refuses a state outside its `ideal_gas_cp` box (`out_of_domain`), so with today's
+  delegates a converged state cannot be extrapolated for an entry whose box the provider enforces; the extrapolated
+  cases in the tests are constructed converged states. The writer judges whatever converged state it is given.
+
+### F8-WO4 gate numbers (SMM-TR09, logs `~/.cache/line07/wo4-*.log`)
+
+Commits `8e467dfd` (schema), `fbc04b42` (writer, wiring, tests), `1ffce7e8` (debt split, no behaviour change).
+- F0 (`scripts/corpus_identity.py --check`, in this worktree at `1ffce7e8`, no commit during the run): PASS, M1
+  50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (also PASS at `fbc04b42`). E-F8-10: v1 paths
+  untouched; `test_e_f8_10_*` green.
+- Battery once after the last change (`test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`, `test_f8_*`,
+  `tests/f4`): 2681 passed, 28 skipped, 0 failed (29 min). No served digest moved (surface suites green, no re-pin);
+  no catalogue code or registry descriptor added (I8: nothing to register).
+- `tests/test_f8_run_evidence.py`: 14 passed. Mutation controls (not committed): the near margin 1e-8 or 1e-10
+  fails the near-threshold test; an open box (`>=`) fails it; per-point keys fail 10 tests.
+- ruff check, ruff format --check (src, tests): clean; mypy on the three `run/` modules: clean. `codehealth arch`: 0
+  cycles, no violation in `run/`; `codehealth diff --base c4b42cb6`: no cycle, no layer violation; debt over touched
+  files 21.00 -> 25.00 (`bundle_v2.py` 9 -> 10, `evidence.py` 3; was 38.00 before `1ffce7e8`), informational in CI.
+- Left over: the real wiring (SL-18) and Q9.A4's full-run form; doc anchors into `run/identity.py` drifted by
+  10 lines (`codehealth docs` warning: S11-design.md:924, T08-build-first-spec.md:354, 00-core-inventory.md:678).
