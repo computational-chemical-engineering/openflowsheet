@@ -5,9 +5,11 @@ against the 50-digit `benchmarks/f5/fb04/reference.json` at S-2's tolerances (β
 bound, tolerance or verdict); E-F6-22 (an outlet ĥ outside the method's domain fails
 `stream_point_refused(S2)`); and one mutation per D-S6 check 1 to 5 and 7 that fails it.
 
-The policy is test-only (SL-18 registers the v2 policy): SYN-001's kind nominals with ĥ's
-c_ref·s_T and Ṡ's `heat_rate`/`temperature` (ruling F6-S1 §6 item 6), SL-15's row tolerances
-(absolute, relative 0), and D6's registered `energy_check`. Run with `-s` for the numbers.
+The policy is the route's registered one, `F6-compiled-v1` (`F6_COMPILED_V1`, SL-18a): SYN-001's
+kind nominals with ĥ's c_ref·s_T and Ṡ's `heat_rate`/`temperature` (ruling F6-S1 §6 item 6),
+SL-15's row tolerances (absolute, relative 0), and D6's registered `energy_check`. It replaced
+SL-17's test-only `F6-S3-fb04`, which differed from it in the id alone (F6 decision S18a-6). Run
+with `-s` for the numbers.
 """
 
 from __future__ import annotations
@@ -30,10 +32,12 @@ from compose_support import (  # type: ignore[import-not-found]  # noqa: E402
     water_with_formation,
 )
 
-from openflowsheet.application.v2_compiled_run import V2CompiledRun, run_v2_compiled
+from openflowsheet.application.v2_compiled_run import (
+    F6_COMPILED_V1,
+    V2CompiledRun,
+    run_v2_compiled,
+)
 from openflowsheet.material.scales import PolicyScalesError
-from openflowsheet.numerics.solve_record import EnergyCheckPolicy, SolvePolicy
-from openflowsheet.orchestrator.contract_dispatch import CONTRACT_V3
 from openflowsheet.run.identity import floats_in, r0_projection
 from openflowsheet.run.solution_state import inconsistencies_v2
 from openflowsheet.verify.phase_report import PhaseReport
@@ -46,32 +50,7 @@ REVISION: Final[dict[str, Any]] = json.loads(
 REF: Final[dict[str, Any]] = json.loads(
     (ROOT / "benchmarks/f5/fb04/reference.json").read_text(encoding="utf-8")
 )
-NOMINAL: Final = {
-    "molar_flow": 3.0,
-    "specific_enthalpy": 2.0e5,
-    "pressure": 1.0e5,
-    "temperature": 100.0,
-    "entropy_flow": 1.0e3,
-    "heat_rate": 1.0e5,
-    "power": 1.0e5,
-}
-ROW_TOLERANCE: Final = {
-    "molar_flow": 1e-9,
-    "pressure": 1e-6,
-    "temperature": 1e-9,
-    "entropy_flow": 1e-9,
-    "heat_rate": 1e-6,
-}
-POLICY: Final = SolvePolicy(
-    policy_id="F6-S3-fb04",
-    residual_tolerances={
-        kind: {"absolute": value, "relative": 0.0, "scale": NOMINAL[kind]}
-        for kind, value in ROW_TOLERANCE.items()
-    },
-    scales=NOMINAL,
-    phase_contract=CONTRACT_V3,
-    energy_check=EnergyCheckPolicy(capacity_ref=2.0e3, delta_T_ref=100.0),
-)
+POLICY: Final = F6_COMPILED_V1
 H_S2, P_S1, N_S2, WORK = "S2~h", "S1~P", "S2@mixed~n[H2O]", "turbine~W[work]"
 #: D-S6's eight checks by id prefix.
 CHECKS: Final = {
