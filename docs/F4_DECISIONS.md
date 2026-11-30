@@ -310,3 +310,26 @@ test_material_model,test_scales,test_entries_read}.py`).
   DECISION F2-S2; a root before F4 yields none). After: `tests/test_s19_w5_gate.py` 63 passed; `w5_identity.py sets
   --check` PASS (|R| 80, |F| 42, tiers 38/28/13/1, T-2a 27 unit hashes); F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85,
   M7 52/52, M8 105/105, M9 42/42). No registry byte moves (the script is not hashed into any record).
+
+## F4-WO2-6a (SL-18a2: the composed methods provide `conn:mat-v1`), 2026-11-30 (base c4b42cb6)
+
+Brief `docs/briefs/LINE07-SL-18a2.md` (main). Erratum to F4-WO2-6, from stop S18a-Q1 (`docs/F6_DECISIONS.md` on wp/F6).
+
+- **DECISION F4-WO2-6a.** Each of the four composed methods provides `conn:mat-v1` besides its `vocab:<item>:1`
+  tokens (`COMPOSED_CONNECTION` in `scripts/registry_builtin.py`; first in `provides`, as the legacy methods' `conn:`
+  token is). Reason (orchestrator ruling S18a-Q1, by the ADR text): ADR 0060 D5, "a method provides `conn:` tokens for
+  every definition it supports"; a composed method is written against `MaterialModel`, i.e. ADR 0062's `mat-v1`
+  definition (D7); E-F6-16 requires `std.turbine` with `composed.iapws95-v1` on `mat-v1` to admit. Not `conn:nTP-v1`:
+  that would admit the legacy units on composed methods and change existing verdicts. Reversible by: the
+  `COMPOSED_CONNECTION` line in `composed()`.
+- **Hash moves** (all by the committed generators, `registry_builtin.py --write`, `t07_schema_fixtures.py --write`):
+  `registry_sha256` `8b930a46226d02ee77ac105ecd54b16f665d5d1bb199c90d6dd181d18ec647b5` ->
+  `e0d20b1a75a4564abe31200071ce52c0e25b94fc714f78e8d8770f49198acccc`; `tables.sha256` `methods` line
+  `28b65b5fb22818f7e4367bc1e5265f101a7761f638df86767ed1375b02d53e27` ->
+  `96dbe86edbf13763338996371393eb42bdcd3754ff01ac0c511b7ae2a5cc4748`, the other four lines unchanged.
+  `descriptor_sha256`: `composed.coolprop-heos-v1` `0d7dbe40…` -> `90e6f088…`; `composed.iapws95-v1` `45d8a6f0…` ->
+  `f1b63c05…`; `composed.pr-c1-v1` `d5b45189…` -> `94f81cc5…`; `composed.wilson-ig-v2` `06b7cb9c…` -> `2fde46c4…`.
+  `self_sha256` of all four unchanged (no module in their implementation sets moved). The other 57 descriptors'
+  `descriptor_sha256` and `self_sha256` byte-equal (dump of all 61 before and after, diff only the four rows and the
+  registry digest). The four capability schema fixtures (`application_results/capability_{page,descriptor}`) carry
+  the composed descriptors and were regenerated (`t07_schema_fixtures.py` check then 0 differing).
