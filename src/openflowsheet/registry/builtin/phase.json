@@ -16,7 +16,7 @@
     ],
     "provides": [],
     "requires": [],
-    "status": "declared",
+    "status": "implemented",
     "title": "Discrete coordinate phase_set (phase set per state point)",
     "version": "1.0.0"
   }

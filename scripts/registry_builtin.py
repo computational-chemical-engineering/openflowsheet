@@ -64,8 +64,8 @@ until F2's close-out.
 `phase.json` holds ADR 0064's built-in discrete coordinates (D3: `phase_set`), read from
 `openflowsheet.orchestrator.contract_dispatch.DISCRETE_COORDINATES` (F5-S2a). The kind has no
 payload schema yet ("per ADR-F5", ADR 0060 D1), so the payload is empty and the descriptor
-`preview`; its modules are empty and its status `declared` until F5-S2b builds the controller
-that reads it.
+`preview`; its modules are empty and its status `implemented` since F5-S2b built the controller
+that reads it (`phase/contract.py`).
 
 `methods.json` holds ADR 0063 D2's four delegating v2 property methods (F4-WO2), read from
 `COMPOSED` below and each delegate's legacy descriptor. A method's factory is its legacy adapter
@@ -739,9 +739,9 @@ def material() -> list[dict[str, Any]]:
 
 # -- phase (ADR 0064) ------------------------------------------------------------------------
 
-#: F5-S2a: the status of ADR 0064's discrete coordinates until F5-S2b builds the controller that
-#: reads them (an evidence field, unhashed).
-PHASE_STATUS: Final = "declared"
+#: The status of ADR 0064's discrete coordinates (an evidence field, unhashed): `declared` at
+#: F5-S2a, `implemented` since F5-S2b built the controller that reads them (`phase/contract.py`).
+PHASE_STATUS: Final = "implemented"
 
 
 def phase() -> list[dict[str, Any]]:
