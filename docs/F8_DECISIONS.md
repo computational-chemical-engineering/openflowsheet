@@ -1417,3 +1417,16 @@ included. So the question is open, deferred by WO6b-4 to F4; a design-lane call.
   before (measured: without this, `T08-warm-v1` on `v2_compiled` gained `members: [initializer_chain]` and
   `test_e3_g9_*[T08-warm-v1]` failed). Alternative: name the differing members on every `v2_compiled` refusal
   (moves that registered detail). Reversible by dropping the `_v2_conditions` guard in `unapplied_on_route`.
+
+**G17 after FR2** (FB-04 direct `run_v2_compiled_session`, run_id `g17`, at e9413ae9; item 3 moved nothing):
+`model_version` FSR2-4dc08514026c@af8e16b7b571be4342502779116eda41da2e9987d1fb7e6895333afb0f738390;
+`structural_sha256` 44c3dc5fd1aacc43b4667ef09b10d750b154cf84bb66ed37362370dd422afb79;
+`artifact_r0_sha256` 71b6cdde1c519bce4bdf70bf292496e4cb5dbe6565dd39a165aa4df8e4a7e7a7;
+`state_sha256` [b77e8241d5f9713b58f222a6a005d53480f5d139c1e7a50709b35e35d2a8594c] (unchanged); `solution-state.json`
+93721a5d... and every unknown (`FB04_X_BASE`, `float.hex`) unchanged. Chain: structural 17496c93 (SL-19b) -> 1fca5b22
+(item 1, by R0) -> 44c3dc5f (item 2, by `model_version`), each step exactly decomposed in `tests/test_f8_v2_route.py`.
+
+**FR2 gate numbers (SMM-TR09, thread pins).** `run.sh fr2-e2e python scripts/slice_e2e.py`: `SUMMARY slice_e2e PASS
+8/8`. F0 PASS 9/9 (M1 50/50 ... M9 42/42). FR1 brief's test set: 4566 passed, 56 skipped, 0 failed (log
+`~/.cache/line07/fr2-battery.log`); the surface suites in it pass, so no served digest moved. ruff check and format
+clean (repo); mypy `src/openflowsheet` clean (426 files); `msg_catalogue.py check` PASS (479 entries).
