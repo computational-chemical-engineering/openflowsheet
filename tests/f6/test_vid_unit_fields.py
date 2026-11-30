@@ -2,10 +2,12 @@
 
 On 10^4 generated structures that mix every field of the table (connection fields, state-point
 fields, the unit-owned fields `Q[<port>]`, `W[<port>]`, `x`, `xi`, `r`, the control-volume fields
-`N`, `A`, `U`, `K` and the parameter fields `p`, `z`), with adversarial ids that include every
-field name, the test-only parser (`tests/f2/vid_parse.py`) inverts the rendering, no two
-structures render alike, every id holds one `~`, and no v2 id equals a legacy-form id of any
-structure. A two-substream holdup (`N` of one control volume on two substreams) is in every run.
+`N`, `A`, `U`, `K`, the parameter fields `p`, `z` and a specification's value `<S>~p`, ADR 0065
+D4 as amended by Amendment 6), with adversarial ids that include every field name, the test-only
+parser (`tests/f2/vid_parse.py`) inverts the rendering, no two structures render alike, every id
+holds one `~`, and no v2 id equals a legacy-form id of any structure. A two-substream holdup (`N`
+of one control volume on two substreams) and an instance and a specification sharing an id (`<U>~p`
+beside `<U>~p[<name>]`, `<U>~x[<name>]`) are in every run.
 E-F2-5's own test (`tests/test_f2_vid_layout.py`) runs unchanged beside this one.
 """
 
@@ -50,6 +52,8 @@ def _random_vid(rng: random.Random) -> VariableId:
     if draw < 1 / 3:
         return _random_f2_vid(rng)
     owner = _owner(rng)
+    if draw < 0.4:  # a specification's value: `p` without index, owned by the specification id
+        return VariableId((_uid(rng),), "p")
     if draw < 2 / 3:  # unit-owned or parameter field: one index, no point, no substream
         return VariableId(owner, rng.choice((*UNIT_FIELDS, *PARAMETER_FIELDS)), (_uid(rng),))
     field = rng.choice(VOLUME_FIELDS)
@@ -76,6 +80,16 @@ def _two_substream_holdup(rng: random.Random) -> tuple[VariableId, VariableId]:
     )
 
 
+def _shared_owner(rng: random.Random) -> tuple[VariableId, ...]:
+    """An instance and a specification with one id (revision ids are unique per kind only)."""
+    shared, name = _uid(rng), _uid(rng)
+    return (
+        VariableId((shared,), "p"),
+        VariableId((shared,), "p", (name,)),
+        VariableId((shared,), "x", (name,)),
+    )
+
+
 def test_e_f2_5_extended_unit_owned_ids_render_injectively_and_parse_back() -> None:
     """[gen] 10^4 structures over the whole field table, plus a two-substream holdup per 100."""
     rng = random.Random(6504)
@@ -86,6 +100,7 @@ def test_e_f2_5_extended_unit_owned_ids_render_injectively_and_parse_back() -> N
         batch = [_random_vid(rng)]
         if step % 100 == 0:
             batch.extend(_two_substream_holdup(rng))
+            batch.extend(_shared_owner(rng))
         for vid in batch:
             text = vid.render()
             assert parse_vid(text) == vid, text
@@ -101,6 +116,7 @@ def test_e_f2_5_extended_unit_owned_ids_render_injectively_and_parse_back() -> N
     for field in VOLUME_FIELDS:
         assert fields.get(field + "*", 0) > 200, field  # control-volume fields
     assert fields.get("Q*", 0) > 100  # a connection's `Q` beside the unit's `Q[<port>]`
+    assert fields.get("p*", 0) > 200  # a specification's `<S>~p` beside a unit's `p[<name>]`
     assert not set(seen) & legacy
 
 
@@ -122,6 +138,7 @@ def test_e_f2_5_extended_unit_owned_ids_render_injectively_and_parse_back() -> N
         (VariableId(("D1",), "K", ("wall_energy",), None, "drum"), "D1#drum~K[wall_energy]"),
         (VariableId(("U1",), "p", ("eta",)), "U1~p[eta]"),
         (VariableId(("C1",), "z", ("regime",)), "C1~z[regime]"),
+        (VariableId(("feed_n",), "p"), "feed_n~p"),  # a specification's value (Amendment 6)
         (VariableId(("E1",), "Q"), "E1~Q"),  # a connection's `Q` is unchanged
     ],
 )
@@ -139,6 +156,10 @@ def test_d4_examples_render_and_parse(vid: VariableId, text: str) -> None:
         "U1@s~xi[r]",  # unit-owned fields are never on a substream
         "U1@s~p[eta]",
         "U1#pt~p[eta]",  # a parameter id has no point
+        "U1~p[a][b]",  # `p` takes one index (a unit's) or none (a specification's)
+        "S1@s~p",
+        "S1#pt~p",
+        "C1~z",  # `z` keeps its one index
         "U1#pt~x[a]",
         "D1#drum~N[water]",  # `N` is on a substream, as a connection's `n`
         "D1@s#drum~N",  # and indexed

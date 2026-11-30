@@ -27,7 +27,9 @@ attribute holdup, indexed and on a substream exactly as a connection's `n` and `
 holdup; no index) and `K[<holdup kind id>]` (non-material holdup); a control volume takes no
 phase. **Parameter ids** of v2-compiled problems use the same grammar: `p[<name>]` (a unit
 parameter) and `z[<name>]` (a discrete state held as a pinned input), one index, no point, no
-substream. The field and the number of indices tell a connection's `Q` from a unit's `Q[<port>]`,
+substream; `p` without an index is a specification's value, owned by the specification id
+(`<S>~p`, ADR 0065 D4 as amended by Amendment 6). The field and the number of indices tell a
+connection's `Q` from a unit's `Q[<port>]`, and a specification's `p` from a unit's `p[<name>]`,
 so the rendering stays injective.
 
 Production code renders only; ids stay opaque (R-019). `tests/f2/vid_parse.py` is the test-only
@@ -84,6 +86,8 @@ _VOLUME_SHAPE: Final = {
 }
 #: A unit-owned or parameter field off any point: one index, no substream.
 _OWNED_SHAPE: Final = (False, 1, 1)
+#: `p` also without an index: a specification's value (ADR 0065 D4, Amendment 6).
+_SPECIFICATION_VALUE_SHAPE: Final = (False, 0, 1)
 
 
 def _shape_problem(
@@ -152,7 +156,8 @@ class VariableId:
 
     def _check_off_point(self) -> None:
         """A connection field, or (ADR 0065 D4) a unit-owned or parameter field: a connection's
-        `Q` and `W` take no index, a unit's one."""
+        `Q` and `W` take no index, a unit's one; `p` takes one (a unit's) or none (a
+        specification's)."""
         problems = []
         if self.field in CONNECTION_FIELDS:
             shape = _CONNECTION_SHAPE[self.field]
@@ -160,10 +165,9 @@ class VariableId:
                 _shape_problem("connection", self.field, shape, self.substream, len(self.index))
             )
         if self.field in UNIT_FIELDS or self.field in PARAMETER_FIELDS:
+            shape = _SPECIFICATION_VALUE_SHAPE if self.field == "p" else _OWNED_SHAPE
             problems.append(
-                _shape_problem(
-                    "unit-owned", self.field, _OWNED_SHAPE, self.substream, len(self.index)
-                )
+                _shape_problem("unit-owned", self.field, shape, self.substream, len(self.index))
             )
         if not problems:
             raise ValueError(f"{self.field!r} is not a connection, unit-owned or parameter field")

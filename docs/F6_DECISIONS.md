@@ -276,3 +276,65 @@ E-F6-17, review table row, Amendment 6 section); the ADR stays Proposed.
 - **Specification rows ruled (R4).** A `fixed` specification `S` with a `value` and a `{variable: <vid>}` target
   gives parameter `<S>~p` (field `p` without index, owner `S`, value in SI) and row `<S>#spec`: x[<vid>] - `<S>~p`,
   after every unit row and parameter, in `specifications` order; refusals per ruling §3 R4. Built in SL-15a (WO R4).
+
+## F6-S15a (SL-15a: point `inputs` R3, specification rows R4), 2026-11-30 (base 9577854d)
+
+Commits: Amendment 6 and DECISION entries above (87363e91); R1 point inputs (9a72cd64); R4 specifications (this
+section's commit).
+- **DECISION S15a-1. `inputs` is not in the declaration document** (`UnitDeclaration.as_document` unchanged): the
+  declaration's `model` carries the descriptor's `descriptor_sha256`, which covers the manifest and so its `inputs`;
+  the probes' declaration SHAs do not move. Alternative: an `inputs` member per point (moves every declaration SHA).
+- **DECISION S15a-2. The compiler checks a `{variable}` source's kind too** (`OwnedVariable.quantity_kind` against the
+  spec entry's), refused with the slot check's code `state_point_spec:<q>/<k>`; a `{variable}` source the
+  contribution does not own is a `ValueError` (the unit broke its contract, as `_checked`). D2's rules
+  (`units_v2.manifest._point_inputs`) refuse both at registration first.
+- **DECISION S15a-3. `derived:<id>` names the target's `derived` member** (the derived quantity's id), as
+  `specification-v2.schema.json`'s description spells `construct_unavailable(derived:<id>, F4)`.
+- **DECISION S15a-4. `specification_conflict` params `{specification: <later>, conflicts_with: <earlier>}`.** The
+  catalogue entry has no `args` (`complete: false`); it is left unchanged (no catalogue digest move). QUESTION for
+  the design lane: R4's "catalogued args, naming both" may mean the entry gains `args: [specification,
+  conflicts_with]` (a catalogue move, I8); default: unchanged.
+- **DECISION S15a-5. `SpecificationRow` has a fifth field `dimension`** (ADR 0001 D1.2's vector of the kind, from
+  `openflowsheet.units.KINDS`, set by `binding`), because a `RowSpecV2` needs one and importing `openflowsheet.units`
+  into `units_v2/compile.py` would add it to `COMPILER_MODULES`' import closure (F-5). Alternative: the ruled four
+  fields and `units` in the closure. Reversible: drop the field and import `KINDS` in the compiler.
+- **DECISION S15a-6. Reader call:** `convert_input_value(S, value, unit, kind, kind, "", None, {})`. With no component,
+  ADR 0016's `component`-class rows (`mol/h`, `kmol/h`) and every mass row are refused
+  `specification_unit_unsupported(<S>)` on a `{variable}` amount; only rows without a target class (kPa, degC, ...)
+  convert. QUESTION for the design lane: admit the scale rows for `{variable}` amounts (R4 names only the
+  molecular-weight case)? Default: refused (no wrong number, a typed refusal).
+- **DECISION S15a-7.** An overflow in the reader is `specification_value_unsupported(<S>)` (`convert_specification`'s
+  code). A fixed specification without `value` cannot reach the binding (schema: value xor bounds); `bounds` is
+  refused first.
+- **DECISION S15a-8.** `admit` now carries the specification refusals, so `legacy_only`'s v1-form `t_legacy` is
+  refused `construct_unavailable(specification_target:legacy, F6-WO6)`; `tests/f6/test_binding.py`'s two expected
+  lists gain that line (R4, not a relaxed check).
+
+Gates (measured 2026-11-30; G1 and G4 on a **minimal probe revision**: `legacy_only` with four `{variable}`
+specifications on the probe heater's connections `S1`, `S2` and owned `U1~x[q]`, until SL-15 builds FB-04's units):
+- **G3 (a)** seven invalid fixtures for the `inputs` rules (two schema: three entries, an open source object; five D2
+  rules: rows point without inputs, port not a material port of the side, port quantity `s`, variable undeclared,
+  variable kind), each refused `extension_invalid` at its pointer; the flash fixture now declares
+  `inputs: [{variable: h_drum}, {port: vapor}]`. `tests/f6/test_manifest_v2.py` 40 passed.
+- **G3 (g)** (h, molar) from an `h_mass` port's `h` slot: `construct_unavailable(state_point_spec:h/molar, F6-WO5)`,
+  explicit `{port}` and omitted default alike (`tests/f6/test_point_inputs.py`, 5 passed).
+- **R1 identity.** The three probe problems (plain, raw-read, form) before (87363e91) and after: every variable,
+  equation and parameter id, every block input and the structure document apart from `sources` are equal; only the
+  `compiler` source moves, `8046a427...` -> `1fc871ca1c977dd0...` (v2-only, unreleased).
+- **G4** rows `n_feed#spec` ... after `U1.pressure`, parameters `n_feed~p` = 100.0 ... after `U1~p[dp]`,
+  `p_feed~p` = 3.0e6 from 3000 kPa; Newton on the square probe: n = 100.0 exactly (|n - 100| = 0). Value 100 -> 120:
+  `model_version` `FSR2-624d061f8017@eaa598ef...` unchanged, `constants_sha256` `2c7a96843c5c` -> `01fde79d6287`.
+  One test per R4 refusal code (role, bounds, derived, energy, signal, legacy, unit, value; target unknown, kind
+  mismatch, conflict), all catalogued. vid: `<S>~p` round-trips as (owner S, field p, no index); E-F2-5 extended:
+  9718 distinct of 10^4 plus 300 shared-owner triples, `p*` 771, no legacy collision (`test_vid_unit_fields.py`).
+- **G1** `configuration_sha256`, `model_version`, `constants_sha256` equal under (i) tolerance `{1e-6, 1e-8, scale
+  50}` and (ii) `p_feed` 3000 kPa -> 3.0e6 Pa (reader double 3.0e6 asserted first); `configuration_sha256` equal under
+  (iii) `dp` 10 kPa -> 1.0e4 Pa (reader double asserted); it differs under (iv) kind and target, (v) role, (vi) id.
+- Served digest: `tests/test_t08_w2_surface_digest.py` 17 passed with the schema edit (D_15 holds; the manifest-v2
+  schema is not in the served list's digest). Registry and catalogue digests unchanged (no catalogue edit).
+- Battery after the last change (log `~/.cache/line07/f6-s15a-battery.log`): F0 PASS (M1 50/50, M2-M5 61/61, M6
+  85/85, M7 52/52, M8 105/105, M9 42/42); surface suites 2395 passed, 28 skipped; `tests/f2 f4 f5 f6`, `test_f1_*`,
+  `test_f2_*`, `test_msg_*`, `test_doc_pages*`, `test_x01*`, `test_s19_w5_identity*` 1363 passed, 3 xfailed;
+  `tests/f6/test_compile.py`'s 336 probe entries bitwise unchanged; `registry_builtin --check` clean (registry_sha256
+  `b9f860fa...` held), `msg_catalogue check` rc 0, `doc_pages --check` and `coverage_matrix --check` clean; ruff,
+  ruff format --check, mypy clean on the touched source files.

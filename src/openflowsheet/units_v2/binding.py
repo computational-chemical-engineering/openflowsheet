@@ -19,6 +19,20 @@ the registry does not hold is F2's to refuse (`validation_context` has no facts 
 Per side (D5), the method is the revision's default and the definition the template of each
 connection on the side's ports (`nTP-v1`, or `mat-v1` for a revision-local definition); a side
 whose connections use two templates is admitted once per template.
+
+`specification_rows(revision)` resolves the revision's specifications (ADR 0065 D4, Amendment 6;
+ruling R4 of `docs/derivations/F6-S1-rulings.md`): a `fixed` specification with a `value` and a
+`{variable: <vid>}` target becomes a `SpecificationRow` with its value in SI by ADR 0016 D5's
+reader (`unit-conversion-v2`, no component: a `{variable}` target names none and its id is never
+parsed). Every other form is refused, and `admit` carries those refusals: a role other than
+`fixed` `specification_role_unsupported(<S>)`; `bounds`
+`construct_unavailable(specification_bounds:<S>, F7)`; a `{derived}` target
+`construct_unavailable(derived:<derived id>, F6-WO5)`; `{energy}`, `{signal}`
+`construct_unavailable(energy:<c> | signal:<c>, F6-WO7)`; v1's target form
+`construct_unavailable(specification_target:legacy, F6-WO6)`; a unit the reader refuses (one
+needing a molecular weight, or a component, included) `specification_unit_unsupported(<S>)`, a
+value it refuses (an overflow) `specification_value_unsupported(<S>)`. The compiler checks the
+target against the problem (`units_v2.compile`).
 """
 
 from __future__ import annotations
@@ -29,15 +43,17 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
 from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
+from openflowsheet.units_v2.types import SpecificationRow
 
 if TYPE_CHECKING:
     from openflowsheet.registry import Registry
     from openflowsheet.registry.descriptor import Registered
     from openflowsheet.revision_v2 import ModelFacts, RevisionV2, ValidationContext
 
-__all__ = ["admit", "v2_units", "validation_context"]
+__all__ = ["admit", "specification_rows", "v2_units", "validation_context"]
 
 #: The definition templates a non-material port accepts (ADR 0062 D3).
 _NON_MATERIAL: Final[Mapping[str, frozenset[str]]] = {
@@ -115,6 +131,58 @@ def _unbuilt(document: Mapping[str, Any]) -> list[Coded]:
     return found
 
 
+def _specification(spec: Mapping[str, Any]) -> SpecificationRow | list[Coded]:
+    """One specification resolved, or its refusals (module docstring)."""
+    sid = spec["id"]
+    target = spec["target"]
+    found = []
+    if spec["role"] != "fixed":
+        found.append(Coded("specification_role_unsupported", {"specification": sid}))
+    if "bounds" in spec:
+        found.append(_unavailable(f"specification_bounds:{sid}", "F7"))
+    if "derived" in target:
+        found.append(_unavailable(f"derived:{target['derived']}", "F6-WO5"))
+    elif "energy" in target or "signal" in target:
+        form = "energy" if "energy" in target else "signal"
+        found.append(_unavailable(f"{form}:{target[form]}", "F6-WO7"))
+    elif "variable" not in target:
+        found.append(_unavailable("specification_target:legacy", "F6-WO6"))
+    if found:
+        return found  # the schema gives every other specification a `value` (value xor bounds)
+    kind = spec["kind"]  # a registered kind (the schema): it has an SI unit and a dimension
+    try:
+        value, _ = convert_input_value(
+            sid,
+            spec["value"],
+            spec["unit"],
+            kind,
+            kind,
+            "",
+            None,
+            {},
+        )
+    except UnitConversionError as error:
+        code = "value" if error.reason == "value" else "unit"
+        return [Coded(f"specification_{code}_unsupported", {"specification": sid})]
+    return SpecificationRow(sid, target["variable"], kind, float(value), tuple(KINDS[kind]))
+
+
+def specification_rows(
+    revision: RevisionV2,
+) -> tuple[tuple[SpecificationRow, ...], tuple[Coded, ...]]:
+    """The revision's specifications as `SpecificationRow`s, in `specifications` order, and the
+    refusals of those that are not lowered yet (module docstring)."""
+    rows: list[SpecificationRow] = []
+    refusals: list[Coded] = []
+    for spec in revision.document["specifications"]:
+        found = _specification(spec)
+        if isinstance(found, SpecificationRow):
+            rows.append(found)
+        else:
+            refusals.extend(found)
+    return tuple(rows), tuple(refusals)
+
+
 def _method(document: Mapping[str, Any], registry: Registry) -> Registered | None:
     methods = document["property_methods"]
     if methods["overrides"] or not isinstance(methods["default"], str):
@@ -173,6 +241,7 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     document = revision.document
     units = v2_units(found_registry)
     refusals = _unbuilt(document)
+    refusals.extend(specification_rows(revision)[1])
     method = _method(document, found_registry)
     for instance in document["instances"]:
         model = instance["model"]

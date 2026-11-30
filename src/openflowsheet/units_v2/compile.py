@@ -13,7 +13,9 @@ Ids (DECISION F6-S1-1): a compiled row is `<instance>.<row>` (a row id is in the
 alphabet, which holds no `.`, so the last `.` splits it), its origin `<model id>#<row>`; a point
 is `<instance>#<point>` (D4's `#point` slot). Variables are the connections' slots in the given
 connection order, then each instance's owned variables; parameters each instance's in declaration
-order. A point's spec entries come from its `inputs` (D2, Amendment 6): a `{port}` source's slot or
+order; then each specification's row `<S>#spec` (target - `<S>~p`, origin
+`specification#variable`, no raw read) and parameter `<S>~p`, in the given order (D4, Amendment
+6). A point's spec entries come from its `inputs` (D2, Amendment 6): a `{port}` source's slot or
 a `{variable}` source's owned `<instance>~x[<name>]`; omitted, the amounts port's slots.
 
 Refused typed (`CompileRefusedError`, I4), each with the work order that builds it:
@@ -23,7 +25,10 @@ carries more than one connection or more than one substream, whose spec quantity
 its `{port}` input's connection, or whose input's quantity kind is not the spec entry's
 (`state_point_spec:<q>/<k>`; all `state_point_*`, F6-WO5); a point the material model refuses (its
 code);
-`inactive_phase_read(<row>, <phase>)` (D6). Expression and template sources are refused by
+`inactive_phase_read(<row>, <phase>)` (D6); a specification whose target is not a variable of
+the problem (`specification_target_unknown`), whose kind is not the variable's
+(`quantity_kind_mismatch`), or that pins a variable a former one pins (`specification_conflict`,
+naming both). Expression and template sources are refused by
 `units_v2.binding` before a compile.
 """
 
@@ -62,6 +67,7 @@ from openflowsheet.units_v2.points import (
 from openflowsheet.units_v2.types import (
     PointInput,
     RowSpecV2,
+    SpecificationRow,
     StatePointRequest,
     UnitBinding,
     UnitDeclaration,
@@ -77,6 +83,8 @@ __all__ = [
     "compile_units",
     "point_id",
     "row_id",
+    "specification_row_id",
+    "specification_value_id",
 ]
 
 #: The work order that builds what the point binding here refuses (the `std.*` seed's points).
@@ -270,6 +278,51 @@ def _lowered(build: RowBuilder, points: Mapping[str, BoundPoint]) -> RowBuilder:
     return lowered
 
 
+def specification_value_id(specification: str) -> str:
+    """D4 (Amendment 6): a specification's value, `<S>~p` (`p` without an index)."""
+    return VariableId((specification,), "p").render()
+
+
+def specification_row_id(specification: str) -> str:
+    """D4 (Amendment 6): a specification's row, `<S>#spec`."""
+    return f"{specification}#spec"
+
+
+def _specification_row(row: SpecificationRow) -> RowSpecV2:
+    target, value = row.target, specification_value_id(row.id)
+
+    def pinned(x, o, p, a):  # type: ignore[no-untyped-def]
+        return x[target] - p[value]
+
+    equation = EquationSpec(
+        specification_row_id(row.id), pinned, "algebraic", origin="specification#variable"
+    )
+    return RowSpecV2(equation, row.kind, row.dimension)
+
+
+def _specification_refusals(
+    specifications: Sequence[SpecificationRow], kinds: Mapping[str, str]
+) -> list[Coded]:
+    """A target that is not a variable of the problem, of another kind, or pinned twice."""
+    found: list[Coded] = []
+    pinned: dict[str, str] = {}
+    for row in specifications:
+        if row.target not in kinds:
+            found.append(Coded("specification_target_unknown", {"specification": row.id}))
+        elif kinds[row.target] != row.kind:
+            found.append(Coded("quantity_kind_mismatch", {"specification": row.id}))
+        elif row.target in pinned:
+            found.append(
+                Coded(
+                    "specification_conflict",
+                    {"specification": row.id, "conflicts_with": pinned[row.target]},
+                )
+            )
+        else:
+            pinned[row.target] = row.id
+    return found
+
+
 def _checked(decl: UnitDeclaration, rows: Sequence[RowSpecV2], owned: Sequence[str]) -> None:
     given = [row.equation.equation_id for row in rows]
     if sorted(given) != sorted(decl.rows) or len(set(given)) != len(given):
@@ -289,11 +342,15 @@ def compile_units(
     configuration_sha256: str,
     data_lock_sha256: str,
     state: Mapping[str, float] | None = None,
+    specifications: Sequence[SpecificationRow] = (),
 ) -> CompiledUnitsV2:
     """Compile `units` at `opening` (by compiled point id) into one `ProblemSpec` (module
     docstring). `connections` are the problem's material connections in variable order; `state`
-    (by variable id) is the opening's state, read only by port-triggered zero-flow forms."""
+    (by variable id) is the opening's state, read only by port-triggered zero-flow forms;
+    `specifications` (`units_v2.binding.specification_rows`, in the revision's order) are
+    lowered after every unit's rows and parameters."""
     variable_ids = [c.variable_id(slot) for c in connections for slot in c.slots]
+    kinds = {c.variable_id(slot): slot.quantity_kind for c in connections for slot in c.slots}
     declarations: list[UnitDeclaration] = []
     equations: list[EquationSpec] = []
     rows: dict[str, RowSpecV2] = {}
@@ -340,6 +397,7 @@ def compile_units(
             zero_flow.coordinate_values(instance, contribution.forms, port_amounts, inactive)
         )
         variable_ids.extend(v.vid for v in contribution.owned_variables)
+        kinds.update((v.vid, v.quantity_kind) for v in contribution.owned_variables)
         for pid, value in contribution.parameters:
             parameter_ids.append(pid)
             parameters[pid] = value
@@ -370,6 +428,13 @@ def compile_units(
         )
         refusals.extend(opening_refusals(recorded, inactive))
     refusals.extend(zero_flow.present_refusals(values))
+    refusals.extend(_specification_refusals(specifications, kinds))
+    for specification in specifications:
+        lowered = _specification_row(specification)
+        rows[lowered.equation.equation_id] = lowered
+        equations.append(lowered.equation)
+        parameter_ids.append(specification_value_id(specification.id))
+        parameters[specification_value_id(specification.id)] = specification.value
     if refusals:
         raise CompileRefusedError(refusals)
 

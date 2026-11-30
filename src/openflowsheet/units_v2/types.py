@@ -36,6 +36,7 @@ __all__ = [
     "PointInput",
     "RawRead",
     "RowSpecV2",
+    "SpecificationRow",
     "StatePointRequest",
     "UnitBinding",
     "UnitDeclaration",
@@ -219,6 +220,20 @@ class OwnedVariable:
     vid: str
     quantity_kind: str
     role: str
+
+
+@dataclass(frozen=True)
+class SpecificationRow:
+    """A `fixed` specification with a `{variable}` target, resolved (D4, Amendment 6): its id,
+    the target's variable id, its quantity kind and its value in SI (ADR 0016 D5's reader), and
+    the kind's dimension (ADR 0001 D1.2's exponent vector, for the row's `RowSpecV2`). The
+    compiler lowers it to the parameter `<id>~p` and the row `<id>#spec`: target - `<id>~p`."""
+
+    id: str
+    target: str
+    kind: str
+    value: float
+    dimension: tuple[int, ...]
 
 
 @dataclass(frozen=True)
