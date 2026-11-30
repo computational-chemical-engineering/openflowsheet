@@ -2099,6 +2099,36 @@ entries:
     see_also: [revision_unsupported]
     examples:
       - params: {construct: property_methods, foundation: F4}
+  # F4-WO2 (ADR 0063 D2, D3; "New catalogue codes"): `methods/compose.py`.
+  - code: records_not_delegable
+    family: refusal
+    kind: input
+    complete: true
+    title: A delegating property method cannot read exactly the locked data
+    args: [method, substream]
+    params:
+      method: {type: text, label: property method}
+      substream: {type: text, label: substream}
+    summary: "The property method {method!raw} cannot be composed on substream {substream!raw}: its legacy provider would not read exactly the records locked for it."
+    why: "A delegating method calls a legacy provider unchanged, and that provider reads its own data file. It is admitted only when the substream's locked records are exactly what the provider reads: one legacy file's indexed records in file order, the one record of a fluid file, or the one record carrying the compound's InChIKey. An edited record, a subset, another order or an extra parameter set would make the results describe data the lock does not name."
+    action: "Lock the records the method delegates to unchanged (in their file order), or choose a method that reads the records you locked."
+    examples:
+      - params: {method: composed.pr-c1-v1, substream: mixed}
+  - code: source_conflict
+    family: refusal
+    kind: input
+    complete: true
+    title: Two property sources provide one quantity
+    args: [item, a, b]
+    params:
+      item: {type: text, label: vocabulary item}
+      a: {type: text, label: first source}
+      b: {type: text, label: second source}
+    summary: "Both {a!raw} and {b!raw} provide {item!raw}, and the method set does not say which to use."
+    why: "Each quantity a method set needs is taken from exactly one source: the thermodynamic method first, then the property sources in the order listed. When two of them provide the same quantity, choosing one silently would make the result depend on the order of a list."
+    action: "Add an assignment of {item!raw} to one of the two sources in the method set, or remove one source."
+    examples:
+      - params: {item: h, a: composed.pr-c1-v1, b: test.enthalpy-source}
   - code: quantity_kind_mismatch
     family: refusal
     kind: input

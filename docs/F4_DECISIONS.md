@@ -71,3 +71,17 @@ descriptors, `registry/builtin/methods.json`), 7fed783d (tests), 4c13eac1 (wheel
   register the new one: `test_f1_builtin_identity.py` (the table set, `prevalidated`),
   `test_f1_legacy_builtins.py` (61 in 5; the composed ids beside the legacy part),
   `test_f1_discovery.py` (a composed method's factory is its adapter's `DELEGATE`).
+- **F4-WO2-7 reversed (same work order):** E-F1-10 and E-F3-11 require every code a source file
+  raises to have a complete catalogue entry, so `records_not_delegable` and `source_conflict` are
+  catalogued now (`messages/catalogue/refusals.yaml`, beside `construct_unavailable`). Catalogue
+  digest `430780d5bb11d8801710034af6df5b689b00c2cf717a9d13ea07a1ce202607ce` ->
+  `8708044781f727f312194e4b3d454a8a179b92e23490987422671583cb0e0d60`.
+- G20 (`tests/test_t07_global_state.py`): `compose.py` holds no module cache (the legacy index is
+  read per composition), so no allowlist entry. That edit moves the four composed methods'
+  `self_sha256`: `registry_sha256` `faa8bdca…` -> `bd1784655943608b017f7c37e03b68052da809ed7f95397092a90a41ed763283`
+  (the WO2 end state; from `1b7db34e…` at WO1).
+- **I8, application-result fixtures:** `scripts/t07_schema_fixtures.py --write` regenerates six
+  (R-015, real responses): two `message_entry` (the catalogue digest) and four
+  `capability_page`/`capability_descriptor` fixtures, whose "first property method" is now
+  `composed.coolprop-heos-v1` (registry order sorts `composed.*` first) instead of
+  `coolprop-heos-v1`. Served tool-list digests: unchanged.

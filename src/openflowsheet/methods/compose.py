@@ -46,7 +46,6 @@ import importlib
 import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from functools import cache
 from importlib.resources import files
 from typing import TYPE_CHECKING, Any, Final, Literal
 
@@ -262,9 +261,9 @@ def _factory(method: Registered) -> Delegate:
     return resolved
 
 
-@cache
 def _legacy_files() -> Mapping[str, tuple[Mapping[str, Any], ...]]:
-    """The committed legacy index's records by file path, in index order."""
+    """The committed legacy index's records by file path, in index order (read each call: a
+    composition holds no state between calls)."""
     text = files("openflowsheet.records").joinpath("legacy_index.json").read_text(encoding="utf-8")
     index: Mapping[str, Any] = json.loads(text)
     return {entry["path"]: tuple(entry["records"]) for entry in index["files"]}
