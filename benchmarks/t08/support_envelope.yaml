@@ -904,7 +904,9 @@ limitations:
       each with its attribution in NOTICE (ADR 0052), and since 0.3.0 Wilson's records
       `benchmarks/s10/records.yaml` and the Kurihara 1993 Table II points
       `benchmarks/s10/vle/kurihara1993_binaries.csv`, with their attribution in NOTICE (V03 spec
-      §9.1, R-880), and nothing else; every ComponentRecord is
+      §9.1, R-880), and since LINE07-SL-19b the IAPWS-95 basis's water record
+      `benchmarks/s05/components.yaml`, with IAPWS's attribution in NOTICE, and nothing else; every
+      ComponentRecord is
       synthetic (SYN-001) or one of M01's five real C1 records, each with its identifiers, rights, per-parameter provenance and
       retrieval equality (M01 spec §3.5, R-158).
     evidence:
