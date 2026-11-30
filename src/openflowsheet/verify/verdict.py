@@ -46,6 +46,7 @@ from openflowsheet.verify.checks import (
     specification_checks,
 )
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
+from openflowsheet.verify.phase_report import PhaseReport
 
 #: §5.4. The registered default: the tolerance table by quantity kind. A supplied policy is an
 #: input with a hash, never something the verifier or the solver may adjust on its own.
@@ -314,9 +315,12 @@ class SolutionCertificate:
     numerical_policy_id: str = CURRENT_POLICY_ID
     #: ADR 0005 D7 (T03 §8.2): the solve's root fingerprint; `None` without a converged target.
     root_fingerprint: Mapping[str, Any] | None = None
+    #: ADR 0064 D7 (LINE07-slice SL-14): the discovered points' phase sets and stability claims;
+    #: `None`, and then absent from the document and from R0, for every run without one.
+    phase_report: PhaseReport | None = None
 
     def as_document(self) -> dict[str, Any]:
-        return {
+        document: dict[str, Any] = {
             "certificate_id": self.certificate_id,
             "model_version": self.model_version,
             "constants_sha256": self.constants_sha256,
@@ -344,6 +348,9 @@ class SolutionCertificate:
             "statements": list(self.statements),
             "numerical_policy_id": self.numerical_policy_id,
         }
+        if self.phase_report is not None:
+            document["phase_report"] = self.phase_report.as_document()
+        return document
 
 
 @dataclass(frozen=True)
