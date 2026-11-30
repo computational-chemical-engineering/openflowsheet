@@ -3146,6 +3146,28 @@ The value at /entries/1 has a quantity kind that is not registered, or a unit th
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#record_unit_invalid
 ```
 
+<a id="records_not_delegable"></a>
+
+## `records_not_delegable`: A delegating property method cannot read exactly the locked data
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The property method &lt;method&gt; cannot be composed on substream &lt;substream&gt;: its legacy provider would not read exactly the records locked for it.
+- **Why:** A delegating method calls a legacy provider unchanged, and that provider reads its own data file. It is admitted only when the substream's locked records are exactly what the provider reads: one legacy file's indexed records in file order, the one record of a fluid file, or the one record carrying the compound's InChIKey. An edited record, a subset, another order or an extra parameter set would make the results describe data the lock does not name.
+- **Do:** Lock the records the method delegates to unchanged (in their file order), or choose a method that reads the records you locked.
+- **Parameters:** `method` (text), `substream` (text)
+
+Example:
+
+```text
+The property method composed.pr-c1-v1 cannot be composed on substream mixed: its legacy provider would not read exactly the records locked for it.
+  Why:     A delegating method calls a legacy provider unchanged, and that provider reads its own data file. It is admitted only when the substream's locked records are exactly what the provider reads: one legacy file's indexed records in file order, the one record of a fluid file, or the one record carrying the compound's InChIKey. An edited record, a subset, another order or an extra parameter set would make the results describe data the lock does not name.
+  Do:      Lock the records the method delegates to unchanged (in their file order), or choose a method that reads the records you locked.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    records_not_delegable (openflowsheet explain records_not_delegable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#records_not_delegable
+```
+
 <a id="recovery_feed_not_positive"></a>
 
 ## `recovery_feed_not_positive`: Recovery feed not positive
@@ -3523,6 +3545,28 @@ This project has registered no solve policy.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    solve_policy_not_found, in not_found (openflowsheet explain solve_policy_not_found)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#solve_policy_not_found
+```
+
+<a id="source_conflict"></a>
+
+## `source_conflict`: Two property sources provide one quantity
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Both &lt;a&gt; and &lt;b&gt; provide &lt;item&gt;, and the method set does not say which to use.
+- **Why:** Each quantity a method set needs is taken from exactly one source: the thermodynamic method first, then the property sources in the order listed. When two of them provide the same quantity, choosing one silently would make the result depend on the order of a list.
+- **Do:** Add an assignment of &lt;item&gt; to one of the two sources in the method set, or remove one source.
+- **Parameters:** `item` (text), `a` (text), `b` (text)
+
+Example:
+
+```text
+Both composed.pr-c1-v1 and test.enthalpy-source provide h, and the method set does not say which to use.
+  Why:     Each quantity a method set needs is taken from exactly one source: the thermodynamic method first, then the property sources in the order listed. When two of them provide the same quantity, choosing one silently would make the result depend on the order of a list.
+  Do:      Add an assignment of h to one of the two sources in the method set, or remove one source.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    source_conflict (openflowsheet explain source_conflict)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#source_conflict
 ```
 
 <a id="species_basis_incompatible"></a>

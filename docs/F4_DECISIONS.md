@@ -85,3 +85,14 @@ descriptors, `registry/builtin/methods.json`), 7fed783d (tests), 4c13eac1 (wheel
   `capability_page`/`capability_descriptor` fixtures, whose "first property method" is now
   `composed.coolprop-heos-v1` (registry order sorts `composed.*` first) instead of
   `coolprop-heos-v1`. Served tool-list digests: unchanged.
+- `docs-site/messages/refusals.md` regenerated (`scripts/doc_pages.py`) for the two entries.
+- **WO2 acceptance, measured at 1890324f (docs page after):** (1) `tests/f4/test_compose.py` 26
+  passed. (2) `tests/f4/test_m2_bitwise.py`: M6's 8 requests, widened, 32 results, 606 floats
+  bitwise (coolprop 103, iapws95 104, pr-c1 207, wilson 192). (3) `tests/f4/test_point_check.py`:
+  fresh compositions at the solved states of C1-FLASH-F1-M02-v1, GP-C1, TH-C1, TH-C2: 4125
+  solver-side results, all `ok`, 13959 floats bitwise. (4) `grep -rln _implementation_sha256 src/`:
+  the seven legacy provider files (`thermo/{coolprop_heos,iapws95,pr_c1,pr_lib,syn001,wilson_ig,
+  wilson_ig_v2}.py`); F0 PASS 9/9 at 1de2c5cf (first descriptor commit) and at 1890324f. (5)
+  `wheel_data_check.py --f1-f3` at 1890324f: 5/5 PASS, `composed.iapws95-v1` descriptor
+  `d6ed17d7…ade1ec8`, self `2a17f28e…09ebb0a1` equal in wheel and checkout. (6) surface suites,
+  F1/F2/F3, f4, msg, rel_wheel: 3833 passed, 3 failed (the message docs page, regenerated after).
