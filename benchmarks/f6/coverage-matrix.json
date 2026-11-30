@@ -1,4 +1,449 @@
 {
-  "rows": [],
+  "rows": [
+    {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "composed.coolprop-heos-v1",
+      "method_version": "1.0.0",
+      "refusal": null,
+      "unit": "std.feed",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "composed.iapws95-v1",
+      "method_version": "1.0.0",
+      "refusal": null,
+      "unit": "std.feed",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "composed.pr-c1-v1",
+      "method_version": "1.0.0",
+      "refusal": null,
+      "unit": "std.feed",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "composed.wilson-ig-v2",
+      "method_version": "1.0.0",
+      "refusal": null,
+      "unit": "std.feed",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "coolprop-heos-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "coolprop-heos-v1",
+          "unit": "std.feed"
+        }
+      },
+      "unit": "std.feed",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "iapws95-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "iapws95-v1",
+          "unit": "std.feed"
+        }
+      },
+      "unit": "std.feed",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "pr-c1-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "pr-c1-v1",
+          "unit": "std.feed"
+        }
+      },
+      "unit": "std.feed",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "pr-lib-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "pr-lib-v1",
+          "unit": "std.feed"
+        }
+      },
+      "unit": "std.feed",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "syn001",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "syn001",
+          "unit": "std.feed"
+        }
+      },
+      "unit": "std.feed",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "wilson-ig-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "wilson-ig-v1",
+          "unit": "std.feed"
+        }
+      },
+      "unit": "std.feed",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "wilson-ig-v2",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "wilson-ig-v2",
+          "unit": "std.feed"
+        }
+      },
+      "unit": "std.feed",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "composed.coolprop-heos-v1",
+      "method_version": "1.0.0",
+      "refusal": null,
+      "unit": "std.sink",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "composed.iapws95-v1",
+      "method_version": "1.0.0",
+      "refusal": null,
+      "unit": "std.sink",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "composed.pr-c1-v1",
+      "method_version": "1.0.0",
+      "refusal": null,
+      "unit": "std.sink",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "composed.wilson-ig-v2",
+      "method_version": "1.0.0",
+      "refusal": null,
+      "unit": "std.sink",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "coolprop-heos-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "coolprop-heos-v1",
+          "unit": "std.sink"
+        }
+      },
+      "unit": "std.sink",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "iapws95-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "iapws95-v1",
+          "unit": "std.sink"
+        }
+      },
+      "unit": "std.sink",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "pr-c1-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "pr-c1-v1",
+          "unit": "std.sink"
+        }
+      },
+      "unit": "std.sink",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "pr-lib-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "pr-lib-v1",
+          "unit": "std.sink"
+        }
+      },
+      "unit": "std.sink",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "syn001",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "syn001",
+          "unit": "std.sink"
+        }
+      },
+      "unit": "std.sink",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "wilson-ig-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "wilson-ig-v1",
+          "unit": "std.sink"
+        }
+      },
+      "unit": "std.sink",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "wilson-ig-v2",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "wilson-ig-v2",
+          "unit": "std.sink"
+        }
+      },
+      "unit": "std.sink",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "composed.coolprop-heos-v1",
+      "method_version": "1.0.0",
+      "refusal": null,
+      "unit": "std.turbine",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "composed.iapws95-v1",
+      "method_version": "1.0.0",
+      "refusal": null,
+      "unit": "std.turbine",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "composed.pr-c1-v1",
+      "method_version": "1.0.0",
+      "refusal": null,
+      "unit": "std.turbine",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "composed.wilson-ig-v2",
+      "method_version": "1.0.0",
+      "refusal": null,
+      "unit": "std.turbine",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "coolprop-heos-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "coolprop-heos-v1",
+          "unit": "std.turbine"
+        }
+      },
+      "unit": "std.turbine",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "iapws95-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "iapws95-v1",
+          "unit": "std.turbine"
+        }
+      },
+      "unit": "std.turbine",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "pr-c1-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "pr-c1-v1",
+          "unit": "std.turbine"
+        }
+      },
+      "unit": "std.turbine",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "pr-lib-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "pr-lib-v1",
+          "unit": "std.turbine"
+        }
+      },
+      "unit": "std.turbine",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "syn001",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "syn001",
+          "unit": "std.turbine"
+        }
+      },
+      "unit": "std.turbine",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "wilson-ig-v1",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "wilson-ig-v1",
+          "unit": "std.turbine"
+        }
+      },
+      "unit": "std.turbine",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": false,
+      "definition": "mat-v1",
+      "method": "wilson-ig-v2",
+      "method_version": "1.0.0",
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "conn:mat-v1",
+          "method": "wilson-ig-v2",
+          "unit": "std.turbine"
+        }
+      },
+      "unit": "std.turbine",
+      "unit_version": "1.0.0"
+    }
+  ],
   "table_format": "openflowsheet-coverage-matrix-v1"
 }

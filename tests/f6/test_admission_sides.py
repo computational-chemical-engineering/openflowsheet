@@ -258,10 +258,16 @@ def test_d15_the_18_built_in_semantic_roles_are_registered(builtin: Registry) ->
 def test_the_verdict_rows_cover_the_v2_native_units(probed: Registry) -> None:
     rows = coverage_matrix.verdict_rows(probed)
     units = {row["unit"] for row in rows}
-    assert units == {"probe.heater", "probe.exchanger"}  # the legacy units are outside
+    # The legacy units are outside; SL-18a's `std.json` registers the three `std.*` seed units.
+    assert units == {"probe.heater", "probe.exchanger", "std.feed", "std.sink", "std.turbine"}
     methods = len(probed.descriptors(("property_method",)))
-    # Both units name `conn:nTP-v1`, so `mat-v1` is not on their definition axis.
-    assert len(rows) == 2 * methods and {row["definition"] for row in rows} == {"nTP-v1"}
+    probes = [row for row in rows if row["unit"].startswith("probe.")]
+    # Both probe units name `conn:nTP-v1`, so `mat-v1` is not on their definition axis.
+    assert len(probes) == 2 * methods and {row["definition"] for row in probes} == {"nTP-v1"}
+    # The `std.*` units name `conn:mat-v1` only.
+    std = [row for row in rows if row["unit"].startswith("std.")]
+    assert len(std) == 3 * methods and {row["definition"] for row in std} == {"mat-v1"}
+    assert len(rows) == len(probes) + len(std)
     assert coverage_matrix.untyped(rows, CATALOGUE) == []
     by_key = {(r["unit"], r["method"], r["definition"]): r for r in rows}
     cold = by_key[("probe.exchanger", "probe.bare", "nTP-v1")]
