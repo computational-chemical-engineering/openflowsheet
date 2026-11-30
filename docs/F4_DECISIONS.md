@@ -176,3 +176,63 @@ catalogue), then the tests, the Q2.A11 generator and this log.
   format, mypy clean on the touched files.
 - **Left:** the `cubic.pr-v1` half of E-F4-3 (F4-WO5); Q2.A9 (a)'s flowsheet half and Q2.A5's
   boundary (F4-WO4); O-13 (aarch64 floors, CI's arm runner); escalation F4-WO3-3.
+
+## F4-WO4a (MaterialModel, the point solve, scales; SL-08)
+
+Commit d050952f (`material/{model,point_solve,scales}.py`, `tests/f4/{material_support,
+test_material_model,test_scales,test_entries_read}.py`).
+
+- **DECISION F4-WO4a-1** (D7's "one CasADi callback per method" vs `compile/casadi_backend.py`
+  being the only CasADi importer, `tests/test_k01_compiler.py:404`): `MaterialModel.blocks()`
+  returns one backend-free `compile.spec.PropertyBlock` per composed method (`MethodBlock`, inputs
+  the stacked (n, spec a, spec b) of its points, pattern block-diagonal, dense per point), which
+  the backend wraps as one `_BlockCallback`. `block_inputs()` gives `ProblemSpec.block_inputs`.
+  Alternative: import CasADi in `material/`. Reversible by: moving the wrapper. Not yet compiled
+  through `compile_problem` in a test (left for SL-11).
+- **DECISION F4-WO4a-2** (point-solve seed, D-S3 silent): seed and bracket are pure functions of
+  the point key: the method's declared T box, seeded at its upper end for VAPOR, lower end for
+  LIQUID, midpoint otherwise; safeguarded Newton (sign bracket, box clip, step halving on a
+  refusal), R-595's convergence rule on relative T corrections. No warm start (a seed from an
+  earlier solve would make the bits depend on history, against D7's exact cache). Cost measured:
+  3 to 12 iterations on O-1's points. Reversible by: `MaterialModel._evaluate`'s seed line.
+- **DECISION F4-WO4a-3** (row scales; D6 fixes only ĥ's): the PH row Ḣ − ṁĥ is reported over
+  ṁ·`scales["specific_enthalpy"]`, PS over ṁ·`capacity_ref` (J/(kg K)), TP over s_T. The solve
+  never tests a scaled residual (scale-free step rule), so this choice moves no converged bit.
+  `energy_scales` also refuses `scales["specific_enthalpy"]` ≠ capacity_ref·s_T exactly (D6's "=").
+- **DECISION F4-WO4a-4** (`entries_read`, ADR 0067 D6 silent on which entries a delegate reads):
+  a `file`/`record` delegate reads its admitted records whole (D2 admission: exactly the lock's
+  data), so every entry of each component in the active phase's support; `inchikey`
+  (`composed.iapws95-v1`) reads none at a state (identity and formation are composition-time,
+  in `describe_method()`). `entry` = the entry's `property`, `:<phase>` appended when the entry
+  names a phase; `validity` = its declared box (empty when none).
+- **DECISION F4-WO4a-5** (refusals, I4): a spec pair other than TP/PH/PS, a `smooth`
+  formulation, an item the method does not provide are `construct_unavailable(..., F4-WO4)`;
+  more than one candidate or a mode other than `fixed` is `construct_unavailable(
+  state_point_phases:discovery, F5-WO1)`. A solve failure is a `DomainError` (invalid trial state).
+- **DECISION F4-WO4a-6:** ṁ uses each record's `molar_mass` (`l01` H2O 0.01801528 kg/mol), not
+  IAPWS-95's 0.018015268 (rel. 7e-7 apart); ĥ in J/kg follows the record. For the reviewer and
+  FB-04's registration (SL-01): which M its ĥ values assume.
+- **Observation:** ∂h/∂n_c from the providers is taken at fixed T, P and the other amounts; the
+  central-difference check confirms it on PR-C1 (five components) and Wilson (three).
+- **Acceptance, measured at d050952f:** (1) `test_material_model.py` 10, `test_scales.py` 3,
+  `test_entries_read.py` 3 passed. Q1.A2 met as written (T − T_sat > 20 K both sides, single phase
+  by the TP flash, round trip ≤ 1e-11·max(|ĥ|, 1e5)). E-F4-5: point scales and ĥ step bounds
+  bitwise equal with Δf h°(H2O) + 1e6 J/mol (the shift moved by exactly 1e6, the control).
+  (2) **O-1** (composed IAPWS-95, `ELEMENTAL-ref-v1`, 10 points; PH from the TP point's ĥ):
+  achieved scaled residual |Ḣ(T*) − ṁĥ|/(ṁ s_ĥ) = 0.0 at 9 points, max 1.616e-14 at
+  (700 K, 30 MPa); round trip max 1.396e-16 (same point); |T* − T| max 1.819e-12 K (300 K, 1 atm).
+  **FB-04 inlet (623.15 K, 3.0 MPa, VAPOR): scaled residual 0.0, round trip 0.0, |ΔT| 6.82e-13
+  K, 6 iterations.** (3) Jacobian vs central differences (step 1e-6·|x_j|, error scaled by
+  |x_j|/max_j|J_ij x_j|), PH VAPOR: iapws95 1.29e-10, pr-c1 2.68e-10, wilson-ig-v2 1.46e-10,
+  coolprop-heos-v1 2.27e-10; bound 1e-6. (4) F0 PASS 9/9 at d050952f; `tests/f4` (incl.
+  `test_m2_bitwise.py`, 606 floats), surface suites, F1/F2/F3, msg, `test_k01_compiler.py`: 3895
+  passed, 28 skipped, 3 xfailed, 0 failed; `registry_builtin.py --check` clean; ruff, ruff format,
+  mypy clean on the touched files.
+- **Not done (stop, for the orchestrator):** the `solve-policy` schema member `energy_check`
+  (D6) is NOT added. `application/operations.py:834` embeds `solve-policy.schema.json` in a
+  served tool's input schema, so the edit very likely moves the served tool-list digest, which
+  the brief says to ask about first (register number, chain link id). `scales.py` reads the
+  policy mapping and needs no schema change to work; a v2 policy carrying `energy_check` would
+  fail today's `additionalProperties: false` until the member lands. `scales["specific_enthalpy"]`
+  needs no schema edit (`scales` is a free map of positive numbers). Registry/catalogue: no move
+  (no descriptor, no catalogue code, no composed-method module touched).
