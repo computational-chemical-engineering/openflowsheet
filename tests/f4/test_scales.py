@@ -4,11 +4,10 @@ verdict clause is SL-17's)."""
 
 from __future__ import annotations
 
-import copy
 import struct
 
 import pytest
-from compose_support import SUBSTREAM, legacy_lock, lock_of, method, stack
+from compose_support import SUBSTREAM, stack, water_with_formation
 from material_support import ELEMENTAL, PH, POLICY, PS, TP, model_of, point
 
 from openflowsheet.material.scales import (
@@ -17,7 +16,8 @@ from openflowsheet.material.scales import (
     energy_tolerance,
     enthalpy_step_bound,
 )
-from openflowsheet.records import identify
+from openflowsheet.methods.lock_view import DataLock
+from openflowsheet.thermo.iapws95 import M
 
 WATER = "composed.iapws95-v1"
 
@@ -50,23 +50,16 @@ def test_energy_tolerance() -> None:
     assert energy_tolerance(scales) == 1e-5
 
 
-def _shifted_lock():  # type: ignore[no-untyped-def]
-    """l01's H2O with Δf h°(ig) + 1e6 J/mol (non-reacting: no reaction is declared)."""
-    store = stack()
-    ((ident, sha),) = legacy_lock(WATER, store).components(SUBSTREAM)
-    edited = copy.deepcopy(dict(store.record(sha)))
-    edited["formation"][0]["h"]["value"] = float(edited["formation"][0]["h"]["value"]) + 1.0e6
-    outcome = identify(edited)
-    assert outcome.errors == ()
-    shifted = store.register(outcome, principal="tester").record_sha256
-    assert shifted != sha
-    return lock_of([(ident, shifted)], (), [method(WATER)], store)
+def _shifted_lock() -> DataLock:
+    """`s05`'s H2O with `l01`'s Δf h°(ig) + 1e6 J/mol (non-reacting: no reaction is declared)."""
+    return water_with_formation(stack(), 1.0e6)
 
 
 def test_e_f4_5_scales_and_step_bounds_ignore_the_formation_enthalpy() -> None:
     """E-F4-5 (S7): every point scale and step bound is bitwise equal with Δf h° + 1e6 J/mol,
     while the shift itself moved by 1e6 J/mol (the control)."""
-    base, shifted = model_of(WATER), model_of(WATER, ELEMENTAL, _shifted_lock())
+    base = model_of(WATER, ELEMENTAL, water_with_formation(stack()))
+    shifted = model_of(WATER, ELEMENTAL, _shifted_lock())
     for model in (base, shifted):
         for pid, spec in (("tp", TP), ("ph", PH), ("ps", PS)):
             point(model, pid, spec, "VAPOR", 1)
@@ -86,7 +79,7 @@ def test_e_f4_5_scales_and_step_bounds_ignore_the_formation_enthalpy() -> None:
     # The same physical state on both: the PH solve lands on the same T within the solve floor,
     # and the scaled residual (row scale from the policy) is reported on the same scale.
     t, p = 650.0, 1.0e6
-    mass = 0.01801528
+    mass = M  # `s05`'s H2O record carries the kernel's M
     h_a = base.evaluate("tp", (1.0, t, p)).values[1] / mass
     h_b = shifted.evaluate("tp", (1.0, t, p)).values[1] / mass
     ta = base.evaluate("ph", (1.0, h_a, p)).temperature

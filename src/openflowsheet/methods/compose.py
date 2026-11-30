@@ -14,8 +14,11 @@ the lock's data, else it is refused `records_not_delegable(<method>, <substream>
   delegate reads, and the components are in the file's order;
 - `record` (`composed.coolprop-heos-v1`): one indexed record of the delegate's file and no
   parameter set; the provider is built with the record's legacy id;
-- `inchikey` (`composed.iapws95-v1`): one record carrying the delegate's InChIKey (water's) and no
-  parameter set; the method reads only its identity (and, from F4-WO3, its `formation`).
+- `identity` (`composed.iapws95-v1`, ADR 0063 Amendment SL-09): one record identified as the
+  delegate's substance (its InChIKey; a record without an InChIKey by its CAS number) whose
+  `molar_mass` equals the kernel's M exactly, and no parameter set; the method reads its
+  identity, `molar_mass` and `formation`. The kernel's molar values are its mass values times its
+  own M while `MaterialModel` divides by the record's, so any other M would move every ĥ.
 
 The file test is `records.legacy_views.legacy_path_for`'s rule, applied to the lock's SHAs and
 the committed legacy index (`records/legacy_index.json`) without recomputing a SHA, so this
@@ -90,7 +93,7 @@ STATE_DEFINITION: Final = "evaluation-state-v1"
 #: The foundation that builds add-on property sources (ADR 0063 D3: X17, X15 are preview).
 SOURCE_FOUNDATION: Final = "X17"
 
-type Rule = Literal["file", "record", "inchikey"]
+type Rule = Literal["file", "record", "identity"]
 
 
 class CompositionRefusedError(Exception):
@@ -111,7 +114,7 @@ class Delegate:
     rule: Rule
     #: The legacy file the delegate reads (`file`, `record`), as the legacy index names it.
     path: str | None
-    #: The InChIKey of the one record the delegate admits (`inchikey`).
+    #: The InChIKey of the one record the delegate admits (`identity`).
     inchikey: str | None
     #: The delegate's data is not all in records: its own `data_sha256` enters `data_sha256`.
     own_data: bool
@@ -119,6 +122,10 @@ class Delegate:
     build: Callable[[tuple[str, ...]], PropertyProvider]
     #: The native ideal-gas value of pure c at (T°, P°), or the refusal message (D4 step 2).
     ideal_gas: Callable[[PropertyProvider, str], AnchorValue | str]
+    #: The CAS number that identifies a record without an InChIKey (`identity`).
+    cas: str | None = None
+    #: The kernel's molar mass, which the record's `molar_mass` must equal exactly (`identity`).
+    molar_mass: float | None = None
 
 
 class ComposedProvider:
@@ -313,11 +320,19 @@ def _admitted(delegate: Delegate, lock: DataLock, substream: str) -> tuple[str, 
     pairs = lock.components(substream)
     sets = lock.parameter_sets(substream)
     ids = tuple(ident for ident, _ in pairs)
-    if delegate.rule == "inchikey":
+    if delegate.rule == "identity":
         if len(pairs) != 1 or sets:
             return None
         record = lock.record(pairs[0][1])
-        return ids if record.get("identifiers", {}).get("inchikey") == delegate.inchikey else None
+        identifiers = record.get("identifiers", {})
+        key = identifiers.get("inchikey")
+        named = (
+            key == delegate.inchikey if key is not None else identifiers.get("cas") == delegate.cas
+        )
+        mass = record.get("molar_mass")
+        value = mass.get("value") if isinstance(mass, Mapping) else None
+        exact = isinstance(value, float) and value == delegate.molar_mass
+        return ids if named and exact else None
     indexed = _legacy_files().get(delegate.path or "", ())
     components = [row for row in indexed if row["record_type"] == "component"]
     legacy_ids = {row["sha256"]: row["id"] for row in components}

@@ -2,8 +2,9 @@
 assertion it checks (foundation rulings Q2.A1-A9, A11, A12 (a), (d), (e); E-F4-3, the PR-C1 half;
 E-F4-6's `anchor_unavailable`, `anchor_undetermined`, `convention_mismatch`).
 
-Records used (logged in `docs/F4_DECISIONS.md`): the composed IAPWS-95 method on `l01`'s H2O (the
-one record with water's InChIKey; `s05`'s carries none, the open D2 point), PR-C1 on `m01`,
+Records used (logged in `docs/F4_DECISIONS.md`): the composed IAPWS-95 method on `s05`'s H2O (D2
+as amended, ADR 0063 Amendment SL-09), its formation-data path on `s05`'s water given `l01`'s
+`formation` (`compose_support.water_with_formation`), PR-C1 on `m01`,
 CoolProp on `s07`, `s05`'s and `s10`'s H2O records read directly. Synthetic methods are test
 doubles of the `AnchorEvaluator` protocol with closed forms; synthetic records are plain mappings.
 Expectations of Q2.A11 (a) and Q2.A8's δ: `docs/derivations/scripts/f4_convention_reference.json`.
@@ -24,7 +25,15 @@ from typing import Any
 
 import corpus_identity
 import pytest
-from compose_support import SUBSTREAM, indexed, legacy_lock, lock_of, method, stack
+from compose_support import (
+    SUBSTREAM,
+    indexed,
+    legacy_lock,
+    lock_of,
+    method,
+    stack,
+    water_with_formation,
+)
 
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.state import EvaluationState
@@ -530,7 +539,7 @@ def test_q2_a9_anchor_stability() -> None:
 
 
 def test_q2_a11_a_iapws95_phi_zero_anchor() -> None:
-    provider = elemental(IAPWS)  # l01's H2O (DECISION F4-WO3-2)
+    provider = elemental(IAPWS, water_with_formation(stack()))  # s05's H2O, l01's formation
     k = described(provider)
     phase, value = k.native["H2O"]
     assert phase == "ig" and value.s is not None

@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import math
 from dataclasses import fields
 from typing import Any
 
@@ -45,6 +46,7 @@ from openflowsheet.records.legacy_views import legacy_path_for
 from openflowsheet.records.lock import build_lock, method_entry
 from openflowsheet.registry import Registry, discovery
 from openflowsheet.thermo import PropertyRequest
+from openflowsheet.thermo.iapws95 import M as IAPWS_M
 
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
 
@@ -124,7 +126,7 @@ def test_d2_an_unrelated_method_joining_the_lock_moves_no_data_sha256() -> None:
     store = stack()
     alone = compose(method("composed.pr-c1-v1"), legacy_lock("composed.pr-c1-v1", store), SUBSTREAM)
     m01 = list(legacy_lock("composed.pr-c1-v1", store).components(SUBSTREAM))
-    (water,) = [row for row in indexed("benchmarks/l01/components.yaml") if row["id"] == "H2O"]
+    (water,) = indexed("benchmarks/s05/components.yaml")
     rows = [
         method_entry(SUBSTREAM, method("composed.pr-c1-v1")),
         method_entry("steam", method("composed.iapws95-v1")),
@@ -198,7 +200,15 @@ def test_e_f4_6_an_edited_m01_n2_record_is_not_delegable() -> None:
 
 @pytest.mark.parametrize(
     "case",
-    ["subset", "file order", "extra parameter set", "no parameter set", "s05 water", "not s07"],
+    [
+        "subset",
+        "file order",
+        "extra parameter set",
+        "no parameter set",
+        "l01 water",
+        "s10 water",
+        "not s07",
+    ],
 )
 def test_e_f4_6_records_the_delegate_does_not_read_exactly_are_refused(case: str) -> None:
     store = stack()
@@ -244,16 +254,66 @@ def test_e_f4_6_records_the_delegate_does_not_read_exactly_are_refused(case: str
     elif case == "no parameter set":
         identifier = "composed.wilson-ig-v2"
         lock = lock_of(wilson, (), [method(identifier)], store)
-    elif case == "s05 water":
+    elif case in ("l01 water", "s10 water"):
+        # Water by InChIKey (`l01`) or by no identifier (`s10`), M ≠ `iapws95.M` (Amendment SL-09).
         identifier = "composed.iapws95-v1"
-        (row,) = indexed("benchmarks/s05/components.yaml")
-        assert "inchikey" not in store.record(row["sha256"])["identifiers"]
+        path = (
+            "benchmarks/l01/components.yaml"
+            if case == "l01 water"
+            else "benchmarks/s10/records.yaml"
+        )
+        (row,) = [r for r in indexed(path) if r["record_type"] == "component" and r["id"] == "H2O"]
+        assert store.record(row["sha256"])["molar_mass"]["value"] != IAPWS_M
         lock = lock_of([("H2O", row["sha256"])], (), [method(identifier)], store)
     else:
         identifier = "composed.coolprop-heos-v1"
         (row,) = [r for r in indexed("benchmarks/l01/components.yaml") if r["id"] == "N2"]
         lock = lock_of([("N2", row["sha256"])], (), [method(identifier)], store)
     assert _refused(identifier, lock).code == "records_not_delegable"
+
+
+def _s05_water_edited(store: Any, edit: Any) -> str:
+    """The SHA of `s05`'s water after `edit(record)`, registered in the stack's project store."""
+    (row,) = indexed("benchmarks/s05/components.yaml")
+    record = copy.deepcopy(dict(store.record(row["sha256"])))
+    edit(record)
+    outcome = identify(record)
+    assert outcome.errors == (), outcome.errors
+    return str(store.register(outcome, principal="tester").record_sha256)
+
+
+def test_d2_iapws95_admits_water_by_inchikey_else_cas_with_the_kernels_molar_mass() -> None:
+    """D2 (Amendment SL-09): `s05`'s water (CAS only, M = `iapws95.M`) is admitted; the same
+    record with M one ulp off, or carrying another substance's InChIKey (the key decides
+    before the CAS), or water's InChIKey with the kernel's M, as stated."""
+    identifier = "composed.iapws95-v1"
+    store = stack()
+    (row,) = indexed("benchmarks/s05/components.yaml")
+    assert store.record(row["sha256"])["molar_mass"]["value"] == IAPWS_M
+    assert "inchikey" not in store.record(row["sha256"])["identifiers"]
+
+    def lock(sha: str) -> DataLock:
+        return lock_of([("H2O", sha)], (), [method(identifier)], store)
+
+    assert compose(method(identifier), lock(row["sha256"]), SUBSTREAM).describe().components == (
+        "H2O",
+    )
+
+    def off(record: Any) -> None:
+        record["molar_mass"]["value"] = math.nextafter(IAPWS_M, 1.0)
+
+    def other_key(record: Any) -> None:
+        record["identifiers"]["inchikey"] = "UFHFLCQGNIYNRP-UHFFFAOYSA-N"  # hydrogen's
+
+    def water_key(record: Any) -> None:
+        record["identifiers"]["inchikey"] = WATER_INCHIKEY
+
+    for edit in (off, other_key):
+        assert _refused(identifier, lock(_s05_water_edited(store, edit))).code == (
+            "records_not_delegable"
+        )
+    admitted = compose(method(identifier), lock(_s05_water_edited(store, water_key)), SUBSTREAM)
+    assert admitted.describe().components == ("H2O",)
 
 
 @pytest.mark.parametrize("identifier", ["composed.pr-c1-v1", "composed.wilson-ig-v2"])

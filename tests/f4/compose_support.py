@@ -7,6 +7,7 @@ holding the legacy records), with one substream, `mixed`, holding the named comp
 
 from __future__ import annotations
 
+import copy
 import struct
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import fields, is_dataclass
@@ -14,6 +15,7 @@ from typing import Any
 
 from openflowsheet.methods.compose import ComposedProvider, compose
 from openflowsheet.methods.lock_view import DataLock
+from openflowsheet.records import identify
 from openflowsheet.records.importers.legacy import available_records, committed_index
 from openflowsheet.records.lock import build_lock, method_entry
 from openflowsheet.records.stack import LegacyStore, StoreStack
@@ -29,8 +31,8 @@ WATER_INCHIKEY = "XLYOFNOQVPJJNP-UHFFFAOYSA-N"
 METHODS: Mapping[str, tuple[str, str, tuple[str, ...] | None]] = {
     "composed.pr-c1-v1": ("pr-c1-v1", "benchmarks/m01/components.yaml", None),
     "composed.wilson-ig-v2": ("wilson-ig-v2", "benchmarks/s10/records.yaml", None),
-    # The one record carrying water's InChIKey (`l01`'s; `s05`'s water carries none).
-    "composed.iapws95-v1": ("iapws95-v1", "benchmarks/l01/components.yaml", ("H2O",)),
+    # `s05`'s water: identified by CAS, M = `iapws95.M` (D2, ADR 0063 Amendment SL-09).
+    "composed.iapws95-v1": ("iapws95-v1", "benchmarks/s05/components.yaml", ("H2O",)),
     "composed.coolprop-heos-v1": ("coolprop-heos-v1", "benchmarks/s07/components.yaml", ("R134a",)),
 }
 
@@ -81,6 +83,27 @@ def legacy_lock(identifier: str, store: StoreStack | None = None) -> DataLock:
     ]
     sets = [row["sha256"] for row in rows if row["record_type"] == "parameter_set"]
     return lock_of(components, sets if ids is None else (), [method(identifier)], store or stack())
+
+
+def water_with_formation(store: StoreStack, offset: float = 0.0) -> DataLock:
+    """`composed.iapws95-v1`'s lock on `s05`'s water given `l01`'s H2O `formation` (Δf h°(ig) +
+    `offset` J/mol), registered in `store`'s project store: the formation-data path on the record
+    D2 admits (`s05` itself carries none; ADR 0063 Amendment SL-09)."""
+    (row,) = indexed("benchmarks/s05/components.yaml")
+    (source,) = [
+        r
+        for r in indexed("benchmarks/l01/components.yaml")
+        if r["record_type"] == "component" and r["id"] == "H2O"
+    ]
+    record = copy.deepcopy(dict(store.record(row["sha256"])))
+    donor = store.record(source["sha256"])
+    record["formation"] = copy.deepcopy(donor["formation"])
+    record["sources"] = {**record["sources"], **copy.deepcopy(donor["sources"])}  # its provenance
+    record["formation"][0]["h"]["value"] = float(record["formation"][0]["h"]["value"]) + offset
+    outcome = identify(record)
+    assert outcome.errors == (), outcome.errors
+    sha = store.register(outcome, principal="tester").record_sha256
+    return lock_of([("H2O", sha)], (), [method("composed.iapws95-v1")], store)
 
 
 def composed(identifier: str) -> ComposedProvider:

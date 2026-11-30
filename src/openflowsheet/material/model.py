@@ -27,7 +27,7 @@ other input is a fresh evaluation, so the result is a pure function of the key.
 **Record entries read** (D7; ADR 0067 D6's F4 hook): `entries_read(point_id)` lists, for every
 component in the supports of the point's active phases, every entry of its record the delegate
 reads; a `file`- or `record`-admitted delegate reads its records whole (D2's admission), an
-`inchikey` one reads none at a state (identity and formation are composition-time reads;
+`identity` one reads none at a state (identity and formation are composition-time reads;
 DECISION F4-WO4a-4).
 """
 
@@ -282,6 +282,9 @@ class MaterialModel:
                 raise StatePointRefusedError(refused[component])
 
     def _masses(self, composition: Composition) -> tuple[float, ...]:
+        """Each component record's `molar_mass` (kg/mol): ṁ and ĥ follow the record. An
+        `identity` delegate's record carries the kernel's own M exactly (D2, ADR 0063 Amendment
+        SL-09), so ĥ is the kernel's mass-specific value."""
         masses = []
         for _, sha in self._lock.components(composition.substream):
             constant = self._lock.record(sha).get("molar_mass")
@@ -399,7 +402,7 @@ class MaterialModel:
         point = self._points[point_id]
         composition = point.composition
         delegate = _delegate(composition)
-        if delegate.rule == "inchikey":
+        if delegate.rule == "identity":
             return ()
         support: set[str] = set()
         for model in composition.provider.describe_method().phase_models:
