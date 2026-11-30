@@ -781,3 +781,18 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   `registry_builtin --check` clean (84 descriptors, 211709c3); `coverage_matrix --check` clean (12 of 33); F0 PASS
   9/9; ruff clean. Surface suites, tests/f4 f5 f6, test_f8_*, test_f1_*, t05b, x06, s19_w5_identity: 3344 passed,
   28 skipped, 0 failed (39 min). SL-18b brief HEAD filled.
+
+## 2026-11-30 v17-c3 canaries, attempt 2: CAN-c1 repeated (orchestrator error); stopped; card to the user
+
+- The user replaced the token (their own test `claude -p` printed `ok`). The orchestrator moved attempt 1's work
+  directories aside and re-ran the three canaries. **Error, recorded:** moving attempt 1's `runs/canary/` records out
+  of the tree (entry above) let `canary` run CAN-c1 a second time; the harness rule is "a canary is never repeated"
+  and the registration (§ R6.7 (4), line ~237) says "no re-runs; an infrastructure failure counts as a failure". The
+  orchestrator should have checked the rule before moving anything.
+- CAN-c1 attempt 2 (`runs/canary/c3-can-c1@2.1.283`, untracked in `v17c3-run`): `can_c1_verdict` passed, (a)-(f) true,
+  model `claude-sonnet-5`, 35 tools, cost USD 0.0471398, no infrastructure failure.
+- ii-e attempt 2 refused by the harness: `evidence/T07/a43821a9.../artifacts/canary/c3-ii-e@2.1.283 exists; a canary
+  is never repeated` (attempt 1's artifacts for ii-e and ii-e-control are still there; nothing touched since).
+- Gap: the registration does not cover a canary that fails by authentication before its first model call. Literal
+  reading: CAN-ii-e failed on 2.1.283 -> fallback, but P7's fallback record must have no infrastructure failure, so
+  the fallback is not available either. No v17-c3 action until the user rules (card `ofs-line07-v17c3-void401`).
