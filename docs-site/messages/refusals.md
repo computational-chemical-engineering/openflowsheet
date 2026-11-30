@@ -1881,6 +1881,28 @@ The cas identifier of component H2O is malformed, or the component is synthetic 
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#identifier_invalid
 ```
 
+<a id="inactive_phase_read"></a>
+
+## `inactive_phase_read`: A row reads an output of a phase that is not present
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Row &lt;row&gt; reads an output of phase &lt;phase&gt; directly, and that phase is not present at this opening.
+- **Why:** An absent phase has no properties: its outputs are labels, not values. A unit row may read an absent phase only weighted by its amount, which is zero, or through a zero-flow form that replaces the row. A direct read would make the row depend on a label.
+- **Do:** Read &lt;phase&gt; through its amount-weighted output in &lt;row&gt;, or declare a zero-flow form that swaps &lt;row&gt; when &lt;phase&gt; is absent.
+- **Parameters:** `row` (text), `phase` (text)
+
+Example:
+
+```text
+Row U1.energy reads an output of phase LIQUID directly, and that phase is not present at this opening.
+  Why:     An absent phase has no properties: its outputs are labels, not values. A unit row may read an absent phase only weighted by its amount, which is zero, or through a zero-flow form that replaces the row. A direct read would make the row depend on a label.
+  Do:      Read LIQUID through its amount-weighted output in U1.energy, or declare a zero-flow form that swaps U1.energy when LIQUID is absent.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    inactive_phase_read (openflowsheet explain inactive_phase_read)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#inactive_phase_read
+```
+
 <a id="inadmissible_endpoint"></a>
 
 ## `inadmissible_endpoint`: Inadmissible endpoint

@@ -2378,3 +2378,19 @@ entries:
     action: "Give {instance!raw} one of the roles its unit model lists (list_capabilities shows them), or 'other'."
     examples:
       - params: {instance: E-101}
+
+  # ADR 0065 (F6-S1): D6's no-read rule at an opening.
+  - code: inactive_phase_read
+    family: refusal
+    kind: input
+    complete: true
+    title: A row reads an output of a phase that is not present
+    args: [row, phase]
+    params:
+      row: {type: text, label: compiled row}
+      phase: {type: text, label: phase}
+    summary: "Row {row!raw} reads an output of phase {phase!raw} directly, and that phase is not present at this opening."
+    why: "An absent phase has no properties: its outputs are labels, not values. A unit row may read an absent phase only weighted by its amount, which is zero, or through a zero-flow form that replaces the row. A direct read would make the row depend on a label."
+    action: "Read {phase!raw} through its amount-weighted output in {row!raw}, or declare a zero-flow form that swaps {row!raw} when {phase!raw} is absent."
+    examples:
+      - params: {row: U1.energy, phase: LIQUID}
