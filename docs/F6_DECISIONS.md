@@ -258,3 +258,21 @@ Evidence (measured 2026-11-30 on `wp/F6` b3b15e3e; `PATH=<main>/.venv/bin:$PATH 
   `test_doc_pages`, `test_x01*`, `test_s19_w5_identity`: 1338 passed, 3 xfailed. `registry_builtin --check`,
   `msg_catalogue check`, `doc_pages --check`, `coverage_matrix --check` clean. ruff, ruff format --check, mypy clean
   on the touched Python files.
+
+## F6-S1 rulings (architect, `docs/derivations/F6-S1-rulings.md`, 9577854d), applied 2026-11-30 (SL-15a)
+
+ADR 0065 Amendment 6 (ruling note §5) pasted into the ADR (header Amends list, D2, D3, D4, D8, D16, E-F6-2,
+E-F6-17, review table row, Amendment 6 section); the ADR stays Proposed.
+- **DECISION F6-S1-2 confirmed (R1).** `unit` and `tolerance` stay out of the `configuration` source, exactly as
+  built; D3's text now states the drop list. Added invariant: a specification's `tolerance` (with `scale`) sets no row
+  or column scale of a v2-compiled problem; only the verifier reads it.
+- **DECISION F6-S1-5 superseded (R2).** No inert override: `ProblemSpec.structure_sources` carries the sorted sources,
+  and the backend and the parametric twin compute the v2 `model_version` from the spec through one helper in
+  `compile/structure_v2.py`; `CompiledUnitsV2.sources` is removed. Lands as SL-17's first commit (gate G2).
+- **DECISION F6-S1-6 ruled (R3).** A D2 state point may declare `inputs: [source, source]` parallel to `spec`;
+  `{port: <name>}` (the port's one connection's slot) or `{variable: <name>}` (an internal `x` variable without
+  index, of the spec entry's kind). Omitted = the amounts port twice (the slice's binding). Non-slot values reach a
+  point only through an owned `x` variable and a tie row. Built in SL-15a (WO R1).
+- **Specification rows ruled (R4).** A `fixed` specification `S` with a `value` and a `{variable: <vid>}` target
+  gives parameter `<S>~p` (field `p` without index, owner `S`, value in SI) and row `<S>#spec`: x[<vid>] - `<S>~p`,
+  after every unit row and parameter, in `specifications` order; refusals per ruling §3 R4. Built in SL-15a (WO R4).
