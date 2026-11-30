@@ -228,6 +228,10 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         given.connection: draft_connection(given, facts)
         for given in revision.connection_inputs(shas)
     }
+    if any(len(_carried(layout)) > 1 for layout in layouts.values()):
+        # The slice's phase service is C = 1 (`phase.flash`, F5-WO2); `std.turbine` would
+        # refuse more amounts untyped when its rows are built (DECISION F8-SL18e-7).
+        raise V2RunRefusedError([_unavailable("flash:multicomponent", "F5-WO2")])
     refusals: list[Coded] = []
     units: list[UnitToCompile] = []
     terms: list[UnitTerms] = []
