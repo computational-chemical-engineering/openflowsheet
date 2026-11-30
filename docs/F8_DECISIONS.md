@@ -1365,3 +1365,18 @@ included. So the question is open, deferred by WO6b-4 to F4; a design-lane call.
   `message_entry` fixtures, the catalogue `sha256` member only). Message catalogue `sha256` b65f624d038654e2bc290bbc
   803cd7d9a894bb06bc904f0661854b9eb70ca1e3 -> 9fa7d4dd87b7faa354c8cb67935cd1183d03a7c7b05269e9e1eafba6b9b373e7 (L40
   only; no other pin, grep). `msg_catalogue.py check` PASS (479 entries), `t08_support_matrix.py --check` 0 problems.
+
+## FR2 (LINE07-F6F8-FR2; the v2 identity moves F-3 and F-6, and F-7; base bc9cb3f8)
+
+- **F-3 (item 1; LINE07_DECISIONS 2026-11-30 accepts the R0 move).** FR1's patch applied unchanged: the v2
+  certificate's `unit_checks` carry `bounds_and_domain.<unit>.efficiency` (v1's `outside`, tolerance 0). FB-04:
+  `artifact_r0_sha256` 35f4b790bf8f52dcf8773321c97e5af782286a9318d9087a21accac80fc52132 ->
+  71b6cdde1c519bce4bdf70bf292496e4cb5dbe6565dd39a165aa4df8e4a7e7a7; decomposed: R0 recomputed from the bundle's
+  written artifacts with that one certificate row removed is 35f4b790 bitwise. The manifest's `structural_sha256`
+  holds R0, so it moves with it: 17496c93b92eda2ed30069d89cf72c9327c6cc00d99f4d547f7b7e01eea64a2d ->
+  1fca5b220182735c0c9a2fa2df7b8832ccf26bebd1d277d2fdcb5f239f96d846; decomposed: the structural document with R0 at
+  35f4b790 hashes to 17496c93. Pinned in `tests/test_f8_v2_route.py` (`FB04_R0_FR2`,
+  `test_fr2_f3_r0_moves_only_by_the_efficiency_row`). `model_version`, `state_sha256` b77e8241...,
+  `solution-state.json` 93721a5d... and the unknowns (`FB04_X_BASE`) unchanged. `eta` 1.5 and 0.0 through public
+  `solve`: `completed`, `FAILED`, the row `fail` with value -0.5 and 1.0 (`tests/test_f8_fr2.py`). Old code: the
+  three new tests and the G3 pin fail (4 failed, measured by reverting `v2_certificate.py`).

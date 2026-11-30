@@ -373,6 +373,15 @@ FB04_STRUCTURE_NO_UNIT_BASE: Final = (
 FB04_STRUCTURE_NO_UNIT_SL19B: Final = (
     "46111eace8ad5672bf75cce04e3b8339d94a7dff2c24393e0309a8797aa5f7be"
 )
+#: LINE07-F6F8-FR2 item 1 (review F6F8-slice F-3): the v2 certificate gained v1's
+#: `bounds_and_domain.<unit>.efficiency` row, and the certificate is inside R0, so R0 moved. With
+#: that one row removed from the written certificate, the projection is `FB04_R0_BASE` exactly.
+FB04_R0_FR2: Final = "71b6cdde1c519bce4bdf70bf292496e4cb5dbe6565dd39a165aa4df8e4a7e7a7"
+FB04_EFFICIENCY_ROW: Final = "bounds_and_domain.turbine.efficiency"
+#: The manifest's `structural_sha256` holds `artifact_r0_sha256`, so it moved with R0: before
+#: FR2 (the G17 string of SL-19b) and after item 1; with R0 at `FB04_R0_BASE` it is the former.
+FB04_STRUCTURAL_SL19B: Final = "17496c93b92eda2ed30069d89cf72c9327c6cc00d99f4d547f7b7e01eea64a2d"
+FB04_STRUCTURAL_FR2_F3: Final = "1fca5b220182735c0c9a2fa2df7b8832ccf26bebd1d277d2fdcb5f239f96d846"
 FB04_ROWS_BEFORE_SL19B: Final = {
     "compiler": "73fa6630a4a0a63216514cb373e51f6a336edcdd9fc5c70963678dc7fdabc0a8",
     "data_lock": "93d71487d59c3395dd66d597012ac48e371d4878ddcb9f9be71847b41b5429e1",
@@ -396,7 +405,7 @@ def test_sl18c_c7_g3_no_float_moves_and_the_structure_moves_only_in_unit_sources
 
     run = fb04_run.run
     assert {v: x.hex() for v, x in run.state().items()} == FB04_X_BASE
-    assert fb04_run.manifest.artifact_r0_sha256 == FB04_R0_BASE
+    assert fb04_run.manifest.artifact_r0_sha256 == FB04_R0_FR2
     state = fb04_run.bundle / "artifacts" / "solution-state.json"
     assert file_sha256(state) == FB04_STATE_BASE
     structure = _plain(run.problem.compiled.structure)
@@ -409,6 +418,33 @@ def test_sl18c_c7_g3_no_float_moves_and_the_structure_moves_only_in_unit_sources
         for role, ident, sha in structure["sources"]
     ]
     assert document_sha256(structure) == FB04_STRUCTURE_NO_UNIT_BASE
+
+
+def test_fr2_f3_r0_moves_only_by_the_efficiency_row(fb04_run: _Run) -> None:
+    """R0 recomputed from the bundle's written artifacts is the manifest's; with the certificate's
+    efficiency row removed (and nothing else touched) it is `FB04_R0_BASE`, bitwise, and the
+    manifest's structural document with that R0 hashes to SL-19b's G17 string."""
+    import hashlib  # noqa: PLC0415
+
+    from openflowsheet.canonical import canonical_json  # noqa: PLC0415
+    from openflowsheet.run.bundle import read_artifact  # noqa: PLC0415
+    from openflowsheet.run.identity import r0_projection, r0_sha256  # noqa: PLC0415
+
+    written = {
+        name: read_artifact(fb04_run.bundle, name)
+        for name in fb04_run.manifest.artifacts
+        if name.endswith(".json")
+    }
+    assert r0_sha256(r0_projection(written)) == FB04_R0_FR2
+    certificate = written["solution-certificate.json"]
+    rows = [check for check in certificate["checks"] if check["id"] == FB04_EFFICIENCY_ROW]
+    assert [(row["result"], row["value"]) for row in rows] == [("pass", 0.0)]
+    certificate["checks"] = [c for c in certificate["checks"] if c["id"] != FB04_EFFICIENCY_ROW]
+    assert r0_sha256(r0_projection(written)) == FB04_R0_BASE
+    assert fb04_run.manifest.structural_sha256 == FB04_STRUCTURAL_FR2_F3
+    structural = dict(fb04_run.manifest.structural_document)
+    structural["artifact_r0_sha256"] = FB04_R0_BASE
+    assert hashlib.sha256(canonical_json(structural)).hexdigest() == FB04_STRUCTURAL_SL19B
 
 
 def test_sl18c_c8_g16_the_coordinates_are_registered_and_never_used(fb04_run: _Run) -> None:
