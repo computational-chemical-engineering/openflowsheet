@@ -540,3 +540,17 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   `point_eval.py` after wp/F6 re-merges wp/F5: carried to that merge. S1-6 (Richardson derivative check, absolute
   1e-12 for analytic zeros) to the F5 review (SL-16). FB04 O3 and O4 close at their defaults (floors far below).
 - Next lane A: SL-13 F5-S2b brief `docs/briefs/LINE07-F5-S2b.md`.
+
+## 2026-11-30 SL-13 (F5-S2b) PASS
+
+- `wp/F5` b4adc83e..0f9b20ec (opus-engineer, about 240k tokens): `phase/indicators.py` (C = 1, within 1e-13 of
+  h - Ts at 16 states, bitwise equal to the closure's tm*), `phase/contract.py` v3 attempt loop reusing
+  `orchestrator/phase_contract.py` helpers unedited (only restart selection overridden), MaterialModel
+  `discover`/`indicators`/`stability`. Toy: attempt 0 {VAPOR} 2 iterations wall restart, attempt 1 {VAPOR, LIQUID}
+  1 iteration CONVERGED, T and beta within FB-04's tolerances; reopen removed -> PHASE_UPDATE_REQUIRED; risk 3
+  pattern nnz 7 -> 10, no entry outside its attempt's pattern. F0 9/9; 286 + 2395 passed. `registry_sha256`
+  unchanged (status is unhashed; only `tables.sha256`'s phase row moves); no served move.
+- To the F5 review (SL-16): S2b-3 (v3 signatures passed to K03's core through a `cast`; widen `PhaseSignature`?),
+  S2b-6 (the mutation removes the reopen; adjacency only decides with two points or C > 1). `zero_flow_form` is a
+  protocol stub here (`present` refused) until wp/F5 has F6-S1's dormancy test.
+- Next: SL-14 F5-S3 brief `docs/briefs/LINE07-F5-S3.md`.
