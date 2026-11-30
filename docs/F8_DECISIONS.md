@@ -1135,3 +1135,104 @@ the SL-18f code): equal.
 **Gate numbers (SMM-TR09).** `tests/test_f8_v2_public.py` 76 passed (74 + the two new tests; S8_PATHS now tuples,
 5 cases). F0 PASS 9/9. G18: `test_sl18f_3_*` passes (`unsupported`, audited `refused`/`unsupported`).
 Battery (`tests/f6`, `test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`, `test_st_*`, `test_s11_*`, `test_f8_v2_route`, `test_f1_operations`, `test_x06_mcp_http`, `test_t05b_literal`): 3977 passed, 34 skipped, 0 failed (log `~/.cache/line07/f8f-battery.log`); no served digest moved. `msg_catalogue check` PASS; ruff check and format clean; mypy `src/openflowsheet/application` clean.
+
+
+## SL-19 (LINE07-SL-19; `scripts/slice_e2e.py`, `tests/test_sl19_slice_e2e.py`; base 44c622a1)
+
+Commits: e0038ba5 (script and test), 14911c8f (SL19-1, the CI step). The harness runs from a clean `--work`
+directory: `.claude/skills/line07/run.sh sl19-e2e python scripts/slice_e2e.py --work <scratch>` (about 155 s; log
+`~/.cache/line07/sl19-e2e.log`; full detail JSON `<scratch>/slice_e2e.json`, here
+`/tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/58ebdb09-dd41-417c-94a9-b51b2d273dbe/scratchpad/wfinal/slice_e2e.json`).
+
+**Result at 14911c8f: `SUMMARY slice_e2e FAIL 4/8`. S-2, S-5, S-6 and S-8 are NOT MET.** The harness changed no
+source; the three causes are in the tree at this head, outside SL-19's allowed files, so they are reported, not fixed.
+
+```
+S-1 PASS outcome compiled refusals 0; 1 revision, 1 change set; admitted on main with composed.iapws95-v1/mat-v1: std.feed, std.turbine, std.sink
+S-2 FAIL the installed wheel's run is failed v2_compiled, error internal_error the job runner raised DataLockError; see the log DataLockError; no bundle, no outlet to compare
+S-3 PASS tests/f6/test_std_turbine.py -k g3_f (SL-15's perturbed-start test): 1 passed, 0 failed
+S-4 PASS bundle_format openflowsheet-bundle-v2; verify_bundle ok=True; data-lock sha == data_lock_sha256 True; registry-snapshot sha == snapshot_sha256 True; validation entries [] == entries_read []; extensions_used 6 rows == derived True; rerun usage [['connection_definition', 'mat-v1', '1.0.0'], ['property_method', 'composed.iapws95-v1', '1.0.0'], ['unit_model', 'std.feed', '1.0.0'], ['unit_model', 'std.sink', '1.0.0'], ['unit_model', 'std.turbine', '1.0.0']] == write usage True, subset of extensions_used True
+S-5 FAIL ['wheel->checkout: no bundle written by the wheel (S-2 failed)'] | checkout->wheel: exact_replay MATCH, 0 differences, bitwise floats True, structural/R0/state sha equal {'artifact_r0_sha256': True, 'state_sha256': True, 'structural_sha256': True}
+S-6 FAIL ["S-2's run did not complete; R0 compared with the checkout's run instead", "without: inspected_archived_results NOT_RUN ['data_unavailable(e656cf32046753fa8ad8972162c64ef8a13c337d4a392cbcd5e55361e2073e8d)', 'no rerun was supplied']"] | record e656cf320467 under source user.s05 assessed unknown, referenced not embedded; without: inspected_archived_results NOT_RUN ['data_unavailable(e656cf32046753fa8ad8972162c64ef8a13c337d4a392cbcd5e55361e2073e8d)', 'no rerun was supplied']; writing project: exact_replay MATCH; certificate R0 equal to S-2's True (artifact_r0 True), data_lock_sha256 differs True
+S-7 PASS F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42; E-F5-1 1 passed 0 failed; E-F8-1 3 passed 0 failed; E-F8-10 3 passed 0 failed; surface suites not rerun (the orchestrator judges them)
+S-8 FAIL ["S-2's job did not complete (no v2 bundle for its stream table)", "get_stream_table: exit 6 not_found 'job job-000001 has no replay bundle'"] | two-component feed run refused 1 string(s); dormant turbine inlet run refused 1 string(s); connected work port step 2 refused 1 string(s); std.turbine on nTP-v1 step 2 refused 4 string(s); an expression step 2 refused 1 string(s); get_stream_table not_found 'job job-000001 has no replay bundle' foundation None bundle_format None; get_job/get_job_result/list_job_events no internal_error True
+SUMMARY slice_e2e FAIL 4/8
+```
+
+**Findings (each measured; none is a harness defect)**
+
+- **F-1 (S-2, S-5, S-8; D-S8's claim).** The installed wheel cannot run FB-04: `benchmarks/s05/components.yaml`
+  (the water record, `legacy.s05`) is neither in `resources.PACKAGED` nor in `pyproject.toml` package-data nor linked
+  under `src/openflowsheet/_data/benchmarks/s05/` (only `iapws95_coefficients.json` is), so
+  `records/importers/legacy.available_bytes` finds no copy in an installed tree and `build_lock` raises
+  `DataLockError(data_unavailable)`. The public `solve` of the wheel ends `job_status failed`, `error.code
+  internal_error` ("the job runner raised DataLockError"), no bundle. The checkout-written bundle embeds the record, so
+  the direction checkout->wheel of S-5 is `exact_replay MATCH`, 0 differences, bitwise floats, structural, R0 and
+  state hashes equal; the direction wheel->checkout has no bundle. **Falsifier (scratch copy, not the tree):** a
+  `git archive` of 44c622a1 with three lines added (a `"benchmarks/s05/components.yaml"` entry in `resources.PACKAGED`,
+  the same in `pyproject.toml` package-data, and the `_data/benchmarks/s05/components.yaml` symlink, as the coefficient
+  file has) run through this script unchanged gave `SUMMARY slice_e2e FAIL 7/8`: S-1, S-2 (beta |d| 4.06e-16, h
+  2.17e-10 J/kg, T 1.11e-13 K, W rel 7.05e-16; energy -1.46e-11 <= tau_E 1.8135e-02), S-3, S-4, S-5 (both directions
+  `exact_replay MATCH`), S-7, S-8 PASS; S-6 FAIL by F-2 alone. Note the unpatched wheel has the same registry and
+  self hashes as the checkout (`registry_sha256` 7a091ad368ca, self hash of `composed.iapws95-v1` 193e9da9ab6a), so
+  the fix is a packaging change, not an identity change; `resources.py` is among the self-hashed files, so the fix
+  moves those hashes in the checkout and the wheel alike (F0 and the registered bundle hashes need a look by whoever
+  makes it).
+- **F-2 (S-6).** The public `reproduce` of the S-6 variant in a project without the record gives
+  `inspected_archived_results`, `NOT_RUN`, reasons `[data_unavailable(e656cf32...), "no rerun was supplied"]`, not
+  the single reason S-6 states. `_reproduce_v2` returns `replay_v2(directory, None, ...)`'s report as it is when it
+  inspects; the v1 path's `_inspected` strips "no rerun was supplied" (`revision_replay.py:143`, `:586`). The
+  registered E-F8-4 tests pass a rerun, so they see one reason. In the writing project the same bundle is
+  `exact_replay MATCH`; the variant's certificate R0 projection equals S-2's (the checkout run's, as S-2 did not
+  complete) and its `data_lock_sha256` differs. Either the v2 reproduce strips the reason or S-6's criterion takes an
+  erratum: a design-lane call; the harness asserts the criterion as written.
+- **F-3 (not an S-n; for the record).** `openflowsheet inspect <bundle>` on a real v2 bundle ends `internal_error`
+  (`BundleError: the bundle has no artifact 'solve-events.json'`, `cli.py:280`); `test_the_cli_inspects_a_v2_bundle`
+  passes on its own fixture. The reproduce, solve and job operations are unaffected.
+- **F-4.** A job failing for a missing record ends `internal_error` where a typed `unsupported` or `data_unavailable`
+  is the pattern of S-8's erratum ("no operation on a v2-compiled job ends `internal_error`"); same cause as F-1.
+
+**DECISIONs (each reversible by editing the one place named)**
+
+- **SL19-1:** `slice_e2e.py` is a step of CI's `clean-install` job (both architectures), run with the clean
+  environment's interpreter and `--only S-1,S-2,S-4,S-5,S-6,S-8` (S-3 and S-7 need pytest, which that environment lacks;
+  the test jobs run them). Alternative: no step. Reversible by reverting 14911c8f. **At this head the step fails** (F-1,
+  F-2) until they are resolved.
+- **SL19-2 (S-2 tolerances):** `reference.json` states none; SL-01's registration `docs/derivations/FB04-registration.md`
+  section 4 does, and they are applied: beta 1e-10 absolute, h 1e-5 J/kg absolute, T 3e-9 K, W 1e-9 relative (all
+  tighter than or equal to the slice's defaults; the defaults are reported in the JSON as `slice_defaults_met`). Edit
+  `TOLERANCES`.
+- **SL19-3 (S-2 numbers):** h and W are read from the bundle's `solution-state.json`; the outlet T and beta are not
+  returned by any public operation (`get_stream_table` is refused for a v2 job by design), so a worker re-solves the
+  bundle's revision on `run_v2_compiled` and reads the `S2` stream point, asserting its state equals the bundle's bitwise.
+- **SL19-4 (S-1):** the admission outcome and refusal count come from `v2_admission(parse(revision.json))` in a worker
+  (no operation returns them); the public evidence is `commit_change`'s validation check `PASS` "admitted by the v2
+  compiler (D-S5)", one revision, and `check_admission` in its per-side form (`sides`, side `main`) for `std.feed`,
+  `std.turbine`, `std.sink` with `composed.iapws95-v1` and `mat-v1`.
+- **SL19-5 (S-6):** "project-imported record under a source assessed `unknown`" cannot be driven through the public
+  `solve`: the validation context (`validation.revision_context`) knows legacy records only, so a revision naming a
+  project-registered record validates `component_unknown(H2O)` (measured) and `solve` refuses it
+  `revision_not_ready`. The record is registered and assessed through the public operations (`register_record`: the s05
+  water with `legacy.s05` renamed `user.s05` and the reserved `legacy` member removed; `assess_rights` scope `source`,
+  `unknown`), the run is `run_v2_compiled_session` on the project's record stack (the route's own function, as the
+  tests drive it), and `reproduce` (in the writing project and in an empty one) is public.
+- **SL19-6 (S-4):** the write run's own usage record is not stored, so a worker runs the session once more from the
+  bundle's revision on the project's stack to get `entries_read` at the converged state and the write usage; the
+  rerun's usage is `reproduce_bundle`'s own session, read through a spy on `run_v2_compiled_session` (as
+  `test_sl18c_c3`). FB-04's validation entries and `entries_read` are both empty (the water record carries one entry
+  that the IAPWS-95 method does not read); the comparison is still made.
+- **SL19-7 (S-5):** "every `state_sha256`" is every key of that name in the bundle's artifacts, compared by artifact
+  name (the G17 convention); the structural and R0 hashes are the rerun manifest's. Public `reproduce` gives the mode,
+  verdict, differences and `bitwise_floats`.
+- **SL19-8 (S-3, S-7):** S-3 is `tests/f6/test_std_turbine.py -k g3_f` (SL-15's one perturbed-start test; it asserts
+  the criterion's numbers itself). S-7 runs `corpus_identity.py --check` (nine measures, each n/n) and `-k e_f5_1` in
+  `tests/f5/test_dispatch.py`, `-k e_f8_1` in `tests/test_f8_replay_v2.py`, `-k e_f8_10` in `tests/test_f8_bundle_v2.py`
+  and `tests/test_f8_manifest_v2.py`; the surface suites are not rerun.
+- **SL19-9 (method):** the wheel is built by `pip wheel --no-deps` from a `git archive` of HEAD placed in `<work>`
+  (the tree is never written; the build needs pip's isolated build environment), installed `--no-deps --target
+  <work>/site`; every run and replay carries the thread pins (`OPENBLAS`, `OMP`, `MKL` = 1; unset is never exact); every
+  subprocess runs from `<work>/cwd`; `--site` (development) reuses an installed tree and says it is not D-S8 evidence;
+  the exit status is 0 iff every check that ran passed, and the SUMMARY line is `FAIL` for any subset.
+- **S-8** is 12.5.3's five rows, built from FB-04's change set as `S8_PATHS` does (the test asserts the harness's table
+  equals it), plus `get_stream_table` of S-2's job and `get_job`, `get_job_result`, `list_job_events` of it (no
+  `internal_error`). Its five rows PASS at this head; its stream-table part fails only because S-2's job did not complete.
