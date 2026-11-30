@@ -907,3 +907,13 @@ Specifier e6172c73 on wp/F8: Amendment F8-1 (spec line 2274), `t07_reference_f8.
 (orchestrator re-ran `--check`: exit 0, control fails as it must), five earlier documents byte-identical, R-1082.
 Open for the merge card: Q1 renaming `F6-compiled-v1` (before the merge an erratum and re-emit; after, a new amendment).
 Next: `sonnet-implementer` on `docs/briefs/LINE07-F8-1b.md` (B1 to B4), then SL-18d re-judged, then SL-18e.
+
+## 2026-11-30: F8-1b applied, acceptance NOT MET (c3 harness A21 on a 0.7 tree); brief F8-1c
+
+Sonnet 55377758 on wp/F8: B1 to B4 applied; `tests/test_t07_v17_reference.py` 214 passed 0 failed (the 15 T10
+failures cleared). Not met: `tests/test_t07_v17_c3_harness.py` 11 failed 6 errors, `HarnessError` A21 (registered
+C list de241b22 vs served D_17 46ab5311). A consequence of merging main into wp/F8 (my merge-tree run did not cover the
+harness file). The harness refusal is right; the tests assume the tree serves C. DECISION: tests get C's list from
+the strip chain (`_before_f5` form) by monkeypatching `harness.served_tools`; one new test asserts the live tree is
+refused. Alternative: re-register v17-c3's surface (wrong: the campaign ran at C). Reversible by: revert F8-1c's commit.
+Next: `sonnet-implementer` on `docs/briefs/LINE07-F8-1c.md`, then SL-18d re-judged.
