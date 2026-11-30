@@ -350,3 +350,11 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
 - Backlog: `tests/test_m05_study_record.py::test_the_schema_rejects_an_undeclared_field` fails 5 cases in the
   combined f1/x01/f2/f6/registry run on main 28da062d too (alone 53/53; CI green): a test-order dependence, not WO1's.
 - Next lane B: SL-01 (FB-04 registration, specifier) in `.claude/worktrees/f5` (`wp/F5` from 64fa9c19).
+
+## 2026-11-30 OpenIDAES-450 acquired on TR09
+
+- The user pointed at the authors' repository (Galigeigei-Z/CRAFTS-Multi-agent-for-Equation-oriented-PSE, MIT); it
+  is the repository and release asset `scripts/m06_w27_acquire.py` pins (`openidaes450-demo-2026-09-26`, 220 802 919
+  bytes; no upstream change since 2026-09-26). Acquired by the committed script into `evidence/M06/W27/artifacts/`
+  (git-ignored). `--check`: "archive 220802919 bytes sha256 6d42c02f...; both JSON files reproduce byte-identically";
+  no committed file changed. Census WOs (row 4) can now run on TR09.
