@@ -900,3 +900,10 @@ suggested SL-18e exit: a v2-fit project policy with v2 kinds removed ends in a n
 DECISION: base for F8-1 -> merge main into wp/F8 (6a0c587b; one conflict in `tests/test_t08_w2_surface_digest.py`,
 both kept, A26 reads `_before_f5`), then F8-1 on c3 with GC-20. Alternative: rrc-based document now, c3 at SM.
 Reversible by: reset wp/F8 to 91afe5c2 (local, unpushed). Merged tree: 219 passed, 15 failed, all T10-C3.
+
+## 2026-11-30: F8-1 second pass PASS; brief F8-1b (build-lane changes)
+
+Specifier e6172c73 on wp/F8: Amendment F8-1 (spec line 2274), `t07_reference_f8.json` 2e1dccec…, GC-20 11/11
+(orchestrator re-ran `--check`: exit 0, control fails as it must), five earlier documents byte-identical, R-1082.
+Open for the merge card: Q1 renaming `F6-compiled-v1` (before the merge an erratum and re-emit; after, a new amendment).
+Next: `sonnet-implementer` on `docs/briefs/LINE07-F8-1b.md` (B1 to B4), then SL-18d re-judged, then SL-18e.
