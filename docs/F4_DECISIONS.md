@@ -96,3 +96,83 @@ descriptors, `registry/builtin/methods.json`), 7fed783d (tests), 4c13eac1 (wheel
   `wheel_data_check.py --f1-f3` at 1890324f: 5/5 PASS, `composed.iapws95-v1` descriptor
   `d6ed17d7…ade1ec8`, self `2a17f28e…09ebb0a1` equal in wheel and checkout. (6) surface suites,
   F1/F2/F3, f4, msg, rel_wheel: 3833 passed, 3 failed (the message docs page, regenerated after).
+
+## F4-WO3 (convention, anchors, bridges, shifts; SL-07)
+
+Commits f5e35057 (`methods/convention.py`, compose on a convention, adapters' ideal-gas anchors,
+catalogue), then the tests, the Q2.A11 generator and this log.
+
+- **DECISION F4-WO3-1** (D2's signature is silent on the convention): `compose(...,
+  convention=None)`; `None` is the delegate's native convention (the WO2 behaviour: no anchor is
+  evaluated, every WO2 test and M2's 606 floats unchanged). Alternative: default
+  `ELEMENTAL-ref-v1`. Reversible by: the default of one keyword.
+- **DECISION F4-WO3-2** (records, the open D2 point not resolved): every composed IAPWS-95 test uses
+  `l01`'s H2O (formation Δf h°(ig) = −241 822 J/mol, no s°). Q2.A11 (a) is asserted as written for
+  the anchor values (h^m, s^m within 1e-12 rel of the generator) and the S shift (−s^m exactly, the
+  entropy datum); the h shift is Δf h° − h^m exactly (not −h^m: `l01` has formation data), so
+  h_shifted(ig; T°) = Δf h° within 2 ulp and the LIQUID control is h_shifted(L) − Δf h°. Q2.A11 (c)
+  reads `s05`'s H2O record directly (`check_reaction`), Q2.A2 (ii), A8, A9 (b) `s10`'s.
+- **ESCALATION F4-WO3-3** (design lane; Q2.R9 (c) as written): `wilson-ig-v2` declares T in
+  [300, 400] K, so T° = 298.15 K is outside its box by 1.85 K, and every `s10` component is refused
+  `anchor_unavailable(composed.wilson-ig-v2, <c>, ig, cause: out_of_domain)` on
+  `ELEMENTAL-ref-v1` (admitted on its native convention). Its VAPOR is an ideal gas whose box comes
+  from the Psat fits, not from the vapour model. Consequences: no registered method composes `s10`'s
+  H2O on the elemental convention, so Q2.A2 (ii) runs H2O's `s10` record on a test-only ideal-gas
+  method; Q2.A1 runs on PR-C1, IAPWS-95 and CoolProp, not Wilson. Question: may an `ig` anchor
+  evaluated by a method's ideal-gas model skip the declared T box? Choice made: refuse as ruled (no
+  code exemption). Reversible by: an exemption in `wilson_ig_v2._ideal_gas`.
+- **DECISION F4-WO3-4:** a delegate evaluates anchors `ig` (its adapter's ideal-gas evaluation) and
+  `l` (its LIQUID of pure c at (T°, P°) through `evaluate_phase`); `aq` and `s:<form>` are not
+  evaluated, so such a component is bridged or refused `anchor_unavailable`. The anchor
+  evaluation's context is `EvaluationContext(<method id>, <delegate data_sha256>)` (the legacy
+  providers read none of it).
+- **DECISION F4-WO3-5** (CoolProp, Amendment 3): the anchor runs the provider's guard first (its
+  refusal is the cause: `coolprop_unavailable` without the extra), then the declared box, then the
+  private `_jet` at (T°, ρ° = P°/(R T°)) on the `AbstractState` the guard built (not a second one),
+  as `evaluate_phase` orders guard and box. PR-C1 and IAPWS-95 check the box
+  (`describe().domain`) and evaluate `pr_c1.h_ig` and `iapws95.phi_jet`.
+- **DECISION F4-WO3-6** (`MethodDescription`, preview): adds `entropy_shifts`, `notices`,
+  `entropy_refused`, `anchors` (c → (phase evaluated, native value)); `bridges` holds `Coded`.
+  `anchor_bridged` carries a `datum` param naming its provenance (`transitions[a->φ]` or
+  `formation[φ] - formation[a]`, Q2.R8 "both entries"). `entropy_datum` is recorded only for a
+  method providing `s` (a PR-C1 composition carries none: it reports no s).
+- **DECISION F4-WO3-7** (reaction checks): `convention.check_reaction(records, ν, reads)` refuses
+  `component_not_reaction_consistent(<c>)` for a non-zero ν without Δf h° (`reads="h"`) or without
+  s° (`"g"`: Δr s, Δr g, K, affinity, free-n Gibbs). No unit declares reactions on a v2 method yet
+  (F4-WO4, F5); the function is what they call.
+- **DECISION F4-WO3-8** (assertions checked at the convention level, the rest waits for F4-WO4):
+  Q2.A9 (a)'s "a converged {m1} flowsheet keeps every ĥ when m2 joins" is checked as m1's shifts
+  bitwise equal over {m1}, {m1, m2}, {m2, m1}; Q2.A5's "across a non-reacting boundary" as both
+  methods' h_shifted = 0 (the boundary is D5, F4-WO4); Q2.A12 (e) as: the flash reads no shift,
+  and SYN-001's TP flash at HTR-T gives β = 0.101 368 723 426 727 76 within 1e-12 beside the (i)
+  and (ii) shifts (F4 composes no SYN-001 method). Q2.A2 (iii), A4, A5, A6, A8, A9 (a), A11 (d),
+  A12 use synthetic methods (test doubles of `AnchorEvaluator`, closed forms) and synthetic records.
+- **Generator:** `docs/derivations/scripts/f4_convention_reference.py` (`--check`, 8 claims): 50-digit
+  φ° forms on `s05_reference.py`'s coefficients; h_ig 45 902.570 301 197 764 945 8 J/mol, s_ig
+  125.529 406 457 013 861 318 6 J/(mol K), LIQUID controls −44 012.428 328 641 234 53 J/mol and
+  −118.914 200 335 262 723 1 J/(mol K), δ(Δvap h° = 44 000) 12.428 328 641 234 53 J/mol; claims
+  ln(P°/P_sat) > ε_σ and every smallest error and mutation > 1e3 × its bound. These equal the
+  rulings' scratch digits (§15).
+- **I8 registration (F4-WO3):** `convention.py` joins the four composed methods' implementation
+  sets (`methods.json`, `modules`); `registry_sha256` `bd178465…` (WO2 end) -> `c4588881d3004b67007a6c191534257b8e88a2e47100d0d6f6fc8b24432ca26e`.
+  Catalogue: refusals `anchor_unavailable` (optional `cause`), `convention_mismatch`,
+  `component_not_reaction_consistent`; notices `anchor_bridged` (optional `datum`),
+  `entropy_datum` (`anchor_undetermined` reuses its `records.yaml` entry). Catalogue digest
+  `87080447…` -> `4494240e8bf12baa4a6c1df46466d9a1ea2e411b44a280320375457fd79d2320`; the two
+  `message_entry` fixtures and `docs-site/messages/{refusals,notices}.md` regenerated; the
+  capability fixtures moved with the first registry change. Served tool-list digests unchanged.
+- **WO3 acceptance, measured:** (1) `tests/f4/test_convention.py` 24 passed (20 tests named by id;
+  Q2.A1 on 268 + 1513 + 1489 solver-side states of M02, TH-C1, TH-C2; Q2.A11 (a) h_ig rel 0.0,
+  s_ig rel 2.3e-16; Q2.A11 (b) with CoolProp 8.0.0: 118 admitted, 5 refused `out_of_domain`
+  (CycloHexane, D4, MethylPalmitate, MethylStearate, p-Xylene), each admitted on
+  `COOLPROP-DEF-ref-v1`; without the extra `anchor_unavailable` cause `coolprop_unavailable`, (b)
+  skipped as unsupported). (2) E-F4-3 PR-C1: h_shifted(ig; T°) − Δf h° = 0.0 for N2 and CH4;
+  departures −7.688 and −18.148 J/mol; the vapour-root mutation fails beyond 2 ulp. (3)
+  `anchor_unavailable`, `anchor_undetermined`, `convention_mismatch` triggered and catalogued. (4)
+  F0 PASS 9/9 (after the test commit's last source edit); `test_m2_bitwise.py` 606 floats bitwise;
+  `tests/f4`, `test_msg_*`, `test_f1_*`, `test_f2_*`, `test_f3_*`, `test_t07_*`, `test_t08_w2_*`,
+  `test_m07a_surface_chain.py`: 3831 passed, 28 skipped, 3 xfailed, 0 failed;
+  `registry_builtin.py --check` clean; `f4_convention_reference.py --check` PASS; ruff, ruff
+  format, mypy clean on the touched files.
+- **Left:** the `cubic.pr-v1` half of E-F4-3 (F4-WO5); Q2.A9 (a)'s flowsheet half and Q2.A5's
+  boundary (F4-WO4); O-13 (aarch64 floors, CI's arm runner); escalation F4-WO3-3.
