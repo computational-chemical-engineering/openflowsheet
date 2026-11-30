@@ -487,3 +487,265 @@ carrying the `construct_unavailable` code; no completed job; no bundle".
 - the E-F8-7 limitation (7.4).
 
 R7 goes to the specifier's batch, not to the user.
+
+## 12. Addendum R2 (after SL-18e)
+
+**Design lane (`architect`), 2026-11-30.** Brief: `docs/briefs/LINE07-SL-18-R2.md` (main 2a3c1db6). Base: `wp/F8` at
+b1d4a2e4, where SL-18e is met except G11 (3 of 5; table in `docs/F8_DECISIONS.md`, "S-8's five variants"). Rules:
+`docs/LINE07_RULES.md`. No production code. This section restates G11, adds G17 and G18, replaces §8.3's SL-19 sentence
+on S-8, and orders one work order, SL-18f.
+
+### 12.0 The rulings
+
+1. **Dormant turbine inlet: the code is fixed; S-8's row stands.** The start must not evaluate a dormant point (ADR
+   0065 D6). It applies D7's dormancy test to the feed's declared forms before it flashes the feed, and refuses with
+   D-S4's registered code `construct_unavailable(zero_flow_form:present, F6-WO4)`.
+2. **`std.turbine` on `nTP-v1`: the criterion is restated (erratum to slice S-8, 12.5.1); no code changes, no std
+   byte moves.** The registered "(F6-WO5)" would have the code claim a construct that nothing registered declares. The
+   measured refusal is the honest one: port compatibility, `definition_incompatible` (ADR 0062 D11), and, in FB-04's
+   `h_mass` revision, `thermal_coordinate_mismatch(nTP-v1)`.
+3. **`get_stream_table` on a v2 bundle: a typed refusal in 0.7.** `unsupported` with
+   `construct_unavailable(stream_table:openflowsheet-bundle-v2, unassigned)`, decided on the manifest's
+   `bundle_format` before any member is read. The v2 stream table is an ADR 0068 amendment outside 0.7 (owner on the
+   merge card; default 0.8).
+4. **SL-18f is needed** (Sonnet, 12.6): two code hunks, two new tests and one edited table, two text pastes.
+
+### 12.1 When a refusal is `construct_unavailable` (the rule all three items are judged by)
+
+`construct_unavailable(<construct>, <foundation>)` says two things: something registered or submitted declares the
+construct truthfully, and the platform cannot yet execute it; `<foundation>` is the work order that builds the
+execution (or `unassigned`). It is true exactly when building `<foundation>` would remove that refusal for that
+request, other refusals aside. The slice's precedents: the turbine declares a `work` port (its rows compute W) but
+energy connections are F6-WO7's; a revision declares `expression` kinetics (F6-WO3); a revision declares a
+two-component substream (F5-WO2); `std.feed` and `std.turbine` declare zero-flow forms whose swap is W4b's (F6-WO4).
+
+Two other kinds of refusal must not be dressed as one:
+- **A registered declaration that excludes the request** (a port whose `accepts` omits the template). The honest code
+  is the declaration's own (`definition_incompatible`). Making the descriptor claim the template so that a later stage
+  can refuse it would be a false declaration: I4's principle, applied to descriptors.
+- **A lower layer's precondition guard** (`flash:zero_flow`, `phase/flash.py:110`, F5 decision S1-3). It tells a
+  caller that it broke the flash's contract. When it reaches the public surface, the caller is what is wrong.
+
+Where a refusal happens (admission step 2, or at run before any solve) is not part of S-8: both leave no completed
+job and no bundle.
+
+### 12.2 Item 1: dormant turbine inlet (`n_feed` = 0)
+
+**What happens.** `run_v2_compiled` (`application/v2_compiled_run.py:577`) calls `_start` (`:437`) before `solve`. In
+the `std.feed` branch `_start` calls `model.open("feed#feed", (*amounts, t, p))` with amounts `(0,)`, and
+`phase.flash` refuses `flash:zero_flow`; DECISION F8-SL18e-5 maps that refusal. The contract's `_open`
+(`phase/contract.py:520`), which refuses `zero_flow_form:present`, is never reached.
+
+**Why this is a defect, not an accident of order.** ADR 0065 D6 (dormant points, sheet C4): "A state point whose input
+amounts are all exactly +0.0 is dormant: it is not evaluated". The start breaks that rule, and the flash's guard
+catches it. Both units on the path declare forms whose trigger is exactly this dormancy: `std.feed`'s `feed_dormant`
+(trigger port `outlet`, `std/feed.py:88`) and `std.turbine`'s on `inlet` (`std/machines.py:123`). The request asks for a
+declared construct (the swap) that is not built, so D-S4's registered refusal is the true one. As a pointer,
+`flash:zero_flow` is also untrue: under D6 the flash is never called at zero amounts, so no work order builds it.
+
+**Rejected.** (a) Restating S-8 to `flash:zero_flow`: it names a guard, not the missing construct (12.1). (b) Catching
+the `StatePointRefusedError` and re-labelling it: that maps on error content, and it would also re-label a dormant
+point that no form covers, which belongs to D7's coverage check (`zero_flow_form_missing`), not to a present form.
+(c) Refusing at admission: dormancy is a property of the state (D7: "selected exactly when its trigger is exactly
+dormant"), and specification values do not enter admission or `model_version`. (d) Building D6's labels in the start:
+that is W4b's work.
+
+**The change** (`src/openflowsheet/application/v2_compiled_run.py` only):
+- A new private function, placed directly before `_start`:
+  ```
+  def _dormant_refusal(topology: _Topology, instance: str, port_amounts: Mapping[str, Sequence[float]]) -> None:
+      """ADR 0065 D6/D7 at the start: `instance`'s declared port-triggered forms whose port amounts are known
+      here, refused as D-S4 refuses a present form until W4b (LINE07-SL-18-R2 §12.2)."""
+      forms = [form for (owner, _), form in topology.forms.items()
+               if owner == instance and form.trigger[0] == "port" and form.trigger[1] in port_amounts]
+      refusals = zero_flow.present_refusals(zero_flow.coordinate_values(instance, forms, port_amounts))
+      if refusals:
+          raise V2RunRefusedError(list(refusals))
+  ```
+  (`zero_flow` is the module's existing alias of `units_v2.forms`, line 77.)
+- In `_start`'s `std.feed` branch, as the first statement after `amounts = ...` and before `model.open`:
+  `_dormant_refusal(topology, terms.instance, {"outlet": amounts})`.
+- The module docstring's **Start.** paragraph (line 27) gains: "A feed whose outlet is exactly dormant is refused
+  `construct_unavailable(zero_flow_form:present, F6-WO4)` before its point is evaluated (ADR 0065 D6; LINE07-SL-18-R2
+  §12.2)."
+
+Nothing else is edited. `units_v2/forms.py` and `phase/flash.py` stay as they are. `forms.py` is inside the
+compiler's self-hash closure (`compile/structure_v2.py`, `COMPILER_MODULES`), and the application module is not.
+`contract.py:520` stays: it covers dormancy that first shows at the start's state some other way, as later units will
+produce. **Why the feed branch is enough:** in the slice's start only the `std.feed` branch evaluates a point, and every
+amount in the start comes from a feed (`std.turbine` copies its inlet's amounts and `std.sink` has no outlet). So a
+dormant port anywhere means a dormant feed outlet, and that is refused first. When the outlet is not dormant, the
+function reads the fixed amounts and returns without evaluating anything, so no float or digest of FB-04 can move
+(G17 proves it).
+
+The path after the fix is unchanged: admitted; job `failed`, `unsupported`; message
+`construct_unavailable(zero_flow_form:present, F6-WO4)`; no bundle.
+
+### 12.3 Item 2: `std.turbine` on `nTP-v1`
+
+FB-04 is an `h_mass` revision, and the variant sets both material connections' `definition` to `nTP-v1`.
+- ADR 0062 D11: "`h_mass` admits `std.*` units only (... no `nTP-v1` connection, whose coordinate is `T`; F2 review
+  ruling 2)". `revision_v2/validate.py:452-454` refuses each such connection `thermal_coordinate_mismatch(nTP-v1)`. No
+  work order lifts this. A `construct_unavailable(..., F6-WO5)` on this document would claim that F6-WO5 makes it
+  runnable, which is false.
+- Port compatibility (the same D11 paragraph): every std material port declares `accepts: ["mat-v1"]`
+  (`std/__init__.py:112`, shared by every std manifest). That is true of the units as built, whose rows are the
+  `h_mass` forms. Hence `definition_incompatible(S1, turbine.inlet)` and `definition_incompatible(S2, turbine.outlet)`,
+  plus the feed's and the sink's ends. The `std.*` T-form that accepts `nTP-v1` (ADR 0065 D16 and its coverage
+  matrix's `nTP-v1` axis) is F6-WO5's. F6-WO5 changes these descriptors when it builds those rows, and its coverage
+  matrix judges every (std unit, method, `nTP-v1`) triple. F6-WO5's ownership is tested there, not in S-8.
+- ADR 0060 D5 step 1: `composed.iapws95-v1` provides no `conn:nTP-v1`, hence
+  `capability_missing(std.turbine, composed.iapws95-v1, conn:nTP-v1)`. That is a fact about the method, not about F6.
+
+**The std descriptor edit (the brief's question): not acceptable.** Adding `nTP-v1` to `accepts` would declare rows
+that do not exist (12.1), only so that the compiler could refuse them afterwards. It would move every std
+`descriptor_sha256`, because the port helper is shared, and with them every FB-04 `declaration_sha256`, the structure
+document's `unit` rows, `model_version` and the registry snapshot SHA. The objection is not identity: a v2
+`model_version` may move by design (I6) and F0 would not move (it is the v1 corpus). The objection is truth: the move
+would register a false capability. It would not even yield the F6-WO5 code on this variant, because D11's refusal is
+revision-wide and is reported at step 2 anyway. **Also rejected:** a plan pointer added to the validator's port rule
+for `std.*` and `nTP-v1`. It would be true only in a `T` revision, which the slice does not exercise, and it would put
+the roadmap into a generic rule whose registered answer is already true.
+
+**Authority.** Slice S-8 belongs to the specifier. It receives the erratum in 12.5.1, verbatim and on the merge card,
+on the precedent of ruling 3's S-4 erratum. This note's G11 is restated in 12.7.
+
+### 12.4 Item 3: the stream table of a v2-compiled job
+
+**What happens.** `stream_table.from_bundle` (`application/stream_table.py:1113`) reads the manifest, then
+`revision.json`, and parses it with v1's `component_basis`. The v2 document fails (`schema_invalid(/schema_version)`),
+and the failure is reported as `internal_error`, which ADR 0068 D2 reserves for an inconsistent bundle. A v2 bundle is
+consistent; the operation simply does not read its format. The right code is `unsupported`, an existing D2 code, and
+the construct is truthfully declared: the job's `replay_bundle` exists and declares its format (`bundle_format`, ADR
+0067; its presence selects the v2 reader, `run/manifest_v2.py:42`), and ADR 0068 D1 serves every job's bundle by one
+path.
+
+**The 0.7 behaviour.** In `from_bundle`, directly after `manifest = _read(root, MANIFEST, present)` and before any
+member is read:
+```
+if isinstance(manifest, dict) and "bundle_format" in manifest:
+    fmt = str(manifest["bundle_format"])
+    raise StreamTableError("unsupported", f"construct_unavailable(stream_table:{fmt}, unassigned)",
+                           construct=f"stream_table:{fmt}", foundation="unassigned", bundle_format=fmt)
+```
+`ArtifactService.get_stream_table` already has an `unsupported` branch (`artifact_service.py:170-173`) that maps this,
+with detail `job_id` plus the three keys; nothing else changes. A v1 bundle has no `bundle_format` and takes the
+unchanged path. The docstring's "Raises" clause gains the case. The foundation is `unassigned`, as in SL18e-1.
+
+**Rejected for 0.7: a v2 stream table.** ADR 0068 D3's phase rule `st-phase-rule-v1` is written over the v1 state and
+certificate (R1 and R1′ read the stored split rows), whereas the v2 state carries the phase report and D-S6's stream
+points. Whether the result stays `stream-table-v1` (additive, C5) or becomes `stream-table-v2` is a design question,
+and 0.7's scope is closed (rules, Scope). **Where the full answer goes:** an ADR 0068 amendment (design lane,
+`architect`), computed on read per D1 from `solution-state-v2`, the v2 certificate's stream points and the data lock.
+The default line is 0.8, beside F7, and the user assigns it (R2-1).
+
+### 12.5 Text edits (verbatim; SL-18f pastes them)
+
+**12.5.1 `docs/derivations/LINE07-slice.md` §5, appended to S-8's pass criterion:** "*(Erratum, LINE07-SL-18-R2
+§12.3: `std.turbine` on `nTP-v1` names no foundation. The `std.*` ports accept `mat-v1` only, which is true of the units
+as built, so the refusal is port compatibility, `definition_incompatible(<connection>, <instance>.<port>)` (ADR 0062
+D11), and in FB-04's `h_mass` revision also `thermal_coordinate_mismatch(nTP-v1)`, which no work order lifts. The
+`std.*` T-form that accepts `nTP-v1` is F6-WO5's and is judged by its coverage matrix (ADR 0065 D16). "Never run"
+means no job `completed` and no `replay_bundle`; a refusal at the run's start (job `failed`, `unsupported`) meets it.
+Addition, §12.4: `get_stream_table` of S-2's job is refused `unsupported` with
+`construct_unavailable(stream_table:openflowsheet-bundle-v2, unassigned)`; no operation on a v2-compiled job ends
+`internal_error`.)*"
+
+**12.5.2 ADR 0068, D2, after "and `internal_error` (an inconsistent bundle).":** "(Line note, 2026-11-30,
+LINE07-SL-18-R2 §12.4; shown on the merge card.) A bundle whose manifest has `bundle_format` (a v2 bundle, ADR 0067)
+is refused `unsupported` with `construct_unavailable(stream_table:<bundle_format>, unassigned)`, detail `{job_id,
+construct, foundation, bundle_format}`, before any member is read. D1's 0.3.0 clause and every v1 path are unchanged;
+the v2 stream table is a later amendment."
+
+**12.5.3 §8.3's SL-19 delta: the sentence beginning "S-8's criterion is" is replaced by the following.** "S-8: build
+each variant from the documents of `benchmarks/f5/fb04/changeset.json` as `tests/test_f8_v2_public.py` `S8_PATHS`
+does, commit it as one revision, and `run` it with policy `default`. Every row must show no job `completed`, no
+`replay_bundle` artifact, and no error code `internal_error`. For a `step 2` row the error code is
+`revision_not_ready`, no job exists, and each listed string is a substring of the `message` of some FAIL check in
+`detail.report.checks`. For a `run` row there is one job, with `job_status` `failed`, `solve_path` `v2_compiled`,
+`error.code` `unsupported`, and `error.message` equal to the listed string."
+
+| variant | change to FB-04 | path | strings |
+| --- | --- | --- | --- |
+| two-component feed | s07's N2 added to the component set and to the `water` definition's substream; specification `n_n2` = 1 on `S1@mixed~n[N2]` | run | `construct_unavailable(flash:multicomponent, F5-WO2)` |
+| dormant turbine inlet | the first specification (`n_feed`) value 0 | run | `construct_unavailable(zero_flow_form:present, F6-WO4)` |
+| connected `work` port | energy connection `W1` from `sink.work` to `turbine.work`, definition `work-v1` | step 2 | `construct_unavailable(energy:W1, F6-WO7)` |
+| `std.turbine` on `nTP-v1` | both material connections' `definition` set to `nTP-v1` | step 2 | `thermal_coordinate_mismatch(nTP-v1)`; `definition_incompatible(S1, turbine.inlet)`; `definition_incompatible(S2, turbine.outlet)`; `capability_missing(std.turbine, composed.iapws95-v1, conn:nTP-v1)` |
+| an expression | reaction set `rs`, no reactions, kinetics `{kind: expression, version: 1.0.0}` | step 2 | `construct_unavailable(expression:rs, F6-WO3)` |
+
+"And `get_stream_table` of S-2's completed job ends with error code `unsupported`, message
+`construct_unavailable(stream_table:openflowsheet-bundle-v2, unassigned)`, `detail.foundation` `unassigned` and
+`detail.bundle_format` `openflowsheet-bundle-v2`."
+
+### 12.6 SL-18f (Sonnet; about 80k context; on `wp/F8` after this commit)
+
+**Files.**
+1. `src/openflowsheet/application/v2_compiled_run.py`: 12.2's change, exactly.
+2. `src/openflowsheet/application/stream_table.py`: 12.4's change, exactly.
+3. `tests/test_f8_v2_public.py`:
+   - In `S8_PATHS` every expected value becomes a tuple of strings (1-tuples, except `ntp`). `dormant` becomes
+     `("construct_unavailable(zero_flow_form:present, F6-WO4)",)`, and `ntp` becomes 12.5.3's four strings in that
+     order. The `step 2` branch asserts that every string is a substring of some FAIL message; the `run` branch
+     asserts that the message equals the 1-tuple's string. The parametrization stays at 5 cases.
+   - New `test_sl18f_1_a_dormant_feed_is_refused_before_its_point_is_evaluated`. Take the dormant document (`_dormant`
+     applied to the change set's documents, as `_variant` builds them) and call `run_v2_compiled` directly, with the
+     store and policy (`F6_COMPILED_V1`) that e1's direct run uses. Wrap `MaterialModel.open` and
+     `MaterialModel.evaluate` with monkeypatch so that they delegate and record the point id. Assert that
+     `V2RunRefusedError` is raised, that its refusals render to exactly
+     `["construct_unavailable(zero_flow_form:present, F6-WO4)"]`, and that `"feed#feed"` was never recorded.
+   - New `test_sl18f_3_the_stream_table_of_a_v2_job_is_unsupported_typed`. Solve FB-04 as e1 does (`completed`),
+     then call `get_stream_table(<its job id>)`. It must raise `ApplicationError` with code `unsupported` and message
+     `construct_unavailable(stream_table:openflowsheet-bundle-v2, unassigned)`, and its detail must contain
+     `job_id`, `construct` `stream_table:openflowsheet-bundle-v2`, `foundation` `unassigned` and `bundle_format`
+     `openflowsheet-bundle-v2`. `list_audit(operation="get_stream_table", order="descending", limit=1)` must give
+     `[("refused", "unsupported")]`.
+4. `docs/derivations/LINE07-slice.md` (12.5.1) and `docs/adr/0068-stream-table.md` (12.5.2).
+5. `docs/F8_DECISIONS.md`: an SL-18f section with the DECISIONs below, G17's strings, the test counts and the gate
+   numbers. The SL-18e "Open (escalated)" item gains "ruled: LINE07-SL-18-R2 §12.4".
+
+**DECISIONs (already made; log them).**
+- SL18f-1: a rendered `definition_incompatible` string may differ from 12.5.3 only in formatting, with the same code
+  and parameters. If it does, the test uses the measured string, the string is logged, and SL-19 takes it from the
+  decisions file. A missing code is a stop.
+- SL18f-2: no new transport test. No transport or service code changes, and the shared `unsupported` branch is
+  already tested on every transport (`tests/test_st_operation.py`).
+
+**Acceptance.** These must pass:
+- `tests/test_f8_v2_public.py`: 74 + 2 passed.
+- `tests/f6`: 160 passed.
+- Unchanged: `tests/test_st_*.py`, `tests/test_s11_*.py`, `tests/test_f8_v2_route.py`, `tests/test_f1_operations.py`
+  and `tests/test_x06_mcp_http.py`.
+- F0 PASS 9/9 at I1's counts.
+- The surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`), with any
+  served-digest move registered by the `without_<pkg>` pattern (none expected).
+- G17, `msg_catalogue check`, `ruff check` and `ruff format --check`, and mypy on `src/openflowsheet/application`.
+
+**Stops.** Stop on any listed test failing for a cause not named here, on a G17 miss, or on a served-digest move that
+the new message does not explain. Commit twice, code with tests and then docs, and do not push.
+
+### 12.7 Gates (restated and new)
+
+| Gate | Criterion | WO |
+| --- | --- | --- |
+| G11 (restated) | The five rows of 12.5.3 at test level (e5), each on its path with every listed string; no job `completed`; no `replay_bundle` artifact; no `internal_error` | f |
+| G17 | FB-04's direct `run_v2_compiled_session` (as in e1) gives equal strings at b1d4a2e4 and at SL-18f's head for `model_version`, `structural_sha256`, `artifact_r0_sha256` and the sorted `state_sha256` list. Measured with one script, at b1d4a2e4 in a detached worktree (`git worktree add --detach`, removed afterwards; never `git stash`), and recorded | f |
+| G18 | `get_stream_table` of a v2-compiled job: `unsupported` with 12.4's message and detail, audited `refused`/`unsupported`; every v1 stream-table test passes unchanged | f |
+
+SL-19 asserts S-8 with 12.5.3's text, which makes it the slice exit's S-8.
+
+### 12.8 Risks and open questions (each with a default)
+
+| # | Question | Needs | Default |
+| --- | --- | --- | --- |
+| R2-1 | Who owns the v2 stream table (foundation `unassigned`)? | user's preference (scope) | `unassigned` in 0.7; recommended: an ADR 0068 amendment in 0.8, beside F7 (merge card, with R6) |
+| R2-2 | What does a `T`-coordinate FB-04 (std units on `nTP-v1`) refuse with? | fact | Not measured in 0.7; F6-WO5's coverage matrix owns the triple |
+| R2-3 | Should the dormant refusal come at admission, with no job? | design | No: dormancy is a state property (12.2 (c)). Revisit only if D-S5 gains state-dependent rules |
+| R2-4 | Does the new `unsupported` message move a served digest? | fact (SL-18f) | Register it per G2; none expected (SL-18e's three new `construct_unavailable` messages moved none) |
+| R2-5 | `flash:zero_flow` can still be reached by a dormant point that no form covers | fact (no such unit in the slice) | No change; D7's coverage check (`zero_flow_form_missing`) is F6-WO5's |
+| R2-6 | Should other start branches call `_dormant_refusal`? | design, when a new unit enters the start | Yes, at the time: whoever adds a start branch that evaluates a point adds the call (F6-WO5 builds the general start) |
+
+### 12.9 For the cards
+
+The merge card adds the S-8 erratum and addition (12.5.1), the ADR 0068 line note (12.5.2) and the owner of
+`construct_unavailable(stream_table:openflowsheet-bundle-v2, unassigned)` (R2-1, beside R6). The acceptance card
+gains nothing.
