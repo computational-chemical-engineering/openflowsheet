@@ -890,3 +890,13 @@ reference run answers six offered ids against RRC-1's exact five. Stop correctly
 amendment per offered-id change. Next: specifier brief `docs/briefs/LINE07-F8-1.md` (Amendment F8-1,
 `t07_reference_f8.json`, GC-19; plus the bounded ruling on F8-SL18d-7), then the build lane applies the scorer path and
 test change, re-runs the 8, and SL-18d is re-judged. SL-18e waits for that.
+
+## 2026-11-30: F8-1 first pass STOP (brief premise false); main merged into wp/F8
+
+The specifier stopped on a false brief fact (orchestrator's error: the scorer lives in `benchmarks/`, not searched):
+main already reads `t07_reference_c3.json` as the carried-surface reference (V17-c3 WO-4, merge 78da88da), and GC-19
+is c3's family. Ruling F8-1-2 (wp/F8 91afe5c2): F8-SL18d-7's refusal stands for 0.7, listed for the merge card;
+suggested SL-18e exit: a v2-fit project policy with v2 kinds removed ends in a named refusal, never `internal_error`.
+DECISION: base for F8-1 -> merge main into wp/F8 (6a0c587b; one conflict in `tests/test_t08_w2_surface_digest.py`,
+both kept, A26 reads `_before_f5`), then F8-1 on c3 with GC-20. Alternative: rrc-based document now, c3 at SM.
+Reversible by: reset wp/F8 to 91afe5c2 (local, unpushed). Merged tree: 219 passed, 15 failed, all T10-C3.
