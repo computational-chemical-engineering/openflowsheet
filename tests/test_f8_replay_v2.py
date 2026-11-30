@@ -43,7 +43,7 @@ from f8_bundle_v2_support import (
 )
 
 from openflowsheet.application import cli, revision_run
-from openflowsheet.application.revision_replay import V2_RERUN_UNAVAILABLE, reproduce_bundle
+from openflowsheet.application.revision_replay import NOT_V2_COMPILED, reproduce_bundle
 from openflowsheet.canonical import canonical_json, document_sha256, file_sha256
 from openflowsheet.records.importers.legacy import available_records
 from openflowsheet.records.lock import data_lock_sha256
@@ -283,9 +283,10 @@ def _reformatted(source: Path, directory: Path, value: str) -> Path:
 def test_the_served_reproduce_of_a_v2_bundle_is_inspected(
     plain: Recorded, tmp_path: Path, rerun: bool
 ) -> None:
-    """Review F8 M2: `reproduce_bundle` dispatches on `bundle_format` before the v1 reader. A v2
-    bundle is inspected, and with a rerun asked the reason names the construct F8-WO6 owes
-    (DECISION F8-FR-2)."""
+    """Review F8 M2: `reproduce_bundle` dispatches on `bundle_format` before the v1 reader. The
+    factory's v2 bundle records a v1 revision, which no route reruns as v2: it is inspected, and
+    with a rerun asked the reason is `NOT_V2_COMPILED` (DECISION F8-SL18b-7; until F8-WO6 it was
+    `construct_unavailable(v2 bundle rerun, F8-WO6)`, DECISION F8-FR-2)."""
     with gate.pinned_threads():
         result = reproduce_bundle(
             plain.v2, rerun=rerun, rerun_directory=tmp_path / "rerun", run_id="f8-fr-m2"
@@ -293,7 +294,7 @@ def test_the_served_reproduce_of_a_v2_bundle_is_inspected(
     report = _valid(result.report)
     assert (report.mode, report.verdict) == ("inspected_archived_results", "NOT_RUN")
     assert report.integrity.ok
-    assert report.reasons == ((V2_RERUN_UNAVAILABLE,) if rerun else (NO_RERUN,)), report.reasons
+    assert report.reasons == ((NOT_V2_COMPILED,) if rerun else (NO_RERUN,)), report.reasons
     assert result.rerun_manifest is None
     assert not (tmp_path / "rerun").exists()
 

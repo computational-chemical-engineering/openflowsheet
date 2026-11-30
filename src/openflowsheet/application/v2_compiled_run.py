@@ -107,7 +107,13 @@ from openflowsheet.verify.v2_certificate import (
     certify,
 )
 
-__all__ = ["F6_COMPILED_V1", "V2CompiledRun", "V2RunRefusedError", "run_v2_compiled"]
+__all__ = [
+    "F6_COMPILED_V1",
+    "V2CompiledRun",
+    "V2RunRefusedError",
+    "converged_states",
+    "run_v2_compiled",
+]
 
 #: The registered policy's kind nominals: SYN-001's, with ĥ's c_ref·s_T and Ṡ's
 #: `heat_rate`/`temperature` (ruling F6-S1 §6 item 6), as SL-17's FB-04 policy carried them.
@@ -517,8 +523,8 @@ def _mass(layout: ConnectionLayout, amounts: Sequence[float]) -> float:
 class V2CompiledRun:
     """A v2-compiled run: the contract's result, the problem it solved, the certificate (with the
     verifier's side numbers), the `solution-state-v2` document, the data lock's SHA, the R0
-    artifacts by file name, and the evidence the verifier was handed (a test re-certifies a
-    mutation of it)."""
+    artifacts by file name, the evidence the verifier was handed (a test re-certifies a
+    mutation of it), and the data lock."""
 
     result: ContractResult
     problem: V2Problem
@@ -527,6 +533,8 @@ class V2CompiledRun:
     data_lock_sha256: str
     artifacts: Mapping[str, Any]
     evidence: V2Evidence
+    #: The data lock document, whose SHA is `data_lock_sha256` (the bundle v2 writes it).
+    data_lock: Mapping[str, Any]
 
     @property
     def certificate(self) -> Any:
@@ -534,6 +542,24 @@ class V2CompiledRun:
 
     def state(self) -> dict[str, float]:
         return {v: float(self.result.x[i]) for i, v in enumerate(self.problem.variable_ids)}
+
+
+def converged_states(run: V2CompiledRun) -> dict[str, dict[str, float]]:
+    """Each state point's converged {T, P} (F8 decision WO4-7), for the evidence report: a spec
+    value where the point's spec names it, else the solved T of the point evaluated at the
+    converged state on the run's model. Empty when the run did not converge."""
+    if not run.result.converged:
+        return {}
+    at = run.state()
+    found: dict[str, dict[str, float]] = {}
+    for point, (spec, variables) in sorted(run.evidence.points.items()):
+        values = tuple(at[v] for v in variables)
+        given = {quantity: value for (quantity, _), value in zip(spec, values[-2:], strict=True)}
+        temperature = given.get("T")
+        if temperature is None:
+            temperature = run.problem.model.evaluate(point, values).temperature
+        found[point] = {"T": temperature, "P": given["P"]}
+    return found
 
 
 def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | None:
@@ -648,7 +674,9 @@ def run_v2_compiled(
         "solution-certificate.json": certified.certificate.as_document(),
         "solution-state.json": state,
     }
-    return V2CompiledRun(result, problem, certified, state, lock_sha, artifacts, evidence)
+    return V2CompiledRun(
+        result, problem, certified, state, lock_sha, artifacts, evidence, material.lock.document
+    )
 
 
 def _components(layout: ConnectionLayout) -> list[str]:

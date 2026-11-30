@@ -40,14 +40,14 @@ from openflowsheet.application.revision_run import (
 from openflowsheet.canonical import document_sha256
 from openflowsheet.numerics.solve_record import SolvePolicy
 from openflowsheet.orchestrator.warm_start import WarmStartCandidate
-from openflowsheet.registry.tokens import Coded
+from openflowsheet.records.stack import StoreStack
 from openflowsheet.resources import packaged
 from openflowsheet.run.bundle import read_artifact, read_manifest, verify_bundle
 from openflowsheet.run.compare import KNOWN_POLICY_IDS
 from openflowsheet.run.manifest import RunManifest, environment, policy_sha256
 from openflowsheet.run.manifest_v2 import BUNDLE_FORMAT
 from openflowsheet.run.replay import ReplayReport, Rerun, decide_mode, replay
-from openflowsheet.run.replay_v2 import bundle_format, coded_reason
+from openflowsheet.run.replay_v2 import bundle_format
 from openflowsheet.thermo.pr_c1 import PrC1Provider
 from openflowsheet.verify.verdict import CheckPolicy
 
@@ -121,11 +121,9 @@ def declared_kinds(*specs: Any) -> dict[str, str]:
 
 # -- reproduce (§12.3 "Rerun", R2.5) -----------------------------------------------------------
 
-#: Why a v2 bundle (ADR 0067) is inspected and not re-run: its rerun reads the bundle's served
-#: record stack, which F8-WO6 wires (DECISION F8-FR-2; review F8 M2).
-V2_RERUN_UNAVAILABLE: Final = coded_reason(
-    Coded("construct_unavailable", {"construct": "v2 bundle rerun", "foundation": "F8-WO6"})
-)
+#: Why a v2 bundle whose `revision.json` is not a v2 document is inspected and not re-run
+#: (DECISION F8-SL18b-7).
+NOT_V2_COMPILED: Final = "rerun_unsupported(not_v2_compiled)"
 
 
 @dataclass(frozen=True)
@@ -229,8 +227,13 @@ def reproduce_bundle(
     rerun_directory: Path,
     run_id: str,
     stage: Stage | None = None,
+    store: StoreStack | None = None,
 ) -> Reproduction:
     """§12.3's rerun rule, as amended by R2.5.
+
+    A v2 bundle (ADR 0067, `bundle_format` `openflowsheet-bundle-v2`) is reproduced by D5's
+    steps (`_reproduce_v2`): `store` is the project's record stack (F8 decision WO3-8; the
+    installation's legacy records under an empty project store when `None`).
 
     Nothing is re-run when `rerun` is false, when the archive fails its integrity check, or when
     the environment already decides `inspected_archived_results` (ADR 0007 D4: the mode is
@@ -249,6 +252,8 @@ def reproduce_bundle(
     at = stage if stage is not None else no_stage
     directory = Path(directory)
     at("integrity")
+    if rerun and bundle_format(directory) == BUNDLE_FORMAT:
+        return _reproduce_v2(directory, Path(rerun_directory), run_id, at, store)
     manifest = _rerunnable_manifest(directory, rerun, at)
     if isinstance(manifest, Reproduction):
         return manifest
@@ -310,6 +315,65 @@ def reproduce_bundle(
     return Reproduction(_with_differences(report, coupling_found), rerun_manifest)
 
 
+def _reproduce_v2(
+    directory: Path, rerun_directory: Path, run_id: str, at: Stage, store: StoreStack | None
+) -> Reproduction:
+    """ADR 0067 D5 for a v2 bundle (F8-WO6): `replay_v2` decides first, without a rerun; when
+    it would compare, the recorded v2 revision is rerun on the v2-compiled route under the
+    recorded policies (`_recorded_policies`), its records read from the bundle before `store`
+    (`served_stack`), its `registry.usage()` recorded (a `RerunV2`, F8 decision WO3-5), and
+    compared. Nothing is rerun when D5 inspects, or when the policy documents do not recompute
+    to the manifest's hashes (`policy_document_mismatch`)."""
+    from openflowsheet.registry import usage
+    from openflowsheet.run import bundle_v2
+    from openflowsheet.run.replay_v2 import RerunV2, installation_stack, replay_v2, served_stack
+
+    local = store if store is not None else installation_stack()
+    decided = replay_v2(directory, None, store=local)
+    if decided.mode == "inspected_archived_results":
+        at("compare")
+        return Reproduction(decided)
+    manifest, _ = bundle_v2.read_manifest(directory)
+    policies = _recorded_policies(directory, manifest)
+    if policies is None:
+        at("compare")
+        return Reproduction(_inspected(directory, "policy_document_mismatch"))
+    policy, check_policy = policies
+    document = read_artifact(directory, "revision.json")
+    if not isinstance(document, Mapping) or document.get("schema_version") != 2:
+        # DECISION F8-SL18b-7: only the v2-compiled route writes a v2 bundle; one whose revision
+        # is not a v2 document (F8-WO2's test-only factory's) has no route to rerun on.
+        at("compare")
+        return Reproduction(_inspected(directory, NOT_V2_COMPILED))
+    runs: list[Any] = []
+    at("rerun")
+    with usage() as used:
+        fresh = revision_run.run_v2_compiled_session(
+            document,
+            rerun_directory,
+            run_id=run_id,
+            store=served_stack(directory, local),
+            policy=policy,
+            check_policy=check_policy,
+            policy_requested=manifest.policy_id,
+            on_run=runs.append,
+        )
+    # The run's own artifacts: D3's lock, snapshot, index, evidence and records are the bundle
+    # writer's, checked by D5's steps 1, 5 and 6, never compared (`replay_v2._v1_artifacts`).
+    artifacts = {
+        name: read_artifact(rerun_directory, name)
+        for name in fresh.artifacts
+        if name not in bundle_v2.V2_NAMES and not name.startswith(f"{bundle_v2.RECORDS_DIR}/")
+    }
+    at("compare")
+    rerun = RerunV2(
+        artifacts,
+        variable_kinds=declared_kinds(runs[0].problem.compiled.spec),
+        usage=used.sorted(),
+    )
+    return Reproduction(replay_v2(directory, rerun, store=local), fresh)
+
+
 def _rerunnable_manifest(directory: Path, rerun: bool, at: Stage) -> RunManifest | Reproduction:
     """`reproduce_bundle`'s first rungs: the manifest of a bundle that may be re-run, or, after
     `compare` is staged, the archive's reproduction when `rerun` is false, when the archive fails
@@ -318,13 +382,12 @@ def _rerunnable_manifest(directory: Path, rerun: bool, at: Stage) -> RunManifest
     if not rerun:
         at("compare")
         return Reproduction(_inspected(directory))
-    if (value := bundle_format(directory)) is not None:
-        # ADR 0067 D5: a manifest with `bundle_format` is not the v1 reader's. A v2 bundle is
-        # inspected until F8-WO6 wires its rerun (DECISION F8-FR-2); any other value is already
-        # `bundle_format_unsupported` in the report (D5 step 2).
+    if bundle_format(directory) is not None:
+        # ADR 0067 D5: a manifest with `bundle_format` is not the v1 reader's. Any value other
+        # than the v2 format is `bundle_format_unsupported` in the report (D5 step 2); a v2
+        # bundle is reproduced by `_reproduce_v2` (F8-WO6), from `reproduce_bundle`.
         at("compare")
-        reason = V2_RERUN_UNAVAILABLE if value == BUNDLE_FORMAT else None
-        return Reproduction(_inspected(directory, reason))
+        return Reproduction(_inspected(directory))
     if not verify_bundle(directory).ok:
         at("compare")
         return Reproduction(replay(directory, None))

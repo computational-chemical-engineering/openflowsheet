@@ -90,10 +90,12 @@ from openflowsheet.orchestrator.warm_start import (
     WarmStartCandidate,
     WarmStartRecord,
 )
+from openflowsheet.records.stack import StoreStack
 from openflowsheet.run import solution_state
 from openflowsheet.run.bundle import write_bundle
 from openflowsheet.run.identity import r0_projection, r0_sha256
 from openflowsheet.run.manifest import RunManifest, environment, policy_sha256, started_now
+from openflowsheet.run.manifest_v2 import RunManifestV2
 from openflowsheet.verify.certificate import verify_bound, verify_revision
 from openflowsheet.verify.failure import (
     FailureBundle,
@@ -118,6 +120,7 @@ __all__ = [
     "route_analysis",
     "route_declaration",
     "run_revision_session",
+    "run_v2_compiled_session",
     "select_route",
     "solve_route",
     "traced_analysis",
@@ -841,6 +844,111 @@ def run_revision_session(
         coupled_start=coupled_start,
         on_diagnosis=on_diagnosis,
         revision_continuation=revision_continuation,
+    )
+
+
+def run_v2_compiled_session(
+    document: Mapping[str, Any],
+    directory: Path,
+    *,
+    run_id: str,
+    store: StoreStack,
+    policy: SolvePolicy,
+    check_policy: CheckPolicy,
+    policy_requested: str,
+    stage: Stage | None = None,
+    on_run: Callable[[Any], None] | None = None,
+) -> RunManifestV2:
+    """LINE07-slice D-S5 (SL-18, F8-WO6): run a v2 revision the compiler admits (outcome
+    `compiled`) on the v2-compiled route (`v2_compiled_run.run_v2_compiled`, its records read
+    from `store`, the project's stack) and write its bundle v2 (`run.bundle_v2`, ADR 0067 D3)
+    into `directory`; a v2-compiled run never writes a v1-format bundle. `stage` is called with
+    `solve` and `bundle`.
+
+    The run's artifacts are its v2 `revision.json`, the two policy documents, and the R0
+    artifacts the route returns (`solution-certificate.json`, `solution-state.json`, a
+    `solution-state-v2`); no `solve-path.json`, since the route is the bundle's format (DECISION
+    F8-SL18b-5). `extensions_used` (ADR 0060 D8) is the registry's rows of the references the
+    revision makes (each instance's unit model at its version, the default property method) and
+    of every descriptor the run resolved (`registry.usage()`), DECISION F8-SL18b-4. The
+    evidence report (ADR 0067 D6, `run.evidence.run_evidence`) reads the run's material model
+    and each state point's converged {T, P} (F8 decision WO4-7). `on_run`, when given, receives
+    the `V2CompiledRun` before the bundle is written (a rerun reads its declared kinds)."""
+    from openflowsheet.application.run_session import EXTERNAL_PROVIDERS, _numerical_policy_id
+    from openflowsheet.application.v2_compiled_run import converged_states, run_v2_compiled
+    from openflowsheet.canonical import document_sha256
+    from openflowsheet.registry import default_registry, usage
+    from openflowsheet.run import bundle_v2
+    from openflowsheet.run.evidence import run_evidence
+    from openflowsheet.run.manifest_v2 import EnvironmentRegistry, extensions_used_rows
+
+    at = stage if stage is not None else no_stage
+    started = started_now()
+    clock = time.monotonic()
+    registry = default_registry()
+    at("solve")
+    with usage() as used:
+        run = run_v2_compiled(document, store, policy)
+    if on_run is not None:
+        on_run(run)
+    at("bundle")
+    artifacts: dict[str, Any] = {
+        "revision.json": dict(document),
+        "solve-policy.json": policy.as_document(),
+        "check-policy.json": check_policy_document(check_policy),
+        **run.artifacts,
+    }
+    written = json.loads(canonical_json(artifacts))
+    snapshot = registry.snapshot()
+    references: list[tuple[str, str, str | None]] = [
+        ("unit_model", instance["model"]["id"], instance["model"]["version"])
+        for instance in document["instances"]
+    ]
+    references.append(("property_method", document["property_methods"]["default"], None))
+    references.extend(used.sorted())
+    extensions = registry.extensions_used(references)
+    if extensions.unregistered:
+        raise RunUnsupportedError(f"extension_unregistered({extensions.unregistered})")
+    manifest = RunManifestV2(
+        run_id=run_id,
+        model_version=run.problem.backend.metadata.model_version,
+        constants_sha256=run.problem.backend.metadata.constants_sha256,
+        policy_id=policy.policy_id,
+        plan_id="",
+        check_policy_sha256=check_policy.sha256,
+        policy_sha256=policy_sha256(policy),
+        artifact_r0_sha256=r0_sha256(r0_projection(written)),
+        numerical_policy_id=_numerical_policy_id(),
+        environment=environment(),
+        artifacts={},
+        outcome=run.result.outcome,
+        verification_status=run.certificate.verification_status,
+        # Computed as `run_session` computes it: R3 iff the run's method is external.
+        reproducibility_class="R3" if run.evidence.method_id in EXTERNAL_PROVIDERS else "R1",
+        started_at=started,
+        elapsed_seconds=time.monotonic() - clock,
+        data_lock_sha256=run.data_lock_sha256,
+        extensions_used=extensions_used_rows(extensions.descriptors),
+        environment_registry=EnvironmentRegistry(
+            registry.registry_sha256, document_sha256(snapshot)
+        ),
+    )
+    evidence = run_evidence(
+        manifest,
+        written,
+        snapshot,
+        model=run.problem.model,
+        converged=converged_states(run),
+        records=store.record,
+    )
+    return bundle_v2.write_bundle(
+        Path(directory),
+        manifest,
+        artifacts,
+        lock=run.data_lock,
+        snapshot=snapshot,
+        stack=store,
+        evidence=evidence,
     )
 
 
