@@ -417,3 +417,17 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
 - S2a-5 (the t05b guard exempts `tests/f5/test_dispatch.py` by path, keyword count pinned, as it exempts its own
   file) is not a relaxed gate: the guard keeps registered policies at v1 and E-F5-1 registers none. Flagged for the
   F5 review (SL-?). Finish: `docs/briefs/LINE07-F5-S2a-fin.md` (sonnet-implementer).
+
+## 2026-11-30 SL-07 (F4-WO3) PASS; one more question to the F4 review
+
+- `wp/F4` f5e35057, e5b261f7, 55c7a595 (opus-engineer, about 265k tokens): `tests/f4/test_convention.py` 24 passed
+  (Q2.A1 at 268 + 1513 + 1489 solver states; IAPWS-95 phi-zero anchor rel 0.0 / 2.3e-16 against a new 50-digit
+  generator, `--check` 8 claims PASS; Q2.A11 (b) 118 fluids admitted, 5 refused); E-F4-3 PR-C1 half exact (0.0) for
+  N2, CH4, departure -7.69 / -18.15 J/mol, mutation fails; three refusals triggered and catalogued; F0 9/9; 606 floats
+  bitwise; 3831 passed. Moves: `registry_sha256` bd178465 -> c4588881; catalogue 87080447 -> 4494240e (5 entries);
+  served digests unchanged. Tree clean.
+- To the F4 review (SL-09), with F4-WO2-1 and the s05 water record: **F4-WO3-3** wilson-ig-v2's declared T box
+  [300, 400] K excludes T° = 298.15 K, so every s10 component is refused `anchor_unavailable(..., out_of_domain)` on
+  ELEMENTAL-ref-v1; may an `ig` anchor from a method's ideal-gas part skip the declared box? Left refused as ruled.
+  Not on the turbine path.
+- Next lane A: SL-08 brief `docs/briefs/LINE07-F4-WO4a.md` (includes FB-04's O4 floor and a served-move ask-first stop).
