@@ -240,3 +240,53 @@ reference; pattern nnz 7 -> 10 (sha a85ee1f8... -> 6e0e23e6...), no Jacobian ent
 flags {refused: 2}. Band run (P* − 0.004 Pa): flags {indicator: 2}, same two attempts. Indicator vs (Δh − TΔs)/RT
 at 4 pressures x 4 offsets: |diff| ≤ 1e-13 (max ~5e-15), equal bitwise to the closure's tm*. F0 PASS 9/9; tests/f4, f5,
 F1, surface digest, chain, x06: 286 passed; surface suites 2395 passed, 28 skipped; ruff, format, mypy (468 files) clean.
+
+## F5-S3 (SL-14): the certificate's `phase_report` and the C = 1 phase check (2026-11-30)
+
+**S3-1 DECISION: `PhaseReport`'s shape (`verify/phase_report.py`).** `PhaseReport(points)`, per point
+`PointPhaseReport(point_id, signature, labels, relabels, phase_stability)`; `signature` is the active set's renderings
+joined by `+` (ADR 0062 D6's set rendering) and must equal `labels` so joined; `phase_stability` is D7's object
+verbatim, `result` in {`stable`, `witness`, `unsupported`} (witness given iff `witness`; `unsupported` only with D7's
+four reasons), `witness` = `{W, tm, trial}`. Non-finite floats refused. Rejected: the v3 3-tuple rendering per entry
+(S2b-3's `(coordinate, subject, rendering)`): the report is per point, so the coordinate is the point. Revert: db24f4bd.
+
+**S3-2 DECISION: R0 of a present report.** `run/identity.py` `_certificate_r0` adds `phase_report` only when the
+document has one: per point its id, signature, labels, relabels and the stability words and flag (`result`,
+`claim_level`, `trial_set`, `reason`, `near_threshold`, the witness's `trial`); no float (`tm_min`, `W`, `tm` are
+adaptive values, blueprint §8.3). Written on the document in `identity.py` (no import of `verify/`, as the module's
+other projections). Rejected: hashing the whole report (floats into R0). Revert: db24f4bd's identity hunk.
+
+**S3-3 DECISION: the schema.** `solution-certificate.schema.json` gains an optional `phase_report` (not in
+`required`, type object: absent, never null), file written `json.dumps(indent=2, ensure_ascii=True)` as before. No
+served digest moved (surface suites below); the certificate schema is not served (study.schema.json refs only
+`#/properties/root_fingerprint`).
+
+**S3-4 DECISION (flagged for review): what `phase_check` judges, and its inputs.** `phase_check(method, PhasePoint,
+PointPhaseReport, context)` on a fresh composition, imports nothing of `phase/`, `material.point_eval` or
+`material.model` (AST and transitive `sys.modules` test). Six results, category `phase_admissibility`: `signature`,
+`amounts` (≥ 0), `balance` (Σ n_p − n within `KIND_TOLERANCE["molar_flow"]`, D-S6 (3)'s), `equilibrium` (π = 2:
+|ln φ_V − ln φ_L| ≤ 1e-10, O-2), `spec`, `stability` (claim must be `exact`; tm* of every answered inactive
+candidate ≥ 0; a stated or found witness fails; `unsupported` passes through and caps UNVERIFIED). The `spec` row
+(D1's equilibrium residuals include it) is added because at C = 1 a β shift with Σ n_p kept leaves ln f, the balance
+and the signs unchanged: without it "a mutated β fails" is not true. Its tolerance is the caller's (`PhasePoint.
+spec_tolerance`, no default; missing -> `unsupported`): SL-17 must state the run's (proposal: τ_E of D-S6 (4) on Ḣ,
+and τ_E/T on Ṡ). The test uses FB04 §4's 1e-5 J/kg as a flow (ṁ·1e-5 W; /T for PS). Alternative: drop `spec` and
+leave a balance-preserving β shift to D-S6 (2)'s bitwise re-evaluation. Revert: 6801c3b8's spec branch.
+
+**S3 acceptance (measured at 6801c3b8).**
+- E-F5-6 on a fresh composition: `isen` {VAPOR+LIQUID} all six pass, equilibrium −5.66e-15, spec residual 0.0 W/K,
+  balance 0.0; `in` (PH) and `feed` (TP) {VAPOR} pass (LIQUID refused at (T, P): no tm*). Band: at Tsat(P_out)(1 ± 1e-9)
+  LIQUID's tm* = +1.3526e-8 (pass) and −1.3526e-8 (fail, witness LIQUID). Mutations: amount ×(1 + 1e-6) fails balance
+  and spec; a negative amount with the balance kept fails amounts; β + 1e-6 with Σ n_p kept fails spec only (residual
+  −1.12e-2 W/K against 4.94e-8 W/K); swapped labels fail signature; claim `local` and a stated witness fail stability.
+- Byte identity: F0 cases `g8/SYN-001-A02-355` and `k05/SYN-001-nominal` solved at 0f9b20ec and with the change:
+  `solution-certificate.json` SHA-256 `be24dc4e5160030b…` and `3cb9083f67870254…` both times; R0 `91fa1413…`,
+  `68e18bd1…` = F0's registered M3. `test_an_f0_certificate_and_its_r0_are_unchanged` asserts M3 and M5 against
+  `benchmarks/f0/corpus.json`.
+- N4: no `asdict`/`astuple` call in `src/` touches a certificate (the two in `adapters/experiments/` do not); a planted
+  call is caught.
+- Gates at 6801c3b8: F0 PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105,
+  M9 42/42); tests/f4, tests/f5, `tests/test_t07_*.py`, `tests/test_t08_w2_*.py` (surface digest included),
+  `tests/test_m07a_surface_chain.py` and the certificate-schema tests (k04, t04 schemas, rrc_continuation,
+  t07_w1f_followup): 2639 passed, 28 skipped; ruff, ruff format --check, mypy (470 files) clean. No registry,
+  catalogue or served-digest move (I8: nothing to register).
