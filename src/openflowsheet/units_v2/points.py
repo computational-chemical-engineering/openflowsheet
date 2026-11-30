@@ -56,6 +56,12 @@ class BoundPoint:
     active: frozenset[str]
     amounts: tuple[str, ...]
     symbols: Mapping[str, str]
+    #: An `equilibrium` point (candidates `"method"`, opened by the phase-attempt contract): its
+    #: amounts are the material model's per-phase `n` outputs, and every per-phase output of an
+    #: inactive slot is the model's `+0.0` (Q5.R7) rather than this module's label.
+    discovered: bool = False
+    #: The variable ids of the two spec inputs, in spec order.
+    spec_inputs: tuple[str, ...] = ()
 
 
 class PointOutputs(Mapping[str, Expr]):
@@ -112,16 +118,24 @@ class PointHandle:
         self._symbols = symbols
         self._recorder = recorder
 
+    @property
+    def slots(self) -> tuple[str, ...]:
+        """The point's candidate slots in canonical order."""
+        return self._bound.slots
+
     def _slot(self, slot: str) -> bool:
         if slot not in self._bound.slots:
             raise KeyError(f"{self._bound.point}: {slot!r} is not a candidate slot")
         return slot in self._bound.active
 
     def amount(self, slot: str) -> Expr:
-        """`n_p`: the point's total amount at an active slot (π = 1: the amounts feeding it),
-        `+0.0` at an inactive one. Always readable."""
+        """`n_p`: the point's total amount at an active slot (π = 1: the amounts feeding it; an
+        `equilibrium` point: the material model's `<slot>.n`), `+0.0` at an inactive one. Always
+        readable."""
         if not self._slot(slot):
             return 0.0
+        if self._bound.discovered:
+            return self._outputs[self._bound.symbols[f"{slot}.n"]]
         terms = [self._symbols[vid] for vid in self._bound.amounts]
         total = terms[0]
         for term in terms[1:]:

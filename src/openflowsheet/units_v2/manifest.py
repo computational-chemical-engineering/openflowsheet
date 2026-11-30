@@ -48,6 +48,7 @@ __all__ = [
     "SEMANTIC_ROLES",
     "SEMANTIC_ROLE_DESCRIPTIONS",
     "ManifestContext",
+    "descriptor_digest",
     "manifest_problem",
     "manifest_refusal",
     "material_sides",
@@ -346,3 +347,11 @@ def manifest_refusal(
     return Coded(
         "extension_invalid", {"entry_point": entry_point, "pointer": f"{where}/payload{found}"}
     )
+
+
+def descriptor_digest(document: Mapping[str, Any]) -> str:
+    """ADR 0060 D2's `descriptor_sha256` of a `unit_model` descriptor document (for a unit that
+    states its own descriptor, `std.*`, whose import rule keeps `registry` out of its modules)."""
+    from openflowsheet.registry.descriptor import descriptor_sha256
+
+    return descriptor_sha256(document)

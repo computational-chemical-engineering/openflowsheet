@@ -24,7 +24,8 @@ zero-flow form (`zero_flow_form:present`, F6-WO4 W4b); a point whose amounts are
 carries more than one connection or more than one substream, whose spec quantity is not a slot of
 its `{port}` input's connection, or whose input's quantity kind is not the spec entry's
 (`state_point_spec:<q>/<k>`; all `state_point_*`, F6-WO5); a point the material model refuses (its
-code);
+code); a `raw` read of an `equilibrium` point, whose active set the contract sets per attempt
+(`state_point_raw:<point>`, F6-WO4: the no-read rule per opening);
 `inactive_phase_read(<row>, <phase>)` (D6); a specification whose target is not a variable of
 the problem (`specification_target_unknown`), whose kind is not the variable's
 (`quantity_kind_mismatch`), or that pins a variable a former one pins (`specification_conflict`,
@@ -37,7 +38,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
-from typing import Final
+from typing import Final, Literal
 
 from openflowsheet.compile.spec import EquationSpec, ProblemSpec, RowBuilder
 from openflowsheet.compile.structure_v2 import (
@@ -122,10 +123,18 @@ class UnitToCompile:
 @dataclass(frozen=True)
 class PointOpening:
     """A point at the opening: its candidate slots (the method's phase models) and the active
-    ones (π = 1 in the slice: the material model refuses more than one)."""
+    ones. `fixed` (SL-11): the active set is frozen at compile, one slot (the material model
+    refuses more). `equilibrium` (SL-15): the material model registers the point with candidates
+    `"method"` and the phase-attempt contract opens it (ADR 0064 D4), so every candidate slot may
+    be active; `active` must then equal `candidates`."""
 
     candidates: tuple[str, ...]
     active: frozenset[str]
+    mode: Literal["fixed", "equilibrium"] = "fixed"
+
+    def __post_init__(self) -> None:
+        if self.mode == "equilibrium" and self.active != frozenset(self.candidates):
+            raise ValueError("an equilibrium opening holds every candidate slot as active")
 
 
 @dataclass(frozen=True)
@@ -251,23 +260,41 @@ def _bind_point(
     active = tuple(slot for slot in opening.candidates if slot in opening.active)
     mixture = tuple(o for o in request.outputs if o in _MIXTURE)
     per_phase = tuple(o for o in request.outputs if o not in _MIXTURE)
+    discovered = opening.mode == "equilibrium"
+    if discovered:
+        # n_p is the material model's per-phase amount (+0.0 at an inactive slot, Q5.R7)
+        per_phase = per_phase + (() if "n" in per_phase else ("n",))
+        policy = PhasePolicy("method", "equilibrium")
+    else:
+        policy = PhasePolicy(active)
     try:
         symbols = material.state_point(
             point_id(instance, request.id),
             inputs,
             _material_spec(request),
             substream,
-            PhasePolicy(active),
+            policy,
             OutputRequest(per_phase=per_phase, mixture=mixture),
         )
     except StatePointRefusedError as refused:
         raise CompileRefusedError([refused.coded]) from None
+    if discovered:
+        found = tuple(slot for slot in opening.candidates if f"{slot}.n" in symbols.outputs)
+        if found != opening.candidates or len(symbols.outputs) != len(mixture) + len(found) * len(
+            per_phase
+        ):
+            raise ValueError(
+                f"{point_id(instance, request.id)}: the opening's candidates "
+                f"{opening.candidates} are not the method's"
+            )
     return BoundPoint(
         request.id,
         opening.candidates,
         frozenset(opening.active),
         inputs.n,
         MappingProxyType(dict(symbols.outputs)),
+        discovered,
+        inputs.spec,
     )
 
 
@@ -427,6 +454,12 @@ def compile_units(
             (p.point, slot) for p in local.values() for slot in p.slots if slot not in p.active
         )
         refusals.extend(opening_refusals(recorded, inactive))
+        refusals.extend(
+            _unavailable(f"state_point_raw:{point_id(instance, read.point)}", "F6-WO4")
+            for _, reads in recorded
+            for read in reads
+            if local[read.point].discovered
+        )
     refusals.extend(zero_flow.present_refusals(values))
     refusals.extend(_specification_refusals(specifications, kinds))
     for specification in specifications:

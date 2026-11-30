@@ -44,6 +44,7 @@ __all__ = [
     "UnitModelV2",
     "WiringV2",
     "ZeroFlowFormInstance",
+    "algebraic_row",
 ]
 
 DECLARATION_FORMAT = "openflowsheet-unit-declaration-v1"
@@ -211,6 +212,17 @@ class RowSpecV2:
     quantity_kind: str
     dimension: tuple[int, ...]
     raw_reads: frozenset[RawRead] = frozenset()
+
+
+def algebraic_row(
+    row: str, build: Any, quantity_kind: str, dimension: tuple[int, ...]
+) -> RowSpecV2:
+    """A steady algebraic `RowSpecV2` over `EquationSpec(row, build, "algebraic")`: the one
+    constructor a unit module needs (ADR 0065 D16's import rule keeps `compile.spec` out of
+    `std.*`)."""
+    from openflowsheet.compile.spec import EquationSpec
+
+    return RowSpecV2(EquationSpec(row, build, "algebraic"), quantity_kind, dimension)
 
 
 @dataclass(frozen=True)
