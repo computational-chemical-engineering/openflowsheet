@@ -1065,6 +1065,37 @@ def test_a28_p3_checks_the_served_digest(
     assert verdict["passed"] is False and verdict["digest_ok"] is False
 
 
+def _unattested_decisions() -> str:
+    """`docs/V17C3_DECISIONS.md` as it stood before P1 was attested: every line that begins with
+    `P1_ATTESTATION_C3` removed (the campaign card's line was committed at 0c9774ad, LINE07
+    F8-1c-2)."""
+    text = preflight.DECISIONS_C3.read_text(encoding="utf-8")
+    return "".join(
+        line
+        for line in text.splitlines(keepends=True)
+        if not line.startswith(preflight.P1_ATTESTATION_C3)
+    )
+
+
+@pytest.fixture
+def unattested_p1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """P1 reads a copy of the decisions file without the attestation line."""
+    copy = tmp_path / "V17C3_DECISIONS.md"
+    copy.write_text(_unattested_decisions(), encoding="utf-8")
+    monkeypatch.setattr(preflight, "DECISIONS_C3", copy)
+    return copy
+
+
+def test_the_committed_decisions_attest_the_campaign_card() -> None:
+    """The billed campaign ran on the user's card: the committed file meets P1 with that card."""
+    verdict = preflight.p1_c3()
+    assert verdict["passed"] is True
+    # `p1_c3` keeps the rest of the line (signature, verifier, action) with the id.
+    (card,) = verdict["cards"]
+    assert card.split()[0] == "ofs-line07-v17c3-campaign"
+
+
+@pytest.mark.usefixtures("unattested_p1")
 def test_the_c3_preflight_has_ten_preconditions_and_p1_is_the_users_card() -> None:
     assert list(preflight.C3_CHECKS) == [f"P{k}" for k in range(1, 11)]
     assert preflight.p1_c3()["passed"] is False
@@ -1079,6 +1110,7 @@ def test_the_c3_preflight_has_ten_preconditions_and_p1_is_the_users_card() -> No
         preflight.require({**passing, "P1": preflight.p1_c3}, C3)
 
 
+@pytest.mark.usefixtures("unattested_p1")
 def test_the_preflight_command_takes_the_campaign(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -1103,7 +1135,7 @@ def test_f1_the_committed_attestation_line_is_what_starts_the_campaign(
     passing = {f"P{k}": (lambda *_, **__: {"passed": True}) for k in range(2, 11)}
     monkeypatch.setattr(preflight, "C3_CHECKS", {"P1": preflight.p1_c3, **passing})
     copy = tmp_path / "V17C3_DECISIONS.md"
-    copy.write_bytes(preflight.DECISIONS_C3.read_bytes())
+    copy.write_text(_unattested_decisions(), encoding="utf-8")
     monkeypatch.setattr(preflight, "DECISIONS_C3", copy)
     binary = fake_claude(tmp_path)
 
