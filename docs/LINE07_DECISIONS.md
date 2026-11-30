@@ -376,3 +376,21 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   convention-shifted value). O2 default (E sums the unit's own connections), O3 (SL-10 measures the derivative floor)
   and O4 (F4's O-1 report measures the solve floor) carried into those WOs' briefs.
 - Next lane B: SL-04 (F5-S2a) brief `docs/briefs/LINE07-F5-S2a.md`.
+
+## 2026-11-30 SL-05 (F4-WO2) PASS; two questions batched to the F4 review
+
+- `wp/F4` a2bd71e3..3a6f0b8d (opus-engineer, about 305k tokens; above the 150k guide, no harm): compose 26 passed;
+  M2 bitwise 606 floats equal over M6's 8 requests x 4 providers; point check 4125 results, 13959 floats bitwise at
+  four solved runs' states; risk 1: `_implementation_sha256` grep = the seven legacy files; F0 PASS 9/9 at the first
+  descriptor commit and later; risk 4: wheel probe 5/5, `composed.iapws95-v1` descriptor d6ed17d7.../self 2a17f28e...
+  equal in checkout and wheel; 3833 passed. I8 moves: `registry_sha256` 1b7db34e -> faa8bdca -> bd178465 (two
+  logged steps); catalogue digest 430780d5 -> 87080447; six application-result fixtures regenerated; served tool-list
+  digests unchanged. Spot-check: tree clean, fixture file = bd178465.
+- Batched to the F4 review (SL-09), not stops (reversible readings, no numerics moved): F4-WO2-1 (D2 vs M2 (i) on
+  `state_definition`, `phases`, `flashes`; D2's values taken). **Water record**: s05's H2O has no InChIKey, so D2's
+  iapws95 rule refuses the record FB-04 (SL-01) registered; tests use l01's H2O. Must be ruled before SL-08's
+  composed IAPWS use reaches SL-15; options for the reviewer: amend D2's identification rule (ADR amendment), add the
+  key to s05 (a data change, identity risk), or move FB-04 to l01 (a shift-constant change in its h values only).
+- Not done: MethodSet `sources?`/`assign?` in the revision schema (compose takes `assign` as an argument): to SL-18
+  or the F4 widening; logged.
+- Next lane A: SL-07 brief `docs/briefs/LINE07-F4-WO3.md`.
