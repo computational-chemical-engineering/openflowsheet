@@ -566,3 +566,16 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   point's inputs: blocks SL-15), and specification rows without a D4 id (blocks SL-15): one `architect` ruling
   (brief `docs/briefs/LINE07-F6-D1.md`), the batched design round at this natural break. `material/point_eval.py`
   (F5-S1) joins F-5's closure check after wp/F6 re-merges wp/F5 (before SL-15).
+
+## 2026-11-30 F6-D1 rulings (architect) judged; SL-15 split into SL-15a and SL-15
+
+- `docs/derivations/F6-S1-rulings.md` (9577854d on wp/F6; architect, about 240k tokens): R1 unit and tolerance stay
+  out of the configuration hash (a tolerance never sets a scale); R2 no inert override: `ProblemSpec` gains optional
+  `structure_sources` and the backend computes the v2 `model_version` (first commit of SL-17); R3 a state point's
+  optional `inputs` names each spec value's source (port slot or owned `x` variable with a tie row; the turbine's
+  `isen` = [{variable: isen_s}, {port: outlet}], tie x[isen_s] - S(in) = 0); R4 specification value `<S>~p`, row
+  `<S>#spec`, `{variable}` targets with `role: fixed` only. Premise correction accepted: FB-04's P_out is a turbine
+  parameter; the feed amount becomes one fixed specification on the feed outlet's n[H2O]; FB-04 = 9 variables,
+  9 rows, 5 parameters. Gates G1 to G4 with numbers. Open defaults (§9) adopted, incl. feed amounts as
+  specifications (FB-04's registration keeps its numbers; the specifier's sheet note to the F6 review).
+- SL-15a brief `docs/briefs/LINE07-F6-S15a.md` (opus): R0 (Amendment 6 into ADR 0065, isolated), R3, R4.
