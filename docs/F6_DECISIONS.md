@@ -566,3 +566,74 @@ Evidence (measured 2026-11-30 on `wp/F6`; `PATH=<main>/.venv/bin:$PATH PYTHONPAT
   (479); ruff, ruff format and mypy clean on the touched files.
 
 Left: A10-5 (CLI), A10-6 and A10-7 (WT).
+
+## F6-SL18a (std descriptors registered; the registered v2 policy), 2026-11-30 (base 27d4ec8c)
+
+Brief `docs/briefs/LINE07-SL-18a.md`. On wp/F6: f29415ce (std descriptors, S18a-1/2), acf63f3b (WO1-4's switch,
+S18a-4), a35fcf7e (policy, S18a-5 to S18a-7). **Held** on the local branch `wp/F6-sl18a-std`: 10155a56 (the `std.json`
+table, S18a-3), blocked by S18a-Q1.
+
+- **DECISION S18a-1. Status `implemented`, stability `preview`.** `std.descriptor` wrote `status: "preview"`, which the
+  descriptor schema refuses (`/status`; status is D2's evidence field, `declared` to `released`). `preview` is the
+  registry-derived stability of a legacy-form kind's v2 form while ADR 0065 is Proposed (ADR 0060 D1). Status is
+  `implemented` (F6's `UNITS_STATUS`). `descriptor_sha256` does not move (status is outside it).
+- **DECISION S18a-2. The declaration's `self_sha256` is ADR 0060 D3's**, `sha256(canonical_json([[path, file_sha]]))`
+  over the descriptor's implementation set, not the raw file SHA-256: ADR 0065 D3 names `self_sha256`, and the brief's
+  equality with the registered entry needs it. Bridge `units_v2.manifest.implementation_digest` (lazy import, as
+  `descriptor_digest`); each unit's descriptor is a module constant (`DESCRIPTOR`, `TURBINE_DESCRIPTOR`) that both the
+  class and the generator read. FB-04: solved state and every certificate check bitwise equal; `model_version` moves
+  (v2-only, unreleased).
+- **DECISION S18a-3. A new table `std.json`**, not rows in `units.json`: no existing table byte moves and
+  `tables.sha256` gains one line (`std ec3d92cf…`) with no existing line moved; `units.json` would move its bytes and
+  its digest line. Alternative: `units.json`. Reversible by: the generator's `STD_TABLE` entry.
+- **DECISION S18a-4. WO1-4's switch sits beside `descriptor_problem`, not in it**
+  (`registry/__init__.py` `_manifest_problem`, at the built-in path when not SF-8-validated and at the extension
+  path). `registry/descriptor.py` is in the four composed methods' implementation sets (`methods.json`), so an edit
+  there moves their `self_sha256`, and an import added to it enters their closures (measured: `schema_check.py` and
+  `units_v2/manifest.py` joined all four). F1's fixtures default a `unit_model` payload to `std.sink`'s manifest
+  (`f1_harness.v2_manifest`); two `{"bindable": True}` payloads dropped (legacy members a closed v2 manifest refuses);
+  two quarantine cases added (schema, `/payload`; D2 rule, `/payload/state_points/0/side`). `registry_sha256` unmoved.
+  The lazy import brings `units_v2/manifest.py` into `units_v2/compile.py`'s closure (through `registry/__init__`):
+  `COMPILER_MODULES` 45 -> 46, the compiler self-hash moves (v2-only, unreleased; found by
+  `test_f5_the_compiler_closure_holds_the_material_face`).
+- **DECISION S18a-5. `F6-compiled-v1`** (`F6_COMPILED_V1` in `application/v2_compiled_run.py`), after
+  `s01-default-v1`'s pattern (the route's module holds its root; `orchestrator/policies.py` already holds `T05b-v2`'s
+  one `phase_contract` keyword, which B06 pins at one per source). Defaults + `F5-phase-contract-v3` + SL-17's nominals
+  and row tolerances + D6's `energy_check (2.0e3, 100.0)`. Not in `APPLICATION_POLICIES` or `REGISTERED_POLICY_IDS`
+  (the public route is SL-18b's). For the merge card (Q8).
+- **DECISION S18a-6. `F6-S3-fb04` retired**: it equalled `F6_COMPILED_V1` but for the id (dataclass and document
+  equal); its `F5_EXEMPT_TESTS` entry dropped. `test_std_turbine.py`'s `F6-S2-fb04` stays (SL-15's direct solve).
+- **DECISION S18a-7. `V2_SOURCES` rows pin their own contract** (a fifth member; `T05b-v2` and `s01-default-v1` keep
+  `V2`, so their check is unchanged). §6.6's table has the row. Left for the design lane: D1's sentence still says a
+  root is constructed "with `phase_contract = "T05b-phase-contract-v2"`"; and the register entry (an R number) the
+  sentence asks for in the same commit is the orchestrator's.
+- **STOP S18a-Q1 (design lane): registering `std.*` makes ADR 0060 D5 refuse FB-04.** D5 step 1 needs
+  `conn:<definition id>` in P_m; no registered method provides `conn:mat-v1` (F4-WO2-6 gives the composed methods
+  `vocab:` tokens only; legacy methods provide `conn:nTP-v1`). Before, `units_v2.binding.admit` skipped the unregistered
+  std units. With 10155a56: the route refuses FB-04 `capability_missing(std.{feed,sink,turbine}, composed.iapws95-v1,
+  conn:mat-v1)`; coverage matrix 33 triples, 0 admitted. Choice I would make: the four composed methods provide
+  `conn:mat-v1` (D6's symmetry: every legacy method provides `nTP-v1`); it moves `methods.json`, their
+  `descriptor_sha256` and `implementation_sha256` (so S3-5's `method_sets` and FB-04's `model_version`); no legacy
+  byte, no numerics. Alternative: a D5 reading where a template's `conn:` is the definition's. Needs: an F4/F1 ruling.
+- **Hash moves (held commit only):** `registry_sha256` `b9f860fa02bb0948592515c0779249abafa152247ecbb7b289ca31ec7e5e3595`
+  -> `b2f1e585006f6acdcb5769ec9828050baff89e92705d856738088e8321fe8145` (84 descriptors, 8 tables); coverage matrix
+  `2f91f22f06bcd72ae5f1b8cf858f6e80f917275d0d4683b0354457d873d64702` -> `f156972f4a84d04b813023bfde797b1c25d1deea06b6cfed36cd4b9b79b7ee03`.
+  Not pinned by F0 or a released artifact (only `tests/fixtures/registry/builtin-sha256.txt` holds it). Also failing
+  there, to update with the ruling: F1's table-set and "81 descriptors in 7 tables" pins, `test_admission_sides`,
+  `test_binding::test_validation_context_adds_the_v2_units`, `test_structure_v2` closure.
+
+Gates on wp/F6 (measured 2026-11-30 at a35fcf7e plus the closure line; `PATH=<main>/.venv/bin:$PATH
+PYTHONPATH=src:.:scripts`; logs `~/.cache/line07/sl18a-battery.log`, `sl18a-f456.log`):
+- FB-04 through `run_v2_compiled` under `F6-compiled-v1`: `VERIFIED`, 13 passed; worst |r|/tol 1.819e-3
+  (`turbine.tie_isen_s`); energy residual -1.455e-11 W vs tau_E 1.813491e-2 W; E-F4-5 tolerances move by rounding,
+  worst 5.454e-15 relative. Solved state (hex floats) and all certificate checks identical to the SL-17b baseline
+  (diff of dumps: only `model_version` and `policy_id`).
+- `tests/test_t05b_literal.py` with the new row: passes (B06 13 + FB-04 13 = 26 passed).
+- Surface suites + `test_x06_mcp_http` + `test_t05b_literal` + `test_f1_*`: 2731 passed, 28 skipped, 0 failed.
+  `tests/f4 tests/f5 tests/f6`: 373 passed + the closure test after its fix (`tests/f6` 180 passed).
+- F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). `registry_builtin --check` clean (81,
+  `b9f860fa…` held on wp/F6); `coverage_matrix --check` clean (0 v2 units registered on wp/F6). Served digest: not
+  moved (no surface byte touched; `test_t08_w2_surface_digest` in the surface run). ruff, ruff format clean.
+- Not met: acceptance 1 (the three `std.*` descriptors resolvable from the built registry) is held on
+  `wp/F6-sl18a-std` by S18a-Q1.
+
