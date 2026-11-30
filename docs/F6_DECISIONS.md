@@ -515,3 +515,54 @@ re-pinned; `msg_catalogue check` PASS (479 entries), `doc_pages` regenerated.
 - **DECISION S3-10.** `tests/f6/test_fb04_verified.py` joins `F5_EXEMPT_TESTS` in `tests/test_t05b_literal.py` with 1
   pinned keyword (S2-6's pattern): its policy `F6-S3-fb04` is a test-only, unregistered v3 policy. Found by the
   acceptance battery's `test_b06_no_registered_policy_names_v2` (1 failed before, passes after).
+
+## F6-A10 (`check_admission`'s per-side form, ADR 0065 D5 / Amendment 10; R-1079, c_16), 2026-11-30 (base d3178da3)
+
+Brief `docs/briefs/LINE07-F6-A10.md`; ruling LINE07_DECISIONS "wp/F6 merges wp/F5 (73538cb8)".
+
+- **DECISION A10-1. The request member.** The third member of the "exactly one of" set is `sides`, whose value is
+  the ADR's form `{unit, sides: {<side>: {method, definition}}}` (as `pair` wraps D11's pair): the request keeps
+  `minProperties`/`maxProperties` 1 and gains exactly one member, the one `without_f6` removes. Alternative: `unit`
+  and `sides` at the request's top level (two new members, the one-member rule dropped). Reversible by: the schema
+  member and `_check_sides`.
+- **DECISION A10-2. `definition` is required per side**, no default: the ADR writes `{method, definition}` and names
+  no default rule for a side (the pair form's `default_definition` reads the unit-level `conn:` clause only).
+  Alternative: the pair form's default per side.
+- **DECISION A10-3. The report's pairs.** One `AdmissionPair` per side evaluated, in manifest order, up to and
+  including the first refused side (`units_v2.admission.side_verdicts`, from which `admit_sides` is now composed;
+  the sides after it are not evaluated, as D5 reads). `admitted`, the last pair's refusal and the report's `notices`
+  equal `admit_sides`'s verdict (tested). `AdmissionPair` gains no member; a pair's side is its manifest position,
+  and the refusal's `params.side` names the failing one. Alternative: evaluate every side and report each.
+- **DECISION A10-4. Refusals.** A side set other than the manifest's: `invalid_request` at `/sides/sides` naming the
+  unit's sides (checked before `side_verdicts`; its `ValueError` is still mapped). An unknown id: `not_found` with
+  `detail.pointer` (`/sides/unit`, `/sides/sides/<side>/method|definition`), as the draft form's. The "exactly one"
+  message stays `send exactly one of pair and revision` byte for byte when `sides` is absent; with `sides` it is
+  `send exactly one of pair, revision and sides`.
+- **DECISION A10-5. CLI left on the two old forms.** A `--side SIDE=METHOD:DEFINITION` option needs its own parsing
+  and its combination rules with `--method` and `--revision`: more than a few lines. Alternative: add it with WT.
+- **DECISION A10-6. Amendment 10's `list_capabilities` part** (v2 unit port and parameter schemas from the manifest):
+  not this link; to F6 widening (WT).
+- **DECISION A10-7. `check_admission.md` unchanged.** The schema carries the new form; a description change would
+  move item 4 (the texts) and `texts_before_links`. To WT with A10-6.
+
+Evidence (measured 2026-11-30 on `wp/F6`; `PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`):
+- `side_verdicts` refactor inert: old vs new `admit_sides` over the probe registry, 3525 verdicts identical
+  (2400 single-side, 1125 two-side; dataclass and canonical JSON); `tests/f6/test_admission_sides.py` 9 passed.
+- The old forms' bytes: 21 `check_admission` responses (pair, draft, refusals, schema refusals, two direct-call
+  refusals) identical before and after, sha256 `5e29b1be…` both.
+- `tests/f6/test_check_admission_sides.py` 27 passed: two-side probe admitted (a pair per side); refusals at the
+  first failing side (`cold`, `hot`, unit-level clause, step 1) with `params.side`; three wrong side sets and a
+  `sides`-less unit sent `hot` -> `invalid_request`; E-F6-3 at the operation: 1705 pair-form documents equal the
+  per-side form's bitwise (31 units x 11 methods x 5 definitions; 54 admitted), and `probe.heater`; two forms at
+  once refused (3); 12 schema refusals at the same pointer over `dispatch` and the Python transport; REST and MCP
+  give `dispatch`'s documents (4 requests).
+- Served digest `D_16` = `046edf692ea61e920898523755b61847f7e6882e80d6f73d8ded72cc1e4f4ed7`; `without_f6` takes it
+  to `D_15` = `59eba35f…` exactly; only `check_admission`'s input schema moved; output schema, descriptions, R4-G3
+  snapshots (`test_t07_w5e_application_results`) and the Q26 inventory unmoved. No registry or catalogue move.
+- Acceptance battery: surface suites + `test_x06_mcp_http` + `test_t05b_literal` + `test_f1_*` + the register readers
+  (`test_l01_records`, `test_m07_mr12_extras_v02`, `test_v03_post_release`, `test_t08_b50_surface_content`): 2889
+  passed, 29 skipped, 0 failed; `tests/f4 tests/f5 tests/f6` 374 passed; F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85,
+  M7 52/52, M8 105/105, M9 42/42); `registry_builtin --check` clean (81 descriptors, `b9f860fa…`); MSG check PASS
+  (479); ruff, ruff format and mypy clean on the touched files.
+
+Left: A10-5 (CLI), A10-6 and A10-7 (WT).
