@@ -178,3 +178,57 @@ error: superheated 3.4e-12, wet 3.6e-12, subcooled 1.1e-7 (CD noise).
 - Derivative floor at FB-04's states (FB04 O3): against the reference, ∂ĥ/∂P at fixed Ṡ −2.0e-16, ∂ĥ/∂ŝ at fixed P
   −1.8e-16, dT/dĥ at `in` −4.0e-16 relative; IFT against Richardson differences 3.6e-12 (wet), 3.4e-12
   (superheated). Below 1e-8, so A8's 1e-6 stands (O3's default).
+
+## F5-S2b (SL-13): the attempt loop of `phase/contract.py` and the C = 1 indicators (2026-11-30)
+
+**S2b-1 DECISION (structure, inert): `MaterialModel.discover`, `.indicators`, `.stability`, and
+`PointEvaluation.amounts`.** `open` is `discover` (the flash) plus fixing the signature; the contract asks the kernel
+with `discover` without moving an opening. `indicators`/`stability` run `phase.indicators`/`phase.stability` at the
+opened point's solved (T, P). `amounts` (an opened point's active phases' totals, signature order; `()` for a declared
+point) feeds the screen's π = 2 disappearance test. No float path changes: tests/f4 and tests/f5 (incl. the bitwise
+`test_a_discovered_one_phase_point_is_the_declared_one_bitwise`) pass unchanged. Rejected: the contract reaching into
+the model's private points (a second owner of the point's method, spec and basis). Revert: the commit's model hunks.
+
+**S2b-2 DECISION: the generic T03/T05b helpers are reused, not re-implemented.** `decide` (precedence, restart gate,
+messages), `WallObserver` (walls, patience, candidates), `check_opening`, `jacobian_pattern`, `Conversion` come from
+`orchestrator/phase_contract.py` unedited. Only the restart selection differs: `WallObserver.choose` reads T05b's
+regime lattice, so `phase/contract.py` subclasses it (`_Wall.choose` -> `select_restart`, v3 adjacency; T03 §4.5's
+rule unchanged: largest-α adjacent candidate, else largest-α). `_Run` is the `PathOps` (lifted = True: closure,
+kernel-disagreement conversions; `blocked` returns None, a phase leaves through the screen's amount test).
+
+**S2b-3 DECISION (flagged for review): the K03 core's view of a v3 signature.** `solve_newton` and `SolveEvent` take
+`AttemptSignature` = `((key, PhaseSignature), ...)` and serialize `[[key, value], ...]`; the contract passes
+`(f"{coordinate}:{subject}", rendering)` per entry (`core_signature`, a `cast`: the rendering is not a
+`PhaseSignature` literal). Injective because coordinate ids hold no `:`. The contract's own records keep ADR 0064 D3's
+3-tuples (`AttemptRecord.signature`). Rejected: 3-tuples in the core (breaks `SolveEvent`'s serialization); widening
+`PhaseSignature` (a frozen record type, SL-14's certificate is where the v3 rendering gets its schema).
+
+**S2b-4 DECISION: the plan order and `zero_flow_form`.** The compiled problem gives the signature's
+(coordinate, subject) list in plan order (`CompiledProblem.coordinates`) and `zero_flow_form(instance, x)` (F6-S1's
+dormancy test, not on wp/F5); the contract evaluates it at the initializer's opening and refuses `present`
+`construct_unavailable(zero_flow_form:present, F6-WO4)`. Adjacency: phase_set's step is the L1 distance of its count
+chains per (family, qualifier) (target architecture §2.2.3's product lattice; {V}-{L} is 2, ADR 0005 D2), zero_flow_form's
+absent<->present is 1.
+
+**S2b-5 DECISION: the screen at C = 1.** A trial (not the opening state, ADR 0005 D3) is flagged per point when the
+method refuses the frozen set's evaluation (Q5.R5's admissibility decision: outside the legacy band a metastable
+phase is `phase_not_stable`), when some ι < 0 (`phase/indicators.py`: ι = ln φ_absent − ln φ_active, the closure's
+tm* by the same evaluation and subtraction, so screen and closure agree to the bit), or at π = 2 when a phase amount
+is negative. A flagged point asks `discover`; a changed set rejects the trial `phase_update_required` (its values
+are NaN, never read by `newton._rejection`). Closure: `stability` witness or a negative amount -> restart in the
+kernel's set (`closure_projection`). Opening checks (ADR 0005 D6) at a restart: the kernel at the restart state must
+reproduce each changed point's set (`active_set`); identity/step/segment are one compiled problem's.
+
+**S2b-6 Mutation reading (flagged for review).** "Adjacency disabled" as `adjacent` -> False is **inert** on this toy
+(measured: identical attempt records), because T03 §4.5 falls back to the largest-α candidate and, along one isentrope
+of a pure fluid, a rejected trial of a {VAPOR} attempt never reports {LIQUID}: every candidate is one step away. The
+acceptance's mutation is therefore taken as the adjacent reopen removed (`select_restart` -> None): the toy ends
+`PHASE_UPDATE_REQUIRED` after one attempt (not converged). Both are tests. A falsifier where adjacency decides needs a
+non-adjacent largest-α candidate (two points, or C > 1); none is constructible with one PS point at C = 1.
+
+**S2b-7 Registry (I8).** `phase_set` `declared` -> `implemented` (`PHASE_STATUS`). Measured: `registry_sha256` does
+**not** move (`b0a1c9c62a7aa673a698f77d42e8c6429670186dfc8b7f3ab14add910b3aa4da` before and after; status is an
+unhashed evidence field), contrary to the brief's expectation. `tables.sha256` row `phase` moves
+`674469276240bf1af8e8cc8ef1877ce258318be1cc21445c07c00defe9e0ff46` ->
+`c06d442b05e5984284d36560f92e99a7e6d2835b5d34a8aa82ea51cb7fabf4e2`; regenerated by `scripts/registry_builtin.py
+--write`, `--check` clean (62 descriptors, 6 tables).
