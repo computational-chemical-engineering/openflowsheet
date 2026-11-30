@@ -61,11 +61,9 @@ with F8), one per package at its widening end.
    finishing work order brief(s), then SL-19, SL-20 review, SL-21, SX, SM. Every F work order's test set includes
    `tests/test_t05b_literal.py`; pytest-xdist is not installed (no `-n`).
    Allocated: R-1077 c_14, R-1078 c_15, R-1079 c_16, R-1080 F6-compiled-v1 (§6.6 row); next free R-1081.
-2. **v17-c3 campaign RUNNING** (started 2026-11-30 ~14:30Z): PID 817817 (`kill 817817` stops it), log
-   `~/.cache/line07/v17c3-campaign.log`, from detached `.claude/worktrees/v17c3-run` at C 844df74e (preflight 10/10,
-   rule pinned, client 2.1.283), work `~/.cache/v17c3-work/campaign`. When it ends: if interrupted, `--resume` only;
-   copy `runs/v17-c3/` to wp/V17C3 unedited with SHA256SUMS, run `c3_checks.record_check`, commit, then G17 to
-   `verdict`. Card `ofs-line07-v17c3-campaign` `executed` after the records are committed. void401 executed.
+2. **v17-c3: V1 met** (campaign ran 2026-11-30, 33/33 record check, USD 13.61; records wp/V17C3 acd83ca8; card
+   executed). **Running:** `verdict` on `docs/briefs/LINE07-V2-G17.md` (writes `docs/reviews/V17C3-G17-verdict.md` on
+   wp/V17C3). After it: log V2, then wp/V17C3 reaches main with the next merge card.
 3. Codex row 10 adopted (card A, VERIFIED): after SM, one specifier pass writes `docs/roadmap/1.0-contract-draft.md`;
    the user reviews it. Write the card's `executed` when the draft is committed.
 4. Backlog: harvest test should scan tracked files only; `test_m05_study_record` order dependence; F4-FR1-2

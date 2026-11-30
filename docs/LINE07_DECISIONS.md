@@ -841,3 +841,15 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   S-6 addition; E-F8-7 limitation. Specifier question (molar_mass as a validation entry; default no change) batched
   to the SL-20 review round.
 - Brief `docs/briefs/LINE07-SL-18c.md`; launched.
+
+## 2026-11-30 V1: v17-c3 campaign ran (gate V1 met); G17 to `verdict`
+
+- C 844df74e, product v0.6.0 (a663d951), client 2.1.283 pinned, claude-sonnet-5; 33 runs, ~50 min, record check
+  passed 33/33, 0 infrastructure failures, 0 harness defects; spend USD 13.61 + canaries 0.09 (cap 195). Records
+  committed unedited with `runs/v17-c3.SHA256SUMS` on wp/V17C3 acd83ca8. Card `ofs-line07-v17c3-campaign` executed
+  (version 3).
+- V1 criterion (card VERIFIED before the first session; preflight all pass; records committed unedited with
+  SHA256SUMS): met.
+- Scorer arithmetic (not the verdict): pooled 27/30 (threshold 24), zero terms 0 established in both groups;
+  system_false_verification `unjudged_verified` 11 flagged for the verdict. T01-T09 25/27. Brief
+  `docs/briefs/LINE07-V2-G17.md`.
