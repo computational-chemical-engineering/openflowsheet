@@ -328,13 +328,22 @@ def _reproduce_v2(
     hashes (`policy_document_mismatch`), and a rerun the route refuses typed
     (`RunUnsupportedError`) is inspected with `rerun_unsupported(<code>)`."""
     from openflowsheet.run import bundle_v2
-    from openflowsheet.run.replay_v2 import RerunV2, installation_stack, replay_v2, served_stack
+    from openflowsheet.run.replay_v2 import (
+        NO_RERUN,
+        RerunV2,
+        installation_stack,
+        replay_v2,
+        served_stack,
+    )
 
     local = store if store is not None else installation_stack()
     decided = replay_v2(directory, None, store=local)
     if decided.mode == "inspected_archived_results":
+        # As `_inspected` does on the v1 path: D5's own reasons say why nothing was rerun, so the
+        # decision's "no rerun was supplied" is dropped where one remains (LINE07-SL-19b F-2).
+        reasons = tuple(entry for entry in decided.reasons if entry != NO_RERUN)
         at("compare")
-        return Reproduction(decided)
+        return Reproduction(replace(decided, reasons=reasons) if reasons else decided)
     manifest, _ = bundle_v2.read_manifest(directory)
     policies = _recorded_policies(directory, manifest)
     if policies is None:

@@ -556,3 +556,49 @@ def test_sl18f_3_the_stream_table_of_a_v2_job_is_unsupported_typed(
     assert detail["bundle_format"] == "openflowsheet-bundle-v2"
     audited = app.list_audit(operation="get_stream_table", order="descending", limit=1)
     assert [(r.outcome, r.code) for r in audited.items] == [("refused", "unsupported")]
+
+
+def test_sl19b_f2_a_bundle_whose_record_is_unavailable_is_inspected_with_that_reason_alone(
+    tmp_path: Path, project: tuple[LocalApplication, str]
+) -> None:
+    """LINE07-SL-19b F-2 (slice S-6): a v2 bundle referencing a project-registered record,
+    reproduced in a project without it, is `inspected_archived_results` / `NOT_RUN` with the
+    reasons `[data_unavailable(<sha>)]` exactly; "no rerun was supplied" is dropped, as the v1
+    path's `_inspected` drops it (`revision_replay.py`), and the writing project replays it."""
+    app, revision_id = project
+    with app.store.reading() as connection:
+        document = app.store.get_revision(connection, revision_id).as_document()
+    (component,) = document["component_set"]["components"]
+    water = app.get_record(component["record"]).record
+    imported = json.loads(json.dumps(water).replace("legacy.s05", "user.s05"))
+    del imported["legacy"]
+    (registered,) = app.register_record(record=imported).results
+    sha = registered["record_sha256"]
+    app.assess_rights(
+        source_id="user.s05",
+        record_sha256=sha,
+        scope="source",
+        assessment="unknown",
+        basis="SL-19b F-2: the s05 water payload re-imported under a project source",
+    )
+    component["record"] = sha
+    admitted = CheckPolicy(policy_id=REGISTERED_POLICY_ID, tolerances=dict(KIND_TOLERANCE))
+    bundle = tmp_path / "bundle"
+    with gate.pinned_threads():
+        run_v2_compiled_session(
+            document,
+            bundle,
+            run_id="sl19b-f2",
+            store=record_stack(app.store.directory),
+            policy=F6_COMPILED_V1,
+            check_policy=admitted,
+            policy_requested="default",
+        )
+    with LocalApplication.create(tmp_path / "without", project_id="sl19b-without") as empty:
+        report = empty.reproduce(bundle, ReplayPolicy(rerun=True))
+    assert (report.mode, report.verdict) == ("inspected_archived_results", "NOT_RUN")
+    assert report.reasons == (f"data_unavailable({sha})",)
+    with gate.pinned_threads():
+        within = app.reproduce(bundle, ReplayPolicy(rerun=True))
+    assert (within.mode, within.verdict, within.differences) == ("exact_replay", "MATCH", ())
+
