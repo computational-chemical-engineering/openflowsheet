@@ -1,0 +1,326 @@
+"""SL-17 (F6-S3; LINE07-slice D-S6, S-2): FB-04 through the internal v2-compiled route
+(`application/v2_compiled_run.py`) is `VERIFIED` with every one of D-S6's eight checks passing,
+against the 50-digit `benchmarks/f5/fb04/reference.json` at S-2's tolerances (β 1e-9 absolute,
+ĥ and W 1e-9 relative, T 3e-9 K); E-F4-5 (a +1e6 J/mol formation enthalpy moves no scale, step
+bound, tolerance or verdict); E-F6-22 (an outlet ĥ outside the method's domain fails
+`stream_point_refused(S2)`); and one mutation per D-S6 check 1 to 5 and 7 that fails it.
+
+The policy is test-only (SL-18 registers the v2 policy): SYN-001's kind nominals with ĥ's
+c_ref·s_T and Ṡ's `heat_rate`/`temperature` (ruling F6-S1 §6 item 6), SL-15's row tolerances
+(absolute, relative 0), and D6's registered `energy_check`. Run with `-s` for the numbers.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import math
+import sys
+from dataclasses import replace
+from decimal import Decimal
+from pathlib import Path
+from typing import Any, Final
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f4"))
+
+from compose_support import (  # type: ignore[import-not-found]  # noqa: E402
+    stack,
+    water_with_formation,
+)
+
+from openflowsheet.application.v2_compiled_run import V2CompiledRun, run_v2_compiled
+from openflowsheet.material.scales import PolicyScalesError
+from openflowsheet.numerics.solve_record import EnergyCheckPolicy, SolvePolicy
+from openflowsheet.orchestrator.contract_dispatch import CONTRACT_V3
+from openflowsheet.run.identity import floats_in, r0_projection
+from openflowsheet.run.solution_state import inconsistencies_v2
+from openflowsheet.verify.phase_report import PhaseReport
+from openflowsheet.verify.v2_certificate import V2Evidence, certify
+
+ROOT: Final = Path(__file__).resolve().parents[2]
+REVISION: Final[dict[str, Any]] = json.loads(
+    (ROOT / "benchmarks/f5/fb04/revision.json").read_text(encoding="utf-8")
+)
+REF: Final[dict[str, Any]] = json.loads(
+    (ROOT / "benchmarks/f5/fb04/reference.json").read_text(encoding="utf-8")
+)
+NOMINAL: Final = {
+    "molar_flow": 3.0,
+    "specific_enthalpy": 2.0e5,
+    "pressure": 1.0e5,
+    "temperature": 100.0,
+    "entropy_flow": 1.0e3,
+    "heat_rate": 1.0e5,
+    "power": 1.0e5,
+}
+ROW_TOLERANCE: Final = {
+    "molar_flow": 1e-9,
+    "pressure": 1e-6,
+    "temperature": 1e-9,
+    "entropy_flow": 1e-9,
+    "heat_rate": 1e-6,
+}
+POLICY: Final = SolvePolicy(
+    policy_id="F6-S3-fb04",
+    residual_tolerances={
+        kind: {"absolute": value, "relative": 0.0, "scale": NOMINAL[kind]}
+        for kind, value in ROW_TOLERANCE.items()
+    },
+    scales=NOMINAL,
+    phase_contract=CONTRACT_V3,
+    energy_check=EnergyCheckPolicy(capacity_ref=2.0e3, delta_T_ref=100.0),
+)
+H_S2, P_S1, N_S2, WORK = "S2~h", "S1~P", "S2@mixed~n[H2O]", "turbine~W[work]"
+#: D-S6's eight checks by id prefix.
+CHECKS: Final = {
+    1: "residual.",
+    2: "state_point.",
+    3: "material_balance.",
+    4: "energy_balance.",
+    5: "phase_admissibility.turbine#",
+    6: "stream_point.",
+    7: "bounds_and_domain.turbine.",
+}
+
+
+@pytest.fixture(scope="module")
+def run() -> V2CompiledRun:
+    return run_v2_compiled(REVISION, stack(), POLICY)
+
+
+def _ref(*path: str) -> Decimal:
+    node: Any = REF
+    for key in path:
+        node = node[key]
+    return Decimal(node)
+
+
+def _check(found: V2CompiledRun | Any, check_id: str) -> Any:
+    certificate = found.certificate
+    (check,) = [c for c in certificate.checks if c.id == check_id]
+    return check
+
+
+# -- acceptance 2: VERIFIED, every check passes, the reference --
+
+
+def test_fb04_is_verified_with_every_d_s6_check_passing(run: V2CompiledRun) -> None:
+    certificate = run.certificate
+    print(f"\n{run.result.render()}")
+    assert run.result.outcome == "CONVERGED", run.result.message
+    assert certificate.verification_status == "VERIFIED", certificate.limitations
+    assert [c.id for c in certificate.checks if c.result not in ("pass", "not_applicable")] == []
+    for number, prefix in CHECKS.items():
+        assert any(c.id.startswith(prefix) and c.result == "pass" for c in certificate.checks), (
+            number
+        )
+    assert certificate.regularity.status == "NO_RANK_LOSS_DETECTED"  # check (8)
+    rows = [c for c in certificate.checks if c.category == "residual" and c.id.startswith("res")]
+    worst = max(rows, key=lambda c: abs(c.value) / c.tolerance)
+    energy = _check(run, "energy_balance.turbine")
+    equilibrium = _check(run, "phase_admissibility.turbine#isen.equilibrium")
+    print(
+        f"  (1) max |r|/tol {abs(worst.value) / worst.tolerance:.3e} ({worst.id}, |r| "
+        f"{abs(worst.value):.3e})\n  (2) recomposed floats bitwise equal: "
+        f"{run.certified.recomposed_floats}\n  (4) energy residual {energy.value:.3e} W vs tau_E "
+        f"{energy.tolerance:.6e} W (reference {float(_ref('tau_E_turbine')):.6e})\n"
+        f"  (5) |ln f_V - ln f_L| at isen {abs(equilibrium.value):.3e} (<= 1e-10)\n"
+        f"  (8) regularity {certificate.regularity.status}, rcond_1 "
+        f"{certificate.regularity.rcond_1:.3e}"
+    )
+    assert run.certified.recomposed_floats == 11  # feed 4, in 3, isen 4 outputs
+    assert abs(energy.value) <= energy.tolerance  # E-F6-16
+    assert math.isclose(energy.tolerance, float(_ref("tau_E_turbine")), rel_tol=1e-12)
+    model_version = run.problem.backend.metadata.model_version
+    assert model_version == run.problem.compiled.model_version  # G2 on the route
+
+
+def test_fb04_outlet_matches_the_reference_at_s2_tolerances(run: V2CompiledRun) -> None:
+    at = run.state()
+    (outlet,) = [s for s in run.certified.stream_points if s.connection == "S2"]
+    amounts = dict(outlet.amounts)
+    beta = amounts["VAPOR"] / at[N_S2]
+    found = {
+        "beta": abs(float(Decimal(beta) - _ref("outlet", "beta_VAPOR"))),
+        "h_rel": abs(
+            float(
+                (Decimal(at[H_S2]) - _ref("outlet", "h_mass_elemental"))
+                / _ref("outlet", "h_mass_elemental")
+            )
+        ),  # noqa: E501
+        "T": abs(float(Decimal(outlet.temperature) - _ref("outlet", "T"))),
+        "W_rel": abs(float((Decimal(at[WORK]) - _ref("W")) / _ref("W"))),
+    }
+    print(
+        f"\n  outlet beta {beta!r} h {at[H_S2]!r} J/kg T {outlet.temperature!r} K W {at[WORK]!r} W"
+        f" {outlet.signature}\n  |d| beta {found['beta']:.3e} h_rel {found['h_rel']:.3e} T "
+        f"{found['T']:.3e} W_rel {found['W_rel']:.3e}"
+    )
+    assert outlet.signature == ("VAPOR", "LIQUID")
+    assert found["beta"] <= 1e-9
+    assert found["h_rel"] <= 1e-9
+    assert found["T"] <= 3e-9
+    assert found["W_rel"] <= 1e-9
+    assert at[WORK] < 0.0
+
+
+def test_fb04_phase_report_and_solution_state(run: V2CompiledRun) -> None:
+    report = run.certificate.phase_report
+    assert report is not None
+    found = {p.point_id: (set(p.labels), p.phase_stability.claim_level) for p in report.points}
+    assert found == {
+        "feed#feed": ({"VAPOR"}, "exact"),
+        "turbine#in": ({"VAPOR"}, "exact"),
+        "turbine#isen": ({"VAPOR", "LIQUID"}, "exact"),
+    }
+    certificate = run.artifacts["solution-certificate.json"]
+    assert inconsistencies_v2(run.solution_state, certificate) == ()
+    projection = r0_projection(run.artifacts)
+    assert floats_in(projection) == []
+    assert [p["signature"] for p in projection["solution_state"]["state_points"]] == [
+        "VAPOR",
+        "VAPOR",
+        "VAPOR+LIQUID",
+    ]
+
+
+# -- acceptance 3: E-F4-5 --
+
+
+def _with_record(offset: float) -> V2CompiledRun:
+    store = stack()
+    lock = water_with_formation(store, offset)
+    revision = copy.deepcopy(REVISION)
+    revision["component_set"]["components"][0]["record"] = lock.document["components"][0]["record"]
+    return run_v2_compiled(revision, store, POLICY)
+
+
+def test_e_f4_5_a_formation_shift_moves_no_scale_bound_tolerance_or_verdict() -> None:
+    base, shifted = _with_record(0.0), _with_record(1.0e6)
+    for found in (base, shifted):
+        assert found.certificate.verification_status == "VERIFIED", found.certificate.limitations
+    assert base.problem.scaling == shifted.problem.scaling
+    assert base.problem.row_tolerance == shifted.problem.row_tolerance
+    bounds = [
+        (base.problem.model.point_scales(p), shifted.problem.model.point_scales(p))
+        for p in base.problem.compiled.points
+    ]
+    assert all(a == b for a, b in bounds)
+    tolerances = [
+        (c.id, c.tolerance, d.tolerance)
+        for c, d in zip(base.certificate.checks, shifted.certificate.checks, strict=True)
+    ]
+    # E-F4-5 names scales, step bounds and the verdict. τ_E reads |W| (D6), a solved value whose
+    # last digits move with the shifted ĥ's rounding (ĥ ~ 5.6e7 J/kg after the shift): it may move
+    # by rounding, never by the shift itself.
+    moved = [(i, a, b) for i, a, b in tolerances if a != b]
+    worst = max((abs(b - a) / a for _, a, b in moved), default=0.0)
+    print(f"\n  tolerances moved by rounding: {len(moved)}, worst relative {worst:.3e}")
+    assert worst <= 1e-12
+    h0, h1 = base.state()[H_S2], shifted.state()[H_S2]
+    print(
+        f"\n  E-F4-5: S2~h {h0!r} -> {h1!r} J/kg (shift {h1 - h0:.6e}); point scales "
+        f"{[str(a) for a, _ in bounds]}; tau_E {_check(base, 'energy_balance.turbine').tolerance!r}"
+        f" -> {_check(shifted, 'energy_balance.turbine').tolerance!r}; verdict "
+        f"{base.certificate.verification_status} -> {shifted.certificate.verification_status}"
+    )
+    assert h1 - h0 == pytest.approx(1.0e6 / 0.018015268, rel=1e-6)
+
+
+# -- acceptance 4: E-F6-22 and one mutation per check --
+
+
+def _mutated(run: V2CompiledRun, **changes: Any) -> Any:
+    return certify(replace(run.evidence, **changes))
+
+
+def _x(run: V2CompiledRun, **values: float) -> tuple[float, ...]:
+    at = run.state()
+    at.update(values)
+    return tuple(at[v] for v in run.problem.variable_ids)
+
+
+def _failed(certified: Any, check_id: str) -> None:
+    check = _check(certified, check_id)
+    print(f"  {check_id}: {check.result} {check.value} {check.tolerance} {check.reason}")
+    assert check.result == "fail"
+    assert certified.certificate.verification_status != "VERIFIED"
+
+
+def test_e_f6_22_an_outlet_outside_the_domain_fails_stream_point_refused(
+    run: V2CompiledRun,
+) -> None:
+    certified = _mutated(run, x=_x(run, **{H_S2: 5.0e7}))
+    _failed(certified, "stream_point.S2")
+    assert _check(certified, "stream_point.S2").reason == "stream_point_refused(S2)"
+
+
+def test_mutation_1_a_moved_outlet_fails_its_row(run: V2CompiledRun) -> None:
+    certified = _mutated(run, x=_x(run, **{H_S2: run.state()[H_S2] + 1.0}))
+    _failed(certified, "residual.turbine.mch_energy")
+
+
+class _OneUlp:
+    """The solver model with every point's first value moved by one ulp (check (2)'s mutation)."""
+
+    def __init__(self, model: Any) -> None:
+        self._model = model
+
+    def signature(self, point: str) -> Any:
+        return self._model.signature(point)
+
+    def evaluate(self, point: str, inputs: Any) -> Any:
+        found = self._model.evaluate(point, inputs)
+        values = (math.nextafter(found.values[0], math.inf), *found.values[1:])
+        return replace(found, values=values)
+
+
+def test_mutation_2_a_recomposed_value_one_ulp_off_fails(run: V2CompiledRun) -> None:
+    certified = _mutated(run, solver_model=_OneUlp(run.evidence.solver_model))
+    _failed(certified, "state_point.turbine#isen")
+
+
+def test_mutation_3_an_unbalanced_amount_fails_the_material_balance(run: V2CompiledRun) -> None:
+    certified = _mutated(run, x=_x(run, **{N_S2: 100.0 + 1e-6}))
+    _failed(certified, "material_balance.turbine.H2O")
+
+
+def test_mutation_4_work_off_by_two_tau_e_fails_the_energy_balance(run: V2CompiledRun) -> None:
+    tau = _check(run, "energy_balance.turbine").tolerance
+    certified = _mutated(run, x=_x(run, **{WORK: run.state()[WORK] + 2.0 * tau}))
+    _failed(certified, "energy_balance.turbine")
+
+
+def test_mutation_5_a_one_phase_report_at_isen_fails_the_phase_check(run: V2CompiledRun) -> None:
+    report = run.certificate.phase_report
+    assert report is not None
+    points = tuple(
+        replace(p, signature="VAPOR", labels=("VAPOR",)) if p.point_id == "turbine#isen" else p
+        for p in report.points
+    )
+    certified = _mutated(run, phase_report=PhaseReport(points))
+    _failed(certified, "phase_admissibility.turbine#isen.signature")
+
+
+def test_mutation_7_an_outlet_pressure_above_the_inlet_fails_p_out(run: V2CompiledRun) -> None:
+    units = tuple(
+        replace(u, parameters={**(u.parameters or {}), "p_spec": run.state()[P_S1] + 1.0})
+        if u.instance == "turbine"
+        else u
+        for u in run.evidence.units
+    )
+    certified = _mutated(run, units=units)
+    _failed(certified, "bounds_and_domain.turbine.p_out")
+
+
+def test_a_policy_without_energy_check_is_refused_before_the_solve() -> None:
+    """DECISION S3-4: the material model needs D6's constants to solve a PH or PS point, so a
+    policy without `energy_check` cannot reach the certificate; the route refuses it typed."""
+    with pytest.raises(PolicyScalesError, match="energy_check"):
+        run_v2_compiled(REVISION, stack(), replace(POLICY, energy_check=None))
+
+
+def test_the_evidence_type_is_the_route_s(run: V2CompiledRun) -> None:
+    assert isinstance(run.evidence, V2Evidence)
