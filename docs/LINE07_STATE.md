@@ -53,22 +53,19 @@ with F8), one per package at its widening end.
    stop S18a-Q1 ruled: composed methods provide `conn:mat-v1`). No agent running. Heads: wp/F4 c4b42cb6, wp/F5
    bc6bbfc5, wp/F6 df6be293 (held local branch `wp/F6-sl18a-std` 10155a56), wp/F8 f95c7767. Served digest D_16
    046edf69 on wp/F6.
-   **Next, in order:** (a) launch `opus-engineer` on `docs/briefs/LINE07-SL-18a2.md` (wp/F4 erratum, wp/F6 merges
-   wp/F4, cherry-pick std.json, R-1080). (b) wp/F8 merges wp/F6 (D-S7; expect registry-table and `run/` conflicts;
-   F0, surface, tests/f4 f5 f6, test_f8_*, t05b); fill the HEAD in `docs/briefs/LINE07-SL-18b.md`. (c) SL-18b on
-   wp/F8 (route, bundle v2, replay, Q9.A4/A7, changeset hash). Then SL-19, SL-20 F6+F8 review (open points: S15a-4..6,
-   S2-3, S2-4, S3-5..10, WO2-1..4, WO4-4, WO1 fixture `prop:h_mass`, A10-1, A10-3, S18a-Q1 ruling, S18a-8), SL-21,
-   SX, SM. Every F work order's test set includes `tests/test_t05b_literal.py`.
+   **Done 2026-11-30:** SL-18a2 PASS (wp/F4 cc827962, wp/F6 ab11af66; 12 of 33 std triples admitted); wp/F8 merged
+   wp/F6 at 17e314ae (3344 passed). **Running:** opus-engineer on `docs/briefs/LINE07-SL-18b.md` (wp/F8 from 17e314ae).
+   On its report: judge on the brief's acceptance, `git status` in f8, ListAgents. Then SL-19, SL-20 F6+F8 review
+   (open points as before plus the 120 refusal-parameter moves of SL-18a2), SL-21, SX, SM. Every F work order's test
+   set includes `tests/test_t05b_literal.py`; pytest-xdist is not installed (no `-n`).
    Allocated: R-1077 c_14, R-1078 c_15, R-1079 c_16, R-1080 F6-compiled-v1 (§6.6 row); next free R-1081.
-2. **v17-c3, blocked on the user (token file).** The user gave a one-time exception to the `~/.config/procsim/` rule
-   (2026-11-30), but the token does not exist on TR09 (it is on TRS2; copying is forbidden, R-116). Asked the user to
-   create it with `claude setup-token` into `~/.config/procsim/v17-token` (mode 600) in their own terminal. Ready:
-   client `V17_CLAUDE_BIN=$HOME/opt/v17-claude/node_modules/.bin/claude` (2.1.283) with `DISABLE_AUTOUPDATER=1`;
-   C = a43821a9 on wp/V17C3; detached worktree `.claude/worktrees/v17c3-run` at C; preflight P1-P6, P8-P10 pass, P7
-   waits for the three canary records. When the file exists: check mode/owner only (never read it), run CAN-c1,
-   ii-e, ii-e-control (commands `docs/V17C3_DECISIONS.md` ~136-143, `--work` outside the repo), commit records on
-   wp/V17C3, new C, preflight, then the campaign through `.claude/skills/line07/run.sh`. Card
-   `ofs-line07-v17c3-campaign` `executed` only after it ran.
+2. **v17-c3: token file replaced by the user once, rejected (401 Invalid bearer token, 92 bytes, probably truncated);**
+   canary attempt 1 not judged, spend 0, records in `~/.cache/v17c3-work/failed-401-2026-11-30/` (LINE07_DECISIONS
+   2026-11-30). Asked the user to re-create it (`tr -d '[:space:]'` paste). When done: stat mode/owner only, re-run
+   CAN-c1, ii-e, ii-e-control from `.claude/worktrees/v17c3-run` (C a43821a9, `V17_CLAUDE_BIN=$HOME/opt/v17-claude/
+   node_modules/.bin/claude`, `DISABLE_AUTOUPDATER=1`, `--work ~/.cache/v17c3-work/<name>`, via run.sh), judge with
+   `c3_checks.can_c1_verdict`, commit records on wp/V17C3, new C, preflight 10/10, then the campaign. Card
+   `ofs-line07-v17c3-campaign` VERIFIED (re-checked 2026-11-30), `executed` only after the campaign ran.
 3. Card `ofs-line07-codex-row10` (Codex row 10, 1.0 contract draft) filed by hub; options A adopt after SM, B defer
    to 0.8 (default), C reject; hub recommends A. Act on VERIFIED only.
 4. Backlog: harvest test should scan tracked files only; `test_m05_study_record` order dependence; F4-FR1-2
