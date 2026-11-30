@@ -394,3 +394,11 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
 - Not done: MethodSet `sources?`/`assign?` in the revision schema (compose takes `assign` as an argument): to SL-18
   or the F4 widening; logged.
 - Next lane A: SL-07 brief `docs/briefs/LINE07-F4-WO3.md`.
+
+## 2026-11-30 Both branches green; two cards requested
+
+- CI 46319683375 at c007f635 (`wp/V17C3`): success on all four legs, default-install, codehealth, identity.
+- DECISION-REQUESTs to hub: `ofs-line07-merge-v17c3-rel060after` (A: merge wp/REL060-after aaa83570 then wp/V17C3
+  c007f635 with merge commits, F0 after each, push main once; B: REL060-after only; C: nothing) and
+  `ofs-line07-v17c3-campaign` (A: canaries then 33 sessions, claude-sonnet-5, v0.6.0 product, cap USD 195; B:
+  canaries only; C: not now). Act only on VERIFIED.
