@@ -1021,3 +1021,16 @@ PASS; ruff check and format clean; mypy clean (489 files). SL-18e not started.
   `cba24a92…`, `23b924b8…`, `f946a88f…`, `621003a8…`, `b839c85e…`.
 - **Next (build lane).** Amendment F8-1's B1 to B4: the scorer line, the RRC-1 test's new reading, the successor of
   c3's T10 test, the g16b count table, two docstrings. The 15 failures stand until then; nothing was relaxed.
+
+### F8-1c: the v17-c3 harness tests serve C from the strip chain
+
+- **DECISION F8-1c-1.** `tests/test_t07_v17_c3_harness.py`: a module-scoped autouse fixture `served_at_c` patches
+  `harness.served_tools` to `_before_f5(mcp)` of `tests/test_t08_w2_surface_digest.py` (imported, not copied), after
+  asserting 35 tools and digest `F8_SERVED_SHA256` (`de241b22…`); module scope because the `dry_run` fixture is
+  module-scoped. New `test_the_campaign_cannot_run_past_c`: on the live list `check_served_surface("v17-c3")` raises
+  `HarnessError` naming both digests (`de241b22…`, live `46ab5311…`). Alternative: patch per test. Reversible by:
+  removing the fixture and the test. No `benchmarks/`, `src/` or expected value touched.
+- **Not served by the fixture (stop).** Three tests fail for a reason other than the served list, on `main` as well:
+  `test_the_c3_preflight_has_ten_preconditions_and_p1_is_the_users_card`, `test_the_preflight_command_takes_the_campaign`,
+  `test_f1_the_committed_attestation_line_is_what_starts_the_campaign` expect P1 not met, but
+  `docs/V17C3_DECISIONS.md:155` now carries `V17C3 P1 VERIFIED:` (commit 0c9774ad), so `p1_c3()` passes.

@@ -24,12 +24,13 @@ import json
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
+from test_t08_w2_surface_digest import F8_SERVED_SHA256, _before_f5, _digest
 
 from benchmarks.t07.v17 import c3_checks, export, fixtures, harness, preflight, scorer
 
@@ -38,6 +39,27 @@ REFERENCE = scorer.load_reference(scorer.REFERENCE_C3_PATH)
 C2_RUNS = harness.RUNS_ROOT / "v17-c2"
 DIGEST = harness.SERVED_SURFACES[C3][0]
 HEAD = "a" * 40
+LIVE_SERVED_TOOLS = harness.served_tools
+
+
+@pytest.fixture(autouse=True, scope="module")
+def served_at_c() -> Iterator[None]:
+    """The harness is registered against C (v0.6.0's 35 tools), which this tree no longer serves:
+    its 0.7 layers (F8's route, F6, F4, F5) are stripped by the strip chain of
+    `tests/test_t08_w2_surface_digest.py`. `test_the_campaign_cannot_run_past_c` uses the live
+    list."""
+    pytest.importorskip("mcp")
+    from openflowsheet.application.bindings import mcp
+
+    mcp.tools.cache_clear()
+    try:
+        served = _before_f5(mcp)
+    finally:
+        mcp.tools.cache_clear()
+    assert len(served) == 35 and _digest(served) == F8_SERVED_SHA256
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(harness, "served_tools", lambda: served)
+        yield
 
 
 def fake_claude(directory: Path, version: str = "2.1.283") -> Path:
@@ -122,6 +144,17 @@ def test_the_client_rule_is_pinned_or_a_named_fallback() -> None:
 # =============================================================================================
 # A21: the refusals leave nothing behind
 # =============================================================================================
+
+
+def test_the_campaign_cannot_run_past_c(monkeypatch: pytest.MonkeyPatch) -> None:
+    """v17-c3 ran at v0.6.0: on this tree's live served list A21 refuses, naming both digests."""
+    monkeypatch.setattr(harness, "served_tools", LIVE_SERVED_TOOLS)
+    live = LIVE_SERVED_TOOLS()
+    live_digest = _digest(live)
+    assert live_digest != F8_SERVED_SHA256
+    with pytest.raises(harness.HarnessError) as refused:
+        harness.check_served_surface(C3)
+    assert F8_SERVED_SHA256 in str(refused.value) and live_digest in str(refused.value)
 
 
 def _drop_a_tool(monkeypatch: pytest.MonkeyPatch) -> None:
