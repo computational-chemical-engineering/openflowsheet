@@ -2,6 +2,27 @@
   {
     "data_rights": null,
     "descriptor_format": "openflowsheet-extension-v1",
+    "id": "zero_flow_form",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "discrete_coordinate",
+    "limitations": [],
+    "payload": {},
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Discrete coordinate zero_flow_form (zero-flow form per instance and form)",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
     "id": "compressor",
     "implementation": {
       "factory": null,

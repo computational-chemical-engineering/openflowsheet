@@ -502,8 +502,9 @@ def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> Non
     # 49 in 3 tables until F2-WO2 added `material.json` (ADR 0062: 4 templates, 4 phase families);
     # 57 in 4 until F5-S2a added `phase.json` (ADR 0064 D3: `phase_set`) and F4-WO2 added
     # `methods.json` (ADR 0063 D2: the 4 delegating methods); 80 in 7 once F6-WO2's `units.json`
-    # (ADR 0065 D15: 18 semantic roles) joined.
-    assert line.startswith("registry_builtin --check: clean, 80 descriptors in 7 tables")
+    # (ADR 0065 D15: 18 semantic roles) joined; 81 once F6-S1 registered the discrete coordinate
+    # `zero_flow_form` there (ADR 0065 D7, LINE07 slice D-S4).
+    assert line.startswith("registry_builtin --check: clean, 81 descriptors in 7 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(

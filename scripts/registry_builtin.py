@@ -917,9 +917,29 @@ def methods_table() -> list[dict[str, Any]]:
     return _sorted(composed())
 
 
+def unit_coordinates() -> list[dict[str, Any]]:
+    """ADR 0065 D7's built-in discrete coordinate `zero_flow_form` (LINE07 slice D-S4; F6-S1):
+    values `absent`, `present` per (instance, form), computed by `units_v2.forms`."""
+    from openflowsheet.units_v2.forms import COORDINATE
+
+    return [
+        _descriptor(
+            "discrete_coordinate",
+            COORDINATE,
+            f"Discrete coordinate {COORDINATE} (zero-flow form per instance and form)",
+            requires=[],
+            provides=[],
+            modules=[],
+            factory=None,
+            payload={},
+            status=UNITS_STATUS,
+        )
+    ]
+
+
 def units_table() -> list[dict[str, Any]]:
     """The units table (`units.json`), sorted by (kind, id)."""
-    return _sorted(unit_vocabulary())
+    return _sorted([*unit_vocabulary(), *unit_coordinates()])
 
 
 def tables() -> dict[Path, list[dict[str, Any]]]:
