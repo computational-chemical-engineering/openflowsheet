@@ -37,6 +37,7 @@ from openflowsheet.records.stack import StoreStack
 from openflowsheet.run import bundle as bundle_v1
 from openflowsheet.run import bundle_v2
 from openflowsheet.run.bundle import BundleError, read_artifact
+from openflowsheet.run.evidence import RUN_EVIDENCE_NAME
 from openflowsheet.run.identity import r0_projection, r0_sha256
 from openflowsheet.run.manifest_v2 import BUNDLE_FORMAT
 
@@ -350,18 +351,36 @@ def test_the_writer_refuses_a_manifest_that_disagrees_with_its_documents(
     wrong = dataclasses.replace(gp.manifest, data_lock_sha256="0" * 64)
     with pytest.raises(BundleError, match="data_lock_sha256"):
         bundle_v2.write_bundle(
-            tmp_path, wrong, gp.artifacts, lock=gp.lock, snapshot=gp.snapshot, stack=gp.stack
+            tmp_path,
+            wrong,
+            gp.artifacts,
+            lock=gp.lock,
+            snapshot=gp.snapshot,
+            stack=gp.stack,
+            evidence=gp.evidence,
         )
     registry = dataclasses.replace(gp.manifest.environment_registry, snapshot_sha256="0" * 64)
     wrong = dataclasses.replace(gp.manifest, environment_registry=registry)
     with pytest.raises(BundleError, match="snapshot_sha256"):
         bundle_v2.write_bundle(
-            tmp_path, wrong, gp.artifacts, lock=gp.lock, snapshot=gp.snapshot, stack=gp.stack
+            tmp_path,
+            wrong,
+            gp.artifacts,
+            lock=gp.lock,
+            snapshot=gp.snapshot,
+            stack=gp.stack,
+            evidence=gp.evidence,
         )
     clash = {**gp.artifacts, bundle_v2.DATA_LOCK_NAME: {}}
     with pytest.raises(BundleError, match="reserves"):
         bundle_v2.write_bundle(
-            tmp_path, gp.manifest, clash, lock=gp.lock, snapshot=gp.snapshot, stack=gp.stack
+            tmp_path,
+            gp.manifest,
+            clash,
+            lock=gp.lock,
+            snapshot=gp.snapshot,
+            stack=gp.stack,
+            evidence=gp.evidence,
         )
 
 
@@ -370,6 +389,8 @@ def test_d3_file_names_are_the_job_artifact_kinds_names() -> None:
     assert ARTIFACT_FILE_NAMES["registry_snapshot"] == bundle_v2.REGISTRY_SNAPSHOT_NAME
     assert ARTIFACT_FILE_NAMES["records_index"] == bundle_v2.RECORDS_INDEX_NAME
     assert ARTIFACT_FILE_NAMES["record"] is None
+    assert ARTIFACT_FILE_NAMES["run_evidence"] == RUN_EVIDENCE_NAME
+    assert RUN_EVIDENCE_NAME in bundle_v2.V2_NAMES
 
 
 # ------------------------------------------------------------------------------------ E-F8-10
