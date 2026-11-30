@@ -924,3 +924,16 @@ After F8-1 (e6172c73), F8-1b (55377758), F8-1c (f9935d2e, 57facc1a) on wp/F8: f6
 surface chain, rrc_edge3: 3734 passed, 55 skipped, 0 failed (31 min); F0 PASS 9/9; ruff clean; tree clean. F8-1c-2
 (orchestrator): three c3 harness tests failing on local main since 0c9774ad (P1 attested) now read an unattested copy;
 the fix is on wp/F8 only. Next: SL-18e.
+
+## 2026-11-30: SL-18e NOT MET (G11, 2 of 5); ruling SL-18-R2
+
+opus-engineer on wp/F8, 57facc1a..b1d4a2e4 (868a2c7d dispatch, 324d43a4 SL18e-7, 794872c1 tests, dcbc6bfb, b1d4a2e4
+decisions). Met: e1 to e8 (`tests/test_f8_v2_public.py` 74 passed; orchestrator spot-check with test_f8_v2_route 91
+passed); shard f6/F1/F8/X06/t05b/t08_w2 1031 passed; t07 0 failed after 3 tests repointed to `select_solve_route` (no
+expected value changed); F0 9/9; no served digest moved (c_18, R-1083 unused); ruff, mypy clean; `solve_path` sites
+listed. F8-1-2 exit met against DECISION F8-1-2's text (typed `policy_unsupported_on_route`, kind named in
+`detail.missing`, run time not admission; SL18e-6). **Not met: G11.** Dormant inlet gives
+`construct_unavailable(flash:zero_flow, F6-WO4)` (S-8: `zero_flow_form:present`); `std.turbine` on `nTP-v1` gives
+`capability_missing(...)` at step 2, no F6-WO5 code. **Open defect:** `get_stream_table` on a v2-compiled job ends
+`internal_error` (v1 parser on v2 revision). Engineer DECISIONs SL18e-4 to -7 stand pending review. Next: `architect`
+on `docs/briefs/LINE07-SL-18-R2.md` (the two codes, the stream table, SL-18f if code changes, SL-19's S-8 text).
