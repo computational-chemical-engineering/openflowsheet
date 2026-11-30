@@ -153,3 +153,4 @@ Not applied: F-6 (keep the pin test; nothing to change), F-9 (a line for the REL
   39 passed; ruff, ruff format, mypy clean. The manifest at c691ae44 is unaffected (its battery ran on Linux).
 
 V17C3 P1 VERIFIED: ofs-line07-v17c3-campaign (signed 2026-11-30T07:14:37Z, key 032ee0a5ae620a90; verified by OpenFlowsheet-TR09 with decision_desk_verify.py; action "Run the v17-c3 campaign: the canaries, then 33 sessions with claude-sonnet-5 on the v0.6.0 product, spend cap USD 195.")
+V17C3 P4 MET: every V17C3-WO commit is on main through merge 78da88da (card ofs-line07-merge-v17c3-rel060after); reviewer pass V17C3-R closed with 0 open must-fix after V17C3-FR (docs/LINE07_DECISIONS.md 2026-11-29); main's push-run CI 46374249922 at 78da88da completed success on all four check legs, codehealth, default-install and identity.
