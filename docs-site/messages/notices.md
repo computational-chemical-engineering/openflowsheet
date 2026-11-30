@@ -10,15 +10,15 @@ Messages that report something worth knowing but are not failures. How to read a
 
 **Kind:** Notice: not a failure.
 
-- **Summary:** The property method &lt;method&gt; evaluates component &lt;component&gt; in another phase than its anchor and is placed on the reference through the record's transition datum (&lt;bridge&gt;).
+- **Summary:** The property method &lt;method&gt; evaluates component &lt;component&gt; in another phase than its anchor and is placed on the reference through the record's transition datum (&lt;bridge&gt;, &lt;datum&gt;).
 - **Why:** A method that cannot evaluate a component in its anchor phase is shifted through a phase it can evaluate, using the record's transition enthalpy and entropy between the two phases at 298.15 K and 1e5 Pa. Its results then rest on that datum as well as on the method.
 - **Do:** Nothing is needed; compare with a method that evaluates both phases if the datum is in doubt.
-- **Parameters:** `method` (text), `component` (text), `bridge` (text)
+- **Parameters:** `method` (text), `component` (text), `bridge` (text), `datum` (text, optional)
 
 Example:
 
 ```text
-The property method test.liquid-water evaluates component H2O in another phase than its anchor and is placed on the reference through the record's transition datum (ig->l).
+The property method test.liquid-water evaluates component H2O in another phase than its anchor and is placed on the reference through the record's transition datum (ig->l, transitions[ig->l]).
   Why:     A method that cannot evaluate a component in its anchor phase is shifted through a phase it can evaluate, using the record's transition enthalpy and entropy between the two phases at 298.15 K and 1e5 Pa. Its results then rest on that datum as well as on the method.
   Do:      Nothing is needed; compare with a method that evaluates both phases if the datum is in doubt.
   Kind:    Notice: not a failure.

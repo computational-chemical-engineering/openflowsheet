@@ -78,11 +78,12 @@ entries:
       method: {type: text, label: property method}
       component: {type: text, label: component}
       bridge: {type: text, label: anchor and evaluated phase}
-    summary: "The property method {method!raw} evaluates component {component!raw} in another phase than its anchor and is placed on the reference through the record's transition datum ({bridge!raw})."
+      datum: {type: text, optional: true, label: transition datum}
+    summary: "The property method {method!raw} evaluates component {component!raw} in another phase than its anchor and is placed on the reference through the record's transition datum ({bridge!raw}[, {datum!raw}])."
     why: "A method that cannot evaluate a component in its anchor phase is shifted through a phase it can evaluate, using the record's transition enthalpy and entropy between the two phases at 298.15 K and 1e5 Pa. Its results then rest on that datum as well as on the method."
     action: "Nothing is needed; compare with a method that evaluates both phases if the datum is in doubt."
     examples:
-      - params: {method: test.liquid-water, component: H2O, bridge: ig->l}
+      - params: {method: test.liquid-water, component: H2O, bridge: ig->l, datum: "transitions[ig->l]"}
   - code: entropy_datum
     family: notice
     kind: notice

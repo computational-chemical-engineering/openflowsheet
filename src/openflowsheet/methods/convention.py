@@ -26,7 +26,7 @@ is is admitted (`convention_mismatch(<m>, <convention>)`).
 
 **Application** (D4) is extensive, in fixed component order and without fma: Ḣ = n_tot·h_native,
 then Ḣ = Ḣ + n_c·Δ_{m,c} for each c (`shift_flow`); T and P derivatives stay native, ∂/∂n_c gains
-Δ_{m,c} (`shift_flow_gradient`). The sum is normalised to `+0.0` at dormancy (Q2.A7).
+Δ_{m,c} (`shift_derivatives`). The sum is normalised to `+0.0` at dormancy (Q2.A7).
 
 Records are read as plain mappings; this module imports nothing from `records` or `registry`
 beyond `registry.tokens`, so the composed methods' import closures stay narrow (DECISION
@@ -55,7 +55,7 @@ __all__ = [
     "check_reaction",
     "native_shifts",
     "shift_flow",
-    "shift_flow_gradient",
+    "shift_derivatives",
     "shifts",
 ]
 
@@ -185,7 +185,12 @@ def shifts(
             bridges.append(
                 Coded(
                     "anchor_bridged",
-                    {"method": method, "component": component, "bridge": f"{anchor}->{phase}"},
+                    {
+                        "method": method,
+                        "component": component,
+                        "bridge": f"{anchor}->{phase}",
+                        "datum": _datum_name(record, anchor, phase),
+                    },
                 )
             )
         if not evaluator.provides_entropy or value.s is None:
@@ -224,11 +229,13 @@ def shift_flow(native_flow: float, amounts: Sequence[float], deltas: Sequence[fl
     return total + 0.0
 
 
-def shift_flow_gradient(
-    native_gradient: Sequence[float], deltas: Sequence[float]
-) -> tuple[float, ...]:
-    """∂Ḣ/∂n_c of the shifted flow: the native one plus Δ_c (T and P derivatives stay native)."""
-    return tuple(d + delta for d, delta in zip(native_gradient, deltas, strict=True))
+def shift_derivatives(native: Mapping[str, float], deltas: Mapping[str, float]) -> dict[str, float]:
+    """The derivatives of the shifted flow from the native ones (keyed `T`, `P`, `n_<c>`):
+    ∂/∂n_c gains Δ_c; T, P and every other input are copied unchanged (Q2.R3)."""
+    return {
+        key: value + deltas[key[2:]] if key.startswith("n_") and key[2:] in deltas else value
+        for key, value in native.items()
+    }
 
 
 def bridge_delta(record: Record, anchor: str, phase: str, other: AnchorEvaluator) -> float | None:
@@ -331,6 +338,14 @@ def _transition(record: Record, anchor: str, phase: str) -> tuple[float, float |
     s_to, s_at = _value(to.get("s")), _value(at.get("s"))
     assert h_to is not None and h_at is not None
     return h_to - h_at, None if s_to is None or s_at is None else s_to - s_at
+
+
+def _datum_name(record: Record, anchor: str, phase: str) -> str:
+    """The provenance of Q2.R8's datum: the transition entry, or both formation entries."""
+    for entry in record.get("transitions") or ():
+        if entry["from"] == anchor and entry["to"] == phase:
+            return f"transitions[{anchor}->{phase}]"
+    return f"formation[{phase}] - formation[{anchor}]"
 
 
 def _entropy_by_transition(record: Record, anchor: str) -> float | None:
