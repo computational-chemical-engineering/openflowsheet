@@ -1,0 +1,120 @@
+{
+  "work_package": "F4",
+  "commit": "cc827962ec9ac1314be37bc9f3e53c49575cf5e7",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "ADR 0063 (Proposed) exit tests E-F4-1 to E-F4-8 for the 0.7 slice (docs/derivations/LINE07-slice.md section 4, D-S7); work orders F4-WO1, F4-WO2, F4-WO3, F4-WO4a, F4-FR1, F4-FR2, F4-WO2-6a (docs/briefs/LINE07-F4-*.md, LINE07-SL-*.md); build decisions docs/F4_DECISIONS.md; slice review docs/reviews/F4-slice-review.md",
+    "case_hash": "97e7924a212ac90a4983cfd249d26f83eb41bc29abf71020a10de32c541a1185",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:. OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f4: 120 passed in 286.87s (0:04:46) (log /home/eajfpeters/.cache/line07/sl21-f4.log)",
+      "cwd": ".claude/worktrees/f4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:. OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_f1_*.py (6 files): 293 passed; per file builtin_identity 6, discovery 24, draft_admission 125, legacy_builtins 19, operations 46, registry_core 73 (log /home/eajfpeters/.cache/line07/sl21-f4.log)",
+      "cwd": ".claude/worktrees/f4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:. OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check --log ~/.cache/line07/sl21-f4-f0-detail.log: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (log /home/eajfpeters/.cache/line07/sl21-f4-f0-detail.log)",
+      "cwd": ".claude/worktrees/f4",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:. python -m pytest -q -p no:cacheprovider tests/test_evidence_manifests.py tests/test_m07a_harvest.py tests/test_t08_w2_support_envelope.py (with this manifest and its harvest rows present): 741 passed, 19 skipped in 31.83s",
+      "cwd": ".claude/worktrees/f4",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "F4.E-F4-1",
+      "description": "M2 (i) in the slice: the composed methods reproduce the legacy providers bitwise on M6's request sets, every value and derivative; the fresh-composition point check (tests/f4/test_m2_bitwise.py, tests/f4/test_compose.py)",
+      "result": "pass",
+      "value": "test_m2_bitwise 606 floats bitwise (103 + 104 + 207 + 192); point check 13959 floats (484 + 2330 + 5585 + 5560); tests/f4 120 passed (counts as recorded in docs/F4_DECISIONS.md F4-FR1 item 4)"
+    },
+    {
+      "id": "F4.E-F4-2",
+      "description": "slice scope of Q2: Q2.A1 on solver-side states of M02, TH-C1, TH-C2 (production values bitwise the convention helpers'), Q2.A7 (n = 0, h < 0 gives +0.0), Q2.A11 (a) formation-data path and (b) the CoolProp anchor (tests/f4/test_convention.py, tests/f4/test_material_model.py)",
+      "result": "pass",
+      "value": "tests/f4 120 passed; as measured at F4-WO3 (docs/F4_DECISIONS.md): Q2.A1 on 268 + 1513 + 1489 states, Q2.A11 (a) h_ig rel 0.0, s_ig rel 2.3e-16, Q2.A11 (b) with CoolProp 8.0.0: 118 admitted, 5 refused out_of_domain"
+    },
+    {
+      "id": "F4.E-F4-3",
+      "description": "A3-a on composed.pr-c1-v1, N2 and CH4: h_shifted(ig; T0) equals the formation enthalpy within 2 ulp; the VAPOR at (T0, P0) differs by the method's departure of at least 1 J/mol; mutation: anchoring at the vapour root fails beyond 2 ulp (tests/f4/test_convention.py). The cubic.pr-v1 half is F4-WO5, not built",
+      "result": "pass",
+      "value": "difference 0.0 for N2 and CH4; departures -7.688 and -18.148 J/mol; the vapour-root mutation fails (docs/F4_DECISIONS.md F4-WO3 item 2)"
+    },
+    {
+      "id": "F4.E-F4-4",
+      "description": "Q1.A2 (round trip and bracket on single-phase points at n in {1, 7, 100} mol/s) and O-1 (achieved PH residual of composed IAPWS-95, reported) through the thermo face (tests/f4/test_material_model.py, tests/f4/test_point_solve.py)",
+      "result": "pass",
+      "value": "O-1 achieved scaled residual max 3.462e-14 ((300 K, 1 atm, LIQUID), n = 7), round trip max 3.100e-14, |T* - T| max 3.183e-12 K; FB-04 inlet residual 0.0, round trip 0.0, |dT| 1.137e-13 K (docs/F4_DECISIONS.md F4-FR1, measured at cd1d3d14)"
+    },
+    {
+      "id": "F4.E-F4-5",
+      "description": "S7: formation enthalpy of one non-reacting component + 1e6 J/mol leaves every point scale and every h step bound bitwise unchanged; control: the shift moved by exactly 1e6 (tests/f4/test_scales.py). The verdict clause is on wp/F6 (SL-17)",
+      "result": "pass",
+      "value": "scales and step bounds bitwise equal; shift moved by exactly 1e6 (docs/F4_DECISIONS.md F4-WO4a item 1)"
+    },
+    {
+      "id": "F4.E-F4-6",
+      "description": "typed refusals built in the slice: anchor_unavailable, anchor_undetermined, convention_mismatch, source_conflict (test-only source registration), records_not_delegable (water record admission, FR1 F-2: l01, s10, s05 with M one ulp off, s05 with hydrogen's InChIKey refused; s05 admitted) (tests/f4/test_convention.py, tests/f4/test_compose.py)",
+      "result": "pass",
+      "value": "five codes triggered and catalogued; species_basis_incompatible is not evidenced here"
+    },
+    {
+      "id": "F4.E-F4-8",
+      "description": "verifier recomposition at point level: a fresh composition equals the solver-side values bitwise (tests/f4/test_point_check.py). The run-level certificate equality is wp/F6's SL-17",
+      "result": "pass",
+      "value": "point check 13959 floats bitwise"
+    },
+    {
+      "id": "F4.F0",
+      "description": "F0 identity check at the head",
+      "result": "pass",
+      "value": "F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (log /home/eajfpeters/.cache/line07/sl21-f4-f0-detail.log)"
+    },
+    {
+      "id": "F4.E-F4-7",
+      "description": "batching, N = 300 PH points, cubic.pr-v1: F4-WO5 (scripts/bench_batching.py), not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F4-WO5; cubic.pr-v1 is not built"
+    },
+    {
+      "id": "F4.E-F4-3-cubic",
+      "description": "E-F4-3's cubic.pr-v1 half and E-F4-1 (iii): F4-WO5 (methods/cubic_pr.py), not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F4-WO5"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/adr/0063-F4-property-methods.md",
+      "sha256": "97e7924a212ac90a4983cfd249d26f83eb41bc29abf71020a10de32c541a1185",
+      "description": "ADR 0063 (Proposed) with Amendment SL-09 (baccb27b), at the commit named above"
+    },
+    {
+      "path": "docs/reviews/F4-slice-review.md",
+      "sha256": "37a8ad608efdb0cb83637a3f794fe928f2d73bd5e1b2162e6233adbcbbf901ea",
+      "description": "independent slice review of wp/F4 at SL-08: yes after must-fixes F-1 and F-2 (data, not a sign-off)"
+    }
+  ],
+  "limitations": [
+    "Evidence class: software verification of the F4 slice (ADR 0063 D1 to D8 as far as the slice reaches) against ADR 0063's exit tests, by local runs at cc827962 (wp/F4); the logs are ~/.cache/line07/sl21-f4.log and sl21-f4-f0-detail.log. No CI run has judged it. Not reviewed: the slice review docs/reviews/F4-slice-review.md (SL-09) returned yes after must-fixes F-1 and F-2, closed by F4-FR1 (docs/F4_DECISIONS.md); that is data, not a sign-off. ADR 0063 is Proposed and its acceptance by the user is pending.",
+    "Not built in the slice: F4-WO5 (methods/cubic_pr.py, scripts/bench_batching.py): E-F4-7 (batching, N = 300), E-F4-1 (iii) and the cubic.pr-v1 half of E-F4-3.",
+    "Not built in the slice: the rest of F4-WO4, material/boundary.py: Q2.A5's boundary and Q2.A9 (a)'s flowsheet half of E-F4-2; E-F4-6's species_basis_incompatible is not evidenced.",
+    "E-F4-4 is evidenced for Q1.A2 and O-1 only; E-F4-8 at point level only (the run-level certificate equality is wp/F6's SL-17, E-F4-5's verdict clause also); O-13 (aarch64 floors) waits for CI's arm runner.",
+    "Open at acceptance: DECISION F4-FR1-2 (the CoolProp molar_mass check of the review's F-2 needs ADR text and is not built; default stated in docs/F4_DECISIONS.md); ADR 0063 Amendment SL-09 awaits the user's acceptance card.",
+    "F4-WO6 (catalogue entries, full gate, CI) is not done: the gate ran only the tests listed under commands, and wp/F4 has had no CI run.",
+    "The manifest's own commit adds this file, its harvest rows and the HARVEST_SIZE pin after the commands ran at the head above; the harvest and evidence-manifest tests were rerun with it present (commands, last entry)."
+  ],
+  "review": {
+    "numerical": "pending: design-lane slice review docs/reviews/F4-slice-review.md (SL-09), verdict yes after must-fixes F-1 and F-2; fix round F4-FR1 PASS (docs/F4_DECISIONS.md); not a sign-off",
+    "process_model": "pending"
+  }
+}
