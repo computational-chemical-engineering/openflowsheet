@@ -46,18 +46,20 @@ Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 ->
 X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
 with F8), one per package at its widening end.
 
-## Next action (2026-11-30, after SL-15)
+## Next action (2026-11-30, SL-12 and SL-17 running)
 
 1. Slice (`docs/derivations/LINE07-slice.md` §4). PASS: SL-01..08, 10, 11, 13, 14, 15a, 15; reviews SL-09 (F4,
-   closed by F4-FR1) and SL-16 (F5, closed by F5-FR1). No agent running. Heads: wp/F4 c4b42cb6, wp/F5 dc46926d
-   (+F5-FR1), wp/F6 0ffb4598 (merged wp/F5 at a8ddfcb2 only).
-   **Next:** (a) wp/F6 re-merges wp/F5 (expect `tables.sha256` -> regenerate by `registry_builtin.py --write`;
-   check `COMPILER_MODULES` vs the closure test `tests/f6/test_structure_v2.py`; run tests/f4 f5 f6, digest, chain,
-   F0); (b) SL-12 F8-WO4 (needs wp/F8 from wp/F4, slice line ~125) and SL-17 (R2 `structure_sources` first per
-   `docs/derivations/F6-S1-rulings.md` §7; the internal run route and certificate; spec-row tolerance tau_E per
-   F5 review ruling 5); (c) the Amendment 10 `check_admission` sides form as c_16 / R-1079 (ruling in LINE07_DECISIONS
-   "wp/F6 merges wp/F5 (73538cb8)"); (d) SL-18 E2E public route (registers std descriptors, S2-1), SL-19, SL-20 F6+F8
+   closed by F4-FR1) and SL-16 (F5, closed by F5-FR1). wp/F6 merged wp/F5 through FR1 (a43486b1; F0 9/9, surface
+   2395, pkg 1448 + S2-6 fix 4f68117e). **Running (2 agents):** SL-12 F8-WO4 (opus-engineer, worktree
+   `.claude/worktrees/f8`, new branch `wp/F8` from wp/F4 c4b42cb6, brief `docs/briefs/LINE07-F8-WO4.md`); SL-17
+   F6-S3 (opus-engineer, worktree f6 from 4f68117e, brief `docs/briefs/LINE07-F6-S3.md`, R2 first). If the session
+   resets with them running: their reports arrive as notifications; judge each on its brief's acceptance; check
+   `git status` in its worktree.
+   **Then:** (c) the Amendment 10 `check_admission` sides form as c_16 / R-1079 (ruling in LINE07_DECISIONS
+   "wp/F6 merges wp/F5 (73538cb8)"), before SL-18; (d) wp/F8 merges wp/F6 after SL-17 (D-S7); SL-18 E2E public route
+   (registers std descriptors, S2-1; registered v2 policy via `V2_SOURCES` pattern, S2-6), SL-19, SL-20 F6+F8
    review (open points: S15a-4..6, S2-3, S2-4, WO2-1..4, WO1 fixture `prop:h_mass`), SL-21 close-out, SX, SM.
+   Every F work order's test set includes `tests/test_t05b_literal.py` (S2-6).
    Allocated: R-1077 c_14, R-1078 c_15 (wp/F5), R-1079 c_16 (reserved, Amendment 10), next free R-1080.
 2. Merge card `ofs-line07-merge-v17c3-rel060after` EXECUTED (origin/main 78da88da). Main push-run CI 46374249922
    (watcher shell bt5p4z40p; if lost: `gh run view 46374249922 --json status,conclusion`). On green: add the line
