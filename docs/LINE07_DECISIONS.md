@@ -970,3 +970,18 @@ SL19-5 a project-registered record does not validate on the public route (S-6 dr
 at this head; it must pass before wp/F8 is pushed. Next: `opus-engineer` on `docs/briefs/LINE07-SL-19b.md` (F-1 with
 identity moves registered and the 0.6.0 wheel measured; F-2; F-3 by DECISION SL19b-1 after §12.4's precedent; SL19-5
 measured for the reviewer).
+
+## 2026-11-30: SL-19b PASS (slice_e2e 8/8); SL-20 review launched
+
+opus-engineer on wp/F8, 3d4ff4b8..1e34b7b1. F-1 a65e109b (water record packaged as R-616's file; NOTICE IAPWS block)
+and 740fca01 (G3 pin registered; decomposes onto 064e7543 exactly); F-2 7c9d81e0; F-3 e219bbf5 (`inspect` already
+read v2; a missing-`solve-events.json` guard instead of SL19b-1's refusal); SL19b-2 23c5dbff and cd428d0c (envelope
+L40, message fixtures). Identity moved by F-1 only (resources.py bytes): FB-04 model_version ...@ff4fc85e ->
+...@1704b7a8, structural 00eafb49 -> 17496c93, data_lock 93d71487 -> aececa47, built-in registry_sha256 7a091ad3 ->
+644cebd9 (regenerated, `--check` clean); no float, R0 or state hash; F0 9/9; no served digest. 0.6.0's wheel not
+affected (v1 IAPWS-95 route solves from it). Orchestrator rerun: `SUMMARY slice_e2e PASS 8/8` (log
+`~/.cache/line07/spot19b-e2e.log`). CI form prints `FAIL 6/8` with exit 0 by SL19-9 (a subset never claims the
+exit); accepted, wording to backlog. **Found:** `test_v03_semantic_roles::test_a31_a` passes on main, fails on wp/F6
+and wp/F8 (F6's ADR 0065 D15 code names `semantic_role` in 7 files against A31 (a)); a design conflict, to SL-20 as
+ruling 1, must be closed before any push. SL19-5 (project records do not validate on the public route) to SL-20.
+Next: `reviewer` on `docs/briefs/LINE07-SL-20.md`.
