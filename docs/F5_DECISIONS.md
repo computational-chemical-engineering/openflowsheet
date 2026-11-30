@@ -290,3 +290,17 @@ leave a balance-preserving β shift to D-S6 (2)'s bitwise re-evaluation. Revert:
   `tests/test_m07a_surface_chain.py` and the certificate-schema tests (k04, t04 schemas, rrc_continuation,
   t07_w1f_followup): 2639 passed, 28 skipped; ruff, ruff format --check, mypy (470 files) clean. No registry,
   catalogue or served-digest move (I8: nothing to register).
+
+## F5-FR1 (fix round after the slice review SL-16, `docs/reviews/F5-slice-review.md`; 2026-11-30)
+
+F5's per-work-order test set from here on: `tests/f5`, `tests/test_t05b_literal.py`, `tests/test_s19_w5_gate.py`,
+the surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`) and F0.
+
+- **F-2** (on wp/F4 as F4-FR2, c4b42cb6, merged here 769bfbd9): wp/F4's head 9a112f6a failed
+  `test_s2_the_real_chain_passes_a_comment_edited_tier_3_step` too ("held None" for every `methods:` row).
+  `w5_identity.measure_facts` now holds `METHODS_TABLE`; the merge conflict with F5-S2a's `PHASE_TABLE` hold was
+  resolved by keeping both (methods, then phase). `tests/test_s19_w5_gate.py` 63 passed on both branches;
+  `registry_builtin.py --check` clean on both without a write (wp/F5: 62 descriptors, registry_sha256 b0a1c9c6...).
+- **F-1 (Ruling 1):** `test_b06_no_registered_policy_names_v2`'s exemption is the table `F5_EXEMPT_TESTS`
+  (path, pinned keyword count, reason): `tests/f5/test_dispatch.py` 3, `tests/f5/test_contract_v2.py` 2.
+  `tests/test_t05b_literal.py` 13 passed (was 1 failed).
