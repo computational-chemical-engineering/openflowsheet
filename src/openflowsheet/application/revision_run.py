@@ -127,6 +127,8 @@ __all__ = [
 ]
 
 #: R2.4: the routes a `solve-path.json` may record; `revision_coupled` is M02's (ADR 0034 D2).
+#: `v2_compiled` is not one (LINE07-SL-18-R ruling 1): a v2-compiled bundle has no
+#: `solve-path.json`, and its `bundle_format` is its route (DECISION F8-SL18b-5).
 SOLVE_PATHS: Final[tuple[SolvePath, ...]] = ("revision_eo", "legacy_eo", "revision_coupled")
 
 #: A stage callback (§6.4): called with a stage's name at its start, and never for a stage that

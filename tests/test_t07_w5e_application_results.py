@@ -38,6 +38,7 @@ from f2_schema_support import F2_KINDS, F2_MOVED_OPERATIONS, without_f2
 from f3_schema_support import F3_OPERATIONS
 from f4_schema_support import F4_MOVED_OPERATIONS, without_f4
 from f5_schema_support import F5_CONTRACT, F5_MOVED_OPERATIONS, without_f5
+from f8_route_schema_support import F8_ROUTE_MOVED_OPERATIONS, without_f8_route
 from f8_schema_support import F8_MOVED_OPERATIONS, F8_REPORT_MEMBERS, without_f8
 from jsonschema import Draft202012Validator
 from m02_schema_support import without_m02
@@ -417,6 +418,21 @@ SNAPSHOT_F5: dict[str, str | None] = {
 SNAPSHOT_F4: dict[str, str | None] = {
     "get_solve_policy": "3b6f1cecc6aaedaa640d53b27a49dbfe8fbfcfe9bb0c2495dbd763b4a0794bee",
 }
+#: F8-SL-18d (LINE07-SL-18-R ruling 1, ADR 0065 Amendment 10 part 2; R-1081): the route value
+#: `v2_compiled` and its sentence widen `run-result.schema.json`'s `solve_path`, which every
+#: response embedding a run result reaches (`solve`, and the job operations through the job's
+#: result). Re-taken over each row's `SNAPSHOT_F8` value; with SL-18d's additions removed
+#: (`tests/f8_route_schema_support.py`) each is that value again, and no other snapshot moves
+#: (`test_f8_route_without_its_additions_every_response_is_its_pre_sl18d_snapshot`).
+SNAPSHOT_F8_ROUTE: dict[str, str | None] = {
+    "solve": "46a1a20020bf52990c368043f52288c216a3c63ef3f3e1a4d57404775609d19a",
+    "submit_job": "2cae89015ca8668df2c1a1059334cfd70fbe0eda6bf28e8ed100bf266d11e193",
+    "get_job": "f5980bb25c1b48f6dbe50188632373f5cf9475bf8aa75950d2761036d866e8f1",
+    "list_jobs": "3a228a6fe657ceaf806a66757ab25f8d1833f606f7ed8fe5978f3a0195a3e35a",
+    "wait_job": "a2f6f9ba22df760d2ff53158c6b10362fde04e7240c0866c00f48722e27cbfc7",
+    "cancel_job": "f5980bb25c1b48f6dbe50188632373f5cf9475bf8aa75950d2761036d866e8f1",
+    "get_job_result": "062c3e4b2eb5d12b4892e73cca6134e900d3d77d6c0f0c00e79801ce5753a1c9",
+}
 #: The rows later than X04, each with its own snapshot (F1's, F3's and X06's; F2 adds no row).
 LATER_ROWS = F1_OPERATIONS | F3_OPERATIONS | X06_OPERATIONS
 
@@ -458,7 +474,9 @@ def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
         **SNAPSHOT_F8,
         **SNAPSHOT_F5,
         **SNAPSHOT_F4,
+        **SNAPSHOT_F8_ROUTE,
     }
+    assert set(SNAPSHOT_F8_ROUTE) == F8_ROUTE_MOVED_OPERATIONS
     assert set(SNAPSHOT_F4) == F4_MOVED_OPERATIONS
     assert set(SNAPSHOT_F5) == F5_MOVED_OPERATIONS
     assert X06_OPERATIONS <= set(SNAPSHOT_X06)
@@ -496,7 +514,9 @@ def test_x06_without_its_additions_every_response_is_its_pre_x06_snapshot() -> N
     for name, operation in OPERATIONS.items():
         if name in X06_OPERATIONS:
             continue
-        resolved = without_f8(resolved_response(operation))  # F8's additions postdate X06
+        resolved = without_f8(
+            without_f8_route(resolved_response(operation))
+        )  # F8's additions postdate X06
         assert _digest(without_x06(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
             moved.append(name)
@@ -524,7 +544,9 @@ def test_x04_without_its_additions_every_response_is_its_pre_x04_snapshot() -> N
         if name in LATER_ROWS:  # F1's (ADR 0060) and F3's (ADR 0061) rows postdate X04
             continue
         # F2's, X06's and F8's additions postdate X04
-        resolved = without_f2(without_x06(without_f8(resolved_response(operation))))
+        resolved = without_f2(
+            without_x06(without_f8(without_f8_route(resolved_response(operation))))
+        )
         assert _digest(without_x04(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
             moved.append(name)
@@ -550,7 +572,9 @@ def test_opt_without_its_additions_every_response_is_its_pre_opt_snapshot() -> N
             continue
         # X04's (ADR 0075), F2's (ADR 0062), X06's (ADR 0078) and F8's (ADR 0067) additions
         # postdate OPT: they are taken out first, the later first.
-        resolved = without_x04(without_f2(without_x06(without_f8(resolved_response(operation)))))
+        resolved = without_x04(
+            without_f2(without_x06(without_f8(without_f8_route(resolved_response(operation)))))
+        )
         assert _digest(without_opt(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
             moved.append(name)
@@ -579,7 +603,11 @@ def test_msg_g10_without_failure_every_response_is_its_pre_msg_snapshot() -> Non
         # first, the later first.
         resolved = without_x02(
             without_opt(
-                without_x04(without_f2(without_x06(without_f8(resolved_response(operation)))))
+                without_x04(
+                    without_f2(
+                        without_x06(without_f8(without_f8_route(resolved_response(operation))))
+                    )
+                )
             )
         )
         assert _digest(without_msg(resolved)) == before[name], name
@@ -608,7 +636,9 @@ def test_x02_without_warm_start_every_response_is_its_pre_x02_snapshot() -> None
         # OPT's (ADR 0071), X04's (ADR 0075), F2's (ADR 0062), X06's (ADR 0078) and F8's (ADR
         # 0067) additions postdate X02: they are taken out first, the later first.
         resolved = without_opt(
-            without_x04(without_f2(without_x06(without_f8(resolved_response(operation)))))
+            without_x04(
+                without_f2(without_x06(without_f8(without_f8_route(resolved_response(operation)))))
+            )
         )
         assert _digest(without_x02(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
@@ -642,7 +672,7 @@ def test_f8_without_its_additions_every_response_is_its_pre_f8_snapshot() -> Non
     moved = []
     for name, operation in OPERATIONS.items():
         # F5 (F5-S2a) moved `get_solve_policy` after F8: its additions are taken out first.
-        resolved = without_f5(without_f4(resolved_response(operation)))
+        resolved = without_f5(without_f4(without_f8_route(resolved_response(operation))))
         assert _digest(without_f8(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
             moved.append(name)
@@ -679,7 +709,9 @@ def test_f5_without_its_additions_every_response_is_its_pre_f5_snapshot() -> Non
     assert set(before) == set(OPERATIONS)  # F5 adds no operation
     moved = []
     for name, operation in OPERATIONS.items():
-        resolved = without_f4(resolved_response(operation))  # F4's additions postdate F5
+        resolved = without_f4(
+            without_f8_route(resolved_response(operation))
+        )  # F4's additions postdate F5
         assert _digest(without_f5(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
             moved.append(name)
@@ -719,7 +751,7 @@ def test_f4_without_its_additions_every_response_is_its_pre_f4_snapshot() -> Non
     assert set(before) == set(OPERATIONS)  # F4 adds no operation
     moved = []
     for name, operation in OPERATIONS.items():
-        resolved = resolved_response(operation)
+        resolved = without_f8_route(resolved_response(operation))
         assert _digest(without_f4(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
             moved.append(name)
@@ -731,6 +763,50 @@ def test_f4_without_its_additions_every_response_is_its_pre_f4_snapshot() -> Non
     ]
     assert len(policies) == 1
     assert list(policies[0]["properties"]["scales"]["properties"]) == ["specific_enthalpy"]
+
+
+def test_f8_route_without_its_additions_every_response_is_its_pre_sl18d_snapshot() -> None:
+    """R4-G3 for F8-SL-18d (R-1081): with the route value `v2_compiled` and its sentence removed,
+    every resolved response is its snapshot before SL-18d (F4's included), exactly the operations
+    of `SNAPSHOT_F8_ROUTE` moved, and every moved `solve_path` enum gained exactly the one value at
+    its end."""
+    before = {
+        **SNAPSHOT_AT_B13D556,
+        **SNAPSHOT_AMENDMENT_2,
+        **SNAPSHOT_AMENDMENT_3,
+        **SNAPSHOT_M02,
+        **SNAPSHOT_M04,
+        **SNAPSHOT_MSG,
+        **SNAPSHOT_MSG_EXPLAIN,
+        **SNAPSHOT_X02,
+        **SNAPSHOT_OPT,
+        **SNAPSHOT_ST,
+        **SNAPSHOT_X04,
+        **SNAPSHOT_F1,
+        **SNAPSHOT_F3,
+        **SNAPSHOT_F2,
+        **SNAPSHOT_X06,
+        **SNAPSHOT_F8,
+        **SNAPSHOT_F5,
+        **SNAPSHOT_F4,
+    }
+    assert set(before) == set(OPERATIONS)  # SL-18d adds no operation
+    moved = []
+    for name, operation in OPERATIONS.items():
+        resolved = resolved_response(operation)
+        assert _digest(without_f8_route(resolved)) == before[name], name
+        if _digest(resolved) != before[name]:
+            moved.append(name)
+            enums = [
+                node["enum"]
+                for node in _nodes(resolved)
+                if isinstance(node, dict) and "v2_compiled" in node.get("enum", [])
+            ]
+            assert enums and all(
+                enum == ["revision_eo", "legacy_eo", "revision_coupled", "v2_compiled"]
+                for enum in enums
+            ), name
+    assert sorted(moved) == sorted(SNAPSHOT_F8_ROUTE)
 
 
 def _nodes(node: Any) -> Any:
@@ -768,7 +844,7 @@ def test_f2_without_its_additions_every_response_is_its_pre_f2_snapshot() -> Non
         if name in X06_OPERATIONS:
             continue
         # X06's and F8's additions postdate F2
-        resolved = without_x06(without_f8(resolved_response(operation)))
+        resolved = without_x06(without_f8(without_f8_route(resolved_response(operation))))
         assert _digest(without_f2(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
             moved.append(name)
@@ -821,7 +897,11 @@ def test_g_r6_6_list_models_moved_only_by_the_approved_additive_member() -> None
                         without_x02(
                             without_opt(
                                 without_x04(
-                                    without_x06(without_f8(resolved_response(OPERATIONS[name])))
+                                    without_x06(
+                                        without_f8(
+                                            without_f8_route(resolved_response(OPERATIONS[name]))
+                                        )
+                                    )
                                 )
                             )
                         )

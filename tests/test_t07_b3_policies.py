@@ -24,7 +24,11 @@ from t07_jobs_support import commit
 from openflowsheet.application.errors import ApplicationError
 from openflowsheet.application.job_requests import JobRequest
 from openflowsheet.application.local import LocalApplication
-from openflowsheet.orchestrator.policies import APPLICATION_POLICIES, REGISTERED_POLICY_IDS
+from openflowsheet.orchestrator.policies import (
+    APPLICATION_POLICIES,
+    REGISTERED_POLICY_IDS,
+    V2_COMPILED_POLICIES,
+)
 from openflowsheet.schema_check import schema_errors
 
 REGISTRY = REPO_ROOT / "benchmarks" / "registry.yaml"
@@ -47,7 +51,8 @@ def test_the_registered_ids_are_the_registrys() -> None:
     # not registry policies — the registry holds exactly the policies its registrations name
     # (`test_t06_w4_registry`), and none names them. Every other offered policy is registered.
     # RRC (ADR 0072 §5.2; `docs/RRC_DECISIONS.md` D-1) offers `RRC-revision-v1` the same way.
-    t08 = {"T08-ptc-v1", "T08-warm-v1", "RRC-revision-v1"}
+    # LINE07-SL-18-R ruling 1 offers the `v2_compiled` route's `F6-compiled-v1` the same way.
+    t08 = {"T08-ptc-v1", "T08-warm-v1", "RRC-revision-v1", "F6-compiled-v1"}
     assert set(APPLICATION_POLICIES) - t08 < REGISTERED_POLICY_IDS
     assert t08 <= set(APPLICATION_POLICIES) and not t08 & REGISTERED_POLICY_IDS
     assert "T06-revision-v1" in NOT_OFFERED and "T04-HOM-01-edge-off" in NOT_OFFERED
@@ -140,6 +145,17 @@ def test_an_unknown_policy_stays_not_found(application: Any, policy_id: str) -> 
 
 @pytest.mark.parametrize("policy_id", ["default", *sorted(APPLICATION_POLICIES)])
 def test_an_offered_policy_is_admitted(application: Any, policy_id: str) -> None:
+    """Every offered policy of the v1 routes solves SYN-001 (`revision_eo`); the `v2_compiled`
+    route's `F6-compiled-v1` is refused on it before a job exists (LINE07-SL-18-R ruling 1 (c);
+    `tests/test_f8_route_policy.py` d6)."""
+    if policy_id in V2_COMPILED_POLICIES:
+        jobs = _jobs(application)
+        with pytest.raises(ApplicationError) as refused:
+            _submit(application, policy_id)
+        assert refused.value.code == "unsupported"
+        assert refused.value.error.detail == {"policy_id": policy_id, "solve_path": "revision_eo"}
+        assert _jobs(application) == jobs
+        return
     submitted = _submit(application, policy_id)
     job = application.wait_job(submitted.job.job_id, timeout_s=math.inf).job
     assert job.status == "completed"

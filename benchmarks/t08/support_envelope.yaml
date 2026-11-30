@@ -235,8 +235,12 @@ axes:
       explicit policy only (`T08-warm-v1`, R-124; L-WS-1, L-WS-2); revision continuation on
       recovery edge 3 by explicit policy only (`RRC-revision-v1`, ADR 0072, R-995). A project may
       register further, immutable policies under `user.` ids (ADR 0078 D4), each checked against
-      the solver's registries at registration; the verifier reads none of them.
-    members: [RRC-revision-v1, T04-W12, T06-revision-v2, T08-ptc-v1, T08-warm-v1]
+      the solver's registries at registration; the verifier reads none of them. `F6-compiled-v1`
+      (LINE07-SL-18-R ruling 1, ADR 0065 Amendment 10 part 2) is the `v2_compiled` route's
+      registered policy, offered by name and that route's `default`; it runs on `v2_compiled` only
+      and is refused on the v1 routes (`policy_unsupported_on_route`), and the public dispatch to
+      `v2_compiled` is F8's SL-18e.
+    members: [F6-compiled-v1, RRC-revision-v1, T04-W12, T06-revision-v2, T08-ptc-v1, T08-warm-v1]
     evidence:
       - tests/test_t07_w5a_inspection.py::test_get_project_states_the_project_and_the_caller
       - tests/test_t07_b3_policies.py::test_an_offered_policy_is_admitted
@@ -244,6 +248,7 @@ axes:
       - tests/test_t08_w4_warm_starts.py::test_t08_warm_v1_is_t06_revision_v2_with_only_the_chain_changed
       - tests/test_rrc_edge3.py::test_the_policy_differs_from_t06_revision_v2_in_its_edge_only
       - tests/test_x06_solve_policies.py::test_e_x06_12_a_renamed_copy_solves_to_the_same_state
+      - tests/test_f8_route_policy.py::test_d1_route_admits_the_offered_policies
       - doc:docs/reviews/T08-verdict-V14b.md
 
   - id: globalization_and_recovery

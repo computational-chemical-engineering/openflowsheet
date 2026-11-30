@@ -425,6 +425,7 @@ def test_e_x06_2_tools_list_over_http_is_stdios_and_the_registered_digest(
     from f4_schema_support import without_f4
     from f5_schema_support import without_f5
     from f6_schema_support import without_f6
+    from f8_route_schema_support import without_f8_route
     from f8_schema_support import without_f8
     from t07_mcp_support import in_session
 
@@ -451,9 +452,10 @@ def test_e_x06_2_tools_list_over_http_is_stdios_and_the_registered_digest(
     digest = hashlib.sha256(canonical_json(over_http)).hexdigest()
     # The registered served digest (D6; X06-WO2's `X06_SERVED_SHA256`), with F8's additions taken
     # out first: F8 merges after X06 (R-1076, c_13 onto c_12; F8-FR1), F5's (R-1077, c_14) and
-    # F4's (R-1078, c_15) and F6's (R-1079, c_16).
-    assert digest == harness.tool_descriptions_sha256() == surface.F6_SERVED_SHA256
-    before_f8 = without_f8(without_f5(without_f4(without_f6(copy.deepcopy(over_http)))))
+    # F4's (R-1078, c_15), F6's (R-1079, c_16) and F8-SL-18d's (R-1081, c_17).
+    assert digest == harness.tool_descriptions_sha256() == surface.F8_ROUTE_SERVED_SHA256
+    before_f6 = without_f6(without_f8_route(copy.deepcopy(over_http)))
+    before_f8 = without_f8(without_f5(without_f4(before_f6)))
     assert hashlib.sha256(canonical_json(before_f8)).hexdigest() == surface.X06_SERVED_SHA256
 
 

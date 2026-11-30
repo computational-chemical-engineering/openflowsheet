@@ -123,6 +123,12 @@ member `sides` of `check_admission`'s request, the per-side form — so the serv
 `F6_SERVED_SHA256`. With F6's addition removed first (`without_f6`, `tests/f6_schema_support.py`)
 the list is F4's served digest `59eba35f…` exactly (`test_f6s_surface_move_decomposes_onto_f4s`),
 and every decomposition below holds as before.
+**F8-SL-18d (LINE07-SL-18-R ruling 1, ADR 0065 Amendment 10 part 2; R-1081) widens it once more,
+additively** — the route value `v2_compiled` and its sentence in `get_job_result`'s
+`run_result.solve_path` — so the served digest moves to `F8_ROUTE_SERVED_SHA256`. With SL-18d's
+additions removed first (`without_f8_route`, `tests/f8_route_schema_support.py`) the list is F6's
+served digest `046edf69…` exactly (`test_f8_routes_surface_move_decomposes_onto_f6s`), and every
+decomposition below holds as before.
 """
 
 from __future__ import annotations
@@ -141,6 +147,7 @@ from f3_schema_support import F3_OPERATIONS, without_f3
 from f4_schema_support import F4_ENERGY_CHECK, F4_SCALE_KIND, without_f4
 from f5_schema_support import F5_CONTRACT, F5_SENTENCE, without_f5
 from f6_schema_support import F6_MEMBER, F6_MOVED_TOOLS, without_f6
+from f8_route_schema_support import F8_ROUTE, F8_ROUTE_SENTENCE, PRE_F8_ROUTES, without_f8_route
 from f8_schema_support import F8_REPLAY_MODE, F8_REPORT_MEMBERS, without_f8
 from m02_schema_support import without_m02
 from m04_schema_support import without_m04
@@ -238,6 +245,11 @@ F4_SERVED_SHA256 = "59eba35fdaa86017c7092308168ab2ed9e2ce2bd464ec9ec055ba71b981f
 #: request member `sides`, measured at F6-A10 on `wp/F6` over F4's list (`scripts/m07a_rc.py`'s
 #: `D_16`). Without it it is `F4_SERVED_SHA256` (c_16 onto c_15).
 F6_SERVED_SHA256 = "046edf692ea61e920898523755b61847f7e6882e80d6f73d8ded72cc1e4f4ed7"
+#: F8-SL-18d (LINE07-SL-18-R ruling 1, ADR 0065 Amendment 10 part 2; R-1081): the served digest with
+#: the route value `v2_compiled` and its sentence in `get_job_result`'s `run_result.solve_path`,
+#: measured at SL-18d on `wp/F8` over F6's list (`scripts/m07a_rc.py`'s `D_17`). Without them it is
+#: `F6_SERVED_SHA256` (c_17 onto c_16).
+F8_ROUTE_SERVED_SHA256 = "46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -273,10 +285,17 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_f8_route(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list without SL-18d's route value and its sentence (`without_f8_route`),
+    F6's list."""
+    stripped = without_f8_route(_tools(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def _before_f6(mcp: ModuleType) -> list[dict[str, Any]]:
-    """The served tool list without F6's `check_admission` member `sides` (`without_f6`), F4's
-    list."""
-    stripped = without_f6(_tools(mcp))
+    """The served tool list without SL-18d's and F6's additions (`without_f6`), F4's list."""
+    stripped = without_f6(_before_f8_route(mcp))
     assert isinstance(stripped, list)
     return stripped
 
@@ -818,7 +837,7 @@ def test_f6s_surface_move_decomposes_onto_f4s(mcp: ModuleType) -> None:
     addition it is F4's (`F4_SERVED_SHA256`, which decomposes onto F5's and the earlier lists
     above). F6 added no tool and changed no tool's name or description text; the one tool that
     moved is `check_admission`, in exactly its input schema's member `sides`, nothing else."""
-    served = _tools(mcp)
+    served = _before_f8_route(mcp)  # SL-18d's additions postdate F6
     stripped = without_f6(served)
     assert _digest(served) == F6_SERVED_SHA256
     assert _digest(stripped) == F4_SERVED_SHA256
@@ -835,3 +854,31 @@ def test_f6s_surface_move_decomposes_onto_f4s(mcp: ModuleType) -> None:
         k: v for k, v in before["inputSchema"].items() if k != "properties"
     }
     assert without_f6(tool) == before
+
+
+def test_f8_routes_surface_move_decomposes_onto_f6s(mcp: ModuleType) -> None:
+    """F8-SL-18d (LINE07-SL-18-R ruling 1; R-1081): the served list is `F8_ROUTE_SERVED_SHA256`;
+    minus SL-18d's additions it is F6's (`F6_SERVED_SHA256`, which decomposes onto F4's and the
+    earlier lists above). SL-18d added no tool and changed no tool's name or description text; the
+    one tool that moved is `get_job_result`, in exactly its output schema's `solve_path`: the value
+    `v2_compiled` appended to the enum and one sentence appended to its description, nothing
+    else. No served schema lists the offered policies, so `F6-compiled-v1` appears nowhere."""
+    served = _tools(mcp)
+    stripped = without_f8_route(served)
+    assert _digest(served) == F8_ROUTE_SERVED_SHA256
+    assert _digest(stripped) == F6_SERVED_SHA256
+    assert [(t["name"], t["description"]) for t in served] == [
+        (t["name"], t["description"]) for t in stripped
+    ]
+    moved = [(t, u) for t, u in zip(served, stripped, strict=True) if t != u]
+    assert tuple(t["name"] for t, _ in moved) == ("get_job_result",)
+    ((tool, before),) = moved
+    assert tool["inputSchema"] == before["inputSchema"]
+    assert "F6-compiled-v1" not in json.dumps(served)
+    (route, prior) = (
+        t["outputSchema"]["properties"]["run_result"]["anyOf"][0]["properties"]["solve_path"]
+        for t in (tool, before)
+    )
+    assert route["enum"] == [*PRE_F8_ROUTES, F8_ROUTE] and prior["enum"] == list(PRE_F8_ROUTES)
+    assert route["description"] == prior["description"] + F8_ROUTE_SENTENCE
+    assert json.dumps(served).count(F8_ROUTE) == 2  # the enum value and the sentence

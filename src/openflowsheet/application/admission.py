@@ -15,11 +15,14 @@ The steps, in order:
    `<revision reason>; <legacy reason>` (R2.6) and `detail.hint`, the revision binder's hint
    (ruling round 6, B1);
 4. `policy_id` is `"default"` or offered; a registered id that is not offered is `unsupported`
-   (V17 spec F3), any other `not_found`; a (policy, route) pair listed in
-   `POLICY_UNSUPPORTED_ON_ROUTE` is refused (R2.3; the list is empty — W3a measured no pair that
-   raises untyped, `docs/t07-measurements.md` W3a.4); a project policy's id (ADR 0078 D4.1,
-   `user.…`) names the project's registered policy of that id, else `not_found` with
-   `detail.code = solve_policy_not_found`;
+   (V17 spec F3), any other `not_found`; a project policy's id (ADR 0078 D4.1, `user.…`) names
+   the project's registered policy of that id, else `not_found` with
+   `detail.code = solve_policy_not_found`; a resolved policy the route does not admit
+   (`policies.route_admits`, LINE07-SL-18-R ruling 1) is refused `unsupported`,
+   `policy_unsupported_on_route(<id>,<route>)`: a (policy, route) pair listed in
+   `POLICY_UNSUPPORTED_ON_ROUTE` (R2.3; the list is empty — W3a measured no pair that raises
+   untyped, `docs/t07-measurements.md` W3a.4), a policy without `F5-phase-contract-v3` and an
+   `energy_check` on `v2_compiled`, or `F6-compiled-v1` on a v1 route;
 5. each `check_tolerances` value is at most the registered `KIND_TOLERANCE` value, else
    `verification_weakening_refused` naming the kind; an unknown kind is `invalid_request` (I3);
 6. `max_property_calls` is at most the resolved policy's, else `budget_exceeds_ceiling`;
@@ -84,6 +87,7 @@ from openflowsheet.orchestrator.policies import (
     REGISTERED_POLICY_IDS,
     SolvePath,
     resolve_policy,
+    route_admits,
 )
 from openflowsheet.orchestrator.policy_validation import is_project_policy_id
 from openflowsheet.studies.surrogate.iterations import StoredManifest
@@ -289,7 +293,7 @@ def resolve_policies(
         resolved = resolve_policy(body.policy_id, route.solve_path)
         assert resolved is not None
         policy = resolved
-    if (policy.policy_id, route.solve_path) in POLICY_UNSUPPORTED_ON_ROUTE:
+    if not route_admits(policy, route.solve_path, unsupported=POLICY_UNSUPPORTED_ON_ROUTE):
         return _error(
             "unsupported",
             f"policy_unsupported_on_route({policy.policy_id},{route.solve_path})",

@@ -71,7 +71,8 @@ V02_ADDITIONS: dict[str, dict[str, str]] = {
             for name in ("compressor", "flash", "heater", "mixer", "pump", "turbine", "valve")
         },
     },
-    "solve_policies": {"RRC-revision-v1": "R-995"},
+    # LINE07-SL-18-R ruling 1 (F8-SL-18d): the `v2_compiled` route's `F6-compiled-v1` (R-1081).
+    "solve_policies": {"RRC-revision-v1": "R-995", "F6-compiled-v1": "R-1081"},
 }
 #: M02's join (R-280 (b); R-234's method): the eight C1 models `list_models` serves since M02,
 #: stripped before B50's clause is judged, so the clause stands as T08 registered it.
@@ -82,8 +83,9 @@ S11_MODELS = (
 )
 M02_MODELS = tuple(sorted(set(V02_ADDITIONS["models"]) - set(M04_MODELS) - set(S11_MODELS)))
 NEW_POLICIES = ("T08-ptc-v1", "T08-warm-v1")
-#: RRC's offered policy (ADR 0072; R-995), stripped like M02's and S11's models.
-RRC_POLICIES = tuple(sorted(V02_ADDITIONS["solve_policies"]))
+#: RRC's offered policy (ADR 0072; R-995) and F8-SL-18d's (R-1081), stripped like M02's and S11's
+#: models.
+LATER_POLICIES = tuple(sorted(V02_ADDITIONS["solve_policies"]))
 #: Register-sourced members `c7bbc98`'s content did not have, per operation, each with the entry
 #: that names it: X04's `ambient_pressure` (ADR 0075 D6.3; R-1015), `null` on a fresh project.
 MEMBER_ADDITIONS: dict[str, dict[str, str]] = {"get_project": {"ambient_pressure": "R-1015"}}
@@ -154,7 +156,8 @@ def test_b50_list_models_differs_by_the_kinetic_cstr_only(served: dict[str, Any]
 def test_b50_get_project_differs_by_the_two_policies_and_the_version_only(
     served: dict[str, Any],
 ) -> None:
-    """With RRC's `RRC-revision-v1` stripped (exactly once; ADR 0072, R-995) and X04's
+    """With RRC's `RRC-revision-v1` (ADR 0072, R-995) and F8-SL-18d's `F6-compiled-v1` (R-1081)
+    stripped (each exactly once) and X04's
     `ambient_pressure` member taken out (`null` on a fresh project; ADR 0075 D6.3, R-1015),
     `get_project` differs from `c7bbc98`'s by B50's two policies and the version only."""
     today, then = copy.deepcopy(served["get_project"]), copy.deepcopy(FIXTURE["get_project"])
@@ -162,7 +165,7 @@ def test_b50_get_project_differs_by_the_two_policies_and_the_version_only(
         del document["server"]["package_version"]
     assert not set(MEMBER_ADDITIONS["get_project"]) & set(then)
     assert today.pop("ambient_pressure") is None
-    today["solve_policies"] = _taken_out(today["solve_policies"], "policy_id", RRC_POLICIES)
+    today["solve_policies"] = _taken_out(today["solve_policies"], "policy_id", LATER_POLICIES)
     today["solve_policies"] = _taken_out(today["solve_policies"], "policy_id", NEW_POLICIES)
     assert today == then
 
@@ -180,7 +183,7 @@ SURFACE = (
 def _register_entry(entry_id: str) -> str:
     """The register's text for `entry_id`, from its heading to the next heading."""
     match = re.search(
-        rf"^## {re.escape(entry_id)} — .*?(?=^## |\Z)",
+        rf"^## {re.escape(entry_id)}(?: —|:) .*?(?=^## |\Z)",
         REGISTER.read_text(encoding="utf-8"),
         flags=re.MULTILINE | re.DOTALL,
     )

@@ -35,6 +35,10 @@
     },
     "solve_policies": [
       {
+        "policy_id": "F6-compiled-v1",
+        "policy_sha256": "b65f43774381a4de66bf0db336158316051070573146e33fbcc8524199a87184"
+      },
+      {
         "policy_id": "RRC-revision-v1",
         "policy_sha256": "ff2ff84f8172fca9cbfa86334f82f43eed1c0917d0c5c673ce6f1f73de915f19"
       },

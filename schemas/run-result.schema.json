@@ -68,9 +68,10 @@
       "enum": [
         "revision_eo",
         "legacy_eo",
-        "revision_coupled"
+        "revision_coupled",
+        "v2_compiled"
       ],
-      "description": "The route `select_route` chose (ruling round 1 R2.4); the bundle's `solve-path.json` records the same."
+      "description": "The route `select_route` chose (ruling round 1 R2.4); the bundle's `solve-path.json` records the same. `v2_compiled` is the route of a revision the v2 compiler admits, chosen by `select_solve_route` (ADR 0065 Amendment 10 part 2); its bundle has no `solve-path.json`, and its `bundle_format` is its route."
     },
     "job_status": {
       "$ref": "https://github.com/frankp/process-runtime/schemas/job.schema.json#/$defs/terminal_status"
