@@ -37,12 +37,13 @@ from __future__ import annotations
 
 import math
 import struct
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compiled import EvaluationContext
+from openflowsheet.material.phase_id import PhaseSet
 from openflowsheet.material.point_eval import (
     Partials,
     evaluate_state,
@@ -55,8 +56,16 @@ from openflowsheet.material.point_solve import PointSolveError
 from openflowsheet.material.scales import EnergyScales
 from openflowsheet.phase.fixed_set import solve_fixed_set
 from openflowsheet.phase.flash import flash
+from openflowsheet.phase.indicators import Indicators, indicators
 from openflowsheet.phase.labels import candidates_of, label
-from openflowsheet.phase.types import EquilibriumResult, FlashBasis, FlashError, FlashRefusedError
+from openflowsheet.phase.stability import stability
+from openflowsheet.phase.types import (
+    EquilibriumResult,
+    FlashBasis,
+    FlashError,
+    FlashRefusedError,
+    StabilityReport,
+)
 from openflowsheet.registry.tokens import Coded
 
 if TYPE_CHECKING:
@@ -180,6 +189,9 @@ class PointEvaluation:
     iterations: int
     residual: float
     scaled_residual: float
+    #: An opened point's active phases' total amounts in signature order (the screen's
+    #: disappearance test, `phase/contract.py`); empty for a declared-phase point.
+    amounts: tuple[float, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,6 +211,13 @@ class _Point:
 
 def _bits(values: Sequence[float]) -> bytes:
     return struct.pack(f"<{len(values)}d", *values)
+
+
+def _sum(values: Sequence[float]) -> float:
+    total = 0.0
+    for value in values:
+        total += value
+    return total
 
 
 class MaterialModel:
@@ -388,6 +407,14 @@ class MaterialModel:
         `inputs`; its signature is the point's active set until the next opening. Raises
         `DomainError` when the flash cannot be evaluated there, `StatePointRefusedError` for a
         construct it does not build (`flash:multicomponent`)."""
+        result = self.discover(point_id, inputs)
+        self._signatures[point_id] = tuple(phase.family for phase in result.signature)
+        self._cache.pop(point_id, None)
+        return result
+
+    def discover(self, point_id: str, inputs: Sequence[float]) -> EquilibriumResult:
+        """`open`'s flash without the opening: the kernel's answer at `inputs` (ADR 0005 D3's
+        "ask the kernel"); the point's signature is unchanged. Raises as `open`."""
         point = self._points[point_id]
         if not point.candidates:
             raise ValueError(f'{point_id} declares its phase; only candidates "method" open')
@@ -401,9 +428,48 @@ class MaterialModel:
             raise StatePointRefusedError(error.coded) from error
         except FlashError as error:
             raise DomainError(f"{point_id}: {error}") from error
-        self._signatures[point_id] = tuple(phase.family for phase in result.signature)
-        self._cache.pop(point_id, None)
         return result
+
+    def indicators(self, point_id: str, inputs: Sequence[float]) -> Indicators:
+        """ADR 0064 D5 at C = 1: the opened point's indicators at its solved (T, P) at `inputs`
+        (`phase.indicators`; none at π = 2). Raises `DomainError` when the point or the method
+        refuses there."""
+        return self._at_solved_state(point_id, inputs, indicators)
+
+    def stability(self, point_id: str, inputs: Sequence[float]) -> StabilityReport:
+        """The scalar test (`phase.stability`) of the opened point's active set at its solved
+        (T, P) at `inputs`: the attempt contract's closure. Raises as `indicators`."""
+        return self._at_solved_state(point_id, inputs, stability)
+
+    def _at_solved_state[R](
+        self,
+        point_id: str,
+        inputs: Sequence[float],
+        test: Callable[
+            [ComposedProvider, tuple[float, ...], float, float, PhaseSet, PhaseSet, Any], R
+        ],
+    ) -> R:
+        point = self._points[point_id]
+        signature = self._signatures.get(point_id)
+        if signature is None:
+            raise DomainError(f"{point_id}: not opened")
+        evaluation = self.evaluate(point_id, inputs)
+        provider = point.composition.provider
+        count = len(point.masses)
+        pressure = dict(zip((name for name, _ in point.spec), inputs[count:], strict=True))["P"]
+        context = EvaluationContext(point.composition.method, provider.describe().data_sha256)
+        try:
+            return test(
+                provider,
+                tuple(inputs[:count]),
+                evaluation.temperature,
+                pressure,
+                tuple(label(family) for family in signature),
+                tuple(label(family) for family in point.candidates),
+                context,
+            )
+        except FlashError as error:
+            raise DomainError(f"{point_id}: {error}") from error
 
     def signature(self, point_id: str) -> tuple[str, ...] | None:
         """The opened point's active families in canonical order (`None` before an opening or
@@ -432,6 +498,7 @@ class MaterialModel:
             found.iterations,
             found.residual,
             found.scaled_residual,
+            (_sum(inputs[: len(point.masses)]),),
         )
 
     def _evaluate_two_phase(
@@ -496,7 +563,13 @@ class MaterialModel:
         row_scale = mass * self.point_scales(point.point_id).row
         scaled = solution.residual / row_scale if row_scale > 0.0 else math.inf
         return PointEvaluation(
-            tuple(found_values), tuple(rows), temperature, 0, solution.residual, scaled
+            tuple(found_values),
+            tuple(rows),
+            temperature,
+            0,
+            solution.residual,
+            scaled,
+            solution.amounts,
         )
 
     def _evaluate(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
