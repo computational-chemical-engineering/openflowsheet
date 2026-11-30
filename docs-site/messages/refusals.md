@@ -706,6 +706,28 @@ The anchor phase s:ice-Ih of component H2O is not allowed.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#anchor_phase_invalid
 ```
 
+<a id="anchor_unavailable"></a>
+
+## `anchor_unavailable`: A property method cannot evaluate a component in its anchor phase
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The property method &lt;method&gt; cannot evaluate component &lt;component&gt; in its anchor phase &lt;phase&gt; at 298.15 K and 1e5 Pa (&lt;cause&gt;).
+- **Why:** On the elemental reference every method puts a component's enthalpy and entropy on its formation data by evaluating the component in its anchor phase at 298.15 K and 1e5 Pa. A method that refuses that evaluation (outside its domain, a failed guard), or cannot evaluate the phase at all and has no transition datum to bridge from a phase it can, cannot be shifted for that component. A bridged method whose datum gives no entropy part is refused this way for entropy and Gibbs energy only.
+- **Do:** Choose a method that evaluates the component in its anchor phase, add a transition datum to the record, or use the method on its own native convention.
+- **Parameters:** `method` (text), `component` (text), `phase` (text), `cause` (text, optional)
+
+Example:
+
+```text
+The property method composed.coolprop-heos-v1 cannot evaluate component CycloHexane in its anchor phase ig at 298.15 K and 1e5 Pa (out_of_domain).
+  Why:     On the elemental reference every method puts a component's enthalpy and entropy on its formation data by evaluating the component in its anchor phase at 298.15 K and 1e5 Pa. A method that refuses that evaluation (outside its domain, a failed guard), or cannot evaluate the phase at all and has no transition datum to bridge from a phase it can, cannot be shifted for that component. A bridged method whose datum gives no entropy part is refused this way for entropy and Gibbs energy only.
+  Do:      Choose a method that evaluates the component in its anchor phase, add a transition datum to the record, or use the method on its own native convention.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    anchor_unavailable (openflowsheet explain anchor_unavailable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#anchor_unavailable
+```
+
 <a id="attribute_grid_mismatch"></a>
 
 ## `attribute_grid_mismatch`: An attribute or a port does not match its grid
@@ -1088,6 +1110,28 @@ The key C2H6O matches more than one stored record.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#component_ambiguous
 ```
 
+<a id="component_not_reaction_consistent"></a>
+
+## `component_not_reaction_consistent`: A reacting component has no formation data for the quantity asked
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Component &lt;component&gt; cannot take part in this reaction: its record gives no formation data for the quantity the reaction needs.
+- **Why:** A component without formation enthalpy has its enthalpy set to zero in its anchor phase, and one without third-law entropy has its entropy set to zero. Such a datum cancels wherever the amount of the component is conserved, but not where it changes, so a reaction enthalpy (without formation enthalpy) or a reaction entropy, Gibbs energy or equilibrium constant (without entropy) would be wrong.
+- **Do:** Use a record of the component that gives its formation data, or keep the component inert (coefficient zero) in this reaction.
+- **Parameters:** `component` (text)
+
+Example:
+
+```text
+Component H2O cannot take part in this reaction: its record gives no formation data for the quantity the reaction needs.
+  Why:     A component without formation enthalpy has its enthalpy set to zero in its anchor phase, and one without third-law entropy has its entropy set to zero. Such a datum cancels wherever the amount of the component is conserved, but not where it changes, so a reaction enthalpy (without formation enthalpy) or a reaction entropy, Gibbs energy or equilibrium constant (without entropy) would be wrong.
+  Do:      Use a record of the component that gives its formation data, or keep the component inert (coefficient zero) in this reaction.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    component_not_reaction_consistent (openflowsheet explain component_not_reaction_consistent)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#component_not_reaction_consistent
+```
+
 <a id="component_unknown"></a>
 
 ## `component_unknown`: Component unknown
@@ -1151,6 +1195,28 @@ property_methods is not available in this version; it needs foundation F4.
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: continuation level.
+
+<a id="convention_mismatch"></a>
+
+## `convention_mismatch`: A property method cannot be used on the flowsheet's reference convention
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The property method &lt;method&gt; cannot be used on the reference convention &lt;convention&gt;.
+- **Why:** A flowsheet states enthalpy and entropy on one reference convention. A method is shifted only to the elemental one; on any other convention it is admitted only when that convention is its own native one, where no shift is needed.
+- **Do:** Use the elemental reference convention, or a method whose native convention is the one the flowsheet names.
+- **Parameters:** `method` (text), `convention` (text)
+
+Example:
+
+```text
+The property method composed.pr-c1-v1 cannot be used on the reference convention IAPWS95-ref-v1.
+  Why:     A flowsheet states enthalpy and entropy on one reference convention. A method is shifted only to the elemental one; on any other convention it is admitted only when that convention is its own native one, where no shift is needed.
+  Do:      Use the elemental reference convention, or a method whose native convention is the one the flowsheet names.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    convention_mismatch (openflowsheet explain convention_mismatch)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#convention_mismatch
+```
 
 <a id="correlation_coefficients_invalid"></a>
 

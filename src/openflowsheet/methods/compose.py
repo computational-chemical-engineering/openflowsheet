@@ -36,8 +36,12 @@ no phase, so (item, phase) is read per item; DECISION F4-WO2-5). 0.6 ships the t
 only: an item routed to an add-on source is refused `construct_unavailable(property_source:<id>,
 X17)`, never served by a placeholder.
 
-F4-WO2 composes no convention (F4-WO3): `reference_convention` and `describe_method().convention`
-are the delegate's native convention and there are no shifts (DECISION F4-WO2-3).
+**Convention (D4, F4-WO3).** `convention` is the flowsheet's (`None`: the delegate's native one,
+DECISION F4-WO3-1). On `ELEMENTAL-ref-v1` the composition's constants come from
+`methods.convention.shifts` with the delegate's `DelegateAnchors`; a refusal there
+(`anchor_undetermined`, `anchor_unavailable`, `convention_mismatch`) refuses the composition.
+`describe().reference_convention` and `describe_method().convention` are the flowsheet's; the
+delegated results stay native (the shift is applied at the extensive level, D4).
 """
 
 from __future__ import annotations
@@ -50,8 +54,11 @@ from importlib.resources import files
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from openflowsheet.canonical import document_sha256
+from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.state import EvaluationState
+from openflowsheet.methods.convention import AnchorValue, ConventionRefusedError, shifts
 from openflowsheet.methods.description import MethodDescription, PhaseModel
+from openflowsheet.methods.legacy_adapters import DelegateAnchors
 from openflowsheet.methods.lock_view import DataLock
 from openflowsheet.methods.vocabulary import VERSION
 from openflowsheet.registry.selfhash import implementation_sha256
@@ -66,7 +73,6 @@ from openflowsheet.thermo import (
 )
 
 if TYPE_CHECKING:
-    from openflowsheet.compiled import EvaluationContext
     from openflowsheet.methods.legacy_adapters import LegacyAdapter
     from openflowsheet.registry.descriptor import Registered
 
@@ -88,8 +94,9 @@ type Rule = Literal["file", "record", "inchikey"]
 
 
 class CompositionRefusedError(Exception):
-    """A typed refusal of a composition: `records_not_delegable`, `source_conflict` or
-    `construct_unavailable`."""
+    """A typed refusal of a composition: `records_not_delegable`, `source_conflict`,
+    `construct_unavailable`, or the convention's (`anchor_undetermined`, `anchor_unavailable`,
+    `convention_mismatch`)."""
 
     def __init__(self, coded: Coded) -> None:
         super().__init__(coded.code)
@@ -110,6 +117,8 @@ class Delegate:
     own_data: bool
     #: The legacy provider for the delegate's component ids, built unchanged.
     build: Callable[[tuple[str, ...]], PropertyProvider]
+    #: The native ideal-gas value of pure c at (T°, P°), or the refusal message (D4 step 2).
+    ideal_gas: Callable[[PropertyProvider, str], AnchorValue | str]
 
 
 class ComposedProvider:
@@ -158,9 +167,11 @@ def compose(
     substream: str,
     sources: Sequence[Registered] = (),
     assign: Mapping[str, str] | None = None,
+    convention: str | None = None,
 ) -> ComposedProvider:
     """D2: the composed provider of the registered `method` on `substream` of `lock`, with the
-    add-on `sources` and the method set's `assign` (D5). Raises `CompositionRefusedError`."""
+    add-on `sources`, the method set's `assign` (D5) and the flowsheet's `convention` (D4;
+    `None`: the delegate's native one). Raises `CompositionRefusedError`."""
     route_items(method, sources, assign or {})
     delegate = _factory(method)
     if method.id in lock.document["method_options"] and lock.document["method_options"][method.id]:
@@ -184,8 +195,17 @@ def compose(
         }
     )
     adapter = delegate.adapter
+    native = legacy.reference_convention
+    target = native if convention is None else convention
+    anchors = _anchors(method, delegate, provider, legacy)
+    records = [(ident, lock.record(sha)) for ident, sha in lock.components(substream)]
+    try:
+        constants = shifts(anchors, target, records)
+    except ConventionRefusedError as error:
+        raise CompositionRefusedError(error.coded) from error
     capabilities = replace(
         legacy,
+        reference_convention=target,
         provider_id=method.id,
         implementation_sha256=implementation_sha256(method.descriptor_sha256, method.self_sha256),
         data_sha256=data,
@@ -201,13 +221,31 @@ def compose(
         phase_models=tuple(PhaseModel(phase, ids) for phase in phases),
         vocabulary_version=VERSION,
         attributes_read=tuple(payload["attributes_read"]),
-        convention=legacy.reference_convention,
-        shifts={},
-        bridges=(),
-        native_convention=legacy.reference_convention,
+        convention=target,
+        shifts=constants.enthalpy,
+        bridges=constants.bridges,
+        native_convention=native,
         boundary_records=(),
+        entropy_shifts=constants.entropy,
+        notices=constants.notices,
+        entropy_refused=constants.entropy_refused,
+        anchors=constants.native,
     )
     return ComposedProvider(provider, capabilities, description, adapter)
+
+
+def _anchors(
+    method: Registered, delegate: Delegate, provider: PropertyProvider, legacy: PropertyCapabilities
+) -> DelegateAnchors:
+    """The delegate's anchor evaluator; its context pins the delegate's data."""
+    return DelegateAnchors(
+        method=method.id,
+        native_convention=legacy.reference_convention,
+        provides_entropy="s" in delegate.adapter.items,
+        provider=provider,
+        ideal_gas=delegate.ideal_gas,
+        context=EvaluationContext(method.id, legacy.data_sha256),
+    )
 
 
 def route_items(

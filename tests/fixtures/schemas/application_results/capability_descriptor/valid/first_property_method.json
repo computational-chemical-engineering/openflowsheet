@@ -1,7 +1,7 @@
 {
   "data_rights": null,
   "descriptor_format": "openflowsheet-extension-v1",
-  "descriptor_sha256": "a864e2538b714cbd26f3d4b1dab21010c366bd7e5826f235761e71ed79923e1c",
+  "descriptor_sha256": "0d7dbe408fa52cdd821b6a9b30d03446a5376f6d58dc23027d61bfef7274175e",
   "distribution": "openflowsheet",
   "distribution_version": "0.6.0",
   "effective_status": "implemented",
@@ -20,6 +20,7 @@
       "openflowsheet/material/phase_id.py",
       "openflowsheet/material/state.py",
       "openflowsheet/methods/compose.py",
+      "openflowsheet/methods/convention.py",
       "openflowsheet/methods/description.py",
       "openflowsheet/methods/legacy_adapters/__init__.py",
       "openflowsheet/methods/legacy_adapters/coolprop_heos.py",
@@ -99,7 +100,7 @@
     "vocab:v:1"
   ],
   "requires": [],
-  "self_sha256": "c1abb7b9cddf94f3b4013160c2d8bb5a4b8a777bb9e0c31921200311cf376b4a",
+  "self_sha256": "7b6547c89b9d0ae6cd2e3c484175a2171a24bbc0b160b7275b1e6db42a0ab58d",
   "stability": "preview",
   "status": "implemented",
   "title": "Delegating property method composed.coolprop-heos-v1 (coolprop-heos-v1)",

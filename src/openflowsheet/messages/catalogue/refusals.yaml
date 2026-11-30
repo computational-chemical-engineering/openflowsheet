@@ -2129,6 +2129,50 @@ entries:
     action: "Add an assignment of {item!raw} to one of the two sources in the method set, or remove one source."
     examples:
       - params: {item: h, a: composed.pr-c1-v1, b: test.enthalpy-source}
+  # F4-WO3 (ADR 0063 D4; foundation rulings Q2.R2, R5, R8-R10): `methods/convention.py`.
+  - code: anchor_unavailable
+    family: refusal
+    kind: input
+    complete: true
+    title: A property method cannot evaluate a component in its anchor phase
+    args: [method, component, phase]
+    params:
+      method: {type: text, label: property method}
+      component: {type: text, label: component}
+      phase: {type: text, label: anchor phase}
+      cause: {type: text, optional: true, label: reason}
+    summary: "The property method {method!raw} cannot evaluate component {component!raw} in its anchor phase {phase!raw} at 298.15 K and 1e5 Pa[ ({cause!raw})]."
+    why: "On the elemental reference every method puts a component's enthalpy and entropy on its formation data by evaluating the component in its anchor phase at 298.15 K and 1e5 Pa. A method that refuses that evaluation (outside its domain, a failed guard), or cannot evaluate the phase at all and has no transition datum to bridge from a phase it can, cannot be shifted for that component. A bridged method whose datum gives no entropy part is refused this way for entropy and Gibbs energy only."
+    action: "Choose a method that evaluates the component in its anchor phase, add a transition datum to the record, or use the method on its own native convention."
+    examples:
+      - params: {method: composed.coolprop-heos-v1, component: CycloHexane, phase: ig, cause: out_of_domain}
+  - code: convention_mismatch
+    family: refusal
+    kind: input
+    complete: true
+    title: A property method cannot be used on the flowsheet's reference convention
+    args: [method, convention]
+    params:
+      method: {type: text, label: property method}
+      convention: {type: text, label: reference convention}
+    summary: "The property method {method!raw} cannot be used on the reference convention {convention!raw}."
+    why: "A flowsheet states enthalpy and entropy on one reference convention. A method is shifted only to the elemental one; on any other convention it is admitted only when that convention is its own native one, where no shift is needed."
+    action: "Use the elemental reference convention, or a method whose native convention is the one the flowsheet names."
+    examples:
+      - params: {method: composed.pr-c1-v1, convention: IAPWS95-ref-v1}
+  - code: component_not_reaction_consistent
+    family: refusal
+    kind: input
+    complete: true
+    title: A reacting component has no formation data for the quantity asked
+    args: [component]
+    params:
+      component: {type: text, label: component}
+    summary: "Component {component!raw} cannot take part in this reaction: its record gives no formation data for the quantity the reaction needs."
+    why: "A component without formation enthalpy has its enthalpy set to zero in its anchor phase, and one without third-law entropy has its entropy set to zero. Such a datum cancels wherever the amount of the component is conserved, but not where it changes, so a reaction enthalpy (without formation enthalpy) or a reaction entropy, Gibbs energy or equilibrium constant (without entropy) would be wrong."
+    action: "Use a record of the component that gives its formation data, or keep the component inert (coefficient zero) in this reaction."
+    examples:
+      - params: {component: H2O}
   - code: quantity_kind_mismatch
     family: refusal
     kind: input

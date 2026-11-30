@@ -4,6 +4,28 @@
 
 Messages that report something worth knowing but are not failures. How to read an explanation, and how to ask for one (`openflowsheet explain <code>`, the `explain` operation), is on [Messages](index.md).
 
+<a id="anchor_bridged"></a>
+
+## `anchor_bridged`: A component's anchor phase is reached through a transition datum
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** The property method &lt;method&gt; evaluates component &lt;component&gt; in another phase than its anchor and is placed on the reference through the record's transition datum (&lt;bridge&gt;).
+- **Why:** A method that cannot evaluate a component in its anchor phase is shifted through a phase it can evaluate, using the record's transition enthalpy and entropy between the two phases at 298.15 K and 1e5 Pa. Its results then rest on that datum as well as on the method.
+- **Do:** Nothing is needed; compare with a method that evaluates both phases if the datum is in doubt.
+- **Parameters:** `method` (text), `component` (text), `bridge` (text)
+
+Example:
+
+```text
+The property method test.liquid-water evaluates component H2O in another phase than its anchor and is placed on the reference through the record's transition datum (ig->l).
+  Why:     A method that cannot evaluate a component in its anchor phase is shifted through a phase it can evaluate, using the record's transition enthalpy and entropy between the two phases at 298.15 K and 1e5 Pa. Its results then rest on that datum as well as on the method.
+  Do:      Nothing is needed; compare with a method that evaluates both phases if the datum is in doubt.
+  Kind:    Notice: not a failure.
+  Code:    anchor_bridged (openflowsheet explain anchor_bridged)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#anchor_bridged
+```
+
 <a id="anchor_defaulted"></a>
 
 ## `anchor_defaulted`: A component's anchor phase was defaulted to the ideal gas
@@ -91,6 +113,28 @@ A value of kind molar_flow is too large to show in mol/h, so it is shown only in
   Kind:    Notice: not a failure.
   Code:    display_out_of_range (openflowsheet explain display_out_of_range)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#display_out_of_range
+```
+
+<a id="entropy_datum"></a>
+
+## `entropy_datum`: A component's entropy is set to zero in its anchor phase
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Component &lt;component&gt; has no third-law entropy in its record, so its entropy is zero in its anchor phase at 298.15 K and 1e5 Pa.
+- **Why:** Without a third-law entropy the component's entropy takes a datum. The datum cancels wherever the component's amount is conserved (state points, phase equilibrium, non-reacting units), so those values are meaningful; an absolute entropy is not, and uses in which the component reacts are refused.
+- **Do:** Nothing is needed for non-reacting use; give the record a third-law entropy to make absolute entropies and reaction entropies meaningful.
+- **Parameters:** `component` (text)
+
+Example:
+
+```text
+Component H2O has no third-law entropy in its record, so its entropy is zero in its anchor phase at 298.15 K and 1e5 Pa.
+  Why:     Without a third-law entropy the component's entropy takes a datum. The datum cancels wherever the component's amount is conserved (state points, phase equilibrium, non-reacting units), so those values are meaningful; an absolute entropy is not, and uses in which the component reacts are refused.
+  Do:      Nothing is needed for non-reacting use; give the record a third-law entropy to make absolute entropies and reaction entropies meaningful.
+  Kind:    Notice: not a failure.
+  Code:    entropy_datum (openflowsheet explain entropy_datum)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#entropy_datum
 ```
 
 <a id="extension_unreviewed"></a>
