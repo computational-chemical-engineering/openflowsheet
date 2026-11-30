@@ -1035,3 +1035,82 @@ PASS; ruff check and format clean; mypy clean (489 files). SL-18e not started.
   `test_f1_the_committed_attestation_line_is_what_starts_the_campaign` expect P1 not met, but
   `docs/V17C3_DECISIONS.md:155` now carries `V17C3 P1 VERIFIED:` (commit 0c9774ad), so `p1_c3()` passes.
 - **DECISION F8-1c-2 (orchestrator).** Three c3 harness tests (`test_the_c3_preflight_has_ten_preconditions_and_p1_is_the_users_card`, `test_the_preflight_command_takes_the_campaign`, `test_f1_the_committed_attestation_line_is_what_starts_the_campaign`) assumed P1 unattested; main 0c9774ad (unpushed) committed `V17C3 P1 VERIFIED: ofs-line07-v17c3-campaign …`, so they failed on main too (3 failed, 36 passed). They now read a copy of `docs/V17C3_DECISIONS.md` without lines beginning `P1_ATTESTATION_C3` (fixture `unattested_p1`); new `test_the_committed_decisions_attest_the_campaign_card` pins the committed attestation. No expected value changed. File: 41 passed. Alternative: drop the `is False` assertions (loses the refusal check). Reversible by: revert this commit.
+
+## LINE07 SL-18e: the public dispatch (SL-18-R §8.3; base 57facc1a), 2026-11-30
+
+Commits `868a2c7d` (the dispatch), `324d43a4` (SL18e-7), `794872c1` (tests), then this docs commit.
+
+- **DECISION F8-SL18e-1.** Step 3a's three refusals have foundation `unassigned` (the note's default; merge card
+  item 5): `construct_unavailable(<member>:v2_compiled, unassigned)` for `warm_start`, `check_tolerances`,
+  `max_property_calls`, in that order, at `/body/<member>`, detail `{pointer, construct, foundation}`.
+- **DECISION F8-SL18e-2.** A `V2RunRefusedError` is one `RunUnsupportedError` whose code is the refusals rendered
+  and joined by `"; "` in their order. The MSG-G3 audit accepts the joined form (test
+  `test_sl18e_2_several_refusals_are_joined_in_order_and_audited`: no miss), so the fallback (first code, rest in the
+  detail) is not used.
+- **DECISION F8-SL18e-3.** A v2-compiled solve job emits `resolve`, `bind`, `solve`, `bundle` (measured in e1);
+  `plan` and `verify` are skipped.
+- **DECISION F8-SL18e-4 (engineer).** One record-stack accessor: `record_stack` (and `LEGACY_STORE`) moved verbatim
+  from `service_core` to `jobs/runner.py` (service_core already imports the runner; the reverse is a cycle).
+  `RunContext` gains `records` (the caller's `ServiceCore.records`, passed by `ServiceCore.context()`) and
+  `record_stack()` (that, else the stack over the project's directory, as a worker process opens it). The solve's
+  `run_v2_compiled_session` and the reproduce job's `reproduce_bundle(store=...)` both read it. Before, the reproduce
+  job passed no store (`installation_stack()`); a v1 bundle never reads it. Alternative: a new module for the
+  accessor. Reversible by: reverting the runner/service_core hunks of `868a2c7d`.
+- **DECISION F8-SL18e-5 (engineer).** `StatePointRefusedError` (a state point the material model refuses, e.g. a
+  zero-flow feed in `_start`) maps like `ContractRefusedError`: its `coded`, rendered. The note lists three
+  exceptions; without this one S-8's dormant variant ended `internal_error`.
+- **DECISION F8-SL18e-6 (engineer).** `PolicyScalesError` maps to `policy_unsupported_on_route(<id>,v2_compiled)`
+  with detail `{policy_id, solve_path, missing: <the error's text>}`; `RunUnsupportedError` gains an optional
+  `detail` that `_typed_end` merges under `reason` and the route keys. The message stays the code; the kind is named
+  in `detail.missing`. Alternative: `<code>: <text>` as the message.
+- **DECISION F8-SL18e-7 (engineer, isolated in `324d43a4`).** A v2-compiled run whose connections carry more than
+  one amount is refused `construct_unavailable(flash:multicomponent, F5-WO2)` in `_topology` before any unit is
+  built: `std.turbine` raised an untyped `ValueError` ("carries one amount in the slice") for S-8's two-component
+  feed. No C = 1 run moves (tests/f6 160 passed). Not done in `std/machines.py`, whose bytes the std descriptors
+  hash. Reversible by: reverting `324d43a4`.
+- **R4 measured:** `CheckPolicy()` equals admission's default (sha256 `21c44e10…`); the admitted one is passed anyway.
+
+**F8-1-2's exit (measured).** `F6-compiled-v1` without the four v2-kind entries, as `user.f6-without-v2-kinds`,
+registers, meets `route_admits`, and its public solve on FB-04 ends `failed`, `unsupported`, message
+`policy_unsupported_on_route(user.f6-without-v2-kinds,v2_compiled)`, `detail.missing` = "policy carries no
+scales['specific_enthalpy'] (ADR 0063 D6)" (raised by `energy_scales` in `_material`, before the row tolerances), no
+bundle. It is a run-time typed end, not an admission refusal, and the kind is in the detail, not the message.
+
+**S-8's five variants of FB-04 (e5, measured):**
+
+| variant | construction | path | code |
+| --- | --- | --- | --- |
+| two-component feed | s07 N2 added, `n_n2` = 1 | admitted; job `failed` `unsupported` at run | `construct_unavailable(flash:multicomponent, F5-WO2)` (SL18e-7) |
+| dormant turbine inlet | `n_feed` = 0 | admitted; job `failed` `unsupported` at run | `construct_unavailable(flash:zero_flow, F6-WO4)`: the start's feed flash refuses before the contract sees the form; S-8 names `zero_flow_form:present` |
+| connected `work` port | energy `W1` `sink.work` -> `turbine.work`, `work-v1` | `revision_not_ready` at step 2, 0 jobs | `construct_unavailable(energy:W1, F6-WO7)` (beside `port_unsupported(sink, work)` and F2's `property_methods, F4` preview) |
+| `std.turbine` on `nTP-v1` | both connections' definition `nTP-v1` | `revision_not_ready` at step 2, 0 jobs | no `construct_unavailable(…, F6-WO5)`: `capability_missing(std.*, composed.iapws95-v1, conn:nTP-v1)`, `definition_incompatible`, `thermal_coordinate_mismatch(nTP-v1)` and others |
+| an expression | reaction set `rs`, kinetics `{expression, 1.0.0}` | `revision_not_ready` at step 2, 0 jobs | `construct_unavailable(expression:rs, F6-WO3)` |
+
+None completed, none wrote a bundle. G11's "expected `construct_unavailable`" holds for three of five; the dormant and
+`nTP-v1` variants refuse typed with other codes (for the orchestrator and SL-19).
+
+**`solve_path` comparison sites in `src/`** (`grep -rnE 'solve_path\s*(==|!=|in )'`, plus dispatch reads):
+handles `v2_compiled`: `revision_run.bind_route` (:301), `admission.admit_solve` (3a), `runner._resolve` and
+`runner.solve`, `policies.route_admits` (:201), `policies.resolve_policy` (`ROUTE_DEFAULT_POLICY`). Unreachable by
+`v2_compiled` by construction (a v2-compiled route never reaches them: `runner.solve` branches before them, or their
+route comes from `select_route`/`bind_route` of a v1 path): `revision_run` :311, :313, :370, :536, :562, :565, :572,
+:610, :629, :640, :1108, :1223, :1238, :1243, :1255, :1259 (`solve_route`, `run_revision_session` and helpers, v1
+only); `runner` :364 (`declared_coupled_start`), :688, :792 (`_warm_start`), :810 (`_continuation`), all in the v1
+branch; `revision_replay` :435 (`SOLVE_PATHS` has no `v2_compiled`; a v2 bundle goes to `_reproduce_v2` first), :450;
+`trust_region_parent` :81, :130 and `studies/nlp/request` :621 (`select_route`); `run/identity` :119, `run/bundle`
+:278 (read `solve-path.json`, which a v2 bundle lacks).
+
+**Open (escalated, not fixed).** `get_stream_table` on a v2-compiled job ends `internal_error` ("the bundle's
+revision does not parse: schema_invalid(/schema_version)"): `stream_table` reads the v2 `revision.json` with the v1
+parser. A typed refusal or a v2 stream table is an ADR 0068 question. Default: unchanged in SL-18e.
+
+**SL-18e gate numbers (SMM-TR09, logs `~/.cache/line07/sl18e-*.log`).** `tests/test_f8_v2_public.py` 74 passed.
+Shard A (`tests/f6`, `test_f1_*`, `test_f8_*`, `test_t05b_literal`, `test_x06_*`, `test_m07a_surface_chain`,
+`test_t08_w2_*`) 1031 passed, 3 skipped, 0 failed. Shard B (`test_t07_*` first 27) 687 passed, 28 skipped, 1 failed;
+shard C (last 28, with `test_t07_v17_reference`, `test_t07_v17_c3_harness`, `test_t07_b3_policies`) 1660 passed, 2
+failed. The 3 failures patched `select_route` on admission and the runner; repointed to `select_solve_route` in
+`794872c1` (with `test_m02_experiment_body_isolation`'s tripwires): those three files 152 passed. F0 PASS 9/9 (M1
+50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). No served digest moved
+(the surface suites pass unchanged; no c_18, R-1083 not used). `t07_schema_fixtures.py --write`: every fixture
+`same`. `msg_catalogue check` PASS; `doc_pages --check` up to date; `t08_support_matrix --check` 0 problems; ruff
+check and format clean; mypy `src/openflowsheet/application` clean.
