@@ -806,3 +806,50 @@ Not done:
   `test_f1_operations.py` + `test_f8_v2_route.py`: 55 passed. No surface test failed, so no served digest moved.
 - F0 (`scripts/corpus_identity.py --check`, this worktree, at `93d49578`): PASS, M1 50/50, M2-M5 61/61, M6 85/85,
   M7 52/52, M8 105/105, M9 42/42. ruff check and format: clean.
+
+## LINE07 SL-18c: usage, extensions used, `std.*` factories (SL-18-R §8.1; base d995bc42)
+
+Commits `261ea776` (std factories, registry), `dc639514` (`_topology` through `registry.factory`), `8ee3c086`
+(one usage block, `on_usage`, derived `extensions_used`, tests c1 to c8).
+
+- **DECISION F8-SL18c-c1. F-1's falsifier, as measured.** At d995bc42 the rerun's usage (`_reproduce_v2`'s
+  outer block) was `(property_method, composed.iapws95-v1, 1.0.0)` only. It does **not** lack the row the note
+  names: `run_evidence` (`evidence.py:84` -> `validation_entries` -> `model.entries_read` -> `_delegate`) resolves
+  `composed.iapws95-v1` outside the session's inner block. It lacks `(connection_definition, mat-v1, 1.0.0)`,
+  which `binding.admit` and `_topology` resolve only inside the inner block (resolve trace: every inner resolve
+  recorded into the inner `Usage`, only the evidence report's into the outer). Read as: F-1 holds (the outer block
+  misses the inner resolves, R1's question); the note's witness row was masked by a second resolve of the same
+  row. The `on_usage` change was made. Alternative: the note's literal clause ("if it does not lack it, skip
+  `on_usage`"). Reversible by: revert `8ee3c086`'s `revision_replay.py` hunk. **For the reviewer.**
+- **DECISION F8-SL18c-1.** One `BUILDERS` per module (`std/feed.py`, `sink.py`, `machines.py`), the factory
+  `{module: <own module>, attribute: BUILDERS, key: <id>}`; `descriptor(...)` takes a required keyword `factory`
+  (the module name). Default of the note.
+- **DECISION F8-SL18c-2.** `_builder`: `factory_unavailable` -> `construct_unavailable(v2_unit:<model>, F6-WO5)`;
+  any other factory refusal is its own `Coded`. Also mapped to the same `construct_unavailable`: a model or version
+  the registry does not hold (`KeyError`, `ValueError`), which `admit` skips (F8-SL18b-6) and `_UNITS` used to
+  refuse that way; the reading that keeps the old refusal.
+- **DECISION F8-SL18c-3.** `std.*` stays 1.0.0; FB-04's `revision.json` and `changeset.json` unchanged (G14 test
+  passes).
+- **DECISION F8-SL18c-4.** An undeclared use at write is an assertion beside the `unregistered` one, checked after
+  the evidence report (the block's end), before `on_usage` and the bundle write.
+- **SL18c-5/-6 not needed.** `record_type` rows go into `extensions_used` (any kind is schema-valid); FB-04's usage
+  holds no kind outside D8's list.
+
+**Moves (all through the named cause, no float):** `registry_sha256` 211709c395d99ec06662ae5d1c0351bc867eea3ead0304db4b92cbc15c879126
+-> 7a091ad368ca8074ba40b9d92c53f7f828098a3c77cfa209b13c71c9cbf175d5 (only `tables.sha256` row `std`; 84
+descriptors, 8 tables). `std.feed` descriptor b7e274f5 -> f07e116c, self c6819604 -> 3ce98a60; `std.sink`
+f0fb28c8 -> 6b4a4425, a78c3fd8 -> cae803e6; `std.turbine` 532e2fe3 -> 877f83c9, 8150a6c1 -> 0026c44e. FB-04:
+`model_version` FSR2-31a6aa2ba65f@68507267... -> @ff4fc85e...; manifest `structural_sha256` 6ad92b18c338de1d...
+-> 00eafb491360d6b5... (std rows and the new `record_type component 1.0.0` row); `artifact_r0_sha256`
+35f4b790bf8f52dc... unchanged. G3: 9 unknowns bitwise equal (pinned in c7), `solution-state.json` bytes equal
+(93721a5d), certificate R0 projection equal (certificate differs only in `model_version`), structure document v2
+differs only in its three `unit` sources rows. FB-04 usage (c2, G4): `connection_definition mat-v1`,
+`property_method composed.iapws95-v1`, `unit_model std.{feed,sink,turbine}` at 1.0.0; rerun usage equal (c3);
+`extensions_used` = those plus `record_type component 1.0.0` (c4). Coverage matrix 12 of 33 unchanged.
+
+**SL-18c gate numbers (SMM-TR09, at `8ee3c086`).** Battery (`tests/f6`, `tests/test_f1_*.py`, `tests/test_f8_*.py`,
+`tests/test_t05b_literal.py`, `tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`):
+3057 passed, 31 skipped, 0 failed (26.6 min); no surface test failed, so no served digest moved (R3: no). F0 PASS
+9/9 (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). `registry_builtin --check` clean (84
+descriptors, 8 tables, 7a091ad3); `coverage_matrix --check` clean (33 triples, 12 admitted); ruff check and format
+clean; mypy clean (488 files). SL-18d and SL-18e not started.
