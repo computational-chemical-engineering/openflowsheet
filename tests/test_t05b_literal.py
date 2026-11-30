@@ -110,8 +110,9 @@ T05B_V2_SOURCE = REPO_ROOT / "src" / "openflowsheet" / "orchestrator" / "policie
 #: named exemption (S01 WO-5, `docs/S01_DECISIONS.md`); every other file stays held to v1.
 S01_V2_SOURCE = REPO_ROOT / "src" / "openflowsheet" / "models" / "syn001" / "cascade_solve.py"
 #: LINE07 slice SL-18a (F6 decisions S18a-5, S18a-7): the v2-compiled route's registered policy
-#: `F6-compiled-v1`, a root under ADR 0064 D3's contract `F5-phase-contract-v3`.
-F6_V2_SOURCE = REPO_ROOT / "src" / "openflowsheet" / "application" / "v2_compiled_run.py"
+#: `F6-compiled-v1`, a root under ADR 0064 D3's contract `F5-phase-contract-v3`; moved out of
+#: `application/v2_compiled_run.py` by SL-18d (F8 decision SL18d-1).
+F6_V2_SOURCE = REPO_ROOT / "src" / "openflowsheet" / "orchestrator" / "compiled_policy.py"
 #: The registered constructions of a non-default contract outside this file: (source, module,
 #: policy name, policy id, contract). Equal to the table in spec §6.6 as amended (D1, R-560); a
 #: new root takes a row in both. Each row pins its own contract (S18a-7).
@@ -126,7 +127,7 @@ V2_SOURCES = (
     ),
     (
         F6_V2_SOURCE,
-        "openflowsheet.application.v2_compiled_run",
+        "openflowsheet.orchestrator.compiled_policy",
         "F6_COMPILED_V1",
         "F6-compiled-v1",
         "F5-phase-contract-v3",

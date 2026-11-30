@@ -26,7 +26,6 @@ from f8_bundle_v2_support import gate, schema_errors
 
 from openflowsheet.application.revision_replay import Reproduction, reproduce_bundle
 from openflowsheet.application.revision_run import run_v2_compiled_session
-from openflowsheet.application.v2_compiled_run import F6_COMPILED_V1
 from openflowsheet.application.validation import (
     V2_COMPILED_COUNTS_ABSENT,
     V2_COMPILED_MESSAGE,
@@ -34,6 +33,7 @@ from openflowsheet.application.validation import (
     validate,
 )
 from openflowsheet.canonical import file_sha256
+from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
 from openflowsheet.records.importers.legacy import available_records
 from openflowsheet.records.stack import LegacyStore, StoreStack
 from openflowsheet.records.store import RecordStore
