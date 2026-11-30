@@ -12,8 +12,9 @@ S3-1).
 records and parameter sets and its default property method, bound on every substream of its
 connection definitions (ADR 0061 D10); the material model is one fresh composition of that method
 on the lock (ADR 0063 D8) under the revision's convention. Units are the slice's `std.feed`,
-`std.turbine` and `std.sink`, constructed from their instances' parameters (in SI by ADR 0016 D5's
-reader); another model is refused `construct_unavailable(v2_unit:<model>, F6-WO5)`.
+`std.turbine` and `std.sink`, each built by its descriptor's factory (`registry.factory`, ADR 0060
+D7, at the instance's version) from its instance's parameters (in SI by ADR 0016 D5's reader);
+a model with no factory is refused `construct_unavailable(v2_unit:<model>, F6-WO5)`.
 
 **Policy.** Column and row nominals are the policy's kind nominals (`scales`), the row tolerance
 of a kind is the policy's a + r·s (`residual_tolerances`, K04's rule), and D6's energy constants
@@ -68,13 +69,10 @@ from openflowsheet.records.lock import (
     method_entry,
 )
 from openflowsheet.records.stack import StoreStack
-from openflowsheet.registry import default_registry
+from openflowsheet.registry import FactoryRefusedError, Registry, default_registry
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2 import RevisionV2, parse
 from openflowsheet.run.solution_state import document_v2
-from openflowsheet.std.feed import Feed
-from openflowsheet.std.machines import Turbine
-from openflowsheet.std.sink import Sink
 from openflowsheet.units import convert_input_value
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2.binding import admit, specification_rows, validation_context
@@ -150,12 +148,6 @@ F6_COMPILED_V1: Final[SolvePolicy] = SolvePolicy(
     energy_check=EnergyCheckPolicy(capacity_ref=2.0e3, delta_T_ref=100.0),
 )
 
-#: The slice's units (D-S1): model id -> constructor from the instance's SI parameters.
-_UNITS: Final[Mapping[str, Callable[[Mapping[str, float]], Any]]] = {
-    "std.feed": lambda p: Feed(p["t_spec"], p["p_spec"]),
-    "std.turbine": lambda p: Turbine(p["p_spec"], p["eta"]),
-    "std.sink": lambda p: Sink(),
-}
 _WORK_ROLES: Final = frozenset({"work"})
 _DUTY_ROLES: Final = frozenset({"duty"})
 
@@ -236,6 +228,26 @@ class _Topology:
     specifications: tuple[SpecificationRow, ...]
 
 
+def _builder(
+    registry: Registry, model_id: str, version: str
+) -> Callable[[Mapping[str, float]], Any] | Coded:
+    """The unit's D7 factory, version-exact through the registry (recorded in the run's usage,
+    ADR 0060 D8; LINE07 SL-18-R §5.1), or its refusal (DECISION F8-SL18c-2): no factory, or a
+    model or version the registry does not hold (F2 refuses that before a run; `admit` skips
+    it, DECISION F8-SL18b-6), is
+    `construct_unavailable(v2_unit:<model>, F6-WO5)`; any other factory refusal is its own."""
+    try:
+        found = registry.factory("unit_model", model_id, version)
+    except (KeyError, ValueError):
+        return _unavailable(f"v2_unit:{model_id}", "F6-WO5")
+    except FactoryRefusedError as refused:
+        if refused.reason.code == "factory_unavailable":
+            return _unavailable(f"v2_unit:{model_id}", "F6-WO5")
+        return refused.reason
+    assert callable(found), (model_id, version)
+    return found
+
+
 def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     document = revision.document
     facts = _facts(revision, material.lock)
@@ -258,11 +270,12 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     kinds = {c.variable_id(s): s.quantity_kind for c in layouts.values() for s in c.slots}
     for instance in document["instances"]:
         model_id = instance["model"]["id"]
-        if model_id not in _UNITS:
-            refusals.append(_unavailable(f"v2_unit:{model_id}", "F6-WO5"))
+        builder = _builder(registry, model_id, instance["model"]["version"])
+        if isinstance(builder, Coded):
+            refusals.append(builder)
             continue
         parameters = {n: _si(n, e) for n, e in instance["parameters"].items()}
-        unit = _UNITS[model_id](parameters)
+        unit = builder(parameters)
         ports: dict[str, list[ConnectionLayout]] = {}
         inlets: list[str] = []
         outlets: list[str] = []
