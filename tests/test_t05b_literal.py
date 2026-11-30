@@ -138,6 +138,12 @@ F5_EXEMPT_TESTS = (
         "the toy's unregistered v3 policy `F5-S2b-toy`, and one v2 policy to show the v3 solve "
         "refuses it",
     ),
+    (
+        REPO_ROOT / "tests" / "f6" / "test_std_turbine.py",
+        1,
+        "F6-S2 (SL-15): FB-04's unregistered v3 test policy `F6-S2-fb04`, solved through "
+        "`phase/contract.py` before the run route exists (`docs/F6_DECISIONS.md` S2-6)",
+    ),
 )
 
 

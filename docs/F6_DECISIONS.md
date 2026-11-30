@@ -392,3 +392,15 @@ Gates (measured 2026-11-30 at 36acbb47; `pytest -s tests/f6/test_std_turbine.py`
   3 xfailed; `registry_builtin --check` clean (`registry_sha256` b9f860fa... held), `coverage_matrix --check` clean
   (0 v2 units registered); ruff, ruff format --check, mypy clean on the 9 touched Python files. The compiler
   self-hash moves (v2-only, unreleased); no registry, catalogue or served digest moves.
+
+## Merge of wp/F5 (F5-FR1) before SL-17 (orchestrator, 2026-11-30; merge a43486b1)
+
+- Clean merge (15 files, no conflict); `registry_builtin.py --check` clean (81 descriptors, 7 tables, registry
+  b9f860fa), no regeneration. F0 PASS 9/9; surface suites 2395 passed, 28 skipped; `tests/f2 f4 f5 f6`, `test_f1_*`,
+  `test_f2_*`, `test_msg_*`, `test_doc_pages*`, `test_x01*`, `test_s19_w5_identity*`, `test_t05b_literal.py`: 1448
+  passed, 1 failed (`test_b06_no_registered_policy_names_v2`: `tests/f6/test_std_turbine.py:82`).
+- **DECISION S2-6.** `tests/f6/test_std_turbine.py` joins F5-FR1's `F5_EXEMPT_TESTS` table (Ruling 1's pattern) with 1
+  pinned keyword: its policy `F6-S2-fb04` is a test-only, unregistered v3 policy; it registers nothing. SL-15's
+  acceptance did not run `tests/test_t05b_literal.py`; it joins every F6 work order's test set from SL-17 on. SL-18's
+  registered v2 policy goes through `V2_SOURCES`' pattern, not this table. Alternative: rename the table to cover
+  both packages (churn in a frozen test). Reversible by: dropping the entry.
