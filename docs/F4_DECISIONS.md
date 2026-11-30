@@ -236,3 +236,66 @@ test_material_model,test_scales,test_entries_read}.py`).
   fail today's `additionalProperties: false` until the member lands. `scales["specific_enthalpy"]`
   needs no schema edit (`scales` is a free map of positive numbers). Registry/catalogue: no move
   (no descriptor, no catalogue code, no composed-method module touched).
+
+## F4-FR1 (fix round after the slice review SL-09, `docs/reviews/F4-slice-review.md`)
+
+- **ADR 0063 Amendment SL-09** (commit baccb27b, isolated): D2's `composed.iapws95-v1` bullet
+  (ruling 2, the review's clause text), D4's water sentence (`s10` refused for IAPWS-95, serves
+  `composed.wilson-ig-v2`), M2 (i) (ruling 1). Shown on the ADR's acceptance card.
+- **F-1** `material/point_solve.py`: at T's rounding floor the solve returns, converged by R-595's
+  step rule (a correction of at most one ulp of T): the sample itself when the Newton correction
+  rounds to zero (`candidate == t`), or, when the bisection midpoint of a finite bracket equals
+  one of its ends (adjacent doubles), the end with the smaller |r| (the lower end on a tie),
+  without re-sampling. Both end samples are kept; the result stays a function of the key. Tests:
+  `tests/f4/test_point_solve.py` (synthetic: both floor branches, the tie, purity); O-1 and Q1.A2
+  at n in {1, 7, 100} mol/s; the review's failure (a) on `l01`'s water (admission bypassed);
+  FB-04's inlet at n = 100. All seven new or extended tests fail on the old solve (measured).
+- **F-2** `methods/compose.py` `_admitted`: rule `inchikey` renamed `identity`; water by InChIKey,
+  a record without one by CAS 7732-18-5; `molar_mass.value` a float equal to `iapws95.M`
+  (`Delegate.cas`, `Delegate.molar_mass`), else `records_not_delegable` (catalogued; no catalogue
+  move). `material/model.py` `_masses`: no code change, docstring states the guarantee
+  (DECISION F4-FR1-1: the model keeps dividing by the record's M, which admission now makes the
+  kernel's). Tests moved to `s05` (`compose_support.METHODS`); the formation-data path (Q2.A11
+  (a), E-F4-5) on an `s05`-derived record carrying `l01`'s `formation` and source, registered in
+  the in-memory store (`compose_support.water_with_formation`). Refused, tested: `l01` (M
+  0.01801528), `s10` (0.018015, no identifiers), `s05` with M one ulp off, `s05` with hydrogen's
+  InChIKey; admitted: `s05`, `s05` with water's InChIKey.
+- **DECISION F4-FR1-2** (the review's F-2 also asks for the M check on
+  `composed.coolprop-heos-v1`; ruling 2's text covers IAPWS-95 only): not built, it needs ADR
+  text. Measured: all 123 `s07` records' `molar_mass` equal CoolProp's fluid `M` bitwise, so the
+  check would be inert. Default for the ruling round: add "`molar_mass` equals the fluid table's
+  M exactly" to D2's CoolProp bullet and build it. Reversible: one clause in `_admitted`.
+- **F-3** `material/model.py` `_extensive` calls `convention.shift_flow` and `shift_derivatives`
+  (deltas over every component, 0.0 where none, as before). Same bits as before except
+  Q2.A7's −0.0 → +0.0. Q2.A1 now checks at every recorded state that the production values are
+  bitwise the helpers' (sequential n_tot); Q2.A7 checks the production path at n = 0 with h < 0
+  and Δ < 0 gives +0.0 (the old `_extensive` gave −0.0).
+- **F-4** Jacobian check: every kind (PH, PS; specific, molar, extensive) on water, PR-C1's three
+  h kinds, Wilson PH, CoolProp PH and (Ṡ, P). Scale (stated): e_ij = |CD_ij − J_ij|·|x_j| /
+  max(|J_ij x_j|, 1e-3·|y_i°|), y_i° the output on the native convention at the same state (no
+  shift in the scale), step 1e-6·|x_j|; bound 1e-6. Every entry above the floor is a relative
+  error of J_ij itself; the floor judges only the exact-zero entries (dT/dn at fixed ĥ and the
+  like), whose CD is rounding. Measured worst e_ij: water 2.09e-7 (an exact zero, v vs n),
+  every non-zero entry ≤ 1.3e-8; PR-C1 1.11e-7, Wilson 5.49e-9, CoolProp 1.55e-7.
+- **Notes acknowledged, no action here:** F-5 (SL-11), F-6 (widening), F-7 (refuse a record
+  without `molar_mass` at registration; one summation loop), F-8 (state the native results on
+  `ComposedProvider`), F-9 (PS floor in SL-10; pin 606 and 13959).
+- **I8 registration (F4-FR1):** the `compose.py` and `legacy_adapters/iapws95.py` edits move the
+  four composed methods' `self_sha256`: `registry_sha256` `c4588881…` (WO3 end) ->
+  `8b930a46226d02ee77ac105ecd54b16f665d5d1bb199c90d6dd181d18ec647b5`
+  (`tests/fixtures/registry/builtin-sha256.txt`); `methods.json`, `tables.sha256`, the catalogue
+  and the served tool-list digests unchanged (surface suites pass unchanged).
+  `material/{model,point_solve}.py` are in no identity set (F-5, SL-11).
+- **FR1 acceptance, measured at cd1d3d14:** (1) O-1 at n in {1, 7, 100}, 30 solves: achieved
+  scaled residual max 3.462e-14 ((300 K, 1 atm, LIQUID), n = 7), round trip max 3.100e-14
+  ((700 K, 30 MPa), n = 100), |T* − T| max 3.183e-12 K, 3 to 13 iterations; FB-04's inlet 0.0
+  and 0.0 at every n, |ΔT| 1.137e-13 K. The review's failure (a), `l01` (300 K, 1 atm, LIQUID):
+  n = 7 residual 9.231e-15, n = 100 1.034e-14, |ΔT| 2.046e-12 K. Failure (b), FB-04's inlet PH
+  from the reference ĥ at n = 100: T − 623.15 = −2.274e-13 K, residual 6.462e-16, 6 iterations.
+  Q1.A2 passes at n in {1, 7, 100}. (2) `s05` admitted; FB-04 inlet ĥ − reference = 1.164e-10
+  J/kg (bound 1e-5); `l01` and `s10` water refused `records_not_delegable`. (3) ADR amendment in
+  baccb27b alone. (4) `test_m2_bitwise` 103 + 104 + 207 + 192 = 606 floats, the point check
+  484 + 2330 + 5585 + 5560 = 13959 floats, unchanged. (5) F0 PASS (M1 50/50, M2-M5 61/61, M6
+  85/85, M7 52/52, M8 105/105, M9 42/42); `tests/f4`, `tests/test_f1_*`, `tests/test_t07_*`,
+  `tests/test_t08_w2_*`, `tests/test_m07a_surface_chain.py`: 2800 passed, 28 skipped, 0 failed;
+  `registry_builtin.py --check` clean; ruff, ruff format --check, mypy clean on touched files.

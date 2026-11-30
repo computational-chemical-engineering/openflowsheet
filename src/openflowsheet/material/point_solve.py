@@ -17,6 +17,12 @@ VAPOR below saturation) halves the step back towards the last accepted iterate. 
 R-595's rule on consecutive relative Newton corrections (`thermo/iapws95.py`'s `_converged`): a
 correction ≤ 4ε, or, at the residual's rounding floor, corrections ≤ √ε that stop shrinking. The
 rule is scale-free; the scaled residual (ADR 0063 D6) is reported, never tested.
+
+**The rounding floor in T** (F4 slice review F-1). When the root lies between two adjacent
+doubles, the Newton correction rounds to zero (the candidate is the sample itself) or the
+bracket's midpoint rounds to one of its ends. Both are a correction of at most one ulp of T,
+≤ 4ε relative, so the rule above holds: the solve returns the sample itself, or the bracket end
+with the smaller |r| (the lower end on a tie), never re-sampling an end it already holds.
 """
 
 from __future__ import annotations
@@ -75,6 +81,7 @@ def solve_temperature(residual: Residual, seed: float, box: tuple[float, float])
     low, high = box
     below = -math.inf  # largest T with r < 0
     above = math.inf  # smallest T with r > 0
+    ends: dict[float, Sample] = {}  # the samples at `below` and `above`
     accepted: float | None = None
     previous = math.inf
     t = seed
@@ -93,15 +100,25 @@ def solve_temperature(residual: Residual, seed: float, box: tuple[float, float])
         if sample.residual == 0.0:
             return PointSolution(t, sample, iteration)
         if sample.residual < 0.0:
-            below = max(below, t)
-        else:
-            above = min(above, t)
+            if t > below:
+                below = t
+                ends[t] = sample
+        elif t < above:
+            above = t
+            ends[t] = sample
         accepted = t
         candidate = t - sample.residual / sample.slope
+        if candidate == t:  # the correction is below T's ulp: the floor (module docstring)
+            return PointSolution(t, sample, iteration)
         newton = below < candidate < above and low <= candidate <= high
         if not newton:
             if math.isfinite(below) and math.isfinite(above):
                 candidate = 0.5 * (below + above)
+                if candidate in (below, above):  # adjacent doubles: the floor
+                    lower, upper = ends[below], ends[above]
+                    if abs(upper.residual) < abs(lower.residual):
+                        return PointSolution(above, upper, iteration)
+                    return PointSolution(below, lower, iteration)
             else:
                 candidate = min(max(candidate, low), high)
                 if candidate == t:
