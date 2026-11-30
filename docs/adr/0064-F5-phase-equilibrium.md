@@ -190,3 +190,7 @@ Status stays Proposed. Each clause below is the review's text, added to the deci
 
 - **D3 (Ruling 3, F-3).** The K03 core receives a v3 signature as `(coordinate:subject, rendering)` pairs;
   `solve-event.schema.json`'s signature item admits that form besides the legacy regime enum.
+- **D7 (Ruling 5, S3-4).** At a PH or PS point the independent check also re-evaluates D1's spec residual on the
+  fresh composition, t − Σ_p n_p x_p(T, P) − Σ_c n_c Δ_c with x = h or s, within the caller's tolerance: τ_E of the
+  point's unit (ADR 0063 D6) for Ḣ, τ_E/T at the point's T for Ṡ. Without a stated tolerance the row is
+  `unsupported`.
