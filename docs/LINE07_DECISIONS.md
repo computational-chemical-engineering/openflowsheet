@@ -610,3 +610,17 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   registry check clean (81 in 7 tables); MSG PASS 478; the F-5 closure test caught F5's 8 modules entering the
   compiler's import closure: `COMPILER_MODULES` 37 -> 45 (compiler self-hash moves by design); tests/f6 122 passed;
   digest/chain/f5 132 passed; F0 9/9. wp/F6 re-merges wp/F5 after F5-FR1.
+
+## 2026-11-30 Cards signed A (07:13Z, 07:14Z), both VERIFIED by the orchestrator
+
+- `ofs-line07-merge-v17c3-rel060after` executed: wp/REL060-after merged c0145203 (F0 9/9), wp/V17C3 merged 78da88da
+  (F0 9/9); support matrix 0 problems; manifest/harvest/envelope/version/c3/W27 tests 878 passed, 1 failed: the
+  harvest test globs `evidence/**/manifest.json` and picks up a manifest inside the git-ignored OpenIDAES-450
+  extraction (`evidence/M06/W27/artifacts/extracted/...`); with the archive moved aside 5/5 pass (CI has no
+  archive). main pushed once (origin/main 78da88da). `executed` written to the card. Backlog: the harvest scan
+  should read tracked files only (one test-hardening commit).
+- `ofs-line07-v17c3-campaign`: VERIFIED; P1 attestation line committed in `docs/V17C3_DECISIONS.md`. **Blocked on
+  the user:** v17-c2 ran with `--oauth-token-file ~/.config/procsim/v17-token` (T07_DECISIONS:999-1002), and the
+  user's standing rule is "Never read or touch ~/.config/procsim/". The harness reads the token file it is given, so
+  the orchestrator does not pass that path. Asked: run the canary and campaign commands themselves, or name a token
+  file the harness may read. Also P4 needs main's push-run CI green (running). Card `executed` not written yet.

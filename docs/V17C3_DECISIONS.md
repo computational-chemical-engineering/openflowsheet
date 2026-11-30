@@ -151,3 +151,5 @@ Not applied: F-6 (keep the pin test; nothing to change), F-9 (a line for the REL
 - Fix (orchestrator): the guard is now `sys.platform == "win32"`, the X07a platform limit c2's `_posix_only` applies
   (docs/X07a_DECISIONS.md: the V17 harness runs on the Linux workstation). No harness code changed. Local: the file
   39 passed; ruff, ruff format, mypy clean. The manifest at c691ae44 is unaffected (its battery ran on Linux).
+
+V17C3 P1 VERIFIED: ofs-line07-v17c3-campaign (signed 2026-11-30T07:14:37Z, key 032ee0a5ae620a90; verified by OpenFlowsheet-TR09 with decision_desk_verify.py; action "Run the v17-c3 campaign: the canaries, then 33 sessions with claude-sonnet-5 on the v0.6.0 product, spend cap USD 195.")
