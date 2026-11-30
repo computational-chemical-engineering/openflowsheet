@@ -590,3 +590,23 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   certificates byte-identical (be24dc4e, 3cb9083f), R0 = M3; F0 9/9; 2639 passed; no registry, catalogue or served
   move. S3-4 (spec-row check) to the review.
 - SL-16 brief `docs/briefs/LINE07-F5-R1.md` (reviewer, rulings on S2a-5, S1-6, S2b-3, S2b-6, S3-4).
+
+## 2026-11-30 SL-15a PASS; SL-16 F5 review: yes after must-fixes; wp/F6 merges wp/F5
+
+- SL-15a (`wp/F6` 87363e91 ADR 0065 Amendment 6, 9a72cd64 inputs, 65d79a8f specifications; opus, about 239k
+  tokens): G3 (a) 7 fixtures, (g) refused; G4 n = 100.0 exactly, 100 -> 120 moves constants not model_version; G1 as
+  ruled; probe 336 entries bitwise; F0 9/9; 2395 + 1363 passed; no registry, catalogue or served move. S15a-4, -5
+  (SpecificationRow's fifth field `dimension`, a departure from the ruled shape to keep COMPILER_MODULES small), -6
+  (mol/h refused on {variable} amounts) to the F6 review (SL-20).
+- SL-16 `docs/reviews/F5-slice-review.md` (2e967c98; reviewer, about 235k tokens): numerics right (IFT rows
+  re-derived; FB-04 third source CoolProp 8.0.0: T 2.2e-11 K, beta 4e-14, dh 8e-8 J/kg); E-F5-1 falsifier 17/61
+  confirmed. Must-fix F-1 (`test_b06` red since e4f3db5d: S2b/S3 acceptance runs never included it; a miss),
+  F-2 (W5 gate pin lacks the `composed.*` module sets: from F4). Should-fix F-3 (13 toy solve events violate
+  `solve-event.schema.json`), F-4 (no test where adjacency decides), F-5 (free-text reason in R0), F-6 (UNVERIFIED
+  instead of FAILED). Rulings: adopt S2a-5 (+ F-1), S1-6, S2b-6 (+ F-4), S3-4 (+ D7 clause, tau_E on H-dot);
+  change S2b-3 (widen AttemptSignature to str; v3 form in the event schema). Fix round brief
+  `docs/briefs/LINE07-F5-FR1.md` (opus).
+- a30bd900 on wp/F6: merge of wp/F5 at a8ddfcb2 by the orchestrator; one conflict (tables.sha256) regenerated;
+  registry check clean (81 in 7 tables); MSG PASS 478; the F-5 closure test caught F5's 8 modules entering the
+  compiler's import closure: `COMPILER_MODULES` 37 -> 45 (compiler self-hash moves by design); tests/f6 122 passed;
+  digest/chain/f5 132 passed; F0 9/9. wp/F6 re-merges wp/F5 after F5-FR1.
