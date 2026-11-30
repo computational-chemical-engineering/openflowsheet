@@ -21,6 +21,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import corpus_identity
@@ -36,6 +37,7 @@ from compose_support import (
 )
 
 from openflowsheet.compiled import EvaluationContext
+from openflowsheet.material.model import _extensive as extensive
 from openflowsheet.material.state import EvaluationState
 from openflowsheet.messages.catalogue import CATALOGUE
 from openflowsheet.methods.compose import ComposedProvider, CompositionRefusedError, compose
@@ -272,6 +274,7 @@ def test_q2_a1_shift_identity(
         for c in components:
             got = Fraction(moved[f"n_{c}"]) - Fraction(native_d[f"n_{c}"])
             assert abs(got - Fraction(deltas[c])) <= Fraction(ulp2(moved[f"n_{c}"]))
+        _production_is_the_helpers(provider, result, state.n, deltas)
         checked += 1
     print(f"Q2.A1 {name} ({identifier}): {checked} states checked")
     assert checked >= 1
@@ -422,6 +425,31 @@ def test_q2_a6_entropy() -> None:
     assert k.notices == ()
 
 
+def _production_is_the_helpers(
+    provider: ComposedProvider, result: Any, n: Sequence[float], deltas: Mapping[str, float]
+) -> None:
+    """F-3: `MaterialModel`'s extensive values (`material.model._extensive`, the solver's path)
+    are bitwise `shift_flow` and `shift_derivatives` on its sequential n_tot."""
+    components = provider.describe().components
+    total = 0.0
+    for amount in n:
+        total += amount
+    h, dh = result.values["h"], result.derivatives["h"]
+    native_d = {"T": total * dh["T"], "P": total * dh["P"]}
+    native_d |= {f"n_{c}": h + total * dh[f"n_{c}"] for c in components}
+    moved = shift_derivatives(native_d, deltas)
+    expected = (
+        shift_flow(total * h, n, [deltas[c] for c in components]),
+        moved["T"],
+        moved["P"],
+        tuple(moved[f"n_{c}"] for c in components),
+    )
+    got = extensive(provider, "h", result, tuple(n))
+    assert struct.pack(f"<{3 + len(components)}d", *got[:3], *got[3]) == struct.pack(
+        f"<{3 + len(components)}d", *expected[:3], *expected[3]
+    )
+
+
 # -- Q2.A7 zero flow ------------------------------------------------------------------------------
 
 
@@ -433,6 +461,20 @@ def test_q2_a7_zero_flow(identifier: str) -> None:
         zeros = tuple(0.0 for _ in deltas)
         flow = shift_flow(0.0 * sign * -1234.5, zeros, deltas)
         assert struct.pack("<d", flow) == struct.pack("<d", +0.0)
+        # F-3: the solver's path, with h < 0 (n_tot·h = −0.0) and every Δ_c < 0 (n_c·Δ_c = −0.0).
+        components = provider.describe().components
+        native = SimpleNamespace(
+            values={"h": -1234.5},
+            derivatives={"h": {"T": 1.0, "P": 1.0} | {f"n_{c}": 1.0 for c in components}},
+        )
+        negative = {c: -1.0 for c in components}
+        described_negative = replace(
+            provider.describe_method(), shifts=negative, entropy_shifts=negative
+        )
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(provider, "describe_method", lambda d=described_negative: d)
+            (value, *_) = extensive(provider, "h", native, zeros)
+        assert struct.pack("<d", value) == struct.pack("<d", +0.0)
 
 
 # -- Q2.A8 bridge ---------------------------------------------------------------------------------

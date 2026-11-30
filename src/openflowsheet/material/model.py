@@ -15,9 +15,11 @@ its N points and its Jacobian pattern is block-diagonal, one dense block per poi
 
 **Values on the convention** (ADR 0063 D4): at the extensive level in component order,
 `Ḣ = n_tot·h_native; for c: Ḣ = Ḣ + n_c·Δ_c` (likewise Ṡ with the S shifts); ∂/∂T and ∂/∂P are
-the native ones times n_tot, ∂/∂n_c = h + n_tot·∂h/∂n_c + Δ_c. **Derivatives** of a solved point
-are the implicit-function theorem's on the converged residual r = F(T, P, n) − target: with
-F_T = ∂F/∂T, dT/dĥ = ṁ/F_T, dT/dP = −F_P/F_T, dT/dn_c = (∂target/∂n_c − F_{n_c})/F_T.
+the native ones times n_tot, ∂/∂n_c = h + n_tot·∂h/∂n_c + Δ_c. The one implementation is
+`methods.convention`'s `shift_flow` and `shift_derivatives` (Q2.A1, Q2.A7's +0.0).
+**Derivatives** of a solved point are the implicit-function theorem's on the converged residual
+r = F(T, P, n) − target: with F_T = ∂F/∂T, dT/dĥ = ṁ/F_T, dT/dP = −F_P/F_T,
+dT/dn_c = (∂target/∂n_c − F_{n_c})/F_T.
 
 **Exact cache per point** (D7): the last evaluation of each point, keyed on the composed
 identity (method id, version, `implementation_sha256`, `data_sha256`, convention), the spec, the
@@ -44,6 +46,7 @@ from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.point_solve import PointSolveError, Sample, solve_temperature
 from openflowsheet.material.scales import EnergyScales
 from openflowsheet.material.state import EvaluationState
+from openflowsheet.methods.convention import shift_derivatives, shift_flow
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.thermo import PropertyRequest
 
@@ -538,15 +541,16 @@ def _extensive(
     description = provider.describe_method()
     shifts = description.shifts if item == "h" else description.entropy_shifts
     components = provider.describe().components
+    deltas = {c: shifts.get(c, 0.0) for c in components}
     total = 0.0
     for amount in n:
         total += amount
-    value = total * result.values[item]
-    for component, amount in zip(components, n, strict=True):
-        value = value + amount * shifts.get(component, 0.0)
+    value = shift_flow(total * result.values[item], n, [deltas[c] for c in components])
     d = result.derivatives[item]
-    d_n = tuple(result.values[item] + total * d[f"n_{c}"] + shifts.get(c, 0.0) for c in components)
-    return value, total * d["T"], total * d["P"], d_n
+    native = {"T": total * d["T"], "P": total * d["P"]}
+    native |= {f"n_{c}": result.values[item] + total * d[f"n_{c}"] for c in components}
+    shifted = shift_derivatives(native, deltas)
+    return value, shifted["T"], shifted["P"], tuple(shifted[f"n_{c}"] for c in components)
 
 
 def _output(
