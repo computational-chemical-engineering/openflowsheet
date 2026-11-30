@@ -685,3 +685,14 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   a + r*s from the policy, F6-S1's tau_E/s_T default for `entropy_flow` unused), S3-8, S3-9, S3-10: to the F6+F8
   review SL-20.
 - Main push-run CI 46374249922 at 78da88da: success on all legs; `V17C3 P4 MET:` committed (01ad0d73).
+
+## 2026-11-30 F6-A10 started; SL-18 split into 18a (wp/F6) and 18b (wp/F8)
+
+- F6-A10 (opus-engineer) running on wp/F6 from d3178da3: `check_admission {unit, sides}` as c_16 / R-1079, brief
+  `docs/briefs/LINE07-F6-A10.md`. Amendment 10's `list_capabilities` part is out of the link (to F6 widening, WT).
+- DECISION: SL-18 is split. SL-18a on wp/F6 (S2-1 std descriptors registered with WO1-4's switch; the registered v2
+  policy carrying `energy_check`, a `V2_SOURCES` row and the T05b §6.6 row), brief `docs/briefs/LINE07-SL-18a.md`.
+  Then wp/F8 merges wp/F6 (D-S7). SL-18b on wp/F8 (D-S5 route, bundle v2, replay via `served_stack`, Q9.A4/A7 on a
+  real run, the changeset hash), brief `docs/briefs/LINE07-SL-18b.md`. Reason: SL-12 and SL-17 each ran 250k to 290k
+  in one context; the registry part is F6's and should reach wp/F8 through the merge. Alternative: one SL-18 on wp/F8
+  (F6 descriptors committed on F8's branch). Reversible by merging the two briefs.
