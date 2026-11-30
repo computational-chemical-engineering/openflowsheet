@@ -717,3 +717,13 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   2026-11-29 (entry above). Only row 10 (a 1.0 product-contract draft, one specifier pass) had no answer. The user
   (chat): "send it to the decision desk". DECISION-REQUEST to hub, card `ofs-line07-codex-row10`, options A (adopt
   after SM), B (defer to 0.8; default), C (reject).
+
+## 2026-11-30 F6-A10 PASS (c_16, R-1079); SL-18a next
+
+- wp/F6 a3c1f683, e29fd03e, 27d4ec8c (opus-engineer, about 187k tokens): `check_admission`'s `sides` form. D_16
+  046edf69...; `without_f6` back to D_15 exactly; only check_admission's input schema moved; the old forms' 21
+  responses byte-identical. E-F6-3 at the operation 1705/1705 bitwise. New tests 27 passed; surface + x06 + t05b +
+  F1 2889 passed; f4 f5 f6 374; F0 9/9; registry b9f860fa (81 descriptors) clean. Orchestrator re-run: new tests,
+  surface digest, t05b 58 passed; tree clean.
+- Decisions A10-1..7 in `docs/F6_DECISIONS.md`; A10-1 (the `sides` wrapper member) and A10-3 (one pair per evaluated
+  side) to the SL-20 review. A10-6 (`list_capabilities` part), A10-7 (`check_admission.md` text) to WT.

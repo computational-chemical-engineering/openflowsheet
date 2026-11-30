@@ -8,7 +8,7 @@ trailers `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/f6`, branch `wp/F6`, HEAD: FILL (after F6-A10).
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/f6`, branch `wp/F6`, HEAD 27d4ec8c (after F6-A10; served digest D_16 `046edf69...`).
 Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.`.
 
 ## Why split
