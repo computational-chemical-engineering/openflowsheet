@@ -906,9 +906,12 @@ limitations:
       `benchmarks/s10/vle/kurihara1993_binaries.csv`, with their attribution in NOTICE (V03 spec
       §9.1, R-880), and since LINE07-SL-19b the IAPWS-95 basis's water record
       `benchmarks/s05/components.yaml`, with IAPWS's attribution in NOTICE, and nothing else; every
-      ComponentRecord is
-      synthetic (SYN-001) or one of M01's five real C1 records, each with its identifiers, rights, per-parameter provenance and
-      retrieval equality (M01 spec §3.5, R-158).
+      ComponentRecord is synthetic (SYN-001), a vetted real record (M01's five C1 records, L01's
+      nine and, since 0.3.0, Wilson's three in `benchmarks/s10/records.yaml`), each with its
+      identifiers or registered identity, rights, per-parameter provenance and retrieval equality
+      (M01 spec §3.5, R-158; L01 spec §12.4, R-529; S10 spec §18 A5-1, R-722), or a
+      provider-identity record holding no property datum (the IAPWS-95 water record and the CoolProp
+      fluids; S11 rulings item 1, R-830), as T08.A32 states.
     evidence:
       - tests/test_t08_w2_inventory.py::test_a32_no_third_party_data_in_the_sdist_or_the_wheel
       - tests/test_t08_w2_inventory.py::test_a32_every_component_record_is_synthetic_or_a_vetted_real_record_with_rights

@@ -1356,3 +1356,12 @@ included. So the question is open, deferred by WO6b-4 to F4; a design-lane call.
 - **SL18c-2 (ruling 6, :880):** `_builder`'s `KeyError`/`ValueError` branch raises `AssertionError` (an explicit
   raise, not `assert`, so it holds under `-O`, F-9's point); `factory_unavailable` keeps
   `construct_unavailable(v2_unit:<model>, F6-WO5)`.
+- **Texts (one docs commit):** ruling 3's A26 (a) row and the rationale line's "each further file needs a ship
+  decision" into `docs/derivations/S05-IAPWS95-spec.md` §16.2; ruling 2's S-6 erratum into
+  `docs/derivations/LINE07-slice.md` §5 S-6. F-15: L40's tail (`benchmarks/t08/support_envelope.yaml`) now names
+  the vetted real records (M01's five, L01's nine, Wilson's three) and the provider-identity records (IAPWS-95
+  water, CoolProp), as T08.A32 enforces; re-synced through `msg_catalogue.py sync-limitations` (`limitations.yaml`),
+  `t08_support_matrix.py --emit` (`docs/support-matrix.md`) and `t07_schema_fixtures.py --write` (the two
+  `message_entry` fixtures, the catalogue `sha256` member only). Message catalogue `sha256` b65f624d038654e2bc290bbc
+  803cd7d9a894bb06bc904f0661854b9eb70ca1e3 -> 9fa7d4dd87b7faa354c8cb67935cd1183d03a7c7b05269e9e1eafba6b9b373e7 (L40
+  only; no other pin, grep). `msg_catalogue.py check` PASS (479 entries), `t08_support_matrix.py --check` 0 problems.

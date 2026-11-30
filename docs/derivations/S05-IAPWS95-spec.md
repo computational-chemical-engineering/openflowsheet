@@ -772,10 +772,11 @@ This row replaces §6.1's A26. Every part is exact (§16.6 gives the reason).
 
 | id | assertion | expectation | tolerance |
 | --- | --- | --- | --- |
-| A26 | Packaged (R-616). (a) F is an entry of `PACKAGED`. Neither `benchmarks/s05` nor any other path below it is an entry or in `DIRECTORIES`. (b) `packaged(F).read_bytes()` equals the repository copy's bytes and hashes to H_C. `src/openflowsheet/_data/benchmarks/s05/iapws95_coefficients.json` is a symbolic link whose target is `../../../../../benchmarks/s05/iapws95_coefficients.json`. (c) Exactly one `package-data` pattern of `pyproject.toml` matches `_data/` + F. (d) A wheel built from HEAD by T08.A43's hook holds exactly one member ending `iapws95_coefficients.json`, namely `openflowsheet/_data/` + F. Its bytes hash to H_C, and no other member lies below `openflowsheet/_data/benchmarks/s05/`. *Controls:* (a)–(c) hold for `benchmarks/m01/components.yaml`; the same wheel holds `openflowsheet/thermo/iapws95.py` and `openflowsheet/_data/benchmarks/m01/components.yaml` | H_C; the paths stated | exact |
+| A26 | Packaged (R-616). (a) F and `benchmarks/s05/components.yaml` (the basis's water record, LINE07-SL-19b) are entries of `PACKAGED`, each a file entry; no other path below `benchmarks/s05` is an entry or in `DIRECTORIES` (restated by the design lane, SL-20 ruling 3). (b) `packaged(F).read_bytes()` equals the repository copy's bytes and hashes to H_C. `src/openflowsheet/_data/benchmarks/s05/iapws95_coefficients.json` is a symbolic link whose target is `../../../../../benchmarks/s05/iapws95_coefficients.json`. (c) Exactly one `package-data` pattern of `pyproject.toml` matches `_data/` + F. (d) A wheel built from HEAD by T08.A43's hook holds exactly one member ending `iapws95_coefficients.json`, namely `openflowsheet/_data/` + F. Its bytes hash to H_C, and no other member lies below `openflowsheet/_data/benchmarks/s05/`. *Controls:* (a)–(c) hold for `benchmarks/m01/components.yaml`; the same wheel holds `openflowsheet/thermo/iapws95.py` and `openflowsheet/_data/benchmarks/m01/components.yaml` | H_C; the paths stated | exact |
 
 Why each part is there:
-- **(a)** A single file entry ships exactly the bytes A01 pins, and nothing placed beside F later.
+- **(a)** A single file entry ships exactly the bytes A01 pins, and nothing placed beside F later; each further file
+  needs a ship decision.
 - **(b)** The link keeps one repository copy (`resources.py`'s rule). The hash ties the package copy to the
   release-checked file.
 - **(c)** Without the pattern, setuptools omits the file silently. (a) and (b) would then pass in a checkout while the
