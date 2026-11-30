@@ -14,6 +14,11 @@ IAPWS-95's range) is refused typed with the provider's own `out_of_domain` text,
 in the detail (DECISION F8-FR1-2); a turbine at `p_spec = 1 Pa`, whose `turbine#isen` never
 opens, writes its bundle with its outcome and grade, the unopened point absent from
 `state_points` (DECISION F8-FR1-3).
+
+F-8: while `std.turbine` raises `ValueError` on more than one carried amount
+(`std/machines.py`, F6 decision S2-4), the run's C > 1 guard (`v2_compiled_run._topology`,
+DECISION F8-SL18e-7) must refuse the multicomponent variant typed first; the coupling is a carry
+of F5-WO2 (`docs/F5_DECISIONS.md`).
 """
 
 from __future__ import annotations
@@ -27,12 +32,18 @@ from typing import Any, Final
 
 import pytest
 from f8_bundle_v2_support import gate
-from test_f8_v2_public import _bundle, _jobs, _refusal, _variant
+from test_f8_v2_public import _bundle, _jobs, _multicomponent, _refusal, _variant
 
 from openflowsheet.application.local import LocalApplication
+from openflowsheet.application.revision_run import RunUnsupportedError, run_v2_compiled_session
+from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
+from openflowsheet.records.importers.legacy import available_records
+from openflowsheet.records.stack import LegacyStore, StoreStack
+from openflowsheet.records.store import RecordStore
 from openflowsheet.revision_v2 import parse
 from openflowsheet.run.bundle import read_artifact
 from openflowsheet.units_v2.binding import admit
+from openflowsheet.verify.verdict import CheckPolicy
 
 ROOT: Final = Path(__file__).resolve().parents[1]
 FB04: Final = ROOT / "benchmarks/f5/fb04"
@@ -283,3 +294,47 @@ def test_f4_b_a_turbine_point_that_never_opens_writes_its_bundle(tmp_path: Path)
         points = [entry["point"] for entry in state["state_points"]]
         assert "turbine#isen" not in points
         assert points  # the points that opened keep their phase sets
+
+
+# -- F-8 -----------------------------------------------------------------------------------------
+
+
+MACHINES: Final = ROOT / "src/openflowsheet/std/machines.py"
+
+
+def _turbine_refuses_more_amounts() -> bool:
+    """Whether `std.turbine`'s `contribute` still raises when its inlet carries more than one
+    amount (the `len(into.amounts) != 1` branch, F6 decision S2-4)."""
+    module = ast.parse(MACHINES.read_text(encoding="utf-8"))
+    (turbine,) = (n for n in module.body if isinstance(n, ast.ClassDef) and n.name == "Turbine")
+    (contribute,) = (
+        n for n in turbine.body if isinstance(n, ast.FunctionDef) and n.name == "contribute"
+    )
+    return any(
+        isinstance(node, ast.If)
+        and ast.unparse(node.test) == "len(into.amounts) != 1"
+        and any(isinstance(statement, ast.Raise) for statement in node.body)
+        for node in ast.walk(contribute)
+    )
+
+
+def test_f8_the_c_gt_1_guard_stays_while_the_turbine_refuses_more_amounts(
+    tmp_path: Path,
+) -> None:
+    """Removing the guard while the turbine still raises turns this typed refusal into an
+    untyped `ValueError` (`internal_error` on the public route). When F5-WO2 lifts both, this
+    test's first assertion tells it to replace the test."""
+    assert _turbine_refuses_more_amounts(), "F5-WO2: the turbine builds C > 1; revisit F-8's test"
+    document = copy.deepcopy(_fb04())
+    _multicomponent(document)
+    with pytest.raises(RunUnsupportedError) as refused, gate.pinned_threads():
+        run_v2_compiled_session(
+            document,
+            tmp_path / "bundle",
+            run_id="fr1-f8",
+            store=StoreStack(RecordStore.in_memory(), LegacyStore(available_records)),
+            policy=F6_COMPILED_V1,
+            check_policy=CheckPolicy(),
+            policy_requested=F6_COMPILED_V1.policy_id,
+        )
+    assert refused.value.code == "construct_unavailable(flash:multicomponent, F5-WO2)"
