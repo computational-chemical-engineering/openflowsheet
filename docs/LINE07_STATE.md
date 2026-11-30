@@ -59,9 +59,7 @@ with F8), one per package at its widening end.
    review (open points: S15a-4..6, S2-3, S2-4, WO2-1..4, WO1 fixture `prop:h_mass`), SL-21 close-out, SX, SM.
    Every F work order's test set includes `tests/test_t05b_literal.py` (S2-6).
    Allocated: R-1077 c_14, R-1078 c_15 (wp/F5), R-1079 c_16 (reserved, Amendment 10), next free R-1080.
-2. Merge card `ofs-line07-merge-v17c3-rel060after` EXECUTED (origin/main 78da88da). Main push-run CI 46374249922
-   (watcher shell bt5p4z40p; if lost: `gh run view 46374249922 --json status,conclusion`). On green: add the line
-   `V17C3 P4 MET: ...` to `docs/V17C3_DECISIONS.md` (rule at its line ~93).
+2. Main CI 46374249922 at 78da88da green (all legs); `V17C3 P4 MET:` committed in `docs/V17C3_DECISIONS.md`.
 3. **Campaign card `ofs-line07-v17c3-campaign` VERIFIED, P1 attested, BLOCKED on the user**: the token is at
    `~/.config/procsim/v17-token` (T07_DECISIONS:999-1002) and the user's rule forbids touching `~/.config/procsim/`.
    Asked the user: (1) they run the commands, (2) another token path, (3) a one-time exception. Commands at
