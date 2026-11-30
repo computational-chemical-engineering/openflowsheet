@@ -853,3 +853,84 @@ differs only in its three `unit` sources rows. FB-04 usage (c2, G4): `connection
 9/9 (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). `registry_builtin --check` clean (84
 descriptors, 8 tables, 7a091ad3); `coverage_matrix --check` clean (33 triples, 12 admitted); ruff check and format
 clean; mypy clean (488 files). SL-18d and SL-18e not started.
+
+## LINE07 SL-18d: route value and policy registration (SL-18-R §8.2; base 3c63504d)
+
+Commits `79b16300` (the policy move), then the registration commit and the docs commit after it (`git log`).
+
+- **DECISION F8-SL18d-1.** The module is `orchestrator/compiled_policy.py` (the note's default). `F6_COMPILED_V1`,
+  `_NOMINALS` and `_ROW_TOLERANCES` moved verbatim; no re-export from `v2_compiled_run.py` or `policies.py`; T05b spec
+  §6.6's register row and B06's `V2_SOURCES` name the new source (B06 checks both). `policy_sha256(F6_COMPILED_V1)`
+  `b65f43774381a4de66bf0db336158316051070573146e33fbcc8524199a87184` before and after (d4 pins it).
+- **DECISION F8-SL18d-2.** Link c_17 (R-1081), pin `F8_ROUTE_SERVED_SHA256`, strip `strip_f8_route` /
+  `without_f8_route` in a new `tests/f8_route_schema_support.py` (the module name is the engineer's; c_13's
+  `f8_schema_support.py` is left unchanged). The R4-G3 rows are pinned as `SNAPSHOT_F8_ROUTE` (7 operations).
+- **DECISION F8-SL18d-3.** `route_admits(policy, solve_path, *, unsupported=frozenset())`: clause (a)'s set is passed
+  by the caller. `POLICY_UNSUPPORTED_ON_ROUTE` stays in `admission` (still empty), where two tests monkeypatch it
+  (`test_t07_w1f_followup`, `test_t07_w3c_admission`); moving it to `policies` would need an upward import or break
+  those patches. Admission passes it at call time. Alternative: move the frozenset to `policies` and repoint the two
+  tests. Reversible by: that move.
+- **DECISION F8-SL18d-4.** The ADR 0063 WO5 line note (note §7.2) is pasted in SL-18d: no work order of §8 names it
+  and the brief names "the ADR text from §7". Reversible by: dropping that hunk.
+- **DECISION F8-SL18d-5.** `test_the_application_policies_are_the_registered_ones` (W3a): the T06 registry's ensemble
+  policies predate `v2_compiled`; the test now reads `ROUTE_DEFAULT_POLICY == {**registry, "v2_compiled":
+  "F6-compiled-v1"}` and asserts the registry has no `v2_compiled` row. No check relaxed.
+- **DECISION F8-SL18d-6.** Support envelope `solve_policies` (T08.A20 holds the members equal to the code): member
+  `F6-compiled-v1`, one statement sentence (offered by name, `v2_compiled` only, public dispatch SL-18e), evidence
+  `test_d1`; `docs/support-matrix.md` re-emitted by `t08_support_matrix.py --emit`. The file is pinned
+  `v0.6-envelope-1` on `wp/F8` (main holds the working form); the pin lines are untouched.
+- **DECISION F8-SL18d-7 (question for the design lane).** A copy of `F6-compiled-v1` is not registrable as a project
+  policy: ADR 0078's validator (`solve_policy_problems`) refuses `/residual_tolerances/entropy_flow`,
+  `/scales/entropy_flow`, `/scales/power`, `/scales/specific_enthalpy` (v1 kind registry: heat_rate, molar_flow,
+  molar_flow_squared, pressure, temperature). E-X06-11c ("every offered policy's copy passes") now pins exactly those
+  four refusals for `V2_COMPILED_POLICIES` and keeps `[]` for the five v1 policies. So ruling 1's "project policies
+  admitted on `v2_compiled` iff (b)" holds for `route_admits` (d2) but no such project policy can be registered
+  today. Default: validator unchanged. Needs: a ruling whether ADR 0078 D4's registry check admits the v2 kinds.
+- **DECISION F8-SL18d-8.** E-X06-15's committed pre-X06 documents (`get_project`, the eight policy refusals) are held
+  by decomposition: each response differs from its fixture and equals it after `without_f8_route`.
+- **DECISION F8-SL18d-9.** `tests/test_t07_b3_policies.py`: `F6-compiled-v1` joins the offered policies that are
+  not registry policies (beside `T08-*` and `RRC-revision-v1`); `test_an_offered_policy_is_admitted[F6-compiled-v1]`
+  now asserts its refusal on SYN-001's `revision_eo` (`unsupported`, detail `{policy_id, solve_path}`, no job), the
+  other five cells unchanged (`completed`).
+- **DECISION F8-SL18d-10.** MR-7 (`tests/test_t08_b50_surface_content.py`): `F6-compiled-v1` is a register-sourced
+  addition to `get_project`'s `solve_policies`, named by R-1081 (as `RRC-revision-v1` by R-995), stripped exactly once
+  with it. `_register_entry` also accepts the colon heading form (`## R-1081: ...`) of the recent entries beside the
+  dash form; the entry must still name the id.
+- **docs-site:** no page lists the route values (`grep revision_coupled docs-site`: 0 hits); no edit.
+- **Fixtures:** `scripts/t07_schema_fixtures.py --write`: 2 files changed (`project_summary` valid and invalid), each
+  by the one `{F6-compiled-v1, b65f4377…}` entry; every other fixture `same`.
+- **State between SL-18d and SL-18e:** `F6-compiled-v1` is offered and listed, but no public solve reaches
+  `v2_compiled` until `select_solve_route` (SL-18e), so every public solve naming it is refused
+  `policy_unsupported_on_route(F6-compiled-v1,<v1 route>)` (d6).
+
+**Moves.** Served MCP list `D_16` 046edf692ea61e920898523755b61847f7e6882e80d6f73d8ded72cc1e4f4ed7 -> `D_17`
+46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab; only `get_job_result`'s `outputSchema`
+(`run_result.anyOf[0].solve_path`: the enum value and one description sentence); `without_f8_route` gives `D_16`
+exactly. R4-G3 rows moved (each equal to its `SNAPSHOT_F8` value after the strip): `solve` 46a1a200…, `submit_job`
+2cae8901…, `get_job` and `cancel_job` f5980bb2…, `list_jobs` 3a228a6f…, `wait_job` a2f6f9ba…, `get_job_result`
+062c3e4b…. No other served digest moved.
+
+### SL-18d stop: V17-T10's carried-surface reference (design lane)
+
+`tests/test_t07_v17_reference.py` fails 8 tests (`test_g16b_reference_run[V17-T10-{python,cli,http,mcp}]`,
+`test_rrc1_t10_answers_rrcs_five_and_fails_t08s_four[{python,cli,http,mcp}]`): the T10 reference run now answers six
+offered ids (`F6-compiled-v1` added), and T10-C3 is an `exact_set` against `t07_reference_rrc.json`'s five. R-996
+(Amendment RRC-1, design lane `specifier`) rules that each content change to `get_project.solve_policies` gets its own
+carried-surface reference document in T08-1's form, and lists "a later offered id without its own amendment" under
+Watch for. The note (SL-18-R) does not name it. Not done here: it is a T07 V17 spec amendment (design lane). Needed: an
+Amendment (call it F8-1) writing `t07_reference_f8.json` from `t07_reference_rrc.json` with exactly `carry`,
+`constants.offered_policy_ids` and `tasks.V17-T10.answer.offered_policy_ids.expected` changed (the six ids), its GC
+claims, and `scorer.CARRIED_SURFACE_REFERENCE_PATH` moved; the RRC-1 test then reads "meets under F8-1's, fails under
+RRC-1's". Default if the design lane prefers: the same form as RRC-1. The 8 tests stay failing until then; nothing was
+relaxed.
+
+**SL-18d gate numbers (SMM-TR09).** d1 to d6 (`tests/test_f8_route_policy.py`): 9 passed. Four shards (logs
+`~/.cache/line07/sl18d-s{A,B,C,D}.log`): A (`tests/f6`, `test_f1_*`, `test_f8_*`, `test_t05b_literal`, `test_x06_*`,
+`test_rrc_edge3` and six policy-adjacent files) 1269 passed, 4 skipped, 0 failed; B (`test_t07_*` first 26 files) 682
+passed, 28 skipped; C (`test_t07_*` last 26) 1518 passed, 10 failed: 8 the stop above, 2 fixed after the shard
+(`test_t07_w1f_followup`, `test_t07_w5a_inspection`; re-run 23 passed); D (`test_t08_*`, `test_m07a_surface_chain`,
+the v0.2 gate and changelog tests) 927 passed, 24 skipped, 5 failed, all `test_t08_b50_surface_content` (MR-7,
+SL18d-10; re-run 8 passed). F0 PASS 9/9 (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8
+105/105, M9 42/42). `t08_support_matrix --check` 0 problems; `doc_pages --check` up to date; `msg_catalogue check`
+PASS; ruff check and format clean; mypy clean (489 files). SL-18e not started.
+

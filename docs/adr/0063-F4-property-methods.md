@@ -206,6 +206,16 @@ K04 R2 comparison with a registered difference record, the harness mapping VAPOR
 | 5 | **F4-WO5** `cubic.pr-v1` and batching | `methods/cubic_pr.py`; `scripts/bench_batching.py` | E-F4-1 (iii), E-F4-7 | no | Opus |
 | 6 | Close-out | manifest, catalogue, gate, CI | all E-F4 | no | Sonnet |
 
+(Line note, 2026-11-30, LINE07-SL-18-R ruling 2.) WO5 also carries the real-run form of Q9.A4 and Q9.A7 (ADR 0067
+E-F8-7, evidenced at writer level by F8 decision WO4-5).
+- Q9.A4: two v2-compiled runs at C = 1 on `cubic.pr-v1`, from project-imported records identical but for one entry's
+  `origin` (measured to synthetic). Their validation classes differ in exactly that entry's `origin`, every float of
+  `solution-state-v2` is bitwise equal, and the certificates' R0 projections are bitwise equal.
+- Q9.A7: a record whose ideal-gas c_p entry is `derivation: fitted` from inputs of origin {estimated} reports origin
+  {estimated}, derivation `fitted`.
+- If no C = 1 v2-compiled run on `cubic.pr-v1` is admitted when WO5 lands, the clause moves to the first package that
+  admits one, logged in the F4 decisions file.
+
 **Unblocks:** F5 (WO4), X17 (WO1–2), X11 rest (WO2), PrISMa's equilibrium part (with F5).
 
 ## Risks (each with a default)

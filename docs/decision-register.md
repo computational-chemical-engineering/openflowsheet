@@ -20648,3 +20648,25 @@ and `s01-default-v1`: v2; `F6-compiled-v1`: v3), and each `V2_SOURCES` row pins 
   `s01-default-v1`'s does.
 
 **Watch for.** A further contract-v3 root takes its own row, register entry and `V2_SOURCES` row in one commit.
+
+
+## R-1081: the route value `v2_compiled`, the policy `F6-compiled-v1`, surface link c_17 (2026-11-30)
+
+| | |
+| --- | --- |
+| Date | 2026-11-30 |
+| Decided by | design lane (`architect`, LINE07-SL-18-R ruling 1, `docs/design/LINE07-SL18-route-ruling.md` §3, §8.2); built by F8-SL-18d (build lane); the link's content follows the c_4 to c_16 pattern of `scripts/m07a_rc.py` |
+| Normative text | ADR 0065 Amendment 10 part 2 (edit before acceptance; ADR 0019 D1, ADR 0020 D4 by pointer): `solve_path` gains `v2_compiled`, appended last; its registered policy `F6-compiled-v1` is offered by name and is the route's default; `route_admits` refuses a policy without `F5-phase-contract-v3` and an `energy_check` on it, and `F6-compiled-v1` on a v1 route, as `policy_unsupported_on_route` |
+| Evidence | F8-SL-18d on wp/F8 (`docs/F8_DECISIONS.md` SL-18d): `tests/test_f8_route_policy.py` d1 to d6; `policy_sha256(F6_COMPILED_V1)` = `b65f43774381a4de66bf0db336158316051070573146e33fbcc8524199a87184` before and after its move to `orchestrator/compiled_policy.py`; `tests/test_m07a_surface_chain.py` passes with `strip_f8_route`; `D_17` = `F8_ROUTE_SERVED_SHA256` = `46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab`, decomposing onto c_16 `046edf692ea61e920898523755b61847f7e6882e80d6f73d8ded72cc1e4f4ed7` (F6) exactly; only `get_job_result`'s output schema moved (`run_result.solve_path`: the value and one description sentence); no served schema or description lists the offered policies; F0 PASS |
+| Affected packages | F8 (SL-18d, SL-18e); F6 (ADR 0065, the route and its policy); F5 (ADR 0064 D3's contract, the route's condition) |
+
+**Decision.** `RunResult.solve_path` gains `v2_compiled`, appended last to `run-result.schema.json`, `job_records.SolvePath`
+and `orchestrator.policies.SolvePath`; `revision_run.SOLVE_PATHS` (the values a `solve-path.json` may hold) is unchanged,
+since a v2-compiled bundle has none. `F6_COMPILED_V1` and its tables move verbatim to `orchestrator/compiled_policy.py`
+(no re-export); `APPLICATION_POLICIES` gains `F6-compiled-v1` (appended), `ROUTE_DEFAULT_POLICY["v2_compiled"]` is
+`F6-compiled-v1`, and `V2_COMPILED_POLICIES = {F6-compiled-v1}`. Admission step 4 asks the pure predicate
+`policies.route_admits(policy, solve_path, unsupported=POLICY_UNSUPPORTED_ON_ROUTE)`, which replaces the bare membership
+test; the frozenset stays in `admission`, still empty. The served move is one chain link, c_17, with `strip_f8_route`
+(chain) and `without_f8_route` (`tests/f8_route_schema_support.py`) taking the value, its sentence and the offered policy
+out. c_17 decomposes onto F6's c_16 (R-1072's merge-order rule). The public names `v2_compiled` and `F6-compiled-v1` are
+defaults for the user's merge card (slice Q8; ruling R5).

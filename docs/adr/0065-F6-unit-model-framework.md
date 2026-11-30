@@ -26,7 +26,15 @@ Q4.A16, and Q4.R9 as amended.
 - ADR 0050 D3: a new family is written against `MaterialModel` only (D16); legacy families keep D3.
 - ADR 0054: `semantic_role` becomes a registered vocabulary (D15); the v1 schema enum is unchanged.
 - ADR 0019 D1 as **Amendment 10**: `check_admission` gains a per-side form; `list_capabilities` returns v2 unit port and
-  parameter schemas from the manifest (D5, D2). No new operation.
+  parameter schemas from the manifest (D5, D2). No new operation. **Part 2** (edit before acceptance, LINE07-SL-18-R
+  ruling 1): `run-result.solve_path`, `job_records.SolvePath` and `orchestrator.policies.SolvePath` gain `v2_compiled`,
+  appended last: the route of a revision the v2 compiler admits (LINE07-slice D-S5's outcome `compiled`), chosen for a
+  solve by `select_solve_route` before `select_route`. Its registered policy is `F6-compiled-v1`, offered by name
+  (`"default"` resolves to it). A policy without `F5-phase-contract-v3` and an `energy_check` is refused on it, and
+  `F6-compiled-v1` on a v1 route, as `policy_unsupported_on_route`. `solve-path.json`'s values are unchanged: a
+  v2-compiled bundle has none, and its `bundle_format` is its route. ADR 0020 D4 (R2.1, R2.3) is amended by pointer
+  (the route and its registered policy). Not unchanged: the served MCP tool list and the R4-G3 responses that carry the
+  enum or the offered policies, each registered by F8-SL-18d (with the addition removed, equal to its prior pin).
 
 ---
 
