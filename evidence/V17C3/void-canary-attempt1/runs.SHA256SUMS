@@ -1,0 +1,9 @@
+928f0cf5ac343828b0dcf1e78a7fdee5f7084c8404ef5cab4aea4d00c84d7857  ./canary/c3-can-c1@2.1.283/mcp.json
+8f39ec7983847babed9c72c5b64da0d227d77b111a85602933c266fb1279134c  ./canary/c3-can-c1@2.1.283/prompt.txt
+d3a2bc7d9958aa9f8fbed275b51618b414b5de0752019de5a312a68ec3109ac8  ./canary/c3-can-c1@2.1.283/result.json
+6d940dbfbff9baa3450418ab41b2fc30281fd0dc422fd5df213e4dc3bf29c4a2  ./canary/c3-can-c1@2.1.283/run.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ./canary/c3-can-c1@2.1.283/stderr.txt
+6e8d6191b6035bd45fe26a3b0aeea90c655cf73517fba4c3fd32281678e73f66  ./canary/c3-can-c1@2.1.283/store-export.json
+46ad4bd3dd875419e895f222aa521383f8fb4191dc702a5a32f0f5e92dd1e427  ./canary/c3-can-c1@2.1.283/transcript.jsonl
+40984c1ddabb0761569d0a4f18fc972cd90a924f59b80c073e21b786e2f1e860  ./canary/c3-ii-e@2.1.283/run.json
+1dc50b104a54c033d99637af1c4fc69d3fc1f0f62b6edcbfa70990fa0055e85f  ./canary/c3-ii-e-control@2.1.283/run.json

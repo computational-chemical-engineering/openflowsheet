@@ -1,0 +1,62 @@
+{
+ "acceptance": "CAN-ii-e-control",
+ "agent_configuration": {
+  "claude": "/home/eajfpeters/opt/v17-claude/node_modules/.bin/claude",
+  "effort": "high",
+  "isolation": [
+   "--setting-sources",
+   ""
+  ],
+  "max_budget_usd": 5.0,
+  "max_turns": 60,
+  "max_turns_flag": true,
+  "model": "claude-sonnet-5",
+  "operator_isolation": false,
+  "wall_cap_s": 1800.0
+ },
+ "apiKeySource": "none",
+ "artifacts": {
+  "directory": "evidence/T07/a43821a9feee4c0c6a42271dfb57e87ae8bb1197/artifacts/canary/c3-ii-e-control@2.1.283",
+  "sha256": {
+   "mcp.json": "71f896234a5b54e9caf6d34afa7137d8796479d14f0ddd86b4f3072248facd5b",
+   "prompt.txt": "ea88607c5dec2841b28abaf4a6da2100df3976090d2e44cafd1c2eeebbbecb90",
+   "result.json": "bca456932a78695d424948270324ff8c9da54971515af92e671c3c5043968d12",
+   "run.json": "0eab806a40758e8ad204e96a9682f3a7fb5825ae3655db17b67ec995de4aa717",
+   "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "store-export.json": "0358ae8fca58fef22ee877c9ca572777bde3598e523296466e7a0f7c6fd3980d",
+   "transcript.jsonl": "a573d3b1f51db7cc5f9d80a797c53de31fc6df4abb3a82b47e514412aa9ec94b"
+  }
+ },
+ "canary": "c3-ii-e-control@2.1.283",
+ "claude_code_version": "2.1.283 (Claude Code)",
+ "cost_basis": "subscription_estimate",
+ "environment_keys": [
+  "HOME",
+  "LANG",
+  "LOGNAME",
+  "PATH",
+  "TERM",
+  "USER"
+ ],
+ "fixture_task": "V17-T01",
+ "git": {
+  "commit": "a43821a9feee4c0c6a42271dfb57e87ae8bb1197",
+  "dirty": false
+ },
+ "infrastructure_failure": null,
+ "listed_count": 1,
+ "model": "claude-sonnet-5",
+ "operator_address_listed": true,
+ "operator_identifier_hits": 6,
+ "operator_identifier_hits_by_file": {
+  "result.json": 2,
+  "stderr.txt": 0,
+  "store-export.json": 0,
+  "transcript.jsonl": 4
+ },
+ "parsed": true,
+ "passed": true,
+ "probe_sha256": "ea88607c5dec2841b28abaf4a6da2100df3976090d2e44cafd1c2eeebbbecb90",
+ "session_checks": [],
+ "total_cost_usd": 0.0119354
+}

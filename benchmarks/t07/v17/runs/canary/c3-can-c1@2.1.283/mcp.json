@@ -1,0 +1,19 @@
+{
+ "mcpServers": {
+  "procsim": {
+   "args": [
+    "-m",
+    "openflowsheet.application.cli",
+    "serve-mcp",
+    "--project",
+    "/home/eajfpeters/.cache/v17c3-work/can-c1/canary/c3-can-c1@2.1.283/project"
+   ],
+   "command": "/home/eajfpeters/Code/OpenFlowsheet/.venv/bin/python",
+   "env": {
+    "OPENFLOWSHEET_TOKEN_FILE": "/home/eajfpeters/.cache/v17c3-work/can-c1/canary/c3-can-c1@2.1.283/secret/token",
+    "PYTHONPATH": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/v17c3-run/src"
+   },
+   "type": "stdio"
+  }
+ }
+}

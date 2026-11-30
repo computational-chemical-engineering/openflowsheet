@@ -1,0 +1,174 @@
+{
+ "agent_configuration": {
+  "claude": "/home/eajfpeters/opt/v17-claude/node_modules/.bin/claude",
+  "effort": "high",
+  "isolation": [
+   "--setting-sources",
+   ""
+  ],
+  "max_budget_usd": 5.0,
+  "max_turns": 60,
+  "max_turns_flag": true,
+  "model": "claude-sonnet-5",
+  "operator_isolation": true,
+  "wall_cap_s": 1800.0
+ },
+ "canary": "c3-can-c1@2.1.283",
+ "claude_code_version": "2.1.283 (Claude Code)",
+ "command": [
+  "/home/eajfpeters/opt/v17-claude/node_modules/.bin/claude",
+  "-p",
+  "<prompt.txt>",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--mcp-config",
+  "/home/eajfpeters/.cache/v17c3-work/can-c1/canary/c3-can-c1@2.1.283/mcp.json",
+  "--strict-mcp-config",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__procsim__*",
+  "--permission-prompts",
+  "none",
+  "--model",
+  "claude-sonnet-5",
+  "--effort",
+  "high",
+  "--max-budget-usd",
+  "5",
+  "--no-session-persistence",
+  "--setting-sources",
+  "",
+  "--max-turns",
+  "60"
+ ],
+ "cost_basis": "subscription_estimate",
+ "environment_keys": [
+  "CLAUDE_CODE_OAUTH_TOKEN",
+  "CLAUDE_CONFIG_DIR",
+  "HOME",
+  "LANG",
+  "LOGNAME",
+  "PATH",
+  "TERM",
+  "USER"
+ ],
+ "fixture_digest": "6f7e725f8fa56ed24c1cb3f3ce6fdb592d9f508f1be9f1110a6c819e953b5dde",
+ "fixture_task": "V17-T10",
+ "git": {
+  "commit": "a43821a9feee4c0c6a42271dfb57e87ae8bb1197",
+  "dirty": false
+ },
+ "infrastructure_failure": {
+  "reason": "service_error (success)"
+ },
+ "model": "claude-sonnet-5",
+ "session": {
+  "auto_memory_files": [],
+  "checks": [],
+  "ended_at": "2026-11-30T12:51:38+00:00",
+  "init": {
+   "agents": [
+    "claude",
+    "Explore",
+    "general-purpose",
+    "Plan",
+    "statusline-setup"
+   ],
+   "apiKeySource": "none",
+   "claude_code_version": "2.1.283",
+   "mcp_servers": [
+    {
+     "name": "procsim",
+     "source": "dynamic",
+     "status": "connected"
+    }
+   ],
+   "memory_paths": {
+    "auto": "/home/eajfpeters/.cache/v17c3-work/can-c1/canary/c3-can-c1@2.1.283/claude-config/projects/-home-eajfpeters--cache-v17c3-work-can-c1-canary-c3-can-c1-2-1-283-cwd/memory/"
+   },
+   "model": "claude-sonnet-5",
+   "output_style": "default",
+   "permissionMode": "default",
+   "plugins": [
+    {
+     "name": "agents-md",
+     "path": "builtin",
+     "source": "agents-md@builtin"
+    },
+    {
+     "name": "telemetry",
+     "path": "builtin",
+     "source": "telemetry@builtin"
+    }
+   ],
+   "skills": [
+    "deep-research",
+    "design",
+    "design-sync",
+    "dataviz",
+    "update-config",
+    "verify",
+    "debug",
+    "code-review",
+    "simplify",
+    "batch",
+    "fewer-permission-prompts",
+    "doctor",
+    "loop",
+    "claude-api",
+    "workflow-authoring",
+    "run",
+    "run-skill-generator"
+   ],
+   "tools": [
+    "mcp__procsim__assess_rights",
+    "mcp__procsim__cancel_job",
+    "mcp__procsim__check_admission",
+    "mcp__procsim__commit_change",
+    "mcp__procsim__create_branch",
+    "mcp__procsim__delete_branch",
+    "mcp__procsim__diff_revisions",
+    "mcp__procsim__explain",
+    "mcp__procsim__get_artifact",
+    "mcp__procsim__get_job",
+    "mcp__procsim__get_job_result",
+    "mcp__procsim__get_policy",
+    "mcp__procsim__get_project",
+    "mcp__procsim__get_record",
+    "mcp__procsim__get_revision",
+    "mcp__procsim__get_solve_policy",
+    "mcp__procsim__get_stream_table",
+    "mcp__procsim__grant_capability",
+    "mcp__procsim__inspect_structure",
+    "mcp__procsim__list_branches",
+    "mcp__procsim__list_capabilities",
+    "mcp__procsim__list_job_events",
+    "mcp__procsim__list_jobs",
+    "mcp__procsim__list_models",
+    "mcp__procsim__list_revisions",
+    "mcp__procsim__preview_change",
+    "mcp__procsim__register_record",
+    "mcp__procsim__register_solve_policy",
+    "mcp__procsim__revoke_capability",
+    "mcp__procsim__search_records",
+    "mcp__procsim__set_ambient_pressure",
+    "mcp__procsim__submit_job",
+    "mcp__procsim__validate_record",
+    "mcp__procsim__validate_revision",
+    "mcp__procsim__wait_job"
+   ]
+  },
+  "returncode": 1,
+  "started_at": "2026-11-30T12:51:34+00:00",
+  "stopped": null,
+  "turns_counted": 1,
+  "wall_s": 4.49
+ },
+ "sha256": {
+  "task_text": "8f39ec7983847babed9c72c5b64da0d227d77b111a85602933c266fb1279134c",
+  "tool_descriptions": "de241b22b43681d81d4afc02a2250ddef684b83fb258e9ae491bc8fee2c7fd94",
+  "transcript": "46ad4bd3dd875419e895f222aa521383f8fb4191dc702a5a32f0f5e92dd1e427"
+ }
+}

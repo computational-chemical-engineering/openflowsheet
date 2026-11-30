@@ -1,0 +1,1 @@
+Call the procsim tool get_project once for this project and reply with the id of its head revision. Do nothing else.
