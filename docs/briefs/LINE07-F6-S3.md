@@ -9,7 +9,7 @@ Build lane, `opus-engineer` (numerics, identity, certificate). **Do not spawn su
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/f6`, branch `wp/F6`, HEAD BASE (F6-WO1, WO2, S1,
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/f6`, branch `wp/F6`, HEAD 4f68117e (F6-WO1, WO2, S1,
 S15a, S2 = SL-15; wp/F5 merged through F5-FR1, incl. ADR 0064 Amendment 1). Read `docs/F6_DECISIONS.md` first
 (sections "F6-S2" and "Merge of wp/F5"). Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH
 PYTHONPATH=src:.:scripts`. Another agent may work in other worktrees: do not touch them.
@@ -58,7 +58,7 @@ stream_point}.py`. The route is internal (tests call it); SL-18 opens it publicl
 4. E-F6-22: a probe whose outlet h lies outside the method's domain fails `stream_point_refused(<connection>)`, not
    `VERIFIED`. Plus one mutation per D-S6 check that fails it (at least checks 1, 2, 4, 5, 7).
 5. F0 PASS (nine checks); surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`,
-   `tests/test_m07a_surface_chain.py`), `tests/f4`, `tests/f5`, `tests/f6` pass once in full after the last change;
+   `tests/test_m07a_surface_chain.py`), `tests/f4`, `tests/f5`, `tests/f6`, `tests/test_t05b_literal.py` (S2-6) pass once in full after the last change;
    registry/catalogue moves registered (I8). ruff, ruff format --check, mypy clean on touched files. Tree clean.
 
 ## Not here
