@@ -431,3 +431,12 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   ELEMENTAL-ref-v1; may an `ig` anchor from a method's ideal-gas part skip the declared box? Left refused as ruled.
   Not on the turbine path.
 - Next lane A: SL-08 brief `docs/briefs/LINE07-F4-WO4a.md` (includes FB-04's O4 floor and a served-move ask-first stop).
+
+## 2026-11-30 SL-04 (F5-S2a) PASS after the finish
+
+- 86a964f9 on `wp/F5` (sonnet-implementer, about 113k tokens): link `c_14` (R-1077, `strip_f5`, D_14 845c352e onto
+  D_13 de241b22), `F5_SERVED_SHA256` and its decomposition test, the chain tests (L13, c_14 strip/control tests;
+  control i's first failure now c_14, the last link, by construction), `tests/test_x06_mcp_http.py`'s pin, `## R-1077`.
+  Surface suites + x06 http 2416 passed, 0 failed; f5/t05b/schema/registry 441 passed; F0 9/9; ruff clean; mypy's 4
+  errors in the two chain test files are the same on main (pre-existing). No stash left (`git stash list` empty).
+- Next lane B: SL-06 (F6-WO2 with the 18 semantic roles) brief `docs/briefs/LINE07-F6-WO2.md`.
