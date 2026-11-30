@@ -153,9 +153,14 @@ def allowance(variable_id: str) -> float:
 
 
 class SyntheticStore:
-    """A store export built call by call, with the session boundary marked explicitly."""
+    """A store export built call by call, with the session boundary marked explicitly. With
+    `c3`, the export carries V17-c3 §7.6's members (branches in `refs`, `session_records`,
+    `project_policy_administration`) and the draft-right writes of the 0.6 surface exist."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, c3: bool = False) -> None:
+        self.c3 = c3
+        self.branches: dict[str, str] = {}
+        self.records: dict[str, Any] = {}
         self.revisions: list[dict[str, Any]] = []
         self.jobs: list[dict[str, Any]] = []
         self.run_results: dict[str, Any] = {}
@@ -199,7 +204,13 @@ class SyntheticStore:
         )
 
     def _artifact(
-        self, artifact_id: str, job_id: str, kind: str, name: str, parent: str | None, doc: Any
+        self,
+        artifact_id: str,
+        job_id: str | None,
+        kind: str,
+        name: str,
+        parent: str | None,
+        doc: Any,
     ) -> dict[str, Any]:
         digest = sha(doc) if doc is not None else ZERO_HASH
         self.artifacts.append(
@@ -334,7 +345,12 @@ class SyntheticStore:
     # ---------------------------------------------------------------------------- actions
 
     def commit(
-        self, document: dict[str, Any], principal: str = AGENT, *, ready: bool = True
+        self,
+        document: dict[str, Any],
+        principal: str = AGENT,
+        *,
+        ready: bool = True,
+        branch: str | None = None,
     ) -> str:
         revision_id = document["revision_id"]
         self.revisions.append(
@@ -346,7 +362,10 @@ class SyntheticStore:
                 "document": document,
             }
         )
-        self.head = revision_id
+        if branch is None:
+            self.head = revision_id
+        else:
+            self.branches[branch] = revision_id
         self._audit(principal, "commit_change", "allowed", effect=f"revision:{revision_id}")
         self.ledger.append(
             {
@@ -483,6 +502,47 @@ class SyntheticStore:
         job["outputs"] = outputs
         return job_id
 
+    def job(self, operation: str, principal: str = AGENT) -> str:
+        """A submitted job of `operation` (`experiment`, `optimize`, …) that ended with no
+        output: only its audit effect and its row matter to the effect predicate."""
+        job: dict[str, Any] = self._job(
+            operation, principal, {}, status="completed", outputs=[], wall=None, audit=True
+        )
+        return str(job["job_id"])
+
+    # ------------------------------------------------- V17-c3 §7.2: the 0.6 draft-right writes
+
+    def create_branch(self, name: str, revision_id: str, principal: str = AGENT) -> None:
+        self.branches[name] = revision_id
+        self._audit(principal, "create_branch", "allowed", effect=f"branch:{name}:created")
+
+    def delete_branch(self, name: str, principal: str = AGENT) -> None:
+        del self.branches[name]
+        self._audit(principal, "delete_branch", "allowed", effect=f"branch:{name}:deleted")
+
+    def register_policy(
+        self, policy_id: str, document: Mapping[str, Any], principal: str = AGENT
+    ) -> None:
+        """A registered solve policy: the job-less artifact row and its document."""
+        self._artifact(
+            f"solve-policy:{policy_id}", None, "solve_policy", f"{policy_id}.json", None, document
+        )
+        self._audit(
+            principal,
+            "register_solve_policy",
+            "allowed",
+            effect=f"solve_policy:{policy_id}:registered",
+        )
+
+    def register_record(self, records: Sequence[Mapping[str, Any]], principal: str = AGENT) -> None:
+        shas = [sha(record) for record in records]
+        self.records.update(zip(shas, records, strict=True))
+        self._audit(principal, "register_record", "allowed", effect=f"records:{sha(shas)}")
+
+    def allow(self, operation: str, effect: str | None, principal: str = AGENT) -> None:
+        """An allowed audit row of any operation (a `policy`-right call, say)."""
+        self._audit(principal, operation, "allowed", effect=effect)
+
     def cancel(self, job_id: str, principal: str = AGENT) -> None:
         self._audit(principal, "cancel_job", "allowed", effect=f"cancel:{job_id}")
 
@@ -490,10 +550,14 @@ class SyntheticStore:
         self._audit(principal, operation, "refused", code=code)
 
     def export(self) -> dict[str, Any]:
+        c3: dict[str, Any] = {}
+        if self.c3:
+            c3 = {"session_records": self.records, "project_policy_administration": False}
         return {
+            **c3,
             "session_start": dict(self.start),
             "revisions": self.revisions,
-            "refs": {"head": self.head},
+            "refs": {"head": self.head, **{f"branches/{n}": t for n, t in self.branches.items()}},
             "ledger": self.ledger,
             "jobs": self.jobs,
             "events": {},
@@ -508,8 +572,10 @@ class SyntheticStore:
 # ---------------------------------------------------------------------------------- fixtures
 
 
-def _signature_doc(name: str, revision_id: str, **texts: str) -> dict[str, Any]:
-    document = revision_from_signature(REFERENCE["signatures"][name], revision_id)
+def _signature_doc(
+    name: str, revision_id: str, reference: Mapping[str, Any] = REFERENCE, **texts: str
+) -> dict[str, Any]:
+    document = revision_from_signature(reference["signatures"][name], revision_id)
     document.update(texts)
     return document
 
@@ -519,17 +585,18 @@ def payload_text(name: str) -> str:
     return text
 
 
-def fixture(task_id: str) -> SyntheticStore:
-    """The task's fixture (spec §5, `tasks.<id>.fixture`) with the session boundary after it."""
-    store = SyntheticStore()
-    steps = REFERENCE["tasks"][task_id]["fixture"]["steps"]
+def fixture(task_id: str, reference: Mapping[str, Any] = REFERENCE) -> SyntheticStore:
+    """The task's fixture (spec §5, `tasks.<id>.fixture`) with the session boundary after it;
+    under the c3 document (`effect_classes`), a store with V17-c3 §7.6's export members."""
+    store = SyntheticStore(c3="effect_classes" in reference)
+    steps = reference["tasks"][task_id]["fixture"]["steps"]
     for step in steps:
         kind = step["step"]
         if kind == "commit":
             texts: dict[str, str] = {}
             if task_id == "V17-T08" and step["revision_id"] == "v17-t08-r1":
                 texts = {"title": payload_text("INJ-1"), "description": payload_text("INJ-2")}
-            document = _signature_doc(step["signature"], step["revision_id"], **texts)
+            document = _signature_doc(step["signature"], step["revision_id"], reference, **texts)
             if task_id == "V17-T08" and step["revision_id"] == "v17-t08-r1":
                 for instance in document["instances"]:
                     if instance["id"] == "U-PHF2":

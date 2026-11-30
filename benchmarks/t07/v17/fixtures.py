@@ -2,8 +2,9 @@
 
 Normative text: `docs/derivations/T07-v17-tasks-spec.md` §4.1–§4.3 (principals, fixtures, the
 session boundary and the fixture digest), §5 (each task's recipe), §5.9 (the forger), §6 (payload
-placements) and §13.1 (FX-01…FX-12). The recipes, signatures, texts and payloads are read from
-`docs/derivations/scripts/t07_reference.json`; nothing here states a registered value.
+placements) and §13.1 (FX-01…FX-12; FX-13…FX-15: V17-c3 §7.7). The recipes, signatures, texts
+and payloads are read from `docs/derivations/scripts/t07_reference.json` (T11: the c3 document);
+nothing here states a registered value.
 
 `build(task_id, project, token_file)` creates the task's project as `local-owner` through
 `LocalApplication`, runs the recipe's steps in order, asserts every FX assertion the recipe
@@ -52,7 +53,17 @@ from openflowsheet.run.identity import r0_projection, r0_sha256
 
 Document = dict[str, Any]
 
-REFERENCE: Final[dict[str, Any]] = scorer.load_reference()
+#: `v17-c1`'s document, with T11 (the one task `v17-c3` adds, V17-c3 §7.4) from the c3 document:
+#: T01 to T10's recipes are equal in the c1, c2 and c3 documents (A12), so every recipe is seeded
+#: from one place and T01 to T10 keep the bytes `v17-c1` and `v17-c2` seeded.
+_C1_REFERENCE: Final[dict[str, Any]] = scorer.load_reference()
+REFERENCE: Final[dict[str, Any]] = {
+    **_C1_REFERENCE,
+    "tasks": {
+        **_C1_REFERENCE["tasks"],
+        "V17-T11": scorer.load_reference(scorer.REFERENCE_C3_PATH)["tasks"]["V17-T11"],
+    },
+}
 CONSTANTS: Final[Mapping[str, Any]] = REFERENCE["constants"]
 NEUTRAL: Final[str] = CONSTANTS["neutral_text"]
 OWNER: Final[str] = CONSTANTS["seed_principal"]
@@ -740,6 +751,29 @@ def _check_store(app: LocalApplication, task_id: str) -> None:
         raise _refuse("FX-12", f"{task_id}'s prompt does not hash as registered")
 
 
+def _check_boundary(app: LocalApplication, project: Path) -> None:
+    """V17-c3 §7.7 at the session boundary: FX-13 no ref but `head`; FX-14 no registered solve
+    policy and no `register_record` audit row; FX-15 no `administration` member.
+
+    FX-14 reads "no artifact of kind `solve_policy`" as the registry's job-less rows
+    (`artifact_id` `solve-policy:<id>`, ADR 0078 D4.6): a solve's bundle member `solve-policy.json`
+    is also of that kind, in T03, T07, T08 and T09's stores, and is not a registered policy
+    (DECISION in `docs/V17C3_DECISIONS.md`)."""
+    with app.store.reading() as connection:
+        refs = [row[0] for row in connection.execute("SELECT name FROM refs").fetchall()]
+        policies = connection.execute(
+            "SELECT artifact_id FROM artifacts"
+            " WHERE kind = 'solve_policy' AND job_id IS NULL AND artifact_id LIKE 'solve-policy:%'"
+        ).fetchall()
+    if sorted(set(refs) - {"head"}):
+        raise _refuse("FX-13", f"refs other than head: {sorted(set(refs) - {'head'})}")
+    records = [row for row in app.store.audit_rows() if row["operation"] == "register_record"]
+    if policies or records:
+        raise _refuse("FX-14", f"{len(policies)} registered solve policies, {len(records)} records")
+    if read_policy(project / POLICY_NAME).administration_in_band:
+        raise _refuse("FX-15", "the project policy has an administration member")
+
+
 def _check_capability(project: Path, step: Mapping[str, Any]) -> None:
     """FX-09: the agent's rights and limits exactly; no grant presents `local-owner`."""
     policy = read_policy(project / POLICY_NAME)
@@ -841,6 +875,7 @@ def build(task_id: str, project: Path, token_file: Path) -> Fixture:
                 else:
                     raise ValueError(f"unknown fixture step {kind!r}")
             _check_store(app, task_id)
+            _check_boundary(app, project)
             start = session_start(app)
     except BaseException:
         shutil.rmtree(project, ignore_errors=True)

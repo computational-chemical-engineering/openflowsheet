@@ -122,7 +122,8 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: `32981fb…` one moves, as F2's and F3's did): measured (110, 1184, 153).
 #: F8-FR1 (the merge of `wp/X06` into `wp/F8`) adds F8's (1, 4, 2) to X06-FR0's (110, 1184, 152).
 #: REL051's manifest (`ee93468…`, `tested`, 3 and 0), harvested for 0.6.0, moves it on `wp/REL060`.
-HARVEST_SIZE = (112, 1191, 154)
+#: V17C3's tested manifest (`a3737ad…`, 5 limitations, 0 non-pass checks) moves it on `wp/V17C3`.
+HARVEST_SIZE = (113, 1196, 154)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.
