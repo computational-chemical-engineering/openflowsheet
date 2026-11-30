@@ -4,7 +4,11 @@
     "descriptor_format": "openflowsheet-extension-v1",
     "id": "std.feed",
     "implementation": {
-      "factory": null,
+      "factory": {
+        "attribute": "BUILDERS",
+        "key": "std.feed",
+        "module": "openflowsheet.std.feed"
+      },
       "modules": [
         "openflowsheet/std/feed.py"
       ]
@@ -227,7 +231,11 @@
     "descriptor_format": "openflowsheet-extension-v1",
     "id": "std.sink",
     "implementation": {
-      "factory": null,
+      "factory": {
+        "attribute": "BUILDERS",
+        "key": "std.sink",
+        "module": "openflowsheet.std.sink"
+      },
       "modules": [
         "openflowsheet/std/sink.py"
       ]
@@ -317,7 +325,11 @@
     "descriptor_format": "openflowsheet-extension-v1",
     "id": "std.turbine",
     "implementation": {
-      "factory": null,
+      "factory": {
+        "attribute": "BUILDERS",
+        "key": "std.turbine",
+        "module": "openflowsheet.std.machines"
+      },
       "modules": [
         "openflowsheet/std/machines.py"
       ]

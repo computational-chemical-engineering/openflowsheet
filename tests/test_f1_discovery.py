@@ -581,6 +581,10 @@ def test_factory_resolution_of_the_legacy_built_ins(builtins: Registry) -> None:
             expected = importlib.import_module(module).DELEGATE
         elif entry.kind == "property_method":
             expected = revision_binding.basis_provider
+        elif entry.id.startswith("std."):
+            # LINE07 SL-18c (SL-18-R §5.1): a `std.*` unit's factory is its module's `BUILDERS`.
+            module = entry.document["implementation"]["factory"]["module"]
+            expected = importlib.import_module(module).BUILDERS[entry.id]
         else:
             expected = model_builders.MODEL_BUILDERS[entry.id]
         assert found is expected, entry.id
@@ -602,11 +606,6 @@ def test_factory_resolution_of_the_legacy_built_ins(builtins: Registry) -> None:
         "syn001.cascade": Coded(
             "factory_unavailable", {"kind": "unit_model", "id": "syn001.cascade"}
         ),
-        # SL-18a: the `std.*` seed units declare no factory (ADR 0065 D16: compiled, not built).
-        **{
-            unit: Coded("factory_unavailable", {"kind": "unit_model", "id": unit})
-            for unit in ("std.feed", "std.sink", "std.turbine")
-        },
     }
 
 

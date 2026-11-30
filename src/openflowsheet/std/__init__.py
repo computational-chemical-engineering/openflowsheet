@@ -146,11 +146,18 @@ def common_manifest(**members: Any) -> dict[str, Any]:
 
 
 def descriptor(
-    model_id: str, title: str, manifest: Mapping[str, Any], modules: Sequence[str]
+    model_id: str,
+    title: str,
+    manifest: Mapping[str, Any],
+    modules: Sequence[str],
+    *,
+    factory: str,
 ) -> dict[str, Any]:
     """The unit's `unit_model` descriptor (ADR 0060 D2): status `implemented` until F6's
     close-out; its payload is the kind's v2 form, so the registry gives it stability `preview`
-    while ADR 0065 is Proposed (ADR 0060 D1; F6 decision S18a-1)."""
+    while ADR 0065 is Proposed (ADR 0060 D1; F6 decision S18a-1). Its factory (D7) is
+    `BUILDERS[model_id]` of the module `factory`, the descriptor's own, so the module's digest
+    covers the builder (LINE07 SL-18-R §5.1; DECISION F8-SL18c-1)."""
     return {
         "descriptor_format": "openflowsheet-extension-v1",
         "kind": "unit_model",
@@ -164,7 +171,10 @@ def descriptor(
         "platforms": ["any"],
         "pip_extra": None,
         "data_rights": None,
-        "implementation": {"modules": list(modules), "factory": None},
+        "implementation": {
+            "modules": list(modules),
+            "factory": {"module": factory, "attribute": "BUILDERS", "key": model_id},
+        },
         "payload": dict(manifest),
     }
 
