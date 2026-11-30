@@ -358,3 +358,7 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   bytes; no upstream change since 2026-09-26). Acquired by the committed script into `evidence/M06/W27/artifacts/`
   (git-ignored). `--check`: "archive 220802919 bytes sha256 6d42c02f...; both JSON files reproduce byte-identically";
   no committed file changed. Census WOs (row 4) can now run on TR09.
+- Zotero (via session `zotero`, collection projects/OpenFlowsheet): dataset `zhang2026openidaes` (T5FHBXS8, linked URL
+  to the release asset, provenance note with size, sha256 and the TR09 path) and preprint `zhang2026crafts`
+  (4HUTMBWE, arXiv 2608.01369, "CRAFTS: Collaborative Role-Adaptive Fine-Tuning of LLM Agents for Chemical Process
+  Simulation"; v1 PDF attached), related both ways.
