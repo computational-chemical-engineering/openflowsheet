@@ -365,6 +365,18 @@ FB04_STATE_BASE: Final = "93721a5db9c3eafab8fc7224d4630a05f6b8165b5ea6ffae3ff1cc
 FB04_STRUCTURE_NO_UNIT_BASE: Final = (
     "064e7543d89c04b7cc692234582e806474d2a0634ac522875b54c093c009b181"
 )
+#: LINE07-SL-19b F-1 packaged the water record, which changed `resources.py`'s bytes: they are in
+#: the compiler's module set and in the four composed methods' implementation sets, so the
+#: `compiler` row and (through `composed.iapws95-v1`'s `implementation_sha256`) the `data_lock`
+#: row moved, and with them the document. With those two rows at their values before it, the
+#: document is `FB04_STRUCTURE_NO_UNIT_BASE` exactly: nothing else moved.
+FB04_STRUCTURE_NO_UNIT_SL19B: Final = (
+    "46111eace8ad5672bf75cce04e3b8339d94a7dff2c24393e0309a8797aa5f7be"
+)
+FB04_ROWS_BEFORE_SL19B: Final = {
+    "compiler": "73fa6630a4a0a63216514cb373e51f6a336edcdd9fc5c70963678dc7fdabc0a8",
+    "data_lock": "93d71487d59c3395dd66d597012ac48e371d4878ddcb9f9be71847b41b5429e1",
+}
 
 
 def _plain(value: Any) -> Any:
@@ -391,6 +403,11 @@ def test_sl18c_c7_g3_no_float_moves_and_the_structure_moves_only_in_unit_sources
     units = [row for row in structure["sources"] if row[0] == "unit"]
     assert [row[1] for row in units] == ["feed", "sink", "turbine"]
     structure["sources"] = [row for row in structure["sources"] if row[0] != "unit"]
+    assert document_sha256(structure) == FB04_STRUCTURE_NO_UNIT_SL19B
+    structure["sources"] = [
+        [role, ident, FB04_ROWS_BEFORE_SL19B.get(role, sha)]
+        for role, ident, sha in structure["sources"]
+    ]
     assert document_sha256(structure) == FB04_STRUCTURE_NO_UNIT_BASE
 
 
