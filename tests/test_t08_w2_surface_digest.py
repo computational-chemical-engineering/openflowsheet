@@ -118,6 +118,11 @@ and the named `scales.specific_enthalpy` property of the same embedded solve-pol
 served digest moves to `F4_SERVED_SHA256`. With F4's additions removed first (`without_f4`,
 `tests/f4_schema_support.py`) the list is F5's served digest `845c352e…` exactly
 (`test_f4s_surface_move_decomposes_onto_f5s`), and every decomposition below holds as before.
+**F6 (ADR 0065 D5, ADR 0019 Amendment 10; R-1079) widens it once more, additively** — the third
+member `sides` of `check_admission`'s request, the per-side form — so the served digest moves to
+`F6_SERVED_SHA256`. With F6's addition removed first (`without_f6`, `tests/f6_schema_support.py`)
+the list is F4's served digest `59eba35f…` exactly (`test_f6s_surface_move_decomposes_onto_f4s`),
+and every decomposition below holds as before.
 """
 
 from __future__ import annotations
@@ -135,6 +140,7 @@ from f2_schema_support import F2_DESCRIPTIONS, F2_KIND_NOTE, F2_KINDS, pre_f2_te
 from f3_schema_support import F3_OPERATIONS, without_f3
 from f4_schema_support import F4_ENERGY_CHECK, F4_SCALE_KIND, without_f4
 from f5_schema_support import F5_CONTRACT, F5_SENTENCE, without_f5
+from f6_schema_support import F6_MEMBER, F6_MOVED_TOOLS, without_f6
 from f8_schema_support import F8_REPLAY_MODE, F8_REPORT_MEMBERS, without_f8
 from m02_schema_support import without_m02
 from m04_schema_support import without_m04
@@ -228,6 +234,10 @@ F5_SERVED_SHA256 = "845c352eda2e5e5b0e56bc55e53f03ac33d8b084c016a77140d45110229c
 #: in the same embedded solve-policy schema, measured at F4-WO4a's schema step on `wp/F5` over F5's
 #: list (`scripts/m07a_rc.py`'s `D_15`). Without them it is `F5_SERVED_SHA256` (c_15 onto c_14).
 F4_SERVED_SHA256 = "59eba35fdaa86017c7092308168ab2ed9e2ce2bd464ec9ec055ba71b981f1a45"
+#: F6 (ADR 0065 D5, Amendment 10; R-1079): the served digest with `check_admission`'s per-side
+#: request member `sides`, measured at F6-A10 on `wp/F6` over F4's list (`scripts/m07a_rc.py`'s
+#: `D_16`). Without it it is `F4_SERVED_SHA256` (c_16 onto c_15).
+F6_SERVED_SHA256 = "046edf692ea61e920898523755b61847f7e6882e80d6f73d8ded72cc1e4f4ed7"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -263,10 +273,17 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_f6(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list without F6's `check_admission` member `sides` (`without_f6`), F4's
+    list."""
+    stripped = without_f6(_tools(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def _before_f4(mcp: ModuleType) -> list[dict[str, Any]]:
-    """The served tool list without F4's `energy_check` and `scales.specific_enthalpy`
-    (`without_f4`), F5's list."""
-    stripped = without_f4(_tools(mcp))
+    """The served tool list without F6's and F4's additions (`without_f4`), F5's list."""
+    stripped = without_f4(_before_f6(mcp))
     assert isinstance(stripped, list)
     return stripped
 
@@ -780,7 +797,7 @@ def test_f4s_surface_move_decomposes_onto_f5s(mcp: ModuleType) -> None:
     `register_solve_policy` (input schema) and `get_solve_policy` (output schema), each in exactly
     the embedded solve-policy schema: the member `energy_check` and the property
     `scales.specific_enthalpy`, nothing else."""
-    served = _tools(mcp)
+    served = _before_f6(mcp)  # F6's addition postdates F4
     stripped = without_f4(served)
     assert _digest(served) == F4_SERVED_SHA256
     assert _digest(stripped) == F5_SERVED_SHA256
@@ -794,3 +811,27 @@ def test_f4s_surface_move_decomposes_onto_f5s(mcp: ModuleType) -> None:
     assert F4_ENERGY_CHECK not in json.dumps(stripped)
     for tool, before in moved:
         assert without_f4(tool) == before
+
+
+def test_f6s_surface_move_decomposes_onto_f4s(mcp: ModuleType) -> None:
+    """F6 (ADR 0065 D5, Amendment 10; R-1079): the served list is `F6_SERVED_SHA256`; minus F6's
+    addition it is F4's (`F4_SERVED_SHA256`, which decomposes onto F5's and the earlier lists
+    above). F6 added no tool and changed no tool's name or description text; the one tool that
+    moved is `check_admission`, in exactly its input schema's member `sides`, nothing else."""
+    served = _tools(mcp)
+    stripped = without_f6(served)
+    assert _digest(served) == F6_SERVED_SHA256
+    assert _digest(stripped) == F4_SERVED_SHA256
+    assert [(t["name"], t["description"]) for t in served] == [
+        (t["name"], t["description"]) for t in stripped
+    ]
+    moved = [(t, u) for t, u in zip(served, stripped, strict=True) if t != u]
+    assert tuple(t["name"] for t, _ in moved) == F6_MOVED_TOOLS
+    ((tool, before),) = moved
+    assert tool["outputSchema"] == before["outputSchema"]
+    assert sorted(tool["inputSchema"]["properties"]) == ["pair", "revision", F6_MEMBER]
+    assert sorted(before["inputSchema"]["properties"]) == ["pair", "revision"]
+    assert {k: v for k, v in tool["inputSchema"].items() if k != "properties"} == {
+        k: v for k, v in before["inputSchema"].items() if k != "properties"
+    }
+    assert without_f6(tool) == before

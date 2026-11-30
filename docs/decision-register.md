@@ -20602,3 +20602,22 @@ decomposes onto the earlier one's digest in its merge commit; F5 merges after F8
 `without_f4` (the R4-G3 snapshot decomposition) taking F4's two additions out. c_15 decomposes onto F5's c_14 (R-1072's
 merge-order rule: the later branch decomposes onto the earlier one's digest in its merge commit; F4's schema step lands
 on wp/F5 after the merge of wp/F4).
+
+
+## R-1079: F6's surface link c_16, `check_admission`'s per-side form (2026-11-30)
+
+| | |
+| --- | --- |
+| Date | 2026-11-30 |
+| Decided by | orchestrator (LINE07, ruling "wp/F6 merges wp/F5 (73538cb8)"), build lane; the link's content follows the c_4 to c_15 pattern of `scripts/m07a_rc.py` |
+| Normative text | ADR 0065 D5 and Amendment 10 (ADR 0019 D1): `check_admission` accepts `{unit, sides: {<side>: {method, definition}}}` beside ADR 0060 D11's pair and draft forms; F6-A10 |
+| Evidence | F6-A10 on wp/F6 (`docs/F6_DECISIONS.md`): `tests/test_m07a_surface_chain.py` passes with `strip_f6`; `D_16` = `F6_SERVED_SHA256` = `046edf692ea61e920898523755b61847f7e6882e80d6f73d8ded72cc1e4f4ed7`, decomposing onto c_15 `59eba35fdaa86017c7092308168ab2ed9e2ce2bd464ec9ec055ba71b981f1a45` (F4) exactly; only `check_admission`'s input schema moved (the member `sides`); its output schema, every description text and every R4-G3 snapshot unchanged; the two old forms' response bytes unchanged; F0 PASS |
+| Affected packages | F6; F4 (R-1078), F1 (ADR 0060 D11) |
+
+**Decision.** F6's move of the served surface (the third member `sides` of `check_admission`'s "exactly one of" request,
+`{unit, sides: {<side>: {method, definition}}}`, every id an `EXTENSION_ID`, no versions) is one chain link, c_16, with
+`strip_f6` (chain) and `without_f6` (`tests/f6_schema_support.py`) taking the member out. The verdict is one
+`AdmissionReport` from `units_v2.admission`'s per-side verdicts, refused with the first failing side in manifest order
+as `capability_missing(<unit>, <method>, <clause>)` with `params.side`; `AdmissionPair` gains no member; a side set
+other than the manifest's is `invalid_request`; a unit without `sides` sent with `{"main": ...}` reports the pair
+form's document bitwise (E-F6-3). c_16 decomposes onto F4's c_15 (R-1072's merge-order rule).
