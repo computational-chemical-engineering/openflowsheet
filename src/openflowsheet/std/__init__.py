@@ -3,9 +3,10 @@
 
 Every module of this package imports only `openflowsheet.units_v2`, `openflowsheet.material` and
 the standard library (D16, E-F6-1). A unit states its manifest (`MANIFEST`, D2) and its own
-`unit_model` descriptor (`descriptor()`); its declaration's `model` is (id, version, the
-descriptor's `descriptor_sha256`, the SHA-256 of its module's bytes). The descriptors are not in
-the built-in registry yet (F6 decision S2-1).
+`unit_model` descriptor (`DESCRIPTOR`, from `descriptor()`); its declaration's `model` is (id,
+version, the descriptor's `descriptor_sha256`, ADR 0060 D3's `self_sha256` of its implementation
+set), the registered entry's. The descriptors are registered in the built-in table `std.json`
+(`scripts/registry_builtin.py`; F6 decisions S18a-1 to S18a-3).
 
 Shared here: the port view of a `mat-v1` `h_mass` connection (`Stream`: the carried amounts'
 ids, ĥ, P and the molar masses, so ṁ = Σ M_c n_c in component order, no fma, sheet §1) and the
@@ -14,15 +15,18 @@ manifest's common members.
 
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Final
 
 from openflowsheet.material.layout import ConnectionLayout
 from openflowsheet.material.vid import VariableId
-from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, descriptor_digest
+from openflowsheet.units_v2.manifest import (
+    MANIFEST_FORMAT,
+    descriptor_digest,
+    implementation_digest,
+)
 from openflowsheet.units_v2.types import StatePointRequest, UnitBinding, UnitDeclaration
 
 __all__ = [
@@ -89,9 +93,13 @@ def stream(connection: ConnectionLayout) -> Stream:
     return Stream(amounts, fields["h"], fields["P"], substream.molar_masses)
 
 
-def self_sha256(module_file: str) -> str:
-    """The SHA-256 of a unit module's bytes (the declaration's `self_sha256`)."""
-    return hashlib.sha256(Path(module_file).read_bytes()).hexdigest()
+def self_sha256(module_file: str, document: Mapping[str, Any]) -> str:
+    """The declaration's `self_sha256`: ADR 0060 D3's digest of the implementation set of the
+    unit's descriptor `document`, below the import root that holds `module_file` (one of its
+    modules), as the registry computes it for the registered entry (F6 decision S18a-2)."""
+    modules = document["implementation"]["modules"]
+    depth = len(PurePosixPath(modules[0]).parts)
+    return implementation_digest(Path(module_file).resolve().parents[depth - 1], modules)
 
 
 def material_port(name: str, direction: str) -> dict[str, Any]:
@@ -140,14 +148,16 @@ def common_manifest(**members: Any) -> dict[str, Any]:
 def descriptor(
     model_id: str, title: str, manifest: Mapping[str, Any], modules: Sequence[str]
 ) -> dict[str, Any]:
-    """The unit's `unit_model` descriptor (ADR 0060 D2), `preview` while ADR 0065 is Proposed."""
+    """The unit's `unit_model` descriptor (ADR 0060 D2): status `implemented` until F6's
+    close-out; its payload is the kind's v2 form, so the registry gives it stability `preview`
+    while ADR 0065 is Proposed (ADR 0060 D1; F6 decision S18a-1)."""
     return {
         "descriptor_format": "openflowsheet-extension-v1",
         "kind": "unit_model",
         "id": model_id,
         "version": VERSION,
         "title": title,
-        "status": "preview",
+        "status": "implemented",
         "requires": [["conn:mat-v1"]],
         "provides": [],
         "limitations": [],

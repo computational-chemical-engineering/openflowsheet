@@ -16,7 +16,7 @@ from openflowsheet.std import (
 )
 from openflowsheet.units_v2.types import ContributionV2, UnitBinding, UnitDeclaration, WiringV2
 
-__all__ = ["MANIFEST", "Sink"]
+__all__ = ["DESCRIPTOR", "MANIFEST", "Sink"]
 
 MODEL_ID: Final = "std.sink"
 MANIFEST: Final = common_manifest(
@@ -26,14 +26,15 @@ MANIFEST: Final = common_manifest(
     semantic_roles=["product_sink"],
 )
 
+#: The unit's `unit_model` descriptor, registered in the built-in table `std.json`.
+DESCRIPTOR: Final = descriptor(MODEL_ID, "Standard sink", MANIFEST, ["openflowsheet/std/sink.py"])
+
 
 class Sink:
     model_id = MODEL_ID
     version = VERSION
-    descriptor_sha256 = descriptor_sha256(
-        descriptor(MODEL_ID, "Standard sink", MANIFEST, ["openflowsheet/std/sink.py"])
-    )
-    self_sha256 = self_sha256(__file__)
+    descriptor_sha256 = descriptor_sha256(DESCRIPTOR)
+    self_sha256 = self_sha256(__file__, DESCRIPTOR)
 
     def declare(self, binding: UnitBinding) -> UnitDeclaration:
         return declaration(self, binding, MANIFEST, ())

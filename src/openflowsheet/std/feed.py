@@ -45,7 +45,7 @@ from openflowsheet.units_v2.types import (
     algebraic_row,
 )
 
-__all__ = ["MANIFEST", "Feed"]
+__all__ = ["DESCRIPTOR", "MANIFEST", "Feed"]
 
 MODEL_ID: Final = "std.feed"
 ROWS: Final = ("feed_p", "feed_h", "tie_feed_t")
@@ -100,14 +100,15 @@ MANIFEST: Final = common_manifest(
     semantic_roles=["feed"],
 )
 
+#: The unit's `unit_model` descriptor, registered in the built-in table `std.json`.
+DESCRIPTOR: Final = descriptor(MODEL_ID, "Standard feed", MANIFEST, ["openflowsheet/std/feed.py"])
+
 
 class Feed:
     model_id = MODEL_ID
     version = VERSION
-    descriptor_sha256 = descriptor_sha256(
-        descriptor(MODEL_ID, "Standard feed", MANIFEST, ["openflowsheet/std/feed.py"])
-    )
-    self_sha256 = self_sha256(__file__)
+    descriptor_sha256 = descriptor_sha256(DESCRIPTOR)
+    self_sha256 = self_sha256(__file__, DESCRIPTOR)
 
     def __init__(self, t_spec: float, p_spec: float) -> None:
         self.t_spec = t_spec

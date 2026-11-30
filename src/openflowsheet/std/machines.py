@@ -50,7 +50,7 @@ from openflowsheet.units_v2.types import (
     algebraic_row,
 )
 
-__all__ = ["TURBINE_MANIFEST", "Turbine"]
+__all__ = ["TURBINE_DESCRIPTOR", "TURBINE_MANIFEST", "Turbine"]
 
 TURBINE_ID: Final = "std.turbine"
 _ROWS: Final = ("mch_p", "mch_energy", "mch_work", "tie_isen_s")
@@ -138,16 +138,17 @@ TURBINE_MANIFEST: Final = common_manifest(
     semantic_roles=["turbine"],
 )
 
+#: The turbine's `unit_model` descriptor, registered in the built-in table `std.json`.
+TURBINE_DESCRIPTOR: Final = descriptor(
+    TURBINE_ID, "Standard turbine", TURBINE_MANIFEST, ["openflowsheet/std/machines.py"]
+)
+
 
 class Turbine:
     model_id = TURBINE_ID
     version = VERSION
-    descriptor_sha256 = descriptor_sha256(
-        descriptor(
-            TURBINE_ID, "Standard turbine", TURBINE_MANIFEST, ["openflowsheet/std/machines.py"]
-        )
-    )
-    self_sha256 = self_sha256(__file__)
+    descriptor_sha256 = descriptor_sha256(TURBINE_DESCRIPTOR)
+    self_sha256 = self_sha256(__file__, TURBINE_DESCRIPTOR)
 
     def __init__(self, p_spec: float, eta: float) -> None:
         self.p_spec = p_spec

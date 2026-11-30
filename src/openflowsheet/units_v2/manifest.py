@@ -32,8 +32,9 @@ outside the manifest come in a `ManifestContext`.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Final
 
@@ -49,6 +50,7 @@ __all__ = [
     "SEMANTIC_ROLE_DESCRIPTIONS",
     "ManifestContext",
     "descriptor_digest",
+    "implementation_digest",
     "manifest_problem",
     "manifest_refusal",
     "material_sides",
@@ -355,3 +357,13 @@ def descriptor_digest(document: Mapping[str, Any]) -> str:
     from openflowsheet.registry.descriptor import descriptor_sha256
 
     return descriptor_sha256(document)
+
+
+def implementation_digest(root: Path, modules: Sequence[str]) -> str:
+    """ADR 0060 D3's `self_sha256` of the implementation set `modules` below the import root
+    `root` (for `std.*`, as `descriptor_digest`): the value the registry computes for the
+    registered descriptor, so a declaration's `model` equals the registered entry's (ADR 0065 D3;
+    F6 decision S18a-2)."""
+    from openflowsheet.registry.selfhash import self_sha256
+
+    return self_sha256(root, modules)
