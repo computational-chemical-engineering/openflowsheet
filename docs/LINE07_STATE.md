@@ -54,10 +54,11 @@ with F8), one per package at its widening end.
    bc6bbfc5, wp/F6 df6be293 (held local branch `wp/F6-sl18a-std` 10155a56), wp/F8 f95c7767. Served digest D_16
    046edf69 on wp/F6.
    **Done 2026-11-30:** SL-18a2 PASS (wp/F4 cc827962, wp/F6 ab11af66; 12 of 33 std triples admitted); wp/F8 merged
-   wp/F6 at 17e314ae (3344 passed). **Running:** opus-engineer on `docs/briefs/LINE07-SL-18b.md` (wp/F8 from 17e314ae).
-   On its report: judge on the brief's acceptance, `git status` in f8, ListAgents. Then SL-19, SL-20 F6+F8 review
-   (open points as before plus the 120 refusal-parameter moves of SL-18a2), SL-21, SX, SM. Every F work order's test
-   set includes `tests/test_t05b_literal.py`; pytest-xdist is not installed (no `-n`).
+   wp/F6 at 17e314ae (3344 passed). SL-18b judged 2026-11-30: 3 of 5 met, stops (public route / frozen `solve_path`;
+   Q9.A4/A7 real run; S-4 usage) escalated; wp/F8 head 90bb176b. **Running:** `architect` on
+   `docs/briefs/LINE07-SL-18-R.md` (design note on wp/F8). On its report: judge on the brief's acceptance, write the
+   finishing work order brief(s), then SL-19, SL-20 review, SL-21, SX, SM. Every F work order's test set includes
+   `tests/test_t05b_literal.py`; pytest-xdist is not installed (no `-n`).
    Allocated: R-1077 c_14, R-1078 c_15, R-1079 c_16, R-1080 F6-compiled-v1 (§6.6 row); next free R-1081.
 2. **v17-c3 campaign RUNNING** (started 2026-11-30 ~14:30Z): PID 817817 (`kill 817817` stops it), log
    `~/.cache/line07/v17c3-campaign.log`, from detached `.claude/worktrees/v17c3-run` at C 844df74e (preflight 10/10,

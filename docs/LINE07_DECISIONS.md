@@ -813,3 +813,15 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
 - row10 A: after SM, one specifier pass writes `docs/roadmap/1.0-contract-draft.md`; the user reviews it before
   anything binds. Card `executed` written only when the draft is committed.
 - Spend so far on the setup-token login (Claude Code's estimates): canaries USD 0.0924 (attempt 1: 0).
+
+## 2026-11-30 SL-18b judged: 2 of 5 acceptance items NOT MET (stops escalated); design pass SL-18-R
+
+- wp/F8 20234efa, 93d49578, 90bb176b (opus-engineer, about 233k tokens, over budget, stopped at the cap). Met: D-S5
+  dispatch (FB-04 `compiled`, READY), WO6 row at function level (bundle v2, E-F8-2, E-F8-4 embedded, E-F8-6, replay
+  `exact_replay`/`MATCH` via `served_stack`), FB-04 changeset hash, identity (F0 9/9, no served digest moved, battery
+  3916 passed after one E-F1-10 producer fix). Orchestrator spot-check: `tests/test_f8_v2_route.py` 9 passed; tree clean.
+- A miss recorded as a miss: (1) public `solve`/`submit_job` still refuse FB-04 (`select_route` has no compiled route;
+  `solve_path` is a frozen enum); (2) Q9.A4/A7 not shown on a real run (identity delegate reads no entries). Also
+  (3) S-4's usage clause will fail at SL-19 (route does not resolve std.*, phase_set, zero_flow_form via registry).
+- All three are design-lane (frozen interface; evidence semantics). One batched `architect` pass, brief
+  `docs/briefs/LINE07-SL-18-R.md`. SL-19 waits for its work order(s).
