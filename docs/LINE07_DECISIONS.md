@@ -948,3 +948,13 @@ admission strings of §12.5.3. (3) v2 stream table: typed `construct_unavailable
 unassigned)` in 0.7; a real one is an ADR 0068 amendment, default 0.8; owner on the merge card (R2-1). Orchestrator:
 accepted; the S-8 erratum is a design-lane restatement with a stated reason, not a relaxed check, and goes on the merge
 card (§12.9). Next: `sonnet-implementer` on `docs/briefs/LINE07-SL-18f.md`, then SL-19 with §12.5.3's S-8 text.
+
+## 2026-11-30: SL-18f PASS; SL-19 launched
+
+sonnet-implementer on wp/F8, a3304391..44c622a1 (6abe0b55 code and tests, 44c622a1 docs). `tests/test_f8_v2_public.py`
+76 passed (74 + 2); battery (f6, t07, t08_w2, m07a, st, s11, f8_v2_route, f1_operations, x06_mcp_http, t05b) 3977
+passed 34 skipped 0 failed; F0 9/9; no served digest moved; G17 FB-04 strings equal at b1d4a2e4 and the head; G18
+met; msg_catalogue, ruff, mypy clean; SL18f-1 no substitution (the four nTP-v1 strings as in §12.5.3). Orchestrator
+spot-check: the `_dormant_refusal` hunk is the §12.2 change only, called before `model.open`; FB-04's v2 run has one
+`state_sha256`. G11 now met (five S-8 rows). Next: `sonnet-implementer` on `docs/briefs/LINE07-SL-19.md` (DECISION
+SL19-1: CI clean-install step, default per slice Q4, isolated commit).
