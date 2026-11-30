@@ -466,3 +466,52 @@ Done: R2 + G2 (16a5485b), `verify/energy_check.py` (this commit). **Not built:**
   `message_entry` fixtures re-pinned); a served-digest move is still a stop.
 - **S3-1 accepted:** the internal route takes the record store and the policy as arguments; SL-18 supplies them on the
   public route.
+
+## F6-S3b (SL-17 second half): the v2-compiled route and its certificate (2026-11-30)
+
+Commits: 24e932e3 (S3-3 `SolvePolicy.energy_check`), 8bae8c16 (`verify/{v2_certificate,stream_point}.py`,
+`units_v2.compile.material_spec`), 9a092681 (`application/v2_compiled_run.py`, `tests/f6/test_fb04_verified.py`),
+bcaf9323 (S3-2 catalogue). Built as the handoff above planned; the open choices:
+
+- **DECISION S3-4. A policy without `energy_check` is refused before the solve** (`PolicyScalesError`), not graded
+  `UNVERIFIED` as ruling S3-3 words it: `MaterialModel` needs D6's constants to solve any PH or PS point
+  (`material/model.py` `point_scales`), so no state reaches the verifier. `verify/v2_certificate.py` still grades
+  check (4) `unsupported` (so `UNVERIFIED`) when handed no scales. QUESTION for the orchestrator: accept the refusal,
+  or have the route solve under some other constants (which would be a code default). Reversible by: the route's
+  `energy_scales` call.
+- **DECISION S3-5. `UnitBinding.method_sets["main"]` = the default method's `implementation_sha256`** (ADR 0061 D10's
+  lock row). ADR 0063 D5 names a method-set SHA but no recipe for it; this value enters each declaration, so it is in
+  the structure sources and `model_version`. Alternative: a document SHA of the method set. Reversible by:
+  `_Material.method_set_sha256`.
+- **DECISION S3-6. Component facts from the locked records** (`amount_basis`, `molar_mass` through ADR 0016 D5's
+  reader, `charge`), not `validation_context`'s legacy index, which has no facts for a project record (E-F4-5's
+  formation record failed there with `KeyError: 'H2O'`). Same M for s05's water (0.018015268).
+- **DECISION S3-7. Nominals and row tolerances from the policy:** column and row nominal = `scales[kind]`, row
+  tolerance = a + r·s of `residual_tolerances[kind]` (K04's rule); a kind the policy lacks is refused. The test
+  policy `F6-S3-fb04` carries SL-15's numbers (relative 0) and `entropy_flow` 1e-9 W/K explicitly, so ruling F6-S1
+  §9 item 2's default (τ_E / s_T) is not used. SL-18 registers the real policy.
+- **DECISION S3-8. Check (2)** is category `residual`, id `state_point.<point>`, value = differing floats, tolerance
+  0; a signature that differs or a fresh refusal fails it. **Check (5)**: the verifier registers its own points
+  (outputs T, Ḣ, Ṡ, n per phase) on a second fresh model; a point's spec flow is the spec input times ṁ (specific),
+  Σn (molar) or 1 (flow); its tolerance τ_E of the point's unit (PH), τ_E/T (PS). **Check (8)** screens the fresh
+  Jacobian scaled by the policy's nominals, without a target identity.
+- **DECISION S3-9. Start** (`_start`): upstream propagation over a table of the slice's units (feed point at
+  (n_spec, t_spec, p_spec), turbine outlet = inlet at p_spec); owned variables not seeded by `initialize` start at
+  0.0 (an initial guess, W). Another model is refused `construct_unavailable(v2_unit:<model>, F6-WO5)`.
+- **E-F4-5 reading:** scales, step bounds and verdict are equal; τ_E (reads |W|) moves by rounding only, worst
+  5.454e-15 relative over 4 checks, because W = ṁ(ĥ_O − ĥ_I) is formed from ĥ ~ 5.6e7 J/kg after the shift.
+
+Acceptance numbers (`pytest -s tests/f6/test_fb04_verified.py`, 13 passed): `VERIFIED`, 0 checks failed or
+unsupported; (1) max |r|/tol 1.819e-3 (`turbine.tie_isen_s`, |r| 1.819e-12); (2) 11 floats bitwise equal; (4) energy
+residual -1.455e-11 W vs τ_E 1.813491e-2 W (= reference `tau_E_turbine`); (5) |ln f_V − ln f_L| at isen 5.659e-15;
+(8) `NO_RANK_LOSS_DETECTED`, rcond_1 1.858e-2. Outlet vs reference: |Δβ| 4.0e-16, ĥ 5.7e-15 rel, |ΔT| 1.24e-13 K, W
+7.1e-16 rel (W = -1091880.2976597717 W). phase_report feed, in {VAPOR}, isen {VAPOR, LIQUID}, claim `exact`.
+E-F6-22: S2~h = 5e7 J/kg fails `stream_point.S2` with `stream_point_refused(S2)`. Mutations failing their check:
+(1) ĥ_O + 1 J/kg (`residual.turbine.mch_energy`), (2) one ulp on the solver's values (`state_point.turbine#isen`),
+(3) n_S2 + 1e-6 (`material_balance.turbine.H2O`), (4) W + 2τ_E (`energy_balance.turbine`), (5) a one-phase report
+at isen (`...isen.signature`), (7) p_spec = P_I + 1 Pa (`bounds_and_domain.turbine.p_out`). No mutation of (8).
+Catalogue (S3-2): `stream_point_refused` entered; digest 86de8722… -> f5046682…, the two `message_entry` fixtures
+re-pinned; `msg_catalogue check` PASS (479 entries), `doc_pages` regenerated.
+- **DECISION S3-10.** `tests/f6/test_fb04_verified.py` joins `F5_EXEMPT_TESTS` in `tests/test_t05b_literal.py` with 1
+  pinned keyword (S2-6's pattern): its policy `F6-S3-fb04` is a test-only, unregistered v3 policy. Found by the
+  acceptance battery's `test_b06_no_registered_policy_names_v2` (1 failed before, passes after).
