@@ -958,3 +958,15 @@ met; msg_catalogue, ruff, mypy clean; SL18f-1 no substitution (the four nTP-v1 s
 spot-check: the `_dormant_refusal` hunk is the §12.2 change only, called before `model.open`; FB-04's v2 run has one
 `state_sha256`. G11 now met (five S-8 rows). Next: `sonnet-implementer` on `docs/briefs/LINE07-SL-19.md` (DECISION
 SL19-1: CI clean-install step, default per slice Q4, isolated commit).
+
+## 2026-11-30: SL-19 NOT MET (slice_e2e FAIL 4/8); brief SL-19b
+
+sonnet-implementer on wp/F8, 44c622a1..3d4ff4b8 (e0038ba5 script and test, 14911c8f SL19-1 CI step, 3d4ff4b8 decisions).
+The harness is delivered (`tests/test_sl19_slice_e2e.py` 10 passed) and does its job: S-1, S-3, S-4, S-7 PASS; S-2,
+S-5, S-6, S-8 FAIL. Causes: F-1 the water record `benchmarks/s05/components.yaml` is not packaged, so the wheel's run
+ends `DataLockError` (D-S8's wheel check caught exactly the failure it was built for; falsifier 7/8 with it packaged);
+F-2 v2 reproduce keeps "no rerun was supplied" in S-6's reasons; F-3 `inspect` on a v2 bundle ends `internal_error`;
+SL19-5 a project-registered record does not validate on the public route (S-6 driven internally). The CI step fails
+at this head; it must pass before wp/F8 is pushed. Next: `opus-engineer` on `docs/briefs/LINE07-SL-19b.md` (F-1 with
+identity moves registered and the 0.6.0 wheel measured; F-2; F-3 by DECISION SL19b-1 after §12.4's precedent; SL19-5
+measured for the reviewer).
