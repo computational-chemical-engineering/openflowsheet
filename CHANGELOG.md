@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## v0.6.0 — unreleased
+## v0.6.0 — released 2026-11-29
 
 *Notes at the release candidate C' = `139a20e774ee45c506a7577414f01231e12b5b42` (RP §9.2 step 3; line `0.6`, gate set
 `v0.6-gate-v1`, envelope `v0.6-envelope-1`, evidence package REL060). Nothing below is released until the tag; the
