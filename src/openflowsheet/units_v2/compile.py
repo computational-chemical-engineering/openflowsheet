@@ -82,6 +82,7 @@ __all__ = [
     "PointOpening",
     "UnitToCompile",
     "compile_units",
+    "material_spec",
     "point_id",
     "row_id",
     "specification_row_id",
@@ -242,9 +243,15 @@ def _point_inputs(
     return StateInputs(amounts, spec), substream.substream
 
 
+def material_spec(spec: Sequence[Sequence[str]]) -> tuple[tuple[str, str], tuple[str, str]]:
+    """A D2 point spec (two (quantity, kind) pairs, as a declaration records it) as the
+    `MaterialModel`'s; the verifier registers its own points with it (D-S6 (5))."""
+    first, second = spec
+    return _spec_entry(first[0], first[1]), _spec_entry(second[0], second[1])
+
+
 def _material_spec(request: StatePointRequest) -> tuple[tuple[str, str], tuple[str, str]]:
-    first, second = request.spec
-    return _spec_entry(*first), _spec_entry(*second)
+    return material_spec(request.spec)
 
 
 def _bind_point(
