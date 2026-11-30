@@ -393,9 +393,12 @@ def test_row_7_validate_refuses_by_the_v2_schema_and_by_lowering() -> None:
 
 def test_s6_one_fault_one_refusal_for_a_component_this_build_cannot_serve() -> None:
     """F2 review S6 (WO4-6): `legacy_only.yaml` declares `H2O` with a record no legacy file
-    holds. The lowering refuses it `construct_unavailable(component:H2O, F4)`; the validator's
-    `component_unknown(H2O)` (the record is left out of `revision_context`) is not reported
-    beside it, in `validate` nor in `check_admission`."""
+    holds: one fault, one refusal, in `validate` and in `check_admission`. Since LINE07-slice
+    D-S5 (SL-18b, DECISION F8-SL18b-1) a revision that does not lower is refused with F2's errors
+    and the v2 compiler's (`units_v2.binding.admit`), the lowering's
+    `construct_unavailable(component:H2O, F4)` dropped: the fault's one refusal is the
+    validator's `component_unknown(H2O)`. Before SL-18b the message was
+    `construct_unavailable(component:H2O, F4); construct_unavailable(property_methods, F4)`."""
     import yaml  # noqa: PLC0415
 
     from openflowsheet.application.errors import ApplicationError  # noqa: PLC0415
@@ -406,7 +409,11 @@ def test_s6_one_fault_one_refusal_for_a_component_this_build_cannot_serve() -> N
     document = yaml.safe_load(path.read_text(encoding="utf-8"))
     # The fixture's `syn001-ideal` is not this build's provider id: a second, separate fault.
     expected = (
-        "construct_unavailable(component:H2O, F4); construct_unavailable(property_methods, F4)"
+        "component_unknown(H2O); "
+        "construct_unavailable(legacy_unit:syn001.feed_source, F6-WO6); "
+        "construct_unavailable(legacy_unit:syn001.product_sink, F6-WO6); "
+        "construct_unavailable(property_methods, F4); "
+        "construct_unavailable(specification_target:legacy, F6-WO6)"
     )
     (check,) = validate(document, now=_now).checks
     assert (check.id, check.result) == ("SCHEMA-01", "FAIL")
@@ -415,7 +422,7 @@ def test_s6_one_fault_one_refusal_for_a_component_this_build_cannot_serve() -> N
         app.check_admission(revision=document)
     error = caught.value.error
     assert error.code == "revision_unsupported"
-    assert error.detail["unbound"] == "unsupported(construct_unavailable(component:H2O, F4))"
+    assert error.detail["unbound"] == "unsupported(component_unknown(H2O))"
     assert error.detail["hint"] == expected
 
 
@@ -438,9 +445,10 @@ def test_rows_8_9_check_admission_refuses_a_non_expressible_v2_draft() -> None:
     error = caught.value.error
     assert error.code == "revision_unsupported"
     # The energy connection on a material port: the validator's refusal first (sorted), and the
-    # lowering's `construct_unavailable` beside it.
+    # v2 compiler's `construct_unavailable` beside it (D-S5; before SL-18b the lowering's
+    # `construct_unavailable(energy:S1, F6)`, DECISION F8-SL18b-1).
     assert error.detail["unbound"] == "unsupported(connection_kind_unsupported(S1, U-FEED.outlet))"
-    assert "construct_unavailable(energy:S1, F6)" in error.detail["hint"]
+    assert "construct_unavailable(energy:S1, F6-WO7)" in error.detail["hint"]
 
 
 def test_rows_10_11_12_commit_preview_diff_and_run_a_v2_revision() -> None:

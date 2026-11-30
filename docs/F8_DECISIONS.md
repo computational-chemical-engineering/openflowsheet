@@ -729,3 +729,34 @@ Commits `8e467dfd` (schema), `fbc04b42` (writer, wiring, tests), `1ffce7e8` (deb
   files 21.00 -> 25.00 (`bundle_v2.py` 9 -> 10, `evidence.py` 3; was 38.00 before `1ffce7e8`), informational in CI.
 - Left over: the real wiring (SL-18) and Q9.A4's full-run form; doc anchors into `run/identity.py` drifted by
   10 lines (`codehealth docs` warning: S11-design.md:924, T08-build-first-spec.md:354, 00-core-inventory.md:678).
+
+## LINE07 SL-18b (F8-WO6 and the public v2-compiled route, D-S5), 2026-11-30
+
+- **DECISION F8-SL18b-1. D-S5's dispatch, read literally with one guard.** `v2_admission` returns
+  `V2Admission(outcome, lowered, refusals, notices)`, outcome `lowered` | `compiled` | `refused`. F2 runs against
+  `units_v2.binding.validation_context`. A revision that lowers is `lowered` (with an F2 error, `refused` with F2's
+  errors, as before). One that does not lower is `compiled` iff `admit()` is empty and F2's only errors are its
+  `construct_unavailable(<construct>, F4)` previews (convention, property methods: F4 is built and the compiler
+  judges them); otherwise `refused` with F2's errors plus the compiler's, unique and sorted. The lowering's
+  `construct_unavailable` list is dropped, and with it F2 WO4-6's filter (it dropped `component_unknown(c)` only
+  where the lowering reported `component:c`; keeping it would leave that fault with no refusal). Alternative: the
+  bare text (compiled iff `admit()` empty, F2 ignored), which would run a revision F2 refuses structurally.
+  Changed expectations (all in `tests/test_f2_amendment9.py`): `test_s6_one_fault_one_refusal...` message
+  `construct_unavailable(component:H2O, F4); construct_unavailable(property_methods, F4)` ->
+  `component_unknown(H2O); construct_unavailable(legacy_unit:syn001.feed_source, F6-WO6);
+  construct_unavailable(legacy_unit:syn001.product_sink, F6-WO6); construct_unavailable(property_methods, F4);
+  construct_unavailable(specification_target:legacy, F6-WO6)`, `unbound` `unsupported(component_unknown(H2O))`;
+  `test_rows_8_9_check_admission_refuses_a_non_expressible_v2_draft` hint `construct_unavailable(energy:S1, F6)`
+  -> `construct_unavailable(energy:S1, F6-WO7)`. No v1 document is affected (its path never reaches the dispatch).
+- **DECISION F8-SL18b-2. `validate` of a `compiled` revision** is `READY_FOR_SIMULATION` with one check, `SCHEMA-01`
+  `PASS` ("every required key present; admitted by the v2 compiler (D-S5)"), `structural_counts` null with the
+  reason "the revision runs on the v2-compiled route; its structure is analysed by the compiler", `produced_by`
+  "K06 validator; v2 compiler admission (LINE07 D-S5)". The v1 structural stages read a v1 document and have none.
+  Alternative: a structural stage on the compiled problem (new checks; F6/F7 work).
+- **DECISION F8-SL18b-3. `check_admission`'s draft form on a `compiled` revision** refuses
+  `revision_unsupported`, `unbound` `unsupported(v2_compiled)`, hint: send `sides` per unit (ADR 0065 D5). The
+  draft form reads v1 pairs, which a compiled revision has none of. Alternative: per-instance verdicts from
+  `admit` (a new report shape).
+- **DECISION F8-SL18b-6. `admit` skips an instance whose model version the registry cannot read** (not semantic,
+  e.g. `1.0.0-declared`): `resolve` raised `ValueError`, uncaught; such a model is F2's to refuse, as an unknown
+  one is. Found by `test_row_7...` once the dispatch reached `admit` for every non-lowering revision.

@@ -249,8 +249,10 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
         if unit is None:
             try:
                 found_registry.resolve("unit_model", model["id"], model["version"])
-            except KeyError:
-                continue  # unknown to the registry: F2's `validation_context` refuses it
+            except (KeyError, ValueError):
+                # Unknown to the registry, or a version it cannot read (not semantic): F2's
+                # `validation_context` refuses it (DECISION F8-SL18b-6).
+                continue
             refusals.append(_unavailable(f"legacy_unit:{model['id']}", "F6-WO6"))
             continue
         manifest = unit.document["payload"]
