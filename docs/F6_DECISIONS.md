@@ -452,3 +452,17 @@ Done: R2 + G2 (16a5485b), `verify/energy_check.py` (this commit). **Not built:**
   ~:679; ADR 0063 D6 names it, required in a v2 policy, absent from v1 so v1 `policy_sha256` must not move). Until
   it lands the route reads `{capacity_ref, delta_T_ref}` from a test-only v2 policy document passed beside the
   `SolvePolicy`. E-F4-5: `tests/f4/compose_support.water_with_formation(store, 1e6)`.
+
+### Orchestrator rulings on S3-1 to S3-3 (2026-11-30, after the S3 handoff at e261cf27)
+
+- **S3-3 ruled: `SolvePolicy.energy_check: EnergyCheckPolicy | None = None`** (frozen dataclass `{capacity_ref,
+  delta_T_ref}`, both > 0). `as_document` writes the member only when it is not `None`; `from_document` reads it as an
+  `optional` member of `_members`; `solve-policy.schema.json` already carries it (c_15, R-1078, on wp/F5). Every v1
+  policy document and `policy_sha256` stays byte-identical (prove it: F0 and the policy round-trip tests). The v2 route
+  requires it: a v2-compiled run under a policy without `energy_check` grades check (4) as unable to run, so
+  `UNVERIFIED` (D-S6), never a code default. The test-only side document of the handoff's default is rejected (a
+  second source of a policy constant outside `policy_sha256`). Reversible by: dropping the member.
+- **S3-2 accepted:** `stream_point_refused` enters the catalogue; the catalogue move registered under I8 (two
+  `message_entry` fixtures re-pinned); a served-digest move is still a stop.
+- **S3-1 accepted:** the internal route takes the record store and the policy as arguments; SL-18 supplies them on the
+  public route.
