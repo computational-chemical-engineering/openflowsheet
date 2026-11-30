@@ -1,0 +1,153 @@
+{
+ "case": "FB-04",
+ "registration": "docs/derivations/FB04-registration.md",
+ "generator": "docs/derivations/scripts/s05_reference.py --fb04",
+ "mp_dps": 60,
+ "significant_digits": 50,
+ "units": "SI; molar quantities per mol of H2O, specific per kg; native = IAPWS-95's own convention; elemental = ELEMENTAL-ref-v1 with the s05 record (anchor ig, datum 0)",
+ "inputs": {
+  "T_in": {
+   "decimal": "623.15",
+   "double": "623.15"
+  },
+  "P_in": {
+   "decimal": "3.0e6",
+   "double": "3000000.0"
+  },
+  "P_out": {
+   "decimal": "7.5e4",
+   "double": "75000.0"
+  },
+  "eta": {
+   "decimal": "0.85",
+   "double": "0.85"
+  },
+  "n_H2O": {
+   "decimal": "100",
+   "double": "100.0"
+  },
+  "T_ref": {
+   "decimal": "298.15",
+   "double": "298.15"
+  },
+  "P_ref": {
+   "decimal": "1.0e5",
+   "double": "100000.0"
+  },
+  "c_ref": {
+   "decimal": "2.0e3",
+   "double": "2000.0"
+  },
+  "delta_T_ref": {
+   "decimal": "100",
+   "double": "100.0"
+  }
+ },
+ "M": "0.018015268",
+ "mdot": "1.8015268",
+ "shift": {
+  "h_ig_native_ref_molar": "45902.570301197764945805295251989035535615935056479",
+  "s_ig_native_ref_molar": "125.52940645701386131857440539272850548144788019442",
+  "Delta_h_molar": "-45902.570301197764945805295251989035535615935056479",
+  "Delta_s_molar": "-125.52940645701386131857440539272850548144788019442"
+ },
+ "inlet": {
+  "T": "623.1499999999999772626324556767940521240234375",
+  "P": "3000000.0",
+  "rho": "11.042844474783101349105504641993740651347470679989",
+  "h_native_molar": "56136.716834826810097702271321023447182987452467389",
+  "s_native_molar": "121.51178938331152057464112193020860185001875036963",
+  "h_mass_elemental": "568081.83667481633644844895280128009460483837436721",
+  "cp_mass": "2355.8663402588004562058732556260553268073990296403",
+  "dT_dh_mass": "0.00042447229832663018375919941940346999630807830988983",
+  "T_sat_at_P_in": "507.00310667221540137002303137294876081428684783866",
+  "superheat": "116.14689332778457589260942430384529130973658966134",
+  "signature": [
+   "VAPOR"
+  ]
+ },
+ "saturation_at_P_out": {
+  "T": "364.90799888540881146417362142275773099494916869007",
+  "rho_L": "964.1079409189367085563031568405875899354347568033",
+  "rho_V": "0.45106565897311996799099428718543124133115537065001",
+  "h_L": "6925.7434906621310672301670560416787302603673113203",
+  "h_V": "47963.601299710124458125494330427608520717785005378",
+  "s_L": "21.85564894644155138808108659803194631714876545228",
+  "s_V": "134.31648273028802168131330158455449064353134076675",
+  "v_L": "0.000018685945043486312503011562096648792917285015686895",
+  "v_V": "0.039939347280422362929908943435395461421711547058761"
+ },
+ "isen": {
+  "P": "75000.0",
+  "T": "364.90799888540881146417362142275773099494916869007",
+  "beta_VAPOR": "0.886140864191105365614423651836388314113077615071",
+  "beta_LIQUID": "0.113859135808894634385576348163611685886922384929",
+  "h_native_molar": "43291.066274123621768735289638591144460965246014143",
+  "h_mass_elemental": "-144960.59825888480687992016623887532922911216432285",
+  "dh_mass_dP_at_S": "1.9646677074055501358995979160562069412984538505097",
+  "v_mass": "1.9646677074055501358995973649514024760500254647352",
+  "dh_mass_ds_mass_at_P": "364.90799888540881146417362142275773099494916869007",
+  "dT_dh": "0",
+  "signature_closed": [
+   "VAPOR",
+   "LIQUID"
+  ],
+  "reopen_start": {
+   "P_O": "3000000.0",
+   "T": "623.1499999999999772626324556767940521240234375",
+   "signature_opening": [
+    "VAPOR"
+   ]
+  }
+ },
+ "outlet": {
+  "P": "75000.0",
+  "T": "364.90799888540881146417362142275773099494916869007",
+  "beta_VAPOR": "0.93309379221847059402312979695019315528047163048354",
+  "beta_LIQUID": "0.066906207781529405976870203049806844719528369516462",
+  "h_native_molar": "45217.913858229100303311077266590625410214952123539",
+  "h_mass_elemental": "-38004.233018829619547942222419250722520529971185566",
+  "signature": [
+   "VAPOR",
+   "LIQUID"
+  ]
+ },
+ "W": "-1091880.297659770979439119405443282177277250034385",
+ "delta_h_mass": "-606086.06969364595599639117522053081712536834555278",
+ "E_turbine": "1812491.017659770979439119405443282177277250034385",
+ "tau_E_turbine": "0.01813491017659770979439119405443282177277250034385",
+ "mutations": {
+  "W_eta_wrong_side": "-1511253.0071415516075920657170521938139401862732937"
+ },
+ "claims": [
+  "the coefficient file's SHA-256 equals the recorded one",
+  "8 n0 and 5 gamma0",
+  "51 power terms (7 with c = 0)",
+  "power terms 1-7 carry no exponential, 8-51 do",
+  "3 Gaussian terms",
+  "2 non-analytic terms",
+  "molar R = R_s * M rounds to 8.314371357587 J/(mol K)",
+  "the coefficient file's SHA-256 is recorded",
+  "the pair at 3000000.0 Pa is a liquid and a vapour, both mechanically stable",
+  "equal p and g at T_sigma(3000000.0 Pa)",
+  "the inlet root lies on the vapour branch",
+  "the inlet is at least 50 K above T_sigma(P_in) (Q6)",
+  "the isentrope at P_in is superheated: opening {VAPOR}",
+  "the pair at 75000.0 Pa is a liquid and a vapour, both mechanically stable",
+  "equal p and g at T_sigma(75000.0 Pa)",
+  "(dh/dP)_s = v at the isentropic point",
+  "isen.x: 50 and 60 digits agree",
+  "isen.h: 50 and 60 digits agree",
+  "outlet.x: 50 and 60 digits agree",
+  "outlet.h: 50 and 60 digits agree",
+  "W: 50 and 60 digits agree",
+  "isen quality in [0.85, 0.95] (Q6)",
+  "outlet quality in [0.85, 0.95] (Q6)",
+  "the actual outlet is drier than the isentropic one",
+  "W < 0 (turbine) and P_out >= 10 kPa (Q6)",
+  "the three registered h differ pairwise by more than 1e6 h tolerances",
+  "beta_isen, beta_out: 1e6 apart",
+  "h, W tolerances < tau_E",
+  "eta on the wrong side fails W"
+ ]
+}
