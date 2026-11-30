@@ -38,17 +38,26 @@ from __future__ import annotations
 import math
 import struct
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compiled import EvaluationContext
-from openflowsheet.material.point_solve import PointSolveError, Sample, solve_temperature
+from openflowsheet.material.point_eval import (
+    Partials,
+    evaluate_state,
+    one_phase_sensitivities,
+    one_phase_temperature,
+    output_partials,
+    spec_target,
+)
+from openflowsheet.material.point_solve import PointSolveError
 from openflowsheet.material.scales import EnergyScales
-from openflowsheet.material.state import EvaluationState
-from openflowsheet.methods.convention import shift_derivatives, shift_flow
+from openflowsheet.phase.fixed_set import solve_fixed_set
+from openflowsheet.phase.flash import flash
+from openflowsheet.phase.labels import candidates_of, label
+from openflowsheet.phase.types import EquilibriumResult, FlashBasis, FlashError, FlashRefusedError
 from openflowsheet.registry.tokens import Coded
-from openflowsheet.thermo import PropertyRequest
 
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider, Delegate
@@ -82,7 +91,7 @@ SPECS: Final[Mapping[frozenset[str], str]] = {
 }
 #: Mixture outputs and per-phase outputs (per-phase `h`, `s` are Ḣ/n, Ṡ/n on the convention).
 MIXTURE_OUTPUTS: Final = ("T", "enthalpy_flow", "entropy_flow")
-PHASE_OUTPUTS: Final = ("h", "s", "v", "Z", "cp")
+PHASE_OUTPUTS: Final = ("h", "s", "v", "Z", "cp", "n")
 #: The work order that builds what this one refuses.
 DISCOVERY_FOUNDATION: Final = "F5-WO1"
 FACE_FOUNDATION: Final = "F4-WO4"
@@ -108,9 +117,11 @@ class StateInputs:
 
 @dataclass(frozen=True, slots=True)
 class PhasePolicy:
-    """Candidate phases and the mode (note §2.3.9); SL-08 takes one candidate, `fixed`."""
+    """Candidate phases and the mode (note §2.3.9): one candidate, `fixed` (SL-08), or the
+    method's candidates, `"method"`, `equilibrium` (SL-10: discovered at openings by
+    `phase.flash`, ADR 0064 D4)."""
 
-    candidates: tuple[str, ...]
+    candidates: tuple[str, ...] | Literal["method"]
     mode: Literal["equilibrium", "fixed", "frozen_from_inlet"] = "fixed"
 
 
@@ -182,10 +193,8 @@ class _Point:
     outputs: tuple[str, ...]
     masses: tuple[float, ...]
     key_prefix: tuple[Any, ...]
-
-
-#: (value, ∂T, ∂P, ∂n_c...) of one function of (T, P, n) at the evaluated state.
-type _Partials = tuple[float, float, float, tuple[float, ...]]
+    #: A `candidates: "method"` point's candidate families in canonical order; else empty.
+    candidates: tuple[str, ...] = ()
 
 
 def _bits(values: Sequence[float]) -> bytes:
@@ -203,6 +212,7 @@ class MaterialModel:
         self._scales = scales
         self._points: dict[str, _Point] = {}
         self._cache: dict[str, tuple[tuple[Any, ...], PointEvaluation]] = {}
+        self._signatures: dict[str, tuple[str, ...]] = {}
 
     # -- registration ---------------------------------------------------------------------------
 
@@ -237,22 +247,37 @@ class MaterialModel:
             raise _refusal(f"state_point_formulation:{formulation}", FACE_FOUNDATION)
         description = provider.describe_method()
         phase_models = {model.phase for model in description.phase_models}
-        if phases.mode != "fixed" or len(phases.candidates) != 1:
+        discovered = phases.candidates == "method"
+        if discovered:
+            if phases.mode != "equilibrium":
+                raise ValueError(f'{point_id}: candidates "method" take the mode equilibrium')
+            try:
+                families = tuple(p.family for p in candidates_of(provider))
+            except FlashRefusedError as error:
+                raise StatePointRefusedError(error.coded) from error
+        elif phases.mode != "fixed" or len(phases.candidates) != 1:
             raise _refusal("state_point_phases:discovery", DISCOVERY_FOUNDATION)
-        (phase,) = phases.candidates
-        if phase not in phase_models:
-            raise ValueError(f"{point_id}: {composition.method} has no {phase} phase model")
-        requested = tuple(outputs.mixture) + tuple(f"{phase}.{i}" for i in outputs.per_phase)
+        else:
+            families = tuple(phases.candidates)
+            if families[0] not in phase_models:
+                raise ValueError(
+                    f"{point_id}: {composition.method} has no {families[0]} phase model"
+                )
+        phase = "" if discovered else families[0]
+        requested = tuple(outputs.mixture) + tuple(
+            f"{family}.{i}" for family in families for i in outputs.per_phase
+        )
         unknown = [o for o in outputs.mixture if o not in MIXTURE_OUTPUTS] + [
             i for i in outputs.per_phase if i not in PHASE_OUTPUTS
         ]
         if unknown:
             raise ValueError(f"{point_id}: unknown outputs {unknown}")
         provided = provider.describe().properties
-        for item in sorted(_items(requested, phase) | ({"s"} if form == "PS" else set())):
+        items = set().union(*(_items(requested, family) for family in families))
+        for item in sorted(items | ({"s"} if form == "PS" else set())):
             if item not in provided:
                 raise _refusal(f"property:{item}:{composition.method}", FACE_FOUNDATION)
-        if form == "PS" or "s" in _items(requested, phase):
+        if form == "PS" or "s" in items:
             self._entropy_admitted(composition, components)
         capabilities = provider.describe()
         identity = (
@@ -271,7 +296,8 @@ class MaterialModel:
             phase,
             requested,
             self._masses(composition),
-            (identity, spec, (phase,)),
+            (identity, spec, ("method", *families) if discovered else (phase,)),
+            families if discovered else (),
         )
         self._points[point_id] = point
         block = self._block_id(composition)
@@ -336,13 +362,142 @@ class MaterialModel:
         """The point at `inputs` (its amounts, then its two spec values), through the exact
         cache. Raises `DomainError` when the method or the solve refuses."""
         point = self._points[point_id]
-        key = (*point.key_prefix, _bits(inputs))
+        signature = self._signatures.get(point_id)
+        if point.candidates and signature is None:
+            raise DomainError(f'{point_id}: not opened (a candidates "method" point opens first)')
+        key = (
+            (*point.key_prefix, _bits(inputs))
+            if signature is None
+            else (*point.key_prefix, signature, _bits(inputs))
+        )
         cached = self._cache.get(point_id)
         if cached is not None and cached[0] == key:
             return cached[1]
-        evaluation = self._evaluate(point, tuple(inputs))
+        evaluation = (
+            self._evaluate(point, tuple(inputs))
+            if signature is None
+            else self._evaluate_open(point, signature, tuple(inputs))
+        )
         self._cache[point_id] = (key, evaluation)
         return evaluation
+
+    # -- openings (ADR 0064 D4) -------------------------------------------------------------------
+
+    def open(self, point_id: str, inputs: Sequence[float]) -> EquilibriumResult:
+        """D4: the unrestricted flash (`phase.flash`) of a `candidates: "method"` point at
+        `inputs`; its signature is the point's active set until the next opening. Raises
+        `DomainError` when the flash cannot be evaluated there, `StatePointRefusedError` for a
+        construct it does not build (`flash:multicomponent`)."""
+        point = self._points[point_id]
+        if not point.candidates:
+            raise ValueError(f'{point_id} declares its phase; only candidates "method" open')
+        provider = point.composition.provider
+        context = EvaluationContext(point.composition.method, provider.describe().data_sha256)
+        try:
+            result = flash(
+                tuple(inputs), point.spec, "method", provider, FlashBasis(point.masses), context
+            )
+        except FlashRefusedError as error:
+            raise StatePointRefusedError(error.coded) from error
+        except FlashError as error:
+            raise DomainError(f"{point_id}: {error}") from error
+        self._signatures[point_id] = tuple(phase.family for phase in result.signature)
+        self._cache.pop(point_id, None)
+        return result
+
+    def signature(self, point_id: str) -> tuple[str, ...] | None:
+        """The opened point's active families in canonical order (`None` before an opening or
+        for a declared-phase point)."""
+        return self._signatures.get(point_id)
+
+    def _evaluate_open(
+        self, point: _Point, signature: tuple[str, ...], inputs: tuple[float, ...]
+    ) -> PointEvaluation:
+        """An opened point at its signature: π = 1 is the declared-phase evaluation at the active
+        phase (one float path, D-S3), π = 2 `phase.fixed_set`'s C = 1 reduction. Per-phase
+        outputs of an inactive candidate are +0.0 with a +0.0 row (Q5.R7)."""
+        if len(signature) == 2:
+            return self._evaluate_two_phase(point, signature, inputs)
+        (family,) = signature
+        inactive = tuple(f"{c}." for c in point.candidates if c != family)
+        shown = tuple(o for o in point.outputs if not o.startswith(inactive))
+        found = self._evaluate(replace(point, phase=family, outputs=shown), inputs)
+        by_name = dict(zip(shown, zip(found.values, found.jacobian, strict=True), strict=True))
+        zero = (0.0, tuple(0.0 for _ in inputs))
+        values, rows = zip(*(by_name.get(o, zero) for o in point.outputs), strict=True)
+        return PointEvaluation(
+            tuple(values),
+            tuple(rows),
+            found.temperature,
+            found.iterations,
+            found.residual,
+            found.scaled_residual,
+        )
+
+    def _evaluate_two_phase(
+        self, point: _Point, signature: tuple[str, ...], inputs: tuple[float, ...]
+    ) -> PointEvaluation:
+        provider = point.composition.provider
+        count = len(point.masses)
+        n = inputs[:count]
+        pressure = dict(zip((name for name, _ in point.spec), inputs[count:], strict=True))["P"]
+        context = EvaluationContext(point.composition.method, provider.describe().data_sha256)
+        support = [c for c in range(count) if n[c] > 0.0]
+        if len(support) != 1:
+            raise DomainError(f"{point.point_id}: two phases need one component with n > 0")
+        (index,) = support
+        active = tuple(label(family) for family in signature)
+        try:
+            solution = solve_fixed_set(provider, active, inputs, point.spec, point.masses, context)
+        except FlashError as error:
+            raise DomainError(f"{point.point_id}: {error}") from error
+        temperature = solution.temperature
+        is_p = tuple(False for _ in n) + tuple(name == "P" for name, _ in point.spec)
+        width = len(inputs)
+        sums: dict[str, list[float]] = {}
+        values: dict[str, tuple[float, tuple[float, ...]]] = {
+            "T": (temperature, solution.temperature_row)
+        }
+        for family, amount, amount_row in zip(
+            signature, solution.amounts, solution.amount_rows, strict=True
+        ):
+            own = tuple(amount if c == index else 0.0 for c in range(count))
+            items = sorted({"h"} | _items(point.outputs, "") | _items(point.outputs, family))
+            found = evaluate_state(
+                provider, family, own, temperature, pressure, tuple(items), context
+            )
+            if isinstance(found, str):
+                raise DomainError(f"{point.point_id}: {family} at saturation: {found}")
+            for output in point.outputs:
+                if output in ("enthalpy_flow", "entropy_flow") or output.startswith(f"{family}."):
+                    y, y_t, y_p, y_n = output_partials(
+                        provider, output, family, found, own, temperature
+                    )
+                    row = [
+                        y_n[index] * amount_row[j]
+                        + y_t * solution.temperature_row[j]
+                        + (y_p if is_p[j] else 0.0)
+                        for j in range(width)
+                    ]
+                    if "." in output:
+                        values[output] = (y, tuple(row))
+                    else:
+                        total = sums.setdefault(output, [0.0] * (width + 1))
+                        total[0] += y
+                        for j in range(width):
+                            total[j + 1] += row[j]
+        for output, total in sums.items():
+            values[output] = (total[0], tuple(total[1:]))
+        zero = (0.0, tuple(0.0 for _ in inputs))
+        found_values, rows = zip(*(values.get(o, zero) for o in point.outputs), strict=True)
+        mass = 0.0
+        for amount, molar_mass in zip(n, point.masses, strict=True):
+            mass += molar_mass * amount
+        row_scale = mass * self.point_scales(point.point_id).row
+        scaled = solution.residual / row_scale if row_scale > 0.0 else math.inf
+        return PointEvaluation(
+            tuple(found_values), tuple(rows), temperature, 0, solution.residual, scaled
+        )
 
     def _evaluate(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
         provider = point.composition.provider
@@ -360,26 +515,13 @@ class MaterialModel:
             temperature, iterations, residual, scaled = spec["T"], 0, 0.0, 0.0
         else:
             name = "h" if point.form == "PH" else "s"
-            target, _ = _target(kinds[name], spec[name], n, point.masses, mass)
+            target, _ = spec_target(kinds[name], spec[name], n, point.masses, mass)
             row_scale = mass * self.point_scales(point.point_id).row
 
-            def residual_at(t: float) -> Sample | str:
-                found = _state(provider, point.phase, n, t, pressure, (name,), context)
-                if isinstance(found, str):
-                    return found
-                value, d_t, _, _ = _extensive(provider, name, found, n)
-                return Sample(value - target, d_t)
-
-            box = provider.describe().domain["T"]
-            seed = (
-                box[1]
-                if point.phase == "VAPOR"
-                else box[0]
-                if point.phase == "LIQUID"
-                else (0.5 * (box[0] + box[1]))
-            )
             try:
-                solved = solve_temperature(residual_at, seed, box)
+                solved = one_phase_temperature(
+                    provider, point.phase, n, name, target, pressure, context
+                )
             except PointSolveError as error:
                 raise DomainError(f"{point.point_id}: {error}") from error
             temperature, iterations = solved.temperature, solved.iterations
@@ -388,17 +530,23 @@ class MaterialModel:
         items = sorted(
             {"h"} | ({"s"} if point.form == "PS" else set()) | _items(point.outputs, point.phase)
         )
-        found = _state(provider, point.phase, n, temperature, pressure, tuple(items), context)
+        found = evaluate_state(
+            provider, point.phase, n, temperature, pressure, tuple(items), context
+        )
         if isinstance(found, str):
             raise DomainError(f"{point.point_id}: {found}")
         partials = [
-            _output(provider, output, point.phase, found, n, temperature)
+            output_partials(provider, output, point.phase, found, n, temperature)
             for output in point.outputs
         ]
-        d_t = _sensitivities(point, provider, found, n, spec, kinds, mass)
+        d_t = one_phase_sensitivities(point.form, provider, found, n, spec, kinds, point.masses)
         values = tuple(p[0] for p in partials)
         rows = tuple(_total(p, d_t, point.spec) for p in partials)
         return PointEvaluation(values, rows, temperature, iterations, residual, scaled)
+
+    def _open_families(self, point: _Point) -> tuple[str, ...]:
+        """An opened point's active families, else its candidates (empty when declared)."""
+        return self._signatures.get(point.point_id, point.candidates)
 
     def entries_read(self, point_id: str) -> tuple[EntryRead, ...]:
         """D7 / ADR 0067 D6: the record entries the point reads (module docstring)."""
@@ -409,7 +557,7 @@ class MaterialModel:
             return ()
         support: set[str] = set()
         for model in composition.provider.describe_method().phase_models:
-            if model.phase == point.phase:
+            if model.phase == point.phase or model.phase in self._open_families(point):
                 support.update(model.support)
         found: list[EntryRead] = []
         for component, sha in self._lock.components(composition.substream):
@@ -502,131 +650,20 @@ def _delegate(composition: Composition) -> Delegate:
 
 
 def _items(outputs: tuple[str, ...], phase: str) -> set[str]:
+    """The provider items `outputs` read at `phase` (a phase's amount `n` reads none)."""
     items: set[str] = set()
     for output in outputs:
         if output == "enthalpy_flow":
             items.add("h")
         elif output == "entropy_flow":
             items.add("s")
-        elif output.startswith(f"{phase}."):
+        elif output.startswith(f"{phase}.") and output != f"{phase}.n":
             items.add(output.split(".", 1)[1])
     return items
 
 
-def _state(
-    provider: ComposedProvider,
-    phase: str,
-    n: tuple[float, ...],
-    temperature: float,
-    pressure: float,
-    items: tuple[str, ...],
-    context: EvaluationContext,
-) -> Any:
-    """The provider's result with T, P and n derivatives, or its refusal message."""
-    components = provider.describe().components
-    derivatives = ("T", "P", *(f"n_{c}" for c in components))
-    result = provider.evaluate_phase(
-        PropertyRequest(EvaluationState(n, temperature, pressure), phase, items, derivatives),  # type: ignore[arg-type]
-        context,
-    )
-    if result.status != "ok":
-        return result.message or str(result.status)
-    return result
-
-
-def _extensive(
-    provider: ComposedProvider, item: str, result: Any, n: tuple[float, ...]
-) -> _Partials:
-    """Ḣ (`h`) or Ṡ (`s`) of amounts n on the convention, with its partials (D4)."""
-    description = provider.describe_method()
-    shifts = description.shifts if item == "h" else description.entropy_shifts
-    components = provider.describe().components
-    deltas = {c: shifts.get(c, 0.0) for c in components}
-    total = 0.0
-    for amount in n:
-        total += amount
-    value = shift_flow(total * result.values[item], n, [deltas[c] for c in components])
-    d = result.derivatives[item]
-    native = {"T": total * d["T"], "P": total * d["P"]}
-    native |= {f"n_{c}": result.values[item] + total * d[f"n_{c}"] for c in components}
-    shifted = shift_derivatives(native, deltas)
-    return value, shifted["T"], shifted["P"], tuple(shifted[f"n_{c}"] for c in components)
-
-
-def _output(
-    provider: ComposedProvider,
-    output: str,
-    phase: str,
-    result: Any,
-    n: tuple[float, ...],
-    temperature: float,
-) -> _Partials:
-    zeros = tuple(0.0 for _ in n)
-    if output == "T":
-        return temperature, 1.0, 0.0, zeros
-    if output in ("enthalpy_flow", "entropy_flow"):
-        return _extensive(provider, "h" if output == "enthalpy_flow" else "s", result, n)
-    item = output.split(".", 1)[1]
-    if item in ("h", "s"):
-        value, d_t, d_p, d_n = _extensive(provider, item, result, n)
-        total = 0.0
-        for amount in n:
-            total += amount
-        return (
-            value / total,
-            d_t / total,
-            d_p / total,
-            tuple((d - value / total) / total for d in d_n),
-        )
-    d = result.derivatives[item]
-    return (
-        result.values[item],
-        d["T"],
-        d["P"],
-        tuple(d[f"n_{c}"] for c in provider.describe().components),
-    )
-
-
-def _target(
-    kind: str, value: float, n: tuple[float, ...], masses: tuple[float, ...], mass: float
-) -> tuple[float, tuple[float, ...]]:
-    """The spec row's target (ṁĥ, n_tot ĥ_m or the extensive value) and its partials in n."""
-    if kind in ("specific_enthalpy", "specific_entropy"):
-        return mass * value, tuple(m * value for m in masses)
-    if kind in ("molar_enthalpy", "molar_entropy"):
-        total = 0.0
-        for amount in n:
-            total += amount
-        return total * value, tuple(value for _ in n)
-    return value, tuple(0.0 for _ in n)
-
-
-def _sensitivities(
-    point: _Point,
-    provider: ComposedProvider,
-    result: Any,
-    n: tuple[float, ...],
-    spec: Mapping[str, float],
-    kinds: Mapping[str, str],
-    mass: float,
-) -> tuple[tuple[float, ...], float, float]:
-    """dT/dn_c, dT/d(spec value), dT/dP at the converged point (IFT); TP: 0, 1 (for T), 0."""
-    if point.form == "TP":
-        return tuple(0.0 for _ in n), 1.0, 0.0
-    name = "h" if point.form == "PH" else "s"
-    _, f_t, f_p, f_n = _extensive(provider, name, result, n)
-    _, target_n = _target(kinds[name], spec[name], n, point.masses, mass)
-    kind = kinds[name]
-    d_value = mass if kind.startswith("specific") else sum(n) if kind.startswith("molar") else 1.0
-    return (
-        tuple((t - f) / f_t for t, f in zip(target_n, f_n, strict=True)),
-        d_value / f_t,
-        -f_p / f_t,
-    )
-
-
 def _total(
-    partials: _Partials,
+    partials: Partials,
     sensitivities: tuple[tuple[float, ...], float, float],
     spec: tuple[tuple[str, str], tuple[str, str]],
 ) -> tuple[float, ...]:
