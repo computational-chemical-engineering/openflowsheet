@@ -20621,3 +20621,30 @@ on wp/F5 after the merge of wp/F4).
 as `capability_missing(<unit>, <method>, <clause>)` with `params.side`; `AdmissionPair` gains no member; a side set
 other than the manifest's is `invalid_request`; a unit without `sides` sent with `{"main": ...}` reports the pair
 form's document bitwise (E-F6-3). c_16 decomposes onto F4's c_15 (R-1072's merge-order rule).
+
+---
+
+## R-1080: T05b §6.6's third v2 root `F6-compiled-v1` (2026-11-30)
+
+| | |
+| --- | --- |
+| Date | 2026-11-30 |
+| Decided by | orchestrator (LINE07 slice SL-18a, rulings S18a-5 and S18a-Q1; brief `docs/briefs/LINE07-SL-18a2.md`), build lane; to the SL-20 review |
+| Normative text | `docs/derivations/T05b-limitations-spec.md` §6.6 (Amendment D1, its register table and the erratum of 2026-11-30); ADR 0064 D3 (`F5-phase-contract-v3`); ADR 0063 D6 (`energy_check`); R-560's rule "a new root takes a row in both" |
+| Evidence | §6.6's row and B06's `V2_SOURCES` row (a35fcf7e, `tests/test_t05b_literal.py`: B06 13 + FB-04 13 passed); FB-04 through `application/v2_compiled_run.py` under `F6-compiled-v1` with the `std.*` descriptors registered (wp/F6 531e71f8): `VERIFIED`, worst \|r\|/tol 1.819e-3 (`residual.turbine.tie_isen_s`), energy residual -1.455e-11 W vs tau_E 1.813491e-2 W; `docs/F6_DECISIONS.md` S18a-5 to S18a-8 |
+| Affected packages | F6; T05b (B06), F5 (the contract v3) |
+
+**Decision.** `F6-compiled-v1` (`F6_COMPILED_V1` in `src/openflowsheet/application/v2_compiled_run.py`) is a v2 root
+in the sense of R-560: it spells `phase_contract`, so it is a row of §6.6's table and of B06's `V2_SOURCES`, constructed
+once in its listed source under its listed id. Its contract is `F5-phase-contract-v3`, not `T05b-phase-contract-v2`:
+D1's sentence that every root takes v2 is corrected by erratum to "with the phase contract its row names" (`T05b-v2`
+and `s01-default-v1`: v2; `F6-compiled-v1`: v3), and each `V2_SOURCES` row pins its own contract (S18a-7). It is not in
+`APPLICATION_POLICIES` or `REGISTERED_POLICY_IDS`: the public route is SL-18b's.
+
+**Rejected alternatives, and why.**
+- *Building it as `replace(T05B_V2, ...)`:* it would pass `phase_contract` to a `replace`, which R-560 forbids, and
+  evade B06's keyword scan instead of registering the root.
+- *Keeping the policy test-local (`F6-S3-fb04`):* retired by S18a-6; the route's module holds its root, as
+  `s01-default-v1`'s does.
+
+**Watch for.** A further contract-v3 root takes its own row, register entry and `V2_SOURCES` row in one commit.

@@ -637,3 +637,59 @@ PYTHONPATH=src:.:scripts`; logs `~/.cache/line07/sl18a-battery.log`, `sl18a-f456
 - Not met: acceptance 1 (the three `std.*` descriptors resolvable from the built registry) is held on
   `wp/F6-sl18a-std` by S18a-Q1.
 
+
+## F6-SL18a2 (wp/F4 merged with F4-WO2-6a; `std.json` lands), 2026-11-30 (base df6be293)
+
+Brief `docs/briefs/LINE07-SL-18a2.md` (main). Ruling S18a-Q1 (orchestrator, ADR 0060 D5 and ADR 0062 D7): the four
+composed methods provide `conn:mat-v1`, nothing else new; on wp/F4 as DECISION F4-WO2-6a (cf1adbfb,
+`docs/F4_DECISIONS.md`). On wp/F6: d2cf7091 (merge of wp/F4), 531e71f8 (cherry-pick of 10155a56 with the regenerated
+tables and the pins), then this log, R-1080 and the T05b erratum (S18a-8). Local branch `wp/F6-sl18a-std` deleted.
+
+- **Merge d2cf7091.** Conflicts only in `tables.sha256` and `builtin-sha256.txt`; resolved by `registry_builtin.py
+  --write` (81 descriptors in 7 tables): `methods` `1e2c7c72…` -> `3eb3a45d4e66a3b83a401b834077794064b3c6f5fef33b629ab755fc5475961f`,
+  the other six lines unchanged; `registry_sha256` `b9f860fa…` -> `60d38531617eb9353be098e00f9471b700915275d7aabe1c955203dbc5bc01a2`.
+  `methods.json` against df6be293: only the four `"conn:mat-v1"` lines. `t07_schema_fixtures.py`: all same.
+- **Cherry-pick 531e71f8.** `registry_builtin --write`: 84 descriptors in 8 tables, `registry_sha256` `60d38531…` ->
+  `211709c395d99ec06662ae5d1c0351bc867eea3ead0304db4b92cbc15c879126`; `tables.sha256` gains `std ec3d92cf…` (the held
+  commit's, so `std.json`'s bytes are 10155a56's), no other line moves. Coverage matrix `2f91f22f…` ->
+  `f7c1b159f3dafee3ed6a6ad74028328d538ed1d16ddec26265c7cbcefe22a10a`: **33 triples, 12 admitted** (`std.feed`,
+  `std.sink`, `std.turbine` × the four composed methods, on `mat-v1`), **21 refused**, every one
+  `capability_missing(<std unit>, <legacy method>, conn:mat-v1)` at D5 step 1: the seven legacy methods provide
+  `conn:nTP-v1` (D6) and not `conn:mat-v1`, and the std units name `conn:mat-v1` only. Each refusal follows from the
+  declarations.
+- **Pins updated by reading** (no assertion loosened; each gains the std part): `test_f1_builtin_identity` (table set
+  and the two `prevalidated` sets gain `std`); `test_f1_legacy_builtins` ("84 descriptors in 8 tables"; the process
+  registry's `std.*` part named beside the composed one, the legacy part still equal to the legacy build);
+  `test_f1_discovery` (the std units declare `factory: null`, so `factory_unavailable`, as `syn001.cascade`);
+  `tests/f6/test_binding` (`v2_units` gains the three); `tests/f6/test_admission_sides` (verdict rows: the probe part
+  keeps its `2 * methods` on `nTP-v1`; the std part is `3 * methods` on `mat-v1`; total their sum). S18a's
+  `test_structure_v2` closure failure did not recur (it passed at 531e71f8).
+- **Observation (for the reviewer), the 120 refusal reasons.** Over the built-in 31 legacy units × 11 methods × 5
+  definitions (1705, as at df6be293): admitted 54 before and after, no verdict flips, no row with a legacy method
+  moves. 120 rows move their refusal parameter: (legacy unit, composed method, `mat-v1`) was refused at D5 step 1
+  `conn:mat-v1` and is now refused at step 2 `conn:nTP-v1` (the unit's own clause), exactly what F4-WO2-6a implies
+  through D5's step order. These pairs are F4's, unreleased; no fixture or served byte holds them (F0 and the surface
+  suites unchanged). Measured on wp/F4 (c4b42cb6 -> cf1adbfb) and on wp/F6 (df6be293 -> 531e71f8): same 120.
+- **DECISION S18a-8. The T05b D1 erratum and R-1080.** §6.6's D1 sentence read "with `phase_contract =
+  "T05b-phase-contract-v2"`" for every root; it now reads "with the phase contract its row names" (`T05b-v2`,
+  `s01-default-v1`: v2; `F6-compiled-v1`: `F5-phase-contract-v3`), with an erratum note. `## R-1080` registers the root
+  (R-560's rule: spec row, register entry, `V2_SOURCES` row). To the SL-20 review.
+- **Fix 3b465adc (as F4-FR2).** `tests/test_s19_w5_gate.py::test_s2_the_real_chain_passes_a_comment_edited_tier_3_step`
+  failed at 531e71f8 ("held None" for the three `std:unit_model:std.*` rows): `w5_identity.measure_facts` holds
+  `STD_TABLE` beside `UNITS_TABLE` (same `getattr` pattern). After: 63 passed; `w5_identity.py sets --check` PASS
+  (|R| 83, |F| 42, tiers 41/28/13/1, T-2a 27 unit hashes). No registry byte moves.
+
+Gates on wp/F6 (2026-11-30, at 531e71f8 plus the fix; `PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`; logs
+`~/.cache/line07/sl18a2-f6.log`, scratch pytest log in the session):
+- FB-04 through `run_v2_compiled` under `F6-compiled-v1`, the `std.*` descriptors registered and admitted by
+  `units_v2.binding.admit`: `VERIFIED`, CONVERGED; worst |r|/tol 1.819e-3 (`residual.turbine.tie_isen_s`, |r|
+  1.819e-12); energy residual -1.455e-11 W vs tau_E 1.813491e-2 W; recomposed floats bitwise 11; E-F4-5 tolerances
+  moved by rounding 4, worst 5.454e-15 relative. SL-18a's numbers to the printed digit.
+- E-F6-3: 1870 pair-form documents equal the per-side form's bitwise (34 units × 11 methods × 5 definitions; 66
+  admitted = A10's 54 + the 12 std triples); its 1705 legacy-unit rows as at df6be293 but for the 120 refusal
+  parameters above (no admission moves). Single-side verdicts: builtin 1870, probed 2625 equal D5's.
+- `registry_builtin --check` clean (84 in 8, `211709c3…`); `coverage_matrix --check` clean (33, 12 admitted, 21 refused).
+- Surface suites + `test_x06_mcp_http` + `test_t05b_literal` + `tests/f4 tests/f5 tests/f6` + `test_f1_*` +
+  `test_s19_w5_gate`: 3170 passed, 28 skipped, 1 failed (the W5 S2 test, fixed by 3b465adc; that file then 63
+  passed). Served digest D_16 `046edf69…` unchanged (`test_t08_w2_surface_digest` in the run). F0 PASS (M1 50/50, M2
+  to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). ruff, ruff format clean (src, scripts, tests).
