@@ -727,3 +727,21 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   surface digest, t05b 58 passed; tree clean.
 - Decisions A10-1..7 in `docs/F6_DECISIONS.md`; A10-1 (the `sides` wrapper member) and A10-3 (one pair per evaluated
   side) to the SL-20 review. A10-6 (`list_capabilities` part), A10-7 (`check_admission.md` text) to WT.
+
+## 2026-11-30 SL-18a: acceptance 1 NOT MET (stop S18a-Q1), 2 and 3 met; ruled; SL-18a2 next
+
+- wp/F6 f29415ce, acf63f3b, a35fcf7e, df6be293 (opus-engineer, about 223k tokens, over budget): std descriptors as
+  module constants (S18a-1 status `implemented`, stability `preview`; S18a-2 ADR 0060 D3 `self_sha256`); WO1-4's v2
+  payload check beside `descriptor_problem` (S18a-4); registered policy `F6-compiled-v1` (S18a-5..7; `F6-S3-fb04`
+  retired). FB-04 VERIFIED under it, worst |r|/tol 1.819e-3, energy -1.455e-11 W, bitwise equal to SL-17b; surface +
+  x06 + t05b + F1 2731 passed; tests/f6 180; F0 9/9; served digest D_16. Held: `std.json` on local
+  `wp/F6-sl18a-std` 10155a56 (registry b9f860fa -> b2f1e585, 84 descriptors, 8 tables; coverage 2f91f22f -> f156972f,
+  0 of 33 std triples admitted).
+- A miss recorded as a miss: acceptance 1 (std descriptors resolvable and admitted) not met at SL-18a.
+- **Ruling S18a-Q1 (orchestrator, by ADR text):** ADR 0060 D5 :197-200 "a method provides `conn:` tokens for every
+  definition it supports"; composed methods are written against `MaterialModel` (mat-v1, ADR 0062 D7); E-F6-16
+  requires std.turbine + composed.iapws95-v1 on mat-v1 to admit. -> the four composed methods provide `conn:mat-v1`
+  (erratum F4-WO2-6a on wp/F4); not `conn:nTP-v1` (would change legacy verdicts). Moves F4's unreleased registry and
+  descriptor hashes and FB-04's model_version; no released byte, no numerics. To the SL-20 review and the milestone card.
+- R-1080 allocated to the §6.6 root `F6-compiled-v1`; T05b §6.6 D1 sentence erratum (S18a-8). Next free R-1081.
+- Brief `docs/briefs/LINE07-SL-18a2.md` (Part 1 wp/F4, Part 2 wp/F6 merges wp/F4, Part 3 cherry-pick std.json).
