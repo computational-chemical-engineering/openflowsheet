@@ -1236,3 +1236,83 @@ SUMMARY slice_e2e FAIL 4/8
 - **S-8** is 12.5.3's five rows, built from FB-04's change set as `S8_PATHS` does (the test asserts the harness's table
   equals it), plus `get_stream_table` of S-2's job and `get_job`, `get_job_result`, `list_job_events` of it (no
   `internal_error`). Its five rows PASS at this head; its stream-table part fails only because S-2's job did not complete.
+
+## SL-19b (LINE07-SL-19b; base 3d4ff4b8)
+
+Commits: a65e109b (F-1), 7c9d81e0 (F-2), e219bbf5 (F-3), 23c5dbff (SL19b-2, L40), 740fca01 (F-1 follow-up:
+G3's structure pin), cd428d0c (SL19b-2 follow-up: two `message_entry` fixtures), this section.
+
+**Result.** `.claude/skills/line07/run.sh sl19b-e2e python scripts/slice_e2e.py --work <scratch>`: `SUMMARY slice_e2e
+PASS 8/8` (log `~/.cache/line07/sl19b-e2e.log`). S-2: beta |d| 4.06e-16, h 2.17e-10 J/kg, T 1.11e-13 K, W rel
+7.05e-16, energy -1.46e-11 <= tau_E 1.8135e-02: the SL-19 falsifier's numbers exactly. CI form (wheel of HEAD from a
+`git archive`, a fresh venv with `-c requirements.lock` and no pytest, the wheel `--no-deps`, run from outside the
+tree, `--only S-1,S-2,S-4,S-5,S-6,S-8`): six of six PASS, exit 0, the same S-2 numbers; its SUMMARY line reads `FAIL
+6/8` because SL19-9 prints FAIL for any subset (log `~/.cache/line07/sl19b-e2e-ci.log`). CI's step judges the exit
+status.
+
+**F-1 identity moves** (all from `resources.py`'s bytes, which `compile/structure_v2.COMPILER_MODULES` and the four
+composed methods' implementation sets in `registry/builtin/methods.json` hash; no float moved):
+
+| identity | old | new | registration |
+| --- | --- | --- | --- |
+| `compiler_sha256()` | 73fa6630a4a0a63216514cb373e51f6a336edcdd9fc5c70963678dc7fdabc0a8 | f55364df9230272022afd74d5d62f3545ac719e1f9432ccb8ad956ca108ae36e | none pins it (grep) |
+| built-in `registry_sha256` (E-F1-5) | 7a091ad368ca8074ba40b9d92c53f7f828098a3c77cfa209b13c71c9cbf175d5 | 644cebd9a5001ad7ddbdede0ba4d494653db8786a9368091230210b979eddcf2 | `scripts/registry_builtin.py --write`, `--check` clean |
+| self `composed.coolprop-heos-v1` | 305d8371360df0b3012b1b9eefe1a58ef1eafd9ddbf7365e3fa70becfb7097e9 | 880f9f1cdbdf853b22db7c1470934789bbe30c085919862a9d72aec0fad74b11 | none pins it |
+| self `composed.iapws95-v1` | 193e9da9ab6ace9e95f9d1c4c0445ad1629e55398d2328a98e9d630a166dbbe2 | 1b6c459e9248b3353560a218a95fdc7308a55d52375641e193de4af8f1f83e69 | none pins it |
+| self `composed.pr-c1-v1` | 10b351f580862d23f42f56c0b0df5aacd008f20328a325e8bf2add91605dc3d3 | 435cdaa9c78c6763c51366e6f5889aa94f7bcd84a345dfcb9e071ff814ca42a5 | none pins it |
+| self `composed.wilson-ig-v2` | 9eed6068580eec0352f2b3c878998254d02574a315a6a6625d968a92fedba9ab | 04f53154ff3a3a6cb7972b88febb27e5727d1c18e1ffb2fa1f278933f4acfaf3 | none pins it |
+| G17 `model_version` | FSR2-31a6aa2ba65f@ff4fc85e34377ccd2386105d2e9912080bc13c9413857468f28485884dff9a48 | FSR2-31a6aa2ba65f@1704b7a86291666c03bfaf087fbde3b6ac53b7411ff921956e56788862f75cad | none pins it |
+| G17 `structural_sha256` | 00eafb491360d6b51613f46ea1b63eeaefc8c621814f68619893ebb1996eeb4c | 17496c93b92eda2ed30069d89cf72c9327c6cc00d99f4d547f7b7e01eea64a2d | none pins it |
+| FB-04 `data_lock_sha256` (G3 fixture's run) | 93d71487d59c3395dd66d597012ac48e371d4878ddcb9f9be71847b41b5429e1 | aececa47518cca67fd17cc771c9b0698d2e818de11e5156f3ca04c00d0c33f5a | through `composed.iapws95-v1`'s `implementation_sha256`; no pin |
+| G3 structure without unit sources (`test_f8_v2_route.py`) | 064e7543d89c04b7cc692234582e806474d2a0634ac522875b54c093c009b181 | 46111eace8ad5672bf75cce04e3b8339d94a7dff2c24393e0309a8797aa5f7be | 740fca01: new pin, and with the `compiler` and `data_lock` rows at their old values the document is 064e7543 exactly; the unit rows move by their sides' `method_set_sha256` |
+| message catalogue `sha256` (by L40, SL19b-2) | f50466825ee58e8e2cb1e791420ac9b9a251f33a0a9932bfa0d4e069b41af136 | b65f624d038654e2bc290bbc803cd7d9a894bb06bc904f0661854b9eb70ca1e3 | cd428d0c: `t07_schema_fixtures.py --write`, two fixtures, that member only |
+
+Unchanged: G17 `artifact_r0_sha256` 35f4b790... and `state_sha256` [b77e8241...]; `registry/builtin/tables.sha256` (the
+tables list paths, not hashes); F0 9/9 (M9's 42 files exclude `resources.py`); the served digests (surface suites
+pass); the X05 lock; the message catalogue apart from L40. New pins: T08.A32 `ATTRIBUTED_DATA` entry for the record,
+SHA-256 2950a28ed5f1fcf87d27677f63f0a8734de1e0f7bd07d252f1ece5227bae5db7, with controls (`PRE_SL19B_NOTICE_BYTES`
+9207, changed bytes); T08 W4's packaged-file count 16 -> 17. The rights entry (`rights-register.json`, `legacy.s05`:
+permitted, attribution) allows the wheel; NOTICE gains an appended block naming the path with IAPWS's three strings.
+
+**Gate numbers (SMM-TR09, at 23c5dbff).** Battery (`tests/test_f8_*.py`, `tests/f4/`, `tests/f5/`, `tests/f6/`,
+`test_t07_*`, `test_t08_*`, `test_m07a_*`, `test_t05b_literal`, `test_sl19_slice_e2e`, `test_x05_*`, `test_s05_*`,
+`test_f1_*`, `test_f2_*`, `test_f3_*`, `test_x04_shell_and_docs`, `test_msg_coverage`, `test_v03_*`,
+`test_s07_registration`, `test_m01_records`, `test_st_*`): 3 failed, 5771 passed, 57 skipped (log
+`~/.cache/line07/sl19b-battery.log`). Two were registrations this WO owed (740fca01, cd428d0c; the two files then
+pass); the third, `test_v03_semantic_roles.py::test_a31_a_no_source_file_names_the_role`, fails identically at the
+base 3d4ff4b8 (measured in a detached scratch worktree; outside this WO's acceptance list and its files). F0 PASS 9/9
+(S-7). `registry_builtin --check` clean; `msg_catalogue check` PASS; `t08_support_matrix --check` 0 problems; ruff
+check and format clean over src, tests, scripts; mypy `src/openflowsheet/application` clean.
+
+**DECISIONs (each reversible by reverting its commit or the one entry named)**
+
+- **SL19b-1 (not taken):** `inspect` already read v2 bundles with the v2 reader (review F8 M2); only the trace
+  section lacked a guard for `solve-events.json`, which a v2-compiled bundle does not write. Per the brief's fallback
+  that guard is the fix (e219bbf5): the section prints "not recorded", the exit status stays the integrity verdict, v1
+  output unchanged. The CLI `inspect` is not an audited operation.
+- **SL19b-2:** L40 (`support_envelope.yaml`) names the record (23c5dbff), since "and nothing else" would be false
+  (R-617 rejected leaving L40 false); `limitations.yaml` re-synced, `docs/support-matrix.md` re-emitted.
+- **SL19b-3:** the record is T08.A32 *attributed* data (R-617's rule, as Wilson's `s10/records.yaml`), not
+  `SHIPPED_DATA` (m01's class): its rights carry IAPWS's condition. Alternative: `SHIPPED_DATA`.
+- **SL19b-4 (for the reviewer):** S05.A26 (a) (S05 spec §16.2) said nothing else below `benchmarks/s05` is an entry;
+  the test now asserts the exact other entry list `["benchmarks/s05/components.yaml"]`. Not a relaxation (an exact
+  set, one file entry, no directory entry), but it amends a registered spec assertion from the build lane.
+- **SL19b-5:** F-2 drops "no rerun was supplied" only where another reason remains (a decision whose only reason is
+  that one keeps it, as v1's `_inspected(directory)` does).
+
+**0.6.0 wheel.** Built at main 012563de (`pip wheel --no-deps` of a `git archive`; `resources.py`, the legacy importer
+and `revision_flowsheet.py` byte-equal to v0.6.0, pyproject differs in the version line only): it carries only
+`iapws95_coefficients.json` under `_data/benchmarks/s05`, yet TH-C1 (IAPWS-95, v1 route) from the installed wheel,
+outside the tree, commits and solves `completed`, `CONVERGED`. The v1 route does not read the record file, so 0.6.0
+does not have the defect; nothing changed on main.
+
+**SL19-5 (measured; no code).** None of the three ADRs says whether a project-registered record must validate on the
+public route. ADR 0067 D4 (`docs/adr/0067-F8-identity-replay-evidence.md:90-97`) rules embedding versus referencing
+of a record the lock names, by rights; it presumes such records reach a bundle and is silent on validation. ADR 0060
+D5 (`docs/adr/0060-F1-extension-registry.md:212`): admission checks no component coverage or anything a revision
+supplies. ADR 0062 D12 (`docs/adr/0062-F2-material-model.md:276-283`) is the lowering criterion: a non-legacy
+component set is refused `construct_unavailable(component:<id>, F4)` on the lowered path, which FB-04 does not take.
+The legacy-only `revision_context` is the build decision F2 WO6b-4 (`docs/F2_DECISIONS.md:589-594`), whose recorded
+alternative is "components from the project's F3 record store (F4's)"; ADR 0061 D8
+(`docs/adr/0061-F3-component-data.md:273-280`) reads records through `[project store, legacy store]`, data locks
+included. So the question is open, deferred by WO6b-4 to F4; a design-lane call.
