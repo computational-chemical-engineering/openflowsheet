@@ -27,7 +27,9 @@ S18a-7; moved there by SL-18d, DECISION F8-SL18d-1).
 **Start.** Upstream propagation (each unit's manifest `initialization`): a feed outlet's amounts
 are the fixed specifications on them, its ĥ the feed point's at (t_spec, p_spec); a turbine's
 outlet is its inlet at P = p_spec; owned variables are the units' `initialize` seeds, any other
-owned variable (W) 0.0.
+owned variable (W) 0.0. A feed whose outlet is exactly dormant is refused
+`construct_unavailable(zero_flow_form:present, F6-WO4)` before its point is evaluated (ADR 0065
+D6; LINE07-SL-18-R2 §12.2).
 """
 
 from __future__ import annotations
@@ -434,6 +436,23 @@ def _tolerance(policy: SolvePolicy, kind: str) -> float:
 # -- the start --
 
 
+def _dormant_refusal(
+    topology: _Topology, instance: str, port_amounts: Mapping[str, Sequence[float]]
+) -> None:
+    """ADR 0065 D6/D7 at the start: `instance`'s declared port-triggered forms whose port amounts
+    are known here, refused as D-S4 refuses a present form until W4b (LINE07-SL-18-R2 §12.2)."""
+    forms = [
+        form
+        for (owner, _), form in topology.forms.items()
+        if owner == instance and form.trigger[0] == "port" and form.trigger[1] in port_amounts
+    ]
+    refusals = zero_flow.present_refusals(
+        zero_flow.coordinate_values(instance, forms, port_amounts)
+    )
+    if refusals:
+        raise V2RunRefusedError(list(refusals))
+
+
 def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
     """Upstream propagation (module docstring)."""
     topology, model, compiled = problem.topology, problem.model, problem.compiled
@@ -460,6 +479,7 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 amounts = tuple(
                     fixed[layout.variable_id(layout.slots[i])] for i in _carried(layout)
                 )
+                _dormant_refusal(topology, terms.instance, {"outlet": amounts})
                 t, p = terms.parameters["t_spec"], terms.parameters["p_spec"]  # type: ignore[index]
                 point = f"{terms.instance}#feed"
                 model.open(point, (*amounts, t, p))

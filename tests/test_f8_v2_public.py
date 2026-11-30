@@ -300,12 +300,21 @@ S8_PATHS: Final = {
     "multicomponent": (
         _multicomponent,
         "run",
-        "construct_unavailable(flash:multicomponent, F5-WO2)",
+        ("construct_unavailable(flash:multicomponent, F5-WO2)",),
     ),
-    "dormant": (_dormant, "run", "construct_unavailable(flash:zero_flow, F6-WO4)"),
-    "work": (_work, "step 2", "construct_unavailable(energy:W1, F6-WO7)"),
-    "ntp": (_ntp, "step 2", "capability_missing(std.turbine, composed.iapws95-v1, conn:nTP-v1)"),
-    "expression": (_expression, "step 2", "construct_unavailable(expression:rs, F6-WO3)"),
+    "dormant": (_dormant, "run", ("construct_unavailable(zero_flow_form:present, F6-WO4)",)),
+    "work": (_work, "step 2", ("construct_unavailable(energy:W1, F6-WO7)",)),
+    "ntp": (
+        _ntp,
+        "step 2",
+        (
+            "thermal_coordinate_mismatch(nTP-v1)",
+            "definition_incompatible(S1, turbine.inlet)",
+            "definition_incompatible(S2, turbine.outlet)",
+            "capability_missing(std.turbine, composed.iapws95-v1, conn:nTP-v1)",
+        ),
+    ),
+    "expression": (_expression, "step 2", ("construct_unavailable(expression:rs, F6-WO3)",)),
 }
 
 
@@ -328,7 +337,7 @@ def _variant(app: LocalApplication, change: Callable[[dict[str, Any]], None], na
 
 @pytest.mark.parametrize("name", sorted(S8_PATHS))
 def test_e5_g11_s8_variants_are_refused_typed_and_never_run(tmp_path: Path, name: str) -> None:
-    change, path, code = S8_PATHS[name]
+    change, path, strings = S8_PATHS[name]
     with LocalApplication.create(tmp_path / "p", project_id="f8-e5") as app:
         revision_id = _variant(app, change, name)
         if path == "step 2":
@@ -339,14 +348,15 @@ def test_e5_g11_s8_variants_are_refused_typed_and_never_run(tmp_path: Path, name
                 for check in error["detail"]["report"]["checks"]
                 if check["result"] == "FAIL"
             ]
-            assert any(code in message for message in errors), errors
+            for string in strings:
+                assert any(string in message for message in errors), (string, errors)
             assert _jobs(app) == []
         else:
             with gate.pinned_threads():
                 run = app.solve(revision_id, "default").as_document()
             assert (run["job_status"], run["solve_path"]) == ("failed", "v2_compiled")
             assert run["error"]["code"] == "unsupported"
-            assert run["error"]["message"] == code
+            assert run["error"]["message"] == strings[0]
             (job,) = _jobs(app)
             assert app.store.artifact(f"{job.job_id}:bundle") is None
 
@@ -492,3 +502,57 @@ def test_sl18e_2_several_refusals_are_joined_in_order_and_audited() -> None:
     )
     assert caught.value.detail == {}
     assert audit.misses() == before
+
+
+def test_sl18f_1_a_dormant_feed_is_refused_before_its_point_is_evaluated(
+    project: tuple[LocalApplication, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """LINE07-SL-18-R2 §12.2: the start applies D7's dormancy test to the feed's declared forms
+    before it evaluates the point; `feed#feed` is never opened or evaluated."""
+    from openflowsheet.application.v2_compiled_run import V2RunRefusedError, run_v2_compiled
+    from openflowsheet.application.validation import rendered_coded
+    from openflowsheet.material.model import MaterialModel
+
+    app, revision_id = project
+    with app.store.reading() as connection:
+        stored = app.store.get_revision(connection, revision_id)
+    assert stored is not None
+    document = copy.deepcopy(stored.as_document())
+    _dormant(document)
+    recorded: list[str] = []
+    original_open, original_evaluate = MaterialModel.open, MaterialModel.evaluate
+
+    def opened(self: Any, point: str, *args: Any, **kwargs: Any) -> Any:
+        recorded.append(point)
+        return original_open(self, point, *args, **kwargs)
+
+    def evaluated(self: Any, point: str, *args: Any, **kwargs: Any) -> Any:
+        recorded.append(point)
+        return original_evaluate(self, point, *args, **kwargs)
+
+    monkeypatch.setattr(MaterialModel, "open", opened)
+    monkeypatch.setattr(MaterialModel, "evaluate", evaluated)
+    with gate.pinned_threads(), pytest.raises(V2RunRefusedError) as caught:
+        run_v2_compiled(document, record_stack(app.store.directory), F6_COMPILED_V1)
+    assert [rendered_coded(r) for r in caught.value.refusals] == [
+        "construct_unavailable(zero_flow_form:present, F6-WO4)"
+    ]
+    assert "feed#feed" not in recorded
+
+
+def test_sl18f_3_the_stream_table_of_a_v2_job_is_unsupported_typed(
+    project: tuple[LocalApplication, str], public_run: dict[str, Any]
+) -> None:
+    """LINE07-SL-18-R2 §12.4 (G18): a v2 bundle's stream table is refused `unsupported`, never
+    `internal_error`."""
+    app, _ = project
+    error = _refusal(lambda: app.get_stream_table(public_run["job_id"]))
+    message = "construct_unavailable(stream_table:openflowsheet-bundle-v2, unassigned)"
+    assert (error["code"], error["message"]) == ("unsupported", message)
+    detail = error["detail"]
+    assert detail["job_id"] == public_run["job_id"]
+    assert detail["construct"] == "stream_table:openflowsheet-bundle-v2"
+    assert detail["foundation"] == "unassigned"
+    assert detail["bundle_format"] == "openflowsheet-bundle-v2"
+    audited = app.list_audit(operation="get_stream_table", order="descending", limit=1)
+    assert [(r.outcome, r.code) for r in audited.items] == [("refused", "unsupported")]
