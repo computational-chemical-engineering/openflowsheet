@@ -66,3 +66,34 @@ entries:
     see_also: [species_basis_incompatible, species_basis_redundant]
     examples:
       - params: {definition: aqueous, substream: liquid}
+
+  # F4-WO3 (ADR 0063 D4; foundation rulings Q2.R8, Q2.R10): `methods/convention.py`.
+  - code: anchor_bridged
+    family: notice
+    kind: notice
+    complete: true
+    title: A component's anchor phase is reached through a transition datum
+    args: [method, component, bridge]
+    params:
+      method: {type: text, label: property method}
+      component: {type: text, label: component}
+      bridge: {type: text, label: anchor and evaluated phase}
+      datum: {type: text, optional: true, label: transition datum}
+    summary: "The property method {method!raw} evaluates component {component!raw} in another phase than its anchor and is placed on the reference through the record's transition datum ({bridge!raw}[, {datum!raw}])."
+    why: "A method that cannot evaluate a component in its anchor phase is shifted through a phase it can evaluate, using the record's transition enthalpy and entropy between the two phases at 298.15 K and 1e5 Pa. Its results then rest on that datum as well as on the method."
+    action: "Nothing is needed; compare with a method that evaluates both phases if the datum is in doubt."
+    examples:
+      - params: {method: test.liquid-water, component: H2O, bridge: ig->l, datum: "transitions[ig->l]"}
+  - code: entropy_datum
+    family: notice
+    kind: notice
+    complete: true
+    title: A component's entropy is set to zero in its anchor phase
+    args: [component]
+    params:
+      component: {type: text, label: component}
+    summary: "Component {component!raw} has no third-law entropy in its record, so its entropy is zero in its anchor phase at 298.15 K and 1e5 Pa."
+    why: "Without a third-law entropy the component's entropy takes a datum. The datum cancels wherever the component's amount is conserved (state points, phase equilibrium, non-reacting units), so those values are meaningful; an absolute entropy is not, and uses in which the component reacts are refused."
+    action: "Nothing is needed for non-reacting use; give the record a third-law entropy to make absolute entropies and reaction entropies meaningful."
+    examples:
+      - params: {component: H2O}

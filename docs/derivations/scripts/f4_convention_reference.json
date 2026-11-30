@@ -1,0 +1,21 @@
+{
+ "P0": "100000.0",
+ "T0": "298.1499999999999772626325",
+ "bridge_delta_dvap_44000": "12.42832864123452752225252",
+ "claims": [
+  "the liquid root is seed-free",
+  "ln(P\u00b0/P_sat(T\u00b0)) > eps_sigma: the liquid is the stable phase at (T\u00b0, P\u00b0)",
+  "T\u00b0 + 0.01 K in h_ig moves its value by more than 1e3 times its bound",
+  "CODATA's R in h_ig moves its value by more than 1e3 times its bound",
+  "P\u00b0 = 101 325 Pa in s_ig moves its value by more than 1e3 times its bound",
+  "\u03c6\u00b0 at \u03b4 = 1 in s_ig moves its value by more than 1e3 times its bound",
+  "anchoring on l in the h control moves its value by more than 1e3 times its bound",
+  "anchoring on l in the s control moves its value by more than 1e3 times its bound"
+ ],
+ "generator": "docs/derivations/scripts/f4_convention_reference.py",
+ "h_ig": "45902.5703011977649458053",
+ "liquid_h_minus_h_ig": "-44012.42832864123452752225",
+ "liquid_s_minus_s_ig": "-118.9142003352627231332324",
+ "psat_T0": "3169.929338873402066854257",
+ "s_ig": "125.5294064570138613185744"
+}

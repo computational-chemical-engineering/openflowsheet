@@ -85,3 +85,13 @@ chain order and row counts moved by one link; control i (a member added to `get_
 `tests/test_x06_mcp_http.py`: the served-digest pin is `F5_SERVED_SHA256`, with F5 then F8 stripped. No digest value,
 strip semantics or control's failing link changed otherwise.
 
+
+## F5-merge: wp/F4 merged into wp/F5 (2026-11-30)
+
+Merge of wp/F4 (F4-WO1..WO4a): registry = F4's and F5's tables (`legacy`, `core`, `records`, `material`, `phase`,
+`methods`). Five conflicts, all the union of the two tables: `scripts/registry_builtin.py`, `tables.sha256`,
+`builtin-sha256.txt`, `tests/test_f1_builtin_identity.py`, `tests/test_f1_legacy_builtins.py`. `tables.sha256` and the
+registry fixture were regenerated with `scripts/registry_builtin.py --write`, not edited. `--check`: clean, 62
+descriptors in 6 tables; combined `registry_sha256`
+`2437c9540350d2762879625129708426c897fbf1ebd3cd262f9a888db9e576f1`. The served digest stays D_14 `845c352e...`
+(`test_t08_w2_surface_digest` and `test_m07a_surface_chain` pass at the merge).
