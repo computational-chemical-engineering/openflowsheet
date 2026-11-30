@@ -526,3 +526,17 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   <method>, <clause>)` with `params.side` (no `side` member on `AdmissionPair`; no existing byte changes). Built as a
   small WO with R-1079 / c_16 before SL-18 (S-1 needs it), not now. The F6 review (SL-20) checks the reading.
 - Next lane B: SL-11 F6-S1 brief `docs/briefs/LINE07-F6-S1.md`.
+
+## 2026-11-30 SL-10 (F5-S1) PASS
+
+- `wp/F5` 3519a8fc, 4e9c51e0, 47a89dcf (opus-engineer, about 239k tokens): `phase/` at C = 1 per D-S3. Against the
+  50-digit reference: T 1.24e-13 K (tol 3e-9), beta 2.7e-16 (1e-10), h at isen 2.45e-10 J/kg (1e-5); IFT vs central
+  differences 3.4e-12 / 3.6e-12 / 1.1e-7 (superheated, wet, subcooled; tol 1e-6); dT/dh +0.0 at pi = 2; discovered
+  one-phase points bitwise equal to declared ones; E-F5-6 signatures {VAPOR} -> {VAPOR, LIQUID}; risk 2 max 1.40e-14
+  (20 pressures; O-2 1e-10); O-2 at E-F5-6 5.66e-15; floors logged; F0 9/9; 2550 passed; registry and served digests
+  unchanged. Orchestrator spot-check: flash, FB-04 probe and m2 bitwise 27 passed; tree clean.
+- Note: it moved MaterialModel's one-phase helpers into a new `material/point_eval.py` (416 floats hash-identical
+  before/after). The F4 review's F-5 closure (SL-11 asserts `material/{model,point_solve,scales}.py`) must also hold
+  `point_eval.py` after wp/F6 re-merges wp/F5: carried to that merge. S1-6 (Richardson derivative check, absolute
+  1e-12 for analytic zeros) to the F5 review (SL-16). FB04 O3 and O4 close at their defaults (floors far below).
+- Next lane A: SL-13 F5-S2b brief `docs/briefs/LINE07-F5-S2b.md`.
