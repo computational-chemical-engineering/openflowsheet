@@ -1029,3 +1029,20 @@ slice_e2e 8/8, F0 9/9, 4566 passed 0 failed, ruff/mypy/catalogue clean. Orchestr
 test_v03_semantic_roles 51 passed. To the acceptance card: F8-FR2-1 (A31 (a) holds: the configuration rule lists the
 members that stay, so `compile/` never names `semantic_role`), F8-FR2-2 (`detail.members` only when the members are
 the sole reason). Next: `sonnet-implementer` on `docs/briefs/LINE07-SL-21.md` (four manifests, forward merges).
+
+## 2026-12-01: SL-21 stopped at F4->F5 (premise false); ruling SL-21-R1; SL-21b
+
+sonnet-implementer: F4 manifest `evidence/F4/cc827962.../manifest.json` committed on wp/F4 as f7b94617 (tests/f4 120
+passed, test_f1_* 293, F0 9/9; logs `~/.cache/line07/sl21-f4*.log`). Stopped as ordered: wp/F5..wp/F4 holds
+cf1adbfb (F4-WO2-6a: registry methods.json, tables.sha256, builtin-sha256 fixture, 4 schema fixtures), a source
+change, not docs. Second gap: every manifest commit also edits `benchmarks/t08/support_envelope.yaml`,
+`docs/support-matrix.md` (regenerated) and `HARVEST_SIZE` in `tests/test_m07a_harvest.py` (F8 precedent d618cc1d), so
+four independent manifest commits would conflict. Heads at stop: f4 f7b94617, f5 bc6bbfc5, f6 ab11af66, f8 eca9f965.
+Test runs at F5/F6/F8 heads done (logs `sl21-f5*.log`, `sl21-f6*.log`, `sl21-f8.log`).
+DECISION SL-21-R1: allow the F4->F5 merge carrying cf1adbfb. Orchestrator checked: cf1adbfb is an ancestor of wp/F6
+and wp/F8 heads (in via SL-18a2), so wp/F8's tree gains nothing from it; it was judged under F4-WO2-6a. Order:
+merge, then write the next manifest on top (F4->F5, F5 manifest; F5->F6, F6 manifest; F6->F8, F8 manifest). F5's
+tested commit stays bc6bbfc5, with tests/f5 rerun at the merge as a check. Alternative: skip the F5 hop and merge
+wp/F4 into wp/F8 directly; rejected because the F5 and F6 manifests would then conflict on the yaml tail and
+HARVEST_SIZE. Reversible by: the merges are unpushed; reset the three branches to bc6bbfc5/ab11af66/eca9f965.
+Next: `sonnet-implementer` on `docs/briefs/LINE07-SL-21b.md`.
