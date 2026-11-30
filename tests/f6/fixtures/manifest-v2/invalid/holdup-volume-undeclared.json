@@ -1,0 +1,11 @@
+{
+  "base": "drum-holdup-dynamic",
+  "set": {
+    "/rows/1/accumulation/holdup/cv": "jacket"
+  },
+  "rule": "every holdup_balance row names a declared volume",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/1/accumulation/holdup/cv"
+  }
+}

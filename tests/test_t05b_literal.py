@@ -43,8 +43,9 @@ def _policy(**overrides: object) -> SolvePolicy:
     return SolvePolicy(policy_id="T05b-B06", residual_tolerances={}, scales={}, **overrides)  # type: ignore[arg-type]
 
 
-def test_b06_the_type_has_exactly_the_two_literals_and_defaults_to_v1() -> None:
-    assert typing.get_args(PhaseContract) == (V1, V2)
+def test_b06_the_type_has_exactly_its_literals_and_defaults_to_v1() -> None:
+    # ADR 0064 D3 (F5-S2a) appends the third value, `F5-phase-contract-v3`; the default stays v1.
+    assert typing.get_args(PhaseContract) == (V1, V2, "F5-phase-contract-v3")
     assert _policy().phase_contract == V1
     assert _policy().as_document()["phase_contract"] == V1
 
@@ -108,15 +109,52 @@ T05B_V2_SOURCE = REPO_ROOT / "src" / "openflowsheet" / "orchestrator" / "policie
 #: `eo_core = "newton_refined"` — constructed once, as `cascade_solve.S01_DEFAULT_V1`. A second
 #: named exemption (S01 WO-5, `docs/S01_DECISIONS.md`); every other file stays held to v1.
 S01_V2_SOURCE = REPO_ROOT / "src" / "openflowsheet" / "models" / "syn001" / "cascade_solve.py"
-#: The registered constructions of v2 outside this file: (source, module, policy name, policy id).
-#: Equal to the table in spec §6.6 as amended (D1, R-560); a new root takes a row in both.
+#: LINE07 slice SL-18a (F6 decisions S18a-5, S18a-7): the v2-compiled route's registered policy
+#: `F6-compiled-v1`, a root under ADR 0064 D3's contract `F5-phase-contract-v3`.
+F6_V2_SOURCE = REPO_ROOT / "src" / "openflowsheet" / "application" / "v2_compiled_run.py"
+#: The registered constructions of a non-default contract outside this file: (source, module,
+#: policy name, policy id, contract). Equal to the table in spec §6.6 as amended (D1, R-560); a
+#: new root takes a row in both. Each row pins its own contract (S18a-7).
 V2_SOURCES = (
-    (T05B_V2_SOURCE, "t05b_support", "POLICY_V2", "T05b-v2"),
+    (T05B_V2_SOURCE, "t05b_support", "POLICY_V2", "T05b-v2", V2),
     (
         S01_V2_SOURCE,
         "openflowsheet.models.syn001.cascade_solve",
         "S01_DEFAULT_V1",
         "s01-default-v1",
+        V2,
+    ),
+    (
+        F6_V2_SOURCE,
+        "openflowsheet.application.v2_compiled_run",
+        "F6_COMPILED_V1",
+        "F6-compiled-v1",
+        "F5-phase-contract-v3",
+    ),
+)
+
+
+#: ADR 0064 D3 (F5-S2a, E-F5-1; `docs/F5_DECISIONS.md` S2a-5, F5 slice review Ruling 1, F-1):
+#: F5's tests that construct a policy with a `phase_contract` and register none, exempt by path
+#: with their keywords counted, (path, keywords, reason).
+F5_EXEMPT_TESTS = (
+    (
+        REPO_ROOT / "tests" / "f5" / "test_dispatch.py",
+        3,
+        "rewrites each F0 corpus run's registered policy to `F5-phase-contract-v3` for one run "
+        "(`_under`) and constructs one policy per contract to show the v2-compiled refusal",
+    ),
+    (
+        REPO_ROOT / "tests" / "f5" / "test_contract_v2.py",
+        2,
+        "the toy's unregistered v3 policy `F5-S2b-toy`, and one v2 policy to show the v3 solve "
+        "refuses it",
+    ),
+    (
+        REPO_ROOT / "tests" / "f6" / "test_std_turbine.py",
+        1,
+        "F6-S2 (SL-15): FB-04's unregistered v3 test policy `F6-S2-fb04`, solved through "
+        "`phase/contract.py` before the run route exists (`docs/F6_DECISIONS.md` S2-6)",
     ),
 )
 
@@ -144,7 +182,7 @@ def test_b06_the_v2_register_is_the_specs() -> None:
     table, as (policy id, repository-relative source) pairs, equal as sets. Negative control: the
     same parse of the text with the `s01-default-v1` row removed is a different set."""
     text = T05B_SPEC.read_text(encoding="utf-8")
-    code = {(i, source.relative_to(REPO_ROOT).as_posix()) for source, _, _, i in V2_SOURCES}
+    code = {(i, source.relative_to(REPO_ROOT).as_posix()) for source, _, _, i, _ in V2_SOURCES}
     assert _spec_v2_register(text) == code
     lines = text.splitlines(keepends=True)
     kept = [line for line in lines if not line.startswith("| `s01-default-v1` |")]
@@ -159,12 +197,15 @@ def test_b06_no_registered_policy_names_v2() -> None:
     and no committed document outside this package's evidence spells v2: every registered
     policy — SYN-001's, T02–T04's fixtures and tests, T05's `T05-W13` — stays v1, except the
     v2 roots of spec §6.6 as amended (D1, R-560; `test_b06_the_v2_register_is_the_specs`).
-    Three exemptions: this file, which constructs v2 to show the schema accepts it; the T05b
+    Four exemptions: this file, which constructs v2 to show the schema accepts it; F5's tests in
+    `F5_EXEMPT_TESTS`, which register none, each with its keyword count pinned; the T05b
     cases' own policy `T05b-v2` (`t05b_support.POLICY_V2`), constructed once in
     `T05B_V2_SOURCE`; and S01's registered policy `s01-default-v1` (S01 spec §4, §7; R-505),
-    constructed once in `S01_V2_SOURCE`. Each exempt source constructs exactly one policy with a
-    `phase_contract`, and that policy is v2 under its registered id."""
-    exempt = {source for source, *_ in V2_SOURCES}
+    constructed once in `S01_V2_SOURCE`; and the v2-compiled route's `F6-compiled-v1` (SL-18a),
+    constructed once in `F6_V2_SOURCE` under contract v3. Each exempt source constructs exactly
+    one policy with a `phase_contract`, and that policy has its row's contract under its
+    registered id."""
+    exempt = {source for source, *_ in V2_SOURCES} | {path for path, *_ in F5_EXEMPT_TESTS}
     offenders: list[str] = []
     for path in _sources():
         if path.name == Path(__file__).name or path in exempt:
@@ -174,7 +215,14 @@ def test_b06_no_registered_policy_names_v2() -> None:
             if isinstance(node, ast.keyword) and node.arg == "phase_contract":
                 offenders.append(f"{path.relative_to(REPO_ROOT)}:{node.value.lineno}")
     assert offenders == []
-    for source, module, name, policy_id in V2_SOURCES:
+    for path, keywords, _ in F5_EXEMPT_TESTS:
+        f5_keywords = [
+            node
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+            if isinstance(node, ast.keyword) and node.arg == "phase_contract"
+        ]
+        assert len(f5_keywords) == keywords, path.name
+    for source, module, name, policy_id, contract in V2_SOURCES:
         constructed = [
             node
             for node in ast.walk(ast.parse(source.read_text(encoding="utf-8")))
@@ -182,7 +230,7 @@ def test_b06_no_registered_policy_names_v2() -> None:
         ]
         assert len(constructed) == 1, source
         policy = getattr(importlib.import_module(module), name)
-        assert (policy.policy_id, policy.phase_contract) == (policy_id, V2), source
+        assert (policy.policy_id, policy.phase_contract) == (policy_id, contract), source
     carrying = [
         path
         for root in ("tests/fixtures", "benchmarks")

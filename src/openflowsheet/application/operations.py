@@ -243,7 +243,8 @@ LIST_CAPABILITIES_REQUEST: Final = _object(
 )
 #: ADR 0060 D11: `check_admission`, exactly one of the pair form and the draft form (a revision
 #: document, whose members `capabilities.admission_report` reads; this schema asks only for an
-#: object).
+#: object), and ADR 0065 D5's per-side form (ADR 0019 Amendment 10; R-1079): a unit and a
+#: (method, definition) per side, the side ids checked against the unit's manifest.
 CHECK_ADMISSION_REQUEST: Final = {
     **_object(
         {},
@@ -257,6 +258,18 @@ CHECK_ADMISSION_REQUEST: Final = {
                 },
             ),
             "revision": {"type": "object"},
+            "sides": _object(
+                {
+                    "unit": EXTENSION_ID,
+                    "sides": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "additionalProperties": _object(
+                            {"method": EXTENSION_ID, "definition": EXTENSION_ID}
+                        ),
+                    },
+                }
+            ),
         },
     ),
     "minProperties": 1,
@@ -756,7 +769,7 @@ OPERATIONS: Final[Mapping[str, Operation]] = {
             CHECK_ADMISSION_REQUEST,
             _result("admission_report"),
             ("POST", "/v1/admission/check"),
-            decode=_members("pair", "revision"),
+            decode=_members("pair", "revision", "sides"),
         ),
         # Records: ADR 0061 D13 (F3, ADR 0019 Amendment 8), the record store and its rights
         _row(

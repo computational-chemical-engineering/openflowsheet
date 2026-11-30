@@ -1,7 +1,7 @@
 {
   "data_rights": null,
   "descriptor_format": "openflowsheet-extension-v1",
-  "descriptor_sha256": "0d7dbe408fa52cdd821b6a9b30d03446a5376f6d58dc23027d61bfef7274175e",
+  "descriptor_sha256": "90e6f0884f17c7ee866b46cae1bd0d62fecce6a461d9ef40be0f45ba07ddf18f",
   "distribution": "openflowsheet",
   "distribution_version": "0.6.0",
   "effective_status": "implemented",
@@ -90,6 +90,7 @@
     "any"
   ],
   "provides": [
+    "conn:mat-v1",
     "vocab:Psat:1",
     "vocab:Tsat:1",
     "vocab:Z:1",
@@ -100,7 +101,7 @@
     "vocab:v:1"
   ],
   "requires": [],
-  "self_sha256": "7b6547c89b9d0ae6cd2e3c484175a2171a24bbc0b160b7275b1e6db42a0ab58d",
+  "self_sha256": "894f442a1c9092ac0d73d59a6472386efb775cbcc4a00915a0a1e3d457368cea",
   "stability": "preview",
   "status": "implemented",
   "title": "Delegating property method composed.coolprop-heos-v1 (coolprop-heos-v1)",

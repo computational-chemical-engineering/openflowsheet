@@ -1,0 +1,13 @@
+{
+  "base": "exchanger-two-sides",
+  "set": {
+    "/sides/1/ports": [
+      "cold_in"
+    ]
+  },
+  "rule": "sides partition: a material port in no side",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/ports/3"
+  }
+}

@@ -1,0 +1,695 @@
+# F6 build decisions (append-only)
+
+Build-lane choices for package F6 (unit-model framework v2) that ADR 0065 leaves open. ADR 0065 is Proposed; the
+build follows its text as it stands (rules file `docs/LINE07_RULES.md`). Where it is silent or ambiguous, the reading
+taken is the one that changes no existing byte. Each line: `DECISION`, the choice, the alternative, and where it lives.
+Each is revertible on its own. Batched for the package's one design-lane ruling round (CLAUDE.md, agent budget).
+
+## F6-WO1 (types, manifest, ids), 2026-11-30 (SL-03 of `docs/derivations/LINE07-slice.md`; base 64fa9c19)
+
+Files: `src/openflowsheet/material/vid.py`, `tests/f2/vid_parse.py` (docstring), `src/openflowsheet/units_v2/
+{__init__,types,manifest}.py`, `schemas/{model-manifest-v2,unit-declaration}.schema.json`, `schemas/registry.json`,
+`schemas/extension-descriptor.schema.json` (two payload `$defs`), `src/openflowsheet/registry/descriptor.py`
+(`PAYLOAD_DEFS`), `src/openflowsheet/registry/builtin/tables.sha256`, `docs-site/guide/plugins.md` ("Kinds"),
+`tests/f6/{test_vid_unit_fields,test_manifest_v2,test_types_v2}.py`, `tests/f6/fixtures/manifest-v2/`.
+
+- **DECISION WO1-1. D2's "every row index set resolvable" reads: `carried` and `port` need a material port;
+  `reaction` needs an internal variable indexed by `reaction`.** The ADR states the rule, not what resolves an index
+  set. Alternative: leave the rule to the compiler (F6-S1), which sees the definitions. Isolated in commit a0a6dfcb
+  (two invalid fixtures). **Design-lane question.**
+- **DECISION WO1-2. Spellings where D2's table is terse** (`model-manifest-v2.schema.json`): `variant_of` is a
+  top-level member beside `modes`; `t_seed` is a top-level member (not a key of `reactivation`, whose keys are port
+  names in the same alphabet), spelled `{parameter: <name>}` | `{specification: true}` | `"first_flowing_inlet"`;
+  a point's `amounts` is `{port: <name>}` | `{rows: [<row id>, ...]}`; a v2 `holdup_balance.holdup` is
+  `{cv, kind, index: "carried" | null}` (D2's `{cv, kind, index}`; v1's `symbol`, `quantity`, `dimension` dropped,
+  the row carries `quantity_kind` and `dimension`); `heat_curve` is one object or `null`; `phase_inactive.slot` is a
+  string; quantity kinds are strings (F2 WO2-8). One spelling per manifest (F2 WO2-6): every member required except
+  `sides` (D2: omitted = one side `main`), `coverage` (required by `status`, which is the descriptor's) and
+  `equipment` (`preview`). Stated in the schema, not in the rule list: a signal port requires `quantity_kind`,
+  `accepts` and `side` are material-only; a structural parameter is not manipulable; `cosimulation` requires
+  `stateful: true` and `modes: [dynamic]`, `native` requires `stateful: false` (D2, D14). **Design-lane question**
+  (the spellings).
+- **DECISION WO1-3. D2's rules are refused `extension_invalid(<entry point>, <pointer>)`** (ADR 0060 D7's code; the
+  pointer locates the rule: `units_v2.manifest.manifest_refusal`). No new code: "typed, at registration" is the
+  registry's refusal of a descriptor, which is this code. Also checked, from D2's `sides` row: every material port in
+  exactly one side (three fixtures). Holdup kinds: the default registered set is ADR 0066 D3's five seeds until
+  F7-WO1 registers the F1 kind `holdup_kind` (`ManifestContext`). Alternative: one code per rule (none exists).
+- **Not built: D2's `out_min <= out_max` for `std.pid`.** `out_min`, `out_max` are instance parameters (D10; every
+  parameter is required in the instance, none in the manifest), so a manifest alone cannot break the rule. Default:
+  F6-WO7 checks it when it binds `std.pid`; the code there is a design-lane question (no catalogue code names a
+  parameter-order violation).
+- **DECISION WO1-4. `unit_model`'s v2 payload is not in `PAYLOAD_DEFS`.** F1's tests register extension
+  `unit_model` descriptors with `payload: {}` (`tests/f1_harness.py:43`); wiring the manifest check into
+  `descriptor_problem` would quarantine them, and ADR 0060 D1 keeps the v2 form `preview` until ADR 0065 is Accepted.
+  The check exists (`units_v2.manifest`); the switch is a branch in `descriptor_problem` plus those fixtures, at
+  acceptance or when F6-WO5 registers `std.*`. Alternative: switch now and rewrite F1's fixtures.
+- **DECISION WO1-5. `semantic_role` and `equipment_class` payloads are installed in `PAYLOAD_DEFS`** (D15), `preview`
+  while ADR 0065 is Proposed (F2 WO2-8's pattern). Identity: `registry_sha256` unchanged
+  (`1b7db34e…`, `tests/fixtures/registry/builtin-sha256.txt`); the four built-in tables byte-identical;
+  `tables.sha256` moves on every line by design (the descriptor schema's bytes enter each table's SF-8 digest; no
+  F0 check or served digest reads it): core `3538f634`→`0855fcb5`, legacy `c2d5190f`→`cb35cac9`, material
+  `504bd862`→`20e631ed`, records `c6861f41`→`0352ff6c`. Revert: that commit alone.
+- **STOP (reported, not done): `semantic_role`'s 18 built-in descriptors (D15) are not registered.** Registering
+  them moves `registry_sha256` (E-F1-5's committed constant), which the brief makes a stop. Ready for it:
+  `units_v2.manifest.SEMANTIC_ROLES` (ADR 0054's 14 in the v1 enum's order, held equal by a test, then `utility`,
+  `controller`, `shaft`, `relief_device`) and the payload schema. Choice I would make: a fifth built-in table
+  (`registry/builtin/units.json`, from `scripts/registry_builtin.py`), the E-F1-5 constant re-registered in that
+  commit (I8), the 18 `description` texts written from ADR 0054. Needs: the orchestrator's go and the description
+  texts' source.
+- **DECISION WO1-6. D4's id shapes** (`material/vid.py`): `Q[<port>]`, `W[<port>]`, `x`, `xi`, `r`, `p`, `z` take
+  exactly one index, no point, no substream (a connection's `Q`, `W` keep zero indices, so the index count tells
+  them apart); at a control volume `N`, `A` are on a substream with a connection's `n`, `a` index counts, `U` takes
+  none, `K` one, and none takes a phase (D4's table shows none). Every existing id renders and refuses as before.
+  Alternative: allow a phase on a volume (per-phase holdups, ADR 0066's to ask for).
+
+- **DECISION WO1-7. F6's `sha256` names are classified in an F6 addendum** (`benchmarks/f6/
+  numerical_policy_external.yaml`, listed last in `scripts/t08_numerical_policy.py` `ADDENDA`; F2 WO6a-4 and F8
+  WO1-2's precedent): `method_set_sha256` exact; `definition_sha256` keeps F2's class. Found by
+  `tests/test_f1_operations.py::test_fu_a6_the_partition_still_guards_v2s_domain` (ADR 0025 D2.3's closed
+  partition). `numerical_policy_v2.yaml` is unchanged (sha256 `6b449911…`, `--check`).
+
+Evidence (measured 2026-11-30 on `wp/F6`; `PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:scripts`):
+- E-F6-2 schema part: `tests/f6/test_manifest_v2.py` 33 passed (7 valid shapes; 18 invalid fixtures: 12 over D2's
+  rules incl. the sides partition and WO1-1, 6 schema refusals; each `extension_invalid` at its pointer).
+  `tests/f6/test_types_v2.py` 3 passed.
+- E-F2-5 extended: `tests/f6/test_vid_unit_fields.py` 32 passed (10^4 structures + 200 two-substream holdups, 9862
+  distinct ids, none a legacy form); `tests/test_f2_vid_layout.py` unchanged, passes (E-F2-5's own: 8756 distinct).
+- F0 `scripts/corpus_identity.py --check`: PASS, M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42.
+- Surface suites (`test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`): 2387 passed, 28 skipped (served
+  digests unmoved).
+- f1, x01, f2, f6, schema-registry tests (`grep -l registry.json tests/`): all pass, except 5
+  `test_m05_study_record.py::test_the_schema_rejects_an_undeclared_field[...]` that fail only when that module runs
+  after this file set. **Found, not caused:** main 28da062d fails the same 5 with the same command (alone, the
+  module passes 53/53 on both).
+- `scripts/t08_numerical_policy.py --check`: `numerical_policy_v2.yaml` equals its regenerated bytes (`6b449911…`).
+
+Left for WO2/WO3 and later: per-side admission (`units_v2/admission.py`, WO2); expressions (WO3); wiring the v2
+manifest check into `descriptor_problem` (WO1-4); the 18 `semantic_role` built-ins (the stop above) and the
+`std.*` equipment classes (WO5); `out_min <= out_max` (WO7); the v2-compiled fingerprint (F6-S1).
+
+## F6-WO2 (sides, matrix skeleton, semantic roles), 2026-11-30 (SL-06 of `docs/derivations/LINE07-slice.md`; base 26d8484c)
+
+Files: `src/openflowsheet/units_v2/{admission,manifest}.py`, `scripts/{coverage_matrix,registry_builtin,w5_identity}.py`,
+`src/openflowsheet/registry/builtin/{units.json,tables.sha256}`, `tests/fixtures/registry/builtin-sha256.txt`,
+`benchmarks/f6/coverage-matrix.json`, `src/openflowsheet/messages/catalogue/{registry,refusals}.yaml`,
+`docs-site/messages/refusals.md` (generated), `tests/f6/test_admission_sides.py`, the table pins in
+`tests/test_f1_{builtin_identity,legacy_builtins}.py`, the two `message_entry` schema fixtures (catalogue digest).
+Commits e8cad239, 79f7dd4a, d96a117d, 5f081723.
+
+- **DECISION WO2-1. The 18 built-in `semantic_role` descriptors live in a fifth built-in table,
+  `registry/builtin/units.json`** (generated by `scripts/registry_builtin.py` from `units_v2.manifest`'s
+  `SEMANTIC_ROLES` and `SEMANTIC_ROLE_DESCRIPTIONS`; the orchestrator's carry from SL-03): version `1.0.0`, title
+  `Semantic role <id>`, status `implemented` until F6's close-out, no modules, no tokens, payload `{description}`;
+  stability `preview` while ADR 0065 is Proposed (WO1-5). `std.*`'s equipment classes join this table at WO5.
+  **Registry move (I8):** `registry_sha256` `1b7db34e39229654a2155069f505267d4d42f687b67de18aaec8f6c2422362e5` ->
+  `03c38a48760dd19f751ebfd7afba87d6387c2f7b30cacb7690cc75c23accb143` (E-F1-5's constant, commit e8cad239);
+  `tables.sha256` gains `e2ca0508… units`, its four other lines and the four existing tables byte-identical. No
+  committed bundle or fixture other than the constant carries the old hash (`git grep`). Alternative: rows in
+  `material.json` (ADR 0062's table; roles are ADR 0065's). The 18 descriptions, for the F6 review (SL-20):
+  feed "A unit that brings a material stream into the flowsheet from outside it."; product_sink "A unit that takes
+  a material stream out of the flowsheet as a product."; mixer "A unit that combines two or more inlet streams into
+  one outlet stream."; heater "A unit that adds heat to, or removes heat from, a single stream."; flash "A unit that
+  brings a stream to phase equilibrium and separates the phases that coexist."; splitter "A unit that divides one
+  stream into outlet streams of the same composition."; reactor "A unit in which chemical reactions convert the
+  material passing through it."; separator "A unit, such as a column, that separates its feed into outlet streams of
+  different composition."; valve "A unit that lowers the pressure of a stream without exchanging work or heat.";
+  pump "A unit that raises the pressure of a liquid stream with shaft work."; heat_exchanger "A unit that transfers
+  heat between two streams without mixing them."; compressor "A unit that raises the pressure of a gas stream with
+  shaft work."; turbine "A unit that lowers the pressure of a stream while delivering shaft work."; other "A unit
+  whose function none of the other roles describes."; utility "A unit that supplies or absorbs heat or work as a
+  service to other units."; controller "A unit that sets a manipulated input from a measured signal to hold a set
+  point."; shaft "A unit that carries shaft work between the units it connects."; relief_device "A unit that
+  discharges material when the pressure it protects exceeds a set limit."
+- **DECISION WO2-2. D5's per-side admission** (`units_v2.admission.admit_sides`): `params.side` is added only when
+  the manifest declares `sides` (a unit without `sides` returns `capability.admit`'s verdict itself, so D5's bitwise,
+  E-F6-3); step 0's `model_unsupported` is unit-level and carries no side; the notices of a multi-side verdict are the
+  union of the evaluated sides' (sorted, deduplicated as D5's). The conjunction (unit-level + side `requires`) is
+  normalised as D2 normalises a descriptor's, so step 2 meets the clauses in D5's order. Side-`requires` tokens get no
+  `capability_unresolved` flag: the registry resolves descriptor-level tokens only. Satisfaction is unaffected (a
+  token a method or definition provides but no descriptor registers is in that provider's own `unresolved`). Their
+  static validation (`capability_unknown`) belongs with WO1-4's wiring of the manifest check. **Found:** the WO1
+  fixture `exchanger-two-sides.json` uses `prop:h_mass`, not a D4 space, so that wiring would refuse it (the WO2
+  probe rewrites its sides to `x:probe.*` and `phase:*`). Alternative: extend `Registry._resolve` to payload sides.
+- **DECISION WO2-3. Coverage matrix skeleton** (`scripts/coverage_matrix.py`): the definition axis is D16's
+  `nTP-v1`, `mat-v1` restricted to those a `conn:` token of the unit's `requires` (unit-level or a side's) names,
+  both when it names none ("the templates the unit accepts"); the registry is the built-in one (E-F1-5's; no installed
+  extension enters a committed table); every side takes the same (method, definition) (D5: overrides `preview`);
+  rows hold `admitted` and `refusal`, not notices. Table `benchmarks/f6/coverage-matrix.json`, log `--log` (default
+  `<tmpdir>/coverage-matrix.log`). It holds 0 rows now: no v2 native unit is registered until WO5.
+- **DECISION WO2-4. Catalogue:** `semantic_role_mismatch` (refusal, kind `input`) in `refusals.yaml`, params
+  `{instance}` as D15 writes it; `capability_missing` gains the optional param `side` (D5's `params.side`) and the
+  summary segment `[ on its side {side!raw}]`: an additive change to a released code's entry (MSG check PASS; the
+  refusals page regenerated). The catalogue's sha256 moves `430780d5…` -> `456ec59c…`, re-pinned in the two
+  `application_results/message_entry` fixtures (commit 5f081723, as F8-WO5 91d87742); the served tool list is
+  unchanged.
+- **STOP (reported, not done): Amendment 10's request form** (`check_admission` accepts `{unit, sides: {<side>:
+  {method, definition}}}`). `CHECK_ADMISSION_REQUEST` (`application/operations.py:247`) is in the served MCP tool
+  list, so the form moves the served digest; the brief makes that a stop to ask the orchestrator for the register
+  number and chain link id first. Ready for it: `admit_sides`. Needed: the R-number and link id; then the request
+  `$def`, the report's per-side pairs, a `without_f6` in `tests/test_t08_w2_surface_digest.py`.
+
+Evidence (measured 2026-11-30 on `wp/F6` 5f081723; `PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`):
+- E-F6-3 `tests/f6/test_admission_sides.py` 9 passed: built-in registry 1085 single-side verdicts equal D5's bitwise
+  (31 units x 7 methods x 5 definitions; 54 admitted, 1031 refused); built-ins plus probe 1760 (32 x 11 x 5; 65
+  admitted, 1695 refused); the two-side probe admitted with the same and with different methods per side, refused
+  `capability_missing(..., side: cold)`, first-failing `hot`, the unit-level clause conjoined, step 1 per side;
+  `semantic_role_mismatch(E-101)` triggered and catalogued; 18 roles registered; verdict rows on the probe registry
+  and the mutation control (an uncatalogued code is reported).
+- `scripts/coverage_matrix.py --check`: clean, 0 triples (0 v2 native units x 7 methods); `--write` byte-identical.
+- `scripts/registry_builtin.py --check`: clean, 75 descriptors in 5 tables; `registry_sha256 03c38a48…`.
+- F0 `scripts/corpus_identity.py --check`: PASS, M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42.
+- Surface suites: 2386 passed, 28 skipped, 1 failed (`test_t07_w5e_application_results`: the catalogue digest),
+  re-pinned in 5f081723; the two fixture-reading modules then 71 passed. Served digests unmoved.
+- f6, `test_f1_*`, `test_f2_*`, `tests/f2`, `test_msg_*`, `test_doc_pages`, `test_s19_w5_identity`, `test_x01*`:
+  1191 passed, 3 xfailed. `scripts/msg_catalogue.py check` PASS (470 entries); `scripts/doc_pages.py --check` up to
+  date; ruff, ruff format --check and mypy clean on the touched Python files.
+
+Left: Amendment 10's request form (the stop above); side-token validation with WO1-4's wiring; the matrix's
+generated cases, bases file and `VERIFIED` gate (WO5, with E-F6-4's mutation controls).
+
+## Merge of wp/F5 (before SL-11)
+
+`wp/F5` (670b2cfd: F4 to FR1, F5-S2a, links c_14 R-1077 and c_15 R-1078) merged into `wp/F6`. Eight files
+conflicted, all in the registry built-in tables and the message catalogue (each branch added a table and entries from
+main's `430780d5`); resolved as the union and every hash regenerated by its generator:
+
+- `scripts/registry_builtin.py` (`UNITS_TABLE`, `unit_vocabulary`, `units_table` beside F5's `PHASE_TABLE` and
+  `METHODS_TABLE`), `scripts/w5_identity.py` and the two F1 tests (seven tables: `core, legacy, material, methods,
+  phase, records, units`; 80 descriptors) are hand-merged text; `registry_builtin --write` then `--check` clean:
+  `registry_sha256 93eafd01c49208262da5c4542ca6e4b04e2e89631917b74c1bda206b019ebd0f`; table digests `methods`
+  `1e2c7c72...`, `phase` `a794c68f...`, `units` `e2ca0508...` (unchanged by the merge), others unchanged.
+- Message catalogue digest (F4's `4494240e...` and F6's `456ec59c...`, both from `430780d5...`) is now
+  `159f6cfc063e732be22df0431521d9e477173979f8b1ea9eecb0dde5593d4b2b` (`CATALOGUE.sha256()`), re-pinned in the two
+  `message_entry` fixtures; `scripts/msg_catalogue.py check` PASS (477 entries); `scripts/doc_pages.py` regenerated,
+  `--check` up to date.
+- Served digest after the merge: D_15 (`59eba35f...`), pinned by `tests/test_t08_w2_surface_digest.py`; F0 PASS (nine
+  checks).
+
+## F6-S1 (SL-11: the v2 unit compiler), 2026-11-30 (base 73538cb8)
+
+Files: `src/openflowsheet/units_v2/{compile,points,forms,binding}.py`, `src/openflowsheet/compile/structure_v2.py`,
+`tests/f6/{probe_units,test_compile,test_structure_v2,test_no_read,test_binding}.py`, catalogue `inactive_phase_read`
+(`refusals.yaml`, `docs-site/messages/refusals.md`, the two `message_entry` fixtures), `scripts/registry_builtin.py`
+(`unit_coordinates`), `registry/builtin/{units.json,tables.sha256}`, `tests/fixtures/registry/builtin-sha256.txt`,
+`tests/test_f1_legacy_builtins.py` (count pin 80 -> 81). Commits 92dbfda3, 8a9f9527, b3b15e3e.
+
+- **DECISION F6-S1-1. Compiled ids.** Row `<instance>.<row>` (a manifest row id holds no `.`, so the last `.`
+  splits it), origin `<model id>#<row>`; point `<instance>#<point>` (D4's `#point` slot); variables are the given
+  connections' slots in order, then each instance's owned variables; parameters each instance's, declaration order.
+- **DECISION F6-S1-2. The `configuration` source** (`structure_v2.configuration_document`): v1's rule ("the
+  revision minus every pinned value", `models/revision_flowsheet.py` `configuration_sha256`; P6 row 4's
+  `coupled_run.py` anchors hold the R0 constants guard, not this rule) applied to the v2 document: drop
+  `revision_id`, `parent_revision`, `content_hash`, `title`, `description`, `provenance`; each instance parameter
+  keeps only its `kind`; each specification drops `value`, `bounds`, `unit`, `tolerance`, `provenance`, `notes`.
+  Everything else stays (target, kind, role, stoichiometry, wiring, definitions, methods, sections). D3's literal
+  "every pinned numeric value removed" would keep `content_hash` and `revision_id`, which move on every edit.
+  **Design-lane question** (tolerance and unit in or out).
+- **DECISION F6-S1-3. `COMPILER_MODULES` is the whole import closure of `units_v2/compile.py`** (37 modules by F0's
+  AST scan, `TYPE_CHECKING` imports included: `material/*`, `methods/{compose,convention,description,lock_view,
+  vocabulary}`, `registry/*`, `messages/{catalogue,template,yaml_io}.py`, `thermo/__init__.py`, ...), held equal
+  (not only contained) by `test_structure_v2.py`; F-5's three modules are in it. `binding.py` is outside it
+  (admission, not compilation). Alternative: containment only.
+- **DECISION F6-S1-4.** The signature entry of the coordinate is `("zero_flow_form", "<instance>:<form>", value)`.
+- **DECISION F6-S1-5. The compiler returns `model_version` beside the `ProblemSpec`; the CasADi backend is not
+  edited**, so `compile_problem(spec).metadata.model_version` is still v1's digest of the spec (label
+  `FSR2-<12>`). SL-17 wires the v2 value into the compiled problem (default: an optional `model_version` argument of
+  `compile_problem`, inert when absent).
+- **DECISION F6-S1-6. Point binding in the slice:** amounts `{port}` with one connection of one substream; the two
+  spec inputs are that connection's `h`/`T`/`P` slots; D2 kinds map `specific|molar|extensive` to the material
+  model's kinds. Else `construct_unavailable(state_point_amounts:rows | state_point_port:<k> |
+  state_point_substreams | state_point_spec:<q>, F6-WO5)`. **Question for SL-15:** the turbine's isentropic point
+  (s from the inlet, P at the outlet) has spec inputs that are not one connection's slots; D2's `state_points` has
+  no member naming them. Default I would take: unit-owned `x[<point>_<quantity>]` variables tied by rows.
+- **DECISION F6-S1-7.** Dynamic mode is `construct_unavailable(mode:dynamic, F6-WO5)` (E-F6-13's
+  `mode_unsupported` is WO5's and not catalogued).
+- **DECISION F6-S1-8. Raw-read sets are recorded by the compiler** (each row built once over inert operands, no
+  backend) and replace whatever the unit put in `RowSpecV2.raw_reads`. At π = 1 `n_p` of the active slot is the sum
+  of the point's input amounts (the material model has no phase-amount output yet).
+- **DECISION F6-S1-9. `admit`:** method = `property_methods.default` when it is one registered `property_method`
+  and no override is given, else `construct_unavailable(property_methods, F6-WO5)`; per side, each template of the
+  side's connections (product over sides); `expression:<id>` only from an `expression` kinetics body (the v2 schema
+  has no other expression member); a model unknown to the registry is left to F2; a registered non-v2 `unit_model`
+  is `legacy_unit:<model>`.
+- **Not built (escalated as questions, defaults stated):** specification rows (D4 has no pin id for a specification
+  value; default: `p[<spec id>]` owned by the revision, SL-17); dormant-point evaluation (D6/C4; the material model
+  evaluates every point; with a selected form refused, a dormant port with no form reaches it); Q5.A8's reported
+  `null`/`phase_inactive` outputs (the run report, SL-17).
+- **Identity moves (I8).** `registry_sha256` `93eafd01c49208262da5c4542ca6e4b04e2e89631917b74c1bda206b019ebd0f`
+  -> `b9f860fa02bb0948592515c0779249abafa152247ecbb7b289ca31ec7e5e3595` (commit b3b15e3e); `tables.sha256` units
+  `e2ca0508...` -> `6ba9088b...`, other tables unchanged. Catalogue digest `159f6cfc...` -> `86de8722b3c7324e...`
+  (`inactive_phase_read`), re-pinned in the two `message_entry` fixtures (commit 92dbfda3).
+
+Evidence (measured 2026-11-30 on `wp/F6` b3b15e3e; `PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`; log
+`~/.cache/line07/f6-s1-battery.log`):
+- Acceptance 1 `tests/f6/test_compile.py` 4 passed: probe rows bitwise equal to hand-written rows over 24 states,
+  336 entries (3 residuals + 11 Jacobian nonzeros each); refusals `mode:dynamic`, `state_point_phases:discovery`
+  (the material model's, F5-WO1), `zero_flow_form:present` at a `-0.0` inlet; the coordinate `absent` at 5e-324.
+- Acceptance 2 `tests/f6/test_structure_v2.py` 6 passed: `model_version` moves on declaration, definition SHA,
+  data lock, configuration, compiler self-hash and an expression source; not on `p[dp]` (constants move); the
+  configuration source moves on target kind, target quantity, stoichiometric coefficient, model version, not on
+  specification value, unit, tolerance, parameter value, title, content hash, revision id; F-5: closure equal to
+  `COMPILER_MODULES`, holds `material/{model,point_solve,scales}.py`; a one-byte edit of `point_solve.py` moves it.
+- Acceptance 3 `tests/f6/test_no_read.py` 4 passed: Q5.A8 12 states, 168 entries bitwise unchanged under label 1.0,
+  all finite; mutation control refused `inactive_phase_read(U1.raw_read, LIQUID)` and, with the rule off, the row
+  moves at all 12 states.
+- Acceptance 4 `tests/f6/test_binding.py` 6 passed (I4 refusals, D15, D5, catalogue, `validation_context`).
+- F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). Surface suites 2395 passed, 28 skipped
+  (served digests unmoved: D_15 holds). `tests/f4 f5 f6 f2`, `test_f1_*`, `test_f2_*`, `test_msg_*`,
+  `test_doc_pages`, `test_x01*`, `test_s19_w5_identity`: 1338 passed, 3 xfailed. `registry_builtin --check`,
+  `msg_catalogue check`, `doc_pages --check`, `coverage_matrix --check` clean. ruff, ruff format --check, mypy clean
+  on the touched Python files.
+
+## F6-S1 rulings (architect, `docs/derivations/F6-S1-rulings.md`, 9577854d), applied 2026-11-30 (SL-15a)
+
+ADR 0065 Amendment 6 (ruling note §5) pasted into the ADR (header Amends list, D2, D3, D4, D8, D16, E-F6-2,
+E-F6-17, review table row, Amendment 6 section); the ADR stays Proposed.
+- **DECISION F6-S1-2 confirmed (R1).** `unit` and `tolerance` stay out of the `configuration` source, exactly as
+  built; D3's text now states the drop list. Added invariant: a specification's `tolerance` (with `scale`) sets no row
+  or column scale of a v2-compiled problem; only the verifier reads it.
+- **DECISION F6-S1-5 superseded (R2).** No inert override: `ProblemSpec.structure_sources` carries the sorted sources,
+  and the backend and the parametric twin compute the v2 `model_version` from the spec through one helper in
+  `compile/structure_v2.py`; `CompiledUnitsV2.sources` is removed. Lands as SL-17's first commit (gate G2).
+- **DECISION F6-S1-6 ruled (R3).** A D2 state point may declare `inputs: [source, source]` parallel to `spec`;
+  `{port: <name>}` (the port's one connection's slot) or `{variable: <name>}` (an internal `x` variable without
+  index, of the spec entry's kind). Omitted = the amounts port twice (the slice's binding). Non-slot values reach a
+  point only through an owned `x` variable and a tie row. Built in SL-15a (WO R1).
+- **Specification rows ruled (R4).** A `fixed` specification `S` with a `value` and a `{variable: <vid>}` target
+  gives parameter `<S>~p` (field `p` without index, owner `S`, value in SI) and row `<S>#spec`: x[<vid>] - `<S>~p`,
+  after every unit row and parameter, in `specifications` order; refusals per ruling §3 R4. Built in SL-15a (WO R4).
+
+## F6-S15a (SL-15a: point `inputs` R3, specification rows R4), 2026-11-30 (base 9577854d)
+
+Commits: Amendment 6 and DECISION entries above (87363e91); R1 point inputs (9a72cd64); R4 specifications (this
+section's commit).
+- **DECISION S15a-1. `inputs` is not in the declaration document** (`UnitDeclaration.as_document` unchanged): the
+  declaration's `model` carries the descriptor's `descriptor_sha256`, which covers the manifest and so its `inputs`;
+  the probes' declaration SHAs do not move. Alternative: an `inputs` member per point (moves every declaration SHA).
+- **DECISION S15a-2. The compiler checks a `{variable}` source's kind too** (`OwnedVariable.quantity_kind` against the
+  spec entry's), refused with the slot check's code `state_point_spec:<q>/<k>`; a `{variable}` source the
+  contribution does not own is a `ValueError` (the unit broke its contract, as `_checked`). D2's rules
+  (`units_v2.manifest._point_inputs`) refuse both at registration first.
+- **DECISION S15a-3. `derived:<id>` names the target's `derived` member** (the derived quantity's id), as
+  `specification-v2.schema.json`'s description spells `construct_unavailable(derived:<id>, F4)`.
+- **DECISION S15a-4. `specification_conflict` params `{specification: <later>, conflicts_with: <earlier>}`.** The
+  catalogue entry has no `args` (`complete: false`); it is left unchanged (no catalogue digest move). QUESTION for
+  the design lane: R4's "catalogued args, naming both" may mean the entry gains `args: [specification,
+  conflicts_with]` (a catalogue move, I8); default: unchanged.
+- **DECISION S15a-5. `SpecificationRow` has a fifth field `dimension`** (ADR 0001 D1.2's vector of the kind, from
+  `openflowsheet.units.KINDS`, set by `binding`), because a `RowSpecV2` needs one and importing `openflowsheet.units`
+  into `units_v2/compile.py` would add it to `COMPILER_MODULES`' import closure (F-5). Alternative: the ruled four
+  fields and `units` in the closure. Reversible: drop the field and import `KINDS` in the compiler.
+- **DECISION S15a-6. Reader call:** `convert_input_value(S, value, unit, kind, kind, "", None, {})`. With no component,
+  ADR 0016's `component`-class rows (`mol/h`, `kmol/h`) and every mass row are refused
+  `specification_unit_unsupported(<S>)` on a `{variable}` amount; only rows without a target class (kPa, degC, ...)
+  convert. QUESTION for the design lane: admit the scale rows for `{variable}` amounts (R4 names only the
+  molecular-weight case)? Default: refused (no wrong number, a typed refusal).
+- **DECISION S15a-7.** An overflow in the reader is `specification_value_unsupported(<S>)` (`convert_specification`'s
+  code). A fixed specification without `value` cannot reach the binding (schema: value xor bounds); `bounds` is
+  refused first.
+- **DECISION S15a-8.** `admit` now carries the specification refusals, so `legacy_only`'s v1-form `t_legacy` is
+  refused `construct_unavailable(specification_target:legacy, F6-WO6)`; `tests/f6/test_binding.py`'s two expected
+  lists gain that line (R4, not a relaxed check).
+
+Gates (measured 2026-11-30; G1 and G4 on a **minimal probe revision**: `legacy_only` with four `{variable}`
+specifications on the probe heater's connections `S1`, `S2` and owned `U1~x[q]`, until SL-15 builds FB-04's units):
+- **G3 (a)** seven invalid fixtures for the `inputs` rules (two schema: three entries, an open source object; five D2
+  rules: rows point without inputs, port not a material port of the side, port quantity `s`, variable undeclared,
+  variable kind), each refused `extension_invalid` at its pointer; the flash fixture now declares
+  `inputs: [{variable: h_drum}, {port: vapor}]`. `tests/f6/test_manifest_v2.py` 40 passed.
+- **G3 (g)** (h, molar) from an `h_mass` port's `h` slot: `construct_unavailable(state_point_spec:h/molar, F6-WO5)`,
+  explicit `{port}` and omitted default alike (`tests/f6/test_point_inputs.py`, 5 passed).
+- **R1 identity.** The three probe problems (plain, raw-read, form) before (87363e91) and after: every variable,
+  equation and parameter id, every block input and the structure document apart from `sources` are equal; only the
+  `compiler` source moves, `8046a427...` -> `1fc871ca1c977dd0...` (v2-only, unreleased).
+- **G4** rows `n_feed#spec` ... after `U1.pressure`, parameters `n_feed~p` = 100.0 ... after `U1~p[dp]`,
+  `p_feed~p` = 3.0e6 from 3000 kPa; Newton on the square probe: n = 100.0 exactly (|n - 100| = 0). Value 100 -> 120:
+  `model_version` `FSR2-624d061f8017@eaa598ef...` unchanged, `constants_sha256` `2c7a96843c5c` -> `01fde79d6287`.
+  One test per R4 refusal code (role, bounds, derived, energy, signal, legacy, unit, value; target unknown, kind
+  mismatch, conflict), all catalogued. vid: `<S>~p` round-trips as (owner S, field p, no index); E-F2-5 extended:
+  9718 distinct of 10^4 plus 300 shared-owner triples, `p*` 771, no legacy collision (`test_vid_unit_fields.py`).
+- **G1** `configuration_sha256`, `model_version`, `constants_sha256` equal under (i) tolerance `{1e-6, 1e-8, scale
+  50}` and (ii) `p_feed` 3000 kPa -> 3.0e6 Pa (reader double 3.0e6 asserted first); `configuration_sha256` equal under
+  (iii) `dp` 10 kPa -> 1.0e4 Pa (reader double asserted); it differs under (iv) kind and target, (v) role, (vi) id.
+- Served digest: `tests/test_t08_w2_surface_digest.py` 17 passed with the schema edit (D_15 holds; the manifest-v2
+  schema is not in the served list's digest). Registry and catalogue digests unchanged (no catalogue edit).
+- Battery after the last change (log `~/.cache/line07/f6-s15a-battery.log`): F0 PASS (M1 50/50, M2-M5 61/61, M6
+  85/85, M7 52/52, M8 105/105, M9 42/42); surface suites 2395 passed, 28 skipped; `tests/f2 f4 f5 f6`, `test_f1_*`,
+  `test_f2_*`, `test_msg_*`, `test_doc_pages*`, `test_x01*`, `test_s19_w5_identity*` 1363 passed, 3 xfailed;
+  `tests/f6/test_compile.py`'s 336 probe entries bitwise unchanged; `registry_builtin --check` clean (registry_sha256
+  `b9f860fa...` held), `msg_catalogue check` rc 0, `doc_pages --check` and `coverage_matrix --check` clean; ruff,
+  ruff format --check, mypy clean on the touched source files.
+
+## Merge of wp/F5 (F5-S1, S2b, S3) before SL-15 (orchestrator, 2026-11-30)
+
+- One conflict (`registry/builtin/tables.sha256`), regenerated by `scripts/registry_builtin.py --write`; `--check`
+  clean, 81 descriptors in 7 tables; MSG check PASS (478 entries); F0 PASS 9/9.
+- The closure test (F4 review F-5) caught F5's modules entering `units_v2/compile.py`'s import closure through
+  `material/model.py`: `COMPILER_MODULES` 37 -> 45 (+ `material/point_eval.py`, `phase/{fixed_set,flash,indicators,
+  labels,order,stability,types}.py`); the compiler self-hash moves by design. tests/f6 122 passed.
+
+## F6-S2 (SL-15: `std.feed`, `std.sink`, `std.turbine`, FB-04), 2026-11-30 (base a30bd900)
+
+Commits df12c6b5 (compiler: equilibrium points), 36acbb47 (std units, `revision.json`, test). Files:
+`src/openflowsheet/units_v2/{compile,points,types,manifest}.py`, `src/openflowsheet/std/{__init__,feed,sink,
+machines}.py`, `benchmarks/f5/fb04/revision.json`, `tests/f6/test_std_turbine.py`.
+- **DECISION S2-1. The `std.*` descriptors are not registered in the built-in registry yet.** Each unit states its
+  manifest (`MANIFEST`, D2's rules pass: `manifest_problem` is `None` for all three) and its `unit_model` descriptor
+  (`std.descriptor`, status `preview`, `requires [["conn:mat-v1"]]`); the declaration's `model` is (id, `1.0.0`,
+  that descriptor's `descriptor_sha256`, SHA-256 of the module's bytes). No registry, catalogue, coverage-matrix or
+  served digest moves. Alternative: a built-in table entry now (moves `registry_sha256` and the coverage matrix,
+  needs WO1-4's `descriptor_problem` switch); S-1 (SL-18) needs it. **Question for the orchestrator.**
+- **DECISION S2-2. `PointOpening(mode="equilibrium")`** (`units_v2.compile`): the point registers with
+  `PhasePolicy("method", "equilibrium")`, `active` = every candidate, `n_p` = the model's `<slot>.n` output (+0.0
+  at an inactive slot, Q5.R7), so the compiled spec is one function at every opening and the contract opens the
+  points. A `raw` read of such a point is refused `construct_unavailable(state_point_raw:<point>, F6-WO4)` (the
+  no-read rule per opening is W4b's). `fixed` openings unchanged (`test_compile.py`'s 336 entries bitwise).
+- **DECISION S2-3. An unconnected energy port's variable** is owned `W[work]` for a port named `work`, else
+  `Q[<port>]` (`std.declaration`): D2's port entry has no heat/work member. Kind `power`, row kind `heat_rate`.
+- **DECISION S2-4. `std.turbine` declares one `mole` row** and raises `ValueError` when its inlet carries more than
+  one amount: D2's `carried` index has no compiled-id rule (C > 1 is `flash:multicomponent` in the slice anyway).
+  **Design-lane question:** the compiled id of an indexed row (`mole[<c>]`?).
+- **DECISION S2-5. The contract adapter is test code** (`Fb04Problem` in the test): CasADi backend of the spec,
+  coordinates = points then forms in compile order, `pattern` the backend-declared structure (nnz 24 at every
+  opening), scales by kind nominal (`entropy_flow` 1e3 W/K per ruling §6 item 6), row tolerances 1e-6 (Pa, W),
+  1e-9 otherwise. SL-17's `v2_compiled_run.py` owns the real one.
+- **Not built:** `evaluate` (causal initialization; the start is upstream propagation plus `initialize`'s seeds,
+  P_O = p_spec, W = 0, ĥ_O = ĥ_I); `benchmarks/f6/coverage-bases.yaml`; `entropy_flow` was refused by no consumer
+  on this path (no kind table edit).
+
+Gates (measured 2026-11-30 at 36acbb47; `pytest -s tests/f6/test_std_turbine.py`, 5 passed):
+- **G3 (b)** 9 variables, 9 rows, 5 parameters (623.15, 3.0e6, 7.5e4, 0.85, 100.0); `isen`'s block inputs
+  (`S1@mixed~n[H2O]`, `turbine~x[isen_s]`, `S2~P`).
+- **G3 (d) / acceptance 1** (start P_O = p_spec): 1 attempt, `isen` {VAPOR, LIQUID}, 1 Newton iteration; outlet
+  |Δβ| 4.0e-16, |Δĥ| 2.2e-10 J/kg, |ΔT| 1.2e-13 K, |ΔW|/|W| 7.1e-16, W = -1 091 880.2976597717 W < 0; n = 100.
+- **G3 (c)** worst |r|/max|term| 1.1e-14 (`tie_isen_s`); `mch_work` 6.4e-16, `feed_h` 3.4e-16 (class R 1e-12).
+- **G3 (e)** mutation `isen` inputs `[{variable: isen_s}, {port: inlet}]`: W = 0.0 (τ_E 1.8e-2 W); A4 fails.
+- **G3 (f) / S-3** (start P_O = P_I): 2 attempts, opening `isen` {VAPOR} (`PHASE_UPDATE_REQUIRED`, wall
+  VAPOR->VAPOR+LIQUID), closing {VAPOR, LIQUID} from the α = 1 trial, 1 iteration; |Δβ| 4.0e-16, |Δĥ| 4.5e-11
+  J/kg vs the reference; vs the unperturbed solve |Δĥ| 2.6e-10 J/kg, |ΔW| 4.7e-10 W (bound τ_E/ṁ = 1.0e-2 J/kg).
+- Battery after the last code change (36acbb47; log `~/.cache/line07/f6-s2-battery.log`): F0 PASS (M1 50/50,
+  M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); surface suites 2395 passed, 28 skipped; `tests/f2 f4 f5
+  f6`, `test_f1_*`, `test_f2_*`, `test_msg_*`, `test_doc_pages*`, `test_x01*`, `test_s19_w5_identity*` 1432 passed,
+  3 xfailed; `registry_builtin --check` clean (`registry_sha256` b9f860fa... held), `coverage_matrix --check` clean
+  (0 v2 units registered); ruff, ruff format --check, mypy clean on the 9 touched Python files. The compiler
+  self-hash moves (v2-only, unreleased); no registry, catalogue or served digest moves.
+
+## Merge of wp/F5 (F5-FR1) before SL-17 (orchestrator, 2026-11-30; merge a43486b1)
+
+- Clean merge (15 files, no conflict); `registry_builtin.py --check` clean (81 descriptors, 7 tables, registry
+  b9f860fa), no regeneration. F0 PASS 9/9; surface suites 2395 passed, 28 skipped; `tests/f2 f4 f5 f6`, `test_f1_*`,
+  `test_f2_*`, `test_msg_*`, `test_doc_pages*`, `test_x01*`, `test_s19_w5_identity*`, `test_t05b_literal.py`: 1448
+  passed, 1 failed (`test_b06_no_registered_policy_names_v2`: `tests/f6/test_std_turbine.py:82`).
+- **DECISION S2-6.** `tests/f6/test_std_turbine.py` joins F5-FR1's `F5_EXEMPT_TESTS` table (Ruling 1's pattern) with 1
+  pinned keyword: its policy `F6-S2-fb04` is a test-only, unregistered v3 policy; it registers nothing. SL-15's
+  acceptance did not run `tests/test_t05b_literal.py`; it joins every F6 work order's test set from SL-17 on. SL-18's
+  registered v2 policy goes through `V2_SOURCES`' pattern, not this table. Alternative: rename the table to cover
+  both packages (churn in a frozen test). Reversible by: dropping the entry.
+
+## F6-S3 (SL-17: the v2-compiled run route and its certificate), 2026-11-30 (base 4f68117e)
+
+- **R2 (first commit).** `ProblemSpec.structure_sources` (default `None`); `compile/structure_v2.py`
+  `spec_model_version(spec)` (one helper, called by `CasadiCompiledProblem` and `ParametricTwin` after their v1
+  lines, which are untouched) and `check_structure_sources(label, sources)` (called by `ProblemSpec.validate`);
+  `CompiledUnitsV2.sources` removed (tests read `spec.structure_sources`). The compiler self-hash moves (`spec.py`,
+  `structure_v2.py`, `units_v2/compile.py` are in `COMPILER_MODULES`; v2-only, unreleased).
+- **G2** (`tests/f6/test_structure_sources.py`, 4 passed): FB-04 compiler = backend = twin =
+  `FSR2-31a6aa2ba65f@83bd14d4...0d6a`; `S1@mixed~n[H2O]` and `S1~h` swapped: `...@71e98106...`; label `"x"`
+  refused (`labelled`), no `data_lock` source and two `compiler` sources refused; an AST scan of `src` finds
+  `structure_sources=` set only in `units_v2/compile.py`, so every v1 spec has `None`. F0 PASS (M1 50/50, M2-M5
+  61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `tests/f6` and the backend/twin suites 311 passed.
+- **`verify/energy_check.py`** (D-S6 (4)): `energy_checks(scales, units)` gives `energy_balance.<unit>` per balanced
+  unit and `energy_balance.overall` (inner connections cancel and leave E); residual Σ_out Ḣ − Σ_in Ḣ − ΣQ − ΣW by
+  `math.fsum`; τ_E through F4's `material.scales.energy_tolerance` (no second formula). `tests/f6/test_energy_check.py`
+  4 passed on FB-04's registered numbers: residual 2.9e-11 W, τ_E 0.018134910176597713 W = reference
+  `tau_E_turbine` (E = |W| + 2 ṁ c_ref ΔT_ref = 1 812 491.0 W); Ḣ shifted by 1e6 J/mol·n (E-F4-5): τ_E identical,
+  residual 1.4e-9 W, pass; W + 2τ_E fails unit and overall.
+
+### Where S3 stopped (context cap, 2026-11-30): handoff for a fresh engineer
+
+Done: R2 + G2 (16a5485b), `verify/energy_check.py` (this commit). **Not built:** `application/v2_compiled_run.py`,
+`verify/{v2_certificate,stream_point}.py`, `tests/f6/test_fb04_verified.py`, acceptance 2 to 5. Plan, with anchors:
+- **Route.** Lift `tests/f6/test_std_turbine.py`'s `compiled_fb04` (units from the revision's instances: `std.feed`,
+  `std.turbine`, `std.sink` by `model.id`; connections drafted with `revision.connection_inputs()` and
+  `MaterialFacts` as `revision_v2/validate.py:494-515`; `binding.specification_rows`) and `Fb04Problem` + `_start`
+  (`:157-243`) into `application/v2_compiled_run.py`; the material model from the data lock as
+  `tests/f4/material_support.py:33-42` (`compose(descriptor, lock, substream, convention=revision["convention"])`,
+  `MaterialModel(lock, [Composition(...)], energy_scales(policy))`); solve by `phase.contract.solve`.
+- **Certificate.** `verify/v2_certificate.py` builds `SolutionCertificate` with `grade()` (`verify/verdict.py:222`):
+  (1) residual rows from a second `compile_units` on a fresh `compose` of the same lock (ADR 0063 D8), category
+  `residual`; (2) each point's `evaluate` on the fresh model vs the solver model, bitwise (struct pack), count
+  printed; (3) `turbine.mole` as `material_balance`; (4) `energy_check.energy_checks` with Ḣ = ṁ ĥ from the slots;
+  (5) `verify.phase_check.phase_check` per point (`tests/f5/test_phase_check_c1.py:66-130` shows `PhasePoint` and
+  `PointPhaseReport` from `model.open(...)`'s `signature`/`stability`), spec tolerance τ_E of the point's unit (PH)
+  and τ_E/T (PS) per ADR 0064 Amendment 1 D7; (6) `stream_point` per flowing connection (`_stream_point`,
+  `test_std_turbine.py:283-301`, on the fresh composition), refusal → `bounds_and_domain` fail with reason
+  `stream_point_refused(<connection>)`; (7) turbine one-sided: P_spec ≤ P_I, W ≤ 0, inlet signature without
+  LIQUID, category `phase_admissibility`/`bounds_and_domain`; (8) `verify/regularity.screen`. Any that cannot run:
+  `unsupported` in a REQUIRED category → `UNVERIFIED`.
+- **Open choices (defaults):** S3-1 the route takes a `StoreStack` (the lock's records) and the policy as
+  arguments; tests pass `compose_support.stack()`. S3-2 `stream_point_refused` is not in the catalogue yet (ADR 0065
+  line 531 lists it): adding it moves the catalogue digest (I8: re-pin the two `message_entry` fixtures). **S3-3
+  (stop-adjacent, for the orchestrator): `SolvePolicy` has no `energy_check` member** (`numerics/solve_record.py`
+  ~:679; ADR 0063 D6 names it, required in a v2 policy, absent from v1 so v1 `policy_sha256` must not move). Until
+  it lands the route reads `{capacity_ref, delta_T_ref}` from a test-only v2 policy document passed beside the
+  `SolvePolicy`. E-F4-5: `tests/f4/compose_support.water_with_formation(store, 1e6)`.
+
+### Orchestrator rulings on S3-1 to S3-3 (2026-11-30, after the S3 handoff at e261cf27)
+
+- **S3-3 ruled: `SolvePolicy.energy_check: EnergyCheckPolicy | None = None`** (frozen dataclass `{capacity_ref,
+  delta_T_ref}`, both > 0). `as_document` writes the member only when it is not `None`; `from_document` reads it as an
+  `optional` member of `_members`; `solve-policy.schema.json` already carries it (c_15, R-1078, on wp/F5). Every v1
+  policy document and `policy_sha256` stays byte-identical (prove it: F0 and the policy round-trip tests). The v2 route
+  requires it: a v2-compiled run under a policy without `energy_check` grades check (4) as unable to run, so
+  `UNVERIFIED` (D-S6), never a code default. The test-only side document of the handoff's default is rejected (a
+  second source of a policy constant outside `policy_sha256`). Reversible by: dropping the member.
+- **S3-2 accepted:** `stream_point_refused` enters the catalogue; the catalogue move registered under I8 (two
+  `message_entry` fixtures re-pinned); a served-digest move is still a stop.
+- **S3-1 accepted:** the internal route takes the record store and the policy as arguments; SL-18 supplies them on the
+  public route.
+
+## F6-S3b (SL-17 second half): the v2-compiled route and its certificate (2026-11-30)
+
+Commits: 24e932e3 (S3-3 `SolvePolicy.energy_check`), 8bae8c16 (`verify/{v2_certificate,stream_point}.py`,
+`units_v2.compile.material_spec`), 9a092681 (`application/v2_compiled_run.py`, `tests/f6/test_fb04_verified.py`),
+bcaf9323 (S3-2 catalogue). Built as the handoff above planned; the open choices:
+
+- **DECISION S3-4. A policy without `energy_check` is refused before the solve** (`PolicyScalesError`), not graded
+  `UNVERIFIED` as ruling S3-3 words it: `MaterialModel` needs D6's constants to solve any PH or PS point
+  (`material/model.py` `point_scales`), so no state reaches the verifier. `verify/v2_certificate.py` still grades
+  check (4) `unsupported` (so `UNVERIFIED`) when handed no scales. QUESTION for the orchestrator: accept the refusal,
+  or have the route solve under some other constants (which would be a code default). Reversible by: the route's
+  `energy_scales` call.
+- **DECISION S3-5. `UnitBinding.method_sets["main"]` = the default method's `implementation_sha256`** (ADR 0061 D10's
+  lock row). ADR 0063 D5 names a method-set SHA but no recipe for it; this value enters each declaration, so it is in
+  the structure sources and `model_version`. Alternative: a document SHA of the method set. Reversible by:
+  `_Material.method_set_sha256`.
+- **DECISION S3-6. Component facts from the locked records** (`amount_basis`, `molar_mass` through ADR 0016 D5's
+  reader, `charge`), not `validation_context`'s legacy index, which has no facts for a project record (E-F4-5's
+  formation record failed there with `KeyError: 'H2O'`). Same M for s05's water (0.018015268).
+- **DECISION S3-7. Nominals and row tolerances from the policy:** column and row nominal = `scales[kind]`, row
+  tolerance = a + r·s of `residual_tolerances[kind]` (K04's rule); a kind the policy lacks is refused. The test
+  policy `F6-S3-fb04` carries SL-15's numbers (relative 0) and `entropy_flow` 1e-9 W/K explicitly, so ruling F6-S1
+  §9 item 2's default (τ_E / s_T) is not used. SL-18 registers the real policy.
+- **DECISION S3-8. Check (2)** is category `residual`, id `state_point.<point>`, value = differing floats, tolerance
+  0; a signature that differs or a fresh refusal fails it. **Check (5)**: the verifier registers its own points
+  (outputs T, Ḣ, Ṡ, n per phase) on a second fresh model; a point's spec flow is the spec input times ṁ (specific),
+  Σn (molar) or 1 (flow); its tolerance τ_E of the point's unit (PH), τ_E/T (PS). **Check (8)** screens the fresh
+  Jacobian scaled by the policy's nominals, without a target identity.
+- **DECISION S3-9. Start** (`_start`): upstream propagation over a table of the slice's units (feed point at
+  (n_spec, t_spec, p_spec), turbine outlet = inlet at p_spec); owned variables not seeded by `initialize` start at
+  0.0 (an initial guess, W). Another model is refused `construct_unavailable(v2_unit:<model>, F6-WO5)`.
+- **E-F4-5 reading:** scales, step bounds and verdict are equal; τ_E (reads |W|) moves by rounding only, worst
+  5.454e-15 relative over 4 checks, because W = ṁ(ĥ_O − ĥ_I) is formed from ĥ ~ 5.6e7 J/kg after the shift.
+
+Acceptance numbers (`pytest -s tests/f6/test_fb04_verified.py`, 13 passed): `VERIFIED`, 0 checks failed or
+unsupported; (1) max |r|/tol 1.819e-3 (`turbine.tie_isen_s`, |r| 1.819e-12); (2) 11 floats bitwise equal; (4) energy
+residual -1.455e-11 W vs τ_E 1.813491e-2 W (= reference `tau_E_turbine`); (5) |ln f_V − ln f_L| at isen 5.659e-15;
+(8) `NO_RANK_LOSS_DETECTED`, rcond_1 1.858e-2. Outlet vs reference: |Δβ| 4.0e-16, ĥ 5.7e-15 rel, |ΔT| 1.24e-13 K, W
+7.1e-16 rel (W = -1091880.2976597717 W). phase_report feed, in {VAPOR}, isen {VAPOR, LIQUID}, claim `exact`.
+E-F6-22: S2~h = 5e7 J/kg fails `stream_point.S2` with `stream_point_refused(S2)`. Mutations failing their check:
+(1) ĥ_O + 1 J/kg (`residual.turbine.mch_energy`), (2) one ulp on the solver's values (`state_point.turbine#isen`),
+(3) n_S2 + 1e-6 (`material_balance.turbine.H2O`), (4) W + 2τ_E (`energy_balance.turbine`), (5) a one-phase report
+at isen (`...isen.signature`), (7) p_spec = P_I + 1 Pa (`bounds_and_domain.turbine.p_out`). No mutation of (8).
+Catalogue (S3-2): `stream_point_refused` entered; digest 86de8722… -> f5046682…, the two `message_entry` fixtures
+re-pinned; `msg_catalogue check` PASS (479 entries), `doc_pages` regenerated.
+- **DECISION S3-10.** `tests/f6/test_fb04_verified.py` joins `F5_EXEMPT_TESTS` in `tests/test_t05b_literal.py` with 1
+  pinned keyword (S2-6's pattern): its policy `F6-S3-fb04` is a test-only, unregistered v3 policy. Found by the
+  acceptance battery's `test_b06_no_registered_policy_names_v2` (1 failed before, passes after).
+
+## F6-A10 (`check_admission`'s per-side form, ADR 0065 D5 / Amendment 10; R-1079, c_16), 2026-11-30 (base d3178da3)
+
+Brief `docs/briefs/LINE07-F6-A10.md`; ruling LINE07_DECISIONS "wp/F6 merges wp/F5 (73538cb8)".
+
+- **DECISION A10-1. The request member.** The third member of the "exactly one of" set is `sides`, whose value is
+  the ADR's form `{unit, sides: {<side>: {method, definition}}}` (as `pair` wraps D11's pair): the request keeps
+  `minProperties`/`maxProperties` 1 and gains exactly one member, the one `without_f6` removes. Alternative: `unit`
+  and `sides` at the request's top level (two new members, the one-member rule dropped). Reversible by: the schema
+  member and `_check_sides`.
+- **DECISION A10-2. `definition` is required per side**, no default: the ADR writes `{method, definition}` and names
+  no default rule for a side (the pair form's `default_definition` reads the unit-level `conn:` clause only).
+  Alternative: the pair form's default per side.
+- **DECISION A10-3. The report's pairs.** One `AdmissionPair` per side evaluated, in manifest order, up to and
+  including the first refused side (`units_v2.admission.side_verdicts`, from which `admit_sides` is now composed;
+  the sides after it are not evaluated, as D5 reads). `admitted`, the last pair's refusal and the report's `notices`
+  equal `admit_sides`'s verdict (tested). `AdmissionPair` gains no member; a pair's side is its manifest position,
+  and the refusal's `params.side` names the failing one. Alternative: evaluate every side and report each.
+- **DECISION A10-4. Refusals.** A side set other than the manifest's: `invalid_request` at `/sides/sides` naming the
+  unit's sides (checked before `side_verdicts`; its `ValueError` is still mapped). An unknown id: `not_found` with
+  `detail.pointer` (`/sides/unit`, `/sides/sides/<side>/method|definition`), as the draft form's. The "exactly one"
+  message stays `send exactly one of pair and revision` byte for byte when `sides` is absent; with `sides` it is
+  `send exactly one of pair, revision and sides`.
+- **DECISION A10-5. CLI left on the two old forms.** A `--side SIDE=METHOD:DEFINITION` option needs its own parsing
+  and its combination rules with `--method` and `--revision`: more than a few lines. Alternative: add it with WT.
+- **DECISION A10-6. Amendment 10's `list_capabilities` part** (v2 unit port and parameter schemas from the manifest):
+  not this link; to F6 widening (WT).
+- **DECISION A10-7. `check_admission.md` unchanged.** The schema carries the new form; a description change would
+  move item 4 (the texts) and `texts_before_links`. To WT with A10-6.
+
+Evidence (measured 2026-11-30 on `wp/F6`; `PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`):
+- `side_verdicts` refactor inert: old vs new `admit_sides` over the probe registry, 3525 verdicts identical
+  (2400 single-side, 1125 two-side; dataclass and canonical JSON); `tests/f6/test_admission_sides.py` 9 passed.
+- The old forms' bytes: 21 `check_admission` responses (pair, draft, refusals, schema refusals, two direct-call
+  refusals) identical before and after, sha256 `5e29b1be…` both.
+- `tests/f6/test_check_admission_sides.py` 27 passed: two-side probe admitted (a pair per side); refusals at the
+  first failing side (`cold`, `hot`, unit-level clause, step 1) with `params.side`; three wrong side sets and a
+  `sides`-less unit sent `hot` -> `invalid_request`; E-F6-3 at the operation: 1705 pair-form documents equal the
+  per-side form's bitwise (31 units x 11 methods x 5 definitions; 54 admitted), and `probe.heater`; two forms at
+  once refused (3); 12 schema refusals at the same pointer over `dispatch` and the Python transport; REST and MCP
+  give `dispatch`'s documents (4 requests).
+- Served digest `D_16` = `046edf692ea61e920898523755b61847f7e6882e80d6f73d8ded72cc1e4f4ed7`; `without_f6` takes it
+  to `D_15` = `59eba35f…` exactly; only `check_admission`'s input schema moved; output schema, descriptions, R4-G3
+  snapshots (`test_t07_w5e_application_results`) and the Q26 inventory unmoved. No registry or catalogue move.
+- Acceptance battery: surface suites + `test_x06_mcp_http` + `test_t05b_literal` + `test_f1_*` + the register readers
+  (`test_l01_records`, `test_m07_mr12_extras_v02`, `test_v03_post_release`, `test_t08_b50_surface_content`): 2889
+  passed, 29 skipped, 0 failed; `tests/f4 tests/f5 tests/f6` 374 passed; F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85,
+  M7 52/52, M8 105/105, M9 42/42); `registry_builtin --check` clean (81 descriptors, `b9f860fa…`); MSG check PASS
+  (479); ruff, ruff format and mypy clean on the touched files.
+
+Left: A10-5 (CLI), A10-6 and A10-7 (WT).
+
+## F6-SL18a (std descriptors registered; the registered v2 policy), 2026-11-30 (base 27d4ec8c)
+
+Brief `docs/briefs/LINE07-SL-18a.md`. On wp/F6: f29415ce (std descriptors, S18a-1/2), acf63f3b (WO1-4's switch,
+S18a-4), a35fcf7e (policy, S18a-5 to S18a-7). **Held** on the local branch `wp/F6-sl18a-std`: 10155a56 (the `std.json`
+table, S18a-3), blocked by S18a-Q1.
+
+- **DECISION S18a-1. Status `implemented`, stability `preview`.** `std.descriptor` wrote `status: "preview"`, which the
+  descriptor schema refuses (`/status`; status is D2's evidence field, `declared` to `released`). `preview` is the
+  registry-derived stability of a legacy-form kind's v2 form while ADR 0065 is Proposed (ADR 0060 D1). Status is
+  `implemented` (F6's `UNITS_STATUS`). `descriptor_sha256` does not move (status is outside it).
+- **DECISION S18a-2. The declaration's `self_sha256` is ADR 0060 D3's**, `sha256(canonical_json([[path, file_sha]]))`
+  over the descriptor's implementation set, not the raw file SHA-256: ADR 0065 D3 names `self_sha256`, and the brief's
+  equality with the registered entry needs it. Bridge `units_v2.manifest.implementation_digest` (lazy import, as
+  `descriptor_digest`); each unit's descriptor is a module constant (`DESCRIPTOR`, `TURBINE_DESCRIPTOR`) that both the
+  class and the generator read. FB-04: solved state and every certificate check bitwise equal; `model_version` moves
+  (v2-only, unreleased).
+- **DECISION S18a-3. A new table `std.json`**, not rows in `units.json`: no existing table byte moves and
+  `tables.sha256` gains one line (`std ec3d92cf…`) with no existing line moved; `units.json` would move its bytes and
+  its digest line. Alternative: `units.json`. Reversible by: the generator's `STD_TABLE` entry.
+- **DECISION S18a-4. WO1-4's switch sits beside `descriptor_problem`, not in it**
+  (`registry/__init__.py` `_manifest_problem`, at the built-in path when not SF-8-validated and at the extension
+  path). `registry/descriptor.py` is in the four composed methods' implementation sets (`methods.json`), so an edit
+  there moves their `self_sha256`, and an import added to it enters their closures (measured: `schema_check.py` and
+  `units_v2/manifest.py` joined all four). F1's fixtures default a `unit_model` payload to `std.sink`'s manifest
+  (`f1_harness.v2_manifest`); two `{"bindable": True}` payloads dropped (legacy members a closed v2 manifest refuses);
+  two quarantine cases added (schema, `/payload`; D2 rule, `/payload/state_points/0/side`). `registry_sha256` unmoved.
+  The lazy import brings `units_v2/manifest.py` into `units_v2/compile.py`'s closure (through `registry/__init__`):
+  `COMPILER_MODULES` 45 -> 46, the compiler self-hash moves (v2-only, unreleased; found by
+  `test_f5_the_compiler_closure_holds_the_material_face`).
+- **DECISION S18a-5. `F6-compiled-v1`** (`F6_COMPILED_V1` in `application/v2_compiled_run.py`), after
+  `s01-default-v1`'s pattern (the route's module holds its root; `orchestrator/policies.py` already holds `T05b-v2`'s
+  one `phase_contract` keyword, which B06 pins at one per source). Defaults + `F5-phase-contract-v3` + SL-17's nominals
+  and row tolerances + D6's `energy_check (2.0e3, 100.0)`. Not in `APPLICATION_POLICIES` or `REGISTERED_POLICY_IDS`
+  (the public route is SL-18b's). For the merge card (Q8).
+- **DECISION S18a-6. `F6-S3-fb04` retired**: it equalled `F6_COMPILED_V1` but for the id (dataclass and document
+  equal); its `F5_EXEMPT_TESTS` entry dropped. `test_std_turbine.py`'s `F6-S2-fb04` stays (SL-15's direct solve).
+- **DECISION S18a-7. `V2_SOURCES` rows pin their own contract** (a fifth member; `T05b-v2` and `s01-default-v1` keep
+  `V2`, so their check is unchanged). §6.6's table has the row. Left for the design lane: D1's sentence still says a
+  root is constructed "with `phase_contract = "T05b-phase-contract-v2"`"; and the register entry (an R number) the
+  sentence asks for in the same commit is the orchestrator's.
+- **STOP S18a-Q1 (design lane): registering `std.*` makes ADR 0060 D5 refuse FB-04.** D5 step 1 needs
+  `conn:<definition id>` in P_m; no registered method provides `conn:mat-v1` (F4-WO2-6 gives the composed methods
+  `vocab:` tokens only; legacy methods provide `conn:nTP-v1`). Before, `units_v2.binding.admit` skipped the unregistered
+  std units. With 10155a56: the route refuses FB-04 `capability_missing(std.{feed,sink,turbine}, composed.iapws95-v1,
+  conn:mat-v1)`; coverage matrix 33 triples, 0 admitted. Choice I would make: the four composed methods provide
+  `conn:mat-v1` (D6's symmetry: every legacy method provides `nTP-v1`); it moves `methods.json`, their
+  `descriptor_sha256` and `implementation_sha256` (so S3-5's `method_sets` and FB-04's `model_version`); no legacy
+  byte, no numerics. Alternative: a D5 reading where a template's `conn:` is the definition's. Needs: an F4/F1 ruling.
+- **Hash moves (held commit only):** `registry_sha256` `b9f860fa02bb0948592515c0779249abafa152247ecbb7b289ca31ec7e5e3595`
+  -> `b2f1e585006f6acdcb5769ec9828050baff89e92705d856738088e8321fe8145` (84 descriptors, 8 tables); coverage matrix
+  `2f91f22f06bcd72ae5f1b8cf858f6e80f917275d0d4683b0354457d873d64702` -> `f156972f4a84d04b813023bfde797b1c25d1deea06b6cfed36cd4b9b79b7ee03`.
+  Not pinned by F0 or a released artifact (only `tests/fixtures/registry/builtin-sha256.txt` holds it). Also failing
+  there, to update with the ruling: F1's table-set and "81 descriptors in 7 tables" pins, `test_admission_sides`,
+  `test_binding::test_validation_context_adds_the_v2_units`, `test_structure_v2` closure.
+
+Gates on wp/F6 (measured 2026-11-30 at a35fcf7e plus the closure line; `PATH=<main>/.venv/bin:$PATH
+PYTHONPATH=src:.:scripts`; logs `~/.cache/line07/sl18a-battery.log`, `sl18a-f456.log`):
+- FB-04 through `run_v2_compiled` under `F6-compiled-v1`: `VERIFIED`, 13 passed; worst |r|/tol 1.819e-3
+  (`turbine.tie_isen_s`); energy residual -1.455e-11 W vs tau_E 1.813491e-2 W; E-F4-5 tolerances move by rounding,
+  worst 5.454e-15 relative. Solved state (hex floats) and all certificate checks identical to the SL-17b baseline
+  (diff of dumps: only `model_version` and `policy_id`).
+- `tests/test_t05b_literal.py` with the new row: passes (B06 13 + FB-04 13 = 26 passed).
+- Surface suites + `test_x06_mcp_http` + `test_t05b_literal` + `test_f1_*`: 2731 passed, 28 skipped, 0 failed.
+  `tests/f4 tests/f5 tests/f6`: 373 passed + the closure test after its fix (`tests/f6` 180 passed).
+- F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). `registry_builtin --check` clean (81,
+  `b9f860fa…` held on wp/F6); `coverage_matrix --check` clean (0 v2 units registered on wp/F6). Served digest: not
+  moved (no surface byte touched; `test_t08_w2_surface_digest` in the surface run). ruff, ruff format clean.
+- Not met: acceptance 1 (the three `std.*` descriptors resolvable from the built registry) is held on
+  `wp/F6-sl18a-std` by S18a-Q1.
+
+
+## F6-SL18a2 (wp/F4 merged with F4-WO2-6a; `std.json` lands), 2026-11-30 (base df6be293)
+
+Brief `docs/briefs/LINE07-SL-18a2.md` (main). Ruling S18a-Q1 (orchestrator, ADR 0060 D5 and ADR 0062 D7): the four
+composed methods provide `conn:mat-v1`, nothing else new; on wp/F4 as DECISION F4-WO2-6a (cf1adbfb,
+`docs/F4_DECISIONS.md`). On wp/F6: d2cf7091 (merge of wp/F4), 531e71f8 (cherry-pick of 10155a56 with the regenerated
+tables and the pins), then this log, R-1080 and the T05b erratum (S18a-8). Local branch `wp/F6-sl18a-std` deleted.
+
+- **Merge d2cf7091.** Conflicts only in `tables.sha256` and `builtin-sha256.txt`; resolved by `registry_builtin.py
+  --write` (81 descriptors in 7 tables): `methods` `1e2c7c72…` -> `3eb3a45d4e66a3b83a401b834077794064b3c6f5fef33b629ab755fc5475961f`,
+  the other six lines unchanged; `registry_sha256` `b9f860fa…` -> `60d38531617eb9353be098e00f9471b700915275d7aabe1c955203dbc5bc01a2`.
+  `methods.json` against df6be293: only the four `"conn:mat-v1"` lines. `t07_schema_fixtures.py`: all same.
+- **Cherry-pick 531e71f8.** `registry_builtin --write`: 84 descriptors in 8 tables, `registry_sha256` `60d38531…` ->
+  `211709c395d99ec06662ae5d1c0351bc867eea3ead0304db4b92cbc15c879126`; `tables.sha256` gains `std ec3d92cf…` (the held
+  commit's, so `std.json`'s bytes are 10155a56's), no other line moves. Coverage matrix `2f91f22f…` ->
+  `f7c1b159f3dafee3ed6a6ad74028328d538ed1d16ddec26265c7cbcefe22a10a`: **33 triples, 12 admitted** (`std.feed`,
+  `std.sink`, `std.turbine` × the four composed methods, on `mat-v1`), **21 refused**, every one
+  `capability_missing(<std unit>, <legacy method>, conn:mat-v1)` at D5 step 1: the seven legacy methods provide
+  `conn:nTP-v1` (D6) and not `conn:mat-v1`, and the std units name `conn:mat-v1` only. Each refusal follows from the
+  declarations.
+- **Pins updated by reading** (no assertion loosened; each gains the std part): `test_f1_builtin_identity` (table set
+  and the two `prevalidated` sets gain `std`); `test_f1_legacy_builtins` ("84 descriptors in 8 tables"; the process
+  registry's `std.*` part named beside the composed one, the legacy part still equal to the legacy build);
+  `test_f1_discovery` (the std units declare `factory: null`, so `factory_unavailable`, as `syn001.cascade`);
+  `tests/f6/test_binding` (`v2_units` gains the three); `tests/f6/test_admission_sides` (verdict rows: the probe part
+  keeps its `2 * methods` on `nTP-v1`; the std part is `3 * methods` on `mat-v1`; total their sum). S18a's
+  `test_structure_v2` closure failure did not recur (it passed at 531e71f8).
+- **Observation (for the reviewer), the 120 refusal reasons.** Over the built-in 31 legacy units × 11 methods × 5
+  definitions (1705, as at df6be293): admitted 54 before and after, no verdict flips, no row with a legacy method
+  moves. 120 rows move their refusal parameter: (legacy unit, composed method, `mat-v1`) was refused at D5 step 1
+  `conn:mat-v1` and is now refused at step 2 `conn:nTP-v1` (the unit's own clause), exactly what F4-WO2-6a implies
+  through D5's step order. These pairs are F4's, unreleased; no fixture or served byte holds them (F0 and the surface
+  suites unchanged). Measured on wp/F4 (c4b42cb6 -> cf1adbfb) and on wp/F6 (df6be293 -> 531e71f8): same 120.
+- **DECISION S18a-8. The T05b D1 erratum and R-1080.** §6.6's D1 sentence read "with `phase_contract =
+  "T05b-phase-contract-v2"`" for every root; it now reads "with the phase contract its row names" (`T05b-v2`,
+  `s01-default-v1`: v2; `F6-compiled-v1`: `F5-phase-contract-v3`), with an erratum note. `## R-1080` registers the root
+  (R-560's rule: spec row, register entry, `V2_SOURCES` row). To the SL-20 review.
+- **Fix 3b465adc (as F4-FR2).** `tests/test_s19_w5_gate.py::test_s2_the_real_chain_passes_a_comment_edited_tier_3_step`
+  failed at 531e71f8 ("held None" for the three `std:unit_model:std.*` rows): `w5_identity.measure_facts` holds
+  `STD_TABLE` beside `UNITS_TABLE` (same `getattr` pattern). After: 63 passed; `w5_identity.py sets --check` PASS
+  (|R| 83, |F| 42, tiers 41/28/13/1, T-2a 27 unit hashes). No registry byte moves.
+
+Gates on wp/F6 (2026-11-30, at 531e71f8 plus the fix; `PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`; logs
+`~/.cache/line07/sl18a2-f6.log`, scratch pytest log in the session):
+- FB-04 through `run_v2_compiled` under `F6-compiled-v1`, the `std.*` descriptors registered and admitted by
+  `units_v2.binding.admit`: `VERIFIED`, CONVERGED; worst |r|/tol 1.819e-3 (`residual.turbine.tie_isen_s`, |r|
+  1.819e-12); energy residual -1.455e-11 W vs tau_E 1.813491e-2 W; recomposed floats bitwise 11; E-F4-5 tolerances
+  moved by rounding 4, worst 5.454e-15 relative. SL-18a's numbers to the printed digit.
+- E-F6-3: 1870 pair-form documents equal the per-side form's bitwise (34 units × 11 methods × 5 definitions; 66
+  admitted = A10's 54 + the 12 std triples); its 1705 legacy-unit rows as at df6be293 but for the 120 refusal
+  parameters above (no admission moves). Single-side verdicts: builtin 1870, probed 2625 equal D5's.
+- `registry_builtin --check` clean (84 in 8, `211709c3…`); `coverage_matrix --check` clean (33, 12 admitted, 21 refused).
+- Surface suites + `test_x06_mcp_http` + `test_t05b_literal` + `tests/f4 tests/f5 tests/f6` + `test_f1_*` +
+  `test_s19_w5_gate`: 3170 passed, 28 skipped, 1 failed (the W5 S2 test, fixed by 3b465adc; that file then 63
+  passed). Served digest D_16 `046edf69…` unchanged (`test_t08_w2_surface_digest` in the run). F0 PASS (M1 50/50, M2
+  to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). ruff, ruff format clean (src, scripts, tests).

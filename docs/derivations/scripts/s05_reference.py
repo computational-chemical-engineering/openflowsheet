@@ -700,6 +700,220 @@ def encode(document: dict[str, Any]) -> bytes:
     return (json.dumps(document, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
 
 
+# -- FB-04 (docs/derivations/FB04-registration.md); same phi, no cross-check file ----------------
+
+FB04_OUT = HERE.parents[2] / "benchmarks" / "f5" / "fb04" / "reference.json"
+#: Registration §2; every input is evaluated at its nearest double.
+FB04_IN: dict[str, str] = {
+    "T_in": "623.15",
+    "P_in": "3.0e6",
+    "P_out": "7.5e4",
+    "eta": "0.85",
+    "n_H2O": "100",
+    "T_ref": "298.15",
+    "P_ref": "1.0e5",
+    "c_ref": "2.0e3",
+    "delta_T_ref": "100",
+}
+#: Saturation seeds (rho_l, rho_v) at P_in and P_out; the converged pair is claimed coexisting.
+FB04_SEEDS = {"P_in": ("507", "822", "15"), "P_out": ("365", "963", "0.445")}
+FB04_DPS, FB04_DIGITS = 60, 50
+
+
+def fb04_tsat(p: Any, seed: tuple[str, str, str]) -> dict[str, Any]:
+    """T_sigma(p) by secant on p_sigma(T) = p, with the coexisting pair carried as seeds."""
+    last = [mpf(seed[1]), mpf(seed[2])]
+
+    def resid(t: Any) -> Any:
+        sat = saturation(t, *last)
+        last[:] = [sat["rho_l"], sat["rho_v"]]
+        return sat["psat"] / p - 1
+
+    t = mp.findroot(resid, mpf(seed[0]), tol=mpf(10) ** (-2 * mp.dps + 10))
+    sat = saturation(t, *last)
+    liq, vap = sat["liq"], sat["vap"]
+    claim(
+        sat["rho_l"] > 10 * sat["rho_v"] and liq["dp_drho"] > 0 and vap["dp_drho"] > 0,
+        f"the pair at {s(p, 8)} Pa is a liquid and a vapour, both mechanically stable",
+    )
+    claim(
+        rel(sat["psat"], p) < mpf(10) ** (8 - mp.dps)
+        and abs(liq["g"] - vap["g"]) / (R * t) < mpf(10) ** (8 - mp.dps),
+        f"equal p and g at T_sigma({s(p, 8)} Pa)",
+    )
+    return {"T": t, **sat}
+
+
+def fb04_isentrope(p: Any, s_in: Any, seed: tuple[str, str, str]) -> dict[str, Any]:
+    """The wet PS point at (s_in, p) by the C = 1 lever rule in s (molar, native)."""
+    sat = fb04_tsat(p, seed)
+    liq, vap = sat["liq"], sat["vap"]
+    x = (s_in - liq["s"]) / (vap["s"] - liq["s"])
+    return {
+        "sat": sat,
+        "x": x,
+        "h": liq["h"] + x * (vap["h"] - liq["h"]),
+        "v": liq["v"] + x * (vap["v"] - liq["v"]),
+    }
+
+
+def fb04_case(dps: int) -> dict[str, Any]:
+    with mp.workdps(dps):
+        i = {k: d(v) for k, v in FB04_IN.items()}
+        t1, p1, p2, eta, n = i["T_in"], i["P_in"], i["P_out"], i["eta"], i["n_H2O"]
+        rho1 = rho_root(t1, p1, p1 / (R_S * t1))
+        a1 = at_rho(t1, rho1)
+        sat1 = fb04_tsat(p1, FB04_SEEDS["P_in"])
+        claim(rho1 < sat1["rho_v"], "the inlet root lies on the vapour branch")
+        claim(t1 - sat1["T"] >= 50, "the inlet is at least 50 K above T_sigma(P_in) (Q6)")
+        claim(a1["s"] > sat1["vap"]["s"], "the isentrope at P_in is superheated: opening {VAPOR}")
+        isen = fb04_isentrope(p2, a1["s"], FB04_SEEDS["P_out"])
+        h2 = a1["h"] + eta * (isen["h"] - a1["h"])
+        liq, vap = isen["sat"]["liq"], isen["sat"]["vap"]
+        x2 = (h2 - liq["h"]) / (vap["h"] - liq["h"])
+        # the anchor shift (ADR 0063 D4; s05: anchor ig, datum 0): h_ig, s_ig at (T_ref, P_ref)
+        tau0, delta0 = T_C / i["T_ref"], i["P_ref"] / (R_S * i["T_ref"]) / RHO_C
+        f0, f0t = dphi(phi0, tau0, delta0, 0, 0), dphi(phi0, tau0, delta0, 1, 0)
+        h_ig, s_ig = R * i["T_ref"] * (1 + tau0 * f0t), R * (tau0 * f0t - f0)
+        mdot = n * MOLAR_MASS
+        work = n * eta * (isen["h"] - a1["h"])
+        e_scale = abs(work) + 2 * mdot * i["c_ref"] * i["delta_T_ref"]
+        # (dh_s/dP)_s = v by a central difference on the generator's own isentrope (step 1e-12 rel)
+        hp = p2 * mpf("1e-12")
+        fd = (
+            fb04_isentrope(p2 + hp, a1["s"], FB04_SEEDS["P_out"])["h"]
+            - fb04_isentrope(p2 - hp, a1["s"], FB04_SEEDS["P_out"])["h"]
+        ) / (2 * hp)
+        claim(rel(fd, isen["v"]) < mpf("1e-20"), "(dh/dP)_s = v at the isentropic point")
+        return {
+            "inputs": i,
+            "inlet": {**{k: a1[k] for k in ("h", "s", "v", "cp")}, "rho": rho1},
+            "sat_in": {"T": sat1["T"], "s_V": sat1["vap"]["s"]},
+            "sat_out": {
+                "T": isen["sat"]["T"],
+                "rho_L": isen["sat"]["rho_l"],
+                "rho_V": isen["sat"]["rho_v"],
+                **{
+                    f"{k}_{ph}": a[k] for k in ("h", "s", "v") for ph, a in (("L", liq), ("V", vap))
+                },
+            },
+            "isen": {"x": isen["x"], "h": isen["h"], "v": isen["v"], "dh_dP_s": fd},
+            "outlet": {"x": x2, "h": h2},
+            "h_ig_ref": h_ig,
+            "s_ig_ref": s_ig,
+            "mdot": mdot,
+            "W": work,
+            "E": e_scale,
+            "W_wrong_side": n * (isen["h"] - a1["h"]) / eta,
+        }
+
+
+def build_fb04() -> dict[str, Any]:
+    c, lo = fb04_case(FB04_DPS), fb04_case(mp.dps)
+    with mp.workdps(FB04_DPS):
+        return fb04_document(c, lo)
+
+
+def fb04_document(c: dict[str, Any], lo: dict[str, Any]) -> dict[str, Any]:
+    for key in ("isen", "outlet"):
+        for q in ("x", "h"):
+            claim(rel(lo[key][q], c[key][q]) < mpf("1e-44"), f"{key}.{q}: 50 and 60 digits agree")
+    claim(rel(lo["W"], c["W"]) < mpf("1e-44"), "W: 50 and 60 digits agree")
+    i, m = c["inputs"], MOLAR_MASS
+    for key in ("isen", "outlet"):
+        x = c[key]["x"]
+        claim(mpf("0.85") <= x <= mpf("0.95"), f"{key} quality in [0.85, 0.95] (Q6)")
+    claim(c["isen"]["x"] < c["outlet"]["x"], "the actual outlet is drier than the isentropic one")
+    claim(c["W"] < 0 and i["P_out"] >= mpf("1e4"), "W < 0 (turbine) and P_out >= 10 kPa (Q6)")
+    shift = -c["h_ig_ref"]  # Delta_{m,H2O} per mol: datum 0 minus the native ig anchor value
+
+    def sh(h: Any) -> str:  # specific enthalpy on ELEMENTAL-ref-v1, J/kg
+        return s((h + shift) / m, FB04_DIGITS)
+
+    def kg(h: Any) -> str:
+        return s(h / m, FB04_DIGITS)
+
+    tau_e = mpf("1e-5") + mpf("1e-8") * c["E"]
+    # registration §4: the tolerances, and the claims the registration makes about them
+    tol_h, tol_beta, tol_w = mpf("1e-5"), mpf("1e-10"), mpf("1e-9")
+    hs = [c["inlet"]["h"] / m, c["isen"]["h"] / m, c["outlet"]["h"] / m]
+    claim(
+        min(abs(a - b) for a, b in ((hs[0], hs[1]), (hs[0], hs[2]), (hs[1], hs[2]))) > 1e6 * tol_h,
+        "the three registered h differ pairwise by more than 1e6 h tolerances",
+    )
+    claim(c["outlet"]["x"] - c["isen"]["x"] > 1e6 * tol_beta, "beta_isen, beta_out: 1e6 apart")
+    claim(tol_h < tau_e / c["mdot"] and tol_w * abs(c["W"]) < tau_e, "h, W tolerances < tau_E")
+    w_wrong = c["W_wrong_side"]
+    claim(abs(w_wrong - c["W"]) > 1e6 * mpf("1e-9") * abs(c["W"]), "eta on the wrong side fails W")
+    t_out = c["sat_out"]["T"]
+    sat = c["sat_out"]
+    return {
+        "case": "FB-04",
+        "registration": "docs/derivations/FB04-registration.md",
+        "generator": "docs/derivations/scripts/s05_reference.py --fb04",
+        "mp_dps": FB04_DPS,
+        "significant_digits": FB04_DIGITS,
+        "units": "SI; molar quantities per mol of H2O, specific per kg; native = IAPWS-95's own "
+        "convention; elemental = ELEMENTAL-ref-v1 with the s05 record (anchor ig, datum 0)",
+        "inputs": {k: {"decimal": FB04_IN[k], "double": repr(float(FB04_IN[k]))} for k in FB04_IN},
+        "M": s(m, FB04_DIGITS),
+        "mdot": s(c["mdot"], FB04_DIGITS),
+        "shift": {
+            "h_ig_native_ref_molar": s(c["h_ig_ref"], FB04_DIGITS),
+            "s_ig_native_ref_molar": s(c["s_ig_ref"], FB04_DIGITS),
+            "Delta_h_molar": s(shift, FB04_DIGITS),
+            "Delta_s_molar": s(-c["s_ig_ref"], FB04_DIGITS),
+        },
+        "inlet": {
+            "T": s(i["T_in"], FB04_DIGITS),
+            "P": s(i["P_in"], FB04_DIGITS),
+            "rho": s(c["inlet"]["rho"], FB04_DIGITS),
+            "h_native_molar": s(c["inlet"]["h"], FB04_DIGITS),
+            "s_native_molar": s(c["inlet"]["s"], FB04_DIGITS),
+            "h_mass_elemental": sh(c["inlet"]["h"]),
+            "cp_mass": kg(c["inlet"]["cp"]),
+            "dT_dh_mass": s(m / c["inlet"]["cp"], FB04_DIGITS),
+            "T_sat_at_P_in": s(c["sat_in"]["T"], FB04_DIGITS),
+            "superheat": s(i["T_in"] - c["sat_in"]["T"], FB04_DIGITS),
+            "signature": ["VAPOR"],
+        },
+        "saturation_at_P_out": {k: s(v, FB04_DIGITS) for k, v in sat.items()},
+        "isen": {
+            "P": s(i["P_out"], FB04_DIGITS),
+            "T": s(t_out, FB04_DIGITS),
+            "beta_VAPOR": s(c["isen"]["x"], FB04_DIGITS),
+            "beta_LIQUID": s(1 - c["isen"]["x"], FB04_DIGITS),
+            "h_native_molar": s(c["isen"]["h"], FB04_DIGITS),
+            "h_mass_elemental": sh(c["isen"]["h"]),
+            "dh_mass_dP_at_S": kg(c["isen"]["dh_dP_s"]),
+            "v_mass": kg(c["isen"]["v"]),
+            "dh_mass_ds_mass_at_P": s(t_out, FB04_DIGITS),
+            "dT_dh": "0",
+            "signature_closed": ["VAPOR", "LIQUID"],
+            "reopen_start": {
+                "P_O": s(i["P_in"], FB04_DIGITS),
+                "T": s(i["T_in"], FB04_DIGITS),
+                "signature_opening": ["VAPOR"],
+            },
+        },
+        "outlet": {
+            "P": s(i["P_out"], FB04_DIGITS),
+            "T": s(t_out, FB04_DIGITS),
+            "beta_VAPOR": s(c["outlet"]["x"], FB04_DIGITS),
+            "beta_LIQUID": s(1 - c["outlet"]["x"], FB04_DIGITS),
+            "h_native_molar": s(c["outlet"]["h"], FB04_DIGITS),
+            "h_mass_elemental": sh(c["outlet"]["h"]),
+            "signature": ["VAPOR", "LIQUID"],
+        },
+        "W": s(c["W"], FB04_DIGITS),
+        "delta_h_mass": kg(c["outlet"]["h"] - c["inlet"]["h"]),
+        "E_turbine": s(c["E"], FB04_DIGITS),
+        "tau_E_turbine": s(tau_e, FB04_DIGITS),
+        "mutations": {"W_eta_wrong_side": s(w_wrong, FB04_DIGITS)},
+        "claims": list(dict.fromkeys(x for x in CLAIMS if not x.startswith("the root at "))),
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument(
@@ -708,18 +922,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="re-derive every claim and compare with the committed file",
     )
     parser.add_argument("--emit", metavar="PATH", help="write the reference JSON")
+    parser.add_argument(
+        "--fb04",
+        action="store_true",
+        help="the FB-04 turbine reference (benchmarks/f5/fb04/reference.json) instead of S05's",
+    )
     args = parser.parse_args(argv)
     if not (args.check or args.emit):
         parser.error("choose --check and/or --emit PATH")
     claim(COEFF_SHA256 != "PENDING", "the coefficient file's SHA-256 is recorded")
-    payload = encode(build())
+    out = FB04_OUT if args.fb04 else DEFAULT_OUT
+    payload = encode(build_fb04() if args.fb04 else build())
     if args.check:
         print(f"{len(CLAIMS)} claims passed")
-        committed = DEFAULT_OUT.read_bytes() if DEFAULT_OUT.exists() else b""
+        committed = out.read_bytes() if out.exists() else b""
         if committed != payload:
-            print(f"{DEFAULT_OUT} differs from the generator's output", file=sys.stderr)
+            print(f"{out} differs from the generator's output", file=sys.stderr)
             return 1
-        print(f"{DEFAULT_OUT} is byte-identical to the generator's output")
+        print(f"{out} is byte-identical to the generator's output")
     if args.emit:
         Path(args.emit).parent.mkdir(parents=True, exist_ok=True)
         Path(args.emit).write_bytes(payload)

@@ -1,0 +1,11 @@
+{
+  "base": "sink-minimal",
+  "set": {
+    "/ports/0/name": "Inlet"
+  },
+  "rule": "name alphabet",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/ports/0/name"
+  }
+}

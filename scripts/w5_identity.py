@@ -199,6 +199,18 @@ def measure_facts(root: Path, legacy: Path | None, core: Path | None) -> Facts:
     methods = getattr(registry_builtin, "METHODS_TABLE", None)
     if methods is not None:
         held["methods"] = methods
+    # F5 (ADR 0064, F5-S2a): likewise phase.json, the discrete coordinates.
+    phase = getattr(registry_builtin, "PHASE_TABLE", None)
+    if phase is not None:
+        held["phase"] = phase
+    # F6 (ADR 0065): likewise units.json, the semantic roles.
+    units_table = getattr(registry_builtin, "UNITS_TABLE", None)
+    if units_table is not None:
+        held["units"] = units_table
+    # F6 (ADR 0065 D16, SL-18a): likewise std.json, the `std.*` seed units.
+    std_table = getattr(registry_builtin, "STD_TABLE", None)
+    if std_table is not None:
+        held["std"] = std_table
     implementation: dict[str, list[str]] = {}
     for name, path in held.items():
         for row in json.loads(Path(path).read_text(encoding="utf-8")):

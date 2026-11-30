@@ -11,6 +11,7 @@ own environment never enters a test.
 
 from __future__ import annotations
 
+import copy
 import importlib
 import json
 import sys
@@ -20,12 +21,20 @@ from pathlib import Path
 from typing import Any
 
 from openflowsheet.registry import discovery
+from openflowsheet.std.sink import MANIFEST as _SINK_MANIFEST
 
 PACKAGE_FORMAT = "openflowsheet-extension-package-v1"
 
 
+def v2_manifest() -> dict[str, Any]:
+    """A valid ADR 0065 D2 manifest (`std.sink`'s): an extension `unit_model`'s default payload,
+    which the registry checks since F6 decision WO1-4's switch (S18a-4)."""
+    return copy.deepcopy(dict(_SINK_MANIFEST))
+
+
 def descriptor(kind: str, identifier: str, **fields: Any) -> dict[str, Any]:
-    """A valid extension descriptor of `kind`, `fields` replacing the defaults."""
+    """A valid extension descriptor of `kind`, `fields` replacing the defaults (a `unit_model`'s
+    payload is `v2_manifest()`)."""
     document: dict[str, Any] = {
         "descriptor_format": "openflowsheet-extension-v1",
         "kind": kind,
@@ -40,7 +49,7 @@ def descriptor(kind: str, identifier: str, **fields: Any) -> dict[str, Any]:
         "pip_extra": None,
         "data_rights": None,
         "implementation": {"modules": [], "factory": None},
-        "payload": {},
+        "payload": v2_manifest() if kind == "unit_model" else {},
     }
     document.update(fields)
     return document

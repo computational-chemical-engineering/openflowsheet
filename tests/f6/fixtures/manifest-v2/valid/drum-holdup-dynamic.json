@@ -1,0 +1,252 @@
+{
+  "manifest_format": "openflowsheet-unit-manifest-v2",
+  "modes": [
+    "steady",
+    "dynamic"
+  ],
+  "variant_of": null,
+  "ports": [
+    {
+      "name": "inlet",
+      "kind": "material",
+      "direction": "inlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ]
+    },
+    {
+      "name": "outlet",
+      "kind": "material",
+      "direction": "outlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ]
+    }
+  ],
+  "parameters": [],
+  "internal_variables": [
+    {
+      "name": "n_vessel",
+      "field": "N",
+      "quantity_kind": "amount",
+      "index": "carried"
+    },
+    {
+      "name": "u_vessel",
+      "field": "U",
+      "quantity_kind": "energy"
+    },
+    {
+      "name": "k_wall",
+      "field": "K",
+      "quantity_kind": "energy",
+      "index": "holdup_kind"
+    },
+    {
+      "name": "r",
+      "field": "r",
+      "quantity_kind": "dimensionless"
+    }
+  ],
+  "state_points": [],
+  "control_volumes": [
+    {
+      "id": "vessel",
+      "side": "main",
+      "holds": "side_definition",
+      "energy": true,
+      "non_material": [
+        {
+          "kind": "wall_energy",
+          "datum": {
+            "T_ref": 298.15
+          }
+        }
+      ],
+      "zero_holdup_form": "empty"
+    }
+  ],
+  "rows": [
+    {
+      "id": "n_hold",
+      "accumulation": {
+        "kind": "holdup_balance",
+        "holdup": {
+          "cv": "vessel",
+          "kind": "amount",
+          "index": "carried"
+        }
+      },
+      "quantity_kind": "molar_flow",
+      "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "statement": "dN/dt = n_in - n_out",
+      "index": "carried"
+    },
+    {
+      "id": "u_hold",
+      "accumulation": {
+        "kind": "holdup_balance",
+        "holdup": {
+          "cv": "vessel",
+          "kind": "internal_energy",
+          "index": null
+        }
+      },
+      "quantity_kind": "heat_rate",
+      "dimension": [
+        1,
+        2,
+        -3,
+        0,
+        0,
+        0,
+        0
+      ],
+      "statement": "dU/dt = H_in - H_out + Q_wall"
+    },
+    {
+      "id": "wall",
+      "accumulation": {
+        "kind": "holdup_balance",
+        "holdup": {
+          "cv": "vessel",
+          "kind": "wall_energy",
+          "index": null
+        }
+      },
+      "quantity_kind": "heat_rate",
+      "dimension": [
+        1,
+        2,
+        -3,
+        0,
+        0,
+        0,
+        0
+      ],
+      "statement": "dK/dt = -Q_wall"
+    },
+    {
+      "id": "level_rate",
+      "accumulation": {
+        "kind": "state_rate",
+        "state": {
+          "symbol": "r",
+          "quantity_kind": "dimensionless",
+          "dimension": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "quantity_kind": "dimensionless",
+      "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "statement": "dr/dt = e"
+    },
+    {
+      "id": "junction",
+      "accumulation": {
+        "kind": "zero_holdup_balance",
+        "reason": "a junction holds nothing"
+      },
+      "quantity_kind": "molar_flow",
+      "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "statement": "sum n = 0"
+    }
+  ],
+  "zero_flow_forms": [],
+  "zero_holdup_forms": [
+    {
+      "id": "empty",
+      "trigger": {
+        "holdup": "vessel"
+      },
+      "swap": [
+        "u_hold"
+      ],
+      "labels": [
+        {
+          "row": "h_empty",
+          "field": "h",
+          "label": "zero"
+        }
+      ]
+    }
+  ],
+  "reactivation": {
+    "outlet": {
+      "kind": "copy_inlet",
+      "inlet": "inlet"
+    }
+  },
+  "t_seed": "first_flowing_inlet",
+  "phase_routing": [],
+  "heat_ports": [],
+  "heat_curve": null,
+  "derivatives": [
+    {
+      "output": "residuals",
+      "with_respect_to": [
+        "x"
+      ],
+      "method": "analytic"
+    }
+  ],
+  "initialization": {
+    "strategy": "upstream_propagation",
+    "notes": "Outlets from the inlets."
+  },
+  "execution": {
+    "class": "native",
+    "derivative_method": "analytic",
+    "thread_safety": "thread_safe",
+    "cost_class": "cheap"
+  },
+  "stateful": false,
+  "causal_evaluation": true,
+  "semantic_roles": [
+    "separator"
+  ],
+  "validity": {
+    "domain": {
+      "phases": [
+        "VAPOR",
+        "LIQUID"
+      ]
+    },
+    "limitations": []
+  }
+}

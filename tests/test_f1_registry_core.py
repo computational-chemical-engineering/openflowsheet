@@ -29,10 +29,11 @@ import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from conftest import REPO_ROOT
+from f1_harness import v2_manifest
 from jsonschema import Draft202012Validator
 
 import openflowsheet.registry.descriptor as descriptor_module
@@ -58,6 +59,7 @@ from openflowsheet.registry.tokens import (
     token_problem,
 )
 from openflowsheet.schema_check import SCHEMA_BASE, schema_errors
+from openflowsheet.std.machines import TURBINE_MANIFEST
 
 SYNTHETIC = REPO_ROOT / "tests" / "fixtures" / "registry" / "synthetic"
 SYNTHETIC_ROOT = SYNTHETIC / "root"
@@ -93,7 +95,7 @@ def _descriptor(kind: str, identifier: str, **fields: Any) -> dict[str, Any]:
         "pip_extra": None,
         "data_rights": None,
         "implementation": {"modules": [], "factory": None},
-        "payload": {},
+        "payload": v2_manifest() if kind == "unit_model" else {},
     }
     document.update(fields)
     return document
@@ -126,7 +128,6 @@ def _acme(**unit_fields: Any) -> ExtensionPackage:
         "unit_model",
         "acme.unit",
         requires=[["conn:nTP-v1"], ["x:acme.surface:1"]],
-        payload={"bindable": True},
         **unit_fields,
     )
     contributed = _descriptor(
@@ -622,11 +623,29 @@ def test_an_unregistered_name_is_never_satisfied_and_is_flagged() -> None:
     )
 
 
+#: `std.turbine`'s manifest with its state point on an undeclared side (D2's `sides` row).
+_UNDECLARED_SIDE: Final = copy.deepcopy(dict(TURBINE_MANIFEST))
+_UNDECLARED_SIDE["state_points"][0]["side"] = "undeclared"
 QUARANTINES: tuple[tuple[str, dict[str, Any], Coded], ...] = (
     (
         "schema",
         {"title": ""},
         Coded("extension_invalid", {"entry_point": "bad", "pointer": "/descriptors/0/title"}),
+    ),
+    # F6 decision WO1-4's switch (S18a-4): a v2 `unit_model` payload is checked against ADR
+    # 0065 D2 (`units_v2.manifest.manifest_problem`): its schema, then a rule a schema cannot state.
+    (
+        "v2 manifest schema",
+        {"payload": {}},
+        Coded("extension_invalid", {"entry_point": "bad", "pointer": "/descriptors/0/payload"}),
+    ),
+    (
+        "v2 manifest rule",
+        {"payload": _UNDECLARED_SIDE},
+        Coded(
+            "extension_invalid",
+            {"entry_point": "bad", "pointer": "/descriptors/0/payload/state_points/0/side"},
+        ),
     ),
     (
         "namespace prefix",

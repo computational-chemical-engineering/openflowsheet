@@ -1,0 +1,158 @@
+{
+  "manifest_format": "openflowsheet-unit-manifest-v2",
+  "modes": [
+    "steady"
+  ],
+  "variant_of": null,
+  "ports": [
+    {
+      "name": "hot_in",
+      "kind": "material",
+      "direction": "inlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ],
+      "side": "hot"
+    },
+    {
+      "name": "hot_out",
+      "kind": "material",
+      "direction": "outlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ],
+      "side": "hot"
+    },
+    {
+      "name": "cold_in",
+      "kind": "material",
+      "direction": "inlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ],
+      "side": "cold"
+    },
+    {
+      "name": "cold_out",
+      "kind": "material",
+      "direction": "outlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ],
+      "side": "cold"
+    }
+  ],
+  "parameters": [],
+  "internal_variables": [],
+  "state_points": [],
+  "control_volumes": [],
+  "rows": [
+    {
+      "id": "duty_match",
+      "accumulation": {
+        "kind": "algebraic"
+      },
+      "quantity_kind": "heat_rate",
+      "dimension": [
+        1,
+        2,
+        -3,
+        0,
+        0,
+        0,
+        0
+      ],
+      "statement": "H_hot_in - H_hot_out - (H_cold_out - H_cold_in) = 0"
+    }
+  ],
+  "zero_flow_forms": [],
+  "zero_holdup_forms": [],
+  "reactivation": {
+    "hot_out": {
+      "kind": "copy_inlet",
+      "inlet": "hot_in"
+    }
+  },
+  "t_seed": "first_flowing_inlet",
+  "phase_routing": [],
+  "heat_ports": [
+    {
+      "port": "hot_in",
+      "side": "hot",
+      "from": "inlet",
+      "to": "outlet"
+    }
+  ],
+  "heat_curve": null,
+  "derivatives": [
+    {
+      "output": "residuals",
+      "with_respect_to": [
+        "x"
+      ],
+      "method": "analytic"
+    }
+  ],
+  "initialization": {
+    "strategy": "upstream_propagation",
+    "notes": "Outlets from the inlets."
+  },
+  "execution": {
+    "class": "native",
+    "derivative_method": "analytic",
+    "thread_safety": "thread_safe",
+    "cost_class": "cheap"
+  },
+  "stateful": false,
+  "causal_evaluation": true,
+  "semantic_roles": [
+    "heat_exchanger"
+  ],
+  "validity": {
+    "domain": {
+      "phases": [
+        "VAPOR",
+        "LIQUID"
+      ]
+    },
+    "limitations": []
+  },
+  "sides": [
+    {
+      "id": "hot",
+      "ports": [
+        "hot_in",
+        "hot_out"
+      ],
+      "requires": [
+        [
+          "prop:h_mass"
+        ]
+      ]
+    },
+    {
+      "id": "cold",
+      "ports": [
+        "cold_in",
+        "cold_out"
+      ],
+      "requires": [
+        [
+          "prop:h_mass"
+        ],
+        [
+          "phase:VAPOR",
+          "phase:LIQUID"
+        ]
+      ]
+    }
+  ]
+}

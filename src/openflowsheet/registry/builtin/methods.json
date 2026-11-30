@@ -84,6 +84,7 @@
       "any"
     ],
     "provides": [
+      "conn:mat-v1",
       "vocab:h:1",
       "vocab:s:1",
       "vocab:v:1",
@@ -175,6 +176,7 @@
       "any"
     ],
     "provides": [
+      "conn:mat-v1",
       "vocab:h:1",
       "vocab:s:1",
       "vocab:v:1",
@@ -261,6 +263,7 @@
       "any"
     ],
     "provides": [
+      "conn:mat-v1",
       "vocab:h:1",
       "vocab:v:1",
       "vocab:Z:1",
@@ -344,6 +347,7 @@
       "any"
     ],
     "provides": [
+      "conn:mat-v1",
       "vocab:h:1",
       "vocab:s:1",
       "vocab:lnphi:1"

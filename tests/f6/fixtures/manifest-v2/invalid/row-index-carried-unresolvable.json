@@ -1,0 +1,11 @@
+{
+  "base": "controller-signals",
+  "set": {
+    "/rows/0/index": "carried"
+  },
+  "rule": "every row index set resolvable",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/0/index"
+  }
+}

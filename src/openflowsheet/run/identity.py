@@ -183,7 +183,7 @@ def _event_r0(event: Any) -> dict[str, Any]:
 def _certificate_r0(certificate: dict[str, Any]) -> dict[str, Any]:
     """A solution certificate's R0: its status words, its checks' ids, results and
     near-threshold flags in check order, its regularity, and its limitation kinds, sorted."""
-    return {
+    projection: dict[str, Any] = {
         "verification_status": certificate["verification_status"],
         "false_success_detected": certificate["false_success_detected"],
         "check_ids": [check["id"] for check in certificate["checks"]],
@@ -196,6 +196,37 @@ def _certificate_r0(certificate: dict[str, Any]) -> dict[str, Any]:
             {limitation["kind"] for limitation in certificate["limitations"]}
         ),
     }
+    # ADR 0064 D7: present only when the certificate carries a phase report, so every earlier
+    # projection, and every registered key, is unchanged.
+    report = certificate.get("phase_report")
+    if report is not None:
+        projection["phase_report"] = _phase_report_r0(report)
+    return projection
+
+
+def _phase_report_r0(report: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """A `phase_report`'s R0 (`verify/phase_report.py`): per point its id, signature, labels and
+    relabels, and its stability words and flag with the witness's trial phase; no float (tm_min,
+    a witness's W and tm are adaptive values, blueprint §8.3)."""
+    points = []
+    for point in report["points"]:
+        stability = point["phase_stability"]
+        witness = stability["witness"]
+        points.append(
+            {
+                "point_id": point["point_id"],
+                "signature": point["signature"],
+                "labels": list(point["labels"]),
+                "relabels": list(point["relabels"]),
+                "result": stability["result"],
+                "claim_level": stability["claim_level"],
+                "witness_trial": witness["trial"] if witness is not None else None,
+                "trial_set": stability["trial_set"],
+                "reason": stability["reason"],
+                "near_threshold": bool(stability["near_threshold"]),
+            }
+        )
+    return points
 
 
 def _add_warm_start_r0(projection: dict[str, Any], warm_start: dict[str, Any]) -> None:

@@ -4,9 +4,10 @@
     python scripts/registry_builtin.py --check   # regenerates them in memory and compares
 
 The tables are package data under `src/openflowsheet/registry/builtin/`: `legacy.json` (D6),
-`core.json` (D7: the E01 contributors), `records.json` (ADR 0061, F3-WO1) and `material.json`
-(ADR 0062, F2-WO2). `--check` fails with the JSON pointers at which a committed table differs from
-the regenerated one.
+`core.json` (D7: the E01 contributors), `records.json` (ADR 0061, F3-WO1), `material.json`
+(ADR 0062, F2-WO2), `phase.json` (ADR 0064, F5-S2a), `units.json` (ADR 0065, F6-WO2) and
+`std.json` (ADR 0065 D16, SL-18a). `--check` fails with the JSON pointers at which a committed
+table differs from the regenerated one.
 
 Two digests are written beside them and held by `--check`:
 
@@ -61,6 +62,23 @@ of the grammar moves the template's descriptor and fails `--check`; a family's p
 Every one's modules are empty (the descriptor is its whole content) and its status `implemented`
 until F2's close-out.
 
+`phase.json` holds ADR 0064's built-in discrete coordinates (D3: `phase_set`), read from
+`openflowsheet.orchestrator.contract_dispatch.DISCRETE_COORDINATES` (F5-S2a). The kind has no
+payload schema yet ("per ADR-F5", ADR 0060 D1), so the payload is empty and the descriptor
+`preview`; its modules are empty and its status `implemented` since F5-S2b built the controller
+that reads it (`phase/contract.py`).
+
+`units.json` holds ADR 0065 D15's 18 built-in `semantic_role` descriptors (ADR 0054's fourteen
+values, then `utility`, `controller`, `shaft`, `relief_device`), read from
+`openflowsheet.units_v2.manifest`'s `SEMANTIC_ROLES` and `SEMANTIC_ROLE_DESCRIPTIONS`; payload
+`{description}`, no modules, no tokens, status `implemented` until F6's close-out.
+
+`std.json` holds the `std.*` seed's `unit_model` descriptors (ADR 0065 D16; LINE07 slice SL-18a, F6
+decisions S2-1, S18a-1 to S18a-3): `std.feed`, `std.sink`, `std.turbine`, each read from its
+module's own descriptor constant (`STD_UNITS`), which the unit's declaration hashes, so the
+registered entry and the declaration's `model` cannot differ. Status `implemented` until F6's
+close-out; stability `preview` (the kind's v2 form while ADR 0065 is Proposed, ADR 0060 D1).
+
 `methods.json` holds ADR 0063 D2's four delegating v2 property methods (F4-WO2), read from
 `COMPOSED` below and each delegate's legacy descriptor. A method's factory is its legacy adapter
 module's `DELEGATE`; its implementation set is ADR 0060 D3's: the intra-package import closure of
@@ -69,7 +87,8 @@ adapter, the composition modules (`methods/compose.py` and what it imports) and 
 legacy provider module, joined with the delegate's own legacy implementation set (ADR 0060 D6).
 An edit of any module in it moves the method's `self_sha256`, and an import added to the closure
 fails `--check`. Payload values D2 does not fix are DECISION F4-WO2-6 (`docs/F4_DECISIONS.md`);
-every one's status is `implemented` until F4's close-out.
+each provides `conn:mat-v1` besides its `vocab` tokens (F4-WO2-6a); every one's status is
+`implemented` until F4's close-out.
 """
 
 from __future__ import annotations
@@ -92,7 +111,10 @@ TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "legacy.json"
 CORE_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "core.json"
 RECORDS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "records.json"
 MATERIAL_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "material.json"
+PHASE_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "phase.json"
 METHODS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "methods.json"
+UNITS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "units.json"
+STD_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "std.json"
 #: SF-8: each table's `discovery.table_sha256`, package data beside the tables.
 DIGEST_RECORD: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "tables.sha256"
 #: E-F1-5: the built-in registry's `registry_sha256`.
@@ -730,6 +752,79 @@ def material() -> list[dict[str, Any]]:
     return found
 
 
+# -- phase (ADR 0064) ------------------------------------------------------------------------
+
+#: The status of ADR 0064's discrete coordinates (an evidence field, unhashed): `declared` at
+#: F5-S2a, `implemented` since F5-S2b built the controller that reads them (`phase/contract.py`).
+PHASE_STATUS: Final = "implemented"
+
+
+def phase() -> list[dict[str, Any]]:
+    """ADR 0064's built-in discrete coordinates (D3: `phase_set`)."""
+    from openflowsheet.orchestrator.contract_dispatch import DISCRETE_COORDINATES
+
+    return [
+        _descriptor(
+            "discrete_coordinate",
+            identifier,
+            title,
+            requires=[],
+            provides=[],
+            modules=[],
+            factory=None,
+            payload={},
+            status=PHASE_STATUS,
+        )
+        for identifier, title in DISCRETE_COORDINATES.items()
+    ]
+
+
+# -- units (ADR 0065) ------------------------------------------------------------------------
+
+#: F6-WO2: the status of ADR 0065's built-ins until F6's close-out (an evidence field, unhashed).
+UNITS_STATUS: Final = "implemented"
+
+
+def unit_vocabulary() -> list[dict[str, Any]]:
+    """ADR 0065 D15's built-in `semantic_role` descriptors: `SEMANTIC_ROLES`, each with its
+    `{description}` payload. A role has no modules (the descriptor is its whole content) and
+    provides no token (no capability space names roles)."""
+    from openflowsheet.units_v2.manifest import SEMANTIC_ROLE_DESCRIPTIONS, SEMANTIC_ROLES
+
+    return [
+        _descriptor(
+            "semantic_role",
+            role,
+            f"Semantic role {role}",
+            requires=[],
+            provides=[],
+            modules=[],
+            factory=None,
+            payload={"description": SEMANTIC_ROLE_DESCRIPTIONS[role]},
+            status=UNITS_STATUS,
+        )
+        for role in SEMANTIC_ROLES
+    ]
+
+
+# -- std.json (ADR 0065 D16, SL-18a) ---------------------------------------------------------
+
+#: The `std.*` units the table registers: (module, the attribute holding its descriptor).
+STD_UNITS: Final = (
+    ("openflowsheet.std.feed", "DESCRIPTOR"),
+    ("openflowsheet.std.sink", "DESCRIPTOR"),
+    ("openflowsheet.std.machines", "TURBINE_DESCRIPTOR"),
+)
+
+
+def std_units() -> list[dict[str, Any]]:
+    """The `std.*` seed's `unit_model` descriptors, each its module's own document (copied)."""
+    return [
+        json.loads(json.dumps(getattr(importlib.import_module(module), attribute)))
+        for module, attribute in STD_UNITS
+    ]
+
+
 # -- methods.json (ADR 0063 D2, F4-WO2) ------------------------------------------------------
 
 #: F4-WO2: the delegating methods' status until F4's close-out.
@@ -741,6 +836,10 @@ COMPOSED: Final[tuple[tuple[str, str, str, tuple[str, ...]], ...]] = (
     ("pr-c1-v1", "pr_c1", "cubic", ("identity",)),
     ("wilson-ig-v2", "wilson_ig_v2", "gamma-phi", ("identity",)),
 )
+#: ADR 0060 D5 ("a method provides `conn:` tokens for every definition it supports"): a composed
+#: method is written against `MaterialModel`, ADR 0062's `mat-v1` (D7). Not `nTP-v1`, which would
+#: admit the legacy units on it (DECISION F4-WO2-6a, an erratum to F4-WO2-6).
+COMPOSED_CONNECTION: Final = "mat-v1"
 
 
 def import_closure(module: str) -> list[str]:
@@ -792,7 +891,10 @@ def composed() -> list[dict[str, Any]]:
                 f"composed.{provider_id}",
                 f"Delegating property method composed.{provider_id} ({provider_id})",
                 requires=[],
-                provides=[f"vocab:{item}:1" for item in delegate.adapter.items],
+                provides=[
+                    f"conn:{COMPOSED_CONNECTION}",
+                    *(f"vocab:{item}:1" for item in delegate.adapter.items),
+                ],
                 modules=modules,
                 factory={"module": module, "attribute": "DELEGATE", "key": None},
                 payload={
@@ -839,9 +941,44 @@ def material_table() -> list[dict[str, Any]]:
     return _sorted(material())
 
 
+def phase_table() -> list[dict[str, Any]]:
+    """The phase table (`phase.json`), sorted by (kind, id)."""
+    return _sorted(phase())
+
+
 def methods_table() -> list[dict[str, Any]]:
     """The methods table (`methods.json`), sorted by (kind, id)."""
     return _sorted(composed())
+
+
+def unit_coordinates() -> list[dict[str, Any]]:
+    """ADR 0065 D7's built-in discrete coordinate `zero_flow_form` (LINE07 slice D-S4; F6-S1):
+    values `absent`, `present` per (instance, form), computed by `units_v2.forms`."""
+    from openflowsheet.units_v2.forms import COORDINATE
+
+    return [
+        _descriptor(
+            "discrete_coordinate",
+            COORDINATE,
+            f"Discrete coordinate {COORDINATE} (zero-flow form per instance and form)",
+            requires=[],
+            provides=[],
+            modules=[],
+            factory=None,
+            payload={},
+            status=UNITS_STATUS,
+        )
+    ]
+
+
+def units_table() -> list[dict[str, Any]]:
+    """The units table (`units.json`), sorted by (kind, id)."""
+    return _sorted([*unit_vocabulary(), *unit_coordinates()])
+
+
+def std_table() -> list[dict[str, Any]]:
+    """The `std.*` table (`std.json`), sorted by (kind, id)."""
+    return _sorted(std_units())
 
 
 def tables() -> dict[Path, list[dict[str, Any]]]:
@@ -851,7 +988,10 @@ def tables() -> dict[Path, list[dict[str, Any]]]:
         CORE_TABLE: core_table(),
         RECORDS_TABLE: records_table(),
         MATERIAL_TABLE: material_table(),
+        PHASE_TABLE: phase_table(),
         METHODS_TABLE: methods_table(),
+        UNITS_TABLE: units_table(),
+        STD_TABLE: std_table(),
     }
 
 

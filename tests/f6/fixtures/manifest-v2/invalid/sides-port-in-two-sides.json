@@ -1,0 +1,11 @@
+{
+  "base": "exchanger-two-sides",
+  "set": {
+    "/sides/1/ports/0": "hot_in"
+  },
+  "rule": "sides partition: a port in two sides",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/sides/1/ports/0"
+  }
+}

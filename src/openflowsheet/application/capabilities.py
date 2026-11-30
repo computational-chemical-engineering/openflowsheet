@@ -27,6 +27,13 @@ selection is `revision_unsupported` with the binder's refusal as `unbound` (`<ki
 a solve's) and its `hint`. A model id no unit model is registered under is `not_found` for the
 whole report with `detail.suggestions`, as in the pair form (W4b-3), and `detail.pointer` names
 the instance (`/revision/instances/<i>/model/id`; F1 review N-5).
+
+The per-side form (ADR 0065 D5, ADR 0019 Amendment 10; R-1079) takes a unit and a (method,
+definition) per side, each at the highest registered version: `units_v2.admission`'s per-side
+verdicts, one pair per side evaluated in manifest order up to and including the first refused
+side, whose `capability_missing` carries `params.side`. A side set other than the unit's manifest
+sides (`main` for a unit without `sides`) is `invalid_request` at `/sides/sides`. A unit without
+`sides` sent with `{"main": {method, definition}}` reports exactly the pair form's verdict.
 """
 
 from __future__ import annotations
@@ -52,6 +59,7 @@ from openflowsheet.registry import Registered, Registry
 from openflowsheet.registry.descriptor import schema_problem, sort_key
 from openflowsheet.registry.legacy import CONNECTION_DEFINITION
 from openflowsheet.registry.tokens import Coded, parse
+from openflowsheet.units_v2.admission import side_ids, side_verdicts
 
 #: D11: a page's default and largest size.
 DEFAULT_LIMIT: Final[int] = 50
@@ -211,6 +219,31 @@ def _check_pair(pair: object) -> None:
             )
 
 
+def _side_pointer(side: str) -> str:
+    return "/sides/sides/" + side.replace("~", "~0").replace("/", "~1")
+
+
+def _check_sides(form: object) -> None:
+    """D5's per-side request (Amendment 10): `unit`, and `sides`, a non-empty object mapping each
+    side id to its `method` and `definition`, each id meeting the descriptor schema's grammar."""
+    if not isinstance(form, Mapping) or set(form) != {"unit", "sides"}:
+        raise _unreadable("/sides", "sides is an object with unit and sides")
+    if schema_problem(form["unit"], "/$defs/id") is not None:
+        raise _unreadable("/sides/unit", "unit is a registry id")
+    bindings = form["sides"]
+    if not isinstance(bindings, Mapping) or not bindings:
+        raise _unreadable(
+            "/sides/sides", "sides maps each side id to its method and definition, at least one"
+        )
+    for side, binding in bindings.items():
+        where = _side_pointer(side)
+        if not isinstance(binding, Mapping) or set(binding) != {"method", "definition"}:
+            raise _unreadable(where, "a side is an object with method and definition")
+        for member in ("method", "definition"):
+            if schema_problem(binding[member], "/$defs/id") is not None:
+                raise _unreadable(f"{where}/{member}", f"{member} is a registry id")
+
+
 def default_definition(unit: Registered) -> str | None:
     """D11: the definition a pair takes when it names none — the unit's one `conn:`
     requirement, when its `requires` name exactly one definition — else `None`."""
@@ -261,6 +294,62 @@ def _pair(
         notices=tuple(notice.as_document() for notice in admission.notices),
     )
     return verdict, admission.notices
+
+
+def _sides_pairs(
+    registry: Registry, form: Mapping[str, Any]
+) -> list[tuple[AdmissionPair, tuple[Coded, ...]]]:
+    """D5's per-side form: one pair per side evaluated, in manifest order, up to and including
+    the first refused side (`units_v2.admission.side_verdicts`)."""
+    unit = _registered(registry, "unit_model", form["unit"], None, "/sides/unit")
+    expected = side_ids(unit)
+    bindings: Mapping[str, Mapping[str, str]] = form["sides"]
+    if set(bindings) != set(expected):
+        raise api_error(
+            "invalid_request",
+            f"unit model {unit.id} has the sides {', '.join(expected)}: name each once, and no "
+            "other",
+            pointer="/sides/sides",
+        )
+    resolved = {
+        side: (
+            _registered(
+                registry,
+                "property_method",
+                bindings[side]["method"],
+                None,
+                f"{_side_pointer(side)}/method",
+            ),
+            _registered(
+                registry,
+                "connection_definition",
+                bindings[side]["definition"],
+                None,
+                f"{_side_pointer(side)}/definition",
+            ),
+        )
+        for side in expected
+    }
+    try:
+        verdicts = side_verdicts(unit, resolved)
+    except ValueError as error:
+        raise api_error("invalid_request", str(error), pointer="/sides/sides") from None
+    found = []
+    for side, admission in verdicts:
+        method, definition = resolved[side]
+        verdict = AdmissionPair(
+            instance=None,
+            unit=unit.id,
+            unit_version=unit.version,
+            method=method.id,
+            method_version=method.version,
+            definition=definition.id,
+            admitted=admission.admitted,
+            refusal=None if admission.refusal is None else admission.refusal.as_document(),
+            notices=tuple(notice.as_document() for notice in admission.notices),
+        )
+        found.append((verdict, admission.notices))
+    return found
 
 
 def _invalid(pointer: str, message: str) -> Exception:
@@ -349,14 +438,24 @@ def admission_report(
     *,
     pair: Mapping[str, Any] | None = None,
     revision: Mapping[str, Any] | None = None,
+    sides: Mapping[str, Any] | None = None,
 ) -> AdmissionReport:
     """D11 `check_admission`. The pair form: one pair's verdict. The draft form (`revision`, a
     schema_version 1 or 2 document): one verdict per unit instance, `admitted` their conjunction.
-    A v2 draft is read as its lowering, with F2's checks (`_lowered_draft`, ADR 0062 D12)."""
-    if (pair is None) == (revision is None):
-        raise api_error("invalid_request", "send exactly one of pair and revision")
+    A v2 draft is read as its lowering, with F2's checks (`_lowered_draft`, ADR 0062 D12). The
+    per-side form (`sides`, ADR 0065 D5): one verdict per side evaluated (`_sides_pairs`)."""
+    if sum(form is not None for form in (pair, revision, sides)) != 1:
+        raise api_error(
+            "invalid_request",
+            "send exactly one of pair and revision"
+            if sides is None
+            else "send exactly one of pair, revision and sides",
+        )
     checked: tuple[Coded, ...] = ()
-    if revision is not None:
+    if sides is not None:
+        _check_sides(sides)
+        verdicts = _sides_pairs(registry, sides)
+    elif revision is not None:
         if not isinstance(revision, Mapping):
             raise _unreadable("/revision", "revision is a ProcessRevision document, an object")
         if revision.get("schema_version") == 2:

@@ -57,22 +57,38 @@
         "type": "array",
         "minItems": 2,
         "maxItems": 2,
-        "prefixItems": [
+        "anyOf": [
           {
-            "type": "string",
-            "minLength": 1
+            "prefixItems": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "enum": [
+                  "LIQUID",
+                  "VAPOR",
+                  "TWO_PHASE",
+                  "ZERO_FLOW"
+                ]
+              }
+            ]
           },
           {
-            "enum": [
-              "LIQUID",
-              "VAPOR",
-              "TWO_PHASE",
-              "ZERO_FLOW"
+            "prefixItems": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*:.+$"
+              },
+              {
+                "type": "string",
+                "minLength": 1
+              }
             ]
           }
         ]
       },
-      "description": "The phase selections an attempt freezes, as ordered (unit_id, regime) pairs. Blueprint [A01]: the set belongs to the attempt, not to a residual call."
+      "description": "The phase selections an attempt freezes, as ordered (unit_id, regime) pairs. Blueprint [A01]: the set belongs to the attempt, not to a residual call. Under F5-phase-contract-v3 (ADR 0064 D3, Amendment 1) a pair is (coordinate:subject, rendering) instead."
     },
     "state_sha256": {
       "type": "string",

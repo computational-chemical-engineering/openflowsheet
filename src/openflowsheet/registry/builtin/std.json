@@ -1,0 +1,611 @@
+[
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "std.feed",
+    "implementation": {
+      "factory": null,
+      "modules": [
+        "openflowsheet/std/feed.py"
+      ]
+    },
+    "kind": "unit_model",
+    "limitations": [],
+    "payload": {
+      "causal_evaluation": false,
+      "control_volumes": [],
+      "derivatives": [
+        {
+          "method": "analytic",
+          "output": "residuals",
+          "with_respect_to": [
+            "x"
+          ]
+        }
+      ],
+      "execution": {
+        "class": "native",
+        "cost_class": "cheap",
+        "derivative_method": "analytic",
+        "thread_safety": "thread_safe"
+      },
+      "heat_curve": null,
+      "heat_ports": [],
+      "initialization": {
+        "notes": "x[feed_t] = t_spec.",
+        "strategy": "upstream_propagation"
+      },
+      "internal_variables": [
+        {
+          "field": "x",
+          "name": "feed_t",
+          "quantity_kind": "temperature"
+        }
+      ],
+      "manifest_format": "openflowsheet-unit-manifest-v2",
+      "modes": [
+        "steady"
+      ],
+      "parameters": [
+        {
+          "domain": {
+            "integer": false,
+            "min": 0
+          },
+          "manipulable": true,
+          "name": "t_spec",
+          "quantity_kind": "temperature",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false,
+            "min": 0
+          },
+          "manipulable": true,
+          "name": "p_spec",
+          "quantity_kind": "pressure",
+          "structural": false
+        }
+      ],
+      "phase_routing": [],
+      "ports": [
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "outlet",
+          "kind": "material",
+          "multiplicity": 1,
+          "name": "outlet",
+          "subset_fill": false
+        }
+      ],
+      "reactivation": {
+        "outlet": {
+          "kind": "feed_spec"
+        }
+      },
+      "rows": [
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            -1,
+            1,
+            -2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "feed_p",
+          "quantity_kind": "pressure",
+          "statement": "P - p_spec = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            2,
+            1,
+            -3,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "feed_h",
+          "quantity_kind": "heat_rate",
+          "statement": "mdot h - H_TP(n, feed_t, P) = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "id": "tie_feed_t",
+          "quantity_kind": "temperature",
+          "statement": "feed_t - t_spec = 0"
+        }
+      ],
+      "semantic_roles": [
+        "feed"
+      ],
+      "state_points": [
+        {
+          "amounts": {
+            "port": "outlet"
+          },
+          "candidates": "method",
+          "formulation": "procedural",
+          "id": "feed",
+          "inputs": [
+            {
+              "variable": "feed_t"
+            },
+            {
+              "port": "outlet"
+            }
+          ],
+          "outputs": [
+            "h"
+          ],
+          "side": "main",
+          "spec": [
+            [
+              "T",
+              "specific"
+            ],
+            [
+              "P",
+              "specific"
+            ]
+          ]
+        }
+      ],
+      "stateful": false,
+      "t_seed": {
+        "parameter": "t_spec"
+      },
+      "validity": {
+        "domain": {
+          "phases": [
+            "VAPOR",
+            "LIQUID"
+          ]
+        },
+        "limitations": []
+      },
+      "variant_of": null,
+      "zero_flow_forms": [
+        {
+          "id": "feed_dormant",
+          "labels": [
+            {
+              "field": "h",
+              "label": "zero",
+              "row": "h_label"
+            }
+          ],
+          "swap": [
+            "feed_h"
+          ],
+          "trigger": {
+            "port": "outlet"
+          }
+        }
+      ],
+      "zero_holdup_forms": []
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [
+      [
+        "conn:mat-v1"
+      ]
+    ],
+    "status": "implemented",
+    "title": "Standard feed",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "std.sink",
+    "implementation": {
+      "factory": null,
+      "modules": [
+        "openflowsheet/std/sink.py"
+      ]
+    },
+    "kind": "unit_model",
+    "limitations": [],
+    "payload": {
+      "causal_evaluation": false,
+      "control_volumes": [],
+      "derivatives": [
+        {
+          "method": "analytic",
+          "output": "residuals",
+          "with_respect_to": [
+            "x"
+          ]
+        }
+      ],
+      "execution": {
+        "class": "native",
+        "cost_class": "cheap",
+        "derivative_method": "analytic",
+        "thread_safety": "thread_safe"
+      },
+      "heat_curve": null,
+      "heat_ports": [],
+      "initialization": {
+        "notes": "A sink holds no variable.",
+        "strategy": "none"
+      },
+      "internal_variables": [],
+      "manifest_format": "openflowsheet-unit-manifest-v2",
+      "modes": [
+        "steady"
+      ],
+      "parameters": [],
+      "phase_routing": [],
+      "ports": [
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "inlet",
+          "kind": "material",
+          "multiplicity": 1,
+          "name": "inlet",
+          "subset_fill": false
+        }
+      ],
+      "reactivation": {},
+      "rows": [],
+      "semantic_roles": [
+        "product_sink"
+      ],
+      "state_points": [],
+      "stateful": false,
+      "t_seed": "first_flowing_inlet",
+      "validity": {
+        "domain": {
+          "phases": [
+            "VAPOR",
+            "LIQUID"
+          ]
+        },
+        "limitations": []
+      },
+      "variant_of": null,
+      "zero_flow_forms": [],
+      "zero_holdup_forms": []
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [
+      [
+        "conn:mat-v1"
+      ]
+    ],
+    "status": "implemented",
+    "title": "Standard sink",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "std.turbine",
+    "implementation": {
+      "factory": null,
+      "modules": [
+        "openflowsheet/std/machines.py"
+      ]
+    },
+    "kind": "unit_model",
+    "limitations": [],
+    "payload": {
+      "causal_evaluation": false,
+      "control_volumes": [],
+      "derivatives": [
+        {
+          "method": "analytic",
+          "output": "residuals",
+          "with_respect_to": [
+            "x"
+          ]
+        }
+      ],
+      "execution": {
+        "class": "native",
+        "cost_class": "cheap",
+        "derivative_method": "analytic",
+        "thread_safety": "thread_safe"
+      },
+      "heat_curve": null,
+      "heat_ports": [],
+      "initialization": {
+        "notes": "x[isen_s] = S at the inlet state; the outlet from the inlet.",
+        "strategy": "upstream_propagation"
+      },
+      "internal_variables": [
+        {
+          "field": "x",
+          "name": "isen_s",
+          "quantity_kind": "entropy_flow"
+        }
+      ],
+      "manifest_format": "openflowsheet-unit-manifest-v2",
+      "modes": [
+        "steady"
+      ],
+      "parameters": [
+        {
+          "domain": {
+            "integer": false,
+            "min": 0
+          },
+          "manipulable": true,
+          "name": "p_spec",
+          "quantity_kind": "pressure",
+          "structural": false
+        },
+        {
+          "domain": {
+            "integer": false,
+            "max": 1,
+            "min": 0
+          },
+          "manipulable": true,
+          "name": "eta",
+          "quantity_kind": "dimensionless",
+          "structural": false
+        }
+      ],
+      "phase_routing": [],
+      "ports": [
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "inlet",
+          "kind": "material",
+          "multiplicity": 1,
+          "name": "inlet",
+          "subset_fill": false
+        },
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "outlet",
+          "kind": "material",
+          "multiplicity": 1,
+          "name": "outlet",
+          "subset_fill": false
+        },
+        {
+          "direction": "inlet",
+          "kind": "energy",
+          "multiplicity": 1,
+          "name": "work",
+          "subset_fill": false
+        }
+      ],
+      "reactivation": {
+        "outlet": {
+          "kind": "unit_code"
+        }
+      },
+      "rows": [
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            0,
+            0,
+            -1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "id": "mole",
+          "index": "carried",
+          "quantity_kind": "molar_flow",
+          "statement": "n_out - n_in = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            -1,
+            1,
+            -2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "mch_p",
+          "quantity_kind": "pressure",
+          "statement": "P_out - p_spec = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            2,
+            1,
+            -3,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "mch_energy",
+          "quantity_kind": "heat_rate",
+          "statement": "W + mdot_in h_in - mdot_out h_out = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            2,
+            1,
+            -3,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "mch_work",
+          "quantity_kind": "heat_rate",
+          "statement": "W - eta (H_isen - mdot_in h_in) = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            2,
+            1,
+            -3,
+            -1,
+            0,
+            0,
+            0
+          ],
+          "id": "tie_isen_s",
+          "quantity_kind": "entropy_flow",
+          "statement": "isen_s - S_in = 0"
+        }
+      ],
+      "semantic_roles": [
+        "turbine"
+      ],
+      "state_points": [
+        {
+          "amounts": {
+            "port": "inlet"
+          },
+          "candidates": "method",
+          "formulation": "procedural",
+          "id": "in",
+          "outputs": [
+            "entropy_flow"
+          ],
+          "side": "main",
+          "spec": [
+            [
+              "h",
+              "specific"
+            ],
+            [
+              "P",
+              "specific"
+            ]
+          ]
+        },
+        {
+          "amounts": {
+            "port": "inlet"
+          },
+          "candidates": "method",
+          "formulation": "procedural",
+          "id": "isen",
+          "inputs": [
+            {
+              "variable": "isen_s"
+            },
+            {
+              "port": "outlet"
+            }
+          ],
+          "outputs": [
+            "h"
+          ],
+          "side": "main",
+          "spec": [
+            [
+              "s",
+              "extensive"
+            ],
+            [
+              "P",
+              "specific"
+            ]
+          ]
+        }
+      ],
+      "stateful": false,
+      "t_seed": "first_flowing_inlet",
+      "validity": {
+        "domain": {
+          "phases": [
+            "VAPOR",
+            "LIQUID"
+          ]
+        },
+        "limitations": []
+      },
+      "variant_of": null,
+      "zero_flow_forms": [
+        {
+          "id": "machine_dormant",
+          "labels": [
+            {
+              "field": "h",
+              "label": "first_inlet",
+              "row": "h_label"
+            }
+          ],
+          "swap": [
+            "mch_energy"
+          ],
+          "trigger": {
+            "port": "inlet"
+          }
+        }
+      ],
+      "zero_holdup_forms": []
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [
+      [
+        "conn:mat-v1"
+      ]
+    ],
+    "status": "implemented",
+    "title": "Standard turbine",
+    "version": "1.0.0"
+  }
+]

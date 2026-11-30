@@ -1,0 +1,11 @@
+{
+  "base": "flash-point-routing",
+  "set": {
+    "/phase_routing/0/light_to_heavy/0": "feed"
+  },
+  "rule": "every phase_routing port an outlet of the point's side",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/phase_routing/0/light_to_heavy/0"
+  }
+}

@@ -451,6 +451,124 @@
           }
         }
       }
+    },
+    "phase_report": {
+      "type": "object",
+      "description": "ADR 0064 D7 (LINE07-slice SL-14, verify/phase_report.py): one entry per state point whose phase set the method discovers. Optional and absent, never null, when a run has none, so no earlier certificate changes. `signature` is the active set's renderings joined by `+` in signature order and equals `labels` so joined; `relabels` lists the relabel and root-switch records (none at C = 1). `phase_stability.result` is `witness` exactly when `witness` is non-null, and `unsupported` only with one of D7's reasons (no_fugacity_model, charged_species_tpd, near_critical, near_spinodal), which JSON Schema does not express; `PhaseReport.from_document` checks them.",
+      "additionalProperties": false,
+      "required": [
+        "points"
+      ],
+      "properties": {
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "point_id",
+              "signature",
+              "labels",
+              "relabels",
+              "phase_stability"
+            ],
+            "properties": {
+              "point_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "signature": {
+                "type": "string",
+                "minLength": 1
+              },
+              "labels": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "relabels": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "phase_stability": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "result",
+                  "claim_level",
+                  "witness",
+                  "trial_set",
+                  "reason",
+                  "near_threshold",
+                  "tm_min"
+                ],
+                "properties": {
+                  "result": {
+                    "enum": [
+                      "stable",
+                      "witness",
+                      "unsupported"
+                    ]
+                  },
+                  "claim_level": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "witness": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "additionalProperties": false,
+                    "required": [
+                      "W",
+                      "tm",
+                      "trial"
+                    ],
+                    "properties": {
+                      "W": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "tm": {
+                        "type": "number"
+                      },
+                      "trial": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "trial_set": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "near_threshold": {
+                    "type": "boolean"
+                  },
+                  "tm_min": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

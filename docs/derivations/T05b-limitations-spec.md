@@ -210,13 +210,19 @@ TP-type splits are answered by the provider's TP flash, as in v1. The screen's f
 
 `SolvePolicy.phase_contract: Literal["T03-phase-contract-v1", "T05b-phase-contract-v2"]`, default v1; `schemas/solve-policy.schema.json` `phase_contract` from `const` to `enum` of the two. Every registered policy — SYN-001's, T02–T04's fixtures and tests, T05's `T05-W13` — stays v1 and runs v1's rules exactly (§6.2–§6.5 and §7 are gated on v2; §5, §9, §10 and D5 are not rule-set matters and apply under both). The T05b cases run the policy **`T05b-v2`**: `T05-W13` with `phase_contract = "T05b-phase-contract-v2"`. T03's A01 refusal list (`T02-interim`, `T03-phase-contract-v2`) stays refused. The build lane reports this change to Frank before implementing it; every other chunk comes first (§20).
 
-*Amendment D1 (2026-10-22, design lane `specifier`, R-560; `docs/reviews/D1-rulings.md` Q1).* "Every registered policy stays v1" is restated as a registered-list rule. The policies registered before T05b (SYN-001's, T02–T04's fixtures and tests, T05's `T05-W13`) stay v1 and run v1's rules exactly. A **v2 root** is a policy constructed with a `phase_contract` keyword. It exists only as a row of the table below, and is constructed exactly once, in its listed source, under its listed id, with `phase_contract = "T05b-phase-contract-v2"`. A policy derived from a root by `dataclasses.replace` that leaves `phase_contract` unchanged inherits v2 and takes no row. It is registered under its own id by its own ADR or spec: `T06-revision-v1`, `T06-revision-v2` (ADRs 0015, 0018), `T08-warm-v1` (ADR 0024), `T08-ptc-v1` (ADR 0023), `s01-isothermal-presolve-v1` (S01 §7.3). A new root takes, in one commit, the spec or ADR that registers it, a register entry, a row here and the same row in B06's `V2_SOURCES`. No `replace` passes `phase_contract`. B06 checks the table (D1-A01).
+*Amendment D1 (2026-10-22, design lane `specifier`, R-560; `docs/reviews/D1-rulings.md` Q1).* "Every registered policy stays v1" is restated as a registered-list rule. The policies registered before T05b (SYN-001's, T02–T04's fixtures and tests, T05's `T05-W13`) stay v1 and run v1's rules exactly. A **v2 root** is a policy constructed with a `phase_contract` keyword. It exists only as a row of the table below, and is constructed exactly once, in its listed source, under its listed id, with the phase contract its row names. A policy derived from a root by `dataclasses.replace` that leaves `phase_contract` unchanged inherits v2 and takes no row. It is registered under its own id by its own ADR or spec: `T06-revision-v1`, `T06-revision-v2` (ADRs 0015, 0018), `T08-warm-v1` (ADR 0024), `T08-ptc-v1` (ADR 0023), `s01-isothermal-presolve-v1` (S01 §7.3). A new root takes, in one commit, the spec or ADR that registers it, a register entry, a row here and the same row in B06's `V2_SOURCES`. No `replace` passes `phase_contract`. B06 checks the table (D1-A01).
+
+*Erratum (2026-11-30, LINE07 SL-18a2, DECISION S18a-8, R-1080; to the SL-20 review).* The sentence above read "with
+`phase_contract = "T05b-phase-contract-v2"`" for every root. It reads "with the phase contract its row names":
+`T05b-v2` and `s01-default-v1` take `T05b-phase-contract-v2`; `F6-compiled-v1` takes `F5-phase-contract-v3` (ADR 0064
+D3), as its row states. B06's `V2_SOURCES` pins each row's own contract (F6 DECISION S18a-7).
 
 <!-- B06-V2-REGISTER -->
 | policy id | source | object | registered by |
 | --- | --- | --- | --- |
 | `T05b-v2` | `src/openflowsheet/orchestrator/policies.py` | `T05B_V2` (`tests/t05b_support.POLICY_V2`) | this §6.6; T07 W3a (design note §12.2) |
 | `s01-default-v1` | `src/openflowsheet/models/syn001/cascade_solve.py` | `S01_DEFAULT_V1` | S01 spec §4 item 4, §7 item 6; R-505 |
+| `F6-compiled-v1` | `src/openflowsheet/application/v2_compiled_run.py` | `F6_COMPILED_V1`, contract `F5-phase-contract-v3` (ADR 0064 D3), with ADR 0063 D6's `energy_check` | LINE07 slice SL-18a; `docs/F6_DECISIONS.md` S18a-5 to S18a-7 |
 <!-- /B06-V2-REGISTER -->
 
 ---

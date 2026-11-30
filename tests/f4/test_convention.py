@@ -37,7 +37,7 @@ from compose_support import (
 )
 
 from openflowsheet.compiled import EvaluationContext
-from openflowsheet.material.model import _extensive as extensive
+from openflowsheet.material.point_eval import extensive
 from openflowsheet.material.state import EvaluationState
 from openflowsheet.messages.catalogue import CATALOGUE
 from openflowsheet.methods.compose import ComposedProvider, CompositionRefusedError, compose
