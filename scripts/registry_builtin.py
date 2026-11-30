@@ -80,7 +80,8 @@ adapter, the composition modules (`methods/compose.py` and what it imports) and 
 legacy provider module, joined with the delegate's own legacy implementation set (ADR 0060 D6).
 An edit of any module in it moves the method's `self_sha256`, and an import added to the closure
 fails `--check`. Payload values D2 does not fix are DECISION F4-WO2-6 (`docs/F4_DECISIONS.md`);
-every one's status is `implemented` until F4's close-out.
+each provides `conn:mat-v1` besides its `vocab` tokens (F4-WO2-6a); every one's status is
+`implemented` until F4's close-out.
 """
 
 from __future__ import annotations
@@ -809,6 +810,10 @@ COMPOSED: Final[tuple[tuple[str, str, str, tuple[str, ...]], ...]] = (
     ("pr-c1-v1", "pr_c1", "cubic", ("identity",)),
     ("wilson-ig-v2", "wilson_ig_v2", "gamma-phi", ("identity",)),
 )
+#: ADR 0060 D5 ("a method provides `conn:` tokens for every definition it supports"): a composed
+#: method is written against `MaterialModel`, ADR 0062's `mat-v1` (D7). Not `nTP-v1`, which would
+#: admit the legacy units on it (DECISION F4-WO2-6a, an erratum to F4-WO2-6).
+COMPOSED_CONNECTION: Final = "mat-v1"
 
 
 def import_closure(module: str) -> list[str]:
@@ -860,7 +865,10 @@ def composed() -> list[dict[str, Any]]:
                 f"composed.{provider_id}",
                 f"Delegating property method composed.{provider_id} ({provider_id})",
                 requires=[],
-                provides=[f"vocab:{item}:1" for item in delegate.adapter.items],
+                provides=[
+                    f"conn:{COMPOSED_CONNECTION}",
+                    *(f"vocab:{item}:1" for item in delegate.adapter.items),
+                ],
                 modules=modules,
                 factory={"module": module, "attribute": "DELEGATE", "key": None},
                 payload={
