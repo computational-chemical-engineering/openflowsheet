@@ -1018,3 +1018,14 @@ is unreleased, the move is one added check row, exactly decomposed, and the chec
 Alternative: a check outside R0 (none exists for unit checks). Reversible by: reverting FR2's F-3 commit. Grouped with
 F-6's move in FR2 so v2 identity moves once more before the acceptance card. Next: `opus-engineer` on
 `docs/briefs/LINE07-F6F8-FR2.md`.
+
+## 2026-12-01: FR2 PASS; SL-20's must-fixes closed; SL-21 next
+
+opus-engineer on wp/F8, bc9cb3f8..eca9f965: F-3 9baf55c1 (R0 35f4b790 -> 71b6cdde, minus the efficiency row bitwise
+35f4b790); F-6 a6361ecf (configuration 31a6aa2b -> 4dc08514, compiler row f55364df -> 1aab274f, model_version
+...@1704b7a8 -> FSR2-4dc08514026c@af8e16b7..., each restored exactly); F-7 e9413ae9; structural_sha256 moved in both
+items (it hashes R0 and model_version: 17496c93 -> 1fca5b22 -> 44c3dc5f, each decomposed). state b77e8241 unchanged.
+slice_e2e 8/8, F0 9/9, 4566 passed 0 failed, ruff/mypy/catalogue clean. Orchestrator spot-check: test_f8_v2_route +
+test_v03_semantic_roles 51 passed. To the acceptance card: F8-FR2-1 (A31 (a) holds: the configuration rule lists the
+members that stay, so `compile/` never names `semantic_role`), F8-FR2-2 (`detail.members` only when the members are
+the sole reason). Next: `sonnet-implementer` on `docs/briefs/LINE07-SL-21.md` (four manifests, forward merges).
