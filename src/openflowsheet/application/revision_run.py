@@ -122,6 +122,7 @@ __all__ = [
     "run_revision_session",
     "run_v2_compiled_session",
     "select_route",
+    "select_solve_route",
     "solve_route",
     "traced_analysis",
 ]
@@ -158,9 +159,12 @@ class RunUnsupportedError(RuntimeError):
     written: a certificate or a failure bundle made up for the occasion would be the placeholder
     the repository's rules forbid."""
 
-    def __init__(self, code: str) -> None:
+    def __init__(self, code: str, detail: Mapping[str, Any] | None = None) -> None:
         super().__init__(code)
         self.code = code
+        #: What the job's `unsupported` error carries in `detail` beside `reason` (LINE07
+        #: SL-18-R §8.3: a v2-compiled run's refusal names the policy and what it lacks).
+        self.detail: Mapping[str, Any] = dict(detail or {})
         if audit.auditor is not None:  # MSG-G3: the reported `unsupported(<code>)` has entries
             audit.auditor.observe(code, sys._getframe(1).f_globals.get("__name__", ""))
 
@@ -173,7 +177,8 @@ class Route:
     """The route a revision solves on, its binding, and why it is not `revision_eo` (R2.4)."""
 
     solve_path: SolvePath
-    #: A `RevisionBinding` on `revision_eo`, a `Binding` on `legacy_eo`.
+    #: A `RevisionBinding` on `revision_eo` and `revision_coupled`, a `Binding` on `legacy_eo`,
+    #: a parsed `RevisionV2` on `v2_compiled` (LINE07 SL-18-R ruling 1).
     binding: Any
     #: The revision binder's refusal, `<kind>(<detail>)`, when the route is `legacy_eo`.
     reason: str | None = None
@@ -243,6 +248,36 @@ def select_route(
     return NoRoute(revision, legacy)
 
 
+def select_solve_route(
+    document: Mapping[str, Any], *, surrogates: SurrogateResolver | None = None
+) -> Route | NoRoute:
+    """The solve's route (LINE07 SL-18-R ruling 1): `v2_compiled`, with the parsed
+    `RevisionV2`, for a `schema_version` 2 document the v2 compiler admits (D-S5's outcome
+    `compiled`); otherwise `select_route`'s. Only the solve path dispatches here (admission step
+    3, the runner's `resolve` stage and the job record's resolution); every other caller of
+    `select_route` keeps its typed refusal of a compiled revision."""
+    compiled = _compiled(document)
+    if compiled is not None:
+        return Route("v2_compiled", compiled)
+    return select_route(document, surrogates=surrogates)
+
+
+def _compiled(document: Mapping[str, Any]) -> Any:
+    """The parsed `RevisionV2` of a `schema_version` 2 `document` whose D-S5 outcome is
+    `compiled`, else `None` (one that does not parse is `select_route`'s to refuse).
+    `validation` is imported here, as `capabilities` does: it imports this module's layer."""
+    if document.get("schema_version") != 2:
+        return None
+    from openflowsheet.application import validation
+    from openflowsheet.revision_v2 import RevisionV2Error, parse
+
+    try:
+        parsed = parse(document)
+    except RevisionV2Error:
+        return None
+    return parsed if validation.v2_admission(parsed).outcome == "compiled" else None
+
+
 def _revision_path(binding: RevisionBinding) -> SolvePath:
     """`revision_coupled` iff the binding has an external unit (§4.4), else `revision_eo`."""
     return "revision_coupled" if external_units(binding) else "revision_eo"
@@ -258,8 +293,16 @@ def bind_route(
     re-routes). On `legacy_eo` the route's reason is the revision binder's refusal, as
     `select_route` records it, or `None` when that binder binds (a route taken by request). On
     `revision_coupled` the binding must have an external unit. A `schema_version` 2 document is
-    bound as its lowering (ADR 0062 D12).
+    bound as its lowering (ADR 0062 D12). On `v2_compiled` the route is the parsed revision while
+    the compiler still admits it (outcome `compiled`), else `unsupported(not_v2_compiled)`
+    (DECISION F8-SL18b-7's word); it is judged before the lowering, which refuses such a
+    document.
     """
+    if solve_path == "v2_compiled":
+        compiled = _compiled(document)
+        if compiled is None:
+            return Unbound("unsupported", "not_v2_compiled")
+        return Route("v2_compiled", compiled)
     try:
         document = lowered_document(document)
     except RevisionError as error:
@@ -908,7 +951,10 @@ def run_v2_compiled_session(
     {T, P} (F8 decision WO4-7). `on_run`, when given, receives the `V2CompiledRun` before the
     bundle is written (a rerun reads its declared kinds); `on_usage`, when given, receives the
     usage (`Usage.sorted()`) once, before the bundle is written (a rerun's `RerunV2.usage`,
-    SL-18-R §5.3 F-1)."""
+    SL-18-R §5.3 F-1).
+
+    The route's refusals end typed, without a bundle, as `RunUnsupportedError` (SL-18-R §5.4
+    G-2, `_refused_typed`). The admitted `check_policy` is the certificate's (G-1)."""
     from openflowsheet.application.run_session import EXTERNAL_PROVIDERS, _numerical_policy_id
     from openflowsheet.application.v2_compiled_run import converged_states, run_v2_compiled
     from openflowsheet.canonical import document_sha256
@@ -923,7 +969,9 @@ def run_v2_compiled_session(
     registry = default_registry()
     at("solve")
     with usage() as used:
-        run = run_v2_compiled(document, store, policy)
+        run = _refused_typed(
+            lambda: run_v2_compiled(document, store, policy, check_policy), policy.policy_id
+        )
         if on_run is not None:
             on_run(run)
         at("bundle")
@@ -987,6 +1035,35 @@ def run_v2_compiled_session(
         stack=store,
         evidence=evidence,
     )
+
+
+def _refused_typed(run: Callable[[], Any], policy_id: str) -> Any:
+    """`run()`, its typed refusals as `RunUnsupportedError` (LINE07 SL-18-R §5.4 G-2, §8.3): a
+    `V2RunRefusedError` is its refusals rendered (`validation.rendered_coded`) and joined by
+    `"; "` in their order (DECISION F8-SL18e-2); a `ContractRefusedError` or a
+    `StatePointRefusedError` (a state point the material model refuses, DECISION F8-SL18e-5) its
+    `coded`, rendered; a `PolicyScalesError` (a constant the policy does not carry, never
+    defaulted) `policy_unsupported_on_route(<policy_id>,v2_compiled)`, with what is missing in
+    the detail (DECISION F8-SL18e-6)."""
+    from openflowsheet.application.v2_compiled_run import V2RunRefusedError
+    from openflowsheet.application.validation import rendered_coded
+    from openflowsheet.material.model import StatePointRefusedError
+    from openflowsheet.material.scales import PolicyScalesError
+    from openflowsheet.phase.contract import ContractRefusedError
+
+    try:
+        return run()
+    except V2RunRefusedError as refused:
+        raise RunUnsupportedError(
+            "; ".join(rendered_coded(coded) for coded in refused.refusals)
+        ) from refused
+    except (ContractRefusedError, StatePointRefusedError) as refused:
+        raise RunUnsupportedError(rendered_coded(refused.coded)) from refused
+    except PolicyScalesError as refused:
+        raise RunUnsupportedError(
+            f"policy_unsupported_on_route({policy_id},v2_compiled)",
+            {"policy_id": policy_id, "solve_path": "v2_compiled", "missing": str(refused)},
+        ) from refused
 
 
 def write_revision_bundle(

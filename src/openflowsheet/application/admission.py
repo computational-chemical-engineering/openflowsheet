@@ -11,9 +11,15 @@ The steps, in order:
 1. the revision exists, else `not_found`;
 2. `validate(revision, "simulation")` is `READY_FOR_SIMULATION`, else `revision_not_ready` with the
    report in `detail.report`;
-3. `select_route` gives a route, else `revision_unsupported` with `detail.unbound` =
-   `<revision reason>; <legacy reason>` (R2.6) and `detail.hint`, the revision binder's hint
-   (ruling round 6, B1);
+3. `select_solve_route` gives a route (`v2_compiled` for a revision the v2 compiler admits,
+   LINE07-SL-18-R ruling 1; else `select_route`'s), else `revision_unsupported` with
+   `detail.unbound` = `<revision reason>; <legacy reason>` (R2.6) and `detail.hint`, the revision
+   binder's hint (ruling round 6, B1);
+3a. on `v2_compiled` only, the request names nothing the route does not build
+   (`v2_compiled_request_refusal`): a declared `warm_start`, non-empty `check_tolerances` or a
+   `max_property_calls` is `unsupported`,
+   `construct_unavailable(<member>:v2_compiled, unassigned)` at the member's pointer (SL-18-R
+   §8.3; DECISION F8-SL18e-1);
 4. `policy_id` is `"default"` or offered; a registered id that is not offered is `unsupported`
    (V17 spec F3), any other `not_found`; a project policy's id (ADR 0078 D4.1, `user.…`) names
    the project's registered policy of that id, else `not_found` with
@@ -75,7 +81,7 @@ from openflowsheet.application.job_requests import (
 )
 from openflowsheet.application.model_builders import SurrogateResolver
 from openflowsheet.application.policy_types import Limits
-from openflowsheet.application.revision_run import Route, select_route
+from openflowsheet.application.revision_run import Route, select_solve_route
 from openflowsheet.application.store import ProjectStore
 from openflowsheet.application.validation import validate
 from openflowsheet.canonical import file_sha256
@@ -107,6 +113,7 @@ __all__ = [
     "admit_surrogate_study",
     "stored_surrogate_manifests",
     "surrogate_resolver",
+    "v2_compiled_request_refusal",
     "admit_reproduce",
     "admit_solve",
     "policy_id_refusal",
@@ -173,8 +180,8 @@ def admit_solve(
             report=report.as_document(),
         )
 
-    # 3. A route exists (R2.6).
-    route = select_route(document, surrogates=surrogates)
+    # 3. A route exists (R2.6; `v2_compiled`, LINE07-SL-18-R ruling 1).
+    route = select_solve_route(document, surrogates=surrogates)
     if not isinstance(route, Route):
         return _error(
             "revision_unsupported",
@@ -182,6 +189,12 @@ def admit_solve(
             unbound=route.reason,
             hint=route.hint,
         )
+
+    # 3a. The request names nothing the v2-compiled route does not build.
+    if route.solve_path == "v2_compiled":
+        refused = v2_compiled_request_refusal(body)
+        if refused is not None:
+            return refused
 
     # 4–6. The policies the solve runs under.
     resolved = resolve_policies(route, body, project_policies)
@@ -208,6 +221,39 @@ def admit_solve(
         check_policy=check_policy,
         wall_time_s=wall_time_s,
     )
+
+
+#: Step 3a's members, in the order they are judged, with their pointers (SL-18-R §8.3).
+_V2_COMPILED_UNBUILT: Final = (
+    ("warm_start", "/body/warm_start"),
+    ("check_tolerances", "/body/check_tolerances"),
+    ("max_property_calls", "/body/max_property_calls"),
+)
+
+
+def v2_compiled_request_refusal(body: SolveBody) -> ApiError | None:
+    """Step 3a (LINE07-SL-18-R §8.3, §5.4 G-2): the first member of `body` the v2-compiled
+    route does not apply, refused `unsupported`, `construct_unavailable(<member>:v2_compiled,
+    unassigned)` at its pointer, or `None`. The route applies no start source, its checks read
+    `KIND_TOLERANCE` and it meters no property calls; no work order builds these yet, so the
+    foundation is `unassigned` (DECISION F8-SL18e-1). Shared by admission and the job runner's
+    `resolve` stage."""
+    declared = {
+        "warm_start": body.warm_start is not None,
+        "check_tolerances": bool(body.check_tolerances),
+        "max_property_calls": body.max_property_calls is not None,
+    }
+    for member, pointer in _V2_COMPILED_UNBUILT:
+        if declared[member]:
+            construct = f"{member}:v2_compiled"
+            return _error(
+                "unsupported",
+                f"construct_unavailable({construct}, unassigned)",
+                pointer=pointer,
+                construct=construct,
+                foundation="unassigned",
+            )
+    return None
 
 
 def admit_warm_start(

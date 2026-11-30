@@ -23,33 +23,22 @@ from openflowsheet.application.authz import LOCAL_OWNER, PolicyFile, StaticPolic
 from openflowsheet.application.documents import validate_inline
 from openflowsheet.application.errors import ApiError, ApiErrorCode, ApplicationError, api_error
 from openflowsheet.application.jobs.executor import InlineExecutor, ProcessExecutor
-from openflowsheet.application.jobs.runner import RunContext
+from openflowsheet.application.jobs.runner import RunContext, record_stack
 from openflowsheet.application.model_builders import SurrogateResolver
 from openflowsheet.application.operations import OPERATIONS
 from openflowsheet.application.policy_types import CapabilityReference, ProjectPolicy
 from openflowsheet.application.store import ProjectStore
 from openflowsheet.application.store_records import AuditEntry
 from openflowsheet.canonical import first_noncanonical
-from openflowsheet.records.importers.legacy import available_records
-from openflowsheet.records.stack import LegacyStore, StoreStack
-from openflowsheet.records.store import RecordStore
+from openflowsheet.records.stack import StoreStack
 from openflowsheet.schema_check import DocumentSchemaError
 
 #: ADR 0061 D8: the legacy store, one per process: it imports the available legacy files at its
 #: first access (F3 decision WO5b-2).
-LEGACY_STORE: Final = LegacyStore(available_records)
 #: The refusal of a caller whose capability the policy no longer holds.
 UNAUTHENTICATED_MESSAGE: Final = (
     "this capability is not in the project policy (revoked or never granted)"
 )
-
-
-def record_stack(directory: Path | None) -> StoreStack:
-    """D8's stack of a project: its `<directory>/records/` store, opened at its first operation
-    (never at project open), or an in-memory store for an in-memory project; then the legacy
-    store."""
-    project = RecordStore.in_memory() if directory is None else RecordStore.at(directory)
-    return StoreStack(project, LEGACY_STORE)
 
 
 class ServiceCore:
@@ -130,7 +119,10 @@ class ServiceCore:
 
     def context(self) -> RunContext:
         return RunContext(
-            store=self.store, root=self.files_root, owner_instance=self.owner_instance
+            store=self.store,
+            root=self.files_root,
+            owner_instance=self.owner_instance,
+            records=self.records,
         )
 
     # ---------------------------------------------------------------------- authorization

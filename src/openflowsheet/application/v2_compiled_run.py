@@ -104,6 +104,7 @@ from openflowsheet.verify.v2_certificate import (
     V2Evidence,
     certify,
 )
+from openflowsheet.verify.verdict import CheckPolicy
 
 __all__ = [
     "V2CompiledRun",
@@ -570,12 +571,16 @@ def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | N
 
 
 def run_v2_compiled(
-    revision: RevisionV2 | Mapping[str, Any], store: StoreStack, policy: SolvePolicy
+    revision: RevisionV2 | Mapping[str, Any],
+    store: StoreStack,
+    policy: SolvePolicy,
+    check_policy: CheckPolicy | None = None,
 ) -> V2CompiledRun:
     """Compile, solve (D-S2) and certify (D-S6) `revision` on the records of `store` under
-    `policy` (module docstring). Raises `V2RunRefusedError` for a revision the compiler does not
-    admit or the slice does not build, `PolicyScalesError` for a policy without a constant the
-    run needs."""
+    `policy` (module docstring), the certificate graded under `check_policy` (the admitted one on
+    the public route, LINE07 SL-18-R §5.4 G-1; `CheckPolicy()` when `None`). Raises
+    `V2RunRefusedError` for a revision the compiler does not admit or the slice does not build,
+    `PolicyScalesError` for a policy without a constant the run needs."""
     parsed = revision if isinstance(revision, RevisionV2) else parse(revision)
     refusals = admit(parsed)
     if refusals:
@@ -634,7 +639,7 @@ def run_v2_compiled(
         outcome=result.outcome,
         method_id=material.descriptor.id,
     )
-    certified = certify(evidence)
+    certified = certify(evidence, check_policy)
     layout = MaterialLayout.build(
         parsed.connection_inputs(
             {c.definition: c.definition_sha256 for c in topology.layouts.values()}

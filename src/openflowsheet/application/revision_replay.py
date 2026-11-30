@@ -325,7 +325,8 @@ def _reproduce_v2(
     decision WO3-5; LINE07 SL-18-R §5.3 F-1: an outer `usage()` block here would see none of the
     session's resolves, nested blocks recording into the innermost), and compared. Nothing is
     rerun when D5 inspects, or when the policy documents do not recompute to the manifest's
-    hashes (`policy_document_mismatch`)."""
+    hashes (`policy_document_mismatch`), and a rerun the route refuses typed
+    (`RunUnsupportedError`) is inspected with `rerun_unsupported(<code>)`."""
     from openflowsheet.run import bundle_v2
     from openflowsheet.run.replay_v2 import RerunV2, installation_stack, replay_v2, served_stack
 
@@ -349,17 +350,23 @@ def _reproduce_v2(
     runs: list[Any] = []
     used: list[tuple[tuple[str, str, str], ...]] = []
     at("rerun")
-    fresh = revision_run.run_v2_compiled_session(
-        document,
-        rerun_directory,
-        run_id=run_id,
-        store=served_stack(directory, local),
-        policy=policy,
-        check_policy=check_policy,
-        policy_requested=manifest.policy_id,
-        on_run=runs.append,
-        on_usage=used.append,
-    )
+    try:
+        fresh = revision_run.run_v2_compiled_session(
+            document,
+            rerun_directory,
+            run_id=run_id,
+            store=served_stack(directory, local),
+            policy=policy,
+            check_policy=check_policy,
+            policy_requested=manifest.policy_id,
+            on_run=runs.append,
+            on_usage=used.append,
+        )
+    except revision_run.RunUnsupportedError as refused:
+        # LINE07 SL-18-R §8.3: a rerun the route refuses typed is the archive inspected, as for
+        # DECISION F8-SL18b-7; no rerun bundle was written.
+        at("compare")
+        return Reproduction(_inspected(directory, f"rerun_unsupported({refused.code})"))
     # The run's own artifacts: D3's lock, snapshot, index, evidence and records are the bundle
     # writer's, checked by D5's steps 1, 5 and 6, never compared (`replay_v2._v1_artifacts`).
     artifacts = {
