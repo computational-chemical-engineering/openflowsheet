@@ -304,3 +304,15 @@ the surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test
 - **F-1 (Ruling 1):** `test_b06_no_registered_policy_names_v2`'s exemption is the table `F5_EXEMPT_TESTS`
   (path, pinned keyword count, reason): `tests/f5/test_dispatch.py` 3, `tests/f5/test_contract_v2.py` 2.
   `tests/test_t05b_literal.py` 13 passed (was 1 failed).
+- **F-3 (Ruling 3; ADR 0064 Amendment 1, D3 clause, 9c7efd50):** `numerics/solve_record.AttemptSignature` is
+  `tuple[tuple[str, str], ...]` (was `PhaseSignature` values; `PhaseSignature` itself unchanged); `core_signature`
+  drops its `cast`. `solve-event.schema.json`'s signature item is `anyOf` the legacy pair `[string, regime enum]` and
+  the v3 pair `[^[a-z][a-z0-9_]*:.+$, non-empty string]`. **DECISION F5-FR1-1:** the v3 rendering is any non-empty
+  string (the renderings are `render_phase_set`'s and `absent`/`present`; a closed list would need every coordinate's
+  vocabulary in the schema). Alternative: enumerate. Reversible by: the schema item alone. Measured: the toy's 13
+  events, 13 invalid under the old schema, 0 under the new (`test_the_toys_solve_events_validate_against_the_schema`,
+  with two negative controls). **No served-digest move:** `tests/test_t08_w2_surface_digest.py` and the chain suite
+  62 passed unchanged; `msg_catalogue.py check` PASS (476 entries); schema consumers (k03, t04, m06, t06-f4, t02, msg
+  suites) 494 passed, 3 xfailed; F0 PASS (nine checks); `registry_builtin --check` clean.
+- **F-4:** `test_restart_selection_by_adjacency_decides_the_candidate`: candidates {L} at α 1, {V+L} at α 0.5, frozen
+  {V}; {V+L} chosen. With `contract.adjacent` patched to `False` it picks {L} and fails (measured).
