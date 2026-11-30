@@ -277,6 +277,10 @@ def command_inspect(arguments: argparse.Namespace) -> int:
     if "failure-bundle.json" in manifest.artifacts:
         _print_failure_section(directory)
 
+    if "solve-events.json" not in manifest.artifacts:
+        # A v2-compiled bundle records no event trace (LINE07-SL-19b F-3); say so, never fail.
+        print("\n=== trace  not recorded (the bundle has no solve-events.json)")
+        return 0 if integrity.ok else 1
     events = read_artifact(directory, "solve-events.json")
     print(f"\n=== trace  {len(events)} events")
     for event in events:

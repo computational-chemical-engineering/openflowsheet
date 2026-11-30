@@ -602,3 +602,24 @@ def test_sl19b_f2_a_bundle_whose_record_is_unavailable_is_inspected_with_that_re
         within = app.reproduce(bundle, ReplayPolicy(rerun=True))
     assert (within.mode, within.verdict, within.differences) == ("exact_replay", "MATCH", ())
 
+
+def test_sl19b_f3_the_cli_inspects_a_public_v2_bundle(
+    project: tuple[LocalApplication, str],
+    public_run: dict[str, Any],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """LINE07-SL-19b F-3: `openflowsheet inspect` reads the public solve's v2 bundle, which
+    records no `solve-events.json`, and ends 0 with its run, certificate and an empty trace
+    section, not `internal_error`."""
+    from openflowsheet.application import cli
+
+    app, _ = project
+    bundle = _bundle(app, public_run["job_id"])
+    manifest, _ = bundle_v2.read_manifest(bundle)
+    assert "solve-events.json" not in manifest.artifacts
+    assert cli.main(["inspect", str(bundle)]) == 0
+    captured = capsys.readouterr()
+    assert f"structural sha256 {manifest.structural_sha256}" in captured.out
+    assert "integrity         ok" in captured.out
+    assert "=== trace  not recorded (the bundle has no solve-events.json)" in captured.out
+    assert captured.err == ""
