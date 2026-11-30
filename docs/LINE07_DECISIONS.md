@@ -745,3 +745,19 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   descriptor hashes and FB-04's model_version; no released byte, no numerics. To the SL-20 review and the milestone card.
 - R-1080 allocated to the §6.6 root `F6-compiled-v1`; T05b §6.6 D1 sentence erratum (S18a-8). Next free R-1081.
 - Brief `docs/briefs/LINE07-SL-18a2.md` (Part 1 wp/F4, Part 2 wp/F6 merges wp/F4, Part 3 cherry-pick std.json).
+
+## 2026-11-30 SL-18a2: PASS (1, 2, 3)
+
+- opus-engineer (about 167k tokens). wp/F4 cf1adbfb (F4-WO2-6a: composed methods provide `conn:mat-v1`), cc827962
+  (gates); registry 8b930a46 -> e0d20b1a, only the four composed descriptors move, 57 others and every `self_sha256`
+  byte-equal; tests/f4 + F1 + surface + W5 2863 passed; F0 9/9.
+- wp/F6 d2cf7091 (merge wp/F4 at cf1adbfb), 531e71f8 (std.json, cherry-pick of 10155a56), 3b465adc (W5 S2 holds
+  std.json, as F4-FR2), ab11af66 (R-1080, T05b D1 erratum S18a-8). Registry 84 descriptors / 8 tables, 211709c3;
+  coverage f7c1b159, 12 of 33 std triples admitted (3 std x 4 composed), 21 refused `capability_missing conn:mat-v1`
+  (legacy methods provide only nTP-v1). FB-04 VERIFIED under F6-compiled-v1, worst |r|/tol 1.819e-3, energy
+  -1.455e-11 W (SL-18a's to the printed digit). E-F6-3 bitwise over 1870 (1705 legacy rows + 165 std rows; 66 admitted
+  = 54 + 12). D_16 046edf69 unchanged; F0 9/9; ruff clean. Local `wp/F6-sl18a-std` deleted.
+- Orchestrator spot-check: `registry_builtin --check` clean 211709c3; `coverage_matrix --check` clean, 12 admitted.
+- To the SL-20 review: 120 (legacy unit, composed method, mat-v1) rows now refused at D5 step 2 (`conn:nTP-v1`)
+  instead of step 1 (`conn:mat-v1`); no verdict flips; no fixture or served byte holds them. Accepted as the ruling's
+  consequence through D5's step order. cc827962 (F4 gates log) reaches wp/F6 at the next merge.
