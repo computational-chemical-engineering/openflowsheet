@@ -937,3 +937,14 @@ listed. F8-1-2 exit met against DECISION F8-1-2's text (typed `policy_unsupporte
 `capability_missing(...)` at step 2, no F6-WO5 code. **Open defect:** `get_stream_table` on a v2-compiled job ends
 `internal_error` (v1 parser on v2 revision). Engineer DECISIONs SL18e-4 to -7 stand pending review. Next: `architect`
 on `docs/briefs/LINE07-SL-18-R2.md` (the two codes, the stream table, SL-18f if code changes, SL-19's S-8 text).
+
+## 2026-11-30: ruling SL-18-R2 (architect, wp/F8 a3304391); SL-18f launched
+
+§12 of the route-ruling note. Rule: `construct_unavailable(c, f)` only when c is truthfully declared, not yet
+executable, and f removes the refusal. (1) Dormant inlet: code fixed, S-8 row stands (`_dormant_refusal` before the
+feed flash, ADR 0065 D6). (2) `std.turbine` on `nTP-v1`: S-8 restated by erratum (ADR 0062 D11 forbids `nTP-v1` in an
+`h_mass` revision; std descriptors stay; F6-WO5's coverage matrix owns the triple); expected codes are the four
+admission strings of §12.5.3. (3) v2 stream table: typed `construct_unavailable(stream_table:openflowsheet-bundle-v2,
+unassigned)` in 0.7; a real one is an ADR 0068 amendment, default 0.8; owner on the merge card (R2-1). Orchestrator:
+accepted; the S-8 erratum is a design-lane restatement with a stated reason, not a relaxed check, and goes on the merge
+card (§12.9). Next: `sonnet-implementer` on `docs/briefs/LINE07-SL-18f.md`, then SL-19 with §12.5.3's S-8 text.

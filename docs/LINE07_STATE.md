@@ -26,9 +26,9 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 - Amendment F8-1 (T07 spec line 2274, `t07_reference_f8.json` 2e1dccec, GC-20 11/11, R-1082): G16-b reads f8's
   document. Register next free R-1083. Surface links up to c_17 (D_17 46ab5311).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- SL-18e NOT MET on G11 only (wp/F8 b1d4a2e4; LINE07_DECISIONS 2026-11-30). **Running:** `architect` on
-  `docs/briefs/LINE07-SL-18-R2.md` (writes §12 of the route-ruling note on wp/F8). If this session dies, check
-  `git -C .claude/worktrees/f8 log` for its commit before relaunching.
+- SL-18e NOT MET on G11 only (wp/F8 b1d4a2e4; LINE07_DECISIONS 2026-11-30). Ruling SL-18-R2 at a3304391 (§12). **Running:**
+  `sonnet-implementer` on `docs/briefs/LINE07-SL-18f.md` (base a3304391). If this session dies, check
+  `git -C .claude/worktrees/f8 log` and `docs/F8_DECISIONS.md` for its commits before relaunching.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -55,7 +55,8 @@ with F8), one per package at its widening end.
 
 ## Next action (2026-11-30, after SL-18d PASS)
 
-1. **Read ruling SL-18-R2**, then brief SL-18f if code changes (else straight to SL-19 with R2's S-8 text) with HEAD 57facc1a stated in the launch prompt (the
+1. **Judge SL-18f** (§12.6 acceptance, G17 bit-identity, G18), then SL-19 with §12.5.3's S-8 text (replaces the
+   note's "SL-19 delta" S-8 sentence); merge card adds §12.9's items with HEAD 57facc1a stated in the launch prompt (the
    brief leaves the head to the launch). Before launch, add to the brief's acceptance: (i) the F8-1-2 exit: a project
    policy with the v2 kinds removed that meets `route_admits` ends on `v2_compiled` in a named refusal or a failure
    naming the kind, never `internal_error` (`docs/F8_DECISIONS.md` line 986); (ii) `tests/test_t07_v17_reference.py`
