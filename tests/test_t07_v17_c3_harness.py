@@ -1172,6 +1172,7 @@ def test_the_g16b_count_is_the_documents_tasks_times_its_clients() -> None:
             scorer.REFERENCE_PATH,
             scorer.REFERENCE_C2_PATH,
             scorer.REFERENCE_C3_PATH,
+            scorer.REFERENCE_F8_PATH,
             scorer.REFERENCE_C3_PATH.with_name("t07_reference_rrc.json"),
             scorer.REFERENCE_C3_PATH.with_name("t07_reference_t08.json"),
         )
@@ -1180,6 +1181,7 @@ def test_the_g16b_count_is_the_documents_tasks_times_its_clients() -> None:
         "t07_reference.json": 40,
         "t07_reference_c2.json": 40,
         "t07_reference_c3.json": 55,
+        "t07_reference_f8.json": 55,
         "t07_reference_rrc.json": 40,
         "t07_reference_t08.json": 40,
     }

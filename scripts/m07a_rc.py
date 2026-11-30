@@ -17,12 +17,12 @@ writes M07a.A37's record:
 
 then G16-b, every run clean against the carried-surface reference
 (`scorer.CARRIED_SURFACE_REFERENCE_PATH`: `t07_reference_t08.json` at the alpha,
-`t07_reference_rrc.json` from RRC on, V17 spec Amendment RRC-1, `t07_reference_c3.json` from V17-c3
-on). The run count is the document's tasks times its `reference_clients`
-(`reference.expected_runs()`): 40 of 40 under the t08, rrc and c2 documents (ten tasks, four
-transports), 55 of 55 under c3 (eleven tasks, the five transports with `mcp-http`). The loop is
-`t08_rc.step_surface`'s, restated here because that step is not edited. §5.3's negative controls
-(i)–(iv) are in `tests/test_m07a_surface_chain.py`.
+`t07_reference_rrc.json` from RRC on, V17 spec Amendment RRC-1, `t07_reference_c3.json` from V17-c3,
+`t07_reference_f8.json` from F8-1 on). The run count is the document's tasks times its
+`reference_clients` (`reference.expected_runs()`): 40 of 40 under the t08, rrc and c2 documents (ten
+tasks, four transports), 55 of 55 under c3 and f8 (eleven tasks, the five transports with
+`mcp-http`). The loop is `t08_rc.step_surface`'s, restated here because that step is not edited.
+§5.3's negative controls (i)–(iv) are in `tests/test_m07a_surface_chain.py`.
 
 **The links** (§5.3's table; a new MCP-visible change is a new link with a register entry, a strip
 function, a registered digest and Frank's carry extended to name it):

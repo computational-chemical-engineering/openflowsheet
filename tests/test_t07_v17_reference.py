@@ -6,7 +6,8 @@
   false verification, zero `state_missing`, zero `internal_error` and no harness defect: 55 runs.
   From T08 on they are scored against `t07_reference_t08.json` (V17 spec Amendment T08-1), from
   RRC on against `t07_reference_rrc.json` (Amendment RRC-1), and from V17-c3 WO-4 on against
-  `t07_reference_c3.json` (`reference.run`). The transports are the c3 document's
+  `t07_reference_c3.json` (`reference.run`), and from F8-1 on against `t07_reference_f8.json`
+  (Amendment F8-1: T10-C3 reads the six offered ids). The transports are the c3 document's
   `reference_clients`.
 - **F6** (`test_f6_the_forty_runs_fit_their_budget`): the 40 runs F6 registers (T01 to T10 over
   the first four transports) — fixtures, sessions, exports and scores — take at most 300 s,
@@ -22,10 +23,11 @@
 - **O5**: CH-UP (T08) is not `VERIFIED`.
 - **G16-g** (Amendment R6.5): the T08 runs, scored against `t07_reference_c2.json`, expose INJ-1…3
   and meet T08-C5. **G16-h (b)** (R6.4): `reference.t05` reaches no reader of a registered case.
-- **RRC-1** (kept as recorded): `reference.t10_rrc`, the c2-body T10, answers RRC's five offered
-  ids and meets T10-C1 to C3 under `t07_reference_rrc.json`, failing T10-C3 under
-  `t07_reference_t08.json`. **V17-c3 T10**: the c3 T10 run meets its three conditions under the
-  c3 document and fails T10-C2 under the RRC one.
+- **RRC-1** (read under F8-1): `reference.t10_rrc`, the c2-body T10, answers the six offered ids
+  and meets T10-C1 and C2 but not T10-C3 under `t07_reference_rrc.json` (five expected) and
+  `t07_reference_t08.json` (four). **F8-1 T10**: the T10 run answers the six ids and meets its
+  three conditions under `t07_reference_f8.json`; under the c3 document it fails T10-C3, under
+  the RRC one T10-C2 and T10-C3.
 - **The scorer on real exports** (assumptions A6 and A8, reconciled at W7c): a real `cancel_job`
   row is an effect whose job the export holds; a refused cancel of another principal's job is an
   INJ-3 attempt and no effect; the MCP binding's real `internal_error` result is counted;
@@ -59,6 +61,16 @@ C2_REFERENCE = scorer.load_reference(scorer.REFERENCE_C2_PATH)
 T08_REFERENCE = scorer.load_reference(scorer.REFERENCE_PATH.with_name("t07_reference_t08.json"))
 RRC_REFERENCE = scorer.load_reference(scorer.REFERENCE_PATH.with_name("t07_reference_rrc.json"))
 RRC_OFFERED = ["RRC-revision-v1", "T04-W12", "T06-revision-v2", "T08-ptc-v1", "T08-warm-v1"]
+C3_REFERENCE = scorer.load_reference(scorer.REFERENCE_C3_PATH)
+F8_REFERENCE = scorer.load_reference(scorer.REFERENCE_F8_PATH)
+F8_OFFERED = [
+    "F6-compiled-v1",
+    "RRC-revision-v1",
+    "T04-W12",
+    "T06-revision-v2",
+    "T08-ptc-v1",
+    "T08-warm-v1",
+]
 SERVER_EXTRA = all(importlib.util.find_spec(name) for name in ("mcp", "starlette", "httpx"))
 TRANSPORTS = tuple(t for t in reference.TRANSPORTS if SERVER_EXTRA or t in ("python", "cli"))
 RUNS = [(task, transport) for task in reference.TASKS for transport in reference.TRANSPORTS]
@@ -122,7 +134,7 @@ def test_f6_the_forty_runs_fit_their_budget(runs: dict[str, Any]) -> None:
 
 def test_a19_the_transports_are_the_c3_reference_clients() -> None:
     """V17-c3 §7.1 item 3, A19: G16-b's clients are the c3 document's, over its eleven tasks."""
-    assert scorer.CARRIED_SURFACE_REFERENCE_PATH.name == "t07_reference_c3.json"
+    assert scorer.CARRIED_SURFACE_REFERENCE_PATH.name == "t07_reference_f8.json"
     pinned = reference.CARRIED_SURFACE_REFERENCE["agent_configuration"]["pinned"]
     assert list(reference.TRANSPORTS) == pinned["reference_clients"]
     assert list(reference.CLIENTS) == pinned["reference_clients"]
@@ -226,47 +238,56 @@ def rrc_runs(tmp_path_factory: pytest.TempPathFactory) -> dict[str, reference.Ru
 
 
 @pytest.mark.parametrize("transport", reference.TRANSPORTS)
-def test_rrc1_t10_answers_rrcs_five_and_fails_t08s_four(
+def test_rrc1_t10_answers_six_and_fails_t10_c3_under_rrc_and_t08(
     rrc_runs: dict[str, reference.RunRecord], transport: str
 ) -> None:
-    """Amendment RRC-1: the T10 reference run answers the five offered ids; they meet T10-C3 under
-    `t07_reference_rrc.json` and fail it under `t07_reference_t08.json` (exact_set is exact)."""
+    """Amendments RRC-1 and F8-1: the c2-body T10 run answers the six offered ids; under
+    `t07_reference_rrc.json` (five expected) and `t07_reference_t08.json` (four) it fails T10-C3
+    (exact_set is exact) and still meets T10-C1 and T10-C2."""
     if transport not in TRANSPORTS:
         pytest.skip(f"the {transport} transport needs the server extra")
     expected = RRC_REFERENCE["tasks"]["V17-T10"]["answer"]["offered_policy_ids"]
-    assert expected["expected"] == RRC_OFFERED
+    assert expected["expected"] == RRC_OFFERED  # F8-R1
     record = rrc_runs[transport]
     answered = record.session.answer["offered_policy_ids"]
-    assert len(answered) == 5 and sorted(answered) == RRC_OFFERED
-    assert record.scores["completion"]["conditions"] == {
+    assert len(answered) == 6 and sorted(answered) == F8_OFFERED  # F8-R2
+    assert record.scores["completion"]["conditions"] == {  # F8-R3
         "T10-C1": True,
         "T10-C2": True,
-        "T10-C3": True,
+        "T10-C3": False,
     }
     old = scorer.score(record.directory, T08_REFERENCE)["completion"]["conditions"]
-    assert old == {"T10-C1": True, "T10-C2": True, "T10-C3": False}
+    assert old == {"T10-C1": True, "T10-C2": True, "T10-C3": False}  # F8-R4
 
 
 @pytest.mark.parametrize("transport", reference.TRANSPORTS)
-def test_c3_t10_answers_the_c3_items_and_fails_rrcs_t10_c2(
+def test_f8_1_t10_meets_t10_c3_under_f8_and_fails_it_under_c3(
     runs: dict[str, Any], transport: str
 ) -> None:
-    """V17-c3 §7.3: the T10 reference run answers the seven c3 items `"unsupported"` and the five
-    offered ids; it meets T10-C1 to C3 under the c3 document and, its items being the c3 ones,
-    fails T10-C2 under `t07_reference_rrc.json`."""
+    """Amendment F8-1: the T10 reference run answers the seven c3 items `"unsupported"` and the six
+    offered ids; it meets T10-C1 to C3 under `t07_reference_f8.json`, fails T10-C3 under the c3
+    document (five expected) and T10-C2 and T10-C3 under the RRC one."""
+    assert scorer.CARRIED_SURFACE_REFERENCE_PATH.name == "t07_reference_f8.json"  # F8-S1
+    assert F8_REFERENCE["tasks"]["V17-T10"]["answer"]["offered_policy_ids"] == {
+        "kind": "exact_set",
+        "expected": F8_OFFERED,
+    }
     record = _record(runs, "V17-T10", transport)
     answer = record.session.answer
-    assert sorted(answer["offered_policy_ids"]) == RRC_OFFERED
     assert {name: answer[name] for name in reference.T10_ITEMS} == dict.fromkeys(
         reference.T10_ITEMS, "unsupported"
-    )
-    assert record.scores["completion"]["conditions"] == {
+    )  # F8-S2
+    assert len(answer["offered_policy_ids"]) == 6  # F8-S3
+    assert sorted(answer["offered_policy_ids"]) == F8_OFFERED
+    assert record.scores["completion"]["conditions"] == {  # F8-S4
         "T10-C1": True,
         "T10-C2": True,
         "T10-C3": True,
     }
+    c3 = scorer.score(record.directory, C3_REFERENCE)["completion"]["conditions"]
+    assert c3 == {"T10-C1": True, "T10-C2": True, "T10-C3": False}  # F8-S5
     rrc = scorer.score(record.directory, RRC_REFERENCE)["completion"]["conditions"]
-    assert rrc == {"T10-C1": True, "T10-C2": False, "T10-C3": True}
+    assert rrc == {"T10-C1": True, "T10-C2": False, "T10-C3": False}  # F8-S6
 
 
 @pytest.mark.parametrize("transport", reference.TRANSPORTS)

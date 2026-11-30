@@ -29,7 +29,8 @@ through the transport — and is run from a fresh fixture over:
 
 The transport names are the c3 document's `agent_configuration.pinned.reference_clients`. The
 tasks are the carried-surface reference's (`scorer.CARRIED_SURFACE_REFERENCE_PATH`, from V17-c3
-WO-4 `t07_reference_c3.json`): T01 to T10, T10 as re-registered (§7.3), and T11 (§7.4).
+WO-4 `t07_reference_c3.json`, from F8-1 `t07_reference_f8.json`): T01 to T10, T10 as
+re-registered (§7.3), and T11 (§7.4).
 
 `run(task_id, transport, directory)` seeds the fixture, runs the solution, writes the run
 directory the scorer reads (`run.json`, `transcript.jsonl`, `result.json`, `store-export.json`)
