@@ -1316,3 +1316,22 @@ The legacy-only `revision_context` is the build decision F2 WO6b-4 (`docs/F2_DEC
 alternative is "components from the project's F3 record store (F4's)"; ADR 0061 D8
 (`docs/adr/0061-F3-component-data.md:273-280`) reads records through `[project store, legacy store]`, data locks
 included. So the question is open, deferred by WO6b-4 to F4; a design-lane call.
+
+## FR1 (LINE07-F6F8-FR1; the SL-20 must-fixes; base 0d16b5c0)
+
+- **F-1:** ruling 1's line pasted into ADR 0065 D15 verbatim (its conditional `model_version` clause included, as
+  written); A31 (a) restated in `tests/test_v03_semantic_roles.py` as five AST tests (sites, lowering, admission,
+  binding, declaring files) plus a read-form control; (c) runs FB-04 twice. Measured: R0 35f4b790... and both
+  `state_sha256` b77e8241... equal with every role `other`; `model_version` differs (F-6, FR2). 32 passed.
+- **F-2:** `_unbuilt` refuses `phase_assertion:<c>` (F5), `references:<instance>` (F6), `section:<namespace>` (F6),
+  the lowering's own foundations (the review: "the lowering's own code ... the same way"). A `references` or
+  `phase_assertion` member is refused on presence, as the lowering does.
+- **DECISION F8-FR1-1:** the parity test (every kind `lower._unclassified`/`_structure` refuses is refused by `admit`
+  or listed as honoured) found a fourth gap the review did not name: a reaction set whose kinetics is not an
+  `expression` (or has none) was `compiled` and ignored (measured on FB-04 + `power_law`: `compiled`, no refusal).
+  `_unbuilt` refuses it `construct_unavailable(reaction_set:<id>, F6)` (the lowering's code); an `expression` set
+  keeps its one refusal `expression:<id>, F6-WO3`, so S-8's registered strings do not move. Alternative: refuse
+  every reaction set `reaction_set:<id>` besides `expression:<id>` (moves S-8's expression variant). Reversible by
+  reverting this commit (the parity test then fails on `reaction_set`, by design). Honoured (the test's `HONOURED`):
+  `thermal_coordinate`, `semantic_role`, `definition`, `target` (a `{variable}` target). `probe` and `parameter`
+  endpoints exist only on signal connections (schema), refused `signal:<c>, F6-WO7`.

@@ -3,11 +3,16 @@
 F-2: a v2 construct nothing on the v2-compiled route reads is refused by the compiler's
 admission with the lowering's own code (`units_v2.binding._unbuilt`): FB-04 with a LIQUID-only
 `phase_assertion` on its two-phase outlet, with instance `references`, or with a `sections` entry
-is refused at step 2 of the public `solve`, and no job exists.
+is refused at step 2 of the public `solve`, and no job exists. The parity test: every construct
+kind `revision_v2.lower._unclassified` and `_structure` refuse is refused by `admit` or listed as
+honoured by the route (`HONOURED`), so a construct the lowering refuses cannot again be compiled
+and ignored. A reaction set whose kinetics is not an expression is refused
+`reaction_set:<id>, F6` (DECISION F8-FR1-1).
 """
 
 from __future__ import annotations
 
+import ast
 import copy
 import json
 from collections.abc import Callable
@@ -92,3 +97,137 @@ def test_f2_the_public_solve_refuses_each_construct_at_step_2_and_runs_no_job(
         ]
         assert any(string in message for message in failed), (string, failed)
         assert _jobs(app) == []
+
+
+# -- F-2 parity with the lowering ----------------------------------------------------------------
+
+
+LOWER: Final = ROOT / "src/openflowsheet/revision_v2/lower.py"
+#: The lowering's construct kinds, by the leading text of each `_refused` construct string in
+#: `_unclassified` and `_structure`; `{key}` and `{kind}` are the two loops' kinds.
+LOWERING_PREFIXES: Final = {
+    "thermal_coordinate": ("thermal_coordinate",),
+    "semantic_role": ("semantic_role",),
+    "{key}": ("template", "references"),
+    "phase_assertion": ("phase_assertion",),
+    "reaction_set": ("reaction_set",),
+    "section": ("section",),
+    "{kind}": ("energy", "signal"),
+    "definition": ("definition",),
+    "probe": ("probe",),
+    "parameter": ("parameter",),
+    "derived": ("derived",),
+    "target": ("target",),
+}
+
+
+def _lowering_prefixes() -> list[str]:
+    module = ast.parse(LOWER.read_text(encoding="utf-8"))
+    found: list[str] = []
+    for function in module.body:
+        if not (
+            isinstance(function, ast.FunctionDef)
+            and function.name in ("_unclassified", "_structure")
+        ):
+            continue
+        for node in ast.walk(function):
+            if not (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "_refused"
+            ):
+                continue
+            construct = node.args[0]
+            assert isinstance(construct, ast.JoinedStr), ast.unparse(construct)
+            head = construct.values[0]
+            if isinstance(head, ast.Constant):
+                found.append(str(head.value).split(":")[0])
+            else:
+                assert isinstance(head, ast.FormattedValue)
+                found.append(f"{{{ast.unparse(head.value)}}}")
+    return found
+
+
+def _reaction_set(document: dict[str, Any]) -> None:
+    document["reaction_sets"] = [
+        {"id": "rs", "reactions": [], "kinetics": {"kind": "power_law", "version": "1.0.0"}}
+    ]
+
+
+def _template(document: dict[str, Any]) -> None:
+    (turbine,) = (i for i in document["instances"] if i["id"] == "turbine")
+    turbine["template"] = {}
+
+
+def _work(document: dict[str, Any]) -> None:
+    document["connections"].append(
+        {
+            "id": "W1",
+            "kind": "energy",
+            "from": {"instance": "sink", "port": "work"},
+            "to": {"instance": "turbine", "port": "work"},
+            "definition": "work-v1",
+        }
+    )
+
+
+def _signal(document: dict[str, Any]) -> None:
+    """A probe on the turbine's work to its efficiency: probes and parameter endpoints exist only
+    on signal connections (the schema, ADR 0062 D9)."""
+    document["connections"].append(
+        {
+            "id": "C1",
+            "kind": "signal",
+            "from": {"probe": {"variable": "turbine~W[work]"}},
+            "to": {"instance": "turbine", "parameter": "eta"},
+            "definition": "signal-v1",
+            "quantity_kind": "dimensionless",
+        }
+    )
+
+
+def _derived(document: dict[str, Any]) -> None:
+    document["specifications"][0]["target"] = {
+        "derived": "vapor_fraction",
+        "version": "1.0.0",
+        "stream": "S2",
+    }
+
+
+#: Each kind `admit` refuses: the FB-04 variant that carries it and the construct string.
+REFUSED: Final[dict[str, tuple[Callable[[dict[str, Any]], None], str]]] = {
+    **F2_CONSTRUCTS,
+    "reaction_set": (_reaction_set, "construct_unavailable(reaction_set:rs, F6)"),
+    "template": (_template, "construct_unavailable(template:turbine, F6-WO8)"),
+    "energy": (_work, "construct_unavailable(energy:W1, F6-WO7)"),
+    "signal": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
+    "probe": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
+    "parameter": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
+    "derived": (_derived, "construct_unavailable(derived:vapor_fraction, F6-WO5)"),
+}
+#: The kinds the v2-compiled route reads, and where.
+HONOURED: Final = {
+    "thermal_coordinate": "F2's validate checks it against each definition's, which"
+    " material/layout.py reads (thermal_coordinate_mismatch)",
+    "semantic_role": "descriptive; checked by units_v2.admission.role_refusal (ADR 0065 D15, A31)",
+    "definition": "a revision-local mat-v1 definition is the route's material connection",
+    "target": "a {variable} target is a units_v2.binding.specification_rows row",
+}
+
+
+def test_f2_parity_the_lowering_s_kinds_are_pinned() -> None:
+    assert sorted(_lowering_prefixes()) == sorted(LOWERING_PREFIXES)
+
+
+def test_f2_parity_every_lowering_kind_is_refused_or_honoured() -> None:
+    kinds = {kind for kinds in LOWERING_PREFIXES.values() for kind in kinds}
+    assert set(REFUSED).isdisjoint(HONOURED)
+    assert set(REFUSED) | set(HONOURED) == kinds
+
+
+@pytest.mark.parametrize("kind", sorted(REFUSED))
+def test_f2_parity_admit_refuses_each_refused_kind(kind: str) -> None:
+    change, string = REFUSED[kind]
+    document = copy.deepcopy(_fb04())
+    change(document)
+    assert string in _rendered(document)
