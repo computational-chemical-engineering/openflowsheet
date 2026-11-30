@@ -182,7 +182,9 @@ class _Verifier:
                 model.open(point, values)
                 found = model.evaluate(point, values).values
             except (DomainError, StatePointRefusedError) as error:
-                points.append(_failed(subject, "residual", point, f"fresh_refused({error})"))
+                points.append(
+                    _failed(subject, "residual", point, f"fresh evaluation refused: {error}")
+                )
                 continue
             solver = self.e.solver_model.evaluate(point, values).values
             if model.signature(point) != self.e.solver_model.signature(point):

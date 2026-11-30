@@ -2394,3 +2394,18 @@ entries:
     action: "Read {phase!raw} through its amount-weighted output in {row!raw}, or declare a zero-flow form that swaps {row!raw} when {phase!raw} is absent."
     examples:
       - params: {row: U1.energy, phase: LIQUID}
+
+  # ADR 0065 D11 (F6-S3, finding F6S-a): the verifier's stream point of a flowing connection.
+  - code: stream_point_refused
+    family: refusal
+    kind: input
+    complete: true
+    title: A flowing stream's state cannot be evaluated
+    args: [connection]
+    params:
+      connection: {type: text, label: connection}
+    summary: "The state of flowing connection {connection!raw} at its solved enthalpy and pressure is refused by its property method."
+    why: "A flowing stream's temperature and phases are its enthalpy-pressure point under the method of the side that produces it. When the method refuses that point, the stream's state lies outside what the method describes, so the run cannot be verified."
+    action: "Check the enthalpy and pressure of {connection!raw} against the method's range, or choose a method that covers that state."
+    examples:
+      - params: {connection: S2}

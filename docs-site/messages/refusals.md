@@ -4050,6 +4050,28 @@ The project directory C:\Users\me\projects\plant is too long a path for the reco
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#store_path_too_long
 ```
 
+<a id="stream_point_refused"></a>
+
+## `stream_point_refused`: A flowing stream's state cannot be evaluated
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The state of flowing connection &lt;connection&gt; at its solved enthalpy and pressure is refused by its property method.
+- **Why:** A flowing stream's temperature and phases are its enthalpy-pressure point under the method of the side that produces it. When the method refuses that point, the stream's state lies outside what the method describes, so the run cannot be verified.
+- **Do:** Check the enthalpy and pressure of &lt;connection&gt; against the method's range, or choose a method that covers that state.
+- **Parameters:** `connection` (text)
+
+Example:
+
+```text
+The state of flowing connection S2 at its solved enthalpy and pressure is refused by its property method.
+  Why:     A flowing stream's temperature and phases are its enthalpy-pressure point under the method of the side that produces it. When the method refuses that point, the stream's state lies outside what the method describes, so the run cannot be verified.
+  Do:      Check the enthalpy and pressure of S2 against the method's range, or choose a method that covers that state.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    stream_point_refused (openflowsheet explain stream_point_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#stream_point_refused
+```
+
 <a id="surrogate_input_undefined"></a>
 
 ## `surrogate_input_undefined`: Surrogate input undefined
