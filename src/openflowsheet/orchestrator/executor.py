@@ -62,6 +62,7 @@ from openflowsheet.numerics.solve_record import (
 )
 from openflowsheet.orchestrator import revision
 from openflowsheet.orchestrator.budget import BudgetExhaustedError, PropertyMeter
+from openflowsheet.orchestrator.contract_dispatch import t05b_rules
 from openflowsheet.orchestrator.execution import ExecutionPlan, PlanStep, Region
 from openflowsheet.orchestrator.homotopy import Continuation, continuation_parameter
 from openflowsheet.orchestrator.mass import (
@@ -71,7 +72,6 @@ from openflowsheet.orchestrator.mass import (
     syn001_residence_time,
 )
 from openflowsheet.orchestrator.merge import merge_due, merged_provenance, unsupported_note
-from openflowsheet.orchestrator.phase_contract import CONTRACT_V2
 from openflowsheet.orchestrator.recovery import (
     eo_recovery_due,
     recovered_provenance,
@@ -802,13 +802,14 @@ def _traversal_refusal(
             message="specification_region_unsupported(revision_flowsheet)",
         )
     # S11 §4.7.5 (A28): a staged unit's stage splits are PH-type and its standalone solve runs
-    # under phase contract v2; under v1 the region is refused before the traversal.
+    # under phase contract v2 (or v3, ADR 0064 D3); under v1 the region is refused before the
+    # traversal.
     staged = [
         unit.model_id
         for unit in flowsheet.units()
         if unit.model_id in STAGED_MODELS and unit.unit_id in region.units
     ]
-    if staged and policy.phase_contract != CONTRACT_V2:
+    if staged and not t05b_rules(policy.phase_contract):
         return StepResult(
             index,
             "solve_eo",

@@ -150,9 +150,10 @@
     "phase_contract": {
       "enum": [
         "T03-phase-contract-v1",
-        "T05b-phase-contract-v2"
+        "T05b-phase-contract-v2",
+        "F5-phase-contract-v3"
       ],
-      "description": "ADR 0005 D1: the phase-attempt rule set (docs/derivations/T03-phase-controller-spec.md §4). A later rule set is a new value, and a replay under a policy without it is refused. ADR 0012 D4 (T05b) adds the second value: a PH-type split's kernel is its PH closure, no start projection of a PH-type split, and the ZERO_FLOW regime (docs/derivations/T05b-limitations-spec.md §6-§8); v1 is kept verbatim."
+      "description": "ADR 0005 D1: the phase-attempt rule set (docs/derivations/T03-phase-controller-spec.md §4). A later rule set is a new value, and a replay under a policy without it is refused. ADR 0012 D4 (T05b) adds the second value: a PH-type split's kernel is its PH closure, no start projection of a PH-type split, and the ZERO_FLOW regime (docs/derivations/T05b-limitations-spec.md §6-§8); v1 is kept verbatim. ADR 0064 D3 (F5) adds the third: a run that compiles through the v1 path runs T05b's controller unchanged under it (v2's rules), and a v2-compiled run takes the generalised controller and is refused under any other value."
     },
     "recycle": {
       "description": "ADR 0009 D2: T02's recycle policy (T02-recycle-spec.md §5.10) and the method selector. Every value is R0.",
