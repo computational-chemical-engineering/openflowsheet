@@ -710,3 +710,10 @@ test) 2715 passed, 28 skipped, 3 xfailed; ruff clean on 18 files; F0 PASS.
   v0.6.0's, plus the P1 and P4 lines copied from main 44faef5a), as the registration §2 default. main fails P3 (the
   0.7.0.dev0 version lines). Detached worktree `.claude/worktrees/v17c3-run` at C. Preflight there: P1-P6, P8-P10
   passed; P7 not (canary records absent). Records go onto `wp/V17C3`; it reaches main by a merge card.
+
+## 2026-11-30 Codex triage: state line corrected; row 10 to the Decision Desk
+
+- The state file's "asked the user which of rows 1, 3, 4, 5, 10" line was stale: rows 1, 3, 4, 5 were adopted
+  2026-11-29 (entry above). Only row 10 (a 1.0 product-contract draft, one specifier pass) had no answer. The user
+  (chat): "send it to the decision desk". DECISION-REQUEST to hub, card `ofs-line07-codex-row10`, options A (adopt
+  after SM), B (defer to 0.8; default), C (reject).
