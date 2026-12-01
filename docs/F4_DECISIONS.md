@@ -333,3 +333,12 @@ Brief `docs/briefs/LINE07-SL-18a2.md` (main). Erratum to F4-WO2-6, from stop S18
   `descriptor_sha256` and `self_sha256` byte-equal (dump of all 61 before and after, diff only the four rows and the
   registry digest). The four capability schema fixtures (`application_results/capability_{page,descriptor}`) carry
   the composed descriptors and were regenerated (`t07_schema_fixtures.py` check then 0 differing).
+- **Admission, measured** (`admission_matrix` over all 5 definitions, c4b42cb6 vs cf1adbfb): 1705 triples, admitted
+  54 before and after, no verdict flips, no row with a legacy method moves; 120 rows (legacy unit × composed method on
+  `mat-v1`) move their refusal parameter from `conn:mat-v1` (D5 step 1) to `conn:nTP-v1` (step 2, the unit's clause),
+  as D5's step order implies. Unreleased F4 pairs; no fixture or served byte holds them.
+- **Gates at cf1adbfb** (`PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`; log `~/.cache/line07/sl18a2-f4.log`):
+  `registry_builtin --check` clean (61 in 5, `e0d20b1a…`); `tests/f4`, `tests/test_f1_*`, `tests/test_t07_*`,
+  `tests/test_t08_w2_*`, `tests/test_m07a_surface_chain.py`, `tests/test_s19_w5_gate.py`: 2863 passed, 28 skipped,
+  0 failed (served digests unchanged); F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42);
+  ruff, ruff format clean on `scripts/registry_builtin.py`.
