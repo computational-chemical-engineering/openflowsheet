@@ -1,0 +1,129 @@
+{
+  "work_package": "F5",
+  "commit": "bc6bbfc55a6b79f98981f82299b646b05533029b",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "ADR 0064 (Proposed) exit tests E-F5-1 to E-F5-10 for the 0.7 slice (docs/derivations/LINE07-slice.md section 4, D-S7; SL-04, SL-10, SL-13, SL-14); work orders F5-S2a, F5-S1, F5-S2b, F5-S3, F5-FR1 (docs/briefs/LINE07-F5-*.md); FB-04 registration docs/derivations/FB04-registration.md; build decisions docs/F5_DECISIONS.md; slice review docs/reviews/F5-slice-review.md",
+    "case_hash": "bb9bc793bfa5cd42e197ce637f99f7a06724689f173395f42b3f00105908ce98",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f5: 74 passed in 58.65s (log /home/eajfpeters/.cache/line07/sl21-f5.log)",
+      "cwd": ".claude/worktrees/f5",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check --log ~/.cache/line07/sl21-f5-f0-detail.log: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (log /home/eajfpeters/.cache/line07/sl21-f5-f0-detail.log)",
+      "cwd": ".claude/worktrees/f5",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f5 after the merge of wp/F4 (30f109f1; SL-21-R1, R2): 74 passed in 57.40s (log /home/eajfpeters/.cache/line07/sl21c-f5-merge.log); python scripts/corpus_identity.py --check at the merge: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (log /home/eajfpeters/.cache/line07/sl21c-f5-f0.log)",
+      "cwd": ".claude/worktrees/f5",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_evidence_manifests.py tests/test_m07a_harvest.py tests/test_t08_w2_support_envelope.py (with this manifest and its harvest rows present): 747 passed, 19 skipped in 31.41s",
+      "cwd": ".claude/worktrees/f5",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "F5.E-F5-1",
+      "description": "decision equivalence (dispatch path) over F0's corpus under F5-phase-contract-v3: identical attempt and event sequences, signatures and bitwise floats, only policy_sha256 differs; falsifier: v3 dropped from T05B_RULES (tests/f5/test_dispatch.py)",
+      "result": "pass",
+      "value": "61 cases (45 registered v2, 16 v1), 1159 events, 84 attempts compared, 0 differ; falsifier: 17 cases differ (docs/F5_DECISIONS.md S2a, F5-FR1; tests/f5 74 passed)"
+    },
+    {
+      "id": "F5.E-F5-6",
+      "description": "the FB-04 isentropic reference as a test-only PS state-point probe on composed.iapws95-v1 (wet outlet, no declared phase): beta and h against the independent 50-digit evaluation; TP, PH, PS flash at C = 1 (tests/f5/test_flash_c1.py, tests/f5/test_fb04_probe.py). The full FB-04 turbine VERIFIED is ADR-F6's exit",
+      "result": "pass",
+      "value": "at isen: beta_V +2.7e-16, beta_L -2.7e-16, h -2.45e-10 J/kg, T -1.24e-13 K; at in: T -1.14e-13 K; feed h +8.9e-11 J/kg; CoolProp 8.0.0 third source: T_sigma(P_out) -2.2e-11 K, beta_isen -3.9e-14 (docs/F5_DECISIONS.md S1; docs/reviews/F5-slice-review.md)"
+    },
+    {
+      "id": "F5.E-F5-9-O2",
+      "description": "O-2 clause of E-F5-9: max |tm*| of active phases as trials at the registered converged states (tests/f5/test_flash_c1.py, tests/f5/test_phase_check_c1.py); risk 2 (|ln f_V - ln f_L| at T_sigma(P)) measured. O-8 (N = 50 timing) is not built",
+      "result": "pass",
+      "value": "max |tm*| 5.66e-15 at feed, in, isen (limit 1e-10); risk 2: 1.40e-14 over 20 pressures 7.5e4 to 3.0e6 Pa"
+    },
+    {
+      "id": "F5.F0",
+      "description": "F0 identity check at the head, and at the merge of wp/F4",
+      "result": "pass",
+      "value": "F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (logs /home/eajfpeters/.cache/line07/sl21-f5-f0-detail.log, sl21c-f5-f0.log)"
+    },
+    {
+      "id": "F5.E-F5-2",
+      "description": "the generalised controller forced (test seam) on every two-candidate point: F5-W3, not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F5-W3"
+    },
+    {
+      "id": "F5.E-F5-3",
+      "description": "Q4.A1 to A11 and Q5.A1 to A10 (100 % at tau_tm = 1e-8): F5-W1 and F5-W2, not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F5-W1, F5-W2"
+    },
+    {
+      "id": "F5.E-F5-4",
+      "description": "registered LLE and VLLE systems against an independent 50-digit implementation; Q1.A3, A4, A7: F5-W2, not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F5-W2"
+    },
+    {
+      "id": "F5.E-F5-5",
+      "description": "Q8.A3, A5, A7: F5-W2, not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F5-W2"
+    },
+    {
+      "id": "F5.E-F5-7",
+      "description": "Q5.A9 (c) and D5's indicators at C > 1: F5-W4, not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F5-W4"
+    },
+    {
+      "id": "F5.E-F5-8",
+      "description": "D6 both ways on Q4.A10's fixture: F5-W5, not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F5-W5"
+    },
+    {
+      "id": "F5.E-F5-10",
+      "description": "TV, PBETA and TBETA against closed forms and the binary PH point at pi = C + 1: F5-W2, not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F5-W2"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/adr/0064-F5-phase-equilibrium.md",
+      "sha256": "bb9bc793bfa5cd42e197ce637f99f7a06724689f173395f42b3f00105908ce98",
+      "description": "ADR 0064 (Proposed) with Amendment 1 (SL-16 rulings), at the commit named above"
+    },
+    {
+      "path": "docs/reviews/F5-slice-review.md",
+      "sha256": "1ab48eaebdf01104a5e6bd5164de0b4652af06301eebbc5b299b15b8cb873f26",
+      "description": "independent slice review of wp/F5 at SL-16, with its fix round F5-FR1 (docs/F5_DECISIONS.md): data, not a sign-off"
+    }
+  ],
+  "limitations": [
+    "Evidence class: software verification of the F5 slice (ADR 0064 D1 to D7 as far as the slice reaches: the contract value and dispatch, the phase service at C = 1, the attempt loop and C = 1 indicators, the certificate's phase_report and the C = 1 phase check) against ADR 0064's exit tests, by local runs at bc6bbfc5 (wp/F5); the logs are ~/.cache/line07/sl21-f5.log and sl21-f5-f0-detail.log. No CI run has judged it. Not reviewed: the slice review docs/reviews/F5-slice-review.md (SL-16) and its fix round F5-FR1 are data, not a sign-off. ADR 0064 is Proposed and its acceptance by the user is pending.",
+    "wp/F4 merged after the tested commit (SL-21-R1, R2); tests/f5 rerun at the merge: 74 passed; F0 9/9.",
+    "Not built in the slice: F5-W1 (phase/trials.py, Michelsen trial sets): E-F5-3's Q5.A1 to A7 and A10.",
+    "Not built in the slice: F5-W2 (the N-phase flash at C > 1, specs, labels): E-F5-3's Q4, E-F5-4 (registered LLE and VLLE systems), E-F5-5, E-F5-10.",
+    "Not built in the slice: F5-W3 (generalised controller forced at two-candidate points): E-F5-2.",
+    "Not built in the slice: F5-W4 (D5's local-Newton indicators, C > 1 checks): Q5.A8, Q5.A9 and E-F5-7.",
+    "Not built in the slice: F5-W5 (D6 confinement): E-F5-8, and E-F5-9's O-8 (N = 50 timing); only E-F5-9's O-2 clause is evidenced.",
+    "F5-WO6 (catalogue entries of the new codes, full gate, CI) is not done: the gate ran only the tests listed under commands, and wp/F5 has had no CI run. The full FB-04 turbine VERIFIED is ADR-F6's exit, not evidenced here.",
+    "Open at acceptance: DECISION F5-FR1-1 (v3 signature rendering is any non-empty string) and ADR 0064 Amendment 1 await the user's acceptance card; review notes F-7 to F-11 are acknowledged, not changed.",
+    "The manifest's own commit adds this file, its harvest rows and the HARVEST_SIZE pin after the commands ran at the head above; the harvest and evidence-manifest tests were rerun with it present (commands, last entry)."
+  ],
+  "review": {
+    "numerical": "pending: design-lane slice review docs/reviews/F5-slice-review.md (SL-16) and fix round F5-FR1 PASS (docs/F5_DECISIONS.md); not a sign-off",
+    "process_model": "pending"
+  }
+}

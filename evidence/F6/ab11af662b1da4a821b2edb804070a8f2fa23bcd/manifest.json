@@ -1,0 +1,166 @@
+{
+  "work_package": "F6",
+  "commit": "ab11af662b1da4a821b2edb804070a8f2fa23bcd",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "ADR 0065 (Proposed) exit tests E-F6-1 to E-F6-22 for the 0.7 slice (docs/derivations/LINE07-slice.md section 4, D-S7; SL-03, SL-06, SL-11, SL-15, SL-17, SL-18a); work orders F6-WO1, F6-WO2, F6-S1, F6-S15a, F6-S2, F6-S3, F6-A10, F6-SL18a, F6-SL18a2 (docs/briefs/LINE07-F6-*.md, LINE07-SL-*.md); FB-04 registration docs/derivations/FB04-registration.md; build decisions docs/F6_DECISIONS.md",
+    "case_hash": "cc05a786c707baf2824c5fa1e286c0487eabb20756df218741cd7357e20df76d",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f6: 183 passed in 54.38s (log /home/eajfpeters/.cache/line07/sl21-f6.log)",
+      "cwd": ".claude/worktrees/f6",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check --log ~/.cache/line07/sl21-f6-f0-detail.log: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (log /home/eajfpeters/.cache/line07/sl21-f6-f0-detail.log)",
+      "cwd": ".claude/worktrees/f6",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/registry_builtin.py --check: clean at the merge of wp/F5 (SL-21c; tables.sha256 and builtin-sha256.txt kept as wp/F6's; git diff ab11af66 -- src scripts tests/fixtures empty)",
+      "cwd": ".claude/worktrees/f6",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_evidence_manifests.py tests/test_m07a_harvest.py tests/test_t08_w2_support_envelope.py (with this manifest and its harvest rows present): 753 passed, 19 skipped in 31.81s",
+      "cwd": ".claude/worktrees/f6",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "F6.E-F6-2",
+      "description": "every manifest-v2 shape validates; one invalid fixture per D2 rule and per inputs rule, each refused with its code at its pointer (tests/f6/test_manifest_v2.py, tests/f6/test_types_v2.py, tests/f6/test_point_inputs.py); schema part only: the std.* manifests of the whole seed are not built",
+      "result": "pass",
+      "value": "test_manifest_v2 33 passed (7 valid shapes, 18 invalid fixtures); test_types_v2 3 passed; tests/f6 183 passed (docs/F6_DECISIONS.md F6-WO1, F6-S15a)"
+    },
+    {
+      "id": "F6.E-F6-3",
+      "description": "per-side admission over the full admission_matrix: every single-side verdict equals ADR 0060 D5's bitwise; a two-side probe is admitted per side and refused naming the failing side; the per-side form of check_admission (Amendment 10) (tests/f6/test_admission_sides.py, tests/f6/test_check_admission_sides.py)",
+      "result": "pass",
+      "value": "1870 pair-form documents equal the per-side form's bitwise (34 units x 11 methods x 5 definitions; 66 admitted); single-side verdicts builtin 1870, probed 2625 equal D5's; 120 refusal parameters move (step 1 to step 2, no admission moves; F4-WO2-6a); docs/F6_DECISIONS.md F6-SL18a2"
+    },
+    {
+      "id": "F6.E-F6-8",
+      "description": "Q5.A8 with the mutation control: a row does not read an inactive phase's label (tests/f6/test_no_read.py)",
+      "result": "pass",
+      "value": "12 states, 168 entries bitwise unchanged under label 1.0, all finite; mutation control refused inactive_phase_read(U1.raw_read, LIQUID) and, with the rule off, the row moves at all 12 states (docs/F6_DECISIONS.md F6-S1)"
+    },
+    {
+      "id": "F6.E-F6-16",
+      "description": "the FB-04 turbine on std.turbine, composed.iapws95-v1, mat-v1 h_mass, ELEMENTAL-ref-v1, wet outlet, no declared phase: VERIFIED through the v2-compiled route under F6-compiled-v1; outlet beta and h within the registered tolerance of E-F5-6's reference (tests/f6/test_fb04_verified.py, tests/f6/test_std_turbine.py, tests/f6/test_std_registered.py)",
+      "result": "pass",
+      "value": "VERIFIED, CONVERGED, 0 checks failed or unsupported; worst |r|/tol 1.819e-3 (turbine.tie_isen_s); energy residual -1.455e-11 W vs tau_E 1.813491e-2 W; 11 floats recomposed bitwise; outlet |d beta| 4.0e-16, h 5.7e-15 rel, |dT| 1.24e-13 K, W 7.1e-16 rel (W = -1091880.2976597717 W); six mutations each fail their check (docs/F6_DECISIONS.md F6-S3, F6-SL18a2)"
+    },
+    {
+      "id": "F6.E-F6-17",
+      "description": "structure v2: model_version moves on a declaration, definition SHA, expression source, data lock, compiler self-hash and on a specification's target kind and stoichiometric coefficient, and not on a numeric parameter value or a specification value, tolerance or re-expressed unit (tests/f6/test_structure_v2.py, tests/f6/test_structure_sources.py, tests/f6/test_specifications.py)",
+      "result": "pass",
+      "value": "test_structure_v2 6 passed; compile_problem's and the parametric twin's model_version equal the compiler's; a one-byte edit of point_solve.py moves the self-hash (docs/F6_DECISIONS.md F6-S1, F6-S15a)"
+    },
+    {
+      "id": "F6.E-F6-22",
+      "description": "stream_point: a probe whose outlet h lies outside the method's domain fails the check stream_point_refused with the connection named and the run is not VERIFIED (tests/f6/test_fb04_verified.py)",
+      "result": "pass",
+      "value": "S2~h = 5e7 J/kg fails stream_point.S2 with stream_point_refused(S2); catalogue 479 entries"
+    },
+    {
+      "id": "F6.E-F4-5-verdict",
+      "description": "E-F4-5's verdict clause (owned by wp/F6, SL-17): a formation-enthalpy shift of +1e6 J/mol leaves scales, step bounds and the verdict unchanged (tests/f6/test_energy_check.py)",
+      "result": "pass",
+      "value": "scales, step bounds and verdict equal; tau_E (reads |W|) moves by rounding only, worst 5.454e-15 relative over 4 checks (docs/F6_DECISIONS.md S3-9)"
+    },
+    {
+      "id": "F6.F0",
+      "description": "F0 identity check at the head",
+      "result": "pass",
+      "value": "F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (log /home/eajfpeters/.cache/line07/sl21-f6-f0-detail.log)"
+    },
+    {
+      "id": "F6.E-F6-1",
+      "description": "the AST scan (no import of a thermo provider, openflowsheet.models or application.revision_binding from std or units_v2): F6-WO9, not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F6-WO9"
+    },
+    {
+      "id": "F6.E-F6-4",
+      "description": "coverage matrix complete with mutation controls: F6-WO5; the verdict table of scripts/coverage_matrix.py (WO2) is built, the generated cases and bases file are not",
+      "result": "not_applicable",
+      "value": "not_in_scope: F6-WO5"
+    },
+    {
+      "id": "F6.E-F6-5",
+      "description": "equivalence steps 1 and 2 (E-F6-5, E-F6-6) and retirement, adapter (E-F6-20, E-F6-21): F6-WO6, not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F6-WO6"
+    },
+    {
+      "id": "F6.E-F6-7",
+      "description": "Q1.A9 (a) to (c) with the mutation control, E-F6-9 zero-flow coverage and E-F6-10 routing: F6-WO4 and F6-WO5 rest, not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F6-WO4, F6-WO5"
+    },
+    {
+      "id": "F6.E-F6-11",
+      "description": "templates and E-F6-15 scaling: F6-WO8, not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F6-WO8"
+    },
+    {
+      "id": "F6.E-F6-12",
+      "description": "expressions (grammar, canonical form, compile, evaluate): F6-WO3, not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F6-WO3"
+    },
+    {
+      "id": "F6.E-F6-13",
+      "description": "mode_unsupported(dynamic), cosimulation and cape_open refused typed: the slice refuses dynamic mode as construct_unavailable(mode:dynamic, F6-WO5)",
+      "result": "not_applicable",
+      "value": "not_in_scope: F6-WO5"
+    },
+    {
+      "id": "F6.E-F6-14",
+      "description": "steady PI (std.pid, specification sink) and E-F6-18 constructs: F6-WO7, not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F6-WO7"
+    },
+    {
+      "id": "F6.E-F6-19",
+      "description": "the R19 measurement of c_p,eff and energy-check margins: F6-WO9, not built in the slice",
+      "result": "not_applicable",
+      "value": "not_in_scope: F6-WO9"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/adr/0065-F6-unit-model-framework.md",
+      "sha256": "cc05a786c707baf2824c5fa1e286c0487eabb20756df218741cd7357e20df76d",
+      "description": "ADR 0065 (Proposed) with Amendments 6 and 10, at the commit named above"
+    },
+    {
+      "path": "docs/F6_DECISIONS.md",
+      "sha256": "ecc7892459a3706c78635d6b241fe71349e9efab5b39663edf021445c4661199",
+      "description": "F6 build decisions and measured acceptance numbers, at the commit named above"
+    }
+  ],
+  "limitations": [
+    "Evidence class: software verification of the F6 slice (ADR 0065: types and manifest v2, per-side admission, the v2 compiler for the FB-04 units, point inputs and specification rows, std.feed, std.sink and std.turbine, the v2-compiled run route and its certificate, check_admission's per-side form) against ADR 0065's exit tests, by local runs at ab11af66 (wp/F6); the logs are ~/.cache/line07/sl21-f6.log and sl21-f6-f0-detail.log. No CI run has judged it. Not reviewed: the slice review of wp/F6 and wp/F8 (docs/reviews/F6F8-slice-review.md on wp/F8, SL-20) is data, not a sign-off. ADR 0065 is Proposed and its acceptance by the user is pending.",
+    "wp/F5 merged after the tested commit (SL-21-R2); no source, script or fixture file changed by that merge (git diff ab11af66 -- src scripts tests/fixtures empty); registry_builtin --check clean.",
+    "tests/test_v03_semantic_roles.py::test_a31_a fails on wp/F6 alone; closed on wp/F8 by 340ad118 (SL-20 ruling 1), merged after wp/F6 in D-S7's order. The review's other must-fixes (FR1, FR2) are on wp/F8, not in this tested commit.",
+    "Not built in the slice: F6-WO3 (expressions): E-F6-12.",
+    "Not built in the slice: F6-WO4 rest and F6-WO5 rest (zero-flow forms, routing, reactivation, the full std.* seed, coverage-bases.yaml, matrix cases, dynamic-mode refusal as mode_unsupported): E-F6-4, E-F6-7, E-F6-9, E-F6-10, E-F6-13.",
+    "Not built in the slice: F6-WO6 (equivalence map, retirement, v1 adapter): E-F6-5, E-F6-6, E-F6-20, E-F6-21.",
+    "Not built in the slice: F6-WO7 (energy and signal constructs, std.pid, heat intervals): E-F6-14, E-F6-18.",
+    "Not built in the slice: F6-WO8 (templates and scale): E-F6-11, E-F6-15.",
+    "F6-WO9 (E-F6-1 AST test, catalogue entries, R19 log E-F6-19, full gate, CI) is not done: the gate ran only the tests listed under commands, and wp/F6 has had no CI run.",
+    "Open at acceptance: the decisions the slice review carries (docs/F6_DECISIONS.md, S2-3, S2-4, S18a-8 and the 120 refusal-parameter moves), R-1079 and R-1080 and ADR 0065 Amendments 6 and 10 await the user's acceptance.",
+    "The manifest's own commit adds this file, its harvest rows and the HARVEST_SIZE pin after the commands ran at the head above; the harvest and evidence-manifest tests were rerun with it present (commands, last entry)."
+  ],
+  "review": {
+    "numerical": "pending: design-lane slice review of wp/F6 and wp/F8 (docs/reviews/F6F8-slice-review.md, SL-20; verdict yes after must-fixes, fix rounds FR1 and FR2 on wp/F8, docs/LINE07_DECISIONS.md); not a sign-off",
+    "process_model": "pending"
+  }
+}
