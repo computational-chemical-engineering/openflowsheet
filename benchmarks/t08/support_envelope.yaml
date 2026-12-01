@@ -10242,3 +10242,112 @@ harvest:
   class: P
   to: []
   note: "process note: E-F4-3's cubic.pr-v1 half and E-F4-1 (iii) not built in the 0.7 slice (F4-WO5)"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: limitations[0]
+  sha256: 7016f4071942c82e85745c0dbada03a75f5f28edc7667ec4c2ef492ce313989e
+  class: P
+  to: []
+  note: "provenance note: software verification of the F5 slice at bc6bbfc5, tested, no CI run, not reviewed; slice review and fix round recorded as data"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: limitations[1]
+  sha256: 784c6a70f0fdfbe5e6604fa1af0a81734476ff3da6ee245575e6615ec9c64c56
+  class: P
+  to: []
+  note: "provenance note: wp/F4 merged after the tested commit; tests/f5 and F0 rerun at the merge"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: limitations[2]
+  sha256: 055583d39b6aff17ca737cbe2fce01fd0bc8ce817dae6ea1f105731a0c42b968
+  class: P
+  to: []
+  note: "process note: F5-W1 (trial sets, Michelsen; Q5.A1 to A7, A10) not built in the 0.7 slice"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: limitations[3]
+  sha256: 24d8b71ae79716456de53dc7939c3151ee029a34bc5e3d47395759fb5eb85a41
+  class: P
+  to: []
+  note: "process note: F5-W2 (N-phase flash, specs, labels; E-F5-3 Q4, E-F5-4, E-F5-5, E-F5-10) not built in the 0.7 slice"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: limitations[4]
+  sha256: 166337b7cac6469b954163dd7dd6d880c6f39c1fddcd3205afba6946c24f8a10
+  class: P
+  to: []
+  note: "process note: F5-W3 (E-F5-2) not built in the 0.7 slice"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: limitations[5]
+  sha256: 9afd5fb971ec699436221649acbe56d6cba6ccba4245065bc10cc7419470e353
+  class: P
+  to: []
+  note: "process note: F5-W4 (D5 indicators at C > 1; Q5.A8, A9, E-F5-7) not built in the 0.7 slice"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: limitations[6]
+  sha256: 9d0a56c835f6abc9ee4d27d27b1b592ad5c909810aa87a2a83b1c96f38cc0b1c
+  class: P
+  to: []
+  note: "process note: F5-W5 (D6; E-F5-8; O-8 timing) not built in the 0.7 slice"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: limitations[7]
+  sha256: c319d93810b64d175dc00ac23f304456c4932d7760cab06f0c7b1b9eaa18634d
+  class: P
+  to: []
+  note: "process note: F5-WO6 close-out (catalogue, full gate, CI) not done"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: limitations[8]
+  sha256: a1839c4be6c56eaaac97f0c3dce28e009e5243ee22570b80826544133a259c0e
+  class: P
+  to: []
+  note: "process note: DECISION F5-FR1-1 and ADR 0064 Amendment 1 await the user's acceptance"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: limitations[9]
+  sha256: 01a215d5a5a549d063027dd1d53ef913e4b336e5883dcc38ca77bee05d3a459f
+  class: P
+  to: []
+  note: "provenance note: the manifest's own commit adds the harvest rows and HARVEST_SIZE after the commands ran"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: checks[4]
+  check_id: F5.E-F5-2
+  sha256: edd6d0a43c6e19f875fdad6ef4f9f9924d481420e861b58d15bec824143cef52
+  class: P
+  to: []
+  note: "process note: E-F5-2 not built in the 0.7 slice (F5-W3)"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: checks[5]
+  check_id: F5.E-F5-3
+  sha256: 53bb25080ba84da46f4b8f778addc876f165ec0341d8f0f8850a535383a55731
+  class: P
+  to: []
+  note: "process note: E-F5-3 not built in the 0.7 slice (F5-W1, F5-W2)"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: checks[6]
+  check_id: F5.E-F5-4
+  sha256: deef6bd688f2afc1a570e0a8509b38c4d0a7e467f5881f83d22bd8cc8e3c52f1
+  class: P
+  to: []
+  note: "process note: E-F5-4 not built in the 0.7 slice (F5-W2)"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: checks[7]
+  check_id: F5.E-F5-5
+  sha256: a92cbbf69496d065f295d1e5b00a70cc57a8b6f90460a164f0064e6773ea5566
+  class: P
+  to: []
+  note: "process note: E-F5-5 not built in the 0.7 slice (F5-W2)"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: checks[8]
+  check_id: F5.E-F5-7
+  sha256: c4cae0d36ea8458330aa2f979f9cef56ecbd7d5ee15b3f88489a16e1c141f7a4
+  class: P
+  to: []
+  note: "process note: E-F5-7 not built in the 0.7 slice (F5-W4)"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: checks[9]
+  check_id: F5.E-F5-8
+  sha256: 2cc8ea952ed05adbeede6906ce98cc09a0f26d1f4170e87323ef0431953cd290
+  class: P
+  to: []
+  note: "process note: E-F5-8 not built in the 0.7 slice (F5-W5)"
+- manifest: evidence/F5/bc6bbfc55a6b79f98981f82299b646b05533029b/manifest.json
+  item: checks[10]
+  check_id: F5.E-F5-10
+  sha256: 71239262e19a146b91e60cab1abeda543e3f693f50009bf166002b4903aa1c9c
+  class: P
+  to: []
+  note: "process note: E-F5-10 not built in the 0.7 slice (F5-W2)"
