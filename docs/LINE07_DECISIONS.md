@@ -1064,3 +1064,17 @@ all registry content), proved by `--check` clean and an empty `src scripts tests
 receiving head. Any other conflicted file still stops the work order. Alternative: merge F4 straight into wp/F6 and
 leave wp/F5 without F4; rejected, the same conflict would then land on main at SM's F5 merge. Next:
 `sonnet-implementer` on `docs/briefs/LINE07-SL-21c.md`.
+
+## 2026-12-01: SL-21c steps 1-2 PASS; F6->F8 merge by the orchestrator; SL-21d (F8 manifest)
+
+sonnet-implementer: wp/F5 merge 30f109f1 (digests regenerated: methods 96dbe86e, phase c06d442b, registry_sha256
+c1f31f2c; tests/f5 74 passed, F0 9/9 at the merge, logs `~/.cache/line07/sl21c-f5-*.log`), F5 manifest 95b2de9c
+(commit bc6bbfc5); wp/F6 merge (digests kept, `git diff ab11af66 -- src scripts tests/fixtures` empty), F6 manifest
+647599a9 (commit ab11af66). Stopped at F6->F8: conflicts in the appended tails (support_envelope.yaml,
+support-matrix.md, HARVEST_SIZE) because wp/F8 already holds V17C3's manifest rows (d618cc1d, 78da88da).
+DECISION SL-21-R3 (orchestrator, done itself): tails resolved as the union, V17C3's block then F4/F5/F6's; matrix
+regenerated (`t08_support_matrix.py --emit`); HARVEST_SIZE (116, 1224, 172) = (113, 1196, 154) + F4 (1, 7, 2) + F5
+(1, 10, 7) + F6 (1, 11, 9), measured: test_evidence_manifests + test_m07a_harvest + test_t08_w2_support_envelope 759
+passed 19 skipped. `git diff eca9f965 -- src scripts tests/fixtures` empty; registry --check clean. Merge de413f29.
+Spot-check: every E-F4 (8), E-F5 (10), E-F6 (22) id of ADRs 0063/0064/0065 appears in its manifest. Next:
+`sonnet-implementer` on `docs/briefs/LINE07-SL-21d.md`.
