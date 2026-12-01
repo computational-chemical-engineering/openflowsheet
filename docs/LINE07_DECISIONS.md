@@ -1078,3 +1078,13 @@ regenerated (`t08_support_matrix.py --emit`); HARVEST_SIZE (116, 1224, 172) = (1
 passed 19 skipped. `git diff eca9f965 -- src scripts tests/fixtures` empty; registry --check clean. Merge de413f29.
 Spot-check: every E-F4 (8), E-F5 (10), E-F6 (22) id of ADRs 0063/0064/0065 appears in its manifest. Next:
 `sonnet-implementer` on `docs/briefs/LINE07-SL-21d.md`.
+
+## 2026-12-01: SL-21 PASS (SL-21d); paused at the user's request (budget)
+
+sonnet-implementer: F8 manifest `evidence/F8/eca9f965.../manifest.json` committed on wp/F8 as 0b70bfd2 (checks:
+E-F8-2, -4, -6, -7, WO6 reproduce, F8-R1..R4, F8-S1..S6, S-1..S-8; 7 limitations incl. SL19-5, F8-1 not accepted and
+Q1 open, E-F8-7 function level only, E-F8-9 to TX 0.8). HARVEST_SIZE (117, 1231, 172). Acceptance at 0b70bfd2:
+manifest/harvest/envelope tests 765 passed 19 skipped (`~/.cache/line07/sl21d-man.log`), F0 9/9, slice_e2e PASS 8/8
+(at de413f29, the commit before; 0b70bfd2 adds docs and harvest rows only), four manifests `tested`, no angle
+bracket, four trees clean. Orchestrator spot-check at 0b70bfd2: 765 passed 19 skipped. SL-21 PASS. Heads: wp/F4
+f7b94617, wp/F5 95b2de9c, wp/F6 647599a9, wp/F8 0b70bfd2. Nothing pushed. The user: pause after F8 (budget low).

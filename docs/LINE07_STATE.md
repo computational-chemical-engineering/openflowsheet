@@ -12,15 +12,17 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 
 ## Position (2026-12-01)
 
-- 0.6.0 released, line closed in LINE06. 0.7 work on worktrees f4, f5, f6, f8 (heads wp/F4 cc827962, wp/F5 bc6bbfc5,
-  wp/F6 ab11af66, **wp/F8 eca9f965**) and v17c3 (wp/V17C3 d8bf1962). Nothing pushed. main (local) is ahead of
+- 0.6.0 released, line closed in LINE06. 0.7 work on worktrees f4, f5, f6, f8 (heads **wp/F4 f7b94617, wp/F5
+  95b2de9c, wp/F6 647599a9, wp/F8 0b70bfd2**, each carrying its `tested` slice manifest; forward merges F4->F5->F6->F8
+  done in SL-21, rulings SL-21-R1..R3) and v17c3 (wp/V17C3 d8bf1962). Nothing pushed. main (local) is ahead of
   origin/main (0c9774ad and later, unpushed).
+- **PAUSED 2026-12-01 at the user's request (budget low).** Resume only when the user says so; then step 1 below.
 - main merged into wp/F8 at 6a0c587b. wp/F4, F5, F6 do not have main; at SM they merge into main first, then wp/F8.
 - **Known defect on local main:** 3 tests in `tests/test_t07_v17_c3_harness.py` fail on main since 0c9774ad; fixed
   only on wp/F8 (57facc1a). Do not push main before the F8 merge brings it.
 - **Known on wp/F6 alone:** `test_v03_semantic_roles::test_a31_a` fails; fixed on wp/F8 (340ad118, SL-20 ruling 1).
   Closed on main when wp/F8 merges after wp/F6 (one push at the end).
-- **Slice complete to SX except SL-21.** SL-18e (G11 miss) -> ruling SL-18-R2 (a3304391) -> SL-18f PASS; SL-19 harness
+- **Slice complete to SX (SL-21 PASS 2026-12-01).** SL-18e (G11 miss) -> ruling SL-18-R2 (a3304391) -> SL-18f PASS; SL-19 harness
   `scripts/slice_e2e.py` + SL-19b PASS (water record packaged); SL-20 review `docs/reviews/F6F8-slice-review.md`
   (yes after must-fixes) -> FR1 (bc9cb3f8) + FR2 (eca9f965) PASS. At eca9f965: `SUMMARY slice_e2e PASS 8/8`, F0 9/9,
   battery 4566 passed 0 failed. FB-04 G17 strings: model_version FSR2-4dc08514026c@af8e16b7..., structural
@@ -52,13 +54,11 @@ Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 ->
 X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
 with F8), one per package at its widening end.
 
-## Next action (2026-12-01, after FR2 PASS)
+## Next action (2026-12-01, after SL-21 PASS; paused)
 
-1. **Launch `sonnet-implementer` on `docs/briefs/LINE07-SL-21.md`** (four manifests `tested`, forward merges
-   F4->F5->F6->F8, docs only). Judge on its acceptance; spot-check `tests/test_evidence_manifests.py` at wp/F8.
-2. **SX**: judge S-1 to S-8 at wp/F8's head from a fresh `scripts/slice_e2e.py` run (run.sh, log
+1. **SX**: judge S-1 to S-8 at wp/F8's head from a fresh `scripts/slice_e2e.py` run (run.sh, log
    `~/.cache/line07/sx-e2e.log`) plus S-7's surface suites. Record PASS/miss per S-n in LINE07_DECISIONS.
-3. **SM cards to hub** (DECISION-REQUEST; "the user"; action text per option):
+2. **SM cards to hub** (DECISION-REQUEST; "the user"; action text per option):
    - Acceptance card ADRs 0063/0064/0065, listing: SL-20 F-6 (D3 amendment, descriptive members out of the v2 hash),
      F-7 (step-4 refusal), F8-FR2-1/-2, ruling 1's D15 line, SL-18-R2's S-8 erratum, F8-1-2's refusal stands in 0.7.
    - Then push wp/F8 (CI four legs; CI step SL19-1 runs slice_e2e in clean-install).
@@ -66,10 +66,10 @@ with F8), one per package at its widening end.
      table v2 owner, R2-1); F8-1 Q1; F8-SL18d-7; **F-5: the user's ship sign-off for `benchmarks/s05/components.yaml`
      in the wheel (IAPWS attribution in NOTICE)**; wp/V17C3 and wp/REL060-after merges; order F4, F5, F6, F8, F0 after
      each, one push.
-4. After SM: F4 owns SL19-5 (project records validate on the public route, before REL070); carries F5-WO2 (F-8
+3. After SM: F4 owns SL19-5 (project records validate on the public route, before REL070); carries F5-WO2 (F-8
    coupling, S2-4 `mole[<component>]` before 0.7.0), F6-WO5 (S15a-6), F6-WO7 (S2-3), S15a-5 line note (WT).
    Codex row 10 (card A, VERIFIED): specifier writes `docs/roadmap/1.0-contract-draft.md`; write `executed` after.
-5. Backlog: slice_e2e subset SUMMARY wording (prints FAIL with exit 0, SL19-9); harvest test tracked files only;
+4. Backlog: slice_e2e subset SUMMARY wording (prints FAIL with exit 0, SL19-9); harvest test tracked files only;
    `test_m05_study_record` order dependence; F4-FR1-2 CoolProp molar-mass clause; row 5 panel, row 3 RC preflight,
    row 4 W27 v4 census registration. v17-c3 carry: T01/T03/T04 no judged certificate in three campaigns.
 
