@@ -10520,3 +10520,45 @@ harvest:
   class: P
   to: []
   note: "process note: E-F6-19 not built in the 0.7 slice (F6-WO9)"
+- manifest: evidence/F8/eca9f96541a82d1008a13cd212cac0fbef84d7c2/manifest.json
+  item: limitations[0]
+  sha256: e83a1f72cb04bdc82b3507817d60347d650bc18269e8b567ddb6b4152baa50ad
+  class: P
+  to: []
+  note: "provenance note: software verification of the F8 slice at eca9f965, tested, no CI run, not reviewed; slice review recorded as data"
+- manifest: evidence/F8/eca9f96541a82d1008a13cd212cac0fbef84d7c2/manifest.json
+  item: limitations[1]
+  sha256: e6663ac15934bfd4833be5097b07a8f0ca12eba9f0a310140586103d8baf821c
+  class: P
+  to: []
+  note: "process note: SL19-5, a project-registered record does not validate on the public route; owner F4, before REL070"
+- manifest: evidence/F8/eca9f96541a82d1008a13cd212cac0fbef84d7c2/manifest.json
+  item: limitations[2]
+  sha256: 2f26812de6d493245faac5b30dd603d3803a66a2a46fa513879fd4d6e2fc8f2f
+  class: P
+  to: []
+  note: "process note: Amendment F8-1 written and built, not accepted by the user; Q1 (public id) open"
+- manifest: evidence/F8/eca9f96541a82d1008a13cd212cac0fbef84d7c2/manifest.json
+  item: limitations[3]
+  sha256: 397690d9e458773cf479d25506793f369d3330ae6d15fe11abb176ddba7278f8
+  class: P
+  to: []
+  note: "process note: E-F8-7 at function level only; full-run form of Q9.A4 and A7 not built in the 0.7 slice"
+- manifest: evidence/F8/eca9f96541a82d1008a13cd212cac0fbef84d7c2/manifest.json
+  item: limitations[4]
+  sha256: e80822cd5f4c45cb93030cf549826c6f1a7298b29f43425f1429dc547205a598
+  class: P
+  to: []
+  note: "process note: F8-WO6 evidenced on FB-04 units only; other v2-compiled runs wait for F6-WO4 and WO5 rest"
+- manifest: evidence/F8/eca9f96541a82d1008a13cd212cac0fbef84d7c2/manifest.json
+  item: limitations[5]
+  sha256: 4864c7eb6a11b0ae2afc6b627e7fd55c6da2a41cf5e6ae81d613fb306585c172
+  class: P
+  to: []
+  note: "process note: F8-WO7 (E-F8-9) is TX's, 0.8"
+- manifest: evidence/F8/eca9f96541a82d1008a13cd212cac0fbef84d7c2/manifest.json
+  item: limitations[6]
+  sha256: ef876051f29ed44c2909e023297bfbff9dff260f489d770514e27360c0fa2987
+  class: P
+  to: []
+  note: "provenance note: the manifest's own commit adds the harvest rows and HARVEST_SIZE after the commands ran"
