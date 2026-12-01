@@ -1046,3 +1046,21 @@ tested commit stays bc6bbfc5, with tests/f5 rerun at the merge as a check. Alter
 wp/F4 into wp/F8 directly; rejected because the F5 and F6 manifests would then conflict on the yaml tail and
 HARVEST_SIZE. Reversible by: the merges are unpushed; reset the three branches to bc6bbfc5/ab11af66/eca9f965.
 Next: `sonnet-implementer` on `docs/briefs/LINE07-SL-21b.md`.
+
+## 2026-12-01: SL-21b stopped (F4->F5 conflicts on the registry digests); ruling SL-21-R2; SL-21c
+
+sonnet-implementer stopped at step 1 as ordered: `git merge wp/F4` on wp/F5 conflicts in
+`src/openflowsheet/registry/builtin/tables.sha256` and `tests/fixtures/registry/builtin-sha256.txt` (F4's cf1adbfb
+moved `methods`; F5 added the `phase` table). Merge aborted; f5 at bc6bbfc5, clean. No commits.
+Orchestrator trial in a throwaway detached worktree (removed): in the merged tree every `registry/builtin/*.json`
+equals wp/F4's except `phase.json` = wp/F5's; `registry_builtin.py --write` changes no table, and writes digests =
+F4's lines plus F5's `phase` line (methods 96dbe86e, phase c06d442b), registry_sha256 c1f31f2c; `--check` clean (62
+descriptors, 6 tables). Trial F5-merge -> wp/F6: same two files conflict (criss-cross base); keeping wp/F6's two
+digest files gives `--check` clean (84 descriptors, 8 tables, registry_sha256 211709c3) and `git diff wp/F6 -- src
+scripts tests/fixtures` empty.
+DECISION SL-21-R2: the two digest files are derived, so a conflict in them is resolved by regeneration, never by
+choosing: F4->F5 `--write` then `--check`; F5->F6 and F6->F8 keep the receiving branch's digests (it already holds
+all registry content), proved by `--check` clean and an empty `src scripts tests/fixtures` diff against the
+receiving head. Any other conflicted file still stops the work order. Alternative: merge F4 straight into wp/F6 and
+leave wp/F5 without F4; rejected, the same conflict would then land on main at SM's F5 merge. Next:
+`sonnet-implementer` on `docs/briefs/LINE07-SL-21c.md`.
