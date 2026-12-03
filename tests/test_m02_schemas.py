@@ -22,6 +22,7 @@ from conftest import REPO_ROOT, load_json, load_yaml
 from f1_schema_support import F1_OPERATIONS
 from f2_schema_support import without_f2
 from f3_schema_support import F3_OPERATIONS
+from f8_route_schema_support import without_f8_route
 from f8_schema_support import without_f8
 from jsonschema import Draft202012Validator
 from m02_schema_support import without_m02
@@ -276,14 +277,18 @@ def test_g1c_without_m02s_additions_every_response_is_its_pre_m02_snapshot() -> 
             continue
         # M04's (ADR 0037 D6), MSG's (ADR 0058), X02's (ADR 0070), OPT's (ADR 0071, ADR 0019
         # Amendment 16), X04's (ADR 0075, Amendment 17), F2's (ADR 0062 D1), X06's (ADR 0078,
-        # Amendment 18) and F8's (ADR 0067 D3, D5) additions are taken out first, the later first:
-        # they postdate this snapshot.
+        # Amendment 18), F8's (ADR 0067 D3, D5) and SL-18d's v2-compiled route (ADR 0065 Amendment
+        # 10 part 2) additions are taken out first, the later first: they postdate this snapshot.
         resolved = without_m04(
             without_msg(
                 without_x02(
                     without_opt(
                         without_x04(
-                            without_f2(without_x06(without_f8(r4.resolved_response(operation))))
+                            without_f2(
+                                without_x06(
+                                    without_f8(without_f8_route(r4.resolved_response(operation)))
+                                )
+                            )
                         )
                     )
                 )
