@@ -1448,3 +1448,18 @@ Group A reproduced locally: the same 26 failures in 7 files (`~/.cache/line07/ci
   is: package data m01, s05, s10 (N_pkg 10 = 5 + 1 + 4; N stays 149), and control (e) lists 5 records (s05's water
   and s10's four). The file stays in the wheel. Shipping it is item F-5 on the coming merge card, the user's call:
   **F-5's sign-off gates the merge of wp/F8**; if F-5 is refused, a65e109b and this test edit revert together.
+- **DECISION CI1-3 (item 5, WHEEL-F2; isolated in its own commit).** One cause for the 18 cases: D-S5's dispatch
+  (DECISION F8-SL18b-1, registered; ADR 0065 "v1's target") drops the lowering's `construct_unavailable` list and
+  refuses a non-lowering revision with F2's errors plus the compiler's. (i) N (the h_mass twin) no longer lowers into
+  `thermal_coordinate:h_mass, F6`: `check_admission(N)` raises `revision_unsupported`, `unbound`
+  `unsupported(construct_unavailable(specification_target:legacy, F6-WO6))` (measured in the checkout; main 9da5df80
+  still gives the h_mass string), so the `refusal` clause failed on every pair and every `_passing` case with it. (ii)
+  Control (b)'s GP-C1 v2 SCHEMA-01 is `component_unknown(CH3OH); construct_unavailable(specification_target:legacy,
+  F6-WO6)` (main: `construct_unavailable(component:CH3OH, F4)`); `component_unknown` is an incomplete catalogue entry,
+  so the rendered message no longer names CH3OH. The code follows the registered decision (the same decision re-based
+  `tests/test_f2_amendment9.py`'s H2O row identically), so the expectations follow it: `F2_REFUSAL` is the new string;
+  `_committed_run` records the report's `FAIL` checks with a raised `ApplicationError` (`failing_checks`, additive,
+  WV-3 only) and control (b) asserts `SCHEMA-01: component_unknown(CH3OH)` in it (the cause stays asserted, not
+  relaxed); control (d) alters `F6-WO6` to `F6-WO7`. For the design lane: REL060-line-0.6 WV-5 and WV-6 (b) name the
+  old strings; N's refusal is now the v1-target one and will change again when F6-WO6 lands. Reversible by reverting
+  this commit.

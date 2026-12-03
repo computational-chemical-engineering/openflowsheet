@@ -128,12 +128,16 @@ PROBE_MAX_PAGES = 100
 #: `f4.composed_identity`: the composed method whose registered identity both sides must share.
 COMPOSED_PROBE = "composed.iapws95-v1"
 #: WHEEL-F2: the states R (`<set>`, `<name>`) of WV-3 and WV-4, the base N is raised from, the
-#: pointer at which N differs from it, WV-5's refusal (ADR 0062 D12, F2 decision WO6b-5), the
-#: thread variables both probes run with (WV-2), and F0's registry, whose M3 is WV-4's expectation.
+#: pointer at which N differs from it, WV-5's refusal, the thread variables both probes run with
+#: (WV-2), and F0's registry, whose M3 is WV-4's expectation. WV-5's refusal was ADR 0062 D12's
+#: `construct_unavailable(thermal_coordinate:h_mass, F6)` (F2 decision WO6b-5) until D-S5's
+#: dispatch (DECISION F8-SL18b-1) dropped the lowering's `construct_unavailable` list: N does not
+#: lower, so it is refused with the v2 compiler's refusal of its v1-form specification targets
+#: (ADR 0065, "v1's target"; F8 DECISION CI1-3).
 F2_STATES = (("g8", "SYN-001-T06-NET02"), ("s11-gp", "GP-C1"))
 F2_BASE = "g8/SYN-001-T06-NET02"
 THERMAL_COORDINATE = "/materials/thermal_coordinate"
-F2_REFUSAL = "unsupported(construct_unavailable(thermal_coordinate:h_mass, F6))"
+F2_REFUSAL = "unsupported(construct_unavailable(specification_target:legacy, F6-WO6))"
 F2_THREADS = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
 F0_REGISTRY = Path("benchmarks/f0/corpus.json")
 
@@ -580,8 +584,26 @@ def _committed_run(document: Mapping[str, Any]) -> dict[str, Any]:
                 found["artifact_r0_sha256"] = manifest.get("artifact_r0_sha256")
                 found["artifacts"] = manifest.get("artifacts")
     except Exception as error:  # noqa: BLE001 - WV-3 records what was raised
-        found["error"] = _raised(error)
+        found["error"] = _raised(error) | _failing_checks(error)
     return found
+
+
+def _failing_checks(error: BaseException) -> dict[str, list[str]]:
+    """The `FAIL` checks (`<id>: <message>`) of the validation report an `ApplicationError`
+    carries in its detail, so that a refused document's cause is in the record (control (b));
+    nothing for any other error."""
+    detail = getattr(getattr(error, "error", None), "detail", None)
+    report = detail.get("report") if isinstance(detail, Mapping) else None
+    checks = report.get("checks") if isinstance(report, Mapping) else None
+    if not isinstance(checks, Sequence):
+        return {}
+    return {
+        "failing_checks": [
+            f"{check.get('id')}: {check.get('message')}"
+            for check in checks
+            if isinstance(check, Mapping) and check.get("result") == "FAIL"
+        ]
+    }
 
 
 def _admission(document: Mapping[str, Any]) -> dict[str, Any]:
