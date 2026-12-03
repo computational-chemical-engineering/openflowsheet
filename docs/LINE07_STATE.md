@@ -55,12 +55,14 @@ with F8), one per package at its widening end.
 
 ## Next action (2026-12-03, after SX PASS)
 
-1. **Card `ofs-line07-slice-adr-accept` VERIFIED A and executed (2026-12-03).** ADRs 0063/0064/0065 Accepted on
-   wp/F8 614b79a2. CI 47150275339 there failed at collection (tests/f4 `corpus_identity` import; LINE07_DECISIONS
-   2026-12-03); fixed at **42b3173c (wp/F8 head, pushed)**. The new run is watched by a background shell (every 300 s;
-   log `ci_42b3173c.log` in the session scratchpad). After a reset: `gh run list --branch wp/F8 --workflow ci`, every
-   300 s at most. Green on the four check legs -> send the merge card (item 2). Red -> `--log-failed | tail`, fix,
-   one push. codehealth is informational.
+1. **Card `ofs-line07-slice-adr-accept` VERIFIED A and executed (2026-12-03).** ADRs Accepted on wp/F8 614b79a2.
+   CI 47150275339 (614b79a2) red at collection, fixed 42b3173c; CI 47153197880 (42b3173c) red: 26 tests on all legs +
+   3 F4 CoolProp tests on macOS/Windows/default-install. **Work order CI1 running** (opus-engineer, brief
+   `docs/briefs/LINE07-CI1.md`, worktree f8, logs `~/.cache/line07/ci1/`). On its report: judge on the brief's
+   acceptance (GATE PASS on the head, F0 9/9, no digest move); then push wp/F8 once (full local gate passed is now the
+   rule before a wp/F8 push, LINE07_DECISIONS 2026-12-03), watch CI every 300 s; green -> merge card (item 2). A STOP
+   in its report -> design lane (`reviewer`/`specifier` as the item needs), at most 2 agents. If the session resets
+   while CI1 runs: do not start another agent on wp/F8; check `git -C .claude/worktrees/f8 log` and F8_DECISIONS CI1-*.
 2. **SM, the rest** (after CI green on four legs):
    - Merge card: names `v2_compiled`, `F6-compiled-v1`, foundation `unassigned` (route note §11, R2 §12.9: stream
      table v2 owner, R2-1); F8-1 Q1; F8-SL18d-7; **F-5: the user's ship sign-off for `benchmarks/s05/components.yaml`
