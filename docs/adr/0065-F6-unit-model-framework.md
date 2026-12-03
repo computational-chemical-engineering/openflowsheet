@@ -1,6 +1,8 @@
 # ADR 0065 — F6: unit-model framework v2 (`UnitModel` v2, `ModelManifest` v2, `std.*`, expressions, legacy retirement)
 
-**Status:** **Proposed, 2026-11-05.** Design wave W1, pass P3 (ADR 0057, R-928). Takes effect when Accepted after the W1
+**Status:** **Accepted, 2026-12-03** (the user, Decision Desk `ofs-line07-slice-adr-accept`, choice A, signed
+2026-12-03T16:21:25Z: accepted as amended after the 0.7 slice exit SX (8/8 at wp/F8 0b70bfd2), the card's items 1 to 6
+at wp/F8 9f74219c). Proposed 2026-11-05. Design wave W1, pass P3 (ADR 0057, R-928). Takes effect when Accepted after the W1
 P3 reviewer pass over ADRs 0065–0067; built in 0.6 on `wp/F6`. The core (D19) freezes at the end of W1; the template,
 method-set and phase-assertion slots and the expression *uses* stay `preview` to the end of 0.6 (R-929).
 **Author:** design lane (`architect`). **Brief:** `docs/roadmap/brief-architect-W1-P3.md`.

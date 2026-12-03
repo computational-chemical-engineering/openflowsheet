@@ -1,6 +1,8 @@
 # ADR 0063 — F4: property methods, composition, convention and the thermo face
 
-**Status:** **Proposed, 2026-11-05.** W1 pass P2 (ADR 0057, R-928); Accepted after the W1 P2 reviewer pass; built in 0.6
+**Status:** **Accepted, 2026-12-03** (the user, Decision Desk `ofs-line07-slice-adr-accept`, choice A, signed
+2026-12-03T16:21:25Z: accepted as amended after the 0.7 slice exit SX (8/8 at wp/F8 0b70bfd2), the card's items 1 to 6
+at wp/F8 9f74219c). Proposed 2026-11-05. W1 pass P2 (ADR 0057, R-928); Accepted after the W1 P2 reviewer pass; built in 0.6
 on `wp/F4`. Method slots stay `preview` to the end of 0.6 (R-929). **Author:** design lane (`architect`). **Refines:**
 `target-architecture.md` §2.3, §3 F4. **Adopts verbatim:** Q2.R1–R10 and Q2.A1–A9, A11, A12 (Amendments 2, 3 and 4);
 cites Q3.R5 and adopts Q3.A5; Q1.A1, A2, A6. **Amends:** ADR 0001 D5.2 for v2 (recorded shifts replace "no implicit
