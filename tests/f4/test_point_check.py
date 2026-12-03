@@ -18,6 +18,7 @@ from typing import Any
 
 import pytest
 from compose_support import Bitwise, composed, results_equal
+from s07_coolprop_support import require_coolprop
 
 from openflowsheet.material.state import EvaluationState
 from openflowsheet.thermo.coolprop_heos import CoolPropHeosProvider
@@ -52,6 +53,8 @@ def test_e_f4_8_point_level_fresh_composition_equals_the_solver_side_values(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    if legacy is CoolPropHeosProvider:
+        require_coolprop()  # the coolprop extra (S07 spec §17.4); CI installs it on Linux only
     recorded: list[tuple[str, Any, Any, Any]] = []
     for method in ("evaluate_phase", "flash"):
         original = getattr(legacy, method)

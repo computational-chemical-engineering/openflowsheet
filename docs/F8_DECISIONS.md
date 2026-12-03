@@ -1463,3 +1463,10 @@ Group A reproduced locally: the same 26 failures in 7 files (`~/.cache/line07/ci
   relaxed); control (d) alters `F6-WO6` to `F6-WO7`. For the design lane: REL060-line-0.6 WV-5 and WV-6 (b) name the
   old strings; N's refusal is now the v1-target one and will change again when F6-WO6 lands. Reversible by reverting
   this commit.
+- **Group B (no decision; cause).** macOS, Windows and `default-install` fail the three `TH-C2`/`coolprop-heos-v1`
+  cases with the same text on each (`assert isinstance(route, Route), name` -> `TH-C2`; `assert (0 >= 1)`, no `ok`
+  result): CoolProp is absent there (`ci.yml` installs `requirements-coolprop.lock` only `if runner.os == 'Linux'`
+  and unsets `OPENFLOWSHEET_REQUIRE_COOLPROP` off Linux; `default-install` has no extras). Not a bit difference
+  between platforms. The cases now call S07's `require_coolprop()` (skip when absent, fail under the flag, so the
+  Linux legs still must run them). Measured locally with CoolProp hidden: 3 skipped; hidden and the flag set: 3
+  failed; present: 3 passed.

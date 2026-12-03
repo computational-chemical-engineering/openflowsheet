@@ -35,6 +35,7 @@ from compose_support import (
     stack,
     water_with_formation,
 )
+from s07_coolprop_support import require_coolprop
 
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.point_eval import extensive
@@ -233,6 +234,8 @@ def test_q2_a1_shift_identity(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    if legacy is CoolPropHeosProvider:
+        require_coolprop()  # the coolprop extra (S07 spec §17.4); CI installs it on Linux only
     recorded: list[Any] = []
     original = legacy.evaluate_phase  # type: ignore[attr-defined]
 
