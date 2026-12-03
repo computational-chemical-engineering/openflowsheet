@@ -13,7 +13,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 ## Position (2026-12-01)
 
 - 0.6.0 released, line closed in LINE06. 0.7 work on worktrees f4, f5, f6, f8 (heads **wp/F4 f7b94617, wp/F5
-  95b2de9c, wp/F6 647599a9, wp/F8 614b79a2 (pushed)**, each carrying its `tested` slice manifest; forward merges F4->F5->F6->F8
+  95b2de9c, wp/F6 647599a9, wp/F8 42b3173c (pushed)**, each carrying its `tested` slice manifest; forward merges F4->F5->F6->F8
   done in SL-21, rulings SL-21-R1..R3) and v17c3 (wp/V17C3 d8bf1962). Only wp/F8 pushed (2026-12-03). main (local) is ahead of
   origin/main (0c9774ad and later, unpushed).
 - main merged into wp/F8 at 6a0c587b. wp/F4, F5, F6 do not have main; at SM they merge into main first, then wp/F8.
@@ -56,10 +56,11 @@ with F8), one per package at its widening end.
 ## Next action (2026-12-03, after SX PASS)
 
 1. **Card `ofs-line07-slice-adr-accept` VERIFIED A and executed (2026-12-03).** ADRs 0063/0064/0065 Accepted on
-   wp/F8 **614b79a2** (now the head), pushed. **CI run 47150275339** watched by a background shell in this session
-   (`gh run list` every 300 s; log in the session scratchpad). After a reset: `gh run view 47150275339` by hand, every
-   300 s at most. Green on all four legs -> send the merge card (item 2). A red leg -> read the failing job's log by
-   `--log-failed | tail`, fix on wp/F8, one new push.
+   wp/F8 614b79a2. CI 47150275339 there failed at collection (tests/f4 `corpus_identity` import; LINE07_DECISIONS
+   2026-12-03); fixed at **42b3173c (wp/F8 head, pushed)**. The new run is watched by a background shell (every 300 s;
+   log `ci_42b3173c.log` in the session scratchpad). After a reset: `gh run list --branch wp/F8 --workflow ci`, every
+   300 s at most. Green on the four check legs -> send the merge card (item 2). Red -> `--log-failed | tail`, fix,
+   one push. codehealth is informational.
 2. **SM, the rest** (after CI green on four legs):
    - Merge card: names `v2_compiled`, `F6-compiled-v1`, foundation `unassigned` (route note §11, R2 §12.9: stream
      table v2 owner, R2-1); F8-1 Q1; F8-SL18d-7; **F-5: the user's ship sign-off for `benchmarks/s05/components.yaml`

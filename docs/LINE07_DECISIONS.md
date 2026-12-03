@@ -1115,3 +1115,11 @@ Default: wait, no push. Merge card after CI green.
   0063, 0064, 0065 marked Accepted as amended (card items 1 to 6) and the ADR 0067 slice line note accepted, on wp/F8
   614b79a2 (status lines only; docs-only, no gate). wp/F8 pushed; CI run 47150275339 (four legs). `executed` written
   (card version 3); hub told.
+- 2026-12-03 **CI 47150275339 at wp/F8 614b79a2 failed** in 5 min: every check leg and default-install at collection,
+  `ModuleNotFoundError: corpus_identity` in tests/f4/test_convention.py, test_m2_bitwise.py, test_point_check.py (they
+  came with the SL-21 forward merge of wp/F4, after the last green wp/F8 run 46098069377 at d3846b8d; they relied on an
+  earlier-collected module putting scripts/ on sys.path). identity failed downstream (no artifacts); codehealth red
+  is informational (LINE06 rule 2026-11-27; debt over touched files 168.2 -> 587.8, three new brain functions, layer
+  violations in methods/, material/point_eval, application/revision_run: recorded for code_health, not gating).
+  Fix 42b3173c (F0 test's pattern; each file alone 24, 4, 4 passed; full collection 23012, no error); wp/F8 pushed
+  again (package-branch push, CI must judge; rules line 11). New run watched.
