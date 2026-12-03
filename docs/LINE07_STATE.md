@@ -16,8 +16,6 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   95b2de9c, wp/F6 647599a9, wp/F8 0b70bfd2**, each carrying its `tested` slice manifest; forward merges F4->F5->F6->F8
   done in SL-21, rulings SL-21-R1..R3) and v17c3 (wp/V17C3 d8bf1962). Nothing pushed. main (local) is ahead of
   origin/main (0c9774ad and later, unpushed).
-- **PAUSED 2026-12-01 at the user's request (budget low). Restart Thursday 2026-12-03 13:00** (the user, 2026-12-02;
-  a one-shot cron in session OpenFlowsheet-TR09 fires at 13:03). Then step 1 below; remove this line.
 - main merged into wp/F8 at 6a0c587b. wp/F4, F5, F6 do not have main; at SM they merge into main first, then wp/F8.
 - **Known defect on local main:** 3 tests in `tests/test_t07_v17_c3_harness.py` fail on main since 0c9774ad; fixed
   only on wp/F8 (57facc1a). Do not push main before the F8 merge brings it.
