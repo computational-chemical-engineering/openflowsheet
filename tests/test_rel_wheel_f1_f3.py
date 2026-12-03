@@ -11,8 +11,8 @@ each of which must fail its check:
 - (b) the installed `openflowsheet/records/legacy_index.json` deleted: WF-4;
 - (c) a probe document whose digest is replaced by another 64-hex value: WF-3;
 - (d) an installed probe document with one item dropped: WF-4;
-- (e) the installed `openflowsheet/_data/benchmarks/m01/components.yaml` deleted: WF-4 (4 records
-  listed against N_pkg = 9, so the expected list does not follow the installed package);
+- (e) the installed `openflowsheet/_data/benchmarks/m01/components.yaml` deleted: WF-4 (5 records
+  listed against N_pkg = 10, so the expected list does not follow the installed package);
 - (f) a checkout probe document with one item dropped: WF-4.
 
 The installed package of (a), (b) and (e) is, as in `tests/test_x05_replay_from_the_wheel.py`,
@@ -113,9 +113,15 @@ def probes(tmp_path_factory: pytest.TempPathFactory) -> dict[str, dict[str, Any]
 
 def test_the_index_and_its_package_data_at_c() -> None:
     assert N == 149  # 9 + 5 + 1 + 123 + 4 + 4 + 3, measured at d29f1a50 (D-5, WF-4)
-    # REL050-R Ruling 1: only the m01 and s10 component files are package data (ADR 0061 D8).
-    assert PACKAGE_PATHS == ["benchmarks/m01/components.yaml", "benchmarks/s10/records.yaml"]
-    assert N_PKG == 9  # 5 + 4
+    # REL050-R Ruling 1: the m01 and s10 component files are package data (ADR 0061 D8); since
+    # F8 SL-19b (a65e109b) also s05's IAPWS-95 water record, whose shipping is the merge card's
+    # item F-5 (DECISION CI1-2 in docs/F8_DECISIONS.md).
+    assert PACKAGE_PATHS == [
+        "benchmarks/m01/components.yaml",
+        "benchmarks/s05/components.yaml",
+        "benchmarks/s10/records.yaml",
+    ]
+    assert N_PKG == 10  # 5 + 1 + 4
     assert wheel_data_check.page_bound(N) == 2
 
 
@@ -232,7 +238,7 @@ def test_control_e_m01_deleted_from_the_installed_package(
     probes: dict[str, dict[str, Any]],
 ) -> None:
     listed = probes["e"]["records"]["items"]
-    assert len(listed) == 4  # s10's four; m01's five are no longer available
+    assert len(listed) == 5  # s05's water and s10's four; m01's five are no longer available
     assert {item["store"] for item in listed} == {"legacy"}
     assert _findings(probes["e"], probes["checkout"])["legacy_records"] is False
 

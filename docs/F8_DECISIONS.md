@@ -1430,3 +1430,21 @@ included. So the question is open, deferred by WO6b-4 to F4; a design-lane call.
 8/8`. F0 PASS 9/9 (M1 50/50 ... M9 42/42). FR1 brief's test set: 4566 passed, 56 skipped, 0 failed (log
 `~/.cache/line07/fr2-battery.log`); the surface suites in it pass, so no served digest moved. ruff check and format
 clean (repo); mypy `src/openflowsheet` clean (426 files); `msg_catalogue.py check` PASS (479 entries).
+
+## CI1 (LINE07-CI1; CI run 47153197880 at 42b3173c red on every leg; base 42b3173c)
+
+Group A reproduced locally: the same 26 failures in 7 files (`~/.cache/line07/ci1/groupA-0.log`).
+
+- **DECISION CI1-1 (item 2, layers).** `methods` (F4), `phase` (F5), `units_v2` and `std` (F6) join
+  `test_package_imports.LAYERS` as `material` and `revision_v2` did (c29a0b40, 7709d60d), each `__init__` docstring
+  gaining "This layer was introduced by package F<n> (ADR ...)". None of the four `__init__.py` is in a hashed module
+  set (`COMPILER_MODULES`, the built-in descriptors' implementation sets). `.codehealth/config.toml`'s `repo-layers`
+  order is not extended: the measured import graph is not a layering (`material` <-> `methods`, `material` <->
+  `phase`, `registry` <-> `methods`/`units_v2`, `units_v2` -> `application`), so a placement there is a design-lane
+  question for the codehealth ratchet, and that job is informational (LINE06 rule 2026-11-27). Reversible by adding
+  the four entries in one commit.
+- **DECISION CI1-2 (item 4, wheel inventory).** The new package-data file is `benchmarks/s05/components.yaml`, the
+  IAPWS-95 water record SL-19b packaged (a65e109b). `tests/test_rel_wheel_f1_f3.py` now describes the branch as it
+  is: package data m01, s05, s10 (N_pkg 10 = 5 + 1 + 4; N stays 149), and control (e) lists 5 records (s05's water
+  and s10's four). The file stays in the wheel. Shipping it is item F-5 on the coming merge card, the user's call:
+  **F-5's sign-off gates the merge of wp/F8**; if F-5 is refused, a65e109b and this test edit revert together.
