@@ -1130,3 +1130,12 @@ Default: wait, no push. Merge card after CI green.
   (opus-engineer). **DECISION (orchestrator): before the next push of wp/F8, the full local gate (`scripts/gate.sh`)
   passes on its head.** Reason: touched-tests-only let 26 reds reach a 3 h four-leg run twice in one day.
   Alternative: the one-gate rule as written (touched tests). Reversible by: dropping the step; it costs compute only.
+- 2026-12-04 **CI1 judged PASS** (opus-engineer): wp/F8 b1bc93d1 (7 commits on 42b3173c), `GATE PASS b1bc93d1: 22907
+  passed, 107 skipped, 226 deselected, 3 xfailed`, F0 9/9, FB-04 strings unchanged, no STOP. Items: generated
+  routes.js/limitations.md; layers methods, phase, units_v2, std; G1c/A42 strip SL-18d's `v2_compiled`
+  (`without_f8_route`); wheel F1-F3 ships `benchmarks/s05/components.yaml` (CI1-2: F-5's sign-off gates the merge);
+  wheel F2 refusal string follows F8-SL18b-1 (CI1-3: `construct_unavailable(specification_target:legacy, F6-WO6)`,
+  `failing_checks` in the record; WV-5/WV-6 (b) text in `docs/briefs/REL060-line-0.6.md` now stale, for REL070's line
+  file); CoolProp cases `require_coolprop()` (absent on macOS/Windows/default-install, not a bit difference); one F8
+  replay pinned. Open for the design lane at the F packages' widening review: CI1-1 import cycles
+  material<->methods, material<->phase, registry<->methods/units_v2 (codehealth config placement). wp/F8 pushed.
