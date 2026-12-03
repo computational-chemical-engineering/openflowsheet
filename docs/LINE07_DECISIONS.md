@@ -1123,3 +1123,10 @@ Default: wait, no push. Merge card after CI green.
   violations in methods/, material/point_eval, application/revision_run: recorded for code_health, not gating).
   Fix 42b3173c (F0 test's pattern; each file alone 24, 4, 4 passed; full collection 23012, no error); wp/F8 pushed
   again (package-branch push, CI must judge; rules line 11). New run watched.
+- 2026-12-03 **CI 47153197880 at wp/F8 42b3173c failed** (3 h): 26 tests on every check leg and default-install
+  (generated pages, routes.js, layer list, M02/M04 snapshot decompositions, wheel F1-F3 inventory, wheel F2 checks),
+  plus 3 F4 CoolProp/TH-C2 tests on macOS, Windows, default-install only. Local main passes the quick ones; wp/F4 and
+  wp/F6 already fail some: the per-package touched-tests rule never ran them. Work order `docs/briefs/LINE07-CI1.md`
+  (opus-engineer). **DECISION (orchestrator): before the next push of wp/F8, the full local gate (`scripts/gate.sh`)
+  passes on its head.** Reason: touched-tests-only let 26 reds reach a 3 h four-leg run twice in one day.
+  Alternative: the one-gate rule as written (touched tests). Reversible by: dropping the step; it costs compute only.
