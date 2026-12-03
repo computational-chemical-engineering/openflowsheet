@@ -17,6 +17,7 @@ import itertools
 import json
 import math
 import struct
+import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
@@ -24,7 +25,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-import corpus_identity
 import pytest
 from compose_support import (
     SUBSTREAM,
@@ -65,9 +65,13 @@ from openflowsheet.thermo.coolprop_heos import CoolPropHeosProvider
 from openflowsheet.thermo.iapws95 import Iapws95Provider, R, phi_jet
 from openflowsheet.thermo.pr_c1 import PrC1Provider, h_ig
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))  # collection order must not decide this import
+
+import corpus_identity  # noqa: E402
+
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
 
-ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = json.loads(
     (ROOT / "docs/derivations/scripts/f4_convention_reference.json").read_text(encoding="utf-8")
 )

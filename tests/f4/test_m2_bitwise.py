@@ -13,15 +13,21 @@ floats by bit pattern; only `provider_id` differs (D2). The count of floats comp
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
-import corpus_identity
 import pytest
 from compose_support import METHODS, Bitwise, composed, results_equal
 
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.thermo import FlashRequest, PropertyRequest, StreamState
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))  # collection order must not decide this import
+
+import corpus_identity  # noqa: E402
 
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
 

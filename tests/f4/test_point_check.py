@@ -11,11 +11,11 @@ adapter), and each result must equal the recorded one field by field, floats by 
 
 from __future__ import annotations
 
+import sys
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-import corpus_identity
 import pytest
 from compose_support import Bitwise, composed, results_equal
 
@@ -24,6 +24,11 @@ from openflowsheet.thermo.coolprop_heos import CoolPropHeosProvider
 from openflowsheet.thermo.iapws95 import Iapws95Provider
 from openflowsheet.thermo.pr_c1 import PrC1Provider
 from openflowsheet.thermo.wilson_ig_v2 import WilsonIdealGasProviderV2
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))  # collection order must not decide this import
+
+import corpus_identity  # noqa: E402
 
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
 
