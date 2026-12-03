@@ -555,6 +555,8 @@ structure v2 applies only to problems no released artifact contains.
 
 ## Work orders (`wp/F6`, 0.6; WO1–WO3 may start once F1-WO2 and F2-WO3 are on `main`; WO4 on needs F4-WO4 and F5's contract)
 
+(Line note, 2026-11-29, LINE07 slice, the user's adoption of the Codex review row 1, `docs/LINE07_DECISIONS.md`.) WO4 is built as **S1** (`units_v2/{binding,compile,points,forms}.py`, `compile/structure_v2.py`, the `zero_flow_form` coordinate with `present` refused; E-F6-17, E-F6-8), **S3** (with WO5: the v2-compiled run route, its certificate, the `stream_point` check; E-F6-16, E-F6-22) and **W4b** (swaps, labels, routing, reactivation, the sheet method, `phase_routing`; E-F6-9, E-F6-10 (b to d, f, g)). WO5 as **S2** (`std.feed`, `std.sink`, `std.turbine` on `h_mass`; the `composed.iapws95-v1` bases entry) and **W5b** (the rest of the seed and the T-form variants; E-F6-4, -7, -9, -10 (e), -13; F6S.A1 to A9, A11). S1 needs F4-WO4a and F5-S2a, not all of F4-WO4 and F5-WO3.
+
 | # | WO | Content and files | Acceptance | Identity | Lane |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **F6-WO1** Types, manifest, ids | `units_v2/{__init__,types,manifest}.py`; `schemas/{model-manifest-v2,unit-declaration}.schema.json`; vid fields in `material/vid.py`, `tests/f2/vid_parse.py`; F1 payload schemas for `unit_model` v2, `semantic_role` (+ built-ins), `equipment_class` | E-F6-2 (schema part), E-F2-5 extended | no | Opus (types); Sonnet (schema fixtures) |

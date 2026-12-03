@@ -197,6 +197,8 @@ K04 R2 comparison with a registered difference record, the harness mapping VAPOR
 
 ## Work orders (`wp/F4`; after F2-WO3 and F3-WO3/WO4)
 
+(Line note, 2026-11-29, LINE07 slice, the user's adoption of the Codex review row 1, `docs/LINE07_DECISIONS.md`.) WO4 is built as **WO4a** (`material/{model,point_solve,scales}.py`, the `solve-policy` members, `entries_read`; Q1.A2, E-F4-4's O-1 report, E-F4-5's scale and step-bound clauses, E-F4-6 but `species_basis_incompatible`) and **WO4b** (`material/boundary.py`; Q1.A6, `species_basis_incompatible`). Q1.A1 closes in F5-S1 (its pi = C + 1 points need ADR 0064 D1's C = 1 reduction). E-F4-5's verdict clause and E-F4-8 close on the first v2-compiled run (F6-S3). E-F4-3's `cubic.pr-v1` clause closes in WO5, which builds that method.
+
 | # | WO | Files | Acceptance | Identity | Lane |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **F4-WO1** Vocabulary, adapters | `methods/vocabulary.py`, `methods/legacy_adapters/*.py` | adapter round trips; `vocab` validator in F1 | no | Sonnet |

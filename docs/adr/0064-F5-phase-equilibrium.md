@@ -138,6 +138,8 @@ sequences, signatures and bitwise floats; only `policy_sha256` differs.
 
 ## Work orders (`wp/F5`; after F4-WO4)
 
+(Line note, 2026-11-29, LINE07 slice, the user's adoption of the Codex review row 1, `docs/LINE07_DECISIONS.md`.) WO1, WO2 and WO5's E-F5-6 are built first as **S1** (the service at C = 1: TP, PH, PS, discovery, the C = 1 reduction, scalar stability; E-F5-6, Q1.A1, E-F5-9's O-2 clause at E-F5-6's states; C > 1 refused `construct_unavailable(flash:multicomponent, F5-WO2)`), then **W1** (WO1's rest), **W2** (WO2's rest), **W5** (D6, E-F5-8, E-F5-9 in full). WO3 as **S2a** (value, `phase_set`, dispatch; E-F5-1), **S2b** (the attempt loop for v2-compiled runs; C = 1 indicators) and **W3** (E-F5-2). WO4 as **S3** (the certificate field, `verify/phase_check.py` at C = 1, N4, F0 M3/M5) and **W4** (D5's indicators, C > 1 checks, Q5.A8, A9, E-F5-7).
+
 | # | WO | Files | Acceptance | Identity | Lane |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **F5-WO1** Stability and trial sets | `phase/{stability,trials}.py`; `F5-trials-v1` descriptor | Q5.A1–A7, A10 | no | Opus |
