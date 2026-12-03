@@ -1,6 +1,8 @@
 """The `std.*` seed (ADR 0065 D16), `h_mass` rows of `docs/derivations/F6-std-seed.md`: so far
 `std.feed`, `std.sink` and `std.turbine` (LINE07 slice SL-15); the other units join in F6-WO5.
 
+This layer was introduced by package F6 (ADR 0065 D16).
+
 Every module of this package imports only `openflowsheet.units_v2`, `openflowsheet.material` and
 the standard library (D16, E-F6-1). A unit states its manifest (`MANIFEST`, D2) and its own
 `unit_model` descriptor (`DESCRIPTOR`, from `descriptor()`); its declaration's `model` is (id,
