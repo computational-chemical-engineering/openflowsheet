@@ -1088,3 +1088,20 @@ manifest/harvest/envelope tests 765 passed 19 skipped (`~/.cache/line07/sl21d-ma
 (at de413f29, the commit before; 0b70bfd2 adds docs and harvest rows only), four manifests `tested`, no angle
 bracket, four trees clean. Orchestrator spot-check at 0b70bfd2: 765 passed 19 skipped. SL-21 PASS. Heads: wp/F4
 f7b94617, wp/F5 95b2de9c, wp/F6 647599a9, wp/F8 0b70bfd2. Nothing pushed. The user: pause after F8 (budget low).
+
+## 2026-12-03: SX PASS at wp/F8 0b70bfd2; slice line notes inserted; acceptance card requested
+
+Resumed after the budget pause (the user's restart, Thursday 13:00). `run.sh sx-e2e` (log `~/.cache/line07/sx-e2e.log`):
+`SUMMARY slice_e2e PASS 8/8`. S-1 compiled, 0 refusals, three units admitted on main. S-2 VERIFIED, 39 checks none
+failing, phases feed/in VAPOR, isen VAPOR+LIQUID, claim exact; beta |d| 4.06e-16, h |d| 2.17e-10 J/kg (rel 5.7e-15).
+S-3 g3_f 1 passed. S-4 bundle v2, verify_bundle ok, data-lock and registry-snapshot shas equal; validation entries []
+== entries_read [] (water via composed.iapws95-v1 reads no project entries; as SL-19b). S-5 MATCH both directions, 0
+differences, bitwise. S-6 NOT_RUN [data_unavailable(e656cf32...)], writing project MATCH. S-7 F0 9/9, E-F5-1 1,
+E-F8-1 3, E-F8-10 3 passed; surface suites (test_t07_*, test_t08_w2_*, test_m07a_surface_chain) 2544 passed 28
+skipped 0 failed. S-8 five refusals typed. SX PASS.
+Slice §6 line notes were not yet in the ADRs: inserted verbatim under "## Work orders" of 0063, 0064, 0065, 0067
+(wp/F8 9f74219c, docs only; no test or script references these files). F-6's D3 amendment and ruling 1's A31 text
+already in ADR 0065 (lines 168, 374).
+DECISION-REQUEST to hub: card `ofs-line07-slice-adr-accept` (A accept 0063/0064/0065 as amended, items 1-6, plus the
+0067 line note, mark Accepted on wp/F8, push wp/F8 for CI; B push for CI only, ADRs stay Proposed; C not now).
+Default: wait, no push. Merge card after CI green.
