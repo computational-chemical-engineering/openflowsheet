@@ -1105,3 +1105,9 @@ already in ADR 0065 (lines 168, 374).
 DECISION-REQUEST to hub: card `ofs-line07-slice-adr-accept` (A accept 0063/0064/0065 as amended, items 1-6, plus the
 0067 line note, mark Accepted on wp/F8, push wp/F8 for CI; B push for CI only, ADRs stay Proposed; C not now).
 Default: wait, no push. Merge card after CI green.
+- 2026-12-03, hub note on card item 5, recorded: **S-8 is a changed exit criterion.** Original §5 row (2026-11-29):
+  `std.turbine` on `nTP-v1` refused typed through public `run` (F6-WO5). Changed 2026-11-30 by ruling SL-18-R2
+  (architect, wp/F8 a3304391, after the SL-18e run missed G11 and before any S-8 run of the harness): expected the
+  four admission strings of route note §12.5.3, because ADR 0062 D11 forbids `nTP-v1` in an `h_mass` revision. Every
+  S-8 PASS (SL-19b 2026-11-30, FR2 eca9f965, SX 2026-12-03 0b70bfd2) was judged against the changed row, none against
+  the original.
