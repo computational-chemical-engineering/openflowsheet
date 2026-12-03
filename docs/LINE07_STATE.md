@@ -78,8 +78,8 @@ with F8), one per package at its widening end.
   signs it on the V1 card.
 
 - Codex review triage: decided 2026-11-29 (LINE07_DECISIONS "the user adopts rows 1, 3, 4, 5"; rows 2, 6, 7 as
-  planned; 8 when PTC is next touched; 9 the user at 0.8). Row 10 (1.0 contract draft) was never answered: sent to
-  hub 2026-11-30 as card `ofs-line07-codex-row10` (A adopt after SM, B defer to 0.8, C reject). Default B.
+  planned; 8 when PTC is next touched; 9 the user at 0.8). Row 10 (1.0 contract draft): card `ofs-line07-codex-row10`
+  signed A (adopt after SM) 2026-11-30; `executed` not yet written (after the specifier's draft, Next action 3).
 - `wp/REL060-after` (0.7.0.dev0, re-takes, CHANGELOG date; head aaa83570) CI 46308637141 (watcher bv5vzsddr);
   reaches main with the V17C3 merge, one card naming both merges, one main push.
 
