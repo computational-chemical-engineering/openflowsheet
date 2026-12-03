@@ -1111,3 +1111,7 @@ Default: wait, no push. Merge card after CI green.
   four admission strings of route note §12.5.3, because ADR 0062 D11 forbids `nTP-v1` in an `h_mass` revision. Every
   S-8 PASS (SL-19b 2026-11-30, FR2 eca9f965, SX 2026-12-03 0b70bfd2) was judged against the changed row, none against
   the original.
+- 2026-12-03 Card `ofs-line07-slice-adr-accept` (A) **VERIFIED** (signed 16:21:25Z, key 032ee0a5ae620a90). ADRs
+  0063, 0064, 0065 marked Accepted as amended (card items 1 to 6) and the ADR 0067 slice line note accepted, on wp/F8
+  614b79a2 (status lines only; docs-only, no gate). wp/F8 pushed; CI run 47150275339 (four legs). `executed` written
+  (card version 3); hub told.
