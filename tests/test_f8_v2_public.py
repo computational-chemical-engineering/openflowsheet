@@ -594,7 +594,12 @@ def test_sl19b_f2_a_bundle_whose_record_is_unavailable_is_inspected_with_that_re
             check_policy=admitted,
             policy_requested="default",
         )
-    with LocalApplication.create(tmp_path / "without", project_id="sl19b-without") as empty:
+    # The replay pins the threads as the run did, so the one reason is the record's (not the
+    # ambient environment's thread variables, which CI sets and a local gate need not).
+    with (
+        gate.pinned_threads(),
+        LocalApplication.create(tmp_path / "without", project_id="sl19b-without") as empty,
+    ):
         report = empty.reproduce(bundle, ReplayPolicy(rerun=True))
     assert (report.mode, report.verdict) == ("inspected_archived_results", "NOT_RUN")
     assert report.reasons == (f"data_unavailable({sha})",)

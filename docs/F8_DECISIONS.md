@@ -1470,3 +1470,8 @@ Group A reproduced locally: the same 26 failures in 7 files (`~/.cache/line07/ci
   between platforms. The cases now call S07's `require_coolprop()` (skip when absent, fail under the flag, so the
   Linux legs still must run them). Measured locally with CoolProp hidden: 3 skipped; hidden and the flag set: 3
   failed; present: 3 passed.
+- **Local gate find (not in CI).** The first full gate at 7204ed7c: 1 failed, 22906 passed, 107 skipped
+  (`test_sl19b_f2_a_bundle_whose_record_is_unavailable_is_inspected_with_that_reason_alone`): its `reproduce` ran
+  outside `gate.pinned_threads()`, so without CI's job-level thread variables a second reason `thread pins differ`
+  joined `data_unavailable(...)`. The replay now runs pinned as the file's other runs do; it passes with the
+  variables unset and set.
