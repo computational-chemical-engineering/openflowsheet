@@ -653,3 +653,16 @@ Branch `wp/X08` from aa86aa48. No `src/` change.
   in every phase; FLUID liquid_like, FLUID.2 vapour_like at all three, the pair's deciding key `v_hat` (no flag);
   T − T_sat = 1.1e-13 K. Mutation (mass, v̂ dropped): the liquid-like phase is FLUID.2 at β = 0.25 and FLUID at
   0.75; at β = 0.5 x and mass tie. Each PH flash takes 7 to 9 s (the bisection to 1e-12 T over the box).
+- **F5-W2a4-3 (DECISION, Q4.A9's step counts and the split double).** T_c = 647.096 K, P_c = 22 064 000 Pa (W's
+  PR inputs). Path 1: 1.13 P_c, T = (0.93 + 0.005 k) T_c, k = 0..30, 31 TP flashes each warm-started from the
+  previous closure's slots: {FLUID} at all 31, one root (index 0) throughout, no `root_switch` or `relabel` record,
+  character liquid_like for k ≤ 17 and vapour_like from k = 18 (T = 1.02 T_c). Path 2: 0.9 P_c, H from h(0.9 T_c)
+  to h(1.05 T_c) on root 0 (compressed liquid to superheated vapour) in 8 equal steps, 9 PH flashes (the slots of
+  the previous closure passed as `warm`; PH's bracket opens cold, so warm only carries the labels): counts
+  [1, 1, 1, 1, 2, 2, 2, 1, 1], every consecutive pair equal or adjacent (`phase.contract.adjacent`), first
+  liquid_like, last vapour_like (a 41-point probe gave 1 → 2 at step 17, 2 → 1 at step 32, 239 s; 9 points keep the
+  test at 40 s). Mutation: `SplitDouble` declares the same face `split`, VAPOR and LIQUID being the roots with
+  Π ≤ and > `LIQUID_LIKE_ABOVE` (the method's rule). On path 1 the warm flash raises `FlashError` at k = 18 (the
+  held LIQUID root is absent from LIQUID there), the cold flash gives {VAPOR}: {LIQUID} x18 then {VAPOR} x13, and
+  {LIQUID} → {VAPOR} is not adjacent (two count steps): a non-adjacent restart. A warm `FlashError` read as "the
+  attempt restarts" is the double's reading, not a controller run.
