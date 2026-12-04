@@ -1192,3 +1192,14 @@ Default: wait, no push. Merge card after CI green.
 - 2026-12-04 **SM CLOSED.** Main CI 47333042441 at e9bf708f: `success`; check on macos-latest, ubuntu-latest,
   ubuntu-24.04-arm, windows-latest all success; default-install and codehealth success; opt-in jobs skipped. Slice
   milestone gate met. Next: W2 (decanter), specifier pass X08 first.
+
+## 2026-12-04 R10: the 1.0 product-contract draft committed (card ofs-line07-codex-row10 executed)
+
+- Specifier (brief `docs/briefs/LINE07-R10-contract.md`) wrote `docs/roadmap/1.0-contract-draft.md` (wp/R10 deee208b,
+  180 lines, "Draft for the user's review; binds nothing"); merged into local main 1d9f0484 (docs only, not pushed);
+  worktree removed. Card `executed` written (version 3).
+- Content: rows C01-C21 (contracts, migrations, installs, evidence, workflows, envelope, specialists); every blueprint
+  14.6 clause mapped, none weakened; C09, C10, C14 tighten it. Adoption would need an ADR and ADR 0057 D6 Amendment 4
+  (X19, X20, X23 off the 1.0 line as specialist packages). Open questions Q1-Q8 with defaults for the user.
+- Findings for the design lane: no deprecation policy exists (S17 D19 allows renames without shims); no 0.7-1.0 line
+  schedules 14.6's counts, the user study or ownership, and none names plan R01-R03. Parked until the user reviews.
