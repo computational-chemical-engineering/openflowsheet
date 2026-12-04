@@ -1235,3 +1235,22 @@ Default: wait, no push. Merge card after CI green.
   route that does not move them and otherwise registers every moved value (FB-04 strings, slice_e2e).
 - F5-W1 runs in worktree `x08-f5w1` (branch `wp/X08-F5W1` from 3f2d9f8a), disjoint files from F4-WO5b; merged into
   wp/X08 by the orchestrator after its judgement.
+
+## 2026-12-04 F5-W1 PASS, F4-WO5b PASS; merged on wp/X08 047bcf78
+
+- F5-W1 (wp/X08-F5W1 16ef739c..49efa2ca; about 225k tokens): Q5.A1-A7, A10 service half, X08.A1 MG part, X08.A8
+  (worst tm* 1.33e-15; every |tm*_min| ≥ 0.0358). Orchestrator battery on its tree: 3070 passed, 28 skipped, 0 failed
+  (`~/.cache/line07/f5w1-battery2.log`); F0 PASS; registry clean. Q-F5-W1-1 (PR-LL300's registered vapour stationary
+  point is not stationary under Q5.R3's root rule) and F5-W1-7 (A10 (b)'s minima unregistered): to the reviewer pass,
+  code unchanged.
+- F4-WO5b (wp/X08 5307de4f..64072373; about 193k tokens): `methods/native.py` route; no existing composed
+  `self_sha256` moved; `cubic.pr-v1` self 0a8ae20b -> fb8063c2 (fixed-order sums so a point's bits do not depend on its
+  batch; F4-WO5b-3). E-F4-7 through the CasADi callback: cubic 0.0460 (bar 0.1), pr-c1 0.8996 (bar 1.05): MET.
+  slice_e2e 8/8, F0 PASS. Not done: the records profile (task 2) -> F4-WO5c; Q9.A4/A7 blocked by
+  `phase/labels.py:36-45` -> after F5-W2a. Its anchor question is already ruled by registration F2's default.
+- Merge wp/X08-F5W1 into wp/X08 (047bcf78): conflict only in `tests/fixtures/registry/builtin-sha256.txt`;
+  `registry_builtin.py --write` on the merged tree: registry_sha256 7d50fb7e, 86 descriptors, clean.
+- Seen: E-F1-10's catalogue scan once reported a file of the concurrent worktree (F4-WO5b's run); alone it passed.
+  Backlog: find the shared path.
+- Next in parallel: F5-W2a (flash at C > 1, TP/PH/PS, order, labels; in x08) and F4-WO5c (records profile, run route;
+  in x08-f4c on wp/X08-F4C). F5-W2b (TV, PBETA, TBETA, π = C + 1, sweep, Q8) after F5-W2a.
