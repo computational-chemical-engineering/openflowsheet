@@ -2106,6 +2106,42 @@
         }
       ],
       "reference_convention": null
+    },
+    {
+      "file_sha256": "c7f25a0d03325d422d2e6651c06caaf2183903339457e02841bbbf5a748c3edf",
+      "path": "benchmarks/x08/components.yaml",
+      "profile": "x08",
+      "records": [
+        {
+          "findings": [],
+          "id": "W",
+          "position": 0,
+          "record_type": "component",
+          "sha256": "765dbd4e508162dc9092b6ef5900aa1356da6a6faac4e20fe568a5ef6f6ebaa2"
+        },
+        {
+          "findings": [],
+          "id": "H",
+          "position": 1,
+          "record_type": "component",
+          "sha256": "6c56a69a486fa8dd1286da8d39b22541fcc90bdb014da41a410e57001e5c3989"
+        },
+        {
+          "findings": [],
+          "id": "HO",
+          "position": 2,
+          "record_type": "component",
+          "sha256": "d904f1656dd3802431beb701700a1e4c5385bf3dbb5d4bdf648415c0250310b8"
+        },
+        {
+          "findings": [],
+          "id": "X08-pr-synthetic-v1",
+          "position": null,
+          "record_type": "parameter_set",
+          "sha256": "4b1ea5b21e15e47c9649db4e9332d42622289690b2e4cbb8198792c2ba34bf76"
+        }
+      ],
+      "reference_convention": null
     }
   ],
   "index_format": "openflowsheet-legacy-record-index-v1"

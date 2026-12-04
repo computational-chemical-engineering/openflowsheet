@@ -56,6 +56,8 @@ D12_FILES = {
     "s07": ("benchmarks/s07/components.yaml", 123, 0),
     "s10": ("benchmarks/s10/records.yaml", 3, 1),
     "s10-verification": ("benchmarks/s10/verification-records.yaml", 3, 1),
+    # F4-WO5c: X08's `pr` file (components W, H, HO and the `pr_kij` set).
+    "x08": ("benchmarks/x08/components.yaml", 3, 1),
 }
 #: D12's fit inputs (ruling 1), by the field they classify.
 FIT_INPUTS = {
@@ -185,7 +187,7 @@ def test_e_f3_2_molar_masses_and_positions_equal_the_files() -> None:
             value = old["molecular_weight"]["value"]
             assert struct.pack("<d", new["molar_mass"]["value"]) == struct.pack("<d", value)
             compared += 1
-    assert compared == 147
+    assert compared == 150  # F4-WO5c: X08's 3
 
 
 def test_e_f3_2_molar_masses_equal_the_selectable_bases() -> None:
@@ -213,7 +215,7 @@ def test_e_f3_6_import_reproduces_the_committed_index() -> None:
         path for path, _, _ in D12_FILES.values()
     )
     shas = [r["sha256"] for entry in document["files"] for r in entry["records"]]
-    assert len(shas) == len(set(shas)) == 149
+    assert len(shas) == len(set(shas)) == 153
     for entry in document["files"]:
         data = (REPO_ROOT / entry["path"]).read_bytes()
         assert entry["file_sha256"] == hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
@@ -294,7 +296,7 @@ def test_e_f3_6_the_check_is_clean_on_the_checkout() -> None:
         check=False,
     )
     assert done.returncode == 0, done.stdout + done.stderr
-    assert done.stdout.strip() == "records_legacy_index --check: clean, 149 records in 7 files"
+    assert done.stdout.strip() == "records_legacy_index --check: clean, 153 records in 8 files"
 
 
 def test_the_fit_input_constants_are_the_files_hashes() -> None:
@@ -353,8 +355,9 @@ def test_a_record_whose_sha_differs_from_the_index_is_drift(
 
 def test_e_f3_13_legacy_anchors_and_pinned_findings() -> None:
     """D12: `ig` from formation data for m01, l01, s10 and s10-verification; `ig` by default,
-    with `anchor_defaulted(<id>)`, for the 127 records of syn001, s05 and s07; none null. The 17
-    molar masses of m01, l01 and s10 are `fit_inputs_unhashed(/molar_mass)`."""
+    with `anchor_defaulted(<id>)`, for the 127 records of syn001, s05 and s07; `ig` from the
+    `ig` entry (D6 step 3, no formation) for x08's 3; none null. The 17 molar masses of m01, l01
+    and s10 are `fit_inputs_unhashed(/molar_mass)`."""
     document = json.loads(INDEX.read_text(encoding="utf-8"))
     findings = {
         (entry["profile"], r["id"]): r["findings"]
@@ -379,13 +382,13 @@ def test_e_f3_13_legacy_anchors_and_pinned_findings() -> None:
             else:
                 assert found == []
             assert any(item["phase"] == "ig" for item in record.get("formation", [])) == (
-                profile not in ("syn001", "s05", "s07")
+                profile not in ("syn001", "s05", "s07", "x08")
             )
     assert (defaulted, unhashed) == (127, 17)
     sets = [
         r for e in document["files"] for r in e["records"] if r["record_type"] == "parameter_set"
     ]
-    assert [r["findings"] for r in sets] == [[], []]
+    assert [r["findings"] for r in sets] == [[], [], []]
 
 
 # ------------------------------------------------------------------ D12's mapping, spot checks
@@ -448,7 +451,7 @@ def test_d12_mapping_of_an_m01_record() -> None:
 def test_wo4_0_one_citation_and_one_source_sha_per_legacy_source() -> None:
     """F3 decision WO4-0: each file's records carry its profile's citation, the parameter set's
     as its components' (WO3-5 as ruled in F3 ruling round 1), so the import gives one
-    `source_sha256` per legacy source over components and sets together, seven in all; a file
+    `source_sha256` per legacy source over components and sets together, eight in all; a file
     whose components cite one text cites it verbatim, and every component's own `rights.source`
     ends its molar mass's `note`."""
     shas: dict[str, set[str]] = {}
@@ -465,7 +468,7 @@ def test_wo4_0_one_citation_and_one_source_sha_per_legacy_source() -> None:
             note = outcome.record["molar_mass"]["note"]
             assert note.split("\n")[-1] == component["rights"]["source"]
     assert {key: len(found) for key, found in shas.items()} == dict.fromkeys(shas, 1)
-    assert len(shas) == 7
+    assert len(shas) == 8
 
 
 #: F3 ruling round 1 (B2): each templated profile citation's placeholder phrase, which stands for

@@ -5,7 +5,8 @@
 # equality). Synthetic: near the literature, cited as nothing. No formation data: the anchor is `ig`
 # with datum 0 (finding F2's default), so h = 0 at each ideal gas at (298.15 K, 1e5 Pa).
 #
-# Ideal-gas heat capacity: c_p^ig/R = sum_k b_k (T / 1000 K)^k, k = 0..4 (m01's form); here b_1..b_4 = 0.
+# Ideal-gas heat capacity: c_p^ig/R = sum_k b_k (T / 1000 K)^k, k = 0..4 (m01's form); here b_1..b_4 = 0;
+# validity 200 to 1000 K, stated as m01 states it (`ideal_gas_cp_lower/upper_temperature`).
 # k_ij (`pr_kij`, DECISION F4-WO5-4): one row per unordered pair, symmetric, absent pairs 0.
 
 schema_version: 1
@@ -32,6 +33,8 @@ components:
       ideal_gas_cp_b2: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_2 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
       ideal_gas_cp_b3: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_3 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
       ideal_gas_cp_b4: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_4 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_lower_temperature: {value: 200.0, unit: K, dimension: [0, 0, 0, 1, 0, 0, 0], kind: temperature, meaning: "Lower end of the c_p range (registration X08 section 2)", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_upper_temperature: {value: 1000.0, unit: K, dimension: [0, 0, 0, 1, 0, 0, 0], kind: temperature, meaning: "Upper end of the c_p range (registration X08 section 2)", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
     rights: {source: "Synthetic, written by the X08 design lane; no external source", redistribution: "permitted: project-authored synthetic values", notes: "Synthetic; not a model of any substance"}
   - id: H
     name: synthetic n-hexane-like component H (X08)
@@ -48,6 +51,8 @@ components:
       ideal_gas_cp_b2: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_2 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
       ideal_gas_cp_b3: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_3 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
       ideal_gas_cp_b4: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_4 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_lower_temperature: {value: 200.0, unit: K, dimension: [0, 0, 0, 1, 0, 0, 0], kind: temperature, meaning: "Lower end of the c_p range (registration X08 section 2)", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_upper_temperature: {value: 1000.0, unit: K, dimension: [0, 0, 0, 1, 0, 0, 0], kind: temperature, meaning: "Upper end of the c_p range (registration X08 section 2)", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
     rights: {source: "Synthetic, written by the X08 design lane; no external source", redistribution: "permitted: project-authored synthetic values", notes: "Synthetic; not a model of any substance"}
   - id: HO
     name: synthetic heavy-oil pseudo-component HO (X08)
@@ -64,6 +69,8 @@ components:
       ideal_gas_cp_b2: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_2 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
       ideal_gas_cp_b3: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_3 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
       ideal_gas_cp_b4: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_4 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_lower_temperature: {value: 200.0, unit: K, dimension: [0, 0, 0, 1, 0, 0, 0], kind: temperature, meaning: "Lower end of the c_p range (registration X08 section 2)", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_upper_temperature: {value: 1000.0, unit: K, dimension: [0, 0, 0, 1, 0, 0, 0], kind: temperature, meaning: "Upper end of the c_p range (registration X08 section 2)", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
     rights: {source: "Synthetic, written by the X08 design lane; no external source", redistribution: "permitted: project-authored synthetic values", notes: "Synthetic; not a model of any substance"}
 pr_kij:
   - {i: H, j: HO, value: 0, synthetic: true, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}

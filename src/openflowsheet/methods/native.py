@@ -8,9 +8,11 @@ move (DECISION F4-WO5b-1). Like `compose`, a composition is pure: each call read
 afresh and builds new objects.
 
 **Parameters.** The substream's component records, in substream order, through the factory's
-`parameters` (critical constants, the `ig` c_p entry, `molar_mass`). A substream with a matched
-parameter set is refused `records_not_delegable` until the records hold the `pr_kij` set (the
-X08 profile, F4_DECISIONS F4-WO5b); a record missing an input is refused the same way.
+`parameters` (critical constants, the `ig` c_p entry, `molar_mass`), with k_ij by unordered pair
+from the matched parameter sets' `cubic.pr_kij` entries (`PR_KIJ`; the legacy importer's `x08`
+profile, F4-WO5c), absent pairs 0. An entry whose indices are not both substream components
+is not this substream's and is passed over. A matched set with any other entry, a pair stated
+twice, or a record missing an input is refused `records_not_delegable`.
 
 **Identity** is `compose`'s formula with no delegate data: `implementation_sha256` of the
 registered descriptor, `data_sha256 = document_sha256({"method_lock": L_m,
@@ -69,12 +71,22 @@ if TYPE_CHECKING:
     from openflowsheet.methods.lock_view import DataLock
     from openflowsheet.registry.descriptor import Registered
 
-__all__ = ["SERVED", "NativeProvider", "compose_method", "compose_native", "native_factory"]
+__all__ = [
+    "PR_KIJ",
+    "SERVED",
+    "NativeProvider",
+    "compose_method",
+    "compose_native",
+    "native_factory",
+]
 
 type Array = NDArray[np.float64]
 
 #: The frozen-protocol properties a native composition serves (molar, native datum).
 SERVED: Final = ("h", "s", "v")
+#: The parameter-set property of `cubic.pr-v1`'s k_ij (ADR 0061 D4's namespaced form; the legacy
+#: importer writes it as `records.importers.legacy.PR_KIJ`, DECISION F4-WO5c-2).
+PR_KIJ: Final = "cubic.pr_kij"
 
 
 class NativeProvider:
@@ -213,10 +225,10 @@ def compose_native(
         )
     refused = Coded("records_not_delegable", {"method": method.id, "substream": substream})
     records = [(ident, lock.record(sha)) for ident, sha in lock.components(substream)]
-    if lock.parameter_sets(substream) or not records:
+    if not records:
         raise CompositionRefusedError(refused)
     try:
-        parameters = factory.parameters(records)
+        parameters = factory.parameters(records, _kij(lock, substream))
     except ValueError as error:
         raise CompositionRefusedError(refused) from error
     if convention is None:
@@ -265,6 +277,37 @@ def compose_native(
         anchors=constants.native,
     )
     return NativeProvider(factory.build(parameters), capabilities, description)
+
+
+def _kij(lock: DataLock, substream: str) -> dict[tuple[str, str], float]:
+    """k_ij by (component id, component id) from the substream's matched parameter sets (module
+    docstring). Raises `ValueError` for an entry other than `PR_KIJ` or a pair stated twice."""
+    pairs = lock.components(substream)
+    by_sha = {sha: ident for ident, sha in pairs}
+    keys = {ident: lock.record(sha).get("identifiers", {}).get("inchikey") for ident, sha in pairs}
+    by_key = {key: ident for ident, key in keys.items() if key is not None}
+    seen: set[frozenset[str]] = set()
+    found: dict[tuple[str, str], float] = {}
+    for sha in lock.parameter_sets(substream):
+        record = lock.record(sha)
+        ids = {}
+        for component in record.get("components", ()):
+            match = component["match"]
+            ident = by_sha.get(match.get("record", "")) or by_key.get(match.get("inchikey", ""))
+            if ident is not None:
+                ids[component["key"]] = ident
+        for entry in record.get("entries", ()):
+            if entry["property"] != PR_KIJ or len(entry["indices"]) != 2:
+                raise ValueError(f"parameter set {record['id']}: {entry['property']} is not read")
+            i, j = (ids.get(key) for key in entry["indices"])
+            if i is None or j is None:
+                continue
+            pair = frozenset((i, j))
+            if pair in seen or len(pair) != 2:
+                raise ValueError(f"parameter set {record['id']}: k_ij of {i}, {j} again")
+            seen.add(pair)
+            found[i, j] = float(entry["value"])
+    return found
 
 
 def _temperature_box(
