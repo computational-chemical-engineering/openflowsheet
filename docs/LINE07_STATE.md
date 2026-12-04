@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-04: SM merged and pushed; main = origin/main = e9bf708f)
+## Position (2026-12-05: SM merged and pushed 12-04; origin/main e9bf708f; main local ahead by docs commits)
 
 - 0.6.0 released, line closed in LINE06. 0.7 work on worktrees f4, f5, f6, f8 (heads **wp/F4 f7b94617, wp/F5
   95b2de9c, wp/F6 647599a9, wp/F8 b1bc93d1 (pushed)**, each carrying its `tested` slice manifest; forward merges F4->F5->F6->F8
@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- No agent, job or background shell running at this reset (2026-12-04).
+- No agent, job or background shell running at this reset (2026-12-05).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -53,27 +53,28 @@ Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 ->
 X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
 with F8), one per package at its widening end.
 
-## Next action (2026-12-04, SM pushed)
+## Next action (2026-12-05)
 
-1. **W2 in progress (2026-12-04).** All W2 WOs on `wp/X08` in `.claude/worktrees/x08` (head 75dd6206, not pushed).
-   Done and judged: X08 registration (c15a5a25; `docs/derivations/X08-decanter-registration.md`, its §12 = WO table),
-   F4-WO5 (face `methods/phase_model.py`, `cubic.pr-v1`), F4-WO5b (`methods/native.py`; E-F4-7 MET through the
-   callback 0.0460), F4-WO5c (X08 records via lock, run route via `compose_method`), F5-W1 (trials, C > 1 stability),
-   F5-W2a partial (`phase/multiphase.py` flash_face; X08.A2-A5, A7; FR2 pin robust). Orchestrator registrations
-   0c4370d9 (compiler closure, coverage matrix). Every step is in `docs/LINE07_DECISIONS.md` (2026-12-04 entries).
-   **The branch fails 5 tests** (seam, see the last decisions entry). **NEXT ACTION: launch `opus-engineer` on
-   `docs/briefs/LINE07-F5-W2a2.md`** (prompt: "Your work order is the file <brief>. Read it first, then
-   docs/LINE07_RULES.md. Work only in .claude/worktrees/x08 (wp/X08). Do not spawn sub-agents yourself. Do not push.
-   Hard budget 150k context. Report in 200 to 300 words."). On its report: judge on the brief; run the battery
-   through run.sh (tests/f4 f5 f6, test_f1_*, test_f3_*, test_f8_*, surface suites, slice_e2e, F0, registry,
-   coverage_matrix, records index). Then F5-W2a3 (canonical restart DECISION commit for X08.A6/Q4.A1 2-ulp miss;
-   Q4.A7-A11; Q5.A10 (a) test), F5-W2b (TV, PBETA, TBETA, π = C + 1 PH, sweep, near-pure, Q8; X08.A10-A15), F5-W4,
-   F6-W4b, F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out, then the reviewer pass.
+1. **W2 in progress (2026-12-05).** All W2 WOs on `wp/X08` in `.claude/worktrees/x08` (head aa86aa48, not pushed;
+   battery 3935 passed 0 failed 0 xfailed, `~/.cache/line07/x08-w2a3.log`). Done and judged: X08 registration
+   (c15a5a25; `docs/derivations/X08-decanter-registration.md`, its §12 = WO table), F4-WO5, F4-WO5b, F4-WO5c, F5-W1,
+   F5-W2a, F5-W2a2 (flash wiring at any C, seam fixed), restart ruling (architect, `docs/F5_DECISIONS.md` section
+   `## F5-W2a3 ruling (restart)`, 9bd65d5c), F5-W2a3 (R1 trial order, R2 settle, n = z; X08.A6 closed). Every step
+   in `docs/LINE07_DECISIONS.md` (2026-12-04/05 entries). Orchestrator battery script (rewrite if the scratchpad is
+   gone): registry/records/coverage `--check`, ruff, pytest on tests/f4 f5 f6, test_f1_*, test_f3_*, test_f8_*,
+   test_t07_*, test_t08_w2_*, test_m07a_surface_chain.py, slice_e2e, F0; PATH main .venv, PYTHONPATH=src, cwd the
+   worktree, through `.claude/skills/line07/run.sh`.
+   **NEXT ACTION: write `docs/briefs/LINE07-F5-W2a4.md`** (Q4.A7-A11 from ADR 0064 Amendment 2 / the X08
+   registration; Q5.A10 (a)'s test; same Where/Facts/Acceptance pattern as `docs/briefs/LINE07-F5-W2a3.md`; 150k cap)
+   and launch `opus-engineer` on it. Then F5-W2b (TV, PBETA, TBETA, π = C + 1 PH, sweep, near-pure, Q8; X08.A10-A15;
+   `phase_check` at FLUID so the Q9 native verdict leaves UNVERIFIED; per-slot output names), F5-W4, F6-W4b,
+   F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out, then the reviewer pass.
    **Parked for the reviewer / design lane:** registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
-   card); F4-WO5-5 (difference-record bound 1e-8 set after measuring); Q-F5-W1-1, F5-W1-7; F5-W2a-2, -3, -5;
-   F4-WO5c-3 (W's InChIKey dropped by ADR 0061 D3; narrowed by F5-W2a-6 to how the public route names water).
-   Every W2 agent ran to 190-265k tokens against 120-150k caps. Worktree `codex-review` kept (its two review files are
-   not on main; asked the user). R10 1.0 contract draft on main 1d9f0484 waits for the user's review (Q1-Q8).
+   card); F4-WO5-5 (difference-record bound 1e-8 set after measuring); Q-F5-W1-1, F5-W1-7; F5-W2a-2, -3; F5-W2a2-6
+   (Q9.A4 record_sha256 reading); F5-W2a3 settle-DomainError choice; R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
+   (narrowed by F5-W2a-6 to how the public route names water). W2 agents ran 146-265k tokens against 150k caps.
+   Worktree `codex-review` kept (its two review files are not on main; asked the user). R10 1.0 contract draft on
+   main 1d9f0484 waits for the user's review (Q1-Q8).
 2. **SM history** (done):
    - **CI 47226279885 green on four legs (03:25). Card `ofs-line07-sm-merge` SENT to hub 2026-12-04**; wait for
      VERIFIED (draft `docs/briefs/LINE07-SM-merge-card.md`).

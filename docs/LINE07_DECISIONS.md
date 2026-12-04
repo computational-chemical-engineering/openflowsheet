@@ -1333,3 +1333,14 @@ Default: wait, no push. Merge card after CI green.
   commit; R2 into ADR 0064 D4 at acceptance). R1's mechanism is read, not run; A1 has a stop-on-miss clause.
 - DECISION: F5-W2a3 split -> determinism only (R1, R2, n = z); Q4.A7-A11 and Q5.A10 (a) go to F5-W2a4. Alternative:
   one work order. Reversible by: merging the briefs. Reason: W2 agents keep overrunning 150k.
+
+## 2026-12-05 F5-W2a3 judged PASS (wp/X08 17e027ae..aa86aa48; about 146k tokens, under the cap)
+
+- Orchestrator battery at aa86aa48 (`~/.cache/line07/x08-w2a3.log`): 3935 passed, 28 skipped, 0 xfailed, 0 failed;
+  slice_e2e 8/8; F0 PASS; registry, records index, coverage matrix, ruff clean; `git diff 9bd65d5c --
+  src/openflowsheet/verify/` empty (A4).
+- Engineer's numbers: A1 0 ulp (forward byte-identical on the five fixtures; reversed equals forward); A2 Q9 route
+  state_point diffs 1/2 -> 0, verdict FAILED -> UNVERIFIED (18 unsupported `phase_admissibility.*` at C = 1 single,
+  F5-W2b); settle cost 4.4 s (Q9 PS), 14.8 s (drum PH); Q9 session 19.1 -> 24.0 s. TP one slot n = 100.0 (be7ac014).
+- Parked for the reviewer: F5-W2a3 engineer choice, a `DomainError` from settle's flash at x* counts as a disagreeing
+  settle (changes nothing). R2 into ADR 0064 D4 at acceptance.
