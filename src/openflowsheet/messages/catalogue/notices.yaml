@@ -97,3 +97,19 @@ entries:
     action: "Nothing is needed for non-reacting use; give the record a third-law entropy to make absolute entropies and reaction entropies meaningful."
     examples:
       - params: {component: H2O}
+  # F5 (ADR 0064 D1, Q4.R6, Q5.A10 (a)): the N-phase flash's record when a FLUID slot's held
+  # density root is no longer its least-Gibbs root at closure. Emitter: `phase/multiphase.py`.
+  - code: root_switch
+    family: notice
+    kind: notice
+    complete: true
+    title: A phase changed to its other density root during a flash
+    args: [point, slot]
+    params:
+      point: {type: text, label: state point}
+      slot: {type: text, label: phase slot}
+    summary: "At {point!raw} the phase {slot!raw} moved to its other density root, the one of lower Gibbs energy."
+    why: "A method with one fluid model describes vapour and liquid by the roots of one equation of state. A phase keeps the root it opened on while the flash iterates; when the flash closes and another root of the same phase has lower Gibbs energy, the phase moves to that root and the flash is repeated from there. The record says this happened; the result is the equilibrium on the new root."
+    action: "Nothing is needed; the reported state is the equilibrium. A repeated move at the same point means the state lies close to where both roots have equal Gibbs energy."
+    examples:
+      - params: {point: "drum#outlet", slot: FLUID.2}
