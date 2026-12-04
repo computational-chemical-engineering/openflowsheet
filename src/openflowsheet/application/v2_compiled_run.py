@@ -58,8 +58,9 @@ from openflowsheet.material.layout import (
 from openflowsheet.material.model import Composition, MaterialModel
 from openflowsheet.material.phase_id import render_phase_set
 from openflowsheet.material.scales import EnergyScales, PolicyScalesError, energy_scales
-from openflowsheet.methods.compose import ComposedProvider, compose
+from openflowsheet.methods.compose import ComposedProvider
 from openflowsheet.methods.lock_view import DataLock
+from openflowsheet.methods.native import NativeProvider, compose_method
 from openflowsheet.numerics.scaling import Scaling
 from openflowsheet.numerics.solve_record import SolvePolicy, Trace
 from openflowsheet.phase.contract import PHASE_SET, ZERO_FLOW_FORM, ContractResult, solve
@@ -142,10 +143,12 @@ class _Material:
     convention: str | None
     scales: EnergyScales
 
-    def fresh(self) -> tuple[MaterialModel, ComposedProvider]:
-        """A fresh composition on the lock (ADR 0063 D8) and a material model over it."""
+    def fresh(self) -> tuple[MaterialModel, ComposedProvider | NativeProvider]:
+        """A fresh composition on the lock (ADR 0063 D8) and a material model over it, through
+        `compose_method` (a delegating method by `compose`, unchanged; a native one by
+        `compose_native`, F4-WO5c)."""
         (substream,) = self.substreams  # the slice: one substream (F5-WO2 widens it)
-        provider = compose(self.descriptor, self.lock, substream, convention=self.convention)
+        provider = compose_method(self.descriptor, self.lock, substream, convention=self.convention)
         composition = Composition(substream, self.descriptor.id, self.descriptor.version, provider)
         return MaterialModel(self.lock, [composition], self.scales), provider
 
@@ -297,7 +300,7 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
 def _compile(
     revision: RevisionV2,
     topology: _Topology,
-    fresh: tuple[MaterialModel, ComposedProvider],
+    fresh: tuple[MaterialModel, ComposedProvider | NativeProvider],
     lock_sha: str,
 ) -> CompiledUnitsV2:
     """Every point an `equilibrium` point whose candidates are the method's phase models (ADR
@@ -623,7 +626,9 @@ def run_v2_compiled(
     report = _phase_report(problem, result)
     x = tuple(float(v) for v in result.x)
 
-    def fresh_compile(fresh: tuple[MaterialModel, ComposedProvider]) -> FreshCompile:
+    def fresh_compile(
+        fresh: tuple[MaterialModel, ComposedProvider | NativeProvider],
+    ) -> FreshCompile:
         again = _compile(parsed, topology, fresh, lock_sha)
         return FreshCompile(again, compile_problem(again.spec))
 

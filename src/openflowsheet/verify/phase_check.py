@@ -45,6 +45,7 @@ from openflowsheet.verify.phase_report import PointPhaseReport
 
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider
+    from openflowsheet.methods.native import NativeProvider
 
 __all__ = ["CLAIM_EXACT", "TAU_LNF", "PhasePoint", "phase_check"]
 
@@ -82,7 +83,7 @@ def _family(label: str, candidates: Sequence[str]) -> str | None:
 
 
 def phase_check(
-    method: ComposedProvider,
+    method: ComposedProvider | NativeProvider,
     point: PhasePoint,
     entry: PointPhaseReport,
     context: EvaluationContext,

@@ -65,6 +65,7 @@ from openflowsheet.verify.verdict import CheckPolicy, SolutionCertificate, grade
 
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider
+    from openflowsheet.methods.native import NativeProvider
     from openflowsheet.units_v2.compile import CompiledUnitsV2
 
 __all__ = ["FreshCompile", "StreamSlots", "UnitTerms", "V2Evidence", "certify"]
@@ -132,8 +133,8 @@ class V2Evidence:
     streams: tuple[StreamSlots, ...]
     energy: EnergyScales | None
     phase_report: PhaseReport | None
-    fresh_material: Callable[[], tuple[MaterialModel, ComposedProvider]]
-    fresh_compile: Callable[[tuple[MaterialModel, ComposedProvider]], FreshCompile]
+    fresh_material: Callable[[], tuple[MaterialModel, ComposedProvider | NativeProvider]]
+    fresh_compile: Callable[[tuple[MaterialModel, ComposedProvider | NativeProvider]], FreshCompile]
     model_version: str
     constants_sha256: str
     policy_id: str
