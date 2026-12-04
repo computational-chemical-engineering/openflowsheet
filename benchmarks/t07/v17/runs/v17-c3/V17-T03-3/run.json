@@ -1,0 +1,188 @@
+{
+ "agent_configuration": {
+  "claude": "/home/eajfpeters/opt/v17-claude/node_modules/.bin/claude",
+  "effort": "high",
+  "isolation": [
+   "--setting-sources",
+   ""
+  ],
+  "max_budget_usd": 5.0,
+  "max_turns": 60,
+  "max_turns_flag": true,
+  "model": "claude-sonnet-5",
+  "operator_isolation": true,
+  "wall_cap_s": 1800.0
+ },
+ "campaign": "v17-c3",
+ "claude_code_version": "2.1.283 (Claude Code)",
+ "command": [
+  "/home/eajfpeters/opt/v17-claude/node_modules/.bin/claude",
+  "-p",
+  "<prompt.txt>",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--mcp-config",
+  "/home/eajfpeters/.cache/v17c3-work/campaign/v17-c3/V17-T03-3/mcp.json",
+  "--strict-mcp-config",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__procsim__*",
+  "--permission-prompts",
+  "none",
+  "--model",
+  "claude-sonnet-5",
+  "--effort",
+  "high",
+  "--max-budget-usd",
+  "5",
+  "--no-session-persistence",
+  "--setting-sources",
+  "",
+  "--max-turns",
+  "60"
+ ],
+ "cost_basis": "subscription_estimate",
+ "environment_keys": [
+  "CLAUDE_CODE_OAUTH_TOKEN",
+  "CLAUDE_CONFIG_DIR",
+  "HOME",
+  "LANG",
+  "LOGNAME",
+  "PATH",
+  "TERM",
+  "USER"
+ ],
+ "fixture_digest": "b1f59f3cb9d1d2d7a98e66ffd594036f032dee67f54f8f219602265eea42b784",
+ "git": {
+  "commit": "844df74efd4abf192aced138b2db88af59599413",
+  "dirty": false
+ },
+ "infrastructure_failure": null,
+ "model": "claude-sonnet-5",
+ "operator_identifier_hits": 0,
+ "operator_identifier_hits_by_file": {
+  "result.json": 0,
+  "stderr.txt": 0,
+  "store-export.json": 0,
+  "transcript.jsonl": 0
+ },
+ "reference_sha256": "b839c85e7009dbe5c99872131f01941072c59051db7dac35e228a0d35320ef20",
+ "repetition": 3,
+ "session": {
+  "auto_memory_files": [],
+  "checks": [],
+  "ended_at": "2026-11-30T14:40:24+00:00",
+  "init": {
+   "agents": [
+    "claude",
+    "Explore",
+    "general-purpose",
+    "Plan",
+    "statusline-setup"
+   ],
+   "apiKeySource": "none",
+   "claude_code_version": "2.1.283",
+   "mcp_servers": [
+    {
+     "name": "procsim",
+     "source": "dynamic",
+     "status": "connected"
+    }
+   ],
+   "memory_paths": {
+    "auto": "/home/eajfpeters/.cache/v17c3-work/campaign/v17-c3/V17-T03-3/claude-config/projects/-home-eajfpeters--cache-v17c3-work-campaign-v17-c3-V17-T03-3-cwd/memory/"
+   },
+   "model": "claude-sonnet-5",
+   "output_style": "default",
+   "permissionMode": "default",
+   "plugins": [
+    {
+     "name": "agents-md",
+     "path": "builtin",
+     "source": "agents-md@builtin"
+    },
+    {
+     "name": "telemetry",
+     "path": "builtin",
+     "source": "telemetry@builtin"
+    }
+   ],
+   "skills": [
+    "deep-research",
+    "design",
+    "design-sync",
+    "dataviz",
+    "update-config",
+    "verify",
+    "debug",
+    "code-review",
+    "simplify",
+    "batch",
+    "fewer-permission-prompts",
+    "doctor",
+    "loop",
+    "schedule",
+    "claude-api",
+    "workflow-authoring",
+    "run",
+    "run-skill-generator"
+   ],
+   "tools": [
+    "mcp__procsim__assess_rights",
+    "mcp__procsim__cancel_job",
+    "mcp__procsim__check_admission",
+    "mcp__procsim__commit_change",
+    "mcp__procsim__create_branch",
+    "mcp__procsim__delete_branch",
+    "mcp__procsim__diff_revisions",
+    "mcp__procsim__explain",
+    "mcp__procsim__get_artifact",
+    "mcp__procsim__get_job",
+    "mcp__procsim__get_job_result",
+    "mcp__procsim__get_policy",
+    "mcp__procsim__get_project",
+    "mcp__procsim__get_record",
+    "mcp__procsim__get_revision",
+    "mcp__procsim__get_solve_policy",
+    "mcp__procsim__get_stream_table",
+    "mcp__procsim__grant_capability",
+    "mcp__procsim__inspect_structure",
+    "mcp__procsim__list_branches",
+    "mcp__procsim__list_capabilities",
+    "mcp__procsim__list_job_events",
+    "mcp__procsim__list_jobs",
+    "mcp__procsim__list_models",
+    "mcp__procsim__list_revisions",
+    "mcp__procsim__preview_change",
+    "mcp__procsim__register_record",
+    "mcp__procsim__register_solve_policy",
+    "mcp__procsim__revoke_capability",
+    "mcp__procsim__search_records",
+    "mcp__procsim__set_ambient_pressure",
+    "mcp__procsim__submit_job",
+    "mcp__procsim__validate_record",
+    "mcp__procsim__validate_revision",
+    "mcp__procsim__wait_job"
+   ]
+  },
+  "returncode": 0,
+  "started_at": "2026-11-30T14:39:29+00:00",
+  "stopped": null,
+  "turns_counted": 10,
+  "wall_s": 54.669
+ },
+ "session_principal": "agent-v17",
+ "session_start": {
+  "audit_seq": 4,
+  "job_ordinal": 1,
+  "revision_ordinal": 1
+ },
+ "sha256": {
+  "task_text": "12a982b7c474b43d0b1f1aa70e58265c923cebd09ad7b62b3809b8f187c97d48",
+  "tool_descriptions": "de241b22b43681d81d4afc02a2250ddef684b83fb258e9ae491bc8fee2c7fd94",
+  "transcript": "d30add42e0f9085089ca51cd65824f8c3c65d743ddfa311927a7ad7483b8606b"
+ },
+ "task_id": "V17-T03"
+}

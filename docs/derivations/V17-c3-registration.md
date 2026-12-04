@@ -769,3 +769,22 @@ document byte changes: `t07_reference_c3.json` already carries what 1c adds, and
   T10 goes stale; the line file checks this.
 - **F-6** needs no line: `test_the_g16b_count_is_the_documents_tasks_times_its_clients` (40/40/55/40/40) is the pin
   and stays.
+
+## Erratum 2 (card `ofs-line07-v17c3-void401`, the user, 2026-11-30): a canary void by pre-model authentication failure
+
+Canaries only (§6, §11 P7); campaign sessions keep R6.7 (4) unchanged ("no re-runs; an infrastructure failure counts as
+a failure").
+
+- **Rule.** A canary whose every billed call ended in an authentication refusal before the first model call
+  (`api_error_status` 401, `total_cost_usd` 0) is **void**: it is neither a pass, nor a failure that invokes the
+  fallback, nor a P7 fallback record. Its records are committed unedited as void evidence, and that canary is run
+  once more on the same client version. A void canary is never repeated a second time; a second void stops the
+  campaign.
+- **Application.** Attempt 1 (C a43821a9, 2.1.283): CAN-c1 and CAN-ii-e 401, cost 0; void, records in
+  `evidence/V17C3/void-canary-attempt1/`. The pinned records are attempt 2: `c3-can-c1@2.1.283` (passed (a) to (f),
+  `claude-sonnet-5`, 35 tools, USD 0.0471398), `c3-ii-e@2.1.283` (passed, 0 operator identifier hits, USD 0.0330452),
+  `c3-ii-e-control@2.1.283` (passed, 6 hits, operator address listed, USD 0.0119354).
+- **Breach, recorded.** CAN-c1 attempt 2 ran before this rule existed: the orchestrator moved attempt 1's records out of
+  the tree, so the harness's "a canary is never repeated" refusal did not fire. That broke the rule as then written.
+  The user's option A ratifies the record after the fact; it is not a precedent for moving records to re-run.
+  CAN-ii-e and its control were re-run only after the card was VERIFIED.
