@@ -666,3 +666,16 @@ Branch `wp/X08` from aa86aa48. No `src/` change.
   held LIQUID root is absent from LIQUID there), the cold flash gives {VAPOR}: {LIQUID} x18 then {VAPOR} x13, and
   {LIQUID} → {VAPOR} is not adjacent (two count steps): a non-adjacent restart. A warm `FlashError` read as "the
   attempt restarts" is the double's reading, not a controller run.
+- **F5-W2a4-4 (DECISION, Q4.A11's records; Q4.A7's pointer).** `tests/f5/test_family_scan.py`. The records: every
+  JSON file of two real v2-compiled bundles (Q9's FB-04 on record W, `cubic.pr-v1`, `single`; the slice's FB-04
+  revision `benchmarks/f5/fb04/revision.json` on `composed.iapws95-v1`, `split`, run in-process under
+  `F6-compiled-v1`) and the attempt records of the Q5.A10 (a) one-point run. Not scanned: `registry-snapshot.json`
+  (the registry's vocabulary names every family; it is no run's record). Each method's fluid model is read from
+  `describe_method()`. Rules: a `single` record names no VAPOR or LIQUID phase, a `split` record no FLUID; no
+  `liquid_like`, `vapour_like` or `character` in a string naming a phase or under a signature, label, fingerprint or
+  phase_set key (a character elsewhere in a record is not an id; none occurs). Result: q9 10 records, 46 phase
+  strings; fb04 10 records, 10 phase strings; attempts 1 record, 2 phase strings; 21 records, 0 problems. Mutation
+  controls: each rule rejects a record built to break it. The slice's own bundles are scanned by the same function
+  from the command line (`python tests/f5/test_family_scan.py <bundle> <fluid model>`) at the gate below. Q4.A7 is
+  E-F5-1's test `tests/f5/test_dispatch.py::test_e_f5_1_the_corpus_decides_identically_under_v3` (F0's corpus of
+  two-candidate legacy points under v3 decides bit for bit as under its registered policy); no copy is added.
