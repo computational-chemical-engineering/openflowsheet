@@ -1,0 +1,170 @@
+"""Equilibrium at a fixed phase set (ADR 0064 D1; LINE07-slice D-S3), C = 1.
+
+**π = 1** is `material.point_eval.one_phase_temperature` (`material/point_solve.py`, the one π = 1
+solver, D-S3), seeded and bracketed exactly as a declared-phase state point is, so a discovered
+one-phase point and a declared one are the same floats. Its derivatives are the same function's
+(`one_phase_sensitivities`).
+
+**π = 2 = C + 1, C = 1** (D1's reduction): T = T_σ(P) (the method's `Tsat`), both phases evaluated
+at (T_σ, P), inside the legacy guard's band, and the lever rule in the spec's quantity:
+with F_p = Ḣ or Ṡ of the whole amount n at phase p (on the convention) and the spec's target t,
+β = (t − F_L)/(F_V − F_L) (β is the first-listed phase's fraction; any order gives the same
+system), n_V = β n, n_L = n − n_V. TP at π = 2 is undetermined (both T and P are fixed by
+saturation, the split by nothing) and is refused.
+
+**Derivatives** (IFT on the converged system T − T_σ(P) = 0, Σ_p F_p(T, P, n_p) − t = 0,
+Σ_p n_p − n = 0). With τ' = dT_σ/dP, D = F_V − F_L and a = t − F_L, all at the whole amount:
+dT/dn_c = dT/d(spec value) = +0.0 exactly, dT/dP = τ'; dβ = (da − β dD)/D with
+dF_p/dP = F_p,T τ' + F_p,P, dF_p/dn_c = F_p,n_c, da/d(value) = ∂t/∂(value); dn_V = β dn + n dβ,
+dn_L = dn − dn_V.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from openflowsheet.compiled import EvaluationContext
+from openflowsheet.material.phase_id import PhaseSet
+from openflowsheet.material.point_eval import (
+    evaluate_state,
+    extensive,
+    one_phase_sensitivities,
+    one_phase_temperature,
+    spec_target,
+)
+from openflowsheet.material.point_solve import PointSolveError
+from openflowsheet.phase.types import FlashError, Spec, spec_form
+
+if TYPE_CHECKING:
+    from openflowsheet.methods.compose import ComposedProvider
+
+__all__ = ["FixedSetSolution", "solve_fixed_set"]
+
+
+@dataclass(frozen=True, slots=True)
+class FixedSetSolution:
+    """T and each active phase's total amount (signature order), their rows over the inputs
+    (amounts, then the spec values in spec order), the spec row's residual and the π = 1 solve's
+    iterations."""
+
+    temperature: float
+    amounts: tuple[float, ...]
+    temperature_row: tuple[float, ...]
+    amount_rows: tuple[tuple[float, ...], ...]
+    residual: float
+    iterations: int
+
+
+def _sum(values: tuple[float, ...]) -> float:
+    total = 0.0
+    for value in values:
+        total += value
+    return total
+
+
+def solve_fixed_set(
+    method: ComposedProvider,
+    active: PhaseSet,
+    inputs: tuple[float, ...],
+    spec: Spec,
+    masses: tuple[float, ...],
+    context: EvaluationContext,
+) -> FixedSetSolution:
+    """The equilibrium at `active` (one or two phases, C = 1). Raises `FlashError`."""
+    form = spec_form(spec)
+    if form is None:
+        raise FlashError(f"no spec form for {spec}")
+    count = len(masses)
+    n = inputs[:count]
+    values = dict(zip((name for name, _ in spec), inputs[count:], strict=True))
+    kinds = dict(spec)
+    pressure = values["P"]
+    total = _sum(n)
+    mass = 0.0
+    for amount, molar_mass in zip(n, masses, strict=True):
+        mass += molar_mass * amount
+    amount_row = tuple(1.0 for _ in n) + (0.0, 0.0)
+    if len(active) == 1:
+        family = active[0].family
+        if form == "TP":
+            temperature, iterations, residual = values["T"], 0, 0.0
+        else:
+            name = "h" if form == "PH" else "s"
+            target, _ = spec_target(kinds[name], values[name], n, masses, mass)
+            try:
+                solved = one_phase_temperature(method, family, n, name, target, pressure, context)
+            except PointSolveError as error:
+                raise FlashError(str(error)) from error
+            temperature, iterations = solved.temperature, solved.iterations
+            residual = solved.sample.residual
+        items = ("h", "s") if form == "PS" else ("h",)
+        found = evaluate_state(method, family, n, temperature, pressure, items, context)
+        if isinstance(found, str):
+            raise FlashError(found)
+        d_n, d_value, d_p = one_phase_sensitivities(form, method, found, n, values, kinds, masses)
+        row = list(d_n)
+        for quantity, _ in spec:
+            row.append(d_p if quantity == "P" else d_value)
+        return FixedSetSolution(
+            temperature, (total,), tuple(row), (amount_row,), residual, iterations
+        )
+    if len(active) != 2:
+        raise FlashError(f"{len(active)} phases at C = 1")
+    if form == "TP":
+        raise FlashError("tp_two_phase_undetermined: at C = 1 T and P fix no split")
+    name = "h" if form == "PH" else "s"
+    target, target_n = spec_target(kinds[name], values[name], n, masses, mass)
+    kind = kinds[name]
+    d_target = mass if kind.startswith("specific") else total if kind.startswith("molar") else 1.0
+    saturation = evaluate_state(
+        method, active[0].family, n, method.describe().domain["T"][0], pressure, ("Tsat",), context
+    )
+    if isinstance(saturation, str):
+        raise FlashError(saturation)
+    temperature = float(saturation.values["Tsat"])
+    slope = float(saturation.derivatives["Tsat"]["P"])
+    partials = []
+    for phase in active:
+        found = evaluate_state(method, phase.family, n, temperature, pressure, (name,), context)
+        if isinstance(found, str):
+            raise FlashError(f"{phase.render()} at saturation: {found}")
+        partials.append(extensive(method, name, found, n))
+    (f_1, t_1, p_1, n_1), (f_2, t_2, p_2, n_2) = partials
+    spread = f_1 - f_2
+    beta = (target - f_2) / spread
+    first = beta * total
+    amounts = (first, total - first)
+    # the residual at the answer: the spec row over the phases at their amounts
+    support = [c for c in range(count) if n[c]]
+    achieved = 0.0
+    for phase, amount in zip(active, amounts, strict=True):
+        own = tuple(amount if c in support else 0.0 for c in range(count))
+        found = evaluate_state(method, phase.family, own, temperature, pressure, (name,), context)
+        if isinstance(found, str):
+            raise FlashError(f"{phase.render()} at saturation: {found}")
+        achieved += extensive(method, name, found, own)[0]
+    # IFT rows, in input order: the amounts, then the spec values in spec order
+    dp_1, dp_2 = t_1 * slope + p_1, t_2 * slope + p_2
+    first_row: list[float] = []
+    for c in range(count):
+        d_a = target_n[c] - n_2[c]
+        d_spread = n_1[c] - n_2[c]
+        first_row.append(beta + total * (d_a - beta * d_spread) / spread)
+    temperature_row = [0.0 for _ in n]
+    for quantity, _ in spec:
+        if quantity == "P":
+            first_row.append(total * (-dp_2 - beta * (dp_1 - dp_2)) / spread)
+            temperature_row.append(slope)
+        else:
+            first_row.append(total * d_target / spread)
+            temperature_row.append(0.0)
+    second_row = tuple(a - b for a, b in zip(amount_row, first_row, strict=True))
+    return FixedSetSolution(
+        temperature,
+        amounts,
+        tuple(temperature_row),
+        (tuple(first_row), second_row),
+        achieved - target,
+        0,
+    )

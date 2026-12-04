@@ -107,11 +107,23 @@ to `F8_SERVED_SHA256`. With F8's additions removed first (`without_f8`,
 `tests/f8_schema_support.py`) the list is X06's served digest `ba4b5ce5…` exactly
 (`test_f8s_surface_move_decomposes_onto_x06s`), and every decomposition below holds as before.
 F2 and X06 merge first, so F8 decomposes onto X06's (R-1072/R-1073; F8-FR1).
+**F5 (ADR 0064 D3; R-1077) widens it once more, additively** — the third phase contract
+`F5-phase-contract-v3` and its description sentence, served in the solve-policy schema that
+`register_solve_policy`'s input and `get_solve_policy`'s output embed — so the served digest moves
+to `F5_SERVED_SHA256`. With F5's additions removed first (`without_f5`,
+`tests/f5_schema_support.py`) the list is F8's served digest `de241b22…` exactly
+(`test_f5s_surface_move_decomposes_onto_f8s`), and every decomposition below holds as before.
+**F4 (ADR 0063 D6; R-1078) widens it once more, additively** — the optional `energy_check` member
+and the named `scales.specific_enthalpy` property of the same embedded solve-policy schema — so the
+served digest moves to `F4_SERVED_SHA256`. With F4's additions removed first (`without_f4`,
+`tests/f4_schema_support.py`) the list is F5's served digest `845c352e…` exactly
+(`test_f4s_surface_move_decomposes_onto_f5s`), and every decomposition below holds as before.
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
 from collections.abc import Iterator
 from types import ModuleType
 from typing import Any
@@ -121,6 +133,8 @@ from conftest import REPO_ROOT, load_yaml
 from f1_schema_support import F1_OPERATIONS, without_f1
 from f2_schema_support import F2_DESCRIPTIONS, F2_KIND_NOTE, F2_KINDS, pre_f2_text, without_f2
 from f3_schema_support import F3_OPERATIONS, without_f3
+from f4_schema_support import F4_ENERGY_CHECK, F4_SCALE_KIND, without_f4
+from f5_schema_support import F5_CONTRACT, F5_SENTENCE, without_f5
 from f8_schema_support import F8_REPLAY_MODE, F8_REPORT_MEMBERS, without_f8
 from m02_schema_support import without_m02
 from m04_schema_support import without_m04
@@ -205,6 +219,15 @@ X06_SERVED_SHA256 = "ba4b5ce59af4ac4c1e5d29f157ccd5d6308cc0a6282f0dc3434fc3b5cf8
 #: (`3571c5c3…` before; `scripts/m07a_rc.py`'s `D_13`). Without them it is `X06_SERVED_SHA256`
 #: (c_13 onto c_12).
 F8_SERVED_SHA256 = "de241b22b43681d81d4afc02a2250ddef684b83fb258e9ae491bc8fee2c7fd94"
+#: F5 (ADR 0064 D3, R-1077): the served digest with the third phase contract and its sentence in
+#: the solve-policy schema that `register_solve_policy`'s input and `get_solve_policy`'s output
+#: embed, measured at F5-S2a on `wp/F5` over F8's list (`scripts/m07a_rc.py`'s `D_14`). Without
+#: them it is `F8_SERVED_SHA256` (c_14 onto c_13).
+F5_SERVED_SHA256 = "845c352eda2e5e5b0e56bc55e53f03ac33d8b084c016a77140d45110229cfbae"
+#: F4 (ADR 0063 D6, R-1078): the served digest with `energy_check` and `scales.specific_enthalpy`
+#: in the same embedded solve-policy schema, measured at F4-WO4a's schema step on `wp/F5` over F5's
+#: list (`scripts/m07a_rc.py`'s `D_15`). Without them it is `F5_SERVED_SHA256` (c_15 onto c_14).
+F4_SERVED_SHA256 = "59eba35fdaa86017c7092308168ab2ed9e2ce2bd464ec9ec055ba71b981f1a45"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -240,9 +263,24 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_f4(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list without F4's `energy_check` and `scales.specific_enthalpy`
+    (`without_f4`), F5's list."""
+    stripped = without_f4(_tools(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
+def _before_f5(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list without F4's and F5's additions (`without_f5`), F8's list."""
+    stripped = without_f5(_before_f4(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def _before_f8(mcp: ModuleType) -> list[dict[str, Any]]:
-    """The served tool list without F8's replay-report additions (`without_f8`), X06's list."""
-    stripped = without_f8(_tools(mcp))
+    """The served tool list without F5's and F8's additions (`without_f8`), X06's list."""
+    stripped = without_f8(_before_f5(mcp))
     assert isinstance(stripped, list)
     return stripped
 
@@ -632,7 +670,7 @@ def test_f8s_surface_move_decomposes_onto_x06s(mcp: ModuleType) -> None:
     tool and changed no tool's name or description text; the one tool that moved is
     `get_job_result`, in exactly its replay report: `mode` by the one reserved value and the
     properties by the two optional members, nothing else."""
-    served = _tools(mcp)
+    served = _before_f5(mcp)  # F5's additions postdate F8
     stripped = without_f8(served)
     assert _digest(served) == F8_SERVED_SHA256
     assert _digest(stripped) == X06_SERVED_SHA256
@@ -719,7 +757,7 @@ def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:
     70,321 for the same 17 names as served at C."""
     from benchmarks.t07.v17 import c3_checks
 
-    served = _tools(mcp)
+    served = _before_f5(mcp)  # C is F8's 0.6 list; the 0.7 layers postdate it
     assert len(served) == 35 and _digest(served) == F8_SERVED_SHA256
     assert c3_checks.tool_list_bytes(served) == 110_989
     texts = {
@@ -742,3 +780,49 @@ def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:
     # The control: one description changed by a byte moves the count.
     changed = [{**tool, "description": tool["description"] + "x"} for tool in served[:1]]
     assert c3_checks.tool_list_bytes(changed + served[1:]) == 110_990
+
+
+def test_f5s_surface_move_decomposes_onto_f8s(mcp: ModuleType) -> None:
+    """F5 (ADR 0064 D3, R-1077): the served list is `F5_SERVED_SHA256`; minus F5's additions it is
+    F8's (`F8_SERVED_SHA256`, which decomposes onto X06's and the earlier lists above). F5 added
+    no tool and changed no tool's name or description text; the two tools that moved are
+    `register_solve_policy` (input schema) and `get_solve_policy` (output schema), each in exactly
+    the embedded solve-policy schema's `phase_contract`: the enum by the one value and the
+    description by the one sentence, nothing else."""
+    served = _before_f4(mcp)  # F4's additions postdate F5
+    stripped = without_f5(served)
+    assert _digest(served) == F5_SERVED_SHA256
+    assert _digest(stripped) == F8_SERVED_SHA256
+    assert [(t["name"], t["description"]) for t in served] == [
+        (t["name"], t["description"]) for t in stripped
+    ]
+    moved = [(t, u) for t, u in zip(served, stripped, strict=True) if t != u]
+    assert sorted(t["name"] for t, _ in moved) == ["get_solve_policy", "register_solve_policy"]
+    blob = json.dumps([t for t, _ in moved], sort_keys=True)
+    assert F5_CONTRACT in blob and F5_SENTENCE in blob
+    assert F5_CONTRACT not in json.dumps(stripped) and F5_SENTENCE not in json.dumps(stripped)
+    for tool, before in moved:
+        assert without_f5(tool) == before
+
+
+def test_f4s_surface_move_decomposes_onto_f5s(mcp: ModuleType) -> None:
+    """F4 (ADR 0063 D6, R-1078): the served list is `F4_SERVED_SHA256`; minus F4's additions it is
+    F5's (`F5_SERVED_SHA256`, which decomposes onto F8's and the earlier lists above). F4 added no
+    tool and changed no tool's name or description text; the two tools that moved are
+    `register_solve_policy` (input schema) and `get_solve_policy` (output schema), each in exactly
+    the embedded solve-policy schema: the member `energy_check` and the property
+    `scales.specific_enthalpy`, nothing else."""
+    served = _tools(mcp)
+    stripped = without_f4(served)
+    assert _digest(served) == F4_SERVED_SHA256
+    assert _digest(stripped) == F5_SERVED_SHA256
+    assert [(t["name"], t["description"]) for t in served] == [
+        (t["name"], t["description"]) for t in stripped
+    ]
+    moved = [(t, u) for t, u in zip(served, stripped, strict=True) if t != u]
+    assert sorted(t["name"] for t, _ in moved) == ["get_solve_policy", "register_solve_policy"]
+    blob = json.dumps([t for t, _ in moved], sort_keys=True)
+    assert F4_ENERGY_CHECK in blob and F4_SCALE_KIND in blob
+    assert F4_ENERGY_CHECK not in json.dumps(stripped)
+    for tool, before in moved:
+        assert without_f4(tool) == before

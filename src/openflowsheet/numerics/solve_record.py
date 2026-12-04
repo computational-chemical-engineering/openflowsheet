@@ -21,8 +21,6 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from typing import Any, Final, Literal
 
-from openflowsheet.compiled import PhaseSignature
-
 #: §11.1. `PHYSICALLY_INFEASIBLE` is deliberately absent: blueprint §7.7 forbids calling a
 #: failure to converge an infeasibility without independent evidence, and K03 has none.
 SolveOutcome = Literal[
@@ -95,8 +93,10 @@ EoRecoveryUnsupported = Literal[
     "restart_initializer_failed",
 ]
 
-#: §9.1. The phase selections an attempt freezes, in a fixed order, as `(unit_id, signature)`.
-AttemptSignature = tuple[tuple[str, PhaseSignature], ...]
+#: §9.1. The phase selections an attempt freezes, in a fixed order, as `(unit_id, signature)`;
+#: under `F5-phase-contract-v3` as `(coordinate:subject, rendering)` (ADR 0064 D3, Amendment 1).
+#: The core treats the value as opaque, so it is a `str`; `PhaseSignature` is the v1 values.
+AttemptSignature = tuple[tuple[str, str], ...]
 
 
 @dataclass(frozen=True)
@@ -441,8 +441,9 @@ REGISTERED_ADMISSIBILITY_EPSILON: Final = 1e-12
 
 RecycleMethod = Literal["auto", "newton_tear", "anderson", "eo"]
 
-#: ADR 0005 D1's rule-set literals: T03's contract, and ADR 0012 D4's (T05b) second value.
-PhaseContract = Literal["T03-phase-contract-v1", "T05b-phase-contract-v2"]
+#: ADR 0005 D1's rule-set literals: T03's contract, ADR 0012 D4's (T05b) second value and ADR
+#: 0064 D3's (F5) third (`orchestrator/contract_dispatch.py`).
+PhaseContract = Literal["T03-phase-contract-v1", "T05b-phase-contract-v2", "F5-phase-contract-v3"]
 
 
 @dataclass(frozen=True)

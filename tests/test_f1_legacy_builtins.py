@@ -500,8 +500,9 @@ def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> Non
     assert registry_builtin.main(["--check"]) == 0
     (line,) = capsys.readouterr().out.splitlines()
     # 49 in 3 tables until F2-WO2 added `material.json` (ADR 0062: 4 templates, 4 phase families);
-    # 57 in 4 until F4-WO2 added `methods.json` (ADR 0063 D2: the 4 delegating methods).
-    assert line.startswith("registry_builtin --check: clean, 61 descriptors in 5 tables")
+    # 57 in 4 until F5-S2a added `phase.json` (ADR 0064 D3: `phase_set`) and F4-WO2 added
+    # `methods.json` (ADR 0063 D2: the 4 delegating methods).
+    assert line.startswith("registry_builtin --check: clean, 62 descriptors in 6 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(

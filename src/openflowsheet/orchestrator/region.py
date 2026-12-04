@@ -110,13 +110,13 @@ from openflowsheet.numerics.solve_record import (
 )
 from openflowsheet.orchestrator.attempts import AttemptContext, AttemptCore, provenance_item
 from openflowsheet.orchestrator.budget import BudgetExhaustedError
+from openflowsheet.orchestrator.contract_dispatch import t05b_rules
 from openflowsheet.orchestrator.execution import Region
 from openflowsheet.orchestrator.homotopy import (
     HomotopyRecord,
 )
 from openflowsheet.orchestrator.mass import MappingRefusal, MassMapping, RegionMass, resolve_mass
 from openflowsheet.orchestrator.phase_contract import (
-    CONTRACT_V2,
     Candidate,
     Decision,
     OpeningNotSettledError,
@@ -338,7 +338,8 @@ def _solve_region(call: RegionCall) -> RegionResult:
     )
 
     # T05b spec §6.6: v2's rules (§6.2–§6.5) are gated on the literal; under v1 no split is PH-type.
-    v2 = call.policy.phase_contract == CONTRACT_V2
+    # ADR 0064 D3: they hold under `F5-phase-contract-v3` too (`contract_dispatch`).
+    v2 = t05b_rules(call.policy.phase_contract)
     ph_units = frozenset(
         unit for unit, kind in (call.closure_types or {}).items() if kind == "PH" and v2
     )

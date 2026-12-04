@@ -65,7 +65,35 @@
         "type": "number",
         "exclusiveMinimum": 0
       },
+      "properties": {
+        "specific_enthalpy": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "ADR 0063 D6 (F4): the kind nominal of the specific enthalpy, J/kg, equal to energy_check.capacity_ref times scales.temperature. A run compiled through the v2 path requires it; no code default."
+        }
+      },
       "description": "The registered physical nominals by quantity kind. A scale divides, so it is strictly positive; and it is never derived from an iterate (ADR 0001 D3.5)."
+    },
+    "energy_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capacity_ref",
+        "delta_T_ref"
+      ],
+      "properties": {
+        "capacity_ref": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "c_ref, J/(kg K): the reference heat capacity of the specific-enthalpy scale and of the energy check's mass-flow term (registered value 2.0e3)."
+        },
+        "delta_T_ref": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Delta T_ref, K: the reference temperature span of the energy check's mass-flow term (registered value 100)."
+        }
+      },
+      "description": "ADR 0063 D6 (F4): the constants of the energy check, tau_E = 1e-5 W + 1e-8 E with E = sum|Q| + sum|W| + sum over streams of mdot c_ref Delta T_ref + sum|xi_r Delta_r h_r|. A policy for a run compiled through the v2 path carries it (and scales.specific_enthalpy), and the code supplies no default, so the values are always in policy_sha256; a v1 policy carries neither, and its policy_sha256 does not move."
     },
     "merit": {
       "const": "scaled_residual_half_norm2"
@@ -150,9 +178,10 @@
     "phase_contract": {
       "enum": [
         "T03-phase-contract-v1",
-        "T05b-phase-contract-v2"
+        "T05b-phase-contract-v2",
+        "F5-phase-contract-v3"
       ],
-      "description": "ADR 0005 D1: the phase-attempt rule set (docs/derivations/T03-phase-controller-spec.md §4). A later rule set is a new value, and a replay under a policy without it is refused. ADR 0012 D4 (T05b) adds the second value: a PH-type split's kernel is its PH closure, no start projection of a PH-type split, and the ZERO_FLOW regime (docs/derivations/T05b-limitations-spec.md §6-§8); v1 is kept verbatim."
+      "description": "ADR 0005 D1: the phase-attempt rule set (docs/derivations/T03-phase-controller-spec.md §4). A later rule set is a new value, and a replay under a policy without it is refused. ADR 0012 D4 (T05b) adds the second value: a PH-type split's kernel is its PH closure, no start projection of a PH-type split, and the ZERO_FLOW regime (docs/derivations/T05b-limitations-spec.md §6-§8); v1 is kept verbatim. ADR 0064 D3 (F5) adds the third: a run that compiles through the v1 path runs T05b's controller unchanged under it (v2's rules), and a v2-compiled run takes the generalised controller and is refused under any other value."
     },
     "recycle": {
       "description": "ADR 0009 D2: T02's recycle policy (T02-recycle-spec.md §5.10) and the method selector. Every value is R0.",

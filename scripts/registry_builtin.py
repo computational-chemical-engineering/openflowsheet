@@ -4,9 +4,9 @@
     python scripts/registry_builtin.py --check   # regenerates them in memory and compares
 
 The tables are package data under `src/openflowsheet/registry/builtin/`: `legacy.json` (D6),
-`core.json` (D7: the E01 contributors), `records.json` (ADR 0061, F3-WO1) and `material.json`
-(ADR 0062, F2-WO2). `--check` fails with the JSON pointers at which a committed table differs from
-the regenerated one.
+`core.json` (D7: the E01 contributors), `records.json` (ADR 0061, F3-WO1), `material.json`
+(ADR 0062, F2-WO2) and `phase.json` (ADR 0064, F5-S2a). `--check` fails with the JSON pointers
+at which a committed table differs from the regenerated one.
 
 Two digests are written beside them and held by `--check`:
 
@@ -61,6 +61,12 @@ of the grammar moves the template's descriptor and fails `--check`; a family's p
 Every one's modules are empty (the descriptor is its whole content) and its status `implemented`
 until F2's close-out.
 
+`phase.json` holds ADR 0064's built-in discrete coordinates (D3: `phase_set`), read from
+`openflowsheet.orchestrator.contract_dispatch.DISCRETE_COORDINATES` (F5-S2a). The kind has no
+payload schema yet ("per ADR-F5", ADR 0060 D1), so the payload is empty and the descriptor
+`preview`; its modules are empty and its status `implemented` since F5-S2b built the controller
+that reads it (`phase/contract.py`).
+
 `methods.json` holds ADR 0063 D2's four delegating v2 property methods (F4-WO2), read from
 `COMPOSED` below and each delegate's legacy descriptor. A method's factory is its legacy adapter
 module's `DELEGATE`; its implementation set is ADR 0060 D3's: the intra-package import closure of
@@ -93,6 +99,7 @@ TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "legacy.json"
 CORE_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "core.json"
 RECORDS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "records.json"
 MATERIAL_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "material.json"
+PHASE_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "phase.json"
 METHODS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "methods.json"
 #: SF-8: each table's `discovery.table_sha256`, package data beside the tables.
 DIGEST_RECORD: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "tables.sha256"
@@ -731,6 +738,33 @@ def material() -> list[dict[str, Any]]:
     return found
 
 
+# -- phase (ADR 0064) ------------------------------------------------------------------------
+
+#: The status of ADR 0064's discrete coordinates (an evidence field, unhashed): `declared` at
+#: F5-S2a, `implemented` since F5-S2b built the controller that reads them (`phase/contract.py`).
+PHASE_STATUS: Final = "implemented"
+
+
+def phase() -> list[dict[str, Any]]:
+    """ADR 0064's built-in discrete coordinates (D3: `phase_set`)."""
+    from openflowsheet.orchestrator.contract_dispatch import DISCRETE_COORDINATES
+
+    return [
+        _descriptor(
+            "discrete_coordinate",
+            identifier,
+            title,
+            requires=[],
+            provides=[],
+            modules=[],
+            factory=None,
+            payload={},
+            status=PHASE_STATUS,
+        )
+        for identifier, title in DISCRETE_COORDINATES.items()
+    ]
+
+
 # -- methods.json (ADR 0063 D2, F4-WO2) ------------------------------------------------------
 
 #: F4-WO2: the delegating methods' status until F4's close-out.
@@ -847,6 +881,11 @@ def material_table() -> list[dict[str, Any]]:
     return _sorted(material())
 
 
+def phase_table() -> list[dict[str, Any]]:
+    """The phase table (`phase.json`), sorted by (kind, id)."""
+    return _sorted(phase())
+
+
 def methods_table() -> list[dict[str, Any]]:
     """The methods table (`methods.json`), sorted by (kind, id)."""
     return _sorted(composed())
@@ -859,6 +898,7 @@ def tables() -> dict[Path, list[dict[str, Any]]]:
         CORE_TABLE: core_table(),
         RECORDS_TABLE: records_table(),
         MATERIAL_TABLE: material_table(),
+        PHASE_TABLE: phase_table(),
         METHODS_TABLE: methods_table(),
     }
 

@@ -36,6 +36,8 @@ from conftest import REPO_ROOT, load_json
 from f1_schema_support import F1_OPERATIONS
 from f2_schema_support import F2_KINDS, F2_MOVED_OPERATIONS, without_f2
 from f3_schema_support import F3_OPERATIONS
+from f4_schema_support import F4_MOVED_OPERATIONS, without_f4
+from f5_schema_support import F5_CONTRACT, F5_MOVED_OPERATIONS, without_f5
 from f8_schema_support import F8_MOVED_OPERATIONS, F8_REPORT_MEMBERS, without_f8
 from jsonschema import Draft202012Validator
 from m02_schema_support import without_m02
@@ -399,6 +401,22 @@ SNAPSHOT_F8: dict[str, str | None] = {
     "cancel_job": "edb993723f11d956c20b8b806401b70bd8e6bbf565f4b0d8ae56e2346065c7a0",
     "get_job_result": "deab711db8fe626bd63823a8cd223a11c8e227c9e6794d9bf2678ce0bf9d09be",
 }
+#: F5 (ADR 0064 D3, F5-S2a; LINE07-slice I8): the third phase contract `F5-phase-contract-v3` and
+#: its sentence widen `solve-policy.schema.json`'s `phase_contract`, which `get_solve_policy`'s
+#: `solve_policy_view` embeds. Re-taken over X06's `528b6090…`; with F5's additions removed
+#: (`tests/f5_schema_support.py`) it is that value again, and no other snapshot moves
+#: (`test_f5_without_its_additions_every_response_is_its_pre_f5_snapshot`).
+SNAPSHOT_F5: dict[str, str | None] = {
+    "get_solve_policy": "1e1414d2c24ed2d00961b5444536e7d2bc2c87d6300bdaf47636bc908618f144",
+}
+#: F4 (ADR 0063 D6, R-1078): the optional member `energy_check` and the named property
+#: `scales.specific_enthalpy` widen `solve-policy.schema.json`, which `get_solve_policy`'s
+#: `solve_policy_view` embeds. Re-taken over F5's `1e1414d2…`; with F4's additions removed
+#: (`tests/f4_schema_support.py`) it is that value again, and no other snapshot moves
+#: (`test_f4_without_its_additions_every_response_is_its_pre_f4_snapshot`).
+SNAPSHOT_F4: dict[str, str | None] = {
+    "get_solve_policy": "3b6f1cecc6aaedaa640d53b27a49dbfe8fbfcfe9bb0c2495dbd763b4a0794bee",
+}
 #: The rows later than X04, each with its own snapshot (F1's, F3's and X06's; F2 adds no row).
 LATER_ROWS = F1_OPERATIONS | F3_OPERATIONS | X06_OPERATIONS
 
@@ -438,7 +456,11 @@ def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
         **SNAPSHOT_F2,
         **SNAPSHOT_X06,
         **SNAPSHOT_F8,
+        **SNAPSHOT_F5,
+        **SNAPSHOT_F4,
     }
+    assert set(SNAPSHOT_F4) == F4_MOVED_OPERATIONS
+    assert set(SNAPSHOT_F5) == F5_MOVED_OPERATIONS
     assert X06_OPERATIONS <= set(SNAPSHOT_X06)
     assert set(SNAPSHOT_F1) == F1_OPERATIONS
     assert set(SNAPSHOT_F2) == F2_MOVED_OPERATIONS
@@ -619,7 +641,8 @@ def test_f8_without_its_additions_every_response_is_its_pre_f8_snapshot() -> Non
     assert set(before) == set(OPERATIONS)  # F8 adds no operation
     moved = []
     for name, operation in OPERATIONS.items():
-        resolved = resolved_response(operation)
+        # F5 (F5-S2a) moved `get_solve_policy` after F8: its additions are taken out first.
+        resolved = without_f5(without_f4(resolved_response(operation)))
         assert _digest(without_f8(resolved)) == before[name], name
         if _digest(resolved) != before[name]:
             moved.append(name)
@@ -628,6 +651,94 @@ def test_f8_without_its_additions_every_response_is_its_pre_f8_snapshot() -> Non
     assert report["properties"]["mode"]["enum"][-1] == "forced_replay"
     assert set(F8_REPORT_MEMBERS) <= set(report["properties"])
     assert not set(F8_REPORT_MEMBERS) & set(report["required"])
+
+
+def test_f5_without_its_additions_every_response_is_its_pre_f5_snapshot() -> None:
+    """R4-G3 for F5 (ADR 0064 D3, F5-S2a): with F5's contract value and its sentence removed,
+    every resolved response is its snapshot before F5 (F8's included), exactly the operations of
+    `SNAPSHOT_F5` moved, and in `get_solve_policy` exactly the `phase_contract` enum changed, by
+    exactly the one value at its end."""
+    before = {
+        **SNAPSHOT_AT_B13D556,
+        **SNAPSHOT_AMENDMENT_2,
+        **SNAPSHOT_AMENDMENT_3,
+        **SNAPSHOT_M02,
+        **SNAPSHOT_M04,
+        **SNAPSHOT_MSG,
+        **SNAPSHOT_MSG_EXPLAIN,
+        **SNAPSHOT_X02,
+        **SNAPSHOT_OPT,
+        **SNAPSHOT_ST,
+        **SNAPSHOT_X04,
+        **SNAPSHOT_F1,
+        **SNAPSHOT_F3,
+        **SNAPSHOT_F2,
+        **SNAPSHOT_X06,
+        **SNAPSHOT_F8,
+    }
+    assert set(before) == set(OPERATIONS)  # F5 adds no operation
+    moved = []
+    for name, operation in OPERATIONS.items():
+        resolved = without_f4(resolved_response(operation))  # F4's additions postdate F5
+        assert _digest(without_f5(resolved)) == before[name], name
+        if _digest(resolved) != before[name]:
+            moved.append(name)
+    assert sorted(moved) == sorted(SNAPSHOT_F5)
+    enums = [
+        node["enum"]
+        for node in _nodes(resolved_response(OPERATIONS["get_solve_policy"]))
+        if isinstance(node, dict) and F5_CONTRACT in node.get("enum", [])
+    ]
+    assert enums == [["T03-phase-contract-v1", "T05b-phase-contract-v2", F5_CONTRACT]]
+
+
+def test_f4_without_its_additions_every_response_is_its_pre_f4_snapshot() -> None:
+    """R4-G3 for F4 (ADR 0063 D6, R-1078): with `energy_check` and `scales.specific_enthalpy`
+    removed, every resolved response is its snapshot before F4 (F5's included), exactly the
+    operations of `SNAPSHOT_F4` moved, and in `get_solve_policy` the policy's properties gained
+    exactly `energy_check` and its `scales` exactly `specific_enthalpy`."""
+    before = {
+        **SNAPSHOT_AT_B13D556,
+        **SNAPSHOT_AMENDMENT_2,
+        **SNAPSHOT_AMENDMENT_3,
+        **SNAPSHOT_M02,
+        **SNAPSHOT_M04,
+        **SNAPSHOT_MSG,
+        **SNAPSHOT_MSG_EXPLAIN,
+        **SNAPSHOT_X02,
+        **SNAPSHOT_OPT,
+        **SNAPSHOT_ST,
+        **SNAPSHOT_X04,
+        **SNAPSHOT_F1,
+        **SNAPSHOT_F3,
+        **SNAPSHOT_F2,
+        **SNAPSHOT_X06,
+        **SNAPSHOT_F8,
+        **SNAPSHOT_F5,
+    }
+    assert set(before) == set(OPERATIONS)  # F4 adds no operation
+    moved = []
+    for name, operation in OPERATIONS.items():
+        resolved = resolved_response(operation)
+        assert _digest(without_f4(resolved)) == before[name], name
+        if _digest(resolved) != before[name]:
+            moved.append(name)
+    assert sorted(moved) == sorted(SNAPSHOT_F4)
+    policies = [
+        node
+        for node in _nodes(resolved_response(OPERATIONS["get_solve_policy"]))
+        if isinstance(node, dict) and "energy_check" in node.get("properties", {})
+    ]
+    assert len(policies) == 1
+    assert list(policies[0]["properties"]["scales"]["properties"]) == ["specific_enthalpy"]
+
+
+def _nodes(node: Any) -> Any:
+    """Every dict and list in `node`, depth first."""
+    yield node
+    children = node.values() if isinstance(node, dict) else node if isinstance(node, list) else ()
+    for child in children:
+        yield from _nodes(child)
 
 
 def test_f2_without_its_additions_every_response_is_its_pre_f2_snapshot() -> None:

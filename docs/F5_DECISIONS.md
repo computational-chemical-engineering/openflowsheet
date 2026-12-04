@@ -1,0 +1,343 @@
+# F5 build decisions (wp/F5; ADR 0064; LINE07-slice SL-04, SL-10, SL-13, SL-14)
+
+Append-only. Each entry: the question, the choice, the rejected alternative, the evidence, and how to revert.
+
+## F5-S2a (SL-04): contract value, `phase_set`, dispatch
+
+**S2a-1 DECISION: where the dispatch lives.** `orchestrator/contract_dispatch.py` (new): `CONTRACT_V3`,
+`T05B_RULES = {v2, v3}`, `t05b_rules(contract)`, `v2_compiled_refusal(policy)` and `DISCRETE_COORDINATES`. The two
+v1-path reads of the literal (`region.py:341`, `executor.py:811`) call `t05b_rules` instead of `== CONTRACT_V2`; nothing
+else in `region.py` or the T05b controller (`orchestrator/phase_contract.py`, untouched) changes (I3). Rejected: adding
+the constant to `phase_contract.py` (an edit of T05b's controller beyond reading the value, a brief stop); putting it in
+`phase/` (SL-10's package, not yet built, and `region.py` importing it would invert the dependency SL-13 needs).
+Revert: the commit `F5-S2a: F5-phase-contract-v3 and its dispatch`.
+
+**S2a-2 DECISION: the corpus and the baseline of E-F5-1.** "The corpus" (ADR 0064 Migration proof) is read as F0's
+run set (`corpus_identity.run_corpus()`: 5 K05, 47 g8, 9 basis cases = 61), each solved through F0's own route
+(`corpus_identity.solve`). The baseline is each case's registered policy (45 under `T05b-phase-contract-v2`, 16 under
+`T03-phase-contract-v1`: the 5 K05 tear-path runs and the 11 `legacy_eo` A02 revisions under T04-W12); the v3 run
+replaces `phase_contract` only. So the v1-registered cases are held to "v3 decides as v1 did" as well, which is stronger
+than "v3 decides as v2" and holds today (it would fail only for a v1-policy case whose region has a PH-type split or a
+staged unit). Rejected: comparing v3 with a v2 rerun (proves the dispatch but not the released behaviour).
+
+**S2a-3 DECISION: `phase_set` goes into a new built-in table `phase.json`** (ADR 0064's; F5-WO1's `F5-trials-v1` joins
+it), generated from `contract_dispatch.DISCRETE_COORDINATES` by `scripts/registry_builtin.py` (`phase()`,
+`PHASE_TABLE`). Rejected: `material.json` (ADR 0062's table, read from `material.*`). Payload `{}`, `requires`
+`[]`, `provides` `[]` (ADR 0060's table gives `discrete_coordinate` no token space and no payload schema: "per ADR-F5";
+its descriptors are `preview`), modules `[]`.
+
+**S2a-4 DECISION: `phase_set`'s status is `declared`** until F5-S2b (SL-13) builds `phase/contract.py`, which reads it;
+the v1 path never does. Changing it at SL-13 moves `registry_sha256` again, registered there. Rejected: `implemented`
+(nothing implements the coordinate yet).
+
+**S2a-5 DECISION (flagged for review): `test_t05b_literal.test_b06_no_registered_policy_names_v2` exempts
+`tests/f5/test_dispatch.py` by path,** with its `phase_contract` keywords counted (3: `_under`'s rewrite to v3 and the
+two refusal tests' constructions). The guard holds registered policies to v1 except the spec §6.6 roots; E-F5-1 must run
+a policy under v3 and registers none, the same reason the guard exempts its own file. Rejected: building the policies
+through `**{"phase_contract": ...}` (passes the AST scan by hiding the keyword). Also re-taken there: the type's
+literals are now three (`test_b06_the_type_has_exactly_its_literals_and_defaults_to_v1`, renamed from "the two").
+Revert: drop the exemption with the dispatch test.
+
+**S2a-6 Surface moves registered (I8).**
+- R4-G3 (`tests/test_t07_w5e_application_results.py`): `get_solve_policy` `528b6090c542…` (X06) ->
+  `1e1414d2c24ed2d00961b5444536e7d2bc2c87d6300bdaf47636bc908618f144` (`SNAPSHOT_F5`); `without_f5`
+  (`tests/f5_schema_support.py`) takes the value and its sentence out and gives X06's value back; no other row moves
+  (`test_f5_without_its_additions_every_response_is_its_pre_f5_snapshot`). F8's decomposition test composes it first.
+- E-F1-5 `registry_sha256` (`tests/fixtures/registry/builtin-sha256.txt`):
+  `1b7db34e39229654a2155069f505267d4d42f687b67de18aaec8f6c2422362e5` ->
+  `b83b5833104926b61b835fa259e3cfd57e19a89db457ffbb97c3204d3277f8a0`. `tables.sha256` gains the row
+  `674469276240bf1af8e8cc8ef1877ce258318be1cc21445c07c00defe9e0ff46  phase`; the four existing rows are unchanged.
+  `test_f1_builtin_identity` lists the fifth table; `scripts/w5_identity.py` holds `phase.json` beside `material.json`.
+- **Served MCP list (NOT yet registered; where S2a stopped).** The served digest moves
+  `de241b22b43681d81d4afc02a2250ddef684b83fb258e9ae491bc8fee2c7fd94` (D_13, F8) ->
+  `845c352eda2e5e5b0e56bc55e53f03ac33d8b084c016a77140d45110229cfbae`; the tools moved are `register_solve_policy`
+  (input schema) and `get_solve_policy` (output schema), both embedding `solve-policy.schema.json`. Measured:
+  `without_f5(served)` digests to D_13 exactly, so the move decomposes onto F8's link with the strip that already
+  exists. Surface suites at 05ea769f: 2385 passed, 22 failed, all of them this move (`test_t08_w2_surface_digest`
+  2, `test_m07a_surface_chain` 20: the chain's item 1 now fails at c_13).
+
+## Where F5-S2a stopped (context cap) and what is left
+
+Done: commits ff36ac36 (value, dispatch, E-F5-1, R4-G3 move), 05ea769f (`phase_set`, registry move). E-F5-1: 61 cases
+(45 registered v2, 16 v1), 1159 events, 84 attempts compared, 0 differ; falsifier (v3 dropped from `T05B_RULES`): 17
+cases differ. F0 PASS 9/9 at 05ea769f (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42).
+
+Left (one small work order, mechanical once the register question is answered):
+1. `scripts/m07a_rc.py`: `strip_f5` (as `strip_f8`, over `f5_schema_support.without_f5`) and link
+   `Link("c_14", "R-<n>", strip_f5, "845c352e…")`; docstring item c_14 (decomposes onto c_13).
+2. `tests/test_t08_w2_surface_digest.py`: `F5_SERVED_SHA256 = "845c352e…"` and
+   `test_f5s_surface_move_decomposes_onto_f8s` (F8's test pattern); the served-digest test and F8's test take the
+   F5 strip first.
+3. `tests/test_m07a_surface_chain.py`: link count 13 -> 14 (`L13`), `test_f5_link_c_14_is_f5s_strip_and_digest`,
+   `test_f5_control_c_14_left_in_place`; the controls' expected first failures stay as they are once c_14 strips.
+4. **Question (orchestrator):** the chain test reads a decision-register entry `## R-<n>` carrying D_14 and D_13.
+   The register's last entry is R-1076; is R-1077 F5-S2a's (ADR 0064 D3's surface move), or does the register number
+   wait for ADR 0064's acceptance? Default if unanswered: R-1077, entry text naming ADR 0064 D3, F5-S2a, both digests.
+
+## S2a-fin: the served-list move registered as chain link c_14 (2026-11-30)
+
+R-1077 (orchestrator's answer to item 4) is F5-S2a's register entry for ADR 0064 D3's surface move, written in
+R-1076's form with D_14 `845c352e...` and D_13 `de241b22...`. `scripts/m07a_rc.py`: `strip_f5` and
+`Link("c_14", "R-1077", strip_f5, D_14)`, docstring item c_14. `tests/test_t08_w2_surface_digest.py`: `F5_SERVED_SHA256`,
+`_before_f5` (F8's and every earlier decomposition strip F5 first), `test_f5s_surface_move_decomposes_onto_f8s`.
+`tests/test_m07a_surface_chain.py`: `L13`, `test_f5_link_c_14_is_f5s_strip_and_digest`, `test_f5_control_c_14_left_in_place`;
+chain order and row counts moved by one link; control i (a member added to `get_project`) now first fails at c_14.
+`tests/test_x06_mcp_http.py`: the served-digest pin is `F5_SERVED_SHA256`, with F5 then F8 stripped. No digest value,
+strip semantics or control's failing link changed otherwise.
+
+
+## F5-merge: wp/F4 merged into wp/F5 (2026-11-30)
+
+Merge of wp/F4 (F4-WO1..WO4a): registry = F4's and F5's tables (`legacy`, `core`, `records`, `material`, `phase`,
+`methods`). Five conflicts, all the union of the two tables: `scripts/registry_builtin.py`, `tables.sha256`,
+`builtin-sha256.txt`, `tests/test_f1_builtin_identity.py`, `tests/test_f1_legacy_builtins.py`. `tables.sha256` and the
+registry fixture were regenerated with `scripts/registry_builtin.py --write`, not edited. `--check`: clean, 62
+descriptors in 6 tables; combined `registry_sha256`
+`2437c9540350d2762879625129708426c897fbf1ebd3cd262f9a888db9e576f1`. The served digest stays D_14 `845c352e...`
+(`test_t08_w2_surface_digest` and `test_m07a_surface_chain` pass at the merge).
+
+## F5-merge-2: F4-WO4a's schema step, chain link c_15 (R-1078, 2026-11-30)
+
+`schemas/solve-policy.schema.json` gains, as ADR 0063 D6 states: the optional top-level `energy_check`
+(`{capacity_ref, delta_T_ref}`, both required inside it, `exclusiveMinimum` 0, `additionalProperties: false`; not in the
+policy's `required`, so every v1 policy and its `policy_sha256` is untouched; "required in a v2-compiled run" is held by
+`material/scales.py`, `PolicyScalesError`), and a named `scales.properties.specific_enthalpy` (positive number; `scales`
+stays an open map, so no document changes validity).
+**Interpretation (the brief says "two members"; F4-WO4a said `scales` needs no schema edit):** the `scales` entry is
+documentary and is what makes the strip's two members visible; it accepts exactly what the open map accepted.
+Served digest D_15 `59eba35fdaa86017c7092308168ab2ed9e2ce2bd464ec9ec055ba71b981f1a45`; `strip_f4` (`without_f4`,
+`tests/f4_schema_support.py`) takes it back to D_14 `845c352e...` exactly; moved tools `register_solve_policy` and
+`get_solve_policy`. R4-G3 `get_solve_policy` `1e1414d2...` -> `SNAPSHOT_F4` `3b6f1cec...`. Also moved:
+`tests/test_t07_q26.py`'s pinned policy-scalar inventory (+`energy_check/capacity_ref`, `energy_check/delta_T_ref`,
+`scales/specific_enthalpy`). Registered as c_15 in `scripts/m07a_rc.py`, `tests/test_t08_w2_surface_digest.py`,
+`tests/test_m07a_surface_chain.py`, `tests/test_x06_mcp_http.py`, `tests/test_t07_w5e_application_results.py`.
+
+## Merge of wp/F4 after F4-FR1 (orchestrator, 2026-11-30)
+
+- `git merge --no-ff wp/F4` (9a112f6a): one conflict, `tests/fixtures/registry/builtin-sha256.txt`, regenerated by
+  `scripts/registry_builtin.py --write`; `--check` clean, 62 descriptors in 6 tables; combined `registry_sha256`
+  b0a1c9c62a7aa673a698f77d42e8c6429670186dfc8b7f3ab14add910b3aa4da. F0 PASS 9/9; tests/f4, tests/f5, F1, the
+  surface-digest and chain tests: 481 passed. Served digest unchanged (D_15).
+
+## F5-S1 (SL-10): the phase service at C = 1 (2026-11-30)
+
+**S1-1 DECISION (structure, inert): `material/point_eval.py`.** `MaterialModel`'s one-phase helpers (`_state`,
+`_extensive`, `_output`, `_target`, the π = 1 residual, seed and box, `_sensitivities`) moved unchanged into
+`material/point_eval.py` (`evaluate_state`, `extensive`, `output_partials`, `spec_target`, `one_phase_temperature`,
+`one_phase_sensitivities`), so `phase/fixed_set.py` solves π = 1 by the same float path (D-S3) without an import
+cycle (`material.model` imports `phase` to open points). Proof: 416 floats (values, Jacobians, T, iterations,
+residuals of declared TP and PH points of `composed.pr-c1-v1`, `iapws95-v1`, `coolprop-heos-v1` at three states)
+SHA-256 `34247467…` at 670b2cfd and at the change; tests/f4 120 passed. Rejected: `phase/` importing
+`material.model`'s private names (a cycle and a second owner). Revert: the S1 commit's `point_eval` hunk.
+
+**S1-2 DECISION: D1's bracketed search at C = 1.** The bracket is the method's T box at P, its ends labelled by the
+TP flash. One label: π = 1. Two labels with `Tsat`(P) answered: the only set change is at T_σ; r_p = F_p(T_σ) − t at
+both sides (both answered inside the guard) decides: r_low ≥ 0 low phase, r_high ≤ 0 high phase, else the union
+(the fixed-set C = 1 reduction finishes). Two labels without `Tsat` (above p_σ(647 K)): the label change is bisected
+to adjacent doubles over the TP flash; a sign change there is refused. Rejected: bisecting T over the TP flash in
+every case (its midpoints fall in the ε_σ band where the TP flash refuses `tp_flash_degenerate`, and it collapses
+onto the same T_σ after ~50 property evaluations per opening).
+
+**S1-3 DECISION: the API's argument types.** `flash(inputs, spec, candidates, method, basis, context=None)`: inputs
+and spec as `MaterialModel`'s (amounts, then the spec values in spec order); `candidates` a phase set or `"method"`;
+`method` the `ComposedProvider`; `basis` = `FlashBasis(molar_masses)` (component amounts, the slice's one basis).
+`EquilibriumResult` adds to D1's fields the solved T, `temperature_row` and `amount_rows` (IFT over the inputs), the
+spec row's residual, the π = 1 iterations and the route. Refusals: C > 1 `flash:multicomponent`/F5-WO2 (the brief);
+zero amounts `flash:zero_flow`/F6-WO4; `fluid_model: single` `fluid_model:single`/F5-WO1; other spec pairs
+`flash_spec:<a>/<b>`/F5-WO1.
+
+**S1-4 DECISION: `MaterialModel` points with `PhasePolicy("method", "equilibrium")`.** Outputs are requested per
+candidate (`VAPOR.<item>`, `LIQUID.<item>`); `open(point_id, inputs)` runs `phase.flash` and fixes the signature
+until the next opening (SL-13's contract drives it); `evaluate` before an opening is a `DomainError`. π = 1 evaluates
+the declared-phase path at the active phase (bitwise equal to a declared point: `test_a_discovered_one_phase_point_
+is_the_declared_one_bitwise`, TP/PH/PS); π = 2 is `fixed_set`'s reduction; an inactive candidate's outputs are +0.0
+with +0.0 rows (Q5.R7). New per-phase output `n` (the phase's amount, mol/s; ∂/∂n_c = 1 at π = 1). Declared points'
+cache key and outputs are unchanged.
+
+**S1-5 DECISION: stability at C = 1.** tm* = ln φ_trial − ln φ_ref (`lnphi_<c>`), reference the first active phase;
+trial set label `scalar-c1` (not a registered `stability_trial_set`); a candidate the method refuses at (T, P)
+(`phase_not_stable` outside the band) is recorded `unanswered`, not a witness (Q5.R5); `near_threshold` at
+|tm_min| ≤ τ_tm = 1e-8; `active_tm_max` is O-2's quantity.
+
+**S1-6 (flagged for review): the derivative check's reading.** Central differences of the fixed-set solve with
+Richardson on h = 1e-3 relative and 2h (at 1e-6 without Richardson the subcooled dT/dP moves T by 4e-8 K against
+~1e-12 K of solve noise: 2.7e-5 relative, a property of the check, not of the IFT). Entries that vanish analytically
+(dT/dn at an intensive spec) are held absolutely: |IFT|·h and |CD|·h ≤ 1e-12 of the value. Measured max relative
+error: superheated 3.4e-12, wet 3.6e-12, subcooled 1.1e-7 (CD noise).
+
+**Measured (acceptance 3).**
+- Risk 2: |ln f_V − ln f_L| at the method's T_σ(P), 20 pressures log-spaced 7.5e4 to 3.0e6 Pa: max **1.40e-14**
+  (at 9.11e4 Pa; min 8.3e-17); below O-2's 1e-10, so no design-lane fact. Table: `pytest -s tests/f5/test_flash_c1.py
+  -k risk_2`.
+- O-2 at E-F5-6's states (feed, in, isen): max |tm*| = **5.66e-15**.
+- E-F5-6 at `isen` against the 50-digit reference: β_V +2.7e-16, β_L −2.7e-16, ĥ −2.45e-10 J/kg, T −1.24e-13 K;
+  `in`: T −1.14e-13 K; feed ĥ +8.9e-11 J/kg.
+- Residual floors at FB-04's states (FB04 O4, review F-9): π = 1 PH at `in` r = 0.0 W (6 iterations), π = 1 PS at the
+  inlet state r = 0.0 W/K (10 iterations, T −1.14e-13 K); π = 2 PS at `isen` r = 2.3e-13 W/K (scaled 6.3e-17); π = 2
+  PH at the outlet r = −2.0e-10 W (scaled −5.7e-16). All far below FB04 §4's 1e-5 J/kg (O4's default stands).
+- Derivative floor at FB-04's states (FB04 O3): against the reference, ∂ĥ/∂P at fixed Ṡ −2.0e-16, ∂ĥ/∂ŝ at fixed P
+  −1.8e-16, dT/dĥ at `in` −4.0e-16 relative; IFT against Richardson differences 3.6e-12 (wet), 3.4e-12
+  (superheated). Below 1e-8, so A8's 1e-6 stands (O3's default).
+
+## F5-S2b (SL-13): the attempt loop of `phase/contract.py` and the C = 1 indicators (2026-11-30)
+
+**S2b-1 DECISION (structure, inert): `MaterialModel.discover`, `.indicators`, `.stability`, and
+`PointEvaluation.amounts`.** `open` is `discover` (the flash) plus fixing the signature; the contract asks the kernel
+with `discover` without moving an opening. `indicators`/`stability` run `phase.indicators`/`phase.stability` at the
+opened point's solved (T, P). `amounts` (an opened point's active phases' totals, signature order; `()` for a declared
+point) feeds the screen's π = 2 disappearance test. No float path changes: tests/f4 and tests/f5 (incl. the bitwise
+`test_a_discovered_one_phase_point_is_the_declared_one_bitwise`) pass unchanged. Rejected: the contract reaching into
+the model's private points (a second owner of the point's method, spec and basis). Revert: the commit's model hunks.
+
+**S2b-2 DECISION: the generic T03/T05b helpers are reused, not re-implemented.** `decide` (precedence, restart gate,
+messages), `WallObserver` (walls, patience, candidates), `check_opening`, `jacobian_pattern`, `Conversion` come from
+`orchestrator/phase_contract.py` unedited. Only the restart selection differs: `WallObserver.choose` reads T05b's
+regime lattice, so `phase/contract.py` subclasses it (`_Wall.choose` -> `select_restart`, v3 adjacency; T03 §4.5's
+rule unchanged: largest-α adjacent candidate, else largest-α). `_Run` is the `PathOps` (lifted = True: closure,
+kernel-disagreement conversions; `blocked` returns None, a phase leaves through the screen's amount test).
+
+**S2b-3 DECISION (flagged for review): the K03 core's view of a v3 signature.** `solve_newton` and `SolveEvent` take
+`AttemptSignature` = `((key, PhaseSignature), ...)` and serialize `[[key, value], ...]`; the contract passes
+`(f"{coordinate}:{subject}", rendering)` per entry (`core_signature`, a `cast`: the rendering is not a
+`PhaseSignature` literal). Injective because coordinate ids hold no `:`. The contract's own records keep ADR 0064 D3's
+3-tuples (`AttemptRecord.signature`). Rejected: 3-tuples in the core (breaks `SolveEvent`'s serialization); widening
+`PhaseSignature` (a frozen record type, SL-14's certificate is where the v3 rendering gets its schema).
+
+**S2b-4 DECISION: the plan order and `zero_flow_form`.** The compiled problem gives the signature's
+(coordinate, subject) list in plan order (`CompiledProblem.coordinates`) and `zero_flow_form(instance, x)` (F6-S1's
+dormancy test, not on wp/F5); the contract evaluates it at the initializer's opening and refuses `present`
+`construct_unavailable(zero_flow_form:present, F6-WO4)`. Adjacency: phase_set's step is the L1 distance of its count
+chains per (family, qualifier) (target architecture §2.2.3's product lattice; {V}-{L} is 2, ADR 0005 D2), zero_flow_form's
+absent<->present is 1.
+
+**S2b-5 DECISION: the screen at C = 1.** A trial (not the opening state, ADR 0005 D3) is flagged per point when the
+method refuses the frozen set's evaluation (Q5.R5's admissibility decision: outside the legacy band a metastable
+phase is `phase_not_stable`), when some ι < 0 (`phase/indicators.py`: ι = ln φ_absent − ln φ_active, the closure's
+tm* by the same evaluation and subtraction, so screen and closure agree to the bit), or at π = 2 when a phase amount
+is negative. A flagged point asks `discover`; a changed set rejects the trial `phase_update_required` (its values
+are NaN, never read by `newton._rejection`). Closure: `stability` witness or a negative amount -> restart in the
+kernel's set (`closure_projection`). Opening checks (ADR 0005 D6) at a restart: the kernel at the restart state must
+reproduce each changed point's set (`active_set`); identity/step/segment are one compiled problem's.
+
+**S2b-6 Mutation reading (flagged for review).** "Adjacency disabled" as `adjacent` -> False is **inert** on this toy
+(measured: identical attempt records), because T03 §4.5 falls back to the largest-α candidate and, along one isentrope
+of a pure fluid, a rejected trial of a {VAPOR} attempt never reports {LIQUID}: every candidate is one step away. The
+acceptance's mutation is therefore taken as the adjacent reopen removed (`select_restart` -> None): the toy ends
+`PHASE_UPDATE_REQUIRED` after one attempt (not converged). Both are tests. A falsifier where adjacency decides needs a
+non-adjacent largest-α candidate (two points, or C > 1); none is constructible with one PS point at C = 1.
+
+**S2b-7 Registry (I8).** `phase_set` `declared` -> `implemented` (`PHASE_STATUS`). Measured: `registry_sha256` does
+**not** move (`b0a1c9c62a7aa673a698f77d42e8c6429670186dfc8b7f3ab14add910b3aa4da` before and after; status is an
+unhashed evidence field), contrary to the brief's expectation. `tables.sha256` row `phase` moves
+`674469276240bf1af8e8cc8ef1877ce258318be1cc21445c07c00defe9e0ff46` ->
+`c06d442b05e5984284d36560f92e99a7e6d2835b5d34a8aa82ea51cb7fabf4e2`; regenerated by `scripts/registry_builtin.py
+--write`, `--check` clean (62 descriptors, 6 tables).
+
+**S2b acceptance (measured at e4f3db5d..053d4952).** Toy (FB-04 isentrope, P_in -> P_out): attempt 0 {VAPOR} 2
+iterations, `PHASE_UPDATE_REQUIRED`, restart `phase_update(phase_wall(patience, phase_set:isen:VAPOR->VAPOR+LIQUID))`;
+attempt 1 {VAPOR+LIQUID} from the α = 1 trial, 1 iteration, CONVERGED; T and β within 3e-9 K and 1e-10 of the 50-digit
+reference; pattern nnz 7 -> 10 (sha a85ee1f8... -> 6e0e23e6...), no Jacobian entry outside its attempt's pattern;
+flags {refused: 2}. Band run (P* − 0.004 Pa): flags {indicator: 2}, same two attempts. Indicator vs (Δh − TΔs)/RT
+at 4 pressures x 4 offsets: |diff| ≤ 1e-13 (max ~5e-15), equal bitwise to the closure's tm*. F0 PASS 9/9; tests/f4, f5,
+F1, surface digest, chain, x06: 286 passed; surface suites 2395 passed, 28 skipped; ruff, format, mypy (468 files) clean.
+
+## F5-S3 (SL-14): the certificate's `phase_report` and the C = 1 phase check (2026-11-30)
+
+**S3-1 DECISION: `PhaseReport`'s shape (`verify/phase_report.py`).** `PhaseReport(points)`, per point
+`PointPhaseReport(point_id, signature, labels, relabels, phase_stability)`; `signature` is the active set's renderings
+joined by `+` (ADR 0062 D6's set rendering) and must equal `labels` so joined; `phase_stability` is D7's object
+verbatim, `result` in {`stable`, `witness`, `unsupported`} (witness given iff `witness`; `unsupported` only with D7's
+four reasons), `witness` = `{W, tm, trial}`. Non-finite floats refused. Rejected: the v3 3-tuple rendering per entry
+(S2b-3's `(coordinate, subject, rendering)`): the report is per point, so the coordinate is the point. Revert: db24f4bd.
+
+**S3-2 DECISION: R0 of a present report.** `run/identity.py` `_certificate_r0` adds `phase_report` only when the
+document has one: per point its id, signature, labels, relabels and the stability words and flag (`result`,
+`claim_level`, `trial_set`, `reason`, `near_threshold`, the witness's `trial`); no float (`tm_min`, `W`, `tm` are
+adaptive values, blueprint §8.3). Written on the document in `identity.py` (no import of `verify/`, as the module's
+other projections). Rejected: hashing the whole report (floats into R0). Revert: db24f4bd's identity hunk.
+
+**S3-3 DECISION: the schema.** `solution-certificate.schema.json` gains an optional `phase_report` (not in
+`required`, type object: absent, never null), file written `json.dumps(indent=2, ensure_ascii=True)` as before. No
+served digest moved (surface suites below); the certificate schema is not served (study.schema.json refs only
+`#/properties/root_fingerprint`).
+
+**S3-4 DECISION (flagged for review): what `phase_check` judges, and its inputs.** `phase_check(method, PhasePoint,
+PointPhaseReport, context)` on a fresh composition, imports nothing of `phase/`, `material.point_eval` or
+`material.model` (AST and transitive `sys.modules` test). Six results, category `phase_admissibility`: `signature`,
+`amounts` (≥ 0), `balance` (Σ n_p − n within `KIND_TOLERANCE["molar_flow"]`, D-S6 (3)'s), `equilibrium` (π = 2:
+|ln φ_V − ln φ_L| ≤ 1e-10, O-2), `spec`, `stability` (claim must be `exact`; tm* of every answered inactive
+candidate ≥ 0; a stated or found witness fails; `unsupported` passes through and caps UNVERIFIED). The `spec` row
+(D1's equilibrium residuals include it) is added because at C = 1 a β shift with Σ n_p kept leaves ln f, the balance
+and the signs unchanged: without it "a mutated β fails" is not true. Its tolerance is the caller's (`PhasePoint.
+spec_tolerance`, no default; missing -> `unsupported`): SL-17 must state the run's (proposal: τ_E of D-S6 (4) on Ḣ,
+and τ_E/T on Ṡ). The test uses FB04 §4's 1e-5 J/kg as a flow (ṁ·1e-5 W; /T for PS). Alternative: drop `spec` and
+leave a balance-preserving β shift to D-S6 (2)'s bitwise re-evaluation. Revert: 6801c3b8's spec branch.
+
+**S3 acceptance (measured at 6801c3b8).**
+- E-F5-6 on a fresh composition: `isen` {VAPOR+LIQUID} all six pass, equilibrium −5.66e-15, spec residual 0.0 W/K,
+  balance 0.0; `in` (PH) and `feed` (TP) {VAPOR} pass (LIQUID refused at (T, P): no tm*). Band: at Tsat(P_out)(1 ± 1e-9)
+  LIQUID's tm* = +1.3526e-8 (pass) and −1.3526e-8 (fail, witness LIQUID). Mutations: amount ×(1 + 1e-6) fails balance
+  and spec; a negative amount with the balance kept fails amounts; β + 1e-6 with Σ n_p kept fails spec only (residual
+  −1.12e-2 W/K against 4.94e-8 W/K); swapped labels fail signature; claim `local` and a stated witness fail stability.
+- Byte identity: F0 cases `g8/SYN-001-A02-355` and `k05/SYN-001-nominal` solved at 0f9b20ec and with the change:
+  `solution-certificate.json` SHA-256 `be24dc4e5160030b…` and `3cb9083f67870254…` both times; R0 `91fa1413…`,
+  `68e18bd1…` = F0's registered M3. `test_an_f0_certificate_and_its_r0_are_unchanged` asserts M3 and M5 against
+  `benchmarks/f0/corpus.json`.
+- N4: no `asdict`/`astuple` call in `src/` touches a certificate (the two in `adapters/experiments/` do not); a planted
+  call is caught.
+- Gates at 6801c3b8: F0 PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105,
+  M9 42/42); tests/f4, tests/f5, `tests/test_t07_*.py`, `tests/test_t08_w2_*.py` (surface digest included),
+  `tests/test_m07a_surface_chain.py` and the certificate-schema tests (k04, t04 schemas, rrc_continuation,
+  t07_w1f_followup): 2639 passed, 28 skipped; ruff, ruff format --check, mypy (470 files) clean. No registry,
+  catalogue or served-digest move (I8: nothing to register).
+
+## F5-FR1 (fix round after the slice review SL-16, `docs/reviews/F5-slice-review.md`; 2026-11-30)
+
+F5's per-work-order test set from here on: `tests/f5`, `tests/test_t05b_literal.py`, `tests/test_s19_w5_gate.py`,
+the surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`) and F0.
+
+- **F-2** (on wp/F4 as F4-FR2, c4b42cb6, merged here 769bfbd9): wp/F4's head 9a112f6a failed
+  `test_s2_the_real_chain_passes_a_comment_edited_tier_3_step` too ("held None" for every `methods:` row).
+  `w5_identity.measure_facts` now holds `METHODS_TABLE`; the merge conflict with F5-S2a's `PHASE_TABLE` hold was
+  resolved by keeping both (methods, then phase). `tests/test_s19_w5_gate.py` 63 passed on both branches;
+  `registry_builtin.py --check` clean on both without a write (wp/F5: 62 descriptors, registry_sha256 b0a1c9c6...).
+- **F-1 (Ruling 1):** `test_b06_no_registered_policy_names_v2`'s exemption is the table `F5_EXEMPT_TESTS`
+  (path, pinned keyword count, reason): `tests/f5/test_dispatch.py` 3, `tests/f5/test_contract_v2.py` 2.
+  `tests/test_t05b_literal.py` 13 passed (was 1 failed).
+- **F-3 (Ruling 3; ADR 0064 Amendment 1, D3 clause, 9c7efd50):** `numerics/solve_record.AttemptSignature` is
+  `tuple[tuple[str, str], ...]` (was `PhaseSignature` values; `PhaseSignature` itself unchanged); `core_signature`
+  drops its `cast`. `solve-event.schema.json`'s signature item is `anyOf` the legacy pair `[string, regime enum]` and
+  the v3 pair `[^[a-z][a-z0-9_]*:.+$, non-empty string]`. **DECISION F5-FR1-1:** the v3 rendering is any non-empty
+  string (the renderings are `render_phase_set`'s and `absent`/`present`; a closed list would need every coordinate's
+  vocabulary in the schema). Alternative: enumerate. Reversible by: the schema item alone. Measured: the toy's 13
+  events, 13 invalid under the old schema, 0 under the new (`test_the_toys_solve_events_validate_against_the_schema`,
+  with two negative controls). **No served-digest move:** `tests/test_t08_w2_surface_digest.py` and the chain suite
+  62 passed unchanged; `msg_catalogue.py check` PASS (476 entries); schema consumers (k03, t04, m06, t06-f4, t02, msg
+  suites) 494 passed, 3 xfailed; F0 PASS (nine checks); `registry_builtin --check` clean.
+- **F-4:** `test_restart_selection_by_adjacency_decides_the_candidate`: candidates {L} at α 1, {V+L} at α 0.5, frozen
+  {V}; {V+L} chosen. With `contract.adjacent` patched to `False` it picks {L} and fails (measured).
+- **F-5:** `verify.phase_report.REASONS` is `phase_stability.reason`'s closed vocabulary per result (`stable`:
+  `stable`, `no_inactive_candidate_answered`; `witness`: `witness`; `unsupported`: D7's four), checked in
+  `PhaseStabilityEntry.__post_init__`, so R0 (which carries `reason`) holds no number. `phase/stability.py` writes
+  those words (was "no inactive candidate answered" and "witness <rendering>"; the trial phase stays in `witness`).
+  The verifier's own check reasons (`verify/phase_check.py`) are not phase-report fields and are unchanged.
+  `test_a_mutated_report_fails`'s witnessed mutation now also sets `reason="witness"` (else it is refused at
+  construction). Test: `test_the_reason_is_a_closed_word_so_r0_holds_no_number` (a float-carrying reason refused).
+- **F-6:** `verify/phase_check.py`: an active phase refused with the phase rule's `phase_not_stable`
+  (`PHASE_RULE_REFUSAL`, the message prefix `thermo/iapws95.py` and `thermo/coolprop_heos.py` write) fails
+  `stability`; `equilibrium` and `spec` stay `unsupported` (they need that phase's answer); any other refusal leaves
+  all three `unsupported`. Test `test_an_active_phase_the_phase_rule_refuses_fails_stability`: {VAPOR} at
+  Tsat(P_out) − 10 K grades FAILED; the same point under a `not_converged` refusal grades UNVERIFIED; the test fails
+  on the old code (measured).
+- **Ruling 5:** the review's D7 clause for the spec row is in ADR 0064 Amendment 1 (dc46926d).
+- **Notes, acknowledged (no change in this round):** F-7 (Q4.R3 slot order not checked by `phase_check`), F-8
+  (`fixed_set.py` reads `Tsat` from `active[0]`; pass `discover`'s T_σ), F-9 (π = 2 rows for absent components;
+  F5-WO2), F-10 (`StatePointRefusedError` propagates from an opening; SL-17's route maps both), F-11 (c_14, c_15
+  consistent; F4's manifest to say its schema member ships with `wp/F5`).
+- **Acceptance (F5-FR1, after the last change fa260bae + dc46926d):** F0 PASS on wp/F5 (M1 50/50, M2 to M5 61/61, M6
+  85/85, M7 52/52, M8 105/105, M9 42/42) and on wp/F4 at c4b42cb6 (same counts); `registry_builtin --check` clean
+  (62 descriptors, 6 tables; no write needed, no registry move); `msg_catalogue.py check` PASS (476 entries); E-F5-1
+  61 cases (45 v2, 16 v1), 1159 events, 84 attempts, 0 differ; `tests/f4`, `tests/f5`, `tests/test_t05b_literal.py`,
+  `tests/test_s19_w5_gate.py`, `tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`:
+  2665 passed, 28 skipped, 0 failed (31 min); ruff (1424 files), ruff format --check, mypy (470 files) clean. No
+  served-digest move, no legacy byte changed.
