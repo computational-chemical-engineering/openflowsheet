@@ -29,8 +29,16 @@ one call of the face and returns, per state, a frozen-protocol `PropertyResult` 
 native, with ∂/∂T, ∂/∂P and ∂/∂n_c at fixed T, P and the other amounts), so `MaterialModel`
 applies the convention and the implicit-function theorem by `material.point_eval`'s functions,
 the delegating methods' float path. A FLUID state with more than one real root is refused
-(`root_ambiguous`): choosing among roots is F5's (Q5.A10; DECISION F4-WO5b-2).
-`evaluate_phase` is that path at one state; `flash` is unsupported (F5).
+(`root_ambiguous`): choosing among roots is F5's (Q5.A10; DECISION F4-WO5b-2); `evaluate_root`
+answers at a named root (the phase service's held root, F5-W2a2). `evaluate_phase` is the
+one-root path at one state.
+
+**Flash** (F5-W2a2): a native method's flash is the phase service's, `phase.flash.flash` on
+`phase.multiphase.flash_face` (ADR 0064 D1). The frozen protocol's two-phase `FlashResult`
+(VAPOR/LIQUID) does not carry a FLUID chain and the capabilities declare no `flashes`, so
+`flash` answers `unsupported` naming the service (DECISION F5-W2a2-1). `keys` are Q4.R3's
+composition keys: the component whose record's InChIKey is water's first, then substream order
+(F5-W2a-6).
 """
 
 from __future__ import annotations
@@ -56,6 +64,8 @@ from openflowsheet.methods.compose import (
 from openflowsheet.methods.convention import ConventionRefusedError, shifts
 from openflowsheet.methods.cubic_pr import CubicPR, NativeMethod
 from openflowsheet.methods.description import MethodDescription, PhaseModel
+from openflowsheet.methods.legacy_adapters.iapws95 import WATER_INCHIKEY
+from openflowsheet.methods.phase_model import PhaseModelValues
 from openflowsheet.methods.vocabulary import VERSION
 from openflowsheet.registry.selfhash import implementation_sha256
 from openflowsheet.registry.tokens import Coded
@@ -72,6 +82,7 @@ if TYPE_CHECKING:
     from openflowsheet.registry.descriptor import Registered
 
 __all__ = [
+    "ENTRIES_READ",
     "PR_KIJ",
     "SERVED",
     "NativeProvider",
@@ -84,6 +95,15 @@ type Array = NDArray[np.float64]
 
 #: The frozen-protocol properties a native composition serves (molar, native datum).
 SERVED: Final = ("h", "s", "v")
+#: The component-record entries a native composition reads at a state (ADR 0067 D6's F4 hook;
+#: `cubic_pr.parameters_from_records`' inputs; identity, `molar_mass` and formation are
+#: composition-time reads, DECISION F4-WO4a-4; DECISION F5-W2a2-5).
+ENTRIES_READ: Final = (
+    "critical_temperature",
+    "critical_pressure",
+    "acentric_factor",
+    "ideal_gas_cp",
+)
 #: The parameter-set property of `cubic.pr-v1`'s k_ij (ADR 0061 D4's namespaced form; the legacy
 #: importer writes it as `records.importers.legacy.PR_KIJ`, DECISION F4-WO5c-2).
 PR_KIJ: Final = "cubic.pr_kij"
@@ -94,11 +114,22 @@ class NativeProvider:
     the vectorised `evaluate_points` (module docstring)."""
 
     def __init__(
-        self, face: CubicPR, capabilities: PropertyCapabilities, description: MethodDescription
+        self,
+        face: CubicPR,
+        capabilities: PropertyCapabilities,
+        description: MethodDescription,
+        water: str | None = None,
     ) -> None:
         self.face = face
         self._capabilities = capabilities
         self._description = description
+        components = capabilities.components
+        first = [components.index(water)] if water in components else []
+        #: Q4.R3's composition keys as component indices (module docstring).
+        self.keys: tuple[int, ...] = (
+            *first,
+            *(i for i in range(len(components)) if i not in first),
+        )
 
     def describe(self) -> PropertyCapabilities:
         return self._capabilities
@@ -117,7 +148,6 @@ class NativeProvider:
         """N states at `phase` in one face call: a result with T, P and n derivatives of
         `items` (of `SERVED`) per state, or its refusal message."""
         values = self.face.evaluate(phase, temperature, pressure, n)
-        components = self._capabilities.components
         count = values.present.sum(axis=0)
         found: list[PropertyResult | str] = []
         for k in range(len(temperature)):
@@ -128,25 +158,51 @@ class NativeProvider:
                 )
                 continue
             root = int(np.argmax(values.present[:, k]))
-            out: dict[str, float] = {}
-            derivatives: dict[str, dict[str, float]] = {}
-            for item in items:
-                field = getattr(values, item)
-                out[item] = float(field.value[root, k])
-                row = {"T": float(field.d_t[root, k]), "P": float(field.d_p[root, k])}
-                row |= {f"n_{c}": float(field.d_n[root, k, j]) for j, c in enumerate(components)}
-                derivatives[item] = row
-            found.append(
-                PropertyResult(
-                    status="ok",
-                    phase_signature=None,
-                    values=out,
-                    derivatives=derivatives,
-                    provider_id=self._capabilities.provider_id,
-                    reference_convention=self._capabilities.reference_convention,
-                )
-            )
+            found.append(self._result(values, root, k, items))
         return found
+
+    def evaluate_root(
+        self,
+        phase: str,
+        temperature: float,
+        pressure: float,
+        n: Sequence[float],
+        items: Sequence[str],
+        root: int,
+    ) -> PropertyResult | str:
+        """One state at `phase` on its root `root` (the phase service's held root): the result
+        `evaluate_points` gives at a one-root state, or a refusal message when the root is
+        absent."""
+        values = self.face.evaluate(
+            phase, np.array([temperature]), np.array([pressure]), np.array([n], dtype=float)
+        )
+        if not bool(values.present[root, 0]):
+            return (
+                f"root_absent: {self._capabilities.provider_id} has no root {root} at "
+                f"T={temperature!r}, P={pressure!r}"
+            )
+        return self._result(values, root, 0, items)
+
+    def _result(
+        self, values: PhaseModelValues, root: int, k: int, items: Sequence[str]
+    ) -> PropertyResult:
+        components = self._capabilities.components
+        out: dict[str, float] = {}
+        derivatives: dict[str, dict[str, float]] = {}
+        for item in items:
+            field = getattr(values, item)
+            out[item] = float(field.value[root, k])
+            row = {"T": float(field.d_t[root, k]), "P": float(field.d_p[root, k])}
+            row |= {f"n_{c}": float(field.d_n[root, k, j]) for j, c in enumerate(components)}
+            derivatives[item] = row
+        return PropertyResult(
+            status="ok",
+            phase_signature=None,
+            values=out,
+            derivatives=derivatives,
+            provider_id=self._capabilities.provider_id,
+            reference_convention=self._capabilities.reference_convention,
+        )
 
     def evaluate_phase(
         self, request: PropertyRequest, context: EvaluationContext
@@ -167,8 +223,21 @@ class NativeProvider:
         return self._unsupported(found) if isinstance(found, str) else found
 
     def flash(self, request: FlashRequest, context: EvaluationContext) -> FlashResult:
-        """No flash: a native method's phase logic is F5's (ADR 0064)."""
-        raise NotImplementedError(f"{self._capabilities.provider_id}: flash is F5's (ADR 0064)")
+        """`unsupported`: a native method's flash is `phase.flash.flash` (module docstring)."""
+        del request, context
+        return FlashResult(
+            status="unsupported",
+            phase_signature=None,
+            vapor_fraction=None,
+            vapor=None,
+            liquid=None,
+            provider_id=self._capabilities.provider_id,
+            reference_convention=self._capabilities.reference_convention,
+            message=(
+                f"{self._capabilities.provider_id}: the flash of a native method is the phase "
+                "service's (phase.flash, ADR 0064 D1); the two-phase protocol does not carry it"
+            ),
+        )
 
     def _unsupported(self, message: str) -> PropertyResult:
         return PropertyResult(
@@ -276,7 +345,15 @@ def compose_native(
         entropy_refused=constants.entropy_refused,
         anchors=constants.native,
     )
-    return NativeProvider(factory.build(parameters), capabilities, description)
+    water = next(
+        (
+            ident
+            for ident, record in records
+            if record.get("identifiers", {}).get("inchikey") == WATER_INCHIKEY
+        ),
+        None,
+    )
+    return NativeProvider(factory.build(parameters), capabilities, description, water)
 
 
 def _kij(lock: DataLock, substream: str) -> dict[tuple[str, str], float]:

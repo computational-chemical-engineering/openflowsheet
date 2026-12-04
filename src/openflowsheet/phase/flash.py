@@ -1,9 +1,20 @@
-"""The unrestricted flash at C = 1 (ADR 0064 D1, D4; LINE07-slice D-S3).
+"""The unrestricted flash (ADR 0064 D1, D4; LINE07-slice D-S3; F5-W2a2).
 
 `flash(inputs, spec, candidates, method, basis)` answers one state point: its active phase set
-(the signature), the equilibrium at that set, and the stability report. It admits exactly one
-component with z > 0; more are refused `construct_unavailable(flash:multicomponent, F5-WO2)`,
-zero amounts `construct_unavailable(flash:zero_flow, F6-WO4)`.
+(the signature), the equilibrium at that set, and the stability report. Zero amounts are refused
+`construct_unavailable(flash:zero_flow, F6-WO4)`.
+
+**A native method** (`methods.native.NativeProvider`, its phase models on a face) flashes at any
+C by `phase.multiphase.flash_face` (`native_flash`; TP, PH, PS): the spec value goes to the
+face's native datum by the convention constants, Y = target − Σ_c z_c Δ_c (ADR 0063 D4); the
+result carries every active slot, the tangent-plane report, the face's records, and
+dT/d(inputs) and d n_p/d(inputs) by the implicit-function theorem on the converged augmented
+Jacobian (`multiphase.implicit_rows`). It takes the method's candidates whole: a narrower list
+is refused `construct_unavailable(flash_candidates:subset, F5-W2b)` (DECISION F5-W2a2-2).
+
+**A delegating method** answers TP evaluations through the frozen protocol and admits exactly
+one component with z > 0 (below); more are refused `construct_unavailable(flash:multicomponent,
+F5-WO2)`: it has no phase-model face for `flash_face` (DECISION F5-W2a2-2).
 
 **TP** is the method's own TP flash (D3, Q5.R5: at C = 1 the TP flash is the provider's phase
 rule); its refusal (inside the legacy guard's band the split of a pure fluid at fixed T and P is
@@ -27,17 +38,21 @@ Then `phase.fixed_set` solves the set and `phase.stability` tests it.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Literal
+
+import numpy as np
 
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
 from openflowsheet.material.point_eval import evaluate_state, extensive, spec_target
 from openflowsheet.material.state import EvaluationState
+from openflowsheet.methods.native import NativeProvider
 from openflowsheet.phase.fixed_set import solve_fixed_set
 from openflowsheet.phase.labels import candidates_of, label
+from openflowsheet.phase.multiphase import FaceFlash, Slot, flash_face, implicit_rows, next_slot
 from openflowsheet.phase.order import canonical
-from openflowsheet.phase.stability import stability
+from openflowsheet.phase.stability import TangentPlaneReport, stability
 from openflowsheet.phase.types import (
     EquilibriumResult,
     FlashBasis,
@@ -45,6 +60,7 @@ from openflowsheet.phase.types import (
     FlashRefusedError,
     PhaseOutlet,
     Spec,
+    StabilityReport,
     spec_form,
 )
 from openflowsheet.registry.tokens import Coded
@@ -53,7 +69,7 @@ from openflowsheet.thermo import FlashRequest
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider
 
-__all__ = ["discover", "flash"]
+__all__ = ["discover", "flash", "native_flash", "native_report", "native_target"]
 
 
 def _refusal(construct: str, foundation: str) -> FlashRefusedError:
@@ -104,10 +120,13 @@ def flash(
     support = [c for c, amount in zip(components, n, strict=True) if amount > 0.0]
     if any(not (math.isfinite(amount) and amount >= 0.0) for amount in n):
         raise FlashError(f"amounts {n} are not finite and non-negative")
-    if len(support) > 1:
-        raise _refusal("flash:multicomponent", "F5-WO2")
     if not support:
         raise _refusal("flash:zero_flow", "F6-WO4")
+    if isinstance(method, NativeProvider):
+        result, _ = native_flash(values, spec, candidates, method, basis)
+        return result
+    if len(support) > 1:
+        raise _refusal("flash:multicomponent", "F5-WO2")
     context = context or EvaluationContext(capabilities.provider_id, capabilities.data_sha256)
     allowed = candidates_of(method)
     chosen = allowed if candidates == "method" else canonical(candidates)
@@ -141,6 +160,140 @@ def flash(
         solution.iterations,
         route,
     )
+
+
+def native_flash(
+    inputs: Sequence[float],
+    spec: Spec,
+    candidates: Sequence[PhaseId] | Literal["method"],
+    method: NativeProvider,
+    basis: FlashBasis,
+    *,
+    point: str = "point",
+) -> tuple[EquilibriumResult, FaceFlash]:
+    """A native method's flash (module docstring) and the face's answer it was read from.
+    Raises `FlashRefusedError` or `FlashError` as `flash`."""
+    form = spec_form(spec)
+    names = "/".join(name for name, _ in spec)
+    if form is None:
+        raise _refusal(f"flash_spec:{names}", "F5-WO1")
+    components = method.describe().components
+    count = len(components)
+    values = tuple(float(x) for x in inputs)
+    if len(values) != count + 2 or len(basis.molar_masses) != count:
+        raise ValueError(f"{len(values)} inputs for {components} and {names}")
+    n = values[:count]
+    if any(not (math.isfinite(amount) and amount >= 0.0) for amount in n):
+        raise FlashError(f"amounts {n} are not finite and non-negative")
+    if not any(amount > 0.0 for amount in n):
+        raise _refusal("flash:zero_flow", "F6-WO4")
+    allowed = candidates_of(method)
+    if candidates != "method" and canonical(candidates) != allowed:
+        raise _refusal("flash_candidates:subset", "F5-W2b")
+    by_name = dict(zip((name for name, _ in spec), values[count:], strict=True))
+    pressure = by_name["P"]
+    z = np.asarray(n, dtype=float)
+    if form == "TP":
+        value, target, d_target = by_name["T"], 0.0, None
+    else:
+        name = "h" if form == "PH" else "s"
+        value = by_name[name]
+        target, d_target = native_target(method, name, dict(spec)[name], value, n, basis)
+    found = flash_face(
+        method.face, n, form, pressure, value if form == "TP" else target, basis.molar_masses,
+        t_box=method.describe().domain["T"], keys=method.keys, point=point,
+    )  # fmt: skip
+    rows = implicit_rows(
+        method.face, found.slots, z, pressure, found.temperature, form, target, d_target
+    )
+    order = [*range(count), *(count if name != "P" else count + 1 for name, _ in spec)]
+    masses = np.asarray(basis.molar_masses, dtype=float)
+    outlets = []
+    for slot, v, character in zip(found.slots, found.v, found.characters, strict=True):
+        x = np.asarray(slot.n) / sum(slot.n)
+        outlets.append(
+            PhaseOutlet(
+                slot.phase, slot.n, found.temperature, pressure, v / float(x @ masses), character
+            )  # fmt: skip
+        )
+    route: Literal["tp_flash", "one_phase", "saturation", "fixed_set"] = (
+        "tp_flash"
+        if form == "TP"
+        else "saturation"
+        if len(found.slots) == int(np.count_nonzero(z > 0.0)) + 1
+        else "one_phase"
+        if len(found.slots) == 1
+        else "fixed_set"
+    )
+    result = EquilibriumResult(
+        tuple(outlets),
+        found.signature,
+        native_report(found.stability, found.slots, found.residual),
+        found.records,
+        found.temperature,
+        tuple(float(rows.temperature[j]) for j in order),
+        tuple(
+            tuple(float(rows.amounts[p, :, j].sum()) for j in order)
+            for p in range(len(found.slots))
+        ),
+        rows.residual,
+        found.iterations,
+        route,
+    )
+    return result, found
+
+
+def native_report(
+    report: TangentPlaneReport, slots: Sequence[Slot], residual: float
+) -> StabilityReport:
+    """The tangent-plane report as the service's `StabilityReport` (the closure's and the
+    phase report's reader): the witness as the id of the slot it would add (the next ordinal of
+    its model), `active_tm_max` the set's ln-fugacity residual, the claim its level."""
+    witness = None
+    if report.witness is not None:
+        witness = next_slot(slots, report.witness.model)
+    return StabilityReport(
+        report.tm_min,
+        witness,
+        residual,
+        report.trial_set,
+        report.claim_level or report.result,
+        report.near_threshold,
+        report.reason,
+    )
+
+
+def native_target(
+    method: NativeProvider,
+    name: str,
+    kind: str,
+    value: float,
+    n: tuple[float, ...],
+    basis: FlashBasis,
+) -> tuple[float, tuple[np.ndarray, float]]:
+    """Y = target − Σ_c n_c Δ_c on the face's native datum and (∂Y/∂n, ∂Y/∂value)."""
+    mass = 0.0
+    for amount, molar_mass in zip(n, basis.molar_masses, strict=True):
+        mass += molar_mass * amount
+    target, d_n = spec_target(kind, value, n, basis.molar_masses, mass)
+    if kind in ("specific_enthalpy", "specific_entropy"):
+        d_value = mass
+    elif kind in ("molar_enthalpy", "molar_entropy"):
+        d_value = 0.0
+        for amount in n:
+            d_value += amount
+    else:
+        d_value = 1.0
+    description = method.describe_method()
+    deltas: Mapping[str, float] = description.shifts if name == "h" else description.entropy_shifts
+    components = method.describe().components
+    shift = 0.0
+    for amount, component in zip(n, components, strict=True):
+        shift += amount * deltas.get(component, 0.0)
+    partials = np.array(
+        [d - deltas.get(c, 0.0) for d, c in zip(d_n, components, strict=True)], dtype=float
+    )
+    return target - shift, (partials, d_value)
 
 
 def discover(

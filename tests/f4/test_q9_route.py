@@ -2,12 +2,12 @@
 from a public run, and ADR 0063's Q9.A4 and Q9.A7 in their real-run form (line note 2026-11-30,
 `docs/adr/0063-F4-property-methods.md:213-221`) written on that route.
 
-A C = 1 run on `cubic.pr-v1` (FB-04's flowsheet on X08's W, project-imported) composes, then
-meets `construct_unavailable(fluid_model:single, F5-WO1)` at its first point: a v2-compiled run
-opens each point with the method's candidates and `phase.labels.candidates_of` admits no single
-fluid model (`phase/labels.py:36-45`). F5-W2a lifts it. Until that merge each Q9 test asserts
-that exact refusal and then xfails; after it the refusal is gone and the test runs its pass
-condition as written (no skip hides one; F4_DECISIONS F4-WO5c)."""
+A C = 1 run on `cubic.pr-v1` (FB-04's flowsheet on X08's W, project-imported) composes and
+runs: F5-W2a admitted the single fluid model's candidates (`phase/labels.py`) and F5-W2a2 wired
+the native method's flash to the phase service (`phase.flash.native_flash`, `flash_face`), so
+each point opens on the FLUID chain. Until that work each Q9 test asserted the refusal
+`construct_unavailable(fluid_model:single, F5-WO1)` and xfailed; the refusal is gone and every
+test runs its pass condition as written (no skip hides one; F4_DECISIONS F4-WO5c)."""
 
 from __future__ import annotations
 
@@ -117,8 +117,8 @@ def test_the_v2_route_composes_cubic_through_compose_method(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The run composes `cubic.pr-v1` by `compose_method` (before F4-WO5c it called `compose`,
-    which raises `TypeError` on a native factory) and then meets today's refusal at the compiler,
-    `construct_unavailable(fluid_model:single, F5-WO1)`."""
+    which raises `TypeError` on a native factory) and converges (F5-W2a2: before it the run met
+    `construct_unavailable(fluid_model:single, F5-WO1)` at the compiler)."""
     import openflowsheet.application.v2_compiled_run as route  # noqa: PLC0415
 
     composed: list[str] = []
@@ -130,10 +130,10 @@ def test_the_v2_route_composes_cubic_through_compose_method(
 
     monkeypatch.setattr(route, "compose_method", spy)
     stack, (sha,) = project(x08_w())
-    with pytest.raises(CompileRefusedError) as refused:
-        run_v2_compiled(revision(sha), stack, F6_COMPILED_V1)
-    assert composed == ["NativeProvider"]
-    assert refused.value.refusals == (TODAY,)
+    with gate.pinned_threads():
+        found = run_v2_compiled(revision(sha), stack, F6_COMPILED_V1)
+    assert composed and set(composed) == {"NativeProvider"}  # the solver's and the verifier's
+    assert found.result.converged
 
 
 # -- Q9.A4 and Q9.A7, real-run form -----------------------------------------------------------
@@ -154,12 +154,18 @@ def test_q9_a4_origin_moves_only_the_validation_class(tmp_path: Path) -> None:
         assert (first, second) == (TODAY, TODAY)
         pytest.xfail(f"Q9.A4 {CLOSES}")
     assert bundle_v2.verify_bundle(first).ok and bundle_v2.verify_bundle(second).ok
-    moved = [
-        (a["component"], a["entry"], a["origin"], b["origin"])
-        for a, b in zip(_validation(first), _validation(second), strict=True)
-        if a != b
-    ]
-    assert moved == [("W", "critical_temperature", ["measured"], ["synthetic"])]
+    # the edited record is another record, so every row of W names its own record_sha256; the
+    # validation class (every other member) differs in exactly that entry's origin (F5-W2a2-6)
+    moved = []
+    for a, b in zip(_validation(first), _validation(second), strict=True):
+        assert (a["component"], a["entry"]) == (b["component"], b["entry"])
+        assert (a["record_sha256"] != b["record_sha256"]) == (a["component"] == "W")
+        members = sorted(
+            k for k in a.keys() | b.keys() if k != "record_sha256" and a.get(k) != b.get(k)
+        )
+        if members:
+            moved.append((a["component"], a["entry"], members, a["origin"], b["origin"]))
+    assert moved == [("W", "critical_temperature", ["origin"], ["measured"], ["synthetic"])]
     state = "solution-state.json"
     floats = [_floats(read_artifact(run, state)) for run in (first, second)]
     assert [(p, f.hex()) for p, f in floats[0]] == [(p, f.hex()) for p, f in floats[1]]

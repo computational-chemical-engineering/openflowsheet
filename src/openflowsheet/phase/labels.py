@@ -32,10 +32,16 @@ FLUID_FAMILIES: Final = (*SPLIT_FAMILIES, "FLUID")
 
 
 def label(phase: str) -> PhaseId:
-    """The id of the phase model `phase` (`VAPOR`, `LIQUID` or `FLUID`), the first slot."""
-    if phase not in FLUID_FAMILIES:
+    """The id of the phase model `phase` (`VAPOR`, `LIQUID` or `FLUID`), the first slot, or of
+    a further slot of its chain rendered `<family>.<k>` (`FLUID.2`, F5-W2a2: an opened native
+    point's signature holds its slots' renderings)."""
+    family, _, ordinal = phase.partition(".")
+    if family not in FLUID_FAMILIES or (ordinal and not ordinal.isdecimal()):
         raise ValueError(f"no label for the provider phase {phase!r}")
-    return PhaseId(phase, None, 1)
+    found = PhaseId(family, None, int(ordinal) if ordinal else 1)
+    if found.render() != phase:
+        raise ValueError(f"no label for the provider phase {phase!r}")
+    return found
 
 
 def candidates_of(method: ComposedProvider) -> PhaseSet:

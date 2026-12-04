@@ -121,7 +121,7 @@ class EquilibriumResult:
     amount_rows: tuple[tuple[float, ...], ...]
     residual: float
     iterations: int
-    route: Literal["tp_flash", "one_phase", "saturation"]
+    route: Literal["tp_flash", "one_phase", "saturation", "fixed_set"]
 
     def fraction(self, phase: PhaseId) -> float:
         """n_p/n of `phase` (+0.0 when it is not active)."""

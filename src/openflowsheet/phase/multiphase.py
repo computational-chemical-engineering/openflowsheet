@@ -64,9 +64,13 @@ __all__ = [
     "SS_STEPS",
     "TAU_BETA",
     "FaceFlash",
+    "FaceRows",
     "Slot",
     "flash_face",
+    "implicit_rows",
+    "next_slot",
     "solve_set",
+    "test_set",
 ]
 
 type Array = NDArray[np.float64]
@@ -109,6 +113,19 @@ class FaceFlash:
     records: tuple[str, ...]
     residual: float
     iterations: int
+
+
+@dataclass(frozen=True, slots=True)
+class FaceRows:
+    """D1's implicit-function theorem at a converged set (`implicit_rows`): derivatives over the
+    columns θ = (z_1, ..., z_C, value, P), `value` being T for TP and the spec value for PH, PS."""
+
+    #: (C + 2,): dT/dθ.
+    temperature: Array
+    #: (π, C, C + 2): d n_{p,i}/dθ, rows of components outside the support +0.0.
+    amounts: Array
+    #: Σ_p n_p y_p − Y at the state (J or J/K), +0.0 at TP.
+    residual: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -434,6 +451,88 @@ def _newton(
     return solved, t, eq, iterations
 
 
+def implicit_rows(
+    face: PhaseModelEvaluator,
+    slots: Sequence[Slot],
+    z: Array,
+    pressure: float,
+    temperature: float,
+    form: Literal["TP", "PH", "PS"],
+    target: float = 0.0,
+    d_target: tuple[Array, float] | None = None,
+) -> FaceRows:
+    """D1's derivatives at a converged set of `slots` (ADR 0063 D7: on the converged augmented
+    Jacobian). The rows are `solve_set`'s unscaled: ln f_{p,i} − ln f_{1,i} (p ≥ 2), Σ_p n_{p,i} −
+    z_i, and for PH, PS Σ_p n_p y_p − Y (y = h or s), whose zero is the scaled rows' zero; the
+    unknowns are ln n_{p,i} over the support, then T for PH, PS. `target` is Y (native) and
+    `d_target` its partials (∂Y/∂z, ∂Y/∂value) (the caller's spec kind and convention shift).
+    Then du/dθ = −J_u⁻¹ J_θ, dn_{p,i} = n_{p,i} du_{p,i}."""
+    on = z > 0.0
+    index = np.flatnonzero(on)
+    cs, pi, count = index.size, len(slots), z.size
+    free_t = form != "TP"
+    width = count + 2
+    name = "h" if form == "PH" else "s"
+    size = pi * cs + (1 if free_t else 0)
+    j_u = np.zeros((size, size))
+    j_theta = np.zeros((size, width))
+    amounts = [np.asarray(s.n, dtype=float) for s in slots]
+    fields = []
+    for s, n in zip(slots, amounts, strict=True):
+        values = face.evaluate(s.model, np.array([temperature]), np.array([pressure]), n[None])
+        if not bool(values.present[s.root, 0]):
+            raise FlashError(f"{s.model} root {s.root} is absent at T = {temperature!r} K")
+        fields.append((values.ln_phi.take(np.array([s.root])), getattr(values, name).take(
+            np.array([s.root]))))  # fmt: skip
+    local = []
+    for (ln_phi, _), n in zip(fields, amounts, strict=True):
+        x = n[on] / n[on].sum()
+        dn = ln_phi.d_n[0, 0][np.ix_(index, index)]
+        local.append(np.eye(cs) - x[None, :] + dn * n[on][None, :])
+    row = 0
+    first = fields[0][0]
+    for p in range(1, pi):
+        ln_phi = fields[p][0]
+        j_u[row : row + cs, p * cs : (p + 1) * cs] = local[p]
+        j_u[row : row + cs, 0:cs] -= local[0]
+        d_t = ln_phi.d_t[0, 0][on] - first.d_t[0, 0][on]
+        if free_t:
+            j_u[row : row + cs, -1] = d_t
+        else:
+            j_theta[row : row + cs, count] = d_t
+        j_theta[row : row + cs, count + 1] = ln_phi.d_p[0, 0][on] - first.d_p[0, 0][on]
+        row += cs
+    for p, n in enumerate(amounts):
+        j_u[row : row + cs, p * cs : (p + 1) * cs] = np.diag(n[on])
+    j_theta[row : row + cs, index] = -np.eye(cs)
+    row += cs
+    residual = 0.0
+    if free_t:
+        if d_target is None:
+            raise ValueError("PH and PS rows need the target's partials")
+        total = 0.0
+        for p, ((_, y), n) in enumerate(zip(fields, amounts, strict=True)):
+            big = float(n[on].sum())
+            value = float(y.value[0, 0])
+            j_u[row, p * cs : (p + 1) * cs] = (value + big * y.d_n[0, 0][on]) * n[on]
+            j_u[row, -1] += big * float(y.d_t[0, 0])
+            j_theta[row, count + 1] += big * float(y.d_p[0, 0])
+            total += big * value
+        j_theta[row, :count] = -np.asarray(d_target[0], dtype=float)
+        j_theta[row, count] = -d_target[1]
+        residual = total - target
+    du = -np.linalg.solve(j_u, j_theta)
+    if free_t:
+        d_temperature = du[-1]
+    else:
+        d_temperature = np.zeros(width)
+        d_temperature[count] = 1.0
+    rows = np.zeros((pi, count, width))
+    for p, n in enumerate(amounts):
+        rows[p, index, :] = n[on][:, None] * du[p * cs : (p + 1) * cs]
+    return FaceRows(d_temperature, rows, residual)
+
+
 # -- the unrestricted flash ---------------------------------------------------------------------
 
 
@@ -494,6 +593,18 @@ def _starts_of(
     z = _x(slots[0])
     k, _ = k_values(face, t, p, z)
     return list(reversed(_starts(face.components, z, z > 0.0, k)))
+
+
+def test_set(
+    face: PhaseModelEvaluator, slots: Sequence[Slot], t: float, p: float
+) -> TangentPlaneReport:
+    """The flash's stability test of a converged set (`_test` with the trials in order)."""
+    return _test(face, slots, t, p, False)
+
+
+def next_slot(slots: Sequence[Slot], model: str) -> PhaseId:
+    """The id a slot of `model` added to `slots` takes (the next ordinal of its chain)."""
+    return _next(slots, model)
 
 
 def _test(

@@ -393,7 +393,9 @@ class _Verifier:
                 values[:count],
                 temperature,
                 values[-1],
-                tuple((label, float(out[f"{label}.n"])) for label in labels),
+                # the active phases' amounts in signature order (bitwise each `<label>.n` where
+                # the label names an output; a further FLUID slot has none, F5-W2a2-3)
+                tuple(zip(labels, evaluation.amounts, strict=True)),
                 flow,
                 tolerance,
             )

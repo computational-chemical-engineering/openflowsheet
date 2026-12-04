@@ -21,6 +21,18 @@ the native ones times n_tot, ∂/∂n_c = h + n_tot·∂h/∂n_c + Δ_c. The one
 r = F(T, P, n) − target: with F_T = ∂F/∂T, dT/dĥ = ṁ/F_T, dT/dP = −F_P/F_T,
 dT/dn_c = (∂target/∂n_c − F_{n_c})/F_T.
 
+**A native method's opened point** (F5-W2a2; ADR 0063 D7, ADR 0064 D1) is the phase service's
+at any C: `open` and `discover` flash by `phase.flash.native_flash` (`flash_face`); the opened
+point holds the face's slots (model, held root, amounts). `evaluate` at the opening's inputs reads
+that answer as it stands (bitwise the flash's); at other inputs it solves the slots' fixed set
+(`multiphase.solve_set`, from the opening's slots and T), and a slot that vanishes there is a
+`DomainError` (the set changed). Outputs follow `material.point_eval`'s functions per slot on its
+held root; their rows are the implicit-function theorem's on the converged augmented Jacobian
+(`multiphase.implicit_rows`): dT/dĥ = 0 at π = C + 1. A per-phase output `<family>.<item>` is
+the chain's head slot's (`<family>` renders the first slot, ADR 0062 D6), +0.0 when it is not
+active (DECISION F5-W2a2-3). `indicators` and `stability` are the face's tangent-plane test at
+the solved state (`multiphase.test_set`, `phase.flash.native_report`).
+
 **Exact cache per point** (D7): the last evaluation of each point, keyed on the composed
 identity (method id, version, `implementation_sha256`, `data_sha256`, convention), the spec, the
 inputs' IEEE-754 bit patterns and the phase set. Values and Jacobian at one state share it; any
@@ -39,7 +51,7 @@ import math
 import struct
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, Final, Literal
+from typing import TYPE_CHECKING, Any, Final, Literal, cast
 
 import numpy as np
 
@@ -57,11 +69,12 @@ from openflowsheet.material.point_eval import (
 )
 from openflowsheet.material.point_solve import PointSolveError
 from openflowsheet.material.scales import EnergyScales
-from openflowsheet.methods.native import NativeProvider
+from openflowsheet.methods.native import ENTRIES_READ, NativeProvider
 from openflowsheet.phase.fixed_set import solve_fixed_set
-from openflowsheet.phase.flash import flash
+from openflowsheet.phase.flash import flash, native_flash, native_report, native_target
 from openflowsheet.phase.indicators import Indicators, indicators
 from openflowsheet.phase.labels import candidates_of, label
+from openflowsheet.phase.multiphase import FaceFlash, Slot, implicit_rows, solve_set, test_set
 from openflowsheet.phase.stability import stability
 from openflowsheet.phase.types import (
     EquilibriumResult,
@@ -236,6 +249,10 @@ class MaterialModel:
         self._points: dict[str, _Point] = {}
         self._cache: dict[str, tuple[tuple[Any, ...], PointEvaluation]] = {}
         self._signatures: dict[str, tuple[str, ...]] = {}
+        #: A native method's opened point: the opening's input bits and the face's answer.
+        self._faces: dict[str, tuple[bytes, FaceFlash]] = {}
+        #: A native opened point's last solved state: input bits, slots, T, ln-f residual.
+        self._solved: dict[str, tuple[bytes, tuple[Slot, ...], float, float]] = {}
 
     # -- registration ---------------------------------------------------------------------------
 
@@ -411,28 +428,39 @@ class MaterialModel:
         `inputs`; its signature is the point's active set until the next opening. Raises
         `DomainError` when the flash cannot be evaluated there, `StatePointRefusedError` for a
         construct it does not build (`flash:multicomponent`)."""
-        result = self.discover(point_id, inputs)
-        self._signatures[point_id] = tuple(phase.family for phase in result.signature)
+        result, face = self._flash(point_id, inputs)
+        # each active phase's rendering: its family for a chain's first slot (ADR 0062 D6)
+        self._signatures[point_id] = tuple(phase.render() for phase in result.signature)
         self._cache.pop(point_id, None)
+        self._solved.pop(point_id, None)
+        if face is not None:
+            self._faces[point_id] = (_bits(inputs), face)
         return result
 
     def discover(self, point_id: str, inputs: Sequence[float]) -> EquilibriumResult:
         """`open`'s flash without the opening: the kernel's answer at `inputs` (ADR 0005 D3's
         "ask the kernel"); the point's signature is unchanged. Raises as `open`."""
+        return self._flash(point_id, inputs)[0]
+
+    def _flash(
+        self, point_id: str, inputs: Sequence[float]
+    ) -> tuple[EquilibriumResult, FaceFlash | None]:
         point = self._points[point_id]
         if not point.candidates:
             raise ValueError(f'{point_id} declares its phase; only candidates "method" open')
         provider = point.composition.provider
         context = EvaluationContext(point.composition.method, provider.describe().data_sha256)
+        basis = FlashBasis(point.masses)
         try:
-            result = flash(
-                tuple(inputs), point.spec, "method", provider, FlashBasis(point.masses), context
-            )
+            if isinstance(provider, NativeProvider):
+                return native_flash(
+                    tuple(inputs), point.spec, "method", provider, basis, point=point_id
+                )
+            return flash(tuple(inputs), point.spec, "method", provider, basis, context), None
         except FlashRefusedError as error:
             raise StatePointRefusedError(error.coded) from error
         except FlashError as error:
             raise DomainError(f"{point_id}: {error}") from error
-        return result
 
     def indicators(self, point_id: str, inputs: Sequence[float]) -> Indicators:
         """ADR 0064 D5 at C = 1: the opened point's indicators at its solved (T, P) at `inputs`
@@ -459,6 +487,8 @@ class MaterialModel:
             raise DomainError(f"{point_id}: not opened")
         evaluation = self.evaluate(point_id, inputs)
         provider = point.composition.provider
+        if point_id in self._faces and isinstance(provider, NativeProvider):
+            return self._native_test(point, inputs, test is indicators)  # type: ignore[return-value]
         count = len(point.masses)
         pressure = dict(zip((name for name, _ in point.spec), inputs[count:], strict=True))["P"]
         context = EvaluationContext(point.composition.method, provider.describe().data_sha256)
@@ -476,8 +506,9 @@ class MaterialModel:
             raise DomainError(f"{point_id}: {error}") from error
 
     def signature(self, point_id: str) -> tuple[str, ...] | None:
-        """The opened point's active families in canonical order (`None` before an opening or
-        for a declared-phase point)."""
+        """The opened point's active phases rendered, in canonical order: a chain's first slot
+        renders as its family, a further one `<family>.<k>` (`None` before an opening or for a
+        declared-phase point)."""
         return self._signatures.get(point_id)
 
     def _evaluate_open(
@@ -485,7 +516,10 @@ class MaterialModel:
     ) -> PointEvaluation:
         """An opened point at its signature: π = 1 is the declared-phase evaluation at the active
         phase (one float path, D-S3), π = 2 `phase.fixed_set`'s C = 1 reduction. Per-phase
-        outputs of an inactive candidate are +0.0 with a +0.0 row (Q5.R7)."""
+        outputs of an inactive candidate are +0.0 with a +0.0 row (Q5.R7). A native method's
+        point is its face's (module docstring)."""
+        if point.point_id in self._faces:
+            return self._evaluate_face(point, inputs)
         if len(signature) == 2:
             return self._evaluate_two_phase(point, signature, inputs)
         (family,) = signature
@@ -575,6 +609,118 @@ class MaterialModel:
             scaled,
             solution.amounts,
         )
+
+    def _evaluate_face(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
+        """A native method's opened point at `inputs` (module docstring)."""
+        provider = point.composition.provider
+        assert isinstance(provider, NativeProvider)
+        opened, found = self._faces[point.point_id]
+        count = len(point.masses)
+        n = inputs[:count]
+        names = [name for name, _ in point.spec]
+        by_name = dict(zip(names, inputs[count:], strict=True))
+        pressure = by_name["P"]
+        z = np.asarray(n, dtype=float)
+        form = cast(Literal["TP", "PH", "PS"], point.form)
+        target, d_target = 0.0, None
+        if form != "TP":
+            name = "h" if form == "PH" else "s"
+            target, d_target = native_target(
+                provider, name, dict(point.spec)[name], by_name[name], n, FlashBasis(point.masses)
+            )
+        try:
+            if _bits(inputs) == opened:
+                slots, t = found.slots, found.temperature
+                ln_f, iterations = found.residual, found.iterations
+            else:
+                t0 = by_name["T"] if form == "TP" else found.temperature
+                solved, t, ln_f, iterations, removed = solve_set(
+                    provider.face, found.slots, z, pressure, t0, form, target
+                )
+                if removed:
+                    raise DomainError(f"{point.point_id}: {'; '.join(removed)} (the set changed)")
+                by_phase = {s.phase: s for s in solved}
+                slots = tuple(by_phase[s.phase] for s in found.slots)
+            rows = implicit_rows(provider.face, slots, z, pressure, t, form, target, d_target)
+        except FlashError as error:
+            raise DomainError(f"{point.point_id}: {error}") from error
+        self._solved[point.point_id] = (_bits(inputs), slots, t, ln_f)
+        width = len(inputs)
+        order = [*range(count), *(count if name != "P" else count + 1 for name in names)]
+        is_p = count + names.index("P")
+        d_t = [float(rows.temperature[j]) for j in order]
+        values: dict[str, tuple[float, tuple[float, ...]]] = {"T": (t, tuple(d_t))}
+        sums: dict[str, list[float]] = {}
+        for k, slot in enumerate(slots):
+            family = slot.phase.family
+            head = slot.phase.ordinal == 1
+            items = sorted(
+                {"h"}
+                | _items(point.outputs, "")
+                | (_items(point.outputs, family) if head else set())
+            )
+            result = provider.evaluate_root(slot.model, t, pressure, slot.n, items, slot.root)
+            if isinstance(result, str):
+                raise DomainError(f"{point.point_id}: {slot.phase.render()}: {result}")
+            d_n = [[float(rows.amounts[k, c, j]) for j in order] for c in range(count)]
+            for output in point.outputs:
+                mixture = output in ("enthalpy_flow", "entropy_flow")
+                if not (mixture or (head and output.startswith(f"{family}."))):
+                    continue
+                y, y_t, y_p, y_n = output_partials(provider, output, family, result, slot.n, t)
+                row = [
+                    sum(y_n[c] * d_n[c][j] for c in range(count))
+                    + y_t * d_t[j]
+                    + (y_p if j == is_p else 0.0)
+                    for j in range(width)
+                ]
+                if not mixture:
+                    values[output] = (y, tuple(row))
+                    continue
+                total = sums.setdefault(output, [0.0] * (width + 1))
+                total[0] += y
+                for j in range(width):
+                    total[j + 1] += row[j]
+        for output, total in sums.items():
+            values[output] = (total[0], tuple(total[1:]))
+        zero = (0.0, tuple(0.0 for _ in inputs))
+        found_values, found_rows = zip(*(values.get(o, zero) for o in point.outputs), strict=True)
+        mass = _sum([m * a for m, a in zip(point.masses, n, strict=True)])
+        row_scale = mass * self.point_scales(point.point_id).row
+        residual = rows.residual
+        scaled = residual / row_scale if row_scale > 0.0 else math.inf
+        return PointEvaluation(
+            tuple(found_values),
+            tuple(found_rows),
+            t,
+            iterations,
+            residual,
+            scaled,
+            tuple(_sum(s.n) for s in slots),
+        )
+
+    def _native_test(
+        self, point: _Point, inputs: Sequence[float], screen: bool
+    ) -> Indicators | StabilityReport:
+        """The face's tangent-plane test at the opened native point's solved state: the closure's
+        `StabilityReport`, or as the screen's `Indicators` its least tm* at the witness's id."""
+        provider = point.composition.provider
+        assert isinstance(provider, NativeProvider)
+        bits, slots, t, ln_f = self._solved[point.point_id]
+        if bits != _bits(inputs):
+            self._cache.pop(point.point_id, None)
+            self.evaluate(point.point_id, inputs)
+            bits, slots, t, ln_f = self._solved[point.point_id]
+        count = len(point.masses)
+        pressure = dict(zip((name for name, _ in point.spec), inputs[count:], strict=True))["P"]
+        try:
+            report = native_report(test_set(provider.face, slots, t, pressure), slots, ln_f)
+        except FlashError as error:
+            raise DomainError(f"{point.point_id}: {error}") from error
+        if not screen:
+            return report
+        iota = () if report.witness is None else ((report.witness, float(report.tm_min or 0.0)),)
+        return Indicators(t, pressure, iota)
 
     def _evaluate(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
         provider = point.composition.provider
@@ -780,8 +926,8 @@ class MaterialModel:
         """D7 / ADR 0067 D6: the record entries the point reads (module docstring)."""
         point = self._points[point_id]
         composition = point.composition
-        delegate = _delegate(composition)
-        if delegate.rule == "identity":
+        native = isinstance(composition.provider, NativeProvider)
+        if not native and _delegate(composition).rule == "identity":
             return ()
         support: set[str] = set()
         for model in composition.provider.describe_method().phase_models:
@@ -792,6 +938,8 @@ class MaterialModel:
             if component not in support:
                 continue
             for entry in self._lock.record(sha).get("entries", ()):
+                if native and entry["property"] not in ENTRIES_READ:
+                    continue
                 phase = entry.get("phase")
                 validity = {
                     variable: (float(bounds[0]), float(bounds[1]))
