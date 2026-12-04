@@ -288,7 +288,9 @@ def test_a_dry_run_writes_the_33_registered_prompts(dry_run: Path) -> None:
     print(f"{matches} of {len(order)} prompt.txt hash as the c3 document registers")
     assert matches == len(order) == 33
     assert sorted(path.name for path in dry_run.iterdir() if path.is_dir()) == sorted(order)
-    assert not (harness.RUNS_ROOT / C3).exists()  # the real campaign is not blocked
+    # The dry run writes outside the committed runs tree, so the real campaign was never blocked
+    # (the committed `runs/v17-c3` records exist since the campaign of 2026-11-30).
+    assert not dry_run.resolve().is_relative_to(harness.RUNS_ROOT.resolve())
 
 
 def test_a23_the_record_check_passes_on_a_dry_run(dry_run: Path) -> None:
