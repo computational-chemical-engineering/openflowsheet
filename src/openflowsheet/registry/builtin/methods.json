@@ -1,0 +1,360 @@
+[
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "composed.coolprop-heos-v1",
+    "implementation": {
+      "factory": {
+        "attribute": "DELEGATE",
+        "key": null,
+        "module": "openflowsheet.methods.legacy_adapters.coolprop_heos"
+      },
+      "modules": [
+        "openflowsheet/canonical.py",
+        "openflowsheet/compiled.py",
+        "openflowsheet/material/phase_id.py",
+        "openflowsheet/material/state.py",
+        "openflowsheet/methods/compose.py",
+        "openflowsheet/methods/convention.py",
+        "openflowsheet/methods/description.py",
+        "openflowsheet/methods/legacy_adapters/__init__.py",
+        "openflowsheet/methods/legacy_adapters/coolprop_heos.py",
+        "openflowsheet/methods/lock_view.py",
+        "openflowsheet/methods/vocabulary.py",
+        "openflowsheet/registry/descriptor.py",
+        "openflowsheet/registry/selfhash.py",
+        "openflowsheet/registry/tokens.py",
+        "openflowsheet/resources.py",
+        "openflowsheet/thermo/__init__.py",
+        "openflowsheet/thermo/_coolprop_heos_fluids.py",
+        "openflowsheet/thermo/_coolprop_heos_fluids_a.py",
+        "openflowsheet/thermo/_coolprop_heos_fluids_b1.py",
+        "openflowsheet/thermo/_coolprop_heos_fluids_b2.py",
+        "openflowsheet/thermo/_coolprop_heos_fluids_b3.py",
+        "openflowsheet/thermo/_coolprop_heos_fluids_b4.py",
+        "openflowsheet/thermo/_coolprop_heos_fluids_b5.py",
+        "openflowsheet/thermo/_coolprop_heos_fluids_b6.py",
+        "openflowsheet/thermo/coolprop_heos.py",
+        "openflowsheet/thermo/iapws95.py"
+      ]
+    },
+    "kind": "property_method",
+    "limitations": [],
+    "payload": {
+      "attributes_read": [],
+      "convention_capability": {
+        "native": "COOLPROP-DEF-ref-v1"
+      },
+      "derivative_orders": {
+        "P": 1,
+        "T": 1,
+        "n": 1
+      },
+      "domain_rules": {
+        "domain": "delegate"
+      },
+      "family": "helmholtz",
+      "phase_models": [
+        {
+          "phase": "LIQUID"
+        },
+        {
+          "phase": "VAPOR"
+        }
+      ],
+      "required_fields": [
+        "identity"
+      ],
+      "vocabulary": {
+        "items": [
+          "h",
+          "s",
+          "v",
+          "Z",
+          "cp",
+          "lnphi",
+          "Psat",
+          "Tsat"
+        ],
+        "version": "vocab-v1"
+      }
+    },
+    "pip_extra": "coolprop",
+    "platforms": [
+      "any"
+    ],
+    "provides": [
+      "conn:mat-v1",
+      "vocab:h:1",
+      "vocab:s:1",
+      "vocab:v:1",
+      "vocab:Z:1",
+      "vocab:cp:1",
+      "vocab:lnphi:1",
+      "vocab:Psat:1",
+      "vocab:Tsat:1"
+    ],
+    "requires": [],
+    "status": "implemented",
+    "title": "Delegating property method composed.coolprop-heos-v1 (coolprop-heos-v1)",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "composed.iapws95-v1",
+    "implementation": {
+      "factory": {
+        "attribute": "DELEGATE",
+        "key": null,
+        "module": "openflowsheet.methods.legacy_adapters.iapws95"
+      },
+      "modules": [
+        "openflowsheet/canonical.py",
+        "openflowsheet/compiled.py",
+        "openflowsheet/material/phase_id.py",
+        "openflowsheet/material/state.py",
+        "openflowsheet/methods/compose.py",
+        "openflowsheet/methods/convention.py",
+        "openflowsheet/methods/description.py",
+        "openflowsheet/methods/legacy_adapters/__init__.py",
+        "openflowsheet/methods/legacy_adapters/iapws95.py",
+        "openflowsheet/methods/lock_view.py",
+        "openflowsheet/methods/vocabulary.py",
+        "openflowsheet/registry/descriptor.py",
+        "openflowsheet/registry/selfhash.py",
+        "openflowsheet/registry/tokens.py",
+        "openflowsheet/resources.py",
+        "openflowsheet/thermo/__init__.py",
+        "openflowsheet/thermo/iapws95.py"
+      ]
+    },
+    "kind": "property_method",
+    "limitations": [],
+    "payload": {
+      "attributes_read": [],
+      "convention_capability": {
+        "native": "IAPWS95-ref-v1"
+      },
+      "derivative_orders": {
+        "P": 1,
+        "T": 1,
+        "n": 1
+      },
+      "domain_rules": {
+        "domain": "delegate"
+      },
+      "family": "helmholtz",
+      "phase_models": [
+        {
+          "phase": "LIQUID"
+        },
+        {
+          "phase": "VAPOR"
+        }
+      ],
+      "required_fields": [
+        "formation",
+        "identity"
+      ],
+      "vocabulary": {
+        "items": [
+          "h",
+          "s",
+          "v",
+          "Z",
+          "cp",
+          "lnphi",
+          "Psat",
+          "Tsat"
+        ],
+        "version": "vocab-v1"
+      }
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [
+      "conn:mat-v1",
+      "vocab:h:1",
+      "vocab:s:1",
+      "vocab:v:1",
+      "vocab:Z:1",
+      "vocab:cp:1",
+      "vocab:lnphi:1",
+      "vocab:Psat:1",
+      "vocab:Tsat:1"
+    ],
+    "requires": [],
+    "status": "implemented",
+    "title": "Delegating property method composed.iapws95-v1 (iapws95-v1)",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "composed.pr-c1-v1",
+    "implementation": {
+      "factory": {
+        "attribute": "DELEGATE",
+        "key": null,
+        "module": "openflowsheet.methods.legacy_adapters.pr_c1"
+      },
+      "modules": [
+        "openflowsheet/canonical.py",
+        "openflowsheet/compiled.py",
+        "openflowsheet/material/phase_id.py",
+        "openflowsheet/material/state.py",
+        "openflowsheet/methods/compose.py",
+        "openflowsheet/methods/convention.py",
+        "openflowsheet/methods/description.py",
+        "openflowsheet/methods/legacy_adapters/__init__.py",
+        "openflowsheet/methods/legacy_adapters/pr_c1.py",
+        "openflowsheet/methods/lock_view.py",
+        "openflowsheet/methods/vocabulary.py",
+        "openflowsheet/registry/descriptor.py",
+        "openflowsheet/registry/selfhash.py",
+        "openflowsheet/registry/tokens.py",
+        "openflowsheet/resources.py",
+        "openflowsheet/thermo/__init__.py",
+        "openflowsheet/thermo/pr_c1.py"
+      ]
+    },
+    "kind": "property_method",
+    "limitations": [],
+    "payload": {
+      "attributes_read": [],
+      "convention_capability": {
+        "native": "PR-C1-ref-v1"
+      },
+      "derivative_orders": {
+        "P": 1,
+        "T": 1,
+        "n": 1
+      },
+      "domain_rules": {
+        "domain": "delegate"
+      },
+      "family": "cubic",
+      "phase_models": [
+        {
+          "phase": "LIQUID"
+        },
+        {
+          "phase": "VAPOR"
+        }
+      ],
+      "required_fields": [
+        "identity"
+      ],
+      "vocabulary": {
+        "items": [
+          "h",
+          "v",
+          "Z",
+          "lnphi"
+        ],
+        "version": "vocab-v1"
+      }
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [
+      "conn:mat-v1",
+      "vocab:h:1",
+      "vocab:v:1",
+      "vocab:Z:1",
+      "vocab:lnphi:1"
+    ],
+    "requires": [],
+    "status": "implemented",
+    "title": "Delegating property method composed.pr-c1-v1 (pr-c1-v1)",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "composed.wilson-ig-v2",
+    "implementation": {
+      "factory": {
+        "attribute": "DELEGATE",
+        "key": null,
+        "module": "openflowsheet.methods.legacy_adapters.wilson_ig_v2"
+      },
+      "modules": [
+        "openflowsheet/canonical.py",
+        "openflowsheet/compiled.py",
+        "openflowsheet/material/phase_id.py",
+        "openflowsheet/material/state.py",
+        "openflowsheet/methods/compose.py",
+        "openflowsheet/methods/convention.py",
+        "openflowsheet/methods/description.py",
+        "openflowsheet/methods/legacy_adapters/__init__.py",
+        "openflowsheet/methods/legacy_adapters/wilson_ig_v2.py",
+        "openflowsheet/methods/lock_view.py",
+        "openflowsheet/methods/vocabulary.py",
+        "openflowsheet/registry/descriptor.py",
+        "openflowsheet/registry/selfhash.py",
+        "openflowsheet/registry/tokens.py",
+        "openflowsheet/resources.py",
+        "openflowsheet/thermo/__init__.py",
+        "openflowsheet/thermo/stability.py",
+        "openflowsheet/thermo/wilson_ig.py",
+        "openflowsheet/thermo/wilson_ig_v2.py"
+      ]
+    },
+    "kind": "property_method",
+    "limitations": [],
+    "payload": {
+      "attributes_read": [],
+      "convention_capability": {
+        "native": "WILSON-IG-ref-v1"
+      },
+      "derivative_orders": {
+        "P": 1,
+        "T": 1,
+        "n": 1
+      },
+      "domain_rules": {
+        "domain": "delegate"
+      },
+      "family": "gamma-phi",
+      "phase_models": [
+        {
+          "phase": "LIQUID"
+        },
+        {
+          "phase": "VAPOR"
+        }
+      ],
+      "required_fields": [
+        "identity"
+      ],
+      "vocabulary": {
+        "items": [
+          "h",
+          "s",
+          "lnphi"
+        ],
+        "version": "vocab-v1"
+      }
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [
+      "conn:mat-v1",
+      "vocab:h:1",
+      "vocab:s:1",
+      "vocab:lnphi:1"
+    ],
+    "requires": [],
+    "status": "implemented",
+    "title": "Delegating property method composed.wilson-ig-v2 (wilson-ig-v2)",
+    "version": "1.0.0"
+  }
+]

@@ -10216,3 +10216,59 @@ harvest:
   class: P
   to: []
   note: 'process note: the two design-lane reviews are recorded and closed; no human sign-off; the merge needs a user card and CI'
+- manifest: evidence/F4/cc827962ec9ac1314be37bc9f3e53c49575cf5e7/manifest.json
+  item: limitations[0]
+  sha256: 3caf574e129e2530956575e39f8297f2d41f9abb57c060bb7390b13fab4cb8c7
+  class: P
+  to: []
+  note: "provenance note: software verification of the F4 slice at cc827962, tested, no CI run, not reviewed; slice review and fix round recorded as data"
+- manifest: evidence/F4/cc827962ec9ac1314be37bc9f3e53c49575cf5e7/manifest.json
+  item: limitations[1]
+  sha256: e25106242e8a5e54d0554f2ab352b63ddd680f5cf5f000e19ce314c2f732ae35
+  class: P
+  to: []
+  note: "process note: F4-WO5 (cubic.pr-v1, batching) not built in the 0.7 slice; E-F4-7 and the cubic half of E-F4-3 wait"
+- manifest: evidence/F4/cc827962ec9ac1314be37bc9f3e53c49575cf5e7/manifest.json
+  item: limitations[2]
+  sha256: ba6d711ba94830d3f675942c3db1dc2e3338793d36de2b7b737d9b502d9a7eb4
+  class: P
+  to: []
+  note: "process note: F4-WO4's boundary (material/boundary.py), Q2.A5 and Q2.A9 (a) not built in the 0.7 slice"
+- manifest: evidence/F4/cc827962ec9ac1314be37bc9f3e53c49575cf5e7/manifest.json
+  item: limitations[3]
+  sha256: 11cde4a03319bd23ab3ae464d3e9dcc208d15f6e1b7c8ad69fc140871a140ca6
+  class: P
+  to: []
+  note: "process note: E-F4-4 and E-F4-8 evidenced at Q1.A2/O-1 and point level only; O-13 waits for the arm runner"
+- manifest: evidence/F4/cc827962ec9ac1314be37bc9f3e53c49575cf5e7/manifest.json
+  item: limitations[4]
+  sha256: 61c33a4891058934ef85cdc7e8eafc21c2349468ac44366a09e1f2f3de8f0744
+  class: P
+  to: []
+  note: "process note: DECISION F4-FR1-2 and ADR 0063 Amendment SL-09 await the user's acceptance"
+- manifest: evidence/F4/cc827962ec9ac1314be37bc9f3e53c49575cf5e7/manifest.json
+  item: limitations[5]
+  sha256: 9d03598edfd132c1cce537d1fe2de7c53a2d755eb630f0bed2f0152788309082
+  class: P
+  to: []
+  note: "process note: F4-WO6 close-out (catalogue, full gate, CI) not done"
+- manifest: evidence/F4/cc827962ec9ac1314be37bc9f3e53c49575cf5e7/manifest.json
+  item: limitations[6]
+  sha256: 01a215d5a5a549d063027dd1d53ef913e4b336e5883dcc38ca77bee05d3a459f
+  class: P
+  to: []
+  note: "provenance note: the manifest's own commit adds the harvest rows and HARVEST_SIZE after the commands ran"
+- manifest: evidence/F4/cc827962ec9ac1314be37bc9f3e53c49575cf5e7/manifest.json
+  item: checks[8]
+  check_id: F4.E-F4-7
+  sha256: b1a5685ec6b1cc9ffdb24b5ba65ae6e5800e744896f886a889a57f32ea9d25ea
+  class: P
+  to: []
+  note: "process note: E-F4-7 not built in the 0.7 slice (F4-WO5)"
+- manifest: evidence/F4/cc827962ec9ac1314be37bc9f3e53c49575cf5e7/manifest.json
+  item: checks[9]
+  check_id: F4.E-F4-3-cubic
+  sha256: 56958d6f636dfd4c1847a33112eca3feccf5bf201e79a5813c11d2adafab4515
+  class: P
+  to: []
+  note: "process note: E-F4-3's cubic.pr-v1 half and E-F4-1 (iii) not built in the 0.7 slice (F4-WO5)"

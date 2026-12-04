@@ -195,6 +195,10 @@ def measure_facts(root: Path, legacy: Path | None, core: Path | None) -> Facts:
     material = getattr(registry_builtin, "MATERIAL_TABLE", None)
     if material is not None:
         held["material"] = material
+    # F4 (ADR 0063): likewise methods.json, the composed property-method descriptors.
+    methods = getattr(registry_builtin, "METHODS_TABLE", None)
+    if methods is not None:
+        held["methods"] = methods
     implementation: dict[str, list[str]] = {}
     for name, path in held.items():
         for row in json.loads(Path(path).read_text(encoding="utf-8")):

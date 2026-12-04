@@ -1,0 +1,344 @@
+# F4 build decisions (ADR 0063; append-only)
+
+## F4-WO1 (vocabulary `vocab-v1`, legacy adapters, the `vocab` validator)
+
+- **DECISION F4-WO1-1** (D1 is silent on the following fields; no byte depends on them): `Psat` and
+  `Tsat` have `index: none` (legacy names carry no component); `phase_specific` is false for `Psat`,
+  `Tsat`, `h_ig`, `s_ig` and true for the rest; `derivatives` (max order) are T1 P1 n1 for `h s g v Z cp
+  lnphi`, T1 for `Psat`, P1 for `Tsat`, T1 n1 for `h_ig`, T1 P1 n1 for `s_ig`; kinds of the items outside
+  D1's table: `Z`, `lnphi` dimensionless, `Psat` pressure, `Tsat` temperature (same on every basis); `g`
+  takes `h`'s kinds (the table's row). Alternative: other orders or indices. Reversible by: editing
+  `methods/vocabulary.py` (nothing reads these fields yet).
+- **DECISION F4-WO1-2:** the `vocab` token name of `lnphi[c]` is `lnphi` (the token grammar has no
+  brackets); `vocab:lnphi_NH3` is `capability_unknown`.
+- The three kinds D1 adds to ADR 0062 D1's table (`segment_molar_heat_capacity`, `segment_molar_volume`,
+  `specific_heat_capacity`) were already in `units/__init__.py` and ADR 0062's table (F2); nothing to add.
+- Two F1 tests that used `vocab:h` as the unknown example now use `vocab:lnK` (not a `vocab-v1` item).
+
+## F4-WO2 (compose, delegating methods, identity; SL-05)
+
+Commits a2bd71e3 (compose, description, lock view, `DELEGATE` in the adapters), 1de2c5cf (the four
+descriptors, `registry/builtin/methods.json`), 7fed783d (tests), 4c13eac1 (wheel probe).
+
+- **DECISION F4-WO2-1** (D2 and M2 (i) disagree on four `describe()` fields): D2 fixes
+  `state_definition = evaluation-state-v1`, `phases = ()`, `flashes = ("TP",)` and makes
+  `provider_id` the method id; M2 (i) asks every field but shifts and identity hashes to equal the
+  legacy provider's. Read: D2's fixed fields hold D2's values, every other field equals the legacy
+  provider's (asserted per field, `tests/f4/test_compose.py`). Alternative: legacy values for
+  them. Reversible by: editing `compose()`'s `replace(...)`. Question for the reviewer.
+- **DECISION F4-WO2-2** (implementation sets narrow): `methods/compose.py` and `lock_view.py`
+  import nothing from `records` or `registry` beyond `registry.tokens` and `registry.selfhash`
+  (and `registry.descriptor` under `TYPE_CHECKING`, which the AST scan counts). D2's file rule
+  (`legacy_path_for`'s) is applied to the lock's SHAs and the committed `records/legacy_index.json`
+  without recomputing a SHA; a test holds it equal to `legacy_path_for`. A method's factory is its
+  adapter module's `DELEGATE`, so ADR 0060 D3's closure of the factory module holds the adapter,
+  `compose.py`'s closure and the delegated legacy module; the generator joins the legacy D6 set.
+  Sets: 16 (pr-c1, iapws95), 18 (wilson), 25 (coolprop) modules. Alternative: import
+  `legacy_views` (the closure grows by about 25 modules: registry, records, messages). Reversible
+  by: importing it and regenerating.
+- **DECISION F4-WO2-3** (convention is F4-WO3): `reference_convention` and
+  `describe_method().convention` are the delegate's native convention; `shifts`, `bridges`,
+  `boundary_records` empty.
+- **DECISION F4-WO2-4:** each substream component's lock id must equal the delegate's component
+  id (else `records_not_delegable`): the frozen results key `lnphi_<c>`, `n_<c>` and `k_values` by
+  id, and renaming them is not "the legacy provider unchanged". A composed result is the
+  delegate's with `provider_id` the method id.
+- **DECISION F4-WO2-5** (D3, D5 at WO2): routing is per item (`vocab` tokens carry no phase);
+  `compose` takes the method set's `assign` as an optional keyword (D2's signature is silent); an
+  item routed to an add-on source is `construct_unavailable(property_source:<id>, X17)`; non-empty
+  `method_options` of a delegating method is `construct_unavailable(method_options:<id>, F4)`; an
+  `assign` naming an item or source that does not provide it is a `ValueError`. The revision
+  schema's `MethodSet` (`sources?`, `assign?`) is not added here (no WO2 file is a schema; the
+  work order that compiles method sets adds it).
+- **DECISION F4-WO2-6** (payload values D2 does not fix): `family` cubic / gamma-phi / helmholtz;
+  `required_fields` `["identity"]` (`["formation", "identity"]` for iapws95, D2's words);
+  `phase_models` LIQUID, VAPOR (support: the substream; `fluid_model` derived: `single` iff a FLUID
+  model); `vocabulary {version: vocab-v1, items}`; `derivative_orders {T: 1, P: 1, n: 1}`;
+  `attributes_read []`; `convention_capability {native: <legacy convention>}`; `domain_rules
+  {domain: delegate}`; `provides vocab:<item>:1`; status `implemented`; `pip_extra` the legacy's.
+  No `property_method` v2 payload schema is installed (the kind stays `preview`).
+- **DECISION F4-WO2-7:** `records_not_delegable` and `source_conflict` are raised as `Coded`
+  but not yet catalogued (ADR 0063's work order 6, close-out, owns the catalogue).
+- **Observation (for the reviewer):** `s05`'s water record carries no InChIKey (only `l01`'s H2O
+  does), so D2's iapws95 rule as written refuses the record the legacy IAPWS-95 basis names; the
+  tests compose it on `l01`'s H2O.
+- **I8 registration (F4-WO2):** the built-in tables gain `methods.json` (4 `property_method`
+  descriptors; 57 descriptors in 4 tables -> 61 in 5). `registry_sha256` (E-F1-5,
+  `tests/fixtures/registry/builtin-sha256.txt`) `1b7db34e39229654a2155069f505267d4d42f687b67de18aaec8f6c2422362e5`
+  -> `faa8bdca3c68ad60ec9db9fe2729509a2d40ef2e1019d7706389ab24ae8badea`; `tables.sha256` gains the
+  `methods` line, the other four unchanged. The served tool-list digests do not move
+  (`tests/test_t08_w2_surface_digest.py` 15 passed unchanged). F1 tests that enumerate the tables
+  register the new one: `test_f1_builtin_identity.py` (the table set, `prevalidated`),
+  `test_f1_legacy_builtins.py` (61 in 5; the composed ids beside the legacy part),
+  `test_f1_discovery.py` (a composed method's factory is its adapter's `DELEGATE`).
+- **F4-WO2-7 reversed (same work order):** E-F1-10 and E-F3-11 require every code a source file
+  raises to have a complete catalogue entry, so `records_not_delegable` and `source_conflict` are
+  catalogued now (`messages/catalogue/refusals.yaml`, beside `construct_unavailable`). Catalogue
+  digest `430780d5bb11d8801710034af6df5b689b00c2cf717a9d13ea07a1ce202607ce` ->
+  `8708044781f727f312194e4b3d454a8a179b92e23490987422671583cb0e0d60`.
+- G20 (`tests/test_t07_global_state.py`): `compose.py` holds no module cache (the legacy index is
+  read per composition), so no allowlist entry. That edit moves the four composed methods'
+  `self_sha256`: `registry_sha256` `faa8bdca…` -> `bd1784655943608b017f7c37e03b68052da809ed7f95397092a90a41ed763283`
+  (the WO2 end state; from `1b7db34e…` at WO1).
+- **I8, application-result fixtures:** `scripts/t07_schema_fixtures.py --write` regenerates six
+  (R-015, real responses): two `message_entry` (the catalogue digest) and four
+  `capability_page`/`capability_descriptor` fixtures, whose "first property method" is now
+  `composed.coolprop-heos-v1` (registry order sorts `composed.*` first) instead of
+  `coolprop-heos-v1`. Served tool-list digests: unchanged.
+- `docs-site/messages/refusals.md` regenerated (`scripts/doc_pages.py`) for the two entries.
+- **WO2 acceptance, measured at 1890324f (docs page after):** (1) `tests/f4/test_compose.py` 26
+  passed. (2) `tests/f4/test_m2_bitwise.py`: M6's 8 requests, widened, 32 results, 606 floats
+  bitwise (coolprop 103, iapws95 104, pr-c1 207, wilson 192). (3) `tests/f4/test_point_check.py`:
+  fresh compositions at the solved states of C1-FLASH-F1-M02-v1, GP-C1, TH-C1, TH-C2: 4125
+  solver-side results, all `ok`, 13959 floats bitwise. (4) `grep -rln _implementation_sha256 src/`:
+  the seven legacy provider files (`thermo/{coolprop_heos,iapws95,pr_c1,pr_lib,syn001,wilson_ig,
+  wilson_ig_v2}.py`); F0 PASS 9/9 at 1de2c5cf (first descriptor commit) and at 1890324f. (5)
+  `wheel_data_check.py --f1-f3` at 1890324f: 5/5 PASS, `composed.iapws95-v1` descriptor
+  `d6ed17d7…ade1ec8`, self `2a17f28e…09ebb0a1` equal in wheel and checkout. (6) surface suites,
+  F1/F2/F3, f4, msg, rel_wheel: 3833 passed, 3 failed (the message docs page, regenerated after).
+
+## F4-WO3 (convention, anchors, bridges, shifts; SL-07)
+
+Commits f5e35057 (`methods/convention.py`, compose on a convention, adapters' ideal-gas anchors,
+catalogue), then the tests, the Q2.A11 generator and this log.
+
+- **DECISION F4-WO3-1** (D2's signature is silent on the convention): `compose(...,
+  convention=None)`; `None` is the delegate's native convention (the WO2 behaviour: no anchor is
+  evaluated, every WO2 test and M2's 606 floats unchanged). Alternative: default
+  `ELEMENTAL-ref-v1`. Reversible by: the default of one keyword.
+- **DECISION F4-WO3-2** (records, the open D2 point not resolved): every composed IAPWS-95 test uses
+  `l01`'s H2O (formation Δf h°(ig) = −241 822 J/mol, no s°). Q2.A11 (a) is asserted as written for
+  the anchor values (h^m, s^m within 1e-12 rel of the generator) and the S shift (−s^m exactly, the
+  entropy datum); the h shift is Δf h° − h^m exactly (not −h^m: `l01` has formation data), so
+  h_shifted(ig; T°) = Δf h° within 2 ulp and the LIQUID control is h_shifted(L) − Δf h°. Q2.A11 (c)
+  reads `s05`'s H2O record directly (`check_reaction`), Q2.A2 (ii), A8, A9 (b) `s10`'s.
+- **ESCALATION F4-WO3-3** (design lane; Q2.R9 (c) as written): `wilson-ig-v2` declares T in
+  [300, 400] K, so T° = 298.15 K is outside its box by 1.85 K, and every `s10` component is refused
+  `anchor_unavailable(composed.wilson-ig-v2, <c>, ig, cause: out_of_domain)` on
+  `ELEMENTAL-ref-v1` (admitted on its native convention). Its VAPOR is an ideal gas whose box comes
+  from the Psat fits, not from the vapour model. Consequences: no registered method composes `s10`'s
+  H2O on the elemental convention, so Q2.A2 (ii) runs H2O's `s10` record on a test-only ideal-gas
+  method; Q2.A1 runs on PR-C1, IAPWS-95 and CoolProp, not Wilson. Question: may an `ig` anchor
+  evaluated by a method's ideal-gas model skip the declared T box? Choice made: refuse as ruled (no
+  code exemption). Reversible by: an exemption in `wilson_ig_v2._ideal_gas`.
+- **DECISION F4-WO3-4:** a delegate evaluates anchors `ig` (its adapter's ideal-gas evaluation) and
+  `l` (its LIQUID of pure c at (T°, P°) through `evaluate_phase`); `aq` and `s:<form>` are not
+  evaluated, so such a component is bridged or refused `anchor_unavailable`. The anchor
+  evaluation's context is `EvaluationContext(<method id>, <delegate data_sha256>)` (the legacy
+  providers read none of it).
+- **DECISION F4-WO3-5** (CoolProp, Amendment 3): the anchor runs the provider's guard first (its
+  refusal is the cause: `coolprop_unavailable` without the extra), then the declared box, then the
+  private `_jet` at (T°, ρ° = P°/(R T°)) on the `AbstractState` the guard built (not a second one),
+  as `evaluate_phase` orders guard and box. PR-C1 and IAPWS-95 check the box
+  (`describe().domain`) and evaluate `pr_c1.h_ig` and `iapws95.phi_jet`.
+- **DECISION F4-WO3-6** (`MethodDescription`, preview): adds `entropy_shifts`, `notices`,
+  `entropy_refused`, `anchors` (c → (phase evaluated, native value)); `bridges` holds `Coded`.
+  `anchor_bridged` carries a `datum` param naming its provenance (`transitions[a->φ]` or
+  `formation[φ] - formation[a]`, Q2.R8 "both entries"). `entropy_datum` is recorded only for a
+  method providing `s` (a PR-C1 composition carries none: it reports no s).
+- **DECISION F4-WO3-7** (reaction checks): `convention.check_reaction(records, ν, reads)` refuses
+  `component_not_reaction_consistent(<c>)` for a non-zero ν without Δf h° (`reads="h"`) or without
+  s° (`"g"`: Δr s, Δr g, K, affinity, free-n Gibbs). No unit declares reactions on a v2 method yet
+  (F4-WO4, F5); the function is what they call.
+- **DECISION F4-WO3-8** (assertions checked at the convention level, the rest waits for F4-WO4):
+  Q2.A9 (a)'s "a converged {m1} flowsheet keeps every ĥ when m2 joins" is checked as m1's shifts
+  bitwise equal over {m1}, {m1, m2}, {m2, m1}; Q2.A5's "across a non-reacting boundary" as both
+  methods' h_shifted = 0 (the boundary is D5, F4-WO4); Q2.A12 (e) as: the flash reads no shift,
+  and SYN-001's TP flash at HTR-T gives β = 0.101 368 723 426 727 76 within 1e-12 beside the (i)
+  and (ii) shifts (F4 composes no SYN-001 method). Q2.A2 (iii), A4, A5, A6, A8, A9 (a), A11 (d),
+  A12 use synthetic methods (test doubles of `AnchorEvaluator`, closed forms) and synthetic records.
+- **Generator:** `docs/derivations/scripts/f4_convention_reference.py` (`--check`, 8 claims): 50-digit
+  φ° forms on `s05_reference.py`'s coefficients; h_ig 45 902.570 301 197 764 945 8 J/mol, s_ig
+  125.529 406 457 013 861 318 6 J/(mol K), LIQUID controls −44 012.428 328 641 234 53 J/mol and
+  −118.914 200 335 262 723 1 J/(mol K), δ(Δvap h° = 44 000) 12.428 328 641 234 53 J/mol; claims
+  ln(P°/P_sat) > ε_σ and every smallest error and mutation > 1e3 × its bound. These equal the
+  rulings' scratch digits (§15).
+- **I8 registration (F4-WO3):** `convention.py` joins the four composed methods' implementation
+  sets (`methods.json`, `modules`); `registry_sha256` `bd178465…` (WO2 end) -> `c4588881d3004b67007a6c191534257b8e88a2e47100d0d6f6fc8b24432ca26e`.
+  Catalogue: refusals `anchor_unavailable` (optional `cause`), `convention_mismatch`,
+  `component_not_reaction_consistent`; notices `anchor_bridged` (optional `datum`),
+  `entropy_datum` (`anchor_undetermined` reuses its `records.yaml` entry). Catalogue digest
+  `87080447…` -> `4494240e8bf12baa4a6c1df46466d9a1ea2e411b44a280320375457fd79d2320`; the two
+  `message_entry` fixtures and `docs-site/messages/{refusals,notices}.md` regenerated; the
+  capability fixtures moved with the first registry change. Served tool-list digests unchanged.
+- **WO3 acceptance, measured:** (1) `tests/f4/test_convention.py` 24 passed (20 tests named by id;
+  Q2.A1 on 268 + 1513 + 1489 solver-side states of M02, TH-C1, TH-C2; Q2.A11 (a) h_ig rel 0.0,
+  s_ig rel 2.3e-16; Q2.A11 (b) with CoolProp 8.0.0: 118 admitted, 5 refused `out_of_domain`
+  (CycloHexane, D4, MethylPalmitate, MethylStearate, p-Xylene), each admitted on
+  `COOLPROP-DEF-ref-v1`; without the extra `anchor_unavailable` cause `coolprop_unavailable`, (b)
+  skipped as unsupported). (2) E-F4-3 PR-C1: h_shifted(ig; T°) − Δf h° = 0.0 for N2 and CH4;
+  departures −7.688 and −18.148 J/mol; the vapour-root mutation fails beyond 2 ulp. (3)
+  `anchor_unavailable`, `anchor_undetermined`, `convention_mismatch` triggered and catalogued. (4)
+  F0 PASS 9/9 (after the test commit's last source edit); `test_m2_bitwise.py` 606 floats bitwise;
+  `tests/f4`, `test_msg_*`, `test_f1_*`, `test_f2_*`, `test_f3_*`, `test_t07_*`, `test_t08_w2_*`,
+  `test_m07a_surface_chain.py`: 3831 passed, 28 skipped, 3 xfailed, 0 failed;
+  `registry_builtin.py --check` clean; `f4_convention_reference.py --check` PASS; ruff, ruff
+  format, mypy clean on the touched files.
+- **Left:** the `cubic.pr-v1` half of E-F4-3 (F4-WO5); Q2.A9 (a)'s flowsheet half and Q2.A5's
+  boundary (F4-WO4); O-13 (aarch64 floors, CI's arm runner); escalation F4-WO3-3.
+
+## F4-WO4a (MaterialModel, the point solve, scales; SL-08)
+
+Commit d050952f (`material/{model,point_solve,scales}.py`, `tests/f4/{material_support,
+test_material_model,test_scales,test_entries_read}.py`).
+
+- **DECISION F4-WO4a-1** (D7's "one CasADi callback per method" vs `compile/casadi_backend.py`
+  being the only CasADi importer, `tests/test_k01_compiler.py:404`): `MaterialModel.blocks()`
+  returns one backend-free `compile.spec.PropertyBlock` per composed method (`MethodBlock`, inputs
+  the stacked (n, spec a, spec b) of its points, pattern block-diagonal, dense per point), which
+  the backend wraps as one `_BlockCallback`. `block_inputs()` gives `ProblemSpec.block_inputs`.
+  Alternative: import CasADi in `material/`. Reversible by: moving the wrapper. Not yet compiled
+  through `compile_problem` in a test (left for SL-11).
+- **DECISION F4-WO4a-2** (point-solve seed, D-S3 silent): seed and bracket are pure functions of
+  the point key: the method's declared T box, seeded at its upper end for VAPOR, lower end for
+  LIQUID, midpoint otherwise; safeguarded Newton (sign bracket, box clip, step halving on a
+  refusal), R-595's convergence rule on relative T corrections. No warm start (a seed from an
+  earlier solve would make the bits depend on history, against D7's exact cache). Cost measured:
+  3 to 12 iterations on O-1's points. Reversible by: `MaterialModel._evaluate`'s seed line.
+- **DECISION F4-WO4a-3** (row scales; D6 fixes only ĥ's): the PH row Ḣ − ṁĥ is reported over
+  ṁ·`scales["specific_enthalpy"]`, PS over ṁ·`capacity_ref` (J/(kg K)), TP over s_T. The solve
+  never tests a scaled residual (scale-free step rule), so this choice moves no converged bit.
+  `energy_scales` also refuses `scales["specific_enthalpy"]` ≠ capacity_ref·s_T exactly (D6's "=").
+- **DECISION F4-WO4a-4** (`entries_read`, ADR 0067 D6 silent on which entries a delegate reads):
+  a `file`/`record` delegate reads its admitted records whole (D2 admission: exactly the lock's
+  data), so every entry of each component in the active phase's support; `inchikey`
+  (`composed.iapws95-v1`) reads none at a state (identity and formation are composition-time,
+  in `describe_method()`). `entry` = the entry's `property`, `:<phase>` appended when the entry
+  names a phase; `validity` = its declared box (empty when none).
+- **DECISION F4-WO4a-5** (refusals, I4): a spec pair other than TP/PH/PS, a `smooth`
+  formulation, an item the method does not provide are `construct_unavailable(..., F4-WO4)`;
+  more than one candidate or a mode other than `fixed` is `construct_unavailable(
+  state_point_phases:discovery, F5-WO1)`. A solve failure is a `DomainError` (invalid trial state).
+- **DECISION F4-WO4a-6:** ṁ uses each record's `molar_mass` (`l01` H2O 0.01801528 kg/mol), not
+  IAPWS-95's 0.018015268 (rel. 7e-7 apart); ĥ in J/kg follows the record. For the reviewer and
+  FB-04's registration (SL-01): which M its ĥ values assume.
+- **Observation:** ∂h/∂n_c from the providers is taken at fixed T, P and the other amounts; the
+  central-difference check confirms it on PR-C1 (five components) and Wilson (three).
+- **Acceptance, measured at d050952f:** (1) `test_material_model.py` 10, `test_scales.py` 3,
+  `test_entries_read.py` 3 passed. Q1.A2 met as written (T − T_sat > 20 K both sides, single phase
+  by the TP flash, round trip ≤ 1e-11·max(|ĥ|, 1e5)). E-F4-5: point scales and ĥ step bounds
+  bitwise equal with Δf h°(H2O) + 1e6 J/mol (the shift moved by exactly 1e6, the control).
+  (2) **O-1** (composed IAPWS-95, `ELEMENTAL-ref-v1`, 10 points; PH from the TP point's ĥ):
+  achieved scaled residual |Ḣ(T*) − ṁĥ|/(ṁ s_ĥ) = 0.0 at 9 points, max 1.616e-14 at
+  (700 K, 30 MPa); round trip max 1.396e-16 (same point); |T* − T| max 1.819e-12 K (300 K, 1 atm).
+  **FB-04 inlet (623.15 K, 3.0 MPa, VAPOR): scaled residual 0.0, round trip 0.0, |ΔT| 6.82e-13
+  K, 6 iterations.** (3) Jacobian vs central differences (step 1e-6·|x_j|, error scaled by
+  |x_j|/max_j|J_ij x_j|), PH VAPOR: iapws95 1.29e-10, pr-c1 2.68e-10, wilson-ig-v2 1.46e-10,
+  coolprop-heos-v1 2.27e-10; bound 1e-6. (4) F0 PASS 9/9 at d050952f; `tests/f4` (incl.
+  `test_m2_bitwise.py`, 606 floats), surface suites, F1/F2/F3, msg, `test_k01_compiler.py`: 3895
+  passed, 28 skipped, 3 xfailed, 0 failed; `registry_builtin.py --check` clean; ruff, ruff format,
+  mypy clean on the touched files.
+- **Not done (stop, for the orchestrator):** the `solve-policy` schema member `energy_check`
+  (D6) is NOT added. `application/operations.py:834` embeds `solve-policy.schema.json` in a
+  served tool's input schema, so the edit very likely moves the served tool-list digest, which
+  the brief says to ask about first (register number, chain link id). `scales.py` reads the
+  policy mapping and needs no schema change to work; a v2 policy carrying `energy_check` would
+  fail today's `additionalProperties: false` until the member lands. `scales["specific_enthalpy"]`
+  needs no schema edit (`scales` is a free map of positive numbers). Registry/catalogue: no move
+  (no descriptor, no catalogue code, no composed-method module touched).
+
+## F4-FR1 (fix round after the slice review SL-09, `docs/reviews/F4-slice-review.md`)
+
+- **ADR 0063 Amendment SL-09** (commit baccb27b, isolated): D2's `composed.iapws95-v1` bullet
+  (ruling 2, the review's clause text), D4's water sentence (`s10` refused for IAPWS-95, serves
+  `composed.wilson-ig-v2`), M2 (i) (ruling 1). Shown on the ADR's acceptance card.
+- **F-1** `material/point_solve.py`: at T's rounding floor the solve returns, converged by R-595's
+  step rule (a correction of at most one ulp of T): the sample itself when the Newton correction
+  rounds to zero (`candidate == t`), or, when the bisection midpoint of a finite bracket equals
+  one of its ends (adjacent doubles), the end with the smaller |r| (the lower end on a tie),
+  without re-sampling. Both end samples are kept; the result stays a function of the key. Tests:
+  `tests/f4/test_point_solve.py` (synthetic: both floor branches, the tie, purity); O-1 and Q1.A2
+  at n in {1, 7, 100} mol/s; the review's failure (a) on `l01`'s water (admission bypassed);
+  FB-04's inlet at n = 100. All seven new or extended tests fail on the old solve (measured).
+- **F-2** `methods/compose.py` `_admitted`: rule `inchikey` renamed `identity`; water by InChIKey,
+  a record without one by CAS 7732-18-5; `molar_mass.value` a float equal to `iapws95.M`
+  (`Delegate.cas`, `Delegate.molar_mass`), else `records_not_delegable` (catalogued; no catalogue
+  move). `material/model.py` `_masses`: no code change, docstring states the guarantee
+  (DECISION F4-FR1-1: the model keeps dividing by the record's M, which admission now makes the
+  kernel's). Tests moved to `s05` (`compose_support.METHODS`); the formation-data path (Q2.A11
+  (a), E-F4-5) on an `s05`-derived record carrying `l01`'s `formation` and source, registered in
+  the in-memory store (`compose_support.water_with_formation`). Refused, tested: `l01` (M
+  0.01801528), `s10` (0.018015, no identifiers), `s05` with M one ulp off, `s05` with hydrogen's
+  InChIKey; admitted: `s05`, `s05` with water's InChIKey.
+- **DECISION F4-FR1-2** (the review's F-2 also asks for the M check on
+  `composed.coolprop-heos-v1`; ruling 2's text covers IAPWS-95 only): not built, it needs ADR
+  text. Measured: all 123 `s07` records' `molar_mass` equal CoolProp's fluid `M` bitwise, so the
+  check would be inert. Default for the ruling round: add "`molar_mass` equals the fluid table's
+  M exactly" to D2's CoolProp bullet and build it. Reversible: one clause in `_admitted`.
+- **F-3** `material/model.py` `_extensive` calls `convention.shift_flow` and `shift_derivatives`
+  (deltas over every component, 0.0 where none, as before). Same bits as before except
+  Q2.A7's −0.0 → +0.0. Q2.A1 now checks at every recorded state that the production values are
+  bitwise the helpers' (sequential n_tot); Q2.A7 checks the production path at n = 0 with h < 0
+  and Δ < 0 gives +0.0 (the old `_extensive` gave −0.0).
+- **F-4** Jacobian check: every kind (PH, PS; specific, molar, extensive) on water, PR-C1's three
+  h kinds, Wilson PH, CoolProp PH and (Ṡ, P). Scale (stated): e_ij = |CD_ij − J_ij|·|x_j| /
+  max(|J_ij x_j|, 1e-3·|y_i°|), y_i° the output on the native convention at the same state (no
+  shift in the scale), step 1e-6·|x_j|; bound 1e-6. Every entry above the floor is a relative
+  error of J_ij itself; the floor judges only the exact-zero entries (dT/dn at fixed ĥ and the
+  like), whose CD is rounding. Measured worst e_ij: water 2.09e-7 (an exact zero, v vs n),
+  every non-zero entry ≤ 1.3e-8; PR-C1 1.11e-7, Wilson 5.49e-9, CoolProp 1.55e-7.
+- **Notes acknowledged, no action here:** F-5 (SL-11), F-6 (widening), F-7 (refuse a record
+  without `molar_mass` at registration; one summation loop), F-8 (state the native results on
+  `ComposedProvider`), F-9 (PS floor in SL-10; pin 606 and 13959).
+- **I8 registration (F4-FR1):** the `compose.py` and `legacy_adapters/iapws95.py` edits move the
+  four composed methods' `self_sha256`: `registry_sha256` `c4588881…` (WO3 end) ->
+  `8b930a46226d02ee77ac105ecd54b16f665d5d1bb199c90d6dd181d18ec647b5`
+  (`tests/fixtures/registry/builtin-sha256.txt`); `methods.json`, `tables.sha256`, the catalogue
+  and the served tool-list digests unchanged (surface suites pass unchanged).
+  `material/{model,point_solve}.py` are in no identity set (F-5, SL-11).
+- **FR1 acceptance, measured at cd1d3d14:** (1) O-1 at n in {1, 7, 100}, 30 solves: achieved
+  scaled residual max 3.462e-14 ((300 K, 1 atm, LIQUID), n = 7), round trip max 3.100e-14
+  ((700 K, 30 MPa), n = 100), |T* − T| max 3.183e-12 K, 3 to 13 iterations; FB-04's inlet 0.0
+  and 0.0 at every n, |ΔT| 1.137e-13 K. The review's failure (a), `l01` (300 K, 1 atm, LIQUID):
+  n = 7 residual 9.231e-15, n = 100 1.034e-14, |ΔT| 2.046e-12 K. Failure (b), FB-04's inlet PH
+  from the reference ĥ at n = 100: T − 623.15 = −2.274e-13 K, residual 6.462e-16, 6 iterations.
+  Q1.A2 passes at n in {1, 7, 100}. (2) `s05` admitted; FB-04 inlet ĥ − reference = 1.164e-10
+  J/kg (bound 1e-5); `l01` and `s10` water refused `records_not_delegable`. (3) ADR amendment in
+  baccb27b alone. (4) `test_m2_bitwise` 103 + 104 + 207 + 192 = 606 floats, the point check
+  484 + 2330 + 5585 + 5560 = 13959 floats, unchanged. (5) F0 PASS (M1 50/50, M2-M5 61/61, M6
+  85/85, M7 52/52, M8 105/105, M9 42/42); `tests/f4`, `tests/test_f1_*`, `tests/test_t07_*`,
+  `tests/test_t08_w2_*`, `tests/test_m07a_surface_chain.py`: 2800 passed, 28 skipped, 0 failed;
+  `registry_builtin.py --check` clean; ruff, ruff format --check, mypy clean on touched files.
+
+## F4-FR2 (F5 slice review F-2: the W5 pin holds `methods.json`)
+
+- **Measured on wp/F4 at 9a112f6a:** `tests/test_s19_w5_gate.py::test_s2_the_real_chain_passes_a_comment_edited_tier_3_step`
+  FAILED (`predict exit 1`, "held None, generated [...]" for every `methods:property_method:composed.*` row). F4 added
+  `methods.json` to the generator (`registry_builtin.METHODS_TABLE`) but `scripts/w5_identity.py` `measure_facts` did
+  not hold it.
+- **Fix:** `measure_facts` holds `METHODS_TABLE` beside `RECORDS_TABLE`, `MATERIAL_TABLE` (same `getattr` pattern as
+  DECISION F2-S2; a root before F4 yields none). After: `tests/test_s19_w5_gate.py` 63 passed; `w5_identity.py sets
+  --check` PASS (|R| 80, |F| 42, tiers 38/28/13/1, T-2a 27 unit hashes); F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85,
+  M7 52/52, M8 105/105, M9 42/42). No registry byte moves (the script is not hashed into any record).
+
+## F4-WO2-6a (SL-18a2: the composed methods provide `conn:mat-v1`), 2026-11-30 (base c4b42cb6)
+
+Brief `docs/briefs/LINE07-SL-18a2.md` (main). Erratum to F4-WO2-6, from stop S18a-Q1 (`docs/F6_DECISIONS.md` on wp/F6).
+
+- **DECISION F4-WO2-6a.** Each of the four composed methods provides `conn:mat-v1` besides its `vocab:<item>:1`
+  tokens (`COMPOSED_CONNECTION` in `scripts/registry_builtin.py`; first in `provides`, as the legacy methods' `conn:`
+  token is). Reason (orchestrator ruling S18a-Q1, by the ADR text): ADR 0060 D5, "a method provides `conn:` tokens for
+  every definition it supports"; a composed method is written against `MaterialModel`, i.e. ADR 0062's `mat-v1`
+  definition (D7); E-F6-16 requires `std.turbine` with `composed.iapws95-v1` on `mat-v1` to admit. Not `conn:nTP-v1`:
+  that would admit the legacy units on composed methods and change existing verdicts. Reversible by: the
+  `COMPOSED_CONNECTION` line in `composed()`.
+- **Hash moves** (all by the committed generators, `registry_builtin.py --write`, `t07_schema_fixtures.py --write`):
+  `registry_sha256` `8b930a46226d02ee77ac105ecd54b16f665d5d1bb199c90d6dd181d18ec647b5` ->
+  `e0d20b1a75a4564abe31200071ce52c0e25b94fc714f78e8d8770f49198acccc`; `tables.sha256` `methods` line
+  `28b65b5fb22818f7e4367bc1e5265f101a7761f638df86767ed1375b02d53e27` ->
+  `96dbe86edbf13763338996371393eb42bdcd3754ff01ac0c511b7ae2a5cc4748`, the other four lines unchanged.
+  `descriptor_sha256`: `composed.coolprop-heos-v1` `0d7dbe40…` -> `90e6f088…`; `composed.iapws95-v1` `45d8a6f0…` ->
+  `f1b63c05…`; `composed.pr-c1-v1` `d5b45189…` -> `94f81cc5…`; `composed.wilson-ig-v2` `06b7cb9c…` -> `2fde46c4…`.
+  `self_sha256` of all four unchanged (no module in their implementation sets moved). The other 57 descriptors'
+  `descriptor_sha256` and `self_sha256` byte-equal (dump of all 61 before and after, diff only the four rows and the
+  registry digest). The four capability schema fixtures (`application_results/capability_{page,descriptor}`) carry
+  the composed descriptors and were regenerated (`t07_schema_fixtures.py` check then 0 differing).
+- **Admission, measured** (`admission_matrix` over all 5 definitions, c4b42cb6 vs cf1adbfb): 1705 triples, admitted
+  54 before and after, no verdict flips, no row with a legacy method moves; 120 rows (legacy unit × composed method on
+  `mat-v1`) move their refusal parameter from `conn:mat-v1` (D5 step 1) to `conn:nTP-v1` (step 2, the unit's clause),
+  as D5's step order implies. Unreleased F4 pairs; no fixture or served byte holds them.
+- **Gates at cf1adbfb** (`PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`; log `~/.cache/line07/sl18a2-f4.log`):
+  `registry_builtin --check` clean (61 in 5, `e0d20b1a…`); `tests/f4`, `tests/test_f1_*`, `tests/test_t07_*`,
+  `tests/test_t08_w2_*`, `tests/test_m07a_surface_chain.py`, `tests/test_s19_w5_gate.py`: 2863 passed, 28 skipped,
+  0 failed (served digests unchanged); F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42);
+  ruff, ruff format clean on `scripts/registry_builtin.py`.

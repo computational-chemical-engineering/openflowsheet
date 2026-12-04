@@ -60,6 +60,17 @@ moves the descriptor and fails `--check`.
 of the grammar moves the template's descriptor and fails `--check`; a family's payload is empty.
 Every one's modules are empty (the descriptor is its whole content) and its status `implemented`
 until F2's close-out.
+
+`methods.json` holds ADR 0063 D2's four delegating v2 property methods (F4-WO2), read from
+`COMPOSED` below and each delegate's legacy descriptor. A method's factory is its legacy adapter
+module's `DELEGATE`; its implementation set is ADR 0060 D3's: the intra-package import closure of
+the factory module by F0's AST import scan (`corpus_identity._imported_modules`), which holds the
+adapter, the composition modules (`methods/compose.py` and what it imports) and the delegated
+legacy provider module, joined with the delegate's own legacy implementation set (ADR 0060 D6).
+An edit of any module in it moves the method's `self_sha256`, and an import added to the closure
+fails `--check`. Payload values D2 does not fix are DECISION F4-WO2-6 (`docs/F4_DECISIONS.md`);
+each provides `conn:mat-v1` besides its `vocab` tokens (F4-WO2-6a); every one's status is
+`implemented` until F4's close-out.
 """
 
 from __future__ import annotations
@@ -82,6 +93,7 @@ TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "legacy.json"
 CORE_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "core.json"
 RECORDS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "records.json"
 MATERIAL_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "material.json"
+METHODS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "methods.json"
 #: SF-8: each table's `discovery.table_sha256`, package data beside the tables.
 DIGEST_RECORD: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "tables.sha256"
 #: E-F1-5: the built-in registry's `registry_sha256`.
@@ -719,6 +731,95 @@ def material() -> list[dict[str, Any]]:
     return found
 
 
+# -- methods.json (ADR 0063 D2, F4-WO2) ------------------------------------------------------
+
+#: F4-WO2: the delegating methods' status until F4's close-out.
+METHODS_STATUS: Final = "implemented"
+#: D2's delegating methods: (legacy provider id, adapter module, family, required fields).
+COMPOSED: Final[tuple[tuple[str, str, str, tuple[str, ...]], ...]] = (
+    ("coolprop-heos-v1", "coolprop_heos", "helmholtz", ("identity",)),
+    ("iapws95-v1", "iapws95", "helmholtz", ("formation", "identity")),
+    ("pr-c1-v1", "pr_c1", "cubic", ("identity",)),
+    ("wilson-ig-v2", "wilson_ig_v2", "gamma-phi", ("identity",)),
+)
+#: ADR 0060 D5 ("a method provides `conn:` tokens for every definition it supports"): a composed
+#: method is written against `MaterialModel`, ADR 0062's `mat-v1` (D7). Not `nTP-v1`, which would
+#: admit the legacy units on it (DECISION F4-WO2-6a, an erratum to F4-WO2-6).
+COMPOSED_CONNECTION: Final = "mat-v1"
+
+
+def import_closure(module: str) -> list[str]:
+    """ADR 0060 D3: the intra-package import closure of `module` by F0's AST import scan, as
+    import-root-relative POSIX paths, sorted."""
+    _modules()
+    import ast
+
+    import corpus_identity
+
+    start = SOURCE / _import_path(module)
+    seen: set[Path] = set()
+    pending = [start]
+    while pending:
+        path = pending.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        pending.extend(corpus_identity._imported_modules(path, tree).values())
+    return sorted(
+        (path.resolve().relative_to(SOURCE).as_posix() for path in seen),
+        key=lambda path: path.encode("utf-8"),
+    )
+
+
+def composed() -> list[dict[str, Any]]:
+    """D2's four delegating v2 property methods (module docstring)."""
+    _modules()
+    from openflowsheet.methods.vocabulary import VERSION as VOCABULARY
+
+    legacy = {row["id"]: row for row in methods()}
+    found = []
+    for provider_id, adapter, family, fields in COMPOSED:
+        module = f"openflowsheet.methods.legacy_adapters.{adapter}"
+        delegate = importlib.import_module(module).DELEGATE
+        source = legacy[provider_id]
+        payload = source["payload"]
+        conventions = sorted(
+            {payload["reference_convention"]}
+            if payload["per_component"] is None
+            else {row["reference_convention"] for row in payload["per_component"].values()}
+        )
+        (native,) = conventions
+        modules = {*import_closure(module), *source["implementation"]["modules"]}
+        found.append(
+            _descriptor(
+                "property_method",
+                f"composed.{provider_id}",
+                f"Delegating property method composed.{provider_id} ({provider_id})",
+                requires=[],
+                provides=[
+                    f"conn:{COMPOSED_CONNECTION}",
+                    *(f"vocab:{item}:1" for item in delegate.adapter.items),
+                ],
+                modules=modules,
+                factory={"module": module, "attribute": "DELEGATE", "key": None},
+                payload={
+                    "family": family,
+                    "required_fields": list(fields),
+                    "phase_models": [{"phase": "LIQUID"}, {"phase": "VAPOR"}],
+                    "vocabulary": {"version": VOCABULARY, "items": list(delegate.adapter.items)},
+                    "derivative_orders": {"P": 1, "T": 1, "n": 1},
+                    "attributes_read": [],
+                    "convention_capability": {"native": native},
+                    "domain_rules": {"domain": "delegate"},
+                },
+                pip_extra=source["pip_extra"],
+                status=METHODS_STATUS,
+            )
+        )
+    return found
+
+
 # -- the tables ------------------------------------------------------------------------------
 
 
@@ -746,6 +847,11 @@ def material_table() -> list[dict[str, Any]]:
     return _sorted(material())
 
 
+def methods_table() -> list[dict[str, Any]]:
+    """The methods table (`methods.json`), sorted by (kind, id)."""
+    return _sorted(composed())
+
+
 def tables() -> dict[Path, list[dict[str, Any]]]:
     """Each built-in table's file and its regenerated rows."""
     return {
@@ -753,6 +859,7 @@ def tables() -> dict[Path, list[dict[str, Any]]]:
         CORE_TABLE: core_table(),
         RECORDS_TABLE: records_table(),
         MATERIAL_TABLE: material_table(),
+        METHODS_TABLE: methods_table(),
     }
 
 

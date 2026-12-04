@@ -499,8 +499,9 @@ def test_e_f1_4_a_crlf_copy_hashes_the_same(registry: Registry, tmp_path: Path) 
 def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> None:
     assert registry_builtin.main(["--check"]) == 0
     (line,) = capsys.readouterr().out.splitlines()
-    # 49 in 3 tables until F2-WO2 added `material.json` (ADR 0062: 4 templates, 4 phase families).
-    assert line.startswith("registry_builtin --check: clean, 57 descriptors in 4 tables")
+    # 49 in 3 tables until F2-WO2 added `material.json` (ADR 0062: 4 templates, 4 phase families);
+    # 57 in 4 until F4-WO2 added `methods.json` (ADR 0063 D2: the 4 delegating methods).
+    assert line.startswith("registry_builtin --check: clean, 61 descriptors in 5 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(
@@ -572,7 +573,17 @@ def test_default_registry_is_built_once_and_closed(registry: Registry) -> None:
     # four connection-definition templates sit beside the legacy rows.
     kinds = ("unit_model", "property_method", "connection_definition")
     held = first.descriptors(kinds)
-    legacy_part = tuple(entry for entry in held if entry.id not in TEMPLATES)
+    # F4-WO2 (ADR 0063 D2): `methods.json`'s four delegating methods too.
+    composed = {entry.id for entry in held if entry.id.startswith("composed.")}
+    assert composed == {
+        "composed.coolprop-heos-v1",
+        "composed.iapws95-v1",
+        "composed.pr-c1-v1",
+        "composed.wilson-ig-v2",
+    }
+    legacy_part = tuple(
+        entry for entry in held if entry.id not in TEMPLATES and entry.id not in composed
+    )
     assert legacy_part == registry.descriptors(kinds)
     assert sorted(entry.id for entry in held if entry.id in TEMPLATES) == sorted(TEMPLATES)
     assert isinstance(first.resolve("unit_model", "syn001.tp_flash"), Registered)

@@ -49,7 +49,9 @@ derivative_orders, attributes_read, convention_capability, domain_rules}`): dele
   indexed records in file order, so that `records.legacy_views.legacy_path_for` returns the delegate's packaged path
   (ADR 0061 D12).
 - `composed.coolprop-heos-v1`: one `s07` record, the provider built with its legacy id.
-- `composed.iapws95-v1`: one record with water's InChIKey, of which the method reads only identity and `formation`.
+- `composed.iapws95-v1`: one record identified as water (InChIKey XLYOFNOQVPJJNP-UHFFFAOYSA-N; a record without an
+  InChIKey by CAS 7732-18-5) whose `molar_mass` equals the kernel's M (0.018015268 kg/mol) exactly; the method reads its
+  identity, `molar_mass` and `formation`. [Amendment SL-09]
 
 Otherwise the composition is refused `records_not_delegable(<method>, <substream>)`. The adapter maps the substream's
 components onto the delegate's component vector by id. The composition then calls the legacy provider unchanged.
@@ -105,7 +107,8 @@ Shifts are constants in `describe_method().shifts`. **Application:** at the exte
 ones untouched; ∂/∂n_c adds Δ_{m,c}. On a native convention (Q2.R5) no shift is applied and only methods with that
 native convention for every component are admitted (`convention_mismatch(<m>, <convention>)`). Water: the binder
 takes whichever record the revision names (`s05`: datum, non-reacting; `s10`: formation data, reacting; ADR 0061 risk
-3 closes with no merged record).
+3 closes with no merged record). `s10`'s H2O (M = 0.018015 kg/mol) is refused for `composed.iapws95-v1` by D2's molar
+mass clause and serves `composed.wilson-ig-v2`. [Amendment SL-09]
 
 ### D5. Method sets, sides, boundaries
 
@@ -163,7 +166,9 @@ A v2 run is recomposed from its data lock (fresh `compose`, no shared cache); ev
 ## Migration proof (M2)
 
 F0 PASS; (i) delegating compositions reproduce bitwise on M6's request sets every native-layer value and derivative and
-every `describe()` field except shifts and identity hashes; (ii) Q2.A1; (iii) `cubic.pr-v1` against `pr-c1-v1` in the
+every `describe()` field except shifts, the identity fields (`provider_id`, `implementation_sha256`, `data_sha256`),
+`reference_convention` on a non-native convention, and D2's fixed `state_definition`, `phases`, `flashes`
+[Amendment SL-09]; (ii) Q2.A1; (iii) `cubic.pr-v1` against `pr-c1-v1` in the
 K04 R2 comparison with a registered difference record, the harness mapping VAPOR/LIQUID to FLUID with `character`
 (Amendment 2), never claimed bitwise. Legacy runs keep legacy providers.
 
@@ -261,3 +266,22 @@ Status stays Proposed. Cross-ADR edits from the W1 P3 review's consolidated list
 | Departure 8 | D7: `entries_read(point_id)` as ADR 0067 D6 defines it; F4-WO4 builds it. |
 
 Not applied: none of the edits for this ADR.
+
+## Amendment SL-09 (F4 slice review, `docs/reviews/F4-slice-review.md`, 2026-11-30)
+
+Status stays Proposed; this amendment is shown on the ADR's acceptance card. Rulings 1 and 2 of the review, applied in
+place (marked `[Amendment SL-09]`):
+
+| Ruling | Edit |
+| --- | --- |
+| 2 (F-2) | D2: the `composed.iapws95-v1` bullet reads "one record identified as water (InChIKey XLYOFNOQVPJJNP-UHFFFAOYSA-N; a record without an InChIKey by CAS 7732-18-5) whose `molar_mass` equals the kernel's M (0.018015268 kg/mol) exactly; the method reads its identity, `molar_mass` and `formation`." Otherwise `records_not_delegable`. |
+| 2 (F-2) | D4: `s10`'s H2O (M = 0.018015) is refused for `composed.iapws95-v1` and serves `composed.wilson-ig-v2`. |
+| 1 (F4-WO2-1) | M2 (i): "every `describe()` field except shifts, the identity fields (`provider_id`, `implementation_sha256`, `data_sha256`), `reference_convention` on a non-native convention, and D2's fixed `state_definition`, `phases`, `flashes`". |
+
+Why the molar mass clause: the kernel's molar values are its mass values times its own M, and `MaterialModel` divides
+by the record's M, so a record with another M moves every ĥ by M_kernel/M_rec − 1 (`l01`'s H2O, M = 0.01801528:
+−6.66e-7, −2.08 J/kg at FB-04's inlet, +0.40 J/kg on ĥ_O − ĥ_I against FB-04's 1e-5 J/kg). FB-04 is registered on
+`s05` (M = `iapws95.M`, no InChIKey), which the CAS clause admits. Rejected: adding the InChIKey to `s05` (it leaves
+`l01`'s wrong M admitted and gives two records one key); moving FB-04 to `l01` (ĥ moves by the M ratio, not by a
+constant). Ruling 1: D2 is a decision clause and M2 (i) a proof obligation written before S11's fill rule; `flashes`
+equals the legacy `("TP",)` anyway.

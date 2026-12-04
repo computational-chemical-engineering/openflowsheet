@@ -269,7 +269,8 @@ def test_d4_token_grammar_levels_and_satisfaction() -> None:
         ("convention:WILSON-IG-ref-v1", True, False, "acme", None),
         ("convention:S10-VER-ref-v1", True, False, "acme", None),
         ("convention:WILSON-IG-ref-v2", True, False, "acme", "capability_unknown"),
-        ("vocab:h", True, True, None, "capability_unknown"),
+        ("vocab:h", True, True, None, None),
+        ("vocab:lnK", True, True, None, "capability_unknown"),
         ("legacy:syn001", True, True, None, None),
         ("legacy:not-a-provider", False, True, None, "capability_unknown"),
         ("legacy:syn001", True, False, "acme", "reserved_capability"),
@@ -681,7 +682,7 @@ def test_a_bad_package_is_quarantined_alone(
 
 def test_a_bad_built_in_fails_the_build() -> None:
     for change, code in (
-        ({"requires": [["vocab:h"]]}, "capability_unknown"),
+        ({"requires": [["vocab:lnK"]]}, "capability_unknown"),
         ({"provides": ["x:acme.f"]}, "reserved_capability"),
         (
             {"implementation": {"modules": ["synth_ext/none.py"], "factory": None}},
