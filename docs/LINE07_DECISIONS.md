@@ -1203,3 +1203,22 @@ Default: wait, no push. Merge card after CI green.
   (X19, X20, X23 off the 1.0 line as specialist packages). Open questions Q1-Q8 with defaults for the user.
 - Findings for the design lane: no deprecation policy exists (S17 D19 allows renames without shims); no 0.7-1.0 line
   schedules 14.6's counts, the user study or ownership, and none names plan R01-R03. Parked until the user reviews.
+
+## 2026-12-04 W2.1 X08 registration PASS (wp/X08 c15a5a25); W2 order
+
+- Specifier (brief `docs/briefs/LINE07-X08-spec.md`, about 263k tokens, over the 150k budget): registration
+  `docs/derivations/X08-decanter-registration.md`, X08.A1-A26; `benchmarks/x08/reference.json`. Orchestrator re-ran:
+  `x08_reference.py --check` exit 0 "PASS (51 claims)"; F0 PASS (M1 50/50 ... M9 42/42). Every W2 exit id mapped
+  (§7); Q5.A10 (b) left to F5-W1 as a generator search; extraction to "X08 rest" (O4 default). Judged PASS.
+- Systems: MG (split, test-only, Margules A = 2.4, Antoine C = 0), SL (Q8.A5), PR (`cubic.pr-v1`, W/H/HO, k_ij 0.5,
+  0.5, 0, synthetic). Decanter: new `std.decanter` (vapor, light, heavy), feed 40 W + 60 H mol/s, drum at
+  T3 = 335.16777575 K, outlets 20 / 43.95 / 36.05 mol/s.
+- Findings F1-F10: defaults accepted, batched for the package reviewer pass. F3 (`std.decanter` as a line note on
+  ADR 0065 D16) and F7 (E-F5-4 strengthened with |Δ ln x| ≤ 1e-8 for x < 1e-2) go into the ADR acceptance card text.
+- DECISION: all W2 work orders land on `wp/X08` (one CI run, one merge card); commits name their package, DECISIONs
+  go to the package files. Alternative: separate wp/F4, wp/F5, wp/F6 branches with forward merges (the slice's way).
+  Reversible by: cherry-picking a package's commits onto its own branch before the merge card.
+- DECISION: X08-WO1 (records) is absorbed into F4-WO5; X08-WO1's test-only MG and SL methods go to F5-W1. Reason: no
+  method-level fugacity face exists (`src/openflowsheet/methods/` has none; ADR 0063 D7 and 0064 D1 do not define
+  one), so F4-WO5 defines it and F5-W1 implements MG against it. Hence F4-WO5 and F5-W1 run in sequence, not in
+  parallel. Alternative: an architect pass on the face first. Reversible by: the face is one isolated commit.
