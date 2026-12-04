@@ -117,3 +117,12 @@ def test_settle_skips_a_point_that_is_not_a_native_opened_one() -> None:
     model, point, inputs = _q9_outlet()
     assert model.settle(point, inputs) is None  # registered, not opened
     assert model.signature(point) is None
+
+
+def test_tp_on_one_slot_sets_n_to_z_bitwise() -> None:
+    """F5-W2a3-3: TP at π = 1 on the Q9 inlet (X08's water, FB-04's T_in, P_in): the slot's amounts
+    are the feed's bitwise (before: 100.00000000000004 for z = 100, the ln n round trip)."""
+    model, _, _ = _q9_outlet()
+    _, face = model._faces["feed"]
+    assert [s.n for s in face.slots] == [(N,)]
+    assert [a.hex() for a in model.evaluate("feed", (N, T_IN, P_IN)).amounts] == [N.hex()]

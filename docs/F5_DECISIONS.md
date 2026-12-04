@@ -598,3 +598,8 @@ sets n = z bitwise, in its own DECISION commit. (preference) R2 enters ADR 0064 
   bitwise (values, rows, amounts, T, signature), one `native_flash` per settle. Without the settle, 3 (drum) and 4
   (PS) of the values at B differ from the fresh open (max |d| 4.7e-9 and 4.7e-10 on the flows). Settle cost: 14.8 s
   (drum PH), 4.4 s (Q9 PS); the Q9 session 19.1 s -> 24.0 s.
+- **F5-W2a3-3 (DECISION, the ruling's default: TP at π = 1 sets n = z bitwise).** `_newton` at TP with one slot
+  returns the feed's amounts as the slot's (the iteration is unchanged; only the ln n round trip's last bit goes).
+  Q9 inlet (X08 water, FB-04 T_in, P_in): n 100.00000000000004 -> 100.0 for z = 100 (`test_settle`). The five X08
+  fixtures are byte-identical (forward, and reversed equal to forward). Only native methods reach `_newton`; the C = 1
+  legacy path does not import `phase/multiphase.py`. Reversible by reverting this one commit.

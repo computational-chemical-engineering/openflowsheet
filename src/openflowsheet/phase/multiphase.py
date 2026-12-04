@@ -447,6 +447,8 @@ def _newton(
         if converged:
             break
     eq = float(np.max(np.abs(r[: (pi - 1) * cs]))) if pi > 1 else 0.0
+    if not free_t and pi == 1:  # TP, one slot: the balance is n = z, set bitwise (F5-W2a3-3)
+        amounts = [z.copy()]
     solved = [replace(s, n=tuple(float(x) for x in amounts[p])) for p, s in enumerate(slots)]
     return solved, t, eq, iterations
 
