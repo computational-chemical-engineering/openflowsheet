@@ -354,3 +354,65 @@ the surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test
 - **Row id (ruling 6, S2-4).** In the same work order, and before 0.7.0 so that released v2 identity never moves for
   it, `std.turbine`'s amount row takes D4's index rendering, `mole[<component>]`, for C = 1 too (today `mole`). This
   moves FB-04's `structural_sha256` and `model_version` once; register the move then.
+
+## F5-W1 (LINE07-F5-W1): stability and trial sets at C > 1; the test-only MG and SL methods (2026-12-04)
+
+Branch `wp/X08-F5W1` (from `wp/X08` 3f2d9f8a). Files: `phase/trials.py` (new), `phase/stability.py` (`tangent_plane`
+appended; the C = 1 `stability` untouched), `verify/tangent_plane.py` (new), `methods/cubic_pr.py`
+(`critical_constants`), `tests/f5/x08_methods.py`, `tests/f5/test_stability_cgt1.py` (23 tests), the
+`F5-trials-v1` descriptor in `phase.json`.
+
+**Decisions** (each reversible by reverting its commit; batched for the package's reviewer pass):
+
+- **F5-W1-1** The C > 1 test is a new function `tangent_plane` on the phase-model face with its own report
+  `TangentPlaneReport` (D7's fields plus the trial records), beside the C = 1 `stability` and `StabilityReport`, which
+  keep every byte. Alternative: widen `StabilityReport` (moves the C = 1 path).
+- **F5-W1-2** What D2 reads beside the face is declared by optional attributes of the evaluator, not a widened
+  `PhaseModelEvaluator` protocol: `saturation_pressures(T)` (K = Psat/P; MG), `composition_free_k` (K = φ^L/φ^V from
+  the face, claim `exact`; SYN-001, SL), `critical_constants` (Wilson; `cubic.pr-v1`); a pure solid is the phase
+  model `SOLID(<component>)`. Precedence Psat, composition-free K, records, else the plain-text record `WILSON_SKIPPED` (F5-W1-9; D2's
+  "instead"). Alternative: protocol members (an F4 face change).
+- **F5-W1-3** Every generator runs on every fluid phase model of the candidates, generator-major (ties by generator
+  order); the trial id is the generator name, the model recorded beside it. Under `split` an outcome is trivial when
+  it is on an active phase's model within τ_comp = 1e-6 in composition; the ln v root rule applies to `single` only.
+- **F5-W1-4** A one-component point enumerates the face's roots (W = x on each present root, tm* = ln φ_k(root) − d_k,
+  trial id `root[<r>]`, set id `scalar-c1`, claim `exact`; Q5.R4's "phase roots enumerable": the face gives every
+  real root by contract). Reason: the unnormalised minimisation's C = 1 stationary point is W = exp(d − ln φ_V),
+  tm* = −0.193832 at PR-WSAT + 5 K, while Q5.A10 (a) registers W = x, tm* = (g_V − g_L)/RT = −0.177168. The middle
+  cubic root is enumerated too (tm* = +2.72 there), never a witness at a vdW loop.
+- **F5-W1-5** The verifier's independent recheck (Q5.A3) is `verify/tangent_plane.py` (`recheck_witness`, no import
+  of `phase/`, AST-pinned). Wiring it into `verify/phase_check.py` for C > 1 is F5-WO4's W4.
+- **F5-W1-6** The descriptor's modules are empty, as `phase_set`'s; its payload is `trials.DESCRIPTOR_PAYLOAD`
+  (numbers as strings), status `implemented`; the kind has no payload schema, so it is `preview`.
+- **F5-W1-7** Q5.A10 (b)'s state: PR-LL300's feed (W/H, z_W = 0.5, 300 K, 5e5 Pa) as one FLUID. The trials reach two
+  distinct non-trivial minima: W_W = 0.0555747610 (tm* = −0.325959849808, `wilson_vapour`) and W_W = 1 − O(1e-10)
+  (tm* = −157.799984566, `wilson_liquid`); ι = −157.80; λ_min = −2.01. Not **[gen]**: the generator does not hold
+  these values. Open for the design lane: register them in `reference.json` or accept this record.
+- **F5-W1-9** D2's "skipped and recorded" is the plain text "wilson generators skipped: no K source"
+  (`trials.WILSON_SKIPPED`), not a code: ADR 0064 catalogues none, and a code-shaped `wilson_skipped(...)` fails
+  E-F1-10's catalogue scan. Alternative: a catalogue entry (a design-lane addition to the ADR's code list).
+- **F5-W1-8** C > 1 flags `near_threshold` on Q5.R3's band 1e-9 ≤ |tm*_min| ≤ 1e-7; C = 1 keeps its rule.
+- **Q-F5-W1-1 (finding, design lane)** Under Q5.R3's minimum-Gibbs root rule, PR-LL300's registered "vapour
+  stationary point tm* = 0.93295444536891319" is not a stationary point of tm* (at its composition the liquid root
+  has the lower Gibbs energy), so no trial reports it: all four trials reach the active phases, verdict `pass`
+  (local). The claim "no vapour-like witness" holds; the number is not reproducible by the test as specified. MG-LL's
+  vapour value (split, its own model) is reproduced (within 1e-8). Default: no change; registration wording to the
+  specifier.
+
+**Measured** (all at the registered doubles): MG feeds F1 to F5 classified as registered (5/5; F1, F5 pass `local`
+with every liquid trial trivial), worst |tm*_min − Ref| = 1.33e-15 (F4), witness W_A within 4.6e-14, verifier recheck
+error ≤ 2.8e-17, max final gradient 4.1e-13, ≤ 6 Newton steps; |tm*_min| ≥ 0.0358, outside the band. Q5.A1 SYN-001
+equimolar at P_r, T = 330, 340, 355, 365, 380, 390 K: tm*_V = 0.387, 0.184, −0.219, −0.566, −1.23, −1.78 and tm*_L =
+−3.19, −1.93, −0.781, −0.310, 0.148, 0.348; worst error against the closed forms 8.9e-16; classification = RR end signs,
+passes `exact`. Q5.A2: T_f within 1e-9 K of 267.955774920 K, claim `exact`, Wilson skipped and recorded. SL_DILUTION
+tm_S within 1e-13. Q5.A6: λ_min error ≤ 1.7e-16, c3 error ≤ 7.4e-9 (closed form (z1 − z2)/√(z1 z2)); NC
+`unsupported(near_critical)`, NS `fail` (tm* = −0.0751) and `unsupported(near_spinodal)` with trials forced trivial,
+control `pass`. Q5.A10 (a) service half: witness on the vapour-like root, tm* − (ln φ_V − ln φ_L) = 5.6e-17, recheck
+passes; the composition-only rule passes. Registry: 86 descriptors (85 + `F5-trials-v1`); `registry_sha256`
+e5266ab3… → b923dc1d… (the new descriptor and `cubic_pr.py`'s added property), registered with the count in
+`tests/test_f1_legacy_builtins.py`.
+
+**For F5-W2:** Q5.A10 (a)'s attempt-level half (an attempt held on the liquid-like root, the closure's witness,
+`root_switch`, the opening on the vapour-like root, count 1) needs a v2 run on `cubic.pr-v1` once it composes into
+`MaterialModel`; the flash's C > 1 refusal (`phase/flash.py:5`) stays until then; `tangent_plane` takes the active
+phases as `ActivePhase(model, x, root)` and the candidates' models.
