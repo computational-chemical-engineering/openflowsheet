@@ -84,7 +84,9 @@ def callbacks(
 
 
 def run(
-    built: list[tuple[MaterialModel, Any, Any]], rows: list[tuple[float, ...]], groups: list[list[int]]
+    built: list[tuple[MaterialModel, Any, Any]],
+    rows: list[tuple[float, ...]],
+    groups: list[list[int]],
 ) -> tuple[float, list[float], list[float]]:
     for m, _, _ in built:
         m._cache.clear()
@@ -104,8 +106,9 @@ def measure(identifier: str, convention: str | None, phase: str) -> tuple[float,
     rows = inputs(identifier, convention, phase)
     one = [list(range(POINTS))]
     each = [[k] for k in range(POINTS)]
-    batched, unbatched = callbacks(identifier, convention, phase, one), callbacks(
-        identifier, convention, phase, each
+    batched, unbatched = (
+        callbacks(identifier, convention, phase, one),
+        callbacks(identifier, convention, phase, each),
     )
     b_t: list[float] = []
     u_t: list[float] = []

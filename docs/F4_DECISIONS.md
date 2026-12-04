@@ -406,3 +406,59 @@ Brief `docs/briefs/LINE07-F4-WO5.md` (main 8278e2f1); branch `wp/X08` from c15a5
   M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). `registry_builtin.py --check` clean (85 in 8,
   `e5266ab3…`); `f4_cubic_difference.py --check` PASS; `bench_batching.py` PASS; ruff, ruff format, mypy clean on the
   new modules.
+
+## F4-WO5b (`cubic.pr-v1` composed into `MaterialModel`; Q-WO5-1; E-F4-7's callback half; Q9.A4/A7), 2026-12-04
+
+Brief `docs/briefs/LINE07-F4-WO5b.md` (main 36faf7dc); branch `wp/X08` from 3f2d9f8a.
+
+- **DECISION F4-WO5b-1 (Q-WO5-1, the route).** `methods/native.py`: `compose_method` dispatches a `NativeMethod`
+  factory to `compose_native` and any other to `methods.compose.compose`, unchanged. The module is in no delegating
+  method's implementation set (the F0 import scan of their adapters does not reach it), so the four composed
+  methods' `self_sha256` and descriptors are unchanged (`composed.pr-c1-v1` 435cdaa9…, `wilson-ig-v2` 04f53154…,
+  `iapws95-v1` 1b6c459e…, `coolprop-heos-v1` 880f9f1c…, before and after). `compose_native`: `compose`'s identity
+  formula with no delegate data; a named convention only (`None` is `convention_mismatch`, F4-WO5-3); domain T the
+  intersection of the records' `ideal_gas_cp` validity, P (0, ∞); a substream with a parameter set is refused
+  `records_not_delegable` until the records hold the `pr_kij` set. `NativeProvider.evaluate_points` returns frozen-
+  protocol results (molar h, s, v, native), so `MaterialModel` applies D4 and the IFT by `material.point_eval`'s
+  functions, the delegating float path. `MaterialModel.evaluate_many` and `MethodBlock` evaluate a native block's
+  declared-phase points in one face call; Newton on T per point (masked: the face is called on the unconverged
+  points only), from the box midpoint, |ΔT| ≤ 1e-13·T, at most 50 steps. Callers that compose (the v2-compiled run,
+  `material_support.model_of`) still call `compose`; moving them to `compose_method` is a one-line change each, left
+  until a run can admit `cubic.pr-v1` (Q9 below). Reversible by: the module and the `NativeProvider` branches.
+- **DECISION F4-WO5b-2 (root at a declared FLUID point).** Newton steps on the largest real root; at the solved
+  state a point with more than one real root is refused `root_ambiguous` (DomainError), since choosing among roots
+  is F5's (Q5.A10). Alternative: Gibbs-energy-least root (a phase-logic ruling, design lane).
+- **DECISION F4-WO5b-3 (a point independent of its batch).** D7's exact cache needs a point's result to be a pure
+  function of its key; `einsum` and `@` choose their summation order by the array shape, so the face differed in the
+  last bits between N = 1 and N = 300 (300 random states: h 129, s 41, v 67, ln φ 372 differing point-parts).
+  `cubic_pr._dot` sums in component order: 0 differing, and the batched block equals the points alone bitwise
+  (`tests/f4/test_native_compose.py`). Moves `cubic.pr-v1`'s `self_sha256` 0a8ae20b… → fb8063c2… and
+  `registry_sha256` e5266ab3… → e7ab929a… (`tests/fixtures/registry/builtin-sha256.txt`); WO5's checks hold:
+  `f4_cubic_difference.py --check` PASS (worst 1.332e-9, bound 1e-8), `bench_batching.py` PASS (ratio 0.0084).
+  Platform caveat: the bitwise claim is measured on this workstation (x86-64, NumPy SIMD); CI legs judge it again.
+- **E-F4-7 in full** (`scripts/bench_batching_callback.py`; `_BlockCallback` as the compiled problem builds it;
+  values then the Jacobian function at the same inputs; caches cleared per run outside the timing; N = 300 PH
+  points, median of 5): `cubic.pr-v1` batched 487.98 µs/point, unbatched 10602.49 µs/point, **ratio 0.0460**
+  (bar 0.1); `composed.pr-c1-v1` (VAPOR, native convention) batched 1209.68, unbatched 1344.75, **ratio 0.8996**
+  (bar 1.05); batched and unbatched values and Jacobians bitwise equal for both. Risk 4 did not materialise: the
+  callback's per-entry `_fill` costs about 400 µs/point at this block shape but is common to both paths.
+- **Q9.A4 and Q9.A7: still not admitted (logged reason).** A v2-compiled run opens every point with candidates
+  `"method"` (`application/v2_compiled_run.py:303-307`); `MaterialModel.state_point` then calls
+  `phase.labels.candidates_of`, which refuses a single fluid model `construct_unavailable(fluid_model:single,
+  F5-WO1)` (`phase/labels.py:36-45`; pinned by `test_q9_single_fluid_discovery_is_refused`). `phase/` is F5-W1's
+  (worktree `x08-f5w1`), so the clause moves to the first package that admits a single fluid model's discovery at
+  C = 1 (F5-W1 or after), per the ADR's line note.
+- **Not done (stopped at the context cap): the X08 records profile (task 2).** The legacy importer's D12 table
+  (ADR 0061, `records/importers/legacy.py`, `_MAPPINGS`) has no `pr` mapping: X08's file carries
+  `ideal_gas_cp_b0..b4` parameters, no formation and a `pr_kij` list. Next: a `pr` mapping (critical constants,
+  `ideal_gas_cp` from b0..b4 with 200-1000 K validity, no formation) plus `pr_kij` as one parameter set (the `wilson`
+  pattern, `_parameter_set`), a profile row `x08` in `legacy_profiles.yaml`, `scripts/records_legacy_index.py
+  --write`, then `compose_native` reading the set (k_ij by unordered pair). Note: X08 records have no formation, so
+  `ELEMENTAL-ref-v1` composition of pure W may refuse `anchor_unavailable`; that needs a design reading first.
+- **Gates at 094962b0** (`PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`): `tests/f4`, `tests/test_f1_*`,
+  `tests/test_t07_*`, `tests/test_t08_w2_*`, `tests/test_m07a_surface_chain.py`: 3069 passed, 28 skipped, 1 failed:
+  `test_f1_operations.py::test_e_f1_10_…` found `wilson_skipped` at `src/openflowsheet/phase/trials.py:180`, a file
+  that exists only in the concurrent `x08-f5w1` worktree (not on this branch); rerun alone 10 passed. Served digests
+  unchanged (surface suites green). `registry_builtin --check` clean (85 in 8, `e7ab929a…`); `slice_e2e.py` SUMMARY
+  PASS 8/8 (no slice value moved: no delegating identity moved); F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85,
+  M7 52/52, M8 105/105, M9 42/42); ruff, ruff format clean on the touched files.
