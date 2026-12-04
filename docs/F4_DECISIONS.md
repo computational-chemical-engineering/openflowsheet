@@ -342,3 +342,67 @@ Brief `docs/briefs/LINE07-SL-18a2.md` (main). Erratum to F4-WO2-6, from stop S18
   `tests/test_t08_w2_*`, `tests/test_m07a_surface_chain.py`, `tests/test_s19_w5_gate.py`: 2863 passed, 28 skipped,
   0 failed (served digests unchanged); F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42);
   ruff, ruff format clean on `scripts/registry_builtin.py`.
+
+## F4-WO5 (`cubic.pr-v1`, the phase-model face, batching; X08 W2 row 2, absorbing X08-WO1's records), 2026-12-04
+
+Brief `docs/briefs/LINE07-F4-WO5.md` (main 8278e2f1); branch `wp/X08` from c15a5a25.
+
+- **DECISION F4-WO5-1 (the phase-model face; no ADR fixes it).** `methods/phase_model.py`: a method-agnostic
+  `PhaseModelEvaluator.evaluate(phase, temperature, pressure, n)` over N points, returning `PhaseModelValues` with a
+  leading root axis R (1 for a split model's phase; the maximum real-root count, ascending molar volume, for FLUID),
+  `present`, `character` (VO's Π, q* = 1; NaN for split phases) and `Field`s ln φ, h, s, v, ρ (native, per mole of
+  the phase), each with ∂/∂T, ∂/∂P, ∂/∂n_j at fixed T, P and the other amounts. Helpers `ln_fugacity` (ADR 0064 D1's
+  ln f_{p,i}), `select_roots` (hold or switch a root, Q5.A10) and `one_phase_ph` (vectorised one-phase PH, Newton on T,
+  IFT derivatives). The β = 0 form needs no extra term: ln φ is degree 0 in n, so evaluating at W gives ln φ_i(W).
+  Alternative: widen the frozen provider protocol (`evaluate_phase`) with roots and n-derivatives of ln φ (a frozen
+  interface; ADR). Reversible by: the module (nothing else imports it but `cubic_pr`).
+- **DECISION F4-WO5-2 (factory).** `cubic.pr-v1`'s F1 factory is `methods.cubic_pr.METHOD`, a `NativeMethod`
+  (parameters from v2 records, the face, the anchors). `methods.compose.compose` admits `Delegate` factories only and
+  raises `TypeError` on this one; **composing it into `MaterialModel` is not done** (an edit of `compose.py` moves
+  the four composed methods' `self_sha256` and the registry digest; question Q-WO5-1 below).
+- **DECISION F4-WO5-3 (convention).** The method has no native convention: native h = s = 0 at each pure ideal gas
+  at (T°, P°) ("separate by construction", D4 step 2), and it composes on `ELEMENTAL-ref-v1` only.
+  `CubicAnchors.native_convention` is `None`, so `convention.shifts` computes D4's constants unchanged and refuses any
+  other convention `convention_mismatch`; payload `convention_capability: {native: null, shifted:
+  [ELEMENTAL-ref-v1]}`. Alternative: a new registered convention token (ADR 0001 D5 list, `interfaces-frozen.md` §3).
+- **DECISION F4-WO5-4 (k_ij storage).** `benchmarks/x08/components.yaml` holds `pr_kij`, one row per unordered pair
+  `{i, j, value, synthetic: true, provenance}` (s10's `wilson_lambda` pattern); `parameters_from_records` takes k_ij by
+  unordered pair, absent pairs 0. The file is not yet in `records/legacy_index.json` (no profile), so no lock holds
+  the X08 records yet; the tests read the file directly. Alternative: a v2 parameter-set record now.
+- **DECISION F4-WO5-5 (E-F4-1 (iii) difference record).** `scripts/f4_cubic_difference.py`,
+  `benchmarks/f4/cubic-pr-vs-pr-c1.json`: m01 records, 77 legacy-`ok` requests (grid T 250 to 750 K, P 1e5 to 2e7 Pa,
+  four compositions, VAPOR; pure NH3 LIQUID; the M6 sample state); VAPOR → largest root, LIQUID → smallest, Π range
+  0.509 to 1.758; legacy h compared after −Σ x Δf h°. Measure |a − b|/max(|b|, floor) (floors h 1 J/mol, Z 1e-6, v
+  1e-9 m³/mol, ln φ 1e-6; a derivative's over T, P or n_tot). **Bound 1e-8, chosen after the first measurement**
+  (worst 1.33e-9, ln φ ∂/∂n; every value ≤ 4.0e-13): for the design lane to confirm. `--check` holds the record's frame
+  exactly and the floats to the bound only (R2, platform last bits).
+- **DECISION F4-WO5-6 (roots).** Three real roots are all reported (the middle, mechanically unstable one included);
+  closed form then two Newton polishes; no near-double-root deflation (legacy `pr_c1` has one). Checked against
+  `numpy.roots` on 2000 random (A, B).
+- **DECISION F4-WO5-7 (Q9.A4 / Q9.A7 line note).** No C = 1 v2-compiled run on `cubic.pr-v1` is admitted (F4-WO5-2;
+  no v2-compiled run exists before F6-S3): the clause moves to the first package that composes `cubic.pr-v1` into a
+  v2-compiled run.
+- **Measured** (`PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`): **X08.A1 PR** at PR-VLLE worst |Δ ln f| =
+  7.105e-15 (bar 1e-12), ρ within 1e-12 relative, Π sides as Ref (L1 9.857, V 0.9097, L2 13.62). **E-F4-3 cubic** N2:
+  h_shifted(ig; T°) − Δf h° = 0.0, departure −7.688 J/mol; CH4: 0.0, −18.148 J/mol; mutation > 2 ulp both. Face
+  derivatives vs central differences ≤ 2.1e-7 (bound 1e-6); Gibbs-Duhem, symmetry, homogeneity ≤ 3.4e-15;
+  Gibbs-Helmholtz 3.0e-14, Poynting 1.5e-15, ∂s/∂T = c_p/T 2.0e-15 relative. **E-F4-7** (`scripts/bench_batching.py`,
+  m01 gas, N = 300 PH points, values plus Jacobian, median of 5): batched 75.65 µs/point, unbatched 8364.25 µs/point,
+  **ratio 0.0090** (bar 0.1); T batched vs unbatched 4.4e-16, vs the TP state 3.4e-16; Newton 3 to 5 steps. Scope:
+  the method's vectorised evaluation and point solve; the CasADi callback (risk 4) is not in the loop (F4-WO5-2).
+- **Registry move** (`registry_builtin.py --write`, one row added at `/4`): `methods` line `3eb3a45d…` →
+  `b3b35d0c…`; `registry_sha256` `644cebd9…` → `e5266ab3…`; `cubic.pr-v1` descriptor `0a5a5e87…`, self `0a8ae20b…`;
+  the four composed descriptors and every other table line unchanged. Legacy `pr_c1` bytes untouched.
+- **Q-WO5-1 (for the orchestrator).** Wire `cubic.pr-v1` into `compose`/`MaterialModel` (needed for a C = 1
+  v2-compiled run, Q9.A4, and the callback half of E-F4-7)? It edits `compose.py`, moving the four composed methods'
+  `self_sha256` and the registry digest (registered as F4-WO2-6a did). My choice: a small dispatch in `compose` on
+  `NativeMethod`, in its own work order. **Left for F5-W1:** the test-only Margules method on the same face; MG's half
+  of A1; adding the X08 records to the records store (a profile) so a lock can hold them.
+- **Gates at the WO5 head** (log in the session scratchpad): `tests/f4` (incl. 13 new in `test_cubic_pr.py`),
+  `tests/test_f1_*`, `tests/test_t07_*`, `tests/test_t08_w2_*`, `tests/test_m07a_surface_chain.py`,
+  `tests/test_s19_w5_gate.py`: 3033 passed, 28 skipped, 3 failed on the first run, the three F1 registry pins of the
+  new row (descriptor count 84 → 85, `METHOD` factory, the `cubic.` id beside `composed.`), updated in the same
+  commit; rerun of those two files 43 passed. Served digests unchanged (surface suites green). F0 PASS (M1 50/50,
+  M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). `registry_builtin.py --check` clean (85 in 8,
+  `e5266ab3…`); `f4_cubic_difference.py --check` PASS; `bench_batching.py` PASS; ruff, ruff format, mypy clean on the
+  new modules.
