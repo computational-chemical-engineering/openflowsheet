@@ -187,7 +187,7 @@ def test_e_f3_2_molar_masses_and_positions_equal_the_files() -> None:
             value = old["molecular_weight"]["value"]
             assert struct.pack("<d", new["molar_mass"]["value"]) == struct.pack("<d", value)
             compared += 1
-    assert compared == 147
+    assert compared == 150  # F4-WO5c: X08's 3
 
 
 def test_e_f3_2_molar_masses_equal_the_selectable_bases() -> None:
