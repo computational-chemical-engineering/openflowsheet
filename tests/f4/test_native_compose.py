@@ -2,9 +2,9 @@
 
 The composition's identity and convention, the batched block equal bit for bit to the points
 evaluated alone (the exact cache's purity), the block's Jacobian against central differences,
-the PH point against the face at its solved T, and the refusals (no native convention, a
-parameter set before the X08 profile, discovery of a single fluid model at C = 1: Q9.A4's
-reason, F4_DECISIONS F4-WO5b)."""
+the PH point against the face at its solved T, and the refusals (no native convention,
+discovery of a single fluid model at C = 1: Q9.A4's reason, F4_DECISIONS F4-WO5b). The X08
+records' `pr_kij` set through a lock: `test_x08_lock.py` (F4-WO5c)."""
 
 from __future__ import annotations
 
