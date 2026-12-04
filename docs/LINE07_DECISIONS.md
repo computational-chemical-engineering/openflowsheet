@@ -1189,3 +1189,6 @@ Default: wait, no push. Merge card after CI green.
   e9bf708f to origin/main (78da88da..e9bf708f, fast-forward, 258 commits). Main CI 47333042441 (watcher shell
   byyc2bzif, 300 s interval). `executed` written on sm-push and sm-merge; merge-v17c3-rel060after already carried
   `executed` (2026-11-30), left as is. Worktrees f4, f5, f6, f8, v17c3 removed (branches kept, all ancestors of main).
+- 2026-12-04 **SM CLOSED.** Main CI 47333042441 at e9bf708f: `success`; check on macos-latest, ubuntu-latest,
+  ubuntu-24.04-arm, windows-latest all success; default-install and codehealth success; opt-in jobs skipped. Slice
+  milestone gate met. Next: W2 (decanter), specifier pass X08 first.

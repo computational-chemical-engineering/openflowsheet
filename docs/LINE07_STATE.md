@@ -55,11 +55,11 @@ with F8), one per package at its widening end.
 
 ## Next action (2026-12-04, SM pushed)
 
-1. **Main pushed at e9bf708f under card `ofs-line07-sm-push` (VERIFIED A); `executed` written on sm-push and sm-merge.
-   Main CI 47333042441 running (watcher shell byyc2bzif; if lost after a reset: `gh run view 47333042441`, poll at most
-   every 300 s).** Green on four legs: SM closed; log it, report to hub, start W2. Red: read the failing job's log by
-   `grep`, fix on a branch, push card. Worktrees f4, f5, f6, f8, v17c3 removed. Still present and not yet reviewed
-   for removal: codex-review, rel060, rel060-after, v17c3-run (1 dirty file).
+1. **SM CLOSED 2026-12-04: main e9bf708f, CI 47333042441 success on four legs.** Next: **W2, the decanter (§7 of
+   `docs/derivations/LINE07-slice.md`)**: write `docs/briefs/LINE07-X08-spec.md` for the specifier (X08 decanter
+   specification: E-F5-3, -4, -5, -10; E-F6-9, -10), with a curated digest (ADR 0064/0065 Exit tests by section, the
+   slice's VLE/VLLE state). Open `wp/X08` worktree from main. Worktrees not yet reviewed for removal: codex-review,
+   rel060, rel060-after, v17c3-run (1 dirty file). No agent or job running.
 2. **SM history** (done):
    - **CI 47226279885 green on four legs (03:25). Card `ofs-line07-sm-merge` SENT to hub 2026-12-04**; wait for
      VERIFIED (draft `docs/briefs/LINE07-SM-merge-card.md`).
