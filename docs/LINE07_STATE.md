@@ -28,7 +28,10 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running: one `specifier` (X08 registration) on wp/X08, started 2026-12-04.
+- Running (2026-12-04): `specifier` X08 registration on wp/X08 (`.claude/worktrees/x08`); `specifier` R10 1.0
+  contract draft on wp/R10 (`.claude/worktrees/r10`, brief `docs/briefs/LINE07-R10-contract.md`). On R10's report:
+  merge wp/R10 into main locally (docs only), write `executed` on card `ofs-line07-codex-row10`, tell the user the
+  draft is ready for review, delete the worktree.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
