@@ -1222,3 +1222,16 @@ Default: wait, no push. Merge card after CI green.
   method-level fugacity face exists (`src/openflowsheet/methods/` has none; ADR 0063 D7 and 0064 D1 do not define
   one), so F4-WO5 defines it and F5-W1 implements MG against it. Hence F4-WO5 and F5-W1 run in sequence, not in
   parallel. Alternative: an architect pass on the face first. Reversible by: the face is one isolated commit.
+
+## 2026-12-04 F4-WO5 PASS (wp/X08 7fc2e877..3f2d9f8a); next F4-WO5b and F5-W1 in parallel
+
+- Opus engineer (about 265k tokens, over budget). Orchestrator re-ran: `tests/f4/test_cubic_pr.py` plus the two F1
+  registry tests 56 passed; F0 PASS. Reported: X08.A1 PR worst |Δ ln f| 7.1e-15 (bar 1e-12); E-F4-1 (iii) 77 rows,
+  worst 1.33e-9 against a 1e-8 bound set after the first measurement (F4-WO5-5; to the reviewer); E-F4-3 cubic clause
+  exact; E-F4-7 vectorised evaluation 0.0090 (bar 0.1) **without the CasADi callback**, so E-F4-7 stays open in its
+  callback form; registry digest e5266ab3 (methods row only; served digests unchanged). Judged PASS for what the brief
+  asked, with E-F4-7 and Q9.A4/A7 carried to F4-WO5b.
+- Q-WO5-1: `compose.py` is not in v0.6.0, so the composed methods' `self_sha256` are unreleased; F4-WO5b prefers a
+  route that does not move them and otherwise registers every moved value (FB-04 strings, slice_e2e).
+- F5-W1 runs in worktree `x08-f5w1` (branch `wp/X08-F5W1` from 3f2d9f8a), disjoint files from F4-WO5b; merged into
+  wp/X08 by the orchestrator after its judgement.
