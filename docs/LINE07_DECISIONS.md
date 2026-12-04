@@ -1162,3 +1162,8 @@ Default: wait, no push. Merge card after CI green.
   in its own block "Third-party data: the IAPWS-95 water record" (NOTICE:169-184, added a65e109b, SL-19b F-1), with
   the IAPWS attribution. The card's "does not name" came from reading only NOTICE:25-50. No NOTICE commit or card
   is needed; option B's premise was void. Told hub.
+- 2026-12-04 **Full gate at main f9a5dfff FAIL: 5 failed, 22902 passed** (1:40 h; log ~/.cache/line07/sm/gate-f9a5dfff.log).
+  All five from the committed v17-c3 records: three literal guards (t05b b06, t06 F4 wo1, t06 w18; 30 store-export
+  files each) and E-X06-7's two golden tests (67 c3 transcript requests). A fix would change what each test checks:
+  LINE07_RULES stop -> design lane. Brief `docs/briefs/LINE07-SM-R1.md` (specifier; ruling file only; also rules on
+  f9a5dfff). Push stays held. Gate worktree removed.

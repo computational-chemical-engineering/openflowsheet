@@ -57,8 +57,9 @@ with F8), one per package at its widening end.
 
 1. **SM card VERIFIED A; five merges on local main (F4 1a50fea3, F5 0446c826, F6 9746b78b, F8 74fcbf7f, V17C3
    2d6647c0), F0 9/9 after each. Fix f9a5dfff (V17C3 dry-run guard, red after the records landed). Push HELD:
-   full local gate at f9a5dfff running (worktree `.claude/worktrees/gate-sm`, log `~/.cache/line07/sm/gate-f9a5dfff.log`;
-   after a reset: if no gate.sh process, read the log's last line). Then a push card via hub naming f9a5dfff. After
+   full local gate at f9a5dfff FAILED 5 (v17-c3 records vs three literal guards and E-X06-7); specifier ruling
+   SM-R1 (`docs/briefs/LINE07-SM-R1.md` -> `docs/reviews/SM-R1-v17c3-records-ruling.md`), then the fix, the full gate
+   again (clean detached worktree), then a push card via hub. After
    the push: `executed` on `ofs-line07-sm-merge` AND `ofs-line07-merge-v17c3-rel060after`; report to hub; delete
    worktrees f4, f5, f6, f8, v17c3, gate-sm. NOTICE already names components.yaml (NOTICE:169-184); nothing to do.
 2. **SM, the rest** (after CI green on four legs):
