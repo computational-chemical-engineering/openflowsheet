@@ -1281,3 +1281,24 @@ Default: wait, no push. Merge card after CI green.
   `inchikey` and `formula` were dropped; the registration (§2) relies on W carrying water's InChIKey for Q4.R3's water
   key. Options: amend D3, make W non-synthetic, change the label rule. Default until ruled: W without identifiers;
   judged against F5-W2a's label results at the merge; then to the reviewer pass or a specifier question.
+
+## 2026-12-04 F5-W2a partial (wp/X08 48a051a4..e8d3360d; about 220k tokens); wp/X08-F4C merged
+
+- Task 0 done (48a051a4, DECISION F8-FR2-PIN in `docs/F8_DECISIONS.md`): the FR2 test proves only the compiler row
+  moved since FR2; live compiler 28f42ada, model_version FSR2-4dc08514026c@81f8a054, structural 9ffde996 (at its
+  head, before the F4C merge).
+- `phase/multiphase.py` (`flash_face`: TP stage-wise, fixed-set Newton on ln n, τ_β removal, merging, root_switch
+  records, PH/PS bracket union), Q4.R3 order and R5 flags in `phase/order.py`, `candidates_of` admits `single`.
+  Reported against Ref: X08.A2 2.8e-16, A3 T exact, A4 x_W 4.6e-19 (|Δ ln x| 1.2e-15), A5 T 2.7e-16 rel, A7 PASS;
+  Q4.A2, A4, A5, A6 PASS. Battery 3317 passed, 1 xfailed; slice_e2e 8/8; F0 PASS.
+- **MISS X08.A6 / Q4.A1:** MG-VLLE's PH point (1/3) forward vs reversed trials differ by 2 ulp (x_A ...934 vs ...942,
+  5.4e-16 rel); `xfail(strict=True)`. **Not done:** `flash()` / `MaterialModel` not wired to `flash_face` (C > 1 still
+  refused `flash:multicomponent`); Q4.A7-A11; Q5.A10 (a) test.
+- DECISION (orchestrator): the next work order implements a canonical restart of the final fixed-set solve (seeded
+  from the state-determined rendering) as one isolated DECISION commit to close Q4.A1 bitwise; the reviewer judges it
+  with F5-W2a-2 (SS step on no Gibbs descent) and F5-W2a-3 (slot replacement at TP's limit). Alternative: a specifier
+  ruling first. Reversible by: reverting that commit (A6 returns to strict xfail).
+- F5-W2a-6: Q4.R3's water key is the caller's (`key_components(..., water)`), so the face needs no InChIKey; the
+  parked F4-WO5c-3 question narrows to how the public route names water for the decanter case (X08-WO3).
+- wp/X08-F4C merged into wp/X08 cleanly; worktree x08-f4c removed; merged battery running
+  (`~/.cache/line07/x08-merged2.log`).
