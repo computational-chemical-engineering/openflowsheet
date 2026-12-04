@@ -28,8 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running (2026-12-04): `opus-engineer` F5-W2a on wp/X08 (x08); `opus-engineer` F4-WO5c on wp/X08-F4C (x08-f4c). R10 done: draft `docs/roadmap/1.0-contract-draft.md`
-  on local main 1d9f0484, card executed; waits for the user's review (Q1-Q8).
+- No agent, job or background shell running at this reset (2026-12-04).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -56,18 +55,25 @@ with F8), one per package at its widening end.
 
 ## Next action (2026-12-04, SM pushed)
 
-1. **W2 OPEN 2026-12-04.** Worktree `.claude/worktrees/x08` (`wp/X08`); all W2 WOs land there (DECISION
-   2026-12-04). W2.1 X08 registration PASS at c15a5a25 (`docs/derivations/X08-decanter-registration.md` §12 = the WO
-   table; findings F1-F10 defaults accepted, F3 and F7 go onto the ADR acceptance card). F4-WO5, F4-WO5b, F5-W1 PASS and merged (wp/X08 0c4370d9; registry 7d50fb7e; E-F4-7 MET through the
-   callback). **Running (2026-12-04), two `opus-engineer`s:** F5-W2a (`docs/briefs/LINE07-F5-W2a.md`, in `x08`: Task 0
-   the FR2 compiler pin in `tests/test_f8_v2_route.py`, then the C > 1 flash TP/PH/PS, order, labels; X08.A2-A7,
-   Q4.A1-A11) and F4-WO5c (`docs/briefs/LINE07-F4-WO5c.md`, in `x08-f4c` on `wp/X08-F4C`: records profile, `pr_kij`,
-   run route via `compose_method`; Q9.A4/A7 after F5-W2a). On each report: judge on its brief, run the battery
-   (tests/f4 f5 f6, test_f1_*, test_f8_*, surface suites, slice_e2e, F0) through run.sh; merge wp/X08-F4C into wp/X08
-   (registry pin conflict likely: `registry_builtin.py --write`), remove x08-f4c. Next: F5-W2b (TV, PBETA, TBETA,
-   π = C + 1 PH, sweep, near-pure, Q8; X08.A10-A15), Q9.A4/A7. Then
-   F5-W2, F5-W4, F6-W4b, F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out. If E-F4-7 fails: STOP,
-   architect question (ADR 0063 risk 4). Worktree `codex-review` kept (its two files are not on main; the user asked).
+1. **W2 in progress (2026-12-04).** All W2 WOs on `wp/X08` in `.claude/worktrees/x08` (head 75dd6206, not pushed).
+   Done and judged: X08 registration (c15a5a25; `docs/derivations/X08-decanter-registration.md`, its §12 = WO table),
+   F4-WO5 (face `methods/phase_model.py`, `cubic.pr-v1`), F4-WO5b (`methods/native.py`; E-F4-7 MET through the
+   callback 0.0460), F4-WO5c (X08 records via lock, run route via `compose_method`), F5-W1 (trials, C > 1 stability),
+   F5-W2a partial (`phase/multiphase.py` flash_face; X08.A2-A5, A7; FR2 pin robust). Orchestrator registrations
+   0c4370d9 (compiler closure, coverage matrix). Every step is in `docs/LINE07_DECISIONS.md` (2026-12-04 entries).
+   **The branch fails 5 tests** (seam, see the last decisions entry). **NEXT ACTION: launch `opus-engineer` on
+   `docs/briefs/LINE07-F5-W2a2.md`** (prompt: "Your work order is the file <brief>. Read it first, then
+   docs/LINE07_RULES.md. Work only in .claude/worktrees/x08 (wp/X08). Do not spawn sub-agents yourself. Do not push.
+   Hard budget 150k context. Report in 200 to 300 words."). On its report: judge on the brief; run the battery
+   through run.sh (tests/f4 f5 f6, test_f1_*, test_f3_*, test_f8_*, surface suites, slice_e2e, F0, registry,
+   coverage_matrix, records index). Then F5-W2a3 (canonical restart DECISION commit for X08.A6/Q4.A1 2-ulp miss;
+   Q4.A7-A11; Q5.A10 (a) test), F5-W2b (TV, PBETA, TBETA, π = C + 1 PH, sweep, near-pure, Q8; X08.A10-A15), F5-W4,
+   F6-W4b, F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out, then the reviewer pass.
+   **Parked for the reviewer / design lane:** registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
+   card); F4-WO5-5 (difference-record bound 1e-8 set after measuring); Q-F5-W1-1, F5-W1-7; F5-W2a-2, -3, -5;
+   F4-WO5c-3 (W's InChIKey dropped by ADR 0061 D3; narrowed by F5-W2a-6 to how the public route names water).
+   Every W2 agent ran to 190-265k tokens against 120-150k caps. Worktree `codex-review` kept (its two review files are
+   not on main; asked the user). R10 1.0 contract draft on main 1d9f0484 waits for the user's review (Q1-Q8).
 2. **SM history** (done):
    - **CI 47226279885 green on four legs (03:25). Card `ofs-line07-sm-merge` SENT to hub 2026-12-04**; wait for
      VERIFIED (draft `docs/briefs/LINE07-SM-merge-card.md`).
