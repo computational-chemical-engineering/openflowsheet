@@ -394,6 +394,8 @@ FB04_STRUCTURAL_FR2_F3: Final = "1fca5b220182735c0c9a2fa2df7b8832ccf26bebd1d277d
 FB04_CONFIGURATION_SL19B: Final = "31a6aa2ba65f2c697762b077ff9d15e2cfb3f5635919990b9a2eb1a11a6da3d3"
 FB04_CONFIGURATION_FR2: Final = "4dc08514026c0dc62642bf590f63e4ddf32dc6b6e8fc33c3af1270dd600a5a32"
 FB04_COMPILER_BEFORE_FR2: Final = "f55364df9230272022afd74d5d62f3545ac719e1f9432ccb8ad956ca108ae36e"
+#: History: the compiler row at FR2. It moves with every `COMPILER_MODULES` edit; the live row is
+#: `compiler_sha256()` and `test_fr2_f6_*` proves that only it moved since (F8-FR2-PIN).
 FB04_COMPILER_FR2: Final = "1aab274f49c7e4e2f4123eea13e95cf98f4545d212b91d8ef167fdfb3bc5ba58"
 #: The rows FR2 item 2 moved, at their values before it.
 FB04_ROWS_BEFORE_FR2: Final = {
@@ -508,18 +510,28 @@ def test_fr2_f6_model_version_moves_only_by_the_descriptive_members(fb04_run: _R
 
     structure = _plain(fb04_run.run.problem.compiled.structure)
     rows = {role: sha for role, _, sha in structure["sources"] if role in FB04_ROWS_BEFORE_FR2}
-    assert rows == {"compiler": FB04_COMPILER_FR2, "configuration": FB04_CONFIGURATION_FR2}
-    assert compiler_sha256() == FB04_COMPILER_FR2
+    # The compiler row is the live self-hash: every edit to a `COMPILER_MODULES` module moves it
+    # (F5-W2a Task 0, `docs/F8_DECISIONS.md` DECISION F8-FR2-PIN). Since FR2 only that row moved:
+    # with it set back to `FB04_COMPILER_FR2` the structure document gives FR2's `model_version`.
+    assert rows == {"compiler": compiler_sha256(), "configuration": FB04_CONFIGURATION_FR2}
+    assert v2_model_version(FB04_CONFIGURATION_FR2, structure) == fb04_run.manifest.model_version
+    structure["sources"] = [
+        [role, ident, FB04_COMPILER_FR2 if role == "compiler" else sha]
+        for role, ident, sha in structure["sources"]
+    ]
     assert v2_model_version(FB04_CONFIGURATION_FR2, structure) == FB04_MODEL_VERSION_FR2
-    assert fb04_run.manifest.model_version == FB04_MODEL_VERSION_FR2
     structure["sources"] = [
         [role, ident, FB04_ROWS_BEFORE_FR2.get(role, sha)]
         for role, ident, sha in structure["sources"]
     ]
     assert v2_model_version(FB04_CONFIGURATION_SL19B, structure) == FB04_MODEL_VERSION_SL19B
 
-    assert fb04_run.manifest.structural_sha256 == FB04_STRUCTURAL_FR2
     structural = dict(fb04_run.manifest.structural_document)
+    assert hashlib.sha256(canonical_json(structural)).hexdigest() == (
+        fb04_run.manifest.structural_sha256
+    )
+    structural["model_version"] = FB04_MODEL_VERSION_FR2  # the compiler row's move, undone
+    assert hashlib.sha256(canonical_json(structural)).hexdigest() == FB04_STRUCTURAL_FR2
     structural["model_version"] = FB04_MODEL_VERSION_SL19B
     assert hashlib.sha256(canonical_json(structural)).hexdigest() == FB04_STRUCTURAL_FR2_F3
 
