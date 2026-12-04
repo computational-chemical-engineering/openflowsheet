@@ -58,9 +58,9 @@ with F8), one per package at its widening end.
 1. **SM card VERIFIED A; five merges on local main (F4 1a50fea3, F5 0446c826, F6 9746b78b, F8 74fcbf7f, V17C3
    2d6647c0), F0 9/9 after each. Fix f9a5dfff (V17C3 dry-run guard, red after the records landed). Push HELD:
    full local gate at f9a5dfff FAILED 5 (v17-c3 records vs three literal guards and E-X06-7); specifier ruling
-   SM-R1 ruled and applied (merged 7c145784, PASS). Full gate at 04e60ac1 running (worktree gate-sm2, log
-   `~/.cache/line07/sm/gate-04e60ac1.log`). PASS -> push card via hub (A: push main at head incl. f9a5dfff + SM-R1;
-   B: nothing); remove gate-sm2. FAIL -> read failing lines, stop rule applies again. After
+   SM-R1 ruled and applied (merged 7c145784, PASS). GATE PASS 04e60ac1 (22912 passed). Push card
+   `ofs-line07-sm-push` sent to hub; wait for VERIFIED, then push exactly the card's SHA to main
+   (`git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin <sha>:main`), watch main CI. After
    the push: `executed` on `ofs-line07-sm-merge` AND `ofs-line07-merge-v17c3-rel060after`; report to hub; delete
    worktrees f4, f5, f6, f8, v17c3, gate-sm. NOTICE already names components.yaml (NOTICE:169-184); nothing to do.
 2. **SM, the rest** (after CI green on four legs):

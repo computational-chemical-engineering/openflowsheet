@@ -1183,3 +1183,5 @@ Default: wait, no push. Merge card after CI green.
   f9a5dfff. DECISION (engineer): t05b's list named `archived`, not `exempt` (name taken). Orchestrator spot-check in
   the worktree: the five gate failures + new module + harness 52 passed. Merged into local main (ruling §7.2's log line
   is this entry). Full gate on the new main head next, in a clean detached worktree.
+- 2026-12-04 **GATE PASS 04e60ac1: 22912 passed, 107 skipped, 226 deselected, 3 xfailed** (1:40 h; clean detached
+  worktree, removed). Push card `ofs-line07-sm-push` to hub naming the head below (docs-only after 04e60ac1).
