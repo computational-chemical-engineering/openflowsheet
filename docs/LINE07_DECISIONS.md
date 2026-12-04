@@ -1139,3 +1139,8 @@ Default: wait, no push. Merge card after CI green.
   file); CoolProp cases `require_coolprop()` (absent on macOS/Windows/default-install, not a bit difference); one F8
   replay pinned. Open for the design lane at the F packages' widening review: CI1-1 import cycles
   material<->methods, material<->phase, registry<->methods/units_v2 (codehealth config placement). wp/F8 pushed.
+- 2026-12-04 03:25 **CI 47226279885 at wp/F8 b1bc93d1 green** (check ubuntu-latest, ubuntu-24.04-arm, macos-latest,
+  windows-latest, default-install, identity `success`; codehealth failure, informational). SM merge card
+  `ofs-line07-sm-merge` sent to hub as DECISION-REQUEST (draft `docs/briefs/LINE07-SM-merge-card.md`; A merge F4, F5,
+  F6, F8, V17C3 + F0 after each + one push, includes F-5 ship sign-off; B NOTICE line first + CI; C nothing).
+  Orchestrator recommends A. wp/REL060-after already an ancestor of main (no merge).

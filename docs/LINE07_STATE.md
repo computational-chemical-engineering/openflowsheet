@@ -61,7 +61,8 @@ with F8), one per package at its widening end.
    most. Green on the four check legs -> merge card (item 2; add CI1-3's changed refusal string and CI1-1's cycles as
    notes). Red -> `--log-failed`, a work order, full local gate before the next push. codehealth is informational.
 2. **SM, the rest** (after CI green on four legs):
-   - **Card drafted: `docs/briefs/LINE07-SM-merge-card.md`** (fill run id, send to hub). wp/REL060-after is already
+   - **CI 47226279885 green on four legs (03:25). Card `ofs-line07-sm-merge` SENT to hub 2026-12-04**; wait for
+     VERIFIED (draft `docs/briefs/LINE07-SM-merge-card.md`). wp/REL060-after is already
      on main (no merge). Merge card: names `v2_compiled`, `F6-compiled-v1`, foundation `unassigned` (route note §11, R2 §12.9: stream
      table v2 owner, R2-1); F8-1 Q1; F8-SL18d-7; **F-5: the user's ship sign-off for `benchmarks/s05/components.yaml`
      in the wheel (IAPWS attribution in NOTICE)**; wp/V17C3 and wp/REL060-after merges; order F4, F5, F6, F8, F0 after
