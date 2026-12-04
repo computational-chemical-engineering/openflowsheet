@@ -465,3 +465,68 @@ C = 1: needs the C = 1 `single` path through `flash_face`), Q4.A9 (near-critical
 `FLUID(water)`: needs a confined phase model), Q4.A11 (R0 family scan: needs v2 records from a run); Q5.A10 (a)'s
 attempt half is recorded (`root_switch(<point>, <slot>)` in `_tp`) but has no test of its own; TV, PBETA, TBETA,
 π = C + 1 PH sweep, near-pure, Q8 as the brief lists.
+
+## F5-W2a2 (LINE07-F5-W2a2): the C > 1 flash wired into `flash()` and `MaterialModel`; Q9.A4/A7 (2026-12-04)
+
+Branch `wp/X08` from 75dd6206. Commits: 721b5e0e (catalogue `root_switch`, notice), 0a92e566 (wiring),
+706a2fca (union fix), this log. Files: `phase/flash.py` (`native_flash`, `native_target`, `native_report`),
+`phase/multiphase.py` (`implicit_rows`, `FaceRows`, `test_set`, `next_slot`), `methods/native.py` (`flash`,
+`evaluate_root`, `keys`, `ENTRIES_READ`), `material/model.py` (native opened points), `phase/labels.py` (`label`
+parses `<family>.<k>`), `verify/v2_certificate.py` (amounts in signature order), `tests/f5/test_flash_wiring.py`
+(4 tests), `tests/f4/test_q9_route.py` (pass conditions run).
+
+**Decisions** (each reversible by reverting its commit; batched for the package's reviewer pass):
+
+- **F5-W2a2-1** `NativeProvider.flash` answers `unsupported` naming the phase service: the frozen two-phase
+  `FlashResult` (VAPOR/LIQUID) cannot carry a FLUID chain and the capabilities declare `flashes = ()`. The native
+  flash is `phase.flash.flash`/`native_flash` (any C, TP/PH/PS); `flash()` dispatches a `NativeProvider` there before
+  any frozen-protocol call. Alternative: a FlashResult rendering of the chain (a frozen-interface change).
+- **F5-W2a2-2** `flash:multicomponent` is lifted for native methods only; a delegating method keeps it (no phase-model
+  face). A native flash takes the method's candidates whole; a narrower list is
+  `construct_unavailable(flash_candidates:subset, F5-W2b)`. TV, PBETA, TBETA stay `flash_spec:<names>` (F5-WO1).
+  `EquilibriumResult.route` gains `fixed_set` (PH/PS with 1 < π ≤ C); its `stability` is the tangent-plane report as
+  a `StabilityReport` (witness = the next slot of its model, `active_tm_max` = the set's ln-f residual, claim =
+  `claim_level or result`).
+- **F5-W2a2-3** An opened point's signature holds the slots' renderings (`FLUID`, `FLUID.2`): for a chain's first
+  slot that is its family, so every C = 1 split signature is byte-identical. Per-phase outputs `<family>.<item>` are the
+  head slot's; a further slot has no output name (the verifier reads `PointEvaluation.amounts`, bitwise each
+  `<label>.n` on the existing paths). Alternative: per-slot output names (a compiled-interface change; ruling needed).
+- **F5-W2a2-4 (bug fix in F5-W2a code)** `_bracketed`'s union matched slots by model and composition only, so at a
+  pure fluid's set change (two roots, x = (1)) it kept one slot and the PS solve stalled (PR water at 75 kPa: |r| =
+  0.83 after 200 steps). It now also requires the same root. X08's C > 1 slots differ in composition: no change there
+  (`tests/f5` pass).
+- **F5-W2a2-5** A native composition's `entries_read` lists the record entries `parameters_from_records` reads at a
+  state (`ENTRIES_READ`: critical T, P, acentric factor, `ideal_gas_cp`); `molar_mass`, identity and formation are
+  composition-time reads (F4-WO4a-4).
+- **F5-W2a2-6 (test reading, Q9.A4)** "validation classes differ in exactly that entry's origin": a record whose
+  provenance changed is another record, so every row of W carries a different `record_sha256`. The test now asserts
+  that (strictly: W's rows differ in it, others not) and compares every other member, which differ in exactly
+  `critical_temperature`'s `origin`. Reviewer to confirm the reading.
+
+**Moved pins (registered here):** the compiler closure (`compile/structure_v2.COMPILER_MODULES`) gains
+`phase/multiphase.py` (the material face now reaches the N-phase flash), so `compiler_sha256` moves; no served
+digest moves (surface suites pass). The message catalogue's sha moves with `root_switch`
+(9fa7d4dd... -> 916efd85...), restated in the two `message_entry` fixtures (as cd428d0c did for L40).
+
+**Gates** (battery at 706a2fca: tests/f4, f5, f6, test_f1_*, test_f3_*, test_f8_*, surface suites): 3926 passed, 28
+skipped, 1 xfailed (X08.A6, F5-W2a-5), 2 failed (the two pins above, fixed in the next commit: 71/71 rerun pass);
+slice_e2e PASS 8/8; registry_builtin, coverage_matrix, records_legacy_index --check clean; F0 PASS; MSG check
+PASS (480 entries); ruff clean.
+
+**Measurements.** PR-VLLE drum through `MaterialModel` (PH, specific ĥ, 101325 Pa): T bitwise `flash_face`'s
+(335.1677757530086 K), signature (FLUID, FLUID.2, FLUID.3), head amount bitwise; rows against central differences
+(step 1e-6 relative, floor 1e3 ulp of the output over the step): worst excess 0 (≤ 1e-6 asserted); dT/dĥ =
+-9.4e-20 K/(J/kg) (π = C + 1), dT/dP = 2.77e-4 K/Pa. PR water PS at 75 kPa (Q9 turbine outlet): two FLUID slots,
+T = 366.4587281305628 K, β = 0.845, 4.3 s. Q9 route (FB-04, X08's W): 3/3 pass, 77 s.
+
+**Open (escalated; the next work order):**
+- **Certificate on a native run is FAILED**: `state_point.turbine#in` (1 output) and `turbine#isen` (2 outputs) differ
+  in the last bit between the solver's evaluation (fixed-set solve from the opening's slots at an earlier iterate)
+  and the verifier's fresh opening at x* (flash_face's answer). A native opened point is a pure function of (opening,
+  inputs), not of (signature, inputs). This is F5-W2a-5's canonical-restart question (X08.A6 / Q4.A1): it needs the
+  design-lane ruling before F5-W2a3 builds it. Q9.A4/A7 do not read the certificate's verdict and pass.
+- `phase_check` reports `unsupported` for C = 1 `single` labels (verifier side, ADR 0064 D7 at FLUID): F5-W2b.
+- C = 1 TP on one FLUID slot gives n = 100.00000000000004 for z = 100 (ln n round trip in `_newton`'s `feasible`);
+  balance checks pass at 3.1e-8; a canonical restart would also fix it.
+- Left for F5-W2a3: the canonical restart (X08.A6 / Q4.A1), Q4.A7-A11, Q5.A10 (a)'s test; F5-W2b: TV, PBETA, TBETA,
+  confined/solid chains, per-slot output names, `phase_check` at FLUID.
