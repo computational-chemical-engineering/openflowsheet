@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- No agent, job or background shell running at this reset.
+- Running: one `specifier` (X08 registration) on wp/X08, started 2026-12-04.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -55,11 +55,15 @@ with F8), one per package at its widening end.
 
 ## Next action (2026-12-04, SM pushed)
 
-1. **SM CLOSED 2026-12-04: main e9bf708f, CI 47333042441 success on four legs.** Next: **W2, the decanter (§7 of
-   `docs/derivations/LINE07-slice.md`)**: write `docs/briefs/LINE07-X08-spec.md` for the specifier (X08 decanter
-   specification: E-F5-3, -4, -5, -10; E-F6-9, -10), with a curated digest (ADR 0064/0065 Exit tests by section, the
-   slice's VLE/VLLE state). Open `wp/X08` worktree from main. Worktrees not yet reviewed for removal: codex-review,
-   rel060, rel060-after, v17c3-run (1 dirty file). No agent or job running.
+1. **W2 OPEN 2026-12-04.** SM closed (main e9bf708f, CI 47333042441 green on four legs). Worktree
+   `.claude/worktrees/x08` (`wp/X08`, base f7c7dc59). **Running: `specifier` on `docs/briefs/LINE07-X08-spec.md`**
+   (registration `docs/derivations/X08-decanter-registration.md`, `benchmarks/x08/reference.json`, script
+   `docs/derivations/scripts/x08_reference.py --check`, WO table, findings). On its report: judge on the brief's
+   acceptance (`--check`, every W2 exit id covered, F0), log in LINE07_DECISIONS, route findings, then brief the first
+   W2 WO (likely F4-WO5 `cubic.pr-v1` or F5-W1, per the table). If the agent died: re-brief a fresh specifier from the
+   commit log on wp/X08. Worktrees rel060, rel060-after, v17c3-run removed 2026-12-04 (branches kept; v17c3-run's
+   untracked records identical to main's). `codex-review` kept: its two review files are not on main (ask whether to
+   merge them at the next card).
 2. **SM history** (done):
    - **CI 47226279885 green on four legs (03:25). Card `ofs-line07-sm-merge` SENT to hub 2026-12-04**; wait for
      VERIFIED (draft `docs/briefs/LINE07-SM-merge-card.md`).
