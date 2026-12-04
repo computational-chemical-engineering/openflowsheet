@@ -462,3 +462,62 @@ Brief `docs/briefs/LINE07-F4-WO5b.md` (main 36faf7dc); branch `wp/X08` from 3f2d
   unchanged (surface suites green). `registry_builtin --check` clean (85 in 8, `e7ab929a…`); `slice_e2e.py` SUMMARY
   PASS 8/8 (no slice value moved: no delegating identity moved); F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85,
   M7 52/52, M8 105/105, M9 42/42); ruff, ruff format clean on the touched files.
+
+## F4-WO5c (the X08 records profile, `pr_kij` as a parameter set, the v2 run through `compose_method`), 2026-12-04
+
+Brief `docs/briefs/LINE07-F4-WO5c.md` (main f166878b); branch `wp/X08-F4C` from `wp/X08` 0c4370d9. Anchor: finding
+F2's default as ruled (`docs/LINE07_DECISIONS.md` 2026-12-04): no formation, anchor `ig`, datum 0 on ELEMENTAL-ref-v1.
+
+- **DECISION F4-WO5c-1 (the c_p validity).** `benchmarks/x08/components.yaml` gains `ideal_gas_cp_lower_temperature`
+  200 K and `ideal_gas_cp_upper_temperature` 1000 K per component (the registration's "validity 200 to 1000 K",
+  X08 §2; m01's v1 form; provenance the file's synthetic text), so the `pr` mapping is `critical`'s entries without
+  formation and `compose_native`'s T box is (200, 1000). No reference value or test input moves (WO5's tests read
+  the other parameters). Alternative: a profile-level validity field. Reversible by: the file lines and `CP_BOUNDS`
+  in `_pr`.
+- **DECISION F4-WO5c-2 (k_ij's property id).** The set's entries are `cubic.pr_kij` (ADR 0061 D4's namespaced form
+  for a method's own parameter; `records.importers.legacy.PR_KIJ` = `methods.native.PR_KIJ`, a test holds them
+  equal). A core id `pr_kij` amends ADR 0061 D4 (`records/model.py` `CORE_PROPERTIES`), a design-lane step. The
+  file's per-row `synthetic` must equal the file's and is dropped; the set's `validity` and `legacy.file_fields`
+  are null where the file states none (s10's sets byte-identical). Reversible by: `PR_KIJ` and `_kij_entry`.
+- **DECISION F4-WO5c-3 (W's identifiers; ESCALATED).** D3 (`validate._identifier_errors`) refuses every identifier
+  of a synthetic component, so W's v1 `inchikey` (water's) and `formula` fail D2. The registration (X08 §2:72) wants
+  W to carry water's InChIKey "so Q4.R3's water key applies" (the label rule of §118). Chosen: the profile drops
+  both (`dropped_identifiers: {W: [formula, inchikey]}`), the importer admitting a drop of any identifier of a
+  synthetic component (all of which D3 refuses). Consequence: a lock holding X08's W has no InChIKey, so Q4.R3's
+  water key does not apply to it; X08's registered labels may need it. For the design lane: an ADR 0061 D3
+  amendment (an identifier on a synthetic record), W non-synthetic, or a label rule not by InChIKey. Reversible by:
+  the profile's `dropped_identifiers` and the `synthetic` clause in `_identifiers`.
+- **Profile `x08`** (`legacy_profiles.yaml`, mapping `pr`, source `legacy.x08`, citation the components' v1
+  `rights.source`, every field `{origin: [synthetic], derivation: direct}`); its D11 seed row (permitted) placed
+  eighth among the seeds. Index 149 → 153 records in 8 files; no existing SHA moved (the diff only adds). Records:
+  W 765dbd4e…, H 6c56a69a…, HO d904f165…, set `X08-pr-synthetic-v1` 4b1ea5b2…; anchor `ig` by D6 step 3, no
+  finding. `legacy-yaml` self_sha256 5fd8f712 → 792cf851 and registry_sha256 7d50fb7e → 5e03c78f (the importer
+  edit; `builtin-sha256.txt` regenerated). The base's `records_legacy_index --check` failed (X08's file declared the
+  v1 schema without a profile); now clean. Pins moved in `tests/test_f3_legacy.py` (D12_FILES, 153, 8 sources),
+  `test_f3_lock_rights.py` (8 seeds, 10 rows), `test_f3_operations.py` (search_records 4 pages, 153).
+- **`compose_native` reads the set** (`methods/native.py` `_kij`): k_ij by unordered pair from the matched sets'
+  `cubic.pr_kij` entries; an entry naming a component outside the substream is passed over (D10 refuses a set whose
+  components the lock does not hold, so a W/H substream's lock holds HO too); any other entry or a repeated pair is
+  `records_not_delegable`. `cubic_pr.py` is not edited: `cubic.pr-v1`'s self_sha256 e917270e… unchanged.
+  `tests/f4/test_x08_lock.py`: parameters equal `x08_parameters` exactly; T box (200, 1000); every enthalpy and
+  entropy shift 0.0 (datum 0); PR-VLLE's L1, L2, V face arrays and picked roots bitwise equal to the direct
+  evaluation, within WO5's bounds of `reference.json`.
+- **The route** (`application/v2_compiled_run.py` `_Material.fresh`): `compose_method`. The four composed methods'
+  self_sha256 unchanged (pr-c1 435cdaa9, wilson 04f53154, iapws95 1b6c459e, coolprop 880f9f1c). `native.py` is in
+  `COMPILER_MODULES` (0c4370d9), so its edit moves the compiler self-hash and with it the FR2 pin already failing on
+  the base (F5-W2a Task 0 re-pins it after both land). Verifier types widened (type only).
+- **Q9.A4 and Q9.A7** (`tests/f4/test_q9_route.py`): real-run form on FB-04's flowsheet with X08's W, records
+  project-imported. Today the run composes a `NativeProvider` and the compiler refuses
+  `construct_unavailable(fluid_model:single, F5-WO1)` (`phase/labels.py:36-45`); each test asserts that exact
+  refusal and xfails. **They close after the F5-W2a merge**: the refusal goes and the pass conditions as written
+  run (validation classes differ in exactly W's `critical_temperature` origin; `solution-state.json` floats
+  bitwise; certificate R0 equal; A7's fitted c_p entry reports {estimated}, `fitted`).
+- **Gates at c83cfc0a + the E-F3-2 pin** (`PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`): `tests/f4`,
+  `tests/f6`, `tests/test_f3_*`: 631 passed, 2 xfailed (Q9), 1 failed, `test_e_f3_2_molar_masses_and_positions…`
+  (count 147 → 150, re-pinned; the file then 41 passed). `tests/test_f8_*`, `tests/test_f1_*`: 635 passed, 1 failed:
+  the known FR2 compiler pin (`test_fr2_f6_model_version_moves_only_by_the_descriptive_members`; expected 1aab274f,
+  base 28f42ada, now 773ea39d by the `native.py` edit; F5-W2a Task 0 re-pins). Surface suites (`test_t07_*`,
+  `test_t08_w2_*`, `test_m07a_surface_chain.py`): 2545 passed, 28 skipped (no served digest moved).
+  `slice_e2e.py` SUMMARY PASS 8/8; F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42);
+  `registry_builtin --check` clean (86 in 8, 5e03c78f…); `records_legacy_index --check` clean (153 in 8); ruff,
+  ruff format clean (1288 files).
