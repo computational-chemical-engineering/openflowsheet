@@ -606,3 +606,11 @@ sets n = z bitwise, in its own DECISION commit. (preference) R2 enters ADR 0064 
 - **F5-W2a3-4 (docstring).** `material/model.py`'s exact-cache paragraph (D7) no longer says every point's result is
   a pure function of the key: a native opened point's mid-attempt values depend on the opening (the ruling's "Not
   established"); `settle` makes the converged state's values a function of the inputs alone.
+
+**Gates (F5-W2a3, at 7eb721a8; log `~/.cache/line07/x08-w2a3.log`):** tests/f4, f5, f6, test_f1_*, test_f3_*,
+test_f8_*, surface suites: 3935 passed, 28 skipped, 0 xfailed, 0 failed (06ba07ce: 3928 + 1 xfailed; +7 = A6's
+xfail now passing, A6 two-thirds, `test_settle` 4, Q9 R2 1); slice_e2e PASS 8/8; registry_builtin, coverage_matrix,
+records_legacy_index --check clean; F0 PASS (M1-M9); ruff check and format clean; `git diff 9bd65d5c --
+src/openflowsheet/verify/` empty. No served digest moved (surface suites pass); `compiler_sha256` moves (phase and
+material modules are in the closure). Not done here: R2 into ADR 0064 D4 (at acceptance); Q4.A7-A11, Q5.A10 (a)
+(F5-W2a4); the verdict stays UNVERIFIED until F5-W2b (`phase_check` at FLUID).
