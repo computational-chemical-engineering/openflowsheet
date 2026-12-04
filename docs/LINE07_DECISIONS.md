@@ -1144,3 +1144,17 @@ Default: wait, no push. Merge card after CI green.
   `ofs-line07-sm-merge` sent to hub as DECISION-REQUEST (draft `docs/briefs/LINE07-SM-merge-card.md`; A merge F4, F5,
   F6, F8, V17C3 + F0 after each + one push, includes F-5 ship sign-off; B NOTICE line first + CI; C nothing).
   Orchestrator recommends A. wp/REL060-after already an ancestor of main (no merge).
+- 2026-12-04 **SM merges done locally; push held.** Card `ofs-line07-sm-merge` VERIFIED A (signed 07:45Z, key
+  032ee0a5ae620a90). Merges on main, F0 9/9 after each: wp/F4 1a50fea3, wp/F5 0446c826, wp/F6 9746b78b, wp/F8
+  74fcbf7f, wp/V17C3 2d6647c0. Conflicts: harvest pair at F4, F5, F6 (support_envelope union in wp/F8's order,
+  HARVEST_SIZE measured (114, 1203, 156), (115, 1213, 163), (116, 1224, 172), matrix re-emitted, --check 0 problems);
+  surface digest test at F5 (both kept, A26 reads `_before_f5`, wp/F8's resolution); at F8 wp/F8's side, merged tree
+  equals b1bc93d1 outside main's LINE07 docs; at V17C3 the append-only log. Local A50 red only on the ignored
+  artifact under evidence/M06/W27/artifacts (backlog: harvest tracked files only).
+  **Miss in the card's premise:** wp/V17C3 d8bf1962 was never CI-judged (last CI 46319683375 at c007f635, before
+  the records); the committed `runs/v17-c3` records make `test_a_dry_run_writes_the_33_registered_prompts` red (a
+  pre-campaign guard asserting the directory is absent). Fix f9a5dfff (guard asserts the dry run lies outside
+  RUNS_ROOT; harness 41 passed). DECISION (orchestrator): do not push main with a known red; the fix commit is
+  beyond card A's text, so the push waits for a new card. Alternative: push as signed, main CI red. Reversible by:
+  pushing without f9a5dfff. Full local gate at f9a5dfff started (worktree .claude/worktrees/gate-sm, log
+  ~/.cache/line07/sm/gate-f9a5dfff.log).

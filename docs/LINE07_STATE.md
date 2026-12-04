@@ -53,13 +53,14 @@ Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 ->
 X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
 with F8), one per package at its widening end.
 
-## Next action (2026-12-03, after SX PASS)
+## Next action (2026-12-04, SM merges done locally, push held)
 
-1. **ADRs Accepted on wp/F8 (card executed). CI1 PASS** (LINE07_DECISIONS 2026-12-04): wp/F8 **b1bc93d1**, local
-   GATE PASS, pushed 2026-12-04. CI run 47226279885 (started 2026-12-04 00:19 CET) watched by a background shell (every 300 s; log
-   `~/.cache/line07/ci/watch-b1bc93d1.log`). After a reset: `gh run list --branch wp/F8 --workflow ci`, every 300 s at
-   most. Green on the four check legs -> merge card (item 2; add CI1-3's changed refusal string and CI1-1's cycles as
-   notes). Red -> `--log-failed`, a work order, full local gate before the next push. codehealth is informational.
+1. **SM card VERIFIED A; five merges on local main (F4 1a50fea3, F5 0446c826, F6 9746b78b, F8 74fcbf7f, V17C3
+   2d6647c0), F0 9/9 after each. Fix f9a5dfff (V17C3 dry-run guard, red after the records landed). Push HELD:
+   full local gate at f9a5dfff running (worktree `.claude/worktrees/gate-sm`, log `~/.cache/line07/sm/gate-f9a5dfff.log`;
+   after a reset: if no gate.sh process, read the log's last line). Then a push card via hub naming f9a5dfff. After
+   the push: `executed` on `ofs-line07-sm-merge` AND `ofs-line07-merge-v17c3-rel060after`; report to hub; delete
+   worktrees f4, f5, f6, f8, v17c3, gate-sm. NOTICE line for components.yaml needs its own card.
 2. **SM, the rest** (after CI green on four legs):
    - **CI 47226279885 green on four legs (03:25). Card `ofs-line07-sm-merge` SENT to hub 2026-12-04**; wait for
      VERIFIED (draft `docs/briefs/LINE07-SM-merge-card.md`).
