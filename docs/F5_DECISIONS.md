@@ -530,3 +530,48 @@ T = 366.4587281305628 K, β = 0.845, 4.3 s. Q9 route (FB-04, X08's W): 3/3 pass,
   balance checks pass at 3.1e-8; a canonical restart would also fix it.
 - Left for F5-W2a3: the canonical restart (X08.A6 / Q4.A1), Q4.A7-A11, Q5.A10 (a)'s test; F5-W2b: TV, PBETA, TBETA,
   confined/solid chains, per-slot output names, `phase_check` at FLUID.
+
+## F5-W2a3 ruling (restart)
+
+(2026-12-04, on 06ba07ce.) **No restart of the fixed-set solve.** A history-free seed needs the flash itself: x_p = z
+solves every same-model set, and a rounded seed is canonical only inside its grid cell. Each defect is fixed at
+source.
+
+**R1, X08.A6.** Forward `run_trials` takes k and the starts from the reference normalised two and three times.
+`_starts_of` takes them from `_x(slots[0])` normalised once, so the reversed list need not be a bitwise permutation.
+"First least wins" also breaks tm ties (tm is flat at a minimum) by position. Change: the `reverse_trials` flag passes
+through `_test` and `tangent_plane` to `run_trials`, which evaluates its job list (built as now) reversed under the
+flag and returns outcomes and per-trial records in job-list order. Delete `_starts_of`. Forward is unchanged: a byte
+no-op.
+
+**R2, certificate (settle).** `MaterialModel.settle(point, inputs)` acts on native opened points only (else None). It
+runs `_flash` exactly as `open` does (cold, forward trials, the point's T box). If the rendering equals
+`_signatures[point]`, it sets `_faces[point] = (_bits(inputs), face)` and pops `_cache` and `_solved`; otherwise it
+changes nothing. `_Run.converged` settles every PHASE_SET point at `point_inputs(point, result.x)` before today's
+loop. Reported values become the flash at x*, seeded by D1's opening (least-G single phase at the feed): a function of
+the inputs alone. Check (2) recomputes exactly that: **no check changes**. Cost: one flash per native point per
+converged state (4.3 s at Q9 PS). No re-test: check (1) already judges these values.
+
+**Rejected.** (a) per `evaluate` needs that seed and drops the frozen set. (b) costs nothing, but it puts the openings
+into the certificate's input (a schema addition) and makes check (2) compare the solver with itself. It leaves A6
+open; it is the fallback if R2's cost is refused. (c) cannot tell a path's last bit from a changed record's: a relaxed
+check.
+
+**C = 1:** legacy untouched; native values at x* move by ulps.
+
+**Acceptance.**
+- A1: drop `_A6_MISS`. MG-LL, both MG-VLLE PH points, PR-LL and PR-VLLE give identical labels and bitwise-permuted
+  states, and Q4.A2's scan holds. On a miss: record the first differing `tangent_plane` outcomes, keep the xfail,
+  stop.
+- A2: on `test_q9_route`'s run, every `state_point.*` is 0.0 with equal signatures, via the opening branch. No check
+  FAILED. The unsupported set equals 706a2fca's (listed). Model test (PR-VLLE drum, Q9 PS): open at A then settle at B
+  equals a fresh open at B bitwise; one flash per point (counted).
+- A3: F0 PASS, slice_e2e 8/8, legacy fixtures, surface suites (no digest move) and the battery pass. Only native x*
+  values move, each registered.
+- A4: `verify/` unchanged.
+
+**Not established.** Mid-attempt values still depend on the opening (fix D7's "pure function" docstring). Order
+independence holds for the registered trials only. The verdict stays UNVERIFIED until F5-W2b.
+
+**Open, with defaults.** (preference) A disagreeing settle is ignored; check (2) reports it. (preference) TP at π = 1
+sets n = z bitwise, in its own DECISION commit. (preference) R2 enters ADR 0064 D4 at acceptance.
