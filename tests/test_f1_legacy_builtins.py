@@ -505,8 +505,9 @@ def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> Non
     # (ADR 0065 D15: 18 semantic roles) joined; 81 once F6-S1 registered the discrete coordinate
     # `zero_flow_form` there (ADR 0065 D7, LINE07 slice D-S4); 84 in 8 once SL-18a's `std.json`
     # registered `std.feed`, `std.sink`, `std.turbine` (ADR 0065 D16); 85 once F4-WO5 registered
-    # the re-implemented `cubic.pr-v1` in `methods.json` (ADR 0063 D2).
-    assert line.startswith("registry_builtin --check: clean, 85 descriptors in 8 tables")
+    # the re-implemented `cubic.pr-v1` in `methods.json` (ADR 0063 D2); 86 once F5-W1 registered
+    # the trial set `F5-trials-v1` in `phase.json` (ADR 0064 D2).
+    assert line.startswith("registry_builtin --check: clean, 86 descriptors in 8 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(
