@@ -72,6 +72,16 @@
       "date": "2026-11-18"
     },
     {
+      "source_id": "legacy.x08",
+      "source_sha256": "ef00c522eeb5f1344d169140e9bcf2347c7db02e04b3b6032992385834227462",
+      "record_sha256": null,
+      "assessment": "permitted",
+      "conditions": null,
+      "basis": "benchmarks/x08/components.yaml: v1 rights.redistribution 'permitted: project-authored synthetic values'",
+      "decided_by": "ADR 0061 D11 seed",
+      "date": "2026-12-04"
+    },
+    {
       "source_id": "legacy.s10",
       "source_sha256": "b82ab55f0d1752a162067524a1761d6405d1734ca37bccc757b12cbb66a13a71",
       "record_sha256": null,
