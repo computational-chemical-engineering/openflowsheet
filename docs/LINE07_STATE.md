@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-01)
+## Position (2026-12-04: SM merged and pushed; main = origin/main = e9bf708f)
 
 - 0.6.0 released, line closed in LINE06. 0.7 work on worktrees f4, f5, f6, f8 (heads **wp/F4 f7b94617, wp/F5
   95b2de9c, wp/F6 647599a9, wp/F8 b1bc93d1 (pushed)**, each carrying its `tested` slice manifest; forward merges F4->F5->F6->F8
@@ -53,17 +53,14 @@ Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 ->
 X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
 with F8), one per package at its widening end.
 
-## Next action (2026-12-04, SM merges done locally, push held)
+## Next action (2026-12-04, SM pushed)
 
-1. **SM card VERIFIED A; five merges on local main (F4 1a50fea3, F5 0446c826, F6 9746b78b, F8 74fcbf7f, V17C3
-   2d6647c0), F0 9/9 after each. Fix f9a5dfff (V17C3 dry-run guard, red after the records landed). Push HELD:
-   full local gate at f9a5dfff FAILED 5 (v17-c3 records vs three literal guards and E-X06-7); specifier ruling
-   SM-R1 ruled and applied (merged 7c145784, PASS). GATE PASS 04e60ac1 (22912 passed). Push card
-   `ofs-line07-sm-push` sent to hub; wait for VERIFIED, then push exactly the card's SHA to main
-   (`git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin <sha>:main`), watch main CI. After
-   the push: `executed` on `ofs-line07-sm-merge` AND `ofs-line07-merge-v17c3-rel060after`; report to hub; delete
-   worktrees f4, f5, f6, f8, v17c3, gate-sm. NOTICE already names components.yaml (NOTICE:169-184); nothing to do.
-2. **SM, the rest** (after CI green on four legs):
+1. **Main pushed at e9bf708f under card `ofs-line07-sm-push` (VERIFIED A); `executed` written on sm-push and sm-merge.
+   Main CI 47333042441 running (watcher shell byyc2bzif; if lost after a reset: `gh run view 47333042441`, poll at most
+   every 300 s).** Green on four legs: SM closed; log it, report to hub, start W2. Red: read the failing job's log by
+   `grep`, fix on a branch, push card. Worktrees f4, f5, f6, f8, v17c3 removed. Still present and not yet reviewed
+   for removal: codex-review, rel060, rel060-after, v17c3-run (1 dirty file).
+2. **SM history** (done):
    - **CI 47226279885 green on four legs (03:25). Card `ofs-line07-sm-merge` SENT to hub 2026-12-04**; wait for
      VERIFIED (draft `docs/briefs/LINE07-SM-merge-card.md`).
      Hub notes: after the push write `executed` on this card AND on `ofs-line07-merge-v17c3-rel060after` (A, 11-30;

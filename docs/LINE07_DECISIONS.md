@@ -1185,3 +1185,7 @@ Default: wait, no push. Merge card after CI green.
   is this entry). Full gate on the new main head next, in a clean detached worktree.
 - 2026-12-04 **GATE PASS 04e60ac1: 22912 passed, 107 skipped, 226 deselected, 3 xfailed** (1:40 h; clean detached
   worktree, removed). Push card `ofs-line07-sm-push` to hub naming the head below (docs-only after 04e60ac1).
+- 2026-12-04 **SM pushed.** Card `ofs-line07-sm-push` VERIFIED (A, signed 12:17Z, key 032ee0a5ae620a90). Pushed
+  e9bf708f to origin/main (78da88da..e9bf708f, fast-forward, 258 commits). Main CI 47333042441 (watcher shell
+  byyc2bzif, 300 s interval). `executed` written on sm-push and sm-merge; merge-v17c3-rel060after already carried
+  `executed` (2026-11-30), left as is. Worktrees f4, f5, f6, f8, v17c3 removed (branches kept, all ancestors of main).
