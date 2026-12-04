@@ -41,12 +41,15 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Final, Literal
 
+import numpy as np
+
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.phase_id import PhaseSet
 from openflowsheet.material.point_eval import (
     Partials,
     evaluate_state,
+    extensive,
     one_phase_sensitivities,
     one_phase_temperature,
     output_partials,
@@ -54,6 +57,7 @@ from openflowsheet.material.point_eval import (
 )
 from openflowsheet.material.point_solve import PointSolveError
 from openflowsheet.material.scales import EnergyScales
+from openflowsheet.methods.native import NativeProvider
 from openflowsheet.phase.fixed_set import solve_fixed_set
 from openflowsheet.phase.flash import flash
 from openflowsheet.phase.indicators import Indicators, indicators
@@ -167,7 +171,7 @@ class Composition:
     substream: str
     method: str
     version: str
-    provider: ComposedProvider
+    provider: ComposedProvider | NativeProvider
 
 
 @dataclass(frozen=True, slots=True)
@@ -574,6 +578,9 @@ class MaterialModel:
 
     def _evaluate(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
         provider = point.composition.provider
+        if isinstance(provider, NativeProvider):
+            (evaluation,) = self._evaluate_native((point,), (inputs,))
+            return evaluation
         components = provider.describe().components
         count = len(components)
         n = inputs[:count]
@@ -616,6 +623,154 @@ class MaterialModel:
         values = tuple(p[0] for p in partials)
         rows = tuple(_total(p, d_t, point.spec) for p in partials)
         return PointEvaluation(values, rows, temperature, iterations, residual, scaled)
+
+    def evaluate_many(
+        self, point_ids: Sequence[str], inputs: Sequence[Sequence[float]]
+    ) -> list[PointEvaluation]:
+        """`evaluate` of several declared-phase points of one native composition: the points
+        the exact cache does not hold are evaluated in one vectorised call (D7); each result is
+        the one `evaluate` gives (the solve and the face are per point, `_evaluate_native`)."""
+        found: dict[int, PointEvaluation] = {}
+        keys: list[tuple[Any, ...]] = []
+        missing: list[int] = []
+        for k, (point_id, values) in enumerate(zip(point_ids, inputs, strict=True)):
+            point = self._points[point_id]
+            if point.candidates or not isinstance(point.composition.provider, NativeProvider):
+                found[k] = self.evaluate(point_id, values)
+                keys.append(())
+                continue
+            key = (*point.key_prefix, _bits(values))
+            keys.append(key)
+            cached = self._cache.get(point_id)
+            if cached is not None and cached[0] == key:
+                found[k] = cached[1]
+            else:
+                missing.append(k)
+        if missing:
+            evaluated = self._evaluate_native(
+                tuple(self._points[point_ids[k]] for k in missing),
+                tuple(tuple(inputs[k]) for k in missing),
+            )
+            for k, evaluation in zip(missing, evaluated, strict=True):
+                self._cache[point_ids[k]] = (keys[k], evaluation)
+                found[k] = evaluation
+        return [found[k] for k in range(len(point_ids))]
+
+    def _evaluate_native(
+        self, points: tuple[_Point, ...], inputs: tuple[tuple[float, ...], ...]
+    ) -> list[PointEvaluation]:
+        """D7's vectorised evaluation of declared-phase points of one native composition (all
+        at one phase): a PH or PS point solves T by Newton on F(T) = target (F = Ḣ or Ṡ on the
+        convention), each point stepped alone until |ΔT| ≤ 1e-13·T (at most 50 steps; the face
+        is called on the unconverged points only, so a point's iterates do not depend on the
+        others), from the box midpoint, on the largest root (DECISION F4-WO5b-2); outputs and
+        their rows then follow `material.point_eval`'s functions, the delegating float path.
+        Raises `DomainError` naming the first point that fails."""
+        provider = points[0].composition.provider
+        assert isinstance(provider, NativeProvider)
+        phase = points[0].phase
+        count = len(provider.describe().components)
+        n = np.array([values[:count] for values in inputs], dtype=float)
+        specs = [
+            dict(zip((name for name, _ in p.spec), values[count:], strict=True))
+            for p, values in zip(points, inputs, strict=True)
+        ]
+        pressure = np.array([spec["P"] for spec in specs])
+        box = provider.describe().domain["T"]
+        temperature = np.array(
+            [
+                spec["T"] if p.form == "TP" else 0.5 * (box[0] + box[1])
+                for p, spec in zip(points, specs, strict=True)
+            ]
+        )
+        iterations = np.zeros(len(points), dtype=int)
+        targets = [0.0] * len(points)
+        description = provider.describe_method()
+        active: list[int] = []
+        offsets: list[float] = []
+        for k, (p, spec) in enumerate(zip(points, specs, strict=True)):
+            if p.form == "TP":
+                continue
+            name = "h" if p.form == "PH" else "s"
+            mass = _sum([m * a for m, a in zip(p.masses, n[k], strict=True)])
+            targets[k], _ = spec_target(dict(p.spec)[name], spec[name], tuple(n[k]), p.masses, mass)
+            deltas = description.shifts if name == "h" else description.entropy_shifts
+            shift = _sum(
+                [
+                    a * deltas.get(c, 0.0)
+                    for a, c in zip(n[k], provider.describe().components, strict=True)
+                ]
+            )
+            active.append(k)
+            offsets.append(targets[k] - shift)
+        names = ["h" if points[k].form == "PH" else "s" for k in active]
+        index = np.array(active, dtype=int)
+        offset = np.array(offsets)
+        is_h = np.array([name == "h" for name in names], dtype=bool)
+        for step_count in range(1, 51):
+            if not len(index):
+                break
+            values = provider.face.evaluate(phase, temperature[index], pressure[index], n[index])
+            largest = values.present.sum(axis=0) - 1
+            columns = np.arange(len(index))
+            value = np.where(
+                is_h, values.h.value[largest, columns], values.s.value[largest, columns]
+            )
+            slope = np.where(is_h, values.h.d_t[largest, columns], values.s.d_t[largest, columns])
+            total = n[index].sum(axis=1)
+            step = (total * value - offset) / (total * slope)
+            moved = temperature[index] - step
+            bad = ~np.isfinite(moved) | (moved < box[0]) | (moved > box[1])
+            if np.any(bad):
+                first = int(np.argmax(bad))
+                raise DomainError(
+                    f"{points[int(index[first])].point_id}: the T step left the method's box "
+                    f"{box} ({float(moved[first])!r})"
+                )
+            temperature[index] = moved
+            iterations[index] = step_count
+            done = np.abs(step) <= 1e-13 * moved
+            index, offset, is_h = index[~done], offset[~done], is_h[~done]
+        if len(index):
+            raise DomainError(f"{points[int(index[0])].point_id}: no convergence in 50 T steps")
+        items = sorted(
+            set().union(
+                *(
+                    {"h"} | ({"s"} if p.form == "PS" else set()) | _items(p.outputs, phase)
+                    for p in points
+                )
+            )
+        )
+        results = provider.evaluate_points(phase, temperature, pressure, n, items)
+        found = []
+        for k, (p, spec, result) in enumerate(zip(points, specs, results, strict=True)):
+            if isinstance(result, str):
+                raise DomainError(f"{p.point_id}: {result}")
+            amounts = tuple(float(a) for a in n[k])
+            t = float(temperature[k])
+            residual = scaled = 0.0
+            if p.form != "TP":
+                name = "h" if p.form == "PH" else "s"
+                value, _, _, _ = extensive(provider, name, result, amounts)
+                mass = _sum([m * a for m, a in zip(p.masses, amounts, strict=True)])
+                row_scale = mass * self.point_scales(p.point_id).row
+                residual = value - targets[k]
+                scaled = residual / row_scale if row_scale > 0.0 else math.inf
+            partials = [output_partials(provider, o, phase, result, amounts, t) for o in p.outputs]
+            d_t = one_phase_sensitivities(
+                p.form, provider, result, amounts, spec, dict(p.spec), p.masses
+            )
+            found.append(
+                PointEvaluation(
+                    tuple(q[0] for q in partials),
+                    tuple(_total(q, d_t, p.spec) for q in partials),
+                    t,
+                    int(iterations[k]),
+                    residual,
+                    scaled,
+                )
+            )
+        return found
 
     def _open_families(self, point: _Point) -> tuple[str, ...]:
         """An opened point's active families, else its candidates (empty when declared)."""
@@ -672,6 +827,10 @@ class MethodBlock:
             row += len(p.outputs)
             column += width
         self._pattern = tuple(pattern)
+        #: A native composition's declared-phase points evaluate in one call (D7).
+        self._native = all(
+            isinstance(p.composition.provider, NativeProvider) and not p.candidates for p in points
+        )
 
     @property
     def block_id(self) -> str:
@@ -689,6 +848,16 @@ class MethodBlock:
         return self._pattern
 
     def _each(self, inputs: Sequence[float]) -> list[tuple[int, int, PointEvaluation]]:
+        if self._native:
+            slices = [
+                inputs[column : column + len(p.inputs.n) + 2]
+                for p, (_, column) in zip(self.points, self._offsets, strict=True)
+            ]
+            evaluations = self._model.evaluate_many([p.point_id for p in self.points], slices)
+            return [
+                (row, column, e)
+                for (row, column), e in zip(self._offsets, evaluations, strict=True)
+            ]
         found = []
         for p, (row, column) in zip(self.points, self._offsets, strict=True):
             width = len(p.inputs.n) + 2
