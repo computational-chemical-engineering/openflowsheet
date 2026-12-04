@@ -17,6 +17,7 @@ import itertools
 import json
 import math
 import struct
+import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
@@ -24,7 +25,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-import corpus_identity
 import pytest
 from compose_support import (
     SUBSTREAM,
@@ -35,6 +35,7 @@ from compose_support import (
     stack,
     water_with_formation,
 )
+from s07_coolprop_support import require_coolprop
 
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.point_eval import extensive
@@ -65,9 +66,13 @@ from openflowsheet.thermo.coolprop_heos import CoolPropHeosProvider
 from openflowsheet.thermo.iapws95 import Iapws95Provider, R, phi_jet
 from openflowsheet.thermo.pr_c1 import PrC1Provider, h_ig
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))  # collection order must not decide this import
+
+import corpus_identity  # noqa: E402
+
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
 
-ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = json.loads(
     (ROOT / "docs/derivations/scripts/f4_convention_reference.json").read_text(encoding="utf-8")
 )
@@ -229,6 +234,8 @@ def test_q2_a1_shift_identity(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    if legacy is CoolPropHeosProvider:
+        require_coolprop()  # the coolprop extra (S07 spec §17.4); CI installs it on Linux only
     recorded: list[Any] = []
     original = legacy.evaluate_phase  # type: ignore[attr-defined]
 

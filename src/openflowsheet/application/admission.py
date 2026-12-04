@@ -11,15 +11,26 @@ The steps, in order:
 1. the revision exists, else `not_found`;
 2. `validate(revision, "simulation")` is `READY_FOR_SIMULATION`, else `revision_not_ready` with the
    report in `detail.report`;
-3. `select_route` gives a route, else `revision_unsupported` with `detail.unbound` =
-   `<revision reason>; <legacy reason>` (R2.6) and `detail.hint`, the revision binder's hint
-   (ruling round 6, B1);
+3. `select_solve_route` gives a route (`v2_compiled` for a revision the v2 compiler admits,
+   LINE07-SL-18-R ruling 1; else `select_route`'s), else `revision_unsupported` with
+   `detail.unbound` = `<revision reason>; <legacy reason>` (R2.6) and `detail.hint`, the revision
+   binder's hint (ruling round 6, B1);
+3a. on `v2_compiled` only, the request names nothing the route does not build
+   (`v2_compiled_request_refusal`): a declared `warm_start`, non-empty `check_tolerances` or a
+   `max_property_calls` is `unsupported`,
+   `construct_unavailable(<member>:v2_compiled, unassigned)` at the member's pointer (SL-18-R
+   §8.3; DECISION F8-SL18e-1);
 4. `policy_id` is `"default"` or offered; a registered id that is not offered is `unsupported`
-   (V17 spec F3), any other `not_found`; a (policy, route) pair listed in
-   `POLICY_UNSUPPORTED_ON_ROUTE` is refused (R2.3; the list is empty — W3a measured no pair that
-   raises untyped, `docs/t07-measurements.md` W3a.4); a project policy's id (ADR 0078 D4.1,
-   `user.…`) names the project's registered policy of that id, else `not_found` with
-   `detail.code = solve_policy_not_found`;
+   (V17 spec F3), any other `not_found`; a project policy's id (ADR 0078 D4.1, `user.…`) names
+   the project's registered policy of that id, else `not_found` with
+   `detail.code = solve_policy_not_found`; a resolved policy the route does not admit
+   (`policies.route_admits`, LINE07-SL-18-R ruling 1) is refused `unsupported`,
+   `policy_unsupported_on_route(<id>,<route>)`: a (policy, route) pair listed in
+   `POLICY_UNSUPPORTED_ON_ROUTE` (R2.3; the list is empty — W3a measured no pair that raises
+   untyped, `docs/t07-measurements.md` W3a.4), a policy without `F5-phase-contract-v3` and an
+   `energy_check` on `v2_compiled`, or one that sets a member that route does not apply to a
+   value other than `F6-compiled-v1`'s (`policies.unapplied_on_route`, review F6F8-slice F-7;
+   the detail's `members` names them), or `F6-compiled-v1` on a v1 route;
 5. each `check_tolerances` value is at most the registered `KIND_TOLERANCE` value, else
    `verification_weakening_refused` naming the kind; an unknown kind is `invalid_request` (I3);
 6. `max_property_calls` is at most the resolved policy's, else `budget_exceeds_ceiling`;
@@ -72,7 +83,7 @@ from openflowsheet.application.job_requests import (
 )
 from openflowsheet.application.model_builders import SurrogateResolver
 from openflowsheet.application.policy_types import Limits
-from openflowsheet.application.revision_run import Route, select_route
+from openflowsheet.application.revision_run import Route, select_solve_route
 from openflowsheet.application.store import ProjectStore
 from openflowsheet.application.validation import validate
 from openflowsheet.canonical import file_sha256
@@ -84,6 +95,8 @@ from openflowsheet.orchestrator.policies import (
     REGISTERED_POLICY_IDS,
     SolvePath,
     resolve_policy,
+    route_admits,
+    unapplied_on_route,
 )
 from openflowsheet.orchestrator.policy_validation import is_project_policy_id
 from openflowsheet.studies.surrogate.iterations import StoredManifest
@@ -103,6 +116,7 @@ __all__ = [
     "admit_surrogate_study",
     "stored_surrogate_manifests",
     "surrogate_resolver",
+    "v2_compiled_request_refusal",
     "admit_reproduce",
     "admit_solve",
     "policy_id_refusal",
@@ -169,8 +183,8 @@ def admit_solve(
             report=report.as_document(),
         )
 
-    # 3. A route exists (R2.6).
-    route = select_route(document, surrogates=surrogates)
+    # 3. A route exists (R2.6; `v2_compiled`, LINE07-SL-18-R ruling 1).
+    route = select_solve_route(document, surrogates=surrogates)
     if not isinstance(route, Route):
         return _error(
             "revision_unsupported",
@@ -178,6 +192,12 @@ def admit_solve(
             unbound=route.reason,
             hint=route.hint,
         )
+
+    # 3a. The request names nothing the v2-compiled route does not build.
+    if route.solve_path == "v2_compiled":
+        refused = v2_compiled_request_refusal(body)
+        if refused is not None:
+            return refused
 
     # 4–6. The policies the solve runs under.
     resolved = resolve_policies(route, body, project_policies)
@@ -204,6 +224,39 @@ def admit_solve(
         check_policy=check_policy,
         wall_time_s=wall_time_s,
     )
+
+
+#: Step 3a's members, in the order they are judged, with their pointers (SL-18-R §8.3).
+_V2_COMPILED_UNBUILT: Final = (
+    ("warm_start", "/body/warm_start"),
+    ("check_tolerances", "/body/check_tolerances"),
+    ("max_property_calls", "/body/max_property_calls"),
+)
+
+
+def v2_compiled_request_refusal(body: SolveBody) -> ApiError | None:
+    """Step 3a (LINE07-SL-18-R §8.3, §5.4 G-2): the first member of `body` the v2-compiled
+    route does not apply, refused `unsupported`, `construct_unavailable(<member>:v2_compiled,
+    unassigned)` at its pointer, or `None`. The route applies no start source, its checks read
+    `KIND_TOLERANCE` and it meters no property calls; no work order builds these yet, so the
+    foundation is `unassigned` (DECISION F8-SL18e-1). Shared by admission and the job runner's
+    `resolve` stage."""
+    declared = {
+        "warm_start": body.warm_start is not None,
+        "check_tolerances": bool(body.check_tolerances),
+        "max_property_calls": body.max_property_calls is not None,
+    }
+    for member, pointer in _V2_COMPILED_UNBUILT:
+        if declared[member]:
+            construct = f"{member}:v2_compiled"
+            return _error(
+                "unsupported",
+                f"construct_unavailable({construct}, unassigned)",
+                pointer=pointer,
+                construct=construct,
+                foundation="unassigned",
+            )
+    return None
 
 
 def admit_warm_start(
@@ -289,12 +342,14 @@ def resolve_policies(
         resolved = resolve_policy(body.policy_id, route.solve_path)
         assert resolved is not None
         policy = resolved
-    if (policy.policy_id, route.solve_path) in POLICY_UNSUPPORTED_ON_ROUTE:
+    if not route_admits(policy, route.solve_path, unsupported=POLICY_UNSUPPORTED_ON_ROUTE):
+        unapplied = unapplied_on_route(policy, route.solve_path)
         return _error(
             "unsupported",
             f"policy_unsupported_on_route({policy.policy_id},{route.solve_path})",
             policy_id=policy.policy_id,
             solve_path=route.solve_path,
+            **({"members": list(unapplied)} if unapplied else {}),
         )
 
     # 5. Check tolerances only tighten (I3).

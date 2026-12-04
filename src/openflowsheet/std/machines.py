@@ -21,7 +21,7 @@ evaluated on the problem's `MaterialModel` at the point `in`. The bounds and adm
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Final
 
 from openflowsheet.std import (
@@ -50,7 +50,7 @@ from openflowsheet.units_v2.types import (
     algebraic_row,
 )
 
-__all__ = ["TURBINE_DESCRIPTOR", "TURBINE_MANIFEST", "Turbine"]
+__all__ = ["BUILDERS", "TURBINE_DESCRIPTOR", "TURBINE_MANIFEST", "Turbine"]
 
 TURBINE_ID: Final = "std.turbine"
 _ROWS: Final = ("mch_p", "mch_energy", "mch_work", "tie_isen_s")
@@ -140,7 +140,11 @@ TURBINE_MANIFEST: Final = common_manifest(
 
 #: The turbine's `unit_model` descriptor, registered in the built-in table `std.json`.
 TURBINE_DESCRIPTOR: Final = descriptor(
-    TURBINE_ID, "Standard turbine", TURBINE_MANIFEST, ["openflowsheet/std/machines.py"]
+    TURBINE_ID,
+    "Standard turbine",
+    TURBINE_MANIFEST,
+    ["openflowsheet/std/machines.py"],
+    factory=__name__,
 )
 
 
@@ -233,3 +237,10 @@ class Turbine:
         material.open(point, tuple(values))  # the opening the contract repeats at x0
         found = material.evaluate(point, tuple(values))
         return {owned_id(decl.instance, "x", "isen_s"): float(found.values[0])}
+
+
+#: D7's factory of the descriptor (`implementation.factory`, key the model id): model id ->
+#: constructor from the instance's SI parameters (LINE07 SL-18-R §5.1; DECISION F8-SL18c-1).
+BUILDERS: Final[Mapping[str, Callable[[Mapping[str, float]], Turbine]]] = {
+    TURBINE_ID: lambda p: Turbine(p["p_spec"], p["eta"]),
+}

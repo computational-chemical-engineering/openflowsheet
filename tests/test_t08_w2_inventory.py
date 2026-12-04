@@ -433,6 +433,11 @@ ATTRIBUTED_DATA = {
     "openflowsheet/_data/benchmarks/s10/vle/kurihara1993_binaries.csv": (
         "986641d8a6d6b6d44ac1eb3cfc8f35e39d71d72fe549978d34197a4449eb1cd3"
     ),
+    # LINE07-SL-19b (F-1): the IAPWS-95 basis's water record, under the same rule, with IAPWS's
+    # attribution (`IAPWS_ATTRIBUTION`) in NOTICE beside its own path.
+    "openflowsheet/_data/benchmarks/s05/components.yaml": (
+        "2950a28ed5f1fcf87d27677f63f0a8734de1e0f7bd07d252f1ece5227bae5db7"
+    ),
 }
 IAPWS_ATTRIBUTION = (
     "\u00a9 2018 International Association for the Properties of Water and Steam",
@@ -498,6 +503,8 @@ WILSON_ATTRIBUTION = {
 }
 #: The NOTICE before the Wilson section (bytes): it attributes the IAPWS file and neither of these.
 PRE_WILSON_NOTICE_BYTES = 2237
+#: The NOTICE before LINE07-SL-19b's section (bytes): it names no water record.
+PRE_SL19B_NOTICE_BYTES = 9207
 
 
 def _attributed(name: str, content: bytes, notice: bytes) -> bool:
@@ -514,8 +521,9 @@ def _attributed(name: str, content: bytes, notice: bytes) -> bool:
 
 
 def test_a32_no_third_party_data_in_the_sdist_or_the_wheel(built: dict[str, Path]) -> None:
-    """Amended for one attributed file by S05 spec §16.12 (R-617), for E01's six (ADR 0052) and
-    for Wilson's two (V03 spec §9.1, R-880) under the same rule."""
+    """Amended for one attributed file by S05 spec §16.12 (R-617), for E01's six (ADR 0052), for
+    Wilson's two (V03 spec §9.1, R-880) and for the IAPWS-95 water record (LINE07-SL-19b) under
+    the same rule."""
     for kind in ("sdist", "wheel"):
         contents = (_sdist_members if kind == "sdist" else _wheel_members)(built[kind])
         members = list(contents)
@@ -541,6 +549,10 @@ def test_a32_no_third_party_data_in_the_sdist_or_the_wheel(built: dict[str, Path
                 assert _attributed(path, contents[path], notice), path
                 assert not _attributed(path, contents[path], notice[:PRE_WILSON_NOTICE_BYTES]), path
                 assert not _attributed(path, contents[path] + b"\n", notice), path
+            water = "openflowsheet/_data/benchmarks/s05/components.yaml"
+            assert _attributed(water, contents[water], notice)
+            assert not _attributed(water, contents[water], notice[:PRE_SL19B_NOTICE_BYTES])
+            assert not _attributed(water, contents[water] + b"\n", notice)
         other = [
             name
             for name in members

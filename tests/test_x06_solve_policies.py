@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from f8_route_schema_support import without_f8_route
 from t07_corpus import CORPUS
 from t07_jobs_support import commit
 
@@ -37,6 +38,7 @@ from openflowsheet.orchestrator.policies import (
     APPLICATION_POLICIES,
     REGISTERED_POLICY_IDS,
     T06_REVISION_V2,
+    V2_COMPILED_POLICIES,
 )
 from openflowsheet.orchestrator.policy_validation import (
     is_project_policy_id,
@@ -163,9 +165,21 @@ def test_e_x06_11c_every_open_member_is_checked_against_its_registry(
         error = refused(lambda d=document: app.register_solve_policy(policy=d, idempotency_key="k"))
         assert error["code"] == "invalid_request", key
         assert error["detail"] == {"code": "solve_policy_invalid", "pointer": "/policy" + pointer}
-    # The registered values of each open member pass (every offered policy, as a copy).
-    for offered in APPLICATION_POLICIES.values():
-        assert solve_policy_problems(copy_of("user.ok", offered)) == []
+    # The registered values of each open member pass (every offered policy of the v1 routes, as a
+    # copy). A copy of the `v2_compiled` route's `F6-compiled-v1` is refused at exactly its v2
+    # quantity kinds, which the v1 registries do not hold (F8 decision SL18d-7, a question to the
+    # design lane): pinned, so a change to either side shows here.
+    for name, offered in APPLICATION_POLICIES.items():
+        problems = solve_policy_problems(copy_of("user.ok", offered))
+        if name not in V2_COMPILED_POLICIES:
+            assert problems == [], name
+            continue
+        assert [(p.code, p.pointer) for p in problems] == [
+            ("solve_policy_invalid", "/residual_tolerances/entropy_flow"),
+            ("solve_policy_invalid", "/scales/entropy_flow"),
+            ("solve_policy_invalid", "/scales/power"),
+            ("solve_policy_invalid", "/scales/specific_enthalpy"),
+        ]
 
 
 def test_e_x06_11d_a_member_the_solver_would_rewrite_is_refused(app: LocalApplication) -> None:
@@ -599,7 +613,10 @@ def test_e_x06_15_get_project_lists_the_offered_then_the_projects(app: LocalAppl
 
     expected = copy.deepcopy(PRE_X06["get_project"])
     expected["server"]["package_version"] = __version__
-    assert canonical_json(app.get_project().as_document()) == canonical_json(expected)
+    # F8-SL-18d (R-1081) offers `F6-compiled-v1`: with it removed the summary is the fixture's.
+    summary = app.get_project().as_document()
+    assert canonical_json(without_f8_route(summary)) == canonical_json(expected)
+    assert canonical_json(summary) != canonical_json(expected)
     for name in ("user.zz", "user.B", "user.a"):
         app.register_solve_policy(policy=copy_of(name), idempotency_key=name)
     listed = [entry["policy_id"] for entry in app.get_project().as_document()["solve_policies"]]
@@ -611,11 +628,14 @@ def test_e_x06_15_the_benchmark_names_keep_their_refusals(app: LocalApplication)
     names = sorted(REGISTERED_POLICY_IDS - set(APPLICATION_POLICIES))
     assert len(names) == 7
     assert sorted(PRE_X06["refusals"]) == [*names, "no-such-policy"]
+    # F8-SL-18d (R-1081) offers `F6-compiled-v1`: each refusal's `offered` or `registered` list
+    # gained it, and with it removed each is the fixture's.
     for name, document in PRE_X06["refusals"].items():
-        assert refused(lambda n=name: app.solve(revision, n)) == document, name
+        error = refused(lambda n=name: app.solve(revision, n))
+        assert without_f8_route(error) == document != error, name
         if name != "no-such-policy":
             view = refused(lambda n=name: app.get_solve_policy(policy_id=n))
-            assert view == document, name
+            assert without_f8_route(view) == document != view, name
     error = refused(lambda: app.solve(revision, "user.absent"))
     assert error["code"] == "not_found"
     assert error["detail"] == {"code": "solve_policy_not_found", "policy_id": "user.absent"}

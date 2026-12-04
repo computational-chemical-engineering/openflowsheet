@@ -24,6 +24,12 @@ additions (ADR 0024):
   route's default (FQ2), and, like `T08-warm-v1`, is not a `benchmarks/registry.yaml` policy. It
   entered `APPLICATION_POLICIES` with the application's half (RRC WO-4; `docs/RRC_DECISIONS.md`
   D-1), once the executor and the application carry the value's revision continuation.
+- `F6-compiled-v1` (LINE07-SL-18-R ruling 1; ADR 0065 Amendment 10 part 2): the `v2_compiled`
+  route's registered policy, constructed once in `orchestrator/compiled_policy.py` (a v2 root of
+  T05b spec §6.6's register). It is offered by name and is that route's default. The two route
+  families refuse each other's policies (`route_admits`): only a policy that carries ADR 0064 D3's
+  `F5-phase-contract-v3` and an `energy_check` runs on `v2_compiled`, and `F6-compiled-v1` runs on
+  no v1 route.
 
 The chain `T05b-v2` → `T06-revision-v1` → `T06-revision-v2` is constructed **here**, once. It moved
 from `tests/t05b_support.py` and `tests/t06_support.py` (W0 flag E6), which now import it; the
@@ -34,7 +40,8 @@ object equals its registry entry, which `tests/test_t06_w4_registry.py` and
 `tests/test_t07_w3a_revision_runs.py` check.
 
 The reserved id `"default"` names no policy of its own: it resolves, at admission, to the route's
-registered policy (`ROUTE_DEFAULT_POLICY`). A named registered policy is honoured on either route.
+registered policy (`ROUTE_DEFAULT_POLICY`). A named registered policy is honoured on every route
+`route_admits` admits it on.
 """
 
 from __future__ import annotations
@@ -44,6 +51,8 @@ from dataclasses import replace
 from typing import Final, Literal
 
 from openflowsheet.numerics.solve_record import SolvePolicy
+from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
+from openflowsheet.orchestrator.contract_dispatch import CONTRACT_V3
 from openflowsheet.orchestrator.revision import INITIALIZER_ID
 from openflowsheet.orchestrator.warm_start import WARM_START_SOURCE
 
@@ -60,13 +69,18 @@ __all__ = [
     "T06_REVISION_V2",
     "T08_PTC_V1",
     "T08_WARM_V1",
+    "V2_COMPILED_POLICIES",
+    "V2_COMPILED_UNAPPLIED",
     "SolvePath",
     "resolve_policy",
+    "route_admits",
+    "unapplied_on_route",
 ]
 
 #: The solve routes (ruling round 1 R2.1; `revision_coupled`, M02 design note §4.4, ADR 0034
-#: D2). The tear path is not reachable through `solve`.
-SolvePath = Literal["revision_eo", "legacy_eo", "revision_coupled"]
+#: D2; `v2_compiled`, LINE07-SL-18-R ruling 1, ADR 0065 Amendment 10 part 2). The tear path is not
+#: reachable through `solve`.
+SolvePath = Literal["revision_eo", "legacy_eo", "revision_coupled", "v2_compiled"]
 
 #: ADR 0012 D4: the T05b cases' policy, the defaults with phase contract v2.
 T05B_V2: Final[SolvePolicy] = SolvePolicy(
@@ -122,6 +136,7 @@ APPLICATION_POLICIES: Final[Mapping[str, SolvePolicy]] = {
     "T08-ptc-v1": T08_PTC_V1,
     "T08-warm-v1": T08_WARM_V1,
     "RRC-revision-v1": RRC_REVISION_V1,
+    "F6-compiled-v1": F6_COMPILED_V1,
 }
 #: Every name `benchmarks/registry.yaml` registers a solve policy under — its `policies` keys and
 #: their `policy_id` values, which differ for `T04-HOM-01-edge-off` (policy id `T04-HOM-01`) — a
@@ -149,7 +164,23 @@ DEFAULT_POLICY_ID: Final[str] = "default"
 ROUTE_DEFAULT_POLICY: Final[Mapping[SolvePath, str]] = {
     "revision_eo": "T06-revision-v2",
     "legacy_eo": "T04-W12",
+    "v2_compiled": "F6-compiled-v1",
 }
+#: LINE07-SL-18-R ruling 1 (c): the registered policies that run on `v2_compiled` only.
+V2_COMPILED_POLICIES: Final[frozenset[str]] = frozenset({"F6-compiled-v1"})
+
+
+#: Review F6F8-slice F-7 (LINE07 DECISION 2026-11-30): the policy members no code on
+#: `v2_compiled` reads (`phase/`, `orchestrator/phase_contract.py`, `region.py`,
+#: `v2_compiled_run.py`), so a value other than `F6_COMPILED_V1`'s would be recorded as applied
+#: and never applied.
+V2_COMPILED_UNAPPLIED: Final[tuple[str, ...]] = (
+    "derivative_path",
+    "initializer_chain",
+    "linear_solver",
+    "max_property_calls",
+    "recycle",
+)
 
 
 #: M02 design note §4.4: a route whose inner solves are another route's, and so whose default
@@ -164,3 +195,45 @@ def resolve_policy(policy_id: str, solve_path: SolvePath) -> SolvePolicy | None:
     if policy_id == DEFAULT_POLICY_ID:
         return APPLICATION_POLICIES[ROUTE_DEFAULT_POLICY[INNER_ROUTE.get(solve_path, solve_path)]]
     return APPLICATION_POLICIES.get(policy_id)
+
+
+def route_admits(
+    policy: SolvePolicy,
+    solve_path: SolvePath,
+    *,
+    unsupported: frozenset[tuple[str, SolvePath]] = frozenset(),
+) -> bool:
+    """Whether `policy` may run on `solve_path` (LINE07-SL-18-R ruling 1; admission §5.3 step 4).
+
+    False exactly when (a) `(policy_id, solve_path)` is in `unsupported` (admission's
+    `POLICY_UNSUPPORTED_ON_ROUTE`, measured v1 pairs, passed by the caller); (b) the route is
+    `v2_compiled` and the policy lacks either of that route's necessary conditions, ADR 0064 D3's
+    `F5-phase-contract-v3` and an `energy_check` (ruling S3-4), or sets a member the route does
+    not apply to a value other than `F6_COMPILED_V1`'s (`unapplied_on_route`, review F6F8-slice
+    F-7); or (c) the route is a v1 route and the policy is one of `V2_COMPILED_POLICIES`. Pure: a
+    project policy (ADR 0078) is judged by (b) on `v2_compiled` and is unchanged on the v1
+    routes."""
+    if (policy.policy_id, solve_path) in unsupported:
+        return False
+    if solve_path == "v2_compiled":
+        return _v2_conditions(policy) and not unapplied_on_route(policy, solve_path)
+    return policy.policy_id not in V2_COMPILED_POLICIES
+
+
+def _v2_conditions(policy: SolvePolicy) -> bool:
+    """`v2_compiled`'s two necessary conditions: ADR 0064 D3's contract and an `energy_check`."""
+    return policy.phase_contract == CONTRACT_V3 and policy.energy_check is not None
+
+
+def unapplied_on_route(policy: SolvePolicy, solve_path: SolvePath) -> tuple[str, ...]:
+    """Why `route_admits` refuses a policy that meets `v2_compiled`'s two necessary conditions
+    (review F6F8-slice F-7): the members of `V2_COMPILED_UNAPPLIED` whose value in `policy`
+    differs from `F6_COMPILED_V1`'s, compared as the policy documents write them, in that tuple's
+    order. `()` on every other route and for a policy without those conditions, which is refused
+    for them (so its refusal's detail is what it was before F-7; DECISION F8-FR2-2)."""
+    if solve_path != "v2_compiled" or not _v2_conditions(policy):
+        return ()
+    document, registered = policy.as_document(), F6_COMPILED_V1.as_document()
+    return tuple(
+        member for member in V2_COMPILED_UNAPPLIED if document[member] != registered[member]
+    )

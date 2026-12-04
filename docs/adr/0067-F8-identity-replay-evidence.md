@@ -3,7 +3,8 @@
 **Status:** **Accepted, 2026-11-27** (the user, Decision Desk `ofs-f8-accept-adr0067`, choice A, signed
 2026-11-27T12:53:40Z: accepted as corrected before acceptance at wp/F8 14409696: D7 with the X07a errata E-D7-1 to
 E-D7-5 folded in; the WO5 row's obligation for the first real per-platform record; the WO6 row gains the served-stack
-rerun, E-F8-6 on a real usage set and the application-level obligations; with ADR 0019 Amendment 12). Proposed
+rerun, E-F8-6 on a real usage set and the application-level obligations; with ADR 0019 Amendment 12). The 0.7
+slice line note accepted 2026-12-03 (Decision Desk `ofs-line07-slice-adr-accept`, choice A). Proposed
 2026-11-05. Design wave W1, pass P3 (ADR 0057, R-928). Takes effect when Accepted after the W1
 P3 reviewer pass over ADRs 0065–0067. Built in 0.5 (bundle, data lock, registry comparison: F8-WO1–WO3), 0.6
 (evidence report, per-platform records, v2-compiled wiring: WO4–WO6) and 0.7 with TX (decision records and
@@ -294,6 +295,8 @@ and enum values (ADR 0002 D7.1; migration report: no instance migrated, no store
 `not_rechecked`, `cache_bypassed` (notice). `data_unavailable` reuses ADR 0061's entry.
 
 ## Work orders (`wp/F8`; at most two engineers at a time)
+
+(Line note, 2026-11-29, LINE07 slice.) WO4 follows F4-WO4a (which builds `entries_read`); WO6 follows F6-S3 (the slice part of F6-WO4 and WO5 that builds v2-compiled runs) and is the commit that opens the public route to v2-compiled runs, so no v2-compiled run writes a v1-format bundle at any commit (LINE07-slice D-S5).
 
 *(Line note, 2026-11-26, R-1070, ADR 0057 Amendment 3: WO1 to WO3 and WO5 are built in 0.6, WO1 to WO3 no longer
 in 0.5; WO4 and WO6 go with F4 and F6 to 0.7; WO7 stays in TX. The table's line labels are as designed.)*

@@ -1,5 +1,7 @@
 """The phase service (ADR 0064 D1; LINE07-slice D-S3, F5-S1): one component, specs TP, PH, PS.
 
+This layer was introduced by package F5 (ADR 0064).
+
 `flash` discovers a point's active phase set by D1's bracketed search over the method's TP flash
 and solves the equilibrium at it (`fixed_set`: π = 1 through `material/point_solve.py`, the one
 π = 1 solver; π = 2 by D1's C = 1 reduction); `stability` is the scalar test, claim `exact`;

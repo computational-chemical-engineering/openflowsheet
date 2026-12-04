@@ -5,7 +5,8 @@ against the 50-digit `benchmarks/f5/fb04/reference.json` at S-2's tolerances (β
 bound, tolerance or verdict); E-F6-22 (an outlet ĥ outside the method's domain fails
 `stream_point_refused(S2)`); and one mutation per D-S6 check 1 to 5 and 7 that fails it.
 
-The policy is the route's registered one, `F6-compiled-v1` (`F6_COMPILED_V1`, SL-18a): SYN-001's
+The policy is the route's registered one, `F6-compiled-v1` (`F6_COMPILED_V1`, SL-18a;
+`orchestrator/compiled_policy.py` since SL-18d): SYN-001's
 kind nominals with ĥ's c_ref·s_T and Ṡ's `heat_rate`/`temperature` (ruling F6-S1 §6 item 6),
 SL-15's row tolerances (absolute, relative 0), and D6's registered `energy_check`. It replaced
 SL-17's test-only `F6-S3-fb04`, which differed from it in the id alone (F6 decision S18a-6). Run
@@ -33,11 +34,11 @@ from compose_support import (  # type: ignore[import-not-found]  # noqa: E402
 )
 
 from openflowsheet.application.v2_compiled_run import (
-    F6_COMPILED_V1,
     V2CompiledRun,
     run_v2_compiled,
 )
 from openflowsheet.material.scales import PolicyScalesError
+from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
 from openflowsheet.run.identity import floats_in, r0_projection
 from openflowsheet.run.solution_state import inconsistencies_v2
 from openflowsheet.verify.phase_report import PhaseReport

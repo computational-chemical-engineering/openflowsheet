@@ -16,7 +16,7 @@ and `nTP-v1` are not built (F6-WO5).
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Final
 
 from openflowsheet.std import (
@@ -45,7 +45,7 @@ from openflowsheet.units_v2.types import (
     algebraic_row,
 )
 
-__all__ = ["DESCRIPTOR", "MANIFEST", "Feed"]
+__all__ = ["BUILDERS", "DESCRIPTOR", "MANIFEST", "Feed"]
 
 MODEL_ID: Final = "std.feed"
 ROWS: Final = ("feed_p", "feed_h", "tie_feed_t")
@@ -101,7 +101,9 @@ MANIFEST: Final = common_manifest(
 )
 
 #: The unit's `unit_model` descriptor, registered in the built-in table `std.json`.
-DESCRIPTOR: Final = descriptor(MODEL_ID, "Standard feed", MANIFEST, ["openflowsheet/std/feed.py"])
+DESCRIPTOR: Final = descriptor(
+    MODEL_ID, "Standard feed", MANIFEST, ["openflowsheet/std/feed.py"], factory=__name__
+)
 
 
 class Feed:
@@ -157,3 +159,10 @@ class Feed:
     ) -> Mapping[str, float]:
         """The owned seed: x[feed_t] = t_spec (ruling F6-S1 §6 item 5)."""
         return {owned_id(decl.instance, "x", "feed_t"): self.t_spec}
+
+
+#: D7's factory of the descriptor (`implementation.factory`, key the model id): model id ->
+#: constructor from the instance's SI parameters (LINE07 SL-18-R §5.1; DECISION F8-SL18c-1).
+BUILDERS: Final[Mapping[str, Callable[[Mapping[str, float]], Feed]]] = {
+    MODEL_ID: lambda p: Feed(p["t_spec"], p["p_spec"]),
+}

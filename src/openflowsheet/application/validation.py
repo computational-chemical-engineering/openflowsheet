@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Final, NamedTuple
+from typing import TYPE_CHECKING, Any, Final, Literal, NamedTuple
 
 from openflowsheet.application.validation_report import (
     Check,
@@ -441,18 +441,36 @@ V2_SCHEMA: Final[str] = "process-revision-v2.schema.json"
 def _v2_stage(
     document: Mapping[str, Any], task: Task, now: Callable[[], str]
 ) -> Mapping[str, Any] | ValidationReport:
-    """ADR 0062 D12 (ADR 0019 Amendment 9) for a schema-valid v2 `document`: its lowering, which
-    every later stage reads, or the schema-only `INVALID` report of every refusal of its rules
-    (`revision_v2.validate` against `revision_context`) and of its lowering
-    (`construct_unavailable`), sorted, in `SCHEMA-01`'s message (F2 decision WO6b-3). The
+    """ADR 0062 D12 (ADR 0019 Amendment 9) for a schema-valid v2 `document`, by LINE07-slice
+    D-S5's dispatch (`v2_admission`): its lowering, which every later stage reads; for a revision
+    the v2 compiler admits instead, `V2_COMPILED_REPORT`'s report; or the schema-only `INVALID`
+    report of every refusal, sorted, in `SCHEMA-01`'s message (F2 decision WO6b-3). The
     validator's notices are not reported here: the report has no field for them, and
     `check_admission` reports them."""
     from openflowsheet.revision_v2 import parse
 
-    lowered, refusals, _ = v2_admission(parse(document))
-    if lowered is not None:
-        return lowered
-    rendered = [rendered_coded(coded) for coded in refusals]
+    admission = v2_admission(parse(document))
+    if admission.lowered is not None:
+        return admission.lowered
+    if admission.outcome == "compiled":
+        return ValidationReport(
+            revision_id=_revision_id(document),
+            task=task,
+            status="READY_FOR_SIMULATION",
+            checks=(
+                Check(
+                    id="SCHEMA-01",
+                    stage="schema",
+                    result="PASS",
+                    message=V2_COMPILED_MESSAGE,
+                    implicated_objects=(),
+                ),
+            ),
+            structural_counts=None,
+            structural_counts_absent_reason=V2_COMPILED_COUNTS_ABSENT,
+            provenance={"produced_by": V2_COMPILED_PRODUCED_BY, "timestamp": now()},
+        )
+    rendered = [rendered_coded(coded) for coded in admission.refusals]
     return ValidationReport(
         revision_id=_revision_id(document),
         task=task,
@@ -472,39 +490,66 @@ def _v2_stage(
     )
 
 
-def v2_admission(
-    revision: RevisionV2,
-) -> tuple[Mapping[str, Any] | None, tuple[Coded, ...], tuple[Coded, ...]]:
-    """ADR 0062 D12 for a parsed v2 `revision`: `(lowering, refusals, notices)`. The refusals are
-    F2's errors (`revision_v2.validate` against `revision_context`) and the lowering's
-    `construct_unavailable`, unique and sorted; the lowering is `None` when there is any. One
-    fault, one refusal (F2 decision WO4-6, F2 review S6): a component whose record this build
-    cannot serve is left out of `revision_context`, so the validator's `component_unknown(c)` is
-    dropped where the lowering reports `construct_unavailable(component:c, F4)`."""
+#: DECISION F8-SL18b-2: the report of a revision on the v2-compiled route. Its structural
+#: analysis is the compiler's (`units_v2.compile`), which runs with the solve; no v1 stage reads it.
+V2_COMPILED_MESSAGE: Final[str] = "every required key present; admitted by the v2 compiler (D-S5)"
+V2_COMPILED_COUNTS_ABSENT: Final[str] = (
+    "the revision runs on the v2-compiled route; its structure is analysed by the compiler"
+)
+V2_COMPILED_PRODUCED_BY: Final[str] = "K06 validator; v2 compiler admission (LINE07 D-S5)"
+
+#: D-S5's outcomes of a v2 revision.
+V2Outcome = Literal["lowered", "compiled", "refused"]
+
+
+class V2Admission(NamedTuple):
+    """`v2_admission`'s result: the outcome, the lowering (`lowered` only), the refusals
+    (`refused` only; sorted, unique) and F2's notices."""
+
+    outcome: V2Outcome
+    lowered: Mapping[str, Any] | None
+    refusals: tuple[Coded, ...]
+    notices: tuple[Coded, ...]
+
+
+def v2_admission(revision: RevisionV2) -> V2Admission:
+    """ADR 0062 D12 for a parsed v2 `revision`, by LINE07-slice D-S5's dispatch.
+
+    (1) F2's errors and notices (`revision_v2.validate` against
+    `units_v2.binding.validation_context`: F2's context plus the registry's v2 units); (2) the
+    lowering: a revision that lowers is `lowered`, the v1 path, unchanged (with any F2 error,
+    `refused` with F2's errors, as before); (3) else the compiler's admission
+    (`units_v2.binding.admit`): `compiled` when it admits and F2 has no error but its
+    `construct_unavailable(<construct>, F4)` previews, which the compiler now judges (DECISION
+    F8-SL18b-1); else `refused`, with F2's errors and the compiler's, unique and sorted. The
+    lowering's `construct_unavailable` list is dropped (the compiler's refusals are the
+    authoritative ones), and with it F2 decision WO4-6's filter, which dropped F2's
+    `component_unknown(c)` where the lowering reported `construct_unavailable(component:c, F4)`:
+    F2's refusal is now that fault's one refusal (DECISION F8-SL18b-1)."""
     from openflowsheet.models.revision_flowsheet import legacy_providers
     from openflowsheet.revision_v2 import LoweringError, lower
     from openflowsheet.revision_v2 import validate as v2_validate
+    from openflowsheet.units_v2.binding import admit, validation_context
 
-    errors, notices = v2_validate(revision, revision_context(revision))
-    lowered: Mapping[str, Any] | None = None
-    unavailable: list[Coded] = []
+    errors, notices = v2_validate(revision, validation_context(revision))
     try:
         lowered = lower(revision, legacy_providers())
-    except LoweringError as error:
-        unavailable = list(error.refusals)
-    constructs = {(coded.params["construct"], coded.params["foundation"]) for coded in unavailable}
-    refusals = [
-        coded
-        for coded in errors
-        if not (
-            coded.code == "component_unknown"
-            and (f"component:{coded.params['component']}", "F4") in constructs
-        )
-    ] + unavailable
-    if not refusals:
-        return lowered, (), notices
+    except LoweringError:
+        compiler = admit(revision)
+        if not compiler and all(_f4_preview(coded) for coded in errors):
+            return V2Admission("compiled", None, (), notices)
+        refusals = [*errors, *compiler]
+    else:
+        if not errors:
+            return V2Admission("lowered", lowered, (), notices)
+        refusals = list(errors)
     unique = {coded.sort_key(): coded for coded in refusals}
-    return None, tuple(unique[key] for key in sorted(unique)), notices
+    return V2Admission("refused", None, tuple(unique[key] for key in sorted(unique)), notices)
+
+
+def _f4_preview(coded: Coded) -> bool:
+    """F2's `construct_unavailable(<construct>, F4)`: a construct F2 previews as F4's."""
+    return coded.code == "construct_unavailable" and coded.params["foundation"] == "F4"
 
 
 def rendered_coded(coded: Coded) -> str:

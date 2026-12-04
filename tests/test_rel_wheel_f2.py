@@ -4,12 +4,14 @@
 package and of the checkout: the raised twins of `g8/SYN-001-T06-NET02` and `s11-gp/GP-C1` solve
 as their v1 documents (WV-3), with F0's registered M3 `artifact_r0_sha256` (WV-4, read from
 `benchmarks/f0/corpus.json`, never through the code under test), and N, the base's twin with
-`thermal_coordinate` `h_mass`, is refused (WV-5). WV-6's five controls, each of which must fail
+`thermal_coordinate` `h_mass`, is refused (WV-5; `wheel_data_check.F2_REFUSAL`, F8 DECISION
+CI1-3). WV-6's five controls, each of which must fail
 its check:
 
 - (a) the installed `openflowsheet/_data/schemas/process-revision-v2.schema.json` deleted: WV-3;
 - (b) the installed `openflowsheet/records/legacy_index.json` with GP-C1's `CH3OH` record SHA-256
-  altered: WV-3 (the lowering refuses `component:CH3OH`);
+  altered: WV-3 (F2 refuses `component_unknown(CH3OH)`, recorded in the run's failing checks;
+  before D-S5's dispatch, F8 DECISION SL18b-1, the lowering refused `component:CH3OH`);
 - (c) a probe document whose v2 `artifact_r0_sha256` is replaced by another 64-hex value: WV-3
   and WV-4;
 - (d) a probe document with the refusal string altered: WV-5;
@@ -215,7 +217,7 @@ def test_control_b_a_gp_c1_record_altered_in_the_installed_index(
 ) -> None:
     run = probes["b"]["runs"]["s11-gp/GP-C1"]["v2"]
     assert not wheel_data_check._ran(run)
-    assert "component:CH3OH" in json.dumps(run)
+    assert "SCHEMA-01: component_unknown(CH3OH)" in json.dumps(run)
     assert "v2_runs_as_v1" in _only_failing(_findings(probes["b"], probes["checkout"]))
 
 
@@ -244,7 +246,7 @@ def test_a_run_both_versions_answer_wrongly_alike_fails_wv4(
 def test_control_d_the_refusal_string_altered(probes: dict[str, dict[str, Any]], side: str) -> None:
     pair = dict(zip(("installed", "checkout"), _passing(probes), strict=True))
     raised = pair[side]["refusal"]["N"]["raised"]
-    raised["unbound"] = raised["unbound"].replace("h_mass", "h_molar")
+    raised["unbound"] = raised["unbound"].replace("F6-WO6", "F6-WO7")
     assert _only_failing(_findings(pair["installed"], pair["checkout"])) == {"refusal"}
 
 

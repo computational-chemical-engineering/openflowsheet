@@ -56,6 +56,17 @@ LAYERS = [
     # `material`, whose definitions and layout it reads; below `application`, which dispatches
     # to it.
     "revision_v2",
+    # F4's property methods (ADR 0063): the vocabulary, the delegating compositions and the legacy
+    # adapters over `thermo`'s providers; read by `material`, `phase` and the verifier.
+    "methods",
+    # F5's phase service (ADR 0064 D1): stability, flash, order and labels over `material` and
+    # `methods`.
+    "phase",
+    # F6's unit-model framework v2 (ADR 0065 D1, D2): the protocol, manifest, admission and binding.
+    "units_v2",
+    # F6's `std.*` seed (ADR 0065 D16): imports only `units_v2`, `material` and the standard
+    # library (E-F6-1).
+    "std",
 ]
 
 

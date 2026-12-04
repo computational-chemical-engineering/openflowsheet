@@ -21,7 +21,8 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
    its unit, a PS point's τ_E / T (ADR 0064 Amendment 1 D7); without τ_E the row is `unsupported`;
 6. `stream_point.<connection>` (`verify/stream_point.py`) for every material connection;
 7. the units' one-sided checks (`std.turbine`: `bounds_and_domain.<unit>.p_out` P_spec <= P_I,
-   `bounds_and_domain.<unit>.work` W <= 0, `phase_admissibility.<unit>.inlet` closed
+   `bounds_and_domain.<unit>.work` W <= 0, `bounds_and_domain.<unit>.efficiency` 0 < eta <= 1
+   judged exactly as v1's (review F6F8-slice F-3), `phase_admissibility.<unit>.inlet` closed
    `inadmissible_phase(inlet, LIQUID)` when the verifier's `<unit>#in` holds LIQUID);
 8. the v1 regularity screen (`verify/regularity.screen`) of the fresh Jacobian at `x`, scaled by
    the run's row and column nominals.
@@ -440,6 +441,18 @@ class _Verifier:
                     category="bounds_and_domain",
                     subject=name,
                     value=max(0.0, *(self.at[w] for w in unit.works)),
+                    tolerance=0.0,
+                )
+            )
+            # `0 < eta <= 1`, judged exactly (a parameter): v1's `outside`
+            # (`verify/thermal.py` `_machine_bounds`; review F6F8-slice F-3).
+            eta = (unit.parameters or {})["eta"]
+            found.append(
+                evaluated(
+                    id=f"bounds_and_domain.{name}.efficiency",
+                    category="bounds_and_domain",
+                    subject=name,
+                    value=0.0 if 0.0 < eta <= 1.0 else (1.0 - eta if eta > 1.0 else 1.0),
                     tolerance=0.0,
                 )
             )

@@ -177,7 +177,7 @@ def replay_v2(
     comparison, extension_reasons, stops, changed_builtin = _registry_comparison(
         manifest, read_artifact(directory, REGISTRY_SNAPSHOT_NAME), current_registry.snapshot()
     )  # step 5
-    local = store if store is not None else _installation_stack()
+    local = store if store is not None else installation_stack()
     availability, data_reasons = _data_availability(directory, local)  # step 6
     report |= {"registry_comparison": comparison, "data_availability": availability}
     reasons = (*policy_reasons, *environment_reasons, *extension_reasons, *data_reasons)
@@ -294,7 +294,7 @@ def _unused_differences(
     return sum(1 for key in set(before) | set(after) if before.get(key) != after.get(key))
 
 
-def _installation_stack() -> StoreStack:
+def installation_stack() -> StoreStack:
     """The local store when the caller names none: an empty project store over the records
     this installation provides (ADR 0061 D8)."""
     return StoreStack(RecordStore.in_memory(), LegacyStore(available_records))

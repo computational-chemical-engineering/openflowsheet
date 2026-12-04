@@ -665,3 +665,813 @@ lines are left as each side has them). Logs `~/.cache/line06/f8-fr1/`.
   `codehealth arch`: 0 violations, 0 cycles. The one remaining FAIL is F8's debt over touched files, 19.30 -> 48.00
   (was 54.60 at `d3846b8d`; `run/replay.py` 7.3 -> 0.0, `replay_rules.py` 2.0, `replay_v2.py` 2.0, the rest is F8's
   `platform_refs.py` 23.0, `bundle_v2.py` 9.0 and others, untouched here).
+
+## F8-WO4 (the evidence report `run-evidence.json`, ADR 0067 D6, exit E-F8-7), 2026-11-30
+
+Brief `docs/briefs/LINE07-F8-WO4.md` (SL-12). Branch `wp/F8` from `wp/F4` at `c4b42cb6`. Files:
+`src/openflowsheet/run/evidence.py` (new), `run/bundle_v2.py`, `run/identity.py`,
+`schemas/run-evidence.schema.json`, `tests/f8_bundle_v2_support.py`, `tests/test_f8_bundle_v2.py`,
+`tests/test_f8_run_evidence.py` (new). Nothing in `material/` or `methods/` changed.
+
+**The call SL-18 makes.** `run_evidence(manifest, artifacts, snapshot, *, model, converged, records,
+optimality=SIMULATION)` returns the document; `write_bundle(..., evidence=<it>)` writes it. `converged` maps each
+state point id the run solved to its converged state `{variable: value}` (`T`, `P`): the brief's "converged point
+ids" carry no values, and a validity box is judged on values (DECISION F8-WO4-7). `records` is `StoreStack.record`.
+
+- **DECISION F8-WO4-1. A bound is reported by its value**, `{variable, bound: <number>}` (D6 says `{variable,
+  bound}`; Q9.R6 says `extrapolated(<component>, <entry>, <variable>)`). The box is closed (a state on a bound is
+  inside); `near_threshold` is |x − b| ≤ 1e-9·|b|, on either side, so a state just outside is both. Rows sorted by
+  (component, entry), bounds by (variable, bound). Alternative: `"lower"`/`"upper"`. Reversible in
+  `run/evidence.py::_bounds` and the schema's `bound`.
+- **DECISION F8-WO4-2. A (component, entry) read at several converged points is judged against all of them**, each
+  bound listed once (D6's row has no point member). The same (component, entry) from two record SHAs is refused
+  (`ValueError`); it cannot arise with one substream per component.
+- **DECISION F8-WO4-3 (test-only). A corpus case recorded as v2 by the factory has an empty validation class.** It
+  is a v1-path run: its providers read records through the legacy loaders, which have no F4 hook, and it has no
+  `MaterialModel`. `run_evidence(model=None)` means exactly that and refuses converged states. Tests pass a model.
+- **DECISION F8-WO4-4. "Mutating `run-evidence.json` leaves the replay verdict unchanged" is read on a bundle written
+  with a different report.** A byte edit in place leaves the recomputed `r0_sha256` unchanged (tested) but, like an
+  edit of any indexed artifact, fails `verify_bundle` (`tampered`), so replay is `NOT_RUN`; exempting the report from
+  the integrity index would be a new rule, not this WO's. Written through `write_bundle`, the different report gives
+  the recorded `structural_sha256`, `artifact_r0_sha256` and R0 hash, and replay `exact_replay`/`MATCH` with the
+  original's reasons and differences. `replay_v2` compares only the run's own artifacts (`V2_NAMES` now holds the
+  report's name).
+- **DECISION F8-WO4-5 (test-only). Q9.A4 and Q9.A7 read edited records through a SHA-substituting double of the F4
+  hook.** A composed delegate admits only the committed legacy records (ADR 0063 D2, `records_not_delegable`), so
+  no `MaterialModel` can be built on a record whose origin was flipped or whose fit origin was set. The double
+  returns the real model's `entries_read` with the edited record's SHA. Q9.A4's full-run form (one run per record,
+  certificates compared) needs a v2-compiled run: SL-18.
+- **DECISION F8-WO4-6. The schema's entry and extension-row members are filled in** (closed objects, D6's members;
+  the snapshot schema's enums for `origin`, `effective_status`, `evidence_class`, `stability`). Checked against D6,
+  the envelope matched; its items were open objects marked "Members: F8-WO4", which is the only change. Not a
+  silent edit: own commit `8e467dfd`.
+- **Note F8-WO4-8. Integrity and identity.** `verify_bundle` reports a v2 bundle without the report `missing` (D6:
+  every v2 run has one). `run.identity.R0_EXCLUDED` (the report, the snapshot, the records index) and
+  `R0_EXCLUDED_PREFIX` (`records/`) are dropped before `r0_projection` reads anything; none is a name it reads, so
+  no projection moves (F0 below).
+- **Observation for SL-18.** PR-C1 refuses a state outside its `ideal_gas_cp` box (`out_of_domain`), so with today's
+  delegates a converged state cannot be extrapolated for an entry whose box the provider enforces; the extrapolated
+  cases in the tests are constructed converged states. The writer judges whatever converged state it is given.
+
+### F8-WO4 gate numbers (SMM-TR09, logs `~/.cache/line07/wo4-*.log`)
+
+Commits `8e467dfd` (schema), `fbc04b42` (writer, wiring, tests), `1ffce7e8` (debt split, no behaviour change).
+- F0 (`scripts/corpus_identity.py --check`, in this worktree at `1ffce7e8`, no commit during the run): PASS, M1
+  50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (also PASS at `fbc04b42`). E-F8-10: v1 paths
+  untouched; `test_e_f8_10_*` green.
+- Battery once after the last change (`test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`, `test_f8_*`,
+  `tests/f4`): 2681 passed, 28 skipped, 0 failed (29 min). No served digest moved (surface suites green, no re-pin);
+  no catalogue code or registry descriptor added (I8: nothing to register).
+- `tests/test_f8_run_evidence.py`: 14 passed. Mutation controls (not committed): the near margin 1e-8 or 1e-10
+  fails the near-threshold test; an open box (`>=`) fails it; per-point keys fail 10 tests.
+- ruff check, ruff format --check (src, tests): clean; mypy on the three `run/` modules: clean. `codehealth arch`: 0
+  cycles, no violation in `run/`; `codehealth diff --base c4b42cb6`: no cycle, no layer violation; debt over touched
+  files 21.00 -> 25.00 (`bundle_v2.py` 9 -> 10, `evidence.py` 3; was 38.00 before `1ffce7e8`), informational in CI.
+- Left over: the real wiring (SL-18) and Q9.A4's full-run form; doc anchors into `run/identity.py` drifted by
+  10 lines (`codehealth docs` warning: S11-design.md:924, T08-build-first-spec.md:354, 00-core-inventory.md:678).
+
+## LINE07 SL-18b (F8-WO6 and the public v2-compiled route, D-S5), 2026-11-30
+
+- **DECISION F8-SL18b-1. D-S5's dispatch, read literally with one guard.** `v2_admission` returns
+  `V2Admission(outcome, lowered, refusals, notices)`, outcome `lowered` | `compiled` | `refused`. F2 runs against
+  `units_v2.binding.validation_context`. A revision that lowers is `lowered` (with an F2 error, `refused` with F2's
+  errors, as before). One that does not lower is `compiled` iff `admit()` is empty and F2's only errors are its
+  `construct_unavailable(<construct>, F4)` previews (convention, property methods: F4 is built and the compiler
+  judges them); otherwise `refused` with F2's errors plus the compiler's, unique and sorted. The lowering's
+  `construct_unavailable` list is dropped, and with it F2 WO4-6's filter (it dropped `component_unknown(c)` only
+  where the lowering reported `component:c`; keeping it would leave that fault with no refusal). Alternative: the
+  bare text (compiled iff `admit()` empty, F2 ignored), which would run a revision F2 refuses structurally.
+  Changed expectations (all in `tests/test_f2_amendment9.py`): `test_s6_one_fault_one_refusal...` message
+  `construct_unavailable(component:H2O, F4); construct_unavailable(property_methods, F4)` ->
+  `component_unknown(H2O); construct_unavailable(legacy_unit:syn001.feed_source, F6-WO6);
+  construct_unavailable(legacy_unit:syn001.product_sink, F6-WO6); construct_unavailable(property_methods, F4);
+  construct_unavailable(specification_target:legacy, F6-WO6)`, `unbound` `unsupported(component_unknown(H2O))`;
+  `test_rows_8_9_check_admission_refuses_a_non_expressible_v2_draft` hint `construct_unavailable(energy:S1, F6)`
+  -> `construct_unavailable(energy:S1, F6-WO7)`. No v1 document is affected (its path never reaches the dispatch).
+- **DECISION F8-SL18b-2. `validate` of a `compiled` revision** is `READY_FOR_SIMULATION` with one check, `SCHEMA-01`
+  `PASS` ("every required key present; admitted by the v2 compiler (D-S5)"), `structural_counts` null with the
+  reason "the revision runs on the v2-compiled route; its structure is analysed by the compiler", `produced_by`
+  "K06 validator; v2 compiler admission (LINE07 D-S5)". The v1 structural stages read a v1 document and have none.
+  Alternative: a structural stage on the compiled problem (new checks; F6/F7 work).
+- **DECISION F8-SL18b-3. `check_admission`'s draft form on a `compiled` revision** refuses
+  `revision_unsupported`, `unbound` `unsupported(v2_compiled)`, hint: send `sides` per unit (ADR 0065 D5). The
+  draft form reads v1 pairs, which a compiled revision has none of. Alternative: per-instance verdicts from
+  `admit` (a new report shape).
+- **DECISION F8-SL18b-6. `admit` skips an instance whose model version the registry cannot read** (not semantic,
+  e.g. `1.0.0-declared`): `resolve` raised `ValueError`, uncaught; such a model is F2's to refuse, as an unknown
+  one is. Found by `test_row_7...` once the dispatch reached `admit` for every non-lowering revision.
+- **DECISION F8-SL18b-4. `extensions_used` of a v2-compiled run** is the registry's rows of the references the
+  revision makes (each instance's `unit_model` at its version, the default `property_method`) and of every
+  descriptor the run resolved under `registry.usage()`. On FB-04 the run resolves only `composed.iapws95-v1`
+  (the route builds `std.*` from `_UNITS`, not through `resolve`), so the recorded rows are `mat-v1`,
+  `composed.iapws95-v1`, `std.feed`, `std.sink`, `std.turbine`. Alternative: the document's references only.
+- **DECISION F8-SL18b-5. A v2 bundle carries no `solve-path.json`**: the route is the bundle's format (only the
+  v2-compiled route writes one), and v1's `_cross_check_solve_path` would judge `F6-compiled-v1` against the v1
+  routes' policy registry. The reproduce reads the policies from `solve-policy.json`/`check-policy.json`
+  (`_recorded_policies`, the hashes recomputed). Alternative: a `v2_compiled` solve path (a frozen enum).
+- **DECISION F8-SL18b-7. A v2 bundle whose `revision.json` is not a v2 document** (F8-WO2's test-only factory's)
+  is inspected on reproduce with `rerun_unsupported(not_v2_compiled)`; `V2_RERUN_UNAVAILABLE` is gone.
+  `test_the_served_reproduce_of_a_v2_bundle_is_inspected`'s rerun reason changed accordingly.
+
+### SL-18b stop (context cap), where the work stands
+
+Done (commits `20234efa`, `93d49578`): D-S5 dispatch; `revision_run.run_v2_compiled_session` (bundle v2 with
+evidence); `revision_replay._reproduce_v2` (D5 decides first, rerun through `served_stack` with the project's store,
+`RerunV2` with usage; `exact_replay`/`MATCH` on FB-04, also from a store with no record); FB-04 `changeset.json`
+(hash equal, `READY_FOR_SIMULATION`). Tests: `tests/test_f8_v2_route.py` (9).
+Not done:
+1. **The job path (public `solve`/`submit_job`)**: admission step 3 and the runner call `select_route`, which has no
+   route for a `compiled` revision, so the public operation still refuses it `revision_unsupported` after
+   validation READY. Wiring it needs a route value for the run record: `run-result.schema.json` `solve_path` and
+   `job_records.SolvePath` are the frozen enum (`revision_eo`, `legacy_eo`, `revision_coupled`), plus admission's
+   policy resolution for `F6-compiled-v1` (`orchestrator.policies` registers none for a v2 route). Proposed:
+   `solve_path` `v2_compiled`, default policy `F6-compiled-v1`, a schema enum addition registered as the next
+   free surface link (served digests move); the runner calls `run_v2_compiled_session` with
+   `ServiceCore.records`. Needs the design lane (frozen interface, D-S5 is silent on the route name).
+2. **Q9.A4 and Q9.A7 on a real run: blocked by the method, escalated.** FB-04's `composed.iapws95-v1` is the
+   `identity` delegate: `entries_read` is `()` and the s05 water record has no `entries` (nor `formation`), so the
+   real run's validation class is empty; flipping an origin cannot change it. The `file`/`record` delegates
+   (`composed.pr-c1-v1`, `wilson-ig-v2`, `coolprop-heos-v1`) refuse an edited record (`records_not_delegable`). A
+   real-run Q9.A4/A7 needs an entries-reading delegate that admits a non-committed record (X17 sources) or a
+   ruling that the identity delegate's reads count. The WO4-5 double stays the evidence until then.
+3. S-4's usage clause (`std.*`, `phase_set`, `zero_flow_form` in the rerun's usage) does not hold: the route does
+   not resolve them through the registry (SL-19 will see it).
+
+### SL-18b gate numbers (SMM-TR09)
+
+- Battery at `93d49578` (`test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`, `test_x06_mcp_http`, `tests/f4
+  f5 f6`, `test_f8_*`, `test_t05b_literal`, `test_f1_*`, `test_f2_*`, `test_s19_w5_identity`): 3916 passed, 28
+  skipped, 1 failed (41 min): `test_e_f1_10...` found an uncatalogued `extension_unregistered` spelling in
+  `run_v2_compiled_session`; replaced by an assertion (a producer defect, `admit` resolved every reference), then
+  `test_f1_operations.py` + `test_f8_v2_route.py`: 55 passed. No surface test failed, so no served digest moved.
+- F0 (`scripts/corpus_identity.py --check`, this worktree, at `93d49578`): PASS, M1 50/50, M2-M5 61/61, M6 85/85,
+  M7 52/52, M8 105/105, M9 42/42. ruff check and format: clean.
+
+## LINE07 SL-18c: usage, extensions used, `std.*` factories (SL-18-R §8.1; base d995bc42)
+
+Commits `261ea776` (std factories, registry), `dc639514` (`_topology` through `registry.factory`), `8ee3c086`
+(one usage block, `on_usage`, derived `extensions_used`, tests c1 to c8).
+
+- **DECISION F8-SL18c-c1. F-1's falsifier, as measured.** At d995bc42 the rerun's usage (`_reproduce_v2`'s
+  outer block) was `(property_method, composed.iapws95-v1, 1.0.0)` only. It does **not** lack the row the note
+  names: `run_evidence` (`evidence.py:84` -> `validation_entries` -> `model.entries_read` -> `_delegate`) resolves
+  `composed.iapws95-v1` outside the session's inner block. It lacks `(connection_definition, mat-v1, 1.0.0)`,
+  which `binding.admit` and `_topology` resolve only inside the inner block (resolve trace: every inner resolve
+  recorded into the inner `Usage`, only the evidence report's into the outer). Read as: F-1 holds (the outer block
+  misses the inner resolves, R1's question); the note's witness row was masked by a second resolve of the same
+  row. The `on_usage` change was made. Alternative: the note's literal clause ("if it does not lack it, skip
+  `on_usage`"). Reversible by: revert `8ee3c086`'s `revision_replay.py` hunk. **For the reviewer.**
+- **DECISION F8-SL18c-1.** One `BUILDERS` per module (`std/feed.py`, `sink.py`, `machines.py`), the factory
+  `{module: <own module>, attribute: BUILDERS, key: <id>}`; `descriptor(...)` takes a required keyword `factory`
+  (the module name). Default of the note.
+- **DECISION F8-SL18c-2.** `_builder`: `factory_unavailable` -> `construct_unavailable(v2_unit:<model>, F6-WO5)`;
+  any other factory refusal is its own `Coded`. Also mapped to the same `construct_unavailable`: a model or version
+  the registry does not hold (`KeyError`, `ValueError`), which `admit` skips (F8-SL18b-6) and `_UNITS` used to
+  refuse that way; the reading that keeps the old refusal.
+- **DECISION F8-SL18c-3.** `std.*` stays 1.0.0; FB-04's `revision.json` and `changeset.json` unchanged (G14 test
+  passes).
+- **DECISION F8-SL18c-4.** An undeclared use at write is an assertion beside the `unregistered` one, checked after
+  the evidence report (the block's end), before `on_usage` and the bundle write.
+- **SL18c-5/-6 not needed.** `record_type` rows go into `extensions_used` (any kind is schema-valid); FB-04's usage
+  holds no kind outside D8's list.
+
+**Moves (all through the named cause, no float):** `registry_sha256` 211709c395d99ec06662ae5d1c0351bc867eea3ead0304db4b92cbc15c879126
+-> 7a091ad368ca8074ba40b9d92c53f7f828098a3c77cfa209b13c71c9cbf175d5 (only `tables.sha256` row `std`; 84
+descriptors, 8 tables). `std.feed` descriptor b7e274f5 -> f07e116c, self c6819604 -> 3ce98a60; `std.sink`
+f0fb28c8 -> 6b4a4425, a78c3fd8 -> cae803e6; `std.turbine` 532e2fe3 -> 877f83c9, 8150a6c1 -> 0026c44e. FB-04:
+`model_version` FSR2-31a6aa2ba65f@68507267... -> @ff4fc85e...; manifest `structural_sha256` 6ad92b18c338de1d...
+-> 00eafb491360d6b5... (std rows and the new `record_type component 1.0.0` row); `artifact_r0_sha256`
+35f4b790bf8f52dc... unchanged. G3: 9 unknowns bitwise equal (pinned in c7), `solution-state.json` bytes equal
+(93721a5d), certificate R0 projection equal (certificate differs only in `model_version`), structure document v2
+differs only in its three `unit` sources rows. FB-04 usage (c2, G4): `connection_definition mat-v1`,
+`property_method composed.iapws95-v1`, `unit_model std.{feed,sink,turbine}` at 1.0.0; rerun usage equal (c3);
+`extensions_used` = those plus `record_type component 1.0.0` (c4). Coverage matrix 12 of 33 unchanged.
+
+**SL-18c gate numbers (SMM-TR09, at `8ee3c086`).** Battery (`tests/f6`, `tests/test_f1_*.py`, `tests/test_f8_*.py`,
+`tests/test_t05b_literal.py`, `tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`):
+3057 passed, 31 skipped, 0 failed (26.6 min); no surface test failed, so no served digest moved (R3: no). F0 PASS
+9/9 (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). `registry_builtin --check` clean (84
+descriptors, 8 tables, 7a091ad3); `coverage_matrix --check` clean (33 triples, 12 admitted); ruff check and format
+clean; mypy clean (488 files). SL-18d and SL-18e not started.
+
+## LINE07 SL-18d: route value and policy registration (SL-18-R §8.2; base 3c63504d)
+
+Commits `79b16300` (the policy move), then the registration commit and the docs commit after it (`git log`).
+
+- **DECISION F8-SL18d-1.** The module is `orchestrator/compiled_policy.py` (the note's default). `F6_COMPILED_V1`,
+  `_NOMINALS` and `_ROW_TOLERANCES` moved verbatim; no re-export from `v2_compiled_run.py` or `policies.py`; T05b spec
+  §6.6's register row and B06's `V2_SOURCES` name the new source (B06 checks both). `policy_sha256(F6_COMPILED_V1)`
+  `b65f43774381a4de66bf0db336158316051070573146e33fbcc8524199a87184` before and after (d4 pins it).
+- **DECISION F8-SL18d-2.** Link c_17 (R-1081), pin `F8_ROUTE_SERVED_SHA256`, strip `strip_f8_route` /
+  `without_f8_route` in a new `tests/f8_route_schema_support.py` (the module name is the engineer's; c_13's
+  `f8_schema_support.py` is left unchanged). The R4-G3 rows are pinned as `SNAPSHOT_F8_ROUTE` (7 operations).
+- **DECISION F8-SL18d-3.** `route_admits(policy, solve_path, *, unsupported=frozenset())`: clause (a)'s set is passed
+  by the caller. `POLICY_UNSUPPORTED_ON_ROUTE` stays in `admission` (still empty), where two tests monkeypatch it
+  (`test_t07_w1f_followup`, `test_t07_w3c_admission`); moving it to `policies` would need an upward import or break
+  those patches. Admission passes it at call time. Alternative: move the frozenset to `policies` and repoint the two
+  tests. Reversible by: that move.
+- **DECISION F8-SL18d-4.** The ADR 0063 WO5 line note (note §7.2) is pasted in SL-18d: no work order of §8 names it
+  and the brief names "the ADR text from §7". Reversible by: dropping that hunk.
+- **DECISION F8-SL18d-5.** `test_the_application_policies_are_the_registered_ones` (W3a): the T06 registry's ensemble
+  policies predate `v2_compiled`; the test now reads `ROUTE_DEFAULT_POLICY == {**registry, "v2_compiled":
+  "F6-compiled-v1"}` and asserts the registry has no `v2_compiled` row. No check relaxed.
+- **DECISION F8-SL18d-6.** Support envelope `solve_policies` (T08.A20 holds the members equal to the code): member
+  `F6-compiled-v1`, one statement sentence (offered by name, `v2_compiled` only, public dispatch SL-18e), evidence
+  `test_d1`; `docs/support-matrix.md` re-emitted by `t08_support_matrix.py --emit`. The file is pinned
+  `v0.6-envelope-1` on `wp/F8` (main holds the working form); the pin lines are untouched.
+- **DECISION F8-SL18d-7 (question for the design lane).** A copy of `F6-compiled-v1` is not registrable as a project
+  policy: ADR 0078's validator (`solve_policy_problems`) refuses `/residual_tolerances/entropy_flow`,
+  `/scales/entropy_flow`, `/scales/power`, `/scales/specific_enthalpy` (v1 kind registry: heat_rate, molar_flow,
+  molar_flow_squared, pressure, temperature). E-X06-11c ("every offered policy's copy passes") now pins exactly those
+  four refusals for `V2_COMPILED_POLICIES` and keeps `[]` for the five v1 policies. So ruling 1's "project policies
+  admitted on `v2_compiled` iff (b)" holds for `route_admits` (d2) but no such project policy can be registered
+  today. Default: validator unchanged. Needs: a ruling whether ADR 0078 D4's registry check admits the v2 kinds.
+- **DECISION F8-SL18d-8.** E-X06-15's committed pre-X06 documents (`get_project`, the eight policy refusals) are held
+  by decomposition: each response differs from its fixture and equals it after `without_f8_route`.
+- **DECISION F8-SL18d-9.** `tests/test_t07_b3_policies.py`: `F6-compiled-v1` joins the offered policies that are
+  not registry policies (beside `T08-*` and `RRC-revision-v1`); `test_an_offered_policy_is_admitted[F6-compiled-v1]`
+  now asserts its refusal on SYN-001's `revision_eo` (`unsupported`, detail `{policy_id, solve_path}`, no job), the
+  other five cells unchanged (`completed`).
+- **DECISION F8-SL18d-10.** MR-7 (`tests/test_t08_b50_surface_content.py`): `F6-compiled-v1` is a register-sourced
+  addition to `get_project`'s `solve_policies`, named by R-1081 (as `RRC-revision-v1` by R-995), stripped exactly once
+  with it. `_register_entry` also accepts the colon heading form (`## R-1081: ...`) of the recent entries beside the
+  dash form; the entry must still name the id.
+- **docs-site:** no page lists the route values (`grep revision_coupled docs-site`: 0 hits); no edit.
+- **Fixtures:** `scripts/t07_schema_fixtures.py --write`: 2 files changed (`project_summary` valid and invalid), each
+  by the one `{F6-compiled-v1, b65f4377…}` entry; every other fixture `same`.
+- **State between SL-18d and SL-18e:** `F6-compiled-v1` is offered and listed, but no public solve reaches
+  `v2_compiled` until `select_solve_route` (SL-18e), so every public solve naming it is refused
+  `policy_unsupported_on_route(F6-compiled-v1,<v1 route>)` (d6).
+
+**Moves.** Served MCP list `D_16` 046edf692ea61e920898523755b61847f7e6882e80d6f73d8ded72cc1e4f4ed7 -> `D_17`
+46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab; only `get_job_result`'s `outputSchema`
+(`run_result.anyOf[0].solve_path`: the enum value and one description sentence); `without_f8_route` gives `D_16`
+exactly. R4-G3 rows moved (each equal to its `SNAPSHOT_F8` value after the strip): `solve` 46a1a200…, `submit_job`
+2cae8901…, `get_job` and `cancel_job` f5980bb2…, `list_jobs` 3a228a6f…, `wait_job` a2f6f9ba…, `get_job_result`
+062c3e4b…. No other served digest moved.
+
+### SL-18d stop: V17-T10's carried-surface reference (design lane)
+
+`tests/test_t07_v17_reference.py` fails 8 tests (`test_g16b_reference_run[V17-T10-{python,cli,http,mcp}]`,
+`test_rrc1_t10_answers_rrcs_five_and_fails_t08s_four[{python,cli,http,mcp}]`): the T10 reference run now answers six
+offered ids (`F6-compiled-v1` added), and T10-C3 is an `exact_set` against `t07_reference_rrc.json`'s five. R-996
+(Amendment RRC-1, design lane `specifier`) rules that each content change to `get_project.solve_policies` gets its own
+carried-surface reference document in T08-1's form, and lists "a later offered id without its own amendment" under
+Watch for. The note (SL-18-R) does not name it. Not done here: it is a T07 V17 spec amendment (design lane). Needed: an
+Amendment (call it F8-1) writing `t07_reference_f8.json` from `t07_reference_rrc.json` with exactly `carry`,
+`constants.offered_policy_ids` and `tasks.V17-T10.answer.offered_policy_ids.expected` changed (the six ids), its GC
+claims, and `scorer.CARRIED_SURFACE_REFERENCE_PATH` moved; the RRC-1 test then reads "meets under F8-1's, fails under
+RRC-1's". Default if the design lane prefers: the same form as RRC-1. The 8 tests stay failing until then; nothing was
+relaxed.
+
+**SL-18d gate numbers (SMM-TR09).** d1 to d6 (`tests/test_f8_route_policy.py`): 9 passed. Four shards (logs
+`~/.cache/line07/sl18d-s{A,B,C,D}.log`): A (`tests/f6`, `test_f1_*`, `test_f8_*`, `test_t05b_literal`, `test_x06_*`,
+`test_rrc_edge3` and six policy-adjacent files) 1269 passed, 4 skipped, 0 failed; B (`test_t07_*` first 26 files) 682
+passed, 28 skipped; C (`test_t07_*` last 26) 1518 passed, 10 failed: 8 the stop above, 2 fixed after the shard
+(`test_t07_w1f_followup`, `test_t07_w5a_inspection`; re-run 23 passed); D (`test_t08_*`, `test_m07a_surface_chain`,
+the v0.2 gate and changelog tests) 927 passed, 24 skipped, 5 failed, all `test_t08_b50_surface_content` (MR-7,
+SL18d-10; re-run 8 passed). F0 PASS 9/9 (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8
+105/105, M9 42/42). `t08_support_matrix --check` 0 problems; `doc_pages --check` up to date; `msg_catalogue check`
+PASS; ruff check and format clean; mypy clean (489 files). SL-18e not started.
+
+## LINE07 F8-1 (design lane, `specifier`; brief `docs/briefs/LINE07-F8-1.md`; base 24c644ef), 2026-11-30
+
+### F8-1 stop: the brief's base is not the carried-surface reference on `main`
+
+- **The premise, measured false.** The brief holds that `wp/V17C3` "does not move `CARRIED_SURFACE_REFERENCE_PATH`".
+  `main` (125c6d60) carries the V17C3 build (merge 78da88da), and there `benchmarks/t07/v17/scorer.py:140` reads
+  `CARRIED_SURFACE_REFERENCE_PATH: Final = REFERENCE_C3_PATH` (V17-c3 registration §10 WO-4, F-C3-2). `main`'s G16-b
+  runs eleven tasks over five clients against `t07_reference_c3.json` (sha256
+  `b839c85e7009dbe5c99872131f01941072c59051db7dac35e228a0d35320ef20`, the same on `wp/V17C3`). Its T10-C3 is the five
+  RRC ids, held in exactly `constants.offered_policy_ids` and `tasks.V17-T10.answer.offered_policy_ids.expected`. The
+  T10 reference answers from the live `get_project` (`main:benchmarks/t07/v17/reference.py:867`). None of `wp/F4`,
+  `wp/F5`, `wp/F6`, `wp/F8` contains 78da88da.
+- **Consequence.** A document built on `t07_reference_rrc.json` would clear wp/F8's 8 failures only until `main` is
+  merged into wp/F8. On the merged tree G16-b reads c3, and T10-C3 fails again: six ids served, five expected. If the
+  scorer line were resolved toward F8's document instead, WO-4 would be reverted: c2's T10 items 4 to 6 would come back
+  into G16-b, expecting `"unsupported"` for capabilities that 0.6 serves (F-C3-2), and T11 and `mcp-http` would drop out.
+- **Also measured.** On `main`, GC-19 is v17-c3's family (`run_c3_claims`, section 11 of `t07_reference.py`). F8-1's
+  family is therefore GC-20 in a section 12. The live `get_project.solve_policies` at 24c644ef (fresh project, sorted)
+  is `["F6-compiled-v1", "RRC-revision-v1", "T04-W12", "T06-revision-v2", "T08-ptc-v1", "T08-warm-v1"]`, with
+  `F6-compiled-v1` at `b65f4377…` (R-1081).
+- **Not written:** the amendment text, the generator part, `t07_reference_f8.json` and a register entry. The four
+  documents are untouched: `cba24a92…`, `23b924b8…`, `f946a88f…`, `621003a8…`, the same before and after.
+- **Recommended default.** This needs the orchestrator's merge action, not a scientific choice. Merge `main` into
+  wp/F8 (build lane). Then one `specifier` pass on the merged tree writes Amendment F8-1 in RRC-1's form, based on
+  `t07_reference_c3.json`. `t07_reference_f8.json` is c3's document with exactly these changed:
+  - `carry`, a new member after `registration`;
+  - `constants.offered_policy_ids` and `tasks.V17-T10.answer.offered_policy_ids.expected`, both set to the six ids
+    above.
+
+  The carry's `base` is `v17-c3` (c3's sha; G17 met, 27 of 30, verdict d8bf1962). Its `supersedes` is c3 in its
+  carried-surface role (WO-4).
+
+  GC-20, in `run_f8_claims`, holds these claims:
+  - `c3.reference_frozen` (built and file);
+  - `changes_exactly` (against c3, `generator_claims` aside);
+  - `offered.adds_exactly_f6_compiled_sorted_unique`;
+  - `offered.item_7_still_unoffered`;
+  - `register.names_added_id` (R-1080 and R-1081 name `F6-compiled-v1`);
+  - `carry.names_frozen_documents`;
+  - `spec.*`.
+
+  After the pass, `CARRIED_SURFACE_REFERENCE_PATH` points to the f8 document. The successor of `main`'s c3 T10 test
+  reads: the T10 run meets T10-C3 under F8-1's document and fails it under c3's. There is one document for the one
+  content change (R-996). GC-19.frozen keeps c1, c2, t08 and rrc frozen.
+- **Rejected.** (a) The brief's rrc-based document now and a c3-based one at the merge: that makes two documents for
+  one content change, and the first is read on no `main` tree. (b) The rrc-based document with the scorer line
+  resolved toward it: that reverts WO-4.
+- **Meanwhile** wp/F8's 8 failures stand as recorded under SL-18d. Nothing is relaxed.
+
+### DECISION F8-1-2: ruling on F8-SL18d-7
+
+- **The refusal stands for 0.7.** The validator is unchanged, and the refusal is listed on the merge card as "no
+  project policy can use the v2 kinds in 0.7". The reasons:
+  - ADR 0078 D4.3(d) (Accepted, the user) checks the keys against "the registry the solver dispatches on". A policy is
+    registered without a route, so admitting `entropy_flow`, `power` and `specific_enthalpy` needs a check that
+    depends on the route. That is a new rule in an Accepted ADR, not a validator edit.
+  - R-1075's grant of `scales` rests on `QUANTITY_KINDS` being closed.
+  - The refusal is explicit and pinned (E-X06-11c, four pointers).
+  - No 0.7 scope item (R-1070) needs it.
+- **Premise corrected (measured at 24c644ef).** F8-SL18d-7 says no project policy can satisfy route_admits (b). One
+  can: `F6-compiled-v1`'s document with the four v2-kind entries removed registers with `problems == []`, and it
+  carries `F5-phase-contract-v3` and `energy_check`. On `v2_compiled` such a policy would raise `PolicyScalesError`
+  ("no residual tolerance for kind 'entropy_flow'", `v2_compiled_run.py:421-426`) at run time. **SL-18e's exit should
+  add:** that policy on `v2_compiled` ends in a named refusal at admission or an explicit failure that names the
+  kind, never `internal_error` and never a defaulted tolerance.
+- **The widening, if wanted, goes to 0.8, not to 0.7:** an ADR 0078 amendment to D4.3(d), with keys checked against
+  the union of the route registries at registration and against the named route's registry at admission. Its exit:
+  - E-X06-11c's F6 copy gives `[]`;
+  - a v2-kind policy on a v1 route is refused `policy_unsupported_on_route`;
+  - a v3 policy without v2 kinds is refused at admission;
+  - R-1075 is restated over the union.
+
+### F8-1 second pass: Amendment F8-1 written (base 6a0c587b)
+
+- **Written.** T07 V17 spec "## Amendment F8-1" (after RRC-1, in RRC-1's form, with Q1 and the numbered successor
+  assertions F8-R1 to R4 and F8-S1 to S6); `t07_reference.py` section 12 (`carry_f8`, `f8_document`,
+  `register_section`, `run_f8_claims` = GC-20, `build_f8`), `--emit-f8`, the module docstring's emit list;
+  `docs/derivations/scripts/t07_reference_f8.json` (260931 bytes, sha256
+  `2e1dccec4c7311a0a4905497e843ce1a9164a8640fe57fb86d57fffa6d8b7712`); register R-1082.
+- **Measured.** `--check` exit 0: GC-01 to GC-15 2808/2808, GC-16 40/40, GC-17 7/7, GC-18 8/8, GC-19 73/73,
+  GC-20 11/11 (control `GC-20.changes_exactly` fails as it must); claim count 2936 -> 2947. Against c3's document
+  the f8 document differs in exactly `carry`, `constants.offered_policy_ids` and
+  `tasks.V17-T10.answer.offered_policy_ids.expected`, plus `generator_claims` (`count` and the six `GC-20.*`
+  families), as T08-1's and RRC-1's do. The five earlier documents are byte-identical before and after:
+  `cba24a92…`, `23b924b8…`, `f946a88f…`, `621003a8…`, `b839c85e…`.
+- **Next (build lane).** Amendment F8-1's B1 to B4: the scorer line, the RRC-1 test's new reading, the successor of
+  c3's T10 test, the g16b count table, two docstrings. The 15 failures stand until then; nothing was relaxed.
+
+### F8-1c: the v17-c3 harness tests serve C from the strip chain
+
+- **DECISION F8-1c-1.** `tests/test_t07_v17_c3_harness.py`: a module-scoped autouse fixture `served_at_c` patches
+  `harness.served_tools` to `_before_f5(mcp)` of `tests/test_t08_w2_surface_digest.py` (imported, not copied), after
+  asserting 35 tools and digest `F8_SERVED_SHA256` (`de241b22…`); module scope because the `dry_run` fixture is
+  module-scoped. New `test_the_campaign_cannot_run_past_c`: on the live list `check_served_surface("v17-c3")` raises
+  `HarnessError` naming both digests (`de241b22…`, live `46ab5311…`). Alternative: patch per test. Reversible by:
+  removing the fixture and the test. No `benchmarks/`, `src/` or expected value touched.
+- **Not served by the fixture (stop).** Three tests fail for a reason other than the served list, on `main` as well:
+  `test_the_c3_preflight_has_ten_preconditions_and_p1_is_the_users_card`, `test_the_preflight_command_takes_the_campaign`,
+  `test_f1_the_committed_attestation_line_is_what_starts_the_campaign` expect P1 not met, but
+  `docs/V17C3_DECISIONS.md:155` now carries `V17C3 P1 VERIFIED:` (commit 0c9774ad), so `p1_c3()` passes.
+- **DECISION F8-1c-2 (orchestrator).** Three c3 harness tests (`test_the_c3_preflight_has_ten_preconditions_and_p1_is_the_users_card`, `test_the_preflight_command_takes_the_campaign`, `test_f1_the_committed_attestation_line_is_what_starts_the_campaign`) assumed P1 unattested; main 0c9774ad (unpushed) committed `V17C3 P1 VERIFIED: ofs-line07-v17c3-campaign …`, so they failed on main too (3 failed, 36 passed). They now read a copy of `docs/V17C3_DECISIONS.md` without lines beginning `P1_ATTESTATION_C3` (fixture `unattested_p1`); new `test_the_committed_decisions_attest_the_campaign_card` pins the committed attestation. No expected value changed. File: 41 passed. Alternative: drop the `is False` assertions (loses the refusal check). Reversible by: revert this commit.
+
+## LINE07 SL-18e: the public dispatch (SL-18-R §8.3; base 57facc1a), 2026-11-30
+
+Commits `868a2c7d` (the dispatch), `324d43a4` (SL18e-7), `794872c1` (tests), then this docs commit.
+
+- **DECISION F8-SL18e-1.** Step 3a's three refusals have foundation `unassigned` (the note's default; merge card
+  item 5): `construct_unavailable(<member>:v2_compiled, unassigned)` for `warm_start`, `check_tolerances`,
+  `max_property_calls`, in that order, at `/body/<member>`, detail `{pointer, construct, foundation}`.
+- **DECISION F8-SL18e-2.** A `V2RunRefusedError` is one `RunUnsupportedError` whose code is the refusals rendered
+  and joined by `"; "` in their order. The MSG-G3 audit accepts the joined form (test
+  `test_sl18e_2_several_refusals_are_joined_in_order_and_audited`: no miss), so the fallback (first code, rest in the
+  detail) is not used.
+- **DECISION F8-SL18e-3.** A v2-compiled solve job emits `resolve`, `bind`, `solve`, `bundle` (measured in e1);
+  `plan` and `verify` are skipped.
+- **DECISION F8-SL18e-4 (engineer).** One record-stack accessor: `record_stack` (and `LEGACY_STORE`) moved verbatim
+  from `service_core` to `jobs/runner.py` (service_core already imports the runner; the reverse is a cycle).
+  `RunContext` gains `records` (the caller's `ServiceCore.records`, passed by `ServiceCore.context()`) and
+  `record_stack()` (that, else the stack over the project's directory, as a worker process opens it). The solve's
+  `run_v2_compiled_session` and the reproduce job's `reproduce_bundle(store=...)` both read it. Before, the reproduce
+  job passed no store (`installation_stack()`); a v1 bundle never reads it. Alternative: a new module for the
+  accessor. Reversible by: reverting the runner/service_core hunks of `868a2c7d`.
+- **DECISION F8-SL18e-5 (engineer).** `StatePointRefusedError` (a state point the material model refuses, e.g. a
+  zero-flow feed in `_start`) maps like `ContractRefusedError`: its `coded`, rendered. The note lists three
+  exceptions; without this one S-8's dormant variant ended `internal_error`.
+- **DECISION F8-SL18e-6 (engineer).** `PolicyScalesError` maps to `policy_unsupported_on_route(<id>,v2_compiled)`
+  with detail `{policy_id, solve_path, missing: <the error's text>}`; `RunUnsupportedError` gains an optional
+  `detail` that `_typed_end` merges under `reason` and the route keys. The message stays the code; the kind is named
+  in `detail.missing`. Alternative: `<code>: <text>` as the message.
+- **DECISION F8-SL18e-7 (engineer, isolated in `324d43a4`).** A v2-compiled run whose connections carry more than
+  one amount is refused `construct_unavailable(flash:multicomponent, F5-WO2)` in `_topology` before any unit is
+  built: `std.turbine` raised an untyped `ValueError` ("carries one amount in the slice") for S-8's two-component
+  feed. No C = 1 run moves (tests/f6 160 passed). Not done in `std/machines.py`, whose bytes the std descriptors
+  hash. Reversible by: reverting `324d43a4`.
+- **R4 measured:** `CheckPolicy()` equals admission's default (sha256 `21c44e10…`); the admitted one is passed anyway.
+
+**F8-1-2's exit (measured).** `F6-compiled-v1` without the four v2-kind entries, as `user.f6-without-v2-kinds`,
+registers, meets `route_admits`, and its public solve on FB-04 ends `failed`, `unsupported`, message
+`policy_unsupported_on_route(user.f6-without-v2-kinds,v2_compiled)`, `detail.missing` = "policy carries no
+scales['specific_enthalpy'] (ADR 0063 D6)" (raised by `energy_scales` in `_material`, before the row tolerances), no
+bundle. It is a run-time typed end, not an admission refusal, and the kind is in the detail, not the message.
+
+**S-8's five variants of FB-04 (e5, measured):**
+
+| variant | construction | path | code |
+| --- | --- | --- | --- |
+| two-component feed | s07 N2 added, `n_n2` = 1 | admitted; job `failed` `unsupported` at run | `construct_unavailable(flash:multicomponent, F5-WO2)` (SL18e-7) |
+| dormant turbine inlet | `n_feed` = 0 | admitted; job `failed` `unsupported` at run | `construct_unavailable(flash:zero_flow, F6-WO4)`: the start's feed flash refuses before the contract sees the form; S-8 names `zero_flow_form:present` |
+| connected `work` port | energy `W1` `sink.work` -> `turbine.work`, `work-v1` | `revision_not_ready` at step 2, 0 jobs | `construct_unavailable(energy:W1, F6-WO7)` (beside `port_unsupported(sink, work)` and F2's `property_methods, F4` preview) |
+| `std.turbine` on `nTP-v1` | both connections' definition `nTP-v1` | `revision_not_ready` at step 2, 0 jobs | no `construct_unavailable(…, F6-WO5)`: `capability_missing(std.*, composed.iapws95-v1, conn:nTP-v1)`, `definition_incompatible`, `thermal_coordinate_mismatch(nTP-v1)` and others |
+| an expression | reaction set `rs`, kinetics `{expression, 1.0.0}` | `revision_not_ready` at step 2, 0 jobs | `construct_unavailable(expression:rs, F6-WO3)` |
+
+None completed, none wrote a bundle. G11's "expected `construct_unavailable`" holds for three of five; the dormant and
+`nTP-v1` variants refuse typed with other codes (for the orchestrator and SL-19).
+
+**`solve_path` comparison sites in `src/`** (`grep -rnE 'solve_path\s*(==|!=|in )'`, plus dispatch reads):
+handles `v2_compiled`: `revision_run.bind_route` (:301), `admission.admit_solve` (3a), `runner._resolve` and
+`runner.solve`, `policies.route_admits` (:201), `policies.resolve_policy` (`ROUTE_DEFAULT_POLICY`). Unreachable by
+`v2_compiled` by construction (a v2-compiled route never reaches them: `runner.solve` branches before them, or their
+route comes from `select_route`/`bind_route` of a v1 path): `revision_run` :311, :313, :370, :536, :562, :565, :572,
+:610, :629, :640, :1108, :1223, :1238, :1243, :1255, :1259 (`solve_route`, `run_revision_session` and helpers, v1
+only); `runner` :364 (`declared_coupled_start`), :688, :792 (`_warm_start`), :810 (`_continuation`), all in the v1
+branch; `revision_replay` :435 (`SOLVE_PATHS` has no `v2_compiled`; a v2 bundle goes to `_reproduce_v2` first), :450;
+`trust_region_parent` :81, :130 and `studies/nlp/request` :621 (`select_route`); `run/identity` :119, `run/bundle`
+:278 (read `solve-path.json`, which a v2 bundle lacks).
+
+**Open (escalated, not fixed).** `get_stream_table` on a v2-compiled job ends `internal_error` ("the bundle's
+revision does not parse: schema_invalid(/schema_version)"): `stream_table` reads the v2 `revision.json` with the v1
+parser. A typed refusal or a v2 stream table is an ADR 0068 question. Default: unchanged in SL-18e. Ruled: LINE07-SL-18-R2 §12.4.
+
+**SL-18e gate numbers (SMM-TR09, logs `~/.cache/line07/sl18e-*.log`).** `tests/test_f8_v2_public.py` 74 passed.
+Shard A (`tests/f6`, `test_f1_*`, `test_f8_*`, `test_t05b_literal`, `test_x06_*`, `test_m07a_surface_chain`,
+`test_t08_w2_*`) 1031 passed, 3 skipped, 0 failed. Shard B (`test_t07_*` first 27, with `test_t07_b3_policies`) 687 passed, 28 skipped, 1 failed;
+shard C (last 28, with `test_t07_v17_reference`, `test_t07_v17_c3_harness`) 1660 passed, 2 failed. The 3 failures patched `select_route` on admission and the runner; repointed to `select_solve_route` in
+`794872c1` (with `test_m02_experiment_body_isolation`'s tripwires): those three files 152 passed. F0 PASS 9/9 (M1
+50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). No served digest moved
+(the surface suites pass unchanged; no c_18, R-1083 not used). `t07_schema_fixtures.py --write`: every fixture
+`same`. `msg_catalogue check` PASS; `doc_pages --check` up to date; `t08_support_matrix --check` 0 problems; ruff
+check and format clean; mypy `src/openflowsheet/application` clean.
+
+## SL-18f (LINE07-SL-18-R2 §12.6)
+
+Code: `v2_compiled_run._dormant_refusal` (called in `_start`'s `std.feed` branch before `model.open`; a dormant
+feed outlet ends `construct_unavailable(zero_flow_form:present, F6-WO4)`); `stream_table.from_bundle` refuses a
+manifest with `bundle_format` `unsupported`, `construct_unavailable(stream_table:<fmt>, unassigned)`. Text pastes:
+`docs/derivations/LINE07-slice.md` S-8 (12.5.1) and `docs/adr/0068-stream-table.md` D2 (12.5.2).
+
+- **SL18f-1:** every `definition_incompatible` string of 12.5.3's `ntp` row matched as written (substring of a FAIL
+  check message): no substitution; SL-19 takes 12.5.3's strings.
+- **SL18f-2:** no new transport test (the shared `unsupported` branch is tested in `tests/test_st_operation.py`).
+
+**G17** (FB-04 direct `run_v2_compiled_session`, run_id `g17`, one script, b1d4a2e4 in a detached worktree vs
+the SL-18f code): equal.
+`model_version` FSR2-31a6aa2ba65f@ff4fc85e34377ccd2386105d2e9912080bc13c9413857468f28485884dff9a48;
+`structural_sha256` 00eafb491360d6b51613f46ea1b63eeaefc8c621814f68619893ebb1996eeb4c;
+`artifact_r0_sha256` 35f4b790bf8f52dcf8773321c97e5af782286a9318d9087a21accac80fc52132;
+`state_sha256` (sorted, every key of that name in the bundle's JSON) [b77e8241d5f9713b58f222a6a005d53480f5d139c1e7a50709b35e35d2a8594c].
+
+**Gate numbers (SMM-TR09).** `tests/test_f8_v2_public.py` 76 passed (74 + the two new tests; S8_PATHS now tuples,
+5 cases). F0 PASS 9/9. G18: `test_sl18f_3_*` passes (`unsupported`, audited `refused`/`unsupported`).
+Battery (`tests/f6`, `test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`, `test_st_*`, `test_s11_*`, `test_f8_v2_route`, `test_f1_operations`, `test_x06_mcp_http`, `test_t05b_literal`): 3977 passed, 34 skipped, 0 failed (log `~/.cache/line07/f8f-battery.log`); no served digest moved. `msg_catalogue check` PASS; ruff check and format clean; mypy `src/openflowsheet/application` clean.
+
+
+## SL-19 (LINE07-SL-19; `scripts/slice_e2e.py`, `tests/test_sl19_slice_e2e.py`; base 44c622a1)
+
+Commits: e0038ba5 (script and test), 14911c8f (SL19-1, the CI step). The harness runs from a clean `--work`
+directory: `.claude/skills/line07/run.sh sl19-e2e python scripts/slice_e2e.py --work <scratch>` (about 155 s; log
+`~/.cache/line07/sl19-e2e.log`; full detail JSON `<scratch>/slice_e2e.json`, here
+`/tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/58ebdb09-dd41-417c-94a9-b51b2d273dbe/scratchpad/wfinal/slice_e2e.json`).
+
+**Result at 14911c8f: `SUMMARY slice_e2e FAIL 4/8`. S-2, S-5, S-6 and S-8 are NOT MET.** The harness changed no
+source; the three causes are in the tree at this head, outside SL-19's allowed files, so they are reported, not fixed.
+
+```
+S-1 PASS outcome compiled refusals 0; 1 revision, 1 change set; admitted on main with composed.iapws95-v1/mat-v1: std.feed, std.turbine, std.sink
+S-2 FAIL the installed wheel's run is failed v2_compiled, error internal_error the job runner raised DataLockError; see the log DataLockError; no bundle, no outlet to compare
+S-3 PASS tests/f6/test_std_turbine.py -k g3_f (SL-15's perturbed-start test): 1 passed, 0 failed
+S-4 PASS bundle_format openflowsheet-bundle-v2; verify_bundle ok=True; data-lock sha == data_lock_sha256 True; registry-snapshot sha == snapshot_sha256 True; validation entries [] == entries_read []; extensions_used 6 rows == derived True; rerun usage [['connection_definition', 'mat-v1', '1.0.0'], ['property_method', 'composed.iapws95-v1', '1.0.0'], ['unit_model', 'std.feed', '1.0.0'], ['unit_model', 'std.sink', '1.0.0'], ['unit_model', 'std.turbine', '1.0.0']] == write usage True, subset of extensions_used True
+S-5 FAIL ['wheel->checkout: no bundle written by the wheel (S-2 failed)'] | checkout->wheel: exact_replay MATCH, 0 differences, bitwise floats True, structural/R0/state sha equal {'artifact_r0_sha256': True, 'state_sha256': True, 'structural_sha256': True}
+S-6 FAIL ["S-2's run did not complete; R0 compared with the checkout's run instead", "without: inspected_archived_results NOT_RUN ['data_unavailable(e656cf32046753fa8ad8972162c64ef8a13c337d4a392cbcd5e55361e2073e8d)', 'no rerun was supplied']"] | record e656cf320467 under source user.s05 assessed unknown, referenced not embedded; without: inspected_archived_results NOT_RUN ['data_unavailable(e656cf32046753fa8ad8972162c64ef8a13c337d4a392cbcd5e55361e2073e8d)', 'no rerun was supplied']; writing project: exact_replay MATCH; certificate R0 equal to S-2's True (artifact_r0 True), data_lock_sha256 differs True
+S-7 PASS F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42; E-F5-1 1 passed 0 failed; E-F8-1 3 passed 0 failed; E-F8-10 3 passed 0 failed; surface suites not rerun (the orchestrator judges them)
+S-8 FAIL ["S-2's job did not complete (no v2 bundle for its stream table)", "get_stream_table: exit 6 not_found 'job job-000001 has no replay bundle'"] | two-component feed run refused 1 string(s); dormant turbine inlet run refused 1 string(s); connected work port step 2 refused 1 string(s); std.turbine on nTP-v1 step 2 refused 4 string(s); an expression step 2 refused 1 string(s); get_stream_table not_found 'job job-000001 has no replay bundle' foundation None bundle_format None; get_job/get_job_result/list_job_events no internal_error True
+SUMMARY slice_e2e FAIL 4/8
+```
+
+**Findings (each measured; none is a harness defect)**
+
+- **F-1 (S-2, S-5, S-8; D-S8's claim).** The installed wheel cannot run FB-04: `benchmarks/s05/components.yaml`
+  (the water record, `legacy.s05`) is neither in `resources.PACKAGED` nor in `pyproject.toml` package-data nor linked
+  under `src/openflowsheet/_data/benchmarks/s05/` (only `iapws95_coefficients.json` is), so
+  `records/importers/legacy.available_bytes` finds no copy in an installed tree and `build_lock` raises
+  `DataLockError(data_unavailable)`. The public `solve` of the wheel ends `job_status failed`, `error.code
+  internal_error` ("the job runner raised DataLockError"), no bundle. The checkout-written bundle embeds the record, so
+  the direction checkout->wheel of S-5 is `exact_replay MATCH`, 0 differences, bitwise floats, structural, R0 and
+  state hashes equal; the direction wheel->checkout has no bundle. **Falsifier (scratch copy, not the tree):** a
+  `git archive` of 44c622a1 with three lines added (a `"benchmarks/s05/components.yaml"` entry in `resources.PACKAGED`,
+  the same in `pyproject.toml` package-data, and the `_data/benchmarks/s05/components.yaml` symlink, as the coefficient
+  file has) run through this script unchanged gave `SUMMARY slice_e2e FAIL 7/8`: S-1, S-2 (beta |d| 4.06e-16, h
+  2.17e-10 J/kg, T 1.11e-13 K, W rel 7.05e-16; energy -1.46e-11 <= tau_E 1.8135e-02), S-3, S-4, S-5 (both directions
+  `exact_replay MATCH`), S-7, S-8 PASS; S-6 FAIL by F-2 alone. Note the unpatched wheel has the same registry and
+  self hashes as the checkout (`registry_sha256` 7a091ad368ca, self hash of `composed.iapws95-v1` 193e9da9ab6a), so
+  the fix is a packaging change, not an identity change; `resources.py` is among the self-hashed files, so the fix
+  moves those hashes in the checkout and the wheel alike (F0 and the registered bundle hashes need a look by whoever
+  makes it).
+- **F-2 (S-6).** The public `reproduce` of the S-6 variant in a project without the record gives
+  `inspected_archived_results`, `NOT_RUN`, reasons `[data_unavailable(e656cf32...), "no rerun was supplied"]`, not
+  the single reason S-6 states. `_reproduce_v2` returns `replay_v2(directory, None, ...)`'s report as it is when it
+  inspects; the v1 path's `_inspected` strips "no rerun was supplied" (`revision_replay.py:143`, `:586`). The
+  registered E-F8-4 tests pass a rerun, so they see one reason. In the writing project the same bundle is
+  `exact_replay MATCH`; the variant's certificate R0 projection equals S-2's (the checkout run's, as S-2 did not
+  complete) and its `data_lock_sha256` differs. Either the v2 reproduce strips the reason or S-6's criterion takes an
+  erratum: a design-lane call; the harness asserts the criterion as written.
+- **F-3 (not an S-n; for the record).** `openflowsheet inspect <bundle>` on a real v2 bundle ends `internal_error`
+  (`BundleError: the bundle has no artifact 'solve-events.json'`, `cli.py:280`); `test_the_cli_inspects_a_v2_bundle`
+  passes on its own fixture. The reproduce, solve and job operations are unaffected.
+- **F-4.** A job failing for a missing record ends `internal_error` where a typed `unsupported` or `data_unavailable`
+  is the pattern of S-8's erratum ("no operation on a v2-compiled job ends `internal_error`"); same cause as F-1.
+
+**DECISIONs (each reversible by editing the one place named)**
+
+- **SL19-1:** `slice_e2e.py` is a step of CI's `clean-install` job (both architectures), run with the clean
+  environment's interpreter and `--only S-1,S-2,S-4,S-5,S-6,S-8` (S-3 and S-7 need pytest, which that environment lacks;
+  the test jobs run them). Alternative: no step. Reversible by reverting 14911c8f. **At this head the step fails** (F-1,
+  F-2) until they are resolved.
+- **SL19-2 (S-2 tolerances):** `reference.json` states none; SL-01's registration `docs/derivations/FB04-registration.md`
+  section 4 does, and they are applied: beta 1e-10 absolute, h 1e-5 J/kg absolute, T 3e-9 K, W 1e-9 relative (all
+  tighter than or equal to the slice's defaults; the defaults are reported in the JSON as `slice_defaults_met`). Edit
+  `TOLERANCES`.
+- **SL19-3 (S-2 numbers):** h and W are read from the bundle's `solution-state.json`; the outlet T and beta are not
+  returned by any public operation (`get_stream_table` is refused for a v2 job by design), so a worker re-solves the
+  bundle's revision on `run_v2_compiled` and reads the `S2` stream point, asserting its state equals the bundle's bitwise.
+- **SL19-4 (S-1):** the admission outcome and refusal count come from `v2_admission(parse(revision.json))` in a worker
+  (no operation returns them); the public evidence is `commit_change`'s validation check `PASS` "admitted by the v2
+  compiler (D-S5)", one revision, and `check_admission` in its per-side form (`sides`, side `main`) for `std.feed`,
+  `std.turbine`, `std.sink` with `composed.iapws95-v1` and `mat-v1`.
+- **SL19-5 (S-6):** "project-imported record under a source assessed `unknown`" cannot be driven through the public
+  `solve`: the validation context (`validation.revision_context`) knows legacy records only, so a revision naming a
+  project-registered record validates `component_unknown(H2O)` (measured) and `solve` refuses it
+  `revision_not_ready`. The record is registered and assessed through the public operations (`register_record`: the s05
+  water with `legacy.s05` renamed `user.s05` and the reserved `legacy` member removed; `assess_rights` scope `source`,
+  `unknown`), the run is `run_v2_compiled_session` on the project's record stack (the route's own function, as the
+  tests drive it), and `reproduce` (in the writing project and in an empty one) is public.
+- **SL19-6 (S-4):** the write run's own usage record is not stored, so a worker runs the session once more from the
+  bundle's revision on the project's stack to get `entries_read` at the converged state and the write usage; the
+  rerun's usage is `reproduce_bundle`'s own session, read through a spy on `run_v2_compiled_session` (as
+  `test_sl18c_c3`). FB-04's validation entries and `entries_read` are both empty (the water record carries one entry
+  that the IAPWS-95 method does not read); the comparison is still made.
+- **SL19-7 (S-5):** "every `state_sha256`" is every key of that name in the bundle's artifacts, compared by artifact
+  name (the G17 convention); the structural and R0 hashes are the rerun manifest's. Public `reproduce` gives the mode,
+  verdict, differences and `bitwise_floats`.
+- **SL19-8 (S-3, S-7):** S-3 is `tests/f6/test_std_turbine.py -k g3_f` (SL-15's one perturbed-start test; it asserts
+  the criterion's numbers itself). S-7 runs `corpus_identity.py --check` (nine measures, each n/n) and `-k e_f5_1` in
+  `tests/f5/test_dispatch.py`, `-k e_f8_1` in `tests/test_f8_replay_v2.py`, `-k e_f8_10` in `tests/test_f8_bundle_v2.py`
+  and `tests/test_f8_manifest_v2.py`; the surface suites are not rerun.
+- **SL19-9 (method):** the wheel is built by `pip wheel --no-deps` from a `git archive` of HEAD placed in `<work>`
+  (the tree is never written; the build needs pip's isolated build environment), installed `--no-deps --target
+  <work>/site`; every run and replay carries the thread pins (`OPENBLAS`, `OMP`, `MKL` = 1; unset is never exact); every
+  subprocess runs from `<work>/cwd`; `--site` (development) reuses an installed tree and says it is not D-S8 evidence;
+  the exit status is 0 iff every check that ran passed, and the SUMMARY line is `FAIL` for any subset.
+- **S-8** is 12.5.3's five rows, built from FB-04's change set as `S8_PATHS` does (the test asserts the harness's table
+  equals it), plus `get_stream_table` of S-2's job and `get_job`, `get_job_result`, `list_job_events` of it (no
+  `internal_error`). Its five rows PASS at this head; its stream-table part fails only because S-2's job did not complete.
+
+## SL-19b (LINE07-SL-19b; base 3d4ff4b8)
+
+Commits: a65e109b (F-1), 7c9d81e0 (F-2), e219bbf5 (F-3), 23c5dbff (SL19b-2, L40), 740fca01 (F-1 follow-up:
+G3's structure pin), cd428d0c (SL19b-2 follow-up: two `message_entry` fixtures), this section.
+
+**Result.** `.claude/skills/line07/run.sh sl19b-e2e python scripts/slice_e2e.py --work <scratch>`: `SUMMARY slice_e2e
+PASS 8/8` (log `~/.cache/line07/sl19b-e2e.log`). S-2: beta |d| 4.06e-16, h 2.17e-10 J/kg, T 1.11e-13 K, W rel
+7.05e-16, energy -1.46e-11 <= tau_E 1.8135e-02: the SL-19 falsifier's numbers exactly. CI form (wheel of HEAD from a
+`git archive`, a fresh venv with `-c requirements.lock` and no pytest, the wheel `--no-deps`, run from outside the
+tree, `--only S-1,S-2,S-4,S-5,S-6,S-8`): six of six PASS, exit 0, the same S-2 numbers; its SUMMARY line reads `FAIL
+6/8` because SL19-9 prints FAIL for any subset (log `~/.cache/line07/sl19b-e2e-ci.log`). CI's step judges the exit
+status.
+
+**F-1 identity moves** (all from `resources.py`'s bytes, which `compile/structure_v2.COMPILER_MODULES` and the four
+composed methods' implementation sets in `registry/builtin/methods.json` hash; no float moved):
+
+| identity | old | new | registration |
+| --- | --- | --- | --- |
+| `compiler_sha256()` | 73fa6630a4a0a63216514cb373e51f6a336edcdd9fc5c70963678dc7fdabc0a8 | f55364df9230272022afd74d5d62f3545ac719e1f9432ccb8ad956ca108ae36e | none pins it (grep) |
+| built-in `registry_sha256` (E-F1-5) | 7a091ad368ca8074ba40b9d92c53f7f828098a3c77cfa209b13c71c9cbf175d5 | 644cebd9a5001ad7ddbdede0ba4d494653db8786a9368091230210b979eddcf2 | `scripts/registry_builtin.py --write`, `--check` clean |
+| self `composed.coolprop-heos-v1` | 305d8371360df0b3012b1b9eefe1a58ef1eafd9ddbf7365e3fa70becfb7097e9 | 880f9f1cdbdf853b22db7c1470934789bbe30c085919862a9d72aec0fad74b11 | none pins it |
+| self `composed.iapws95-v1` | 193e9da9ab6ace9e95f9d1c4c0445ad1629e55398d2328a98e9d630a166dbbe2 | 1b6c459e9248b3353560a218a95fdc7308a55d52375641e193de4af8f1f83e69 | none pins it |
+| self `composed.pr-c1-v1` | 10b351f580862d23f42f56c0b0df5aacd008f20328a325e8bf2add91605dc3d3 | 435cdaa9c78c6763c51366e6f5889aa94f7bcd84a345dfcb9e071ff814ca42a5 | none pins it |
+| self `composed.wilson-ig-v2` | 9eed6068580eec0352f2b3c878998254d02574a315a6a6625d968a92fedba9ab | 04f53154ff3a3a6cb7972b88febb27e5727d1c18e1ffb2fa1f278933f4acfaf3 | none pins it |
+| G17 `model_version` | FSR2-31a6aa2ba65f@ff4fc85e34377ccd2386105d2e9912080bc13c9413857468f28485884dff9a48 | FSR2-31a6aa2ba65f@1704b7a86291666c03bfaf087fbde3b6ac53b7411ff921956e56788862f75cad | none pins it |
+| G17 `structural_sha256` | 00eafb491360d6b51613f46ea1b63eeaefc8c621814f68619893ebb1996eeb4c | 17496c93b92eda2ed30069d89cf72c9327c6cc00d99f4d547f7b7e01eea64a2d | none pins it |
+| FB-04 `data_lock_sha256` (G3 fixture's run) | 93d71487d59c3395dd66d597012ac48e371d4878ddcb9f9be71847b41b5429e1 | aececa47518cca67fd17cc771c9b0698d2e818de11e5156f3ca04c00d0c33f5a | through `composed.iapws95-v1`'s `implementation_sha256`; no pin |
+| G3 structure without unit sources (`test_f8_v2_route.py`) | 064e7543d89c04b7cc692234582e806474d2a0634ac522875b54c093c009b181 | 46111eace8ad5672bf75cce04e3b8339d94a7dff2c24393e0309a8797aa5f7be | 740fca01: new pin, and with the `compiler` and `data_lock` rows at their old values the document is 064e7543 exactly; the unit rows move by their sides' `method_set_sha256` |
+| message catalogue `sha256` (by L40, SL19b-2) | f50466825ee58e8e2cb1e791420ac9b9a251f33a0a9932bfa0d4e069b41af136 | b65f624d038654e2bc290bbc803cd7d9a894bb06bc904f0661854b9eb70ca1e3 | cd428d0c: `t07_schema_fixtures.py --write`, two fixtures, that member only |
+
+Unchanged: G17 `artifact_r0_sha256` 35f4b790... and `state_sha256` [b77e8241...]; `registry/builtin/tables.sha256` (the
+tables list paths, not hashes); F0 9/9 (M9's 42 files exclude `resources.py`); the served digests (surface suites
+pass); the X05 lock; the message catalogue apart from L40. New pins: T08.A32 `ATTRIBUTED_DATA` entry for the record,
+SHA-256 2950a28ed5f1fcf87d27677f63f0a8734de1e0f7bd07d252f1ece5227bae5db7, with controls (`PRE_SL19B_NOTICE_BYTES`
+9207, changed bytes); T08 W4's packaged-file count 16 -> 17. The rights entry (`rights-register.json`, `legacy.s05`:
+permitted, attribution) allows the wheel; NOTICE gains an appended block naming the path with IAPWS's three strings.
+
+**Gate numbers (SMM-TR09, at 23c5dbff).** Battery (`tests/test_f8_*.py`, `tests/f4/`, `tests/f5/`, `tests/f6/`,
+`test_t07_*`, `test_t08_*`, `test_m07a_*`, `test_t05b_literal`, `test_sl19_slice_e2e`, `test_x05_*`, `test_s05_*`,
+`test_f1_*`, `test_f2_*`, `test_f3_*`, `test_x04_shell_and_docs`, `test_msg_coverage`, `test_v03_*`,
+`test_s07_registration`, `test_m01_records`, `test_st_*`): 3 failed, 5771 passed, 57 skipped (log
+`~/.cache/line07/sl19b-battery.log`). Two were registrations this WO owed (740fca01, cd428d0c; the two files then
+pass); the third, `test_v03_semantic_roles.py::test_a31_a_no_source_file_names_the_role`, fails identically at the
+base 3d4ff4b8 (measured in a detached scratch worktree; outside this WO's acceptance list and its files). F0 PASS 9/9
+(S-7). `registry_builtin --check` clean; `msg_catalogue check` PASS; `t08_support_matrix --check` 0 problems; ruff
+check and format clean over src, tests, scripts; mypy `src/openflowsheet/application` clean.
+
+**DECISIONs (each reversible by reverting its commit or the one entry named)**
+
+- **SL19b-1 (not taken):** `inspect` already read v2 bundles with the v2 reader (review F8 M2); only the trace
+  section lacked a guard for `solve-events.json`, which a v2-compiled bundle does not write. Per the brief's fallback
+  that guard is the fix (e219bbf5): the section prints "not recorded", the exit status stays the integrity verdict, v1
+  output unchanged. The CLI `inspect` is not an audited operation.
+- **SL19b-2:** L40 (`support_envelope.yaml`) names the record (23c5dbff), since "and nothing else" would be false
+  (R-617 rejected leaving L40 false); `limitations.yaml` re-synced, `docs/support-matrix.md` re-emitted.
+- **SL19b-3:** the record is T08.A32 *attributed* data (R-617's rule, as Wilson's `s10/records.yaml`), not
+  `SHIPPED_DATA` (m01's class): its rights carry IAPWS's condition. Alternative: `SHIPPED_DATA`.
+- **SL19b-4 (for the reviewer):** S05.A26 (a) (S05 spec §16.2) said nothing else below `benchmarks/s05` is an entry;
+  the test now asserts the exact other entry list `["benchmarks/s05/components.yaml"]`. Not a relaxation (an exact
+  set, one file entry, no directory entry), but it amends a registered spec assertion from the build lane.
+- **SL19b-5:** F-2 drops "no rerun was supplied" only where another reason remains (a decision whose only reason is
+  that one keeps it, as v1's `_inspected(directory)` does).
+
+**0.6.0 wheel.** Built at main 012563de (`pip wheel --no-deps` of a `git archive`; `resources.py`, the legacy importer
+and `revision_flowsheet.py` byte-equal to v0.6.0, pyproject differs in the version line only): it carries only
+`iapws95_coefficients.json` under `_data/benchmarks/s05`, yet TH-C1 (IAPWS-95, v1 route) from the installed wheel,
+outside the tree, commits and solves `completed`, `CONVERGED`. The v1 route does not read the record file, so 0.6.0
+does not have the defect; nothing changed on main.
+
+**SL19-5 (measured; no code).** None of the three ADRs says whether a project-registered record must validate on the
+public route. ADR 0067 D4 (`docs/adr/0067-F8-identity-replay-evidence.md:90-97`) rules embedding versus referencing
+of a record the lock names, by rights; it presumes such records reach a bundle and is silent on validation. ADR 0060
+D5 (`docs/adr/0060-F1-extension-registry.md:212`): admission checks no component coverage or anything a revision
+supplies. ADR 0062 D12 (`docs/adr/0062-F2-material-model.md:276-283`) is the lowering criterion: a non-legacy
+component set is refused `construct_unavailable(component:<id>, F4)` on the lowered path, which FB-04 does not take.
+The legacy-only `revision_context` is the build decision F2 WO6b-4 (`docs/F2_DECISIONS.md:589-594`), whose recorded
+alternative is "components from the project's F3 record store (F4's)"; ADR 0061 D8
+(`docs/adr/0061-F3-component-data.md:273-280`) reads records through `[project store, legacy store]`, data locks
+included. So the question is open, deferred by WO6b-4 to F4; a design-lane call.
+
+## FR1 (LINE07-F6F8-FR1; the SL-20 must-fixes; base 0d16b5c0)
+
+- **F-1:** ruling 1's line pasted into ADR 0065 D15 verbatim (its conditional `model_version` clause included, as
+  written); A31 (a) restated in `tests/test_v03_semantic_roles.py` as five AST tests (sites, lowering, admission,
+  binding, declaring files) plus a read-form control; (c) runs FB-04 twice. Measured: R0 35f4b790... and both
+  `state_sha256` b77e8241... equal with every role `other`; `model_version` differs (F-6, FR2). 32 passed.
+- **F-2:** `_unbuilt` refuses `phase_assertion:<c>` (F5), `references:<instance>` (F6), `section:<namespace>` (F6),
+  the lowering's own foundations (the review: "the lowering's own code ... the same way"). A `references` or
+  `phase_assertion` member is refused on presence, as the lowering does.
+- **DECISION F8-FR1-1:** the parity test (every kind `lower._unclassified`/`_structure` refuses is refused by `admit`
+  or listed as honoured) found a fourth gap the review did not name: a reaction set whose kinetics is not an
+  `expression` (or has none) was `compiled` and ignored (measured on FB-04 + `power_law`: `compiled`, no refusal).
+  `_unbuilt` refuses it `construct_unavailable(reaction_set:<id>, F6)` (the lowering's code); an `expression` set
+  keeps its one refusal `expression:<id>, F6-WO3`, so S-8's registered strings do not move. Alternative: refuse
+  every reaction set `reaction_set:<id>` besides `expression:<id>` (moves S-8's expression variant). Reversible by
+  reverting this commit (the parity test then fails on `reaction_set`, by design). Honoured (the test's `HONOURED`):
+  `thermal_coordinate`, `semantic_role`, `definition`, `target` (a `{variable}` target). `probe` and `parameter`
+  endpoints exist only on signal connections (schema), refused `signal:<c>, F6-WO7`.
+- **F-3 STOPPED (not committed).** The minimal fix (`bounds_and_domain.<unit>.efficiency` in `unit_checks`, v1's
+  `outside`, tolerance 0) works: `eta` 1.5 gives value -0.5, 0.0 gives 1.0, both `FAILED`; FB-04 stays `VERIFIED`
+  with 39 checks (36 pass, one more). No std byte and no state moves (`solution-state.json` 93721a5d...). But the
+  certificate is inside R0, so FB-04's `artifact_r0_sha256` moves 35f4b790... -> 71b6cdde1c519bce4bdf70bf292496e4
+  cb5dbe6565dd39a165aa4df8e4a7e7a7, which the brief lists as a stop. The move decomposes exactly: the new
+  certificate with that one row removed equals the old certificate member for member. Needs: the caller's
+  acceptance of the R0 move (re-pin `FB04_R0_BASE` with this decomposition registered), or another placement.
+- **DECISION F8-FR1-2 (F-4 (a)):** `_refused_typed` maps `DomainError` to `RunUnsupportedError` whose code is the
+  message after the `<instance>#<point>: ` prefix, the provider's own text, which the catalogue parses with all
+  params (`out_of_domain: temperature 200.0 K outside [273.16, 1273.15] K`); `detail.point` = `feed#feed`. A
+  message without that prefix is the code whole. Alternative: `out_of_domain(<point>)`, which the parser reads with
+  no params (measured). No bundle is written (a refusal before the solve).
+- **DECISION F8-FR1-3 (F-4 (b)):** an unopened point (signature `None`) is absent from `state_points`, the review's
+  first option; the turbine at `p_spec = 1 Pa` now ends `completed`, `EVALUATION_ERROR`, `FAILED`, with its bundle.
+  Alternative: refuse typed. FB-04's R0, certificate and state are unchanged (measured equal).
+- **F-8:** `tests/test_f8_fr1.py` pins the guard to the turbine's raise (AST of `Turbine.contribute`); measured with
+  the guard removed: `ValueError: turbine: std.turbine carries one amount in the slice`, test fails. Carry registered
+  in `docs/F5_DECISIONS.md` (appended section, with S2-4's `mole[<component>]`).
+- **SL18c-2 (ruling 6, :880):** `_builder`'s `KeyError`/`ValueError` branch raises `AssertionError` (an explicit
+  raise, not `assert`, so it holds under `-O`, F-9's point); `factory_unavailable` keeps
+  `construct_unavailable(v2_unit:<model>, F6-WO5)`.
+- **Texts (one docs commit):** ruling 3's A26 (a) row and the rationale line's "each further file needs a ship
+  decision" into `docs/derivations/S05-IAPWS95-spec.md` §16.2; ruling 2's S-6 erratum into
+  `docs/derivations/LINE07-slice.md` §5 S-6. F-15: L40's tail (`benchmarks/t08/support_envelope.yaml`) now names
+  the vetted real records (M01's five, L01's nine, Wilson's three) and the provider-identity records (IAPWS-95
+  water, CoolProp), as T08.A32 enforces; re-synced through `msg_catalogue.py sync-limitations` (`limitations.yaml`),
+  `t08_support_matrix.py --emit` (`docs/support-matrix.md`) and `t07_schema_fixtures.py --write` (the two
+  `message_entry` fixtures, the catalogue `sha256` member only). Message catalogue `sha256` b65f624d038654e2bc290bbc
+  803cd7d9a894bb06bc904f0661854b9eb70ca1e3 -> 9fa7d4dd87b7faa354c8cb67935cd1183d03a7c7b05269e9e1eafba6b9b373e7 (L40
+  only; no other pin, grep). `msg_catalogue.py check` PASS (479 entries), `t08_support_matrix.py --check` 0 problems.
+
+## FR2 (LINE07-F6F8-FR2; the v2 identity moves F-3 and F-6, and F-7; base bc9cb3f8)
+
+- **F-3 (item 1; LINE07_DECISIONS 2026-11-30 accepts the R0 move).** FR1's patch applied unchanged: the v2
+  certificate's `unit_checks` carry `bounds_and_domain.<unit>.efficiency` (v1's `outside`, tolerance 0). FB-04:
+  `artifact_r0_sha256` 35f4b790bf8f52dcf8773321c97e5af782286a9318d9087a21accac80fc52132 ->
+  71b6cdde1c519bce4bdf70bf292496e4cb5dbe6565dd39a165aa4df8e4a7e7a7; decomposed: R0 recomputed from the bundle's
+  written artifacts with that one certificate row removed is 35f4b790 bitwise. The manifest's `structural_sha256`
+  holds R0, so it moves with it: 17496c93b92eda2ed30069d89cf72c9327c6cc00d99f4d547f7b7e01eea64a2d ->
+  1fca5b220182735c0c9a2fa2df7b8832ccf26bebd1d277d2fdcb5f239f96d846; decomposed: the structural document with R0 at
+  35f4b790 hashes to 17496c93. Pinned in `tests/test_f8_v2_route.py` (`FB04_R0_FR2`,
+  `test_fr2_f3_r0_moves_only_by_the_efficiency_row`). `model_version`, `state_sha256` b77e8241...,
+  `solution-state.json` 93721a5d... and the unknowns (`FB04_X_BASE`) unchanged. `eta` 1.5 and 0.0 through public
+  `solve`: `completed`, `FAILED`, the row `fail` with value -0.5 and 1.0 (`tests/test_f8_fr2.py`). Old code: the
+  three new tests and the G3 pin fail (4 failed, measured by reverting `v2_certificate.py`).
+- **F-6 (item 2; LINE07_DECISIONS 2026-11-30 adopts it).** ADR 0065 D3 gains the line "Amended (SL-20 F-6): ...";
+  `structure_v2.configuration_document` keeps of an instance, a connection and a `sections` entry only the members
+  that select rows or ids. FB-04 (three roles; no notes, descriptions or sections): `configuration_sha256`
+  31a6aa2ba65f2c697762b077ff9d15e2cfb3f5635919990b9a2eb1a11a6da3d3 -> 4dc08514026c0dc62642bf590f63e4ddf32dc6b6e8fc33c3
+  af1270dd600a5a32 (label `FSR2-31a6aa2ba65f` -> `FSR2-4dc08514026c`). `compile/structure_v2.py` is in
+  `COMPILER_MODULES`, so its edit also moves the `compiler` row (the self-hash, as SL-19b's `resources.py` did):
+  f55364df9230272022afd74d5d62f3545ac719e1f9432ccb8ad956ca108ae36e -> 1aab274f49c7e4e2f4123eea13e95cf98f4545d212b9
+  1d8ef167fdfb3bc5ba58. Decomposed: with the dropped members restored the configuration document hashes to 31a6aa2b
+  bitwise; with that row and the compiler row at f55364df the structure document gives SL-19b's `model_version`
+  ...@1704b7a8 exactly; with that `model_version` the manifest's structural document hashes to item 1's 1fca5b22.
+  Pinned in `tests/test_f8_v2_route.py` (`FB04_ROWS_BEFORE_FR2`, `test_fr2_f6_model_version_moves_only_by_the_
+  descriptive_members`; the G3 structure pin undoes both rows first). R0, `state_sha256`, the unknowns and
+  `solution-state.json` unchanged. A31 (c) now asserts `model_version` equal with every role `other` (ruling 1 (c)).
+  Old code: the six "stays" cases, the registration test, A31 (c) and the schema guard fail (measured by reverting
+  `structure_v2.py`; the "moves" cases pass on both, as they must).
+- **DECISION F8-FR2-1 (how F-6 is written).** The first form named the dropped members; it failed V03.A31 (a) as
+  restated (ruling 1: no file under `compile/` contains the text `semantic_role`, docstrings included). So the rule
+  lists what stays (`_INSTANCE_MEMBERS`, `_CONNECTION_MEMBERS`, `_SECTION_MEMBERS`), which on every schema-valid
+  document (the schema's objects are closed) is the same function; `tests/test_f8_fr2.py` holds each list equal to
+  the schema's member set minus the descriptive ones, so a new schema member fails until it is classed (the safety a
+  drop-list had by default). Alternative: name the members and add `compile/structure_v2.py` to A31 (a)'s site list
+  (a design-lane restatement). Reversible by reverting the item-2 commit's `structure_v2.py` hunk and that test.
+- **F-7 (item 3; LINE07_DECISIONS 2026-11-30 adopts it).** `policies.V2_COMPILED_UNAPPLIED` (`derivative_path`,
+  `initializer_chain`, `linear_solver`, `max_property_calls`, `recycle`) and `unapplied_on_route`; `route_admits`
+  on `v2_compiled` is now the two necessary conditions and no such member differing from `F6_COMPILED_V1`'s
+  (compared as the policy documents write them). Admission step 4's refusal adds `detail.members` when they are the
+  reason. Tests (`tests/test_f8_fr2.py`): per member, `route_admits` false on `v2_compiled` and true on the three v1
+  routes, `resolve_policies` refuses naming it, the public `solve` refuses with 0 jobs; a policy equal in the five
+  is admitted (pure: resolved to itself; public: a job, ending at the run's own `missing` refusal, F8-1-2's). A
+  differing `linear_solver` never registers (`solve_policy_invalid`, ADR 0004 D1), so its public case is that
+  refusal. G6's 24-cell table (`test_f8_route_policy.py` d1) unchanged and passing. Old behaviour (route_admits
+  without the member clause): 14 of the 19 F-7 tests fail; the 5 that pass assert admission or no member.
+- **DECISION F8-FR2-2 (F-7's detail).** `unapplied_on_route` is `()` for a policy that lacks contract v3 or an
+  `energy_check`: such a policy is refused for those, and its refusal's detail stays `{policy_id, solve_path}` as
+  before (measured: without this, `T08-warm-v1` on `v2_compiled` gained `members: [initializer_chain]` and
+  `test_e3_g9_*[T08-warm-v1]` failed). Alternative: name the differing members on every `v2_compiled` refusal
+  (moves that registered detail). Reversible by dropping the `_v2_conditions` guard in `unapplied_on_route`.
+
+**G17 after FR2** (FB-04 direct `run_v2_compiled_session`, run_id `g17`, at e9413ae9; item 3 moved nothing):
+`model_version` FSR2-4dc08514026c@af8e16b7b571be4342502779116eda41da2e9987d1fb7e6895333afb0f738390;
+`structural_sha256` 44c3dc5fd1aacc43b4667ef09b10d750b154cf84bb66ed37362370dd422afb79;
+`artifact_r0_sha256` 71b6cdde1c519bce4bdf70bf292496e4cb5dbe6565dd39a165aa4df8e4a7e7a7;
+`state_sha256` [b77e8241d5f9713b58f222a6a005d53480f5d139c1e7a50709b35e35d2a8594c] (unchanged); `solution-state.json`
+93721a5d... and every unknown (`FB04_X_BASE`, `float.hex`) unchanged. Chain: structural 17496c93 (SL-19b) -> 1fca5b22
+(item 1, by R0) -> 44c3dc5f (item 2, by `model_version`), each step exactly decomposed in `tests/test_f8_v2_route.py`.
+
+**FR2 gate numbers (SMM-TR09, thread pins).** `run.sh fr2-e2e python scripts/slice_e2e.py`: `SUMMARY slice_e2e PASS
+8/8`. F0 PASS 9/9 (M1 50/50 ... M9 42/42). FR1 brief's test set: 4566 passed, 56 skipped, 0 failed (log
+`~/.cache/line07/fr2-battery.log`); the surface suites in it pass, so no served digest moved. ruff check and format
+clean (repo); mypy `src/openflowsheet` clean (426 files); `msg_catalogue.py check` PASS (479 entries).
+
+## CI1 (LINE07-CI1; CI run 47153197880 at 42b3173c red on every leg; base 42b3173c)
+
+Group A reproduced locally: the same 26 failures in 7 files (`~/.cache/line07/ci1/groupA-0.log`).
+
+- **DECISION CI1-1 (item 2, layers).** `methods` (F4), `phase` (F5), `units_v2` and `std` (F6) join
+  `test_package_imports.LAYERS` as `material` and `revision_v2` did (c29a0b40, 7709d60d), each `__init__` docstring
+  gaining "This layer was introduced by package F<n> (ADR ...)". None of the four `__init__.py` is in a hashed module
+  set (`COMPILER_MODULES`, the built-in descriptors' implementation sets). `.codehealth/config.toml`'s `repo-layers`
+  order is not extended: the measured import graph is not a layering (`material` <-> `methods`, `material` <->
+  `phase`, `registry` <-> `methods`/`units_v2`, `units_v2` -> `application`), so a placement there is a design-lane
+  question for the codehealth ratchet, and that job is informational (LINE06 rule 2026-11-27). Reversible by adding
+  the four entries in one commit.
+- **DECISION CI1-2 (item 4, wheel inventory).** The new package-data file is `benchmarks/s05/components.yaml`, the
+  IAPWS-95 water record SL-19b packaged (a65e109b). `tests/test_rel_wheel_f1_f3.py` now describes the branch as it
+  is: package data m01, s05, s10 (N_pkg 10 = 5 + 1 + 4; N stays 149), and control (e) lists 5 records (s05's water
+  and s10's four). The file stays in the wheel. Shipping it is item F-5 on the coming merge card, the user's call:
+  **F-5's sign-off gates the merge of wp/F8**; if F-5 is refused, a65e109b and this test edit revert together.
+- **DECISION CI1-3 (item 5, WHEEL-F2; isolated in its own commit).** One cause for the 18 cases: D-S5's dispatch
+  (DECISION F8-SL18b-1, registered; ADR 0065 "v1's target") drops the lowering's `construct_unavailable` list and
+  refuses a non-lowering revision with F2's errors plus the compiler's. (i) N (the h_mass twin) no longer lowers into
+  `thermal_coordinate:h_mass, F6`: `check_admission(N)` raises `revision_unsupported`, `unbound`
+  `unsupported(construct_unavailable(specification_target:legacy, F6-WO6))` (measured in the checkout; main 9da5df80
+  still gives the h_mass string), so the `refusal` clause failed on every pair and every `_passing` case with it. (ii)
+  Control (b)'s GP-C1 v2 SCHEMA-01 is `component_unknown(CH3OH); construct_unavailable(specification_target:legacy,
+  F6-WO6)` (main: `construct_unavailable(component:CH3OH, F4)`); `component_unknown` is an incomplete catalogue entry,
+  so the rendered message no longer names CH3OH. The code follows the registered decision (the same decision re-based
+  `tests/test_f2_amendment9.py`'s H2O row identically), so the expectations follow it: `F2_REFUSAL` is the new string;
+  `_committed_run` records the report's `FAIL` checks with a raised `ApplicationError` (`failing_checks`, additive,
+  WV-3 only) and control (b) asserts `SCHEMA-01: component_unknown(CH3OH)` in it (the cause stays asserted, not
+  relaxed); control (d) alters `F6-WO6` to `F6-WO7`. For the design lane: REL060-line-0.6 WV-5 and WV-6 (b) name the
+  old strings; N's refusal is now the v1-target one and will change again when F6-WO6 lands. Reversible by reverting
+  this commit.
+- **Group B (no decision; cause).** macOS, Windows and `default-install` fail the three `TH-C2`/`coolprop-heos-v1`
+  cases with the same text on each (`assert isinstance(route, Route), name` -> `TH-C2`; `assert (0 >= 1)`, no `ok`
+  result): CoolProp is absent there (`ci.yml` installs `requirements-coolprop.lock` only `if runner.os == 'Linux'`
+  and unsets `OPENFLOWSHEET_REQUIRE_COOLPROP` off Linux; `default-install` has no extras). Not a bit difference
+  between platforms. The cases now call S07's `require_coolprop()` (skip when absent, fail under the flag, so the
+  Linux legs still must run them). Measured locally with CoolProp hidden: 3 skipped; hidden and the flag set: 3
+  failed; present: 3 passed.
+- **Local gate find (not in CI).** The first full gate at 7204ed7c: 1 failed, 22906 passed, 107 skipped
+  (`test_sl19b_f2_a_bundle_whose_record_is_unavailable_is_inspected_with_that_reason_alone`): its `reproduce` ran
+  outside `gate.pinned_threads()`, so without CI's job-level thread variables a second reason `thread pins differ`
+  joined `data_unavailable(...)`. The replay now runs pinned as the file's other runs do; it passes with the
+  variables unset and set.

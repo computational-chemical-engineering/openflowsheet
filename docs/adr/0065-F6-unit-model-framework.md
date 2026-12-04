@@ -1,6 +1,8 @@
 # ADR 0065 — F6: unit-model framework v2 (`UnitModel` v2, `ModelManifest` v2, `std.*`, expressions, legacy retirement)
 
-**Status:** **Proposed, 2026-11-05.** Design wave W1, pass P3 (ADR 0057, R-928). Takes effect when Accepted after the W1
+**Status:** **Accepted, 2026-12-03** (the user, Decision Desk `ofs-line07-slice-adr-accept`, choice A, signed
+2026-12-03T16:21:25Z: accepted as amended after the 0.7 slice exit SX (8/8 at wp/F8 0b70bfd2), the card's items 1 to 6
+at wp/F8 9f74219c). Proposed 2026-11-05. Design wave W1, pass P3 (ADR 0057, R-928). Takes effect when Accepted after the W1
 P3 reviewer pass over ADRs 0065–0067; built in 0.6 on `wp/F6`. The core (D19) freezes at the end of W1; the template,
 method-set and phase-assertion slots and the expression *uses* stay `preview` to the end of 0.6 (R-929).
 **Author:** design lane (`architect`). **Brief:** `docs/roadmap/brief-architect-W1-P3.md`.
@@ -26,7 +28,15 @@ Q4.A16, and Q4.R9 as amended.
 - ADR 0050 D3: a new family is written against `MaterialModel` only (D16); legacy families keep D3.
 - ADR 0054: `semantic_role` becomes a registered vocabulary (D15); the v1 schema enum is unchanged.
 - ADR 0019 D1 as **Amendment 10**: `check_admission` gains a per-side form; `list_capabilities` returns v2 unit port and
-  parameter schemas from the manifest (D5, D2). No new operation.
+  parameter schemas from the manifest (D5, D2). No new operation. **Part 2** (edit before acceptance, LINE07-SL-18-R
+  ruling 1): `run-result.solve_path`, `job_records.SolvePath` and `orchestrator.policies.SolvePath` gain `v2_compiled`,
+  appended last: the route of a revision the v2 compiler admits (LINE07-slice D-S5's outcome `compiled`), chosen for a
+  solve by `select_solve_route` before `select_route`. Its registered policy is `F6-compiled-v1`, offered by name
+  (`"default"` resolves to it). A policy without `F5-phase-contract-v3` and an `energy_check` is refused on it, and
+  `F6-compiled-v1` on a v1 route, as `policy_unsupported_on_route`. `solve-path.json`'s values are unchanged: a
+  v2-compiled bundle has none, and its `bundle_format` is its route. ADR 0020 D4 (R2.1, R2.3) is amended by pointer
+  (the route and its registered policy). Not unchanged: the served MCP tool list and the R4-G3 responses that carry the
+  enum or the offered policies, each registered by F8-SL-18d (with the addition removed, equal to its prior pin).
 
 ---
 
@@ -156,6 +166,11 @@ and every structure-compatibility rule keyed on `model_version` (warm starts, sp
 revision's structural half comes back as the `configuration` source (W1 P3 review M1): the declarations alone do not
 see a specification's target kind or quantity, a stoichiometric coefficient, `phase_order_keys`, or the probe and sink
 wiring of energy and signal connections.
+
+Amended (SL-20 F-6): the `configuration` source also drops each instance's and connection's `semantic_role`, `notes`
+and `description`, and each `sections` entry's `body` (its namespace and `schema` stay): by ADR 0054 D2's
+descriptiveness rule no solver or verifier code reads them, so they select no row or id and leave `model_version`
+unmoved (LINE07 DECISION 2026-11-30; FB-04's move registered in `docs/F8_DECISIONS.md` FR2).
 
 ### D4. Unit-owned variable and parameter ids (ADR 0062 D7 field table, appended; core)
 
@@ -358,6 +373,16 @@ null, sizing_quantities: [{name, quantity_kind}]}`; F6 seeds one class per `std.
 `valve.control`, `pump.centrifugal`, `compressor.centrifugal`, `turbine.expander`, `mixer.junction`, `splitter.tee`)
 and leaves the taxonomy's growth to X12. Identity follows use (note §2.4.10).
 
+V03.A31 is restated (SL-20): (a) under `src/openflowsheet/` the text `semantic_role` occurs only in
+`revision_v2/lower.py` inside `_unclassified` (F2-R1); in `units_v2/admission.py`, whose one read of an instance's role
+is `role_refusal`'s test `role == OTHER_ROLE or role in manifest["semantic_roles"]`, returning
+`semantic_role_mismatch(<instance>)` or `None`; in `units_v2/binding.py`, one call of `role_refusal` in `admit`; and as
+a declared name never read from an instance (the manifest member `semantic_roles` in `units_v2/manifest.py` and
+`std/*.py`, the F1 kind in `registry/descriptor.py` and `units_v2/manifest.py`). No file under `compile/`, `numerics/`,
+`phase/`, `material/`, `orchestrator/`, `verify/` or `run/` contains it. (b) unchanged. (c) FB-04 with every role set
+to `other`: `v2_admission` is `compiled`, and the run's `artifact_r0_sha256` and every `state_sha256` equal the
+original's (and `model_version` once F-6 is decided that way). (Ruling 1, `docs/reviews/F6F8-slice-review.md`.)
+
 ### D16. The `std.*` seed, its equations, and the coverage matrix
 
 **Seed** (`src/openflowsheet/std/`): `std.feed`, `std.sink`, `std.mixer`, `std.splitter`, `std.heater`, `std.valve`,
@@ -531,6 +556,8 @@ structure v2 applies only to problems no released artifact contains.
 `stream_point_refused`, `dynamic_variant_ambiguous` (reserved for TX); check ids `heat_direction`, `stream_point`.
 
 ## Work orders (`wp/F6`, 0.6; WO1–WO3 may start once F1-WO2 and F2-WO3 are on `main`; WO4 on needs F4-WO4 and F5's contract)
+
+(Line note, 2026-11-29, LINE07 slice, the user's adoption of the Codex review row 1, `docs/LINE07_DECISIONS.md`.) WO4 is built as **S1** (`units_v2/{binding,compile,points,forms}.py`, `compile/structure_v2.py`, the `zero_flow_form` coordinate with `present` refused; E-F6-17, E-F6-8), **S3** (with WO5: the v2-compiled run route, its certificate, the `stream_point` check; E-F6-16, E-F6-22) and **W4b** (swaps, labels, routing, reactivation, the sheet method, `phase_routing`; E-F6-9, E-F6-10 (b to d, f, g)). WO5 as **S2** (`std.feed`, `std.sink`, `std.turbine` on `h_mass`; the `composed.iapws95-v1` bases entry) and **W5b** (the rest of the seed and the T-form variants; E-F6-4, -7, -9, -10 (e), -13; F6S.A1 to A9, A11). S1 needs F4-WO4a and F5-S2a, not all of F4-WO4 and F5-WO3.
 
 | # | WO | Content and files | Acceptance | Identity | Lane |
 | --- | --- | --- | --- | --- | --- |

@@ -56,7 +56,7 @@ cursor=None, limit=50) -> Projection` reads `revision.json`, `solution-state.jso
 
 The default `depth` is `MAX_DEPTH` (12), because the document is 10 deep and depth 4 would elide every substream. This
 is the only view operation whose default is not 4. Refusals use existing codes: `not_found` (including MSG's
-member detail), `not_ready`, `unsupported` (`basis_unavailable(<id>)`) and `internal_error` (an inconsistent bundle).
+member detail), `not_ready`, `unsupported` (`basis_unavailable(<id>)`) and `internal_error` (an inconsistent bundle). (Line note, 2026-11-30, LINE07-SL-18-R2 §12.4; shown on the merge card.) A bundle whose manifest has `bundle_format` (a v2 bundle, ADR 0067) is refused `unsupported` with `construct_unavailable(stream_table:<bundle_format>, unassigned)`, detail `{job_id, construct, foundation, bundle_format}`, before any member is read. D1's 0.3.0 clause and every v1 path are unchanged; the v2 stream table is a later amendment.
 
 **D3. The phase rule `st-phase-rule-v1`** (note §4.2), per stream, first match wins:
 - **R0** dormant (`StreamState.is_dormant`): no phases; extensive values `+0.0`; T and intensives null with `zero_flow`

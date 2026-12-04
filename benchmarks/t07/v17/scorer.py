@@ -126,6 +126,7 @@ REPO_ROOT: Final = Path(__file__).resolve().parents[3]
 REFERENCE_PATH: Final = REPO_ROOT / "docs" / "derivations" / "scripts" / "t07_reference.json"
 REFERENCE_C2_PATH: Final = REFERENCE_PATH.with_name("t07_reference_c2.json")
 REFERENCE_C3_PATH: Final = REFERENCE_PATH.with_name("t07_reference_c3.json")
+REFERENCE_F8_PATH: Final = REFERENCE_PATH.with_name("t07_reference_f8.json")
 #: Amendment R6.7/R6.9 (SC-13): each registered campaign is scored against its own registration.
 #: A run of any other campaign (a canary, a synthetic run) reads `v17-c1`'s by default.
 CAMPAIGN_REFERENCES: Final[Mapping[str, Path]] = {
@@ -133,11 +134,12 @@ CAMPAIGN_REFERENCES: Final[Mapping[str, Path]] = {
     "v17-c2": REFERENCE_C2_PATH,
     "v17-c3": REFERENCE_C3_PATH,
 }
-#: Amendments T08-1 and RRC-1, V17-c3 §10 WO-4: the reference runs of the carried surface
-#: (G16-b) are scored against `t07_reference_c3.json` from V17-c3 on (`t07_reference_t08.json`
-#: from T08 to RRC, `t07_reference_rrc.json` from RRC to V17-c3, both frozen). A named entry
-#: beside the campaigns': the default for an unnamed campaign is unchanged.
-CARRIED_SURFACE_REFERENCE_PATH: Final = REFERENCE_C3_PATH
+#: Amendments T08-1, RRC-1 and F8-1, V17-c3 §10 WO-4: the reference runs of the carried surface
+#: (G16-b) are scored against `t07_reference_f8.json` from F8-1 on (`t07_reference_t08.json`
+#: from T08 to RRC, `t07_reference_rrc.json` from RRC to V17-c3, `t07_reference_c3.json` from
+#: V17-c3 to F8-1, all frozen). A named entry beside the campaigns': the default for an unnamed
+#: campaign is unchanged, and `v17-c3` keeps c3's document.
+CARRIED_SURFACE_REFERENCE_PATH: Final = REFERENCE_F8_PATH
 
 RUN_FILE: Final = "run.json"
 TRANSCRIPT_FILE: Final = "transcript.jsonl"

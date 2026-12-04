@@ -341,3 +341,16 @@ the surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test
   `tests/test_s19_w5_gate.py`, `tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`:
   2665 passed, 28 skipped, 0 failed (31 min); ruff (1424 files), ruff format --check, mypy (470 files) clean. No
   served-digest move, no legacy byte changed.
+
+## Carry for F5-WO2 from the F6/F8 slice review (SL-20 F-8 and ruling 6; registered by LINE07-F6F8-FR1, 2026-11-30)
+
+- **Coupling (F-8).** `application/v2_compiled_run.py` `_topology` refuses a layout carrying more than one amount as
+  `construct_unavailable(flash:multicomponent, F5-WO2)` (DECISION F8-SL18e-7). That code is true by §12.1 only if
+  `std/machines.py` `Turbine.contribute`'s `ValueError` on `len(into.amounts) != 1` (F6 decision S2-4) is lifted in
+  the same work order as the guard. F5-WO2 lifts both together or neither; lifting the guard alone turns the typed
+  refusal into `internal_error`. Pinned by `tests/test_f8_fr1.py::test_f8_the_c_gt_1_guard_stays_while_the_turbine_refuses_more_amounts`
+  (fails if the guard goes while the turbine still raises; its first assertion fails once the turbine builds C > 1,
+  telling F5-WO2 to replace it).
+- **Row id (ruling 6, S2-4).** In the same work order, and before 0.7.0 so that released v2 identity never moves for
+  it, `std.turbine`'s amount row takes D4's index rendering, `mole[<component>]`, for C = 1 too (today `mole`). This
+  moves FB-04's `structural_sha256` and `model_version` once; register the move then.

@@ -37,7 +37,7 @@ from openflowsheet.application.job_requests import JobRequest, ReproduceBody, So
 from openflowsheet.application.jobs.artifact_rows import bundle_rows, record_rows
 from openflowsheet.application.jobs.model import JOB_STATUSES, TERMINAL_STATUSES, JobStatus
 from openflowsheet.application.policy_types import CapabilityReference, ReplayPolicy
-from openflowsheet.application.revision_run import Route, select_route
+from openflowsheet.application.revision_run import Route, select_solve_route
 from openflowsheet.application.revision_service import RevisionService, encode_cursor
 from openflowsheet.application.revisions import Revision
 from openflowsheet.application.service_core import ServiceCore
@@ -465,7 +465,7 @@ class JobService:
     def _resolution(self, revision: Revision, body: SolveBody) -> dict[str, Any]:
         from openflowsheet.run.manifest import policy_sha256
 
-        route = select_route(revision.as_document(), surrogates=self._core.surrogates())
+        route = select_solve_route(revision.as_document(), surrogates=self._core.surrogates())
         project = self._policies.project_policies("get_job_result", body.policy_id)
         resolved = resolve_policies(route, body, project) if isinstance(route, Route) else None
         if not isinstance(route, Route) or not isinstance(resolved, tuple):

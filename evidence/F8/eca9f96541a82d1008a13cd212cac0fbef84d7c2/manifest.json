@@ -1,0 +1,225 @@
+{
+  "work_package": "F8",
+  "commit": "eca9f96541a82d1008a13cd212cac0fbef84d7c2",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "ADR 0067 (Proposed) exit tests of F8-WO4 (E-F8-7) and F8-WO6 (E-F8-2, E-F8-4, E-F8-6 on real v2-compiled runs) for the 0.7 slice (docs/derivations/LINE07-slice.md section 4, D-S5, D-S7; SL-12, SL-18b to SL-18e, SL-19, FR1, FR2), the slice exit S-1 to S-8 (scripts/slice_e2e.py) and T07 spec Amendment F8-1 (assertions F8-R1 to F8-R4, F8-S1 to F8-S6); work orders docs/briefs/LINE07-F8-*.md, LINE07-SL-*.md, LINE07-F6F8-FR*.md; build decisions docs/F8_DECISIONS.md",
+    "case_hash": "0132e6dc47d11bfec7a74da2e6580f45b86132973abd0032c66b5c4c872fc04b",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/slice_e2e.py (through .claude/skills/line07/run.sh): SUMMARY slice_e2e PASS 8/8 at eca9f965 (log /home/eajfpeters/.cache/line07/sl21-f8.log) and again at the head de413f29 (log /home/eajfpeters/.cache/line07/sl21d-e2e.log)",
+      "cwd": ".claude/worktrees/f8",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider, at eca9f965 (log /home/eajfpeters/.cache/line07/sl21-f8.log): tests/test_v03_semantic_roles.py 32 passed; tests/f6 183 passed; tests/test_f8_*.py 341 passed; tests/test_f1_*.py 295 passed; tests/test_t07_*.py 2350 passed, 28 skipped; tests/test_t08_*.py 557 passed, 24 skipped; tests/test_m07a_surface_chain.py 49 passed; tests/test_t05b_literal.py 13 passed; tests/test_v03_*.py 191 passed; tests/test_st_*.py 102 passed, 3 skipped; tests/test_sl19_slice_e2e.py 10 passed; tests/test_x06_*.py 95 passed, 1 deselected; tests/test_s05* 380 passed, 1 skipped",
+      "cwd": ".claude/worktrees/f8",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider on single files at the head de413f29 (log /home/eajfpeters/.cache/line07/sl21d-parts.log): tests/test_f8_run_evidence.py 14 passed; tests/test_f8_v2_public.py 78 passed; tests/test_f8_v2_route.py 19 passed; tests/test_t07_v17_reference.py 214 passed; tests/test_t07_v17_c3_harness.py 41 passed",
+      "cwd": ".claude/worktrees/f8",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check at eca9f965: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (log /home/eajfpeters/.cache/line07/sl21-f0-detail.log)",
+      "cwd": ".claude/worktrees/f8",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ruff check; ruff format --check; mypy src/openflowsheet; python scripts/msg_catalogue.py check, at eca9f965: ruff clean, 1477 files formatted, mypy clean 426 files, msg_catalogue PASS 479 entries (log /home/eajfpeters/.cache/line07/sl21-f8.log)",
+      "cwd": ".claude/worktrees/f8",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_evidence_manifests.py tests/test_m07a_harvest.py tests/test_t08_w2_support_envelope.py (with this manifest and its harvest rows present): 765 passed, 19 skipped in 31.72s (log /home/eajfpeters/.cache/line07/sl21d-man.log)",
+      "cwd": ".claude/worktrees/f8",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "F8.E-F8-7",
+      "description": "the evidence report run-evidence.json (ADR 0067 D6, Q9.A4 to A7): changing an extension's review status or attestation moves no structural or R0 value bitwise; mutating the report moves no R0 and no replay verdict (tests/test_f8_run_evidence.py, function level on the SHA-substituting double of the F4 hook, WO4-5)",
+      "result": "pass",
+      "value": "test_f8_run_evidence 14 passed; test_e_f8_7_review_status_or_attestation_moves_no_structural_or_r0_value and test_e_f8_7_a_mutated_report_moves_no_r0_and_no_replay_verdict pass; no served digest moved (docs/F8_DECISIONS.md F8-WO4 gate numbers)"
+    },
+    {
+      "id": "F8.E-F8-2",
+      "description": "a v2 bundle round-trips on a real v2-compiled run: manifest validates, data-lock and registry-snapshot hash to their manifest values, verify_bundle ok, tampering with a record fails the integrity check (tests/test_f8_v2_route.py; slice exit S-4)",
+      "result": "pass",
+      "value": "test_f8_v2_route 19 passed (test_e_f8_2_a_real_v2_run_writes_a_bundle_v2, test_e_f8_2_tampering_a_record_fails_the_integrity_check); S-4: bundle_format openflowsheet-bundle-v2, verify_bundle ok=True, data-lock and snapshot shas equal, extensions_used 6 rows == derived"
+    },
+    {
+      "id": "F8.E-F8-4",
+      "description": "the embedded clause with a v2-compiled rerun: the rerun reads served_stack while the local store lacks the record; a referenced record absent from the store gives inspected_archived_results NOT_RUN with data_unavailable(sha256 of the record) (tests/test_f8_v2_route.py, tests/test_f8_replay_v2.py; slice exit S-6)",
+      "result": "pass",
+      "value": "test_e_f8_4_embedded_the_rerun_reads_served_stack_without_the_local_record passes; S-6: record e656cf320467 under source user.s05 assessed unknown, referenced not embedded; without it inspected_archived_results NOT_RUN data_unavailable(e656cf32...); writing project exact_replay MATCH, certificate R0 equal to S-2's"
+    },
+    {
+      "id": "F8.E-F8-6",
+      "description": "the first clause of usage on a non-empty usage set: the rerun's usage is a subset of extensions_used (tests/test_f8_v2_route.py; slice exit S-4)",
+      "result": "pass",
+      "value": "test_e_f8_6_the_usage_set_is_non_empty_and_declared passes; S-4 rerun usage 5 rows (mat-v1, composed.iapws95-v1, std.feed, std.sink, std.turbine) == write usage, subset of extensions_used"
+    },
+    {
+      "id": "F8.WO6-reproduce",
+      "description": "the application's reproduce of a v2 bundle reruns through served_stack with the project's store and a RerunV2, replacing the interim refusal construct_unavailable(v2 bundle rerun, F8-WO6) (tests/test_f8_v2_route.py, tests/test_f8_v2_public.py)",
+      "result": "pass",
+      "value": "test_reproduce_reruns_a_v2_bundle_through_served_stack_and_matches passes; test_f8_v2_public 78 passed; S-5 exact_replay MATCH both directions (checkout to wheel, wheel to checkout), 0 differences, bitwise floats"
+    },
+    {
+      "id": "F8.S-1",
+      "description": "slice exit S-1: FB-04 admitted on main with composed.iapws95-v1 and mat-v1 over std.feed, std.turbine, std.sink (scripts/slice_e2e.py)",
+      "result": "pass",
+      "value": "outcome compiled, refusals 0; 1 revision, 1 change set"
+    },
+    {
+      "id": "F8.S-2",
+      "description": "slice exit S-2: the public solve completes on route v2_compiled under F6-compiled-v1, VERIFIED, against the registered FB-04 reference",
+      "result": "pass",
+      "value": "VERIFIED, 39 checks none failing; outlet beta |d| 4.06e-16, h |d| 2.17e-10 J/kg, T |d| 1.11e-13 K, W rel 7.05e-16 (W = -1091880.2976597717 W); energy -1.46e-11 <= tau_E 1.8135e-02"
+    },
+    {
+      "id": "F8.S-3",
+      "description": "slice exit S-3: SL-15's perturbed-start test (tests/f6/test_std_turbine.py -k g3_f)",
+      "result": "pass",
+      "value": "1 passed, 0 failed"
+    },
+    {
+      "id": "F8.S-4",
+      "description": "slice exit S-4: the v2 bundle's identity: lock, snapshot, extensions_used, usage",
+      "result": "pass",
+      "value": "as under F8.E-F8-2 and F8.E-F8-6; validation entries [] == entries_read []"
+    },
+    {
+      "id": "F8.S-5",
+      "description": "slice exit S-5: replay across the installed wheel and the checkout, both directions",
+      "result": "pass",
+      "value": "exact_replay MATCH both ways, 0 differences, bitwise floats, structural, R0 and state sha equal"
+    },
+    {
+      "id": "F8.S-6",
+      "description": "slice exit S-6: a record under a source assessed unknown is referenced not embedded; reproduce without it is inspected NOT_RUN data_unavailable; in the writing project exact_replay MATCH (driven by run_v2_compiled_session on the project's record stack, SL19-5)",
+      "result": "pass",
+      "value": "data_lock_sha256 differs between the projects, certificate R0 equal; the record's registration is not reachable through the public solve (limitation SL19-5)"
+    },
+    {
+      "id": "F8.S-7",
+      "description": "slice exit S-7: F0 and the E-F5-1, E-F8-1 and E-F8-10 tests",
+      "result": "pass",
+      "value": "F0 PASS 9/9; E-F5-1 1 passed; E-F8-1 3 passed; E-F8-10 3 passed"
+    },
+    {
+      "id": "F8.S-8",
+      "description": "slice exit S-8: the refusals (two-component feed, dormant turbine inlet, connected work port, std.turbine on nTP-v1, an expression), get_stream_table unsupported on a v2 bundle, and no operation on a v2-compiled job ends internal_error",
+      "result": "pass",
+      "value": "every variant refused with its typed string; no internal_error"
+    },
+    {
+      "id": "F8.F8-R1",
+      "description": "Amendment F8-1: RRC-1's document keeps its five offered ids (tests/test_t07_v17_reference.py::test_rrc1_t10_answers_six_and_fails_t10_c3_under_rrc_and_t08)",
+      "result": "pass",
+      "value": "passes; test_t07_v17_reference 214 passed"
+    },
+    {
+      "id": "F8.F8-R2",
+      "description": "Amendment F8-1: the c2-body run answers the live six (same test)",
+      "result": "pass",
+      "value": "passes"
+    },
+    {
+      "id": "F8.F8-R3",
+      "description": "Amendment F8-1: T10-C3 false under RRC-1's document (same test)",
+      "result": "pass",
+      "value": "passes"
+    },
+    {
+      "id": "F8.F8-R4",
+      "description": "Amendment F8-1: T10-C3 false under the T08-1 document (same test)",
+      "result": "pass",
+      "value": "passes"
+    },
+    {
+      "id": "F8.F8-S1",
+      "description": "Amendment F8-1: the scorer's carried-surface path is t07_reference_f8.json and registers the six ids exactly (tests/test_t07_v17_reference.py::test_f8_1_t10_meets_t10_c3_under_f8_and_fails_it_under_c3)",
+      "result": "pass",
+      "value": "passes"
+    },
+    {
+      "id": "F8.F8-S2",
+      "description": "Amendment F8-1: T10's seven items stay unsupported (same test)",
+      "result": "pass",
+      "value": "passes"
+    },
+    {
+      "id": "F8.F8-S3",
+      "description": "Amendment F8-1: the live offered list is the six (same test)",
+      "result": "pass",
+      "value": "passes"
+    },
+    {
+      "id": "F8.F8-S4",
+      "description": "Amendment F8-1: T10-C1, C2, C3 all true against the carried-surface reference (same test)",
+      "result": "pass",
+      "value": "passes"
+    },
+    {
+      "id": "F8.F8-S5",
+      "description": "Amendment F8-1: the same run fails T10-C3 under c3's document (same test)",
+      "result": "pass",
+      "value": "passes"
+    },
+    {
+      "id": "F8.F8-S6",
+      "description": "Amendment F8-1: the same run fails T10-C2 and T10-C3 under RRC-1's document (same test)",
+      "result": "pass",
+      "value": "passes"
+    },
+    {
+      "id": "F8.F0",
+      "description": "F0 identity check",
+      "result": "pass",
+      "value": "F0 PASS 9/9 at eca9f965; at the head de413f29 S-7 re-ran PASS (logs /home/eajfpeters/.cache/line07/sl21-f0-detail.log, sl21d-e2e.log)"
+    },
+    {
+      "id": "F8.SURFACE",
+      "description": "the surface suites of LINE07's rules",
+      "result": "pass",
+      "value": "test_t07_* 2350 passed 28 skipped; test_t08_* 557 passed 24 skipped; test_m07a_surface_chain 49 passed; 0 failed; no served digest moved (log /home/eajfpeters/.cache/line07/sl21-f8.log)"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/adr/0067-F8-identity-replay-evidence.md",
+      "sha256": "0132e6dc47d11bfec7a74da2e6580f45b86132973abd0032c66b5c4c872fc04b",
+      "description": "ADR 0067 (Proposed), at the commit named above"
+    },
+    {
+      "path": "docs/F8_DECISIONS.md",
+      "sha256": "760fc11a1da3ea294f3944a104b6bb4c93c73be407a8fca528b38290f1a81ef7",
+      "description": "F8 build decisions and measured acceptance numbers, at the commit named above"
+    },
+    {
+      "path": "docs/derivations/T07-v17-tasks-spec.md",
+      "sha256": "02f61067ce348ece7ecbc95351d0155b83abd4c137900557472d0d8059892a8b",
+      "description": "T07 V17 tasks spec with Amendment F8-1, at the commit named above"
+    }
+  ],
+  "limitations": [
+    "Evidence class: software verification of the F8 slice (F8-WO4's evidence report at function level, F8-WO6's v2-compiled route, the public v2-compiled solve and reproduce, the FR1 and FR2 fix rounds, Amendment F8-1's B1 to B4) against ADR 0067's WO4 and WO6 exit tests and the slice exit S-1 to S-8, by local runs at eca9f965 (wp/F8; wp/F6 merged after it by SL-21c, a docs-only merge); logs ~/.cache/line07/sl21-f8.log and sl21d-e2e.log. No CI run has judged it. Not reviewed: the slice review of wp/F6 and wp/F8 (docs/reviews/F6F8-slice-review.md, SL-20) and its fix rounds FR1, FR2 are data, not a sign-off. ADR 0067 is Proposed and its acceptance by the user is pending.",
+    "A project-registered record does not validate on the public route in the slice (SL19-5): a revision naming it is refused revision_not_ready (component_unknown(H2O)); S-6 drives the record through run_v2_compiled_session. Owner F4, in 0.7 before REL070 (SL-20 ruling 2).",
+    "Amendment F8-1 is written and its B1 to B4 are built (F8-1b, 55377758); it is not accepted by the user. Its question Q1 (the public id F6-compiled-v1 may be renamed by the merge card, which re-emits t07_reference_f8.json) is open. No agent session was run against the document.",
+    "E-F8-7 is met at function level only: Q9.A4 and Q9.A7 read edited records through a SHA-substituting double of the F4 hook (WO4-5), not on a full v2-compiled run; the full-run form of Q9.A4 and A7 is not built in the slice.",
+    "F8-WO6 is evidenced on the FB-04 units only (std.feed, std.turbine, std.sink on composed.iapws95-v1 and mat-v1, policy F6-compiled-v1); other v2-compiled runs wait for F6-WO4 and F6-WO5 rest (zero-flow forms, routing, the full std.* seed). get_stream_table of a v2 bundle is refused construct_unavailable(stream_table:openflowsheet-bundle-v2, unassigned).",
+    "F8-WO7 (E-F8-9, forced_replay, decision records) is TX's, 0.8; forced_replay stays refused construct_unavailable(forced_replay, TX).",
+    "The manifest's own commit adds this file, its harvest rows and the HARVEST_SIZE pin after the commands ran at eca9f965; the harvest and evidence-manifest tests were rerun with it present (commands, last entry)."
+  ],
+  "review": {
+    "numerical": "pending: design-lane slice review of wp/F6 and wp/F8 (docs/reviews/F6F8-slice-review.md, SL-20; verdict yes after must-fixes, fix rounds FR1 and FR2 on wp/F8, docs/LINE07_DECISIONS.md); not a sign-off",
+    "process_model": "pending"
+  }
+}

@@ -222,7 +222,7 @@ D3), as its row states. B06's `V2_SOURCES` pins each row's own contract (F6 DECI
 | --- | --- | --- | --- |
 | `T05b-v2` | `src/openflowsheet/orchestrator/policies.py` | `T05B_V2` (`tests/t05b_support.POLICY_V2`) | this §6.6; T07 W3a (design note §12.2) |
 | `s01-default-v1` | `src/openflowsheet/models/syn001/cascade_solve.py` | `S01_DEFAULT_V1` | S01 spec §4 item 4, §7 item 6; R-505 |
-| `F6-compiled-v1` | `src/openflowsheet/application/v2_compiled_run.py` | `F6_COMPILED_V1`, contract `F5-phase-contract-v3` (ADR 0064 D3), with ADR 0063 D6's `energy_check` | LINE07 slice SL-18a; `docs/F6_DECISIONS.md` S18a-5 to S18a-7 |
+| `F6-compiled-v1` | `src/openflowsheet/orchestrator/compiled_policy.py` | `F6_COMPILED_V1`, contract `F5-phase-contract-v3` (ADR 0064 D3), with ADR 0063 D6's `energy_check` | LINE07 slice SL-18a; `docs/F6_DECISIONS.md` S18a-5 to S18a-7; source moved from `application/v2_compiled_run.py` by SL-18d (`docs/F8_DECISIONS.md` SL18d-1) |
 <!-- /B06-V2-REGISTER -->
 
 ---

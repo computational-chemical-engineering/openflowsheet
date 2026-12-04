@@ -12,20 +12,24 @@ S3-1).
 records and parameter sets and its default property method, bound on every substream of its
 connection definitions (ADR 0061 D10); the material model is one fresh composition of that method
 on the lock (ADR 0063 D8) under the revision's convention. Units are the slice's `std.feed`,
-`std.turbine` and `std.sink`, constructed from their instances' parameters (in SI by ADR 0016 D5's
-reader); another model is refused `construct_unavailable(v2_unit:<model>, F6-WO5)`.
+`std.turbine` and `std.sink`, each built by its descriptor's factory (`registry.factory`, ADR 0060
+D7, at the instance's version) from its instance's parameters (in SI by ADR 0016 D5's reader);
+a model with no factory is refused `construct_unavailable(v2_unit:<model>, F6-WO5)`.
 
 **Policy.** Column and row nominals are the policy's kind nominals (`scales`), the row tolerance
 of a kind is the policy's a + r·s (`residual_tolerances`, K04's rule), and D6's energy constants
 are the policy's `energy_check` (F6 ruling S3-3). Code supplies none of them: a kind the problem
 needs that the policy does not carry is refused (`PolicyScalesError`), never defaulted. The
-registered policy of the route is `F6_COMPILED_V1` (`F6-compiled-v1`, below; SL-18a): a v2 root of
-T05b spec §6.6's register, constructed here once (F6 decisions S18a-5 to S18a-7).
+registered policy of the route is `F6_COMPILED_V1` (`F6-compiled-v1`; SL-18a): a v2 root of T05b
+spec §6.6's register, constructed once in `orchestrator/compiled_policy.py` (F6 decisions S18a-5 to
+S18a-7; moved there by SL-18d, DECISION F8-SL18d-1).
 
 **Start.** Upstream propagation (each unit's manifest `initialization`): a feed outlet's amounts
 are the fixed specifications on them, its ĥ the feed point's at (t_spec, p_spec); a turbine's
 outlet is its inlet at P = p_spec; owned variables are the units' `initialize` seeds, any other
-owned variable (W) 0.0.
+owned variable (W) 0.0. A feed whose outlet is exactly dormant is refused
+`construct_unavailable(zero_flow_form:present, F6-WO4)` before its point is evaluated (ADR 0065
+D6; LINE07-SL-18-R2 §12.2).
 """
 
 from __future__ import annotations
@@ -57,8 +61,7 @@ from openflowsheet.material.scales import EnergyScales, PolicyScalesError, energ
 from openflowsheet.methods.compose import ComposedProvider, compose
 from openflowsheet.methods.lock_view import DataLock
 from openflowsheet.numerics.scaling import Scaling
-from openflowsheet.numerics.solve_record import EnergyCheckPolicy, SolvePolicy, Trace
-from openflowsheet.orchestrator.contract_dispatch import CONTRACT_V3
+from openflowsheet.numerics.solve_record import SolvePolicy, Trace
 from openflowsheet.phase.contract import PHASE_SET, ZERO_FLOW_FORM, ContractResult, solve
 from openflowsheet.phase.labels import label
 from openflowsheet.records.lock import (
@@ -68,13 +71,10 @@ from openflowsheet.records.lock import (
     method_entry,
 )
 from openflowsheet.records.stack import StoreStack
-from openflowsheet.registry import default_registry
+from openflowsheet.registry import FactoryRefusedError, Registry, default_registry
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2 import RevisionV2, parse
 from openflowsheet.run.solution_state import document_v2
-from openflowsheet.std.feed import Feed
-from openflowsheet.std.machines import Turbine
-from openflowsheet.std.sink import Sink
 from openflowsheet.units import convert_input_value
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2.binding import admit, specification_rows, validation_context
@@ -106,50 +106,15 @@ from openflowsheet.verify.v2_certificate import (
     V2Evidence,
     certify,
 )
+from openflowsheet.verify.verdict import CheckPolicy
 
-__all__ = ["F6_COMPILED_V1", "V2CompiledRun", "V2RunRefusedError", "run_v2_compiled"]
+__all__ = [
+    "V2CompiledRun",
+    "V2RunRefusedError",
+    "converged_states",
+    "run_v2_compiled",
+]
 
-#: The registered policy's kind nominals: SYN-001's, with ĥ's c_ref·s_T and Ṡ's
-#: `heat_rate`/`temperature` (ruling F6-S1 §6 item 6), as SL-17's FB-04 policy carried them.
-_NOMINALS: Final[Mapping[str, float]] = {
-    "molar_flow": 3.0,
-    "specific_enthalpy": 2.0e5,
-    "pressure": 1.0e5,
-    "temperature": 100.0,
-    "entropy_flow": 1.0e3,
-    "heat_rate": 1.0e5,
-    "power": 1.0e5,
-}
-#: Its row tolerances, absolute with relative 0: SL-15's (Pa and W 1e-6, otherwise 1e-9).
-_ROW_TOLERANCES: Final[Mapping[str, float]] = {
-    "molar_flow": 1e-9,
-    "pressure": 1e-6,
-    "temperature": 1e-9,
-    "entropy_flow": 1e-9,
-    "heat_rate": 1e-6,
-}
-#: The route's registered solve policy (LINE07 slice SL-18a; F6 decisions S18a-5 to S18a-7): a
-#: v2 root (T05b spec §6.6 as amended, R-560; `tests/test_t05b_literal.py` `V2_SOURCES`), the
-#: defaults with ADR 0064 D3's contract `F5-phase-contract-v3`, the nominals and row tolerances
-#: above, and ADR 0063 D6's registered `energy_check` (c_ref 2.0e3 J/(kg K), ΔT_ref 100 K). A
-#: v2 policy without `energy_check` is refused before the solve (ruling S3-4).
-F6_COMPILED_V1: Final[SolvePolicy] = SolvePolicy(
-    policy_id="F6-compiled-v1",
-    residual_tolerances={
-        kind: {"absolute": value, "relative": 0.0, "scale": _NOMINALS[kind]}
-        for kind, value in _ROW_TOLERANCES.items()
-    },
-    scales=dict(_NOMINALS),
-    phase_contract=CONTRACT_V3,
-    energy_check=EnergyCheckPolicy(capacity_ref=2.0e3, delta_T_ref=100.0),
-)
-
-#: The slice's units (D-S1): model id -> constructor from the instance's SI parameters.
-_UNITS: Final[Mapping[str, Callable[[Mapping[str, float]], Any]]] = {
-    "std.feed": lambda p: Feed(p["t_spec"], p["p_spec"]),
-    "std.turbine": lambda p: Turbine(p["p_spec"], p["eta"]),
-    "std.sink": lambda p: Sink(),
-}
 _WORK_ROLES: Final = frozenset({"work"})
 _DUTY_ROLES: Final = frozenset({"duty"})
 
@@ -230,6 +195,29 @@ class _Topology:
     specifications: tuple[SpecificationRow, ...]
 
 
+def _builder(
+    registry: Registry, model_id: str, version: str
+) -> Callable[[Mapping[str, float]], Any] | Coded:
+    """The unit's D7 factory, version-exact through the registry (recorded in the run's usage,
+    ADR 0060 D8; LINE07 SL-18-R §5.1), or its refusal (DECISION F8-SL18c-2): no factory is
+    `construct_unavailable(v2_unit:<model>, F6-WO5)`; any other factory refusal is its own. A
+    model or version the registry does not hold is unreachable here: F2 refuses it before a run
+    (`admit` skips it, DECISION F8-SL18b-6), so it raises `AssertionError`, kept under `-O`
+    (review F6F8-slice ruling 6, SL18c-2)."""
+    try:
+        found = registry.factory("unit_model", model_id, version)
+    except (KeyError, ValueError) as unheld:
+        raise AssertionError(
+            f"{model_id} {version}: not in the registry; F2 refuses it before a run"
+        ) from unheld
+    except FactoryRefusedError as refused:
+        if refused.reason.code == "factory_unavailable":
+            return _unavailable(f"v2_unit:{model_id}", "F6-WO5")
+        return refused.reason
+    assert callable(found), (model_id, version)
+    return found
+
+
 def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     document = revision.document
     facts = _facts(revision, material.lock)
@@ -245,6 +233,10 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         given.connection: draft_connection(given, facts)
         for given in revision.connection_inputs(shas)
     }
+    if any(len(_carried(layout)) > 1 for layout in layouts.values()):
+        # The slice's phase service is C = 1 (`phase.flash`, F5-WO2); `std.turbine` would
+        # refuse more amounts untyped when its rows are built (DECISION F8-SL18e-7).
+        raise V2RunRefusedError([_unavailable("flash:multicomponent", "F5-WO2")])
     refusals: list[Coded] = []
     units: list[UnitToCompile] = []
     terms: list[UnitTerms] = []
@@ -252,11 +244,12 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     kinds = {c.variable_id(s): s.quantity_kind for c in layouts.values() for s in c.slots}
     for instance in document["instances"]:
         model_id = instance["model"]["id"]
-        if model_id not in _UNITS:
-            refusals.append(_unavailable(f"v2_unit:{model_id}", "F6-WO5"))
+        builder = _builder(registry, model_id, instance["model"]["version"])
+        if isinstance(builder, Coded):
+            refusals.append(builder)
             continue
         parameters = {n: _si(n, e) for n, e in instance["parameters"].items()}
-        unit = _UNITS[model_id](parameters)
+        unit = builder(parameters)
         ports: dict[str, list[ConnectionLayout]] = {}
         inlets: list[str] = []
         outlets: list[str] = []
@@ -446,6 +439,23 @@ def _tolerance(policy: SolvePolicy, kind: str) -> float:
 # -- the start --
 
 
+def _dormant_refusal(
+    topology: _Topology, instance: str, port_amounts: Mapping[str, Sequence[float]]
+) -> None:
+    """ADR 0065 D6/D7 at the start: `instance`'s declared port-triggered forms whose port amounts
+    are known here, refused as D-S4 refuses a present form until W4b (LINE07-SL-18-R2 §12.2)."""
+    forms = [
+        form
+        for (owner, _), form in topology.forms.items()
+        if owner == instance and form.trigger[0] == "port" and form.trigger[1] in port_amounts
+    ]
+    refusals = zero_flow.present_refusals(
+        zero_flow.coordinate_values(instance, forms, port_amounts)
+    )
+    if refusals:
+        raise V2RunRefusedError(list(refusals))
+
+
 def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
     """Upstream propagation (module docstring)."""
     topology, model, compiled = problem.topology, problem.model, problem.compiled
@@ -472,6 +482,7 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 amounts = tuple(
                     fixed[layout.variable_id(layout.slots[i])] for i in _carried(layout)
                 )
+                _dormant_refusal(topology, terms.instance, {"outlet": amounts})
                 t, p = terms.parameters["t_spec"], terms.parameters["p_spec"]  # type: ignore[index]
                 point = f"{terms.instance}#feed"
                 model.open(point, (*amounts, t, p))
@@ -517,8 +528,8 @@ def _mass(layout: ConnectionLayout, amounts: Sequence[float]) -> float:
 class V2CompiledRun:
     """A v2-compiled run: the contract's result, the problem it solved, the certificate (with the
     verifier's side numbers), the `solution-state-v2` document, the data lock's SHA, the R0
-    artifacts by file name, and the evidence the verifier was handed (a test re-certifies a
-    mutation of it)."""
+    artifacts by file name, the evidence the verifier was handed (a test re-certifies a
+    mutation of it), and the data lock."""
 
     result: ContractResult
     problem: V2Problem
@@ -527,6 +538,8 @@ class V2CompiledRun:
     data_lock_sha256: str
     artifacts: Mapping[str, Any]
     evidence: V2Evidence
+    #: The data lock document, whose SHA is `data_lock_sha256` (the bundle v2 writes it).
+    data_lock: Mapping[str, Any]
 
     @property
     def certificate(self) -> Any:
@@ -534,6 +547,24 @@ class V2CompiledRun:
 
     def state(self) -> dict[str, float]:
         return {v: float(self.result.x[i]) for i, v in enumerate(self.problem.variable_ids)}
+
+
+def converged_states(run: V2CompiledRun) -> dict[str, dict[str, float]]:
+    """Each state point's converged {T, P} (F8 decision WO4-7), for the evidence report: a spec
+    value where the point's spec names it, else the solved T of the point evaluated at the
+    converged state on the run's model. Empty when the run did not converge."""
+    if not run.result.converged:
+        return {}
+    at = run.state()
+    found: dict[str, dict[str, float]] = {}
+    for point, (spec, variables) in sorted(run.evidence.points.items()):
+        values = tuple(at[v] for v in variables)
+        given = {quantity: value for (quantity, _), value in zip(spec, values[-2:], strict=True)}
+        temperature = given.get("T")
+        if temperature is None:
+            temperature = run.problem.model.evaluate(point, values).temperature
+        found[point] = {"T": temperature, "P": given["P"]}
+    return found
 
 
 def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | None:
@@ -567,12 +598,16 @@ def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | N
 
 
 def run_v2_compiled(
-    revision: RevisionV2 | Mapping[str, Any], store: StoreStack, policy: SolvePolicy
+    revision: RevisionV2 | Mapping[str, Any],
+    store: StoreStack,
+    policy: SolvePolicy,
+    check_policy: CheckPolicy | None = None,
 ) -> V2CompiledRun:
     """Compile, solve (D-S2) and certify (D-S6) `revision` on the records of `store` under
-    `policy` (module docstring). Raises `V2RunRefusedError` for a revision the compiler does not
-    admit or the slice does not build, `PolicyScalesError` for a policy without a constant the
-    run needs."""
+    `policy` (module docstring), the certificate graded under `check_policy` (the admitted one on
+    the public route, LINE07 SL-18-R §5.4 G-1; `CheckPolicy()` when `None`). Raises
+    `V2RunRefusedError` for a revision the compiler does not admit or the slice does not build,
+    `PolicyScalesError` for a policy without a constant the run needs."""
     parsed = revision if isinstance(revision, RevisionV2) else parse(revision)
     refusals = admit(parsed)
     if refusals:
@@ -631,7 +666,7 @@ def run_v2_compiled(
         outcome=result.outcome,
         method_id=material.descriptor.id,
     )
-    certified = certify(evidence)
+    certified = certify(evidence, check_policy)
     layout = MaterialLayout.build(
         parsed.connection_inputs(
             {c.definition: c.definition_sha256 for c in topology.layouts.values()}
@@ -639,16 +674,21 @@ def run_v2_compiled(
         _facts(parsed, material.lock),
         problem.variable_ids,
     )
+    # A point whose opening failed has no phase set: it is absent from `state_points`, and the
+    # run's outcome says why (review F6F8-slice F-4 (b), DECISION F8-FR1-3).
     state_points = [
-        (pid, render_phase_set(tuple(label(f) for f in (model.signature(pid) or ()))))
+        (pid, render_phase_set(tuple(label(f) for f in signature)))
         for pid in compiled.points
+        if (signature := model.signature(pid))
     ]
     state = document_v2(problem.variable_ids, x, layout, state_points)
     artifacts = {
         "solution-certificate.json": certified.certificate.as_document(),
         "solution-state.json": state,
     }
-    return V2CompiledRun(result, problem, certified, state, lock_sha, artifacts, evidence)
+    return V2CompiledRun(
+        result, problem, certified, state, lock_sha, artifacts, evidence, material.lock.document
+    )
 
 
 def _components(layout: ConnectionLayout) -> list[str]:

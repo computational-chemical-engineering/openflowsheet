@@ -3,6 +3,7 @@ is a stream point (C7), the verifier's (SL-17)."""
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from typing import Any, Final
 
 from openflowsheet.std import (
@@ -16,7 +17,7 @@ from openflowsheet.std import (
 )
 from openflowsheet.units_v2.types import ContributionV2, UnitBinding, UnitDeclaration, WiringV2
 
-__all__ = ["DESCRIPTOR", "MANIFEST", "Sink"]
+__all__ = ["BUILDERS", "DESCRIPTOR", "MANIFEST", "Sink"]
 
 MODEL_ID: Final = "std.sink"
 MANIFEST: Final = common_manifest(
@@ -27,7 +28,9 @@ MANIFEST: Final = common_manifest(
 )
 
 #: The unit's `unit_model` descriptor, registered in the built-in table `std.json`.
-DESCRIPTOR: Final = descriptor(MODEL_ID, "Standard sink", MANIFEST, ["openflowsheet/std/sink.py"])
+DESCRIPTOR: Final = descriptor(
+    MODEL_ID, "Standard sink", MANIFEST, ["openflowsheet/std/sink.py"], factory=__name__
+)
 
 
 class Sink:
@@ -43,3 +46,10 @@ class Sink:
         self, decl: UnitDeclaration, wiring: WiringV2, material: Any, mode: str
     ) -> ContributionV2:
         return ContributionV2()
+
+
+#: D7's factory of the descriptor (`implementation.factory`, key the model id): model id ->
+#: constructor from the instance's SI parameters (LINE07 SL-18-R §5.1; DECISION F8-SL18c-1).
+BUILDERS: Final[Mapping[str, Callable[[Mapping[str, float]], Sink]]] = {
+    MODEL_ID: lambda p: Sink(),
+}

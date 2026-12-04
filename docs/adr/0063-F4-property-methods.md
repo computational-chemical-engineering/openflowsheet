@@ -1,6 +1,8 @@
 # ADR 0063 — F4: property methods, composition, convention and the thermo face
 
-**Status:** **Proposed, 2026-11-05.** W1 pass P2 (ADR 0057, R-928); Accepted after the W1 P2 reviewer pass; built in 0.6
+**Status:** **Accepted, 2026-12-03** (the user, Decision Desk `ofs-line07-slice-adr-accept`, choice A, signed
+2026-12-03T16:21:25Z: accepted as amended after the 0.7 slice exit SX (8/8 at wp/F8 0b70bfd2), the card's items 1 to 6
+at wp/F8 9f74219c). Proposed 2026-11-05. W1 pass P2 (ADR 0057, R-928); Accepted after the W1 P2 reviewer pass; built in 0.6
 on `wp/F4`. Method slots stay `preview` to the end of 0.6 (R-929). **Author:** design lane (`architect`). **Refines:**
 `target-architecture.md` §2.3, §3 F4. **Adopts verbatim:** Q2.R1–R10 and Q2.A1–A9, A11, A12 (Amendments 2, 3 and 4);
 cites Q3.R5 and adopts Q3.A5; Q1.A1, A2, A6. **Amends:** ADR 0001 D5.2 for v2 (recorded shifts replace "no implicit
@@ -197,6 +199,8 @@ K04 R2 comparison with a registered difference record, the harness mapping VAPOR
 
 ## Work orders (`wp/F4`; after F2-WO3 and F3-WO3/WO4)
 
+(Line note, 2026-11-29, LINE07 slice, the user's adoption of the Codex review row 1, `docs/LINE07_DECISIONS.md`.) WO4 is built as **WO4a** (`material/{model,point_solve,scales}.py`, the `solve-policy` members, `entries_read`; Q1.A2, E-F4-4's O-1 report, E-F4-5's scale and step-bound clauses, E-F4-6 but `species_basis_incompatible`) and **WO4b** (`material/boundary.py`; Q1.A6, `species_basis_incompatible`). Q1.A1 closes in F5-S1 (its pi = C + 1 points need ADR 0064 D1's C = 1 reduction). E-F4-5's verdict clause and E-F4-8 close on the first v2-compiled run (F6-S3). E-F4-3's `cubic.pr-v1` clause closes in WO5, which builds that method.
+
 | # | WO | Files | Acceptance | Identity | Lane |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **F4-WO1** Vocabulary, adapters | `methods/vocabulary.py`, `methods/legacy_adapters/*.py` | adapter round trips; `vocab` validator in F1 | no | Sonnet |
@@ -205,6 +209,16 @@ K04 R2 comparison with a registered difference record, the harness mapping VAPOR
 | 4 | **F4-WO4** MaterialModel, scales, boundaries | `material/{model,scales,boundary}.py`; `solve-policy` schema (`scales["specific_enthalpy"]`, `energy_check`); `MaterialModel.entries_read` (D7) | E-F4-4, -5, -6 | no | Opus |
 | 5 | **F4-WO5** `cubic.pr-v1` and batching | `methods/cubic_pr.py`; `scripts/bench_batching.py` | E-F4-1 (iii), E-F4-7 | no | Opus |
 | 6 | Close-out | manifest, catalogue, gate, CI | all E-F4 | no | Sonnet |
+
+(Line note, 2026-11-30, LINE07-SL-18-R ruling 2.) WO5 also carries the real-run form of Q9.A4 and Q9.A7 (ADR 0067
+E-F8-7, evidenced at writer level by F8 decision WO4-5).
+- Q9.A4: two v2-compiled runs at C = 1 on `cubic.pr-v1`, from project-imported records identical but for one entry's
+  `origin` (measured to synthetic). Their validation classes differ in exactly that entry's `origin`, every float of
+  `solution-state-v2` is bitwise equal, and the certificates' R0 projections are bitwise equal.
+- Q9.A7: a record whose ideal-gas c_p entry is `derivation: fitted` from inputs of origin {estimated} reports origin
+  {estimated}, derivation `fitted`.
+- If no C = 1 v2-compiled run on `cubic.pr-v1` is admitted when WO5 lands, the clause moves to the first package that
+  admits one, logged in the F4 decisions file.
 
 **Unblocks:** F5 (WO4), X17 (WO1–2), X11 rest (WO2), PrISMa's equilibrium part (with F5).
 

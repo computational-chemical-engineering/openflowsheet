@@ -114,8 +114,11 @@ def test_the_application_policies_are_the_registered_ones() -> None:
     """R2.3: two policies, each its route's registered one, each hash its registry entry's; and
     T08's offered `T08-warm-v1` (ADR 0024 D1) and `T08-ptc-v1` (ADR 0023), and RRC's offered
     `RRC-revision-v1` (ADR 0072; RRC D-1), which are not registry policies and are checked by
-    construction in `test_t08_w4_warm_starts`, `test_t08_ptc_r1_case` and `test_rrc_edge3`."""
+    construction in `test_t08_w4_warm_starts`, `test_t08_ptc_r1_case` and `test_rrc_edge3`; and the
+    `v2_compiled` route's `F6-compiled-v1` (LINE07-SL-18-R ruling 1), not a registry policy either,
+    checked in `test_f8_route_policy` (its `policy_sha256` pinned there, d4)."""
     assert sorted(APPLICATION_POLICIES) == [
+        "F6-compiled-v1",
         "RRC-revision-v1",
         "T04-W12",
         "T06-revision-v2",
@@ -134,10 +137,12 @@ def test_the_application_policies_are_the_registered_ones() -> None:
     )
     assert T06_REVISION_V2.globalization.eo_core == "newton_refined"
     assert T06_REVISION_V2.globalization.eo_recovery == "homotopy_or_sequential_restart"
-    # The registry's per-path policies, the tear path (unreachable through `solve`) excepted.
+    # The registry's per-path policies, the tear path (unreachable through `solve`) excepted; the
+    # T06 registry predates `v2_compiled`, whose default is SL-18d's (F8 decision SL18d-5).
     registered = dict(REGISTRY["ensemble"]["policies"])
     assert registered.pop("tear") == "SYN-001-K03"
-    assert dict(ROUTE_DEFAULT_POLICY) == registered
+    assert "v2_compiled" not in registered
+    assert dict(ROUTE_DEFAULT_POLICY) == {**registered, "v2_compiled": "F6-compiled-v1"}
 
 
 def test_default_resolves_per_route_and_a_named_policy_on_either() -> None:

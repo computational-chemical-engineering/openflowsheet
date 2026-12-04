@@ -12,9 +12,10 @@ D3's layout, beside the v1 artifacts:
                                         `environment.registry.snapshot_sha256`
     artifacts/records-index.json        one entry per record SHA the lock names, sorted by SHA
     artifacts/records/<sha>.json        each embedded record, the store's canonical bytes
+    artifacts/run-evidence.json         D6's evidence report (`run.evidence`), outside every
+                                        identity
 
-`run-evidence.json` (D6) is F8-WO4's and is not written here; the decision records and the
-trajectory (D8) are TX's.
+The decision records and the trajectory (D8) are TX's.
 
 **D4, rights-aware embedding.** For every record SHA the lock names, each source's effective
 assessment (ADR 0061 D11, `records.rights.effective`) is read from the project register and the
@@ -28,7 +29,9 @@ lock never carries them. Nothing here opens a network connection.
 covers every file under `artifacts/`, records included, so `verify_bundle` re-hashes them all.
 It adds what a rebuilt index cannot hide: `data-lock.json` and `registry-snapshot.json` must
 hash to the manifest's values, the index must name exactly the lock's records, and the record
-files must be exactly the embedded ones, each hashing to its own name.
+files must be exactly the embedded ones, each hashing to its own name. The evidence report must
+be there (D6: every v2 run has one); like every artifact it is re-hashed, and it enters no
+identity (`run.identity.R0_EXCLUDED`).
 """
 
 from __future__ import annotations
@@ -54,6 +57,7 @@ from openflowsheet.run.bundle import (
     _cross_check_solution_state,
     _cross_check_solve_path,
 )
+from openflowsheet.run.evidence import EVIDENCE_FORMAT, RUN_EVIDENCE_NAME
 from openflowsheet.run.manifest_v2 import RunManifestV2
 
 #: D3's file names (the same as `application.jobs.model.ARTIFACT_FILE_NAMES` gives their kinds).
@@ -63,7 +67,9 @@ RECORDS_INDEX_NAME: Final = "records-index.json"
 #: D3: the directory under `artifacts/` holding the embedded records, one `<sha>.json` each.
 RECORDS_DIR: Final = "records"
 #: The names the writer owns; a caller's artifact may not take one.
-V2_NAMES: Final = frozenset({DATA_LOCK_NAME, REGISTRY_SNAPSHOT_NAME, RECORDS_INDEX_NAME})
+V2_NAMES: Final = frozenset(
+    {DATA_LOCK_NAME, REGISTRY_SNAPSHOT_NAME, RECORDS_INDEX_NAME, RUN_EVIDENCE_NAME}
+)
 
 
 def record_name(sha: str) -> str:
@@ -116,6 +122,7 @@ def write_bundle(
     lock: Mapping[str, Any],
     snapshot: Mapping[str, Any],
     stack: StoreStack,
+    evidence: Mapping[str, Any],
     repository: Sequence[Mapping[str, Any]] | None = None,
 ) -> RunManifestV2:
     """Write D3's bundle of a v2-compiled run and return the manifest with its `artifacts` index
@@ -125,13 +132,16 @@ def write_bundle(
     `lock` is its data lock and `snapshot` the registry snapshot it ran under. The manifest's
     `data_lock_sha256` and `environment.registry` must be those documents' SHAs: they are the
     run's, so a mismatch is refused (`BundleError`), never overwritten. Each record the lock names
-    is embedded or referenced by D4 (`records_index`), embedded ones as `stack`'s stored bytes."""
+    is embedded or referenced by D4 (`records_index`), embedded ones as `stack`'s stored bytes.
+    `evidence` is the run's D6 report (`run.evidence.run_evidence`), written as given."""
     directory = Path(directory)
     clashes = sorted(
         name for name in artifacts if name in V2_NAMES or name.startswith(f"{RECORDS_DIR}/")
     )
     if clashes:
         raise BundleError(f"artifacts {clashes} take names D3 reserves for the v2 writer")
+    if evidence.get("evidence_format") != EVIDENCE_FORMAT:
+        raise BundleError(f"the evidence report is not an {EVIDENCE_FORMAT} document")
     if manifest.data_lock_sha256 != data_lock_sha256(lock):
         raise BundleError("the manifest's data_lock_sha256 is not the lock's SHA")
     if manifest.environment_registry.snapshot_sha256 != document_sha256(snapshot):
@@ -149,6 +159,7 @@ def write_bundle(
         DATA_LOCK_NAME: lock,
         REGISTRY_SNAPSHOT_NAME: snapshot,
         RECORDS_INDEX_NAME: index,
+        RUN_EVIDENCE_NAME: evidence,
     }
     payloads = {name: canonical_json(document) for name, document in documents.items()}
     for entry in index["records"]:
@@ -212,6 +223,8 @@ def verify_bundle(directory: Path) -> BundleIntegrity:
     _cross_check_solution_state(directory, manifest.artifacts, missing, tampered)
     _cross_check_solve_path(directory, manifest, missing, tampered)
     _cross_check_v2(root, manifest, missing, tampered)
+    if RUN_EVIDENCE_NAME not in manifest.artifacts or not (root / RUN_EVIDENCE_NAME).is_file():
+        missing.append(RUN_EVIDENCE_NAME)  # D6: every v2 run has its evidence report
 
     if document.get("manifest_sha256") != manifest.manifest_sha256:
         tampered.append(MANIFEST_NAME)

@@ -98,6 +98,8 @@ openflowsheet = [
     "_data/benchmarks/m02/numerical_policy_external.yaml",
     # S05 (R-616): the IAPWS-95 coefficients `iapws95-v1` reads, with IAPWS's attribution in NOTICE.
     "_data/benchmarks/s05/iapws95_coefficients.json",
+    # LINE07-SL-19b (F-1): the IAPWS-95 basis's water record, which a run's data lock reads.
+    "_data/benchmarks/s05/components.yaml",
     # E01 (ADR 0052): the assessment data (cost set, chain presets, index series, LCA tables), with
     # the third-party attributions in NOTICE; one glob per directory.
     "_data/assessment/cost/*.json",

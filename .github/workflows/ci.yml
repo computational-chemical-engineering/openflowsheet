@@ -853,6 +853,20 @@ jobs:
           "$RUNNER_TEMP/clean/bin/python" "$GITHUB_WORKSPACE/scripts/m06_web_serve_check.py" \
             "$RUNNER_TEMP/outside-ui" | tee "$RUNNER_TEMP/rc-install/web-${{ matrix.runner }}.txt"
 
+      # LINE07 SL-19 (slice D-S8, open question Q4): the slice's end-to-end harness. It builds the
+      # wheel at the head from a `git archive` and installs it `--no-deps` into its own scratch,
+      # then runs S-1, S-2 and S-5 through that wheel, with this environment's interpreter (the
+      # lock's versions) and from outside the tree. S-3 and S-7 run pytest, which this
+      # environment does not carry; the test jobs run those selections.
+      - name: LINE07 SL-19 — the slice exit through the installed wheel (S-1, S-2, S-4, S-5, S-6, S-8)
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/slice-e2e-out"
+          cd "$RUNNER_TEMP/slice-e2e-out"
+          "$RUNNER_TEMP/clean/bin/python" "$GITHUB_WORKSPACE/scripts/slice_e2e.py" \
+            --work "$RUNNER_TEMP/slice-e2e" --only S-1,S-2,S-4,S-5,S-6,S-8 \
+            | tee "$RUNNER_TEMP/rc-install/slice-e2e-${{ matrix.runner }}.txt"
+
       # T08.A34 (step 10) on the certificate this step emitted.
       - name: T08.A34 — audit the smoke solve's certificate
         if: always()

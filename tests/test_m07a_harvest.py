@@ -126,7 +126,8 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: F4's tested manifest (cc82796, 7 limitations, 2 non-pass checks, SL-21) moves it.
 #: F5's tested manifest (bc6bbfc, 10 limitations, 7 non-pass checks, SL-21) moves it.
 #: F6's tested manifest (ab11af6, 11 limitations, 9 non-pass checks, SL-21) moves it.
-HARVEST_SIZE = (116, 1224, 172)
+#: F8's tested manifest (eca9f96, 7 limitations, 0 non-pass checks, SL-21) moves it.
+HARVEST_SIZE = (117, 1231, 172)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

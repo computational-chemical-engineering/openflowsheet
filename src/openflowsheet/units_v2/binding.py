@@ -10,11 +10,15 @@ only from tests until SL-18 opens the public route (D-S5).
 
 Refused as `construct_unavailable(<construct>, <work order>)` (I4): `expression:<reaction set>`
 for an `expression` kinetics body (F6-WO3; the only place a v2 revision can name an expression
-today), `template:<instance>` (F6-WO8), `energy:<connection>` and `signal:<connection>` (F6-WO7),
-`legacy_unit:<model>` for an instance of a model that is not a v2 unit (F6-WO6), and
-`property_methods` when the revision's default method set is not one registered
-`property_method` or an override is given (ADR 0062 D11's preview; F6-WO5). An instance of a model
-the registry does not hold is F2's to refuse (`validation_context` has no facts for it).
+today), `template:<instance>` (F6-WO8), `energy:<connection>` and `signal:<connection>`
+(F6-WO7), `phase_assertion:<connection>` (F5), `references:<instance>`, `section:<namespace>`
+and `reaction_set:<reaction set>` for a non-`expression` one (F6): the lowering's own codes,
+since nothing on the v2 route reads them (ADR 0064 D4's closure check of a v2 assertion is not
+built; review F6F8-slice F-2, DECISION F8-FR1-1), `legacy_unit:<model>` for an instance of
+a model that is not a v2 unit (F6-WO6), and `property_methods` when the revision's default
+method set is not one registered `property_method` or an override is given (ADR 0062 D11's
+preview; F6-WO5). An instance of a model the registry does not hold is F2's to refuse
+(`validation_context` has no facts for it).
 
 Per side (D5), the method is the revision's default and the definition the template of each
 connection on the side's ports (`nTP-v1`, or `mat-v1` for a revision-local definition); a side
@@ -122,12 +126,21 @@ def _unbuilt(document: Mapping[str, Any]) -> list[Coded]:
         kinetics = reaction_set.get("kinetics")
         if isinstance(kinetics, Mapping) and kinetics.get("kind") == "expression":
             found.append(_unavailable(f"expression:{reaction_set['id']}", "F6-WO3"))
+        else:
+            # No `std.*` unit reads a reaction set (DECISION F8-FR1-1): the lowering's code.
+            found.append(_unavailable(f"reaction_set:{reaction_set['id']}", "F6"))
     for instance in document["instances"]:
         if "template" in instance:
             found.append(_unavailable(f"template:{instance['id']}", "F6-WO8"))
+        if "references" in instance:
+            found.append(_unavailable(f"references:{instance['id']}", "F6"))
+    for namespace in document.get("sections", {}):
+        found.append(_unavailable(f"section:{namespace}", "F6"))
     for connection in document["connections"]:
         if connection["kind"] in ("energy", "signal"):
             found.append(_unavailable(f"{connection['kind']}:{connection['id']}", "F6-WO7"))
+        if "phase_assertion" in connection:
+            found.append(_unavailable(f"phase_assertion:{connection['id']}", "F5"))
     return found
 
 
@@ -249,8 +262,10 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
         if unit is None:
             try:
                 found_registry.resolve("unit_model", model["id"], model["version"])
-            except KeyError:
-                continue  # unknown to the registry: F2's `validation_context` refuses it
+            except (KeyError, ValueError):
+                # Unknown to the registry, or a version it cannot read (not semantic): F2's
+                # `validation_context` refuses it (DECISION F8-SL18b-6).
+                continue
             refusals.append(_unavailable(f"legacy_unit:{model['id']}", "F6-WO6"))
             continue
         manifest = unit.document["payload"]

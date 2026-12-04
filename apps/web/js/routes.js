@@ -49,7 +49,8 @@ export const ROUTES = freeze({
   "check_admission": {
     "members": [
       "pair",
-      "revision"
+      "revision",
+      "sides"
     ],
     "path": "/v1/admission/check",
     "path_params": [],

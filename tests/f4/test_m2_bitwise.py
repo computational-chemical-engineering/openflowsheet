@@ -13,15 +13,22 @@ floats by bit pattern; only `provider_id` differs (D2). The count of floats comp
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
-import corpus_identity
 import pytest
 from compose_support import METHODS, Bitwise, composed, results_equal
+from s07_coolprop_support import require_coolprop
 
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.thermo import FlashRequest, PropertyRequest, StreamState
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))  # collection order must not decide this import
+
+import corpus_identity  # noqa: E402
 
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
 
@@ -60,6 +67,8 @@ def _widened(state: StreamState, provider: Any) -> Iterator[PropertyRequest]:
 
 @pytest.mark.parametrize("provider_id", sorted(BY_PROVIDER))
 def test_m2_i_values_and_derivatives_are_bitwise_the_legacy_providers(provider_id: str) -> None:
+    if provider_id == "coolprop-heos-v1":
+        require_coolprop()  # the coolprop extra (S07 spec §17.4); CI installs it on Linux only
     identifier = BY_PROVIDER[provider_id]
     entries = _entries()[provider_id]
     assert len(entries) == 2, entries

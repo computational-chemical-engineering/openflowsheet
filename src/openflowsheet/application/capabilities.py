@@ -414,7 +414,17 @@ def _lowered_draft(revision: Mapping[str, Any]) -> tuple[Mapping[str, Any], tupl
         pointer = error.coded.params["pointer"]
         message = f"the v2 revision schema refuses {pointer or '/'}"
         raise _unreadable(f"/revision{pointer}", message) from error
-    lowered, refusals, notices = v2_admission(parsed)
+    admission = v2_admission(parsed)
+    if admission.outcome == "compiled":
+        # DECISION F8-SL18b-3: a revision on the v2-compiled route (LINE07-slice D-S5) has no
+        # v1 pairs; its units are checked per side (`sides`, ADR 0065 D5).
+        raise api_error(
+            "revision_unsupported",
+            "the v2 revision runs on the v2-compiled route; check its units per side",
+            unbound="unsupported(v2_compiled)",
+            hint="send `sides` (ADR 0065 D5) for each unit",
+        )
+    lowered, refusals, notices = admission.lowered, admission.refusals, admission.notices
     if lowered is None:
         rendered = [rendered_coded(coded) for coded in refusals]
         raise api_error(

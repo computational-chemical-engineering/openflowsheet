@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import sys
 import time
 from collections.abc import Callable, Mapping
@@ -90,10 +91,12 @@ from openflowsheet.orchestrator.warm_start import (
     WarmStartCandidate,
     WarmStartRecord,
 )
+from openflowsheet.records.stack import StoreStack
 from openflowsheet.run import solution_state
 from openflowsheet.run.bundle import write_bundle
 from openflowsheet.run.identity import r0_projection, r0_sha256
 from openflowsheet.run.manifest import RunManifest, environment, policy_sha256, started_now
+from openflowsheet.run.manifest_v2 import RunManifestV2
 from openflowsheet.verify.certificate import verify_bound, verify_revision
 from openflowsheet.verify.failure import (
     FailureBundle,
@@ -118,12 +121,16 @@ __all__ = [
     "route_analysis",
     "route_declaration",
     "run_revision_session",
+    "run_v2_compiled_session",
     "select_route",
+    "select_solve_route",
     "solve_route",
     "traced_analysis",
 ]
 
 #: R2.4: the routes a `solve-path.json` may record; `revision_coupled` is M02's (ADR 0034 D2).
+#: `v2_compiled` is not one (LINE07-SL-18-R ruling 1): a v2-compiled bundle has no
+#: `solve-path.json`, and its `bundle_format` is its route (DECISION F8-SL18b-5).
 SOLVE_PATHS: Final[tuple[SolvePath, ...]] = ("revision_eo", "legacy_eo", "revision_coupled")
 
 #: A stage callback (§6.4): called with a stage's name at its start, and never for a stage that
@@ -153,9 +160,12 @@ class RunUnsupportedError(RuntimeError):
     written: a certificate or a failure bundle made up for the occasion would be the placeholder
     the repository's rules forbid."""
 
-    def __init__(self, code: str) -> None:
+    def __init__(self, code: str, detail: Mapping[str, Any] | None = None) -> None:
         super().__init__(code)
         self.code = code
+        #: What the job's `unsupported` error carries in `detail` beside `reason` (LINE07
+        #: SL-18-R §8.3: a v2-compiled run's refusal names the policy and what it lacks).
+        self.detail: Mapping[str, Any] = dict(detail or {})
         if audit.auditor is not None:  # MSG-G3: the reported `unsupported(<code>)` has entries
             audit.auditor.observe(code, sys._getframe(1).f_globals.get("__name__", ""))
 
@@ -168,7 +178,8 @@ class Route:
     """The route a revision solves on, its binding, and why it is not `revision_eo` (R2.4)."""
 
     solve_path: SolvePath
-    #: A `RevisionBinding` on `revision_eo`, a `Binding` on `legacy_eo`.
+    #: A `RevisionBinding` on `revision_eo` and `revision_coupled`, a `Binding` on `legacy_eo`,
+    #: a parsed `RevisionV2` on `v2_compiled` (LINE07 SL-18-R ruling 1).
     binding: Any
     #: The revision binder's refusal, `<kind>(<detail>)`, when the route is `legacy_eo`.
     reason: str | None = None
@@ -238,6 +249,36 @@ def select_route(
     return NoRoute(revision, legacy)
 
 
+def select_solve_route(
+    document: Mapping[str, Any], *, surrogates: SurrogateResolver | None = None
+) -> Route | NoRoute:
+    """The solve's route (LINE07 SL-18-R ruling 1): `v2_compiled`, with the parsed
+    `RevisionV2`, for a `schema_version` 2 document the v2 compiler admits (D-S5's outcome
+    `compiled`); otherwise `select_route`'s. Only the solve path dispatches here (admission step
+    3, the runner's `resolve` stage and the job record's resolution); every other caller of
+    `select_route` keeps its typed refusal of a compiled revision."""
+    compiled = _compiled(document)
+    if compiled is not None:
+        return Route("v2_compiled", compiled)
+    return select_route(document, surrogates=surrogates)
+
+
+def _compiled(document: Mapping[str, Any]) -> Any:
+    """The parsed `RevisionV2` of a `schema_version` 2 `document` whose D-S5 outcome is
+    `compiled`, else `None` (one that does not parse is `select_route`'s to refuse).
+    `validation` is imported here, as `capabilities` does: it imports this module's layer."""
+    if document.get("schema_version") != 2:
+        return None
+    from openflowsheet.application import validation
+    from openflowsheet.revision_v2 import RevisionV2Error, parse
+
+    try:
+        parsed = parse(document)
+    except RevisionV2Error:
+        return None
+    return parsed if validation.v2_admission(parsed).outcome == "compiled" else None
+
+
 def _revision_path(binding: RevisionBinding) -> SolvePath:
     """`revision_coupled` iff the binding has an external unit (§4.4), else `revision_eo`."""
     return "revision_coupled" if external_units(binding) else "revision_eo"
@@ -253,8 +294,16 @@ def bind_route(
     re-routes). On `legacy_eo` the route's reason is the revision binder's refusal, as
     `select_route` records it, or `None` when that binder binds (a route taken by request). On
     `revision_coupled` the binding must have an external unit. A `schema_version` 2 document is
-    bound as its lowering (ADR 0062 D12).
+    bound as its lowering (ADR 0062 D12). On `v2_compiled` the route is the parsed revision while
+    the compiler still admits it (outcome `compiled`), else `unsupported(not_v2_compiled)`
+    (DECISION F8-SL18b-7's word); it is judged before the lowering, which refuses such a
+    document.
     """
+    if solve_path == "v2_compiled":
+        compiled = _compiled(document)
+        if compiled is None:
+            return Unbound("unsupported", "not_v2_compiled")
+        return Route("v2_compiled", compiled)
     try:
         document = lowered_document(document)
     except RevisionError as error:
@@ -842,6 +891,193 @@ def run_revision_session(
         on_diagnosis=on_diagnosis,
         revision_continuation=revision_continuation,
     )
+
+
+def _v2_references(
+    document: Mapping[str, Any], lock: Mapping[str, Any], store: StoreStack
+) -> list[tuple[str, str, str | None]]:
+    """ADR 0060 D8's references of a v2-compiled run, derived from its documents (LINE07
+    SL-18-R §5.3 F-2): each instance's `unit_model` at its version, each data-lock method row's
+    `property_method` at its version, each distinct `materials.definitions[*].template` as a
+    `connection_definition` (the highest registered version, as the run resolves it), and each
+    distinct locked record's `record_type` at its `type_version` (D8's "record types it
+    reads"). The route uses no contributor."""
+    from openflowsheet.run.bundle_v2 import locked_records
+
+    references: list[tuple[str, str, str | None]] = [
+        ("unit_model", instance["model"]["id"], instance["model"]["version"])
+        for instance in document["instances"]
+    ]
+    references.extend(("property_method", row["method"], row["version"]) for row in lock["methods"])
+    references.extend(
+        ("connection_definition", template, None)
+        for template in sorted({d["template"] for d in document["materials"]["definitions"]})
+    )
+    types = {
+        (record["record_type"], record["type_version"])
+        for record in (store.record(sha) for sha in locked_records(lock))
+    }
+    references.extend(("record_type", kind, version) for kind, version in sorted(types))
+    return references
+
+
+def run_v2_compiled_session(
+    document: Mapping[str, Any],
+    directory: Path,
+    *,
+    run_id: str,
+    store: StoreStack,
+    policy: SolvePolicy,
+    check_policy: CheckPolicy,
+    policy_requested: str,
+    stage: Stage | None = None,
+    on_run: Callable[[Any], None] | None = None,
+    on_usage: Callable[[tuple[tuple[str, str, str], ...]], None] | None = None,
+) -> RunManifestV2:
+    """LINE07-slice D-S5 (SL-18, F8-WO6): run a v2 revision the compiler admits (outcome
+    `compiled`) on the v2-compiled route (`v2_compiled_run.run_v2_compiled`, its records read
+    from `store`, the project's stack) and write its bundle v2 (`run.bundle_v2`, ADR 0067 D3)
+    into `directory`; a v2-compiled run never writes a v1-format bundle. `stage` is called with
+    `solve` and `bundle`.
+
+    The run's artifacts are its v2 `revision.json`, the two policy documents, and the R0
+    artifacts the route returns (`solution-certificate.json`, `solution-state.json`, a
+    `solution-state-v2`); no `solve-path.json`, since the route is the bundle's format (DECISION
+    F8-SL18b-5). `extensions_used` (ADR 0060 D8) is derived from the run's documents, not from a
+    recorder (`_v2_references`; LINE07 SL-18-R §5.3 F-2, replacing DECISION F8-SL18b-4). The
+    run's usage (`registry.usage()`, one block from the run to its evidence report) is what
+    `resolve` and `factory` returned; a use outside `extensions_used` is a producer defect, an
+    assertion (DECISION F8-SL18c-4). The evidence report (ADR 0067 D6,
+    `run.evidence.run_evidence`) reads the run's material model and each state point's converged
+    {T, P} (F8 decision WO4-7). `on_run`, when given, receives the `V2CompiledRun` before the
+    bundle is written (a rerun reads its declared kinds); `on_usage`, when given, receives the
+    usage (`Usage.sorted()`) once, before the bundle is written (a rerun's `RerunV2.usage`,
+    SL-18-R §5.3 F-1).
+
+    The route's refusals end typed, without a bundle, as `RunUnsupportedError` (SL-18-R §5.4
+    G-2, `_refused_typed`). The admitted `check_policy` is the certificate's (G-1)."""
+    from openflowsheet.application.run_session import EXTERNAL_PROVIDERS, _numerical_policy_id
+    from openflowsheet.application.v2_compiled_run import converged_states, run_v2_compiled
+    from openflowsheet.canonical import document_sha256
+    from openflowsheet.registry import default_registry, usage
+    from openflowsheet.run import bundle_v2
+    from openflowsheet.run.evidence import run_evidence
+    from openflowsheet.run.manifest_v2 import EnvironmentRegistry, extensions_used_rows
+
+    at = stage if stage is not None else no_stage
+    started = started_now()
+    clock = time.monotonic()
+    registry = default_registry()
+    at("solve")
+    with usage() as used:
+        run = _refused_typed(
+            lambda: run_v2_compiled(document, store, policy, check_policy), policy.policy_id
+        )
+        if on_run is not None:
+            on_run(run)
+        at("bundle")
+        artifacts: dict[str, Any] = {
+            "revision.json": dict(document),
+            "solve-policy.json": policy.as_document(),
+            "check-policy.json": check_policy_document(check_policy),
+            **run.artifacts,
+        }
+        written = json.loads(canonical_json(artifacts))
+        snapshot = registry.snapshot()
+        extensions = registry.extensions_used(_v2_references(document, run.data_lock, store))
+        # `admit` resolved every unit model, the method and each template before the run, and
+        # every locked record was read: an unregistered reference is a producer defect.
+        assert not extensions.unregistered, extensions.unregistered
+        manifest = RunManifestV2(
+            run_id=run_id,
+            model_version=run.problem.backend.metadata.model_version,
+            constants_sha256=run.problem.backend.metadata.constants_sha256,
+            policy_id=policy.policy_id,
+            plan_id="",
+            check_policy_sha256=check_policy.sha256,
+            policy_sha256=policy_sha256(policy),
+            artifact_r0_sha256=r0_sha256(r0_projection(written)),
+            numerical_policy_id=_numerical_policy_id(),
+            environment=environment(),
+            artifacts={},
+            outcome=run.result.outcome,
+            verification_status=run.certificate.verification_status,
+            # Computed as `run_session` computes it: R3 iff the run's method is external.
+            reproducibility_class="R3" if run.evidence.method_id in EXTERNAL_PROVIDERS else "R1",
+            started_at=started,
+            elapsed_seconds=time.monotonic() - clock,
+            data_lock_sha256=run.data_lock_sha256,
+            extensions_used=extensions_used_rows(extensions.descriptors),
+            environment_registry=EnvironmentRegistry(
+                registry.registry_sha256, document_sha256(snapshot)
+            ),
+        )
+        evidence = run_evidence(
+            manifest,
+            written,
+            snapshot,
+            model=run.problem.model,
+            converged=converged_states(run),
+            records=store.record,
+        )
+    # D8's cross-check at write (DECISION F8-SL18c-4): every use is a descriptor the documents
+    # declare, beside the `unregistered` assertion above.
+    declared = {(entry.kind, entry.id, entry.version) for entry in extensions.descriptors}
+    undeclared = sorted(set(used.entries) - declared)
+    assert not undeclared, undeclared
+    if on_usage is not None:
+        on_usage(used.sorted())
+    return bundle_v2.write_bundle(
+        Path(directory),
+        manifest,
+        artifacts,
+        lock=run.data_lock,
+        snapshot=snapshot,
+        stack=store,
+        evidence=evidence,
+    )
+
+
+#: A `DomainError`'s message from `MaterialModel`: `<instance>#<point>: <reason>`.
+_POINT_PREFIXED: Final = re.compile(r"(?P<point>[^\s:#]+#[^\s:]+): (?P<reason>.+)", re.DOTALL)
+
+
+def _refused_typed(run: Callable[[], Any], policy_id: str) -> Any:
+    """`run()`, its typed refusals as `RunUnsupportedError` (LINE07 SL-18-R §5.4 G-2, §8.3): a
+    `V2RunRefusedError` is its refusals rendered (`validation.rendered_coded`) and joined by
+    `"; "` in their order (DECISION F8-SL18e-2); a `ContractRefusedError` or a
+    `StatePointRefusedError` (a state point the material model refuses, DECISION F8-SL18e-5) its
+    `coded`, rendered; a `PolicyScalesError` (a constant the policy does not carry, never
+    defaulted) `policy_unsupported_on_route(<policy_id>,v2_compiled)`, with what is missing in
+    the detail (DECISION F8-SL18e-6); a `DomainError` (a specified state outside the property
+    method's range, met before the solve) its message's code, the provider's own text as v1
+    reports it (`out_of_domain: temperature 200.0 K outside [273.16, 1273.15] K`), with the
+    state point it names in the detail (review F6F8-slice F-4 (a), DECISION F8-FR1-2)."""
+    from openflowsheet.application.v2_compiled_run import V2RunRefusedError
+    from openflowsheet.application.validation import rendered_coded
+    from openflowsheet.compile.spec import DomainError
+    from openflowsheet.material.model import StatePointRefusedError
+    from openflowsheet.material.scales import PolicyScalesError
+    from openflowsheet.phase.contract import ContractRefusedError
+
+    try:
+        return run()
+    except V2RunRefusedError as refused:
+        raise RunUnsupportedError(
+            "; ".join(rendered_coded(coded) for coded in refused.refusals)
+        ) from refused
+    except (ContractRefusedError, StatePointRefusedError) as refused:
+        raise RunUnsupportedError(rendered_coded(refused.coded)) from refused
+    except PolicyScalesError as refused:
+        raise RunUnsupportedError(
+            f"policy_unsupported_on_route({policy_id},v2_compiled)",
+            {"policy_id": policy_id, "solve_path": "v2_compiled", "missing": str(refused)},
+        ) from refused
+    except DomainError as refused:
+        found = _POINT_PREFIXED.fullmatch(str(refused))
+        if found is None:
+            raise RunUnsupportedError(str(refused)) from refused
+        raise RunUnsupportedError(found["reason"], {"point": found["point"]}) from refused
 
 
 def write_revision_bundle(

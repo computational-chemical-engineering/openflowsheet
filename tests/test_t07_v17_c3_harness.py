@@ -24,12 +24,13 @@ import json
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
+from test_t08_w2_surface_digest import F8_SERVED_SHA256, _before_f5, _digest
 
 from benchmarks.t07.v17 import c3_checks, export, fixtures, harness, preflight, scorer
 
@@ -38,6 +39,27 @@ REFERENCE = scorer.load_reference(scorer.REFERENCE_C3_PATH)
 C2_RUNS = harness.RUNS_ROOT / "v17-c2"
 DIGEST = harness.SERVED_SURFACES[C3][0]
 HEAD = "a" * 40
+LIVE_SERVED_TOOLS = harness.served_tools
+
+
+@pytest.fixture(autouse=True, scope="module")
+def served_at_c() -> Iterator[None]:
+    """The harness is registered against C (v0.6.0's 35 tools), which this tree no longer serves:
+    its 0.7 layers (F8's route, F6, F4, F5) are stripped by the strip chain of
+    `tests/test_t08_w2_surface_digest.py`. `test_the_campaign_cannot_run_past_c` uses the live
+    list."""
+    pytest.importorskip("mcp")
+    from openflowsheet.application.bindings import mcp
+
+    mcp.tools.cache_clear()
+    try:
+        served = _before_f5(mcp)
+    finally:
+        mcp.tools.cache_clear()
+    assert len(served) == 35 and _digest(served) == F8_SERVED_SHA256
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(harness, "served_tools", lambda: served)
+        yield
 
 
 def fake_claude(directory: Path, version: str = "2.1.283") -> Path:
@@ -122,6 +144,17 @@ def test_the_client_rule_is_pinned_or_a_named_fallback() -> None:
 # =============================================================================================
 # A21: the refusals leave nothing behind
 # =============================================================================================
+
+
+def test_the_campaign_cannot_run_past_c(monkeypatch: pytest.MonkeyPatch) -> None:
+    """v17-c3 ran at v0.6.0: on this tree's live served list A21 refuses, naming both digests."""
+    monkeypatch.setattr(harness, "served_tools", LIVE_SERVED_TOOLS)
+    live = LIVE_SERVED_TOOLS()
+    live_digest = _digest(live)
+    assert live_digest != F8_SERVED_SHA256
+    with pytest.raises(harness.HarnessError) as refused:
+        harness.check_served_surface(C3)
+    assert F8_SERVED_SHA256 in str(refused.value) and live_digest in str(refused.value)
 
 
 def _drop_a_tool(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1032,6 +1065,37 @@ def test_a28_p3_checks_the_served_digest(
     assert verdict["passed"] is False and verdict["digest_ok"] is False
 
 
+def _unattested_decisions() -> str:
+    """`docs/V17C3_DECISIONS.md` as it stood before P1 was attested: every line that begins with
+    `P1_ATTESTATION_C3` removed (the campaign card's line was committed at 0c9774ad, LINE07
+    F8-1c-2)."""
+    text = preflight.DECISIONS_C3.read_text(encoding="utf-8")
+    return "".join(
+        line
+        for line in text.splitlines(keepends=True)
+        if not line.startswith(preflight.P1_ATTESTATION_C3)
+    )
+
+
+@pytest.fixture
+def unattested_p1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """P1 reads a copy of the decisions file without the attestation line."""
+    copy = tmp_path / "V17C3_DECISIONS.md"
+    copy.write_text(_unattested_decisions(), encoding="utf-8")
+    monkeypatch.setattr(preflight, "DECISIONS_C3", copy)
+    return copy
+
+
+def test_the_committed_decisions_attest_the_campaign_card() -> None:
+    """The billed campaign ran on the user's card: the committed file meets P1 with that card."""
+    verdict = preflight.p1_c3()
+    assert verdict["passed"] is True
+    # `p1_c3` keeps the rest of the line (signature, verifier, action) with the id.
+    (card,) = verdict["cards"]
+    assert card.split()[0] == "ofs-line07-v17c3-campaign"
+
+
+@pytest.mark.usefixtures("unattested_p1")
 def test_the_c3_preflight_has_ten_preconditions_and_p1_is_the_users_card() -> None:
     assert list(preflight.C3_CHECKS) == [f"P{k}" for k in range(1, 11)]
     assert preflight.p1_c3()["passed"] is False
@@ -1046,6 +1110,7 @@ def test_the_c3_preflight_has_ten_preconditions_and_p1_is_the_users_card() -> No
         preflight.require({**passing, "P1": preflight.p1_c3}, C3)
 
 
+@pytest.mark.usefixtures("unattested_p1")
 def test_the_preflight_command_takes_the_campaign(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -1070,7 +1135,7 @@ def test_f1_the_committed_attestation_line_is_what_starts_the_campaign(
     passing = {f"P{k}": (lambda *_, **__: {"passed": True}) for k in range(2, 11)}
     monkeypatch.setattr(preflight, "C3_CHECKS", {"P1": preflight.p1_c3, **passing})
     copy = tmp_path / "V17C3_DECISIONS.md"
-    copy.write_bytes(preflight.DECISIONS_C3.read_bytes())
+    copy.write_text(_unattested_decisions(), encoding="utf-8")
     monkeypatch.setattr(preflight, "DECISIONS_C3", copy)
     binary = fake_claude(tmp_path)
 
@@ -1172,6 +1237,7 @@ def test_the_g16b_count_is_the_documents_tasks_times_its_clients() -> None:
             scorer.REFERENCE_PATH,
             scorer.REFERENCE_C2_PATH,
             scorer.REFERENCE_C3_PATH,
+            scorer.REFERENCE_F8_PATH,
             scorer.REFERENCE_C3_PATH.with_name("t07_reference_rrc.json"),
             scorer.REFERENCE_C3_PATH.with_name("t07_reference_t08.json"),
         )
@@ -1180,6 +1246,7 @@ def test_the_g16b_count_is_the_documents_tasks_times_its_clients() -> None:
         "t07_reference.json": 40,
         "t07_reference_c2.json": 40,
         "t07_reference_c3.json": 55,
+        "t07_reference_f8.json": 55,
         "t07_reference_rrc.json": 40,
         "t07_reference_t08.json": 40,
     }

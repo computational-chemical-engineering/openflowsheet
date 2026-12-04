@@ -89,6 +89,7 @@ from openflowsheet.application.admission import (
     resolve_policies,
     stored_surrogate_manifests,
     surrogate_resolver,
+    v2_compiled_request_refusal,
 )
 from openflowsheet.application.coupled_run import (
     COUPLING_NAME,
@@ -133,7 +134,8 @@ from openflowsheet.application.revision_run import (
     SolutionStateMismatchError,
     bind_route,
     run_revision_session,
-    select_route,
+    run_v2_compiled_session,
+    select_solve_route,
 )
 from openflowsheet.application.store import JOBS_DIR, ProjectStore
 from openflowsheet.application.store_records import ArtifactRow, ArtifactTableSink
@@ -144,6 +146,9 @@ from openflowsheet.models.revision_flowsheet import lowered_document
 from openflowsheet.numerics.solve_record import SolvePolicy, Trace
 from openflowsheet.orchestrator.policy_validation import is_project_policy_id
 from openflowsheet.orchestrator.warm_start import EXPLICIT, WARM_START_SOURCE, WarmStartCandidate
+from openflowsheet.records.importers.legacy import available_records
+from openflowsheet.records.stack import LegacyStore, StoreStack
+from openflowsheet.records.store import RecordStore
 from openflowsheet.run.bundle import MANIFEST_NAME, BundleError, read_artifact
 from openflowsheet.run.manifest import RunManifest, policy_sha256
 from openflowsheet.studies.nlp.replay import is_optimization_record, replay_optimization
@@ -208,6 +213,18 @@ OPTIMIZATION_KIND_OF_FILE: Final[Mapping[str, str]] = {
 }
 
 
+#: ADR 0061 D8: the installation's records, the bottom of every project's record stack.
+LEGACY_STORE: Final = LegacyStore(available_records)
+
+
+def record_stack(directory: Path | None) -> StoreStack:
+    """D8's stack of a project: its `<directory>/records/` store, opened at its first operation
+    (never at project open), or an in-memory store for an in-memory project; then the legacy
+    store."""
+    project = RecordStore.in_memory() if directory is None else RecordStore.at(directory)
+    return StoreStack(project, LEGACY_STORE)
+
+
 @dataclass(frozen=True)
 class RunContext:
     """Where a job runs: the project's store, the root its files live under, and its owner."""
@@ -215,9 +232,18 @@ class RunContext:
     store: ProjectStore
     root: Path
     owner_instance: str
+    #: The caller's record stack (`ServiceCore.records`) when the job runs in its process; a
+    #: worker process opens the project's (`record_stack`).
+    records: StoreStack | None = None
 
     def job_directory(self, job_id: str) -> Path:
         return self.root / JOBS_DIR / job_id
+
+    def record_stack(self) -> StoreStack:
+        """The project's record stack, read by a v2-compiled solve and by a reproduce's rerun
+        alike (LINE07 SL-18-R §6): one accessor, so the write and the rerun read through the
+        same base."""
+        return self.records if self.records is not None else record_stack(self.store.directory)
 
 
 @dataclass(frozen=True)
@@ -492,7 +518,8 @@ def _typed_end(
     )
     if isinstance(error, RunUnsupportedError):
         # W3-Q1: a record with no registered mapping is `unsupported(<code>)`, never a bundle.
-        return _failed(_error("unsupported", error.code, reason=error.code, **where), run)
+        detail = {**error.detail, "reason": error.code, **where}
+        return _failed(_error("unsupported", error.code, **detail), run)
     if isinstance(error, VerifierError | AdmissibilityRefusal):
         # The verifier, or the region's admissibility test, refused to judge; its text may carry
         # revision ids, so it goes to the log only (D9 (4)).
@@ -638,30 +665,45 @@ class _Body:
                     state.run,
                 )
             state.selected = bound
-            warm_start = self._warm_start(body, bound, policy)
-            coupled_start = declared_coupled_start(self.context, body.warm_start, bound)
-            continuation = self._continuation(body, bound, policy, document, surrogates)
-            experiments = None
-            if bound.solve_path == "revision_coupled":
-                experiments = self._experiments(sink, emit_records)
             directory = self.directory / "bundle"
-            manifest = run_revision_session(
-                bound,
-                document,
-                directory,
-                run_id=f"run-{self.job.job_id}",
-                policy=policy,
-                check_policy=resolved.check_policy,
-                policy_requested=body.policy_id,
-                trace=trace,
-                stage=self.at,
-                warm_start=warm_start,
-                coupled_start=coupled_start,
-                experiments=experiments,
-                on_iteration=self._outer_iteration,
-                on_diagnosis=diagnoses.append,
-                revision_continuation=continuation,
-            )
+            manifest: RunManifest
+            if bound.solve_path == "v2_compiled":
+                # LINE07 SL-18-R §6: no start source, no plan and no separate verify stage
+                # (DECISION F8-SL18e-3); the session stages `solve` and `bundle`.
+                manifest = run_v2_compiled_session(
+                    document,
+                    directory,
+                    run_id=f"run-{self.job.job_id}",
+                    store=self.context.record_stack(),
+                    policy=policy,
+                    check_policy=resolved.check_policy,
+                    policy_requested=body.policy_id,
+                    stage=self.at,
+                )
+            else:
+                warm_start = self._warm_start(body, bound, policy)
+                coupled_start = declared_coupled_start(self.context, body.warm_start, bound)
+                continuation = self._continuation(body, bound, policy, document, surrogates)
+                experiments = None
+                if bound.solve_path == "revision_coupled":
+                    experiments = self._experiments(sink, emit_records)
+                manifest = run_revision_session(
+                    bound,
+                    document,
+                    directory,
+                    run_id=f"run-{self.job.job_id}",
+                    policy=policy,
+                    check_policy=resolved.check_policy,
+                    policy_requested=body.policy_id,
+                    trace=trace,
+                    stage=self.at,
+                    warm_start=warm_start,
+                    coupled_start=coupled_start,
+                    experiments=experiments,
+                    on_iteration=self._outer_iteration,
+                    on_diagnosis=diagnoses.append,
+                    revision_continuation=continuation,
+                )
         except JobInterrupted as interrupted:
             # M02 design note §4.4: an interrupted coupled job keeps the experiment records it
             # wrote (retained facts, not solve artifacts) beside the partial trace.
@@ -693,7 +735,7 @@ class _Body:
         document = revision.as_document()
         # M04 spec §8.2: a surrogate's manifest resolves from this project's artifacts.
         surrogates = surrogate_resolver(store, self.context.root)
-        route = select_route(document, surrogates=surrogates)
+        route = select_solve_route(document, surrogates=surrogates)
         if not isinstance(route, Route):
             return _failed(
                 _error(
@@ -705,10 +747,16 @@ class _Body:
                 state.run,
             )
         state.selected = route
-        # ADR 0062 D8, D12: a v2 revision runs as its lowering (it lowers: it was routed), so
-        # the warm start, the continuation and the bundle read the v1 document; the run's
-        # record keeps the v2 revision's id and content hash.
-        document = dict(lowered_document(document))
+        if route.solve_path == "v2_compiled":
+            # LINE07 SL-18-R §8.3: the v2 revision runs as itself; admission's step 3a again.
+            refused_request = v2_compiled_request_refusal(body)
+            if refused_request is not None:
+                return _failed(refused_request, state.run)
+        else:
+            # ADR 0062 D8, D12: a v2 revision runs as its lowering (it lowers: it was routed),
+            # so the warm start, the continuation and the bundle read the v1 document; the
+            # run's record keeps the v2 revision's id and content hash.
+            document = dict(lowered_document(document))
         resolved = _policies(store, self.context.root, route, body)
         if isinstance(resolved, WorkerResult):
             return resolved
@@ -879,6 +927,7 @@ class _Body:
                 rerun_directory=rerun_directory,
                 run_id=f"run-{self.job.job_id}",
                 stage=at,
+                store=self.context.record_stack(),
             )
             self._file_output(REPLAY_REPORT, reproduction.report.as_document())
         except JobInterrupted as interrupted:

@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 #: The certificate's own verdicts (ruling round 1 R5): copied into `RunResult`, never mapped.
 VerificationStatus = Literal["VERIFIED", "RELAXED", "UNVERIFIED", "FAILED"]
 #: `policies.SolvePath` (ruling round 1 R2.4), restated so this module imports no solver code.
-SolvePath = Literal["revision_eo", "legacy_eo", "revision_coupled"]
+SolvePath = Literal["revision_eo", "legacy_eo", "revision_coupled", "v2_compiled"]
 
 
 # ============================================================= ArtifactRef, Progress, Ending

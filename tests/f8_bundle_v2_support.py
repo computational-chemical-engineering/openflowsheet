@@ -15,7 +15,11 @@ What a v2-compiled run would carry and a v1 revision does not name is derived he
 - **`extensions_used`** (ADR 0060 D8): each instance's unit model, the provider, the material
   connection `nTP-v1`, the record types the lock holds and the data source `legacy-yaml`, each at
   its highest registered version;
-- `environment.registry`: the process registry's SHA and the SHA of its snapshot.
+- `environment.registry`: the process registry's SHA and the SHA of its snapshot;
+- the **evidence report** (ADR 0067 D6, F8-WO4): `run.evidence.run_evidence` of the run. A corpus
+  case is a v1-path run: it reads its records through the legacy providers, which have no F4
+  hook (`MaterialModel.entries_read`), so its validation class is empty unless a test passes a
+  material model and its converged states (DECISION F8-WO4-3).
 
 F8-WO3 adds the replay side (ADR 0067 D5): `rerun_v2` reruns a v2 bundle's recorded revision as
 `application.revision_replay` reruns a v1 one, under `registry.usage()`, into a `RerunV2`;
@@ -53,6 +57,7 @@ from openflowsheet.registry.descriptor import Registered
 from openflowsheet.run import bundle_v2
 from openflowsheet.run.bundle import read_artifact, read_manifest
 from openflowsheet.run.bundle_v2 import write_bundle
+from openflowsheet.run.evidence import EntrySource, run_evidence
 from openflowsheet.run.manifest import RunManifest
 from openflowsheet.run.manifest_v2 import EnvironmentRegistry, RunManifestV2, extensions_used_rows
 from openflowsheet.run.replay_v2 import RerunV2, served_stack
@@ -139,6 +144,7 @@ class Recorded:
     lock: Mapping[str, Any]
     snapshot: Mapping[str, Any]
     stack: StoreStack
+    evidence: Mapping[str, Any]
 
     def rewrite(
         self,
@@ -146,10 +152,12 @@ class Recorded:
         *,
         stack: StoreStack | None = None,
         repository: Sequence[Mapping[str, Any]] | None = None,
+        evidence: Mapping[str, Any] | None = None,
     ) -> RunManifestV2:
         """The same run written as a v2 bundle again, to `directory`, under the registers as
         they stand now: `stack`'s project register (the recording stack's when `None`) and
-        `repository` (the package's when `None`)."""
+        `repository` (the package's when `None`); with `evidence` as its report (the recorded
+        one when `None`)."""
         return write_bundle(
             directory,
             self.manifest,
@@ -157,8 +165,22 @@ class Recorded:
             lock=self.lock,
             snapshot=self.snapshot,
             stack=self.stack if stack is None else stack,
+            evidence=self.evidence if evidence is None else evidence,
             repository=repository,
         )
+
+    def record_again(
+        self,
+        directory: Path,
+        *,
+        registry: ExtensionRegistry | None = None,
+        model: EntrySource | None = None,
+        converged: Mapping[str, Mapping[str, float]] | None = None,
+    ) -> Recorded:
+        """The same v1 run recorded as a v2 bundle again, to `directory`, without rerunning it:
+        under `registry` (the process registry when `None`), its evidence report built from
+        `model` and `converged` (F8-WO4)."""
+        return _record(self.v1, directory, self.lock, self.stack, registry, model, converged)
 
 
 def legacy_stack() -> StoreStack:
@@ -173,16 +195,20 @@ def record_v2(
     stack: StoreStack,
     *,
     registry: ExtensionRegistry | None = None,
+    model: EntrySource | None = None,
+    converged: Mapping[str, Mapping[str, float]] | None = None,
 ) -> Recorded:
     """Rerun the registered corpus case (`run_set`, `name`) to `directory/v1` as F0 runs it, and
     record it as a v2 bundle in `directory/v2`, its records read from (and its lock's records
-    adopted into) `stack`, under `registry` (the process registry by default)."""
+    adopted into) `stack`, under `registry` (the process registry by default). `model` and
+    `converged` feed the evidence report's validation class (none by default, DECISION
+    F8-WO4-3)."""
     v1 = directory / "v1"
     gate.solve(run_set, name, v1)
     revision = read_artifact(v1, "revision.json")
     components, sets, methods = lock_inputs(revision)
     lock = build_lock(components, sets, methods, {}, stack)
-    return _record(v1, directory / "v2", lock, stack, registry)
+    return _record(v1, directory / "v2", lock, stack, registry, model, converged)
 
 
 def _record(
@@ -191,8 +217,11 @@ def _record(
     lock: Mapping[str, Any],
     stack: StoreStack,
     registry: ExtensionRegistry | None,
+    model: EntrySource | None = None,
+    converged: Mapping[str, Mapping[str, float]] | None = None,
 ) -> Recorded:
-    """The v1 bundle in `v1` written as a v2 bundle in `v2` with `lock`, under `registry`."""
+    """The v1 bundle in `v1` written as a v2 bundle in `v2` with `lock`, under `registry`, its
+    evidence report built from `model` and `converged`."""
     manifest, _ = read_manifest(v1)
     artifacts = {item: read_artifact(v1, item) for item in sorted(manifest.artifacts)}
     revision = artifacts["revision.json"]
@@ -212,8 +241,18 @@ def _record(
             registry.registry_sha256, document_sha256(snapshot)
         ),
     )
-    complete = write_bundle(v2, recorded, artifacts, lock=lock, snapshot=snapshot, stack=stack)
-    return Recorded(v1, v2, complete, artifacts, lock, snapshot, stack)
+    evidence = run_evidence(
+        recorded,
+        artifacts,
+        snapshot,
+        model=model,
+        converged=converged or {},
+        records=stack.record,
+    )
+    complete = write_bundle(
+        v2, recorded, artifacts, lock=lock, snapshot=snapshot, stack=stack, evidence=evidence
+    )
+    return Recorded(v1, v2, complete, artifacts, lock, snapshot, stack, evidence)
 
 
 def rerun_v2(bundle: Path, directory: Path) -> RerunV2:

@@ -147,10 +147,11 @@ def test_the_solve_record_reaches_only_the_linear_solver_options() -> None:
 
 #: What the job runner holds that starts, seeds or replays a solve.
 SOLVE_ENTRIES = (
-    "select_route",
+    "select_solve_route",
     "bind_route",
     "resolve_policies",
     "run_revision_session",
+    "run_v2_compiled_session",
     "warm_start_candidate",
     "reproduce_bundle",
 )

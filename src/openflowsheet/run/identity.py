@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, Final
 
 from openflowsheet.canonical import canonical_json
 
@@ -32,6 +32,16 @@ from openflowsheet.canonical import canonical_json
 #: architectures. The three property counters move 13% under the same perturbation and are
 #: deliberately absent.
 SOLVER_COUNTERS = ("residual_calls", "jacobian_calls", "factorizations")
+
+#: ADR 0067 D6: a v2 bundle's documents outside every identity, dropped by name before the
+#: projection reads anything: the evidence report, the registry snapshot, the records index and
+#: the embedded records (`records/<sha>.json`, pinned by `data_lock_sha256` already). None of them
+#: is a name the projection reads, so the list changes no projection; it makes the exclusion a
+#: stated rule rather than an accident of the names read.
+R0_EXCLUDED: Final[frozenset[str]] = frozenset(
+    {"run-evidence.json", "registry-snapshot.json", "records-index.json"}
+)
+R0_EXCLUDED_PREFIX: Final = "records/"
 
 
 def execution_plan_r0(document: Mapping[str, Any]) -> dict[str, Any]:
@@ -70,8 +80,10 @@ def r0_projection(artifacts: Mapping[str, Any]) -> dict[str, Any]:
     (`_certificate_r0`), the structural report, the execution plan, the solve path with its
     warm start (`_add_warm_start_r0`) and revision continuation (`_revision_continuation_r0`), the
     solution state's ids (with, for `solution-state-v2` only, its layout and state points, ADR
-    0062 D8), and the failure bundle (`_failure_r0`).
+    0062 D8), and the failure bundle (`_failure_r0`). The documents `R0_EXCLUDED` names, and
+    the embedded records, are dropped first (ADR 0067 D6).
     """
+    artifacts = _r0_inputs(artifacts)
     projection: dict[str, Any] = {}
 
     plan = artifacts.get("solve-plan.json")
@@ -129,6 +141,15 @@ def r0_projection(artifacts: Mapping[str, Any]) -> dict[str, Any]:
     if isinstance(bundle, dict):
         projection["failure"] = _failure_r0(bundle)
     return projection
+
+
+def _r0_inputs(artifacts: Mapping[str, Any]) -> dict[str, Any]:
+    """`artifacts` without the documents ADR 0067 D6 puts outside every identity."""
+    return {
+        name: document
+        for name, document in artifacts.items()
+        if name not in R0_EXCLUDED and not name.startswith(R0_EXCLUDED_PREFIX)
+    }
 
 
 def _plan_r0(plan: dict[str, Any]) -> dict[str, Any]:
