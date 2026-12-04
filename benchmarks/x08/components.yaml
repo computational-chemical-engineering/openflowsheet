@@ -1,0 +1,71 @@
+# X08 component records for `cubic.pr-v1`: the PR system of E-F5-4 (ii) (registration X08 section 2).
+#
+# Normative text: docs/derivations/X08-decanter-registration.md section 2; the values are
+# benchmarks/x08/reference.json's `inputs.PR`, which tests/f4/test_cubic_pr.py asserts equal (float
+# equality). Synthetic: near the literature, cited as nothing. No formation data: the anchor is `ig`
+# with datum 0 (finding F2's default), so h = 0 at each ideal gas at (298.15 K, 1e5 Pa).
+#
+# Ideal-gas heat capacity: c_p^ig/R = sum_k b_k (T / 1000 K)^k, k = 0..4 (m01's form); here b_1..b_4 = 0.
+# k_ij (`pr_kij`, DECISION F4-WO5-4): one row per unordered pair, symmetric, absent pairs 0.
+
+schema_version: 1
+record_schema: schemas/component-record.schema.json
+data_set: X08-pr-synthetic-v1
+synthetic: true
+uncertainty: "None. X08-pr-synthetic-v1 is a synthetic fixture (registration X08 section 2); it has no measurement uncertainty and is not a model of any substance."
+components:
+  - id: W
+    name: synthetic water-like component W (X08)
+    synthetic: true
+    identifiers:
+      inchikey: "XLYOFNOQVPJJNP-UHFFFAOYSA-N"
+      formula: H2O
+    molecular_weight: {value: 0.018015268, unit: kg/mol, dimension: [0, 1, 0, 0, -1, 0, 0], kind: molar_mass, meaning: "Molar mass of W", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+    elemental_composition: {H: 2, O: 1}
+    elemental_verification: VERIFIED
+    parameters:
+      critical_temperature: {value: 647.096, unit: K, dimension: [0, 0, 0, 1, 0, 0, 0], kind: temperature, meaning: "T_c of W, Peng-Robinson input", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      critical_pressure: {value: 22064000, unit: Pa, dimension: [-1, 1, -2, 0, 0, 0, 0], kind: pressure, meaning: "P_c of W, Peng-Robinson input", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      acentric_factor: {value: 0.3443, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "Pitzer acentric factor of W, Peng-Robinson input", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b0: {value: 4.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_0 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b1: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_1 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b2: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_2 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b3: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_3 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b4: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_4 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+    rights: {source: "Synthetic, written by the X08 design lane; no external source", redistribution: "permitted: project-authored synthetic values", notes: "Synthetic; not a model of any substance"}
+  - id: H
+    name: synthetic n-hexane-like component H (X08)
+    synthetic: true
+    molecular_weight: {value: 0.08617536, unit: kg/mol, dimension: [0, 1, 0, 0, -1, 0, 0], kind: molar_mass, meaning: "Molar mass of H", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+    elemental_composition: null
+    elemental_verification: NOT_APPLICABLE
+    parameters:
+      critical_temperature: {value: 507.6, unit: K, dimension: [0, 0, 0, 1, 0, 0, 0], kind: temperature, meaning: "T_c of H, Peng-Robinson input", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      critical_pressure: {value: 3025000, unit: Pa, dimension: [-1, 1, -2, 0, 0, 0, 0], kind: pressure, meaning: "P_c of H, Peng-Robinson input", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      acentric_factor: {value: 0.3013, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "Pitzer acentric factor of H, Peng-Robinson input", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b0: {value: 17.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_0 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b1: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_1 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b2: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_2 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b3: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_3 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b4: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_4 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+    rights: {source: "Synthetic, written by the X08 design lane; no external source", redistribution: "permitted: project-authored synthetic values", notes: "Synthetic; not a model of any substance"}
+  - id: HO
+    name: synthetic heavy-oil pseudo-component HO (X08)
+    synthetic: true
+    molecular_weight: {value: 0.312, unit: kg/mol, dimension: [0, 1, 0, 0, -1, 0, 0], kind: molar_mass, meaning: "Molar mass of HO", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+    elemental_composition: null
+    elemental_verification: NOT_APPLICABLE
+    parameters:
+      critical_temperature: {value: 800, unit: K, dimension: [0, 0, 0, 1, 0, 0, 0], kind: temperature, meaning: "T_c of HO, Peng-Robinson input", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      critical_pressure: {value: 1500000, unit: Pa, dimension: [-1, 1, -2, 0, 0, 0, 0], kind: pressure, meaning: "P_c of HO, Peng-Robinson input", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      acentric_factor: {value: 0.45, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "Pitzer acentric factor of HO, Peng-Robinson input", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b0: {value: 80.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_0 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b1: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_1 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b2: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_2 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b3: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_3 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+      ideal_gas_cp_b4: {value: 0.0, unit: "1", dimension: [0, 0, 0, 0, 0, 0, 0], kind: dimensionless, meaning: "b_4 of c_p^ig/R = sum_k b_k (T/1000 K)^k on 200-1000 K", role: fixed, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+    rights: {source: "Synthetic, written by the X08 design lane; no external source", redistribution: "permitted: project-authored synthetic values", notes: "Synthetic; not a model of any substance"}
+pr_kij:
+  - {i: H, j: HO, value: 0, synthetic: true, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+  - {i: W, j: H, value: 0.5, synthetic: true, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}
+  - {i: W, j: HO, value: 0.5, synthetic: true, provenance: "Synthetic (registration X08 section 2, benchmarks/x08/reference.json inputs.PR); near the literature, cited as nothing"}

@@ -504,8 +504,9 @@ def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> Non
     # `methods.json` (ADR 0063 D2: the 4 delegating methods); 80 in 7 once F6-WO2's `units.json`
     # (ADR 0065 D15: 18 semantic roles) joined; 81 once F6-S1 registered the discrete coordinate
     # `zero_flow_form` there (ADR 0065 D7, LINE07 slice D-S4); 84 in 8 once SL-18a's `std.json`
-    # registered `std.feed`, `std.sink`, `std.turbine` (ADR 0065 D16).
-    assert line.startswith("registry_builtin --check: clean, 84 descriptors in 8 tables")
+    # registered `std.feed`, `std.sink`, `std.turbine` (ADR 0065 D16); 85 once F4-WO5 registered
+    # the re-implemented `cubic.pr-v1` in `methods.json` (ADR 0063 D2).
+    assert line.startswith("registry_builtin --check: clean, 85 descriptors in 8 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(
@@ -588,10 +589,16 @@ def test_default_registry_is_built_once_and_closed(registry: Registry) -> None:
     # SL-18a (ADR 0065 D16): `std.json`'s three seed units too.
     std = {entry.id for entry in held if entry.id.startswith("std.")}
     assert std == {"std.feed", "std.sink", "std.turbine"}
+    # F4-WO5 (ADR 0063 D2): `methods.json`'s re-implemented `cubic.pr-v1`.
+    native = {entry.id for entry in held if entry.id.startswith("cubic.")}
+    assert native == {"cubic.pr-v1"}
     legacy_part = tuple(
         entry
         for entry in held
-        if entry.id not in TEMPLATES and entry.id not in composed and entry.id not in std
+        if entry.id not in TEMPLATES
+        and entry.id not in composed
+        and entry.id not in std
+        and entry.id not in native
     )
     assert legacy_part == registry.descriptors(kinds)
     assert sorted(entry.id for entry in held if entry.id in TEMPLATES) == sorted(TEMPLATES)

@@ -914,6 +914,53 @@ def composed() -> list[dict[str, Any]]:
     return found
 
 
+#: ADR 0063 D2's re-implemented method (F4-WO5): (id, module, family, required fields, items).
+NATIVE: Final[tuple[tuple[str, str, str, tuple[str, ...], tuple[str, ...]], ...]] = (
+    (
+        "cubic.pr-v1",
+        "openflowsheet.methods.cubic_pr",
+        "cubic",
+        ("entries", "identity", "molar_mass"),
+        ("h", "s", "v", "lnphi", "h_ig", "s_ig"),
+    ),
+)
+
+
+def native() -> list[dict[str, Any]]:
+    """D2's re-implemented v2 property methods (`single`, FLUID; F4-WO5): the factory is the
+    module's `METHOD`, the implementation set its import closure (ADR 0060 D3); no native
+    convention (DECISION F4-WO5-3), so `convention_capability` names the one it composes on."""
+    _modules()
+    from openflowsheet.methods.vocabulary import VERSION as VOCABULARY
+
+    found = []
+    for identifier, module, family, fields, items in NATIVE:
+        found.append(
+            _descriptor(
+                "property_method",
+                identifier,
+                f"Property method {identifier} (re-implemented, single fluid model)",
+                requires=[],
+                provides=[f"conn:{COMPOSED_CONNECTION}", *(f"vocab:{item}:1" for item in items)],
+                modules=import_closure(module),
+                factory={"module": module, "attribute": "METHOD", "key": None},
+                payload={
+                    "family": family,
+                    "required_fields": list(fields),
+                    "phase_models": [{"phase": "FLUID"}],
+                    "vocabulary": {"version": VOCABULARY, "items": list(items)},
+                    "derivative_orders": {"P": 1, "T": 1, "n": 1},
+                    "attributes_read": [],
+                    "convention_capability": {"native": None, "shifted": ["ELEMENTAL-ref-v1"]},
+                    "domain_rules": {"domain": "records"},
+                },
+                pip_extra=None,
+                status=METHODS_STATUS,
+            )
+        )
+    return found
+
+
 # -- the tables ------------------------------------------------------------------------------
 
 
@@ -948,7 +995,7 @@ def phase_table() -> list[dict[str, Any]]:
 
 def methods_table() -> list[dict[str, Any]]:
     """The methods table (`methods.json`), sorted by (kind, id)."""
-    return _sorted(composed())
+    return _sorted([*composed(), *native()])
 
 
 def unit_coordinates() -> list[dict[str, Any]]:

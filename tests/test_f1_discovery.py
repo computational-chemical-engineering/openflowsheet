@@ -579,6 +579,10 @@ def test_factory_resolution_of_the_legacy_built_ins(builtins: Registry) -> None:
             # F4-WO2 (ADR 0063 D2): a delegating method's factory is its adapter's `DELEGATE`.
             module = entry.document["implementation"]["factory"]["module"]
             expected = importlib.import_module(module).DELEGATE
+        elif entry.id.startswith("cubic."):
+            # F4-WO5 (ADR 0063 D2): a re-implemented method's factory is its module's `METHOD`.
+            module = entry.document["implementation"]["factory"]["module"]
+            expected = importlib.import_module(module).METHOD
         elif entry.kind == "property_method":
             expected = revision_binding.basis_provider
         elif entry.id.startswith("std."):
