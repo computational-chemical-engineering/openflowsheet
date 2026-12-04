@@ -38,9 +38,9 @@ the set is the union of both sides (π = C + 1 at a three-phase line), started f
 rule Σ_p n_p x_p = z, Σ_p n_p h_p = H.
 
 **Labels** (Q4.R3, R4): ordinals follow `phase.order.order` at every closure. Slots carried in
-from a warm start keep their labels within the attempt; a closure whose order differs records
-`relabel(<point>: <from>-><to>, ...)` over those slots (a slot added inside the attempt has no
-label before the closure).
+from a warm start keep their labels within the attempt, each continued by the final slot of its
+model nearest its warm composition; a closure whose order differs records
+`relabel(<point>: <from>-><to>, ...)` over those slots.
 """
 
 from __future__ import annotations
@@ -229,7 +229,10 @@ def solve_set(
     ln-fugacity residual, the Newton iterations and the removal records. `target` is the
     extensive H or S (native, J or J/K) for PH or PS."""
     records: list[str] = []
-    slots = list(slots)
+    # a state-determined order, so the arithmetic does not depend on how the set was reached
+    # (Q4.A1: trials forward and reversed give bitwise permutations)
+    models = face.phase_models
+    slots = sorted(slots, key=lambda s: (models.index(s.model), tuple(_x(s))))
     t = temperature
     float(z.sum())
     for _ in range(successive):
@@ -734,6 +737,28 @@ def _lever(
     ]
 
 
+def _relabels(warm: Sequence[Slot], final: Sequence[Slot]) -> list[str]:
+    """Q4.R4's moves: each warm slot continues as the final slot of its model nearest its warm
+    composition (greedy over the closest pairs, one-to-one; DECISION F5-W2a-4)."""
+    pairs = sorted(
+        (float(np.max(np.abs(_x(w) - _x(f)))), a, b)
+        for a, w in enumerate(warm)
+        for b, f in enumerate(final)
+        if w.model == f.model
+    )
+    used_w: set[int] = set()
+    used_f: set[int] = set()
+    moves: list[tuple[int, str]] = []
+    for _, a, b in pairs:
+        if a in used_w or b in used_f:
+            continue
+        used_w.add(a)
+        used_f.add(b)
+        if warm[a].phase != final[b].phase:
+            moves.append((a, f"{warm[a].phase.render()}->{final[b].phase.render()}"))
+    return [move for _, move in sorted(moves)]
+
+
 def _closure(
     face: PhaseModelEvaluator,
     slots: list[Slot],
@@ -764,11 +789,7 @@ def _closure(
         replace(slots[i], phase=pid)
         for pid, i in zip(ordered.ids, ordered.permutation, strict=True)
     ]
-    moves = [
-        f"{slots[i].phase.render()}->{pid.render()}"
-        for pid, i in zip(ordered.ids, ordered.permutation, strict=True)
-        if warm and slots[i].phase not in added and slots[i].phase != pid
-    ]
+    moves = _relabels(warm or (), final)
     if moves:
         records.append(f"relabel({point}: {', '.join(moves)})")
     picked = [ats[i] for i in ordered.permutation]
