@@ -603,3 +603,6 @@ sets n = z bitwise, in its own DECISION commit. (preference) R2 enters ADR 0064 
   Q9 inlet (X08 water, FB-04 T_in, P_in): n 100.00000000000004 -> 100.0 for z = 100 (`test_settle`). The five X08
   fixtures are byte-identical (forward, and reversed equal to forward). Only native methods reach `_newton`; the C = 1
   legacy path does not import `phase/multiphase.py`. Reversible by reverting this one commit.
+- **F5-W2a3-4 (docstring).** `material/model.py`'s exact-cache paragraph (D7) no longer says every point's result is
+  a pure function of the key: a native opened point's mid-attempt values depend on the opening (the ruling's "Not
+  established"); `settle` makes the converged state's values a function of the inputs alone.

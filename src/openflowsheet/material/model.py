@@ -36,7 +36,11 @@ the solved state (`multiphase.test_set`, `phase.flash.native_report`).
 **Exact cache per point** (D7): the last evaluation of each point, keyed on the composed
 identity (method id, version, `implementation_sha256`, `data_sha256`, convention), the spec, the
 inputs' IEEE-754 bit patterns and the phase set. Values and Jacobian at one state share it; any
-other input is a fresh evaluation, so the result is a pure function of the key.
+other input is a fresh evaluation, so a declared-phase or delegated point's result is a pure
+function of the key. A native opened point's is not established as one: away from its opening's
+inputs (mid-attempt) the fixed-set solve starts from the opening's slots and T, so its last bits
+depend on the opening. `settle` (F5-W2a3 ruling R2) makes the point's values at a converged state
+the flash's there (the opening moves to it), a function of the inputs alone.
 
 **Record entries read** (D7; ADR 0067 D6's F4 hook): `entries_read(point_id)` lists, for every
 component in the supports of the point's active phases, every entry of its record the delegate
