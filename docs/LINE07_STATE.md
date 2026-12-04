@@ -60,7 +60,7 @@ with F8), one per package at its widening end.
    full local gate at f9a5dfff running (worktree `.claude/worktrees/gate-sm`, log `~/.cache/line07/sm/gate-f9a5dfff.log`;
    after a reset: if no gate.sh process, read the log's last line). Then a push card via hub naming f9a5dfff. After
    the push: `executed` on `ofs-line07-sm-merge` AND `ofs-line07-merge-v17c3-rel060after`; report to hub; delete
-   worktrees f4, f5, f6, f8, v17c3, gate-sm. NOTICE line for components.yaml needs its own card.
+   worktrees f4, f5, f6, f8, v17c3, gate-sm. NOTICE already names components.yaml (NOTICE:169-184); nothing to do.
 2. **SM, the rest** (after CI green on four legs):
    - **CI 47226279885 green on four legs (03:25). Card `ofs-line07-sm-merge` SENT to hub 2026-12-04**; wait for
      VERIFIED (draft `docs/briefs/LINE07-SM-merge-card.md`).

@@ -1158,3 +1158,7 @@ Default: wait, no push. Merge card after CI green.
   beyond card A's text, so the push waits for a new card. Alternative: push as signed, main CI red. Reversible by:
   pushing without f9a5dfff. Full local gate at f9a5dfff started (worktree .claude/worktrees/gate-sm, log
   ~/.cache/line07/sm/gate-f9a5dfff.log).
+- 2026-12-04 Correction to card `ofs-line07-sm-merge` note 1: NOTICE already names `benchmarks/s05/components.yaml`
+  in its own block "Third-party data: the IAPWS-95 water record" (NOTICE:169-184, added a65e109b, SL-19b F-1), with
+  the IAPWS attribution. The card's "does not name" came from reading only NOTICE:25-50. No NOTICE commit or card
+  is needed; option B's premise was void. Told hub.
