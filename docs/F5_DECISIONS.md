@@ -614,3 +614,32 @@ records_legacy_index --check clean; F0 PASS (M1-M9); ruff check and format clean
 src/openflowsheet/verify/` empty. No served digest moved (surface suites pass); `compiler_sha256` moves (phase and
 material modules are in the closure). Not done here: R2 into ADR 0064 D4 (at acceptance); Q4.A7-A11, Q5.A10 (a)
 (F5-W2a4); the verdict stays UNVERIFIED until F5-W2b (`phase_check` at FLUID).
+
+## F5-W2a4 (LINE07-F5-W2a4): Q4.A7, A8, A9, A11 and Q5.A10 (a)'s attempt level (2026-12-05)
+
+Branch `wp/X08` from aa86aa48. No `src/` change.
+
+- **F5-W2a4-1 (FINDING, Q5.A10 (a) attempt level; the assertion and the code disagree; controller unchanged).**
+  `tests/f5/test_fluid_roots.py`: `cubic.pr-v1` on record W, a TP point opened at T_sat − 5 K (root 0,
+  liquid_like) and moved to T_sat + 5 K = 379.52605110843489 K, 101 325 Pa. What runs and passes: the held root is
+  kept at the iterate (`_solved` root 0); the closure's test there (`MaterialModel.stability`, `test_set`) fails with
+  W = (1.0,) on root 2 (vapour_like), witness id FLUID.2, tm* = −0.17716817335703428; (g_V − g_L)/(RT) from the
+  method's roots (g = h − T s) = −0.17716817335702992, |d| = 4.4e-15 ≤ 1e-12 (ln φ_V − ln φ_L: |d| = 5.6e-17); the
+  composition-only rule (`root_rule=False`) passes with no witness. `flash_face` warm-started from the held slot
+  records `root_switch(pt, FLUID)` and closes on root 2, count 1, no witness; the cold opening (`MaterialModel.open`)
+  at the same state opens on root 2 directly and records nothing. What disagrees (strict xfail in the same file):
+  `phase.contract.solve` on a one-point compiled block (unknowns T, n_F; rows T − T_spec, n_F − FLUID.n; start
+  T_sat − 5 K) gives `attempt 0 [(phase_set, pt, FLUID)] opened initializer; newton CONVERGED after 1 iterations;
+  converged`, outcome CONVERGED, closure tm_min = +0.17716817335703428, witness None, face roots [2], records ():
+  the closure's settle (F5-W2a3 R2, `contract.py:383-385`) re-flashes cold at x*, the rendering {FLUID} equals the
+  signature, so the face becomes the vapour-like root before `stability` runs. No attempt fails, no `root_switch` is
+  recorded. With the settle made a no-op (probe, not committed): `attempt 0 ... terminal: active_set_cycling(
+  phase_set:pt:FLUID; inadmissible(pt, FLUID))`, outcome ACTIVE_SET_CYCLING, closure witness FLUID.2, tm_min
+  −0.17716817335703428: the witness fails the attempt, but the kernel's signature is the frozen one ({FLUID}: a root
+  is not a coordinate of the signature), `decide` sees a repeated signature, and `_reopen` would not reopen an
+  unchanged point. So the attempt loop has no route for Q4.R6's "the next opening records `root_switch`": the root
+  switch happens either silently in the settle (today) or not at all. Line 635 (`_tp`) switches inside the flash,
+  before its test, but only on a warm start, which no caller passes (`native_flash` opens cold). For the design
+  lane: either the settle refuses a root change (the rendering compares equal but the held roots differ) and the
+  restart rule treats a root switch at an unchanged rendering as a reopen of that point, or Q5.A10 (a) is restated
+  to the settle's behaviour. Default if unruled: the xfail stays (strict), nothing in `src/` changes.
