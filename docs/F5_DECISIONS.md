@@ -643,3 +643,13 @@ Branch `wp/X08` from aa86aa48. No `src/` change.
   lane: either the settle refuses a root change (the rendering compares equal but the held roots differ) and the
   restart rule treats a root switch at an unchanged rendering as a reopen of that point, or Q5.A10 (a) is restated
   to the settle's behaviour. Default if unruled: the xfail stays (strict), nothing in `src/` changes.
+- **F5-W2a4-2 (DECISION, Q4.A8: the flash's T box).** `tests/f5/test_fluid_labels.py` calls `flash_face` with the
+  method's T box (`describe().domain["T"]` = (200, 1000) K), as `native_flash` does, not `flash_face`'s default
+  (150, 1500) K. The PH bisection's path depends on the box: with the default box the β = 0.5 flash gives n =
+  0.49999999999999994 and 0.5000000000000001 (masses 0.009007633999999999 and 0.009007634000000002, not bitwise);
+  with the method's box n = 0.5 and 0.5, masses 0.009007634 bitwise equal. Q4.A8 names the method, so its box is
+  the reading. Q4.A8 numbers (H = h_L + β(h_V − h_L) from PR-WSAT's registered h_L, h_V): β = 0.25: n_L, n_V =
+  0.7500000000000001, 0.24999999999999994; β = 0.5: 0.5, 0.5; β = 0.75: 0.25000000000000006, 0.75; x = 1.0 bitwise
+  in every phase; FLUID liquid_like, FLUID.2 vapour_like at all three, the pair's deciding key `v_hat` (no flag);
+  T − T_sat = 1.1e-13 K. Mutation (mass, v̂ dropped): the liquid-like phase is FLUID.2 at β = 0.25 and FLUID at
+  0.75; at β = 0.5 x and mass tie. Each PH flash takes 7 to 9 s (the bisection to 1e-12 T over the box).
