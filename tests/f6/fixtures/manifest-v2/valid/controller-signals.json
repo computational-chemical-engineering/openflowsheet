@@ -1,0 +1,120 @@
+{
+  "manifest_format": "openflowsheet-unit-manifest-v2",
+  "modes": [
+    "steady"
+  ],
+  "variant_of": null,
+  "ports": [
+    {
+      "name": "pv",
+      "kind": "signal",
+      "direction": "inlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "quantity_kind": "temperature"
+    },
+    {
+      "name": "out",
+      "kind": "signal",
+      "direction": "outlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "quantity_kind": "heat_rate"
+    }
+  ],
+  "parameters": [
+    {
+      "name": "sp",
+      "quantity_kind": "temperature",
+      "structural": false,
+      "domain": {
+        "min": 0,
+        "integer": false
+      },
+      "manipulable": true
+    },
+    {
+      "name": "action",
+      "quantity_kind": "dimensionless",
+      "structural": true,
+      "domain": {
+        "values": [
+          "direct",
+          "reverse"
+        ],
+        "integer": false
+      },
+      "manipulable": false
+    },
+    {
+      "name": "stages",
+      "quantity_kind": "dimensionless",
+      "structural": true,
+      "domain": {
+        "min": 1,
+        "max": 8,
+        "integer": true
+      },
+      "manipulable": false
+    }
+  ],
+  "internal_variables": [],
+  "state_points": [],
+  "control_volumes": [],
+  "rows": [
+    {
+      "id": "track",
+      "accumulation": {
+        "kind": "algebraic"
+      },
+      "quantity_kind": "temperature",
+      "dimension": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "statement": "sp - pv = 0"
+    }
+  ],
+  "zero_flow_forms": [],
+  "zero_holdup_forms": [],
+  "reactivation": {},
+  "t_seed": "first_flowing_inlet",
+  "phase_routing": [],
+  "heat_ports": [],
+  "heat_curve": null,
+  "derivatives": [
+    {
+      "output": "residuals",
+      "with_respect_to": [
+        "x"
+      ],
+      "method": "analytic"
+    }
+  ],
+  "initialization": {
+    "strategy": "upstream_propagation",
+    "notes": "Outlets from the inlets."
+  },
+  "execution": {
+    "class": "native",
+    "derivative_method": "analytic",
+    "thread_safety": "thread_safe",
+    "cost_class": "cheap"
+  },
+  "stateful": false,
+  "causal_evaluation": true,
+  "semantic_roles": [
+    "controller"
+  ],
+  "validity": {
+    "domain": {},
+    "limitations": [
+      "Steady mode needs integral action (ADR 0065 D10)."
+    ]
+  }
+}

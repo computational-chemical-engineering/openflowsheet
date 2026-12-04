@@ -1,0 +1,1412 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/model-manifest-v2.schema.json",
+  "title": "ModelManifestV2",
+  "description": "DRAFT until ADR 0065 is Accepted (F6-WO1). ADR 0065 D2: the `ModelManifest` v2, which is the payload of a `unit_model` v2 descriptor (ADR 0060 D2): identity, title, status and `requires` are the descriptor's, so `descriptor_sha256` covers this document. Closed objects. Names of ports, sides, parameters, points, control volumes, rows, forms and internal variables are in `^[a-z][a-z0-9_]*$`. Every member is required except `sides` (omitted: one side `main` over all material ports), `coverage` (required for a descriptor `status` of `implemented` or above, which the registry checks) and `equipment` (`preview`). The rules a JSON Schema cannot state (D2's validation list: resolvable row index sets, registered holdup kinds, declared sides, outlet ports of reactivation and routing, one `variant_of` level, declared volumes, volume and point ids disjoint) are `openflowsheet.units_v2.manifest`'s. The v1 `model-manifest.schema.json` is unchanged.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_format",
+    "modes",
+    "variant_of",
+    "ports",
+    "parameters",
+    "internal_variables",
+    "state_points",
+    "control_volumes",
+    "rows",
+    "zero_flow_forms",
+    "zero_holdup_forms",
+    "reactivation",
+    "t_seed",
+    "phase_routing",
+    "heat_ports",
+    "heat_curve",
+    "derivatives",
+    "initialization",
+    "execution",
+    "stateful",
+    "causal_evaluation",
+    "semantic_roles",
+    "validity"
+  ],
+  "properties": {
+    "manifest_format": {
+      "const": "openflowsheet-unit-manifest-v2"
+    },
+    "modes": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "steady",
+          "dynamic"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "variant_of": {
+      "description": "A dynamic variant names its steady model (ADR 0008 X4'); at most one level.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/id"
+        }
+      ]
+    },
+    "ports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/port"
+      },
+      "minItems": 1
+    },
+    "sides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "ports",
+          "requires"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/name"
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/name"
+            },
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "requires": {
+            "$ref": "#/$defs/cnf"
+          }
+        }
+      },
+      "minItems": 1,
+      "description": "ADR 0065 D5: every material port in exactly one side."
+    },
+    "parameters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "quantity_kind",
+          "structural",
+          "domain",
+          "manipulable"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/$defs/name"
+          },
+          "quantity_kind": {
+            "$ref": "#/$defs/quantity_kind"
+          },
+          "structural": {
+            "type": "boolean"
+          },
+          "domain": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "integer"
+            ],
+            "properties": {
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "integer": {
+                "type": "boolean"
+              }
+            }
+          },
+          "manipulable": {
+            "type": "boolean"
+          }
+        },
+        "if": {
+          "properties": {
+            "structural": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "manipulable": {
+              "const": false
+            }
+          }
+        }
+      },
+      "description": "Every parameter is required in the instance (R-924). A manipulable parameter is never structural."
+    },
+    "internal_variables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "field",
+          "quantity_kind"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/$defs/name"
+          },
+          "field": {
+            "enum": [
+              "x",
+              "xi",
+              "N",
+              "A",
+              "U",
+              "K",
+              "r"
+            ]
+          },
+          "quantity_kind": {
+            "$ref": "#/$defs/quantity_kind"
+          },
+          "index": {
+            "enum": [
+              "carried",
+              "reaction",
+              "holdup_kind"
+            ]
+          }
+        }
+      },
+      "description": "ADR 0065 D4's unit-owned fields."
+    },
+    "state_points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "side",
+          "amounts",
+          "spec",
+          "candidates",
+          "outputs",
+          "formulation"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/name"
+          },
+          "side": {
+            "$ref": "#/$defs/name"
+          },
+          "amounts": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "port"
+                ],
+                "properties": {
+                  "port": {
+                    "$ref": "#/$defs/name"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "rows"
+                ],
+                "properties": {
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/name"
+                    },
+                    "uniqueItems": true,
+                    "minItems": 1
+                  }
+                }
+              }
+            ]
+          },
+          "spec": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": false,
+              "prefixItems": [
+                {
+                  "enum": [
+                    "T",
+                    "P",
+                    "h",
+                    "s",
+                    "v",
+                    "beta"
+                  ]
+                },
+                {
+                  "enum": [
+                    "molar",
+                    "specific",
+                    "extensive"
+                  ]
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "port"
+                  ],
+                  "properties": {
+                    "port": {
+                      "$ref": "#/$defs/name"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "variable"
+                  ],
+                  "properties": {
+                    "variable": {
+                      "$ref": "#/$defs/name"
+                    }
+                  }
+                }
+              ]
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "ADR 0065 D2 (Amendment 6): inputs[i] supplies spec[i]; omitted = the amounts port twice."
+          },
+          "candidates": {
+            "const": "method"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "formulation": {
+            "const": "procedural"
+          }
+        }
+      }
+    },
+    "control_volumes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "side",
+          "holds",
+          "energy",
+          "non_material",
+          "zero_holdup_form"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/name"
+          },
+          "side": {
+            "$ref": "#/$defs/name"
+          },
+          "holds": {
+            "const": "side_definition"
+          },
+          "energy": {
+            "type": "boolean"
+          },
+          "non_material": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "$ref": "#/$defs/id"
+                },
+                "datum": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "T_ref"
+                  ],
+                  "properties": {
+                    "T_ref": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "zero_holdup_form": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/name"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "accumulation",
+          "quantity_kind",
+          "dimension",
+          "statement"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/name"
+          },
+          "index": {
+            "enum": [
+              "carried",
+              "port",
+              "reaction"
+            ]
+          },
+          "accumulation": {
+            "$ref": "#/$defs/accumulation"
+          },
+          "quantity_kind": {
+            "$ref": "#/$defs/quantity_kind"
+          },
+          "dimension": {
+            "$ref": "https://github.com/frankp/process-runtime/schemas/quantity.schema.json#/$defs/dimension"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "zero_flow_forms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "trigger",
+          "swap",
+          "labels"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/name"
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "port"
+                ],
+                "properties": {
+                  "port": {
+                    "$ref": "#/$defs/name"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "phase_inactive"
+                ],
+                "properties": {
+                  "phase_inactive": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "point",
+                      "slot"
+                    ],
+                    "properties": {
+                      "point": {
+                        "$ref": "#/$defs/name"
+                      },
+                      "slot": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "swap": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/name"
+            },
+            "uniqueItems": true
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "row",
+                "field",
+                "label"
+              ],
+              "properties": {
+                "row": {
+                  "$ref": "#/$defs/name"
+                },
+                "field": {
+                  "enum": [
+                    "h",
+                    "T"
+                  ]
+                },
+                "label": {
+                  "enum": [
+                    "first_inlet",
+                    "zero"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "description": "ADR 0065 D7."
+    },
+    "zero_holdup_forms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "trigger",
+          "swap",
+          "labels"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/name"
+          },
+          "trigger": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "holdup"
+            ],
+            "properties": {
+              "holdup": {
+                "$ref": "#/$defs/name"
+              }
+            }
+          },
+          "swap": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/name"
+            },
+            "uniqueItems": true
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "row",
+                "field",
+                "label"
+              ],
+              "properties": {
+                "row": {
+                  "$ref": "#/$defs/name"
+                },
+                "field": {
+                  "enum": [
+                    "h",
+                    "T"
+                  ]
+                },
+                "label": {
+                  "enum": [
+                    "first_inlet",
+                    "zero"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "description": "ADR 0065 D7 (grammar only; built with TX)."
+    },
+    "reactivation": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "inlet"
+            ],
+            "properties": {
+              "kind": {
+                "const": "copy_inlet"
+              },
+              "inlet": {
+                "$ref": "#/$defs/name"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "feed_spec"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "point"
+            ],
+            "properties": {
+              "kind": {
+                "const": "phase_outlet"
+              },
+              "point": {
+                "$ref": "#/$defs/name"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "unit_code"
+              }
+            }
+          }
+        ]
+      },
+      "description": "ADR 0065 D8: per outlet material port, how its `h` is re-seeded; a port without an entry falls to Q1.R6 (2) at `t_seed`."
+    },
+    "t_seed": {
+      "description": "ADR 0065 D8 / Q1.R6 (2): the T of the TP re-seed point.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "parameter"
+          ],
+          "properties": {
+            "parameter": {
+              "$ref": "#/$defs/name"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "specification"
+          ],
+          "properties": {
+            "specification": {
+              "const": true
+            }
+          }
+        },
+        {
+          "const": "first_flowing_inlet"
+        }
+      ]
+    },
+    "phase_routing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "point",
+          "vapor",
+          "light_to_heavy",
+          "solids"
+        ],
+        "properties": {
+          "point": {
+            "$ref": "#/$defs/name"
+          },
+          "vapor": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/name"
+              }
+            ]
+          },
+          "light_to_heavy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/name"
+            },
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "solids": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/name"
+              }
+            ]
+          }
+        }
+      },
+      "description": "ADR 0065 D9."
+    },
+    "heat_ports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "port",
+          "side",
+          "from",
+          "to"
+        ],
+        "properties": {
+          "port": {
+            "$ref": "#/$defs/name"
+          },
+          "side": {
+            "$ref": "#/$defs/name"
+          },
+          "from": {
+            "$ref": "#/$defs/name"
+          },
+          "to": {
+            "$ref": "#/$defs/name"
+          }
+        }
+      },
+      "description": "ADR 0065 D11: `from` is `inlet` or a point id, `to` is `outlet` or a point id."
+    },
+    "heat_curve": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "port",
+            "side",
+            "points"
+          ],
+          "properties": {
+            "port": {
+              "$ref": "#/$defs/name"
+            },
+            "side": {
+              "$ref": "#/$defs/name"
+            },
+            "points": {
+              "type": "integer",
+              "minimum": 2
+            }
+          }
+        }
+      ]
+    },
+    "derivatives": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "output",
+          "with_respect_to",
+          "method"
+        ],
+        "properties": {
+          "output": {
+            "type": "string",
+            "minLength": 1
+          },
+          "with_respect_to": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "method": {
+            "enum": [
+              "analytic",
+              "ad",
+              "implicit",
+              "finite_difference",
+              "unavailable"
+            ],
+            "description": "Blueprint §5.2, declared per output. `unavailable` is reported as absent and is never replaced with fabricated zeros."
+          },
+          "regime": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "initialization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strategy",
+        "notes"
+      ],
+      "properties": {
+        "strategy": {
+          "enum": [
+            "none",
+            "registered_initializer",
+            "local_initializer",
+            "upstream_propagation"
+          ]
+        },
+        "registered_initializer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "description": "An initializer supplies a guess. A guess is not a specification and a poor guess is not proof of infeasibility (blueprint §4.3)."
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "class",
+        "derivative_method",
+        "thread_safety",
+        "cost_class"
+      ],
+      "properties": {
+        "class": {
+          "enum": [
+            "native",
+            "opaque_block",
+            "external_process",
+            "cosimulation",
+            "cape_open"
+          ]
+        },
+        "derivative_method": {
+          "enum": [
+            "analytic",
+            "ad",
+            "finite_difference",
+            "unavailable"
+          ]
+        },
+        "thread_safety": {
+          "enum": [
+            "unknown",
+            "not_thread_safe",
+            "thread_safe"
+          ]
+        },
+        "cost_class": {
+          "enum": [
+            "unknown",
+            "cheap",
+            "moderate",
+            "expensive"
+          ]
+        }
+      },
+      "description": "ADR 0065 D14."
+    },
+    "stateful": {
+      "type": "boolean",
+      "description": "True iff state lives outside x: required true for `cosimulation`, false for `native`."
+    },
+    "causal_evaluation": {
+      "type": "boolean"
+    },
+    "semantic_roles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "ADR 0065 D15: `semantic_role` ids, the default first."
+    },
+    "equipment": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "class",
+          "sizing"
+        ],
+        "properties": {
+          "item": {
+            "$ref": "#/$defs/name"
+          },
+          "class": {
+            "$ref": "#/$defs/id"
+          },
+          "sizing": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "quantity_kind",
+                "from"
+              ],
+              "properties": {
+                "name": {
+                  "$ref": "#/$defs/name"
+                },
+                "quantity_kind": {
+                  "$ref": "#/$defs/quantity_kind"
+                },
+                "from": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "parameter"
+                      ],
+                      "properties": {
+                        "parameter": {
+                          "$ref": "#/$defs/name"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "variable"
+                      ],
+                      "properties": {
+                        "variable": {
+                          "$ref": "#/$defs/name"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "derived"
+                      ],
+                      "properties": {
+                        "derived": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "description": "ADR 0065 D15 (`preview`)."
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parameters",
+        "specifications",
+        "feed"
+      ],
+      "properties": {
+        "parameters": {
+          "type": "object"
+        },
+        "specifications": {
+          "type": "array",
+          "items": {
+            "$ref": "https://github.com/frankp/process-runtime/schemas/specification-v2.schema.json"
+          }
+        },
+        "feed": {
+          "enum": [
+            "liquid",
+            "vapour",
+            "two_phase",
+            "supercritical"
+          ]
+        }
+      },
+      "description": "ADR 0065 D16."
+    },
+    "validity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "domain",
+        "limitations"
+      ],
+      "properties": {
+        "domain": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "temperature_K": {
+              "$ref": "#/$defs/interval"
+            },
+            "pressure_Pa": {
+              "$ref": "#/$defs/interval"
+            },
+            "components": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "phases": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "ADR 0065 D2: phase-set renderings (ADR 0062 D6), in place of v1's enum."
+            }
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Known limits of the declared model. An empty list asserts there are none, so it is used only when that is true."
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "execution": {
+            "properties": {
+              "class": {
+                "const": "cosimulation"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "stateful": {
+            "const": true
+          },
+          "modes": {
+            "const": [
+              "dynamic"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "execution": {
+            "properties": {
+              "class": {
+                "const": "native"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "stateful": {
+            "const": false
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)*$"
+    },
+    "quantity_kind": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cnf": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z_]+:[A-Za-z0-9][A-Za-z0-9_.+-]*(:(0|[1-9][0-9]*))?$"
+        },
+        "minItems": 1
+      },
+      "description": "ADR 0060 D4's requires: clauses of tokens."
+    },
+    "port": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "direction",
+        "multiplicity",
+        "subset_fill"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "kind": {
+          "enum": [
+            "material",
+            "energy",
+            "signal"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "inlet",
+            "outlet"
+          ]
+        },
+        "multiplicity": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "const": "many"
+            }
+          ]
+        },
+        "side": {
+          "$ref": "#/$defs/name"
+        },
+        "accepts": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "mat-v1",
+              "nTP-v1"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "subset_fill": {
+          "type": "boolean"
+        },
+        "quantity_kind": {
+          "$ref": "#/$defs/quantity_kind"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "signal"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "quantity_kind"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "quantity_kind"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "material"
+              }
+            }
+          },
+          "then": {},
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "accepts"
+                  ]
+                },
+                {
+                  "required": [
+                    "side"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "accumulation": {
+      "description": "ADR 0008 D3's object, v2 form: `holdup_balance.holdup` names a control volume and a registered holdup kind (ADR 0066 D3), and `state_rate` (ADR 0066 D3) is added.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "algebraic"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "reason"
+          ],
+          "properties": {
+            "kind": {
+              "const": "zero_holdup_balance"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "holdup"
+          ],
+          "properties": {
+            "kind": {
+              "const": "holdup_balance"
+            },
+            "holdup": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cv",
+                "kind",
+                "index"
+              ],
+              "properties": {
+                "cv": {
+                  "$ref": "#/$defs/name"
+                },
+                "kind": {
+                  "$ref": "#/$defs/id"
+                },
+                "index": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "enum": [
+                        "carried"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "state"
+          ],
+          "properties": {
+            "kind": {
+              "const": "state_rate"
+            },
+            "state": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "symbol",
+                "quantity_kind",
+                "dimension"
+              ],
+              "properties": {
+                "symbol": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "quantity_kind": {
+                  "$ref": "#/$defs/quantity_kind"
+                },
+                "dimension": {
+                  "$ref": "https://github.com/frankp/process-runtime/schemas/quantity.schema.json#/$defs/dimension"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "interval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min",
+        "max"
+      ],
+      "properties": {
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

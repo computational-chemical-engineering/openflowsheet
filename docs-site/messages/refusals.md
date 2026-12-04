@@ -954,10 +954,10 @@ The project policy already holds a grant.
 
 **Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
 
-- **Summary:** Unit model &lt;unit&gt; is not admitted with property method &lt;method&gt;: nothing provides &lt;capability&gt;.
+- **Summary:** Unit model &lt;unit&gt; is not admitted with property method &lt;method&gt; on its side &lt;side&gt;: nothing provides &lt;capability&gt;.
 - **Why:** A unit model states the capabilities it needs from the property method and from the stream definition, and a property method states those it needs from the stream definition. A pair is admitted only when every stated need is met. A capability written as several tokens separated by a vertical bar is met by any one of them.
 - **Do:** Choose a property method that provides &lt;capability&gt;, or a unit model that does not need it. The list_capabilities operation lists what each registered model and method requires and provides; check_admission tests a pair.
-- **Parameters:** `unit` (text), `method` (text), `capability` (text)
+- **Parameters:** `unit` (text), `method` (text), `capability` (text), `side` (text, optional)
 - **Not supported:** missing capability: a property method or stream definition that provides the capability the error names
 - **See also:** [`model_unsupported`](#model_unsupported), [`capability_unresolved`](notices.md#capability_unresolved)
 
@@ -967,6 +967,17 @@ Example:
 Unit model thermal.heater is not admitted with property method pr-lib-v1: nothing provides conn:nTP-v1.
   Why:     A unit model states the capabilities it needs from the property method and from the stream definition, and a property method states those it needs from the stream definition. A pair is admitted only when every stated need is met. A capability written as several tokens separated by a vertical bar is met by any one of them.
   Do:      Choose a property method that provides conn:nTP-v1, or a unit model that does not need it. The list_capabilities operation lists what each registered model and method requires and provides; check_admission tests a pair.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    capability_missing (openflowsheet explain capability_missing)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#capability_missing
+```
+
+Example:
+
+```text
+Unit model acme.exchanger is not admitted with property method pr-lib-v1 on its side cold: nothing provides phase:LIQUID.
+  Why:     A unit model states the capabilities it needs from the property method and from the stream definition, and a property method states those it needs from the stream definition. A pair is admitted only when every stated need is met. A capability written as several tokens separated by a vertical bar is met by any one of them.
+  Do:      Choose a property method that provides phase:LIQUID, or a unit model that does not need it. The list_capabilities operation lists what each registered model and method requires and provides; check_admission tests a pair.
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    capability_missing (openflowsheet explain capability_missing)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#capability_missing
@@ -1868,6 +1879,28 @@ The cas identifier of component H2O is malformed, or the component is synthetic 
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    identifier_invalid (openflowsheet explain identifier_invalid)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#identifier_invalid
+```
+
+<a id="inactive_phase_read"></a>
+
+## `inactive_phase_read`: A row reads an output of a phase that is not present
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Row &lt;row&gt; reads an output of phase &lt;phase&gt; directly, and that phase is not present at this opening.
+- **Why:** An absent phase has no properties: its outputs are labels, not values. A unit row may read an absent phase only weighted by its amount, which is zero, or through a zero-flow form that replaces the row. A direct read would make the row depend on a label.
+- **Do:** Read &lt;phase&gt; through its amount-weighted output in &lt;row&gt;, or declare a zero-flow form that swaps &lt;row&gt; when &lt;phase&gt; is absent.
+- **Parameters:** `row` (text), `phase` (text)
+
+Example:
+
+```text
+Row U1.energy reads an output of phase LIQUID directly, and that phase is not present at this opening.
+  Why:     An absent phase has no properties: its outputs are labels, not values. A unit row may read an absent phase only weighted by its amount, which is zero, or through a zero-flow form that replaces the row. A direct read would make the row depend on a label.
+  Do:      Read LIQUID through its amount-weighted output in U1.energy, or declare a zero-flow form that swaps U1.energy when LIQUID is absent.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    inactive_phase_read (openflowsheet explain inactive_phase_read)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#inactive_phase_read
 ```
 
 <a id="inadmissible_endpoint"></a>
@@ -3458,6 +3491,28 @@ The file acme/units/mixer.py of extension acme.slurry-mixer cannot be read, so i
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#self_hash_unavailable
 ```
 
+<a id="semantic_role_mismatch"></a>
+
+## `semantic_role_mismatch`: The instance's role is not one its unit model lists
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Unit instance &lt;instance&gt; is given a semantic role that its unit model does not list.
+- **Why:** A unit model lists the semantic roles it can play, such as heater or flash. An instance takes one of them, or 'other' when none describes it. The role is descriptive: no solver or check reads it, so a mismatch is caught here rather than giving a wrong label.
+- **Do:** Give &lt;instance&gt; one of the roles its unit model lists (list_capabilities shows them), or 'other'.
+- **Parameters:** `instance` (text)
+
+Example:
+
+```text
+Unit instance E-101 is given a semantic role that its unit model does not list.
+  Why:     A unit model lists the semantic roles it can play, such as heater or flash. An instance takes one of them, or 'other' when none describes it. The role is descriptive: no solver or check reads it, so a mismatch is caught here rather than giving a wrong label.
+  Do:      Give E-101 one of the roles its unit model lists (list_capabilities shows them), or 'other'.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    semantic_role_mismatch (openflowsheet explain semantic_role_mismatch)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#semantic_role_mismatch
+```
+
 <a id="signal_kind_mismatch"></a>
 
 ## `signal_kind_mismatch`: A signal's quantity kind does not match its endpoints
@@ -3993,6 +4048,28 @@ The project directory C:\Users\me\projects\plant is too long a path for the reco
   Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
   Code:    store_path_too_long (openflowsheet explain store_path_too_long)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#store_path_too_long
+```
+
+<a id="stream_point_refused"></a>
+
+## `stream_point_refused`: A flowing stream's state cannot be evaluated
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The state of flowing connection &lt;connection&gt; at its solved enthalpy and pressure is refused by its property method.
+- **Why:** A flowing stream's temperature and phases are its enthalpy-pressure point under the method of the side that produces it. When the method refuses that point, the stream's state lies outside what the method describes, so the run cannot be verified.
+- **Do:** Check the enthalpy and pressure of &lt;connection&gt; against the method's range, or choose a method that covers that state.
+- **Parameters:** `connection` (text)
+
+Example:
+
+```text
+The state of flowing connection S2 at its solved enthalpy and pressure is refused by its property method.
+  Why:     A flowing stream's temperature and phases are its enthalpy-pressure point under the method of the side that produces it. When the method refuses that point, the stream's state lies outside what the method describes, so the run cannot be verified.
+  Do:      Check the enthalpy and pressure of S2 against the method's range, or choose a method that covers that state.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    stream_point_refused (openflowsheet explain stream_point_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#stream_point_refused
 ```
 
 <a id="surrogate_input_undefined"></a>

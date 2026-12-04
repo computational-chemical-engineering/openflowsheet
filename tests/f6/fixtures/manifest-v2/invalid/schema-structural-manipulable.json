@@ -1,0 +1,11 @@
+{
+  "base": "controller-signals",
+  "set": {
+    "/parameters/1/manipulable": true
+  },
+  "rule": "a manipulable parameter is never structural",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/parameters/1/manipulable"
+  }
+}

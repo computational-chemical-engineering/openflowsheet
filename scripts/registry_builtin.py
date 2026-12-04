@@ -5,8 +5,9 @@
 
 The tables are package data under `src/openflowsheet/registry/builtin/`: `legacy.json` (D6),
 `core.json` (D7: the E01 contributors), `records.json` (ADR 0061, F3-WO1), `material.json`
-(ADR 0062, F2-WO2) and `phase.json` (ADR 0064, F5-S2a). `--check` fails with the JSON pointers
-at which a committed table differs from the regenerated one.
+(ADR 0062, F2-WO2), `phase.json` (ADR 0064, F5-S2a), `units.json` (ADR 0065, F6-WO2) and
+`std.json` (ADR 0065 D16, SL-18a). `--check` fails with the JSON pointers at which a committed
+table differs from the regenerated one.
 
 Two digests are written beside them and held by `--check`:
 
@@ -67,6 +68,17 @@ payload schema yet ("per ADR-F5", ADR 0060 D1), so the payload is empty and the 
 `preview`; its modules are empty and its status `implemented` since F5-S2b built the controller
 that reads it (`phase/contract.py`).
 
+`units.json` holds ADR 0065 D15's 18 built-in `semantic_role` descriptors (ADR 0054's fourteen
+values, then `utility`, `controller`, `shaft`, `relief_device`), read from
+`openflowsheet.units_v2.manifest`'s `SEMANTIC_ROLES` and `SEMANTIC_ROLE_DESCRIPTIONS`; payload
+`{description}`, no modules, no tokens, status `implemented` until F6's close-out.
+
+`std.json` holds the `std.*` seed's `unit_model` descriptors (ADR 0065 D16; LINE07 slice SL-18a, F6
+decisions S2-1, S18a-1 to S18a-3): `std.feed`, `std.sink`, `std.turbine`, each read from its
+module's own descriptor constant (`STD_UNITS`), which the unit's declaration hashes, so the
+registered entry and the declaration's `model` cannot differ. Status `implemented` until F6's
+close-out; stability `preview` (the kind's v2 form while ADR 0065 is Proposed, ADR 0060 D1).
+
 `methods.json` holds ADR 0063 D2's four delegating v2 property methods (F4-WO2), read from
 `COMPOSED` below and each delegate's legacy descriptor. A method's factory is its legacy adapter
 module's `DELEGATE`; its implementation set is ADR 0060 D3's: the intra-package import closure of
@@ -101,6 +113,8 @@ RECORDS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "reco
 MATERIAL_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "material.json"
 PHASE_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "phase.json"
 METHODS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "methods.json"
+UNITS_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "units.json"
+STD_TABLE: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "std.json"
 #: SF-8: each table's `discovery.table_sha256`, package data beside the tables.
 DIGEST_RECORD: Final = SOURCE / "openflowsheet" / "registry" / "builtin" / "tables.sha256"
 #: E-F1-5: the built-in registry's `registry_sha256`.
@@ -765,6 +779,52 @@ def phase() -> list[dict[str, Any]]:
     ]
 
 
+# -- units (ADR 0065) ------------------------------------------------------------------------
+
+#: F6-WO2: the status of ADR 0065's built-ins until F6's close-out (an evidence field, unhashed).
+UNITS_STATUS: Final = "implemented"
+
+
+def unit_vocabulary() -> list[dict[str, Any]]:
+    """ADR 0065 D15's built-in `semantic_role` descriptors: `SEMANTIC_ROLES`, each with its
+    `{description}` payload. A role has no modules (the descriptor is its whole content) and
+    provides no token (no capability space names roles)."""
+    from openflowsheet.units_v2.manifest import SEMANTIC_ROLE_DESCRIPTIONS, SEMANTIC_ROLES
+
+    return [
+        _descriptor(
+            "semantic_role",
+            role,
+            f"Semantic role {role}",
+            requires=[],
+            provides=[],
+            modules=[],
+            factory=None,
+            payload={"description": SEMANTIC_ROLE_DESCRIPTIONS[role]},
+            status=UNITS_STATUS,
+        )
+        for role in SEMANTIC_ROLES
+    ]
+
+
+# -- std.json (ADR 0065 D16, SL-18a) ---------------------------------------------------------
+
+#: The `std.*` units the table registers: (module, the attribute holding its descriptor).
+STD_UNITS: Final = (
+    ("openflowsheet.std.feed", "DESCRIPTOR"),
+    ("openflowsheet.std.sink", "DESCRIPTOR"),
+    ("openflowsheet.std.machines", "TURBINE_DESCRIPTOR"),
+)
+
+
+def std_units() -> list[dict[str, Any]]:
+    """The `std.*` seed's `unit_model` descriptors, each its module's own document (copied)."""
+    return [
+        json.loads(json.dumps(getattr(importlib.import_module(module), attribute)))
+        for module, attribute in STD_UNITS
+    ]
+
+
 # -- methods.json (ADR 0063 D2, F4-WO2) ------------------------------------------------------
 
 #: F4-WO2: the delegating methods' status until F4's close-out.
@@ -891,6 +951,36 @@ def methods_table() -> list[dict[str, Any]]:
     return _sorted(composed())
 
 
+def unit_coordinates() -> list[dict[str, Any]]:
+    """ADR 0065 D7's built-in discrete coordinate `zero_flow_form` (LINE07 slice D-S4; F6-S1):
+    values `absent`, `present` per (instance, form), computed by `units_v2.forms`."""
+    from openflowsheet.units_v2.forms import COORDINATE
+
+    return [
+        _descriptor(
+            "discrete_coordinate",
+            COORDINATE,
+            f"Discrete coordinate {COORDINATE} (zero-flow form per instance and form)",
+            requires=[],
+            provides=[],
+            modules=[],
+            factory=None,
+            payload={},
+            status=UNITS_STATUS,
+        )
+    ]
+
+
+def units_table() -> list[dict[str, Any]]:
+    """The units table (`units.json`), sorted by (kind, id)."""
+    return _sorted([*unit_vocabulary(), *unit_coordinates()])
+
+
+def std_table() -> list[dict[str, Any]]:
+    """The `std.*` table (`std.json`), sorted by (kind, id)."""
+    return _sorted(std_units())
+
+
 def tables() -> dict[Path, list[dict[str, Any]]]:
     """Each built-in table's file and its regenerated rows."""
     return {
@@ -900,6 +990,8 @@ def tables() -> dict[Path, list[dict[str, Any]]]:
         MATERIAL_TABLE: material_table(),
         PHASE_TABLE: phase_table(),
         METHODS_TABLE: methods_table(),
+        UNITS_TABLE: units_table(),
+        STD_TABLE: std_table(),
     }
 
 

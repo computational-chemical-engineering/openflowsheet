@@ -36,6 +36,7 @@ from typing import Any
 
 import pytest
 from conftest import REPO_ROOT
+from f1_harness import v2_manifest
 
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.model_signatures import MODEL_BASES
@@ -115,7 +116,7 @@ def _extension(kind: str, identifier: str, **fields: Any) -> dict[str, Any]:
         "pip_extra": None,
         "data_rights": None,
         "implementation": {"modules": [], "factory": None},
-        "payload": {},
+        "payload": v2_manifest() if kind == "unit_model" else {},
     }
     document.update(fields)
     return document
@@ -239,7 +240,6 @@ def test_e_f1_2_an_extension_unit_requiring_legacy_is_quarantined() -> None:
         "unit_model",
         "acme.unit",
         requires=[["conn:nTP-v1"], ["legacy:pr-c1-v1"]],
-        payload={"bindable": True},
     )
     built = _build(packages=[_package("acme", [unit])])
     (quarantine,) = built.quarantined
@@ -501,8 +501,11 @@ def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> Non
     (line,) = capsys.readouterr().out.splitlines()
     # 49 in 3 tables until F2-WO2 added `material.json` (ADR 0062: 4 templates, 4 phase families);
     # 57 in 4 until F5-S2a added `phase.json` (ADR 0064 D3: `phase_set`) and F4-WO2 added
-    # `methods.json` (ADR 0063 D2: the 4 delegating methods).
-    assert line.startswith("registry_builtin --check: clean, 62 descriptors in 6 tables")
+    # `methods.json` (ADR 0063 D2: the 4 delegating methods); 80 in 7 once F6-WO2's `units.json`
+    # (ADR 0065 D15: 18 semantic roles) joined; 81 once F6-S1 registered the discrete coordinate
+    # `zero_flow_form` there (ADR 0065 D7, LINE07 slice D-S4); 84 in 8 once SL-18a's `std.json`
+    # registered `std.feed`, `std.sink`, `std.turbine` (ADR 0065 D16).
+    assert line.startswith("registry_builtin --check: clean, 84 descriptors in 8 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(
@@ -582,8 +585,13 @@ def test_default_registry_is_built_once_and_closed(registry: Registry) -> None:
         "composed.pr-c1-v1",
         "composed.wilson-ig-v2",
     }
+    # SL-18a (ADR 0065 D16): `std.json`'s three seed units too.
+    std = {entry.id for entry in held if entry.id.startswith("std.")}
+    assert std == {"std.feed", "std.sink", "std.turbine"}
     legacy_part = tuple(
-        entry for entry in held if entry.id not in TEMPLATES and entry.id not in composed
+        entry
+        for entry in held
+        if entry.id not in TEMPLATES and entry.id not in composed and entry.id not in std
     )
     assert legacy_part == registry.descriptors(kinds)
     assert sorted(entry.id for entry in held if entry.id in TEMPLATES) == sorted(TEMPLATES)

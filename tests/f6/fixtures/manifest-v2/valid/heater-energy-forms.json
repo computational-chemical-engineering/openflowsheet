@@ -1,0 +1,202 @@
+{
+  "manifest_format": "openflowsheet-unit-manifest-v2",
+  "modes": [
+    "steady"
+  ],
+  "variant_of": null,
+  "ports": [
+    {
+      "name": "inlet",
+      "kind": "material",
+      "direction": "inlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ]
+    },
+    {
+      "name": "outlet",
+      "kind": "material",
+      "direction": "outlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ]
+    },
+    {
+      "name": "duty",
+      "kind": "energy",
+      "direction": "inlet",
+      "multiplicity": 1,
+      "subset_fill": false
+    }
+  ],
+  "parameters": [
+    {
+      "name": "dp",
+      "quantity_kind": "pressure",
+      "structural": false,
+      "domain": {
+        "min": 0,
+        "integer": false
+      },
+      "manipulable": true
+    }
+  ],
+  "internal_variables": [],
+  "state_points": [],
+  "control_volumes": [],
+  "rows": [
+    {
+      "id": "n_balance",
+      "accumulation": {
+        "kind": "algebraic"
+      },
+      "quantity_kind": "molar_flow",
+      "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "statement": "n_out - n_in = 0",
+      "index": "carried"
+    },
+    {
+      "id": "h_balance",
+      "accumulation": {
+        "kind": "algebraic"
+      },
+      "quantity_kind": "heat_rate",
+      "dimension": [
+        1,
+        2,
+        -3,
+        0,
+        0,
+        0,
+        0
+      ],
+      "statement": "mdot_out h_out - mdot_in h_in - Q = 0"
+    },
+    {
+      "id": "p_drop",
+      "accumulation": {
+        "kind": "algebraic"
+      },
+      "quantity_kind": "pressure",
+      "dimension": [
+        1,
+        -1,
+        -2,
+        0,
+        0,
+        0,
+        0
+      ],
+      "statement": "P_out - P_in + dp = 0"
+    }
+  ],
+  "zero_flow_forms": [
+    {
+      "id": "inlet_dormant",
+      "trigger": {
+        "port": "inlet"
+      },
+      "swap": [
+        "h_balance"
+      ],
+      "labels": [
+        {
+          "row": "h_label",
+          "field": "h",
+          "label": "first_inlet"
+        }
+      ]
+    }
+  ],
+  "zero_holdup_forms": [],
+  "reactivation": {
+    "outlet": {
+      "kind": "unit_code"
+    }
+  },
+  "t_seed": {
+    "specification": true
+  },
+  "phase_routing": [],
+  "heat_ports": [
+    {
+      "port": "duty",
+      "side": "main",
+      "from": "inlet",
+      "to": "outlet"
+    }
+  ],
+  "heat_curve": {
+    "port": "duty",
+    "side": "main",
+    "points": 11
+  },
+  "derivatives": [
+    {
+      "output": "residuals",
+      "with_respect_to": [
+        "x"
+      ],
+      "method": "analytic"
+    }
+  ],
+  "initialization": {
+    "strategy": "upstream_propagation",
+    "notes": "Outlets from the inlets."
+  },
+  "execution": {
+    "class": "native",
+    "derivative_method": "analytic",
+    "thread_safety": "thread_safe",
+    "cost_class": "cheap"
+  },
+  "stateful": false,
+  "causal_evaluation": true,
+  "semantic_roles": [
+    "heater",
+    "utility"
+  ],
+  "validity": {
+    "domain": {
+      "phases": [
+        "VAPOR",
+        "LIQUID"
+      ]
+    },
+    "limitations": []
+  },
+  "equipment": [
+    {
+      "item": "exchanger",
+      "class": "exchanger.duty",
+      "sizing": [
+        {
+          "name": "duty",
+          "quantity_kind": "heat_rate",
+          "from": {
+            "variable": "duty"
+          }
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "parameters": {
+      "dp": 0.0
+    },
+    "specifications": [],
+    "feed": "liquid"
+  }
+}

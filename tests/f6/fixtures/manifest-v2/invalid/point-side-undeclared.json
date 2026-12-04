@@ -1,0 +1,11 @@
+{
+  "base": "flash-point-routing",
+  "set": {
+    "/state_points/0/side": "hot"
+  },
+  "rule": "every point's side declared",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/state_points/0/side"
+  }
+}

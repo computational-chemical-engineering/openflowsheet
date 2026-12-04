@@ -21,6 +21,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
+from openflowsheet.compile.structure_v2 import check_structure_sources
 from openflowsheet.compiled import RowAccumulation
 
 #: The physical kind of a variable or a row, used to assign it a registered scale.
@@ -154,6 +155,11 @@ class ProblemSpec:
     #: not depend on them and adding them to an existing spec changes no number.
     variable_kinds: Mapping[str, QuantityKind] = field(default_factory=dict)
     row_kinds: Mapping[str, QuantityKind] = field(default_factory=dict)
+    #: ADR 0065 D3, ruling F6-S1 R2: a v2-compiled spec's structure sources `(role, id, sha256)`,
+    #: sorted by (role, id) in UTF-8 bytes; the backend and the parametric twin compute the v2
+    #: `model_version` from them and the spec's own ids (`compile/structure_v2.py`
+    #: `spec_model_version`). `None` for every v1 spec, whose branch and bytes are unchanged.
+    structure_sources: tuple[tuple[str, str, str], ...] | None = None
 
     @property
     def equation_ids(self) -> tuple[str, ...]:
@@ -195,6 +201,9 @@ class ProblemSpec:
             unknown_kind = sorted(set(kinds) - names)
             if unknown_kind:
                 raise ValueError(f"{label} names unknown ids {unknown_kind}")
+
+        if self.structure_sources is not None:
+            check_structure_sources(self.label, self.structure_sources)
 
         for scales, names, label in (
             (self.column_scales, known, "column_scales"),

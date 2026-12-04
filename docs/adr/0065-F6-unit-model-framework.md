@@ -18,6 +18,8 @@ Q4.A16, and Q4.R9 as amended.
 - ADR 0062 D7 (unit-owned variable fields and the v2 parameter-id fields, D4); D8 (the v2-compiled fingerprint, D3);
   D9 (energy and signal constructs are read; `construct_unavailable(<construct>, F6)` retires, D10).
 - ADR 0062 D9: a `{specification}` signal sink (D10).
+- `compile/spec.py` `ProblemSpec`: optional `structure_sources` (Amendment 6, D3); absent on every v1 spec, whose
+  `model_version` is computed as before.
 - ADR 0002 D2.7: `compiled-problem-structure-v2` for v2-compiled problems only (D3); migration report: no instance
   migrated, no stored digest changes.
 - ADR 0012 D4(c)/D12: generalised to v2 units as the `zero_flow_form` discrete coordinate (D7); v1 untouched.
@@ -85,7 +87,7 @@ parameters, points, rows, forms and internal variables: `^[a-z][a-z0-9_]*$`.
 | `sides` | `[{id, ports: [name…], requires: CNF}]`; every material port in exactly one side; omitted = one side `main` over all material ports | core |
 | `parameters` | `[{name, quantity_kind, structural: bool, domain: {min?, max?, values?, integer: bool}, manipulable: bool}]`; every parameter is required in the instance (no defaults, R-924 explicitness); a structural parameter may change the row set and enters the declaration (D3); a manipulable one may be bound by a signal (D10) and is never structural | core |
 | `internal_variables` | `[{name, field: x\|xi\|N\|A\|U\|K\|r, quantity_kind, index?: "carried"\|"reaction"\|"holdup_kind"}]` (D4) | core |
-| `state_points` | `[{id, side, amounts: {port} \| {rows}, spec: [[quantity, kind], [quantity, kind]] (quantities from {T, P, h, s, v, beta}, kind `molar`, `specific` or `extensive`; `extensive` is the quantity at the point's amounts, e.g. (Ṡ, P), sheet C8), candidates: "method", outputs: [vocabulary item…], formulation: "procedural"}]` | core; `candidates` assertion `preview` |
+| `state_points` | `[{id, side, amounts: {port} \| {rows}, spec: [[quantity, kind], [quantity, kind]] (quantities from {T, P, h, s, v, beta}, kind `molar`, `specific` or `extensive`; `extensive` is the quantity at the point's amounts, e.g. (Ṡ, P), sheet C8), inputs?: [source, source], candidates: "method", outputs: [vocabulary item…], formulation: "procedural"}]`; `inputs[i]` supplies `spec[i]`: `{port: <name>}` (that port's one connection's single-valued slot of the quantity, whose quantity kind must equal the spec entry's) or `{variable: <name>}` (a declared internal variable); omitted = `{port: <amounts port>}` twice. A value that is not a slot (a point output, a parameter, a specification value) reaches a point only through an owned `x` variable and a tie row (Amendment 6). | core; `candidates` assertion `preview` |
 | `control_volumes` | `[{id, side, holds: "side_definition", energy: bool, non_material: [{kind: <holdup_kind id>, datum?: {T_ref}}], zero_holdup_form: <form id> \| null}]`: the volumes the `#<cv>` slot (D4) and a `holdup_balance` row name; ADR 0066 builds `HoldupDecl` from it | core |
 | `rows` | `[{id, index?: "carried"\|"port"\|"reaction", accumulation: ADR 0008 D3 object (+ `state_rate`, ADR 0066), quantity_kind, dimension, statement}]` | core |
 | `zero_flow_forms` | D7 | core |
@@ -108,7 +110,13 @@ Validation (typed, at registration; a built-in failing any is a build failure): 
 `reactivation` key an outlet material port; every `phase_routing` port an outlet of the point's side; at most one
 `variant_of` chain level; every `holdup_balance` row names a declared volume (its `holdup` is `{cv, kind, index}` of a
 `control_volumes` entry); volume ids and point ids disjoint; `out_min ≤ out_max` for `std.pid` (D10). E-F6-2 has one
-invalid fixture per rule.
+invalid fixture per rule. `inputs` has two entries; a `{port}` source names a material port of the point's side and a
+quantity in {T, P, h}; a `{variable}` source names an internal variable with `field: x` and no `index` whose
+`quantity_kind` is the spec entry's (T `temperature`, P `pressure`; h and s with `specific`, `molar`, `extensive`:
+`specific_enthalpy`, `molar_enthalpy`, `enthalpy_flow`, `specific_entropy`, `molar_entropy`, `entropy_flow`; v and
+beta take no `{variable}` source); a point with `amounts: {rows}` declares `inputs`. The compiler checks a `{port}`
+slot's kind against the spec entry's and refuses a mismatch `construct_unavailable(state_point_spec:<q>/<k>, F6-WO5)`
+(Amendment 6).
 
 ### D3. The unit declaration and the v2-compiled fingerprint
 
@@ -124,13 +132,21 @@ are not in the declaration document.
 v1's five members with `structure_schema: "compiled-problem-structure-v2"`, plus `sources`: a list of `[role, id,
 sha256]` sorted by (role, id) in UTF-8 bytes, with roles `compiler` (id `openflowsheet.units_v2`, sha = ADR 0060 D3's
 self-hash over the declared compiler module set, with D3's import-closure completeness check), `configuration` (id
-`""`, sha = `document_sha256` of the v2 revision with every pinned numeric value removed: v1's rule,
-`revision_flowsheet.py:925–945`, applied to v2), `data_lock` (id `""`,
+`""`, sha = `document_sha256` of `structure_v2.configuration_document`: v1's rule (`models/revision_flowsheet.py`
+`configuration_sha256`: what selects rows or ids, never a pinned value) applied to v2: `revision_id`,
+`parent_revision`, `content_hash`, `title`, `description`, `provenance` dropped; each instance parameter reduced to its
+`kind`; each specification without `value`, `bounds`, `unit`, `tolerance`, `provenance`, `notes`. A specification's
+`tolerance` sets no scale of a v2-compiled problem; it is the verifier's input, identified by the revision's
+`content_hash` (Amendment 6)), `data_lock` (id `""`,
 the run's `data_lock_sha256`, ADR 0061 D10), `definition` (each connection-definition id, its `definition_sha256`),
 `expression` (each expression document id, its SHA, D12), `template` (each flattened instance path, the template
 revision's `content_hash`, D13) and `unit` (each instance path, its `declaration_sha256`); plus `differential_map`
 when ADR 0066 makes the problem dynamic. `model_version = <label>@sha256(structure document v2)`, with `<label>` =
-`FSR2-<configuration_sha256[:12]>` (within ADR 0002's 64-character label pattern).
+`FSR2-<configuration_sha256[:12]>` (within ADR 0002's 64-character label pattern). The compiler puts the sorted
+`sources` in the `ProblemSpec` (`structure_sources`); the backend and the parametric twin compute `model_version` from
+the spec by this formula when they are present, so `compile_problem(spec).metadata.model_version` equals the
+compiler's. `ProblemSpec.validate` refuses sources whose label is not `FSR2-<configuration sha[:12]>` or that lack
+exactly one `compiler`, `configuration` and `data_lock` source (Amendment 6).
 
 Who uses which: v1 documents and lowered v2 documents compile through the v1 path with structure v1 (ADR 0062 D8; F0
 M2 unchanged). Every problem the v2 compiler builds uses v2. **[departure]** ADR 0002 D2.7 sketched "the content
@@ -159,7 +175,17 @@ either, and `#<cv>` names a `control_volumes` id). Fields (closed; additions by 
 | `r` | `[<name>]` | a `state_rate` state (ADR 0066) | declared |
 
 Parameter ids of v2-compiled problems use the same grammar with fields `p[<name>]` (unit parameter) and `z[<name>]`
-(discrete state held as a pinned input, ADR 0066 D4). Index rendering: decimal for integers, the name otherwise.
+(discrete state held as a pinned input, ADR 0066 D4). A `fixed` specification `S` with a `value` has the parameter
+`S~p` (field `p` without an index, owner the specification id; with one index `p` is a unit parameter), its value in
+SI by ADR 0016 D5's reader, and the row `S#spec`: target − `S~p` = 0, of the specification's kind, algebraic, origin
+`specification#<target form>`; specification rows and parameters follow the units' in `specifications` order. A
+`{variable: <vid>}` target is lowered so (`specification_target_unknown`, `quantity_kind_mismatch`,
+`specification_conflict` at compile). Until their work orders: role other than `fixed`
+`specification_role_unsupported`; `bounds` `construct_unavailable(specification_bounds:<S>, F7)`; `{derived}`
+`construct_unavailable(derived:<id>, F6-WO5)`; `{energy}`, `{signal}` `construct_unavailable(<kind>:<c>, F6-WO7)`;
+v1's target `construct_unavailable(specification_target:legacy, F6-WO6)`; a unit needing a molecular weight
+`specification_unit_unsupported`. `S#xp` and `S~x` are reserved for C3. A specification sink (D10) replaces `S~p`
+(Amendment 6). Index rendering: decimal for integers, the name otherwise.
 `tests/f2/vid_parse.py` extends its injectivity proof to these fields (E-F2-5's generator, which includes a
 two-substream holdup).
 
@@ -224,7 +250,9 @@ P, n)/ṁ` from a TP point under the side's method, `T_seed` per `t_seed`. An ow
 (`unit_code`) before any point that reads it; the kinds of each `std.*` unit are the sheet's §4.10 table. The opening
 runs passes in plan order until a pass seeds nothing; a stream left unseeded fails the opening
 `reactivation_seed_unavailable(<connection>)`. An instrumented counter in `MaterialModel.state_point` counts evaluations
-with a label input; it must stay 0 (Q1.A9).
+with a label input; it must stay 0 (Q1.A9). An owned variable that is a state point's `{variable}` input is re-seeded
+at a reactivation from the value its tie row gives at the opening, before the point that reads it (sheet C6;
+Amendment 6).
 
 ### D9. Port routing of phases (A2-b; decided here)
 
@@ -356,6 +384,13 @@ admitted triple without a bases entry, whose entry lacks the named state (a CI f
 automatically and fails until it is covered. Legacy units are outside the generated cases (their admission set is ADR
 0060 E-F1-1's; their corpus is F0's).
 
+**Sheet notes (Amendment 6; no registered number moves).** §4.8: the isentropic machines own `x[isen_s]`
+(`entropy_flow`) with row `tie_isen_s`: x[isen_s] − Ṡ(in) = 0, and `isen` takes `inputs: [{variable: isen_s}, {port:
+outlet}]`; C8 unchanged. §4.1: D2 parameters are scalar, so `n_spec` is not a feed parameter: the feed's amounts are
+fixed by `fixed` `{variable}` specifications on its outlet's `n` slots, whose rows are FEED-n:<c> verbatim (C1); the
+T-form point `feed` takes `inputs: [{variable: feed_t}, {port: outlet}]` with row `tie_feed_t`: x[feed_t] − p[t_spec]
+= 0.
+
 ### D17. Legacy freeze, v1 adapter, equivalence and retirement (R-929)
 
 **Byte freeze** as the note (S1; F0 M9). **v1 adapter** (`units_v2/adapter_v1.py`): wraps a legacy unit for a
@@ -428,7 +463,8 @@ structure v2 applies only to problems no released artifact contains.
 
 - **E-F6-1** Architecture: an AST scan finds no import of `openflowsheet.thermo.<provider>`, `openflowsheet.models` or
   `application.revision_binding` from `openflowsheet.std` or `openflowsheet.units_v2` (except `adapter_v1.py`).
-- **E-F6-2** Every `std.*` manifest validates; one invalid fixture per D2 validation rule, each refused with its code.
+- **E-F6-2** Every `std.*` manifest validates; one invalid fixture per D2 validation rule, each refused with its code,
+  and one invalid fixture per `inputs` rule of D2 (Amendment 6).
 - **E-F6-3** Per-side admission: over the full `admission_matrix`, every single-side verdict equals ADR 0060 D5's
   bitwise (same list); a two-side probe is admitted per side and refused naming the failing side.
 - **E-F6-4** Coverage matrix complete; mutation controls: deleting one bases entry, or making one refusal untyped,
@@ -469,7 +505,9 @@ structure v2 applies only to problems no released artifact contains.
 - **E-F6-17** Structure v2: `model_version` moves on a change of a declaration, definition SHA, expression, data lock or
   compiler self-hash, and not on a numeric parameter value (which moves `constants_sha256`); it moves on a
   specification's target kind and on a stoichiometric coefficient, and not on a specification value (the
-  `configuration` source, D3).
+  `configuration` source, D3). `compile_problem(spec)`'s and the parametric twin's `model_version` equal the
+  compiler's; neither `model_version` nor `constants_sha256` moves on a specification's `tolerance`, or on its `unit`
+  with the value re-expressed to the same SI double; `constants_sha256` moves on its value (Amendment 6).
 - **E-F6-18** Constructs: a condenser–reboiler probe joined by `heat-v1` closes energy within τ_E; `heat_direction`
   passes on it and fails on a reversed fixture (Q5.A12); a probe and a parameter sink compile; no
   `construct_unavailable(…, F6)` remains for them.
@@ -570,7 +608,14 @@ two-or-more-FLUID case is SQ-F6-5.
 | B-5 | F6-WO5 acceptance F6S.A1–A11; E-F6-9 checks the sheet's §4.10 table. |
 | F6S-a | D11 `stream_point` check; E-F6-22; codes `stream_point_refused`, `dynamic_variant_ambiguous` (TX). |
 | Amendment 5 (2026-11-06) | 0065-5 (D9 rules), 0065-6 (E-F6-10 (g), F6-WO4 acceptance), 0065-7 (header; SQ-F6-5 ruled). |
+| Amendment 6 (2026-11-30) | 6-1 (D2 `inputs`), 6-2 (D3 configuration rule; sources in the spec), 6-3 (D4 specification value and row), 6-4 (D8), 6-5 (D16 sheet notes), 6-6 (E-F6-2, E-F6-17); ruling note `docs/derivations/F6-S1-rulings.md`. |
 
 Not applied: none of the edits for this ADR. Two readings: in D11, 0065-3's replacement keeps the inequality
 `max T_A ≥ min T_B − τ_hd` and replaces only its tolerance clause; in D16, the sentence "F6-WO5 builds the T-form
 variants first; the `h_mass` forms wait for the sheet" is dropped with B-4, since the sheet is approved.
+
+## Amendment 6 (2026-11-30)
+
+Design lane (`architect`), ruling note `docs/derivations/F6-S1-rulings.md` §5 (R1 to R4 of the F6-S1 build questions).
+Edits 6-1 to 6-6 are applied in place (header Amends list, D2, D3, D4, D8, D16, E-F6-2, E-F6-17) and listed in the
+review table above. Status stays Proposed.

@@ -66,6 +66,11 @@ PAYLOAD_DEFS: Final[Mapping[str, str]] = MappingProxyType(
         "kinetics_kind": "payload_kinetics_kind",
         "phase_family": "payload_phase_family",
         "revision_section": "payload_revision_section",
+        # ADR 0065 D15 (F6-WO1) installs the payloads of `semantic_role` and `equipment_class`,
+        # `preview` while the ADR is Proposed, as F2-WO2's five. `unit_model`'s v2 payload (the
+        # `ModelManifest` v2, `units_v2.manifest`) is not listed: F6 decision WO1-3.
+        "semantic_role": "payload_semantic_role",
+        "equipment_class": "payload_equipment_class",
     }
 )
 #: ADR 0061 D1: built-in descriptors of a core kind whose payload is still `preview`, by (kind, id).

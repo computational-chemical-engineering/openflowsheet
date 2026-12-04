@@ -1,0 +1,11 @@
+{
+  "base": "sink-minimal",
+  "set": {
+    "/stateful": true
+  },
+  "rule": "native requires stateless",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/stateful"
+  }
+}

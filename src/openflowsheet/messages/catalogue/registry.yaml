@@ -16,13 +16,16 @@ entries:
       unit:       {type: text, label: unit model}
       method:     {type: text, label: property method}
       capability: {type: text, label: capability}
-    summary: "Unit model {unit!raw} is not admitted with property method {method!raw}: nothing provides {capability!raw}."
+      # ADR 0065 D5 (F6-WO2): the first failing side of a unit that declares sides.
+      side:       {type: text, optional: true, label: side}
+    summary: "Unit model {unit!raw} is not admitted with property method {method!raw}[ on its side {side!raw}]: nothing provides {capability!raw}."
     why: "A unit model states the capabilities it needs from the property method and from the stream definition, and a property method states those it needs from the stream definition. A pair is admitted only when every stated need is met. A capability written as several tokens separated by a vertical bar is met by any one of them."
     action: "Choose a property method that provides {capability!raw}, or a unit model that does not need it. The list_capabilities operation lists what each registered model and method requires and provides; check_admission tests a pair."
     gap: {limitation: null, capability: "a property method or stream definition that provides the capability the error names"}
     see_also: [model_unsupported, capability_unresolved]
     examples:
       - params: {unit: thermal.heater, method: pr-lib-v1, capability: "conn:nTP-v1"}
+      - params: {unit: acme.exchanger, method: pr-lib-v1, capability: "phase:LIQUID", side: cold}
 
   # D4: an unknown token in a static space, or an unknown space; quarantines the package (D7).
   - code: capability_unknown

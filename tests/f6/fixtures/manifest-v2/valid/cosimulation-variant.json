@@ -1,0 +1,74 @@
+{
+  "manifest_format": "openflowsheet-unit-manifest-v2",
+  "modes": [
+    "dynamic"
+  ],
+  "variant_of": "acme.vessel",
+  "ports": [
+    {
+      "name": "inlet",
+      "kind": "material",
+      "direction": "inlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ]
+    },
+    {
+      "name": "outlet",
+      "kind": "material",
+      "direction": "outlet",
+      "multiplicity": 1,
+      "subset_fill": false,
+      "accepts": [
+        "mat-v1"
+      ]
+    }
+  ],
+  "parameters": [],
+  "internal_variables": [],
+  "state_points": [],
+  "control_volumes": [],
+  "rows": [],
+  "zero_flow_forms": [],
+  "zero_holdup_forms": [],
+  "reactivation": {},
+  "t_seed": "first_flowing_inlet",
+  "phase_routing": [],
+  "heat_ports": [],
+  "heat_curve": null,
+  "derivatives": [
+    {
+      "output": "outlet",
+      "with_respect_to": [
+        "inlet"
+      ],
+      "method": "unavailable"
+    }
+  ],
+  "initialization": {
+    "strategy": "upstream_propagation",
+    "notes": "Outlets from the inlets."
+  },
+  "execution": {
+    "class": "cosimulation",
+    "derivative_method": "unavailable",
+    "thread_safety": "not_thread_safe",
+    "cost_class": "expensive"
+  },
+  "stateful": true,
+  "causal_evaluation": true,
+  "semantic_roles": [
+    "other"
+  ],
+  "validity": {
+    "domain": {
+      "phases": [
+        "VAPOR",
+        "LIQUID"
+      ]
+    },
+    "limitations": []
+  }
+}

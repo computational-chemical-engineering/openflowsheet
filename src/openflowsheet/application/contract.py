@@ -236,6 +236,7 @@ class Inspection(Protocol):
         *,
         pair: Mapping[str, Any] | None = None,
         revision: Mapping[str, Any] | None = None,
+        sides: Mapping[str, Any] | None = None,
     ) -> AdmissionReport: ...
 
 

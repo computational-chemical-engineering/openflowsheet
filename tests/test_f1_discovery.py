@@ -602,6 +602,11 @@ def test_factory_resolution_of_the_legacy_built_ins(builtins: Registry) -> None:
         "syn001.cascade": Coded(
             "factory_unavailable", {"kind": "unit_model", "id": "syn001.cascade"}
         ),
+        # SL-18a: the `std.*` seed units declare no factory (ADR 0065 D16: compiled, not built).
+        **{
+            unit: Coded("factory_unavailable", {"kind": "unit_model", "id": unit})
+            for unit in ("std.feed", "std.sink", "std.turbine")
+        },
     }
 
 

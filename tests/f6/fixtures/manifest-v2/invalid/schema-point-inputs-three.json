@@ -1,0 +1,21 @@
+{
+  "base": "flash-point-routing",
+  "set": {
+    "/state_points/0/inputs": [
+      {
+        "variable": "h_drum"
+      },
+      {
+        "port": "vapor"
+      },
+      {
+        "port": "vapor"
+      }
+    ]
+  },
+  "rule": "inputs has two entries",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/state_points/0/inputs"
+  }
+}

@@ -1,0 +1,522 @@
+"""The v2 unit compiler (ADR 0065 D1, D3, D6, D7; LINE07 slice SL-11).
+
+`compile_units` turns bound v2 units into one backend-free `ProblemSpec` at one opening, and
+computes the structure document v2 and `model_version` (`compile/structure_v2.py`). Per instance,
+in the given order: `declare(binding)`, then `contribute(decl, wiring, material, mode)`; the
+contribution is checked against the declaration (every declared row once, the owned variables and
+parameters as declared); its state points are registered on the `MaterialModel` (ADR 0063 D7) at
+the opening's active slot; each row's raw-read set is recorded (D6); the no-read rule and the
+zero-flow coordinate (D7, D-S4) are applied; each `RowSpecV2` is lowered to an `EquationSpec`
+whose builder sees its instance's point handles (`units_v2.points`).
+
+Ids (DECISION F6-S1-1): a compiled row is `<instance>.<row>` (a row id is in the manifest's name
+alphabet, which holds no `.`, so the last `.` splits it), its origin `<model id>#<row>`; a point
+is `<instance>#<point>` (D4's `#point` slot). Variables are the connections' slots in the given
+connection order, then each instance's owned variables; parameters each instance's in declaration
+order; then each specification's row `<S>#spec` (target - `<S>~p`, origin
+`specification#variable`, no raw read) and parameter `<S>~p`, in the given order (D4, Amendment
+6). A point's spec entries come from its `inputs` (D2, Amendment 6): a `{port}` source's slot or
+a `{variable}` source's owned `<instance>~x[<name>]`; omitted, the amounts port's slots.
+
+Refused typed (`CompileRefusedError`, I4), each with the work order that builds it:
+a dynamic mode (`mode:dynamic`, F6-WO5, which builds E-F6-13's `mode_unsupported`); a selected
+zero-flow form (`zero_flow_form:present`, F6-WO4 W4b); a point whose amounts are rows, whose port
+carries more than one connection or more than one substream, whose spec quantity is not a slot of
+its `{port}` input's connection, or whose input's quantity kind is not the spec entry's
+(`state_point_spec:<q>/<k>`; all `state_point_*`, F6-WO5); a point the material model refuses (its
+code); a `raw` read of an `equilibrium` point, whose active set the contract sets per attempt
+(`state_point_raw:<point>`, F6-WO4: the no-read rule per opening);
+`inactive_phase_read(<row>, <phase>)` (D6); a specification whose target is not a variable of
+the problem (`specification_target_unknown`), whose kind is not the variable's
+(`quantity_kind_mismatch`), or that pins a variable a former one pins (`specification_conflict`,
+naming both). Expression and template sources are refused by
+`units_v2.binding` before a compile.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from types import MappingProxyType
+from typing import Final, Literal
+
+from openflowsheet.compile.spec import EquationSpec, ProblemSpec, RowBuilder
+from openflowsheet.compile.structure_v2 import (
+    COMPILER_ID,
+    compiler_sha256,
+    structure_document_v2,
+    v2_model_version,
+)
+from openflowsheet.material.layout import ConnectionLayout
+from openflowsheet.material.model import (
+    MaterialModel,
+    MethodBlock,
+    OutputRequest,
+    PhasePolicy,
+    StateInputs,
+    StatePointRefusedError,
+)
+from openflowsheet.material.vid import VariableId
+from openflowsheet.registry.tokens import Coded
+from openflowsheet.units_v2 import forms as zero_flow
+from openflowsheet.units_v2.points import (
+    BoundPoint,
+    PointOutputs,
+    opening_refusals,
+    record_raw_reads,
+)
+from openflowsheet.units_v2.types import (
+    PointInput,
+    RowSpecV2,
+    SpecificationRow,
+    StatePointRequest,
+    UnitBinding,
+    UnitDeclaration,
+    UnitModelV2,
+    WiringV2,
+)
+
+__all__ = [
+    "CompileRefusedError",
+    "CompiledUnitsV2",
+    "PointOpening",
+    "UnitToCompile",
+    "compile_units",
+    "material_spec",
+    "point_id",
+    "row_id",
+    "specification_row_id",
+    "specification_value_id",
+]
+
+#: The work order that builds what the point binding here refuses (the `std.*` seed's points).
+POINT_FOUNDATION: Final = "F6-WO5"
+#: D2's state-point spec kinds -> `MaterialModel`'s quantity kinds, per quantity.
+_SPEC_KINDS: Final[Mapping[tuple[str, str], str]] = {
+    ("h", "specific"): "specific_enthalpy",
+    ("h", "molar"): "molar_enthalpy",
+    ("h", "extensive"): "enthalpy_flow",
+    ("s", "specific"): "specific_entropy",
+    ("s", "molar"): "molar_entropy",
+    ("s", "extensive"): "entropy_flow",
+}
+_MIXTURE: Final = frozenset({"T", "enthalpy_flow", "entropy_flow"})
+
+
+class CompileRefusedError(Exception):
+    """The compile is refused with typed codes (sorted, unique)."""
+
+    def __init__(self, refusals: Sequence[Coded]) -> None:
+        unique = {coded.sort_key(): coded for coded in refusals}
+        self.refusals = tuple(unique[key] for key in sorted(unique))
+        super().__init__(", ".join(coded.code for coded in self.refusals))
+
+
+@dataclass(frozen=True)
+class UnitToCompile:
+    """One instance: its model, its binding and its wiring."""
+
+    model: UnitModelV2
+    binding: UnitBinding
+    wiring: WiringV2
+
+
+@dataclass(frozen=True)
+class PointOpening:
+    """A point at the opening: its candidate slots (the method's phase models) and the active
+    ones. `fixed` (SL-11): the active set is frozen at compile, one slot (the material model
+    refuses more). `equilibrium` (SL-15): the material model registers the point with candidates
+    `"method"` and the phase-attempt contract opens it (ADR 0064 D4), so every candidate slot may
+    be active; `active` must then equal `candidates`."""
+
+    candidates: tuple[str, ...]
+    active: frozenset[str]
+    mode: Literal["fixed", "equilibrium"] = "fixed"
+
+    def __post_init__(self) -> None:
+        if self.mode == "equilibrium" and self.active != frozenset(self.candidates):
+            raise ValueError("an equilibrium opening holds every candidate slot as active")
+
+
+@dataclass(frozen=True)
+class CompiledUnitsV2:
+    """The compiler's output: the spec, the declarations, the lowered rows with their raw-read
+    sets (by compiled row id), the bound points (by compiled point id), the zero-flow coordinate,
+    the attempt-signature entries, the structure document v2 and `model_version`."""
+
+    spec: ProblemSpec
+    declarations: tuple[UnitDeclaration, ...]
+    rows: Mapping[str, RowSpecV2]
+    points: Mapping[str, BoundPoint]
+    forms: Mapping[tuple[str, str], zero_flow.FormValue]
+    signature: tuple[tuple[str, str, str], ...]
+    structure: Mapping[str, object]
+    model_version: str
+
+
+def row_id(instance: str, row: str) -> str:
+    return f"{instance}.{row}"
+
+
+def point_id(instance: str, point: str) -> str:
+    return f"{instance}#{point}"
+
+
+def _unavailable(construct: str, foundation: str = POINT_FOUNDATION) -> Coded:
+    return Coded("construct_unavailable", {"construct": construct, "foundation": foundation})
+
+
+def _slots(connection: ConnectionLayout) -> dict[str, tuple[str, str]]:
+    """A connection's single-valued slots (`h`, `T`, `P`) by field: (variable id, kind)."""
+    return {
+        slot.field: (connection.variable_id(slot), slot.quantity_kind)
+        for slot in connection.slots
+        if slot.substream is None
+    }
+
+
+def _one_connection(wiring: WiringV2, port: str) -> ConnectionLayout:
+    connections = wiring.material.get(port, ())
+    if len(connections) != 1:
+        raise CompileRefusedError([_unavailable(f"state_point_port:{len(connections)}")])
+    return connections[0]
+
+
+def _spec_entry(quantity: str, kind: str) -> tuple[str, str]:
+    """A D2 spec entry as the `MaterialModel`'s (quantity, quantity kind)."""
+    if quantity == "T":
+        return ("T", "temperature")
+    if quantity == "P":
+        return ("P", "pressure")
+    found = _SPEC_KINDS.get((quantity, kind))
+    if found is None:
+        raise CompileRefusedError([_unavailable(f"state_point_spec:{quantity}/{kind}")])
+    return (quantity, found)
+
+
+def _spec_input(
+    instance: str,
+    source: PointInput,
+    entry: tuple[str, str],
+    wiring: WiringV2,
+    owned: Mapping[str, str],
+) -> str:
+    """The variable id that supplies the spec entry `entry` (D2 `inputs`, Amendment 6): a
+    `{port}` source's slot, or a `{variable}` source's unit-owned `x[<name>]`; its quantity kind
+    must be the entry's."""
+    quantity, kind = entry
+    expected = _spec_entry(quantity, kind)[1]
+    if source[0] == "port":
+        slots = _slots(_one_connection(wiring, source[1]))
+        if quantity not in slots:
+            raise CompileRefusedError([_unavailable(f"state_point_spec:{quantity}")])
+        vid, found = slots[quantity]
+    else:
+        vid = VariableId(tuple(instance.split("/")), "x", (source[1],)).render()
+        if vid not in owned:
+            raise ValueError(f"{instance}: the point input {vid!r} is not an owned variable")
+        found = owned[vid]
+    if found != expected:
+        raise CompileRefusedError([_unavailable(f"state_point_spec:{quantity}/{kind}")])
+    return vid
+
+
+def _point_inputs(
+    instance: str, request: StatePointRequest, wiring: WiringV2, owned: Mapping[str, str]
+) -> tuple[StateInputs, str]:
+    """The variable ids feeding `request` and the substream whose method evaluates it. Each spec
+    entry comes from its `inputs` source (default: the amounts port's slot)."""
+    if request.amounts[0] != "port":
+        raise CompileRefusedError([_unavailable("state_point_amounts:rows")])
+    port = request.amounts[1]
+    connection = _one_connection(wiring, port)
+    if len(connection.substreams) != 1:
+        raise CompileRefusedError([_unavailable("state_point_substreams")])
+    (substream,) = connection.substreams
+    amounts = tuple(connection.variable_id(connection.slots[i]) for i in substream.carried)
+    default: PointInput = ("port", port)
+    first, second = request.inputs or (default, default)
+    spec = (
+        _spec_input(instance, first, request.spec[0], wiring, owned),
+        _spec_input(instance, second, request.spec[1], wiring, owned),
+    )
+    return StateInputs(amounts, spec), substream.substream
+
+
+def material_spec(spec: Sequence[Sequence[str]]) -> tuple[tuple[str, str], tuple[str, str]]:
+    """A D2 point spec (two (quantity, kind) pairs, as a declaration records it) as the
+    `MaterialModel`'s; the verifier registers its own points with it (D-S6 (5))."""
+    first, second = spec
+    return _spec_entry(first[0], first[1]), _spec_entry(second[0], second[1])
+
+
+def _material_spec(request: StatePointRequest) -> tuple[tuple[str, str], tuple[str, str]]:
+    return material_spec(request.spec)
+
+
+def _bind_point(
+    instance: str,
+    request: StatePointRequest,
+    wiring: WiringV2,
+    owned: Mapping[str, str],
+    material: MaterialModel,
+    opening: PointOpening,
+) -> BoundPoint:
+    inputs, substream = _point_inputs(instance, request, wiring, owned)
+    active = tuple(slot for slot in opening.candidates if slot in opening.active)
+    mixture = tuple(o for o in request.outputs if o in _MIXTURE)
+    per_phase = tuple(o for o in request.outputs if o not in _MIXTURE)
+    discovered = opening.mode == "equilibrium"
+    if discovered:
+        # n_p is the material model's per-phase amount (+0.0 at an inactive slot, Q5.R7)
+        per_phase = per_phase + (() if "n" in per_phase else ("n",))
+        policy = PhasePolicy("method", "equilibrium")
+    else:
+        policy = PhasePolicy(active)
+    try:
+        symbols = material.state_point(
+            point_id(instance, request.id),
+            inputs,
+            _material_spec(request),
+            substream,
+            policy,
+            OutputRequest(per_phase=per_phase, mixture=mixture),
+        )
+    except StatePointRefusedError as refused:
+        raise CompileRefusedError([refused.coded]) from None
+    if discovered:
+        found = tuple(slot for slot in opening.candidates if f"{slot}.n" in symbols.outputs)
+        if found != opening.candidates or len(symbols.outputs) != len(mixture) + len(found) * len(
+            per_phase
+        ):
+            raise ValueError(
+                f"{point_id(instance, request.id)}: the opening's candidates "
+                f"{opening.candidates} are not the method's"
+            )
+    return BoundPoint(
+        request.id,
+        opening.candidates,
+        frozenset(opening.active),
+        inputs.n,
+        MappingProxyType(dict(symbols.outputs)),
+        discovered,
+        inputs.spec,
+    )
+
+
+def _lowered(build: RowBuilder, points: Mapping[str, BoundPoint]) -> RowBuilder:
+    def lowered(symbols, outputs, parameters, algebra):  # type: ignore[no-untyped-def]
+        return build(symbols, PointOutputs(outputs, symbols, points), parameters, algebra)
+
+    return lowered
+
+
+def specification_value_id(specification: str) -> str:
+    """D4 (Amendment 6): a specification's value, `<S>~p` (`p` without an index)."""
+    return VariableId((specification,), "p").render()
+
+
+def specification_row_id(specification: str) -> str:
+    """D4 (Amendment 6): a specification's row, `<S>#spec`."""
+    return f"{specification}#spec"
+
+
+def _specification_row(row: SpecificationRow) -> RowSpecV2:
+    target, value = row.target, specification_value_id(row.id)
+
+    def pinned(x, o, p, a):  # type: ignore[no-untyped-def]
+        return x[target] - p[value]
+
+    equation = EquationSpec(
+        specification_row_id(row.id), pinned, "algebraic", origin="specification#variable"
+    )
+    return RowSpecV2(equation, row.kind, row.dimension)
+
+
+def _specification_refusals(
+    specifications: Sequence[SpecificationRow], kinds: Mapping[str, str]
+) -> list[Coded]:
+    """A target that is not a variable of the problem, of another kind, or pinned twice."""
+    found: list[Coded] = []
+    pinned: dict[str, str] = {}
+    for row in specifications:
+        if row.target not in kinds:
+            found.append(Coded("specification_target_unknown", {"specification": row.id}))
+        elif kinds[row.target] != row.kind:
+            found.append(Coded("quantity_kind_mismatch", {"specification": row.id}))
+        elif row.target in pinned:
+            found.append(
+                Coded(
+                    "specification_conflict",
+                    {"specification": row.id, "conflicts_with": pinned[row.target]},
+                )
+            )
+        else:
+            pinned[row.target] = row.id
+    return found
+
+
+def _checked(decl: UnitDeclaration, rows: Sequence[RowSpecV2], owned: Sequence[str]) -> None:
+    given = [row.equation.equation_id for row in rows]
+    if sorted(given) != sorted(decl.rows) or len(set(given)) != len(given):
+        raise ValueError(
+            f"{decl.instance}: the contribution's rows {given} are not the declared {decl.rows}"
+        )
+    if tuple(owned) != decl.owned_variables:
+        raise ValueError(f"{decl.instance}: owned variables differ from the declaration")
+
+
+def compile_units(
+    units: Sequence[UnitToCompile],
+    connections: Sequence[ConnectionLayout],
+    material: MaterialModel,
+    opening: Mapping[str, PointOpening],
+    *,
+    configuration_sha256: str,
+    data_lock_sha256: str,
+    state: Mapping[str, float] | None = None,
+    specifications: Sequence[SpecificationRow] = (),
+) -> CompiledUnitsV2:
+    """Compile `units` at `opening` (by compiled point id) into one `ProblemSpec` (module
+    docstring). `connections` are the problem's material connections in variable order; `state`
+    (by variable id) is the opening's state, read only by port-triggered zero-flow forms;
+    `specifications` (`units_v2.binding.specification_rows`, in the revision's order) are
+    lowered after every unit's rows and parameters."""
+    variable_ids = [c.variable_id(slot) for c in connections for slot in c.slots]
+    kinds = {c.variable_id(slot): slot.quantity_kind for c in connections for slot in c.slots}
+    declarations: list[UnitDeclaration] = []
+    equations: list[EquationSpec] = []
+    rows: dict[str, RowSpecV2] = {}
+    points: dict[str, BoundPoint] = {}
+    parameter_ids: list[str] = []
+    parameters: dict[str, float] = {}
+    values: dict[tuple[str, str], zero_flow.FormValue] = {}
+    refusals: list[Coded] = []
+    staged: list[
+        tuple[UnitToCompile, UnitDeclaration, tuple[RowSpecV2, ...], dict[str, BoundPoint]]
+    ]
+    staged = []
+
+    for unit in units:
+        instance = unit.binding.instance
+        if unit.binding.mode != "steady":
+            raise CompileRefusedError([_unavailable(f"mode:{unit.binding.mode}")])
+        decl = unit.model.declare(unit.binding)
+        contribution = unit.model.contribute(decl, unit.wiring, material, "steady")
+        _checked(decl, contribution.rows, [v.vid for v in contribution.owned_variables])
+        local: dict[str, BoundPoint] = {}
+        owned = {v.vid: v.quantity_kind for v in contribution.owned_variables}
+        for request in contribution.state_points:
+            compiled = point_id(instance, request.id)
+            if compiled not in opening:
+                raise ValueError(f"the opening holds no phase set for point {compiled!r}")
+            local[request.id] = _bind_point(
+                instance, request, unit.wiring, owned, material, opening[compiled]
+            )
+            points[compiled] = local[request.id]
+        port_amounts = {
+            port: [
+                (state or {}).get(c.variable_id(c.slots[i]), float("nan"))
+                for c in layouts
+                for sub in c.substreams
+                for i in sub.carried
+            ]
+            for port, layouts in unit.wiring.material.items()
+        }
+        inactive = frozenset(
+            (p.point, slot) for p in local.values() for slot in p.slots if slot not in p.active
+        )
+        values.update(
+            zero_flow.coordinate_values(instance, contribution.forms, port_amounts, inactive)
+        )
+        variable_ids.extend(v.vid for v in contribution.owned_variables)
+        kinds.update((v.vid, v.quantity_kind) for v in contribution.owned_variables)
+        for pid, value in contribution.parameters:
+            parameter_ids.append(pid)
+            parameters[pid] = value
+        declarations.append(decl)
+        staged.append((unit, decl, contribution.rows, local))
+
+    outputs = [name for block in material.blocks() for name in _outputs_of(block)]
+    for unit, decl, unit_rows, local in staged:
+        instance = decl.instance
+        recorded = []
+        for row in unit_rows:
+            reads = record_raw_reads(
+                row.equation.build, local, variable_ids, outputs, parameter_ids
+            )
+            compiled_id = row_id(instance, row.equation.equation_id)
+            rows[compiled_id] = replace(row, raw_reads=reads)
+            recorded.append((compiled_id, reads))
+            equations.append(
+                EquationSpec(
+                    compiled_id,
+                    _lowered(row.equation.build, local),
+                    row.equation.accumulation,
+                    origin=f"{unit.model.model_id}#{row.equation.equation_id}",
+                )
+            )
+        inactive = frozenset(
+            (p.point, slot) for p in local.values() for slot in p.slots if slot not in p.active
+        )
+        refusals.extend(opening_refusals(recorded, inactive))
+        refusals.extend(
+            _unavailable(f"state_point_raw:{point_id(instance, read.point)}", "F6-WO4")
+            for _, reads in recorded
+            for read in reads
+            if local[read.point].discovered
+        )
+    refusals.extend(zero_flow.present_refusals(values))
+    refusals.extend(_specification_refusals(specifications, kinds))
+    for specification in specifications:
+        lowered = _specification_row(specification)
+        rows[lowered.equation.equation_id] = lowered
+        equations.append(lowered.equation)
+        parameter_ids.append(specification_value_id(specification.id))
+        parameters[specification_value_id(specification.id)] = specification.value
+    if refusals:
+        raise CompileRefusedError(refusals)
+
+    spec = ProblemSpec(
+        label="",
+        variable_ids=tuple(variable_ids),
+        equations=tuple(equations),
+        parameter_ids=tuple(parameter_ids),
+        parameters=parameters,
+        blocks=material.blocks(),
+        block_inputs=material.block_inputs(),
+    )
+    sources = [
+        ("compiler", COMPILER_ID, compiler_sha256()),
+        ("configuration", "", configuration_sha256),
+        ("data_lock", "", data_lock_sha256),
+        *{("definition", c.definition, c.definition_sha256) for c in connections},
+        *(("unit", d.instance, d.declaration_sha256) for d in declarations),
+    ]
+    structure = structure_document_v2(
+        spec.variable_ids,
+        spec.equation_ids,
+        spec.parameter_ids,
+        spec.row_accumulation,
+        sources,
+    )
+    version = v2_model_version(configuration_sha256, structure)
+    ordered = tuple(
+        sorted(set(sources), key=lambda s: (s[0].encode("utf-8"), s[1].encode("utf-8")))
+    )
+    spec = replace(spec, label=version.partition("@")[0], structure_sources=ordered)
+    spec.validate()
+    return CompiledUnitsV2(
+        spec,
+        tuple(declarations),
+        MappingProxyType(rows),
+        MappingProxyType(points),
+        MappingProxyType(values),
+        zero_flow.signature_entries(values),
+        MappingProxyType(structure),
+        version,
+    )
+
+
+def _outputs_of(block: MethodBlock) -> tuple[str, ...]:
+    return tuple(f"{block.block_id}.{name}" for name in block.output_ids)

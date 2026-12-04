@@ -255,11 +255,17 @@ class ValidationService:
         )
 
     def check_admission(
-        self, *, pair: Mapping[str, Any] | None, revision: Mapping[str, Any] | None
+        self,
+        *,
+        pair: Mapping[str, Any] | None,
+        revision: Mapping[str, Any] | None,
+        sides: Mapping[str, Any] | None = None,
     ) -> AdmissionReport:
         name = "check_admission"
         self._core.authorize(name)
         try:
-            return capabilities.admission_report(default_registry(), pair=pair, revision=revision)
+            return capabilities.admission_report(
+                default_registry(), pair=pair, revision=revision, sides=sides
+            )
         except ApplicationError as refused:
             self._core.refuse_error(refused.error, name, None)

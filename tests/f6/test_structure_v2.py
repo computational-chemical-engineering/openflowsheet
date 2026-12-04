@@ -1,0 +1,200 @@
+"""SL-11 acceptance 2: E-F6-17 (structure v2) and the F4 review's F-5 (ADR 0065 D3).
+
+`model_version` moves on a change of a declaration, a definition SHA, an expression, the data lock
+or the compiler self-hash, and not on a numeric parameter value (which moves `constants_sha256`);
+through the `configuration` source it moves on a specification's target kind or quantity and on a
+stoichiometric coefficient, and not on a specification value. F-5: the compiler's self-hash
+module set is the import closure of `units_v2/compile.py` and holds
+`material/{model,point_solve,scales}.py`, so an edit to the point solve moves every v2
+`model_version`."""
+
+from __future__ import annotations
+
+import shutil
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+from probe_units import ProbeHeater, binding, connection, material, wiring
+
+from openflowsheet.canonical import constants_sha256, split_model_version
+from openflowsheet.compile import structure_v2
+from openflowsheet.compile.structure_v2 import (
+    COMPILER_MODULES,
+    compiler_sha256,
+    configuration_sha256,
+    structure_document_v2,
+    v2_model_version,
+)
+from openflowsheet.units_v2 import compile as compiler
+from openflowsheet.units_v2.compile import PointOpening, UnitToCompile, compile_units
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+VAPOR = PointOpening(("VAPOR",), frozenset({"VAPOR"}))
+FIXTURE = ROOT / "tests/fixtures/schemas/v2/process_revision/valid/crystallizer.yaml"
+
+
+def _compiled(
+    unit: ProbeHeater | None = None,
+    sha: str = "d" * 64,
+    data_lock: str = "a" * 64,
+    configuration: str = "c" * 64,
+) -> Any:
+    s1, s2 = connection("S1", sha=sha), connection("S2", sha=sha)
+    return compile_units(
+        [UnitToCompile(unit or ProbeHeater(), binding("U1", s1, s2), wiring(s1, s2))],
+        [s1, s2],
+        material(),
+        {"U1#inlet": VAPOR, "U1#outlet": VAPOR},
+        configuration_sha256=configuration,
+        data_lock_sha256=data_lock,
+    )
+
+
+def test_e_f6_17_model_version_moves_on_each_structural_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    base = _compiled()
+    moved = {
+        "declaration": _compiled(ProbeHeater(self_sha256="6" * 64)),
+        "definition": _compiled(sha="f" * 64),
+        "data_lock": _compiled(data_lock="b" * 64),
+        "configuration": _compiled(configuration="e" * 64),
+    }
+    for source, other in moved.items():
+        assert other.spec.variable_ids == base.spec.variable_ids, source
+        assert other.model_version != base.model_version, source
+    # the compiler self-hash: the same problem under another compiler hash
+    monkeypatch.setattr(compiler, "compiler_sha256", lambda: "0" * 64)
+    assert _compiled().model_version != base.model_version
+    monkeypatch.undo()
+    # an expression source (F6-WO3 compiles none yet): the document D3 defines moves with it
+    args = (
+        base.spec.variable_ids,
+        base.spec.equation_ids,
+        base.spec.parameter_ids,
+        base.spec.row_accumulation,
+    )
+    with_expression = structure_document_v2(
+        *args, [*(base.spec.structure_sources or ()), ("expression", "e1", "1" * 64)]
+    )
+    assert (
+        v2_model_version("c" * 64, structure_document_v2(*args, base.spec.structure_sources or ()))
+        == base.model_version
+    )
+    assert v2_model_version("c" * 64, with_expression) != base.model_version
+
+
+def test_e_f6_17_a_numeric_parameter_value_moves_constants_not_model_version(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    base = _compiled()
+    monkeypatch.setattr(ProbeHeater, "dp", 2.0e4)
+    other = _compiled()
+    assert other.model_version == base.model_version
+    assert dict(other.spec.parameters) != dict(base.spec.parameters)
+    assert constants_sha256(other.spec.parameters, other.spec.parameter_ids) != constants_sha256(
+        base.spec.parameters, base.spec.parameter_ids
+    )
+    label, _ = split_model_version(base.model_version)
+    assert label == "FSR2-" + "c" * 12
+
+
+def _revision() -> dict[str, Any]:
+    document: dict[str, Any] = yaml.safe_load(FIXTURE.read_text(encoding="utf-8"))
+    document["instances"][0]["parameters"] = {
+        "T_out": {"value": 300.0, "unit": "K", "kind": "temperature"}
+    }
+    document["specifications"] = [
+        {
+            "id": "t_out",
+            "target": {"variable": "S1~h"},
+            "kind": "specific_enthalpy",
+            "unit": "J/kg",
+            "value": 1.0e5,
+            "tolerance": {"absolute": 1.0e-9},
+            "role": "fixed",
+            "provenance": "fixture",
+        }
+    ]
+    return document
+
+
+def _changed(edit: Any) -> str:
+    document = _revision()
+    edit(document)
+    return configuration_sha256(document)
+
+
+def test_e_f6_17_the_configuration_source() -> None:
+    base = configuration_sha256(_revision())
+
+    def spec(d: dict[str, Any]) -> dict[str, Any]:
+        found: dict[str, Any] = d["specifications"][0]
+        return found
+
+    def reaction(d: dict[str, Any]) -> dict[str, Any]:
+        found: dict[str, Any] = d["reaction_sets"][0]["reactions"][0]
+        return found
+
+    moves = {
+        "target kind": lambda d: spec(d).update(kind="enthalpy_flow"),
+        "target quantity": lambda d: spec(d).update(target={"variable": "S1~P"}),
+        "stoichiometric coefficient": lambda d: reaction(d)["stoichiometry"].update(
+            {"NaCl": [-2, 1]}
+        ),
+        "instance model": lambda d: d["instances"][0]["model"].update(version="1.0.1"),
+    }
+    stays = {
+        "specification value": lambda d: spec(d).update(value=2.0e5),
+        "specification unit": lambda d: spec(d).update(unit="kJ/kg", value=100.0),
+        "specification tolerance": lambda d: spec(d).update(tolerance={"absolute": 1.0}),
+        "parameter value": lambda d: d["instances"][0]["parameters"]["T_out"].update(value=310.0),
+        "title": lambda d: d.update(title="another title"),
+        "content hash": lambda d: d.update(content_hash="f" * 64),
+        "revision id": lambda d: d.update(revision_id="rev-2"),
+    }
+    for name, edit in moves.items():
+        assert _changed(edit) != base, name
+    for name, edit in stays.items():
+        assert _changed(edit) == base, name
+    original = _revision()
+    configuration_sha256(original)
+    assert original == _revision(), "the configuration rule does not edit its input"
+
+
+def test_f5_the_compiler_closure_holds_the_material_face() -> None:
+    import registry_builtin
+
+    closure = registry_builtin.import_closure("openflowsheet.units_v2.compile")
+    assert set(COMPILER_MODULES) == set(closure)
+    assert list(COMPILER_MODULES) == sorted(COMPILER_MODULES, key=lambda p: p.encode("utf-8"))
+    for module in ("model", "point_solve", "scales"):
+        assert f"openflowsheet/material/{module}.py" in COMPILER_MODULES
+    assert "openflowsheet/compile/structure_v2.py" in COMPILER_MODULES
+
+
+def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -> None:
+    source = Path(structure_v2.__file__).resolve().parents[2]
+    for module in COMPILER_MODULES:
+        target = tmp_path / module
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / module, target)
+    assert compiler_sha256(root=tmp_path) == compiler_sha256()
+    edited = tmp_path / "openflowsheet/material/point_solve.py"
+    edited.write_bytes(edited.read_bytes() + b"\n")
+    assert compiler_sha256(root=tmp_path) != compiler_sha256()
+
+
+def test_sources_are_sorted_and_checked() -> None:
+    base = _compiled()
+    keys = [(r.encode(), i.encode()) for r, i, _ in base.spec.structure_sources or ()]
+    assert keys == sorted(keys)
+    with pytest.raises(ValueError, match="role"):
+        structure_document_v2((), (), (), {}, [("revision", "", "0" * 64)])
+    with pytest.raises(ValueError, match="twice"):
+        structure_document_v2((), (), (), {}, [("unit", "U1", "0" * 64), ("unit", "U1", "1" * 64)])
+    assert base.structure["structure_schema"] == "compiled-problem-structure-v2"

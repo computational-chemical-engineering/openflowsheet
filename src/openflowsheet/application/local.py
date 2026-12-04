@@ -753,14 +753,17 @@ class LocalApplication:
         *,
         pair: Mapping[str, Any] | None = None,
         revision: Mapping[str, Any] | None = None,
+        sides: Mapping[str, Any] | None = None,
     ) -> AdmissionReport:
         """ADR 0060 D11 (ADR 0019 Amendment 7): D5's verdict on a (unit, method, definition)
         pair of the process registry, versions defaulting to the highest registered and the
         definition to the unit's one `conn:` requirement. `read`; it reads the registry, not the
         project. An unknown id is `not_found` with `detail.suggestions`. The draft form
         (`revision`, a schema_version 1 document) takes one pair per unit instance on the
-        property method its component set selects and `nTP-v1`."""
-        return self._validation.check_admission(pair=pair, revision=revision)
+        property method its component set selects and `nTP-v1`. The per-side form (`sides`,
+        `{unit, sides: {<side>: {method, definition}}}`; ADR 0065 D5, Amendment 10) takes one
+        pair per side of the unit's manifest, refused with the first failing side."""
+        return self._validation.check_admission(pair=pair, revision=revision, sides=sides)
 
     # ------------------------------------------------- Records (ADR 0061 D13, Amendment 8)
 

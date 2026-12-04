@@ -1,0 +1,42 @@
+{
+  "base": "exchanger-two-sides",
+  "set": {
+    "/state_points": [
+      {
+        "id": "hot_pt",
+        "side": "hot",
+        "amounts": {
+          "port": "hot_in"
+        },
+        "spec": [
+          [
+            "T",
+            "molar"
+          ],
+          [
+            "P",
+            "molar"
+          ]
+        ],
+        "candidates": "method",
+        "outputs": [],
+        "formulation": "procedural"
+      }
+    ],
+    "/phase_routing": [
+      {
+        "point": "hot_pt",
+        "vapor": "cold_out",
+        "light_to_heavy": [
+          "hot_out"
+        ],
+        "solids": null
+      }
+    ]
+  },
+  "rule": "every phase_routing port an outlet of the point's side",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/phase_routing/0/vapor"
+  }
+}

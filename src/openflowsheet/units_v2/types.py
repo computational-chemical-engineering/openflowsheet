@@ -1,0 +1,321 @@
+"""The `UnitModelV2` protocol and the types it exchanges (ADR 0065 D1, D3).
+
+A v2 unit is pure in `declare` (no state, no property call) and contributes rows against a
+`WiringV2` that hands it layout slots and variable ids, never an id to parse. v1's `UnitModel`,
+`Contribution` and `EquationSpec` are untouched; `RowSpecV2` is new and the v2 compiler (F6-S1)
+lowers it to an `EquationSpec`. Dynamic mode's members (`differential_pairs`, `discrete_states`,
+...) are ADR 0066's and F6 refuses dynamic mode (D18), so `ContributionV2` holds the steady
+members only.
+
+Three collaborators are not built yet and are typed `Any` here, each named where it is used:
+`MaterialModel` (ADR 0063, F4-WO4a), the opening view and the re-seed value (ADR 0064 and D8, the
+F5 contract and F6-WO4).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any, Literal, Protocol
+
+from openflowsheet.canonical import document_sha256
+
+if TYPE_CHECKING:
+    from openflowsheet.compile.spec import EquationSpec
+    from openflowsheet.material.layout import ConnectionLayout, MaterialState
+    from openflowsheet.thermo import PropertyStatus
+
+__all__ = [
+    "DECLARATION_FORMAT",
+    "BoundConnection",
+    "CausalUnitModelV2",
+    "ContributionV2",
+    "Mode",
+    "OwnedVariable",
+    "PointInput",
+    "RawRead",
+    "RowSpecV2",
+    "SpecificationRow",
+    "StatePointRequest",
+    "UnitBinding",
+    "UnitDeclaration",
+    "UnitEvaluationV2",
+    "UnitModelV2",
+    "WiringV2",
+    "ZeroFlowFormInstance",
+    "algebraic_row",
+]
+
+DECLARATION_FORMAT = "openflowsheet-unit-declaration-v1"
+
+type Mode = Literal["steady", "dynamic"]
+#: ADR 0063's `MaterialModel` (F4-WO4a); not built yet.
+type MaterialModel = Any
+#: The opening's view of a port for `reseed` (D8, kind `unit_code`; ADR 0064); not built yet.
+type OpeningView = Any
+#: What `reseed` returns (D8); not built yet.
+type ReseedValue = Any
+#: A state-point spec: two (quantity, kind) pairs (D2).
+type PointSpec = tuple[tuple[str, str], tuple[str, str]]
+#: A source of one state-point spec value (D2 `inputs`, Amendment 6): `("port", <port>)`, that
+#: port's one connection's slot, or `("variable", <name>)`, the unit-owned `x[<name>]`.
+type PointInput = tuple[Literal["port", "variable"], str]
+
+
+def _frozen(mapping: Mapping[str, Any]) -> Mapping[str, Any]:
+    return MappingProxyType(dict(mapping))
+
+
+@dataclass(frozen=True)
+class BoundConnection:
+    """One connection on a port, in the port's order, with its definition's SHA (`None` for an
+    energy or signal connection)."""
+
+    connection: str
+    definition_sha256: str | None
+
+
+@dataclass(frozen=True)
+class UnitBinding:
+    """D1: what `declare` reads. `instance` is the instance path (D13); `parameters` the
+    validated values by name; `ports` the ordered connections per port; `method_sets` the method
+    set's SHA per side (ADR 0063 D5; one side `main` by default); `mode` the run's."""
+
+    instance: str
+    parameters: Mapping[str, float | str]
+    ports: Mapping[str, tuple[BoundConnection, ...]]
+    method_sets: Mapping[str, str]
+    mode: Mode
+
+    def __post_init__(self) -> None:
+        for name in ("parameters", "ports", "method_sets"):
+            object.__setattr__(self, name, _frozen(getattr(self, name)))
+
+
+@dataclass(frozen=True)
+class StatePointRequest:
+    """A state point the unit asks for (D2 `state_points`, D6): its id, side, amounts (`("port",
+    <port>)` or `("rows", (<row id>, ...))`), spec and outputs; candidates are the method's.
+    `inputs[i]` supplies `spec[i]`; `None` (the manifest omits `inputs`) is the amounts port
+    twice."""
+
+    id: str
+    side: str
+    amounts: tuple[Literal["port"], str] | tuple[Literal["rows"], tuple[str, ...]]
+    spec: PointSpec
+    outputs: tuple[str, ...]
+    candidates: Literal["method"] = "method"
+    inputs: tuple[PointInput, PointInput] | None = None
+
+
+@dataclass(frozen=True)
+class ZeroFlowFormInstance:
+    """A declared zero-flow form for this instance (D7): its trigger (`("port", <port>)` or
+    `("phase_inactive", <point>, <slot>)`), the rows it swaps and its label rows `(row, field,
+    label)`."""
+
+    id: str
+    trigger: tuple[str, ...]
+    swap: tuple[str, ...]
+    labels: tuple[tuple[str, Literal["h", "T"], Literal["first_inlet", "zero"]], ...]
+
+
+@dataclass(frozen=True)
+class UnitDeclaration:
+    """D3's canonical declaration of one instance. Numeric parameter values and raw-read sets are
+    not in it. `model` is (id, version, descriptor_sha256, self_sha256); `ports` holds per port
+    its connection ids and their definition's SHA; `state_points` per point (id, spec, candidates
+    rendering, side); `routing` per routed point its ports."""
+
+    instance: str
+    model: tuple[str, str, str, str]
+    mode: Mode
+    ports: tuple[tuple[str, tuple[str, ...], str | None], ...]
+    sides: tuple[tuple[str, str], ...]
+    structural_parameters: Mapping[str, float | str | bool]
+    state_points: tuple[tuple[str, PointSpec, str, str], ...]
+    control_volumes: tuple[str, ...]
+    rows: tuple[str, ...]
+    owned_variables: tuple[str, ...]
+    parameters: tuple[str, ...]
+    forms: tuple[str, ...]
+    routing: tuple[tuple[str, tuple[str, ...]], ...]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "structural_parameters", _frozen(self.structural_parameters))
+
+    def as_document(self) -> dict[str, Any]:
+        """The `unit-declaration.schema.json` document."""
+        return {
+            "declaration_format": DECLARATION_FORMAT,
+            "instance": self.instance,
+            "model": list(self.model),
+            "mode": self.mode,
+            "ports": [
+                {"port": port, "connections": list(connections), "definition_sha256": sha}
+                for port, connections, sha in self.ports
+            ],
+            "sides": [{"side": side, "method_set_sha256": sha} for side, sha in self.sides],
+            "structural_parameters": dict(self.structural_parameters),
+            "state_points": [
+                {
+                    "id": point,
+                    "spec": [list(pair) for pair in spec],
+                    "candidates": rendering,
+                    "side": side,
+                }
+                for point, spec, rendering, side in self.state_points
+            ],
+            "control_volumes": list(self.control_volumes),
+            "rows": list(self.rows),
+            "owned_variables": list(self.owned_variables),
+            "parameters": list(self.parameters),
+            "forms": list(self.forms),
+            "routing": [{"point": point, "ports": list(ports)} for point, ports in self.routing],
+        }
+
+    @property
+    def declaration_sha256(self) -> str:
+        """D3: `document_sha256` of the declaration document."""
+        return document_sha256(self.as_document())
+
+
+@dataclass(frozen=True)
+class WiringV2:
+    """D1: each material port's connections as `MaterialLayout` connection parts (ADR 0062 D8),
+    and each energy or signal port's variable ids, in the port's connection order."""
+
+    material: Mapping[str, tuple[ConnectionLayout, ...]]
+    variables: Mapping[str, tuple[str, ...]]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "material", _frozen(self.material))
+        object.__setattr__(self, "variables", _frozen(self.variables))
+
+
+@dataclass(frozen=True, order=True)
+class RawRead:
+    """One `raw` access of a state point's slot while a row was built (D6)."""
+
+    point: str
+    slot: str
+    output: str
+
+
+@dataclass(frozen=True)
+class RowSpecV2:
+    """D1: an `EquationSpec` with its quantity kind, dimension (ADR 0001 D1.2's exponent vector)
+    and the build-time raw-read set (D6; row metadata, in no identity document)."""
+
+    equation: EquationSpec
+    quantity_kind: str
+    dimension: tuple[int, ...]
+    raw_reads: frozenset[RawRead] = frozenset()
+
+
+def algebraic_row(
+    row: str, build: Any, quantity_kind: str, dimension: tuple[int, ...]
+) -> RowSpecV2:
+    """A steady algebraic `RowSpecV2` over `EquationSpec(row, build, "algebraic")`: the one
+    constructor a unit module needs (ADR 0065 D16's import rule keeps `compile.spec` out of
+    `std.*`)."""
+    from openflowsheet.compile.spec import EquationSpec
+
+    return RowSpecV2(EquationSpec(row, build, "algebraic"), quantity_kind, dimension)
+
+
+@dataclass(frozen=True)
+class OwnedVariable:
+    """A variable the unit owns (D4's id), its quantity kind and its role."""
+
+    vid: str
+    quantity_kind: str
+    role: str
+
+
+@dataclass(frozen=True)
+class SpecificationRow:
+    """A `fixed` specification with a `{variable}` target, resolved (D4, Amendment 6): its id,
+    the target's variable id, its quantity kind and its value in SI (ADR 0016 D5's reader), and
+    the kind's dimension (ADR 0001 D1.2's exponent vector, for the row's `RowSpecV2`). The
+    compiler lowers it to the parameter `<id>~p` and the row `<id>#spec`: target - `<id>~p`."""
+
+    id: str
+    target: str
+    kind: str
+    value: float
+    dimension: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class ContributionV2:
+    """D1: what one instance adds in steady mode. `parameters` are (parameter id, value) in
+    declaration order; `blocks` are opaque unit blocks (D14 only)."""
+
+    rows: tuple[RowSpecV2, ...] = ()
+    owned_variables: tuple[OwnedVariable, ...] = ()
+    parameters: tuple[tuple[str, float], ...] = ()
+    state_points: tuple[StatePointRequest, ...] = ()
+    forms: tuple[ZeroFlowFormInstance, ...] = ()
+    blocks: tuple[Any, ...] = ()
+
+
+@dataclass(frozen=True)
+class UnitEvaluationV2:
+    """D1: the causal evaluator's answer: outlet states per port, energy and work per port, and
+    the status. On any status but `ok` nothing else is set (no partial answer), as v1's
+    `UnitEvaluation`."""
+
+    status: PropertyStatus
+    outlets: Mapping[str, tuple[MaterialState, ...]] = field(default_factory=dict)
+    energy: Mapping[str, float] = field(default_factory=dict)
+    work: Mapping[str, float] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        for name in ("outlets", "energy", "work"):
+            object.__setattr__(self, name, _frozen(getattr(self, name)))
+        if self.status != "ok" and (self.outlets or self.energy or self.work):
+            raise ValueError(
+                f"a unit evaluation with status {self.status!r} carries no outlet, energy or work"
+            )
+
+
+class UnitModelV2(Protocol):
+    """D1's protocol. `model_id` and `version` are the `unit_model` descriptor's. `evaluate`,
+    `reseed` and `initialize` exist iff the manifest declares them (`causal_evaluation`, a
+    `unit_code` reactivation, an initializer)."""
+
+    model_id: str
+    version: str
+
+    def declare(self, binding: UnitBinding) -> UnitDeclaration:
+        """Pure: no state, no property call."""
+
+    def contribute(
+        self,
+        decl: UnitDeclaration,
+        wiring: WiringV2,
+        material: MaterialModel,
+        mode: Mode,
+    ) -> ContributionV2: ...
+
+
+class CausalUnitModelV2(UnitModelV2, Protocol):
+    """A v2 unit with the optional members of D1."""
+
+    def evaluate(
+        self,
+        decl: UnitDeclaration,
+        inlets: Mapping[str, Sequence[MaterialState]],
+        material: MaterialModel,
+    ) -> UnitEvaluationV2: ...
+
+    def reseed(self, decl: UnitDeclaration, port: str, opening: OpeningView) -> ReseedValue: ...
+
+    def initialize(
+        self,
+        decl: UnitDeclaration,
+        inlets: Mapping[str, Sequence[MaterialState]],
+        material: MaterialModel,
+    ) -> Mapping[str, float]: ...

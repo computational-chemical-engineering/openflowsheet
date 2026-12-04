@@ -1,0 +1,11 @@
+{
+  "base": "drum-holdup-dynamic",
+  "set": {
+    "/rows/0/accumulation/holdup/kind": "enthalpy"
+  },
+  "rule": "holdup_balance names a registered holdup kind",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/rows/0/accumulation/holdup/kind"
+  }
+}

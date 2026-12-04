@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/frankp/process-runtime/schemas/unit-declaration.schema.json",
+  "title": "UnitDeclaration",
+  "description": "DRAFT until ADR 0065 is Accepted (F6-WO1). ADR 0065 D3: the canonical document `declare(binding)` returns for one unit instance; `declaration_sha256` is its `document_sha256`. Numeric parameter values are not in it (they are pinned inputs, in `constants_sha256`), and neither are raw-read sets (D6). `model` is [id, version, descriptor_sha256, self_sha256]. The v2-compiled fingerprint that reads it is `compile/structure_v2.py`'s (F6-S1). Closed objects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "declaration_format",
+    "instance",
+    "model",
+    "mode",
+    "ports",
+    "sides",
+    "structural_parameters",
+    "state_points",
+    "control_volumes",
+    "rows",
+    "owned_variables",
+    "parameters",
+    "forms",
+    "routing"
+  ],
+  "properties": {
+    "declaration_format": {
+      "const": "openflowsheet-unit-declaration-v1"
+    },
+    "instance": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*(/[A-Za-z0-9][A-Za-z0-9_.:-]*)*$",
+      "description": "The instance path (ADR 0065 D13)."
+    },
+    "model": {
+      "type": "array",
+      "items": false,
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/id"
+        },
+        {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      ],
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "mode": {
+      "enum": [
+        "steady",
+        "dynamic"
+      ]
+    },
+    "ports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "port",
+          "connections",
+          "definition_sha256"
+        ],
+        "properties": {
+          "port": {
+            "$ref": "#/$defs/name"
+          },
+          "connections": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+            },
+            "uniqueItems": true
+          },
+          "definition_sha256": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "sides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "side",
+          "method_set_sha256"
+        ],
+        "properties": {
+          "side": {
+            "$ref": "#/$defs/name"
+          },
+          "method_set_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "structural_parameters": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      }
+    },
+    "state_points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "spec",
+          "candidates",
+          "side"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/name"
+          },
+          "spec": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": false,
+              "prefixItems": [
+                {
+                  "enum": [
+                    "T",
+                    "P",
+                    "h",
+                    "s",
+                    "v",
+                    "beta"
+                  ]
+                },
+                {
+                  "enum": [
+                    "molar",
+                    "specific",
+                    "extensive"
+                  ]
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "candidates": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The candidates' phase-set rendering (ADR 0062 D6)."
+          },
+          "side": {
+            "$ref": "#/$defs/name"
+          }
+        }
+      }
+    },
+    "control_volumes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/name"
+      },
+      "uniqueItems": true
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "owned_variables": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "~"
+      },
+      "uniqueItems": true,
+      "description": "Variable ids (ADR 0062 D7, ADR 0065 D4)."
+    },
+    "parameters": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "~"
+      },
+      "uniqueItems": true,
+      "description": "Parameter ids (`p[<name>]`, `z[<name>]`, ADR 0065 D4)."
+    },
+    "forms": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/name"
+      },
+      "uniqueItems": true
+    },
+    "routing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "point",
+          "ports"
+        ],
+        "properties": {
+          "point": {
+            "$ref": "#/$defs/name"
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/name"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.[A-Za-z0-9][A-Za-z0-9_-]*)*$"
+    }
+  }
+}

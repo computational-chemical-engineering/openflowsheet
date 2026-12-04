@@ -42,6 +42,7 @@ from openflowsheet.canonical import (
     structure_sha256,
 )
 from openflowsheet.compile.spec import Algebra, DomainError, ProblemSpec, PropertyBlock
+from openflowsheet.compile.structure_v2 import spec_model_version
 from openflowsheet.compiled import (
     Capabilities,
     CompiledProblemMetadata,
@@ -350,6 +351,9 @@ class CasadiCompiledProblem:
                 spec.variable_ids, spec.equation_ids, spec.parameter_ids, spec.row_accumulation
             ),
         )
+        if spec.structure_sources is not None:
+            # Ruling F6-S1 R2: a v2-compiled spec's version, from its own ids and sources.
+            assigned_version = spec_model_version(spec)
         self.metadata = CompiledProblemMetadata(
             model_version=assigned_version,
             backend=BACKEND,
@@ -744,6 +748,8 @@ class ParametricTwin:
                 spec.variable_ids, spec.equation_ids, spec.parameter_ids, spec.row_accumulation
             ),
         )
+        if spec.structure_sources is not None:
+            self.model_version = spec_model_version(spec)
 
     def _build(
         self,
