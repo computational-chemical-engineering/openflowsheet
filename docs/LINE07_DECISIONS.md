@@ -1167,3 +1167,12 @@ Default: wait, no push. Merge card after CI green.
   files each) and E-X06-7's two golden tests (67 c3 transcript requests). A fix would change what each test checks:
   LINE07_RULES stop -> design lane. Brief `docs/briefs/LINE07-SM-R1.md` (specifier; ruling file only; also rules on
   f9a5dfff). Push stays held. Gate worktree removed.
+- 2026-12-04 **SM-R1 ruling** (specifier, ~152k tokens; `docs/reviews/SM-R1-v17c3-records-ruling.md`, bc79c26e): all
+  six cases restatements, none a relaxation, nothing for the user. Literal guards: the 30 c3 store exports carry the
+  literals only inside 66 archived copies of R-939's T06-revision-v2 output; registered by path + SHA-256 against
+  `runs/v17-c3.SHA256SUMS`, pins 42 + 30, new module with negative controls. E-X06-7: golden pinned at aa5822ac
+  (303, sha 6cdd663c..., 78/225; reproduced from aa5822ac's tree); 44 of 67 c3 requests validate there and match
+  main; 23 carry named branches (no pre-X06 form), test 5 restated on them. f9a5dfff: restatement but too weak; amend
+  to the runs-tree SHA-256 map before/after (799 files). Assertions SM-R1-A1..A10. Orchestrator: adopted, except the
+  ruling's "the held push proceeds under the existing card": the new commits are outside card A's text, so a push
+  card. Work order `docs/briefs/LINE07-SM-R1-WO.md` to opus-engineer on wp/SM-R1 (worktree sm-r1, from bc79c26e).
