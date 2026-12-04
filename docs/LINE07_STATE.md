@@ -62,7 +62,10 @@ with F8), one per package at its widening end.
    notes). Red -> `--log-failed`, a work order, full local gate before the next push. codehealth is informational.
 2. **SM, the rest** (after CI green on four legs):
    - **CI 47226279885 green on four legs (03:25). Card `ofs-line07-sm-merge` SENT to hub 2026-12-04**; wait for
-     VERIFIED (draft `docs/briefs/LINE07-SM-merge-card.md`). wp/REL060-after is already
+     VERIFIED (draft `docs/briefs/LINE07-SM-merge-card.md`).
+     Hub notes: after the push write `executed` on this card AND on `ofs-line07-merge-v17c3-rel060after` (A, 11-30;
+     its V17C3 part c007f635 superseded by d8bf1962). The NOTICE line for components.yaml after the merge is a
+     separate main push and needs its own card (or ride with the next main push that has one). wp/REL060-after is already
      on main (no merge). Merge card: names `v2_compiled`, `F6-compiled-v1`, foundation `unassigned` (route note §11, R2 §12.9: stream
      table v2 owner, R2-1); F8-1 Q1; F8-SL18d-7; **F-5: the user's ship sign-off for `benchmarks/s05/components.yaml`
      in the wheel (IAPWS attribution in NOTICE)**; wp/V17C3 and wp/REL060-after merges; order F4, F5, F6, F8, F0 after
