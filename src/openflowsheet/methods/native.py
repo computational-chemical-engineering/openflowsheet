@@ -64,7 +64,6 @@ from openflowsheet.methods.compose import (
 from openflowsheet.methods.convention import ConventionRefusedError, shifts
 from openflowsheet.methods.cubic_pr import CubicPR, NativeMethod
 from openflowsheet.methods.description import MethodDescription, PhaseModel
-from openflowsheet.methods.legacy_adapters.iapws95 import WATER_INCHIKEY
 from openflowsheet.methods.phase_model import PhaseModelValues
 from openflowsheet.methods.vocabulary import VERSION
 from openflowsheet.registry.selfhash import implementation_sha256
@@ -95,6 +94,9 @@ type Array = NDArray[np.float64]
 
 #: The frozen-protocol properties a native composition serves (molar, native datum).
 SERVED: Final = ("h", "s", "v")
+#: Water's InChIKey (Q4.R3's first composition key; `legacy_adapters.iapws95.WATER_INCHIKEY`,
+#: restated so the compiler's closure does not take in the IAPWS adapter).
+WATER_INCHIKEY: Final = "XLYOFNOQVPJJNP-UHFFFAOYSA-N"
 #: The component-record entries a native composition reads at a state (ADR 0067 D6's F4 hook;
 #: `cubic_pr.parameters_from_records`' inputs; identity, `molar_mass` and formation are
 #: composition-time reads, DECISION F4-WO4a-4; DECISION F5-W2a2-5).
