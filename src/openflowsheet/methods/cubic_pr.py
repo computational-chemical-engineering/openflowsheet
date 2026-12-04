@@ -286,7 +286,7 @@ class CubicPR:
         n = np.asarray(n, dtype=float)
         points, comps = n.shape
         dims = 2 + comps
-        total = n.sum(axis=1)
+        total = _dot(n, 1.0)
         x = n / total[:, None]
         eye = np.eye(dims)
         t = _Dual(temperature, np.broadcast_to(eye[0], (points, dims)).copy())
@@ -306,11 +306,11 @@ class CubicPR:
             + 2.0 * dg[:, :, None] * dg[:, None, :]
             + g[:, :, None] * d2g[:, None, :]
         )
-        s_i = np.einsum("nij,nj->ni", a_ij, x)
-        ds_i = np.einsum("nij,nj->ni", da_ij, x)
-        a_m_v = np.einsum("ni,ni->n", x, s_i)
-        da_m_v = np.einsum("ni,ni->n", x, ds_i)
-        d2a_m_v = np.einsum("ni,nij,nj->n", x, d2a_ij, x)
+        s_i = _dot(a_ij, x[:, None, :])
+        ds_i = _dot(da_ij, x[:, None, :])
+        a_m_v = _dot(x, s_i)
+        da_m_v = _dot(x, ds_i)
+        d2a_m_v = _dot(x, _dot(d2a_ij, x[:, None, :]))
         # Duals of S_i, a_m, ∂a_m/∂T and b_m.
         sg = np.zeros((points, comps, dims))
         sg[:, :, 0] = ds_i
@@ -326,7 +326,7 @@ class CubicPR:
         da_m = _Dual(da_m_v, dag)
         bg = np.zeros((points, dims))
         bg[:, 2:] = self._b
-        b_m = _Dual(x @ self._b, bg)
+        b_m = _Dual(_dot(x, self._b), bg)
         rt = t * R
         big_a = a_m * p / (rt * rt)
         big_b = b_m * p / rt
@@ -335,16 +335,16 @@ class CubicPR:
         safe = np.where(present, roots, np.nanmax(roots, axis=0)[None, :])
         h_ig, _, s_ig = self.ideal_gas(temperature)
         h_igd = _Dual(
-            np.einsum("ni,ni->n", x, h_ig),
-            _grad(points, dims, np.einsum("ni,ni->n", x, self.ideal_gas_cp(temperature)), h_ig),
+            _dot(x, h_ig),
+            _grad(points, dims, _dot(x, self.ideal_gas_cp(temperature)), h_ig),
         )
         s_igd = (
             _Dual(
-                np.einsum("ni,ni->n", x, s_ig),
+                _dot(x, s_ig),
                 _grad(
                     points,
                     dims,
-                    np.einsum("ni,ni->n", x, self.ideal_gas_cp(temperature)) / temperature,
+                    _dot(x, self.ideal_gas_cp(temperature)) / temperature,
                     s_ig,
                 ),
             )
@@ -353,13 +353,13 @@ class CubicPR:
         with np.errstate(divide="ignore", invalid="ignore"):
             x_ln_x = np.where(x > 0.0, x * np.log(np.where(x > 0.0, x, 1.0)), 0.0)
             ln_x = np.log(x)
-        mix_v = -R * x_ln_x.sum(axis=1)
-        mix_n = -R * (ln_x - x_ln_x.sum(axis=1)[:, None]) / total[:, None]
+        mix_v = -R * _dot(x_ln_x, 1.0)
+        mix_n = -R * (ln_x - _dot(x_ln_x, 1.0)[:, None]) / total[:, None]
         fields: dict[str, list[tuple[Array, Array, Array, Array]]] = {
             name: [] for name in ("ln_phi", "h", "s", "v", "rho")
         }
         character = np.full((ROOTS, points), np.nan)
-        mass = x @ self._mass
+        mass = _dot(x, self._mass)
         mass_d = _Dual(
             mass,
             _grad(points, dims, np.zeros(points), np.broadcast_to(self._mass, (points, comps))),
@@ -421,6 +421,17 @@ class CubicPR:
         return self.ideal_gas(temperature)[1]
 
 
+def _dot(a: Array, b: Array | float) -> Array:
+    """Σ_k a[..., k]·b[..., k] in component order, elementwise over the leading axes, so a
+    point's value does not depend on the other points in the call (DECISION F4-WO5b-3:
+    `einsum` and `@` choose their summation order by the array shape)."""
+    terms = np.broadcast_arrays(a, b)
+    total: Array = terms[0][..., 0] * terms[1][..., 0]
+    for k in range(1, terms[0].shape[-1]):
+        total = total + terms[0][..., k] * terms[1][..., k]
+    return total
+
+
 def _grad(points: int, dims: int, d_t: Array, per_x: Array) -> Array:
     g = np.zeros((points, dims))
     g[:, 0] = d_t
@@ -436,9 +447,9 @@ def _split(d: _Dual, x: Array, total: Array) -> tuple[Array, Array, Array, Array
     """(value, ∂/∂T, ∂/∂P, ∂/∂n) of a dual, the x-gradient projected onto the simplex."""
     gx = d.g[..., 2:]
     if d.v.ndim == 1:
-        proj = (gx - np.einsum("nk,nk->n", gx, x)[:, None]) / total[:, None]
+        proj = (gx - _dot(gx, x)[:, None]) / total[:, None]
     else:
-        proj = (gx - np.einsum("nik,nk->ni", gx, x)[..., None]) / total[:, None, None]
+        proj = (gx - _dot(gx, x[:, None, :])[..., None]) / total[:, None, None]
     return d.v, d.g[..., 0], d.g[..., 1], proj
 
 
