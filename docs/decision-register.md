@@ -20704,3 +20704,33 @@ c3's T10 test is replaced by F8-1's successor, which meets T10-C3 under F8-1's d
 - `t07_reference_c3.json` edited.
 - A later offered id without its own amendment.
 - One of T10's items 1 to 7 becoming served: that is F-C3-2's case, which G16-b cannot see.
+
+## R-1083: the v17-c3 store exports are registered archived records for the policy-literal guards; E-X06-7 is scoped to its golden's own sources (2026-12-04)
+
+| | |
+| --- | --- |
+| Date | 2026-12-04 |
+| Decided by | design lane (`specifier`, ruling SM-R1, LINE07 SM milestone); the build lane applied it on wp/SM-R1 (commits e160b448, b8f179e6, d7ac7205) |
+| Normative text | `docs/reviews/SM-R1-v17c3-records-ruling.md` §3 and assertions SM-R1-A1 to A10 (§4) |
+| Evidence | full gate at f9a5dfff: 5 failed (the three literal guards, E-X06-7's two tests); on wp/SM-R1 all ten assertions hold with the ruling's counts: 42 + 30 exempt per guard, 33 of 33 exports registered, 30 carrying / 66 entries (58 / 5 / 3) / 66 occurrences per literal, golden `6cdd663c…10cc9` 303 (78 / 225), D2.4 over 370 sources with 23 named branches, committed runs tree 799 files unchanged by the dry run |
+| Affected packages | V17 (`runs/v17-c3`, the c3 harness test), X06 (E-X06-7), F0's guards (R-939); every later V17 campaign that commits store exports |
+
+**Decision.** An addendum to R-939 (D15) and a scope note on ADR 0078 E-X06-7; all three items are restatements.
+(1) The three policy-literal guards exempt, besides R-939's 42 outputs, the 30 `v17-c3` `store-export.json` records
+that carry a literal, by path and by the SHA-256 listed in the committed `runs/v17-c3.SHA256SUMS`
+(`tests/f0_support.py` `is_v17_archived_record`, `V17_ARCHIVED_RECORDS = (("v17-c3", 30),)`), each count pinned; every
+literal in them sits in an archived `solve-policy.json` equal to R-939's outputs (`tests/test_sm_r1_archived_records.py`).
+(2) E-X06-7 holds on the golden's own 303 requests, the golden's SHA-256 pinned; requests recorded after `aa5822ac`
+are checked only for D2.4's rule, metamorphically against the same request without `branch`. (3) f9a5dfff's
+replacement of the `runs/v17-c3` precondition stands, amended: the committed runs tree's file-to-SHA-256 map is equal
+before and after the dry run.
+
+**Rejected alternatives.** Exemption by path and count without SHA-256; registering the exports in
+`benchmarks/f0/corpus.json` (moves F0); stripping the documents in each guard; moving the records (D15's rejected
+option 2); extending the golden at `aa5822ac` (23 named-branch requests have no pre-X06 form) or from current code
+(self-generated); f9a5dfff as it stood (it cannot see a side write). Reasons in the ruling §5.
+
+**Watch for.**
+- A later campaign's store exports: each needs its own ruling adding one tuple entry with its count (ruling §7.1).
+- A regenerated `change_set_golden.json`: A6 fails by design.
+- A dry run that writes under `benchmarks/t07/v17/runs`.
