@@ -380,6 +380,9 @@ class _Run:
         """Closure (ADR 0005 D4): each point's stability and amounts at the converged state."""
         reports: list[tuple[str, StabilityReport]] = []
         inadmissible: str | None = None
+        for slot in self.frozen:  # F5-W2a3 R2: a native point's values become the flash at x*
+            if slot.coordinate == PHASE_SET:
+                self.model.settle(slot.subject, self.problem.point_inputs(slot.subject, result.x))
         for slot in self.frozen:
             if slot.coordinate != PHASE_SET:
                 continue

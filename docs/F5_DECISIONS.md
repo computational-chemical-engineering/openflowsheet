@@ -586,3 +586,15 @@ sets n = z bitwise, in its own DECISION commit. (preference) R2 enters ADR 0064 
   PR-VLLE) dumped as `repr(FaceFlash)` before and after: forward byte-identical; reversed byte-identical to forward
   (signature, slots, T, the whole stability report). X08.A6 now runs all five without the xfail (0 ulp; the miss was
   2 ulp in x_A at MG-VLLE third). `compiler_sha256` moves (phase modules are in the closure); no served digest.
+- **F5-W2a3-2 (R2, settle).** `MaterialModel.settle(point, inputs)`: `None` unless the point is a native opened one
+  (`_faces`); runs `_flash` as `open` does; on an equal rendering sets `_faces[point] = (_bits(inputs), face)` and
+  pops `_cache`, `_solved`; returns the flash's result. `_Run.converged` settles every PHASE_SET point at
+  `point_inputs(point, result.x)` in a loop before the closure loop. DECISION (the ruling is silent): a flash that
+  raises `DomainError` at x* is treated as a disagreeing settle (changes nothing, `None`; check (2) reports it).
+  Evidence: Q9 route run, `state_point.turbine#in` 1 -> 0 and `turbine#isen` 2 -> 0 differing floats, every
+  `state_point.*` pass at 0, no check fails, verdict FAILED -> UNVERIFIED; the 18 unsupported checks unchanged
+  (phase_check at C = 1 `single`, listed in `test_q9_route`). Model test `tests/f5/test_settle.py` (PR-VLLE drum PH,
+  Q9 outlet PS): open at A, evaluate at B = A with ĥ or Ṡ times (1 + 1e-7), settle at B equals a fresh open at B
+  bitwise (values, rows, amounts, T, signature), one `native_flash` per settle. Without the settle, 3 (drum) and 4
+  (PS) of the values at B differ from the fresh open (max |d| 4.7e-9 and 4.7e-10 on the flows). Settle cost: 14.8 s
+  (drum PH), 4.4 s (Q9 PS); the Q9 session 19.1 s -> 24.0 s.

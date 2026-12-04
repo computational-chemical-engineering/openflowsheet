@@ -437,6 +437,27 @@ class MaterialModel:
             self._faces[point_id] = (_bits(inputs), face)
         return result
 
+    def settle(self, point_id: str, inputs: Sequence[float]) -> EquilibriumResult | None:
+        """F5-W2a3 ruling R2: a native opened point's flash at `inputs`, exactly as `open` runs
+        it (cold, forward trials, the point's T box). When its rendering equals the point's
+        signature it becomes the point's face at `inputs` (the opening is unchanged), so the
+        values there are the flash's: a function of the inputs alone. A disagreeing or failed
+        flash changes nothing (check (2) reports it). `None` for any other point, else the
+        flash's result."""
+        if point_id not in self._faces:
+            return None
+        try:
+            result, face = self._flash(point_id, inputs)
+        except DomainError:
+            return None
+        if face is not None and (
+            tuple(phase.render() for phase in result.signature) == self._signatures[point_id]
+        ):
+            self._faces[point_id] = (_bits(inputs), face)
+            self._cache.pop(point_id, None)
+            self._solved.pop(point_id, None)
+        return result
+
     def discover(self, point_id: str, inputs: Sequence[float]) -> EquilibriumResult:
         """`open`'s flash without the opening: the kernel's answer at `inputs` (ADR 0005 D3's
         "ask the kernel"); the point's signature is unchanged. Raises as `open`."""
