@@ -21,7 +21,6 @@ from openflowsheet.material.model import (
     OutputRequest,
     PhasePolicy,
     StateInputs,
-    StatePointRefusedError,
 )
 from openflowsheet.material.scales import energy_scales
 from openflowsheet.methods.compose import CompositionRefusedError
@@ -104,24 +103,25 @@ def test_refusals() -> None:
     assert other.value.coded.code == "convention_mismatch"
 
 
-def test_q9_single_fluid_discovery_is_refused() -> None:
-    """Q9.A4/A7's reason (F4_DECISIONS F4-WO5b): a v2-compiled run opens every point with
-    candidates "method", and `phase.labels.candidates_of` refuses a single fluid model."""
-    model = cubic_model(m01_lock(("CH4",)))
-    with pytest.raises(StatePointRefusedError) as refused:
-        model.state_point(
-            "p",
-            StateInputs(("n",), ("h", "P")),
-            PH,
-            SUBSTREAM,
-            PhasePolicy("method", "equilibrium"),
-            OUT,
-        )
-    assert refused.value.coded.code == "construct_unavailable"
-    assert refused.value.coded.params == {
-        "construct": "fluid_model:single",
-        "foundation": "F5-WO1",
-    }
+def test_q9_single_fluid_discovery_is_declared() -> None:
+    """F5-W2a lifted `phase.labels.candidates_of`'s refusal of a single fluid model (it was
+    Q9.A4/A7's reason, F4_DECISIONS F4-WO5b): a v2-compiled point with candidates "method" is
+    declared, its candidates the one FLUID chain (ADR 0064 D4, Q4.R6)."""
+    from openflowsheet.material.phase_id import PhaseId  # noqa: PLC0415
+    from openflowsheet.phase.labels import candidates_of  # noqa: PLC0415
+
+    lock = m01_lock(("CH4",))
+    model = cubic_model(lock)
+    model.state_point(
+        "p",
+        StateInputs(("n",), ("h", "P")),
+        PH,
+        SUBSTREAM,
+        PhasePolicy("method", "equilibrium"),
+        OUT,
+    )
+    provider = compose_method(method(CUBIC), lock, SUBSTREAM, convention=ELEMENTAL)
+    assert candidates_of(provider) == (PhaseId("FLUID", None, 1),)
 
 
 def _bits(values: tuple[float, ...]) -> bytes:

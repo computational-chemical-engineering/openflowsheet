@@ -416,3 +416,52 @@ e5266ab3… → b923dc1d… (the new descriptor and `cubic_pr.py`'s added proper
 `root_switch`, the opening on the vapour-like root, count 1) needs a v2 run on `cubic.pr-v1` once it composes into
 `MaterialModel`; the flash's C > 1 refusal (`phase/flash.py:5`) stays until then; `tangent_plane` takes the active
 phases as `ActivePhase(model, x, root)` and the candidates' models.
+
+## F5-W2a (LINE07-F5-W2a): the N-phase flash at C > 1, order and labels (TP, PH, PS) (2026-12-04)
+
+Branch `wp/X08` from 0c4370d9. Files: `phase/multiphase.py` (new: `flash_face`, `solve_set`), `phase/order.py`
+(Q4.R3 `order`, Q4.R5 flags, `canonical` checks the prefix instead of refusing two slots), `phase/labels.py`
+(`candidates_of` admits `single`: the FLUID chain), `tests/f5/test_flash_cgt1.py` (13 tests),
+`tests/f4/test_native_compose.py` (the F4-WO5b refusal pin becomes `test_q9_single_fluid_discovery_is_declared`).
+Task 0 is in `docs/F8_DECISIONS.md` (F8-FR2-PIN).
+
+**Decisions** (each reversible by reverting its commit; batched for the package's reviewer pass):
+
+- **F5-W2a-1** The C > 1 flash is a face-level function `flash_face(face, z, form, P, value, M, ...)` beside the C = 1
+  `flash(inputs, spec, candidates, method, basis)`, which keeps every byte (FB-04, slice_e2e). Its spec value is the
+  extensive H or S on the face's native datum. `flash()` is **not yet wired** to it: a ComposedProvider at C > 1 still
+  refuses `flash:multicomponent`; the wiring (convention shift, IFT rows, `EquilibriumResult`) is left (below).
+- **F5-W2a-2** Unknowns ln n_{p,i} for every slot (D1) with the balances as rows; at TP each Newton trial point is
+  scaled onto the balances in ln n and accepted on Gibbs descent (D1). Where the Newton direction gives no descent
+  (indefinite Hessian; MG at z_A = 0.5 stalled 200 steps at |r| = 0.094 without it) one Rachford-Rice substitution
+  is taken instead (it never raises G). This goes past D1's "SS ≤ 5 steps, then Newton". Alternative: modified
+  Cholesky on the reduced Hessian (new numerics).
+- **F5-W2a-3** A witness at TP's slot limit C (PR decanter feed between 324.47 K and T3: the opening took the vapour
+  root, the stage added water, the set {V, W} failed with a hexane-liquid witness) replaces the slot whose removal
+  gives the least G after a re-solve. D1 is silent on a witness at the limit. Alternative: C + 1 slots and
+  substitution until one vanishes (measured: no slot vanished in 200 steps; RR is singular at π > C).
+- **F5-W2a-4** Q4.R4 across a warm start: each carried slot continues as the final slot of its model nearest its warm
+  composition (greedy, one-to-one); the relabel record lists carried slots only. This gives X08.A7's two records.
+- **F5-W2a-5 (miss, X08.A6)** Trials reversed give identical labels and bitwise-equal states at MG-LL, PR-LL and
+  PR-VLLE; at MG-VLLE's PH point (1/3) they differ by 2 ulp (x_A 0.14835589556232934 against ...942, 5.4e-16
+  relative): the reversed trials reach the bracket's union through other TP closures and Newton ends elsewhere in
+  the last bit. The test is `xfail(strict=True)`; not relaxed. A fix needs a ruling (a canonical restart of the
+  final solve is a reproducibility device, not D1's).
+- **F5-W2a-6** The face carries no InChIKey, so Q4.R3's water key is the caller's: `key_components(components,
+  declared, water)`; the tests name PR's `W`. The mass key decides but never flags.
+- **F5-W2a-7** Discovery for a confined or solid phase model is refused `construct_unavailable(phase_model:<name>,
+  F5-W2b)` by `candidates_of`.
+
+**Measurements** (`tests/f5/test_flash_cgt1.py`; worst |found − Ref|, Ref = `benchmarks/x08/reference.json`):
+MG-LL x_A 2.8e-16, β 1e-16 (7 Newton steps); MG-VLLE (both PH points) T exact to the double, β ≤ 2e-16, y_A 1e-16;
+PR-LL x_W 4.6e-19 (|Δ ln x| 1.2e-15), ln x_H 5e-15, β 1e-16, ρ 6e-16 rel; PR-VLLE T 2.7e-16 rel, x_W 7.4e-18
+(|Δ ln x| 3.9e-15), y_W 8.3e-16, ln x_H 8e-15. Final ln-fugacity residuals ≤ 1.1e-14. Run time: PR-VLLE PH 14 s on
+the default box (150, 1500) K; the 13 tests (box (250, 450) K) run in 41 s.
+
+**Not done (left for F5-W2b or a W2a continuation):** wiring `flash()`/`MaterialModel` to `flash_face` (convention
+constants, IFT derivative rows, `EquilibriumResult` at C > 1, the v2 run route); Q4.A7 (legacy decision equivalence
+with two-candidate rendering: C = 1 path untouched, not re-run as a Q4 test), Q4.A8 (pure-water PR FLUID/FLUID.2 at
+C = 1: needs the C = 1 `single` path through `flash_face`), Q4.A9 (near-critical paths), Q4.A10 (confined
+`FLUID(water)`: needs a confined phase model), Q4.A11 (R0 family scan: needs v2 records from a run); Q5.A10 (a)'s
+attempt half is recorded (`root_switch(<point>, <slot>)` in `_tp`) but has no test of its own; TV, PBETA, TBETA,
+π = C + 1 PH sweep, near-pure, Q8 as the brief lists.
