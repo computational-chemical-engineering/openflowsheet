@@ -1268,3 +1268,16 @@ Default: wait, no push. Merge card after CI green.
   compiler row moved since FR2, FR2 constants kept, current values logged in `docs/F8_DECISIONS.md`.
 - Lesson: W2 briefs now list `tests/f6` and `tests/test_f8_*.py` in the acceptance; F4-WO5, F4-WO5b and F5-W1 did not
   run them. Running: F5-W2a (x08) and F4-WO5c (x08-f4c, wp/X08-F4C from 0c4370d9).
+
+## 2026-12-04 F4-WO5c PASS (wp/X08-F4C 196cf280..8c58d887; about 227k tokens)
+
+- Lock-composed `cubic.pr-v1` from the X08 records equals F4-WO5's direct values bitwise (`tests/f4/test_x08_lock.py`);
+  the public run route calls `compose_method`; the four composed `self_sha256` unchanged; `cubic.pr-v1` e917270e.
+  Q9.A4/A7 tests assert today's exact refusal then xfail; the pass conditions run once F5-W2a lifts the refusal.
+  Orchestrator spot-check: those two files 5 passed, 2 xfailed. Reported gates: F0 PASS, slice_e2e 8/8, surface
+  suites 2545 passed, registry and `records_legacy_index --check` clean; FR2 pin fails as expected (compiler now
+  773ea39d on this branch). Moved and registered: `legacy-yaml` 5fd8f712 -> 792cf851, registry 7d50fb7e -> 5e03c78f.
+- **Design-lane question (parked, F4-WO5c-3):** ADR 0061 D3 refuses identifiers on a synthetic component, so W's
+  `inchikey` and `formula` were dropped; the registration (§2) relies on W carrying water's InChIKey for Q4.R3's water
+  key. Options: amend D3, make W non-synthetic, change the label rule. Default until ruled: W without identifiers;
+  judged against F5-W2a's label results at the merge; then to the reviewer pass or a specifier question.
