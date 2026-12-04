@@ -1322,3 +1322,14 @@ Default: wait, no push. Merge card after CI green.
   opening differs in the last bit). With X08.A6 this is the same determinism question and now touches certificate
   policy, so the earlier orchestrator default (build the canonical restart, judge later) is withdrawn in favour of a
   design-lane ruling first: `architect` on `docs/briefs/LINE07-F5-restart-ruling.md`. F5-W2a3 is briefed from it.
+
+## 2026-12-04 F5 restart ruling received (architect, wp/X08 9bd65d5c; about 179k tokens)
+
+- Ruling `## F5-W2a3 ruling (restart)` in `docs/F5_DECISIONS.md`: no restart of the fixed-set solve. R1 (X08.A6): the
+  reversed trials evaluate the forward job list reversed (`run_trials` flag), `_starts_of` deleted; forward a byte
+  no-op. R2 (certificate): `MaterialModel.settle` re-flashes each native point at x* in `_Run.converged` (one flash per
+  point, about 4.3 s at Q9 PS); no check changes. (b) replay is the fallback; (c) tolerance rejected as a relaxed check.
+- Accepted with its defaults (disagreeing settle ignored, check (2) reports; n = z at TP π = 1 in its own DECISION
+  commit; R2 into ADR 0064 D4 at acceptance). R1's mechanism is read, not run; A1 has a stop-on-miss clause.
+- DECISION: F5-W2a3 split -> determinism only (R1, R2, n = z); Q4.A7-A11 and Q5.A10 (a) go to F5-W2a4. Alternative:
+  one work order. Reversible by: merging the briefs. Reason: W2 agents keep overrunning 150k.
