@@ -1311,3 +1311,14 @@ Default: wait, no push. Merge card after CI green.
   `root_switch` (`phase/multiphase.py:538`) lacks a complete catalogue entry (F5-W2a ran no `tests/test_f1_*`).
 - Next: F5-W2a2 (`docs/briefs/LINE07-F5-W2a2.md`): the seam, the flash wiring into `flash()`/`MaterialModel`, Q9.
   Then F5-W2a3: the canonical restart (orchestrator DECISION above) for X08.A6/Q4.A1, Q4.A7-A11, Q5.A10 (a) test.
+
+## 2026-12-04 F5-W2a2 judged PASS (wp/X08 721b5e0e..06ba07ce; about 242k tokens against a 150k cap)
+
+- Orchestrator battery at 06ba07ce (`~/.cache/line07/x08-w2a2.log`): 3928 passed, 28 skipped, 1 xfailed (X08.A6),
+  0 failed; slice_e2e 8/8; F0 PASS; registry, records index, coverage matrix, ruff clean. The 5 seam tests pass with
+  no xfail or skip. Native flash wired into `flash()`/`MaterialModel` at any C (F5-W2a2-1..-6 in F5_DECISIONS).
+  Compiler closure takes `phase/multiphase.py` (compiler and catalogue sha moved; no served digest moved).
+- Open: a native run's certificate is FAILED (opened point is a function of (opening, inputs); the verifier's fresh
+  opening differs in the last bit). With X08.A6 this is the same determinism question and now touches certificate
+  policy, so the earlier orchestrator default (build the canonical restart, judge later) is withdrawn in favour of a
+  design-lane ruling first: `architect` on `docs/briefs/LINE07-F5-restart-ruling.md`. F5-W2a3 is briefed from it.
