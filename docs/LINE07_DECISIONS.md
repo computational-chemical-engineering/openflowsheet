@@ -1344,3 +1344,11 @@ Default: wait, no push. Merge card after CI green.
   F5-W2b); settle cost 4.4 s (Q9 PS), 14.8 s (drum PH); Q9 session 19.1 -> 24.0 s. TP one slot n = 100.0 (be7ac014).
 - Parked for the reviewer: F5-W2a3 engineer choice, a `DomainError` from settle's flash at x* counts as a disagreeing
   settle (changes nothing). R2 into ADR 0064 D4 at acceptance.
+
+## 2026-12-05 F5-W2a4 brief (W2)
+
+- Brief `docs/briefs/LINE07-F5-W2a4.md`: Q5.A10 (a) attempt level, Q4.A8, A9, A11, A7 on `wp/X08` (aa86aa48),
+  `opus-engineer`, 150k cap.
+- DECISION: Q4.A10 (confined `FLUID(water)` on an ideal-gas `single` method) -> its own work order F5-W2a5, since it
+  needs a confined phase model and W2 agents overran 150k. Alternative: fold it into W2a4. Reversible by: brief W2a5
+  and W2a4 together. Still in W2's gate (E-F5-3).
