@@ -811,7 +811,9 @@ def _bracketed(
     union = list(s_lo)
     for slot in s_hi:
         if not any(
-            u.model == slot.model and float(np.max(np.abs(_x(u) - _x(slot)))) <= TAU_COMP
+            u.model == slot.model
+            and u.root == slot.root  # FLUID: one composition on two roots is two slots
+            and float(np.max(np.abs(_x(u) - _x(slot)))) <= TAU_COMP
             for u in s_lo
         ):
             union.append(replace(slot, phase=_next(union, slot.model)))
