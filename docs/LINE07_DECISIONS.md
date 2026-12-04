@@ -1254,3 +1254,17 @@ Default: wait, no push. Merge card after CI green.
   Backlog: find the shared path.
 - Next in parallel: F5-W2a (flash at C > 1, TP/PH/PS, order, labels; in x08) and F4-WO5c (records profile, run route;
   in x08-f4c on wp/X08-F4C). F5-W2b (TV, PBETA, TBETA, π = C + 1, sweep, Q8) after F5-W2a.
+
+## 2026-12-04 Merged-tree battery: two registrations missed by the work orders; FR2 pin to F5-W2a
+
+- Battery on wp/X08 047bcf78 (tests/f5, f4, f6, test_f1_*, surface suites; `~/.cache/line07/x08-merged.log`): 3257
+  passed, 2 failed; slice_e2e PASS 8/8; F0 PASS. Failures: (1) `tests/f6/test_structure_v2.py` closure pin: the
+  compiler's import closure held `methods/cubic_pr.py`, `native.py`, `phase_model.py`, `phase/trials.py` but
+  `COMPILER_MODULES` did not (so `compiler_sha256` would not see edits to them); (2) `coverage_matrix --check`:
+  3 admitted `cubic.pr-v1` triples unregistered. Orchestrator registered both (0c4370d9; matrix by `--write`).
+- Then `tests/test_f8_v2_route.py::test_fr2_f6_model_version_moves_only_by_the_descriptive_members` fails: the FR2
+  compiler pin 1aab274f -> 28f42ada (moved by F4-WO5b's `material/model.py`, F5-W1's `phase/stability.py`, and the
+  closure registration). Not patched by the orchestrator (identity test): F5-W2a Task 0 rewrites it to prove only the
+  compiler row moved since FR2, FR2 constants kept, current values logged in `docs/F8_DECISIONS.md`.
+- Lesson: W2 briefs now list `tests/f6` and `tests/test_f8_*.py` in the acceptance; F4-WO5, F4-WO5b and F5-W1 did not
+  run them. Running: F5-W2a (x08) and F4-WO5c (x08-f4c, wp/X08-F4C from 0c4370d9).

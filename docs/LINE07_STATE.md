@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running (2026-12-04): `opus-engineer` F4-WO5b on wp/X08 (x08); `opus-engineer` F5-W1 on wp/X08-F5W1 (x08-f5w1). R10 done: draft `docs/roadmap/1.0-contract-draft.md`
+- Running (2026-12-04): `opus-engineer` F5-W2a on wp/X08 (x08); `opus-engineer` F4-WO5c on wp/X08-F4C (x08-f4c). R10 done: draft `docs/roadmap/1.0-contract-draft.md`
   on local main 1d9f0484, card executed; waits for the user's review (Q1-Q8).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
@@ -58,12 +58,14 @@ with F8), one per package at its widening end.
 
 1. **W2 OPEN 2026-12-04.** Worktree `.claude/worktrees/x08` (`wp/X08`); all W2 WOs land there (DECISION
    2026-12-04). W2.1 X08 registration PASS at c15a5a25 (`docs/derivations/X08-decanter-registration.md` §12 = the WO
-   table; findings F1-F10 defaults accepted, F3 and F7 go onto the ADR acceptance card). F4-WO5 PASS (7fc2e877..3f2d9f8a; E-F4-7 callback half and Q9 carried). **Running (2026-12-04), two
-   `opus-engineer`s:** F4-WO5b (`docs/briefs/LINE07-F4-WO5b.md`, in `x08`: compose/MaterialModel wiring, E-F4-7
-   through the callback, Q9.A4/A7) and F5-W1 (`docs/briefs/LINE07-F5-W1.md`, in `x08-f5w1` on `wp/X08-F5W1`:
-   trials, C > 1 stability, MG/SL test methods). On each report: judge on its brief; then merge wp/X08-F5W1 into
-   wp/X08 (expect a conflict in registry pins, `tests/fixtures/registry/builtin-sha256.txt`: re-run
-   `scripts/registry_builtin.py` and the F1 tests), remove the x08-f5w1 worktree. Then
+   table; findings F1-F10 defaults accepted, F3 and F7 go onto the ADR acceptance card). F4-WO5, F4-WO5b, F5-W1 PASS and merged (wp/X08 0c4370d9; registry 7d50fb7e; E-F4-7 MET through the
+   callback). **Running (2026-12-04), two `opus-engineer`s:** F5-W2a (`docs/briefs/LINE07-F5-W2a.md`, in `x08`: Task 0
+   the FR2 compiler pin in `tests/test_f8_v2_route.py`, then the C > 1 flash TP/PH/PS, order, labels; X08.A2-A7,
+   Q4.A1-A11) and F4-WO5c (`docs/briefs/LINE07-F4-WO5c.md`, in `x08-f4c` on `wp/X08-F4C`: records profile, `pr_kij`,
+   run route via `compose_method`; Q9.A4/A7 after F5-W2a). On each report: judge on its brief, run the battery
+   (tests/f4 f5 f6, test_f1_*, test_f8_*, surface suites, slice_e2e, F0) through run.sh; merge wp/X08-F4C into wp/X08
+   (registry pin conflict likely: `registry_builtin.py --write`), remove x08-f4c. Next: F5-W2b (TV, PBETA, TBETA,
+   π = C + 1 PH, sweep, near-pure, Q8; X08.A10-A15), Q9.A4/A7. Then
    F5-W2, F5-W4, F6-W4b, F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out. If E-F4-7 fails: STOP,
    architect question (ADR 0063 risk 4). Worktree `codex-review` kept (its two files are not on main; the user asked).
 2. **SM history** (done):
