@@ -53,6 +53,15 @@
       "unit_version": "1.0.0"
     },
     {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "cubic.pr-v1",
+      "method_version": "1.0.0",
+      "refusal": null,
+      "unit": "std.feed",
+      "unit_version": "1.0.0"
+    },
+    {
       "admitted": false,
       "definition": "mat-v1",
       "method": "iapws95-v1",
@@ -197,6 +206,15 @@
           "unit": "std.sink"
         }
       },
+      "unit": "std.sink",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "cubic.pr-v1",
+      "method_version": "1.0.0",
+      "refusal": null,
       "unit": "std.sink",
       "unit_version": "1.0.0"
     },
@@ -345,6 +363,15 @@
           "unit": "std.turbine"
         }
       },
+      "unit": "std.turbine",
+      "unit_version": "1.0.0"
+    },
+    {
+      "admitted": true,
+      "definition": "mat-v1",
+      "method": "cubic.pr-v1",
+      "method_version": "1.0.0",
+      "refusal": null,
       "unit": "std.turbine",
       "unit_version": "1.0.0"
     },
