@@ -583,18 +583,6 @@ def _opening(face: PhaseModelEvaluator, z: Array, t: float, p: float) -> Slot:
     return best[1]
 
 
-def _starts_of(
-    face: PhaseModelEvaluator, slots: Sequence[Slot], t: float, p: float, reverse: bool
-) -> list[tuple[str, Array]] | None:
-    if not reverse:
-        return None
-    from openflowsheet.phase.trials import _starts, k_values  # noqa: PLC0415
-
-    z = _x(slots[0])
-    k, _ = k_values(face, t, p, z)
-    return list(reversed(_starts(face.components, z, z > 0.0, k)))
-
-
 def test_set(
     face: PhaseModelEvaluator, slots: Sequence[Slot], t: float, p: float
 ) -> TangentPlaneReport:
@@ -611,8 +599,7 @@ def _test(
     face: PhaseModelEvaluator, slots: Sequence[Slot], t: float, p: float, reverse: bool
 ) -> TangentPlaneReport:
     active = [ActivePhase(s.model, tuple(float(x) for x in _x(s)), s.root) for s in slots]
-    starts = _starts_of(face, slots, t, p, reverse)
-    return tangent_plane(face, t, p, active, face.phase_models, starts=starts)
+    return tangent_plane(face, t, p, active, face.phase_models, reverse_trials=reverse)
 
 
 def _tp(

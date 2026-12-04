@@ -245,10 +245,12 @@ def tangent_plane(
     *,
     root_rule: bool = True,
     starts: Sequence[tuple[str, Array]] | None = None,
+    reverse_trials: bool = False,
 ) -> TangentPlaneReport:
     """Q5's test of the state (`active`, the first the reference) against the phase models
     `models` of its candidates (fluid models take the trial set; `SOLID(<k>)` the scalar test).
-    `root_rule` and `starts` are `run_trials`' test seams (Q5.A10 (a), Q5.A6)."""
+    `root_rule`, `starts` and `reverse_trials` are `run_trials`' test seams (Q5.A10 (a), Q5.A6,
+    Q4.A1)."""
     reference = active[0]
     z = np.asarray(reference.x, dtype=float)
     z = z / z.sum()
@@ -273,7 +275,7 @@ def tangent_plane(
     else:
         outcomes, records = run_trials(
             evaluator, temperature, pressure, z, d, fluid, phases, root_rule=root_rule,
-            starts=starts,
+            starts=starts, reverse=reverse_trials,
         )  # fmt: skip
     solids: list[tuple[str, float]] = []
     for model in solid_models:

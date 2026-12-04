@@ -575,3 +575,14 @@ independence holds for the registered trials only. The verdict stays UNVERIFIED 
 
 **Open, with defaults.** (preference) A disagreeing settle is ignored; check (2) reports it. (preference) TP at π = 1
 sets n = z bitwise, in its own DECISION commit. (preference) R2 enters ADR 0064 D4 at acceptance.
+
+## F5-W2a3 (LINE07-F5-W2a3): the ruling's R1, R2 and TP n = z (2026-12-04)
+
+- **F5-W2a3-1 (R1, X08.A6).** `run_trials(..., reverse=)` builds its job list as before (start-major, then model),
+  evaluates it last job first under the flag and returns the outcomes in job-list order; `tangent_plane` takes
+  `reverse_trials` and passes it on; `_test` passes its flag; `_starts_of` is deleted. A reversed report now carries
+  the registered trial set (`F5-trials-v1`), not `test-double`. The one-component branch (`enumerate_roots`) has no
+  trial list and is not reversed. Evidence: the five X08 fixtures (MG-LL, MG-VLLE third and two-thirds, PR-LL,
+  PR-VLLE) dumped as `repr(FaceFlash)` before and after: forward byte-identical; reversed byte-identical to forward
+  (signature, slots, T, the whole stability report). X08.A6 now runs all five without the xfail (0 ulp; the miss was
+  2 ulp in x_A at MG-VLLE third). `compiler_sha256` moves (phase modules are in the closure); no served digest.

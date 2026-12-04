@@ -166,17 +166,12 @@ def test_x08_a5_pr_vlle(states: dict[str, FaceFlash]) -> None:
 # -- X08.A6 (Q4.A1, A2), X08.A7 (Q4.A3, A6) ---------------------------------------------------
 
 
-#: X08.A6 miss (F5-W2a-5): at MG-VLLE's PH point the reversed trials reach the bracket's union
-#: through other TP closures, and Newton from that start ends 2 ulp away (x_A 0.14835589556232934
-#: against ...942, 5.4e-16 relative). Recorded as a miss, not relaxed.
-_A6_MISS: Final = pytest.mark.xfail(strict=True, reason="F5-W2a-5: 2-ulp difference at MG-VLLE")
-
-
 @pytest.mark.parametrize(
     ("name", "build"),
     [
         ("MG-LL", _mg_ll),
-        pytest.param("MG-VLLE third", lambda reverse: _mg_vlle("third", reverse), marks=_A6_MISS),
+        ("MG-VLLE third", lambda reverse: _mg_vlle("third", reverse)),
+        ("MG-VLLE two_thirds", lambda reverse: _mg_vlle("two_thirds", reverse)),
         ("PR-LL", _pr_ll),
         ("PR-VLLE", _pr_vlle),
     ],

@@ -260,13 +260,16 @@ def run_trials(
     *,
     root_rule: bool = True,
     starts: Sequence[tuple[str, Array]] | None = None,
+    reverse: bool = False,
 ) -> tuple[list[TrialOutcome], list[str]]:
     """Every generator of `F5-trials-v1` on every model in `models` (generator-major), against
     the reference composition `reference` with its d; `active` lists (model, x, ln v) of the
     active phases (the reference first). `root_rule=False` is the composition-only triviality
     rule (Q5.A10 (a)'s mutation control; the root rule applies to a `single` method's FLUID
     only). `starts` replaces the generators (a test double, or
-    another registered set). Returns the outcomes and the records (`WILSON_SKIPPED`)."""
+    another registered set). `reverse` evaluates the job list (start-major, then model) last
+    job first (Q4.A1's seam, ruling R1); the outcomes come back in job-list order either way.
+    Returns the outcomes and the records (`WILSON_SKIPPED`)."""
     z = np.asarray(reference, dtype=float)
     on = z > 0.0
     records: list[str] = []
@@ -276,38 +279,37 @@ def run_trials(
             records.append(source)
         starts = _starts(evaluator.components, z / z.sum(), on, k)
     root_rule = root_rule and evaluator.fluid_model == "single"
-    outcomes: list[TrialOutcome] = []
-    for name, start in starts:
-        for model in models:
-            w, point, converged, iterations, gradient = _minimise(
-                evaluator, model, temperature, pressure, d, on, np.asarray(start, dtype=float)
-            )
-            composition = w / w.sum()
-            reached = None
-            for index, (active_model, x, ln_v) in enumerate(active):
-                if active_model != model:
-                    continue
-                if float(np.max(np.abs(composition - x))) > TAU_COMP:
-                    continue
-                if root_rule and abs(point.ln_v - ln_v) > TAU_COMP:
-                    continue
-                reached = index
-                break
-            outcomes.append(
-                TrialOutcome(
-                    trial=name,
-                    model=model,
-                    w=tuple(float(v) for v in w),
-                    tm=tm_star(w, point.ln_phi, d, on),
-                    root=point.root,
-                    ln_v=point.ln_v,
-                    converged=converged,
-                    iterations=iterations,
-                    gradient=gradient,
-                    reached=reached,
-                )
-            )
-    return outcomes, records
+    jobs = [(name, start, model) for name, start in starts for model in models]
+    outcomes: list[TrialOutcome | None] = [None] * len(jobs)
+    for job in reversed(range(len(jobs))) if reverse else range(len(jobs)):
+        name, start, model = jobs[job]
+        w, point, converged, iterations, gradient = _minimise(
+            evaluator, model, temperature, pressure, d, on, np.asarray(start, dtype=float)
+        )
+        composition = w / w.sum()
+        reached = None
+        for index, (active_model, x, ln_v) in enumerate(active):
+            if active_model != model:
+                continue
+            if float(np.max(np.abs(composition - x))) > TAU_COMP:
+                continue
+            if root_rule and abs(point.ln_v - ln_v) > TAU_COMP:
+                continue
+            reached = index
+            break
+        outcomes[job] = TrialOutcome(
+            trial=name,
+            model=model,
+            w=tuple(float(v) for v in w),
+            tm=tm_star(w, point.ln_phi, d, on),
+            root=point.root,
+            ln_v=point.ln_v,
+            converged=converged,
+            iterations=iterations,
+            gradient=gradient,
+            reached=reached,
+        )
+    return [o for o in outcomes if o is not None], records
 
 
 def enumerate_roots(
