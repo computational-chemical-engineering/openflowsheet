@@ -256,6 +256,15 @@ class CubicPR:
     def molar_masses(self) -> tuple[float, ...]:
         return self._p.molar_mass
 
+    @property
+    def critical_constants(self) -> tuple[tuple[float, ...], tuple[float, ...], tuple[float, ...]]:
+        """The records' T_c, P_c and ω in component order (F5's Wilson K, ADR 0064 D2)."""
+        return (
+            self._p.critical_temperature,
+            self._p.critical_pressure,
+            self._p.acentric_factor,
+        )
+
     # -- ideal gas ---------------------------------------------------------------------------
 
     def ideal_gas(self, temperature: Array) -> tuple[Array, Array, Array]:

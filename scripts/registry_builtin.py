@@ -66,7 +66,10 @@ until F2's close-out.
 `openflowsheet.orchestrator.contract_dispatch.DISCRETE_COORDINATES` (F5-S2a). The kind has no
 payload schema yet ("per ADR-F5", ADR 0060 D1), so the payload is empty and the descriptor
 `preview`; its modules are empty and its status `implemented` since F5-S2b built the controller
-that reads it (`phase/contract.py`).
+that reads it (`phase/contract.py`). Beside it, D2's trial set `F5-trials-v1` (kind
+`stability_trial_set`, F5-W1): its payload is `openflowsheet.phase.trials.DESCRIPTOR_PAYLOAD`
+(no payload schema yet, so `preview`), its modules empty as `phase_set`'s (DECISION F5-W1-6),
+status `implemented`.
 
 `units.json` holds ADR 0065 D15's 18 built-in `semantic_role` descriptors (ADR 0054's fourteen
 values, then `utility`, `controller`, `shaft`, `relief_device`), read from
@@ -760,22 +763,37 @@ PHASE_STATUS: Final = "implemented"
 
 
 def phase() -> list[dict[str, Any]]:
-    """ADR 0064's built-in discrete coordinates (D3: `phase_set`)."""
+    """ADR 0064's built-in discrete coordinates (D3: `phase_set`) and its trial set (D2:
+    `F5-trials-v1`, payload `phase.trials.DESCRIPTOR_PAYLOAD`; F5-W1)."""
     from openflowsheet.orchestrator.contract_dispatch import DISCRETE_COORDINATES
+    from openflowsheet.phase.trials import DESCRIPTOR_PAYLOAD, TRIAL_SET_ID, TRIAL_SET_TITLE
 
     return [
+        *(
+            _descriptor(
+                "discrete_coordinate",
+                identifier,
+                title,
+                requires=[],
+                provides=[],
+                modules=[],
+                factory=None,
+                payload={},
+                status=PHASE_STATUS,
+            )
+            for identifier, title in DISCRETE_COORDINATES.items()
+        ),
         _descriptor(
-            "discrete_coordinate",
-            identifier,
-            title,
+            "stability_trial_set",
+            TRIAL_SET_ID,
+            TRIAL_SET_TITLE,
             requires=[],
             provides=[],
             modules=[],
             factory=None,
-            payload={},
+            payload=DESCRIPTOR_PAYLOAD,
             status=PHASE_STATUS,
-        )
-        for identifier, title in DISCRETE_COORDINATES.items()
+        ),
     ]
 
 
