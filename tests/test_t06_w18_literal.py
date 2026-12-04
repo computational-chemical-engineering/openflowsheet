@@ -15,7 +15,12 @@ from pathlib import Path
 
 import pytest
 from conftest import load_json
-from f0_support import N_ARCHIVED_OUTPUTS, is_archived_output
+from f0_support import (
+    N_ARCHIVED_OUTPUTS,
+    N_V17_ARCHIVED_RECORDS,
+    is_archived_output,
+    is_v17_archived_record,
+)
 from test_k03_schemas import SCHEMA_DIR, errors_for
 
 from openflowsheet.numerics.solve_record import GlobalizationPolicy, SolvePolicy
@@ -69,6 +74,9 @@ def test_w18_no_committed_fixture_names_the_new_value() -> None:
         for path in (REPO_ROOT / root).rglob(pattern)
         if REFINED in path.read_text(encoding="utf-8")
     ]
-    # F0's registered archived outputs (R-939), by path and SHA-256; nothing else is exempt.
-    assert [path.relative_to(REPO_ROOT) for path in carrying if not is_archived_output(path)] == []
+    # F0's registered archived outputs (R-939) and the v17 store exports of SM-R1, each by path
+    # and SHA-256; nothing else is exempt.
+    exempt = [path for path in carrying if is_archived_output(path) or is_v17_archived_record(path)]
+    assert [path.relative_to(REPO_ROOT) for path in carrying if path not in exempt] == []
     assert sum(map(is_archived_output, carrying)) == N_ARCHIVED_OUTPUTS
+    assert sum(map(is_v17_archived_record, carrying)) == N_V17_ARCHIVED_RECORDS

@@ -27,7 +27,7 @@ import sys
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from test_t08_w2_surface_digest import F8_SERVED_SHA256, _before_f5, _digest
@@ -37,6 +37,8 @@ from benchmarks.t07.v17 import c3_checks, export, fixtures, harness, preflight, 
 C3 = "v17-c3"
 REFERENCE = scorer.load_reference(scorer.REFERENCE_C3_PATH)
 C2_RUNS = harness.RUNS_ROOT / "v17-c2"
+#: The committed runs tree, captured at import, before any test moves `harness.RUNS_ROOT`.
+COMMITTED_RUNS: Final = harness.RUNS_ROOT
 DIGEST = harness.SERVED_SURFACES[C3][0]
 HEAD = "a" * 40
 LIVE_SERVED_TOOLS = harness.served_tools
@@ -264,8 +266,24 @@ def test_the_matching_binary_and_surface_are_accepted(tmp_path: Path, mcp: Any) 
 # =============================================================================================
 
 
+def _tree_sha256(root: Path) -> dict[str, str]:
+    """Every file under `root`: its POSIX path relative to `root` -> its bytes' SHA-256."""
+    return {
+        path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(root.rglob("*"))
+        if path.is_file()
+    }
+
+
 @pytest.fixture(scope="module")
-def dry_run(tmp_path_factory: pytest.TempPathFactory) -> Path:
+def committed_runs_before() -> dict[str, str]:
+    return _tree_sha256(COMMITTED_RUNS)
+
+
+@pytest.fixture(scope="module")
+def dry_run(
+    tmp_path_factory: pytest.TempPathFactory, committed_runs_before: dict[str, str]
+) -> Path:
     pytest.importorskip("mcp")
     root = tmp_path_factory.mktemp("dry")
     binary = fake_claude(root)
@@ -278,7 +296,9 @@ def dry_run(tmp_path_factory: pytest.TempPathFactory) -> Path:
     )
 
 
-def test_a_dry_run_writes_the_33_registered_prompts(dry_run: Path) -> None:
+def test_a_dry_run_writes_the_33_registered_prompts(
+    dry_run: Path, committed_runs_before: dict[str, str]
+) -> None:
     order = REFERENCE["registration"]["judging"]["run_order"]
     matches = 0
     for name in order:
@@ -289,8 +309,28 @@ def test_a_dry_run_writes_the_33_registered_prompts(dry_run: Path) -> None:
     assert matches == len(order) == 33
     assert sorted(path.name for path in dry_run.iterdir() if path.is_dir()) == sorted(order)
     # The dry run writes outside the committed runs tree, so the real campaign was never blocked
-    # (the committed `runs/v17-c3` records exist since the campaign of 2026-11-30).
+    # (the committed `runs/v17-c3` records exist since the campaign of 2026-11-30): its returned
+    # path lies outside that tree, and every file in the tree has the same SHA-256 after the dry
+    # run as before it, so no side write, rewrite or deletion happened there (SM-R1-A9).
     assert not dry_run.resolve().is_relative_to(harness.RUNS_ROOT.resolve())
+    after = _tree_sha256(COMMITTED_RUNS)
+    print(f"committed runs tree: {len(after)} files, unchanged by the dry run")
+    assert after == committed_runs_before
+
+
+def test_the_tree_digest_sees_an_added_file_and_a_flipped_byte(tmp_path: Path) -> None:
+    """SM-R1-A10: the comparison of A9 sees both kinds of write."""
+    (tmp_path / "a.json").write_bytes(b'{"a":1}')
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "b.txt").write_bytes(b"b")
+    before = _tree_sha256(tmp_path)
+    assert sorted(before) == ["a.json", "sub/b.txt"]
+    (tmp_path / "sub" / "c.txt").write_bytes(b"c")
+    added = _tree_sha256(tmp_path)
+    assert added != before
+    original = (tmp_path / "a.json").read_bytes()
+    (tmp_path / "a.json").write_bytes(original[:-1] + bytes([original[-1] ^ 0x01]))
+    assert _tree_sha256(tmp_path) != added
 
 
 def test_a23_the_record_check_passes_on_a_dry_run(dry_run: Path) -> None:

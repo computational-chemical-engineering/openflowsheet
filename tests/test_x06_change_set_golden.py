@@ -5,20 +5,24 @@ The golden list `tests/fixtures/x06/change_set_golden.json` was written by this 
 `main` at `main` `aa5822ac` (the commit before X06) and committed before any branch code
 (X06-WO2's first commit). Its sources: every JSON file under `tests/fixtures/` that validates
 against `change-set.schema.json` (none at `aa5822ac`), and every `commit_change` and
-`preview_change` tool input recorded in the committed agent transcripts under `benchmarks/`
-(the V17 and OpenIDAES-450 runs), each normalized as the operation normalizes it
-(`operations._decode_commit`, `_decode_preview`: `Change.from_change_set`, then
+`preview_change` tool input recorded in the agent transcripts committed under `benchmarks/` at
+`aa5822ac` (303 requests; the V17 and OpenIDAES-450 runs), each normalized as the operation
+normalizes it (`operations._decode_commit`, `_decode_preview`: `Change.from_change_set`, then
 `as_change_set`; a preview completed by the placeholder key `preview`). X06 decision WO2-1
-records why the transcripts are in the set.
+records why the transcripts are in the set. Records committed later are outside E-X06-7
+(ruling SM-R1) and are checked only for D2.4's rule.
 
 Regenerate (only at a commit where the normalization is meant to be the pre-X06 one):
 `python tests/test_x06_change_set_golden.py --write tests/fixtures/x06/change_set_golden.json`.
+Never at a later commit: the golden's SHA-256 is pinned.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
+from collections import Counter
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any
@@ -32,6 +36,10 @@ GOLDEN = ROOT / "tests" / "fixtures" / "x06" / "change_set_golden.json"
 SCHEMA = "change-set.schema.json"
 PREVIEW_KEY = "preview"
 OPERATIONS = ("commit_change", "preview_change")
+# The golden as written at `aa5822ac` (ruling SM-R1 §3.2, SM-R1-A6).
+GOLDEN_SHA256 = "6cdd663c15c5f1fb408f6da84c131e35e472ff9d0269c19e363a6b19c6410cc9"
+N_GOLDEN = 303
+GOLDEN_OPERATIONS = {"commit_change": 78, "preview_change": 225}
 
 
 def _validates(document: object) -> bool:
@@ -109,9 +117,15 @@ def test_the_golden_list_is_not_empty() -> None:
 
 
 def test_every_recorded_request_normalizes_as_before() -> None:
+    """E-X06-7 on the golden's own sources (SM-R1-A6, A7): each is found now and normalizes to
+    the golden's bytes and `request_sha256`. Later records are normalized here (an exception
+    fails) but compared only by D2.4's rule (the next test)."""
+    assert hashlib.sha256(GOLDEN.read_bytes()).hexdigest() == GOLDEN_SHA256
     golden = _golden()
-    assert golden, "the golden list holds no request"
-    assert entries() == golden
+    assert len(golden) == N_GOLDEN
+    assert Counter(entry["operation"] for entry in golden) == GOLDEN_OPERATIONS
+    found = {entry["source"]: entry for entry in entries()}
+    assert [found.get(entry["source"]) for entry in golden] == golden
 
 
 def main(argv: list[str]) -> int:
@@ -133,15 +147,29 @@ if __name__ == "__main__":
 
 def test_branch_head_and_an_absent_branch_give_the_same_bytes() -> None:
     """D2.4: `branch: "head"` is the main line and is omitted like an absent `branch`; a named
-    branch is written, so it is part of the request's hash."""
+    branch is written, so it is part of the request's hash. For a golden source the expectation
+    is the golden's bytes; for a later record (SM-R1) it is the same request without `branch`
+    (SM-R1-A8); a recorded named branch is written exactly."""
     golden = {entry["source"]: entry for entry in _golden()}
     sources = [*_fixture_requests(), *_transcript_requests()]
-    assert sources
+    assert set(golden) <= {source for source, _, _ in sources}
+    named = 0
     for source, _, document in sources:
-        expected = golden[source]["normalized"]
-        on_head = normalized({**document, "branch": "head"})
-        assert canonical_json(on_head).decode("utf-8") == expected
-        on_branch = normalized({**document, "branch": "what-if"})
-        assert on_branch == {**json.loads(expected), "branch": "what-if"}
+        bare = {key: value for key, value in document.items() if key != "branch"}
+        expected = (
+            golden[source]["normalized"]
+            if source in golden
+            else canonical_json(normalized(bare)).decode("utf-8")
+        )
+        assert canonical_json(normalized({**bare, "branch": "head"})).decode("utf-8") == expected
+        assert normalized({**bare, "branch": "what-if"}) == {
+            **json.loads(expected),
+            "branch": "what-if",
+        }
+        if document.get("branch", "head") != "head":
+            named += 1
+            assert normalized(document) == {**json.loads(expected), "branch": document["branch"]}
+    print(f"D2.4 over {len(sources)} sources, {named} with a recorded named branch")
+    assert named > 0
     assert Change(branch="head").as_change_set(None, "k") == Change().as_change_set(None, "k")
     assert "branch" not in Change().as_change_set(None, "k")
