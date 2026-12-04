@@ -1176,3 +1176,10 @@ Default: wait, no push. Merge card after CI green.
   to the runs-tree SHA-256 map before/after (799 files). Assertions SM-R1-A1..A10. Orchestrator: adopted, except the
   ruling's "the held push proceeds under the existing card": the new commits are outside card A's text, so a push
   card. Work order `docs/briefs/LINE07-SM-R1-WO.md` to opus-engineer on wp/SM-R1 (worktree sm-r1, from bc79c26e).
+- 2026-12-04 **SM-R1-WO judged PASS** (opus-engineer, ~112k tokens; wp/SM-R1 e160b448 §3.1, b8f179e6 §3.2, d7ac7205
+  §3.3, 14cad3b1 R-1083). Measured as ruled: A1 0 / 42 / 30 per guard; A2 33/33; A3 30 files, 66 entries (58/5/3);
+  A4 true/false/false/false; A6 303 (78/225) sha 6cdd663c...; A7 303/303; A8 370 sources, 23 named; A9 799 files
+  unchanged. Named files 118 passed; surface suites 2545 passed 28 skipped; F0 9/9; records and goldens unchanged vs
+  f9a5dfff. DECISION (engineer): t05b's list named `archived`, not `exempt` (name taken). Orchestrator spot-check in
+  the worktree: the five gate failures + new module + harness 52 passed. Merged into local main (ruling §7.2's log line
+  is this entry). Full gate on the new main head next, in a clean detached worktree.
