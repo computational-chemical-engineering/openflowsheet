@@ -1302,3 +1302,12 @@ Default: wait, no push. Merge card after CI green.
   parked F4-WO5c-3 question narrows to how the public route names water for the decanter case (X08-WO3).
 - wp/X08-F4C merged into wp/X08 cleanly; worktree x08-f4c removed; merged battery running
   (`~/.cache/line07/x08-merged2.log`).
+
+## 2026-12-04 Merged wp/X08 75dd6206: 5 seam failures; F5-W2a2 briefed
+
+- Battery on the merged tree (`~/.cache/line07/x08-merged2.log`): 3919 passed, 28 skipped, 1 xfailed (X08.A6), 5
+  failed; slice_e2e 8/8; F0 PASS; registry, records index, coverage matrix clean. Failures: 3 Q9 route tests reach
+  `methods/native.py:171` `NotImplementedError` (F5-W2a lifted the label refusal they asserted); E-F1-10 and E-F3-11:
+  `root_switch` (`phase/multiphase.py:538`) lacks a complete catalogue entry (F5-W2a ran no `tests/test_f1_*`).
+- Next: F5-W2a2 (`docs/briefs/LINE07-F5-W2a2.md`): the seam, the flash wiring into `flash()`/`MaterialModel`, Q9.
+  Then F5-W2a3: the canonical restart (orchestrator DECISION above) for X08.A6/Q4.A1, Q4.A7-A11, Q5.A10 (a) test.
