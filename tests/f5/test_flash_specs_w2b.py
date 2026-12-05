@@ -3,8 +3,8 @@
 
 All on X08's MG (`x08_methods.mg`) through `phase.multiphase.flash_face`; Ref is
 `benchmarks/x08/reference.json`. X08.A13's verifier half (Q1.A7: no `temperature_degenerate`,
-the verifier's independent PH split) is F5-W4's (DECISION F5-W2c-2): a strict xfail
-`not_yet_built(F5-W4)` here, beside its solver half.
+the verifier's independent PH split) is `verify.phase_check` at C > 1 (F5-W4a, DECISION
+F5-W2c-2), here beside its solver half.
 """
 
 from __future__ import annotations
@@ -149,7 +149,7 @@ def test_x08_a12_sweep_monotone() -> None:
 
 def test_x08_a13_near_pure_solver_half() -> None:
     """MG-NP (z_A = 1e-7, 1e5 Pa, ĥ = −61 175.03987097674 J/kg): T, β_V, x_A, y_A within 1e-8
-    relative of Ref (X08.A13's solver half; the Q1.A7 verifier half: F5-W4, DECISION F5-W2c-2)."""
+    relative of Ref (X08.A13's solver half; the Q1.A7 verifier half is the next test)."""
     z = (_f("MG_NEARPURE", "zA"), 1.0 - _f("MG_NEARPURE", "zA"))
     mass = sum(a * m for a, m in zip(z, xm.MG_M, strict=True))
     found = flash_face(
@@ -164,18 +164,12 @@ def test_x08_a13_near_pure_solver_half() -> None:
     _rel(_y(by_model["VAPOR"].n), _f("MG_NEARPURE", "yA"))
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "not_yet_built(F5-W4): the verifier's independent split at C > 1 is phase_check at C > 1 "
-        "(X08 §12 row 5); today a C = 2 point's six rows are `unsupported` (DECISION F5-W2c-2)"
-    ),
-)
 def test_x08_a13_near_pure_verifier_half() -> None:
     """X08.A13's verifier half (Q1.A7 on MG-NP): the verifier's rows on the solver's answer report
     no `temperature_degenerate`, and its independent PH split (equilibrium, spec, stability)
     passes on the solver's split, with no substitution. MG is a face, not a composition: the
-    verifier sees it through the provider shape `phase_check` reads (components, description)."""
+    verifier sees it through the provider shape `phase_check` reads (components, description,
+    `face`), the state through each slot's component amounts (`PhasePoint.compositions`)."""
     from types import SimpleNamespace
 
     from openflowsheet.compiled import EvaluationContext
@@ -188,6 +182,7 @@ def test_x08_a13_near_pure_verifier_half() -> None:
     flow = _f("MG_NEARPURE", "h_mass") * mass
     found = flash_face(face, z, "PH", _f("MG_NEARPURE", "P"), flow, xm.MG_M, t_box=MG_BOX)
     method = SimpleNamespace(
+        face=xm.mg(),  # a fresh face (Q5.A3)
         describe=lambda: SimpleNamespace(components=face.components, data_sha256=""),
         describe_method=lambda: SimpleNamespace(
             fluid_model=face.fluid_model,
@@ -205,6 +200,7 @@ def test_x08_a13_near_pure_verifier_half() -> None:
         tuple((label, sum(slot.n)) for label, slot in zip(labels, found.slots, strict=True)),
         ("h", flow),
         1e-5 + 1e-8 * abs(flow),
+        compositions=tuple(slot.n for slot in found.slots),
     )
     entry = PointPhaseReport(
         "mg-np",
@@ -216,3 +212,9 @@ def test_x08_a13_near_pure_verifier_half() -> None:
     checks = phase_check(method, point, entry, EvaluationContext("mg", ""))  # type: ignore[arg-type]
     assert not [c.id for c in checks if "temperature_degenerate" in (c.reason or "")]
     assert [c.result for c in checks] == ["pass"] * 6, [(c.id, c.result, c.reason) for c in checks]
+    rows = {c.id.rsplit(".", 1)[1]: c for c in checks}
+    print(
+        f"\nX08.A13 verifier half: equilibrium {rows['equilibrium'].value!r}, spec "
+        f"{rows['spec'].value!r} W (tol {rows['spec'].tolerance!r}), stability tm* "
+        f"{rows['stability'].value!r}"
+    )
