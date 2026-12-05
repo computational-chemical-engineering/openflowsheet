@@ -108,10 +108,12 @@ def test_c2_a_swap_row_that_cannot_hold_closes_zero_flow_conflict() -> None:
 
 
 def test_c2_a_closure_difference_opens_the_adjacent_signature_both_ways() -> None:
-    """ADR 0064 D3: the coordinate is recomputed at the converged state. Opened `present` (both
-    inlets at +0.0 at the start) with A pinned at 1 mol/s: the first attempt converges on the
-    label, the closure finds the port flowing and restarts `absent`. Opened `absent` (A at
-    1 mol/s at the start) with both pinned at +0.0: the reverse."""
+    """ADR 0064 D3: the coordinate agrees per trial (the screen, F6-W4b2 task 5) and at the
+    converged state. Opened `present` (both inlets at +0.0 at the start) with A pinned at 1 mol/s:
+    the first trial finds the port flowing, the screen rejects it and the wall restarts `absent`.
+    Opened `absent` (A at 1 mol/s at the start) with both pinned at +0.0: the reverse. Before the
+    screen the closure made the same restarts (`kernel_disagrees`); with it the trial does
+    (DECISION F6-W4b2-7)."""
     for start_n, pinned_n, order in (
         (0.0, 1.0, ("present", "absent")),
         (1.0, 0.0, ("absent", "present")),
@@ -128,6 +130,8 @@ def test_c2_a_closure_difference_opens_the_adjacent_signature_both_ways() -> Non
             for attempt in result.attempts
         )
         assert seen == order
-        assert result.attempts[0].cause.startswith("kernel_disagrees(M1:inlet_dormant, ")
+        assert result.attempts[0].cause.startswith("phase_wall(")
+        assert "zero_flow_form:M1:inlet_dormant:" in result.attempts[0].cause
+        assert result.flags["zero_flow_form"] >= 1
         x = dict(zip(problem.variable_ids, result.x, strict=True))
         assert _bits(x[s["h"]]) == _bits(2.9e6)

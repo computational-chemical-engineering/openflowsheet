@@ -95,6 +95,7 @@ from openflowsheet.units_v2.compile import (
     compile_units,
     material_spec,
 )
+from openflowsheet.units_v2.routing import Assignment, Routed
 from openflowsheet.units_v2.types import (
     BoundConnection,
     SpecificationRow,
@@ -349,6 +350,9 @@ class V2Problem:
         topology: _Topology,
         policy: SolvePolicy,
     ) -> None:
+        routed = [d.instance for d in compiled.declarations if d.routing]
+        if routed:  # DECISION F6-W4b2-1 (b): no per-component phase amount to route yet
+            raise V2RunRefusedError([_unavailable(f"phase_routing:{routed[0]}", "F6-WO5")])
         self.compiled = compiled
         self.model = model
         self.topology = topology
@@ -444,6 +448,17 @@ class V2Problem:
             **{r: _tolerance(self.policy, k) for r, k in added.items()},
         }
         self.scaling = Scaling(column=scaling.column, row=self.row_nominal)
+
+    def phase_routing(self, instance: str, x: npt.NDArray[np.float64]) -> Routed:
+        """Never called: a routing declaration is refused at construction (D9 is built on the
+        contract and test-only problems, DECISION F6-W4b2-1)."""
+        del x
+        raise V2RunRefusedError([_unavailable(f"phase_routing:{instance}", "F6-WO5")])
+
+    def open_routing(self, instance: str, assignment: Assignment) -> None:
+        """Never called (`phase_routing`)."""
+        del assignment
+        raise V2RunRefusedError([_unavailable(f"phase_routing:{instance}", "F6-WO5")])
 
     def swapped_rows(self, x: npt.NDArray[np.float64]) -> tuple[tuple[str, float, float], ...]:
         """ADR 0012 D4 (c): each opened label's tested swapped row `(row, value, tolerance)` at

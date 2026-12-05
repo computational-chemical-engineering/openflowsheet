@@ -106,13 +106,17 @@ class Assignment:
     #: Every phase in canonical order (the router's input order); the same at every assignment
     #: of one opening's phase set, so out of the comparison.
     order: tuple[str, ...] = field(default=(), compare=False)
+    #: The routing entry the ports are of (renders the value; `toward` reassigns with it).
+    routing: Routing | None = field(default=None, compare=False, repr=False)
 
     def port(self, name: str) -> tuple[str, ...]:
         return dict(self.ports)[name]
 
-    def render(self, routing: Routing) -> str:
+    def render(self) -> str:
+        vapor = None if self.routing is None else self.routing.vapor
+
         def shown(phase: str, port: str) -> str:
-            return f"{phase}*" if phase in self.vapour and port != routing.vapor else phase
+            return f"{phase}*" if phase in self.vapour and port != vapor else phase
 
         return ";".join(
             f"{port}={'+'.join(shown(p, port) for p in phases) or '-'}"
@@ -160,6 +164,7 @@ def assign(
         tuple(solid),
         tuple((port, tuple(found)) for port, found in ports.items()),
         tuple(order),
+        routing,
     )
 
 
@@ -206,7 +211,7 @@ def distance(a: Assignment, b: Assignment) -> int:
     return 2
 
 
-def toward(routing: Routing, frozen: Assignment, target: Assignment) -> Assignment:
+def toward(frozen: Assignment, target: Assignment) -> Assignment:
     """The adjacent assignment on the way from `frozen` to `target` (DECISION F6-W4b2-5): `target`
     when adjacent; else, when the groups differ, the first phase in canonical order whose group
     changed moves, a
@@ -215,6 +220,8 @@ def toward(routing: Routing, frozen: Assignment, target: Assignment) -> Assignme
     transposed."""
     if distance(frozen, target) <= 1:
         return target
+    routing = frozen.routing
+    assert routing is not None
     moved = set(frozen.vapour) ^ set(target.vapour)
     if moved:
         phase = next(p for p in frozen.order if p in moved)
@@ -228,12 +235,12 @@ def toward(routing: Routing, frozen: Assignment, target: Assignment) -> Assignme
             liquid = tuple(p for p in frozen.liquid if p != phase)
         return assign(routing, vapour, liquid, frozen.solid, frozen.order)
     rank = {p: k for k, p in enumerate(target.liquid)}
-    liquid = list(frozen.liquid)
-    for k in range(len(liquid) - 1):
-        if rank[liquid[k]] > rank[liquid[k + 1]]:
-            liquid[k], liquid[k + 1] = liquid[k + 1], liquid[k]
+    order = list(frozen.liquid)
+    for k in range(len(order) - 1):
+        if rank[order[k]] > rank[order[k + 1]]:
+            order[k], order[k + 1] = order[k + 1], order[k]
             break
-    return assign(routing, frozen.vapour, liquid, frozen.solid, frozen.order)
+    return assign(routing, frozen.vapour, order, frozen.solid, frozen.order)
 
 
 def port_amounts(

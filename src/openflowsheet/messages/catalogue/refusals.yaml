@@ -1337,6 +1337,12 @@ entries:
     complete: false
     title: Revision unreadable
     summary: 'Refused: revision unreadable.'
+  - code: routing_order_changed
+    family: refusal
+    kind: numerical
+    complete: false
+    title: Routing order changed
+    summary: 'Refused: routing order changed.'
   - code: schema_invalid
     family: refusal
     kind: input

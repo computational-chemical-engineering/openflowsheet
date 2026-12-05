@@ -173,12 +173,12 @@ def test_the_inversion_is_one_transposition_and_the_rendering_is_injective() -> 
     water = Phase("FLUID.2", "FLUID", "liquid_like", 14.0, 847.0)
     before = route(T3, [oil, water]).assignment
     after = route(T3, [oil, Phase("FLUID.2", "FLUID", "liquid_like", 14.0, 810.0)]).assignment
-    assert before.render(T3) == "vapor=-;light=FLUID;heavy=FLUID.2"
-    assert after.render(T3) == "vapor=-;light=FLUID.2;heavy=FLUID"
+    assert before.render() == "vapor=-;light=FLUID;heavy=FLUID.2"
+    assert after.render() == "vapor=-;light=FLUID.2;heavy=FLUID"
     assert distance(before, after) == 1
-    assert toward(T3, before, after) == after
+    assert toward(before, after) == after
     # D: a vapour-group member in a liquid port is marked, so groups stay readable
-    assert route(D, _phases("abc", FLUID)).assignment.render(D) == (
+    assert route(D, _phases("abc", FLUID)).assignment.render() == (
         "light=FLUID.3*+FLUID.2;heavy=FLUID"
     )
 
@@ -192,7 +192,7 @@ def test_toward_takes_one_step_of_a_reversed_three_liquid_order() -> None:
     frozen = route(unit, p).assignment
     target = route(unit, [replace_rho(x, 4.0 - x.rho) for x in p]).assignment
     assert distance(frozen, target) == 2
-    one = toward(unit, frozen, target)
+    one = toward(frozen, target)
     assert distance(frozen, one) == 1
     assert one.liquid == ("FLUID.2", "FLUID", "FLUID.3")
     # a phase moved between the groups: one step

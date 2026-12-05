@@ -3459,6 +3459,16 @@ The grant to revoke holds a right this credential does not hold.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#revoke_exceeds_caller
 ```
 
+<a id="routing_order_changed"></a>
+
+## `routing_order_changed`: Routing order changed
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: routing order changed.
+
 <a id="schema_invalid"></a>
 
 ## `schema_invalid`: Schema invalid

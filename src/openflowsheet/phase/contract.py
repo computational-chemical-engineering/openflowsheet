@@ -100,8 +100,10 @@ from openflowsheet.orchestrator.phase_contract import (
 )
 from openflowsheet.phase.types import StabilityReport
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.units_v2.routing import Assignment, Routed, distance, toward
 
 __all__ = [
+    "PHASE_ROUTING",
     "PHASE_SET",
     "ZERO_FLOW_FORM",
     "AttemptRecord",
@@ -119,6 +121,8 @@ __all__ = [
 #: ADR 0064 D3's coordinate (F5-S2a's descriptor) and D-S4's (F6-S1's descriptor).
 PHASE_SET: Final = "phase_set"
 ZERO_FLOW_FORM: Final = "zero_flow_form"
+#: ADR 0065 D9's coordinate (F6-W4b2): per routing unit instance, its `routing.Assignment`.
+PHASE_ROUTING: Final = "phase_routing"
 #: ADR 0065 D7: `zero_flow_form`'s values.
 ZERO_FLOW_VALUES: Final = ("absent", "present")
 #: The identity the six opening checks compare (ADR 0005 D6): one compiled problem per solve, so
@@ -139,15 +143,18 @@ class ContractRefusedError(Exception):
 @dataclass(frozen=True, slots=True)
 class Slot:
     """One coordinate of an attempt signature: the coordinate id, the point or instance, and the
-    value (a phase set for `phase_set`, `absent`/`present` for `zero_flow_form`)."""
+    value (a phase set for `phase_set`, `absent`/`present` for `zero_flow_form`, an
+    `Assignment` for `phase_routing`)."""
 
     coordinate: str
     subject: str
-    value: PhaseSet | str
+    value: PhaseSet | str | Assignment
 
     def entry(self) -> Entry:
         if self.coordinate == PHASE_SET:
             return (self.coordinate, self.subject, render_phase_set(cast(PhaseSet, self.value)))
+        if self.coordinate == PHASE_ROUTING:
+            return (self.coordinate, self.subject, cast(Assignment, self.value).render())
         return (self.coordinate, self.subject, cast(str, self.value))
 
 
@@ -177,6 +184,8 @@ def _step(a: Slot, b: Slot) -> int:
             key = (phase.family, phase.qualifier)
             chains[key] = chains.get(key, 0) - 1
         return sum(abs(count) for count in chains.values())
+    if a.coordinate == PHASE_ROUTING:
+        return distance(cast(Assignment, a.value), cast(Assignment, b.value))
     return 0 if a.value == b.value else 1
 
 
@@ -232,6 +241,17 @@ class CompiledProblem(Protocol):
         """ADR 0065 D7: apply the swap of the forms `present` (`<instance>:<form>`) from now on;
         `row_ids`, `scaling`, `row_tolerance` and `pattern` follow. Called only when the present
         set changes, so a problem whose forms are never `present` need not implement it."""
+        ...
+
+    def phase_routing(self, instance: str, x: npt.NDArray[np.float64]) -> Routed:
+        """ADR 0065 D9: Q4.R13's routing of `instance`'s routed point at `x` (`routing.route` on
+        the point's phases there: the flash's answer at `x`, in its canonical order). Called
+        only when `coordinates` hold `phase_routing`."""
+        ...
+
+    def open_routing(self, instance: str, assignment: Assignment) -> None:
+        """ADR 0065 D9: route `instance`'s point by `assignment` from now on (the routed ports'
+        rows read the assigned phases); fixed for the attempt."""
         ...
 
     def swapped_rows(self, x: npt.NDArray[np.float64]) -> Sequence[tuple[str, float, float]]:
@@ -295,6 +315,9 @@ class ContractResult:
     #: How many screened point evaluations were flagged, by cause (`refused`: the method refused
     #: the frozen set; `indicator`: some ι < 0; `amount`: a negative phase amount at π = 2).
     flags: Mapping[str, int] = field(default_factory=dict)
+    #: ADR 0007 D2.4's `near_threshold` on each routing (D9, Q4.R13), by unit instance: the
+    #: router's flags at the last converged state, else at the last opening.
+    near_threshold: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     @property
     def converged(self) -> bool:
@@ -335,8 +358,11 @@ class _Run:
         #: `zero_flow_conflict` row with its value, if any.
         self.forms: frozenset[str] = frozenset()
         self.conflict: tuple[str, float] | None = None
-        #: Flagged screens by cause (`refused`, `indicator`, `amount`), over the whole solve.
+        #: Flagged screens by cause (`refused`, `indicator`, `amount`, `zero_flow_form`), over
+        #: the whole solve.
         self.flags: dict[str, int] = {}
+        #: Each routing's `near_threshold` flags (`ContractResult.near_threshold`).
+        self.near_threshold: dict[str, tuple[str, ...]] = {}
 
     def remember(self, signature: Signature) -> AttemptSignature:
         core = core_signature(signature)
@@ -354,6 +380,12 @@ class _Run:
         reported = list(self.frozen)
         refused: str | None = None
         for index, slot in enumerate(self.frozen):
+            if slot.coordinate == ZERO_FLOW_FORM:  # ADR 0064 D3: dormancy agrees per trial
+                form = self.problem.zero_flow_form(slot.subject, x)
+                if form != slot.value:
+                    self.flags[ZERO_FLOW_FORM] = self.flags.get(ZERO_FLOW_FORM, 0) + 1
+                    reported[index] = replace(slot, value=form)
+                continue
             if slot.coordinate != PHASE_SET:
                 continue
             inputs = self.problem.point_inputs(slot.subject, x)
@@ -427,6 +459,9 @@ class _Run:
                 inadmissible = slot.subject
         self.closure = tuple(reports)
         if inadmissible is None:
+            moved = self._routing_closure(result.x)
+            if moved is not None:
+                return moved
             self._swapped_row_test(result.x)
             return None
         signature, _ = self.kernel_signature(result.x)
@@ -458,6 +493,28 @@ class _Run:
             source="closure_projection",
             cause=f"kernel_disagrees({first.subject}, {first.value})",
         )
+
+    def _routing_closure(self, x: npt.NDArray[np.float64]) -> Conversion | None:
+        """ADR 0065 D9's closure at an admissible `x`: the groups and the liquid order recomputed;
+        the first routing that differs restarts in the adjacent assignment (`routing.toward`),
+        cause `routing_order_changed(<unit>)`, every other coordinate as frozen."""
+        for index, slot in enumerate(self.frozen):
+            if slot.coordinate != PHASE_ROUTING:
+                continue
+            routed = self.problem.phase_routing(slot.subject, x)
+            self.near_threshold[slot.subject] = routed.near_threshold
+            frozen = cast(Assignment, slot.value)
+            if routed.assignment == frozen:
+                continue
+            signature = list(self.frozen)
+            signature[index] = replace(slot, value=toward(frozen, routed.assignment))
+            return Conversion(
+                signature=self.remember(tuple(signature)),
+                opening=x,
+                source="closure_projection",
+                cause=f"routing_order_changed({slot.subject})",
+            )
+        return None
 
     def _swapped_row_test(self, x: npt.NDArray[np.float64]) -> None:
         """ADR 0012 D4 (c) at an admissible converged state: the first tested swapped row
@@ -580,9 +637,31 @@ def _open(run: _Run, x: npt.NDArray[np.float64]) -> Signature:
         elif coordinate == PHASE_SET:
             found = run.model.open(subject, problem.point_inputs(subject, x))
             slots.append(Slot(coordinate, subject, found.signature))
+        elif coordinate == PHASE_ROUTING:
+            slots.append(Slot(coordinate, subject, ""))  # routed below, its point opened
         else:
             raise ValueError(f"no discrete coordinate {coordinate!r} in F5")
-    _open_forms(run, tuple(slots))
+    signature = _open_routing(run, tuple(slots), x, None)
+    _open_forms(run, signature)
+    return signature
+
+
+def _open_routing(
+    run: _Run, signature: Signature, x: npt.NDArray[np.float64], frozen: Signature | None
+) -> Signature:
+    """ADR 0065 D9 at an opening: a routing restart (its value differs from `frozen`'s) opens
+    the conversion's assignment; every other opening routes at `x` (Q4.R13, the characters fixed
+    with it). The problem is told each routing's assignment."""
+    slots = list(signature)
+    for index, slot in enumerate(signature):
+        if slot.coordinate != PHASE_ROUTING:
+            continue
+        old = None if frozen is None else frozen[index]
+        if old is None or slot.value == old.value:
+            routed = run.problem.phase_routing(slot.subject, x)
+            run.near_threshold[slot.subject] = routed.near_threshold
+            slots[index] = replace(slot, value=routed.assignment)
+        run.problem.open_routing(slot.subject, cast(Assignment, slots[index].value))
     return tuple(slots)
 
 
@@ -599,14 +678,17 @@ def _open_forms(run: _Run, signature: Signature) -> None:
         run.forms = present
 
 
-def _reopen(run: _Run, signature: Signature, x: npt.NDArray[np.float64]) -> None:
-    """A restart's opening: the points whose set changed, at the restart state."""
+def _reopen(run: _Run, signature: Signature, x: npt.NDArray[np.float64]) -> Signature:
+    """A restart's opening: the points whose set changed, at the restart state; then each
+    routing (`_open_routing`). Returns the signature the attempt freezes."""
     for slot, old in zip(signature, run.frozen, strict=True):
         if slot.coordinate == PHASE_SET and slot.value != old.value:
             found = run.model.open(slot.subject, run.problem.point_inputs(slot.subject, x))
             if found.signature != slot.value:  # opening_check asked the same flash
                 raise AssertionError(f"{slot.subject}: the restart flash moved")
+    signature = _open_routing(run, signature, x, run.frozen)
     _open_forms(run, signature)
+    return signature
 
 
 def solve(
@@ -698,13 +780,13 @@ def solve(
                 decision.message,
                 counters,
                 dict(run.flags),
+                dict(run.near_threshold),
             )
         conversion = decision.conversion
         assert conversion is not None
         target = run.signatures[conversion.signature]
         x = np.array(conversion.opening, dtype=np.float64)
-        _reopen(run, target, x)
-        run.frozen = target
+        run.frozen = _reopen(run, target, x)
         source = conversion.source
         chosen = conversion.trial
         trial = None if chosen is None else (chosen.iteration, chosen.halving, chosen.alpha)
