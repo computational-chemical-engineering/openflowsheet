@@ -1412,3 +1412,27 @@ Default: wait, no push. Merge card after CI green.
   split exists only as F5-W4's C > 1 `phase_check`). F5-W2c2: `implicit_rows` for TV, PBETA, TBETA and confined slots,
   per-slot output names, F5-W2b-F1. Alternative: one work order. Reason: W2 agents ran 146-265k against 150k caps.
   Reversible by: merging the two briefs. Brief `docs/briefs/LINE07-F5-W2c.md`.
+
+## 2026-12-05: F5-W2c judged PASS (wp/X08 7e5b4f8c, not pushed)
+
+- F5-W2c (opus-engineer, 173k tokens, over the 150k cap; brief 84425f41): 1c3baeed `phase_check` at FLUID (C = 1
+  `single`; DECISION F5-W2c-1: `PointEvaluation.roots` new field (default `()`) filled in `material/model.py`
+  `_evaluate_face`, passed by `v2_certificate` to `PhasePoint.roots`; the verifier calls the method's face once at
+  (T, P), each active slot on its held root, every other root a stability trial unless within 1e-6 in ln v; least-Gibbs
+  choice rejected as passing by construction); 3a1d1113 X08.A13 verifier half moved to F5-W4 (DECISION F5-W2c-2: the
+  native certificate never reaches `split_checks`/`table_kit`; MG is a face with no composition; `phase_check` at C = 2
+  is F5-W4's; strict xfail `not_yet_built(F5-W4)`); c5ee0aee gates.
+  C1 PASS: Q9 route VERIFIED, 0 unsupported (turbine#in spec -5.8e-10 W at tol 1.97e-2; turbine#isen equilibrium
+  -3.3e-15, spec 4.0e-13 W/K at 5.4e-5, stability tm* 3.098); mutations in `tests/f5/test_phase_check_fluid.py` fail
+  stability (tm* -0.177) and spec. C2 met by the recorded move. C3 PASS: `phase/` diff empty (orchestrator checked);
+  `compiler_sha256` 8a7dffd7 -> 6b099b1f. C4: 3968 passed, 28 skipped, 2 xfailed (strict), 0 failed; slice 8/8; F0
+  PASS; registry/records/matrix clean; GATE ruff=1 format=1 from `docs/derivations/scripts/x08_reference.py`, failing
+  since c15a5a25 (specifier, before W2b; W2b's own report called ruff clean). Not this WO's miss.
+- Orchestrator spot-check: `tests/f4/test_q9_route.py tests/f5/test_phase_check_fluid.py` 10 passed.
+- F5-W2c-F1 closed by the orchestrator, 7e5b4f8c: x08_reference.py formatted, six long lines split (string values
+  unchanged by implicit concatenation), per-file waiver N802/N803/N806/N818/E741 in pyproject (the derivation's physical
+  symbols, as SYN-001). `x08_reference.py --check` PASS 51 claims, JSON byte-identical; `ruff check .` and
+  `ruff format --check .` clean. DECISION: waive, not rename (renaming ~200 symbols in a reference generator buys
+  nothing). Reversible by reverting 7e5b4f8c.
+- For the reviewer: the new `PointEvaluation.roots` field (material/model.py) and the verifier's use of the face
+  protocol. For F5-W4: Q1.A7 on MG-NP needs a composed MG method or a `phase_check` that reads a face directly.
