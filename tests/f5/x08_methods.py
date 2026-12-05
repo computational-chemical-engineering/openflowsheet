@@ -22,6 +22,11 @@ take MG's ideal-gas datum, not `SYN-001-ref-v1`: only ln φ is read (Q5.A1).
 k has ln φ_k^S = ln x_k,sat = −(Δh_fus/R)(1/T − 1/T_m), so tm_S = ln x_k,sat − ln x_k. Its h, s,
 v and ρ are not registered (Q8.A5 and Q5.A2 read ln φ only) and are NaN.
 
+**Ice-water** (Q8.A3; F5-W2d, DECISION F5-W2d-3; the ruling registers no constants): SL's form at
+one component W, LIQUID and `SOLID(W)`, T_m = 273.15 K, Δh_fus = 6010 J/mol, M = 0.018015 kg/mol;
+h_L = c_p (T − T°), c_p = 75.3 J/(mol K), and h_ice = h_L − Δh_fus at every T (Δc_p = 0, the
+same model as ln φ_ice = −(Δh_fus/R)(1/T − 1/T_m)). s, v and ρ are not registered (NaN).
+
 **Q4.A10** (F5-W2a5; Q4.R8): `single`, the ideal gas as the fluid model `FLUID` (ln φ = 0,
 v = RT/P, Π = 1: vapour-like) and a confined pure-water liquid `FLUID(water)` with support
 {water}: f_w = P_sat(T), ln P_sat = ln 101 325 − (40 650/R)(1/T − 1/373.15), R = 8.314 462 618
@@ -34,6 +39,7 @@ declares the water model's support (`unconfined=True`: {water, N2}, Q4.A10's mut
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Final, Literal
 
 import numpy as np
@@ -259,6 +265,34 @@ class PureSolidMethod:
         )
 
 
+#: Q8.A3's synthetic fusion model (DECISION F5-W2d-3; the ruling registers no constants).
+IW_COMPONENTS: Final = ("W",)
+IW_M: Final = (0.018015,)
+IW_DH_FUS: Final = 6010.0
+IW_TM: Final = 273.15
+IW_CP: Final = 75.3
+
+
+class IceWaterMethod(PureSolidMethod):
+    """Q8.A3's ice-water face (module docstring): SL's form at one component W, with enthalpies
+    h_L = c_p (T − T°) and h_ice = h_L − Δh_fus at every T (Δc_p = 0, so −RT² ∂(ln φ_ice)/∂T =
+    h_ice − h_L: the enthalpy and the fugacity are one model). Entropy, v and ρ stay NaN."""
+
+    def __init__(self) -> None:
+        super().__init__(IW_COMPONENTS, "W", IW_DH_FUS, IW_TM)
+
+    def evaluate(
+        self, phase: str, temperature: Array, pressure: Array, n: Array
+    ) -> PhaseModelValues:
+        values = super().evaluate(phase, temperature, pressure, n)
+        t = np.asarray(temperature, dtype=float)
+        points, comps = np.asarray(n).shape
+        h = IW_CP * (t - T_STD) - (IW_DH_FUS if phase == self._solid else 0.0)
+        zero = np.zeros(points)
+        enthalpy = _field(h, np.full(points, IW_CP), zero, np.zeros((points, comps)))
+        return replace(values, h=enthalpy)
+
+
 #: Q4.A10's constants (foundation rulings Q4.A10; R as the ruling states it).
 CW_COMPONENTS: Final = ("water", "N2")
 CW_M: Final = (0.018015, 0.0280134)
@@ -358,6 +392,11 @@ def syn001() -> ActivityMethod:
         SYN_COMPONENTS, (0.1, 0.1, 0.1), SYN_CP, SYN_L, SYN_TB, SYN_VL, 0.0, 1e5,
         declares="composition_free_k",
     )  # fmt: skip
+
+
+def ice_water() -> IceWaterMethod:
+    """Q8.A3's synthetic ice-water face (DECISION F5-W2d-3)."""
+    return IceWaterMethod()
 
 
 def sl(

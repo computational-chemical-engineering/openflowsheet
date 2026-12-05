@@ -970,3 +970,12 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   `pass`/`exact`; n_SW = 3.0: LIQUID, tm_S 0.24084336071297519 (2.9e-15 to +0.24084336071297587); `implicit_rows` with
   the solid slot against Richardson central differences of `flash_face` in n_SW, n_S, T, P (step 1e-6 relative): max
   relative error 1.07e-10, one vanishing entry (dP), the solid's SW row +0.0 bitwise.
+- **F5-W2d-3 (DECISION, Q8.A3's synthetic fusion model).** Q8.A3 registers no constants (X08 §6 "no number added
+  here"). `x08_methods.ice_water()`: SL's `PureSolidMethod` at one component W with T_m = 273.15 K, Δh_fus =
+  6010 J/mol, M = 0.018015 kg/mol, h_L = c_p (T − 298.15 K) with c_p = 75.3 J/(mol K), h_ice = h_L − Δh_fus at every
+  T (Δc_p = 0, so h and ln φ_ice = −(Δh_fus/R)(1/T − 1/T_m) are one model: −RT² ∂ ln φ_ice/∂T = −Δh_fus); s, v, ρ
+  NaN (PH reads h only). Alternative: an ice c_p of its own (Δc_p ≠ 0), which changes nothing at T_m. Reversible by:
+  reverting the commit. Evidence (`test_pure_solid.py::test_q8_a3_ice_water`, n = 1 mol, 1e5 Pa, PH at H =
+  h_L(T_m) − f Δh_fus): the bisection collapses onto [273.14999999996985, 273.1500000001233] K, the union
+  {LIQUID, SOLID(W)} is started by `_lever` and solved with T free; f = 0.25: |T − T_m| = 0.0 K, |f̂ − f| = 1.4e-16;
+  f = 0.75: |T − T_m| = 0.0 K, |f̂ − f| = 1.1e-16 (bounds 1e-9 K, 1e-10). No code change was needed beyond F5-W2d-2.

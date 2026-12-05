@@ -1,4 +1,4 @@
-"""F5-W2d: the pure-solid chain `SOLID(<k>)` (ADR 0064 D1, D2; Q8.R1; registration X08 §2,
+"""F5-W2d: the pure-solid chain `SOLID(<k>)` (ADR 0064 D1, D2; Q8.R1, Q8.A3; registration X08 §2,
 §3 SL).
 
 A pure solid is a phase model of the family `SOLID` holding one component k (`labels.pure_solid`):
@@ -11,6 +11,10 @@ here are the registered numbers:
   SOLID(S)}, the solid amount and x_S within 1e-8 relative of the reference; at n_SW = 3.0 one
   liquid, tm_S within 1e-8 relative of `tm_S_at_to`; `implicit_rows` with the solid slot against
   Richardson central differences of `flash_face` in z, T and P (`test_implicit_rows_w2c2.py`).
+- Q8.A3 on the synthetic ice-water face (`x08_methods.ice_water`, DECISION F5-W2d-3): PH at fixed
+  P with ĥ = ĥ_L(T_m) − f Δĥ_fus, f ∈ {0.25, 0.75}: T = T_m within 1e-9 K and the ice mass
+  fraction f within 1e-10 (C = 1, π = 2: the bracket collapses onto T_m and `_lever` starts the
+  union's solve).
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ from types import SimpleNamespace
 from typing import Final
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -123,3 +128,23 @@ def test_sl_rows_against_central_differences() -> None:
     print(f"\nSL rows (n_SW = 1.5): max relative error {worst:.2e}, step 1e-6 relative, "
           f"{vanishing} vanishing")  # fmt: skip
     assert worst <= DERIVATIVE_TOL
+
+
+# -- Q8.A3: ice-water lever rule -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("fraction", [0.25, 0.75])
+def test_q8_a3_ice_water(fraction: float) -> None:
+    face = xm.ice_water()
+    h_liquid = xm.IW_CP * (xm.IW_TM - xm.T_STD)  # ĥ_L(T_m) M, J/mol
+    n = 1.0
+    target = n * (h_liquid - fraction * xm.IW_DH_FUS)
+    found = flash_face(face, (n,), "PH", 1e5, target, xm.IW_M)
+    assert render_phase_set(found.signature) == "LIQUID+SOLID(W)"
+    (ice,) = [s for s in found.slots if s.model == "SOLID(W)"]
+    mass = sum(s.n[0] for s in found.slots) * xm.IW_M[0]
+    f_hat = ice.n[0] * xm.IW_M[0] / mass
+    print(f"\nQ8.A3 f = {fraction}: |T - T_m| = {abs(found.temperature - xm.IW_TM):.1e} K, "
+          f"|f^ - f| = {abs(f_hat - fraction):.1e}")  # fmt: skip
+    assert abs(found.temperature - xm.IW_TM) <= 1e-9
+    assert abs(f_hat - fraction) <= 1e-10
