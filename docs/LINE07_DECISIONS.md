@@ -1352,3 +1352,20 @@ Default: wait, no push. Merge card after CI green.
 - DECISION: Q4.A10 (confined `FLUID(water)` on an ideal-gas `single` method) -> its own work order F5-W2a5, since it
   needs a confined phase model and W2 agents overran 150k. Alternative: fold it into W2a4. Reversible by: brief W2a5
   and W2a4 together. Still in W2's gate (E-F5-3).
+
+## 2026-12-05 F5-W2a4 judged PASS; F5-W2a5 brief
+
+- F5-W2a4 (opus-engineer, 217k tokens against a 150k cap: a cap miss, recorded) on wp/X08 f4671b4c..f247c45d, no
+  `src/` change. B1 PASS: Q4.A8 (bitwise masses at β = 0.5 in the method's T box, F5-W2a4-2), Q4.A9 (path 1: 31 steps,
+  character change at k = 18; path 2: counts 1,1,1,1,2,2,2,1,1; split double restarts non-adjacently), Q4.A11 (21
+  records, 0 problems; slice v2 bundles clean), Q4.A7 = E-F5-1's test; Q5.A10 (a) service and `flash_face` halves pass
+  (tm* error 4.4e-15), the attempt half is a strict xfail with finding F5-W2a4-1. B2 PASS (3946 passed, 28 skipped,
+  1 xfailed, 0 failed; slice 8/8; F0 PASS). B3 PASS (`git diff aa86aa48 -- src/` empty). Orchestrator spot-check:
+  `test_fluid_roots`, `test_family_scan`, `test_fluid_labels` rerun, 11 passed, 1 xfailed (strict).
+- F5-W2a4-1 (design lane): the closure's settle (F5-W2a3 R2) re-flashes cold and lands on the vapour-like root under
+  the unchanged rendering {FLUID}; no attempt fails and no `root_switch` is recorded, against Q4.R6 / Q5.A10 (a). With
+  settle off the loop cycles (no route for a root switch at an unchanged rendering). DECISION: parked for the W2
+  ruling batch (reviewer pass or one architect question at the W2 break), strict xfail stays. Alternative: an
+  architect ruling now. Reason: the converged state is the lower-Gibbs root either way; only the recorded trail and
+  the attempt count differ, and nothing downstream in W2 depends on it.
+- Brief `docs/briefs/LINE07-F5-W2a5.md` (Q4.A10, the confined `FLUID(water)` slot chain), opus-engineer.

@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Agent running: opus-engineer on F5-W2a4 (worktree x08), launched 2026-12-05.
+- Agent running: opus-engineer on F5-W2a5 (worktree x08), launched 2026-12-05.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -64,14 +64,14 @@ with F8), one per package at its widening end.
    gone): registry/records/coverage `--check`, ruff, pytest on tests/f4 f5 f6, test_f1_*, test_f3_*, test_f8_*,
    test_t07_*, test_t08_w2_*, test_m07a_surface_chain.py, slice_e2e, F0; PATH main .venv, PYTHONPATH=src, cwd the
    worktree, through `.claude/skills/line07/run.sh`.
-   **RUNNING (2026-12-05): `opus-engineer` on `docs/briefs/LINE07-F5-W2a4.md`** (Q5.A10 (a), Q4.A8, A9, A11, A7;
-   brief 9bd9ad3d). On its report: judge B1-B3, run the orchestrator battery, log. Next: brief F5-W2a5 (Q4.A10,
-   confined `FLUID(water)`; split off, LINE07_DECISIONS 2026-12-05). Then F5-W2b (TV, PBETA, TBETA, π = C + 1 PH, sweep, near-pure, Q8; X08.A10-A15;
+   F5-W2a4 judged PASS (wp/X08 f247c45d; Q4.A7-A9, A11; Q5.A10 (a) attempt half = strict xfail, finding
+   F5-W2a4-1 parked for the W2 ruling batch). **RUNNING: `opus-engineer` on `docs/briefs/LINE07-F5-W2a5.md`** (Q4.A10,
+   confined `FLUID(water)`). On its report: judge C1-C3, spot-check, log; then brief F5-W2b. Then F5-W2b (TV, PBETA, TBETA, π = C + 1 PH, sweep, near-pure, Q8; X08.A10-A15;
    `phase_check` at FLUID so the Q9 native verdict leaves UNVERIFIED; per-slot output names), F5-W4, F6-W4b,
    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out, then the reviewer pass.
    **Parked for the reviewer / design lane:** registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
    card); F4-WO5-5 (difference-record bound 1e-8 set after measuring); Q-F5-W1-1, F5-W1-7; F5-W2a-2, -3; F5-W2a2-6
-   (Q9.A4 record_sha256 reading); F5-W2a3 settle-DomainError choice; R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
+   (Q9.A4 record_sha256 reading); F5-W2a4-1 (root switch at an unchanged rendering); F5-W2a3 settle-DomainError choice; R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
    (narrowed by F5-W2a-6 to how the public route names water). W2 agents ran 146-265k tokens against 150k caps.
    Worktree `codex-review` kept (its two review files are not on main; asked the user). R10 1.0 contract draft on
    main 1d9f0484 waits for the user's review (Q1-Q8).
