@@ -782,3 +782,25 @@ Brief `docs/briefs/LINE07-F6-W4b1.md` (on main). Build lane, one engineer.
   `zero_flow_form_missing(M1, energy)` at both ports dormant with q pinned; the h-pinned set passes without a form
   (C5). `std.feed` and `std.turbine` (the `std.*` units that declare forms) are not cases: each reads a state point
   on its triggering port (F1).
+  Also `scripts/slice_e2e.py` S-8 `dormant turbine inlet`: the same new string (found by the battery's first run,
+  S-8 FAIL 7/8 on the old string; 8/8 after).
+
+Gates on wp/X08 (2026-12-05, at 803df2b7 plus the S-8 expectation; `~/.cache/line07/x08-w4b1.log`):
+- C1/C2 (`tests/f6/test_zero_flow_swap.py`, 6 tests; `tests/f6/test_compile.py` swap and identity): the dormant
+  probe mixer converges `present`; `M1.energy` out, `M1.h_label` in; outlet h bitwise 2.9e6 (its first inlet's),
+  the source probe's `+0.0`; declaration, spec ids, structure and `model_version` equal with and without the form
+  selected; C5 spec row `not_applicable(zero_flow)`; q = 1 kW closes `SPECIFICATION_CONFLICT`,
+  `zero_flow_conflict(M1.energy)`, one attempt; the closure difference restarts both ways (two attempts each).
+- C3: 6 pattern × set pairs judged, 4 infeasible, 0 failures; mutation: 1 failure, `zero_flow_form_missing(M1,
+  energy)`.
+- C4: `grep 'zero_flow_form:present\|present_refusals' src tests`: 3 hits, each a comment quoting the old expectation.
+- C5: `git diff 504df764 -- src/openflowsheet/verify/` empty; `test_no_read.py` and the fixed-opening compile tests
+  pass unchanged; `compiler_sha256` moved `dbf2f6ab…` -> `045418ae…` (expected: `units_v2/compile.py` changed); no
+  served digest moved (surface suites pass, none re-registered).
+- C6: 4596 passed, 28 skipped, 1 deselected, 3 xfailed (F5-W2a4-1, F5-W2d-F1, F5-W2d2-F2), 0 failed (tests/f4 f5 f6,
+  test_f1/f2/f3/f8_*, test_msg_coverage, surface suites); slice_e2e 8/8 (rerun after the S-8 edit); registry,
+  records, coverage_matrix `--check` clean; F0 PASS (M1 50/50 ... M9 42/42); ruff, ruff format clean; mypy: no
+  error in the touched src files (the 20 pre-existing errors in `material/`, `phase/flash.py` unchanged).
+
+**Stopped at:** W4b1 done. Open for the design lane: F1 (who builds C4), F2 (`specific_enthalpy` tolerance in
+`F6-compiled-v1`), F3 (the per-trial dormancy screen), and flagged defaults (ii) F6-W4b1-3, (iv) F6-W4b1-5.
