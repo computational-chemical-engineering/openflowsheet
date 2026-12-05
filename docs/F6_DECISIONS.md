@@ -888,3 +888,12 @@ Brief `docs/briefs/LINE07-F6-W4b2.md` (on main). Build lane, one engineer.
   `rho(FLUID.2|FLUID)`. MG-LL: LIQUID.2 (744.76) to light, LIQUID (1094.35) to heavy; the slot-ordinal mutation sends
   LIQUID to light and is caught. E-F6-10 (c) on a probe: pure W at PR-WSAT's T_sat -/+ 5 K routes the lone FLUID to
   `liquid`/`vapor`, the other port +0.0.
+- **F6-W4b2 gates (2026-12-05).** Battery (`~/.cache/line07/x08-w4b2.sh`, log `x08-w4b2.log`): 4639 passed, 28
+  skipped, 1 deselected, 3 xfailed (strict F5-W2a4-1, F5-W2d-F1, F5-W2d2-F2), **1 failed**:
+  `tests/test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today`, the message
+  catalogue digest 916efd85 -> c49e3974 moved by the `routing_order_changed` stub. Re-pinned in the two
+  `message_entry` fixtures as F6-S3 did (bcaf9323, I8); that file then 51 passed (rerun alone, not the whole battery).
+  slice_e2e PASS 8/8; F0 PASS (M1-M9 all); registry, records, matrix, msg_catalogue check clean; ruff and format
+  clean; `git diff e9c1395f -- src/openflowsheet/verify/` empty; `tests/test_t08_w2_*` pass (no served digest moved).
+  mypy: no error in the new or changed lines; `phase/flash.py`, `material/model.py` carry pre-existing errors (22
+  in the checked set, the same at e9c1395f). `compiler_sha256` not recomputed here (no compiler file changed).
