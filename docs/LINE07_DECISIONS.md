@@ -1742,3 +1742,24 @@ Default: wait, no push. Merge card after CI green.
   `docs/briefs/LINE07-F6-W4b3c.md`); its W3 rest (Q1.A9 (a), (c), C4's restart refusal, T_seed fallback F6-W4b3b-F2,
   E-F6-9 on std.*) as F6-W4b3d. Alternative: one WO for W1-W3. Reversible by: merging the briefs.
 - `opus-engineer` on wp/X08 at ef16d364. The contract edit is design-adjacent: the X08 package reviewer pass covers it.
+
+## 2026-12-05 F6-W4b3c judged: C1, C5 PASS; C2 floor and C3 MISS (parked); C4 part; battery pending
+
+- wp/X08 ef16d364..1de138c3 (7 commits, not pushed; about 150k context, 225k subagent tokens). Ruling W1 + W2 built
+  (`reopen`, R2, R3, step 4; DECISIONs F6-W4b3c-1 to -3). C1 met: label count 0 at screen, opening, reopen, residual,
+  closure on Q1.A9 (b). C2: S1 bitwise causal −2 435 326.640 292 369 8 J/kg, S2 bitwise `Turbine.reseed`
+  −2 435 349.093 982 983 J/kg, both at the warm start (not a restart). **C2 floor MISS** (finding F6-W4b3c-F1: the
+  ELEMENTAL-ref-v1 lock carries no formation enthalpy for water; LINE07-W4b3b-F3's premise fails). **C3 MISS**
+  (ESCALATION F6-W4b3c-Q1: warm start singular, rank 8 of 9, S2~h column empty because ṁ_S2 = −0.0 lags; no re-seed
+  fixes it). C4: DECISION 2 disabled count 2 (`turbine#isen`); label-kept mutation count 12, `LINEAR_SOLVE_FAILED`
+  (open item 4's miss, strict xfail). C5 met: every pre-existing tests/f5, f6 solve bitwise (attempts and x sha256);
+  nothing to register; verify/ diff empty. C6: battery started at 2a385e55 by the engineer (PID 3407859, log
+  `~/.cache/line07/x08-w4b3c.log`), not read by it; the orchestrator reads it. Known: `docs-site/messages/refusals.md`
+  drift (W4b3b's new code) fails `doc_pages --check`; the orchestrator regenerates it after the run.
+- DECISION LINE07-W4b3c-park: ESCALATION F6-W4b3c-Q1 (the lagging amount at a warm start from a dormant root) and
+  finding F6-W4b3c-F1 (Q1.A9 (b)'s floor) are parked for the X08 design-lane round, not a second architect call now
+  (global rule: one design call per problem, then the user). Their tests stay strict xfail. Risk: W5b `std.flash`
+  and X08-WO2 `std.decanter` reactivation (`phase_outlet`) may meet the same lag; W4b3d measures Q1.A9 (c) first.
+  Alternative: an architect ruling now. Reversible by: asking for it.
+- F6-W4b3d brief `docs/briefs/LINE07-F6-W4b3d.md` (Q1.A9 (a), restart refusal, T_seed fallback, E-F6-9 on std.*,
+  Q1.A9 (c) measured); launched after the W4b3c battery is read and the doc page regenerated.
