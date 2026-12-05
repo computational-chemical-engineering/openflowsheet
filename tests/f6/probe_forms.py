@@ -7,7 +7,8 @@ No probe here reads a state point (sheet C4's dormant points, built by F6-W4b3a,
 - `ProbeMixer`: one material port `inlet` holding two connections, one `outlet`, an owned duty
   `q`; rows `mole` (n_out - n_a - n_b), `energy` (M (n_out h_out - n_a h_a - n_b h_b) - q) and
   `pressure` (P_out - P_a). Form `inlet_dormant` (port trigger `inlet`): `energy` leaves for
-  `h_label` (`h_out - h_a`, label `first_inlet`).
+  `h_label` (`h_out - h_a`, label `first_inlet`). D8 kind `copy_inlet` from `inlet` (its first
+  connection, A: exact while B carries +0.0, as in every probe flowsheet here; F6-W4b3c).
 - `ProbeSource`: one material port `outlet`; rows `source_h` (M n (h - p[h_spec])) and
   `source_p` (P - p[p_spec]). Form `outlet_dormant` (port trigger `outlet`): `source_h` leaves
   for `h_label` (`h - 0.0`, label `zero`).
@@ -90,6 +91,8 @@ class ProbeMixer:
     model_id = "test.probe_mixer"
     version = "1.0.0"
     rows: Final = ("mole", "energy", "pressure")
+    #: ADR 0065 D8 (`units_v2.reactivation` reads it): DECISION F6-W4b3c-3.
+    reactivation: Final = {"outlet": {"kind": "copy_inlet", "inlet": "inlet"}}
 
     def __init__(self, form: bool = True) -> None:
         self.form = form
