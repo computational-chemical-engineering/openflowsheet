@@ -1555,3 +1555,22 @@ Default: wait, no push. Merge card after CI green.
   import, fixed in fe5006be. Orchestrator at fe5006be: `ruff check .` and `ruff format --check .` clean;
   tests/f5 test_phase_check_cgt1 + A13: 11 passed.
 - Next: F5-W4b brief (D5 indicators at C > 1, Q5.A8, Q5.A9 (a)-(d), E-F5-7), `phase/` only.
+
+## 2026-12-05 Codex review: files to main; rows 6 and 7 placed (the user: "see if the reviews are useful, if so take these into account")
+
+- Re-read review and triage (branch `review/codex-2026-11`, d042796f, 1161c2e4). Useful; already taken in: row 1
+  (slice, done), 3 (gate rule, CLAUDE.md), 10 (1.0 draft 1d9f0484, which also covers the review's three evidence layers
+  in C07/C09), 4 and 5 (backlog, registered order). Rows 6 and 7 were "as planned" with no concrete placement; placed now.
+- Both files copied to main unchanged (docs-only). Worktree `codex-review` removed; branch kept.
+- DECISION LINE07-CR-1: review R6 (triage row 7, diagnostic phase-boundary failures) becomes **X08-WO4** after
+  X08-WO3 and before the X08 reviewer pass. Acceptance (the review's success line): a replayable test that tells a
+  wrong regime, zero flow, an ambiguous phase or root, and a numerical failure apart across X08's boundary paths
+  (MG-VB, PR-LB) and a perturbation of each; each F5 refusal carries the decisive stability or admissibility value,
+  the phase signature, the attempted restart and the nearest valid result when one exists. The orchestrator writes the
+  brief from ADR 0064 D4/D5/D7 and the refusal catalogue; if a class needs a new semantic (a new code or a new field
+  meaning), that part goes to the reviewer pass as a design question. Alternative: hand it to the X08 reviewer as a
+  review item only. Reversible by: dropping the WO row.
+- DECISION LINE07-CR-2: review R3 (triage row 6, support envelope at the point of action) goes to **X01** in the Xs
+  step: its specifier pass takes "generate unit x method x phase and route guidance from the binder/admission
+  declarations; each refusal names the next edit; start with turbine, column, decanter; success = published guidance
+  agrees with the admission tests" as an input. Alternative: an F6 tail WO. Reversible by: moving the line.

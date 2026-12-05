@@ -84,12 +84,13 @@ with F8), one per package at its widening end.
    **F5-W4b RUNNING (opus-engineer, launched 2026-12-05) on wp/X08 from fe5006be; brief `docs/briefs/LINE07-F5-W4b.md`.**
    When it reports: judge C1-C6, `git status` in x08, ListAgents, log in LINE07_DECISIONS, state, reset.
    After W4b: F6-W4b,
-   F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out, then the reviewer pass.
+   F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), X08-WO4 (Codex R6 diagnostics, DECISION LINE07-CR-1),
+   close-out, then the reviewer pass. X01's specifier pass takes Codex R3 (LINE07-CR-2).
    **Parked for the reviewer / design lane:** registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
    card); F4-WO5-5 (difference-record bound 1e-8 set after measuring); Q-F5-W1-1, F5-W1-7; F5-W2a-2, -3; F5-W2a2-6
    (Q9.A4 record_sha256 reading); F5-W2a4-1 (root switch at an unchanged rendering); F5-W2a5-5 (Q4.A10 boundary vs τ_tm); F5-W2a3 settle-DomainError choice; F5-W2b-F1 (V, β spec names), F5-W2c2-2 (incipient β column), F5-W2c2-F1..F3 (refusals to design-lane), F5-W2d-F1 (Q8.A5: screen vs BOUND_BLOCKED, the bracket), F5-W2d2-F1..F3, F5-W4a-3 (no own search for `local`), F5-W4a-F1/F2 and the W2d2 reviewer items (LINE07_DECISIONS 12-05), per-slot output names (F5-W2a2-3), F5-W2b-F2 (A12 342 s); R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
    (narrowed by F5-W2a-6 to how the public route names water). W2 agents ran 146-265k tokens against 150k caps.
-   Worktree `codex-review` kept (its two review files are not on main; asked the user). R10 1.0 contract draft on
+   Codex review files on main (12-05). R10 1.0 contract draft on
    main 1d9f0484 waits for the user's review (Q1-Q8).
 2. **SM history** (done):
    - **CI 47226279885 green on four legs (03:25). Card `ofs-line07-sm-merge` SENT to hub 2026-12-04**; wait for
