@@ -1284,3 +1284,7 @@ lower bound refuses), P1 structural test, Q1.A9 (b) tests. **C2's floor and C3 a
 - **Not done (next order F6-W4b3d):** Q1.A9 (a), (c); C4's restart refusal; the T_seed fallback F6-W4b3b-F2; E-F6-9 on
   `std.*`. A `phase_outlet` seed on a released port whose amounts lag divides by ṁ = 0 and refuses as not finite
   (Q1.A9 (c)'s case; the ruling expects such lag): W4b3d should check it first.
+- **Where it stopped (context cap).** All work committed (39f6bcd7..this commit). The C6 battery was started on
+  2a385e55 via `.claude/skills/line07/run.sh x08-w4b3c bash ~/.cache/line07/x08-w4b3c.sh` (PID
+  3407859, log `~/.cache/line07/x08-w4b3c.log`, summary line `GATE f6-w4b3c ...`); not yet
+  read. ruff check and ruff format --check clean before it.
