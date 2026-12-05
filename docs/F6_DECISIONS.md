@@ -760,3 +760,12 @@ Brief `docs/briefs/LINE07-F6-W4b1.md` (on main). Build lane, one engineer.
   policy plus `specific_enthalpy`: 1e-9 + 1e-12 × 1e6 J/kg). Amending the registered policy is the design lane's.
 - **Finding F6-W4b1-F3 (screen).** Without the per-trial dormancy screen a trial that changes a form's trigger is not
   rejected; the closure catches the difference (tested both ways on the probe mixer, two attempts each).
+- **DECISION F6-W4b1-7 (the four tests that asserted the I4 refusal).** Old expectation in each:
+  `construct_unavailable(zero_flow_form:present, F6-WO4)`. New:
+  `tests/f6/test_compile.py::test_what_sl11_does_not_build_is_refused_typed` (the same call, a `ProbeHeater` form
+  with a dormant inlet and no outlet named) `construct_unavailable(zero_flow_label:U1:inlet_dormant, F6-WO5)`, plus
+  two new tests there (the swap in the opened rows with identity unmoved; a `phase_inactive` trigger);
+  `tests/f5/test_contract_v2.py::test_a_present_zero_flow_form_is_opened_and_closed` (renamed from
+  `..._is_refused_until_w4b`): converges `present`, `open_forms` told once, swapped-row test run once;
+  `tests/test_f8_v2_public.py` S8 `dormant` and `test_sl18f_1_...`:
+  `construct_unavailable(dormant_point:feed#feed, F6-WO4)` (DECISION F6-W4b1-6).

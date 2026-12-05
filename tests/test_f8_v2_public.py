@@ -302,7 +302,9 @@ S8_PATHS: Final = {
         "run",
         ("construct_unavailable(flash:multicomponent, F5-WO2)",),
     ),
-    "dormant": (_dormant, "run", ("construct_unavailable(zero_flow_form:present, F6-WO4)",)),
+    # F6-W4b1 (DECISION F6-W4b1-7): the swap is built; sheet C4's dormant point is not
+    # (finding F6-W4b1-F1), so the feed's dormant point is refused (was `zero_flow_form:present`).
+    "dormant": (_dormant, "run", ("construct_unavailable(dormant_point:feed#feed, F6-WO4)",)),
     "work": (_work, "step 2", ("construct_unavailable(energy:W1, F6-WO7)",)),
     "ntp": (
         _ntp,
@@ -507,8 +509,9 @@ def test_sl18e_2_several_refusals_are_joined_in_order_and_audited() -> None:
 def test_sl18f_1_a_dormant_feed_is_refused_before_its_point_is_evaluated(
     project: tuple[LocalApplication, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """LINE07-SL-18-R2 §12.2: the start applies D7's dormancy test to the feed's declared forms
-    before it evaluates the point; `feed#feed` is never opened or evaluated."""
+    """LINE07-SL-18-R2 §12.2: the start applies D7's dormancy test to the feed's point before it
+    evaluates it (sheet C4 is not built, finding F6-W4b1-F1); `feed#feed` is never opened or
+    evaluated."""
     from openflowsheet.application.v2_compiled_run import V2RunRefusedError, run_v2_compiled
     from openflowsheet.application.validation import rendered_coded
     from openflowsheet.material.model import MaterialModel
@@ -535,7 +538,7 @@ def test_sl18f_1_a_dormant_feed_is_refused_before_its_point_is_evaluated(
     with gate.pinned_threads(), pytest.raises(V2RunRefusedError) as caught:
         run_v2_compiled(document, record_stack(app.store.directory), F6_COMPILED_V1)
     assert [rendered_coded(r) for r in caught.value.refusals] == [
-        "construct_unavailable(zero_flow_form:present, F6-WO4)"
+        "construct_unavailable(dormant_point:feed#feed, F6-WO4)"
     ]
     assert "feed#feed" not in recorded
 
