@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- No agent, job or background shell running at this reset (2026-12-05, after F5-W2d2).
+- Running: opus-engineer F5-W4a on wp/X08 (2026-12-05). If this session died: check `git log` in the x08 worktree for `F5-W4a:` commits and `docs/F5_DECISIONS.md` for where it stopped.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -77,10 +77,11 @@ with F8), one per package at its widening end.
    F5-W2d PASS (wp/X08 28e02927; pure-solid chain, Q8.A3; X08.A15 strict xfail on finding F5-W2d-F1, battery 3982 passed 3 xfailed 0 failed, `~/.cache/line07/x08-w2d.log`).
    F5-W2d2 PASS (wp/X08 3a3af463; Q8.A7 adsorbed slot at TP, dormancy, role conflict via `labels.confined_components`;
    kinetic heater strict xfail F5-W2d2-F2; battery 4559 passed 1 deselected 4 xfailed 0 failed, `~/.cache/line07/x08-w2d2.log`).
-   **NEXT ACTION: write `docs/briefs/LINE07-F5-W4.md`** (ADR 0064 WO4: indicators, certificate, verifier; plus X08.A13's
-   verifier half, Q1.A7 on MG-NP, per DECISION F5-W2c-2) and launch `opus-engineer` on wp/X08 (head 3a3af463).
-   Template: `docs/briefs/LINE07-F5-W2d2.md`. W2d2 ran 190k against 150k: brief narrower still. F5-W4 also carries X08.A13's verifier half (Q1.A7 on MG-NP).
-   After W2d2: F5-W4, F6-W4b,
+   **F5-W4 split (DECISION 12-05): W4a verifier at C > 1 + X08.A13 verifier half (brief
+   `docs/briefs/LINE07-F5-W4a.md`, 1dd0511c), then W4b indicators at C > 1, Q5.A8, Q5.A9, E-F5-7.**
+   **RUNNING: opus-engineer on F5-W4a in the x08 worktree (launched 12-05).** On its report: judge C1-C5, `git status`
+   in the worktree, ListAgents, log in LINE07_DECISIONS, then write the W4b brief (same template, narrow).
+   After W4a: F5-W4b, F6-W4b,
    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out, then the reviewer pass.
    **Parked for the reviewer / design lane:** registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
    card); F4-WO5-5 (difference-record bound 1e-8 set after measuring); Q-F5-W1-1, F5-W1-7; F5-W2a-2, -3; F5-W2a2-6
