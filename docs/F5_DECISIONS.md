@@ -738,3 +738,10 @@ Next work orders (not this one): F5-W2a5 (Q4.A10), then F5-W2b.
   ~1e-13 K" reads the boundary as tm_w's sign; the warm-continued count meets it, the cold count cannot by τ_tm's
   construction. Pinned by `test_q4_a10_cold_boundary_finding`. Question: is Q4.A10's boundary the continued count
   (as built), or should the ruling state that a cold flash's boundary sits τ_tm/|dtm/dT| inside?
+- **F5-W2a5-6 (DECISION, Q4.A10's mutation control).** The water model declared unconfined (support {water, N2})
+  is a second unconfined model of FLUID, which Q4.R8 does not allow ("one unconfined phase model per method"), so it
+  is refused rather than run: `flash_face` raises `ValueError` naming the head its support gives (`FLUID`), and
+  `candidates_of` on a stand-in description refuses the same pair while giving `FLUID+FLUID(water)` for the confined
+  declaration (`test_q4_a10_mutation_unconfined`). A label derived from the model's name instead of its declared
+  support would render `FLUID(water)` and fail the test. Alternative: let the unconfined water model run as a
+  further FLUID slot (outside Q4.R8). Reversible by: reverting the mutation commit.

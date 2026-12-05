@@ -10,6 +10,11 @@ and {FLUID} above. T_d = 317.103 397 758 K (1/T_d = 1/373.15 − (R/40 650) ln(1
 found within 1e-9 K by bisection on the flash's phase count, each flash warm-started from the last
 two-phase closure (the attempt's slots, as a path continues; DECISION F5-W2a5-4). A cold flash's
 count changes τ_tm/(dtm_w/dT) = 2.06e-7 K below T_d instead (finding F5-W2a5-5, pinned here).
+
+Mutation control: the same water model declared unconfined (support {water, N2}) never renders
+`FLUID(water)`: it is a second unconfined model of FLUID, which Q4.R8 does not allow, so the flash
+and `candidates_of` refuse it (DECISION F5-W2a5-6); declared confined, `candidates_of` gives
+{FLUID, FLUID(water)}.
 """
 
 from __future__ import annotations
@@ -18,12 +23,14 @@ import math
 import struct
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Final
 
 import pytest
 
 from openflowsheet.material.phase_id import PhaseId, render_phase_set
-from openflowsheet.phase.labels import label
+from openflowsheet.methods.description import PhaseModel
+from openflowsheet.phase.labels import candidates_of, label
 from openflowsheet.phase.multiphase import FaceFlash, Slot, flash_face
 from openflowsheet.phase.multiphase import test_set as stability_of
 from openflowsheet.phase.stability import TAU_TM
@@ -120,3 +127,21 @@ def test_q4_a10_cold_boundary_finding() -> None:
     offset = TAU_TM / (L / (R * T_D**2))
     assert abs(0.5 * (lo + hi) - (T_D - offset)) <= 1e-9
     assert offset > 1e-7  # outside Q4.A10's 1e-9 K
+
+
+def _described(water_support: tuple[str, ...]) -> SimpleNamespace:
+    """A stand-in for a composed method: `candidates_of` reads `describe_method()`'s fluid model
+    and phase models only."""
+    models = (PhaseModel("FLUID", xm.CW_COMPONENTS), PhaseModel("FLUID", water_support))
+    description = SimpleNamespace(fluid_model="single", phase_models=models)
+    return SimpleNamespace(describe_method=lambda: description)
+
+
+def test_q4_a10_mutation_unconfined() -> None:
+    confined = candidates_of(_described(("water",)))  # type: ignore[arg-type]
+    assert render_phase_set(confined) == "FLUID+FLUID(water)"
+    with pytest.raises(ValueError, match="Q4.R8"):
+        candidates_of(_described(xm.CW_COMPONENTS))  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="Q4.R8") as refused:
+        flash_face(xm.ConfinedWaterMethod(unconfined=True), Z, "TP", P, T_D - 0.01, xm.CW_M)
+    assert "heads FLUID:" in str(refused.value)  # its support heads FLUID, not FLUID(water)
