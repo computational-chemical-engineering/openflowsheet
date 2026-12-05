@@ -679,3 +679,12 @@ Branch `wp/X08` from aa86aa48. No `src/` change.
   from the command line (`python tests/f5/test_family_scan.py <bundle> <fluid model>`) at the gate below. Q4.A7 is
   E-F5-1's test `tests/f5/test_dispatch.py::test_e_f5_1_the_corpus_decides_identically_under_v3` (F0's corpus of
   two-candidate legacy points under v3 decides bit for bit as under its registered policy); no copy is added.
+
+**Gates (F5-W2a4, at 6846afb6; log `~/.cache/line07/x08-w2a4.log`):** tests/f4, f5, f6, test_f1_*, test_f3_*,
+test_f8_*, surface suites: 3946 passed, 28 skipped, 1 xfailed (F5-W2a4-1, strict), 0 failed (aa86aa48: 3935; +11 =
+`test_fluid_roots` 2, `test_fluid_labels` 7, `test_family_scan` 2); slice_e2e PASS 8/8; the slice's 3 v2 bundles
+scanned by `tests/f5/test_family_scan.py` with 0 problems (27 v1 bundles under its work tree skipped, no
+revision.json); registry_builtin, records_legacy_index (153 records), coverage_matrix --check clean; F0 PASS
+(M1-M9); ruff check and format clean; `git diff aa86aa48 -- src/` empty (so no served digest or compiler hash moves).
+Open for the design lane: F5-W2a4-1 (the attempt loop has no route for a root switch at an unchanged rendering).
+Next work orders (not this one): F5-W2a5 (Q4.A10), then F5-W2b.
