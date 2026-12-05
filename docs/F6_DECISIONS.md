@@ -693,3 +693,32 @@ Gates on wp/F6 (2026-11-30, at 531e71f8 plus the fix; `PATH=<main>/.venv/bin:$PA
   `test_s19_w5_gate`: 3170 passed, 28 skipped, 1 failed (the W5 S2 test, fixed by 3b465adc; that file then 63
   passed). Served digest D_16 `046edf69…` unchanged (`test_t08_w2_surface_digest` in the run). F0 PASS (M1 50/50, M2
   to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). ruff, ruff format clean (src, scripts, tests).
+
+## F6-W4b1 (the zero-flow swap, labels, C5, closure, E-F6-9 on probes), 2026-12-05 (base 504df764)
+
+Brief `docs/briefs/LINE07-F6-W4b1.md` (on main). Build lane, one engineer.
+
+- **DECISION F6-W4b1-1 (premise check, task 0).** (a) A v2-compiled run compiles once (`v2_compiled_run._compile`,
+  every point `equilibrium`, no state), and the backend recomputes `model_version` from the spec's own equation ids
+  (`compile/structure_v2.spec_model_version`, called by `casadi_backend` at 354 and 751). A spec whose row set held a
+  label row id would therefore carry a different `model_version`: the swap cannot be in the `ProblemSpec` without an
+  edit to `compile/` (out of this order's file list). Reading taken, the v1 precedent verbatim (ADR 0012 D4 (c),
+  `verify/zero_flow.py` module doc: "the label row ... exists ... in the attempt's system, built by its own code";
+  `region_problem._swapped_row_test` evaluates the swapped rows on the unchanged compiled problem): `compile_units`
+  decides the swap (which rows leave, which label rows enter, with their ids) and records it on `CompiledUnitsV2`; the
+  spec, the structure document and `model_version` stay those of the declared rows; the attempt's system
+  (`V2Problem`) applies the swap per opening, the label row at the swapped row's position. (b) The grammar validates
+  both triggers (`units_v2/manifest.py`; `ZeroFlowFormInstance.trigger`), and `forms.selected` evaluates both.
+  (c) The contract closes a `phase_set` difference in `_Run.converged` with a `Conversion` (`closure_projection`) that
+  `decide` turns into a restart; `zero_flow_form` reuses it. A terminal swapped-row conflict is not a `Conversion`
+  (`decide` is shared, `orchestrator/`): `solve` turns a converged decision into `SPECIFICATION_CONFLICT`,
+  `zero_flow_conflict(<row>)`, as v1's `_swapped_row_test`. (d) `graph/matching.maximum_matching` and
+  `dulmage_mendelsohn` exist; the generator uses `maximum_matching`.
+  **Finding F6-W4b1-F1 (premise that fails, question for the design lane).** Sheet C4 / ADR 0065 D6 "dormant points"
+  (a point whose input amounts are all `+0.0` is not evaluated; outputs `+0.0`, derivative `+0.0`) is not built: the
+  material model raises `dormant_state: composition undefined` (measured on `ProbeHeater` at n = 0). No work order
+  names it (W4b2 is routing, W4b3 reactivation and the per-opening no-read rule). Without it no run reaches a
+  converged state with a dormant port that a state point reads (FB-04 dormant, `std.feed`, `std.turbine`). Choice
+  here: the probes that carry C1 to C3 read no state point on a triggering port; the v2 route's start refuses a
+  dormant point typed `construct_unavailable(dormant_point:<point>, F6-WO4)` instead of evaluating it (DECISION
+  F6-W4b1-6). Needed to decide: which work order builds C4 (I would put it in W4b3, beside the no-read rule of D6).
