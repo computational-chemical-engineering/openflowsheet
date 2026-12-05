@@ -12,6 +12,10 @@ No probe here reads a state point (sheet C4's dormant points, built by F6-W4b3a,
 - `ProbeSource`: one material port `outlet`; rows `source_h` (M n (h - p[h_spec])) and
   `source_p` (P - p[p_spec]). Form `outlet_dormant` (port trigger `outlet`): `source_h` leaves
   for `h_label` (`h - 0.0`, label `zero`).
+- `ProbeSplitter` (sheet §4.4's `std.splitter` in miniature, F6-W4b3d): one `inlet`, one
+  `outlet` port holding two branches; a parameter `fraction` f; rows `n_1` (n_1 - f n_I), `n_2`
+  (n_1 + n_2 - n_I), the copy rows `h_<j>` (`SPL-h:<j>`: h_j - h_I) and `P_<j>`. No form (a copy
+  row keeps its rank at dormancy), D8 kind `copy_inlet` from `inlet`.
 """
 
 from __future__ import annotations
@@ -190,6 +194,56 @@ class ProbeSource:
         )
 
 
+class ProbeSplitter:
+    model_id = "test.probe_splitter"
+    version = "1.0.0"
+    rows: Final = ("n_1", "n_2", "h_1", "h_2", "P_1", "P_2")
+    #: ADR 0065 D8 (sheet §4.10's splitter row).
+    reactivation: Final = {"outlet": {"kind": "copy_inlet", "inlet": "inlet"}}
+
+    def __init__(self, fraction: float) -> None:
+        self.fraction = fraction
+
+    def declare(self, binding: UnitBinding) -> UnitDeclaration:
+        decl = _declaration(binding, (self.model_id, self.version), self.rows, ())
+        return dataclasses.replace(decl, parameters=(owned(binding.instance, "p", "fraction"),))
+
+    def contribute(
+        self, decl: UnitDeclaration, wiring: WiringV2, material: Any, mode: str
+    ) -> ContributionV2:
+        i = ids(wiring.material["inlet"][0])
+        one, two = (ids(c) for c in wiring.material["outlet"])
+        (fraction,) = decl.parameters
+
+        def n_1(x: X, o: X, p: Mapping[str, float], al: Any) -> Expr:
+            return x[one["n"]] - p[fraction] * x[i["n"]]
+
+        def n_2(x: X, o: X, p: Mapping[str, float], al: Any) -> Expr:
+            return x[one["n"]] + x[two["n"]] - x[i["n"]]
+
+        def copy(branch: Mapping[str, str], field: str) -> Any:
+            def build(x: X, o: X, p: Mapping[str, float], al: Any) -> Expr:
+                return x[branch[field]] - x[i[field]]
+
+            return build
+
+        builders = {
+            "n_1": (n_1, "molar_flow"),
+            "n_2": (n_2, "molar_flow"),
+            "h_1": (copy(one, "h"), "specific_enthalpy"),
+            "h_2": (copy(two, "h"), "specific_enthalpy"),
+            "P_1": (copy(one, "P"), "pressure"),
+            "P_2": (copy(two, "P"), "pressure"),
+        }
+        return ContributionV2(
+            rows=tuple(
+                algebraic_row(r, builders[r][0], builders[r][1], DIMENSIONS[builders[r][1]])
+                for r in self.rows
+            ),
+            parameters=((fraction, self.fraction),),
+        )
+
+
 def unit(
     model: Any,
     instance: str,
@@ -294,3 +348,21 @@ def mixer_flowsheet(
         target = owned("M1", "x", "q") if field == "q" else ids(s)[field]
         specs.append(pin(target, kind, value))
     return [mixer], [a, b, s], specs
+
+
+def splitter_flowsheet(
+    fraction: float,
+) -> tuple[list[UnitToCompile], list[ConnectionLayout], list[SpecificationRow]]:
+    """`SP` (`ProbeSplitter`) fed by a boundary connection `I` (1 mol/s, h 2.9e6 J/kg, P 2e5 Pa,
+    pinned) into the branches `O1` (the fraction) and `O2`."""
+    i, one, two = connection("I"), connection("O1"), connection("O2")
+    splitter = unit(
+        ProbeSplitter(fraction), "SP", {"inlet": [i], "outlet": [one, two]}, ["I"], ["O1", "O2"]
+    )
+    inlet = ids(i)
+    specs = [
+        pin(inlet["n"], "molar_flow", 1.0),
+        pin(inlet["h"], "specific_enthalpy", 2.9e6),
+        pin(inlet["P"], "pressure", 2.0e5),
+    ]
+    return [splitter], [i, one, two], specs
