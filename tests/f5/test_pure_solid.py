@@ -38,6 +38,8 @@ from openflowsheet.material.phase_id import PhaseId, render_phase_set  # noqa: E
 from openflowsheet.methods.description import PhaseModel  # noqa: E402
 from openflowsheet.phase.labels import candidates_of, label, pure_solid  # noqa: E402
 from openflowsheet.phase.multiphase import FaceFlash, flash_face, implicit_rows  # noqa: E402
+from openflowsheet.phase.types import FlashRefusedError  # noqa: E402
+from openflowsheet.registry.tokens import Coded  # noqa: E402
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 SL: Final = json.loads((ROOT / "benchmarks" / "x08" / "reference.json").read_text("utf-8"))[
@@ -77,6 +79,21 @@ def test_pure_solid_head() -> None:
     assert pure_solid("SOLID(S,calcite)") is None
     assert pure_solid("SOLID(model=langmuir-co2)") is None
     assert pure_solid("LIQUID(S)") is None
+
+
+@pytest.mark.parametrize(
+    "solid", [PhaseModel("SOLID", xm.SL_COMPONENTS), PhaseModel("CLATHRATE", ("S",))]
+)
+def test_other_models_refused(solid: PhaseModel) -> None:
+    """A `SOLID` model of several components (`SOLID.<model>`: an isotherm, a solid solution) or
+    any other family is refused until built: F5-W2d2 (Q8.A7)."""
+    method = _described(PhaseModel("LIQUID", xm.SL_COMPONENTS), solid)
+    with pytest.raises(FlashRefusedError) as refused:
+        candidates_of(method)  # type: ignore[arg-type]
+    assert refused.value.coded == Coded(
+        "construct_unavailable",
+        {"construct": f"phase_model:{solid.phase}", "foundation": "F5-W2d2"},
+    )
 
 
 # -- SL (X08 §3) ----------------------------------------------------------------------------------

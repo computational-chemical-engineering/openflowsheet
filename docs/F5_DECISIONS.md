@@ -979,3 +979,9 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   h_L(T_m) − f Δh_fus): the bisection collapses onto [273.14999999996985, 273.1500000001233] K, the union
   {LIQUID, SOLID(W)} is started by `_lever` and solved with T free; f = 0.25: |T − T_m| = 0.0 K, |f̂ − f| = 1.4e-16;
   f = 0.75: |T − T_m| = 0.0 K, |f̂ − f| = 1.1e-16 (bounds 1e-9 K, 1e-10). No code change was needed beyond F5-W2d-2.
+- **F5-W2d-4 (DECISION, item 4: the refusal's owner).** `labels.candidates_of` refuses every phase model that is
+  neither a fluid model of the method's families nor a one-component `SOLID` model with
+  `construct_unavailable(phase_model:<phase>, F5-W2d2)` (was F5-W2d): a `SOLID` model of several components
+  (`SOLID.<model>`: Q8.A7's isotherm, a solid solution) or any other family. `test_pure_solid.py::
+  test_other_models_refused` pins both. No other file names the old owner (`git grep F5-W2d`). Reversible by: reverting
+  the commit.

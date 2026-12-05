@@ -134,7 +134,7 @@ def candidates_of(method: ComposedProvider) -> PhaseSet:
             raise FlashRefusedError(
                 Coded(
                     "construct_unavailable",
-                    {"construct": f"phase_model:{model.phase}", "foundation": "F5-W2d"},
+                    {"construct": f"phase_model:{model.phase}", "foundation": "F5-W2d2"},
                 )
             )
         if model.phase not in unconfined:
