@@ -848,3 +848,14 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   it asserts no `temperature_degenerate` (holds today) and all six rows `pass` on the solver's split (fails today on
   the C = 2 gate, checked with `--runxfail`). For F5-W4: Q1.A7 on MG-NP needs either a composed MG method or
   `phase_check` reading a face; the test's `SimpleNamespace` provider shape is the stand-in.
+- **F5-W2c-F1 (FINDING, pre-existing).** `ruff check .` and `ruff format --check .` flag one file,
+  `docs/derivations/scripts/x08_reference.py` (c15a5a25, the X08 registration's generator: UP035, N802, N818, format);
+  `src tests scripts` are clean. Not touched here (a specifier's file); the W2b gate's ruff scope did not include it.
+- **Gates (3a1d1113, `run.sh x08-w2c`, script `~/.cache/line07/x08-w2c.sh`, log `~/.cache/line07/x08-w2c.log`).**
+  pytest (tests/f4, f5, f6, test_f1/f3/f8, the surface suites) 3968 passed, 28 skipped, 2 xfailed (F5-W2a4-1 and the
+  new A13 verifier half, both strict), 0 failed (ca2408bd: 3962 passed, 1 xfailed; +6 new passing, +1 xfail);
+  slice_e2e PASS 8/8 (S-2 VERIFIED, 39 checks, none failing); registry_builtin, records_legacy_index (153),
+  coverage_matrix --check clean; F0 PASS (M1-M9); ruff check and format clean on src, tests, scripts (F5-W2c-F1).
+  C3: `git diff ca2408bd -- src/openflowsheet/phase/` empty; `tests/f5/test_phase_check_c1.py` unchanged and passing;
+  `test_t08_w2_surface_digest` passes unchanged (no served digest moves). `compiler_sha256` moves as expected
+  (`material/model.py` is in `COMPILER_MODULES`): 8a7dffd7…a7c4 → 6b099b1f…0a7. Next work order: F5-W2c2.
