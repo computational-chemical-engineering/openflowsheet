@@ -1769,3 +1769,21 @@ Default: wait, no push. Merge card after CI green.
   suites 88 passed, checks clean (`docs/F6_DECISIONS.md` `## F6-W4b3c close-out`). F6-W4b3c judged: C1, C5 PASS; C4
   part; C2 floor, C3 MISS parked (LINE07-W4b3c-park); C6 PASS after the re-pin (4653 + the 7 now passing, not rerun
   whole). F6-W4b3d launched on wp/X08 at 5a990e1d.
+
+## 2026-12-05 F6-W4b3d judged: C1-C4, C6, C7 PASS; C5 (Q1.A9 (c)) not done
+
+- wp/X08 5a990e1d..ca59de2b (5 commits, not pushed; about 145k context, 219k subagent tokens). C1 ProbeSplitter
+  0 -> 0.3: O1 ĥ 2 900 000.0 bitwise the inlet's, nothing labelled (no form, no point: count 0 by construction),
+  1 attempt, warm bitwise cold. C2 `reactivation_seed_unavailable(S)` at opening 1 (restart, from `_reopen`) on the
+  probe mixer; W4b3b's FB-04 C4 test stays strict xfail (S2 does not flow at the warm start: LINE07-W4b3c-park). C3
+  T_seed fallback built (`MaterialModel.detached()`): −2 399 999.999 999 994 J/kg bitwise an independent
+  Ḣ(T_seed, P, n)/ṁ, count 0, 2 attempts. C4 E-F6-9: feed 2, sink 2, turbine 2 (+2 infeasible) judged, 0 failures;
+  §4.10 rows reproduced; mutations named. C6 verify/ and contract.py diff 0; `compiler_sha256` 762ab867 -> 465ac10b;
+  registry and served digests unmoved. C7 GATE all 0: 4665 passed, 28 skipped, 1 deselected, 7 xfailed; slice 8/8;
+  F0 PASS (`~/.cache/line07/x08-w4b3d.log`). Orchestrator spot-check at ca59de2b: test_zero_flow_coverage 4 passed.
+- **C5 MISS (dropped at the cap):** Q1.A9 (c) needs a v2 probe with a `phase_inactive` form and a `phase_outlet`
+  kind on h_mass connections; none exists. Expected to meet the parked lag (ṁ = 0), not measured. Goes with W5b
+  (`std.flash` is the first public `phase_outlet` unit).
+- For the reviewer: F6-W4b3d-2 (`detached()` sibling model), -3 (fallback also on a refused declared seed), -4
+  (`t_seed` "-" for a unit with no material outlet).
+- Milestone: F6-W4b (W4b1 to W4b3d) done except the parked items. Next: F6-W5b, split before briefing.
