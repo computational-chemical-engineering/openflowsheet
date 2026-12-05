@@ -1223,3 +1223,64 @@ F5 suites and `fb04_verified` bitwise; `git diff` of `verify/` empty; F0 PASS; s
 - (fact) Q1.A9's mutation control asks "refused out of domain"; W4b3b measured `LINEAR_SOLVE_FAILED` before R2.
   Default: re-measure after R2; on a miss record it and keep that half strict-xfail for the specifier (no relaxing).
 - (preference) The order above enters ADR 0065 D8 and ADR 0064 D4 as an amendment line at acceptance (as F5-W2a3 R2).
+
+## F6-W4b3c (ruling W1, W2; Q1.A9 (b) end to end), 2026-12-05 (base ef16d364)
+
+Brief `docs/briefs/LINE07-F6-W4b3c.md` (on main). Build lane, one engineer. Built: W1 (`contract.py`: R1 call sites
+in `_open` and `_reopen` steps 1 to 5, `_reopen`/`_open` return `(signature, x)`, `solve` uses that `x`; R2; R3;
+step 4; protocol `reopen` and module docstring), W2 (`V2Problem.reopen` on the released criterion; `reactivate(...,
+released=, unmark=)`: per-seed unmarking, `_Opening(opens=False)` inside the contract, a seed not finite or below its
+lower bound refuses), P1 structural test, Q1.A9 (b) tests. **C2's floor and C3 are misses (F1, Q1 below).**
+
+- **DECISION F6-W4b3c-1 (step 4's dormancy test).** The contract has no dormancy predicate (the material model's
+  `_dormant` is private; `model.py` was not to be touched). Step 4 opens again every `phase_set` point opened dormant
+  at entry and unchanged in the target; one still dormant opens dormant again (no flash, the same set, nothing
+  counted). Alternative: a public `MaterialModel.dormant(point, inputs)`. Reversible by: that method and a guard.
+- **DECISION F6-W4b3c-2 (ruling open item 1, the turbine's `isen_s`).** Measured: under the ruling's order as
+  written, FB-04's warm opening releases S2 in `_open` (`machine_dormant` is absent at x0: S1 flows, S2's amounts
+  are still the root's 0), but `_open` has already opened `turbine#isen` at the stale `isen_s = +0.0`, as
+  VAPOR+LIQUID; the turbine seed then evaluates it at Ṡ_in and is refused (`VAPOR at saturation: out_of_domain: the
+  H2O flow -0.131...`), so the run refuses `reactivation_seed_unavailable(S2)`. Default taken: the caller's start
+  re-seed (DECISION F6-W4b3b-1) also seeds a `unit_code` outlet whose unit has a non-dormant point reading one of the
+  unit's own variables (`reactivation._reader_flows`), so the point opens at a seeded value; and such variables
+  (`reactivation.riders`: per `unit_code` target, the own variables the unit's points read) are marked as label
+  inputs while their target is labelled, so G1 names them. Alternative: the released criterion for the caller too.
+  Reversible by: the commit `F6-W4b3c: DECISION 2`.
+- **Facts.** The ruling's remark "Attempt 0 ... unchanged unless a `phase_inactive` release seeded at the first
+  opening" does not hold at a warm start: an amount-trigger target is released at `_open` whenever its port's
+  amounts lag the trigger (here S2). With DECISION 2 the hook seeds nothing on (b) (it returns `x` itself, `is`).
+- **Finding F6-W4b3c-F1 (Q1.A9 (b)'s floor; DECISION LINE07-W4b3b-F3's premise fails).** `probe_units.material()`
+  (legacy lock, `ELEMENTAL-ref-v1`) gives the same TP liquid point at 300 K, 101 325 Pa, 1 mol/s as FB-04's store
+  (itself `ELEMENTAL-ref-v1`): Ḣ = −43 873.062 092 406 64 J/s, ĥ = −2 435 326.640 292 369 8 J/kg. |ĥ| < 1.3e7 on
+  both: the floor cites a formation enthalpy this convention's water does not carry. Kept strict xfail
+  (`test_c2_feed_seed_clears_the_floor`) for the specifier; not relaxed.
+- **ESCALATION F6-W4b3c-Q1 (C3, conceptual; design lane).** The warm start (root state, n written to 1) has a
+  singular Jacobian at its opening: S2~h's column is empty (its only entry, in `mch_energy`, is −ṁ_S2 = −0.0, the
+  root's amount); rank 8 of 9. Attempt 0 closes `LINEAR_SOLVE_FAILED` ("SuperLU: Factor is exactly singular") at
+  iteration 0, whatever the re-seed (same with the hook disabled or the label kept). No re-seed can fix it: it is the
+  lagging amount, not the label. Options for the design lane: a warm start that propagates amounts (ruling's rejected
+  (a), for other reasons), or a core fallback on a structurally singular opening. Kept strict xfail
+  (`test_c3_warm_root_same_as_cold`).
+- **DECISION F6-W4b3c-3 (probe mixer kind).** Under R1, `test_zero_flow_swap`'s first case (opened `present`,
+  restart `absent`) releases the probe mixer's labelled outlet S at the restart; with no D8 kind it refused
+  `reactivation_seed_unavailable(S)`. `ProbeMixer.reactivation = {outlet: copy_inlet from inlet}` (exact while B
+  carries +0.0). Both solves stay bitwise (x sha256 a5f3b40c9e8a0f22, 745b5391e94ea182; 2 attempts each, as before).
+  Alternative: strict-xfail it naming W4b3d's T_seed fallback. Reversible by: commit 90159abd.
+- **Measured (Q1.A9 (b), FB-04's store; `probe_units.material()`'s lock gives identical numbers).** Caller seeds
+  `[S1 feed_spec −2 435 326.640 292 369 8, S2 unit_code −2 435 349.093 982 983]` J/kg; S1 bitwise the start's causal
+  evaluation; S2 bitwise `Turbine.reseed` at that x (fresh problem, points opened there). Labelled after: none.
+  C1/G1 count **0**, by site: screen 0, opening 0, reopen 0, residual 0, closure 0 (the hook returns `x` itself).
+  Attempts: 1 (attempt 0, initializer, `LINEAR_SOLVE_FAILED` at iteration 0, terminal): Q1 above. Cold start at n = 1:
+  CONVERGED, 1 attempt, count 0. G6 (DECISION 2 disabled): count **2**, both `turbine#isen` at the opening, then the
+  hook refuses `reactivation_seed_unavailable(S2)`; with only the contract hook disabled, count 0 (nothing is released
+  inside the contract on (b)). Label-kept mutation (start re-seed and hook both off): count **12** (was 6 at W4b3b:
+  `isen_s` is now counted with S2's label), outcome `LINEAR_SOLVE_FAILED`, not "refused out of domain": open item 4's
+  miss, strict xfail.
+- **C5/G7.** Before/after solve log over every `tests/f5` and `tests/f6` test file (ef16d364 in a detached worktree vs
+  this branch; a pytest plugin logs each `contract.solve`: outcome, attempt count, sha256 of x): every pre-existing
+  solve identical (attempt count and x bitwise), including `test_fb04_verified`, the F5 suites and every F6 form test.
+  **No attempt count moved under R2 or R3: nothing to register.** Form-less problems never call `reopen` (the F5 SL
+  and fluid-root fakes do not implement it). `git diff ef16d364 -- src/openflowsheet/verify/` empty.
+- **Not done (next order F6-W4b3d):** Q1.A9 (a), (c); C4's restart refusal; the T_seed fallback F6-W4b3b-F2; E-F6-9 on
+  `std.*`. A `phase_outlet` seed on a released port whose amounts lag divides by ṁ = 0 and refuses as not finite
+  (Q1.A9 (c)'s case; the ruling expects such lag): W4b3d should check it first.
