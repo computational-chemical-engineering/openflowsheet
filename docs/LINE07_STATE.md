@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- No agent, job or background shell running at this reset (2026-12-05, after F5-W4b).
+- Running: opus-engineer on F6-W4b1 (wp/X08, `.claude/worktrees/x08`), launched 2026-12-05.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -83,12 +83,11 @@ with F8), one per package at its widening end.
    `~/.cache/line07/x08-w4a.log`; C2's negative-amount mutation fails two rows: brief's criterion ill-posed, logged).
    F5-W4b PASS (wp/X08 504df764; tracked ι at C > 1, Q5.A9 (a)-(d), E-F5-7; battery 4578 passed 3 xfailed 0 failed,
    `~/.cache/line07/x08-w4b.log`). Q5.A8 at C > 1 not built (F5-W4b-F2): it joins F6-W4b's acceptance.
-   **NEXT ACTION: write `docs/briefs/LINE07-F6-W4b.md`** (X08 §12 row 6: `units_v2/{forms,routing,reactivation}.py`,
-   probe units; E-F6-9 (probes), E-F6-10 (b to d, f, g); X08.A16, A18, A19; plus Q5.A8 at C > 1 from F5-W4b-F2,
-   pattern `tests/f6/test_no_read.py`; ADR 0065 by section; template `docs/briefs/LINE07-F5-W4b.md`) and launch
-   `opus-engineer` on wp/X08 (head 504df764).
-   After W4b: F6-W4b,
-   F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), X08-WO4 (Codex R6 diagnostics, DECISION LINE07-CR-1),
+   **F6-W4b split in three (DECISION LINE07-W4b-split): W4b1 forms `present` (brief `docs/briefs/LINE07-F6-W4b1.md`,
+   opus-engineer launched 2026-12-05 on wp/X08 504df764), W4b2 routing, W4b3 reactivation + per-opening no-read +
+   Q5.A8 at C > 1.** NEXT ACTION: judge W4b1 on its brief's C1-C6 (log `~/.cache/line07/x08-w4b1.log`), then write
+   W4b2's brief (template W4b1's).
+   After W4b1-3:    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), X08-WO4 (Codex R6 diagnostics, DECISION LINE07-CR-1),
    close-out, then the reviewer pass. X01's specifier pass takes Codex R3 (LINE07-CR-2).
    **Parked for the reviewer / design lane:** registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
    card); F4-WO5-5 (difference-record bound 1e-8 set after measuring); Q-F5-W1-1, F5-W1-7; F5-W2a-2, -3; F5-W2a2-6

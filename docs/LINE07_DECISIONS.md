@@ -1588,3 +1588,12 @@ Default: wait, no push. Merge card after CI green.
 - For the reviewer: F5-W4b-2 (ι depends on evaluation order; replay of the solve reproduces it, a lone evaluation
   at a stored x does not), -3, -5, -6 (bracket bisected on ι, no refining controller); finding F5-W4b-F1 (no
   controller step refinement for Q5.R8's unbracketed event). `compiler_sha256` move not measured.
+
+## 2026-12-05 F6-W4b split; W4b1 launched
+
+- DECISION LINE07-W4b-split: F6-W4b (X08 §12 row 6) runs as three work orders, since it holds three mechanisms and
+  `units_v2/routing.py`, `reactivation.py` do not exist (W2 agents ran 146-265k against 150k caps). **W4b1** zero-flow
+  forms `present` (D7 swap, labels, C5, closure, E-F6-9 generator on probes; brief `docs/briefs/LINE07-F6-W4b1.md`);
+  **W4b2** routing (D9, `phase_routing`, `routing_order_changed`, E-F6-10 (b to d, f, g), X08.A16, A18, A19);
+  **W4b3** reactivation (D8, Q1.A9 counter), the no-read rule per opening (`state_point_raw`) and Q5.A8 at C > 1
+  (F5-W4b-F2). Alternative: one WO with a 250k cap. Reversible by: merging the briefs.
