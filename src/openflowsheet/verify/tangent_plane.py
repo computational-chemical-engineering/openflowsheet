@@ -10,8 +10,8 @@ An independent implementation: it imports nothing of `openflowsheet.phase` (pinn
 over the components with x_i > 0 and W_i > 0 (a zero W_i contributes its limit 0; a pure solid's
 W = e_k gives tm_S = ln φ_k^S − d_k). A root of `None` is the minimum-Gibbs root at that
 composition (the least Σ n_i ln φ_i over the present roots). The recheck passes iff the value is
-within `TAU_RECHECK` = 1e-12 of the claim and below −τ_tm = −1e-8. Wiring it into
-`verify/phase_check.py` for a C > 1 `phase_report` is F5-WO4's W4 part.
+within `TAU_RECHECK` = 1e-12 of the claim and below −τ_tm = −1e-8. `verify/phase_check.py`
+calls it for a C > 1 `phase_report`'s witness and its trials.
 """
 
 from __future__ import annotations

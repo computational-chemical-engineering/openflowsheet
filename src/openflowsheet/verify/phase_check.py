@@ -1,4 +1,4 @@
-"""The verifier's phase check at C = 1 (ADR 0064 D7; LINE07-slice D-S6 (5), SL-14).
+"""The verifier's phase check (ADR 0064 D7; LINE07-slice D-S6 (5), SL-14): C = 1, and C > 1.
 
 An independent implementation: it imports nothing of `openflowsheet.phase` (nor
 `material.point_eval`, the solver's evaluation path; `tests/f5/test_phase_check_c1.py` pins it).
@@ -37,8 +37,28 @@ face (`face.evaluate`, the `methods.phase_model` protocol `verify/tangent_plane.
 same test over the **other present roots**, each a candidate `root[<k>]`, except a root within
 `TAU_SAME_ROOT` in ln v of an active slot's (the solver's same-root rule). A `single` method
 without a face, or a state without its roots, is `unsupported`. The `split` path is unchanged.
-Labels other than these (C > 1, a confined slot) are F5-WO4's W4 part: such a point's checks are
-`unsupported`.
+
+**C > 1** (more than one component in the point's support): the method's face is read through
+`methods.phase_model` only, each active phase evaluated at its own composition
+(`PhasePoint.compositions`, its component amounts) on its root (a `split` family's one root, a
+`single` slot's held root). The rows:
+
+- `amounts` over every n_p,i; `balance` the worst of Σ_p n_p,i − n_i per component and of each
+  phase's total minus Σ_i n_p,i;
+- `equilibrium` at π ≥ 2: ln x_i + ln φ_i of each phase holding i against the first phase
+  holding it, the worst within 1e-10;
+- `spec`: Σ_p n_p h_p(x_p) (or s) plus Σ_c n_c Δ_c, as at C = 1;
+- `stability` at the claim's level: a stated witness is re-evaluated with the fresh face
+  (`verify.tangent_plane.recheck_witness`, Q5.A3) and fails the row, reproduced or not (the
+  reason says which); a `local` pass runs no search of its own: every active phase's composition
+  is a trial against the first on the minimum-Gibbs root (Q5.R3; a held metastable root shows),
+  a witness iff tm* < −τ_tm, and the row passes with the limitation "local search; global
+  stability not established"; `exact` is accepted only where the face declares composition-free
+  K (Q5.R4), judged also by each inactive model's closed-form stationary point.
+
+A point without compositions, a method without a face, a `single` state without roots, or a slot
+other than an unconfined fluid (confined, pure solid, adsorbed) at C > 1 has its six checks
+`unsupported`, the reason naming which.
 """
 
 from __future__ import annotations
