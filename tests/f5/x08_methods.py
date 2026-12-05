@@ -35,16 +35,28 @@ v = RT/P, Π = 1: vapour-like) and a confined pure-water liquid `FLUID(water)` w
 so the thermodynamic v is 0); h and s are not registered (Q4.A10 reads ln φ) and are NaN. The
 ideal gas's ln φ is composition-free, so the method declares `composition_free_k`. `supports`
 declares the water model's support (`unconfined=True`: {water, N2}, Q4.A10's mutation control).
+
+**Langmuir** (Q8.A7; F5-W2d2, synthetic, DECISION F5-W2d2-3): `split`, the ideal gas as `VAPOR`
+with support {CO2} (ln φ = 0; the sorbent is confined) and the adsorbed phase
+`SOLID(model=langmuir-co2)` with support {CO2, sorbent}. With Q = M_s q_max sites per mol of
+sorbent and θ = n_CO2/(Q n_s), the lattice-gas Gibbs energy G/RT = n_CO2 ln(1/K) + Q n_s [θ ln θ +
+(1 − θ) ln(1 − θ)] gives ln f_CO2 = ln(θ/(1 − θ)) − ln K (Pa: the inverted Langmuir form, so the
+gas's f = p closes q = q_max K p/(1 + K p)) and, Gibbs-Duhem consistent, ln f_s = Q ln(1 − θ);
+ln φ_i = ln f_i − ln x_i − ln P. q_max = 5 mol/kg, K = 1e-5 1/Pa (the ruling's), M_s = 0.125 kg/mol
+(16 mol is 2 kg exactly). No T dependence; the root is absent at θ ≥ 1; h, s, v, ρ are not
+registered (NaN).
 """
 
 from __future__ import annotations
 
 from dataclasses import replace
+from types import SimpleNamespace
 from typing import Final, Literal
 
 import numpy as np
 from numpy.typing import NDArray
 
+from openflowsheet.methods.description import PhaseModel
 from openflowsheet.methods.phase_model import Field, PhaseModelValues
 
 type Array = NDArray[np.float64]
@@ -370,6 +382,89 @@ class ConfinedWaterMethod:
             v=_field(v, v_t, v_p, v_n),
             rho=_field(rho, -rho * v_t / v, -rho * v_p / v, rho_n),
         )
+
+
+#: Q8.A7's synthetic Langmuir isotherm (the ruling's q_max, K; DECISION F5-W2d2-3 for the rest).
+LG_COMPONENTS: Final = ("CO2", "sorbent")
+LG_M: Final = (0.0440095, 0.125)
+LG_Q_MAX: Final = 5.0
+LG_K: Final = 1e-5
+LG_SOLID: Final = "SOLID(model=langmuir-co2)"
+
+
+class LangmuirMethod:
+    """Q8.A7's adsorption face (module docstring): `split`, `VAPOR` and `SOLID(model=...)`."""
+
+    composition_free_k: Final = True
+
+    def __init__(self) -> None:
+        self.supports = {"VAPOR": ("CO2",), LG_SOLID: LG_COMPONENTS}
+
+    @property
+    def components(self) -> tuple[str, ...]:
+        return LG_COMPONENTS
+
+    @property
+    def fluid_model(self) -> Literal["split", "single"]:
+        return "split"
+
+    @property
+    def phase_models(self) -> tuple[str, ...]:
+        return ("VAPOR", LG_SOLID)
+
+    def describe_method(self) -> SimpleNamespace:
+        """The two fields `labels.candidates_of` and `labels.confined_components` read."""
+        models = tuple(PhaseModel(m, self.supports[m]) for m in self.phase_models)
+        return SimpleNamespace(fluid_model="split", phase_models=models)
+
+    def evaluate(
+        self, phase: str, temperature: Array, pressure: Array, n: Array
+    ) -> PhaseModelValues:
+        if phase not in self.phase_models:
+            raise ValueError(f"no phase model {phase}")
+        p = np.asarray(pressure, dtype=float)
+        n = np.asarray(n, dtype=float)
+        points, comps = n.shape
+        ln_phi = np.zeros((points, comps))
+        phi_p = np.zeros((points, comps))
+        phi_n = np.zeros((points, comps, comps))
+        present = np.ones((1, points), dtype=bool)
+        if phase == "VAPOR":
+            ln_phi[:, 1] = phi_p[:, 1] = np.nan
+            phi_n[:, 1, :] = phi_n[:, :, 1] = np.nan
+        else:
+            sites = LG_M[1] * LG_Q_MAX
+            n_c, n_s = n[:, 0], n[:, 1]
+            total = n_c + n_s
+            theta = n_c / (sites * n_s)
+            present[0] = (n_c > 0.0) & (n_s > 0.0) & (theta < 1.0)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                ln_f_c = np.log(theta) - np.log1p(-theta) - np.log(LG_K)
+                ln_f_s = sites * np.log1p(-theta)
+                ln_phi[:, 0] = ln_f_c - np.log(n_c / total) - np.log(p)
+                ln_phi[:, 1] = ln_f_s - np.log(n_s / total) - np.log(p)
+                phi_p[:] = (-1.0 / p)[:, None]
+                empty = 1.0 / ((1.0 - theta) * n_s)
+                phi_n[:, 0, 0] = theta / ((1.0 - theta) * n_c) + 1.0 / total
+                phi_n[:, 0, 1] = phi_n[:, 1, 0] = -empty + 1.0 / total
+                phi_n[:, 1, 1] = sites * theta * empty - 1.0 / n_s + 1.0 / total
+        nan = np.full((1, points), np.nan)
+        unregistered = Field(nan, nan, nan, np.full((1, points, comps), np.nan))
+        return PhaseModelValues(
+            phase=phase,
+            present=present,
+            character=np.full((1, points), np.nan),
+            ln_phi=_field(ln_phi, np.zeros((points, comps)), phi_p, phi_n),
+            h=unregistered,
+            s=unregistered,
+            v=unregistered,
+            rho=unregistered,
+        )
+
+
+def langmuir() -> LangmuirMethod:
+    """Q8.A7's synthetic Langmuir face (DECISION F5-W2d2-3)."""
+    return LangmuirMethod()
 
 
 def mg(

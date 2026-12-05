@@ -1041,3 +1041,34 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   `std/machines.py` has the `Turbine` only (no heater), `units_v2.manifest` lists `heater` as a kind but no v2 heater
   exists, and `units_v2.compile._point_inputs` refuses a state point whose port carries more than one substream
   (`construct_unavailable(state_point_substreams)`, owner F6-WO5). Item 4 is therefore a finding and a strict xfail.
+- **F5-W2d2-2 (DECISION, item 1: the adsorbed slot).** (a) *Naming.* Q4.R1 qualifies an adsorbed phase by its isotherm
+  model id; F2's spelling (`material/phase_id.py`, ADR 0062 D6) renders it `SOLID(model=<id>)`, so the face names the
+  model by that head and the description's `PhaseModel.phase` carries the head for an adsorbed model (the family
+  alone, `SOLID`, cannot carry a model id; no field is added to `PhaseModel`). Alternative: a `model` field on
+  `PhaseModel` (an ADR 0063 D2 shape change, design lane). Reversible by: that field and a one-line change in
+  `labels.candidates_of`. (b) *Criterion.* `labels.confined_components` (pure, on the description) gives the
+  components an adsorbed model holds and no other model holds; `candidates_of` admits `SOLID(model=<id>)` iff its
+  support meets that set, and the flash's `multiphase._adsorbed` applies the same test on the face (`supports`),
+  refusing a `SOLID(model=<id>)` with no confined component (a solid solution) as
+  `construct_unavailable(phase_model:<model>, design-lane)`. (c) *Activity.* Active iff any confined component's feed
+  amount is `!= 0.0` (Q8.R7, Q1.R4). At TP the opening skips adsorbed models and opens on the feed with the sorbents
+  set to 0.0 (bit-for-bit the old opening when the face has none); the active slot is added with the whole sorbent and
+  1e-3 of each adsorbate's feed (cut by 1e-3 while the root is absent, `_adsorbed_start`). The stability test
+  (`_test`, so `test_set` too) sees the other slots and models only: no trial, no tm, no reference. A set with an
+  adsorbed slot takes no successive substitution (the Rachford-Rice step needs a composition-free φ; Newton's Gibbs
+  descent is convex here). `_newton` and `implicit_rows` are unchanged: the sorbent is one slot's unknown with no
+  equality row (F5-W2a5-2's layout). The sorbent amount lands 15.999999999999998 of 16 (TP's `feasible` scaling in
+  ln n), not bitwise: setting a lone holder's amount to z would also move the Q4.A10 fixtures (N2 is held by `FLUID`
+  alone), so it is not done.
+- **F5-W2d2-3 (DECISION, Q8.A7's synthetic face; the ruling registers q_max, K, the amounts and the closed form only).**
+  `tests/f5/x08_methods.LangmuirMethod`, labelled synthetic: `split`, `VAPOR` ideal gas with support {CO2} and
+  `SOLID(model=langmuir-co2)` with support {CO2, sorbent}. M_s = 0.125 kg/mol (2 kg is 16 mol exactly), M_CO2 =
+  0.0440095 kg/mol (only the order key reads it), T = 298.15 K. The isotherm enters as the brief's default: with
+  Q = M_s q_max and θ = n_CO2/(Q n_s), ln f_CO2 = ln(θ/(1 − θ)) − ln K (Pa), so the existing equal-fugacity row closes
+  q = q_max K p/(1 + K p); the sorbent's ln f_s = Q ln(1 − θ) is the Gibbs-Duhem partner from the lattice-gas
+  G/RT = n_CO2 ln(1/K) + Q n_s[θ ln θ + (1 − θ) ln(1 − θ)], which TP's Gibbs-descent line search needs (an arbitrary
+  sorbent ln φ would make the objective inconsistent with the rows). It fits `PhaseModelValues` unchanged (ln φ_i =
+  ln f_i − ln x_i − ln P, analytic d_n, d_p = −1/P, d_t = 0; root absent at θ ≥ 1; h, s, v, ρ NaN).
+- **C1 (Q8.A7, `tests/f5/test_adsorbed.py::test_q8_a7_langmuir`).** P = 1e5 Pa: q 2.5000000000000013 mol/kg (rel
+  5.3e-16), adsorbed 5.000000000000003 mol (rel 5.3e-16); P = 1e4 Pa: q 0.4545454545454542 (rel 6.1e-16), adsorbed
+  0.9090909090909084 mol (rel 6.1e-16). Newton steps 2 and 1 from the 1e-3 start; gas sorbent +0.0 bitwise.

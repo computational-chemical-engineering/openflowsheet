@@ -19,6 +19,17 @@ only models that hold the whole feed; the stability test's reference is the firs
 and a one-component confined model takes the scalar test (`stability.tangent_plane`). The
 implicit rows (`implicit_rows`) take the same layout (F5-W2c2).
 
+**Adsorbed phases** (Q8.R7; F5-W2d2). An adsorbed model `SOLID(model=<id>)` holds a component no
+other model holds (the sorbent, `labels.confined_components`). Its slot is active iff the
+sorbent's feed amount is nonzero: no trial, no tm, no stability decision. At TP the opening takes
+the fluid models on the feed without the sorbent, and an active adsorbed slot is added beside it
+with the whole sorbent and a small share of each adsorbate (`_adsorbed_start`); the sorbent has
+no equality row (one slot holds it) and the adsorbates' equal-fugacity rows close the isotherm.
+The stability test sees the other slots and models only, and the set takes no successive
+substitution. A dormant sorbent (feed amount 0.0) leaves the model out of the attempt. The other
+specs with an active adsorbed slot are refused (no adsorbed-phase enthalpy is ruled), owner the
+design lane.
+
 **Equilibrium at a fixed set** (`solve_set`). Unknowns u = ln n_{p,i} for every slot p and every
 component i of the support, plus T for PH and PS. Rows: ln f_{p,i} − ln f_{1,i} (p ≥ 2), the
 component balances (Σ_p n_{p,i} − z_i)/z_i, and for PH (Σ_p n_p h_p − H)/(R T₀ n) or for PS
@@ -77,7 +88,7 @@ from numpy.typing import NDArray
 
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
 from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, PhaseModelEvaluator
-from openflowsheet.phase.labels import FLUID_FAMILIES, chain_head, label, pure_solid
+from openflowsheet.phase.labels import FLUID_FAMILIES, adsorbed, chain_head, label, pure_solid
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
 from openflowsheet.phase.stability import ActivePhase, TangentPlaneReport, tangent_plane
 from openflowsheet.phase.types import FlashError, FlashRefusedError
@@ -243,6 +254,53 @@ def _check_heads(face: PhaseModelEvaluator) -> None:
                 "one unconfined model per family and names a confined chain by its support"
             )
         heads.add(head)
+
+
+def _adsorbed(face: PhaseModelEvaluator) -> dict[str, NDArray[np.bool_]]:
+    """The adsorbed models `SOLID(model=<id>)` (Q8.R7), each with its confined components (C,):
+    those it holds and no other model holds. One without a confined component is a solid
+    solution, refused (owner the design lane)."""
+    out: dict[str, NDArray[np.bool_]] = {}
+    for model in face.phase_models:
+        if adsorbed(model) is None:
+            continue
+        others = np.zeros(len(face.components), dtype=bool)
+        for other in face.phase_models:
+            if other != model:
+                others |= _carries(face, other)
+        confined = _carries(face, model) & ~others
+        if not confined.any():
+            raise FlashRefusedError(
+                Coded(
+                    "construct_unavailable",
+                    {"construct": f"phase_model:{model}", "foundation": "design-lane"},
+                )
+            )
+        out[model] = confined
+    return out
+
+
+def _active_adsorbed(face: PhaseModelEvaluator, z: Array) -> dict[str, NDArray[np.bool_]]:
+    """The adsorbed models whose sorbent is not dormant in `z` (Q8.R7, Q1.R4: a feed amount
+    `!= 0.0`)."""
+    return {m: mask for m, mask in _adsorbed(face).items() if bool((z[mask] != 0.0).any())}
+
+
+def _adsorbed_start(
+    face: PhaseModelEvaluator, model: str, confined: NDArray[np.bool_], z: Array, t: float, p: float
+) -> Slot:
+    """An active adsorbed slot's start: the whole sorbent and 1e-3 of each adsorbate's feed,
+    the share cut by 1e-3 until the model's root is present (a Langmuir θ below 1)."""
+    adsorbates = _carries(face, model) & ~confined & (z > 0.0)
+    share = 1e-3
+    for _ in range(8):
+        n = np.where(confined, z, 0.0)
+        n[adsorbates] = share * z[adsorbates]
+        root, gibbs = _least_gibbs_root(face, model, t, p, n)
+        if math.isfinite(gibbs):
+            return Slot(label(model), model, root, tuple(float(x) for x in n))
+        share *= 1e-3
+    raise FlashError(f"{model}: no present root at a start of 1e-24 adsorbate share")
 
 
 def _least_gibbs_root(
@@ -828,10 +886,15 @@ def _merge(
 
 def _opening(face: PhaseModelEvaluator, z: Array, t: float, p: float) -> Slot:
     """D1: the candidate single phase (model and root) of least Gibbs energy at the feed, among
-    the models that hold the whole feed (Q4.R8)."""
+    the models that hold the whole feed (Q4.R8). An adsorbed model is no candidate, and the
+    feed's sorbents are left to its slot (Q8.R7)."""
+    held = _adsorbed(face)
+    if held:
+        confined = np.logical_or.reduce(list(held.values()))
+        z = np.where(confined, 0.0, z)
     best: tuple[float, Slot] | None = None
     for model in face.phase_models:
-        if not bool(_carries(face, model)[z > 0.0].all()):
+        if model in held or not bool(_carries(face, model)[z > 0.0].all()):
             continue
         root, gibbs = _least_gibbs_root(face, model, t, p, z)
         if best is None or gibbs < best[0]:
@@ -856,10 +919,14 @@ def _test(
     face: PhaseModelEvaluator, slots: Sequence[Slot], t: float, p: float, reverse: bool
 ) -> TangentPlaneReport:
     # the reference is the first slot that holds every component (Q4.R8: a confined slot is no
-    # reference); with no confined slot this is the slots' own order
-    ordered = sorted(slots, key=lambda s: not bool(_carries(face, s.model).all()))
+    # reference); with no confined slot this is the slots' own order. An adsorbed slot and model
+    # take no part (Q8.R7: its activity is no stability decision)
+    held = _adsorbed(face)
+    tested = [s for s in slots if s.model not in held]
+    ordered = sorted(tested, key=lambda s: not bool(_carries(face, s.model).all()))
     active = [ActivePhase(s.model, tuple(float(x) for x in _x(s)), s.root) for s in ordered]
-    return tangent_plane(face, t, p, active, face.phase_models, reverse_trials=reverse)
+    models = tuple(m for m in face.phase_models if m not in held)
+    return tangent_plane(face, t, p, active, models, reverse_trials=reverse)
 
 
 def _tp(
@@ -882,9 +949,13 @@ def _tp(
     else:
         slots = [_opening(face, z, t, p)]
         added.add(slots[0].phase)
+        for model, confined in _active_adsorbed(face, z).items():
+            slots.append(_adsorbed_start(face, model, confined, z, t, p))
+            added.add(slots[-1].phase)
+    sorbed = any(adsorbed(s.model) is not None for s in slots)
     iterations = 0
     for _ in range(4 * limit + 8):
-        steps = SS_STEPS if len(slots) > 1 else 0
+        steps = SS_STEPS if len(slots) > 1 and not sorbed else 0
         slots, _, residual, count, removed = solve_set(face, slots, z, p, t, "TP", successive=steps)
         iterations += count
         records.extend(removed)

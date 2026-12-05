@@ -22,8 +22,16 @@ confined model (qualified by its model id) needs its own local trial and is refu
 {k} is the pure solid `SOLID(<k>)`, the head of its own chain (ADR 0062 D6 qualifier: the
 component). It holds k only, its fugacity is the face's, and its trial is the scalar test tm_S
 (`stability.tangent_plane`, ADR 0064 D2). It sorts after the fluid chains (`PhaseId.sort_key`,
-family by registration order). A `SOLID` model with several components (`SOLID.<model>`: an
-isotherm, a solid solution) and any other family is refused until built (F5-W2d2).
+family by registration order).
+
+**Adsorbed phases** (Q8.R7, Q4.R1; F5-W2d2): a `SOLID` model whose support holds a component in no
+other model's support (the sorbent, *confined* to it, `confined_components`) is the adsorbed phase
+`SOLID(model=<id>)` (ADR 0062 D6's model qualifier), its isotherm the phase model. The method names
+it by that head (`PhaseModel.phase`), since its qualifier is a model id, not a component. Its
+activity is no stability decision: the flash holds it active iff the sorbent's feed amount is
+nonzero, with no trial and no tm (`phase/multiphase.py`). A `SOLID` model of several components
+without a confined one (a solid solution) and any other family are refused, owner the design
+lane.
 """
 
 from __future__ import annotations
@@ -32,20 +40,23 @@ import re
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Final
 
-from openflowsheet.material.phase_id import PhaseId, PhaseSet
+from openflowsheet.material.phase_id import MODEL_PREFIX, PhaseId, PhaseSet
 from openflowsheet.phase.order import canonical
 from openflowsheet.phase.types import FlashRefusedError
 from openflowsheet.registry.tokens import Coded
 
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider
+    from openflowsheet.methods.description import MethodDescription
 
 __all__ = [
     "FLUID_FAMILIES",
     "SOLID_FAMILY",
     "SPLIT_FAMILIES",
+    "adsorbed",
     "candidates_of",
     "chain_head",
+    "confined_components",
     "label",
     "pure_solid",
 ]
@@ -71,16 +82,44 @@ def pure_solid(model: str) -> str | None:
     return qualifier
 
 
+def adsorbed(model: str) -> str | None:
+    """The model id of the adsorbed phase model `SOLID(model=<id>)` (Q8.R7; F5-W2d2), else
+    `None`."""
+    match = _RENDERED.fullmatch(model)
+    if match is None or match.group(1) != SOLID_FAMILY or match.group(3) is not None:
+        return None
+    qualifier = match.group(2)
+    if qualifier is None or not qualifier.startswith(MODEL_PREFIX):
+        return None
+    return qualifier[len(MODEL_PREFIX) :]
+
+
+def confined_components(description: MethodDescription) -> tuple[str, ...]:
+    """Q8.R7's sorbents: the components an adsorbed model `SOLID(model=<id>)` holds that no other
+    phase model of `description` holds (Q4.R8: outside the support of every phase but one), in
+    support order. A pure helper: validation's `ValidationContext.confined` (Q8.R2) and
+    `candidates_of` read the same set."""
+    models = description.phase_models
+    out: list[str] = []
+    for k, model in enumerate(models):
+        if adsorbed(model.phase) is None:
+            continue
+        others = {c for j, other in enumerate(models) if j != k for c in other.support}
+        out.extend(c for c in model.support if c not in others and c not in out)
+    return tuple(out)
+
+
 def label(phase: str) -> PhaseId:
     """The id of the phase model `phase` (`VAPOR`, `LIQUID` or `FLUID`, a confined chain's
-    head `FLUID(<component>)`, or a pure solid `SOLID(<component>)`), the first slot, or of a
+    head `FLUID(<component>)`, a pure solid `SOLID(<component>)` or an adsorbed phase
+    `SOLID(model=<id>)`), the first slot, or of a
     further slot of its chain rendered `<family>[(<qualifier>)].<k>` (`FLUID.2`, F5-W2a2: an
     opened native point's signature holds its slots' renderings; `FLUID(water).2`, Q4.R8)."""
     match = _RENDERED.fullmatch(phase)
     if match is None:
         raise ValueError(f"no label for the provider phase {phase!r}")
     head = phase if match.group(3) is None else phase.rpartition(".")[0]
-    if match.group(1) not in FLUID_FAMILIES and pure_solid(head) is None:
+    if match.group(1) not in FLUID_FAMILIES and pure_solid(head) is None and adsorbed(head) is None:
         raise ValueError(f"no label for the provider phase {phase!r}")
     family, qualifier, ordinal = match.groups()
     try:
@@ -117,10 +156,13 @@ def candidates_of(method: ComposedProvider) -> PhaseSet:
     of its slot chain), canonical. The first model of a family is its unconfined model; a further
     one heads a confined chain (`chain_head`, Q4.R8), and one with the unconfined support is a
     second unconfined model, which Q4.R8 does not allow (`ValueError`). A `SOLID` model with a
-    one-component support {k} heads the pure-solid chain `SOLID(<k>)` (F5-W2d); any other model
-    outside the method's fluid families (`SOLID.<model>`) is refused until built (F5-W2d2)."""
+    one-component support {k} heads the pure-solid chain `SOLID(<k>)` (F5-W2d); an adsorbed
+    model `SOLID(model=<id>)` holding a confined component (`confined_components`) heads the
+    adsorbed phase `SOLID(model=<id>)` (Q8.R7; F5-W2d2); any other model outside the method's
+    fluid families (a solid solution, another family) is refused."""
     description = method.describe_method()
     families = SPLIT_FAMILIES if description.fluid_model == "split" else ("FLUID",)
+    confined = set(confined_components(description))
     unconfined: dict[str, tuple[str, ...]] = {}
     heads: list[PhaseId] = []
     for model in description.phase_models:
@@ -128,6 +170,12 @@ def candidates_of(method: ComposedProvider) -> PhaseSet:
             head = PhaseId(SOLID_FAMILY, model.support[0], 1)
             if head in heads:
                 raise ValueError(f"{head.render()}: a repeated pure-solid phase model")
+            heads.append(head)
+            continue
+        if adsorbed(model.phase) is not None and confined.intersection(model.support):
+            head = label(model.phase)
+            if head in heads:
+                raise ValueError(f"{head.render()}: a repeated adsorbed phase model")
             heads.append(head)
             continue
         if model.phase not in families:
