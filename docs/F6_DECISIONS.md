@@ -804,3 +804,29 @@ Gates on wp/X08 (2026-12-05, at 803df2b7 plus the S-8 expectation; `~/.cache/lin
 
 **Stopped at:** W4b1 done. Open for the design lane: F1 (who builds C4), F2 (`specific_enthalpy` tolerance in
 `F6-compiled-v1`), F3 (the per-trial dormancy screen), and flagged defaults (ii) F6-W4b1-3, (iv) F6-W4b1-5.
+
+## F6-W4b2 (port routing of phases, ADR 0065 D9; E-F6-10 (b-d, f, g)), 2026-12-05 (base e9c1395f)
+
+Brief `docs/briefs/LINE07-F6-W4b2.md` (on main). Build lane, one engineer.
+
+- **DECISION F6-W4b2-1 (premise check, task 0).** (a) A point's phases at a state are the flash's
+  `EquilibriumResult.phases` (`phase/types.PhaseOutlet`): id, `n` per component, `v` the specific volume (m3/kg, so
+  rho = 1/v) and `character` (FLUID only, from pi against `LIQUID_LIKE_ABOVE` = 1, `phase/multiphase.py:1423`).
+  `MaterialModel.open`, `discover` and `settle` return it; q (pi, Venkatarathnam and Oellrich's parameter) is computed
+  by the same flash (`FaceFlash.pi`) but dropped before `PhaseOutlet`: **premise holds except q** (DECISION -2).
+  (b) **Fails for C > 1.** Outlet rows are CasADi rows built once by the unit's builders through `PointHandle`;
+  a point's per-phase outputs are `PHASE_OUTPUTS` (`h s v Z cp n`, `n` the phase total) and on a native face only the
+  chain head's items are emitted (`material/model.py:707-735`): no per-component phase amount `n_p,i` exists as a
+  compiled output, so the framework cannot emit a routed port's per-component rows in `V2Problem` at C > 1 without a
+  new material-model output (F5's, out of this order's files). PR-INV and MG-LL are both C = 2. Smallest consistent
+  reading taken: the framework owns the router (`units_v2/routing.py`, pure), the `phase_routing` coordinate in the
+  contract (opening, fixed for the attempt, closure, adjacency, flags) and a value-level helper that sums an
+  assignment's phases per port (`routing.port_amounts`); the routed-row consumers in this order are test-only
+  hand-built `CompiledProblem`s (the `tests/f5/test_contract_v2.py` `TurbineToy` pattern) that evaluate the point's
+  flash at x and route it with the frozen assignment. `V2Problem` refuses a declaration with routing
+  `construct_unavailable(phase_routing:<instance>, F6-WO5)` (nothing in `std` routes; no placeholder success).
+  Open for the design lane (batched to the reviewer pass): the routed rows in `V2Problem` need per-component phase
+  amounts (and FLUID.k's items) as point outputs; who builds them (F5 follow-up or W5b with `std.flash`).
+  (c) A `single` point with FLUID, FLUID.2 and a `split` point with VAPOR, LIQUID, LIQUID.2 both give
+  `PhaseOutlet`s with a `PhaseId` (family, ordinal); the router input is (id rendering, family, character, q, rho)
+  with character and q `None` off FLUID: one input type serves both.
