@@ -458,14 +458,15 @@ class V2Problem:
 
     def mark_labelled(self, labelled: frozenset[str]) -> None:
         """D8: `labelled` holds a label; the material model counts every evaluation of a point
-        that reads one (`LabelInputCounter`, DECISION F6-W4b3b-3)."""
+        that reads one, or a unit variable a `unit_code` seed writes with it (`riders`)
+        (`LabelInputCounter`, DECISIONs F6-W4b3b-3, F6-W4b3c-2)."""
         self.labelled = frozenset(labelled)
+        riders = reactivation.riders(self)  # DECISION F6-W4b3c-2: stale with their target
+        held = self.labelled.union(*(riders.get(v, frozenset()) for v in self.labelled))
         self.model.mark_label_inputs(
             {
                 pid: frozenset(
-                    k
-                    for k, v in enumerate((*bound.amounts, *bound.spec_inputs))
-                    if v in self.labelled
+                    k for k, v in enumerate((*bound.amounts, *bound.spec_inputs)) if v in held
                 )
                 for pid, bound in self.compiled.points.items()
             }

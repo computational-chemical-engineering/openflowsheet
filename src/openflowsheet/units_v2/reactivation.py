@@ -7,7 +7,10 @@ from a root, at that root (`labelled_at`). At an opening, every labelled target 
 flows at the opening's state (D7's exact test: not every carried amount `+0.0`) is re-seeded by
 the declared kind of its unit's outlet port, before any state point is evaluated there (the
 caller runs `reactivate` on the start vector before the contract opens it; DECISION
-F6-W4b3b-1). A labelled target that does not flow keeps its label. Inside the contract every
+F6-W4b3b-1). A labelled target that does not flow keeps its label, except a `unit_code`
+outlet whose unit has a non-dormant point reading one of the unit's own variables (`riders`,
+the turbine's `isen_s`): it is seeded there too, so that point opens at a seeded value
+(F6-W4b3b ruling open item 1; DECISION F6-W4b3c-2). Inside the contract every
 opening re-seeds each **released** target instead (`V2Problem.reopen`, F6-W4b3b ruling R1: a
 labelled target that no `present` form labels there), at the contract's openings: no point is
 opened, each seed is unmarked as it is written, and a seed that is not finite or lies below its
@@ -63,6 +66,7 @@ __all__ = [
     "Seeded",
     "labelled_at",
     "reactivate",
+    "riders",
 ]
 
 #: The refusal of an opening that leaves a flowing labelled outlet unseeded (D8).
@@ -174,6 +178,52 @@ class _Opening:
         return dict(zip(tuple(bound.symbols), found.values, strict=True))
 
 
+def riders(problem: _Problem) -> Mapping[str, frozenset[str]]:
+    """Ruling open item 1 (DECISION F6-W4b3c-2): per `unit_code` outlet target, the unit's own
+    variables its points read (the turbine's `isen_s`). The seed writes them with the target,
+    so they hold a stale value exactly while the target holds its label."""
+    found: dict[str, frozenset[str]] = {}
+    for unit in problem.units:
+        entries = getattr(unit.model, "reactivation", None) or {}
+        read = _owned_reads(problem, unit)
+        for connection in unit.outlets:
+            port = _port_of(unit, connection)
+            if read and (entries.get(port) or {}).get("kind") == "unit_code":
+                for field in ("h", "T"):
+                    vid = _field(problem.layouts[connection], field)
+                    if vid is not None:
+                        found[vid] = read
+    return found
+
+
+def _owned_reads(problem: _Problem, unit: UnitToCompile) -> frozenset[str]:
+    """The unit's own variables (`<instance>~...`) its points read as inputs."""
+    instance = unit.binding.instance
+    return frozenset(
+        v
+        for pid, bound in problem.compiled.points.items()
+        if pid.startswith(f"{instance}#")
+        for v in bound.spec_inputs
+        if v.startswith(f"{instance}~")
+    )
+
+
+def _reader_flows(opening: _Opening, unit: UnitToCompile, port: str) -> bool:
+    """Ruling open item 1's default (DECISION F6-W4b3c-2): a `unit_code` port whose unit has a
+    non-dormant point reading one of its own variables is seeded at the start vector, before
+    the contract opens that point, whether or not the outlet itself flows yet."""
+    entry = (getattr(unit.model, "reactivation", None) or {}).get(port) or {}
+    if entry.get("kind") != "unit_code":
+        return False
+    instance = unit.binding.instance
+    return any(
+        not zero_flow.port_dormant(opening.value(v) for v in bound.amounts)
+        for pid, bound in opening.problem.compiled.points.items()
+        if pid.startswith(f"{instance}#")
+        and any(v.startswith(f"{instance}~") for v in bound.spec_inputs)
+    )
+
+
 def _enthalpy(
     outputs: Mapping[str, float],
     slots: Sequence[str],
@@ -275,8 +325,12 @@ def reactivate(
                     owner[vid] = (unit, _port_of(unit, connection), layout)
     pending = {
         vid
-        for vid, (_, _, layout) in owner.items()
-        if (opening.flows(layout) if released is None else vid in released)
+        for vid, (unit, port, layout) in owner.items()
+        if (
+            opening.flows(layout) or _reader_flows(opening, unit, port)
+            if released is None
+            else vid in released
+        )
     }
     refusals: list[Coded] = []
     done: set[str] = set()
