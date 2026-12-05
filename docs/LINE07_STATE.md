@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- No agent, job or background shell running at this reset (2026-12-05, after F5-W2b).
+- F5-W2c engineer running (2026-12-05); no other job.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -69,7 +69,11 @@ with F8), one per package at its widening end.
    F5-W2b PASS (ca2408bd; TV, PBETA, TBETA, X08.A10-A12, A13 solver half; battery 3962 passed 1 xfailed 0 failed,
    `~/.cache/line07/x08-w2b.log`; findings F5-W2b-F1, -F2 parked).
    Brief each W2 WO narrow: W2 agents ran 146-265k against 150k caps (W2b 172k).
-   **NEXT ACTION: write `docs/briefs/LINE07-F5-W2c.md`** and launch `opus-engineer` on wp/X08 (head ca2408bd). Scope:
+   **F5-W2c RUNNING (opus-engineer, launched 2026-12-05; brief `docs/briefs/LINE07-F5-W2c.md`, 84425f41): verifier
+   side only (phase_check at C = 1 `single`, X08.A13 verifier half or its DECISION to F5-W4). When it reports: judge
+   C1-C4, spot-check the Q9 verdict, then brief F5-W2c2 (implicit_rows TV/PBETA/TBETA and confined, per-slot output
+   names, F5-W2b-F1). If this session reset while it ran: check `git log wp/X08` for `F5-W2c:` commits.**
+   Original W2c scope (now split, LINE07_DECISIONS 2026-12-05): Scope:
    X08.A13 verifier half (Q1.A7: no `temperature_degenerate`, the verifier's independent PH split), `phase_check` at
    FLUID so the Q9 native verdict leaves UNVERIFIED, per-slot output names, `implicit_rows` for confined slots and for
    TV/PBETA/TBETA (F5-W2b refusals name F5-W2c), and F5-W2b-F1 only if the spec names are free (else leave to F5-W4).
