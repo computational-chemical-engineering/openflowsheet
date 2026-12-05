@@ -1787,3 +1787,21 @@ Default: wait, no push. Merge card after CI green.
 - For the reviewer: F6-W4b3d-2 (`detached()` sibling model), -3 (fallback also on a refused declared seed), -4
   (`t_seed` "-" for a unit with no material outlet).
 - Milestone: F6-W4b (W4b1 to W4b3d) done except the parked items. Next: F6-W5b, split before briefing.
+- 2026-12-05 **DECISION LINE07-W5b-split** (orchestrator). F6-W5b (ADR 0065 WO5 row less S2; sheet
+  `docs/derivations/F6-std-seed.md` §4.3-4.8, §4.10) splits into six Opus WOs of about 150k each, on wp/X08 from
+  ca59de2b, in this order. Fact found while splitting: the sheet's test-only method `test.syn001-elemental` (§2) does
+  not exist as a usable method (only an anchor stub `_sheet()` in `tests/f4/test_convention.py:720`), and no F6S.A*
+  test exists; W5b-1 builds it first.
+  - **W5b-1**: `tests/f6/sheet_method.py` (the §2 method, usable through `run_v2_compiled`); F6S.A1 (`std.feed`);
+    `std.valve` (F6S.A5); `std.splitter` (F6S.A3 incl. Q1.A9 (a) on it); E-F6-9 rows for valve, splitter.
+  - **W5b-2**: `std.mixer` (F6S.A2); `std.heater` with C3 X-form specification rows and C5's swap (F6S.A4).
+  - **W5b-3**: `std.pump` (both `work_model`s), `std.compressor` (F6S.A7, A8, A9; A11 for all three machines).
+  - **W5b-4**: `std.flash` (drum point, routed outlets at C > 1 through `run_v2_compiled`, F6S.A6, E-F6-10 (e)).
+  - **W5b-5**: finding F6-W4b2b-F1 (`verify/` v2 certificate check (1) on routed rows); Q1.A9 (c) on `std.flash`
+    (default (iii) of W4b3d: a lag at ṁ = 0 is recorded under ESCALATION F6-W4b3c-Q1, not designed around); E-F6-7.
+  - **W5b-6**: E-F6-4 (coverage matrix, `benchmarks/f6/coverage-bases.yaml`, mutation controls), E-F6-13, E-F6-9 on
+    the full §4.10 table; whether D16 still asks for T-form variants (Amendment-5 note drops D16's sentence; sheet
+    §4.8 names a pump T-form variant): the engineer reads D16 and either builds them or logs the reading.
+  `std.pid` (§4.9, F6S.A12 = Q5.A11) stays with F6-WO7 (ADR 0065 S8 row). Every `std/*.py` edit re-pins in the same WO
+  (LINE07-W4b3c-repin pattern). Alternative: three larger WOs (W2 agents ran 146-265k against 150k; rejected).
+  Reversible by: merging adjacent WOs in their briefs.
