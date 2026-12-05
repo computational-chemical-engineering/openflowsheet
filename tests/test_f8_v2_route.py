@@ -409,6 +409,32 @@ FB04_MODEL_VERSION_FR2: Final = (
     "FSR2-4dc08514026c@af8e16b7b571be4342502779116eda41da2e9987d1fb7e6895333afb0f738390"
 )
 FB04_STRUCTURAL_FR2: Final = "44c3dc5fd1aacc43b4667ef09b10d750b154cf84bb66ed37362370dd422afb79"
+#: LINE07-F6-W4b3b (ADR 0065 D8): `std/feed.py` and `std/machines.py` gained the manifest's
+#: `reactivation`/`t_seed` members and the turbine's `reseed`, so the two modules' bytes moved:
+#: each unit's `implementation_sha256` (the structural document's `extensions_used` entry) and its
+#: `unit` source row in the structure document moved, and `model_version` with them. The values
+#: before that move (orchestrator DECISION LINE07-W4b3c-repin); restored, FR2's strings hold.
+FB04_UNIT_ROWS_BEFORE_W4B3B: Final = {
+    "feed": "0ec5fb8b70c08a25906b6f7df7d65a5bfd6e2d9d48ef90a7a22f860fa34a7d3d",
+    "turbine": "75433057768c0d6c1734a9804f749b88dbd8e30929e73d15ddeff99265588077",
+}
+FB04_IMPLEMENTATIONS_BEFORE_W4B3B: Final = {
+    "std.feed": "3ce98a60fac2265b2534f1d65a5895d53a66de1f78e8f3e281610d7932a5ae44",
+    "std.turbine": "0026c44eed9a016565e341c79a2106bce3f6415a315c67fc50d4d90d2ed57d31",
+}
+
+
+def _implementations_before_w4b3b(structural: dict[str, Any]) -> dict[str, Any]:
+    """The structural document with `std.feed`'s and `std.turbine`'s `implementation_sha256` set
+    back to their values before F6-W4b3b (`FB04_IMPLEMENTATIONS_BEFORE_W4B3B`)."""
+    restored = dict(structural)
+    restored["extensions_used"] = [
+        [*entry[:4], FB04_IMPLEMENTATIONS_BEFORE_W4B3B.get(entry[1], entry[4]), *entry[5:]]
+        for entry in structural["extensions_used"]
+    ]
+    return restored
+
+
 FB04_ROWS_BEFORE_SL19B: Final = {
     "compiler": "73fa6630a4a0a63216514cb373e51f6a336edcdd9fc5c70963678dc7fdabc0a8",
     "data_lock": "93d71487d59c3395dd66d597012ac48e371d4878ddcb9f9be71847b41b5429e1",
@@ -474,7 +500,7 @@ def test_fr2_f3_r0_moves_only_by_the_efficiency_row(fb04_run: _Run) -> None:
     assert [(row["result"], row["value"]) for row in rows] == [("pass", 0.0)]
     certificate["checks"] = [c for c in certificate["checks"] if c["id"] != FB04_EFFICIENCY_ROW]
     assert r0_sha256(r0_projection(written)) == FB04_R0_BASE
-    structural = dict(fb04_run.manifest.structural_document)
+    structural = _implementations_before_w4b3b(dict(fb04_run.manifest.structural_document))
     structural["model_version"] = FB04_MODEL_VERSION_SL19B  # FR2 item 2's move, undone
     assert hashlib.sha256(canonical_json(structural)).hexdigest() == FB04_STRUCTURAL_FR2_F3
     structural["artifact_r0_sha256"] = FB04_R0_BASE
@@ -516,7 +542,15 @@ def test_fr2_f6_model_version_moves_only_by_the_descriptive_members(fb04_run: _R
     assert rows == {"compiler": compiler_sha256(), "configuration": FB04_CONFIGURATION_FR2}
     assert v2_model_version(FB04_CONFIGURATION_FR2, structure) == fb04_run.manifest.model_version
     structure["sources"] = [
-        [role, ident, FB04_COMPILER_FR2 if role == "compiler" else sha]
+        [
+            role,
+            ident,
+            FB04_COMPILER_FR2
+            if role == "compiler"
+            else FB04_UNIT_ROWS_BEFORE_W4B3B.get(ident, sha)
+            if role == "unit"
+            else sha,
+        ]
         for role, ident, sha in structure["sources"]
     ]
     assert v2_model_version(FB04_CONFIGURATION_FR2, structure) == FB04_MODEL_VERSION_FR2
@@ -530,6 +564,7 @@ def test_fr2_f6_model_version_moves_only_by_the_descriptive_members(fb04_run: _R
     assert hashlib.sha256(canonical_json(structural)).hexdigest() == (
         fb04_run.manifest.structural_sha256
     )
+    structural = _implementations_before_w4b3b(structural)  # F6-W4b3b's move, undone
     structural["model_version"] = FB04_MODEL_VERSION_FR2  # the compiler row's move, undone
     assert hashlib.sha256(canonical_json(structural)).hexdigest() == FB04_STRUCTURAL_FR2
     structural["model_version"] = FB04_MODEL_VERSION_SL19B

@@ -1299,3 +1299,19 @@ lower bound refuses), P1 structural test, Q1.A9 (b) tests. **C2's floor and C3 a
   `::test_fr2_f6_model_version_moves_only_by_the_descriptive_members`: W4b3b's catalogue entry and `model.py` in
   `COMPILER_MODULES`); the 7th is not named (the battery script prints no failure list). Next: regenerate the
   registry fixture and doc pages and register the moved digests (a W4b3b carry, its own commit).
+
+## F6-W4b3c close-out (orchestrator, 2026-12-05): battery read; registered re-pins
+
+- The engineer's battery at 2a385e55 (`~/.cache/line07/x08-w4b3c.log`): GATE registry=1 docpages=1 pytest=1, others 0;
+  rerun with names (`~/.cache/line07/x08-w4b3c-rerun.log`): 4653 passed, 7 xfailed, **7 failed**: 5 F1 registry
+  identity tests (built-in `registry_sha256` 5e03c78f -> d7458d95) and `test_f8_v2_route.py::test_fr2_f3_*`,
+  `test_fr2_f6_*` (FB-04 `model_version` FSR2-4dc08514026c@ed437d6f.. -> @daca5a2a..). slice 8/8, F0 PASS.
+- Cause, measured against a detached 18ef493d: F6-W4b3b's edits to `std/feed.py` and `std/machines.py` (D8 members,
+  `Turbine.reseed`) moved those modules' `implementation_sha256` (`extensions_used`: feed 3ce98a60 -> ac667744,
+  turbine 0026c44e -> 4895c33d) and their `unit` source rows (feed 0ec5fb8b -> 17aa5ed4, turbine 75433057 ->
+  eb74a48b); descriptors unchanged. A module-bytes move by design (ADR 0065 D3); no served digest moved
+  (`test_t08_w2_surface_digest` passes).
+- DECISION LINE07-W4b3c-repin: `registry_builtin.py --write` (fixture `builtin-sha256.txt` d7458d95);
+  `tests/test_f8_v2_route.py` registers the move (`FB04_UNIT_ROWS_BEFORE_W4B3B`, `FB04_IMPLEMENTATIONS_BEFORE_W4B3B`;
+  with them restored FR2's strings hold bitwise); `docs-site/messages/refusals.md` regenerated
+  (`reactivation_seed_unavailable`). Touched suites: 88 passed; registry and doc_pages checks clean; ruff clean.

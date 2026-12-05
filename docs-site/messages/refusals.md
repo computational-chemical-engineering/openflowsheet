@@ -3191,6 +3191,28 @@ Reaction ammonia_synthesis does not conserve H: its stoichiometric coefficients 
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reaction_element_imbalance
 ```
 
+<a id="reactivation_seed_unavailable"></a>
+
+## `reactivation_seed_unavailable`: A stream that flows again cannot be re-seeded
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Stream &lt;connection&gt; flows at this opening, its specific enthalpy was last written by a zero-flow label, and no re-seed applies to it.
+- **Why:** A label is not a property value. Before any state point reads the stream, its specific enthalpy must be re-seeded by its unit's declared reactivation (copy of an inlet, the feed specification, the routed phase, or the unit's own code); without one, a state point would be evaluated at the label.
+- **Do:** Declare a reactivation for the outlet port that produces &lt;connection&gt;, or start the run from a state where &lt;connection&gt; carries a specific enthalpy that was not written by a label.
+- **Parameters:** `connection` (text)
+
+Example:
+
+```text
+Stream S2 flows at this opening, its specific enthalpy was last written by a zero-flow label, and no re-seed applies to it.
+  Why:     A label is not a property value. Before any state point reads the stream, its specific enthalpy must be re-seeded by its unit's declared reactivation (copy of an inlet, the feed specification, the routed phase, or the unit's own code); without one, a state point would be evaluated at the label.
+  Do:      Declare a reactivation for the outlet port that produces S2, or start the run from a state where S2 carries a specific enthalpy that was not written by a label.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    reactivation_seed_unavailable (openflowsheet explain reactivation_seed_unavailable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reactivation_seed_unavailable
+```
+
 <a id="reactor_not_accepted"></a>
 
 ## `reactor_not_accepted`: Reactor not accepted
