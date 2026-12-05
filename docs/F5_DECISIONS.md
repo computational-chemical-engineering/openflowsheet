@@ -800,3 +800,11 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
 - **F5-W2b-F2 (FINDING, cost).** X08.A12 takes 342 s serial (200 PH flashes × about 39 bracket TP flashes); tests/f5
   was 326 s before it. Default: keep the 200 cold points (the assertion's own count). Options for the design lane: a
   per-sweep TP cache in the bracket (a solver change, own work order) or a marker that CI runs on one leg.
+- **Gates (b5c536eb, `run.sh x08-w2b`, log `~/.cache/line07/x08-w2b.log`).** pytest (tests/f4, f5, f6, test_f1/f3/f8,
+  the surface suites) 3962 passed, 28 skipped, 1 xfailed (F5-W2a4-1, strict), 0 failed (de5a01f4: 3954; +8 new);
+  slice_e2e PASS 8/8; registry_builtin, records_legacy_index (153 records), coverage_matrix --check clean; F0 PASS
+  (M1-M9); ruff check and format clean; `git diff de5a01f4 -- src/openflowsheet/verify/` empty; C3 identical (above).
+  No served digest moves (`test_t08_w2_surface_digest` passes unchanged); `compiler_sha256` is expected to move
+  (`phase/multiphase.py` is in the compiler closure), not measured on its own. `SPECS` unchanged (F5-W2b-3). Open for
+  the design lane: F5-W2b-F1 (spec vocabulary for V and β), F5-W2b-F2 (A12's cost), F5-W2b-4's refusals. Next work
+  order: F5-W2c.
