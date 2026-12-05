@@ -28,8 +28,17 @@ S18a-7; moved there by SL-18d, DECISION F8-SL18d-1).
 are the fixed specifications on them, its ĥ the feed point's at (t_spec, p_spec); a turbine's
 outlet is its inlet at P = p_spec; owned variables are the units' `initialize` seeds, any other
 owned variable (W) 0.0. A feed whose outlet is exactly dormant is refused
-`construct_unavailable(zero_flow_form:present, F6-WO4)` before its point is evaluated (ADR 0065
-D6; LINE07-SL-18-R2 §12.2).
+`construct_unavailable(dormant_point:<point>, F6-WO4)` before its point is evaluated: sheet C4's
+dormant point (ADR 0065 D6: not evaluated, outputs `+0.0`) is not built (LINE07-SL-18-R2 §12.2;
+finding F6-W4b1-F1, DECISION F6-W4b1-6).
+
+**Zero-flow forms** (ADR 0065 D7; F6-W4b1). The spec holds the declared rows only (its
+`model_version` never moves); `V2Problem` applies the swap of the forms the contract opens
+`present` (`open_forms`): each swapped row's residual and Jacobian row are replaced in place by its
+label row's (`units_v2.forms.LabelRow`: `+1` at the outlet's field, `-1` at the first inlet's),
+under the label row's id, kind, nominal and tolerance (the policy's, for the target's kind; a kind
+it does not carry is refused `PolicyScalesError` when the form opens). `swapped_rows` gives the
+closure's ADR 0012 D4 (c) test its values.
 """
 
 from __future__ import annotations
@@ -274,7 +283,7 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
             "steady",
         )
         wiring = WiringV2({p: tuple(found) for p, found in ports.items()}, {})
-        units.append(UnitToCompile(unit, binding, wiring))
+        units.append(UnitToCompile(unit, binding, wiring, tuple(inlets), tuple(outlets)))
         contribution = unit.contribute(unit.declare(binding), wiring, None, "steady")
         owned = contribution.owned_variables
         kinds.update((v.vid, v.quantity_kind) for v in owned)
@@ -346,6 +355,7 @@ class V2Problem:
         self.backend = compile_problem(compiled.spec)
         meta = self.backend.metadata
         self.context = EvaluationContext(meta.model_version, meta.constants_sha256)
+        self.policy = policy
         self.variable_ids = compiled.spec.variable_ids
         self.row_ids = compiled.spec.equation_ids
         row_kinds = {r: compiled.rows[r].quantity_kind for r in self.row_ids}
@@ -353,6 +363,9 @@ class V2Problem:
         self.column_nominal = {v: _nominal(policy, topology.kinds[v]) for v in self.variable_ids}
         self.scaling = Scaling(column=self.column_nominal, row=self.row_nominal)
         self.row_tolerance = {r: _tolerance(policy, k) for r, k in row_kinds.items()}
+        self._declared = (self.row_ids, self.row_nominal, self.scaling, self.row_tolerance)
+        #: The opened forms' label rows by the index of the row each replaces (module docstring).
+        self._swap: dict[int, zero_flow.LabelRow] = {}
         self.lower_bounds = {
             c.variable_id(c.slots[i]): 0.0
             for c in topology.layouts.values()
@@ -398,12 +411,75 @@ class V2Problem:
         chosen = zero_flow.selected(form, amounts, inactive)
         return zero_flow.PRESENT if chosen else zero_flow.ABSENT
 
-    def residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
+    def open_forms(self, present: frozenset[str]) -> None:
+        """ADR 0065 D7: the swap of the forms `present` (`<instance>:<form>`; module
+        docstring)."""
+        labels = self.compiled.labels
+        for subject in sorted(present):
+            name, form = subject.split(":")
+            if (name, form) not in labels:
+                raise V2RunRefusedError([_unavailable(f"zero_flow_label:{name}:{form}", "F6-WO5")])
+        rows, nominal, scaling, tolerance = self._declared
+        index = {row: at for at, row in enumerate(rows)}
+        self._swap = {
+            index[row_label.swapped]: row_label
+            for (name, form), found in labels.items()
+            if f"{name}:{form}" in present
+            for row_label in found
+        }
+        if not self._swap:
+            self.row_ids, self.row_nominal, self.scaling, self.row_tolerance = self._declared
+            return
+        swapped = {row_label.swapped for row_label in self._swap.values()}
+        self.row_ids = tuple(
+            self._swap[at].row if at in self._swap else row for at, row in enumerate(rows)
+        )
+        added = {row_label.row: row_label.kind for row_label in self._swap.values()}
+        self.row_nominal = {
+            **{r: v for r, v in nominal.items() if r not in swapped},
+            **{r: _nominal(self.policy, k) for r, k in added.items()},
+        }
+        self.row_tolerance = {
+            **{r: v for r, v in tolerance.items() if r not in swapped},
+            **{r: _tolerance(self.policy, k) for r, k in added.items()},
+        }
+        self.scaling = Scaling(column=scaling.column, row=self.row_nominal)
+
+    def swapped_rows(self, x: npt.NDArray[np.float64]) -> tuple[tuple[str, float, float], ...]:
+        """ADR 0012 D4 (c): each opened label's tested swapped row `(row, value, tolerance)` at
+        `x`, in row order (sheet C5: a specification's row is `not_applicable`, never tested)."""
+        values = self._declared_residual(x)
+        tolerance = self._declared[3]
+        return tuple(
+            (row_label.swapped, values[at], tolerance[row_label.swapped])
+            for at, row_label in sorted(self._swap.items())
+            if row_label.tested
+        )
+
+    def _declared_residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         found = self.backend.residual(np.asarray(x, dtype=np.float64), self.context)
         if found.status != "ok":
             raise DomainError(found.message or found.status)
         assert found.values is not None
         return tuple(float(v) for v in found.values)
+
+    def residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
+        values = self._declared_residual(x)
+        if not self._swap:
+            return values
+        at = {v: float(x[i]) for i, v in enumerate(self.variable_ids)}
+        return tuple(
+            self._swap[i].value(at) if i in self._swap else value for i, value in enumerate(values)
+        )
+
+    def _label_entries(self) -> list[tuple[int, str, float]]:
+        """The opened label rows' Jacobian entries `(row index, variable, value)`."""
+        entries = []
+        for at, row_label in sorted(self._swap.items()):
+            entries.append((at, row_label.target, 1.0))
+            if row_label.source is not None:
+                entries.append((at, row_label.source, -1.0))
+        return entries
 
     def _csc(self, x: npt.NDArray[np.float64]) -> Any:
         found = self.backend.jacobian(np.asarray(x, dtype=np.float64), self.context)
@@ -414,15 +490,31 @@ class V2Problem:
     def jacobian(self, x: npt.NDArray[np.float64]) -> sp.csc_matrix:
         found = self._csc(x)
         shape = (len(found.row_ids), len(found.col_ids))
-        return sp.csc_matrix((found.data, found.indices, found.indptr), shape=shape)
+        matrix = sp.csc_matrix((found.data, found.indices, found.indptr), shape=shape)
+        if not self._swap:
+            return matrix
+        coo = matrix.tocoo()
+        kept = np.array([row not in self._swap for row in coo.row], dtype=bool)
+        column = {v: i for i, v in enumerate(self.variable_ids)}
+        labels = self._label_entries()
+        rows = np.concatenate([coo.row[kept], [r for r, _, _ in labels]]).astype(np.int64)
+        cols = np.concatenate([coo.col[kept], [column[v] for _, v, _ in labels]]).astype(np.int64)
+        data = np.concatenate([coo.data[kept], [d for _, _, d in labels]])
+        return sp.csc_matrix((data, (rows, cols)), shape=shape)
 
     def pattern(self) -> tuple[tuple[str, str], ...]:
         assert self._x is not None
         found = self._csc(self._x)
-        return tuple(
+        entries = tuple(
             (found.row_ids[found.indices[at]], found.col_ids[col])
             for col in range(len(found.col_ids))
             for at in range(found.indptr[col], found.indptr[col + 1])
+        )
+        if not self._swap:
+            return entries
+        swapped = {row_label.swapped for row_label in self._swap.values()}
+        return tuple(entry for entry in entries if entry[0] not in swapped) + tuple(
+            (self.row_ids[at], v) for at, v, _ in self._label_entries()
         )
 
 
@@ -442,21 +534,12 @@ def _tolerance(policy: SolvePolicy, kind: str) -> float:
 # -- the start --
 
 
-def _dormant_refusal(
-    topology: _Topology, instance: str, port_amounts: Mapping[str, Sequence[float]]
-) -> None:
-    """ADR 0065 D6/D7 at the start: `instance`'s declared port-triggered forms whose port amounts
-    are known here, refused as D-S4 refuses a present form until W4b (LINE07-SL-18-R2 §12.2)."""
-    forms = [
-        form
-        for (owner, _), form in topology.forms.items()
-        if owner == instance and form.trigger[0] == "port" and form.trigger[1] in port_amounts
-    ]
-    refusals = zero_flow.present_refusals(
-        zero_flow.coordinate_values(instance, forms, port_amounts)
-    )
-    if refusals:
-        raise V2RunRefusedError(list(refusals))
+def _dormant_refusal(point: str, amounts: Sequence[float]) -> None:
+    """Sheet C4 at the start: a point whose input amounts are all exactly `+0.0` is not evaluated
+    (ADR 0065 D6), and C4 is not built: refused typed before the point is evaluated (module
+    docstring; LINE07-SL-18-R2 §12.2)."""
+    if zero_flow.port_dormant(amounts):
+        raise V2RunRefusedError([_unavailable(f"dormant_point:{point}", "F6-WO4")])
 
 
 def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
@@ -485,9 +568,9 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 amounts = tuple(
                     fixed[layout.variable_id(layout.slots[i])] for i in _carried(layout)
                 )
-                _dormant_refusal(topology, terms.instance, {"outlet": amounts})
-                t, p = terms.parameters["t_spec"], terms.parameters["p_spec"]  # type: ignore[index]
                 point = f"{terms.instance}#feed"
+                _dormant_refusal(point, amounts)
+                t, p = terms.parameters["t_spec"], terms.parameters["p_spec"]  # type: ignore[index]
                 model.open(point, (*amounts, t, p))
                 found = model.evaluate(point, (*amounts, t, p))
                 names = tuple(compiled.points[point].symbols)

@@ -9,29 +9,42 @@ per (instance, form): `absent` (not selected) or `present` (selected); adjacency
 The attempt signature carries it as ADR 0064 D3 renders a coordinate: `(coordinate, point, value)`,
 the point slot here `<instance>:<form>` (DECISION F6-S1-4).
 
-Only the trigger and the coordinate live here (D-S4). The swap itself (the swapped rows leave,
-the label rows enter) is W4b's: until it is built, a selected form is refused
-`construct_unavailable(zero_flow_form:present, F6-WO4)` (I4).
+**The swap** (F6-W4b1). A selected form's `swap` rows leave and its label rows
+`<field>_out - <field>_label = 0` enter, paired in declaration order (`swap[i]` with `labels[i]`).
+`<field>_out` is the `h` (`mat-v1`) or `T` (`nTP-v1`) slot of the unit's one material outlet
+connection; `<field>_label` the same field of the unit's first material inlet in the revision's
+`connections` order, a variable the row differentiates through (`+1` at the outlet, `-1` at the
+inlet, ADR 0012 D4 (c)'s label row; DECISION F6-W4b1-3), or `+0.0` for `"zero"`. A label row's id
+is `<instance>.<label row>` (the compiled-row scheme of DECISION F6-S1-1; the label row id is the
+form's, never a declared row; DECISION F6-W4b1-2). **C5** (sheet §3): when a specification pins
+the label's target, that specification's row leaves instead (reported `not_applicable`,
+`zero_flow`, never tested) and the unit's declared swap row stays; else the unit's declared row
+leaves and is tested at closure (`zero_flow_conflict(<row>)`). The label row is never in the
+declaration, the `ProblemSpec` or the structure document, so `model_version` never moves (D7;
+the attempt's system applies the swap, DECISION F6-W4b1-1): `opened_rows` gives the row set of
+an opening.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Final, Literal
 
 from openflowsheet.canonical import normalize_zero
-from openflowsheet.registry.tokens import Coded
+from openflowsheet.material.layout import ConnectionLayout
 from openflowsheet.units_v2.types import ZeroFlowFormInstance
 
 __all__ = [
     "ABSENT",
     "COORDINATE",
     "PRESENT",
-    "SWAP_FOUNDATION",
     "FormValue",
+    "LabelRow",
     "coordinate_values",
+    "label_rows",
+    "opened_rows",
     "port_dormant",
-    "present_refusals",
     "selected",
     "signature_entries",
 ]
@@ -40,8 +53,8 @@ __all__ = [
 COORDINATE: Final = "zero_flow_form"
 ABSENT: Final = "absent"
 PRESENT: Final = "present"
-#: The work order that builds the swap (W4b of F6-WO4).
-SWAP_FOUNDATION: Final = "F6-WO4"
+#: The slot field a label targets, per `field` (D7: `h` on `mat-v1`, `T` on `nTP-v1`).
+_FIELDS: Final = frozenset({"h", "T"})
 
 type FormValue = Literal["absent", "present"]
 
@@ -97,14 +110,88 @@ def signature_entries(
     )
 
 
-def present_refusals(values: Mapping[tuple[str, str], FormValue]) -> tuple[Coded, ...]:
-    """I4 until W4b: one `construct_unavailable(zero_flow_form:present, F6-WO4)` when any form is
-    selected (the construct is the swap, not the instance), else none."""
-    if any(value == PRESENT for value in values.values()):
-        return (
-            Coded(
-                "construct_unavailable",
-                {"construct": f"{COORDINATE}:{PRESENT}", "foundation": SWAP_FOUNDATION},
-            ),
+@dataclass(frozen=True)
+class LabelRow:
+    """One label row of a form (module docstring): `x[target] - x[source] = 0`, or
+    `x[target] - 0.0 = 0` when `source` is `None` (`"zero"`). `row` is its compiled id, `form`
+    its (instance, form), `swapped` the compiled id of the row it replaces, `tested` whether that
+    row is the unit's own (tested at closure) or a specification's (C5: `not_applicable`,
+    `zero_flow`), `kind` the target's quantity kind."""
+
+    row: str
+    form: tuple[str, str]
+    swapped: str
+    tested: bool
+    target: str
+    source: str | None
+    kind: str
+
+    def value(self, at: Mapping[str, float]) -> float:
+        """The row's residual at `at` (by variable id)."""
+        return at[self.target] - (0.0 if self.source is None else at[self.source])
+
+
+def _field(layout: ConnectionLayout, field: str) -> tuple[str, str]:
+    for slot in layout.slots:
+        if slot.field == field:
+            return layout.variable_id(slot), slot.quantity_kind
+    raise ValueError(f"connection {layout.connection!r} carries no {field!r} slot")
+
+
+def label_rows(
+    instance: str,
+    form: ZeroFlowFormInstance,
+    inlets: Sequence[ConnectionLayout],
+    outlets: Sequence[ConnectionLayout],
+    declared: Sequence[str],
+    pins: Mapping[str, str],
+) -> tuple[LabelRow, ...]:
+    """`form`'s label rows (module docstring): `inlets` and `outlets` are the unit's material
+    connections in the revision's `connections` order, `declared` its declared row ids, `pins`
+    the specification row id by the variable it pins. Raises `ValueError` for a form whose swap
+    and labels do not pair, whose swap row is not declared, whose label row id is a declared row,
+    or whose label has no outlet or no inlet to read; one outlet connection is the caller's
+    precondition (`compile_units` refuses any other count typed)."""
+    if len(form.swap) != len(form.labels):
+        raise ValueError(f"{instance}:{form.id}: swap and labels do not pair")
+    found: list[LabelRow] = []
+    for swap, (row, field, label) in zip(form.swap, form.labels, strict=True):
+        if swap not in declared or row in declared or field not in _FIELDS:
+            raise ValueError(f"{instance}:{form.id}: swap {swap!r} -> label row {row!r} ({field})")
+        (outlet,) = outlets
+        target, kind = _field(outlet, field)
+        if label == "first_inlet":
+            if not inlets:
+                raise ValueError(f"{instance}:{form.id}: a first_inlet label and no inlet")
+            source: str | None = _field(inlets[0], field)[0]
+        else:
+            source = None
+        pinned = pins.get(target)
+        found.append(
+            LabelRow(
+                f"{instance}.{row}",
+                (instance, form.id),
+                f"{instance}.{swap}" if pinned is None else pinned,
+                pinned is None,
+                target,
+                source,
+                kind,
+            )
         )
-    return ()
+    return tuple(found)
+
+
+def opened_rows(
+    equation_ids: Sequence[str],
+    labels: Mapping[tuple[str, str], Sequence[LabelRow]],
+    values: Mapping[tuple[str, str], FormValue],
+) -> tuple[str, ...]:
+    """The row set at an opening: `equation_ids` (the spec's, declared) with each selected form's
+    swapped rows replaced in place by its label rows."""
+    swapped = {
+        label.swapped: label.row
+        for key, value in values.items()
+        if value == PRESENT
+        for label in labels.get(key, ())
+    }
+    return tuple(swapped.get(row, row) for row in equation_ids)

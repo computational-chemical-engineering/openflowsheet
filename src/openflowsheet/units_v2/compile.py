@@ -6,8 +6,9 @@ in the given order: `declare(binding)`, then `contribute(decl, wiring, material,
 contribution is checked against the declaration (every declared row once, the owned variables and
 parameters as declared); its state points are registered on the `MaterialModel` (ADR 0063 D7) at
 the opening's active slot; each row's raw-read set is recorded (D6); the no-read rule and the
-zero-flow coordinate (D7, D-S4) are applied; each `RowSpecV2` is lowered to an `EquationSpec`
-whose builder sees its instance's point handles (`units_v2.points`).
+zero-flow coordinate (D7, D-S4) are applied and each declared form's label rows computed
+(`units_v2.forms`; the attempt's system applies the swap, never the spec); each `RowSpecV2` is
+lowered to an `EquationSpec` whose builder sees its instance's point handles (`units_v2.points`).
 
 Ids (DECISION F6-S1-1): a compiled row is `<instance>.<row>` (a row id is in the manifest's name
 alphabet, which holds no `.`, so the last `.` splits it), its origin `<model id>#<row>`; a point
@@ -20,17 +21,18 @@ a `{variable}` source's owned `<instance>~x[<name>]`; omitted, the amounts port'
 
 Refused typed (`CompileRefusedError`, I4), each with the work order that builds it:
 a dynamic mode (`mode:dynamic`, F6-WO5, which builds E-F6-13's `mode_unsupported`); a selected
-zero-flow form (`zero_flow_form:present`, F6-WO4 W4b); a point whose amounts are rows, whose port
-carries more than one connection or more than one substream, whose spec quantity is not a slot of
-its `{port}` input's connection, or whose input's quantity kind is not the spec entry's
-(`state_point_spec:<q>/<k>`; all `state_point_*`, F6-WO5); a point the material model refuses (its
-code); a `raw` read of an `equilibrium` point, whose active set the contract sets per attempt
-(`state_point_raw:<point>`, F6-WO4: the no-read rule per opening);
+form whose unit has not exactly one material outlet connection
+(`zero_flow_label:<instance>:<form>`, F6-WO5, which builds unit-owned label targets); a point
+whose amounts are rows, whose port carries more than one connection or more than one substream,
+whose spec quantity is not a slot of its `{port}` input's connection, or whose input's quantity
+kind is not the spec entry's (`state_point_spec:<q>/<k>`; all `state_point_*`, F6-WO5); a point
+the material model refuses (its code); a `raw` read of an `equilibrium` point, whose active set
+the contract sets per attempt (`state_point_raw:<point>`, F6-WO4: the no-read rule per opening);
 `inactive_phase_read(<row>, <phase>)` (D6); a specification whose target is not a variable of
 the problem (`specification_target_unknown`), whose kind is not the variable's
 (`quantity_kind_mismatch`), or that pins a variable a former one pins (`specification_conflict`,
-naming both). Expression and template sources are refused by
-`units_v2.binding` before a compile.
+naming both). Expression and template sources are refused by `units_v2.binding` before a
+compile.
 """
 
 from __future__ import annotations
@@ -66,6 +68,7 @@ from openflowsheet.units_v2.points import (
     record_raw_reads,
 )
 from openflowsheet.units_v2.types import (
+    ContributionV2,
     PointInput,
     RowSpecV2,
     SpecificationRow,
@@ -114,11 +117,14 @@ class CompileRefusedError(Exception):
 
 @dataclass(frozen=True)
 class UnitToCompile:
-    """One instance: its model, its binding and its wiring."""
+    """One instance: its model, its binding and its wiring; `inlets` and `outlets` its material
+    connection ids in the revision's `connections` order (read only by zero-flow label rows)."""
 
     model: UnitModelV2
     binding: UnitBinding
     wiring: WiringV2
+    inlets: tuple[str, ...] = ()
+    outlets: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -142,7 +148,10 @@ class PointOpening:
 class CompiledUnitsV2:
     """The compiler's output: the spec, the declarations, the lowered rows with their raw-read
     sets (by compiled row id), the bound points (by compiled point id), the zero-flow coordinate,
-    the attempt-signature entries, the structure document v2 and `model_version`."""
+    the attempt-signature entries, the structure document v2, `model_version` and every declared
+    form's label rows (`labels`, by (instance, form)). `spec`, `structure` and `model_version` are
+    those of the declared rows whatever form is selected (D7); `row_ids` is this opening's row set.
+    """
 
     spec: ProblemSpec
     declarations: tuple[UnitDeclaration, ...]
@@ -152,6 +161,12 @@ class CompiledUnitsV2:
     signature: tuple[tuple[str, str, str], ...]
     structure: Mapping[str, object]
     model_version: str
+    labels: Mapping[tuple[str, str], tuple[zero_flow.LabelRow, ...]] = MappingProxyType({})
+
+    @property
+    def row_ids(self) -> tuple[str, ...]:
+        """The row set at this compile's forms (`forms.opened_rows`)."""
+        return zero_flow.opened_rows(self.spec.equation_ids, self.labels, self.forms)
 
 
 def row_id(instance: str, row: str) -> str:
@@ -392,9 +407,7 @@ def compile_units(
     parameters: dict[str, float] = {}
     values: dict[tuple[str, str], zero_flow.FormValue] = {}
     refusals: list[Coded] = []
-    staged: list[
-        tuple[UnitToCompile, UnitDeclaration, tuple[RowSpecV2, ...], dict[str, BoundPoint]]
-    ]
+    staged: list[tuple[UnitToCompile, UnitDeclaration, ContributionV2, dict[str, BoundPoint]]]
     staged = []
 
     for unit in units:
@@ -435,13 +448,29 @@ def compile_units(
             parameter_ids.append(pid)
             parameters[pid] = value
         declarations.append(decl)
-        staged.append((unit, decl, contribution.rows, local))
+        staged.append((unit, decl, contribution, local))
 
     outputs = [name for block in material.blocks() for name in _outputs_of(block)]
-    for unit, decl, unit_rows, local in staged:
+    layouts = {c.connection: c for c in connections}
+    pins = {s.target: specification_row_id(s.id) for s in specifications}
+    labels: dict[tuple[str, str], tuple[zero_flow.LabelRow, ...]] = {}
+    for unit, decl, contribution, local in staged:
         instance = decl.instance
+        for form in contribution.forms:
+            if len(unit.outlets) != 1:
+                if values[(instance, form.id)] == zero_flow.PRESENT:
+                    refusals.append(_unavailable(f"zero_flow_label:{instance}:{form.id}"))
+                continue
+            labels[(instance, form.id)] = zero_flow.label_rows(
+                instance,
+                form,
+                [layouts[c] for c in unit.inlets],
+                [layouts[c] for c in unit.outlets],
+                decl.rows,
+                pins,
+            )
         recorded = []
-        for row in unit_rows:
+        for row in contribution.rows:
             reads = record_raw_reads(
                 row.equation.build, local, variable_ids, outputs, parameter_ids
             )
@@ -466,7 +495,6 @@ def compile_units(
             for read in reads
             if local[read.point].discovered
         )
-    refusals.extend(zero_flow.present_refusals(values))
     refusals.extend(_specification_refusals(specifications, kinds))
     for specification in specifications:
         lowered = _specification_row(specification)
@@ -515,6 +543,7 @@ def compile_units(
         zero_flow.signature_entries(values),
         MappingProxyType(structure),
         version,
+        MappingProxyType(labels),
     )
 
 
