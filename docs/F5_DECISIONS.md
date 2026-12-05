@@ -1024,3 +1024,20 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   `test_t08_w2_surface_digest` passes unchanged (no served digest moves); `compiler_sha256` moves as expected
   (`phase/labels.py`, `phase/multiphase.py` are in the compiler closure), not measured on its own. Next work order:
   F5-W2d2 (Q8.A7, adsorption; the rest of X08.A14); F5-W2d-F1 waits on a design-lane ruling.
+
+## F5-W2d2 (LINE07-F5-W2d2): the adsorbed phase `SOLID(model=<id>)`; Q8.A7 (the rest of X08.A14) (2026-12-05)
+
+- **F5-W2d2-1 (premise check, item 0).** (a) At 28e02927 a several-component `SOLID` model is refused in two places:
+  `labels.candidates_of` (`construct_unavailable(phase_model:SOLID, F5-W2d2)`, the only refusal naming F5-W2d2), and
+  inside the flash, where `labels.label` raises `ValueError` for `SOLID(model=<id>)` (`pure_solid` returns `None` on a
+  `=` qualifier, and `SOLID` is no fluid family), so `_opening`/`_closure` cannot name the slot; `_check_heads` skips
+  non-fluid models. A component held by one slot only (the sorbent) costs nothing in `_newton`/`implicit_rows`: the
+  `carry` layout of F5-W2a5-2 makes it an unknown of that slot with no equality row, and TP's `feasible` puts its whole
+  amount there exactly. The cost is in `_tp`: `_opening` takes the one model holding the whole feed (the adsorbed one,
+  alone), and `_test` passes every phase model to `tangent_plane`, which treats `SOLID(model=..)` as a fluid trial
+  model (`stability._pure_component` is `None` for it) and picks the first slot holding every component (the adsorbed
+  one) as the reference. So the slot needs: its own label, exclusion from the opening and from the trials and the
+  reference, and its activity from the feed (Q8.R7). (b) No v2 unit carries a `solid` substream through a solve:
+  `std/machines.py` has the `Turbine` only (no heater), `units_v2.manifest` lists `heater` as a kind but no v2 heater
+  exists, and `units_v2.compile._point_inputs` refuses a state point whose port carries more than one substream
+  (`construct_unavailable(state_point_substreams)`, owner F6-WO5). Item 4 is therefore a finding and a strict xfail.
