@@ -938,3 +938,12 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   (F5-W2b-3, F5-W2b-F1 parked), so no caller can hold a warm start for them, and the interior set change has no V or β
   form of PH's union-and-lever start (F5-W2b-4). Both wait on F5-W2b-F1's ruling and the work order that wires the
   names; X08.A10 to A13 need neither.
+- **Gates (68d3752a, `run.sh x08-w2c2`, script `~/.cache/line07/x08-w2c2.sh`, log `~/.cache/line07/x08-w2c2.log`).**
+  pytest (tests/f4, f5, f6, test_f1/f3/f8, the surface suites) 3973 passed, 28 skipped, 2 xfailed (F5-W2a4-1,
+  F5-W2c-2, both strict), 0 failed, 49 min (7e5b4f8c: 3968; +6 new, −1 removed refusal test); slice_e2e PASS 8/8;
+  registry_builtin, records_legacy_index, coverage_matrix --check clean; F0 PASS (M1-M9); ruff check and format clean
+  (whole tree). C3: `git diff 7e5b4f8c -- src/openflowsheet/verify/` empty; the five fixtures' `repr(FaceFlash)`
+  sha256 dc6291a9…1e2962 (35 894 bytes) and the six `FaceRows` dumps (sha256 0ca1d674…82f8, 672 bytes) `cmp` identical
+  to 7e5b4f8c; dump script `~/.cache/line07/x08-w2c2-c3_dump.py` (run from the worktree root, argument an output
+  prefix). `test_t08_w2_surface_digest` passes unchanged (no served digest moves); `compiler_sha256` moves as
+  expected (`phase/*.py` are in the compiler closure), not measured on its own. Next work order: F5-W2d.
