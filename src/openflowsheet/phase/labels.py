@@ -9,10 +9,20 @@ root it opened on (F5-W2a, `phase/multiphase.py`). At C > 1 a chain holds furthe
 (LIQUID.2, FLUID.3) up to the flash's slot limit; their ordinals are Q4.R3's (`phase/order.py`).
 Within an attempt labels never change; `relabel(...)` and `root_switch(...)` records are the
 flash's (`phase/multiphase.py`).
+
+**Confined chains** (Q4.R8; F5-W2a5): a further fluid model whose support is a proper subset of
+the unconfined model's heads its own chain, qualified by the component when the support is one
+component (`FLUID(water)` under `single`, `LIQUID(water)` under `split`); its amounts outside the
+support are +0.0 and never trial variables. The chain sorts after the unconfined chain of its
+family (`PhaseId.sort_key`: no qualifier first, ADR 0062 D6), which is Q4.R3's order taken across
+chains: Q4.R3 orders the slots within one family and qualifier only. A several-component
+confined model (qualified by its model id) needs its own local trial and is refused until built.
 """
 
 from __future__ import annotations
 
+import re
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Final
 
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
@@ -23,33 +33,64 @@ from openflowsheet.registry.tokens import Coded
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider
 
-__all__ = ["FLUID_FAMILIES", "SPLIT_FAMILIES", "candidates_of", "label"]
+__all__ = ["FLUID_FAMILIES", "SPLIT_FAMILIES", "candidates_of", "chain_head", "label"]
 
 #: The families of a `split` method's fluid candidates (target architecture §3, Q4.R6).
 SPLIT_FAMILIES: Final = ("VAPOR", "LIQUID")
 #: Every unconfined fluid family a phase model may name (Q4.R6: FLUID under `single`).
 FLUID_FAMILIES: Final = (*SPLIT_FAMILIES, "FLUID")
+#: A fluid phase's rendering: family, optional qualifier in `( )`, optional ordinal.
+_RENDERED: Final = re.compile(r"([A-Z]+)(?:\(([^()]+)\))?(?:\.([0-9]+))?")
 
 
 def label(phase: str) -> PhaseId:
-    """The id of the phase model `phase` (`VAPOR`, `LIQUID` or `FLUID`), the first slot, or of
-    a further slot of its chain rendered `<family>.<k>` (`FLUID.2`, F5-W2a2: an opened native
-    point's signature holds its slots' renderings)."""
-    family, _, ordinal = phase.partition(".")
-    if family not in FLUID_FAMILIES or (ordinal and not ordinal.isdecimal()):
+    """The id of the phase model `phase` (`VAPOR`, `LIQUID` or `FLUID`, or a confined chain's
+    head `FLUID(<component>)`), the first slot, or of a further slot of its chain rendered
+    `<family>[(<qualifier>)].<k>` (`FLUID.2`, F5-W2a2: an opened native point's signature holds
+    its slots' renderings; `FLUID(water).2`, Q4.R8)."""
+    match = _RENDERED.fullmatch(phase)
+    if match is None or match.group(1) not in FLUID_FAMILIES:
         raise ValueError(f"no label for the provider phase {phase!r}")
-    found = PhaseId(family, None, int(ordinal) if ordinal else 1)
+    family, qualifier, ordinal = match.groups()
+    try:
+        found = PhaseId(family, qualifier, int(ordinal) if ordinal else 1)
+    except ValueError:
+        raise ValueError(f"no label for the provider phase {phase!r}") from None
     if found.render() != phase:
         raise ValueError(f"no label for the provider phase {phase!r}")
     return found
 
 
+def chain_head(family: str, support: Sequence[str], unconfined: Sequence[str]) -> PhaseId:
+    """Q4.R8: the head of the chain a fluid model of `family` with `support` forms, beside the
+    family's unconfined model with support `unconfined`: `<family>` when the supports are equal,
+    `<family>(<component>)` for a one-component proper subset. `ValueError` for a support that is
+    empty or not a subset; a several-component confined model is refused (not built)."""
+    held, full = set(support), set(unconfined)
+    if not held or not held <= full or len(held) != len(support):
+        raise ValueError(f"{family} support {tuple(support)} is not in {tuple(unconfined)}")
+    if held == full:
+        return PhaseId(family, None, 1)
+    if len(held) == 1:
+        return PhaseId(family, support[0], 1)
+    raise FlashRefusedError(
+        Coded(
+            "construct_unavailable",
+            {"construct": f"confined_support:{family}:several", "foundation": "F5-W2b"},
+        )
+    )
+
+
 def candidates_of(method: ComposedProvider) -> PhaseSet:
     """The method's candidate phases (D4: candidates = the method's phase models, each the head
-    of its slot chain), canonical. A phase model outside `FLUID_FAMILIES` (a confined or solid
-    model) is refused until its chain is built (F5-W2b)."""
+    of its slot chain), canonical. The first model of a family is its unconfined model; a further
+    one heads a confined chain (`chain_head`, Q4.R8), and one with the unconfined support is a
+    second unconfined model, which Q4.R8 does not allow (`ValueError`). A phase model outside
+    the method's fluid families (a solid model) is refused until its chain is built (F5-W2b)."""
     description = method.describe_method()
     families = SPLIT_FAMILIES if description.fluid_model == "split" else ("FLUID",)
+    unconfined: dict[str, tuple[str, ...]] = {}
+    heads: list[PhaseId] = []
     for model in description.phase_models:
         if model.phase not in families:
             raise FlashRefusedError(
@@ -58,4 +99,15 @@ def candidates_of(method: ComposedProvider) -> PhaseSet:
                     {"construct": f"phase_model:{model.phase}", "foundation": "F5-W2b"},
                 )
             )
-    return canonical(label(model.phase) for model in description.phase_models)
+        if model.phase not in unconfined:
+            unconfined[model.phase] = model.support
+            heads.append(label(model.phase))
+            continue
+        head = chain_head(model.phase, model.support, unconfined[model.phase])
+        if head.qualifier is None or head in heads:
+            raise ValueError(
+                f"{model.phase} support {model.support}: a second unconfined or a repeated "
+                "confined phase model (Q4.R8: one unconfined phase model per family)"
+            )
+        heads.append(head)
+    return canonical(heads)

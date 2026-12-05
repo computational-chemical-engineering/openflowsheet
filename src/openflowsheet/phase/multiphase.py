@@ -6,6 +6,17 @@ under `single` (Q4.R6). A slot holds its model, its root (the density branch it 
 re-selected at an iterate; R = 1 under `split`) and its amounts. Amounts are +0.0 outside the
 feed's support and never unknowns there.
 
+**Confined chains** (Q4.R8; F5-W2a5). A face may declare `supports`, model -> the components the
+model holds (default: every component). A model's name is its chain head's rendering
+(`labels.label`): `FLUID(water)` is a confined chain whose support is {water}
+(`labels.chain_head` checks the declaration at entry). A slot holds +0.0 outside its model's
+support, and those amounts are never unknowns: the unknowns of slot p are ln n_{p,i} over the
+feed's support within the model's, the equality rows pair each such (p, i) with the first slot
+holding i, and the substitution's Rachford-Rice reads 1/φ_{p,i} = 0 outside the support. With
+every support full this is the unconfined arithmetic, operation for operation. The opening takes
+only models that hold the whole feed; the stability test's reference is the first unconfined slot
+and a one-component confined model takes the scalar test (`stability.tangent_plane`).
+
 **Equilibrium at a fixed set** (`solve_set`). Unknowns u = ln n_{p,i} for every slot p and every
 component i of the support, plus T for PH and PS. Rows: ln f_{p,i} − ln f_{1,i} (p ≥ 2), the
 component balances (Σ_p n_{p,i} − z_i)/z_i, and for PH (Σ_p n_p h_p − H)/(R T₀ n) or for PS
@@ -55,9 +66,11 @@ from numpy.typing import NDArray
 
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
 from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, PhaseModelEvaluator
+from openflowsheet.phase.labels import FLUID_FAMILIES, chain_head, label
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
 from openflowsheet.phase.stability import ActivePhase, TangentPlaneReport, tangent_plane
-from openflowsheet.phase.types import FlashError
+from openflowsheet.phase.types import FlashError, FlashRefusedError
+from openflowsheet.registry.tokens import Coded
 
 __all__ = [
     "R",
@@ -162,6 +175,35 @@ def _at(face: PhaseModelEvaluator, model: str, t: float, p: float, n: Array, roo
         float(values.rho.value[root, 0]),
         float(values.character[root, 0]),
     )
+
+
+def _carries(face: PhaseModelEvaluator, model: str) -> NDArray[np.bool_]:
+    """The components `model` holds (C,): its declared support (Q4.R8), else every component."""
+    declared = getattr(face, "supports", None)
+    support = None if declared is None else declared.get(model)
+    if support is None:
+        return np.ones(len(face.components), dtype=bool)
+    return np.array([c in support for c in face.components], dtype=bool)
+
+
+def _check_heads(face: PhaseModelEvaluator) -> None:
+    """Each fluid model's name is the head `labels.chain_head` gives its declared support beside
+    its family's unconfined model (the family's first), and the heads are distinct (Q4.R8)."""
+    unconfined: dict[str, tuple[str, ...]] = {}
+    heads: set[PhaseId] = set()
+    for model in face.phase_models:
+        family = model.partition("(")[0]
+        if family not in FLUID_FAMILIES:
+            continue
+        mask = _carries(face, model)
+        support = tuple(c for c, held in zip(face.components, mask, strict=True) if held)
+        head = chain_head(family, support, unconfined.setdefault(family, support))
+        if head in heads or head != label(model):
+            raise ValueError(
+                f"phase model {model} with support {support} heads {head.render()}: Q4.R8 allows "
+                "one unconfined model per family and names a confined chain by its support"
+            )
+        heads.add(head)
 
 
 def _least_gibbs_root(
@@ -288,6 +330,10 @@ def _substitution(
     on = z > 0.0
     ats = [_at(face, s.model, t, pressure, np.asarray(s.n), s.root) for s in slots]
     ln_phi = np.array([a.ln_phi[on] for a in ats])
+    for p, slot in enumerate(slots):
+        outside = ~_carries(face, slot.model)[on]
+        if outside.any():  # a confined slot: 1/φ = 0 outside its support (Q4.R8)
+            ln_phi[p, outside] = np.inf
     beta = _rachford_rice(ln_phi, z[on])
     shift = np.max(-ln_phi, axis=0)
     a = np.exp(-ln_phi - shift)
@@ -335,50 +381,82 @@ def _newton(
     free_t = form != "TP"
     n_total = float(z.sum())
     scale = R * t0 * n_total if form == "PH" else R * n_total
-    u = np.concatenate([np.log(np.asarray(s.n)[on]) for s in slots])
+    # carry[p, j]: slot p holds the j-th feed component (Q4.R8); the unknowns are those (p, j)
+    carry = np.array([_carries(face, s.model)[on] for s in slots])
+    if not bool(carry.any(axis=0).all()):
+        raise FlashError("a feed component is held by no slot")
+    flat = carry.reshape(-1)
+    size_u = int(flat.sum())
+    column = np.full(pi * cs, -1)
+    column[flat] = np.arange(size_u)
+    columns = [column[p * cs : (p + 1) * cs][carry[p]] for p in range(pi)]
+    position = np.cumsum(carry, axis=1) - 1  # j's place among slot p's held components
+    first = np.argmax(carry, axis=0)  # the first slot holding j
+    held = [np.flatnonzero(carry[p]) for p in range(pi)]
+    selects = []
+    for p in range(pi):
+        select = on.copy()
+        select[on] = carry[p]
+        selects.append(select)
+    u = np.concatenate([np.log(np.asarray(s.n)[on][carry[p]]) for p, s in enumerate(slots)])
     ln_z = np.log(z[on])
+    n_eq = size_u - cs
+
+    def grid(u: Array) -> Array:
+        """u on the (π, cs) grid, −inf where a slot holds nothing."""
+        out: Array = np.full(pi * cs, -np.inf)
+        out[flat] = u
+        return out.reshape(pi, cs)
 
     def feasible(u: Array) -> Array:
         """TP: each component's amounts scaled onto its balance (exact in ln n)."""
         if free_t:
             return u
-        total = np.log(np.exp(u.reshape(pi, cs)).sum(axis=0))
-        out: Array = (u.reshape(pi, cs) + (ln_z - total)[None, :]).reshape(-1)
+        full = grid(u)
+        total = np.log(np.exp(full).sum(axis=0))
+        out: Array = (full + (ln_z - total)[None, :]).reshape(-1)[flat]
         return out
 
     u = feasible(u)
     t = t0
 
     def system(u: Array, t: float) -> tuple[Array, Array, list[Array], float]:
+        full = grid(u)
         amounts = []
         for p in range(pi):
             n = np.zeros_like(z)
-            n[on] = np.exp(u[p * cs : (p + 1) * cs])
+            n[on] = np.exp(full[p])  # exp(−inf) = +0.0 outside a confined slot's support
             amounts.append(n)
         ats = [_at(face, s.model, t, pressure, amounts[p], s.root) for p, s in enumerate(slots)]
-        size = pi * cs + (1 if free_t else 0)
+        size = size_u + (1 if free_t else 0)
         rows: list[float] = []
         jac = np.zeros((size, size))
         local = []
         for p, at in enumerate(ats):
             x = amounts[p][on] / amounts[p][on].sum()
             dn = at.d_n[np.ix_(np.flatnonzero(on), np.flatnonzero(on))]
-            local.append(np.eye(cs) - x[None, :] + dn * amounts[p][on][None, :])
-        ln_f = [_ln_f(at, amounts[p], on) for p, at in enumerate(ats)]
-        gibbs = float(sum(amounts[p][on] @ ln_f[p] for p in range(pi)))
+            block = np.eye(cs) - x[None, :] + dn * amounts[p][on][None, :]
+            local.append(block[np.ix_(carry[p], carry[p])])
+        ln_f = [_ln_f(at, amounts[p], selects[p]) for p, at in enumerate(ats)]
+        gibbs = float(sum(amounts[p][selects[p]] @ ln_f[p] for p in range(pi)))
         row = 0
         for p in range(1, pi):
-            rows.extend(ln_f[p] - ln_f[0])
-            jac[row : row + cs, p * cs : (p + 1) * cs] = local[p]
-            jac[row : row + cs, 0:cs] -= local[0]
-            if free_t:
-                jac[row : row + cs, -1] = ats[p].d_t[on] - ats[0].d_t[on]
-            row += cs
+            for j in held[p]:
+                r = int(first[j])
+                if r == p:
+                    continue
+                a, b = int(position[p, j]), int(position[r, j])
+                rows.append(ln_f[p][a] - ln_f[r][b])
+                jac[row, columns[p]] = local[p][a]
+                jac[row, columns[r]] -= local[r][b]
+                if free_t:
+                    jac[row, -1] = ats[p].d_t[on][j] - ats[r].d_t[on][j]
+                row += 1
         zs = z[on]
         balance = sum(a[on] for a in amounts) - zs
         rows.extend(balance / zs)
         for p in range(pi):
-            jac[row : row + cs, p * cs : (p + 1) * cs] = np.diag(amounts[p][on] / zs)
+            jac[row + held[p], columns[p]] = (amounts[p][on] / zs)[held[p]]
         row += cs
         if free_t:
             name = "h" if form == "PH" else "s"
@@ -388,7 +466,7 @@ def _newton(
                 big = own.sum()
                 v, v_t, v_n = (at.h, at.h_t, at.h_n) if name == "h" else (at.s, at.s_t, at.s_n)
                 value += big * v
-                jac[row, p * cs : (p + 1) * cs] = (v + big * v_n[on]) * own / scale
+                jac[row, columns[p]] = ((v + big * v_n[on]) * own / scale)[carry[p]]
                 jac[row, -1] += big * v_t / scale
             rows.append((value - target) / scale)
         return np.array(rows), jac, amounts, gibbs
@@ -403,11 +481,11 @@ def _newton(
             raise _VanishedError(
                 small, betas[small], [a for k, a in enumerate(amounts) if k != small]
             )
-        eq = float(np.max(np.abs(r[: (pi - 1) * cs]))) if pi > 1 else 0.0
+        eq = float(np.max(np.abs(r[:n_eq]))) if n_eq else 0.0
         if iterations >= _MAX_NEWTON:
             raise FlashError(f"fixed-set Newton: {iterations} steps, |r| = {norm!r}")
         step = np.linalg.solve(jac, -r)
-        du = step[: pi * cs]
+        du = step[:size_u]
         dt = float(step[-1]) if free_t else 0.0
         big = float(np.max(np.abs(du)))
         lam = min(1.0, 5.0 / big) if big > 0 else 1.0
@@ -446,7 +524,7 @@ def _newton(
         norm = norm2
         if converged:
             break
-    eq = float(np.max(np.abs(r[: (pi - 1) * cs]))) if pi > 1 else 0.0
+    eq = float(np.max(np.abs(r[:n_eq]))) if n_eq else 0.0
     if not free_t and pi == 1:  # TP, one slot: the balance is n = z, set bitwise (F5-W2a3-3)
         amounts = [z.copy()]
     solved = [replace(s, n=tuple(float(x) for x in amounts[p])) for p, s in enumerate(slots)]
@@ -468,7 +546,15 @@ def implicit_rows(
     z_i, and for PH, PS Σ_p n_p y_p − Y (y = h or s), whose zero is the scaled rows' zero; the
     unknowns are ln n_{p,i} over the support, then T for PH, PS. `target` is Y (native) and
     `d_target` its partials (∂Y/∂z, ∂Y/∂value) (the caller's spec kind and convention shift).
-    Then du/dθ = −J_u⁻¹ J_θ, dn_{p,i} = n_{p,i} du_{p,i}."""
+    Then du/dθ = −J_u⁻¹ J_θ, dn_{p,i} = n_{p,i} du_{p,i}. A confined slot (Q4.R8) is refused
+    until these rows are built over its support (F5-W2b)."""
+    if any(not bool(_carries(face, s.model).all()) for s in slots):
+        raise FlashRefusedError(
+            Coded(
+                "construct_unavailable",
+                {"construct": "implicit_rows:confined", "foundation": "F5-W2b"},
+            )
+        )
     on = z > 0.0
     index = np.flatnonzero(on)
     cs, pi, count = index.size, len(slots), z.size
@@ -546,7 +632,7 @@ def _x(slot: Slot) -> Array:
 
 def _next(slots: Sequence[Slot], model: str) -> PhaseId:
     ordinals = [s.phase.ordinal for s in slots if s.model == model]
-    return PhaseId(model, None, max(ordinals, default=0) + 1)
+    return replace(label(model), ordinal=max(ordinals, default=0) + 1)
 
 
 def _merge(
@@ -575,12 +661,15 @@ def _merge(
 
 
 def _opening(face: PhaseModelEvaluator, z: Array, t: float, p: float) -> Slot:
-    """D1: the candidate single phase (model and root) of least Gibbs energy at the feed."""
+    """D1: the candidate single phase (model and root) of least Gibbs energy at the feed, among
+    the models that hold the whole feed (Q4.R8)."""
     best: tuple[float, Slot] | None = None
     for model in face.phase_models:
+        if not bool(_carries(face, model)[z > 0.0].all()):
+            continue
         root, gibbs = _least_gibbs_root(face, model, t, p, z)
         if best is None or gibbs < best[0]:
-            best = (gibbs, Slot(PhaseId(model, None, 1), model, root, tuple(float(x) for x in z)))
+            best = (gibbs, Slot(label(model), model, root, tuple(float(x) for x in z)))
     assert best is not None
     return best[1]
 
@@ -600,7 +689,10 @@ def next_slot(slots: Sequence[Slot], model: str) -> PhaseId:
 def _test(
     face: PhaseModelEvaluator, slots: Sequence[Slot], t: float, p: float, reverse: bool
 ) -> TangentPlaneReport:
-    active = [ActivePhase(s.model, tuple(float(x) for x in _x(s)), s.root) for s in slots]
+    # the reference is the first slot that holds every component (Q4.R8: a confined slot is no
+    # reference); with no confined slot this is the slots' own order
+    ordered = sorted(slots, key=lambda s: not bool(_carries(face, s.model).all()))
+    active = [ActivePhase(s.model, tuple(float(x) for x in _x(s)), s.root) for s in ordered]
     return tangent_plane(face, t, p, active, face.phase_models, reverse_trials=reverse)
 
 
@@ -732,6 +824,7 @@ def flash_face(
     if feed.shape != (len(face.components),) or not np.all(feed >= 0.0) or feed.sum() <= 0.0:
         raise FlashError(f"amounts {tuple(z)} are not a feed of {face.components}")
     keys = tuple(range(feed.size)) if keys is None else tuple(keys)
+    _check_heads(face)
     records: list[str] = []
     if form == "TP":
         t = float(value)
@@ -880,11 +973,12 @@ def _closure(
     masses = np.asarray(molar_masses, dtype=float)
     ats = [_at(face, s.model, t, p, np.asarray(s.n), s.root) for s in slots]
     slot_keys = []
-    for s, at in zip(slots, ats, strict=True):
+    heads = [label(s.model) for s in slots]
+    for s, at, head in zip(slots, ats, heads, strict=True):
         x = _x(s)
         molar_mass = float(x @ masses)
-        v_hat = at.v / molar_mass if s.model == "FLUID" else None
-        slot_keys.append(SlotKey(s.model, None, tuple(float(v) for v in x), v_hat,
+        v_hat = at.v / molar_mass if head.family == "FLUID" else None
+        slot_keys.append(SlotKey(head.family, head.qualifier, tuple(float(v) for v in x), v_hat,
                                  float(sum(s.n) * molar_mass)))  # fmt: skip
     ordered = order(slot_keys, keys)
     final = [
@@ -898,7 +992,7 @@ def _closure(
     characters = tuple(
         (
             ("liquid_like" if a.pi > LIQUID_LIKE_ABOVE else "vapour_like")
-            if s.model == "FLUID"
+            if s.phase.family == "FLUID"
             else None
         )
         for s, a in zip(final, picked, strict=True)

@@ -688,3 +688,34 @@ revision.json); registry_builtin, records_legacy_index (153 records), coverage_m
 (M1-M9); ruff check and format clean; `git diff aa86aa48 -- src/` empty (so no served digest or compiler hash moves).
 Open for the design lane: F5-W2a4-1 (the attempt loop has no route for a root switch at an unchanged rendering).
 Next work orders (not this one): F5-W2a5 (Q4.A10), then F5-W2b.
+
+## F5-W2a5 (LINE07-F5-W2a5): Q4.A10, the confined `FLUID(water)` slot chain (2026-12-05)
+
+- **F5-W2a5-1 (DECISION, how a face declares a confined model).** A face may declare `supports` (model -> the
+  components it holds; default every component). A model's name is its chain head's rendering, as `SOLID(<k>)`'s
+  already is: `labels.label` now parses `<FAMILY>(<qualifier>)[.k]`, and `labels.chain_head(family, support,
+  unconfined)` gives Q4.R8's head (equal supports: unqualified; one-component proper subset: `<FAMILY>(<cid>)`; a
+  several-component one is refused `construct_unavailable(confined_support:<family>:several, F5-W2b)`, its own local
+  trial is not built). `flash_face` checks every fluid model's name against that head and refuses a second
+  unconfined model of a family (`ValueError`, Q4.R8); `candidates_of` takes a family's first `PhaseModel` as its
+  unconfined model and a further one as a confined chain (same refusal). Solid models keep their refusal.
+  **Label order:** `PhaseId.sort_key` (ADR 0062 D6): within a family no qualifier first, so `FLUID` < `FLUID(water)`;
+  Q4.R3 orders slots within one family and qualifier only, so across chains D6's order is the one that applies.
+  Alternative: a `support` field on the evaluator protocol (frozen interface) or names free of the head. Reversible
+  by: reverting the F5-W2a5 slot-chain commit.
+- **F5-W2a5-2 (DECISION, the flash over per-slot supports).** `multiphase._newton`: the unknowns of slot p are
+  ln n_{p,i} over the feed's support within the model's; each equality row pairs (p, i) with the first slot holding
+  i; the TP balance scaling and the amounts run on a (pi, cs) grid with -inf (amount +0.0, `exp(-inf)`) where a slot
+  holds nothing. `_substitution` sets ln φ = +inf outside a confined slot's support (1/φ = 0 in Rachford-Rice). The
+  opening takes only models holding the whole feed; `_test`'s reference is the first unconfined slot. With every
+  support full the arithmetic is the old one operation for operation. `implicit_rows` refuses a confined slot
+  (`construct_unavailable(implicit_rows:confined, F5-W2b)`): Q4.A10 is TP on the face; the native `flash()` path
+  needs those rows only when a composed method declares a confined model, which none does.
+  Evidence (C3): the five X08 fixtures (MG-LL, MG-VLLE third and two-thirds, PR-LL, PR-VLLE), forward and
+  reversed, dumped as `repr(FaceFlash)` at f247c45d (stash) and after: `cmp` identical, sha256 15ca22d7...b2fa,
+  36 104 bytes both.
+- **F5-W2a5-3 (DECISION, the confined scalar test).** `stability.tangent_plane` gives a one-component confined fluid
+  model `<FAMILY>(<k>)` Q5.R2's scalar test tm = ln φ_k(pure, least-Gibbs root) − d_k (Q4.R8: its own μ), in the
+  report's `solids` tuple (now "the scalar tests"), witness trial `pure_phase` (a pure solid keeps `pure_solid`),
+  counted exhaustive for the claim. The trials skip confined models. Alternative: a separate report field (moves
+  the report's shape for every method). Reversible by: reverting the slot-chain commit.

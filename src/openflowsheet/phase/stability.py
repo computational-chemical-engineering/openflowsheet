@@ -11,12 +11,15 @@ admissibility decision (Q5.R5): it is recorded as unanswered and is not a witnes
 
 **C > 1** (F5-W1; ADR 0064 D2, D7; Q5.R1–R4): `tangent_plane` runs the registered trial set
 `F5-trials-v1` (`phase/trials.py`) on the phase-model face against the first active phase, and
-the scalar test tm_S = ln φ_k^S − d_k for each pure-solid candidate `SOLID(<k>)`. The answer is a
+the scalar test tm_S = ln φ_k^S − d_k for each pure-solid candidate `SOLID(<k>)` and, with its
+own chemical potential on its least-Gibbs root, for each one-component confined fluid candidate
+`<FAMILY>(<k>)` (Q4.R8; trial `pure_phase`, F5-W2a5). The answer is a
 `TangentPlaneReport`: `fail` with the lowest-tm* witness below −τ_tm (ties by generator order);
 `unsupported` (`near_critical` / `near_spinodal`) when every trial is trivial and λ_min of
 Michelsen's stability matrix is below τ_spin; `pass` otherwise, claim `exact` when every tested
 model is exhaustive by construction (a pure solid, a method declaring composition-free K, or
-one component, whose roots the face enumerates), else `local` with `LOCAL_LIMITATION`.
+one component, whose roots the face enumerates; a one-component confined fluid), else `local`
+with `LOCAL_LIMITATION`.
 """
 
 from __future__ import annotations
@@ -164,8 +167,9 @@ class Witness:
 class TangentPlaneReport:
     """D7's `phase_stability` at C > 1 (Q5.R4, R6), with the trial records.
 
-    `tm_min` is the least tm* over the non-trivial outcomes and the pure-solid tests (`None`
-    when there are none). `minima` are the distinct non-trivial outcomes (one per model,
+    `tm_min` is the least tm* over the non-trivial outcomes and the scalar tests (`None` when
+    there are none); `solids` holds the scalar tests (model, tm), pure solids and one-component
+    confined fluids alike. `minima` are the distinct non-trivial outcomes (one per model,
     composition within τ_comp and, under FLUID, ln v within τ_comp; the first by generator
     order), and `iota` their least tm* (Q5.R8's FLUID ι at an opening; `None` without one).
     `lambda_min` and `c3` describe the reference phase (c3 only when the `unsupported` rule was
@@ -236,6 +240,20 @@ def _solid_component(model: str) -> str | None:
     return None
 
 
+def _pure_component(model: str) -> str | None:
+    """The component of a scalar-tested model: a pure solid `SOLID(<k>[,<form>])` or a
+    one-component confined fluid `<FAMILY>(<k>)` (Q4.R8); `None` for a model the trials take."""
+    solid = _solid_component(model)
+    if solid is not None:
+        return solid
+    family, paren, rest = model.partition("(")
+    if paren and family in ("VAPOR", "LIQUID", "FLUID") and rest.endswith(")"):
+        qualifier = rest[:-1]
+        if not qualifier.startswith("model="):
+            return qualifier
+    return None
+
+
 def tangent_plane(
     evaluator: PhaseModelEvaluator,
     temperature: float,
@@ -264,8 +282,8 @@ def tangent_plane(
         x = x / x.sum()
         at = evaluate_point(evaluator, phase.model, temperature, pressure, x, phase.root)
         phases.append((phase.model, x, at.ln_v))
-    fluid = [m for m in models if _solid_component(m) is None]
-    solid_models = [m for m in models if _solid_component(m) is not None]
+    fluid = [m for m in models if _pure_component(m) is None]
+    solid_models = [m for m in models if _pure_component(m) is not None]
     one_component = int(np.count_nonzero(on)) == 1
     if one_component and starts is None:
         outcomes = enumerate_roots(
@@ -278,22 +296,27 @@ def tangent_plane(
             starts=starts, reverse=reverse_trials,
         )  # fmt: skip
     solids: list[tuple[str, float]] = []
+    roots: dict[str, int] = {}
     for model in solid_models:
-        k = evaluator.components.index(str(_solid_component(model)))
+        k = evaluator.components.index(str(_pure_component(model)))
         if not on[k]:
             continue
         pure = np.zeros_like(z)
         pure[k] = 1.0
         at = evaluate_point(evaluator, model, temperature, pressure, pure)
         solids.append((model, float(at.ln_phi[k] - d[k])))
+        roots[model] = at.root
     found = [o for o in outcomes if o.reached is None]
     candidates: list[tuple[float, Witness]] = [
         (o.tm, Witness(o.w, o.tm, o.trial, o.model, o.root)) for o in found
     ]
     for model, tm in solids:
-        k = evaluator.components.index(str(_solid_component(model)))
+        k = evaluator.components.index(str(_pure_component(model)))
         unit = tuple(1.0 if i == k else 0.0 for i in range(z.size))
-        candidates.append((tm, Witness(unit, tm, "pure_solid", model, 0)))
+        if _solid_component(model) is not None:
+            candidates.append((tm, Witness(unit, tm, "pure_solid", model, 0)))
+        else:  # a one-component confined fluid on its least-Gibbs root (Q4.R8)
+            candidates.append((tm, Witness(unit, tm, "pure_phase", model, roots[model])))
     tm_min = min((tm for tm, _ in candidates), default=None)
     witness = None
     for tm, item in candidates:  # generator order, then the solids; the first least wins
@@ -312,7 +335,7 @@ def tangent_plane(
         evaluator, reference.model, temperature, pressure, z, ref_point.root
     )
     exhaustive = (one_component and starts is None) or all(
-        _solid_component(m) is not None or getattr(evaluator, "composition_free_k", False)
+        _pure_component(m) is not None or getattr(evaluator, "composition_free_k", False)
         for m in models
     )
     near = tm_min is not None and NEAR_BAND[0] <= abs(tm_min) <= NEAR_BAND[1]
