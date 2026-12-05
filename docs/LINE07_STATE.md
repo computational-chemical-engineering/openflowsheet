@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- No agent, job or background shell running at this reset (2026-12-05, after F5-W4a).
+- Running: F5-W4b opus-engineer (this session's agent; on reset, check `git log wp/X08` and F5_DECISIONS for its stop note).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -81,11 +81,8 @@ with F8), one per package at its widening end.
    `docs/briefs/LINE07-F5-W4a.md`, 1dd0511c), then W4b indicators at C > 1, Q5.A8, Q5.A9, E-F5-7.**
    F5-W4a PASS (wp/X08 fe5006be; C > 1 phase_check, X08.A13 verifier half; battery 4569 passed 3 xfailed 0 failed,
    `~/.cache/line07/x08-w4a.log`; C2's negative-amount mutation fails two rows: brief's criterion ill-posed, logged).
-   **NEXT ACTION: write `docs/briefs/LINE07-F5-W4b.md`** (D5 indicators at C > 1: W_p tracked, continuation,
-   `indicator_untracked`; Q5.A8 inactive-phase invariance seam; Q5.A9 (a)-(d); E-F5-7 = Q5.A9 (c); `phase/` only,
-   `verify/` untouched; anchors `phase/indicators.py` (C = 1 closed form, 83 lines), `phase/contract.py:340`,
-   `phase/trials.py` `run_trials` 252, foundation-rulings Q5.R7/R8 (~865-880), Q5.A8/A9 (962-969); template
-   `docs/briefs/LINE07-F5-W4a.md`) and launch `opus-engineer` on wp/X08 (head fe5006be).
+   **F5-W4b RUNNING (opus-engineer, launched 2026-12-05) on wp/X08 from fe5006be; brief `docs/briefs/LINE07-F5-W4b.md`.**
+   When it reports: judge C1-C6, `git status` in x08, ListAgents, log in LINE07_DECISIONS, state, reset.
    After W4b: F6-W4b,
    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out, then the reviewer pass.
    **Parked for the reviewer / design lane:** registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
