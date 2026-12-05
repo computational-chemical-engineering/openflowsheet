@@ -302,9 +302,11 @@ S8_PATHS: Final = {
         "run",
         ("construct_unavailable(flash:multicomponent, F5-WO2)",),
     ),
-    # F6-W4b1 (DECISION F6-W4b1-7): the swap is built; sheet C4's dormant point is not
-    # (finding F6-W4b1-F1), so the feed's dormant point is refused (was `zero_flow_form:present`).
-    "dormant": (_dormant, "run", ("construct_unavailable(dormant_point:feed#feed, F6-WO4)",)),
+    # F6-W4b3a (DECISION F6-W4b3a-6): sheet C4 is built, the feed's point opens dormant and the
+    # turbine's form opens `present`; its label row's kind `specific_enthalpy` has no tolerance
+    # in F6-compiled-v1 (finding F6-W4b1-F2), refused typed (was
+    # `construct_unavailable(dormant_point:feed#feed, F6-WO4)`, DECISION F6-W4b1-7).
+    "dormant": (_dormant, "run", ("policy_unsupported_on_route(F6-compiled-v1,v2_compiled)",)),
     "work": (_work, "step 2", ("construct_unavailable(energy:W1, F6-WO7)",)),
     "ntp": (
         _ntp,
@@ -506,15 +508,17 @@ def test_sl18e_2_several_refusals_are_joined_in_order_and_audited() -> None:
     assert audit.misses() == before
 
 
-def test_sl18f_1_a_dormant_feed_is_refused_before_its_point_is_evaluated(
+def test_sl18f_1_a_dormant_feed_opens_dormant_and_stops_at_the_label_tolerance(
     project: tuple[LocalApplication, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """LINE07-SL-18-R2 §12.2: the start applies D7's dormancy test to the feed's point before it
-    evaluates it (sheet C4 is not built, finding F6-W4b1-F1); `feed#feed` is never opened or
-    evaluated."""
-    from openflowsheet.application.v2_compiled_run import V2RunRefusedError, run_v2_compiled
-    from openflowsheet.application.validation import rendered_coded
+    """Sheet C4 (ADR 0065 D6; F6-W4b3a, DECISION F6-W4b3a-6): the feed's dormant point is opened
+    and evaluated (labels, no flash) and the run reaches the turbine's `present` form, whose
+    label row's kind the registered policy carries no tolerance for (finding F6-W4b1-F2):
+    `PolicyScalesError`, the public route's `policy_unsupported_on_route` (was
+    `construct_unavailable(dormant_point:feed#feed, F6-WO4)` before the point was evaluated)."""
+    from openflowsheet.application.v2_compiled_run import run_v2_compiled
     from openflowsheet.material.model import MaterialModel
+    from openflowsheet.material.scales import PolicyScalesError
 
     app, revision_id = project
     with app.store.reading() as connection:
@@ -535,12 +539,9 @@ def test_sl18f_1_a_dormant_feed_is_refused_before_its_point_is_evaluated(
 
     monkeypatch.setattr(MaterialModel, "open", opened)
     monkeypatch.setattr(MaterialModel, "evaluate", evaluated)
-    with gate.pinned_threads(), pytest.raises(V2RunRefusedError) as caught:
+    with gate.pinned_threads(), pytest.raises(PolicyScalesError, match="'specific_enthalpy'"):
         run_v2_compiled(document, record_stack(app.store.directory), F6_COMPILED_V1)
-    assert [rendered_coded(r) for r in caught.value.refusals] == [
-        "construct_unavailable(dormant_point:feed#feed, F6-WO4)"
-    ]
-    assert "feed#feed" not in recorded
+    assert "feed#feed" in recorded
 
 
 def test_sl18f_3_the_stream_table_of_a_v2_job_is_unsupported_typed(

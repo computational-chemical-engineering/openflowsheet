@@ -59,6 +59,7 @@ from typing import TYPE_CHECKING, Any, Final, Literal, cast
 
 import numpy as np
 
+from openflowsheet.canonical import normalize_zero
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.phase_id import PhaseSet
@@ -129,6 +130,14 @@ SPECS: Final[Mapping[frozenset[str], str]] = {
 #: Mixture outputs and per-phase outputs (per-phase `h`, `s` are Ḣ/n, Ṡ/n on the convention).
 MIXTURE_OUTPUTS: Final = ("T", "enthalpy_flow", "entropy_flow")
 PHASE_OUTPUTS: Final = ("h", "s", "v", "Z", "cp", "n")
+#: Q5.R7's label of every output of an opened point's inactive candidate other than its amount
+#: `n`, and of every intensive output of a dormant point (sheet C4, ADR 0065 D6). A module
+#: attribute so that Q5.A8's seam can set it at C > 1 (the handle's own label,
+#: `units_v2.points.INACTIVE_LABEL`, serves a declared-phase point); production never assigns it.
+INACTIVE_LABEL: float = 0.0
+#: The outputs that are amounts or extensive flows: `+0.0` at an inactive slot or a dormant
+#: point whatever the label (Q1.R4: Ḣ and every extensive attribute are exactly `+0.0`).
+_EXTENSIVE: Final = frozenset({"enthalpy_flow", "entropy_flow"})
 #: The work order that builds what this one refuses.
 DISCOVERY_FOUNDATION: Final = "F5-WO1"
 FACE_FOUNDATION: Final = "F4-WO4"
@@ -272,6 +281,8 @@ class MaterialModel:
         self._points: dict[str, _Point] = {}
         self._cache: dict[str, tuple[tuple[Any, ...], PointEvaluation]] = {}
         self._signatures: dict[str, tuple[str, ...]] = {}
+        #: The points whose last opening found them dormant (sheet C4; `opened_dormant`).
+        self._opened_dormant: set[str] = set()
         #: A native method's opened point: the opening's input bits and the face's answer.
         self._faces: dict[str, tuple[bytes, FaceFlash]] = {}
         #: A native opened point's last solved state: input bits, slots, T, ln-f residual.
@@ -431,6 +442,8 @@ class MaterialModel:
         signature = self._signatures.get(point_id)
         if point.candidates and signature is None:
             raise DomainError(f'{point_id}: not opened (a candidates "method" point opens first)')
+        if _dormant(inputs, len(point.masses)):
+            return _dormant_evaluation(point, len(inputs))
         key = (
             (*point.key_prefix, _bits(inputs))
             if signature is None
@@ -453,8 +466,14 @@ class MaterialModel:
         """D4: the unrestricted flash (`phase.flash`) of a `candidates: "method"` point at
         `inputs`; its signature is the point's active set until the next opening. Raises
         `DomainError` when the flash cannot be evaluated there, `StatePointRefusedError` for a
-        construct it does not build (`flash:multicomponent`)."""
+        construct it does not build (`flash:multicomponent`). A dormant point (sheet C4) opens
+        with the empty signature, every candidate inactive, and no flash (DECISION F6-W4b3a-2)."""
         result, face = self._flash(point_id, inputs)
+        if result.records == _DORMANT_RECORDS:
+            self._faces.pop(point_id, None)
+            self._opened_dormant.add(point_id)
+        else:
+            self._opened_dormant.discard(point_id)
         # each active phase's rendering: its family for a chain's first slot (ADR 0062 D6)
         self._signatures[point_id] = tuple(phase.render() for phase in result.signature)
         self._cache.pop(point_id, None)
@@ -503,6 +522,8 @@ class MaterialModel:
         point = self._points[point_id]
         if not point.candidates:
             raise ValueError(f'{point_id} declares its phase; only candidates "method" open')
+        if _dormant(inputs, len(point.masses)):
+            return _dormant_result(point, len(inputs)), None
         provider = point.composition.provider
         context = EvaluationContext(point.composition.method, provider.describe().data_sha256)
         basis = FlashBasis(point.masses)
@@ -525,6 +546,8 @@ class MaterialModel:
         point = self._points[point_id]
         signature = self._signatures.get(point_id)
         count = len(point.masses)
+        if _dormant(inputs, count):  # sheet C4: nothing to test
+            return Indicators(INACTIVE_LABEL, inputs[count + _spec_index(point, "P")], ())
         if signature is not None and len(signature) > sum(1 for a in inputs[:count] if a):
             pressure = dict(zip((name for name, _ in point.spec), inputs[count:], strict=True))
             return Indicators(self.evaluate(point_id, inputs).temperature, pressure["P"], ())
@@ -532,7 +555,10 @@ class MaterialModel:
 
     def stability(self, point_id: str, inputs: Sequence[float]) -> StabilityReport:
         """The scalar test (`phase.stability`) of the opened point's active set at its solved
-        (T, P) at `inputs`: the attempt contract's closure. Raises as `indicators`."""
+        (T, P) at `inputs`: the attempt contract's closure. Raises as `indicators`. A dormant
+        point (sheet C4) has no active phase to test: no trial, no witness."""
+        if _dormant(inputs, len(self._points[point_id].masses)):
+            return _DORMANT_STABILITY
         return self._at_solved_state(point_id, inputs, stability)
 
     def _at_solved_state[R](
@@ -567,6 +593,11 @@ class MaterialModel:
         except FlashError as error:
             raise DomainError(f"{point_id}: {error}") from error
 
+    def opened_dormant(self, point_id: str) -> bool:
+        """Whether the point's last opening found it dormant (sheet C4: no flash; its signature
+        the first candidate's, every slot inactive for the no-read rule, ADR 0065 D6)."""
+        return point_id in self._opened_dormant
+
     def signature(self, point_id: str) -> tuple[str, ...] | None:
         """The opened point's active phases rendered, in canonical order: a chain's first slot
         renders as its family, a further one `<family>.<k>` (`None` before an opening or for a
@@ -589,8 +620,10 @@ class MaterialModel:
         shown = tuple(o for o in point.outputs if not o.startswith(inactive))
         found = self._evaluate(replace(point, phase=family, outputs=shown), inputs)
         by_name = dict(zip(shown, zip(found.values, found.jacobian, strict=True), strict=True))
-        zero = (0.0, tuple(0.0 for _ in inputs))
-        values, rows = zip(*(by_name.get(o, zero) for o in point.outputs), strict=True)
+        values, rows = zip(
+            *(by_name.get(o) or _inactive_output(o, len(inputs)) for o in point.outputs),
+            strict=True,
+        )
         return PointEvaluation(
             tuple(values),
             tuple(rows),
@@ -763,8 +796,10 @@ class MaterialModel:
                     total[j + 1] += row[j]
         for output, total in sums.items():
             values[output] = (total[0], tuple(total[1:]))
-        zero = (0.0, tuple(0.0 for _ in inputs))
-        found_values, found_rows = zip(*(values.get(o, zero) for o in point.outputs), strict=True)
+        found_values, found_rows = zip(
+            *(values.get(o) or _inactive_output(o, len(inputs)) for o in point.outputs),
+            strict=True,
+        )
         mass = _sum([m * a for m, a in zip(point.masses, n, strict=True)])
         row_scale = mass * self.point_scales(point.point_id).row
         residual = rows.residual
@@ -881,7 +916,11 @@ class MaterialModel:
         missing: list[int] = []
         for k, (point_id, values) in enumerate(zip(point_ids, inputs, strict=True)):
             point = self._points[point_id]
-            if point.candidates or not isinstance(point.composition.provider, NativeProvider):
+            if (
+                point.candidates
+                or not isinstance(point.composition.provider, NativeProvider)
+                or _dormant(values, len(point.masses))
+            ):
                 found[k] = self.evaluate(point_id, values)
                 keys.append(())
                 continue
@@ -1124,6 +1163,53 @@ class MethodBlock:
             for i, line in enumerate(e.jacobian)
             for j, value in enumerate(line)
         ]
+
+
+def _dormant(inputs: Sequence[float], count: int) -> bool:
+    """Sheet C4: the point's input amounts (its first `count` inputs) are all exactly `+0.0`
+    after signed-zero normalisation (Q1.R4, decided on the amounts)."""
+    return count > 0 and all(normalize_zero(float(a)) == 0.0 for a in inputs[:count])
+
+
+def _inactive_output(output: str, width: int) -> tuple[float, tuple[float, ...]]:
+    """An output nobody evaluated (an inactive slot, a dormant point): an amount or an extensive
+    flow `+0.0`, anything else the label; its row `+0.0` throughout (Q5.R7, sheet C4)."""
+    amount = output in _EXTENSIVE or output.endswith(".n")
+    return (0.0 if amount else INACTIVE_LABEL), (0.0,) * width
+
+
+def _dormant_evaluation(point: _Point, width: int) -> PointEvaluation:
+    """Sheet C4 (ADR 0065 D6): a dormant point is not evaluated; every output the label (an
+    amount or a flow `+0.0`) with derivative `+0.0`, no active phase."""
+    values, rows = zip(*(_inactive_output(o, width) for o in point.outputs), strict=True)
+    return PointEvaluation(tuple(values), tuple(rows), INACTIVE_LABEL, 0, 0.0, 0.0)
+
+
+def _dormant_result(point: _Point, width: int) -> EquilibriumResult:
+    """The opening of a dormant point (DECISION F6-W4b3a-2): no flash and no active phase; its
+    signature, which the `phase_set` coordinate needs non-empty, is the first candidate's."""
+    return EquilibriumResult(
+        (),
+        (label(point.candidates[0]),),
+        _DORMANT_STABILITY,
+        _DORMANT_RECORDS,
+        INACTIVE_LABEL,
+        (0.0,) * width,
+        (),
+        0.0,
+        0,
+        "one_phase",
+    )
+
+
+def _spec_index(point: _Point, name: str) -> int:
+    return [quantity for quantity, _ in point.spec].index(name)
+
+
+#: The records of a dormant point's opening (no flash ran).
+_DORMANT_RECORDS: Final = ("dormant_point",)
+#: A dormant point's stability answer: no active phase, so no trial and no witness.
+_DORMANT_STABILITY: Final = StabilityReport(None, None, 0.0, "", "dormant", False, "zero_flow")
 
 
 def _refusal(construct: str, foundation: str) -> StatePointRefusedError:

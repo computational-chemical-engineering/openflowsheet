@@ -351,7 +351,8 @@ S8_ROWS: Final[dict[str, tuple[Callable[[dict[str, Any]], None], str, tuple[str,
     "dormant turbine inlet": (
         _dormant,
         "run",
-        ("construct_unavailable(dormant_point:feed#feed, F6-WO4)",),  # DECISION F6-W4b1-7
+        # DECISION F6-W4b3a-6 (was `construct_unavailable(dormant_point:feed#feed, F6-WO4)`)
+        ("policy_unsupported_on_route(F6-compiled-v1,v2_compiled)",),
     ),
     "connected work port": (_work, "step 2", ("construct_unavailable(energy:W1, F6-WO7)",)),
     "std.turbine on nTP-v1": (

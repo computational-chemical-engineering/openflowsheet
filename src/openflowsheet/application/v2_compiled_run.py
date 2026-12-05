@@ -27,10 +27,17 @@ S18a-7; moved there by SL-18d, DECISION F8-SL18d-1).
 **Start.** Upstream propagation (each unit's manifest `initialization`): a feed outlet's amounts
 are the fixed specifications on them, its ĥ the feed point's at (t_spec, p_spec); a turbine's
 outlet is its inlet at P = p_spec; owned variables are the units' `initialize` seeds, any other
-owned variable (W) 0.0. A feed whose outlet is exactly dormant is refused
-`construct_unavailable(dormant_point:<point>, F6-WO4)` before its point is evaluated: sheet C4's
-dormant point (ADR 0065 D6: not evaluated, outputs `+0.0`) is not built (LINE07-SL-18-R2 §12.2;
-finding F6-W4b1-F1, DECISION F6-W4b1-6).
+owned variable (W) 0.0. A feed whose outlet is exactly dormant opens its point dormant (sheet C4,
+ADR 0065 D6: not evaluated, outputs labels; DECISION F6-W4b3a-2) and seeds the outlet's ĥ with the
+label `+0.0` (D7's `zero`: a feed has no inlet).
+
+**The no-read rule per opening** (ADR 0065 D6, Q5.R7; F6-W4b3a). The raw-read sets are the
+compiler's; the opening's inactive set is every candidate family an `equilibrium` point's opened
+signature does not hold, and every slot of a point its opening found dormant. At the first
+`pattern()` or `residual()` after an opening (the points' signatures, their dormancy or the
+swapped rows changed), each declared row not swapped by a present form that raw-reads an inactive
+slot is refused `inactive_phase_read(<row>, <phase>)`: `V2RunRefusedError`, out of the contract,
+as `open_forms`' refusal (DECISION F6-W4b3a-4).
 
 **Zero-flow forms** (ADR 0065 D7; F6-W4b1). The spec holds the declared rows only (its
 `model_version` never moves); `V2Problem` applies the swap of the forms the contract opens
@@ -114,9 +121,12 @@ from openflowsheet.units_v2.compile import (
     compile_units,
     material_spec,
 )
+from openflowsheet.units_v2.compile import point_id as v2_point
+from openflowsheet.units_v2.points import opening_refusals
 from openflowsheet.units_v2.routing import Assignment, Phase, Routed, route
 from openflowsheet.units_v2.types import (
     BoundConnection,
+    RawRead,
     SpecificationRow,
     UnitBinding,
     WiringV2,
@@ -420,6 +430,20 @@ class V2Problem:
             for u in topology.units
         }
         self._x: npt.NDArray[np.float64] | None = None
+        #: Each declared row's raw reads by compiled point id (`_check_opening`), and the
+        #: opening key last checked.
+        self._raw_reads = tuple(
+            (
+                row,
+                frozenset(
+                    RawRead(v2_point(row.partition(".")[0], read.point), read.slot, read.output)
+                    for read in compiled.rows[row].raw_reads
+                ),
+            )
+            for row in compiled.spec.equation_ids
+            if compiled.rows[row].raw_reads
+        )
+        self._checked: tuple[object, ...] | None = None
 
     def point_inputs(self, point_id: str, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         self._x = np.array(x, dtype=np.float64)
@@ -539,7 +563,32 @@ class V2Problem:
         assert found.values is not None
         return tuple(float(v) for v in found.values)
 
+    def _check_opening(self) -> None:
+        """D6's no-read rule at the current opening (module docstring); raises
+        `V2RunRefusedError`."""
+        points = self.compiled.points
+        key = (
+            tuple((self.model.signature(p), self.model.opened_dormant(p)) for p in points),
+            tuple(sorted(self._swap)),
+        )
+        if key == self._checked:
+            return
+        inactive = frozenset(
+            (pid, slot)
+            for pid, bound in points.items()
+            if bound.discovered
+            for slot in bound.slots
+            if self.model.opened_dormant(pid)
+            or slot not in _families(self.model.signature(pid), bound.slots)
+        )
+        swapped = frozenset(row_label.swapped for row_label in self._swap.values())
+        refusals = opening_refusals(self._raw_reads, inactive, swapped)
+        if refusals:
+            raise V2RunRefusedError(refusals)
+        self._checked = key
+
     def residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
+        self._check_opening()
         values = self._declared_residual(x)
         routed = self._routed(x) if self._route_rows else {}
         if not self._swap and not routed:
@@ -584,6 +633,7 @@ class V2Problem:
         return sp.csc_matrix((data, (rows, cols)), shape=shape)
 
     def pattern(self) -> tuple[tuple[str, str], ...]:
+        self._check_opening()
         assert self._x is not None
         found = self._csc(self._x)
         entries = tuple(
@@ -623,12 +673,12 @@ def _tolerance(policy: SolvePolicy, kind: str) -> float:
 # -- the start --
 
 
-def _dormant_refusal(point: str, amounts: Sequence[float]) -> None:
-    """Sheet C4 at the start: a point whose input amounts are all exactly `+0.0` is not evaluated
-    (ADR 0065 D6), and C4 is not built: refused typed before the point is evaluated (module
-    docstring; LINE07-SL-18-R2 §12.2)."""
-    if zero_flow.port_dormant(amounts):
-        raise V2RunRefusedError([_unavailable(f"dormant_point:{point}", "F6-WO4")])
+def _families(signature: tuple[str, ...] | None, slots: tuple[str, ...]) -> frozenset[str]:
+    """The candidate families an opened signature holds (a chain's `<family>.<k>` is its
+    family's); every slot before an opening (`None`)."""
+    if signature is None:
+        return frozenset(slots)
+    return frozenset(phase.partition(".")[0] for phase in signature)
 
 
 def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
@@ -658,7 +708,6 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                     fixed[layout.variable_id(layout.slots[i])] for i in _carried(layout)
                 )
                 point = f"{terms.instance}#feed"
-                _dormant_refusal(point, amounts)
                 t, p = terms.parameters["t_spec"], terms.parameters["p_spec"]  # type: ignore[index]
                 model.open(point, (*amounts, t, p))
                 found = model.evaluate(point, (*amounts, t, p))
@@ -667,7 +716,9 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 enthalpy = math.fsum(
                     out[f"{slot}.n"] * out[f"{slot}.h"] for slot in compiled.points[point].slots
                 )
-                states[outlet] = (*amounts, enthalpy / _mass(layout, amounts), p)
+                dormant = zero_flow.port_dormant(amounts)  # sheet C4: ĥ the label `zero`
+                h = 0.0 if dormant else enthalpy / _mass(layout, amounts)
+                states[outlet] = (*amounts, h, p)
             elif terms.model_id == "std.turbine":
                 (inlet,), (outlet,) = terms.inlets, terms.outlets
                 state = states[inlet]

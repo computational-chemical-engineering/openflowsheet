@@ -1,8 +1,8 @@
 """Test-only v2 probe units with zero-flow forms (ADR 0065 D7, F6-WO4 "test-only probe units";
 F6-W4b1 task 3), and the helpers that compile and solve them through the v2 route's problem.
 
-No probe reads a state point on a triggering port: sheet C4's dormant point is not built
-(finding F6-W4b1-F1), so a point at all-zero amounts would be refused by the material model.
+No probe here reads a state point (sheet C4's dormant points, built by F6-W4b3a, are probed in
+`test_dormant_points.py`).
 
 - `ProbeMixer`: one material port `inlet` holding two connections, one `outlet`, an owned duty
   `q`; rows `mole` (n_out - n_a - n_b), `energy` (M (n_out h_out - n_a h_a - n_b h_b) - q) and

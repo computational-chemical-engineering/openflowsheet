@@ -26,13 +26,13 @@ form whose unit has not exactly one material outlet connection
 whose amounts are rows, whose port carries more than one connection or more than one substream,
 whose spec quantity is not a slot of its `{port}` input's connection, or whose input's quantity
 kind is not the spec entry's (`state_point_spec:<q>/<k>`; all `state_point_*`, F6-WO5); a point
-the material model refuses (its code); a `raw` read of an `equilibrium` point, whose active set
-the contract sets per attempt (`state_point_raw:<point>`, F6-WO4: the no-read rule per opening);
-`inactive_phase_read(<row>, <phase>)` (D6); a specification whose target is not a variable of
-the problem (`specification_target_unknown`), whose kind is not the variable's
-(`quantity_kind_mismatch`), or that pins a variable a former one pins (`specification_conflict`,
-naming both). Expression and template sources are refused by `units_v2.binding` before a
-compile.
+the material model refuses (its code); `inactive_phase_read(<row>, <phase>)` (D6) at a `fixed`
+opening, whose active set is the compile's (an `equilibrium` point's raw reads are judged per
+opening by the route's problem, `application.v2_compiled_run.V2Problem`; F6-W4b3a); a
+specification whose target is not a variable of the problem (`specification_target_unknown`),
+whose kind is not the variable's (`quantity_kind_mismatch`), or that pins a variable a former one
+pins (`specification_conflict`, naming both). Expression and template sources are refused by
+`units_v2.binding` before a compile.
 
 **Routed outlets** (ADR 0065 D9; DECISION F6-W4b2b-3). A contribution's `routing` entries (its
 manifest's `phase_routing`, matching the declaration's `routing`) name an `equilibrium` point and
@@ -567,12 +567,6 @@ def compile_units(
             (p.point, slot) for p in local.values() for slot in p.slots if slot not in p.active
         )
         refusals.extend(opening_refusals(recorded, inactive))
-        refusals.extend(
-            _unavailable(f"state_point_raw:{point_id(instance, read.point)}", "F6-WO4")
-            for _, reads in recorded
-            for read in reads
-            if local[read.point].discovered
-        )
     refusals.extend(_specification_refusals(specifications, kinds))
     for specification in specifications:
         lowered = _specification_row(specification)
