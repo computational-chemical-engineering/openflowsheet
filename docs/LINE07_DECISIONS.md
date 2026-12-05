@@ -1488,3 +1488,15 @@ Default: wait, no push. Merge card after CI green.
 - Orchestrator spot-check: test_pure_solid.py + test_salt_disappearance.py 9 passed, 1 xfailed.
 - F5-W2d-F1 to the design-lane batch (with the engineer's default: screen as v3's disappearance path, bracket ends from
   the attempt records). Agent used 192k against 150k.
+
+## 2026-12-05 F5-W2d2 brief (orchestrator)
+
+- Scope: Q8.A7 (Langmuir adsorbed slot `SOLID.<model>` at TP, dormancy, `solid_role_conflict` from a context derived
+  from the method, kinetic heater), `implicit_rows` for the slot, refusals retargeted so none names F5-W2d2.
+- DECISION: adsorbed slot TP only -> PH/PS/TV/PBETA/TBETA with an adsorbed slot refused to design-lane (no
+  adsorbed-phase enthalpy ruled). Alternative: an engineer-chosen heat of adsorption. Reversible by: a ruling plus a WO.
+- DECISION: production `ValidationContext.confined` wiring not in this WO (no method in src declares a confined
+  component); a pure helper plus a test, wiring as a finding. Alternative: wire now. Reversible by: a later WO.
+- Stop rules: an evaluator-protocol change for the isotherm, or no v2 unit carrying a `solid` substream for the
+  kinetic heater, are findings with strict xfails, no choice.
+- Brief `docs/briefs/LINE07-F5-W2d2.md`; `opus-engineer` on wp/X08 at 28e02927.
