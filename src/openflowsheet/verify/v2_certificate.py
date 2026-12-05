@@ -398,6 +398,8 @@ class _Verifier:
                 tuple(zip(labels, evaluation.amounts, strict=True)),
                 flow,
                 tolerance,
+                # the slots' held roots (a `single` method's root identity, F5-W2c-1)
+                evaluation.roots,
             )
             found += phase_check(provider, state, entry, context)
         streams = [

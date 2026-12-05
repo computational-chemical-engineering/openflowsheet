@@ -202,21 +202,32 @@ def test_q9_a7_a_fitted_cp_entry_reports_its_inputs_origin(tmp_path: Path) -> No
 # -- F5-W2a3 ruling R2: the native run's certificate ------------------------------------------
 
 #: The checks `unsupported` on this run at 706a2fca (F5-W2a2): phase_check at C = 1 on `single`
-#: labels (ADR 0064 D7 at FLUID, F5-W2b). R2 changes none of them.
+#: labels (ADR 0064 D7 at FLUID). R2 changes none of them; F5-W2c (DECISION F5-W2c-1) evaluates
+#: them all.
 UNSUPPORTED_706A2FCA: Final = frozenset(
     f"phase_admissibility.{point}.{row}"
     for point in ("feed#feed", "turbine#in", "turbine#isen")
     for row in ("signature", "amounts", "balance", "equilibrium", "spec", "stability")
 )
+_ROWS: Final = ("signature", "amounts", "balance", "equilibrium", "spec", "stability")
+#: F5-W2c: the 18 rows' results by point. `feed#feed` (TP) and `turbine#in` (PH) are one-root
+#: vapour points; `turbine#isen` (PS) is wet: two FLUID slots (π = 2), the middle root inactive.
+PHASE_ROWS_F5_W2C: Final = {
+    "feed#feed": ["pass", "pass", "pass", "not_applicable", "not_applicable", "pass"],
+    "turbine#in": ["pass", "pass", "pass", "not_applicable", "pass", "pass"],
+    "turbine#isen": ["pass"] * 6,
+}
 
 
 def test_r2_the_native_run_state_points_equal_the_verifier_bitwise(tmp_path: Path) -> None:
     """F5-W2a3 A2: `_Run.converged` settles every native point at x*, so every `state_point.*`
     check counts 0 differing floats (its signature equal: a differing one fails the check), no
-    check fails, and the unsupported set is 706a2fca's."""
+    check fails, and (F5-W2c) none is unsupported: 706a2fca's 18 phase rows are evaluated and the
+    run is VERIFIED."""
     found = session(x08_w(), tmp_path / "settled")
     assert not isinstance(found, Coded)
-    checks = read_artifact(found, "solution-certificate.json")["checks"]
+    certificate = read_artifact(found, "solution-certificate.json")
+    checks = certificate["checks"]
     points = [c for c in checks if c["id"].startswith("state_point.")]
     assert [c["id"] for c in points] == [
         "state_point.feed#feed",
@@ -225,4 +236,11 @@ def test_r2_the_native_run_state_points_equal_the_verifier_bitwise(tmp_path: Pat
     ]
     assert all(c["result"] == "pass" and c["value"] == 0.0 for c in points), points
     assert [c["id"] for c in checks if c["result"] == "fail"] == []
-    assert {c["id"] for c in checks if c["result"] == "unsupported"} == UNSUPPORTED_706A2FCA
+    assert [c["id"] for c in checks if c["result"] == "unsupported"] == []
+    rows = {c["id"]: c for c in checks if c["id"] in UNSUPPORTED_706A2FCA}
+    for point, expected in PHASE_ROWS_F5_W2C.items():
+        found_rows = [rows[f"phase_admissibility.{point}.{row}"]["result"] for row in _ROWS]
+        assert found_rows == expected, (point, found_rows)
+    # tm* of the inactive middle root over the held ones (3.098 at F5-W2c)
+    assert rows["phase_admissibility.turbine#isen.stability"]["value"] > 0.0
+    assert certificate["verification_status"] == "VERIFIED"

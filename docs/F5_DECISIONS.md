@@ -808,3 +808,30 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   (`phase/multiphase.py` is in the compiler closure), not measured on its own. `SPECS` unchanged (F5-W2b-3). Open for
   the design lane: F5-W2b-F1 (spec vocabulary for V and β), F5-W2b-F2 (A12's cost), F5-W2b-4's refusals. Next work
   order: F5-W2c.
+
+## F5-W2c (LINE07-F5-W2c): the verifier at FLUID (C = 1 `single`); X08.A13's verifier half (2026-12-05)
+
+- **DECISION F5-W2c-1 (the verifier's root identity at a `single` method).** A FLUID label does not name a root, and
+  `evaluate_phase` refuses a state with more than one real root (`root_ambiguous`), so the verifier needs the state's
+  root per slot and its own enumeration of the others. Chosen: `PointEvaluation.roots` (new, default `()`; a native
+  opened point's slots' held roots, `material/model.py` `_evaluate_face`) is handed to `PhasePoint.roots` by
+  `verify/v2_certificate.py`; `phase_check` evaluates the method's face (`face.evaluate`, the `methods.phase_model`
+  protocol that `verify/tangent_plane.py` already reads; no import of `phase/`) once at (T, P), takes each active
+  slot on its root, and runs the C = 1 test over every other present root (`root[<k>]`), skipping a root within
+  `TAU_SAME_ROOT` = 1e-6 in ln v of an active one (the solver's `TAU_COMP` same-root rule, restated). `equilibrium` at
+  π = 2: ln φ(FLUID.2's root) − ln φ(FLUID's). `split` is operation for operation the same: its gate has the same
+  truth value, `answer` is called in the same order (now through a generator `_stability` drains). Rejected: picking
+  the least-Gibbs root as the active one (stability would then pass by construction, and a TP point's held metastable
+  root would go uncaught); matching the root by the state's Ḣ (the spec row would pass by construction). A `single`
+  method without a face, or a state without roots, is `unsupported` (none exists today). Reversible by reverting the
+  commit.
+- **C1 (Q9 route, `tests/f4/test_q9_route.py` R2).** The 18 rows evaluated, none `unsupported`, verdict VERIFIED.
+  `feed#feed` (TP, one root): signature, amounts 0, balance 0 (tol 3.1e-8) pass; equilibrium, spec n/a; stability pass
+  (no other root). `turbine#in` (PH, one root): pass, pass, 4.26e-14, n/a, spec −5.82e-10 W (tol 1.97e-2), stability
+  pass (no other root). `turbine#isen` (PS, π = 2, roots 0 and 2): pass, pass, 0, equilibrium −3.31e-15 (tol 1e-10),
+  spec 3.98e-13 W/K (tol 5.37e-5), stability pass, tm* 3.098 (the middle root). New `tests/f5/test_phase_check_fluid.py`
+  (X08 W on `cubic.pr-v1`, 101 325 Pa, T_sat ∓ 5 K and the wet midpoint): one slot passes (tm* 0.183 at T_sat − 5 K);
+  two slots pass (equilibrium −8.99e-15, spec −1.46e-11 W, tm* 2.862); the point opened on the liquid-like root and
+  evaluated at T_sat + 5 K (held root, claim `exact`) fails `stability`, witness root[2], tm* −0.1772; mutations: the
+  vapour root's ln φ lowered by 1 fails `stability` (control at 0 passes), the middle root's by 10 at the wet point
+  fails `stability` alone; 1e-3 mol/s moved between the slots fails `spec` alone.

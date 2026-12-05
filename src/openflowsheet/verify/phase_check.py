@@ -26,15 +26,29 @@ no default. A candidate the method refuses at (T, P) is the method's admissibili
 refuses by its phase rule (`phase_not_stable`: a VAPOR below saturation outside the legacy band)
 is that decision against the point's own set, so `stability` fails (F5 slice review F-6), and
 `equilibrium` and `spec`, which need that phase's answer, are `unsupported`; any other refusal of
-an active phase leaves all three `unsupported`. Labels other than a first, unqualified slot (C > 1,
-FLUID) are F5-WO4's W4 part: such a point's checks are `unsupported`.
+an active phase leaves all three `unsupported`.
+
+**A `single` method** (F5-W2c, DECISION F5-W2c-1): its one family is `FLUID`, its slots `FLUID`,
+`FLUID.2` (π = 2: two roots), and a label does not name a root. The state gives each active
+slot's held root (`PhasePoint.roots`, the face's root index); the verifier evaluates the method's
+face (`face.evaluate`, the `methods.phase_model` protocol `verify/tangent_plane.py` reads) once at
+(T, P) and takes every active slot on its root (absent: refused, the three rows `unsupported`).
+`equilibrium` at π = 2 is ln φ of the second slot's root minus the first's; `stability` runs the
+same test over the **other present roots**, each a candidate `root[<k>]`, except a root within
+`TAU_SAME_ROOT` in ln v of an active slot's (the solver's same-root rule). A `single` method
+without a face, or a state without its roots, is `unsupported`. The `split` path is unchanged.
+Labels other than these (C > 1, a confined slot) are F5-WO4's W4 part: such a point's checks are
+`unsupported`.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+import math
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Any, Final
+
+import numpy as np
 
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.state import EvaluationState
@@ -47,7 +61,7 @@ if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider
     from openflowsheet.methods.native import NativeProvider
 
-__all__ = ["CLAIM_EXACT", "TAU_LNF", "PhasePoint", "phase_check"]
+__all__ = ["CLAIM_EXACT", "FLUID", "TAU_LNF", "TAU_SAME_ROOT", "PhasePoint", "phase_check"]
 
 #: O-2's target for |ln f_V − ln f_L| at a converged π = 2 point (D-S6 (5)).
 TAU_LNF: Final = 1e-10
@@ -57,6 +71,12 @@ CATEGORY: Final = "phase_admissibility"
 #: The refusal of the methods' phase rule (`thermo/iapws95.py`, `thermo/coolprop_heos.py`): the
 #: method does not answer the requested phase at (T, P), its admissibility decision (Q5.R5).
 PHASE_RULE_REFUSAL: Final = "phase_not_stable"
+#: The family of a `single` method's fluid model (`phase/labels.py`): one chain, slots `FLUID`,
+#: `FLUID.2`, ...
+FLUID: Final = "FLUID"
+#: "The same root" in ln v (the solver's `TAU_COMP`, restated): a present root within it of an
+#: active slot's root is that slot, not an inactive candidate.
+TAU_SAME_ROOT: Final = 1e-6
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,11 +95,20 @@ class PhasePoint:
     phases: tuple[tuple[str, float], ...]
     spec: tuple[str, float] | None = None
     spec_tolerance: float | None = None
+    #: A `single` method's active slots' roots on the method's face, in signature order (the
+    #: state's root identity); empty for a `split` method, whose family is its phase.
+    roots: tuple[int, ...] = ()
 
 
 def _family(label: str, candidates: Sequence[str]) -> str | None:
     """The family of a first, unqualified slot that is one of `candidates`, else `None`."""
     return label if label in candidates else None
+
+
+def _fluid(label: str) -> str | None:
+    """`FLUID` for an unconfined slot of a `single` method's chain (`FLUID`, `FLUID.<k>`)."""
+    head, _, ordinal = label.partition(".")
+    return FLUID if head == FLUID and (not ordinal or ordinal.isdigit()) else None
 
 
 def phase_check(
@@ -96,8 +125,15 @@ def phase_check(
     candidates = tuple(model.phase for model in description.phase_models)
     support = [c for c, amount in zip(components, point.n, strict=True) if amount]
     labels = tuple(label for label, _ in point.phases)
-    families = [_family(label, candidates) for label in labels]
-    if len(support) != 1 or description.fluid_model != "split" or None in families:
+    single = description.fluid_model == "single"
+    face = getattr(method, "face", None) if single else None
+    if single:
+        families = [_fluid(label) for label in labels]
+        rooted = face is not None and len(point.roots) == len(labels)
+    else:
+        families = [_family(label, candidates) for label in labels]
+        rooted = True
+    if len(support) != 1 or None in families or not rooted:
         reason = f"phase_check: C = {len(support)}, {description.fluid_model}, labels {labels}"
         return tuple(
             unsupported(id=f"{prefix}.{check}", category=CATEGORY, subject=name, reason=reason)
@@ -159,10 +195,19 @@ def phase_check(
             return result.message or str(result.status)
         return {item: float(result.values[item]) for item in items}
 
+    def candidates_answered() -> Iterator[tuple[str, dict[str, float] | str]]:
+        for family in candidates:
+            if family not in labels:
+                yield family, answer(family, (lnphi,))
+
+    ask: Callable[[str, tuple[str, ...]], dict[str, float] | str] = answer
+    trials: Callable[[], Iterable[tuple[str, dict[str, float] | str]]] = candidates_answered
+    if single:
+        ask, trials = _roots(face, point, component, labels, lnphi)
     items = (lnphi,) if point.spec is None else (lnphi, point.spec[0])
     active: dict[str, dict[str, float]] = {}
     for label in labels:
-        found = answer(label, items)
+        found = ask(label, items)
         if isinstance(found, str):
             reason = f"phase_check: {label} refused at (T, P): {found}"
             results += [
@@ -236,21 +281,68 @@ def phase_check(
             )
         )
     # stability
-    results.append(_stability(prefix, name, entry, candidates, labels, reference, answer, lnphi))
+    results.append(_stability(prefix, name, entry, reference, trials, lnphi))
     return tuple(results)
+
+
+def _roots(
+    face: Any,
+    point: PhasePoint,
+    component: str,
+    labels: tuple[str, ...],
+    lnphi: str,
+) -> tuple[
+    Callable[[str, tuple[str, ...]], dict[str, float] | str],
+    Callable[[], Iterator[tuple[str, dict[str, float] | str]]],
+]:
+    """A `single` method's answers at (T, P) from one call of its face: the active slot of a
+    label on the state's root, and every other present root as an inactive candidate."""
+    values = face.evaluate(
+        FLUID,
+        np.array([point.temperature]),
+        np.array([point.pressure]),
+        np.array([point.n], dtype=float),
+    )
+    k = face.components.index(component)
+    present = [bool(flag) for flag in values.present[:, 0]]
+
+    def at(root: int, items: tuple[str, ...]) -> dict[str, float]:
+        return {
+            item: float(values.ln_phi.value[root, 0, k])
+            if item == lnphi
+            else float(getattr(values, item).value[root, 0])
+            for item in items
+        }
+
+    def answer(label: str, items: tuple[str, ...]) -> dict[str, float] | str:
+        root = point.roots[labels.index(label)]
+        if not 0 <= root < len(present) or not present[root]:
+            return f"root_absent: no root {root} at T={point.temperature!r}, P={point.pressure!r}"
+        return at(root, items)
+
+    def trials() -> Iterator[tuple[str, dict[str, float] | str]]:
+        held = [math.log(float(values.v.value[r, 0])) for r in point.roots if present[r]]
+        for root, here in enumerate(present):
+            if not here or root in point.roots:
+                continue
+            ln_v = math.log(float(values.v.value[root, 0]))
+            if any(abs(ln_v - other) <= TAU_SAME_ROOT for other in held):
+                continue  # an active slot's root (the solver's same-root rule)
+            yield f"root[{root}]", at(root, (lnphi,))
+
+    return answer, trials
 
 
 def _stability(
     prefix: str,
     name: str,
     entry: PointPhaseReport,
-    candidates: Sequence[str],
-    labels: tuple[str, ...],
     reference: float,
-    answer: Callable[[str, tuple[str, ...]], dict[str, float] | str],
+    trials: Callable[[], Iterable[tuple[str, dict[str, float] | str]]],
     lnphi: str,
 ) -> CheckResult:
-    """The scalar test re-run over the inactive candidates, and the entry's claim judged by it."""
+    """The scalar test re-run over the inactive candidates (`trials`: each with its answer at
+    (T, P) or the method's refusal), and the entry's claim judged by it."""
     claimed = entry.phase_stability
     identifier = f"{prefix}.stability"
     if claimed.result == "unsupported":
@@ -265,10 +357,7 @@ def _stability(
         )
     tm_min: float | None = None
     trial: str | None = None
-    for family in candidates:
-        if family in labels:
-            continue
-        found = answer(family, (lnphi,))
+    for family, found in trials():
         if isinstance(found, str):
             continue  # the method's admissibility decision (Q5.R5), not a witness
         tm = found[lnphi] - reference

@@ -213,6 +213,9 @@ class PointEvaluation:
     #: An opened point's active phases' total amounts in signature order (the screen's
     #: disappearance test, `phase/contract.py`); empty for a declared-phase point.
     amounts: tuple[float, ...] = ()
+    #: A native opened point's slots' held roots in signature order (the face's root index, the
+    #: verifier's root identity at a `single` method, DECISION F5-W2c-1); empty otherwise.
+    roots: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -722,6 +725,7 @@ class MaterialModel:
             residual,
             scaled,
             tuple(_sum(s.n) for s in slots),
+            tuple(s.root for s in slots),
         )
 
     def _native_test(
