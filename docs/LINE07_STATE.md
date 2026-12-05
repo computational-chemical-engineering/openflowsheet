@@ -28,8 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running: opus-engineer F5-W2b on wp/X08 (worktree x08). If this session resets while it runs, check `git log` in
-  the worktree and its x08-w2b log; do not launch another agent on that tree until it has ended.
+- No agent, job or background shell running at this reset (2026-12-05, after F5-W2b).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -67,10 +66,14 @@ with F8), one per package at its widening end.
    worktree, through `.claude/skills/line07/run.sh`.
    F5-W2a4 PASS (f247c45d; Q4.A7-A9, A11; Q5.A10 (a) attempt half strict xfail = F5-W2a4-1) and F5-W2a5 PASS
    (de5a01f4; Q4.A10, confined `FLUID(water)` chain; battery 3954 passed 1 xfailed 0 failed, `~/.cache/line07/x08-w2a5.log`).
-   **F5-W2b RUNNING (opus-engineer, launched 2026-12-05; brief `docs/briefs/LINE07-F5-W2b.md`, b89844cc: TV, PBETA,
-   TBETA, X08.A10-A13 solver half; battery log `~/.cache/line07/x08-w2b.log`).** On its report: judge C1-C3, then
-   brief F5-W2c (A13 verifier half / Q1.A7, `phase_check` at FLUID, per-slot names, `implicit_rows` confined and new
-   forms) and F5-W2d (Q8: solid and sorbent chains, X08.A14, A15). Scope (from X08 §12 row 4 and
+   F5-W2b PASS (ca2408bd; TV, PBETA, TBETA, X08.A10-A12, A13 solver half; battery 3962 passed 1 xfailed 0 failed,
+   `~/.cache/line07/x08-w2b.log`; findings F5-W2b-F1, -F2 parked).
+   **NEXT ACTION: write `docs/briefs/LINE07-F5-W2c.md`** and launch `opus-engineer` on wp/X08 (head ca2408bd). Scope:
+   X08.A13 verifier half (Q1.A7: no `temperature_degenerate`, the verifier's independent PH split), `phase_check` at
+   FLUID so the Q9 native verdict leaves UNVERIFIED, per-slot output names, `implicit_rows` for confined slots and for
+   TV/PBETA/TBETA (F5-W2b refusals name F5-W2c), and F5-W2b-F1 only if the spec names are free (else leave to F5-W4).
+   This touches `src/openflowsheet/verify/` (first W2 WO that does): C3 then is the five fixtures' flash results
+   unchanged plus the existing verify tests green. Then F5-W2d (Q8: solid and sorbent chains; X08.A14, A15). Scope (from X08 §12 row 4 and
    F5_DECISIONS "Not done" lists): TV, PBETA(β = 0), TBETA(β = 1) on MG against closed forms, π = C + 1 PH (E-F5-10;
    X08.A10-A15), sweep, near-pure, Q8 (E-F5-5: Q8.A3, A7); `implicit_rows` for confined slots; `phase_check` at FLUID
    so the Q9 verdict leaves UNVERIFIED; per-slot output names. Probably two WOs (W2b, W2c): split at ~150k scope.

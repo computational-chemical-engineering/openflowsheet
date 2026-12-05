@@ -1385,3 +1385,22 @@ Default: wait, no push. Merge card after CI green.
   2.06e-7 K below T_d (τ_tm/(dtm/dT)), outside Q4.A10's 1e-9 K; the continued bisection meets it. DECISION: parked
   for the W2 ruling batch; default "Q4.A10's boundary is the continued phase count, as built". Alternative: the
   specifier rewords Q4.A10 to name τ_tm's offset.
+
+## 2026-12-05: F5-W2b judged PASS (wp/X08 ca2408bd, not pushed)
+
+- F5-W2b (opus-engineer, 172k tokens; brief b89844cc): c784ce65 TV, PBETA, TBETA on `flash_face` with the β = 0
+  incipient form (`pressure=None`, keywords `temperature`, `phase`, `p_box`; `FaceFlash.incipient` kept out of the
+  repr; `SPECS` unchanged, so `flash()` still refuses the new specs; `implicit_rows`, interior TV/β at a set change and
+  warm starts for the new forms refused typed, F5-W2c); b5c536eb tests + Poynting switch; ca2408bd gates.
+  C1 PASS on MG: X08.A10 PBETA T 0.0, y_A 1.9e-16; mutation T 347.66421698080626 K (1.88e-4 from the registered T);
+  TBETA P 2.0e-16, x_A 4.2e-16; TV P 2.0e-16, x_A 2.1e-16, y_A 2.5e-16, β_V 4.2e-16. X08.A11 |ΔT| 0.0 K, Δβ_V
+  0.22607414174480808, enthalpy closure ≤ 3.9e-16. X08.A12 200 cold PH flashes, plateau 105 points, largest step
+  1.584 K, smallest −5.7e-14 K. X08.A13 solver half T 0.0, β_V 1.1e-16, x_A 8.3e-16, y_A 1.3e-15.
+  C2 PASS: 3962 passed (3954 + 8), 28 skipped, 1 xfailed (F5-W2a4-1), 0 failed; slice 8/8; F0 PASS; checks and ruff
+  clean (`~/.cache/line07/x08-w2b.log`, GATE line all 0). C3 PASS: `verify/` diff empty; no served digest moved.
+  Orchestrator spot-check of C3: the engineer's hash (dc6291a9) differs from F5-W2a5's (15ca22d7) with no source
+  change between them, so the five fixtures forward/reversed were re-dumped by one script at de5a01f4 and at ca2408bd:
+  sha256 5f911eb1... 36 028 bytes both. The differing hashes were each agent's own dump framing.
+- Findings parked for the W2 ruling batch: F5-W2b-F1 (no spec names or quantity kinds for V and β(<phase>); the
+  `flash_spec` refusal still names F5-WO1); F5-W2b-F2 (X08.A12 takes 342 s serial, about doubling tests/f5's time;
+  default: keep it, revisit with a slow marker if CI time matters).
