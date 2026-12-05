@@ -1,19 +1,24 @@
 """F6-W4b1 acceptance C3: E-F6-9's generator (`scripts/zero_flow_coverage.py`) on the probe units,
 with a mutation control (the mixer without its form).
 
-`std.feed` and `std.turbine` declare forms too, but each reads a state point on its triggering
-port, and sheet C4's dormant point is not built (finding F6-W4b1-F1): they are not cases here.
+F6-W4b3d adds `std.feed`, `std.sink` and `std.turbine` (sheet C4's dormant points are built since
+F6-W4b3a): each case opens its unit's points at the probe state and gives the generator its
+material model (check 4, the label-input count); sheet §4.10's rows are checked from the manifests.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import sys
 from pathlib import Path
+from typing import Any, Final
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import zero_flow_coverage as generator  # noqa: E402
 from probe_forms import (  # noqa: E402
+    CONFIGURATION,
+    DATA_LOCK,
     ProbeSource,
     compiled_of,
     connection,
@@ -23,6 +28,28 @@ from probe_forms import (  # noqa: E402
     pin,
     unit,
 )
+from probe_units import M_H2O, SUBSTREAM, material  # noqa: E402
+
+from openflowsheet.material.layout import ConnectionLayout  # noqa: E402
+from openflowsheet.material.model import (  # noqa: E402
+    MaterialModel,
+    OutputRequest,
+    PhasePolicy,
+    StateInputs,
+)
+from openflowsheet.std import feed as feed_module  # noqa: E402
+from openflowsheet.std import machines  # noqa: E402
+from openflowsheet.std import sink as sink_module  # noqa: E402
+from openflowsheet.std.feed import Feed  # noqa: E402
+from openflowsheet.std.machines import Turbine  # noqa: E402
+from openflowsheet.std.sink import Sink  # noqa: E402
+from openflowsheet.units_v2.compile import (  # noqa: E402
+    CompiledUnitsV2,
+    PointOpening,
+    UnitToCompile,
+    compile_units,
+)
+from openflowsheet.units_v2.types import SpecificationRow  # noqa: E402
 
 #: The mixer's specification sets: the duty pinned (the unit's form acts) or the outlet's h
 #: pinned (sheet C5: the specification's row leaves instead).
@@ -79,3 +106,161 @@ def test_c3_the_mutation_fails_naming_the_row() -> None:
         "M1 (test.probe_mixer) ['inlet', 'outlet'] q: zero_flow_form_missing(M1, energy)"
     ]
     assert (report.judged, report.infeasible) == (4, 4)
+
+
+# -- E-F6-9 on `std.feed`, `std.sink`, `std.turbine` (F6-W4b3d) --------------------------------
+
+EQUILIBRIUM: Final = PointOpening(
+    ("VAPOR", "LIQUID"), frozenset({"VAPOR", "LIQUID"}), "equilibrium"
+)
+#: The turbine case's inlet (superheated steam, `ELEMENTAL-ref-v1`) and outlet pressure.
+T_IN, P_IN, P_OUT = 500.0, 1.5e5, 6.0e4
+
+
+def _compiled(
+    units: list[UnitToCompile],
+    connections: list[ConnectionLayout],
+    specs: list[SpecificationRow],
+    state: dict[str, float],
+    model: MaterialModel,
+    points: tuple[str, ...],
+) -> CompiledUnitsV2:
+    return compile_units(
+        units,
+        connections,
+        model,
+        dict.fromkeys(points, EQUILIBRIUM),
+        configuration_sha256=CONFIGURATION,
+        data_lock_sha256=DATA_LOCK,
+        state=state,
+        specifications=specs,
+    )
+
+
+def _open(model: MaterialModel, pid: str, inputs: tuple[float, ...]) -> float:
+    """The point opened at `inputs`; its first (mixture) output there."""
+    model.open(pid, inputs)
+    return float(model.evaluate(pid, inputs).values[0])
+
+
+def _feed(feed: type[Feed] = Feed) -> generator.Case:
+    def build(dormant: frozenset[str], spec_set: str) -> generator.Built:
+        s1 = connection("S1")
+        out = ids(s1)
+        n = 0.0 if "outlet" in dormant else 1.0
+        t = owned("feed", "x", "feed_t")
+        state = {out["n"]: n, out["h"]: 1.5e6, out["P"]: 101325.0, t: 300.0}
+        model = material()
+        units = [unit(feed(300.0, 101325.0), "feed", {"outlet": [s1]}, [], ["S1"])]
+        compiled = _compiled(
+            units, [s1], [pin(out["n"], "molar_flow", n)], state, model, ("feed#feed",)
+        )
+        _open(model, "feed#feed", (n, 300.0, 101325.0))
+        columns = (out["n"], out["h"], out["P"], t)
+        triggers = {} if feed is _NoForm else {"feed_dormant": "outlet"}
+        return generator.Built(compiled, state, "feed", columns, triggers, model)
+
+    return generator.Case("feed (std.feed)", ("outlet",), ("n",), build)
+
+
+def _sink() -> generator.Case:
+    def build(dormant: frozenset[str], spec_set: str) -> generator.Built:
+        s = connection("S")
+        inlet = ids(s)
+        n = 0.0 if "inlet" in dormant else 1.0
+        state = {inlet["n"]: n, inlet["h"]: -2.4e6, inlet["P"]: 101325.0}
+        specs = [
+            pin(inlet["n"], "molar_flow", n),
+            pin(inlet["h"], "specific_enthalpy", -2.4e6),
+            pin(inlet["P"], "pressure", 101325.0),
+        ]
+        model = material()
+        units = [unit(Sink(), "sink", {"inlet": [s]}, ["S"], [])]
+        compiled = _compiled(units, [s], specs, state, model, ())
+        return generator.Built(compiled, state, "sink", (), {}, model)
+
+    return generator.Case("sink (std.sink)", ("inlet",), ("inlet",), build)
+
+
+def _turbine() -> generator.Case:
+    def build(dormant: frozenset[str], spec_set: str) -> generator.Built:
+        s1, s2 = connection("S1"), connection("S2")
+        i, o = ids(s1), ids(s2)
+        n_in = 0.0 if "inlet" in dormant else 1.0
+        n_out = 0.0 if "outlet" in dormant else 1.0
+        model = material()
+        sibling = model.detached()  # the inlet's h from its (T, P): no point of the case
+        sibling.state_point(
+            "probe#tp", StateInputs((i["n"],), ("T", i["P"])),
+            (("T", "temperature"), ("P", "pressure")), SUBSTREAM,
+            PhasePolicy("method", "equilibrium"), OutputRequest(mixture=("enthalpy_flow",)),
+        )  # fmt: skip
+        flow = _open(sibling, "probe#tp", (1.0, T_IN, P_IN))
+        h_in = flow / M_H2O
+        isen_s, work = owned("turbine", "x", "isen_s"), owned("turbine", "W", "work")
+        state = {
+            i["n"]: n_in, i["h"]: h_in, i["P"]: P_IN,
+            o["n"]: n_out, o["h"]: h_in, o["P"]: P_OUT, work: 0.0,
+        }  # fmt: skip
+        specs = [
+            pin(i["n"], "molar_flow", n_in),
+            pin(i["h"], "specific_enthalpy", h_in),
+            pin(i["P"], "pressure", P_IN),
+        ]
+        units = [
+            unit(
+                Turbine(P_OUT, 0.85),
+                "turbine",
+                {"inlet": [s1], "outlet": [s2]},
+                ["S1"],
+                ["S2"],
+            )
+        ]
+        compiled = _compiled(units, [s1, s2], specs, state, model, ("turbine#in", "turbine#isen"))
+        entropy = _open(model, "turbine#in", (n_in, h_in, P_IN))
+        state[isen_s] = entropy
+        _open(model, "turbine#isen", (n_in, entropy, P_OUT))
+        columns = (o["n"], o["h"], o["P"], isen_s, work)
+        return generator.Built(
+            compiled, state, "turbine", columns, {"machine_dormant": "inlet"}, model
+        )
+
+    return generator.Case("turbine (std.turbine)", ("inlet", "outlet"), ("inlet",), build)
+
+
+class _NoForm(Feed):
+    """The mutation: `std.feed` without its form."""
+
+    def contribute(self, decl: Any, wiring: Any, material: Any, mode: str) -> Any:
+        return dataclasses.replace(super().contribute(decl, wiring, material, mode), forms=())
+
+
+def test_c4_e_f6_9_on_std_feed_sink_turbine() -> None:
+    report = generator.run([_feed(), _sink(), _turbine()])
+    print(f"E-F6-9 std: judged {report.judged}, infeasible {report.infeasible}")
+    assert report.failures == []
+    # feed 2 x 1; sink 2 x 1; turbine 4 x 1, of which the two with one port dormant are
+    # unreachable by its mole row
+    assert (report.judged, report.infeasible) == (6, 2)
+    manifests = {
+        "std.feed": feed_module.MANIFEST,
+        "std.sink": sink_module.MANIFEST,
+        "std.turbine": machines.TURBINE_MANIFEST,
+    }
+    for model_id, manifest in manifests.items():
+        print(f"§4.10 {model_id}: {generator.sheet_row(manifest)}")
+    assert generator.check_sheet(manifests) == []
+
+
+def test_c4_mutations_name_their_failure() -> None:
+    """A dropped form: the dormant feed loses rank in its outlet's h, `feed_h` named. A wrong
+    kind: the sheet check names the unit and the member."""
+    report = generator.run([_feed(_NoForm)])
+    print(f"E-F6-9 mutation (dropped form): {report.failures}")
+    assert report.failures == ["feed (std.feed) ['outlet'] n: zero_flow_form_missing(feed, feed_h)"]
+    wrong = {**machines.TURBINE_MANIFEST, "reactivation": {"outlet": {"kind": "copy_inlet"}}}
+    failures = generator.check_sheet({"std.turbine": wrong})
+    print(f"E-F6-9 mutation (wrong kind): {failures}")
+    assert failures == [
+        "std.turbine: reactivation {'outlet': 'copy_inlet'}, sheet §4.10 {'outlet': 'unit_code'}"
+    ]

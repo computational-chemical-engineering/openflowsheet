@@ -13,6 +13,13 @@ not hold there is unreachable and counted `infeasible`, not judged. Each reachab
 3. after a Newton solve of the block from the probe state, each label target is bitwise its label
    (the first inlet's field, or `+0.0`) after signed-zero normalisation.
 
+4. (F6-W4b3d) when the case gives its `MaterialModel` (a unit with state points, its points opened
+   at the probe state by the case), no point is evaluated with a label input: the label targets
+   of the selected forms are marked (`mark_label_inputs`) and `LABEL_INPUTS.count` stays 0.
+
+`check_sheet` compares each unit manifest's forms, reactivation kinds and `t_seed` with sheet
+§4.10's rows (`SHEET_4_10`, the sheet's words; `sheet_row` renders a manifest in them).
+
 A failure of 2 names `zero_flow_form_missing(<unit>, <row>)`: the unit rows that structurally read
 a block column whose numerical entries are all `+0.0` (the column that lost rank), else those
 reading the column of the smallest singular vector's largest component. The Jacobian is the
@@ -26,17 +33,34 @@ from __future__ import annotations
 import itertools
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Any, Final
 
 import numpy as np
 
 from openflowsheet.compile.casadi_backend import compile_problem
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.graph.matching import maximum_matching
+from openflowsheet.material.model import LABEL_INPUTS
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2.compile import CompiledUnitsV2
 
 #: D7: all patterns up to k ports; a larger k is sampled (not built here: no case has one).
 MAX_PORTS = 6
+
+#: Sheet §4.10 (`docs/derivations/F6-std-seed.md`) for the units E-F6-9 runs on, in the sheet's
+#: words with the manifests' row ids: forms (`<trigger port> -> <swap> (label <label>)`), the
+#: reactivation kind per outlet port, and `t_seed`.
+SHEET_4_10: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] = {
+    "std.feed": (("outlet -> feed_h (label zero)",), {"outlet": "feed_spec"}, "T_spec"),
+    "std.sink": ((), {}, "-"),
+    "std.turbine": (
+        ("inlet -> mch_energy (label first_inlet)",),
+        {"outlet": "unit_code"},
+        "inlet T",
+    ),
+}
+#: `t_seed` in the sheet's words.
+_T_SEED: Final = {"first_flowing_inlet": "inlet T"}
 
 
 @dataclass(frozen=True)
@@ -49,6 +73,9 @@ class Built:
     instance: str
     columns: tuple[str, ...]
     triggers: Mapping[str, str]  # form id -> port
+    #: The case's material model, its points opened at the probe state (check 4); `None` for a
+    #: unit without state points.
+    model: Any = None
 
 
 @dataclass(frozen=True)
@@ -67,6 +94,63 @@ class Report:
     judged: int = 0
     infeasible: int = 0
     failures: list[str] = field(default_factory=list)
+
+
+def sheet_row(manifest: Mapping[str, Any]) -> tuple[tuple[str, ...], dict[str, str], str]:
+    """A unit manifest's forms, reactivation kinds and `t_seed` in sheet §4.10's words (`t_seed`
+    `-` for a unit with no material outlet: the schema requires the member, no seed reads it)."""
+    forms = tuple(
+        f"{form['trigger']['port']} -> {', '.join(form['swap'])} "
+        f"(label {', '.join(label['label'] for label in form['labels'])})"
+        for form in manifest.get("zero_flow_forms") or ()
+        if "port" in form["trigger"]
+    )
+    kinds = {port: entry["kind"] for port, entry in (manifest.get("reactivation") or {}).items()}
+    rule = manifest.get("t_seed")
+    outlets = [
+        port
+        for port in manifest.get("ports") or ()
+        if port.get("kind") == "material" and port.get("direction") == "outlet"
+    ]
+    if not outlets:  # nothing to re-seed: the required member is moot (DECISION F6-W4b3d-4)
+        t_seed = "-"
+    elif isinstance(rule, Mapping) and "parameter" in rule:
+        t_seed = rule["parameter"].replace("t_", "T_", 1)
+    else:
+        t_seed = _T_SEED.get(rule, "-") if isinstance(rule, str) else "-"
+    return forms, kinds, t_seed
+
+
+def check_sheet(manifests: Mapping[str, Mapping[str, Any]]) -> list[str]:
+    """Each manifest (by model id) against its `SHEET_4_10` row; one failure per differing
+    member, naming the unit and the member."""
+    failures = []
+    for model_id, manifest in manifests.items():
+        found = sheet_row(manifest)
+        for member, got, want in zip(
+            ("forms", "reactivation", "t_seed"), found, SHEET_4_10[model_id], strict=True
+        ):
+            if got != want:
+                failures.append(f"{model_id}: {member} {got!r}, sheet §4.10 {want!r}")
+    return failures
+
+
+def _mark(built: Built) -> None:
+    """Check 4: the selected forms' label targets are label inputs of the points reading them."""
+    targets = {
+        label.target
+        for key, value in built.compiled.forms.items()
+        if value == zero_flow.PRESENT
+        for label in built.compiled.labels.get(key, ())
+    }
+    built.model.mark_label_inputs(
+        {
+            pid: frozenset(
+                k for k, v in enumerate((*bound.amounts, *bound.spec_inputs)) if v in targets
+            )
+            for pid, bound in built.compiled.points.items()
+        }
+    )
 
 
 def _jacobian(built: Built) -> tuple[dict[str, dict[str, float]], dict[str, float]]:
@@ -121,6 +205,9 @@ def _missing(built: Built, block: np.ndarray, rows: Sequence[str], entries: Mapp
 
 def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) -> None:
     built = case.build(pattern, spec_set)
+    if built.model is not None:
+        _mark(built)
+        LABEL_INPUTS.count = 0
     where = f"{case.name} {sorted(pattern)} {spec_set}"
     entries, residual = _jacobian(built)
     unit_rows = [r for r in built.compiled.spec.equation_ids if r.startswith(f"{built.instance}.")]
@@ -141,7 +228,7 @@ def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) ->
     block = np.array([[entries[r].get(c, 0.0) for c in columns] for r in rows])
     square = len(rows) == len(columns)
     structural = square and len(maximum_matching(rows, columns, incidence)) == len(rows)
-    numerical = square and int(np.linalg.matrix_rank(block)) == len(rows)
+    numerical = square and (not rows or int(np.linalg.matrix_rank(block)) == len(rows))
     if not (structural and numerical):
         named = _missing(built, block, rows, entries) if square else []
         report.failures.append(f"{where}: " + (", ".join(named) or "block not square"))
@@ -154,7 +241,7 @@ def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) ->
         step = np.linalg.solve(block, values)
         for c, d in zip(columns, step, strict=True):
             x[c] = x.get(c, 0.0) - float(d)
-        entries, residual = _jacobian(Built(built.compiled, x, *_rest(built)))
+        entries, residual = _jacobian(Built(built.compiled, x, *_rest(built), built.model))
         block = np.array([[entries[r].get(c, 0.0) for c in columns] for r in rows])
     for key, value in built.compiled.forms.items():
         if value != zero_flow.PRESENT:
@@ -163,6 +250,8 @@ def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) ->
             want = 0.0 if label.source is None else x.get(label.source, 0.0)
             if (x.get(label.target, 0.0) + 0.0).hex() != (want + 0.0).hex():
                 report.failures.append(f"{where}: {label.row} not bitwise its label")
+    if built.model is not None and LABEL_INPUTS.count:
+        report.failures.append(f"{where}: {LABEL_INPUTS.count} evaluations with a label input")
 
 
 def _rest(built: Built) -> tuple[str, tuple[str, ...], Mapping[str, str]]:
