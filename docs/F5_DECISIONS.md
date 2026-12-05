@@ -1199,3 +1199,54 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   continuation's "previous evaluation" is the last `indicators`/`stability` call since the opening, deterministic
   given the solve's sequence of x. (d) The seam `units_v2.points.INACTIVE_LABEL` lives in the row builder's
   `PointHandle`, independent of the component count (see item 5 for whether a C > 1 point reaches it).
+- **DECISION F5-W4b-2 (default i, where W_p lives; flag for the reviewer).** `MaterialModel._tracked` (beside
+  `_solved`, keyed by point id) holds `phase.types.Incipient` entries (slot id, phase model, kind, W, root, ι,
+  reason), filled by `open` from the opening's `FaceFlash.stability` (`phase.indicators.open_tracking`) and continued
+  at each later `indicators` (the screen) and `stability` (the closure) call by `track`: one `_minimise(...,
+  successive=0)` from the previous W against the new reference plane (`stability.reference_plane`, extracted from
+  `tangent_plane` unchanged; the active phases and tested models by `multiphase.tested`, extracted from `_test`
+  unchanged). `settle` and `discover` keep the record; a re-opening replaces it. `Indicators` gains `tracked`,
+  `untracked`, `closure`; `StabilityReport` gains `incipient` (all defaulted; the phase report copies
+  `StabilityReport` field by field, so no served output moves). **Replay:** ι depends on the evaluation history (the
+  previous W is the last screen or closure since the opening, including line-search trials). The record is a pure
+  function of the opening state and the ordered sequence of evaluated inputs, with no clock, cache or hash order in it,
+  so a replay that re-runs the same solve re-derives it identically; a replay that evaluates one point alone at a
+  stored x (without the sequence) does not, and may then see a different W for a path with two local minima.
+  One-component native points keep the full trial search per screen (W is x itself; nothing to track).
+- **DECISION F5-W4b-3 (defaults ii and iii).** An entry is defined iff the solve converged (max|∇_α tm*| ≤ 1e-12),
+  W is non-trivial by Q5.R3's rule as `run_trials` applies it (composition within τ_comp of an active phase of the
+  same model and, under `single`, |Δ ln v| ≤ τ_comp), and λ_min of `stability_matrix` at W > 0; otherwise
+  `indicator_untracked(<point>, <p>)` with the reason (`no non-trivial minimum` when the opening's trials reached
+  none, `trivial`, `not converged`, `not a local minimum`, `the support changed`). Split methods: per model the
+  lowest-tm* converged non-trivial outcome (ties: the first in the trials' generator-major order). `single`: one W
+  per `TangentPlaneReport.minima` entry (distinct, generator order) that converged; ι of the next FLUID slot is the
+  least defined one, `indicator_untracked` only when none is defined. Closed forms: `SOLID(<k>)` and a one-component
+  confined slot `<FAMILY>(<k>)`: ι = the scalar tm* ln φ_k(pure) − d_k (the confined slot is read as "pure", the same
+  closed form `tangent_plane` uses; flag for the reviewer: the brief names pure solids only); composition-free K with
+  VAPOR and LIQUID models: ι_V = 1 − Σ z_i K_i, ι_L = 1 − Σ z_i/K_i for the family not active, and **no** entry for
+  a second slot of an active ideal model (tm* against its own model is Σ W ln(W/z) − ΣW + 1 ≥ 0 by Gibbs'
+  inequality, zero only at the trivial W = z, so it never appears; an `indicator_untracked` there would send every
+  SYN-001 screen to the closure). Adsorbed slots and models take no part (as in `_test`).
+- **DECISION F5-W4b-4 (default iv).** One entry per tested phase model's next slot (`next_slot`, Q4.R2's next
+  ordinal of its chain) and none for a pure or composition-free model already active; no indicator at π = C + 1 (C =
+  the components present): `open_tracking` returns none, and `MaterialModel.indicators` returns an empty
+  `Indicators` before any evaluation there (so C = 1 at π = 2 evaluates nothing new).
+- **DECISION F5-W4b-5 (default v; flag for the reviewer).** The screen (`contract.py` `_Run.screen`) reads
+  `indicators` at every `phase_set` slot, π ≥ 1, then the amount rule at π ≥ 2. An `indicator_untracked` entry is not
+  read as a sign: `_native_test` then runs the closure's full trial search (`test_set`, the old screen) and returns it
+  as `Indicators.closure`; `flagged` is "a defined ι < 0, or the closure found a witness", which asks the kernel as
+  before. Where every entry is untracked this is exactly the pre-W4b screen. The closure is run inside the material
+  model, not in the contract, so the contract's model protocol is unchanged (the SL test double keeps passing).
+  **Finding F5-W4b-F1 (design lane):** Q5.R8's "undefined → negative is an unbracketed event (the step is refined)"
+  has no mechanism: no controller refines a step (`grep -rn 'unbracketed\|refine' src/openflowsheet/phase/` empty).
+  Here such a step falls to the closure and, with a witness, to the kernel (phase_update_required).
+- **DECISION F5-W4b-6 (default vi; flag for the reviewer).** Q5.A9 (c) / X08.A9's "bracket the controller refines"
+  is read on ι itself: opened at one path end, ι continued along a 41-point T grid (0.1 K step) to the other end,
+  then the sign-change interval bisected on the same continuation (each evaluation continues from the previous one)
+  to |b − a| ≤ 1e-12 b; the midpoint is compared to Ref's T within 1e-8 relative.
+- **Finding F5-W4b-F2 (Q5.A8 at C > 1 waits for F6-W4b).** The seam `units_v2.points.INACTIVE_LABEL` is component-count
+  agnostic, but no X08 procedural point reaches it at C > 1: a native C > 1 point with an inactive candidate compiles
+  only as `PointOpening(mode="equilibrium")`, which holds every candidate slot active (`units_v2/compile.py:135`), so
+  the handle reads the material model's own `+0.0` outputs and never the label; a `fixed` opening needs a declared
+  phase of a composed C > 1 method, and the one registered (`cubic.pr-v1`, X08's PR) is `single` (one model, no
+  inactive candidate) while MG and SL are test faces no units_v2 compile binds. Q5.A8 at C > 1 is left to F6-W4b.
