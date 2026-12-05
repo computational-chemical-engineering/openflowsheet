@@ -897,3 +897,64 @@ Brief `docs/briefs/LINE07-F6-W4b2.md` (on main). Build lane, one engineer.
   clean; `git diff e9c1395f -- src/openflowsheet/verify/` empty; `tests/test_t08_w2_*` pass (no served digest moved).
   mypy: no error in the new or changed lines; `phase/flash.py`, `material/model.py` carry pre-existing errors (22
   in the checked set, the same at e9c1395f). `compiler_sha256` not recomputed here (no compiler file changed).
+
+## F6-W4b2b (routed outlet rows through compiled units at C > 1, ADR 0065 D9), 2026-12-05 (base 7552dc52)
+
+Brief `docs/briefs/LINE07-F6-W4b2b.md` (on main, f38ece4e). Build lane, one engineer. DECISION LINE07-W4b2b.
+
+- **DECISION F6-W4b2b-1 (premise check, task 0).** (a) Holds. At C > 1 every opened point is a native face point
+  (`_evaluate_face`; the composed two-phase path is C = 1 only); `rows.amounts[k, c, j]` holds dn_p,c/d(raw input j)
+  for **every** slot k, and `slot.n` its amounts; only the head slot's items were emitted. (b) Holds: W4b1's in-place
+  replacement by row index carries per-opening rows; a routed row keeps its declared id, kind (the port amount slot's,
+  `molar_flow`), the policy's nominal and tolerance. (c) Failed as stated: nothing left a routed port's rows to the
+  framework (std's `declaration` sets `routing=()`, the compiler ignored routing). Smallest consistent reading:
+  DECISIONs -3, -4. Default (i)'s stop rule was not met: no new output name was needed.
+- **DECISION F6-W4b2b-2 (the channel, default (i)).** `PointEvaluation` gains `phase_amounts` (per slot, per component
+  n_p,i, signature order) and `phase_amount_rows` (dn_p,i/d(inputs)), `repr=False, compare=False`: no repr, equality,
+  output name, `PHASE_OUTPUTS` entry or byte moves. Filled on the face path (all slots), the composed pi = 1 opened
+  path (identity rows) and the C = 1 two-phase path. `material/model.py` diff in one line: two internal
+  `PointEvaluation` fields and their filling, nothing else. Test `tests/f6/test_phase_amounts.py` (3 passed): bitwise
+  `PhaseOutlet.n` at 300 and 360 K (both slots); rows against central differences at (0.5, 0.5, 301 K, 5 bar), h =
+  (1e-6, 1e-6 mol/s, 1e-3 K, 1 Pa): worst relative difference 1.76e-8.
+- **DECISION F6-W4b2b-3 (the framework rows, default (ii)).** `ContributionV2.routing` (new, default `()`) carries the
+  manifest's `phase_routing` entries (the declaration holds only (point, ports), which cannot tell `vapor: null` from
+  a first liquid port). `compile_units` checks it against `decl.routing`, then adds per routed port and carried
+  component a framework row `<instance>.route_<port>_<k>` (origin `framework#phase_routing`) whose declared form is
+  the port amount `x[n_k]`; `CompiledUnitsV2.routed` lists them. They depend on the routing entry only, so the
+  structure document and `model_version` hold them and do not move with the assignment. The unit's rows hold none
+  (the contribution's rows must equal `decl.rows`, which cannot name a framework row: a clash raises). One routed
+  point per instance (the coordinate is per instance; more raises `ValueError`). Alternative: rows appended outside
+  the spec (rejected: the certificate's check (1) would silently not see them).
+- **DECISION F6-W4b2b-4 (V2Problem, default (iii)).** The refusal and stubs went. Coordinates gain
+  `(phase_routing, <instance>)` after the forms. `phase_routing(instance, x)` routes `MaterialModel.discover` at the
+  point's inputs at x (id, family, character, q, rho = 1/v); `open_routing` stores the assignment; residual, Jacobian
+  and pattern replace each routed row by `port_k - sum_{p in port} n_p,k` (from +0.0, routing order) with `+1` at the
+  port amount and `-dn_p,k/d(inputs)` at the point's input variables. A dormant port's row is `port_k - 0.0`; a
+  phase outside the opened set raises `DomainError`.
+- **C1 (X08.A16, `tests/f6/test_routed_compiled.py`, 3 passed).** 300 K: 1 attempt, light FLUID, heavy FLUID.2, no
+  flag. 360 K warm from 300 K: attempt 0 converges (2 iterations), closes `routing_order_changed(DR)`; attempt 1
+  `closure_projection`, converges (1 iteration), light FLUID.2, heavy FLUID, no flag: **2 attempts**, as RoutedDrum.
+  Densities within 1e-8 relative of the registration; port amounts equal the slots' n sums within the row tolerance.
+  **C4**: the two runs' final assignments differ; `model_version` and the declaration digest equal bitwise.
+  **C3**: `grep -rn 'phase_routing:.*F6-WO5' src` empty; `PHASE_OUTPUTS` unchanged. `compiler_sha256` moves
+  (`units_v2/compile.py` changed); no served digest is expected to move (battery below).
+- **Finding F6-W4b2b-F1 (for W5b, `std.flash`).** A routed unit through `run_v2_compiled` is still refused at C > 1 by
+  `_topology` (`flash:multicomponent`, F5-WO2); at C = 1 it would reach `verify/v2_certificate` check (1), which
+  evaluates the fresh compile's declared rows: the routed rows' declared form (`x[n_k]`) fails there loudly. The
+  certificate needs the routed rows (out of this order: `verify/` is read only).
+- **Where this order stopped (context cap).** Not done: **C2** (X08.A18 MG-LL through compiled units) and its
+  slot-ordinal mutation. Needed: a `NativeProvider` over `x08_methods.mg()` (phase models VAPOR, LIQUID) and a lock
+  or test-only `MaterialModel` whose substream masses are MG_M (the router's rho = 1/v uses the point's masses), then
+  `probe_routed_units.Drum` with `D = Routing("drum", None, ("light", "heavy"))`, z (0.4, 0.6), 300 K, 1e5 Pa. Also
+  not done: an enthalpy channel for routed ports (the probe's outlets use thermal coordinate `T`, so none was needed).
+- **DECISION F6-W4b2b-5 (the compiler's module set).** The new imports (`units_v2/routing.py` in `types.py` and
+  `compile.py`; `units/__init__.py` for `dimension_of`) grew the import closure of `units_v2/compile.py`;
+  `tests/f6/test_structure_v2.py::test_f5_the_compiler_closure_holds_the_material_face` caught it in the battery.
+  Both modules added to `COMPILER_MODULES` (`compile/structure_v2.py`, outside the brief's file list: the closure
+  check requires it). **`compiler_sha256` moves** (it moved with `compile.py` anyway); F0 PASS after the change.
+- **F6-W4b2b gates (2026-12-05).** Battery (`~/.cache/line07/x08-w4b2b.sh`, log `x08-w4b2b.log`, at ca827cfd):
+  4644 passed, 28 skipped, 1 deselected, 3 xfailed (strict F5-W2a4-1, F5-W2d-F1, F5-W2d2-F2), **1 failed** (the
+  closure test above; fixed by DECISION -5, then `test_structure_v2.py`, `test_f8_v2_route.py`, `test_compile.py`,
+  `test_routed_compiled.py` 34 passed; the whole battery was not rerun). slice_e2e PASS 8/8; F0 PASS (M1-M9 all,
+  rerun after -5); registry, records, matrix, `doc_pages --check`, msg catalogue check clean; ruff and format clean;
+  `git diff 7552dc52 -- src/openflowsheet/verify/` empty; `tests/test_t08_w2_*` pass (no served digest moved).
