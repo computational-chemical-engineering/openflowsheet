@@ -1250,3 +1250,17 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   the handle reads the material model's own `+0.0` outputs and never the label; a `fixed` opening needs a declared
   phase of a composed C > 1 method, and the one registered (`cubic.pr-v1`, X08's PR) is `single` (one model, no
   inactive candidate) while MG and SL are test faces no units_v2 compile binds. Q5.A8 at C > 1 is left to F6-W4b.
+- **Gates (F5-W4b).** C1: Q5.A9 (a) SYN-001 z = (1/3)³, P = 1e5, 41 T from T_bub ± 5 K: worst |ι_V − (1 − Σ zK)|
+  0.0; sign change 347.44118198027604 K against the 50-digit bubble 347.4411819814402 K (rel −3.4e-12). (b) SL at
+  T_f ∓ 0.01 K: ι_S = tm_S bitwise (−1.0066862e-4, +1.0066111e-4). (d) NC: λ_min 4.000000e-6,
+  `indicator_untracked(nc, LIQUID.2)` "no non-trivial minimum", not flagged. F1: ι_V 0.70482155636196 (|Δ| < 1e-10).
+  C2: MG-VB ι(T_from) +0.029189164062964235, ι(T_to) −0.029895704073629403, sign change 347.5988642967775 K (rel
+  2.7e-13); PR-LB (opened at T_to, FLUID.2) ι +0.08329349063768221 / −0.09210605840600761, 319.9901109503646 K (rel
+  −2.9e-13). C3: native PR point: tracked ι flags at T_from only; with every entry untracked (test double) ι is not
+  read and the closure flags iff it finds a witness; `_Run.screen` at π = 2 calls `indicators` and goes to the kernel
+  only on a closure witness. C4: not built (F5-W4b-F2). C5/C6 (`~/.cache/line07/x08-w4b.log`, 50.9 min): 4578
+  passed, 28 skipped, 1 deselected, 3 xfailed (strict F5-W2a4-1, F5-W2d-F1, F5-W2d2-F2), 0 failed; slice_e2e PASS
+  8/8; registry, records index, coverage matrix clean; ruff check and format clean; F0 PASS (M1-M9); `git diff
+  fe5006be -- src/openflowsheet/verify/` empty; the W4b grep in `src` empty; C = 1 indicator tests,
+  `tests/f6/test_no_read.py` and the surface digest test pass unchanged. `compiler_sha256` moves if `phase/` or
+  `material/model.py` is in its closure (not measured).
