@@ -11,6 +11,8 @@ q = q_max K p/(1 + K p), q_max = 5 mol/kg, K = 1e-5 1/Pa, pure CO2 gas, 2 kg sor
 - C3: the sorbent in a `solid` substream is `solid_role_conflict(sorbent)` (Q8.R2), with
   `ValidationContext.confined` derived from the method's description by
   `labels.confined_components` (not the hand-written `context.yaml` list).
+- C4: Q8.A7's kinetic heater (Q8.R7's kinetic role) is a strict xfail on finding F5-W2d2-F2: no
+  v2 unit carries a `solid` substream through a solve (premise F5-W2d2-1 (b)).
 """
 
 from __future__ import annotations
@@ -125,3 +127,20 @@ def test_q8_a7_role_conflict_from_the_method() -> None:
     assert list(errors) == [Coded("solid_role_conflict", {"component": "sorbent"})]
     admitted, _ = validate(document, replace(context(), confined=frozenset()))
     assert list(admitted) == []
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=ImportError,
+    reason="finding F5-W2d2-F2: no v2 unit carries a `solid` substream through a solve (no v2 "
+    "heater in `std`; `units_v2.compile` refuses a point on a port of several substreams, "
+    "`state_point_substreams`, F6-WO5)",
+)
+def test_q8_a7_kinetic_heater_keeps_solid_amounts() -> None:
+    """C4 (Q8.A7's last clause): sorbent and adsorbed CO2 as `solid`-substream components through
+    a v2 heater without rate rows keep their amounts bitwise. Fails at the import until a v2
+    heater exists; then this body is to be written (the `pytest.fail` turns the strict xfail
+    into a failure, as it should)."""
+    from openflowsheet.std.machines import Heater  # type: ignore[attr-defined]  # noqa: F401
+
+    pytest.fail("a v2 heater exists: write Q8.A7's kinetic check here (finding F5-W2d2-F2)")

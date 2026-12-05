@@ -1087,3 +1087,10 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   production `ValidationContext` without `confined` (and `solid_candidates`); no method in `src/` declares an adsorbed
   model, so nothing is lost today. Wiring: the composed method's `describe_method()` through
   `labels.confined_components` into `confined`, once a registered method declares one.
+- **F5-W2d2-F2 (FINDING, item 4: Q8.A7's kinetic heater not built; strict xfail
+  `test_q8_a7_kinetic_heater_keeps_solid_amounts`).** Premise F5-W2d2-1 (b): no v2 unit carries a `solid` substream
+  through a solve (`std/machines.py` has only `Turbine`; `units_v2.compile._point_inputs` refuses a state point whose
+  port carries several substreams, `state_point_substreams`, owner F6-WO5). Per the brief no unit is built. The test
+  imports `openflowsheet.std.machines.Heater` and xfails on the `ImportError` (`raises=ImportError`); once a heater
+  exists the body's `pytest.fail` makes it a failure, so the check gets written then. Needed: F6's v2 heater with a
+  `mixed` + `solid` port (F6-WO5's multi-substream point), then the bitwise check of the solid substream's amounts.
