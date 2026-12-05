@@ -75,20 +75,8 @@ with F8), one per package at its widening end.
    F5-W2c2 PASS (wp/X08 5bdfa971; implicit_rows confined + TV/PBETA/TBETA, refusal owners; battery 3973 passed
    2 xfailed 0 failed, `~/.cache/line07/x08-w2c2.log`). Per-slot output names and F5-W2b-F1 in the parked batch.
    F5-W2d PASS (wp/X08 28e02927; pure-solid chain, Q8.A3; X08.A15 strict xfail on finding F5-W2d-F1, battery 3982 passed 3 xfailed 0 failed, `~/.cache/line07/x08-w2d.log`).
-   **NEXT ACTION: write `docs/briefs/LINE07-F5-W2d2.md`** (Q8.A7 adsorption: `SOLID.<isotherm>` model with confined sorbent, dormancy (no stability decision), `solid_role_conflict` (revision_v2/validate.py:260-322), kinetic heater; rest of X08.A14; refusal `phase_model:<model>` in phase/labels.py now names F5-W2d2) and launch `opus-engineer` on wp/X08 (head 28e02927). Template: `docs/briefs/LINE07-F5-W2d.md`. W2d ran 192k: brief narrower still. Then F5-W4 etc. (below). (Q8: solid and sorbent chains; X08.A14, A15; the
-   `phase_model:<solid>` refusal at `phase/labels.py` now names F5-W2d) and launch `opus-engineer` on wp/X08 (head
-   5bdfa971). Brief narrow: W2 agents ran 146-265k (W2c2 197k). Previous note on the W2c scope: Scope:
-   `implicit_rows` for TV/PBETA/TBETA and confined slots (refusals naming F5-W2c in `phase/multiphase.py` about
-   lines 634-646, 979, 1022, 1079; `F5-W2b` refusals left in `phase/labels.py:79,99`, `phase/flash.py:192`, decide
-   whose each is), per-slot output names, F5-W2b-F1 only if spec names are free. Then F5-W2d (Q8; X08.A14, A15).
-   F5-W4 now also carries X08.A13's verifier half (Q1.A7 on MG-NP).
-   Original W2c scope (now split, LINE07_DECISIONS 2026-12-05): Scope:
-   X08.A13 verifier half (Q1.A7: no `temperature_degenerate`, the verifier's independent PH split), `phase_check` at
-   FLUID so the Q9 native verdict leaves UNVERIFIED, per-slot output names, `implicit_rows` for confined slots and for
-   TV/PBETA/TBETA (F5-W2b refusals name F5-W2c), and F5-W2b-F1 only if the spec names are free (else leave to F5-W4).
-   This touches `src/openflowsheet/verify/` (first W2 WO that does): C3 then is the five fixtures' flash results
-   unchanged plus the existing verify tests green. Then F5-W2d (Q8: solid and sorbent chains; X08.A14, A15).
-   After W2d: F5-W4, F6-W4b,
+   **NEXT ACTION: write `docs/briefs/LINE07-F5-W2d2.md`** (Q8.A7 adsorption: `SOLID.<isotherm>` model with confined sorbent, dormancy (no stability decision), `solid_role_conflict` (revision_v2/validate.py:260-322), kinetic heater; rest of X08.A14; refusal `phase_model:<model>` in phase/labels.py now names F5-W2d2) and launch `opus-engineer` on wp/X08 (head 28e02927). Template: `docs/briefs/LINE07-F5-W2d.md`. W2d ran 192k: brief narrower still. F5-W4 also carries X08.A13's verifier half (Q1.A7 on MG-NP).
+   After W2d2: F5-W4, F6-W4b,
    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out, then the reviewer pass.
    **Parked for the reviewer / design lane:** registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
    card); F4-WO5-5 (difference-record bound 1e-8 set after measuring); Q-F5-W1-1, F5-W1-7; F5-W2a-2, -3; F5-W2a2-6
