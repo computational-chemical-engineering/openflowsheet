@@ -1527,3 +1527,31 @@ Default: wait, no push. Merge card after CI green.
   Reason: W2 agents ran 146-265k against 150k caps (W2d2 190k); the verifier half is `verify/` only, the indicators
   `phase/` only. Reversible by: merging the two briefs. Brief `docs/briefs/LINE07-F5-W4a.md`; its default (v)
   (no independent trial search for a `local` pass) is flagged for the reviewer.
+
+## 2026-12-05: F5-W4a judged PASS (wp/X08 fe5006be, not pushed)
+
+- F5-W4a (opus-engineer, ~161k tokens by the harness, over the 150k cap; brief 1dd0511c): 9a366b7c premise
+  (F5-W4a-1, finding F5-W4a-F1: `PointEvaluation` carries no per-phase compositions, native C > 1 certificate points stay
+  `unsupported`, for X08-WO3); e19092c6 `PhasePoint.compositions` and the C > 1 rows (F5-W4a-2: `balance` also checks
+  each phase total against its component sum); 80ded982 stability at C > 1 (F5-W4a-3, default (v), FLAGGED for the
+  reviewer: no own search; a `local` claim judged by trials at the active compositions on the minimum-Gibbs root; a
+  stated witness fails the row whether reproduced or not); e457c169 X08.A13 verifier half; 6fb8fe6a mutations,
+  recheck, claim levels, pi = 3 (F5-W4a-4, finding F5-W4a-F2: confined, solid, adsorbed slots at C > 1 `unsupported`);
+  194a33de docstrings; fe5006be gates.
+- C1 PASS: A13 six rows pass, no `temperature_degenerate`; equilibrium -1.78e-15 (1e-10), spec 9.09e-13 W (8.34e-5),
+  balance 1.46e-22, stability tm* -3.3e-16 with the `local` limitation.
+- C2: three of four mutations fail exactly their row (1e-10 A moved V->L: equilibrium 0.0210; vapour x(1+1e-6):
+  balance -5.0e-7 vs 3.1e-8; witness on MG F2 reproduced to ~3e-17 at tm* -0.0547475843055709, W_A x10 gives +12.26
+  "not reproduced"); claim levels: `exact` on MG fails, SYN-001 `exact` passes at 330 K and fails at 380 K. The
+  negative-amount mutation fails `amounts` AND `equilibrium` (1.99e-8): a MISS on the brief's letter ("exactly its row").
+  Orchestrator's reading: the criterion was ill-posed. Making a component amount negative with the per-component
+  balance kept moves at least that component's whole amount, so the phase composition moves by O(x_i) (here ~1e-8 >
+  1e-10); no such mutation leaves equilibrium intact. Accepted as the brief's error, not the engineer's; recorded.
+- C3 PASS (`phase/` diff empty, orchestrator checked; C = 1 tests unchanged; F0; surface digest; `grep F5-W4a src`
+  empty). `compiler_sha256` not measured (the brief asked it stated; minor, not a gate).
+- C4 PASS: MG-VLLE pi = 3, both points six rows pass (equilibrium ~7e-16, spec ~5e-12).
+- C5: 4569 passed, 28 skipped, 1 deselected, 3 xfailed (strict F5-W2a4-1, F5-W2d-F1, F5-W2d2-F2), 0 failed, 50.8 min
+  (`~/.cache/line07/x08-w4a.log`); slice 8/8; F0 M1-M9 PASS; registry/records/matrix clean; GATE ruff=1 from an unused
+  import, fixed in fe5006be. Orchestrator at fe5006be: `ruff check .` and `ruff format --check .` clean;
+  tests/f5 test_phase_check_cgt1 + A13: 11 passed.
+- Next: F5-W4b brief (D5 indicators at C > 1, Q5.A8, Q5.A9 (a)-(d), E-F5-7), `phase/` only.

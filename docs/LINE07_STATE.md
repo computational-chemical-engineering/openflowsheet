@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running: opus-engineer F5-W4a on wp/X08 (2026-12-05). If this session died: check `git log` in the x08 worktree for `F5-W4a:` commits and `docs/F5_DECISIONS.md` for where it stopped.
+- No agent, job or background shell running at this reset (2026-12-05, after F5-W4a).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -79,13 +79,18 @@ with F8), one per package at its widening end.
    kinetic heater strict xfail F5-W2d2-F2; battery 4559 passed 1 deselected 4 xfailed 0 failed, `~/.cache/line07/x08-w2d2.log`).
    **F5-W4 split (DECISION 12-05): W4a verifier at C > 1 + X08.A13 verifier half (brief
    `docs/briefs/LINE07-F5-W4a.md`, 1dd0511c), then W4b indicators at C > 1, Q5.A8, Q5.A9, E-F5-7.**
-   **RUNNING: opus-engineer on F5-W4a in the x08 worktree (launched 12-05).** On its report: judge C1-C5, `git status`
-   in the worktree, ListAgents, log in LINE07_DECISIONS, then write the W4b brief (same template, narrow).
-   After W4a: F5-W4b, F6-W4b,
+   F5-W4a PASS (wp/X08 fe5006be; C > 1 phase_check, X08.A13 verifier half; battery 4569 passed 3 xfailed 0 failed,
+   `~/.cache/line07/x08-w4a.log`; C2's negative-amount mutation fails two rows: brief's criterion ill-posed, logged).
+   **NEXT ACTION: write `docs/briefs/LINE07-F5-W4b.md`** (D5 indicators at C > 1: W_p tracked, continuation,
+   `indicator_untracked`; Q5.A8 inactive-phase invariance seam; Q5.A9 (a)-(d); E-F5-7 = Q5.A9 (c); `phase/` only,
+   `verify/` untouched; anchors `phase/indicators.py` (C = 1 closed form, 83 lines), `phase/contract.py:340`,
+   `phase/trials.py` `run_trials` 252, foundation-rulings Q5.R7/R8 (~865-880), Q5.A8/A9 (962-969); template
+   `docs/briefs/LINE07-F5-W4a.md`) and launch `opus-engineer` on wp/X08 (head fe5006be).
+   After W4b: F6-W4b,
    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out, then the reviewer pass.
    **Parked for the reviewer / design lane:** registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
    card); F4-WO5-5 (difference-record bound 1e-8 set after measuring); Q-F5-W1-1, F5-W1-7; F5-W2a-2, -3; F5-W2a2-6
-   (Q9.A4 record_sha256 reading); F5-W2a4-1 (root switch at an unchanged rendering); F5-W2a5-5 (Q4.A10 boundary vs τ_tm); F5-W2a3 settle-DomainError choice; F5-W2b-F1 (V, β spec names), F5-W2c2-2 (incipient β column), F5-W2c2-F1..F3 (refusals to design-lane), F5-W2d-F1 (Q8.A5: screen vs BOUND_BLOCKED, the bracket), F5-W2d2-F1..F3 and the W2d2 reviewer items (LINE07_DECISIONS 12-05), per-slot output names (F5-W2a2-3), F5-W2b-F2 (A12 342 s); R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
+   (Q9.A4 record_sha256 reading); F5-W2a4-1 (root switch at an unchanged rendering); F5-W2a5-5 (Q4.A10 boundary vs τ_tm); F5-W2a3 settle-DomainError choice; F5-W2b-F1 (V, β spec names), F5-W2c2-2 (incipient β column), F5-W2c2-F1..F3 (refusals to design-lane), F5-W2d-F1 (Q8.A5: screen vs BOUND_BLOCKED, the bracket), F5-W2d2-F1..F3, F5-W4a-3 (no own search for `local`), F5-W4a-F1/F2 and the W2d2 reviewer items (LINE07_DECISIONS 12-05), per-slot output names (F5-W2a2-3), F5-W2b-F2 (A12 342 s); R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
    (narrowed by F5-W2a-6 to how the public route names water). W2 agents ran 146-265k tokens against 150k caps.
    Worktree `codex-review` kept (its two review files are not on main; asked the user). R10 1.0 contract draft on
    main 1d9f0484 waits for the user's review (Q1-Q8).
