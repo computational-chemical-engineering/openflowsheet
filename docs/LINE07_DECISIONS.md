@@ -1728,3 +1728,17 @@ Default: wait, no push. Merge card after CI green.
   case without the floor. The mutation's outcome is re-measured there; if still not a domain refusal, it is a finding
   for the reviewer, not a relaxed assertion. Alternative: ask the specifier to restate the floor per reference.
   Reversible by: re-registering Q1.A9 (b)'s floor.
+
+## 2026-12-05 F6-W4b3b ruling received (architect, ef16d364); F6-W4b3c launched
+
+- Ruling (`docs/F6_DECISIONS.md` on wp/X08, section `## F6-W4b3b ruling`, about 151k subagent tokens): R1 hook
+  `CompiledProblem.reopen(x, present) -> x`, called only for problems with `zero_flow_form` coordinates; order in
+  `_reopen`: changed points, forms (R3), reopen, dormant points that now flow (default (iv)), routing and forms; in
+  `_open` after points and forms, before routing. R2: the screen evaluates no point at a trial where a form flips.
+  No new record field; form-less problems keep every byte; F0 cannot move. Work orders W1 (contract), W2
+  (`V2Problem.reopen`), W3 (C1-C5, C7); gates G1-G7; five open items with defaults (taken as stated). The order enters
+  ADR 0065 D8 and ADR 0064 D4 as an amendment line at acceptance.
+- DECISION LINE07-W4b3c: the ruling's W1 + W2, proved on Q1.A9 (b), run as F6-W4b3c (brief
+  `docs/briefs/LINE07-F6-W4b3c.md`); its W3 rest (Q1.A9 (a), (c), C4's restart refusal, T_seed fallback F6-W4b3b-F2,
+  E-F6-9 on std.*) as F6-W4b3d. Alternative: one WO for W1-W3. Reversible by: merging the briefs.
+- `opus-engineer` on wp/X08 at ef16d364. The contract edit is design-adjacent: the X08 package reviewer pass covers it.

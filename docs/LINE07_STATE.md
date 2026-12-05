@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running: architect, F6-W4b3b Q1 ruling on wp/X08 (launched 2026-12-05 from 4f47bc35). No other job or shell.
+- Running: opus-engineer F6-W4b3c on wp/X08 (launched 2026-12-05 from ef16d364). No other job or shell.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -92,7 +92,7 @@ with F8), one per package at its widening end.
    phase amounts in point outputs): DECISION LINE07-W4b2b.
    F6-W4b2b judged (wp/X08 1383c9ca): C1, C3-C5 PASS, C2 + battery MISS (context cap); finding F6-W4b2b-F1 -> W5b.
    F6-W4b2c PASS (wp/X08 75bf3ef8; C2 MG-LL through compiled units; battery 4648 passed 3 xfailed 0 failed,
-   `~/.cache/line07/x08-w4b2c.log`). **W4b3 split (DECISION LINE07-W4b3-split).** F6-W4b3a PASS (wp/X08 18ef493d; C4 dormant points, no-read per opening, Q5.A8 at C > 1; battery 4653 passed 3 xfailed 0 failed, `~/.cache/line07/x08-w4b3a.log`; reporting clause -> X08-WO3, finding F6-W4b3a-F1). F6-W4b3b MISS (wp/X08 4f47bc35; D8 core on the start vector only; C1, C3, C5, battery not done; escalation Q1). **architect RUNNING on Q1** (brief `docs/briefs/LINE07-F6-W4b3b-ruling.md`; ruling goes to `docs/F6_DECISIONS.md` on wp/X08). **On its report:** read the ruling, write `docs/briefs/LINE07-F6-W4b3c.md` (the hook as ruled; C1, C3, C4 on a restart, C2 on ELEMENTAL-ref-v1 per LINE07-W4b3b-F3, F2 T_seed fallback, C5 E-F6-9 generator, C7 battery; template W4b3b, its C1-C7) and launch opus-engineer. Then F6-W5b. Then W5b takes finding F6-W4b2b-F1 (certificate check (1) on routed rows, `verify/`).
+   `~/.cache/line07/x08-w4b2c.log`). **W4b3 split (DECISION LINE07-W4b3-split).** F6-W4b3a PASS (wp/X08 18ef493d; C4 dormant points, no-read per opening, Q5.A8 at C > 1; battery 4653 passed 3 xfailed 0 failed, `~/.cache/line07/x08-w4b3a.log`; reporting clause -> X08-WO3, finding F6-W4b3a-F1). F6-W4b3b MISS (wp/X08 4f47bc35; D8 core on the start vector only; C1, C3, C5, battery not done; escalation Q1). Ruling ef16d364 (hook `reopen`, R2, R3; `docs/F6_DECISIONS.md` `## F6-W4b3b ruling`). **F6-W4b3c RUNNING** (opus-engineer, brief `docs/briefs/LINE07-F6-W4b3c.md`; ruling W1+W2, Q1.A9 (b)). **On its report:** judge C1-C6, spot-check, log, then write `docs/briefs/LINE07-F6-W4b3d.md` (Q1.A9 (a), (c), C4 restart refusal, T_seed fallback F6-W4b3b-F2, E-F6-9 on std.*; gates G1-G7 of the ruling) and launch. Then F6-W5b. Then W5b takes finding F6-W4b2b-F1 (certificate check (1) on routed rows, `verify/`).
    After W4b1-3 (and W4b2b):    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), X08-WO4 (Codex R6 diagnostics, DECISION LINE07-CR-1),
    close-out, then the reviewer pass. X01's specifier pass takes Codex R3 (LINE07-CR-2).
    **Parked for the reviewer / design lane:** F6-W4b2-2, -4, -5; F6-W4b1-3, -5, -F2; registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
