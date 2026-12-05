@@ -54,7 +54,7 @@ from __future__ import annotations
 import math
 import struct
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Final, Literal, cast
 
 import numpy as np
@@ -223,6 +223,15 @@ class PointEvaluation:
     #: A native opened point's slots' held roots in signature order (the face's root index, the
     #: verifier's root identity at a `single` method, DECISION F5-W2c-1); empty otherwise.
     roots: tuple[int, ...] = ()
+    #: An opened point's active phases' per-component amounts n_p,i in signature order, every
+    #: slot (not only a chain's head); empty for a declared-phase point. The framework's routed
+    #: outlet rows read them (ADR 0065 D9; DECISION F6-W4b2b-2): an internal channel, no output
+    #: name. Out of the repr and the comparison.
+    phase_amounts: tuple[tuple[float, ...], ...] = field(default=(), repr=False, compare=False)
+    #: d n_p,i / d(inputs): per slot, per component, a row over the inputs (`jacobian`'s columns).
+    phase_amount_rows: tuple[tuple[tuple[float, ...], ...], ...] = field(
+        default=(), repr=False, compare=False
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -590,6 +599,13 @@ class MaterialModel:
             found.residual,
             found.scaled_residual,
             (_sum(inputs[: len(point.masses)]),),
+            phase_amounts=(tuple(inputs[: len(point.masses)]),),
+            phase_amount_rows=(
+                tuple(
+                    tuple(1.0 if j == c else 0.0 for j in range(len(inputs)))
+                    for c in range(len(point.masses))
+                ),
+            ),
         )
 
     def _evaluate_two_phase(
@@ -661,6 +677,13 @@ class MaterialModel:
             solution.residual,
             scaled,
             solution.amounts,
+            phase_amounts=tuple(
+                tuple(a if c == index else 0.0 for c in range(count)) for a in solution.amounts
+            ),
+            phase_amount_rows=tuple(
+                tuple(tuple(r) if c == index else tuple(0.0 for _ in r) for c in range(count))
+                for r in solution.amount_rows
+            ),
         )
 
     def _evaluate_face(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
@@ -704,6 +727,8 @@ class MaterialModel:
         d_t = [float(rows.temperature[j]) for j in order]
         values: dict[str, tuple[float, tuple[float, ...]]] = {"T": (t, tuple(d_t))}
         sums: dict[str, list[float]] = {}
+        phase_amounts: list[tuple[float, ...]] = []
+        phase_rows: list[tuple[tuple[float, ...], ...]] = []
         for k, slot in enumerate(slots):
             family = slot.phase.family
             head = slot.phase.ordinal == 1
@@ -716,6 +741,8 @@ class MaterialModel:
             if isinstance(result, str):
                 raise DomainError(f"{point.point_id}: {slot.phase.render()}: {result}")
             d_n = [[float(rows.amounts[k, c, j]) for j in order] for c in range(count)]
+            phase_amounts.append(tuple(float(a) for a in slot.n))
+            phase_rows.append(tuple(tuple(r) for r in d_n))
             for output in point.outputs:
                 mixture = output in ("enthalpy_flow", "entropy_flow")
                 if not (mixture or (head and output.startswith(f"{family}."))):
@@ -751,6 +778,8 @@ class MaterialModel:
             scaled,
             tuple(_sum(s.n) for s in slots),
             tuple(s.root for s in slots),
+            tuple(phase_amounts),
+            tuple(phase_rows),
         )
 
     def _native_test(
