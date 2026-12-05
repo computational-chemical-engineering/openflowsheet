@@ -1168,3 +1168,17 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   ~1e-8): it fails `amounts` and `equilibrium` (1.99e-8), and the test asserts exactly that pair.
 - **Finding F5-W4a-F2 (design lane, W4b or later).** Confined, pure-solid and adsorbed slots at C > 1 in
   `phase_check`: the six rows are `unsupported`, reason "a slot other than an unconfined fluid is not checked at C > 1".
+- **Gates (F5-W4a).** C1: `test_x08_a13_near_pure_verifier_half` passes (no xfail): six rows `pass`, none
+  `temperature_degenerate`; balance 1.46e-22, equilibrium −1.78e-15 (tol 1e-10), spec 9.09e-13 W (tol 8.34e-5),
+  stability tm* −3.3e-16, reason "local search; global stability not established". C2 (MG-NP, control six `pass`): A
+  moved 1e-10 V→L fails `equilibrium` alone (0.0210; spec 2.8e-6); vapour total ×(1 + 1e-6) fails `balance` alone
+  (−5.0e-7, tol 3.1e-8); negative liquid A (−1e-15) fails `amounts` and `equilibrium` (1.99e-8; DECISION F5-W4a-4);
+  F2 witness reproduced, tm* −0.054747584305570890 against −0.054747584305570920, W_A ×10 not reproduced (tm* 12.26).
+  Claim level: MG `exact` fails; SYN-001 `exact` at 330 K passes, at 380 K fails (closed-form VAPOR tm* −1.226). C4:
+  MG-VLLE third and two_thirds (π = 3), six `pass` each: equilibrium 6.7e-16 / 7.2e-16, spec −7.3e-12 / −3.6e-12.
+  C3/C5 (`~/.cache/line07/x08-w4a.log`, 50.8 min): 4569 passed, 28 skipped, 1 deselected, 3 xfailed (strict F5-W2a4-1,
+  F5-W2d-F1, F5-W2d2-F2; F5-W2c-2's gone), 0 failed; slice_e2e SUMMARY PASS 8/8; registry, records index, coverage
+  matrix clean; F0 PASS (M1-M9); `git diff 3a3af463 -- src/openflowsheet/phase/` empty; `grep -rn F5-W4a src` empty;
+  surface digest test passes unchanged; ruff found one unused `pytest` import (the removed xfail), fixed after the run
+  and rechecked (ruff check and format clean, the A13 tests pass). `compiler_sha256` moves if `verify/` is in its
+  closure, not measured. Next work order: F5-W4b (indicators at C > 1, Q5.A8, Q5.A9, E-F5-7).
