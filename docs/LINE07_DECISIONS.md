@@ -1404,3 +1404,11 @@ Default: wait, no push. Merge card after CI green.
 - Findings parked for the W2 ruling batch: F5-W2b-F1 (no spec names or quantity kinds for V and β(<phase>); the
   `flash_spec` refusal still names F5-WO1); F5-W2b-F2 (X08.A12 takes 342 s serial, about doubling tests/f5's time;
   default: keep it, revisit with a slow marker if CI time matters).
+
+## 2026-12-05: F5-W2c brief (verifier side); W2c split
+
+- DECISION: the state's W2c scope -> two work orders. F5-W2c: `phase_check` at C = 1 `single` (FLUID; the Q9 route's
+  18 unsupported rows) and X08.A13's verifier half (moved to F5-W4 by a recorded DECISION if the C = 2 independent
+  split exists only as F5-W4's C > 1 `phase_check`). F5-W2c2: `implicit_rows` for TV, PBETA, TBETA and confined slots,
+  per-slot output names, F5-W2b-F1. Alternative: one work order. Reason: W2 agents ran 146-265k against 150k caps.
+  Reversible by: merging the two briefs. Brief `docs/briefs/LINE07-F5-W2c.md`.
