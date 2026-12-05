@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- No agent, job or background shell running at this reset (2026-12-05, after F5-W2d).
+- One agent running: opus-engineer F5-W2d2 on wp/X08 (2026-12-05).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -75,7 +75,7 @@ with F8), one per package at its widening end.
    F5-W2c2 PASS (wp/X08 5bdfa971; implicit_rows confined + TV/PBETA/TBETA, refusal owners; battery 3973 passed
    2 xfailed 0 failed, `~/.cache/line07/x08-w2c2.log`). Per-slot output names and F5-W2b-F1 in the parked batch.
    F5-W2d PASS (wp/X08 28e02927; pure-solid chain, Q8.A3; X08.A15 strict xfail on finding F5-W2d-F1, battery 3982 passed 3 xfailed 0 failed, `~/.cache/line07/x08-w2d.log`).
-   **NEXT ACTION: write `docs/briefs/LINE07-F5-W2d2.md`** (Q8.A7 adsorption: `SOLID.<isotherm>` model with confined sorbent, dormancy (no stability decision), `solid_role_conflict` (revision_v2/validate.py:260-322), kinetic heater; rest of X08.A14; refusal `phase_model:<model>` in phase/labels.py now names F5-W2d2) and launch `opus-engineer` on wp/X08 (head 28e02927). Template: `docs/briefs/LINE07-F5-W2d.md`. W2d ran 192k: brief narrower still. F5-W4 also carries X08.A13's verifier half (Q1.A7 on MG-NP).
+   **RUNNING: `opus-engineer` on F5-W2d2 (brief `docs/briefs/LINE07-F5-W2d2.md`, 07bb792b; launched 2026-12-05 from wp/X08 28e02927). On its report: judge C1-C7, spot-check, log, milestone reset. If this session died: check `git -C .claude/worktrees/x08 log` for `F5-W2d2:` commits and its F5_DECISIONS entries.** (Was: write the brief (Q8.A7 adsorption: `SOLID.<isotherm>` model with confined sorbent, dormancy (no stability decision), `solid_role_conflict` (revision_v2/validate.py:260-322), kinetic heater; rest of X08.A14; refusal `phase_model:<model>` in phase/labels.py now names F5-W2d2) and launch `opus-engineer` on wp/X08 (head 28e02927). Template: `docs/briefs/LINE07-F5-W2d.md`. W2d ran 192k: brief narrower still. F5-W4 also carries X08.A13's verifier half (Q1.A7 on MG-NP).
    After W2d2: F5-W4, F6-W4b,
    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out, then the reviewer pass.
    **Parked for the reviewer / design lane:** registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
