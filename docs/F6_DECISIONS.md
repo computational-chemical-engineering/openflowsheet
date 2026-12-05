@@ -876,3 +876,15 @@ Brief `docs/briefs/LINE07-F6-W4b2.md` (on main). Build lane, one engineer.
   phase wall (`phase_wall(stall|patience, zero_flow_form:M1:inlet_dormant:...)`), same signatures in the same order,
   where the closure (`kernel_disagrees`) did before; its cause assertion is updated, nothing else. The zero-flow
   closure stays as the check at x* (reached when x* is an unscreened opening).
+- **DECISION F6-W4b2-6 (the probes, task 4).** `tests/f6/probe_routing.RoutedDrum`: a hand-built `CompiledProblem`
+  (unknowns T and each port's per-component amounts; rows `T - T_spec` and the routed rows, dn/dT by central
+  differences, h = 1e-3 K) over the method's own face flash (`flash_face`), with the `phase_routing` coordinate only
+  (no `phase_set` slot: the TP point's set is the flash's at x; the routing closure is what is under test).
+  Results (`tests/f6/test_routing_probes.py`, 10 passed): PR-INV densities at 300 and 360 K within 2.2e-16 relative
+  of the registration (pi 21.9518/15.6011 and 17.4208/12.4694, no q flag); 300 K: one attempt, light FLUID, heavy
+  FLUID.2, no flag; 360 K warm-started from 300 K: attempt 0 converges (2 iterations) and closes
+  `routing_order_changed(DR)`, attempt 1 opens `closure_projection` with the transposition and converges
+  (1 iteration), light FLUID.2, heavy FLUID, no flag: **2 attempts**; at T_x's double the router flags
+  `rho(FLUID.2|FLUID)`. MG-LL: LIQUID.2 (744.76) to light, LIQUID (1094.35) to heavy; the slot-ordinal mutation sends
+  LIQUID to light and is caught. E-F6-10 (c) on a probe: pure W at PR-WSAT's T_sat -/+ 5 K routes the lone FLUID to
+  `liquid`/`vapor`, the other port +0.0.
