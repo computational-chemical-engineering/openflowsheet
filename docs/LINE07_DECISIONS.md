@@ -1369,3 +1369,19 @@ Default: wait, no push. Merge card after CI green.
   architect ruling now. Reason: the converged state is the lower-Gibbs root either way; only the recorded trail and
   the attempt count differ, and nothing downstream in W2 depends on it.
 - Brief `docs/briefs/LINE07-F5-W2a5.md` (Q4.A10, the confined `FLUID(water)` slot chain), opus-engineer.
+
+## 2026-12-05 F5-W2a5 judged PASS
+
+- F5-W2a5 (opus-engineer, 192k tokens against a 150k cap: a cap miss, recorded) on wp/X08 fb4d563e..de5a01f4. `src/`:
+  `phase/labels.py`, `multiphase.py`, `stability.py` (confined slot chain, Q4.R8; `implicit_rows` refuses a confined
+  slot `construct_unavailable(implicit_rows:confined, F5-W2b)`). C1 PASS: Q4.A10 labels `FLUID+FLUID(water)` below
+  T_d, N2 `+0.0` bitwise, `FLUID` above; tm_w at T_d ∓ 0.01 K within 4.4e-16 of the closed form; T_d by continued
+  bisection 1.85e-10 K (bound 1e-9); order FLUID before FLUID(water) (ADR 0062 D6 id sort, F5-W2a5 DECISIONs);
+  mutation (support {water, N2}) refused. C2 PASS: 3954 passed, 28 skipped, 1 xfailed (F5-W2a4-1), 0 failed; slice
+  8/8; F0 PASS. C3 PASS: five X08 fixtures' `repr(FaceFlash)` forward/reversed byte-identical f247c45d vs after
+  (sha256 15ca22d7...); `verify/` diff empty; `compiler_sha256` moves, no served digest. Orchestrator spot-check:
+  `test_confined.py` + `test_flash_cgt1.py` 22 passed.
+- F5-W2a5-5 (design lane): a cold flash adds the water phase only when tm_w < −τ_tm, so its phase count changes
+  2.06e-7 K below T_d (τ_tm/(dtm/dT)), outside Q4.A10's 1e-9 K; the continued bisection meets it. DECISION: parked
+  for the W2 ruling batch; default "Q4.A10's boundary is the continued phase count, as built". Alternative: the
+  specifier rewords Q4.A10 to name τ_tm's offset.
