@@ -1015,3 +1015,12 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   contract solves (the `_bisect` pattern of Q4.A10). F6's default fixes the unit (relative in n_SW) only. Needed: a
   design-lane ruling on (a) and (b). My choice if asked: Reading 2 for both (no contract change; the screen is v3's
   disappearance path), with the bracket's ends taken from the attempt records. Not taken, per the brief's stop rule.
+- **Gates (e5a111f7, `run.sh x08-w2d`, script `~/.cache/line07/x08-w2d.sh`, log `~/.cache/line07/x08-w2d.log`).**
+  pytest (tests/f4, f5, f6, test_f1/f3/f8, the surface suites) 3982 passed, 28 skipped, 3 xfailed (F5-W2a4-1,
+  F5-W2c-2, F5-W2d-F1, all strict), 0 failed, 49.5 min (5bdfa971: 3973; +9 new); slice_e2e PASS 8/8; registry_builtin,
+  records_legacy_index, coverage_matrix --check clean; F0 PASS (M1-M9); ruff check and format clean (whole tree). C4:
+  `git diff 5bdfa971 -- src/openflowsheet/verify/` empty; the five fixtures' `repr(FaceFlash)` sha256 dc6291a9…1e2962
+  (35 894 bytes) and the six `FaceRows` dumps (sha256 0ca1d674…82f8, 672 bytes) `cmp` identical to 5bdfa971.
+  `test_t08_w2_surface_digest` passes unchanged (no served digest moves); `compiler_sha256` moves as expected
+  (`phase/labels.py`, `phase/multiphase.py` are in the compiler closure), not measured on its own. Next work order:
+  F5-W2d2 (Q8.A7, adsorption; the rest of X08.A14); F5-W2d-F1 waits on a design-lane ruling.
