@@ -1650,3 +1650,20 @@ Default: wait, no push. Merge card after CI green.
   compiled units, are a new build-lane WO **F6-W4b2b** (opus-engineer), before W4b3 (reactivation acts on routed
   outlets) and before W5b/X08-WO2 (std.flash, std.decanter need it). Build lane, not design: the amounts are the
   flash's own quantities, exposed. Alternative: fold into W4b3. Reversible by: merging the briefs.
+
+## 2026-12-05 F6-W4b2b judged: C1, C3, C4, C5 PASS; C2 and the rerun battery open (MISS) -> F6-W4b2c
+
+- wp/X08 7552dc52..1383c9ca (5 commits, not pushed; about 150k context, 208k subagent tokens). Per-slot amounts as
+  internal `PointEvaluation` fields (no public output name; F5-W2a2-3 untouched), framework routed rows
+  `<inst>.route_<port>_<k>` replaced per opening in `V2Problem`, refusal `phase_routing:...F6-WO5` removed. C1 PR-INV
+  through compiled units: 300 K 1 attempt; 360 K warm 2 attempts (`routing_order_changed(DR)`, then
+  `closure_projection`), densities within 1e-8. C3 grep empty, `PHASE_OUTPUTS` unchanged. C4 digest and
+  `model_version` bitwise equal across assignments. C5 verify diff empty; **`compiler_sha256` moves** (DECISION
+  F6-W4b2b-5: `routing.py`, `units/__init__.py` into `COMPILER_MODULES`, outside the brief's files; the closure test
+  requires it). Battery at ca827cfd 4644 passed, 3 xfailed, 1 failed (that closure test, fixed by -5, not rerun whole).
+- Orchestrator spot-check at 1383c9ca: test_routed_compiled, test_structure_v2, test_routing_probes,
+  test_zero_flow_swap 24 passed.
+- **MISS: C2 (X08.A18 MG-LL through compiled units) not started (context cap); full battery not rerun after -5.**
+  Continuation WO F6-W4b2c (brief `docs/briefs/LINE07-F6-W4b2c.md`): C2 and the battery only.
+- Finding F6-W4b2b-F1 routed to F6-W5b: at C = 1 the certificate's check (1) would evaluate the routed rows' compiled
+  placeholder form and fail loudly; the fix is in `verify/` (W5b's `std.flash` is the first public routed unit).
