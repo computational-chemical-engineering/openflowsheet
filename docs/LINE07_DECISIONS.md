@@ -1597,3 +1597,25 @@ Default: wait, no push. Merge card after CI green.
   **W4b2** routing (D9, `phase_routing`, `routing_order_changed`, E-F6-10 (b to d, f, g), X08.A16, A18, A19);
   **W4b3** reactivation (D8, Q1.A9 counter), the no-read rule per opening (`state_point_raw`) and Q5.A8 at C > 1
   (F5-W4b-F2). Alternative: one WO with a 250k cap. Reversible by: merging the briefs.
+
+## 2026-12-05 F6-W4b1 judged PASS (opus-engineer, about 175k context by its count, 258k subagent tokens)
+
+- wp/X08 504df764..e9c1395f (9 commits, not pushed). Premise failed (F6-W4b1-1): a label row inside the ProblemSpec
+  would move model_version, so the swap is applied at attempt level (`CompiledUnitsV2.labels`, `open_forms`), as
+  v1's ADR 0012 D4(c). C1: probe mixer dormant, form present, outlet h bitwise first inlet's (2.9e6), source probe
+  +0.0; declaration, spec ids, structure, model_version identical with and without the swap. C2:
+  `not_applicable(zero_flow)`; q pinned -> `zero_flow_conflict(M1.energy)`; closure coordinate difference restarts
+  adjacent, both ways. C3: generator `scripts/zero_flow_coverage.py`, 6 cases (4 infeasible by mole balance), 0
+  failures; mutation names `zero_flow_form_missing(M1, energy)`. C4: 3 comment hits. C5: verify diff empty;
+  `compiler_sha256` dbf2f6ab -> 045418ae (expected); no served digest moved. C6: battery at 803df2b7
+  (`~/.cache/line07/x08-w4b1.log`, 51.5 min) 4596 passed, 28 skipped, 1 deselected, 3 xfailed, 0 failed, slice 7/8
+  (S-8's old string); e9c1395f changes only that string (+ docs): orchestrator's slice_e2e rerun PASS 8/8
+  (`~/.cache/line07/x08-w4b1-slice.log`). Public FB-04 dormant case now refused
+  `construct_unavailable(dormant_point:feed#feed, F6-WO4)` (F6-W4b1-6/-7).
+- For the reviewer: F6-W4b1-3 (label is a variable, h_out − h_in), -5 (closure order: zero-flow, phase, swapped row;
+  cause `kernel_disagrees`).
+- DECISION LINE07-W4b1-routing: finding F6-W4b1-F1 (sheet C4, a dormant point is not evaluated; today
+  `dormant_state`) goes to **W4b3** with std.feed/std.turbine's E-F6-9 run; F6-W4b1-F3 (per-trial dormancy screen,
+  ADR 0064 D3) goes to **W4b2** (the routing coordinate needs the same screen); F6-W4b1-F2 (no specific_enthalpy
+  residual tolerance in F6-compiled-v1) is parked for the design lane (reviewer batch). Alternative: all three to
+  W4b3. Reversible by: moving the lines.
