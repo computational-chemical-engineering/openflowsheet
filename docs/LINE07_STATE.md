@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running: F6-W4b2 opus-engineer (2026-12-05), see Next action 1.
+- No agent, job or background shell running at this reset (2026-12-05, after F6-W4b2).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -87,15 +87,16 @@ with F8), one per package at its widening end.
    level, generator `scripts/zero_flow_coverage.py`; battery 4596 passed 3 xfailed 0 failed, slice 8/8 on rerun;
    `compiler_sha256` 045418ae). Findings routed (LINE07-W4b1-routing): F3 per-trial dormancy screen -> W4b2; F1 sheet
    C4 (dormant point not evaluated) + std.feed/turbine E-F6-9 -> W4b3; F2 -> design-lane batch.
-   **F6-W4b2 RUNNING (launched 2026-12-05, opus-engineer, background, on wp/X08 from e9c1395f; brief
-   `docs/briefs/LINE07-F6-W4b2.md`, 34e7926d).** On its report: `git -C .claude/worktrees/x08 log/status`, ListAgents,
-   judge C1-C7 (battery log `~/.cache/line07/x08-w4b2.log`), log in LINE07_DECISIONS, then brief W4b3 (D8
+   F6-W4b2 PASS on probes (wp/X08 776c1975, + 7552dc52 notices.md; router, `phase_routing` coordinate, screen;
+   battery 4639 passed 1 failed fixed by re-pin, spot 333 passed). Compiled routing refused at C > 1 (no per-component
+   phase amounts in point outputs): DECISION LINE07-W4b2b.
+   **NEXT ACTION: write `docs/briefs/LINE07-F6-W4b2b.md`** (template `LINE07-F6-W4b2.md`; F6_DECISIONS F6-W4b2-1 for the
+   premise facts; `units_v2/points.py` outputs, `V2Problem` routing refusal; acceptance: X08.A16, A18 through compiled
+   units, refusal gone, identity unmoved) and launch `opus-engineer` on wp/X08 (head 7552dc52). Then W4b3 (D8
    reactivation, `state_point_raw` per opening, Q5.A8 at C > 1, sheet C4 F6-W4b1-F1, std.feed/turbine E-F6-9).
-   If the session reset while it ran: the agent is gone; check wp/X08 commits and `docs/F6_DECISIONS.md` for
-   where it stopped and brief a continuation.
-   After W4b1-3:    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), X08-WO4 (Codex R6 diagnostics, DECISION LINE07-CR-1),
+   After W4b1-3 (and W4b2b):    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), X08-WO4 (Codex R6 diagnostics, DECISION LINE07-CR-1),
    close-out, then the reviewer pass. X01's specifier pass takes Codex R3 (LINE07-CR-2).
-   **Parked for the reviewer / design lane:** F6-W4b1-3, -5, -F2; registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
+   **Parked for the reviewer / design lane:** F6-W4b2-2, -4, -5; F6-W4b1-3, -5, -F2; registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
    card); F4-WO5-5 (difference-record bound 1e-8 set after measuring); Q-F5-W1-1, F5-W1-7; F5-W2a-2, -3; F5-W2a2-6
    (Q9.A4 record_sha256 reading); F5-W2a4-1 (root switch at an unchanged rendering); F5-W2a5-5 (Q4.A10 boundary vs τ_tm); F5-W2a3 settle-DomainError choice; F5-W2b-F1 (V, β spec names), F5-W2c2-2 (incipient β column), F5-W2c2-F1..F3 (refusals to design-lane), F5-W2d-F1 (Q8.A5: screen vs BOUND_BLOCKED, the bracket), F5-W2d2-F1..F3, F5-W4a-3 (no own search for `local`), F5-W4a-F1/F2, F5-W4b-2/-3/-5/-6 and F5-W4b-F1 (no controller step refinement), the W2d2 reviewer items (LINE07_DECISIONS 12-05), per-slot output names (F5-W2a2-3), F5-W2b-F2 (A12 342 s); R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
    (narrowed by F5-W2a-6 to how the public route names water). W2 agents ran 146-265k tokens against 150k caps.

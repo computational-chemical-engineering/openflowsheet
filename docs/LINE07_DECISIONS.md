@@ -1625,3 +1625,28 @@ Default: wait, no push. Merge card after CI green.
 - Brief `docs/briefs/LINE07-F6-W4b2.md`: router (Q4.R13) in `units_v2/routing.py`, the assignment as an opening
   coordinate, closure `routing_order_changed(<unit>)` with adjacency, flags, the per-trial dormancy screen
   (F6-W4b1-F3); acceptance X08.A16, A18, A19, E-F6-10 (b) to (d), (f), (g). `opus-engineer` on wp/X08 at e9c1395f.
+
+## 2026-12-05 F6-W4b2 judged PASS on probes; compiled routing at C > 1 routed to F6-W4b2b
+
+- wp/X08 e9c1395f..776c1975 (6 commits, not pushed; about 170k context by its count, 226k subagent tokens). Premise
+  (b) failed (F6-W4b2-1): point outputs carry each phase's total n only, no per-component phase amounts, and a native
+  face emits the head slot's outputs only; so `V2Problem` refuses a routing declaration
+  `construct_unavailable(phase_routing:<instance>, F6-WO5)` and C2, C3 ran on hand-built test-only probes
+  (`tests/f6/probe_routing.py`, TurbineToy's pattern), which X08.A16/A18 allow ("a test-only probe unit") but which
+  do not exercise compiled routed rows. C1 34 tests (10 vectors, both mutations). C2 PR-INV: densities 2.2e-16 rel;
+  300 K 1 attempt; 360 K warm 2 attempts (`routing_order_changed(DR)` then the transposition); T_x flagged. C3
+  MG-LL light/heavy, ordinal mutation caught. C4 lone FLUID water at T_sat -+ 5 K. C5 declaration and model_version
+  unmoved; one W4b1 test's cause now the screen's phase wall (same signatures). C6 verify diff empty. C7 battery 4639
+  passed, 3 xfailed, 1 failed (`test_t07_w5e_application_results`, catalogue digest 916efd85 -> c49e3974 from the new
+  `routing_order_changed` code); fixtures re-pinned in 776c1975; orchestrator spot-check at 776c1975: that file +
+  tests/f6 + test_x04_messages 333 passed (`~/.cache/line07/x08-w4b2-spot.log`); slice 8/8, F0 PASS.
+- For the reviewer: F6-W4b2-4 closure order zero-flow, phase, routing, swapped row (the brief had routing before
+  phase; reason: routing reads the confirmed phase set); -5 adjacency one step toward a farther assignment; -2
+  `PhaseOutlet.q` (outside the brief's file list, `phase/types.py`, `phase/flash.py`).
+- Orchestrator 7552dc52: `docs-site/messages/notices.md` regenerated (`doc_pages.py --check` drift on wp/X08 since
+  W2a4's `root_switch`; main clean).
+- DECISION LINE07-W4b2b: per-component phase amounts as point outputs (every slot, native faces included) and
+  `V2Problem`'s routed rows, removing `construct_unavailable(phase_routing:...)`, with X08.A16 and A18 re-run through
+  compiled units, are a new build-lane WO **F6-W4b2b** (opus-engineer), before W4b3 (reactivation acts on routed
+  outlets) and before W5b/X08-WO2 (std.flash, std.decanter need it). Build lane, not design: the amounts are the
+  flash's own quantities, exposed. Alternative: fold into W4b3. Reversible by: merging the briefs.
