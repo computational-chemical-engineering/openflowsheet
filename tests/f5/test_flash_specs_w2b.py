@@ -21,8 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import x08_methods as xm  # noqa: E402
 from test_flash_cgt1 import MG_BOX, TOL, _f, _mg_vlle, _rel  # noqa: E402
 
-from openflowsheet.phase.multiphase import FaceFlash, flash_face, implicit_rows  # noqa: E402
-from openflowsheet.phase.types import FlashRefusedError  # noqa: E402
+from openflowsheet.phase.multiphase import FaceFlash, flash_face  # noqa: E402
 
 #: X08.A10's feed (MG-PBETA, MG-TBETA, MG-TV): z_A = 0.1, n = 1 mol.
 FEED: Final = (0.1, 0.9)
@@ -91,21 +90,6 @@ def test_x08_a10_tv() -> None:
     _rel(_y(by_model["LIQUID"].n), _f("MG_TV", "xA"))
     _rel(_y(by_model["VAPOR"].n), _f("MG_TV", "yA"))
     _rel(_beta(found, "VAPOR"), _f("MG_TV", "beta_V"))
-
-
-def test_x08_a10_implicit_rows_refused() -> None:
-    """The new forms have no implicit rows yet: a typed refusal naming F5-W2c."""
-    found = _pbeta()
-    for form in ("TV", "PBETA", "TBETA"):
-        with pytest.raises(FlashRefusedError) as refused:
-            implicit_rows(
-                xm.mg(), found.slots, np.asarray(FEED), found.pressure, found.temperature, form
-            )
-        assert refused.value.coded.code == "construct_unavailable"
-        assert dict(refused.value.coded.params) == {
-            "construct": f"implicit_rows:{form}",
-            "foundation": "F5-W2c",
-        }
 
 
 def _enthalpy_closure(found: FaceFlash, target: float) -> float:

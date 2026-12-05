@@ -885,3 +885,33 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   `x08_lock(("W",))`): superheated PH at 623.15 K, 3 MPa; wet PH and wet PS at 75 kPa (π = C + 1 at C = 1);
   subcooled PH at 300 K, 1e5 Pa; plus TP at MG-LL and PH at MG-VLLE third (π = C + 1 at C = 2). Dump script:
   `c3_dump.py` (kept in the work order's scratchpad; recorded in the report).
+- **F5-W2c2-2 (DECISION, the rows for TV, PBETA, TBETA and the incipient slot).** `implicit_rows` gains two keywords,
+  `phase` (PBETA's and TBETA's phase model) and `incipient` (`FaceFlash.incipient`); positional use is unchanged.
+  `FaceRows` gains `pressure` (dP/dθ) and `incipient` (dW/dθ of the incipient composition, W being
+  `FaceFlash.incipient.n`), both after `residual` with default None, so the one constructor call and the existing
+  fields are unchanged; `implicit_rows` fills `pressure` at every form. Columns θ = (z, value, fixed): value is T at TP,
+  the spec value otherwise (Y, V, β); fixed is P, or T for TV and TBETA (`pressure` is then the converged P,
+  `temperature` the fixed T). Rows: `_newton`'s, unscaled: the equality rows' free column is ln φ's d_t (PH, PS,
+  PBETA) or d_p (TV, TBETA) and the other partial goes to the fixed column; TV's spec row Σ_p n_p v_p − V with v's
+  d_n, free d_p and fixed d_t, ∂/∂V = −1; PBETA, TBETA's n_<phase> − β n with ∂/∂z_i = −β (feed support), ∂/∂β = −n.
+  **The incipient slot** (β* = 0 or 1): unknowns ln W_i, rows ln W_i + ln φ_i(W) − ln f_{r,i} and Σ W − 1 in the spec
+  row's place, as `_newton` solves them (F5-W2b-2). D1's ln W form has no β in it, so its β column would be zero,
+  which is wrong (the bubble T moves with β). Chosen: the incipient slot enters the balance as ±(β − β_b) n W (+ when
+  it is the phase's model, at β_b = 0; − at β_b = 1), which is +0.0 at the boundary (D1's "no balance contribution"
+  holds there) and is the flash itself for β on the physical side (the phase's amount is β n and Σ W = 1 makes the spec
+  row n_<phase> − β n vanish). Its only nonzero J_θ entry at the boundary is the β column of the balance, ±n W_i; the
+  incipient amounts' derivative is then ±n W_i in β and +0.0 in z and the fixed variable (the test states it; it is
+  not a `FaceRows` field). Alternative: a NaN or refused β column at the boundary. Reversible by: reverting the commit.
+- **Evidence (C2, `tests/f5/test_implicit_rows_w2c2.py`; Richardson central differences of `flash_face`, step 1e-6
+  relative, columns z_A, z_B, the spec value V for TV, the fixed T for TV and TBETA, the fixed P for PBETA).** MG-TV
+  max relative error 2.58e-8 (0 vanishing); MG-PBETA (β = 0, incipient VAPOR) 2.81e-9 (1 vanishing); MG-TBETA
+  (β = 1, incipient LIQUID) 6.75e-9 (2 vanishing); tolerance 1e-6 (`test_flash_c1.py`'s). Residual of the spec row
+  ≤ 1e-12. **Mutation** (component A's entry of ln φ's free-variable partial zeroed in every model; zeroing the whole
+  column makes PBETA's and TBETA's J_u singular, not wrong): max relative error 0.414 (TV, d_p), 0.944 (PBETA, d_t),
+  1.14 (TBETA, d_p); the test requires > 1e-3. **β column** at the boundary against the one-sided second-order
+  difference (−3 f(0) + 4 f(h) − f(2h))/2h into the two-phase side (T or P, bulk amounts, the incipient phase's
+  amounts and composition): PBETA 5.01e-7, 1.25e-7, 3.13e-8 and TBETA 9.05e-8, 2.27e-8, 6.23e-9 at |h| = 2e-4, 1e-4,
+  5e-5 (O(h²) to the rows; the test runs 1e-4, tolerance 1e-5). The refusal `implicit_rows:<form>` (F5-W2c) is gone;
+  `test_flash_specs_w2b.py::test_x08_a10_implicit_rows_refused` is removed with it. C3 after the commit: the five
+  fixtures and the six `FaceRows` dumps `cmp` identical to 7e5b4f8c (hashes as F5-W2c2-1). `mypy` (CI's `files`):
+  20 errors in 3 files before and after, none in `phase/multiphase.py` (pre-existing, not touched).
