@@ -1124,3 +1124,102 @@ Brief `docs/briefs/LINE07-F6-W4b3b.md` (on main). Build lane, one engineer. Buil
   71 passed. `compiler_sha256` moves (model.py in COMPILER_MODULES; not measured). Battery, slice_e2e, F0 not run.
 - **Where it stopped / next.** Resume after the Q1 ruling: hook, then C1 (splitter probe, copy_inlet), C3, C4 on a
   restart, C5 generator on feed/sink/turbine, C7 battery (`~/.cache/line07/x08-w4b3b.sh` not yet written).
+
+## F6-W4b3b ruling (reactivation at restart openings)
+
+(2026-12-05, design lane `architect`, on 4f47bc35; answers ESCALATION Q1.) **Yes: re-seeding belongs in the attempt
+loop, at every opening, through one problem hook. Two adjacent contract defects that would make Q1.A9 fail even with
+the hook are fixed in the same work order (R2, R3).** DECISION F6-W4b3b-1 (the caller re-seeds the start vector
+before `solve`) stands for the first opening's flowing targets: that set comes from the root, outside the solve.
+
+**R1, the hook.** `CompiledProblem.reopen(x, present: frozenset[str]) -> x`, called by the contract once per
+opening and only when `coordinates` hold a `zero_flow_form` (a problem without forms never has a label, need not
+implement it, and is never called: as `phase_routing`). `present` is the opening's set of present forms
+(`<instance>:<form>`, the set `_open_forms` derives from the slots). It re-seeds every **released** target: a target
+in `labelled` that no form in `present` labels (D7's dormancy test per port, whatever the trigger). For an amount
+trigger this equals the built `flows` test (under D7's 2^k coverage a dormant port is always labelled by a present
+form); it differs only for `phase_inactive` triggers, where the port's amount coordinates lag the opening flash
+(Q1.A9 (c)). It may write only (a) the `h` (or `T`) coordinate of each released target and (b) the owned variables a
+`unit_code` seed returns in `ReseedValue.owned` (sheet C6). Never an amount, a specification value or another unit's
+variable; a value that is not finite or lies below the variable's lower bound refuses that target. Passes in plan
+order as built. **Inside the contract the hook never calls `model.open`**: every point it reads is evaluated
+(`model.evaluate`) at the opening the contract has given it. The label marking is updated per seed (a seeded target
+is unmarked before a later pass evaluates a point), so its own evaluations count nothing. It returns `x` itself
+(bitwise) when it seeds nothing. Its refusal (`reactivation_seed_unavailable(<connection>)`, `V2RunRefusedError`) is
+not caught by `solve`: it propagates as at the first opening (no placeholder path); a seed whose producer point is
+still opened dormant refuses (impossible under the lemma below; a refusal names the gap).
+
+**Order.** `_open` (first opening): points and forms as now, then `x = reopen(x, present)`, then `_open_routing`,
+`_open_forms`; `_open` returns `(signature, x)` and `solve` uses that `x`. `_reopen` (restart), in this order:
+1. open the `phase_set` points whose value changed, at `x` (as now, with its assertion);
+2. recompute every `zero_flow_form` slot at `x` with those openings (`problem.zero_flow_form`): R3;
+3. `x = reopen(x, present)`;
+4. default (iv): every `phase_set` point opened dormant at entry, not changed in the target and not dormant at `x`
+   is opened at `x` (`model.open`), its slot taking the flash's signature;
+5. `_open_routing`, `_open_forms` (as now); `_reopen` returns `(signature, x)`; `solve` uses that `x` as Newton's
+   start and as `opening=` (the unscreened state), and records it.
+
+**Lemma (step 1 reads no label).** Premise P1: a point whose inputs include a connection's `h` takes that
+connection's amounts. With R2, a target from `_zero_flow_closure` or from a screened trial whose form flipped changes
+no `phase_set` slot, so step 1 opens nothing. Every other conversion leaves every form agreeing at `x` (the closure
+tests `zero_flow_form` first; the screen found no flip), so every labelled port is dormant there and, by P1, so is
+every point reading it: `model.open` runs no flash and counts nothing. Hence changed points may open before the
+re-seed, which a `phase_outlet` seed needs (Q1.A9 (c): the vapour `h` is the flash point's evaluation at its
+restart opening).
+
+**R2, the screen (required for count 0).** Today `screen` evaluates every `phase_set` point at a trial even when a
+form has flipped there; that is where FB-04's S2 is read with its label (the turbine's outlet point is non-dormant at
+every trial of the warm attempt, all of them rejected), and a flagged point's `discover` on a label input can put a
+label-derived phase set into the restart target. Rule: when any `zero_flow_form` slot differs at a trial, `screen`
+returns the frozen signature with the differing forms flipped, every `phase_set` slot as frozen, `refused = None`, and
+evaluates no point (flag `zero_flow_form` counted as now). This is the closure's precedence (zero flow first) applied
+per trial. The trial is rejected either way; a phase change it hid is found by the next attempt.
+
+**R3, forms at a restart.** The module docstring says `zero_flow_form` is evaluated at every opening; `_reopen` takes
+the target's values. After a phase-set restart a `phase_inactive` form is stale (it read the old opening), so the
+attempt opens with a label the trigger no longer holds and cannot accept a trial. Step 2 makes `_reopen` match its
+docstring. For form-flip targets the recomputed values equal the target's (same `x`, step 1 opened nothing).
+
+**Records and replay.** No new field. Attempt 0 records the vector `_open` returns (the caller's re-seeded start,
+unchanged unless a `phase_inactive` release seeded at the first opening); a restart records step 5's `x`. The
+`trial` field still names the candidate. The replay's start is the vector given to `solve`; restart seeds are
+recomputed in the replayed solve (deterministic: a function of `x`, the openings and `labelled`, which the solve
+itself builds).
+
+**What changes no existing byte.** Every change sits behind a `zero_flow_form` slot (the hook call, R2, R3) or a
+dormant opening (step 4); both are F6-only (W4b3a, W4b3b), unreleased. F0 cannot move: the v1 path never runs
+`phase/contract.py`. `contract.py` and `reactivation.py` are not in `COMPILER_MODULES`. Problems without forms and
+without dormant openings (the F5 slice, `test_q9_route`) keep every byte. Existing F6 form tests may move where a
+trial flips a form (R2) or a phase restart stales a `phase_inactive` form (R3): each move is registered with its cause.
+
+**Rejected.** (a) Re-propagating amounts at a warm start: changes what "warm" means and misses every reactivation
+born inside a solve (Q1.A9 (c), chained units). (b) The hook before step 1: a `phase_outlet` seed then needs the
+hook to open the flash itself. (c) The hook calling `model.open` at a restart: it resets the faces, caches and
+signature of a point whose frozen opening must persist (F5 restart invariant). (d) Re-seeding inside `residual`: the
+residual would depend on history (Scientific conduct: residual and Jacobian describe one function). (e) The `flows`
+(amounts) criterion inside the contract: (c) seeds one attempt late and stays counted. (f) Re-seeding inside
+`opening_check`/`decide`: shared T03/T05b code on the v1 path (F0 risk).
+
+**Work orders.** W1 (Opus; touches phase logic, so one `reviewer` pass): `contract.py` R1 call sites, R2, R3,
+step 4, protocol docstring and module docstring. W2 (Opus): `V2Problem.reopen` on the released criterion, per-seed
+unmarking, no `model.open` inside the contract (`_Opening.point` takes a flag), P1 checked over every `std.*` unit
+(cheap structural test). W3: un-xfail C2, C4; then C1, C3, C5, C7 as briefed.
+
+**Gates.** G1 counter: `LABEL_INPUTS.count == 0` on Q1.A9 (a), (b), (c), broken down by call site (screen, opening,
+reopen, residual, closure); any nonzero names its point. G2 (a): branch `h` at the restart opening bitwise the inlet's.
+G3 (b): S1 bitwise its causal evaluation and |ĥ| > 1.3e7 J/kg on the ELEMENTAL-ref-v1 store; S2 at its restart opening
+bitwise the turbine `reseed` value at that `x`. G4 (c): vapour `h` at the restart opening bitwise `model.evaluate`'s
+vapour `h` of the flash point after step 1. G5: each root `same_root` as a cold start. G6: hook disabled (mutation)
+gives count >= 1. G7: `x` returned unchanged (`is`) on a cold start and on every form-less problem; slice_e2e 8/8,
+F5 suites and `fb04_verified` bitwise; `git diff` of `verify/` empty; F0 PASS; surface suites.
+
+**Open, with defaults.**
+- (fact) P1 may fail for an owned `{variable}` input read by a non-dormant point (the turbine's `isen_s`). Default: such
+  a variable is released when its reading point is non-dormant at the opening and seeded by its unit's `unit_code`
+  (D8's last sentence); G1 names it if it occurs.
+- (preference) A chained reactivation (a point opened in step 4 whose own `phase_inactive` forms then release) takes
+  one restart per link; no in-opening fixed point. Default: accept; revisit if a registered case meets the attempt cap.
+- (fact) R2 may add attempts on existing F6 form tests. Default: accept and register the counts.
+- (fact) Q1.A9's mutation control asks "refused out of domain"; W4b3b measured `LINEAR_SOLVE_FAILED` before R2.
+  Default: re-measure after R2; on a miss record it and keep that half strict-xfail for the specifier (no relaxing).
+- (preference) The order above enters ADR 0065 D8 and ADR 0064 D4 as an amendment line at acceptance (as F5-W2a3 R2).
