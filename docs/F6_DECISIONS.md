@@ -958,3 +958,26 @@ Brief `docs/briefs/LINE07-F6-W4b2b.md` (on main, f38ece4e). Build lane, one engi
   `test_routed_compiled.py` 34 passed; the whole battery was not rerun). slice_e2e PASS 8/8; F0 PASS (M1-M9 all,
   rerun after -5); registry, records, matrix, `doc_pages --check`, msg catalogue check clean; ruff and format clean;
   `git diff 7552dc52 -- src/openflowsheet/verify/` empty; `tests/test_t08_w2_*` pass (no served digest moved).
+
+## F6-W4b2c (X08.A18 MG-LL through compiled units; F6-W4b2b's battery), 2026-12-05 (base 1383c9ca)
+
+Brief `docs/briefs/LINE07-F6-W4b2c.md` (on main, 473fa73e). Build lane, one engineer. No change under `src/`.
+
+- **DECISION F6-W4b2c-1 (MG's material model, test only).** MG has no records, so `routed_support.mg_ll()` composes
+  `cubic.pr-v1` over the W, HO lock (`x08_lock`) and wraps `x08_methods.mg()` (VAPOR, LIQUID) in a `NativeProvider`
+  with PR's capabilities and description, `fluid_model` and `phase_models` replaced by MG's. The component ids stay
+  W, HO (W carries MA's numbers, HO MB's; the face reads only amount vectors). A test-only `MaterialModel` subclass
+  overrides `_masses` to return `MG_M` (the router's rho = 1/v reads the point's masses). Alternative: an MA, MB lock
+  with records (a records change, out of this order's files). Reversible by: one commit (a04f838e).
+- **C2 (a04f838e).** `tests/f6/test_routed_compiled.py`: drum `Routing("drum", None, ("light", "heavy"))`, z (0.4, 0.6),
+  300 K, 1e5 Pa. One attempt, CONVERGED, no near-threshold flag; `{light: LIQUID.2, heavy: LIQUID}`. Compiled rho
+  LIQUID 1094.3495192808643, LIQUID.2 744.762087640715; hand-built flash 1094.3495192808643, 744.7620876407151
+  (relative 0.0 and 1.1e-16). Routed rows `DR.route_{light,heavy}_{0,1}`: |port - slot sum| 0.0 (tolerance 1e-9).
+  The warm start already satisfies the routed rows (Newton 0 iterations), so a second test starts the outlets at
+  0.5 n + 0.05: Newton 1 iteration, C2 holds. Mutation (`routing._groups` by slot ordinal): CONVERGED with
+  `{light: LIQUID, heavy: LIQUID.2}`; the C2 check raises at the port assertion, and the test catches it.
+- **C6 battery (`~/.cache/line07/x08-w4b2c.sh`, log `~/.cache/line07/x08-w4b2c.log`, at a04f838e).** 4648 passed,
+  28 skipped, 1 deselected, 3 xfailed (strict F5-W2a4-1, F5-W2d-F1, F5-W2d2-F2), 0 failed (51 min 56 s). slice_e2e
+  PASS 8/8; F0 PASS (M1 50/50 ... M9 42/42); registry, records, matrix, `doc_pages --check`, msg catalogue clean;
+  ruff and format clean; `git diff 7552dc52 -- src/openflowsheet/verify/` empty. This closes F6-W4b2b's open rerun
+  after DECISION F6-W4b2b-5.
