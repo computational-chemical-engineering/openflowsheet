@@ -1518,3 +1518,12 @@ Default: wait, no push. Merge card after CI green.
   search; an engineer's scientific-adjacent choice); the confined sorbent lands at 15.999999999999998 of 16, not
   bitwise (exact would move the Q4.A10 fixtures); F5-W2d2-2 naming in `PhaseModel.phase` (vs a `model` field).
   Findings F5-W2d2-F1..F3 to the design-lane batch. Agent used 190k against 150k.
+
+## 2026-12-05: F5-W4 split; F5-W4a brief (verifier at C > 1)
+
+- DECISION: ADR 0064 WO4's W4 part -> two work orders. F5-W4a: D7's `phase_check` at C > 1 (per-phase compositions,
+  equilibrium, spec, stability at its claim level with `recheck_witness`), X08.A13's verifier half (Q1.A7 on MG-NP,
+  the F5-W2c-2 strict xfail). F5-W4b: D5's indicators at C > 1, Q5.A8, Q5.A9, E-F5-7. Alternative: one work order.
+  Reason: W2 agents ran 146-265k against 150k caps (W2d2 190k); the verifier half is `verify/` only, the indicators
+  `phase/` only. Reversible by: merging the two briefs. Brief `docs/briefs/LINE07-F5-W4a.md`; its default (v)
+  (no independent trial search for a `local` pass) is flagged for the reviewer.
