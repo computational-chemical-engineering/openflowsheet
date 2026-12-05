@@ -210,12 +210,18 @@ def native_flash(
     order = [*range(count), *(count if name != "P" else count + 1 for name, _ in spec)]
     masses = np.asarray(basis.molar_masses, dtype=float)
     outlets = []
-    for slot, v, character in zip(found.slots, found.v, found.characters, strict=True):
+    for slot, v, character, q in zip(found.slots, found.v, found.characters, found.pi, strict=True):
         x = np.asarray(slot.n) / sum(slot.n)
         outlets.append(
             PhaseOutlet(
-                slot.phase, slot.n, found.temperature, pressure, v / float(x @ masses), character
-            )  # fmt: skip
+                slot.phase,
+                slot.n,
+                found.temperature,
+                pressure,
+                v / float(x @ masses),
+                character,
+                q if character is not None else None,
+            )
         )
     route: Literal["tp_flash", "one_phase", "saturation", "fixed_set"] = (
         "tp_flash"

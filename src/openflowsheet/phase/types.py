@@ -12,7 +12,7 @@ order. At C = 1 a phase's amount is its one component's amount.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final, Literal
 
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
@@ -84,6 +84,9 @@ class PhaseOutlet:
     P: float
     v: float
     character: str | None = None
+    #: The identification rule's scalar q (pi, q* = 1) behind `character` (Q4.R9, R13: the
+    #: routing's `near_threshold`); out of the repr and the comparison (DECISION F6-W4b2-2).
+    q: float | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True, slots=True)

@@ -830,3 +830,8 @@ Brief `docs/briefs/LINE07-F6-W4b2.md` (on main). Build lane, one engineer.
   (c) A `single` point with FLUID, FLUID.2 and a `split` point with VAPOR, LIQUID, LIQUID.2 both give
   `PhaseOutlet`s with a `PhaseId` (family, ordinal); the router input is (id rendering, family, character, q, rho)
   with character and q `None` off FLUID: one input type serves both.
+- **DECISION F6-W4b2-2 (q on the flash's phases).** `PhaseOutlet` gains `q: float | None` (pi of the phase at the
+  flash's state for a FLUID phase, `None` otherwise), set by `native_flash` from `FaceFlash.pi`, the number
+  `character` is computed from. Declared `repr=False, compare=False`: no existing repr, equality or byte moves
+  (`phase/types.py`, `phase/flash.py`; outside the brief's file list, the reading that changes no byte). Alternative:
+  a `MaterialModel` accessor to the private face. Reversible by reverting the commit.
