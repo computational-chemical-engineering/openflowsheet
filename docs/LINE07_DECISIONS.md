@@ -1619,3 +1619,9 @@ Default: wait, no push. Merge card after CI green.
   ADR 0064 D3) goes to **W4b2** (the routing coordinate needs the same screen); F6-W4b1-F2 (no specific_enthalpy
   residual tolerance in F6-compiled-v1) is parked for the design lane (reviewer batch). Alternative: all three to
   W4b3. Reversible by: moving the lines.
+
+## 2026-12-05 F6-W4b2 launched
+
+- Brief `docs/briefs/LINE07-F6-W4b2.md`: router (Q4.R13) in `units_v2/routing.py`, the assignment as an opening
+  coordinate, closure `routing_order_changed(<unit>)` with adjacency, flags, the per-trial dormancy screen
+  (F6-W4b1-F3); acceptance X08.A16, A18, A19, E-F6-10 (b) to (d), (f), (g). `opus-engineer` on wp/X08 at e9c1395f.
