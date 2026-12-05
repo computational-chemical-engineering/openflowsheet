@@ -68,21 +68,18 @@ with F8), one per package at its widening end.
    (de5a01f4; Q4.A10, confined `FLUID(water)` chain; battery 3954 passed 1 xfailed 0 failed, `~/.cache/line07/x08-w2a5.log`).
    F5-W2b PASS (ca2408bd; TV, PBETA, TBETA, X08.A10-A12, A13 solver half; battery 3962 passed 1 xfailed 0 failed,
    `~/.cache/line07/x08-w2b.log`; findings F5-W2b-F1, -F2 parked).
+   Brief each W2 WO narrow: W2 agents ran 146-265k against 150k caps (W2b 172k).
    **NEXT ACTION: write `docs/briefs/LINE07-F5-W2c.md`** and launch `opus-engineer` on wp/X08 (head ca2408bd). Scope:
    X08.A13 verifier half (Q1.A7: no `temperature_degenerate`, the verifier's independent PH split), `phase_check` at
    FLUID so the Q9 native verdict leaves UNVERIFIED, per-slot output names, `implicit_rows` for confined slots and for
    TV/PBETA/TBETA (F5-W2b refusals name F5-W2c), and F5-W2b-F1 only if the spec names are free (else leave to F5-W4).
    This touches `src/openflowsheet/verify/` (first W2 WO that does): C3 then is the five fixtures' flash results
-   unchanged plus the existing verify tests green. Then F5-W2d (Q8: solid and sorbent chains; X08.A14, A15). Scope (from X08 §12 row 4 and
-   F5_DECISIONS "Not done" lists): TV, PBETA(β = 0), TBETA(β = 1) on MG against closed forms, π = C + 1 PH (E-F5-10;
-   X08.A10-A15), sweep, near-pure, Q8 (E-F5-5: Q8.A3, A7); `implicit_rows` for confined slots; `phase_check` at FLUID
-   so the Q9 verdict leaves UNVERIFIED; per-slot output names. Probably two WOs (W2b, W2c): split at ~150k scope.
-   W2 agents ran 190-217k against 150k caps: brief narrower. Then F5-W2b (TV, PBETA, TBETA, π = C + 1 PH, sweep, near-pure, Q8; X08.A10-A15;
-   `phase_check` at FLUID so the Q9 native verdict leaves UNVERIFIED; per-slot output names), F5-W4, F6-W4b,
+   unchanged plus the existing verify tests green. Then F5-W2d (Q8: solid and sorbent chains; X08.A14, A15).
+   After W2d: F5-W4, F6-W4b,
    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out, then the reviewer pass.
    **Parked for the reviewer / design lane:** registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
    card); F4-WO5-5 (difference-record bound 1e-8 set after measuring); Q-F5-W1-1, F5-W1-7; F5-W2a-2, -3; F5-W2a2-6
-   (Q9.A4 record_sha256 reading); F5-W2a4-1 (root switch at an unchanged rendering); F5-W2a5-5 (Q4.A10 boundary vs τ_tm); F5-W2a3 settle-DomainError choice; R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
+   (Q9.A4 record_sha256 reading); F5-W2a4-1 (root switch at an unchanged rendering); F5-W2a5-5 (Q4.A10 boundary vs τ_tm); F5-W2a3 settle-DomainError choice; F5-W2b-F1 (V, β spec names), F5-W2b-F2 (A12 342 s); R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
    (narrowed by F5-W2a-6 to how the public route names water). W2 agents ran 146-265k tokens against 150k caps.
    Worktree `codex-review` kept (its two review files are not on main; asked the user). R10 1.0 contract draft on
    main 1d9f0484 waits for the user's review (Q1-Q8).
