@@ -1,0 +1,182 @@
+"""E-F6-9 (ADR 0065 D7): the zero-flow coverage generator, run on given cases (F6-W4b1).
+
+For each case (one unit instance in a flowsheet the case builds), every dormancy pattern of the
+unit's material ports (all 2^k, k <= 6) x every specification set of the case: the case gives the
+probe state at that pattern (dormant ports' amounts `+0.0`); a pattern whose unit mole rows do
+not hold there is unreachable and counted `infeasible`, not judged. Each reachable pair is judged:
+
+1. the forms are selected exactly: a port-triggered form is `present` iff its port is dormant;
+2. the unit's block (rows: the unit's rows at the opening, the selected forms' label rows in place
+   of the rows they swap, and the set's specification rows on block columns; columns: the unit's
+   outlet variables and owned variables) is square, structurally regular (a maximum matching,
+   `graph.matching`) and numerically regular at the probe state (full rank);
+3. after a Newton solve of the block from the probe state, each label target is bitwise its label
+   (the first inlet's field, or `+0.0`) after signed-zero normalisation.
+
+A failure of 2 names `zero_flow_form_missing(<unit>, <row>)`: the unit rows that structurally read
+a block column whose numerical entries are all `+0.0` (the column that lost rank), else those
+reading the column of the smallest singular vector's largest component. The Jacobian is the
+backend's on the declared rows with the label rows written here from `LabelRow` (independent of
+`V2Problem`'s swap). CI wiring (a `--check` beside `coverage_matrix.py`) is W5b's, with sheet
+§4.10's table; here `tests/f6/test_zero_flow_coverage.py` runs it on the probe units.
+"""
+
+from __future__ import annotations
+
+import itertools
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from openflowsheet.compile.casadi_backend import compile_problem
+from openflowsheet.compiled import EvaluationContext
+from openflowsheet.graph.matching import maximum_matching
+from openflowsheet.units_v2 import forms as zero_flow
+from openflowsheet.units_v2.compile import CompiledUnitsV2
+
+#: D7: all patterns up to k ports; a larger k is sampled (not built here: no case has one).
+MAX_PORTS = 6
+
+
+@dataclass(frozen=True)
+class Built:
+    """What a case builds for one (pattern, specification set): the compile at the probe state,
+    the state (by variable id), the unit's instance, its block columns and its port triggers."""
+
+    compiled: CompiledUnitsV2
+    state: Mapping[str, float]
+    instance: str
+    columns: tuple[str, ...]
+    triggers: Mapping[str, str]  # form id -> port
+
+
+@dataclass(frozen=True)
+class Case:
+    """A unit under the generator: its material ports, its specification sets, and `build`
+    (pattern: the dormant ports; set: one of `sets`) -> `Built`."""
+
+    name: str
+    ports: tuple[str, ...]
+    sets: tuple[str, ...]
+    build: Callable[[frozenset[str], str], Built]
+
+
+@dataclass
+class Report:
+    judged: int = 0
+    infeasible: int = 0
+    failures: list[str] = field(default_factory=list)
+
+
+def _jacobian(built: Built) -> tuple[dict[str, dict[str, float]], dict[str, float]]:
+    """The opened rows' Jacobian entries (structural, with values) and residuals at the state."""
+    compiled = built.compiled
+    backend = compile_problem(compiled.spec)
+    meta = backend.metadata
+    context = EvaluationContext(meta.model_version, meta.constants_sha256)
+    x = np.array([built.state.get(v, 0.0) for v in compiled.spec.variable_ids], dtype=np.float64)
+    found = backend.jacobian(x, context)
+    values = backend.residual(x, context)
+    if found.status != "ok" or values.status != "ok" or values.values is None:
+        raise ValueError(f"{built.instance}: the backend refused the probe state")
+    rows: dict[str, dict[str, float]] = {r: {} for r in found.row_ids}
+    for col, name in enumerate(found.col_ids):
+        for at in range(found.indptr[col], found.indptr[col + 1]):
+            rows[found.row_ids[found.indices[at]]][name] = float(found.data[at])
+    residual = dict(zip(compiled.spec.equation_ids, (float(v) for v in values.values), strict=True))
+    for key, value in compiled.forms.items():
+        if value != zero_flow.PRESENT:
+            continue
+        for label in compiled.labels.get(key, ()):
+            del rows[label.swapped], residual[label.swapped]
+            rows[label.row] = {label.target: 1.0}
+            if label.source is not None:
+                rows[label.row][label.source] = -1.0
+            residual[label.row] = label.value(built.state)
+    return rows, residual
+
+
+def _block_rows(built: Built, rows: Mapping[str, Mapping[str, float]]) -> list[str]:
+    columns = set(built.columns)
+    return [
+        r
+        for r in built.compiled.row_ids
+        if r.startswith(f"{built.instance}.") or (r.endswith("#spec") and set(rows[r]) & columns)
+    ]
+
+
+def _missing(built: Built, block: np.ndarray, rows: Sequence[str], entries: Mapping) -> list[str]:
+    dead = [c for j, c in enumerate(built.columns) if not np.any(block[:, j] != 0.0)]
+    if not dead:
+        _, _, vh = np.linalg.svd(block)
+        dead = [built.columns[int(np.argmax(np.abs(vh[-1])))]]
+    prefix = f"{built.instance}."
+    return [
+        f"zero_flow_form_missing({built.instance}, {r[len(prefix) :]})"
+        for r in rows
+        if r.startswith(prefix) and any(c in entries[r] for c in dead)
+    ]
+
+
+def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) -> None:
+    built = case.build(pattern, spec_set)
+    where = f"{case.name} {sorted(pattern)} {spec_set}"
+    entries, residual = _jacobian(built)
+    unit_rows = [r for r in built.compiled.spec.equation_ids if r.startswith(f"{built.instance}.")]
+    kinds = built.compiled.rows
+    if any(
+        residual.get(r, 0.0) != 0.0 for r in unit_rows if kinds[r].quantity_kind == "molar_flow"
+    ):
+        report.infeasible += 1
+        return
+    report.judged += 1
+    for form, port in built.triggers.items():
+        expected = zero_flow.PRESENT if port in pattern else zero_flow.ABSENT
+        if built.compiled.forms[(built.instance, form)] != expected:
+            report.failures.append(f"{where}: form {form} not selected exactly")
+    rows = _block_rows(built, entries)
+    columns = list(built.columns)
+    incidence = {r: frozenset(c for c in entries[r] if c in built.columns) for r in rows}
+    block = np.array([[entries[r].get(c, 0.0) for c in columns] for r in rows])
+    square = len(rows) == len(columns)
+    structural = square and len(maximum_matching(rows, columns, incidence)) == len(rows)
+    numerical = square and int(np.linalg.matrix_rank(block)) == len(rows)
+    if not (structural and numerical):
+        named = _missing(built, block, rows, entries) if square else []
+        report.failures.append(f"{where}: " + (", ".join(named) or "block not square"))
+        return
+    x = dict(built.state)
+    for _ in range(20):
+        values = np.array([residual[r] for r in rows])
+        if not np.any(values != 0.0):
+            break
+        step = np.linalg.solve(block, values)
+        for c, d in zip(columns, step, strict=True):
+            x[c] = x.get(c, 0.0) - float(d)
+        entries, residual = _jacobian(Built(built.compiled, x, *_rest(built)))
+        block = np.array([[entries[r].get(c, 0.0) for c in columns] for r in rows])
+    for key, value in built.compiled.forms.items():
+        if value != zero_flow.PRESENT:
+            continue
+        for label in built.compiled.labels.get(key, ()):
+            want = 0.0 if label.source is None else x.get(label.source, 0.0)
+            if (x.get(label.target, 0.0) + 0.0).hex() != (want + 0.0).hex():
+                report.failures.append(f"{where}: {label.row} not bitwise its label")
+
+
+def _rest(built: Built) -> tuple[str, tuple[str, ...], Mapping[str, str]]:
+    return built.instance, built.columns, built.triggers
+
+
+def run(cases: Sequence[Case]) -> Report:
+    """Every pattern x specification set of every case (module docstring)."""
+    report = Report()
+    for case in cases:
+        if len(case.ports) > MAX_PORTS:
+            raise ValueError(f"{case.name}: {len(case.ports)} ports; sampling is not built")
+        for size in range(len(case.ports) + 1):
+            for dormant in itertools.combinations(case.ports, size):
+                for spec_set in case.sets:
+                    judge(case, frozenset(dormant), spec_set, report)
+    return report

@@ -769,3 +769,15 @@ Brief `docs/briefs/LINE07-F6-W4b1.md` (on main). Build lane, one engineer.
   `..._is_refused_until_w4b`): converges `present`, `open_forms` told once, swapped-row test run once;
   `tests/test_f8_v2_public.py` S8 `dormant` and `test_sl18f_1_...`:
   `construct_unavailable(dormant_point:feed#feed, F6-WO4)` (DECISION F6-W4b1-6).
+- **DECISION F6-W4b1-8 (E-F6-9's generator, default (v)).** `scripts/zero_flow_coverage.py` (beside
+  `coverage_matrix.py`, where W5b's `--check` will sit; outside `src`, so its failure strings need no catalogue
+  entry). A case builds the unit's flowsheet and probe state per (pattern, specification set); a pattern at which
+  the unit's `molar_flow` rows do not hold is unreachable and counted `infeasible`, not judged (D7 says "all 2^k";
+  the mixer's one-port-dormant patterns contradict its mole row). Structural regularity by
+  `graph.matching.maximum_matching`, numerical by full rank at the probe state, the label checked bitwise after a
+  Newton solve of the block; the Jacobian's label rows are written from `LabelRow` independently of `V2Problem`.
+  Cases: the probe mixer (2 ports × sets {q, h}: 4 judged, 4 infeasible) and the probe source (1 port × {n}:
+  2 judged); no failure. Mutation (the mixer without its form): exactly one failure,
+  `zero_flow_form_missing(M1, energy)` at both ports dormant with q pinned; the h-pinned set passes without a form
+  (C5). `std.feed` and `std.turbine` (the `std.*` units that declare forms) are not cases: each reads a state point
+  on its triggering port (F1).
