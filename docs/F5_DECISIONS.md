@@ -1115,3 +1115,14 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
 - **F5-W2d2-F3 (FINDING, for the design lane).** The adsorbed phase needs h, s (and v) of the isotherm model to enter
   PH, PS, TV (the isosteric heat; Q8.R7 says nothing about them), and a solid solution needs its own local trial
   (Q4.R8's several-component confined case). Both refusals above wait on those rulings.
+- **Gates (84431fcd, `run.sh x08-w2d2`, script `~/.cache/line07/x08-w2d2.sh` = W2d's plus `tests/test_f2_*.py` and the
+  `grep`, log `~/.cache/line07/x08-w2d2.log`).** pytest (tests/f4, f5, f6, test_f1/f2/f3/f8, the surface suites) 4559
+  passed, 28 skipped, 1 deselected, 4 xfailed (strict: F5-W2a4-1, F5-W2c-2, F5-W2d-F1 and the new F5-W2d2-F2), 0
+  failed, 50.7 min (the count is not comparable with W2d's 3982: `tests/test_f2_*.py` joins the selection; +11 tests in
+  `test_adsorbed.py`, +1 case in `test_pure_solid.py`); slice_e2e SUMMARY PASS 8/8; registry_builtin, records_legacy_index,
+  coverage_matrix --check clean; F0 PASS (M1-M9); ruff check and format clean (whole tree). C6: `git diff 28e02927 --
+  src/openflowsheet/verify/` empty; the five fixtures' `repr(FaceFlash)` sha256 dc6291a9…1e2962 (35 894 bytes) and the
+  six `FaceRows` dumps (0ca1d674…82f8, 672 bytes) `cmp` identical to 28e02927; `grep -rn F5-W2d2 src` empty;
+  `test_t08_w2_surface_digest` passes unchanged (no served digest moves); `compiler_sha256` moves as expected
+  (`phase/labels.py`, `phase/multiphase.py` are in the compiler closure), not measured on its own. Next work order:
+  F5-W4 (with X08.A13's verifier half); F5-W2d2-F1 to F3 and F5-W2d-F1 wait on the design lane.
