@@ -1288,3 +1288,14 @@ lower bound refuses), P1 structural test, Q1.A9 (b) tests. **C2's floor and C3 a
   2a385e55 via `.claude/skills/line07/run.sh x08-w4b3c bash ~/.cache/line07/x08-w4b3c.sh` (PID
   3407859, log `~/.cache/line07/x08-w4b3c.log`, summary line `GATE f6-w4b3c ...`); not yet
   read. ruff check and ruff format --check clean before it.
+- **C6 battery (read after the handback; 2a385e55, 52 min).** `GATE f6-w4b3c registry=1 records=0 matrix=0 ruff=0
+  format=0 docpages=1 pytest=1 slice=0 f0=0`: pytest 7 failed, 4653 passed, 28 skipped, 1 deselected, 7 xfailed
+  (3 standing + 4 of this order's, as committed); slice_e2e PASS 8/8; F0 PASS (M1 to M9 all); verify diff 0; MSG
+  check PASS (482). **The failures are inherited from W4b3b, not this order:** `registry_builtin --check` (fixture
+  5e03c78f..., built-in d7458d95...) and `doc_pages --check` (`docs-site/messages/refusals.md`, the new
+  `reactivation_seed_unavailable` entry) fail identically on ef16d364; of the 7 pytest failures, 6 are named and fail
+  identically on ef16d364 (`test_f1_discovery::test_the_generator_writes_without_building_the_process_registry`,
+  `test_f1_builtin_identity` x3, `test_f8_v2_route::test_fr2_f3_r0_moves_only_by_the_efficiency_row`,
+  `::test_fr2_f6_model_version_moves_only_by_the_descriptive_members`: W4b3b's catalogue entry and `model.py` in
+  `COMPILER_MODULES`); the 7th is not named (the battery script prints no failure list). Next: regenerate the
+  registry fixture and doc pages and register the moved digests (a W4b3b carry, its own commit).
