@@ -1376,3 +1376,63 @@ Brief `docs/briefs/LINE07-F6-W4b3d.md` (on main). Build lane, one engineer. Comm
   the_opening` (reason updated)); slice_e2e PASS 8/8; F0 PASS (M1 to M9); `git diff 5a990e1d -- verify/
   phase/contract.py` 0 lines; MSG check PASS (482); registry_sha256 d7458d95 unmoved; no served digest moved.
   ruff check and format clean before the battery.
+
+## F6-W5b1 (the sheet method; F6S.A1 on `std.feed`; `std.valve`), 2026-12-05 (base ca59de2b)
+
+Brief `docs/briefs/LINE07-F6-W5b1.md` (on main). Build lane, one engineer. Commits ba758753 (task 1), d00f32d3
+(task 2), 5d65e5fe (task 3), then the valve's registration. **Stopped at the 150k context cap: task 4 (`std.splitter`,
+F6S.A3, Q1.A9 (a)) and task 5's E-F6-9 part (generator cases for valve and splitter) not done** (handoff below).
+
+- **DECISION F6-W5b1-1 (default (i), the sheet method).** `tests/f6/sheet_method.py`: X08's SYN-001 face
+  (`tests/f5/x08_methods.syn001()`, §2's potentials with the shifts applied in closed form, datum ig at the double
+  nearest 298.15 K) as a test-only `NativeProvider` over X08's three-component lock (ids W, H, HO standing for A, B,
+  C), molar masses 0.1 kg/mol (`_SheetModel._masses`), as `routed_support.mg_ll`. ADR 0063's route composes no SYN-001
+  method (finding A4-a), so composing through it needs a production change; not taken. Closed forms in `decimal` (50
+  digits) with the generator's constants (R the decimal string 8.31446261815324, M the double 0.1): they reproduce
+  `f6_std_seed_reference.json` (FEED-1 ĥ, HTR-T ĥ and β) within 1e-20 relative. Reversible by: ba758753.
+- **DECISION F6-W5b1-2 (FEED's `h_mass` variant).** `thermal_spec: h_mass` is not built in `std/feed.py` (not in the
+  edit list); the test-only `FeedH` (`test_std_feed.py`) states sheet §4.1's rows `feed_p`, `feed_h` = ĥ − ĥ_spec
+  (`specific_enthalpy`), no point, no form, D8 `feed_spec`. Alternative: the structural parameter in `std/feed.py`
+  (moves feed's implementation SHA and FB-04's re-pin constants).
+- **DECISION F6-W5b1-3 (the valve's mole rows).** Production `std.valve` declares one `mole` row and refuses C != 1
+  (`ValueError`), as `std.turbine` (DECISION S2-4): ruling S2-4 (`mole[<component>]`, F-8's work order) cannot be
+  applied in `declare` (finding F6-W5b1-F3). The rows' ids live in `Valve._moles`; the tests at C = 3 subclass it
+  (`SheetValve`: `mole[W]`, `mole[H]`, `mole[HO]`); every other row is the production class's.
+- **DECISION F6-W5b1-4 (registration).** `std.valve` in `STD_UNITS`; `registry_builtin.py --write`: registry_sha256
+  d7458d95... -> 57a2340a...; descriptors 86 -> 87; `test_f1_legacy_builtins.py` pins (count, std id set) updated.
+  `std/__init__.py` gained `specific_enthalpy` in the shared dimension table (no registered digest moved by it).
+- **Finding F6-W5b1-F1.** D-S6 (5) at C = 3: `verify/phase_check.py` reports every `phase_admissibility.<point>.*`
+  `unsupported` ("phase_check: C = 3, split, labels ('LIQUID',): the state gives no per-phase compositions"), so any
+  run with a state point at C > 1 grades `UNVERIFIED` (FEED-1: every other check passes). Strict xfail
+  `test_f6s_a1_feed1_is_verified`. Owner: F5-WO2 (multicomponent verifier).
+- **Finding F6-W5b1-F2.** `application/v2_compiled_run._phase_report` raises `ValueError("phase_report: stable reason
+  'zero_flow'")` on a dormant point's closure: a run with a dormant `std.feed` cannot be certified. Strict xfail
+  `test_f6s_a1_feed_z_certifies`.
+- **Finding F6-W5b1-F3.** D1's `UnitBinding` names no carried components, so `declare` cannot list a `carried`-indexed
+  row family (S2-4's `mole[<component>]`); the compiler's `_checked` compares the contribution's ids with the
+  declaration's exactly. A framework change (binding or compiler), F5-WO2's F-8 work order.
+- **Finding F6-W5b1-F4.** D-S6 (7) has no `std.valve` check (P_spec <= P_I, T05 §8; default (ii) keeps it a verifier
+  check). **Finding F6-W5b1-F5.** The route's `_start` propagates `std.feed` and `std.turbine` only; a valve or
+  splitter outlet ends `initializer:cycle`. The tests here assemble the route's problem, solve and certificate by hand
+  (`sheet_method.Sheet`, `certified`), since the route also refuses C > 1.
+- **C1.** Equilibrium TP points on the method vs the closed forms: liquid (300 K, P_r) rel ĥ 2.59e-16, ŝ 3.35e-16;
+  vapour (420 K, 6e4 Pa) 2.51e-16, 4.24e-16; two-phase (350 K, P_r) 1.31e-15, 1.21e-15, β 0.1013687234267287 (|d|
+  9e-16). K_B(360 K, P_r) = 1.0 exactly.
+- **C2 (F6S.A1).** FEED-1 rows at the closed form: worst 1.63e-16 (`feed.feed_h`). Solved from ĥ = 0: CONVERGED, 1
+  attempt, ĥ −298149.9999999999 (|d| 7.7e-11 <= τ_E/ṁ 2.03e-3), T 300.00000000000006 K LIQUID; UNVERIFIED by F1 only.
+  `h_mass` variant: ĥ bitwise ĥ_spec (−298149.99999999994), VERIFIED. FEED-Z: ĥ +0.0, `stream_point.S1`
+  `not_applicable` ZERO_FLOW, `feed#feed` evaluations 0 (spy on `_evaluate`, `_evaluate_open`), opened dormant.
+  Mutations: molar ĥ |r|/term 0.90, dropped L_c 1.006, each failing exactly `feed.feed_h`.
+- **C3 (F6S.A5).** VLV-1 T_O 300.08000000000004 K (|d| 4.1e-14); VLV-2 T_O 348.4998644192089 K (|d| 2.1e-14), β
+  0.04298405766257268 (|d| 1.5e-16); VLV-3 T_O 420.0 K (|d| 0); ĥ_O bitwise ĥ_I in all three; each VERIFIED, 1
+  attempt, every residual exactly 0.
+- **Handoff (next engineer).** Task 4: `std/splitter.py` per default (iii): J = 2 on one `outlet` port (multiplicity
+  2), parameter `split_fraction` r, rows `spl_n` per branch (n_O1 − r n_I, n_O2 − (1 − r) n_I, the legacy
+  `SPLIT-recycle`/`SPLIT-purge`), copy rows `spl_h[<j>]`, `spl_p[<j>]` (j 1-based; port-indexed ids are declarable
+  from the binding), mole rows through a `_moles`-style hook as the valve; Q1.A9 (a) as
+  `test_reactivation_probes.test_q1_a9_a_*` on it. Task 5: `SHEET_4_10` rows for valve and splitter (`((),
+  {"outlet": "copy_inlet"}, "-")`); `sheet_row` renders `t_seed` `inlet T` for them today (the schema has no "none"):
+  render `-` when every outlet's kind is `copy_inlet` (a copy reads no T), a DECISION; generator cases on
+  `sheet_method` connections (valve ports (inlet, outlet) x 1 set: expect judged 2, infeasible 2; splitter ports
+  (inlet, O1, O2) x sets (r 0.3, r 0): expect judged 4, infeasible 12); one wrong-kind mutation. Then register the
+  splitter (a second re-pin: `registry_builtin.py --write`, the count 87 -> 88).
