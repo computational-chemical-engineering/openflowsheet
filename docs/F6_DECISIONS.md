@@ -1073,3 +1073,54 @@ Brief `docs/briefs/LINE07-F6-W4b3a.md` (on main, b2b10dad). Build lane, one engi
   PASS 8/8; F0 PASS (M1 50/50 ... M9 42/42); registry, records, matrix, `doc_pages --check`, msg catalogue (481
   entries) clean; ruff and format clean; `git diff 75bf3ef8 -- src/openflowsheet/verify/` empty; `tests/test_t08_w2_*`
   pass (no served digest moved). Earlier targeted run f5 + f6 + `test_f8_v2_public.py`: 524 passed, 3 xfailed.
+
+## F6-W4b3b (ADR 0065 D8 reactivation; E-F6-7; E-F6-9 on std.*), 2026-12-05 (base 18ef493d): STOPPED at the context cap
+
+Brief `docs/briefs/LINE07-F6-W4b3b.md` (on main). Build lane, one engineer. Built: task 1 core. Not built: C1, C3, C5
+(E-F6-9), C7 battery. **Escalation Q1 below blocks C1 to C4 as specified.**
+
+- **DECISION F6-W4b3b-1 (premise check).** (a) The v2 route's only opening whose start vector can change before a
+  point is evaluated without touching `phase/contract.py` is the first one: the vector given to `solve` (cold start
+  `_start`, or a warm start). `_open` evaluates points first (`model.open` per `phase_set` coordinate, before any
+  `zero_flow_form`), and a restart's `_reopen` opens at `conversion.opening`, a local array; no `V2Problem` hook sees
+  it before `model.open`. Reading taken: re-seed on the start vector (`V2Problem.reactivate`, called by
+  `run_v2_compiled` and by warm-start callers before `solve`). (b) Labelled = targets of label rows of forms present
+  at the previous opening (`V2Problem.labelled`, grown in `open_forms`) or, for a root, `reactivation.labelled_at(root
+  x)`. (c) `std.turbine` declared `unit_code` without `reseed` (premise failed: built here, sheet §4.8); `std.feed`'s
+  point `feed` is addressable (amounts = outlet's carried amounts).
+- **DECISION F6-W4b3b-2 (default (ii), kinds; types).** `OpeningView(instance, values, point(local, overrides),
+  material)`, `ReseedValue(h, owned)` (frozen, `units_v2/types.py`). Kinds read from the unit model's `reactivation`
+  and `t_seed` attributes (std feed/turbine expose their MANIFEST's). `phase_outlet`: routed point opened at the
+  opening, `fsum(n h)` over the port's phases by rendering. Turbine `reseed`: ĥ_O = ĥ_I + W/ṁ_I, W = η(Ḣ^isen − ṁ_I ĥ_I),
+  isen_s = Ṡ^in re-seeded with it (sheet C6).
+- **DECISION F6-W4b3b-3 (default (iii), counter; FLAG).** `material.model.LABEL_INPUTS.count`, incremented in
+  `evaluate`, `evaluate_many` (native path) and `_flash` (open/discover/settle/indicators/stability) of a non-dormant
+  point whose input positions `mark_label_inputs` names; the problem marks positions from `labelled` (form state,
+  never the value). Not in `state_point` (registration only today). A target stays labelled until re-seeded
+  (conservative: an over-count fails a test, never hides).
+- **Finding F6-W4b3b-F2.** Q1.R6 (2) (TP point at T_seed for a port without a kind, and the turbine's fallback) is
+  not built: the material model has no TP point outside a unit's declaration. Such an outlet refuses typed.
+- **Default (iv)** (dormant point gaining flow takes the opening flash's signature) is satisfied at the first opening
+  by `_open`'s flash after the re-seed; at a restart it depends on Q1.
+- **ESCALATION Q1 (conceptual; design lane).** In a warm start from a dormant root only *specification* values
+  change; every amount Newton computes (turbine outlet S2, a splitter branch, a flash vapour port) is still the
+  root's `+0.0` at the warm opening, so it does not flow there and is not re-seeded. It starts to flow only at a
+  **restart opening inside the contract** (form closure present -> absent), where its ĥ is still the label and no
+  hook exists. Q1.A9 (a), (c) and the S2 half of (b) are all restart reactivations. Measured (FB-04 at 300 K /
+  101 325 Pa / turbine 75 kPa, `tests/f6/test_reactivation.py`): warm opening seeds only `S1 feed_spec`; S2 not seeded;
+  C4's refusal not raised (S2 not flowing). Choice I would make: a `reopen(x) -> x` hook on `CompiledProblem`
+  called by `_open`/`_reopen` before any point opens (an edit to the contract's attempt semantics: needs the design
+  lane and is a stop in the brief). Alternative: a warm start that re-propagates amounts upstream (changes "warm").
+- **Finding F6-W4b3b-F3 (Q1.A9 (b) floor).** On FB-04's store (`compose_support.stack()`) the feed's causal ĥ at
+  300 K, 101 325 Pa is −2 435 326.640 292 369 8 J/kg (≈ −Δh_vap: the reference is the ideal gas, not ELEMENTAL), so
+  |ĥ − 0| = 2.4e6 < Q1.A9's 1.3e7 floor; the floor holds only on `ELEMENTAL-ref-v1` (probe_units' `material()`).
+- **Measured.** C2 mutation (label kept): counter **6**, outcome `LINEAR_SOLVE_FAILED` ("SuperLU: Factor is exactly
+  singular"), not a domain refusal (reported, not relaxed). Cold start: re-seed is a no-op, start bitwise
+  (`test_a_cold_start_seeds_nothing_and_keeps_the_start_bitwise`). C2 and C4 tests committed as strict xfail
+  naming Q1. C6: `git diff 18ef493d -- verify/ phase/contract.py` empty; no_read*, zero_flow_swap,
+  zero_flow_coverage, routed_compiled, dormant_points, fb04_verified, test_f8_v2_public: 116 passed, 2 xfailed.
+  Catalogue: `reactivation_seed_unavailable` added (482 entries, `msg_catalogue.py check` PASS); catalogue digest
+  c49e3974 -> ec03a625 re-pinned in the two message_entry fixtures; `test_t07_w5e_*` + `test_t08_w2_surface_digest`
+  71 passed. `compiler_sha256` moves (model.py in COMPILER_MODULES; not measured). Battery, slice_e2e, F0 not run.
+- **Where it stopped / next.** Resume after the Q1 ruling: hook, then C1 (splitter probe, copy_inlet), C3, C4 on a
+  restart, C5 generator on feed/sink/turbine, C7 battery (`~/.cache/line07/x08-w4b3b.sh` not yet written).
