@@ -25,6 +25,7 @@ __all__ = [
     "FlashBasis",
     "FlashError",
     "FlashRefusedError",
+    "Incipient",
     "PhaseOutlet",
     "Spec",
     "StabilityReport",
@@ -86,6 +87,24 @@ class PhaseOutlet:
 
 
 @dataclass(frozen=True, slots=True)
+class Incipient:
+    """Q5.R8's tracked W_p of the next inactive slot `phase` of `model` (ADR 0064 D5; Q5.R7: the
+    incipient composition, kept in the stability record). `kind` is `trial` (W continued by one
+    local Newton solve per evaluation), `pure` (a pure solid or a one-component confined slot:
+    ι = its scalar tm*) or `composition_free_k` (ι_V = 1 − Σ z_i K_i, ι_L = 1 − Σ z_i/K_i). `w`
+    holds the unnormalised trial amounts (empty when the opening's trials reached none), `iota`
+    ι_p = tm*(W_p), `None` when untracked, and `reason` why it is (empty when defined)."""
+
+    phase: PhaseId
+    model: str
+    kind: Literal["trial", "pure", "composition_free_k"]
+    w: tuple[float, ...]
+    root: int
+    iota: float | None
+    reason: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class StabilityReport:
     """D1's stability answer at C = 1 (the scalar test).
 
@@ -103,6 +122,9 @@ class StabilityReport:
     near_threshold: bool
     reason: str
     unanswered: tuple[tuple[PhaseId, str], ...] = ()
+    #: D5's tracked W_p of each next inactive slot at this state (C > 1 native points; else
+    #: empty).
+    incipient: tuple[Incipient, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

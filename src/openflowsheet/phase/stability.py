@@ -57,8 +57,11 @@ __all__ = [
     "TAU_TM",
     "TRIAL_SET_SCALAR",
     "ActivePhase",
+    "ReferencePlane",
     "TangentPlaneReport",
     "Witness",
+    "pure_component",
+    "reference_plane",
     "stability",
     "stability_matrix",
     "tangent_plane",
@@ -240,7 +243,7 @@ def _solid_component(model: str) -> str | None:
     return None
 
 
-def _pure_component(model: str) -> str | None:
+def pure_component(model: str) -> str | None:
     """The component of a scalar-tested model: a pure solid `SOLID(<k>[,<form>])` or a
     one-component confined fluid `<FAMILY>(<k>)` (Q4.R8); `None` for a model the trials take."""
     solid = _solid_component(model)
@@ -252,6 +255,42 @@ def _pure_component(model: str) -> str | None:
         if not qualifier.startswith("model="):
             return qualifier
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class ReferencePlane:
+    """The tangent plane of a tested state (`active`, the first the reference): the reference
+    composition z (normalised), its support, d_i = ln z_i + ln φ_i(z) (0 off the support), the
+    reference's root, and each active phase as (model, x normalised, ln v) for triviality."""
+
+    z: Array
+    on: NDArray[np.bool_]
+    d: Array
+    root: int
+    phases: tuple[tuple[str, Array, float], ...]
+
+
+def reference_plane(
+    evaluator: PhaseModelEvaluator,
+    temperature: float,
+    pressure: float,
+    active: Sequence[ActivePhase],
+) -> ReferencePlane:
+    """`tangent_plane`'s reference at (T, P), shared with D5's tracked indicators."""
+    reference = active[0]
+    z = np.asarray(reference.x, dtype=float)
+    z = z / z.sum()
+    on = z > 0.0
+    ref_point = evaluate_point(evaluator, reference.model, temperature, pressure, z, reference.root)
+    with np.errstate(divide="ignore"):
+        d = np.where(on, np.log(np.where(on, z, 1.0)) + ref_point.ln_phi, 0.0)
+    phases: list[tuple[str, Array, float]] = []
+    for phase in active:
+        x = np.asarray(phase.x, dtype=float)
+        x = x / x.sum()
+        at = evaluate_point(evaluator, phase.model, temperature, pressure, x, phase.root)
+        phases.append((phase.model, x, at.ln_v))
+    return ReferencePlane(z, on, d, ref_point.root, tuple(phases))
 
 
 def tangent_plane(
@@ -269,21 +308,10 @@ def tangent_plane(
     `models` of its candidates (fluid models take the trial set; `SOLID(<k>)` the scalar test).
     `root_rule`, `starts` and `reverse_trials` are `run_trials`' test seams (Q5.A10 (a), Q5.A6,
     Q4.A1)."""
-    reference = active[0]
-    z = np.asarray(reference.x, dtype=float)
-    z = z / z.sum()
-    on = z > 0.0
-    ref_point = evaluate_point(evaluator, reference.model, temperature, pressure, z, reference.root)
-    with np.errstate(divide="ignore"):
-        d = np.where(on, np.log(np.where(on, z, 1.0)) + ref_point.ln_phi, 0.0)
-    phases: list[tuple[str, Array, float]] = []
-    for phase in active:
-        x = np.asarray(phase.x, dtype=float)
-        x = x / x.sum()
-        at = evaluate_point(evaluator, phase.model, temperature, pressure, x, phase.root)
-        phases.append((phase.model, x, at.ln_v))
-    fluid = [m for m in models if _pure_component(m) is None]
-    solid_models = [m for m in models if _pure_component(m) is not None]
+    plane = reference_plane(evaluator, temperature, pressure, active)
+    z, on, d, phases = plane.z, plane.on, plane.d, list(plane.phases)
+    fluid = [m for m in models if pure_component(m) is None]
+    solid_models = [m for m in models if pure_component(m) is not None]
     one_component = int(np.count_nonzero(on)) == 1
     if one_component and starts is None:
         outcomes = enumerate_roots(
@@ -298,7 +326,7 @@ def tangent_plane(
     solids: list[tuple[str, float]] = []
     roots: dict[str, int] = {}
     for model in solid_models:
-        k = evaluator.components.index(str(_pure_component(model)))
+        k = evaluator.components.index(str(pure_component(model)))
         if not on[k]:
             continue
         pure = np.zeros_like(z)
@@ -311,7 +339,7 @@ def tangent_plane(
         (o.tm, Witness(o.w, o.tm, o.trial, o.model, o.root)) for o in found
     ]
     for model, tm in solids:
-        k = evaluator.components.index(str(_pure_component(model)))
+        k = evaluator.components.index(str(pure_component(model)))
         unit = tuple(1.0 if i == k else 0.0 for i in range(z.size))
         if _solid_component(model) is not None:
             candidates.append((tm, Witness(unit, tm, "pure_solid", model, 0)))
@@ -331,11 +359,9 @@ def tangent_plane(
             for m in minima
         ):
             minima.append(outcome)
-    lam, _, c3 = stability_matrix(
-        evaluator, reference.model, temperature, pressure, z, ref_point.root
-    )
+    lam, _, c3 = stability_matrix(evaluator, active[0].model, temperature, pressure, z, plane.root)
     exhaustive = (one_component and starts is None) or all(
-        _pure_component(m) is not None or getattr(evaluator, "composition_free_k", False)
+        pure_component(m) is not None or getattr(evaluator, "composition_free_k", False)
         for m in models
     )
     near = tm_min is not None and NEAR_BAND[0] <= abs(tm_min) <= NEAR_BAND[1]

@@ -106,6 +106,7 @@ __all__ = [
     "next_slot",
     "solve_set",
     "test_set",
+    "tested",
 ]
 
 type Array = NDArray[np.float64]
@@ -925,15 +926,23 @@ def next_slot(slots: Sequence[Slot], model: str) -> PhaseId:
 def _test(
     face: PhaseModelEvaluator, slots: Sequence[Slot], t: float, p: float, reverse: bool
 ) -> TangentPlaneReport:
+    active, models = tested(face, slots)
+    return tangent_plane(face, t, p, active, models, reverse_trials=reverse)
+
+
+def tested(
+    face: PhaseModelEvaluator, slots: Sequence[Slot]
+) -> tuple[list[ActivePhase], tuple[str, ...]]:
+    """The test's active phases (the reference first) and the phase models it tests."""
     # the reference is the first slot that holds every component (Q4.R8: a confined slot is no
     # reference); with no confined slot this is the slots' own order. An adsorbed slot and model
     # take no part (Q8.R7: its activity is no stability decision)
     held = _adsorbed(face)
-    tested = [s for s in slots if s.model not in held]
-    ordered = sorted(tested, key=lambda s: not bool(_carries(face, s.model).all()))
+    kept = [s for s in slots if s.model not in held]
+    ordered = sorted(kept, key=lambda s: not bool(_carries(face, s.model).all()))
     active = [ActivePhase(s.model, tuple(float(x) for x in _x(s)), s.root) for s in ordered]
     models = tuple(m for m in face.phase_models if m not in held)
-    return tangent_plane(face, t, p, active, models, reverse_trials=reverse)
+    return active, models
 
 
 def _tp(

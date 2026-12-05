@@ -76,7 +76,13 @@ from openflowsheet.material.scales import EnergyScales
 from openflowsheet.methods.native import ENTRIES_READ, NativeProvider
 from openflowsheet.phase.fixed_set import solve_fixed_set
 from openflowsheet.phase.flash import flash, native_flash, native_report, native_target
-from openflowsheet.phase.indicators import Indicators, indicators
+from openflowsheet.phase.indicators import (
+    Indicators,
+    indicators,
+    open_tracking,
+    track,
+    tracked_indicators,
+)
 from openflowsheet.phase.labels import candidates_of, label
 from openflowsheet.phase.multiphase import FaceFlash, Slot, implicit_rows, solve_set, test_set
 from openflowsheet.phase.stability import stability
@@ -85,6 +91,7 @@ from openflowsheet.phase.types import (
     FlashBasis,
     FlashError,
     FlashRefusedError,
+    Incipient,
     StabilityReport,
 )
 from openflowsheet.registry.tokens import Coded
@@ -260,6 +267,9 @@ class MaterialModel:
         self._faces: dict[str, tuple[bytes, FaceFlash]] = {}
         #: A native opened point's last solved state: input bits, slots, T, ln-f residual.
         self._solved: dict[str, tuple[bytes, tuple[Slot, ...], float, float]] = {}
+        #: ADR 0064 D5 at C > 1: a native opened point's tracked W_p (Q5.R8), set at its opening
+        #: and continued at each later screen or closure (path-dependent by Q5.R8's wording).
+        self._tracked: dict[str, tuple[Incipient, ...]] = {}
 
     # -- registration ---------------------------------------------------------------------------
 
@@ -440,8 +450,16 @@ class MaterialModel:
         self._signatures[point_id] = tuple(phase.render() for phase in result.signature)
         self._cache.pop(point_id, None)
         self._solved.pop(point_id, None)
+        self._tracked.pop(point_id, None)
         if face is not None:
             self._faces[point_id] = (_bits(inputs), face)
+            point = self._points[point_id]
+            provider = point.composition.provider
+            assert isinstance(provider, NativeProvider)
+            if sum(1 for amount in inputs[: len(point.masses)] if amount) > 1:  # C > 1
+                self._tracked[point_id] = open_tracking(
+                    provider.face, face.slots, face.temperature, face.pressure, face.stability
+                )
         return result
 
     def settle(self, point_id: str, inputs: Sequence[float]) -> EquilibriumResult | None:
@@ -491,9 +509,16 @@ class MaterialModel:
             raise DomainError(f"{point_id}: {error}") from error
 
     def indicators(self, point_id: str, inputs: Sequence[float]) -> Indicators:
-        """ADR 0064 D5 at C = 1: the opened point's indicators at its solved (T, P) at `inputs`
-        (`phase.indicators`; none at π = 2). Raises `DomainError` when the point or the method
-        refuses there."""
+        """ADR 0064 D5: the opened point's indicators at its solved (T, P) at `inputs`
+        (`phase.indicators`): at C = 1 in closed form, at C > 1 a native point's tracked ι
+        (`_native_test`); none at π = C + 1, where every candidate is active. Raises
+        `DomainError` when the point or the method refuses there."""
+        point = self._points[point_id]
+        signature = self._signatures.get(point_id)
+        count = len(point.masses)
+        if signature is not None and len(signature) > sum(1 for a in inputs[:count] if a):
+            pressure = dict(zip((name for name, _ in point.spec), inputs[count:], strict=True))
+            return Indicators(self.evaluate(point_id, inputs).temperature, pressure["P"], ())
         return self._at_solved_state(point_id, inputs, indicators)
 
     def stability(self, point_id: str, inputs: Sequence[float]) -> StabilityReport:
@@ -742,10 +767,27 @@ class MaterialModel:
             bits, slots, t, ln_f = self._solved[point.point_id]
         count = len(point.masses)
         pressure = dict(zip((name for name, _ in point.spec), inputs[count:], strict=True))["P"]
+        previous = self._tracked.get(point.point_id)
         try:
+            tracked = (
+                None if previous is None else track(provider.face, slots, t, pressure, previous)
+            )
+            found = (
+                None
+                if tracked is None
+                else tracked_indicators(point.point_id, t, pressure, tracked)
+            )
+            if screen and found is not None and not found.untracked:
+                self._tracked[point.point_id] = cast(tuple[Incipient, ...], tracked)
+                return found
             report = native_report(test_set(provider.face, slots, t, pressure), slots, ln_f)
         except FlashError as error:
             raise DomainError(f"{point.point_id}: {error}") from error
+        if tracked is not None and found is not None:
+            self._tracked[point.point_id] = tracked
+            if screen:  # an untracked slot falls to the closure, the full trial search
+                return replace(found, closure=report)
+            return replace(report, incipient=tracked)
         if not screen:
             return report
         iota = () if report.witness is None else ((report.witness, float(report.tm_min or 0.0)),)

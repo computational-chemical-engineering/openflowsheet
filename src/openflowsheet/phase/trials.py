@@ -207,10 +207,14 @@ def _minimise(
     d: Array,
     on: NDArray[np.bool_],
     start: Array,
+    successive: int = SS_STEPS,
 ) -> tuple[Array, ModelPoint, bool, int, float]:
+    """The minimisation (module docstring) from `start`: `successive` substitutions, then Newton;
+    returns W, the model at W, convergence, the Newton steps and max|∇_α tm*|. D5's continuation
+    of a tracked W (`phase.indicators`) is the Newton stage alone (`successive=0`)."""
     w = start.copy()
     point = evaluate_point(evaluator, model, temperature, pressure, w)
-    for _ in range(SS_STEPS):
+    for _ in range(successive):
         w = np.where(on, np.exp(np.where(on, d - point.ln_phi, 0.0)), 0.0)
         point = evaluate_point(evaluator, model, temperature, pressure, w)
     idx = np.flatnonzero(on)
