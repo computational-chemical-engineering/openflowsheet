@@ -835,3 +835,18 @@ Brief `docs/briefs/LINE07-F6-W4b2.md` (on main). Build lane, one engineer.
   `character` is computed from. Declared `repr=False, compare=False`: no existing repr, equality or byte moves
   (`phase/types.py`, `phase/flash.py`; outside the brief's file list, the reading that changes no byte). Alternative:
   a `MaterialModel` accessor to the private face. Reversible by reverting the commit.
+- **DECISION F6-W4b2-3 (the router, default (i)).** `units_v2/routing.py` `route(Routing, phases) -> Routed`: pure,
+  Q4.R13 as written, the tie broken by the input order (the flash's canonical signature order). Flags are strings,
+  `q(<phase>)` for every FLUID phase in the band (whatever its group: Q4.A16 (10) flags c, a vapour-group phase) and
+  `rho(<a>|<b>)` per adjacent liquid-group pair; band `10.0 * 1e-6`. The value's rendering (`Assignment.render`)
+  lists every declared port `<port>=<ids>` in routing order, `-` when empty, and marks a vapour-group member that
+  leaves by a liquid port (`vapor: null`) with `*`, so the rendering is injective on (groups, liquid order) and the
+  cycle rule's signature comparison sees an order change inside the last port. X08.A19: Q4.A16 (1) to (10) and both
+  mutation controls verbatim (`tests/f6/test_routing.py`, 34 passed). Q4.A16 (10)'s q test is run on (2), (3), (4)
+  as stated; D9's rule would also flag (7) and (8) at q_c = 1 + 5e-6 (c is in them); "no other case flags" is read
+  as the base vectors, which flag nothing (tested).
+- **DECISION F6-W4b2-5 (the adjacent assignment, default (iii)).** When the assignment recomputed at x* is more than
+  one step away, `routing.toward` opens one step on the way: the first phase in canonical order whose group changed
+  moves (entering the liquid group at its position in the recomputed order), else the first density-adjacent pair
+  the recomputed order reverses is transposed (one bubble step). With two phases (PR-INV, MG-LL) the step is the
+  recomputed assignment. Alternative: open the recomputed assignment whatever its distance. Reversible in `toward`.
