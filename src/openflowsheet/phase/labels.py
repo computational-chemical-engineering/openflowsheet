@@ -24,7 +24,7 @@ component). It holds k only, its fugacity is the face's, and its trial is the sc
 (`stability.tangent_plane`, ADR 0064 D2). It sorts after the fluid chains (`PhaseId.sort_key`,
 family by registration order).
 
-**Adsorbed phases** (Q8.R7, Q4.R1; F5-W2d2): a `SOLID` model whose support holds a component in no
+**Adsorbed phases** (Q8.R7, Q4.R1): a `SOLID` model whose support holds a component in no
 other model's support (the sorbent, *confined* to it, `confined_components`) is the adsorbed phase
 `SOLID(model=<id>)` (ADR 0062 D6's model qualifier), its isotherm the phase model. The method names
 it by that head (`PhaseModel.phase`), since its qualifier is a model id, not a component. Its
@@ -83,7 +83,7 @@ def pure_solid(model: str) -> str | None:
 
 
 def adsorbed(model: str) -> str | None:
-    """The model id of the adsorbed phase model `SOLID(model=<id>)` (Q8.R7; F5-W2d2), else
+    """The model id of the adsorbed phase model `SOLID(model=<id>)` (Q8.R7), else
     `None`."""
     match = _RENDERED.fullmatch(model)
     if match is None or match.group(1) != SOLID_FAMILY or match.group(3) is not None:
@@ -158,8 +158,8 @@ def candidates_of(method: ComposedProvider) -> PhaseSet:
     second unconfined model, which Q4.R8 does not allow (`ValueError`). A `SOLID` model with a
     one-component support {k} heads the pure-solid chain `SOLID(<k>)` (F5-W2d); an adsorbed
     model `SOLID(model=<id>)` holding a confined component (`confined_components`) heads the
-    adsorbed phase `SOLID(model=<id>)` (Q8.R7; F5-W2d2); any other model outside the method's
-    fluid families (a solid solution, another family) is refused."""
+    adsorbed phase `SOLID(model=<id>)` (Q8.R7); any other model outside the method's
+    fluid families (a solid solution, another family) is refused, owner the design lane."""
     description = method.describe_method()
     families = SPLIT_FAMILIES if description.fluid_model == "split" else ("FLUID",)
     confined = set(confined_components(description))
@@ -182,7 +182,7 @@ def candidates_of(method: ComposedProvider) -> PhaseSet:
             raise FlashRefusedError(
                 Coded(
                     "construct_unavailable",
-                    {"construct": f"phase_model:{model.phase}", "foundation": "F5-W2d2"},
+                    {"construct": f"phase_model:{model.phase}", "foundation": "design-lane"},
                 )
             )
         if model.phase not in unconfined:

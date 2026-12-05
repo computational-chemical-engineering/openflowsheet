@@ -15,6 +15,9 @@ q = q_max K p/(1 + K p), q_max = 5 mol/kg, K = 1e-5 1/Pa, pure CO2 gas, 2 kg sor
   v2 unit carries a `solid` substream through a solve (premise F5-W2d2-1 (b)).
 - C5: `implicit_rows` with the adsorbed slot at TP against Richardson central differences of
   `flash_face` in z, T and P (`test_implicit_rows_w2c2.py`), within 1e-6 relative.
+- Refusals (owner the design lane): PH, PS, TV, PBETA, TBETA with an active adsorbed slot (no
+  adsorbed-phase enthalpy is ruled), the rows at those specs, and a `SOLID(model=<id>)` with no
+  confined component (a solid solution) in the flash and in `candidates_of`.
 """
 
 from __future__ import annotations
@@ -44,6 +47,7 @@ from openflowsheet.phase.labels import (  # noqa: E402
     pure_solid,
 )
 from openflowsheet.phase.multiphase import FaceFlash, Slot, flash_face, implicit_rows  # noqa: E402
+from openflowsheet.phase.types import FlashRefusedError  # noqa: E402
 from openflowsheet.registry.tokens import Coded  # noqa: E402
 from openflowsheet.revision_v2 import parse, validate  # noqa: E402
 
@@ -169,3 +173,37 @@ def test_q8_a7_rows_against_central_differences() -> None:
     print(f"\nQ8.A7 rows (1e4 Pa): max relative error {worst:.2e}, step 1e-6 relative, "
           f"{vanishing} vanishing")  # fmt: skip
     assert worst <= DERIVATIVE_TOL
+
+
+def _refused(construct: str) -> Coded:
+    return Coded("construct_unavailable", {"construct": construct, "foundation": "design-lane"})
+
+
+@pytest.mark.parametrize("form", ["PH", "PS", "TV", "PBETA", "TBETA"])
+def test_other_specs_with_an_adsorbed_slot_refused(form: str) -> None:
+    """No adsorbed-phase enthalpy, entropy or volume is ruled: every spec but TP with an active
+    adsorbed slot is refused, and so are its rows."""
+    fixed_t = form in ("TV", "TBETA")
+    with pytest.raises(FlashRefusedError) as refused:
+        flash_face(
+            xm.langmuir(), (CO2, N_SORBENT), form, None if fixed_t else 1e5, 0.5, xm.LG_M,  # type: ignore[arg-type]
+            temperature=T_ADS if fixed_t else None, phase="VAPOR",
+        )  # fmt: skip
+    assert refused.value.coded == _refused(f"flash_face:{form}:adsorbed")
+    found = _flash(1e5)
+    with pytest.raises(FlashRefusedError) as rows:
+        implicit_rows(xm.langmuir(), found.slots, np.array([CO2, N_SORBENT]), 1e5, T_ADS, form)  # type: ignore[arg-type]
+    assert rows.value.coded == _refused(f"implicit_rows:{form}:adsorbed")
+
+
+def test_solid_solution_refused() -> None:
+    """A `SOLID(model=<id>)` whose components another model also holds confines nothing: a solid
+    solution, refused in the flash and in `candidates_of`."""
+    method = xm.langmuir()
+    method.supports = {"VAPOR": xm.LG_COMPONENTS, xm.LG_SOLID: xm.LG_COMPONENTS}
+    with pytest.raises(FlashRefusedError) as refused:
+        flash_face(method, (CO2, N_SORBENT), "TP", 1e5, T_ADS, xm.LG_M)
+    assert refused.value.coded == _refused(f"phase_model:{xm.LG_SOLID}")
+    with pytest.raises(FlashRefusedError) as heads:
+        candidates_of(method)  # type: ignore[arg-type]
+    assert heads.value.coded == _refused(f"phase_model:{xm.LG_SOLID}")

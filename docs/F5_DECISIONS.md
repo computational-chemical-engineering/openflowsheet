@@ -1099,3 +1099,19 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   `test_implicit_rows_w2c2` helpers): worst relative error 3.70e-09 (tolerance 1e-6), 1 vanishing entry; the gas's
   sorbent row is +0.0 bitwise. (dn_ads,CO2/dz_sorbent = 0.0568181818181818 analytic, 0.0568181818307 differenced; the
   T column is exactly 0 on both sides: the face has no T dependence.)
+- **F5-W2d2-5 (DECISION, item 6: the refusals and their owner; the catalogue of F5-W2c2-3 continued).** No refusal
+  names F5-W2d2 (`grep -rn F5-W2d2 src` empty, docstrings included). Each is in no served digest, catalogue or other
+  test, so each moves without a registration:
+  - `phase/labels.py` `phase_model:<phase>` (was F5-W2d2) -> **design-lane**: a `SOLID` model of several components
+    with no confined component (a solid solution, plain `SOLID` or `SOLID(model=<id>)`) or any other family
+    (`test_pure_solid.py::test_other_models_refused`, three cases).
+  - `phase/multiphase.py` `phase_model:<model>` (new, `_adsorbed`): the same solid solution on the face
+    (`test_solid_solution_refused`).
+  - `phase/multiphase.py` `flash_face:<form>:adsorbed` (new) for PH, PS, TV, PBETA, TBETA with an active adsorbed slot,
+    and `implicit_rows:<form>:adsorbed` for their rows -> **design-lane**: no adsorbed-phase h, s or v is ruled
+    (`test_other_specs_with_an_adsorbed_slot_refused`, five forms). A dormant sorbent is not refused at these specs:
+    its model takes no part in the attempt (F5-W2d2-2 (c)). Alternative: refuse any face that declares an adsorbed
+    model at those specs. Reversible by: the `_active_adsorbed` test in `flash_face`.
+- **F5-W2d2-F3 (FINDING, for the design lane).** The adsorbed phase needs h, s (and v) of the isotherm model to enter
+  PH, PS, TV (the isosteric heat; Q8.R7 says nothing about them), and a solid solution needs its own local trial
+  (Q4.R8's several-component confined case). Both refusals above wait on those rulings.

@@ -19,7 +19,7 @@ only models that hold the whole feed; the stability test's reference is the firs
 and a one-component confined model takes the scalar test (`stability.tangent_plane`). The
 implicit rows (`implicit_rows`) take the same layout (F5-W2c2).
 
-**Adsorbed phases** (Q8.R7; F5-W2d2). An adsorbed model `SOLID(model=<id>)` holds a component no
+**Adsorbed phases** (Q8.R7). An adsorbed model `SOLID(model=<id>)` holds a component no
 other model holds (the sorbent, `labels.confined_components`). Its slot is active iff the
 sorbent's feed amount is nonzero: no trial, no tm, no stability decision. At TP the opening takes
 the fluid models on the feed without the sorbent, and an active adsorbed slot is added beside it
@@ -715,6 +715,13 @@ def implicit_rows(
     supports (Q4.R8) the unknowns of slot p are ln n_{p,i} for the components it holds and each
     equality row pairs (p, i) with the first slot holding i (`_newton`'s layout, F5-W2a5-2);
     with every support full this is the old arithmetic operation for operation."""
+    if form != "TP" and any(adsorbed(s.model) is not None for s in slots):
+        raise FlashRefusedError(
+            Coded(
+                "construct_unavailable",
+                {"construct": f"implicit_rows:{form}:adsorbed", "foundation": "design-lane"},
+            )
+        )
     on = z > 0.0
     index = np.flatnonzero(on)
     pi, count = len(slots), z.size
@@ -1068,6 +1075,13 @@ def flash_face(
         raise FlashError(f"amounts {tuple(z)} are not a feed of {face.components}")
     keys = tuple(range(feed.size)) if keys is None else tuple(keys)
     _check_heads(face)
+    if form != "TP" and _active_adsorbed(face, feed):
+        raise FlashRefusedError(
+            Coded(
+                "construct_unavailable",
+                {"construct": f"flash_face:{form}:adsorbed", "foundation": "design-lane"},
+            )
+        )
     records: list[str] = []
     if form == "TV" or form == "PBETA" or form == "TBETA":
         return _spec_flash(

@@ -82,17 +82,23 @@ def test_pure_solid_head() -> None:
 
 
 @pytest.mark.parametrize(
-    "solid", [PhaseModel("SOLID", xm.SL_COMPONENTS), PhaseModel("CLATHRATE", ("S",))]
+    "solid",
+    [
+        PhaseModel("SOLID", xm.SL_COMPONENTS),
+        PhaseModel("SOLID(model=ss)", xm.SL_COMPONENTS),
+        PhaseModel("CLATHRATE", ("S",)),
+    ],
 )
 def test_other_models_refused(solid: PhaseModel) -> None:
-    """A `SOLID` model of several components (`SOLID.<model>`: an isotherm, a solid solution) or
-    any other family is refused until built: F5-W2d2 (Q8.A7)."""
+    """A `SOLID` model of several components with no confined component (a solid solution; an
+    adsorbed model is `test_adsorbed.py`'s) or any other family is refused, owner the design
+    lane (F5-W2d2)."""
     method = _described(PhaseModel("LIQUID", xm.SL_COMPONENTS), solid)
     with pytest.raises(FlashRefusedError) as refused:
         candidates_of(method)  # type: ignore[arg-type]
     assert refused.value.coded == Coded(
         "construct_unavailable",
-        {"construct": f"phase_model:{solid.phase}", "foundation": "F5-W2d2"},
+        {"construct": f"phase_model:{solid.phase}", "foundation": "design-lane"},
     )
 
 
