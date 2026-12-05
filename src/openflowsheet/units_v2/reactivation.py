@@ -7,7 +7,11 @@ from a root, at that root (`labelled_at`). At an opening, every labelled target 
 flows at the opening's state (D7's exact test: not every carried amount `+0.0`) is re-seeded by
 the declared kind of its unit's outlet port, before any state point is evaluated there (the
 caller runs `reactivate` on the start vector before the contract opens it; DECISION
-F6-W4b3b-1). A labelled target that does not flow keeps its label.
+F6-W4b3b-1). A labelled target that does not flow keeps its label. Inside the contract every
+opening re-seeds each **released** target instead (`V2Problem.reopen`, F6-W4b3b ruling R1: a
+labelled target that no `present` form labels there), at the contract's openings: no point is
+opened, each seed is unmarked as it is written, and a seed that is not finite or lies below its
+variable's lower bound refuses.
 
 **The kinds** (D8; a unit states them as its manifest's `reactivation` and `t_seed`, the model's
 attributes of those names):
@@ -36,7 +40,7 @@ outlet left unseeded refuses the opening `reactivation_seed_unavailable(<connect
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final, Protocol
 
@@ -86,6 +90,8 @@ class _Problem(Protocol):
     def units(self) -> Sequence[UnitToCompile]: ...
     @property
     def layouts(self) -> Mapping[str, ConnectionLayout]: ...
+    @property
+    def lower_bounds(self) -> Mapping[str, float]: ...
     def zero_flow_form(self, instance: str, x: npt.NDArray[np.float64]) -> str: ...
     def phase_routing(self, instance: str, x: npt.NDArray[np.float64]) -> Any: ...
 
@@ -133,10 +139,13 @@ def _mass(layout: ConnectionLayout, amounts: Sequence[float]) -> float:
 class _Opening:
     """One opening's state by variable id, the problem, and the points of each unit."""
 
-    def __init__(self, problem: _Problem, x: npt.NDArray[np.float64]) -> None:
+    def __init__(self, problem: _Problem, x: npt.NDArray[np.float64], *, opens: bool) -> None:
         self.problem = problem
         self.x = np.array(x, dtype=np.float64)
         self.index = {v: i for i, v in enumerate(problem.variable_ids)}
+        #: Whether an `equilibrium` point is opened before it is read (never inside the
+        #: contract: ruling R1, its openings are the contract's).
+        self.opens = opens
 
     def value(self, vid: str) -> float:
         return float(self.x[self.index[vid]])
@@ -151,7 +160,7 @@ class _Opening:
         self, instance: str, local: str, overrides: Mapping[str, float] | None = None
     ) -> Mapping[str, float]:
         """`instance`'s point `local` at the opening's state with `overrides`, opened first when
-        it is `equilibrium`; output symbol -> value."""
+        it is `equilibrium` and the opening `opens`; output symbol -> value."""
         pid = v2_point(instance, local)
         bound = self.problem.compiled.points[pid]
         over = overrides or {}
@@ -159,7 +168,7 @@ class _Opening:
             over[v] if v in over else self.value(v) for v in (*bound.amounts, *bound.spec_inputs)
         )
         model = self.problem.model
-        if bound.discovered:
+        if bound.discovered and self.opens:
             model.open(pid, inputs)
         found = model.evaluate(pid, inputs)
         return dict(zip(tuple(bound.symbols), found.values, strict=True))
@@ -223,6 +232,15 @@ def _seed(
     raise ValueError(f"{instance}: reactivation kind {kind!r} is not one of D8's")
 
 
+def _admissible(problem: _Problem, vid: str, value: ReseedValue) -> bool:
+    """Ruling R1: every value a seed writes is finite and not below its variable's bound."""
+    bounds = problem.lower_bounds
+    return all(
+        math.isfinite(seed) and seed >= bounds.get(written, -math.inf)
+        for written, seed in ((vid, value.h), *value.owned.items())
+    )
+
+
 def _unit_index(problem: _Problem, unit: UnitToCompile) -> int:
     for k, found in enumerate(problem.units):
         if found is unit:
@@ -236,11 +254,17 @@ def reactivate(
     labelled: frozenset[str],
     *,
     seeded: list[Seeded] | None = None,
+    released: frozenset[str] | None = None,
+    unmark: Callable[[str], None] | None = None,
 ) -> tuple[npt.NDArray[np.float64], frozenset[str]]:
     """D8 at the opening `x` (module docstring): the re-seeded state and the labelled set that
-    remains (the targets that do not flow). `seeded`, when given, receives each seed in order.
-    Raises `ReactivationRefusedError`."""
-    opening = _Opening(problem, x)
+    remains (the targets not seeded). `seeded`, when given, receives each seed in order.
+    Inside the contract (`released` given; F6-W4b3b ruling R1) the targets seeded are the
+    labelled ones in `released`, whatever their amounts, every point is read at the contract's
+    openings (never opened), `unmark` is told each target as it is seeded (before a later seed
+    evaluates a point). Raises
+    `ReactivationRefusedError`."""
+    opening = _Opening(problem, x, opens=released is None)
     owner: dict[str, tuple[UnitToCompile, str, ConnectionLayout]] = {}
     for unit in problem.units:
         for connection in unit.outlets:
@@ -249,8 +273,13 @@ def reactivate(
                 vid = _field(layout, field)
                 if vid is not None and vid in labelled:
                     owner[vid] = (unit, _port_of(unit, connection), layout)
-    pending = {vid for vid, (_, _, layout) in owner.items() if opening.flows(layout)}
+    pending = {
+        vid
+        for vid, (_, _, layout) in owner.items()
+        if (opening.flows(layout) if released is None else vid in released)
+    }
     refusals: list[Coded] = []
+    done: set[str] = set()
     progressed = True
     while pending and progressed:
         progressed = False
@@ -270,14 +299,19 @@ def reactivate(
                     refusals.append(Coded(CODE, {"connection": layout.connection}))
                     continue
                 kind, value = found
+                if released is not None and not _admissible(problem, vid, value):
+                    refusals.append(Coded(CODE, {"connection": layout.connection}))
+                    continue
                 opening.write(vid, value.h)
                 for owned, seed in value.owned.items():
                     opening.write(owned, seed)
+                done.add(vid)
+                if unmark is not None:
+                    unmark(vid)
                 if seeded is not None:
                     seeded.append(Seeded(layout.connection, vid, kind, value.h))
                 progressed = True
     refusals.extend(Coded(CODE, {"connection": owner[v][2].connection}) for v in sorted(pending))
     if refusals:
         raise ReactivationRefusedError(sorted(refusals, key=lambda c: str(c.params)))
-    remaining = frozenset(v for v in labelled if v not in owner or not opening.flows(owner[v][2]))
-    return opening.x, remaining
+    return opening.x, frozenset(labelled - done)

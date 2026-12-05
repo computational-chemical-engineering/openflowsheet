@@ -489,6 +489,35 @@ class V2Problem:
         self.mark_labelled(remaining)
         return found
 
+    def reopen(
+        self, x: npt.NDArray[np.float64], present: frozenset[str]
+    ) -> npt.NDArray[np.float64]:
+        """D8 inside the contract (F6-W4b3b ruling R1, `CompiledProblem.reopen`): every labelled
+        target that no form in `present` labels is re-seeded at the contract's openings, each
+        unmarked as it is seeded; `x` itself when none is released. Raises `V2RunRefusedError`
+        (`reactivation_seed_unavailable`), which the contract does not catch."""
+        held = {
+            row_label.target
+            for (name, form), found in self.compiled.labels.items()
+            if f"{name}:{form}" in present
+            for row_label in found
+        }
+        released = self.labelled - held
+        if not released:
+            return x
+        try:
+            found_x, remaining = reactivation.reactivate(
+                self,
+                x,
+                self.labelled,
+                released=frozenset(released),
+                unmark=lambda vid: self.mark_labelled(self.labelled - {vid}),
+            )
+        except reactivation.ReactivationRefusedError as error:
+            raise V2RunRefusedError(error.refusals) from error
+        self.mark_labelled(remaining)
+        return found_x
+
     def point_inputs(self, point_id: str, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         self._x = np.array(x, dtype=np.float64)
         bound = self.compiled.points[point_id]
