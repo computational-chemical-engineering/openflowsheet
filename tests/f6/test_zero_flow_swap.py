@@ -128,6 +128,6 @@ def test_c2_a_closure_difference_opens_the_adjacent_signature_both_ways() -> Non
             for attempt in result.attempts
         )
         assert seen == order
-        assert result.attempts[0].cause.startswith("zero_flow_form(M1:inlet_dormant, ")
+        assert result.attempts[0].cause.startswith("kernel_disagrees(M1:inlet_dormant, ")
         x = dict(zip(problem.variable_ids, result.x, strict=True))
         assert _bits(x[s["h"]]) == _bits(2.9e6)

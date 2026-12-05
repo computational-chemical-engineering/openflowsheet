@@ -744,7 +744,8 @@ Brief `docs/briefs/LINE07-F6-W4b1.md` (on main). Build lane, one engineer.
   are W5b's); an unselected one compiles without label rows, as before.
 - **DECISION F6-W4b1-5 (default (iv), flagged: the closure).** `_Run.converged` first recomputes `zero_flow_form` at
   x*: every differing form is flipped and the solve restarts (`closure_projection`, cause
-  `zero_flow_form(<instance:form>, <value>)`) through `decide`, as a `phase_set` closure does; then the existing
+  `kernel_disagrees(<instance:form>, <value>)`, the dormancy test read as this coordinate's kernel: a
+  catalogued cause, where `zero_flow_form(...)` would be a new code) through `decide`, as a `phase_set` closure does; then the existing
   phase closure; then, at an admissible state, each tested swapped row against its kind's tolerance (the policy's);
   the first outside closes the solve `SPECIFICATION_CONFLICT`, `zero_flow_conflict(<row>)`, observation
   `swapped_row:<row>`, no restart (v1's `_swapped_row_test`). The problem protocol gains `open_forms(present)`
