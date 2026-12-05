@@ -280,6 +280,28 @@ The element balance of reaction cracking was not checked, because component NBP_
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#reaction_element_unchecked
 ```
 
+<a id="root_switch"></a>
+
+## `root_switch`: A phase changed to its other density root during a flash
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** At &lt;point&gt; the phase &lt;slot&gt; moved to its other density root, the one of lower Gibbs energy.
+- **Why:** A method with one fluid model describes vapour and liquid by the roots of one equation of state. A phase keeps the root it opened on while the flash iterates; when the flash closes and another root of the same phase has lower Gibbs energy, the phase moves to that root and the flash is repeated from there. The record says this happened; the result is the equilibrium on the new root.
+- **Do:** Nothing is needed; the reported state is the equilibrium. A repeated move at the same point means the state lies close to where both roots have equal Gibbs energy.
+- **Parameters:** `point` (text), `slot` (text)
+
+Example:
+
+```text
+At drum#outlet the phase FLUID.2 moved to its other density root, the one of lower Gibbs energy.
+  Why:     A method with one fluid model describes vapour and liquid by the roots of one equation of state. A phase keeps the root it opened on while the flash iterates; when the flash closes and another root of the same phase has lower Gibbs energy, the phase moves to that root and the flash is repeated from there. The record says this happened; the result is the equilibrium on the new root.
+  Do:      Nothing is needed; the reported state is the equilibrium. A repeated move at the same point means the state lies close to where both roots have equal Gibbs energy.
+  Kind:    Notice: not a failure.
+  Code:    root_switch (openflowsheet explain root_switch)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#root_switch
+```
+
 <a id="species_basis_not_monotone"></a>
 
 ## `species_basis_not_monotone`: A conserved basis is not monotone
