@@ -16,7 +16,8 @@ feed's support within the model's, the equality rows pair each such (p, i) with 
 holding i, and the substitution's Rachford-Rice reads 1/φ_{p,i} = 0 outside the support. With
 every support full this is the unconfined arithmetic, operation for operation. The opening takes
 only models that hold the whole feed; the stability test's reference is the first unconfined slot
-and a one-component confined model takes the scalar test (`stability.tangent_plane`).
+and a one-component confined model takes the scalar test (`stability.tangent_plane`). The
+implicit rows (`implicit_rows`) take the same layout (F5-W2c2).
 
 **Equilibrium at a fixed set** (`solve_set`). Unknowns u = ln n_{p,i} for every slot p and every
 component i of the support, plus T for PH and PS. Rows: ln f_{p,i} − ln f_{1,i} (p ≥ 2), the
@@ -630,20 +631,15 @@ def implicit_rows(
     z_i, and for PH, PS Σ_p n_p y_p − Y (y = h or s), whose zero is the scaled rows' zero; the
     unknowns are ln n_{p,i} over the support, then T for PH, PS. `target` is Y (native) and
     `d_target` its partials (∂Y/∂z, ∂Y/∂value) (the caller's spec kind and convention shift).
-    Then du/dθ = −J_u⁻¹ J_θ, dn_{p,i} = n_{p,i} du_{p,i}. A confined slot (Q4.R8) is refused
-    until these rows are built over its support (F5-W2b), and so are TV, PBETA, TBETA (F5-W2c)."""
+    Then du/dθ = −J_u⁻¹ J_θ, dn_{p,i} = n_{p,i} du_{p,i}. Over per-slot supports (Q4.R8) the
+    unknowns are ln n_{p,i} for the components slot p holds and each equality row pairs (p, i)
+    with the first slot holding i (`_newton`'s layout, F5-W2a5-2); with every support full this
+    is the old arithmetic operation for operation. TV, PBETA, TBETA are refused (F5-W2c)."""
     if form not in ("TP", "PH", "PS"):
         raise FlashRefusedError(
             Coded(
                 "construct_unavailable",
                 {"construct": f"implicit_rows:{form}", "foundation": "F5-W2c"},
-            )
-        )
-    if any(not bool(_carries(face, s.model).all()) for s in slots):
-        raise FlashRefusedError(
-            Coded(
-                "construct_unavailable",
-                {"construct": "implicit_rows:confined", "foundation": "F5-W2b"},
             )
         )
     on = z > 0.0
@@ -652,7 +648,17 @@ def implicit_rows(
     free_t = form != "TP"
     width = count + 2
     name = "h" if form == "PH" else "s"
-    size = pi * cs + (1 if free_t else 0)
+    # carry[p, j]: slot p holds the j-th feed component; the unknowns are those (p, j)
+    carry = np.array([_carries(face, s.model)[on] for s in slots])
+    flat = carry.reshape(-1)
+    size_u = int(flat.sum())
+    column = np.full(pi * cs, -1)
+    column[flat] = np.arange(size_u)
+    columns = [column[p * cs : (p + 1) * cs][carry[p]] for p in range(pi)]
+    position = np.cumsum(carry, axis=1) - 1  # j's place among slot p's held components
+    first = np.argmax(carry, axis=0)  # the first slot holding j
+    held = [np.flatnonzero(carry[p]) for p in range(pi)]
+    size = size_u + (1 if free_t else 0)
     j_u = np.zeros((size, size))
     j_theta = np.zeros((size, width))
     amounts = [np.asarray(s.n, dtype=float) for s in slots]
@@ -664,25 +670,31 @@ def implicit_rows(
         fields.append((values.ln_phi.take(np.array([s.root])), getattr(values, name).take(
             np.array([s.root]))))  # fmt: skip
     local = []
-    for (ln_phi, _), n in zip(fields, amounts, strict=True):
+    for p, ((ln_phi, _), n) in enumerate(zip(fields, amounts, strict=True)):
         x = n[on] / n[on].sum()
         dn = ln_phi.d_n[0, 0][np.ix_(index, index)]
-        local.append(np.eye(cs) - x[None, :] + dn * n[on][None, :])
+        block = np.eye(cs) - x[None, :] + dn * n[on][None, :]
+        local.append(block[np.ix_(carry[p], carry[p])])
     row = 0
-    first = fields[0][0]
     for p in range(1, pi):
         ln_phi = fields[p][0]
-        j_u[row : row + cs, p * cs : (p + 1) * cs] = local[p]
-        j_u[row : row + cs, 0:cs] -= local[0]
-        d_t = ln_phi.d_t[0, 0][on] - first.d_t[0, 0][on]
-        if free_t:
-            j_u[row : row + cs, -1] = d_t
-        else:
-            j_theta[row : row + cs, count] = d_t
-        j_theta[row : row + cs, count + 1] = ln_phi.d_p[0, 0][on] - first.d_p[0, 0][on]
-        row += cs
+        for j in held[p]:
+            r = int(first[j])
+            if r == p:
+                continue
+            a, b = int(position[p, j]), int(position[r, j])
+            other = fields[r][0]
+            j_u[row, columns[p]] = local[p][a]
+            j_u[row, columns[r]] -= local[r][b]
+            d_t = ln_phi.d_t[0, 0][on][j] - other.d_t[0, 0][on][j]
+            if free_t:
+                j_u[row, -1] = d_t
+            else:
+                j_theta[row, count] = d_t
+            j_theta[row, count + 1] = ln_phi.d_p[0, 0][on][j] - other.d_p[0, 0][on][j]
+            row += 1
     for p, n in enumerate(amounts):
-        j_u[row : row + cs, p * cs : (p + 1) * cs] = np.diag(n[on])
+        j_u[row + held[p], columns[p]] = n[on][held[p]]
     j_theta[row : row + cs, index] = -np.eye(cs)
     row += cs
     residual = 0.0
@@ -693,7 +705,7 @@ def implicit_rows(
         for p, ((_, y), n) in enumerate(zip(fields, amounts, strict=True)):
             big = float(n[on].sum())
             value = float(y.value[0, 0])
-            j_u[row, p * cs : (p + 1) * cs] = (value + big * y.d_n[0, 0][on]) * n[on]
+            j_u[row, columns[p]] = ((value + big * y.d_n[0, 0][on]) * n[on])[carry[p]]
             j_u[row, -1] += big * float(y.d_t[0, 0])
             j_theta[row, count + 1] += big * float(y.d_p[0, 0])
             total += big * value
@@ -708,7 +720,7 @@ def implicit_rows(
         d_temperature[count] = 1.0
     rows = np.zeros((pi, count, width))
     for p, n in enumerate(amounts):
-        rows[p, index, :] = n[on][:, None] * du[p * cs : (p + 1) * cs]
+        rows[p, index[held[p]], :] = n[on][held[p]][:, None] * du[columns[p]]
     return FaceRows(d_temperature, rows, residual)
 
 

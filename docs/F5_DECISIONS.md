@@ -859,3 +859,29 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   C3: `git diff ca2408bd -- src/openflowsheet/phase/` empty; `tests/f5/test_phase_check_c1.py` unchanged and passing;
   `test_t08_w2_surface_digest` passes unchanged (no served digest moves). `compiler_sha256` moves as expected
   (`material/model.py` is in `COMPILER_MODULES`): 8a7dffd7…a7c4 → 6b099b1f…0a7. Next work order: F5-W2c2.
+
+## F5-W2c2 (LINE07-F5-W2c2): `implicit_rows` for confined slots and for TV, PBETA, TBETA; refusal owners (2026-12-05)
+
+- **F5-W2c2-1 (DECISION, the rows over per-slot supports).** `multiphase.implicit_rows` takes `_newton`'s layout
+  (F5-W2a5-2): the unknowns of slot p are ln n_{p,i} over the feed's support within the model's; each equality row
+  pairs (p, i) with the first slot holding i; the balance row of i has a column for each slot holding i; the spec row
+  restricts each slot's columns to its support; `FaceRows.amounts` is +0.0 outside a slot's support. With every
+  support full the assembly is the old one entry for entry (row order, values, accumulation order), so J_u and J_θ and
+  the solve are the old ones. The refusal `implicit_rows:confined` (foundation F5-W2b) is gone. Reversible by
+  reverting the commit.
+  **Does `MaterialModel` reach it?** No, not today: `_carries` reads the face's `supports`, and no face in `src/`
+  declares one (`grep supports src/openflowsheet` finds only `multiphase._carries`; `methods/description.py`'s
+  `PhaseModel.support` is not wired to a face). Only the test-only `x08_methods.ConfinedWaterMethod` declares a
+  confined model, and it is reached through `flash_face` alone. A composed method declaring a confined model (X21's
+  free water) would reach the rows through both callers (`phase/flash.py`, `material/model.py`) unchanged.
+  Evidence (C1, `tests/f5/test_implicit_rows_w2c2.py::test_confined_rows_against_central_differences`): Q4.A10's
+  {FLUID, FLUID(water)} at T_d − 0.01 K, 1e5 Pa, z = (0.1, 0.9); the rows against Richardson central differences of
+  `flash_face` in z_w, z_N2, T and P (step 1e-6 relative): max relative error 3.06e-10, no vanishing entry; the water
+  slot's N2 row is +0.0 bitwise.
+  C3: `repr(FaceFlash)` of the five fixtures (forward, then reversed) sha256 dc6291a9…1e2962, 35 894 bytes, `cmp`
+  identical to 7e5b4f8c. `FaceRows` bytes (`temperature`, `amounts`, `residual`, 672 bytes, sha256 0ca1d674…82f8)
+  `cmp` identical to 7e5b4f8c at six states: `test_flash_c1.py:206`'s three C = 1 water states reach only the legacy
+  `solve_fixed_set`, never `implicit_rows`, so their three regions on the native PR water face (`cubic.pr-v1` over
+  `x08_lock(("W",))`): superheated PH at 623.15 K, 3 MPa; wet PH and wet PS at 75 kPa (π = C + 1 at C = 1);
+  subcooled PH at 300 K, 1e5 Pa; plus TP at MG-LL and PH at MG-VLLE third (π = C + 1 at C = 2). Dump script:
+  `c3_dump.py` (kept in the work order's scratchpad; recorded in the report).
