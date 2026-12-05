@@ -1500,3 +1500,21 @@ Default: wait, no push. Merge card after CI green.
 - Stop rules: an evaluator-protocol change for the isotherm, or no v2 unit carrying a `solid` substream for the
   kinetic heater, are findings with strict xfails, no choice.
 - Brief `docs/briefs/LINE07-F5-W2d2.md`; `opus-engineer` on wp/X08 at 28e02927.
+
+## 2026-12-05 F5-W2d2 judged PASS (orchestrator)
+
+- wp/X08 3a3af463 (4488bef1 premise, bc8c63e8 adsorbed slot `SOLID(model=<id>)` at TP + Langmuir face, e1f79206
+  dormant, 0062dd92 role conflict, 3bec89b2 kinetic-heater xfail, 090974f3 implicit_rows, 84431fcd refusals, gates).
+  C1: Q8.A7 1e5 Pa q 2.5000000000000013 (5.3e-16 rel), 1e4 Pa q 0.4545454545454542 (6.1e-16 rel), adsorbed amounts
+  same. C2: dormant sorbent, VAPOR only, gas bitwise (10.0, 0.0), no stability record names SOLID. C3:
+  `labels.confined_components(description)` = {sorbent} -> `[solid_role_conflict(sorbent)]`. C4: strict xfail on
+  F5-W2d2-F2 (no v2 heater; `units_v2.compile` refuses several substreams, `state_point_substreams`, F6-WO5). C5:
+  implicit_rows vs central differences worst 3.70e-9. C6: fixtures dc6291a9 and FaceRows 0ca1d674 cmp identical,
+  verify/ diff empty, no F5-W2d2 in src, no served digest moved. C7: 4559 passed, 28 skipped, 1 deselected (opt-in
+  marker from the added tests/test_f2_*), 4 strict xfails, 0 failed (`~/.cache/line07/x08-w2d2.log`); GATE all 0;
+  slice 8/8; F0 PASS.
+- Orchestrator spot-check: test_adsorbed.py + test_pure_solid.py 21 passed, 1 xfailed.
+- Parked for the reviewer: F5-W2d2-3's sorbent fugacity (Gibbs-Duhem Langmuir form, needed by the Gibbs-descent line
+  search; an engineer's scientific-adjacent choice); the confined sorbent lands at 15.999999999999998 of 16, not
+  bitwise (exact would move the Q4.A10 fixtures); F5-W2d2-2 naming in `PhaseModel.phase` (vs a `model` field).
+  Findings F5-W2d2-F1..F3 to the design-lane batch. Agent used 190k against 150k.

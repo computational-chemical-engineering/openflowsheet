@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- One agent running: opus-engineer F5-W2d2 on wp/X08 (2026-12-05).
+- No agent, job or background shell running at this reset (2026-12-05, after F5-W2d2).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -75,12 +75,16 @@ with F8), one per package at its widening end.
    F5-W2c2 PASS (wp/X08 5bdfa971; implicit_rows confined + TV/PBETA/TBETA, refusal owners; battery 3973 passed
    2 xfailed 0 failed, `~/.cache/line07/x08-w2c2.log`). Per-slot output names and F5-W2b-F1 in the parked batch.
    F5-W2d PASS (wp/X08 28e02927; pure-solid chain, Q8.A3; X08.A15 strict xfail on finding F5-W2d-F1, battery 3982 passed 3 xfailed 0 failed, `~/.cache/line07/x08-w2d.log`).
-   **RUNNING: `opus-engineer` on F5-W2d2 (brief `docs/briefs/LINE07-F5-W2d2.md`, 07bb792b; launched 2026-12-05 from wp/X08 28e02927). On its report: judge C1-C7, spot-check, log, milestone reset. If this session died: check `git -C .claude/worktrees/x08 log` for `F5-W2d2:` commits and its F5_DECISIONS entries.** (Was: write the brief (Q8.A7 adsorption: `SOLID.<isotherm>` model with confined sorbent, dormancy (no stability decision), `solid_role_conflict` (revision_v2/validate.py:260-322), kinetic heater; rest of X08.A14; refusal `phase_model:<model>` in phase/labels.py now names F5-W2d2) and launch `opus-engineer` on wp/X08 (head 28e02927). Template: `docs/briefs/LINE07-F5-W2d.md`. W2d ran 192k: brief narrower still. F5-W4 also carries X08.A13's verifier half (Q1.A7 on MG-NP).
+   F5-W2d2 PASS (wp/X08 3a3af463; Q8.A7 adsorbed slot at TP, dormancy, role conflict via `labels.confined_components`;
+   kinetic heater strict xfail F5-W2d2-F2; battery 4559 passed 1 deselected 4 xfailed 0 failed, `~/.cache/line07/x08-w2d2.log`).
+   **NEXT ACTION: write `docs/briefs/LINE07-F5-W4.md`** (ADR 0064 WO4: indicators, certificate, verifier; plus X08.A13's
+   verifier half, Q1.A7 on MG-NP, per DECISION F5-W2c-2) and launch `opus-engineer` on wp/X08 (head 3a3af463).
+   Template: `docs/briefs/LINE07-F5-W2d2.md`. W2d2 ran 190k against 150k: brief narrower still. F5-W4 also carries X08.A13's verifier half (Q1.A7 on MG-NP).
    After W2d2: F5-W4, F6-W4b,
    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out, then the reviewer pass.
    **Parked for the reviewer / design lane:** registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
    card); F4-WO5-5 (difference-record bound 1e-8 set after measuring); Q-F5-W1-1, F5-W1-7; F5-W2a-2, -3; F5-W2a2-6
-   (Q9.A4 record_sha256 reading); F5-W2a4-1 (root switch at an unchanged rendering); F5-W2a5-5 (Q4.A10 boundary vs τ_tm); F5-W2a3 settle-DomainError choice; F5-W2b-F1 (V, β spec names), F5-W2c2-2 (incipient β column), F5-W2c2-F1..F3 (refusals to design-lane), F5-W2d-F1 (Q8.A5: screen vs BOUND_BLOCKED, the bracket), per-slot output names (F5-W2a2-3), F5-W2b-F2 (A12 342 s); R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
+   (Q9.A4 record_sha256 reading); F5-W2a4-1 (root switch at an unchanged rendering); F5-W2a5-5 (Q4.A10 boundary vs τ_tm); F5-W2a3 settle-DomainError choice; F5-W2b-F1 (V, β spec names), F5-W2c2-2 (incipient β column), F5-W2c2-F1..F3 (refusals to design-lane), F5-W2d-F1 (Q8.A5: screen vs BOUND_BLOCKED, the bracket), F5-W2d2-F1..F3 and the W2d2 reviewer items (LINE07_DECISIONS 12-05), per-slot output names (F5-W2a2-3), F5-W2b-F2 (A12 342 s); R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
    (narrowed by F5-W2a-6 to how the public route names water). W2 agents ran 146-265k tokens against 150k caps.
    Worktree `codex-review` kept (its two review files are not on main; asked the user). R10 1.0 contract draft on
    main 1d9f0484 waits for the user's review (Q1-Q8).
