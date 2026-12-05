@@ -32,9 +32,10 @@ from openflowsheet.application.v2_compiled_run import (  # noqa: E402
     _start,
     _topology,
 )
-from openflowsheet.material.model import LABEL_INPUTS  # noqa: E402
+from openflowsheet.material.model import LABEL_INPUTS, MaterialModel  # noqa: E402
 from openflowsheet.material.scales import energy_scales  # noqa: E402
 from openflowsheet.numerics.newton import Trace  # noqa: E402
+from openflowsheet.phase import contract  # noqa: E402
 from openflowsheet.phase.contract import ContractResult, solve  # noqa: E402
 from openflowsheet.records.lock import data_lock_sha256  # noqa: E402
 from openflowsheet.revision_v2 import parse  # noqa: E402
@@ -111,37 +112,150 @@ def _warm(problem: V2Problem, x_root: np.ndarray) -> np.ndarray:
     return x0
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="F6-W4b3b-Q1: S2 does not flow at the warm opening (its amounts are the root's 0); it "
-    "flows only at a restart opening inside the contract, which has no re-seed hook",
-)
-def test_c2_feed_reseeded_bitwise_its_causal_evaluation_counter_0_same_root(
-    root: tuple[V2Problem, np.ndarray], cold: tuple[V2Problem, ContractResult]
-) -> None:
-    _, x_root = root
-    assert _at(root[0], x_root, H1) == 0.0 and _at(root[0], x_root, H2) == 0.0  # the labels
+def _turbine_seed(x: np.ndarray) -> float:
+    """`Turbine.reseed`'s outlet value at `x` on a fresh problem, its points opened there."""
+    fresh = _problem(1.0)
+    (unit,) = (u for u in fresh.units if u.binding.instance == "turbine")
+    layout = fresh.layouts["S2"]
+    found = reactivation._seed(reactivation._Opening(fresh, x, opens=True), unit, "outlet", layout)
+    assert found is not None and found[0] == "unit_code"
+    return found[1].h
+
+
+def _warm_opening(
+    root: tuple[V2Problem, np.ndarray],
+) -> tuple[V2Problem, np.ndarray, list[reactivation.Seeded]]:
     problem = _problem(1.0)
-    labelled = reactivation.labelled_at(problem, x_root)
+    labelled = reactivation.labelled_at(problem, root[1])
     assert labelled == {H1, H2}
     seeded: list[reactivation.Seeded] = []
     LABEL_INPUTS.count = 0
-    x0 = problem.reactivate(_warm(problem, x_root), labelled, seeded)
+    x0 = problem.reactivate(_warm(problem, root[1]), labelled, seeded)
     assert LABEL_INPUTS.count == 0
-    print([(s.connection, s.kind, s.value) for s in seeded])
+    return problem, x0, seeded
+
+
+def test_c2_warm_opening_seeds_s1_causally_and_s2_by_the_turbine_counter_0(
+    root: tuple[V2Problem, np.ndarray],
+) -> None:
+    """G1, G3 (F6-W4b3c): the warm opening seeds S1 (`feed_spec`) and S2 (`unit_code`: the
+    turbine's `isen` point reads its own `isen_s`, DECISION F6-W4b3c-2); no label read."""
+    x_root = root[1]
+    assert _at(root[0], x_root, H1) == 0.0 and _at(root[0], x_root, H2) == 0.0  # the labels
+    problem, x0, seeded = _warm_opening(root)
     assert [(s.connection, s.kind) for s in seeded] == [("S1", "feed_spec"), ("S2", "unit_code")]
-    causal = _at(cold[0], _start(_problem(1.0)), H1)  # the start's causal evaluation at n = 1
+    assert problem.labelled == frozenset()
+    causal = _at(problem, _start(_problem(1.0)), H1)  # the start's causal evaluation at n = 1
     assert _at(problem, x0, H1) == causal  # bitwise
+    x1 = _warm(problem, x_root)
+    x1[problem.variable_ids.index(H1)] = causal
+    assert _at(problem, x0, H2) == _turbine_seed(x1)  # bitwise
+    print(f"C2 h_S1 {causal!r}; h_S2 {_at(problem, x0, H2)!r}")
+    hooked: list[bool] = []
+    reopen = problem.reopen
+
+    def spy(x: np.ndarray, present: frozenset[str]) -> np.ndarray:
+        found = reopen(x, present)
+        hooked.append(found is x)
+        return found
+
+    problem.reopen = spy  # type: ignore[method-assign]
+    result, count = _solve(problem, x0)
+    assert count == 0
+    assert hooked and all(hooked)  # nothing is released inside the contract
+    print(f"C2 warm: {result.outcome} {result.message}; attempts {len(result.attempts)}")
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="F6-W4b3c-F1: the causal h of liquid water at 300 K is -2.435e6 J/kg on both stores "
+    "(FB-04's and probe_units.material()): ELEMENTAL-ref-v1 here does not carry the formation "
+    "enthalpy Q1.A9's 1.3e7 J/kg floor cites (specifier)",
+)
+def test_c2_feed_seed_clears_the_floor(root: tuple[V2Problem, np.ndarray]) -> None:
+    problem, x0, _ = _warm_opening(root)
     assert abs(_at(problem, x0, H1) - 0.0) > FLOOR
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="F6-W4b3c-Q1: the warm opening's Jacobian is singular (S2~h's only entry is "
+    "-mdot_S2 = -0.0, the root's amount): LINEAR_SOLVE_FAILED at iteration 0 (design lane)",
+)
+def test_c3_warm_root_same_as_cold(
+    root: tuple[V2Problem, np.ndarray], cold: tuple[V2Problem, ContractResult]
+) -> None:
+    problem, x0, _ = _warm_opening(root)
     result, count = _solve(problem, x0)
     assert result.outcome == "CONVERGED", result.render()
     assert count == 0
     cold_x = np.array(cold[1].x, dtype=np.float64)
     warm_x = np.array(result.x, dtype=np.float64)
     worst = float(np.max(np.abs(warm_x - cold_x) / np.maximum(1.0, np.abs(cold_x))))
-    print(f"C2 h_S1 {causal!r}; attempts {len(result.attempts)}; max rel diff to cold {worst:.3e}")
     assert result.attempts[-1].signature == cold[1].attempts[-1].signature
     assert worst <= 1e-9
+
+
+def test_g6_without_the_isen_s_release_the_counter_names_turbine_isen(
+    root: tuple[V2Problem, np.ndarray], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """G6 (mutation): DECISION F6-W4b3c-2 disabled, the contract opens `turbine#isen` at the
+    stale `isen_s` (counted) and its hook then refuses S2 (the frozen two-phase set)."""
+    monkeypatch.setattr(reactivation, "_reader_flows", lambda *args: False)
+    named: list[str] = []
+    count_label = MaterialModel._count_label_input
+
+    def spy(self: MaterialModel, point_id: str) -> None:
+        before = LABEL_INPUTS.count
+        count_label(self, point_id)
+        if LABEL_INPUTS.count != before:
+            named.append(point_id)
+
+    monkeypatch.setattr(MaterialModel, "_count_label_input", spy)
+    problem = _problem(1.0)
+    x0 = problem.reactivate(_warm(problem, root[1]), reactivation.labelled_at(problem, root[1]))
+    assert problem.labelled == {H2}
+    LABEL_INPUTS.count = 0
+    with pytest.raises(V2RunRefusedError) as error:
+        solve(problem, x0, POLICY, trace=Trace())
+    print(f"G6: count {LABEL_INPUTS.count}, points {named}")
+    assert LABEL_INPUTS.count >= 1 and set(named) == {"turbine#isen"}
+    assert [(c.code, dict(c.params)) for c in error.value.refusals] == [
+        ("reactivation_seed_unavailable", {"connection": "S2"})
+    ]
+
+
+def test_r1_the_hook_reseeds_a_released_target_without_opening_a_point(
+    cold: tuple[V2Problem, ContractResult], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R1 (W2): released = labelled and held by no present form; no `model.open`; unmarked."""
+    problem, result = cold
+    x = np.array(result.x, dtype=np.float64)
+    problem.mark_labelled(frozenset({H2}))
+    assert problem.reopen(x, frozenset({"turbine:machine_dormant"})) is x  # held: not released
+    monkeypatch.setattr(problem.model, "open", lambda *args: pytest.fail("opened"))
+    found = problem.reopen(x, frozenset())
+    assert found is not x and problem.labelled == frozenset()
+    assert _at(problem, found, H2) == _at(problem, x, H2)  # converged: the seed is the solution
+    assert problem.reopen(x, frozenset()) is x  # nothing labelled
+
+
+def test_r2_a_flipped_form_evaluates_no_point(
+    cold: tuple[V2Problem, ContractResult], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    problem = _problem(1.0)
+    run = contract._Run(problem, POLICY)
+    x = _start(problem)
+    run.frozen, x = contract._open(run, x)
+    trial = x.copy()
+    trial[problem.variable_ids.index(N)] = 0.0  # the feed and the turbine go dormant
+    monkeypatch.setattr(problem.model, "evaluate", lambda *args: pytest.fail("evaluated"))
+    reported, refused = run.screen(trial)
+    assert refused is None
+    assert [s.value for s in reported if s.coordinate == "zero_flow_form"] == ["present"] * 2
+    assert [s for s in reported if s.coordinate == "phase_set"] == [
+        s for s in run.frozen if s.coordinate == "phase_set"
+    ]
 
 
 def test_c2_mutation_keeping_the_label_counts_and_is_refused_out_of_domain(
@@ -149,7 +263,8 @@ def test_c2_mutation_keeping_the_label_counts_and_is_refused_out_of_domain(
 ) -> None:
     problem = _problem(1.0)
     labelled = reactivation.labelled_at(problem, root[1])
-    problem.mark_labelled(labelled)  # the label kept: no re-seed
+    problem.mark_labelled(labelled)  # the label kept: no re-seed, at the start or in the contract
+    problem.reopen = lambda x, present: x  # type: ignore[method-assign]
     x0 = _warm(problem, root[1])
     assert _at(problem, x0, H1) == 0.0
     result, count = _solve(problem, x0)
@@ -160,8 +275,22 @@ def test_c2_mutation_keeping_the_label_counts_and_is_refused_out_of_domain(
 
 @pytest.mark.xfail(
     strict=True,
-    reason="F6-W4b3b-Q1: S2 does not flow at the warm opening (its amounts are the root's 0); it "
-    "flows only at a restart opening inside the contract, which has no re-seed hook",
+    reason="F6-W4b3c (ruling open item 4): after R2 the label-kept mutation still closes "
+    "LINEAR_SOLVE_FAILED (singular warm Jacobian, F6-W4b3c-Q1), not a domain refusal (specifier)",
+)
+def test_c2_mutation_keeping_the_label_is_refused_out_of_domain(
+    root: tuple[V2Problem, np.ndarray],
+) -> None:
+    problem = _problem(1.0)
+    problem.mark_labelled(reactivation.labelled_at(problem, root[1]))
+    problem.reopen = lambda x, present: x  # type: ignore[method-assign]
+    result, _ = _solve(problem, _warm(problem, root[1]))
+    assert "out_of_domain" in result.message
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="F6-W4b3d: C4's restart refusal (Q1.R6 (2), finding F6-W4b3b-F2) is the next order's",
 )
 def test_c4_an_outlet_no_kind_seeds_refuses_the_opening(
     root: tuple[V2Problem, np.ndarray], monkeypatch: pytest.MonkeyPatch
@@ -184,3 +313,31 @@ def test_a_cold_start_seeds_nothing_and_keeps_the_start_bitwise() -> None:
     assert seeded == []
     assert found.tobytes() == start.tobytes()
     assert problem.labelled == {H1, H2}
+
+
+def test_p1_every_std_point_reading_an_h_takes_that_ports_amounts() -> None:
+    """Ruling premise P1 over every `std.*` unit (F6-W4b3c, W2): a point whose inputs include a
+    port's `h` takes that port's amounts; a point's own-variable input is either tied to a
+    parameter by its `tie_<name>` row (a specification value, never a label) or written with
+    the unit's `unit_code` outlet seed (`reactivation.riders`, ruling open item 1's default)."""
+    from openflowsheet.std import feed, machines, sink
+
+    riders: dict[str, set[str]] = {}
+    units = {"feed": feed.MANIFEST, "turbine": machines.TURBINE_MANIFEST, "sink": sink.MANIFEST}
+    for unit, manifest in units.items():
+        parameters = {p["name"] for p in manifest.get("parameters", ())}
+        rows = {r["id"]: r["statement"] for r in manifest["rows"]}
+        kinds = {e["kind"] for e in (manifest.get("reactivation") or {}).values()}
+        for point in manifest.get("state_points", ()):
+            port = point["amounts"]["port"]
+            inputs = point.get("inputs") or [{"port": port}] * len(point["spec"])
+            for (field, _), source in zip(point["spec"], inputs, strict=True):
+                if field == "h":
+                    assert source == {"port": port}, (unit, point["id"])
+                if "variable" in source:
+                    name = source["variable"]
+                    tied = any(p in rows.get(f"tie_{name}", "") for p in parameters)
+                    if not tied:
+                        assert "unit_code" in kinds, (unit, point["id"], name)
+                        riders.setdefault(unit, set()).add(name)
+    assert riders == {"turbine": {"isen_s"}}
