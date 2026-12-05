@@ -21,6 +21,7 @@ evaluated on the problem's `MaterialModel` at the point `in`. The bounds and adm
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Final
 
@@ -42,7 +43,9 @@ from openflowsheet.std import (
 from openflowsheet.units_v2.points import handle
 from openflowsheet.units_v2.types import (
     ContributionV2,
+    OpeningView,
     OwnedVariable,
+    ReseedValue,
     UnitBinding,
     UnitDeclaration,
     WiringV2,
@@ -149,6 +152,9 @@ TURBINE_DESCRIPTOR: Final = descriptor(
 
 
 class Turbine:
+    #: The manifest's D8 members (`units_v2.reactivation` reads them).
+    reactivation: Final = TURBINE_MANIFEST["reactivation"]
+    t_seed: Final = TURBINE_MANIFEST["t_seed"]
     model_id = TURBINE_ID
     version = VERSION
     descriptor_sha256 = descriptor_sha256(TURBINE_DESCRIPTOR)
@@ -225,6 +231,22 @@ class Turbine:
                 ),
             ),
         )
+
+    def reseed(self, decl: UnitDeclaration, port: str, opening: OpeningView) -> ReseedValue:
+        """D8 `unit_code` (sheet §4.8): ĥ_O = ĥ_I + W/ṁ_I with W from `MCH-work` at the
+        opening's points, `isen_s` from `tie_isen_s` there (`in`'s Ṡ), both re-seeded with it
+        (sheet C6). A refused point raises (the framework refuses the opening)."""
+        (inlet,) = opening.material["inlet"]
+        into = stream(inlet)
+        isen_s, work = decl.owned_variables
+        entropy = opening.point("in", {})["entropy_flow"]
+        isen = opening.point("isen", {isen_s: entropy})
+        slots = [name[: -len(".n")] for name in isen if name.endswith(".n")]
+        h_isen = math.fsum(isen[f"{slot}.n"] * isen[f"{slot}.h"] for slot in slots)
+        mass = into.mass_flow(opening.values)
+        h_in = opening.values[into.h]
+        w = self.eta * (h_isen - mass * h_in)
+        return ReseedValue(h_in + w / mass, {isen_s: entropy, work: w})
 
     def initialize(
         self, decl: UnitDeclaration, inlets: Mapping[str, Sequence[Any]], material: Any

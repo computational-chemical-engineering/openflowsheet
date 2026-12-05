@@ -1,0 +1,283 @@
+"""Reactivation: the re-seed of an outlet `h` a label wrote, at an opening where it flows again
+(ADR 0065 D8, Q1.R6; F6-W4b3b).
+
+**Which outlets.** `labelled` is the set of `h` variables last written by a label row: the
+targets of the label rows of every form `present` at the previous opening, or, for a warm start
+from a root, at that root (`labelled_at`). At an opening, every labelled target whose connection
+flows at the opening's state (D7's exact test: not every carried amount `+0.0`) is re-seeded by
+the declared kind of its unit's outlet port, before any state point is evaluated there (the
+caller runs `reactivate` on the start vector before the contract opens it; DECISION
+F6-W4b3b-1). A labelled target that does not flow keeps its label.
+
+**The kinds** (D8; a unit states them as its manifest's `reactivation` and `t_seed`, the model's
+attributes of those names):
+
+- `{kind: copy_inlet, inlet: <port>}`: bitwise the `h` of the port's first connection;
+- `{kind: feed_spec}`: `Ḣ(T_spec, P, n)/ṁ` from the unit's own point on the outlet port at the
+  opening's inputs (amounts, its spec values), summed as the start sums it (`math.fsum` of
+  `n h` over the point's slots, over `ṁ`);
+- `{kind: phase_outlet, point}`: the routed phases' `h` from the opening flash: the routed
+  point opened at the opening's state, Q4.R13's routing there, `fsum(n h)` over the port's
+  phases (by their rendering; a chain's further slot `<family>.<k>` is no output name, as in
+  DECISION F6-W4b3a-1 (c), and refuses), over `ṁ`;
+- `{kind: unit_code}`: the unit's `reseed(decl, port, OpeningView)`; its `ReseedValue.owned`
+  re-seeds owned variables with it (sheet C6).
+
+A port with no entry falls to Q1.R6 (2), `Ḣ(T_seed, P, n)/ṁ` from a TP point: not built here
+(no TP point outside a unit's declaration exists in the material model; finding F6-W4b3b-F2), so
+such an outlet is left unseeded.
+
+**Passes.** In plan order (the units' compile order) a seed waits while one of its unit's inlet
+`h` is itself labelled, flowing and not yet seeded; passes repeat until one seeds nothing. An
+outlet left unseeded refuses the opening `reactivation_seed_unavailable(<connection>)`
+(`ReactivationRefusedError`), as does a seed whose point evaluation is refused.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any, Final, Protocol
+
+import numpy as np
+import numpy.typing as npt
+
+from openflowsheet.compile.spec import DomainError
+from openflowsheet.material.layout import ConnectionLayout
+from openflowsheet.material.model import StatePointRefusedError
+from openflowsheet.registry.tokens import Coded
+from openflowsheet.units_v2 import forms as zero_flow
+from openflowsheet.units_v2.compile import CompiledUnitsV2, UnitToCompile
+from openflowsheet.units_v2.compile import point_id as v2_point
+from openflowsheet.units_v2.types import OpeningView, ReseedValue
+
+__all__ = [
+    "CODE",
+    "KINDS",
+    "ReactivationRefusedError",
+    "Seeded",
+    "labelled_at",
+    "reactivate",
+]
+
+#: The refusal of an opening that leaves a flowing labelled outlet unseeded (D8).
+CODE: Final = "reactivation_seed_unavailable"
+#: D8's kinds.
+KINDS: Final = frozenset({"copy_inlet", "feed_spec", "phase_outlet", "unit_code"})
+
+
+class ReactivationRefusedError(ValueError):
+    """An opening D8 refuses: `reactivation_seed_unavailable(<connection>)` per stream."""
+
+    def __init__(self, refusals: Sequence[Coded]) -> None:
+        self.refusals = tuple(refusals)
+        super().__init__(", ".join(f"{c.code}({c.params})" for c in self.refusals))
+
+
+class _Problem(Protocol):
+    """What reactivation reads of the v2 route's problem (`V2Problem`)."""
+
+    compiled: CompiledUnitsV2
+    model: Any
+    variable_ids: tuple[str, ...]
+
+    @property
+    def units(self) -> Sequence[UnitToCompile]: ...
+    @property
+    def layouts(self) -> Mapping[str, ConnectionLayout]: ...
+    def zero_flow_form(self, instance: str, x: npt.NDArray[np.float64]) -> str: ...
+    def phase_routing(self, instance: str, x: npt.NDArray[np.float64]) -> Any: ...
+
+
+@dataclass(frozen=True)
+class Seeded:
+    """One re-seeded outlet: its connection, its `h` variable, the kind and the value."""
+
+    connection: str
+    variable: str
+    kind: str
+    value: float
+
+
+def labelled_at(problem: _Problem, x: npt.NDArray[np.float64]) -> frozenset[str]:
+    """The `h` (or `T`) targets of the label rows of every form `present` at `x`: what a label
+    row wrote at a root `x` (the problem's opened points' signatures decide a `phase_inactive`
+    trigger, as at the opening)."""
+    return frozenset(
+        label.target
+        for (name, form), rows in problem.compiled.labels.items()
+        if problem.zero_flow_form(f"{name}:{form}", x) == zero_flow.PRESENT
+        for label in rows
+    )
+
+
+def _field(layout: ConnectionLayout, field: str) -> str | None:
+    for slot in layout.slots:
+        if slot.field == field:
+            return layout.variable_id(slot)
+    return None
+
+
+def _carried(layout: ConnectionLayout) -> tuple[str, ...]:
+    return tuple(
+        layout.variable_id(layout.slots[i]) for sub in layout.substreams for i in sub.carried
+    )
+
+
+def _mass(layout: ConnectionLayout, amounts: Sequence[float]) -> float:
+    masses = tuple(m for sub in layout.substreams for m in sub.molar_masses)
+    return math.fsum(m * n for m, n in zip(masses, amounts, strict=True))
+
+
+class _Opening:
+    """One opening's state by variable id, the problem, and the points of each unit."""
+
+    def __init__(self, problem: _Problem, x: npt.NDArray[np.float64]) -> None:
+        self.problem = problem
+        self.x = np.array(x, dtype=np.float64)
+        self.index = {v: i for i, v in enumerate(problem.variable_ids)}
+
+    def value(self, vid: str) -> float:
+        return float(self.x[self.index[vid]])
+
+    def write(self, vid: str, value: float) -> None:
+        self.x[self.index[vid]] = value
+
+    def flows(self, layout: ConnectionLayout) -> bool:
+        return not zero_flow.port_dormant(self.value(v) for v in _carried(layout))
+
+    def point(
+        self, instance: str, local: str, overrides: Mapping[str, float] | None = None
+    ) -> Mapping[str, float]:
+        """`instance`'s point `local` at the opening's state with `overrides`, opened first when
+        it is `equilibrium`; output symbol -> value."""
+        pid = v2_point(instance, local)
+        bound = self.problem.compiled.points[pid]
+        over = overrides or {}
+        inputs = tuple(
+            over[v] if v in over else self.value(v) for v in (*bound.amounts, *bound.spec_inputs)
+        )
+        model = self.problem.model
+        if bound.discovered:
+            model.open(pid, inputs)
+        found = model.evaluate(pid, inputs)
+        return dict(zip(tuple(bound.symbols), found.values, strict=True))
+
+
+def _enthalpy(
+    outputs: Mapping[str, float],
+    slots: Sequence[str],
+    layout: ConnectionLayout,
+    amounts: Sequence[float],
+) -> float:
+    """`Ḣ/ṁ` as the start computes it: `fsum(n h)` over `slots`, over the connection's mass."""
+    total = math.fsum(outputs[f"{slot}.n"] * outputs[f"{slot}.h"] for slot in slots)
+    return total / _mass(layout, amounts)
+
+
+def _port_of(unit: UnitToCompile, connection: str) -> str:
+    for port, found in unit.wiring.material.items():
+        if any(c.connection == connection for c in found):
+            return port
+    raise ValueError(f"{unit.binding.instance}: no port holds {connection!r}")
+
+
+def _seed(
+    opening: _Opening, unit: UnitToCompile, port: str, layout: ConnectionLayout
+) -> tuple[str, ReseedValue] | None:
+    """The outlet's re-seed by its port's kind, or `None` when no kind seeds it."""
+    entry: Mapping[str, Any] | None = (getattr(unit.model, "reactivation", None) or {}).get(port)
+    if entry is None:
+        return None  # Q1.R6 (2): not built (finding F6-W4b3b-F2)
+    kind = entry["kind"]
+    instance = unit.binding.instance
+    amounts = tuple(opening.value(v) for v in _carried(layout))
+    if kind == "copy_inlet":
+        source = _field(unit.wiring.material[entry["inlet"]][0], "h")
+        assert source is not None
+        return kind, ReseedValue(opening.value(source))
+    if kind == "feed_spec":
+        (pid,) = (
+            pid
+            for pid, bound in opening.problem.compiled.points.items()
+            if pid.startswith(f"{instance}#") and tuple(bound.amounts) == _carried(layout)
+        )
+        bound = opening.problem.compiled.points[pid]
+        outputs = opening.point(instance, pid.partition("#")[2])
+        return kind, ReseedValue(_enthalpy(outputs, bound.slots, layout, amounts))
+    if kind == "phase_outlet":
+        pid = opening.problem.compiled.routed[instance].point
+        outputs = opening.point(instance, pid.partition("#")[2])
+        chosen = opening.problem.phase_routing(instance, opening.x).assignment.port(port)
+        return kind, ReseedValue(_enthalpy(outputs, chosen, layout, amounts))
+    if kind == "unit_code":
+        view = OpeningView(
+            instance,
+            {v: float(opening.x[i]) for v, i in opening.index.items()},
+            lambda local, over: opening.point(instance, local, over),
+            unit.wiring.material,
+        )
+        decl = opening.problem.compiled.declarations[_unit_index(opening.problem, unit)]
+        return kind, unit.model.reseed(decl, port, view)  # type: ignore[attr-defined]
+    raise ValueError(f"{instance}: reactivation kind {kind!r} is not one of D8's")
+
+
+def _unit_index(problem: _Problem, unit: UnitToCompile) -> int:
+    for k, found in enumerate(problem.units):
+        if found is unit:
+            return k
+    raise ValueError(f"{unit.binding.instance}: not in the plan")
+
+
+def reactivate(
+    problem: _Problem,
+    x: npt.NDArray[np.float64],
+    labelled: frozenset[str],
+    *,
+    seeded: list[Seeded] | None = None,
+) -> tuple[npt.NDArray[np.float64], frozenset[str]]:
+    """D8 at the opening `x` (module docstring): the re-seeded state and the labelled set that
+    remains (the targets that do not flow). `seeded`, when given, receives each seed in order.
+    Raises `ReactivationRefusedError`."""
+    opening = _Opening(problem, x)
+    owner: dict[str, tuple[UnitToCompile, str, ConnectionLayout]] = {}
+    for unit in problem.units:
+        for connection in unit.outlets:
+            layout = problem.layouts[connection]
+            for field in ("h", "T"):
+                vid = _field(layout, field)
+                if vid is not None and vid in labelled:
+                    owner[vid] = (unit, _port_of(unit, connection), layout)
+    pending = {vid for vid, (_, _, layout) in owner.items() if opening.flows(layout)}
+    refusals: list[Coded] = []
+    progressed = True
+    while pending and progressed:
+        progressed = False
+        for unit in problem.units:
+            mine = [v for v in sorted(pending) if owner[v][0] is unit]
+            inlets = {_field(problem.layouts[c], "h") for c in unit.inlets}
+            if not mine or inlets & pending:
+                continue  # a later pass: an inlet's own seed comes first
+            for vid in mine:
+                _, port, layout = owner[vid]
+                try:
+                    found = _seed(opening, unit, port, layout)
+                except (DomainError, StatePointRefusedError):
+                    found = None
+                pending.discard(vid)
+                if found is None:
+                    refusals.append(Coded(CODE, {"connection": layout.connection}))
+                    continue
+                kind, value = found
+                opening.write(vid, value.h)
+                for owned, seed in value.owned.items():
+                    opening.write(owned, seed)
+                if seeded is not None:
+                    seeded.append(Seeded(layout.connection, vid, kind, value.h))
+                progressed = True
+    refusals.extend(Coded(CODE, {"connection": owner[v][2].connection}) for v in sorted(pending))
+    if refusals:
+        raise ReactivationRefusedError(sorted(refusals, key=lambda c: str(c.params)))
+    remaining = frozenset(v for v in labelled if v not in owner or not opening.flows(owner[v][2]))
+    return opening.x, remaining

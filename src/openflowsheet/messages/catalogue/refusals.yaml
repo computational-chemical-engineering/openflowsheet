@@ -2401,6 +2401,21 @@ entries:
     examples:
       - params: {row: U1.energy, phase: LIQUID}
 
+  # ADR 0065 D8 (F6-W4b3b): reactivation of an outlet a label wrote.
+  - code: reactivation_seed_unavailable
+    family: refusal
+    kind: input
+    complete: true
+    title: A stream that flows again cannot be re-seeded
+    args: [connection]
+    params:
+      connection: {type: text, label: connection}
+    summary: "Stream {connection!raw} flows at this opening, its specific enthalpy was last written by a zero-flow label, and no re-seed applies to it."
+    why: "A label is not a property value. Before any state point reads the stream, its specific enthalpy must be re-seeded by its unit's declared reactivation (copy of an inlet, the feed specification, the routed phase, or the unit's own code); without one, a state point would be evaluated at the label."
+    action: "Declare a reactivation for the outlet port that produces {connection!raw}, or start the run from a state where {connection!raw} carries a specific enthalpy that was not written by a label."
+    examples:
+      - params: {connection: S2}
+
   # ADR 0065 D11 (F6-S3, finding F6S-a): the verifier's stream point of a flowing connection.
   - code: stream_point_refused
     family: refusal

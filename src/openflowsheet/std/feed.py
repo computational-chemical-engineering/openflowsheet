@@ -107,6 +107,9 @@ DESCRIPTOR: Final = descriptor(
 
 
 class Feed:
+    #: The manifest's D8 members (`units_v2.reactivation` reads them).
+    reactivation: Final = MANIFEST["reactivation"]
+    t_seed: Final = MANIFEST["t_seed"]
     model_id = MODEL_ID
     version = VERSION
     descriptor_sha256 = descriptor_sha256(DESCRIPTOR)

@@ -113,6 +113,7 @@ from openflowsheet.revision_v2 import RevisionV2, parse
 from openflowsheet.run.solution_state import document_v2
 from openflowsheet.units import convert_input_value
 from openflowsheet.units_v2 import forms as zero_flow
+from openflowsheet.units_v2 import reactivation
 from openflowsheet.units_v2.binding import admit, specification_rows, validation_context
 from openflowsheet.units_v2.compile import (
     CompiledUnitsV2,
@@ -444,6 +445,49 @@ class V2Problem:
             if compiled.rows[row].raw_reads
         )
         self._checked: tuple[object, ...] | None = None
+        #: D8: the `h` targets a label row wrote that no re-seed has replaced (`reactivate`).
+        self.labelled: frozenset[str] = frozenset()
+
+    @property
+    def units(self) -> tuple[UnitToCompile, ...]:
+        return self.topology.units
+
+    @property
+    def layouts(self) -> Mapping[str, ConnectionLayout]:
+        return self.topology.layouts
+
+    def mark_labelled(self, labelled: frozenset[str]) -> None:
+        """D8: `labelled` holds a label; the material model counts every evaluation of a point
+        that reads one (`LabelInputCounter`, DECISION F6-W4b3b-3)."""
+        self.labelled = frozenset(labelled)
+        self.model.mark_label_inputs(
+            {
+                pid: frozenset(
+                    k
+                    for k, v in enumerate((*bound.amounts, *bound.spec_inputs))
+                    if v in self.labelled
+                )
+                for pid, bound in self.compiled.points.items()
+            }
+        )
+
+    def reactivate(
+        self,
+        x: npt.NDArray[np.float64],
+        labelled: frozenset[str] | None = None,
+        seeded: list[reactivation.Seeded] | None = None,
+    ) -> npt.NDArray[np.float64]:
+        """D8 at the opening `x` (`units_v2.reactivation`): the start vector with every flowing
+        labelled `h` re-seeded; `labelled` defaults to the problem's own (the forms present at
+        its last opening). Raises `V2RunRefusedError` (`reactivation_seed_unavailable`)."""
+        try:
+            found, remaining = reactivation.reactivate(
+                self, x, self.labelled if labelled is None else labelled, seeded=seeded
+            )
+        except reactivation.ReactivationRefusedError as error:
+            raise V2RunRefusedError(error.refusals) from error
+        self.mark_labelled(remaining)
+        return found
 
     def point_inputs(self, point_id: str, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         self._x = np.array(x, dtype=np.float64)
@@ -483,6 +527,8 @@ class V2Problem:
             if f"{name}:{form}" in present
             for row_label in found
         }
+        # D8: a present form's label rows write their targets until a re-seed replaces them
+        self.mark_labelled(self.labelled | {row_label.target for row_label in self._swap.values()})
         if not self._swap:
             self.row_ids, self.row_nominal, self.scaling, self.row_tolerance = self._declared
             return
@@ -845,7 +891,9 @@ def run_v2_compiled(
     model = solver[0]
     compiled = _compile(parsed, topology, solver, lock_sha)
     problem = V2Problem(compiled, model, topology, policy)
-    result = solve(problem, _start(problem), policy, trace=Trace())
+    start = _start(problem)
+    start = problem.reactivate(start, reactivation.labelled_at(problem, start))
+    result = solve(problem, start, policy, trace=Trace())
     report = _phase_report(problem, result)
     x = tuple(float(v) for v in result.x)
 

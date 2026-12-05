@@ -138,6 +138,21 @@ INACTIVE_LABEL: float = 0.0
 #: The outputs that are amounts or extensive flows: `+0.0` at an inactive slot or a dormant
 #: point whatever the label (Q1.R4: Ḣ and every extensive attribute are exactly `+0.0`).
 _EXTENSIVE: Final = frozenset({"enthalpy_flow", "entropy_flow"})
+
+
+class LabelInputCounter:
+    """ADR 0065 D8 (Q1.A9): the instrumented count of state-point evaluations with a label
+    input (F6-W4b3b, DECISION F6-W4b3b-3). An input is a label when the problem names its
+    position for the point (`MaterialModel.mark_label_inputs`, from the opening's form state,
+    never from the value `+0.0`); a dormant point is not evaluated and is not counted. Every
+    flash (`open`, `discover`, `settle`, `indicators`, `stability`) and every `evaluate` counts
+    once. Tests read and reset `count`; production never reads it."""
+
+    count: int = 0
+
+
+#: The one counter (module-level: every `MaterialModel` adds to it).
+LABEL_INPUTS: Final = LabelInputCounter()
 #: The work order that builds what this one refuses.
 DISCOVERY_FOUNDATION: Final = "F5-WO1"
 FACE_FOUNDATION: Final = "F4-WO4"
@@ -290,6 +305,8 @@ class MaterialModel:
         #: ADR 0064 D5 at C > 1: a native opened point's tracked W_p (Q5.R8), set at its opening
         #: and continued at each later screen or closure (path-dependent by Q5.R8's wording).
         self._tracked: dict[str, tuple[Incipient, ...]] = {}
+        #: D8's label inputs by point: the input positions holding a label (`mark_label_inputs`).
+        self._label_inputs: dict[str, frozenset[int]] = {}
 
     # -- registration ---------------------------------------------------------------------------
 
@@ -444,6 +461,7 @@ class MaterialModel:
             raise DomainError(f'{point_id}: not opened (a candidates "method" point opens first)')
         if _dormant(inputs, len(point.masses)):
             return _dormant_evaluation(point, len(inputs))
+        self._count_label_input(point_id)
         key = (
             (*point.key_prefix, _bits(inputs))
             if signature is None
@@ -524,6 +542,7 @@ class MaterialModel:
             raise ValueError(f'{point_id} declares its phase; only candidates "method" open')
         if _dormant(inputs, len(point.masses)):
             return _dormant_result(point, len(inputs)), None
+        self._count_label_input(point_id)
         provider = point.composition.provider
         context = EvaluationContext(point.composition.method, provider.describe().data_sha256)
         basis = FlashBasis(point.masses)
@@ -592,6 +611,15 @@ class MaterialModel:
             )
         except FlashError as error:
             raise DomainError(f"{point_id}: {error}") from error
+
+    def mark_label_inputs(self, positions: Mapping[str, frozenset[int]]) -> None:
+        """D8: the input positions (amounts first, then the two spec values) that hold a label
+        at the current opening, by point; replaces the previous marking (`LabelInputCounter`)."""
+        self._label_inputs = {p: found for p, found in positions.items() if found}
+
+    def _count_label_input(self, point_id: str) -> None:
+        if point_id in self._label_inputs:
+            LABEL_INPUTS.count += 1
 
     def opened_dormant(self, point_id: str) -> bool:
         """Whether the point's last opening found it dormant (sheet C4: no flash; its signature
@@ -924,6 +952,7 @@ class MaterialModel:
                 found[k] = self.evaluate(point_id, values)
                 keys.append(())
                 continue
+            self._count_label_input(point_id)
             key = (*point.key_prefix, _bits(values))
             keys.append(key)
             cached = self._cache.get(point_id)
