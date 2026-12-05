@@ -981,3 +981,95 @@ Brief `docs/briefs/LINE07-F6-W4b2c.md` (on main, 473fa73e). Build lane, one engi
   PASS 8/8; F0 PASS (M1 50/50 ... M9 42/42); registry, records, matrix, `doc_pages --check`, msg catalogue clean;
   ruff and format clean; `git diff 7552dc52 -- src/openflowsheet/verify/` empty. This closes F6-W4b2b's open rerun
   after DECISION F6-W4b2b-5.
+
+## F6-W4b3a (ADR 0065 D6 in full: C4 dormant points, the no-read rule per opening, Q5.A8 at C > 1), 2026-12-05 (base 75bf3ef8)
+
+Brief `docs/briefs/LINE07-F6-W4b3a.md` (on main, b2b10dad). Build lane, one engineer.
+
+- **DECISION F6-W4b3a-1 (premise check).** (a) Every point evaluation goes through `MaterialModel.evaluate` (and
+  `evaluate_many` for a native block), above the face (`_evaluate_face`), open (`_evaluate_open`) and declared
+  (`_evaluate`) paths, so C4 is one test there on the point's input amounts at x: no provider call, every output
+  the label with derivative `+0.0`. The handle (`units_v2.points`) is traced once into CasADi at compile, so it cannot
+  branch on x or on the opening; it sees the block outputs the material model returns. **Premise that fails:** on
+  the v2 route every point is `equilibrium` and the contract opens it with the unrestricted flash
+  (`MaterialModel.open`), which raises at n = 0. Smallest consistent reading (DECISION F6-W4b3a-2): a dormant point
+  opens with the empty signature `()` (every candidate inactive) without a flash. (b) The opened signature is
+  `MaterialModel.signature(pid)` after `_open`/`_reopen`; the contract calls no `V2Problem` method at every opening
+  except `pattern()` (once per attempt, right after its opening), and `phase/contract.py` is outside this order's
+  files. Reading: `V2Problem` runs the rule when the opening key (each point's signature, the swapped rows) differs
+  from the last one checked, from `pattern()` and `residual()`; a refusal raises `V2RunRefusedError` as W4b1's
+  `open_forms` refusal does (out of `solve`, typed, DECISION F6-W4b3a-4). (c) The handle's slots of an
+  `equilibrium` point are the candidate **families** (MG: VAPOR, LIQUID); LIQUID.2 is a chain ordinal written by no
+  output name, and no per-phase mole fraction is an output (`PHASE_OUTPUTS` h, s, v, Z, cp, n). So "one liquid
+  candidate inactive" and "LIQUID.2's water fraction" cannot be addressed; reading: Q5.A8 at C > 1 on MG at a state
+  whose opened signature leaves a candidate family inactive (VAPOR at the MG-LL drum state), the mutation row reading
+  that slot's `h` raw. The C > 1 label is the material model's (inactive outputs of an opened point), not the
+  handle's: DECISION F6-W4b3a-5.
+- **DECISION F6-W4b3a-2 (default (i), C4 at the point level; the dormant opening).** `MaterialModel.evaluate` (and
+  `evaluate_many`) test the point's input amounts at every evaluation (`_dormant`: all `+0.0` after
+  `normalize_zero`); a dormant point is not evaluated: every output the label, `<slot>.n`, `enthalpy_flow` and
+  `entropy_flow` `+0.0` (Q1.R4: amounts and extensive flows are `+0.0`), every derivative `+0.0`, T the label, no
+  active phase (`amounts`, `phase_amounts` empty). `open`/`discover` of a dormant point run no flash; the
+  `phase_set` coordinate cannot hold the empty set (`render_phase_set` refuses it, `material/phase_id.py:105`, measured),
+  so the point opens with its **first candidate's** signature as a nominal value and `MaterialModel.opened_dormant`
+  records that the opening found it dormant (records `("dormant_point",)`). `indicators` at a dormant point: none;
+  `stability`: no trial, no witness (`reason` `zero_flow`). Alternative: an empty phase set in the F1 coordinate
+  (a change to `phase_id` and the contract, outside this order). Reversible by: the C4 hunks of `material/model.py`.
+  Not built here (W4b3b, D8): a point that opened dormant and gains flow keeps its nominal signature until the screen
+  flags it; a point whose last opening was not dormant and turns dormant keeps its signature (no flag).
+- **DECISION F6-W4b3a-3 (`_dormant_refusal` removed; the feed's start).** The start opens a dormant feed's point
+  (no flash) and seeds the outlet's ĥ with `+0.0` (D7's `zero` label: a feed has no inlet) instead of ĥ = Ḣ/ṁ
+  (0/0). `grep -rn 'dormant_point:' src` and `grep -rn 'state_point_raw' src` are empty.
+- **DECISION F6-W4b3a-4 (default (ii), where the rule runs).** `V2Problem._check_opening`, called first in
+  `pattern()` and `residual()`: when the opening key (each point's signature and `opened_dormant`, the swapped rows)
+  differs from the last one checked, `opening_refusals` runs on every declared row's raw-read set (compiled point
+  ids) with the inactive set (each `equilibrium` point's candidate families its signature does not hold; every slot
+  of a point opened dormant) and the rows a present form swaps; a refusal raises `V2RunRefusedError`, which leaves
+  `solve` untouched as W4b1's `open_forms` refusal does (the contract catches `DomainError` only). The contract
+  calls `pattern()` once per attempt right after its opening, so the refusal is raised there, before Newton. The
+  compile-time rule stays for `fixed` openings (their active set is the compile's: `test_no_read.py` unchanged);
+  the `state_point_raw:` refusal is gone. Alternative: an opening hook in `phase/contract.py` (outside this order).
+- **DECISION F6-W4b3a-5 (the C > 1 label).** An `equilibrium` point's handle is traced once into CasADi and sees the
+  material model's block outputs, so the label of an inactive candidate's outputs is the material model's:
+  `material.model.INACTIVE_LABEL` (0.0; used for an opened point's inactive outputs other than `n`, on the face and
+  open paths, and for a dormant point). The material layer cannot read `units_v2.points.INACTIVE_LABEL` (units_v2
+  imports material: a package cycle), so Q5.A8's seam at C > 1 sets both. At 0.0 the outputs are the former `+0.0`
+  bit for bit. Reversible by: `_inactive_output` back to `(0.0, row)`.
+- **DECISION F6-W4b3a-6 (default (iv), the public route's expectation).** FB-04 dormant now opens the feed dormant,
+  reaches the turbine's `present` form and stops at finding F6-W4b1-F2: `open_forms` raises `PolicyScalesError` (no
+  `specific_enthalpy` tolerance in `F6-compiled-v1`), which the public route already types (`revision_run.py:1073`).
+  Old string (S8 `dormant` in `tests/test_f8_v2_public.py`, S-8 "dormant turbine inlet" in `scripts/slice_e2e.py`):
+  `construct_unavailable(dormant_point:feed#feed, F6-WO4)`. New: `policy_unsupported_on_route(F6-compiled-v1,v2_compiled)`.
+  `test_sl18f_1_...` (renamed `..._opens_dormant_and_stops_at_the_label_tolerance`): `run_v2_compiled` raises
+  `PolicyScalesError` matching `'specific_enthalpy'`, and `feed#feed` is opened and evaluated. No new code, no
+  catalogue move; the policy is not amended. Whether the turbine's rows raw-read its dormant inlet is not reached
+  (the refusal at `open_forms` comes first).
+- **Finding F6-W4b3a-F1 (reporting).** No run report nulls a point's outputs with `phase_inactive`/`zero_flow`
+  today (as `test_no_read.py` notes, SL-17's); C3 checks the data such a report would null: the inactive family's
+  outputs the label with rows `+0.0`, its `n` `+0.0`.
+- **Commits.** The C4 and the per-opening rule share their files and their tests (a dormant raw read is refused by
+  the per-opening rule), so they are one commit, not two; C3 (test only) is its own.
+- **Identity.** `compiler_sha256` moves c69e8a209b1e905b81e0d416c16e3b085bf2a87eb278300d9a5a9d5281df33b4 ->
+  2bb552f4fbf8cea6a0d2296fb4ad50d92dae1fb6c2c0720220a12e8988c0f998 (`units_v2/compile.py` and `material/model.py`
+  are in `COMPILER_MODULES`), so every v2 `model_version` moves with it (as at every W4b change under `src/`). No
+  catalogue code was added (`inactive_phase_read`, `policy_unsupported_on_route` exist).
+- **C1 (dad567b2, `tests/f6/test_dormant_points.py`).** `ProbeHeater` with `equilibrium` points (water, candidates
+  VAPOR, LIQUID), S1 n = 0: CONVERGED; provider-reaching calls at `U1#inlet`/`U1#outlet` (`_evaluate`,
+  `_evaluate_open`, `_evaluate_face`, `_at_solved_state`, `flash`, `native_flash`, counted): **0**; both points
+  `opened_dormant`, nominal signature VAPOR; every output and every Jacobian entry of both points `+0.0` bitwise; q
+  `+0.0`; the `energy` row's only Jacobian entry is q's. Raw read of the dormant inlet's VAPOR `h`, no form:
+  refused `inactive_phase_read(U1.raw_read, VAPOR)` at the opening; with a form swapping `raw_read` (h_in 0.0, so the
+  swapped row holds at closure): CONVERGED, `U1:inlet_dormant present`, `U1.h_label` in the rows.
+- **C2.** Same probe family (raw row `M h_out - raw(h, VAPOR)`), n = 1: inlet opened `("LIQUID",)` (h -2.0e6 J/kg,
+  3 MPa): refused `inactive_phase_read(U1.raw_read, VAPOR)`; inlet opened `("VAPOR",)` (h 4.0e5, 1 bar): opens,
+  CONVERGED.
+- **C3 (e6e6b9c1, `tests/f6/test_no_read_multicomponent.py`).** MG (`mg_ll()`), z (0.4, 0.6) scaled 1, 2, 7, 300 K,
+  1 bar; opened `("LIQUID", "LIQUID.2")`, inactive family VAPOR. Seam 1.0 (both labels): 3 states, 18 entries
+  (residual and Jacobian) bitwise unchanged, all finite. VAPOR.v the label 1.0, VAPOR.n `+0.0`, rows `+0.0`.
+  Mutation row raw(v, VAPOR): refused `inactive_phase_read(VD.raw_read, VAPOR)` at `pattern()`; its value moves
+  under the seam at all 3 states.
+- **C6 battery (`~/.cache/line07/x08-w4b3a.sh`, log `~/.cache/line07/x08-w4b3a.log`, at e6e6b9c1).** 4653 passed,
+  28 skipped, 1 deselected, 3 xfailed (strict F5-W2a4-1, F5-W2d-F1, F5-W2d2-F2), 0 failed (51 min 46 s). slice_e2e
+  PASS 8/8; F0 PASS (M1 50/50 ... M9 42/42); registry, records, matrix, `doc_pages --check`, msg catalogue (481
+  entries) clean; ruff and format clean; `git diff 75bf3ef8 -- src/openflowsheet/verify/` empty; `tests/test_t08_w2_*`
+  pass (no served digest moved). Earlier targeted run f5 + f6 + `test_f8_v2_public.py`: 524 passed, 3 xfailed.
