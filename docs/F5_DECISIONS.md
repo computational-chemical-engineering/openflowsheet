@@ -719,3 +719,22 @@ Next work orders (not this one): F5-W2a5 (Q4.A10), then F5-W2b.
   report's `solids` tuple (now "the scalar tests"), witness trial `pure_phase` (a pure solid keeps `pure_solid`),
   counted exhaustive for the claim. The trials skip confined models. Alternative: a separate report field (moves
   the report's shape for every method). Reversible by: reverting the slot-chain commit.
+- **F5-W2a5-4 (DECISION, Q4.A10's method and its T_d search).** `tests/f5/x08_methods.ConfinedWaterMethod`
+  (test-only): FLUID the ideal gas (ln φ = 0, Π = 1), `FLUID(water)` with ln φ_w = ln P_sat − ln P and NaN outside
+  its support, R = 8.314 462 618 (the ruling's), a nominal v = 1.8e-5 m³/mol (Π = 10) read only by the order key and
+  ρ, h and s unregistered (NaN); `composition_free_k` declared (the ideal gas's ln φ is composition-free).
+  `tests/f5/test_confined.py`: T_d's closed form − 317.103 397 758 = −2.9e-10 K; at T_d − 0.01 K the signature is
+  `FLUID+FLUID(water)` (record `stage: FLUID(water) from pure_phase`), the water slot's N2 amount `+0.0` bitwise,
+  characters vapour_like, liquid_like; at T_d + 0.01 K `FLUID`. tm_w against the feed (the opening's slot,
+  `test_set`): −4.862261025020409e-4 and +4.8619543674321974e-4, each 4.4e-16 from the closed form (bound 1e-12);
+  `fail` with witness `pure_phase` W = (1.0, 0.0) below, `pass`/`exact` above. T_d by bisection on the phase count
+  to adjacent doubles, each flash warm-started from the last two-phase closure (a path's continuation; Q4.A10 does
+  not say warm or cold): −1.851e-10 K from T_d (bound 1e-9; the τ_β = 1e-12 removal of the vanishing slot,
+  n_w ≈ 0.0054 mol/K × δT). Reversible by: reverting the test commit.
+- **F5-W2a5-5 (FINDING, for the design lane; Q4.A10's boundary on a cold flash).** A cold flash (no warm slots)
+  adds the water slot only at tm_w < −τ_tm, so its phase count changes at T_d − τ_tm/(dtm_w/dT) = T_d − 2.0567e-7 K
+  (measured −2.0567205e-7 K; dtm_w/dT = L/(R T_d²) = 0.0486 /K), 200 times Q4.A10's 1e-9 K. Between there and T_d
+  the cold point is {FLUID} with `pass` and tm_w in (−1e-8, 0) (`near_threshold` in the band). Q4.A10's "floor
+  ~1e-13 K" reads the boundary as tm_w's sign; the warm-continued count meets it, the cold count cannot by τ_tm's
+  construction. Pinned by `test_q4_a10_cold_boundary_finding`. Question: is Q4.A10's boundary the continued count
+  (as built), or should the ruling state that a cold flash's boundary sits τ_tm/|dtm/dT| inside?

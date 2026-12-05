@@ -1,4 +1,4 @@
-"""Test-only phase models on the face (F5-W1; registration X08 §2): MG, SL and SYN-001.
+"""Test-only phase models on the face (F5-W1; registration X08 §2): MG, SL, SYN-001, Q4.A10.
 
 Each class speaks `methods.phase_model.PhaseModelEvaluator` (`split`, R = 1, character NaN) and
 declares what ADR 0064 D2's trial set reads beside the face (DECISION F5-W1-2):
@@ -21,6 +21,15 @@ take MG's ideal-gas datum, not `SYN-001-ref-v1`: only ln φ is read (Q5.A1).
 **SL** (X08 §2, Q5.A2): LIQUID ideal (ln φ = 0 on the pure-liquid basis f = xP); the pure solid
 k has ln φ_k^S = ln x_k,sat = −(Δh_fus/R)(1/T − 1/T_m), so tm_S = ln x_k,sat − ln x_k. Its h, s,
 v and ρ are not registered (Q8.A5 and Q5.A2 read ln φ only) and are NaN.
+
+**Q4.A10** (F5-W2a5; Q4.R8): `single`, the ideal gas as the fluid model `FLUID` (ln φ = 0,
+v = RT/P, Π = 1: vapour-like) and a confined pure-water liquid `FLUID(water)` with support
+{water}: f_w = P_sat(T), ln P_sat = ln 101 325 − (40 650/R)(1/T − 1/373.15), R = 8.314 462 618
+(the ruling's), so ln φ_w = ln P_sat − ln P; ln φ outside the support is NaN. Its v is a nominal
+1.8e-5 m³/mol (Π = 10: liquid-like), read only by the order key and ρ (f_w has no Poynting term,
+so the thermodynamic v is 0); h and s are not registered (Q4.A10 reads ln φ) and are NaN. The
+ideal gas's ln φ is composition-free, so the method declares `composition_free_k`. `supports`
+declares the water model's support (`unconfined=True`: {water, N2}, Q4.A10's mutation control).
 """
 
 from __future__ import annotations
@@ -243,6 +252,85 @@ class PureSolidMethod:
             s=unregistered,
             v=unregistered,
             rho=unregistered,
+        )
+
+
+#: Q4.A10's constants (foundation rulings Q4.A10; R as the ruling states it).
+CW_COMPONENTS: Final = ("water", "N2")
+CW_M: Final = (0.018015, 0.0280134)
+CW_R: Final = 8.314462618
+CW_L: Final = 40650.0
+CW_TB: Final = 373.15
+CW_PB: Final = 101325.0
+CW_VL: Final = 1.8e-5
+
+
+class ConfinedWaterMethod:
+    """Q4.A10's method (module docstring): `single`, phase models `FLUID` and `FLUID(water)`."""
+
+    composition_free_k: Final = True
+
+    def __init__(self, *, unconfined: bool = False) -> None:
+        self.supports = {"FLUID(water)": CW_COMPONENTS if unconfined else ("water",)}
+
+    @property
+    def components(self) -> tuple[str, ...]:
+        return CW_COMPONENTS
+
+    @property
+    def fluid_model(self) -> Literal["split", "single"]:
+        return "single"
+
+    @property
+    def phase_models(self) -> tuple[str, ...]:
+        return ("FLUID", "FLUID(water)")
+
+    @staticmethod
+    def ln_psat(temperature: float) -> float:
+        """ln P_sat(T) (Pa), Q4.A10's closed form."""
+        return float(np.log(CW_PB) - (CW_L / CW_R) * (1.0 / temperature - 1.0 / CW_TB))
+
+    def evaluate(
+        self, phase: str, temperature: Array, pressure: Array, n: Array
+    ) -> PhaseModelValues:
+        if phase not in self.phase_models:
+            raise ValueError(f"no phase model {phase}")
+        t = np.asarray(temperature, dtype=float)
+        p = np.asarray(pressure, dtype=float)
+        n = np.asarray(n, dtype=float)
+        points, comps = n.shape
+        x = n / n.sum(axis=1, keepdims=True)
+        ln_phi = np.zeros((points, comps))
+        phi_t = np.zeros((points, comps))
+        phi_p = np.zeros((points, comps))
+        phi_n = np.zeros((points, comps, comps))
+        if phase == "FLUID":
+            v, v_t, v_p = R * t / p, R / p, -R * t / p**2
+            character = 1.0
+        else:
+            ln_phi[:] = phi_t[:] = phi_p[:] = np.nan
+            phi_n[:, 1, :] = np.nan
+            phi_n[:, :, 1] = np.nan
+            ln_phi[:, 0] = np.log(CW_PB) - (CW_L / CW_R) * (1.0 / t - 1.0 / CW_TB) - np.log(p)
+            phi_t[:, 0] = (CW_L / CW_R) / t**2
+            phi_p[:, 0] = -1.0 / p
+            v, v_t, v_p = np.full(points, CW_VL), np.zeros(points), np.zeros(points)
+            character = 10.0
+        v_n = np.zeros((points, comps))
+        mass = (x * np.array(CW_M)).sum(axis=1)
+        rho = mass / v
+        rho_n = (np.array(CW_M)[None, :] - mass[:, None]) / (v[:, None] * n.sum(axis=1)[:, None])
+        nan = np.full((1, points), np.nan)
+        unregistered = Field(nan, nan, nan, np.full((1, points, comps), np.nan))
+        return PhaseModelValues(
+            phase=phase,
+            present=np.ones((1, points), dtype=bool),
+            character=np.full((1, points), character),
+            ln_phi=_field(ln_phi, phi_t, phi_p, phi_n),
+            h=unregistered,
+            s=unregistered,
+            v=_field(v, v_t, v_p, v_n),
+            rho=_field(rho, -rho * v_t / v, -rho * v_p / v, rho_n),
         )
 
 
