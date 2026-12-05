@@ -1159,3 +1159,12 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   inactive model's closed-form stationary point W_i = exp(d_i − ln φ_i^trial) (tm* = 1 − Σ W_i); `exact` elsewhere
   fails the row. Alternative (for the reviewer): an independent trial search in `verify/`, a second minimiser.
   Reversible by reverting the commit "stability at C > 1".
+- **DECISION F5-W4a-4 (the mutation point and two readings).** Mutations at MG-NP (the X08.A13 point, PH, C = 2,
+  `tests/f5/test_phase_check_cgt1.py`); the witness recheck at MG's feed F2 (an unstable liquid; MG-NP is stable and
+  has no witness). "× (1 + 1e-6) on one phase amount" is read as the phase's total (`PhasePoint.phases`) with its
+  component amounts kept: `balance` alone fails; scaling the component amounts too fails `balance` and `spec`, as at
+  C = 1 (asserted beside it). "A negative amount with the balance kept" cannot keep `equilibrium` at a point without a
+  trace below 1e-10 (the lever rule: moving the liquid's A, 4.97e-9 mol/s, to the vapour moves x_B in both phases by
+  ~1e-8): it fails `amounts` and `equilibrium` (1.99e-8), and the test asserts exactly that pair.
+- **Finding F5-W4a-F2 (design lane, W4b or later).** Confined, pure-solid and adsorbed slots at C > 1 in
+  `phase_check`: the six rows are `unsupported`, reason "a slot other than an unconfined fluid is not checked at C > 1".
