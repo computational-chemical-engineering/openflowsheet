@@ -753,3 +753,33 @@ test_f8_*, surface suites: 3954 passed, 28 skipped, 1 xfailed (F5-W2a4-1, strict
 src/openflowsheet/verify/` empty. C3: the five X08 fixtures byte-identical (F5-W2a5-2). `compiler_sha256` moves (the
 phase modules are in the compiler closure); no served digest moves (`test_t08_w2_surface_digest` passes unchanged).
 Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4-1. Next work order: F5-W2b.
+
+## F5-W2b (LINE07-F5-W2b): TV, PBETA, TBETA; binary PH at π = C + 1; the sweep; near-pure (solver half) (2026-12-05)
+
+- **F5-W2b-1 (DECISION, how `flash_face` takes the new specs).** `form` widens to `Form` = TP, PH, PS, TV, PBETA,
+  TBETA. PBETA takes `pressure` and `value` = β; TV and TBETA take `pressure=None`, the new keyword `temperature` and
+  `value` = V (extensive, m³, for the amounts z) or β. β is the amount fraction of the slots of the phase model named
+  by the new keyword `phase` (`"VAPOR"`; under `split` a model is a chain, so PBETA(LIQUID) sums LIQUID, LIQUID.2).
+  The free P is bracketed in the new keyword `p_box` (default 1e3 to 1e8 Pa); the free T in `t_box`. Every existing
+  call is unchanged (positional order, defaults), and the TP, PH, PS paths run operation for operation as before.
+  Spec-row scales (ADR 0063 D6 names none for V and β): (Σ n_p v_p − V)/V and (n_phase − β n)/n, constants, so the
+  Jacobian stays exact. `_newton`'s free variable is T (PH, PS, PBETA) or P (TV, TBETA), its column d_t or d_p, the
+  step clamp 5 % of it as for T; `_At` gains ln φ's d_p and v's d_t, d_p, d_n.
+- **F5-W2b-2 (DECISION, where the β = 0 incipient phase goes).** `FaceFlash.incipient: Slot | None` (default None,
+  `repr=False`), its `n` the composition W (Σ W = 1), its label the next of its chain after the closure; it is not in
+  `slots` or the signature (amount +0.0, no ordering key). `repr=False` keeps the five fixtures' `repr` bytes. Solved
+  in ADR 0064 D1's form: unknowns ln W_i, rows ln W_i + ln φ_i(W) − ln f_{r,i} (r the first bulk slot holding i, no
+  normalisation in the row) and Σ W_i − 1 in the spec row's place, no balance contribution. β = 1 is the same with the
+  other phase incipient. The bracket at β* = 0 (1) counts the phase absent (alone) as below (above), collapses onto
+  the boundary (1e-12 relative, as PH), and takes the other side's one extra slot as the seed; anything but one extra
+  slot is a `FlashError`.
+- **F5-W2b-3 (DECISION, `SPECS` stays).** No spec names or quantity kinds exist for V and β(<phase>)
+  (`material/model.py` `SPEC_KINDS` holds T, P, h, s; ADR 0062 D2's kinds are the design lane's), so `SPECS` and
+  `spec_form` are unchanged and `flash()`/`MaterialModel` keep refusing these pairs (`flash_spec:<names>`, typed).
+  `implicit_rows` refuses the three forms: `construct_unavailable(implicit_rows:<form>, F5-W2c)`. Finding F5-W2b-F1:
+  the `flash_spec` refusal still names foundation F5-WO1; F5-W2c, which wires the forms, should name the spec
+  vocabulary and retarget it.
+- **F5-W2b-4 (DECISION, what the new forms refuse).** A bracket at an interior spec (TV, or 0 < β < 1) that
+  collapses onto a set change (π = C + 1 on the free variable; for C = 1 TV at P = Psat(T)) is refused
+  `construct_unavailable(flash_face:<form>:set_change, F5-W2c)`: the union-and-lever start of PH has no V or β form
+  yet. A warm start for the new forms is refused `flash_face:warm:<form>` (F5-W2c). Neither occurs in X08.A10.
