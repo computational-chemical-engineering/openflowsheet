@@ -26,13 +26,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from probe_forms import (  # noqa: E402
     POLICY,
+    ProbeMixer,
     ids,
+    mixer_flowsheet,
     problem_of,
     run,
     splitter_flowsheet,
 )
 
-from openflowsheet.application.v2_compiled_run import V2Problem  # noqa: E402
+from openflowsheet.application.v2_compiled_run import V2Problem, V2RunRefusedError  # noqa: E402
 from openflowsheet.material.model import LABEL_INPUTS, MaterialModel  # noqa: E402
 from openflowsheet.numerics.newton import Trace  # noqa: E402
 from openflowsheet.phase.contract import solve  # noqa: E402
@@ -129,3 +131,34 @@ def test_q1_a9_a_splitter_fraction_0_to_0_3_warm_from_the_dormant_root(
         f"n_O1 {_value(warm, x_warm, 'O1', 'n')!r}; worst scaled difference {worst!r}; "
         f"bitwise {x_warm.tobytes() == x_cold.tobytes()}"
     )
+
+
+def test_c4_an_outlet_no_kind_seeds_refuses_the_restart_opening(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """C2: the probe mixer opened `present` (both inlets +0.0 at the start) with A pinned at
+    1 mol/s restarts `absent` (`test_zero_flow_swap`'s first case); its outlet S, labelled at the
+    first opening, is released at the restart. With no D8 kind and no `t_seed` the restart opening
+    refuses `reactivation_seed_unavailable(S)`, raised through `solve` from `_reopen`."""
+    monkeypatch.setattr(ProbeMixer, "reactivation", {})
+    assert getattr(ProbeMixer, "t_seed", None) is None
+    units, connections, specs = mixer_flowsheet(1.0, 0.0)
+    problem = problem_of(units, connections, specs)
+    a, s = ids(connections[0]), ids(connections[2])
+    calls: list[frozenset[str]] = []
+    reopen = problem.reopen
+
+    def spy(x: np.ndarray, present: frozenset[str]) -> np.ndarray:
+        calls.append(present)
+        return reopen(x, present)
+
+    monkeypatch.setattr(problem, "reopen", spy)
+    with pytest.raises(V2RunRefusedError) as error:
+        run(problem, {a["n"]: 0.0, a["h"]: 2.9e6, s["n"]: 0.0, s["h"]: 1.0e6})
+    assert [(c.code, dict(c.params)) for c in error.value.refusals] == [
+        ("reactivation_seed_unavailable", {"connection": "S"})
+    ]
+    frames = [frame.name for frame in __import__("traceback").extract_tb(error.tb)]
+    assert "_reopen" in frames and "_open" not in frames
+    assert calls == [frozenset({"M1:inlet_dormant"}), frozenset()]  # the second opening refuses
+    print(f"C2: raised at opening {len(calls) - 1} (the restart), from {frames[-4:]}")

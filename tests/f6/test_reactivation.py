@@ -290,7 +290,10 @@ def test_c2_mutation_keeping_the_label_is_refused_out_of_domain(
 
 @pytest.mark.xfail(
     strict=True,
-    reason="F6-W4b3d: C4's restart refusal (Q1.R6 (2), finding F6-W4b3b-F2) is the next order's",
+    reason="F6-W4b3d: does not hold as written: at the warm start S2 does not flow (the lagging "
+    "amount, ESCALATION F6-W4b3c-Q1), so the caller's re-seed releases nothing; the release is "
+    "inside the contract, where the turbine's `t_seed` (Q1.R6 (2)) seeds it. The refusal is "
+    "proved on the probe mixer at its restart (`test_reactivation_probes.py`, C2)",
 )
 def test_c4_an_outlet_no_kind_seeds_refuses_the_opening(
     root: tuple[V2Problem, np.ndarray], monkeypatch: pytest.MonkeyPatch
