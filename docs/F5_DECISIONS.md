@@ -915,3 +915,26 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   `test_flash_specs_w2b.py::test_x08_a10_implicit_rows_refused` is removed with it. C3 after the commit: the five
   fixtures and the six `FaceRows` dumps `cmp` identical to 7e5b4f8c (hashes as F5-W2c2-1). `mypy` (CI's `files`):
   20 errors in 3 files before and after, none in `phase/multiphase.py` (pre-existing, not touched).
+- **F5-W2c2-3 (DECISION, owners of the open refusals).** None of the five is in a served digest, a catalogue or a test
+  (`grep` over the repository finds them only in `src/openflowsheet/phase/` and this file), so each moves without a
+  registration; `compiler_sha256` moves with `phase/*.py` as before.
+  - `phase/labels.py` `confined_support:<family>:several` (F5-W2b) -> **design-lane** (finding F5-W2c2-F1).
+  - `phase/labels.py` `phase_model:<model>`, a solid phase model (F5-W2b) -> **F5-W2d** (Q8: solid and sorbent chains;
+    X08.A14, A15), which builds those chains.
+  - `phase/flash.py` `flash_candidates:subset` (F5-W2b) -> **design-lane** (finding F5-W2c2-F2).
+  - `phase/multiphase.py` `flash_face:warm:<form>` and `flash_face:<form>:set_change` (F5-W2c) -> **design-lane**
+    (finding F5-W2c2-F3).
+  Alternative: keep F5-W2b/F5-W2c (both closed work orders, so the owner would be stale). Reversible by: reverting the
+  commit.
+- **F5-W2c2-F1 (FINDING).** Q4.R8 names a confined chain `<FAMILY>(<cid>)` for a one-component support only; a fluid
+  model confined to several components has no rendering, no local trial and no scalar test in the rulings, and no work
+  order builds one (Q8.R7's sorbent is a `SOLID.<isotherm>` chain, F5-W2d's, not a fluid support). A ruling is needed
+  before any method declares one (X21's free water is one component).
+- **F5-W2c2-F2 (FINDING).** A candidate list narrower than the method's reaches `flash()` only from a caller that
+  asserts phases; ADR 0065 lists "phase assertions in `candidates`" as a preview item (to the end of 0.6, R-929), and no
+  0.7 work order declares one. What a subset does to the trial set and to the stability claim (a witness outside the
+  subset) is unruled.
+- **F5-W2c2-F3 (FINDING).** TV, PBETA, TBETA reach `flash_face` only directly: `SPECS` has no V or β names
+  (F5-W2b-3, F5-W2b-F1 parked), so no caller can hold a warm start for them, and the interior set change has no V or β
+  form of PH's union-and-lever start (F5-W2b-4). Both wait on F5-W2b-F1's ruling and the work order that wires the
+  names; X08.A10 to A13 need neither.

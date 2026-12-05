@@ -1047,7 +1047,7 @@ def _spec_flash(
     if warm:
         raise FlashRefusedError(
             Coded("construct_unavailable", {"construct": f"flash_face:warm:{form}",
-                                            "foundation": "F5-W2c"})
+                                            "foundation": "design-lane"})
         )  # fmt: skip
     records: list[str] = []
     box = p_box if free_p else t_box
@@ -1090,7 +1090,8 @@ def _spec_bracket(
     absent, or alone), which counts as below or above; the bracket collapses onto the boundary
     and the incipient phase (the other side's extra slot) is solved in D1's ln W form with the
     bulk (the side where the phase is absent for β* = 0, alone for β* = 1). A collapse onto a
-    set change at an interior spec (π = C + 1 for TV, PBETA, TBETA) is not built (F5-W2c)."""
+    set change at an interior spec (π = C + 1 for TV, PBETA, TBETA) is not built (design lane,
+    F5-W2c2-3)."""
     free_p = form in _FREE_P
     n_total = float(z.sum())
 
@@ -1147,7 +1148,7 @@ def _spec_bracket(
     if not edge:
         raise FlashRefusedError(
             Coded("construct_unavailable", {"construct": f"flash_face:{form}:set_change",
-                                            "foundation": "F5-W2c"})
+                                            "foundation": "design-lane"})
         )  # fmt: skip
     low, high = (s_lo, s_hi) if sign > 0.0 else (s_hi, s_lo)  # the low-β and high-β sides
     bulk, other = (low, high) if target == 0.0 else (high, low)

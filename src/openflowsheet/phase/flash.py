@@ -10,7 +10,8 @@ face's native datum by the convention constants, Y = target − Σ_c z_c Δ_c (A
 result carries every active slot, the tangent-plane report, the face's records, and
 dT/d(inputs) and d n_p/d(inputs) by the implicit-function theorem on the converged augmented
 Jacobian (`multiphase.implicit_rows`). It takes the method's candidates whole: a narrower list
-is refused `construct_unavailable(flash_candidates:subset, F5-W2b)` (DECISION F5-W2a2-2).
+is refused `construct_unavailable(flash_candidates:subset, design-lane)` (DECISION F5-W2a2-2;
+owner F5-W2c2-3).
 
 **A delegating method** answers TP evaluations through the frozen protocol and admits exactly
 one component with z > 0 (below); more are refused `construct_unavailable(flash:multicomponent,
@@ -189,7 +190,7 @@ def native_flash(
         raise _refusal("flash:zero_flow", "F6-WO4")
     allowed = candidates_of(method)
     if candidates != "method" and canonical(candidates) != allowed:
-        raise _refusal("flash_candidates:subset", "F5-W2b")
+        raise _refusal("flash_candidates:subset", "design-lane")
     by_name = dict(zip((name for name, _ in spec), values[count:], strict=True))
     pressure = by_name["P"]
     z = np.asarray(n, dtype=float)

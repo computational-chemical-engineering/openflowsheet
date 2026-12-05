@@ -76,7 +76,7 @@ def chain_head(family: str, support: Sequence[str], unconfined: Sequence[str]) -
     raise FlashRefusedError(
         Coded(
             "construct_unavailable",
-            {"construct": f"confined_support:{family}:several", "foundation": "F5-W2b"},
+            {"construct": f"confined_support:{family}:several", "foundation": "design-lane"},
         )
     )
 
@@ -86,7 +86,7 @@ def candidates_of(method: ComposedProvider) -> PhaseSet:
     of its slot chain), canonical. The first model of a family is its unconfined model; a further
     one heads a confined chain (`chain_head`, Q4.R8), and one with the unconfined support is a
     second unconfined model, which Q4.R8 does not allow (`ValueError`). A phase model outside
-    the method's fluid families (a solid model) is refused until its chain is built (F5-W2b)."""
+    the method's fluid families (a solid model) is refused until its chain is built (F5-W2d)."""
     description = method.describe_method()
     families = SPLIT_FAMILIES if description.fluid_model == "split" else ("FLUID",)
     unconfined: dict[str, tuple[str, ...]] = {}
@@ -96,7 +96,7 @@ def candidates_of(method: ComposedProvider) -> PhaseSet:
             raise FlashRefusedError(
                 Coded(
                     "construct_unavailable",
-                    {"construct": f"phase_model:{model.phase}", "foundation": "F5-W2b"},
+                    {"construct": f"phase_model:{model.phase}", "foundation": "F5-W2d"},
                 )
             )
         if model.phase not in unconfined:
