@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- No agent, job or background shell running at this reset (2026-12-05, after F6-W4b1).
+- Running: F6-W4b2 opus-engineer (2026-12-05), see Next action 1.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -87,10 +87,12 @@ with F8), one per package at its widening end.
    level, generator `scripts/zero_flow_coverage.py`; battery 4596 passed 3 xfailed 0 failed, slice 8/8 on rerun;
    `compiler_sha256` 045418ae). Findings routed (LINE07-W4b1-routing): F3 per-trial dormancy screen -> W4b2; F1 sheet
    C4 (dormant point not evaluated) + std.feed/turbine E-F6-9 -> W4b3; F2 -> design-lane batch.
-   **NEXT ACTION: write `docs/briefs/LINE07-F6-W4b2.md`** (template `docs/briefs/LINE07-F6-W4b1.md`; ADR 0065 D9
-   272-288, E-F6-10 506-513; foundation-rulings Q4.R9 627, Q4.R13 688, Q4.A12 756, Q4.A16 (grep); X08.A16, A18, A19
-   (registration 223-232); plus F6-W4b1-F3 (screen); `phase_routing` today only in `units_v2/manifest.py:271` and
-   `std/__init__.py:133`) and launch `opus-engineer` on wp/X08 (head e9c1395f). Then W4b3.
+   **F6-W4b2 RUNNING (launched 2026-12-05, opus-engineer, background, on wp/X08 from e9c1395f; brief
+   `docs/briefs/LINE07-F6-W4b2.md`, 34e7926d).** On its report: `git -C .claude/worktrees/x08 log/status`, ListAgents,
+   judge C1-C7 (battery log `~/.cache/line07/x08-w4b2.log`), log in LINE07_DECISIONS, then brief W4b3 (D8
+   reactivation, `state_point_raw` per opening, Q5.A8 at C > 1, sheet C4 F6-W4b1-F1, std.feed/turbine E-F6-9).
+   If the session reset while it ran: the agent is gone; check wp/X08 commits and `docs/F6_DECISIONS.md` for
+   where it stopped and brief a continuation.
    After W4b1-3:    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), X08-WO4 (Codex R6 diagnostics, DECISION LINE07-CR-1),
    close-out, then the reviewer pass. X01's specifier pass takes Codex R3 (LINE07-CR-2).
    **Parked for the reviewer / design lane:** F6-W4b1-3, -5, -F2; registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
