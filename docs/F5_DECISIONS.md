@@ -835,3 +835,16 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   evaluated at T_sat + 5 K (held root, claim `exact`) fails `stability`, witness root[2], tm* −0.1772; mutations: the
   vapour root's ln φ lowered by 1 fails `stability` (control at 0 passes), the middle root's by 10 at the wet point
   fails `stability` alone; 1e-3 mol/s moved between the slots fails `spec` alone.
+- **DECISION F5-W2c-2 (X08.A13's verifier half moves to F5-W4).** What the verifier runs on a native C = 2 MG-NP point
+  today: (a) `verify/v2_certificate.py`, the native run's certificate, imports neither `verify/split_checks.py` nor
+  `verify/table_kit.py`; the legacy `temperature_degenerate` rows (`degenerate_split_rows`, `is_temperature_degenerate`)
+  are reached only by the v1 route (`verify/certificate.py` → `verify.table`), which needs the provider's two-phase
+  `flash` (a `NativeProvider`'s answers `unsupported`, F5-W2a2-1); (b) MG is a test-only face (`x08_methods.mg`), no
+  composition and no run, so no certificate exists; (c) the narrowest route, `phase_check` on the solver's answer
+  (`flash_face` at MG-NP, the face seen through the provider shape `phase_check` reads), returns six `unsupported`
+  rows, reason `phase_check: C = 2, split, labels ('VAPOR', 'LIQUID')`, none `temperature_degenerate`. The independent
+  PH split at C = 2 is therefore F5-W4's `phase_check` at C > 1 (X08 §12 row 5): not built here.
+  `tests/f5/test_flash_specs_w2b.py::test_x08_a13_near_pure_verifier_half` is a strict xfail `not_yet_built(F5-W4)`:
+  it asserts no `temperature_degenerate` (holds today) and all six rows `pass` on the solver's split (fails today on
+  the C = 2 gate, checked with `--runxfail`). For F5-W4: Q1.A7 on MG-NP needs either a composed MG method or
+  `phase_check` reading a face; the test's `SimpleNamespace` provider shape is the stand-in.
