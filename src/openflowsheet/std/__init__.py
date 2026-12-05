@@ -54,6 +54,7 @@ VERSION: Final = "1.0.0"
 _DIMENSIONS: Final[Mapping[str, tuple[int, ...]]] = {
     "molar_flow": (0, 0, -1, 0, 1, 0, 0),
     "pressure": (-1, 1, -2, 0, 0, 0, 0),
+    "specific_enthalpy": (2, 0, -2, 0, 0, 0, 0),
     "heat_rate": (2, 1, -3, 0, 0, 0, 0),
     "power": (2, 1, -3, 0, 0, 0, 0),
     "temperature": (0, 0, 0, 1, 0, 0, 0),
