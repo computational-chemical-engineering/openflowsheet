@@ -783,3 +783,20 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   collapses onto a set change (π = C + 1 on the free variable; for C = 1 TV at P = Psat(T)) is refused
   `construct_unavailable(flash_face:<form>:set_change, F5-W2c)`: the union-and-lever start of PH has no V or β form
   yet. A warm start for the new forms is refused `flash_face:warm:<form>` (F5-W2c). Neither occurs in X08.A10.
+- **F5-W2b-5 (DECISION, X08.A10's mutation switch).** `x08_methods.ActivityMethod(poynting=True)` and
+  `mg(poynting=...)`: the liquid's Poynting volume `_vp` is `_vl` itself (the same array, so every default evaluation
+  is the old arithmetic) or zeros; ln φ^L, its d_t, d_p and h^L lose v_c(P − P_r) together (Gibbs-Helmholtz); v^L stays
+  Σ x_c v_c. Test-only.
+- **Evidence (tests/f5/test_flash_specs_w2b.py, all on MG, worst relative error vs Ref).** X08.A10: PBETA T 0.0,
+  y_A 1.9e-16; mutation T = 347.66421698080626 K (0.0 off the generator's; 1.88e-4 off the registered T, 1.9e4
+  tolerances); TBETA P 2.0e-16, x_A 4.2e-16; TV P 2.0e-16, x_A 2.1e-16, y_A 2.5e-16, β_V 4.2e-16 (one set from the
+  P bracket). PBETA and TBETA converge in 1 Newton step from the collapsed boundary. X08.A11 (Q1.A3): |ΔT| = 0.0 K,
+  Δβ_V = 0.22607414174480808 (Ref 0.22607414174480812), Σ_p n_p h_p closure 3.9e-16 and 3.0e-16 relative.
+  X08.A12 (Q1.A4): 200 cold PH flashes (none failed, no warm continuation used): min step −5.7e-14 K, max step
+  1.584 K, 105 points within 1e-9 K of T3 (104 consecutive equal pairs; Ref 104.8). X08.A13 solver half: T 0.0, β_V
+  1.1e-16, x_A 8.3e-16, y_A 1.3e-15. `implicit_rows` refuses TV, PBETA, TBETA typed. C3: the five fixtures forward
+  and reversed, `repr(FaceFlash)` at de5a01f4 and after each commit: `cmp` identical, sha256
+  dc6291a92344db8c9061f3c8df68b07de6eadf657526dbd58c3853802f2e1962, 35 894 bytes.
+- **F5-W2b-F2 (FINDING, cost).** X08.A12 takes 342 s serial (200 PH flashes × about 39 bracket TP flashes); tests/f5
+  was 326 s before it. Default: keep the 200 cold points (the assertion's own count). Options for the design lane: a
+  per-sweep TP cache in the bracket (a solver change, own work order) or a marker that CI runs on one leg.

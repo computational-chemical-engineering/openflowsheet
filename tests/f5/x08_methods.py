@@ -90,6 +90,7 @@ class ActivityMethod:
         *,
         declares: Literal["psat", "composition_free_k"],
         phase_models: tuple[str, ...] = ("VAPOR", "LIQUID"),
+        poynting: bool = True,
     ) -> None:
         if margules != 0.0 and len(components) != 2:
             raise ValueError("the Margules term is binary")
@@ -99,6 +100,9 @@ class ActivityMethod:
         self._l = np.array(latent)
         self._tb = np.array(boiling)
         self._vl = np.array(liquid_volume)
+        # the liquid's Poynting volume: v_c, or 0 for X08.A10's mutation (h^L loses v_c(P − P_r)
+        # with it, Gibbs-Helmholtz); v^L stays Σ x_c v_c
+        self._vp = self._vl if poynting else np.zeros_like(self._vl)
         self._a = margules
         self._pr = reference_pressure
         self._models = phase_models
@@ -145,10 +149,10 @@ class ActivityMethod:
             ln_phi = (
                 np.log(self._pr / p)
                 + (self._l / R) * (1.0 / self._tb - 1.0 / t)
-                + self._vl * (p - self._pr) / (R * t)
+                + self._vp * (p - self._pr) / (R * t)
             )
-            phi_t = (self._l - self._vl * (p - self._pr)) / (R * t**2)
-            phi_p = -1.0 / p + self._vl / (R * t)
+            phi_t = (self._l - self._vp * (p - self._pr)) / (R * t**2)
+            phi_p = -1.0 / p + self._vp / (R * t)
             phi_n = np.zeros((points, comps, comps))
             if self._a != 0.0:
                 xa, xb = x[:, 0], x[:, 1]
@@ -158,7 +162,7 @@ class ActivityMethod:
                 phi_n[:, 0, 1] = 2.0 * scale * xa * xb
                 phi_n[:, 1, 0] = 2.0 * scale * xa * xb
                 phi_n[:, 1, 1] = -2.0 * scale * xa**2
-            h_c = self._cp * (t - T_STD) - self._l + self._vl * (p - self._pr)
+            h_c = self._cp * (t - T_STD) - self._l + self._vp * (p - self._pr)
             v = (x * self._vl).sum(axis=1)
             v_t, v_p = np.zeros(points), np.zeros(points)
             v_n = (self._vl - v[:, None]) / total
@@ -335,12 +339,16 @@ class ConfinedWaterMethod:
 
 
 def mg(
-    margules: float = MG_A, phase_models: tuple[str, ...] = ("VAPOR", "LIQUID")
+    margules: float = MG_A,
+    phase_models: tuple[str, ...] = ("VAPOR", "LIQUID"),
+    *,
+    poynting: bool = True,
 ) -> ActivityMethod:
-    """X08's MG (`margules` and `phase_models` changed only by Q5.A6's liquid fixture)."""
+    """X08's MG (`margules` and `phase_models` changed only by Q5.A6's liquid fixture,
+    `poynting` only by X08.A10's mutation)."""
     return ActivityMethod(
         MG_COMPONENTS, MG_M, MG_CP, MG_L, MG_TB, MG_VL, margules, MG_PR,
-        declares="psat", phase_models=phase_models,
+        declares="psat", phase_models=phase_models, poynting=poynting,
     )  # fmt: skip
 
 
