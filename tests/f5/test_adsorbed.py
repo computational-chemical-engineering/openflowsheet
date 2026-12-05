@@ -6,6 +6,8 @@ q = q_max K p/(1 + K p), q_max = 5 mol/kg, K = 1e-5 1/Pa, pure CO2 gas, 2 kg sor
 
 - C1: P = 1e5 Pa gives q = 2.5 mol/kg, 5 mol adsorbed; P = 1e4 Pa gives q = 0.454 545 454 545 454 5
   mol/kg, 0.909 090 909 090 909 mol adsorbed; within 1e-12 relative.
+- C2: a dormant sorbent (+0.0): the adsorbed phase inactive, no stability decision for it (no
+  trial, no tm, no record), the gas holding the 10 mol bitwise.
 """
 
 from __future__ import annotations
@@ -88,3 +90,18 @@ def test_q8_a7_langmuir(pressure: float, q: float) -> None:
         f"\nQ8.A7 P = {pressure:g} Pa: q {measured!r} (rel {error_q:.1e}), adsorbed "
         f"{sorbed.n[0]!r} mol (rel {error_n:.1e})"
     )
+
+
+def test_q8_a7_dormant_sorbent() -> None:
+    """C2 (Q8.R7, Q1.R4): sorbent +0.0, the adsorbed phase is inactive, the test records nothing
+    for its model, and the gas holds the feed bitwise."""
+    found = _flash(1e5, sorbent=0.0)
+    assert render_phase_set(found.signature) == "VAPOR"
+    (gas,) = found.slots
+    assert struct.pack("<2d", *gas.n) == struct.pack("<2d", CO2, 0.0)
+    report = found.stability
+    assert report.witness is None
+    assert report.solids == ()
+    assert [o.model for o in report.trials] == ["VAPOR"]
+    assert all(o.model == "VAPOR" for o in report.minima)
+    assert not [r for r in (*found.records, *report.records) if "SOLID" in r]

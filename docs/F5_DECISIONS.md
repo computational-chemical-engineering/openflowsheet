@@ -1072,3 +1072,6 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
 - **C1 (Q8.A7, `tests/f5/test_adsorbed.py::test_q8_a7_langmuir`).** P = 1e5 Pa: q 2.5000000000000013 mol/kg (rel
   5.3e-16), adsorbed 5.000000000000003 mol (rel 5.3e-16); P = 1e4 Pa: q 0.4545454545454542 (rel 6.1e-16), adsorbed
   0.9090909090909084 mol (rel 6.1e-16). Newton steps 2 and 1 from the 1e-3 start; gas sorbent +0.0 bitwise.
+- **C2 (item 2, `test_q8_a7_dormant_sorbent`).** z = (10, +0.0) at 1e5 Pa: signature `VAPOR`; the gas slot's amounts
+  pack bitwise to (10.0, 0.0); the report's witness `None`, `solids` empty, `trials` only `VAPOR` (one `root[0]`
+  outcome), `minima` `VAPOR` only, and no flash or test record names `SOLID`: no stability decision for the slot.
