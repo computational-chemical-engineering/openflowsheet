@@ -28,8 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running: F5-W2c2 `opus-engineer` on wp/X08 (2026-12-05). If this session died: check `git log` in the x08
-  worktree for `F5-W2c2:` commits and `docs/F5_DECISIONS.md` for where it stopped.
+- No agent, job or background shell running at this reset (2026-12-05, after F5-W2c2).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -73,9 +72,11 @@ with F8), one per package at its widening end.
    F5-W2c PASS (wp/X08 7e5b4f8c incl. the orchestrator's ruff fix of x08_reference.py; Q9 route now VERIFIED;
    X08.A13 verifier half moved to F5-W4 by DECISION F5-W2c-2; battery 3968 passed 2 xfailed 0 failed,
    `~/.cache/line07/x08-w2c.log`).
-   **F5-W2c2 RUNNING** (`opus-engineer`, brief `docs/briefs/LINE07-F5-W2c2.md`, wp/X08 from 7e5b4f8c); judge it on
-   C1-C4 when it reports. Per-slot output names and F5-W2b-F1 moved to the parked design-lane batch (LINE07_DECISIONS
-   2026-12-05). Original note: Scope:
+   F5-W2c2 PASS (wp/X08 5bdfa971; implicit_rows confined + TV/PBETA/TBETA, refusal owners; battery 3973 passed
+   2 xfailed 0 failed, `~/.cache/line07/x08-w2c2.log`). Per-slot output names and F5-W2b-F1 in the parked batch.
+   **NEXT ACTION: write `docs/briefs/LINE07-F5-W2d.md`** (Q8: solid and sorbent chains; X08.A14, A15; the
+   `phase_model:<solid>` refusal at `phase/labels.py` now names F5-W2d) and launch `opus-engineer` on wp/X08 (head
+   5bdfa971). Brief narrow: W2 agents ran 146-265k (W2c2 197k). Previous note on the W2c scope: Scope:
    `implicit_rows` for TV/PBETA/TBETA and confined slots (refusals naming F5-W2c in `phase/multiphase.py` about
    lines 634-646, 979, 1022, 1079; `F5-W2b` refusals left in `phase/labels.py:79,99`, `phase/flash.py:192`, decide
    whose each is), per-slot output names, F5-W2b-F1 only if spec names are free. Then F5-W2d (Q8; X08.A14, A15).
@@ -90,7 +91,7 @@ with F8), one per package at its widening end.
    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), close-out, then the reviewer pass.
    **Parked for the reviewer / design lane:** registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
    card); F4-WO5-5 (difference-record bound 1e-8 set after measuring); Q-F5-W1-1, F5-W1-7; F5-W2a-2, -3; F5-W2a2-6
-   (Q9.A4 record_sha256 reading); F5-W2a4-1 (root switch at an unchanged rendering); F5-W2a5-5 (Q4.A10 boundary vs τ_tm); F5-W2a3 settle-DomainError choice; F5-W2b-F1 (V, β spec names), F5-W2b-F2 (A12 342 s); R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
+   (Q9.A4 record_sha256 reading); F5-W2a4-1 (root switch at an unchanged rendering); F5-W2a5-5 (Q4.A10 boundary vs τ_tm); F5-W2a3 settle-DomainError choice; F5-W2b-F1 (V, β spec names), F5-W2c2-2 (incipient β column), F5-W2c2-F1..F3 (refusals to design-lane), per-slot output names (F5-W2a2-3), F5-W2b-F2 (A12 342 s); R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
    (narrowed by F5-W2a-6 to how the public route names water). W2 agents ran 146-265k tokens against 150k caps.
    Worktree `codex-review` kept (its two review files are not on main; asked the user). R10 1.0 contract draft on
    main 1d9f0484 waits for the user's review (Q1-Q8).

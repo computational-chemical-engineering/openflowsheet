@@ -1445,3 +1445,19 @@ Default: wait, no push. Merge card after CI green.
   F5-W2b-F1 (V and β spec vocabulary, ADR 0062 D2 kinds) leave W2c2: both are design-lane rulings by their own records,
   parked for the package's ruling round. Alternative: let the engineer choose them (a frozen-interface choice the build
   lane does not make). Reversible by: a follow-up WO once ruled. Brief `docs/briefs/LINE07-F5-W2c2.md`.
+
+## 2026-12-05: F5-W2c2 judged PASS (wp/X08 5bdfa971, not pushed)
+
+- F5-W2c2 (opus-engineer, 197k tokens, over the 150k cap; brief 66d95b6f): 22b1bcaf confined supports (F5-W2c2-1; Q4.A10
+  vs Richardson central differences in z, T, P, worst 3.06e-10; `MaterialModel` does not reach it: no face in `src/`
+  declares `supports`); 4e5d46b1 TV, PBETA, TBETA and the incipient slot (F5-W2c2-2; worst 2.58e-8 MG-TV, 2.81e-9
+  MG-PBETA, 6.75e-9 MG-TBETA at tol 1e-6; mutation 0.41, 0.94, 1.14); 68d3752a refusal owners (F5-W2c2-3: solid ->
+  F5-W2d; `confined_support:several`, `flash_candidates:subset`, `flash_face:warm:<form>`, `:set_change` -> design-lane,
+  findings F5-W2c2-F1..F3); 5bdfa971 gates.
+  C3 PASS: five fixtures sha256 dc6291a9 unchanged; six TP/PH/PS FaceRows dumps `cmp` identical to 7e5b4f8c (PR water,
+  MG-LL, MG-VLLE; the test_flash_c1 states never reach implicit_rows); verify/ diff empty; no served digest moved.
+  C4: 3973 passed, 28 skipped, 2 xfailed (strict), 0 failed (`~/.cache/line07/x08-w2c2.log`); GATE all 0; slice 8/8; F0.
+- Orchestrator spot-check: `tests/f5/test_implicit_rows_w2c2.py tests/f5/test_flash_c1.py` 23 passed.
+- For the reviewer (parked): F5-W2c2-2's choice, the incipient slot enters the balance as ±(β − β_b) n W (+0.0 at the
+  boundary) so the β column is the one-sided derivative from the interior (one-sided FD converges O(h²): 1.25e-7 PBETA,
+  2.27e-8 TBETA at h = 1e-4); ADR 0064 D1's ln W form has no β. Findings F5-W2c2-F1..F3 to the design-lane batch.
