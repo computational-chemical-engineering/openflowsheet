@@ -1689,3 +1689,25 @@ Default: wait, no push. Merge card after CI green.
   counter act on points that C4 lets a run reach. Alternative: one W4b3 with a 250k cap. Reversible by: merging the
   briefs.
 - `opus-engineer` on wp/X08 at 75bf3ef8.
+
+## 2026-12-05 F6-W4b3a judged PASS (C3's reporting clause routed); W4b3b launched
+
+- wp/X08 75bf3ef8..18ef493d (3 commits, not pushed; about 150k context, 235k subagent tokens). C1: dormant-inlet probe
+  converges, 0 provider calls at both dormant points, outputs and derivatives `+0.0`, raw read without a form refused
+  `inactive_phase_read(U1.raw_read, VAPOR)`, with a swapping form converges; `grep dormant_point:`, `grep
+  state_point_raw` in src empty. C2: refused at opening `("LIQUID",)`, opens at `("VAPOR",)` on one probe. C3 (E-F6-8
+  at C > 1): MG 300 K 1 bar opened `("LIQUID","LIQUID.2")`, VAPOR inactive, 18 entries over 3 states bitwise unchanged
+  under label 1.0, mutation refused; **the clause "outputs null with `phase_inactive`" is not shown** (finding
+  F6-W4b3a-F1; not shown at C = 1 either since SL-11, `tests/f6/test_no_read.py:8`): routed to X08-WO3 (case, replay,
+  report). C4: FB-04 dormant and S-8 `construct_unavailable(dormant_point:feed#feed, F6-WO4)` ->
+  `policy_unsupported_on_route(F6-compiled-v1,v2_compiled)` (finding F6-W4b1-F2, policy unamended). C5: verify diff
+  empty; `compiler_sha256` c69e8a20 -> 2bb552f4; no served or catalogue digest moved. C6
+  (`~/.cache/line07/x08-w4b3a.log`): 4653 passed, 28 skipped, 1 deselected, 3 xfailed, 0 failed; slice 8/8; F0 PASS;
+  gates 0. Orchestrator spot-check at 18ef493d: test_no_read_multicomponent, test_no_read, test_zero_flow_swap 12
+  passed, "Q5.A8 C>1: 3 states, 18 entries bitwise unchanged" (`~/.cache/line07/x08-w4b3a-spot.log`).
+- For the reviewer: F6-W4b3a-2 (a dormant point opens at its first candidate's signature as a nominal value), -4 (the
+  per-opening rule runs from `V2Problem.pattern()`/`residual()` on an opening change, not from a contract hook), -5
+  (two seams, `material.model.INACTIVE_LABEL` and `points.INACTIVE_LABEL`, set together; one seam would be a package
+  cycle); C4 and the no-read rule in one commit.
+- F6-W4b3b brief `docs/briefs/LINE07-F6-W4b3b.md` (D8, E-F6-7 = Q1.A9, E-F6-9 on std.feed/sink/turbine); `opus-engineer`
+  on wp/X08 at 18ef493d.
