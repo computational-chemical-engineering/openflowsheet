@@ -1763,3 +1763,9 @@ Default: wait, no push. Merge card after CI green.
   Alternative: an architect ruling now. Reversible by: asking for it.
 - F6-W4b3d brief `docs/briefs/LINE07-F6-W4b3d.md` (Q1.A9 (a), restart refusal, T_seed fallback, E-F6-9 on std.*,
   Q1.A9 (c) measured); launched after the W4b3c battery is read and the doc page regenerated.
+- (2026-12-05, W4b3c close-out) Battery at 2a385e55 failed registry, docpages and 7 tests; cause W4b3b's `std/*.py`
+  edits (implementation shas, unit rows; descriptors unchanged; no served digest). DECISION LINE07-W4b3c-repin on
+  wp/X08 5a990e1d (registry fixture d7458d95, FB-04 move registered in `test_f8_v2_route.py`, refusals page): touched
+  suites 88 passed, checks clean (`docs/F6_DECISIONS.md` `## F6-W4b3c close-out`). F6-W4b3c judged: C1, C5 PASS; C4
+  part; C2 floor, C3 MISS parked (LINE07-W4b3c-park); C6 PASS after the re-pin (4653 + the 7 now passing, not rerun
+  whole). F6-W4b3d launched on wp/X08 at 5a990e1d.

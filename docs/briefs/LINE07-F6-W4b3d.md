@@ -16,8 +16,7 @@ Q1.A9 (a), the restart refusal, the T_seed fallback (finding F6-W4b3b-F2), E-F6-
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/x08`, branch `wp/X08` (head: the orchestrator's
-commit after 1de138c3; `git log -1`). Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/x08`, branch `wp/X08` (head 5a990e1d). Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH
 PYTHONPATH=src:.:scripts`. No other agent runs. Edits: `units_v2/reactivation.py`, `application/v2_compiled_run.py`,
 `material/model.py` (only for the T_seed point, default (ii)), `scripts/zero_flow_coverage.py`, `std/{feed,machines}.py`
 only if E-F6-9 shows a declared kind or `t_seed` missing, test-only probes and tests under `tests/f6/`.
@@ -68,7 +67,9 @@ only if E-F6-9 shows a declared kind or `t_seed` missing, test-only probes and t
 - C6: `git diff <start head> -- src/openflowsheet/verify/ src/openflowsheet/phase/contract.py` empty;
   `tests/f6/test_no_read*.py`, `test_zero_flow_swap.py`, `test_zero_flow_coverage.py`, `test_routed_compiled.py`,
   `test_reactivation*.py`, `test_fb04_verified.py` pass (strict xfails named); no served digest moves unless
-  registered; a moved `compiler_sha256` or catalogue digest is stated.
+  registered; a moved `compiler_sha256` or catalogue digest is stated. An edit to `src/openflowsheet/std/*.py` moves
+  the built-in `registry_sha256` and FB-04's unit rows: register it as DECISION LINE07-W4b3c-repin did
+  (`registry_builtin.py --write`; the `*_BEFORE_W4B3B` pattern in `tests/test_f8_v2_route.py`), in the same WO.
 - C7: `ruff check .` and `ruff format --check .` clean (**before** the battery); then once, at the end, the battery
   through `/home/eajfpeters/Code/OpenFlowsheet/.claude/skills/line07/run.sh x08-w4b3d <cmd>` (copy
   `~/.cache/line07/x08-w4b3c.sh` to `x08-w4b3d.sh`; read run.sh's usage line): `tests/f4 tests/f5 tests/f6
