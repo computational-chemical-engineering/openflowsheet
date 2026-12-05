@@ -23,11 +23,15 @@ and a two-phase state's split by Rachford-Rice on those K (bisection in `decimal
 from __future__ import annotations
 
 import dataclasses
+import math
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from decimal import Decimal, getcontext
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
+
+import numpy as np
+import numpy.typing as npt
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tests" / "f4"), str(ROOT / "tests"), str(ROOT / "tests" / "f5")]
@@ -37,6 +41,13 @@ from material_support import ELEMENTAL, POLICY  # type: ignore[import-not-found]
 from test_x08_lock import x08_lock  # type: ignore[import-not-found]  # noqa: E402
 from x08_methods import syn001  # type: ignore[import-not-found]  # noqa: E402
 
+from openflowsheet.application.v2_compiled_run import (  # noqa: E402
+    V2Problem,
+    _declared_spec,
+    _phase_report,
+    _Topology,
+)
+from openflowsheet.compile.casadi_backend import compile_problem  # noqa: E402
 from openflowsheet.material.layout import (  # noqa: E402
     ComponentFacts,
     ConnectionInput,
@@ -45,9 +56,39 @@ from openflowsheet.material.layout import (  # noqa: E402
     draft_connection,
 )
 from openflowsheet.material.model import Composition, MaterialModel  # noqa: E402
-from openflowsheet.material.scales import energy_scales  # noqa: E402
+from openflowsheet.material.scales import (  # noqa: E402
+    EnergyScales,
+    energy_scales,
+    energy_tolerance,
+)
 from openflowsheet.methods.description import PhaseModel  # noqa: E402
 from openflowsheet.methods.native import NativeProvider, compose_method  # noqa: E402
+from openflowsheet.numerics.solve_record import Trace  # noqa: E402
+from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
+from openflowsheet.phase.contract import ContractResult, solve  # noqa: E402
+from openflowsheet.std import dimension  # noqa: E402
+from openflowsheet.units_v2 import reactivation  # noqa: E402
+from openflowsheet.units_v2.compile import (  # noqa: E402
+    CompiledUnitsV2,
+    PointOpening,
+    UnitToCompile,
+    compile_units,
+    material_spec,
+)
+from openflowsheet.units_v2.types import (  # noqa: E402
+    BoundConnection,
+    SpecificationRow,
+    UnitBinding,
+    WiringV2,
+)
+from openflowsheet.verify.v2_certificate import (  # noqa: E402
+    Certified,
+    FreshCompile,
+    StreamSlots,
+    UnitTerms,
+    V2Evidence,
+    certify,
+)
 
 getcontext().prec = 50
 
@@ -203,3 +244,204 @@ def closed_state(n: Sequence[float], t: float, p: float) -> ClosedState:
     mass = M_D * total
     beta = sum(phases.get("VAPOR", (Decimal(0),))) / total
     return ClosedState(phases, enthalpy / mass, entropy / mass, beta)
+
+
+# -- flowsheets on the sheet method (the v2 route's problem and certificate, by hand) -----------
+#
+# The route (`application/v2_compiled_run.run_v2_compiled`) refuses C > 1
+# (`flash:multicomponent`, F5-WO2) and composes its method from a revision; here the problem,
+# the solve and the certificate are the route's own objects (`V2Problem`, `contract.solve`,
+# `v2_certificate.certify`), assembled as the route assembles them, on the sheet method.
+
+#: F6-compiled-v1 with a residual tolerance for `specific_enthalpy` (the copy and label rows'
+#: kind on `mat-v1`; finding F6-W4b1-F2), as `probe_forms.POLICY`.
+RUN_POLICY: Final = dataclasses.replace(
+    F6_COMPILED_V1,
+    policy_id="F6-W5b1-sheet",
+    residual_tolerances={
+        **F6_COMPILED_V1.residual_tolerances,
+        "specific_enthalpy": {"absolute": 1e-9, "relative": 1e-12, "scale": 1e6},
+    },
+)
+CONFIGURATION: Final = "c" * 64
+DATA_LOCK: Final = "a" * 64
+
+
+def pin(target: str, kind: str, value: float) -> SpecificationRow:
+    """A `fixed` specification on `target`, its id the target's own (`~` and `@` dropped)."""
+    name = "".join(ch if ch.isalnum() else "_" for ch in target)
+    return SpecificationRow(f"spec_{name}", target, kind, value, dimension(kind))
+
+
+def ids(layout: ConnectionLayout) -> dict[str, Any]:
+    """A connection's variable ids: `n` (the carried amounts, component order), `h`, `P`."""
+    found: dict[str, Any] = {"n": []}
+    for slot in layout.slots:
+        if slot.field == "n":
+            found["n"].append(layout.variable_id(slot))
+        else:
+            found[slot.field] = layout.variable_id(slot)
+    found["n"] = tuple(found["n"])
+    return found
+
+
+def pins(layout: ConnectionLayout, n: Sequence[float]) -> list[SpecificationRow]:
+    """FEED-n's `fixed` specifications on `layout`'s amounts."""
+    return [pin(v, "molar_flow", a) for v, a in zip(ids(layout)["n"], n, strict=True)]
+
+
+@dataclasses.dataclass
+class Sheet:
+    """A flowsheet: its units (with their `UnitTerms`), connections and specifications."""
+
+    units: list[tuple[UnitToCompile, UnitTerms]] = dataclasses.field(default_factory=list)
+    connections: dict[str, ConnectionLayout] = dataclasses.field(default_factory=dict)
+    specifications: list[SpecificationRow] = dataclasses.field(default_factory=list)
+
+    def connection(self, name: str) -> ConnectionLayout:
+        return self.connections.setdefault(name, connection(name))
+
+    def add(
+        self,
+        model: Any,
+        instance: str,
+        ports: Mapping[str, Sequence[str]],
+        parameters: Mapping[str, float] | None = None,
+    ) -> None:
+        """`model` as `instance`, `ports` naming connections (created on first use); a port
+        named `inlet*` holds inlets, any other material port outlets."""
+        layouts = {p: [self.connection(c) for c in found] for p, found in ports.items()}
+        inlets = tuple(c for p, found in ports.items() if p.startswith("inlet") for c in found)
+        outlets = tuple(c for p, found in ports.items() if not p.startswith("inlet") for c in found)
+        binding = UnitBinding(
+            instance,
+            {},
+            {
+                p: tuple(BoundConnection(c.connection, c.definition_sha256) for c in found)
+                for p, found in layouts.items()
+            },
+            {"main": "m" * 64},
+            "steady",
+        )
+        wiring = WiringV2({p: tuple(found) for p, found in layouts.items()}, {})
+        owned = model.contribute(model.declare(binding), wiring, None, "steady").owned_variables
+        terms = UnitTerms(
+            instance,
+            model.model_id,
+            inlets,
+            outlets,
+            tuple(v.vid for v in owned if v.role == "work"),
+            tuple(v.vid for v in owned if v.role == "duty"),
+            dict(parameters or {}),
+        )
+        self.units.append((UnitToCompile(model, binding, wiring, inlets, outlets), terms))
+
+    def compile(self, fresh_pair: tuple[MaterialModel, NativeProvider]) -> CompiledUnitsV2:
+        """Every point an `equilibrium` point on the method's phase models (the route's)."""
+        model, provider = fresh_pair
+        candidates = tuple(phase.phase for phase in provider.describe_method().phase_models)
+        opening = PointOpening(candidates, frozenset(candidates), "equilibrium")
+        points = {
+            f"{u.binding.instance}#{p[0]}": opening
+            for u, _ in self.units
+            for p in u.model.declare(u.binding).state_points
+        }
+        return compile_units(
+            [u for u, _ in self.units],
+            list(self.connections.values()),
+            model,
+            points,
+            configuration_sha256=CONFIGURATION,
+            data_lock_sha256=DATA_LOCK,
+            specifications=self.specifications,
+        )
+
+    def problem(self) -> V2Problem:
+        pair = fresh()
+        kinds = {
+            c.variable_id(s): s.quantity_kind for c in self.connections.values() for s in c.slots
+        }
+        forms = {}
+        for found, _ in self.units:
+            contribution = found.model.contribute(
+                found.model.declare(found.binding), found.wiring, None, "steady"
+            )
+            kinds.update((v.vid, v.quantity_kind) for v in contribution.owned_variables)
+            forms.update(((found.binding.instance, f.id), f) for f in contribution.forms)
+        topology = _Topology(
+            dict(self.connections),
+            tuple(u for u, _ in self.units),
+            tuple(t for _, t in self.units),
+            forms,
+            kinds,
+            tuple(self.specifications),
+        )
+        return V2Problem(self.compile(pair), pair[0], topology, RUN_POLICY)
+
+
+def start(problem: V2Problem, values: Mapping[str, float]) -> npt.NDArray[np.float64]:
+    """`values` by variable id (0 elsewhere), re-seeded as the route re-seeds its start."""
+    x0 = np.array([values.get(v, 0.0) for v in problem.variable_ids], dtype=np.float64)
+    problem._x = x0
+    return problem.reactivate(x0, reactivation.labelled_at(problem, x0))
+
+
+def solve_from(problem: V2Problem, x0: npt.NDArray[np.float64]) -> ContractResult:
+    return solve(problem, x0, RUN_POLICY, trace=Trace())
+
+
+def certified(sheet: Sheet, problem: V2Problem, result: ContractResult) -> Certified:
+    """D-S6's certificate of `result` (the route's evidence, `run_v2_compiled`)."""
+    compiled, model = problem.compiled, problem.model
+
+    def fresh_compile(pair: tuple[MaterialModel, NativeProvider]) -> FreshCompile:
+        again = sheet.compile(pair)
+        return FreshCompile(again, compile_problem(again.spec))
+
+    streams = tuple(
+        StreamSlots(
+            c.connection,
+            COMPONENTS,
+            ids(c)["n"],
+            ids(c)["h"],
+            ids(c)["P"],
+            (M,) * len(COMPONENTS),
+            SUBSTREAM,
+        )
+        for c in sheet.connections.values()
+    )
+    points = {
+        pid: (material_spec(_declared_spec(compiled, pid)), (*bound.amounts, *bound.spec_inputs))
+        for pid, bound in compiled.points.items()
+    }
+    evidence = V2Evidence(
+        variable_ids=problem.variable_ids,
+        x=tuple(float(v) for v in result.x),
+        row_tolerance=problem.row_tolerance,
+        row_nominal=problem.row_nominal,
+        column_nominal=problem.column_nominal,
+        solver_model=model,
+        points=points,
+        units=tuple(t for _, t in sheet.units),
+        streams=streams,
+        energy=model_scales(),
+        phase_report=_phase_report(problem, result),
+        fresh_material=fresh,  # type: ignore[arg-type]
+        fresh_compile=fresh_compile,  # type: ignore[arg-type]
+        model_version=problem.backend.metadata.model_version,
+        constants_sha256=problem.backend.metadata.constants_sha256,
+        policy_id=RUN_POLICY.policy_id,
+        outcome=result.outcome,
+        method_id="test.syn001-elemental",
+    )
+    return certify(evidence)
+
+
+def model_scales() -> EnergyScales:
+    return energy_scales(RUN_POLICY.as_document())
+
+
+def tau_e(*streams: Sequence[float]) -> float:
+    """τ_E (W) of a unit's balance over its streams' amounts (ADR 0065 D6, ṁ c_ref ΔT_ref per
+    stream; `material.scales.energy_tolerance`)."""
+    return energy_tolerance(model_scales(), mass_flows=[M * math.fsum(n) for n in streams])
