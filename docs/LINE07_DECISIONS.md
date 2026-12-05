@@ -1436,3 +1436,12 @@ Default: wait, no push. Merge card after CI green.
   nothing). Reversible by reverting 7e5b4f8c.
 - For the reviewer: the new `PointEvaluation.roots` field (material/model.py) and the verifier's use of the face
   protocol. For F5-W4: Q1.A7 on MG-NP needs a composed MG method or a `phase_check` that reads a face directly.
+
+## 2026-12-05: F5-W2c2 brief (implicit_rows for confined slots and TV/PBETA/TBETA; refusal owners)
+
+- DECISION: W2c2's scope -> `implicit_rows` over confined supports and for TV, PBETA, TBETA (with the β = 0/1 incipient
+  ln W slot), FD-checked at Q4.A10's confined state and MG-TV/PBETA/TBETA, TP/PH/PS rows bitwise unchanged; plus an
+  owner for each open refusal naming F5-W2b/F5-W2c. Per-slot output names (F5-W2a2-3: compiled-interface change) and
+  F5-W2b-F1 (V and β spec vocabulary, ADR 0062 D2 kinds) leave W2c2: both are design-lane rulings by their own records,
+  parked for the package's ruling round. Alternative: let the engineer choose them (a frozen-interface choice the build
+  lane does not make). Reversible by: a follow-up WO once ruled. Brief `docs/briefs/LINE07-F5-W2c2.md`.

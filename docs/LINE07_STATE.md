@@ -28,7 +28,8 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- No agent, job or background shell running at this reset (2026-12-05, after F5-W2c).
+- Running: F5-W2c2 `opus-engineer` on wp/X08 (2026-12-05). If this session died: check `git log` in the x08
+  worktree for `F5-W2c2:` commits and `docs/F5_DECISIONS.md` for where it stopped.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -72,7 +73,9 @@ with F8), one per package at its widening end.
    F5-W2c PASS (wp/X08 7e5b4f8c incl. the orchestrator's ruff fix of x08_reference.py; Q9 route now VERIFIED;
    X08.A13 verifier half moved to F5-W4 by DECISION F5-W2c-2; battery 3968 passed 2 xfailed 0 failed,
    `~/.cache/line07/x08-w2c.log`).
-   **NEXT ACTION: write `docs/briefs/LINE07-F5-W2c2.md`** and launch `opus-engineer` on wp/X08 (head 7e5b4f8c). Scope:
+   **F5-W2c2 RUNNING** (`opus-engineer`, brief `docs/briefs/LINE07-F5-W2c2.md`, wp/X08 from 7e5b4f8c); judge it on
+   C1-C4 when it reports. Per-slot output names and F5-W2b-F1 moved to the parked design-lane batch (LINE07_DECISIONS
+   2026-12-05). Original note: Scope:
    `implicit_rows` for TV/PBETA/TBETA and confined slots (refusals naming F5-W2c in `phase/multiphase.py` about
    lines 634-646, 979, 1022, 1079; `F5-W2b` refusals left in `phase/labels.py:79,99`, `phase/flash.py:192`, decide
    whose each is), per-slot output names, F5-W2b-F1 only if spec names are free. Then F5-W2d (Q8; X08.A14, A15).
