@@ -39,6 +39,19 @@ label row's (`units_v2.forms.LabelRow`: `+1` at the outlet's field, `-1` at the 
 under the label row's id, kind, nominal and tolerance (the policy's, for the target's kind; a kind
 it does not carry is refused `PolicyScalesError` when the form opens). `swapped_rows` gives the
 closure's ADR 0012 D4 (c) test its values.
+
+**Routed outlets** (ADR 0065 D9; F6-W4b2b). A routed point's coordinate is `phase_routing` per
+unit instance (`units_v2.compile.RoutedPoint`). `phase_routing(instance, x)` routes the point's
+flash at x (`MaterialModel.discover`; `routing.route` over each phase's id, family, character, q
+and mass density 1/v); `open_routing` installs the assignment. Each framework row
+`<instance>.route_<port>_<k>` is then replaced in place, as a swapped row is, by
+`port_k - sum_{p in port} n_p,k` (summed from +0.0 in the port's routing order, as
+`routing.port_amounts`), its Jacobian row `+1` at the port's amount and `-dn_p,k/d(inputs)` at
+the point's input variables, both from the point evaluation's per-slot amounts
+(`PointEvaluation.phase_amounts`, an internal channel: no output name, DECISION F6-W4b2b-2). The
+row keeps its id, kind, nominal and tolerance. A port with no phase is `port_k - 0.0`: dormant,
+the unit's zero-flow forms apply. A phase of the assignment the point's opened set does not hold
+raises `DomainError`.
 """
 
 from __future__ import annotations
@@ -72,7 +85,13 @@ from openflowsheet.methods.lock_view import DataLock
 from openflowsheet.methods.native import NativeProvider, compose_method
 from openflowsheet.numerics.scaling import Scaling
 from openflowsheet.numerics.solve_record import SolvePolicy, Trace
-from openflowsheet.phase.contract import PHASE_SET, ZERO_FLOW_FORM, ContractResult, solve
+from openflowsheet.phase.contract import (
+    PHASE_ROUTING,
+    PHASE_SET,
+    ZERO_FLOW_FORM,
+    ContractResult,
+    solve,
+)
 from openflowsheet.phase.labels import label
 from openflowsheet.records.lock import (
     build_lock,
@@ -95,7 +114,7 @@ from openflowsheet.units_v2.compile import (
     compile_units,
     material_spec,
 )
-from openflowsheet.units_v2.routing import Assignment, Routed
+from openflowsheet.units_v2.routing import Assignment, Phase, Routed, route
 from openflowsheet.units_v2.types import (
     BoundConnection,
     SpecificationRow,
@@ -340,8 +359,8 @@ def _compile(
 class V2Problem:
     """`phase.contract.CompiledProblem` over the CasADi backend of a compiled v2 spec (D-S2):
     nominals and row tolerances from the policy (module docstring), lower bounds 0 on every
-    carried amount, the signature's coordinates `phase_set` per point and `zero_flow_form` per
-    (instance, form) in plan order."""
+    carried amount, the signature's coordinates `phase_set` per point, `zero_flow_form` per
+    (instance, form) in plan order and `phase_routing` per routed instance (module docstring)."""
 
     def __init__(
         self,
@@ -350,9 +369,6 @@ class V2Problem:
         topology: _Topology,
         policy: SolvePolicy,
     ) -> None:
-        routed = [d.instance for d in compiled.declarations if d.routing]
-        if routed:  # DECISION F6-W4b2-1 (b): no per-component phase amount to route yet
-            raise V2RunRefusedError([_unavailable(f"phase_routing:{routed[0]}", "F6-WO5")])
         self.compiled = compiled
         self.model = model
         self.topology = topology
@@ -376,9 +392,21 @@ class V2Problem:
             for sub in c.substreams
             for i in sub.carried
         }
-        self.coordinates = tuple((PHASE_SET, p) for p in compiled.points) + tuple(
-            (ZERO_FLOW_FORM, f"{i}:{f}") for i, f in compiled.forms
+        self.coordinates = (
+            tuple((PHASE_SET, p) for p in compiled.points)
+            + tuple((ZERO_FLOW_FORM, f"{i}:{f}") for i, f in compiled.forms)
+            + tuple((PHASE_ROUTING, i) for i in compiled.routed)
         )
+        index = {row: at for at, row in enumerate(self.row_ids)}
+        #: Each routed row's index -> (instance, port, carried k, port amount variable).
+        self._route_rows = {
+            index[row]: (name, port, k, vid)
+            for name, found in compiled.routed.items()
+            for port, rows in found.ports
+            for k, (row, vid) in enumerate(rows)
+        }
+        #: The opened assignment per routed instance (`open_routing`).
+        self._assignments: dict[str, Assignment] = {}
         self._ports = {
             u.binding.instance: {
                 port: [
@@ -450,15 +478,48 @@ class V2Problem:
         self.scaling = Scaling(column=scaling.column, row=self.row_nominal)
 
     def phase_routing(self, instance: str, x: npt.NDArray[np.float64]) -> Routed:
-        """Never called: a routing declaration is refused at construction (D9 is built on the
-        contract and test-only problems, DECISION F6-W4b2-1)."""
-        del x
-        raise V2RunRefusedError([_unavailable(f"phase_routing:{instance}", "F6-WO5")])
+        """D9: Q4.R13's routing of `instance`'s point's flash at `x` (module docstring)."""
+        routed = self.compiled.routed[instance]
+        result = self.model.discover(routed.point, self.point_inputs(routed.point, x))
+        phases = [
+            Phase(p.phase.render(), p.phase.family, p.character, p.q, 1.0 / p.v)
+            for p in result.phases
+        ]
+        return route(routed.routing, phases)
 
     def open_routing(self, instance: str, assignment: Assignment) -> None:
-        """Never called (`phase_routing`)."""
-        del assignment
-        raise V2RunRefusedError([_unavailable(f"phase_routing:{instance}", "F6-WO5")])
+        """D9: the assignment the routed rows of `instance` follow until the next opening."""
+        self._assignments[instance] = assignment
+
+    def _routed(
+        self, x: npt.NDArray[np.float64]
+    ) -> dict[int, tuple[float, list[tuple[str, float]]]]:
+        """Each routed row's value at `x` and its Jacobian entries `(variable, value)` (module
+        docstring)."""
+        found: dict[int, tuple[float, list[tuple[str, float]]]] = {}
+        evaluated: dict[str, tuple[Any, dict[str, int], tuple[str, ...]]] = {}
+        for at, (name, port, k, vid) in sorted(self._route_rows.items()):
+            if name not in evaluated:
+                if name not in self._assignments:
+                    raise DomainError(f"{name}: phase_routing not opened")
+                point = self.compiled.routed[name].point
+                bound = self.compiled.points[point]
+                evaluation = self.model.evaluate(point, self.point_inputs(point, x))
+                signature = self.model.signature(point) or ()
+                slots = {rendering: s for s, rendering in enumerate(signature)}
+                evaluated[name] = (evaluation, slots, (*bound.amounts, *bound.spec_inputs))
+            evaluation, slots, inputs = evaluated[name]
+            total = 0.0
+            entries = [(vid, 1.0)]
+            for phase in self._assignments[name].port(port):
+                if phase not in slots:
+                    raise DomainError(f"{name}: {phase} is not in the opened set")
+                slot = slots[phase]
+                total += evaluation.phase_amounts[slot][k]
+                row = evaluation.phase_amount_rows[slot][k]
+                entries.extend((v, -d) for v, d in zip(inputs, row, strict=True))
+            found[at] = (self.at(vid, x) - total, entries)
+        return found
 
     def swapped_rows(self, x: npt.NDArray[np.float64]) -> tuple[tuple[str, float, float], ...]:
         """ADR 0012 D4 (c): each opened label's tested swapped row `(row, value, tolerance)` at
@@ -480,11 +541,13 @@ class V2Problem:
 
     def residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         values = self._declared_residual(x)
-        if not self._swap:
+        routed = self._routed(x) if self._route_rows else {}
+        if not self._swap and not routed:
             return values
         at = {v: float(x[i]) for i, v in enumerate(self.variable_ids)}
         return tuple(
-            self._swap[i].value(at) if i in self._swap else value for i, value in enumerate(values)
+            self._swap[i].value(at) if i in self._swap else routed[i][0] if i in routed else value
+            for i, value in enumerate(values)
         )
 
     def _label_entries(self) -> list[tuple[int, str, float]]:
@@ -506,12 +569,15 @@ class V2Problem:
         found = self._csc(x)
         shape = (len(found.row_ids), len(found.col_ids))
         matrix = sp.csc_matrix((found.data, found.indices, found.indptr), shape=shape)
-        if not self._swap:
+        if not self._swap and not self._route_rows:
             return matrix
         coo = matrix.tocoo()
-        kept = np.array([row not in self._swap for row in coo.row], dtype=bool)
+        replaced = self._swap.keys() | self._route_rows.keys()
+        kept = np.array([row not in replaced for row in coo.row], dtype=bool)
         column = {v: i for i, v in enumerate(self.variable_ids)}
-        labels = self._label_entries()
+        labels = self._label_entries() + [
+            (at, v, d) for at, (_, entries) in self._routed(x).items() for v, d in entries
+        ]
         rows = np.concatenate([coo.row[kept], [r for r, _, _ in labels]]).astype(np.int64)
         cols = np.concatenate([coo.col[kept], [column[v] for _, v, _ in labels]]).astype(np.int64)
         data = np.concatenate([coo.data[kept], [d for _, _, d in labels]])
@@ -525,11 +591,19 @@ class V2Problem:
             for col in range(len(found.col_ids))
             for at in range(found.indptr[col], found.indptr[col + 1])
         )
-        if not self._swap:
+        if not self._swap and not self._route_rows:
             return entries
-        swapped = {row_label.swapped for row_label in self._swap.values()}
-        return tuple(entry for entry in entries if entry[0] not in swapped) + tuple(
-            (self.row_ids[at], v) for at, v, _ in self._label_entries()
+        replaced = {row_label.swapped for row_label in self._swap.values()} | {
+            self.row_ids[at] for at in self._route_rows
+        }
+        cells = [(at, v) for at, v, _ in self._label_entries()]
+        for at, (name, port, _, vid) in sorted(self._route_rows.items()):
+            bound = self.compiled.points[self.compiled.routed[name].point]
+            phases = self._assignments[name].port(port) if name in self._assignments else ()
+            inputs = (*bound.amounts, *bound.spec_inputs) if phases else ()
+            cells.extend((at, v) for v in dict.fromkeys((vid, *inputs)))
+        return tuple(entry for entry in entries if entry[0] not in replaced) + tuple(
+            (self.row_ids[at], v) for at, v in cells
         )
 
 

@@ -20,6 +20,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from openflowsheet.canonical import document_sha256
+from openflowsheet.units_v2.routing import Routing
 
 if TYPE_CHECKING:
     from openflowsheet.compile.spec import EquationSpec
@@ -251,7 +252,9 @@ class SpecificationRow:
 @dataclass(frozen=True)
 class ContributionV2:
     """D1: what one instance adds in steady mode. `parameters` are (parameter id, value) in
-    declaration order; `blocks` are opaque unit blocks (D14 only)."""
+    declaration order; `blocks` are opaque unit blocks (D14 only); `routing` the manifest's
+    `phase_routing` entries (D9): the compiler adds each routed port's per-component amount rows,
+    so the unit's rows hold none (DECISION F6-W4b2b-3)."""
 
     rows: tuple[RowSpecV2, ...] = ()
     owned_variables: tuple[OwnedVariable, ...] = ()
@@ -259,6 +262,7 @@ class ContributionV2:
     state_points: tuple[StatePointRequest, ...] = ()
     forms: tuple[ZeroFlowFormInstance, ...] = ()
     blocks: tuple[Any, ...] = ()
+    routing: tuple[Routing, ...] = ()
 
 
 @dataclass(frozen=True)

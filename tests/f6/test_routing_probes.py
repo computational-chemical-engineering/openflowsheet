@@ -1,13 +1,14 @@
 """E-F6-10 (b), (c), (d), (f) through test-only routed drums (`probe_routing.RoutedDrum`; F6-W4b2
 task 4): X08.A16 (PR-INV, the density inversion between two T specifications), X08.A18 (MG-LL in
 a two-port liquid-liquid decanter), a lone FLUID phase (Q4.R9), and that the assignment moves
-no declaration (C5). Registration `docs/derivations/X08-decanter-registration.md` (PR-INV 113-116,
+no declaration (C5).
+Through compiled units: `test_routed_compiled.py` (F6-W4b2b).
+Registration `docs/derivations/X08-decanter-registration.md` (PR-INV 113-116,
 MG-LL 79, A16 223-227, A18 230-231); values `benchmarks/x08/reference.json`.
 """
 
 from __future__ import annotations
 
-import dataclasses
 import json
 import sys
 from pathlib import Path
@@ -165,18 +166,3 @@ def test_c5_two_assignments_move_neither_digest_nor_model_version() -> None:
         solve_drum(drum, t)
         assert [d.declaration_sha256 for d in compiled.declarations] == before[0]
         assert compiled.model_version == before[1]
-
-
-def test_c5_v2_problem_refuses_a_routing_declaration(monkeypatch: pytest.MonkeyPatch) -> None:
-    import probe_forms
-
-    from openflowsheet.application.v2_compiled_run import V2RunRefusedError
-
-    units, connections, specs = probe_forms.mixer_flowsheet(1.0, 0.0)
-    compiled = probe_forms.compiled_of(units, connections, specs)
-    first = dataclasses.replace(compiled.declarations[0], routing=(("p", ("outlet",)),))
-    assert first.declaration_sha256 != compiled.declarations[0].declaration_sha256
-    routed = dataclasses.replace(compiled, declarations=(first, *compiled.declarations[1:]))
-    monkeypatch.setattr(probe_forms, "compiled_of", lambda *_, **__: routed)
-    with pytest.raises(V2RunRefusedError, match="phase_routing"):
-        probe_forms.problem_of(units, connections, specs)

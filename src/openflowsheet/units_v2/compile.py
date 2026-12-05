@@ -33,6 +33,18 @@ the problem (`specification_target_unknown`), whose kind is not the variable's
 (`quantity_kind_mismatch`), or that pins a variable a former one pins (`specification_conflict`,
 naming both). Expression and template sources are refused by `units_v2.binding` before a
 compile.
+
+**Routed outlets** (ADR 0065 D9; DECISION F6-W4b2b-3). A contribution's `routing` entries (its
+manifest's `phase_routing`, matching the declaration's `routing`) name an `equilibrium` point and
+its ports; the unit writes no amount row for a routed port. The compiler adds, after the unit's
+rows, one framework row per routed port and carried component, `<instance>.route_<port>_<k>`
+(k the 0-based carried index; origin `framework#phase_routing`; the kind of the port's amount
+slot), whose declared form is the port's amount `x[n_k]`: its residual and Jacobian rows are set
+per opening by the attempt's system from the opened assignment (`port_k - sum_{p in port} n_p,k`,
+`application/v2_compiled_run.V2Problem`), never from the spec. The rows depend on the routing
+entry only, so the assignment moves neither the structure document nor `model_version`
+(`routed` lists them). A routed point that is not an `equilibrium` point, a routing entry the
+declaration does not hold, or a routed port of more than one connection raises `ValueError`.
 """
 
 from __future__ import annotations
@@ -60,6 +72,7 @@ from openflowsheet.material.model import (
 )
 from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.units import dimension_of
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2.points import (
     BoundPoint,
@@ -67,6 +80,7 @@ from openflowsheet.units_v2.points import (
     opening_refusals,
     record_raw_reads,
 )
+from openflowsheet.units_v2.routing import Routing
 from openflowsheet.units_v2.types import (
     ContributionV2,
     PointInput,
@@ -83,6 +97,7 @@ __all__ = [
     "CompileRefusedError",
     "CompiledUnitsV2",
     "PointOpening",
+    "RoutedPoint",
     "UnitToCompile",
     "compile_units",
     "material_spec",
@@ -145,6 +160,17 @@ class PointOpening:
 
 
 @dataclass(frozen=True)
+class RoutedPoint:
+    """D9's framework rows of one routed point (module docstring): the routing entry, the
+    compiled point id and per routed port (declaration order) its rows `(row id, amount variable
+    id)` in carried order."""
+
+    routing: Routing
+    point: str
+    ports: tuple[tuple[str, tuple[tuple[str, str], ...]], ...]
+
+
+@dataclass(frozen=True)
 class CompiledUnitsV2:
     """The compiler's output: the spec, the declarations, the lowered rows with their raw-read
     sets (by compiled row id), the bound points (by compiled point id), the zero-flow coordinate,
@@ -162,6 +188,8 @@ class CompiledUnitsV2:
     structure: Mapping[str, object]
     model_version: str
     labels: Mapping[tuple[str, str], tuple[zero_flow.LabelRow, ...]] = MappingProxyType({})
+    #: The routed points' framework rows by unit instance (module docstring).
+    routed: Mapping[str, RoutedPoint] = MappingProxyType({})
 
     @property
     def row_ids(self) -> tuple[str, ...]:
@@ -319,6 +347,47 @@ def _bind_point(
     )
 
 
+def _routed_rows(
+    unit: UnitToCompile,
+    decl: UnitDeclaration,
+    contribution: ContributionV2,
+    local: Mapping[str, BoundPoint],
+) -> tuple[RoutedPoint | None, list[RowSpecV2]]:
+    """The instance's routed point and its framework rows (module docstring)."""
+    if decl.routing != tuple((r.point, r.ports) for r in contribution.routing):
+        raise ValueError(f"{decl.instance}: the contribution's routing is not the declared one")
+    if not contribution.routing:
+        return None, []
+    if len(contribution.routing) != 1:
+        raise ValueError(f"{decl.instance}: one routed point per instance (the coordinate's)")
+    (routing,) = contribution.routing
+    bound = local.get(routing.point)
+    if bound is None or not bound.discovered:
+        raise ValueError(f"{decl.instance}: routed point {routing.point!r} is not equilibrium")
+    rows: list[RowSpecV2] = []
+    ports = []
+    for port in routing.ports:
+        connection = _one_connection(unit.wiring, port)
+        found = []
+        for k, slot in enumerate(
+            connection.slots[i] for sub in connection.substreams for i in sub.carried
+        ):
+            vid = connection.variable_id(slot)
+            row = f"route_{port}_{k}"
+
+            def declared(x, o, p, a, vid=vid):  # type: ignore[no-untyped-def]
+                return x[vid]
+
+            equation = EquationSpec(row, declared, "algebraic", origin="framework#phase_routing")
+            kind = slot.quantity_kind
+            rows.append(RowSpecV2(equation, kind, tuple(dimension_of(kind))))
+            found.append((row_id(decl.instance, row), vid))
+        if len(found) != len(bound.amounts):
+            raise ValueError(f"{decl.instance}: {port!r} does not carry the point's components")
+        ports.append((port, tuple(found)))
+    return RoutedPoint(routing, point_id(decl.instance, routing.point), tuple(ports)), rows
+
+
 def _lowered(build: RowBuilder, points: Mapping[str, BoundPoint]) -> RowBuilder:
     def lowered(symbols, outputs, parameters, algebra):  # type: ignore[no-untyped-def]
         return build(symbols, PointOutputs(outputs, symbols, points), parameters, algebra)
@@ -454,6 +523,7 @@ def compile_units(
     layouts = {c.connection: c for c in connections}
     pins = {s.target: specification_row_id(s.id) for s in specifications}
     labels: dict[tuple[str, str], tuple[zero_flow.LabelRow, ...]] = {}
+    routed: dict[str, RoutedPoint] = {}
     for unit, decl, contribution, local in staged:
         instance = decl.instance
         for form in contribution.forms:
@@ -470,7 +540,13 @@ def compile_units(
                 pins,
             )
         recorded = []
-        for row in contribution.rows:
+        found, framework = _routed_rows(unit, decl, contribution, local)
+        if found is not None:
+            routed[instance] = found
+        clash = {r.equation.equation_id for r in framework} & set(decl.rows)
+        if clash:
+            raise ValueError(f"{instance}: rows {sorted(clash)} are the framework's routed rows")
+        for row in (*contribution.rows, *framework):
             reads = record_raw_reads(
                 row.equation.build, local, variable_ids, outputs, parameter_ids
             )
@@ -482,7 +558,9 @@ def compile_units(
                     compiled_id,
                     _lowered(row.equation.build, local),
                     row.equation.accumulation,
-                    origin=f"{unit.model.model_id}#{row.equation.equation_id}",
+                    origin=row.equation.origin
+                    if row in framework
+                    else f"{unit.model.model_id}#{row.equation.equation_id}",
                 )
             )
         inactive = frozenset(
@@ -544,6 +622,7 @@ def compile_units(
         MappingProxyType(structure),
         version,
         MappingProxyType(labels),
+        MappingProxyType(routed),
     )
 
 
