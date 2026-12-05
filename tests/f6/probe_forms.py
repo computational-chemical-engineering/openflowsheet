@@ -330,15 +330,18 @@ def mixer_flowsheet(
     n_b: float,
     pins: Sequence[tuple[str, str, float]] = (("q", "heat_rate", 0.0),),
     form: bool = True,
+    h_a: float = 2.9e6,
 ) -> tuple[list[UnitToCompile], list[ConnectionLayout], list[SpecificationRow]]:
-    """`M1` (`ProbeMixer`) fed by boundary connections `A`, `B` (amounts `n_a`, `n_b`, h 2.9e6
+    """`M1` (`ProbeMixer`) fed by boundary connections `A`, `B` (amounts `n_a`, `n_b`, h `h_a`
     and 1.1e6 J/kg, P 2e5 Pa, pinned) into `S`; `pins` adds specifications by (field of `S` or
-    `q`, kind, value); `form` false declares no form (E-F6-9's mutation)."""
+    `q`, kind, value); `form` false declares no form (E-F6-9's mutation). `h_a` 2.9e6 J/kg lies
+    outside IAPWS-95's T box on `ELEMENTAL-ref-v1`: a case that evaluates a point on A passes
+    a physical value (F6-W4b3d's C3)."""
     a, b, s = connection("A"), connection("B"), connection("S")
     mixer = unit(ProbeMixer(form), "M1", {"inlet": [a, b], "outlet": [s]}, ["A", "B"], ["S"])
     specs = [
         pin(ids(a)["n"], "molar_flow", n_a),
-        pin(ids(a)["h"], "specific_enthalpy", 2.9e6),
+        pin(ids(a)["h"], "specific_enthalpy", h_a),
         pin(ids(a)["P"], "pressure", 2.0e5),
         pin(ids(b)["n"], "molar_flow", n_b),
         pin(ids(b)["h"], "specific_enthalpy", 1.1e6),

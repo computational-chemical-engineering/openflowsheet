@@ -30,9 +30,14 @@ attributes of those names):
 - `{kind: unit_code}`: the unit's `reseed(decl, port, OpeningView)`; its `ReseedValue.owned`
   re-seeds owned variables with it (sheet C6).
 
-A port with no entry falls to Q1.R6 (2), `Ḣ(T_seed, P, n)/ṁ` from a TP point: not built here
-(no TP point outside a unit's declaration exists in the material model; finding F6-W4b3b-F2), so
-such an outlet is left unseeded.
+A port with no entry, or whose declared seed is refused, falls to Q1.R6 (2) (kind `t_seed` in
+`Seeded`): `Ḣ(T_seed, P, n)/ṁ` from a TP point under the outlet's side's method at the outlet's
+amounts and P, `T_seed` per the unit's `t_seed`: `{parameter: <name>}` its value;
+`"first_flowing_inlet"` the derived T of the unit's first inlet (connection order) that flows and
+holds no label (a PH point there); `{specification}` is not built. Both points are framework
+points on the problem model's `detached()` sibling, opened there: never compiled into a
+declaration, never moving `model_version`, never touching the problem's openings (F6-W4b3d,
+finding F6-W4b3b-F2). A unit without `t_seed` leaves such an outlet unseeded.
 
 **Passes.** In plan order (the units' compile order) a seed waits while one of its unit's inlet
 `h` is itself labelled, flowing and not yet seeded; passes repeat until one seeds nothing. An
@@ -52,7 +57,13 @@ import numpy.typing as npt
 
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.material.layout import ConnectionLayout
-from openflowsheet.material.model import StatePointRefusedError
+from openflowsheet.material.model import (
+    OutputRequest,
+    PhasePolicy,
+    StateInputs,
+    StatePointRefusedError,
+)
+from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2.compile import CompiledUnitsV2, UnitToCompile
@@ -150,6 +161,9 @@ class _Opening:
         #: Whether an `equilibrium` point is opened before it is read (never inside the
         #: contract: ruling R1, its openings are the contract's).
         self.opens = opens
+        #: Q1.R6 (2)'s points: the problem model's `detached()` sibling, made on first use.
+        self._detached: Any = None
+        self._registered: set[str] = set()
 
     def value(self, vid: str) -> float:
         return float(self.x[self.index[vid]])
@@ -176,6 +190,35 @@ class _Opening:
             model.open(pid, inputs)
         found = model.evaluate(pid, inputs)
         return dict(zip(tuple(bound.symbols), found.values, strict=True))
+
+    def detached(
+        self,
+        pid: str,
+        amounts: Sequence[str],
+        spec: tuple[str, str],
+        substream: str,
+        inputs: Sequence[float],
+        output: str,
+    ) -> float:
+        """Q1.R6 (2): the mixture `output` of the point `pid` (`spec` T/P or h/P, the method's
+        candidates, `equilibrium`) at `inputs` (amounts, then the two spec values), registered
+        and opened on the detached model (module docstring)."""
+        if self._detached is None:
+            self._detached = self.problem.model.detached()
+        model = self._detached
+        kinds = {"T": "temperature", "P": "pressure", "h": "specific_enthalpy"}
+        if pid not in self._registered:
+            self._registered.add(pid)
+            model.state_point(
+                pid,
+                StateInputs(tuple(amounts), (f"{pid}:{spec[0]}", f"{pid}:{spec[1]}")),
+                ((spec[0], kinds[spec[0]]), (spec[1], kinds[spec[1]])),
+                substream,
+                PhasePolicy("method", "equilibrium"),
+                OutputRequest(mixture=(output,)),
+            )
+        model.open(pid, tuple(inputs))
+        return float(model.evaluate(pid, tuple(inputs)).values[0])
 
 
 def riders(problem: _Problem) -> Mapping[str, frozenset[str]]:
@@ -248,7 +291,7 @@ def _seed(
     """The outlet's re-seed by its port's kind, or `None` when no kind seeds it."""
     entry: Mapping[str, Any] | None = (getattr(unit.model, "reactivation", None) or {}).get(port)
     if entry is None:
-        return None  # Q1.R6 (2): not built (finding F6-W4b3b-F2)
+        return None  # Q1.R6 (2): `_fallback`
     kind = entry["kind"]
     instance = unit.binding.instance
     amounts = tuple(opening.value(v) for v in _carried(layout))
@@ -280,6 +323,60 @@ def _seed(
         decl = opening.problem.compiled.declarations[_unit_index(opening.problem, unit)]
         return kind, unit.model.reseed(decl, port, view)  # type: ignore[attr-defined]
     raise ValueError(f"{instance}: reactivation kind {kind!r} is not one of D8's")
+
+
+def _fallback(
+    opening: _Opening, unit: UnitToCompile, layout: ConnectionLayout, labelled: frozenset[str]
+) -> tuple[str, ReseedValue] | None:
+    """Q1.R6 (2): `Ḣ(T_seed, P, n)/ṁ` at the outlet's amounts and P (module docstring); `None`
+    when the unit states no `t_seed` or it cannot be read at this opening."""
+    t_seed = _t_seed(opening, unit, labelled)
+    pressure = _field(layout, "P")
+    if t_seed is None or pressure is None or len(layout.substreams) != 1:
+        return None
+    carried = _carried(layout)
+    amounts = tuple(opening.value(v) for v in carried)
+    mass = _mass(layout, amounts)
+    if mass == 0.0:
+        return None  # Ḣ/ṁ is undefined where the outlet's amounts still lag (ṁ = 0)
+    flow = opening.detached(
+        f"{unit.binding.instance}#t_seed:{layout.connection}",
+        carried,
+        ("T", "P"),
+        layout.substreams[0].substream,
+        (*amounts, t_seed, opening.value(pressure)),
+        "enthalpy_flow",
+    )
+    return "t_seed", ReseedValue(flow / mass)
+
+
+def _t_seed(opening: _Opening, unit: UnitToCompile, labelled: frozenset[str]) -> float | None:
+    """The unit's `t_seed` at the opening (ADR 0065 D2's grammar), `None` when it states none,
+    names `{specification}` (not built) or no inlet qualifies."""
+    rule = getattr(unit.model, "t_seed", None)
+    instance = unit.binding.instance
+    if isinstance(rule, Mapping) and "parameter" in rule:
+        name = VariableId(tuple(instance.split("/")), "p", (rule["parameter"],)).render()
+        return opening.problem.compiled.spec.parameters.get(name)
+    if rule != "first_flowing_inlet":
+        return None
+    for connection in unit.inlets:
+        layout = opening.problem.layouts[connection]
+        h, pressure = _field(layout, "h"), _field(layout, "P")
+        if h is None or pressure is None or h in labelled or len(layout.substreams) != 1:
+            continue
+        if not opening.flows(layout):
+            continue
+        carried = _carried(layout)
+        return opening.detached(
+            f"{instance}#t_seed_from:{connection}",
+            carried,
+            ("h", "P"),
+            layout.substreams[0].substream,
+            (*(opening.value(v) for v in carried), opening.value(h), opening.value(pressure)),
+            "T",
+        )
+    return None
 
 
 def _admissible(problem: _Problem, vid: str, value: ReseedValue) -> bool:
@@ -348,6 +445,11 @@ def reactivate(
                     found = _seed(opening, unit, port, layout)
                 except (DomainError, StatePointRefusedError):
                     found = None
+                if found is None:  # Q1.R6 (2): no kind, or its seed refused
+                    try:
+                        found = _fallback(opening, unit, layout, labelled - done)
+                    except (DomainError, StatePointRefusedError):
+                        found = None
                 pending.discard(vid)
                 if found is None:
                     refusals.append(Coded(CODE, {"connection": layout.connection}))

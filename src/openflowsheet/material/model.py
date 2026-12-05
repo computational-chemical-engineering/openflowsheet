@@ -397,6 +397,13 @@ class MaterialModel:
         block = self._block_id(composition)
         return StatePointSymbols(block, {name: f"{block}.{point_id}.{name}" for name in requested})
 
+    def detached(self) -> MaterialModel:
+        """A model over this one's lock, compositions and scales, with no point: where the
+        framework registers a point that is no part of the compiled problem (ADR 0065 D8's
+        Q1.R6 (2) seed, F6-W4b3d). It shares the providers and nothing else: no block, cache,
+        opening or label marking of this model sees its points."""
+        return MaterialModel(self._lock, tuple(self._compositions.values()), self._scales)
+
     def _entropy_admitted(self, composition: Composition, components: tuple[str, ...]) -> None:
         provider = composition.provider
         refused = provider.describe_method().entropy_refused

@@ -27,15 +27,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from probe_forms import (  # noqa: E402
     POLICY,
     ProbeMixer,
+    connection,
     ids,
     mixer_flowsheet,
     problem_of,
     run,
     splitter_flowsheet,
 )
+from probe_units import M_H2O, SUBSTREAM  # noqa: E402
 
 from openflowsheet.application.v2_compiled_run import V2Problem, V2RunRefusedError  # noqa: E402
-from openflowsheet.material.model import LABEL_INPUTS, MaterialModel  # noqa: E402
+from openflowsheet.material.model import (  # noqa: E402
+    LABEL_INPUTS,
+    MaterialModel,
+    OutputRequest,
+    PhasePolicy,
+    StateInputs,
+)
 from openflowsheet.numerics.newton import Trace  # noqa: E402
 from openflowsheet.phase.contract import solve  # noqa: E402
 
@@ -50,6 +58,8 @@ SITES: Final = {
     "residual": "residual",
     "jacobian": "residual",
 }
+#: C3's inlet A: subcooled liquid water at 2e5 Pa on `ELEMENTAL-ref-v1` (J/kg).
+H_LIQUID: Final = -2.4e6
 
 
 def _bits(value: float) -> bytes:
@@ -162,3 +172,63 @@ def test_c4_an_outlet_no_kind_seeds_refuses_the_restart_opening(
     assert "_reopen" in frames and "_open" not in frames
     assert calls == [frozenset({"M1:inlet_dormant"}), frozenset()]  # the second opening refuses
     print(f"C2: raised at opening {len(calls) - 1} (the restart), from {frames[-4:]}")
+
+
+def _fallback_value(model: MaterialModel, x: dict[str, float], inlet: str, outlet: str) -> float:
+    """Q1.R6 (2) evaluated here, apart from `reactivation`: T_seed = the inlet's PH T, then
+    `Ḣ(T_seed, P_out, n_out)/ṁ_out` from a TP point, both on a detached model."""
+    sibling = model.detached()
+    i, o = (ids(connection(c)) for c in (inlet, outlet))
+    sibling.state_point(
+        "probe#ph", StateInputs((i["n"],), (i["h"], i["P"])),
+        (("h", "specific_enthalpy"), ("P", "pressure")), SUBSTREAM,
+        PhasePolicy("method", "equilibrium"), OutputRequest(mixture=("T",)),
+    )  # fmt: skip
+    ph = (x[i["n"]], x[i["h"]], x[i["P"]])
+    sibling.open("probe#ph", ph)
+    (t_seed,) = sibling.evaluate("probe#ph", ph).values
+    sibling.state_point(
+        "probe#tp", StateInputs((o["n"],), ("T", o["P"])),
+        (("T", "temperature"), ("P", "pressure")), SUBSTREAM,
+        PhasePolicy("method", "equilibrium"), OutputRequest(mixture=("enthalpy_flow",)),
+    )  # fmt: skip
+    tp = (x[o["n"]], t_seed, x[o["P"]])
+    sibling.open("probe#tp", tp)
+    (flow,) = sibling.evaluate("probe#tp", tp).values
+    return flow / (M_H2O * x[o["n"]])
+
+
+def test_c3_the_t_seed_fallback_seeds_an_outlet_with_no_kind(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """C3 (Q1.R6 (2)): C2's restart with `t_seed: first_flowing_inlet` and no kind: S's ĥ at the
+    restart opening is bitwise `Ḣ(T_seed, P_S, n_S)/ṁ_S`, T_seed A's derived T; count 0."""
+    monkeypatch.setattr(ProbeMixer, "reactivation", {})
+    monkeypatch.setattr(ProbeMixer, "t_seed", "first_flowing_inlet", raising=False)
+    units, connections, specs = mixer_flowsheet(1.0, 0.0, h_a=H_LIQUID)
+    problem = problem_of(units, connections, specs)
+    a, s = ids(connections[0]), ids(connections[2])
+    sites = by_site(monkeypatch)
+    calls: list[tuple[np.ndarray, np.ndarray]] = []
+    reopen = problem.reopen
+
+    def spy(x: np.ndarray, present: frozenset[str]) -> np.ndarray:
+        found = reopen(x, present)
+        calls.append((np.array(x), found))
+        return found
+
+    monkeypatch.setattr(problem, "reopen", spy)
+    LABEL_INPUTS.count = 0
+    result = run(problem, {a["n"]: 0.0, a["h"]: H_LIQUID, s["n"]: 0.0, s["h"]: 1.0e6})
+    assert result.outcome == "CONVERGED", result.render()
+    assert LABEL_INPUTS.count == 0 and sites == Counter()
+    (before, seeded) = calls[1]  # the restart opening
+    state = dict(zip(problem.variable_ids, before.tolist(), strict=True))
+    want = _fallback_value(problem.model, state, "A", "S")
+    got = problem.at(s["h"], seeded)
+    assert _bits(got) == _bits(want)
+    assert calls[0][1] is calls[0][0] or calls[0][1].tobytes() == calls[0][0].tobytes()
+    print(
+        f"C3: h_S label {state[s['h']]!r} -> seed {got!r} (A h {state[a['h']]!r}); "
+        f"attempts {len(result.attempts)}; final h_S {problem.at(s['h'], np.array(result.x))!r}"
+    )
