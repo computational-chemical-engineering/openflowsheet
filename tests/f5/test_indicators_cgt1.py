@@ -13,6 +13,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Final
 
 import mpmath
@@ -35,12 +36,18 @@ from openflowsheet.material.model import (  # noqa: E402
     PhasePolicy,
     StateInputs,
 )
+from openflowsheet.material.phase_id import PhaseId  # noqa: E402
 from openflowsheet.material.scales import energy_scales  # noqa: E402
 from openflowsheet.methods.native import NativeProvider, compose_method  # noqa: E402
 from openflowsheet.methods.phase_model import PhaseModelEvaluator  # noqa: E402
-from openflowsheet.phase import multiphase  # noqa: E402
+from openflowsheet.phase import (
+    contract,  # noqa: E402
+    multiphase,  # noqa: E402
+)
 from openflowsheet.phase.indicators import (  # noqa: E402
     UNTRACKED,
+    Indicators,
+    Untracked,
     open_tracking,
     track,
     tracked_indicators,
@@ -49,7 +56,7 @@ from openflowsheet.phase.labels import label  # noqa: E402
 from openflowsheet.phase.multiphase import Slot  # noqa: E402
 from openflowsheet.phase.stability import stability_matrix  # noqa: E402
 from openflowsheet.phase.trials import evaluate_point  # noqa: E402
-from openflowsheet.phase.types import Incipient  # noqa: E402
+from openflowsheet.phase.types import Incipient, StabilityReport  # noqa: E402
 
 SYN_Z: Final = (1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0)
 R_GAS: Final = 8.314462618
@@ -284,3 +291,51 @@ def test_c3_tracked_screen_and_the_untracked_fall_to_the_closure(
         ]
         assert found.closure is not None and found.flagged is flagged
         assert (found.closure.witness is not None) is flagged
+
+
+# -- C3 in the contract: the screen reads ι at π ≥ 1 ------------------------------------------
+
+
+class _ScreenModel:
+    """The three `MaterialModel` calls `_Run.screen` makes, at one point with a π = 2 set."""
+
+    def __init__(self, found: Any) -> None:
+        self.found = found
+        self.calls: list[str] = []
+
+    def evaluate(self, point: str, inputs: Any) -> Any:
+        self.calls.append("evaluate")
+        return SimpleNamespace(amounts=(0.5, 0.5))
+
+    def indicators(self, point: str, inputs: Any) -> Any:
+        self.calls.append("indicators")
+        return self.found
+
+    def discover(self, point: str, inputs: Any) -> Any:
+        self.calls.append("discover")
+        return SimpleNamespace(signature=PAIR)
+
+
+PAIR: Final = (PhaseId("VAPOR", None, 1), PhaseId("LIQUID", None, 1))
+
+
+@pytest.mark.parametrize("witness", [False, True])
+def test_c3_the_screen_reads_the_indicator_at_pi_2(witness: bool) -> None:
+    closure = StabilityReport(
+        -0.1 if witness else 0.2, PAIR[1] if witness else None, 0.0, "F5-trials-v1", "local",
+        False, "witness" if witness else "stable",
+    )  # fmt: skip
+    found = Indicators(
+        300.0, 1e5, (), untracked=(Untracked("pt", PhaseId("LIQUID", None, 2), "trivial"),),
+        closure=closure,
+    )  # fmt: skip
+    model = _ScreenModel(found)
+    run = contract._Run.__new__(contract._Run)
+    run.model = model  # type: ignore[assignment]
+    run.problem = SimpleNamespace(point_inputs=lambda point, x: tuple(x))  # type: ignore[assignment]
+    run.frozen = (contract.Slot(contract.PHASE_SET, "pt", PAIR),)
+    run.flags = {}
+    reported, refused = run.screen(np.array([1.0, 1.0, 300.0, 1e5]))
+    assert model.calls == ["evaluate", "indicators", *(["discover"] if witness else [])]
+    assert run.flags == ({"indicator": 1} if witness else {})
+    assert reported == run.frozen and refused is None

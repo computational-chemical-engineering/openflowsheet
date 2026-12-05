@@ -31,10 +31,12 @@ is refused `construct_unavailable(zero_flow_form:present, F6-WO4)` until W4b bui
 *Screen* (ADR 0005 D3): every trial except the opening state is screened point by point at its
 frozen set; a point is flagged when its evaluation is refused by the method (a VAPOR below
 saturation outside the legacy band, Q5.R5's admissibility decision), when an indicator is negative
-(`phase/indicators.py`, C = 1 in closed form), or at π = 2 when a phase's amount is negative. A
-flagged point asks the kernel (`MaterialModel.discover`, the opening's flash); if its set differs
-the trial reports the changed signature and the core rejects it `phase_update_required`. The
-residual is never altered and the screen never selects. *Closure* (ADR 0005 D4): at a converged
+(ADR 0064 D5, `phase/indicators.py`: read at every π with an inactive candidate, none at π = C + 1;
+C = 1 in closed form, C > 1 tracked, where an `indicator_untracked` slot is never read as a sign and
+falls to the closure's full trial search, whose witness flags), or at π ≥ 2 when a phase's amount is
+negative. A flagged point asks the kernel (`MaterialModel.discover`, the opening's flash); if its
+set differs the trial reports the changed signature and the core rejects it `phase_update_required`.
+The residual is never altered and the screen never selects. *Closure* (ADR 0005 D4): at a converged
 state each point's active set is tested by `phase.stability` (the screen's function) and its
 amounts; an inadmissible point restarts in the kernel's set (`closure_projection`).
 *Restart selection*: among the most recent line search's phase-rejected trials, the largest-α
@@ -336,10 +338,11 @@ class _Run:
             failure: str | None = None
             try:
                 evaluation = self.model.evaluate(slot.subject, inputs)
-                if len(cast(PhaseSet, slot.value)) == 1:
-                    if self.model.indicators(slot.subject, inputs).flagged:
-                        flag = "indicator"
-                elif any(amount < 0.0 for amount in evaluation.amounts):
+                if self.model.indicators(slot.subject, inputs).flagged:
+                    flag = "indicator"
+                elif len(cast(PhaseSet, slot.value)) > 1 and any(
+                    amount < 0.0 for amount in evaluation.amounts
+                ):
                     flag = "amount"
             except DomainError as error:
                 flag, failure = "refused", str(error)
