@@ -109,7 +109,9 @@ with F8), one per package at its widening end.
 3. After SM: F4 owns SL19-5 (project records validate on the public route, before REL070); carries F5-WO2 (F-8
    coupling, S2-4 `mole[<component>]` before 0.7.0), F6-WO5 (S15a-6), F6-WO7 (S2-3), S15a-5 line note (WT).
    Codex row 10 (card A, VERIFIED): specifier writes `docs/roadmap/1.0-contract-draft.md`; write `executed` after.
-4. Backlog: slice_e2e subset SUMMARY wording (prints FAIL with exit 0, SL19-9); harvest test tracked files only;
+4. Backlog: wire `.claude/skills/line07/run.sh` through jobwatch (`jobrun --expect`, `jobwait`; hub 2026-12-05, README
+   `~/session_communicator/shared/jobwatch/README.md`) at a milestone with no agent running; run.sh globs are exempt
+   until then. slice_e2e subset SUMMARY wording (prints FAIL with exit 0, SL19-9); harvest test tracked files only;
    `test_m05_study_record` order dependence; F4-FR1-2 CoolProp molar-mass clause; row 5 panel, row 3 RC preflight,
    row 4 W27 v4 census registration. v17-c3 carry: T01/T03/T04 no judged certificate in three campaigns.
 
