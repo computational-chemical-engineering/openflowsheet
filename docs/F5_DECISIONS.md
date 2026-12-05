@@ -1182,3 +1182,20 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   surface digest test passes unchanged; ruff found one unused `pytest` import (the removed xfail), fixed after the run
   and rechecked (ruff check and format clean, the A13 tests pass). `compiler_sha256` moves if `verify/` is in its
   closure, not measured. Next work order: F5-W4b (indicators at C > 1, Q5.A8, Q5.A9, E-F5-7).
+
+## F5-W4b (LINE07-F5-W4b): D5's tracked indicators at C > 1; Q5.A9 (a) to (d) = E-F5-7; Q5.A8 at C > 1 (2026-12-05)
+
+- **DECISION F5-W4b-1 (premise check; all four hold, one with a narrowed reading).** (a) `run_trials`' outcomes
+  (`phase/trials.py` `TrialOutcome`) carry W (unnormalised), tm*, the root, ln v, `converged` and `reached`, which is
+  all default (i) needs; `_minimise` always runs `SS_STEPS` substitutions before Newton, so a "one local Newton solve"
+  needs that stage skippable: `_minimise` gains `successive=SS_STEPS` (default unchanged, so every existing caller is
+  the same code path); the continuation calls it with `successive=0`. (b) `stability_matrix` normalises its `z` and
+  evaluates at any composition and root, so it evaluates at a trial W; since ln φ is degree 0, B at W/ΣW equals
+  Michelsen's α-Hessian I + √(W_i W_j) ∂ln φ_i/∂W_j at a stationary W, so its λ_min > 0 is "a local minimum". (c) A
+  native opened point sees: `open` (the flash at the opening state; `FaceFlash.stability` is the final
+  `F5-trials-v1` test of the converged set), then, at every trial x except the opening state, the screen's
+  `evaluate` and `indicators` at the same inputs (accepted iterates and line-search trials, in solve order), and at a
+  converged state the closure's `stability`; a restart re-opens. `settle` and `discover` do not open. So the
+  continuation's "previous evaluation" is the last `indicators`/`stability` call since the opening, deterministic
+  given the solve's sequence of x. (d) The seam `units_v2.points.INACTIVE_LABEL` lives in the row builder's
+  `PointHandle`, independent of the component count (see item 5 for whether a C > 1 point reaches it).
