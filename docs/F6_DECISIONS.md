@@ -722,3 +722,41 @@ Brief `docs/briefs/LINE07-F6-W4b1.md` (on main). Build lane, one engineer.
   here: the probes that carry C1 to C3 read no state point on a triggering port; the v2 route's start refuses a
   dormant point typed `construct_unavailable(dormant_point:<point>, F6-WO4)` instead of evaluating it (DECISION
   F6-W4b1-6). Needed to decide: which work order builds C4 (I would put it in W4b3, beside the no-read rule of D6).
+- **DECISION F6-W4b1-2 (label row ids).** A label row's compiled id is `<instance>.<label row>`, the form's declared
+  `labels[i].row` under DECISION F6-S1-1's compiled-row scheme; `label_rows` refuses (`ValueError`, a declaration
+  error) a label row id that is a declared row, a swap row that is not, and a form whose `swap` and `labels` do not
+  pair (`swap[i]` with `labels[i]`). *Alternative:* `<instance>:label:<row>` (the brief's example). Reversible in
+  `forms.label_rows` (one f-string).
+- **DECISION F6-W4b1-3 (default (ii), flagged: the label is a variable).** The row is `<field>_out - <field>_in = 0`,
+  derivative `+1` at the outlet's field and `-1` at the first inlet's (ADR 0012 D4 (c)'s label row, as v1's
+  `verify/zero_flow.py` writes it); `"zero"` is `<field>_out - 0.0`. The target is the field of the unit's one
+  material outlet connection; the source the same field of its first material inlet in the revision's `connections`
+  order (`UnitToCompile.inlets`/`outlets`, new, filled by the v2 route from the connections' `from`/`to`). Measured:
+  the probe mixer's dormant outlet `h` is bitwise its first inlet's (2.9e6 J/kg) and the source's is `+0.0` after
+  the solve. *Alternative:* the inlet's value at the opening as a constant: stale when the first inlet moves across
+  Newton steps, and D7's closure test would then compare against a value the state no longer holds.
+- **DECISION F6-W4b1-4 (C5 in the slice; selection).** Specifications in the slice pin `{variable}` targets only
+  (a `{derived}` one is refused, F6-WO5), so "the specification row reading the dormant point" is read as a
+  specification whose target is the label's target variable: its row `<S>#spec` leaves for the label row
+  (`LabelRow.tested` false, `report` `("not_applicable", "zero_flow")`) and the unit's swap row stays; otherwise the
+  unit's row leaves and is tested at closure. A selected form whose unit has not exactly one material outlet is
+  refused `construct_unavailable(zero_flow_label:<instance>:<form>, F6-WO5)` (unit-owned targets, `std.flash`'s ĥ_D,
+  are W5b's); an unselected one compiles without label rows, as before.
+- **DECISION F6-W4b1-5 (default (iv), flagged: the closure).** `_Run.converged` first recomputes `zero_flow_form` at
+  x*: every differing form is flipped and the solve restarts (`closure_projection`, cause
+  `zero_flow_form(<instance:form>, <value>)`) through `decide`, as a `phase_set` closure does; then the existing
+  phase closure; then, at an admissible state, each tested swapped row against its kind's tolerance (the policy's);
+  the first outside closes the solve `SPECIFICATION_CONFLICT`, `zero_flow_conflict(<row>)`, observation
+  `swapped_row:<row>`, no restart (v1's `_swapped_row_test`). The problem protocol gains `open_forms(present)`
+  (called when the present set changes, at `_open` and `_reopen`) and `swapped_rows(x)`. The screen half of ADR 0064
+  D3 for this coordinate (dormancy agreement per trial) is not built here (the brief limits `contract.py` to the
+  closure half): finding F6-W4b1-F3.
+- **DECISION F6-W4b1-6 (C4 not built).** The v2 route's start refuses a feed whose outlet is exactly dormant
+  `construct_unavailable(dormant_point:<point>, F6-WO4)` before its point is evaluated (was
+  `zero_flow_form:present`), the same place and order as SL-18-R2 §12.2 (finding F6-W4b1-F1).
+- **Finding F6-W4b1-F2 (policy).** `F6-compiled-v1` carries no residual tolerance for `specific_enthalpy`, the kind
+  of a label row on `mat-v1`; `V2Problem.open_forms` raises `PolicyScalesError` there (the module's rule: never
+  defaulted). Unreachable on the public route until C4 (F1). The probes run under `F6-W4b1-probe` (the registered
+  policy plus `specific_enthalpy`: 1e-9 + 1e-12 × 1e6 J/kg). Amending the registered policy is the design lane's.
+- **Finding F6-W4b1-F3 (screen).** Without the per-trial dormancy screen a trial that changes a form's trigger is not
+  rejected; the closure catches the difference (tested both ways on the probe mixer, two attempts each).
