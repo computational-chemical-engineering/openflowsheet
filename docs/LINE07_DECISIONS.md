@@ -1678,3 +1678,14 @@ Default: wait, no push. Merge card after CI green.
 - Battery at a04f838e (`~/.cache/line07/x08-w4b2c.log`): 4648 passed, 28 skipped, 1 deselected, 3 strict xfailed,
   0 failed (51 min 56 s); slice_e2e 8/8; F0 PASS M1-M9; checks, ruff clean; verify diff empty. Orchestrator spot-check
   at 75bf3ef8: `tests/f6/test_routed_compiled.py` 6 passed. F6-W4b2 + W4b2b + W4b2c together meet W4b2's scope.
+
+## 2026-12-05 F6-W4b3 split; W4b3a launched
+
+- DECISION LINE07-W4b3-split: W4b3 runs as two work orders, since it holds two mechanisms (D6 in full; D8) and
+  `units_v2/reactivation.py` does not exist (every W2 order ran at or over its 150k cap). **W4b3a**: sheet C4 dormant
+  points (finding F6-W4b1-F1), the no-read rule per opening (the compile-time `state_point_raw:` refusal goes), Q5.A8
+  at C > 1 (finding F5-W4b-F2); brief `docs/briefs/LINE07-F6-W4b3a.md`. **W4b3b**: reactivation D8, Q1.A9's counter,
+  E-F6-7, E-F6-9 on `std.feed`, `std.sink`, `std.turbine` against sheet §4.10. C4 goes first: reactivation and its
+  counter act on points that C4 lets a run reach. Alternative: one W4b3 with a 250k cap. Reversible by: merging the
+  briefs.
+- `opus-engineer` on wp/X08 at 75bf3ef8.
