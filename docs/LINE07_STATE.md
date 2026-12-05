@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running: the F6-W4b2c engineer (background agent of this session, 2026-12-05).
+- No agent, job or background shell running at this reset (2026-12-05, after F6-W4b2c).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -91,8 +91,10 @@ with F8), one per package at its widening end.
    battery 4639 passed 1 failed fixed by re-pin, spot 333 passed). Compiled routing refused at C > 1 (no per-component
    phase amounts in point outputs): DECISION LINE07-W4b2b.
    F6-W4b2b judged (wp/X08 1383c9ca): C1, C3-C5 PASS, C2 + battery MISS (context cap); finding F6-W4b2b-F1 -> W5b.
-   **F6-W4b2c RUNNING**: brief `docs/briefs/LINE07-F6-W4b2c.md` (C2 MG-LL through compiled units, the battery),
-   `opus-engineer` on wp/X08 from 1383c9ca, background agent of this session; log `~/.cache/line07/x08-w4b2c.log`. Then W4b3 (D8
+   F6-W4b2c PASS (wp/X08 75bf3ef8; C2 MG-LL through compiled units; battery 4648 passed 3 xfailed 0 failed,
+   `~/.cache/line07/x08-w4b2c.log`). **NEXT ACTION: write `docs/briefs/LINE07-F6-W4b3.md`** (template
+   `LINE07-F6-W4b2b.md`; scope from DECISION LINE07-W4b-split and LINE07-W4b1-routing) and launch `opus-engineer` on
+   wp/X08 (head 75bf3ef8). Then W5b takes finding F6-W4b2b-F1 (certificate check (1) on routed rows, `verify/`). Then W4b3 (D8
    reactivation, `state_point_raw` per opening, Q5.A8 at C > 1, sheet C4 F6-W4b1-F1, std.feed/turbine E-F6-9).
    After W4b1-3 (and W4b2b):    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), X08-WO4 (Codex R6 diagnostics, DECISION LINE07-CR-1),
    close-out, then the reviewer pass. X01's specifier pass takes Codex R3 (LINE07-CR-2).

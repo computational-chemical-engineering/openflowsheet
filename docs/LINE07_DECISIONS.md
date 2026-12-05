@@ -1667,3 +1667,14 @@ Default: wait, no push. Merge card after CI green.
   Continuation WO F6-W4b2c (brief `docs/briefs/LINE07-F6-W4b2c.md`): C2 and the battery only.
 - Finding F6-W4b2b-F1 routed to F6-W5b: at C = 1 the certificate's check (1) would evaluate the routed rows' compiled
   placeholder form and fail loudly; the fix is in `verify/` (W5b's `std.flash` is the first public routed unit).
+
+## 2026-12-05 F6-W4b2c judged PASS; F6-W4b2b's C2 and battery closed
+
+- wp/X08 1383c9ca..75bf3ef8 (2 commits, test and docs only, not pushed; about 60k context, 107k subagent tokens).
+  C2 X08.A18 MG-LL through `V2Problem`: 1 attempt, LIQUID.2 (744.762087640715) -> light, LIQUID (1094.3495192808643)
+  -> heavy, densities 0.0 and 1.1e-16 relative of the hand-built flash; routed rows |port - slot sum| 0.0 (tol 1e-9);
+  perturbed start (0.5 n + 0.05) 1 Newton iteration, C2 holds; slot-ordinal mutation sends LIQUID to light, caught.
+  DECISION F6-W4b2c-1: test-only MG provider under the W, HO lock with MG_M masses (no records change).
+- Battery at a04f838e (`~/.cache/line07/x08-w4b2c.log`): 4648 passed, 28 skipped, 1 deselected, 3 strict xfailed,
+  0 failed (51 min 56 s); slice_e2e 8/8; F0 PASS M1-M9; checks, ruff clean; verify diff empty. Orchestrator spot-check
+  at 75bf3ef8: `tests/f6/test_routed_compiled.py` 6 passed. F6-W4b2 + W4b2b + W4b2c together meet W4b2's scope.
