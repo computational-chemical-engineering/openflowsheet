@@ -619,5 +619,178 @@
     "status": "implemented",
     "title": "Standard turbine",
     "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "std.valve",
+    "implementation": {
+      "factory": {
+        "attribute": "BUILDERS",
+        "key": "std.valve",
+        "module": "openflowsheet.std.valve"
+      },
+      "modules": [
+        "openflowsheet/std/valve.py"
+      ]
+    },
+    "kind": "unit_model",
+    "limitations": [],
+    "payload": {
+      "causal_evaluation": false,
+      "control_volumes": [],
+      "derivatives": [
+        {
+          "method": "analytic",
+          "output": "residuals",
+          "with_respect_to": [
+            "x"
+          ]
+        }
+      ],
+      "execution": {
+        "class": "native",
+        "cost_class": "cheap",
+        "derivative_method": "analytic",
+        "thread_safety": "thread_safe"
+      },
+      "heat_curve": null,
+      "heat_ports": [],
+      "initialization": {
+        "notes": "The outlet from the inlet.",
+        "strategy": "upstream_propagation"
+      },
+      "internal_variables": [],
+      "manifest_format": "openflowsheet-unit-manifest-v2",
+      "modes": [
+        "steady"
+      ],
+      "parameters": [
+        {
+          "domain": {
+            "integer": false,
+            "min": 0
+          },
+          "manipulable": true,
+          "name": "p_spec",
+          "quantity_kind": "pressure",
+          "structural": false
+        }
+      ],
+      "phase_routing": [],
+      "ports": [
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "inlet",
+          "kind": "material",
+          "multiplicity": 1,
+          "name": "inlet",
+          "subset_fill": false
+        },
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "outlet",
+          "kind": "material",
+          "multiplicity": 1,
+          "name": "outlet",
+          "subset_fill": false
+        }
+      ],
+      "reactivation": {
+        "outlet": {
+          "inlet": "inlet",
+          "kind": "copy_inlet"
+        }
+      },
+      "rows": [
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            0,
+            0,
+            -1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "id": "mole",
+          "index": "carried",
+          "quantity_kind": "molar_flow",
+          "statement": "n_out - n_in = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            -1,
+            1,
+            -2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "vlv_p",
+          "quantity_kind": "pressure",
+          "statement": "P_out - p_spec = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            2,
+            0,
+            -2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "vlv_h",
+          "quantity_kind": "specific_enthalpy",
+          "statement": "h_out - h_in = 0"
+        }
+      ],
+      "semantic_roles": [
+        "valve"
+      ],
+      "state_points": [],
+      "stateful": false,
+      "t_seed": "first_flowing_inlet",
+      "validity": {
+        "domain": {
+          "phases": [
+            "VAPOR",
+            "LIQUID"
+          ]
+        },
+        "limitations": []
+      },
+      "variant_of": null,
+      "zero_flow_forms": [],
+      "zero_holdup_forms": []
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [
+      [
+        "conn:mat-v1"
+      ]
+    ],
+    "status": "implemented",
+    "title": "Standard valve",
+    "version": "1.0.0"
   }
 ]

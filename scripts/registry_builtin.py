@@ -77,10 +77,11 @@ values, then `utility`, `controller`, `shaft`, `relief_device`), read from
 `{description}`, no modules, no tokens, status `implemented` until F6's close-out.
 
 `std.json` holds the `std.*` seed's `unit_model` descriptors (ADR 0065 D16; LINE07 slice SL-18a, F6
-decisions S2-1, S18a-1 to S18a-3): `std.feed`, `std.sink`, `std.turbine`, each read from its
-module's own descriptor constant (`STD_UNITS`), which the unit's declaration hashes, so the
-registered entry and the declaration's `model` cannot differ. Status `implemented` until F6's
-close-out; stability `preview` (the kind's v2 form while ADR 0065 is Proposed, ADR 0060 D1).
+decisions S2-1, S18a-1 to S18a-3): `std.feed`, `std.sink`, `std.turbine`, `std.valve` (F6-W5b1),
+each read from its module's own descriptor constant (`STD_UNITS`), which the unit's declaration
+hashes, so the registered entry and the declaration's `model` cannot differ. Status `implemented`
+until F6's close-out; stability `preview` (the kind's v2 form while ADR 0065 is Proposed, ADR 0060
+D1).
 
 `methods.json` holds ADR 0063 D2's four delegating v2 property methods (F4-WO2), read from
 `COMPOSED` below and each delegate's legacy descriptor. A method's factory is its legacy adapter
@@ -832,6 +833,7 @@ STD_UNITS: Final = (
     ("openflowsheet.std.feed", "DESCRIPTOR"),
     ("openflowsheet.std.sink", "DESCRIPTOR"),
     ("openflowsheet.std.machines", "TURBINE_DESCRIPTOR"),
+    ("openflowsheet.std.valve", "DESCRIPTOR"),
 )
 
 
