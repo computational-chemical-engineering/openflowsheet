@@ -1075,3 +1075,15 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
 - **C2 (item 2, `test_q8_a7_dormant_sorbent`).** z = (10, +0.0) at 1e5 Pa: signature `VAPOR`; the gas slot's amounts
   pack bitwise to (10.0, 0.0); the report's witness `None`, `solids` empty, `trials` only `VAPOR` (one `root[0]`
   outcome), `minima` `VAPOR` only, and no flash or test record names `SOLID`: no stability decision for the slot.
+- **F5-W2d2-4 (DECISION, item 3: where the helper lives).** `phase/labels.confined_components(description)`, beside
+  `candidates_of`, which reads the same set (one definition of "confined", Q4.R8's "outside the support of every
+  phase but one", restricted to adsorbed models as Q8.R2 says "a component confined to one", that is to a solid
+  candidate). Alternative: beside `revision_v2.validate.mixed_solid_candidates` (the validator would then import the
+  phase layer). Reversible by: moving the function. **C3** (`test_q8_a7_role_conflict_from_the_method`): with
+  `confined` = `confined_components(LangmuirMethod().describe_method())` = {sorbent} the existing patch
+  `solid_role_conflict_confined.yaml` validates to exactly `[solid_role_conflict(sorbent)]`; with `confined` empty the
+  same document has no error (the derived set is what refuses it).
+- **F5-W2d2-F1 (FINDING, production wiring; not this work order).** `application/validation.py:600-621` builds the
+  production `ValidationContext` without `confined` (and `solid_candidates`); no method in `src/` declares an adsorbed
+  model, so nothing is lost today. Wiring: the composed method's `describe_method()` through
+  `labels.confined_components` into `confined`, once a registered method declares one.

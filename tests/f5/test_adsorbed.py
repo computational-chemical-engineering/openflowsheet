@@ -8,20 +8,26 @@ q = q_max K p/(1 + K p), q_max = 5 mol/kg, K = 1e-5 1/Pa, pure CO2 gas, 2 kg sor
   mol/kg, 0.909 090 909 090 909 mol adsorbed; within 1e-12 relative.
 - C2: a dormant sorbent (+0.0): the adsorbed phase inactive, no stability decision for it (no
   trial, no tm, no record), the gas holding the 10 mol bitwise.
+- C3: the sorbent in a `solid` substream is `solid_role_conflict(sorbent)` (Q8.R2), with
+  `ValidationContext.confined` derived from the method's description by
+  `labels.confined_components` (not the hand-written `context.yaml` list).
 """
 
 from __future__ import annotations
 
 import struct
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Final
 
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import x08_methods as xm  # noqa: E402
+from test_f2_revision_v2 import _patched, _refusal, context  # noqa: E402
 
 from openflowsheet.material.phase_id import PhaseId, render_phase_set  # noqa: E402
 from openflowsheet.phase.labels import (  # noqa: E402
@@ -32,6 +38,8 @@ from openflowsheet.phase.labels import (  # noqa: E402
     pure_solid,
 )
 from openflowsheet.phase.multiphase import FaceFlash, Slot, flash_face  # noqa: E402
+from openflowsheet.registry.tokens import Coded  # noqa: E402
+from openflowsheet.revision_v2 import parse, validate  # noqa: E402
 
 #: Q8.A7's equilibrium tolerance (relative).
 REL: Final = 1e-12
@@ -105,3 +113,15 @@ def test_q8_a7_dormant_sorbent() -> None:
     assert [o.model for o in report.trials] == ["VAPOR"]
     assert all(o.model == "VAPOR" for o in report.minima)
     assert not [r for r in (*found.records, *report.records) if "SOLID" in r]
+
+
+def test_q8_a7_role_conflict_from_the_method() -> None:
+    """C3 (Q8.R2, Q8.R7): `confined` from the Langmuir method's description refuses the sorbent
+    in a `solid` substream; with no confined component the same document is admitted."""
+    description = xm.langmuir().describe_method()
+    derived = replace(context(), confined=frozenset(confined_components(description)))  # type: ignore[arg-type]
+    document = parse(_patched(_refusal("solid_role_conflict_confined")))
+    errors, _ = validate(document, derived)
+    assert list(errors) == [Coded("solid_role_conflict", {"component": "sorbent"})]
+    admitted, _ = validate(document, replace(context(), confined=frozenset()))
+    assert list(admitted) == []
