@@ -1461,3 +1461,15 @@ Default: wait, no push. Merge card after CI green.
 - For the reviewer (parked): F5-W2c2-2's choice, the incipient slot enters the balance as ±(β − β_b) n W (+0.0 at the
   boundary) so the β column is the one-sided derivative from the interior (one-sided FD converges O(h²): 1.25e-7 PBETA,
   2.27e-8 TBETA at h = 1e-4); ADR 0064 D1's ln W form has no β. Findings F5-W2c2-F1..F3 to the design-lane batch.
+
+## 2026-12-05 F5-W2d brief (orchestrator)
+
+- DECISION: Q8's solid chains split in two -> F5-W2d: the pure-solid chain `SOLID(<k>)` (TP, PH, `implicit_rows`),
+  Q8.A3 (ice-water lever rule, synthetic fusion model chosen by the engineer), Q8.A5 = X08.A15 (SL dilution, attempt
+  boundary `BOUND_BLOCKED` through `phase/contract.py`); F5-W2d2: Q8.A7 (adsorbed `SOLID.<isotherm>` phase, confined
+  sorbent, dormancy, `solid_role_conflict`, kinetic heater), the rest of X08.A14. Alternative: one WO for all of Q8.
+  Reason: W2 agents ran 146-265k against 150k caps; Q8.A7 touches validation and substreams beside the flash.
+  Reversible by: merging the two briefs.
+- Stop rule in the brief: if X08.A15's "bracket" needs a reading beyond registration finding F6's default, the engineer
+  records a finding and strict-xfails it, no choice.
+- Brief `docs/briefs/LINE07-F5-W2d.md`; `opus-engineer` on wp/X08 at 5bdfa971.

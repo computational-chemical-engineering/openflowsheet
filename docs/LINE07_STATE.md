@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- No agent, job or background shell running at this reset (2026-12-05, after F5-W2c2).
+- Agent running: opus-engineer on F5-W2d (wp/X08, x08 worktree), 2026-12-05.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -74,7 +74,7 @@ with F8), one per package at its widening end.
    `~/.cache/line07/x08-w2c.log`).
    F5-W2c2 PASS (wp/X08 5bdfa971; implicit_rows confined + TV/PBETA/TBETA, refusal owners; battery 3973 passed
    2 xfailed 0 failed, `~/.cache/line07/x08-w2c2.log`). Per-slot output names and F5-W2b-F1 in the parked batch.
-   **NEXT ACTION: write `docs/briefs/LINE07-F5-W2d.md`** (Q8: solid and sorbent chains; X08.A14, A15; the
+   **RUNNING: F5-W2d (brief `docs/briefs/LINE07-F5-W2d.md`, opus-engineer, launched 2026-12-05; on its report judge C1-C5, then brief F5-W2d2 = Q8.A7). Was: write the brief** (Q8: solid and sorbent chains; X08.A14, A15; the
    `phase_model:<solid>` refusal at `phase/labels.py` now names F5-W2d) and launch `opus-engineer` on wp/X08 (head
    5bdfa971). Brief narrow: W2 agents ran 146-265k (W2c2 197k). Previous note on the W2c scope: Scope:
    `implicit_rows` for TV/PBETA/TBETA and confined slots (refusals naming F5-W2c in `phase/multiphase.py` about
