@@ -17,6 +17,13 @@ support are +0.0 and never trial variables. The chain sorts after the unconfined
 family (`PhaseId.sort_key`: no qualifier first, ADR 0062 D6), which is Q4.R3's order taken across
 chains: Q4.R3 orders the slots within one family and qualifier only. A several-component
 confined model (qualified by its model id) needs its own local trial and is refused until built.
+
+**Pure solids** (Q8.R1; F5-W2d): a phase model of the family `SOLID` with a one-component support
+{k} is the pure solid `SOLID(<k>)`, the head of its own chain (ADR 0062 D6 qualifier: the
+component). It holds k only, its fugacity is the face's, and its trial is the scalar test tm_S
+(`stability.tangent_plane`, ADR 0064 D2). It sorts after the fluid chains (`PhaseId.sort_key`,
+family by registration order). A `SOLID` model with several components (`SOLID.<model>`: an
+isotherm, a solid solution) and any other family is refused until built (F5-W2d2).
 """
 
 from __future__ import annotations
@@ -33,23 +40,47 @@ from openflowsheet.registry.tokens import Coded
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider
 
-__all__ = ["FLUID_FAMILIES", "SPLIT_FAMILIES", "candidates_of", "chain_head", "label"]
+__all__ = [
+    "FLUID_FAMILIES",
+    "SOLID_FAMILY",
+    "SPLIT_FAMILIES",
+    "candidates_of",
+    "chain_head",
+    "label",
+    "pure_solid",
+]
 
 #: The families of a `split` method's fluid candidates (target architecture §3, Q4.R6).
 SPLIT_FAMILIES: Final = ("VAPOR", "LIQUID")
 #: Every unconfined fluid family a phase model may name (Q4.R6: FLUID under `single`).
 FLUID_FAMILIES: Final = (*SPLIT_FAMILIES, "FLUID")
+#: The family of a pure solid's phase model `SOLID(<component>)` (Q8.R1; F5-W2d).
+SOLID_FAMILY: Final = "SOLID"
 #: A fluid phase's rendering: family, optional qualifier in `( )`, optional ordinal.
 _RENDERED: Final = re.compile(r"([A-Z]+)(?:\(([^()]+)\))?(?:\.([0-9]+))?")
 
 
+def pure_solid(model: str) -> str | None:
+    """The component k of the pure-solid phase model `SOLID(<k>)` (F5-W2d), else `None`."""
+    match = _RENDERED.fullmatch(model)
+    if match is None or match.group(1) != SOLID_FAMILY or match.group(3) is not None:
+        return None
+    qualifier = match.group(2)
+    if qualifier is None or "," in qualifier or "=" in qualifier:
+        return None
+    return qualifier
+
+
 def label(phase: str) -> PhaseId:
-    """The id of the phase model `phase` (`VAPOR`, `LIQUID` or `FLUID`, or a confined chain's
-    head `FLUID(<component>)`), the first slot, or of a further slot of its chain rendered
-    `<family>[(<qualifier>)].<k>` (`FLUID.2`, F5-W2a2: an opened native point's signature holds
-    its slots' renderings; `FLUID(water).2`, Q4.R8)."""
+    """The id of the phase model `phase` (`VAPOR`, `LIQUID` or `FLUID`, a confined chain's
+    head `FLUID(<component>)`, or a pure solid `SOLID(<component>)`), the first slot, or of a
+    further slot of its chain rendered `<family>[(<qualifier>)].<k>` (`FLUID.2`, F5-W2a2: an
+    opened native point's signature holds its slots' renderings; `FLUID(water).2`, Q4.R8)."""
     match = _RENDERED.fullmatch(phase)
-    if match is None or match.group(1) not in FLUID_FAMILIES:
+    if match is None:
+        raise ValueError(f"no label for the provider phase {phase!r}")
+    head = phase if match.group(3) is None else phase.rpartition(".")[0]
+    if match.group(1) not in FLUID_FAMILIES and pure_solid(head) is None:
         raise ValueError(f"no label for the provider phase {phase!r}")
     family, qualifier, ordinal = match.groups()
     try:
@@ -85,13 +116,20 @@ def candidates_of(method: ComposedProvider) -> PhaseSet:
     """The method's candidate phases (D4: candidates = the method's phase models, each the head
     of its slot chain), canonical. The first model of a family is its unconfined model; a further
     one heads a confined chain (`chain_head`, Q4.R8), and one with the unconfined support is a
-    second unconfined model, which Q4.R8 does not allow (`ValueError`). A phase model outside
-    the method's fluid families (a solid model) is refused until its chain is built (F5-W2d)."""
+    second unconfined model, which Q4.R8 does not allow (`ValueError`). A `SOLID` model with a
+    one-component support {k} heads the pure-solid chain `SOLID(<k>)` (F5-W2d); any other model
+    outside the method's fluid families (`SOLID.<model>`) is refused until built (F5-W2d2)."""
     description = method.describe_method()
     families = SPLIT_FAMILIES if description.fluid_model == "split" else ("FLUID",)
     unconfined: dict[str, tuple[str, ...]] = {}
     heads: list[PhaseId] = []
     for model in description.phase_models:
+        if model.phase == SOLID_FAMILY and len(model.support) == 1:
+            head = PhaseId(SOLID_FAMILY, model.support[0], 1)
+            if head in heads:
+                raise ValueError(f"{head.render()}: a repeated pure-solid phase model")
+            heads.append(head)
+            continue
         if model.phase not in families:
             raise FlashRefusedError(
                 Coded(

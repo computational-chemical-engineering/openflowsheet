@@ -77,7 +77,7 @@ from numpy.typing import NDArray
 
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
 from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, PhaseModelEvaluator
-from openflowsheet.phase.labels import FLUID_FAMILIES, chain_head, label
+from openflowsheet.phase.labels import FLUID_FAMILIES, chain_head, label, pure_solid
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
 from openflowsheet.phase.stability import ActivePhase, TangentPlaneReport, tangent_plane
 from openflowsheet.phase.types import FlashError, FlashRefusedError
@@ -213,7 +213,11 @@ def _at(face: PhaseModelEvaluator, model: str, t: float, p: float, n: Array, roo
 
 
 def _carries(face: PhaseModelEvaluator, model: str) -> NDArray[np.bool_]:
-    """The components `model` holds (C,): its declared support (Q4.R8), else every component."""
+    """The components `model` holds (C,): {k} for a pure solid `SOLID(<k>)` (F5-W2d), its
+    declared support (Q4.R8), else every component."""
+    solid = pure_solid(model)
+    if solid is not None:
+        return np.array([c == solid for c in face.components], dtype=bool)
     declared = getattr(face, "supports", None)
     support = None if declared is None else declared.get(model)
     if support is None:

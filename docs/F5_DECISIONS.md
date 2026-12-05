@@ -947,3 +947,26 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   to 7e5b4f8c; dump script `~/.cache/line07/x08-w2c2-c3_dump.py` (run from the worktree root, argument an output
   prefix). `test_t08_w2_surface_digest` passes unchanged (no served digest moves); `compiler_sha256` moves as
   expected (`phase/*.py` are in the compiler closure), not measured on its own. Next work order: F5-W2d.
+
+## F5-W2d (LINE07-F5-W2d): the pure-solid chain; Q8.A3 (ice-water) and Q8.A5 (X08.A15) (2026-12-05)
+
+- **F5-W2d-1 (premise check, item 0).** At 5bdfa971 `flash_face` on SL's face (300 K, 1e5 Pa, z = (n_SW, 1)) raised
+  at n_SW = 1.5 and 3.0 alike: `ValueError: no label for the provider phase 'SOLID(S)'` from `labels.label` inside
+  `_opening`. The face declares no `supports`, so `_carries` gave `SOLID(S)` every component and the opening scored it
+  as a single phase holding the feed; `label` knew only the fluid families. Nothing past the opening was reached. The
+  stability side was already built (F5-W1: `tangent_plane`'s scalar tm_S, trial `pure_solid`, claim `exact`).
+- **F5-W2d-2 (DECISION, the pure-solid chain).** A pure solid is `SOLID(<k>)` (`labels.pure_solid`: family `SOLID`,
+  a component qualifier with no form and no `model=`). `label` admits it; `_carries` gives it {k} whatever the face
+  declares; with that the confined-chain arithmetic (F5-W2a5, W2c2: unknowns over the slot's support, equality rows
+  paired with the first slot holding i, `implicit_rows`' layout) carries the slot at TP and PH unchanged, and the
+  stability reference is the first slot holding every component. In a method description a pure solid is
+  `PhaseModel("SOLID", (k,))` (the family as `phase`, as the fluid models are described; the support names k), and
+  `candidates_of` heads it `SOLID(<k>)`, sorted after the fluid chains by `PhaseId.sort_key` (family registration
+  order, Q4.R3 across chains as for confined chains). A repeated pure solid is a `ValueError`. No fluid path changes:
+  `pure_solid` is `None` for every fluid model, so `_carries` and `label` take their old branches. Alternative: a
+  description phase `SOLID(<k>)`. Reversible by: reverting the commit.
+  Evidence (`tests/f5/test_pure_solid.py`): SL at n_SW = 1.5: {LIQUID, SOLID(S)}, solid amount 0.3003270938951503
+  (relative 2.0e-15 to 0.300327093895149693), x_S 0.3180804310327306 (5.2e-16 to x_sat), the solid's SW amount +0.0,
+  `pass`/`exact`; n_SW = 3.0: LIQUID, tm_S 0.24084336071297519 (2.9e-15 to +0.24084336071297587); `implicit_rows` with
+  the solid slot against Richardson central differences of `flash_face` in n_SW, n_S, T, P (step 1e-6 relative): max
+  relative error 1.07e-10, one vanishing entry (dP), the solid's SW row +0.0 bitwise.
