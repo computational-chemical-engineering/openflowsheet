@@ -1473,3 +1473,18 @@ Default: wait, no push. Merge card after CI green.
 - Stop rule in the brief: if X08.A15's "bracket" needs a reading beyond registration finding F6's default, the engineer
   records a finding and strict-xfails it, no choice.
 - Brief `docs/briefs/LINE07-F5-W2d.md`; `opus-engineer` on wp/X08 at 5bdfa971.
+
+## 2026-12-05 F5-W2d judged PASS (orchestrator)
+
+- wp/X08 28e02927 (6a7fa9bb chain, 583f432d Q8.A3, 35cd4e9b refusal -> F5-W2d2, e5a111f7 X08.A15 path, gates).
+  C1: SL n_SW 1.5 solid 0.3003270938951503 (rel 2.0e-15), n_SW 3.0 tm_S rel 2.9e-15, implicit_rows FD 1.07e-10.
+  C2: Q8.A3 (T_m 273.15 K, Δh_fus 6010, c_p 75.3; F5-W2d-3) |T − T_m| 0.0 K, |f̂ − f| ≤ 1.4e-16.
+  C3: strict xfail on finding F5-W2d-F1 (stop rule): the salt leaves through the screen (phase_wall, attempt 0
+  PHASE_UPDATE_REQUIRED at n_SW 2.1438589188062918, 4.1e-16 rel from n_SW*), not BOUND_BLOCKED; ADR 0064 has no
+  watched-variable declaration; "the bracket" undefined (three readings recorded). Path via a MaterialModel stand-in
+  (F5-W2d-5).
+  C4: verify/ diff empty; five fixtures and six FaceRows dumps cmp identical; no served digest moved.
+  C5: 3982 passed, 28 skipped, 3 strict xfails, 0 failed; slice_e2e 8/8; F0 PASS; checks and ruff clean.
+- Orchestrator spot-check: test_pure_solid.py + test_salt_disappearance.py 9 passed, 1 xfailed.
+- F5-W2d-F1 to the design-lane batch (with the engineer's default: screen as v3's disappearance path, bracket ends from
+  the attempt records). Agent used 192k against 150k.
