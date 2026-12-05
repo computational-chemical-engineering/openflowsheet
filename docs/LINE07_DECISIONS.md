@@ -1711,3 +1711,20 @@ Default: wait, no push. Merge card after CI green.
   cycle); C4 and the no-read rule in one commit.
 - F6-W4b3b brief `docs/briefs/LINE07-F6-W4b3b.md` (D8, E-F6-7 = Q1.A9, E-F6-9 on std.feed/sink/turbine); `opus-engineer`
   on wp/X08 at 18ef493d.
+
+## 2026-12-05 F6-W4b3b judged MISS (context cap, escalation Q1); ruling requested
+
+- wp/X08 18ef493d..4f47bc35 (2 commits, not pushed; about 145k context, 196k subagent tokens). Built: D8 core
+  (`units_v2/reactivation.py`, four kinds, plan-order passes, `reactivation_seed_unavailable`; concrete `OpeningView`,
+  `ReseedValue`; counter `material.model.LABEL_INPUTS`; `std.turbine.reseed`), re-seed on the start vector only.
+  Catalogue digest c49e3974 -> ec03a625 (re-pinned). **MISS:** C1, C3, C5 not built; C2, C4 strict xfail on Q1; C7
+  battery, slice, F0 not run. C2 measured: warm opening seeds S1 `feed_spec` only, ĥ = −2 435 326.640 292 369 8 J/kg;
+  mutation counter 6, `LINEAR_SOLVE_FAILED` (not a domain refusal). C6 partial: verify/ and contract.py diff empty;
+  116 passed 2 xfailed on the touched suites.
+- ESCALATION F6-W4b3b Q1 (re-seed at a restart opening needs a contract hook; ADR 0064's attempt loop is design-lane)
+  -> `architect` ruling, brief `docs/briefs/LINE07-F6-W4b3b-ruling.md`.
+- DECISION LINE07-W4b3b-F3: Q1.A9 (b) runs on an ELEMENTAL-ref-v1 store (`tests/f6/probe_units.material()`), the
+  reference whose Δf h° the ruling's 1.3e7 J/kg floor cites; FB-04's ideal-gas-reference store stays as a second
+  case without the floor. The mutation's outcome is re-measured there; if still not a domain refusal, it is a finding
+  for the reviewer, not a relaxed assertion. Alternative: ask the specifier to restate the floor per reference.
+  Reversible by: re-registering Q1.A9 (b)'s floor.
