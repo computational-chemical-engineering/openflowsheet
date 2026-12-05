@@ -61,7 +61,14 @@ if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider
     from openflowsheet.methods.native import NativeProvider
 
-__all__ = ["CLAIM_EXACT", "FLUID", "TAU_LNF", "TAU_SAME_ROOT", "PhasePoint", "phase_check"]
+__all__ = [
+    "CLAIM_EXACT",
+    "FLUID",
+    "TAU_LNF",
+    "TAU_SAME_ROOT",
+    "PhasePoint",
+    "phase_check",
+]
 
 #: O-2's target for |ln f_V − ln f_L| at a converged π = 2 point (D-S6 (5)).
 TAU_LNF: Final = 1e-10
@@ -98,6 +105,9 @@ class PhasePoint:
     #: A `single` method's active slots' roots on the method's face, in signature order (the
     #: state's root identity); empty for a `split` method, whose family is its phase.
     roots: tuple[int, ...] = ()
+    #: Each active phase's component amounts (mol/s, the method's component order), in
+    #: signature order; needed at C > 1, unused at C = 1.
+    compositions: tuple[tuple[float, ...], ...] = ()
 
 
 def _family(label: str, candidates: Sequence[str]) -> str | None:
@@ -127,6 +137,8 @@ def phase_check(
     labels = tuple(label for label, _ in point.phases)
     single = description.fluid_model == "single"
     face = getattr(method, "face", None) if single else None
+    if len(support) > 1:
+        return _many(method, point, entry, description, prefix)
     if single:
         families = [_fluid(label) for label in labels]
         rooted = face is not None and len(point.roots) == len(labels)
@@ -282,6 +294,195 @@ def phase_check(
         )
     # stability
     results.append(_stability(prefix, name, entry, reference, trials, lnphi))
+    return tuple(results)
+
+
+CHECKS: Final = ("signature", "amounts", "balance", "equilibrium", "spec", "stability")
+
+
+def _slot_family(label: str, candidates: Sequence[str]) -> str | None:
+    """The family of an unconfined fluid slot (`<family>`, `<family>.<k>`) of a `split`
+    method whose family is one of `candidates`, else `None` (a confined, solid or adsorbed
+    slot, whose C > 1 check is not built)."""
+    head, _, ordinal = label.partition(".")
+    if "(" in label or head not in candidates:
+        return None
+    return head if not ordinal or ordinal.isdigit() else None
+
+
+def _many(
+    method: ComposedProvider | NativeProvider,
+    point: PhasePoint,
+    entry: PointPhaseReport,
+    description: Any,
+    prefix: str,
+) -> tuple[CheckResult, ...]:
+    """The six checks at C > 1 on the method's face, each active phase at its own composition
+    (module docstring)."""
+    name = point.point_id
+    components = method.describe().components
+    candidates = tuple(model.phase for model in description.phase_models)
+    labels = tuple(label for label, _ in point.phases)
+    single = description.fluid_model == "single"
+    face = getattr(method, "face", None)
+    count = sum(1 for amount in point.n if amount)
+
+    def refused(why: str) -> tuple[CheckResult, ...]:
+        reason = f"phase_check: C = {count}, {description.fluid_model}, labels {labels}: {why}"
+        return tuple(
+            unsupported(id=f"{prefix}.{check}", category=CATEGORY, subject=name, reason=reason)
+            for check in CHECKS
+        )
+
+    families = [_fluid(label) if single else _slot_family(label, candidates) for label in labels]
+    if None in families:
+        return refused("a slot other than an unconfined fluid is not checked at C > 1")
+    if face is None:
+        return refused("the method has no phase-model face")
+    if len(point.compositions) != len(labels) or any(
+        len(x) != len(components) for x in point.compositions
+    ):
+        return refused("the state gives no per-phase compositions")
+    if single and len(point.roots) != len(labels):
+        return refused("the state gives no roots")
+    if sorted(face.components) != sorted(components):
+        return refused(f"the face's components {face.components} are not the method's")
+    order = [components.index(c) for c in face.components]
+    roots = point.roots if single else (0,) * len(labels)
+    results: list[CheckResult] = []
+
+    # signature
+    agrees = entry.point_id == name and entry.labels == labels and len(set(labels)) == len(labels)
+    results.append(
+        CheckResult(
+            id=f"{prefix}.signature",
+            category=CATEGORY,
+            subject=name,
+            result="pass" if agrees else "fail",
+            reason="" if agrees else f"report {entry.labels} against the state's {labels}",
+        )
+    )
+    # amounts and balance: per component over the phases, and each phase's total against its
+    # component amounts
+    results.append(
+        evaluated(
+            id=f"{prefix}.amounts",
+            category=CATEGORY,
+            subject=name,
+            value=min(0.0, *(a for x in point.compositions for a in x)),
+            tolerance=0.0,
+        )
+    )
+    totals: list[float] = []
+    for x in point.compositions:
+        total = 0.0
+        for amount in x:
+            total += amount
+        totals.append(total)
+    errors: list[float] = []
+    for i, amount in enumerate(point.n):
+        held = 0.0
+        for x in point.compositions:
+            held += x[i]
+        errors.append(held - amount)
+    errors += [total - amount for total, (_, amount) in zip(totals, point.phases, strict=True)]
+    results.append(
+        evaluated(
+            id=f"{prefix}.balance",
+            category=CATEGORY,
+            subject=name,
+            value=max(errors, key=abs),
+            tolerance=KIND_TOLERANCE["molar_flow"],
+        )
+    )
+
+    # each active phase on its root at its composition (the face's component order)
+    active: list[tuple[Any, int]] = []
+    for label, family, root, x in zip(labels, families, roots, point.compositions, strict=True):
+        values = face.evaluate(
+            family,
+            np.array([point.temperature]),
+            np.array([point.pressure]),
+            np.array([[x[j] for j in order]], dtype=float),
+        )
+        if not 0 <= root < values.present.shape[0] or not bool(values.present[root, 0]):
+            reason = (
+                f"phase_check: {label} refused at (T, P): root_absent: no root {root} at "
+                f"T={point.temperature!r}, P={point.pressure!r}"
+            )
+            results += [
+                unsupported(id=f"{prefix}.{check}", category=CATEGORY, subject=name, reason=reason)
+                for check in ("equilibrium", "spec", "stability")
+            ]
+            return tuple(results)
+        active.append((values, root))
+
+    # equilibrium: ln x_i + ln φ_i of every phase holding i against the first phase holding it
+    if len(labels) >= 2:
+        first: dict[int, float] = {}
+        worst = 0.0
+        for (values, root), x, total in zip(active, point.compositions, totals, strict=True):
+            for k, i in enumerate(order):
+                if x[i] <= 0.0:
+                    continue
+                ln_f = math.log(x[i] / total) + float(values.ln_phi.value[root, 0, k])
+                if i not in first:
+                    first[i] = ln_f
+                elif abs(ln_f - first[i]) > abs(worst):
+                    worst = ln_f - first[i]
+        results.append(
+            evaluated(
+                id=f"{prefix}.equilibrium",
+                category=CATEGORY,
+                subject=name,
+                value=worst,
+                tolerance=TAU_LNF,
+            )
+        )
+    else:
+        results.append(
+            dormant(id=f"{prefix}.equilibrium", category=CATEGORY, subject=name, reason="ONE_PHASE")
+        )
+    # spec: as at C = 1, each phase's molar value at its own composition
+    if point.spec is None:
+        results.append(
+            dormant(id=f"{prefix}.spec", category=CATEGORY, subject=name, reason="TP_POINT")
+        )
+    elif point.spec_tolerance is None:
+        results.append(
+            unsupported(
+                id=f"{prefix}.spec",
+                category=CATEGORY,
+                subject=name,
+                reason="phase_check: no spec tolerance given",
+            )
+        )
+    else:
+        item, target = point.spec
+        shifts = description.shifts if item == "h" else description.entropy_shifts
+        achieved = 0.0
+        for (values, root), total in zip(active, totals, strict=True):
+            achieved += total * float(getattr(values, item).value[root, 0])
+        for c, amount in zip(components, point.n, strict=True):
+            achieved += amount * shifts.get(c, 0.0)
+        results.append(
+            evaluated(
+                id=f"{prefix}.spec",
+                category=CATEGORY,
+                subject=name,
+                value=target - achieved,
+                tolerance=point.spec_tolerance,
+            )
+        )
+    # stability
+    results.append(
+        unsupported(
+            id=f"{prefix}.stability",
+            category=CATEGORY,
+            subject=name,
+            reason="phase_check: stability at C > 1 is not built",
+        )
+    )
     return tuple(results)
 
 
