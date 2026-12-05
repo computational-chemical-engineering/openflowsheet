@@ -22,8 +22,9 @@ from __future__ import annotations
 
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from mpmath import exp, findroot, log, mp, mpf, polyroots, sqrt
 
@@ -95,7 +96,9 @@ def setup() -> dict[str, Any]:
     c["MG"]["A"] = D(mg["A_margules"])
     c["MG"]["P_r"] = D(mg["P_r"])
     pr = INPUTS["PR"]
-    c["PR"] = {k: {n: D(v) for n, v in pr[k].items()} for k in ("T_c", "P_c", "omega", "M", "cp_ig_b0")}
+    c["PR"] = {
+        k: {n: D(v) for n, v in pr[k].items()} for k in ("T_c", "P_c", "omega", "M", "cp_ig_b0")
+    }
     c["PR"]["OA"] = D(pr["Omega_a"])
     c["PR"]["OB"] = D(pr["Omega_b"])
     c["PR"]["kap"] = [D(s) for s in pr["kappa"]]
@@ -127,7 +130,10 @@ class MG:
 
     def lnfL(self, T: Any, P: Any, x: list) -> list:
         g = self.lngam(x)
-        return [log(x[i]) + g[i] + self.lnpsat(i, T) + self.v[i] * (P - self.Pr) / (self.R * T) for i in range(2)]
+        return [
+            log(x[i]) + g[i] + self.lnpsat(i, T) + self.v[i] * (P - self.Pr) / (self.R * T)
+            for i in range(2)
+        ]
 
     def lnfV(self, T: Any, P: Any, y: list) -> list:
         return [log(y[i]) + log(P) for i in range(2)]
@@ -136,7 +142,10 @@ class MG:
         return sum(y[i] * self.cp[i] * (T - self.T0) for i in range(2))
 
     def hL(self, T: Any, P: Any, x: list) -> Any:
-        return sum(x[i] * (self.cp[i] * (T - self.T0) - self.L[i] + self.v[i] * (P - self.Pr)) for i in range(2))
+        return sum(
+            x[i] * (self.cp[i] * (T - self.T0) - self.L[i] + self.v[i] * (P - self.Pr))
+            for i in range(2)
+        )
 
     def Mmix(self, x: list) -> Any:
         return sum(x[i] * self.M[i] for i in range(2))
@@ -158,7 +167,7 @@ class MG:
 
         def lnphi(w: Any) -> list:
             x = [w, 1 - w]
-            return [lf - log(xi) - log(P) for lf, xi in zip(self.lnfL(T, P, x), x)]
+            return [lf - log(xi) - log(P) for lf, xi in zip(self.lnfL(T, P, x), x, strict=False)]
 
         def g(w: Any) -> Any:
             lp = lnphi(w)
@@ -186,7 +195,11 @@ def bracket_root(g: Callable, a: Any, b: Any) -> Any:
 
 def _binary_tm_min(g: Callable, sumW: Callable, z0: Any, n: int = 400) -> tuple[Any, Any]:
     ws = [mpf(k) / n for k in range(1, n)]
-    ws = [mpf("1e-12"), mpf("1e-8"), mpf("1e-5")] + ws + [1 - mpf("1e-5"), 1 - mpf("1e-8"), 1 - mpf("1e-12")]
+    ws = (
+        [mpf("1e-12"), mpf("1e-8"), mpf("1e-5")]
+        + ws
+        + [1 - mpf("1e-5"), 1 - mpf("1e-8"), 1 - mpf("1e-12")]
+    )
     roots = []
     gv = [g(w) for w in ws]
     for k in range(len(ws) - 1):
@@ -217,8 +230,10 @@ class PR:
         self.cp = [p["cp_ig_b0"][n] * self.R for n in comps]
         k0, k1, k2 = p["kap"]
         self.m = [k0 + k1 * w - k2 * w**2 for w in self.w]
-        self.ac = [p["OA"] * self.R**2 * Tc**2 / Pc for Tc, Pc in zip(self.Tc, self.Pc)]
-        self.b = [p["OB"] * self.R * Tc / Pc for Tc, Pc in zip(self.Tc, self.Pc)]
+        self.ac = [
+            p["OA"] * self.R**2 * Tc**2 / Pc for Tc, Pc in zip(self.Tc, self.Pc, strict=False)
+        ]
+        self.b = [p["OB"] * self.R * Tc / Pc for Tc, Pc in zip(self.Tc, self.Pc, strict=False)]
         nc = len(comps)
         self.k = [[mpf(0)] * nc for _ in range(nc)]
         for key, val in p["kij"].items():
@@ -240,8 +255,13 @@ class PR:
         a, da = self.a_i(T)
         n = self.n
         aij = [[(1 - self.k[i][j]) * sqrt(a[i] * a[j]) for j in range(n)] for i in range(n)]
-        daij = [[(1 - self.k[i][j]) * (da[i] * a[j] + a[i] * da[j]) / (2 * sqrt(a[i] * a[j])) for j in range(n)]
-                for i in range(n)]
+        daij = [
+            [
+                (1 - self.k[i][j]) * (da[i] * a[j] + a[i] * da[j]) / (2 * sqrt(a[i] * a[j]))
+                for j in range(n)
+            ]
+            for i in range(n)
+        ]
         am = sum(x[i] * x[j] * aij[i][j] for i in range(n) for j in range(n))
         dam = sum(x[i] * x[j] * daij[i][j] for i in range(n) for j in range(n))
         bm = sum(x[i] * self.b[i] for i in range(n))
@@ -250,8 +270,14 @@ class PR:
     def Zroots(self, T: Any, P: Any, x: list) -> tuple[list, tuple]:
         aij, am, dam, bm = self.mix(T, x)
         A, B = am * P / (self.R * T) ** 2, bm * P / (self.R * T)
-        rr = polyroots([1, -(1 - B), A - 3 * B**2 - 2 * B, -(A * B - B**2 - B**3)], maxsteps=400, extraprec=2 * mp.dps)
-        Z = sorted(mp.re(r) for r in rr if abs(mp.im(r)) < mpf(10) ** (-mp.dps // 3) and mp.re(r) > B)
+        rr = polyroots(
+            [1, -(1 - B), A - 3 * B**2 - 2 * B, -(A * B - B**2 - B**3)],
+            maxsteps=400,
+            extraprec=2 * mp.dps,
+        )
+        Z = sorted(
+            mp.re(r) for r in rr if abs(mp.im(r)) < mpf(10) ** (-mp.dps // 3) and mp.re(r) > B
+        )
         return Z, (aij, am, dam, bm, A, B)
 
     def gres(self, Z: Any, A: Any, B: Any) -> Any:
@@ -275,8 +301,14 @@ class PR:
         out = []
         for i in range(self.n):
             sa = sum(x[j] * aij[i][j] for j in range(self.n))
-            out.append(self.b[i] / bm * (Z - 1) - log(Z - B)
-                       - A / (2 * s2 * B) * (2 * sa / am - self.b[i] / bm) * log((Z + (1 + s2) * B) / (Z + (1 - s2) * B)))
+            out.append(
+                self.b[i] / bm * (Z - 1)
+                - log(Z - B)
+                - A
+                / (2 * s2 * B)
+                * (2 * sa / am - self.b[i] / bm)
+                * log((Z + (1 + s2) * B) / (Z + (1 - s2) * B))
+            )
         return out
 
     def lnf(self, T: Any, P: Any, x: list, which: str) -> list:
@@ -285,7 +317,9 @@ class PR:
     def h(self, T: Any, P: Any, x: list, which: str) -> Any:
         Z, (aij, am, dam, bm, A, B), _ = self.root(T, P, x, which)
         s2 = sqrt(2)
-        hres = self.R * T * (Z - 1) + (T * dam - am) / (2 * s2 * bm) * log((Z + (1 + s2) * B) / (Z + (1 - s2) * B))
+        hres = self.R * T * (Z - 1) + (T * dam - am) / (2 * s2 * bm) * log(
+            (Z + (1 + s2) * B) / (Z + (1 - s2) * B)
+        )
         return sum(x[i] * self.cp[i] * (T - self.T0) for i in range(self.n)) + hres
 
     def vol(self, T: Any, P: Any, x: list, which: str) -> Any:
@@ -344,7 +378,11 @@ def vlle_pr(pr: PR, P: Any, guess: tuple) -> dict[str, Any]:
 
     def F(T: Any, u: Any, v: Any, y: Any) -> tuple:
         x1, x2, yy = [exp(u), 1 - exp(u)], [1 - exp(v), exp(v)], [y, 1 - y]
-        f1, f2, fv = pr.lnf(T, P, x1, "liquid"), pr.lnf(T, P, x2, "liquid"), pr.lnf(T, P, yy, "vapour")
+        f1, f2, fv = (
+            pr.lnf(T, P, x1, "liquid"),
+            pr.lnf(T, P, x2, "liquid"),
+            pr.lnf(T, P, yy, "vapour"),
+        )
         return (f1[0] - f2[0], f1[1] - f2[1], f1[0] - fv[0], f1[1] - fv[1])
 
     T, u, v, y = findroot(F, (guess[0], log(guess[1]), log(guess[2]), guess[3]))
@@ -377,8 +415,13 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
     actA = exp(mg.lnfL(mpf(300), mg.Pr, xa)[0] - mg.lnpsat(0, mpf(300)))
     actB = exp(mg.lnfL(mpf(300), mg.Pr, xa)[1] - mg.lnpsat(1, mpf(300)))
     ok(abs(actA - actB) < mpf(10) ** (-40), "MG: a_A = a_B on the binodal (symmetric Margules)")
-    out["MG_LLE"] = {"xA_I": s(xI), "xA_II": s(xII), "activity": s(actA),
-                     "rho_I": s(mg.rhoL(xa)), "rho_II": s(mg.rhoL(xb))}
+    out["MG_LLE"] = {
+        "xA_I": s(xI),
+        "xA_II": s(xII),
+        "activity": s(actA),
+        "rho_I": s(mg.rhoL(xa)),
+        "rho_II": s(mg.rhoL(xb)),
+    }
     ok(mg.rhoL(xa) > mg.rhoL(xb) * (1 + mpf("1e-2")), "MG: the A-poor liquid is denser by > 1 %")
 
     def mg_state(T: Any, P: Any, z: list) -> dict[str, Any]:
@@ -395,15 +438,32 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
     feed = mg_state(T, P, z)
     ok(feed["tmL"] < mpf("-1e-6"), "MG-LL feed z_A = 0.4 fails as one liquid with |tm*| >= 1e-6")
     hLL = (1 - bII) * mg.hL(T, P, xa) + bII * mg.hL(T, P, xb)
-    out["MG_LL"] = {"T": s(T), "P": s(P), "zA": s(z[0]), "beta_I": s(1 - bII), "beta_II": s(bII),
-                    "tmV_at_LL": s(st["tmV"]), "tm_min_feed_as_liquid": s(feed["tmL"]),
-                    "tm_min_feed_W_A": s(feed["wL"]), "h_molar": s(hLL)}
+    out["MG_LL"] = {
+        "T": s(T),
+        "P": s(P),
+        "zA": s(z[0]),
+        "beta_I": s(1 - bII),
+        "beta_II": s(bII),
+        "tmV_at_LL": s(st["tmV"]),
+        "tm_min_feed_as_liquid": s(feed["tmL"]),
+        "tm_min_feed_W_A": s(feed["wL"]),
+        "h_molar": s(hLL),
+    }
 
     # MG-L1: stable liquid, TP 300 K, 1e5 Pa, z_A = 0.1
     z1 = [D("0.1"), 1 - D("0.1")]
     st1 = mg_state(T, P, z1)
-    ok(st1["tmL"] is None and st1["tmV"] > mpf("1e-3"), "MG-L1 z_A = 0.1: every liquid trial trivial, vapour tm* > 1e-3")
-    out["MG_L1"] = {"T": s(T), "P": s(P), "zA": s(z1[0]), "liquid_trials": "all trivial", "tmV": s(st1["tmV"])}
+    ok(
+        st1["tmL"] is None and st1["tmV"] > mpf("1e-3"),
+        "MG-L1 z_A = 0.1: every liquid trial trivial, vapour tm* > 1e-3",
+    )
+    out["MG_L1"] = {
+        "T": s(T),
+        "P": s(P),
+        "zA": s(z1[0]),
+        "liquid_trials": "all trivial",
+        "tmV": s(st1["tmV"]),
+    }
 
     # ---------------- MG: E-F5-10 bubble (PBETA), dew (TBETA), TV ----------------
     zv = [D("0.1"), 1 - D("0.1")]
@@ -412,12 +472,25 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
     ybub = [exp(lf) / Pb for lf in mg.lnfL(Tbub, Pb, zv)]
     stb = mg_state(Tbub, Pb, zv)
     ok(stb["tmL"] is None or stb["tmL"] > mpf("1e-6"), "MG bubble liquid is LL-stable")
-    noPoy = findroot(lambda T: sum(exp(lf - mg.v[i] * (Pb - mg.Pr) / (R * T))
-                                   for i, lf in enumerate(mg.lnfL(T, Pb, zv))) - Pb, mpf(350))
-    ok(abs(noPoy / Tbub - 1) > mpf("1e-5"), "PBETA mutation: dropping the Poynting term moves T by > 1e-5 relative")
-    out["MG_PBETA"] = {"P": s(Pb), "zA": s(zv[0]), "T": s(Tbub), "yA": s(ybub[0]),
-                       "mutation_T_without_poynting": s(noPoy),
-                       "h_molar_liquid": s(mg.hL(Tbub, Pb, zv))}
+    noPoy = findroot(
+        lambda T: sum(
+            exp(lf - mg.v[i] * (Pb - mg.Pr) / (R * T)) for i, lf in enumerate(mg.lnfL(T, Pb, zv))
+        )
+        - Pb,
+        mpf(350),
+    )
+    ok(
+        abs(noPoy / Tbub - 1) > mpf("1e-5"),
+        "PBETA mutation: dropping the Poynting term moves T by > 1e-5 relative",
+    )
+    out["MG_PBETA"] = {
+        "P": s(Pb),
+        "zA": s(zv[0]),
+        "T": s(Tbub),
+        "yA": s(ybub[0]),
+        "mutation_T_without_poynting": s(noPoy),
+        "h_molar_liquid": s(mg.hL(Tbub, Pb, zv)),
+    }
 
     Td = D("370")
 
@@ -428,8 +501,13 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
 
     Pdew, xdew = findroot(dewF, (mpf(90000), mpf("0.02")))
     ok(xdew < xI - mpf("1e-2"), "MG dew liquid lies outside the binodal")
-    out["MG_TBETA"] = {"T": s(Td), "zA": s(zv[0]), "P": s(Pdew), "xA": s(xdew),
-                       "h_molar_vapour": s(mg.hV(Td, zv))}
+    out["MG_TBETA"] = {
+        "T": s(Td),
+        "zA": s(zv[0]),
+        "P": s(Pdew),
+        "xA": s(xdew),
+        "h_molar_vapour": s(mg.hV(Td, zv)),
+    }
 
     # TV: T = 365 K, z_A = 0.1, n = 1 mol, V the double nearest the beta_V = 0.4 design value
     Tv, n = D("365"), mpf(1)
@@ -439,6 +517,7 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
             x, y = [xA, 1 - xA], [yA, 1 - yA]
             lf = mg.lnfL(T, P, x)
             return (lf[0] - log(y[0] * P), lf[1] - log(y[1] * P), bv * yA + (1 - bv) * xA - z[0])
+
         return findroot(F, (mpf("0.05"), mpf("0.3"), mpf("0.4")))
 
     def tv_design(P: Any) -> Any:
@@ -455,17 +534,34 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
 
     Ptv = findroot(tvF, Pdes)
     xA_, yA_, bv_ = vlP(Ptv, Tv, zv)
-    ok(Tbub < Tv < Td + 20 and xA_ < xI - mpf("1e-2"), "TV state: VL with its liquid outside the binodal")
-    out["MG_TV"] = {"T": s(Tv), "zA": s(zv[0]), "n": "1", "V": repr(float(V)), "P": s(Ptv), "xA": s(xA_),
-                    "yA": s(yA_), "beta_V": s(bv_)}
+    ok(
+        Tbub < Tv < Td + 20 and xA_ < xI - mpf("1e-2"),
+        "TV state: VL with its liquid outside the binodal",
+    )
+    out["MG_TV"] = {
+        "T": s(Tv),
+        "zA": s(zv[0]),
+        "n": "1",
+        "V": repr(float(V)),
+        "P": s(Ptv),
+        "xA": s(xA_),
+        "yA": s(yA_),
+        "beta_V": s(bv_),
+    }
 
     # ---------------- MG: VLLE at fixed P (pi = C + 1), PH points, sweep ----------------
     P3 = D("120000")
     T3 = findroot(lambda T: sum(exp(lf) for lf in mg.lnfL(T, P3, xa)) - P3, mpf(330))
     y3 = [exp(lf) / P3 for lf in mg.lnfL(T3, P3, xa)]
     f2 = mg.lnfL(T3, P3, xb)
-    ok(max(abs(f2[i] - mg.lnfL(T3, P3, xa)[i]) for i in range(2)) < mpf(10) ** (-40), "MG VLLE: equal fugacities")
-    ok(xI + mpf("0.05") < y3[0] < xII - mpf("0.05"), "MG VLLE: heteroazeotrope, y_A strictly between the liquids")
+    ok(
+        max(abs(f2[i] - mg.lnfL(T3, P3, xa)[i]) for i in range(2)) < mpf(10) ** (-40),
+        "MG VLLE: equal fugacities",
+    )
+    ok(
+        xI + mpf("0.05") < y3[0] < xII - mpf("0.05"),
+        "MG VLLE: heteroazeotrope, y_A strictly between the liquids",
+    )
     z3 = [D("0.5"), 1 - D("0.5")]
     # lower end: LL lever, beta_V = 0
     bII3 = (z3[0] - xI) / (xII - xI)
@@ -490,10 +586,17 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
         M = mp.matrix([[y3[0], xI, xII], [1, 1, 1], [hV, hI, hII]])
         sol = mp.lu_solve(M, mp.matrix([z3[0], 1, hmol]))
         ok(all(sol[k] > mpf("1e-2") for k in range(3)), f"MG VLLE {tag}: three amounts > 1e-2")
-        pts[tag] = {"h_mass": repr(float(hmass)), "T": s(T3), "beta_V": s(sol[0]), "beta_LI": s(sol[1]),
-                    "beta_LII": s(sol[2])}
-    ok(abs(mp.mpf(pts["third"]["beta_V"]) - mp.mpf(pts["two_thirds"]["beta_V"])) > mpf("1e-3"),
-       "Q1.A3: vapour amounts at 1/3 and 2/3 differ by > 1e-3 n")
+        pts[tag] = {
+            "h_mass": repr(float(hmass)),
+            "T": s(T3),
+            "beta_V": s(sol[0]),
+            "beta_LI": s(sol[1]),
+            "beta_LII": s(sol[2]),
+        }
+    ok(
+        abs(mp.mpf(pts["third"]["beta_V"]) - mp.mpf(pts["two_thirds"]["beta_V"])) > mpf("1e-3"),
+        "Q1.A3: vapour amounts at 1/3 and 2/3 differ by > 1e-3 n",
+    )
     # sweep (Q1.A4): from LL at 300 K to vapour 20 K above the dew point of z3
     h_start = mg.hL(D("300"), P3, xa) * (1 - bII3) + mg.hL(D("300"), P3, xb) * bII3
 
@@ -504,16 +607,36 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
 
     gx = mpf("0.9") if vanish == "I" else mpf("0.05")
     Tdew3, xdew3 = findroot(dew3, (T3 + 5, gx))
-    ok(Tdew3 > T3 + 1 and (xdew3 > xII or xdew3 < xI), "MG z=0.5 dew liquid outside the binodal, above T3")
+    ok(
+        Tdew3 > T3 + 1 and (xdew3 > xII or xdew3 < xI),
+        "MG z=0.5 dew liquid outside the binodal, above T3",
+    )
     h_end = mg.hV(Tdew3 + 20, z3)
     step = (h_end - h_start) / 199
     ok((h_hi - h_lo) / step >= 3, "Q1.A4: the plateau holds at least 3 sweep points")
-    ok(step / sum(z3[i] * mg.cp[i] for i in range(2)) > 1, "Q1.A4: a sweep step in the vapour exceeds 1 K")
-    out["MG_VLLE"] = {"P": s(P3), "T3": s(T3), "yA": s(y3[0]), "zA": s(z3[0]), "h_lo_molar": s(h_lo),
-                      "h_hi_molar": s(h_hi), "liquid_vanishing_at_h_hi": vanish, "beta_V_at_h_hi": s(bv_hi),
-                      "M_feed": s(Mz), "points": pts, "sweep": {"h_mass_start": s(h_start / Mz),
-                      "h_mass_end": s(h_end / Mz), "T_dew": s(Tdew3), "xA_dew": s(xdew3),
-                      "plateau_points": s((h_hi - h_lo) / step)}}
+    ok(
+        step / sum(z3[i] * mg.cp[i] for i in range(2)) > 1,
+        "Q1.A4: a sweep step in the vapour exceeds 1 K",
+    )
+    out["MG_VLLE"] = {
+        "P": s(P3),
+        "T3": s(T3),
+        "yA": s(y3[0]),
+        "zA": s(z3[0]),
+        "h_lo_molar": s(h_lo),
+        "h_hi_molar": s(h_hi),
+        "liquid_vanishing_at_h_hi": vanish,
+        "beta_V_at_h_hi": s(bv_hi),
+        "M_feed": s(Mz),
+        "points": pts,
+        "sweep": {
+            "h_mass_start": s(h_start / Mz),
+            "h_mass_end": s(h_end / Mz),
+            "T_dew": s(Tdew3),
+            "xA_dew": s(xdew3),
+            "plateau_points": s((h_hi - h_lo) / step),
+        },
+    }
 
     # ---------------- MG: Q1.A7 near-pure PH point ----------------
     zn = [D("1e-7"), 1 - D("1e-7")]
@@ -534,42 +657,90 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
     def phn(T: Any, xA: Any, yA: Any, bv: Any) -> tuple:
         x, y = [xA, 1 - xA], [yA, 1 - yA]
         lf = mg.lnfL(T, Pn, x)
-        return (lf[0] - log(yA * Pn), lf[1] - log((1 - yA) * Pn), bv * yA + (1 - bv) * xA - zn[0],
-                bv * mg.hV(T, y) + (1 - bv) * mg.hL(T, Pn, x) - hm)
+        return (
+            lf[0] - log(yA * Pn),
+            lf[1] - log((1 - yA) * Pn),
+            bv * yA + (1 - bv) * xA - zn[0],
+            bv * mg.hV(T, y) + (1 - bv) * mg.hL(T, Pn, x) - hm,
+        )
 
     Tn, xn, yn, bvn = findroot(phn, ((Tbn + Tdn) / 2, mpf("1e-8"), mpf("1e-6"), mpf("0.5")))
-    ok(mpf("0.1") < bvn < mpf("0.9") and Tdn - Tbn > 0, "Q1.A7 near-pure point is two-phase, interior")
-    out["MG_NEARPURE"] = {"P": s(Pn), "zA": s(zn[0]), "h_mass": repr(float(hmass_n)), "T": s(Tn), "xA": s(xn),
-                          "yA": s(yn), "beta_V": s(bvn), "T_bubble": s(Tbn), "T_dew": s(Tdn)}
+    ok(
+        mpf("0.1") < bvn < mpf("0.9") and Tdn - Tbn > 0,
+        "Q1.A7 near-pure point is two-phase, interior",
+    )
+    out["MG_NEARPURE"] = {
+        "P": s(Pn),
+        "zA": s(zn[0]),
+        "h_mass": repr(float(hmass_n)),
+        "T": s(Tn),
+        "xA": s(xn),
+        "yA": s(yn),
+        "beta_V": s(bvn),
+        "T_bubble": s(Tbn),
+        "T_dew": s(Tdn),
+    }
 
     # ---------------- MG: Q4.A3 relabel path (300 K, 1e5 Pa) ----------------
-    out["MG_RELABEL_PATH"] = {"T": s(T), "P": s(P), "zA": ["0.5", "0.9", "0.5"],
-                              "expected": ["{LIQUID: xA_I, LIQUID.2: xA_II}", "{LIQUID: zA}",
-                                           "{LIQUID: xA_I, LIQUID.2: xA_II}"]}
+    out["MG_RELABEL_PATH"] = {
+        "T": s(T),
+        "P": s(P),
+        "zA": ["0.5", "0.9", "0.5"],
+        "expected": [
+            "{LIQUID: xA_I, LIQUID.2: xA_II}",
+            "{LIQUID: zA}",
+            "{LIQUID: xA_I, LIQUID.2: xA_II}",
+        ],
+    }
     st9 = mg_state(T, P, [D("0.9"), 1 - D("0.9")])
-    ok((st9["tmL"] is None or st9["tmL"] > mpf("1e-6")) and st9["tmV"] > mpf("1e-3"),
-       "relabel path: z_A = 0.9 is one stable liquid")
+    ok(
+        (st9["tmL"] is None or st9["tmL"] > mpf("1e-6")) and st9["tmV"] > mpf("1e-3"),
+        "relabel path: z_A = 0.9 is one stable liquid",
+    )
 
     # ---------------- MG: Q5.A9 (c) VLE boundary path ----------------
-    out["MG_VLE_BOUNDARY_PATH"] = {"P": s(Pb), "zA": s(zv[0]), "T_from": s(Tbub - 1), "T_to": s(Tbub + 1),
-                                   "T_boundary": s(Tbub)}
+    out["MG_VLE_BOUNDARY_PATH"] = {
+        "P": s(Pb),
+        "zA": s(zv[0]),
+        "T_from": s(Tbub - 1),
+        "T_to": s(Tbub + 1),
+        "T_boundary": s(Tbub),
+    }
 
     # ---------------- MG: registered feeds (Q5.A7) ----------------
     feeds = []
-    for tag, (Tf, Pf, zA) in {"F1_liquid_stable": ("300", "100000", "0.1"),
-                              "F2_liquid_splits": ("300", "100000", "0.4"),
-                              "F3_liquid_splits_near_binodal": ("300", "100000", "0.2"),
-                              "F4_liquid_boils": ("380", "100000", "0.1"),
-                              "F5_liquid_stable_far_side": ("300", "100000", "0.9")}.items():
+    for tag, (Tf, Pf, zA) in {
+        "F1_liquid_stable": ("300", "100000", "0.1"),
+        "F2_liquid_splits": ("300", "100000", "0.4"),
+        "F3_liquid_splits_near_binodal": ("300", "100000", "0.2"),
+        "F4_liquid_boils": ("380", "100000", "0.1"),
+        "F5_liquid_stable_far_side": ("300", "100000", "0.9"),
+    }.items():
         Tf_, Pf_, zz = D(Tf), D(Pf), [D(zA), 1 - D(zA)]
         sf = mg_state(Tf_, Pf_, zz)
         tmin = sf["tmV"] if sf["tmL"] is None else min(sf["tmV"], sf["tmL"])
-        ok(not (mpf("1e-9") <= abs(tmin) <= mpf("1e-7")), f"Q5.A7: {tag} |tm*_min| outside [1e-9, 1e-7]")
-        feeds.append({"id": tag, "T": Tf, "P": Pf, "zA": zA, "reference_phase": "LIQUID",
-                      "tmV": s(sf["tmV"]), "tmL_min": "all trivial" if sf["tmL"] is None else s(sf["tmL"]),
-                      "W_A_liquid": "none" if sf["wL"] is None else s(sf["wL"]), "tm_min": s(tmin),
-                      "result": "fail" if tmin < -mpf("1e-8") else "pass"})
-    ok([f["result"] for f in feeds] == ["pass", "fail", "fail", "fail", "pass"], "Q5.A7 classification as designed")
+        ok(
+            not (mpf("1e-9") <= abs(tmin) <= mpf("1e-7")),
+            f"Q5.A7: {tag} |tm*_min| outside [1e-9, 1e-7]",
+        )
+        feeds.append(
+            {
+                "id": tag,
+                "T": Tf,
+                "P": Pf,
+                "zA": zA,
+                "reference_phase": "LIQUID",
+                "tmV": s(sf["tmV"]),
+                "tmL_min": "all trivial" if sf["tmL"] is None else s(sf["tmL"]),
+                "W_A_liquid": "none" if sf["wL"] is None else s(sf["wL"]),
+                "tm_min": s(tmin),
+                "result": "fail" if tmin < -mpf("1e-8") else "pass",
+            }
+        )
+    ok(
+        [f["result"] for f in feeds] == ["pass", "fail", "fail", "fail", "pass"],
+        "Q5.A7 classification as designed",
+    )
     out["MG_FEEDS"] = feeds
 
     # ---------------- PR: water / n-hexane ----------------
@@ -579,17 +750,33 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
     L1, L2 = [xW1, 1 - xW1], [1 - xH2, xH2]
     tmv = min(pr.vapour_trial(T, P, L1), pr.vapour_trial(T, P, L2))
     ok(tmv > mpf("1e-2"), "PR-LL300: no vapour-like witness (tm* > 1e-2)")
-    ok(xH2 > mpf("1e-300") and xH2 < mpf("1e-15"), "PR-LL300: aqueous hexane is a trace far below 1e-8")
+    ok(
+        xH2 > mpf("1e-300") and xH2 < mpf("1e-15"),
+        "PR-LL300: aqueous hexane is a trace far below 1e-8",
+    )
     pip1, pip2 = pr.pip(T, P, L1, "liquid"), pr.pip(T, P, L2, "liquid")
     ok(pip1 > mpf("1.1") and pip2 > mpf("1.1"), "PR-LL300: both phases liquid-like by Pi > 1.1")
     r1, r2 = pr.rho(T, P, L1, "liquid"), pr.rho(T, P, L2, "liquid")
     ok(r2 > r1 * mpf("1.1"), "PR-LL300: aqueous phase denser by > 10 %")
     zf = [D("0.5"), 1 - D("0.5")]
     b2 = (zf[0] - xW1) / ((1 - xH2) - xW1)
-    out["PR_LL300"] = {"T": s(T), "P": s(P), "zW": s(zf[0]), "xW_L1": s(xW1), "xH_L2": s(xH2),
-                       "ln_xH_L2": s(log(xH2)), "beta_L1": s(1 - b2), "beta_L2": s(b2), "rho_L1": s(r1),
-                       "rho_L2": s(r2), "Pi_L1": s(pip1), "Pi_L2": s(pip2), "tmV": s(tmv),
-                       "h_molar_L1": s(pr.h(T, P, L1, "liquid")), "h_molar_L2": s(pr.h(T, P, L2, "liquid"))}
+    out["PR_LL300"] = {
+        "T": s(T),
+        "P": s(P),
+        "zW": s(zf[0]),
+        "xW_L1": s(xW1),
+        "xH_L2": s(xH2),
+        "ln_xH_L2": s(log(xH2)),
+        "beta_L1": s(1 - b2),
+        "beta_L2": s(b2),
+        "rho_L1": s(r1),
+        "rho_L2": s(r2),
+        "Pi_L1": s(pip1),
+        "Pi_L2": s(pip2),
+        "tmV": s(tmv),
+        "h_molar_L1": s(pr.h(T, P, L1, "liquid")),
+        "h_molar_L2": s(pr.h(T, P, L2, "liquid")),
+    }
 
     # PR: VLLE at 101325 Pa and the decanter case
     Pd = D("101325")
@@ -598,19 +785,49 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
     L1, L2, Vy = [xW1, 1 - xW1], [1 - xH2, xH2], [yW, 1 - yW]
     for nm, x, wh in (("L1", L1, "liquid"), ("L2", L2, "liquid"), ("V", Vy, "vapour")):
         nroots = pr.root(T3, Pd, x, wh)[2]
-        ok(pr.root(T3, Pd, x, "gibbs")[0] == pr.root(T3, Pd, x, wh)[0], f"PR VLLE: {nm} sits on its min-Gibbs root")
+        ok(
+            pr.root(T3, Pd, x, "gibbs")[0] == pr.root(T3, Pd, x, wh)[0],
+            f"PR VLLE: {nm} sits on its min-Gibbs root",
+        )
         del nroots
-    pV, pL1, pL2 = pr.pip(T3, Pd, Vy, "vapour"), pr.pip(T3, Pd, L1, "liquid"), pr.pip(T3, Pd, L2, "liquid")
-    ok(pV < mpf("0.99") and pL1 > mpf("1.1") and pL2 > mpf("1.1"),
-       "PR VLLE: characters V, L, L with |Pi - 1| >= 1e-2 (1e3 x the 10 tau_char band)")
-    rV, rL1, rL2 = pr.rho(T3, Pd, Vy, "vapour"), pr.rho(T3, Pd, L1, "liquid"), pr.rho(T3, Pd, L2, "liquid")
+    pV, pL1, pL2 = (
+        pr.pip(T3, Pd, Vy, "vapour"),
+        pr.pip(T3, Pd, L1, "liquid"),
+        pr.pip(T3, Pd, L2, "liquid"),
+    )
+    ok(
+        pV < mpf("0.99") and pL1 > mpf("1.1") and pL2 > mpf("1.1"),
+        "PR VLLE: characters V, L, L with |Pi - 1| >= 1e-2 (1e3 x the 10 tau_char band)",
+    )
+    rV, rL1, rL2 = (
+        pr.rho(T3, Pd, Vy, "vapour"),
+        pr.rho(T3, Pd, L1, "liquid"),
+        pr.rho(T3, Pd, L2, "liquid"),
+    )
     ok(rV < rL1 / 10 and rL2 > rL1 * mpf("1.1"), "PR VLLE: densities V << L1 < L2")
     ok(xW1 < yW < 1 - xH2, "PR VLLE: heteroazeotrope")
-    hV3, hL13, hL23 = pr.h(T3, Pd, Vy, "vapour"), pr.h(T3, Pd, L1, "liquid"), pr.h(T3, Pd, L2, "liquid")
-    out["PR_VLLE"] = {"P": s(Pd), "T3": s(T3), "xW_L1": s(xW1), "xH_L2": s(xH2), "ln_xH_L2": s(log(xH2)),
-                      "yW": s(yW), "rho_V": s(rV), "rho_L1": s(rL1), "rho_L2": s(rL2), "Pi_V": s(pV),
-                      "Pi_L1": s(pL1), "Pi_L2": s(pL2), "h_molar_V": s(hV3), "h_molar_L1": s(hL13),
-                      "h_molar_L2": s(hL23)}
+    hV3, hL13, hL23 = (
+        pr.h(T3, Pd, Vy, "vapour"),
+        pr.h(T3, Pd, L1, "liquid"),
+        pr.h(T3, Pd, L2, "liquid"),
+    )
+    out["PR_VLLE"] = {
+        "P": s(Pd),
+        "T3": s(T3),
+        "xW_L1": s(xW1),
+        "xH_L2": s(xH2),
+        "ln_xH_L2": s(log(xH2)),
+        "yW": s(yW),
+        "rho_V": s(rV),
+        "rho_L1": s(rL1),
+        "rho_L2": s(rL2),
+        "Pi_V": s(pV),
+        "Pi_L1": s(pL1),
+        "Pi_L2": s(pL2),
+        "h_molar_V": s(hV3),
+        "h_molar_L1": s(hL13),
+        "h_molar_L2": s(hL23),
+    }
 
     # decanter: feed 40 mol/s W + 60 mol/s H at 300 K, 101325 Pa; duty for beta_V = 0.2 (design)
     nW, nH = D("40"), D("60")
@@ -619,7 +836,10 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
     Tf = D("300")
     a1, a2 = lle_pr(pr, Tf, Pd, mpf("4e-4"), mpf("1e-21"))
     F1, F2 = [a1, 1 - a1], [1 - a2, a2]
-    ok(min(pr.vapour_trial(Tf, Pd, F1), pr.vapour_trial(Tf, Pd, F2)) > mpf("1e-2"), "decanter feed: LL, no vapour")
+    ok(
+        min(pr.vapour_trial(Tf, Pd, F1), pr.vapour_trial(Tf, Pd, F2)) > mpf("1e-2"),
+        "decanter feed: LL, no vapour",
+    )
     bF2 = (zd[0] - a1) / ((1 - a2) - a1)
     Hfeed = ntot * ((1 - bF2) * pr.h(Tf, Pd, F1, "liquid") + bF2 * pr.h(Tf, Pd, F2, "liquid"))
     Mw = [pr.M[0], pr.M[1]]
@@ -639,22 +859,48 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
     out_ports = {}
     for port, k, x, hh in (("vapor", 0, Vy, hV3), ("light", 1, L1, hL13), ("heavy", 2, L2, hL23)):
         mport = amts[k] * (x[0] * Mw[0] + x[1] * Mw[1])
-        out_ports[port] = {"n_W": s(amts[k] * x[0]), "n_H": s(amts[k] * x[1]), "n_total": s(amts[k]),
-                           "m_dot": s(mport), "h_mass": s(amts[k] * hh / mport), "T": s(T3), "P": s(Pd)}
+        out_ports[port] = {
+            "n_W": s(amts[k] * x[0]),
+            "n_H": s(amts[k] * x[1]),
+            "n_total": s(amts[k]),
+            "m_dot": s(mport),
+            "h_mass": s(amts[k] * hh / mport),
+            "T": s(T3),
+            "P": s(Pd),
+        }
     hs = [mpf(out_ports[p]["h_mass"]) for p in ("vapor", "light", "heavy")]
     ns = [amts[k] for k in range(3)]
-    ok(min(abs(hs[i] - hs[j]) for i in range(3) for j in range(i)) > 1000
-       and min(abs(ns[i] - ns[j]) for i in range(3) for j in range(i)) > 1,
-       "decanter: outlet h_mass pairwise > 1e3 J/kg apart and n_total pairwise > 1 mol/s apart (a permuted port is caught)")
-    dndH = mp.lu_solve(Mt, mp.matrix([0, 0, 1]))  # mol/J: outlet amounts per unit drum enthalpy error
+    ok(
+        min(abs(hs[i] - hs[j]) for i in range(3) for j in range(i)) > 1000
+        and min(abs(ns[i] - ns[j]) for i in range(3) for j in range(i)) > 1,
+        "decanter: outlet h_mass pairwise > 1e3 J/kg apart and n_total pairwise > 1 mol/s apart"
+        " (a permuted port is caught)",
+    )
+    dndH = mp.lu_solve(
+        Mt, mp.matrix([0, 0, 1])
+    )  # mol/J: outlet amounts per unit drum enthalpy error
     hD = (Hfeed + Q) / mdot
-    out["PR_DECANTER"] = {"feed": {"n_W": "40", "n_H": "60", "T": "300", "P": "101325", "m_dot": s(mdot),
-                                   "h_mass": s(Hfeed / mdot), "xW_L1": s(a1), "xH_L2": s(a2), "beta_L2": s(bF2)},
-                          "Q_spec": repr(float(Q)), "drum": {"T": s(T3), "P": s(Pd), "h_mass": s(hD)},
-                          "outlets": out_ports,
-                          "dn_dH_mol_per_J": {"vapor": s(dndH[0]), "light": s(dndH[1]), "heavy": s(dndH[2])},
-                          "mutations": {"light_heavy_swapped_rho_order": "rho_light < rho_heavy by "
-                                        + mp.nstr((rL2 - rL1) / rL1, 6)}}
+    out["PR_DECANTER"] = {
+        "feed": {
+            "n_W": "40",
+            "n_H": "60",
+            "T": "300",
+            "P": "101325",
+            "m_dot": s(mdot),
+            "h_mass": s(Hfeed / mdot),
+            "xW_L1": s(a1),
+            "xH_L2": s(a2),
+            "beta_L2": s(bF2),
+        },
+        "Q_spec": repr(float(Q)),
+        "drum": {"T": s(T3), "P": s(Pd), "h_mass": s(hD)},
+        "outlets": out_ports,
+        "dn_dH_mol_per_J": {"vapor": s(dndH[0]), "light": s(dndH[1]), "heavy": s(dndH[2])},
+        "mutations": {
+            "light_heavy_swapped_rho_order": "rho_light < rho_heavy by "
+            + mp.nstr((rL2 - rL1) / rL1, 6)
+        },
+    }
     # a T specification on the drum at pi = C + 1 is degenerate (claim used by DEC assertions)
     ok(abs(sum(amts[k] for k in range(3)) - ntot) < mpf(10) ** (-40), "decanter: amounts close")
 
@@ -668,15 +914,26 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
     Tbd = findroot(bnd, mpf(320), tol=mpf(10) ** (-2 * mp.dps // 3))
     ok(D("300") < Tbd < D("400"), "PR LLE boundary between 300 K and 400 K")
     ok(pr.vapour_trial(Tbd, P5, [zb, 1 - zb]) > mpf("1e-2"), "PR LLE boundary: no vapour")
-    out["PR_LLE_BOUNDARY_PATH"] = {"P": s(P5), "zW": s(zb), "T_boundary": s(Tbd), "T_from": s(Tbd - 2),
-                                   "T_to": s(Tbd + 2)}
+    out["PR_LLE_BOUNDARY_PATH"] = {
+        "P": s(P5),
+        "zW": s(zb),
+        "T_boundary": s(Tbd),
+        "T_from": s(Tbd - 2),
+        "T_to": s(Tbd + 2),
+    }
 
     # PR: pure-W saturation at 101325 Pa (Q4.A8, Q5.A10 (a) sanity)
     pw = PR(c, ("W",))
-    Ts = findroot(lambda T: pw.lnphi(T, Pd, [mpf(1)], "liquid")[0] - pw.lnphi(T, Pd, [mpf(1)], "vapour")[0],
-                  mpf(373))
-    out["PR_WATER_SAT"] = {"P": s(Pd), "T_sat": s(Ts), "h_V": s(pw.h(Ts, Pd, [mpf(1)], "vapour")),
-                           "h_L": s(pw.h(Ts, Pd, [mpf(1)], "liquid"))}
+    Ts = findroot(
+        lambda T: pw.lnphi(T, Pd, [mpf(1)], "liquid")[0] - pw.lnphi(T, Pd, [mpf(1)], "vapour")[0],
+        mpf(373),
+    )
+    out["PR_WATER_SAT"] = {
+        "P": s(Pd),
+        "T_sat": s(Ts),
+        "h_V": s(pw.h(Ts, Pd, [mpf(1)], "vapour")),
+        "h_L": s(pw.h(Ts, Pd, [mpf(1)], "liquid")),
+    }
 
     # ---------------- PR: heavy-oil / water density inversion (E-F6-10 (b)) ----------------
     po = PR(c, ("W", "HO"))
@@ -685,21 +942,39 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
     for tag, Ts_ in (("T_a", D("300")), ("T_b", D("360"))):
         u1, u2 = lle_pr(po, Ts_, P5, mpf("1e-12"), mpf("1e-20"))  # phase 1: oil-rich (W poor)
         O, Wq = [u1, 1 - u1], [1 - u2, u2]
-        ok(min(po.vapour_trial(Ts_, P5, O), po.vapour_trial(Ts_, P5, Wq)) > mpf("1e-2"), f"inversion {tag}: no vapour")
+        ok(
+            min(po.vapour_trial(Ts_, P5, O), po.vapour_trial(Ts_, P5, Wq)) > mpf("1e-2"),
+            f"inversion {tag}: no vapour",
+        )
         ro, rw = po.rho(Ts_, P5, O, "liquid"), po.rho(Ts_, P5, Wq, "liquid")
-        inv[tag] = {"T": s(Ts_), "xW_oil": s(u1), "xHO_aq": s(u2), "rho_oil": s(ro), "rho_aq": s(rw),
-                    "dln_rho": s(log(ro) - log(rw)), "Pi_oil": s(po.pip(Ts_, P5, O, "liquid")),
-                    "Pi_aq": s(po.pip(Ts_, P5, Wq, "liquid"))}
+        inv[tag] = {
+            "T": s(Ts_),
+            "xW_oil": s(u1),
+            "xHO_aq": s(u2),
+            "rho_oil": s(ro),
+            "rho_aq": s(rw),
+            "dln_rho": s(log(ro) - log(rw)),
+            "Pi_oil": s(po.pip(Ts_, P5, O, "liquid")),
+            "Pi_aq": s(po.pip(Ts_, P5, Wq, "liquid")),
+        }
         ok(abs(log(ro) - log(rw)) > mpf("1e-3"), f"inversion {tag}: |dln rho| > 1e-3 (no flag)")
-    ok(mpf(inv["T_a"]["dln_rho"]) < 0 < mpf(inv["T_b"]["dln_rho"]), "inversion: oil lighter at T_a, heavier at T_b")
+    ok(
+        mpf(inv["T_a"]["dln_rho"]) < 0 < mpf(inv["T_b"]["dln_rho"]),
+        "inversion: oil lighter at T_a, heavier at T_b",
+    )
 
     def dl(T: Any) -> Any:
         u1, u2 = lle_pr(po, T, P5, mpf("1e-12"), mpf("1e-20"))
-        return log(po.rho(T, P5, [u1, 1 - u1], "liquid")) - log(po.rho(T, P5, [1 - u2, u2], "liquid"))
+        return log(po.rho(T, P5, [u1, 1 - u1], "liquid")) - log(
+            po.rho(T, P5, [1 - u2, u2], "liquid")
+        )
 
     Tx = bracket_root(dl, D("300"), D("360"))
     Txd = mpf(float(Tx))
-    ok(abs(dl(Txd)) < mpf("1e-12"), "inversion: at the double nearest T_x the densities tie within 1e-12")
+    ok(
+        abs(dl(Txd)) < mpf("1e-12"),
+        "inversion: at the double nearest T_x the densities tie within 1e-12",
+    )
     inv["T_x"] = s(Tx)
     inv["T_x_double"] = repr(float(Tx))
     inv["P"] = s(P5)
@@ -711,18 +986,32 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
     lnxs = -sl["dh_fus"] / R * (1 / sl["T"] - 1 / sl["T_m"])
     xs = exp(lnxs)
     nWb = sl["n_S"] * (1 - xs) / xs
-    ok(sl["n_SW_from"] < nWb < sl["n_SW_to"], "SL: the dilution path brackets the solid's disappearance")
+    ok(
+        sl["n_SW_from"] < nWb < sl["n_SW_to"],
+        "SL: the dilution path brackets the solid's disappearance",
+    )
 
     def tmS(nW: Any) -> Any:  # one liquid holding all of S (the test past the boundary)
         return lnxs - log(sl["n_S"] / (sl["n_S"] + nW))
 
-    ok(tmS(sl["n_SW_from"]) < -mpf("1e-6") and tmS(sl["n_SW_to"]) > mpf("1e-6"), "SL: tm_S changes sign on the path")
+    ok(
+        tmS(sl["n_SW_from"]) < -mpf("1e-6") and tmS(sl["n_SW_to"]) > mpf("1e-6"),
+        "SL: tm_S changes sign on the path",
+    )
     nW1 = sl["n_SW_from"]
     nSL1 = nW1 * xs / (1 - xs)
-    out["SL_DILUTION"] = {"x_sat": s(xs), "ln_x_sat": s(lnxs), "n_SW_boundary": s(nWb),
-                          "at_from": {"n_SW": s(nW1), "n_solid": s(sl["n_S"] - nSL1), "n_S_liquid": s(nSL1),
-                                      "tm_S_one_liquid": s(tmS(nW1))},
-                          "tm_S_at_to": s(tmS(sl["n_SW_to"]))}
+    out["SL_DILUTION"] = {
+        "x_sat": s(xs),
+        "ln_x_sat": s(lnxs),
+        "n_SW_boundary": s(nWb),
+        "at_from": {
+            "n_SW": s(nW1),
+            "n_solid": s(sl["n_S"] - nSL1),
+            "n_S_liquid": s(nSL1),
+            "tm_S_one_liquid": s(tmS(nW1)),
+        },
+        "tm_S_at_to": s(tmS(sl["n_SW_to"])),
+    }
 
     out["claims"] = claims
     return out
@@ -740,31 +1029,44 @@ def emit() -> bytes:
             for k in a:
                 cmp(a[k], b[k], f"{path}.{k}")
         elif isinstance(a, list):
-            for i, (p, q) in enumerate(zip(a, b)):
+            for i, (p, q) in enumerate(zip(a, b, strict=False)):
                 cmp(p, q, f"{path}[{i}]")
         elif isinstance(a, str):
             try:
                 pa, pb = mpf(a), mpf(b)
             except (ValueError, TypeError):
                 return
-            claim(abs(pa - pb) <= mpf("1e-40") * max(1, abs(pa)), f"50/60-digit disagreement at {path}")
+            claim(
+                abs(pa - pb) <= mpf("1e-40") * max(1, abs(pa)),
+                f"50/60-digit disagreement at {path}",
+            )
 
     with mp.workdps(60):
         cmp(doc, hi, "")
-    doc["claims"].append("the 50- and 60-digit chains agree to 1e-40 relative on every emitted value")
-    full = {"schema": "x08-reference-v1",
-            "source": "docs/derivations/scripts/x08_reference.py (mpmath 50 digits; independent of openflowsheet)",
-            "registration": "docs/derivations/X08-decanter-registration.md",
-            "inputs": INPUTS, "values": doc}
+    doc["claims"].append(
+        "the 50- and 60-digit chains agree to 1e-40 relative on every emitted value"
+    )
+    full = {
+        "schema": "x08-reference-v1",
+        "source": (
+            "docs/derivations/scripts/x08_reference.py"
+            " (mpmath 50 digits; independent of openflowsheet)"
+        ),
+        "registration": "docs/derivations/X08-decanter-registration.md",
+        "inputs": INPUTS,
+        "values": doc,
+    }
     return (json.dumps(full, indent=1, sort_keys=True, ensure_ascii=False) + "\n").encode()
 
 
 def floor() -> int:
-    """Measured evaluation floor: equilibrium residuals in 53-bit arithmetic at the registered values.
+    """Measured evaluation floor: equilibrium residuals in 53-bit arithmetic at the registered
+    values.
 
-    Each phase pair's max |ln f_i^p - ln f_i^q| is evaluated with every operation rounded to a double's
-    53-bit significand at the reference compositions rounded to double. Fails if any exceeds 1e-12
-    (1e-4 of the 1e-8 composition bar mapped through d ln f / dx >= 1 at these states)."""
+    Each phase pair's max |ln f_i^p - ln f_i^q| is evaluated with every operation rounded to a
+    double's 53-bit significand at the reference compositions rounded to double. Fails if any
+    exceeds 1e-12 (1e-4 of the 1e-8 composition bar mapped through d ln f / dx >= 1 at these
+    states)."""
     ref = json.loads(OUT.read_bytes())["values"]
     worst = mpf(0)
     with mp.workprec(53):
@@ -772,18 +1074,31 @@ def floor() -> int:
         mg, pr = MG(c), PR(c, ("W", "H"))
         q = lambda k: mpf(float(k))  # noqa: E731
         xI, xII = q(ref["MG_LLE"]["xA_I"]), q(ref["MG_LLE"]["xA_II"])
-        a, b = mg.lnfL(q("300"), q("100000"), [xI, 1 - xI]), mg.lnfL(q("300"), q("100000"), [xII, 1 - xII])
+        a, b = (
+            mg.lnfL(q("300"), q("100000"), [xI, 1 - xI]),
+            mg.lnfL(q("300"), q("100000"), [xII, 1 - xII]),
+        )
         rows = {"MG_LLE": max(abs(a[i] - b[i]) for i in range(2))}
         v = ref["PR_VLLE"]
         T3, P = q(v["T3"]), q(v["P"])
-        L1, L2, V = [q(v["xW_L1"]), 1 - q(v["xW_L1"])], [1 - q(v["xH_L2"]), q(v["xH_L2"])], [q(v["yW"]), 1 - q(v["yW"])]
-        f1, f2, fv = pr.lnf(T3, P, L1, "liquid"), pr.lnf(T3, P, L2, "liquid"), pr.lnf(T3, P, V, "vapour")
+        L1, L2, V = (
+            [q(v["xW_L1"]), 1 - q(v["xW_L1"])],
+            [1 - q(v["xH_L2"]), q(v["xH_L2"])],
+            [q(v["yW"]), 1 - q(v["yW"])],
+        )
+        f1, f2, fv = (
+            pr.lnf(T3, P, L1, "liquid"),
+            pr.lnf(T3, P, L2, "liquid"),
+            pr.lnf(T3, P, V, "vapour"),
+        )
         rows["PR_VLLE"] = max(max(abs(f1[i] - f2[i]), abs(f1[i] - fv[i])) for i in range(2))
         for k, r in rows.items():
             print(f"floor {k}: max |d ln f| = {mp.nstr(r, 3)}")
             worst = max(worst, r)
     ok = worst <= mpf("1e-12")
-    print(f"x08_reference --floor {'PASS' if ok else 'FAIL'} worst {mp.nstr(worst, 3)} (limit 1e-12)")
+    print(
+        f"x08_reference --floor {'PASS' if ok else 'FAIL'} worst {mp.nstr(worst, 3)} (limit 1e-12)"
+    )
     return 0 if ok else 1
 
 
@@ -797,7 +1112,8 @@ def main(argv: list[str]) -> int:
         return 1
     if "--check" in argv:
         same = OUT.exists() and OUT.read_bytes() == data
-        print(f"x08_reference --check {'PASS' if same else 'FAIL'} ({len(json.loads(data)['values']['claims'])} claims)")
+        claims = len(json.loads(data)["values"]["claims"])
+        print(f"x08_reference --check {'PASS' if same else 'FAIL'} ({claims} claims)")
         return 0 if same else 1
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(data)

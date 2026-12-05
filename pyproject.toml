@@ -163,6 +163,10 @@ select = ["E", "F", "I", "B", "UP", "N"]
 # substituting that one line back (tests/t08_rename_substitution.py, R-W4-STOP3 Q1); re-sorting
 # the import block would move the line and break the chain to the published hash.
 "benchmarks/t06/generator.py" = ["I001"]
+# The X08 reference generator (mpmath, docs/derivations/X08-decanter-registration.md) uses the
+# derivation's physical symbols (T, P, V, L2, lnfL, Zroots, D for mpf, O for the oil-rich phase) and
+# a `Claim` exception for a failed generator claim; pep8-naming and E741 are waived for that one file.
+"docs/derivations/scripts/x08_reference.py" = ["N802", "N803", "N806", "N818", "E741"]
 
 [tool.ruff.format]
 # The S03 tool scripts are not reformatted either: an edit means a new qualification run (S03 §19.5,
