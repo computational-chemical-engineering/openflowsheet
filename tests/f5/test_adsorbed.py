@@ -13,6 +13,8 @@ q = q_max K p/(1 + K p), q_max = 5 mol/kg, K = 1e-5 1/Pa, pure CO2 gas, 2 kg sor
   `labels.confined_components` (not the hand-written `context.yaml` list).
 - C4: Q8.A7's kinetic heater (Q8.R7's kinetic role) is a strict xfail on finding F5-W2d2-F2: no
   v2 unit carries a `solid` substream through a solve (premise F5-W2d2-1 (b)).
+- C5: `implicit_rows` with the adsorbed slot at TP against Richardson central differences of
+  `flash_face` in z, T and P (`test_implicit_rows_w2c2.py`), within 1e-6 relative.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Final
 
+import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -30,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import x08_methods as xm  # noqa: E402
 from test_f2_revision_v2 import _patched, _refusal, context  # noqa: E402
+from test_implicit_rows_w2c2 import DERIVATIVE_TOL, _differences, _worst  # noqa: E402
 
 from openflowsheet.material.phase_id import PhaseId, render_phase_set  # noqa: E402
 from openflowsheet.phase.labels import (  # noqa: E402
@@ -39,7 +43,7 @@ from openflowsheet.phase.labels import (  # noqa: E402
     label,
     pure_solid,
 )
-from openflowsheet.phase.multiphase import FaceFlash, Slot, flash_face  # noqa: E402
+from openflowsheet.phase.multiphase import FaceFlash, Slot, flash_face, implicit_rows  # noqa: E402
 from openflowsheet.registry.tokens import Coded  # noqa: E402
 from openflowsheet.revision_v2 import parse, validate  # noqa: E402
 
@@ -53,8 +57,10 @@ N_SORBENT: Final = SORBENT_KG / xm.LG_M[1]
 T_ADS: Final = 298.15
 
 
-def _flash(pressure: float, co2: float = CO2, sorbent: float = N_SORBENT) -> FaceFlash:
-    return flash_face(xm.langmuir(), (co2, sorbent), "TP", pressure, T_ADS, xm.LG_M)
+def _flash(
+    pressure: float, co2: float = CO2, sorbent: float = N_SORBENT, t: float = T_ADS
+) -> FaceFlash:
+    return flash_face(xm.langmuir(), (co2, sorbent), "TP", pressure, t, xm.LG_M)
 
 
 def _slot(found: FaceFlash, model: str) -> Slot:
@@ -144,3 +150,22 @@ def test_q8_a7_kinetic_heater_keeps_solid_amounts() -> None:
     from openflowsheet.std.machines import Heater  # type: ignore[attr-defined]  # noqa: F401
 
     pytest.fail("a v2 heater exists: write Q8.A7's kinetic check here (finding F5-W2d2-F2)")
+
+
+def test_q8_a7_rows_against_central_differences() -> None:
+    """C5: the rows with the adsorbed slot (the sorbent one slot's unknown, no equality row) match
+    the flash's differences in z, T and P at 1e4 Pa; the gas's sorbent row is +0.0."""
+    theta = np.array([CO2, N_SORBENT, T_ADS, 1e4])
+
+    def solve(th: np.ndarray) -> FaceFlash:
+        return _flash(float(th[3]), float(th[0]), float(th[1]), float(th[2]))
+
+    found = solve(theta)
+    rows = implicit_rows(xm.langmuir(), found.slots, theta[:2].copy(), 1e4, T_ADS, "TP")
+    assert found.slots[0].model == "VAPOR"
+    assert all(struct.pack("<d", v) == struct.pack("<d", 0.0) for v in rows.amounts[0, 1])
+    differences = _differences(solve, theta, (0, 1, 2, 3), 1e-6)
+    worst, vanishing = _worst(found, rows, differences)
+    print(f"\nQ8.A7 rows (1e4 Pa): max relative error {worst:.2e}, step 1e-6 relative, "
+          f"{vanishing} vanishing")  # fmt: skip
+    assert worst <= DERIVATIVE_TOL

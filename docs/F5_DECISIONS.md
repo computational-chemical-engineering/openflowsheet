@@ -1094,3 +1094,8 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   imports `openflowsheet.std.machines.Heater` and xfails on the `ImportError` (`raises=ImportError`); once a heater
   exists the body's `pytest.fail` makes it a failure, so the check gets written then. Needed: F6's v2 heater with a
   `mixed` + `solid` port (F6-WO5's multi-substream point), then the bitwise check of the solid substream's amounts.
+- **C5 (item 5, `test_q8_a7_rows_against_central_differences`).** `implicit_rows` at TP, 1e4 Pa, z = (10, 16), columns
+  (z_CO2, z_sorbent, T, P) against Richardson central differences of `flash_face` (step 1e-6 relative,
+  `test_implicit_rows_w2c2` helpers): worst relative error 3.70e-09 (tolerance 1e-6), 1 vanishing entry; the gas's
+  sorbent row is +0.0 bitwise. (dn_ads,CO2/dz_sorbent = 0.0568181818181818 analytic, 0.0568181818307 differenced; the
+  T column is exactly 0 on both sides: the face has no T dependence.)
