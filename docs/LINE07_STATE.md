@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running: F5-W4b opus-engineer (this session's agent; on reset, check `git log wp/X08` and F5_DECISIONS for its stop note).
+- No agent, job or background shell running at this reset (2026-12-05, after F5-W4b).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -81,14 +81,18 @@ with F8), one per package at its widening end.
    `docs/briefs/LINE07-F5-W4a.md`, 1dd0511c), then W4b indicators at C > 1, Q5.A8, Q5.A9, E-F5-7.**
    F5-W4a PASS (wp/X08 fe5006be; C > 1 phase_check, X08.A13 verifier half; battery 4569 passed 3 xfailed 0 failed,
    `~/.cache/line07/x08-w4a.log`; C2's negative-amount mutation fails two rows: brief's criterion ill-posed, logged).
-   **F5-W4b RUNNING (opus-engineer, launched 2026-12-05) on wp/X08 from fe5006be; brief `docs/briefs/LINE07-F5-W4b.md`.**
-   When it reports: judge C1-C6, `git status` in x08, ListAgents, log in LINE07_DECISIONS, state, reset.
+   F5-W4b PASS (wp/X08 504df764; tracked ι at C > 1, Q5.A9 (a)-(d), E-F5-7; battery 4578 passed 3 xfailed 0 failed,
+   `~/.cache/line07/x08-w4b.log`). Q5.A8 at C > 1 not built (F5-W4b-F2): it joins F6-W4b's acceptance.
+   **NEXT ACTION: write `docs/briefs/LINE07-F6-W4b.md`** (X08 §12 row 6: `units_v2/{forms,routing,reactivation}.py`,
+   probe units; E-F6-9 (probes), E-F6-10 (b to d, f, g); X08.A16, A18, A19; plus Q5.A8 at C > 1 from F5-W4b-F2,
+   pattern `tests/f6/test_no_read.py`; ADR 0065 by section; template `docs/briefs/LINE07-F5-W4b.md`) and launch
+   `opus-engineer` on wp/X08 (head 504df764).
    After W4b: F6-W4b,
    F6-W5b, X08-WO2 (`std.decanter`), X08-WO3 (case, replay), X08-WO4 (Codex R6 diagnostics, DECISION LINE07-CR-1),
    close-out, then the reviewer pass. X01's specifier pass takes Codex R3 (LINE07-CR-2).
    **Parked for the reviewer / design lane:** registration findings F1-F10 (defaults accepted; F3 and F7 on the ADR
    card); F4-WO5-5 (difference-record bound 1e-8 set after measuring); Q-F5-W1-1, F5-W1-7; F5-W2a-2, -3; F5-W2a2-6
-   (Q9.A4 record_sha256 reading); F5-W2a4-1 (root switch at an unchanged rendering); F5-W2a5-5 (Q4.A10 boundary vs τ_tm); F5-W2a3 settle-DomainError choice; F5-W2b-F1 (V, β spec names), F5-W2c2-2 (incipient β column), F5-W2c2-F1..F3 (refusals to design-lane), F5-W2d-F1 (Q8.A5: screen vs BOUND_BLOCKED, the bracket), F5-W2d2-F1..F3, F5-W4a-3 (no own search for `local`), F5-W4a-F1/F2 and the W2d2 reviewer items (LINE07_DECISIONS 12-05), per-slot output names (F5-W2a2-3), F5-W2b-F2 (A12 342 s); R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
+   (Q9.A4 record_sha256 reading); F5-W2a4-1 (root switch at an unchanged rendering); F5-W2a5-5 (Q4.A10 boundary vs τ_tm); F5-W2a3 settle-DomainError choice; F5-W2b-F1 (V, β spec names), F5-W2c2-2 (incipient β column), F5-W2c2-F1..F3 (refusals to design-lane), F5-W2d-F1 (Q8.A5: screen vs BOUND_BLOCKED, the bracket), F5-W2d2-F1..F3, F5-W4a-3 (no own search for `local`), F5-W4a-F1/F2, F5-W4b-2/-3/-5/-6 and F5-W4b-F1 (no controller step refinement), the W2d2 reviewer items (LINE07_DECISIONS 12-05), per-slot output names (F5-W2a2-3), F5-W2b-F2 (A12 342 s); R2 into ADR 0064 D4 at acceptance; F4-WO5c-3
    (narrowed by F5-W2a-6 to how the public route names water). W2 agents ran 146-265k tokens against 150k caps.
    Codex review files on main (12-05). R10 1.0 contract draft on
    main 1d9f0484 waits for the user's review (Q1-Q8).

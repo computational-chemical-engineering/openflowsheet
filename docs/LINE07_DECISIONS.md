@@ -1574,3 +1574,17 @@ Default: wait, no push. Merge card after CI green.
   step: its specifier pass takes "generate unit x method x phase and route guidance from the binder/admission
   declarations; each refusal names the next edit; start with turbine, column, decanter; success = published guidance
   agrees with the admission tests" as an input. Alternative: an F6 tail WO. Reversible by: moving the line.
+
+## 2026-12-05 F5-W4b judged PASS (opus-engineer, about 140k context by its count, 221k subagent tokens)
+
+- wp/X08 fe5006be..504df764 (not pushed). C1: Q5.A9 (a) worst |ι_V − closed form| 0.0, sign change 347.44118198027604 K
+  vs 50-digit bubble 347.4411819814402 K (rel −3.4e-12); (b) ι_S = tm_S bitwise; (d) NC `indicator_untracked`; F1 ι_V
+  0.70482155636196. C2 (E-F5-7 = X08.A9): MG-VB +0.0291892 / −0.0298957, crossing rel 2.7e-13; PR-LB +0.0832935 /
+  −0.0921061, crossing 319.9901109503646 K vs T_bd 319.99011095045775 (rel −2.9e-13, spot-checked). C3 met. C4 not
+  built: the seam does not reach a C > 1 point before F6-W4b (the brief's allowed outcome; finding F5-W4b-F2), so
+  **Q5.A8 at C > 1 moves into F6-W4b's acceptance**. C5 verify diff 0 lines; C = 1 and no-read tests unchanged.
+  C6 (`~/.cache/line07/x08-w4b.log`, 50.9 min, spot-checked): 4578 passed, 28 skipped, 1 deselected, 3 xfailed,
+  0 failed; slice_e2e 8/8; F0 PASS; gates 0.
+- For the reviewer: F5-W4b-2 (ι depends on evaluation order; replay of the solve reproduces it, a lone evaluation
+  at a stored x does not), -3, -5, -6 (bracket bisected on ι, no refining controller); finding F5-W4b-F1 (no
+  controller step refinement for Q5.R8's unbracketed event). `compiler_sha256` move not measured.
