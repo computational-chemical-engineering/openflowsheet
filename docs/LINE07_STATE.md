@@ -93,15 +93,8 @@ with F8), one per package at its widening end.
    Codex review files on main (12-05). R10 1.0 contract draft on
    main 1d9f0484 waits for the user's review (Q1-Q8).
 2. **SM history** (done):
-   - **CI 47226279885 green on four legs (03:25). Card `ofs-line07-sm-merge` SENT to hub 2026-12-04**; wait for
-     VERIFIED (draft `docs/briefs/LINE07-SM-merge-card.md`).
-     Hub notes: after the push write `executed` on this card AND on `ofs-line07-merge-v17c3-rel060after` (A, 11-30;
-     its V17C3 part c007f635 superseded by d8bf1962). The NOTICE line for components.yaml after the merge is a
-     separate main push and needs its own card (or ride with the next main push that has one). wp/REL060-after is already
-     on main (no merge). Merge card: names `v2_compiled`, `F6-compiled-v1`, foundation `unassigned` (route note §11, R2 §12.9: stream
-     table v2 owner, R2-1); F8-1 Q1; F8-SL18d-7; **F-5: the user's ship sign-off for `benchmarks/s05/components.yaml`
-     in the wheel (IAPWS attribution in NOTICE)**; wp/V17C3 and wp/REL060-after merges; order F4, F5, F6, F8, F0 after
-     each, one push.
+   - Card `ofs-line07-sm-merge` VERIFIED A 2026-12-04 07:45Z; F4, F5, F6, F8, V17C3 merged; main pushed (e9bf708f);
+     `executed` written. Nothing waits for the user here.
 3. After SM: F4 owns SL19-5 (project records validate on the public route, before REL070); carries F5-WO2 (F-8
    coupling, S2-4 `mole[<component>]` before 0.7.0), F6-WO5 (S15a-6), F6-WO7 (S2-3), S15a-5 line note (WT).
    Codex row 10 (card A, VERIFIED): specifier writes `docs/roadmap/1.0-contract-draft.md`; write `executed` after.
