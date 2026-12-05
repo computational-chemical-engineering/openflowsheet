@@ -121,6 +121,12 @@ class TurbineToy:
         assert instance == INSTANCE
         return self.zero_flow
 
+    def reopen(
+        self, x: npt.NDArray[np.float64], present: frozenset[str]
+    ) -> npt.NDArray[np.float64]:
+        del present  # no label rows: nothing is ever released (F6-W4b3b ruling R1)
+        return x
+
     def residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         values = self.model.evaluate(POINT, self.point_inputs(POINT, x)).values
         return (

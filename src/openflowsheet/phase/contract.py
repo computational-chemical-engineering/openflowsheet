@@ -26,12 +26,18 @@ the coordinate ids hold no `:`.
 **One attempt.** *Opening* (ADR 0064 D4): at the initializer's state every `phase_set` point runs
 D1's unrestricted flash (`MaterialModel.open`); a restart opens only the points whose value
 changed, at the restart state, where the flash reproduces the candidate's value (checked before
-the attempt opens: D6's `active_set`). `zero_flow_form` is evaluated at every opening; the
-problem applies the swap of every `present` form (`open_forms`, ADR 0065 D7).
-*Screen* (ADR 0005 D3): every trial except the opening state is screened point by point at its
-frozen set; a point is flagged when its evaluation is refused by the method (a VAPOR below
-saturation outside the legacy band, Q5.R5's admissibility decision), when an indicator is negative
-(ADR 0064 D5, `phase/indicators.py`: read at every π with an inactive candidate, none at π = C + 1;
+the attempt opens: D6's `active_set`). `zero_flow_form` is evaluated at every opening, at a
+restart after those points open (F6-W4b3b ruling R3); the problem applies the swap of every
+`present` form (`open_forms`, ADR 0065 D7). A problem with `zero_flow_form` coordinates then
+re-seeds every released label target (`reopen`, ADR 0065 D8, ruling R1: a target a label row
+wrote that no present form labels) before routing, and the attempt opens at the state it
+returns; at a restart each point opened dormant before it is opened again there (default (iv)).
+*Screen* (ADR 0005 D3): a trial at which a `zero_flow_form` differs reports the frozen signature
+with those forms flipped and evaluates no point (ruling R2: zero flow first). Every other trial
+except the opening state is screened point by point at its frozen set; a point is flagged when
+its evaluation is refused by the method (a VAPOR below saturation outside the legacy band,
+Q5.R5's admissibility decision), when an indicator is negative (ADR 0064 D5,
+`phase/indicators.py`: read at every π with an inactive candidate, none at π = C + 1;
 C = 1 in closed form, C > 1 tracked, where an `indicator_untracked` slot is never read as a sign and
 falls to the closure's full trial search, whose witness flags), or at π ≥ 2 when a phase's amount is
 negative. A flagged point asks the kernel (`MaterialModel.discover`, the opening's flash); if its
@@ -254,6 +260,18 @@ class CompiledProblem(Protocol):
         rows read the assigned phases); fixed for the attempt."""
         ...
 
+    def reopen(
+        self, x: npt.NDArray[np.float64], present: frozenset[str]
+    ) -> npt.NDArray[np.float64]:
+        """ADR 0065 D8 (F6-W4b3b ruling R1): `x` with every released label target re-seeded (a
+        target a label row wrote that no form in `present`, `<instance>:<form>`, labels), and
+        `x` itself when it seeds nothing. It writes only those `h` (or `T`) coordinates and the
+        owned variables a `unit_code` seed returns, evaluates points at the openings the
+        contract has made (never `model.open`), and raises its own refusal, which the contract
+        does not catch. Called once per opening and only when `coordinates` hold
+        `zero_flow_form`, so a problem without forms need not implement it."""
+        ...
+
     def swapped_rows(self, x: npt.NDArray[np.float64]) -> Sequence[tuple[str, float, float]]:
         """ADR 0012 D4 (c): `(row, value, tolerance)` of each tested swapped row at `x`, in
         signature order (called only while a form is present)."""
@@ -385,7 +403,9 @@ class _Run:
                 if form != slot.value:
                     self.flags[ZERO_FLOW_FORM] = self.flags.get(ZERO_FLOW_FORM, 0) + 1
                     reported[index] = replace(slot, value=form)
-                continue
+        if reported != list(self.frozen):  # ruling R2: zero flow first, no point evaluated
+            return tuple(reported), None
+        for index, slot in enumerate(self.frozen):
             if slot.coordinate != PHASE_SET:
                 continue
             inputs = self.problem.point_inputs(slot.subject, x)
@@ -623,9 +643,10 @@ class _Run:
         )
 
 
-def _open(run: _Run, x: npt.NDArray[np.float64]) -> Signature:
+def _open(run: _Run, x: npt.NDArray[np.float64]) -> tuple[Signature, npt.NDArray[np.float64]]:
     """ADR 0064 D4 at the initializer's state: each point's unrestricted flash; D-S4's
-    `zero_flow_form` per instance. Raises `ContractRefusedError`, `DomainError`."""
+    `zero_flow_form` per instance; then D8's re-seed (`reopen`, ruling R1) before routing.
+    Returns the signature and the opening state. Raises `ContractRefusedError`, `DomainError`."""
     problem = run.problem
     slots: list[Slot] = []
     for coordinate, subject in problem.coordinates:
@@ -641,9 +662,27 @@ def _open(run: _Run, x: npt.NDArray[np.float64]) -> Signature:
             slots.append(Slot(coordinate, subject, ""))  # routed below, its point opened
         else:
             raise ValueError(f"no discrete coordinate {coordinate!r} in F5")
+    x = _reseed(run, tuple(slots), x)
     signature = _open_routing(run, tuple(slots), x, None)
     _open_forms(run, signature)
-    return signature
+    return signature, x
+
+
+def _present(signature: Signature) -> frozenset[str]:
+    """The signature's `present` forms (`<instance>:<form>`)."""
+    return frozenset(
+        slot.subject
+        for slot in signature
+        if slot.coordinate == ZERO_FLOW_FORM and slot.value == "present"
+    )
+
+
+def _reseed(run: _Run, signature: Signature, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    """Ruling R1: the problem's `reopen` at this opening, only when it has `zero_flow_form`
+    coordinates (`x` itself otherwise)."""
+    if not any(slot.coordinate == ZERO_FLOW_FORM for slot in signature):
+        return x
+    return run.problem.reopen(x, _present(signature))
 
 
 def _open_routing(
@@ -668,27 +707,44 @@ def _open_routing(
 def _open_forms(run: _Run, signature: Signature) -> None:
     """ADR 0065 D7: the problem applies the swap of the signature's `present` forms; it is told
     only when that set changes."""
-    present = frozenset(
-        slot.subject
-        for slot in signature
-        if slot.coordinate == ZERO_FLOW_FORM and slot.value == "present"
-    )
+    present = _present(signature)
     if present != run.forms:
         run.problem.open_forms(present)
         run.forms = present
 
 
-def _reopen(run: _Run, signature: Signature, x: npt.NDArray[np.float64]) -> Signature:
-    """A restart's opening: the points whose set changed, at the restart state; then each
-    routing (`_open_routing`). Returns the signature the attempt freezes."""
+def _reopen(
+    run: _Run, signature: Signature, x: npt.NDArray[np.float64]
+) -> tuple[Signature, npt.NDArray[np.float64]]:
+    """A restart's opening (F6-W4b3b ruling, steps 1 to 5): the points whose set changed, at the
+    restart state; every `zero_flow_form` recomputed there (R3); D8's re-seed (`reopen`, R1);
+    each point opened dormant at entry that no longer is, opened at the re-seeded state with the
+    flash's set (default (iv)); then each routing (`_open_routing`). Returns the signature the
+    attempt freezes and its opening state."""
+    model = run.model
+    dormant = {
+        slot.subject
+        for slot in run.frozen
+        if slot.coordinate == PHASE_SET and model.opened_dormant(slot.subject)
+    }
+    slots = list(signature)
     for slot, old in zip(signature, run.frozen, strict=True):
         if slot.coordinate == PHASE_SET and slot.value != old.value:
-            found = run.model.open(slot.subject, run.problem.point_inputs(slot.subject, x))
+            found = model.open(slot.subject, run.problem.point_inputs(slot.subject, x))
             if found.signature != slot.value:  # opening_check asked the same flash
                 raise AssertionError(f"{slot.subject}: the restart flash moved")
-    signature = _open_routing(run, signature, x, run.frozen)
+    for index, slot in enumerate(signature):  # R3: zero_flow_form at every opening
+        if slot.coordinate == ZERO_FLOW_FORM:
+            slots[index] = replace(slot, value=run.problem.zero_flow_form(slot.subject, x))
+    x = _reseed(run, tuple(slots), x)
+    for index, (slot, old) in enumerate(zip(signature, run.frozen, strict=True)):
+        if slot.subject in dormant and slot.coordinate == PHASE_SET and slot.value == old.value:
+            # default (iv); a point still dormant opens dormant again (no flash, same set)
+            inputs = run.problem.point_inputs(slot.subject, x)
+            slots[index] = replace(slot, value=model.open(slot.subject, inputs).signature)
+    signature = _open_routing(run, tuple(slots), x, run.frozen)
     _open_forms(run, signature)
-    return signature
+    return signature, x
 
 
 def solve(
@@ -707,7 +763,7 @@ def solve(
     x = np.array([float(value) for value in x0], dtype=np.float64)
     counters = Counters()
     try:
-        run.frozen = _open(run, x)
+        run.frozen, x = _open(run, x)
     except DomainError as error:
         return ContractResult("EVALUATION_ERROR", x, (), (), (), f"opening: {error}", counters)
     refused = run._check(x, run.remember(run.frozen), None)
@@ -786,7 +842,7 @@ def solve(
         assert conversion is not None
         target = run.signatures[conversion.signature]
         x = np.array(conversion.opening, dtype=np.float64)
-        run.frozen = _reopen(run, target, x)
+        run.frozen, x = _reopen(run, target, x)
         source = conversion.source
         chosen = conversion.trial
         trial = None if chosen is None else (chosen.iteration, chosen.halving, chosen.alpha)

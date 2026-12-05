@@ -197,6 +197,12 @@ class Fb04Problem:
         dormant = all(self._at(v, x) == 0.0 for v in self._triggers[instance])
         return "present" if dormant else "absent"
 
+    def reopen(
+        self, x: npt.NDArray[np.float64], present: frozenset[str]
+    ) -> npt.NDArray[np.float64]:
+        del present  # no label rows: nothing is ever released (F6-W4b3b ruling R1)
+        return x
+
     def residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         found = self.backend.residual(np.asarray(x, dtype=np.float64), self.context)
         if found.status != "ok":

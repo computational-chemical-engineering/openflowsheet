@@ -77,6 +77,10 @@ class _SLPoint:
     def _z(inputs: tuple[float, ...]) -> np.ndarray:
         return np.array(inputs[:2])
 
+    def opened_dormant(self, point_id: str) -> bool:
+        del point_id  # SL's point always carries salt water: never opened dormant (sheet C4)
+        return False
+
     def _flash(self, inputs: tuple[float, ...]) -> tuple[list[Slot], TangentPlaneReport]:
         found = flash_face(self.face, tuple(inputs[:2]), "TP", P, T, (0.1, 0.1))
         return list(found.slots), found.stability
