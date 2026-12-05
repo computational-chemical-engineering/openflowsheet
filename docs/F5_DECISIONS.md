@@ -1126,3 +1126,15 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   `test_t08_w2_surface_digest` passes unchanged (no served digest moves); `compiler_sha256` moves as expected
   (`phase/labels.py`, `phase/multiphase.py` are in the compiler closure), not measured on its own. Next work order:
   F5-W4 (with X08.A13's verifier half); F5-W2d2-F1 to F3 and F5-W2d-F1 wait on the design lane.
+
+## F5-W4a (LINE07-F5-W4a): the verifier's `phase_check` at C > 1; X08.A13's verifier half (2026-12-05)
+
+- **DECISION F5-W4a-1 (premise check).** (a) `PointEvaluation` (`material/model.py:203`) carries the active phases'
+  totals (`amounts`) and held roots (`roots`), **not** their component amounts, so `verify/v2_certificate.py:391`
+  cannot hand per-phase compositions to `PhasePoint`. Not wired here: a native C > 1 point's six rows stay
+  `unsupported`, now with a reason naming the missing compositions. **Finding F5-W4a-F1 (for X08-WO3):** carry each
+  active slot's component amounts on `PointEvaluation` (signature order) and pass them as `PhasePoint.compositions`.
+  (b) The MG face's `h` is the face's native molar h, and `flash_face`'s PH target is native too
+  (`phase/multiphase.py` `_spec_flash`: "`target` is Y (native)"); the stand-in's `shifts = {}` is therefore the
+  convention the test's spec flow uses, and the `spec` row is built as at C = 1 (Σ_p n_p h_p(x_p) + Σ_c n_c Δ_c), no
+  conversion invented.
