@@ -1315,3 +1315,64 @@ lower bound refuses), P1 structural test, Q1.A9 (b) tests. **C2's floor and C3 a
   `tests/test_f8_v2_route.py` registers the move (`FB04_UNIT_ROWS_BEFORE_W4B3B`, `FB04_IMPLEMENTATIONS_BEFORE_W4B3B`;
   with them restored FR2's strings hold bitwise); `docs-site/messages/refusals.md` regenerated
   (`reactivation_seed_unavailable`). Touched suites: 88 passed; registry and doc_pages checks clean; ruff clean.
+
+## F6-W4b3d (D8 rest: Q1.A9 (a), the restart refusal, the T_seed fallback, E-F6-9 on `std.*`), 2026-12-05 (base 5a990e1d)
+
+Brief `docs/briefs/LINE07-F6-W4b3d.md` (on main). Build lane, one engineer. Commits 9142308b (task 1), 0c0826a3
+(task 2), d48545db (task 3), e4c066fd (task 4). **Task 5 (Q1.A9 (c)) not done** (context budget; see below).
+
+- **DECISION F6-W4b3d-1 (default (i), Q1.A9 (a)).** `ProbeSplitter` (`tests/f6/probe_forms.py`): one `inlet`, an
+  `outlet` port with branches O1, O2, parameter `fraction`; rows `n_1` (n_1 - f n_I), `n_2`, copy rows `h_<j>`
+  (`SPL-h:<j>`), `P_<j>`; no form; D8 `copy_inlet`. O1's ĥ is never written by a label (the copy row keeps its rank):
+  nothing is labelled or re-seeded, and the claim is "ĥ bitwise the inlet's, count 0". The fraction is a parameter, so
+  the warm start is the root's x unchanged. Alternative: an owned fraction pinned by a specification.
+- **DECISION F6-W4b3d-2 (default (ii), the detached model).** `MaterialModel.detached()`: a sibling over the same lock,
+  compositions and scales with no point (shares the providers only). Q1.R6 (2)'s TP point (`<inst>#t_seed:<conn>`) and
+  the `first_flowing_inlet` PH point (`<inst>#t_seed_from:<conn>`) are registered and **opened there**, also inside the
+  contract: the ruling's "the hook never calls `model.open`" protects the problem's frozen openings, which a sibling
+  never touches. Never compiled, `model_version` unmoved by the point; `compiler_sha256` moves by the file edit
+  (762ab867... -> 465ac10b...; no test pins it; FR2, F1 identity, surface digest: 45 passed). Alternative: a
+  `V2Problem` constructor argument giving a fresh `_Material` model (every call site changes). Reversible by: d48545db.
+- **DECISION F6-W4b3d-3 (when the fallback runs).** No D8 entry for the port, **or** the declared seed refused
+  (`DomainError`, `StatePointRefusedError`): sheet §4.8 states the latter for the turbine; applied to every kind (a
+  refused `feed_spec` point refuses again at T_spec, harmless). `t_seed`: `{parameter}` its value from the compiled
+  parameters; `"first_flowing_inlet"` the PH T of the first inlet (connection order) that flows and holds no label;
+  `{specification}` not built (unseeded, refuses). ṁ = 0 (amounts lagging) leaves the outlet unseeded (refusal), not
+  `ZeroDivisionError`. Seeds record kind `t_seed`.
+- **DECISION F6-W4b3d-4 (E-F6-9's sheet check).** `scripts/zero_flow_coverage.py` renders a manifest's forms, kinds
+  and `t_seed` in sheet §4.10's words (`SHEET_4_10`, `sheet_row`, `check_sheet`). Measured: `std.sink`'s manifest
+  carries `t_seed: first_flowing_inlet` (`common_manifest`'s default; the schema requires the member) where the sheet
+  has "—". Taken: `t_seed` renders `-` for a unit with no material outlet (no seed reads it). Alternative: give
+  `std.sink` an explicit value (moves `registry_sha256`; no grammar value means "none"). Reversible by: e4c066fd.
+- **C1 (Q1.A9 (a), `test_reactivation_probes.py`).** Root f = 0 converged, n_O1 bitwise +0.0, labelled {}. Warm f = 0.3:
+  start bitwise the root's (reactivate seeds nothing); ĥ_O1 at the opening 2 900 000.0 bitwise the inlet's; count 0,
+  every site 0 (no point; sites screen/opening/reopen/closure/residual named by a stack spy); `reopen` never called
+  (form-less); 1 attempt; CONVERGED, n_O1 0.3; warm x **bitwise** the cold start's x (worst scaled diff 0.0), same
+  signature.
+- **C2 (restart refusal).** `ProbeMixer` with `reactivation = {}`, no `t_seed`, `test_zero_flow_swap`'s first case:
+  `solve` raises `reactivation_seed_unavailable(S)` at **opening 1** (the restart; `reopen` calls: present
+  {M1:inlet_dormant}, then {}), from `_reopen` -> `_reseed` -> `reopen`. W4b3b's FB-04 C4 test stays strict xfail with
+  the reason: at the warm start S2 does not flow (Q1's lagging amount), so the caller releases nothing.
+- **C3 (T_seed fallback).** Same case, `t_seed: first_flowing_inlet`, A at ĥ -2.4e6 J/kg (2.9e6 lies outside
+  IAPWS-95's T box on `ELEMENTAL-ref-v1`: PH refused "no root in [273.16, 1273.15] K"; `mixer_flowsheet(h_a=)` added,
+  default unchanged). Restart: S's label -2 400 000.0 -> seed -2 399 999.999 999 994, **bitwise** an independent
+  `Ḣ(T_seed, P_S, n_S)/ṁ_S` (own PH and TP points on a detached model); count 0; CONVERGED in 2 attempts; final ĥ_S the
+  seed (the energy row holds within tolerance). G6 unchanged (count 2, `turbine#isen` twice, refusal S2: ṁ_S2 = 0).
+- **C4 (E-F6-9).** feed (1 port x {n}): 2 judged; sink (1 x {inlet}): 2 judged (empty block); turbine (2 x {inlet}):
+  2 judged, 2 infeasible (one port dormant contradicts `mole`); **0 failures**: forms exact, blocks structurally and
+  numerically regular, dormant ĥ bitwise its label, count 0 (the label targets are no point input: by P1, so check 4
+  is 0 by structure here). §4.10: feed `outlet -> feed_h (label zero)`, `feed_spec`, `T_spec`; sink none, none, `-`;
+  turbine `inlet -> mch_energy (label first_inlet)`, `unit_code`, `inlet T`. Mutations: feed without its form ->
+  `zero_flow_form_missing(feed, feed_h)`; turbine kind `copy_inlet` -> `std.turbine: reactivation {'outlet':
+  'copy_inlet'}, sheet §4.10 {'outlet': 'unit_code'}`. No `std/*.py` edit: no registry move.
+- **Not done: task 5 (Q1.A9 (c)).** No v2 probe has a `phase_inactive` form with a `phase_outlet` kind on `h_mass`
+  connections (`ProbeDrum` is on T-coordinate connections, form-less); building one is the next order's first step,
+  then default (iii). Expectation, unmeasured: the vapour outlet's amounts lag at the restart (ṁ = 0), so the seed
+  refuses as W4b3c's note says (ESCALATION F6-W4b3c-Q1).
+- **C6/C7 battery (e4c066fd, 53 min; `~/.cache/line07/x08-w4b3d.log`).** `GATE f6-w4b3d registry=0 records=0
+  matrix=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`: 4665 passed, 28 skipped, 1 deselected, 7 xfailed (3 F5
+  standing; 4 F6 strict: `test_c2_feed_seed_clears_the_floor` F1, `test_c3_warm_root_same_as_cold` Q1,
+  `test_c2_mutation_keeping_the_label_is_refused_out_of_domain` open item 4, `test_c4_an_outlet_no_kind_seeds_refuses_
+  the_opening` (reason updated)); slice_e2e PASS 8/8; F0 PASS (M1 to M9); `git diff 5a990e1d -- verify/
+  phase/contract.py` 0 lines; MSG check PASS (482); registry_sha256 d7458d95 unmoved; no served digest moved.
+  ruff check and format clean before the battery.
