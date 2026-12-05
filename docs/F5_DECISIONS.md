@@ -1138,3 +1138,24 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   (`phase/multiphase.py` `_spec_flash`: "`target` is Y (native)"); the stand-in's `shifts = {}` is therefore the
   convention the test's spec flow uses, and the `spec` row is built as at C = 1 (Σ_p n_p h_p(x_p) + Σ_c n_c Δ_c), no
   conversion invented.
+- **DECISION F5-W4a-2 (the C > 1 rows, defaults i to iv; commit "C > 1 rows").** `PhasePoint.compositions` (default
+  `()`): each active phase's component amounts, method order, signature order. At C > 1 `phase_check` reads the
+  method's `face` (`methods.phase_model`, no import of `phase/`), each active phase evaluated at its own composition
+  (face order; a `split` family's one root, a `single` slot's held root `PhasePoint.roots`). `balance`: the worst of
+  Σ_p n_p,i − n_i per component and of each phase's total (`PhasePoint.phases`) minus Σ_i n_p,i, flow tolerance;
+  `amounts` over every n_p,i; `equilibrium` at π ≥ 2: ln x_i + ln φ_i of each phase holding i against the first phase
+  holding it (the solver's per-slot-support pairing), worst within 1e-10; `spec`: Σ_p n_p h_p(x_p) + Σ_c n_c Δ_c as at
+  C = 1. Unsupported (six rows, reason naming it): a slot other than an unconfined fluid (confined, pure solid,
+  adsorbed: finding F5-W4a-F2 below), no face, no compositions, no roots at a `single` method. Alternative: balance
+  without the totals' consistency (the totals would then be unread at C > 1). Reversible by reverting that commit.
+- **DECISION F5-W4a-3 (stability at C > 1, default v; FLAGGED for the reviewer).** A `witness` claim:
+  `verify.tangent_plane.recheck_witness` against the first active phase (its family, composition, root; the witness
+  on the minimum-Gibbs root, `StabilityWitness` carries no root), the row fails either way (Q5.R4: a fail at the
+  certified state is FAILED; at C = 1 a stated witness fails too), its value the recomputed tm*, its reason
+  "reproduced" or "not reproduced". A `stable` claim at `local`: the verifier runs **no search of its own**; every
+  active phase's composition is a trial against the first on the minimum-Gibbs root (Q5.R3's FLUID root rule: a held
+  metastable root shows as tm* < 0), a witness iff tm* < −τ_tm (1e-8); pass with reason "local search; global
+  stability not established". `exact` only where the face declares `composition_free_k` (Q5.R4), judged also by each
+  inactive model's closed-form stationary point W_i = exp(d_i − ln φ_i^trial) (tm* = 1 − Σ W_i); `exact` elsewhere
+  fails the row. Alternative (for the reviewer): an independent trial search in `verify/`, a second minimiser.
+  Reversible by reverting the commit "stability at C > 1".

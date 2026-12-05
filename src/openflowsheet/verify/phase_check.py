@@ -56,6 +56,7 @@ from openflowsheet.thermo import PropertyRequest
 from openflowsheet.verify import CheckResult, dormant, evaluated, unsupported
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 from openflowsheet.verify.phase_report import PointPhaseReport
+from openflowsheet.verify.tangent_plane import recheck_witness
 
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider
@@ -63,9 +64,12 @@ if TYPE_CHECKING:
 
 __all__ = [
     "CLAIM_EXACT",
+    "CLAIM_LOCAL",
     "FLUID",
+    "LOCAL_LIMITATION",
     "TAU_LNF",
     "TAU_SAME_ROOT",
+    "TAU_TM",
     "PhasePoint",
     "phase_check",
 ]
@@ -74,6 +78,11 @@ __all__ = [
 TAU_LNF: Final = 1e-10
 #: The claim of the one-component test.
 CLAIM_EXACT: Final = "exact"
+#: A claim of a local search (Q5.R4; the solver's `CLAIM_LOCAL`, restated) and its limitation.
+CLAIM_LOCAL: Final = "local"
+LOCAL_LIMITATION: Final = "local search; global stability not established"
+#: Q5.R3's τ_tm: a trial is a witness iff its tm* is below −τ_tm.
+TAU_TM: Final = 1e-8
 CATEGORY: Final = "phase_admissibility"
 #: The refusal of the methods' phase rule (`thermo/iapws95.py`, `thermo/coolprop_heos.py`): the
 #: method does not answer the requested phase at (T, P), its admissibility decision (Q5.R5).
@@ -475,15 +484,125 @@ def _many(
             )
         )
     # stability
-    results.append(
-        unsupported(
-            id=f"{prefix}.stability",
+    phases = [
+        (label, family, root, tuple(x[j] / total for j in order))
+        for label, family, root, x, total in zip(
+            labels, families, roots, point.compositions, totals, strict=True
+        )
+    ]
+    trials = list(_closed_forms(face, point, phases))
+    results.append(_stability_many(prefix, name, entry, face, point, phases, trials, order, single))
+    return tuple(results)
+
+
+def _closed_forms(
+    face: Any,
+    point: PhasePoint,
+    phases: list[tuple[str, str, int, tuple[float, ...]]],
+) -> Iterator[tuple[str, tuple[float, ...]]]:
+    """At a method declaring composition-free K (Q5.R4's `exact` at C > 1), each inactive
+    model's one stationary point W_i = exp(d_i − ln φ_i^trial), d_i = ln x_i + ln φ_i(x) of the
+    first active phase (its tm* is 1 − Σ W_i), in the face's component order; else nothing."""
+    if not getattr(face, "composition_free_k", False):
+        return
+    _, family, root, x = phases[0]
+    held = {model for _, model, _, _ in phases}
+    t, p = np.array([point.temperature]), np.array([point.pressure])
+    reference = face.evaluate(family, t, p, np.array([x])).ln_phi.value[root, 0]
+    for model in face.phase_models:
+        if model in held:
+            continue
+        ln_phi = face.evaluate(model, t, p, np.array([x])).ln_phi.value[0, 0]
+        yield (
+            model,
+            tuple(
+                math.exp(math.log(x[k]) + float(reference[k]) - float(ln_phi[k]))
+                if x[k] > 0.0
+                else 0.0
+                for k in range(len(x))
+            ),
+        )
+
+
+def _stability_many(
+    prefix: str,
+    name: str,
+    entry: PointPhaseReport,
+    face: Any,
+    point: PhasePoint,
+    phases: list[tuple[str, str, int, tuple[float, ...]]],
+    trials: list[tuple[str, tuple[float, ...]]],
+    order: list[int],
+    single: bool,
+) -> CheckResult:
+    """The entry's stability claim at C > 1 judged at its claim level (module docstring):
+    a witness rechecked (Q5.A3); a `local` pass by the active phases' compositions as trials
+    on the minimum-Gibbs root; an `exact` pass also by `trials`, the closed forms."""
+    claimed = entry.phase_stability
+    identifier = f"{prefix}.stability"
+    if claimed.result == "unsupported":
+        return unsupported(id=identifier, category=CATEGORY, subject=name, reason=claimed.reason)
+    _, family, root, x = phases[0]
+    reference = (family, x, root)
+    if claimed.witness is not None:
+        witness = claimed.witness
+        head = witness.trial.partition(".")[0]
+        model = FLUID if single else head
+        if model not in face.phase_models or "(" in witness.trial:
+            reason = f"witness trial {witness.trial!r} is not a fluid model of the face"
+            return CheckResult(
+                id=identifier, category=CATEGORY, subject=name, result="fail", reason=reason
+            )
+        w = tuple(witness.W[j] for j in order)
+        check = recheck_witness(
+            face, point.temperature, point.pressure, reference, (w, model, None), witness.tm
+        )
+        verdict = "reproduced" if check.passed else "not reproduced"
+        reason = (
+            f"witness {witness.trial} {verdict} (Q5.A3): tm* = {check.tm!r} against the "
+            f"claimed {witness.tm!r}"
+        )
+        return CheckResult(
+            id=identifier,
             category=CATEGORY,
             subject=name,
-            reason="phase_check: stability at C > 1 is not built",
+            result="fail",
+            value=check.tm,
+            reason=reason,
         )
+    level = claimed.claim_level
+    exact = level == CLAIM_EXACT and bool(getattr(face, "composition_free_k", False))
+    if level != CLAIM_LOCAL and not exact:
+        reason = (
+            f"claim {level!r} at C > 1; {CLAIM_EXACT!r} needs composition-free K (Q5.R4), "
+            f"else {CLAIM_LOCAL!r}"
+        )
+        return CheckResult(
+            id=identifier, category=CATEGORY, subject=name, result="fail", reason=reason
+        )
+    tm_min: float | None = None
+    trial: str | None = None
+    candidates = [(label, (w, model)) for label, model, _, w in phases]
+    candidates += [(model, (w, model)) for model, w in trials] if exact else []
+    for label, (w, model) in candidates:
+        tm = recheck_witness(
+            face, point.temperature, point.pressure, reference, (w, model, None), 0.0
+        ).tm
+        if tm_min is None or tm < tm_min:
+            tm_min, trial = tm, label
+    if tm_min is not None and tm_min < -TAU_TM:
+        reason = f"witness {trial} (tm* = {tm_min!r} < -{TAU_TM!r})"
+        return CheckResult(
+            id=identifier, category=CATEGORY, subject=name, result="fail", reason=reason
+        )
+    return CheckResult(
+        id=identifier,
+        category=CATEGORY,
+        subject=name,
+        result="pass",
+        value=tm_min,
+        reason="stable" if exact else LOCAL_LIMITATION,
     )
-    return tuple(results)
 
 
 def _roots(
