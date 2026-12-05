@@ -43,9 +43,9 @@ amounts; an inadmissible point restarts in the kernel's set (`closure_projection
 either direction restarts in the adjacent signature (`closure_projection`, cause
 `kernel_disagrees(<instance:form>, <value>)`: the exact dormancy test is this coordinate's
 kernel). Last, at an admissible state, each swapped row the problem tests (the unit's own, not a
-specification's; sheet C5) is evaluated against its tolerance (ADR 0012 D4 (c)): the first that fails closes the solve `SPECIFICATION_CONFLICT`,
-`zero_flow_conflict(<row>)`, with no restart (the retained rows fix its value; T05b spec §7.8 (iv)
-2, as v1's `region_problem._swapped_row_test`).
+specification's; sheet C5) is evaluated against its tolerance (ADR 0012 D4 (c)): the first that
+fails closes the solve `SPECIFICATION_CONFLICT`, `zero_flow_conflict(<row>)`, with no restart (the
+retained rows fix its value; T05b spec §7.8 (iv) 2, as v1's `region_problem._swapped_row_test`).
 *Restart selection*: among the most recent line search's phase-rejected trials, the largest-α
 one whose signature is adjacent, else the largest-α one (T03 §4.5). Every attempt rebuilds its
 `Problem`, its wall observer and every factorization (ADR 0005 D5); its `jacobian_pattern` is the

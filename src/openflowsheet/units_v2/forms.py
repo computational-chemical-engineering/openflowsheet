@@ -126,6 +126,13 @@ class LabelRow:
     source: str | None
     kind: str
 
+    @property
+    def report(self) -> tuple[str, str]:
+        """What the closure reports of the swapped row: `("not_applicable", "zero_flow")` for a
+        specification's row (C5: never tested), else `("tested", "zero_flow_conflict")` (ADR 0012
+        D4 (c): it must hold at closure)."""
+        return ("tested", "zero_flow_conflict") if self.tested else ("not_applicable", "zero_flow")
+
     def value(self, at: Mapping[str, float]) -> float:
         """The row's residual at `at` (by variable id)."""
         return at[self.target] - (0.0 if self.source is None else at[self.source])
