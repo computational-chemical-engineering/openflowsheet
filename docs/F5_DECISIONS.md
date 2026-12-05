@@ -745,3 +745,11 @@ Next work orders (not this one): F5-W2a5 (Q4.A10), then F5-W2b.
   declaration (`test_q4_a10_mutation_unconfined`). A label derived from the model's name instead of its declared
   support would render `FLUID(water)` and fail the test. Alternative: let the unconfined water model run as a
   further FLUID slot (outside Q4.R8). Reversible by: reverting the mutation commit.
+
+**Gates (F5-W2a5, at d87e5972; log `~/.cache/line07/x08-w2a5.log`):** tests/f4, f5, f6, test_f1_*, test_f3_*,
+test_f8_*, surface suites: 3954 passed, 28 skipped, 1 xfailed (F5-W2a4-1, strict), 0 failed (f247c45d: 3946; +8 =
+`test_confined`); slice_e2e PASS 8/8; family scan 3 v2 bundles, 0 problems; registry_builtin, records_legacy_index
+(153 records), coverage_matrix --check clean; F0 PASS (M1-M9); ruff check and format clean; `git diff f247c45d --
+src/openflowsheet/verify/` empty. C3: the five X08 fixtures byte-identical (F5-W2a5-2). `compiler_sha256` moves (the
+phase modules are in the compiler closure); no served digest moves (`test_t08_w2_surface_digest` passes unchanged).
+Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4-1. Next work order: F5-W2b.
