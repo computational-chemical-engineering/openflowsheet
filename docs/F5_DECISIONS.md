@@ -985,3 +985,33 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   (`SOLID.<model>`: Q8.A7's isotherm, a solid solution) or any other family. `test_pure_solid.py::
   test_other_models_refused` pins both. No other file names the old owner (`git grep F5-W2d`). Reversible by: reverting
   the commit.
+- **F5-W2d-5 (DECISION, item 3's path).** `tests/f5/test_salt_disappearance.py`: a test-only compiled block
+  `DilutionPath` (RootToy's pattern) with unknowns (n_SW, s), rows n_SW − 3.0 and s − SOLID(S).n_S (the point's solid
+  amount at the frozen set, 0 without the slot), lower bound s ≥ 0 (the watched variable), started at (1.5, Ref's
+  solid amount); its point is a stand-in `_SLPoint` for the six `MaterialModel` calls `contract.solve` makes, over
+  `flash_face`/`solve_set` on SL's face (evaluate is refused, `DomainError`, when the frozen set loses a slot;
+  indicators flag tm_S < 0 at one liquid). No `MaterialModel` serves a test-only face (it reads `NativeProvider`s
+  composed from registered methods). Reversible by: deleting the file.
+- **F5-W2d-F1 (FINDING, Q8.A5 = X08.A15 not met as ruled; test strict-xfail `test_x08_a15_salt_disappearance`).**
+  Measured on the path (`test_x08_a15_measured`, passing): the first Newton step lands s on +0.0 at n_SW =
+  2.1438589188062918 (4.1e-16 relative above n_SW*), where the frozen {LIQUID, SOLID(S)} solve drops the solid below
+  τ_β; the screen flags the trial `refused` (twice), the kernel reports LIQUID, the line search accepts 1.8219294594031459
+  and 1.982894189104719, and attempt 0 ends `PHASE_UPDATE_REQUIRED` after 2 iterations with cause
+  `phase_wall(patience, phase_set:pt:LIQUID+SOLID(S)->LIQUID)`; attempt 1 opens at the phase-rejected trial (it 1,
+  halving 0, α 0.2732684065251683), LIQUID, and converges at n_SW = 3.0, s = +0.0. tm_S (one liquid): −0.2291602685327604
+  at 1.5, −0.05255696680589983 at 1.982894189104719, −4.44e-16 at the trial, +0.24084336071297519 at 3.0. So the salt
+  leaves through the screen, never through `BOUND_BLOCKED`. Two questions the build lane does not settle:
+  (a) **The cause.** Reading 1 (Q8's argument, T03 §4.6 literally): the compiled problem declares the solid amount
+  watched and an attempt ending `BOUND_BLOCKED` with it in `blocked_by` closes `phase_disappeared(pt, SOLID(S), s)`;
+  this needs a watched-variable declaration on `CompiledProblem` and a `_Run.blocked` that reads it, which ADR 0064 D3
+  does not state (`contract._Run.blocked` returns `None` by design: "no watched variable: a phase leaves through the
+  screen's amount test (procedural)"). Reading 2 (v3 as built): a procedural point's phase amounts are not compiled
+  unknowns, the salt leaves at the screen's phase wall (above), and Q8.A5's "cause `BOUND_BLOCKED`" is re-ruled to the
+  screen's cause. (b) **The bracket.** Neither the ADR nor X08 defines it (X08.A9 uses the same words, unbuilt). Reading
+  1: the line search's last accepted iterate and the phase-rejected trial, [1.982894189104719, 2.1438589188062918]:
+  contains n_SW*, but tm_S is negative at both ends and the width is 7.5e-2 relative. Reading 2: the phase-rejected
+  trial (the restart's opening) and the converged end, [2.1438589188062918, 3.0]: the restart end is 4.1e-16 relative
+  from n_SW*, tm_S changes sign only if −4.4e-16 counts as negative. Reading 3: a bisection of the path's end over
+  contract solves (the `_bisect` pattern of Q4.A10). F6's default fixes the unit (relative in n_SW) only. Needed: a
+  design-lane ruling on (a) and (b). My choice if asked: Reading 2 for both (no contract change; the screen is v3's
+  disappearance path), with the bracket's ends taken from the attempt records. Not taken, per the brief's stop rule.
