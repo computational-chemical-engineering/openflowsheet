@@ -27,6 +27,7 @@ LINE07-W5b4b-gates:
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import struct
 from collections import Counter
@@ -35,8 +36,20 @@ from typing import Any, Final
 
 import numpy as np
 import pytest
+from probe_routed_units import POINT, UNIT, Drum
+from routed_support import ELEMENTAL, MASSES, POLICY, SUBSTREAM, P, Z, method, pr_inv, x08_lock
 from sheet_method import ids
+from test_route_c3 import (
+    PRESSURE,
+    _connection,
+    _fixed,
+    _instance,
+    _quantity,
+    _SheetMaterial,
+    revision,
+)
 from test_std_flash import (
+    TEMPERATURE,
     _fls_1_duty,
     _pure_b,
     _run,
@@ -46,8 +59,14 @@ from test_std_flash import (
 from test_std_flash import evaluations as _evaluations
 from test_std_flash import sheet_route as _sheet_route
 
-from openflowsheet.material.model import LABEL_INPUTS, MaterialModel
+from openflowsheet.application import v2_compiled_run as route
+from openflowsheet.material.layout import ComponentFacts, MaterialFacts
+from openflowsheet.material.model import LABEL_INPUTS, Composition, MaterialModel
+from openflowsheet.material.scales import energy_scales
+from openflowsheet.methods.native import compose_method
+from openflowsheet.std.flash import ROUTING as FLASH_ROUTING
 from openflowsheet.units_v2 import routing
+from openflowsheet.units_v2.routing import Routing
 from openflowsheet.verify import v2_certificate
 from openflowsheet.verify.v2_certificate import Certified, certify
 
@@ -269,6 +288,42 @@ def test_cr5_n10_verifier_without_the_vapour_family_fails_routed_rows(
     assert failing == moved | set(FLS_H) | {ROUTING}
 
 
+def test_r3_a_phase_the_fresh_signature_lacks_fails_every_routed_row(
+    sheet_route: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R3: an assignment naming a phase the fresh signature does not hold fails every routed and
+    `fls_h` row `routing_phase_not_open(<phase>)`; the routing check is
+    `unsupported(routing_undetermined)` (DECISION F6-W5b4b-2), check (8) `INCONCLUSIVE`."""
+    found = _case("FLS-1")
+    original = v2_certificate.route
+
+    def foreign(entry: Any, phases: Any) -> Any:
+        routed = original(entry, phases)
+        ports = tuple(
+            (port, ("FLUID.9",) if port == "vapor" else found_)
+            for port, found_ in routed.assignment.ports
+        )
+        return replace(routed, assignment=replace(routed.assignment, ports=ports))
+
+    monkeypatch.setattr(v2_certificate, "route", foreign)
+    certified = certify(found.evidence)
+    checks = _checks(certified)
+    reasons = {checks[i].reason for i in (*ROUTED, *FLS_H)}
+    print(
+        f"\nR3 foreign phase: {certified.certificate.verification_status}; failing "
+        f"{sorted(_failing(certified))}; {reasons}; routing {checks[ROUTING].result} "
+        f"{checks[ROUTING].reason}; regularity {certified.certificate.regularity.status} "
+        f"{certified.certificate.regularity.inconclusive_reason}"
+    )
+    assert _failing(certified) == {*ROUTED, *FLS_H}
+    assert reasons == {"routing_phase_not_open(FLUID.9)"}
+    assert (checks[ROUTING].result, checks[ROUTING].reason) == (
+        "unsupported",
+        "routing_undetermined",
+    )
+    assert certified.certificate.regularity.inconclusive_reason == "routing_undetermined"
+
+
 # -- CR-6 --
 
 
@@ -348,3 +403,114 @@ def test_cr7_the_opened_routed_system_is_the_run_s(sheet_route: dict[str, Any], 
     )
     assert all(ulps <= 2 for _, ulps in differing)
     assert not any(math.isnan(v) for v in residual)
+
+
+# -- E-F6-10 (e): `cubic.pr-v1` water/n-hexane at 300 K, 5 bar in `std.flash`, through the route --
+
+PR_COMPONENTS: Final = ("W", "HO")
+PR_LOCK: Final = x08_lock(PR_COMPONENTS)
+PR_RECORDS: Final = {c["id"]: c["record"] for c in PR_LOCK.document["components"]}
+
+
+def _pr_fresh() -> tuple[MaterialModel, Any]:
+    """A fresh `cubic.pr-v1` composition on W, HO (`routed_support.pr_inv`'s) and its model."""
+    descriptor = method("cubic.pr-v1")
+    provider = compose_method(descriptor, PR_LOCK, SUBSTREAM, convention=ELEMENTAL)
+    composition = Composition(SUBSTREAM, descriptor.id, descriptor.version, provider)
+    return MaterialModel(PR_LOCK, [composition], energy_scales(POLICY)), provider
+
+
+@dataclasses.dataclass(frozen=True)
+class _PrMaterial(_SheetMaterial):
+    """The route's `_Material` on `cubic.pr-v1` over W, HO (X08's lock)."""
+
+    @property
+    def descriptor(self) -> Any:
+        return type("Descriptor", (), {"id": "cubic.pr-v1"})()
+
+    def fresh(self) -> Any:
+        return _pr_fresh()
+
+
+def _pr_revision(z: tuple[float, ...], t: float, p: float) -> dict[str, Any]:
+    """feed (z, t, p) -> flash (Q 0, ΔP 0) -> sinks on `V`, `L`, on W, HO."""
+    feed = _instance(
+        "feed",
+        "std.feed",
+        {
+            "t_spec": _quantity("temperature", "K", t, TEMPERATURE),
+            "p_spec": _quantity("pressure", "Pa", p, PRESSURE),
+        },
+    )
+    drum = _instance(
+        "flash", "std.flash", {"pressure_drop": _quantity("pressure", "Pa", 0.0, PRESSURE)}
+    )
+    sinks = [
+        {**_instance(s, "std.sink", {}), "semantic_role": "product_sink"} for s in ("sv", "sl")
+    ]
+    connections = [
+        _connection("I", ("feed", "outlet"), ("flash", "inlet")),
+        _connection("V", ("flash", "vapor"), ("sv", "inlet")),
+        _connection("L", ("flash", "liquid"), ("sl", "inlet")),
+    ]
+    amounts = [
+        _fixed(f"n_I_{c}", f"I@{SUBSTREAM}~n[{c}]", "molar_flow", "mol/s", a)
+        for c, a in zip(PR_COMPONENTS, z, strict=True)
+    ]
+    specifications = [*amounts, _fixed("q_flash", "flash~Q[duty]", "heat_rate", "W", 0.0)]
+    document = revision([feed, drum, *sinks], connections, specifications)
+    document["component_set"]["components"] = [
+        {"id": c, "record": PR_RECORDS[c]} for c in PR_COMPONENTS
+    ]
+    for definition in document["materials"]["definitions"]:
+        for substream in definition["substreams"]:
+            substream["components"] = list(PR_COMPONENTS)
+    return document
+
+
+@pytest.fixture
+def pr_route(sheet_route: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    facts = MaterialFacts(
+        PR_COMPONENTS, {c: ComponentFacts("mol", MASSES[c]) for c in PR_COMPONENTS}, {}
+    )
+    monkeypatch.setattr(route, "_material", lambda r, s, scales: _PrMaterial(scales))
+    monkeypatch.setattr(route, "_facts", lambda r, lock: facts)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=KeyError,
+    reason="finding F6-W5b4b-F1: the route reads ĥ_p of each routed phase from the point's "
+    "`<phase>.n`, `<phase>.h` outputs, which a `single` method's chain (`cubic.pr-v1`: one slot "
+    "FLUID, phases FLUID and FLUID.2) gives for its head only: `_flash_start` raises "
+    "KeyError('FLUID.2.n') before the solve (and `fls_h_<port>` could not be evaluated)",
+)
+def test_e_f6_10_e_through_the_route(pr_route: None) -> None:
+    """E-F6-10 (e) through `run_v2_compiled`: water/n-hexane (z = (0.5, 0.5)) at 300 K, 5 bar,
+    Q = 0 (the route refuses before its solve: finding F6-W5b4b-F1)."""
+    found = _run(_pr_revision(Z, 300.0, P))
+    assert found.problem._assignments["flash"].port("vapor") == ()  # noqa: SLF001
+
+
+def test_e_f6_10_e_two_liquids_leave_by_liquid() -> None:
+    """E-F6-10 (e), hand-assembled (the route refuses, F6-W5b4b-F1): `std.flash`'s routing entry
+    on the probe drum (`probe_routed_units.Drum`, routed rows only, no `fls_h` rows) over
+    `cubic.pr-v1` water/n-hexane, z = (0.5, 0.5), T = 300 K, 5 bar: two liquid-like FLUID phases,
+    no vapour; both leave by `liquid` in density order, the hexane-rich one first, `vapor` none
+    (W1 P3 review's M4). No certificate: the probe is not a v2-compiled run."""
+    flash = Routing.from_manifest(FLASH_ROUTING)
+    drum = Drum(pr_inv(), flash, MASSES, Z, P, 300.0)
+    result = drum.solve(300.0)
+    assert result.outcome == "CONVERGED", result.render()
+    x = result.x
+    found = drum.problem.model.discover(POINT, drum.problem.point_inputs(POINT, x))
+    phases = {
+        p.phase.render(): (p.character, p.q, 1.0 / p.v, p.n[1] / sum(p.n)) for p in found.phases
+    }
+    assignment = drum.problem._assignments[UNIT]  # noqa: SLF001
+    print(f"\nE-F6-10 (e): {assignment.render()}; phases (character, q, rho, x_HO) {phases}")
+    assert {c for c, _, _, _ in phases.values()} == {"liquid_like"}
+    rich = max(phases, key=lambda ph: phases[ph][3])
+    assert assignment.port("vapor") == ()
+    assert assignment.port("liquid")[0] == rich and len(assignment.port("liquid")) == 2
+    assert result.near_threshold == {UNIT: ()}

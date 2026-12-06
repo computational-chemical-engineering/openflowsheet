@@ -552,10 +552,20 @@ class _Verifier:
             missing = [
                 p for port, _ in routed.ports for p in assignment.port(port) if p not in slots
             ]
+            # DECISION F6-W5b4b-3: a phase whose `<phase>.n`, `<phase>.h` the point does not
+            # output (a chain's non-head phase, finding F6-W5b4b-F1) leaves `fls_h` undetermined
+            unread = [
+                p
+                for port in enthalpy
+                for p in assignment.port(port)
+                if not {f"{p}.n", f"{p}.h"} <= set(bound.symbols)
+            ]
             if missing:
                 reason = f"routing_phase_not_open({missing[0]})"
             elif routed.point not in evaluations:
                 reason = f"fresh routing refused: state_point.{routed.point} not evaluated"
+            elif unread:
+                reason = f"fresh routing refused: {routed.point} outputs no n, h of {unread[0]}"
         if reason is not None:
             undetermined = {row: (math.nan, ()) for _, _, row, _ in rows}
             return _Route(
