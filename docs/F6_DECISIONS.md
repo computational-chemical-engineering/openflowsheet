@@ -2303,3 +2303,7 @@ cold-start case, not (a) itself.
   pump variant (needs a design ruling: a second registered manifest or a variant per definition). For the design
   lane: sheet §4.8's "F6-WO5's T-form variant" has no builder left; an erratum ("a T-form variant, if one is
   built, uses ...") would close it. Reversible by: a ruling that orders the variants (then a work order).
+- **Task 5 (`test_b06`).** Failed on wp/X08 with two unexempted `phase_contract=` keywords:
+  `tests/f5/test_fluid_roots.py:74` (`F5-W2a4-roots`, F5-W2a4) and `tests/f6/probe_routing.py:41`
+  (`F6-W4b2-routing`, F6-W4b2); both rows added to `F5_EXEMPT_TESTS`, one keyword each pinned; `test_t05b_literal.py`
+  13 passed. The file joins the battery's pytest list.
