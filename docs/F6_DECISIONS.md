@@ -2236,3 +2236,11 @@ cold-start case, not (a) itself.
   bitwise unchanged after tasks 1, 3 and 4 (sha256 of the state's float hex and of the checks document, per
   case, before and after; std.flash/coolprop-heos's FAILED likewise). WM on wilson-ig and cubic.pr would, given a
   `work_model`, presumably stop at F5-WO2's refusal as the compressor does there (not run).
+- **C5 battery** (`~/.cache/line07/x08-w5b6b.sh`, a91f9584, pytest 62.9 min; ruff and format clean before it):
+  `GATE f6-w5b6b registry=0 records=0 matrix=1 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; `matrix=1` is
+  exactly the 35 misses above, each traced. 4837 passed, 28 skipped, 1 deselected, 16 xfailed (w5b6a: 4828, 17:
+  +5 `test_route_start.py`, +4 `test_modes_refused.py`; the registry xfail lifted into the folded test);
+  `SUMMARY slice_e2e PASS 8/8`; F0 PASS (M1 to M9); MSG check PASS (484 entries); read-only diff (verify phase
+  material methods models std) vs a69c7e99 0 lines; `compiler_sha256` ff426b42; `registry_sha256` ad21fbfe.
+- **Next (not this order's).** F6-W5b6c (E-F6-4 mutation controls, E-F6-9 from `coverage.specifications`, zero-flow
+  `--check` wiring, D16's T-form reading). Design lane: ESCALATION F6-W5b6b-Q1 (WM).
