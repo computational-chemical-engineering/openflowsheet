@@ -1,0 +1,82 @@
+# ADR 0065 D16: the coverage matrix's bases, one entry per admitted property method (F6-W5b6a,
+# DECISION F6-W5b6a-1). Each entry: the revision convention, the component set (record SHA-256s of
+# the committed legacy records the method's lock admits, in file order, and its parameter sets),
+# the total feed flow (mol/s, split by z) and D16's named states, each (T [K], P [Pa], z) inside
+# the method's domain with z strictly positive. `phase_set` is what the method's own TP flash
+# gives the state (`scripts/coverage_matrix.py`, `measure`; `--check` re-measures it): a
+# delegating method's frozen-protocol flash, a native method's phase-service flash. A state the
+# method cannot realise is absent and named under `omitted`.
+bases_format: openflowsheet-coverage-bases-v1
+methods:
+  composed.coolprop-heos-v1:
+    convention: ELEMENTAL-ref-v1
+    components:
+      - {id: R134a, record: 1f346f51af8bf4772fe7b316811200919bda1a436164ff5d1ddf3b0b1fc8f2aa, source: benchmarks/s07/components.yaml}
+    parameter_sets: []
+    total_flow: 1.0
+    states:
+      liquid: {T: 280.0, P: 500000.0, z: [1.0], phase_set: [LIQUID]}
+      vapour: {T: 300.0, P: 100000.0, z: [1.0], phase_set: [VAPOR]}
+      supercritical: {T: 400.0, P: 5000000.0, z: [1.0], phase_set: [VAPOR]}
+    omitted:
+      two_phase: one component; at fixed (T, P) off saturation the method has one phase
+  composed.iapws95-v1:
+    convention: ELEMENTAL-ref-v1
+    components:
+      - {id: H2O, record: 5cfda8d64d7a089ef9288f56ab310964d2c32a7518c92ae54f126e90c6117f86, source: benchmarks/s05/components.yaml}
+    parameter_sets: []
+    total_flow: 1.0
+    states:
+      liquid: {T: 350.0, P: 100000.0, z: [1.0], phase_set: [LIQUID]}
+      vapour: {T: 450.0, P: 100000.0, z: [1.0], phase_set: [VAPOR]}
+      supercritical: {T: 700.0, P: 25000000.0, z: [1.0], phase_set: [VAPOR]}
+    omitted:
+      two_phase: one component; at fixed (T, P) off saturation the method has one phase
+  composed.pr-c1-v1:
+    convention: ELEMENTAL-ref-v1
+    components:
+      - {id: H2, record: 219ec7f1d4e9c48ed8efca6b5cf7a2cfbb353cf2ed8d6ea8c2658684f68735ba, source: benchmarks/m01/components.yaml}
+      - {id: N2, record: 79e68408b1f3de4dc80c47fc271635576b4ec7e93088fed12517ef4c7f32bbd3, source: benchmarks/m01/components.yaml}
+      - {id: NH3, record: 83fbd253f84885a6e97384c41c35db06f9200e5cae7848e8d4b335d02bb1f79f, source: benchmarks/m01/components.yaml}
+      - {id: Ar, record: 378dfbd9d5df932d564bd1fc9ffe28478f8843d089c4823096abbcb1577c5441, source: benchmarks/m01/components.yaml}
+      - {id: CH4, record: 9652bf6251790af134d9a00dec1f09c0fc6fa80d859e024420113904383f01c1, source: benchmarks/m01/components.yaml}
+    parameter_sets: []
+    total_flow: 1.0
+    states:
+      vapour: {T: 300.0, P: 100000.0, z: [0.2, 0.2, 0.2, 0.2, 0.2], phase_set: [VAPOR]}
+      two_phase: {T: 260.0, P: 10000000.0, z: [0.3, 0.1, 0.5, 0.05, 0.05], phase_set: [LIQUID, VAPOR]}
+      supercritical: {T: 450.0, P: 30000000.0, z: [0.2, 0.2, 0.2, 0.2, 0.2], phase_set: [VAPOR]}
+    omitted:
+      liquid: >-
+        the method's flash keeps H2, N2, Ar and CH4 (above their critical T) out of its liquid; with
+        z > 0 every subcooled state measured is TWO_PHASE (240 K and 5e6, 3e7 Pa at z_NH3 = 0.9996:
+        vapour fractions 4.1e-4, 4.2e-4)
+  composed.wilson-ig-v2:
+    convention: WILSON-IG-ref-v1
+    components:
+      - {id: CH3OH, record: 7bbd3d61738f8c194bd7f72554ff8b92c2e3d2a6589947cd6422adeed27138e2, source: benchmarks/s10/records.yaml}
+      - {id: C2H5OH, record: 334d307f12eb8c5772dde40569cfde8fc24d78a80a7eafa25a7ca91520e64db3, source: benchmarks/s10/records.yaml}
+      - {id: H2O, record: 99ea2be77239c7a75b129a4913662a479dd06b6dac6b7e46a6c0de6a4159b030, source: benchmarks/s10/records.yaml}
+    parameter_sets: [6634ea271566e5acc59d87a55dfa2d6dc973fab7e7073190da369b5444fbd114]
+    total_flow: 1.0
+    states:
+      liquid: {T: 320.0, P: 100000.0, z: [0.3, 0.3, 0.4], phase_set: [LIQUID]}
+      vapour: {T: 390.0, P: 100000.0, z: [0.3, 0.3, 0.4], phase_set: [VAPOR]}
+      two_phase: {T: 350.0, P: 100000.0, z: [0.3, 0.3, 0.4], phase_set: [LIQUID, VAPOR]}
+    omitted:
+      supercritical: >-
+        the method's domain is 300 K to 400 K (its flash: out_of_domain at 600 K and 700 K), below
+        every component's critical temperature
+  cubic.pr-v1:
+    convention: ELEMENTAL-ref-v1
+    components:
+      - {id: W, record: 765dbd4e508162dc9092b6ef5900aa1356da6a6faac4e20fe568a5ef6f6ebaa2, source: benchmarks/x08/components.yaml}
+      - {id: H, record: 6c56a69a486fa8dd1286da8d39b22541fcc90bdb014da41a410e57001e5c3989, source: benchmarks/x08/components.yaml}
+      - {id: HO, record: d904f1656dd3802431beb701700a1e4c5385bf3dbb5d4bdf648415c0250310b8, source: benchmarks/x08/components.yaml}
+    parameter_sets: [4b1ea5b21e15e47c9649db4e9332d42622289690b2e4cbb8198792c2ba34bf76]
+    total_flow: 1.0
+    states:
+      liquid: {T: 350.0, P: 100000.0, z: [0.001, 0.5, 0.499], phase_set: [FLUID]}
+      vapour: {T: 700.0, P: 100000.0, z: [0.3, 0.3, 0.4], phase_set: [FLUID]}
+      two_phase: {T: 370.0, P: 100000.0, z: [0.001, 0.5, 0.499], phase_set: [FLUID, FLUID.2]}
+      supercritical: {T: 900.0, P: 30000000.0, z: [0.3, 0.3, 0.4], phase_set: [FLUID]}
