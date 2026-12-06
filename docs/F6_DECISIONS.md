@@ -2179,3 +2179,60 @@ cold-start case, not (a) itself.
   `SUMMARY slice_e2e PASS 8/8`; F0 PASS (M1 to M9); MSG check PASS.
 - **Next (not this order's).** F6-W5b6b (mutation controls, CI wiring, E-F6-9, E-F6-13, D16's T-form reading).
   Design lane: ESCALATIONS F6-W5b6a-Q1, Q2; findings F1 to F3.
+
+## F6-W5b6b (route start and text parameters: CYC, WM; E-F6-13; D2's registry rule), 2026-12-06 (base a69c7e99)
+
+- **DECISION F6-W5b6b-1 (CYC, default (i)).** `_start` (`_unit_code_start`): a unit whose one outlet connection is
+  on a D8 `unit_code` port is seeded in topological order from the unit's own `reseed` (an `OpeningView` over the
+  start's values; its `point` opens and evaluates the unit's compiled points as `reactivation` does): amounts the
+  inlets' (bitwise for one inlet connection, `math.fsum` per component over several, connection order), P the
+  first inlet's, ĥ the seed; an owned variable reads its specification's value, else its seed so far, else 0.0,
+  and the fixed ones and `ReseedValue.owned` are written into x0 (as std.flash's Q, F6-W5b4a-4). Not a per-model
+  list; feed, machines, flash and `copy_inlet` keep their branches (their cases bitwise). P is the first inlet's,
+  not P − ΔP: the start reads no parameter by name, and Newton closes the linear pressure row (the coverage
+  heater has ΔP = 0). Alternative: P_in − `parameters["pressure_drop"]`. Reversible by: 9c9ab389.
+- **DECISION F6-W5b6b-2 (WM): not built; ESCALATION F6-W5b6b-Q1.** C2 not met.
+- **DECISION F6-W5b6b-3 (E-F6-13, default (iii)).** `units_v2/compile.py`: a binding mode other than `steady` is
+  `mode_unsupported(<mode>)` (was `construct_unavailable(mode:dynamic, F6-WO5)`; `test_compile.py` updated). The
+  route's `_builder`, before the factory: `execution.class` `cape_open` is `construct_unavailable(cape_open,
+  X15)`; a manifest whose `modes` lack `steady` is `mode_unsupported(steady)` (D14's `cosimulation` declares
+  `[dynamic]`; `construct_unavailable(cosimulation, TX)` is the dynamic run's, not built). Catalogue entry
+  `mode_unsupported` (`not_supported`, args `[mode]`); docs-site refusals page regenerated; catalogue sha256
+  8fa312da -> ef86c8fc re-pinned in the two `message_entry` fixtures. Alternative: the two unit checks in
+  `units_v2.binding.admit`. Reversible by: 273e49ea.
+- **DECISION F6-W5b6b-4 (ruling LINE07-W5b6a-Q2 (a)).** `registry._manifest_problem`: a v2 `unit_model` payload at
+  `status` >= `implemented` without `coverage` is `/payload/coverage` (`extension_invalid`); the strict xfail lifted,
+  the check test folded into one registry test (quarantined iff refused; `coverage_matrix.uncovered` then finds
+  none). **`compiler_sha256` 51efffd4 -> b877dd33 (task 3, `units_v2/compile.py`) -> ff426b42 (task 4,
+  `registry/__init__.py`)**; no test or fixture pins it (FB-04's compiler row in `test_f8_v2_route.py` is the live
+  `compiler_sha256()`; it passes); `registry_sha256` ad21fbfe unmoved. Reversible by: 365cc896.
+- **ESCALATION F6-W5b6b-Q1 (design lane; WM, finding F6-W5b3-F1).** A text instance parameter cannot reach the
+  route: the v2 revision schema types every instance parameter as `quantity.schema.json` (`value: number`), so
+  PMP-W with `work_model` = `{kind: dimensionless, unit: "1", value: "isentropic", ...}` is refused
+  `schema_invalid(/instances/1/parameters/work_model/value)` by `parse`, before `_si`. And `std.pump`'s `coverage`
+  (`std/machines.py`, read-only here) names no `work_model` (F6-W5b6a default (ii)), so the 4 WM triples stay
+  `KeyError: 'work_model'` whatever the route does. Options: (a) a schema amendment (ADR; frozen §2.2): a text
+  form for a structural parameter whose manifest `domain.values` lists strings, the route passing it through,
+  the builder refusing a wrong value typed, and `work_model` in the pump's `coverage` (moves `machines.py`'s
+  implementation sha: registry and FB-04 unit rows re-pinned); (b) a numeric encoding (index into
+  `domain.values`; schema unchanged, unreadable revisions); (c) one unit id per work model (reverses
+  F6-W5b3-3's union manifest). Engineer's choice if asked: (a). Nothing built; PMP-W keeps its `_builder` patch
+  (`test_std_pump_water.py` untouched, F6S.A8 numbers as before).
+- **Note (pre-existing, not this order's).** `tests/test_t05b_literal.py::test_b06_no_registered_policy_names_v2`
+  fails at a69c7e99 as here (offenders `tests/f5/test_fluid_roots.py:74`, `tests/f6/probe_routing.py:41`, files
+  this order does not touch); the battery does not run that file.
+- **The measured matrix (task 5; `coverage-matrix.json` regenerated, only the 4 CYC rows changed).** As
+  F6-W5b6a's table, with mixer and heater on coolprop-heos and iapws95 now V:
+
+  | unit | coolprop-heos | iapws95 | pr-c1 | wilson-ig | cubic.pr |
+  |---|---|---|---|---|---|
+  | std.mixer | V | V | MC | MC | MC |
+  | std.heater | V | V | MC | MC | MC |
+  | std.pump | WM | WM | NL | WM | WM |
+
+  **15 of 50 `VERIFIED`**; 35 misses: F1 17, C = 3 route refusal 6, WM 4 (Q1), POL 4 (F6-W4b1-F2), F2 2,
+  F6-W5b4b-F1 1, F3 1. The 4 CYC cases: 1 attempt, CONVERGED; largest residual check heater/coolprop-heos
+  `htr_energy` 1.14e-13 W against 1e-6. The 11 previously VERIFIED cases: converged state and certificate checks
+  bitwise unchanged after tasks 1, 3 and 4 (sha256 of the state's float hex and of the checks document, per
+  case, before and after; std.flash/coolprop-heos's FAILED likewise). WM on wilson-ig and cubic.pr would, given a
+  `work_model`, presumably stop at F5-WO2's refusal as the compressor does there (not run).
