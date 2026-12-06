@@ -210,8 +210,9 @@ def _signal(document: dict[str, Any]) -> None:
 
 
 def _derived(document: dict[str, Any]) -> None:
+    # `T` and `vapor_fraction` are lowered since F6-W5b2b (sheet C3); ŝ stays refused
     document["specifications"][0]["target"] = {
-        "derived": "vapor_fraction",
+        "derived": "s_mass",
         "version": "1.0.0",
         "stream": "S2",
     }
@@ -226,7 +227,7 @@ REFUSED: Final[dict[str, tuple[Callable[[dict[str, Any]], None], str]]] = {
     "signal": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
     "probe": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
     "parameter": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
-    "derived": (_derived, "construct_unavailable(derived:vapor_fraction, F6-WO5)"),
+    "derived": (_derived, "construct_unavailable(derived:s_mass, F6-WO5)"),
 }
 #: The kinds the v2-compiled route reads, and where.
 HONOURED: Final = {
