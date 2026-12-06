@@ -28,8 +28,10 @@ S18a-7; moved there by SL-18d, DECISION F8-SL18d-1).
 are the fixed specifications on them, its ĥ the feed point's at (t_spec, p_spec); a turbine's
 outlet is its inlet at P = p_spec; a unit whose every outlet port is D8 `copy_inlet` (`std.valve`,
 `std.splitter`) seeds each connection on that port with its inlet port's first connection's state
-(amounts, ĥ, P; DECISION F6-W5b1c-6); any other unit's outlets are unseeded, so a unit downstream
-of one never starts (`initializer:cycle`). Owned variables are the units' `initialize` seeds, any
+(amounts, ĥ, P; DECISION F6-W5b1c-6); a unit whose one outlet is D8 `unit_code` (`std.mixer`,
+`std.heater`) seeds it from its own `reseed` at the start (`_unit_code_start`; finding F6-W5b1-F5,
+DECISION F6-W5b6b-1); any other unit's outlets are unseeded, so a unit downstream of one never
+starts (`initializer:cycle`). Owned variables are the units' `initialize` seeds, any
 other owned variable (W) 0.0. A feed whose outlet is exactly dormant opens its point dormant
 (sheet C4, ADR 0065 D6: not evaluated, outputs labels; DECISION F6-W4b3a-2) and seeds the outlet's
 ĥ with the label `+0.0` (D7's `zero`: a feed has no inlet).
@@ -134,6 +136,7 @@ from openflowsheet.units_v2.points import opening_refusals
 from openflowsheet.units_v2.routing import Assignment, Phase, Routed, route
 from openflowsheet.units_v2.types import (
     BoundConnection,
+    OpeningView,
     RawRead,
     SpecificationRow,
     UnitBinding,
@@ -901,11 +904,13 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 states[outlet] = (*state[:-1], terms.parameters["p_spec"])  # type: ignore[index]
             elif terms.model_id == "std.flash":
                 states.update(_flash_start(problem, unit, terms, decl, states, fixed, values))
-            else:
-                for port, source in _copies(unit, terms).items():
+            elif copies := _copies(unit, terms):
+                for port, source in copies.items():
                     state = states[unit.wiring.material[source][0].connection]
                     for copy in unit.wiring.material[port]:
                         states[copy.connection] = state
+            else:
+                states.update(_unit_code_start(problem, unit, terms, decl, states, fixed, values))
             initialize = getattr(unit.model, "initialize", None)  # a sink owns nothing to seed
             if initialize is not None:
                 values.update(initialize(decl, inlets, model))
@@ -973,6 +978,69 @@ def _flash_start(
             enthalpy = flow / _mass(layout, port_amounts)
         found[connection] = (*port_amounts, enthalpy, p)
     return found
+
+
+def _unit_code_start(
+    problem: V2Problem,
+    unit: UnitToCompile,
+    terms: UnitTerms,
+    decl: UnitDeclaration,
+    states: Mapping[str, tuple[float, ...]],
+    fixed: Mapping[str, float],
+    values: dict[str, float],
+) -> dict[str, tuple[float, ...]]:
+    """The start of a unit whose one outlet connection is on a D8 `unit_code` port (finding
+    F6-W5b1-F5; DECISION F6-W5b6b-1): its amounts the inlets' (bitwise for one inlet connection,
+    `math.fsum` per component over several, connection order), its P the first inlet's, its ĥ the
+    unit's own `reseed` there (D8, as at an opening; a dormant inlet gives the form's label). An
+    owned variable reads its specification's value, else its seed so far, else 0.0; the fixed
+    ones and those the seed re-seeds are written into `values`. Any other unit: empty (its
+    outlets stay unseeded, `initializer:cycle`)."""
+    entries: Mapping[str, Mapping[str, Any]] = getattr(unit.model, "reactivation", None) or {}
+    ports = [
+        port
+        for port, found in unit.wiring.material.items()
+        if any(c.connection in terms.outlets for c in found)
+    ]
+    if len(terms.outlets) != 1 or len(ports) != 1 or not terms.inlets:
+        return {}
+    (outlet,), (port,) = terms.outlets, ports
+    if entries.get(port, {}).get("kind") != "unit_code":
+        return {}
+    layouts = problem.topology.layouts
+    inlets = [states[c] for c in terms.inlets]
+    if any(len(state) != len(layouts[outlet].slots) for state in inlets):
+        return {}
+    if len(inlets) == 1:
+        amounts = inlets[0][:-2]
+    else:
+        amounts = tuple(math.fsum(s[k] for s in inlets) for k in range(len(inlets[0]) - 2))
+    p = inlets[0][-1]
+    seen: dict[str, float] = {}
+    for connection, state in (
+        *((c, states[c]) for c in terms.inlets),
+        (outlet, (*amounts, 0.0, p)),
+    ):
+        layout = layouts[connection]
+        seen.update(zip((layout.variable_id(s) for s in layout.slots), state, strict=True))
+    owned = {v: fixed.get(v, values.get(v, 0.0)) for v in decl.owned_variables}
+    seen.update(owned)
+    compiled, model = problem.compiled, problem.model
+
+    def point(local: str, overrides: Mapping[str, float]) -> Mapping[str, float]:
+        pid = v2_point(terms.instance, local)
+        bound = compiled.points[pid]
+        inputs = tuple(overrides.get(v, seen[v]) for v in (*bound.amounts, *bound.spec_inputs))
+        if bound.discovered:
+            model.open(pid, inputs)
+        found = model.evaluate(pid, inputs)
+        return dict(zip(tuple(bound.symbols), found.values, strict=True))
+
+    view = OpeningView(terms.instance, seen, point, unit.wiring.material)
+    seed = unit.model.reseed(decl, port, view)  # type: ignore[attr-defined]
+    values.update({v: owned[v] for v in decl.owned_variables if v in fixed})
+    values.update(seed.owned)
+    return {outlet: (*amounts, seed.h, p)}
 
 
 def _copies(unit: UnitToCompile, terms: UnitTerms) -> Mapping[str, str]:
