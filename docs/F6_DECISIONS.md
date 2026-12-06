@@ -1845,3 +1845,56 @@ Brief `docs/briefs/LINE07-F6-W5b4a.md`. Build lane, one engineer. Commits 6da8f0
 - **C1 (through `run_v2_compiled`, feed pure B 300 K, Q_spec = ṁ(ĥ_D − ĥ_1) in Decimal).** B25/B50/B75 CONVERGED; ĥ_D within 1e-9 rel; T 360 within 3e-9; B port amounts β, 1 − β within 1e-10; `vapor` ← VAPOR, `liquid` ← LIQUID. Certificate FAILED: `residual.flash.{fls_h_*,route_*_1}` (the verifier reads declared forms of routed rows: CERT-2) and `phase_admissibility.{feed#feed,flash#drum}.*` unsupported (F6-W5b2b-F4). Strict xfail `test_f6s_a6_pure_b_drum_certifies`.
 - **Tests run:** `tests/f6/test_std_flash.py`, `test_routed_compiled`, `test_route_c3`, `test_compile`, `test_zero_flow_swap`, `test_routing`, `test_fb04_verified`, `test_std_turbine`: 77 passed, 1 xfailed; registration tests 37 passed.
 - **Not done (next engineer, in order).** (a) C1's T-spec refusal and C2's T half: `compile._derived` must put the X-form row on the drum's inputs for a routed outlet S (sheet C3; pins ĥ_D for C5); the route refuses `{derived}` (F6-W5b2b-F2), so hand-assemble. (b) slot-ordinal mutation (patch `route` in `_flash_start`/`phase_routing` to slot order; B75's vapour to `liquid`). (c) C2 duty (FEED-1 300 K, Q = HTR-T `Q_double`), C3 (Q = 0: `flash_outlet_vapor` selected, ĥ_V bitwise ĥ_1), C4 (dormant inlet; drum counter 0). (d) `SHEET_4_10` flash row + E-F6-9 (C5). (e) FB-04 bitwise x/residual/Jacobian vs base (not measured), C8 battery (`~/.cache/line07/x08-w5b4a.sh` not written).
+
+## F6-W5b4a2 (the rest of W5b-4a: flash T specification, mutation, FLS-1, subcooled and dormant drums, E-F6-9), 2026-12-06 (base 4bbfca63)
+
+Brief `docs/briefs/LINE07-F6-W5b4a2.md`. Build lane, one engineer. Commits 6e57a51d (a), 46303d28 (b), 2dbf4bf4 (c),
+c1282558 (d); this entry (e). F6-W5b4a-1..5 stand as written.
+
+- **DECISION F6-W5b4a2-1 (T on a routed outlet).** `compile._routed_inputs`: a connection at a routed port maps to its
+  routed point's inputs when the point is PH (`(h, specific)`, `(P, specific)`) on one port's one substream; `_derived`
+  writes the XP point at those amounts with P the point's P input, and the X-form row ṁ_D ĥ − Σ_p n_p h_p on the
+  point's ĥ input (std.flash: ĥ_D, `V~P`), which C5 pins (`flash_dormant`'s label swaps `<S>#xform`; `fls_energy`
+  stays). Another routed point: `derived_stream:<S>`. A plain connection: unchanged code path. `compiler_sha256`
+  66c96a43 → 51efffd4 (compile.py only; no test pins it). Every existing compile bitwise: x, residual, Jacobian
+  (data/indices/indptr) and ids of FB-04 (route), HTR-T T mode (hand) and FLS-B75 (route) identical to 4bbfca63
+  (18 arrays) and FB-04/HTR-T to 2588d76a (12 arrays), at 6e57a51d and again at c1282558. Reversible by: 6e57a51d.
+- **DECISION F6-W5b4a2-2 (the mutation).** The sheet method's candidates are (VAPOR, LIQUID), so "port k ← slot k"
+  over the ports (vapor, liquid) is D9's own map and cannot fail. The mutation built: `routing._groups` without the
+  vapour family, every slot by ordinal over `light_to_heavy` (D9's family step dropped): B75 opens
+  `vapor=-;liquid=VAPOR+LIQUID`, solves, and C1's check fails `FLS-B75: vapor <- ()`. Reversible by: 46303d28.
+- **DECISION F6-W5b4a2-3 (E-F6-9 on a routed unit).** The generator reads the backend's declared rows; a routed row's
+  declared form is not its residual (F6-W4b2b-3, F6-W5b4a-2). `Built.routed` (default empty: no existing case moves)
+  carries the routed rows' residuals from the case's opened drum: `route_<port>_0` = n_port − n_phase (D9 at a VLE
+  drum), a flowing port at its phase's amount (1.0 where the drum has none), `fls_h_<port>` taken 0 (ĥ_port the
+  start's `phase_outlet`); Jacobian rows stay declared and the values are held through the block solve. Reversible by:
+  c1282558's generator hunks.
+- **C1 (refusal, hand-assembled; mutation, route).** Pure B, T_spec 360 K on `V` and on `L`: `StatePointRefusedError`
+  `specification_degenerate(fls_t)` at the XP point's opening. Mutation above. C1's solve: as F6-W5b4a.
+- **C2.** Duty (route, Q_spec = HTR-T `Q_double`): CONVERGED; ĥ_D −220690.4986897684 (|d| 5.6e-11, bound τ_E/ṁ
+  4.0e-3); T_D 350.0; β 0.10136872342672787; n_V (0.201537429847854, 0.07809825365168487, 0.024470486780644736)
+  (each within 1e-10); D9 ports. Grade FAILED (CERT-2: `residual.flash.{fls_h_vapor,fls_h_liquid,route_vapor_0..2,
+  route_liquid_0..2}`), strict xfail. T_spec 350 K (hand): CONVERGED; Q 23237.850393069493 W (|d| 4.0e-11, bound
+  1.2e-3); T_D 350.0; β 0.10136872342672830; D9 ports. FAILED by the same checks, strict xfail.
+- **C3 (route).** FEED-1, Q = 0: `vapor=-;liquid=LIQUID`; `flash_outlet_vapor` present, the others absent;
+  `h_label_vapor` in place of `fls_h_vapor`; ĥ_V bitwise ĥ_1 (−298149.9999999999); ĥ_L − ĥ_D = 0.0. FAILED (CERT-2,
+  the `liquid` rows only), strict xfail.
+- **C4.** Duty (route): every form present, `h_label_drum` in place of `fls_energy`, Q and ĥ_D bitwise (+0.0, ĥ_1 =
+  +0.0, the dormant feed's label), evaluations {} (drum 0); `VERIFIED`. T_spec 350 K (hand): every form present,
+  `h_label_drum` in place of `fls_t#xform`, `fls_energy` kept, Q +0.0, ĥ_D bitwise ĥ_1, no evaluation at all
+  (drum and XP 0); `VERIFIED` (the ZERO_FLOW checks `not_applicable`).
+- **C5 (E-F6-9).** Sets duty 0 / duty two-phase / duty 450 / T 300 / T 450 (pure water, 1e5 Pa, 300 K inlet): each
+  judged 2, infeasible 6, 0 failures (reachable: the drum's split and all dormant). §4.10's ten rows match. Mutation
+  (no `flash_dormant`, duty 0): `zero_flow_form_missing(flash, fls_energy)` at the all-dormant pattern, the only
+  failure.
+- **C7.** `compiler_sha256` 66c96a43 → 51efffd4 (above). `registry_sha256` d5636f2a (unmoved: flash.py untouched),
+  93 descriptors, coverage matrix 120 triples. FB-04 through the route bitwise as at 2588d76a (x 9, Jacobian nnz 24,
+  max|r| 1.16e-10). Read-only diff and served digests: the battery's line below.
+- **C8.** `ruff`, `format`, `coverage_matrix --check`, `registry_builtin --check` clean; `tests/f6` within the battery.
+  Battery `~/.cache/line07/x08-w5b4a2.sh` (diff base 2588d76a): `GATE f6-w5b4a2 registry=0 records=0 matrix=0 ruff=0
+  format=0 docpages=0 pytest=0 slice=0 f0=0`; pytest 4798 passed, 28 skipped, 1 deselected, 16 xfailed (12 at 2588d76a
+  + the 4 CERT-2 strict xfails here, `test_f6s_a6_pure_b_drum_certifies` among them); `SUMMARY slice_e2e PASS 8/8`; F0
+  PASS (9/9); read-only diff (`phase models material methods`) 0 lines, `verify/` 0 hunks; `compiler_sha256` 51efffd4.
+- **Next (not this order's).** F6-W5b4b: CERT-2 CR-1..CR-8 (the verifier's routed rows, certifying `fls_h_<port>`
+  per opening as F6-W5b4a-2 builds them), E-F6-10 (e). Then the route's `{derived}` targets (F6-W5b2b-F2) would let
+  C1's refusal and C2/C4's T halves run through `run_v2_compiled`.
