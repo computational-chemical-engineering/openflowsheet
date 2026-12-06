@@ -229,6 +229,184 @@
   {
     "data_rights": null,
     "descriptor_format": "openflowsheet-extension-v1",
+    "id": "std.mixer",
+    "implementation": {
+      "factory": {
+        "attribute": "BUILDERS",
+        "key": "std.mixer",
+        "module": "openflowsheet.std.mixer"
+      },
+      "modules": [
+        "openflowsheet/std/mixer.py"
+      ]
+    },
+    "kind": "unit_model",
+    "limitations": [],
+    "payload": {
+      "causal_evaluation": false,
+      "control_volumes": [],
+      "derivatives": [
+        {
+          "method": "analytic",
+          "output": "residuals",
+          "with_respect_to": [
+            "x"
+          ]
+        }
+      ],
+      "execution": {
+        "class": "native",
+        "cost_class": "cheap",
+        "derivative_method": "analytic",
+        "thread_safety": "thread_safe"
+      },
+      "heat_curve": null,
+      "heat_ports": [],
+      "initialization": {
+        "notes": "The outlet from the inlets.",
+        "strategy": "upstream_propagation"
+      },
+      "internal_variables": [],
+      "manifest_format": "openflowsheet-unit-manifest-v2",
+      "modes": [
+        "steady"
+      ],
+      "parameters": [],
+      "phase_routing": [],
+      "ports": [
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "inlet",
+          "kind": "material",
+          "multiplicity": "many",
+          "name": "inlet",
+          "subset_fill": false
+        },
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "outlet",
+          "kind": "material",
+          "multiplicity": 1,
+          "name": "outlet",
+          "subset_fill": false
+        }
+      ],
+      "reactivation": {
+        "outlet": {
+          "kind": "unit_code"
+        }
+      },
+      "rows": [
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            0,
+            0,
+            -1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "id": "mole",
+          "index": "carried",
+          "quantity_kind": "molar_flow",
+          "statement": "sum_k n_k - n_out = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            -1,
+            1,
+            -2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "mix_p",
+          "quantity_kind": "pressure",
+          "statement": "P_in_1 - P_out = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            2,
+            1,
+            -3,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "mix_energy",
+          "quantity_kind": "heat_rate",
+          "statement": "sum_k mdot_k h_k - mdot_out h_out = 0"
+        }
+      ],
+      "semantic_roles": [
+        "mixer"
+      ],
+      "state_points": [],
+      "stateful": false,
+      "t_seed": "first_flowing_inlet",
+      "validity": {
+        "domain": {
+          "phases": [
+            "VAPOR",
+            "LIQUID"
+          ]
+        },
+        "limitations": []
+      },
+      "variant_of": null,
+      "zero_flow_forms": [
+        {
+          "id": "mixer_dormant",
+          "labels": [
+            {
+              "field": "h",
+              "label": "first_inlet",
+              "row": "h_label"
+            }
+          ],
+          "swap": [
+            "mix_energy"
+          ],
+          "trigger": {
+            "port": "inlet"
+          }
+        }
+      ],
+      "zero_holdup_forms": []
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [
+      [
+        "conn:mat-v1"
+      ]
+    ],
+    "status": "implemented",
+    "title": "Standard mixer",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
     "id": "std.sink",
     "implementation": {
       "factory": {
