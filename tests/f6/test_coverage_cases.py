@@ -1,0 +1,196 @@
+"""F6-W5b6a task 4 (ADR 0065 D2, D16; E-F6-4's case half): the coverage matrix's generated cases.
+
+- `--check` on the built-in registry regenerates the committed table (`-v2`, its cases included)
+  exactly, re-measures every bases state's phase set, and finds no untyped refusal; its one other
+  problem is the misses, which are exactly the committed table's admitted rows not `VERIFIED`.
+  E-F6-4's case half (every admitted case `VERIFIED`) is a strict xfail while misses remain: the
+  check itself stays failed (`matrix=` in the battery), with no exception list.
+- One case by hand: `std.turbine` on `composed.iapws95-v1` built from FB-04's revision with the
+  bases entry's `vapour` state and the turbine's `coverage` numbers written out, run through
+  `run_v2_compiled`, gives the generator's outcome (status, solve outcome, attempts, failing
+  checks) and the same W and outlet ĥ bitwise.
+- D2's rule: a v2 `unit_model` at `implemented` or above without `coverage` is named by the
+  coverage check (`coverage_matrix.uncovered`); with it, or at `declared`, it is not. The registry's
+  own refusal (`extension_invalid` at `/payload/coverage`) is a strict xfail: the registry's
+  modules are compiler modules, so the rule there moves `compiler_sha256` (ESCALATION
+  F6-W5b6a-Q2).
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import struct
+import sys
+from pathlib import Path
+from typing import Any, Final
+
+import pytest
+
+ROOT: Final = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests" / "f4"))
+
+import coverage_matrix as cm  # type: ignore[import-not-found]  # noqa: E402
+from compose_support import stack  # type: ignore[import-not-found]  # noqa: E402
+
+from openflowsheet.application.v2_compiled_run import run_v2_compiled  # noqa: E402
+from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
+from openflowsheet.registry import (  # noqa: E402
+    Coded,
+    ExtensionPackage,
+    Registry,
+    discovery,
+)
+from openflowsheet.std.machines import TURBINE_DESCRIPTOR  # noqa: E402
+
+TABLE: Final[dict[str, Any]] = json.loads(cm.TABLE.read_text(encoding="utf-8"))
+ADMITTED: Final = [row for row in TABLE["rows"] if row["admitted"]]
+MISSES: Final = [
+    f"{row['unit']}@{row['method']}" for row in ADMITTED if row["case"]["status"] != "VERIFIED"
+]
+
+
+def test_check_on_the_builtin_registry(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code = cm.main(["--check", "--log", str(tmp_path / "coverage-matrix.log")])
+    line = capsys.readouterr().out
+    print(f"\n{line}")
+    assert TABLE["table_format"] == "openflowsheet-coverage-matrix-v2"
+    assert len(ADMITTED) == 50
+    if MISSES:
+        expected = f"; 1 problems: {len(MISSES)} admitted cases not VERIFIED: {', '.join(MISSES)}; "
+        assert code == 1
+        assert expected in line, line
+    else:
+        assert code == 0
+        assert ": clean, " in line
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="E-F6-4 case half not met: admitted cases not VERIFIED (docs/F6_DECISIONS.md F6-W5b6a)",
+)
+def test_e_f6_4_every_admitted_case_is_verified() -> None:
+    assert MISSES == []
+
+
+def _bits(value: float) -> bytes:
+    return struct.pack("<d", value)
+
+
+def _turbine_by_hand() -> dict[str, Any]:
+    """FB-04's revision at the bases entry's `vapour` state of `composed.iapws95-v1` (450 K,
+    1e5 Pa, 1 mol/s of its water) into the turbine at `std.turbine`'s `coverage` (5e4 Pa,
+    η = 0.85)."""
+    document = json.loads((ROOT / "benchmarks/f5/fb04/revision.json").read_text("utf-8"))
+    feed, turbine, _ = document["instances"]
+    feed["parameters"]["t_spec"]["value"] = 450.0
+    feed["parameters"]["p_spec"]["value"] = 1.0e5
+    turbine["parameters"]["p_spec"]["value"] = 5.0e4
+    turbine["parameters"]["eta"]["value"] = 0.85
+    (n_feed,) = document["specifications"]
+    n_feed["value"] = 1.0
+    return document
+
+
+def test_one_case_by_hand_is_the_generators() -> None:
+    registry = cm._builtin_registry()  # noqa: SLF001
+    unit = registry.resolve("unit_model", "std.turbine")
+    method = registry.resolve("property_method", "composed.iapws95-v1")
+    entry = cm.load_bases()[method.id]
+    assert entry["states"]["vapour"] | {"phase_set": None} == {
+        "T": 450.0,
+        "P": 100000.0,
+        "z": [1.0],
+        "phase_set": None,
+    }
+    assert unit.payload["coverage"]["parameters"] == {
+        "p_spec": {"value": 50000.0, "unit": "Pa"},
+        "eta": {"value": 0.85, "unit": "1"},
+    }
+    hand = run_v2_compiled(_turbine_by_hand(), stack(), F6_COMPILED_V1)
+    generated = run_v2_compiled(cm.case_revision(unit, method, entry), stack(), F6_COMPILED_V1)
+    outcome, _ = cm.run_case(unit, method, cm.load_bases())
+    certificate = hand.certificate.as_document()
+    by_hand = {
+        "status": certificate["verification_status"],
+        "outcome": hand.result.outcome,
+        "attempts": len(hand.result.attempts),
+        "failing": sorted(c["id"] for c in certificate["checks"] if c["result"] == "fail"),
+    }
+    (row,) = [r for r in ADMITTED if (r["unit"], r["method"]) == (unit.id, method.id)]
+    print(f"\nby hand {by_hand}; generator {outcome}")
+    assert by_hand == outcome == row["case"]
+    assert by_hand["status"] == "VERIFIED"
+    pairs = (("turbine~W[work]", "unit~W[work]"), ("S2~h", "O1~h"), ("S2~P", "O1~P"))
+    hand_state, generated_state = hand.state(), generated.state()
+    for mine, theirs in pairs:
+        assert _bits(hand_state[mine]) == _bits(generated_state[theirs]), (mine, theirs)
+
+
+def _package(descriptor: dict[str, Any]) -> ExtensionPackage:
+    return ExtensionPackage(
+        distribution="bad-dist",
+        distribution_version="1.2.3",
+        entry_point="bad",
+        import_root=ROOT / "src",
+        document={
+            "package_format": "openflowsheet-extension-package-v1",
+            "namespace": "bad",
+            "descriptors": [descriptor],
+        },
+    )
+
+
+def _turbine(status: str, *, coverage: bool) -> dict[str, Any]:
+    document = copy.deepcopy(dict(TURBINE_DESCRIPTOR))
+    document.update(
+        id="bad.turbine", status=status, implementation={"modules": [], "factory": None}
+    )
+    if not coverage:
+        del document["payload"]["coverage"]
+    return document
+
+
+CASES: Final = [
+    ("implemented", False, True),
+    ("tested", False, True),
+    ("implemented", True, False),
+    ("declared", False, False),
+]
+
+
+def _registry(status: str, coverage: bool) -> Registry:
+    return Registry.build(
+        builtin_tables=discovery.builtin_tables(),
+        packages=[_package(_turbine(status, coverage=coverage))],
+    )
+
+
+@pytest.mark.parametrize(("status", "coverage", "refused"), CASES)
+def test_the_check_requires_coverage_at_implemented(
+    status: str, coverage: bool, refused: bool
+) -> None:
+    """D2's rule as the coverage check states it (`coverage_matrix.uncovered`, DECISION
+    F6-W5b6a-5); the built-in registry has no such unit."""
+    registry = _registry(status, coverage)
+    assert registry.resolve("unit_model", "bad.turbine").status == status
+    assert cm.uncovered(registry) == (["bad.turbine 1.0.0"] if refused else [])
+    assert cm.uncovered(cm._builtin_registry()) == []  # noqa: SLF001
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "ESCALATION F6-W5b6a-Q2: the registry's descriptor check is a compiler module "
+        "(compiler_sha256); D2's registry refusal waits for the design lane"
+    ),
+)
+def test_the_registry_refuses_an_implemented_v2_unit_without_coverage() -> None:
+    reasons = [record.reason for record in _registry("implemented", False).quarantined]
+    assert reasons == [
+        Coded(
+            "extension_invalid",
+            {"entry_point": "bad", "pointer": "/descriptors/0/payload/coverage"},
+        )
+    ]
