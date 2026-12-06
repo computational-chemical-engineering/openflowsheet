@@ -2061,3 +2061,121 @@ cold-start case, not (a) itself.
   (t07, t08_w2, m07a) 2545 passed 28 skipped. For the reviewer with F6-W5b4a-2 and F6-W5b4b-1. Alternative: keep the
   port's mass (today's code; (c) then misses bitwise by 1 ulp). Reversible by: reverting this commit.
 - E-F6-7 still not met: F6-W4b3c-Q1, F6-W4b3c-F1, F6-W5b5-F1 remain (design lane).
+
+## F6-W5b6a (E-F6-4's generated cases: bases file, `coverage` blocks, the case generator), 2026-12-06 (base 6dde4d56)
+
+- **DECISION F6-W5b6a-1 (bases entries).** `benchmarks/f6/coverage-bases.yaml` (`openflowsheet-coverage-bases-v1`):
+  one entry per admitted method, keyed by method id: the revision `convention`, the component records (SHA-256 of
+  the committed legacy record the method's lock admits, in file order: coolprop-heos `s07` R134a, iapws95 `s05`
+  H2O, pr-c1 `m01` H2 N2 NH3 Ar CH4, wilson-ig `s10` CH3OH C2H5OH H2O with set S10-wilson-ig-real-v1, cubic.pr
+  `x08` W H HO with set X08-pr-synthetic-v1), `total_flow` 1 mol/s split by z, and the states (T, P, z; z > 0).
+  Convention ELEMENTAL-ref-v1 (FB-04's) except wilson-ig, whose native WILSON-IG-ref-v1 is taken because under
+  ELEMENTAL its composition is refused `anchor_unavailable(CH3OH, ig, out_of_domain)`. `phase_set` is the method's
+  own TP flash (`coverage_matrix.measure`): a delegating method's frozen-protocol flash (`TWO_PHASE` recorded as
+  `[LIQUID, VAPOR]`), a native method's phase-service flash (its signature); `--check` re-measures every state.
+  Omitted: `two_phase` for coolprop-heos and iapws95 (one component, off saturation); `liquid` for pr-c1 (its flash
+  keeps the supercritical H2, N2, Ar, CH4 out of the liquid: TWO_PHASE at 240 K, 5e6 and 3e7 Pa with z_NH3 =
+  0.9996, β = 4.1e-4, 4.2e-4; finding F6-W5b6a-F2); `supercritical` for wilson-ig (domain 300 K to 400 K, below
+  every Tc; its flash `out_of_domain` at 600 and 700 K). Measured (T K, P Pa, phase set):
+
+  | method | liquid | vapour | two_phase | supercritical |
+  |---|---|---|---|---|
+  | composed.coolprop-heos-v1 | 280, 5e5: LIQUID | 300, 1e5: VAPOR | omitted | 400, 5e6: VAPOR |
+  | composed.iapws95-v1 | 350, 1e5: LIQUID | 450, 1e5: VAPOR | omitted | 700, 2.5e7: VAPOR |
+  | composed.pr-c1-v1 (z 0.2 each; 2-ph 0.3/0.1/0.5/0.05/0.05) | omitted | 300, 1e5: VAPOR | 260, 1e7: LIQUID+VAPOR | 450, 3e7: VAPOR |
+  | composed.wilson-ig-v2 (z 0.3/0.3/0.4) | 320, 1e5: LIQUID | 390, 1e5: VAPOR | 350, 1e5: LIQUID+VAPOR | omitted |
+  | cubic.pr-v1 (liq/2-ph z 0.001/0.5/0.499; else 0.3/0.3/0.4) | 350, 1e5: FLUID | 700, 1e5: FLUID | 370, 1e5: FLUID+FLUID.2 | 900, 3e7: FLUID |
+
+  cubic.pr-v1 has one phase model (FLUID), so its liquid and vapour states are told apart by (T, P, z) only.
+  Alternative: per-method convention ELEMENTAL throughout (wilson-ig then refused at composition). Reversible by:
+  editing the bases file.
+- **DECISION F6-W5b6a-2 (`coverage` blocks).** On the ten `std.*` manifests (descriptor payloads): `feed` the
+  state, `parameters` `{name: {value, unit}}` (numeric only; the generator takes the kind from the manifest's
+  parameter and builds the revision quantity), `specifications` full Specification v2 documents whose `{variable}`
+  targets name the case's unit instance `unit`. feed, sink, mixer: `vapour`, none; splitter: `vapour`,
+  split_fraction 0.25; heater: `vapour`, pressure_drop 0 Pa, `unit~Q[duty]` = 1000 W; valve: `vapour`, p_spec 5e4
+  Pa; flash: `liquid`, pressure_drop 0 Pa, `unit~Q[duty]` = 1e4 W (a liquid feed heated into two phases); pump:
+  `liquid`, p_spec 1e7 Pa, eta 0.75 (no `work_model`: default (ii)); compressor: `vapour`, 3e5 Pa, 0.75; turbine:
+  `vapour`, 5e4 Pa, 0.85. All vapour states are at 1e5 Pa, so one valve, turbine and compressor pressure serves
+  every method. std.feed's own (t_spec, p_spec) are the state's (its `parameters` empty). The pump and the flash
+  name `liquid`, which pr-c1 lacks: ESCALATION F6-W5b6a-Q1. Registry re-pinned (LINE07-W4b3c-repin pattern):
+  `registry_builtin.py --write`: `std.json`, `tables.sha256`, `builtin-sha256.txt` d5636f2a -> ad21fbfe. Reversible by:
+  the commit.
+- **DECISION F6-W5b6a-3 (the case).** `case_revision`: FB-04's revision header; definition `mat` (`mat-v1`, its
+  `h_mass`, one `mixed` substream); one `std.feed` `feed<i>` per inlet slot (a `many` port takes two) -> `unit` ->
+  one `std.sink` `sink<i>` per outlet slot; connections `F<i>`, `O<i>`; the amounts fixed on each feed connection
+  (on `O1` when the unit is the feed); `run_v2_compiled(..., F6-compiled-v1)` with the route's default check policy
+  (as `test_std_pump_water`, `test_fb04_verified`). Any exception is the case's outcome: typed -> `refused` with its
+  code, untyped -> `error`. Reversible by: the generator commit.
+- **DECISION F6-W5b6a-4 (table `-v2`).** Each row gains `case`: `null` for a refused triple, else `status`,
+  `outcome`, `attempts`, `failing` (or `refusal`, `error`, `reason`): members that do not move across platforms. The
+  floats (worst residual check against its tolerance, the energy check's value and tolerance; E-F6-19) go to the
+  log only, so the committed table stays bitwise reproducible on every CI leg. Alternative: floats in the table.
+- **DECISION F6-W5b6a-5 (D2's rule, where).** D2: `coverage` "required for `status` >= `implemented`" ("which the
+  registry checks"). Put in `registry._manifest_problem` (status is known there), the rule moved `compiler_sha256`
+  51efffd4 -> 4fd18913: `registry/__init__.py` and `units_v2/manifest.py`, the brief's two places, are both in
+  `COMPILER_MODULES` (`compile/structure_v2.py`), and C2 holds 51efffd4. So the rule is the coverage check's
+  (`coverage_matrix.uncovered`: every registered v2 `unit_model` at >= `implemented` without `coverage` is a
+  problem); the registry's refusal is a strict xfail (`test_coverage_cases.py`). ESCALATION F6-W5b6a-Q2.
+- **DECISION F6-W5b6a-6 (tests).** `test_coverage_cases.py`: `--check` on the built-in registry has no problem but
+  the misses, and those are exactly the committed table's non-VERIFIED admitted rows (no exception list; the check
+  itself stays failed); E-F6-4's case half a strict xfail; one case by hand (turbine on iapws95 from FB-04) equal to
+  the generator's outcome and bitwise in W, ĥ, P; D2's rule in the check (4 cases) and the registry's refusal
+  (strict xfail, Q2). WO2's
+  `test_the_committed_verdict_table_is_clean` now compares the verdict half (rows without `case`) and untyped
+  refusals; the case half is the new file's.
+- **ESCALATION F6-W5b6a-Q1 (design lane).** Default (ii) wants no unit naming a state an admitted method lacks;
+  pr-c1 has no `liquid` with z > 0 (F2), yet a pump or a flash on a vapour feed is not the unit's case. Chosen: pump
+  and flash name `liquid`; pr-c1 x {pump, flash} fail as `bases entry lacks state liquid` (both are blocked by F1
+  as well). Alternatives: (b) both on `vapour` (flash by cooling, pump on vapour); (c) a pr-c1 liquid with the
+  lights at z = 0 (F6-W5b2b-F4's degenerate support).
+- **ESCALATION F6-W5b6a-Q2 (design lane).** D2's registry refusal moves `compiler_sha256` wherever the brief
+  allows it (DECISION F6-W5b6a-5), which moves every v2 run's `model_version`. Options: (a) accept the move with the
+  registry rule (patch: in `_manifest_problem`, after `manifest_problem`, return `/payload/coverage` when
+  `STATUSES.index(status) >= STATUSES.index("implemented")` and `coverage` is absent; import `STATUSES`); (b) keep it
+  the coverage check's (today). Chosen (b) until ruled.
+- **Finding F6-W5b6a-F1 (route, F5-WO2).** A delegating method's phase service admits one component with z > 0
+  (DECISION F5-W2a2-2), so with D16's z > 0 every pr-c1 and wilson-ig case is refused
+  `construct_unavailable(flash:multicomponent, F5-WO2)` at its first point: 17 triples. E-F6-4 cannot be met for
+  them before F5-WO2 or a native face of those methods.
+- **Finding F6-W5b6a-F2 (method).** pr-c1's flash realises no liquid with z > 0 (DECISION F6-W5b6a-1).
+- **Finding F6-W5b6a-F3 (verifier).** `std.flash` on coolprop-heos (R134a, 280 K, 5e5 Pa, Q 1e4 W): CONVERGED,
+  β = 0.461, certificate FAILED by `stream_point.O1` (`stream_point_refused(O1)`): the verifier's point on the
+  saturated-vapour outlet is refused (the delegating PH flash inside its pure-fluid guard band, presumably); iapws95's
+  same case is VERIFIED.
+- **The measured matrix (task 5; `coverage-matrix.json` -v2, `mat-v1`).** V = `VERIFIED` (1 attempt, CONVERGED).
+  MC = `construct_unavailable(flash:multicomponent, F5-WO2)`; on pr-c1 and wilson-ig at the first point (F1), on
+  cubic.pr-v1 from the route's `_topology` at C = 3 (DECISION F6-W5b1c-5, F8-SL18e-7). CYC =
+  `construct_unavailable(initializer:cycle, F6-WO5)`, the route's start seeds no heater or mixer outlet (F6-W5b1-F5).
+  POL = `PolicyScalesError` "no residual tolerance for kind 'specific_enthalpy'" (an untyped error, F6-W4b1-F2). WM
+  = `KeyError: 'work_model'` (F6-W5b3-F1). NL = `bases entry lacks state liquid` (F2, Q1).
+
+  | unit | coolprop-heos | iapws95 | pr-c1 | wilson-ig | cubic.pr |
+  |---|---|---|---|---|---|
+  | std.feed | V | V | MC | MC | V |
+  | std.sink | V | V | MC | MC | V |
+  | std.mixer | CYC | CYC | MC | MC | MC |
+  | std.splitter | POL | POL | MC | MC | MC |
+  | std.heater | CYC | CYC | MC | MC | MC |
+  | std.valve | POL | POL | MC | MC | MC |
+  | std.flash | FAILED `stream_point.O1` (F3) | V | NL | MC | `KeyError: 'FLUID.2.n'` (F6-W5b4b-F1) |
+  | std.pump | WM | WM | NL | WM | WM |
+  | std.compressor | V | V | MC | MC | MC |
+  | std.turbine | V | V | MC | MC | MC |
+
+  11 of 50 `VERIFIED`; 39 misses: F1 17 (pr-c1 8, wilson-ig 9), C = 3 route refusal 6, F6-W5b3-F1 4, F6-W5b1-F5 4,
+  F6-W4b1-F2 4, F2 2, F6-W5b4b-F1 1, F3 1. No untyped refusal among the 70 refused triples; the 20 bases states
+  re-measure as recorded. **E-F6-4's case half: not met** (11/50). Largest residual check over the 11 VERIFIED
+  cases: `residual.unit.mch_work` on compressor/iapws95, 1.46e-11 against 1e-6 (the log has each case's, for
+  E-F6-19).
+- **C2/C4.** `compiler_sha256` 51efffd4 unmoved; no served digest moved (`test_t08_w2_surface_digest` 20 passed);
+  `git diff 6dde4d56 -- src/openflowsheet/{application,verify,phase,material,methods,models}/` 0 lines;
+  `units_v2/` untouched; `std/` diffs are the `coverage` blocks only. Registry re-pinned d5636f2a -> ad21fbfe.
+- **C5 battery** (`~/.cache/line07/x08-w5b6a.sh`, e7eae412, pytest 62.9 min; ruff and format clean before it):
+  `GATE f6-w5b6a registry=0 records=0 matrix=1 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; `matrix=1` is
+  exactly the 39 misses above (its one problem). 4828 passed, 28 skipped, 1 deselected, 17 xfailed (w5b5 battery:
+  4821 passed, 16 xfailed; +7 passed = the 6 new tests and Q2's lifted bitwise test; xfails +2 new strict
+  (`test_e_f6_4_every_admitted_case_is_verified`, the registry refusal, Q2) -1 lifted by LINE07-W5b5-Q2);
+  `SUMMARY slice_e2e PASS 8/8`; F0 PASS (M1 to M9); MSG check PASS.
+- **Next (not this order's).** F6-W5b6b (mutation controls, CI wiring, E-F6-9, E-F6-13, D16's T-form reading).
+  Design lane: ESCALATIONS F6-W5b6a-Q1, Q2; findings F1 to F3.
