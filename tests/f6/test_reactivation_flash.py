@@ -206,3 +206,50 @@ def test_q1_a9_c_restart_vapour_h_is_the_opening_flash_bitwise(
     print(f"\n(c) seed {seed!r}; opening flash {flash!r} ({signature}); |d| {abs(seed - flash)!r}")
     assert signature == ("VAPOR", "LIQUID")
     assert _bits(seed) == _bits(flash)
+
+
+def _label_kept(root: tuple[Any, np.ndarray]) -> tuple[Any, Any, list[np.ndarray]]:
+    """The mutation: `V~h` keeps its label at every restart (no re-seed in the contract)."""
+    problem, x0 = _warm(root)
+    openings: list[np.ndarray] = []
+
+    def kept(x: np.ndarray, present: frozenset[str]) -> np.ndarray:
+        if "flash:flash_outlet_vapor" not in present:
+            openings.append(x.copy())
+        return x
+
+    problem.reopen = kept
+    return problem, solve_from(problem, x0), openings
+
+
+def test_q1_a9_c_mutation_keeping_the_label_fails_the_bitwise_seed(
+    root: tuple[Any, np.ndarray], counted: list[str]
+) -> None:
+    """Mutation control (c): with the label kept, the released restart opens with `ĥ_V` the
+    label (ĥ_1 bitwise), not the opening flash's: (c)'s bitwise assertion bites."""
+    problem, result, openings = _label_kept(root)
+    attempts = [(a.decision, a.cause, a.core_outcome) for a in result.attempts]
+    h_1 = problem.at(ids(problem.topology.layouts["I"])["h"], openings[0]) if openings else None
+    count = LABEL_INPUTS.count
+    print(
+        f"\n(c) mutation: {result.outcome} {result.message!r}; attempts {attempts}; count "
+        f"{count} {counted}; released openings {len(openings)}; ĥ_1 {h_1!r}"
+    )
+    assert openings
+    held = problem.at(H_V, openings[0])
+    flash, _ = _opening_flash_vapour_h(openings[0])
+    print(f"(c) mutation opening: ĥ_V {held!r}; opening flash {flash!r}")
+    assert _bits(held) == _bits(h_1) and _bits(held) != _bits(flash)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="F6-W5b5-F1: no state point reads V~h (the vapour goes to a sink), so the label kept "
+    "at the restart is counted 0 and the run converges; Q1.A9's control (count >= 1, refused) "
+    "needs a reader of the vapour h downstream (design lane)",
+)
+def test_q1_a9_c_mutation_keeping_the_label_counts_or_is_refused(
+    root: tuple[Any, np.ndarray], counted: list[str]
+) -> None:
+    _, result, _ = _label_kept(root)
+    assert LABEL_INPUTS.count >= 1 or result.outcome != "CONVERGED"
