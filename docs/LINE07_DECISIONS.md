@@ -1968,3 +1968,15 @@ Default: wait, no push. Merge card after CI green.
   its F6-W4b2b-F1 item (check (1) on routed rows) is CERT-2's R6 and closes in W5b-4b. Alternative: one WO (W2 agents
   ran 146-296k against 150k caps; rejected). Reversible by: merging the two briefs.
 - 2026-12-06 **F6-W5b4a launched** (opus-engineer, base 2588d76a).
+- 2026-12-06 **F6-W5b4a judged** (opus-engineer, ~211k subagent tokens, stopped at the 150k context cap; wp/X08
+  2588d76a..4bbfca63). C1 solve PASS through `run_v2_compiled` (B25/B50/B75 CONVERGED: T 360 within 3e-9, port
+  amounts β, 1 − β within 1e-10, ĥ_D within 1e-9 rel, `vapor` <- VAPOR, `liquid` <- LIQUID); certificate FAILED on
+  `fls_h_*`, `route_*_1` (CERT-2) and `unsupported` phase checks at a one-component support (F6-W5b2b-F4): strict
+  xfail. C1 T-spec refusal and mutation, C2-C5, C8 **MISS (cap)**; C7 partial: protected diff empty; `compiler_sha256`
+  23da8a52 -> 66c96a43 (units_v2 compile.py, forms.py, DECISION F6-W5b4a-3), `registry_sha256` 4d7409f7 -> d5636f2a.
+  Orchestrator spot-check at 4bbfca63: F0 PASS 9/9; FB-04, F8 route, routed-compiled, route-c3, surface digest tests
+  62 passed; `test_std_flash.py` 3 passed 1 xfailed. **For the F6 reviewer:** F6-W5b4a-1 (one inlet; sheet §4.7's
+  many inlets and FLS-Pin need n_D as rows: narrowing, F6-WO5); F6-W5b4a-2 (FLS-h's phase sum applied per opening in
+  `V2Problem`, the energy analogue of F6-W4b2b-3; CERT-2 must certify it the same way: named in W5b-4b's brief);
+  F6-W5b4a-3 (zero-flow label target at a multi-outlet unit, units_v2). Accepted for now (each reversible by its
+  commit). Next: **F6-W5b4a2** (the handoff's (a)-(e); brief `docs/briefs/LINE07-F6-W5b4a2.md`), base 4bbfca63.
