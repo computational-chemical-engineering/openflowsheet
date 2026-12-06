@@ -2289,3 +2289,17 @@ cold-start case, not (a) itself.
   built-in run's first refused row (`std.compressor/coolprop-heos-v1/mat-v1`) with its `refusal` dropped
   (`verdict_rows` wrapped): `untyped refusal std.compressor/coolprop-heos-v1/mat-v1: None`. (a) and (b) also name
   `coverage-matrix.json differs from the regenerated table`. 3 passed, 82.8 s with the memo cold.
+- **DECISION F6-W5b6c-6 (D16's T-form reading; log only, nothing built).** D16 and the sheet no longer ask for
+  T-form variants. Quoted: ADR 0065 Amendment 6's review note (lines 640-642): "in D16, the sentence \"F6-WO5 builds
+  the T-form variants first; the `h_mass` forms wait for the sheet\" is dropped with B-4, since the sheet is
+  approved." D16 as it stands (394-397) names the T-form rows only as the **equations source** ("Design-approved
+  now: the T-form rows of the legacy units they replace (SYN-001 units design §4, ADR 0051's thermal rows, ADR 0012
+  D12's forms) and Q1.R1–R6 for the `h_mass` coordinate"). The two remaining mentions are conditional on a variant
+  existing, not an order to build one: D16 "`std.pump`'s `incompressible` is V̇ΔP/η in both coordinates" and sheet
+  §4.8 (line 200) "F6-WO5's T-form variant uses the same V̇ΔP row" (they fix the work row such a variant would
+  use). The T-form path is the legacy units' (D17's freeze; `nTP-v1`), the registered `std.*` units name
+  `conn:mat-v1` only, and ADR 0062 D11 forbids `nTP-v1` in an `h_mass` revision (LINE07 SL-18-R erratum); no line
+  item plans a `std.*` T-form variant. Alternative: read sheet §4.8's sentence as an order and build an `nTP-v1`
+  pump variant (needs a design ruling: a second registered manifest or a variant per definition). For the design
+  lane: sheet §4.8's "F6-WO5's T-form variant" has no builder left; an erratum ("a T-form variant, if one is
+  built, uses ...") would close it. Reversible by: a ruling that orders the variants (then a work order).
