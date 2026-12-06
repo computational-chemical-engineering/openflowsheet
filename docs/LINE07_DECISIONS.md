@@ -2071,3 +2071,19 @@ Default: wait, no push. Merge card after CI green.
   E-F6-4's path: schedule it before the X08 close-out. Design batch adds F6-W4b1-F2 (POL, 4 triples; an untyped error
   today), F6-W5b6a-Q1/F2, F3 (coolprop flash vapour outlet point). Alternative: CI wiring now (rejected: CI red on 39
   known misses blocks every wp/X08 push). W5b-6b launched, base a69c7e99.
+- 2026-12-06 **F6-W5b6b judged** (opus-engineer, ~214k subagent tokens, ~135k context; wp/X08 9c9ab389..77c724e8).
+  C1 PASS (4 CYC triples VERIFIED, 1 attempt; `_unit_code_start` seeds any D8 `unit_code` outlet from the unit's own
+  `reseed`). C2 NOT MET, proper stop: ESCALATION F6-W5b6b-Q1 (the v2 revision schema types every instance parameter as
+  a quantity; `work_model` refused `schema_invalid` before `_si`) -> design batch. C3 PASS (E-F6-13: three typed
+  refusals, `mode_unsupported` catalogued, catalogue 8fa312da -> ef86c8fc). C4 PASS (D2 rule in
+  `registry._manifest_problem`; `compiler_sha256` 51efffd4 -> ff426b42 (LINE07-W5b6a-Q2), no fixture pins it; 11 prior
+  VERIFIED cases bitwise; read-only diff 0; F0 PASS). C5 GATE `matrix=1` (35 traced misses) rest 0; 4837 passed 16
+  xfailed; slice 8/8. Spot-check: `coverage_matrix --check` 15/50 reproduced; tree clean.
+  `tests/test_t05b_literal.py::test_b06_no_registered_policy_names_v2` fails on wp/X08, passes on main: F5 tests since
+  F5-W2a4 name the v2 literal outside `F5_EXEMPT_TESTS`; outside the battery's list (gap) -> W5b-6c task 5.
+- 2026-12-06 **DECISION LINE07-X08-design-batch** (orchestrator): the parked F6/F5 build questions now block E-F6-7,
+  12 E-F6-4 triples and X08-WO2; one `architect` round now (brief `docs/briefs/LINE07-X08-design-batch.md`, 12 items in
+  three tiers; ruling note on main), in parallel with **F6-W5b6c** (brief `docs/briefs/LINE07-F6-W5b6c.md`:
+  zero-flow `--check` from `coverage.specifications`, CI tests, E-F6-4 mutation controls, D16 T-form reading,
+  test_b06). Two agents. Alternative: wait for the package's reviewer pass (rejected: the items block exits and the
+  decanter now). Reversible by: not adopting a ruling.
