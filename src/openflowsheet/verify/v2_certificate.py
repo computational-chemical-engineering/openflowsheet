@@ -653,10 +653,16 @@ class _Verifier:
     # -- (7): the units' one-sided checks --
 
     def unit_checks(self) -> list[CheckResult]:
+        # Sheet §4.8 per machine: the sign s of the pressure rise and work (P_spec - P_I and W
+        # have sign s, else the excess fails) and the inlet phase that is inadmissible; the
+        # pump and compressor F6-W5b3's (DECISION F6-W5b3-5)
+        machines = {_TURBINE: (-1.0, "LIQUID"), "std.compressor": (1.0, "LIQUID")}
+        machines["std.pump"] = (1.0, "VAPOR")
         found: list[CheckResult] = []
         for unit in self.e.units:
-            if unit.model_id != _TURBINE:
+            if unit.model_id not in machines:
                 continue
+            sign, inadmissible = machines[unit.model_id]
             name = unit.instance
             inlet = self.streams[unit.inlets[0]]
             p_spec = (unit.parameters or {})["p_spec"]
@@ -665,7 +671,7 @@ class _Verifier:
                     id=f"bounds_and_domain.{name}.p_out",
                     category="bounds_and_domain",
                     subject=name,
-                    value=max(0.0, p_spec - self.at[inlet.pressure]),
+                    value=max(0.0, -sign * (p_spec - self.at[inlet.pressure])),
                     tolerance=0.0,
                 )
             )
@@ -674,7 +680,7 @@ class _Verifier:
                     id=f"bounds_and_domain.{name}.work",
                     category="bounds_and_domain",
                     subject=name,
-                    value=max(0.0, *(self.at[w] for w in unit.works)),
+                    value=max(0.0, *(-sign * self.at[w] for w in unit.works)),
                     tolerance=0.0,
                 )
             )
@@ -702,14 +708,14 @@ class _Verifier:
                     )
                 )
                 continue
-            liquid = "LIQUID" in labels
+            held = inadmissible in labels
             found.append(
                 CheckResult(
                     id=check_id,
                     category="phase_admissibility",
                     subject=name,
-                    result="fail" if liquid else "pass",
-                    reason="inadmissible_phase(inlet, LIQUID)" if liquid else "",
+                    result="fail" if held else "pass",
+                    reason=f"inadmissible_phase(inlet, {inadmissible})" if held else "",
                 )
             )
         return found

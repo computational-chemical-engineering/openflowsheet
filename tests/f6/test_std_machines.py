@@ -369,3 +369,107 @@ def test_f6s_a9_trb1_wrong_side_mutation() -> None:
     print(f"\nTRB-1 wrong side: W {found['W']!r} (|d| {miss:.1f} W, bound {w_bound:.2e})")
     assert abs(found["W"] - (-11132.7)) <= 0.1
     assert miss > w_bound
+
+
+# -- F6S.A11: a dormant inlet --------------------------------------------------------------------
+
+DORMANT: Final = [
+    ("pump isentropic", lambda p, e: SheetPump(p, e, "isentropic"), PMP_1),
+    ("pump incompressible", lambda p, e: SheetPump(p, e, "incompressible"), PMP_1),
+    ("compressor", SheetCompressor, CMP_1),
+    ("turbine", SheetTurbine, TRB_1),
+]
+
+
+def _counting(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Every evaluation of a machine point (solver's and verifier's) past the dormant path of
+    `MaterialModel.evaluate` (sheet C4: a dormant point is not evaluated)."""
+    calls: list[str] = []
+    for name in ("_evaluate", "_evaluate_open"):
+        original = getattr(MaterialModel, name)
+
+        def counted(self: Any, point: Any, *args: Any, _original: Any = original) -> Any:
+            if point.point_id.removeprefix("verify:").startswith(f"{UNIT}#"):
+                calls.append(point.point_id)
+            return _original(self, point, *args)
+
+        monkeypatch.setattr(MaterialModel, name, counted)
+    return calls
+
+
+@pytest.mark.parametrize(("name", "make", "case"), DORMANT, ids=[d[0] for d in DORMANT])
+def test_f6s_a11_dormant_inlet(
+    monkeypatch: pytest.MonkeyPatch, name: str, make: Any, case: Case
+) -> None:
+    """(B) W bitwise +0.0, ĥ_O bitwise ĥ_I, no machine point evaluated (solve and certificate);
+    the grade VERIFIED on the label row (ruling LINE07-F6-cert, CERT-1)."""
+    calls = _counting(monkeypatch)
+    sheet, problem, result = run_machine(make, case, ZERO)
+    assert result.outcome == "CONVERGED", result.message
+    found = certified(sheet, problem, result)
+    h = problem.at(ids(problem.topology.layouts["O"])["h"], result.x)
+    w = problem.at(WORK, result.x)
+    status = found.certificate.verification_status
+    print(
+        f"\n{name} dormant: W {w!r}, ĥ_O {h!r} (ĥ_I {_h_in(case)!r}); labelled "
+        f"{sorted(problem.labelled)}; evaluations {len(calls)}; {status}"
+    )
+    assert _bits(w) == _bits(0.0)
+    assert _bits(h) == _bits(_h_in(case))
+    assert calls == []
+    assert status == "VERIFIED", [c.id for c in found.certificate.checks if c.result != "pass"]
+
+
+def test_f6s_a11_the_counter_counts_a_flowing_inlet(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Control: at TRB-1 flowing the same counter sees the machine's points evaluated."""
+    calls = _counting(monkeypatch)
+    sheet, problem, result = run_machine(SheetTurbine, TRB_1)
+    certified(sheet, problem, result)
+    print(f"\nTRB-1 flowing: evaluations {len(calls)}, points {sorted(set(calls))}")
+    assert {"machine#in", "machine#isen", "verify:machine#in", "verify:machine#isen"} <= set(calls)
+
+
+# -- the verifier's one-sided checks (check (7), sheet §4.8) ------------------------------------
+
+ONE_SIDED: Final = [
+    # a pump fed the compressor's vapour inlet
+    ("pump vapour inlet", lambda p, e: SheetPump(p, e, "isentropic"), CMP_1,
+     "phase_admissibility.machine.inlet", "inadmissible_phase(inlet, VAPOR)"),
+    # a compressor fed the pump's liquid inlet
+    ("compressor liquid inlet", SheetCompressor, PMP_1,
+     "phase_admissibility.machine.inlet", "inadmissible_phase(inlet, LIQUID)"),
+    # a pump from 1.8e5 to 1e5 Pa (P_spec < P_I)
+    ("pump P_spec < P_I", lambda p, e: SheetPump(p, e, "incompressible"),
+     ((1.2, 0.9, 0.3), 300.0, 1.8e5, 1.0e5, 0.75), "bounds_and_domain.machine.p_out", ""),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("name", "make", "case", "check_id", "reason"), ONE_SIDED, ids=[c[0] for c in ONE_SIDED]
+)
+def test_one_sided_checks_fail(
+    name: str, make: Any, case: Case, check_id: str, reason: str
+) -> None:
+    """The solved case's certificate FAILED on the named check (and its reason)."""
+    found = _solved(make, case)
+    (check,) = [c for c in found["certified"].certificate.checks if c.id == check_id]
+    print(
+        f"\n{name}: {found['status']}; {check_id} {check.result} {check.value} {check.reason!r}; "
+        f"failing {found['failing']}; W {found['W']!r} {found['signature']}"
+    )
+    assert check.result == "fail"
+    assert check.reason == reason
+    assert found["status"] == "FAILED"
+
+
+@pytest.mark.parametrize(("name", "make", "case"), DORMANT[1:], ids=[d[0] for d in DORMANT[1:]])
+def test_one_sided_checks_pass(name: str, make: Any, case: Case) -> None:
+    """At the registered cases every check (7) of the machine passes."""
+    found = _solved(make, case)
+    seven = {
+        c.id: c.result
+        for c in found["certified"].certificate.checks
+        if c.id.startswith(("bounds_and_domain.machine.", "phase_admissibility.machine.inlet"))
+    }
+    print(f"\n{name} check (7): {seven}")
+    assert len(seven) == 4 and set(seven.values()) == {"pass"}
