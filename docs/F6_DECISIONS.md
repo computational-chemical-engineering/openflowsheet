@@ -2271,3 +2271,13 @@ cold-start case, not (a) itself.
   `fls_h_<port>`). It imports the probe helpers from `tests/f6` (`probe_forms`, `probe_units`) as the hand-built
   tests do. The hand-built tests stay unchanged. `judge` now reports a form the case triggers that the unit does not
   contribute (`form <id> declared, not compiled`) instead of raising `KeyError` (the hand-built cases never reach it).
+- **DECISION F6-W5b6c-5 (the matrix in CI).** `tests/f6/test_coverage_ci.py` runs `coverage_matrix --check`
+  (`run("check", ...)`) on the built-in registry and asserts it clean, a strict xfail naming F5-WO2, F6-W4b1-F2,
+  F6-W5b6a-Q1/F2/F3, F6-W5b4b-F1, F6-W5b6b-Q1, so it XPASSes (fails) when the matrix is clean. Its matrix runs share
+  a memo of `run_case` keyed on (unit id, version, method id, version, the method's bases entry): an outcome is
+  replayed only for identical inputs (the check's byte-identical regeneration of the committed table shows
+  `run_case` deterministic); a mutated entry misses the memo and runs. The first matrix run in a session costs about
+  60 s, each later one seconds. The zero-flow test runs `zero_flow_coverage --check` (about 41 s) and must pass; a
+  second test is the generator's own mutation (the mixer without its form: `form mixer_dormant declared, not
+  compiled` and `zero_flow_form_missing(unit, mix_energy)`). Alternative: no memo (about 4 min more per pytest run).
+  Reversible by: the `memo` fixture.
