@@ -423,27 +423,49 @@ def _mixer_std(make: type[Mixer] = Mixer) -> generator.Case:
     return generator.Case("mixer (std.mixer)", ("I1", "I2", "outlet"), ("none",), build)
 
 
-#: The heater's specification sets in duty mode: Q_spec (W). The T and quality modes (C5's swap
-#: of the X-form row) are F6-W5b2b's.
-HEATER_SETS: Final = {"duty 0": 0.0, "duty 1000": 1000.0}
+#: The heater's specification sets: duty mode Q_spec (W), and T mode T_spec (K; F6-W5b2b) on
+#: the probe's water at P_COPY = 2e5 Pa (liquid at 300 K, vapour at 450 K; T_sat ~ 393 K): the
+#: `{derived: T, stream: S2}` X-form row, swapped at a dormant inlet instead of `htr_energy`
+#: (sheet C5). The quality mode has no βP point (finding F6-W5b2b-F1): no set.
+HEATER_SETS: Final = {"duty 0": 0.0, "duty 1000": 1000.0, "T 300": 300.0, "T 450": 450.0}
+#: The T mode's specification (what `units_v2.binding` lowers `{derived: T, stream: S2}` to).
+HTR_T: Final = "htr_out"
 
 
-def _heater_std() -> generator.Case:
+def _heater_std(swap_unit_row: bool = False) -> generator.Case:
+    """`swap_unit_row`: the mutation of C5, the dormant inlet's label swapped for `htr_energy`
+    while the T mode's X-form row stays."""
+
     def build(dormant: frozenset[str], spec_set: str) -> generator.Built:
         s1, s2 = connection("S1"), connection("S2")
         i, o = ids(s1), ids(s2)
         duty = owned("heater", "Q", "duty")
-        q = HEATER_SETS[spec_set]
+        value = HEATER_SETS[spec_set]
+        t_mode = spec_set.startswith("T ")
         n_in = 0.0 if "inlet" in dormant else 1.0
         n_out = 0.0 if "outlet" in dormant else 1.0
+        x_input = f"{HTR_T}~x[T]"
         state = {
             i["n"]: n_in, i["h"]: H_COPY, i["P"]: P_COPY,
-            o["n"]: n_out, o["h"]: H_COPY, o["P"]: P_COPY, duty: q,
+            o["n"]: n_out, o["h"]: H_COPY, o["P"]: P_COPY, duty: 0.0 if t_mode else value,
+            x_input: value,
         }  # fmt: skip
-        specs = [*_inlet_pins(i, n_in), pin(duty, "heat_rate", q)]
+        if t_mode:
+            kelvin = (0, 0, 0, 1, 0, 0, 0)
+            mode = SpecificationRow(HTR_T, x_input, "temperature", value, kelvin, ("T", "S2"))
+        else:
+            mode = pin(duty, "heat_rate", value)
+        specs = [*_inlet_pins(i, n_in), mode]
         model = material()
         units = [unit(Heater(0.0), "heater", {"inlet": [s1], "outlet": [s2]}, ["S1"], ["S2"])]
         compiled = _compiled(units, [s1, s2], specs, state, model, ())
+        if t_mode:
+            _open(model, f"{HTR_T}#xp", (n_out, value, P_COPY))
+        if t_mode and swap_unit_row:
+            key = ("heater", "heater_dormant")
+            (label,) = compiled.labels[key]
+            moved = dataclasses.replace(label, swapped="heater.htr_energy", tested=True)
+            compiled = dataclasses.replace(compiled, labels={**compiled.labels, key: (moved,)})
         columns = (o["n"], o["h"], o["P"], duty)
         return generator.Built(
             compiled, state, "heater", columns, {"heater_dormant": "inlet"}, model
@@ -452,17 +474,43 @@ def _heater_std() -> generator.Case:
     return generator.Case("heater (std.heater)", ("inlet", "outlet"), tuple(HEATER_SETS), build)
 
 
+def test_c4_the_heater_t_mode_swaps_the_x_form_row() -> None:
+    """Sheet §4.10's heater row in full: `inlet -> htr_energy`, or the X-form spec (C5): in T
+    mode the dormant inlet's label swaps `htr_out#xform` (`not_applicable`), `htr_energy` stays."""
+    swapped = {}
+    for spec_set in HEATER_SETS:
+        built = _heater_std().build(frozenset({"inlet", "outlet"}), spec_set)
+        (label,) = built.compiled.labels[("heater", "heater_dormant")]
+        swapped[spec_set] = (label.swapped, label.report)
+    print(f"\n§4.10 heater, swapped at a dormant inlet per set: {swapped}")
+    unit_row = ("heater.htr_energy", ("tested", "zero_flow_conflict"))
+    xform = (f"{HTR_T}#xform", ("not_applicable", "zero_flow"))
+    assert swapped == {"duty 0": unit_row, "duty 1000": unit_row, "T 300": xform, "T 450": xform}
+
+
+def test_c4_the_x_form_row_left_at_dormancy_is_named() -> None:
+    """Mutation: the T mode's X-form row not swapped at a dormant inlet (`htr_energy` swapped
+    instead): Q's column loses rank and the generator names the X-form row."""
+    report = generator.run([_heater_std(swap_unit_row=True)])
+    print(f"E-F6-9 mutation (X-form row not swapped): {report.failures}")
+    assert report.failures == [
+        f"heater (std.heater) ['inlet', 'outlet'] T {t}: "
+        f"zero_flow_form_missing(heater, {HTR_T}#xform)"
+        for t in (300, 450)
+    ]
+
+
 def test_c4_e_f6_9_on_std_mixer_and_heater() -> None:
     """Every pattern x set judged: no failure; the counts per unit; §4.10's rows of the seven
-    units matched (the heater's in duty mode; its C5 swap of an X-form row is F6-W5b2b's)."""
+    units matched (the heater's C5 swap of the X-form row: `test_c4_the_heater_t_mode_...`)."""
     counts = {}
     for case in (_mixer_std(), _heater_std()):
         report = generator.run([case])
         counts[case.name] = (report.judged, report.infeasible)
         print(f"E-F6-9 {case.name}: judged {report.judged}, infeasible {report.infeasible}")
         assert report.failures == []
-    # mixer 8 x 1: reachable are none, I1, I2 and all three dormant; heater 4 x 2: none and both
-    assert counts == {"mixer (std.mixer)": (4, 4), "heater (std.heater)": (4, 4)}
+    # mixer 8 x 1: reachable are none, I1, I2 and all three dormant; heater 4 x 4: none and both
+    assert counts == {"mixer (std.mixer)": (4, 4), "heater (std.heater)": (8, 8)}
     manifests = {
         "std.feed": feed_module.MANIFEST,
         "std.sink": sink_module.MANIFEST,

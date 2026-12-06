@@ -24,8 +24,11 @@ A failure of 2 names `zero_flow_form_missing(<unit>, <row>)`: the unit rows that
 a block column whose numerical entries are all `+0.0` (the column that lost rank), else those
 reading the column of the smallest singular vector's largest component. The Jacobian is the
 backend's on the declared rows with the label rows written here from `LabelRow` (independent of
-`V2Problem`'s swap). CI wiring (a `--check` beside `coverage_matrix.py`) is W5b's, with sheet
-§4.10's table; here `tests/f6/test_zero_flow_coverage.py` runs it on the probe units.
+`V2Problem`'s swap). Where no block row reads the column that lost rank (its row left for a
+label), the rows reading a block column with a numerical `+0.0` are named instead: a sheet C3
+X-form row `<S>#xform` left in place at dormancy is named so (F6-W5b2b). CI wiring (a
+`--check` beside `coverage_matrix.py`) is W5b's, with sheet §4.10's table; here
+`tests/f6/test_zero_flow_coverage.py` runs it on the probe units.
 """
 
 from __future__ import annotations
@@ -202,11 +205,14 @@ def _jacobian(built: Built) -> tuple[dict[str, dict[str, float]], dict[str, floa
 
 
 def _block_rows(built: Built, rows: Mapping[str, Mapping[str, float]]) -> list[str]:
+    """The unit's rows and the specification rows (`<S>#spec`, sheet C3's `<S>#xform`) reading a
+    block column."""
     columns = set(built.columns)
     return [
         r
         for r in built.compiled.row_ids
-        if r.startswith(f"{built.instance}.") or (r.endswith("#spec") and set(rows[r]) & columns)
+        if r.startswith(f"{built.instance}.")
+        or (r.endswith(("#spec", "#xform")) and set(rows[r]) & columns)
     ]
 
 
@@ -216,11 +222,12 @@ def _missing(built: Built, block: np.ndarray, rows: Sequence[str], entries: Mapp
         _, _, vh = np.linalg.svd(block)
         dead = [built.columns[int(np.argmax(np.abs(vh[-1])))]]
     prefix = f"{built.instance}."
-    return [
-        f"zero_flow_form_missing({built.instance}, {r[len(prefix) :]})"
-        for r in rows
-        if r.startswith(prefix) and any(c in entries[r] for c in dead)
-    ]
+    named = [r for r in rows if r.startswith(prefix) and any(c in entries[r] for c in dead)]
+    if not named:
+        # no row reads the dead column (the row that did left for a label): name the rows that
+        # read a block column with a numerical +0.0, the coefficient dormancy zeroed (F6-W5b2b)
+        named = [r for r in rows if any(entries[r].get(c) == 0.0 for c in built.columns)]
+    return [f"zero_flow_form_missing({built.instance}, {r.removeprefix(prefix)})" for r in named]
 
 
 def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) -> None:
