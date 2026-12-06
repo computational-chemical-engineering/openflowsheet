@@ -1953,3 +1953,18 @@ Default: wait, no push. Merge card after CI green.
   reviewer: `tests/test_f8_fr1.py` edited outside the brief (F-8 code probe now reads `Machine.contribute`, DECISION
   F6-W5b3-1); F6-W5b3-4 changes the turbine's reseed at a dormant inlet (was ZeroDivisionError); `v2_certificate.py`
   module docstring still names only the turbine under check (7) (close-out).
+- 2026-12-06 **DECISION LINE07-W5b4-F1** (orchestrator). Design question F6-W5b2b-F1 (βP state point) does not gate
+  W5b-4: sheet §4.7 gives `std.flash` duty and T specifications only; quality (βP) is the heater's alone (§4.5). No
+  architect call now. The heater's quality mode stays refused typed (strict xfail); F1 joins the F6 design-lane batch
+  at the package's reviewer round. Alternative: an architect ruling before W5b-4 (rejected: nothing in W5b-4 reads
+  it). Reversible by: briefing a βP ruling whenever the user or the reviewer asks.
+- 2026-12-06 **DECISION LINE07-W5b4-split** (orchestrator). W5b-4 splits in two Opus WOs on wp/X08 from 2588d76a:
+  **W5b-4a** `std.flash` (sheet §4.7), routed outlets at C > 1 through `run_v2_compiled`, F6S.A6 (B25/B50/B75, T-spec
+  refusal, slot-ordinal mutation), FLS-1 both specs, subcooled and dormant drums, E-F6-9 flash row; no `verify/` edit,
+  routed-row certificate gaps strict xfail naming CERT-2 (brief `docs/briefs/LINE07-F6-W5b4a.md`). **W5b-4b** CERT-2
+  (ruling LINE07-F6-cert §6, CR-1..CR-8) removing those xfails, then E-F6-10 (e) (`cubic.pr-v1` water/n-hexane). The
+  ruling's "CERT-2 first in W5b-4" read as: CR-1..CR-6 are stated through `std.flash`, which does not exist at
+  2588d76a, so the unit comes first and CERT-2 is the first certificate work on it. W5b-5 keeps Q1.A9 (c) and E-F6-7;
+  its F6-W4b2b-F1 item (check (1) on routed rows) is CERT-2's R6 and closes in W5b-4b. Alternative: one WO (W2 agents
+  ran 146-296k against 150k caps; rejected). Reversible by: merging the two briefs.
+- 2026-12-06 **F6-W5b4a launched** (opus-engineer, base 2588d76a).
