@@ -1561,3 +1561,66 @@ F2), dc81fa55 (task 3, F5).
   ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`: 4696 passed, 28 skipped, 1 deselected, 10 xfailed (W5b1b's 11
   less F6-W5b1-F1's and F6-W5b1-F2's, plus F6-W5b1c-F1's); slice_e2e PASS 8/8; F0 PASS (M1 to M9); C4 diff 0 lines;
   `compiler_sha256` 465ac10b… unmoved; no served digest moved (surface suites pass unchanged); MSG check PASS (482).
+
+## F6-W5b2 (the dormant point's certificate row; `std.mixer`; `std.heater` duty mode), 2026-12-06 (base e37ffc18)
+
+Brief `docs/briefs/LINE07-F6-W5b2.md`. Build lane, one engineer. Commits 215c8ab6 (task 1), e82c2e07 (task 2, mixer),
+3e4a3e2b (task 3, heater), fc6590c3 (task 4, E-F6-9).
+
+- **DECISION F6-W5b2-1 (default (i), the dormant row).** `v2_certificate._Verifier.point_checks`: a point whose
+  amounts in `x` are all `== 0.0` (signed zero normalised, as `material/model._dormant` and `stream_point` test it)
+  records `dormant(phase_admissibility.<point>)` (`not_applicable`, `ZERO_FLOW`) before any opening, and its check (7)
+  label set is `()` (a dormant turbine inlet holds no LIQUID). Ruling LINE07-W5b1c-F1 as written. Reversible by:
+  215c8ab6.
+- **Finding F6-W5b2-F1 (STOP, design lane): FEED-Z is still `UNVERIFIED`, held by check (8).** With the row
+  `not_applicable`, every FEED-Z check is `pass` or `not_applicable`; the one limitation is `rank_limitation`
+  `RANK_DEFICIENT`. Check (8) screens the fresh compile's **declared** rows (DECISION F6-W5b1c-4), where the dormant
+  `feed.feed_h` (ṁ ĥ − Ḣ) has a zero ĥ column; the solve's swapped label row `feed.h_label` is never screened. Every
+  dormant case with a form (feed, mixer, heater, turbine) grades the same way. Proposed: check (8) screens the fresh
+  Jacobian with the forms the verifier's own state selects (D7: trigger read from `x`), each swapped row replaced by its
+  label row as `V2Problem.open_forms` does, the swapped row's residual still checked (ADR 0012 D4 (c)). A change to
+  what the certificate checks, so not taken. `test_f6s_a1_feed_z_certifies` strict xfail on it;
+  `test_f6s_a1_feed_z_dormant_row` pins the rest.
+- **DECISION F6-W5b2-2 (the mixer's port).** `inlet` multiplicity `"many"` (the legacy `syn001.adiabatic_mixer`'s
+  value, schema-valid); rows summed in binding order; production `mole` (DECISION S2-4), the C = 3 test class
+  `mole[<c>]`. Reversible by: e82c2e07.
+- **DECISION F6-W5b2-3 (the mixer's pressure row) and finding F6-W5b2-F2 (design lane).** Sheet §4.3 / C1 say "pressure
+  rows verbatim"; the T-form `TM-pressure:<k>` is P_k − P_O for **every** inlet k. In the simultaneous v2 system each
+  inlet P is fixed upstream, so K rows over-determine P_O (E-F6-9's block would not be square). Built: one row
+  `mix_p` = P_1 − P_O (the first inlet in connection order). Consequence: unequal flowing inlet pressures are not refused
+  (the legacy units refuse them, ADR 0001 D4.5); no check of the certificate sees them. Needs a ruling: a verifier check
+  (P_k = P_O for every flowing k) or a typed refusal at the opening. Reversible by: e82c2e07's `mix_p`.
+- **DECISION F6-W5b2-4 (the mole-weighted mutation).** The sheet method has M_c = 0.1 for every component, so the mole
+  and mass weights of the inlets coincide; the mutation is the molar mean Σ N_k (M ĥ_k) / Σ N_k (J/mol, as F6S.A1's
+  "molar" mutation): `mix_energy` fails at 9.0 (|r|/max term). The permuted index (inlet ĥ swapped between flows) fails
+  it at 4.5e-2. A mass-vs-mole weighting difference proper needs distinct M_c (not in the sheet).
+- **DECISION F6-W5b2-5 (`t_seed` in §4.10's words).** Heater `t_seed` `{specification: true}` (the D2 grammar; the
+  fixture `heater-energy-forms.json`'s), rendered `T_spec`; not built in `units_v2.reactivation` (its duty-mode
+  `unit_code` seed reads no point). Mixer `first_flowing_inlet` (the schema requires one), rendered `-` by a new rule:
+  a unit without state points whose every outlet has a declared seed never takes the fallback. The splitter wrong-kind
+  mutation now names the kind alone (its `t_seed` line went). Reversible by: fc6590c3's `sheet_row` hunk.
+- **DECISION F6-W5b2-6 (route vs hand-assembled).** Every C2/C3 case is hand-assembled (`sheet_method.Sheet`,
+  `certified`): the heater's duty is an `{energy}` target (F6-WO7; route case waits for it); the production mixer at
+  C = 3 is refused by the route (`construct_unavailable(flash:multicomponent, F5-WO2)`, DECISION F6-W5b1c-5) and a
+  mixer `_start` plus a patched `_builder` (VLV-2's way) was not built (budget). `application/` untouched.
+- **DECISION F6-W5b2-7 (reseed at a dormant inlet).** Sheet C6: a quotient only of a flowing ṁ. Mixer and heater
+  `reseed` return the form's label (ĥ_1, ĥ_I) when no inlet flows: reached at a start whose outlet is seeded flowing
+  while every inlet is dormant (the all-dormant cases from ĥ_O 1e6 hit ZeroDivisionError before). Reversible by:
+  e82c2e07 / 3e4a3e2b `reseed`.
+- **C1.** FEED-Z: `phase_admissibility.feed#feed` `not_applicable` ZERO_FLOW; other checks all pass/`not_applicable`;
+  0 evaluations (solve and certificate); grade `UNVERIFIED` (F6-W5b2-F1): MISS on "VERIFIED". 1e-300 control:
+  `phase_admissibility.feed#feed` `unsupported` "no phase_report entry", not the dormant path.
+- **C2 (F6S.A2).** MIX-R rows ≤ 1.25e-16. Closed ĥ_O (decimal) −291899.999999999941…, the double −291899.99999999996
+  as registered. MIX-1 `VERIFIED`, ĥ_O −291900.0 (|d| 4.0e-11, (S) bound 2.0e-3), T_O 310.0. MIX-Z `VERIFIED`, ĥ_O
+  bitwise ĥ_1 (rel 0), T_O 300.0. All dormant (from ĥ_O 1e6): ĥ_O bitwise ĥ_1, labelled {O~h}. Mutations fail
+  `mix_energy` alone (above).
+- **C3 (F6S.A4 duty).** HTR-R ≤ 2.2e-16. HTR-Q `VERIFIED`, T_O 350.0, β 0.10136872342672753 (|d| 2.3e-16), ĥ_O
+  −220690.4986897685 (|d| 3.7e-11, bound 4.0e-3), (VAPOR, LIQUID). HTR-L6000/L3000/L0 `VERIFIED` LIQUID, T_O
+  320.00000000000006 / 310.0 / 299.99999999999994. Dormant, Q 0: ĥ_O bitwise ĥ_I, labelled {O~h}; Q 23237.85…:
+  `SPECIFICATION_CONFLICT` `zero_flow_conflict(heater.htr_energy)`. Dropped latent: T_O 377.4595 K. All hand-assembled.
+- **C4 (E-F6-9).** mixer 4 judged / 4 infeasible, heater 4 / 4 (sets duty 0, duty 1000), 0 failures; §4.10's seven rows
+  match (heater in duty mode; its C5 X-form swap is W5b-2b's). Formless mixer: `zero_flow_form_missing(mixer,
+  mix_energy)`.
+- **C5.** `git diff e37ffc18 -- verify/phase_check.py phase/ units_v2/ models/ application/`: 0 lines; the
+  `v2_certificate.py` diff is 215c8ab6 alone (+16). `registry_sha256` fd4ae7db → 296b6990 (mixer) → 432d3220 (heater),
+  90 descriptors; coverage matrix 60 → 72 → 84 triples; `compiler_sha256` 465ac10b… unmoved.
