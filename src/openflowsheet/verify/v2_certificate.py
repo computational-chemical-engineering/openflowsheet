@@ -19,6 +19,7 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
 5. `phase_admissibility.<point>.*` (`verify/phase_check.py`) on points the verifier registers on
    a second fresh model, outputs T, Ḣ, Ṡ and every phase's n; a PH point's spec tolerance is τ_E of
    its unit, a PS point's τ_E / T (ADR 0064 Amendment 1 D7); without τ_E the row is `unsupported`;
+   a dormant point (its amounts in `x` all exactly 0.0) is `not_applicable(ZERO_FLOW)`, unopened;
 6. `stream_point.<connection>` (`verify/stream_point.py`) for every material connection;
 7. the units' one-sided checks (`std.turbine`: `bounds_and_domain.<unit>.p_out` P_spec <= P_I,
    `bounds_and_domain.<unit>.work` W <= 0, `bounds_and_domain.<unit>.efficiency` 0 < eta <= 1
@@ -52,6 +53,7 @@ from openflowsheet.material.scales import EnergyScales, energy_tolerance
 from openflowsheet.verify import (
     STATEMENTS,
     CheckResult,
+    dormant,
     evaluated,
     unsupported,
 )
@@ -336,6 +338,20 @@ class _Verifier:
             values = self.inputs(point)
             count = len(values) - 2
             entry = entries.get(point)
+            if count > 0 and all(amount == 0.0 for amount in values[:count]):
+                # ADR 0065 D6 (sheet C4): a point whose amounts read from the state are all
+                # exactly 0.0 (signed zero normalised) is dormant: not evaluated, null in
+                # reports, its row `not_applicable(ZERO_FLOW)`; nothing is opened (ruling
+                # LINE07-W5b1c-F1). It holds no phase, so check (7) reads no label.
+                found.append(
+                    dormant(
+                        id=f"phase_admissibility.{point}",
+                        category="phase_admissibility",
+                        subject=point,
+                    )
+                )
+                self.labels[point] = ()
+                continue
             own = f"verify:{point}"
             try:
                 symbols = model.state_point(

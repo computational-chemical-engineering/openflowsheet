@@ -352,32 +352,52 @@ def _feed_z_certificate(evaluations: Counter[str]) -> Any:
     return certificate
 
 
-def test_f6s_a1_feed_z_is_certified_without_evaluating_its_point(
-    evaluations: Counter[str],
-) -> None:
-    """Finding F6-W5b1-F2 closed in the route: the dormant point has no phase-report entry (D6:
-    null in reports), the certificate reads the declared rows (DECISION F6-W5b1c-4), and no
-    point is evaluated. Every check passes or is `not_applicable` but D-S6 (5) at the dormant
-    point, which the certificate grades `unsupported` (finding F6-W5b1c-F1)."""
+def test_f6s_a1_feed_z_dormant_row(evaluations: Counter[str]) -> None:
+    """F6S.A1 FEED-Z: the dormant point has no phase-report entry (D6: null in reports), the
+    certificate reads the declared rows (DECISION F6-W5b1c-4) and records the dormant point's
+    D-S6 (5) row `not_applicable(ZERO_FLOW)` without opening it (ruling LINE07-W5b1c-F1); no
+    point is evaluated (solve and certificate). Every check passes or is `not_applicable`; the
+    grade is held by check (8) alone (finding F6-W5b2-F1)."""
     certificate = _feed_z_certificate(evaluations)
+    checks = {c.id: c for c in certificate.certificate.checks}
+    row = checks["phase_admissibility.feed#feed"]
+    assert (row.result, row.reason) == ("not_applicable", "ZERO_FLOW")
     other = {
         (c.id, c.result, c.reason)
         for c in certificate.certificate.checks
         if c.result not in ("pass", "not_applicable")
     }
-    assert other == {("phase_admissibility.feed#feed", "unsupported", "no phase_report entry")}
-    assert certificate.certificate.verification_status == "UNVERIFIED"
+    assert other == set()
+    assert [(lim.kind, lim.detail) for lim in certificate.certificate.limitations] == [
+        ("rank_limitation", {"status": "RANK_DEFICIENT", "reason": None})
+    ]
     assert sum(evaluations.values()) == 0
 
 
 @pytest.mark.xfail(
     strict=True,
-    reason="finding F6-W5b1c-F1: D-S6 (5) has no not_applicable(ZERO_FLOW) for a dormant point; "
-    "a change to what the certificate checks (a design-lane ruling)",
+    reason="finding F6-W5b2-F1: check (8) screens the declared rows' Jacobian, where the "
+    "dormant feed.feed_h has a zero h column; the solve's swapped label row is not screened",
 )
 def test_f6s_a1_feed_z_certifies(evaluations: Counter[str]) -> None:
     certificate = _feed_z_certificate(evaluations)
     assert certificate.certificate.verification_status == "VERIFIED"
+
+
+def test_f6s_a1_feed_z_negative_control_takes_no_dormant_path() -> None:
+    """Ruling LINE07-W5b1c-F1's control: FEED-Z's solved state with one amount 1e-300 (not
+    0.0) in the verifier's `x`. The point is not dormant, so its D-S6 (5) row is not the
+    dormant `not_applicable(ZERO_FLOW)`: the verifier opens it and, the solve having found
+    it dormant, finds no phase-report entry (`unsupported`)."""
+    sheet, problem, result = _solved(Feed(T, P), -3.0e5, (0.0, 0.0, 0.0))
+    assert result.outcome == "CONVERGED", result.message
+    x = np.array(result.x, dtype=float)
+    x[problem.variable_ids.index(ids(sheet.connections["S1"])["n"][0])] = 1e-300
+    certificate = certified(sheet, problem, dataclasses.replace(result, x=x))
+    row = {c.id: c for c in certificate.certificate.checks}["phase_admissibility.feed#feed"]
+    print(f"\n1e-300 control: phase_admissibility.feed#feed {row.result} {row.reason!r}")
+    assert (row.result, row.reason) == ("unsupported", "no phase_report entry")
+    assert certificate.certificate.verification_status != "VERIFIED"
 
 
 @pytest.mark.parametrize(
