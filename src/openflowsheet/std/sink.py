@@ -25,6 +25,12 @@ MANIFEST: Final = common_manifest(
     initialization={"strategy": "none", "notes": "A sink holds no variable."},
     causal_evaluation=False,
     semantic_roles=["product_sink"],
+    # D16's generated case (scripts/coverage_matrix.py; DECISION F6-W5b6a-2)
+    coverage={
+        "feed": "vapour",
+        "parameters": {},
+        "specifications": [],
+    },
 )
 
 #: The unit's `unit_model` descriptor, registered in the built-in table `std.json`.

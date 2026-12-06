@@ -194,8 +194,28 @@ def _manifest(
     )
 
 
-TURBINE_MANIFEST: Final = _manifest("turbine", _TURBINE_WORK)
-COMPRESSOR_MANIFEST: Final = _manifest("compressor", _ISENTROPIC_WORK)
+TURBINE_MANIFEST: Final = _manifest("turbine", _TURBINE_WORK) | {
+    # D16's generated case (scripts/coverage_matrix.py; DECISION F6-W5b6a-2)
+    "coverage": {
+        "feed": "vapour",
+        "parameters": {
+            "p_spec": {"value": 50000.0, "unit": "Pa"},
+            "eta": {"value": 0.85, "unit": "1"},
+        },
+        "specifications": [],
+    },
+}
+COMPRESSOR_MANIFEST: Final = _manifest("compressor", _ISENTROPIC_WORK) | {
+    # D16's generated case (scripts/coverage_matrix.py; DECISION F6-W5b6a-2)
+    "coverage": {
+        "feed": "vapour",
+        "parameters": {
+            "p_spec": {"value": 300000.0, "unit": "Pa"},
+            "eta": {"value": 0.75, "unit": "1"},
+        },
+        "specifications": [],
+    },
+}
 #: The pump's registered manifest: both work models' members (`in` with Ṡ and v, `isen`,
 #: `isen_s`, `tie_isen_s`); an instance declares its work model's (DECISION F6-W5b3-3).
 PUMP_MANIFEST: Final = _manifest(
@@ -203,7 +223,17 @@ PUMP_MANIFEST: Final = _manifest(
     f"{_ISENTROPIC_WORK} (isentropic); {_INCOMPRESSIBLE_WORK} (incompressible)",
     in_outputs=("entropy_flow", "v"),
     structural=(_WORK_MODEL,),
-)
+) | {
+    # D16's generated case (scripts/coverage_matrix.py; DECISION F6-W5b6a-2)
+    "coverage": {
+        "feed": "liquid",
+        "parameters": {
+            "p_spec": {"value": 10000000.0, "unit": "Pa"},
+            "eta": {"value": 0.75, "unit": "1"},
+        },
+        "specifications": [],
+    },
+}
 #: The pump's instance manifests by work model (the parameters without `work_model`).
 _PUMP_VARIANTS: Final = {
     "isentropic": _manifest("pump", _ISENTROPIC_WORK),

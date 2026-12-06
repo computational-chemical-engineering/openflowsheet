@@ -75,6 +75,12 @@ MANIFEST: Final = common_manifest(
     initialization={"strategy": "upstream_propagation", "notes": "The outlet from the inlets."},
     causal_evaluation=False,
     semantic_roles=["mixer"],
+    # D16's generated case (scripts/coverage_matrix.py; DECISION F6-W5b6a-2)
+    coverage={
+        "feed": "vapour",
+        "parameters": {},
+        "specifications": [],
+    },
 )
 
 #: The unit's `unit_model` descriptor, registered in the built-in table `std.json`.

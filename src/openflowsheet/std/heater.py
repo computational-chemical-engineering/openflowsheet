@@ -93,6 +93,23 @@ MANIFEST: Final = common_manifest(
     initialization={"strategy": "upstream_propagation", "notes": "The outlet from the inlet."},
     causal_evaluation=False,
     semantic_roles=["heater"],
+    # D16's generated case (scripts/coverage_matrix.py; DECISION F6-W5b6a-2)
+    coverage={
+        "feed": "vapour",
+        "parameters": {"pressure_drop": {"value": 0.0, "unit": "Pa"}},
+        "specifications": [
+            {
+                "id": "q_unit",
+                "target": {"variable": "unit~Q[duty]"},
+                "kind": "heat_rate",
+                "unit": "W",
+                "value": 1000.0,
+                "tolerance": {"absolute": 1e-9},
+                "role": "fixed",
+                "provenance": "ADR 0065 D16 coverage case (F6-W5b6a)",
+            }
+        ],
+    },
 )
 
 #: The unit's `unit_model` descriptor, registered in the built-in table `std.json`.

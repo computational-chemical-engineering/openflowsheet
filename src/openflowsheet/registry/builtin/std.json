@@ -18,6 +18,20 @@
     "payload": {
       "causal_evaluation": false,
       "control_volumes": [],
+      "coverage": {
+        "feed": "vapour",
+        "parameters": {
+          "eta": {
+            "unit": "1",
+            "value": 0.75
+          },
+          "p_spec": {
+            "unit": "Pa",
+            "value": 300000.0
+          }
+        },
+        "specifications": []
+      },
       "derivatives": [
         {
           "method": "analytic",
@@ -318,6 +332,11 @@
     "payload": {
       "causal_evaluation": false,
       "control_volumes": [],
+      "coverage": {
+        "feed": "vapour",
+        "parameters": {},
+        "specifications": []
+      },
       "derivatives": [
         {
           "method": "analytic",
@@ -545,6 +564,31 @@
     "payload": {
       "causal_evaluation": false,
       "control_volumes": [],
+      "coverage": {
+        "feed": "liquid",
+        "parameters": {
+          "pressure_drop": {
+            "unit": "Pa",
+            "value": 0.0
+          }
+        },
+        "specifications": [
+          {
+            "id": "q_unit",
+            "kind": "heat_rate",
+            "provenance": "ADR 0065 D16 coverage case (F6-W5b6a)",
+            "role": "fixed",
+            "target": {
+              "variable": "unit~Q[duty]"
+            },
+            "tolerance": {
+              "absolute": 1e-09
+            },
+            "unit": "W",
+            "value": 10000.0
+          }
+        ]
+      },
       "derivatives": [
         {
           "method": "analytic",
@@ -870,6 +914,31 @@
     "payload": {
       "causal_evaluation": false,
       "control_volumes": [],
+      "coverage": {
+        "feed": "vapour",
+        "parameters": {
+          "pressure_drop": {
+            "unit": "Pa",
+            "value": 0.0
+          }
+        },
+        "specifications": [
+          {
+            "id": "q_unit",
+            "kind": "heat_rate",
+            "provenance": "ADR 0065 D16 coverage case (F6-W5b6a)",
+            "role": "fixed",
+            "target": {
+              "variable": "unit~Q[duty]"
+            },
+            "tolerance": {
+              "absolute": 1e-09
+            },
+            "unit": "W",
+            "value": 1000.0
+          }
+        ]
+      },
       "derivatives": [
         {
           "method": "analytic",
@@ -1068,6 +1137,11 @@
     "payload": {
       "causal_evaluation": false,
       "control_volumes": [],
+      "coverage": {
+        "feed": "vapour",
+        "parameters": {},
+        "specifications": []
+      },
       "derivatives": [
         {
           "method": "analytic",
@@ -1246,6 +1320,20 @@
     "payload": {
       "causal_evaluation": false,
       "control_volumes": [],
+      "coverage": {
+        "feed": "liquid",
+        "parameters": {
+          "eta": {
+            "unit": "1",
+            "value": 0.75
+          },
+          "p_spec": {
+            "unit": "Pa",
+            "value": 10000000.0
+          }
+        },
+        "specifications": []
+      },
       "derivatives": [
         {
           "method": "analytic",
@@ -1560,6 +1648,11 @@
     "payload": {
       "causal_evaluation": false,
       "control_volumes": [],
+      "coverage": {
+        "feed": "vapour",
+        "parameters": {},
+        "specifications": []
+      },
       "derivatives": [
         {
           "method": "analytic",
@@ -1654,6 +1747,16 @@
     "payload": {
       "causal_evaluation": false,
       "control_volumes": [],
+      "coverage": {
+        "feed": "vapour",
+        "parameters": {
+          "split_fraction": {
+            "unit": "1",
+            "value": 0.25
+          }
+        },
+        "specifications": []
+      },
       "derivatives": [
         {
           "method": "analytic",
@@ -1830,6 +1933,20 @@
     "payload": {
       "causal_evaluation": false,
       "control_volumes": [],
+      "coverage": {
+        "feed": "vapour",
+        "parameters": {
+          "eta": {
+            "unit": "1",
+            "value": 0.85
+          },
+          "p_spec": {
+            "unit": "Pa",
+            "value": 50000.0
+          }
+        },
+        "specifications": []
+      },
       "derivatives": [
         {
           "method": "analytic",
@@ -2130,6 +2247,16 @@
     "payload": {
       "causal_evaluation": false,
       "control_volumes": [],
+      "coverage": {
+        "feed": "vapour",
+        "parameters": {
+          "p_spec": {
+            "unit": "Pa",
+            "value": 50000.0
+          }
+        },
+        "specifications": []
+      },
       "derivatives": [
         {
           "method": "analytic",

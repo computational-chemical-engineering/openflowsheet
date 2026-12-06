@@ -422,14 +422,40 @@ FB04_IMPLEMENTATIONS_BEFORE_W4B3B: Final = {
     "std.feed": "3ce98a60fac2265b2534f1d65a5895d53a66de1f78e8f3e281610d7932a5ae44",
     "std.turbine": "0026c44eed9a016565e341c79a2106bce3f6415a315c67fc50d4d90d2ed57d31",
 }
+#: LINE07-F6-W5b6a (ADR 0065 D2, D16): the `std.*` manifests gained their `coverage` block, so
+#: each descriptor's `descriptor_sha256`, `std/sink.py`'s bytes (its `implementation_sha256` and
+#: `unit` row) and, through the others' modules, the feed's and turbine's moved again. The values
+#: before that move (6dde4d56); restored with W4b3b's, FR2's strings hold (DECISION F6-W5b6a-2).
+FB04_DESCRIPTORS_BEFORE_W5B6A: Final = {
+    "std.feed": "f07e116cefeeb20ffc5dfbe14f8e1532b8c6d5f583c9a4d860bc9e4b91131754",
+    "std.sink": "6b4a4425031439d839c680ca4987a113d86f459d10f60795070fb67a06313121",
+    "std.turbine": "877f83c9c56c7171bee5e4fe5953336e389225d2e73c236ef9ef9acfd536d026",
+}
+FB04_SINK_IMPLEMENTATION_BEFORE_W5B6A: Final = (
+    "cae803e629b4da99d07bf4e0caf215b5028f96b273b71101766ccdc2792817ad"
+)
+FB04_SINK_ROW_BEFORE_W5B6A: Final = (
+    "ed0d9174e34ae801f9bfa578bef8177fcc14029ff5bdc20f609ea69fa0095667"
+)
 
 
 def _implementations_before_w4b3b(structural: dict[str, Any]) -> dict[str, Any]:
     """The structural document with `std.feed`'s and `std.turbine`'s `implementation_sha256` set
-    back to their values before F6-W4b3b (`FB04_IMPLEMENTATIONS_BEFORE_W4B3B`)."""
+    back to their values before F6-W4b3b (`FB04_IMPLEMENTATIONS_BEFORE_W4B3B`), and the `std.*`
+    descriptors' `descriptor_sha256` and `std.sink`'s `implementation_sha256` to theirs before
+    F6-W5b6a."""
+    implementations = {
+        **FB04_IMPLEMENTATIONS_BEFORE_W4B3B,
+        "std.sink": FB04_SINK_IMPLEMENTATION_BEFORE_W5B6A,
+    }
     restored = dict(structural)
     restored["extensions_used"] = [
-        [*entry[:4], FB04_IMPLEMENTATIONS_BEFORE_W4B3B.get(entry[1], entry[4]), *entry[5:]]
+        [
+            *entry[:3],
+            FB04_DESCRIPTORS_BEFORE_W5B6A.get(entry[1], entry[3]),
+            implementations.get(entry[1], entry[4]),
+            *entry[5:],
+        ]
         for entry in structural["extensions_used"]
     ]
     return restored
@@ -547,7 +573,7 @@ def test_fr2_f6_model_version_moves_only_by_the_descriptive_members(fb04_run: _R
             ident,
             FB04_COMPILER_FR2
             if role == "compiler"
-            else FB04_UNIT_ROWS_BEFORE_W4B3B.get(ident, sha)
+            else {**FB04_UNIT_ROWS_BEFORE_W4B3B, "sink": FB04_SINK_ROW_BEFORE_W5B6A}.get(ident, sha)
             if role == "unit"
             else sha,
         ]
