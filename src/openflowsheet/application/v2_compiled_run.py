@@ -26,10 +26,13 @@ S18a-7; moved there by SL-18d, DECISION F8-SL18d-1).
 
 **Start.** Upstream propagation (each unit's manifest `initialization`): a feed outlet's amounts
 are the fixed specifications on them, its ĥ the feed point's at (t_spec, p_spec); a turbine's
-outlet is its inlet at P = p_spec; owned variables are the units' `initialize` seeds, any other
-owned variable (W) 0.0. A feed whose outlet is exactly dormant opens its point dormant (sheet C4,
-ADR 0065 D6: not evaluated, outputs labels; DECISION F6-W4b3a-2) and seeds the outlet's ĥ with the
-label `+0.0` (D7's `zero`: a feed has no inlet).
+outlet is its inlet at P = p_spec; a unit whose every outlet port is D8 `copy_inlet` (`std.valve`,
+`std.splitter`) seeds each connection on that port with its inlet port's first connection's state
+(amounts, ĥ, P; DECISION F6-W5b1c-6); any other unit's outlets are unseeded, so a unit downstream
+of one never starts (`initializer:cycle`). Owned variables are the units' `initialize` seeds, any
+other owned variable (W) 0.0. A feed whose outlet is exactly dormant opens its point dormant
+(sheet C4, ADR 0065 D6: not evaluated, outputs labels; DECISION F6-W4b3a-2) and seeds the outlet's
+ĥ with the label `+0.0` (D7's `zero`: a feed has no inlet).
 
 **The no-read rule per opening** (ADR 0065 D6, Q5.R7; F6-W4b3a). The raw-read sets are the
 compiler's; the opening's inactive set is every candidate family an `equilibrium` point's opened
@@ -276,10 +279,12 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         given.connection: draft_connection(given, facts)
         for given in revision.connection_inputs(shas)
     }
-    if any(len(_carried(layout)) > 1 for layout in layouts.values()):
-        # The slice's phase service is C = 1 (`phase.flash`, F5-WO2); `std.turbine` would
-        # refuse more amounts untyped when its rows are built (DECISION F8-SL18e-7).
-        raise V2RunRefusedError([_unavailable("flash:multicomponent", "F5-WO2")])
+    # At C > 1 a routed outlet (its per-phase amounts, W5b-5) and a unit whose rows refuse more
+    # amounts (`std.turbine`, `std.valve`, `std.splitter`: one `mole` row, DECISION S2-4) stay
+    # refused typed (DECISION F8-SL18e-7); an unrouted unit that builds them runs (F6-W5b1c,
+    # finding F6-W5b1-F5; DECISION F6-W5b1c-5).
+    multicomponent = any(len(_carried(layout)) > 1 for layout in layouts.values())
+    multicomponent_refusal = _unavailable("flash:multicomponent", "F5-WO2")
     refusals: list[Coded] = []
     units: list[UnitToCompile] = []
     terms: list[UnitTerms] = []
@@ -314,8 +319,20 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
             "steady",
         )
         wiring = WiringV2({p: tuple(found) for p, found in ports.items()}, {})
+        declaration = unit.declare(binding)
+        unbuilt = multicomponent and bool(declaration.routing)
+        if not unbuilt:
+            try:
+                contribution = unit.contribute(declaration, wiring, None, "steady")
+            except ValueError:
+                if not multicomponent:
+                    raise
+                unbuilt = True
+        if unbuilt:
+            if multicomponent_refusal not in refusals:
+                refusals.append(multicomponent_refusal)
+            continue
         units.append(UnitToCompile(unit, binding, wiring, tuple(inlets), tuple(outlets)))
-        contribution = unit.contribute(unit.declare(binding), wiring, None, "steady")
         owned = contribution.owned_variables
         kinds.update((v.vid, v.quantity_kind) for v in owned)
         forms.update(((instance["id"], f.id), f) for f in contribution.forms)
@@ -809,6 +826,11 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 (inlet,), (outlet,) = terms.inlets, terms.outlets
                 state = states[inlet]
                 states[outlet] = (*state[:-1], terms.parameters["p_spec"])  # type: ignore[index]
+            else:
+                for port, source in _copies(unit, terms).items():
+                    state = states[unit.wiring.material[source][0].connection]
+                    for copy in unit.wiring.material[port]:
+                        states[copy.connection] = state
             initialize = getattr(unit.model, "initialize", None)  # a sink owns nothing to seed
             if initialize is not None:
                 values.update(initialize(decl, inlets, model))
@@ -819,6 +841,20 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
         for slot, value in zip(layout.slots, state, strict=True):
             values[layout.variable_id(slot)] = value
     return np.array([values.get(v, 0.0) for v in problem.variable_ids], dtype=np.float64)
+
+
+def _copies(unit: UnitToCompile, terms: UnitTerms) -> Mapping[str, str]:
+    """Outlet port -> the inlet port it copies, when every outlet port of `unit` is D8
+    `copy_inlet`; empty otherwise (the outlets stay unseeded)."""
+    entries: Mapping[str, Mapping[str, Any]] = getattr(unit.model, "reactivation", None) or {}
+    outlets = {
+        port
+        for port, found in unit.wiring.material.items()
+        if any(c.connection in terms.outlets for c in found)
+    }
+    if not outlets or any(entries.get(p, {}).get("kind") != "copy_inlet" for p in outlets):
+        return {}
+    return {port: entries[port]["inlet"] for port in sorted(outlets)}
 
 
 def _carried(layout: ConnectionLayout) -> tuple[int, ...]:
