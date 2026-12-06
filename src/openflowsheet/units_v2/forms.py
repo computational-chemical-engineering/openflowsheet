@@ -152,35 +152,41 @@ def label_rows(
     outlets: Sequence[ConnectionLayout],
     declared: Sequence[str],
     pins: Mapping[str, str],
+    target: tuple[str, str] | None = None,
 ) -> tuple[LabelRow, ...]:
     """`form`'s label rows (module docstring): `inlets` and `outlets` are the unit's material
     connections in the revision's `connections` order, `declared` its declared row ids, `pins`
     the specification row id by the variable it pins. Raises `ValueError` for a form whose swap
     and labels do not pair, whose swap row is not declared, whose label row id is a declared row,
     or whose label has no outlet or no inlet to read; one outlet connection is the caller's
-    precondition (`compile_units` refuses any other count typed)."""
+    precondition (`compile_units` refuses any other count typed). `target` (id, kind), when
+    given, is the labels' unit-owned target in place of the outlet's field (DECISION
+    F6-W5b4a-3)."""
     if len(form.swap) != len(form.labels):
         raise ValueError(f"{instance}:{form.id}: swap and labels do not pair")
     found: list[LabelRow] = []
     for swap, (row, field, label) in zip(form.swap, form.labels, strict=True):
         if swap not in declared or row in declared or field not in _FIELDS:
             raise ValueError(f"{instance}:{form.id}: swap {swap!r} -> label row {row!r} ({field})")
-        (outlet,) = outlets
-        target, kind = _field(outlet, field)
+        if target is None:
+            (outlet,) = outlets
+            written, kind = _field(outlet, field)
+        else:
+            written, kind = target
         if label == "first_inlet":
             if not inlets:
                 raise ValueError(f"{instance}:{form.id}: a first_inlet label and no inlet")
             source: str | None = _field(inlets[0], field)[0]
         else:
             source = None
-        pinned = pins.get(target)
+        pinned = pins.get(written)
         found.append(
             LabelRow(
                 f"{instance}.{row}",
                 (instance, form.id),
                 f"{instance}.{swap}" if pinned is None else pinned,
                 pinned is None,
-                target,
+                written,
                 source,
                 kind,
             )

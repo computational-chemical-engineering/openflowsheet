@@ -61,7 +61,11 @@ the point's input variables, both from the point evaluation's per-slot amounts
 (`PointEvaluation.phase_amounts`, an internal channel: no output name, DECISION F6-W4b2b-2). The
 row keeps its id, kind, nominal and tolerance. A port with no phase is `port_k - 0.0`: dormant,
 the unit's zero-flow forms apply. A phase of the assignment the point's opened set does not hold
-raises `DomainError`.
+raises `DomainError`. A unit's routed enthalpy rows (`routed_enthalpy_rows`, port -> its local
+row; std.flash's `FLS-h:<port>`, DECISION F6-W5b4a-2) are declared `ṁ_port ĥ_port`; unless a
+form swaps them, the opened assignment's `sum_{p in port} n_p h_p` (summed from +0.0 in routing
+order, the point's per-phase `n` and `h` outputs) is subtracted from the declared value and its
+Jacobian row `-(h_p dn_p + n_p dh_p)` at the point's inputs added to the declared row's.
 """
 
 from __future__ import annotations
@@ -133,6 +137,7 @@ from openflowsheet.units_v2.types import (
     RawRead,
     SpecificationRow,
     UnitBinding,
+    UnitDeclaration,
     WiringV2,
     ZeroFlowFormInstance,
 )
@@ -279,10 +284,11 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         given.connection: draft_connection(given, facts)
         for given in revision.connection_inputs(shas)
     }
-    # At C > 1 a routed outlet (its per-phase amounts, W5b-5) and a unit whose rows refuse more
-    # amounts (`std.turbine`, `std.valve`, `std.splitter`: one `mole` row, DECISION S2-4) stay
-    # refused typed (DECISION F8-SL18e-7); an unrouted unit that builds them runs (F6-W5b1c,
-    # finding F6-W5b1-F5; DECISION F6-W5b1c-5).
+    # At C > 1 a routed outlet whose contribution does not route it (no per-phase amounts the
+    # point serves) and a unit whose rows refuse more amounts (`std.turbine`, `std.valve`,
+    # `std.splitter`: one `mole` row, DECISION S2-4) stay refused typed (DECISION F8-SL18e-7);
+    # an unrouted unit that builds them runs (F6-W5b1c, finding F6-W5b1-F5; DECISION
+    # F6-W5b1c-5), and so does a routed one whose point serves its ports (`std.flash`, F6-W5b4a).
     multicomponent = any(len(_carried(layout)) > 1 for layout in layouts.values())
     multicomponent_refusal = _unavailable("flash:multicomponent", "F5-WO2")
     refusals: list[Coded] = []
@@ -320,14 +326,16 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         )
         wiring = WiringV2({p: tuple(found) for p, found in ports.items()}, {})
         declaration = unit.declare(binding)
-        unbuilt = multicomponent and bool(declaration.routing)
-        if not unbuilt:
-            try:
-                contribution = unit.contribute(declaration, wiring, None, "steady")
-            except ValueError:
-                if not multicomponent:
-                    raise
-                unbuilt = True
+        unbuilt = False
+        try:
+            contribution = unit.contribute(declaration, wiring, None, "steady")
+        except ValueError:
+            if not multicomponent:
+                raise
+            unbuilt = True
+        if not unbuilt and multicomponent and declaration.routing:
+            served = tuple((r.point, r.ports) for r in contribution.routing)
+            unbuilt = served != declaration.routing
         if unbuilt:
             if multicomponent_refusal not in refusals:
                 refusals.append(multicomponent_refusal)
@@ -432,6 +440,13 @@ class V2Problem:
             for name, found in compiled.routed.items()
             for port, rows in found.ports
             for k, (row, vid) in enumerate(rows)
+        }
+        #: Each routed enthalpy row's index -> (instance, port) (module docstring).
+        self._route_energy = {
+            index[f"{u.binding.instance}.{row}"]: (u.binding.instance, port)
+            for u in topology.units
+            if u.binding.instance in compiled.routed
+            for port, row in (getattr(u.model, "routed_enthalpy_rows", None) or {}).items()
         }
         #: The opened assignment per routed instance (`open_routing`).
         self._assignments: dict[str, Assignment] = {}
@@ -646,6 +661,22 @@ class V2Problem:
                 row = evaluation.phase_amount_rows[slot][k]
                 entries.extend((v, -d) for v, d in zip(inputs, row, strict=True))
             found[at] = (self.at(vid, x) - total, entries)
+        for at, (name, port) in sorted(self._route_energy.items()):
+            if at in self._swap:
+                continue
+            evaluation, slots, inputs = evaluated[name]
+            names = tuple(self.compiled.points[self.compiled.routed[name].point].symbols)
+            flow = 0.0
+            entries = []
+            for phase in self._assignments[name].port(port):
+                n_at, h_at = names.index(f"{phase}.n"), names.index(f"{phase}.h")
+                n, h = evaluation.values[n_at], evaluation.values[h_at]
+                flow += n * h
+                rows = zip(evaluation.jacobian[n_at], evaluation.jacobian[h_at], strict=True)
+                entries.extend(
+                    (v, -(h * dn + n * dh)) for v, (dn, dh) in zip(inputs, rows, strict=True)
+                )
+            found[at] = (-flow, entries)
         return found
 
     def swapped_rows(self, x: npt.NDArray[np.float64]) -> tuple[tuple[str, float, float], ...]:
@@ -697,8 +728,15 @@ class V2Problem:
         if not self._swap and not routed:
             return values
         at = {v: float(x[i]) for i, v in enumerate(self.variable_ids)}
+        energy = self._route_energy
         return tuple(
-            self._swap[i].value(at) if i in self._swap else routed[i][0] if i in routed else value
+            self._swap[i].value(at)
+            if i in self._swap
+            else value + routed[i][0]
+            if i in energy
+            else routed[i][0]
+            if i in routed
+            else value
             for i, value in enumerate(values)
         )
 
@@ -755,6 +793,11 @@ class V2Problem:
             phases = self._assignments[name].port(port) if name in self._assignments else ()
             inputs = (*bound.amounts, *bound.spec_inputs) if phases else ()
             cells.extend((at, v) for v in dict.fromkeys((vid, *inputs)))
+        for at, (name, port) in sorted(self._route_energy.items()):
+            bound = self.compiled.points[self.compiled.routed[name].point]
+            phases = self._assignments[name].port(port) if name in self._assignments else ()
+            if at not in self._swap and phases:
+                cells.extend((at, v) for v in dict.fromkeys((*bound.amounts, *bound.spec_inputs)))
         return tuple(entry for entry in entries if entry[0] not in replaced) + tuple(
             (self.row_ids[at], v) for at, v in cells
         )
@@ -846,6 +889,8 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 (inlet,), (outlet,) = terms.inlets, terms.outlets
                 state = states[inlet]
                 states[outlet] = (*state[:-1], terms.parameters["p_spec"])  # type: ignore[index]
+            elif terms.model_id == "std.flash":
+                states.update(_flash_start(problem, unit, terms, decl, states, fixed, values))
             else:
                 for port, source in _copies(unit, terms).items():
                     state = states[unit.wiring.material[source][0].connection]
@@ -861,6 +906,63 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
         for slot, value in zip(layout.slots, state, strict=True):
             values[layout.variable_id(slot)] = value
     return np.array([values.get(v, 0.0) for v in problem.variable_ids], dtype=np.float64)
+
+
+def _flash_start(
+    problem: V2Problem,
+    unit: UnitToCompile,
+    terms: UnitTerms,
+    decl: UnitDeclaration,
+    states: Mapping[str, tuple[float, ...]],
+    fixed: Mapping[str, float],
+    values: dict[str, float],
+) -> dict[str, tuple[float, ...]]:
+    """std.flash's start (sheet §4.7 reactivation; DECISION F6-W5b4a-4): Q its specification's
+    value (else 0.0), ĥ_D = (ṁ_1 ĥ_1 + Q)/ṁ_D, bitwise ĥ_1 when Q = 0 or the inlet is dormant
+    (the form's label), P_D = P_1 - ΔP; each routed port's amounts and ĥ the opening's drum
+    point's routed phases (`phase_outlet`: fsum(n h)/ṁ), a port with none dormant with the label
+    ĥ_1. Writes ĥ_D and Q into `values`; returns the outlets' states."""
+    (inlet,) = terms.inlets
+    *amounts, h_in, p_in = states[inlet]
+    h_drum, duty = decl.owned_variables
+    q = fixed.get(duty, 0.0)
+    dormant = zero_flow.port_dormant(tuple(amounts))
+    mass = _mass(problem.topology.layouts[inlet], amounts)
+    h = h_in if dormant or q == 0.0 else (mass * h_in + q) / mass
+    p = p_in - terms.parameters["pressure_drop"]  # type: ignore[index]
+    values.update({h_drum: h, duty: q})
+    routed = problem.compiled.routed[terms.instance]
+    found: dict[str, tuple[float, ...]] = {}
+    chosen: Mapping[str, tuple[str, ...]] = {}
+    if not dormant:
+        point = problem.compiled.points[routed.point]
+        inputs = (*amounts, h, p)
+        opened = problem.model.open(routed.point, inputs)
+        evaluation = problem.model.evaluate(routed.point, inputs)
+        out = dict(zip(point.symbols, evaluation.values, strict=True))
+        signature = problem.model.signature(routed.point) or ()
+        phases = [
+            Phase(f.phase.render(), f.phase.family, f.character, f.q, 1.0 / f.v)
+            for f in opened.phases
+        ]
+        assignment = route(routed.routing, phases).assignment
+        chosen = {port: assignment.port(port) for port, _ in routed.ports}
+    for port, _ in routed.ports:
+        (connection,) = (c.connection for c in unit.wiring.material[port])
+        layout = problem.topology.layouts[connection]
+        phases = chosen.get(port, ())
+        port_amounts = [0.0] * len(amounts)
+        for phase in phases:
+            slot = signature.index(phase)
+            for k in range(len(amounts)):
+                port_amounts[k] += evaluation.phase_amounts[slot][k]
+        if zero_flow.port_dormant(tuple(port_amounts)):
+            enthalpy = h_in
+        else:
+            flow = math.fsum(out[f"{phase}.n"] * out[f"{phase}.h"] for phase in phases)
+            enthalpy = flow / _mass(layout, port_amounts)
+        found[connection] = (*port_amounts, enthalpy, p)
+    return found
 
 
 def _copies(unit: UnitToCompile, terms: UnitTerms) -> Mapping[str, str]:

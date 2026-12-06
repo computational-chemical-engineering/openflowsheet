@@ -37,7 +37,6 @@ from openflowsheet.std import (
     descriptor_sha256,
     dimension,
     material_port,
-    owned_id,
     point_requests,
     row_entry,
     self_sha256,
@@ -147,6 +146,9 @@ class Flash:
     descriptor_sha256 = descriptor_sha256(DESCRIPTOR)
     self_sha256 = self_sha256(__file__, DESCRIPTOR)
 
+    #: The routed enthalpy rows `FLS-h:<port>` by port (the route's, DECISION F6-W5b4a-2).
+    routed_enthalpy_rows: Final = {port: f"fls_h_{port}" for port in PORTS}
+
     def __init__(self, pressure_drop: float = 0.0) -> None:
         self.pressure_drop = pressure_drop
         self.routing = Routing.from_manifest(ROUTING)
@@ -203,10 +205,6 @@ class Flash:
             ),
             routing=(self.routing,),
         )
-
-    def h_drum(self, instance: str) -> str:
-        """ĥ_D's variable id."""
-        return owned_id(instance, "x", "h")
 
 
 #: D7's factory of the descriptor (`implementation.factory`, key the model id): model id ->

@@ -40,8 +40,10 @@ F6-W5b2b-F1).
 
 Refused typed (`CompileRefusedError`, I4), each with the work order that builds it:
 a dynamic mode (`mode:dynamic`, F6-WO5, which builds E-F6-13's `mode_unsupported`); a selected
-form whose unit has not exactly one material outlet connection
-(`zero_flow_label:<instance>:<form>`, F6-WO5, which builds unit-owned label targets); a point
+form whose labels have no target (`zero_flow_label:<instance>:<form>`, F6-WO5): a unit with one
+material outlet connection labels it; with more, a form triggered by an outlet port of one
+connection labels that connection and any other form the unit-owned `x[<field>]` of its one label
+(std.flash's ĥ_D; DECISION F6-W5b4a-3); a point
 whose amounts are rows, whose port carries more than one connection or more than one substream,
 whose spec quantity is not a slot of its `{port}` input's connection, or whose input's quantity
 kind is not the spec entry's (`state_point_spec:<q>/<k>`; all `state_point_*`, F6-WO5); a point
@@ -111,6 +113,7 @@ from openflowsheet.units_v2.types import (
     UnitDeclaration,
     UnitModelV2,
     WiringV2,
+    ZeroFlowFormInstance,
 )
 
 __all__ = [
@@ -369,6 +372,34 @@ def _bind_point(
         discovered,
         inputs.spec,
     )
+
+
+def _label_target(
+    unit: UnitToCompile,
+    form: ZeroFlowFormInstance,
+    layouts: Mapping[str, ConnectionLayout],
+    kinds: Mapping[str, str],
+) -> tuple[list[ConnectionLayout], tuple[str, str] | None] | None:
+    """What `form`'s labels write (DECISION F6-W5b4a-3): the unit's one outlet connection; else,
+    for a form triggered by an outlet port of one connection, that connection; else the
+    unit-owned `x[<field>]` of its one label (std.flash's ĥ_D); else `None` (refused)."""
+    outlets = [layouts[c] for c in unit.outlets]
+    if len(outlets) == 1:
+        return outlets, None
+    if form.trigger[0] == "port":
+        found = [
+            layouts[c.connection]
+            for c in unit.wiring.material.get(form.trigger[1], ())
+            if c.connection in unit.outlets
+        ]
+        if len(found) == 1:
+            return found, None
+    if len(form.labels) == 1:
+        instance = unit.binding.instance
+        vid = VariableId(tuple(instance.split("/")), "x", (form.labels[0][1],)).render()
+        if vid in kinds:
+            return [], (vid, kinds[vid])
+    return None
 
 
 def _routed_rows(
@@ -646,7 +677,8 @@ def compile_units(
     for unit, decl, contribution, local in staged:
         instance = decl.instance
         for form in contribution.forms:
-            if len(unit.outlets) != 1:
+            written = _label_target(unit, form, layouts, kinds)
+            if written is None:
                 if values[(instance, form.id)] == zero_flow.PRESENT:
                     refusals.append(_unavailable(f"zero_flow_label:{instance}:{form.id}"))
                 continue
@@ -654,9 +686,10 @@ def compile_units(
                 instance,
                 form,
                 [layouts[c] for c in unit.inlets],
-                [layouts[c] for c in unit.outlets],
+                written[0],
                 decl.rows,
                 pins,
+                written[1],
             )
         recorded = []
         found, framework = _routed_rows(unit, decl, contribution, local)
