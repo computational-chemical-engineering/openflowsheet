@@ -23,21 +23,32 @@ Run with `-s` for the measured numbers.
 
 from __future__ import annotations
 
+import math
 import struct
+from collections import Counter
 from decimal import Decimal
-from typing import Final
+from typing import Any, Final
 
 import numpy as np
+import probe_forms
 import pytest
+from probe_units import M_H2O, SUBSTREAM, material
 from sheet_method import (
     COMPONENTS,
     Sheet,
+    certified,
     closed_state,
     ids,
     pin,
     pins,
+    solve_from,
+    start,
 )
+from test_reactivation_probes import by_site
 
+from openflowsheet.material.model import LABEL_INPUTS, OutputRequest, PhasePolicy, StateInputs
+from openflowsheet.numerics.newton import Trace
+from openflowsheet.phase.contract import solve
 from openflowsheet.std.sink import Sink
 from openflowsheet.std.splitter import Splitter
 
@@ -86,6 +97,20 @@ def _closed(n: tuple[float, ...], h_in: float, r: float) -> dict[str, float]:
     return values
 
 
+def run_splitter(
+    n: tuple[float, ...], h_in: float, r: float, h0: float = 0.0
+) -> tuple[Sheet, Any, Any]:
+    """Solved from the closed form with the branches away from it (ĥ `h0`, the valve's 0.0 by
+    default: DECISION F6-W5b1b-3)."""
+    sheet = splitter_sheet(n, h_in, r)
+    problem = sheet.problem()
+    values = {**_closed(n, h_in, r)}
+    for name in ("O1", "O2"):
+        o = ids(problem.topology.layouts[name])
+        values.update({**dict.fromkeys(o["n"], 0.5), o["h"]: h0, o["P"]: 1e5})
+    return sheet, problem, solve_from(problem, start(problem, values))
+
+
 def test_f6s_a3_rows_at_the_closed_form() -> None:
     """(R): every row's |r| <= 1e-12 x its largest |term| at the closed form (r = 0.3)."""
     n = (1.2, 0.9, 0.3)
@@ -104,7 +129,164 @@ def test_f6s_a3_rows_at_the_closed_form() -> None:
     assert max(found.values()) <= 1e-12
 
 
+@pytest.mark.parametrize("case", sorted(CASES))
+def test_f6s_a3_every_outlet_h_bitwise_the_inlets(case: str) -> None:
+    n, r = CASES[case]
+    h_in = float(closed_state(N, T_I, P_I).h)
+    sheet, problem, result = run_splitter(n, h_in, r)
+    assert result.outcome == "CONVERGED", result.message
+    layouts = problem.topology.layouts
+    i, one, two = (ids(layouts[c]) for c in ("I", "O1", "O2"))
+    h_i = problem.at(i["h"], result.x)
+    found = {c: problem.at(ids(layouts[c])["h"], result.x) for c in ("O1", "O2")}
+    amounts = {c: [problem.at(v, result.x) for v in ids(layouts[c])["n"]] for c in ("O1", "O2")}
+    certificate = certified(sheet, problem, result)
+    status = certificate.certificate.verification_status
+    points = {p.connection: p for p in certificate.stream_points}
+    print(
+        f"\n{case}: {result.outcome} in {len(result.attempts)} attempt(s); {status}; h_I {h_i!r}; "
+        f"h_O {found}; n_O {amounts}; T_O "
+        f"{ {c: getattr(points.get(c), 'temperature', None) for c in ('O1', 'O2')} }"
+    )
+    assert _bits(h_i) == _bits(h_in)
+    assert all(_bits(h) == _bits(h_i) for h in found.values())
+    if case == "SPL-0":
+        assert all(_bits(a) == _bits(0.0) for a in amounts["O1"])  # φ_1 = 0: dormant
+    if case == "SPL-Z":
+        assert all(_bits(a) == _bits(0.0) for c in ("O1", "O2") for a in amounts[c])
+    if case == "SPL-F":
+        assert status == "VERIFIED"
+        for c in ("O1", "O2"):
+            assert abs(Decimal(points[c].temperature) - Decimal(T_I)) <= Decimal("3e-9")
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="finding F6-W5b1b-F1: the solve ends on one Newton update of the copy row, "
+    "h0 - fl(h0 - h_I), which lands 1 ulp off h_I from this start (residual within tolerance)",
+)
+def test_f6s_a3_bitwise_from_a_start_away_from_zero() -> None:
+    """(B) from branch ĥ 1e6 J/kg (Q1.A9 (a)'s probe cold start): SPL-0's outlets 1 ulp off."""
+    h_in = float(closed_state(N, T_I, P_I).h)
+    _, problem, result = run_splitter(*CASES["SPL-0"], h_in=h_in, h0=1.0e6)
+    assert result.outcome == "CONVERGED", result.message
+    for c in ("O1", "O2"):
+        assert _bits(problem.at(ids(problem.topology.layouts[c])["h"], result.x)) == _bits(h_in)
+
+
 def test_the_production_splitter_refuses_c3_typed() -> None:
     """DECISION S2-4's C = 1 guard: the production class at C = 3 raises, naming the unit."""
     with pytest.raises(ValueError, match=r"splitter: std.splitter carries 1 amount\(s\)"):
         Sheet().add(Splitter(0.3), "splitter", {"inlet": ["I"], "outlet": ["O1", "O2"]})
+
+
+# -- Q1.A9 (a) on the production splitter (water, C = 1) ---------------------------------------
+
+#: Q1.A9's water state (T_spec, P).
+T_SPEC, P_SPEC = 300.0, 101325.0
+
+
+def _h_water() -> float:
+    """ĥ(T_spec, P) of water on `probe_units`' method (J/kg), from a detached TP point."""
+    model = material()
+    i = probe_forms.ids(probe_forms.connection("I"))
+    model.state_point(
+        "probe#tp", StateInputs((i["n"],), ("T", i["P"])),
+        (("T", "temperature"), ("P", "pressure")), SUBSTREAM,
+        PhasePolicy("method", "equilibrium"), OutputRequest(mixture=("enthalpy_flow",)),
+    )  # fmt: skip
+    inputs = (1.0, T_SPEC, P_SPEC)
+    model.open("probe#tp", inputs)
+    return float(model.evaluate("probe#tp", inputs).values[0]) / M_H2O
+
+
+def _problem(r: float, h_in: float) -> Any:
+    i, one, two = (probe_forms.connection(c) for c in ("I", "O1", "O2"))
+    splitter = probe_forms.unit(
+        Splitter(r), "SP", {"inlet": [i], "outlet": [one, two]}, ["I"], ["O1", "O2"]
+    )
+    inlet = probe_forms.ids(i)
+    specs = [
+        probe_forms.pin(inlet["n"], "molar_flow", 1.0),
+        probe_forms.pin(inlet["h"], "specific_enthalpy", h_in),
+        probe_forms.pin(inlet["P"], "pressure", P_SPEC),
+    ]
+    return probe_forms.problem_of([splitter], [i, one, two], specs)
+
+
+def _cold(problem: Any, h_in: float, h0: float = 0.0) -> dict[str, float]:
+    """The probe's cold start (`test_reactivation_probes._cold`) with the branches at ĥ `h0`
+    (0.0 by default; DECISION F6-W5b1b-3: from the probe's 1e6 the root's copies end 1 ulp off,
+    finding F6-W5b1b-F1)."""
+    i, one, two = (probe_forms.ids(problem.layouts[c]) for c in ("I", "O1", "O2"))
+    return {
+        i["n"]: 1.0, i["h"]: h_in, i["P"]: P_SPEC,
+        one["h"]: h0, one["P"]: 1.0e5, two["n"]: 1.0, two["h"]: h0, two["P"]: 1.0e5,
+    }  # fmt: skip
+
+
+def _value(problem: Any, x: np.ndarray, connection: str, field: str) -> float:
+    return problem.at(probe_forms.ids(problem.layouts[connection])[field], x)
+
+
+def test_q1_a9_a_std_splitter_0_to_0_3_warm_from_the_dormant_root(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ĥ_O1 at the opening bitwise the inlet's; the count 0 at every call site; the warm root
+    the cold start's (same signature, the state within 1e-9 scaled, bitwise reported); attempts."""
+    h_in = _h_water()
+    root = _problem(0.0, h_in)
+    found = probe_forms.run(root, _cold(root, h_in))
+    assert found.outcome == "CONVERGED", found.message
+    x_root = np.array(found.x, dtype=np.float64)
+    assert _bits(_value(root, x_root, "O1", "n")) == _bits(0.0)  # φ_1 = 0: the branch is dormant
+    assert root.labelled == frozenset()  # no form: nothing written by a label
+
+    warm = _problem(0.3, h_in)
+    sites = by_site(monkeypatch)
+    hooked: list[object] = []
+    monkeypatch.setattr(warm, "reopen", lambda x, present: hooked.append(present) or x)
+    seeded = warm.reactivate(x_root, frozenset())
+    assert seeded.tobytes() == x_root.tobytes()  # nothing labelled: the start bitwise
+    h_i = _value(warm, x_root, "I", "h")
+    h_open = _value(warm, x_root, "O1", "h")
+    assert _bits(h_open) == _bits(h_i) == _bits(h_in)  # the opening's ĥ
+    LABEL_INPUTS.count = 0
+    warm._x = seeded
+    result = solve(warm, seeded, probe_forms.POLICY, trace=Trace())
+    assert result.outcome == "CONVERGED", result.render()
+    assert LABEL_INPUTS.count == 0 and sites == Counter()
+    assert hooked == []  # a form-less problem: the contract never calls `reopen`
+    x_warm = np.array(result.x, dtype=np.float64)
+    assert _bits(_value(warm, x_warm, "O1", "h")) == _bits(h_i)
+
+    cold = _problem(0.3, h_in)
+    reference = probe_forms.run(cold, _cold(cold, h_in))
+    assert reference.outcome == "CONVERGED", reference.message
+    x_cold = np.array(reference.x, dtype=np.float64)
+    assert result.attempts[-1].signature == reference.attempts[-1].signature
+    worst = float(np.max(np.abs(x_warm - x_cold) / np.maximum(1.0, np.abs(x_cold))))
+    print(
+        f"\nQ1.A9 (a) std.splitter: h_I {h_i!r} (T {T_SPEC} K, P {P_SPEC} Pa); h_O1 at the "
+        f"opening {h_open!r}; LABEL_INPUTS.count {LABEL_INPUTS.count} sites {dict(sites)}; "
+        f"attempts warm {len(result.attempts)} cold {len(reference.attempts)}; n_O1 "
+        f"{_value(warm, x_warm, 'O1', 'n')!r}; worst scaled difference {worst!r}; bitwise "
+        f"{x_warm.tobytes() == x_cold.tobytes()}"
+    )
+    assert len(result.attempts) == 1  # the one opening is the start
+    assert worst <= 1e-9
+    assert math.isfinite(h_in)
+
+
+@pytest.mark.xfail(
+    strict=True, reason="finding F6-W5b1b-F1: the dormant root's copy 1 ulp off h_I from 1e6"
+)
+def test_q1_a9_a_the_root_from_the_probes_cold_start() -> None:
+    """The root (r = 0) from the probe's cold start (branch ĥ 1e6 J/kg): ĥ_O1 1 ulp off ĥ_I,
+    so the warm opening's ĥ is not bitwise the inlet's."""
+    h_in = _h_water()
+    root = _problem(0.0, h_in)
+    found = probe_forms.run(root, _cold(root, h_in, 1.0e6))
+    assert found.outcome == "CONVERGED", found.message
+    x_root = np.array(found.x, dtype=np.float64)
+    assert _bits(_value(root, x_root, "O1", "h")) == _bits(h_in)
