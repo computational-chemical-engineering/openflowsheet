@@ -2087,3 +2087,14 @@ Default: wait, no push. Merge card after CI green.
   zero-flow `--check` from `coverage.specifications`, CI tests, E-F6-4 mutation controls, D16 T-form reading,
   test_b06). Two agents. Alternative: wait for the package's reviewer pass (rejected: the items block exits and the
   decanter now). Reversible by: not adopting a ruling.
+- 2026-12-07 **X08 design batch ruled** (architect, ~275k subagent tokens; note `docs/derivations/F6-X08-batch-rulings.md`,
+  main 64edfe54, 457 lines). Rulings 1-12 with WOs R1-R9 (order §13: R3, R1, R2, R4, R5, R8, R7, R6, R9), ADR text
+  7-1..7-9 (0065), 64-a (0064), S-1..S-3 (sheet) for the acceptance card. Projection: E-F6-7 all rows after R1, R2;
+  E-F6-4 at most 25/50 before F5-WO2.
+- 2026-12-07 **DECISION LINE07-X08-adopt** (orchestrator): rulings 2-12 adopted as the build defaults; ruling 1 (the
+  load-bearing rank argument: per-connection triggers) waits for its second and third sources (user rule: three
+  agreeing sources): an independent `derivation-checker` (brief `docs/briefs/LINE07-X08-R1-check.md`, launched) and R1
+  step 0's falsifier. The note's open questions 5 (F6 merge with F6S.A4 quality half blocked, default yes, recorded
+  `blocked`) and 6 (pr-c1 with no liquid: de-admit vs z = 0) go to the user at the merge card / after R6, with their
+  defaults; nothing is asked now. ADR/sheet texts applied by the orchestrator in one docs commit when the card carries
+  them. Alternative: adopt ruling 1 now (rejected: the rule). Reversible by: a new ruling.
