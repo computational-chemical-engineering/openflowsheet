@@ -1913,3 +1913,26 @@ Default: wait, no push. Merge card after CI green.
   **F3** (form active from the start lands one ulp off the label) joins F6-W5b1b-F1 (parked). **F4** (verifier phase
   check refuses pure-component states, `verify/phase_check.py`) -> named in W5b-3's brief (pure water, F6S.A8), not
   CERT-1's (phase_check read only there). Next: CERT-1 launched, base 772b0de5.
+- 2026-12-06 **F6-CERT1 judged** (opus-engineer, ~220k subagent tokens against a 150k cap; wp/X08 772b0de5..ac80496e).
+  CF-1 PASS (FEED-Z VERIFIED on its label row: `feed_h`, `h_label`, form check pass at 0.0, ĥ bitwise +0.0,
+  `NO_RANK_LOSS_DETECTED`, rcond_1 1.0). CF-2 PASS (all-dormant mixer, dormant heater, FB-04 zero feed through the
+  route VERIFIED; label rows bitwise 0.0). **CF-3 MISS as written** (finding F6-CERT1-F1): the failing set is
+  {`residual.heater.htr_energy` (bitwise +Q_spec, `zero_flow_conflict(heater.htr_energy)`), `energy_balance.heater`,
+  `energy_balance.overall`}; the label row passes; the skip-swapped-rows mutation still grades FAILED on check (4)'s
+  two balances. CF-4 PASS ({`residual.feed.h_label`}; mixer +1e3 τ fails, +0.5 τ VERIFIED). CF-5 PASS (N2, N3).
+  CF-6 PASS (heater T-mode dormant: spec row `not_applicable(ZERO_FLOW)`, Q = 0, VERIFIED). CF-7 PASS (residual and CSC
+  bitwise the run's in 4 cases; N5 5/5; N6 `RANK_DEFICIENT` x2). CF-8 PASS (33/34 certificate SHA-256 equal; the one
+  move is the 1e-300 control gaining R7's `selection_mismatch(run=present, state=absent)`, as the ruling intends;
+  `compiler_sha256` 23da8a52 at base and after; frozen paths 0 lines; xfails lifted: `test_f6s_a1_feed_z_certifies`,
+  `test_f6s_a4_c5_dormant_t_mode_certifies`). Battery: the agent's run had pytest=1 (3 MSG-scan failures, fixed by
+  DECISION F6-CERT1-5 after it); **orchestrator reran it at ac80496e** (`~/.cache/line07/x08-cert1-2.log`): GATE all 0,
+  4757 passed, 28 skipped, 1 deselected, 12 xfailed; slice 8/8; F0 PASS. Spot-check: CF-1 and CF-3 tests rerun, sets
+  as reported.
+- 2026-12-06 **DECISION LINE07-CERT1-CF3** (orchestrator): CF-3 amended to the measured set: FAILED with failing ids
+  exactly {`residual.<heater>.htr_energy` (bitwise Q_spec, `zero_flow_conflict`), `energy_balance.<heater>`,
+  `energy_balance.overall`}, label row passes; the mutation is discriminating when `htr_energy` leaves the failing set
+  (check (4) independently and correctly flags duty into no flow). Reason: the ruling overlooked check (4); the
+  amendment adds failing ids, it relaxes nothing. Alternative: a fresh architect round (rejected: cost; no rule of
+  R1-R10 changes). Reversible by: a reviewer objection restores the original wording and reopens CF-3. Flagged for the
+  F6 reviewer pass. Finding F6-CERT1-F2 (F6-compiled-v1 has no `specific_enthalpy` tolerance for a label row,
+  `PolicyScalesError`; strict xfail) parked with the design-lane batch.
