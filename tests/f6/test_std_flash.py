@@ -46,6 +46,7 @@ from openflowsheet.registry.tokens import Coded
 from openflowsheet.std.flash import Flash
 from openflowsheet.std.sink import Sink
 from openflowsheet.units import KINDS
+from openflowsheet.units_v2 import routing
 from openflowsheet.units_v2.types import SpecificationRow
 
 HEAT: Final = [2, 1, -3, 0, 0, 0, 0]
@@ -119,18 +120,46 @@ def _port(found: Any, connection: str) -> tuple[tuple[float, ...], float]:
 def test_f6s_a6_pure_b_drum(sheet_route: dict[str, Any], case: str, beta: float) -> None:
     """C1: T = 360 K, β within (P); `vapor` holds only VAPOR, `liquid` only LIQUID; B's port
     amounts β and 1 - β."""
+    _check_pure_b(_pure_b(case), case, beta)
+
+
+def _pure_b(case: str) -> Any:
     h_drum = _ref("cases", case, "h")
-    found = _run(flash_revision(PURE_B, 300.0, _q_for(PURE_B, 300.0, h_drum)))
+    return _run(flash_revision(PURE_B, 300.0, _q_for(PURE_B, 300.0, h_drum)))
+
+
+def _check_pure_b(found: Any, case: str, beta: float) -> None:
+    h_drum = _ref("cases", case, "h")
     problem, x = found.problem, found.result.x
     assert found.result.outcome == "CONVERGED", found.result.message
     assert abs(problem.at("flash~x[h]", x) - float(h_drum)) <= 1e-9 * abs(float(h_drum))
+    assignment = problem._assignments["flash"]  # noqa: SLF001
+    assert assignment.port("vapor") == ("VAPOR",), f"{case}: vapor <- {assignment.port('vapor')}"
+    assert assignment.port("liquid") == ("LIQUID",), (
+        f"{case}: liquid <- {assignment.port('liquid')}"
+    )
     (n_v, _), (n_l, _) = _port(found, "V"), _port(found, "L")
     assert abs(n_v[1] - beta) <= 1e-10 and abs(n_l[1] - (1.0 - beta)) <= 1e-10
     assert n_v[0] == n_v[2] == n_l[0] == n_l[2] == 0.0
-    assignment = problem._assignments["flash"]  # noqa: SLF001
-    assert assignment.port("vapor") == ("VAPOR",) and assignment.port("liquid") == ("LIQUID",)
     evaluation = problem.model.evaluate("flash#drum", problem.point_inputs("flash#drum", x))
     assert abs(evaluation.temperature - 360.0) <= 3e-9
+
+
+def test_f6s_a6_mutation_routing_by_slot_ordinal_sends_b75_vapour_to_liquid(
+    sheet_route: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """C1's mutation: the slots routed by ordinal over `light_to_heavy` in place of D9's families
+    (no vapour group; DECISION F6-W5b4a2-2): B75's VAPOR lands in `liquid` and C1's check fails on
+    the `vapor` port, named."""
+
+    def by_ordinal(phases):  # type: ignore[no-untyped-def]
+        return (), tuple(p.id for p in phases), ()
+
+    monkeypatch.setattr(routing, "_groups", by_ordinal)
+    found = _pure_b("FLS-B75")
+    print(f"\nslot ordinal: {found.problem._assignments['flash'].render()}")  # noqa: SLF001
+    with pytest.raises(AssertionError, match=r"FLS-B75: vapor <- \(\)"):
+        _check_pure_b(found, "FLS-B75", 0.75)
 
 
 CERT_2_CHECKS: Final = (
