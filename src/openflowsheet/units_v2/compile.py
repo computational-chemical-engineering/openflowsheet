@@ -29,8 +29,13 @@ declared phase (default (i); `opening` is not read for it); and the X-form row `
 `amount_weighted` only (division-free, no raw read). Rows `<S>#spec`, `<S>#xform` follow in
 that order. C5: the X-form row pins S's `h` for `units_v2.forms.label_rows`, so at a dormant
 form of S's producer it is the row that leaves (`not_applicable`, `zero_flow`) and the unit's
-declared swap row stays. `specification_degenerate(<S>)` is the point's opening check
-(`MaterialModel.open`). Refused: S not a material connection of the problem
+declared swap row stays. On a routed outlet S (ADR 0065 D9) the target means S's routed
+point's X (sheet C3; DECISION F6-W5b4a2-1): the XP point is at that point's amounts and P input,
+the row is ṁ ĥ - Σ_p n_p h_p on its ĥ input (std.flash's drum: ṁ_D ĥ_D - Ḣ^TP(n_D, T, P_D),
+applicable while the drum flows whatever S's phase), and C5's pin is that ĥ (ĥ_D). A routed
+point that is not PH on one port's one substream refuses `derived_stream:<S>`.
+`specification_degenerate(<S>)` is the point's opening check (`MaterialModel.open`). Refused: S
+not a material connection of the problem
 (`specification_target_unknown`), S without an `h` slot or of more than one substream
 (`construct_unavailable(derived_stream:<S>, F6-WO5)`), an X input that is already a variable
 (an instance sharing S's id owns `x[X]`: `construct_unavailable(derived_input:<S>~x[X],
@@ -82,7 +87,7 @@ from openflowsheet.compile.structure_v2 import (
     structure_document_v2,
     v2_model_version,
 )
-from openflowsheet.material.layout import ConnectionLayout
+from openflowsheet.material.layout import ConnectionLayout, SubstreamLayout
 from openflowsheet.material.model import (
     MaterialModel,
     MethodBlock,
@@ -494,23 +499,77 @@ class _Derived:
     spec: tuple[tuple[str, str], tuple[str, str]]
 
 
+@dataclass(frozen=True)
+class _DerivedInputs:
+    """What an X-form row is written on: amounts (with their substream and molar masses), ĥ and
+    P. A plain connection's own slots; a routed outlet's the routed point's inputs (sheet C3)."""
+
+    amounts: tuple[str, ...]
+    substream: SubstreamLayout
+    h: str
+    pressure: str
+
+
+#: A routed point's spec, the one sheet C3's X-form row can be written on: (ĥ, P) (std.flash).
+_ROUTED_SPEC: Final = (("h", "specific_enthalpy"), ("P", "pressure"))
+
+
+def _routed_inputs(
+    staged: Sequence[
+        tuple[UnitToCompile, UnitDeclaration, ContributionV2, Mapping[str, BoundPoint]]
+    ],
+) -> dict[str, _DerivedInputs | None]:
+    """By connection name, each routed outlet's point inputs (sheet C3: a derived target on a
+    routed outlet means its point's X); `None` where the point is not PH on one port's amounts."""
+    found: dict[str, _DerivedInputs | None] = {}
+    for unit, _, contribution, local in staged:
+        requests = {r.id: r for r in contribution.state_points}
+        for routing in contribution.routing:
+            bound, request = local.get(routing.point), requests.get(routing.point)
+            inputs = None
+            if (
+                bound is not None
+                and request is not None
+                and request.amounts[0] == "port"
+                and _material_spec(request) == _ROUTED_SPEC
+            ):
+                (substream, *rest) = _one_connection(unit.wiring, request.amounts[1]).substreams
+                if not rest:
+                    h, pressure = bound.spec_inputs
+                    inputs = _DerivedInputs(bound.amounts, substream, h, pressure)
+            for port in routing.ports:
+                found.update((c.connection, inputs) for c in unit.wiring.material.get(port, ()))
+    return found
+
+
 def _derived(
-    row: SpecificationRow, layouts: Mapping[str, ConnectionLayout], material: MaterialModel
+    row: SpecificationRow,
+    layouts: Mapping[str, ConnectionLayout],
+    material: MaterialModel,
+    routed: Mapping[str, _DerivedInputs | None],
 ) -> _Derived | list[Coded]:
-    """`row`'s XP point registered on `material` and its X-form row, or its refusals."""
+    """`row`'s XP point registered on `material` and its X-form row, or its refusals. On a
+    routed outlet (`routed`, by connection) the row is written on its point's inputs."""
     assert row.derived is not None
     quantity, name = row.derived
     layout = layouts.get(name)
     if layout is None:
         return [Coded("specification_target_unknown", {"specification": row.id})]
-    fields = _slots(layout)
-    if "h" not in fields or "P" not in fields or len(layout.substreams) != 1:
-        return [_unavailable(f"derived_stream:{name}")]
+    if name in routed:
+        inputs = routed[name]
+        if inputs is None:
+            return [_unavailable(f"derived_stream:{name}")]
+    else:
+        fields = _slots(layout)
+        if "h" not in fields or "P" not in fields or len(layout.substreams) != 1:
+            return [_unavailable(f"derived_stream:{name}")]
+        (substream,) = layout.substreams
+        amounts = tuple(layout.variable_id(layout.slots[i]) for i in substream.carried)
+        inputs = _DerivedInputs(amounts, substream, fields["h"][0], fields["P"][0])
     if quantity not in _XP_SPECS:
         return [_unavailable(f"state_point_spec:{quantity}/P", "F5-WO1")]
-    (substream,) = layout.substreams
-    amounts = tuple(layout.variable_id(layout.slots[i]) for i in substream.carried)
-    h, pressure = fields["h"][0], fields["P"][0]
+    substream, amounts = inputs.substream, inputs.amounts
+    h, pressure = inputs.h, inputs.pressure
     spec = (_XP_SPECS[quantity], ("P", "specific"))
     point = point_id(row.id, _XP_POINT)
     symbols = material.state_point(
@@ -653,6 +712,7 @@ def compile_units(
         staged.append((unit, decl, contribution, local))
 
     layouts = {c.connection: c for c in connections}
+    routed_inputs = _routed_inputs(staged)
     derived: list[_Derived] = []
     for specification in specifications:
         if specification.derived is None:
@@ -660,7 +720,7 @@ def compile_units(
         if specification.target in kinds:  # a unit's own `x[X]` under the specification's id
             refusals.append(_unavailable(f"derived_input:{specification.target}"))
             continue
-        lowered_derived = _derived(specification, layouts, material)
+        lowered_derived = _derived(specification, layouts, material, routed_inputs)
         if isinstance(lowered_derived, list):
             refusals.extend(lowered_derived)
             continue
