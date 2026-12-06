@@ -1444,3 +1444,48 @@ F6S.A3, Q1.A9 (a)) and task 5's E-F6-9 part (generator cases for valve and split
   F6-W5b1-F1, -F2); slice_e2e PASS 8/8; F0 PASS (M1 to M9); `git diff ca59de2b -- verify/ phase/contract.py
   units_v2/ models/` 0 lines; MSG check PASS (482). registry_sha256 d7458d95 -> 57a2340a (registered, 3ec6a6eb);
   `compiler_sha256` unmoved (no `units_v2`/`compile` edit); no served digest moved (surface suites pass unchanged).
+
+## F6-W5b1b (`std.splitter`, F6S.A3, Q1.A9 (a); E-F6-9 on valve and splitter), 2026-12-06 (base 9524c7b4)
+
+Brief `docs/briefs/LINE07-F6-W5b1b.md` (on main). Build lane, one engineer. Commits 014668bf (task 1, with the
+registration), b32a4a34 (task 2), ebd8ce6b (task 3).
+
+- **DECISION F6-W5b1b-1 (default (i), the splitter's shape).** `std/splitter.py`: J = 2 on one `outlet` port
+  (multiplicity 2, `BRANCHES`), parameter `split_fraction` (dimensionless, domain [0, 1]: no SYN-001 loop here, so
+  r = 1 is not refused as the legacy unit refuses it), rows `spl_n[<j>]` (n_Oj − φ_j n_I with φ_1 = r, φ_2 = 1 − r
+  formed as `models/rows.scaled_row` forms it), `spl_p[<j>]`, `spl_h[<j>]` (j 1-based, binding order); manifest rows
+  `spl_n`, `spl_p`, `spl_h` indexed `port`; no form; D8 `copy_inlet` from `inlet`. Mole rows through `_moles(j)` as the
+  valve's (DECISION F6-W5b1-3); the tests at C = 3 subclass it (`spl_n[<j>][<component>]`). Reversible by: 014668bf.
+- **DECISION F6-W5b1b-2 (default (ii)).** `sheet_row` renders `t_seed` `-` when every material outlet's kind is
+  `copy_inlet`. Consequence: the turbine wrong-kind mutation (`copy_inlet`) now names two failures (kind and
+  `t_seed`); its expectation is updated in the same commit. Reversible by: ebd8ce6b.
+- **DECISION F6-W5b1b-3 (starts of the copy tests).** F6S.A3's solves and Q1.A9 (a)'s root start the branches at ĥ
+  0.0 (the valve tests' start), not at the probe pattern's 1e6 J/kg: see F1. Both starts are tested; the 1e6 ones are
+  strict xfails naming F1.
+- **Finding F6-W5b1b-F1 (bitwise copies depend on the start; design lane).** A copy row's solve ends on one Newton
+  update h0 − fl(h0 − ĥ_I), which is bitwise ĥ_I only when the update rounds exactly. Measured (sheet method, ĥ_I
+  −238069.99999999997; water ĥ_I −2435326.6402923698): starts 0.0 and −1e5 give 0 ulp; 1e6 and 2.9e6 give +1 ulp; 1.5
+  ĥ_I gives −1 ulp; the solve stops there (CONVERGED, 1 iteration; the residual 1 ulp, far inside tolerance). So
+  sheet class (B) on copies (F6S.A3, F6S.A5, Q1.A9 (a)) holds for the start, not for the method. Options: a final
+  exact pass for copy rows in the contract (`phase/contract.py`, not this lane's), or (B) read as "within one ulp of
+  the last update". Not chosen. Pinned: `test_f6s_a3_bitwise_from_a_start_away_from_zero`,
+  `test_q1_a9_a_the_root_from_the_probes_cold_start` (strict xfail).
+- **C1 (F6S.A3).** Rows at the closed form (VLV-1's n (1.2, 0.9, 0.3), r 0.3, 360 K, 1.8e5 Pa): all ten |r|/term 0.0.
+  SPL-F (r 0.3, (1, 1, 1)), SPL-Z (dormant inlet), SPL-0 (r 0): CONVERGED, 1 attempt, VERIFIED at C = 3 (no state
+  point, so F6-W5b1-F1 does not apply); both outlets' ĥ bitwise ĥ_I −238069.99999999997 in all three; SPL-F T_O
+  360.00000000000006 K (|d| 5.7e-14); SPL-0 n_O1 +0.0; SPL-Z every n_O +0.0.
+- **C2 (Q1.A9 (a)).** Production splitter, water, ĥ_I(300 K, 101325 Pa) −2435326.6402923698 J/kg: root r 0 converged
+  (O1 dormant, nothing labelled); warm at r 0.3: start bitwise the root, ĥ_O1 at the opening bitwise ĥ_I;
+  `LABEL_INPUTS.count` 0, sites {} (no state point); `reopen` never called; attempts warm 1, cold 1; signature the cold
+  start's; worst scaled difference 0.0 (state bitwise the cold start's).
+- **C3 (E-F6-9).** valve judged 2, infeasible 2; splitter judged 4, infeasible 12 (reachable: none and all dormant at
+  r 0.3; O1 and all dormant at r 0; a flowing branch whose share is 0 carries 0.5 mol/s, unreachable by its mole row);
+  0 failures. §4.10 rows: feed (('outlet -> feed_h (label zero)',), {'outlet': 'feed_spec'}, 'T_spec'); sink ((), {},
+  '-'); turbine (('inlet -> mch_energy (label first_inlet)',), {'outlet': 'unit_code'}, 'inlet T'); valve and
+  splitter ((), {'outlet': 'copy_inlet'}, '-'); `check_sheet` []. Mutation (splitter outlet `unit_code`): "std.splitter:
+  reactivation {'outlet': 'unit_code'}, sheet §4.10 {'outlet': 'copy_inlet'}" and "std.splitter: t_seed 'inlet T',
+  sheet §4.10 '-'".
+- **C4 / registration.** registry_sha256 57a2340a -> fd4ae7db (88 descriptors; `std.json` 5 unit models); coverage
+  matrix 48 -> 60 triples (25 admitted, 35 refused); pins: `test_f1_legacy_builtins.py` (count, std set),
+  `test_binding.py`, `test_admission_sides.py` (set, 5 x methods). No `units_v2`/`compile` edit: `compiler_sha256`
+  unmoved; `tests/test_f8_v2_route.py` passed unchanged (no `_BEFORE_W5B1B` constant needed).
