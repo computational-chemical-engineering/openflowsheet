@@ -1436,3 +1436,11 @@ F6S.A3, Q1.A9 (a)) and task 5's E-F6-9 part (generator cases for valve and split
   `sheet_method` connections (valve ports (inlet, outlet) x 1 set: expect judged 2, infeasible 2; splitter ports
   (inlet, O1, O2) x sets (r 0.3, r 0): expect judged 4, infeasible 12); one wrong-kind mutation. Then register the
   splitter (a second re-pin: `registry_builtin.py --write`, the count 87 -> 88).
+- **C6/C7 battery (74c31fba, 53 min; `~/.cache/line07/x08-w5b1b.log`).** First run (594ac4ec, `x08-w5b1.log`):
+  `GATE ... matrix=1 pytest=1` (3 failed): the registered valve was missing from `benchmarks/f6/coverage-matrix.json`
+  and from the pinned std unit sets in `test_admission_sides.py`, `test_binding.py`; fixed in 74c31fba
+  (`coverage_matrix.py --write`, 36 -> 48 triples). Second run: `GATE f6-w5b1 registry=0 records=0 matrix=0 ruff=0
+  format=0 docpages=0 pytest=0 slice=0 f0=0`: 4679 passed, 28 skipped, 1 deselected, 9 xfailed (the 7 standing plus
+  F6-W5b1-F1, -F2); slice_e2e PASS 8/8; F0 PASS (M1 to M9); `git diff ca59de2b -- verify/ phase/contract.py
+  units_v2/ models/` 0 lines; MSG check PASS (482). registry_sha256 d7458d95 -> 57a2340a (registered, 3ec6a6eb);
+  `compiler_sha256` unmoved (no `units_v2`/`compile` edit); no served digest moved (surface suites pass unchanged).
