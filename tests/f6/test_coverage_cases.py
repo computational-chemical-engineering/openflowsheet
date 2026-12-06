@@ -10,10 +10,9 @@
   `run_v2_compiled`, gives the generator's outcome (status, solve outcome, attempts, failing
   checks) and the same W and outlet ĥ bitwise.
 - D2's rule: a v2 `unit_model` at `implemented` or above without `coverage` is named by the
-  coverage check (`coverage_matrix.uncovered`); with it, or at `declared`, it is not. The registry's
-  own refusal (`extension_invalid` at `/payload/coverage`) is a strict xfail: the registry's
-  modules are compiler modules, so the rule there moves `compiler_sha256` (ESCALATION
-  F6-W5b6a-Q2).
+  coverage check (`coverage_matrix.uncovered`); with it, or at `declared`, it is not. The registry
+  refuses it too (`extension_invalid` at `/payload/coverage`; ruling LINE07-W5b6a-Q2 (a), DECISION
+  F6-W5b6b-4): the rule moved `compiler_sha256` b877dd33 -> ff426b42.
 """
 
 from __future__ import annotations
@@ -168,29 +167,23 @@ def _registry(status: str, coverage: bool) -> Registry:
 
 
 @pytest.mark.parametrize(("status", "coverage", "refused"), CASES)
-def test_the_check_requires_coverage_at_implemented(
+def test_the_registry_requires_coverage_at_implemented(
     status: str, coverage: bool, refused: bool
 ) -> None:
-    """D2's rule as the coverage check states it (`coverage_matrix.uncovered`, DECISION
-    F6-W5b6a-5); the built-in registry has no such unit."""
+    """D2's rule in the registry (ruling LINE07-W5b6a-Q2 (a), DECISION F6-W5b6b-4): a v2 unit at
+    `implemented` or above without `coverage` is quarantined `extension_invalid` at
+    `/payload/coverage`; with it, or at `declared`, it registers. The coverage check
+    (`coverage_matrix.uncovered`, DECISION F6-W5b6a-5) then never finds one; nor in the built-in
+    registry."""
     registry = _registry(status, coverage)
-    assert registry.resolve("unit_model", "bad.turbine").status == status
-    assert cm.uncovered(registry) == (["bad.turbine 1.0.0"] if refused else [])
+    reasons = [record.reason for record in registry.quarantined]
+    if refused:
+        pointer = "/descriptors/0/payload/coverage"
+        assert reasons == [Coded("extension_invalid", {"entry_point": "bad", "pointer": pointer})]
+        with pytest.raises((KeyError, ValueError)):
+            registry.resolve("unit_model", "bad.turbine")
+    else:
+        assert reasons == []
+        assert registry.resolve("unit_model", "bad.turbine").status == status
+    assert cm.uncovered(registry) == []
     assert cm.uncovered(cm._builtin_registry()) == []  # noqa: SLF001
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "ESCALATION F6-W5b6a-Q2: the registry's descriptor check is a compiler module "
-        "(compiler_sha256); D2's registry refusal waits for the design lane"
-    ),
-)
-def test_the_registry_refuses_an_implemented_v2_unit_without_coverage() -> None:
-    reasons = [record.reason for record in _registry("implemented", False).quarantined]
-    assert reasons == [
-        Coded(
-            "extension_invalid",
-            {"entry_point": "bad", "pointer": "/descriptors/0/payload/coverage"},
-        )
-    ]

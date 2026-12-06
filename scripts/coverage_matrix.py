@@ -460,8 +460,9 @@ def _log(
 
 def uncovered(registry: Any) -> list[str]:
     """ADR 0065 D2: the registered v2 `unit_model`s at `status` `implemented` or above without a
-    `coverage` block, as `id version` (DECISION F6-W5b6a-5: checked here, not in the registry,
-    whose modules are compiler modules; ESCALATION F6-W5b6a-Q2)."""
+    `coverage` block, as `id version` (DECISION F6-W5b6a-5). The registry refuses such a unit
+    since ruling LINE07-W5b6a-Q2 (a) (DECISION F6-W5b6b-4), so this finds none in a registry that
+    builds; kept as the check's own statement of the rule."""
     from openflowsheet.registry.descriptor import STATUSES
     from openflowsheet.units_v2.manifest import MANIFEST_FORMAT
 
