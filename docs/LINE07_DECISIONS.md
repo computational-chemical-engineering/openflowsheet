@@ -2037,3 +2037,15 @@ Default: wait, no push. Merge card after CI green.
   (FLS-1 T restart seed 15 ulp, root V~h 1 ulp); F0 PASS, compiler 51efffd4, f5/f6/f8 958 passed 15 xfailed 0 failed,
   surface 2545 passed. Reviewer reads it with F6-W5b4a-2. Alternative: keep the port's mass. Reversible by reverting
   6dde4d56. E-F6-7 stays not met on F6-W4b3c-Q1, F6-W4b3c-F1, F6-W5b5-F1 (design-lane batch).
+- 2026-12-06 **DECISION LINE07-W5b6-split** (orchestrator). F6-W5b6 splits in two Opus WOs on wp/X08 from 6dde4d56.
+  Fact found while briefing: the matrix's verdict half exists (120 triples, 50 admitted on five methods, all
+  `mat-v1`), but no bases file, no `coverage` block on any `std.*` manifest (all `status: implemented`, for which D2
+  requires one; the registry does not check it), and no generated case. **W5b-6a** (brief
+  `docs/briefs/LINE07-F6-W5b6a.md`): bases file, ten `coverage` blocks + the registry rule, the case generator in
+  `coverage_matrix.py`, the measured 50-triple matrix; no exception list (a miss stays a miss, traced to F6-W5b2b-F2,
+  F6-W5b3-F1, F6-W5b2b-F4 or a new finding). **W5b-6b**: E-F6-4's mutation controls (bases entry deleted, refusal
+  untyped, named state missing), CI wiring of `coverage_matrix --check` and `zero_flow_coverage --check`, E-F6-9 from
+  `coverage.specifications` with §4.10 in full (the `pid` row stays with F6-WO7), E-F6-13 (`mode_unsupported` is in
+  ADR 0065's code list but not in `messages/catalogue/refusals.yaml`; compile refuses dynamic as
+  `_unavailable("mode:dynamic")`), D16's T-form reading. Alternative: one WO (rejected: W2 agents ran 146-276k
+  against 150k). Reversible by: merging 6b into 6a's successor brief. W5b-6a launched, base 6dde4d56.
