@@ -1882,3 +1882,16 @@ Default: wait, no push. Merge card after CI green.
   `docs/briefs/LINE07-F6-cert-ruling.md`, output `docs/derivations/F6-certificate-forms-ruling.md`), running beside
   W5b-2b (X-form specs, `units_v2/`, no `verify/` edit; brief `docs/briefs/LINE07-F6-W5b2b.md`). Alternative: build
   the engineer's proposal directly (rejected: a certificate rule that also decides routed rows; design lane).
+- 2026-12-06 **Ruling LINE07-F6-cert received** (architect, ~214k tokens; `docs/derivations/F6-certificate-forms-ruling.md`,
+  286 lines). R1 checks (1) and (8) evaluate the system solved at `x` (declared rows, swapped rows replaced by label
+  rows, routed rows in routed form; ADR 0012 D7's v1 practice); R2 forms selected from `x` by one verifier function
+  shared with check (5); R3 routing from the fresh model's `discover` + D9 `route`; R4 a swapped unit row still checked
+  (`zero_flow_conflict`), a C5 spec row `not_applicable(ZERO_FLOW)`; R5 `residual.<label row>`; R6 (8) screens that
+  system square; R7 the run's claimed selection carried, a mismatch FAILS `phase_admissibility.<inst>.zero_flow_form.
+  <form>` / `.phase_routing`; R8 `near_threshold`; R9 the verifier never reads the solver's selection, no compiler
+  change; R10 dormant routed point `not_applicable(ZERO_FLOW)`. WOs: **CERT-1** (forms, ~120k, gates CF-1..CF-8, CF-6
+  needs W5b-2b's heater swap) and **CERT-2** (routing, ~100k, W5b-4's first task, gates CR-1..CR-8). O1-O5 defaults.
+  **Adopted** by the orchestrator, defaults O1-O5 included (O4: a mismatch grades FAILED, as check (2)). Order:
+  W5b-2b -> CERT-1 -> W5b-3 -> W5b-4 (CERT-2 first) -> W5b-5 -> W5b-6. The ADR 0065 D11 paragraph and the D-S6 note
+  (ruling §9) ride on ADR 0065's acceptance card (no requirement change). Not reviewed by a second design agent: the
+  F6 package reviewer pass reads it with the code.
