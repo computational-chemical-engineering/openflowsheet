@@ -2028,7 +2028,7 @@ this entry (task 3). Test file `tests/f6/test_reactivation_flash.py`. No `src/` 
 | (b) mutation: count ≥ 1, not converged | `test_reactivation.py::test_c2_mutation_keeping_the_label_counts_and_is_refused_out_of_domain` | passing |
 | (b) mutation: refused out of domain | `test_reactivation.py::test_c2_mutation_keeping_the_label_is_refused_out_of_domain` | strict xfail, open item 4 (F6-W4b3c-Q1) |
 | (c) count 0, no refusal, `SAME` | `test_reactivation_flash.py::test_q1_a9_c_restart_count_0_no_refusal_same_root` | passing |
-| (c) restart ĥ_V bitwise the opening flash's | `test_reactivation_flash.py::test_q1_a9_c_restart_vapour_h_is_the_opening_flash_bitwise` | strict xfail, ESCALATION F6-W5b5-Q2 |
+| (c) restart ĥ_V bitwise the opening flash's | `test_reactivation_flash.py::test_q1_a9_c_restart_vapour_h_is_the_opening_flash_bitwise` | passing after LINE07-W5b5-Q2 (was strict xfail, ESCALATION F6-W5b5-Q2) |
 | (c) mutation: bitwise check bites | `test_reactivation_flash.py::test_q1_a9_c_mutation_keeping_the_label_fails_the_bitwise_seed` | passing |
 | (c) mutation: count ≥ 1 or refused | `test_reactivation_flash.py::test_q1_a9_c_mutation_keeping_the_label_counts_or_is_refused` | strict xfail, F6-W5b5-F1 |
 
@@ -2047,3 +2047,17 @@ cold-start case, not (a) itself.
   material methods models std`) 0 lines, `units_v2/` no file; `compiler_sha256` 51efffd4.
 - **Next (not this order's).** F6-W5b6 (E-F6-4, E-F6-13, E-F6-9 on §4.10 in full). Design lane: ESCALATION
   F6-W5b5-Q2 (the patch is ready; applying it lifts C1's strict xfail and moves FLS-1 T's V~h 1 ulp), F6-W5b5-F1.
+
+## F6-W5b5 Q2 adopted (orchestrator, 2026-12-06)
+
+- **DECISION LINE07-W5b5-Q2** (orchestrator): ESCALATION F6-W5b5-Q2 closed by ADR 0065 D8's own text ("its routed
+  phase's `h` from the opening flash"): the `phase_outlet` seed divides fsum(n h) of the routed phases by the mass of
+  those phases' own amounts (`phase_amounts`, summed from +0.0 in assignment order, the `_flash_start`/CERT-2
+  convention), not the port's. The engineer's patch applied unchanged (`reactivation.py` only); the Q1.A9 (c) bitwise
+  test lifted (1 ulp, 7.28e-12 J/kg, -> bitwise). Moves (F6-only, unreleased; the engineer's comparison): FLS-1 T's
+  restart seed 15 ulp, its root V~h 1 ulp; 148/150 f5/f6 tests' numbers identical, the 2 that move pass. No released
+  byte: F0 PASS 9/9; `compiler_sha256` 51efffd4 (reactivation.py is not a compiler module). Touched suites: tests/f5
+  tests/f6 tests/test_f8_* 958 passed 15 xfailed 0 failed (`~/.cache/line07/x08-w5b5-q2.log`); surface suites
+  (t07, t08_w2, m07a) 2545 passed 28 skipped. For the reviewer with F6-W5b4a-2 and F6-W5b4b-1. Alternative: keep the
+  port's mass (today's code; (c) then misses bitwise by 1 ulp). Reversible by: reverting this commit.
+- E-F6-7 still not met: F6-W4b3c-Q1, F6-W4b3c-F1, F6-W5b5-F1 remain (design lane).

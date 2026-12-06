@@ -187,14 +187,6 @@ def test_q1_a9_c_restart_count_0_no_refusal_same_root(
     assert verdict == "SAME"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="ESCALATION F6-W5b5-Q2: the phase_outlet seed divides fsum(n h) of the routed phase by "
-    "the port's mass, whose amounts differ from the drum's VAPOR amounts in the last ulp at the "
-    "restart opening: the seed is 1 ulp (7.3e-12 J/kg) off the opening flash's vapour h. Over "
-    "the phase's own amounts it is bitwise, but FLS-1 T's root then moves V~h by 1 ulp "
-    "(design lane)",
-)
 def test_q1_a9_c_restart_vapour_h_is_the_opening_flash_bitwise(
     root: tuple[Any, np.ndarray],
 ) -> None:

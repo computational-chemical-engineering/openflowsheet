@@ -26,7 +26,9 @@ attributes of those names):
 - `{kind: phase_outlet, point}`: the routed phases' `h` from the opening flash: the routed
   point opened at the opening's state, Q4.R13's routing there, `fsum(n h)` over the port's
   phases (by their rendering; a chain's further slot `<family>.<k>` is no output name, as in
-  DECISION F6-W4b3a-1 (c), and refuses), over `ṁ`;
+  DECISION F6-W4b3a-1 (c), and refuses), over the mass of those phases' own amounts (the
+  point's `phase_amounts`, summed from `+0.0` in assignment order; not the port's, which may
+  lag; DECISION F6-W5b5-2); no routed mass falls to Q1.R6 (2);
 - `{kind: unit_code}`: the unit's `reseed(decl, port, OpeningView)`; its `ReseedValue.owned`
   re-seeds owned variables with it (sheet C6).
 
@@ -60,6 +62,7 @@ from openflowsheet.material.layout import ConnectionLayout
 from openflowsheet.material.model import (
     OutputRequest,
     PhasePolicy,
+    PointEvaluation,
     StateInputs,
     StatePointRefusedError,
 )
@@ -179,6 +182,12 @@ class _Opening:
     ) -> Mapping[str, float]:
         """`instance`'s point `local` at the opening's state with `overrides`, opened first when
         it is `equilibrium` and the opening `opens`; output symbol -> value."""
+        return self.evaluation(instance, local, overrides)[0]
+
+    def evaluation(
+        self, instance: str, local: str, overrides: Mapping[str, float] | None = None
+    ) -> tuple[Mapping[str, float], PointEvaluation]:
+        """`point`'s outputs with the evaluation itself (its `phase_amounts`)."""
         pid = v2_point(instance, local)
         bound = self.problem.compiled.points[pid]
         over = overrides or {}
@@ -189,7 +198,7 @@ class _Opening:
         if bound.discovered and self.opens:
             model.open(pid, inputs)
         found = model.evaluate(pid, inputs)
-        return dict(zip(tuple(bound.symbols), found.values, strict=True))
+        return dict(zip(tuple(bound.symbols), found.values, strict=True)), found
 
     def detached(
         self,
@@ -310,9 +319,18 @@ def _seed(
         return kind, ReseedValue(_enthalpy(outputs, bound.slots, layout, amounts))
     if kind == "phase_outlet":
         pid = opening.problem.compiled.routed[instance].point
-        outputs = opening.point(instance, pid.partition("#")[2])
+        outputs, found = opening.evaluation(instance, pid.partition("#")[2])
         chosen = opening.problem.phase_routing(instance, opening.x).assignment.port(port)
-        return kind, ReseedValue(_enthalpy(outputs, chosen, layout, amounts))
+        # DECISION F6-W5b5-2: the routed phases' own amounts (D8: "its routed phase's h from
+        # the opening flash"), summed from +0.0 in assignment order, not the port's
+        signature = tuple(opening.problem.model.signature(pid) or ())
+        routed = [0.0] * len(amounts)
+        for phase in chosen:
+            for k, n in enumerate(found.phase_amounts[signature.index(phase)]):
+                routed[k] += n
+        if _mass(layout, routed) == 0.0:
+            return None  # no routed phase mass at the opening: Q1.R6 (2)
+        return kind, ReseedValue(_enthalpy(outputs, chosen, layout, routed))
     if kind == "unit_code":
         view = OpeningView(
             instance,
