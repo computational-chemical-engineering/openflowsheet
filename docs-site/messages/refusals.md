@@ -2218,6 +2218,30 @@ The record H2 of the built-in record file benchmarks/m01/components.yaml differs
 
 - **Summary:** Refused: missing initial guess.
 
+<a id="mode_unsupported"></a>
+
+## `mode_unsupported`: A unit does not run in this mode
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The run's mode &lt;mode&gt; is not supported here.
+- **Why:** This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run.
+- **Do:** Run the flowsheet in a mode its units declare, or replace the unit that does not run in &lt;mode&gt;.
+- **Parameters:** `mode` (text)
+- **Not supported:** missing capability: unit models and runs in mode {mode!raw}
+- **See also:** [`construct_unavailable`](#construct_unavailable)
+
+Example:
+
+```text
+The run's mode dynamic is not supported here.
+  Why:     This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run.
+  Do:      Run the flowsheet in a mode its units declare, or replace the unit that does not run in dynamic.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    mode_unsupported (openflowsheet explain mode_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#mode_unsupported
+```
+
 <a id="model_unsupported"></a>
 
 ## `model_unsupported`: No model with this id is available

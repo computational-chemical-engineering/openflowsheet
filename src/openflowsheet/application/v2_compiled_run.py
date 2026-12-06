@@ -257,8 +257,16 @@ def _builder(
     `construct_unavailable(v2_unit:<model>, F6-WO5)`; any other factory refusal is its own. A
     model or version the registry does not hold is unreachable here: F2 refuses it before a run
     (`admit` skips it, DECISION F8-SL18b-6), so it raises `AssertionError`, kept under `-O`
-    (review F6F8-slice ruling 6, SL18c-2)."""
+    (review F6F8-slice ruling 6, SL18c-2). Before the factory (ADR 0065 D14, D18; E-F6-13,
+    DECISION F6-W5b6b-3): a `cape_open` unit is `construct_unavailable(cape_open, X15)`, a unit
+    whose manifest `modes` lacks `steady` (a `cosimulation` unit's are `[dynamic]`)
+    `mode_unsupported(steady)`: the route's runs are steady."""
     try:
+        manifest = registry.resolve("unit_model", model_id, version).document["payload"]
+        if manifest["execution"]["class"] == "cape_open":
+            return _unavailable("cape_open", "X15")
+        if "steady" not in manifest["modes"]:
+            return Coded("mode_unsupported", {"mode": "steady"})
         found = registry.factory("unit_model", model_id, version)
     except (KeyError, ValueError) as unheld:
         raise AssertionError(

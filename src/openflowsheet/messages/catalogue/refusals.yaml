@@ -2391,6 +2391,23 @@ entries:
     examples:
       - params: {instance: E-101}
 
+  # ADR 0065 D14, D18 (E-F6-13; F6-W5b6b): a run mode a unit or the compiler does not build.
+  - code: mode_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A unit does not run in this mode
+    args: [mode]
+    params:
+      mode: {type: text, label: mode}
+    summary: "The run's mode {mode!raw} is not supported here."
+    why: "This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run."
+    action: "Run the flowsheet in a mode its units declare, or replace the unit that does not run in {mode!raw}."
+    gap: {limitation: null, capability: "unit models and runs in mode {mode!raw}"}
+    see_also: [construct_unavailable]
+    examples:
+      - params: {mode: dynamic}
+
   # ADR 0065 (F6-S1): D6's no-read rule at an opening.
   - code: inactive_phase_read
     family: refusal

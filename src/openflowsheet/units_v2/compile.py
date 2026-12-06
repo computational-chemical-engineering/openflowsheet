@@ -43,8 +43,10 @@ F6-WO5)`), X = `vapor_fraction`: no βP point
 exists (`construct_unavailable(state_point_spec:vapor_fraction/P, F5-WO1)`; finding
 F6-W5b2b-F1).
 
-Refused typed (`CompileRefusedError`, I4), each with the work order that builds it:
-a dynamic mode (`mode:dynamic`, F6-WO5, which builds E-F6-13's `mode_unsupported`); a selected
+A binding whose mode is not `steady` is refused `mode_unsupported(<mode>)` (ADR 0065 D18,
+E-F6-13; `CompileRefusedError`).
+
+Refused typed (`CompileRefusedError`, I4), each with the work order that builds it: a selected
 form whose labels have no target (`zero_flow_label:<instance>:<form>`, F6-WO5): a unit with one
 material outlet connection labels it; with more, a form triggered by an outlet port of one
 connection labels that connection and any other form the unit-owned `x[<field>]` of its one label
@@ -674,7 +676,7 @@ def compile_units(
     for unit in units:
         instance = unit.binding.instance
         if unit.binding.mode != "steady":
-            raise CompileRefusedError([_unavailable(f"mode:{unit.binding.mode}")])
+            raise CompileRefusedError([Coded("mode_unsupported", {"mode": unit.binding.mode})])
         decl = unit.model.declare(unit.binding)
         contribution = unit.model.contribute(decl, unit.wiring, material, "steady")
         _checked(decl, contribution.rows, [v.vid for v in contribution.owned_variables])

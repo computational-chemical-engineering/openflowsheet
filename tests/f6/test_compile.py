@@ -173,7 +173,7 @@ def _refusal(unit: ProbeHeater | None = None, **change: Any) -> tuple[str, ...]:
 
 
 def test_what_sl11_does_not_build_is_refused_typed() -> None:
-    assert _refusal(mode="dynamic") == ("construct_unavailable(mode:dynamic, F6-WO5)",)
+    assert _refusal(mode="dynamic") == ("mode_unsupported(dynamic)",)  # E-F6-13 (F6-W5b6b)
     two = PointOpening(("VAPOR", "LIQUID"), frozenset({"VAPOR", "LIQUID"}))
     assert _refusal(opening=two) == ("construct_unavailable(state_point_phases:discovery, F5-WO1)",)
     dormant = {"S1@mixed~n[H2O]": -0.0}
