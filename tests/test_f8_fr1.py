@@ -309,17 +309,18 @@ MACHINES: Final = ROOT / "src/openflowsheet/std/machines.py"
 
 def _turbine_refuses_more_amounts() -> bool:
     """Whether `std.turbine`'s `contribute` still raises when its inlet carries more than one
-    amount (the `len(into.amounts) != 1` branch, F6 decision S2-4)."""
+    amount: the shared `Machine.contribute`'s `len(into.amounts) != len(names)` branch, with
+    `Machine._moles` one row, `mole` (F6 decision S2-4; one class for the three machines since
+    F6-W5b3, DECISION F6-W5b3-1)."""
     module = ast.parse(MACHINES.read_text(encoding="utf-8"))
-    (turbine,) = (n for n in module.body if isinstance(n, ast.ClassDef) and n.name == "Turbine")
-    (contribute,) = (
-        n for n in turbine.body if isinstance(n, ast.FunctionDef) and n.name == "contribute"
-    )
-    return any(
+    (machine,) = (n for n in module.body if isinstance(n, ast.ClassDef) and n.name == "Machine")
+    methods = {n.name: n for n in machine.body if isinstance(n, ast.FunctionDef)}
+    (moles,) = (n for n in ast.walk(methods["_moles"]) if isinstance(n, ast.Return))
+    return ast.unparse(moles.value) == "('mole',)" and any(
         isinstance(node, ast.If)
-        and ast.unparse(node.test) == "len(into.amounts) != 1"
+        and ast.unparse(node.test) == "len(into.amounts) != len(names)"
         and any(isinstance(statement, ast.Raise) for statement in node.body)
-        for node in ast.walk(contribute)
+        for node in ast.walk(methods["contribute"])
     )
 
 

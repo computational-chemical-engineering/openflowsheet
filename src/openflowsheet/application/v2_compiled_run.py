@@ -841,7 +841,8 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 dormant = zero_flow.port_dormant(amounts)  # sheet C4: ĥ the label `zero`
                 h = 0.0 if dormant else enthalpy / _mass(layout, amounts)
                 states[outlet] = (*amounts, h, p)
-            elif terms.model_id == "std.turbine":
+            elif terms.model_id in ("std.pump", "std.compressor", "std.turbine"):
+                # the outlet at the inlet's (n, ĥ) and p_spec (sheet §4.8; F6-W5b3)
                 (inlet,), (outlet,) = terms.inlets, terms.outlets
                 state = states[inlet]
                 states[outlet] = (*state[:-1], terms.parameters["p_spec"])  # type: ignore[index]
