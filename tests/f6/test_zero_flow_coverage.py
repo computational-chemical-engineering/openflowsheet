@@ -4,6 +4,10 @@ with a mutation control (the mixer without its form).
 F6-W4b3d adds `std.feed`, `std.sink` and `std.turbine` (sheet C4's dormant points are built since
 F6-W4b3a): each case opens its unit's points at the probe state and gives the generator its
 material model (check 4, the label-input count); sheet §4.10's rows are checked from the manifests.
+
+F6-W5b1b adds `std.valve` and `std.splitter` (no form, no point: the copy rows keep their rank at
+dormancy, sheet C2) and their §4.10 rows (`t_seed` `-`: every outlet `copy_inlet`, DECISION
+F6-W5b1b-2).
 """
 
 from __future__ import annotations
@@ -40,9 +44,13 @@ from openflowsheet.material.model import (  # noqa: E402
 from openflowsheet.std import feed as feed_module  # noqa: E402
 from openflowsheet.std import machines  # noqa: E402
 from openflowsheet.std import sink as sink_module  # noqa: E402
+from openflowsheet.std import splitter as splitter_module  # noqa: E402
+from openflowsheet.std import valve as valve_module  # noqa: E402
 from openflowsheet.std.feed import Feed  # noqa: E402
 from openflowsheet.std.machines import Turbine  # noqa: E402
 from openflowsheet.std.sink import Sink  # noqa: E402
+from openflowsheet.std.splitter import Splitter  # noqa: E402
+from openflowsheet.std.valve import Valve  # noqa: E402
 from openflowsheet.units_v2.compile import (  # noqa: E402
     CompiledUnitsV2,
     PointOpening,
@@ -261,6 +269,105 @@ def test_c4_mutations_name_their_failure() -> None:
     wrong = {**machines.TURBINE_MANIFEST, "reactivation": {"outlet": {"kind": "copy_inlet"}}}
     failures = generator.check_sheet({"std.turbine": wrong})
     print(f"E-F6-9 mutation (wrong kind): {failures}")
+    # F6-W5b1b: an outlet re-seeded `copy_inlet` also renders `t_seed` `-` (DECISION F6-W5b1b-2)
     assert failures == [
-        "std.turbine: reactivation {'outlet': 'copy_inlet'}, sheet §4.10 {'outlet': 'unit_code'}"
+        "std.turbine: reactivation {'outlet': 'copy_inlet'}, sheet §4.10 {'outlet': 'unit_code'}",
+        "std.turbine: t_seed '-', sheet §4.10 'inlet T'",
+    ]
+
+
+# -- E-F6-9 on `std.valve`, `std.splitter` (F6-W5b1b) ------------------------------------------
+
+#: The copy cases' inlet (h, P) and the valve's outlet pressure (no point reads h).
+H_COPY, P_COPY, P_VALVE = -2.4e6, 2.0e5, 1.0e5
+
+
+def _inlet_pins(inlet: dict[str, str], n: float) -> list[SpecificationRow]:
+    return [
+        pin(inlet["n"], "molar_flow", n),
+        pin(inlet["h"], "specific_enthalpy", H_COPY),
+        pin(inlet["P"], "pressure", P_COPY),
+    ]
+
+
+def _valve() -> generator.Case:
+    def build(dormant: frozenset[str], spec_set: str) -> generator.Built:
+        s1, s2 = connection("S1"), connection("S2")
+        i, o = ids(s1), ids(s2)
+        n_in = 0.0 if "inlet" in dormant else 1.0
+        n_out = 0.0 if "outlet" in dormant else 1.0
+        state = {
+            i["n"]: n_in, i["h"]: H_COPY, i["P"]: P_COPY,
+            o["n"]: n_out, o["h"]: H_COPY, o["P"]: P_VALVE,
+        }  # fmt: skip
+        model = material()
+        units = [unit(Valve(P_VALVE), "valve", {"inlet": [s1], "outlet": [s2]}, ["S1"], ["S2"])]
+        compiled = _compiled(units, [s1, s2], _inlet_pins(i, n_in), state, model, ())
+        return generator.Built(compiled, state, "valve", (o["n"], o["h"], o["P"]), {}, model)
+
+    return generator.Case("valve (std.valve)", ("inlet", "outlet"), ("inlet",), build)
+
+
+#: The splitter's specification sets: the split fraction r.
+SPLIT_SETS: Final = {"r 0.3": 0.3, "r 0": 0.0}
+
+
+def _splitter() -> generator.Case:
+    def build(dormant: frozenset[str], spec_set: str) -> generator.Built:
+        r = SPLIT_SETS[spec_set]
+        s, one, two = connection("S"), connection("O1"), connection("O2")
+        i, o1, o2 = ids(s), ids(one), ids(two)
+        n_in = 0.0 if "inlet" in dormant else 1.0
+        state = {i["n"]: n_in, i["h"]: H_COPY, i["P"]: P_COPY}
+        for port, o, share in (("O1", o1, r * 1.0), ("O2", o2, (1.0 - r) * 1.0)):
+            # a flowing branch carries its share of 1 mol/s, or 0.5 where the share is 0 (that
+            # pattern is then unreachable by its mole row, as it is physically)
+            n = 0.0 if port in dormant else (share or 0.5)
+            state.update({o["n"]: n, o["h"]: H_COPY, o["P"]: P_COPY})
+        model = material()
+        units = [
+            unit(Splitter(r), "splitter", {"inlet": [s], "outlet": [one, two]}, ["S"], ["O1", "O2"])
+        ]
+        compiled = _compiled(units, [s, one, two], _inlet_pins(i, n_in), state, model, ())
+        columns = (o1["n"], o1["h"], o1["P"], o2["n"], o2["h"], o2["P"])
+        return generator.Built(compiled, state, "splitter", columns, {}, model)
+
+    return generator.Case(
+        "splitter (std.splitter)", ("inlet", "O1", "O2"), tuple(SPLIT_SETS), build
+    )
+
+
+def test_c3_e_f6_9_on_std_valve_and_splitter() -> None:
+    """Every pattern x set judged: no failure; the counts per unit; §4.10's rows of the five
+    registered or sheet-checked units (feed, sink, turbine, valve, splitter) match."""
+    counts = {}
+    for case in (_valve(), _splitter()):
+        report = generator.run([case])
+        counts[case.name] = (report.judged, report.infeasible)
+        print(f"E-F6-9 {case.name}: judged {report.judged}, infeasible {report.infeasible}")
+        assert report.failures == []
+    # valve 4 x 1, the two with one port dormant unreachable by its mole row; splitter 8 x 2:
+    # reachable are none and all dormant at r 0.3, O1 and all dormant at r 0
+    assert counts == {"valve (std.valve)": (2, 2), "splitter (std.splitter)": (4, 12)}
+    manifests = {
+        "std.feed": feed_module.MANIFEST,
+        "std.sink": sink_module.MANIFEST,
+        "std.turbine": machines.TURBINE_MANIFEST,
+        "std.valve": valve_module.MANIFEST,
+        "std.splitter": splitter_module.MANIFEST,
+    }
+    for model_id, manifest in manifests.items():
+        print(f"§4.10 {model_id}: {generator.sheet_row(manifest)}")
+    assert generator.check_sheet(manifests) == []
+
+
+def test_c3_the_wrong_kind_mutation_names_its_failure() -> None:
+    """The splitter's outlet re-seeded `unit_code` instead of `copy_inlet`: the sheet check names
+    the kind, and the `t_seed` the copy no longer excuses."""
+    wrong = {**splitter_module.MANIFEST, "reactivation": {"outlet": {"kind": "unit_code"}}}
+    failures = generator.check_sheet({"std.splitter": wrong})
+    print(f"E-F6-9 mutation (wrong kind): {failures}")
+    assert failures == [
+        "std.splitter: reactivation {'outlet': 'unit_code'}, sheet §4.10 {'outlet': 'copy_inlet'}",
+        "std.splitter: t_seed 'inlet T', sheet §4.10 '-'",
     ]

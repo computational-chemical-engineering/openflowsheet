@@ -58,6 +58,8 @@ SHEET_4_10: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] 
         {"outlet": "unit_code"},
         "inlet T",
     ),
+    "std.valve": ((), {"outlet": "copy_inlet"}, "-"),
+    "std.splitter": ((), {"outlet": "copy_inlet"}, "-"),
 }
 #: `t_seed` in the sheet's words.
 _T_SEED: Final = {"first_flowing_inlet": "inlet T"}
@@ -98,7 +100,8 @@ class Report:
 
 def sheet_row(manifest: Mapping[str, Any]) -> tuple[tuple[str, ...], dict[str, str], str]:
     """A unit manifest's forms, reactivation kinds and `t_seed` in sheet §4.10's words (`t_seed`
-    `-` for a unit with no material outlet: the schema requires the member, no seed reads it)."""
+    `-` for a unit with no material outlet, or whose every outlet is re-seeded `copy_inlet`: the
+    schema requires the member, no seed reads it; a copy reads no T, DECISION F6-W5b1b-2)."""
     forms = tuple(
         f"{form['trigger']['port']} -> {', '.join(form['swap'])} "
         f"(label {', '.join(label['label'] for label in form['labels'])})"
@@ -114,6 +117,8 @@ def sheet_row(manifest: Mapping[str, Any]) -> tuple[tuple[str, ...], dict[str, s
     ]
     if not outlets:  # nothing to re-seed: the required member is moot (DECISION F6-W4b3d-4)
         t_seed = "-"
+    elif all(kinds.get(port["name"]) == "copy_inlet" for port in outlets):
+        t_seed = "-"  # every outlet a bitwise copy: no seed reads a T (DECISION F6-W5b1b-2)
     elif isinstance(rule, Mapping) and "parameter" in rule:
         t_seed = rule["parameter"].replace("t_", "T_", 1)
     else:
