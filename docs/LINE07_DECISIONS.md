@@ -1980,3 +1980,24 @@ Default: wait, no push. Merge card after CI green.
   `V2Problem`, the energy analogue of F6-W4b2b-3; CERT-2 must certify it the same way: named in W5b-4b's brief);
   F6-W5b4a-3 (zero-flow label target at a multi-outlet unit, units_v2). Accepted for now (each reversible by its
   commit). Next: **F6-W5b4a2** (the handoff's (a)-(e); brief `docs/briefs/LINE07-F6-W5b4a2.md`), base 4bbfca63.
+- 2026-12-06 **F6-W5b4a2 judged PASS** (opus-engineer, ~213k subagent tokens, ~140k context; wp/X08
+  4bbfca63..b7635ae6). With F6-W5b4a, W5b-4a's C1-C8 are met. C1 refusal (hand) `specification_degenerate(fls_t)`;
+  C1 mutation **criterion ill-posed as written** (slot ordinal = D9's map on this method, DECISION F6-W5b4a2-2):
+  variant with D9's vapour-family step dropped fails `FLS-B75: vapor <- ()`; accepted, reviewer to read. C2 duty
+  (route) ĥ_D |d| 5.6e-11, T 350.0, β 0.10136872342672787 (orchestrator: reference 0.10136872342672776, |d| 1.1e-16),
+  n_V within 1e-10; C2 T (hand) Q 23237.850393069493 W (|d| 4.0e-11); both FAILED on CERT-2 only (strict xfail). C3
+  (route) `flash_outlet_vapor` only, ĥ_V bitwise ĥ_1, ĥ_L = ĥ_D exactly; CERT-2 xfail. C4 duty (route) and T (hand)
+  VERIFIED, 0 point evaluations, Q +0.0. C5 5 spec sets x (2 judged, 6 infeasible, 0 failures), §4.10 ten rows; mutation
+  `zero_flow_form_missing(flash, fls_energy)`. C7 `compiler_sha256` 66c96a43 -> 51efffd4; FB-04, HTR-T, FLS-B75 x,
+  residual, Jacobian, ids bitwise vs 4bbfca63 (FB-04, HTR-T vs 2588d76a); registry unmoved. C8 `GATE f6-w5b4a2` all 0,
+  4798 passed, 28 skipped, 16 xfailed; slice 8/8; F0 9/9 (`~/.cache/line07/x08-w5b4a2.log`). Orchestrator spot-check:
+  flash + coverage tests 26 passed, 4 xfailed. **For the reviewer:** F6-W5b4a2-2 (mutation variant), F6-W5b4a2-3 (E-F6-9
+  sets `fls_h_<port>` residuals to 0 at the probe state rather than computing them).
+- 2026-12-06 **DECISION LINE07-W5b4b-gates** (orchestrator). CERT-2's CR-1 (FLS-B75 `VERIFIED`) is also blocked by
+  F6-W5b2b-F4 (verifier phase check `unsupported` at a one-component support: a design-lane question, how to test
+  stability on a degenerate support; parked in the F6 batch, not briefed to the engineer). CR-1 amended: at B75 the
+  routing check, routed rows and `fls_h_<port>` pass, `VERIFIED` but for F4's `unsupported` set (strict xfail on F4);
+  **CR-1b added** at FLS-1 duty (C = 3 two-phase): `VERIFIED` outright; CR-3/CR-4 also at CR-1b. CR-5 uses
+  F6-W5b4a2-2's variant. The verifier evaluates `fls_h_<port>` from its own R3 assignment (F6-W5b4a-2's analogue).
+  Alternative: brief F4 into W5b-4b (rejected: a scientific choice for the design lane). Reversible by: restoring
+  the ruling's gates once F4 is ruled. Next: **F6-W5b4b** launched (brief `docs/briefs/LINE07-F6-W5b4b.md`), base b7635ae6.
