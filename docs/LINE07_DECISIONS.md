@@ -1805,3 +1805,23 @@ Default: wait, no push. Merge card after CI green.
   `std.pid` (§4.9, F6S.A12 = Q5.A11) stays with F6-WO7 (ADR 0065 S8 row). Every `std/*.py` edit re-pins in the same WO
   (LINE07-W4b3c-repin pattern). Alternative: three larger WOs (W2 agents ran 146-265k against 150k; rejected).
   Reversible by: merging adjacent WOs in their briefs.
+- 2026-12-06 **F6-W5b1 judged** (opus-engineer, ~276k tokens total, stopped at the 150k context cap; wp/X08
+  ba758753..9524c7b4). C1 PASS (closed forms ≤ 1.3e-15 relative; K_B(360 K, P_r) = 1.0 exactly). C2 PARTIAL: FEED-1
+  rows 1.6e-16, ĥ |d| 7.7e-11 ≤ τ_E/ṁ 2.0e-3, but **UNVERIFIED** (finding F6-W5b1-F1, strict xfail); h_mass variant
+  bitwise and VERIFIED; FEED-Z ĥ +0.0, count 0, but its certificate raises (F6-W5b1-F2, strict xfail); mutations fail
+  `feed.feed_h`. C3 PASS (VLV-1 |d| 4.1e-14 K, VLV-2 |d| 2.1e-14 K and β 1.5e-16, VLV-3 exact; ĥ bitwise; VERIFIED).
+  **C4, C5 MISS** (splitter and E-F6-9 not built: cap). C6 PASS (framework diff 0; registry_sha256 d7458d95 ->
+  57a2340a registered; compiler and served digests unmoved). C7 GATE all 0: 4679 passed, 28 skipped, 1 deselected, 9
+  xfailed; slice 8/8; F0 PASS. Orchestrator spot-check: sheet/feed/valve tests 14 passed, 2 xfailed.
+  Findings: F1 `verify/phase_check.py` `split` path at C > 1 reports the phase checks `unsupported` (no per-phase
+  compositions), so every C > 1 run with a state point is UNVERIFIED: blocks the (S) class of F6S.A1, A2, A4, A6-A9;
+  F2 `_phase_report` raises on a dormant point; F3 `UnitBinding` names no components (`mole[<c>]`, S2-4, F5-WO2's
+  F-8); F4 no verifier P_spec ≤ P_I check for `std.valve`; F5 the route's `_start` covers feed and turbine only, and
+  the route refuses C > 1 (tests assemble problem, solve and certificate by hand).
+- 2026-12-06 **DECISION LINE07-W5b-split amended** (orchestrator): **W5b-1b** = the rest of W5b-1 (task 4 splitter,
+  task 5 E-F6-9 for valve and splitter; the engineer's handoff in `docs/F6_DECISIONS.md` `## F6-W5b1`). **W5b-1c** (new,
+  before W5b-2) = the run route at C > 1 for unrouted units: F1 (the `split` phase check at C > 1), F2, F5 (`_start`
+  for any `std.*` unit), lifting `_topology`'s C > 1 refusal where no routed outlet is involved; routed rows
+  (F6-W4b2b-F1) stay with W5b-5. F3 joins F5-WO2's F-8 (carried); F4 to the design-lane batch (parked). Reason: every
+  later F6S (S) check is at C = 3 with a state point. Alternative: fold F1 into each unit WO (rejected: one fix, six
+  WOs blocked). Reversible by: merging W5b-1c into W5b-2's brief.
