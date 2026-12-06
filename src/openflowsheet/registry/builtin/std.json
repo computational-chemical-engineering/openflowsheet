@@ -323,6 +323,182 @@
   {
     "data_rights": null,
     "descriptor_format": "openflowsheet-extension-v1",
+    "id": "std.splitter",
+    "implementation": {
+      "factory": {
+        "attribute": "BUILDERS",
+        "key": "std.splitter",
+        "module": "openflowsheet.std.splitter"
+      },
+      "modules": [
+        "openflowsheet/std/splitter.py"
+      ]
+    },
+    "kind": "unit_model",
+    "limitations": [],
+    "payload": {
+      "causal_evaluation": false,
+      "control_volumes": [],
+      "derivatives": [
+        {
+          "method": "analytic",
+          "output": "residuals",
+          "with_respect_to": [
+            "x"
+          ]
+        }
+      ],
+      "execution": {
+        "class": "native",
+        "cost_class": "cheap",
+        "derivative_method": "analytic",
+        "thread_safety": "thread_safe"
+      },
+      "heat_curve": null,
+      "heat_ports": [],
+      "initialization": {
+        "notes": "Each branch from the inlet.",
+        "strategy": "upstream_propagation"
+      },
+      "internal_variables": [],
+      "manifest_format": "openflowsheet-unit-manifest-v2",
+      "modes": [
+        "steady"
+      ],
+      "parameters": [
+        {
+          "domain": {
+            "integer": false,
+            "max": 1,
+            "min": 0
+          },
+          "manipulable": true,
+          "name": "split_fraction",
+          "quantity_kind": "dimensionless",
+          "structural": false
+        }
+      ],
+      "phase_routing": [],
+      "ports": [
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "inlet",
+          "kind": "material",
+          "multiplicity": 1,
+          "name": "inlet",
+          "subset_fill": false
+        },
+        {
+          "accepts": [
+            "mat-v1"
+          ],
+          "direction": "outlet",
+          "kind": "material",
+          "multiplicity": 2,
+          "name": "outlet",
+          "subset_fill": false
+        }
+      ],
+      "reactivation": {
+        "outlet": {
+          "inlet": "inlet",
+          "kind": "copy_inlet"
+        }
+      },
+      "rows": [
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            0,
+            0,
+            -1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "id": "spl_n",
+          "index": "port",
+          "quantity_kind": "molar_flow",
+          "statement": "n_out_j - phi_j n_in = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            -1,
+            1,
+            -2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "spl_p",
+          "index": "port",
+          "quantity_kind": "pressure",
+          "statement": "P_out_j - P_in = 0"
+        },
+        {
+          "accumulation": {
+            "kind": "algebraic"
+          },
+          "dimension": [
+            2,
+            0,
+            -2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "id": "spl_h",
+          "index": "port",
+          "quantity_kind": "specific_enthalpy",
+          "statement": "h_out_j - h_in = 0"
+        }
+      ],
+      "semantic_roles": [
+        "splitter"
+      ],
+      "state_points": [],
+      "stateful": false,
+      "t_seed": "first_flowing_inlet",
+      "validity": {
+        "domain": {
+          "phases": [
+            "VAPOR",
+            "LIQUID"
+          ]
+        },
+        "limitations": []
+      },
+      "variant_of": null,
+      "zero_flow_forms": [],
+      "zero_holdup_forms": []
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [
+      [
+        "conn:mat-v1"
+      ]
+    ],
+    "status": "implemented",
+    "title": "Standard splitter",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
     "id": "std.turbine",
     "implementation": {
       "factory": {
