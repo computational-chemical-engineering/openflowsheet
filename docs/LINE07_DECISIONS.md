@@ -1863,3 +1863,22 @@ Default: wait, no push. Merge card after CI green.
   (F6S.A4 HTR-Q, HTR-L*, dormant cases; duty spec hand-assembled in tests where `{energy}` is refused, route case
   waits for WO7). **W5b-2b** = sheet C3's X-form derived specification rows in `units_v2/` (T, β), C5's swap of a
   spec row, `specification_degenerate`, heater T and quality modes (HTR-T, pure B cases, the latent mutation).
+- 2026-12-06 **F6-W5b2 judged** (opus-engineer, ~226k tokens total, ~150k context; wp/X08 215c8ab6..8caaf801). **C1
+  MISS (proper stop)**: FEED-Z's check-(5) row now `not_applicable` ZERO_FLOW, 0 evaluations, the 1e-300 control gets
+  `unsupported`; but the grade stays UNVERIFIED by check (8) `rank_limitation RANK_DEFICIENT`: it screens the fresh
+  compile's declared `feed.feed_h` (empty ĥ column at dormancy), never the swapped label row (finding F6-W5b2-F1;
+  every formed dormant case grades the same). C2 PASS (MIX-1 VERIFIED, ĥ_O |d| 4.0e-11, T_O 310.0; MIX-Z, all-dormant
+  bitwise; mutations fail `mix_energy`). C3 PASS, hand-assembled (HTR-Q T_O 350.0, β |d| 2.3e-16; L6000/3000/0 =
+  320/310/300 K; dormant bitwise; `zero_flow_conflict(heater.htr_energy)`; dropped latent 377.46 K). C4 PASS (mixer
+  4/4, heater 4/4, 0 failures; seven §4.10 rows; formless mixer named). C5 PASS (diff 0 outside task 1's +16 lines;
+  registry fd4ae7db -> 432d3220, 90 descriptors; matrix 60 -> 84; compiler unmoved). C6 GATE all 0: 4714 passed, 28
+  skipped, 1 deselected, 10 xfailed; slice 8/8; F0 PASS. Spot-check: mixer + heater tests 15 passed.
+  Finding F6-W5b2-F2 (design-lane batch): one mixer pressure row P_1 − P_O; unequal inlet pressures go unrefused
+  (legacy `syn001` mixer makes a mismatch a validation error, ADR 0001 D4.5: the likely reading is a one-sided check,
+  as the valve's F6-W5b1-F4).
+- 2026-12-06 **DECISION LINE07-F6-cert** (orchestrator): F6-W5b2-F1 (check (8) on declared rows at dormancy) and
+  F6-W4b2b-F1 (check (1) on declared rows of a routed unit) are one design question: which system the v2 certificate
+  checks when forms or routing act, determined independently of the run. One `architect` ruling, advice only (brief
+  `docs/briefs/LINE07-F6-cert-ruling.md`, output `docs/derivations/F6-certificate-forms-ruling.md`), running beside
+  W5b-2b (X-form specs, `units_v2/`, no `verify/` edit; brief `docs/briefs/LINE07-F6-W5b2b.md`). Alternative: build
+  the engineer's proposal directly (rejected: a certificate rule that also decides routed rows; design lane).
