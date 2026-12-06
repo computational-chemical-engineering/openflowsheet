@@ -1898,3 +1898,71 @@ c1282558 (d); this entry (e). F6-W5b4a-1..5 stand as written.
 - **Next (not this order's).** F6-W5b4b: CERT-2 CR-1..CR-8 (the verifier's routed rows, certifying `fls_h_<port>`
   per opening as F6-W5b4a-2 builds them), E-F6-10 (e). Then the route's `{derived}` targets (F6-W5b2b-F2) would let
   C1's refusal and C2/C4's T halves run through `run_v2_compiled`.
+
+## F6-W5b4b (CERT-2: the v2 certificate at routed outlets on `std.flash`; E-F6-10 (e)), 2026-12-06 (base b7635ae6)
+
+Brief `docs/briefs/LINE07-F6-W5b4b.md` (main); ruling `docs/derivations/F6-certificate-forms-ruling.md` (main) R3, R6
+to R10, §5, CR-1..CR-8 with DECISION LINE07-W5b4b-gates. Build lane, one engineer. Commits 2e2d6742 (tasks 1 and 2 in
+one: R3's rows enter check (1) and R6's matrix in one pass, and R7 reads R3's assignment), efda4419 (task 3),
+61db295a (task 4, DECISION 3, 4), this entry.
+
+- **DECISION F6-W5b4b-1 (`fls_h_<port>` in the verifier; review with F6-W5b4a-2).** `FreshCompile` gains
+  `routed_enthalpy` (instance -> port -> compiled row id), required, filled by both closures (`run_v2_compiled`,
+  `sheet_method.evidence`) by `v2_compiled_run._routed_enthalpy(topology)` from the units' `routed_enthalpy_rows`
+  (as §5's `triggers`: the parsed revision's unit models, no solver state; the verifier cannot name the rows
+  otherwise). An unswapped `fls_h_<port>` is its fresh declared value (ṁ ĥ) plus `-Σ n_p h_p` over the verifier's
+  own R3 assignment (from +0.0, assignment order, `<phase>.n`, `<phase>.h` of check (2)'s stored evaluation); its R6
+  row keeps the declared entries and gets `(v, -(h dn + n dh))` per phase and input, appended after the routed rows'
+  entries, each set in row order (the run's COO order). A swapped `fls_h` row follows R4 as declared (the run's
+  `swapped_rows`). R10: increment -0.0, no entries. Alternative: row names in the verifier, or a registry lookup of
+  the unit class. Reversible by: 2e2d6742's `FreshCompile`/closure hunks.
+- **DECISION F6-W5b4b-2 (R3 undetermined; R7 order).** When R3 cannot route, the routing check is
+  `unsupported(routing_undetermined)` whatever the claim (as F6-CERT1-2); every routed and unswapped `fls_h` row
+  `_failed(<reason>)` (opened value NaN); check (8) `INCONCLUSIVE(routing_undetermined)`, after
+  `selection_undetermined`, before `label_row_unscaled`. A `phase_routing` claim on an instance the fresh compile does
+  not route gets `undeclared_coordinate` (widens F6-CERT1-1); undeclared claims of both coordinates follow the routing
+  checks, in claim order (no existing certificate moves). Reversible by: one branch in `form_checks`.
+- **DECISION F6-W5b4b-3 (the verifier never raises on a routed point).** A routed point with no check (2) evaluation,
+  or a phase on an enthalpy port whose `<phase>.n`/`.h` the point does not output (F1), is undetermined with R3's
+  `fresh routing refused: ...`. Not reachable through the route today (F1 refuses first).
+- **DECISION F6-W5b4b-4.** `routing_phase_not_open` goes to `messages/catalogue/scan-allow.yaml` as a check reason
+  label (as F6-CERT1-5; outside the catalogue digest). MSG check PASS (483).
+- **Finding F6-W5b4b-F1 (design lane, with F6-W5b4a-2).** A `single` method's chain gives `<slot>.n`/`.h` outputs
+  for its head only: `cubic.pr-v1` W/HO drum symbols `T, FLUID.h, FLUID.n`, opened phases `FLUID, FLUID.2`. The
+  route's `_flash_start` raises `KeyError('FLUID.2.n')` before the solve, and `V2Problem._routed`'s `fls_h` rows would
+  raise `ValueError` too: `std.flash` cannot run a two-liquid PR drum. It needs a per-slot `h` channel like
+  `phase_amounts` (DECISION F6-W4b2b-2; `material/` is read-only here). Strict xfail
+  `test_e_f6_10_e_through_the_route` (raises KeyError).
+- **CR (measured, `tests/f6/test_v2_certificate_routing.py -s`).** CR-1 B75: routing check and all 6 routed + 2
+  `fls_h` rows pass at 0.0; not passing exactly F4's 6 `phase_admissibility.{feed#feed,flash#drum}.{equilibrium,spec,
+  stability}` unsupported; `UNVERIFIED` (C1's strict xfail now names F4 only). CR-1b FLS-1 duty: `VERIFIED`,
+  `vapor=VAPOR;liquid=LIQUID`, all 8 rows 0.0. CR-2: `VERIFIED`, `vapor=-;liquid=LIQUID`, `h_label_vapor` bitwise 0.0,
+  `flash_outlet_vapor` check passes. CR-3 (N7): B75 {route_vapor_1, route_liquid_1, fls_h_vapor, fls_h_liquid};
+  FLS-1 {route_*_{0,1,2}, both fls_h}; balances and routing check pass. CR-4 N8 (both cases): {phase_routing},
+  `selection_mismatch(run=vapor=LIQUID;liquid=VAPOR*, state=vapor=VAPOR;liquid=LIQUID)`; N9: CR-3's set plus the
+  routing check. CR-5 (D9's vapour-family step dropped in the verifier's `route`): `FAILED`; B75 {route_vapor_1,
+  route_liquid_1, both fls_h, phase_routing}, FLS-1 {all 6 routed, both fls_h, phase_routing}. CR-6 dormant drum:
+  `VERIFIED`, routing `not_applicable ZERO_FLOW`, routed rows pass, Q1.A9 counter +0, `discover` 0 and evaluations 0
+  at the drum through certification. CR-7 (B75, FLS-1, subcooled, dormant): opened residual bitwise, CSC
+  indices/indptr bitwise, data entries differing 0 (O3's <= 2 ulp not needed; rows 18, nnz 76/76/54/23);
+  near-threshold not exercised (no flag at any routed case). R3 negative control (an assignment naming FLUID.9):
+  all 8 rows `routing_phase_not_open(FLUID.9)`, routing `unsupported(routing_undetermined)`, check (8) INCONCLUSIVE.
+- **CR-8.** Certificate canonical-JSON SHA-256 per test id over `tests/f5 tests/f6` (a plugin wrapping
+  `SolutionCertificate` in `v2_certificate`), b7635ae6 vs efda4419: 82 common ids, 70 equal (among them every CF-8
+  case and CERT-1's `test_v2_certificate_forms.py`); the 12 moved are all `test_std_flash.py` (`std.flash`, a routed
+  instance, outside §2's identity premise: routed rows now R3's, the routing check added). The plugin itself makes the
+  same 3 tests fail at base and after (`test_cf7_n6_*` monkeypatch interplay); without it they pass (battery).
+- **E-F6-10 (e).** Through the route: refused (F1). Hand-assembled: `std.flash`'s routing entry
+  (`Routing.from_manifest(flash.ROUTING)`) on `probe_routed_units.Drum` (routed rows only), `cubic.pr-v1` W/HO,
+  z = (0.5, 0.5), 300 K, 5 bar: CONVERGED, `vapor=-;liquid=FLUID+FLUID.2`, both `liquid_like` (q 21.95, 15.60),
+  rho 840.87 (FLUID, x_HO 0.99960) and 847.60 kg/m3 (FLUID.2, x_HO 7.8e-69): the hexane-rich liquid leaves by
+  `liquid`, first; no flag. Grade: none (the probe is not a v2-compiled run; the route refuses before a certificate).
+- **Flash tests.** `test_std_flash.py` 12 passed, 4 xfailed at b7635ae6 -> 15 passed, 1 xfailed (C2 T, C2 duty, C3
+  lifted; C1's kept, F4 only). `compiler_sha256` 51efffd4 unmoved.
+- **Battery** (`~/.cache/line07/x08-w5b4b.sh`, 61db295a, pytest 61.5 min): `GATE f6-w5b4b registry=0 records=0
+  matrix=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; 4819 passed, 28 skipped, 1 deselected, 14 xfailed
+  (16 at b7635ae6, minus the 3 lifted CERT-2 xfails, plus F1's); `SUMMARY slice_e2e PASS 8/8`; F0 PASS (M1 to M9);
+  read-only diff vs b7635ae6 (`units_v2 std phase material methods models verify/phase_check.py`) 0 lines;
+  `compiler_sha256` 51efffd4; MSG check PASS (483).
+- **Next (not this order's).** F6-W5b5 (Q1.A9 (c), E-F6-7). Design lane: F1 (a per-slot `h` channel for routed
+  enthalpy rows at a chain) with F6-W5b4a-2 and DECISION F6-W5b4b-1; F6-W5b2b-F4 (C1's last strict xfail).
