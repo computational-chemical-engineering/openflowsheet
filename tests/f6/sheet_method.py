@@ -6,7 +6,9 @@ ADR 0063 composes no SYN-001 method (finding A4-a of the rulings), so the method
 form with A = 0, SYN-001's constants, ideal-gas datum h = s = 0 at (T°, P°), T° the double
 nearest 298.15 K) as a `NativeProvider` over X08's three-component lock, its records' molar
 masses replaced by M = 0.1 kg/mol (records A, B, C; no formation data, anchor `ig`). The lock's
-component ids W, H, HO stand for SYN-001's A, B, C (in that order). No registry entry, no served
+component ids W, H, HO stand for SYN-001's A, B, C (in that order), and the face names them so
+(`syn001()`'s constants on the lock's ids; the verifier's phase check at C > 1 matches the face's
+components with the method's by name, DECISION F6-W5b1c-1). No registry entry, no served
 digest. The face states §2's potentials with §2's shifts already applied (h_c^V = c_p (T − T°),
 h_c^L = c_p (T − T°) − L_c + v (P − P_r)), which in exact arithmetic is SYN-001's native potential
 plus the shift Δ_c = −(c_p (T° − T_r) + L_c); the rounding is the face's, within class (R).
@@ -39,7 +41,7 @@ sys.path[:0] = [str(ROOT / "tests" / "f4"), str(ROOT / "tests"), str(ROOT / "tes
 from compose_support import SUBSTREAM, method  # type: ignore[import-not-found]  # noqa: E402
 from material_support import ELEMENTAL, POLICY  # type: ignore[import-not-found]  # noqa: E402
 from test_x08_lock import x08_lock  # type: ignore[import-not-found]  # noqa: E402
-from x08_methods import syn001  # type: ignore[import-not-found]  # noqa: E402
+from x08_methods import ActivityMethod, syn001  # type: ignore[import-not-found]  # noqa: E402
 
 from openflowsheet.application.v2_compiled_run import (  # noqa: E402
     V2Problem,
@@ -117,6 +119,15 @@ class _SheetModel(MaterialModel):
         return (M,) * len(COMPONENTS)
 
 
+def _syn001(ids: tuple[str, ...]) -> ActivityMethod:
+    """`x08_methods.syn001()` on the lock's component ids (the face reads no name)."""
+    face = syn001()
+    return ActivityMethod(
+        ids, tuple(face._m), tuple(face._cp), tuple(face._l), tuple(face._tb), tuple(face._vl),
+        face._a, face._pr, declares="composition_free_k",
+    )  # fmt: skip
+
+
 def fresh() -> tuple[MaterialModel, NativeProvider]:
     """A fresh composition of the sheet method and a material model over it (the verifier's
     `fresh_material`)."""
@@ -124,9 +135,9 @@ def fresh() -> tuple[MaterialModel, NativeProvider]:
     descriptor = method("cubic.pr-v1")
     pr = compose_method(descriptor, lock, SUBSTREAM, convention=ELEMENTAL)
     assert isinstance(pr, NativeProvider)
-    face = syn001()
     ids = pr.describe().components
     assert ids == COMPONENTS, ids
+    face = _syn001(ids)
     description = dataclasses.replace(
         pr.describe_method(),
         fluid_model=face.fluid_model,

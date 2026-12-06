@@ -11,11 +11,16 @@
 - Mutations (R): a molar ĥ (J/mol, the closed form × M: ÷10) and a dropped L_c (ĥ = +1 850
   J/kg) each fail exactly the row `feed.feed_h`.
 
+- D-S6 (5) at C = 3 (F6-W5b1c, finding F6-W5b1-F1): FEED-1 `VERIFIED`; a two-phase FEED (350 K,
+  P_r) `VERIFIED` with `equilibrium` passing, and its negative controls (a per-phase composition
+  shifted in the verifier's opening) failing the named rows.
+
 Run with `-s` for the numbers.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import struct
 from collections import Counter
@@ -162,47 +167,120 @@ def _solved(feed: Any, h0: float, n: tuple[float, ...] = N) -> tuple[Sheet, V2Pr
     return sheet, problem, result
 
 
-#: D-S6 (5) at C = 3: `verify/phase_check.py` reads no per-phase compositions (finding
-#: F6-W5b1-F1), so a run with a state point grades `UNVERIFIED` on these alone.
-PHASE_CHECK_C3: Final = (
-    "phase_check: C = 3, split, labels ('LIQUID',): the state gives no per-phase"
-)
-
-
 def _feed1() -> tuple[V2Problem, Any, Any]:
     sheet, problem, result = _solved(Feed(T, P), 0.0)
     assert result.outcome == "CONVERGED", result.message
     return problem, result, certified(sheet, problem, result)
 
 
+def _phase_checks(certificate: Any) -> dict[str, tuple[str, Any, str]]:
+    """D-S6 (5)'s checks at `feed#feed`: id suffix -> (result, value, reason)."""
+    head = "phase_admissibility.feed#feed."
+    return {
+        c.id.removeprefix(head): (c.result, getattr(c, "value", None), c.reason)
+        for c in certificate.certificate.checks
+        if c.id.startswith(head)
+    }
+
+
 def test_f6s_a1_feed1_solves_to_the_closed_form() -> None:
-    """(S) on ĥ and T; every D-S6 check passes but the phase check at `feed#feed`, which is
-    `unsupported` at C = 3 (finding F6-W5b1-F1)."""
+    """(S) on ĥ and T; every D-S6 check passes or is `not_applicable`, the phase check at
+    `feed#feed` on the opening's per-phase compositions (finding F6-W5b1-F1, closed by
+    F6-W5b1c)."""
     problem, result, certificate = _feed1()
     h = problem.at(ids(problem.topology.layouts["S1"])["h"], result.x)
     mdot = 0.1 * sum(N)
     tau = tau_e(N)
     (s1,) = certificate.stream_points
-    other = [c for c in certificate.certificate.checks if c.result != "pass"]
+    other = [
+        c for c in certificate.certificate.checks if c.result not in ("pass", "not_applicable")
+    ]
+    phase = _phase_checks(certificate)
     print(
         f"\nFEED-1: {result.outcome} in {len(result.attempts)} attempt(s); "
         f"{certificate.certificate.verification_status}; h {h!r} J/kg (|d| "
         f"{abs(Decimal(h) - H_FEED1):.3e}, tau_E/mdot {tau / mdot:.3e}); T {s1.temperature!r} K "
-        f"{s1.signature}; not passing: {[(c.id, c.result) for c in other]}"
+        f"{s1.signature}; phase checks {phase}"
     )
     assert abs(Decimal(h) - H_FEED1) <= Decimal(tau / mdot)
     assert abs(s1.temperature - T) <= tau / (mdot * 1000.0)
     assert s1.signature == ("LIQUID",)
-    assert {c.id.rpartition(".")[0] for c in other} == {"phase_admissibility.feed#feed"}
-    assert all(c.result == "unsupported" and PHASE_CHECK_C3 in c.reason for c in other)
+    assert other == []
+    assert {k: r for k, (r, _, _) in phase.items()} == {
+        "signature": "pass",
+        "amounts": "pass",
+        "balance": "pass",
+        "equilibrium": "not_applicable",
+        "spec": "not_applicable",
+        "stability": "pass",
+    }
 
 
-@pytest.mark.xfail(
-    strict=True, reason="finding F6-W5b1-F1: D-S6 (5) phase check unsupported at C > 1"
-)
 def test_f6s_a1_feed1_is_verified() -> None:
     _, _, certificate = _feed1()
     assert certificate.certificate.verification_status == "VERIFIED"
+
+
+#: A two-phase FEED (sheet §2's TP point at 350 K, P_r: β 0.101 368 723 426 728 7, F6-W5b1 C1).
+T_2PH: Final = 350.0
+
+
+def _feed_2ph() -> tuple[Sheet, V2Problem, Any]:
+    sheet = Sheet()
+    sheet.add(Feed(T_2PH, P), "feed", {"outlet": ["S1"]}, {"t_spec": T_2PH, "p_spec": P})
+    sheet.add(Sink(), "sink", {"inlet": ["S1"]})
+    sheet.specifications.extend(pins(sheet.connections["S1"], N))
+    problem = sheet.problem()
+    values = {**_state(problem, 0.0), "feed~x[feed_t]": T_2PH}
+    result = solve_from(problem, start(problem, values))
+    assert result.outcome == "CONVERGED", result.message
+    return sheet, problem, result
+
+
+#: Negative controls on the verifier's per-phase compositions (VAPOR, LIQUID), δ = 1e-3 mol/s:
+#: `swap` moves δ of W to the vapour and δ of HO to the liquid (each phase's total and each
+#: component's total kept: only `equilibrium` can see it); `drop` removes δ of W from the liquid.
+DELTA: Final = 1e-3
+SHIFTS: Final = {
+    "swap": (((DELTA, 0.0, -DELTA), (-DELTA, 0.0, DELTA)), {"equilibrium"}),
+    "drop": (((0.0, 0.0, 0.0), (-DELTA, 0.0, 0.0)), {"balance", "equilibrium"}),
+}
+
+
+@pytest.mark.parametrize("shift", [None, *SHIFTS])
+def test_f6s_a1_two_phase_feed_phase_check(
+    shift: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The two-phase FEED `VERIFIED` with every phase check passing; a shifted per-phase
+    composition handed to the verifier fails the rows `SHIFTS` names, the run `FAILED`."""
+    sheet, problem, result = _feed_2ph()
+    if shift is not None:
+        moved, _ = SHIFTS[shift]
+        evaluate = MaterialModel.evaluate
+
+        def shifted(self: MaterialModel, point: str, *args: Any, **kwargs: Any) -> Any:
+            found = evaluate(self, point, *args, **kwargs)
+            if not point.startswith("verify:"):
+                return found
+            amounts = tuple(
+                tuple(a + d for a, d in zip(x, dx, strict=True))
+                for x, dx in zip(found.phase_amounts, moved, strict=True)
+            )
+            return dataclasses.replace(found, phase_amounts=amounts)
+
+        monkeypatch.setattr(MaterialModel, "evaluate", shifted)
+    certificate = certified(sheet, problem, result)
+    phase = _phase_checks(certificate)
+    print(f"\nFEED 350 K ({shift}): {certificate.certificate.verification_status}; {phase}")
+    failing = {k for k, (r, _, _) in phase.items() if r == "fail"}
+    if shift is None:
+        assert certificate.certificate.verification_status == "VERIFIED"
+        assert phase["equilibrium"][0] == "pass"
+        assert failing == set()
+    else:
+        assert certificate.certificate.verification_status == "FAILED"
+        assert failing == SHIFTS[shift][1]
+    assert phase["signature"][0] == "pass"
 
 
 def test_f6s_a1_the_h_mass_variant_gives_the_same_state_bitwise() -> None:

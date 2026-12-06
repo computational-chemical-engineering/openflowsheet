@@ -400,6 +400,9 @@ class _Verifier:
                 tolerance,
                 # the slots' held roots (a `single` method's root identity, F5-W2c-1)
                 evaluation.roots,
+                # each active slot's component amounts in signature order, the opening's
+                # `phase_amounts` (read at C > 1 only; finding F6-W5b1-F1)
+                evaluation.phase_amounts,
             )
             found += phase_check(provider, state, entry, context)
         streams = [
