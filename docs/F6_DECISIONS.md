@@ -1763,3 +1763,13 @@ and row scaling; `FreshCompile.triggers`, `V2Evidence.{claimed,label_tolerance,l
   after (the ruling's 465ac10b… predates W5b-2b's C5 move). `git diff 772b0de5 -- src/openflowsheet/{units_v2,phase,
   material,std,models}/`: 0 lines. f5+f6: base 528 passed, 13 xfailed; after 552 passed, 12 xfailed (lifted:
   `test_f6s_a1_feed_z_certifies`, `test_f6s_a4_c5_dormant_t_mode_certifies`; added: F2's).
+- **DECISION F6-CERT1-5.** MSG-G2's scan finds the f-string heads `selection_mismatch(` and
+  `label_tolerance_missing(`: both go to `catalogue/scan-allow.yaml` as certificate check-reason labels, not to the
+  catalogue (`scan-allow.yaml` is outside the catalogue's digest, so no served digest moves; an entry would move
+  8fa312da…). Alternative: two stub entries and a re-pin. Reversible by: moving the two lines into `refusals.yaml`.
+  Commit 36c6f626.
+- **Battery** (`~/.cache/line07/x08-cert1.log`, b3881cca, 56.2 min): `GATE f6-cert1 registry=0 records=0 matrix=0
+  ruff=0 format=0 docpages=0 pytest=1 slice=0 f0=0`; 3 failed (MSG-G2 on `selection_mismatch`:
+  `test_msg_coverage` G2, F1 E-F1-10, F3 E-F3-11), 4754 passed, 28 skipped, 1 deselected, 12 xfailed; slice_e2e PASS
+  8/8; F0 PASS (M1 to M9); CF-8 diff 0 lines; `compiler_sha256` 23da8a52…. After F6-CERT1-5: MSG check PASS (483),
+  the three tests and `test_t08_w2_surface_digest.py` (20) pass, `doc_pages --check` up to date.
