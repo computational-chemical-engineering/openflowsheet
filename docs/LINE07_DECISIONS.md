@@ -1895,3 +1895,21 @@ Default: wait, no push. Merge card after CI green.
   W5b-2b -> CERT-1 -> W5b-3 -> W5b-4 (CERT-2 first) -> W5b-5 -> W5b-6. The ADR 0065 D11 paragraph and the D-S6 note
   (ruling §9) ride on ADR 0065's acceptance card (no requirement change). Not reviewed by a second design agent: the
   F6 package reviewer pass reads it with the code.
+- 2026-12-06 **F6-W5b2b judged** (opus-engineer, ~296k subagent tokens against a 150k cap; wp/X08 8caaf801..772b0de5).
+  C1 PASS (HTR-T VERIFIED, hand-assembled: ĥ_O |d| 3.4e-10 J/kg, Q |d| 9.5e-11 W, β |d| 1.1e-15, n_V |d| <= 1.8e-15).
+  C2 partial: pure B at 360 K `specification_degenerate(htr_out)` PASS; quality β = 0.25 **MISS** (finding F6-W5b2b-F1:
+  no βP state point in `phase/`/`material/`; quality mode refused typed, the registered ĥ_O strict xfail). C3 T mode
+  PASS (X-form row `not_applicable(zero_flow)`, ĥ_O bitwise ĥ_I, Q +0.0, UNVERIFIED by F6-W5b2-F1 alone, strict xfail);
+  quality mode **MISS** (F1). C4 PASS (T mode: 8 judged, 0 failures; §4.10 heater row in full; mutation names
+  `zero_flow_form_missing(heater, htr_out#xform)`). C5 PASS (`compiler_sha256` 465ac10b -> 23da8a52 registered;
+  catalogue ec03a625 -> 8fa312da re-pinned; registry unmoved; verify/phase/models diff 0; F0 PASS). **Scope note:**
+  DECISION F6-W5b2b-3 puts the degeneracy check in `material/model.py` (+21 lines), outside the brief's edit list:
+  accepted for now, flagged for the F6 reviewer pass. C6 PASS on run 3 (`~/.cache/line07/x08-w5b2b-3.log`): GATE all
+  0, 4733 passed, 28 skipped, 1 deselected (pre-existing), 13 xfailed; slice 8/8. Spot-check: `test_std_heater_modes.py`
+  8 passed, 3 xfailed (F6-W5b2b-F1, -F3, F6-W5b2-F1); HTR-T bounds class S as registered.
+  Routing of findings: **F1** (βP point, new numerics) -> design-lane question folded into W5b-4's planning (std.flash
+  needs flash specifications on the same point); default meanwhile: quality mode refused typed. **F2** (route refuses
+  derived targets: F2 validate, `_Topology.kinds`, `_declared_spec`, `StatePointRefusedError`) -> build item for W5b-6.
+  **F3** (form active from the start lands one ulp off the label) joins F6-W5b1b-F1 (parked). **F4** (verifier phase
+  check refuses pure-component states, `verify/phase_check.py`) -> named in W5b-3's brief (pure water, F6S.A8), not
+  CERT-1's (phase_check read only there). Next: CERT-1 launched, base 772b0de5.
