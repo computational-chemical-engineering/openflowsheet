@@ -3778,6 +3778,16 @@ The conserved basis of substream liquid in definition aqueous has groups that ar
 
 - **Summary:** Refused: specification conflict.
 
+<a id="specification_degenerate"></a>
+
+## `specification_degenerate`: Specification degenerate
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: specification degenerate.
+
 <a id="specification_free_unused"></a>
 
 ## `specification_free_unused`: Specification free unused
