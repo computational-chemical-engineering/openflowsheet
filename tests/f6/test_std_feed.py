@@ -340,14 +340,44 @@ def test_f6s_a1_feed_z_dormant(evaluations: Counter[str]) -> None:
     assert problem.model.opened_dormant("feed#feed")
 
 
+def _feed_z_certificate(evaluations: Counter[str]) -> Any:
+    sheet, problem, result = _solved(Feed(T, P), -3.0e5, (0.0, 0.0, 0.0))
+    assert result.outcome == "CONVERGED", result.message
+    certificate = certified(sheet, problem, result)
+    print(
+        f"\nFEED-Z certificate: {certificate.certificate.verification_status}; "
+        f"{[(c.id, c.result, c.reason) for c in certificate.certificate.checks]}; "
+        f"evaluations {dict(evaluations)}"
+    )
+    return certificate
+
+
+def test_f6s_a1_feed_z_is_certified_without_evaluating_its_point(
+    evaluations: Counter[str],
+) -> None:
+    """Finding F6-W5b1-F2 closed in the route: the dormant point has no phase-report entry (D6:
+    null in reports), the certificate reads the declared rows (DECISION F6-W5b1c-4), and no
+    point is evaluated. Every check passes or is `not_applicable` but D-S6 (5) at the dormant
+    point, which the certificate grades `unsupported` (finding F6-W5b1c-F1)."""
+    certificate = _feed_z_certificate(evaluations)
+    other = {
+        (c.id, c.result, c.reason)
+        for c in certificate.certificate.checks
+        if c.result not in ("pass", "not_applicable")
+    }
+    assert other == {("phase_admissibility.feed#feed", "unsupported", "no phase_report entry")}
+    assert certificate.certificate.verification_status == "UNVERIFIED"
+    assert sum(evaluations.values()) == 0
+
+
 @pytest.mark.xfail(
     strict=True,
-    raises=ValueError,
-    reason="finding F6-W5b1-F2: the route's phase report refuses a dormant point's closure",
+    reason="finding F6-W5b1c-F1: D-S6 (5) has no not_applicable(ZERO_FLOW) for a dormant point; "
+    "a change to what the certificate checks (a design-lane ruling)",
 )
-def test_f6s_a1_feed_z_certifies() -> None:
-    sheet, problem, result = _solved(Feed(T, P), -3.0e5, (0.0, 0.0, 0.0))
-    certified(sheet, problem, result)
+def test_f6s_a1_feed_z_certifies(evaluations: Counter[str]) -> None:
+    certificate = _feed_z_certificate(evaluations)
+    assert certificate.certificate.verification_status == "VERIFIED"
 
 
 @pytest.mark.parametrize(

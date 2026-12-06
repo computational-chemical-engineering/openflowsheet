@@ -449,6 +449,16 @@ class V2Problem:
         self.labelled: frozenset[str] = frozenset()
 
     @property
+    def declared_tolerance(self) -> Mapping[str, float]:
+        """The declared rows' residual tolerances (no label row swapped in)."""
+        return self._declared[3]
+
+    @property
+    def declared_nominal(self) -> Mapping[str, float]:
+        """The declared rows' nominal scales (no label row swapped in)."""
+        return self._declared[1]
+
+    @property
     def units(self) -> tuple[UnitToCompile, ...]:
         return self.topology.units
 
@@ -874,6 +884,11 @@ def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | N
         return None
     entries = []
     for point_id, report in result.closure:
+        if problem.model.opened_dormant(point_id):
+            # ADR 0065 D6, sheet C4: a dormant point is not evaluated and is null in reports
+            # (`zero_flow`); D7's vocabulary has no stability word for it, so it has no entry
+            # (finding F6-W5b1-F2; DECISION F6-W5b1c-3)
+            continue
         families = problem.model.signature(point_id) or ()
         labels = tuple(label(f).render() for f in families)
         witness = None
@@ -955,8 +970,10 @@ def run_v2_compiled(
     evidence = V2Evidence(
         variable_ids=problem.variable_ids,
         x=x,
-        row_tolerance=problem.row_tolerance,
-        row_nominal=problem.row_nominal,
+        # the declared rows' (the fresh compile's), not an opened form's label rows: the same
+        # dicts when no form is open (DECISION F6-W5b1c-4)
+        row_tolerance=problem.declared_tolerance,
+        row_nominal=problem.declared_nominal,
         column_nominal=problem.column_nominal,
         solver_model=model,
         points=points,
