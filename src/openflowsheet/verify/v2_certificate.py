@@ -27,6 +27,20 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
    `inadmissible_phase(inlet, LIQUID)` when the verifier's `<unit>#in` holds LIQUID);
 8. the v1 regularity screen (`verify/regularity.screen`) of the fresh Jacobian at `x`, scaled by
    the run's row and column nominals.
+
+Zero-flow forms (ruling LINE07-F6-cert, R1, R2, R4 to R7, R9). Checks (1) and (8) judge the
+system `S(x)` of the forms the verifier selects from `x` itself: a port-triggered form is present
+iff every amount on its port is `_dormant`; a `phase_inactive` form iff the fresh signature of its
+point (opened by check (2)) lacks its slot. A selected form's swapped row keeps its check at its
+place (judged as declared when the unit's own row, reason `zero_flow_conflict(<row>)` on failure;
+`not_applicable(ZERO_FLOW)` when a specification's row, sheet C5), and its label row
+`x[target] - x[source]` (or `- 0.0`) follows it, judged at the run's `label_tolerance`; check (8)
+screens the Jacobian with each swapped row replaced in place by its label row's entries, scaled by
+`label_nominal`. After check (2), `phase_admissibility.<instance>.zero_flow_form.<form>` compares
+the run's claim (`V2Evidence.claimed`; an unclaimed form is `absent`) with the selection; it is
+written when either side is `present`, and a mismatch fails it. The verifier never reads the run's
+problem object or the compile's form values; it shares `units_v2.forms.LabelRow` (the declared
+label row) with the run.
 """
 
 from __future__ import annotations
@@ -50,6 +64,7 @@ from openflowsheet.material.model import (
     StatePointRefusedError,
 )
 from openflowsheet.material.scales import EnergyScales, energy_tolerance
+from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.verify import (
     STATEMENTS,
     CheckResult,
@@ -113,10 +128,12 @@ class UnitTerms:
 
 @dataclass(frozen=True)
 class FreshCompile:
-    """A fresh compile on a fresh material model: the compiled problem and its backend."""
+    """A fresh compile on a fresh material model: the compiled problem, its backend and each
+    zero-flow form's declared trigger by (instance, form) (ruling LINE07-F6-cert §5)."""
 
     compiled: CompiledUnitsV2
     backend: Any
+    triggers: Mapping[tuple[str, str], tuple[str, ...]]
 
 
 @dataclass(frozen=True)
@@ -143,10 +160,57 @@ class V2Evidence:
     outcome: str
     #: The composed method's id (the evaluation context of the phase check's calls).
     method_id: str
+    #: The run's last-attempt `zero_flow_form` and `phase_routing` signature entries
+    #: `(coordinate, subject, rendering)`; `()` for a state no contract solved (R7).
+    claimed: tuple[tuple[str, str, str], ...]
+    #: Each label row's residual tolerance and nominal, by label row id, for the kinds the policy
+    #: carries (R5; a missing kind is left out).
+    label_tolerance: Mapping[str, float]
+    label_nominal: Mapping[str, float]
 
 
 def _bits(value: float) -> bytes:
     return struct.pack("<d", value)
+
+
+def _dormant(values: Sequence[float]) -> bool:
+    """ADR 0065 D6/D7's exact dormancy of the amounts `values`: non-empty and every value `==
+    0.0` (so `-0.0` is dormant and NaN never is)."""
+    return bool(values) and all(value == 0.0 for value in values)
+
+
+def _label_entries(swaps: Mapping[int, zero_flow.LabelRow]) -> list[tuple[int, str, float]]:
+    """R6: the label rows' Jacobian entries `(row index, variable, value)`, in row order."""
+    entries = []
+    for at, label in sorted(swaps.items()):
+        entries.append((at, label.target, 1.0))
+        if label.source is not None:
+            entries.append((at, label.source, -1.0))
+    return entries
+
+
+def _opened(
+    matrix: sp.csc_matrix, swaps: Mapping[int, zero_flow.LabelRow], columns: Sequence[str]
+) -> sp.csc_matrix:
+    """R6: `matrix` (the declared Jacobian) with each swapped row replaced in place by its label
+    row's entries."""
+    coo = matrix.tocoo()
+    kept = np.array([row not in swaps for row in coo.row], dtype=bool)
+    column = {v: i for i, v in enumerate(columns)}
+    labels = _label_entries(swaps)
+    rows = np.concatenate([coo.row[kept], [r for r, _, _ in labels]]).astype(np.int64)
+    cols = np.concatenate([coo.col[kept], [column[v] for _, v, _ in labels]]).astype(np.int64)
+    data = np.concatenate([coo.data[kept], [d for _, _, d in labels]])
+    return sp.csc_matrix((data, (rows, cols)), shape=matrix.shape)
+
+
+def _swapped_check(label: zero_flow.LabelRow, declared: CheckResult) -> CheckResult:
+    """R4: a selected form's swapped row's check (`declared` is its check as declared)."""
+    if not label.tested:
+        return dormant(id=declared.id, category="residual", subject=declared.subject)
+    if declared.result == "fail":
+        return replace(declared, reason=f"zero_flow_conflict({label.swapped})")
+    return declared
 
 
 class _Verifier:
@@ -161,6 +225,9 @@ class _Verifier:
         self.recomposed_floats = 0
         self.stream_points: tuple[StreamPoint, ...] = ()
         self.state_sha256 = ""
+        #: R2's selection per (instance, form); the opened system at `x` (CF-7).
+        self.selection: dict[tuple[str, str], str | None] = {}
+        self.opened: tuple[tuple[float, ...], sp.csc_matrix] | None = None
 
     def inputs(self, point: str) -> tuple[float, ...]:
         return tuple(self.at[v] for v in self.e.points[point][1])
@@ -178,6 +245,7 @@ class _Verifier:
         model = built[0]
         fresh = self.e.fresh_compile(built)
         points: list[CheckResult] = []
+        refused: set[str] = set()
         floats = 0
         for point in fresh.compiled.points:
             values = self.inputs(point)
@@ -189,6 +257,7 @@ class _Verifier:
                 points.append(
                     _failed(subject, "residual", point, f"fresh evaluation refused: {error}")
                 )
+                refused.add(point)
                 continue
             solver = self.e.solver_model.evaluate(point, values).values
             if model.signature(point) != self.e.solver_model.signature(point):
@@ -211,6 +280,8 @@ class _Verifier:
                 )
             )
         self.recomposed_floats = floats
+        self.selection = self.select(fresh, model, refused)
+        points.extend(self.form_checks(fresh))
         x = np.array(self.e.x, dtype=np.float64)
         meta = fresh.backend.metadata
         context = EvaluationContext(meta.model_version, meta.constants_sha256)
@@ -226,8 +297,20 @@ class _Verifier:
                 points,
                 _unscreened("fresh_residual_unavailable"),
             )
-        rows = [
-            evaluated(
+        # R1, R4, R5: each selected form's swapped rows by index, replaced by their label rows
+        index = {row: at for at, row in enumerate(residual.equation_ids)}
+        swaps = {
+            index[label.swapped]: label
+            for key, labels in fresh.compiled.labels.items()
+            if self.selection.get(key) == zero_flow.PRESENT
+            for label in labels
+        }
+        rows: list[CheckResult] = []
+        opened: list[float] = []
+        nominal: list[float] = []
+        unscaled = False
+        for at, (row, value) in enumerate(zip(residual.equation_ids, residual.values, strict=True)):
+            check = evaluated(
                 id=f"residual.{row}",
                 category="residual",
                 subject=row,
@@ -235,27 +318,154 @@ class _Verifier:
                 tolerance=self.e.row_tolerance[row],
                 reference=self.e.row_nominal[row],
             )
-            for row, value in zip(residual.equation_ids, residual.values, strict=True)
-        ]
+            label = swaps.get(at)
+            if label is None:
+                rows.append(check)
+                opened.append(float(value))
+                nominal.append(self.e.row_nominal[row])
+                continue
+            rows.append(_swapped_check(label, check))
+            labelled = label.value(self.at)
+            tolerance = self.e.label_tolerance.get(label.row)
+            reference = self.e.label_nominal.get(label.row)
+            opened.append(labelled)
+            if tolerance is None or reference is None:
+                rows.append(
+                    unsupported(
+                        id=f"residual.{label.row}",
+                        category="residual",
+                        subject=label.row,
+                        reason=f"label_tolerance_missing({label.kind})",
+                    )
+                )
+                unscaled = True
+                nominal.append(1.0)
+                continue
+            rows.append(
+                evaluated(
+                    id=f"residual.{label.row}",
+                    category="residual",
+                    subject=label.row,
+                    value=labelled,
+                    tolerance=tolerance,
+                    reference=reference,
+                )
+            )
+            nominal.append(reference)
         self.state_sha256 = residual.state_sha256
         jac = fresh.backend.jacobian(x, context)
         shape = (len(jac.row_ids), len(jac.col_ids))
         matrix = sp.csc_matrix((jac.data, jac.indices, jac.indptr), shape=shape)
-        rscale = sp.diags([1.0 / self.e.row_nominal[r] for r in jac.row_ids])
+        if swaps:
+            matrix = _opened(matrix, swaps, jac.col_ids)
+        #: The verifier's opened system at `x` (CF-7): residual values and Jacobian.
+        self.opened = (tuple(opened), matrix)
+        if None in self.selection.values():
+            return rows, points, _unscreened("selection_undetermined")
+        if unscaled:
+            return rows, points, _unscreened("label_row_unscaled")
+        if swaps:
+            rscale = sp.diags([1.0 / n for n in nominal])
+            scaled_residual = np.array([v / n for v, n in zip(opened, nominal, strict=True)])
+        else:
+            rscale = sp.diags([1.0 / self.e.row_nominal[r] for r in jac.row_ids])
+            scaled_residual = np.array(
+                [
+                    v / self.e.row_nominal[r]
+                    for r, v in zip(residual.equation_ids, residual.values, strict=True)
+                ]
+            )
         cscale = sp.diags([self.e.column_nominal[c] for c in jac.col_ids])
         scaled = sp.csc_matrix(rscale @ matrix @ cscale)
-        scaled_residual = np.array(
-            [
-                v / self.e.row_nominal[r]
-                for r, v in zip(residual.equation_ids, residual.values, strict=True)
-            ]
-        )
         regularity = screen(
             scaled,
             scales_provenance="SolvePolicy.scales kind nominals",
             scaled_residual=scaled_residual,
         )
         return rows, points, regularity
+
+    # -- R2, R7: the zero-flow forms --
+
+    def select(
+        self, fresh: FreshCompile, model: MaterialModel, refused: set[str]
+    ) -> dict[tuple[str, str], str | None]:
+        """R2: each declared form's selection at `x` (`present`, `absent`, or `None` when its
+        point's fresh opening was refused), in the declaration's order."""
+        ports = {
+            d.instance: {
+                port: tuple(
+                    v for c in connections if c in self.streams for v in self.streams[c].amounts
+                )
+                for port, connections, _ in d.ports
+            }
+            for d in fresh.compiled.declarations
+        }
+        found: dict[tuple[str, str], str | None] = {}
+        for key in fresh.compiled.forms:
+            trigger = fresh.triggers[key]
+            if trigger[0] == "port":
+                present = _dormant([self.at[v] for v in ports[key[0]][trigger[1]]])
+            elif trigger[0] == "phase_inactive":
+                point = f"{key[0]}#{trigger[1]}"
+                if point in refused:
+                    found[key] = None
+                    continue
+                signature = model.signature(point)
+                present = signature is not None and trigger[2] not in signature
+            else:
+                raise ValueError(f"form {key}: trigger {trigger!r} is not one of D7's")
+            found[key] = zero_flow.PRESENT if present else zero_flow.ABSENT
+        return found
+
+    def form_checks(self, fresh: FreshCompile) -> list[CheckResult]:
+        """R7: the run's claimed forms against the selection (O4: a mismatch fails; O5: no check
+        when both sides are `absent`); then each claimed form the compile does not declare."""
+        claimed = {
+            subject: value
+            for coordinate, subject, value in self.e.claimed
+            if coordinate == zero_flow.COORDINATE
+        }
+        found: list[CheckResult] = []
+        for (instance, form), state in self.selection.items():
+            subject = f"{instance}:{form}"
+            check_id = f"phase_admissibility.{instance}.{zero_flow.COORDINATE}.{form}"
+            run = claimed.get(subject)
+            if state is None:
+                found.append(
+                    unsupported(
+                        id=check_id,
+                        category="phase_admissibility",
+                        subject=subject,
+                        reason="selection_undetermined",
+                    )
+                )
+                continue
+            if zero_flow.PRESENT not in (state, run):
+                continue
+            check = evaluated(
+                id=check_id,
+                category="phase_admissibility",
+                subject=subject,
+                value=0.0 if (run or zero_flow.ABSENT) == state else 1.0,
+                tolerance=0.0,
+            )
+            if check.result == "fail":
+                reason = f"selection_mismatch(run={run or 'unclaimed'}, state={state})"
+                check = replace(check, reason=reason)
+            found.append(check)
+        declared = {f"{instance}:{form}" for instance, form in self.selection}
+        for subject in claimed:
+            if subject not in declared:
+                instance, _, form = subject.partition(":")
+                check = evaluated(
+                    id=f"phase_admissibility.{instance}.{zero_flow.COORDINATE}.{form}",
+                    category="phase_admissibility",
+                    subject=subject,
+                    value=1.0,
+                    tolerance=0.0,
+                )
+                found.append(replace(check, reason="undeclared_coordinate"))
+        return found
 
     # -- (3), (4): balances from the slots --
 
@@ -338,7 +548,7 @@ class _Verifier:
             values = self.inputs(point)
             count = len(values) - 2
             entry = entries.get(point)
-            if count > 0 and all(amount == 0.0 for amount in values[:count]):
+            if _dormant(values[:count]):
                 # ADR 0065 D6 (sheet C4): a point whose amounts read from the state are all
                 # exactly 0.0 (signed zero normalised) is dormant: not evaluated, null in
                 # reports, its row `not_applicable(ZERO_FLOW)`; nothing is opened (ruling

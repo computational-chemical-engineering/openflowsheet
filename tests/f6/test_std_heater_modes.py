@@ -14,8 +14,8 @@ through `run_v2_compiled` (finding F6-W5b2b-F2).
 - quality β = 0.25: refused typed at compile, no βP point (finding F6-W5b2b-F1; the registered
   ĥ_O is a strict xfail);
 - C5, the dormant inlet in T mode: the X-form row leaves for ĥ_O's label (`not_applicable`,
-  `zero_flow`), `htr_energy` stays: ĥ_O bitwise ĥ_I, Q = +0.0 (B); the grade is held by check (8)
-  alone (finding F6-W5b2-F1, strict xfail).
+  `zero_flow`), `htr_energy` stays: ĥ_O bitwise ĥ_I, Q = +0.0 (B); `VERIFIED` on the opened
+  system (ruling LINE07-F6-cert, CF-6).
 
 Run with `-s` for the measured numbers.
 """
@@ -229,10 +229,10 @@ def test_f6s_a4_c5_dormant_inlet_t_mode() -> None:
     assert problem.labelled == frozenset({o["h"]})
 
 
-def test_f6s_a4_c5_dormant_grade_is_held_by_check_8_only() -> None:
+def test_f6s_a4_c5_dormant_certificate_has_no_limitation() -> None:
     """The dormant T-mode certificate: the XP point's D-S6 (5) row `not_applicable(ZERO_FLOW)`;
-    every other check passes or is `not_applicable`; the one limitation is check (8)'s
-    `RANK_DEFICIENT` (finding F6-W5b2-F1)."""
+    every other check passes or is `not_applicable`; check (8) screens the opened system (ruling
+    LINE07-F6-cert R6) with no limitation (finding F6-W5b2-F1 closed)."""
     sheet, problem, result = _dormant()
     certificate = certified(sheet, problem, result).certificate
     checks = {c.id: c for c in certificate.checks}
@@ -242,9 +242,7 @@ def test_f6s_a4_c5_dormant_grade_is_held_by_check_8_only() -> None:
     print(f"\nHTR-T dormant certificate: {certificate.verification_status}; {other}")
     assert (row.result, row.reason) == ("not_applicable", "ZERO_FLOW")
     assert other == set()
-    assert [(lim.kind, lim.detail) for lim in certificate.limitations] == [
-        ("rank_limitation", {"status": "RANK_DEFICIENT", "reason": None})
-    ]
+    assert certificate.limitations == ()
 
 
 @pytest.mark.xfail(
@@ -258,7 +256,6 @@ def test_f6s_a4_c5_dormant_from_a_far_start_is_bitwise() -> None:
     assert _bits(h) == _bits(_h_in(ZERO))
 
 
-@pytest.mark.xfail(strict=True, reason="finding F6-W5b2-F1: check (8) screens declared rows")
 def test_f6s_a4_c5_dormant_t_mode_certifies() -> None:
     sheet, problem, result = _dormant()
     assert certified(sheet, problem, result).certificate.verification_status == "VERIFIED"

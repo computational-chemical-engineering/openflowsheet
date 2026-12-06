@@ -356,8 +356,8 @@ def test_f6s_a1_feed_z_dormant_row(evaluations: Counter[str]) -> None:
     """F6S.A1 FEED-Z: the dormant point has no phase-report entry (D6: null in reports), the
     certificate reads the declared rows (DECISION F6-W5b1c-4) and records the dormant point's
     D-S6 (5) row `not_applicable(ZERO_FLOW)` without opening it (ruling LINE07-W5b1c-F1); no
-    point is evaluated (solve and certificate). Every check passes or is `not_applicable`; the
-    grade is held by check (8) alone (finding F6-W5b2-F1)."""
+    point is evaluated (solve and certificate). Every check passes or is `not_applicable`, and
+    check (8) screens the opened system (ruling LINE07-F6-cert R6) with no limitation."""
     certificate = _feed_z_certificate(evaluations)
     checks = {c.id: c for c in certificate.certificate.checks}
     row = checks["phase_admissibility.feed#feed"]
@@ -368,17 +368,10 @@ def test_f6s_a1_feed_z_dormant_row(evaluations: Counter[str]) -> None:
         if c.result not in ("pass", "not_applicable")
     }
     assert other == set()
-    assert [(lim.kind, lim.detail) for lim in certificate.certificate.limitations] == [
-        ("rank_limitation", {"status": "RANK_DEFICIENT", "reason": None})
-    ]
+    assert certificate.certificate.limitations == ()
     assert sum(evaluations.values()) == 0
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="finding F6-W5b2-F1: check (8) screens the declared rows' Jacobian, where the "
-    "dormant feed.feed_h has a zero h column; the solve's swapped label row is not screened",
-)
 def test_f6s_a1_feed_z_certifies(evaluations: Counter[str]) -> None:
     certificate = _feed_z_certificate(evaluations)
     assert certificate.certificate.verification_status == "VERIFIED"

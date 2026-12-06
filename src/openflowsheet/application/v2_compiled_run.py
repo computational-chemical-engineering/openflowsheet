@@ -760,6 +760,25 @@ class V2Problem:
         )
 
 
+def _claimed(result: ContractResult) -> tuple[tuple[str, str, str], ...]:
+    """The run's claim to the certificate (ruling LINE07-F6-cert R7): its last attempt's
+    `zero_flow_form` and `phase_routing` entries."""
+    return tuple(e for e in result.signature if e[0] in (ZERO_FLOW_FORM, PHASE_ROUTING))
+
+
+def _label_scales(
+    compiled: CompiledUnitsV2, policy: SolvePolicy
+) -> tuple[dict[str, float], dict[str, float]]:
+    """`label_tolerance` and `label_nominal` (ruling LINE07-F6-cert §5): every label row of
+    `compiled` by id, at the policy's tolerance and nominal of its kind; a kind the policy does
+    not carry is left out."""
+    rows = [row for found in compiled.labels.values() for row in found]
+    tolerance = {
+        r.row: _tolerance(policy, r.kind) for r in rows if r.kind in policy.residual_tolerances
+    }
+    return tolerance, {r.row: _nominal(policy, r.kind) for r in rows if r.kind in policy.scales}
+
+
 def _nominal(policy: SolvePolicy, kind: str) -> float:
     if kind not in policy.scales:
         raise PolicyScalesError(f"the policy carries no nominal for kind {kind!r}")
@@ -982,7 +1001,8 @@ def run_v2_compiled(
         fresh: tuple[MaterialModel, ComposedProvider | NativeProvider],
     ) -> FreshCompile:
         again = _compile(parsed, topology, fresh, lock_sha)
-        return FreshCompile(again, compile_problem(again.spec))
+        triggers = {key: f.trigger for key, f in topology.forms.items()}
+        return FreshCompile(again, compile_problem(again.spec), triggers)
 
     streams = tuple(
         StreamSlots(
@@ -1003,6 +1023,7 @@ def run_v2_compiled(
         )
         for pid, bound in compiled.points.items()
     }
+    label_tolerance, label_nominal = _label_scales(compiled, policy)
     evidence = V2Evidence(
         variable_ids=problem.variable_ids,
         x=x,
@@ -1024,6 +1045,9 @@ def run_v2_compiled(
         policy_id=policy.policy_id,
         outcome=result.outcome,
         method_id=material.descriptor.id,
+        claimed=_claimed(result),
+        label_tolerance=label_tolerance,
+        label_nominal=label_nominal,
     )
     certified = certify(evidence, check_policy)
     layout = MaterialLayout.build(

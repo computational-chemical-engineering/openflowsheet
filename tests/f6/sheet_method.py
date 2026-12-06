@@ -45,7 +45,9 @@ from x08_methods import ActivityMethod, syn001  # type: ignore[import-not-found]
 
 from openflowsheet.application.v2_compiled_run import (  # noqa: E402
     V2Problem,
+    _claimed,
     _declared_spec,
+    _label_scales,
     _phase_report,
     _Topology,
 )
@@ -403,13 +405,14 @@ def solve_from(problem: V2Problem, x0: npt.NDArray[np.float64]) -> ContractResul
     return solve(problem, x0, RUN_POLICY, trace=Trace())
 
 
-def certified(sheet: Sheet, problem: V2Problem, result: ContractResult) -> Certified:
-    """D-S6's certificate of `result` (the route's evidence, `run_v2_compiled`)."""
+def evidence(sheet: Sheet, problem: V2Problem, result: ContractResult) -> V2Evidence:
+    """The verifier's evidence of `result` (the route's, `run_v2_compiled`)."""
     compiled, model = problem.compiled, problem.model
+    triggers = {key: f.trigger for key, f in problem.topology.forms.items()}
 
     def fresh_compile(pair: tuple[MaterialModel, NativeProvider]) -> FreshCompile:
         again = sheet.compile(pair)
-        return FreshCompile(again, compile_problem(again.spec))
+        return FreshCompile(again, compile_problem(again.spec), triggers)
 
     streams = tuple(
         StreamSlots(
@@ -430,7 +433,8 @@ def certified(sheet: Sheet, problem: V2Problem, result: ContractResult) -> Certi
         )
         for pid, bound in compiled.points.items()
     }
-    evidence = V2Evidence(
+    label_tolerance, label_nominal = _label_scales(compiled, RUN_POLICY)
+    return V2Evidence(
         variable_ids=problem.variable_ids,
         x=tuple(float(v) for v in result.x),
         row_tolerance=problem.declared_tolerance,
@@ -449,8 +453,15 @@ def certified(sheet: Sheet, problem: V2Problem, result: ContractResult) -> Certi
         policy_id=RUN_POLICY.policy_id,
         outcome=result.outcome,
         method_id="test.syn001-elemental",
+        claimed=_claimed(result),
+        label_tolerance=label_tolerance,
+        label_nominal=label_nominal,
     )
-    return certify(evidence)
+
+
+def certified(sheet: Sheet, problem: V2Problem, result: ContractResult) -> Certified:
+    """D-S6's certificate of `result` (the route's evidence, `run_v2_compiled`)."""
+    return certify(evidence(sheet, problem, result))
 
 
 def model_scales() -> EnergyScales:
