@@ -1494,3 +1494,65 @@ registration), b32a4a34 (task 2), ebd8ce6b (task 3).
   registry=0 records=0 matrix=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`: 4687 passed, 28 skipped, 1
   deselected, 11 xfailed (W5b1's 9 plus F6-W5b1b-F1's two); slice_e2e PASS 8/8; F0 PASS (M1 to M9); C4 diff 0 lines;
   MSG check PASS (482).
+
+## F6-W5b1c (the v2-compiled run route at C > 1 for unrouted units; F6-W5b1-F1, F2, F5), 2026-12-06 (base a5d7770e)
+
+Brief `docs/briefs/LINE07-F6-W5b1c.md`. Build lane, one engineer. Commits 7133d743 (task 1, F1), 3a6076cb (task 2,
+F2), dc81fa55 (task 3, F5).
+
+- **DECISION F6-W5b1c-1 (the sheet face's component names).** `verify/phase_check._many` matches the face's
+  components with the method's by name; `x08_methods.syn001()` names them A, B, C while the sheet lock's ids are W, H,
+  HO, so every FEED-1 phase check was `unsupported` ("the face's components ('A', 'B', 'C') are not the method's")
+  once F1's compositions were fed. `sheet_method._syn001(ids)`: `syn001()`'s constants on the lock's ids (the face
+  reads no name). Numerics unchanged: W5b1's and W5b1b's bitwise pins pass unchanged. Reversible by: 7133d743's
+  `sheet_method.py` hunk.
+- **F1 (task 1).** `verify/v2_certificate.py`'s `PhasePoint` call passes the verifier opening's
+  `PointEvaluation.phase_amounts` (every active slot's n_p,i, signature order, the point's component order) as
+  `compositions`; read at C > 1 only (C = 1 runs unaffected). For a `split` point it holds the flash's per-slot
+  amounts (FEED 350 K: VAPOR (0.20154, 0.07810, 0.02447), LIQUID (0.79846, 0.92190, 0.97553)).
+- **DECISION F6-W5b1c-3 (a dormant point in the phase report).** `_phase_report` gives a point its last opening found
+  dormant no entry (ADR 0065 D6: null in reports, `zero_flow`; D7's `phase_stability` vocabulary has no word for it, so
+  no status is invented). Alternative: an entry with a new reason (a D7 vocabulary change). Reversible by: 3a6076cb.
+- **DECISION F6-W5b1c-4 (the certificate's row tolerances).** FEED-Z's solve ends with `feed.feed_h` swapped for
+  `feed.h_label` (D7); the evidence carried the swapped dicts while the fresh compile checks the declared rows
+  (`KeyError: 'feed.feed_h'` in `compiled_checks`). The evidence now carries `V2Problem.declared_tolerance` /
+  `declared_nominal` (the same dict objects when no form is open, so no run without an open form moves). Route and
+  hand path (`sheet_method.certified`) alike. Reversible by: 3a6076cb.
+- **Finding F6-W5b1c-F1 (STOP, design lane).** With F2 fixed FEED-Z certifies with every check `pass` or
+  `not_applicable` but `phase_admissibility.feed#feed` `unsupported` ("no phase_report entry"), so it grades
+  `UNVERIFIED`. D6 says a dormant point's checks are `not_applicable(ZERO_FLOW)`; the certificate has no such dispatch
+  (and `phase_check` at zero support refuses `unsupported`). Making it `not_applicable` is a change to what the
+  certificate checks, a stop by the brief. Proposed: in `v2_certificate`'s points loop, a point whose amounts are all
+  exactly `+0.0` (sheet C4, `material/model.py` 1205's test) records `dormant(id="phase_admissibility.<point>")` and
+  opens nothing. Strict xfail `test_f6s_a1_feed_z_certifies` (reason F6-W5b1c-F1).
+- **DECISION F6-W5b1c-5 (the C > 1 refusal).** `_topology` no longer refuses every revision carrying more than one
+  component. At C > 1 a unit whose declaration names a routed outlet (W5b-5), or whose `contribute` raises
+  `ValueError` (the production `std.turbine`, `std.valve`, `std.splitter`: one `mole` row, DECISION S2-4), is refused
+  `construct_unavailable(flash:multicomponent, F5-WO2)`, once per run (the same code as DECISION F8-SL18e-7, so FB-04 +
+  N2 and `slice_e2e` "two-component feed" keep their pin). At C = 1 a `ValueError` still propagates. Alternative: a
+  per-model allow-list. Reversible by: dc81fa55's `_topology` hunk.
+- **DECISION F6-W5b1c-6 (default (i), the start).** `_start`: a unit whose every outlet port is D8 `copy_inlet` seeds
+  each connection on that port with its inlet port's first connection's state (amounts, ĥ, P). No production unit
+  has an `initialize` hook that seeds an outlet (feed and turbine seed owned variables only), so the hook part of
+  default (i) adds nothing. Units that reach the route's start after this order: `std.feed`, `std.turbine` (as
+  before), `std.valve`, `std.splitter` (copy rule), `std.sink` (no outlet); any other unit's outlets stay unseeded
+  (`initializer:cycle` downstream). Reversible by: dc81fa55's `_start` hunk.
+- **DECISION F6-W5b1c-7 (VLV-2 as a revision).** A v2 material connection needs a port at both ends (schema
+  `port_endpoint`), so VLV-2's inlet is a `std.feed` at (360 K, 1.8e5 Pa) (W5b1 pinned the inlet's n, ĥ, P). The route's
+  material and layout facts are the sheet's (`_material`, `_facts` patched; ADR 0063 composes no SYN-001 method), and
+  the valve is W5b1's `SheetValve` through a patched `_builder` (`tests/f6/test_route_c3.py`).
+- **C1.** FEED-1 `VERIFIED`; phase checks signature pass, amounts pass (0.0), balance pass (0.0 <= 3.1e-8),
+  equilibrium `not_applicable` ONE_PHASE, spec `not_applicable` TP_POINT, stability pass (stable). Two-phase FEED
+  (350 K, P_r) `VERIFIED`, equilibrium −4.4e-16 (tol 1e-10). Negative controls (δ 1e-3 mol/s in the verifier's
+  per-phase compositions): `swap` fails exactly `equilibrium` (0.0427); `drop` fails `balance` (−1.0e-3, tol 3.1e-8) and
+  `equilibrium` (−8.8e-4); each run `FAILED`.
+- **C2.** FEED-Z: ĥ +0.0; certificate `UNVERIFIED`, every row pass or `not_applicable` but the dormant point's phase
+  row (F6-W5b1c-F1); evaluations past the dormant shortcut 0 (solve and certificate). MISS on "VERIFIED" (the stop).
+- **C3.** FEED-1 through the route: CONVERGED, 1 attempt, `VERIFIED`, ĥ −298149.9999999999, T 300.0 LIQUID; bitwise
+  the hand path's from the route's seed. From W5b1's cold start (ĥ0 = 0) ĥ bitwise, T 300.00000000000006 (1 ulp):
+  that Newton step leaves n[HO] at 0.9999999999999997 against its pin 1.0; the route starts on the pins. VLV-2 through
+  the route: `VERIFIED`, ĥ_O −238069.99999999997, T_O 348.4998644192089 (VAPOR, LIQUID), bitwise the hand-assembled
+  feed + valve + sink and bitwise W5b1's pinned-inlet VLV-2 (|d| 0 in both). A routed valve and the production valve at
+  C = 3: refused `construct_unavailable(flash:multicomponent, F5-WO2)`.
+- **C4.** `git diff a5d7770e -- verify/phase_check.py phase/ units_v2/ std/ models/`: 0 lines. `compiler_sha256`
+  465ac10b… unmoved (measured at a5d7770e and at dc81fa55).
