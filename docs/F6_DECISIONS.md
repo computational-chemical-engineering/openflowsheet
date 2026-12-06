@@ -1825,3 +1825,9 @@ Brief `docs/briefs/LINE07-F6-W5b3.md`. Build lane, one engineer. Commits 88d774e
 - **C7.** `compiler_sha256` 23da8a52d163c311… at base and after. `registry_sha256` 432d3220 → 4d7409f7 (92
   descriptors; machines.py's bytes move the turbine's implementation hash too); coverage matrix 84 → 108 triples.
   `git diff ac80496e -- phase/ models/ material/ methods/`: 0 lines; `verify/`: `unit_checks` only (4 hunks).
+- **C8.** Before the battery: `ruff check .`, `ruff format --check .`, `coverage_matrix.py --check`,
+  `registry_builtin.py --check` clean; `pytest tests/f5 tests/f6` + surface suites 3124 passed, 28 skipped, 12 xfailed
+  (46 min). Battery (`~/.cache/line07/x08-w5b3.log`, 4c6f9c26, 57.8 min): `GATE f6-w5b3 registry=0 records=0
+  matrix=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; 4784 passed, 28 skipped, 1 deselected, 12 xfailed (the
+  CERT-1 set, none new); slice_e2e PASS 8/8; F0 PASS (M1 to M9); C7 diff 0 lines, `verify/` 4 hunks; `compiler_sha256`
+  23da8a52…; MSG check PASS (483). No served digest moved (the surface suites pass unchanged).
