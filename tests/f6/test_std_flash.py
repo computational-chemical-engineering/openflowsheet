@@ -165,18 +165,16 @@ def test_f6s_a6_mutation_routing_by_slot_ordinal_sends_b75_vapour_to_liquid(
         _check_pure_b(found, "FLS-B75", 0.75)
 
 
-CERT_2_CHECKS: Final = (
-    "residual.flash.fls_h_vapor, residual.flash.fls_h_liquid, residual.flash.route_vapor_1, "
-    "residual.flash.route_liquid_1 (declared forms of routed rows), "
+F4_CHECKS: Final = (
     "phase_admissibility.{feed#feed,flash#drum}.{equilibrium,spec,stability} unsupported "
-    "(one-component support, F6-W5b2b-F4)"
+    "(one-component support)"
 )
 
 
-@pytest.mark.xfail(strict=True, reason=f"CERT-2 (F6-W5b4b) and F6-W5b2b-F4: {CERT_2_CHECKS}")
+@pytest.mark.xfail(strict=True, reason=f"F6-W5b2b-F4: {F4_CHECKS}")
 def test_f6s_a6_pure_b_drum_certifies(sheet_route: dict[str, Any]) -> None:
-    """C6: FLS-B75's certificate grades `VERIFIED` (FAILED today: the verifier checks the routed
-    rows' declared forms, and refuses a one-component support)."""
+    """C6: FLS-B75's certificate grades `VERIFIED` (UNVERIFIED today: the verifier refuses a
+    one-component support, F6-W5b2b-F4; its routed rows pass, CERT-2's CR-1)."""
     h_drum = _ref("cases", "FLS-B75", "h")
     found = _run(flash_revision(PURE_B, 300.0, _q_for(PURE_B, 300.0, h_drum)))
     assert found.certificate.verification_status == "VERIFIED"
@@ -272,15 +270,8 @@ def test_fls_1_t_specification() -> None:
     assert assignment.port("vapor") == ("VAPOR",) and assignment.port("liquid") == ("LIQUID",)
 
 
-CERT_2_ROUTED: Final = (
-    "residual.flash.fls_h_vapor, residual.flash.fls_h_liquid, residual.flash.route_vapor_{0,1,2}, "
-    "residual.flash.route_liquid_{0,1,2} (declared forms of routed rows)"
-)
-
-
-@pytest.mark.xfail(strict=True, reason=f"CERT-2 (F6-W5b4b): {CERT_2_ROUTED}")
 def test_fls_1_t_specification_certifies() -> None:
-    """C6: FLS-1 in T specification grades `VERIFIED` (FAILED today, CERT-2)."""
+    """C6: FLS-1 in T specification grades `VERIFIED` (CERT-2)."""
     sheet, problem, result = run_t(FEED_1, 350.0)
     assert certified(sheet, problem, result).certificate.verification_status == "VERIFIED"
 
@@ -356,11 +347,9 @@ def test_subcooled_drum(sheet_route: dict[str, Any]) -> None:
     assert abs(h_l - h_drum) <= 1e-14 * abs(h_drum)
 
 
-@pytest.mark.xfail(strict=True, reason=f"CERT-2 (F6-W5b4b): {CERT_2_ROUTED}")
 @pytest.mark.parametrize("case", ["duty", "subcooled"])
 def test_fls_1_and_subcooled_certify(sheet_route: dict[str, Any], case: str) -> None:
-    """C6: FLS-1 in duty and the subcooled drum grade `VERIFIED` (FAILED today, CERT-2; the
-    subcooled drum fails the `liquid` rows only)."""
+    """C6: FLS-1 in duty and the subcooled drum grade `VERIFIED` (CERT-2)."""
     found = _fls_1_duty() if case == "duty" else _subcooled()
     assert found.certificate.verification_status == "VERIFIED"
 
