@@ -1362,6 +1362,12 @@ entries:
     complete: false
     title: Specification conflict
     summary: 'Refused: specification conflict.'
+  - code: specification_degenerate
+    family: refusal
+    kind: input
+    complete: false
+    title: Specification degenerate
+    summary: 'Refused: specification degenerate.'
   - code: specification_free_unused
     family: refusal
     kind: input

@@ -29,7 +29,8 @@ declared phase (default (i); `opening` is not read for it); and the X-form row `
 `amount_weighted` only (division-free, no raw read). Rows `<S>#spec`, `<S>#xform` follow in
 that order. C5: the X-form row pins S's `h` for `units_v2.forms.label_rows`, so at a dormant
 form of S's producer it is the row that leaves (`not_applicable`, `zero_flow`) and the unit's
-declared swap row stays. Refused: S not a material connection of the problem
+declared swap row stays. `specification_degenerate(<S>)` is the point's opening check
+(`MaterialModel.open`). Refused: S not a material connection of the problem
 (`specification_target_unknown`), S without an `h` slot or of more than one substream
 (`construct_unavailable(derived_stream:<S>, F6-WO5)`), an X input that is already a variable
 (an instance sharing S's id owns `x[X]`: `construct_unavailable(derived_input:<S>~x[X],
@@ -488,6 +489,7 @@ def _derived(
         substream.substream,
         PhasePolicy("method", "equilibrium"),
         OutputRequest(per_phase=("h", "n"), mixture=()),
+        degenerate=Coded("specification_degenerate", {"specification": row.id}),
     )
     slots = tuple(dict.fromkeys(name.partition(".")[0] for name in symbols.outputs))
     bound = BoundPoint(

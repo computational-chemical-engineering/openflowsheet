@@ -271,6 +271,9 @@ class _Point:
     key_prefix: tuple[Any, ...]
     #: A `candidates: "method"` point's candidate families in canonical order; else empty.
     candidates: tuple[str, ...] = ()
+    #: An X-form specification's XP point (sheet C3): the refusal its opening raises where its
+    #: (X, P) does not fix the state (`specification_degenerate`, `_degenerate`); else `None`.
+    degenerate: Coded | None = None
 
 
 def _bits(values: Sequence[float]) -> bytes:
@@ -319,10 +322,12 @@ class MaterialModel:
         phases: PhasePolicy,
         outputs: OutputRequest,
         formulation: Literal["procedural", "smooth"] = "procedural",
+        degenerate: Coded | None = None,
     ) -> StatePointSymbols:
         """Register a point; its outputs' compiled ids. Raises `StatePointRefusedError`
         (`construct_unavailable`) for what SL-08 does not build, `ValueError` for a malformed
-        request."""
+        request. `degenerate` (a `candidates: "method"` TP point only: an X-form specification's
+        XP point, sheet C3) is the refusal `open` raises where (T, P) does not fix the state."""
         if point_id in self._points:
             raise ValueError(f"state point {point_id!r} is registered twice")
         composition = self._compositions[methods]
@@ -392,7 +397,10 @@ class MaterialModel:
             self._masses(composition),
             (identity, spec, ("method", *families) if discovered else (phase,)),
             families if discovered else (),
+            degenerate,
         )
+        if degenerate is not None and (form != "TP" or not discovered):
+            raise ValueError(f'{point_id}: a degeneracy check takes a candidates "method" TP point')
         self._points[point_id] = point
         block = self._block_id(composition)
         return StatePointSymbols(block, {name: f"{block}.{point_id}.{name}" for name in requested})
@@ -494,6 +502,9 @@ class MaterialModel:
         construct it does not build (`flash:multicomponent`). A dormant point (sheet C4) opens
         with the empty signature, every candidate inactive, and no flash (DECISION F6-W4b3a-2)."""
         result, face = self._flash(point_id, inputs)
+        refusal = self._points[point_id].degenerate
+        if refusal is not None and _degenerate(result, inputs, len(self._points[point_id].masses)):
+            raise StatePointRefusedError(refusal)
         if result.records == _DORMANT_RECORDS:
             self._faces.pop(point_id, None)
             self._opened_dormant.add(point_id)
@@ -1199,6 +1210,15 @@ class MethodBlock:
             for i, line in enumerate(e.jacobian)
             for j, value in enumerate(line)
         ]
+
+
+def _degenerate(result: EquilibriumResult, inputs: Sequence[float], count: int) -> bool:
+    """Sheet C3 at an XP point's opening (DECISION F6-W5b2b-3): (T, P) does not fix the state of
+    a pure fluid exactly at saturation, where the flash's one-component stability test finds the
+    inactive candidate exactly as stable as the active one (`tm_min == 0.0`, ADR 0064 D1's
+    scalar test); a mixture's TP state is fixed by (T, P)."""
+    support = sum(1 for amount in inputs[:count] if amount != 0.0)
+    return support == 1 and result.stability.tm_min == 0.0
 
 
 def _dormant(inputs: Sequence[float], count: int) -> bool:
