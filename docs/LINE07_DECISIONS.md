@@ -2001,3 +2001,22 @@ Default: wait, no push. Merge card after CI green.
   F6-W5b4a2-2's variant. The verifier evaluates `fls_h_<port>` from its own R3 assignment (F6-W5b4a-2's analogue).
   Alternative: brief F4 into W5b-4b (rejected: a scientific choice for the design lane). Reversible by: restoring
   the ruling's gates once F4 is ruled. Next: **F6-W5b4b** launched (brief `docs/briefs/LINE07-F6-W5b4b.md`), base b7635ae6.
+- 2026-12-06 **F6-W5b4b (CERT-2) judged PASS** (opus-engineer, ~241k subagent tokens, ~135k context; wp/X08
+  b7635ae6..c7273b09). Amended gates (LINE07-W5b4b-gates): CR-1 FLS-B75 routing check and 8 routed/`fls_h` rows pass
+  at 0.0, only F6-W5b2b-F4's 6 `phase_admissibility.{feed#feed,flash#drum}.*` unsupported (strict xfail on F4 alone);
+  CR-1b FLS-1 VERIFIED `vapor=VAPOR;liquid=LIQUID`; CR-2 VERIFIED, `h_label_vapor` bitwise 0.0; CR-3 failing ids
+  exactly routed rows + both `fls_h` (B75 4, FLS-1 8), balances and routing pass; CR-4 N8 {phase_routing}
+  `selection_mismatch`, N9 CR-3's set + routing; CR-5 (variant) FAILED, named; CR-6 VERIFIED, routing
+  `not_applicable ZERO_FLOW`, counters 0; CR-7 residual and CSC bitwise in 4 cases, near threshold not exercised;
+  CR-8 70/82 certificates equal incl. CF-8 and CERT-1's, the 12 moved all `std.flash` (expected), `compiler_sha256`
+  51efffd4 unchanged, protected diff 0. Flash tests 12 passed 4 xfailed -> 15 passed 1 xfailed. `GATE f6-w5b4b` all 0,
+  4819 passed, 28 skipped, 14 xfailed; slice 8/8; F0 PASS (`~/.cache/line07/x08-w5b4b.log`). DECISIONs F6-W5b4b-1
+  (`FreshCompile.routed_enthalpy`, a `v2_compiled_run.py` field beyond the brief; reviewer with F6-W5b4a-2), -2..-4.
+  **E-F6-10 (e) as delivered MISS (wrong mixture):** run on PR-INV's W/HO (heavy oil), not water/n-hexane.
+  **DECISION LINE07-W5b4b-ho** (orchestrator): fixed on wp/X08 by switching the test to X08 registration PR-LL's W/H
+  (X08.A17 (e)); hand-assembled, `vapor=-;liquid=FLUID+FLUID.2`, both `liquid_like`, hexane-rich FLUID first
+  (ρ 660.50 vs 847.60 kg/m³), its x_W = 3.9142e-4 = PR-LL's registered 3.9142257e-4; routing file 18 passed 1 xfailed.
+  With that, E-F6-10 (e) PASS hand-assembled; through the route strict xfail on **finding F6-W5b4b-F1** (a `single`
+  method's chain serves `<slot>.n`/`.h` for its head phase only; `_flash_start` KeyError('FLUID.2.n')). F1 is the same
+  gap as parked F5-W2a2-3 (per-slot output names) and blocks X08-WO2's `std.decanter` on PR through the route: it
+  must be ruled or built before X08-WO2 (material/ change, numerics-adjacent: design-lane first).
