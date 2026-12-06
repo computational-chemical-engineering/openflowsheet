@@ -1630,3 +1630,68 @@ Brief `docs/briefs/LINE07-F6-W5b2.md`. Build lane, one engineer. Commits 215c8ab
   f0=0`: 4714 passed, 28 skipped, 1 deselected, 10 xfailed (W5b1c's 10 less F6-W5b1c-F1's, plus F6-W5b2-F1's);
   slice_e2e PASS 8/8; F0 PASS (M1 to M9); C5 diff 0 lines; `compiler_sha256` 465ac10b… unmoved; surface suites pass
   unchanged (no served digest moved); MSG check PASS (482).
+
+## F6-W5b2b (sheet C3/C5: `{derived}` specifications; `std.heater` T and quality modes), 2026-12-06 (base 8caaf801)
+
+Brief `docs/briefs/LINE07-F6-W5b2b.md`. Build lane, one engineer. Commits 03d8db6e (task 1), 93df2d34 (task 2),
+dbd484af (task 3), 5fe9b0d3 (task 4). Point requests and forms for C3 live in `units_v2/compile.py` (`_derived`).
+
+- **DECISION F6-W5b2b-1 (derived ids, kinds, the X input).** `{derived: T}` (kind `temperature`) and
+  `{derived: vapor_fraction}` (β, molar; kind `dimensionless`, the legacy heater's `outlet_vapor_fraction`) are
+  lowered (`binding.DERIVED`); ŝ, v and a `component`/`phase`-qualified target stay
+  `construct_unavailable(derived:<id>, F6-WO5)`; a wrong kind is `quantity_kind_mismatch(<S>)` (the refusal test's
+  `vapor_fraction`-with-`pressure` case now says so). The X input is the variable `<S>~x[X]`, not the reserved
+  `<S>~x`: `VariableId` refuses `x` without an index and `tests/f6/test_vid_unit_fields.py` pins `U1~x` invalid
+  (a grammar change is a frozen-interface change). An instance sharing S's id that owns `x[X]` is refused
+  `construct_unavailable(derived_input:<S>~x[X], F6-WO5)`. Reversible by: 03d8db6e.
+- **DECISION F6-W5b2b-2 (default (i), the compile).** `<S>#spec` = `<S>~x[X]` − `<S>~p` (D4's row on the X input);
+  the XP point `<S>#xp` (equilibrium, the method's candidates, no declared phase; `opening` not read); the X-form row
+  `<S>#xform` = ṁ_S ĥ_S − Σ_p n_p h_p (`amount_weighted` only, origin `specification#derived`, kind `heat_rate`);
+  order `<S>#spec`, `<S>#xform`; the X input after the units' owned variables. C5: the X-form row pins S's `h` in
+  `forms.label_rows`' `pins`. `CompiledUnitsV2.derived` gives each XP point's D2 spec (the verifier's evidence reads
+  it in `sheet_method.certified`). Reversible by: 03d8db6e.
+- **DECISION F6-W5b2b-3 (default (ii), degeneracy).** `MaterialModel.state_point(..., degenerate=<Coded>)` (an
+  equilibrium TP point only); `open` raises it as `StatePointRefusedError` where the support is one component and
+  the flash's scalar stability test gives `tm_min == 0.0` exactly (the inactive candidate exactly as stable: pure B
+  at 360 K, 1e5 Pa). Exact zero, not τ_tm = 1e-8 (which would refuse T within ~4e-7 K of T_sat, where the state is
+  fixed). ADR 0062 D10 calls it "ADR-F4's opening check", hence `material/`, outside the brief's edit list (the
+  only route to the opening: `phase/contract` calls `model.open`). Catalogue: `specification_degenerate` (refusal,
+  input; MSG check 483 entries). Reversible by: 93df2d34.
+- **DECISION F6-W5b2b-4 (`std/heater.py` unchanged).** The modes are framework specifications; a docstring edit
+  moves `registry_sha256` (heater.py is in its implementation set), so the module docstring's pointer ("T and quality
+  modes ... are F6-W5b2b's") stays; registry unmoved (432d3220).
+- **DECISION F6-W5b2b-5 (reseed).** Sheet §4.5's X-form `unit_code` seed (Ḣ^XP(n_O, X_spec, P_O)/ṁ_O) is not built:
+  `OpeningView.point` evaluates the unit's own points, not a specification's. The heater re-seeds ĥ_I + Q/ṁ_I in
+  every mode; no acceptance case reactivates in T mode.
+- **Finding F6-W5b2b-F1 (STOP, design lane): no βP point.** `phase/` and `material/` solve TP, PH and PS only
+  (`SPECS`, `spec_form`); the quality mode's XP point is a βP flash (fixed vapour fraction, T solved), a new numeric in
+  `phase/` (read only). Built: compile refuses `construct_unavailable(state_point_spec:vapor_fraction/P, F5-WO1)`.
+  C2's quality half and C3's quality half are MISS; `test_f6s_a4_quality_b25` strict xfail on it.
+- **Finding F6-W5b2b-F2 (route).** F2's `revision_v2/validate.py` refuses every `{derived}` target
+  (`construct_unavailable(derived:<id>, F4)`); the route's `_Topology.kinds` and `_declared_spec` do not know the X
+  input or the XP point; `run_v2_compiled` does not catch `StatePointRefusedError` from an opening. Every C3 case is
+  hand-assembled (`sheet_method`, with the X input's kind and `compiled.derived` added there).
+- **Finding F6-W5b2b-F3 (pre-existing): a label at a form present from the start is a Newton step, not a copy.** From
+  ĥ_O = 1e6 at a dormant inlet, ĥ_O ends −298150.0 against ĥ_I −298149.99999999994 (one ulp), in duty mode too
+  (W5b2's duty test starts flowing, n_O = 0.5). From upstream propagation's start (ĥ_O = ĥ_I) it is bitwise.
+  Strict xfail `test_f6s_a4_c5_dormant_from_a_far_start_is_bitwise`.
+- **Finding F6-W5b2b-F4 (verifier, not this order's).** Pure B at 359 K (the degeneracy control) solves (ĥ_O
+  −239149.99999999997, the closed form's within τ_E/ṁ) but grades `UNVERIFIED`: the verifier's phase check at a
+  one-component support of the C = 3 sheet method refuses `lnphi_H not served by a native composition` (checks
+  `phase_admissibility.htr_out#xp.{equilibrium,spec,stability}` `unsupported`).
+- **C1 (HTR-T), hand-assembled.** X-form row at the closed form |r|/max|term| 1.3e-15, `htr_energy` 2.2e-16 (R).
+  Solve `VERIFIED`: ĥ_O −220690.4986897681 (|d| 3.4e-10, bound 4.0e-3), Q 23237.850393069544 W (|d| 9.5e-11, bound
+  1.2e-3), T_O 350.0, β 0.10136872342672884 (|d| 1.1e-15), XP vapour amounts (0.2015374298478556,
+  0.07809825365168556, 0.024470486780644975) (|d| ≤ 2.6e-16 ... 1.8e-15).
+- **C2.** Pure B, T_spec 360 K: `StatePointRefusedError` `specification_degenerate(htr_out)` at the XP point's first
+  opening. Quality β = 0.25: MISS (F1), refused typed at compile.
+- **C3 (C5).** T mode, dormant inlet (propagated start): `heater_dormant` swaps `htr_out#xform` →
+  (`not_applicable`, `zero_flow`), `htr_energy` stays; ĥ_O bitwise ĥ_I (−298149.99999999994); Q bitwise +0.0;
+  `swapped_rows` empty. Certificate `UNVERIFIED`: `phase_admissibility.htr_out#xp` `not_applicable` ZERO_FLOW, every
+  other check pass/`not_applicable`, the one limitation `rank_limitation` RANK_DEFICIENT (check (8), F6-W5b2-F1
+  only); strict xfail. Quality mode: MISS (F1).
+- **C4 (E-F6-9).** Heater sets duty 0, duty 1000, T 300, T 450 (probe water, 2e5 Pa): judged 8, infeasible 8, 0
+  failures; mixer 4/4 unchanged. §4.10's heater row in full: the dormant inlet swaps `heater.htr_energy` (tested) in
+  duty mode and `htr_out#xform` (`not_applicable`) in T mode. Mutation (X-form row left at dormancy, `htr_energy`
+  swapped): `zero_flow_form_missing(heater, htr_out#xform)` at both T sets. The generator's block now holds
+  `#xform` rows, and names the rows with a numerical +0.0 coefficient when no block row reads the dead column.
