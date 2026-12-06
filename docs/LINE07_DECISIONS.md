@@ -2024,3 +2024,16 @@ Default: wait, no push. Merge card after CI green.
   Q1.A9 (c) on `std.flash` at C = 3 (DECISION default (i): the sheet method, not pure water, F6-W5b2b-F4), the
   `phase_outlet` seed read as the point's assigned-phase ĥ (default (ii), D8/Q1.R6 (1)), a singular restart recorded
   under ESCALATION F6-W4b3c-Q1 (default (iii)); the (c) mutation control; the E-F6-7 table.
+- 2026-12-06 **F6-W5b5 judged** (opus-engineer, ~185k subagent tokens, ~115k context; wp/X08 e961d4d1..4f3e85c8, no
+  src/ change). C1 (c) hand-assembled (route refuses `{derived}` targets): subcooled root 300 K -> FLS-1 T 350 K warm,
+  3 attempts, count 0, no domain refusal, one restart re-seeding V~h only, `same_root` SAME (8.73e-16); the port's
+  amounts did **not** lag (about 0.2 mol/s), so (c) gives F6-W4b3c-Q1 no numbers; bitwise MISS by 1 ulp (7.28e-12
+  J/kg) -> ESCALATION F6-W5b5-Q2 (port mass vs the phase's own). C2 mutation: label kept converges with count 0 (no
+  point reads V~h; only sinks downstream); the bitwise check bites (passing test); "count >= 1 or refused" strict xfail
+  on finding F6-W5b5-F1. C3 E-F6-7 table: not met. C4 PASS (src diff 0, compiler 51efffd4, C4 set 76p/8x -> 78p/10x).
+  C5 `GATE f6-w5b5` all 0, 4821 passed 28 skipped 16 xfailed, slice 8/8, F0 9/9.
+- 2026-12-06 **DECISION LINE07-W5b5-Q2** (orchestrator): Q2 is settled by ADR 0065 D8's text ("its routed phase's h
+  from the opening flash"): the engineer's phase-amount patch applied on wp/X08 6dde4d56, (c) bitwise; moves F6-only
+  (FLS-1 T restart seed 15 ulp, root V~h 1 ulp); F0 PASS, compiler 51efffd4, f5/f6/f8 958 passed 15 xfailed 0 failed,
+  surface 2545 passed. Reviewer reads it with F6-W5b4a-2. Alternative: keep the port's mass. Reversible by reverting
+  6dde4d56. E-F6-7 stays not met on F6-W4b3c-Q1, F6-W4b3c-F1, F6-W5b5-F1 (design-lane batch).
