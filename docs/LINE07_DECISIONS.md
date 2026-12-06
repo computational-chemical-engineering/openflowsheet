@@ -1837,3 +1837,29 @@ Default: wait, no push. Merge card after CI green.
   start: one Newton update h0 − fl(h0 − ĥ_I) lands on ĥ_I at starts 0 and −1e5, +1 ulp at 1e6 and 2.9e6, −1 ulp at
   1.5 ĥ_I; residual within tolerance throughout; two strict xfails pin the 1e6 starts. Options: an exact final pass in
   `phase/contract.py`, or reading (B) for solved copies as ≤ 1 ulp. W5b-1c launched next.
+- 2026-12-06 **F6-W5b1c judged** (opus-engineer, ~223k tokens total, ~115k context; wp/X08 7133d743..e37ffc18). C1
+  PASS: FEED-1 VERIFIED (balance 0.0 vs 3.1e-8; equilibrium, spec n/a at π = 1, TP); two-phase feed 350 K VERIFIED
+  (equilibrium −4.4e-16); negative controls (1e-3 mol/s shifts) fail `equilibrium` 0.0427 and `balance` −1e-3. **C2
+  MISS (proper stop)**: FEED-Z certifies with 0 evaluations but UNVERIFIED by one row,
+  `phase_admissibility.feed#feed` unsupported "no phase_report entry" (finding F6-W5b1c-F1, strict xfail). C3 PASS:
+  FEED-1 and VLV-2 through `run_v2_compiled`, VERIFIED, 1 attempt, bitwise the hand path (FEED-1 T 1 ulp off W5b1's
+  hand start at ĥ = 0: the F6-W5b1b-F1 effect); routed and production valve at C = 3 refused typed. C4 PASS (diff 0;
+  compiler 465ac10b unmoved; no served digest moved). C5 GATE all 0: 4696 passed, 28 skipped, 1 deselected, 10 xfailed;
+  slice 8/8; F0 PASS. Spot-check: route_c3 + std_feed 15 passed, 1 xfailed. DECISIONs F6-W5b1c-1 (test face names W,
+  H, HO), -3, -4 (certificate carries declared rows' tolerances), -5, -6 (`_start` copies `copy_inlet` units), -7
+  (VLV-2's route case uses test patches for material, facts and the valve builder: the production valve still needs
+  F3's `mole[<c>]`).
+- 2026-12-06 **DECISION LINE07-W5b1c-F1** (orchestrator): adopt the engineer's proposal as an application of ADR 0065
+  D6 (a dormant point "is not evaluated; ... null in reports, `zero_flow`") and of the existing `stream_point`
+  pattern (`not_applicable` ZERO_FLOW): in `verify/v2_certificate.py`'s points loop, a point whose input amounts
+  **read from the state** are all bitwise `+0.0` records `phase_admissibility.<point>` `not_applicable(zero_flow)` and
+  opens nothing; a point with any non-zero amount and no report entry stays `unsupported`. Negative control: an
+  amount of 1e-300 on that point must not take the dormant path. Built as W5b-2's task 1. Flagged for the F6
+  reviewer pass (a certificate row). Alternative: route it to the architect (rejected: the ADR states the semantics,
+  the pattern exists; a reviewer pass will see it). Reversible by: reverting that commit.
+- 2026-12-06 **DECISION LINE07-W5b2-split** (orchestrator): found while briefing: `{derived}` specification targets
+  are refused in `units_v2/binding.py:157` (owner F6-WO5, so ours; a compiler change) and `{energy}` targets are
+  F6-WO7's. W5b-2 = the dormant row (above), `std.mixer` (F6S.A2), `std.heater` rows, form, conflict and duty mode
+  (F6S.A4 HTR-Q, HTR-L*, dormant cases; duty spec hand-assembled in tests where `{energy}` is refused, route case
+  waits for WO7). **W5b-2b** = sheet C3's X-form derived specification rows in `units_v2/` (T, β), C5's swap of a
+  spec row, `specification_degenerate`, heater T and quality modes (HTR-T, pure B cases, the latent mutation).
