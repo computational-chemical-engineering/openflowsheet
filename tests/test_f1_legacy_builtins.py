@@ -507,7 +507,7 @@ def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> Non
     # registered `std.feed`, `std.sink`, `std.turbine` (ADR 0065 D16); 85 once F4-WO5 registered
     # the re-implemented `cubic.pr-v1` in `methods.json` (ADR 0063 D2); 86 once F5-W1 registered
     # the trial set `F5-trials-v1` in `phase.json` (ADR 0064 D2).
-    assert line.startswith("registry_builtin --check: clean, 92 descriptors in 8 tables")
+    assert line.startswith("registry_builtin --check: clean, 93 descriptors in 8 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(
@@ -593,7 +593,7 @@ def test_default_registry_is_built_once_and_closed(registry: Registry) -> None:
     std = {entry.id for entry in held if entry.id.startswith("std.")}
     assert std == {
         "std.feed", "std.sink", "std.turbine", "std.valve", "std.splitter", "std.mixer",
-        "std.heater", "std.pump", "std.compressor",
+        "std.heater", "std.pump", "std.compressor", "std.flash",
     }  # fmt: skip
     # F4-WO5 (ADR 0063 D2): `methods.json`'s re-implemented `cubic.pr-v1`.
     native = {entry.id for entry in held if entry.id.startswith("cubic.")}
