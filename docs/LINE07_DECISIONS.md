@@ -2098,3 +2098,18 @@ Default: wait, no push. Merge card after CI green.
   `blocked`) and 6 (pr-c1 with no liquid: de-admit vs z = 0) go to the user at the merge card / after R6, with their
   defaults; nothing is asked now. ADR/sheet texts applied by the orchestrator in one docs commit when the card carries
   them. Alternative: adopt ruling 1 now (rejected: the rule). Reversible by: a new ruling.
+- 2026-12-07 **Ruling 1 check: holds with amendments** (derivation-checker, verdict `docs/derivations/F6-X08-ruling1-check.md`,
+  main 6bc30995). Independent re-derivation agrees (ĥ_S's pivot is ±ṁ_S of its producing unit). Falsifiers measured:
+  R1 step 0 (skip removed, 22 cases): today 19 singular blocks, all "inlet flowing, outlet dormant" (heater, machines,
+  mixer) + 15 that label a flowing outlet; per-connection triggers 0 failures, the 64 mole-feasible patterns
+  identical. FB-04 warm 0 -> 1: today singular at iteration 0; outlet trigger alone CONVERGED in 2 attempts, cold
+  signature, max rel Δx 5.55e-17, 6 label reads left (`turbine#isen` on x[isen_s]: step 3's rider, not checked).
+  Amendments A1 (step 0's prediction for heater T mode names `htr_energy`; step 0 includes the hand-built cases), A2/A3
+  ("labelled iff dormant" scoped to connections whose producer declares a form on a one-connection port: valve,
+  splitter copies and the h_mass feed excluded), A4 (open question 3 corrected: a sink/released-port connection is now
+  read by a trigger; 1-ulp start residue up to 4.4e-16 in 25% of trials), A5 (new, pre-existing: a dormant recycle
+  with the mixer's recycle inlet first is singular under both rules, rank 18/19; per-unit coverage cannot see it).
+- 2026-12-07 **DECISION LINE07-X08-R1-adopt** (orchestrator): three sources agree (architect, derivation-checker,
+  measured falsifier); ruling 1 adopted with A1-A4 folded into R1's brief and the ADR text 7-1/7-2/S-2. A5 recorded as
+  open question X08-OQ10 (design lane, with the flowsheet-level coverage question; default: not in R1). R1 waits for
+  W5b-6c to finish on x08. Alternative: R1 without A2/A3 (rejected: 7-1 as written fails on valve/splitter/feed).
