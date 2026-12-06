@@ -13,6 +13,9 @@ F6-W5b2 adds `std.mixer` (two inlets, each its own pattern name; the form's port
 are) and `std.heater` in duty mode, all seven §4.10 rows, and the formless-mixer mutation.
 F6-W5b3 adds `std.pump` (both work models: compressed liquid water) and `std.compressor` (steam),
 all nine §4.10 rows, and the mutation of a pump whose form does not swap `mch_energy`.
+F6-W5b4a2 adds `std.flash` (three ports; duty and drum-T sets; the routed rows' residuals from the
+opened drum, `Built.routed`), the tenth §4.10 row, and the mutation of a flash whose inlet form is
+missing (`fls_energy` named).
 """
 
 from __future__ import annotations
@@ -643,4 +646,152 @@ def test_c5_mch_energy_not_swapped_at_dormancy_is_named() -> None:
     assert report.failures == [
         "pump isentropic (std.pump) ['inlet', 'outlet'] inlet: "
         "zero_flow_form_missing(machine, mch_energy)"
+    ]
+
+
+# -- E-F6-9 on `std.flash` (F6-W5b4a2) --------------------------------------------------------
+
+#: The flash's specification sets on pure water at 1e5 Pa from a 300 K liquid inlet: the duty
+#: giving ĥ_D at 300 K (subcooled), half-way between 350 K and 450 K (two-phase) and at 450 K
+#: (superheated), and the drum's T (sheet C3; 300 K, 450 K; T_sat would be degenerate).
+FLASH_SETS: Final = {
+    "duty 0": ("duty", (300.0,)),
+    "duty two-phase": ("duty", (350.0, 450.0)),
+    "duty 450": ("duty", (450.0,)),
+    "T 300": ("T", (300.0,)),
+    "T 450": ("T", (450.0,)),
+}
+FLS_T: Final = "fls_t"
+P_FLASH: Final = 1.0e5
+
+
+def _h_water(sibling: MaterialModel, t: float) -> float:
+    return _open(sibling, "probe#tp", (1.0, t, P_FLASH)) / M_H2O
+
+
+def _flash(swap_energy: bool = True) -> generator.Case:
+    """`swap_energy` False: the mutation of C5, `flash_dormant` swapping nothing (`fls_energy`
+    stays at a dormant inlet)."""
+    from openflowsheet.std.flash import Flash
+
+    class _Unswapped(Flash):
+        def contribute(self, decl: Any, wiring: Any, material: Any, mode: str) -> Any:
+            found = super().contribute(decl, wiring, material, mode)
+            forms = tuple(f for f in found.forms if f.id != "flash_dormant")
+            return dataclasses.replace(found, forms=forms)
+
+    def build(dormant: frozenset[str], spec_set: str) -> generator.Built:
+        s1, sv, sl = connection("S1"), connection("SV"), connection("SL")
+        i, v, liquid = ids(s1), ids(sv), ids(sl)
+        kind, temperatures = FLASH_SETS[spec_set]
+        n_in = 0.0 if "inlet" in dormant else 1.0
+        model = material()
+        sibling = model.detached()
+        sibling.state_point(
+            "probe#tp", StateInputs((i["n"],), ("T", i["P"])),
+            (("T", "temperature"), ("P", "pressure")), SUBSTREAM,
+            PhasePolicy("method", "equilibrium"), OutputRequest(mixture=("enthalpy_flow",)),
+        )  # fmt: skip
+        h_in = _h_water(sibling, 300.0)
+        h_drum = sum(_h_water(sibling, t) for t in temperatures) / len(temperatures)
+        duty, h = owned("flash", "Q", "duty"), owned("flash", "x", "h")
+        q = 0.0 if kind == "T" or n_in == 0.0 else M_H2O * n_in * (h_drum - h_in)
+        h_drum = h_drum if n_in else h_in
+        state = {
+            i["n"]: n_in, i["h"]: h_in, i["P"]: P_FLASH, h: h_drum, duty: q,
+            v["P"]: P_FLASH, liquid["P"]: P_FLASH,
+        }  # fmt: skip
+        specs = [
+            pin(i["n"], "molar_flow", n_in),
+            pin(i["h"], "specific_enthalpy", h_in),
+            pin(i["P"], "pressure", P_FLASH),
+        ]
+        x_input = f"{FLS_T}~x[T]"
+        if kind == "T":
+            state[x_input] = temperatures[0]
+            kelvin = (0, 0, 0, 1, 0, 0, 0)
+            specs.append(
+                SpecificationRow(
+                    FLS_T, x_input, "temperature", temperatures[0], kelvin, ("T", "SV")
+                )
+            )
+        else:
+            specs.append(pin(duty, "heat_rate", q))
+        # the drum opened at the probe; a flowing routed port carries its phase's amount (D9 at
+        # a VLE drum: VAPOR -> vapor, LIQUID -> liquid; 1.0 where the drum has no such phase, so
+        # its routed row does not hold), a dormant one +0.0
+        drum = (n_in, h_drum, P_FLASH)
+        made = Flash(0.0) if swap_energy else _Unswapped(0.0)
+        ports = {"inlet": [s1], "vapor": [sv], "liquid": [sl]}
+        units = [unit(made, "flash", ports, ["S1"], ["SV", "SL"])]
+        outlets = (("vapor", v, "VAPOR"), ("liquid", liquid, "LIQUID"))
+        for port, layout, _ in outlets:  # the pattern, for the forms' selection
+            state[layout["n"]] = 0.0 if port in dormant else 1.0
+        compiled = _compiled(units, [s1, sv, sl], specs, state, model, ("flash#drum",))
+        _open(model, "flash#drum", drum)
+        phases = {"VAPOR": 0.0, "LIQUID": 0.0}
+        if n_in:
+            found = model.evaluate("flash#drum", drum)
+            signature = model.signature("flash#drum")
+            phases.update((p, a[0]) for p, a in zip(signature, found.phase_amounts, strict=True))
+        if kind == "T":
+            _open(model, f"{FLS_T}#xp", (n_in, temperatures[0], P_FLASH))
+        routed = {}
+        for port, layout, phase in outlets:
+            flowing = port not in dormant
+            state[layout["n"]] = (phases[phase] or 1.0) if flowing else 0.0
+            state[layout["h"]] = h_drum if flowing else h_in
+            routed[f"flash.route_{port}_0"] = state[layout["n"]] - phases[phase]
+            routed[f"flash.fls_h_{port}"] = 0.0  # ĥ_port the start's phase_outlet: it holds
+        columns = (v["n"], v["h"], v["P"], liquid["n"], liquid["h"], liquid["P"], h, duty)
+        if kind == "T":
+            columns = (*columns, x_input)
+        triggers = {"flash_dormant": "inlet", "flash_outlet_vapor": "vapor"}
+        triggers["flash_outlet_liquid"] = "liquid"
+        if not swap_energy:
+            del triggers["flash_dormant"]
+        return generator.Built(compiled, state, "flash", columns, triggers, model, routed)
+
+    ports = ("inlet", "vapor", "liquid")
+    return generator.Case("flash (std.flash)", ports, tuple(FLASH_SETS), build)
+
+
+def test_c5_e_f6_9_on_std_flash() -> None:
+    """Every pattern x set judged: no failure; reachable per set are the drum's own split and
+    the all-dormant pattern; §4.10's ten rows matched."""
+    from openflowsheet.std import flash as flash_module
+
+    counts = {}
+    for spec_set in FLASH_SETS:
+        case = _flash()
+        report = generator.run([dataclasses.replace(case, sets=(spec_set,))])
+        counts[spec_set] = (report.judged, report.infeasible)
+        print(f"E-F6-9 flash {spec_set}: judged {report.judged}, infeasible {report.infeasible}")
+        assert report.failures == [], report.failures
+    assert counts == dict.fromkeys(FLASH_SETS, (2, 6))
+    print(f"§4.10 std.flash: {generator.sheet_row(flash_module.MANIFEST)}")
+    manifests = {
+        "std.feed": feed_module.MANIFEST,
+        "std.sink": sink_module.MANIFEST,
+        "std.mixer": mixer_module.MANIFEST,
+        "std.splitter": splitter_module.MANIFEST,
+        "std.heater": heater_module.MANIFEST,
+        "std.valve": valve_module.MANIFEST,
+        "std.turbine": machines.TURBINE_MANIFEST,
+        "std.pump": machines.PUMP_MANIFEST,
+        "std.compressor": machines.COMPRESSOR_MANIFEST,
+        "std.flash": flash_module.MANIFEST,
+    }
+    assert generator.check_sheet(manifests) == []
+
+
+def test_c5_fls_energy_not_swapped_at_dormancy_is_named() -> None:
+    """Mutation: the flash without `flash_dormant` (`fls_energy` stays at a dormant inlet): ĥ_D's
+    column loses rank in duty, and the generator names `fls_energy`."""
+    case = dataclasses.replace(_flash(swap_energy=False), sets=("duty 0",))
+    report = generator.run([case])
+    print(f"E-F6-9 mutation (flash, fls_energy kept): {report.failures}")
+    assert report.failures == [
+        "flash (std.flash) ['inlet', 'liquid', 'vapor'] duty 0: "
+        "zero_flow_form_missing(flash, fls_energy)"
     ]

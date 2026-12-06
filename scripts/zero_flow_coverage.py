@@ -26,7 +26,10 @@ reading the column of the smallest singular vector's largest component. The Jaco
 backend's on the declared rows with the label rows written here from `LabelRow` (independent of
 `V2Problem`'s swap). Where no block row reads the column that lost rank (its row left for a
 label), the rows reading a block column with a numerical `+0.0` are named instead: a sheet C3
-X-form row `<S>#xform` left in place at dormancy is named so (F6-W5b2b). CI wiring (a
+X-form row `<S>#xform` left in place at dormancy is named so (F6-W5b2b). A routed unit's
+rows (std.flash) take their residuals from the case (`Built.routed`, the route's per opening;
+F6-W5b4a2): a routed port flowing where the opened point routes no phase to it is infeasible.
+CI wiring (a
 `--check` beside `coverage_matrix.py`) is W5b's, with sheet §4.10's table; here
 `tests/f6/test_zero_flow_coverage.py` runs it on the probe units.
 """
@@ -79,6 +82,17 @@ SHEET_4_10: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] 
         {"outlet": "unit_code"},
         "inlet T",
     ),
+    # the flash with one inlet (DECISION F6-W5b4a-1): the sheet's `inlet` (many) is one
+    # connection, so its "inlet -> FLS-energy (ĥ_D)" is the one inlet's form
+    "std.flash": (
+        (
+            "inlet -> fls_energy (label first_inlet)",
+            "vapor -> fls_h_vapor (label first_inlet)",
+            "liquid -> fls_h_liquid (label first_inlet)",
+        ),
+        {"vapor": "phase_outlet", "liquid": "phase_outlet"},
+        "T_spec",
+    ),
 }
 #: `t_seed` in the sheet's words.
 _T_SEED: Final = {"first_flowing_inlet": "inlet T"}
@@ -99,6 +113,11 @@ class Built:
     #: The case's material model, its points opened at the probe state (check 4); `None` for a
     #: unit without state points.
     model: Any = None
+    #: The routed rows' residuals at the state (ADR 0065 D9), by compiled row id: the route
+    #: writes them per opening (`V2Problem`), their declared forms are not their residuals
+    #: (DECISIONs F6-W4b2b-3, F6-W5b4a-2); the case computes them from its opened point. Their
+    #: Jacobian rows stay the declared ones, and they are held through the block solve.
+    routed: Mapping[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -202,6 +221,7 @@ def _jacobian(built: Built) -> tuple[dict[str, dict[str, float]], dict[str, floa
         for at in range(found.indptr[col], found.indptr[col + 1]):
             rows[found.row_ids[found.indices[at]]][name] = float(found.data[at])
     residual = dict(zip(compiled.spec.equation_ids, (float(v) for v in values.values), strict=True))
+    residual.update(built.routed)
     for key, value in compiled.forms.items():
         if value != zero_flow.PRESENT:
             continue
@@ -279,7 +299,9 @@ def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) ->
         step = np.linalg.solve(block, values)
         for c, d in zip(columns, step, strict=True):
             x[c] = x.get(c, 0.0) - float(d)
-        entries, residual = _jacobian(Built(built.compiled, x, *_rest(built), built.model))
+        entries, residual = _jacobian(
+            Built(built.compiled, x, *_rest(built), built.model, built.routed)
+        )
         block = np.array([[entries[r].get(c, 0.0) for c in columns] for r in rows])
     for key, value in built.compiled.forms.items():
         if value != zero_flow.PRESENT:
