@@ -60,6 +60,12 @@ SHEET_4_10: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] 
     ),
     "std.valve": ((), {"outlet": "copy_inlet"}, "-"),
     "std.splitter": ((), {"outlet": "copy_inlet"}, "-"),
+    "std.mixer": (("inlet -> mix_energy (label first_inlet)",), {"outlet": "unit_code"}, "-"),
+    "std.heater": (
+        ("inlet -> htr_energy (label first_inlet)",),
+        {"outlet": "unit_code"},
+        "T_spec",
+    ),
 }
 #: `t_seed` in the sheet's words.
 _T_SEED: Final = {"first_flowing_inlet": "inlet T"}
@@ -74,7 +80,9 @@ class Built:
     state: Mapping[str, float]
     instance: str
     columns: tuple[str, ...]
-    triggers: Mapping[str, str]  # form id -> port
+    #: form id -> its trigger port's pattern name, or the names of the port's connections (a
+    #: port of several connections is dormant when every one is: D7)
+    triggers: Mapping[str, str | tuple[str, ...]]
     #: The case's material model, its points opened at the probe state (check 4); `None` for a
     #: unit without state points.
     model: Any = None
@@ -101,7 +109,10 @@ class Report:
 def sheet_row(manifest: Mapping[str, Any]) -> tuple[tuple[str, ...], dict[str, str], str]:
     """A unit manifest's forms, reactivation kinds and `t_seed` in sheet §4.10's words (`t_seed`
     `-` for a unit with no material outlet, or whose every outlet is re-seeded `copy_inlet`: the
-    schema requires the member, no seed reads it; a copy reads no T, DECISION F6-W5b1b-2)."""
+    schema requires the member, no seed reads it; a copy reads no T, DECISION F6-W5b1b-2; and for
+    `first_flowing_inlet` on a unit without state points whose every outlet has a declared seed:
+    that seed reads no point, so it is never refused and the fallback never taken, DECISION
+    F6-W5b2-5; `{specification}` `T_spec`)."""
     forms = tuple(
         f"{form['trigger']['port']} -> {', '.join(form['swap'])} "
         f"(label {', '.join(label['label'] for label in form['labels'])})"
@@ -121,6 +132,10 @@ def sheet_row(manifest: Mapping[str, Any]) -> tuple[tuple[str, ...], dict[str, s
         t_seed = "-"  # every outlet a bitwise copy: no seed reads a T (DECISION F6-W5b1b-2)
     elif isinstance(rule, Mapping) and "parameter" in rule:
         t_seed = rule["parameter"].replace("t_", "T_", 1)
+    elif isinstance(rule, Mapping) and rule.get("specification") is True:
+        t_seed = "T_spec"
+    elif not manifest.get("state_points") and all(port["name"] in kinds for port in outlets):
+        t_seed = "-"  # a declared seed that reads no point: no fallback (DECISION F6-W5b2-5)
     else:
         t_seed = _T_SEED.get(rule, "-") if isinstance(rule, str) else "-"
     return forms, kinds, t_seed
@@ -224,7 +239,8 @@ def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) ->
         return
     report.judged += 1
     for form, port in built.triggers.items():
-        expected = zero_flow.PRESENT if port in pattern else zero_flow.ABSENT
+        names = (port,) if isinstance(port, str) else port
+        expected = zero_flow.PRESENT if pattern.issuperset(names) else zero_flow.ABSENT
         if built.compiled.forms[(built.instance, form)] != expected:
             report.failures.append(f"{where}: form {form} not selected exactly")
     rows = _block_rows(built, entries)
@@ -259,7 +275,7 @@ def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) ->
         report.failures.append(f"{where}: {LABEL_INPUTS.count} evaluations with a label input")
 
 
-def _rest(built: Built) -> tuple[str, tuple[str, ...], Mapping[str, str]]:
+def _rest(built: Built) -> tuple[str, tuple[str, ...], Mapping[str, str | tuple[str, ...]]]:
     return built.instance, built.columns, built.triggers
 
 

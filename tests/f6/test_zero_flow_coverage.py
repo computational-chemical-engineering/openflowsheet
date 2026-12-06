@@ -8,6 +8,9 @@ material model (check 4, the label-input count); sheet §4.10's rows are checked
 F6-W5b1b adds `std.valve` and `std.splitter` (no form, no point: the copy rows keep their rank at
 dormancy, sheet C2) and their §4.10 rows (`t_seed` `-`: every outlet `copy_inlet`, DECISION
 F6-W5b1b-2).
+
+F6-W5b2 adds `std.mixer` (two inlets, each its own pattern name; the form's port dormant when both
+are) and `std.heater` in duty mode, all seven §4.10 rows, and the formless-mixer mutation.
 """
 
 from __future__ import annotations
@@ -42,12 +45,16 @@ from openflowsheet.material.model import (  # noqa: E402
     StateInputs,
 )
 from openflowsheet.std import feed as feed_module  # noqa: E402
+from openflowsheet.std import heater as heater_module  # noqa: E402
 from openflowsheet.std import machines  # noqa: E402
+from openflowsheet.std import mixer as mixer_module  # noqa: E402
 from openflowsheet.std import sink as sink_module  # noqa: E402
 from openflowsheet.std import splitter as splitter_module  # noqa: E402
 from openflowsheet.std import valve as valve_module  # noqa: E402
 from openflowsheet.std.feed import Feed  # noqa: E402
+from openflowsheet.std.heater import Heater  # noqa: E402
 from openflowsheet.std.machines import Turbine  # noqa: E402
+from openflowsheet.std.mixer import Mixer  # noqa: E402
 from openflowsheet.std.sink import Sink  # noqa: E402
 from openflowsheet.std.splitter import Splitter  # noqa: E402
 from openflowsheet.std.valve import Valve  # noqa: E402
@@ -363,11 +370,124 @@ def test_c3_e_f6_9_on_std_valve_and_splitter() -> None:
 
 def test_c3_the_wrong_kind_mutation_names_its_failure() -> None:
     """The splitter's outlet re-seeded `unit_code` instead of `copy_inlet`: the sheet check names
-    the kind, and the `t_seed` the copy no longer excuses."""
+    the kind."""
     wrong = {**splitter_module.MANIFEST, "reactivation": {"outlet": {"kind": "unit_code"}}}
     failures = generator.check_sheet({"std.splitter": wrong})
     print(f"E-F6-9 mutation (wrong kind): {failures}")
+    # A `unit_code` seed that reads no point excuses `t_seed` too (DECISION F6-W5b2-5): the kind
+    # alone is named.
     assert failures == [
         "std.splitter: reactivation {'outlet': 'unit_code'}, sheet §4.10 {'outlet': 'copy_inlet'}",
-        "std.splitter: t_seed 'inlet T', sheet §4.10 '-'",
+    ]
+
+
+# -- E-F6-9 on `std.mixer`, `std.heater` in duty mode (F6-W5b2) --------------------------------
+
+
+def _mixer_std(make: type[Mixer] = Mixer) -> generator.Case:
+    """Two inlets `I1`, `I2` (each its own pattern name; the form's port is dormant when both
+    are, D7) and the outlet; one set (no specification: the mixer has none). `make` builds the
+    unit (a mutation's subclass)."""
+
+    def build(dormant: frozenset[str], spec_set: str) -> generator.Built:
+        one, two, out = connection("I1"), connection("I2"), connection("O")
+        i1, i2, o = ids(one), ids(two), ids(out)
+        n1 = 0.0 if "I1" in dormant else 1.0
+        n2 = 0.0 if "I2" in dormant else 0.5
+        # a flowing outlet carries the inlets' sum, or 0.5 where that is 0 (the pattern is then
+        # unreachable by the mole row, as it is physically)
+        n_out = 0.0 if "outlet" in dormant else (n1 + n2 or 0.5)
+        state = {
+            i1["n"]: n1, i1["h"]: H_COPY, i1["P"]: P_COPY,
+            i2["n"]: n2, i2["h"]: 2.0 * H_COPY, i2["P"]: P_COPY,
+            o["n"]: n_out, o["h"]: H_COPY, o["P"]: P_COPY,
+        }  # fmt: skip
+        specs = [
+            *_inlet_pins(i1, n1),
+            pin(i2["n"], "molar_flow", n2),
+            pin(i2["h"], "specific_enthalpy", 2.0 * H_COPY),
+            pin(i2["P"], "pressure", P_COPY),
+        ]
+        model = material()
+        units = [unit(make(), "mixer", {"inlet": [one, two], "outlet": [out]}, ["I1", "I2"], ["O"])]
+        compiled = _compiled(units, [one, two, out], specs, state, model, ())
+        return generator.Built(
+            compiled,
+            state,
+            "mixer",
+            (o["n"], o["h"], o["P"]),
+            {"mixer_dormant": ("I1", "I2")} if make is Mixer else {},
+            model,
+        )
+
+    return generator.Case("mixer (std.mixer)", ("I1", "I2", "outlet"), ("none",), build)
+
+
+#: The heater's specification sets in duty mode: Q_spec (W). The T and quality modes (C5's swap
+#: of the X-form row) are F6-W5b2b's.
+HEATER_SETS: Final = {"duty 0": 0.0, "duty 1000": 1000.0}
+
+
+def _heater_std() -> generator.Case:
+    def build(dormant: frozenset[str], spec_set: str) -> generator.Built:
+        s1, s2 = connection("S1"), connection("S2")
+        i, o = ids(s1), ids(s2)
+        duty = owned("heater", "Q", "duty")
+        q = HEATER_SETS[spec_set]
+        n_in = 0.0 if "inlet" in dormant else 1.0
+        n_out = 0.0 if "outlet" in dormant else 1.0
+        state = {
+            i["n"]: n_in, i["h"]: H_COPY, i["P"]: P_COPY,
+            o["n"]: n_out, o["h"]: H_COPY, o["P"]: P_COPY, duty: q,
+        }  # fmt: skip
+        specs = [*_inlet_pins(i, n_in), pin(duty, "heat_rate", q)]
+        model = material()
+        units = [unit(Heater(0.0), "heater", {"inlet": [s1], "outlet": [s2]}, ["S1"], ["S2"])]
+        compiled = _compiled(units, [s1, s2], specs, state, model, ())
+        columns = (o["n"], o["h"], o["P"], duty)
+        return generator.Built(
+            compiled, state, "heater", columns, {"heater_dormant": "inlet"}, model
+        )
+
+    return generator.Case("heater (std.heater)", ("inlet", "outlet"), tuple(HEATER_SETS), build)
+
+
+def test_c4_e_f6_9_on_std_mixer_and_heater() -> None:
+    """Every pattern x set judged: no failure; the counts per unit; §4.10's rows of the seven
+    units matched (the heater's in duty mode; its C5 swap of an X-form row is F6-W5b2b's)."""
+    counts = {}
+    for case in (_mixer_std(), _heater_std()):
+        report = generator.run([case])
+        counts[case.name] = (report.judged, report.infeasible)
+        print(f"E-F6-9 {case.name}: judged {report.judged}, infeasible {report.infeasible}")
+        assert report.failures == []
+    # mixer 8 x 1: reachable are none, I1, I2 and all three dormant; heater 4 x 2: none and both
+    assert counts == {"mixer (std.mixer)": (4, 4), "heater (std.heater)": (4, 4)}
+    manifests = {
+        "std.feed": feed_module.MANIFEST,
+        "std.sink": sink_module.MANIFEST,
+        "std.mixer": mixer_module.MANIFEST,
+        "std.splitter": splitter_module.MANIFEST,
+        "std.heater": heater_module.MANIFEST,
+        "std.valve": valve_module.MANIFEST,
+        "std.turbine": machines.TURBINE_MANIFEST,
+    }
+    for model_id, manifest in manifests.items():
+        print(f"§4.10 {model_id}: {generator.sheet_row(manifest)}")
+    assert generator.check_sheet(manifests) == []
+
+
+def test_c4_the_mixer_without_its_form_names_mix_energy() -> None:
+    """Mutation: `std.mixer` with no form: at both inlets dormant `mix_energy` loses rank and
+    the generator names it."""
+
+    class _Formless(Mixer):
+        def contribute(self, decl: Any, wiring: Any, material: Any, mode: str) -> Any:
+            found = super().contribute(decl, wiring, material, mode)
+            return dataclasses.replace(found, forms=())
+
+    report = generator.run([_mixer_std(_Formless)])
+    print(f"E-F6-9 mutation (formless mixer): {report.failures}")
+    assert report.failures == [
+        "mixer (std.mixer) ['I1', 'I2', 'outlet'] none: zero_flow_form_missing(mixer, mix_energy)"
     ]
