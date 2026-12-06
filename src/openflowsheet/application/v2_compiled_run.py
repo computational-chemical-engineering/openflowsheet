@@ -809,6 +809,16 @@ def _claimed(result: ContractResult) -> tuple[tuple[str, str, str], ...]:
     return tuple(e for e in result.signature if e[0] in (ZERO_FLOW_FORM, PHASE_ROUTING))
 
 
+def _routed_enthalpy(topology: _Topology) -> dict[str, dict[str, str]]:
+    """Each routed instance's routed enthalpy rows, port -> compiled row id, from its unit's
+    `routed_enthalpy_rows` (the verifier's `FreshCompile.routed_enthalpy`)."""
+    return {
+        u.binding.instance: {port: f"{u.binding.instance}.{row}" for port, row in found.items()}
+        for u in topology.units
+        if (found := getattr(u.model, "routed_enthalpy_rows", None))
+    }
+
+
 def _label_scales(
     compiled: CompiledUnitsV2, policy: SolvePolicy
 ) -> tuple[dict[str, float], dict[str, float]]:
@@ -1105,7 +1115,9 @@ def run_v2_compiled(
     ) -> FreshCompile:
         again = _compile(parsed, topology, fresh, lock_sha)
         triggers = {key: f.trigger for key, f in topology.forms.items()}
-        return FreshCompile(again, compile_problem(again.spec), triggers)
+        return FreshCompile(
+            again, compile_problem(again.spec), triggers, _routed_enthalpy(topology)
+        )
 
     streams = tuple(
         StreamSlots(

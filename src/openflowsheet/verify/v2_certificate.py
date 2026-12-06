@@ -41,6 +41,26 @@ the run's claim (`V2Evidence.claimed`; an unclaimed form is `absent`) with the s
 written when either side is `present`, and a mismatch fails it. The verifier never reads the run's
 problem object or the compile's form values; it shares `units_v2.forms.LabelRow` (the declared
 label row) with the run.
+
+Routed outlets (ruling LINE07-F6-cert R3, R6 to R8, R10; CERT-2). Each routed instance, in the
+fresh compile's order, is routed from `x`: `discover` on the fresh model at the point's inputs
+and `units_v2.routing.route` over each phase's id, family, character, q and 1/v. Each routed row
+`<instance>.route_<port>_<k>` is `x[port_k] - sum_{p in port} n_p,k` (from +0.0, assignment
+order, check (2)'s stored evaluation's per-slot amounts at the fresh signature's slot), its
+Jacobian row `+1` at the port's amount and `-dn_p,k/d(inputs)` at the point's inputs, replacing
+the declared row in check (1) and in check (8)'s matrix. Each routed enthalpy row
+(`FreshCompile.routed_enthalpy`, std.flash's `fls_h_<port>`, declared `ṁ_port ĥ_port`) gets
+`- sum_{p in port} n_p h_p` of the point's `<phase>.n`, `<phase>.h` outputs added to its declared
+value and `-(h dn + n dh)` to its declared row, unless a form swaps it (DECISION F6-W5b4b-1). A
+phase the fresh signature lacks (`routing_phase_not_open(<phase>)`) or a refused `discover`
+fails every routed row of the instance, and check (8) is `INCONCLUSIVE(routing_undetermined)`. A
+dormant point (R10) is neither discovered nor evaluated: every port empty, each routed row
+`x[port_k] - 0.0`. After the form checks, `phase_admissibility.<instance>.phase_routing` compares
+the run's claimed rendering with `Assignment.render()` of the verifier's own routing (a mismatch
+fails it; flagged `near_threshold` when the verifier's `route` flags the instance; `dormant` at a
+dormant point; `unsupported(routing_undetermined)` when R3 cannot route). Limitation: the
+verifier reuses `units_v2.routing.route`, D9's rule itself, as the run does; E-F6-10's registered
+vectors check that function independently.
 """
 
 from __future__ import annotations
@@ -49,6 +69,7 @@ import math
 import struct
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
@@ -60,11 +81,13 @@ from openflowsheet.material.model import (
     MaterialModel,
     OutputRequest,
     PhasePolicy,
+    PointEvaluation,
     StateInputs,
     StatePointRefusedError,
 )
 from openflowsheet.material.scales import EnergyScales, energy_tolerance
 from openflowsheet.units_v2 import forms as zero_flow
+from openflowsheet.units_v2.routing import Phase, route
 from openflowsheet.verify import (
     STATEMENTS,
     CheckResult,
@@ -92,6 +115,8 @@ _PHASE_OUTPUTS: Final = OutputRequest(
     per_phase=("n",), mixture=("T", "enthalpy_flow", "entropy_flow")
 )
 _TURBINE: Final = "std.turbine"
+#: ADR 0065 D9's attempt-signature coordinate of a routed instance (R7).
+_ROUTING: Final = "phase_routing"
 
 
 @dataclass(frozen=True)
@@ -128,12 +153,15 @@ class UnitTerms:
 
 @dataclass(frozen=True)
 class FreshCompile:
-    """A fresh compile on a fresh material model: the compiled problem, its backend and each
-    zero-flow form's declared trigger by (instance, form) (ruling LINE07-F6-cert §5)."""
+    """A fresh compile on a fresh material model: the compiled problem, its backend, each
+    zero-flow form's declared trigger by (instance, form) (ruling LINE07-F6-cert §5) and each
+    routed instance's routed enthalpy rows, port -> compiled row id (the unit's
+    `routed_enthalpy_rows`, DECISION F6-W5b4a-2; DECISION F6-W5b4b-1)."""
 
     compiled: CompiledUnitsV2
     backend: Any
     triggers: Mapping[tuple[str, str], tuple[str, ...]]
+    routed_enthalpy: Mapping[str, Mapping[str, str]]
 
 
 @dataclass(frozen=True)
@@ -189,15 +217,37 @@ def _label_entries(swaps: Mapping[int, zero_flow.LabelRow]) -> list[tuple[int, s
     return entries
 
 
+@dataclass(frozen=True)
+class _Route:
+    """R3, R10: one routed instance at `x`. `rendering` is the verifier's `Assignment.render()`
+    (`None` when dormant or undetermined); `reason` says why the routing is undetermined;
+    `rows` holds each routed row's value and Jacobian entries, and `energy` each routed
+    enthalpy row's increment to its declared value and the entries added to its declared row,
+    by compiled row id."""
+
+    rendering: str | None
+    near_threshold: bool = False
+    dormant: bool = False
+    reason: str | None = None
+    rows: Mapping[str, tuple[float, tuple[tuple[str, float], ...]]] = MappingProxyType({})
+    energy: Mapping[str, tuple[float, tuple[tuple[str, float], ...]]] = MappingProxyType({})
+
+
 def _opened(
-    matrix: sp.csc_matrix, swaps: Mapping[int, zero_flow.LabelRow], columns: Sequence[str]
+    matrix: sp.csc_matrix,
+    swaps: Mapping[int, zero_flow.LabelRow],
+    columns: Sequence[str],
+    routed: Sequence[tuple[int, str, float]] = (),
+    replaced: frozenset[int] = frozenset(),
 ) -> sp.csc_matrix:
     """R6: `matrix` (the declared Jacobian) with each swapped row replaced in place by its label
-    row's entries."""
+    row's entries, each routed row's (in `replaced`) by R3's, and the routed enthalpy rows'
+    entries added (`routed`: the routed rows', then the enthalpy rows', in row order, as the
+    run appends them)."""
     coo = matrix.tocoo()
-    kept = np.array([row not in swaps for row in coo.row], dtype=bool)
+    kept = np.array([row not in swaps and row not in replaced for row in coo.row], dtype=bool)
     column = {v: i for i, v in enumerate(columns)}
-    labels = _label_entries(swaps)
+    labels = _label_entries(swaps) + list(routed)
     rows = np.concatenate([coo.row[kept], [r for r, _, _ in labels]]).astype(np.int64)
     cols = np.concatenate([coo.col[kept], [column[v] for _, v, _ in labels]]).astype(np.int64)
     data = np.concatenate([coo.data[kept], [d for _, _, d in labels]])
@@ -227,6 +277,8 @@ class _Verifier:
         self.state_sha256 = ""
         #: R2's selection per (instance, form); the opened system at `x` (CF-7).
         self.selection: dict[tuple[str, str], str | None] = {}
+        #: R3/R10's routing per routed instance, in the fresh compile's order.
+        self.routing: dict[str, _Route] = {}
         self.opened: tuple[tuple[float, ...], sp.csc_matrix] | None = None
 
     def inputs(self, point: str) -> tuple[float, ...]:
@@ -246,13 +298,16 @@ class _Verifier:
         fresh = self.e.fresh_compile(built)
         points: list[CheckResult] = []
         refused: set[str] = set()
+        #: Check (2)'s fresh evaluation per point (R3 reads it; never evaluated twice).
+        evaluations: dict[str, PointEvaluation] = {}
         floats = 0
         for point in fresh.compiled.points:
             values = self.inputs(point)
             subject = f"state_point.{point}"
             try:
                 model.open(point, values)
-                found = model.evaluate(point, values).values
+                evaluations[point] = model.evaluate(point, values)
+                found = evaluations[point].values
             except (DomainError, StatePointRefusedError) as error:
                 points.append(
                     _failed(subject, "residual", point, f"fresh evaluation refused: {error}")
@@ -281,6 +336,9 @@ class _Verifier:
             )
         self.recomposed_floats = floats
         self.selection = self.select(fresh, model, refused)
+        self.routing = {
+            name: self.route(fresh, model, name, evaluations) for name in fresh.compiled.routed
+        }
         points.extend(self.form_checks(fresh))
         x = np.array(self.e.x, dtype=np.float64)
         meta = fresh.backend.metadata
@@ -305,11 +363,33 @@ class _Verifier:
             if self.selection.get(key) == zero_flow.PRESENT
             for label in labels
         }
+        # R3, R10: the routed rows (replaced in place) and the routed enthalpy rows (added to)
+        routes = {
+            row: (name, part)
+            for name, found in self.routing.items()
+            for part in (found.rows, found.energy)
+            for row in part
+        }
         rows: list[CheckResult] = []
         opened: list[float] = []
         nominal: list[float] = []
+        routed: dict[int, tuple[tuple[str, float], ...]] = {}
+        energy: dict[int, tuple[tuple[str, float], ...]] = {}
         unscaled = False
         for at, (row, value) in enumerate(zip(residual.equation_ids, residual.values, strict=True)):
+            if at not in swaps and row in routes:
+                name, part = routes[row]
+                undetermined = self.routing[name].reason
+                if undetermined is not None:
+                    rows.append(_failed(f"residual.{row}", "residual", row, undetermined))
+                    opened.append(math.nan)
+                    nominal.append(self.e.row_nominal[row])
+                    continue
+                change, entries = part[row]
+                if part is self.routing[name].rows:
+                    value, routed[at] = change, entries
+                else:
+                    value, energy[at] = float(value) + change, entries
             check = evaluated(
                 id=f"residual.{row}",
                 category="residual",
@@ -356,15 +436,25 @@ class _Verifier:
         jac = fresh.backend.jacobian(x, context)
         shape = (len(jac.row_ids), len(jac.col_ids))
         matrix = sp.csc_matrix((jac.data, jac.indices, jac.indptr), shape=shape)
-        if swaps:
+        if routed or energy:
+            added = [
+                (at, v, d)
+                for found in (routed, energy)
+                for at, entries in sorted(found.items())
+                for v, d in entries
+            ]
+            matrix = _opened(matrix, swaps, jac.col_ids, added, frozenset(routed))
+        elif swaps:
             matrix = _opened(matrix, swaps, jac.col_ids)
-        #: The verifier's opened system at `x` (CF-7): residual values and Jacobian.
+        #: The verifier's opened system at `x` (CF-7, CR-7): residual values and Jacobian.
         self.opened = (tuple(opened), matrix)
         if None in self.selection.values():
             return rows, points, _unscreened("selection_undetermined")
+        if any(found.reason is not None for found in self.routing.values()):
+            return rows, points, _unscreened("routing_undetermined")
         if unscaled:
             return rows, points, _unscreened("label_row_unscaled")
-        if swaps:
+        if swaps or routed or energy:
             rscale = sp.diags([1.0 / n for n in nominal])
             scaled_residual = np.array([v / n for v, n in zip(opened, nominal, strict=True)])
         else:
@@ -417,9 +507,99 @@ class _Verifier:
             found[key] = zero_flow.PRESENT if present else zero_flow.ABSENT
         return found
 
+    # -- R3, R10: the routed points --
+
+    def route(
+        self,
+        fresh: FreshCompile,
+        model: MaterialModel,
+        name: str,
+        evaluations: Mapping[str, PointEvaluation],
+    ) -> _Route:
+        """R3 (R10 when the point's amounts in `x` are `_dormant`): the routing of instance
+        `name`'s point on the fresh model at `x`, its routed rows and routed enthalpy rows from
+        check (2)'s evaluation (module docstring)."""
+        routed = fresh.compiled.routed[name]
+        bound = fresh.compiled.points[routed.point]
+        inputs = (*bound.amounts, *bound.spec_inputs)
+        enthalpy = fresh.routed_enthalpy.get(name, {})
+        rows = [
+            (port, k, row, vid)
+            for port, found in routed.ports
+            for k, (row, vid) in enumerate(found)
+        ]
+        if _dormant([self.at[v] for v in bound.amounts]):
+            return _Route(
+                None,
+                dormant=True,
+                rows={row: (self.at[vid] - 0.0, ((vid, 1.0),)) for _, _, row, vid in rows},
+                energy={row: (-0.0, ()) for row in enthalpy.values()},
+            )
+        reason = None
+        try:
+            result = model.discover(routed.point, tuple(self.at[v] for v in inputs))
+        except (DomainError, StatePointRefusedError) as error:
+            reason = f"fresh routing refused: {error}"
+        else:
+            phases = [
+                Phase(p.phase.render(), p.phase.family, p.character, p.q, 1.0 / p.v)
+                for p in result.phases
+            ]
+            answer = route(routed.routing, phases)
+            assignment = answer.assignment
+            signature = model.signature(routed.point) or ()
+            slots = {rendering: slot for slot, rendering in enumerate(signature)}
+            missing = [
+                p for port, _ in routed.ports for p in assignment.port(port) if p not in slots
+            ]
+            if missing:
+                reason = f"routing_phase_not_open({missing[0]})"
+            elif routed.point not in evaluations:
+                reason = f"fresh routing refused: state_point.{routed.point} not evaluated"
+        if reason is not None:
+            undetermined = {row: (math.nan, ()) for _, _, row, _ in rows}
+            return _Route(
+                None,
+                reason=reason,
+                rows=undetermined,
+                energy={row: (math.nan, ()) for row in enthalpy.values()},
+            )
+        evaluation = evaluations[routed.point]
+        values: dict[str, tuple[float, tuple[tuple[str, float], ...]]] = {}
+        for port, k, row, vid in rows:
+            total = 0.0
+            entries = [(vid, 1.0)]
+            for phase in assignment.port(port):
+                slot = slots[phase]
+                total += evaluation.phase_amounts[slot][k]
+                derivative = evaluation.phase_amount_rows[slot][k]
+                entries.extend((v, -d) for v, d in zip(inputs, derivative, strict=True))
+            values[row] = (self.at[vid] - total, tuple(entries))
+        # DECISION F6-W5b4b-1: FLS-h:<port> is declared ṁ_port ĥ_port; the verifier's own
+        # assignment subtracts Σ n_p h_p of the port's phases (from +0.0, assignment order) from
+        # the point's `<phase>.n`, `<phase>.h` outputs, and adds -(h dn + n dh) to the row
+        names = tuple(bound.symbols)
+        energy: dict[str, tuple[float, tuple[tuple[str, float], ...]]] = {}
+        for port, row in enthalpy.items():
+            flow = 0.0
+            added: list[tuple[str, float]] = []
+            for phase in assignment.port(port):
+                n_at, h_at = names.index(f"{phase}.n"), names.index(f"{phase}.h")
+                n, h = evaluation.values[n_at], evaluation.values[h_at]
+                flow += n * h
+                pairs = zip(evaluation.jacobian[n_at], evaluation.jacobian[h_at], strict=True)
+                added.extend(
+                    (v, -(h * dn + n * dh)) for v, (dn, dh) in zip(inputs, pairs, strict=True)
+                )
+            energy[row] = (-flow, tuple(added))
+        return _Route(assignment.render(), bool(answer.near_threshold), rows=values, energy=energy)
+
     def form_checks(self, fresh: FreshCompile) -> list[CheckResult]:
         """R7: the run's claimed forms against the selection (O4: a mismatch fails; O5: no check
-        when both sides are `absent`); then each claimed form the compile does not declare."""
+        when both sides are `absent`); then the run's claimed routing of each routed instance
+        against R3's (R8: flagged near threshold when the verifier's routing is; R10: `dormant`
+        at a dormant point; `unsupported(routing_undetermined)` when R3 cannot route, DECISION
+        F6-W5b4b-2); then each claim the compile does not declare."""
         claimed = {
             subject: value
             for coordinate, subject, value in self.e.claimed
@@ -453,18 +633,55 @@ class _Verifier:
                 reason = f"selection_mismatch(run={run or 'unclaimed'}, state={state})"
                 check = replace(check, reason=reason)
             found.append(check)
-        declared = {f"{instance}:{form}" for instance, form in self.selection}
-        for subject in claimed:
-            if subject not in declared:
-                instance, _, form = subject.partition(":")
-                check = evaluated(
-                    id=f"phase_admissibility.{instance}.{zero_flow.COORDINATE}.{form}",
-                    category="phase_admissibility",
-                    subject=subject,
-                    value=1.0,
-                    tolerance=0.0,
+        routings = {
+            subject: value
+            for coordinate, subject, value in self.e.claimed
+            if coordinate == _ROUTING
+        }
+        for instance, routing in self.routing.items():
+            check_id = f"phase_admissibility.{instance}.{_ROUTING}"
+            if routing.dormant:
+                found.append(dormant(id=check_id, category="phase_admissibility", subject=instance))
+                continue
+            if routing.rendering is None:
+                found.append(
+                    unsupported(
+                        id=check_id,
+                        category="phase_admissibility",
+                        subject=instance,
+                        reason="routing_undetermined",
+                    )
                 )
-                found.append(replace(check, reason="undeclared_coordinate"))
+                continue
+            run = routings.get(instance)
+            check = evaluated(
+                id=check_id,
+                category="phase_admissibility",
+                subject=instance,
+                value=0.0 if run == routing.rendering else 1.0,
+                tolerance=0.0,
+            )
+            if check.result == "fail":
+                reason = f"selection_mismatch(run={run or 'unclaimed'}, state={routing.rendering})"
+                check = replace(check, reason=reason)
+            found.append(replace(check, near_threshold=routing.near_threshold))
+        declared = {f"{instance}:{form}" for instance, form in self.selection}
+        for coordinate, subject, _ in self.e.claimed:
+            if coordinate == zero_flow.COORDINATE and subject not in declared:
+                instance, _, form = subject.partition(":")
+                check_id = f"phase_admissibility.{instance}.{zero_flow.COORDINATE}.{form}"
+            elif coordinate == _ROUTING and subject not in self.routing:
+                check_id = f"phase_admissibility.{subject}.{_ROUTING}"
+            else:
+                continue
+            check = evaluated(
+                id=check_id,
+                category="phase_admissibility",
+                subject=subject,
+                value=1.0,
+                tolerance=0.0,
+            )
+            found.append(replace(check, reason="undeclared_coordinate"))
         return found
 
     # -- (3), (4): balances from the slots --
