@@ -1936,3 +1936,20 @@ Default: wait, no push. Merge card after CI green.
   R1-R10 changes). Reversible by: a reviewer objection restores the original wording and reopens CF-3. Flagged for the
   F6 reviewer pass. Finding F6-CERT1-F2 (F6-compiled-v1 has no `specific_enthalpy` tolerance for a label row,
   `PolicyScalesError`; strict xfail) parked with the design-lane batch.
+- 2026-12-06 **F6-W5b3 judged PASS** (opus-engineer, ~267k subagent tokens against a 150k cap; wp/X08
+  ac80496e..2588d76a). C1 PMP-1 both work models VERIFIED, agree 1.5e-13 rel (criterion 1e-12), T_O |d| 3.3e-14.
+  C2 PMP-W through `run_v2_compiled` (with `_builder` patched for `std.pump`, finding F6-W5b3-F1) both VERIFIED:
+  incompressible rel 5.6e-15, isentropic rel 5.2e-13, T_s rel 4.2e-15; wrong-`work_model` mutation misses by 21.66 W.
+  C3 CMP-1, TRB-1 VERIFIED (W |d| 2.9e-11, 5.3e-12); wrong-side mutation W -11132.687 fails. C4 F6S.A11 three
+  machines: W bitwise +0.0, ĥ_O bitwise ĥ_I, 0 point evaluations, VERIFIED. C5 inadmissible_phase VAPOR / LIQUID and
+  p_out bound FAILED as required. C6 E-F6-9 nine §4.10 rows, 0 failures; mutation named. C7 `compiler_sha256` 23da8a52
+  unmoved; `registry_sha256` 432d3220 -> 4d7409f7 (92 descriptors), matrix 84 -> 108 triples; no served digest moved;
+  phase/models/material/methods 0 lines; verify/ `unit_checks` only; FB-04 turbine bitwise. C8 GATE all 0, 4784
+  passed, 28 skipped, 1 deselected, 12 xfailed (none new); slice 8/8; F0 PASS (`~/.cache/line07/x08-w5b3.log`).
+  Orchestrator spot-check: GATE line read, tree clean, frozen diff empty, pump tests 15 passed on rerun.
+  Routing: **F6-W5b3-F1** (route carries no text parameter such as `work_model`) -> W5b-6 with F6-W5b2b-F2 (route
+  build items). **F6-W5b3-5** (the `single` exemption from the character test not built: the verifier does not see
+  split/single) -> design-lane batch (sheet §4.8 default not met; refusal is stricter, not looser). Flagged for the F6
+  reviewer: `tests/test_f8_fr1.py` edited outside the brief (F-8 code probe now reads `Machine.contribute`, DECISION
+  F6-W5b3-1); F6-W5b3-4 changes the turbine's reseed at a dormant inlet (was ZeroDivisionError); `v2_certificate.py`
+  module docstring still names only the turbine under check (7) (close-out).
