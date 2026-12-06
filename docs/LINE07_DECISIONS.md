@@ -2020,3 +2020,7 @@ Default: wait, no push. Merge card after CI green.
   method's chain serves `<slot>.n`/`.h` for its head phase only; `_flash_start` KeyError('FLUID.2.n')). F1 is the same
   gap as parked F5-W2a2-3 (per-slot output names) and blocks X08-WO2's `std.decanter` on PR through the route: it
   must be ruled or built before X08-WO2 (material/ change, numerics-adjacent: design-lane first).
+- 2026-12-06 **F6-W5b5 launched** (opus-engineer, base wp/X08 e961d4d1; brief `docs/briefs/LINE07-F6-W5b5.md`):
+  Q1.A9 (c) on `std.flash` at C = 3 (DECISION default (i): the sheet method, not pure water, F6-W5b2b-F4), the
+  `phase_outlet` seed read as the point's assigned-phase ĥ (default (ii), D8/Q1.R6 (1)), a singular restart recorded
+  under ESCALATION F6-W4b3c-Q1 (default (iii)); the (c) mutation control; the E-F6-7 table.
