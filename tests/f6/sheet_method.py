@@ -379,6 +379,8 @@ class Sheet:
             )
             kinds.update((v.vid, v.quantity_kind) for v in contribution.owned_variables)
             forms.update(((found.binding.instance, f.id), f) for f in contribution.forms)
+        # a derived specification's X input `<S>~x[X]` (sheet C3, `units_v2.compile`)
+        kinds.update((s.target, s.kind) for s in self.specifications if s.derived is not None)
         topology = _Topology(
             dict(self.connections),
             tuple(u for u, _ in self.units),
@@ -422,7 +424,10 @@ def certified(sheet: Sheet, problem: V2Problem, result: ContractResult) -> Certi
         for c in sheet.connections.values()
     )
     points = {
-        pid: (material_spec(_declared_spec(compiled, pid)), (*bound.amounts, *bound.spec_inputs))
+        pid: (
+            material_spec(compiled.derived.get(pid) or _declared_spec(compiled, pid)),
+            (*bound.amounts, *bound.spec_inputs),
+        )
         for pid, bound in compiled.points.items()
     }
     evidence = V2Evidence(

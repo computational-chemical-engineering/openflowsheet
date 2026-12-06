@@ -30,13 +30,20 @@ ruling R4 of `docs/derivations/F6-S1-rulings.md`): a `fixed` specification with 
 reader (`unit-conversion-v2`, no component: a `{variable}` target names none and its id is never
 parsed). Every other form is refused, and `admit` carries those refusals: a role other than
 `fixed` `specification_role_unsupported(<S>)`; `bounds`
-`construct_unavailable(specification_bounds:<S>, F7)`; a `{derived}` target
-`construct_unavailable(derived:<derived id>, F6-WO5)`; `{energy}`, `{signal}`
+`construct_unavailable(specification_bounds:<S>, F7)`; a `{derived}` target other than C3's
+below `construct_unavailable(derived:<derived id>, F6-WO5)`; `{energy}`, `{signal}`
 `construct_unavailable(energy:<c> | signal:<c>, F6-WO7)`; v1's target form
 `construct_unavailable(specification_target:legacy, F6-WO6)`; a unit the reader refuses (one
 needing a molecular weight, or a component, included) `specification_unit_unsupported(<S>)`, a
 value it refuses (an overflow) `specification_value_unsupported(<S>)`. The compiler checks the
 target against the problem (`units_v2.compile`).
+
+A `{derived: X, stream: S}` target (sheet C3) with X one of `DERIVED` (`T`, the temperature,
+kind `temperature`; `vapor_fraction`, β, the molar vapour fraction, kind `dimensionless` as the
+legacy heater's `outlet_vapor_fraction`; DECISION F6-W5b2b-1) and no `component` or `phase`
+becomes a `SpecificationRow` whose `derived` is (X, S) and whose target is the X input
+`<S>~x[X]` (`units_v2.compile` adds it with the X-form row); a `kind` other than X's is
+`quantity_kind_mismatch(<S>)`. Any other derived id (ŝ, v, ...) stays refused so.
 """
 
 from __future__ import annotations
@@ -46,6 +53,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Final
 
+from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
@@ -57,7 +65,10 @@ if TYPE_CHECKING:
     from openflowsheet.registry.descriptor import Registered
     from openflowsheet.revision_v2 import ModelFacts, RevisionV2, ValidationContext
 
-__all__ = ["admit", "specification_rows", "v2_units", "validation_context"]
+__all__ = ["DERIVED", "admit", "specification_rows", "v2_units", "validation_context"]
+
+#: Sheet C3's derived targets lowered to an X-form row: derived id -> its quantity kind.
+DERIVED: Final[Mapping[str, str]] = {"T": "temperature", "vapor_fraction": "dimensionless"}
 
 #: The definition templates a non-material port accepts (ADR 0062 D3).
 _NON_MATERIAL: Final[Mapping[str, frozenset[str]]] = {
@@ -153,8 +164,12 @@ def _specification(spec: Mapping[str, Any]) -> SpecificationRow | list[Coded]:
         found.append(Coded("specification_role_unsupported", {"specification": sid}))
     if "bounds" in spec:
         found.append(_unavailable(f"specification_bounds:{sid}", "F7"))
-    if "derived" in target:
-        found.append(_unavailable(f"derived:{target['derived']}", "F6-WO5"))
+    derived = target.get("derived")
+    if derived is not None:
+        if derived not in DERIVED or "component" in target or "phase" in target:
+            found.append(_unavailable(f"derived:{derived}", "F6-WO5"))
+        elif spec["kind"] != DERIVED[derived]:
+            found.append(Coded("quantity_kind_mismatch", {"specification": sid}))
     elif "energy" in target or "signal" in target:
         form = "energy" if "energy" in target else "signal"
         found.append(_unavailable(f"{form}:{target[form]}", "F6-WO7"))
@@ -177,6 +192,10 @@ def _specification(spec: Mapping[str, Any]) -> SpecificationRow | list[Coded]:
     except UnitConversionError as error:
         code = "value" if error.reason == "value" else "unit"
         return [Coded(f"specification_{code}_unsupported", {"specification": sid})]
+    if derived is not None:
+        x_input = VariableId((sid,), "x", (derived,)).render()
+        dims = tuple(KINDS[kind])
+        return SpecificationRow(sid, x_input, kind, float(value), dims, (derived, target["stream"]))
     return SpecificationRow(sid, target["variable"], kind, float(value), tuple(KINDS[kind]))
 
 

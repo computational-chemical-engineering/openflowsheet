@@ -238,13 +238,18 @@ class SpecificationRow:
     """A `fixed` specification with a `{variable}` target, resolved (D4, Amendment 6): its id,
     the target's variable id, its quantity kind and its value in SI (ADR 0016 D5's reader), and
     the kind's dimension (ADR 0001 D1.2's exponent vector, for the row's `RowSpecV2`). The
-    compiler lowers it to the parameter `<id>~p` and the row `<id>#spec`: target - `<id>~p`."""
+    compiler lowers it to the parameter `<id>~p` and the row `<id>#spec`: target - `<id>~p`.
+
+    `derived` is `(X, S)` for a `{derived: X, stream: S}` target (sheet C3): `target` is then the
+    specification's X input `<id>~x[X]`, a variable the compiler adds, pinned by `<id>#spec`,
+    that feeds the XP point `<id>#xp` of the X-form row `<id>#xform` (`units_v2.compile`)."""
 
     id: str
     target: str
     kind: str
     value: float
     dimension: tuple[int, ...]
+    derived: tuple[str, str] | None = None
 
 
 @dataclass(frozen=True)

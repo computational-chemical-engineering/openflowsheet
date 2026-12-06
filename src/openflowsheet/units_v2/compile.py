@@ -19,6 +19,24 @@ order; then each specification's row `<S>#spec` (target - `<S>~p`, origin
 6). A point's spec entries come from its `inputs` (D2, Amendment 6): a `{port}` source's slot or
 a `{variable}` source's owned `<instance>~x[<name>]`; omitted, the amounts port's slots.
 
+**Derived specifications** (sheet C3; DECISIONs F6-W5b2b-1, -2). A `SpecificationRow` with
+`derived` (X, S) compiles, in the given order after the units' and before any `<S>#spec`, to: the
+variable `<S>~x[X]` (X's kind; variables after the units' owned ones), pinned by `<S>#spec` as
+any target; the XP point `<S>#xp` at S's amounts with spec (X, `P_S`), its X input `<S>~x[X]`,
+registered like a unit point but always `equilibrium` with the method's candidates and no
+declared phase (default (i); `opening` is not read for it); and the X-form row `<S>#xform`
+(origin `specification#derived`, kind `heat_rate`): ṁ_S ĥ_S - Σ_p n_p h_p of the point, read
+`amount_weighted` only (division-free, no raw read). Rows `<S>#spec`, `<S>#xform` follow in
+that order. C5: the X-form row pins S's `h` for `units_v2.forms.label_rows`, so at a dormant
+form of S's producer it is the row that leaves (`not_applicable`, `zero_flow`) and the unit's
+declared swap row stays. Refused: S not a material connection of the problem
+(`specification_target_unknown`), S without an `h` slot or of more than one substream
+(`construct_unavailable(derived_stream:<S>, F6-WO5)`), an X input that is already a variable
+(an instance sharing S's id owns `x[X]`: `construct_unavailable(derived_input:<S>~x[X],
+F6-WO5)`), X = `vapor_fraction`: no βP point
+exists (`construct_unavailable(state_point_spec:vapor_fraction/P, F5-WO1)`; finding
+F6-W5b2b-F1).
+
 Refused typed (`CompileRefusedError`, I4), each with the work order that builds it:
 a dynamic mode (`mode:dynamic`, F6-WO5, which builds E-F6-13's `mode_unsupported`); a selected
 form whose unit has not exactly one material outlet connection
@@ -77,6 +95,7 @@ from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2.points import (
     BoundPoint,
     PointOutputs,
+    handle,
     opening_refusals,
     record_raw_reads,
 )
@@ -105,6 +124,7 @@ __all__ = [
     "row_id",
     "specification_row_id",
     "specification_value_id",
+    "xform_row_id",
 ]
 
 #: The work order that builds what the point binding here refuses (the `std.*` seed's points).
@@ -190,6 +210,9 @@ class CompiledUnitsV2:
     labels: Mapping[tuple[str, str], tuple[zero_flow.LabelRow, ...]] = MappingProxyType({})
     #: The routed points' framework rows by unit instance (module docstring).
     routed: Mapping[str, RoutedPoint] = MappingProxyType({})
+    #: Each derived specification's XP point (module docstring): compiled point id -> its D2
+    #: spec as a declaration records it (`material_spec` reads it), as `state_points` do.
+    derived: Mapping[str, tuple[tuple[str, str], tuple[str, str]]] = MappingProxyType({})
 
     @property
     def row_ids(self) -> tuple[str, ...]:
@@ -417,6 +440,83 @@ def _specification_row(row: SpecificationRow) -> RowSpecV2:
     return RowSpecV2(equation, row.kind, row.dimension)
 
 
+def xform_row_id(specification: str) -> str:
+    """Sheet C3: a derived specification's X-form row, `<S>#xform` (DECISION F6-W5b2b-2)."""
+    return f"{specification}#xform"
+
+
+#: Sheet C3's X -> the XP point's D2 spec entry; `vapor_fraction` has no point (F6-W5b2b-F1).
+_XP_SPECS: Final[Mapping[str, tuple[str, str]]] = {"T": ("T", "specific")}
+_XP_POINT: Final = "xp"
+
+
+@dataclass(frozen=True)
+class _Derived:
+    """One derived specification lowered (module docstring): its row, its stream's `h` slot and
+    the X-form row over the bound XP point."""
+
+    specification: SpecificationRow
+    h: str
+    row: RowSpecV2
+    point: BoundPoint
+    spec: tuple[tuple[str, str], tuple[str, str]]
+
+
+def _derived(
+    row: SpecificationRow, layouts: Mapping[str, ConnectionLayout], material: MaterialModel
+) -> _Derived | list[Coded]:
+    """`row`'s XP point registered on `material` and its X-form row, or its refusals."""
+    assert row.derived is not None
+    quantity, name = row.derived
+    layout = layouts.get(name)
+    if layout is None:
+        return [Coded("specification_target_unknown", {"specification": row.id})]
+    fields = _slots(layout)
+    if "h" not in fields or "P" not in fields or len(layout.substreams) != 1:
+        return [_unavailable(f"derived_stream:{name}")]
+    if quantity not in _XP_SPECS:
+        return [_unavailable(f"state_point_spec:{quantity}/P", "F5-WO1")]
+    (substream,) = layout.substreams
+    amounts = tuple(layout.variable_id(layout.slots[i]) for i in substream.carried)
+    h, pressure = fields["h"][0], fields["P"][0]
+    spec = (_XP_SPECS[quantity], ("P", "specific"))
+    point = point_id(row.id, _XP_POINT)
+    symbols = material.state_point(
+        point,
+        StateInputs(amounts, (row.target, pressure)),
+        material_spec(spec),
+        substream.substream,
+        PhasePolicy("method", "equilibrium"),
+        OutputRequest(per_phase=("h", "n"), mixture=()),
+    )
+    slots = tuple(dict.fromkeys(name.partition(".")[0] for name in symbols.outputs))
+    bound = BoundPoint(
+        _XP_POINT,
+        slots,
+        frozenset(slots),
+        amounts,
+        MappingProxyType(dict(symbols.outputs)),
+        True,
+        (row.target, pressure),
+    )
+    masses = substream.molar_masses
+
+    def xform(x, o, p, a):  # type: ignore[no-untyped-def]
+        xp = handle(o, _XP_POINT)
+        mass = masses[0] * x[amounts[0]]
+        for m, amount in zip(masses[1:], amounts[1:], strict=True):
+            mass = mass + m * x[amount]
+        enthalpy = xp.amount_weighted("h", slots[0])
+        for slot in slots[1:]:
+            enthalpy = enthalpy + xp.amount_weighted("h", slot)
+        return mass * x[h] - enthalpy
+
+    origin = "specification#derived"
+    equation = EquationSpec(xform_row_id(row.id), xform, "algebraic", origin=origin)
+    found = RowSpecV2(equation, "heat_rate", tuple(dimension_of("heat_rate")))
+    return _Derived(row, h, found, bound, spec)
+
+
 def _specification_refusals(
     specifications: Sequence[SpecificationRow], kinds: Mapping[str, str]
 ) -> list[Coded]:
@@ -519,9 +619,26 @@ def compile_units(
         declarations.append(decl)
         staged.append((unit, decl, contribution, local))
 
-    outputs = [name for block in material.blocks() for name in _outputs_of(block)]
     layouts = {c.connection: c for c in connections}
+    derived: list[_Derived] = []
+    for specification in specifications:
+        if specification.derived is None:
+            continue
+        if specification.target in kinds:  # a unit's own `x[X]` under the specification's id
+            refusals.append(_unavailable(f"derived_input:{specification.target}"))
+            continue
+        lowered_derived = _derived(specification, layouts, material)
+        if isinstance(lowered_derived, list):
+            refusals.extend(lowered_derived)
+            continue
+        derived.append(lowered_derived)
+        points[point_id(specification.id, _XP_POINT)] = lowered_derived.point
+        variable_ids.append(specification.target)
+        kinds[specification.target] = specification.kind
+    outputs = [name for block in material.blocks() for name in _outputs_of(block)]
     pins = {s.target: specification_row_id(s.id) for s in specifications}
+    # C5: a derived specification's X-form row reads the point S's `h` leaves dormant at
+    pins.update((d.h, xform_row_id(d.specification.id)) for d in derived)
     labels: dict[tuple[str, str], tuple[zero_flow.LabelRow, ...]] = {}
     routed: dict[str, RoutedPoint] = {}
     for unit, decl, contribution, local in staged:
@@ -567,13 +684,23 @@ def compile_units(
             (p.point, slot) for p in local.values() for slot in p.slots if slot not in p.active
         )
         refusals.extend(opening_refusals(recorded, inactive))
-    refusals.extend(_specification_refusals(specifications, kinds))
+    xforms = {d.specification.id: d for d in derived}
+    checked = [s for s in specifications if s.derived is None or s.id in xforms]
+    refusals.extend(_specification_refusals(checked, kinds))
     for specification in specifications:
         lowered = _specification_row(specification)
         rows[lowered.equation.equation_id] = lowered
         equations.append(lowered.equation)
         parameter_ids.append(specification_value_id(specification.id))
         parameters[specification_value_id(specification.id)] = specification.value
+        found_derived = xforms.get(specification.id)
+        if found_derived is not None:
+            local_xp = {_XP_POINT: found_derived.point}
+            xform = found_derived.row
+            build = xform.equation.build
+            reads = record_raw_reads(build, local_xp, variable_ids, outputs, parameter_ids)
+            rows[xform.equation.equation_id] = replace(xform, raw_reads=reads)
+            equations.append(replace(xform.equation, build=_lowered(build, local_xp)))
     if refusals:
         raise CompileRefusedError(refusals)
 
@@ -617,6 +744,7 @@ def compile_units(
         version,
         MappingProxyType(labels),
         MappingProxyType(routed),
+        MappingProxyType({point_id(d.specification.id, _XP_POINT): d.spec for d in derived}),
     )
 
 

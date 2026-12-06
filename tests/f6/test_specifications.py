@@ -13,6 +13,7 @@ code of R4 has a test and is catalogued."""
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -206,10 +207,18 @@ def test_r4_forms_not_lowered_yet_are_refused_at_admission() -> None:
         "specification_role_unsupported(s)",
         "construct_unavailable(specification_bounds:s, F7)",
     ]
+    # sheet C3 lowers `{derived: T | vapor_fraction}` (F6-W5b2b): a kind other than X's is a
+    # mismatch; ŝ, v and a component- or phase-qualified target stay refused
     derived = {"derived": "vapor_fraction", "version": "1.0.0", "stream": "S2"}
-    assert _refused({**base, "target": derived}) == [
-        "construct_unavailable(derived:vapor_fraction, F6-WO5)"
-    ]
+    assert _refused({**base, "target": derived}) == ["quantity_kind_mismatch(s)"]
+    for other in ({**derived, "derived": "s_mass"}, {**derived, "derived": "v"}):
+        assert _refused({**base, "target": other}) == [
+            f"construct_unavailable(derived:{other['derived']}, F6-WO5)"
+        ]
+    for qualified in ({**derived, "component": "H2O"}, {**derived, "phase": "VAPOR"}):
+        assert _refused({**base, "target": qualified, "kind": "dimensionless", "unit": "1"}) == [
+            "construct_unavailable(derived:vapor_fraction, F6-WO5)"
+        ]
     assert _refused({**base, "target": {"energy": "E1"}}) == [
         "construct_unavailable(energy:E1, F6-WO7)"
     ]
@@ -230,6 +239,33 @@ def test_r4_forms_not_lowered_yet_are_refused_at_admission() -> None:
     assert _refused({**bounded, "bounds": {"upper": 1.0e6}}) == [  # fixed, bounds, no value
         "construct_unavailable(specification_bounds:s, F7)"
     ]
+
+
+def test_c3_derived_t_and_vapour_fraction_are_lowered() -> None:
+    """Sheet C3 (F6-W5b2b): `{derived: X, stream: S}` becomes a row on the X input `<S>~x[X]`,
+    `derived` (X, S), the value in SI."""
+    document = _revision()
+    t = {"derived": "T", "version": "1.0.0", "stream": "S2"}
+    beta = {**t, "derived": "vapor_fraction"}
+    document["specifications"] = [
+        {**_spec("t_out", "S2~P", "temperature", "degC", 76.85), "target": t},
+        {**_spec("q_out", "S2~P", "dimensionless", "1", 0.25), "target": beta},
+    ]
+    rows, refused = specification_rows(parse(document))
+    assert refused == ()
+    temperature, quality = rows
+    assert (temperature.target, temperature.kind, temperature.derived) == (
+        "t_out~x[T]",
+        "temperature",
+        ("T", "S2"),
+    )
+    assert abs(temperature.value - 350.0) <= 1e-9
+    assert (quality.target, quality.kind, quality.value, quality.derived) == (
+        "q_out~x[vapor_fraction]",
+        "dimensionless",
+        0.25,
+        ("vapor_fraction", "S2"),
+    )
 
 
 def test_r4_admit_carries_the_specification_refusals() -> None:
@@ -267,6 +303,20 @@ def test_r4_the_compiler_checks_each_target() -> None:
     first = SpecificationRow("a", "S1~P", "pressure", 1.0e5, pressure)
     second = SpecificationRow("b", "S1~P", "pressure", 2.0e5, pressure)
     assert _compile_refusals(first, second) == ["specification_conflict(b, a)"]
+
+
+def test_c3_the_compiler_refuses_what_c3_does_not_build() -> None:
+    """A derived target on an unknown stream, `vapor_fraction` (no βP point, finding
+    F6-W5b2b-F1), an X input an instance owns (F6-W5b2b)."""
+    temperature = (0, 0, 0, 1, 0, 0, 0)
+    t = SpecificationRow("t", "t~x[T]", "temperature", 350.0, temperature, ("T", "S9"))
+    assert _compile_refusals(t) == ["specification_target_unknown(t)"]
+    beta = SpecificationRow("b", "b~x[vapor_fraction]", "dimensionless", 0.25, (0,) * 7)
+    assert _compile_refusals(replace(beta, derived=("vapor_fraction", "S2"))) == [
+        "construct_unavailable(state_point_spec:vapor_fraction/P, F5-WO1)"
+    ]
+    owned = SpecificationRow("U1", "U1~x[q]", "pressure", 1.0, temperature, ("T", "S2"))
+    assert _compile_refusals(owned) == ["construct_unavailable(derived_input:U1~x[q], F6-WO5)"]
 
 
 def test_r4_refusal_codes_are_catalogued() -> None:
