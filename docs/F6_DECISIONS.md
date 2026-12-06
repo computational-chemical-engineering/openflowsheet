@@ -1966,3 +1966,77 @@ one: R3's rows enter check (1) and R6's matrix in one pass, and R7 reads R3's as
   `compiler_sha256` 51efffd4; MSG check PASS (483).
 - **Next (not this order's).** F6-W5b5 (Q1.A9 (c), E-F6-7). Design lane: F1 (a per-slot `h` channel for routed
   enthalpy rows at a chain) with F6-W5b4a-2 and DECISION F6-W5b4b-1; F6-W5b2b-F4 (C1's last strict xfail).
+
+## F6-W5b5 (Q1.A9 (c) on `std.flash`; E-F6-7 assembled), 2026-12-06 (base e961d4d1)
+
+Brief `docs/briefs/LINE07-F6-W5b5.md` (main). Build lane, one engineer. Commits 0db1a75d (task 1), a6a2577c (task 2),
+this entry (task 3). Test file `tests/f6/test_reactivation_flash.py`. No `src/` change.
+
+- **DECISION F6-W5b5-1 (the case, default (i)).** Hand-assembled (`test_std_flash.run_t`, `sheet_method.Sheet`): the
+  route refuses `{derived}` targets (F6-W5b2b-F2). Sheet method, C = 3, FEED-1 at 300 K, P_r, the drum in T
+  specification. Root: T_spec 300 K, CONVERGED (2 attempts), `vapor=-;liquid=LIQUID`, n_V +0.0, `labelled_at` {V~h}.
+  Warm start: the root with `fls_t~x[T]` = 350 (FLS-1 T), re-seeded as the route's start: V does not flow, nothing
+  seeded, V~h stays labelled. Cold: `run_t(FEED_1, 350.0)` (4 attempts). Reversible by: the test file.
+- **C1 (Q1.A9 (c)), measured.** Warm: CONVERGED in 3 attempts: (0) restart `phase_wall(patience,
+  phase_set:flash#drum:LIQUID->VAPOR+LIQUID)`, (1) restart `phase_wall(stall, zero_flow_form:flash:flash_outlet_vapor:
+  present->absent)` (LINE_SEARCH_FAILED, 0 iterations), (2) CONVERGED. `LABEL_INPUTS.count` 0, no call site (spy on
+  `_count_label_input`). No domain refusal (no attempt cause or message names one). One restart opening re-seeds,
+  writing V~h only (`phase_outlet`), with every form absent there. `same_root` (T03 §8.3, fingerprints built in the
+  test, `branch_found` the final signature, scales the problem's column nominals): **SAME**, scaled distance 8.73e-16;
+  final signature equal to the cold start's. **Bitwise: not met, by 1 ulp.** Seed 51850.00000000001 vs an independent
+  evaluation of the drum point at that opening (fresh problem, `fsum(n h)` of VAPOR over the mass of VAPOR's own
+  `phase_amounts`) 51850.000000000015, |d| 7.275957614183426e-12 J/kg. Strict xfail
+  `test_q1_a9_c_restart_vapour_h_is_the_opening_flash_bitwise`.
+- **W4b3c's lag expectation did not hold here.** The released port's amounts at the restart opening are
+  (0.20153742984785555, 0.07809825365168557, 0.02447048678064497), not +0.0: attempt 1 ran with the drum two-phase and
+  `flash_outlet_vapor` present (V~h held by its label row), so the route rows moved V's amounts before the form
+  flipped. No singular Jacobian, no not-finite seed: default (iii) was not reached, ESCALATION F6-W4b3c-Q1 gets no
+  numbers from (c). They differ from the drum's VAPOR amounts (0.20153742984785553, 0.07809825365168556,
+  0.024470486780644965) in the last ulp, which is the whole of C1's miss.
+- **ESCALATION F6-W5b5-Q2 (design lane; default (ii) not applied).** (ii)'s trigger (a lagging ṁ = 0, refused as
+  not finite) did not occur, and its condition (no existing byte moves) cannot be met. Built and measured, not
+  committed (patch `~/.cache/line07/f6-w5b5-q2-phase-amounts.patch`, `reactivation.py` only: `_Opening.evaluation`;
+  `phase_outlet` over the assigned phases' `phase_amounts`, summed from +0.0 in assignment order; no routed mass falls
+  to Q1.R6 (2)). With it, C1 is bitwise (|d| 0.0). Before/after over `tests/f5 tests/f6` (a plugin logging every
+  `_seed` value and every `contract.solve` outcome, attempts and sha256 of x; base detached at e961d4d1): 150 common
+  tests, 148 identical; the 2 moved are `test_fls_1_t_specification` and `..._certifies`. FLS-1 T's restart seed
+  moves 51849.999999999905 -> 51850.000000000015 (15 ulp) and its root moves V~h by 1 ulp (7.3e-12; 17 of 18 x
+  entries bitwise, Q bitwise 23237.850393069493, 4 attempts both); both tests still pass. Question: is D8's "its
+  routed phase's `h` from the opening flash" the phase's own amounts (bitwise (c), FLS-1 T's root moves 1 ulp in V~h)
+  or the port's (today; (c) 1 ulp off)? I would take the phase's: it is D8's wording, it is how `_flash_start` and
+  CERT-2 (DECISION F6-W5b4b-1) already sum, and the move is one unreleased ulp on an unmerged branch.
+- **DECISION F6-W5b5-2 / Finding F6-W5b5-F1 (the mutation control, task 2).** `reopen` replaced by the identity at
+  the warm run (V~h keeps its label at every restart): CONVERGED, the same 3 attempts, count 0, no call site. No
+  state point reads V~h (sinks only), so the counter cannot see the label, and the fls_h row solves V~h linearly
+  (final 51849.99999999994). It is caught by C1's own check: the released opening holds ĥ_V = ĥ_1 = -298149.99999999994
+  (bitwise the label) against the flash's 51850.000000000015 (`test_q1_a9_c_mutation_keeping_the_label_fails_the_
+  bitwise_seed`, passing). Q1.A9's form (count ≥ 1 or refused) is strict xfail
+  `test_q1_a9_c_mutation_keeping_the_label_counts_or_is_refused` (F1): it needs a reader of the vapour `h` downstream
+  (a turbine or heater on V). Not `LINEAR_SOLVE_FAILED`: neither counted nor refused. Design lane: whether (c)'s
+  control is the bitwise opening check or a counted read on a changed flowsheet.
+
+**E-F6-7 (Q1.A9 (a)-(c) with the mutation control).** `tests/f6/` ids; status at a6a2577c.
+
+| item | test | status |
+|---|---|---|
+| (a) probe splitter 0 -> 0.3 | `test_reactivation_probes.py::test_q1_a9_a_splitter_fraction_0_to_0_3_warm_from_the_dormant_root` | passing |
+| (a) `std.splitter` 0 -> 0.3 | `test_std_splitter.py::test_q1_a9_a_std_splitter_0_to_0_3_warm_from_the_dormant_root` | passing |
+| (a) root from the probe's cold start | `test_std_splitter.py::test_q1_a9_a_the_root_from_the_probes_cold_start` | strict xfail, F6-W5b1b-F1 |
+| (b) warm opening seeds, count 0 | `test_reactivation.py::test_c2_warm_opening_seeds_s1_causally_and_s2_by_the_turbine_counter_0` | passing |
+| (b) > 1.3e7 J/kg from the label | `test_reactivation.py::test_c2_feed_seed_clears_the_floor` | strict xfail, F6-W4b3c-F1 |
+| (b) root `SAME` as cold | `test_reactivation.py::test_c3_warm_root_same_as_cold` | strict xfail, ESCALATION F6-W4b3c-Q1 |
+| (b) mutation: count ≥ 1, not converged | `test_reactivation.py::test_c2_mutation_keeping_the_label_counts_and_is_refused_out_of_domain` | passing |
+| (b) mutation: refused out of domain | `test_reactivation.py::test_c2_mutation_keeping_the_label_is_refused_out_of_domain` | strict xfail, open item 4 (F6-W4b3c-Q1) |
+| (c) count 0, no refusal, `SAME` | `test_reactivation_flash.py::test_q1_a9_c_restart_count_0_no_refusal_same_root` | passing |
+| (c) restart ĥ_V bitwise the opening flash's | `test_reactivation_flash.py::test_q1_a9_c_restart_vapour_h_is_the_opening_flash_bitwise` | strict xfail, ESCALATION F6-W5b5-Q2 |
+| (c) mutation: bitwise check bites | `test_reactivation_flash.py::test_q1_a9_c_mutation_keeping_the_label_fails_the_bitwise_seed` | passing |
+| (c) mutation: count ≥ 1 or refused | `test_reactivation_flash.py::test_q1_a9_c_mutation_keeping_the_label_counts_or_is_refused` | strict xfail, F6-W5b5-F1 |
+
+**E-F6-7: not met.** Blocked by ESCALATION F6-W4b3c-Q1 ((b) `SAME`, (b) mutation's domain refusal), F6-W4b3c-F1 ((b)
+floor), ESCALATION F6-W5b5-Q2 ((c) bitwise) and F6-W5b5-F1 ((c) control's form); F6-W5b1b-F1 is (a)'s extra
+cold-start case, not (a) itself.
+
+- **C4.** `git diff e961d4d1 -- src/` empty (`units_v2/` included); `compiler_sha256` 51efffd4. C4 set
+  (`test_reactivation*.py test_std_flash*.py test_std_splitter.py test_v2_certificate_routing.py
+  test_zero_flow_coverage.py test_fb04_verified.py`): 76 passed, 8 xfailed at e961d4d1 -> 78 passed, 10 xfailed (the
+  2 new passes, the 2 new strict xfails), every pre-existing xfail as named.
