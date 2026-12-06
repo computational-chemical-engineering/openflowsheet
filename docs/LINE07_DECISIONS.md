@@ -2049,3 +2049,25 @@ Default: wait, no push. Merge card after CI green.
   ADR 0065's code list but not in `messages/catalogue/refusals.yaml`; compile refuses dynamic as
   `_unavailable("mode:dynamic")`), D16's T-form reading. Alternative: one WO (rejected: W2 agents ran 146-276k
   against 150k). Reversible by: merging 6b into 6a's successor brief. W5b-6a launched, base 6dde4d56.
+- 2026-12-06 **F6-W5b6a judged** (opus-engineer, ~297k subagent tokens, ~150k context; wp/X08 962b5ade..a69c7e99).
+  C1 PASS (5 bases entries, 16 states with measured phase sets; omitted: `two_phase` for iapws95/coolprop, `liquid`
+  for pr-c1 (F6-W5b6a-F2), `supercritical` for wilson-ig). C2 PARTIAL: ten `coverage` blocks, registry re-pinned
+  d5636f2a -> ad21fbfe, compiler 51efffd4 and served digests unmoved; D2's registry refusal not built (it moves
+  `compiler_sha256`; ESCALATION F6-W5b6a-Q2, rule kept in the coverage check meanwhile, strict xfail). C3 PASS as a
+  measurement: **E-F6-4 case half NOT MET, 11/50 VERIFIED**; 39 misses traced: F5-WO2 multicomponent 23 (F6-W5b6a-F1
+  pr-c1/wilson-ig 17, cubic.pr C = 3 route 6), CYC 4 (F6-W5b1-F5), WM 4 (F6-W5b3-F1), POL 4 (F6-W4b1-F2, untyped
+  `PolicyScalesError`), NL 2 (F2/Q1), F6-W5b4b-F1 1, F3 1 (coolprop flash `stream_point.O1`). C4 PASS. C5 GATE
+  `registry=0 records=0 matrix=1 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0` (matrix=1 = the 39), 4828 passed
+  17 xfailed, slice 8/8. Orchestrator spot-check: `coverage_matrix --check` reproduces 11/50 and the 39; tree clean.
+- 2026-12-06 **DECISION LINE07-W5b6a-Q2** (orchestrator): option (a), D2's text ("which the registry checks"):
+  the rule goes in the registry, `compiler_sha256` moves, re-pinned by the LINE07-W4b3c-repin pattern (F6 unreleased;
+  the FB-04 move registered). Alternative (b) coverage check only (rejected: D2 names the registry). Reversible by:
+  reverting that commit. **ESCALATION F6-W5b6a-Q1**: the engineer's default stands (pump, flash on `liquid`; pr-c1
+  misses as missing state); to the design batch with F2.
+- 2026-12-06 **DECISION LINE07-W5b6a-routing / LINE07-W5b6-split amended** (orchestrator). **W5b-6b** (brief
+  `docs/briefs/LINE07-F6-W5b6b.md`): CYC and WM route gaps (8 triples), E-F6-13, Q2 (a) with the re-pin. **W5b-6c**:
+  E-F6-4 mutation controls, E-F6-9 from `coverage.specifications` with §4.10 in full, `zero_flow_coverage --check`
+  wiring, D16 T-form reading; `coverage_matrix --check` enters CI only once it is clean. F5-WO2 (23 triples) is now on
+  E-F6-4's path: schedule it before the X08 close-out. Design batch adds F6-W4b1-F2 (POL, 4 triples; an untyped error
+  today), F6-W5b6a-Q1/F2, F3 (coolprop flash vapour outlet point). Alternative: CI wiring now (rejected: CI red on 39
+  known misses blocks every wp/X08 push). W5b-6b launched, base a69c7e99.
