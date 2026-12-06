@@ -2244,3 +2244,30 @@ cold-start case, not (a) itself.
   material methods models std) vs a69c7e99 0 lines; `compiler_sha256` ff426b42; `registry_sha256` ad21fbfe.
 - **Next (not this order's).** F6-W5b6c (E-F6-4 mutation controls, E-F6-9 from `coverage.specifications`, zero-flow
   `--check` wiring, D16's T-form reading). Design lane: ESCALATION F6-W5b6b-Q1 (WM).
+
+## F6-W5b6c (E-F6-9 [gen] `--check`, the matrix and zero-flow checks in CI, E-F6-4 mutation controls), 2026-12-06 (base 77c724e8)
+
+- **DECISION F6-W5b6c-1 (the generated cases' method).** `zero_flow_coverage --check` builds every case on the probe
+  material (`tests/f6/probe_units.material`: water on `composed.iapws95-v1`, `ELEMENTAL-ref-v1`), the method every
+  hand-built E-F6-9 test runs on, with the feed state `coverage.feed` names in that method's entry of
+  `benchmarks/f6/coverage-bases.yaml` (`liquid` 350 K / 1e5 Pa; `vapour` 450 K / 1e5 Pa). The compressor, feed,
+  flash, heater, mixer, sink and turbine are `VERIFIED` on it in the matrix; the pump (WM, F6-W5b3-F1), splitter and
+  valve (POL, F6-W4b1-F2) are not and run on it as their hand-built cases do. Alternative: one case per method each
+  unit is `VERIFIED` on (needs a material model per method; the generator's own Jacobian path is method-independent).
+  Reversible by: `METHOD` and `_probe` in the script.
+- **DECISION F6-W5b6c-2 (reading of "every specification set in `coverage.specifications`").** D2's schema (ADR 0065
+  line 115) types the member `[Specification v2…]`: a list of rows, not of sets. The whole list is one set (empty for
+  eight units; the heater's and flash's one `q_unit` duty row). Reading each entry as a set would give the eight
+  units with `[]` no case at all. Reversible by: `Case.sets` in `_generated`.
+- **DECISION F6-W5b6c-3 (the pump's `work_model`).** `coverage` cannot carry the structural string (F6-W5b3-F1), so
+  a string parameter with a `values` domain that `coverage` omits gives one case per value: `std.pump` runs as
+  `work_model=isentropic` and `=incompressible` (11 cases of 10 units). Alternative: refuse the pump as the matrix
+  does (WM). Reversible by: `_parameter_sets`.
+- **DECISION F6-W5b6c-4 (where the builders live).** The generated builder is one function in the script
+  (`_generated`), not the eleven hand-built builders moved: it reads ports, multiplicities (`many` = two connections,
+  as F6-W5b6a-3), forms' trigger ports, state points, routing and specifications from the registered manifest, and
+  builds the unit with its descriptor's factory (`BUILDERS`). Two unit-shaped lines remain, both commented: the
+  machines' `tie_isen_s` (x[isen_s] = the `in` point's first output) and the routed rows' names (`route_<port>_0`,
+  `fls_h_<port>`). It imports the probe helpers from `tests/f6` (`probe_forms`, `probe_units`) as the hand-built
+  tests do. The hand-built tests stay unchanged. `judge` now reports a form the case triggers that the unit does not
+  contribute (`form <id> declared, not compiled`) instead of raising `KeyError` (the hand-built cases never reach it).

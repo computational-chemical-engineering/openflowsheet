@@ -5,7 +5,8 @@ unit's material ports (all 2^k, k <= 6) x every specification set of the case: t
 probe state at that pattern (dormant ports' amounts `+0.0`); a pattern whose unit mole rows do
 not hold there is unreachable and counted `infeasible`, not judged. Each reachable pair is judged:
 
-1. the forms are selected exactly: a port-triggered form is `present` iff its port is dormant;
+1. the forms are selected exactly: a port-triggered form is `present` iff its port is dormant (a
+   form the case triggers that the unit does not contribute is a failure, F6-W5b6c);
 2. the unit's block (rows: the unit's rows at the opening, the selected forms' label rows in place
    of the rows they swap, and the set's specification rows on block columns; columns: the unit's
    outlet variables and owned variables) is square, structurally regular (a maximum matching,
@@ -29,16 +30,33 @@ label), the rows reading a block column with a numerical `+0.0` are named instea
 X-form row `<S>#xform` left in place at dormancy is named so (F6-W5b2b). A routed unit's
 rows (std.flash) take their residuals from the case (`Built.routed`, the route's per opening;
 F6-W5b4a2): a routed port flowing where the opened point routes no phase to it is infeasible.
-CI wiring (a
-`--check` beside `coverage_matrix.py`) is W5b's, with sheet §4.10's table; here
-`tests/f6/test_zero_flow_coverage.py` runs it on the probe units.
+`tests/f6/test_zero_flow_coverage.py` runs it on hand-built cases of the probe and `std.*` units.
+
+    python scripts/zero_flow_coverage.py --check   # E-F6-9 [gen] (F6-W5b6c)
+
+`--check` generates the cases (`generated_cases`): every registered v2 `std.*` unit of the
+built-in registry, its instance `unit` built by its descriptor's factory from its manifest's
+`coverage` (parameters; the feed state `coverage.feed` names in `benchmarks/f6/coverage-bases.yaml`
+under `METHOD`, the probe material every hand-built case runs on; a feed's `t_spec`, `p_spec` from
+that state), its inlets pinned at the state, its outlets at the inlets' flow (a splitter's at its
+fractions, a routed unit's at its opened point's phases), and its one specification set: the
+whole `coverage.specifications` list (D2: a list of Specification v2 rows, one set; DECISION
+F6-W5b6c-2). A structural string parameter the `coverage` cannot carry (the pump's `work_model`,
+F6-W5b3-F1) gives one case per value of its domain (DECISION F6-W5b6c-3). Then `run` over them
+and `check_sheet` on the registered manifests; §4.10's `pid` row is out of scope (`OUT_OF_SCOPE`).
+One summary line, every case's counts and failures in the log (`--log`).
 """
 
 from __future__ import annotations
 
+import argparse
+import importlib
 import itertools
+import sys
+import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Final
 
 import numpy as np
@@ -278,7 +296,9 @@ def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) ->
     for form, port in built.triggers.items():
         names = (port,) if isinstance(port, str) else port
         expected = zero_flow.PRESENT if pattern.issuperset(names) else zero_flow.ABSENT
-        if built.compiled.forms[(built.instance, form)] != expected:
+        if (built.instance, form) not in built.compiled.forms:  # declared, not contributed
+            report.failures.append(f"{where}: form {form} declared, not compiled")
+        elif built.compiled.forms[(built.instance, form)] != expected:
             report.failures.append(f"{where}: form {form} not selected exactly")
     rows = _block_rows(built, entries)
     columns = list(built.columns)
@@ -329,3 +349,279 @@ def run(cases: Sequence[Case]) -> Report:
                 for spec_set in case.sets:
                     judge(case, frozenset(dormant), spec_set, report)
     return report
+
+
+# -- E-F6-9 [gen]: the cases generated from the manifests' `coverage` (F6-W5b6c) --
+
+ROOT: Final = Path(__file__).resolve().parent.parent
+BASES: Final = ROOT / "benchmarks" / "f6" / "coverage-bases.yaml"
+#: The generated cases' method: the probe material (`tests/f6/probe_units.material`, water on
+#: `composed.iapws95-v1`, `ELEMENTAL-ref-v1`), the one every hand-built E-F6-9 case runs on; the
+#: units VERIFIED on it in the coverage matrix are the compressor, feed, flash, heater, mixer,
+#: sink and turbine; the pump, splitter and valve are not (F6-W5b3-F1, F6-W4b1-F2), and run on
+#: it as their hand-built cases do (DECISION F6-W5b6c-1).
+METHOD: Final = "composed.iapws95-v1"
+INSTANCE: Final = "unit"
+#: Sheet §4.10 rows with no registered unit here.
+OUT_OF_SCOPE: Final = {"pid": "std.pid is F6-WO7's: not registered, no row generated"}
+
+
+def _probe() -> tuple[Any, Any]:
+    """The probe helpers (`tests/f6`): the flowsheet builders and the water material."""
+    sys.path.insert(0, str(ROOT / "tests" / "f6"))
+    import probe_forms  # type: ignore[import-not-found]
+    import probe_units  # type: ignore[import-not-found]
+
+    return probe_forms, probe_units
+
+
+def _factory(unit: Any) -> Callable[[Mapping[str, Any]], Any]:
+    found = unit.document["implementation"]["factory"]
+    return getattr(importlib.import_module(found["module"]), found["attribute"])[found["key"]]
+
+
+def _parameter_sets(unit: Any, state: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """(label, parameters) per case: the `coverage` values; `t_spec`, `p_spec` from the feed
+    state where `coverage` omits them; a string parameter with a `values` domain that `coverage`
+    omits, one case per value (DECISION F6-W5b6c-3)."""
+    given = {k: q["value"] for k, q in unit.payload["coverage"]["parameters"].items()}
+    names = {p["name"]: p for p in unit.payload.get("parameters") or ()}
+    for name, value in (("t_spec", state["T"]), ("p_spec", state["P"])):
+        if name in names and name not in given:
+            given[name] = float(value)
+    sets = [("", given)]
+    for name, declared in names.items():
+        values = (declared.get("domain") or {}).get("values")
+        if name not in given and values and all(isinstance(v, str) for v in values):
+            sets = [
+                (f"{label} {name}={v}".strip(), {**p, name: v}) for label, p in sets for v in values
+            ]
+    return sets
+
+
+def _connections(ports: Sequence[Mapping[str, Any]], direction: str) -> list[tuple[str, str]]:
+    """(port, connection name) per connection: a port of multiplicity `many` takes two (as the
+    coverage matrix's cases, DECISION F6-W5b6a-3), named `<port>1`, `<port>2`."""
+    found = []
+    for port in ports:
+        if port["kind"] == "material" and port["direction"] == direction:
+            count = 2 if port["multiplicity"] == "many" else int(port["multiplicity"])
+            names = (
+                [port["name"]] if count == 1 else [f"{port['name']}{k + 1}" for k in range(count)]
+            )
+            found.extend((port["name"], name) for name in names)
+    return found
+
+
+def _generated(
+    unit: Any, label: str, parameters: Mapping[str, Any], state: Mapping[str, Any]
+) -> Case:
+    """The case of `unit` at `parameters`, its inlets at the feed `state` (module docstring)."""
+    from openflowsheet.material.model import OutputRequest, PhasePolicy, StateInputs
+    from openflowsheet.units_v2.compile import PointOpening, compile_units
+    from openflowsheet.units_v2.types import SpecificationRow
+
+    forms_module, units_module = _probe()
+    make = _factory(unit)
+    payload = unit.payload
+    inlets, outlets = (
+        _connections(payload["ports"], "inlet"),
+        _connections(payload["ports"], "outlet"),
+    )
+    by_port: dict[str, list[str]] = {}
+    for port, name in (*inlets, *outlets):
+        by_port.setdefault(port, []).append(name)
+    triggers: dict[str, str | tuple[str, ...]] = {
+        form["id"]: (
+            names[0] if len(names := by_port[form["trigger"]["port"]]) == 1 else tuple(names)
+        )
+        for form in payload.get("zero_flow_forms") or ()
+        if "port" in form["trigger"]
+    }
+    specifications = payload["coverage"]["specifications"]
+    for spec in specifications:
+        if set(spec["target"]) != {"variable"}:
+            raise ValueError(f"{unit.id}: coverage target {spec['target']} is not built here")
+    routing = payload.get("phase_routing") or ()
+    t_feed, p_feed = float(state["T"]), float(state["P"])
+    p_out = parameters.get("p_spec", p_feed - parameters.get("pressure_drop", 0.0))
+    opening = PointOpening(("VAPOR", "LIQUID"), frozenset({"VAPOR", "LIQUID"}), "equilibrium")
+
+    def build(dormant: frozenset[str], spec_set: str) -> Built:
+        made = make(parameters)
+        manifest = made._manifest() if hasattr(made, "_manifest") else payload
+        layouts = {name: forms_module.connection(name) for _, name in (*inlets, *outlets)}
+        var = {name: units_module.ids(layout) for name, layout in layouts.items()}
+        model = units_module.material()
+        sibling = model.detached()  # the feed's h from its (T, P): no point of the case
+        probe = units_module.ids(forms_module.connection("PROBE"))
+        sibling.state_point(
+            "probe#tp", StateInputs((probe["n"],), ("T", probe["P"])),
+            (("T", "temperature"), ("P", "pressure")), units_module.SUBSTREAM,
+            PhasePolicy("method", "equilibrium"), OutputRequest(mixture=("enthalpy_flow",)),
+        )  # fmt: skip
+        sibling.open("probe#tp", (1.0, t_feed, p_feed))
+        h_feed = float(sibling.evaluate("probe#tp", (1.0, t_feed, p_feed)).values[0])
+        h_feed /= units_module.M_H2O
+        x: dict[str, float] = {}
+        specs = []
+        for _, name in inlets:
+            n = 0.0 if name in dormant else 1.0
+            x.update({var[name]["n"]: n, var[name]["h"]: h_feed, var[name]["P"]: p_feed})
+            specs += [
+                forms_module.pin(var[name]["n"], "molar_flow", n),
+                forms_module.pin(var[name]["h"], "specific_enthalpy", h_feed),
+                forms_module.pin(var[name]["P"], "pressure", p_feed),
+            ]
+        total = sum(x[var[name]["n"]] for _, name in inlets) if inlets else 1.0
+        fraction = parameters.get("split_fraction")
+        for k, (_, name) in enumerate(outlets):
+            share = 1.0 if fraction is None else (fraction, 1.0 - fraction)[k]
+            # a flowing outlet carries its share, or 0.5 where that is 0 (the pattern is then
+            # unreachable by the mole row, as it is physically)
+            n = 0.0 if name in dormant else (share * total or 0.5)
+            x.update({var[name]["n"]: n, var[name]["h"]: h_feed, var[name]["P"]: p_out})
+            if not inlets:  # a source: its flow is a specification
+                specs.append(forms_module.pin(var[name]["n"], "molar_flow", n))
+        for spec in specifications:
+            target, kind = spec["target"]["variable"], spec["kind"]
+            x[target] = float(spec["value"])
+            specs.append(
+                SpecificationRow(spec["id"], target, kind, x[target], forms_module.DIMENSIONS[kind])
+            )
+        prefix = f"{INSTANCE}~"
+        x[f"{prefix}x[feed_t]"] = parameters.get("t_spec", 0.0)
+        flowing = total if inlets and any(x[var[n]["n"]] for _, n in inlets) else 0.0
+        duty = x.get(f"{prefix}Q[duty]", 0.0)
+        h_drum = h_feed + duty / (units_module.M_H2O * flowing) if flowing else h_feed
+        x[f"{prefix}x[h]"] = h_drum
+        ports = {port: [layouts[n] for n in names] for port, names in by_port.items()}
+        made_unit = forms_module.unit(
+            made, INSTANCE, ports, [n for _, n in inlets], [n for _, n in outlets]
+        )
+        points = [f"{INSTANCE}#{p['id']}" for p in manifest.get("state_points") or ()]
+        compiled = compile_units(
+            [made_unit], list(layouts.values()), model, dict.fromkeys(points, opening),
+            configuration_sha256=forms_module.CONFIGURATION,
+            data_lock_sha256=forms_module.DATA_LOCK, state=x, specifications=specs,
+        )  # fmt: skip
+        owned = tuple(v for v in compiled.spec.variable_ids if v.startswith(prefix))
+        for pid in points:
+            bound = compiled.points[pid]
+            inputs = tuple(x.get(v, 0.0) for v in (*bound.amounts, *bound.spec_inputs))
+            model.open(pid, inputs)
+            if pid == f"{INSTANCE}#in" and f"{prefix}x[isen_s]" in owned:
+                # the tie row `tie_isen_s`: x[isen_s] is the inlet point's first output
+                x[f"{prefix}x[isen_s]"] = float(model.evaluate(pid, inputs).values[0])
+        routed: dict[str, float] = {}
+        for route in routing:
+            # a routed outlet carries its phase's amount at the opened point (D9 at a VLE point:
+            # VAPOR -> the vapour port, LIQUID -> the light-to-heavy port; 1.0 where the point has
+            # no such phase, so its routed row does not hold), a dormant one +0.0
+            pid = f"{INSTANCE}#{route['point']}"
+            bound = compiled.points[pid]
+            inputs = tuple(x.get(v, 0.0) for v in (*bound.amounts, *bound.spec_inputs))
+            phases = {"VAPOR": 0.0, "LIQUID": 0.0}
+            if flowing:
+                found = model.evaluate(pid, inputs)
+                signature = model.signature(pid)
+                phases.update(
+                    (p, a[0]) for p, a in zip(signature, found.phase_amounts, strict=True)
+                )
+            for port, phase in (
+                (route["vapor"], "VAPOR"),
+                *((p, "LIQUID") for p in route["light_to_heavy"]),
+            ):
+                (name,) = by_port[port]
+                live = name not in dormant
+                x[var[name]["n"]] = (phases[phase] or 1.0) if live else 0.0
+                x[var[name]["h"]] = h_drum if live else h_feed
+                routed[f"{INSTANCE}.route_{port}_0"] = x[var[name]["n"]] - phases[phase]
+                routed[f"{INSTANCE}.fls_h_{port}"] = 0.0  # ĥ_port the start's phase_outlet
+        columns = tuple(var[n][f] for _, n in outlets for f in ("n", "h", "P")) + owned
+        return Built(compiled, x, INSTANCE, columns, triggers, model, routed)
+
+    name = f"{unit.id}" + (f" ({label})" if label else "")
+    return Case(name, tuple(n for _, n in (*inlets, *outlets)), ("coverage",), build)
+
+
+def generated_cases(registry: Any, bases: Mapping[str, Any]) -> tuple[list[Case], list[str]]:
+    """Every registered v2 `std.*` unit's generated cases, and the problems found building them
+    (no `coverage`, no `METHOD` bases entry or no such state: failures, never skips)."""
+    from openflowsheet.units_v2.manifest import MANIFEST_FORMAT
+
+    cases, problems = [], []
+    entry = bases.get(METHOD)
+    for unit in sorted(registry.descriptors(("unit_model",)), key=lambda u: u.id):
+        if not unit.id.startswith("std.") or unit.payload.get("manifest_format") != MANIFEST_FORMAT:
+            continue
+        coverage = unit.payload.get("coverage")
+        if coverage is None:
+            problems.append(f"{unit.id}: no coverage block")
+        elif entry is None:
+            problems.append(f"{unit.id}: no bases entry {METHOD}")
+        elif coverage["feed"] not in entry["states"]:
+            problems.append(f"{unit.id}: bases entry {METHOD} lacks state {coverage['feed']}")
+        else:
+            state = entry["states"][coverage["feed"]]
+            cases.extend(
+                _generated(unit, label, parameters, state)
+                for label, parameters in _parameter_sets(unit, state)
+            )
+    return cases, problems
+
+
+def check(log: Path) -> int:
+    """E-F6-9 [gen] on the built-in registry: one summary line, the log at `log`."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import coverage_matrix
+
+    registry = coverage_matrix._builtin_registry()
+    cases, problems = generated_cases(registry, coverage_matrix.load_bases(BASES))
+    lines, judged, infeasible, failed = [], 0, 0, 0
+    for case in cases:
+        report = run([case])
+        judged, infeasible = judged + report.judged, infeasible + report.infeasible
+        failed += len(report.failures)
+        lines.append(f"{case.name}: judged {report.judged}, infeasible {report.infeasible}")
+        problems.extend(report.failures)
+    manifests = {
+        u.id: u.payload
+        for u in registry.descriptors(("unit_model",))
+        if u.id.startswith("std.") and "zero_flow_forms" in u.payload
+    }
+    rowed = sorted(set(manifests) & set(SHEET_4_10))
+    differing = check_sheet({m: manifests[m] for m in rowed})
+    problems.extend(differing)
+    problems.extend(f"{m}: no sheet §4.10 row" for m in sorted(set(manifests) - set(SHEET_4_10)))
+    problems.extend(
+        f"{m}: sheet §4.10 row, no registered unit"
+        for m in sorted(set(SHEET_4_10) - set(manifests))
+    )
+    matched = len(rowed) - len({item.split(":", 1)[0] for item in differing})
+    lines.extend(f"§4.10 {m}: {sheet_row(manifests[m])}" for m in sorted(manifests))
+    lines.extend(f"§4.10 {row}: out of scope ({why})" for row, why in OUT_OF_SCOPE.items())
+    log.write_text("\n".join([*lines, *problems]) + "\n", encoding="utf-8")
+    verdict = "FAIL" if problems else "PASS"
+    scope = "; ".join(f"§4.10 {row} out of scope: {why}" for row, why in OUT_OF_SCOPE.items())
+    detail = f"; {len(problems)} problems: {' | '.join(problems)}" if problems else ""
+    print(
+        f"zero_flow_coverage --check: {verdict}, {len(cases)} cases of {len(manifests)} std units, "
+        f"every pattern x 1 specification set: judged {judged}, infeasible {infeasible}, failed "
+        f"{failed}; sheet §4.10 {matched} of {len(SHEET_4_10)} rows matched; {scope}{detail}; "
+        f"log {log}"
+    )
+    return 1 if problems else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser.add_argument("--check", action="store_true", required=True)
+    parser.add_argument(
+        "--log", type=Path, default=Path(tempfile.gettempdir()) / "zero-flow-coverage.log"
+    )
+    return check(parser.parse_args(argv).log)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
