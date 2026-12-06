@@ -6,6 +6,9 @@
   `mix_energy` (the generator's own mutation control).
 - C2: `coverage_matrix --check` on the built-in registry must pass: a strict xfail while the
   open findings hold its misses, so it flips when the matrix is clean.
+- C3 (E-F6-4): `--check` fails naming the problem when one bases entry is deleted, one named state
+  is removed from a bases entry (both on a temporary bases file), or one built-in refusal is made
+  untyped (its `refusal` dropped from the built-in run's verdict rows).
 
 The matrix runs share one memo of `run_case` (DECISION F6-W5b6c-5): a case's outcome is replayed
 for the same (unit, method, bases entry), as `--check`'s byte-identical regeneration of the
@@ -22,6 +25,7 @@ from pathlib import Path
 from typing import Any, Final
 
 import pytest
+import yaml
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -41,6 +45,9 @@ MISSES: Final = {
 FINDINGS: Final = (
     "F5-WO2, F6-W4b1-F2, F6-W5b6a-Q1, F6-W5b6a-F2, F6-W5b6a-F3, F6-W5b4b-F1, F6-W5b6b-Q1"
 )
+#: A method whose admitted cases are VERIFIED but for the splitter and valve (F6-W4b1-F2) and
+#: the pump (F6-W5b3-F1); its `vapour` state feeds seven units.
+METHOD: Final = "composed.iapws95-v1"
 _MEMO: dict[tuple[str, ...], tuple[dict[str, Any], str]] = {}
 _RUN_CASE: Final = cm.run_case
 
@@ -69,6 +76,22 @@ def _check(tmp_path: Path, bases: Path = cm.BASES) -> tuple[int, str, str]:
     log = tmp_path / "coverage-matrix.log"
     code = cm.run("check", log, bases_path=bases)
     return code, log.read_text(encoding="utf-8"), log.read_text(encoding="utf-8").splitlines()[-1]
+
+
+def _bases(tmp_path: Path, edit: Any) -> Path:
+    document = yaml.safe_load(cm.BASES.read_text(encoding="utf-8"))
+    edit(document["methods"])
+    path = tmp_path / "coverage-bases.yaml"
+    path.write_text(yaml.safe_dump(document, sort_keys=False), encoding="utf-8")
+    return path
+
+
+def _misses(capsys: pytest.CaptureFixture[str]) -> set[str]:
+    summary = capsys.readouterr().out
+    print(f"\n{summary}")
+    head = "admitted cases not VERIFIED: "
+    assert head in summary, summary
+    return set(summary.split(head, 1)[1].split(";", 1)[0].split(" | ", 1)[0].split(", "))
 
 
 # -- C1, C2: E-F6-9 [gen] --
@@ -127,3 +150,57 @@ def test_e_f6_9_gen_names_a_missing_form(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_coverage_matrix_check_on_the_builtin_registry(tmp_path: Path) -> None:
     code, _, last = _check(tmp_path)
     assert code == 0, last
+
+
+# -- C3: E-F6-4's mutation controls --
+
+
+@pytest.mark.usefixtures("memo")
+def test_e_f6_4_a_deleted_bases_entry_fails_the_check(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, log, _ = _check(tmp_path, _bases(tmp_path, lambda methods: methods.pop(METHOD)))
+    assert code == 1
+    found = _misses(capsys) - MISSES
+    assert {f"std.{u}@{METHOD}" for u in ("feed", "sink", "turbine", "flash")} <= found
+    assert f'| {METHOD} 1.0.0 | mat-v1 | admitted | case {{"reason": "no bases entry"' in log
+
+
+@pytest.mark.usefixtures("memo")
+def test_e_f6_4_a_removed_named_state_fails_the_check(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def drop(methods: dict[str, Any]) -> None:
+        del methods[METHOD]["states"]["vapour"]
+
+    code, log, _ = _check(tmp_path, _bases(tmp_path, drop))
+    assert code == 1
+    found = _misses(capsys) - MISSES
+    # the vapour state's units miss; the flash's (liquid) does not
+    assert {f"std.{u}@{METHOD}" for u in ("feed", "sink", "turbine", "heater")} <= found
+    assert f"std.flash@{METHOD}" not in found
+    assert '"reason": "bases entry lacks state vapour"' in log
+
+
+@pytest.mark.usefixtures("memo")
+def test_e_f6_4_an_untyped_builtin_refusal_fails_the_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    real = cm.verdict_rows
+
+    def untyped(registry: Any) -> list[dict[str, Any]]:
+        rows = real(registry)
+        refused = next(row for row in rows if not row["admitted"])
+        refused["refusal"] = None
+        return rows
+
+    monkeypatch.setattr(cm, "verdict_rows", untyped)
+    rows = real(cm._builtin_registry())
+    first = next(row for row in rows if not row["admitted"])
+    code, _, _ = _check(tmp_path)
+    summary = capsys.readouterr().out
+    print(f"\n{summary}")
+    assert code == 1
+    assert f"untyped refusal {first['unit']}/{first['method']}/{first['definition']}: None" in (
+        summary
+    )

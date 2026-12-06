@@ -2281,3 +2281,11 @@ cold-start case, not (a) itself.
   second test is the generator's own mutation (the mixer without its form: `form mixer_dormant declared, not
   compiled` and `zero_flow_form_missing(unit, mix_energy)`). Alternative: no memo (about 4 min more per pytest run).
   Reversible by: the `memo` fixture.
+- **E-F6-4 mutation controls (task 3; `tests/f6/test_coverage_ci.py`, committed files untouched).** Each runs
+  `coverage_matrix --check` on the built-in registry and asserts exit 1 with the problem named: (a) the
+  `composed.iapws95-v1` entry deleted from a temporary bases file: 42 misses (35 + the seven units `VERIFIED` on it),
+  each row `{"reason": "no bases entry", "status": "missing"}`; (b) its `vapour` state removed: 41 misses (35 + the
+  six `vapour` units; the flash, on `liquid`, stays `VERIFIED`), rows `bases entry lacks state vapour`; (c) the
+  built-in run's first refused row (`std.compressor/coolprop-heos-v1/mat-v1`) with its `refusal` dropped
+  (`verdict_rows` wrapped): `untyped refusal std.compressor/coolprop-heos-v1/mat-v1: None`. (a) and (b) also name
+  `coverage-matrix.json differs from the regenerated table`. 3 passed, 82.8 s with the memo cold.
