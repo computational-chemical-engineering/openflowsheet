@@ -2040,3 +2040,10 @@ cold-start case, not (a) itself.
   (`test_reactivation*.py test_std_flash*.py test_std_splitter.py test_v2_certificate_routing.py
   test_zero_flow_coverage.py test_fb04_verified.py`): 76 passed, 8 xfailed at e961d4d1 -> 78 passed, 10 xfailed (the
   2 new passes, the 2 new strict xfails), every pre-existing xfail as named.
+- **C5 battery** (`~/.cache/line07/x08-w5b5.sh`, a5ffd0cb, pytest 61.8 min; ruff and format clean before it):
+  `GATE f6-w5b5 registry=0 records=0 matrix=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; 4821 passed, 28
+  skipped, 1 deselected, 16 xfailed (e961d4d1: 4819 passed, 14 xfailed; +2 passed, +2 strict xfails, all in
+  `test_reactivation_flash.py`); `SUMMARY slice_e2e PASS 8/8`; F0 PASS (M1 to M9); read-only diff (`verify phase
+  material methods models std`) 0 lines, `units_v2/` no file; `compiler_sha256` 51efffd4.
+- **Next (not this order's).** F6-W5b6 (E-F6-4, E-F6-13, E-F6-9 on §4.10 in full). Design lane: ESCALATION
+  F6-W5b5-Q2 (the patch is ready; applying it lifts C1's strict xfail and moves FLS-1 T's V~h 1 ulp), F6-W5b5-F1.
