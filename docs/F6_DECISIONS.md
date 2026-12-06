@@ -1773,3 +1773,55 @@ and row scaling; `FreshCompile.triggers`, `V2Evidence.{claimed,label_tolerance,l
   `test_msg_coverage` G2, F1 E-F1-10, F3 E-F3-11), 4754 passed, 28 skipped, 1 deselected, 12 xfailed; slice_e2e PASS
   8/8; F0 PASS (M1 to M9); CF-8 diff 0 lines; `compiler_sha256` 23da8a52…. After F6-CERT1-5: MSG check PASS (483),
   the three tests and `test_t08_w2_surface_digest.py` (20) pass, `doc_pages --check` up to date.
+
+## F6-W5b3 (`std.pump`, `std.compressor`; F6S.A7, A8, A9, A11), 2026-12-06 (base ac80496e)
+
+Brief `docs/briefs/LINE07-F6-W5b3.md`. Build lane, one engineer. Commits 88d774ea (task 1), 1698b1d9 (task 2),
+7ac4a908 (task 3), caeab7a4 (task 4), 27113dac (task 5).
+
+- **DECISION F6-W5b3-1 (one class).** `std/machines.py`: `Machine` holds sheet §4.8's rows, `reseed`, `initialize`;
+  `Turbine`, `Compressor`, `Pump` name model id, manifest, descriptor and `expander` (the side of η). The C > 1 guard
+  is the heater's (`len(into.amounts) != len(names)`, `_moles` one `mole`), so `tests/test_f8_fr1.py`'s F-8 AST probe
+  now reads `Machine.contribute` and `Machine._moles` (premise unchanged: the turbine refuses C > 1). Turbine bitwise:
+  FB-04 through the route, x, residual and Jacobian (data, indices, indptr) identical to base; the certificate document
+  identical but `model_version` (the module's bytes; `test_f8_v2_route`'s restore pattern holds). `TURBINE_DESCRIPTOR`
+  identical. Alternative: three classes. Reversible by: 88d774ea.
+- **DECISION F6-W5b3-2 (default (i)).** `incompressible`: η W − (P_O − P_I) V̇, V̇ = Σ_p `in.amount_weighted("v", p)`
+  (`x[out.P]`, not p_spec); `in` requests `v` only; no `isen`, no `isen_s`, no `tie_isen_s`. Reversible by: 88d774ea.
+- **DECISION F6-W5b3-3 (the pump's manifest).** The registered `PUMP_MANIFEST` is the union (parameter `work_model`
+  structural, `domain.values` [isentropic, incompressible]; `in` outputs Ṡ and v; `isen`, `isen_s`, `tie_isen_s`;
+  `mch_work`'s statement names both forms); an instance declares its work model's manifest (`_PUMP_VARIANTS`,
+  without `work_model` among the `p[...]` parameters) and `structural_parameters={"work_model": ...}`. The schema has
+  no conditional member. Reversible by: 88d774ea.
+- **DECISION F6-W5b3-4 (reseed at a dormant inlet).** As F6-W5b2-7 for all three: the label ĥ_I (the turbine raised
+  ZeroDivisionError there before). Flowing seeds unchanged for the turbine. Reversible by: 88d774ea.
+- **DECISION F6-W5b3-5 (default (ii), check (7)).** In `unit_checks` only: per machine (sign, inadmissible phase):
+  turbine (−1, LIQUID), compressor (+1, LIQUID), pump (+1, VAPOR); `p_out` max(0, −s (P_spec − P_I)), `work`
+  max(0, −s W). The verifier opens every point `equilibrium`, so the `split`/`single` distinction is not seen there:
+  the check is the turbine's code path for all three (as the turbine before). The module docstring's item 7 still names
+  the turbine alone (outside `unit_checks`; left for the next edit of the module).
+- **Finding F6-W5b3-F1 (route, structural parameter).** The route's `_si` converts every instance parameter as a
+  quantity, so a string structural parameter (`work_model`) cannot reach `BUILDERS["std.pump"]` from a revision.
+  PMP-W runs through `run_v2_compiled` with `_builder` patched for `std.pump` only (F6-W5b1c's VLV-2 way).
+- **C1 (F6S.A7, PMP-1), hand-assembled (sheet method, C = 3).** Rows at the closed form ≤ 2.6e-16 (isentropic),
+  0 (incompressible). Isentropic `VERIFIED`, W 25.59999999999612 (|d| 3.9e-12), T_O 300.02666666666664, T_s 300.0;
+  incompressible `VERIFIED`, W 25.600000000000005 (|d| 3.8e-15), T_O 300.0266666666667; W rel 1.5e-13, ĥ_O rel 2.1e-16.
+- **C2 (F6S.A8, PMP-W), route.** incompressible `VERIFIED` W 9934.210037875726 (rel 5.6e-15); isentropic `VERIFIED`
+  W 9912.552011103835 (rel 5.2e-13), T_s 300.2002949234035 (rel 4.2e-15). Each read as the other misses by 21.66 W.
+- **C3 (F6S.A9), hand-assembled.** CMP-1 rows ≤ 2.0e-16; `VERIFIED`, W 11280.559834025687 (|d| 2.9e-11), T_O
+  417.60186611341896 (|d| 9.2e-14), T_s 410.0814928907352 (|d| 3.9e-14). TRB-1 rows ≤ 2.2e-16; `VERIFIED`, W
+  −8043.366386075789 (|d| 5.3e-12), T_O 403.18877871308075, T_s 398.45738672127146 (|d| 6.6e-14). Wrong side: W
+  −11132.687039551263 (|d| 3089.3 W, bound 1.2e-3).
+- **C4 (F6S.A11), hand-assembled.** Pump (both), compressor, turbine at a dormant inlet: W bitwise +0.0, ĥ_O bitwise
+  ĥ_I, labelled {O~h}, 0 machine point evaluations (solve and certificate; the counter sees 9 at TRB-1 flowing),
+  `VERIFIED`.
+- **C5.** Pump at CMP-1's vapour inlet: `FAILED`, {`phase_admissibility.machine.inlet`} `inadmissible_phase(inlet,
+  VAPOR)`; compressor at PMP-1's liquid inlet: `FAILED`, `inadmissible_phase(inlet, LIQUID)`; pump 1.8e5 → 1e5 Pa:
+  `FAILED`, `bounds_and_domain.machine.p_out` 8e4 and `.work`. At the registered cases all four check (7) rows pass.
+  These are certificate grades (the verifier's check (7)), not closure refusals, as for the turbine.
+- **C6 (E-F6-9).** Pump isentropic, pump incompressible, compressor (water): judged 2, infeasible 2 each, 0 failures;
+  `check_sheet` matches §4.10's nine rows. Mutation (the pump's form gone): `zero_flow_form_missing(machine,
+  mch_energy)`.
+- **C7.** `compiler_sha256` 23da8a52d163c311… at base and after. `registry_sha256` 432d3220 → 4d7409f7 (92
+  descriptors; machines.py's bytes move the turbine's implementation hash too); coverage matrix 84 → 108 triples.
+  `git diff ac80496e -- phase/ models/ material/ methods/`: 0 lines; `verify/`: `unit_checks` only (4 hunks).
