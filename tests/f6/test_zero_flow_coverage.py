@@ -11,6 +11,8 @@ F6-W5b1b-2).
 
 F6-W5b2 adds `std.mixer` (two inlets, each its own pattern name; the form's port dormant when both
 are) and `std.heater` in duty mode, all seven §4.10 rows, and the formless-mixer mutation.
+F6-W5b3 adds `std.pump` (both work models: compressed liquid water) and `std.compressor` (steam),
+all nine §4.10 rows, and the mutation of a pump whose form does not swap `mch_energy`.
 """
 
 from __future__ import annotations
@@ -53,7 +55,7 @@ from openflowsheet.std import splitter as splitter_module  # noqa: E402
 from openflowsheet.std import valve as valve_module  # noqa: E402
 from openflowsheet.std.feed import Feed  # noqa: E402
 from openflowsheet.std.heater import Heater  # noqa: E402
-from openflowsheet.std.machines import Turbine  # noqa: E402
+from openflowsheet.std.machines import Compressor, Machine, Pump, Turbine  # noqa: E402
 from openflowsheet.std.mixer import Mixer  # noqa: E402
 from openflowsheet.std.sink import Sink  # noqa: E402
 from openflowsheet.std.splitter import Splitter  # noqa: E402
@@ -538,4 +540,107 @@ def test_c4_the_mixer_without_its_form_names_mix_energy() -> None:
     print(f"E-F6-9 mutation (formless mixer): {report.failures}")
     assert report.failures == [
         "mixer (std.mixer) ['I1', 'I2', 'outlet'] none: zero_flow_form_missing(mixer, mix_energy)"
+    ]
+
+
+# -- E-F6-9 on `std.pump` and `std.compressor` (F6-W5b3) -------------------------------------------
+
+#: (make, T_I, P_I, P_O): the pump on compressed liquid water, the compressor on steam
+#: (`ELEMENTAL-ref-v1`, `composed.iapws95-v1`).
+MACHINE_CASES: Final[dict[str, tuple[Any, float, float, float]]] = {
+    "pump isentropic": (lambda p, e: Pump(p, e, "isentropic"), 300.0, 1.0e5, 1.0e7),
+    "pump incompressible": (lambda p, e: Pump(p, e, "incompressible"), 300.0, 1.0e5, 1.0e7),
+    "compressor": (Compressor, 500.0, 6.0e4, 1.5e5),
+}
+
+
+def _machine(name: str, make: Any = None, triggers: Any = None) -> generator.Case:
+    """`_turbine`'s case for the pump or compressor `name` (`make` replaces its class, `triggers`
+    its forms' triggers)."""
+    default, t_in, p_in, p_out = MACHINE_CASES[name]
+    build_unit = make or default
+
+    def build(dormant: frozenset[str], spec_set: str) -> generator.Built:
+        s1, s2 = connection("S1"), connection("S2")
+        i, o = ids(s1), ids(s2)
+        n_in = 0.0 if "inlet" in dormant else 1.0
+        n_out = 0.0 if "outlet" in dormant else 1.0
+        model = material()
+        sibling = model.detached()  # the inlet's h from its (T, P): no point of the case
+        sibling.state_point(
+            "probe#tp", StateInputs((i["n"],), ("T", i["P"])),
+            (("T", "temperature"), ("P", "pressure")), SUBSTREAM,
+            PhasePolicy("method", "equilibrium"), OutputRequest(mixture=("enthalpy_flow",)),
+        )  # fmt: skip
+        h_in = _open(sibling, "probe#tp", (1.0, t_in, p_in)) / M_H2O
+        machine: Machine = build_unit(p_out, 0.8)
+        work = owned("machine", "W", "work")
+        state = {
+            i["n"]: n_in, i["h"]: h_in, i["P"]: p_in,
+            o["n"]: n_out, o["h"]: h_in, o["P"]: p_out, work: 0.0,
+        }  # fmt: skip
+        specs = [
+            pin(i["n"], "molar_flow", n_in),
+            pin(i["h"], "specific_enthalpy", h_in),
+            pin(i["P"], "pressure", p_in),
+        ]
+        units = [unit(machine, "machine", {"inlet": [s1], "outlet": [s2]}, ["S1"], ["S2"])]
+        points = ("machine#in", "machine#isen") if machine.isentropic else ("machine#in",)
+        compiled = _compiled(units, [s1, s2], specs, state, model, points)
+        columns: tuple[str, ...] = (o["n"], o["h"], o["P"], work)
+        entropy = _open(model, "machine#in", (n_in, h_in, p_in))
+        if machine.isentropic:
+            isen_s = owned("machine", "x", "isen_s")
+            state[isen_s] = entropy
+            _open(model, "machine#isen", (n_in, entropy, p_out))
+            columns = (o["n"], o["h"], o["P"], isen_s, work)
+        found = {"machine_dormant": "inlet"} if triggers is None else triggers
+        return generator.Built(compiled, state, "machine", columns, found, model)
+
+    return generator.Case(
+        f"{name} ({build_unit(1.0, 1.0).model_id})", ("inlet", "outlet"), ("inlet",), build
+    )
+
+
+def test_c5_e_f6_9_on_std_pump_and_compressor() -> None:
+    """Every pattern x set judged: no failure; the counts per case; §4.10's nine rows matched."""
+    counts = {}
+    for name in MACHINE_CASES:
+        report = generator.run([_machine(name)])
+        counts[name] = (report.judged, report.infeasible)
+        print(f"E-F6-9 {name}: judged {report.judged}, infeasible {report.infeasible}")
+        assert report.failures == []
+    # 4 patterns x 1 set: reachable are none and both dormant (the mole row)
+    assert counts == dict.fromkeys(MACHINE_CASES, (2, 2))
+    manifests = {
+        "std.feed": feed_module.MANIFEST,
+        "std.sink": sink_module.MANIFEST,
+        "std.mixer": mixer_module.MANIFEST,
+        "std.splitter": splitter_module.MANIFEST,
+        "std.heater": heater_module.MANIFEST,
+        "std.valve": valve_module.MANIFEST,
+        "std.turbine": machines.TURBINE_MANIFEST,
+        "std.pump": machines.PUMP_MANIFEST,
+        "std.compressor": machines.COMPRESSOR_MANIFEST,
+    }
+    for model_id in ("std.pump", "std.compressor"):
+        print(f"§4.10 {model_id}: {generator.sheet_row(manifests[model_id])}")
+    assert generator.check_sheet(manifests) == []
+
+
+def test_c5_mch_energy_not_swapped_at_dormancy_is_named() -> None:
+    """Mutation: the pump's form swaps nothing (`mch_energy` stays at a dormant inlet): its ĥ_O
+    column loses rank and the generator names `mch_energy`."""
+
+    class _Unswapped(Pump):
+        def contribute(self, decl: Any, wiring: Any, material: Any, mode: str) -> Any:
+            found = super().contribute(decl, wiring, material, mode)
+            return dataclasses.replace(found, forms=())
+
+    unswapped = _machine("pump isentropic", lambda p, e: _Unswapped(p, e, "isentropic"), {})
+    report = generator.run([unswapped])
+    print(f"E-F6-9 mutation (pump, mch_energy kept): {report.failures}")
+    assert report.failures == [
+        "pump isentropic (std.pump) ['inlet', 'outlet'] inlet: "
+        "zero_flow_form_missing(machine, mch_energy)"
     ]

@@ -69,6 +69,16 @@ SHEET_4_10: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] 
         {"outlet": "unit_code"},
         "T_spec",
     ),
+    "std.pump": (
+        ("inlet -> mch_energy (label first_inlet)",),
+        {"outlet": "unit_code"},
+        "inlet T",
+    ),
+    "std.compressor": (
+        ("inlet -> mch_energy (label first_inlet)",),
+        {"outlet": "unit_code"},
+        "inlet T",
+    ),
 }
 #: `t_seed` in the sheet's words.
 _T_SEED: Final = {"first_flowing_inlet": "inlet T"}
