@@ -1624,3 +1624,9 @@ Brief `docs/briefs/LINE07-F6-W5b2.md`. Build lane, one engineer. Commits 215c8ab
 - **C5.** `git diff e37ffc18 -- verify/phase_check.py phase/ units_v2/ models/ application/`: 0 lines; the
   `v2_certificate.py` diff is 215c8ab6 alone (+16). `registry_sha256` fd4ae7db → 296b6990 (mixer) → 432d3220 (heater),
   90 descriptors; coverage matrix 60 → 72 → 84 triples; `compiler_sha256` 465ac10b… unmoved.
+- **C6 battery (7233247a, 54.6 min; `~/.cache/line07/x08-w5b2.log`).** Before it (`x08-w5b2-pre.log`): `ruff check .`,
+  `ruff format --check .`, `coverage_matrix.py --check` clean; `pytest tests/f5 tests/f6` + surface suites 3054 passed,
+  28 skipped, 10 xfailed. `GATE f6-w5b2 registry=0 records=0 matrix=0 ruff=0 format=0 docpages=0 pytest=0 slice=0
+  f0=0`: 4714 passed, 28 skipped, 1 deselected, 10 xfailed (W5b1c's 10 less F6-W5b1c-F1's, plus F6-W5b2-F1's);
+  slice_e2e PASS 8/8; F0 PASS (M1 to M9); C5 diff 0 lines; `compiler_sha256` 465ac10b… unmoved; surface suites pass
+  unchanged (no served digest moved); MSG check PASS (482).
