@@ -1825,3 +1825,15 @@ Default: wait, no push. Merge card after CI green.
   (F6-W4b2b-F1) stay with W5b-5. F3 joins F5-WO2's F-8 (carried); F4 to the design-lane batch (parked). Reason: every
   later F6S (S) check is at C = 3 with a state point. Alternative: fold F1 into each unit WO (rejected: one fix, six
   WOs blocked). Reversible by: merging W5b-1c into W5b-2's brief.
+- 2026-12-06 **F6-W5b1b judged PASS** (opus-engineer, ~186k tokens total, ~105k context; wp/X08 014668bf..a5d7770e).
+  C1 F6S.A3: 10 rows |r|/term 0.0; SPL-F, SPL-Z, SPL-0 VERIFIED at C = 3 (no state point), outlet ĥ bitwise ĥ_I.
+  C2 Q1.A9 (a) on the splitter (water): ĥ_O1 bitwise ĥ_I, count 0, warm = cold (1 attempt each, bitwise state). C3
+  E-F6-9: valve 2/2, splitter 4/12 judged/infeasible, 0 failures; §4.10 rows match for feed, sink, turbine, valve,
+  splitter; the mutation names kind and `t_seed`. C4 framework diff 0; registry_sha256 57a2340a -> fd4ae7db
+  registered (88 descriptors); matrix 48 -> 60 triples; compiler unmoved. C5 GATE all 0: 4687 passed, 28 skipped, 11
+  xfailed; slice 8/8; F0 PASS. Orchestrator spot-check: splitter + coverage tests 12 passed, 2 xfailed.
+  DECISIONs F6-W5b1b-1 (r over [0, 1]; legacy refuses r = 1 for SYN-001's loop), -2 (`t_seed` `-` for all-copy
+  units), -3. **Finding F6-W5b1b-F1 parked for the design-lane batch:** a copy row's (B) bitwise result depends on the
+  start: one Newton update h0 − fl(h0 − ĥ_I) lands on ĥ_I at starts 0 and −1e5, +1 ulp at 1e6 and 2.9e6, −1 ulp at
+  1.5 ĥ_I; residual within tolerance throughout; two strict xfails pin the 1e6 starts. Options: an exact final pass in
+  `phase/contract.py`, or reading (B) for solved copies as ≤ 1 ulp. W5b-1c launched next.
