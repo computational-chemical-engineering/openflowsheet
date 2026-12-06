@@ -1556,3 +1556,8 @@ F2), dc81fa55 (task 3, F5).
   C = 3: refused `construct_unavailable(flash:multicomponent, F5-WO2)`.
 - **C4.** `git diff a5d7770e -- verify/phase_check.py phase/ units_v2/ std/ models/`: 0 lines. `compiler_sha256`
   465ac10b… unmoved (measured at a5d7770e and at dc81fa55).
+- **C5 battery (da97e580, 54.4 min; `~/.cache/line07/x08-w5b1c.log`).** Before it: `ruff check .`, `ruff format
+  --check .` clean; `pytest -q tests/f5 tests/f6` 491 passed, 10 xfailed. `GATE f6-w5b1c registry=0 records=0 matrix=0
+  ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`: 4696 passed, 28 skipped, 1 deselected, 10 xfailed (W5b1b's 11
+  less F6-W5b1-F1's and F6-W5b1-F2's, plus F6-W5b1c-F1's); slice_e2e PASS 8/8; F0 PASS (M1 to M9); C4 diff 0 lines;
+  `compiler_sha256` 465ac10b… unmoved; no served digest moved (surface suites pass unchanged); MSG check PASS (482).
