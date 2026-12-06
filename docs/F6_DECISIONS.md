@@ -1489,3 +1489,8 @@ registration), b32a4a34 (task 2), ebd8ce6b (task 3).
   matrix 48 -> 60 triples (25 admitted, 35 refused); pins: `test_f1_legacy_builtins.py` (count, std set),
   `test_binding.py`, `test_admission_sides.py` (set, 5 x methods). No `units_v2`/`compile` edit: `compiler_sha256`
   unmoved; `tests/test_f8_v2_route.py` passed unchanged (no `_BEFORE_W5B1B` constant needed).
+- **C5 battery (83b93aab, 53.5 min; `~/.cache/line07/x08-w5b1b2.log`).** Before it: `ruff check .`, `ruff format
+  --check .` clean, `coverage_matrix.py --check` clean (60), `pytest -q tests/f6` 284 passed, 8 xfailed. `GATE f6-w5b1b
+  registry=0 records=0 matrix=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`: 4687 passed, 28 skipped, 1
+  deselected, 11 xfailed (W5b1's 9 plus F6-W5b1b-F1's two); slice_e2e PASS 8/8; F0 PASS (M1 to M9); C4 diff 0 lines;
+  MSG check PASS (482).
