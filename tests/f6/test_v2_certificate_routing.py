@@ -37,7 +37,16 @@ from typing import Any, Final
 import numpy as np
 import pytest
 from probe_routed_units import POINT, UNIT, Drum
-from routed_support import ELEMENTAL, MASSES, POLICY, SUBSTREAM, P, Z, method, pr_inv, x08_lock
+from routed_support import (
+    ELEMENTAL,
+    POLICY,
+    REFERENCE,
+    SUBSTREAM,
+    P,
+    Z,
+    method,
+    x08_lock,
+)
 from sheet_method import ids
 from test_route_c3 import (
     PRESSURE,
@@ -406,14 +415,16 @@ def test_cr7_the_opened_routed_system_is_the_run_s(sheet_route: dict[str, Any], 
 
 
 # -- E-F6-10 (e): `cubic.pr-v1` water/n-hexane at 300 K, 5 bar in `std.flash`, through the route --
+# X08 registration PR-LL (X08.A17 (e)): W and H (n-hexane-like), not PR-INV's HO (LINE07-W5b4b-ho).
 
-PR_COMPONENTS: Final = ("W", "HO")
+PR_COMPONENTS: Final = ("W", "H")
+PR_MASSES: Final = {c: float(REFERENCE["inputs"]["PR"]["M"][c]) for c in PR_COMPONENTS}
 PR_LOCK: Final = x08_lock(PR_COMPONENTS)
 PR_RECORDS: Final = {c["id"]: c["record"] for c in PR_LOCK.document["components"]}
 
 
 def _pr_fresh() -> tuple[MaterialModel, Any]:
-    """A fresh `cubic.pr-v1` composition on W, HO (`routed_support.pr_inv`'s) and its model."""
+    """A fresh `cubic.pr-v1` composition on W, H (PR-LL) and its model."""
     descriptor = method("cubic.pr-v1")
     provider = compose_method(descriptor, PR_LOCK, SUBSTREAM, convention=ELEMENTAL)
     composition = Composition(SUBSTREAM, descriptor.id, descriptor.version, provider)
@@ -422,7 +433,7 @@ def _pr_fresh() -> tuple[MaterialModel, Any]:
 
 @dataclasses.dataclass(frozen=True)
 class _PrMaterial(_SheetMaterial):
-    """The route's `_Material` on `cubic.pr-v1` over W, HO (X08's lock)."""
+    """The route's `_Material` on `cubic.pr-v1` over W, H (X08's lock)."""
 
     @property
     def descriptor(self) -> Any:
@@ -433,7 +444,7 @@ class _PrMaterial(_SheetMaterial):
 
 
 def _pr_revision(z: tuple[float, ...], t: float, p: float) -> dict[str, Any]:
-    """feed (z, t, p) -> flash (Q 0, ΔP 0) -> sinks on `V`, `L`, on W, HO."""
+    """feed (z, t, p) -> flash (Q 0, ΔP 0) -> sinks on `V`, `L`, on W, H."""
     feed = _instance(
         "feed",
         "std.feed",
@@ -471,7 +482,7 @@ def _pr_revision(z: tuple[float, ...], t: float, p: float) -> dict[str, Any]:
 @pytest.fixture
 def pr_route(sheet_route: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     facts = MaterialFacts(
-        PR_COMPONENTS, {c: ComponentFacts("mol", MASSES[c]) for c in PR_COMPONENTS}, {}
+        PR_COMPONENTS, {c: ComponentFacts("mol", PR_MASSES[c]) for c in PR_COMPONENTS}, {}
     )
     monkeypatch.setattr(route, "_material", lambda r, s, scales: _PrMaterial(scales))
     monkeypatch.setattr(route, "_facts", lambda r, lock: facts)
@@ -499,7 +510,7 @@ def test_e_f6_10_e_two_liquids_leave_by_liquid() -> None:
     no vapour; both leave by `liquid` in density order, the hexane-rich one first, `vapor` none
     (W1 P3 review's M4). No certificate: the probe is not a v2-compiled run."""
     flash = Routing.from_manifest(FLASH_ROUTING)
-    drum = Drum(pr_inv(), flash, MASSES, Z, P, 300.0)
+    drum = Drum(_pr_fresh()[0], flash, PR_MASSES, Z, P, 300.0)
     result = drum.solve(300.0)
     assert result.outcome == "CONVERGED", result.render()
     x = result.x
@@ -508,7 +519,7 @@ def test_e_f6_10_e_two_liquids_leave_by_liquid() -> None:
         p.phase.render(): (p.character, p.q, 1.0 / p.v, p.n[1] / sum(p.n)) for p in found.phases
     }
     assignment = drum.problem._assignments[UNIT]  # noqa: SLF001
-    print(f"\nE-F6-10 (e): {assignment.render()}; phases (character, q, rho, x_HO) {phases}")
+    print(f"\nE-F6-10 (e): {assignment.render()}; phases (character, q, rho, x_H) {phases}")
     assert {c for c, _, _, _ in phases.values()} == {"liquid_like"}
     rich = max(phases, key=lambda ph: phases[ph][3])
     assert assignment.port("vapor") == ()
