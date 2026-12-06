@@ -1706,3 +1706,60 @@ dbd484af (task 3), 5fe9b0d3 (task 4). Point requests and forms for C3 live in `u
   matrix=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; 4733 passed, 28 skipped, 1 deselected, 13 xfailed (W5b2's
   10 + F6-W5b2b-F1, F3, and F6-W5b2-F1 on the T-mode dormant case); slice_e2e PASS 8/8; F0 PASS (M1 to M9); MSG check
   PASS (483).
+
+## F6-CERT1 (ruling LINE07-F6-cert, CERT-1: the v2 certificate at zero-flow forms), 2026-12-06 (base 772b0de5)
+
+Spec: `docs/derivations/F6-certificate-forms-ruling.md` (on main) §2, §4 R1, R2, R4 to R7, R9, §5, §7 CF-1 to CF-8,
+§8 O1 to O5 as written. `verify/v2_certificate.py`: `_dormant` (check (5) switched to it), R2's selection from `x`
+(`_Verifier.select`), R7's agreement checks after check (2) (`form_checks`), R4's swapped-row checks
+(`_swapped_check`), R5's label rows, R6's opened Jacobian (`_opened`, `_label_entries`, the run's COO construction)
+and row scaling; `FreshCompile.triggers`, `V2Evidence.{claimed,label_tolerance,label_nominal}` (all required).
+`application/v2_compiled_run.py`: `_claimed`, `_label_scales`, the closure's `triggers` (§5 only).
+`tests/f6/sheet_method.py`: `evidence()` split out of `certified()`, the same three items.
+
+- **DECISION F6-CERT1-1.** R7's undeclared-coordinate check reads `zero_flow_form` claims only; `phase_routing`
+  claims (and every routing check) are CERT-2's. Alternative: judge undeclared routing claims now. Reversible by:
+  CERT-2 widening `form_checks`' filter.
+- **DECISION F6-CERT1-2.** An undetermined selection (R2: the `phase_inactive` point's fresh opening refused) writes
+  its R7 check `unsupported(selection_undetermined)` whatever the claim; check (8) is then
+  `_unscreened("selection_undetermined")`, ahead of `label_row_unscaled` when both hold. No `std.*` unit declares such
+  a trigger (O1), so nothing exercises it. Reversible by: one condition in `form_checks`.
+- **DECISION F6-CERT1-3.** The undeclared claim's check id is `phase_admissibility.<instance>.zero_flow_form.<form>`
+  (the subject split at the first `:`), `evaluated` at value 1.0, tolerance 0.0, reason `undeclared_coordinate`.
+- **DECISION F6-CERT1-4.** CF-2's FB-04 at feed amount 0.0 runs through the route under the sheet's `RUN_POLICY`
+  (F6-compiled-v1 plus the `specific_enthalpy` residual tolerance), because F6-compiled-v1 refuses (finding F2).
+- **Reading.** The ruling's "REGULAR" is the screen's passing status `NO_RANK_LOSS_DETECTED`.
+- **Finding F6-CERT1-F1 (design lane; CF-3).** At the dormant heater with Q_spec = 23 237.850 393 069 45 W the
+  certificate is `FAILED` with `residual.heater.htr_energy` (value bitwise +Q_spec, reason
+  `zero_flow_conflict(heater.htr_energy)`) the only failing residual, and the label row passes, but check (4) fails
+  too: `energy_balance.heater` and `energy_balance.overall` (Q into no flow). CF-3's "exactly {htr_energy}" overlooked
+  check (4), and its mutation ("a verifier that skips swapped rows does not grade FAILED") cannot hold while check (4)
+  stands: the mutated verifier grades `FAILED` on the two balances alone. The test asserts the measured set and judges
+  the mutation by `htr_energy` leaving the failing set. Not relaxed; CF-3 as written is a MISS for the orchestrator to
+  judge; the criterion needs amending.
+- **Finding F6-CERT1-F2 (outside the certificate).** FB-04 at feed amount 0.0 under F6-compiled-v1 raises
+  `PolicyScalesError` ("no residual tolerance for kind 'specific_enthalpy'") from `V2Problem.open_forms` during the
+  solve: any route run whose solve opens a label row refuses under the shipped compiled policy (cf. F6-W4b1-F2). Strict
+  xfail `test_cf2_fb04_at_zero_feed_under_f6_compiled_v1`.
+- **CF-1..CF-7 (measured, `tests/f6/test_v2_certificate_forms.py -s`).** CF-1 FEED-Z `VERIFIED`; `feed_h`, `h_label`
+  (τ 1.001e-06) and the form check pass at 0.0, ĥ bitwise +0.0; regularity `NO_RANK_LOSS_DETECTED`, rcond_1 1.0, no
+  check near threshold. CF-2 all-dormant mixer, dormant heater (Q = 0), FB-04 zero feed (route, `RUN_POLICY`; feed and
+  turbine forms claimed and selected): `VERIFIED`, every label row bitwise 0.0. CF-3 see F1. CF-4 FEED-Z ĥ = 1e3 τ:
+  `FAILED` {`residual.feed.h_label`}; at base 772b0de5 the same state grades `UNVERIFIED`, no failing check,
+  `RANK_DEFICIENT`. Mixer ĥ_O = ĥ_1 + 1e3 τ: {`residual.mixer.h_label`}; + 0.5 τ: `VERIFIED`. CF-5 N2 {form check},
+  `selection_mismatch(run=present, state=absent)`; N3 {form check, `residual.feed.h_label`},
+  `selection_mismatch(run=unclaimed, state=present)`; a claim-replaying verifier: `UNVERIFIED`. CF-6 `htr_out#xform`
+  `not_applicable` `ZERO_FLOW`, `htr_energy` 0.0, label 0.0, `VERIFIED`. CF-7 opened residual and CSC (data, indices,
+  indptr) bitwise `V2Problem.residual/jacobian` and selections equal `zero_flow_form` at FEED-Z, mixer, heater, FB-04
+  zero; N5 on the five vectors agrees with `forms.port_dormant` and `material.model._dormant`; N6 both mutations
+  `UNVERIFIED` `RANK_DEFICIENT`.
+- **CF-8.** Canonical-JSON SHA-256 of every certificate `certify` produced in `tests/f5 tests/f6`, base vs after (a
+  pytest plugin wrapping `certify`): 34 test ids at base, 33 equal (39 certificates), among them FEED-1 (af8791f5…,
+  route 94e96bf2…), FEED 350 K (d42bd504…), VLV-2 (4712dd6b…, route e69da0ad…), FB-04 S-2 (00c91572…), MIX-1
+  (9f563c22…), MIX-Z (7d66304d…), HTR-Q (f7ac988c…), HTR-L6000/L3000/L0 (eb24bc65…, 339921f7…, c449035c…). The one
+  move is `test_f6s_a1_feed_z_negative_control_takes_no_dormant_path` (689ca161… → 62863ec3…): the run claims
+  `feed_dormant` present, the 1e-300 state selects absent, so R7 adds `selection_mismatch(run=present, state=absent)`
+  (outside §2's identity premise; the test's `!= VERIFIED` holds). `compiler_sha256` 23da8a52d163c311… at base and
+  after (the ruling's 465ac10b… predates W5b-2b's C5 move). `git diff 772b0de5 -- src/openflowsheet/{units_v2,phase,
+  material,std,models}/`: 0 lines. f5+f6: base 528 passed, 13 xfailed; after 552 passed, 12 xfailed (lifted:
+  `test_f6s_a1_feed_z_certifies`, `test_f6s_a4_c5_dormant_t_mode_certifies`; added: F2's).
