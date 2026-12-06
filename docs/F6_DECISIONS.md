@@ -1695,3 +1695,14 @@ dbd484af (task 3), 5fe9b0d3 (task 4). Point requests and forms for C3 live in `u
   duty mode and `htr_out#xform` (`not_applicable`) in T mode. Mutation (X-form row left at dormancy, `htr_energy`
   swapped): `zero_flow_form_missing(heater, htr_out#xform)` at both T sets. The generator's block now holds
   `#xform` rows, and names the rows with a numerical +0.0 coefficient when no block row reads the dead column.
+- **C5.** `compiler_sha256` 465ac10b… → 23da8a52d163c311… (compile.py and material/model.py, both in
+  `COMPILER_MODULES`; no test pins it). Served digest: the message catalogue's sha256 ec03a625… → 8fa312da… (the new
+  `specification_degenerate`), re-pinned in the two `application_results/message_entry` fixtures (5cae857f, as
+  F6-WO2-4); the surface-digest suite passes unchanged; `registry_sha256` 432d3220 unmoved. `git diff 8caaf801 --
+  verify/ phase/ models/`: 0 lines. F0 PASS. `tests/test_f8_fr1.py`'s refused derived kind is now `s_mass` (0c2d4e12).
+- **C6.** f5+f6 before the battery: 528 passed, 13 xfailed. Battery 1 (`x08-w5b2b.log`): docpages=1 (refusals page
+  not regenerated), pytest 2 failed (the catalogue fixture; F8 parity, found in run 2). Battery 2: pytest 1 failed
+  (F8 parity). Battery 3 (`~/.cache/line07/x08-w5b2b-3.log`, 0c2d4e12, 55.4 min): `GATE f6-w5b2b registry=0 records=0
+  matrix=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; 4733 passed, 28 skipped, 1 deselected, 13 xfailed (W5b2's
+  10 + F6-W5b2b-F1, F3, and F6-W5b2-F1 on the T-mode dormant case); slice_e2e PASS 8/8; F0 PASS (M1 to M9); MSG check
+  PASS (483).
