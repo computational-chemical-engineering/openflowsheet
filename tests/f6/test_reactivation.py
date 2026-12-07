@@ -6,11 +6,17 @@ root (n = 0) is solved first; the warm start is the root's state with the new sp
 value written into its target (`S1@mixed~n[H2O]` = 1), the labelled set the forms present at the
 root (`labelled_at`). Runs that carry a label row use the test policy `F6-W4b1-probe` (finding
 F6-W4b1-F2). C4: the turbine without a reactivation entry refuses the opening typed.
+
+Two legs (LINE07-X08 ruling 2): `fb04`, FB-04's s05 store (datum 0, no formation data), and
+`formation`, the same revision with H2O resolved to s05's record plus l01's Δf h°(ig)
+(`compose_support.water_with_formation`), the store Q1.A9 (b)'s 1.3e7 J/kg floor and its
+out-of-domain mutation refusal presuppose. The floor and the refusal run on `formation` only.
 """
 
 from __future__ import annotations
 
 import copy
+import functools
 import json
 import sys
 from pathlib import Path
@@ -21,7 +27,10 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f4"))
 
-from compose_support import stack  # type: ignore[import-not-found]  # noqa: E402
+from compose_support import (  # type: ignore[import-not-found]  # noqa: E402
+    stack,
+    water_with_formation,
+)
 from probe_forms import POLICY  # noqa: E402
 
 from openflowsheet.application.v2_compiled_run import (  # noqa: E402
@@ -49,6 +58,8 @@ FB04: Final[dict[str, Any]] = json.loads(
 N, H1, H2 = "S1@mixed~n[H2O]", "S1~h", "S2~h"
 #: |Δf h°(H2O, g)|/M ≈ 1.342e7 J/kg (`benchmarks/s10/records.yaml`): Q1.A9 (b)'s floor.
 FLOOR: Final = 1.3e7
+#: The legs (module docstring): FB-04's datum-0 store; the store with water's formation record.
+LEGS: Final = ("fb04", "formation")
 
 
 def _revision(n: float) -> dict[str, Any]:
@@ -65,11 +76,26 @@ def _revision(n: float) -> dict[str, Any]:
     return document
 
 
-def _problem(n: float) -> V2Problem:
-    """The route's problem for the revision at `n` (`run_v2_compiled`'s first steps)."""
-    parsed = parse(_revision(n))
+def _material_at(n: float, leg: str) -> tuple[Any, Any]:
+    """The parsed revision at `n` and its material on the `leg`'s store (`LEGS`): on `formation`
+    the revision's H2O is the formation record's SHA."""
+    document = _revision(n)
     store = stack()
-    material = _material(parsed, store, energy_scales(POLICY.as_document()))
+    if leg == "formation":
+        ((component, row),) = zip(
+            document["component_set"]["components"],
+            water_with_formation(store).document["components"],
+            strict=True,
+        )
+        assert component["id"] == row["id"] == "H2O"
+        component["record"] = row["record"]
+    parsed = parse(document)
+    return parsed, _material(parsed, store, energy_scales(POLICY.as_document()))
+
+
+def _problem(n: float, leg: str = "fb04") -> V2Problem:
+    """The route's problem for the revision at `n` (`run_v2_compiled`'s first steps) on `leg`."""
+    parsed, material = _material_at(n, leg)
     topology = _topology(parsed, material)
     solver = material.fresh()
     compiled = _compile(parsed, topology, solver, data_lock_sha256(material.lock.document))
@@ -86,24 +112,30 @@ def _at(problem: V2Problem, x: Any, vid: str) -> float:
     return float(x[problem.variable_ids.index(vid)])
 
 
-@pytest.fixture(scope="module")
-def root() -> tuple[V2Problem, np.ndarray]:
-    problem = _problem(0.0)
-    start = _start(problem)
-    start = problem.reactivate(start, reactivation.labelled_at(problem, start))
-    result, _ = _solve(problem, start)
-    assert result.outcome == "CONVERGED", result.render()
-    return problem, np.array(result.x, dtype=np.float64)
-
-
-@pytest.fixture(scope="module")
-def cold() -> tuple[V2Problem, ContractResult]:
-    problem = _problem(1.0)
+@functools.cache
+def _cold_solve(n: float, leg: str) -> tuple[V2Problem, ContractResult]:
+    """The cold solve at `n` on `leg`, once per session (callers copy `x` before writing)."""
+    problem = _problem(n, leg)
     start = _start(problem)
     start = problem.reactivate(start, reactivation.labelled_at(problem, start))
     result, _ = _solve(problem, start)
     assert result.outcome == "CONVERGED", result.render()
     return problem, result
+
+
+def _root(leg: str) -> tuple[V2Problem, np.ndarray]:
+    problem, result = _cold_solve(0.0, leg)
+    return problem, np.array(result.x, dtype=np.float64)
+
+
+@pytest.fixture(scope="module")
+def root() -> tuple[V2Problem, np.ndarray]:
+    return _root("fb04")
+
+
+@pytest.fixture(scope="module")
+def cold() -> tuple[V2Problem, ContractResult]:
+    return _cold_solve(1.0, "fb04")
 
 
 def _warm(problem: V2Problem, x_root: np.ndarray) -> np.ndarray:
@@ -112,9 +144,9 @@ def _warm(problem: V2Problem, x_root: np.ndarray) -> np.ndarray:
     return x0
 
 
-def _turbine_seed(x: np.ndarray) -> float:
+def _turbine_seed(x: np.ndarray, leg: str) -> float:
     """`Turbine.reseed`'s outlet value at `x` on a fresh problem, its points opened there."""
-    fresh = _problem(1.0)
+    fresh = _problem(1.0, leg)
     (unit,) = (u for u in fresh.units if u.binding.instance == "turbine")
     layout = fresh.layouts["S2"]
     found = reactivation._seed(reactivation._Opening(fresh, x, opens=True), unit, "outlet", layout)
@@ -123,9 +155,10 @@ def _turbine_seed(x: np.ndarray) -> float:
 
 
 def _warm_opening(
-    root: tuple[V2Problem, np.ndarray],
+    leg: str,
 ) -> tuple[V2Problem, np.ndarray, list[reactivation.Seeded]]:
-    problem = _problem(1.0)
+    root = _root(leg)
+    problem = _problem(1.0, leg)
     labelled = reactivation.labelled_at(problem, root[1])
     assert labelled == {H1, H2}
     seeded: list[reactivation.Seeded] = []
@@ -135,22 +168,22 @@ def _warm_opening(
     return problem, x0, seeded
 
 
-def test_c2_warm_opening_seeds_s1_causally_and_s2_at_its_restart_counter_0(
-    root: tuple[V2Problem, np.ndarray],
-) -> None:
+@pytest.mark.parametrize("leg", LEGS)
+def test_c2_warm_opening_seeds_s1_causally_and_s2_at_its_restart_counter_0(leg: str) -> None:
     """G1, G3 (F6-W4b3b ruling; X08-R1, LINE07-X08 ruling 1): the warm opening seeds S1
     (`feed_spec`) causally; S2 is dormant there and keeps its label (the outlet trigger), its
     rider `isen_s` released by itself (`isen` reads S1's amounts); attempt 1's opening releases
     S2, bitwise `Turbine.reseed` at that `x`; no label read."""
+    root = _root(leg)
     x_root = root[1]
     assert _at(root[0], x_root, H1) == 0.0 and _at(root[0], x_root, H2) == 0.0  # the labels
-    problem, x0, seeded = _warm_opening(root)
+    problem, x0, seeded = _warm_opening(leg)
     assert [(s.connection, s.kind) for s in seeded] == [("S1", "feed_spec")]
     assert problem.labelled == {H2}
     assert _at(problem, x0, H2) == _at(root[0], x_root, H2)  # not seeded at x0: its label
-    causal = _at(problem, _start(_problem(1.0)), H1)  # the start's causal evaluation at n = 1
+    causal = _at(problem, _start(_problem(1.0, leg)), H1)  # the causal evaluation at n = 1
     assert _at(problem, x0, H1) == causal  # bitwise
-    print(f"C2 h_S1 {causal!r}; h_S2 at x0 {_at(problem, x0, H2)!r}")
+    print(f"C2 {leg}: h_S1 {causal!r}; h_S2 at x0 {_at(problem, x0, H2)!r}")
     hooked: list[tuple[np.ndarray, np.ndarray]] = []
     reopen = problem.reopen
 
@@ -162,21 +195,37 @@ def test_c2_warm_opening_seeds_s1_causally_and_s2_at_its_restart_counter_0(
 
     problem.reopen = spy  # type: ignore[method-assign]
     result, count = _solve(problem, x0)
-    print(f"C2 warm: {result.outcome} {result.message}; attempts {len(result.attempts)}")
+    print(f"C2 {leg} warm: {result.outcome} {result.message}; attempts {len(result.attempts)}")
     assert result.outcome == "CONVERGED" and count == 0
     ((x, found),) = hooked  # S2 released once, at attempt 1's opening
-    assert _at(problem, found, H2) == _turbine_seed(x)  # bitwise
-    print(f"C2 h_S2 at its restart {_at(problem, found, H2)!r}")
+    assert _at(problem, found, H2) == _turbine_seed(x, leg)  # bitwise
+    print(f"C2 {leg}: h_S2 at its restart {_at(problem, found, H2)!r}")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="F6-W4b3c-F1: the causal h of liquid water at 300 K is -2.435e6 J/kg on both stores "
-    "(FB-04's and probe_units.material()): ELEMENTAL-ref-v1 here does not carry the formation "
-    "enthalpy Q1.A9's 1.3e7 J/kg floor cites (specifier)",
-)
-def test_c2_feed_seed_clears_the_floor(root: tuple[V2Problem, np.ndarray]) -> None:
-    problem, x0, _ = _warm_opening(root)
+def test_c2_the_formation_store_composes_on_its_formation_anchor() -> None:
+    """LINE07-X08 ruling 2's premise: on `formation`, H2O is anchored `ig` by its formation entry
+    under ELEMENTAL-ref-v1, Δ = Δf h° - h_ig(T°), no `anchor_defaulted` (or other anchor_*)
+    notice; on `fb04` the shift is the datum (0 J/mol, no formation data)."""
+    found = {}
+    for leg in LEGS:
+        _, provider = _material_at(1.0, leg)[1].fresh()
+        described = provider.describe_method()
+        assert described.convention == "ELEMENTAL-ref-v1"
+        assert not [n.code for n in described.notices if n.code.startswith("anchor_")]
+        found[leg] = described
+    (formation,) = found["formation"].anchors.items()
+    assert formation[0] == "H2O" and formation[1][0] == "ig"
+    print(f"formation: anchors {found['formation'].anchors}, shifts {found['formation'].shifts}")
+    print(f"fb04: anchors {found['fb04'].anchors}, shifts {found['fb04'].shifts}")
+    assert found["fb04"].shifts["H2O"] == -found["fb04"].anchors["H2O"][1].h  # datum 0
+    assert found["formation"].shifts["H2O"] < -2.4e5
+
+
+def test_c2_feed_seed_clears_the_floor() -> None:
+    """Q1.A9 (b)'s floor (LINE07-X08 ruling 2) on the formation store: |ĥ_S1| > 1.3e7 J/kg at
+    the warm opening (the causal seed, bitwise in the test above)."""
+    problem, x0, _ = _warm_opening("formation")
+    print(f"floor: h_S1 at the warm opening {_at(problem, x0, H1)!r} J/kg")
     assert abs(_at(problem, x0, H1) - 0.0) > FLOOR
 
 
@@ -212,21 +261,19 @@ def _sited(monkeypatch: pytest.MonkeyPatch) -> tuple[dict[str, int], list[str]]:
     return sites, named
 
 
-def test_c3_warm_root_same_as_cold(
-    root: tuple[V2Problem, np.ndarray],
-    cold: tuple[V2Problem, ContractResult],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+@pytest.mark.parametrize("leg", LEGS)
+def test_c3_warm_root_same_as_cold(leg: str, monkeypatch: pytest.MonkeyPatch) -> None:
     """Q1.A9 (b) (X08-R1 C3): the warm 0 -> 1 start converges to the cold root, no label read
     at any call site (screen, opening, reopen, residual, closure)."""
+    cold = _cold_solve(1.0, leg)
     sites, _ = _sited(monkeypatch)
-    problem, x0, _ = _warm_opening(root)
+    problem, x0, _ = _warm_opening(leg)
     result, count = _solve(problem, x0)
     cold_x = np.array(cold[1].x, dtype=np.float64)
     warm_x = np.array(result.x, dtype=np.float64)
     worst = float(np.max(np.abs(warm_x - cold_x) / np.maximum(1.0, np.abs(cold_x))))
     print(
-        f"C3 warm 0 -> 1: {result.outcome}, attempts {len(result.attempts)}, count {count} "
+        f"C3 {leg} warm 0 -> 1: {result.outcome}, attempts {len(result.attempts)}, count {count} "
         f"{sites}, max rel dx {worst:.3g}"
     )
     assert result.outcome == "CONVERGED", result.render()
@@ -290,33 +337,38 @@ def test_r2_a_flipped_form_evaluates_no_point(
     ]
 
 
-def test_c2_mutation_keeping_the_label_counts(
-    root: tuple[V2Problem, np.ndarray],
-) -> None:
-    problem = _problem(1.0)
-    labelled = reactivation.labelled_at(problem, root[1])
-    problem.mark_labelled(labelled)  # the label kept: no re-seed, at the start or in the contract
+def _mutated(leg: str) -> tuple[V2Problem, np.ndarray]:
+    """The label kept (the mutation): no re-seed, at the start or in the contract."""
+    root = _root(leg)
+    problem = _problem(1.0, leg)
+    problem.mark_labelled(reactivation.labelled_at(problem, root[1]))
     problem.reopen = lambda x, present: x  # type: ignore[method-assign]
     x0 = _warm(problem, root[1])
     assert _at(problem, x0, H1) == 0.0
+    return problem, x0
+
+
+@pytest.mark.parametrize("leg", LEGS)
+def test_c2_mutation_keeping_the_label_counts(leg: str) -> None:
+    """Q1.A9's mutation control, the counter (LINE07-X08 ruling 2): count >= 1 on both legs."""
+    problem, x0 = _mutated(leg)
     result, count = _solve(problem, x0)
-    print(f"C2 mutation: outcome {result.outcome}, message {result.message}, count {count}")
-    assert count >= 1  # X08-R1: the solve recovers (CONVERGED); the counter is the signal
+    print(f"C2 {leg} mutation: {result.outcome}, message {result.message!r}, count {count}")
+    assert count >= 1  # X08-R1: on `fb04` the solve recovers (CONVERGED); the counter signals
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="F6-W4b3c (ruling open item 4): the label-kept mutation is no domain refusal; since "
-    "X08-R1 (outlet trigger, a regular warm opening) it converges, counted (specifier)",
-)
-def test_c2_mutation_keeping_the_label_is_refused_out_of_domain(
-    root: tuple[V2Problem, np.ndarray],
-) -> None:
-    problem = _problem(1.0)
-    problem.mark_labelled(reactivation.labelled_at(problem, root[1]))
-    problem.reopen = lambda x, present: x  # type: ignore[method-assign]
-    result, _ = _solve(problem, _warm(problem, root[1]))
-    assert "out_of_domain" in result.message
+def test_c2_mutation_keeping_the_label_is_refused_out_of_domain() -> None:
+    """Q1.A9 (b)'s mutation control on the formation store (LINE07-X08 ruling 2): keeping the
+    label, the warm opening evaluates S1 at ĥ = +0.0 J/kg, 1.34e7 J/kg above the ideal gas at
+    298.15 K: counted, and the opening is refused out of the method's domain (`contract.solve`
+    returns EVALUATION_ERROR for a `DomainError` at the opening only): the turbine's inlet point
+    reads S1's h and finds no T in iapws95's box."""
+    problem, x0 = _mutated("formation")
+    result, count = _solve(problem, x0)
+    print(f"C2 formation mutation: {result.outcome}, message {result.message!r}, count {count}")
+    assert count >= 1
+    assert result.outcome == "EVALUATION_ERROR" and result.attempts == ()
+    assert result.message.startswith("opening: turbine#in: no root in [273.16, 1273.15] K: r = ")
 
 
 @pytest.mark.xfail(
