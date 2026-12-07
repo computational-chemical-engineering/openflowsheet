@@ -2453,3 +2453,8 @@ policy and re-pins, xfail removal, matrix regeneration.
 - **Digests**: `compiler_sha256` ff426b42 and `registry_sha256` c6a17144 unchanged (nothing to register);
   read-only diff (`verify material methods models std`) vs c707c87b empty; T08 W2 surface suites + M07a 194 passed.
 - **Not applied** (the orchestrator's): texts 7-9 (ADR 0065 D7) and S-3 (sheet §5.2).
+- **Battery (C5)** at 74774165 (`~/.cache/line07/x08-r9.sh`, log `~/.cache/line07/x08-r9.log`): `GATE x08-r9
+  registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; pytest 4897 passed, 28
+  skipped, 12 xfailed, 0 failed (X08-R1: 4854 passed, 4 failed, 15 xfailed; +43 = the 4 fixed, the 3 un-xfailed, 36
+  new); `SUMMARY slice_e2e PASS 8/8` (`/tmp/slice-e2e-*` still 1 after it); F0 PASS; matrix 19/50 VERIFIED, as at
+  X08-R1 (E-F6-4's open case half, strict xfail); MSG check PASS; read-only diff 0; `compiler_sha256` ff426b42.
