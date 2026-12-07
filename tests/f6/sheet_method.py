@@ -395,6 +395,16 @@ class Sheet:
         return V2Problem(self.compile(pair), pair[0], topology, RUN_POLICY)
 
 
+#: LINE07-X08 ruling 11's measured starts of a copy or label target's ĥ (J/kg): the bitwise
+#: copy (sheet §5.2) and label (Q1.R4) hold from each, by the settle pass.
+STARTS: Final = ("0.0", "-1e5", "1e6", "2.9e6", "1.5 h_I")
+
+
+def start_h(at: str, h_in: float) -> float:
+    """`STARTS`' ĥ `at` for an inlet at ĥ `h_in`."""
+    return 1.5 * h_in if at == "1.5 h_I" else float(at)
+
+
 def start(problem: V2Problem, values: Mapping[str, float]) -> npt.NDArray[np.float64]:
     """`values` by variable id (0 elsewhere), re-seeded as the route re-seeds its start."""
     x0 = np.array([values.get(v, 0.0) for v in problem.variable_ids], dtype=np.float64)

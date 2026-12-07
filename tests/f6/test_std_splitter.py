@@ -35,6 +35,7 @@ import pytest
 from probe_units import M_H2O, SUBSTREAM, material
 from sheet_method import (
     COMPONENTS,
+    STARTS,
     Sheet,
     certified,
     closed_state,
@@ -43,6 +44,7 @@ from sheet_method import (
     pins,
     solve_from,
     start,
+    start_h,
 )
 from test_reactivation_probes import by_site
 
@@ -172,6 +174,20 @@ def test_f6s_a3_bitwise_from_a_start_away_from_zero() -> None:
         assert _bits(problem.at(ids(problem.topology.layouts[c])["h"], result.x)) == _bits(h_in)
 
 
+@pytest.mark.parametrize("at", STARTS)
+def test_f6s_a3_bitwise_from_every_start(at: str) -> None:
+    """(B) SPL-0 and SPL-Z from each measured branch ĥ (LINE07-X08 ruling 11): every outlet's
+    ĥ bitwise the inlet's."""
+    h_in = float(closed_state(N, T_I, P_I).h)
+    for case in ("SPL-0", "SPL-Z"):
+        n, r = CASES[case]
+        _, problem, result = run_splitter(n, h_in, r, h0=start_h(at, h_in))
+        assert result.outcome == "CONVERGED", (case, result.message)
+        for c in ("O1", "O2"):
+            h = problem.at(ids(problem.topology.layouts[c])["h"], result.x)
+            assert _bits(h) == _bits(h_in), (case, c, h, h_in)
+
+
 def test_the_production_splitter_refuses_c3_typed() -> None:
     """DECISION S2-4's C = 1 guard: the production class at C = 3 raises, naming the unit."""
     with pytest.raises(ValueError, match=r"splitter: std.splitter carries 1 amount\(s\)"):
@@ -214,8 +230,8 @@ def _problem(r: float, h_in: float) -> Any:
 
 def _cold(problem: Any, h_in: float, h0: float = 0.0) -> dict[str, float]:
     """The probe's cold start (`test_reactivation_probes._cold`) with the branches at ĥ `h0`
-    (0.0 by default; DECISION F6-W5b1b-3: from the probe's 1e6 the root's copies end 1 ulp off,
-    finding F6-W5b1b-F1)."""
+    (0.0 by default; DECISION F6-W5b1b-3: from the probe's 1e6 the root's copies ended 1 ulp off
+    before the settle pass, finding F6-W5b1b-F1)."""
     i, one, two = (probe_forms.ids(problem.layouts[c]) for c in ("I", "O1", "O2"))
     return {
         i["n"]: 1.0, i["h"]: h_in, i["P"]: P_SPEC,
@@ -285,3 +301,16 @@ def test_q1_a9_a_the_root_from_the_probes_cold_start() -> None:
     assert found.outcome == "CONVERGED", found.message
     x_root = np.array(found.x, dtype=np.float64)
     assert _bits(_value(root, x_root, "O1", "h")) == _bits(h_in)
+
+
+@pytest.mark.parametrize("at", STARTS)
+def test_q1_a9_a_the_root_from_every_start(at: str) -> None:
+    """Q1.A9 (a)'s root (r = 0) from each measured branch ĥ (LINE07-X08 ruling 11): both
+    branches' ĥ bitwise ĥ_I."""
+    h_in = _h_water()
+    root = _problem(0.0, h_in)
+    found = probe_forms.run(root, _cold(root, h_in, start_h(at, h_in)))
+    assert found.outcome == "CONVERGED", found.message
+    x_root = np.array(found.x, dtype=np.float64)
+    for c in ("O1", "O2"):
+        assert _bits(_value(root, x_root, c, "h")) == _bits(h_in), c

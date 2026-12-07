@@ -27,6 +27,7 @@ import pytest
 from sheet_method import (
     COMPONENTS,
     ROOT,
+    STARTS,
     Sheet,
     certified,
     closed_state,
@@ -35,6 +36,7 @@ from sheet_method import (
     pins,
     solve_from,
     start,
+    start_h,
 )
 
 from openflowsheet.std.sink import Sink
@@ -73,12 +75,12 @@ def valve_sheet(n: tuple[float, ...], h_in: float, p_in: float, p_out: float) ->
     return sheet
 
 
-def run_valve(n: tuple[float, ...], h_in: float, p_in: float, p_out: float) -> Any:
+def run_valve(n: tuple[float, ...], h_in: float, p_in: float, p_out: float, h0: float = 0.0) -> Any:
     sheet = valve_sheet(n, h_in, p_in, p_out)
     problem = sheet.problem()
     i, o = (ids(problem.topology.layouts[c]) for c in ("I", "O"))
     values = {**dict(zip(i["n"], n, strict=True)), i["h"]: h_in, i["P"]: p_in}
-    values.update({**dict(zip(o["n"], n, strict=True)), o["h"]: 0.0, o["P"]: 1e5})
+    values.update({**dict(zip(o["n"], n, strict=True)), o["h"]: h0, o["P"]: 1e5})
     result = solve_from(problem, start(problem, values))
     return sheet, problem, result
 
@@ -129,6 +131,18 @@ def test_f6s_a5_valve(case: str) -> None:
             "VLV-3": ("VAPOR",),
         }[case]
     )
+
+
+@pytest.mark.parametrize("at", STARTS)
+@pytest.mark.parametrize("case", sorted(CASES))
+def test_f6s_a5_bitwise_from_every_start(case: str, at: str) -> None:
+    """(B) ĥ_O bitwise ĥ_I from each measured outlet ĥ (LINE07-X08 ruling 11)."""
+    n, t_in, p_in, p_out = CASES[case]
+    h_in = float(closed_state(n, t_in, p_in).h)
+    _, problem, result = run_valve(n, h_in, p_in, p_out, h0=start_h(at, h_in))
+    assert result.outcome == "CONVERGED", result.message
+    h_out = problem.at(ids(problem.topology.layouts["O"])["h"], result.x)
+    assert _bits(h_out) == _bits(h_in), (h_out, h_in)
 
 
 def test_the_production_valve_refuses_c3_typed() -> None:

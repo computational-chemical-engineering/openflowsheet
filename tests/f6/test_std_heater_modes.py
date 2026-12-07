@@ -27,7 +27,20 @@ from typing import Any, Final
 
 import numpy as np
 import pytest
-from sheet_method import M, Sheet, certified, closed_state, ids, pin, pins, solve_from, start, tau_e
+from sheet_method import (
+    STARTS,
+    M,
+    Sheet,
+    certified,
+    closed_state,
+    ids,
+    pin,
+    pins,
+    solve_from,
+    start,
+    start_h,
+    tau_e,
+)
 from test_std_heater import BETA_HTR, DUTY, H_HTR, N1, P_R, Q_HTR, T_I, ZERO, SheetHeater, _bits
 
 from openflowsheet.material.model import StatePointRefusedError
@@ -251,6 +264,14 @@ def test_f6s_a4_c5_dormant_from_a_far_start_is_bitwise() -> None:
     _, problem, result = _dormant(1.0e6)
     h = problem.at(ids(problem.topology.layouts["O"])["h"], result.x)
     assert _bits(h) == _bits(_h_in(ZERO))
+
+
+@pytest.mark.parametrize("at", STARTS)
+def test_f6s_a4_c5_dormant_from_every_start_is_bitwise(at: str) -> None:
+    """C5's dormant label from each measured ĥ_O (LINE07-X08 ruling 11): ĥ_O bitwise ĥ_I."""
+    _, problem, result = _dormant(start_h(at, _h_in(ZERO)))
+    h = problem.at(ids(problem.topology.layouts["O"])["h"], result.x)
+    assert _bits(h) == _bits(_h_in(ZERO)), (h, _h_in(ZERO))
 
 
 def test_f6s_a4_c5_dormant_t_mode_certifies() -> None:
