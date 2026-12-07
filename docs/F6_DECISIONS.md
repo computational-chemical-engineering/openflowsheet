@@ -2030,7 +2030,7 @@ this entry (task 3). Test file `tests/f6/test_reactivation_flash.py`. No `src/` 
 | (c) count 0, no refusal, `SAME` | `test_reactivation_flash.py::test_q1_a9_c_restart_count_0_no_refusal_same_root` | passing |
 | (c) restart ĥ_V bitwise the opening flash's | `test_reactivation_flash.py::test_q1_a9_c_restart_vapour_h_is_the_opening_flash_bitwise` | passing after LINE07-W5b5-Q2 (was strict xfail, ESCALATION F6-W5b5-Q2) |
 | (c) mutation: bitwise check bites | `test_reactivation_flash.py::test_q1_a9_c_mutation_keeping_the_label_fails_the_bitwise_seed` | passing |
-| (c) mutation: count ≥ 1 or refused | `test_reactivation_flash.py::test_q1_a9_c_mutation_keeping_the_label_counts_or_is_refused` | strict xfail, F6-W5b5-F1 |
+| (c) mutation: count ≥ 1 or refused | `test_reactivation_flash.py::test_q1_a9_c_mutation_keeping_the_label_counts_or_is_refused` | deleted in X08-R2 (LINE07-X08 ruling 3: Q1.A9's mutation control is registered for (b) only; (c)'s control is the bitwise row above) |
 
 **E-F6-7: not met.** Blocked by ESCALATION F6-W4b3c-Q1 ((b) `SAME`, (b) mutation's domain refusal), F6-W4b3c-F1 ((b)
 floor), ESCALATION F6-W5b5-Q2 ((c) bitwise) and F6-W5b5-F1 ((c) control's form); F6-W5b1b-F1 is (a)'s extra

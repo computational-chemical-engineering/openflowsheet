@@ -232,16 +232,3 @@ def test_q1_a9_c_mutation_keeping_the_label_fails_the_bitwise_seed(
     flash, _ = _opening_flash_vapour_h(openings[0])
     print(f"(c) mutation opening: ĥ_V {held!r}; opening flash {flash!r}")
     assert _bits(held) == _bits(h_1) and _bits(held) != _bits(flash)
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="F6-W5b5-F1: no state point reads V~h (the vapour goes to a sink), so the label kept "
-    "at the restart is counted 0 and the run converges; Q1.A9's control (count >= 1, refused) "
-    "needs a reader of the vapour h downstream (design lane)",
-)
-def test_q1_a9_c_mutation_keeping_the_label_counts_or_is_refused(
-    root: tuple[Any, np.ndarray], counted: list[str]
-) -> None:
-    _, result, _ = _label_kept(root)
-    assert LABEL_INPUTS.count >= 1 or result.outcome != "CONVERGED"
