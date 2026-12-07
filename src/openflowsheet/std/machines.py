@@ -18,12 +18,13 @@ method's, no declared phase, ADR 0064 D4): `in` = PH(n_I, ĥ_I, P_I) with output
 - `tie_isen_s`: x[isen_s] - Ṡ(in) (ruling R3; `+0.0` at dormancy, regular); not for the
   `incompressible` pump, which has no `isen` and no `isen_s`.
 
-Form `machine_dormant`: trigger `{port: inlet}`, swap `[mch_energy]`, label of U. At dormancy
-`in` and `isen` are dormant (C4) and `mch_work` gives W = 0. `initialize` seeds x[isen_s] = Ṡ at
-the inlet state (ruling F6-S1 §6 item 5), evaluated on the problem's `MaterialModel` at the point
-`in`. The bounds and admissibility checks are the verifier's (SL-17; check (7)): pump and
-compressor P_spec >= P_I and W >= 0, turbine P_spec <= P_I and W <= 0; a pump inlet with VAPOR
-active, a compressor or turbine inlet with LIQUID active.
+Form `machine_dormant`: trigger `{port: outlet}` (LINE07-X08 ruling 1), swap `[mch_energy]`,
+label of U. At a dormant root `in` and `isen` are dormant (C4) and `mch_work` gives W = 0.
+`initialize` seeds x[isen_s] = Ṡ at the inlet state (ruling F6-S1 §6 item 5), evaluated on the
+problem's `MaterialModel` at the point `in`. The bounds and admissibility checks are the
+verifier's (SL-17; check (7)): pump and compressor P_spec >= P_I and W >= 0, turbine
+P_spec <= P_I and W <= 0; a pump inlet with VAPOR active, a compressor or turbine inlet with
+LIQUID active.
 """
 
 from __future__ import annotations
@@ -176,7 +177,7 @@ def _manifest(
         zero_flow_forms=[
             {
                 "id": "machine_dormant",
-                "trigger": {"port": "inlet"},
+                "trigger": {"port": "outlet"},
                 "swap": ["mch_energy"],
                 "labels": [{"row": "h_label", "field": "h", "label": "first_inlet"}],
             }
@@ -368,7 +369,7 @@ class Machine:
             forms=(
                 ZeroFlowFormInstance(
                     "machine_dormant",
-                    ("port", "inlet"),
+                    ("port", "outlet"),
                     ("mch_energy",),
                     (("h_label", "h", "first_inlet"),),
                 ),

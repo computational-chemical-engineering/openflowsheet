@@ -12,8 +12,8 @@ parameter. Rows:
 - `mix_energy`: Σ_k ṁ_k ĥ_k - ṁ_O ĥ_O, summed in connection order (C2, `MIX-energy`). A dormant
   inlet contributes exactly ±0.0; its Jacobian entries M_c ĥ_k carry its label as a coefficient.
 
-Form `mixer_dormant`: trigger `{port: inlet}` (every inlet connection dormant), swap
-`[mix_energy]`, label of U (ĥ_O = ĥ_1). Reactivation `unit_code` (`reseed`): one flowing inlet,
+Form `mixer_dormant`: trigger `{port: outlet}` (the labelled ĥ_O's own port, LINE07-X08 ruling 1),
+swap `[mix_energy]`, label of U (ĥ_O = ĥ_1). Reactivation `unit_code` (`reseed`): one flowing inlet,
 its ĥ (a bitwise copy); several, Σ_k ṁ_k ĥ_k / Σ_k ṁ_k over the flowing inlets in connection
 order.
 
@@ -66,7 +66,7 @@ MANIFEST: Final = common_manifest(
     zero_flow_forms=[
         {
             "id": "mixer_dormant",
-            "trigger": {"port": "inlet"},
+            "trigger": {"port": "outlet"},
             "swap": ["mix_energy"],
             "labels": [{"row": "h_label", "field": "h", "label": "first_inlet"}],
         }
@@ -145,7 +145,7 @@ class Mixer:
             forms=(
                 ZeroFlowFormInstance(
                     "mixer_dormant",
-                    ("port", "inlet"),
+                    ("port", "outlet"),
                     ("mix_energy",),
                     (("h_label", "h", "first_inlet"),),
                 ),

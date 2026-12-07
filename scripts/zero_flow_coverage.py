@@ -73,30 +73,31 @@ MAX_PORTS = 6
 
 #: Sheet §4.10 (`docs/derivations/F6-std-seed.md`) for the units E-F6-9 runs on, in the sheet's
 #: words with the manifests' row ids: forms (`<trigger port> -> <swap> (label <label>)`), the
-#: reactivation kind per outlet port, and `t_seed`.
+#: reactivation kind per outlet port, and `t_seed`. The mixer, heater and machine forms trigger on
+#: the outlet (sheet edit S-1, LINE07-X08 ruling 1); the flash's ĥ_D form stays on the inlet.
 SHEET_4_10: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] = {
     "std.feed": (("outlet -> feed_h (label zero)",), {"outlet": "feed_spec"}, "T_spec"),
     "std.sink": ((), {}, "-"),
     "std.turbine": (
-        ("inlet -> mch_energy (label first_inlet)",),
+        ("outlet -> mch_energy (label first_inlet)",),
         {"outlet": "unit_code"},
         "inlet T",
     ),
     "std.valve": ((), {"outlet": "copy_inlet"}, "-"),
     "std.splitter": ((), {"outlet": "copy_inlet"}, "-"),
-    "std.mixer": (("inlet -> mix_energy (label first_inlet)",), {"outlet": "unit_code"}, "-"),
+    "std.mixer": (("outlet -> mix_energy (label first_inlet)",), {"outlet": "unit_code"}, "-"),
     "std.heater": (
-        ("inlet -> htr_energy (label first_inlet)",),
+        ("outlet -> htr_energy (label first_inlet)",),
         {"outlet": "unit_code"},
         "T_spec",
     ),
     "std.pump": (
-        ("inlet -> mch_energy (label first_inlet)",),
+        ("outlet -> mch_energy (label first_inlet)",),
         {"outlet": "unit_code"},
         "inlet T",
     ),
     "std.compressor": (
-        ("inlet -> mch_energy (label first_inlet)",),
+        ("outlet -> mch_energy (label first_inlet)",),
         {"outlet": "unit_code"},
         "inlet T",
     ),

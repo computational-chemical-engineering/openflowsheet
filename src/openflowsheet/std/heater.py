@@ -11,9 +11,10 @@ No point. Rows:
 - `htr_energy`: Q + ṁ_I ĥ_I - ṁ_O ĥ_O (C2, `HTR-energy`).
 
 The duty is a specification Q - Q_spec = 0 (`{energy: ...}`, ADR 0065 D16; its compile is
-F6-WO7's). Form `heater_dormant`: trigger `{port: inlet}`, swap `[htr_energy]`, label of U
-(ĥ_O = ĥ_I). The swapped `htr_energy` is tested at closure: a dormant inlet with Q_spec != 0
-closes `zero_flow_conflict(htr_energy)` (legacy `duty_into_dormant_stream`). Reactivation
+F6-WO7's). Form `heater_dormant`: trigger `{port: outlet}` (LINE07-X08 ruling 1), swap
+`[htr_energy]`, label of U (ĥ_O = ĥ_I). The swapped `htr_energy` is tested at closure: a
+dormant inlet with Q_spec != 0 closes `zero_flow_conflict(htr_energy)` (legacy
+`duty_into_dormant_stream`). Reactivation
 `unit_code` (`reseed`): ĥ_I + Q/ṁ_I. `t_seed` `{specification}` (sheet §4.10: T_spec, the T
 mode's; not built, DECISION F6-W5b2-5).
 
@@ -83,7 +84,7 @@ MANIFEST: Final = common_manifest(
     zero_flow_forms=[
         {
             "id": "heater_dormant",
-            "trigger": {"port": "inlet"},
+            "trigger": {"port": "outlet"},
             "swap": ["htr_energy"],
             "labels": [{"row": "h_label", "field": "h", "label": "first_inlet"}],
         }
@@ -175,7 +176,7 @@ class Heater:
             forms=(
                 ZeroFlowFormInstance(
                     "heater_dormant",
-                    ("port", "inlet"),
+                    ("port", "outlet"),
                     ("htr_energy",),
                     (("h_label", "h", "first_inlet"),),
                 ),

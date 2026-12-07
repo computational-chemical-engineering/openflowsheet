@@ -293,7 +293,7 @@
             "mch_energy"
           ],
           "trigger": {
-            "port": "inlet"
+            "port": "outlet"
           }
         }
       ],
@@ -1098,7 +1098,7 @@
             "htr_energy"
           ],
           "trigger": {
-            "port": "inlet"
+            "port": "outlet"
           }
         }
       ],
@@ -1281,7 +1281,7 @@
             "mix_energy"
           ],
           "trigger": {
-            "port": "inlet"
+            "port": "outlet"
           }
         }
       ],
@@ -1609,7 +1609,7 @@
             "mch_energy"
           ],
           "trigger": {
-            "port": "inlet"
+            "port": "outlet"
           }
         }
       ],
@@ -2208,7 +2208,7 @@
             "mch_energy"
           ],
           "trigger": {
-            "port": "inlet"
+            "port": "outlet"
           }
         }
       ],
