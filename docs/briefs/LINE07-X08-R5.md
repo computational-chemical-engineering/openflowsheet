@@ -7,7 +7,7 @@ stopped, end. No push. Report 200 to 300 words. Read narrowly (`grep -n`, `sed -
 ## Where
 
 Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/x08`, branch `wp/X08` (base: the X08-R4 result,
-**BASE_SHA**; `git log -1` and state it). Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH
+**9b3fcd88**; `git log -1` and state it). Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH
 PYTHONPATH=src:.:scripts`. No other agent runs. Edits allowed: `schemas/process-revision-v2.schema.json`,
 `src/openflowsheet/revision_v2/` (parse and validation), `src/openflowsheet/application/v2_compiled_run.py` (`_si`,
 `_builder` call path, manifest validation of parameters), `src/openflowsheet/std/machines.py` (the pump's `coverage`
@@ -70,10 +70,10 @@ D16). Both rejected in ruling 6.
   test still fails the wrong model).
 - C3 three refusal tests (string outside `values`, string on `p_spec`, quantity on `work_model`) each give
   `parameter_quantity_invalid`.
-- C4 the 4 WM triples `VERIFIED` or a named miss; matrix count reported (from R4's count, up to +4).
+- C4 the 4 WM triples `VERIFIED` or a named miss; matrix count reported (from 19/50, up to +4).
 - C5 F0 PASS (`python scripts/corpus_identity.py --check`); every digest move registered with its cause; ruff check
   and format clean; the battery once at the end: copy `~/.cache/line07/x08-r4.sh` to `~/.cache/line07/x08-r5.sh`
-  (GATE tag `x08-r5`, diff base BASE_SHA), run it through
+  (GATE tag `x08-r5`, diff base 9b3fcd88), run it through
   `/home/eajfpeters/Code/OpenFlowsheet/.claude/skills/line07/run.sh x08-r5 <cmd>` in the background, wait for its
   notice; report the GATE line, pytest counts (0 failed), slice SUMMARY (8/8), matrix count. Start it with at least
   40k context left.
