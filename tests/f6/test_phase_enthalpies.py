@@ -11,6 +11,8 @@ specific enthalpy, the rows against central differences (C3). Run with `-s` for 
 The channel moved `compiler_sha256` ff426b42 -> f4e05107 (X08-R4): `material/model.py` is in
 `COMPILER_MODULES` (accepted on wp/X08, ruling LINE07-W5b6a-Q2 (a)); `v2_compiled_run.py` and
 `reactivation.py` are not in it; `registry_sha256` c6a17144 unmoved; v1 never reads the channel.
+The pooling of a chain's named outputs moved it 4de60e06 -> 055500e9 (X08-R10, `material/model.py`
+again; `verify/v2_certificate.py` is not in `COMPILER_MODULES`); `registry_sha256` unmoved.
 """
 
 from __future__ import annotations
