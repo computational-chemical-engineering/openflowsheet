@@ -231,6 +231,7 @@ PUMP_MANIFEST: Final = _manifest(
         "parameters": {
             "p_spec": {"value": 10000000.0, "unit": "Pa"},
             "eta": {"value": 0.75, "unit": "1"},
+            "work_model": "isentropic",  # a choice parameter, as given (LINE07-X08 ruling 6)
         },
         "specifications": [],
     },
@@ -465,8 +466,8 @@ class Pump(Machine):
 
 #: D7's factory of the descriptor (`implementation.factory`, key the model id): model id ->
 #: constructor from the instance's SI parameters (LINE07 SL-18-R §5.1; DECISION F8-SL18c-1).
-#: The pump's `work_model` is structural, a string the route's numeric parameters do not carry
-#: (finding F6-W5b3-F1): its builder reads it from the mapping as given.
+#: The pump's `work_model` is a choice parameter: a string in the revision, which the route
+#: passes as given (LINE07-X08 ruling 6; finding F6-W5b3-F1).
 BUILDERS: Final[Mapping[str, Callable[[Mapping[str, Any]], Machine]]] = {
     TURBINE_ID: lambda p: Turbine(p["p_spec"], p["eta"]),
     COMPRESSOR_ID: lambda p: Compressor(p["p_spec"], p["eta"]),

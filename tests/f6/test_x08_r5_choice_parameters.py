@@ -5,7 +5,7 @@ revision (`schemas/process-revision-v2.schema.json`, `parameters` `oneOf` quanti
 not `manipulable`, `quantity_kind` `dimensionless`, string `domain.values`) and only as one of
 `values`. A string outside `values`, a string on `p_spec` and a quantity on `work_model` are each
 `parameter_quantity_invalid` (no new code), before the unit is built. PMP-W from a revision
-document is `test_std_pump_water.py`'s.
+document, both work models, is `test_std_pump_water.py`'s.
 """
 
 from __future__ import annotations
@@ -34,11 +34,11 @@ from openflowsheet.revision_v2 import RevisionV2Error, canonical_bytes, parse  #
 from openflowsheet.std.machines import PUMP_MANIFEST, TURBINE_MANIFEST  # noqa: E402
 
 #: A complete dimensionless quantity: PMP-W's own `eta` (1.0).
-DIMENSIONLESS = pmp_w()["instances"][1]["parameters"]["eta"]
+DIMENSIONLESS = pmp_w("isentropic")["instances"][1]["parameters"]["eta"]
 
 
 def _pump(**parameters: Any) -> dict[str, Any]:
-    document = pmp_w()
+    document = pmp_w("isentropic")
     document["instances"][1]["parameters"].update(copy.deepcopy(parameters))
     return document
 
@@ -65,15 +65,17 @@ def test_manifest_admits_a_member_of_values() -> None:
     for value in ("isentropic", "incompressible"):
         instance = _pump(work_model=value)["instances"][1]
         assert _parameter_refusals(PUMP_MANIFEST, instance) == []
-    # a quantity on a parameter that is not a choice, and no string, is as before
-    assert _parameter_refusals(TURBINE_MANIFEST, pmp_w()["instances"][1]) == []
+    # quantities only, on parameters that are not choices: as before
+    turbine = pmp_w("isentropic")["instances"][1]
+    del turbine["parameters"]["work_model"]
+    assert _parameter_refusals(TURBINE_MANIFEST, turbine) == []
 
 
 @pytest.mark.parametrize(
     ("parameters", "name"),
     [
         ({"work_model": "adiabatic"}, "work_model"),  # a string outside `values`
-        ({"work_model": "isentropic", "p_spec": "high"}, "p_spec"),  # a string on `p_spec`
+        ({"p_spec": "high"}, "p_spec"),  # a string on `p_spec`
         ({"work_model": DIMENSIONLESS}, "work_model"),  # a quantity on `work_model`
     ],
     ids=["outside_values", "string_on_p_spec", "quantity_on_work_model"],

@@ -2,9 +2,9 @@
 
 FB-04's revision (`benchmarks/f5/fb04/revision.json`) with its turbine replaced by a pump: water,
 1 kg/s (n = 1/M_H2O), 300 K, 1e5 -> 1e7 Pa, η = 1, under FB-04's policy F6-compiled-v1. The pump's
-structural `work_model` is a string, which the route's numeric parameters (`_si`) do not carry
-(finding F6-W5b3-F1), so the route's `_builder` is patched for `std.pump` alone to build
-`Pump(p_spec, η, <work_model>)`; everything else is the route's own.
+`work_model` is a choice parameter, a string in the revision document (LINE07-X08 ruling 6; finding
+F6-W5b3-F1); the run is the route's own, unpatched (X08-R5: F6-W5b3's `_builder` patch removed,
+W, T_s and the solved state bitwise as under it).
 
 Expectations (`f6_std_seed_reference.json` `cases.PMP-W`, `s05_reference.py`'s 50-digit IAPWS-95):
 `incompressible` W = 9 934.210 037 875 670 W, `isentropic` W = 9 912.552 011 108 970 W with T_s =
@@ -28,11 +28,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f4"))
 
 from compose_support import stack  # type: ignore[import-not-found]  # noqa: E402
 
-from openflowsheet.application import v2_compiled_run as route  # noqa: E402
 from openflowsheet.application.v2_compiled_run import V2CompiledRun, run_v2_compiled  # noqa: E402
 from openflowsheet.material.model import OutputRequest, PhasePolicy, StateInputs  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
-from openflowsheet.std.machines import Pump  # noqa: E402
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 FB04: Final[dict[str, Any]] = json.loads(
@@ -50,9 +48,9 @@ WORK: Final = "pump~W[work]"
 RELATIVE: Final = Decimal("1e-9")
 
 
-def pmp_w() -> dict[str, Any]:
+def pmp_w(work_model: str) -> dict[str, Any]:
     """FB-04's revision as PMP-W: the feed at 300 K, 1e5 Pa, 1 kg/s; the turbine a pump to
-    1e7 Pa at η = 1."""
+    1e7 Pa at η = 1 with `work_model` (a string)."""
     document = copy.deepcopy(FB04)
     document["revision_id"] = "pmp-w"
     feed, turbine, _ = document["instances"]
@@ -63,6 +61,7 @@ def pmp_w() -> dict[str, Any]:
     turbine["semantic_role"] = "pump"
     turbine["parameters"]["p_spec"]["value"] = 1.0e7
     turbine["parameters"]["eta"]["value"] = 1.0
+    turbine["parameters"]["work_model"] = work_model
     for connection in document["connections"]:
         for end in ("from", "to"):
             if connection[end]["instance"] == "turbine":
@@ -72,16 +71,8 @@ def pmp_w() -> dict[str, Any]:
     return document
 
 
-def run(monkeypatch: pytest.MonkeyPatch, work_model: str) -> V2CompiledRun:
-    builder = route._builder
-
-    def build(registry: Any, model_id: str, version: str) -> Any:
-        if model_id == "std.pump":
-            return lambda p: Pump(p["p_spec"], p["eta"], work_model)
-        return builder(registry, model_id, version)
-
-    monkeypatch.setattr(route, "_builder", build)
-    return run_v2_compiled(pmp_w(), stack(), F6_COMPILED_V1)
+def run(work_model: str) -> V2CompiledRun:
+    return run_v2_compiled(pmp_w(work_model), stack(), F6_COMPILED_V1)
 
 
 def _isen_t(found: V2CompiledRun) -> float:
@@ -102,9 +93,9 @@ def _isen_t(found: V2CompiledRun) -> float:
 
 
 @pytest.mark.parametrize("work_model", ["incompressible", "isentropic"])
-def test_f6s_a8_pmp_w(monkeypatch: pytest.MonkeyPatch, work_model: str) -> None:
+def test_f6s_a8_pmp_w(work_model: str) -> None:
     """VERIFIED; W within 1e-9 relative of the reference; the isentropic T_s too."""
-    found = run(monkeypatch, work_model)
+    found = run(work_model)
     w = found.problem.at(WORK, found.result.x)
     rel = abs(Decimal(w) - EXPECT[work_model]) / EXPECT[work_model]
     status = found.certificate.verification_status
@@ -121,11 +112,11 @@ def test_f6s_a8_pmp_w(monkeypatch: pytest.MonkeyPatch, work_model: str) -> None:
 
 
 @pytest.mark.parametrize("work_model", ["incompressible", "isentropic"])
-def test_f6s_a8_wrong_work_model_mutation(monkeypatch: pytest.MonkeyPatch, work_model: str) -> None:
+def test_f6s_a8_wrong_work_model_mutation(work_model: str) -> None:
     """The pump read with the other `work_model`: W misses the expectation by 21.66 W, about
     2e6 tolerances, so `test_f6s_a8_pmp_w` would fail on it."""
     other = {"incompressible": "isentropic", "isentropic": "incompressible"}[work_model]
-    found = run(monkeypatch, other)
+    found = run(other)
     w = found.problem.at(WORK, found.result.x)
     miss = abs(Decimal(w) - EXPECT[work_model])
     print(f"\nPMP-W {work_model} read as {other}: W {w!r}, |d| {miss:.2f} W")
