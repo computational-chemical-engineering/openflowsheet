@@ -50,8 +50,9 @@ order, check (2)'s stored evaluation's per-slot amounts at the fresh signature's
 Jacobian row `+1` at the port's amount and `-dn_p,k/d(inputs)` at the point's inputs, replacing
 the declared row in check (1) and in check (8)'s matrix. Each routed enthalpy row
 (`FreshCompile.routed_enthalpy`, std.flash's `fls_h_<port>`, declared `ṁ_port ĥ_port`) gets
-`- sum_{p in port} n_p h_p` of the point's `<phase>.n`, `<phase>.h` outputs added to its declared
-value and `-(h dn + n dh)` to its declared row, unless a form swaps it (DECISION F6-W5b4b-1). A
+`- sum_{p in port} n_p h_p` added to its declared value and `-(h dn + n dh)` to its declared row,
+n_p, h_p and their rows by slot from the stored evaluation's channels (`phase_amounts`,
+`phase_enthalpies`; LINE07-X08 round 2, ruling 1), unless a form swaps it (DECISION F6-W5b4b-1). A
 phase the fresh signature lacks (`routing_phase_not_open(<phase>)`) or a refused `discover`
 fails every routed row of the instance, and check (8) is `INCONCLUSIVE(routing_undetermined)`. A
 dormant point (R10) is neither discovered nor evaluated: every port empty, each routed row
@@ -552,20 +553,10 @@ class _Verifier:
             missing = [
                 p for port, _ in routed.ports for p in assignment.port(port) if p not in slots
             ]
-            # DECISION F6-W5b4b-3: a phase whose `<phase>.n`, `<phase>.h` the point does not
-            # output (a chain's non-head phase, finding F6-W5b4b-F1) leaves `fls_h` undetermined
-            unread = [
-                p
-                for port in enthalpy
-                for p in assignment.port(port)
-                if not {f"{p}.n", f"{p}.h"} <= set(bound.symbols)
-            ]
             if missing:
                 reason = f"routing_phase_not_open({missing[0]})"
             elif routed.point not in evaluations:
                 reason = f"fresh routing refused: state_point.{routed.point} not evaluated"
-            elif unread:
-                reason = f"fresh routing refused: {routed.point} outputs no n, h of {unread[0]}"
         if reason is not None:
             undetermined = {row: (math.nan, ()) for _, _, row, _ in rows}
             return _Route(
@@ -586,18 +577,26 @@ class _Verifier:
                 entries.extend((v, -d) for v, d in zip(inputs, derivative, strict=True))
             values[row] = (self.at[vid] - total, tuple(entries))
         # DECISION F6-W5b4b-1: FLS-h:<port> is declared ṁ_port ĥ_port; the verifier's own
-        # assignment subtracts Σ n_p h_p of the port's phases (from +0.0, assignment order) from
-        # the point's `<phase>.n`, `<phase>.h` outputs, and adds -(h dn + n dh) to the row
-        names = tuple(bound.symbols)
+        # assignment subtracts Σ n_p h_p of the port's phases (from +0.0, assignment order) and
+        # adds -(h dn + n dh) to the row, n_p, h_p and their rows by slot from the point's
+        # channels (LINE07-X08 round 2, ruling 1; `V2Problem._routed`'s form)
         energy: dict[str, tuple[float, tuple[tuple[str, float], ...]]] = {}
         for port, row in enthalpy.items():
             flow = 0.0
             added: list[tuple[str, float]] = []
             for phase in assignment.port(port):
-                n_at, h_at = names.index(f"{phase}.n"), names.index(f"{phase}.h")
-                n, h = evaluation.values[n_at], evaluation.values[h_at]
+                slot = slots[phase]
+                amounts, amount_rows = (
+                    evaluation.phase_amounts[slot],
+                    evaluation.phase_amount_rows[slot],
+                )
+                n = 0.0
+                for amount in amounts:
+                    n += amount
+                h = evaluation.phase_enthalpies[slot]
+                d_n = [sum(r[j] for r in amount_rows) for j in range(len(inputs))]
                 flow += n * h
-                pairs = zip(evaluation.jacobian[n_at], evaluation.jacobian[h_at], strict=True)
+                pairs = zip(d_n, evaluation.phase_enthalpy_rows[slot], strict=True)
                 added.extend(
                     (v, -(h * dn + n * dh)) for v, (dn, dh) in zip(inputs, pairs, strict=True)
                 )
