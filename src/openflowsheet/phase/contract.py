@@ -272,6 +272,13 @@ class CompiledProblem(Protocol):
         `zero_flow_form`, so a problem without forms need not implement it."""
         ...
 
+    def settle(self, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        """ADR 0065 D7 (LINE07-X08 ruling 11): `x` with each present label row and each
+        `copy_inlet` unit's copy row made exact (the target takes its source's value, or
+        `+0.0`), in plan order; `x` itself when nothing changes. Called on a converged attempt's
+        x before closure reads it, and only when implemented (no F5 problem implements it)."""
+        ...
+
     def swapped_rows(self, x: npt.NDArray[np.float64]) -> Sequence[tuple[str, float, float]]:
         """ADR 0012 D4 (c): `(row, value, tolerance)` of each tested swapped row at `x`, in
         signature order (called only while a form is present)."""
@@ -793,6 +800,9 @@ def solve(
             opening=x,
         )
         counters = result.counters
+        settle = getattr(problem, "settle", None)  # LINE07-X08 ruling 11: before closure reads x
+        if result.converged and settle is not None:
+            result = replace(result, x=settle(result.x))
         run.closure = ()
         decision = decide(
             result,
