@@ -2491,3 +2491,9 @@ policy and re-pins, xfail removal, matrix regeneration.
   (`..._by_the_turbine_counter_0`, `..._counts_and_is_refused_out_of_domain`) are the renamed tests above.
 - **C4.** `git diff 3037e132 -- src/` empty (0 lines). Tests only: `tests/f6/test_reactivation.py`,
   `tests/f6/test_reactivation_flash.py`; `compose_support.py` unchanged.
+- **Battery (C5)** at 380c346d (`~/.cache/line07/x08-r2.sh`, log `~/.cache/line07/x08-r2.log`): `GATE x08-r2
+  registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; pytest 4903 passed, 28
+  skipped, 9 xfailed, 0 failed (X08-R9: 4897 passed, 12 xfailed; +6 passed = the 2 un-xfailed plus 4 new formation-leg
+  tests; -3 xfailed = those 2 plus the deleted (c) one); `SUMMARY slice_e2e PASS 8/8`; F0 PASS 9/9; matrix 19/50
+  VERIFIED, as at X08-R9 (E-F6-4's open case half); MSG check PASS; `git diff 3037e132 -- src/openflowsheet` 0 lines;
+  `compiler_sha256` ff426b42 (unchanged).
