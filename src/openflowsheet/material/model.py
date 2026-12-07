@@ -29,9 +29,13 @@ that answer as it stands (bitwise the flash's); at other inputs it solves the sl
 `DomainError` (the set changed). Outputs follow `material.point_eval`'s functions per slot on its
 held root; their rows are the implicit-function theorem's on the converged augmented Jacobian
 (`multiphase.implicit_rows`): dT/dĥ = 0 at π = C + 1. A per-phase output `<family>.<item>` is
-the chain's head slot's (`<family>` renders the first slot, ADR 0062 D6), +0.0 when it is not
-active (DECISION F5-W2a2-3). `indicators` and `stability` are the face's tangent-plane test at
-the solved state (`multiphase.test_set`, `phase.flash.native_report`).
+the family's (`<family>` renders the first slot, ADR 0062 D6), +0.0 when it is not active
+(DECISION F5-W2a2-3): with one slot of the family, that slot's own; with k ≥ 2 (a chain `FLUID`,
+`FLUID.2`, ...), the pooled value over the k slots (LINE07-X08 round 2, ruling 1): sums from +0.0
+in signature order, `<family>.n` = Σ n_k and `<family>.o` = (Σ n_k o_k) / Σ n_k, rows by the
+quotient rule on the same sums. The channels (`phase_amounts`, `phase_enthalpies`) stay per slot.
+`indicators` and `stability` are the face's tangent-plane test at the solved state
+(`multiphase.test_set`, `phase.flash.native_report`).
 
 **Exact cache per point** (D7): the last evaluation of each point, keyed on the composed
 identity (method id, version, `implementation_sha256`, `data_sha256`, convention), the spec, the
@@ -53,6 +57,7 @@ from __future__ import annotations
 
 import math
 import struct
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Final, Literal, cast
@@ -831,13 +836,17 @@ class MaterialModel:
         phase_amounts: list[tuple[float, ...]] = []
         phase_rows: list[tuple[tuple[float, ...], ...]] = []
         enthalpies: list[tuple[float, tuple[float, ...]]] = []
+        members = Counter(slot.phase.family for slot in slots)
+        # a family of k >= 2 slots: each member's `<family>.<item>` partials, pooled below
+        pooled: dict[str, dict[str, list[tuple[float, tuple[float, ...]]]]] = {}
         for k, slot in enumerate(slots):
             family = slot.phase.family
             head = slot.phase.ordinal == 1
+            pool = members[family] > 1
             items = sorted(
                 {"h"}
                 | _items(point.outputs, "")
-                | (_items(point.outputs, family) if head else set())
+                | (_items(point.outputs, family) if head or pool else set())
             )
             result = provider.evaluate_root(slot.model, t, pressure, slot.n, items, slot.root)
             if isinstance(result, str):
@@ -847,9 +856,12 @@ class MaterialModel:
             phase_rows.append(tuple(tuple(r) for r in d_n))
             # the channel's h_p (ruling 5) first, every slot, by `<family>.h`'s own partials
             enthalpy = ((f"{family}.h", True),)
-            for output, channel in (*enthalpy, *((o, False) for o in point.outputs)):
+            amount = f"{family}.n"
+            extra = ((amount, False),) if pool and amount not in point.outputs else ()
+            for output, channel in (*enthalpy, *((o, False) for o in point.outputs), *extra):
                 mixture = output in ("enthalpy_flow", "entropy_flow")
-                if not (channel or mixture or (head and output.startswith(f"{family}."))):
+                named = (head or pool) and output.startswith(f"{family}.")
+                if not (channel or mixture or named):
                     continue
                 y, y_t, y_p, y_n = output_partials(provider, output, family, result, slot.n, t)
                 row = [
@@ -861,6 +873,9 @@ class MaterialModel:
                 if channel:
                     enthalpies.append((y, tuple(row)))
                     continue
+                if not mixture and pool:
+                    pooled.setdefault(family, {}).setdefault(output, []).append((y, tuple(row)))
+                    continue
                 if not mixture:
                     values[output] = (y, tuple(row))
                     continue
@@ -870,6 +885,8 @@ class MaterialModel:
                     total[j + 1] += row[j]
         for output, total in sums.items():
             values[output] = (total[0], tuple(total[1:]))
+        for family, found in pooled.items():
+            values.update(_pooled(f"{family}.n", found, width))
         found_values, found_rows = zip(
             *(values.get(o) or _inactive_output(o, len(inputs)) for o in point.outputs),
             strict=True,
@@ -1309,6 +1326,34 @@ def _delegate(composition: Composition) -> Delegate:
     from openflowsheet.registry import default_registry  # noqa: PLC0415
 
     return _factory(default_registry().resolve("property_method", composition.method))
+
+
+def _pooled(
+    amount: str, found: Mapping[str, list[tuple[float, tuple[float, ...]]]], width: int
+) -> dict[str, tuple[float, tuple[float, ...]]]:
+    """A family's pooled outputs over its k >= 2 members (module docstring; LINE07-X08 round 2,
+    ruling 1): from `found`, each output's member values and rows in signature order, `amount`
+    (`<family>.n`) among them. Every sum starts from +0.0 and runs in signature order."""
+    amounts = found[amount]
+    n_f = 0.0
+    r_n = [0.0] * width
+    for n_k, row in amounts:
+        n_f += n_k
+        for j in range(width):
+            r_n[j] += row[j]
+    pooled = {amount: (n_f, tuple(r_n))}
+    for output, members in found.items():
+        if output == amount:
+            continue
+        a = 0.0
+        r_a = [0.0] * width
+        for (o_k, r_o), (n_k, r_k) in zip(members, amounts, strict=True):
+            a += n_k * o_k
+            for j in range(width):
+                r_a[j] += o_k * r_k[j] + n_k * r_o[j]
+        o_f = a / n_f
+        pooled[output] = (o_f, tuple((r_a[j] - o_f * r_n[j]) / n_f for j in range(width)))
+    return pooled
 
 
 def _items(outputs: tuple[str, ...], phase: str) -> set[str]:
