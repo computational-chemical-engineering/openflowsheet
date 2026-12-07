@@ -2660,3 +2660,58 @@ Brief `docs/briefs/LINE07-X08-R8.md`. Build lane, one engineer. Commits cf717536
 - **Open for the orchestrator.** DECISIONs X08-R8-1 and X08-R8-2 for the package's `reviewer` pass (ruling 9 says
   `verify/`, so `reviewer`). C1's wording: at the finding's own point (TP, π = 1) `equilibrium` and `spec` are
   `not_applicable`, not `pass`; both are evaluated and pass at FLS-B75's one-component drum.
+
+## X08-R7 (LINE07-X08 ruling 8: the refused stream point at a saturated pure-fluid outlet; finding F6-W5b6a-F3), 2026-12-07 (base 015276cd)
+
+Brief `docs/briefs/LINE07-X08-R7.md`. Build lane, one engineer. Commit 3a20e351 (step 1, the reproducer
+`tests/f6/test_x08_r7_saturated_point.py`); this entry (steps 2, 3). **Outcome C3b: STOP, ESCALATION X08-R7-Q1; no
+`src/` change.** Scratch `~/.cache/line07/x08-r7-scratch/` (`diag.py`, `diag2.py`, `optb.py`, logs).
+
+- **Step 1 (measured).** `std.flash` x `composed.coolprop-heos-v1` through `coverage_matrix.run_case`: CONVERGED, 1
+  attempt, FAILED by `stream_point.O1` only. Outlets from the run (n mol/s, ĥ J/kg, P = 5e5 Pa): O1 (vapour)
+  n = 0.46136155477233404, ĥ = -18883.681611736083; O2 (liquid) n = 0.538638445227666, ĥ = -204853.35413673433.
+  The method at P: T_σ = 288.8846394202847 K, ĥ_V,σ = -18883.681611736083, ĥ_L,σ = -204853.3541367343 (Ḣ_p,σ/ṁ);
+  ĥ(O1) − ĥ_V,σ = 0 ulp, ĥ(O2) − ĥ_L,σ = 0 ulp. The stream point on the verifier's fresh model at ĥ + k ulp:
+
+  | k | O1 | O2 |
+  |---|---|---|
+  | 0 | **refused** | pass, LIQUID, 288.88463942028477 K |
+  | +1 / +4 / +16 | pass, VAPOR, 288.8846394202847(7) K | pass, VAPOR+LIQUID, T_σ |
+  | −1 / −4 | **refused** | pass, LIQUID, 288.884639420284(7/66) K |
+  | −16 | pass, VAPOR+LIQUID, T_σ | pass, LIQUID, 288.88463942028443 K |
+
+  Every refusal: `openflowsheet.compile.spec.DomainError: stream_point:<id>: LIQUID at saturation: dormant_state:
+  composition undefined`, raised by `material/model.py:585` `_flash` from the `FlashError` of
+  `phase/fixed_set.py:145` `solve_fixed_set` (the residual loop "the spec row over the phases at their amounts"); the
+  message is the provider's `thermo/coolprop_heos.py:1055` dormant refusal. iapws95's same case (control): all 14
+  points pass (O1 at 0, +k VAPOR, at −k VAPOR+LIQUID; O2 at 0, +k VAPOR+LIQUID, at −k LIQUID).
+- **Step 2 (the layer and the cause).** Not CoolProp, not the adapter's guard, not a band: the delegating C = 1 path of
+  `phase/`. At O1 the spec target ṁĥ = -888.923670788725 W is one ulp (1.137e-13) below Ḣ_V,σ = n·h_V(T_σ), the
+  round trip ĥ = Ḣ_V,σ/ṁ, then ṁĥ, losing it. `phase/flash.py` `discover` sees r_V = Ḣ_V,σ − ṁĥ = +1.137e-13 > 0 and
+  r_L = −8754.27 < 0 and admits {VAPOR, LIQUID} (correct in exact arithmetic: the liquid amount is
+  n·r_V/(Ḣ_V,σ − Ḣ_L,σ) ≈ 6e-18 mol/s > 0). `solve_fixed_set`'s lever rule β = (ṁĥ − Ḣ_L,σ)/(Ḣ_V,σ − Ḣ_L,σ) rounds to
+  1.0 exactly (1 − β ≈ 1.3e-17 < 2^-54), so the second amount total − β·total is exactly 0.0, and the residual loop
+  evaluates LIQUID at n = (0.0,), which every provider refuses as dormant (ADR 0001 D3.1). The same at −1 and −4 ulp;
+  at −16 1 − β = 4.4e-16 and both amounts are positive. The lever rule's first slot can never round to zero (ṁĥ > Ḣ_L,σ
+  gives a nonzero difference), so only the vapour side fails: O2 cannot. iapws95 escapes by luck of the round trip
+  (r_V = 0.0 exactly at O1, so `discover` returns VAPOR alone). Ruling 8's premise holds: O1 is in the method's domain,
+  the PH problem is well posed there, and the refusal is the method's, not the verifier's.
+- **Step 3 (decision by ruling 8): STOP.** Every fix I can see needs a rule the design lane has not made:
+  (a) compute the amounts from the residuals (n_L = n·r_V/spread): positive whenever `discover` admits two phases, but
+  it moves the bits of every C = 1 two-phase PH/PS amount (and Σ n_p = n no longer holds bitwise), so certificates
+  move; (b) a lever amount of exactly 0.0 reduces the set to the other phase (the point is the saturated single phase):
+  a boundary-classification rule, though it can change only points that are refused today (every provider refuses a
+  dormant phase), so every certificate that exists stays bitwise by construction; (c) carry an active slot at +0.0
+  with sheet C4's inactive outputs: a new convention for an active phase of zero amount (per-phase ĥ would be 0/0 in
+  `output_partials`).
+- **ESCALATION X08-R7-Q1 (design lane: `phase/` C = 1, the boundary of the two-phase set).** Which of (a), (b), (c)?
+  My choice would be (b), placed in `discover` or at the top of `solve_fixed_set` by the lever rule's own amounts, as
+  the one that changes no evaluating point. Scratch probe without a `src/` edit (`optb.py`, a monkeypatched
+  `phase.flash.discover` applying (b)): the coolprop-heos case becomes `VERIFIED` (largest residual
+  `residual.unit.fls_h_vapor` −1.137e-13 against 1e-6), iapws95 stays `VERIFIED`; (b) fired once, at the O1 point.
+  Needed to decide: the reading of ruling 8 for a point whose exact-arithmetic state is two-phase with a liquid amount
+  below the double's resolution of n. Until ruled the triple stays a recorded FAILED; F6-W5b6a-F3 stays in `FINDINGS`.
+- **DECISION X08-R7-1 (the reproducer is `bitwise_baseline`).** The refusal turns on one ulp of CoolProp's output, so
+  the test module carries `@pytest.mark.bitwise_baseline(row="X08-R7")` (runs on Linux x86_64/aarch64 only, as
+  X07a ruling P2's other bitwise rows); off those platforms a strict xfail could XPASS on a different rounding.
+  Reversible by: dropping the `pytestmark` line.
