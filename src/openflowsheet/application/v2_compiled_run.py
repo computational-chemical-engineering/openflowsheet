@@ -239,6 +239,45 @@ def _si(name: str, entry: Mapping[str, Any]) -> float:
     return float(value)
 
 
+def _parameter(name: str, entry: Mapping[str, Any] | str) -> float | str:
+    """An instance parameter as the unit's factory takes it: a quantity in SI (`_si`), a choice
+    parameter's string as given (LINE07-X08 ruling 6; `_parameter_refusals` admitted it)."""
+    return entry if isinstance(entry, str) else _si(name, entry)
+
+
+def _choice(declared: Mapping[str, Any]) -> bool:
+    """A choice parameter (ADR 0065 D2 as amended by LINE07-X08 ruling 6): structural, not
+    manipulable, dimensionless, its `domain.values` all strings."""
+    values = (declared.get("domain") or {}).get("values") or ()
+    return (
+        declared.get("structural") is True
+        and declared.get("manipulable") is False
+        and declared.get("quantity_kind") == "dimensionless"
+        and bool(values)
+        and all(isinstance(v, str) for v in values)
+    )
+
+
+def _parameter_refusals(manifest: Mapping[str, Any], instance: Mapping[str, Any]) -> list[Coded]:
+    """The instance's parameters against its manifest (LINE07-X08 ruling 6): a string only on a
+    choice parameter and only one of its `values`; a quantity on a choice parameter, a string on
+    any other parameter, or a string outside `values` is `parameter_quantity_invalid`."""
+    declared = {p["name"]: p for p in manifest.get("parameters") or ()}
+    refusals = []
+    for name, entry in instance["parameters"].items():
+        found = declared.get(name)
+        values = found["domain"]["values"] if found is not None and _choice(found) else None
+        if isinstance(entry, str):
+            admitted = values is not None and entry in values
+        else:
+            admitted = values is None
+        if not admitted:
+            refusals.append(
+                Coded("parameter_quantity_invalid", {"instance": instance["id"], "parameter": name})
+            )
+    return refusals
+
+
 @dataclass(frozen=True)
 class _Topology:
     layouts: Mapping[str, ConnectionLayout]
@@ -251,7 +290,7 @@ class _Topology:
 
 def _builder(
     registry: Registry, model_id: str, version: str
-) -> Callable[[Mapping[str, float]], Any] | Coded:
+) -> Callable[[Mapping[str, float | str]], Any] | Coded:
     """The unit's D7 factory, version-exact through the registry (recorded in the run's usage,
     ADR 0060 D8; LINE07 SL-18-R §5.1), or its refusal (DECISION F8-SL18c-2): no factory is
     `construct_unavailable(v2_unit:<model>, F6-WO5)`; any other factory refusal is its own. A
@@ -313,7 +352,12 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         if isinstance(builder, Coded):
             refusals.append(builder)
             continue
-        parameters = {n: _si(n, e) for n, e in instance["parameters"].items()}
+        manifest = registry.resolve("unit_model", model_id, instance["model"]["version"])
+        invalid = _parameter_refusals(manifest.document["payload"], instance)
+        if invalid:
+            refusals.extend(invalid)
+            continue
+        parameters = {n: _parameter(n, e) for n, e in instance["parameters"].items()}
         unit = builder(parameters)
         ports: dict[str, list[ConnectionLayout]] = {}
         inlets: list[str] = []
@@ -363,7 +407,7 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
                 tuple(outlets),
                 tuple(v.vid for v in owned if v.role in _WORK_ROLES),
                 tuple(v.vid for v in owned if v.role in _DUTY_ROLES),
-                parameters,
+                {n: v for n, v in parameters.items() if not isinstance(v, str)},
             )
         )
     specifications, refused = specification_rows(revision)
