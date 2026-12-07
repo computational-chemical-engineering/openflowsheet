@@ -2715,3 +2715,9 @@ Brief `docs/briefs/LINE07-X08-R7.md`. Build lane, one engineer. Commit 3a20e351 
   the test module carries `@pytest.mark.bitwise_baseline(row="X08-R7")` (runs on Linux x86_64/aarch64 only, as
   X07a ruling P2's other bitwise rows); off those platforms a strict xfail could XPASS on a different rounding.
   Reversible by: dropping the `pytestmark` line.
+- **C4 battery** at 523bb5dd (`~/.cache/line07/x08-r7.sh`, log `~/.cache/line07/x08-r7.log`): `GATE x08-r7
+  registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; `matrix=1` is the same
+  30 misses as X08-R8 (120 triples, 50 admitted, 20 VERIFIED; no triple moved). pytest 4925 passed, 28 skipped,
+  1 deselected, 9 xfailed, 0 failed (71.1 min; X08-R8: 4922 and 8 xfailed; +3 new tests, +1 the new strict xfail);
+  `SUMMARY slice_e2e PASS 8/8`; F0 PASS 9/9; MSG check PASS; `src/` diff vs 015276cd 0 lines; `compiler_sha256`
+  4de60e06 unchanged; no digest moved, nothing to re-pin.
