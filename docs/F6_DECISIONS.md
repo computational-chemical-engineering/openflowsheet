@@ -2416,3 +2416,40 @@ policy and re-pins, xfail removal, matrix regeneration.
   mutation) `riders` is empty, so a stale `isen_s` would not be marked (mutation only). `test_f8_v2_public.py` module
   docstring still says "S-8's five variants ... none completed" (step A allowed no other edit).
 - **Not done / where stopped**: X08-R1-Q1 open (4 failing tests above); battery result below.
+
+## X08-R9 (LINE07-X08 ruling 11: the settle pass at a converged attempt; closes ESCALATION X08-R1-Q1), 2026-12-07 (base c707c87b)
+
+- **Step A** 811f99a0, **DECISION LINE07-slice-tmp**: `scripts/slice_e2e.py` removes the work dir it made itself
+  (`execute` wraps `_execute` in a `finally`); `--work` keeps today's behaviour. `/tmp/slice-e2e-*` count 1 before
+  and after one run (the 1 is an older leak); `SUMMARY slice_e2e PASS 8/8`, unchanged.
+- **Step 1** 16399ebe: `CompiledProblem.settle` (optional member) in `phase/contract.py`; the contract calls it, when
+  the problem has it (`getattr`), on a CONVERGED attempt's `result.x` right after `solve_newton` and before `decide`
+  (closure) reads it; `ContractResult` carries the settled x. Inert at that commit.
+- **Step 2** 90c3159d: `V2Problem.settle`: per unit in compile order, its present label rows (`_swap`, row order),
+  then its D8 `copy_inlet` ports' `h` (each connection of the port := the inlet's first connection's `h`); `x` itself
+  when no bit changes, else a copy (the caller's array is never written). **DECISION X08-R9-1**: the copy rows are
+  read from the units' D8 `reactivation` entries (`copy_inlet`), not from `_copies(unit, terms)`, because the probe
+  topologies (`tests/f6/probe_forms.problem_of`) carry no `terms`; and only the `h` copy is settled (D8's
+  `copy_inlet` names `h`; the splitter's `spl_p` copy is left to Newton). Alternative: every unit-coefficient copy
+  row (P too). Reversible by: reverting 90c3159d's `_copy_rows`. The three strict xfails on F6-W5b1b-F1 and
+  F6-W5b2b-F3 now pass and lost their markers. **Finding X08-R9-F1**: `test_f6s_a3_bitwise_from_a_start_away_from_zero`
+  called `run_splitter(*CASES["SPL-0"], h_in=...)`, a TypeError the strict xfail hid since W5b1b; fixed.
+- **Step 3** 000242b4: `sheet_method.STARTS` (0.0, -1e5, 1e6, 2.9e6, 1.5 ĥ_I); bitwise from every start: F6S.A3
+  (SPL-0, SPL-Z), F6S.A5 (VLV-1..3), Q1.A9 (a)'s root, C5's dormant heater: 30 passed. `test_x08r9_settle.py` (6):
+  with the member removed, `splitter.spl_h[1]`, `[2]` end at -2^-35 and `heater.h_label` at -2^-34 from 1e6, named;
+  moves at settle targets only, one ulp each; `is` when nothing changes; a `zero` label to `+0.0` (from -0.0,
+  5e-324, -3e5). Mutation with `settle` removed globally: 21 of the bitwise tests and the four X08-R1-Q1 tests fail.
+- **Solve log** (pytest plugin wrapping `contract.solve`: test, call index, problem type, settle calls and the ids it
+  moved, outcome, attempts, sha256 of x; `tests/f5 tests/f6`; c707c87b vs 000242b4; listing
+  `~/.cache/line07/x08-r9-solvelog-diff.txt`): before 222 solves (4 failed: the X08-R1-Q1 four), after 266 (0
+  failed; 44 new, all in this order's tests). Of the 222: 210 identical, 12 moved, 0 with a changed outcome or
+  attempt count. Every move is one ulp at a settle target: `O~h` (label) in heater/mixer dormant tests
+  (`test_f6s_a4_dormant_inlet_label...`, `..._duty_into_a_dormant_inlet_is_a_conflict`, `test_f6s_a2_all_inlets...`,
+  cf2 heater/mixer, cf3, cf4 x2, cf7 heater/mixer), the far-start heater `O~h`, and the probe splitter root's
+  `O1~h`, `O2~h` (copy). F5: 14 solves in `tests/f5`, all identical; 12 on F5 problems (TurbineToy, RootToy,
+  DilutionPath, _FormedToy), settle calls 0; 2 are `V2Problem` (`test_family_scan`), settled, unmoved.
+  `Fb04Problem` and `RoutedDrum` do not implement it (0 calls). E-F6-9: `zero_flow_coverage --check` PASS, judged
+  52, infeasible 0, failed 0.
+- **Digests**: `compiler_sha256` ff426b42 and `registry_sha256` c6a17144 unchanged (nothing to register);
+  read-only diff (`verify material methods models std`) vs c707c87b empty; T08 W2 surface suites + M07a 194 passed.
+- **Not applied** (the orchestrator's): texts 7-9 (ADR 0065 D7) and S-3 (sheet §5.2).
