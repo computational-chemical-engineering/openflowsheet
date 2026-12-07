@@ -1405,8 +1405,10 @@
     {
       "admitted": true,
       "case": {
-        "error": "PolicyScalesError: the policy carries no residual tolerance for kind 'specific_enthalpy'",
-        "status": "error"
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "composed.coolprop-heos-v1",
@@ -1418,8 +1420,10 @@
     {
       "admitted": true,
       "case": {
-        "error": "PolicyScalesError: the policy carries no residual tolerance for kind 'specific_enthalpy'",
-        "status": "error"
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "composed.iapws95-v1",
@@ -1813,8 +1817,10 @@
     {
       "admitted": true,
       "case": {
-        "error": "PolicyScalesError: the policy carries no residual tolerance for kind 'specific_enthalpy'",
-        "status": "error"
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "composed.coolprop-heos-v1",
@@ -1826,8 +1832,10 @@
     {
       "admitted": true,
       "case": {
-        "error": "PolicyScalesError: the policy carries no residual tolerance for kind 'specific_enthalpy'",
-        "status": "error"
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "composed.iapws95-v1",
