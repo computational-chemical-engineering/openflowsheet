@@ -2,17 +2,28 @@
 
 For each case (one unit instance in a flowsheet the case builds), every dormancy pattern of the
 unit's material ports (all 2^k, k <= 6) x every specification set of the case: the case gives the
-probe state at that pattern (dormant ports' amounts `+0.0`); a pattern whose unit mole rows do
-not hold there is unreachable and counted `infeasible`, not judged. Each reachable pair is judged:
+probe state at that pattern (dormant ports' amounts `+0.0`). Every pair is judged, whether or not
+the unit's mole rows hold there (ADR 0065 D7 edit 7-2, LINE07-X08 ruling 1: an opening may
+present such a pattern, a warm start writing a feed's amounts while the outlets keep the root's);
+a pair whose mole rows fail is counted `unbalanced` and skips check 3 only. The probe units of
+`tests/f6/probe_units.py` (model ids `test.probe_*`) keep the earlier rule set, by name: their
+swap rows carry no ṁ, and a pattern whose mole rows fail is counted `infeasible`, not judged.
 
 1. the forms are selected exactly: a port-triggered form is `present` iff its port is dormant (a
    form the case triggers that the unit does not contribute is a failure, F6-W5b6c);
+1′. (ruling 1, amendment A3) the field of each connection whose producer declares a form on its
+   port (a port of one connection) is labelled iff the connection is dormant at the state: a
+   connection field that a form triggered on a one-connection port labels is the target of a
+   `present` label exactly when every carried amount of the connection is `+0.0` (D7's test); a
+   `copy_inlet` outlet and an `h_mass` feed declare no such form and keep their own row. Not for
+   the probe units;
 2. the unit's block (rows: the unit's rows at the opening, the selected forms' label rows in place
    of the rows they swap, and the set's specification rows on block columns; columns: the unit's
    outlet variables and owned variables) is square, structurally regular (a maximum matching,
    `graph.matching`) and numerically regular at the probe state (full rank);
-3. after a Newton solve of the block from the probe state, each label target is bitwise its label
-   (the first inlet's field, or `+0.0`) after signed-zero normalisation.
+3. where the unit's mole rows hold: after a Newton solve of the block from the probe state, each
+   label target is bitwise its label (the first inlet's field, or `+0.0`) after signed-zero
+   normalisation.
 
 4. (F6-W4b3d) when the case gives its `MaterialModel` (a unit with state points, its points opened
    at the probe state by the case), no point is evaluated with a label input: the label targets
@@ -153,8 +164,15 @@ class Case:
 @dataclass
 class Report:
     judged: int = 0
+    #: probe units only: patterns whose mole rows fail, not judged (module docstring)
     infeasible: int = 0
+    #: judged patterns whose mole rows fail (check 3 skipped)
+    unbalanced: int = 0
     failures: list[str] = field(default_factory=list)
+
+
+#: The probe units (`tests/f6/probe_units.py`): exempt by name from ruling 1's rule set.
+PROBE_PREFIX: Final = "test.probe_"
 
 
 def sheet_row(manifest: Mapping[str, Any]) -> tuple[tuple[str, ...], dict[str, str], str]:
@@ -288,12 +306,16 @@ def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) ->
     entries, residual = _jacobian(built)
     unit_rows = [r for r in built.compiled.spec.equation_ids if r.startswith(f"{built.instance}.")]
     kinds = built.compiled.rows
-    if any(
+    balanced = not any(
         residual.get(r, 0.0) != 0.0 for r in unit_rows if kinds[r].quantity_kind == "molar_flow"
-    ):
+    )
+    (model_id,) = {d.model[0] for d in built.compiled.declarations if d.instance == built.instance}
+    probe = model_id.startswith(PROBE_PREFIX)
+    if not balanced and probe:
         report.infeasible += 1
         return
     report.judged += 1
+    report.unbalanced += not balanced
     for form, port in built.triggers.items():
         names = (port,) if isinstance(port, str) else port
         expected = zero_flow.PRESENT if pattern.issuperset(names) else zero_flow.ABSENT
@@ -301,6 +323,8 @@ def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) ->
             report.failures.append(f"{where}: form {form} declared, not compiled")
         elif built.compiled.forms[(built.instance, form)] != expected:
             report.failures.append(f"{where}: form {form} not selected exactly")
+    if not probe:
+        report.failures.extend(f"{where}: {item}" for item in _labelled_iff_dormant(built))
     rows = _block_rows(built, entries)
     columns = list(built.columns)
     incidence = {r: frozenset(c for c in entries[r] if c in built.columns) for r in rows}
@@ -312,6 +336,51 @@ def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) ->
         named = _missing(built, block, rows, entries) if square else []
         report.failures.append(f"{where}: " + (", ".join(named) or "block not square"))
         return
+    if balanced:
+        _label_bitwise(built, rows, block, residual, where, report)
+    if built.model is not None and LABEL_INPUTS.count:
+        report.failures.append(f"{where}: {LABEL_INPUTS.count} evaluations with a label input")
+
+
+def _labelled_iff_dormant(built: Built) -> list[str]:
+    """Check 1′ (module docstring): one failure per connection, naming the forms labelling it."""
+    present = {
+        label.target
+        for key, value in built.compiled.forms.items()
+        if value == zero_flow.PRESENT
+        for label in built.compiled.labels.get(key, ())
+    }
+    forms: dict[str, list[str]] = {}
+    for form, port in built.triggers.items():
+        if isinstance(port, str):  # a port of one connection
+            for label in built.compiled.labels.get((built.instance, form), ()):
+                forms.setdefault(label.target, []).append(form)
+    variables = built.compiled.spec.variable_ids
+    found = []
+    for target, named in forms.items():
+        connection = target.rsplit("~", 1)[0]
+        amounts = [v for v in variables if v.startswith(f"{connection}@") and "~n[" in v]
+        if not amounts:
+            continue  # a unit-owned field (std.flash's ĥ_D), not a connection's
+        dormant = zero_flow.port_dormant(built.state.get(v, 0.0) for v in amounts)
+        if dormant != (target in present):
+            found.append(
+                f"{target} labelled {target in present}, connection {connection} dormant "
+                f"{dormant} (form {', '.join(named)})"
+            )
+    return found
+
+
+def _label_bitwise(
+    built: Built,
+    rows: Sequence[str],
+    block: np.ndarray,
+    residual: Mapping[str, float],
+    where: str,
+    report: Report,
+) -> None:
+    """Check 3: a Newton solve of the block from the probe state, then each label bitwise."""
+    columns = list(built.columns)
     x = dict(built.state)
     for _ in range(20):
         values = np.array([residual[r] for r in rows])
@@ -331,8 +400,6 @@ def judge(case: Case, pattern: frozenset[str], spec_set: str, report: Report) ->
             want = 0.0 if label.source is None else x.get(label.source, 0.0)
             if (x.get(label.target, 0.0) + 0.0).hex() != (want + 0.0).hex():
                 report.failures.append(f"{where}: {label.row} not bitwise its label")
-    if built.model is not None and LABEL_INPUTS.count:
-        report.failures.append(f"{where}: {LABEL_INPUTS.count} evaluations with a label input")
 
 
 def _rest(built: Built) -> tuple[str, tuple[str, ...], Mapping[str, str | tuple[str, ...]]]:
@@ -579,12 +646,16 @@ def check(log: Path) -> int:
 
     registry = coverage_matrix._builtin_registry()
     cases, problems = generated_cases(registry, coverage_matrix.load_bases(BASES))
-    lines, judged, infeasible, failed = [], 0, 0, 0
+    lines, judged, unbalanced, infeasible, failed = [], 0, 0, 0, 0
     for case in cases:
         report = run([case])
-        judged, infeasible = judged + report.judged, infeasible + report.infeasible
+        judged, unbalanced = judged + report.judged, unbalanced + report.unbalanced
+        infeasible += report.infeasible
         failed += len(report.failures)
-        lines.append(f"{case.name}: judged {report.judged}, infeasible {report.infeasible}")
+        lines.append(
+            f"{case.name}: judged {report.judged} ({report.unbalanced} with failing mole rows), "
+            f"infeasible {report.infeasible}"
+        )
         problems.extend(report.failures)
     manifests = {
         u.id: u.payload
@@ -608,7 +679,8 @@ def check(log: Path) -> int:
     detail = f"; {len(problems)} problems: {' | '.join(problems)}" if problems else ""
     print(
         f"zero_flow_coverage --check: {verdict}, {len(cases)} cases of {len(manifests)} std units, "
-        f"every pattern x 1 specification set: judged {judged}, infeasible {infeasible}, failed "
+        f"every pattern x 1 specification set: judged {judged} ({unbalanced} with failing mole "
+        f"rows), infeasible {infeasible}, failed "
         f"{failed}; sheet §4.10 {matched} of {len(SHEET_4_10)} rows matched; {scope}{detail}; "
         f"log {log}"
     )

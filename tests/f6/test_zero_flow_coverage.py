@@ -16,6 +16,10 @@ all nine §4.10 rows, and the mutation of a pump whose form does not swap `mch_e
 F6-W5b4a2 adds `std.flash` (three ports; duty and drum-T sets; the routed rows' residuals from the
 opened drum, `Built.routed`), the tenth §4.10 row, and the mutation of a flash whose inlet form is
 missing (`fls_energy` named).
+X08-R1 (LINE07-X08 ruling 1): the mixer, heater and machine forms trigger on the outlet; every
+`std.*` pattern is judged (`unbalanced` counts those whose mole rows fail; the probe units keep
+`infeasible`), with check 1′; the pump with its form on the inlet is the step-0 falsifier kept as
+a mutation control.
 """
 
 from __future__ import annotations
@@ -242,7 +246,7 @@ def _turbine() -> generator.Case:
         _open(model, "turbine#isen", (n_in, entropy, P_OUT))
         columns = (o["n"], o["h"], o["P"], isen_s, work)
         return generator.Built(
-            compiled, state, "turbine", columns, {"machine_dormant": "inlet"}, model
+            compiled, state, "turbine", columns, {"machine_dormant": "outlet"}, model
         )
 
     return generator.Case("turbine (std.turbine)", ("inlet", "outlet"), ("inlet",), build)
@@ -257,11 +261,11 @@ class _NoForm(Feed):
 
 def test_c4_e_f6_9_on_std_feed_sink_turbine() -> None:
     report = generator.run([_feed(), _sink(), _turbine()])
-    print(f"E-F6-9 std: judged {report.judged}, infeasible {report.infeasible}")
+    print(f"E-F6-9 std: judged {report.judged}, unbalanced {report.unbalanced}")
     assert report.failures == []
-    # feed 2 x 1; sink 2 x 1; turbine 4 x 1, of which the two with one port dormant are
-    # unreachable by its mole row
-    assert (report.judged, report.infeasible) == (6, 2)
+    # feed 2 x 1; sink 2 x 1; turbine 4 x 1, every pattern judged (ruling 1), the two with one
+    # port dormant with a failing mole row
+    assert (report.judged, report.unbalanced, report.infeasible) == (8, 2, 0)
     manifests = {
         "std.feed": feed_module.MANIFEST,
         "std.sink": sink_module.MANIFEST,
@@ -355,12 +359,13 @@ def test_c3_e_f6_9_on_std_valve_and_splitter() -> None:
     counts = {}
     for case in (_valve(), _splitter()):
         report = generator.run([case])
-        counts[case.name] = (report.judged, report.infeasible)
-        print(f"E-F6-9 {case.name}: judged {report.judged}, infeasible {report.infeasible}")
+        counts[case.name] = (report.judged, report.unbalanced, report.infeasible)
+        print(f"E-F6-9 {case.name}: judged {report.judged}, unbalanced {report.unbalanced}")
         assert report.failures == []
-    # valve 4 x 1, the two with one port dormant unreachable by its mole row; splitter 8 x 2:
-    # reachable are none and all dormant at r 0.3, O1 and all dormant at r 0
-    assert counts == {"valve (std.valve)": (2, 2), "splitter (std.splitter)": (4, 12)}
+    # every pattern judged (ruling 1); valve 4 x 1, the two with one port dormant with a failing
+    # mole row; splitter 8 x 2: balanced are none and all dormant at r 0.3, O1 and all dormant
+    # at r 0
+    assert counts == {"valve (std.valve)": (4, 2, 0), "splitter (std.splitter)": (16, 12, 0)}
     manifests = {
         "std.feed": feed_module.MANIFEST,
         "std.sink": sink_module.MANIFEST,
@@ -421,7 +426,7 @@ def _mixer_std(make: type[Mixer] = Mixer) -> generator.Case:
             state,
             "mixer",
             (o["n"], o["h"], o["P"]),
-            {"mixer_dormant": ("I1", "I2")} if make is Mixer else {},
+            {"mixer_dormant": "outlet"} if make is Mixer else {},
             model,
         )
 
@@ -473,7 +478,7 @@ def _heater_std(swap_unit_row: bool = False) -> generator.Case:
             compiled = dataclasses.replace(compiled, labels={**compiled.labels, key: (moved,)})
         columns = (o["n"], o["h"], o["P"], duty)
         return generator.Built(
-            compiled, state, "heater", columns, {"heater_dormant": "inlet"}, model
+            compiled, state, "heater", columns, {"heater_dormant": "outlet"}, model
         )
 
     return generator.Case("heater (std.heater)", ("inlet", "outlet"), tuple(HEATER_SETS), build)
@@ -499,8 +504,8 @@ def test_c4_the_x_form_row_left_at_dormancy_is_named() -> None:
     report = generator.run([_heater_std(swap_unit_row=True)])
     print(f"E-F6-9 mutation (X-form row not swapped): {report.failures}")
     assert report.failures == [
-        f"heater (std.heater) ['inlet', 'outlet'] T {t}: "
-        f"zero_flow_form_missing(heater, {HTR_T}#xform)"
+        f"heater (std.heater) {dormant} T {t}: zero_flow_form_missing(heater, {HTR_T}#xform)"
+        for dormant in (["outlet"], ["inlet", "outlet"])
         for t in (300, 450)
     ]
 
@@ -511,11 +516,12 @@ def test_c4_e_f6_9_on_std_mixer_and_heater() -> None:
     counts = {}
     for case in (_mixer_std(), _heater_std()):
         report = generator.run([case])
-        counts[case.name] = (report.judged, report.infeasible)
-        print(f"E-F6-9 {case.name}: judged {report.judged}, infeasible {report.infeasible}")
+        counts[case.name] = (report.judged, report.unbalanced, report.infeasible)
+        print(f"E-F6-9 {case.name}: judged {report.judged}, unbalanced {report.unbalanced}")
         assert report.failures == []
-    # mixer 8 x 1: reachable are none, I1, I2 and all three dormant; heater 4 x 4: none and both
-    assert counts == {"mixer (std.mixer)": (4, 4), "heater (std.heater)": (8, 8)}
+    # every pattern judged (ruling 1); mixer 8 x 1: balanced are none, I1, I2 and all three
+    # dormant; heater 4 x 4: none and both
+    assert counts == {"mixer (std.mixer)": (8, 4, 0), "heater (std.heater)": (16, 8, 0)}
     manifests = {
         "std.feed": feed_module.MANIFEST,
         "std.sink": sink_module.MANIFEST,
@@ -531,8 +537,8 @@ def test_c4_e_f6_9_on_std_mixer_and_heater() -> None:
 
 
 def test_c4_the_mixer_without_its_form_names_mix_energy() -> None:
-    """Mutation: `std.mixer` with no form: at both inlets dormant `mix_energy` loses rank and
-    the generator names it."""
+    """Mutation: `std.mixer` with no form: at a dormant outlet `mix_energy` loses rank and the
+    generator names it (every such pattern judged, ruling 1)."""
 
     class _Formless(Mixer):
         def contribute(self, decl: Any, wiring: Any, material: Any, mode: str) -> Any:
@@ -542,7 +548,8 @@ def test_c4_the_mixer_without_its_form_names_mix_energy() -> None:
     report = generator.run([_mixer_std(_Formless)])
     print(f"E-F6-9 mutation (formless mixer): {report.failures}")
     assert report.failures == [
-        "mixer (std.mixer) ['I1', 'I2', 'outlet'] none: zero_flow_form_missing(mixer, mix_energy)"
+        f"mixer (std.mixer) {dormant} none: zero_flow_form_missing(mixer, mix_energy)"
+        for dormant in (["outlet"], ["I1", "outlet"], ["I2", "outlet"], ["I1", "I2", "outlet"])
     ]
 
 
@@ -597,7 +604,7 @@ def _machine(name: str, make: Any = None, triggers: Any = None) -> generator.Cas
             state[isen_s] = entropy
             _open(model, "machine#isen", (n_in, entropy, p_out))
             columns = (o["n"], o["h"], o["P"], isen_s, work)
-        found = {"machine_dormant": "inlet"} if triggers is None else triggers
+        found = {"machine_dormant": "outlet"} if triggers is None else triggers
         return generator.Built(compiled, state, "machine", columns, found, model)
 
     return generator.Case(
@@ -610,11 +617,11 @@ def test_c5_e_f6_9_on_std_pump_and_compressor() -> None:
     counts = {}
     for name in MACHINE_CASES:
         report = generator.run([_machine(name)])
-        counts[name] = (report.judged, report.infeasible)
-        print(f"E-F6-9 {name}: judged {report.judged}, infeasible {report.infeasible}")
+        counts[name] = (report.judged, report.unbalanced, report.infeasible)
+        print(f"E-F6-9 {name}: judged {report.judged}, unbalanced {report.unbalanced}")
         assert report.failures == []
-    # 4 patterns x 1 set: reachable are none and both dormant (the mole row)
-    assert counts == dict.fromkeys(MACHINE_CASES, (2, 2))
+    # 4 patterns x 1 set, every one judged (ruling 1): balanced are none and both dormant
+    assert counts == dict.fromkeys(MACHINE_CASES, (4, 2, 0))
     manifests = {
         "std.feed": feed_module.MANIFEST,
         "std.sink": sink_module.MANIFEST,
@@ -632,7 +639,7 @@ def test_c5_e_f6_9_on_std_pump_and_compressor() -> None:
 
 
 def test_c5_mch_energy_not_swapped_at_dormancy_is_named() -> None:
-    """Mutation: the pump's form swaps nothing (`mch_energy` stays at a dormant inlet): its ĥ_O
+    """Mutation: the pump's form swaps nothing (`mch_energy` stays at a dormant outlet): its ĥ_O
     column loses rank and the generator names `mch_energy`."""
 
     class _Unswapped(Pump):
@@ -644,8 +651,8 @@ def test_c5_mch_energy_not_swapped_at_dormancy_is_named() -> None:
     report = generator.run([unswapped])
     print(f"E-F6-9 mutation (pump, mch_energy kept): {report.failures}")
     assert report.failures == [
-        "pump isentropic (std.pump) ['inlet', 'outlet'] inlet: "
-        "zero_flow_form_missing(machine, mch_energy)"
+        f"pump isentropic (std.pump) {dormant} inlet: zero_flow_form_missing(machine, mch_energy)"
+        for dormant in (["outlet"], ["inlet", "outlet"])
     ]
 
 
@@ -765,10 +772,11 @@ def test_c5_e_f6_9_on_std_flash() -> None:
     for spec_set in FLASH_SETS:
         case = _flash()
         report = generator.run([dataclasses.replace(case, sets=(spec_set,))])
-        counts[spec_set] = (report.judged, report.infeasible)
-        print(f"E-F6-9 flash {spec_set}: judged {report.judged}, infeasible {report.infeasible}")
+        counts[spec_set] = (report.judged, report.unbalanced, report.infeasible)
+        print(f"E-F6-9 flash {spec_set}: judged {report.judged}, unbalanced {report.unbalanced}")
         assert report.failures == [], report.failures
-    assert counts == dict.fromkeys(FLASH_SETS, (2, 6))
+    # every pattern judged (ruling 1); balanced are the drum's own split and all dormant
+    assert counts == dict.fromkeys(FLASH_SETS, (8, 6, 0))
     print(f"§4.10 std.flash: {generator.sheet_row(flash_module.MANIFEST)}")
     manifests = {
         "std.feed": feed_module.MANIFEST,
@@ -792,6 +800,40 @@ def test_c5_fls_energy_not_swapped_at_dormancy_is_named() -> None:
     report = generator.run([case])
     print(f"E-F6-9 mutation (flash, fls_energy kept): {report.failures}")
     assert report.failures == [
-        "flash (std.flash) ['inlet', 'liquid', 'vapor'] duty 0: "
-        "zero_flow_form_missing(flash, fls_energy)"
+        f"flash (std.flash) {dormant} duty 0: zero_flow_form_missing(flash, fls_energy)"
+        for dormant in (
+            ["inlet"],
+            ["inlet", "vapor"],
+            ["inlet", "liquid"],
+            ["inlet", "liquid", "vapor"],
+        )
+    ]
+
+
+def test_x08r1_the_inlet_trigger_fails_checks_1_prime_and_2() -> None:
+    """X08-R1 step 0 as a committed check (ruling 1, amendment A1): the pump's form triggered on
+    the inlet, as before ruling 1. Every pattern judged: at (inlet flowing, outlet dormant) the
+    ĥ_O column loses rank (`mch_energy` named) and the dormant outlet is not labelled; at the
+    mirror (inlet dormant, outlet flowing) the flowing outlet is labelled (check 1′)."""
+
+    class _InletTriggered(Pump):
+        def contribute(self, decl: Any, wiring: Any, material: Any, mode: str) -> Any:
+            found = super().contribute(decl, wiring, material, mode)
+            forms = tuple(dataclasses.replace(f, trigger=("port", "inlet")) for f in found.forms)
+            return dataclasses.replace(found, forms=forms)
+
+    case = _machine(
+        "pump isentropic",
+        lambda p, e: _InletTriggered(p, e, "isentropic"),
+        {"machine_dormant": "inlet"},
+    )
+    report = generator.run([case])
+    print(f"E-F6-9 mutation (pump, inlet trigger): {report.failures}")
+    where = "pump isentropic (std.pump)"
+    assert report.failures == [
+        f"{where} ['inlet'] inlet: S2~h labelled True, connection S2 dormant False "
+        "(form machine_dormant)",
+        f"{where} ['outlet'] inlet: S2~h labelled False, connection S2 dormant True "
+        "(form machine_dormant)",
+        f"{where} ['outlet'] inlet: zero_flow_form_missing(machine, mch_energy)",
     ]
