@@ -2185,3 +2185,5 @@ Default: wait, no push. Merge card after CI green.
   Finding X08-R9-F1: the A3 strict xfail hid a TypeError (duplicate `h_in`) since W5b1b; fixed.
 - Agent used ~178k subagent tokens (over 150k cap, finished). Texts 7-9 and S-3 for the orchestrator: on the card batch.
 - NEXT: X08-R2 (Δf h° record; E-F6-7 Q1.A9 (b) floor), brief to write from ruling 2 and the X08-R1 log.
+
+- 2026-12-07 X08-R2 launched (opus-engineer, wp/X08 base 3037e132); brief docs/briefs/LINE07-X08-R2.md reuses tests/f4/compose_support.py water_with_formation as the formation-enthalpy store (ruling 2 "reuse if F4 composes one").
