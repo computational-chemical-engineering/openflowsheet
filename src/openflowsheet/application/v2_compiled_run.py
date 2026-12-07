@@ -720,14 +720,22 @@ class V2Problem:
             if at in self._swap:
                 continue
             evaluation, slots, inputs = evaluated[name]
-            names = tuple(self.compiled.points[self.compiled.routed[name].point].symbols)
             flow = 0.0
             entries = []
             for phase in self._assignments[name].port(port):
-                n_at, h_at = names.index(f"{phase}.n"), names.index(f"{phase}.h")
-                n, h = evaluation.values[n_at], evaluation.values[h_at]
+                # n_p, h_p and their rows by slot from the channels (LINE07-X08 ruling 5)
+                slot = slots[phase]
+                amounts, amount_rows = (
+                    evaluation.phase_amounts[slot],
+                    evaluation.phase_amount_rows[slot],
+                )
+                n = 0.0
+                for amount in amounts:
+                    n += amount
+                h = evaluation.phase_enthalpies[slot]
+                d_n = [sum(row[j] for row in amount_rows) for j in range(len(inputs))]
                 flow += n * h
-                rows = zip(evaluation.jacobian[n_at], evaluation.jacobian[h_at], strict=True)
+                rows = zip(d_n, evaluation.phase_enthalpy_rows[slot], strict=True)
                 entries.extend(
                     (v, -(h * dn + n * dh)) for v, (dn, dh) in zip(inputs, rows, strict=True)
                 )
@@ -941,10 +949,10 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 t, p = terms.parameters["t_spec"], terms.parameters["p_spec"]  # type: ignore[index]
                 model.open(point, (*amounts, t, p))
                 found = model.evaluate(point, (*amounts, t, p))
-                names = tuple(compiled.points[point].symbols)
-                out = dict(zip(names, found.values, strict=True))
-                enthalpy = math.fsum(
-                    out[f"{slot}.n"] * out[f"{slot}.h"] for slot in compiled.points[point].slots
+                bound = compiled.points[point]
+                out = dict(zip(tuple(bound.symbols), found.values, strict=True))
+                enthalpy = reactivation.point_enthalpy_flow(
+                    bound.discovered, bound.slots, out, found
                 )
                 dormant = zero_flow.port_dormant(amounts)  # sheet C4: ĥ the label `zero`
                 h = 0.0 if dormant else enthalpy / _mass(layout, amounts)
@@ -1002,11 +1010,9 @@ def _flash_start(
     found: dict[str, tuple[float, ...]] = {}
     chosen: Mapping[str, tuple[str, ...]] = {}
     if not dormant:
-        point = problem.compiled.points[routed.point]
         inputs = (*amounts, h, p)
         opened = problem.model.open(routed.point, inputs)
         evaluation = problem.model.evaluate(routed.point, inputs)
-        out = dict(zip(point.symbols, evaluation.values, strict=True))
         signature = problem.model.signature(routed.point) or ()
         phases = [
             Phase(f.phase.render(), f.phase.family, f.character, f.q, 1.0 / f.v)
@@ -1026,7 +1032,10 @@ def _flash_start(
         if zero_flow.port_dormant(tuple(port_amounts)):
             enthalpy = h_in
         else:
-            flow = math.fsum(out[f"{phase}.n"] * out[f"{phase}.h"] for phase in phases)
+            # h_p by slot from the channel (LINE07-X08 ruling 5)
+            flow = reactivation.slot_enthalpy_flow(
+                evaluation, (signature.index(phase) for phase in phases)
+            )
             enthalpy = flow / _mass(layout, port_amounts)
         found[connection] = (*port_amounts, enthalpy, p)
     return found

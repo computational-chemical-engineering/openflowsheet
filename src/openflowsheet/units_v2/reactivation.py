@@ -60,7 +60,7 @@ from __future__ import annotations
 
 import math
 import weakref
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final, Protocol
 
@@ -285,15 +285,31 @@ def _reads_flowing(opening: _Opening, unit: UnitToCompile, rider: str) -> bool:
     )
 
 
-def _enthalpy(
-    outputs: Mapping[str, float],
+def slot_enthalpy_flow(found: PointEvaluation, slots: Iterable[int]) -> float:
+    """`Ḣ = fsum(n_p h_p)` over `slots` (signature indices) from the point's channels, never by
+    output name (LINE07-X08 ruling 5): n_p is `phase_amounts[k]` summed from +0.0 in component
+    order (`<label>.n`'s value), h_p is `phase_enthalpies[k]`."""
+    flows = []
+    for k in slots:
+        n = 0.0
+        for amount in found.phase_amounts[k]:
+            n += amount
+        flows.append(n * found.phase_enthalpies[k])
+    return math.fsum(flows)
+
+
+def point_enthalpy_flow(
+    discovered: bool,
     slots: Sequence[str],
-    layout: ConnectionLayout,
-    amounts: Sequence[float],
+    outputs: Mapping[str, float],
+    found: PointEvaluation,
 ) -> float:
-    """`Ḣ/ṁ` as the start computes it: `fsum(n h)` over `slots`, over the connection's mass."""
-    total = math.fsum(outputs[f"{slot}.n"] * outputs[f"{slot}.h"] for slot in slots)
-    return total / _mass(layout, amounts)
+    """`Ḣ` of a point's every phase as the start computes it: an opened (`discovered`) point's
+    every slot from its channels (`slot_enthalpy_flow`); a declared-phase point, which has no
+    channel, its one slot's `<slot>.n`, `<slot>.h` (DECISION X08-R4-1)."""
+    if discovered:
+        return slot_enthalpy_flow(found, range(len(found.phase_enthalpies)))
+    return math.fsum(outputs[f"{slot}.n"] * outputs[f"{slot}.h"] for slot in slots)
 
 
 def _port_of(unit: UnitToCompile, connection: str) -> str:
@@ -324,22 +340,24 @@ def _seed(
             if pid.startswith(f"{instance}#") and tuple(bound.amounts) == _carried(layout)
         )
         bound = opening.problem.compiled.points[pid]
-        outputs = opening.point(instance, pid.partition("#")[2])
-        return kind, ReseedValue(_enthalpy(outputs, bound.slots, layout, amounts))
+        outputs, found = opening.evaluation(instance, pid.partition("#")[2])
+        total = point_enthalpy_flow(bound.discovered, bound.slots, outputs, found)
+        return kind, ReseedValue(total / _mass(layout, amounts))
     if kind == "phase_outlet":
         pid = opening.problem.compiled.routed[instance].point
-        outputs, found = opening.evaluation(instance, pid.partition("#")[2])
+        _, found = opening.evaluation(instance, pid.partition("#")[2])
         chosen = opening.problem.phase_routing(instance, opening.x).assignment.port(port)
         # DECISION F6-W5b5-2: the routed phases' own amounts (D8: "its routed phase's h from
         # the opening flash"), summed from +0.0 in assignment order, not the port's
         signature = tuple(opening.problem.model.signature(pid) or ())
+        slots = [signature.index(phase) for phase in chosen]
         routed = [0.0] * len(amounts)
-        for phase in chosen:
-            for k, n in enumerate(found.phase_amounts[signature.index(phase)]):
+        for slot in slots:
+            for k, n in enumerate(found.phase_amounts[slot]):
                 routed[k] += n
         if _mass(layout, routed) == 0.0:
             return None  # no routed phase mass at the opening: Q1.R6 (2)
-        return kind, ReseedValue(_enthalpy(outputs, chosen, layout, routed))
+        return kind, ReseedValue(slot_enthalpy_flow(found, slots) / _mass(layout, routed))
     if kind == "unit_code":
         view = OpeningView(
             instance,

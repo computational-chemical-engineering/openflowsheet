@@ -490,25 +490,31 @@ def pr_route(sheet_route: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> No
 
 @pytest.mark.xfail(
     strict=True,
-    raises=KeyError,
-    reason="finding F6-W5b4b-F1: the route reads ĥ_p of each routed phase from the point's "
-    "`<phase>.n`, `<phase>.h` outputs, which a `single` method's chain (`cubic.pr-v1`: one slot "
-    "FLUID, phases FLUID and FLUID.2) gives for its head only: `_flash_start` raises "
-    "KeyError('FLUID.2.n') before the solve (and `fls_h_<port>` could not be evaluated)",
+    raises=AssertionError,
+    reason="findings X08-R4-F1, X08-R4-F2 (F6-W5b4b-F1's route reads are closed by X08-R4): the "
+    "route solves (CONVERGED, 3 attempts), but `std.feed`'s `feed_h` reads Ḣ^TP as n h over the "
+    "point's slots by output name, the chain's head only (F2), so the feed's ĥ misses FLUID.2 and "
+    "the drum lands at 386.45 K with three phases, `vapor` = FLUID.2; the certificate is FAILED "
+    "since the verifier's fresh routing still reads n, h by name (F1)",
 )
 def test_e_f6_10_e_through_the_route(pr_route: None) -> None:
     """E-F6-10 (e) through `run_v2_compiled`: water/n-hexane (z = (0.5, 0.5)) at 300 K, 5 bar,
-    Q = 0 (the route refuses before its solve: finding F6-W5b4b-F1)."""
+    Q = 0. The routed reads take n_p, h_p by slot from the point's channels (LINE07-X08 ruling 5),
+    so the chain's second slot `FLUID.2` is read; two misses beyond the channel remain."""
     found = _run(_pr_revision(Z, 300.0, P))
-    assert found.problem._assignments["flash"].port("vapor") == ()  # noqa: SLF001
+    assignment = found.problem._assignments["flash"]  # noqa: SLF001
+    print(f"\nE-F6-10 (e) route: {found.certificate.verification_status}, {assignment.render()}")
+    assert assignment.port("vapor") == ()
+    assert len(assignment.port("liquid")) == 2
+    assert found.certificate.verification_status == "VERIFIED"
 
 
 def test_e_f6_10_e_two_liquids_leave_by_liquid() -> None:
-    """E-F6-10 (e), hand-assembled (the route refuses, F6-W5b4b-F1): `std.flash`'s routing entry
-    on the probe drum (`probe_routed_units.Drum`, routed rows only, no `fls_h` rows) over
-    `cubic.pr-v1` water/n-hexane, z = (0.5, 0.5), T = 300 K, 5 bar: two liquid-like FLUID phases,
-    no vapour; both leave by `liquid` in density order, the hexane-rich one first, `vapor` none
-    (W1 P3 review's M4). No certificate: the probe is not a v2-compiled run."""
+    """E-F6-10 (e), hand-assembled (the route's certificate fails: X08-R4-F1, F2): `std.flash`'s
+    routing entry on the probe drum (`probe_routed_units.Drum`, routed rows only, no `fls_h`
+    rows) over `cubic.pr-v1` water/n-hexane, z = (0.5, 0.5), T = 300 K, 5 bar: two liquid-like
+    FLUID phases, no vapour; both leave by `liquid` in density order, the hexane-rich one first,
+    `vapor` none (W1 P3 review's M4). No certificate: the probe is not a v2-compiled run."""
     flash = Routing.from_manifest(FLASH_ROUTING)
     drum = Drum(_pr_fresh()[0], flash, PR_MASSES, Z, P, 300.0)
     result = drum.solve(300.0)
