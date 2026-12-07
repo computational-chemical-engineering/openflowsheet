@@ -2497,3 +2497,54 @@ policy and re-pins, xfail removal, matrix regeneration.
   tests; -3 xfailed = those 2 plus the deleted (c) one); `SUMMARY slice_e2e PASS 8/8`; F0 PASS 9/9; matrix 19/50
   VERIFIED, as at X08-R9 (E-F6-4's open case half); MSG check PASS; `git diff 3037e132 -- src/openflowsheet` 0 lines;
   `compiler_sha256` ff426b42 (unchanged).
+
+## X08-R4 (LINE07-X08 ruling 5: the per-slot molar enthalpy channel; routed reads by slot; F6-W5b4b-F1), 2026-12-07 (base aae728dd)
+
+- **Channel (step 1, 6687b16d).** `PointEvaluation.phase_enthalpies` (h_p per slot, signature order, J/mol, the
+  quantity `<label>.h` carries) and `phase_enthalpy_rows` (dh_p/d(inputs), `phase_amount_rows`' layout), `repr=False,
+  compare=False`, filled at the three `phase_amounts` sites: the composed π = 1 path (`<family>.h` evaluated beside the
+  outputs when not one; each output's value and row are its own in `_evaluate`), the C = 1 two-phase path and the
+  native face (every slot, the chain's second included), each by `<family>.h`'s own `output_partials` and row formula.
+- **C1 (i)** `tests/f6/test_phase_enthalpies.py` (5 passed): `phase_enthalpies[k]`, its row bitwise `<label_k>.h` and
+  its row, and the sequential sum of `phase_amounts[k]` bitwise `<label_k>.n`, on iapws95 TP (π = 1, VAPOR), iapws95
+  PH two-phase and coolprop-heos PH two-phase (FB-04 `isen`, VAPOR+LIQUID, both named), the sheet method at C = 3
+  (350 K, 1 bar, both named), the cubic PR face (PR-LL W/H, 300 K, 5 bar: FLUID named, FLUID.2 unnamed).
+- **C2 (ii)** (ffb84f42) at E-F6-10 (e) (PR-LL W/H, z = (0.5, 0.5), 5 bar; 300 K the opening, 301 K the set solve),
+  both slots, steps (1e-6, 1e-6 mol/s, 1e-3 K, 1 Pa): **worst relative difference 4.26e-7** on the columns the
+  quotient resolves (T, P; the worst is dh/dP, about 2 ulp of h over 2 Pa). The amount columns are +0.0 exactly
+  (binary, two phases, fixed T, P: Gibbs' phase rule fixes the phase compositions): row (≤ 2.7e-12) and quotient
+  (≤ 5.5e-6 = 3 ulp(h)/2e-6) both within the rounding floor 8 ulp(h)/(2 step), worst 0.375 of it; at a 1e-3 mol/s step
+  the quotient is 3.64e-9. **DECISION X08-R4-2:** the amount columns are judged against the rounding floor, not by
+  relative difference (a relative measure of a zero derivative is FD noise over noise: with the amounts test's floor
+  max(|fd|, 1e-3) it reads 5.5e-3, with 1e-3 max|fd| 2.92e-5). Alternative: a fixed absolute floor in J/mol per mol/s.
+  Reversible by: the test's two floor asserts.
+- **Readers (step 3, 07d6a548).** `V2Problem._routed`'s `fls_h` rows: n_p = `phase_amounts[slot]` summed from +0.0
+  (`<label>.n`'s value), dn_p = Σ_c `phase_amount_rows[slot][c]`, h_p and dh_p from the channel. `_flash_start`'s port
+  flows and the `phase_outlet` seed: `reactivation.slot_enthalpy_flow` (fsum n_p h_p by slot). **DECISION X08-R4-1:**
+  the feed start (`v2_compiled_run.py`, std.feed branch) and the `feed_spec` seed read an opened point's every slot from
+  the channels and a declared-phase point's one slot by name (`reactivation.point_enthalpy_flow`; a declared-phase
+  point has no channel, ruling 5 fills it where `phase_amounts` is). Alternative: fill the channel at the declared
+  path too (a further `model.py` change). Reversible by: 07d6a548's two feed hunks. `units_v2/compile.py:365` unchanged:
+  a `single` chain's candidates are its heads (FLUID), each with `<slot>.n`, so the selection holds.
+- **C3 (iii): named misses beyond the channel; strict xfail kept** (`raises=AssertionError`, citing these). The route
+  now solves E-F6-10 (e) (CONVERGED, 3 attempts; F6-W5b4b-F1's KeyError gone) but the certificate is FAILED
+  (`false_success_detected`), `vapor=FLUID.2;liquid=FLUID+FLUID.3`, drum 386.45 K with three phases:
+  - **Finding X08-R4-F2 (design lane; a residual).** `std.feed`'s `feed_h` (`std/feed.py:143-145`) is ṁĥ −
+    `enthalpy_flow(point, point.slots)`, n·h over the point's slots by output name, the chain's head only. At 300 K
+    the feed point opens (FLUID, FLUID.2), h_p (-30 983.29, -45 562.39) J/mol, n_p (0.50020, 0.49980): the full Ḣ/ṁ is
+    -734 614.78 J/kg, the residual's -297 487.66 J/kg (FLUID only), and the drum, at that ĥ and Q = 0, lands at
+    386.45 K, three phases. Outside this order's files (STOP): every unit residual reading `<slot>.n`, `.h` over
+    `point.slots` has the same gap at a `single` chain.
+  - **Finding X08-R4-F1 (design lane; the verifier).** `verify/v2_certificate.py:556-568` (DECISION F6-W5b4b-3's
+    guard) refuses `fresh routing refused: flash#drum outputs no n, h of FLUID.2`, and `:597` reads the `fls_h` rows
+    by name: the certificate's own routed reads need ruling 5's switch too. Outside this order's files (STOP). With
+    F1 fixed the certificate would grade the F2 state, so F2 decides (iii).
+- **Matrix row** `std.flash` @ `cubic.pr-v1`: was `error` `KeyError: 'FLUID.2.n'`; now runs (solves) and misses on
+  X08-R4-F1/F2; `coverage-matrix.json` regenerated (DECISION X08-R4-3: a derived table, X08-R3's pattern;
+  `test_coverage_ci.FINDINGS` names X08-R4-F1, F2 for F6-W5b4b-F1): the case is FAILED, CONVERGED in 1 attempt,
+  failing exactly the 2 `fls_h` and 6 `route_*` rows (F1). **19 of 50 VERIFIED (unchanged; not the 20 hoped for).**
+- **C4 (iv).** Solve logs over `tests/f5 tests/f6` (harness `~/.cache/line07/x08-r4-scratch/plugin`, X08-R9's, x as
+  hex and sha256): before (aae728dd) 270 solves, after (07d6a548) 273; **all 270 before solves bitwise, in order, per
+  test** (`align.py`); the 3 extra are the new E-F6-10 (e) route solve and the matrix's `std.flash`@`cubic.pr-v1` case
+  in `test_coverage_cases` and `test_coverage_ci` (CONVERGED, 1 attempt). **`compiler_sha256` ff426b42 -> f4e05107**
+  (26c7a4c2; cause `material/model.py` in `COMPILER_MODULES`, LINE07-W5b6a-Q2 (a)); `registry_sha256` c6a17144 unmoved.
