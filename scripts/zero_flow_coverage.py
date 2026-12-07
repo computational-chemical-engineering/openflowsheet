@@ -450,9 +450,13 @@ def _factory(unit: Any) -> Callable[[Mapping[str, Any]], Any]:
 
 def _parameter_sets(unit: Any, state: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     """(label, parameters) per case: the `coverage` values; `t_spec`, `p_spec` from the feed
-    state where `coverage` omits them; a string parameter with a `values` domain that `coverage`
-    omits, one case per value (DECISION F6-W5b6c-3)."""
-    given = {k: q["value"] for k, q in unit.payload["coverage"]["parameters"].items()}
+    state where `coverage` omits them; a string parameter with a `values` domain, one case per
+    value (DECISION F6-W5b6c-3), whether or not `coverage` names one of them (a choice parameter's
+    string, LINE07-X08 ruling 6)."""
+    given = {
+        k: q if isinstance(q, str) else q["value"]
+        for k, q in unit.payload["coverage"]["parameters"].items()
+    }
     names = {p["name"]: p for p in unit.payload.get("parameters") or ()}
     for name, value in (("t_spec", state["T"]), ("p_spec", state["P"])):
         if name in names and name not in given:
@@ -460,7 +464,8 @@ def _parameter_sets(unit: Any, state: Mapping[str, Any]) -> list[tuple[str, dict
     sets = [("", given)]
     for name, declared in names.items():
         values = (declared.get("domain") or {}).get("values")
-        if name not in given and values and all(isinstance(v, str) for v in values):
+        choice = name not in given or isinstance(given[name], str)
+        if choice and values and all(isinstance(v, str) for v in values):
             sets = [
                 (f"{label} {name}={v}".strip(), {**p, name: v}) for label, p in sets for v in values
             ]

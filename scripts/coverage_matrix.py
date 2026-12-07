@@ -205,7 +205,9 @@ def case_revision(unit: Any, method: Any, entry: Mapping[str, Any]) -> dict[str,
     state = entry["states"][coverage["feed"]]
     kinds = {p["name"]: p["quantity_kind"] for p in unit.payload["parameters"]}
     parameters = {
-        name: _quantity(kinds[name], given["unit"], float(given["value"]), f"coverage {name}")
+        name: given
+        if isinstance(given, str)  # a choice parameter's string, as given (X08 ruling 6)
+        else _quantity(kinds[name], given["unit"], float(given["value"]), f"coverage {name}")
         for name, given in coverage["parameters"].items()
     }
     feed_unit = default_registry().resolve("unit_model", FEED)
