@@ -493,18 +493,9 @@
       "admitted": true,
       "case": {
         "attempts": 1,
-        "failing": [
-          "residual.unit.fls_h_liquid",
-          "residual.unit.fls_h_vapor",
-          "residual.unit.route_liquid_0",
-          "residual.unit.route_liquid_1",
-          "residual.unit.route_liquid_2",
-          "residual.unit.route_vapor_0",
-          "residual.unit.route_vapor_1",
-          "residual.unit.route_vapor_2"
-        ],
+        "failing": [],
         "outcome": "CONVERGED",
-        "status": "FAILED"
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "cubic.pr-v1",

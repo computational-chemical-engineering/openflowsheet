@@ -481,33 +481,48 @@ def pr_route(sheet_route: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(route, "_facts", lambda r, lock: facts)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="findings X08-R4-F1, X08-R4-F2 (F6-W5b4b-F1's route reads are closed by X08-R4): the "
-    "route solves (CONVERGED, 3 attempts), but `std.feed`'s `feed_h` reads Ḣ^TP as n h over the "
-    "point's slots by output name, the chain's head only (F2), so the feed's ĥ misses FLUID.2 and "
-    "the drum lands at 386.45 K with three phases, `vapor` = FLUID.2; the certificate is FAILED "
-    "since the verifier's fresh routing still reads n, h by name (F1)",
-)
 def test_e_f6_10_e_through_the_route(pr_route: None) -> None:
     """E-F6-10 (e) through `run_v2_compiled`: water/n-hexane (z = (0.5, 0.5)) at 300 K, 5 bar,
-    Q = 0. The routed reads take n_p, h_p by slot from the point's channels (LINE07-X08 ruling 5),
-    so the chain's second slot `FLUID.2` is read; two misses beyond the channel remain."""
+    Q = 0. The routed reads, the run's and the certificate's, take n_p, h_p by slot from the
+    point's channels (LINE07-X08 ruling 5; round 2, ruling 1), and the chain's per-phase outputs
+    are pooled over FLUID, FLUID.2 (round 2, ruling 1), so the feed's ĥ is the full one. Analytic
+    expectation: an adiabatic flash at the feed's own P of a stream already at equilibrium, so
+    the drum stays at 300 K with the feed point's two phases and amounts. Was a strict xfail on
+    findings X08-R4-F1, F2 (the drum at 386.45 K with three phases, certificate FAILED)."""
     found = _run(_pr_revision(Z, 300.0, P))
-    assignment = found.problem._assignments["flash"]  # noqa: SLF001
-    print(f"\nE-F6-10 (e) route: {found.certificate.verification_status}, {assignment.render()}")
+    problem, x = found.problem, found.result.x
+    assignment = problem._assignments["flash"]  # noqa: SLF001
+    drum = problem.compiled.routed["flash"].point
+    at = {
+        point: problem.model.evaluate(point, problem.point_inputs(point, x))
+        for point in problem.compiled.points
+    }
+    feed = "feed#feed"
+    t = at[drum].temperature
+    print(
+        f"\nE-F6-10 (e) route: {found.result.outcome}, {found.certificate.verification_status}, "
+        f"{assignment.render()}; T_drum {t!r} K (|T - 300| {abs(t - 300.0):.2e}); drum amounts "
+        f"{at[drum].amounts}, feed point {feed} amounts {at[feed].amounts}"
+    )
+    assert found.result.outcome == "CONVERGED"
+    assert found.certificate.verification_status == "VERIFIED"
+    assert abs(t - 300.0) <= 1e-6
+    assert problem.model.signature(drum) == problem.model.signature(feed) == ("FLUID", "FLUID.2")
+    assert len(at[drum].amounts) == len(at[feed].amounts) == 2
+    for a, b, quoted in zip(at[drum].amounts, at[feed].amounts, (0.50020, 0.49980), strict=True):
+        assert abs(a - b) <= 1e-6 * abs(b)
+        assert round(b, 5) == quoted
     assert assignment.port("vapor") == ()
     assert len(assignment.port("liquid")) == 2
-    assert found.certificate.verification_status == "VERIFIED"
 
 
 def test_e_f6_10_e_two_liquids_leave_by_liquid() -> None:
-    """E-F6-10 (e), hand-assembled (the route's certificate fails: X08-R4-F1, F2): `std.flash`'s
-    routing entry on the probe drum (`probe_routed_units.Drum`, routed rows only, no `fls_h`
-    rows) over `cubic.pr-v1` water/n-hexane, z = (0.5, 0.5), T = 300 K, 5 bar: two liquid-like
-    FLUID phases, no vapour; both leave by `liquid` in density order, the hexane-rich one first,
-    `vapor` none (W1 P3 review's M4). No certificate: the probe is not a v2-compiled run."""
+    """E-F6-10 (e), hand-assembled (the route's own case is `test_e_f6_10_e_through_the_route`):
+    `std.flash`'s routing entry on the probe drum (`probe_routed_units.Drum`, routed rows only,
+    no `fls_h` rows) over `cubic.pr-v1` water/n-hexane, z = (0.5, 0.5), T = 300 K, 5 bar: two
+    liquid-like FLUID phases, no vapour; both leave by `liquid` in density order, the hexane-rich
+    one first, `vapor` none (W1 P3 review's M4). No certificate: the probe is not a v2-compiled
+    run."""
     flash = Routing.from_manifest(FLASH_ROUTING)
     drum = Drum(_pr_fresh()[0], flash, PR_MASSES, Z, P, 300.0)
     result = drum.solve(300.0)

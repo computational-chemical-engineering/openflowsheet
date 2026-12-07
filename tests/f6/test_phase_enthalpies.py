@@ -1,9 +1,12 @@
 """The per-slot molar enthalpy channel (LINE07-X08 ruling 5, X08-R4): an opened point's
 `PointEvaluation.phase_enthalpies[k]` and `phase_enthalpy_rows[k]` are `<label_k>.h` and its row
-bitwise on every named-output path (C1), and the rows agree with central differences at the E-F6-10
-(e) PR two-liquid state, where the chain's second slot has no output name (C2). The routed reads
-also take n_p by slot, so the sequential sum of `phase_amounts[k]` is `<label_k>.n` bitwise here.
-Run with `-s` for the numbers.
+bitwise on every path whose families hold one slot each (C1), and the rows agree with central
+differences at the E-F6-10 (e) PR two-liquid state, where the chain's second slot has no output
+name (C2). The routed reads also take n_p by slot, so the sequential sum of `phase_amounts[k]` is
+`<label_k>.n` bitwise there. At E-F6-10 (e) the chain's named outputs are the pooled ones over
+FLUID, FLUID.2 (LINE07-X08 round 2, ruling 1; X08-R10 acceptance (ii)): `FLUID.n`, `FLUID.h` and
+their rows bitwise the pooled formulas on the channel's values, ṁ⁻¹ `FLUID.n` `FLUID.h` the full
+specific enthalpy, the rows against central differences (C3). Run with `-s` for the numbers.
 
 The channel moved `compiler_sha256` ff426b42 -> f4e05107 (X08-R4): `material/model.py` is in
 `COMPILER_MODULES` (accepted on wp/X08, ruling LINE07-W5b6a-Q2 (a)); `v2_compiled_run.py` and
@@ -27,7 +30,7 @@ sys.path[:0] = [str(ROOT / "tests" / "f4"), str(ROOT / "tests" / "f6")]
 from compose_support import SUBSTREAM  # noqa: E402
 from material_support import PH, TP, model_of  # noqa: E402
 from sheet_method import material as sheet_material  # noqa: E402
-from test_v2_certificate_routing import _pr_fresh  # noqa: E402
+from test_v2_certificate_routing import PR_COMPONENTS, PR_MASSES, _pr_fresh  # noqa: E402
 
 from openflowsheet.material.model import (  # noqa: E402
     MaterialModel,
@@ -82,7 +85,8 @@ def _water_ph(identifier: str) -> tuple[MaterialModel, Any, tuple[float, ...]]:
     return model_of(identifier), PH, (N_W, h, float(FB04["inputs"]["P_out"]["double"]))
 
 
-#: path -> (model, spec, inputs, the expected signature).
+#: path -> (model, spec, inputs, the expected signature): every family holds one slot (the chain
+#: at E-F6-10 (e) pools its named outputs, C3).
 PATHS: Final = {
     "iapws95-TP": lambda: (
         model_of("composed.iapws95-v1"),
@@ -96,7 +100,6 @@ PATHS: Final = {
         ("VAPOR", "LIQUID"),
     ),
     "sheet-C3-two-phase": lambda: (sheet_material(), TP, (1.0, 1.0, 1.0, 350.0, 1e5), None),
-    "cubic-pr-face": lambda: (_pr_fresh()[0], TP, (*Z, 300.0, P), ("FLUID", "FLUID.2")),
 }
 
 
@@ -161,4 +164,83 @@ def _quotient(model: MaterialModel, at: tuple[float, ...], slot: int, j: int, st
     down[j] -= step
     plus = model.evaluate(POINT, tuple(up)).phase_enthalpies[slot]
     minus = model.evaluate(POINT, tuple(down)).phase_enthalpies[slot]
+    return (plus - minus) / (2.0 * step)
+
+
+def _pool(amounts: tuple[float, ...], values: tuple[float, ...]) -> float:
+    """(Σ n_k o_k) / Σ n_k, sums from +0.0 in slot order (ruling 1)."""
+    total = weighted = 0.0
+    for n, o in zip(amounts, values, strict=True):
+        total += n
+        weighted += n * o
+    return weighted / total
+
+
+def test_c3_the_chain_pools_its_named_outputs_at_e_f6_10_e() -> None:
+    """X08-R10 acceptance (ii) at PR-LL (W, H), 300 K, 5 bar, z = (0.5, 0.5), two FLUID phases:
+    `FLUID.n`, `FLUID.h` and their rows are bitwise the pooled formulas on the channel's values
+    and rows (n_k = Σ_c `phase_amounts[k][c]`, its row Σ_c `phase_amount_rows[k][c]` + 0.0, as
+    `output_partials`' amount row adds its zero T and P terms); ṁ⁻¹ `FLUID.n` `FLUID.h` is the
+    full specific enthalpy -734 614.78 J/kg (X08-R4's number; the head's alone was -297 487.66)
+    and agrees with Σ_k n_k h_k / ṁ to 1e-9; the rows agree with central differences
+    (F6-W4b2b-2's steps) to 1e-6 relative on the columns the quotient resolves, and lie within
+    the rounding floor on the others (DECISION X08-R4-2), on and off the opening (301 K)."""
+    model, _ = _pr_fresh()
+    inputs = (*Z, 300.0, P)
+    names, found, signature = _opened(model, TP, inputs)
+    assert signature == ("FLUID", "FLUID.2")
+    n_at, h_at = names.index("FLUID.n"), names.index("FLUID.h")
+    amounts = tuple(_sum(a) for a in found.phase_amounts)
+    width = len(inputs)
+    r_n = [
+        [_sum(tuple(r[j] for r in rows)) + 0.0 for j in range(width)]
+        for rows in found.phase_amount_rows
+    ]
+    n_f = _sum(amounts)
+    r_nf = tuple(_sum(tuple(r[j] for r in r_n)) for j in range(width))
+    h_f = _pool(amounts, found.phase_enthalpies)
+    r_a = [0.0] * width
+    for (h, r_h), (n, r) in zip(
+        zip(found.phase_enthalpies, found.phase_enthalpy_rows, strict=True),
+        zip(amounts, r_n, strict=True),
+        strict=True,
+    ):
+        for j in range(width):
+            r_a[j] += h * r[j] + n * r_h[j]
+    r_hf = tuple((r_a[j] - h_f * r_nf[j]) / n_f for j in range(width))
+    assert _bits((found.values[n_at], found.values[h_at])) == _bits((n_f, h_f))
+    assert _bits(found.jacobian[n_at]) == _bits(r_nf)
+    assert _bits(found.jacobian[h_at]) == _bits(r_hf)
+    mass = _sum(tuple(PR_MASSES[c] * z for c, z in zip(PR_COMPONENTS, Z, strict=True)))
+    specific = found.values[n_at] * found.values[h_at] / mass
+    full = _sum(tuple(n * h for n, h in zip(amounts, found.phase_enthalpies, strict=True))) / mass
+    print(f"\nE-F6-10 (e): FLUID.n {n_f!r}, FLUID.h {h_f!r} J/mol, n h / m {specific!r} J/kg")
+    assert abs(specific - full) <= 1e-9 * abs(full)
+    assert round(specific, 2) == -734614.78
+    worst = worst_floor = 0.0
+    for at in (inputs, (*Z, 301.0, P)):
+        found = model.evaluate(POINT, at)
+        for out in (n_at, h_at):
+            value, row = found.values[out], found.jacobian[out]
+            for j, step in enumerate(STEPS):
+                fd = _named_quotient(model, at, out, j, step)
+                floor = 8.0 * math.ulp(value) / (2.0 * step)
+                if abs(fd) > 1e3 * floor:
+                    worst = max(worst, abs(row[j] - fd) / abs(fd))
+                    continue
+                worst_floor = max(worst_floor, abs(row[j]) / floor, abs(fd) / floor)
+            print(f"{at[2]} K {names[out]}: {value!r} row {row}")
+    print(f"worst relative difference {worst:.2e}; floor columns over the floor {worst_floor:.2e}")
+    assert worst <= 1e-6
+    assert worst_floor <= 1.0
+
+
+def _named_quotient(
+    model: MaterialModel, at: tuple[float, ...], out: int, j: int, step: float
+) -> float:
+    up, down = list(at), list(at)
+    up[j] += step
+    down[j] -= step
+    plus = model.evaluate(POINT, tuple(up)).values[out]
+    minus = model.evaluate(POINT, tuple(down)).values[out]
     return (plus - minus) / (2.0 * step)
