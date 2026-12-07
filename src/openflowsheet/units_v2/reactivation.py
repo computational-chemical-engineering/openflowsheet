@@ -7,14 +7,23 @@ from a root, at that root (`labelled_at`). At an opening, every labelled target 
 flows at the opening's state (D7's exact test: not every carried amount `+0.0`) is re-seeded by
 the declared kind of its unit's outlet port, before any state point is evaluated there (the
 caller runs `reactivate` on the start vector before the contract opens it; DECISION
-F6-W4b3b-1). A labelled target that does not flow keeps its label, except a `unit_code`
-outlet whose unit has a non-dormant point reading one of the unit's own variables (`riders`,
-the turbine's `isen_s`): it is seeded there too, so that point opens at a seeded value
-(F6-W4b3b ruling open item 1; DECISION F6-W4b3c-2). Inside the contract every
+F6-W4b3b-1). A labelled target that does not flow keeps its label. Inside the contract every
 opening re-seeds each **released** target instead (`V2Problem.reopen`, F6-W4b3b ruling R1: a
 labelled target that no `present` form labels there), at the contract's openings: no point is
 opened, each seed is unmarked as it is written, and a seed that is not finite or lies below its
 variable's lower bound refuses.
+
+**Riders** (ADR 0065 D8's last sentence, LINE07-X08 ruling 1, edit 7-3): a unit's own variable
+that one of its points reads as a `{variable}` input and its `unit_code` outlet seed writes
+(`ReseedValue.owned`; the turbine's `isen_s`). While the outlet target is labelled the rider holds
+the value its tie row gave with every reading point dormant (`riders`: the problem marks it a
+label input with its target). At an opening where a point reading it is not dormant, the rider is
+released by itself: the unit's `unit_code` seed is computed there and only its `owned` value for
+the rider is written, before that point is opened or evaluated, whether or not the outlet is
+released at that opening; the outlet keeps its label while it does not flow. A released rider is
+no longer a label input (`riders` leaves it out) until its target is seeded; each start opening
+(`released` not given) begins the record anew. `_reads_flowing` is the release criterion (G6's
+mutation disables it). This supersedes DECISION F6-W4b3c-2's start-seed coupling.
 
 **The kinds** (D8; a unit states them as its manifest's `reactivation` and `t_seed`, the model's
 attributes of those names):
@@ -50,6 +59,7 @@ outlet left unseeded refuses the opening `reactivation_seed_unavailable(<connect
 from __future__ import annotations
 
 import math
+import weakref
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final, Protocol
@@ -87,6 +97,9 @@ __all__ = [
 CODE: Final = "reactivation_seed_unavailable"
 #: D8's kinds.
 KINDS: Final = frozenset({"copy_inlet", "feed_spec", "phase_outlet", "unit_code"})
+#: The riders released at the problem's openings since its start or their target's seed (module
+#: docstring, **Riders**); by problem, held weakly (DECISION X08-R1-1).
+_RELEASED: Final[weakref.WeakKeyDictionary[Any, set[str]]] = weakref.WeakKeyDictionary()
 
 
 class ReactivationRefusedError(ValueError):
@@ -231,13 +244,15 @@ class _Opening:
 
 
 def riders(problem: _Problem) -> Mapping[str, frozenset[str]]:
-    """Ruling open item 1 (DECISION F6-W4b3c-2): per `unit_code` outlet target, the unit's own
-    variables its points read (the turbine's `isen_s`). The seed writes them with the target,
-    so they hold a stale value exactly while the target holds its label."""
+    """Per `unit_code` outlet target, the unit's own variables its points read (the turbine's
+    `isen_s`) that no opening has released since the start or the target's seed (module
+    docstring, **Riders**): they hold the value their tie row gave with every reading point
+    dormant while the target holds its label."""
+    released = _RELEASED.get(problem, set())
     found: dict[str, frozenset[str]] = {}
     for unit in problem.units:
         entries = getattr(unit.model, "reactivation", None) or {}
-        read = _owned_reads(problem, unit)
+        read = _owned_reads(problem, unit) - released
         for connection in unit.outlets:
             port = _port_of(unit, connection)
             if read and (entries.get(port) or {}).get("kind") == "unit_code":
@@ -260,19 +275,13 @@ def _owned_reads(problem: _Problem, unit: UnitToCompile) -> frozenset[str]:
     )
 
 
-def _reader_flows(opening: _Opening, unit: UnitToCompile, port: str) -> bool:
-    """Ruling open item 1's default (DECISION F6-W4b3c-2): a `unit_code` port whose unit has a
-    non-dormant point reading one of its own variables is seeded at the start vector, before
-    the contract opens that point, whether or not the outlet itself flows yet."""
-    entry = (getattr(unit.model, "reactivation", None) or {}).get(port) or {}
-    if entry.get("kind") != "unit_code":
-        return False
-    instance = unit.binding.instance
+def _reads_flowing(opening: _Opening, unit: UnitToCompile, rider: str) -> bool:
+    """The rider release criterion (edit 7-3): a point of the unit reading `rider` is not
+    dormant at the opening (D7's exact test on its amounts)."""
     return any(
         not zero_flow.port_dormant(opening.value(v) for v in bound.amounts)
         for pid, bound in opening.problem.compiled.points.items()
-        if pid.startswith(f"{instance}#")
-        and any(v.startswith(f"{instance}~") for v in bound.spec_inputs)
+        if pid.startswith(f"{unit.binding.instance}#") and rider in bound.spec_inputs
     )
 
 
@@ -430,6 +439,10 @@ def reactivate(
     evaluates a point). Raises
     `ReactivationRefusedError`."""
     opening = _Opening(problem, x, opens=released is None)
+    if released is None:
+        _RELEASED[problem] = set()  # a start: the record begins anew
+    freed = _RELEASED.setdefault(problem, set())
+    held = riders(problem)
     owner: dict[str, tuple[UnitToCompile, str, ConnectionLayout]] = {}
     for unit in problem.units:
         for connection in unit.outlets:
@@ -440,23 +453,49 @@ def reactivate(
                     owner[vid] = (unit, _port_of(unit, connection), layout)
     pending = {
         vid
-        for vid, (unit, port, layout) in owner.items()
-        if (
-            opening.flows(layout) or _reader_flows(opening, unit, port)
-            if released is None
-            else vid in released
-        )
+        for vid, (_, _, layout) in owner.items()
+        if (opening.flows(layout) if released is None else vid in released)
     }
+    # **Riders**: a held rider of a target that stays labelled, read by a point not dormant here
+    freeing = {
+        vid: frozenset(r for r in held.get(vid, ()) if _reads_flowing(opening, owner[vid][0], r))
+        for vid in owner
+        if vid not in pending
+    }
+    freeing = {vid: found for vid, found in freeing.items() if found}
     refusals: list[Coded] = []
     done: set[str] = set()
     progressed = True
-    while pending and progressed:
+    while (pending or freeing) and progressed:
         progressed = False
         for unit in problem.units:
             mine = [v for v in sorted(pending) if owner[v][0] is unit]
+            ride = [v for v in sorted(freeing) if owner[v][0] is unit]
             inlets = {_field(problem.layouts[c], "h") for c in unit.inlets}
-            if not mine or inlets & pending:
+            if not (mine or ride) or inlets & pending:
                 continue  # a later pass: an inlet's own seed comes first
+            for vid in ride:
+                _, port, layout = owner[vid]
+                try:
+                    found = _seed(opening, unit, port, layout)
+                except (DomainError, StatePointRefusedError):
+                    found = None
+                rides = freeing.pop(vid)
+                progressed = True
+                owned = {} if found is None else found[1].owned
+                bounds = problem.lower_bounds
+                if not rides <= set(owned) or (
+                    released is not None
+                    and not all(
+                        math.isfinite(owned[r]) and owned[r] >= bounds.get(r, -math.inf)
+                        for r in rides
+                    )
+                ):
+                    refusals.append(Coded(CODE, {"connection": layout.connection}))
+                    continue
+                for rider in sorted(rides):
+                    opening.write(rider, owned[rider])
+                freed.update(rides)
             for vid in mine:
                 _, port, layout = owner[vid]
                 try:
@@ -480,12 +519,15 @@ def reactivate(
                 for owned, seed in value.owned.items():
                     opening.write(owned, seed)
                 done.add(vid)
+                freed.difference_update(_owned_reads(problem, unit))
                 if unmark is not None:
                     unmark(vid)
                 if seeded is not None:
                     seeded.append(Seeded(layout.connection, vid, kind, value.h))
                 progressed = True
-    refusals.extend(Coded(CODE, {"connection": owner[v][2].connection}) for v in sorted(pending))
+    refusals.extend(
+        Coded(CODE, {"connection": owner[v][2].connection}) for v in sorted(pending | set(freeing))
+    )
     if refusals:
         raise ReactivationRefusedError(sorted(refusals, key=lambda c: str(c.params)))
     return opening.x, frozenset(labelled - done)
