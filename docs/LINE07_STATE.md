@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running: nothing; see Next action 1. Agents leave slice/worktree scratch in /tmp (tmpfs): briefs now say `~/.cache/line07/`.
+- Running (2026-12-07): X08-R9 (opus-engineer, background, brief `docs/briefs/LINE07-X08-R9.md`, wp/X08 from c707c87b). On its report: judge C1-C5, battery `~/.cache/line07/x08-r9.log`. Agents leave slice/worktree scratch in /tmp (tmpfs): briefs now say `~/.cache/line07/`.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
