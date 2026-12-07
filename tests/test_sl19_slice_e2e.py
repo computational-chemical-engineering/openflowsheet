@@ -83,13 +83,14 @@ def test_the_module_imports_nothing_of_openflowsheet_at_the_top_level() -> None:
 
 
 def test_the_s8_table_is_the_public_suites() -> None:
-    """§12.5.3's five rows: the path and the strings, in the order `S8_PATHS` states them."""
+    """§12.5.3's four refusal rows (DECISION LINE07-X08-R3-S8): the path and the strings, in the
+    order `S8_PATHS` states them."""
     import test_f8_v2_public as public
 
     ours = [(path, strings) for _, path, strings in slice_e2e.S8_ROWS.values()]
     theirs = [(path, strings) for _, path, strings in public.S8_PATHS.values()]
     assert ours == theirs
-    assert len(ours) == 5
+    assert len(ours) == 4
 
 
 def test_the_registered_tolerances_are_fb04_registration_section_4() -> None:

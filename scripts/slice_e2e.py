@@ -340,19 +340,14 @@ def _expression(document: dict[str, Any]) -> None:
     ]
 
 
-#: §12.5.3's five rows: the change to FB-04, the path (`step 2`: refused at `solve`'s validation,
-#: no job; `run`: one failed job), the strings.
+#: §12.5.3's four refusal rows: the change to FB-04, the path (`step 2`: refused at `solve`'s
+#: validation, no job; `run`: one failed job), the strings. The dormant variant left the table
+#: (DECISION LINE07-X08-R3-S8): it runs `completed` since X08-R3, and `check_s8` checks that.
 S8_ROWS: Final[dict[str, tuple[Callable[[dict[str, Any]], None], str, tuple[str, ...]]]] = {
     "two-component feed": (
         _multicomponent,
         "run",
         ("construct_unavailable(flash:multicomponent, F5-WO2)",),
-    ),
-    "dormant turbine inlet": (
-        _dormant,
-        "run",
-        # DECISION F6-W4b3a-6 (was `construct_unavailable(dormant_point:feed#feed, F6-WO4)`)
-        ("policy_unsupported_on_route(F6-compiled-v1,v2_compiled)",),
     ),
     "connected work port": (_work, "step 2", ("construct_unavailable(energy:W1, F6-WO7)",)),
     "std.turbine on nTP-v1": (
@@ -936,6 +931,39 @@ def check_s8(checkout: Tree, s2: dict[str, Any], work: Path) -> Outcome:
         row["wrong"] = wrong
         if wrong:
             problems.append(f"{name}: {wrong}")
+    # The dormant variant completes (DECISION LINE07-X08-R3-S8; equal to
+    # `test_x08r3_the_dormant_variant_is_completed_not_refused`): committed, one job,
+    # `completed` on `v2_compiled`, no `internal_error`.
+    dormant: dict[str, Any] = {}
+    project = work / "projects" / "s8-dormant-turbine-inlet"
+    checkout.init(project, "e2e-s8")
+    documents = fb04_documents()
+    _dormant(documents)
+    code, committed = commit_documents(checkout, project, documents, "fb04-s8")
+    if code != 0 or committed.get("status") != "committed":
+        dormant["wrong"] = [f"not committed: {code} {json.dumps(committed)[:200]}"]
+    else:
+        code, answer = checkout.cli(
+            project, "solve", {"revision_id": "fb04-s8", "policy_id": "default"}
+        )
+        jobs = checkout.ok(project, "list_jobs", {})["items"]
+        dormant.update(
+            exit=code,
+            jobs=[j["status"] for j in jobs],
+            job_status=answer.get("job_status"),
+            solve_path=answer.get("solve_path"),
+        )
+        wrong = []
+        if "internal_error" in (answer.get("code"), (answer.get("error") or {}).get("code")):
+            wrong.append("internal_error")
+        if len(jobs) != 1 or (answer.get("job_status"), answer.get("solve_path")) != (
+            "completed",
+            "v2_compiled",
+        ):
+            wrong.append(f"{len(jobs)} jobs, {answer.get('job_status')} {answer.get('solve_path')}")
+        dormant["wrong"] = wrong
+    if dormant["wrong"]:
+        problems.append(f"dormant turbine inlet: {dormant['wrong']}")
     # §12.4: the stream table of S-2's job; no operation on a v2-compiled job ends internal_error.
     job_id = s2["run"]["job_id"]
     wheel_project = s2["project"]
@@ -971,6 +999,11 @@ def check_s8(checkout: Tree, s2: dict[str, Any], work: Path) -> Outcome:
             else f"{name} WRONG"
             for name, r in rows.items()
         )
+        + (
+            "; dormant turbine inlet completed v2_compiled"
+            if not dormant["wrong"]
+            else "; dormant turbine inlet WRONG"
+        )
         + f"; get_stream_table {table.get('code')} {table.get('message')!r} foundation "
         f"{detail.get('foundation')} bundle_format {detail.get('bundle_format')}; "
         f"get_job/get_job_result/list_job_events no internal_error {not internal}"
@@ -979,7 +1012,12 @@ def check_s8(checkout: Tree, s2: dict[str, Any], work: Path) -> Outcome:
         "S-8",
         not problems,
         text if not problems else f"{problems} | {text}",
-        {"rows": rows, "stream_table": table, "other_operations": others},
+        {
+            "rows": rows,
+            "dormant_completion": dormant,
+            "stream_table": table,
+            "other_operations": others,
+        },
         [
             "public: checkout CLI api commit_change, solve, list_jobs; wheel CLI api "
             "get_stream_table, "
