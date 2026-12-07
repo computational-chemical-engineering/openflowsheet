@@ -180,16 +180,57 @@ def test_c2_feed_seed_clears_the_floor(root: tuple[V2Problem, np.ndarray]) -> No
     assert abs(_at(problem, x0, H1) - 0.0) > FLOOR
 
 
+#: Q1.A9's call sites (G1), by the nearest contract frame that reaches a point evaluation.
+SITES: Final = {
+    "screen": "screen",
+    "_open": "opening",
+    "reopen": "reopen",
+    "_reopen": "reopen",
+    "residual": "residual",
+    "jacobian": "residual",
+    "converged": "closure",
+}
+
+
+def _sited(monkeypatch: pytest.MonkeyPatch) -> tuple[dict[str, int], list[str]]:
+    """The counter by call site (`SITES`) and by point id, filled as the solve counts."""
+    sites = dict.fromkeys(sorted(set(SITES.values()) | {"other"}), 0)
+    named: list[str] = []
+    count_label = MaterialModel._count_label_input
+
+    def spy(self: MaterialModel, point_id: str) -> None:
+        before = LABEL_INPUTS.count
+        count_label(self, point_id)
+        if LABEL_INPUTS.count != before:
+            named.append(point_id)
+            frame = sys._getframe(1)
+            while frame is not None and frame.f_code.co_name not in SITES:
+                frame = frame.f_back
+            sites["other" if frame is None else SITES[frame.f_code.co_name]] += 1
+
+    monkeypatch.setattr(MaterialModel, "_count_label_input", spy)
+    return sites, named
+
+
 def test_c3_warm_root_same_as_cold(
-    root: tuple[V2Problem, np.ndarray], cold: tuple[V2Problem, ContractResult]
+    root: tuple[V2Problem, np.ndarray],
+    cold: tuple[V2Problem, ContractResult],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Q1.A9 (b) (X08-R1 C3): the warm 0 -> 1 start converges to the cold root, no label read
+    at any call site (screen, opening, reopen, residual, closure)."""
+    sites, _ = _sited(monkeypatch)
     problem, x0, _ = _warm_opening(root)
     result, count = _solve(problem, x0)
-    assert result.outcome == "CONVERGED", result.render()
-    assert count == 0
     cold_x = np.array(cold[1].x, dtype=np.float64)
     warm_x = np.array(result.x, dtype=np.float64)
     worst = float(np.max(np.abs(warm_x - cold_x) / np.maximum(1.0, np.abs(cold_x))))
+    print(
+        f"C3 warm 0 -> 1: {result.outcome}, attempts {len(result.attempts)}, count {count} "
+        f"{sites}, max rel dx {worst:.3g}"
+    )
+    assert result.outcome == "CONVERGED", result.render()
+    assert count == 0 and not any(sites.values())
     assert result.attempts[-1].signature == cold[1].attempts[-1].signature
     assert worst <= 1e-9
 
@@ -200,16 +241,7 @@ def test_g6_without_the_isen_s_release_the_counter_names_turbine_isen(
     """G6 (mutation): the rider release disabled (`_reads_flowing`, X08-R1), the contract opens
     `turbine#isen` at the stale `isen_s`, counted and named."""
     monkeypatch.setattr(reactivation, "_reads_flowing", lambda *args: False)
-    named: list[str] = []
-    count_label = MaterialModel._count_label_input
-
-    def spy(self: MaterialModel, point_id: str) -> None:
-        before = LABEL_INPUTS.count
-        count_label(self, point_id)
-        if LABEL_INPUTS.count != before:
-            named.append(point_id)
-
-    monkeypatch.setattr(MaterialModel, "_count_label_input", spy)
+    sites, named = _sited(monkeypatch)
     problem = _problem(1.0)
     x0 = problem.reactivate(_warm(problem, root[1]), reactivation.labelled_at(problem, root[1]))
     assert problem.labelled == {H2}
@@ -219,7 +251,7 @@ def test_g6_without_the_isen_s_release_the_counter_names_turbine_isen(
         outcome = f"{result.outcome} {result.message}; attempts {len(result.attempts)}"
     except V2RunRefusedError as error:
         outcome = f"refused {error.refusals}"
-    print(f"G6: count {LABEL_INPUTS.count}, points {sorted(set(named))}; {outcome}")
+    print(f"G6: count {LABEL_INPUTS.count} {sites}, points {sorted(set(named))}; {outcome}")
     assert LABEL_INPUTS.count >= 1 and set(named) == {"turbine#isen"}
 
 
