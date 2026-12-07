@@ -104,7 +104,12 @@ def test_the_drum_through_material_model_is_flash_face_bitwise(
     head = expected.slots[0]
     assert head.phase == ONE
     shown = dict(zip(model._points["drum"].outputs, evaluation.values, strict=True))
-    assert shown["FLUID.n"].hex() == sum(head.n).hex()
+    # the chain's `FLUID.n` is the family's pooled amount over its three slots, from +0.0 in
+    # signature order (LINE07-X08 round 2, ruling 1; the head's alone before X08-R10)
+    pooled = 0.0
+    for s in expected.slots:
+        pooled += float(np.float64(sum(s.n)))
+    assert shown["FLUID.n"].hex() == pooled.hex()
     assert [s.hex() for s in evaluation.amounts] == [
         float(np.float64(sum(s.n))).hex() for s in expected.slots
     ]
