@@ -2169,3 +2169,19 @@ Default: wait, no push. Merge card after CI green.
   PASS. The 4 failures are exactly ESCALATION X08-R1-Q1's label ulp (heater a4, mixer a2, cf2 heater and mixer
   `h_label`); the agent's fifth (heater duty conflict) passes. Per LINE07-X08-R1-Q1 they are X08-R9's C1, not xfailed.
   **E-F6-7: Q1.A9 (b) met on FB-04 (C3); R2 next for the Δf h° record.** Ruling 1 built.
+
+### 2026-12-07 X08-R9 judged: PASS (C1-C5); ESCALATION X08-R1-Q1 closed
+
+- opus-engineer, wp/X08 c707c87b -> 3037e132 (811f99a0 step A slice_e2e work-dir cleanup; 16399ebe protocol `settle`;
+  90c3159d `V2Problem.settle` + 3 strict xfails removed; 000242b4 tests + mutation; 74774165 solve log, `## X08-R9`).
+- C1 PASS: the 4 X08-R1-Q1 tests, Q1.A9 (a) cold start, F6S.A4 C5 far start; F6S.A3/A5, Q1.A9 (a), C5 heater bitwise
+  from 0.0, -1e5, 1e6, 2.9e6, 1.5 ĥ_I (30 passed); mutation (settle removed) fails 21 + the 4, naming the row.
+  C2 PASS: f5 14 solves bitwise, settle calls 0 on F5 problems. C3 PASS: 222 -> 266 solves, 210 identical, 12 moved,
+  each 1 ulp at a label/copy target, no outcome or attempt change (`~/.cache/line07/x08-r9-solvelog-diff.txt`);
+  E-F6-9 judged 52 failed 0. C4 PASS: compiler ff426b42, registry c6a17144 unmoved; read-only diff 0; F0 PASS; ruff clean.
+  C5 PASS (orchestrator read the log): `GATE x08-r9 ... matrix=1 ... pytest=0 slice=0 f0=0`; 4897 passed, 12 xfailed,
+  0 failed; slice 8/8; matrix 19/50 (unchanged known E-F6-4 miss).
+- DECISION X08-R9-1 (agent): settle `h` copy rows from D8 `copy_inlet` only; `spl_p` left to Newton. Accepted.
+  Finding X08-R9-F1: the A3 strict xfail hid a TypeError (duplicate `h_in`) since W5b1b; fixed.
+- Agent used ~178k subagent tokens (over 150k cap, finished). Texts 7-9 and S-3 for the orchestrator: on the card batch.
+- NEXT: X08-R2 (Δf h° record; E-F6-7 Q1.A9 (b) floor), brief to write from ruling 2 and the X08-R1 log.
