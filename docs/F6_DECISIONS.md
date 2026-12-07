@@ -2458,3 +2458,36 @@ policy and re-pins, xfail removal, matrix regeneration.
   skipped, 12 xfailed, 0 failed (X08-R1: 4854 passed, 4 failed, 15 xfailed; +43 = the 4 fixed, the 3 un-xfailed, 36
   new); `SUMMARY slice_e2e PASS 8/8` (`/tmp/slice-e2e-*` still 1 after it); F0 PASS; matrix 19/50 VERIFIED, as at
   X08-R1 (E-F6-4's open case half, strict xfail); MSG check PASS; read-only diff 0; `compiler_sha256` ff426b42.
+
+## X08-R2 (LINE07-X08 ruling 2: Q1.A9 (b) on a formation-enthalpy water store; ruling 3: (c)'s counted xfail retired), 2026-12-07 (base 3037e132)
+
+- **Store (ruling 2).** Reused F4's record, no new fixture: `tests/f4/compose_support.py::water_with_formation`
+  (s05's H2O plus l01's `formation`, Δf h°(ig) = -241 822 J/mol, ATcT 1.112, and its `sources`), registered in the
+  leg's in-memory project store; FB-04's revision has H2O's `record` replaced by that SHA (c6789530...). Composed on
+  `ELEMENTAL-ref-v1`: anchor `ig` (from the formation entry), h_ig(T°) = 45 902.570 J/mol, shift -287 724.570 J/mol;
+  notices `entropy_datum` only, no `anchor_*` (`test_c2_the_formation_store_composes_on_its_formation_anchor`). The
+  fb04 leg's shift is -h_ig exactly (datum 0). The l01 value differs from s10's -241 824.62 J/mol named in the ruling's
+  fallback; the ruling reuses F4's record first, so no s10 copy was made.
+- **ĥ_S1 at the warm opening (n = 1, 300 K, 101 325 Pa), bitwise its causal evaluation on both legs:** formation
+  -15 858 496.364 994 77 J/kg (|ĥ| > 1.3e7: floor met; expected about -1.586e7); fb04 -2 435 326.640 292 370 J/kg. S2's
+  restart seed: formation -15 858 518.818 685 368, fb04 -2 435 349.093 982 983 J/kg, each bitwise `Turbine.reseed`.
+- **Both legs:** warm opening count 0, CONVERGED in 2 attempts; warm root `SAME` as cold, max rel dx 5.55e-17,
+  signature equal, no label read at any site.
+- **Mutation (label kept).** formation: count 1, EVALUATION_ERROR at the opening, no attempt; DomainError text
+  `opening: turbine#in: no root in [273.16, 1273.15] K: r = -204087.74109944195 at the box end 1273.15 K`. fb04:
+  CONVERGED, count 53 (count ≥ 1; no floor, no domain refusal on this leg, as ruled).
+- **DECISION X08-R2-1:** the refusal assertion is the ruling's form (outcome EVALUATION_ERROR, no attempt, the message
+  the opening's DomainError: `turbine#in: no root in [273.16, 1273.15] K`), not the old xfail body's substring
+  `out_of_domain`, which the measured text does not contain (the point solve's box refusal is a `PointSolveError`
+  wrapped in `DomainError`; `contract.solve` maps only a `DomainError` at the opening to EVALUATION_ERROR). Alternative:
+  require the code token, which needs a `src/` change (STOP under this order). Reversible by: editing the one assert.
+- **Ruling 3.** `test_q1_a9_c_mutation_keeping_the_label_counts_or_is_refused` deleted; the E-F6-7 table's row cites
+  the ruling. (c-r) not built: (c) is hand-assembled (`test_std_flash.run_t`; the route refuses `{derived}` targets,
+  F6-W5b2b-F2), so a V -> `std.heater` -> sink variant is a second three-unit hand assembly; optional, left out.
+- **E-F6-7 rows at X08-R2, all passing** (`-rA`, 21 tests): (a) probe splitter, `std.splitter`, the root from the
+  probe's cold start and from every start (5); (b) warm opening count 0 [fb04, formation], formation composes, floor,
+  `SAME` [fb04, formation], mutation counts [fb04, formation], mutation refused out of domain; (c) count 0 / `SAME`,
+  restart ĥ_V bitwise, mutation fails the bitwise seed. No E-F6-7 row is open; the table's older ids at a6a2577c
+  (`..._by_the_turbine_counter_0`, `..._counts_and_is_refused_out_of_domain`) are the renamed tests above.
+- **C4.** `git diff 3037e132 -- src/` empty (0 lines). Tests only: `tests/f6/test_reactivation.py`,
+  `tests/f6/test_reactivation_flash.py`; `compose_support.py` unchanged.
