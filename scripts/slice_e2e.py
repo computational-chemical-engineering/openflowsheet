@@ -1373,7 +1373,18 @@ def build_wheel(work: Path) -> Path:
 
 
 def execute(arguments: argparse.Namespace) -> int:
-    work = (arguments.work or Path(tempfile.mkdtemp(prefix="slice-e2e-"))).resolve()
+    """Run the checks in `--work`, kept, or in a fresh temp dir removed at the end (DECISION
+    LINE07-slice-tmp: each run left about 11k files in /tmp)."""
+    if arguments.work is not None:
+        return _execute(arguments, arguments.work.resolve())
+    work = Path(tempfile.mkdtemp(prefix="slice-e2e-")).resolve()
+    try:
+        return _execute(arguments, work)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def _execute(arguments: argparse.Namespace, work: Path) -> int:
     if work.is_relative_to(ROOT):
         print(
             f"--work {work} lies inside the tree; the harness never writes there", file=sys.stderr
