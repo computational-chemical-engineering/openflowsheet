@@ -1334,7 +1334,25 @@ def build_wheel(work: Path) -> Path:
 
 
 def execute(arguments: argparse.Namespace) -> int:
-    work = (arguments.work or Path(tempfile.mkdtemp(prefix="slice-e2e-"))).resolve()
+    """`_execute` in `--work`, or in a fresh temp dir that is emptied afterwards except for
+    `slice_e2e.json` (each run's wheel, venv and projects held about 11k inodes; 47 left in /tmp
+    filled TR09's inode table on 2026-12-07)."""
+    if arguments.work is not None:
+        return _execute(arguments, arguments.work.resolve())
+    work = Path(tempfile.mkdtemp(prefix="slice-e2e-")).resolve()
+    try:
+        return _execute(arguments, work)
+    finally:
+        for child in work.iterdir():
+            if child.name == "slice_e2e.json":
+                continue
+            if child.is_dir() and not child.is_symlink():
+                shutil.rmtree(child, ignore_errors=True)
+            else:
+                child.unlink(missing_ok=True)
+
+
+def _execute(arguments: argparse.Namespace, work: Path) -> int:
     if work.is_relative_to(ROOT):
         print(
             f"--work {work} lies inside the tree; the harness never writes there", file=sys.stderr
