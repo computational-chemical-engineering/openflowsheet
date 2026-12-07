@@ -2307,3 +2307,12 @@ cold-start case, not (a) itself.
   `tests/f5/test_fluid_roots.py:74` (`F5-W2a4-roots`, F5-W2a4) and `tests/f6/probe_routing.py:41`
   (`F6-W4b2-routing`, F6-W4b2); both rows added to `F5_EXEMPT_TESTS`, one keyword each pinned; `test_t05b_literal.py`
   13 passed. The file joins the battery's pytest list.
+- **C6 battery** (`~/.cache/line07/x08-w5b6c.sh`, at 403794cc; ruff and format clean before it):
+  `GATE f6-w5b6c registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`;
+  `matrix=1` is the 35 traced misses unchanged (50 admitted, 15 `VERIFIED`). `zero_flow_coverage --check: PASS, 11
+  cases of 10 std units ... judged 24, infeasible 28, failed 0; sheet §4.10 10 of 10 rows matched; §4.10 pid out of
+  scope`. pytest 4855 passed, 28 skipped, 1 deselected, 17 xfailed (65.5 min; w5b6b 4837/16: +5 `test_coverage_ci.py`
+  passing and 1 strict xfail, +13 `test_t05b_literal.py`); `SUMMARY slice_e2e PASS 8/8`; F0 PASS (M1 to M9); MSG
+  check PASS (484); `git diff 77c724e8 -- src/` 0 lines; `compiler_sha256` ff426b42; `registry_sha256` ad21fbfe.
+- **Next (not this order's).** F5-WO2; the design batch's rulings (F6-W5b6b-Q1, F6-W5b6a-Q1; sheet §4.8 erratum of
+  DECISION F6-W5b6c-6).
