@@ -194,6 +194,7 @@ DIFFERING: Final[dict[str, Callable[[dict[str, Any]], None]]] = {
 #: F8-SL18d-7), so a project policy that registers lacks them (as F8-1-2's test does).
 V2_KIND_MEMBERS: Final = (
     ("residual_tolerances", "entropy_flow"),
+    ("residual_tolerances", "specific_enthalpy"),  # X08-R3: the row tolerance is a v2 kind too
     ("scales", "entropy_flow"),
     ("scales", "power"),
     ("scales", "specific_enthalpy"),

@@ -41,6 +41,7 @@ from openflowsheet.registry import usage
 from openflowsheet.revision_v2 import parse
 from openflowsheet.run import bundle_v2
 from openflowsheet.run.bundle import MANIFEST_NAME
+from openflowsheet.run.manifest import policy_sha256
 from openflowsheet.run.manifest_v2 import BUNDLE_FORMAT, RunManifestV2
 from openflowsheet.verify.verdict import CheckPolicy
 
@@ -439,16 +440,28 @@ FB04_SINK_ROW_BEFORE_W5B6A: Final = (
 )
 
 
+#: LINE07-X08-R3 (ruling 4): `F6-compiled-v1` gained its `specific_enthalpy` row tolerance, so
+#: `policy_sha256(F6_COMPILED_V1)` moved, and the manifest's `policy_sha256` (and the check
+#: policy's, which is the same document) with it. Their values before the move; restored, FR2's
+#: strings hold.
+F6_COMPILED_V1_SHA256_BEFORE_X08R3: Final = (
+    "b65f43774381a4de66bf0db336158316051070573146e33fbcc8524199a87184"
+)
+
+
 def _implementations_before_w4b3b(structural: dict[str, Any]) -> dict[str, Any]:
     """The structural document with `std.feed`'s and `std.turbine`'s `implementation_sha256` set
     back to their values before F6-W4b3b (`FB04_IMPLEMENTATIONS_BEFORE_W4B3B`), and the `std.*`
     descriptors' `descriptor_sha256` and `std.sink`'s `implementation_sha256` to theirs before
-    F6-W5b6a."""
+    F6-W5b6a, and the policy shas to theirs before X08-R3."""
     implementations = {
         **FB04_IMPLEMENTATIONS_BEFORE_W4B3B,
         "std.sink": FB04_SINK_IMPLEMENTATION_BEFORE_W5B6A,
     }
     restored = dict(structural)
+    for member in ("policy_sha256", "check_policy_sha256"):
+        if restored.get(member) == policy_sha256(F6_COMPILED_V1):
+            restored[member] = F6_COMPILED_V1_SHA256_BEFORE_X08R3
     restored["extensions_used"] = [
         [
             *entry[:3],

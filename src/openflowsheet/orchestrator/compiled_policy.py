@@ -29,11 +29,12 @@ _NOMINALS: Final[Mapping[str, float]] = {
     "heat_rate": 1.0e5,
     "power": 1.0e5,
 }
-#: Its row tolerances, absolute with relative 0: SL-15's (Pa and W 1e-6, otherwise 1e-9).
+#: Its row tolerances, absolute with relative 0: SL-15's (Pa, W and J/kg 1e-6, otherwise 1e-9).
 _ROW_TOLERANCES: Final[Mapping[str, float]] = {
     "molar_flow": 1e-9,
     "pressure": 1e-6,
     "temperature": 1e-9,
+    "specific_enthalpy": 1e-6,
     "entropy_flow": 1e-9,
     "heat_rate": 1e-6,
 }

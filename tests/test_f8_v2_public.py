@@ -302,11 +302,10 @@ S8_PATHS: Final = {
         "run",
         ("construct_unavailable(flash:multicomponent, F5-WO2)",),
     ),
-    # F6-W4b3a (DECISION F6-W4b3a-6): sheet C4 is built, the feed's point opens dormant and the
-    # turbine's form opens `present`; its label row's kind `specific_enthalpy` has no tolerance
-    # in F6-compiled-v1 (finding F6-W4b1-F2), refused typed (was
-    # `construct_unavailable(dormant_point:feed#feed, F6-WO4)`, DECISION F6-W4b1-7).
-    "dormant": (_dormant, "run", ("policy_unsupported_on_route(F6-compiled-v1,v2_compiled)",)),
+    # The `dormant` variant ended here (`policy_unsupported_on_route(F6-compiled-v1,v2_compiled)`,
+    # finding F6-W4b1-F2: no `specific_enthalpy` row tolerance) until X08-R3 (ruling 4) gave the
+    # registered policy that tolerance; it runs `completed` now, see
+    # `test_x08r3_the_dormant_variant_is_completed_not_refused`.
     "work": (_work, "step 2", ("construct_unavailable(energy:W1, F6-WO7)",)),
     "ntp": (
         _ntp,
@@ -450,6 +449,7 @@ def test_e8_g1_v2_compiled_iff_a_bundle_v2(
 #: `F6-compiled-v1`'s members the v1 kind registry refuses (E-X06-11c, DECISION F8-SL18d-7).
 V2_KIND_MEMBERS: Final = (
     ("residual_tolerances", "entropy_flow"),
+    ("residual_tolerances", "specific_enthalpy"),  # X08-R3: the row tolerance is a v2 kind too
     ("scales", "entropy_flow"),
     ("scales", "power"),
     ("scales", "specific_enthalpy"),
@@ -508,17 +508,26 @@ def test_sl18e_2_several_refusals_are_joined_in_order_and_audited() -> None:
     assert audit.misses() == before
 
 
-def test_sl18f_1_a_dormant_feed_opens_dormant_and_stops_at_the_label_tolerance(
+def test_x08r3_the_dormant_variant_is_completed_not_refused(tmp_path: Path) -> None:
+    """X08-R3 (LINE07-X08 ruling 4): FB-04 with the feed dormant, once refused typed at the
+    missing `specific_enthalpy` row tolerance (F6-W4b1-F2), runs `completed` on `v2_compiled`."""
+    with LocalApplication.create(tmp_path / "p", project_id="f8-x08r3") as app:
+        revision_id = _variant(app, _dormant, "dormant")
+        with gate.pinned_threads():
+            run = app.solve(revision_id, "default").as_document()
+        print(f"\nX08-R3 dormant: {run['job_status']} {run['solve_path']} {run.get('error')}")
+    assert (run["job_status"], run["solve_path"]) == ("completed", "v2_compiled")
+
+
+def test_sl18f_1_a_dormant_feed_opens_dormant_and_reaches_the_label_rows(
     project: tuple[LocalApplication, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Sheet C4 (ADR 0065 D6; F6-W4b3a, DECISION F6-W4b3a-6): the feed's dormant point is opened
     and evaluated (labels, no flash) and the run reaches the turbine's `present` form, whose
-    label row's kind the registered policy carries no tolerance for (finding F6-W4b1-F2):
-    `PolicyScalesError`, the public route's `policy_unsupported_on_route` (was
-    `construct_unavailable(dormant_point:feed#feed, F6-WO4)` before the point was evaluated)."""
+    label row's kind the registered policy now carries a tolerance for (X08-R3, ruling 4; it
+    ended `PolicyScalesError` at finding F6-W4b1-F2): the solve runs to its result."""
     from openflowsheet.application.v2_compiled_run import run_v2_compiled
     from openflowsheet.material.model import MaterialModel
-    from openflowsheet.material.scales import PolicyScalesError
 
     app, revision_id = project
     with app.store.reading() as connection:
@@ -539,8 +548,10 @@ def test_sl18f_1_a_dormant_feed_opens_dormant_and_stops_at_the_label_tolerance(
 
     monkeypatch.setattr(MaterialModel, "open", opened)
     monkeypatch.setattr(MaterialModel, "evaluate", evaluated)
-    with gate.pinned_threads(), pytest.raises(PolicyScalesError, match="'specific_enthalpy'"):
-        run_v2_compiled(document, record_stack(app.store.directory), F6_COMPILED_V1)
+    with gate.pinned_threads():
+        found = run_v2_compiled(document, record_stack(app.store.directory), F6_COMPILED_V1)
+    print(f"\nX08-R3 dormant feed: {found.result.outcome}")
+    assert found.result.outcome == "CONVERGED", found.result.message
     assert "feed#feed" in recorded
 
 
