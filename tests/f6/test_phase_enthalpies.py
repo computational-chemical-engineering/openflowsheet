@@ -8,6 +8,7 @@ Run with `-s` for the numbers."""
 from __future__ import annotations
 
 import json
+import math
 import struct
 import sys
 from pathlib import Path
@@ -114,3 +115,45 @@ def test_c1_the_channel_is_the_named_output_bitwise(path: str) -> None:
         named += 1
     print(f"\n{path}: signature {signature}, {named} named slot(s) bitwise")
     assert named >= 1
+
+
+def test_c2_rows_against_central_differences_at_e_f6_10_e() -> None:
+    """Both slots, the unnamed `FLUID.2` included, on and off the opening (301 K: the face's set
+    solve). A column whose difference quotient stands above its rounding floor (8 ulp(h_p) over
+    2 step) by 1e3 is judged by relative difference; below it, the exact derivative is +0.0 (two
+    phases of a binary at fixed T, P: Gibbs' phase rule fixes the phase compositions), and the row
+    and the quotient must both lie within the floor. A wider amount step (1e-3 mol/s, the two
+    phases persist) then resolves those columns to the same zero."""
+    model, _ = _pr_fresh()
+    names, _, signature = _opened(model, TP, (*Z, 300.0, P))
+    assert signature == ("FLUID", "FLUID.2") and "FLUID.2.h" not in names
+    worst = worst_floor = widest = 0.0
+    for at in ((*Z, 300.0, P), (*Z, 301.0, P)):
+        found = model.evaluate(POINT, at)
+        for slot in range(2):
+            h, row = found.phase_enthalpies[slot], found.phase_enthalpy_rows[slot]
+            for j, step in enumerate(STEPS):
+                fd = _quotient(model, at, slot, j, step)
+                floor = 8.0 * math.ulp(h) / (2.0 * step)
+                if abs(fd) > 1e3 * floor:
+                    worst = max(worst, abs(row[j] - fd) / abs(fd))
+                    continue
+                worst_floor = max(worst_floor, abs(row[j]) / floor, abs(fd) / floor)
+                widest = max(widest, abs(_quotient(model, at, slot, j, 1e-3)))
+            print(f"\n{at[2]} K {signature[slot]}: h {h!r} row {row}")
+    print(
+        f"worst relative difference {worst:.2e}; floor columns: worst |row|, |fd| over the floor "
+        f"{worst_floor:.2e}, |fd| at the 1e-3 mol/s step {widest:.2e}"
+    )
+    assert worst <= 1e-6
+    assert worst_floor <= 1.0
+    assert widest <= 1e-6
+
+
+def _quotient(model: MaterialModel, at: tuple[float, ...], slot: int, j: int, step: float) -> float:
+    up, down = list(at), list(at)
+    up[j] += step
+    down[j] -= step
+    plus = model.evaluate(POINT, tuple(up)).phase_enthalpies[slot]
+    minus = model.evaluate(POINT, tuple(down)).phase_enthalpies[slot]
+    return (plus - minus) / (2.0 * step)
