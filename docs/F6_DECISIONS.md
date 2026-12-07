@@ -2605,3 +2605,58 @@ policy and re-pins, xfail removal, matrix regeneration.
 - **Open for the orchestrator.** STOP X08-R5-S1 (take 4392dee4 or rule another reading); finding X08-R5-F1 (coverage
   p_spec against coolprop-heos's domain: a design-lane choice of the case or of the bases, not this order's). 7-6 and
   7-7 still gate the merge.
+
+## X08-R8 (LINE07-X08 ruling 9: the phase check on a degenerate support; finding F6-W5b2b-F4), 2026-12-07 (base 528ec6bb)
+
+Brief `docs/briefs/LINE07-X08-R8.md`. Build lane, one engineer. Commits cf717536 (step 1, `verify/phase_check.py`),
+79d0698b (step 2, tests); this entry (step 5). No digest moved (step 4 empty).
+
+- **Established (step 1).** Before this order the only defective case was a `split` method with a face at a
+  one-component support: `phase_check` sent it to the C = 1 path, which asked `evaluate_phase` for `lnphi_<c>`
+  (native compositions serve `h, s, v` only). A `single` method at a one-component support was already judged on its
+  face (`_roots`), a faceless one by the frozen protocol, and every support > 1 by `_many` on the face. `_many` at a
+  partial support already keeps absent components out of every logarithm and trial: `equilibrium` takes
+  ln x_i only where x_i > 0, `_closed_forms` gives W_i = 0.0 for x_i = 0, `recheck_witness` skips x_i = 0 or w_i = 0,
+  and `_ln_phi`'s root choice masks n > 0. `_many` is unchanged.
+- **DECISION X08-R8-1 (where the one-component face test lives).** The split face's answers at a one-component
+  support are `_models` (each model of the face evaluated once at the point's amounts in the face's order, a −0.0
+  normalised to +0.0, its one root; every face model no active label names an inactive candidate) feeding the existing
+  scalar judge (`_stability`, the C = 1 body), not a branch inside `_many`. Reason: ruling 9's argument makes the
+  reduced test at one component the scalar test, tm* = ln φ_trial − ln φ_ref, which is the C = 1 body; `_many` would
+  need per-phase compositions the C = 1 states do not carry and refuses `exact` without composition-free K. A
+  `single` method keeps `_roots`, so its results stay bitwise. Reversible by: cf717536.
+- **DECISION X08-R8-2 (the balance row at a partial support).** `_many`'s `balance` keeps an absent component's
+  per-component error Σ_p n_p,i − 0.0: it is exactly 0.0 at a consistent state and is the one row that catches a phase
+  holding a component the point lacks. Read as a check on the state, not a residual of the solved system (64-a's
+  "every residual and sum"). Design-lane review wanted. Reversible by: restricting `errors` to the support in `_many`.
+- **C1.** Pure B at 359 K (heater T mode, sheet C = 3, the finding's case): `htr_out#xp` signature, amounts, balance
+  pass, `equilibrium` `not_applicable` (π = 1), `spec` `not_applicable` (the XP point is TP), `stability` pass, claim
+  `exact`, tm* = 0.02791837396534924 (VAPOR against LIQUID); `VERIFIED`. FLS-B75's drum (one component, PH, π = 2):
+  all six pass, `equilibrium` 0.0, `spec` 1.8189894035458565e-12 W, `stability` "no inactive candidate answered"
+  (both models active); its feed (TP, π = 1) `stability` tm* 2.004539250712101. `test_f6s_a6_pure_b_drum_certifies`
+  `VERIFIED`, strict xfail removed.
+- **C2.** A + C, B absent, drum at 350 K through the route (`tests/f6/test_x08_r8_degenerate_support.py`): all six
+  pass, `equilibrium` 8.881784197001252e-16, `spec` 0.0, `stability` tm* −8.326672684688674e-17 (≥ −τ_tm), `exact`
+  by the closed forms; `VERIFIED`. No ln 0: the route and the certificate run under `np.errstate(all="raise")`, the
+  verifier's `math.log` raises on 0.0 by itself, and the guards above. The face's own x ln x (`x08_methods`, masked
+  under its own `errstate`) is the method's, not the verifier's.
+- **C3.** Pure B held `LIQUID` at 361 K (T_sat(P_r) = 360 K), claim `exact`, stable: `stability` `fail`, "witness
+  VAPOR (tm* = -0.027763701533408958)"; the only failing row. Controls LIQUID at 359 K and VAPOR at 361 K pass.
+- **C4 (step 3).** Dumps of every `phase_check` result over `pytest tests/f5 tests/f6` (plugin
+  `~/.cache/line07/x08-r8-scratch/pcdump.py`, `-p pcdump`; `before.jsonl` at 528ec6bb, `after.jsonl` at 79d0698b,
+  diff `pcdiff.py`, `diff.txt`): before 280 calls, 1680 results, 1494 at a full support (C = 1: 924, C = 2: 84,
+  C = 3: 486). After: the 280 calls identical in key; 1494 full-support results bitwise (`repr` of every float, every
+  reason); at the 31 calls at a C = 3 one-component support, 93 results unchanged (signature, amounts, balance) and 93
+  changed, all `unsupported` (`lnphi_H not served by a native composition`) -> 61 `pass`, 32 `not_applicable`,
+  0 `fail`; no partial support in the before set. 8 new calls (the new tests). pytest before 697 passed, 9 xfailed;
+  after 704 passed, 8 xfailed. `tests/f5/test_phase_check_c1.py` unchanged and passing.
+- **C5 battery** at 79d0698b (`~/.cache/line07/x08-r8.sh`, log `~/.cache/line07/x08-r8.log`): `GATE x08-r8
+  registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; `matrix=1` is the
+  same 30 misses as X08-R5 (120 triples, 50 admitted, 20 VERIFIED; the miss list unchanged, no triple moved). pytest
+  4922 passed, 28 skipped, 1 deselected, 8 xfailed, 0 failed (71.5 min; X08-R5: 4915 and 9 xfailed; +6 new tests,
+  +1 the converted strict xfail); `SUMMARY slice_e2e PASS 8/8`; F0 PASS 9/9; MSG check PASS; `src/` diff vs 528ec6bb
+  outside the allowed files 0 lines; `registry_sha256` 22dd895d and `compiler_sha256` 4de60e06 unchanged; no served
+  digest moved (step 4: nothing to re-pin).
+- **Open for the orchestrator.** DECISIONs X08-R8-1 and X08-R8-2 for the package's `reviewer` pass (ruling 9 says
+  `verify/`, so `reviewer`). C1's wording: at the finding's own point (TP, π = 1) `equilibrium` and `spec` are
+  `not_applicable`, not `pass`; both are evaluated and pass at FLS-B75's one-component drum.
