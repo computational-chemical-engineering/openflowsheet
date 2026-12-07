@@ -2187,3 +2187,5 @@ Default: wait, no push. Merge card after CI green.
 - NEXT: X08-R2 (Δf h° record; E-F6-7 Q1.A9 (b) floor), brief to write from ruling 2 and the X08-R1 log.
 
 - 2026-12-07 X08-R2 launched (opus-engineer, wp/X08 base 3037e132); brief docs/briefs/LINE07-X08-R2.md reuses tests/f4/compose_support.py water_with_formation as the formation-enthalpy store (ruling 2 "reuse if F4 composes one").
+
+- 2026-12-07 X08-R2 judged PASS (wp/X08 aae728dd): C1 formation store composes (H2O c6789530, ig anchor, no anchor_defaulted), ĥ_S1 -15 858 496.36 J/kg bitwise causal, count 0, SAME as cold (5.55e-17); C2 mutation count 1, EVALUATION_ERROR at the opening, DomainError "no root in [273.16, 1273.15] K"; C3 datum-0 leg ĥ -2 435 326.64, mutation count 53; C4 src diff 0, compiler_sha256 ff426b42, F0 9/9; C5 GATE x08-r2 equal to x08-r9 (matrix=1 is the standing 19/50), 4903 passed 9 xfailed 0 failed, slice 8/8. DECISION X08-R2-1 (refusal asserted in the ruling form, no out_of_domain token) accepted: ruling 2 names EVALUATION_ERROR with the DomainError text. Record uses l01 formation -241 822 J/mol (ruling: reuse F4 first). E-F6-7 met. (c-r) not built (reason logged). Next R4.
