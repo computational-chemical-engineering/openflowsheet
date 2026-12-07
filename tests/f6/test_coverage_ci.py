@@ -103,7 +103,10 @@ def test_e_f6_9_gen_on_the_builtin_registry(
     print(f"\n{line}")
     assert code == 0, line
     assert line.startswith("zero_flow_coverage --check: PASS, 11 cases of 10 std units, ")
-    assert "judged 24, infeasible 28, failed 0; sheet §4.10 10 of 10 rows matched; " in line
+    assert (
+        "judged 52 (28 with failing mole rows), infeasible 0, failed 0; "
+        "sheet §4.10 10 of 10 rows matched; "
+    ) in line
     assert "§4.10 pid out of scope: std.pid is F6-WO7's" in line
 
 

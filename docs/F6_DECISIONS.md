@@ -2371,3 +2371,48 @@ policy and re-pins, xfail removal, matrix regeneration.
   edited here: its S-8 is SL-18's acceptance wording, a design-lane statement (E-F8 S-8 "five variants refused").
   For the design lane: ratify that the dormant variant leaves the S-8 list (then the script's S-8 row and the
   SL-18e docstring change in a follow-up), or rule otherwise. Reversible by: reverting the policy commit.
+
+## X08-R1 (LINE07-X08 ruling 1 with A1-A3: outlet triggers, E-F6-9 at every pattern, riders), 2026-12-07 (base 650e8ed5)
+
+- **Step A** (DECISION LINE07-X08-R3-S8) 29d32b8c: `S8_ROWS` four refusal rows (`S8_PATHS` order); `check_s8`
+  adds the dormant variant's completion row (committed, one job, `completed` on `v2_compiled`, no `internal_error`).
+  `test_sl19_slice_e2e.py` + `test_f8_v2_public.py`: 88 passed. Slice 8/8: see the battery line below.
+- **Step 0 (C1)**, `~/.cache/line07/r1-falsifier/r1_falsifier.py a` at 29d32b8c (not committed; kept instead as
+  the mutation `test_x08r1_the_inlet_trigger_fails_checks_1_prime_and_2`): 156 judged, 92 with failing mole rows,
+  34 failing = 19 rank (`mch_energy` x8 incl. turbine, `htr_energy` x5 incl. T sets, `mix_energy` x6) + 15 check-1'
+  only; feed, sink, valve, splitter, flash 0. The FAIL/ok lines equal the checker's `r1_mode_a.log` line for line
+  (smin column aside). Met.
+- **Step 1** 1cfad036: `trigger {port: outlet}` (manifest + `contribute`) in mixer, heater, machines;
+  `registry_sha256` ad21fbfe...f7bc -> c6a17144...f06e (std table 603ad181 -> 19c26885), fixture in the same
+  commit; `compiler_sha256` ff426b42 unchanged. `SHEET_4_10` to S-1.
+- **Step 2** c95beb69: checks 1, 1', 2, 4 at every pattern; check 3 where mole rows hold (`Report.unbalanced`);
+  check 1' per A3 (fields labelled by a form on a one-connection port, labelled iff the connection's amounts are all
+  `+0.0`); probes (`test.probe_*`) keep `infeasible`. `--check`: PASS, judged 52 (28 with failing mole rows), failed
+  0, sheet 10 of 10. Hand-built: counts re-pinned (e.g. heater (16, 8, 0), flash (8, 6, 0) per set), mutation
+  lists now include the outlet-dormant patterns; probe counts unchanged ((6, 4), (4, 4)).
+- **Step 3** 61ca823e, **DECISION X08-R1-1**: the rider release state (which riders were released since the start
+  or their target's seed) lives in `reactivation._RELEASED`, a `WeakKeyDictionary` by problem, because
+  `application/` (where `V2Problem.mark_labelled` reads `riders`) is read-only for this order. Alternative: a field on
+  `V2Problem` (cleaner; an `application/` edit). Reversible by: reverting 61ca823e. G6's hook is `_reads_flowing`.
+- **Step 4** 0d602a6e, dc7d03d4, f520a203. **C3**: warm 0 -> 1 CONVERGED, 2 attempts, count 0 at screen, opening,
+  reopen, residual, closure; final signature = cold; max |dx|/max(1,|x|) 5.55e-17. C2 (G3): S1 causal bitwise at
+  x0; S2 not seeded at x0 (label 0.0); released once at attempt 1's opening, bitwise `Turbine.reseed` there
+  (-2435349.093982983). **G6**: count 7 (opening 1, reopen 1, residual 5), all `turbine#isen`; CONVERGED, 3
+  attempts. Label-kept mutation: count 53, now CONVERGED (was LINEAR_SOLVE_FAILED). W4b3's FB-04 C4 (no kind): start
+  seeds S1 only, the restart seeds S2 by `t_seed`; CONVERGED, 3 attempts, count 0 (strict xfail kept, reason restated).
+- **C4 before/after** (`phase.contract.solve` logged per call over `tests/f5 tests/f6`: before 221 calls at
+  650e8ed5, after 222; 206 identical). Moves: (i) the reactivation warm-start tests above (cause: ruling 1).
+  (ii) **ESCALATION X08-R1-Q1**: cold solves with every inlet dormant whose start leaves the outlet amounts not
+  `+0.0` (`test_std_heater::..._dormant_inlet_label_is_bitwise_the_inlet`, `..._duty_into_a_dormant_inlet_is_a_conflict`,
+  `test_std_mixer::..._all_inlets_dormant_label_is_bitwise_the_first`, `test_v2_certificate_forms` cf2/cf3/cf4/cf7
+  heater and mixer): 1 -> 2 attempts (attempt 0 has no form; its first step zeroes the outlet; the flip opens it), and
+  the root moves: ĥ_O is 1 ulp from ĥ_I (heater; mixer 1 ulp), so 4 tests FAIL (two bitwise-label tests; cf2 heater
+  and mixer: `h_label` residual not `+0.0`, 0x3dd0... / 0xbdd0...). The ruling's "every converged result is unchanged"
+  holds at roots, not on this path: the label row is entered at attempt 1 from attempt 0's ĥ_O and one Newton step
+  leaves an ulp (A4's caveat, here on a label). Choice I would make: the label row's Newton step lands bitwise only if
+  the restart opening writes the label (ĥ_O := ĥ_I) as the hook does for a release; that is a D8/contract decision
+  (design lane). FB-04 and Q1.A9 (a), (c), `test_fb04_verified` are bitwise (in the identical set).
+- **Other**: `test_coverage_ci.py` summary text re-pinned (52/28). Finding: with no `unit_code` kind (the C4
+  mutation) `riders` is empty, so a stale `isen_s` would not be marked (mutation only). `test_f8_v2_public.py` module
+  docstring still says "S-8's five variants ... none completed" (step A allowed no other edit).
+- **Not done / where stopped**: X08-R1-Q1 open (4 failing tests above); battery result below.
