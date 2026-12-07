@@ -41,8 +41,8 @@ MISSES: Final = {
     for row in TABLE["rows"]
     if row["admitted"] and row["case"]["status"] != "VERIFIED"
 }
-#: The open findings behind the misses (docs/F6_DECISIONS.md `## F6-W5b6b`).
-FINDINGS: Final = "F5-WO2, F6-W5b6a-Q1, F6-W5b6a-F2, F6-W5b6a-F3, F6-W5b4b-F1, F6-W5b6b-Q1"
+#: The open findings behind the misses (docs/F6_DECISIONS.md `## F6-W5b6b`, `## X08-R4`).
+FINDINGS: Final = "F5-WO2, F6-W5b6a-Q1, F6-W5b6a-F2, F6-W5b6a-F3, X08-R4-F1, X08-R4-F2, F6-W5b6b-Q1"
 #: A method whose admitted cases are VERIFIED but for the pump (F6-W5b3-F1; the splitter and valve
 #: since X08-R3, finding F6-W4b1-F2 closed); its `vapour` state feeds seven units.
 METHOD: Final = "composed.iapws95-v1"
