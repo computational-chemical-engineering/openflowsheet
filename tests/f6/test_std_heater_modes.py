@@ -176,21 +176,20 @@ def test_f6s_a4_pure_b_at_saturation_is_degenerate() -> None:
 
 def test_f6s_a4_pure_b_off_saturation_is_not_degenerate() -> None:
     """The control: T_spec = 359 K fixes a liquid state, ĥ_O the closed form's within τ_E/ṁ.
-    The grade is `UNVERIFIED`: the verifier's phase check at a one-component support of the
-    C = 3 sheet method refuses (`lnphi_H` not served; finding F6-W5b2b-F4, not this order's)."""
+    The grade is `VERIFIED`: the verifier judges the one-component support of the C = 3 sheet
+    method on its face (ruling 9, LINE07-X08-R8; `UNVERIFIED` before, finding F6-W5b2b-F4)."""
     sheet, problem, result = run_t_mode(PURE_B, 359.0)
     assert result.outcome == "CONVERGED", result.message
     h = problem.at(ids(problem.topology.layouts["O"])["h"], result.x)
     closed = closed_state(PURE_B, 359.0, P_R).h
     assert abs(Decimal(h) - closed) <= Decimal(tau_e(PURE_B, PURE_B) / M)
     certificate = certified(sheet, problem, result).certificate
-    unsupported = {c.id for c in certificate.checks if c.result != "pass"} - {
-        c.id for c in certificate.checks if c.result == "not_applicable"
-    }
-    print(f"\npure B, 359 K: ĥ_O {h!r}; {certificate.verification_status}; {sorted(unsupported)}")
-    assert unsupported == {
-        f"phase_admissibility.{SPEC}#xp.{check}" for check in ("equilibrium", "spec", "stability")
-    }
+    not_passing = {c.id for c in certificate.checks if c.result not in ("pass", "not_applicable")}
+    stability = next(c for c in certificate.checks if c.id.endswith(f"{SPEC}#xp.stability"))
+    print(f"\npure B, 359 K: ĥ_O {h!r}; {certificate.verification_status}; tm* {stability.value!r}")
+    assert not_passing == set()
+    assert stability.result == "pass" and stability.value is not None and stability.value > 0.0
+    assert certificate.verification_status == "VERIFIED"
 
 
 def test_f6s_a4_quality_mode_is_refused_typed() -> None:

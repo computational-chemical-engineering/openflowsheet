@@ -165,16 +165,9 @@ def test_f6s_a6_mutation_routing_by_slot_ordinal_sends_b75_vapour_to_liquid(
         _check_pure_b(found, "FLS-B75", 0.75)
 
 
-F4_CHECKS: Final = (
-    "phase_admissibility.{feed#feed,flash#drum}.{equilibrium,spec,stability} unsupported "
-    "(one-component support)"
-)
-
-
-@pytest.mark.xfail(strict=True, reason=f"F6-W5b2b-F4: {F4_CHECKS}")
 def test_f6s_a6_pure_b_drum_certifies(sheet_route: dict[str, Any]) -> None:
-    """C6: FLS-B75's certificate grades `VERIFIED` (UNVERIFIED today: the verifier refuses a
-    one-component support, F6-W5b2b-F4; its routed rows pass, CERT-2's CR-1)."""
+    """C6: FLS-B75's certificate grades `VERIFIED` (a strict xfail until LINE07-X08-R8: the
+    verifier refused the one-component support, F6-W5b2b-F4; ruling 9 judges it on the face)."""
     h_drum = _ref("cases", "FLS-B75", "h")
     found = _run(flash_revision(PURE_B, 300.0, _q_for(PURE_B, 300.0, h_drum)))
     assert found.certificate.verification_status == "VERIFIED"

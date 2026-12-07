@@ -9,7 +9,7 @@ the run's claimed `phase_routing` with its own (R7, R8), and grades a dormant dr
 LINE07-W5b4b-gates:
 
 - CR-1 FLS-B75 (one-component support): the routing check and every routed and `fls_h` row
-  pass; the not-passing set is F6-W5b2b-F4's `unsupported` set alone.
+  pass; `VERIFIED` (F6-W5b2b-F4's `unsupported` set closed by LINE07-X08-R8, ruling 9).
 - CR-1b FLS-1 in duty (C = 3, two-phase): `VERIFIED`, `vapor` {VAPOR}, `liquid` {LIQUID}.
 - CR-2 the subcooled drum: `vapor` empty, `flash_outlet_vapor` selected, its label row bitwise
   0.0, `VERIFIED`.
@@ -84,12 +84,6 @@ ROUTED: Final = tuple(
     f"residual.flash.route_{port}_{k}" for port in ("vapor", "liquid") for k in range(3)
 )
 FLS_H: Final = ("residual.flash.fls_h_vapor", "residual.flash.fls_h_liquid")
-#: F6-W5b2b-F4: one-component support at the pure-B feed and drum (parked for the design lane).
-F4: Final = frozenset(
-    (f"phase_admissibility.{point}.{check}", "unsupported")
-    for point in ("feed#feed", "flash#drum")
-    for check in ("equilibrium", "spec", "stability")
-)
 
 
 @pytest.fixture
@@ -176,8 +170,7 @@ def _swapped_claim(found: Any) -> tuple[tuple[str, str, str], ...]:
 
 def test_cr1_b75_routed_rows_pass(sheet_route: dict[str, Any]) -> None:
     """CR-1: FLS-B75: the routing check and every routed and `fls_h` row pass; the grade is
-    `VERIFIED` but for F6-W5b2b-F4's `unsupported` set (`test_std_flash` keeps that strict
-    xfail)."""
+    `VERIFIED` (F6-W5b2b-F4's `unsupported` feed and drum rows closed by LINE07-X08-R8)."""
     found = _case("B75")
     checks = _checks(found.certified)
     print(
@@ -186,8 +179,8 @@ def test_cr1_b75_routed_rows_pass(sheet_route: dict[str, Any]) -> None:
         + "; ".join(f"{i.split('.')[-1]} {checks[i].value!r}" for i in (*ROUTED, *FLS_H))
     )
     _routed_pass(found.certified)
-    assert _not_passing(found.certified) == F4
-    assert found.certificate.verification_status == "UNVERIFIED"
+    assert _not_passing(found.certified) == set()
+    assert found.certificate.verification_status == "VERIFIED"
 
 
 def test_cr1b_fls_1_duty_is_verified(sheet_route: dict[str, Any]) -> None:
