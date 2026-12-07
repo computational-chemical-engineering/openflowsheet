@@ -1030,8 +1030,13 @@
     {
       "admitted": true,
       "case": {
-        "error": "KeyError: 'work_model'",
-        "status": "error"
+        "attempts": 0,
+        "failing": [
+          "state_point.unit#isen",
+          "stream_point.O1"
+        ],
+        "outcome": "EVALUATION_ERROR",
+        "status": "FAILED"
       },
       "definition": "mat-v1",
       "method": "composed.coolprop-heos-v1",
@@ -1043,8 +1048,10 @@
     {
       "admitted": true,
       "case": {
-        "error": "KeyError: 'work_model'",
-        "status": "error"
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "composed.iapws95-v1",
@@ -1069,8 +1076,14 @@
     {
       "admitted": true,
       "case": {
-        "error": "KeyError: 'work_model'",
-        "status": "error"
+        "refusal": {
+          "code": "construct_unavailable",
+          "params": {
+            "construct": "flash:multicomponent",
+            "foundation": "F5-WO2"
+          }
+        },
+        "status": "refused"
       },
       "definition": "mat-v1",
       "method": "composed.wilson-ig-v2",
@@ -1099,8 +1112,14 @@
     {
       "admitted": true,
       "case": {
-        "error": "KeyError: 'work_model'",
-        "status": "error"
+        "refusal": {
+          "code": "construct_unavailable",
+          "params": {
+            "construct": "flash:multicomponent",
+            "foundation": "F5-WO2"
+          }
+        },
+        "status": "refused"
       },
       "definition": "mat-v1",
       "method": "cubic.pr-v1",

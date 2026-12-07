@@ -41,10 +41,11 @@ MISSES: Final = {
     for row in TABLE["rows"]
     if row["admitted"] and row["case"]["status"] != "VERIFIED"
 }
-#: The open findings behind the misses (docs/F6_DECISIONS.md `## F6-W5b6b`, `## X08-R4`).
-FINDINGS: Final = "F5-WO2, F6-W5b6a-Q1, F6-W5b6a-F2, F6-W5b6a-F3, X08-R4-F1, X08-R4-F2, F6-W5b6b-Q1"
-#: A method whose admitted cases are VERIFIED but for the pump (F6-W5b3-F1; the splitter and valve
-#: since X08-R3, finding F6-W4b1-F2 closed); its `vapour` state feeds seven units.
+#: The open findings behind the misses (docs/F6_DECISIONS.md `## F6-W5b6b`, `## X08-R4`,
+#: `## X08-R5`; F6-W5b6b-Q1 closed by X08-R5).
+FINDINGS: Final = "F5-WO2, F6-W5b6a-Q1, F6-W5b6a-F2, F6-W5b6a-F3, X08-R4-F1, X08-R4-F2, X08-R5-F1"
+#: A method whose admitted cases are all VERIFIED (the splitter and valve since X08-R3, finding
+#: F6-W4b1-F2 closed; the pump since X08-R5); its `vapour` state feeds seven units.
 METHOD: Final = "composed.iapws95-v1"
 _MEMO: dict[tuple[str, ...], tuple[dict[str, Any], str]] = {}
 _RUN_CASE: Final = cm.run_case
