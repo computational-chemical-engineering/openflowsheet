@@ -2548,3 +2548,10 @@ policy and re-pins, xfail removal, matrix regeneration.
   test** (`align.py`); the 3 extra are the new E-F6-10 (e) route solve and the matrix's `std.flash`@`cubic.pr-v1` case
   in `test_coverage_cases` and `test_coverage_ci` (CONVERGED, 1 attempt). **`compiler_sha256` ff426b42 -> f4e05107**
   (26c7a4c2; cause `material/model.py` in `COMPILER_MODULES`, LINE07-W5b6a-Q2 (a)); `registry_sha256` c6a17144 unmoved.
+- **Battery (C5)** at b4d88ef0 (`~/.cache/line07/x08-r4.sh`, log `~/.cache/line07/x08-r4.log`): `GATE x08-r4
+  registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; pytest 4909 passed, 28
+  skipped, 9 xfailed, 0 failed (X08-R2: 4903, 9; +6 = the new channel tests; xfailed unchanged since (iii) stays a
+  strict xfail on X08-R4-F1/F2); `SUMMARY slice_e2e PASS 8/8`; F0 PASS 9/9; matrix 19/50 VERIFIED; MSG check PASS;
+  `src/` diff vs aae728dd outside the allowed files 0 lines; `compiler_sha256` f4e05107 (registered). A first battery
+  run was stopped before its end when the after-log showed `test_check_on_the_builtin_registry` failing on the stale
+  table (fixed by 5e363b9b).
