@@ -38,6 +38,16 @@ same test over the **other present roots**, each a candidate `root[<k>]`, except
 `TAU_SAME_ROOT` in ln v of an active slot's (the solver's same-root rule). A `single` method
 without a face, or a state without its roots, is `unsupported`. The `split` path is unchanged.
 
+**The support** (LINE07-X08 ruling 9; ADR 0064 D7, text 64-a): the components with n_i ≠ 0.0,
+a −0.0 absent as a +0.0 (D7's dormancy test, no threshold). The check dispatches by the method,
+not by the support's size: at a support of more than one component it is judged on the method's
+face (below; a faceless method is `unsupported`); at a one-component support the reduced test is
+the scalar test above, its answers on the face where the method has one (a `single` method's
+roots; a `split` method's models, each evaluated once at the point's amounts, every model of the
+face that no active label names an inactive candidate), else through `evaluate_phase`. An absent
+component enters no trial phase and no logarithm: `equilibrium` takes ln x_i only where x_i > 0,
+a closed-form trial holds 0.0 of it, and `recheck_witness` skips it.
+
 **C > 1** (more than one component in the point's support): the method's face is read through
 `methods.phase_model` only, each active phase evaluated at its own composition
 (`PhasePoint.compositions`, its component amounts) on its root (a `split` family's one root, a
@@ -165,7 +175,10 @@ def phase_check(
     support = [c for c, amount in zip(components, point.n, strict=True) if amount]
     labels = tuple(label for label, _ in point.phases)
     single = description.fluid_model == "single"
-    face = getattr(method, "face", None) if single else None
+    # dispatch by the method (ruling 9): support > 1 goes to `_many`, which refuses a faceless
+    # method; at a one-component support the reduced test is the scalar test, on the face where
+    # the method has one, else on the frozen protocol
+    face = getattr(method, "face", None)
     if len(support) > 1:
         return _many(method, point, entry, description, prefix)
     if single:
@@ -245,6 +258,8 @@ def phase_check(
     trials: Callable[[], Iterable[tuple[str, dict[str, float] | str]]] = candidates_answered
     if single:
         ask, trials = _roots(face, point, component, labels, lnphi)
+    elif face is not None:
+        ask, trials = _models(face, point, components, component, labels, lnphi)
     items = (lnphi,) if point.spec is None else (lnphi, point.spec[0])
     active: dict[str, dict[str, float]] = {}
     for label in labels:
@@ -669,6 +684,53 @@ def _roots(
             if any(abs(ln_v - other) <= TAU_SAME_ROOT for other in held):
                 continue  # an active slot's root (the solver's same-root rule)
             yield f"root[{root}]", at(root, (lnphi,))
+
+    return answer, trials
+
+
+def _models(
+    face: Any,
+    point: PhasePoint,
+    components: Sequence[str],
+    component: str,
+    labels: tuple[str, ...],
+    lnphi: str,
+) -> tuple[
+    Callable[[str, tuple[str, ...]], dict[str, float] | str],
+    Callable[[], Iterator[tuple[str, dict[str, float] | str]]],
+]:
+    """A `split` method's answers at (T, P) on its face at a one-component support (ruling 9):
+    each phase model evaluated once at the point's amounts (the face's component order, an absent
+    component +0.0) on its one root; an active label by its model, every other model of the face
+    an inactive candidate. A model the face does not hold, or without its root, is refused."""
+    held = sorted(face.components) == sorted(components)
+    # the point's amounts in the face's order; an absent component's −0.0 normalised to +0.0
+    amounts = [point.n[components.index(c)] for c in face.components] if held else []
+    n = np.array([[a if a != 0.0 else 0.0 for a in amounts]], dtype=float)
+    k = face.components.index(component) if held else -1
+    found: dict[str, Any] = {}
+
+    def answer(label: str, items: tuple[str, ...]) -> dict[str, float] | str:
+        if not held or label not in face.phase_models:
+            return f"model_absent: {label} on the face's {face.phase_models}, {face.components}"
+        if label not in found:
+            found[label] = face.evaluate(
+                label, np.array([point.temperature]), np.array([point.pressure]), n
+            )
+        values = found[label]
+        if not bool(values.present[0, 0]):
+            return f"root_absent: no root 0 at T={point.temperature!r}, P={point.pressure!r}"
+        return {
+            item: float(values.ln_phi.value[0, 0, k])
+            if item == lnphi
+            else float(getattr(values, item).value[0, 0])
+            for item in items
+        }
+
+    def trials() -> Iterator[tuple[str, dict[str, float] | str]]:
+        for model in face.phase_models:
+            if model not in labels:
+                yield model, answer(model, (lnphi,))
 
     return answer, trials
 
