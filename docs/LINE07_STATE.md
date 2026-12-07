@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running: X08-R10 (opus-engineer, base 4b2a4b50, brief `docs/briefs/LINE07-X08-R10.md`, battery `~/.cache/line07/x08-r10.log`) and X08-R13 (sonnet-implementer, read-only, `~/.cache/line07/x08-r13-scratch/result.md`; orchestrator commits its numbers to F6_DECISIONS, the bases' omitted reason and FINDINGS after R10). Round 2 rulings adopted (002e071a, LINE07-X08-round2-adopt). On R10's report: judge C1-C5, brief R12, then R11, then X08-WO2. Card `ofs-line07-prc1-liquid` sent to hub (default option 1).
+- Running: X08-R10 (opus-engineer, base 4b2a4b50, brief `docs/briefs/LINE07-X08-R10.md`, battery `~/.cache/line07/x08-r10.log`). X08-R13 PASS (x_light,L all 0.0; LINE07_DECISIONS 12-07): after R10 the orchestrator commits its numbers to F6_DECISIONS `## X08-R13`, the bases' omitted reason and FINDINGS (one commit on wp/X08). Round 2 rulings adopted (002e071a, LINE07-X08-round2-adopt). On R10's report: judge C1-C5, brief R12, then R11, then X08-WO2. Card `ofs-line07-prc1-liquid` sent to hub (default option 1).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
