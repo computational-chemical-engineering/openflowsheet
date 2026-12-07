@@ -45,7 +45,6 @@ from compose_support import stack  # type: ignore[import-not-found]  # noqa: E40
 
 from openflowsheet.application.v2_compiled_run import run_v2_compiled  # noqa: E402
 from openflowsheet.material import model as material_model  # noqa: E402
-from openflowsheet.material.scales import PolicyScalesError  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
 from openflowsheet.units_v2 import forms  # noqa: E402
 from openflowsheet.verify import dormant, v2_certificate  # noqa: E402
@@ -178,12 +177,6 @@ def test_cf2_fb04_at_zero_feed_through_the_route(fb04_zero: Any) -> None:
     assert all(_bits(v) == _bits(0.0) for v in labels.values())
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=PolicyScalesError,
-    reason="finding F6-CERT1-F2: F6-compiled-v1 carries no residual tolerance for "
-    "specific_enthalpy, so the solve's opening of a label row refuses (outside the certificate)",
-)
 def test_cf2_fb04_at_zero_feed_under_f6_compiled_v1() -> None:
     found = run_v2_compiled(_fb04_zero_revision(), stack(), F6_COMPILED_V1)
     assert found.certified.certificate.verification_status == "VERIFIED"
