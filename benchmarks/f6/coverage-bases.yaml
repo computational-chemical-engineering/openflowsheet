@@ -50,7 +50,7 @@ methods:
       liquid: >-
         the method's flash keeps H2, N2, Ar and CH4 (above their critical T) out of its liquid; with
         z > 0 every subcooled state measured is TWO_PHASE (240 K and 5e6, 3e7 Pa at z_NH3 = 0.9996:
-        vapour fractions 4.1e-4, 4.2e-4)
+        vapour fractions 4.1e-4, 4.2e-4); no LIQUID on the 36-point grid of LINE07-X08 ruling 7
   composed.wilson-ig-v2:
     convention: WILSON-IG-ref-v1
     components:
