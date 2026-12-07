@@ -256,6 +256,15 @@ class PointEvaluation:
     phase_amount_rows: tuple[tuple[tuple[float, ...], ...], ...] = field(
         default=(), repr=False, compare=False
     )
+    #: An opened point's active phases' molar enthalpies h_p (J/mol, the quantity `<label>.h`
+    #: carries) in signature order, every slot; filled wherever `phase_amounts` is. Routed reads
+    #: take h by slot from it, never by output name (LINE07-X08 ruling 5). Out of the repr and
+    #: the comparison.
+    phase_enthalpies: tuple[float, ...] = field(default=(), repr=False, compare=False)
+    #: d h_p / d(inputs): per slot, a row over the inputs (`phase_amount_rows`' layout).
+    phase_enthalpy_rows: tuple[tuple[float, ...], ...] = field(
+        default=(), repr=False, compare=False
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -664,8 +673,12 @@ class MaterialModel:
         (family,) = signature
         inactive = tuple(f"{c}." for c in point.candidates if c != family)
         shown = tuple(o for o in point.outputs if not o.startswith(inactive))
-        found = self._evaluate(replace(point, phase=family, outputs=shown), inputs)
-        by_name = dict(zip(shown, zip(found.values, found.jacobian, strict=True), strict=True))
+        # the channel's h_p (ruling 5): `<family>.h` evaluated beside the outputs when not one
+        # (each output's value and row are its own, `_evaluate`)
+        enthalpy = f"{family}.h"
+        wanted = shown if enthalpy in shown else (*shown, enthalpy)
+        found = self._evaluate(replace(point, phase=family, outputs=wanted), inputs)
+        by_name = dict(zip(wanted, zip(found.values, found.jacobian, strict=True), strict=True))
         values, rows = zip(
             *(by_name.get(o) or _inactive_output(o, len(inputs)) for o in point.outputs),
             strict=True,
@@ -685,6 +698,8 @@ class MaterialModel:
                     for c in range(len(point.masses))
                 ),
             ),
+            phase_enthalpies=(by_name[enthalpy][0],),
+            phase_enthalpy_rows=(by_name[enthalpy][1],),
         )
 
     def _evaluate_two_phase(
@@ -711,6 +726,7 @@ class MaterialModel:
         values: dict[str, tuple[float, tuple[float, ...]]] = {
             "T": (temperature, solution.temperature_row)
         }
+        enthalpies: list[tuple[float, tuple[float, ...]]] = []
         for family, amount, amount_row in zip(
             signature, solution.amounts, solution.amount_rows, strict=True
         ):
@@ -721,7 +737,9 @@ class MaterialModel:
             )
             if isinstance(found, str):
                 raise DomainError(f"{point.point_id}: {family} at saturation: {found}")
-            for output in point.outputs:
+            # the channel's h_p (ruling 5) first, by `<family>.h`'s own partials and row
+            enthalpy = ((f"{family}.h", True),)
+            for output, channel in (*enthalpy, *((o, False) for o in point.outputs)):
                 if output in ("enthalpy_flow", "entropy_flow") or output.startswith(f"{family}."):
                     y, y_t, y_p, y_n = output_partials(
                         provider, output, family, found, own, temperature
@@ -732,7 +750,9 @@ class MaterialModel:
                         + (y_p if is_p[j] else 0.0)
                         for j in range(width)
                     ]
-                    if "." in output:
+                    if channel:
+                        enthalpies.append((y, tuple(row)))
+                    elif "." in output:
                         values[output] = (y, tuple(row))
                     else:
                         total = sums.setdefault(output, [0.0] * (width + 1))
@@ -763,6 +783,8 @@ class MaterialModel:
                 tuple(tuple(r) if c == index else tuple(0.0 for _ in r) for c in range(count))
                 for r in solution.amount_rows
             ),
+            phase_enthalpies=tuple(h for h, _ in enthalpies),
+            phase_enthalpy_rows=tuple(row for _, row in enthalpies),
         )
 
     def _evaluate_face(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
@@ -808,6 +830,7 @@ class MaterialModel:
         sums: dict[str, list[float]] = {}
         phase_amounts: list[tuple[float, ...]] = []
         phase_rows: list[tuple[tuple[float, ...], ...]] = []
+        enthalpies: list[tuple[float, tuple[float, ...]]] = []
         for k, slot in enumerate(slots):
             family = slot.phase.family
             head = slot.phase.ordinal == 1
@@ -822,9 +845,11 @@ class MaterialModel:
             d_n = [[float(rows.amounts[k, c, j]) for j in order] for c in range(count)]
             phase_amounts.append(tuple(float(a) for a in slot.n))
             phase_rows.append(tuple(tuple(r) for r in d_n))
-            for output in point.outputs:
+            # the channel's h_p (ruling 5) first, every slot, by `<family>.h`'s own partials
+            enthalpy = ((f"{family}.h", True),)
+            for output, channel in (*enthalpy, *((o, False) for o in point.outputs)):
                 mixture = output in ("enthalpy_flow", "entropy_flow")
-                if not (mixture or (head and output.startswith(f"{family}."))):
+                if not (channel or mixture or (head and output.startswith(f"{family}."))):
                     continue
                 y, y_t, y_p, y_n = output_partials(provider, output, family, result, slot.n, t)
                 row = [
@@ -833,6 +858,9 @@ class MaterialModel:
                     + (y_p if j == is_p else 0.0)
                     for j in range(width)
                 ]
+                if channel:
+                    enthalpies.append((y, tuple(row)))
+                    continue
                 if not mixture:
                     values[output] = (y, tuple(row))
                     continue
@@ -861,6 +889,8 @@ class MaterialModel:
             tuple(s.root for s in slots),
             tuple(phase_amounts),
             tuple(phase_rows),
+            tuple(h for h, _ in enthalpies),
+            tuple(row for _, row in enthalpies),
         )
 
     def _native_test(
