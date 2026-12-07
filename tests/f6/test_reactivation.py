@@ -135,35 +135,38 @@ def _warm_opening(
     return problem, x0, seeded
 
 
-def test_c2_warm_opening_seeds_s1_causally_and_s2_by_the_turbine_counter_0(
+def test_c2_warm_opening_seeds_s1_causally_and_s2_at_its_restart_counter_0(
     root: tuple[V2Problem, np.ndarray],
 ) -> None:
-    """G1, G3 (F6-W4b3c): the warm opening seeds S1 (`feed_spec`) and S2 (`unit_code`: the
-    turbine's `isen` point reads its own `isen_s`, DECISION F6-W4b3c-2); no label read."""
+    """G1, G3 (F6-W4b3b ruling; X08-R1, LINE07-X08 ruling 1): the warm opening seeds S1
+    (`feed_spec`) causally; S2 is dormant there and keeps its label (the outlet trigger), its
+    rider `isen_s` released by itself (`isen` reads S1's amounts); attempt 1's opening releases
+    S2, bitwise `Turbine.reseed` at that `x`; no label read."""
     x_root = root[1]
     assert _at(root[0], x_root, H1) == 0.0 and _at(root[0], x_root, H2) == 0.0  # the labels
     problem, x0, seeded = _warm_opening(root)
-    assert [(s.connection, s.kind) for s in seeded] == [("S1", "feed_spec"), ("S2", "unit_code")]
-    assert problem.labelled == frozenset()
+    assert [(s.connection, s.kind) for s in seeded] == [("S1", "feed_spec")]
+    assert problem.labelled == {H2}
+    assert _at(problem, x0, H2) == _at(root[0], x_root, H2)  # not seeded at x0: its label
     causal = _at(problem, _start(_problem(1.0)), H1)  # the start's causal evaluation at n = 1
     assert _at(problem, x0, H1) == causal  # bitwise
-    x1 = _warm(problem, x_root)
-    x1[problem.variable_ids.index(H1)] = causal
-    assert _at(problem, x0, H2) == _turbine_seed(x1)  # bitwise
-    print(f"C2 h_S1 {causal!r}; h_S2 {_at(problem, x0, H2)!r}")
-    hooked: list[bool] = []
+    print(f"C2 h_S1 {causal!r}; h_S2 at x0 {_at(problem, x0, H2)!r}")
+    hooked: list[tuple[np.ndarray, np.ndarray]] = []
     reopen = problem.reopen
 
     def spy(x: np.ndarray, present: frozenset[str]) -> np.ndarray:
         found = reopen(x, present)
-        hooked.append(found is x)
+        if found is not x:
+            hooked.append((np.array(x, dtype=np.float64), np.array(found, dtype=np.float64)))
         return found
 
     problem.reopen = spy  # type: ignore[method-assign]
     result, count = _solve(problem, x0)
-    assert count == 0
-    assert hooked and all(hooked)  # nothing is released inside the contract
     print(f"C2 warm: {result.outcome} {result.message}; attempts {len(result.attempts)}")
+    assert result.outcome == "CONVERGED" and count == 0
+    ((x, found),) = hooked  # S2 released once, at attempt 1's opening
+    assert _at(problem, found, H2) == _turbine_seed(x)  # bitwise
+    print(f"C2 h_S2 at its restart {_at(problem, found, H2)!r}")
 
 
 @pytest.mark.xfail(
@@ -177,11 +180,6 @@ def test_c2_feed_seed_clears_the_floor(root: tuple[V2Problem, np.ndarray]) -> No
     assert abs(_at(problem, x0, H1) - 0.0) > FLOOR
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="F6-W4b3c-Q1: the warm opening's Jacobian is singular (S2~h's only entry is "
-    "-mdot_S2 = -0.0, the root's amount): LINEAR_SOLVE_FAILED at iteration 0 (design lane)",
-)
 def test_c3_warm_root_same_as_cold(
     root: tuple[V2Problem, np.ndarray], cold: tuple[V2Problem, ContractResult]
 ) -> None:
@@ -248,7 +246,9 @@ def test_r2_a_flipped_form_evaluates_no_point(
     x = _start(problem)
     run.frozen, x = contract._open(run, x)
     trial = x.copy()
-    trial[problem.variable_ids.index(N)] = 0.0  # the feed and the turbine go dormant
+    # the feed and the turbine go dormant (their outlets, ruling 1's trigger)
+    trial[problem.variable_ids.index(N)] = 0.0
+    trial[problem.variable_ids.index(N.replace("S1", "S2"))] = 0.0
     monkeypatch.setattr(problem.model, "evaluate", lambda *args: pytest.fail("evaluated"))
     reported, refused = run.screen(trial)
     assert refused is None
@@ -258,7 +258,7 @@ def test_r2_a_flipped_form_evaluates_no_point(
     ]
 
 
-def test_c2_mutation_keeping_the_label_counts_and_is_refused_out_of_domain(
+def test_c2_mutation_keeping_the_label_counts(
     root: tuple[V2Problem, np.ndarray],
 ) -> None:
     problem = _problem(1.0)
@@ -269,14 +269,13 @@ def test_c2_mutation_keeping_the_label_counts_and_is_refused_out_of_domain(
     assert _at(problem, x0, H1) == 0.0
     result, count = _solve(problem, x0)
     print(f"C2 mutation: outcome {result.outcome}, message {result.message}, count {count}")
-    assert count >= 1
-    assert result.outcome != "CONVERGED"
+    assert count >= 1  # X08-R1: the solve recovers (CONVERGED); the counter is the signal
 
 
 @pytest.mark.xfail(
     strict=True,
-    reason="F6-W4b3c (ruling open item 4): after R2 the label-kept mutation still closes "
-    "LINEAR_SOLVE_FAILED (singular warm Jacobian, F6-W4b3c-Q1), not a domain refusal (specifier)",
+    reason="F6-W4b3c (ruling open item 4): the label-kept mutation is no domain refusal; since "
+    "X08-R1 (outlet trigger, a regular warm opening) it converges, counted (specifier)",
 )
 def test_c2_mutation_keeping_the_label_is_refused_out_of_domain(
     root: tuple[V2Problem, np.ndarray],
