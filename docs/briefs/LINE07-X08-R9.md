@@ -36,6 +36,14 @@ No other agent runs. Edits: `src/openflowsheet/phase/contract.py` (the call only
 
 ## Task (one commit per step, `X08-R9: ...`)
 
+Step A (DECISION LINE07-slice-tmp; mechanical, first, own commit): `scripts/slice_e2e.py` leaks its whole work dir
+per run (`work = (arguments.work or Path(tempfile.mkdtemp(prefix="slice-e2e-"))).resolve()` at about line 1376; only
+`work / "projects"` is removed at about 1394). About 11k files per run; 47 leaked dirs exhausted /tmp's inodes on
+TR09 on 2026-12-07 and every session's shell failed (X08-R1's ENOSPC). Fix: when the script made `work` itself (no
+`--work`), remove it with `shutil.rmtree(work, ignore_errors=True)` in a `finally` around the run; with `--work`
+given, keep today's behaviour. Check: `ls -d /tmp/slice-e2e-* | wc -l` is the same before and after one
+`python scripts/slice_e2e.py` run, and the run's SUMMARY is unchanged. No other edit in this commit.
+
 1. `CompiledProblem.settle` (optional protocol member) and its call in the contract on a CONVERGED attempt's x before
    any closure test reads it; the settled x is what `ContractResult` returns. Not called when not implemented.
 2. `V2Problem.settle`: x[target] := x[source] exactly (`+0.0` for a `zero` label) for every present label row and every

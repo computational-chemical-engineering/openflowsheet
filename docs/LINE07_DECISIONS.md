@@ -2157,3 +2157,8 @@ Default: wait, no push. Merge card after CI green.
   with those five as registered misses carried to R9, not xfailed. Alternative: a new architect round on "the restart
   opening writes the label" (rejected: ruling 11 covers it, and settling at the root is start-independent).
   Reversible by: a design-lane ruling on Q1.
+- 2026-12-07 **DECISION LINE07-slice-tmp** (orchestrator; reported by OpenFlowsheet-check via hub): the 12-07
+  ENOSPC was /tmp inode exhaustion (tmpfs 1,048,576 inodes), not bytes: `scripts/slice_e2e.py` leaks its mkdtemp work
+  dir (~11k files) per run, 47 dirs. Hub removed them (49% inodes after). Fix = X08-R9 step A (rmtree the work dir in a
+  `finally` when the script made it; `--work` unchanged), on wp/X08, reaching main with the merge. Alternative: fix on
+  main now (rejected: main stays docs-only until the package merges; the batteries run on wp/X08).
