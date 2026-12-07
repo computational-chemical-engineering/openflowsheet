@@ -2113,3 +2113,13 @@ Default: wait, no push. Merge card after CI green.
   measured falsifier); ruling 1 adopted with A1-A4 folded into R1's brief and the ADR text 7-1/7-2/S-2. A5 recorded as
   open question X08-OQ10 (design lane, with the flowsheet-level coverage question; default: not in R1). R1 waits for
   W5b-6c to finish on x08. Alternative: R1 without A2/A3 (rejected: 7-1 as written fails on valve/splitter/feed).
+- 2026-12-07 **F6-W5b6c judged PASS** (opus-engineer, ~195k subagent tokens, ~115k context; wp/X08 e21d7b2b..148aef39).
+  C1 `zero_flow_coverage --check` PASS (11 cases of 10 std units from their `coverage` blocks: judged 24, infeasible
+  28, failed 0; §4.10 10/10; pid out of scope, F6-WO7). C2 `tests/f6/test_coverage_ci.py`: zero-flow passing + its
+  mutation (mixer without form names `mix_energy`); matrix `--check` strict xfail naming the open findings. C3 three
+  E-F6-4 mutation controls fail naming the problem. C4 DECISION F6-W5b6c-6: D16 no longer asks for T-form variants
+  (Amendment 6). C5 test_b06 passes (two exempt rows); src diff 0; compiler ff426b42, registry ad21fbfe; F0 PASS. C6
+  GATE `matrix=1 zeroflow=0`, rest 0; 4855 passed 17 xfailed; slice 8/8. Spot-check: `zero_flow_coverage --check`
+  rerun PASS, same counts; tree clean. **E-F6-9 met; E-F6-13 met (W5b-6b); E-F6-4 mutation half met, case half 15/50.**
+  Sheet §4.8's "F6-WO5's T-form variant" sentence: erratum joins S-1..S-3 on the card (orchestrator's docs commit).
+  **W5b done.** Next: X08-R3 (Sonnet, brief `docs/briefs/LINE07-X08-R3.md`) launched on 148aef39.
