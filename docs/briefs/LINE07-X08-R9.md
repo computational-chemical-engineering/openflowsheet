@@ -11,7 +11,7 @@ settle pass removes by construction.
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/x08`, branch `wp/X08` (head: the X08-R1 result; `git
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/x08`, branch `wp/X08` (head c707c87b, the X08-R1 result; `git
 log -1` and state it). Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts`.
 No other agent runs. Edits: `src/openflowsheet/phase/contract.py` (the call only), the `V2Problem` (`settle`), the
 `CompiledProblem` protocol (optional member), tests, digests the change moves (registered). Read only: `verify/`,
@@ -27,10 +27,12 @@ No other agent runs. Edits: `src/openflowsheet/phase/contract.py` (the call only
 
 ## Facts established
 
-- At X08-R1's head these fail, all on the 1-ulp label (`h_label` residual 0x3dd0... / 0xbdd0..., not `+0.0`):
-  `tests/f6/test_std_heater.py` dormant-inlet bitwise label and duty-into-dormant-inlet conflict, `tests/f6/test_std_mixer.py`
-  all-inlets-dormant bitwise label, `tests/f6/test_v2_certificate_forms.py` cf2 heater and mixer. (grep the names; the
-  X08-R1 log lists them.)
+- At X08-R1's head (c707c87b) the battery (`~/.cache/line07/x08-r1.log`) fails exactly these four, all on the 1-ulp
+  label (`h_label` residual 0x3dd0... / 0xbdd0..., not `+0.0`):
+  `tests/f6/test_std_heater.py::test_f6s_a4_dormant_inlet_label_is_bitwise_the_inlet`,
+  `tests/f6/test_std_mixer.py::test_f6s_a2_all_inlets_dormant_label_is_bitwise_the_first`,
+  `tests/f6/test_v2_certificate_forms.py::test_cf2_dormant_sheet_cases_are_verified[mixer-residual.mixer.h_label]` and
+  `[heater-residual.heater.h_label]`. Battery otherwise: 4854 passed, 15 xfailed, slice 8/8, F0 PASS, matrix 19/50.
 - Findings F6-W5b1b-F1 and F6-W5b2b-F3: a solved copy lands ±1 ulp off its label depending on the start.
 - X08-R1's solve log: 221 solves before, 222 after, 206 identical; FB-04, Q1.A9 (a), (c), `test_fb04_verified` bitwise.
 
@@ -48,14 +50,14 @@ given, keep today's behaviour. Check: `ls -d /tmp/slice-e2e-* | wc -l` is the sa
    any closure test reads it; the settled x is what `ContractResult` returns. Not called when not implemented.
 2. `V2Problem.settle`: x[target] := x[source] exactly (`+0.0` for a `zero` label) for every present label row and every
    copy row of a `copy_inlet` unit, in plan order; returns `x` itself when nothing changes.
-3. Tests: the five failing tests above pass unchanged (no tolerance edited); the §11 acceptance tests; a mutation (settle
+3. Tests: the four failing tests above pass unchanged (no tolerance edited); the §11 acceptance tests; a mutation (settle
    disabled) makes at least one of them fail naming the row.
 4. Before/after solve log over `tests/f5 tests/f6` (outcome, attempts, sha256 of x), every move registered with its
    cause (copy or label target, ≤ 1 ulp, listed). Log `## X08-R9` in `docs/F6_DECISIONS.md`.
 
 ## Acceptance (judged on these alone)
 
-- C1 the five X08-R1-Q1 tests pass; `test_q1_a9_a_the_root_from_the_probes_cold_start` and
+- C1 the four X08-R1-Q1 tests pass; `test_q1_a9_a_the_root_from_the_probes_cold_start` and
   `test_f6s_a4_c5_dormant_from_a_far_start_is_bitwise` pass; F6S.A3/A5 and Q1.A9 (a) bitwise from every measured start
   (0.0, -1e5, 1e6, 2.9e6, 1.5 ĥ_I).
 - C2 F5 solves bitwise and `settle` never called on them (a counter or spy shows 0).

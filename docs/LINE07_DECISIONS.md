@@ -2162,3 +2162,10 @@ Default: wait, no push. Merge card after CI green.
   dir (~11k files) per run, 47 dirs. Hub removed them (49% inodes after). Fix = X08-R9 step A (rmtree the work dir in a
   `finally` when the script made it; `--work` unchanged), on wp/X08, reaching main with the merge. Alternative: fix on
   main now (rejected: main stays docs-only until the package merges; the batteries run on wp/X08).
+- 2026-12-07 **X08-R1 judged: C0-C5 PASS, C6 MISS (4 tests, carried to R9)**. Battery rerun at c707c87b: GATE `x08-r1
+  registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=1 slice=0 f0=0`; 4854 passed, 4 failed,
+  15 xfailed (66 min); slice PASS 8/8 (C0: S-8's dormant row now a completion check); zero-flow PASS judged 52 failed 0,
+  sheet 10/10; matrix 19/50 (31 misses unchanged); read-only diff 0; compiler ff426b42; registry c6a17144; F0 PASS; MSG
+  PASS. The 4 failures are exactly ESCALATION X08-R1-Q1's label ulp (heater a4, mixer a2, cf2 heater and mixer
+  `h_label`); the agent's fifth (heater duty conflict) passes. Per LINE07-X08-R1-Q1 they are X08-R9's C1, not xfailed.
+  **E-F6-7: Q1.A9 (b) met on FB-04 (C3); R2 next for the Δf h° record.** Ruling 1 built.
