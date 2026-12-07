@@ -2123,3 +2123,22 @@ Default: wait, no push. Merge card after CI green.
   rerun PASS, same counts; tree clean. **E-F6-9 met; E-F6-13 met (W5b-6b); E-F6-4 mutation half met, case half 15/50.**
   Sheet §4.8's "F6-WO5's T-form variant" sentence: erratum joins S-1..S-3 on the card (orchestrator's docs commit).
   **W5b done.** Next: X08-R3 (Sonnet, brief `docs/briefs/LINE07-X08-R3.md`) launched on 148aef39.
+- 2026-12-07 **X08-R3 judged: C1-C4 PASS, C5 MISS** (sonnet-implementer, ~143k subagent tokens; wp/X08
+  148aef39..650e8ed5). C1 one line `_ROW_TOLERANCES["specific_enthalpy"] = 1e-6` (+ its comment), probe policy
+  untouched (spot-check: `git diff` of `compiled_policy.py`). C2 CF-2 FB-04 zero-feed test passes un-xfailed; policy sha
+  b65f4377.. -> bff135db..; re-pins registered (`F6_COMPILED_V1_SHA256_BEFORE_X08R3`, `V2_KIND_MEMBERS` row, two
+  `project_summary` fixtures regenerated). C3 the 4 POL triples VERIFIED, 1 attempt; **matrix 19/50** (was 15), 31
+  misses. C4 f5/f6/f8 pass, no test tolerance edited; F0 PASS; ruff clean; compiler ff426b42 unchanged. C5 GATE
+  `x08-r3 matrix=1 pytest=1 slice=1`, rest 0; 4855 passed, 1 failed (the fixture test, regenerated after, battery not
+  rerun), slice FAIL 7/8: S-8's "dormant turbine inlet" row expects `policy_unsupported_on_route(F6-compiled-v1,
+  v2_compiled)` (DECISION F6-W4b3a-6's interim string, finding F6-W4b1-F2), and the variant now runs `completed`
+  `v2_compiled`. Tree clean.
+- 2026-12-07 **DECISION LINE07-X08-R3-S8** (orchestrator): the dormant row's refusal was the interim string for
+  F6-W4b1-F2, which ruling 4 resolves; its construct (F6-WO4 zero-flow forms) is built. The row leaves S-8's refusal
+  table (four rows) and becomes a completion check in the slice (the variant commits, one job, `completed` on
+  `v2_compiled`, no `internal_error`), equal to `test_x08r3_the_dormant_variant_is_completed_not_refused`; the case is
+  kept with the stronger expectation, not removed. `tests/test_sl19_slice_e2e.py::test_the_s8_table_is_the_public_suites`
+  asserts four rows. The edit is X08-R1's step A (one commit); R1's battery must show slice 8/8. Text erratum to
+  `docs/design/LINE07-SL18-route-ruling.md` §12.5.3 and G11 ("five rows" -> four, plus the completion row) joins the
+  card texts. Alternative: hold S-8 red for a design-lane restatement (rejected: no open semantics; the row's own
+  comment says it waits on F2). Reversible by: reverting step A's commit.

@@ -11,7 +11,7 @@ forms on the inlet; ĥ_O loses rank when the outlet's own flow is zero). The wor
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/x08`, branch `wp/X08` (head: the X08-R3 result; `git
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/x08`, branch `wp/X08` (head 650e8ed5, the X08-R3 result; `git
 log -1` and state it). Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts`.
 No other agent runs. Edits: `std/{machines,heater,mixer}.py` (trigger only), `units_v2/reactivation.py`,
 `scripts/zero_flow_coverage.py`, the registry fixture and digests the trigger moves, tests. Read only: `verify/`,
@@ -41,6 +41,15 @@ bitwise on the cold n = 0 root, (b) one more attempt.
 
 ## Task (one commit per step, `X08-R1: ...`)
 
+Step A (DECISION LINE07-X08-R3-S8 in `docs/LINE07_DECISIONS.md` on main; mechanical, do it first): in
+`scripts/slice_e2e.py` remove the `"dormant turbine inlet"` row from `S8_ROWS` (four rows remain, same order as
+`tests/test_f8_v2_public.py::S8_PATHS`) and add to `check_s8` a completion check of `_dormant`'s variant: committed,
+`solve` under `default` gives exactly one job, `job_status` `completed`, `solve_path` `v2_compiled`, no
+`internal_error`; record it in the S-8 outcome as its own row. Update the S-8/§12.5.3 comments and docstrings that say
+"five rows" (`scripts/slice_e2e.py`, `tests/test_sl19_slice_e2e.py`, where `assert len(ours) == 5` becomes 4).
+Check: `pytest tests/test_sl19_slice_e2e.py tests/test_f8_v2_public.py` pass; `python scripts/slice_e2e.py` S-8 PASS
+(or leave it to the battery, which must show slice 8/8). No other edit in this commit.
+
 Step 0 (A1): rerun `r1_falsifier.py a` against the current head (copy it into `tests/f6/` or `scripts/` only if you
 make it a committed check; say which); the failure set must equal the facts above. **A different set stops the
 order** (record it, end). Then steps 1-4 of the note as amended (A2, A3 for check 1′). Then the acceptance runs.
@@ -57,6 +66,7 @@ order** (record it, end). Then steps 1-4 of the note as amended (A2, A3 for chec
   with its cause; Q1.A9 (a), (c) and `test_fb04_verified` bitwise; FB-04's warm case (W4b3's C4) re-run, outcome stated.
 - C5 `compiler_sha256` and `registry_sha256` moves registered in the same commits; read-only diff empty; F0 PASS;
   surface suites pass.
+- C0 step A: slice 8/8 in the battery; `test_sl19_slice_e2e.py` passes with four rows.
 - C6 `ruff check .`, `ruff format --check .` clean; then once at the end: copy `~/.cache/line07/x08-r3.sh` to
   `~/.cache/line07/x08-r1.sh` (GATE tag `x08-r1`, diff base your start head, read-only list as above) and run it
   through `/home/eajfpeters/Code/OpenFlowsheet/.claude/skills/line07/run.sh x08-r1 <cmd>` in the background; wait for
