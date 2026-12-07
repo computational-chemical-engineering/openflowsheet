@@ -160,15 +160,13 @@ def test_f6s_a3_every_outlet_h_bitwise_the_inlets(case: str) -> None:
             assert abs(Decimal(points[c].temperature) - Decimal(T_I)) <= Decimal("3e-9")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="finding F6-W5b1b-F1: the solve ends on one Newton update of the copy row, "
-    "h0 - fl(h0 - h_I), which lands 1 ulp off h_I from this start (residual within tolerance)",
-)
 def test_f6s_a3_bitwise_from_a_start_away_from_zero() -> None:
-    """(B) from branch ĥ 1e6 J/kg (Q1.A9 (a)'s probe cold start): SPL-0's outlets 1 ulp off."""
+    """(B) from branch ĥ 1e6 J/kg (Q1.A9 (a)'s probe cold start): SPL-0's outlets bitwise the
+    inlet's by the settle pass (LINE07-X08 ruling 11; a Newton update alone, h0 - fl(h0 - h_I),
+    lands 1 ulp off from this start: finding F6-W5b1b-F1)."""
     h_in = float(closed_state(N, T_I, P_I).h)
-    _, problem, result = run_splitter(*CASES["SPL-0"], h_in=h_in, h0=1.0e6)
+    n, r = CASES["SPL-0"]
+    _, problem, result = run_splitter(n, h_in, r, h0=1.0e6)
     assert result.outcome == "CONVERGED", result.message
     for c in ("O1", "O2"):
         assert _bits(problem.at(ids(problem.topology.layouts[c])["h"], result.x)) == _bits(h_in)
@@ -278,12 +276,9 @@ def test_q1_a9_a_std_splitter_0_to_0_3_warm_from_the_dormant_root(
     assert math.isfinite(h_in)
 
 
-@pytest.mark.xfail(
-    strict=True, reason="finding F6-W5b1b-F1: the dormant root's copy 1 ulp off h_I from 1e6"
-)
 def test_q1_a9_a_the_root_from_the_probes_cold_start() -> None:
-    """The root (r = 0) from the probe's cold start (branch ĥ 1e6 J/kg): ĥ_O1 1 ulp off ĥ_I,
-    so the warm opening's ĥ is not bitwise the inlet's."""
+    """The root (r = 0) from the probe's cold start (branch ĥ 1e6 J/kg): ĥ_O1 bitwise ĥ_I by
+    the settle pass (LINE07-X08 ruling 11; 1 ulp off without it, finding F6-W5b1b-F1)."""
     h_in = _h_water()
     root = _problem(0.0, h_in)
     found = probe_forms.run(root, _cold(root, h_in, 1.0e6))

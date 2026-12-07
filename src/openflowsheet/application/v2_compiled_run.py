@@ -424,6 +424,19 @@ class V2Problem:
         self.context = EvaluationContext(meta.model_version, meta.constants_sha256)
         self.policy = policy
         self.variable_ids = compiled.spec.variable_ids
+        self._position = {v: at for at, v in enumerate(self.variable_ids)}
+        #: Each D8 `copy_inlet` port's copy rows (target `h`, the inlet's first `h`) by instance
+        #: (`settle`).
+        self._copy_rows = {
+            u.binding.instance: tuple(
+                (_h_id(copy), _h_id(u.wiring.material[entry["inlet"]][0]))
+                for port, entry in sorted(entries.items())
+                if entry.get("kind") == "copy_inlet"
+                for copy in u.wiring.material.get(port, ())
+            )
+            for u in topology.units
+            if (entries := getattr(u.model, "reactivation", None) or {})
+        }
         self.row_ids = compiled.spec.equation_ids
         row_kinds = {r: compiled.rows[r].quantity_kind for r in self.row_ids}
         self.row_nominal = {r: _nominal(policy, k) for r, k in row_kinds.items()}
@@ -571,6 +584,37 @@ class V2Problem:
             raise V2RunRefusedError(error.refusals) from error
         self.mark_labelled(remaining)
         return found_x
+
+    def settle(self, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        """ADR 0065 D7 at a converged attempt (LINE07-X08 ruling 11, `CompiledProblem.settle`):
+        each present label row's target takes its source's value (`+0.0` for `zero`) and each
+        `copy_inlet` unit's outlet `h` its inlet's, exactly, unit by unit in plan order (the
+        units' compile order); `x` itself when no bit changes."""
+        position = self._position
+        settled = x
+        for target, source in self._settles():
+            value = 0.0 if source is None else float(settled[position[source]])
+            at = position[target]
+            if np.float64(settled[at]).tobytes() != np.float64(value).tobytes():
+                if settled is x:
+                    settled = np.array(x, dtype=np.float64)
+                settled[at] = value
+        return settled
+
+    def _settles(self) -> list[tuple[str, str | None]]:
+        """`settle`'s (target, source) pairs: per unit in plan order, its present label rows in
+        row order, then its copy rows (a `copy_inlet` unit has no form)."""
+        present: dict[str, list[zero_flow.LabelRow]] = {}
+        for _, row_label in sorted(self._swap.items()):
+            present.setdefault(row_label.form[0], []).append(row_label)
+        return [
+            pair
+            for name in (u.binding.instance for u in self.topology.units)
+            for pair in (
+                *((r.target, r.source) for r in present.get(name, ())),
+                *self._copy_rows.get(name, ()),
+            )
+        ]
 
     def point_inputs(self, point_id: str, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         self._x = np.array(x, dtype=np.float64)
@@ -1063,6 +1107,12 @@ def _copies(unit: UnitToCompile, terms: UnitTerms) -> Mapping[str, str]:
     if not outlets or any(entries.get(p, {}).get("kind") != "copy_inlet" for p in outlets):
         return {}
     return {port: entries[port]["inlet"] for port in sorted(outlets)}
+
+
+def _h_id(layout: ConnectionLayout) -> str:
+    """The connection's `h` variable id (a `copy_inlet` port's copied field)."""
+    (found,) = (layout.variable_id(slot) for slot in layout.slots if slot.field == "h")
+    return found
 
 
 def _carried(layout: ConnectionLayout) -> tuple[int, ...]:

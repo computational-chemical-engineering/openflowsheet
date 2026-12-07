@@ -245,12 +245,9 @@ def test_f6s_a4_c5_dormant_certificate_has_no_limitation() -> None:
     assert certificate.limitations == ()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="finding F6-W5b2b-F3: a form present at the start reaches its label by a Newton "
-    "step (one ulp off from ĥ_O = 1e6), not by a copy; the duty mode does the same",
-)
 def test_f6s_a4_c5_dormant_from_a_far_start_is_bitwise() -> None:
+    """A form present at the start reaches its label by a Newton step, one ulp off from
+    ĥ_O = 1e6 (finding F6-W5b2b-F3); the settle pass makes it the copy (LINE07-X08 ruling 11)."""
     _, problem, result = _dormant(1.0e6)
     h = problem.at(ids(problem.topology.layouts["O"])["h"], result.x)
     assert _bits(h) == _bits(_h_in(ZERO))
