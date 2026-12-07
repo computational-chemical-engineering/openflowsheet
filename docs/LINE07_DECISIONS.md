@@ -2142,3 +2142,18 @@ Default: wait, no push. Merge card after CI green.
   `docs/design/LINE07-SL18-route-ruling.md` §12.5.3 and G11 ("five rows" -> four, plus the completion row) joins the
   card texts. Alternative: hold S-8 red for a design-lane restatement (rejected: no open semantics; the row's own
   comment says it waits on F2). Reversible by: reverting step A's commit.
+- 2026-12-07 **X08-R1 reported** (opus-engineer, ~274k subagent tokens, ~150k context; wp/X08 650e8ed5..f520a203,
+  + c707c87b committed by the orchestrator: the agent's last two files were left uncommitted when /tmp (tmpfs) filled,
+  ENOSPC; the user freed the slice leftovers, the orchestrator removed the agent's two scratch worktrees). Reported:
+  C1 34 failing = 19 + 15 as the checker's; C2 `--check` PASS judged 52 failed 0, sheet 10/10; C3 FB-04 warm CONVERGED
+  2 attempts, label count 0 at every site, cold signature, G6 count 7 all `turbine#isen`; C4 221 -> 222 solves, 206
+  identical, FB-04/Q1.A9 (a), (c) bitwise; C5 registry ad21fbfe -> c6a17144 registered, compiler ff426b42, F0 PASS.
+  Battery died of ENOSPC; rerun by the orchestrator (`~/.cache/line07/x08-r1.log`). Judgment waits for it.
+- 2026-12-07 **DECISION LINE07-X08-R1-Q1** (orchestrator): ESCALATION X08-R1-Q1 (cold solves with every inlet
+  dormant now take 2 attempts and the label lands 1 ulp off ĥ_I; 5 bitwise tests fail: heater 2, mixer 1, cf2 heater
+  and mixer) is finding F6-W5b1b-F1's start-dependent ulp on a label row, which ruling 11 already rules (option (A),
+  the settle pass, X08-R9: "every present label row" settled exactly at a converged attempt). No new design question.
+  X08-R9 moves up to run next, its acceptance adds the five tests (brief `docs/briefs/LINE07-X08-R9.md`). R1 is judged
+  with those five as registered misses carried to R9, not xfailed. Alternative: a new architect round on "the restart
+  opening writes the label" (rejected: ruling 11 covers it, and settling at the root is start-independent).
+  Reversible by: a design-lane ruling on Q1.
