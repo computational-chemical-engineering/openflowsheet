@@ -3,7 +3,12 @@
 bitwise on every named-output path (C1), and the rows agree with central differences at the E-F6-10
 (e) PR two-liquid state, where the chain's second slot has no output name (C2). The routed reads
 also take n_p by slot, so the sequential sum of `phase_amounts[k]` is `<label_k>.n` bitwise here.
-Run with `-s` for the numbers."""
+Run with `-s` for the numbers.
+
+The channel moved `compiler_sha256` ff426b42 -> f4e05107 (X08-R4): `material/model.py` is in
+`COMPILER_MODULES` (accepted on wp/X08, ruling LINE07-W5b6a-Q2 (a)); `v2_compiled_run.py` and
+`reactivation.py` are not in it; `registry_sha256` c6a17144 unmoved; v1 never reads the channel.
+"""
 
 from __future__ import annotations
 
