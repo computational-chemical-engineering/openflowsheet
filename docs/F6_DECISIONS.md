@@ -2555,3 +2555,53 @@ policy and re-pins, xfail removal, matrix regeneration.
   `src/` diff vs aae728dd outside the allowed files 0 lines; `compiler_sha256` f4e05107 (registered). A first battery
   run was stopped before its end when the after-log showed `test_check_on_the_builtin_registry` failing on the stale
   table (fixed by 5e363b9b).
+
+## X08-R5 (LINE07-X08 ruling 6: a choice parameter as a JSON string; `std.pump` coverage `work_model`), 2026-12-07 (base 9b3fcd88)
+
+- **Branches.** In-scope step 1 on `wp/X08` (cc13028a). Everything that depends on the STOP below is on the local
+  branch `wp/X08-r5-config` (cc13028a..HEAD: 4392dee4, 2f70dfc7, 1c587946, 81f3870e, 107491b7 and this log), for the
+  orchestrator to fast-forward `wp/X08` to or drop.
+- **STOP X08-R5-S1 (`src/openflowsheet/compile/structure_v2.py`, not on the edit list).** PMP-W from a revision
+  document raised `AttributeError: 'str' object has no attribute 'items'` in `configuration_document` (it reduces
+  each instance parameter with `quantity.items()`), called by `_compile` -> `configuration_sha256`. Proposed reading,
+  isolated in 4392dee4: a choice parameter's string stays as given in the configuration document (it selects rows,
+  pins nothing; v1's rule "the revision minus every pinned value"). Alternatives: drop it (the value re-enters through
+  the unit's `declaration_sha256` anyway), or reduce it to `{"kind": "dimensionless"}` (needs the manifest). No
+  existing document carries a string, so no `configuration_sha256` moves under any of them. `compiler_sha256`
+  f4e05107 -> 4de60e06 (structure_v2.py is in `COMPILER_MODULES`); pinned nowhere (only cited in a docstring of
+  `tests/f6/test_phase_enthalpies.py`).
+- **Edit outside the list (scripts/, reported).** 2f70dfc7: `coverage_matrix.case_revision` passes a `coverage`
+  string as given; `zero_flow_coverage._parameter_sets` reads it and keeps one case per value of a string `domain`
+  (F6-W5b6c-3), so its output is identical before and after (11 cases of 10 units, judged 52, PASS).
+- **DECISION X08-R5-1 (refusal params).** `parameter_quantity_invalid` has no catalogued args; the route's refusal
+  carries `{instance, parameter}` as `parameter_not_manipulable` does. The check is `_parameter_refusals` in
+  `v2_compiled_run.py`, before the factory; an undeclared name with a quantity is admitted as before. Reversible by:
+  cc13028a.
+- **DECISION X08-R5-2 (`_si`).** `_si` stays `-> float` (its molar-mass caller); `_parameter` wraps it and leaves a
+  string. `UnitTerms` gets the numeric parameters only (its type and docstring say so; under the old `_builder` patch
+  the pump's held no `work_model` either). Reversible by: cc13028a.
+- **C1.** 44 committed v2 revision documents (`git ls-files tests benchmarks`, `.json/.yaml/.yml` with
+  `schema_version: 2` and `instances`: 3; plus the 41 patch fixtures of `tests/fixtures/schemas/v2/{process_revision/
+  invalid,refusals}` applied by `test_f2_revision_v2._patched`): 35 parse, 9 refused; before and after lists
+  byte-identical (`~/.cache/line07/x08-r5-scratch/{before,after}.txt`, script `fixture_hashes.py` there).
+- **C2.** PMP-W from the revision document, no patch: incompressible W 9934.210037875726 W, isentropic W
+  9912.552011103835 W, T_s 300.2002949234035 K, both CONVERGED VERIFIED; identical reprs and identical sha256 of the
+  solved x's float hex (3d75858a..., b28f6f4c...) to the patched run at 9b3fcd88. Mutation: |d| 21.66 W both ways.
+- **C3.** `tests/f6/test_x08_r5_choice_parameters.py`: string outside `values`, string on `p_spec`, quantity on
+  `work_model` each `V2RunRefusedError((parameter_quantity_invalid(instance=pump, parameter=<name>),))`; an empty
+  string is `schema_invalid(/instances/1/parameters/work_model)`.
+- **C4 (matrix 19 -> 20 of 50).** WM triples: iapws95 VERIFIED (1 attempt; `mch_work` -5.7e-14 against 1e-6);
+  coolprop-heos FAILED, EVALUATION_ERROR before the first attempt: **finding X08-R5-F1**: the coverage case's p_spec
+  1e7 Pa is outside composed.coolprop-heos-v1's TP-flash domain [100, 5e6] Pa at `unit#isen` (the incompressible
+  model there converges but its `stream_point.O1` is refused likewise); wilson-ig-v2 and cubic.pr-v1 refused
+  `construct_unavailable(flash:multicomponent, F5-WO2)`. Registry: `std` table 19c26885 -> 7c4c1841,
+  `registry_sha256` c6a17144 -> 22dd895d (81f3870e); no served digest moved (surface digest 20 passed).
+- **C5 battery** at 107491b7 on `wp/X08-r5-config` (`~/.cache/line07/x08-r5.sh`, log `~/.cache/line07/x08-r5.log`;
+  ruff and format clean): `GATE x08-r5 registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0
+  slice=0 f0=0`; `matrix=1` is the 30 misses above. pytest 4915 passed, 28 skipped, 9 xfailed, 0 failed (72.5 min;
+  X08-R4: 4909; +6 = `test_x08_r5_choice_parameters.py`); `SUMMARY slice_e2e PASS 8/8`; F0 PASS 9/9; MSG check PASS;
+  `src/` diff vs 9b3fcd88 outside the allowed files 25 lines, all `compile/structure_v2.py` (STOP X08-R5-S1);
+  `compiler_sha256` 4de60e06.
+- **Open for the orchestrator.** STOP X08-R5-S1 (take 4392dee4 or rule another reading); finding X08-R5-F1 (coverage
+  p_spec against coolprop-heos's domain: a design-lane choice of the case or of the bases, not this order's). 7-6 and
+  7-7 still gate the merge.
