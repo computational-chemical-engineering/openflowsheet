@@ -7,7 +7,7 @@ the cap commit what is complete, write where you stopped in `docs/F6_DECISIONS.m
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/x08`, branch `wp/X08`, base **BASE** (the head after
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/x08`, branch `wp/X08`, base **8a1da71e** (the head after
 X08-R11b; state `git log -1`). Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH
 PYTHONPATH=src:.:scripts`. Scratch `~/.cache/line07/x08-wo2c2-scratch/`. Nobody else works in the tree. Probes that
 need an older tree go in your own detached worktree under the scratch directory (remove it at the end).
@@ -31,12 +31,14 @@ lines 15-75) only for the c1-i and c1-iii tests it names.
   register it in its own commit with cause.
 - **Solve-gate reference (orchestrator amendment to §4's "against f3de015f").** X08-R11b changed the coverage pressures
   after f3de015f, so f3de015f's solve logs differ from the base at points unrelated to the RR. Take the reference logs
-  at BASE with only `src/openflowsheet/phase/multiphase.py` taken from f3de015f (in a detached worktree), and the
+  at 8a1da71e with only `src/openflowsheet/phase/multiphase.py` taken from f3de015f (in a detached worktree), and the
   after-logs at your head. §4's RR gate (every call, 40 digits) needs no reference tree. Report the base calls that fail
   the RR gate from the reference run (the (α″) list).
 - X08-WO2c's measured base: 62538 RR calls over tests/f5, f6, t03_phase; worst MG-TBETA call 43807 (F2); 52 calls at
   the 500 cap; 220 solves beyond 1e-8 at slots β 1e-12..1e-8; 60 set changes at the decanter's trace-H points.
-- Base battery after X08-R11b: the orchestrator quotes it at launch: BATTERY.
+- Base battery after X08-R11b: `GATE x08-r11b registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0
+  docpages=0 pytest=0 slice=0 f0=0`; pytest 4960 passed, 28 skipped, 10 xfailed, 0 failed; slice 8/8; matrix 26/55;
+  `registry_sha256` 04e2648c; `compiler_sha256` f524b8a7 (`~/.cache/line07/x08-r11b.log`).
 - The X08 case and A21's `vapor`-dormant pattern stay strict xfails on `stream_point.H` (X08-WO2-F2) until X08-WO2d (c2).
   Do not convert them.
 
@@ -59,7 +61,7 @@ The 4-ulp move stop; tuning τ, the factor 3, the (γ) constants or the pass bou
 ## Acceptance (judged on these alone; §5 a-d)
 
 a, b, c, d as written in §5, with the numbers quoted. d's battery: copy `~/.cache/line07/x08-wo2c.sh` to
-`~/.cache/line07/x08-wo2c2.sh` (GATE tag `x08-wo2c2`, diff base BASE, exclusion `phase/multiphase.py`), run it through
+`~/.cache/line07/x08-wo2c2.sh` (GATE tag `x08-wo2c2`, diff base 8a1da71e, exclusion `phase/multiphase.py`), run it through
 `/home/eajfpeters/Code/OpenFlowsheet/.claude/skills/line07/run.sh x08-wo2c2 <cmd>` in the background, wait for the
 notice; report the GATE line, pytest counts (0 failed), slice SUMMARY (8/8), matrix count. Start it with >= 40k context
 left. Remove `/tmp/slice-e2e-*` afterwards. A miss in c or d is a STOP to the design lane: commit what is complete,
