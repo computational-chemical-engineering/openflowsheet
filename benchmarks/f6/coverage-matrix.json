@@ -412,11 +412,9 @@
       "admitted": true,
       "case": {
         "attempts": 1,
-        "failing": [
-          "stream_point.O1"
-        ],
+        "failing": [],
         "outcome": "CONVERGED",
-        "status": "FAILED"
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "composed.coolprop-heos-v1",
