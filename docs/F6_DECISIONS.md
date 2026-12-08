@@ -3040,3 +3040,26 @@ engineer. Commits 1b0cfb6f (step 1: Jacobi scaling D_pp = h_pp^-1/2, 1 where h_p
   matrix 26/55 VERIFIED (unchanged); slice_e2e PASS 8/8; F0 PASS (M1 50/50 ... M9 42/42); src diff vs f3de015f outside
   `phase/multiphase.py` 0 lines; MSG check PASS. The surface suites are in the battery and pass (no served digest moved).
   The battery is green; the order's STOPs are c1-ii and c1-iv above, which the battery does not judge.
+
+## X08-R11b (round 3, ruling 3: coverage pressures as feed ratios; the pre-check; the pr-c1 finding name), 2026-12-08 (base 6b3683f9)
+
+Commit a5c6f7d7 (code, registry, tests). Files: `scripts/coverage_matrix.py` (`_instantiated`: `{value: r, unit: "1",
+of: "feed.P"}` -> r x the method's own feed state P in Pa; `_material_of` extracted; `domain_problems` from
+`precheck-wip.patch`, selection changed to ratio-form parameters only, bounds inclusive, one log line per ratio
+parameter, called from `run`), `std/machines.py` (turbine `p_spec` 0.5, compressor 1.5, pump 1.5, each
+`{"unit": "1", "of": "feed.P"}`), `tests/f6/test_coverage_domain.py` (new), `tests/f6/test_coverage_ci.py`.
+The manifest schema does not validate coverage parameter dicts (`registry/__init__.py` checks only the block's
+presence), so no schema edit.
+- **Pre-check.** 15 log lines (5 methods x 3 units), 0 problems; `construct_unavailable` triples included. The one
+  non-line: std.pump x composed.pr-c1-v1 has no `liquid` feed state, so its line says "no feed state liquid (case
+  reports missing)" and judges nothing (card prc1-liquid: `liquid` stays omitted for pr-c1).
+- **Rows.** Turbine rows (coolprop, iapws95): bitwise (0.5 x 100000.0 = 50000.0). VERIFIED rows moved (old -> new
+  unit work W, P_out): compressor coolprop 3748.2388022613986 -> 1345.079043759722 (3e5 -> 1.5e5 Pa); compressor
+  iapws95 6216.248187172944 -> 2109.871031718988 (3e5 -> 1.5e5); pump coolprop 160.11738094097137 -> 26.723166150453228
+  (2e6 -> 7.5e5); pump iapws95 46.85118347863317 -> 1.233409427659353 (2e6 -> 1.5e5). All four stay VERIFIED. Matrix
+  26/55 unchanged; `coverage-matrix.json` bytes unchanged (statuses only).
+- **Cause of the digest move.** `std.json` payload (three `p_spec` coverage entries): `registry_sha256` 3f45f2db ->
+  04e2648c (`tests/fixtures/registry/builtin-sha256.txt`, `tables.sha256`). `compiler_sha256` f524b8a7 unmoved.
+- **Finding rename (card ofs-line07-prc1-liquid, A).** pr-c1 `liquid` triples (std.pump, std.flash, std.decanter)
+  are named under F5-WO2 in `tests/f6/test_coverage_ci.py`. F6-W5b6a-F2 then names nothing there and is dropped from
+  `FINDINGS` (now "F5-WO2, F6-W5b6a-Q1, X08-R5-F1").
