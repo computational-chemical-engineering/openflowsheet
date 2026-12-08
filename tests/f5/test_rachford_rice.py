@@ -265,10 +265,7 @@ def test_c1_iii_ph_repro_settles() -> None:
     assert _ph(1e-10) == "SETTLED"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="X08-WO2-F2 defect 2: the case's own n_H (8.12e-17) is below τ_β; X08-WO2d (part c2)",
-)
 def test_c1_iii_ph_repro_case_point() -> None:
-    """The repro at the case's n_H stays REFUSED after c1 alone (expected until c2)."""
+    """The repro at the case's n_H settles (X08-WO2-F2 defect 2: REFUSED after c1 alone, the
+    200 K box end's TP flash did not settle; X08-WO2d's stage-wise `within_tau_beta` closes it)."""
     assert _ph(N_H_CASE) == "SETTLED"

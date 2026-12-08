@@ -288,17 +288,10 @@ def test_x08_case_converges_with_the_registered_routing(decanter_route: None) ->
     print(f"  certificate {found.certificate.verification_status}; not passed: {failing}")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=(
-        "X08-WO2-F2 (F5's stability layer): the run converges as registered, but the "
-        "verifier's stream point on `heavy` (x_H 2.25e-18) is refused: the stage-wise flash "
-        "does not settle, tm* -8.2e22 (docs/F6_DECISIONS.md `## X08-WO2`)"
-    ),
-)
 def test_x08_case_through_the_route(decanter_route: None) -> None:
-    """Registration §4's case (X08.A22, the change set X08-WO3's): as above, and VERIFIED."""
+    """Registration §4's case (X08.A22, the change set X08-WO3's): as above, and VERIFIED (a strict
+    xfail until X08-WO2d: the verifier's stream point on `heavy`, x_H 2.25e-18, was refused,
+    finding X08-WO2-F2)."""
     found = _run(decanter_revision())
     _check_case(found)
     assert found.certificate.verification_status == "VERIFIED"
@@ -429,16 +422,8 @@ def test_x08_a21_heavy_dormant_at_one_liquid(decanter_route: None) -> None:
     assert found.certificate.verification_status == "VERIFIED"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=(
-        "X08-WO2-F2 (F5's stability layer): the verifier's stream point on `heavy`, the "
-        "saturated aqueous liquid (x_H 3.5e-22), fails (`stream_point.H`); the zero-flow "
-        "claims hold (test_x08_a21_vapor_dormant_at_the_feeds_ll_state)"
-    ),
-)
 def test_x08_a21_vapor_dormant_certifies(decanter_route: None) -> None:
-    """The `vapor`-dormant pattern grades `VERIFIED`."""
+    """The `vapor`-dormant pattern grades `VERIFIED` (a strict xfail until X08-WO2d: the
+    verifier's stream point on `heavy` failed, `stream_point.H`, finding X08-WO2-F2)."""
     found = _vapor_dormant()
     assert found.certificate.verification_status == "VERIFIED"
