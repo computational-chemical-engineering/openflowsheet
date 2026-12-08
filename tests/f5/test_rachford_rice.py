@@ -8,6 +8,12 @@ the trace slot stopped at β_0 = 4.08e-17, eleven decades low (the absolute move
 unscaled lstsq). c1-iii is the TP/PH table on the same face: the two-phase points the old RR
 refused below n_H ≈ 1e-7, and the trace point whose aqueous n_H independently confirms that the
 case outlet is saturated (at fixed T, P a binary's coexisting compositions are fixed).
+
+X08-WO2c2 (`docs/derivations/F6-X08-round4-rulings.md` section 6) adds the falsifiers of the
+round 4 termination: F1 bounds c1-i's passes; F2 (a bulk slot near a boundary, MG-TBETA's call
+43807), F3 (a slot held at zero) and F4 (a flat direction lstsq truncates) fail at 6b3683f9's RR.
+Passes are counted as `np.linalg.lstsq` calls (passes plus hold re-solves); KKT is evaluated at 40
+digits on the binary64 operands.
 """
 
 from __future__ import annotations
@@ -91,6 +97,109 @@ def test_c1_i_slot_order() -> None:
     beta = _rachford_rice(np.array(LN_PHI[::-1]), np.array(Z))
     assert beta[1] == pytest.approx(reference[0], rel=1e-12)
     assert beta[0] == pytest.approx(reference[1], rel=1e-12)
+
+
+def _lstsq_calls(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
+    """Count `np.linalg.lstsq` calls from here on (the RR's passes plus its hold re-solves)."""
+    calls = {"n": 0}
+    original = np.linalg.lstsq
+
+    def counted(*args: object, **kwargs: object) -> object:
+        calls["n"] += 1
+        return original(*args, **kwargs)  # type: ignore[call-overload]
+
+    monkeypatch.setattr(np.linalg, "lstsq", counted)
+    return calls
+
+
+def _spread(ln_phi: np.ndarray, z: np.ndarray) -> float:
+    """Λ: the largest spread of the finite ln φ_{p,i} over components with z_i > 0."""
+    return max(
+        float(np.ptp(ln_phi[np.isfinite(ln_phi[:, i]), i]))
+        for i in range(ln_phi.shape[1])
+        if z[i] > 0.0
+    )
+
+
+def _kkt_units(ln_phi: np.ndarray, z: np.ndarray, beta: np.ndarray) -> float:
+    """The worst KKT violation in units of (π+S)ε r_p, g_p = 1 − r_p at 40 digits on the
+    binary64 operands: |g_p| where β_p > 0, max(−g_p, 0) where β_p = 0."""
+    pi, components = ln_phi.shape
+    unit = (pi + components) * float(np.finfo(float).eps)
+    worst = 0.0
+    with mpmath.workdps(40):
+        a = [[mpmath.exp(-mpmath.mpf(float(v))) for v in row] for row in ln_phi]
+        e = [
+            sum(mpmath.mpf(float(beta[q])) * a[q][i] for q in range(pi)) for i in range(components)
+        ]
+        for p in range(pi):
+            r = sum(mpmath.mpf(float(z[i])) * a[p][i] / e[i] for i in range(components) if z[i])
+            units = float((1 - r) / (unit * r))
+            worst = max(worst, abs(units) if beta[p] > 0.0 else max(-units, 0.0))
+    return worst
+
+
+def test_f1_c1_i_passes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """F1: c1-i's operands take at most 20 + 2Λ = 101 lstsq calls (probe: 42 passes)."""
+    ln_phi, z = np.array(LN_PHI), np.array(Z)
+    assert int(20 + 2 * _spread(ln_phi, z)) == 101
+    calls = _lstsq_calls(monkeypatch)
+    _rachford_rice(ln_phi, z)
+    assert calls["n"] <= 20 + 2 * _spread(ln_phi, z), calls
+
+
+def test_f2_bulk_slot_near_a_boundary(monkeypatch: pytest.MonkeyPatch) -> None:
+    """F2 (MG-TBETA call 43807): β within 1e-13 (slot 0) and 1e-6 (slot 1) relative of the
+    reference, KKT within 3(π+S)εr, at most 25 lstsq calls. At 6b3683f9: β_1 2.77e-4 relative,
+    KKT 3.4e3 units (the 4-ulp stop after an F-only line search halved to a tie)."""
+    ln_phi = np.array([[0.0, 0.0], [2.78567482092393, -0.09917286482936576]])
+    z = np.array([0.1, 0.8999982])
+    reference = (0.99999809474373651467, 1.0525626346132457959e-07)
+    calls = _lstsq_calls(monkeypatch)
+    beta = _rachford_rice(ln_phi, z)
+    assert abs(beta[0] - reference[0]) <= 1e-13 * reference[0], beta
+    assert abs(beta[1] - reference[1]) <= 1e-6 * reference[1], beta
+    assert _kkt_units(ln_phi, z, beta) <= 3.0
+    assert calls["n"] <= 25, calls
+
+
+def test_f3_hold(monkeypatch: pytest.MonkeyPatch) -> None:
+    """F3 (H): slot 2 is held at zero (its Newton component points out); β_0, β_1 within 1e-12
+    relative of the two-slot reference on slots 0, 1 (g_2 = 0.0463 there), KKT within
+    3(π+S)εr, at most 22 lstsq calls. At 6b3683f9: β = (0, 1.4622, 0.1401), g_0 = −0.110."""
+    ln_phi = np.array(
+        [
+            [0.9272864046196614, 5.399904454914001, -1.9719239487374889],
+            [0.41043319720469396, 5.232952798380362, -1.7198012038932988],
+            [-0.43746996183785025, 5.224944586659083, -0.7901590186767615],
+        ]
+    )
+    z = np.array([0.20029800489564664, 0.5893017607866802, 0.8634929589805538])
+    reference = (1.054311140042972799186, 0.5987815846199077979225)
+    calls = _lstsq_calls(monkeypatch)
+    beta = _rachford_rice(ln_phi, z)
+    assert beta[2] == 0.0, beta
+    for p in range(2):
+        assert abs(beta[p] - reference[p]) <= 1e-12 * reference[p], beta
+    assert _kkt_units(ln_phi, z, beta) <= 3.0
+    assert calls["n"] <= 22, calls
+
+
+def test_f4_flat(monkeypatch: pytest.MonkeyPatch) -> None:
+    """F4 (Fl): the trace component gives the only curvature along β_0 − β_1, which rcond
+    truncates; β_0 within 1e-9 and β_1 within 1e-14 relative of the reference, KKT within
+    3(π+S)εr, at most 73 lstsq calls. At 6b3683f9: the start split (0.24255, 0.24255)."""
+    ln_phi = np.array(
+        [[2.213806881023844, 12.001082653873862], [2.2137411254925934, 38.635416739311026]]
+    )
+    z = np.array([0.485108879253016, 9.5360146531793e-17])
+    reference = (1.359689230462559021348e-13, 0.4851088792528801163224)
+    calls = _lstsq_calls(monkeypatch)
+    beta = _rachford_rice(ln_phi, z)
+    assert abs(beta[0] - reference[0]) <= 1e-9 * reference[0], beta
+    assert abs(beta[1] - reference[1]) <= 1e-14 * reference[1], beta
+    assert _kkt_units(ln_phi, z, beta) <= 3.0
+    assert calls["n"] <= 73, calls
 
 
 def _provider() -> NativeProvider:
