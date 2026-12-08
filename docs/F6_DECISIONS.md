@@ -3268,3 +3268,48 @@ in `COMPILER_MODULES`. Evidence: `test_t1_with_the_stack_ready_on_the_compiled_r
 cumulative: `_bracketed` (12 calls, 504.8 s) > `solve_set` (1917, 408.0 s) > `_closure_within_tau_beta` (320,
 343.2 s) > `cubic_pr.evaluate` (127 012 calls, 270.7 s) > `_substitution` (6663, 252.5 s); 17 `native_flash` calls.
 The time is the multiphase flash's bracketing and τ_β closure at C = 2, not HO.
+
+## X08-WO3a2 (a unit-field specification target on the compiled branch; DECISION LINE07-X08-WO3a-ii): STOP at c, 2026-12-08 (base 929e6a84)
+
+Brief `docs/briefs/LINE07-X08-WO3a2.md`. Build lane, one engineer. Commits: 93c3defd (`units_v2/binding.py`
+`unit_field_targets`, `admit` carries it; `application/validation.py` drops F2's refusal of a judged target), fdf3a107
+(T1 with the stack and T5 converted from strict xfail; M1, M2), this log. Scratch `~/.cache/line07/x08-wo3a2-scratch/`
+(`sweep2.py`, `base.json`/`head.json`, `m2.py`, `premise2.py`, `checkout/`, `wheel/`, `site/`).
+
+**STOP (c).** Commit is READY on the checkout and the wheel; the solve job fails before compiling:
+`revision_unsupported: route v2_compiled no longer binds revision 'x08-r1'`, `unbound` `unsupported(not_v2_compiled)`
+(solve 2.1 s checkout, 1.4 s wheel). Cause: the job's execution re-binds the recorded route with
+`revision_run.bind_route(solve_path, document, surrogates=...)` (`jobs/runner.py:656`), whose `v2_compiled` branch
+calls `_compiled(document)` without the project's record stack (`revision_run.py:307`), so F2 sees the X08 components
+as unknown and the outcome is not `compiled`. WO3a §3.5 passed the stack to the route's *selection*
+(`runner.py:739`, `_resolution`; T5 checks that) but not to this re-bind; `revision_replay.py:444` (rerun) is the same
+call. Proposed fix (outside this order's two files, hence the STOP): `bind_route(..., records=None)` passed on to
+`_compiled(document, records)`, and the runner passes `self.context.record_stack()` at :656 (rerun: the replay's stack).
+Neither file is in `COMPILER_MODULES`.
+
+- **DECISION X08-WO3a2-1 (the lookup).** A unit's fields are `declare(binding).owned_variables` on the unit the run
+  builds (`v2_compiled_run._builder`, `_parameter_refusals`, `_parameter`, imported lazily, only when some `{variable}`
+  target names an instance of a v2 unit), bound on its material ports by connection id as the run binds them, without
+  definition SHA or method set (the D4 owned ids read neither). These are the ids `compile_units` adds to `kinds`
+  (`_checked` holds the contribution's owned variables to them). Alternative rejected: the registry manifest's
+  `internal_variables` plus unconnected energy ports (`std.declaration`'s rule restated: a second list, and wrong for
+  `std.pump`, whose fields follow its `work_model` variant). Reversible: the one function `_owned_variables`.
+- **DECISION X08-WO3a2-2 (fail closed).** An instance the run does not build (a `_builder` refusal, a parameter refusal,
+  or the builder or `declare` raising `KeyError`/`ValueError`/`UnitConversionError`) is not judged; F2's refusal of its
+  target stays (base bytes). A target that names a point (`<i>#<p>~...`) of a v2 instance is judged and refused, as the
+  compiler (no point variable is in its `kinds`) and F2 both do.
+- **DECISION X08-WO3a2-3 (M1's "exactly").** With the stack `v2_admission` refuses `(construct_unavailable(
+  property_methods, F4), specification_target_unknown(q_decanter))`: F2's F4 preview joins any refused list
+  (X08-WO3a-1); the target refusal is the one other item, and `admit` alone returns exactly
+  `(specification_target_unknown(q_decanter),)`.
+- **Open (design lane).** A judged target's *kind* is still the compiler's (`quantity_kind_mismatch` at the solve):
+  `declare` gives ids only; kinds come from `contribute`, which needs the material. The run's `admit` now refuses a bad
+  unit-field target before `compile_units` (`V2RunRefusedError`, same code).
+
+| Item | Result | Numbers |
+| --- | --- | --- |
+| a. T1, T5, M1, M2 | met | `tests/f6/test_record_admission.py` 9 passed, 0 xfail (T1 with the stack and T5 converted; M1 refused `(construct_unavailable(property_methods, F4), specification_target_unknown(q_decanter))`, `admit` alone the target refusal; M2 `construct_unavailable(property_methods, F4); specification_target_unknown(n_feed)` with and without the stack, base 929e6a84's bytes, `unit_field_targets` empty) |
+| b. sweep | met | `sweep2.py` on the base tree (git archive 929e6a84) and the head, field-by-field: 2054 JSON files, N = 1 parsed (FB-04, compiled), 0 differences; 52 Python-built documents, 2 differences, both with the stack only, both admissible: `decanter` and `flash` refused `construct_unavailable(property_methods, F4); specification_target_unknown(q_decanter / q_flash)` at the base, `compiled` at the head. Without the stack 0 differences. Head outcomes without/with stack: lowered 49/49, refused 3/1, compiled 1/3 |
+| c. premise.py | **miss** (STOP above) | `premise2.py` (copy; per-mode project dirs, solve timed), checkout and wheel (`pip wheel` of fdf3a107, installed `--target site`): register 4 records, commit READY_FOR_SIMULATION on both; solve job `failed`, `revision_unsupported` / `unsupported(not_v2_compiled)`, 2.1 s and 1.4 s; no solve ran |
+| d. identity | met | `compiler_sha256` 276e03ae9038..., `registry_sha256` 04e2648c8740... (the battery's one-liner called it as a method; re-read as the attribute); F0 PASS (M1 50/50 ... M9 42/42); `git diff --stat 929e6a84 -- src`: 2 files, 106+, 2-; 0 lines outside the two |
+| e. battery | met | `GATE x08-wo3a2 registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; pytest 4995 passed (4991 + 2 converted + M1, M2), 28 skipped, 7 xfailed (9 - 2), 0 failed, 1 h 35 min; slice 8/8; matrix 26/55 (standing); MSG check PASS |
