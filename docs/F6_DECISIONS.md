@@ -2896,3 +2896,54 @@ plugins; `table.py`, the X08-R7 table; plugin `x08r12_lever` and `leveranalyze.p
   ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; pytest 4929 passed, 28 skipped, 7 xfailed, 0 failed (68 min);
   slice_e2e 8/8; F0 PASS; src diff outside the two allowed paths 0 lines; MSG check PASS.
 - No DECISION taken; no new escalation (X08-R11-Q1 stands).
+
+## X08-WO2 (W2 §12 row 8: `std.decanter`), 2026-12-08 (base 5ef1fc19)
+
+- **Commits.** bdb1e725 `std/decanter.py` (sheet §4.7's rows over {vapor, light, heavy} as `dec_*`; forms
+  `flash_dormant`, `flash_outlet_<port>`; reactivation `phase_outlet`; `t_seed` T_spec; coverage block as the flash's).
+  442ddc18 registry (`STD_UNITS` in `scripts/registry_builtin.py`; `std.json`; tests enumerating the seed). c558e373
+  X08.A20 tests and §4's case (`tests/f6/test_std_decanter.py`). 00ca22a6 E-F6-9's registration row table
+  (`scripts/zero_flow_coverage.py` `REGISTRATION_ROWS`, the sheet's `SHEET_4_10` untouched).
+- **DECISION X08-WO2-1.** `inlet` multiplicity 1, as `std.flash` (DECISION F6-W5b4a-1: the drum's amounts are one
+  port's; `_flash_start` reads one inlet). Registration §4 says "many". Alternative: multiplicity many with a summing
+  point. Reversible by: the port entry and a new start path.
+- **DECISION X08-WO2-2.** `semantic_roles: ["separator"]` (registered vocabulary; no `decanter` role exists and adding one
+  moves `units.json`, outside the order). Alternative: `["flash"]`. Reversible by: the manifest member.
+- **DECISION X08-WO2-3.** Registration is in `scripts/registry_builtin.py` `STD_UNITS` (the flash's precedent);
+  `std/__init__.py` holds no unit list and is unchanged.
+- **Cause of the digest moves.** One new `unit_model` descriptor in `std.json`: `registry_sha256` fd675c6b -> 3f45f2db
+  (`tests/fixtures/registry/builtin-sha256.txt`, `tables.sha256`); `registry_builtin --check` 93 -> 94 descriptors.
+  No served digest moved: the surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`,
+  `tests/test_m07a_surface_chain.py`) at the registry change: 2565 passed, 28 skipped, 0 failed; no `without_x08` needed.
+  `compiler_sha256` not touched (no `units_v2`/compiler edit).
+- **C1 (X08.A20).** Manifest valid (`manifest_problem` None; routing ports outlets of the drum's side); rows, forms,
+  reactivation, ports, point equal the flash's restated over the three ports; `git diff 5ef1fc19 --
+  docs/derivations/F6-std-seed.md src/openflowsheet/std/flash.py` empty (sha256 19c05bf2…, 985d1654… pinned).
+- **FINDING X08-WO2-F1 (STOP: src edit outside the order).** `application/v2_compiled_run.py:1009` dispatches the routed
+  drum's start by model id (`terms.model_id == "std.flash"` -> `_flash_start`); `std.decanter` falls to
+  `_unit_code_start`, which returns nothing for three outlets: the run is refused `construct_unavailable(initializer:cycle,
+  F6-WO5)`. `_flash_start` is generic over `routed.ports`; the one-line fix (`in ("std.flash", "std.decanter")`, or a
+  dispatch on `phase_outlet` reactivation) needs a ruling on the form.
+- **FINDING X08-WO2-F2 (F5 phase layer).** Probe with F1's one-line fix applied, uncommitted: §4's case CONVERGED,
+  routing vapor = FLUID.2, light = FLUID, heavy = FLUID.3, drum signature {FLUID, FLUID.2, FLUID.3}, T_drum
+  335.1677757530086 K (relative error 9.0e-17), outlets V (3.8634322716629454, 16.136567728337084), L
+  (0.08335189652516457, 43.863432271662916), H (36.05321583181188, 8.124624488318845e-17) mol/s (worst relative error
+  1.38e-15, V n_W; heavy's trace n_H 1.30e-14), energy balance 1.02e-10 W against τ_E 0.0351 W; certificate **FAILED** by `stream_point.H` alone
+  (`stream_point_refused(H)`): the verifier's fresh PH point on the saturated aqueous outlet (x_H 2.25e-18) does not
+  settle ("stage: FLUID.16 from near_pure[H] (tm* -8.20e22)", merge/stage loop). The same with n_H = 1e-10 (β 4.95e-40
+  removed, re-staged); exact n_H = 0.0 opens one FLUID at 335.168 K. A tm* of -8e22 at a phase on its own binodal is a
+  stability-scaling defect, not a two-phase state. The case test is a strict xfail naming F1, F2.
+- **C3 partial (X08.A21).** `zero_flow_coverage --check`: PASS, 12 cases of 11 std units, judged 68 (42 with failing
+  mole rows), infeasible 0, failed 0; sheet §4.10 10 of 10 rows matched; registration rows 1 of 1 matched. The decanter's
+  generated case (IAPWS-95 water, liquid feed): 16 patterns, 14 with failing mole rows (the flash's 8/6 analogue),
+  label-input counter 0 by the generator's judge. Not done: A21's three named PR patterns (inlet dormant, `vapor`
+  dormant at the feed's LL state, `heavy` dormant at one liquid): the last two run through the route, blocked by F1.
+- **Open question 8 (batch rulings).** On the decanter's 16 generated patterns the generator's routing `infeasible`
+  count is 0: every pattern with a routed port flowing and no phase for it is counted as failing mole rows instead. No
+  change to the generator's judgement.
+- **Not done (X08-WO2b).** Step 6: `coverage_matrix.py --write` (the committed verdict table lacks the 5 decanter rows,
+  so `test_admission_sides::test_the_committed_verdict_table_is_clean` and `test_coverage_cases::
+  test_check_on_the_builtin_registry` fail until it is regenerated: in memory `coverage_matrix --check` gives 132
+  triples, 55 admitted, 23 VERIFIED, 32 not VERIFIED = the 27 named misses + the 5 decanter triples); A21's PR
+  patterns; the battery. Both
+  wait on F1's ruling: regenerating now would register 5 `initializer:cycle` misses to be redone.
