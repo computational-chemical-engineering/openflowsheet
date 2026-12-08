@@ -136,7 +136,7 @@ DEC-energy) and `flash-outlet-<port>` for each of the three ports; reactivation 
 
 **The case** (change set `benchmarks/x08/changeset.json`, by the frozen schemas; no phase declared on any unit, port,
 connection or specification, no `phase_assertion`): components W, H (records `benchmarks/x08/components.yaml`, from
-section 2); method `cubic.pr-v1` with the W–H k_ij parameter set; `mat-v1` on `h_mass`; units `feed` (`std.feed`, T
+section 2); method `cubic.pr-v1` with the W–H k_ij parameter set; The change set lists HO last in `component_set`, in no substream and with no feed, because the registered `pr_kij` set names it (ADR 0061 D10); HO is absent from every port, point and row, so C = 2 (design round 5, ruling 2). `mat-v1` on `h_mass`; units `feed` (`std.feed`, T
 form: n_W = 40, n_H = 60 mol/s, T = 300 K, P = 101 325 Pa), `decanter` (`std.decanter`, ΔP = 0, duty spec Q_spec =
 1 155 601.09751954 W, the double), sinks `vap`, `lig`, `hvy`; connections feed.outlet → decanter.inlet,
 decanter.{vapor, light, heavy} → {vap, lig, hvy}.inlet. The feed is LL at 300 K (ĥ = −625 240.64386477282 J/kg,

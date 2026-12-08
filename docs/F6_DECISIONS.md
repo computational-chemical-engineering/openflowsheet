@@ -3216,3 +3216,55 @@ is registered (a new record in `components.yaml` moves the legacy index). Defaul
 
 Timing note for the slice case: the unpatched probe had used 6 min 13 s CPU before it finished (end not timed) for one solve and
 certificate.
+
+## X08-WO3a (F2's context knows a record-defined component on the compiled route; design round 5): STOP at a(T1), 2026-12-08 (base 6cf34660)
+
+Brief `docs/briefs/LINE07-X08-WO3a.md`; binding `docs/derivations/F6-X08-round5-rulings.md` §3, §4. Build lane, one
+engineer. Commits: fbfa10d3 (§3.1-3.4), c2a6fd58 (callers, §3.5), 9221c45b (tests), this log. Scratch
+`~/.cache/line07/x08-wo3a-scratch/` (`measure.py`, `sweep.py` + `sweep.log`, `probe_e.py` + `probe_e.log`).
+
+**STOP (a, T1 with the stack; T5).** With the project's stack the case is still INVALID:
+`construct_unavailable(property_methods, F4); specification_target_unknown(q_decanter)`. The widening works (W, H, HO
+are known; no `component_unknown` is left), and F2 then reaches a second refusal the component fault masked: its
+`variables()` (`revision_v2/validate.py:494-516`) renders only connection variable ids, so the unit-field target
+`decanter~Q[duty]` (`target_kind`, :524-528) resolves to nothing. At the base it was hidden: with components unknown,
+`draft_connection` raises, `undrafted` is set and unresolved variable targets go unreported (:507-511, :526). The
+compiler resolves the same target (step 0 (b): the run is CONVERGED, VERIFIED). No existing compiled-route revision
+with a unit-field target passes F2 (the flash builder `flash_revision`, also on the X08 records, is refused the same
+way with the stack, sweep supplement). Not chosen here (a new F2 rule or a compiled-branch filter is a design
+question). Options for the design lane: (i) F2's context also knows each v2 unit's fields from its manifest and
+`variables()` renders `<instance>~<field>[<tag>]` for instances of v2 units; (ii) on the compiled branch F2's
+`specification_target_unknown` of a `{variable}` target the compiler's `specification_rows`/`admit` resolves is
+dropped, as `construct_unavailable(..., F4)` previews are (DECISION F8-SL18b-1). `revision_v2/validate.py` is not
+in `COMPILER_MODULES`. Evidence: `test_t1_with_the_stack_ready_on_the_compiled_route` and
+`test_t5_through_the_application_service`, both strict xfail with this reason, fail exactly there under
+`--runxfail`.
+
+- **DECISION X08-WO3a-1** (T1's message): §4 quotes the no-stack message as `component_unknown(H);
+  component_unknown(HO); component_unknown(W)`; the base renders `...; component_unknown(W);
+  construct_unavailable(property_methods, F4)` (the F4 preview joins the refused list; step 0's `premise-co.log`
+  shows the same 4 items; the step 0 table quoted 3). The no-stack path is base code, so T1 asserts base's bytes.
+  Alternative: filter previews from a refused message (moves bytes; not asked). Reversible: the `WITHOUT` constant.
+- **DECISION X08-WO3a-2** (an extra test): `test_t5_plumbing_without_the_duty_specification` runs T5's service path
+  on the case less `q_decanter` (the STOP's one refusal): commit READY, validate READY, the solve admission admits,
+  the job's resolution `v2_compiled`; without the stack the same document is INVALID. It shows §3.5's callers pass
+  the stack while T1 and T5 wait. Reversible: delete the test.
+- **DECISION X08-WO3a-3** (T4's revision): SYN-001-T06-NET02 with H2O, N2 of `benchmarks/l01/components.yaml` in
+  place of A, B (C's specification dropped), raised by `raise_v1` (SYN-001's provider and convention, ADR 0050 D1, as
+  `legacy_providers` selects for that source). It lowers; `v2_admission` refuses it `component_unknown(H2O),
+  component_unknown(N2)` on the lowered branch with and without the stack, field by field equal, while the stack
+  holds both as component records.
+
+| Item | Result | Numbers |
+| --- | --- | --- |
+| a. T1-T5 | **miss** (STOP above) | `tests/f6/test_record_admission.py`: 5 passed (T1 without the stack, T2, T3, T4, the X08-WO3a-2 plumbing test), 2 strict xfail (T1 with the stack, T5); T1's no-stack message is base's bytes (X08-WO3a-1) |
+| b. sweep | met | 2054 JSON files under `benchmarks/`, `tests/`; N = 1 parsed (`benchmarks/f5/fb04/revision.json`, compiled), 0 differences. Supplement (not §4's): 52 v2 documents built in Python (T07 corpus raised by `raise_v1`, the decanter and flash builders): 49 lowered, 3 refused, 2 differences, both in b's admissible class (compiled branch, X08 records the basis lacks and the stack holds: the decanter and flash builders), each now refused `construct_unavailable(property_methods, F4); specification_target_unknown(...)`, the STOP |
+| c. battery | met | `GATE x08-wo3a registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; pytest 4991 passed (4986 + 5 new), 28 skipped, 9 xfailed (7 + 2 new), 0 failed, 1 h 34 min; slice 8/8; matrix 26/55 (standing); MSG check PASS; no existing test changed |
+| d. identity | met | `compiler_sha256` 276e03ae..., `registry_sha256` 04e2648c...; F0 PASS (M1 50/50 ... M9 42/42); src diff vs 6cf34660 names only §3's 10 files (148+, 35-), 0 lines outside; surface suites in the battery's pytest set, no served digest moved |
+| e. run part | met (S = 2) | `probe_e.py` (checkout; `run_v2_compiled` with the project's stack, records registered as step 0 did, HO last): CONVERGED, VERIFIED, only `phase_admissibility.feed#feed.spec` `not_applicable`; signature (FLUID, FLUID.2, FLUID.3), routing as §4; T_drum rel 9.03e-17; worst relative outlet amount 1.38e-15 (τ_E 0.0351 W). `_rachford_rice` 6663 calls, all `ln_phi.shape[1]` = 2; stability entries (`tangent_plane` per active phase, `stability`) 2133, all length 2 |
+| e. premise.py | blocked | commit is INVALID by the STOP, so the CLI solve (wheel and checkout) was not run |
+
+**OQ-R5-1 (timing).** One solve with certificate: wall 390.9 s, CPU 390.7 s (OMP 1); profiled 506.7 s. cProfile top
+cumulative: `_bracketed` (12 calls, 504.8 s) > `solve_set` (1917, 408.0 s) > `_closure_within_tau_beta` (320,
+343.2 s) > `cubic_pr.evaluate` (127 012 calls, 270.7 s) > `_substitution` (6663, 252.5 s); 17 `native_flash` calls.
+The time is the multiphase flash's bracketing and τ_β closure at C = 2, not HO.
