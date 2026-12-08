@@ -325,6 +325,28 @@ The conserved basis of substream liquid in definition aqueous is not monotone.
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#species_basis_not_monotone
 ```
 
+<a id="stable_within_tau_beta"></a>
+
+## `stable_within_tau_beta`: A phase below the amount resolution was left out of a flash
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** At &lt;point&gt; the stability test found phase &lt;slot&gt; (trial &lt;trial&gt;, tm* &lt;tm&gt;), but its amount fraction &lt;amount&gt; is below the flash's amount resolution, so the point is stable without it.
+- **Why:** The stability test measures how strongly a new phase is favoured, not how much of it there is. A trace component can make the test find a phase whose equilibrium amount is below the flash's amount resolution (τ_β = 1e-12 of the total). The flash staged that phase, solved the set at the point's temperature and pressure, and the phase was removed while every other phase stayed. The point closes on the remaining phases, with a local stability claim.
+- **Do:** Nothing is needed; the phase's amount is below the flash's resolution. If the trace phase matters, increase the amount of the component it is rich in.
+- **Parameters:** `point` (text), `slot` (text), `trial` (text), `tm` (text), `amount` (text)
+
+Example:
+
+```text
+At decanter#heavy the stability test found phase FLUID.2 (trial near_pure[H], tm* -8.2e+22), but its amount fraction 8.1e-17 is below the flash's amount resolution, so the point is stable without it.
+  Why:     The stability test measures how strongly a new phase is favoured, not how much of it there is. A trace component can make the test find a phase whose equilibrium amount is below the flash's amount resolution (τ_β = 1e-12 of the total). The flash staged that phase, solved the set at the point's temperature and pressure, and the phase was removed while every other phase stayed. The point closes on the remaining phases, with a local stability claim.
+  Do:      Nothing is needed; the phase's amount is below the flash's resolution. If the trace phase matters, increase the amount of the component it is rich in.
+  Kind:    Notice: not a failure.
+  Code:    stable_within_tau_beta (openflowsheet explain stable_within_tau_beta)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#stable_within_tau_beta
+```
+
 <a id="store_object_repaired"></a>
 
 ## `store_object_repaired`: A damaged stored record file was repaired

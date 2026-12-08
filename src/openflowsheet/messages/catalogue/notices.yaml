@@ -113,3 +113,23 @@ entries:
     action: "Nothing is needed; the reported state is the equilibrium. A repeated move at the same point means the state lies close to where both roots have equal Gibbs energy."
     examples:
       - params: {point: "drum#outlet", slot: FLUID.2}
+  # F5 (ADR 0064 D1; LINE07-X08 round 3, ruling 2): the N-phase flash's record when a witness's
+  # slot, staged and solved at the point's (T, P), is dropped by τ_β while the rest of the set
+  # survives, and the attempt closes on that set (`within_tau_beta`). Emitter: `phase/multiphase.py`.
+  - code: stable_within_tau_beta
+    family: notice
+    kind: notice
+    complete: true
+    title: A phase below the amount resolution was left out of a flash
+    args: [point, slot, trial, tm, amount]
+    params:
+      point: {type: text, label: state point}
+      slot: {type: text, label: phase slot}
+      trial: {type: text, label: stability trial}
+      tm: {type: text, label: tangent-plane distance}
+      amount: {type: text, label: amount fraction}
+    summary: "At {point!raw} the stability test found phase {slot!raw} (trial {trial!raw}, tm* {tm!raw}), but its amount fraction {amount!raw} is below the flash's amount resolution, so the point is stable without it."
+    why: "The stability test measures how strongly a new phase is favoured, not how much of it there is. A trace component can make the test find a phase whose equilibrium amount is below the flash's amount resolution (τ_β = 1e-12 of the total). The flash staged that phase, solved the set at the point's temperature and pressure, and the phase was removed while every other phase stayed. The point closes on the remaining phases, with a local stability claim."
+    action: "Nothing is needed; the phase's amount is below the flash's resolution. If the trace phase matters, increase the amount of the component it is rich in."
+    examples:
+      - params: {point: "decanter#heavy", slot: FLUID.2, trial: "near_pure[H]", tm: "-8.2e+22", amount: "8.1e-17"}
