@@ -3184,3 +3184,35 @@ records; `pointdiff.py`, `seqalign.py`, `phasediff.py`, `certdiff.py`, `align.py
   slice_e2e PASS 8/8; F0 PASS (M1 50/50 ... M9 42/42); `registry_sha256` 04e2648c unmoved; `compiler_sha256` 276e03ae;
   src diff vs 43c557bb outside the allowed files 0 lines; MSG check PASS (485 entries, G2 0 missing). The first run at
   001eaca8 had pytest=1 (the three G2 tests, fixed by c3545b56).
+
+## X08-WO3 (the decanter case on the public route; step 0 premise check: STOP), 2026-12-08 (base a952bdb5)
+
+Brief `docs/briefs/LINE07-X08-WO3.md`. Build lane, one engineer. Step 0 only; parts A to C not started (no change set,
+no test, no slice case). Scratch `~/.cache/line07/x08-wo3-scratch/`: `premise.py` (wheel built from `git archive HEAD`
+into `site/`, `project init`, `api register_record`, `commit_change`, `solve` under `default`; logs `premise.log` on the
+wheel, `premise-co.log` on the checkout), `probe_route.py` (`run_v2_compiled` on the same revision, no monkeypatch,
+`record_stack(None)`), `revision.json` (the probe's revision: `decanter_revision()` with `property_methods.default`
+`cubic.pr-v1`, component HO and the `pr_kij` set added).
+
+| Item | Yes/no | Where |
+| --- | --- | --- |
+| (a1) W, H records in the project | yes | `api register_record` (`record-v2-json`, the four identity projections of `benchmarks/x08/components.yaml`) stores W 765dbd4e, H 6c56a69a, HO d904f165, set 4b1ea5b2: the legacy index's SHAs (`application/records_service.py:281`); the wheel's legacy store lacks the file (`pyproject.toml:89-120` packages no `benchmarks/x08`), so on the wheel the project store is the only source |
+| (a2) the public route accepts W, H | **no** | `commit_change` commits INVALID and `solve` refuses `revision_not_ready` (SCHEMA-01): `component_unknown(H); component_unknown(HO); component_unknown(W)`, on the wheel and on the checkout alike. F2's context `revision_context` (`application/validation.py:579-593`) knows a component only through the v1 basis of its record's legacy file, `component_basis` (`models/revision_flowsheet.py:230-238`), which has no row for `benchmarks/x08/components.yaml` and returns SYN-001's basis (A, B, C); `revision_v2/validate.py:177-179` refuses each; `application/validation.py:530-545` passes only `construct_unavailable(..., F4)` previews |
+| (b) `cubic.pr-v1` with the W-H k_ij set at C = 2 | yes (behind the validator) | `_material` (`application/v2_compiled_run.py:213-228`) builds the lock from the revision's components and `parameter_sets`; the probe, unpatched: CONVERGED, VERIFIED (only `phase_admissibility.feed#feed.spec` `not_applicable`). Condition: the set's rows name HO, so the change set must list HO in `component_set` (not in any substream), else `parameter_set_component_missing` (`records/lock.py:17`; `tests/f4/test_x08_lock.py:28-33`) |
+| (c) `std.decanter` and the sinks dispatched | yes (behind the validator) | `_builder` (`application/v2_compiled_run.py:291-316`) by the registry factory (`scripts/registry_builtin.py:82`); the probe ran the registered units, no unit-map patch |
+
+**STOP (C0).** (a2) needs a src edit, which the brief and C4 forbid. What the gap needs (design lane to rule, then a
+build order): F2's validation context must know a component from its record, not from a v1 basis table, for a record
+that only the project store holds (the wheel case): `revision_context` reads `molar_mass` and `amount_basis` from the
+record (as `_facts` already does from the lock, DECISION S3-6), which needs the project's record stack passed into
+validation (`validate(revision, task)` today takes no store; callers: commit validation, `solve` readiness in
+`application/admission.py:181`, the v2 admission). Size: about 30 lines in `application/validation.py`, the store
+plumbing through two or three callers (about 40 lines), tests (about 80 lines). Identity: it changes what validates
+(a revision INVALID today becomes READY); every revision valid today keeps its context only if the legacy basis stays
+the source for v1 records, so F0 should hold, but `compiler_sha256`/`registry_sha256` coverage of `validation.py` is
+not established here. A second, smaller question for the same ruling: §4 says "components W, H"; the registered
+`pr_kij` set forces HO into `component_set` (D10). Either the change set lists HO (unused) or a W-H-only set record
+is registered (a new record in `components.yaml` moves the legacy index). Default if asked: list HO (no byte moves).
+
+Timing note for the slice case: the unpatched probe had used 6 min 13 s CPU before it finished (end not timed) for one solve and
+certificate.
