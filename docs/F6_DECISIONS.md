@@ -3125,3 +3125,62 @@ classes); logs `ref.*` (8a1da71e with f3de015f's `multiphase.py`, per the orches
   unmoved; `compiler_sha256` 8a4deda5 (registered); src diff vs 8a1da71e outside `phase/multiphase.py` 0 lines; MSG
   check PASS. The surface suites are in the battery and pass (no served digest moved). The X08 case and A21's
   `vapor`-dormant pattern stay strict xfails (c2, X08-WO2d).
+
+## X08-WO2d (design round 3 item 2, part c2: `within_tau_beta`), 2026-12-08 (base 43c557bb)
+
+Brief `docs/briefs/LINE07-X08-WO2d.md`; ruling `docs/derivations/F6-X08-round3-rulings.md` item 2 ("The rule (c2)"),
+round 4 §1 ruling 4. Build lane, one engineer, parts A and B in one order. Commits 0225d471 (`stability.within_tau_beta`,
+`REASONS["stable"]` + `within_tau_beta`, the stage-wise loop rule in `_tp`, docstrings), 7f3a6907 (c2-ii tests; three
+strict xfails converted), 0672ba1e (bracket closures: `_bracketed` in-set and union tail, `_spec_bracket` in-set),
+9187dde0 (c2-i, c2-iii tests), 001eaca8 (`compiler_sha256` 8a4deda5 -> 276e03ae registered; `registry_sha256` 04e2648c
+unmoved), c3545b56 (catalogue entry `stable_within_tau_beta`, notice; docs page; catalogue digest re-pin), this entry. Tests `tests/f5/test_within_tau_beta.py`. Scratch `~/.cache/line07/x08-wo2d-scratch/` (`logs.sh`,
+plugin `x08c2_phaselog` extended with each `flash_face` row's P, stability result, reason, witness flag, tm_min and
+records; `pointdiff.py`, `seqalign.py`, `phasediff.py`, `certdiff.py`, `align.py`; `sweep.py`, `tp_probe.py`; logs
+`ref.*` (43c557bb) and `after.*` (001eaca8)).
+
+- **c2-i MET.** The repro settles: one FLUID, reason `stable`, T 335.1677757530084 K (|ΔT| 1.7e-13 K).
+- **c2-ii MET.** TP 200 K, 101325 Pa, n_W 36.05321583181188: n_H 8.124624488318845e-17 and 3e-11 give one FLUID, n = z
+  bitwise, `pass`/`within_tau_beta`/`local`, record `stable_within_tau_beta(point, FLUID.2: near_pure[H], tm* ..., ...)`
+  (removal β np.float64(8.124625847646459e-17) and np.float64(3.0000005019287787e-11) by SS). tm_min at 8.12e-17 =
+  -8.20401129984443e+22, equal to the reference (no difference). n_H 1e-10: two FLUID, the organic slot's n_H
+  9.999999999999996e-11 (rel 4e-16). Edge pair (fact, not a gate): 3.5e-11 one FLUID `within_tau_beta` (tm*
+  -3.534198972507806e+28, β 3.5000005855835744e-11); 3.7e-11 two FLUID, plain `stable`. As expected.
+- **c2-iii MET.** The repro's PH over n_H, every point SETTLED (box [200, 1000] K at the first bracket):
+  1e-18, 1e-17, 8.124624488318845e-17: one FLUID `stable` (T 335.1677757530084); 1e-16, 1e-15, 1e-14, 1e-13, 1e-12,
+  1e-11, 3e-11: one FLUID `within_tau_beta` from the bracket's in-set closure, ΔT -1.71e-13, -2.27e-13, -1.65e-12,
+  -1.31e-11, -1.32e-10, -1.32e-9, -3.97e-9 K; 1e-10, 1e-8, 1e-6: two FLUID `stable` (ΔT -7.54e-9, -6.17e-7, -6.17e-5 K;
+  those are not bounded by c2-iii).
+- **c2-iv MET (0 STOP, 0 changed settled point).** tests/f5, f6, test_t03_phase*: ref 754 passed 10 xfailed; after 776
+  passed 7 xfailed. Phase log: 27119 calls bitwise identical, 0 moved, 0 settled -> refused; `flash_face` points 548/548
+  bitwise (slots, T, P, result, reason, tm_min, records). 17 tests change call sequence; in every one the reference rows
+  are an in-order bitwise subsequence of the after rows, the extras being the closures' staging solves
+  (`solve_set` ok, one slot returned: the bulk, not the staged slot, vanished, so no conversion): family scan +200,
+  mg_lle +40, order invariance +40, drum wiring +78, q4_a8 +42/+15, q4_a9 +75, three phase_check_fluid +36, settle
+  +117/+120, X08 case two tests +314 each. Refused -> settles (listed, the intended effect): the repro case point and
+  the verifier's `heavy` stream point in four decanter tests (14 reference rows of the looping 200 K TP flash replaced
+  by 2). Bracket closures whose report today is a witness and now `within_tau_beta`: none outside the new tests.
+  Route solves 296/296 bitwise. Certificates 190/194 identical; 4 FAILED -> VERIFIED (`stream_point.H` fail -> pass;
+  state and regularity unchanged): `test_x08_a21_vapor_dormant_at_the_feeds_ll_state`, `..._certifies`,
+  `test_x08_case_converges_with_the_registered_routing`, `test_x08_case_through_the_route`.
+- **xfail conversions.** All three X08-WO2-F2 strict xfails XPASSed already at part A (the stage-wise rule settles the
+  200 K box end): `test_c1_iii_ph_repro_case_point`, `test_x08_case_through_the_route`,
+  `test_x08_a21_vapor_dormant_certifies`; converted in 7f3a6907.
+- **DECISIONs (build lane, reversible).** (1) The removal's value in the record is the text the removal record carries
+  (`np.float64(...)` repr), taken from it, not recomputed. (2) Bracket in-set: the staging solve runs only when the
+  closure would otherwise be accepted (len(slots) = len(start)); with a slot lost the closure is refused either way.
+  (3) The closure record goes after the solve's removal records and before `bracket [...], one set`. (4) No C ≥ 2
+  guard is coded: at C = 1 the stage-wise rule cannot fire (`_over_limit` replaces a bulk slot, so the labels never
+  return), and in the battery every C = 1 bracket staging solve lost the bulk (no conversion).
+- **Open (for the reviewer).** The bracket bullet has no explicit C ≥ 2 condition; ADR text 64-c says "At C ≥ 2". A
+  C = 1 closure whose staged root is dropped by τ_β while the bulk survives would convert; none occurs in the battery.
+  Pre-existing: mypy reports `_rachford_rice` lines 380/384 (int array to `_rr_newton`), not touched here.
+- **DECISION (5).** The new record is a code literal, so MSG G2 needs a catalogue entry: `stable_within_tau_beta`
+  (notice, args point, slot, trial, tm, amount) after `root_switch`; `docs-site/messages/notices.md` regenerated; the
+  two `message_entry` fixtures' catalogue sha256 ef86c8fc -> bc4a9094 (precedent F2-WO8 item 8). No served digest moved
+  (surface suites pass). The battery's src-diff exclusions gained `messages/catalogue/notices.yaml`.
+- **Battery** at c3545b56 (`~/.cache/line07/x08-wo2d.sh`, log `~/.cache/line07/x08-wo2d.log`): `GATE x08-wo2d
+  registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0` (matrix=1 E-F6-4's standing
+  miss, 26/55 VERIFIED unchanged); pytest 4986 passed, 28 skipped, 1 deselected, 7 xfailed, 0 failed (1:34:36);
+  slice_e2e PASS 8/8; F0 PASS (M1 50/50 ... M9 42/42); `registry_sha256` 04e2648c unmoved; `compiler_sha256` 276e03ae;
+  src diff vs 43c557bb outside the allowed files 0 lines; MSG check PASS (485 entries, G2 0 missing). The first run at
+  001eaca8 had pytest=1 (the three G2 tests, fixed by c3545b56).
