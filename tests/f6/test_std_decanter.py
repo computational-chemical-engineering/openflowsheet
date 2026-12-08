@@ -182,9 +182,13 @@ def decanter_route(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(route, "_facts", lambda r, lock: facts)
 
 
-def decanter_revision() -> dict[str, Any]:
-    """§4: feed (40, 60 mol/s; 300 K; 101 325 Pa) -> decanter (ΔP 0, Q_spec) -> three sinks."""
+def decanter_revision(
+    n: tuple[float, float] | None = None, q: float | None = None
+) -> dict[str, Any]:
+    """§4: feed (40, 60 mol/s; 300 K; 101 325 Pa) -> decanter (ΔP 0, Q_spec) -> three sinks;
+    `n` (n_W, n_H) and `q` replace the feed's amounts and Q_spec (X08.A21's patterns)."""
     feed_values = CASE["feed"]
+    n_w, n_h = n if n is not None else (float(feed_values["n_W"]), float(feed_values["n_H"]))
     feed = _instance(
         "feed",
         "std.feed",
@@ -212,11 +216,12 @@ def decanter_revision() -> dict[str, Any]:
         _connection("H", ("decanter", "heavy"), ("hvy", "inlet")),
     ]
     amounts = [
-        _fixed(f"n_I_{c}", f"I@{SUBSTREAM}~n[{c}]", "molar_flow", "mol/s", float(a))
-        for c, a in (("W", feed_values["n_W"]), ("H", feed_values["n_H"]))
+        _fixed(f"n_I_{c}", f"I@{SUBSTREAM}~n[{c}]", "molar_flow", "mol/s", a)
+        for c, a in (("W", n_w), ("H", n_h))
     ]
-    q = _fixed("q_decanter", "decanter~Q[duty]", "heat_rate", "W", float(CASE["Q_spec"]))
-    document = revision([feed, unit, *sinks], connections, [*amounts, q])
+    duty = float(CASE["Q_spec"]) if q is None else q
+    spec = _fixed("q_decanter", "decanter~Q[duty]", "heat_rate", "W", duty)
+    document = revision([feed, unit, *sinks], connections, [*amounts, spec])
     document["component_set"]["components"] = [
         {"id": c, "record": PR_RECORDS[c]} for c in PR_COMPONENTS
     ]
@@ -228,25 +233,13 @@ def decanter_revision() -> dict[str, Any]:
 
 def _tau_e(found: Any) -> float:
     """The decanter's energy check tolerance τ_E (W) in the run's certificate."""
-    (check,) = (c for c in found.certificate.checks if c.check_id == "energy_balance.unit.decanter")
+    (check,) = (c for c in found.certificate.checks if c.id == "energy_balance.decanter")
     return float(check.tolerance)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "X08-WO2-F1: the route's start dispatches the routed drum by model id "
-        "(`v2_compiled_run._start`, `std.flash` only), so `std.decanter` is refused "
-        "`construct_unavailable(initializer:cycle)`; X08-WO2-F2: with that dispatch widened "
-        "(probe, uncommitted) the run CONVERGES with the registered routing, T and amounts, "
-        "but the verifier's stream point on `heavy` (x_H 2.25e-18) is refused: the stage-wise "
-        "flash does not settle (docs/F6_DECISIONS.md `## X08-WO2`)"
-    ),
-)
-def test_x08_case_through_the_route(decanter_route: None) -> None:
-    """Registration §4's case (X08.A22's numbers, the change set X08-WO3's): CONVERGED,
-    VERIFIED, routing as §4's table, drum T and the ports' amounts within §5's class S."""
-    found = _run(decanter_revision())
+def _check_case(found: Any) -> None:
+    """Everything up to the certificate: CONVERGED, the drum signature, routing as §4's table,
+    drum T within 1e-8 relative of T3, each port's amounts within §5's class S."""
     problem, x = found.problem, found.result.x
     assignment = problem._assignments["decanter"]  # noqa: SLF001
     drum = problem.compiled.routed["decanter"].point
@@ -259,7 +252,6 @@ def test_x08_case_through_the_route(decanter_route: None) -> None:
         f"{point.temperature!r} K (rel {t_err:.2e}); signature {problem.model.signature(drum)}"
     )
     assert found.result.outcome == "CONVERGED"
-    assert found.certificate.verification_status == "VERIFIED"
     assert problem.model.signature(drum) == ("FLUID", "FLUID.2", "FLUID.3")
     for port, phases in ROUTED.items():
         assert assignment.port(port) == phases
@@ -281,3 +273,28 @@ def test_x08_case_through_the_route(decanter_route: None) -> None:
             print(f"  {port} n_{c} {n[c]!r} (|d| {error:.2e} <= {bound:.2e})")
             assert error <= bound
     print(f"  worst relative amount error {worst:.2e}; tau_E {tau!r} W")
+
+
+def test_x08_case_converges_with_the_registered_routing(decanter_route: None) -> None:
+    """Registration §4's case up to the certificate (X08.A22's numbers): CONVERGED, routing as
+    §4's table, drum T and the ports' amounts within §5's class S."""
+    found = _run(decanter_revision())
+    _check_case(found)
+    failing = [(c.id, c.result) for c in found.certificate.checks if c.result != "pass"]
+    print(f"  certificate {found.certificate.verification_status}; not passed: {failing}")
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason=(
+        "X08-WO2-F2 (F5's stability layer): the run converges as registered, but the "
+        "verifier's stream point on `heavy` (x_H 2.25e-18) is refused: the stage-wise flash "
+        "does not settle, tm* -8.2e22 (docs/F6_DECISIONS.md `## X08-WO2`)"
+    ),
+)
+def test_x08_case_through_the_route(decanter_route: None) -> None:
+    """Registration §4's case (X08.A22, the change set X08-WO3's): as above, and VERIFIED."""
+    found = _run(decanter_revision())
+    _check_case(found)
+    assert found.certificate.verification_status == "VERIFIED"
