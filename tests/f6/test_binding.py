@@ -122,6 +122,7 @@ def test_validation_context_adds_the_v2_units(probed: Registry) -> None:
         ("std.pump", "1.0.0"),
         ("std.compressor", "1.0.0"),
         ("std.flash", "1.0.0"),
+        ("std.decanter", "1.0.0"),  # X08-WO2
     }
     heater = context.models["probe.heater"]
     assert heater.ports["inlet"].definitions == frozenset({"mat-v1"})
