@@ -3313,3 +3313,35 @@ Neither file is in `COMPILER_MODULES`.
 | c. premise.py | **miss** (STOP above) | `premise2.py` (copy; per-mode project dirs, solve timed), checkout and wheel (`pip wheel` of fdf3a107, installed `--target site`): register 4 records, commit READY_FOR_SIMULATION on both; solve job `failed`, `revision_unsupported` / `unsupported(not_v2_compiled)`, 2.1 s and 1.4 s; no solve ran |
 | d. identity | met | `compiler_sha256` 276e03ae9038..., `registry_sha256` 04e2648c8740... (the battery's one-liner called it as a method; re-read as the attribute); F0 PASS (M1 50/50 ... M9 42/42); `git diff --stat 929e6a84 -- src`: 2 files, 106+, 2-; 0 lines outside the two |
 | e. battery | met | `GATE x08-wo3a2 registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; pytest 4995 passed (4991 + 2 converted + M1, M2), 28 skipped, 7 xfailed (9 - 2), 0 failed, 1 h 35 min; slice 8/8; matrix 26/55 (standing); MSG check PASS |
+
+## X08-WO3a3 (the job's route re-bind carries the record stack): STOP at d (battery pytest=1), 2026-12-08 (base a19903e2)
+
+Commit `8c33dcc0`. `bind_route(..., records=None)` passes `records` to `_compiled`; `jobs/runner.py` (the bind at the
+job's `bind` stage) passes `records=self.context.record_stack()`; `ApplicationRevisionRoutes.bind` gains the same
+keyword (and the `StoreStack` import) and forwards it.
+
+- **`.bind(` callers (grep over `src`).** `studies/nlp/revision_host.py:227, 297, 410, 480` call `routes.bind(ROUTE, ...)`
+  with `ROUTE = "revision_eo"` (`:93`), and `studies/nlp/host.py:239`'s protocol types `solve_path` as
+  `Literal["revision_eo"]`; `studies/trust_region/parent.py:239, 285` call a services `bind` of the same route. None can
+  reach `v2_compiled`, and `studies` is outside the allowed files (and never imports `application`): unchanged.
+- **Step 2 (`revision_replay.py:444`, `_rerun_inputs`).** Unreachable for `v2_compiled`: `SOLVE_PATHS`
+  (`revision_run.py:133`) excludes `v2_compiled` ("a v2-compiled bundle has no `solve-path.json`", `:131-132`), so
+  `solve_path in SOLVE_PATHS` is false for it; and a v2-format bundle goes to `_reproduce_v2` at `:255-256` before
+  `_rerun_inputs`. Nothing changed there.
+- **Test.** `test_t1_the_jobs_rebind_carries_the_stack` (`tests/f6/test_record_admission.py`): with `records` a `Route`
+  on `v2_compiled`; without, `Unbound("unsupported", "not_v2_compiled")`. File: 10 passed.
+
+| Item | Result | Numbers |
+| --- | --- | --- |
+| a. tests | met | `test_record_admission.py` 10 passed |
+| b. premise | met | checkout: commit READY_FOR_SIMULATION, solve rc 0, CONVERGED, VERIFIED, wall 399.1 s; wheel (`pip wheel` of 8c33dcc0, `--target site`): same, wall 404.5 s; the certificate's only `not_applicable` is `phase_admissibility.feed#feed.spec` (both) |
+| c. identity | met | `compiler_sha256` 276e03ae9038..., `registry_sha256` 04e2648c8740...; F0 PASS (`f0=0`); src diff outside the allowed files 0 lines |
+| d. battery | **miss** | `GATE x08-wo3a3 registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=1 slice=0 f0=0`; pytest 4996 passed, 28 skipped, 7 xfailed, 0 failed (rc 1); slice 8/8; matrix 26/55 |
+
+**STOP (d).** pytest's exit code is 1 with 0 failures: `tests/conftest.py:pytest_sessionfinish` (MSG-G3) sets
+`TESTS_FAILED` for a code emitted at the audit hook with no catalogue entry. The new test's `Unbound("unsupported",
+"not_v2_compiled")` (without `records`) is the first test emission of `not_v2_compiled` (`binding_common.py:46`); the
+battery's grep drops the line `MSG-G3 miss: not_v2_compiled (first emitted by openflowsheet.application.revision_run)`
+(seen in the targeted run). `src/openflowsheet/messages/catalogue/refusals.yaml` has no entry for it, and the catalogue
+is outside this order's files. Resolution is the caller's: add the catalogue entry (a stub or complete one), or drop the
+"without records" half of the test.
