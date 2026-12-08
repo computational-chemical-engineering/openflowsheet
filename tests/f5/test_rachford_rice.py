@@ -1,0 +1,165 @@
+"""X08-WO2c part c1: `multiphase._rachford_rice` with Jacobi scaling and the per-slot 4-ulp move
+stop (`docs/derivations/F6-X08-round3-rulings.md` item 1, acceptance c1-i and c1-iii).
+
+c1-i is the operand falsifier of the diagnosis (`docs/design/X08-WO2-F2-diagnosis.md`): the
+decanter's aqueous outlet, `cubic.pr-v1` on W, H at 335.17 K. The reference is an independent
+50-digit two-slot Rachford-Rice at the same fixed φ, computed here (mpmath). Before the repair
+the trace slot stopped at β_0 = 4.08e-17, eleven decades low (the absolute move stop and the
+unscaled lstsq). c1-iii is the TP/PH table on the same face: the two-phase points the old RR
+refused below n_H ≈ 1e-7, and the trace point whose aqueous n_H independently confirms that the
+case outlet is saturated (at fixed T, P a binary's coexisting compositions are fixed).
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Final
+
+import mpmath
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f4"))
+
+from compose_support import SUBSTREAM, method  # noqa: E402
+from material_support import ELEMENTAL, PH, POLICY  # noqa: E402
+from test_x08_lock import x08_lock  # noqa: E402
+
+from openflowsheet.compile.spec import DomainError  # noqa: E402
+from openflowsheet.material.model import (  # noqa: E402
+    Composition,
+    MaterialModel,
+    OutputRequest,
+    PhasePolicy,
+    StateInputs,
+    StatePointRefusedError,
+)
+from openflowsheet.material.scales import energy_scales  # noqa: E402
+from openflowsheet.methods.native import NativeProvider, compose_method  # noqa: E402
+from openflowsheet.phase.multiphase import _rachford_rice, flash_face  # noqa: E402
+
+CUBIC: Final = "cubic.pr-v1"
+P_ATM: Final = 101325.0
+#: the decanter case's heavy outlet (X08-WO2-F2): water amount, and the trace H it carries
+N_W: Final = 36.05321583181188
+N_H_CASE: Final = 8.124624488318845e-17
+#: the verifier's ĥ (J/kg) on that outlet (the diagnosis's repro)
+H_CASE: Final = -2371749.474742852
+#: c1-i's operands (ruling item 1): the SS call at which the diagnosis saw the trace slot removed
+LN_PHI: Final = ((4.640350003565635, -0.254828502729767), (-1.6320628519178406, 40.37730666383858))
+Z: Final = (36.05321583181188, 1e-6)
+
+
+def _reference(ln_phi: tuple[tuple[float, float], ...], z: tuple[float, float]) -> list[float]:
+    """Two-slot Rachford-Rice at 50 digits on the binary64 operands: K_i = φ_{0,i}/φ_{1,i},
+    b solving Σ z_i (K_i − 1)/(1 + b(K_i − 1)) = 0 by bisection between its poles,
+    β = (b Σz, (1 − b) Σz)."""
+    with mpmath.workdps(50):
+        k = [mpmath.exp(mpmath.mpf(ln_phi[1][i]) - mpmath.mpf(ln_phi[0][i])) for i in range(2)]
+        zz = [mpmath.mpf(v) for v in z]
+
+        def f(b: mpmath.mpf) -> mpmath.mpf:
+            return sum(zz[i] * (k[i] - 1) / (1 + b * (k[i] - 1)) for i in range(2))
+
+        low, high = 1 / (1 - max(k)), 1 / (1 - min(k))  # f: +inf at low, -inf at high
+        for _ in range(400):
+            middle = (low + high) / 2
+            if f(middle) > 0:
+                low = middle
+            else:
+                high = middle
+        total = zz[0] + zz[1]
+        return [float(low * total), float((1 - low) * total)]
+
+
+def test_c1_i_operand_falsifier() -> None:
+    """c1-i: β to 1e-12 relative per slot of the 50-digit reference (which is the ruling's
+    (1.0018912383624956e-06, 36.053215829920645)); the old stop at 4.08e-17 is gone."""
+    reference = _reference(LN_PHI, Z)
+    assert reference == pytest.approx([1.0018912383624956e-06, 36.053215829920645], rel=1e-15)
+    beta = _rachford_rice(np.array(LN_PHI), np.array(Z))
+    assert beta[0] > 1e-7
+    for p in range(2):
+        assert abs(beta[p] - reference[p]) <= 1e-12 * reference[p], (p, beta[p], reference[p])
+
+
+def test_c1_i_slot_order() -> None:
+    """The same operands with the slots swapped give the swapped fractions (to 1e-12)."""
+    reference = _reference(LN_PHI, Z)
+    beta = _rachford_rice(np.array(LN_PHI[::-1]), np.array(Z))
+    assert beta[1] == pytest.approx(reference[0], rel=1e-12)
+    assert beta[0] == pytest.approx(reference[1], rel=1e-12)
+
+
+def _provider() -> NativeProvider:
+    provider = compose_method(method(CUBIC), x08_lock(("W", "H")), SUBSTREAM, convention=ELEMENTAL)
+    assert isinstance(provider, NativeProvider)
+    return provider
+
+
+def _tp(t: float, n_h: float) -> list[tuple[str, str, tuple[float, ...]]]:
+    provider = _provider()
+    face = provider.face
+    found = flash_face(face, (N_W, n_h), "TP", P_ATM, t, face.molar_masses, keys=provider.keys)
+    return [(s.phase.render(), s.model, s.n) for s in found.slots]
+
+
+def test_c1_iii_trace_point_is_saturated() -> None:
+    """c1-iii: TP at the case outlet's T with n_H = 1e-8 settles with two FLUID slots; the
+    aqueous (water-rich) slot carries n_H within 1e-8 relative of the case outlet's."""
+    slots = _tp(335.1677757530086, 1e-8)
+    assert [(label, model) for label, model, _ in slots] == [
+        ("FLUID", "FLUID"),
+        ("FLUID.2", "FLUID"),
+    ]
+    aqueous = max(slots, key=lambda slot: slot[2][0])[2]
+    assert abs(aqueous[1] - N_H_CASE) <= 1e-8 * N_H_CASE, aqueous
+
+
+@pytest.mark.parametrize("t", [200.0, 300.0, 335.0, 360.0])
+@pytest.mark.parametrize("n_h", [1e-10, 1e-8, 1e-6])
+def test_c1_iii_tp_two_phases(t: float, n_h: float) -> None:
+    """c1-iii: TP over T ∈ {200, 300, 335, 360} K and n_H ∈ {1e-10, 1e-8, 1e-6} gives two
+    phases (W and H are nearly immiscible; before the repair the trace slot was removed by SS
+    at every T below 360 K and the point refused)."""
+    assert len(_tp(t, n_h)) == 2
+
+
+def _ph(n_h: float) -> str:
+    """The diagnosis's repro: the verifier's fresh PH point on the decanter's heavy outlet."""
+    lock = x08_lock(("W", "H"))
+    descriptor = method(CUBIC)
+    provider = compose_method(descriptor, lock, SUBSTREAM, convention=ELEMENTAL)
+    composition = Composition(SUBSTREAM, descriptor.id, descriptor.version, provider)
+    model = MaterialModel(lock, [composition], energy_scales(POLICY))
+    model.state_point(
+        "sp",
+        StateInputs(("sp.n0", "sp.n1"), ("h", "P")),
+        PH,
+        SUBSTREAM,
+        PhasePolicy("method", "equilibrium"),
+        OutputRequest(per_phase=("n",), mixture=("T",)),
+    )
+    inputs = (N_W, n_h, H_CASE, P_ATM)
+    try:
+        model.open("sp", inputs)
+        model.evaluate("sp", inputs)
+    except (DomainError, StatePointRefusedError):
+        return "REFUSED"
+    return "SETTLED"
+
+
+def test_c1_iii_ph_repro_settles() -> None:
+    """c1-iii: the repro's PH point at n_H = 1e-10 is SETTLED (REFUSED before the repair)."""
+    assert _ph(1e-10) == "SETTLED"
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="X08-WO2-F2 defect 2: the case's own n_H (8.12e-17) is below τ_β; X08-WO2d (part c2)",
+)
+def test_c1_iii_ph_repro_case_point() -> None:
+    """The repro at the case's n_H stays REFUSED after c1 alone (expected until c2)."""
+    assert _ph(N_H_CASE) == "SETTLED"
