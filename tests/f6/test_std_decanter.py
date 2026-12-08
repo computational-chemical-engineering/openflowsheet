@@ -17,7 +17,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import struct
 import sys
+from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
@@ -38,6 +40,7 @@ from test_route_c3 import (  # noqa: E402
     _quantity,
     revision,
 )
+from test_std_feed import evaluations as _evaluations  # noqa: E402
 from test_std_flash import TEMPERATURE, _run  # noqa: E402
 from test_std_flash import sheet_route as _sheet_route  # noqa: E402
 from test_v2_certificate_routing import (  # noqa: E402
@@ -49,6 +52,7 @@ from test_v2_certificate_routing import (  # noqa: E402
 
 from openflowsheet.application import v2_compiled_run as route  # noqa: E402
 from openflowsheet.material.layout import ComponentFacts, MaterialFacts  # noqa: E402
+from openflowsheet.material.model import LABEL_INPUTS  # noqa: E402
 from openflowsheet.std import decanter, flash  # noqa: E402
 from openflowsheet.std.decanter import Decanter  # noqa: E402
 from openflowsheet.units_v2.manifest import manifest_problem, material_sides  # noqa: E402
@@ -297,4 +301,144 @@ def test_x08_case_through_the_route(decanter_route: None) -> None:
     """Registration §4's case (X08.A22, the change set X08-WO3's): as above, and VERIFIED."""
     found = _run(decanter_revision())
     _check_case(found)
+    assert found.certificate.verification_status == "VERIFIED"
+
+
+# -- X08.A21: the three dormancy patterns through the route (PR, W/H) -------------------------
+
+FORMS: Final = ("flash_dormant", *(f"flash_outlet_{port}" for port in PORTS))
+CONNECTIONS: Final = {"vapor": "V", "light": "L", "heavy": "H"}
+#: The feed's own LL split at 300 K, 101 325 Pa (registration §4's feed row).
+FEED: Final = CASE["feed"]
+#: A one-liquid feed: water alone (n_H = 0), the lone aqueous liquid of finding F4.
+ONE_LIQUID: Final = (40.0, 0.0)
+
+
+@pytest.fixture
+def evaluations(monkeypatch: pytest.MonkeyPatch) -> Counter[str]:
+    """`test_std_feed`'s count of the material model's evaluations past the dormant shortcut."""
+    return _evaluations.__wrapped__(monkeypatch)  # type: ignore[no-any-return]
+
+
+def _bits(value: float) -> bytes:
+    return struct.pack("<d", value)
+
+
+def _pattern(n: tuple[float, float], q: float) -> Any:
+    """A run of X08.A21's pattern with the label-input counter reset before it."""
+    LABEL_INPUTS.count = 0
+    return _run(decanter_revision(n, q))
+
+
+def _zero_flow(found: Any, dormant: frozenset[str]) -> dict[str, tuple[tuple[float, ...], float]]:
+    """The zero-flow claims of a pattern whose dormant ports are `dormant` (`inlet` for the
+    feed): CONVERGED; exactly those forms selected, each label row in place of its swap row;
+    Q bitwise +0.0; each dormant outlet's amounts +0.0 and ĥ bitwise its label ĥ_1; ĥ_D
+    bitwise ĥ_1 (Q = 0); the label-input counter 0. Returns the ports' (n, ĥ)."""
+    problem, x = found.problem, found.result.x
+    assert found.result.outcome == "CONVERGED", found.result.message
+    h_1 = problem.at(ids(problem.topology.layouts["I"])["h"], x)
+    h_drum, q = problem.at("decanter~x[h]", x), problem.at("decanter~Q[duty]", x)
+    ports = {}
+    for port, connection in CONNECTIONS.items():
+        vids = ids(problem.topology.layouts[connection])
+        ports[port] = (tuple(problem.at(v, x) for v in vids["n"]), problem.at(vids["h"], x))
+    selected = {f: problem.zero_flow_form(f"decanter:{f}", x) for f in FORMS}
+    failing = [(c.id, c.result) for c in found.certificate.checks if c.result != "pass"]
+    print(
+        f"\nĥ_1 {h_1!r} ĥ_D {h_drum!r} Q {q!r}; {selected}; ports {ports}; label inputs "
+        f"{LABEL_INPUTS.count}; {found.certificate.verification_status}, not passed {failing}"
+    )
+    expected = {"flash_dormant": "inlet" in dormant}
+    expected |= {f"flash_outlet_{port}": port in dormant or "inlet" in dormant for port in PORTS}
+    assert selected == {f: "present" if on else "absent" for f, on in expected.items()}
+    swaps = {"flash_dormant": ("h_label_drum", "dec_energy")}
+    swaps |= {f"flash_outlet_{port}": (f"h_label_{port}", f"dec_h_{port}") for port in PORTS}
+    for form, (label, swap) in swaps.items():
+        present = expected[form]
+        assert (f"decanter.{label}" in problem.row_ids) is present
+        assert (f"decanter.{swap}" in problem.row_ids) is not present
+    assert _bits(q) == _bits(0.0) and _bits(h_drum) == _bits(h_1)
+    for port in PORTS:
+        if expected[f"flash_outlet_{port}"]:
+            amounts, h = ports[port]
+            assert all(_bits(a) == _bits(0.0) for a in amounts)
+            assert _bits(h) == _bits(h_1)
+    assert LABEL_INPUTS.count == 0
+    return ports
+
+
+def _inlet_dormant() -> Any:
+    return _pattern((0.0, 0.0), 0.0)
+
+
+def _vapor_dormant() -> Any:
+    return _pattern((float(FEED["n_W"]), float(FEED["n_H"])), 0.0)
+
+
+def _one_liquid() -> Any:
+    return _pattern(ONE_LIQUID, 0.0)
+
+
+def test_x08_a21_inlet_dormant(decanter_route: None, evaluations: Counter[str]) -> None:
+    """Inlet dormant under a duty spec Q = 0: every form selected (`flash_dormant` swaps
+    `dec_energy` for ĥ_D's label, each port's form its `dec_h_<port>`), Q and ĥ_D bitwise, every
+    port dormant at the label; the drum never evaluated."""
+    found = _inlet_dormant()
+    _zero_flow(found, frozenset({"inlet"}))
+    drum = found.problem.compiled.routed["decanter"].point
+    print(f"  evaluations {dict(evaluations)}")
+    assert evaluations[drum] == 0
+    assert found.certificate.verification_status == "VERIFIED"
+
+
+def test_x08_a21_vapor_dormant_at_the_feeds_ll_state(decanter_route: None) -> None:
+    """`vapor` dormant at the feed's own LL state (Q = 0): `vapor`'s form alone, its ĥ bitwise
+    its label; `light` and `heavy` carry the feed's split at 300 K, 101 325 Pa (registration
+    §4's feed row: β_L2, x_W in L1; heavy's trace n_H within 1e-8 in ln of x_H(L2))."""
+    found = _vapor_dormant()
+    ports = _zero_flow(found, frozenset({"vapor"}))
+    problem, x = found.problem, found.result.x
+    drum = problem.compiled.routed["decanter"].point
+    point = problem.model.evaluate(drum, problem.point_inputs(drum, x))
+    total = Decimal(FEED["n_W"]) + Decimal(FEED["n_H"])
+    beta = Decimal(FEED["beta_L2"])
+    n_l1, n_l2 = (1 - beta) * total, beta * total
+    x_w = Decimal(FEED["xW_L1"])
+    x_h = Decimal(FEED["xH_L2"])
+    registered = {"light": (x_w * n_l1, (1 - x_w) * n_l1), "heavy": ((1 - x_h) * n_l2, x_h * n_l2)}
+    print(f"  T_drum {point.temperature!r}; {problem._assignments['decanter'].render()}")  # noqa: SLF001
+    assert abs(point.temperature - float(FEED["T"])) <= 1e-8 * float(FEED["T"])
+    for port, (n_w, n_h) in registered.items():
+        (got_w, got_h), _ = ports[port]
+        print(f"  {port} n_W {got_w!r} ({float(n_w)!r}) n_H {got_h!r} ({float(n_h)!r})")
+        assert abs(Decimal(got_w) - n_w) <= Decimal("1e-8") * n_w
+        if port == "light":
+            assert abs(Decimal(got_h) - n_h) <= Decimal("1e-8") * n_h
+        else:
+            assert abs(math.log(got_h) - math.log(float(n_h))) <= 1e-8
+
+
+def test_x08_a21_heavy_dormant_at_one_liquid(decanter_route: None) -> None:
+    """`heavy` dormant at a one-liquid state (water alone, Q = 0): the lone liquid leaves by
+    `light` (D9 / Q4.R13, finding F4) with the feed's amounts; `vapor` and `heavy` dormant at
+    their labels."""
+    found = _one_liquid()
+    ports = _zero_flow(found, frozenset({"vapor", "heavy"}))
+    assert ports["light"][0] == ONE_LIQUID
+    assert found.certificate.verification_status == "VERIFIED"
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason=(
+        "X08-WO2-F2 (F5's stability layer): the verifier's stream point on `heavy`, the "
+        "saturated aqueous liquid (x_H 3.5e-22), fails (`stream_point.H`); the zero-flow "
+        "claims hold (test_x08_a21_vapor_dormant_at_the_feeds_ll_state)"
+    ),
+)
+def test_x08_a21_vapor_dormant_certifies(decanter_route: None) -> None:
+    """The `vapor`-dormant pattern grades `VERIFIED`."""
+    found = _vapor_dormant()
     assert found.certificate.verification_status == "VERIFIED"
