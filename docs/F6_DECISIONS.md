@@ -2868,4 +2868,12 @@ plugins; `table.py`, the X08-R7 table; plugin `x08r12_lever` and `leveranalyze.p
   `test_case_verified`, bitwise (same sha256); the iapws95 table test adds one solve. Certificates 177/180 identical;
   the 3 others are the coolprop flash triple (`test_coverage_cases`, `test_coverage_ci`, the renamed test): FAILED ->
   VERIFIED, only `stream_point.O1` fail -> pass, state and regularity identical.
+- **C5, finding X08-R12-F1 (brief fact wrong).** `phase/fixed_set.py` and `phase/flash.py` *are* in `COMPILER_MODULES`
+  (`compile/structure_v2.py` :111-112), so `compiler_sha256` moved 055500e9 -> 71b3a308 (step 1) -> 8324c336 (step 2),
+  a source self-hash moving with the source; registered in `tests/f6/test_phase_enthalpies.py`'s docstring as X08-R10
+  did; `registry_sha256` 22dd895d unmoved; pinned nowhere (F0 and the surface suites pass).
+- **Battery** (`~/.cache/line07/x08-r12.sh` at 99b9b42c): `GATE x08-r12 registry=0 records=0 matrix=1 zeroflow=0 ruff=0
+  format=0 docpages=0 pytest=0 slice=0 f0=0`; pytest 4929 passed, 28 skipped, 7 xfailed, 0 failed; slice_e2e 8/8; F0
+  PASS; matrix 22/50 (`--check` exits 1 on the 28 honest misses, was 29); src diff outside the two files 0 lines;
+  MSG check PASS. The docstring-only registration commit after it ran `test_phase_enthalpies`, `test_structure_v2`.
 - No DECISION taken, no escalation. mypy on the two modules: the 9 errors present at the base, none in new lines.

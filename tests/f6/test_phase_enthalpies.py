@@ -13,6 +13,8 @@ The channel moved `compiler_sha256` ff426b42 -> f4e05107 (X08-R4): `material/mod
 `reactivation.py` are not in it; `registry_sha256` c6a17144 unmoved; v1 never reads the channel.
 The pooling of a chain's named outputs moved it 4de60e06 -> 055500e9 (X08-R10, `material/model.py`
 again; `verify/v2_certificate.py` is not in `COMPILER_MODULES`); `registry_sha256` unmoved.
+The C = 1 discovery rule moved it 055500e9 -> 71b3a308 -> 8324c336 (X08-R12: `phase/fixed_set.py`,
+then `phase/flash.py`, both in `COMPILER_MODULES`); `registry_sha256` 22dd895d unmoved.
 """
 
 from __future__ import annotations
