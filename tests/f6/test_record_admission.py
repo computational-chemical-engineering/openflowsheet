@@ -7,21 +7,26 @@ set); the revision is §4's case (`decanter_revision()`) with `cubic.pr-v1`, HO 
 `component_set` (in no substream, no feed) and the `pr_kij` set.
 
 - T1: without the stack the revision is INVALID with F2's `component_unknown` of each component
-  and no route; with it, READY on the v2-compiled route (strict xfail: the X08-WO3a STOP, F2's
-  `specification_target_unknown(q_decanter)`, `docs/F6_DECISIONS.md` `## X08-WO3a`).
+  and no route; with it, READY on the v2-compiled route (X08-WO3a's STOP, F2's
+  `specification_target_unknown(q_decanter)`, lifted by DECISION LINE07-X08-WO3a-ii: `admit`
+  judges a unit-field target, `units_v2.binding.unit_field_targets`).
 - T2, T3: a W record the stack lacks, or one that is not a component record (the set's), stays
   `component_unknown(W)`.
 - T4: a v2 revision `lower` accepts (H2O, N2 of `benchmarks/l01/components.yaml`, SYN-001's
   provider and convention by ADR 0050 D1) admits field by field the same with the stack as
   without: the lowered branch is not widened.
 - T5: through the application service: commit, the validate operation, the solve admission and
-  the job's route (strict xfail, as T1's second half).
+  the job's route.
+- M1, M2 (X08-WO3a2): a unit-field target the unit does not own is refused at `v2_admission`
+  with the compiler's `specification_target_unknown(<S>)`; a connection target is F2's, as at
+  the base 929e6a84.
 """
 
 from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any, Final
 
 import pytest
@@ -35,9 +40,12 @@ from openflowsheet.application.operations import dispatch
 from openflowsheet.application.revision_run import Route, select_solve_route
 from openflowsheet.application.validation import V2_COMPILED_MESSAGE, v2_admission, validate
 from openflowsheet.models.revision_flowsheet import legacy_providers
+from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2 import lower, parse
 from openflowsheet.revision_v2.raise_v1 import raise_v1
+from openflowsheet.units_v2.binding import admit, unit_field_targets
 
+REPO: Final = Path(__file__).resolve().parents[2]
 #: The X08 records' SHAs (the legacy index's, which `register_record` reproduces).
 X08: Final = {
     "W": "765dbd4e508162dc9092b6ef5900aa1356da6a6faac4e20fe568a5ef6f6ebaa2",
@@ -49,10 +57,6 @@ X08: Final = {
 WITHOUT: Final = (
     "component_unknown(H); component_unknown(HO); component_unknown(W); "
     "construct_unavailable(property_methods, F4)"
-)
-STOP: Final = (
-    "X08-WO3a STOP: with the stack F2 refuses specification_target_unknown(q_decanter), a unit "
-    "field target F2's variables do not render (docs/F6_DECISIONS.md ## X08-WO3a)"
 )
 
 
@@ -96,7 +100,6 @@ def test_t1_without_the_stack_component_unknown_and_no_route(app: LocalApplicati
     assert not isinstance(select_solve_route(document), Route)
 
 
-@pytest.mark.xfail(strict=True, reason=STOP)
 def test_t1_with_the_stack_ready_on_the_compiled_route(app: LocalApplication) -> None:
     document = case_revision()
     assert _message(document, app._core.records) == ("READY_FOR_SIMULATION", V2_COMPILED_MESSAGE)
@@ -147,7 +150,6 @@ def test_t4_the_lowered_branch_is_not_widened(app: LocalApplication) -> None:
         assert getattr(with_stack, field) == getattr(without, field), field
 
 
-@pytest.mark.xfail(strict=True, reason=STOP)
 def test_t5_through_the_application_service(app: LocalApplication) -> None:
     document = case_revision()
     edits = [
@@ -209,3 +211,43 @@ def test_t5_plumbing_without_the_duty_specification(app: LocalApplication) -> No
     with app._core.store.reading() as connection:
         revision = app._core.store.get_revision(connection, "x08-r1")
     assert app._jobs._resolution(revision, body)["solve_path"] == "v2_compiled"
+
+
+#: F2's F4 preview of the case's method, which joins any refused list (DECISION X08-WO3a-1).
+PREVIEW: Final = Coded(
+    "construct_unavailable", {"construct": "property_methods", "foundation": "F4"}
+)
+
+
+def test_m1_a_field_the_unit_does_not_own_is_refused_at_admission(app: LocalApplication) -> None:
+    """The duty target mutated to `decanter~Qx[duty]`: with the stack its one refusal beyond the
+    preview is the compiler's `specification_target_unknown(q_decanter)`, from `admit` (the
+    run's admission too), not at the solve."""
+    document = case_revision()
+    (duty,) = (s for s in document["specifications"] if s["id"] == "q_decanter")
+    assert duty["target"] == {"variable": "decanter~Q[duty]"}
+    duty["target"] = {"variable": "decanter~Qx[duty]"}
+    unknown = Coded("specification_target_unknown", {"specification": "q_decanter"})
+    revision = parse(document)
+    admission = v2_admission(revision, app._core.records)
+    assert admission.outcome == "refused"
+    assert admission.refusals == (PREVIEW, unknown)
+    assert admit(revision) == (unknown,)
+    assert unit_field_targets(revision) == {"q_decanter": unknown}
+    assert _message(document, app._core.records) == (
+        "INVALID",
+        "construct_unavailable(property_methods, F4); specification_target_unknown(q_decanter)",
+    )
+
+
+def test_m2_a_connection_target_stays_f2s(app: LocalApplication) -> None:
+    """FB-04's revision with its one target's field renamed (`S1@mixed~nx[H2O]`): F2 refuses it
+    as at the base 929e6a84, with and without the stack; `admit` does not judge it."""
+    document = json.loads((REPO / "benchmarks/f5/fb04/revision.json").read_text(encoding="utf-8"))
+    (spec,) = document["specifications"]
+    assert spec["target"] == {"variable": "S1@mixed~n[H2O]"}
+    spec["target"] = {"variable": "S1@mixed~nx[H2O]"}
+    assert unit_field_targets(parse(document)) == {}
+    base = "construct_unavailable(property_methods, F4); specification_target_unknown(n_feed)"
+    for records in (None, app._core.records):
+        assert _message(document, records) == ("INVALID", base)
