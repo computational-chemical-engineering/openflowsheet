@@ -320,22 +320,29 @@ def _least_gibbs_root(
 # -- equilibrium at a fixed set ---------------------------------------------------------------
 
 
-#: the Rachford-Rice move stop, relative per slot: 4 ulp (X08 design round 3, item 1 (ii))
-_RR_ULPS = 4.0 * float(np.finfo(float).eps)
-
-
 def _rachford_rice(ln_phi: Array, z: Array) -> Array:
     """Michelsen's multiphase phase fractions: β ≥ 0 minimising F = Σβ_p − Σ_i z_i ln E_i,
     E_i = Σ_p β_p / φ_{p,i} (`ln_phi` (π, S), `z` (S,)). F is convex, and strictly so for π ≤ S
-    distinct slots: the minimiser is unique. The step is the least-squares Newton step on the
-    free fractions, Jacobi-scaled (D = diag(h)^-1/2, so rcond sees collinearity and not the
-    slots' scale spread), or the gradient when that is no descent; it is kept feasible and
-    backtracked on F. The loop stops on the gradient (1e-15) or when no fraction moves by more
-    than 4 ulp of itself (X08 design round 3, item 1). For π > S the Hessian is singular and
-    the least-squares step never moves along its null space, where F is linear: the iteration
-    may then stop short of the minimiser (F-R3-1). The controller does not reach that case: TP
-    holds π ≤ C before substitution, and substitution runs at TP only."""
-    pi = ln_phi.shape[0]
+    distinct slots: the minimiser is unique. Its KKT conditions are on g_p = 1 − r_p, r_p =
+    Σ_i x_{p,i} the slot's composition sum: g_p = 0 where β_p > 0, g_p ≥ 0 where β_p = 0.
+    **Converged** means the slot sums hold within their own rounding bound: |g_p| ≤ τ r_p on
+    the free slots, τ = 2(π+S)ε; nothing below τ is resolved by binary64 (X08 design round 4).
+
+    Each pass takes the least-squares Newton step on the free fractions F (β_p > 0, or β_p = 0
+    with g_p < 0), Jacobi-scaled (D = diag(h)^-1/2, so rcond sees collinearity and not the
+    slots' scale spread). **Hold:** a slot at zero whose Newton component points out is dropped
+    from F and the step re-solved without it. With q = h_FF s_F and ρ = g_F + q the pass is
+    (N) a Newton pass where q exceeds τ r (the gradient when the step is no descent), (Fl) a
+    flat pass along the directions lstsq truncated, where ρ exceeds τ r and F is linear to
+    rounding (unbounded step, cut at the first slot to reach zero), or (C) a coordinate step
+    into the held slot of most negative g_p/r_p beyond τ r_p; none applies: converged. A trial
+    is backtracked until feasible and F(trial) ≤ F(β), or its directional derivative along the
+    step is ≤ 0 (F's rounding is ε|F|, its slope's is ε|s|r). The loop also stops on the
+    gradient (1e-15), after 60 halvings, and at 500 passes. For π > S the Hessian is singular;
+    the flat pass reaches the minimiser, slowly (probe: up to 216 passes); the controller does
+    not reach that case: TP holds π ≤ C before substitution, and substitution runs at TP only."""
+    pi, components = ln_phi.shape
+    tau = 2.0 * (pi + components) * float(np.finfo(float).eps)
     a = np.exp(-ln_phi - np.max(-ln_phi, axis=0))  # (π, S), 1/φ scaled per component
 
     def objective(beta: Array) -> float:
@@ -345,39 +352,81 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
     value = objective(beta)
     for _ in range(500):
         e = beta @ a
-        g = 1.0 - a @ (z / e)
+        r = a @ (z / e)
+        g = 1.0 - r
         free = np.flatnonzero((beta > 0.0) | (g < 0.0))
         if free.size == 0 or float(np.max(np.abs(g[free]))) <= 1e-15:
             break
         h = (a * (z / e**2)) @ a.T
-        step = np.zeros(pi)
-        diagonal = np.diag(h)[free]
-        scale = 1.0 / np.sqrt(np.where(diagonal > 0.0, diagonal, 1.0))  # D_pp = h_pp^-1/2, else 1
-        scaled = h[np.ix_(free, free)] * np.outer(scale, scale)
-        step[free] = scale * np.linalg.lstsq(scaled, -g[free] * scale, rcond=1e-14)[0]
-        if float(g @ step) >= 0.0:
+        diagonal = np.diag(h)
+        d = np.where(diagonal > 0.0, diagonal, 1.0)
+        on = free
+        step = _rr_newton(h, d, g, on)
+        out = (beta[on] == 0.0) & (step[on] < 0.0)
+        while out.any():  # hold: at most π re-solves
+            on = on[~out]
+            step = _rr_newton(h, d, g, on)
+            out = (beta[on] == 0.0) & (step[on] < 0.0)
+        q = h[np.ix_(on, on)] @ step[on]
+        rho = g[on] + q
+        bound = tau * r[on]
+        flat = False
+        if np.any(np.abs(q) > bound):  # (N)
+            if float(g @ step) >= 0.0:
+                step = np.zeros(pi)
+                step[free] = -g[free]
+        else:
             step = np.zeros(pi)
-            step[free] = -g[free]
-        limit, blocking = 1.0, -1
-        for k in free:
-            if step[k] < 0.0 and beta[k] + step[k] <= 0.0:
+            if np.any(np.abs(rho) > bound):  # (Fl)
+                step[on] = -rho / d[on]
+                step[(beta == 0.0) & (step < 0.0)] = 0.0
+                flat = bool(np.any(step != 0.0))
+            if not flat:  # (C)
+                held = np.setdiff1d(free, on)
+                held = held[(beta[held] == 0.0) & (g[held] < -tau * r[held])]
+                if held.size == 0:
+                    break  # converged
+                k = int(held[np.argmin(g[held] / r[held])])
+                step[k] = -g[k] / h[k, k]
+        if flat:
+            limit, blocking = math.inf, -1
+            for k in np.flatnonzero(step < 0.0):
                 if -beta[k] / step[k] < limit:
                     limit, blocking = -beta[k] / step[k], int(k)
+            if limit == math.inf:
+                limit = 1.0
+        else:
+            limit, blocking = 1.0, -1
+            for k in free:
+                if step[k] < 0.0 and beta[k] + step[k] <= 0.0:
+                    if -beta[k] / step[k] < limit:
+                        limit, blocking = -beta[k] / step[k], int(k)
         lam = limit
         for _ in range(60):
             trial: Array = np.maximum(beta + lam * step, 0.0)
             if lam == limit and blocking >= 0:
                 trial[blocking] = 0.0
-            if np.all(trial @ a > 0.0) and objective(trial) <= value:
+            e_trial = trial @ a
+            if np.all(e_trial > 0.0) and (
+                objective(trial) <= value or float((1.0 - a @ (z / e_trial)) @ step) <= 0.0
+            ):
                 break
             lam *= 0.5
         else:
             break
-        still = bool(np.all(np.abs(trial - beta) <= _RR_ULPS * np.maximum(beta, trial)))
         beta, value = trial, objective(trial)
-        if still:
-            break
     return beta
+
+
+def _rr_newton(h: Array, d: Array, g: Array, on: Array) -> Array:
+    """The Jacobi-scaled least-squares Newton step of `_rachford_rice` on the slots `on`, 0
+    elsewhere (D_pp = d_p^-1/2, d_p = h_pp or 1 where h_pp ≤ 0; rcond 1e-14)."""
+    step = np.zeros(g.size)
+    if on.size:
+        scale = 1.0 / np.sqrt(d[on])
+        scaled = h[np.ix_(on, on)] * np.outer(scale, scale)
+        step[on] = scale * np.linalg.lstsq(scaled, -g[on] * scale, rcond=1e-14)[0]
+    return step
 
 
 def _ln_f(at: _At, n: Array, on: NDArray[np.bool_]) -> Array:
