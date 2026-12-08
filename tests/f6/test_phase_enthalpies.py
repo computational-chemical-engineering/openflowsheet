@@ -19,6 +19,8 @@ The Rachford-Rice repair moved it 8324c336 -> f524b8a7 (X08-WO2c: `phase/multiph
 `COMPILER_MODULES`); `registry_sha256` 3f45f2db unmoved.
 The Rachford-Rice termination moved it f524b8a7 -> 8a4deda5 (X08-WO2c2: `phase/multiphase.py`);
 `registry_sha256` 04e2648c unmoved.
+The τ_β closure (`within_tau_beta`) moved it 8a4deda5 -> 276e03ae (X08-WO2d: `phase/multiphase.py`,
+`phase/stability.py`); `registry_sha256` 04e2648c unmoved.
 """
 
 from __future__ import annotations
