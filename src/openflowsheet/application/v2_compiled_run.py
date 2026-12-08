@@ -1006,7 +1006,7 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 (inlet,), (outlet,) = terms.inlets, terms.outlets
                 state = states[inlet]
                 states[outlet] = (*state[:-1], terms.parameters["p_spec"])  # type: ignore[index]
-            elif terms.model_id == "std.flash":
+            elif terms.instance in compiled.routed:  # a routed drum (std.flash, std.decanter)
                 states.update(_flash_start(problem, unit, terms, decl, states, fixed, values))
             elif copies := _copies(unit, terms):
                 for port, source in copies.items():
@@ -1036,7 +1036,7 @@ def _flash_start(
     fixed: Mapping[str, float],
     values: dict[str, float],
 ) -> dict[str, tuple[float, ...]]:
-    """std.flash's start (sheet §4.7 reactivation; DECISION F6-W5b4a-4): Q its specification's
+    """A routed drum's start (sheet §4.7 reactivation; DECISION F6-W5b4a-4): Q its specification's
     value (else 0.0), ĥ_D = (ṁ_1 ĥ_1 + Q)/ṁ_D, bitwise ĥ_1 when Q = 0 or the inlet is dormant
     (the form's label), P_D = P_1 - ΔP; each routed port's amounts and ĥ the opening's drum
     point's routed phases (`phase_outlet`: fsum(n h)/ṁ), a port with none dormant with the label
