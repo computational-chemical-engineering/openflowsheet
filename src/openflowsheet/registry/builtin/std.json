@@ -1329,7 +1329,7 @@
           },
           "p_spec": {
             "unit": "Pa",
-            "value": 10000000.0
+            "value": 2000000.0
           },
           "work_model": "isentropic"
         },

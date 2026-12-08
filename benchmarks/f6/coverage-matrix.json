@@ -1019,13 +1019,10 @@
     {
       "admitted": true,
       "case": {
-        "attempts": 0,
-        "failing": [
-          "state_point.unit#isen",
-          "stream_point.O1"
-        ],
-        "outcome": "EVALUATION_ERROR",
-        "status": "FAILED"
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "composed.coolprop-heos-v1",

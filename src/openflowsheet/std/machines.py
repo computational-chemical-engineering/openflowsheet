@@ -229,7 +229,7 @@ PUMP_MANIFEST: Final = _manifest(
     "coverage": {
         "feed": "liquid",
         "parameters": {
-            "p_spec": {"value": 10000000.0, "unit": "Pa"},
+            "p_spec": {"value": 2000000.0, "unit": "Pa"},
             "eta": {"value": 0.75, "unit": "1"},
             "work_model": "isentropic",  # a choice parameter, as given (LINE07-X08 ruling 6)
         },
