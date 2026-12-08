@@ -2821,3 +2821,19 @@ after-log), this entry. Scratch `~/.cache/line07/x08-r10-scratch/` (`logs.sh`; p
   in it (served digests unmoved); `SUMMARY slice_e2e PASS 8/8`; F0 PASS 9/9; matrix 21/50 VERIFIED (`matrix=1`: the
   29 honest misses); MSG check PASS; `src/` diff vs 4b2a4b50 outside the allowed files 0 lines; `compiler_sha256`
   055500e9 (registered).
+
+## X08-R13 (LINE07-X08 round 2, ruling 4: the falsifier of pr-c1's light exclusion), 2026-12-07
+
+Measurement by a Sonnet engineer, read-only (`~/.cache/line07/x08-r13-scratch/measure.py`, `result.md`); committed by
+the orchestrator after X08-R10. composed.pr-c1-v1, 240 K, 5e6 Pa, the method's own TP flash as `coverage_matrix.measure`
+calls it:
+
+| z_light | phases | beta_V | x_L (H2, N2, Ar, CH4) | y_NH3 | 4 z_light/(1 - y_NH3) |
+|---|---|---|---|---|---|
+| 1e-8 | TWO_PHASE | 4.142530068033665e-08 | 0.0, 0.0, 0.0, 0.0 | 0.03440652588945947 | 4.142530068033665e-08 |
+| 1e-5 | TWO_PHASE | 4.142530068033665e-05 | 0.0, 0.0, 0.0, 0.0 | 0.03440652588945948 | 4.142530068033665e-05 |
+
+F1 PASS (every light's liquid fraction exactly 0.0: the method excludes the lights from its liquid). F2 PASS (deviation
+0.0, a consequence of F1 by mass balance). y_NH3 is 0.0344, not ruling 4's estimate P_sigma/P of about 0.02; the
+conclusion stands. The bases' `omitted` reason quotes these numbers; the two NL triples wait for F5-WO2 (card
+`ofs-line07-prc1-liquid`, default option 1).

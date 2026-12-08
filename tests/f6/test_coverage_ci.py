@@ -43,6 +43,8 @@ MISSES: Final = {
 }
 #: The open findings behind the misses (docs/F6_DECISIONS.md `## F6-W5b6b`, `## X08-R5`;
 #: F6-W5b6b-Q1 closed by X08-R5; X08-R4-F1, F2 closed by X08-R10).
+#: F6-W5b6a-F2's two triples (pr-c1 x std.pump, std.flash on `liquid`) wait for F5-WO2
+#: (round 2 ruling 4).
 FINDINGS: Final = "F5-WO2, F6-W5b6a-Q1, F6-W5b6a-F2, F6-W5b6a-F3, X08-R5-F1"
 #: A method whose admitted cases are all VERIFIED (the splitter and valve since X08-R3, finding
 #: F6-W4b1-F2 closed; the pump since X08-R5); its `vapour` state feeds seven units.
