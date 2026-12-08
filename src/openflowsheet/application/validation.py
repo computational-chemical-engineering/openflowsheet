@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from openflowsheet.graph.process import ProcessGraph
     from openflowsheet.graph.trace import Declaration
     from openflowsheet.models.revision_flowsheet import RevisionError
+    from openflowsheet.records.stack import StoreStack
     from openflowsheet.registry.tokens import Coded
     from openflowsheet.revision_v2 import RevisionV2, ValidationContext
     from openflowsheet.studies.nlp.closure import ReadinessCode
@@ -85,6 +86,7 @@ def validate(
     surrogates: SurrogateResolver | None = None,
     optimization: Mapping[str, Any] | None = None,
     solver_probe: Callable[[], Any] | None = None,
+    records: StoreStack | None = None,
 ) -> ValidationReport:
     """Blueprint §4.3's order: schema (`_schema_stage`), dimensions, connectivity, components,
     then structural analysis. `COND-01` and the status it implies before the structural
@@ -102,15 +104,21 @@ def validate(
     raises `invalid_request` at `/optimization`; then this revision's simulation validation and
     the request's static readiness (`studies.nlp.request.static_readiness`) as checks `OPT.<CODE>`.
     Nothing is solved.
+
+    `records` is the project's record stack: with it, a v2 revision on D-S5's compiled branch
+    also knows each component the v1 bases lack from its component record there (`v2_admission`;
+    R-1084). Without it a record-defined component stays `component_unknown`.
     """
     if task == "optimization":
-        return _validate_optimization(document, optimization, now, surrogates, solver_probe)
+        return _validate_optimization(
+            document, optimization, now, surrogates, solver_probe, records
+        )
     schema_outcome = _schema_stage(document, task, now)
     if isinstance(schema_outcome, ValidationReport):
         return schema_outcome
     if document.get("schema_version") == 2:
         # ADR 0062 D12 (ADR 0019 Amendment 9): every later stage reads the lowered document.
-        lowered = _v2_stage(document, task, now)
+        lowered = _v2_stage(document, task, now, records)
         if isinstance(lowered, ValidationReport):
             return lowered
         document = lowered
@@ -251,6 +259,7 @@ def _validate_optimization(
     now: Callable[[], str],
     surrogates: SurrogateResolver | None,
     solver_probe: Callable[[], Any] | None,
+    records: StoreStack | None = None,
 ) -> ValidationReport:
     """OPT design §4.11: see `validate`."""
     from openflowsheet.application.errors import (
@@ -266,7 +275,7 @@ def _validate_optimization(
         raise nlp_solver_unavailable()
     if optimization is None:
         raise optimization_request_missing()
-    simulation = validate(document, "simulation", now=now, surrogates=surrogates)
+    simulation = validate(document, "simulation", now=now, surrogates=surrogates, records=records)
     checks = list(simulation.checks)
     if simulation.status != "READY_FOR_SIMULATION":
         from openflowsheet.studies.nlp.request import request_problems
@@ -439,17 +448,20 @@ V2_SCHEMA: Final[str] = "process-revision-v2.schema.json"
 
 
 def _v2_stage(
-    document: Mapping[str, Any], task: Task, now: Callable[[], str]
+    document: Mapping[str, Any],
+    task: Task,
+    now: Callable[[], str],
+    records: StoreStack | None = None,
 ) -> Mapping[str, Any] | ValidationReport:
     """ADR 0062 D12 (ADR 0019 Amendment 9) for a schema-valid v2 `document`, by LINE07-slice
     D-S5's dispatch (`v2_admission`): its lowering, which every later stage reads; for a revision
     the v2 compiler admits instead, `V2_COMPILED_REPORT`'s report; or the schema-only `INVALID`
     report of every refusal, sorted, in `SCHEMA-01`'s message (F2 decision WO6b-3). The
     validator's notices are not reported here: the report has no field for them, and
-    `check_admission` reports them."""
+    `check_admission` reports them. `records`: see `v2_admission`."""
     from openflowsheet.revision_v2 import parse
 
-    admission = v2_admission(parse(document))
+    admission = v2_admission(parse(document), records)
     if admission.lowered is not None:
         return admission.lowered
     if admission.outcome == "compiled":
@@ -512,7 +524,7 @@ class V2Admission(NamedTuple):
     notices: tuple[Coded, ...]
 
 
-def v2_admission(revision: RevisionV2) -> V2Admission:
+def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2Admission:
     """ADR 0062 D12 for a parsed v2 `revision`, by LINE07-slice D-S5's dispatch.
 
     (1) F2's errors and notices (`revision_v2.validate` against
@@ -525,16 +537,33 @@ def v2_admission(revision: RevisionV2) -> V2Admission:
     lowering's `construct_unavailable` list is dropped (the compiler's refusals are the
     authoritative ones), and with it F2 decision WO4-6's filter, which dropped F2's
     `component_unknown(c)` where the lowering reported `construct_unavailable(component:c, F4)`:
-    F2's refusal is now that fault's one refusal (DECISION F8-SL18b-1)."""
+    F2's refusal is now that fault's one refusal (DECISION F8-SL18b-1).
+
+    On the compiled branch only (a revision `lower` refuses), with the project's record stack
+    `records`, F2 runs again against its context widened by each component the v1 bases lack, from
+    its component record there (`units_v2.binding.with_record_components`, the facts the run reads;
+    X08 design round 5 ruling 1, R-1084, narrowing F2 decision WO6b-4). The basis comes first: a
+    revision whose components the bases know keeps its context, and F2 runs once. A record the
+    stack lacks, or one that is not a component record, stays `component_unknown`. The lowered
+    branch, the v1 `record_source` route and R-569 are unchanged."""
     from openflowsheet.models.revision_flowsheet import legacy_providers
     from openflowsheet.revision_v2 import LoweringError, lower
     from openflowsheet.revision_v2 import validate as v2_validate
-    from openflowsheet.units_v2.binding import admit, validation_context
+    from openflowsheet.units_v2.binding import (
+        admit,
+        validation_context,
+        with_record_components,
+    )
 
-    errors, notices = v2_validate(revision, validation_context(revision))
+    context = validation_context(revision)
+    errors, notices = v2_validate(revision, context)
     try:
         lowered = lower(revision, legacy_providers())
     except LoweringError:
+        if records is not None:
+            widened = with_record_components(context, revision, records)
+            if widened is not context:
+                errors, notices = v2_validate(revision, widened)
         compiler = admit(revision)
         if not compiler and all(_f4_preview(coded) for coded in errors):
             return V2Admission("compiled", None, (), notices)

@@ -87,7 +87,6 @@ from openflowsheet.compile.structure_v2 import configuration_sha256
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.definitions import definition_sha256
 from openflowsheet.material.layout import (
-    ComponentFacts,
     ConnectionLayout,
     MaterialFacts,
     MaterialLayout,
@@ -123,7 +122,12 @@ from openflowsheet.run.solution_state import document_v2
 from openflowsheet.units import convert_input_value
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2 import reactivation
-from openflowsheet.units_v2.binding import admit, specification_rows, validation_context
+from openflowsheet.units_v2.binding import (
+    admit,
+    record_component_facts,
+    specification_rows,
+    validation_context,
+)
 from openflowsheet.units_v2.compile import (
     CompiledUnitsV2,
     PointOpening,
@@ -1388,13 +1392,7 @@ def _facts(revision: RevisionV2, lock: DataLock) -> MaterialFacts:
     registry's attribute kinds."""
     components = {}
     for entry in revision.document["component_set"]["components"]:
-        record = lock.record(entry["record"])
-        mass = record.get("molar_mass")
-        components[entry["id"]] = ComponentFacts(
-            record["amount_basis"],
-            None if mass is None else _si(entry["id"], {**mass, "kind": "molar_mass"}),
-            int(record.get("charge", 0)),
-        )
+        components[entry["id"]] = record_component_facts(entry["id"], lock.record(entry["record"]))
     return MaterialFacts(
         tuple(components), components, validation_context(revision).attribute_kinds
     )

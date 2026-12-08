@@ -8,6 +8,11 @@ did not lower: the typed refusals of what the slice does not build (I4), the D15
 D5's per-side admission of every v2 unit, sorted and unique; empty means admitted. Both are used
 only from tests until SL-18 opens the public route (D-S5).
 
+`with_record_components(context, revision, records)` widens such a context by each component the
+v1 bases do not know, from its component record in the project's stack, with the facts the run
+reads (`record_component_facts`, DECISION S3-6; X08 design round 5 ruling 1, R-1084). It is read
+only on D-S5's compiled branch (`application.validation.v2_admission`).
+
 Refused as `construct_unavailable(<construct>, <work order>)` (I4): `expression:<reaction set>`
 for an `expression` kinetics body (F6-WO3; the only place a v2 revision can name an expression
 today), `template:<instance>` (F6-WO8), `energy:<connection>` and `signal:<connection>`
@@ -53,7 +58,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Final
 
+from openflowsheet.material.layout import ComponentFacts
 from openflowsheet.material.vid import VariableId
+from openflowsheet.records.store import RecordStoreError
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
@@ -61,11 +68,20 @@ from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
 from openflowsheet.units_v2.types import SpecificationRow
 
 if TYPE_CHECKING:
+    from openflowsheet.records.stack import StoreStack
     from openflowsheet.registry import Registry
     from openflowsheet.registry.descriptor import Registered
     from openflowsheet.revision_v2 import ModelFacts, RevisionV2, ValidationContext
 
-__all__ = ["DERIVED", "admit", "specification_rows", "v2_units", "validation_context"]
+__all__ = [
+    "DERIVED",
+    "admit",
+    "record_component_facts",
+    "specification_rows",
+    "v2_units",
+    "validation_context",
+    "with_record_components",
+]
 
 #: Sheet C3's derived targets lowered to an X-form row: derived id -> its quantity kind.
 DERIVED: Final[Mapping[str, str]] = {"T": "temperature", "vapor_fraction": "dimensionless"}
@@ -125,6 +141,50 @@ def validation_context(revision: RevisionV2, registry: Registry | None = None) -
     for (identifier, _), entry in sorted(v2_units(registry).items()):
         models[identifier] = _facts(entry.document["payload"])
     return replace(base, models=models)
+
+
+def record_component_facts(component_id: str, record: Mapping[str, Any]) -> ComponentFacts:
+    """The facts the run reads of component `component_id` from its component `record`
+    (DECISION S3-6): its amount basis, its molar mass in SI (`None` when the record has none)
+    and its charge."""
+    mass = record.get("molar_mass")
+    return ComponentFacts(
+        record["amount_basis"],
+        None
+        if mass is None
+        else float(
+            convert_input_value(
+                component_id, mass["value"], mass["unit"], "molar_mass", "molar_mass", "", None, {}
+            )[0]
+        ),
+        int(record.get("charge", 0)),
+    )
+
+
+def with_record_components(
+    context: ValidationContext, revision: RevisionV2, records: StoreStack
+) -> ValidationContext:
+    """`context` widened by each `component_set` entry, in revision order, whose id it does not
+    know, from its record in `records` (`record_component_facts`; X08 design round 5 ruling 1,
+    R-1084). A record no layer holds (`data_unavailable`) or one that is not a component record
+    adds nothing, so F2 still refuses it `component_unknown`; any other store error propagates, as
+    in `records.lock`. Reads only (nothing is adopted). `context` itself when nothing is added."""
+    added: dict[str, ComponentFacts] = {}
+    for entry in revision.document["component_set"]["components"]:
+        if entry["id"] in context.components:
+            continue
+        try:
+            record = records.record(entry["record"])
+        except RecordStoreError as error:
+            if error.coded is not None and error.coded.code == "data_unavailable":
+                continue
+            raise
+        if record["record_type"] != "component":
+            continue
+        added[entry["id"]] = record_component_facts(entry["id"], record)
+    if not added:
+        return context
+    return replace(context, components={**context.components, **added})
 
 
 def _unavailable(construct: str, foundation: str) -> Coded:
