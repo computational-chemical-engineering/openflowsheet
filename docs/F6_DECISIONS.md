@@ -3068,3 +3068,60 @@ presence), so no schema edit.
   the ratio block (the hand case stays 5e4 Pa). Battery at 90680b5e (`~/.cache/line07/x08-r11b.log`): `GATE x08-r11b
   registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; pytest 4960 passed, 10 xfailed,
   0 failed; slice 8/8; F0 PASS; matrix 26/55; src diff outside machines/registry 0 lines; `compiler_sha256` f524b8a7.
+
+## X08-WO2c2 (design round 4: the Rachford-Rice termination), 2026-12-08 (base 8a1da71e)
+
+Brief `docs/briefs/LINE07-X08-WO2c2.md`; ruling `docs/derivations/F6-X08-round4-rulings.md` sections 3-6. Build lane,
+one engineer. Commits 7750dd3c (section 3 exactly; the scaled Newton step moves to `_rr_newton`, bitwise today's;
+`_RR_ULPS` removed), 475b811b (F1-F4 in `tests/f5/test_rachford_rice.py`), 469c050f (`compiler_sha256` f524b8a7 ->
+8a4deda5 registered; `registry_sha256` 04e2648c unmoved), this entry. Scratch `~/.cache/line07/x08-wo2c2-scratch/`
+(`logs.sh`; plugin `x08c2_phaselog` (X08-WO2c's phase log plus every RR call's operands and β, tagged with the phase
+index written next) and `x08c2_rr` (an instrumented copy of the new RR generated from the source, checked bitwise on
+every call: 62412/62412); `rrgate.py` (section 4's RR gate, mpmath at 40 digits), `solveclass.py` (section 4's solve
+classes); logs `ref.*` (8a1da71e with f3de015f's `multiphase.py`, per the orchestrator's amendment) and `after.*`
+(475b811b)).
+
+- **a MET.** c1-i (2 tests) and c1-iii (13 tests, 1 strict xfail) pass unchanged: 16 passed, 1 xfailed.
+- **b MET.** At the new RR: F1 41 lstsq calls (bound 101); F2 β rel 2.0e-15 / 1.82e-8, KKT 0.146 units of (π+S)εr,
+  6 calls (bound 25); F3 β_2 = 0, β_0, β_1 rel 2.95e-15 / 5.01e-15, KKT 0.089, 8 calls (7 passes after the stop, one
+  hold; bound 22); F4 β rel 2.09e-12 / 1.14e-16, KKT 0.102, 6 calls (one flat pass; bound 73). At 6b3683f9's RR (the
+  test file in a detached worktree): F2, F3, F4 FAIL, F1 passes; F2 β_1 rel 2.77e-4, KKT 3.42e3 units, 15 calls; F3
+  β = (0, 1.4622023925372045, 0.14013807834918313), KKT 1.26e14 units; F4 β = (0.24255443936431081,
+  0.24255443936432805) (the start split), β_0 rel 1.78e12, KKT 3.7e10 units.
+- **c MET.** Shadow over tests/f5, f6, test_t03_phase* (754 passed, 10 xfailed, 0 failed): **62412 calls, 0
+  exceptions.** Max KKT 2.26 units (bound 3); forward on 60015 two-slot calls with both β ≥ τ_β Σz: max 0.174 of the
+  bound; passes max 118 (117 lstsq calls; c1-iii TP at n_H 1e-6, 200 K, Λ 93.4, bound 206.8), max(passes − 2Λ) 6.71;
+  exits: 61353 on the gradient (1e-15), 1059 converged (τ), 0 at the cap, 0 line-search exits. Passes: (N) 314425 in
+  60504 calls (0 gradient fallbacks), (Fl) 1 (the F4 test itself), (C) 0; hold re-solves 48 in 48 calls (16 each in the
+  X08 case's two tests, the rest in f5 settle/wiring/cgt1 tests and F3). Shapes: π=1 1908, (2,2) 55488, (2,3) 5015,
+  (3,3) 1 (F3). Base (reference run, f3de015f RR): 63428 calls, **1943 fail the same gate**, all on KKT (max 6.73e21
+  units): kind H 47, Fl 30, other 1866 (other: an absolute-move stop short of τ on a free slot; kind by the base β at a
+  zero slot, else whether the round 4 RR takes a flat pass or a hold on the operands). 45 further base calls (the X08
+  case's trace-H duplicate split (18.0266, 18.0266), KKT 0.0025 units) have β* on the boundary (n, 0) and pass the
+  forward bound only because |h⁻¹|η there exceeds n; 225 base calls with two bitwise-identical slots have h singular
+  and no forward check.
+- **d MET (0 STOP).** Phase log, reference against head, matched per test in call order: 24276 identical, 8488 (γ)
+  (worst |ΔT|/T 1.77e-15, |Δ ln x| 1.66e-9, |ΔN| 0.0042 of its bound), 75 (α′) duplicate collapses (15 each in
+  `test_c1_iii_ph_repro_case_point`, the X08 case's two tests and A21's two `vapor`-dormant tests: (18.0266, 18.0266)
+  -> one slot), 0 (α″) needed, 0 refused -> settled, 0 settled -> refused, 0 `flash_face` set changes. Sequence
+  changes (listed, not judged) in 17 tests, all ok calls: 11 c1-iii tests (the reference RR fails them; 17 -> 3 calls
+  at TP), `test_q1_a9_c_restart_count_0_no_refusal_same_root` 340 -> 333, three `test_f6s_a1_two_phase_feed_phase_check`
+  20 -> 19, `test_fls_1_t_specification` 145 -> 138, `test_fls_1_t_specification_certifies` 318 -> 195. Route solves
+  296/296 with the same outcome, attempts and type (269 bitwise, 27 moved x). Certificates 194/194 with the same verdict
+  and every check's result unchanged (172 identical; 22 moved values: 13 VERIFIED, 9 FAILED). The (α″) list (base
+  calls failing the RR gate inside a set-changing solve) is empty; the base failures above are in solves that did not
+  change set.
+- **Open questions.** OQ-R4-1: (H) 48 hold re-solves; (Fl) none in the flows (1, the F4 test); OQ-R4-2: (C) never
+  fired (0); OQ-R4-3: no (γ) miss and no unexplained set change, so nothing traced to Newton's slot-total resolution.
+- **DECISIONs (build lane, reversible).** (1) RR calls are attributed to the `flash_face`/`solve_set` record written
+  next in the test (the innermost enclosing solve). (2) Passes = loop passes including the stopping pass; the bound
+  20 + 2Λ is checked on passes and on lstsq calls. (3) The base-failure kind (H/Fl/other) as described in c. (4) The
+  battery ran in a detached worktree at 469c050f (`~/.cache/line07/x08-wo2c2.sh` cds there) so this log could be
+  written during the run; otherwise the script is X08-WO2c's with tag, diff base and exclusion changed.
+- **Battery** at 469c050f (`~/.cache/line07/x08-wo2c2.sh`, log `~/.cache/line07/x08-wo2c2.log`): `GATE x08-wo2c2
+  registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0` (matrix=1 E-F6-4's
+  standing miss, 26/55 VERIFIED unchanged); pytest 4964 passed (base 4960 + F1-F4), 28 skipped, 1 deselected, 10
+  xfailed, 0 failed (1:14:41); slice_e2e PASS 8/8; F0 PASS (M1 50/50 ... M9 42/42); `registry_sha256` 04e2648c
+  unmoved; `compiler_sha256` 8a4deda5 (registered); src diff vs 8a1da71e outside `phase/multiphase.py` 0 lines; MSG
+  check PASS. The surface suites are in the battery and pass (no served digest moved). The X08 case and A21's
+  `vapor`-dormant pattern stay strict xfails (c2, X08-WO2d).
