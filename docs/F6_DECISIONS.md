@@ -3063,3 +3063,8 @@ presence), so no schema edit.
 - **Finding rename (card ofs-line07-prc1-liquid, A).** pr-c1 `liquid` triples (std.pump, std.flash, std.decanter)
   are named under F5-WO2 in `tests/f6/test_coverage_ci.py`. F6-W5b6a-F2 then names nothing there and is dropped from
   `FINDINGS` (now "F5-WO2, F6-W5b6a-Q1, X08-R5-F1").
+- **Found by the battery.** The zero-flow generator (`scripts/zero_flow_coverage.py` `_parameter_sets`) read the ratio as Pa
+  (1.5 Pa, out of domain); it now takes r x P_feed (commit 90680b5e), and `test_one_case_by_hand_is_the_generators` asserts
+  the ratio block (the hand case stays 5e4 Pa). Battery at 90680b5e (`~/.cache/line07/x08-r11b.log`): `GATE x08-r11b
+  registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; pytest 4960 passed, 10 xfailed,
+  0 failed; slice 8/8; F0 PASS; matrix 26/55; src diff outside machines/registry 0 lines; `compiler_sha256` f524b8a7.
