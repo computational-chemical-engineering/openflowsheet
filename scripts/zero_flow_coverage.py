@@ -124,6 +124,23 @@ SHEET_4_10: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] 
         "T_spec",
     ),
 }
+#: Rows E-F6-9 adds beside §4.10's, which stays byte-unchanged: X08 registration §4's decanter
+#: row (`docs/derivations/X08-decanter-registration.md` §4, `DEC-*` with the routed ports {vapor,
+#: light, heavy}; one inlet connection, as the flash's, DECISION F6-W5b4a-1), in the same words.
+REGISTRATION_ROWS: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] = {
+    "std.decanter": (
+        (
+            "inlet -> dec_energy (label first_inlet)",
+            "vapor -> dec_h_vapor (label first_inlet)",
+            "light -> dec_h_light (label first_inlet)",
+            "heavy -> dec_h_heavy (label first_inlet)",
+        ),
+        {"vapor": "phase_outlet", "light": "phase_outlet", "heavy": "phase_outlet"},
+        "T_spec",
+    ),
+}
+#: Every row the check holds a registered manifest to: the sheet's and the registrations'.
+ROWS: Final = {**SHEET_4_10, **REGISTRATION_ROWS}
 #: `t_seed` in the sheet's words.
 _T_SEED: Final = {"first_flowing_inlet": "inlet T"}
 
@@ -211,16 +228,17 @@ def sheet_row(manifest: Mapping[str, Any]) -> tuple[tuple[str, ...], dict[str, s
 
 
 def check_sheet(manifests: Mapping[str, Mapping[str, Any]]) -> list[str]:
-    """Each manifest (by model id) against its `SHEET_4_10` row; one failure per differing
-    member, naming the unit and the member."""
+    """Each manifest (by model id) against its `ROWS` row (the sheet's §4.10, or a
+    registration's); one failure per differing member, naming the unit and the member."""
     failures = []
     for model_id, manifest in manifests.items():
         found = sheet_row(manifest)
+        where = "sheet §4.10" if model_id in SHEET_4_10 else "registration row"
         for member, got, want in zip(
-            ("forms", "reactivation", "t_seed"), found, SHEET_4_10[model_id], strict=True
+            ("forms", "reactivation", "t_seed"), found, ROWS[model_id], strict=True
         ):
             if got != want:
-                failures.append(f"{model_id}: {member} {got!r}, sheet §4.10 {want!r}")
+                failures.append(f"{model_id}: {member} {got!r}, {where} {want!r}")
     return failures
 
 
@@ -667,15 +685,16 @@ def check(log: Path) -> int:
         for u in registry.descriptors(("unit_model",))
         if u.id.startswith("std.") and "zero_flow_forms" in u.payload
     }
-    rowed = sorted(set(manifests) & set(SHEET_4_10))
+    rowed = sorted(set(manifests) & set(ROWS))
     differing = check_sheet({m: manifests[m] for m in rowed})
     problems.extend(differing)
-    problems.extend(f"{m}: no sheet §4.10 row" for m in sorted(set(manifests) - set(SHEET_4_10)))
+    problems.extend(f"{m}: no sheet §4.10 row" for m in sorted(set(manifests) - set(ROWS)))
     problems.extend(
-        f"{m}: sheet §4.10 row, no registered unit"
-        for m in sorted(set(SHEET_4_10) - set(manifests))
+        f"{m}: sheet §4.10 row, no registered unit" for m in sorted(set(ROWS) - set(manifests))
     )
-    matched = len(rowed) - len({item.split(":", 1)[0] for item in differing})
+    unmatched = {item.split(":", 1)[0] for item in differing}
+    matched = len(set(rowed) & set(SHEET_4_10) - unmatched)
+    registered = len(set(rowed) & set(REGISTRATION_ROWS) - unmatched)
     lines.extend(f"§4.10 {m}: {sheet_row(manifests[m])}" for m in sorted(manifests))
     lines.extend(f"§4.10 {row}: out of scope ({why})" for row, why in OUT_OF_SCOPE.items())
     log.write_text("\n".join([*lines, *problems]) + "\n", encoding="utf-8")
@@ -686,7 +705,8 @@ def check(log: Path) -> int:
         f"zero_flow_coverage --check: {verdict}, {len(cases)} cases of {len(manifests)} std units, "
         f"every pattern x 1 specification set: judged {judged} ({unbalanced} with failing mole "
         f"rows), infeasible {infeasible}, failed "
-        f"{failed}; sheet §4.10 {matched} of {len(SHEET_4_10)} rows matched; {scope}{detail}; "
+        f"{failed}; sheet §4.10 {matched} of {len(SHEET_4_10)} rows matched; registration rows "
+        f"{registered} of {len(REGISTRATION_ROWS)} matched; {scope}{detail}; "
         f"log {log}"
     )
     return 1 if problems else 0

@@ -105,10 +105,12 @@ def test_e_f6_9_gen_on_the_builtin_registry(
     line = capsys.readouterr().out
     print(f"\n{line}")
     assert code == 0, line
-    assert line.startswith("zero_flow_coverage --check: PASS, 11 cases of 10 std units, ")
+    # X08-WO2: `std.decanter`'s case (16 patterns, 14 with failing mole rows) and its
+    # registration row (X08 registration §4) joined.
+    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 11 std units, ")
     assert (
-        "judged 52 (28 with failing mole rows), infeasible 0, failed 0; "
-        "sheet §4.10 10 of 10 rows matched; "
+        "judged 68 (42 with failing mole rows), infeasible 0, failed 0; "
+        "sheet §4.10 10 of 10 rows matched; registration rows 1 of 1 matched; "
     ) in line
     assert "§4.10 pid out of scope: std.pid is F6-WO7's" in line
 

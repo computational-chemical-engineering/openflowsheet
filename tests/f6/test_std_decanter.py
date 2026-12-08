@@ -27,6 +27,7 @@ import pytest
 ROOT: Final = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import zero_flow_coverage as generator  # type: ignore[import-not-found]  # noqa: E402
 from routed_support import REFERENCE, SUBSTREAM  # noqa: E402
 from sheet_method import ids  # noqa: E402
 from test_route_c3 import (  # noqa: E402
@@ -143,6 +144,28 @@ def test_x08_a20_flash_manifest_unchanged_in_the_registry() -> None:
     found = {e["id"]: e for e in table if e["kind"] == "unit_model"}
     assert found["std.flash"] == json.loads(json.dumps(flash.DESCRIPTOR))
     assert found["std.decanter"] == json.loads(json.dumps(decanter.DESCRIPTOR))
+
+
+# -- E-F6-9: the generator's registration row (X08 registration §4's coverage row) ------------
+
+
+def test_e_f6_9_the_decanter_row_is_the_registrations() -> None:
+    """The generated forms, reactivation kinds and `t_seed` reproduce §4's row; the sheet's
+    §4.10 table is not where the row lives (it stays byte-unchanged)."""
+    print(f"\n§4 std.decanter: {generator.sheet_row(decanter.MANIFEST)}")
+    assert "std.decanter" not in generator.SHEET_4_10
+    assert generator.check_sheet({"std.decanter": decanter.MANIFEST}) == []
+    assert generator.sheet_row(decanter.MANIFEST) == generator.REGISTRATION_ROWS["std.decanter"]
+
+
+def test_e_f6_9_a_routed_form_dropped_fails_the_row() -> None:
+    """Mutation: the decanter without `heavy`'s form fails its registration row (forms)."""
+    wrong = json.loads(json.dumps(decanter.MANIFEST))
+    wrong["zero_flow_forms"] = [
+        f for f in wrong["zero_flow_forms"] if f["id"] != "flash_outlet_heavy"
+    ]
+    (failure,) = generator.check_sheet({"std.decanter": wrong})
+    assert failure.startswith("std.decanter: forms ") and "registration row" in failure
 
 
 # -- registration §4's case through the route ---------------------------------------------------
