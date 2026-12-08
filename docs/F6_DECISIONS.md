@@ -2837,3 +2837,35 @@ F1 PASS (every light's liquid fraction exactly 0.0: the method excludes the ligh
 0.0, a consequence of F1 by mass balance). y_NH3 is 0.0344, not ruling 4's estimate P_sigma/P of about 0.02; the
 conclusion stands. The bases' `omitted` reason quotes these numbers; the two NL triples wait for F5-WO2 (card
 `ofs-line07-prc1-liquid`, default option 1).
+
+## X08-R12 (LINE07-X08 round 2, ruling 3: a lever amount of exactly 0.0 at C = 1 discovery; X08-R7-Q1), 2026-12-08 (base c1127618)
+
+Brief `docs/briefs/LINE07-X08-R12.md`. Build lane, one engineer. Commits 22d0ef9c (step 1, `phase.fixed_set.lever_rule`
+extracted, pure refactor), 56700176 (step 2, the rule in `discover`), bc002044 (step 3, tests, FINDINGS, matrix), this
+entry. Scratch `~/.cache/line07/x08-r12-scratch/` (`logs.sh` with the X08-R4 solve log and X08-R10 certificate dump
+plugins; `table.py`, the X08-R7 table; plugin `x08r12_lever` and `leveranalyze.py`, the C3 instrumentation).
+
+- **Step 1.** `lever_rule(method, active, n, name, target, pressure, context) -> LeverRule` (T_σ, dT_σ/dP, both
+  phases' `extensive` at n, spread, β, amounts) is the old block verbatim; total is the same `_sum(n)`.
+- **Step 2.** After the sign tests admit two phases, `discover` calls `lever_rule` on `canonical((below, above))`; an
+  amount `== 0.0` (matches −0.0) returns `_admitted((other,), candidates)` with the record `lever amount of <phase> is
+  0.0: <other> alone`. Neither Tsat call edited; `solve_fixed_set` unchanged (a fixed set still refuses).
+- **C1 (i)** (`tests/f6/test_x08_r7_saturated_point.py`, `bitwise_baseline` kept; table pinned in `TABLE`): O1 at
+  k = 0, −1, −4 is VAPOR, T = 288.8846394202847 K (0x1.20e277baa2e01p+8), with the record; the other 11 coolprop rows
+  (O1 +1, +4, +16, −16; all 7 O2) keep phase set and T bits; iapws95's 14 rows bitwise (probe before vs after: only the
+  three O1 lines differ). The fixed set {VAPOR, LIQUID} at O1 still raises `LIQUID at saturation: dormant_state:
+  composition undefined` (new test). Strict xfail converted.
+- **C2 (ii)** `std.flash`@`composed.coolprop-heos-v1` VERIFIED (1 attempt), largest residual
+  `residual.unit.fls_h_vapor` −1.1368683772161603e-13 against 1e-6; matrix **22/50**; F6-W5b6a-F3 out of `FINDINGS`.
+- **C3 (iii)** Instrumented run over `tests/f5 tests/f6` (matrix included; 711 passed, 7 xfailed): the rule fired **9**
+  times, all at coolprop O1 (3 in the two matrix tests and `test_case_verified`, the verifier's point; 6 in the table
+  and ruling-8 tests at k = 0, −1, −4); at each the baseline (two-phase `solve_fixed_set`) raised `dormant_state`
+  (9/9). `lever_rule` calls: discover 174, solve_fixed_set 296. discover's own Tsat (from `below.family`) equals the
+  helper's (from `active[0].family`) bitwise at **174/174**; at all **165** non-firing two-phase discoveries the
+  following `solve_fixed_set` has Tsat and both amounts bitwise equal (165/165, 0 unpaired). Open question 2: yes.
+- **C4 (iv)** before (c1127618) vs step 1 (22d0ef9c): solves 282/282 bitwise, certificates 180/180 identical. Before vs
+  after (bc002044): solves 281/282 by test id; the one unmatched is the renamed `test_case_fails_by_o1` ->
+  `test_case_verified`, bitwise (same sha256); the iapws95 table test adds one solve. Certificates 177/180 identical;
+  the 3 others are the coolprop flash triple (`test_coverage_cases`, `test_coverage_ci`, the renamed test): FAILED ->
+  VERIFIED, only `stream_point.O1` fail -> pass, state and regularity identical.
+- No DECISION taken, no escalation. mypy on the two modules: the 9 errors present at the base, none in new lines.
