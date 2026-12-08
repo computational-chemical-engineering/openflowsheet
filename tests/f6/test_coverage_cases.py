@@ -55,7 +55,7 @@ def test_check_on_the_builtin_registry(tmp_path: Path, capsys: pytest.CaptureFix
     line = capsys.readouterr().out
     print(f"\n{line}")
     assert TABLE["table_format"] == "openflowsheet-coverage-matrix-v2"
-    assert len(ADMITTED) == 50
+    assert len(ADMITTED) == 55  # 50 + std.decanter's 5 (X08-WO2b)
     if MISSES:
         expected = f"; 1 problems: {len(MISSES)} admitted cases not VERIFIED: {', '.join(MISSES)}; "
         assert code == 1
