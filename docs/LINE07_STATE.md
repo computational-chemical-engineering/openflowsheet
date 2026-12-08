@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running (2026-12-08): X08-WO2c (opus-engineer, round 3 c1 RR fix, `.claude/worktrees/x08`, base f3de015f, brief `docs/briefs/LINE07-X08-WO2c.md`, battery `~/.cache/line07/x08-wo2c.log`). X08-WO2b PASS (f3de015f, matrix 26/55). Design round 3 adopted (LINE07-X08-R3-adopt). NEXT: judge WO2c; then X08-WO2d = round 3 §2 c2 (ruling lines 77-158), X08-WO3, X08-R11b (§3), X08 reviewer.
+- Running: nothing (2026-12-08, context reset). wp/X08 head 6b3683f9 (not pushed), battery green (4956 passed 10 xfailed 0 failed, matrix 26/55, slice 8/8). X08-WO2c judged STOP on c1-ii/c1-iv (LINE07-X08-WO2c-judged). **NEXT: launch together (2 agents): design round 4 (`architect`, brief `docs/briefs/LINE07-X08-design-round4.md`, output `docs/derivations/F6-X08-round4-rulings.md` on main) and X08-R11b (`sonnet-implementer`, brief `docs/briefs/LINE07-X08-R11b.md`, base 6b3683f9, battery `~/.cache/line07/x08-r11b.log`). Then: judge both; X08-WO2c2 per round 4; X08-WO2d (round 3 c2, lines 77-158 + round 4 changes); X08-WO3; X08 reviewer (round 3 OQ 1-3 + round 4 as attention items; WO2 DECISIONs X08-WO2-1..3, X08-WO2b-1).**
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
