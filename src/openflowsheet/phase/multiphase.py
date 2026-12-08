@@ -45,12 +45,18 @@ Hessian far from the solution) one substitution, which never raises G, is taken 
 (DECISION F5-W2a-2).
 **Removal and merging:** a slot whose amount falls below τ_β n is dropped and the set re-solved
 (τ_β = 1e-12); two slots of one model within τ_comp in composition (and, for FLUID, in ln v) are
-merged; both are recorded.
+merged; both are recorded. A witness whose slot, staged and solved at the point's (T, P), is
+dropped by τ_β while every other slot survives lies below τ_β: the attempt closes on the set
+without it, `stable` with reason `within_tau_beta` (`stability.within_tau_beta`), recorded
+`stable_within_tau_beta(<point>, <slot>: <trial>, tm* <tm>, <the removal's value>)` (LINE07-X08
+round 3, ruling 2).
 
 **Unrestricted TP** (`flash_tp`, Michelsen's stage-wise scheme, D1): start from the warm slots
 or from the candidate single phase (model and root) of least Gibbs energy at the feed; repeat
 { solve the set; test it (`stability.tangent_plane`); a witness adds a slot of its model seeded
-from W, with its root } until stable. The slot limit is C at TP and C + 1 otherwise: a witness
+from W, with its root } until stable (stable within τ_β included: the test returns the witness
+of the last staged slot again, same model and root and W within τ_comp, on the labels from which
+τ_β dropped that slot). The slot limit is C at TP and C + 1 otherwise: a witness
 at the limit replaces the slot whose removal gives the least G (DECISION F5-W2a-3). A slot
 whose held root is no longer its least-Gibbs root at closure is switched and recorded
 `root_switch(<point>, <slot>)` (Q4.R6, Q5.A10 (a)).
@@ -90,7 +96,13 @@ from openflowsheet.material.phase_id import PhaseId, PhaseSet
 from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, PhaseModelEvaluator
 from openflowsheet.phase.labels import FLUID_FAMILIES, adsorbed, chain_head, label, pure_solid
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
-from openflowsheet.phase.stability import ActivePhase, TangentPlaneReport, tangent_plane
+from openflowsheet.phase.stability import (
+    ActivePhase,
+    TangentPlaneReport,
+    Witness,
+    tangent_plane,
+    within_tau_beta,
+)
 from openflowsheet.phase.types import FlashError, FlashRefusedError
 from openflowsheet.registry.tokens import Coded
 
@@ -1007,6 +1019,47 @@ def tested(
     return active, models
 
 
+@dataclass(frozen=True, slots=True)
+class _Staged:
+    """The stage-wise loop's last staged witness: its slot's label, model, root, x_W = W/ΣW, the
+    labels before staging, and where the attempt's records stood then."""
+
+    label: PhaseId
+    model: str
+    root: int
+    x: Array
+    before: frozenset[PhaseId]
+    since: int
+
+
+def _dropped(staged: _Staged, records: Sequence[str]) -> str | None:
+    """The value (as recorded) of the τ_β removal of the staged slot since its staging, if any."""
+    head = f"removed {staged.label.render()}: "
+    for record in records[staged.since :]:
+        if record.startswith(head):
+            value = record.removeprefix(head)
+            if value.startswith("beta ") and value.endswith(" (SS)"):
+                return value.removeprefix("beta ").removesuffix(" (SS)")
+            return value.removeprefix("amount fraction ")
+    return None
+
+
+def _within_tau_beta(
+    staged: _Staged | None, slots: Sequence[Slot], witness: Witness, records: Sequence[str]
+) -> str | None:
+    """D1 (LINE07-X08 round 3, ruling 2): the removal's value when the test returns the staged
+    witness again (same model and root, W within τ_comp) on the labels from which τ_β dropped
+    its slot; `None` otherwise."""
+    if staged is None or {s.phase for s in slots} != staged.before:
+        return None
+    if witness.model != staged.model or witness.root != staged.root:
+        return None
+    w = np.asarray(witness.w, dtype=float)
+    if float(np.max(np.abs(w / w.sum() - staged.x))) > TAU_COMP:
+        return None
+    return _dropped(staged, records)
+
+
 def _tp(
     face: PhaseModelEvaluator,
     z: Array,
@@ -1032,6 +1085,7 @@ def _tp(
             added.add(slots[-1].phase)
     sorbed = any(adsorbed(s.model) is not None for s in slots)
     iterations = 0
+    staged: _Staged | None = None
     for _ in range(4 * limit + 8):
         steps = SS_STEPS if len(slots) > 1 and not sorbed else 0
         slots, _, residual, count, removed = solve_set(face, slots, z, p, t, "TP", successive=steps)
@@ -1051,9 +1105,21 @@ def _tp(
         witness = report.witness
         if witness is None:
             return slots, residual, iterations, report, records, added
+        value = _within_tau_beta(staged, slots, witness, records)
+        if value is not None:
+            assert staged is not None
+            records.append(
+                f"stable_within_tau_beta({point}, {staged.label.render()}: {witness.trial}, "
+                f"tm* {witness.tm!r}, {value})"
+            )
+            return slots, residual, iterations, within_tau_beta(report), records, added
         label = _next(slots, witness.model)
         added.add(label)
         w = np.asarray(witness.w, dtype=float)
+        staged = _Staged(
+            label, witness.model, witness.root, w / w.sum(), frozenset(s.phase for s in slots),
+            len(records),
+        )  # fmt: skip
         slots.append(Slot(label, witness.model, witness.root, tuple(float(x) for x in w)))
         records.append(f"stage: {label.render()} from {witness.trial} (tm* {witness.tm!r})")
         if len(slots) > limit:

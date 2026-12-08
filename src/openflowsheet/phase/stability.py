@@ -19,13 +19,16 @@ own chemical potential on its least-Gibbs root, for each one-component confined 
 Michelsen's stability matrix is below τ_spin; `pass` otherwise, claim `exact` when every tested
 model is exhaustive by construction (a pure solid, a method declaring composition-free K, or
 one component, whose roots the face enumerates; a one-component confined fluid), else `local`
-with `LOCAL_LIMITATION`.
+with `LOCAL_LIMITATION`. A `fail` whose witness's slot, staged and solved at (T, P), is dropped by
+τ_β while every other slot survives lies below D1's amount resolution: the flash converts it with
+`within_tau_beta` to a `pass` with reason `within_tau_beta`, claim `local`, no witness and the
+witness's tm* kept in `tm_min` (LINE07-X08 round 3, ruling 2).
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
 import numpy as np
@@ -65,6 +68,7 @@ __all__ = [
     "stability",
     "stability_matrix",
     "tangent_plane",
+    "within_tau_beta",
 ]
 
 #: τ_tm (E-F5-3): |tm*| at or below it flags `near_threshold`.
@@ -394,4 +398,18 @@ def tangent_plane(
         lambda_min=lam,
         c3=cubic,
         records=tuple(records),
+    )
+
+
+def within_tau_beta(report: TangentPlaneReport) -> TangentPlaneReport:
+    """A `fail` whose witness lies below τ_β (D1; LINE07-X08 round 3, ruling 2) as the `pass` it
+    closes on: reason `within_tau_beta`, claim `local`, no witness; every other field as tested,
+    `tm_min` (the witness's tm*) included."""
+    return replace(
+        report,
+        result="pass",
+        reason="within_tau_beta",
+        witness=None,
+        claim_level=CLAIM_LOCAL,
+        limitation=LOCAL_LIMITATION,
     )

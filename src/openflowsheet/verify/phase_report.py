@@ -13,7 +13,9 @@ entry per state point whose phase set the method discovers, in the order the run
   `result` is `stable`, `witness` or `unsupported` (D7's unsupported reasons), and `witness`, when
   there is one, is `{W, tm, trial}`: the trial composition, its tm* and the trial phase. `reason`
   is a word of a closed vocabulary per result (`REASONS`), so the R0 projection, which carries it,
-  never carries a number (F5 slice review F-5).
+  never carries a number (F5 slice review F-5). `stable` with reason `within_tau_beta` is a
+  `local` pass on a set whose witness's slot was dropped by τ_β (ADR 0064 D1): `witness` is absent
+  and `tm_min` keeps the witness's tm* (LINE07-X08 round 3, ruling 2).
 
 This module is the type only, with its document and back; the independent check that re-judges a
 report against a fresh composition is `verify/phase_check.py`. Floats are written as they are
@@ -50,7 +52,7 @@ UNSUPPORTED_REASONS: Final = (
 )
 #: `phase_stability.reason`'s words, per result: a closed vocabulary, no free text (F-5).
 REASONS: Final[Mapping[str, tuple[str, ...]]] = {
-    "stable": ("stable", "no_inactive_candidate_answered"),
+    "stable": ("stable", "no_inactive_candidate_answered", "within_tau_beta"),
     "witness": ("witness",),
     "unsupported": UNSUPPORTED_REASONS,
 }
