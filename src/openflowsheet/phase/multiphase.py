@@ -65,7 +65,11 @@ whose held root is no longer its least-Gibbs root at closure is switched and rec
 ends hold one set, the fixed-set solve with T free finishes from the end nearer the root; when
 the bracket collapses (|ΔT| ≤ 1e-12 T) onto a set change across which the spec row changes sign,
 the set is the union of both sides (π = C + 1 at a three-phase line), started from the lever
-rule Σ_p n_p x_p = z, Σ_p n_p h_p = H.
+rule Σ_p n_p x_p = z, Σ_p n_p h_p = H. A closure (the one-set solve or the union) whose test
+returns a witness stages that witness's slot once and solves at the point's (T, P): if τ_β drops
+it and the closure's labels return, the closure is stable `within_tau_beta` (LINE07-X08 round 3,
+ruling 2). The box ends' TP flashes prove the root inside the box; a failure there refuses the
+point.
 **TV, PBETA, TBETA** (D1; F5-W2b). The free variable is T for PBETA and P for TV and TBETA
 (the fixed-set Newton's last unknown, its rows' d_t or d_p); the spec row is (Σ_p n_p v_p − V)/V
 or (Σ_{p of the phase's model} n_p − β n)/n. The bracket on the free variable runs over the TP
@@ -1032,10 +1036,10 @@ class _Staged:
     since: int
 
 
-def _dropped(staged: _Staged, records: Sequence[str]) -> str | None:
-    """The value (as recorded) of the τ_β removal of the staged slot since its staging, if any."""
-    head = f"removed {staged.label.render()}: "
-    for record in records[staged.since :]:
+def _dropped(label: PhaseId, records: Sequence[str]) -> str | None:
+    """The value (as recorded) of the τ_β removal of slot `label` in `records`, if any."""
+    head = f"removed {label.render()}: "
+    for record in records:
         if record.startswith(head):
             value = record.removeprefix(head)
             if value.startswith("beta ") and value.endswith(" (SS)"):
@@ -1057,7 +1061,41 @@ def _within_tau_beta(
     w = np.asarray(witness.w, dtype=float)
     if float(np.max(np.abs(w / w.sum() - staged.x))) > TAU_COMP:
         return None
-    return _dropped(staged, records)
+    return _dropped(staged.label, records[staged.since :])
+
+
+def _closure_within_tau_beta(
+    face: PhaseModelEvaluator,
+    slots: Sequence[Slot],
+    z: Array,
+    t: float,
+    p: float,
+    report: TangentPlaneReport,
+    point: str,
+) -> tuple[TangentPlaneReport, str] | None:
+    """A bracket closure's witness below τ_β (D1; LINE07-X08 round 3, ruling 2): its slot staged
+    once (n = W, its root) and solved at (T, P) is dropped by τ_β while `slots`' labels return.
+    The converted report and its record; `None` (today's path) otherwise, a failed solve
+    included."""
+    witness = report.witness
+    if witness is None:
+        return None
+    label = _next(slots, witness.model)
+    staged = Slot(label, witness.model, witness.root, tuple(float(x) for x in witness.w))
+    try:
+        solved, *_, removed = solve_set(face, [*slots, staged], z, p, t, "TP", successive=SS_STEPS)
+    except FlashError:
+        return None
+    if {s.phase for s in solved} != {s.phase for s in slots}:
+        return None
+    value = _dropped(label, removed)
+    if value is None:
+        return None
+    record = (
+        f"stable_within_tau_beta({point}, {label.render()}: {witness.trial}, "
+        f"tm* {witness.tm!r}, {value})"
+    )
+    return within_tau_beta(report), record
 
 
 def _tp(
@@ -1312,12 +1350,12 @@ def _spec_bracket(
 ]:  # fmt: skip
     """D1's bracket on the free variable (T for PBETA, P for TV, TBETA) over the TP flash, on
     the spec residual V − V* or β − β* oriented to rise across the box. Inside a set: the
-    fixed-set solve as `_bracketed`. At β* = 0 or 1 a whole interval meets the spec (the phase
-    absent, or alone), which counts as below or above; the bracket collapses onto the boundary
-    and the incipient phase (the other side's extra slot) is solved in D1's ln W form with the
-    bulk (the side where the phase is absent for β* = 0, alone for β* = 1). A collapse onto a
-    set change at an interior spec (π = C + 1 for TV, PBETA, TBETA) is not built (design lane,
-    F5-W2c2-3)."""
+    fixed-set solve as `_bracketed`, its witness below τ_β included. At β* = 0 or 1 a whole
+    interval meets the spec (the phase absent, or alone), which counts as below or above; the
+    bracket collapses onto the boundary and the incipient phase (the other side's extra slot) is
+    solved in D1's ln W form with the bulk (the side where the phase is absent for β* = 0, alone
+    for β* = 1). A collapse onto a set change at an interior spec (π = C + 1 for TV, PBETA,
+    TBETA) is not built (design lane, F5-W2c2-3)."""
     free_p = form in _FREE_P
     n_total = float(z.sum())
 
@@ -1358,8 +1396,15 @@ def _spec_bracket(
             else:
                 t, p = tp(x)
                 report = _test(face, slots, t, p, reverse)
+                closed = None
+                if report.witness is not None and len(slots) == len(start):
+                    closed = _closure_within_tau_beta(face, slots, z, t, p, report, point)
+                    if closed is not None:
+                        report = closed[0]
                 if report.witness is None and len(slots) == len(start):
                     records.extend(removed)
+                    if closed is not None:
+                        records.append(closed[1])
                     records.append(f"bracket [{lo!r}, {hi!r}], one set")
                     return slots, t, p, residual, count, report, {s.phase for s in slots}, None
                 records.append(f"fixed-set solve on [{lo!r}, {hi!r}] not stable")
@@ -1413,7 +1458,9 @@ def _bracketed(
     reverse: bool,
     records: list[str],
 ) -> tuple[list[Slot], float, float, int, TangentPlaneReport, set[PhaseId]]:
-    """D1's bisection on T over the TP flash (module docstring)."""
+    """D1's bisection on T over the TP flash (module docstring). A closure (the in-set solve or
+    the union) whose test returns a witness stages its slot once and solves at TP: dropped by
+    τ_β with the closure's labels returned, the closure is stable `within_tau_beta`."""
     name = "h" if form == "PH" else "s"
 
     def at(t: float) -> tuple[list[Slot], float]:
@@ -1437,8 +1484,15 @@ def _bracketed(
                 records.append(f"fixed-set solve on [{lo!r}, {hi!r}] K failed: {error}")
             else:
                 report = _test(face, slots, t, p, reverse)
+                closed = None
+                if report.witness is not None and len(slots) == len(start):
+                    closed = _closure_within_tau_beta(face, slots, z, t, p, report, point)
+                    if closed is not None:
+                        report = closed[0]
                 if report.witness is None and len(slots) == len(start):
                     records.extend(removed)
+                    if closed is not None:
+                        records.append(closed[1])
                     records.append(f"bracket [{lo!r}, {hi!r}] K, one set")
                     return slots, t, residual, count, report, {s.phase for s in slots}
                 records.append(f"fixed-set solve on [{lo!r}, {hi!r}] K not stable")
@@ -1468,6 +1522,10 @@ def _bracketed(
     slots, t, residual, count, removed = solve_set(face, union, z, p, t0, form, target)
     records.extend(removed)
     report = _test(face, slots, t, p, reverse)
+    closed = _closure_within_tau_beta(face, slots, z, t, p, report, point)
+    if closed is not None:
+        report = closed[0]
+        records.append(closed[1])
     return slots, t, residual, count, report, {s.phase for s in slots}
 
 
