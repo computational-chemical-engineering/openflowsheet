@@ -2986,3 +2986,57 @@ plugins; `table.py`, the X08-R7 table; plugin `x08r12_lever` and `leveranalyze.p
   50/50 ... M9 42/42); src diff vs 5ef1fc19 outside `std/decanter.py`, `application/v2_compiled_run.py`,
   `registry/builtin`: 0 lines; compiler_sha256 8324c336...; MSG check PASS.
 - **Open.** X08-WO2-F2 (F5's stability layer) holds X08.A22's VERIFIED and the `vapor`-dormant pattern's certificate.
+
+## X08-WO2c (design round 3, item 1, part c1: the Rachford-Rice repair), 2026-12-08 (base f3de015f)
+
+Brief `docs/briefs/LINE07-X08-WO2c.md`; ruling `docs/derivations/F6-X08-round3-rulings.md` item 1. Build lane, one
+engineer. Commits 1b0cfb6f (step 1: Jacobi scaling D_pp = h_pp^-1/2, 1 where h_pp <= 0; per-slot stop
+|Δβ_p| <= 4ε max(β_p, β'_p); F-R3-1 docstring), dbf867bb (step 2: `tests/f5/test_rachford_rice.py`), c6a68c1a (step 5:
+`compiler_sha256` 8324c336 -> f524b8a7 registered; `registry_sha256` 3f45f2db unmoved), this entry. Scratch
+`~/.cache/line07/x08-wo2c-scratch/` (`logs.sh`; plugins `x08r4_solvelog`, `x08r10_certdump` (copies), `x08c_phaselog`
+(every `flash_face`/`solve_set` result; with `X08C_RRSHADOW` every RR call re-run by a verbatim f3de015f copy);
+`shadow.py`, `phasediff.py`, `trace.py`, `worst.py`; logs `before.*`, `after.*`, `baseshadow.*`).
+
+- **c1-i MET.** On the ruling's operands β = (1.0018912383624956e-06, 36.053215829920645) against a 50-digit two-slot
+  RR computed in the test (mpmath bisection between the poles): relative error 2.6e-16 and 2.7e-17 (bound 1e-12);
+  β_0 > 1e-7 (old 4.08e-17). At f3de015f the new file fails 13 of its 16 tests (the three 360 K points pass there too).
+- **c1-iii MET.** TP 335.1677757530086 K, n_H 1e-8: FLUID + FLUID.2; aqueous n_H 8.124624488314226e-17 (rel 5.7e-13
+  of 8.124624488318845e-17). TP at 200/300/335/360 K x n_H 1e-10/1e-8/1e-6: 12/12 two phases (base: 3/12, only
+  360 K). Repro PH at n_H 1e-10 SETTLED (T 335.16777574547007); at 8.12e-17 REFUSED (strict xfail, until c2).
+- **c1-ii: STOP.** Harness check: the base copy run in the base tree is bitwise on 62511/62511 calls. In the after
+  tree (tests/f5, f6, test_t03_phase*; 746 passed, 10 xfailed, 0 failed): 62538 calls, 19707 bitwise, π > S: **0**
+  (open question 5: none seen). Old meets KKT to 1e-12 on 60895; over those max |Δβ_p|/β_p (β_p > τ_β Σz) =
+  **2.77e-4** (bound 1e-12). KKT cross-table: both 60453, old only 442, new only 793, neither 850. Listed 6140 calls,
+  5949 with min z_i/Σz > 1e-6, i.e. outside trace-component points. Worst: `test_spec_rows_against_central_
+  differences[MG-TBETA]` call 43807, z (0.1, 0.8999982), ln φ [[0, 0], [2.78567482092393, -0.09917286482936576]]:
+  old β (0.9999980947437356, 1.0525626448459932e-07), |g| 1.1e-16; new (0.999998094711592, 1.0528537314172826e-07),
+  |g| 3.0e-12. Mechanism (`trace.py`): after pass 4 the Newton step's decrease (~1e-22) is below F's round-off
+  (~2e-16); F(trial) > F by an ulp, so the line search halves to λ ~ 1e-6 ... 5e-13 where F ties, the moves fall
+  under 4 ulp and the new stop fires. Scaling alone changes the trajectory (unscaled + either stop: |g| 1e-16 here);
+  the old RR has the same limitation on other calls (the 793 "new only").
+- **Open question 7: FINDING.** Max passes 500 (the cap) on 52 calls; 82 calls >= 100 (`test_check_on_the_builtin_
+  registry` and its CI twin, z ~ (8.9e-4, 5.9e-2, 2.9e-5), 2 slots x 3 components; A21's decanter). There the
+  tie-accepted micro-moves of a β ~ 1.09e-7 slot are 16 ulp each, so the 4-ulp stop never fires; |g| stays 1.8e-10.
+  Old: 14 passes, β_0 differs by 9.3e-13 relative. The base max is 48.
+- **c1-iv: STOP (two kinds), no verdict moved.** Phase log (`phasediff.py`): 24220 calls identical, 7966 moved within
+  bounds, worst |ΔT|/T 1.77e-15, 0 now-refused, 0 now-settling; **220 beyond |Δ ln n| 1e-8** (13 `flash_face`, 207
+  `solve_set`; worst 5.44e-6, `test_q4_a10_boundary` call 57), all on near-vanishing slots where Newton's own
+  stop amplifies (γ) by ~Σz/β: e.g. `test_q4_a10_boundary` FLUID(water) 6.440222567046303e-12 ->
+  6.440214349895971e-12 (Δ ln n 1.28e-6), MG-PBETA VAPOR n_0 6.917759825529748e-09 -> 6.917760529879792e-09
+  (1.0e-7); **60 `solve_set` set changes** (15 each in the X08 case's two tests
+  and A21's two), all at the trace-H points (n_H 8.1e-17, 1.4e-20): two identical slots (18.0266 each) -> one.
+  Sequence changes (more or fewer calls, all ok) in 9 tests. Route solves: 272 bitwise, 24 moved, 0 outcome/attempt
+  changes. Certificates: 175/194 identical; 19 changed, 12 VERIFIED -> VERIFIED, 7 FAILED -> FAILED.
+- **Stopped on (design lane).** (1) c1-ii's 1e-12 agreement cannot hold while the line search compares F values
+  whose difference is below F's round-off: RR's answer is defined only to that round-off, ~|g| 1e-12..1e-10 on a
+  1e-7 slot. Default I would propose: accept a trial when its predicted decrease |g·step| is below ~ε|F| and |g|
+  falls, or stop on the Newton decrement; that is new numerics, not taken. (2) c1-iv's 1e-8 ln-n bound is exceeded
+  by (γ) on slots of β 1e-12..1e-8; it is the bound or a seed-independent Newton stop that has to give. (3) The 60
+  trace-point set changes look like the intended (α) effect (two identical slots were a degenerate split), but the
+  ruling calls a set change at a settled solve a STOP. Not done: no reversion of 1b0cfb6f; the battery (below).
+- **Battery** at c6a68c1a (`~/.cache/line07/x08-wo2c.sh`, log `~/.cache/line07/x08-wo2c.log`): `GATE x08-wo2c
+  registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0` (matrix=1 E-F6-4's
+  standing miss); pytest 4956 passed, 28 skipped, 1 deselected, 10 xfailed (the new c2 xfail), 0 failed (1:15:57);
+  matrix 26/55 VERIFIED (unchanged); slice_e2e PASS 8/8; F0 PASS (M1 50/50 ... M9 42/42); src diff vs f3de015f outside
+  `phase/multiphase.py` 0 lines; MSG check PASS. The surface suites are in the battery and pass (no served digest moved).
+  The battery is green; the order's STOPs are c1-ii and c1-iv above, which the battery does not judge.
