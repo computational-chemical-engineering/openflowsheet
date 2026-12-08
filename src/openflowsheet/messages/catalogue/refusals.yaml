@@ -952,6 +952,12 @@ entries:
     complete: false
     title: Not converged
     summary: 'Refused: not converged.'
+  - code: not_v2_compiled
+    family: refusal
+    kind: not_supported
+    complete: false
+    title: Not v2 compiled
+    summary: 'Refused: not v2 compiled.'
   - code: opening_not_settled
     family: refusal
     kind: input

@@ -2408,6 +2408,16 @@ Directory 'plant' is not a project: it holds no project database.
 
 - **Summary:** Refused: not converged.
 
+<a id="not_v2_compiled"></a>
+
+## `not_v2_compiled`: Not v2 compiled
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: not v2 compiled.
+
 <a id="opening_not_settled"></a>
 
 ## `opening_not_settled`: Opening not settled
