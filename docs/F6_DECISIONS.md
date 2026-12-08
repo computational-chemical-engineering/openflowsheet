@@ -2947,3 +2947,42 @@ plugins; `table.py`, the X08-R7 table; plugin `x08r12_lever` and `leveranalyze.p
   triples, 55 admitted, 23 VERIFIED, 32 not VERIFIED = the 27 named misses + the 5 decanter triples); A21's PR
   patterns; the battery. Both
   wait on F1's ruling: regenerating now would register 5 `initializer:cycle` misses to be redone.
+
+## X08-WO2b (X08-WO2 step 6; the drum start; X08.A21's PR patterns), 2026-12-08 (base 876a0877)
+
+- **Commits.** b440b0f7 the dispatch (DECISION LINE07-X08-WO2-F1, the orchestrator's): `_start` sends any unit with a
+  `phase_routing` entry (`terms.instance in compiled.routed`) to `_flash_start`, in `std.flash`'s place and order;
+  docstring "A routed drum's start". 221def58 §4's case split. c61734d0 X08.A21's three PR patterns. eb9983e9 matrix.
+- **C1 (dispatch inert for std.flash).** `coverage_matrix --write` before (876a0877) and after (b440b0f7): 132 rows,
+  129 byte-equal, the 3 changed all `std.decanter` (coolprop-heos, iapws95, cubic.pr: `initializer:cycle` ->
+  VERIFIED). Committed JSON diff vs 876a0877: 196 insertions, 0 deletions, no `std.flash` line. `tests/f6`
+  test_std_flash, test_route_start, test_reactivation_flash and the E-F6-10 files (test_v2_certificate_routing,
+  test_phase_enthalpies, test_routing_probes, test_routing): 92 passed before and after.
+- **C2 (§4's case).** `test_x08_case_converges_with_the_registered_routing` passes: CONVERGED, signature {FLUID,
+  FLUID.2, FLUID.3}, vapor = FLUID.2, light = FLUID, heavy = FLUID.3, T_drum 335.1677757530086 K (rel 9.03e-17), worst
+  relative amount error 1.38e-15 (vapor n_W), heavy's trace n_H 8.1246e-17 (ln error within 1e-8), τ_E 0.03513 W.
+  Certificate FAILED by `stream_point.H` alone (plus `phase_admissibility.feed#feed.spec` not_applicable):
+  `test_x08_case_through_the_route` strict xfail (raises AssertionError), reason X08-WO2-F2 only. Two latent errors in
+  WO2's test, hidden behind F1, fixed: `CheckResult.id` (not `check_id`); the energy check id `energy_balance.decanter`.
+- **C3 (X08.A21, cubic.pr-v1 W/H, 300 K, 101 325 Pa, Q_spec 0; `LABEL_INPUTS` reset per run).** Inlet dormant: all four
+  forms present, label rows in place of `dec_energy`, `dec_h_<port>`; Q, ĥ_D bitwise (+0.0, ĥ_1 +0.0); ports +0.0 at
+  the label; drum evaluations 0; counter 0; VERIFIED. `vapor` dormant at the feed's LL state: `flash_outlet_vapor`
+  alone; ĥ_V bitwise ĥ_1 -625240.6438647727; T_drum 300.00000000000006 K; light (0.02358071490265858,
+  59.999999999999986), heavy (39.97641928509734, 1.3995760234196083e-20) against §4's feed split (β_L2, x_W(L1),
+  x_H(L2)) within 1e-8 relative (heavy n_H in ln); counter 0; certificate FAILED on `stream_point.H` alone (the
+  saturated aqueous outlet, x_H 3.5e-22): X08-WO2-F2, a strict xfail `test_x08_a21_vapor_dormant_certifies`; the
+  zero-flow test passes. `heavy` dormant at one liquid: water alone (40, 0) (DECISION X08-WO2b-1); the lone aqueous
+  liquid leaves by `light` with (40.0, 0.0) exactly (Q4.R13, finding F4); vapor and heavy at the label; counter 0;
+  VERIFIED. `zero_flow_coverage --check` exit 0 (judged 68, infeasible 0, failed 0; registration rows 1 of 1).
+- **DECISION X08-WO2b-1.** A21's one-liquid state is water alone (n_H = 0), F4's lone aqueous liquid. Alternative: a
+  hexane-rich single liquid (x_W < 3.93e-4). Reversible by: `ONE_LIQUID` in `tests/f6/test_std_decanter.py`.
+- **C4 (matrix).** 132 triples, 55 admitted, 26 VERIFIED (26/55); 29 misses = the 27 named + std.decanter on
+  composed.pr-c1-v1 (`bases entry lacks state liquid`, F6-W5b6a-F2) and composed.wilson-ig-v2 (`flash:multicomponent`,
+  F5-WO2), the same as std.flash's on those methods: no new finding. E-F6-4's two mutation controls still fail the
+  check (tests pass). `test_check_on_the_builtin_registry`'s admitted count 50 -> 55.
+- **C5 (battery, `~/.cache/line07/x08-wo2b.sh` at eb9983e9).** `GATE x08-wo2b registry=0 records=0 matrix=1 zeroflow=0
+  ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0` (matrix=1 is E-F6-4's standing miss, its CI test a strict xfail);
+  pytest 4940 passed, 28 skipped, 1 deselected, 9 xfailed, 0 failed (1:14:22); slice_e2e SUMMARY PASS 8/8; F0 PASS (M1
+  50/50 ... M9 42/42); src diff vs 5ef1fc19 outside `std/decanter.py`, `application/v2_compiled_run.py`,
+  `registry/builtin`: 0 lines; compiler_sha256 8324c336...; MSG check PASS.
+- **Open.** X08-WO2-F2 (F5's stability layer) holds X08.A22's VERIFIED and the `vapor`-dormant pattern's certificate.
