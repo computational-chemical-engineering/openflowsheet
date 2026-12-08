@@ -472,7 +472,11 @@ def _parameter_sets(unit: Any, state: Mapping[str, Any]) -> list[tuple[str, dict
     value (DECISION F6-W5b6c-3), whether or not `coverage` names one of them (a choice parameter's
     string, LINE07-X08 ruling 6)."""
     given = {
-        k: q if isinstance(q, str) else q["value"]
+        k: q
+        if isinstance(q, str)
+        else q["value"] * float(state["P"])  # r x P_feed (X08-R11b)
+        if "of" in q
+        else q["value"]
         for k, q in unit.payload["coverage"]["parameters"].items()
     }
     names = {p["name"]: p for p in unit.payload.get("parameters") or ()}

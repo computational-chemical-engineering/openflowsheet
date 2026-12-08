@@ -79,8 +79,8 @@ def _bits(value: float) -> bytes:
 
 def _turbine_by_hand() -> dict[str, Any]:
     """FB-04's revision at the bases entry's `vapour` state of `composed.iapws95-v1` (450 K,
-    1e5 Pa, 1 mol/s of its water) into the turbine at `std.turbine`'s `coverage` (5e4 Pa,
-    η = 0.85)."""
+    1e5 Pa, 1 mol/s of its water) into the turbine at `std.turbine`'s `coverage` (0.5 x 1e5 = 5e4
+    Pa, η = 0.85)."""
     document = json.loads((ROOT / "benchmarks/f5/fb04/revision.json").read_text("utf-8"))
     feed, turbine, _ = document["instances"]
     feed["parameters"]["t_spec"]["value"] = 450.0
@@ -104,7 +104,7 @@ def test_one_case_by_hand_is_the_generators() -> None:
         "phase_set": None,
     }
     assert unit.payload["coverage"]["parameters"] == {
-        "p_spec": {"value": 50000.0, "unit": "Pa"},
+        "p_spec": {"value": 0.5, "unit": "1", "of": "feed.P"},  # r x P_feed (X08-R11b)
         "eta": {"value": 0.85, "unit": "1"},
     }
     hand = run_v2_compiled(_turbine_by_hand(), stack(), F6_COMPILED_V1)
