@@ -17,6 +17,8 @@ The C = 1 discovery rule moved it 055500e9 -> 71b3a308 -> 8324c336 (X08-R12: `ph
 then `phase/flash.py`, both in `COMPILER_MODULES`); `registry_sha256` 22dd895d unmoved.
 The Rachford-Rice repair moved it 8324c336 -> f524b8a7 (X08-WO2c: `phase/multiphase.py`, in
 `COMPILER_MODULES`); `registry_sha256` 3f45f2db unmoved.
+The Rachford-Rice termination moved it f524b8a7 -> 8a4deda5 (X08-WO2c2: `phase/multiphase.py`);
+`registry_sha256` 04e2648c unmoved.
 """
 
 from __future__ import annotations
