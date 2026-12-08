@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running (2026-12-08): X08-WO2b (opus-engineer, `.claude/worktrees/x08`, base 876a0877, brief `docs/briefs/LINE07-X08-WO2b.md`, battery `~/.cache/line07/x08-wo2b.log`) and design round 3 (architect, brief `docs/briefs/LINE07-X08-design-round3.md`, output `docs/derivations/F6-X08-round3-rulings.md` on main: X08-WO2-F2 defects 1, 2 (diagnosis `docs/design/X08-WO2-F2-diagnosis.md`) + X08-R11-Q1). X08-WO2 judged (LINE07-X08-WO2-judged); X08-WO2-D judged. NEXT after both: judge WO2b; build round 3's WOs (F2 fix with reviewer) before X08-WO3.
+- Running (2026-12-08): X08-WO2b (opus-engineer, `.claude/worktrees/x08`, base 876a0877, brief `docs/briefs/LINE07-X08-WO2b.md`, battery `~/.cache/line07/x08-wo2b.log`). Design round 3 done (22f47e03, adopted LINE07-X08-R3-adopt). NEXT: judge WO2b; then X08-WO2c = round 3 §1 c1 (ruling lines 15-75), X08-WO2d = §2 c2 (lines 77-158), X08-WO3, X08-R11b (§3), reviewer.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
