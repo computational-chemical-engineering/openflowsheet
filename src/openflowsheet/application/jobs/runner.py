@@ -653,7 +653,12 @@ class _Body:
                 return resolved
             document, surrogates, policy = resolved.document, resolved.surrogates, resolved.policy
             self.at("bind")
-            bound = bind_route(resolved.route.solve_path, document, surrogates=surrogates)
+            bound = bind_route(
+                resolved.route.solve_path,
+                document,
+                surrogates=surrogates,
+                records=self.context.record_stack(),
+            )
             if not isinstance(bound, Route):
                 return _failed(
                     _error(

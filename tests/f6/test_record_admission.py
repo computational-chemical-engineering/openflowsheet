@@ -33,11 +33,12 @@ import pytest
 from t07_corpus import CORPUS
 from test_std_decanter import decanter_revision
 
+from openflowsheet.application.binding_common import Unbound
 from openflowsheet.application.job_requests import JobRequest, SolveBody
 from openflowsheet.application.jobs.runner import record_stack
 from openflowsheet.application.local import LocalApplication
 from openflowsheet.application.operations import dispatch
-from openflowsheet.application.revision_run import Route, select_solve_route
+from openflowsheet.application.revision_run import Route, bind_route, select_solve_route
 from openflowsheet.application.validation import V2_COMPILED_MESSAGE, v2_admission, validate
 from openflowsheet.models.revision_flowsheet import legacy_providers
 from openflowsheet.registry.tokens import Coded
@@ -106,6 +107,16 @@ def test_t1_with_the_stack_ready_on_the_compiled_route(app: LocalApplication) ->
     route = select_solve_route(document, records=app._core.records)
     assert isinstance(route, Route)
     assert route.solve_path == "v2_compiled"
+
+
+def test_t1_the_jobs_rebind_carries_the_stack(app: LocalApplication) -> None:
+    document = case_revision()
+    bound = bind_route("v2_compiled", document, records=app._core.records)
+    assert isinstance(bound, Route)
+    assert bound.solve_path == "v2_compiled"
+    unbound = bind_route("v2_compiled", document)
+    assert isinstance(unbound, Unbound)
+    assert (unbound.kind, unbound.detail) == ("unsupported", "not_v2_compiled")
 
 
 @pytest.mark.parametrize("sha", ["0" * 64, X08["pr_kij"]], ids=["absent", "parameter_set"])

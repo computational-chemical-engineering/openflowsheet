@@ -30,6 +30,7 @@ from openflowsheet.application.revision_run import (
 from openflowsheet.numerics.solve_record import SolvePolicy
 from openflowsheet.orchestrator.policies import DEFAULT_POLICY_ID, SolvePath
 from openflowsheet.orchestrator.warm_start import WarmStartCandidate
+from openflowsheet.records.stack import StoreStack
 from openflowsheet.verify.verdict import CheckPolicy
 
 __all__ = ["REVISION_ROUTES", "ApplicationRevisionRoutes"]
@@ -47,8 +48,9 @@ class ApplicationRevisionRoutes:
         document: Mapping[str, Any],
         *,
         surrogates: SurrogateResolver | None = None,
+        records: StoreStack | None = None,
     ) -> Route | Unbound:
-        return bind_route(solve_path, document, surrogates=surrogates)
+        return bind_route(solve_path, document, surrogates=surrogates, records=records)
 
     def select(
         self, document: Mapping[str, Any], *, surrogates: SurrogateResolver | None = None

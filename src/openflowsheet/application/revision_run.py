@@ -293,6 +293,7 @@ def bind_route(
     document: Mapping[str, Any],
     *,
     surrogates: SurrogateResolver | None = None,
+    records: StoreStack | None = None,
 ) -> Route | Unbound:
     """The named route's binder only (R2.5: a rerun follows the recorded route and never
     re-routes). On `legacy_eo` the route's reason is the revision binder's refusal, as
@@ -301,10 +302,11 @@ def bind_route(
     bound as its lowering (ADR 0062 D12). On `v2_compiled` the route is the parsed revision while
     the compiler still admits it (outcome `compiled`), else `unsupported(not_v2_compiled)`
     (DECISION F8-SL18b-7's word); it is judged before the lowering, which refuses such a
-    document.
+    document. `records` is the project's record stack, which the compiler's admission reads on
+    `v2_compiled` (design round 5 ruling 1).
     """
     if solve_path == "v2_compiled":
-        compiled = _compiled(document)
+        compiled = _compiled(document, records)
         if compiled is None:
             return Unbound("unsupported", "not_v2_compiled")
         return Route("v2_compiled", compiled)
