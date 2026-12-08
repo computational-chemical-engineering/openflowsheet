@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running: X08-WO2 (opus-engineer, launched 2026-12-08, brief `docs/briefs/LINE07-X08-WO2.md`, base 5ef1fc19; battery log `~/.cache/line07/x08-wo2.log` when it runs). Earlier: nothing after X08-R11a. wp/X08 head 5ef1fc19, not pushed. Earlier: wp/X08 head c1127618 (X08-R10 PASS 674961b9, matrix 21/50; X08-R13 committed by the orchestrator). Card `ofs-line07-prc1-liquid` at hub (keys A = option 1 default, B, C); hub rings on sign-off. slice_e2e /tmp cleanup on main c7c26a42 (wp/X08 gets it at merge; remove `/tmp/slice-e2e-*` after each X08 battery).
+- Running (2026-12-08): X08-WO2b (opus-engineer, `.claude/worktrees/x08`, base 876a0877, brief `docs/briefs/LINE07-X08-WO2b.md`, battery `~/.cache/line07/x08-wo2b.log`) and X08-WO2-D (opus-engineer, diagnosis of X08-WO2-F2 in detached `~/.cache/line07/x08-wo2-f2/tree`, note `~/.cache/line07/x08-wo2-f2/diagnosis.md`; commit the note to wp/X08 `docs/F5_DECISIONS.md` or main when judged). X08-WO2 judged (LINE07-X08-WO2-judged): A20 met, C2 STOP F1 (decided LINE07-X08-WO2-F1) + F2.
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
