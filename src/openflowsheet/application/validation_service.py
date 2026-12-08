@@ -97,13 +97,17 @@ class ValidationService:
             )
         if task != "optimization":
             return validation.validate(
-                revision.as_document(), task, surrogates=self._core.surrogates()
+                revision.as_document(),
+                task,
+                surrogates=self._core.surrogates(),
+                records=self._core.records,
             )
         return validation.validate(
             revision.as_document(),
             task,
             surrogates=self._core.surrogates(),
             optimization=optimization,
+            records=self._core.records,
             solver_probe=lambda: availability,
         )
 
@@ -161,6 +165,7 @@ class ValidationService:
             limits=caller.limits,
             active_jobs=active,
             surrogates=self._core.surrogates(),
+            records=self._core.records,
             warm_source_found=source is not None,
             project_policies=self._policies.project_policies(operation, body.policy_id),
         )
@@ -242,7 +247,9 @@ class ValidationService:
         self._core.authorize(operation)
         self._revisions.check_view(operation, pointer, depth, cursor, limit)
         revision = self._revisions.revision(revision_id, operation)
-        document = route_structure(revision.as_document(), surrogates=self._core.surrogates())
+        document = route_structure(
+            revision.as_document(), surrogates=self._core.surrogates(), records=self._core.records
+        )
         return self._revisions.project(
             operation,
             document,

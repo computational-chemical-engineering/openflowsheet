@@ -426,7 +426,10 @@ class RevisionService:
         return _Prepared(
             revision=revision,
             report=validation.validate(
-                revision.as_document(), change.task, surrogates=self._core.surrogates()
+                revision.as_document(),
+                change.task,
+                surrogates=self._core.surrogates(),
+                records=self._core.records,
             ),
             diff=semantic_diff(expected, document),
             replacements=reports,
