@@ -545,12 +545,20 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
     X08 design round 5 ruling 1, R-1084, narrowing F2 decision WO6b-4). The basis comes first: a
     revision whose components the bases know keeps its context, and F2 runs once. A record the
     stack lacks, or one that is not a component record, stays `component_unknown`. The lowered
-    branch, the v1 `record_source` route and R-569 are unchanged."""
+    branch, the v1 `record_source` route and R-569 are unchanged.
+
+    On the compiled branch, F2's `specification_target_unknown(<S>)` of a `{variable}` target
+    that names an instance of a v2 unit is dropped: F2 renders connection variables only, and
+    `admit` judges such a target against the variables the instance owns
+    (`units_v2.binding.unit_field_targets`), refusing an unknown one with the compiler's same
+    code (DECISION LINE07-X08-WO3a-ii, as F8-SL18b-1 does for F4 previews). An instance the run
+    does not build keeps F2's refusal. Connection targets and the lowered branch: F2's."""
     from openflowsheet.models.revision_flowsheet import legacy_providers
     from openflowsheet.revision_v2 import LoweringError, lower
     from openflowsheet.revision_v2 import validate as v2_validate
     from openflowsheet.units_v2.binding import (
         admit,
+        unit_field_targets,
         validation_context,
         with_record_components,
     )
@@ -564,6 +572,8 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
             widened = with_record_components(context, revision, records)
             if widened is not context:
                 errors, notices = v2_validate(revision, widened)
+        judged = unit_field_targets(revision)
+        errors = tuple(coded for coded in errors if not _judged_target(coded, judged))
         compiler = admit(revision)
         if not compiler and all(_f4_preview(coded) for coded in errors):
             return V2Admission("compiled", None, (), notices)
@@ -574,6 +584,12 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
         refusals = list(errors)
     unique = {coded.sort_key(): coded for coded in refusals}
     return V2Admission("refused", None, tuple(unique[key] for key in sorted(unique)), notices)
+
+
+def _judged_target(coded: Coded, judged: Mapping[str, Coded | None]) -> bool:
+    """F2's `specification_target_unknown(<S>)` for a specification whose target names an
+    instance of a v2 unit, which `admit` judges (DECISION LINE07-X08-WO3a-ii)."""
+    return coded.code == "specification_target_unknown" and coded.params["specification"] in judged
 
 
 def _f4_preview(coded: Coded) -> bool:

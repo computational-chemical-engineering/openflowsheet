@@ -41,7 +41,10 @@ below `construct_unavailable(derived:<derived id>, F6-WO5)`; `{energy}`, `{signa
 `construct_unavailable(specification_target:legacy, F6-WO6)`; a unit the reader refuses (one
 needing a molecular weight, or a component, included) `specification_unit_unsupported(<S>)`, a
 value it refuses (an overflow) `specification_value_unsupported(<S>)`. The compiler checks the
-target against the problem (`units_v2.compile`).
+target against the problem (`units_v2.compile`). A `{variable}` target that names an instance of
+a v2 unit is also judged by `admit` (`unit_field_targets`; DECISION LINE07-X08-WO3a-ii): a
+variable the instance does not own is the compiler's `specification_target_unknown(<S>)`, at
+admission rather than at the solve.
 
 A `{derived: X, stream: S}` target (sheet C3) with X one of `DERIVED` (`T`, the temperature,
 kind `temperature`; `vapor_fraction`, β, the molar vapour fraction, kind `dimensionless` as the
@@ -275,6 +278,89 @@ def specification_rows(
     return tuple(rows), tuple(refusals)
 
 
+def _owner(vid: str) -> str:
+    """The owner of a rendered variable id: the instance path or connection before any `@`, `#`
+    or `~` (`material.vid`'s grammar; none of the three is in an id)."""
+    return vid.split("~", 1)[0].split("@", 1)[0].split("#", 1)[0]
+
+
+def _owned_variables(
+    instance: Mapping[str, Any],
+    manifest: Mapping[str, Any],
+    document: Mapping[str, Any],
+    registry: Registry,
+) -> frozenset[str] | None:
+    """The variable ids `instance` owns on the compiled route, or `None` when the run does not
+    build its unit: `declare`'s `owned_variables` on the unit the run builds (its `_builder` from
+    the instance's parameters as `_parameter` gives them, after `_parameter_refusals`), bound on
+    its material ports as the run binds them. `compile_units` adds exactly these to its kinds
+    (`_checked` holds the contribution's owned variables to them). The binding carries no
+    definition SHA and no method set: the owned ids (D4) read neither."""
+    from openflowsheet.application.v2_compiled_run import (
+        _builder,
+        _parameter,
+        _parameter_refusals,
+    )
+    from openflowsheet.units_v2.types import BoundConnection, UnitBinding
+
+    model = instance["model"]
+    builder = _builder(registry, model["id"], model["version"])
+    if isinstance(builder, Coded) or _parameter_refusals(manifest, instance):
+        return None
+    ports: dict[str, list[BoundConnection]] = {}
+    for connection in document["connections"]:
+        if connection["kind"] != "material":
+            continue
+        for end in ("from", "to"):
+            if connection[end].get("instance") == instance["id"]:
+                found = BoundConnection(connection["id"], None)
+                ports.setdefault(connection[end]["port"], []).append(found)
+    try:
+        unit = builder({n: _parameter(n, e) for n, e in instance["parameters"].items()})
+        binding = UnitBinding(
+            instance["id"], {}, {p: tuple(found) for p, found in ports.items()}, {}, "steady"
+        )
+        return frozenset(unit.declare(binding).owned_variables)
+    except (KeyError, ValueError, UnitConversionError):
+        return None
+
+
+def unit_field_targets(
+    revision: RevisionV2, registry: Registry | None = None
+) -> dict[str, Coded | None]:
+    """Each `{variable}` specification whose target names an instance of a v2 unit, by id: the
+    compiler's `specification_target_unknown(<S>)` when the target is not a variable the
+    instance owns (`_owned_variables`), else `None` (DECISION LINE07-X08-WO3a-ii). F2 renders
+    connection variables only, so on the compiled branch these targets are judged here, with
+    the declaration the compiler's kinds are built from. An instance the run does not build is
+    not judged (its target stays F2's); a judged target's kind is the compiler's to check."""
+    found_registry = _registry(registry)
+    document = revision.document
+    units = v2_units(found_registry)
+    instances = {
+        i["id"]: i
+        for i in document["instances"]
+        if (i["model"]["id"], i["model"]["version"]) in units
+    }
+    owned: dict[str, frozenset[str] | None] = {}
+    judged: dict[str, Coded | None] = {}
+    for spec in document["specifications"]:
+        vid = spec["target"].get("variable")
+        instance = instances.get(_owner(vid)) if isinstance(vid, str) else None
+        if instance is None:
+            continue
+        if instance["id"] not in owned:
+            manifest = units[(instance["model"]["id"], instance["model"]["version"])]
+            owned[instance["id"]] = _owned_variables(
+                instance, manifest.document["payload"], document, found_registry
+            )
+        fields = owned[instance["id"]]
+        if fields is not None:
+            unknown = Coded("specification_target_unknown", {"specification": spec["id"]})
+            judged[spec["id"]] = None if vid in fields else unknown
+    return judged
+
+
 def _method(document: Mapping[str, Any], registry: Registry) -> Registered | None:
     methods = document["property_methods"]
     if methods["overrides"] or not isinstance(methods["default"], str):
@@ -334,6 +420,8 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     units = v2_units(found_registry)
     refusals = _unbuilt(document)
     refusals.extend(specification_rows(revision)[1])
+    targets = unit_field_targets(revision, found_registry).values()
+    refusals.extend(coded for coded in targets if coded is not None)
     method = _method(document, found_registry)
     for instance in document["instances"]:
         model = instance["model"]
