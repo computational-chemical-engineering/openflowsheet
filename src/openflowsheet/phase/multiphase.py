@@ -320,11 +320,21 @@ def _least_gibbs_root(
 # -- equilibrium at a fixed set ---------------------------------------------------------------
 
 
+#: the Rachford-Rice move stop, relative per slot: 4 ulp (X08 design round 3, item 1 (ii))
+_RR_ULPS = 4.0 * float(np.finfo(float).eps)
+
+
 def _rachford_rice(ln_phi: Array, z: Array) -> Array:
     """Michelsen's multiphase phase fractions: β ≥ 0 minimising F = Σβ_p − Σ_i z_i ln E_i,
-    E_i = Σ_p β_p / φ_{p,i} (`ln_phi` (π, S), `z` (S,)). F is convex; its Hessian is singular
-    with more slots than components, so the step is the least-squares Newton step on the free
-    fractions (the gradient when that is no descent), kept feasible and backtracked on F."""
+    E_i = Σ_p β_p / φ_{p,i} (`ln_phi` (π, S), `z` (S,)). F is convex, and strictly so for π ≤ S
+    distinct slots: the minimiser is unique. The step is the least-squares Newton step on the
+    free fractions, Jacobi-scaled (D = diag(h)^-1/2, so rcond sees collinearity and not the
+    slots' scale spread), or the gradient when that is no descent; it is kept feasible and
+    backtracked on F. The loop stops on the gradient (1e-15) or when no fraction moves by more
+    than 4 ulp of itself (X08 design round 3, item 1). For π > S the Hessian is singular and
+    the least-squares step never moves along its null space, where F is linear: the iteration
+    may then stop short of the minimiser (F-R3-1). The controller does not reach that case: TP
+    holds π ≤ C before substitution, and substitution runs at TP only."""
     pi = ln_phi.shape[0]
     a = np.exp(-ln_phi - np.max(-ln_phi, axis=0))  # (π, S), 1/φ scaled per component
 
@@ -341,7 +351,10 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
             break
         h = (a * (z / e**2)) @ a.T
         step = np.zeros(pi)
-        step[free] = np.linalg.lstsq(h[np.ix_(free, free)], -g[free], rcond=1e-14)[0]
+        diagonal = np.diag(h)[free]
+        scale = 1.0 / np.sqrt(np.where(diagonal > 0.0, diagonal, 1.0))  # D_pp = h_pp^-1/2, else 1
+        scaled = h[np.ix_(free, free)] * np.outer(scale, scale)
+        step[free] = scale * np.linalg.lstsq(scaled, -g[free] * scale, rcond=1e-14)[0]
         if float(g @ step) >= 0.0:
             step = np.zeros(pi)
             step[free] = -g[free]
@@ -360,9 +373,9 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
             lam *= 0.5
         else:
             break
-        moved = float(np.max(np.abs(trial - beta)))
+        still = bool(np.all(np.abs(trial - beta) <= _RR_ULPS * np.maximum(beta, trial)))
         beta, value = trial, objective(trial)
-        if moved <= 1e-16 * float(z.sum()):
+        if still:
             break
     return beta
 
