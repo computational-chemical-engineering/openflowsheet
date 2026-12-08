@@ -200,7 +200,7 @@ TURBINE_MANIFEST: Final = _manifest("turbine", _TURBINE_WORK) | {
     "coverage": {
         "feed": "vapour",
         "parameters": {
-            "p_spec": {"value": 50000.0, "unit": "Pa"},
+            "p_spec": {"value": 0.5, "unit": "1", "of": "feed.P"},  # r x P_feed (X08-R11b)
             "eta": {"value": 0.85, "unit": "1"},
         },
         "specifications": [],
@@ -211,7 +211,7 @@ COMPRESSOR_MANIFEST: Final = _manifest("compressor", _ISENTROPIC_WORK) | {
     "coverage": {
         "feed": "vapour",
         "parameters": {
-            "p_spec": {"value": 300000.0, "unit": "Pa"},
+            "p_spec": {"value": 1.5, "unit": "1", "of": "feed.P"},  # r x P_feed (X08-R11b)
             "eta": {"value": 0.75, "unit": "1"},
         },
         "specifications": [],
@@ -229,7 +229,7 @@ PUMP_MANIFEST: Final = _manifest(
     "coverage": {
         "feed": "liquid",
         "parameters": {
-            "p_spec": {"value": 2000000.0, "unit": "Pa"},
+            "p_spec": {"value": 1.5, "unit": "1", "of": "feed.P"},  # r x P_feed (X08-R11b)
             "eta": {"value": 0.75, "unit": "1"},
             "work_model": "isentropic",  # a choice parameter, as given (LINE07-X08 ruling 6)
         },

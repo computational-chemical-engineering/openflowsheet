@@ -26,8 +26,9 @@
             "value": 0.75
           },
           "p_spec": {
-            "unit": "Pa",
-            "value": 300000.0
+            "of": "feed.P",
+            "unit": "1",
+            "value": 1.5
           }
         },
         "specifications": []
@@ -1743,8 +1744,9 @@
             "value": 0.75
           },
           "p_spec": {
-            "unit": "Pa",
-            "value": 2000000.0
+            "of": "feed.P",
+            "unit": "1",
+            "value": 1.5
           },
           "work_model": "isentropic"
         },
@@ -2357,8 +2359,9 @@
             "value": 0.85
           },
           "p_spec": {
-            "unit": "Pa",
-            "value": 50000.0
+            "of": "feed.P",
+            "unit": "1",
+            "value": 0.5
           }
         },
         "specifications": []

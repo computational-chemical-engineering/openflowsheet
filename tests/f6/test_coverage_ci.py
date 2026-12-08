@@ -43,10 +43,11 @@ MISSES: Final = {
 }
 #: The open findings behind the misses (docs/F6_DECISIONS.md `## F6-W5b6b`, `## X08-R5`;
 #: F6-W5b6b-Q1 closed by X08-R5; X08-R4-F1, F2 closed by X08-R10).
-#: F6-W5b6a-F2's two triples (pr-c1 x std.pump, std.flash on `liquid`) wait for F5-WO2
-#: (round 2 ruling 4). `std.decanter` (X08-WO2b) misses where `std.flash` does, for the same
-#: findings: pr-c1 on `liquid` (F6-W5b6a-F2), wilson-ig-v2's `flash:multicomponent` (F5-WO2).
-FINDINGS: Final = "F5-WO2, F6-W5b6a-Q1, F6-W5b6a-F2, X08-R5-F1"
+#: The pr-c1 `liquid` triples (std.pump, std.flash, std.decanter on composed.pr-c1-v1) wait for
+#: F5-WO2 (round 2 ruling 4; card ofs-line07-prc1-liquid, choice A). `std.decanter` (X08-WO2b)
+#: misses where `std.flash` does, for the same findings: pr-c1 on `liquid` (F5-WO2),
+#: wilson-ig-v2's `flash:multicomponent` (F5-WO2).
+FINDINGS: Final = "F5-WO2, F6-W5b6a-Q1, X08-R5-F1"
 #: A method whose admitted cases are all VERIFIED (the splitter and valve since X08-R3, finding
 #: F6-W4b1-F2 closed; the pump since X08-R5); its `vapour` state feeds seven units.
 METHOD: Final = "composed.iapws95-v1"

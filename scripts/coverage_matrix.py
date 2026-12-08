@@ -195,6 +195,16 @@ def _state_parameters(state: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _instantiated(name: str, kind: str, given: Mapping[str, Any], state: Mapping[str, Any]) -> Any:
+    """A coverage parameter's quantity. A ratio `{value: r, unit: "1", of: "feed.P"}` is r times the
+    pressure of the method's own feed state (ADR 0065 D16; LINE07-X08 round 3, ruling 3)."""
+    if "of" in given:
+        if given["of"] != "feed.P":
+            raise ValueError(f"coverage {name}: unknown ratio base {given['of']!r}")
+        return _quantity(kind, "Pa", float(given["value"]) * float(state["P"]), f"coverage {name}")
+    return _quantity(kind, given["unit"], float(given["value"]), f"coverage {name}")
+
+
 def case_revision(unit: Any, method: Any, entry: Mapping[str, Any]) -> dict[str, Any]:
     """D16's case of (unit, method, `mat-v1`): feed(s) at the bases entry's state named by the
     unit's `coverage.feed` -> the unit (instance `unit`, its `coverage` parameters and
@@ -207,7 +217,7 @@ def case_revision(unit: Any, method: Any, entry: Mapping[str, Any]) -> dict[str,
     parameters = {
         name: given
         if isinstance(given, str)  # a choice parameter's string, as given (X08 ruling 6)
-        else _quantity(kinds[name], given["unit"], float(given["value"]), f"coverage {name}")
+        else _instantiated(name, kinds[name], given, state)
         for name, given in coverage["parameters"].items()
     }
     feed_unit = default_registry().resolve("unit_model", FEED)
@@ -348,22 +358,13 @@ def _detail(checks: Sequence[Mapping[str, Any]]) -> str:
     return "; ".join(parts)
 
 
-def measure(method: Any, entry: Mapping[str, Any], name: str) -> list[str]:
-    """The phase set the method's own TP flash gives the bases state `name` (DECISION
-    F6-W5b6a-1): a delegating method's frozen-protocol flash (`LIQUID`, `VAPOR`, or both for
-    `TWO_PHASE`), a native method's phase-service flash (its signature's labels)."""
+def _material_of(method: Any, entry: Mapping[str, Any]) -> Any:
+    """The route's material of `method` over the bases entry's components."""
     from openflowsheet.application import v2_compiled_run as route
-    from openflowsheet.material.model import OutputRequest, PhasePolicy, StateInputs
     from openflowsheet.material.scales import energy_scales
-    from openflowsheet.material.state import StreamState
-    from openflowsheet.methods.native import NativeProvider
     from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
     from openflowsheet.revision_v2 import parse
-    from openflowsheet.thermo import FlashRequest
 
-    state = entry["states"][name]
-    n = tuple(float(entry["total_flow"]) * float(z) for z in state["z"])
-    t, p = float(state["T"]), float(state["P"])
     document = json.loads(TEMPLATE.read_text(encoding="utf-8"))
     document.update(
         convention=entry["convention"],
@@ -376,9 +377,24 @@ def measure(method: Any, entry: Mapping[str, Any], name: str) -> list[str]:
     document["materials"]["definitions"][0]["substreams"][0]["components"] = [
         c["id"] for c in entry["components"]
     ]
-    material = route._material(  # noqa: SLF001 - the route's own composition
+    return route._material(  # noqa: SLF001 - the route's own composition
         parse(document), _store(), energy_scales(F6_COMPILED_V1.as_document())
     )
+
+
+def measure(method: Any, entry: Mapping[str, Any], name: str) -> list[str]:
+    """The phase set the method's own TP flash gives the bases state `name` (DECISION
+    F6-W5b6a-1): a delegating method's frozen-protocol flash (`LIQUID`, `VAPOR`, or both for
+    `TWO_PHASE`), a native method's phase-service flash (its signature's labels)."""
+    from openflowsheet.material.model import OutputRequest, PhasePolicy, StateInputs
+    from openflowsheet.material.state import StreamState
+    from openflowsheet.methods.native import NativeProvider
+    from openflowsheet.thermo import FlashRequest
+
+    state = entry["states"][name]
+    n = tuple(float(entry["total_flow"]) * float(z) for z in state["z"])
+    t, p = float(state["T"]), float(state["P"])
+    material = _material_of(method, entry)
     model, provider = material.fresh()
     if not isinstance(provider, NativeProvider):
         found = provider.flash(
@@ -500,6 +516,59 @@ def _bases_problems(registry: Any, bases: Mapping[str, Any]) -> tuple[list[str],
     return problems, lines
 
 
+def domain_problems(
+    rows: Sequence[Mapping[str, Any]],
+    units: Mapping[tuple[str, str], Any],
+    methods: Mapping[tuple[str, str], Any],
+    bases: Mapping[str, Any],
+) -> tuple[list[str], list[str]]:
+    """ADR 0065 D16 (LINE07-X08 round 3, ruling 3): every admitted triple's ratio coverage
+    parameter (`{value: r, unit: "1", of: "feed.P"}`) puts r times the method's own feed state
+    pressure inside the method's `describe().domain["P"]` (bounds inclusive, as `verify.checks`
+    compares a state against the domain). The problems, one
+    `coverage_parameter_out_of_domain(<unit>, <method>, <parameter>)` per violation, and one log
+    line per ratio parameter checked, whether or not the triple constructs. A parameter in a
+    pressure unit is a difference and is not checked, nor is a choice parameter (a string). A
+    triple without a bases entry has no provider here, and one without its feed state has no
+    pressure to judge (the case reports it `missing`); the latter's log line says so."""
+    problems, lines = [], []
+    for row in rows:
+        if not row["admitted"]:
+            continue
+        unit = units[(row["unit"], row["unit_version"])]
+        method = methods[(row["method"], row["method_version"])]
+        entry = bases.get(method.id)
+        coverage = unit.payload.get("coverage")
+        if coverage is None or entry is None:
+            continue
+        ratios = {
+            name: given
+            for name, given in coverage["parameters"].items()
+            if not isinstance(given, str) and "of" in given
+        }
+        if not ratios:
+            continue
+        kinds = {p["name"]: p["quantity_kind"] for p in unit.payload["parameters"]}
+        state = entry["states"].get(coverage["feed"])
+        for name, given in ratios.items():
+            head = f"domain {row['unit']} {row['method']} {name}"
+            if state is None:
+                lines.append(f"{head}: no feed state {coverage['feed']} (case reports missing)")
+                continue
+            pascal = _instantiated(name, kinds[name], given, state)["value"]
+            low, high = _material_of(method, entry).fresh()[1].describe().domain["P"]
+            inside = low <= pascal <= high
+            lines.append(
+                f"{head}={given['value']!r} x {state['P']!r} = {pascal!r} Pa in [{low!r}, {high!r}]"
+                f" -> {'inside' if inside else 'OUTSIDE'}"
+            )
+            if not inside:
+                problems.append(
+                    f"coverage_parameter_out_of_domain({row['unit']}, {row['method']}, {name})"
+                )
+    return problems, lines
+
+
 def run(mode: str, log: Path, table: Path = TABLE, bases_path: Path = BASES) -> int:
     from openflowsheet.messages.catalogue import CATALOGUE
 
@@ -525,6 +594,9 @@ def run(mode: str, log: Path, table: Path = TABLE, bases_path: Path = BASES) -> 
     problems.extend(f"no coverage block at implemented: {item}" for item in uncovered(registry))
     bases_found, lines = _bases_problems(registry, bases)
     problems.extend(bases_found)
+    domain_found, domain_lines = domain_problems(rows, units, methods, bases)
+    problems.extend(domain_found)
+    lines.extend(domain_lines)
     if misses:
         problems.append(f"{len(misses)} admitted cases not VERIFIED: {', '.join(misses)}")
     if mode == "write":
