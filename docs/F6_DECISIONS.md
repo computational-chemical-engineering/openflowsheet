@@ -2877,3 +2877,22 @@ plugins; `table.py`, the X08-R7 table; plugin `x08r12_lever` and `leveranalyze.p
   PASS; matrix 22/50 (`--check` exits 1 on the 28 honest misses, was 29); src diff outside the two files 0 lines;
   MSG check PASS. The docstring-only registration commit after it ran `test_phase_enthalpies`, `test_structure_v2`.
 - No DECISION taken, no escalation. mypy on the two modules: the 9 errors present at the base, none in new lines.
+
+## X08-R11a (LINE07-X08 round 2, ruling 2: the pump's coverage p_spec 2.0e6 Pa; split from X08-R11), 2026-12-08 (base a4593e89)
+
+- **Commit.** eb776ad2: `std.pump` coverage `p_spec` 1.0e7 -> 2.0e6 Pa (`std/machines.py`, the coverage block only);
+  `registry_builtin.py --write` and `coverage_matrix.py --write`. The pre-check (X08-R11 step 1) is not part of this
+  order: parked as ESCALATION X08-R11-Q1 (11 violations at 1e7, not 1).
+- **Cause of the digest moves.** The pump's coverage block is a registered descriptor field (`registry/builtin/std.json`),
+  so `registry_sha256` 22dd895d -> fd675c6b (`tests/fixtures/registry/builtin-sha256.txt`, `tables.sha256`). The matrix
+  moved one row. No served digest moved (surface suites pass unchanged, no re-pin).
+- **C1.** coolprop-heos x `std.pump`: EVALUATION_ERROR (p_spec 1e7 outside the method's declared 5e6 Pa upper bound,
+  X08-R5-F1) -> CONVERGED VERIFIED, 1 attempt, largest residual `residual.unit.mch_work` -1.42e-14 (tolerance 1e-6).
+  iapws95 x `std.pump` VERIFIED (it was VERIFIED at 1e7), largest residual `residual.unit.mch_work` -7.11e-15.
+  wilson-ig-v2 and cubic.pr-v1 x `std.pump` unchanged: `construct_unavailable` (flash:multicomponent, F5-WO2).
+- **C3.** Matrix 22/50 -> 23/50 (`--check` exits 1 on the 27 honest misses, was 28); the only changed matrix row is
+  the coolprop pump; no VERIFIED triple lost. `compiler_sha256` 8324c336 (unchanged).
+- **C4.** Battery (`~/.cache/line07/x08-r11a.sh` at eb776ad2): `GATE x08-r11a registry=0 records=0 matrix=1 zeroflow=0
+  ruff=0 format=0 docpages=0 pytest=0 slice=0 f0=0`; pytest 4929 passed, 28 skipped, 7 xfailed, 0 failed (68 min);
+  slice_e2e 8/8; F0 PASS; src diff outside the two allowed paths 0 lines; MSG check PASS.
+- No DECISION taken; no new escalation (X08-R11-Q1 stands).
