@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.phase_id import PhaseSet
 from openflowsheet.material.point_eval import (
+    Partials,
     evaluate_state,
     extensive,
     one_phase_sensitivities,
@@ -39,7 +40,7 @@ from openflowsheet.phase.types import FlashError, Spec, spec_form
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider
 
-__all__ = ["FixedSetSolution", "solve_fixed_set"]
+__all__ = ["FixedSetSolution", "LeverRule", "lever_rule", "solve_fixed_set"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +62,53 @@ def _sum(values: tuple[float, ...]) -> float:
     for value in values:
         total += value
     return total
+
+
+@dataclass(frozen=True, slots=True)
+class LeverRule:
+    """The C = 1 lever rule at saturation (module docstring): T_σ(P) and dT_σ/dP, each active
+    phase's `extensive` (F_p and its partials) at the whole amount, F_1 − F_2, β and the two
+    amounts (β n, n − β n)."""
+
+    temperature: float
+    slope: float
+    partials: tuple[Partials, ...]
+    spread: float
+    beta: float
+    amounts: tuple[float, float]
+
+
+def lever_rule(
+    method: ComposedProvider,
+    active: PhaseSet,
+    n: tuple[float, ...],
+    name: str,
+    target: float,
+    pressure: float,
+    context: EvaluationContext,
+) -> LeverRule:
+    """The lever rule of the two phases `active` at (n, P) and the spec target `target` of the
+    quantity `name`, as the fixed-set solve and `phase.flash.discover` both compute it. Raises
+    `FlashError`."""
+    total = _sum(n)
+    saturation = evaluate_state(
+        method, active[0].family, n, method.describe().domain["T"][0], pressure, ("Tsat",), context
+    )
+    if isinstance(saturation, str):
+        raise FlashError(saturation)
+    temperature = float(saturation.values["Tsat"])
+    slope = float(saturation.derivatives["Tsat"]["P"])
+    partials = []
+    for phase in active:
+        found = evaluate_state(method, phase.family, n, temperature, pressure, (name,), context)
+        if isinstance(found, str):
+            raise FlashError(f"{phase.render()} at saturation: {found}")
+        partials.append(extensive(method, name, found, n))
+    (f_1, _, _, _), (f_2, _, _, _) = partials
+    spread = f_1 - f_2
+    beta = (target - f_2) / spread
+    first = beta * total
+    return LeverRule(temperature, slope, tuple(partials), spread, beta, (first, total - first))
 
 
 def solve_fixed_set(
@@ -117,24 +165,10 @@ def solve_fixed_set(
     target, target_n = spec_target(kinds[name], values[name], n, masses, mass)
     kind = kinds[name]
     d_target = mass if kind.startswith("specific") else total if kind.startswith("molar") else 1.0
-    saturation = evaluate_state(
-        method, active[0].family, n, method.describe().domain["T"][0], pressure, ("Tsat",), context
-    )
-    if isinstance(saturation, str):
-        raise FlashError(saturation)
-    temperature = float(saturation.values["Tsat"])
-    slope = float(saturation.derivatives["Tsat"]["P"])
-    partials = []
-    for phase in active:
-        found = evaluate_state(method, phase.family, n, temperature, pressure, (name,), context)
-        if isinstance(found, str):
-            raise FlashError(f"{phase.render()} at saturation: {found}")
-        partials.append(extensive(method, name, found, n))
-    (f_1, t_1, p_1, n_1), (f_2, t_2, p_2, n_2) = partials
-    spread = f_1 - f_2
-    beta = (target - f_2) / spread
-    first = beta * total
-    amounts = (first, total - first)
+    lever = lever_rule(method, active, n, name, target, pressure, context)
+    temperature, slope, spread, beta = lever.temperature, lever.slope, lever.spread, lever.beta
+    amounts = lever.amounts
+    (_, t_1, p_1, n_1), (_, t_2, p_2, n_2) = lever.partials
     # the residual at the answer: the spec row over the phases at their amounts
     support = [c for c in range(count) if n[c]]
     achieved = 0.0
