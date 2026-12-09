@@ -53,6 +53,19 @@ def test_work_and_only_are_parsed() -> None:
     assert arguments.only == ["S-1", "S-5"]
 
 
+def test_the_case_selection_is_parsed_and_summarised_over_s1_and_s5() -> None:
+    """X08-WO3 (X08.A25): `--case x08-decanter`; no `--case` keeps the eight checks."""
+    assert slice_e2e.parse_arguments(["--case", "x08-decanter"]).case == "x08-decanter"
+    assert slice_e2e.parse_arguments([]).case is None
+    for argv in (["--case", "x08-other"], ["--case", "x08-decanter", "--only", "S-1"]):
+        with pytest.raises(SystemExit):
+            slice_e2e.parse_arguments(argv)
+    summary = slice_e2e.format_case_summary
+    assert summary("x08-decanter", [True, True]) == "SUMMARY slice_e2e x08-decanter PASS 2/2"
+    assert summary("x08-decanter", [True, False]) == "SUMMARY slice_e2e x08-decanter FAIL 1/2"
+    assert summary("x08-decanter", [True]) == "SUMMARY slice_e2e x08-decanter FAIL 1/2"
+
+
 def test_an_unknown_check_is_refused() -> None:
     with pytest.raises(SystemExit):
         slice_e2e.parse_arguments(["--only", "S-9"])
@@ -107,6 +120,7 @@ def test_every_worker_the_checks_call_is_registered() -> None:
         "reproduce",
         "s6write",
         "r0compare",
+        "x08records",
     }
 
 
