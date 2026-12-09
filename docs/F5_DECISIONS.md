@@ -1264,3 +1264,36 @@ Open for the design lane: F5-W2a5-5 (Q4.A10's boundary on a cold flash), F5-W2a4
   fe5006be -- src/openflowsheet/verify/` empty; the W4b grep in `src` empty; C = 1 indicator tests,
   `tests/f6/test_no_read.py` and the surface digest test pass unchanged. `compiler_sha256` moves if `phase/` or
   `material/model.py` is in its closure (not measured).
+
+## F5-WO2a (LINE07-F5-WO2a): std units at C > 1, the F-8 guard, the S2-4 row id (2026-12-09)
+
+Branch `wp/X08` at 75908f5d. **STOPPED after step 0**: steps 1 to 5 wait on Q1 below (and its sibling Q2). No
+source, test or benchmark is edited; nothing to gate. Scratch `~/.cache/line07/f5-wo2a-scratch/` (`step0.py`,
+`proto7.py` and their logs).
+
+- **Step 0 (premise): holds.** cubic.pr-v1, std.mixer's coverage case (`coverage_matrix.run_case`), with
+  `Mixer._moles` patched in scratch to three ids (so `declare` and `contribute` agree and the length check passes):
+  each inlet's `into.amounts` has length 3 (`F1@mixed~n[W]`, `~n[H]`, `~n[HO]`; F2 the same; outlet
+  `O1@mixed~n[...]`), the case reaches the solve: VERIFIED, CONVERGED, 1 attempt.
+- **Prototype (scratch, evidence for Q1).** The seven cubic.pr-v1 triples with every `_moles` patched to
+  `mole[W]`, `mole[H]`, `mole[HO]` (splitter `spl_n[<j>,<c>]`), `_topology` untouched: compressor, heater, mixer,
+  pump, splitter, turbine, valve all VERIFIED, CONVERGED, 1 attempt (routing check passes for each; worst residual
+  `mch_energy` -1.46e-11 at tol 1e-6, splitter `spl_n[1,HO]` -2.8e-17 at tol 1e-9). Once the ids have a source the
+  rest of the order is mechanical.
+- **STOP Q1 (ADR premise the code contradicts).** DECISION LINE07-F5-WO2-rows and ruling 6 name the rows
+  `mole[<component>]` from the carried amounts of the connection layout (`_carried`). But row ids are fixed by
+  `declare(binding)` (ADR 0065 D1: "pure; no state, no property call"), and `UnitBinding` carries per port only the
+  connection ids and their `definition_sha256` (D1 bullet 1; `units_v2/types.py:70-95`). The layout reaches the unit
+  only in `contribute` (`WiringV2`), and `units_v2/compile.py:639` (`_checked`) requires the contribution's row ids to
+  equal the declaration's, re-declared from the binding at `compile.py:680` and `binding.py:323`. So neither the
+  component ids nor even C is known where the rows are named, at C = 1 too (the turbine rename is blocked as well).
+  Options: (A) `BoundConnection` gains the connection's carried index (component ids in carried order), filled by
+  `_topology` from the layout; a D1 amendment to ADR 0065 (Proposed; edits `units_v2/types.py`, outside this
+  order's file list; 10 construction sites in `src`/`tests`). (B) Hidden per-instance state set on the unit by
+  `_topology`: breaks D1's "no state"; rejected. (C) Positional `mole[1..C]`: still needs C from the binding, so it
+  is (A) in a weaker form. **I would take (A)**: it is the only option inside D1's purity, it keeps the declaration
+  document's shape (the ids land in `rows`), and it is one revertible commit.
+- **Q2 (splitter id at C > 1).** The brief keeps `spl_n[{j}]`; at C > 1 one id per branch cannot name C rows. The
+  reading I would take: `spl_n[<j>,<component>]` at C > 1 only (C = 1 bytes unmoved), or at every C if the design
+  lane wants ruling 6's uniformity there too. The prototype used the first.
+- **Not done:** steps 1 to 5, C1 to C4 (no battery run: nothing changed).
