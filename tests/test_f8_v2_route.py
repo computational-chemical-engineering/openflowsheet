@@ -379,6 +379,12 @@ FB04_STRUCTURE_NO_UNIT_SL19B: Final = (
 #: that one row removed from the written certificate, the projection is `FB04_R0_BASE` exactly.
 FB04_R0_FR2: Final = "71b6cdde1c519bce4bdf70bf292496e4cb5dbe6565dd39a165aa4df8e4a7e7a7"
 FB04_EFFICIENCY_ROW: Final = "bounds_and_domain.turbine.efficiency"
+#: LINE07-F5-WO2a (F5-WO2b Q5 (a)): `std.turbine` names its mole row by the binding's carried
+#: index, `mole` -> `mole[H2O]`; the certificate's row id and subject are inside R0, so R0 moved,
+#: and the structure document's row list with it. With the old id restored (`_rows_before_f5wo2a`)
+#: R0 is `FB04_R0_FR2` and the structure FR2's, exactly: no float moved.
+FB04_R0_F5WO2A: Final = "91b5236f91e08545467232ab405fea3c7094fb1673ce79c962ee4501259cc961"
+FB04_MOLE_ROW_F5WO2A: Final = ("mole[H2O]", "mole")
 #: The manifest's `structural_sha256` holds `artifact_r0_sha256`, so it moved with R0: before
 #: FR2 (the G17 string of SL-19b) and after item 1; with R0 at `FB04_R0_BASE` it is the former.
 FB04_STRUCTURAL_SL19B: Final = "17496c93b92eda2ed30069d89cf72c9327c6cc00d99f4d547f7b7e01eea64a2d"
@@ -449,6 +455,13 @@ F6_COMPILED_V1_SHA256_BEFORE_X08R3: Final = (
 )
 
 
+def _rows_before_f5wo2a(document: Any) -> Any:
+    """`document` with the turbine's mole row id before F5-WO2a (`FB04_MOLE_ROW_F5WO2A`): every
+    string ending in `turbine.mole[H2O]` ends in `turbine.mole` again."""
+    new, old = FB04_MOLE_ROW_F5WO2A
+    return json.loads(json.dumps(document).replace(f'turbine.{new}"', f'turbine.{old}"'))
+
+
 def _implementations_before_w4b3b(structural: dict[str, Any]) -> dict[str, Any]:
     """The structural document with `std.feed`'s and `std.turbine`'s `implementation_sha256` set
     back to their values before F6-W4b3b (`FB04_IMPLEMENTATIONS_BEFORE_W4B3B`), and the `std.*`
@@ -497,10 +510,10 @@ def test_sl18c_c7_g3_no_float_moves_and_the_structure_moves_only_in_unit_sources
 
     run = fb04_run.run
     assert {v: x.hex() for v, x in run.state().items()} == FB04_X_BASE
-    assert fb04_run.manifest.artifact_r0_sha256 == FB04_R0_FR2
+    assert fb04_run.manifest.artifact_r0_sha256 == FB04_R0_F5WO2A
     state = fb04_run.bundle / "artifacts" / "solution-state.json"
     assert file_sha256(state) == FB04_STATE_BASE
-    structure = _plain(run.problem.compiled.structure)
+    structure = _rows_before_f5wo2a(_plain(run.problem.compiled.structure))
     units = [row for row in structure["sources"] if row[0] == "unit"]
     assert [row[1] for row in units] == ["feed", "sink", "turbine"]
     structure["sources"] = [row for row in structure["sources"] if row[0] != "unit"]
@@ -533,6 +546,8 @@ def test_fr2_f3_r0_moves_only_by_the_efficiency_row(fb04_run: _Run) -> None:
         for name in fb04_run.manifest.artifacts
         if name.endswith(".json")
     }
+    assert r0_sha256(r0_projection(written)) == FB04_R0_F5WO2A
+    written = _rows_before_f5wo2a(written)
     assert r0_sha256(r0_projection(written)) == FB04_R0_FR2
     certificate = written["solution-certificate.json"]
     rows = [check for check in certificate["checks"] if check["id"] == FB04_EFFICIENCY_ROW]
@@ -541,6 +556,7 @@ def test_fr2_f3_r0_moves_only_by_the_efficiency_row(fb04_run: _Run) -> None:
     assert r0_sha256(r0_projection(written)) == FB04_R0_BASE
     structural = _implementations_before_w4b3b(dict(fb04_run.manifest.structural_document))
     structural["model_version"] = FB04_MODEL_VERSION_SL19B  # FR2 item 2's move, undone
+    structural["artifact_r0_sha256"] = FB04_R0_FR2  # F5-WO2a's row id move, undone
     assert hashlib.sha256(canonical_json(structural)).hexdigest() == FB04_STRUCTURAL_FR2_F3
     structural["artifact_r0_sha256"] = FB04_R0_BASE
     assert hashlib.sha256(canonical_json(structural)).hexdigest() == FB04_STRUCTURAL_SL19B
@@ -580,6 +596,7 @@ def test_fr2_f6_model_version_moves_only_by_the_descriptive_members(fb04_run: _R
     # with it set back to `FB04_COMPILER_FR2` the structure document gives FR2's `model_version`.
     assert rows == {"compiler": compiler_sha256(), "configuration": FB04_CONFIGURATION_FR2}
     assert v2_model_version(FB04_CONFIGURATION_FR2, structure) == fb04_run.manifest.model_version
+    structure = _rows_before_f5wo2a(structure)  # F5-WO2a's row id move, undone
     structure["sources"] = [
         [
             role,
@@ -605,6 +622,7 @@ def test_fr2_f6_model_version_moves_only_by_the_descriptive_members(fb04_run: _R
     )
     structural = _implementations_before_w4b3b(structural)  # F6-W4b3b's move, undone
     structural["model_version"] = FB04_MODEL_VERSION_FR2  # the compiler row's move, undone
+    structural["artifact_r0_sha256"] = FB04_R0_FR2  # F5-WO2a's row id move, undone
     assert hashlib.sha256(canonical_json(structural)).hexdigest() == FB04_STRUCTURAL_FR2
     structural["model_version"] = FB04_MODEL_VERSION_SL19B
     assert hashlib.sha256(canonical_json(structural)).hexdigest() == FB04_STRUCTURAL_FR2_F3
