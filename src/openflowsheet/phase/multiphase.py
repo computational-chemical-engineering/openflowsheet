@@ -265,7 +265,11 @@ def _carries(face: PhaseModelEvaluator, model: str) -> NDArray[np.bool_]:
 
 def _check_heads(face: PhaseModelEvaluator) -> None:
     """Each fluid model's name is the head `labels.chain_head` gives its declared support beside
-    its family's unconfined model (the family's first), and the heads are distinct (Q4.R8)."""
+    its family's unconfined model (the family's first), and the heads are distinct (Q4.R8). A
+    family's first model whose declared support is proper takes the scalar test
+    (`stability.scalar_component`) and must hold one component: with several it is refused
+    `construct_unavailable(confined_support:<family>:several)`, `chain_head`'s code (F5-WO2b
+    design note 5.3)."""
     unconfined: dict[str, tuple[str, ...]] = {}
     heads: set[PhaseId] = set()
     for model in face.phase_models:
@@ -274,6 +278,16 @@ def _check_heads(face: PhaseModelEvaluator) -> None:
             continue
         mask = _carries(face, model)
         support = tuple(c for c, held in zip(face.components, mask, strict=True) if held)
+        if family not in unconfined and 1 < len(support) < len(face.components):
+            raise FlashRefusedError(
+                Coded(
+                    "construct_unavailable",
+                    {
+                        "construct": f"confined_support:{family}:several",
+                        "foundation": "design-lane",
+                    },
+                )
+            )
         head = chain_head(family, support, unconfined.setdefault(family, support))
         if head in heads or head != label(model):
             raise ValueError(
