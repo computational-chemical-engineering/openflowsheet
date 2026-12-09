@@ -19,7 +19,7 @@ DECISIONs F5-WO2b-1-1..4 and F5-WO2b-2-1..6).
 ## Authority
 
 Design note on main `docs/derivations/F5-WO2b-design.md` (adopted): **5.2** (`provider_opening`), **5.3 last bullet**
-(`flash()`, `delegated_flash`, the `native_flash` protocol), **5.4** (`MaterialModel`), lines 136-171; section 3
+(`flash()`, `delegated_flash`, the `native_flash` protocol), **5.4** (`MaterialModel`), lines 135-166; section 3
 (constraints) and section 4 Q1 (lines 33-82). Gates: **section 7 G5, G6** (lines 223-227). Section 8 R3, R4.
 Orchestrator rulings on main `docs/LINE07_DECISIONS.md` (last entries): **LINE07-F5-WO2b1-R4** (the split call; its
 last sentence is this order's R4 test), LINE07-F5-WO2b2-tm. Not this order's: 5.5 (verifier, WO2b-4), 5.6 and the
