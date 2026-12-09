@@ -384,13 +384,47 @@ def test_retry_mechanics_fill_the_zero_column() -> None:
     assert list(root.derivatives["h"]) == ["T", "P", *flows]
 
 
-def test_wilson_retry_is_refused_again() -> None:
-    """Measured (F5-WO2b-1 STOP): wilson-ig-v2 refuses `s` with any n-derivative while any
-    amount is zero, so 5.1's one retry is refused too and the point is absent."""
+def test_wilson_retry_refused_splits_the_call() -> None:
+    """Ruling LINE07-F5-WO2b1-R4: wilson-ig-v2 refuses `s` with any n-derivative while any
+    amount is zero (the retry too), so the face splits the call: h and ln φ with the retry's
+    derivatives (the zero column +0.0), `s` with T, P only and its n-columns NaN."""
     face = _face(composed(WILSON))
-    values = _evaluate(face, "LIQUID", [("LIQUID", 350.0, 1e5, (0.5, 0.0, 0.5))])
-    assert values.present.tolist() == [[False]]
-    assert face.refusals[("LIQUID", 0)] == "derivative_singular: ds/dn_C2H5OH at n_C2H5OH = 0"
+    t, p, n = 350.0, 1e5, (0.5, 0.0, 0.5)
+    values = _evaluate(face, "LIQUID", [("LIQUID", t, p, n)])
+    assert values.present.tolist() == [[True]]
+    assert ("LIQUID", 0) not in face.refusals
+    flows = tuple(f"n_{c}" for c in face.components)
+    zero = flows[1]
+    kept = tuple(f for f in flows if f != zero)
+    items = _items(face, "LIQUID")
+    assert items[:1] == ("h",) and "s" in items
+    rest = tuple(item for item in items if item != "s")
+    state = EvaluationState(n, t, p)
+    first = face.provider.evaluate_phase(
+        PropertyRequest(state, "LIQUID", rest, ("T", "P", *kept)),  # type: ignore[arg-type]
+        face.context,
+    )
+    entropy = face.provider.evaluate_phase(
+        PropertyRequest(state, "LIQUID", ("s",), ("T", "P")),  # type: ignore[arg-type]
+        face.context,
+    )
+    assert first.status == "ok" and entropy.status == "ok"
+    for item in rest:
+        row = first.derivatives[item]
+        expected = [
+            first.values[item],
+            row["T"],
+            row["P"],
+            *(0.0 if f == zero else row[f] for f in flows),
+        ]
+        found = _slots(face, values, item, 0)
+        assert [_bits(x) for x in found] == [_bits(x) for x in expected], item
+    found = _slots(face, values, "s", 0)
+    row = entropy.derivatives["s"]
+    assert [_bits(x) for x in found[:3]] == [
+        _bits(x) for x in (entropy.values["s"], row["T"], row["P"])
+    ]
+    assert all(math.isnan(x) for x in found[3:]) and len(found[3:]) == len(flows)
 
 
 def test_field_shapes() -> None:

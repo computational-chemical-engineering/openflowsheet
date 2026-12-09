@@ -20,7 +20,11 @@ read: Q4.R8).
 
 **`derivative_singular` retry.** A call refused with a message beginning `derivative_singular:`
 is repeated once with the n-derivatives of the zero-amount components omitted, and those columns
-are filled +0.0 (a zero amount is never an unknown; design note R4).
+are filled +0.0 (a zero amount is never an unknown; design note R4). When the retry is refused
+`derivative_singular` again and `s` is asked, the call is split (ruling LINE07-F5-WO2b1-R4:
+wilson-ig-v2 refuses `s` with any n-derivative while any amount is zero): every other item with
+the retry's derivatives (zero-amount columns +0.0), `s` with its T, P derivatives only and its
+n-columns NaN, so whatever reads ds/dn at that state is refused typed.
 
 **Supports** (Q2, Q4.R8): `SUPPORTS`, by method id, model -> the components it holds; a method
 absent from it has full supports. **Wilson K sources**: the face offers none (`WILSON_SKIPPED`),
@@ -127,17 +131,31 @@ class DelegatedFace:
         retried = self.provider.evaluate_phase(
             _request(state, phase, items, ("T", "P", *kept)), self.context
         )
-        if retried.status != "ok":
+        if retried.status == "ok":
+            return _filled(retried, flows, zero)
+        rest = tuple(item for item in items if item != "s")
+        if len(rest) == len(items) or not rest or not retried.message.startswith(_SINGULAR):
             return retried
-        filled = {
-            item: {
-                "T": row["T"],
-                "P": row["P"],
-                **{flow: 0.0 if flow in zero else row[flow] for flow in flows},
-            }
-            for item, row in retried.derivatives.items()
-        }
-        return replace(retried, derivatives=filled)
+        first = self.provider.evaluate_phase(
+            _request(state, phase, rest, ("T", "P", *kept)), self.context
+        )
+        if first.status != "ok":
+            return first
+        entropy = self.provider.evaluate_phase(
+            _request(state, phase, ("s",), ("T", "P")), self.context
+        )
+        if entropy.status != "ok":
+            return entropy
+        found = _filled(first, flows, zero)
+        row = entropy.derivatives["s"]
+        s_row = {"T": row["T"], "P": row["P"], **{flow: float("nan") for flow in flows}}
+        return replace(
+            found,
+            values={
+                item: entropy.values["s"] if item == "s" else found.values[item] for item in items
+            },
+            derivatives={item: s_row if item == "s" else found.derivatives[item] for item in items},
+        )
 
     def evaluate(
         self, phase: str, temperature: Array, pressure: Array, n: Array
@@ -191,6 +209,20 @@ def _request(
         tuple(items),
         derivatives,
     )
+
+
+def _filled(result: PropertyResult, flows: tuple[str, ...], zero: set[str]) -> PropertyResult:
+    """`result` with every derivative row over all `flows`, the `zero` columns +0.0 (the
+    retry's omitted n-derivatives), every other float unchanged."""
+    rows = {
+        item: {
+            "T": row["T"],
+            "P": row["P"],
+            **{flow: 0.0 if flow in zero else row[flow] for flow in flows},
+        }
+        for item, row in result.derivatives.items()
+    }
+    return replace(result, derivatives=rows)
 
 
 def _place(
