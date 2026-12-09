@@ -20734,3 +20734,23 @@ option 2); extending the golden at `aa5822ac` (23 named-branch requests have no 
 - A later campaign's store exports: each needs its own ruling adding one tuple entry with its count (ruling §7.1).
 - A regenerated `change_set_golden.json`: A6 fails by design.
 - A dry run that writes under `benchmarks/t07/v17/runs`.
+
+## R-1084: on D-S5's compiled branch, F2's context knows a component by its record in the project's stack (2026-12-08)
+
+(2026-12-08; design lane `architect`, X08 round 5 ruling 1; text: `docs/derivations/F6-X08-round5-rulings.md` §1-§3;
+evidence: X08-WO3 step 0 at 6cf34660, INVALID `component_unknown(H); component_unknown(HO); component_unknown(W)` on
+wheel and checkout while `run_v2_compiled`, unpatched, is CONVERGED and VERIFIED; affected X08, F6 D-S5, F2 WO6b-4
+(narrowed)).
+
+**Decision.** For a v2 revision `lower` refuses, a caller holding the project's record stack widens F2's context by
+each component the v1 bases lack, from its component record there, with the run's facts (S3-6, one function); absent
+or non-component records stay `component_unknown`; lowered branch, v1 `record_source` route, `component_basis`,
+`selectable_bases` unchanged; R-569 stands. A unit-field specification target on that branch is judged by the
+compiler's admission with the built unit's fields (DECISION LINE07-X08-WO3a-ii), and the job's route re-bind carries
+the same stack (X08-WO3a3).
+
+**Rejected.** A basis row; facts in the legacy index; widening both branches; admitting without facts; the lock in
+validation; an ambient store.
+
+**Evidence at adoption.** wp/X08 18571326 battery `x08-wo3a3b` (2026-12-09): 4996 passed, 7 xfailed, 0 failed;
+slice 8/8; coverage matrix 26/55 (E-F6-4 strict xfail stands); F0 PASS; registry_sha256 04e2648c.
