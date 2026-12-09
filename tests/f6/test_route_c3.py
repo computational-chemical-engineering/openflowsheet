@@ -8,7 +8,7 @@ composes no SYN-001 method, finding A4-a), so the route's material (`_material`)
 facts (`_facts`, M = 0.1 kg/mol) are the sheet's; the valve at C = 3 is W5b1's `SheetValve`
 (DECISION F6-W5b1-3), given by the route's unit builder. Each run is `VERIFIED` and its ĥ and T
 are bitwise the hand-assembled path's (`sheet_method.certified`). A revision whose unit declares a
-routed outlet at C = 3 stays refused typed (W5b-5), as does the production valve at C = 3.
+routed outlet at C = 3 stays refused typed (W5b-5); the production valve at C = 3 runs (F5-WO2a).
 
 Run with `-s` for the numbers.
 """
@@ -336,14 +336,11 @@ def test_f6s_a5_vlv2_through_the_route(sheet_route: dict[str, Any]) -> None:
     assert abs(t - pin_point.temperature) <= 3e-9
 
 
-@pytest.mark.parametrize("unit", ["routed", "production"])
-def test_a_c3_valve_the_route_does_not_build_is_refused_typed(
-    sheet_route: dict[str, Any], unit: str
-) -> None:
-    """A routed outlet at C = 3 (W5b-5), and the production valve's C = 1 rows (DECISION
-    S2-4), stay `construct_unavailable(flash:multicomponent, F5-WO2)`."""
-    if unit == "routed":
-        sheet_route["std.valve"] = lambda p: RoutedValve(p["p_spec"])
+def test_a_c3_valve_the_route_does_not_build_is_refused_typed(sheet_route: dict[str, Any]) -> None:
+    """A routed outlet at C = 3 (W5b-5) stays `construct_unavailable(flash:multicomponent,
+    F5-WO2)`. (The production valve's C = 1 rows, DECISION S2-4, were refused the same way until
+    F5-WO2a: `test_the_production_valve_at_c3_runs_the_route`.)"""
+    sheet_route["std.valve"] = lambda p: RoutedValve(p["p_spec"])
     with pytest.raises(V2RunRefusedError) as refused:
         _run(vlv2())
     assert [c.code for c in refused.value.refusals] == ["construct_unavailable"]
@@ -351,3 +348,16 @@ def test_a_c3_valve_the_route_does_not_build_is_refused_typed(
         "construct": "flash:multicomponent",
         "foundation": "F5-WO2",
     }
+
+
+def test_the_production_valve_at_c3_runs_the_route(sheet_route: dict[str, Any]) -> None:
+    """F5-WO2a: the production `std.valve` (the route's own builder) names `mole[<component>]`
+    by the carried index; VLV-2 is VERIFIED, its outlet ĥ, T and signature bitwise `SheetValve`'s
+    (`test_f6s_a5_vlv2_through_the_route`)."""
+    production = _run(vlv2())
+    sheet_route["std.valve"] = lambda p: SheetValve(p["p_spec"])
+    sheet = _run(vlv2())
+    assert production.certificate.verification_status == "VERIFIED"
+    h, t, signature = _outlet(production, "O")
+    h_sheet, t_sheet, signature_sheet = _outlet(sheet, "O")
+    assert (_bits(h), _bits(t), signature) == (_bits(h_sheet), _bits(t_sheet), signature_sheet)
