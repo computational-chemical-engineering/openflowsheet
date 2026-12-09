@@ -229,6 +229,11 @@ class _At:
 def _at(face: PhaseModelEvaluator, model: str, t: float, p: float, n: Array, root: int) -> _At:
     values = face.evaluate(model, np.array([t]), np.array([p]), np.asarray(n, dtype=float)[None])
     if not bool(values.present[root, 0]):
+        # a face that records its method's refusal (`DelegatedFace.refusals`) names it (F5-WO2b
+        # note 5.3, R3: the Newton line search already backtracks from an iterate raising here)
+        refused = getattr(face, "refusals", {}).get((model, 0))
+        if refused is not None:
+            raise FlashError(f"{model} refused at T = {t!r} K, P = {p!r} Pa: {refused}")
         raise FlashError(f"{model} root {root} is absent at T = {t!r} K, P = {p!r} Pa")
     return _At(
         values.ln_phi.value[root, 0],
