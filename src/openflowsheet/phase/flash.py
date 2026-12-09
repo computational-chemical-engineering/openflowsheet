@@ -13,9 +13,12 @@ Jacobian (`multiphase.implicit_rows`). It takes the method's candidates whole: a
 is refused `construct_unavailable(flash_candidates:subset, design-lane)` (DECISION F5-W2a2-2;
 owner F5-W2c2-3).
 
-**A delegating method** answers TP evaluations through the frozen protocol and admits exactly
-one component with z > 0 (below); more are refused `construct_unavailable(flash:multicomponent,
-F5-WO2)`: it has no phase-model face for `flash_face` (DECISION F5-W2a2-2).
+**A delegating method** answers TP evaluations through the frozen protocol. At one component
+with z > 0 it takes the route below. At more it flashes on its delegated face
+(`methods.delegated_face`; F5-WO2b design note Q1, 5.2, 5.3): `delegated_flash` is `native_flash`
+on the `DelegatedProvider`, opened by the method's own TP flash (`provider_opening`; D3, Q5.R5);
+a method without a delegated face is refused `construct_unavailable(flash:multicomponent,
+F5-WO2)`.
 
 **TP** is the method's own TP flash (D3, Q5.R5: at C = 1 the TP flash is the provider's phase
 rule); its refusal (inside the legacy guard's band the split of a pure fluid at fixed T and P is
@@ -44,18 +47,29 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, Protocol
 
 import numpy as np
+from numpy.typing import NDArray
 
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
 from openflowsheet.material.point_eval import evaluate_state, extensive, spec_target
 from openflowsheet.material.state import EvaluationState
+from openflowsheet.methods.delegated_face import DelegatedFace, DelegatedProvider, delegated_face
+from openflowsheet.methods.description import MethodDescription
 from openflowsheet.methods.native import NativeProvider
+from openflowsheet.methods.phase_model import PhaseModelEvaluator
 from openflowsheet.phase.fixed_set import lever_rule, solve_fixed_set
 from openflowsheet.phase.labels import candidates_of, label
-from openflowsheet.phase.multiphase import FaceFlash, Slot, flash_face, implicit_rows, next_slot
+from openflowsheet.phase.multiphase import (
+    FaceFlash,
+    Opening,
+    Slot,
+    flash_face,
+    implicit_rows,
+    next_slot,
+)
 from openflowsheet.phase.order import canonical
 from openflowsheet.phase.stability import TangentPlaneReport, stability
 from openflowsheet.phase.types import (
@@ -69,12 +83,36 @@ from openflowsheet.phase.types import (
     spec_form,
 )
 from openflowsheet.registry.tokens import Coded
-from openflowsheet.thermo import FlashRequest
+from openflowsheet.thermo import FlashRequest, PropertyCapabilities
 
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider
 
-__all__ = ["discover", "flash", "native_flash", "native_report", "native_target"]
+__all__ = [
+    "FaceProvider",
+    "delegated_flash",
+    "discover",
+    "flash",
+    "native_flash",
+    "native_report",
+    "native_target",
+    "provider_opening",
+]
+
+
+class FaceProvider(Protocol):
+    """What `native_flash` reads of a method flashed on a phase-model face: a native method
+    (`methods.native.NativeProvider`) or a delegating one's `DelegatedProvider`."""
+
+    @property
+    def face(self) -> PhaseModelEvaluator: ...
+
+    @property
+    def keys(self) -> tuple[int, ...]: ...
+
+    def describe(self) -> PropertyCapabilities: ...
+
+    def describe_method(self) -> MethodDescription: ...
 
 
 def _refusal(construct: str, foundation: str) -> FlashRefusedError:
@@ -131,7 +169,13 @@ def flash(
         result, _ = native_flash(values, spec, candidates, method, basis)
         return result
     if len(support) > 1:
-        raise _refusal("flash:multicomponent", "F5-WO2")
+        face = delegated_face(method)
+        if face is None:
+            raise _refusal("flash:multicomponent", "F5-WO2")
+        if context is not None:
+            face = DelegatedFace(method, context)
+        result, _ = delegated_flash(values, spec, candidates, DelegatedProvider(face), basis)
+        return result
     context = context or EvaluationContext(capabilities.provider_id, capabilities.data_sha256)
     allowed = candidates_of(method)
     chosen = allowed if candidates == "method" else canonical(candidates)
@@ -171,13 +215,15 @@ def native_flash(
     inputs: Sequence[float],
     spec: Spec,
     candidates: Sequence[PhaseId] | Literal["method"],
-    method: NativeProvider,
+    method: FaceProvider,
     basis: FlashBasis,
     *,
     point: str = "point",
+    opening: Opening | None = None,
 ) -> tuple[EquilibriumResult, FaceFlash]:
-    """A native method's flash (module docstring) and the face's answer it was read from.
-    Raises `FlashRefusedError` or `FlashError` as `flash`."""
+    """A native method's flash (module docstring) and the face's answer it was read from;
+    `opening` a delegating method's (`delegated_flash`). Raises `FlashRefusedError` or
+    `FlashError` as `flash`."""
     form = spec_form(spec)
     names = "/".join(name for name, _ in spec)
     if form is None:
@@ -206,7 +252,7 @@ def native_flash(
         target, d_target = native_target(method, name, dict(spec)[name], value, n, basis)
     found = flash_face(
         method.face, n, form, pressure, value if form == "TP" else target, basis.molar_masses,
-        t_box=method.describe().domain["T"], keys=method.keys, point=point,
+        t_box=method.describe().domain["T"], keys=method.keys, point=point, opening=opening,
     )  # fmt: skip
     rows = implicit_rows(
         method.face, found.slots, z, pressure, found.temperature, form, target, d_target
@@ -254,6 +300,47 @@ def native_flash(
     return result, found
 
 
+def delegated_flash(
+    inputs: Sequence[float],
+    spec: Spec,
+    candidates: Sequence[PhaseId] | Literal["method"],
+    provider: DelegatedProvider,
+    basis: FlashBasis,
+    *,
+    point: str = "point",
+) -> tuple[EquilibriumResult, FaceFlash]:
+    """A delegating method's flash at several components (module docstring): `native_flash` on
+    its delegated face, opened by its own TP flash. Raises as `native_flash`."""
+    face = provider.face
+    opening = provider_opening(face.provider, face.context)
+    return native_flash(inputs, spec, candidates, provider, basis, point=point, opening=opening)
+
+
+def provider_opening(method: ComposedProvider, context: EvaluationContext) -> Opening:
+    """A delegating method's opening (design note 5.2; D3, Q5.R5): its own TP flash at
+    (z, T, P). VAPOR or LIQUID is one slot of that family holding z bitwise, TWO_PHASE the slots
+    (LIQUID, its liquid's amounts) and (VAPOR, its vapour's), root 0; any other answer raises
+    `FlashError` with its message (this state, as `_tp_label` at C = 1)."""
+
+    def opening(z: NDArray[np.float64], temperature: float, pressure: float) -> list[Slot]:
+        n = tuple(float(x) for x in z)
+        state = EvaluationState(n, temperature, pressure)
+        result = method.flash(FlashRequest(state), context)  # type: ignore[arg-type]
+        if result.status != "ok":
+            raise FlashError(result.message or str(result.status))
+        found = result.phase_signature
+        if found in ("VAPOR", "LIQUID"):
+            return [Slot(label(found), found, 0, n)]
+        if found == "TWO_PHASE" and result.liquid is not None and result.vapor is not None:
+            return [
+                Slot(label("LIQUID"), "LIQUID", 0, tuple(float(x) for x in result.liquid.n)),
+                Slot(label("VAPOR"), "VAPOR", 0, tuple(float(x) for x in result.vapor.n)),
+            ]
+        raise FlashError(f"tp_flash_signature: {found}")
+
+    return opening
+
+
 def native_report(
     report: TangentPlaneReport, slots: Sequence[Slot], residual: float
 ) -> StabilityReport:
@@ -275,7 +362,7 @@ def native_report(
 
 
 def native_target(
-    method: NativeProvider,
+    method: FaceProvider,
     name: str,
     kind: str,
     value: float,

@@ -102,6 +102,7 @@ COMPILER_MODULES: Final[tuple[str, ...]] = (
     "openflowsheet/methods/compose.py",
     "openflowsheet/methods/convention.py",
     "openflowsheet/methods/cubic_pr.py",
+    "openflowsheet/methods/delegated_face.py",
     "openflowsheet/methods/description.py",
     "openflowsheet/methods/legacy_adapters/__init__.py",
     "openflowsheet/methods/lock_view.py",
