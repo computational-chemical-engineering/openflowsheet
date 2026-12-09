@@ -297,10 +297,13 @@ def _expression(document: dict[str, Any]) -> None:
 #: S-8's five variants of FB-04, the path each takes (measured at SL-18e, recorded in
 #: `docs/F8_DECISIONS.md` section SL-18e) and the code the refusal carries.
 S8_PATHS: Final = {
+    # `_topology` refused this variant `construct_unavailable(flash:multicomponent, F5-WO2)` until
+    # F5-WO2a lifted the C > 1 guard (SL18e-7); its method composes no second component now
+    # (DECISION F5-WO2a-2).
     "multicomponent": (
         _multicomponent,
         "run",
-        ("construct_unavailable(flash:multicomponent, F5-WO2)",),
+        ("records_not_delegable(composed.iapws95-v1, mixed)",),
     ),
     # The `dormant` variant ended here (`policy_unsupported_on_route(F6-compiled-v1,v2_compiled)`,
     # finding F6-W4b1-F2: no `specific_enthalpy` row tolerance) until X08-R3 (ruling 4) gave the
