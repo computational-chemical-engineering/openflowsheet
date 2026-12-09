@@ -35,7 +35,9 @@ the family's (`<family>` renders the first slot, ADR 0062 D6), +0.0 when it is n
 in signature order, `<family>.n` = Σ n_k and `<family>.o` = (Σ n_k o_k) / Σ n_k, rows by the
 quotient rule on the same sums. The channels (`phase_amounts`, `phase_enthalpies`) stay per slot.
 `indicators` and `stability` are the face's tangent-plane test at the solved state
-(`multiphase.test_set`, `phase.flash.native_report`).
+(`multiphase.test_set`, `phase.flash.native_report`). A delegating method's point opened at
+more than one component with z > 0 is the same on its delegated face (`_face_provider`;
+`phase.flash.delegated_flash`, F5-WO2b design note 5.4).
 
 **Exact cache per point** (D7): the last evaluation of each point, keyed on the composed
 identity (method id, version, `implementation_sha256`, `data_sha256`, convention), the spec, the
@@ -79,9 +81,16 @@ from openflowsheet.material.point_eval import (
 )
 from openflowsheet.material.point_solve import PointSolveError
 from openflowsheet.material.scales import EnergyScales
+from openflowsheet.methods.delegated_face import DelegatedFace, DelegatedProvider, delegated_face
 from openflowsheet.methods.native import ENTRIES_READ, NativeProvider
 from openflowsheet.phase.fixed_set import solve_fixed_set
-from openflowsheet.phase.flash import flash, native_flash, native_report, native_target
+from openflowsheet.phase.flash import (
+    delegated_flash,
+    flash,
+    native_flash,
+    native_report,
+    native_target,
+)
 from openflowsheet.phase.indicators import (
     Indicators,
     indicators,
@@ -324,6 +333,9 @@ class MaterialModel:
         self._tracked: dict[str, tuple[Incipient, ...]] = {}
         #: D8's label inputs by point: the input positions holding a label (`mark_label_inputs`).
         self._label_inputs: dict[str, frozenset[int]] = {}
+        #: A delegating composition's delegated face by substream (`_face_provider`), `None`
+        #: where the method has none.
+        self._delegated: dict[str, DelegatedProvider | None] = {}
 
     # -- registration ---------------------------------------------------------------------------
 
@@ -532,8 +544,8 @@ class MaterialModel:
         if face is not None:
             self._faces[point_id] = (_bits(inputs), face)
             point = self._points[point_id]
-            provider = point.composition.provider
-            assert isinstance(provider, NativeProvider)
+            provider = self._face_provider(point)
+            assert provider is not None
             if sum(1 for amount in inputs[: len(point.masses)] if amount) > 1:  # C > 1
                 self._tracked[point_id] = open_tracking(
                     provider.face, face.slots, face.temperature, face.pressure, face.stability
@@ -583,6 +595,14 @@ class MaterialModel:
                 return native_flash(
                     tuple(inputs), point.spec, "method", provider, basis, point=point_id
                 )
+            faced = self._face_provider(point)
+            if (
+                isinstance(faced, DelegatedProvider)
+                and sum(1 for a in inputs[: len(point.masses)] if a > 0.0) > 1
+            ):
+                return delegated_flash(
+                    tuple(inputs), point.spec, "method", faced, basis, point=point_id
+                )
             return flash(tuple(inputs), point.spec, "method", provider, basis, context), None
         except FlashRefusedError as error:
             raise StatePointRefusedError(error.coded) from error
@@ -626,7 +646,7 @@ class MaterialModel:
             raise DomainError(f"{point_id}: not opened")
         evaluation = self.evaluate(point_id, inputs)
         provider = point.composition.provider
-        if point_id in self._faces and isinstance(provider, NativeProvider):
+        if point_id in self._faces and self._face_provider(point) is not None:
             return self._native_test(point, inputs, test is indicators)  # type: ignore[return-value]
         count = len(point.masses)
         pressure = dict(zip((name for name, _ in point.spec), inputs[count:], strict=True))["P"]
@@ -794,8 +814,8 @@ class MaterialModel:
 
     def _evaluate_face(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
         """A native method's opened point at `inputs` (module docstring)."""
-        provider = point.composition.provider
-        assert isinstance(provider, NativeProvider)
+        provider = self._face_provider(point)
+        assert provider is not None
         opened, found = self._faces[point.point_id]
         count = len(point.masses)
         n = inputs[:count]
@@ -915,8 +935,8 @@ class MaterialModel:
     ) -> Indicators | StabilityReport:
         """The face's tangent-plane test at the opened native point's solved state: the closure's
         `StabilityReport`, or as the screen's `Indicators` its least tm* at the witness's id."""
-        provider = point.composition.provider
-        assert isinstance(provider, NativeProvider)
+        provider = self._face_provider(point)
+        assert provider is not None
         bits, slots, t, ln_f = self._solved[point.point_id]
         if bits != _bits(inputs):
             self._cache.pop(point.point_id, None)
@@ -949,6 +969,23 @@ class MaterialModel:
             return report
         iota = () if report.witness is None else ((report.witness, float(report.tm_min or 0.0)),)
         return Indicators(t, pressure, iota)
+
+    def _face_provider(self, point: _Point) -> NativeProvider | DelegatedProvider | None:
+        """The face an opened point is flashed and evaluated on (F5-WO2b design note 5.4): a
+        native method itself; a delegating method's delegated face, one per composition, built
+        on the context its point evaluations use (taken at several components only, `_flash`);
+        `None` for a method without one."""
+        provider = point.composition.provider
+        if isinstance(provider, NativeProvider):
+            return provider
+        substream = point.composition.substream
+        if substream not in self._delegated:
+            face = delegated_face(provider)
+            context = EvaluationContext(point.composition.method, provider.describe().data_sha256)
+            self._delegated[substream] = (
+                None if face is None else DelegatedProvider(DelegatedFace(provider, context))
+            )
+        return self._delegated[substream]
 
     def _evaluate(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
         provider = point.composition.provider
