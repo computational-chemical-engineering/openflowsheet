@@ -3412,3 +3412,65 @@ ruff=0 format=0 docpages=0 pytest=0 slice=0 case=0 f0=0`; pytest 5014 passed, 28
 CONVERGED VERIFIED in 398.3 s, drum FLUID+FLUID.2+FLUID.3, worst amount error 1.38e-15 relative, 4/4 records embedded
 and permitted; `S-5 PASS` checkout->wheel and wheel->checkout: `exact_replay` MATCH, 0 differences, bitwise floats
 true, structural/R0/state SHAs equal; `SUMMARY slice_e2e x08-decanter PASS 2/2`.
+
+## X08-WO4 (native phase-boundary failures made diagnostic; Codex R6, DECISION LINE07-CR-1), 2026-12-09 (base 964e4e6b)
+
+**Step 0: the class table** (read at 964e4e6b; anchors verified by line).
+
+*Route.* A native F5 point (MG face, `cubic.pr-v1` on W/H) is reached only through `run_v2_compiled` ->
+`phase/contract.solve` (`application/v2_compiled_run.py:1290`). The legacy emitters and carriers the brief names,
+`models/thermal/kernel.py:552` (`phase_regime_mismatch`), `orchestrator/region_screen.py:154-156, :243-246`,
+`orchestrator/region.py`, `RegionAttempt.observations`, the partial checkpoint and `FailureBundle` (`region_bundle`
+:284, `refusal_bundle` :420), are never reached from a native point: nothing in `orchestrator/` or
+`verify/failure.py` imports `phase/` or `material.model`, and a v2-compiled session writes bundle v2 with no failure
+bundle (`application/revision_run.py:963-964`). The native carriers are `ContractResult` (in memory: `outcome`,
+`signature`, `attempts: AttemptRecord`, `closure`, `message`, `flags`, `x`) and, on a converged run only, the
+certificate's `phase_report` (`v2_compiled_run.py:1233-1264`, `tm_min` per point). `AttemptRecord`
+(`phase/contract.py:293-308`) has no `observations` field: the controller's `Decision.observations`
+(`orchestrator/phase_contract.py:385-386`; e.g. `swapped_row:<row>` at `contract.py:822`) is dropped when the
+record is built (`contract.py:825-837`). `flash:zero_flow` (`phase/flash.py:129, :194`) is unreachable on the
+route: a dormant point is not flashed (`material/model.py:576`).
+
+*Paths.* MG-VB (P 1.5e5 Pa, z_A 0.1, T_bub +- 1 K) on a `std.flash` drum under MG-LL's material patch
+(`tests/f6/routed_support.py` `mg_ll`); PR-LB (P 5e5 Pa, z_W 1e-3, T_bd +- 2 K) on `std.decanter` under
+`decanter_route` (`tests/f6/test_std_decanter.py:179`, W/H PR), feed T and P moved to the path. Perturbations
+(DECISION X08-WO4-1): **MG-VB'** = MG-VB at P 2.0e5 Pa (T_bub moves up); **PR-LB'** = PR-LB at z_W 2e-3 (T_bd moves
+up). States and methods from `test_e_f5_7_boundary_paths` (`tests/f5/test_indicators_cgt1.py:224`), not restated.
+
+*Legend.* Items: (v) decisive stability or admissibility value, (s) phase signature, (r) attempted restart,
+(n) nearest valid result. C carried; F absent, fillable in an existing field; N(Qk) needs a new semantic, design
+question X08-WO4-Qk. "all four" = MG-VB, MG-VB', PR-LB, PR-LB' (same emitter, code and carrier; production differs
+only by the path state).
+
+| class | path | produced by | emitter | surfaced code | carrier | (v) | (s) | (r) | (n) |
+|---|---|---|---|---|---|---|---|---|---|
+| wrong regime | MG-VB, MG-VB' | state: drum T spec at T_bub + 1 K, initializer opening one-liquid; mutation if the opening is already two-phase: `MaterialModel.discover` at the opening answers `(LIQUID,)` | `contract.py:561-571` (screen) or `:494-501` (closure) | cause `kernel_disagrees(<point>, <set>)` / `inadmissible(<point>, <set>)` on a `phase_set` slot | `ContractResult.attempts[k].cause`, `.decision` | N(Q1): ι, tm_min of the refused attempt computed (`Indicators.iota`, `run.closure`) but not on the record; `phase_report.tm_min` is the final state's | C `AttemptRecord.signature` | C `decision` restart, next record's `opening_source`, `opening_trial` | C on a converged restart (certified x, `phase_report`); else N(Q2) |
+| wrong regime | PR-LB, PR-LB' | state: decanter T spec at T_bd - 2 K, opening one-FLUID at T_bd + 2 K; same mutation, answering `(FLUID,)` | as above | as above | as above | N(Q1) | C | C | C converged; else N(Q2) |
+| zero flow | MG-VB, MG-VB' | state: drum T in (T_bub - 1 K, T_bub), vapour outlet opened present (form flip); spec: an outlet specification on the vanished vapour for the terminal `zero_flow_conflict` | `contract.py:503-522` (form closure); `:815-822` (conflict) | cause `kernel_disagrees(<unit>, absent\|present)` on a `zero_flow_form` slot; terminal `SPECIFICATION_CONFLICT`, `zero_flow_conflict(<row>)` | `attempts[k].cause`, `signature` coordinate; `ContractResult.outcome`, `.message` | N(Q1): the swapped row's value is in `Decision.observations`, dropped; the vanishing amount not kept | C | C | C converged; else N(Q2) |
+| zero flow | PR-LB, PR-LB' | state: decanter at T_bd + 2 K with the heavy outlet opened present; spec as above on the heavy outlet | as above | as above | as above | N(Q1) | C | C | C converged; else N(Q2) |
+| ambiguous phase or root | MG-VB, MG-VB' | mutation: `material_model.track` answers every slot untracked (as `test_c3_tracked_screen_and_the_untracked_fall_to_the_closure`); root ambiguity **not producible**: the MG face has no root choice | `phase/indicators.py:73-78` (`Untracked`), read at `contract.py:420-433` | **none on the carrier**: `indicator_untracked(<point>, <p>)` stays in `Indicators`; the contract counts `flags["indicator"]` and the closure decides | `ContractResult.flags` (count only) | N(Q3) (λ_min(B) at W_p not kept) | C | C | N(Q2) |
+| ambiguous phase or root | PR-LB, PR-LB' | mutation as MG; root: a slot's root forced absent (`multiphase.py:222`) | `indicators.py:73-78`; `multiphase.py:222` -> `DomainError` (`material/model.py:589`) -> `contract.py:430` flag `refused` | **none on the carrier**: untracked as MG; the absent root is an uncoded `FlashError` message | `flags`, `message` text | N(Q3) | C | C | N(Q2) |
+| numerical failure | MG-VB, MG-VB' | mutation: the residual answers a non-finite value at the path state (or a policy iteration cap of 1) | `numerics/newton.py:314` (`EVALUATION_ERROR`, `LINE_SEARCH_FAILED`), `:733-737` (`LINEAR_SOLVE_FAILED`); `contract.py:772` (opening `DomainError`) | `ContractResult.outcome` in `SolveOutcome` (no catalogue refusal code) | `.outcome`, `attempts[k].core_outcome`, `.decision` terminal | N(Q1): the failing residual norm or evaluation not on the record | C | C (terminal: none attempted, recorded as such) | N(Q2): `x` is the last iterate, no admissibility claim; no partial checkpoint on the contract |
+| numerical failure | PR-LB, PR-LB' | as MG | as MG | as MG | as MG | N(Q1) | C | C | N(Q2) |
+
+*Reading.* No item on the native route is "absent, fillable in an existing field": every absent item needs a
+carrier field the contract does not have. Part B therefore has nothing to fill without the design lane; the four
+classes separate on the carrier as: wrong regime and zero flow by the restart cause's slot coordinate
+(`phase_set` vs `zero_flow_form`; both use the cause word `kernel_disagrees`), numerical failure by `outcome`; the
+ambiguous class has no surfaced code (Q3).
+
+*Design questions (for the X08 reviewer pass).*
+- **X08-WO4-Q0** The brief's carriers (`FailureBundle`, `RegionAttempt.observations`, the partial checkpoint) belong
+  to the legacy region route, which no native point reaches; which carrier is the public one for a native failure
+  (`ContractResult` is in memory; bundle v2 serializes neither attempts nor a failure bundle)?
+- **X08-WO4-Q1** May `AttemptRecord` carry `observations: Mapping[str, float]` with `RegionAttempt.observations`'
+  meaning (the numbers behind the cause: ι or tm_min of the refused point, the swapped row's value, the failing
+  residual norm), copied from `Decision.observations`?
+- **X08-WO4-Q2** The nearest valid result on the contract: K03 §12.5's partial checkpoint (last attempt that accepted
+  a step) as a `ContractResult` field, or `merge_best_iterate`, or none?
+- **X08-WO4-Q3** The ambiguous class surfaces no code: should `indicator_untracked(<point>, <p>)` and an absent root
+  reach the record (a cause or a flag code), and is an absent root its own code or `root_switch`?
+
+*Stopped here* (context cap, brief "commit after a part"): Parts A and B not started; the rest runs from the brief
+as **X08-WO4-B**, starting at Part A with this table (no item is F, so Part A's xfails are all strict N(Qk)). C4 and
+C5 not run (no code changed).
