@@ -378,10 +378,12 @@ def _expression(document: dict[str, Any]) -> None:
 #: validation, no job; `run`: one failed job), the strings. The dormant variant left the table
 #: (DECISION LINE07-X08-R3-S8): it runs `completed` since X08-R3, and `check_s8` checks that.
 S8_ROWS: Final[dict[str, tuple[Callable[[dict[str, Any]], None], str, tuple[str, ...]]]] = {
+    # `construct_unavailable(flash:multicomponent, F5-WO2)` from `_topology` until F5-WO2a lifted
+    # the C > 1 guard; its method composes no second component (DECISION F5-WO2a-2).
     "two-component feed": (
         _multicomponent,
         "run",
-        ("construct_unavailable(flash:multicomponent, F5-WO2)",),
+        ("records_not_delegable(composed.iapws95-v1, mixed)",),
     ),
     "connected work port": (_work, "step 2", ("construct_unavailable(energy:W1, F6-WO7)",)),
     "std.turbine on nTP-v1": (
