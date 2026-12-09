@@ -1425,3 +1425,82 @@ when the spec needs it (a face API change); (c) refuse (today's literal build). 
   5007 passed, 28 skipped, 7 xfailed, 0 failed (1:36:33). slice 8/8. F0 PASS. MSG check PASS.
 
 **Where it stopped.** Order complete except the retry STOP above (design-lane question; WO2b-3's R4 test waits on it).
+
+## F5-WO2b-2 (LINE07-F5-WO2b-2): the phase service on a delegated face (2026-12-09)
+
+Brief `docs/briefs/LINE07-F5-WO2b-2.md` (main bd62a6e5); spec: design note `F5-WO2b-design.md` 5.3 bullets 1-4, Q1,
+Q2, section 3; gates G4, G6; R1, R3; ruling LINE07-F5-WO2b1-R4. Base 6ab05011. Commits: 4d603f71 (step 0, R4 split),
+3cd36703 (opening), 29e25a80 (scalar test, `_check_heads`), 3a0d2dff (unanswered trials, indicator), 79c8e190 (absent
+root message), 5953e5e5 (tests), 8f29afd8 (scalar rule at several components only), this log.
+
+**Built.** `methods/delegated_face.py`: `call` splits a twice-refused `derivative_singular` call (R4). `phase/multiphase.py`:
+`flash_face(..., opening=)`, `_tp` (opening: its slots, one `solve_set(TP, successive=0)`, the test), `_bracketed`
+(opening: in-set solve accepted whatever the test, no tau_beta closure), refusals of warm/TV/PBETA/TBETA with an opening,
+`_check_heads`' several-component refusal, `_at`'s message. `phase/stability.py`: `scalar_component`, used by
+`tangent_plane`; unanswered outcomes excluded. `phase/trials.py`: `TrialUnansweredError`, `UNANSWERED`,
+`evaluate_point(..., answered=)`, `run_trials` ends a refused trial unanswered. `phase/indicators.py`: `track` gives
+`indicator_untracked` on an absent root. New `tests/f5/test_delegated_phase_service.py` (11 tests).
+
+**DECISIONs** (each isolated in its commit, none changes what Newton reads at a native or C = 1 point):
+- **F5-WO2b-2-1** (4d603f71) The split fires only when the retry is refused `derivative_singular:` again, `s` is asked,
+  and another item remains; any other refusal of the retry, or of either split call, is returned. h and ln phi take the
+  retry's (T, P, kept-n) derivatives with +0.0 zero columns, as R4 rules, although wilson answers them with every
+  n-derivative when `s` is not asked.
+- **F5-WO2b-2-2** (3cd36703) `warm` with an opening (note: "must be None", no code) is refused
+  `construct_unavailable(flash_face:warm:delegated, design-lane)`, mirroring `_spec_flash`'s warm refusal.
+- **F5-WO2b-2-3** (3cd36703) `_bracketed` with an opening keeps the in-set test `len(slots) == len(start)`: a solve
+  that removed a slot is no in-set solve and the bisection goes on, as natively.
+- **F5-WO2b-2-4** (29e25a80, 8f29afd8) "Support meets the point's in one component": the model's declared support
+  must be proper, the point's support is the reference plane's `on`, and the rule applies at several-component points
+  only (at one component every model already takes `enumerate_roots`' scalar outcomes). The first battery found the
+  unrestricted reading not inert: an adsorbed face's VAPOR (support without the sorbent) at a one-component point moved
+  from `enumerate_roots` to the `pure_phase` test (`test_q8_a7_dormant_sorbent`: solids () -> (('VAPOR', 0.0),)); fixed
+  in 8f29afd8. A narrow model meeting the point in no component stays with the trials (then unanswered).
+- **F5-WO2b-2-5** (3a0d2dff) An unanswered outcome: `w` the refused iterate, root 0, ln_v NaN, `converged` False,
+  0 iterations, gradient +inf, `reached` None; marker tm == +inf (`!=` so a NaN tm stays as today). Records follow
+  `WILSON_SKIPPED` in job-list order (reverse-invariant). Excluded from the witness, `tm_min`, minima and the
+  "all trivial" branch (`unsupported`). Only `_minimise` passes `answered=True`.
+- **F5-WO2b-2-6** (79c8e190) `_at` names the refusal only for a face with `refusals` (the delegated face); the native
+  message is unchanged.
+
+**Findings.**
+- **R3 check:** the fixed-set Newton's line search already backtracks from an absent root (it catches the `FlashError`
+  `_at` raises at a trial point and halves the step, 12 tries at TP, 40 with a free variable); a NaN merit also compares
+  False and backtracks. Kept. An absent root at the start point or in a substitution raises `FlashError` at `_at`
+  (`test_absent_root_at_solve_set`: VAPOR at near-pure NH3, `vapour_root_metastable`).
+- **Unanswered trial measured:** pr-c1 at G4's state: `trial_unanswered(VAPOR, near_pure[NH3], 240.0, 500000.0)`, the
+  other four near-pure VAPOR trials trivial (tm -2.2e-16); no Wilson generators (`WILSON_SKIPPED`).
+- `indicators.open_tracking` still reads `pure_component`, so a narrow-support model (pr-c1 LIQUID) would be tracked as
+  a trial model there, not as the scalar closed form. Not this order's (5.3 names only the absent root for
+  indicators); it matters where the screens run on the delegated route (WO2b-4/5).
+- The polishing solve rescales the vapour's light amounts onto the balances in ln n: 1e-05 -> 9.999999999999997e-06.
+- `compiler_sha256` moves: `phase/{multiphase,stability,trials,indicators}.py` are in `COMPILER_MODULES`. Registered
+  **3b056009... -> da69bdef9aad5d55a96c10ae4de4ac51aa63bb11c8db7e9817bc36cfb88dc3b3** (HEAD 8f29afd8; the first battery
+  at 5953e5e5 read 7cd51007...). `registry_sha256` 90b72525... unmoved. No test pins the compiler hash; the surface
+  suites pass, so no served digest moved.
+
+**STOP (gate text, design lane): G4's "LIQUID's trial `pure_phase` tm >= 0" misses by roundoff.** Measured
+tm = -4.440892098500626e-16 after the polishing solve (one Newton step; 0.0 exactly at the unpolished opening). The same
+state has |ln f_V,NH3 - ln f_L,NH3| = 2.2e-16 and residual 8.9e-16, so the sign of tm is the sign of a roundoff
+residual. The test asserts what the decision reads (tm >= -TAU_TM = -1e-8, no witness) and |tm| <= 1e-14, with this
+STOP named in its comment; the literal gate is reported missed. Question: is the gate meant as "not a witness"
+(tm >= -tau_tm), or must the polish keep the opening's bits when it already satisfies the rows? No option is taken.
+
+**Acceptance.**
+- **C0** `test_wilson_retry_refused_splits_the_call` passes (350 K, 1e5 Pa, n (0.5, 0, 0.5)): h, ln phi bitwise the
+  delegate's retry floats with the C2H5OH column +0.0; s value, d_t, d_p bitwise the (T, P) call; s d_n all NaN.
+- **C1** G4 pr-c1: families {LIQUID, VAPOR} (canonical signature order VAPOR, LIQUID), liquid lights +0.0 bitwise,
+  |ln f gap NH3| 2.2e-16, beta_V 5.073163984482439e-05 (relative error 1.3e-16), residual 8.9e-16, stability pass
+  (claim local, no witness), LIQUID `pure_phase` tm -4.44e-16 (**literal >= 0 missed, STOP above**). Wilson: beta_V
+  0.4464612485144313 (|error| 9.96e-14), residual 8.9e-16, pass, claim local, no witness, tm_min None. R1: no witness at
+  either state, the closure's slots are the opening's, no `stage:` record.
+- **C2** Matrix: the 33 VERIFIED rows' log lines (case JSON plus residual, tolerance and energy margin) byte-identical
+  between a base run at 6ab05011 (detached worktree, `coverage_matrix.py --check --log`) and HEAD, compared as exact
+  lines: 33/33; the 22 miss rows identical too. tests/f5, tests/f6, E-F5, tests/test_f8_* pass (battery).
+- **C3** `~/.cache/line07/f5-wo2b2.sh` at 8f29afd8: GATE registry=0 records=0 matrix=1 zeroflow=0 verified_rows=0 ruff=0
+  format=0 docpages=0 pytest=0 slice=0 f0=0. 55 admitted, 33 VERIFIED, the same 22 misses. pytest 5018 passed, 28
+  skipped, 1 deselected (pyproject opt-in), 7 xfailed, 0 failed (1:37:33). slice 8/8. F0 PASS. MSG check PASS. src diff
+  outside the five allowed files: 0 lines. The first battery (at 5953e5e5) failed `test_q8_a7_dormant_sorbent`; fixed
+  by 8f29afd8 (DECISION F5-WO2b-2-4).
+
+**Where it stopped.** Order complete; the G4 tm sign is a STOP for the design lane (above).
