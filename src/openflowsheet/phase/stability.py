@@ -334,10 +334,16 @@ def tangent_plane(
     Q4.A1)."""
     plane = reference_plane(evaluator, temperature, pressure, active)
     z, on, d, phases = plane.z, plane.on, plane.d, list(plane.phases)
-    scalar = {m: scalar_component(evaluator, m, on) for m in models}
+    one_component = int(np.count_nonzero(on)) == 1
+    # at a one-component point every model takes `enumerate_roots`' scalar outcomes already; the
+    # narrow-support rule (`scalar_component`) applies at several components only, so a model
+    # confined only by an adsorbed phase's sorbent keeps today's path (DECISION F5-WO2b-2-4)
+    scalar = {
+        m: pure_component(m) if one_component else scalar_component(evaluator, m, on)
+        for m in models
+    }
     fluid = [m for m in models if scalar[m] is None]
     solid_models = [m for m in models if scalar[m] is not None]
-    one_component = int(np.count_nonzero(on)) == 1
     if one_component and starts is None:
         outcomes = enumerate_roots(
             evaluator, temperature, pressure, z, d, fluid, phases, root_rule=root_rule
