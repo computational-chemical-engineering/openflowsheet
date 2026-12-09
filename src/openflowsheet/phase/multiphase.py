@@ -80,6 +80,14 @@ same construction on the other phase. Its composition is `FaceFlash.incipient`. 
 differentiates these rows (F5-W2c2); there the incipient slot enters the balance as
 ±(β − β_b) n W, +0.0 at the boundary, so that its β column is ±n W_i (DECISION F5-W2c2-2).
 
+**A given opening** (`flash_face(..., opening=)`; F5-WO2b design note 5.3, ADR 0064 D3 and
+Q5.R5). A delegating method's TP set and starting amounts are its provider's own TP flash:
+`opening(z, T, P)` gives the slots, one fixed-set solve polishes them (τ_β removal applies),
+and the test follows, with no stage-wise loop: a witness adds no slot, and the report (its
+witness included) is returned for the contract to judge. PH and PS bisect over that TP flash
+and accept an in-set solve whatever its test reports, without the τ_β closure. No warm start;
+TV, PBETA, TBETA are refused (`construct_unavailable(flash_face:<form>:delegated)`).
+
 **Labels** (Q4.R3, R4): ordinals follow `phase.order.order` at every closure. Slots carried in
 from a warm start keep their labels within the attempt, each continued by the final slot of its
 model nearest its warm composition; a closure whose order differs records
@@ -89,7 +97,7 @@ model nearest its warm composition; a closure whose order differs records
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Final, Literal
 
@@ -128,6 +136,8 @@ __all__ = [
 type Array = NDArray[np.float64]
 #: The spec forms of the face flash (ADR 0064 D1).
 type Form = Literal["TP", "PH", "PS", "TV", "PBETA", "TBETA"]
+#: A given opening (module docstring): `opening(z, T, P)` -> the slots of the provider's TP flash.
+type Opening = Callable[[Array, float, float], Sequence[Slot]]
 
 #: ADR 0064 D1's removal threshold on a slot's amount fraction.
 TAU_BETA: Final = 1e-12
@@ -1106,12 +1116,20 @@ def _tp(
     warm: Sequence[Slot] | None,
     point: str,
     reverse: bool,
+    opening: Opening | None = None,
 ) -> tuple[list[Slot], float, int, TangentPlaneReport, list[str], set[PhaseId]]:
     """Michelsen's stage-wise TP flash; returns the slots, the residual, the Newton steps, the
-    closure's test, the records and the labels added inside the attempt."""
+    closure's test, the records and the labels added inside the attempt. With `opening` (cold
+    only): its slots, one fixed-set solve, the test (module docstring, "A given opening")."""
     limit = int(np.count_nonzero(z > 0.0))
     records: list[str] = []
     added: set[PhaseId] = set()
+    if opening is not None:
+        slots = list(opening(z, t, p))
+        added.update(s.phase for s in slots)
+        slots, _, residual, iterations, removed = solve_set(face, slots, z, p, t, "TP")
+        records.extend(removed)
+        return slots, residual, iterations, _test(face, slots, t, p, reverse), records, added
     if warm:
         slots = [replace(s, n=tuple(float(x) for x in _x(s) * z.sum())) for s in warm]
         slots = _rescale(slots, z)
@@ -1237,6 +1255,7 @@ def flash_face(
     temperature: float | None = None,
     phase: str | None = None,
     p_box: tuple[float, float] = (1e3, 1e8),
+    opening: Opening | None = None,
 ) -> FaceFlash:
     """The unrestricted flash at feed amounts `z` (the face's component order), `pressure` and
     `value`: T (K) for TP, the extensive H (J) for PH or S (J/K) for PS on the face's native
@@ -1244,7 +1263,7 @@ def flash_face(
     extensive V (m³) or β; β is the amount fraction of the slots of the phase model `phase`
     (DECISION F5-W2b-1). `keys` are Q4.R3's composition keys (`order.key_components`), `warm`
     the previous closure's slots (their labels are the attempt's), `reverse_trials` Q4.A1's
-    seam."""
+    seam, `opening` a delegating method's given opening (module docstring)."""
     feed = np.asarray(z, dtype=float)
     if feed.shape != (len(face.components),) or not np.all(feed >= 0.0) or feed.sum() <= 0.0:
         raise FlashError(f"amounts {tuple(z)} are not a feed of {face.components}")
@@ -1257,6 +1276,11 @@ def flash_face(
                 {"construct": f"flash_face:{form}:adsorbed", "foundation": "design-lane"},
             )
         )
+    if opening is not None and (warm or form in ("TV", "PBETA", "TBETA")):
+        construct = f"flash_face:{'warm' if warm else form}:delegated"
+        raise FlashRefusedError(
+            Coded("construct_unavailable", {"construct": construct, "foundation": "design-lane"})
+        )
     records: list[str] = []
     if form == "TV" or form == "PBETA" or form == "TBETA":
         return _spec_flash(
@@ -1267,13 +1291,14 @@ def flash_face(
     if form == "TP":
         t = float(value)
         slots, residual, iterations, report, more, added = _tp(
-            face, feed, t, pressure, warm, point, reverse_trials
+            face, feed, t, pressure, warm, point, reverse_trials, opening
         )
         records.extend(more)
     else:
         slots, t, residual, iterations, report, added = _bracketed(
-            face, feed, form, pressure, float(value), t_box, point, reverse_trials, records
-        )
+            face, feed, form, pressure, float(value), t_box, point, reverse_trials, records,
+            opening,
+        )  # fmt: skip
     return _closure(
         face, slots, t, pressure, report, records, residual, iterations, keys, molar_masses,
         warm, added, point,
@@ -1457,14 +1482,18 @@ def _bracketed(
     point: str,
     reverse: bool,
     records: list[str],
+    opening: Opening | None = None,
 ) -> tuple[list[Slot], float, float, int, TangentPlaneReport, set[PhaseId]]:
     """D1's bisection on T over the TP flash (module docstring). A closure (the in-set solve or
     the union) whose test returns a witness stages its slot once and solves at TP: dropped by
-    τ_β with the closure's labels returned, the closure is stable `within_tau_beta`."""
+    τ_β with the closure's labels returned, the closure is stable `within_tau_beta`. With
+    `opening` the in-set solve is accepted whatever its test reports and there is no τ_β
+    closure (module docstring, "A given opening")."""
     name = "h" if form == "PH" else "s"
+    given = opening is not None
 
     def at(t: float) -> tuple[list[Slot], float]:
-        slots, *_ = _tp(face, z, t, p, None, point, reverse)
+        slots, *_ = _tp(face, z, t, p, None, point, reverse, opening)
         return slots, _extensive(face, slots, t, p, name) - target
 
     lo, hi = t_box
@@ -1485,11 +1514,11 @@ def _bracketed(
             else:
                 report = _test(face, slots, t, p, reverse)
                 closed = None
-                if report.witness is not None and len(slots) == len(start):
+                if report.witness is not None and len(slots) == len(start) and not given:
                     closed = _closure_within_tau_beta(face, slots, z, t, p, report, point)
                     if closed is not None:
                         report = closed[0]
-                if report.witness is None and len(slots) == len(start):
+                if (report.witness is None or given) and len(slots) == len(start):
                     records.extend(removed)
                     if closed is not None:
                         records.append(closed[1])
@@ -1522,7 +1551,7 @@ def _bracketed(
     slots, t, residual, count, removed = solve_set(face, union, z, p, t0, form, target)
     records.extend(removed)
     report = _test(face, slots, t, p, reverse)
-    closed = _closure_within_tau_beta(face, slots, z, t, p, report, point)
+    closed = None if given else _closure_within_tau_beta(face, slots, z, t, p, report, point)
     if closed is not None:
         report = closed[0]
         records.append(closed[1])
