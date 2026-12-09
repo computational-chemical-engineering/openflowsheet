@@ -56,7 +56,10 @@ DLNPHI_NH3_DT: Final = 0.049704256721791976
 RELATIVE: Final = 1e-6
 ABSOLUTE: Final = 1e-9
 STEP_TP: Final = 1e-6
-STEP_N: Final = 1e-7
+#: DECISION F5-WO2b-1-4: n step 1e-5 n_tot, not the note's 1e-7. At 1e-7 the difference is
+#: roundoff-bound (worst error over tolerance 3.48, wilson h; 2.13, pr-c1 ln φ), falling as the
+#: step grows (0.78 at 1e-6, 0.025 at 1e-5): the instrument's noise, not the derivative's.
+STEP_N: Final = 1e-5
 HOMOGENEITY: Final = 1e-12
 
 type State = tuple[str, float, float, tuple[float, ...]]
