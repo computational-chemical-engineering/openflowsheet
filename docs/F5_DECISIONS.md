@@ -1504,3 +1504,104 @@ STOP named in its comment; the literal gate is reported missed. Question: is the
   by 8f29afd8 (DECISION F5-WO2b-2-4).
 
 **Where it stopped.** Order complete; the G4 tm sign is a STOP for the design lane (above).
+
+## F5-WO2b-3a (LINE07-F5-WO2b-3a): the delegated route (2026-12-09)
+
+Brief `docs/briefs/LINE07-F5-WO2b-3a.md` (main 38c2c778); spec: design note `F5-WO2b-design.md` 5.2, 5.3 last
+bullet, 5.4; gates G5, G6; ruling LINE07-F5-WO2b1-R4 (its R4 test). Base 577b7944. Commits: 8cdc9a2b (flash.py,
+`COMPILER_MODULES`), 1998dbc8 (model.py), the two DECISION commits (F5-WO2b-3a-1 `open`, -2 PS refusal), 5a9cd011
+(tests), this log.
+
+**Built.** `phase/flash.py`: `FaceProvider` (the protocol `native_flash` and `native_target` read: `face`, `keys`,
+`describe`, `describe_method`), `native_flash(..., opening=)` passed to `flash_face`, `provider_opening(method,
+context)` (5.2: the provider's TP flash; VAPOR/LIQUID one slot holding z bitwise, TWO_PHASE (LIQUID, liquid.n),
+(VAPOR, vapor.n), root 0, labels `label(family)`; any other answer `FlashError` with its message),
+`delegated_flash(inputs, spec, candidates, DelegatedProvider, basis, point=)` and `flash()`'s branch: a
+`ComposedProvider` at support > 1 with a delegated face returns `delegated_flash(...)[0]` (the face on the caller's
+context when one is passed), else today's `construct_unavailable(flash:multicomponent, F5-WO2)` (note 5.3 writes
+`design-lane`; the brief says keep today's, so no byte of the refusal moved). `material/model.py`:
+`_face_provider(point)` (a `NativeProvider` itself, else one cached `DelegatedProvider` per substream on the
+context the point's evaluations use, `None` without a face) at `open` (:536), `_at_solved_state` (:629),
+`_evaluate_face` (:798), `_native_test` (:919); `_flash` takes `delegated_flash` when `_face_provider` gives a
+`DelegatedProvider` and the inputs hold more than one amount > 0.0 (the same test as `flash()`'s support), else
+today's route. `compile/structure_v2.py`: `methods/delegated_face.py` in `COMPILER_MODULES` (sorted; the closure
+test holds). Note: `phase/flash.py` was already in `COMPILER_MODULES` (the brief's fact list said not).
+
+**DECISIONs** (each isolated in its commit; none changes what Newton reads at a native or C = 1 point):
+- **F5-WO2b-3a-0** (1998dbc8) `_evaluate`'s dispatch (:955) keeps `isinstance(provider, NativeProvider)`: its native
+  branch is the declared-phase batch path (`_evaluate_native`, :1049), which 5.4 leaves unchanged and which asserts
+  a native method. The note's parenthetical ("`_evaluate` dispatches on `point_id in self._faces`") is what
+  `_evaluate_open` (:674) already does, before `_evaluate` is reached; a delegated opened point goes there to
+  `_evaluate_face`. Replacing :955 with `_face_provider` would send a declared-phase wilson/pr-c1 point to the native
+  batch path. `_flash` also keeps its native `isinstance` first (type narrowing for `flash()`'s argument) and asks
+  `_face_provider` for the delegated branch: same function.
+- **F5-WO2b-3a-1** (DECISION commit) `open` pops the point's face before setting it. A delegating point opened at
+  several components and reopened at one takes `flash()`'s C = 1 route (no face); its stale face would keep
+  `_evaluate_open` on `_evaluate_face`. Natively a `None` face is the dormant opening, which already popped it: inert.
+- **F5-WO2b-3a-2** (DECISION commit) `delegated_flash` refuses a PS point with a zero feed amount
+  `construct_unavailable(flash:PS:zero_amount, design-lane)` before the flash. The face's R4 split gives ds/dn NaN at
+  a zero amount (wilson); unguarded, the PS twin ended in numpy `LinAlgError: Singular matrix` (untyped, not even a
+  `FlashError`). Generic over delegating methods (pr-c1 has no `s` and is refused at registration anyway).
+- **F5-WO2b-3a-3** (tests) G5's instrument: central differences of points re-flashed through `flash()`, step 1e-5 of
+  the input, 1e-2 of an amount below 1e-3 of the total (the gate names no step). Measured on pr-c1 (beta_V 5e-5): at
+  1e-4 the vapour's d n_NH3 / d n_NH3 and / dH miss by 6.9e-6 and 7.5e-6 and fall as the step squared (truncation);
+  at 1e-5 of a light's own size T's difference is roundoff-bound (8e-7 to 3e-4, rising as the step falls). An entry
+  whose re-flashed amounts are bitwise equal on both sides (difference exactly 0.0: pr-c1's vapour lights equal
+  their feed, so their derivatives other than d/dn_own are analytically 0) is checked as an analytic zero, |entry| <=
+  1e-9 of the largest entry of its phase block's column, instead of a relative error (undefined at 0). Needs a
+  design-lane nod with G5's wording.
+- **F5-WO2b-3a-4** (tests) The bitwise pins are sha256 digests of `repr(flash(...))` recorded at base 577b7944 on
+  x86_64 Linux (equal at head): iapws95 and coolprop-heos TP (300 K, 1e5 Pa) and PH two-phase (saturation route),
+  cubic.pr-v1 TP (300 K, 5e5 Pa, z (0.5, 0.5)). They carry no X07a platform row; if macOS or Windows CI disagrees
+  on these floats, the test needs a `bitwise_baseline(row=...)` row in `docs/X07a_DECISIONS.md` (not this order's
+  file).
+
+**Findings.**
+- R4 PH: the dormant component's columns of the implicit rows are the face's +0.0 (dT/dn_C2H5OH = -0.0 at 355 K,
+  1e5 Pa, z (0.5, 0, 0.5)): finite as ruled, but not the physical sensitivity (adding ethanol moves T). Newton at a
+  zero-flow wilson stream sees no coupling to that amount. For the design batch with R4.
+- Not run, inferred from the code: anything else reading ds/dn at a dormant wilson point is not yet refused typed:
+  an `entropy_flow` output at a delegated PH point reads NaN partials into its row; a PS point opened at full support
+  and evaluated by `_evaluate_face` at inputs with a zero amount reaches `solve_set`/`implicit_rows` with NaN and can
+  raise numpy's `LinAlgError` (`_evaluate_face` catches `FlashError` only). Both outside this order's flash-level
+  refusal.
+- `open` now runs `open_tracking` on the delegated face at C > 1 (5.4 replaces :536's test); WO2b-2's finding (it
+  tracks pr-c1's narrow LIQUID as a trial model) applies from here; no failure seen in the matrix run.
+- `compiler_sha256` **da69bdef9aad5d55... -> cfbfa5a5187f630ce45ad8e3cfb8625266278231d88c609c87dbd27fe8b5a7bb**
+  (head of this order's code); `registry_sha256` 90b72525... unmoved. Surface suites pass, so no served digest moved.
+
+**Acceptance.**
+- **C1** G5 (`tests/f5/test_delegated_route.py`, steps per F5-WO2b-3a-3), worst relative error per block: wilson
+  (350 K, 1e5 Pa, z (0.3, 0.3, 0.4), PH two-phase) dT 2.35e-9, dn_V 4.29e-9, dn_L 4.29e-9; pr-c1 (240 K, 5e5 Pa,
+  z_light 1e-5, PH two-phase) dT 1.03e-7, dn_V 7.50e-8, dn_L 9.19e-8, analytic zeros at most 4.72e-11 of their
+  column. The result's `temperature_row` and `amount_rows` equal the implicit rows bitwise.
+- **C2** R4: wilson PH at 355 K, 1e5 Pa, z (0.5, 0, 0.5) flashes (VAPOR, LIQUID), C2H5OH +0.0 in both phases, every
+  row finite; the PS twin raises `construct_unavailable(flash:PS:zero_amount, design-lane)`.
+- **C3** Matrix: the 33 base VERIFIED rows' log lines byte-identical, 33/33, compared as exact lines (WO2b-2's
+  `compare_matrix.py`) against WO2b-2's matrix log at 8f29afd8 (src identical to 577b7944). Pins: `flash()` on
+  iapws95, coolprop-heos (TP and PH) and cubic.pr-v1 (TP) bitwise base = head (repr digests). compiler and registry
+  hashes above. **Missed: two tests that pin the pre-route behaviour fail** (STOP below).
+- **C4** `~/.cache/line07/f5-wo2b3a.sh` at 5a9cd011: GATE registry=0 records=0 matrix=1 zeroflow=0 verified_rows=0
+  ruff=0 format=0 docpages=0 **pytest=1** slice=0 f0=0. pytest 5024 passed, 2 failed, 28 skipped, 1 deselected, 7
+  xfailed (1:37:32). slice 8/8. F0 PASS. MSG check PASS. src diff outside the three allowed files: 0 lines. Matrix
+  55 admitted, 33 VERIFIED, the same 22 misses by name.
+- The 17 composed rows at head (matrix run of the battery): wilson compressor FAILED (EVALUATION_ERROR,
+  `state_point.unit#isen`); wilson decanter UNVERIFIED; wilson feed UNVERIFIED; wilson flash UNVERIFIED; wilson
+  heater FAILED (`stream_point.O1`); wilson mixer UNVERIFIED; wilson pump UNVERIFIED; wilson sink UNVERIFIED; wilson
+  splitter UNVERIFIED; wilson turbine UNVERIFIED; wilson valve UNVERIFIED; pr-c1 feed UNVERIFIED; pr-c1 heater
+  UNVERIFIED; pr-c1 mixer UNVERIFIED; pr-c1 sink UNVERIFIED; pr-c1 splitter UNVERIFIED; pr-c1 valve UNVERIFIED.
+  Counts: 15 UNVERIFIED, 2 FAILED, 0 refused, 0 VERIFIED.
+
+**STOP (C3/C4, tests outside this order's files).** Both failures are the order's intended change meeting a test
+that pins the old behaviour; neither file may be edited here.
+- `tests/f5/test_flash_c1.py::test_more_than_one_component_is_refused` builds wilson-ig-v2 at (1, 1, 1), 300 K, 1e5
+  Pa and expects `construct_unavailable(flash:multicomponent, F5-WO2)`; the point now flashes (DID NOT RAISE).
+  Proposed: keep the refusal test on a C > 1 delegating method without a delegated face, or assert the delegated
+  route there.
+- `tests/f6/test_coverage_cases.py::test_check_on_the_builtin_registry` expects "1 problems: 22 admitted cases not
+  VERIFIED"; the check now reports 2 problems: the same 22 misses and "benchmarks/f6/coverage-matrix.json differs
+  from the regenerated table" (the composed rows' statuses moved from refused to UNVERIFIED/FAILED). The brief allows
+  `matrix=1` because the table is rewritten in WO2b-5, but this test pins the problem count. Proposed: fold into
+  WO2b-5 (table rewrite), or relax nothing and let the test move with the table.
+
+**Where it stopped.** Code, tests and log committed; C1, C2 met; C3/C4 missed only by the two tests above.
