@@ -1362,3 +1362,66 @@ Scratch `~/.cache/line07/f5-wo2a-scratch/` (detached base worktree `base/`, dump
   `records_not_delegable(composed.iapws95-v1, mixed)`); S-1..S-7 lines identical to the base run's.
 - **Not done:** the pytest battery was not rerun whole after 4a9398c4/9b35d4b0 (those touch one test file and one
   slice pin; both rerun targeted: test_route_c3 4 passed, slice 8/8). No push.
+
+## F5-WO2b-1 (LINE07-F5-WO2b-1): the delegated face (2026-12-09)
+
+Brief `docs/briefs/LINE07-F5-WO2b-1.md` (main 2284c008); spec: design note `F5-WO2b-design.md` 5.1, Q2, gates G1-G3.
+Base 652164de. Commits: 40db847a (module), 3bbaff11 (tests at the note's steps), 00f10ae0 (G2 step DECISION), this log.
+
+**Built.** `methods/delegated_face.py`: `SUPPORTS` ({composed.pr-c1-v1: {LIQUID: (NH3,)}}, R-143), `WILSON_SKIPPED`,
+`DelegatedFace`, `DelegatedProvider`, `delegated_face(method)`. Imports `methods.*`, `thermo`, `material.state`,
+`compiled`; never `phase/`. Not in `COMPILER_MODULES`; no descriptor module edited. Fields are the delegate's floats
+placed unchanged (G1 checks bitwise); the only written number is the +0.0 of the retry's zero columns.
+
+**DECISIONs** (none changes what Newton reads; each revertible in the module or the test alone):
+- **F5-WO2b-1-1** Context: `DelegatedFace(provider, context=None)`; `None` builds
+  `EvaluationContext(provider_id, data_sha256)`, the one `phase/flash.py:135` and `material/model.py:579` build. The
+  note's signature `DelegatedFace(provider)` holds. `compiled` is imported for it: it is already in `thermo`'s and
+  `methods.compose`'s closure, so the module's closure is unchanged.
+- **F5-WO2b-1-2** `refusals` is the face's attribute, `{(phase, k): message}`, rewritten for `phase` at each `evaluate`
+  (the entries of other phases kept): the last evaluation of each phase. `PhaseModelValues` is frozen in
+  `phase_model.py` (not this order's file), so the message cannot ride on the values.
+- **F5-WO2b-1-3** `delegated_face(method)` returns the `DelegatedFace` (5.1: "returns a face"); `DelegatedProvider(face)`
+  is built by its caller (WO2b-3). `DelegatedProvider.evaluate_root` uses the face's own call, retry included, so the
+  face and the provider give the same floats at a state; `root != 0` answers `root_absent` (R = 1). `WILSON_SKIPPED` is
+  the tuple of the K-source attribute names the face does not define (`phase.trials.k_values` reads them by name and
+  records its own `WILSON_SKIPPED` text); tested absent.
+- **F5-WO2b-1-4** G2's n step 1e-5 n_tot, not the note's 1e-7 (own commit). At 1e-7 the difference is roundoff-bound:
+  worst |fd - analytic| / (1e-6 |analytic| + 1e-9) = 3.48 (wilson h, d/dn_C2H5OH 32.4 at 395 K, 1.9e5 Pa vapour; |h| ~
+  2e5 J/mol, so eps |h| / step ~ 2e-4 against a tolerance of 3.2e-5) and 2.13 (pr-c1 ln phi_NH3, d/dn_NH3 7.9e-4, vapour
+  300 K). The error falls as the step grows (0.78 at 1e-6, 0.025 at 1e-5), so the instrument, not the derivative, misses.
+  T, P steps and both tolerances as the note states. **Needs a design-lane nod** (gate text names 1e-7); revert = one line.
+- Test-only: G2 skips an n-column at a zero amount (no two-sided difference; never an unknown) and a T or P stencil that
+  leaves the method's domain (pr-c1's supercritical coverage state sits on P = 3e7, its upper bound). G1's 20 states:
+  pr-c1 vapour/supercritical/two-phase feed (VAPOR), its 260 K 1e7 Pa coverage split, section 2's splits at z_light 1e-5
+  and 1e-8 (both phases), pure NH3 liquid; wilson coverage liquid/vapour/two-phase states in both phases, the 350 K split,
+  and (305 K, 4e4 Pa) LIQUID, (395 K, 1.9e5 Pa) VAPOR at z (0.1, 0.6, 0.3).
+
+**STOP (finding, design lane): 5.1's `derivative_singular` retry never succeeds on wilson-ig-v2** (R4's default
+fails). `thermo/wilson_ig_v2.py:156-166` refuses `s` whenever **any** n-derivative is asked while **any** amount is zero,
+so the retry with the zero amounts' n-derivatives omitted is refused with the same message. Measured at 350 K, 1e5 Pa,
+LIQUID, n (0.5, 0, 0.5): full derivatives, and (T, P, n_CH3OH, n_H2O), both `derivative_singular: ds/dn_C2H5OH at
+n_C2H5OH = 0`; (T, P) only answers; without `s` everything answers. Because the face always asks `s` on wilson, a wilson
+point with a zero amount is **absent in every phase at every spec** (h, ln phi lost too), not only at PS. No other delegate
+emits `derivative_singular`. Built: the rule as written (one retry, then the refusal); `test_retry_mechanics_fill_the_zero_column`
+proves the mechanics on a stub delegate; `test_wilson_retry_is_refused_again` pins the measured wilson behaviour.
+Question: what does the face give at a wilson state with a zero amount? Option I would take: on the second refusal,
+split the call (every item but `s` with the full derivatives; `s` with T, P only) and leave `s`'s n-columns NaN, so TP
+and PH points flash and a PS point at a dormant wilson component is refused typed. Alternatives: (b) request `s` only
+when the spec needs it (a face API change); (c) refuse (today's literal build). The delegate itself is not editable
+(`implementation.modules`). WO2b-3's R4 test depends on the answer; WO2b-1's G1-G3 do not.
+
+**Acceptance.**
+- **C1** `tests/f5/test_delegated_face.py` 11 passed. G1: 20 states, every value and derivative bitwise. G2 (n step
+  1e-5 n_tot, F5-WO2b-1-4), worst |fd - analytic| / tolerance and worst relative error: pr-c1 h 0.0142 / 1.16e-7, v
+  0.00174 / 9.93e-8, ln phi 0.0249 / 1.16e-7; wilson h 0.0181 / 1.81e-8, s 0.00631 / 6.33e-9, ln phi 0.0175 / 2.13e-8.
+  Homogeneity worst |Sum_j n_j d_n| / (max|d_n| n_tot): pr-c1 1.93e-16, wilson 2.16e-15 (gate 1e-12). G3: support pin,
+  `lnphi_NH3` -1.6100082029076006 and d/dT 0.049704256721791976 bitwise, d/dn 0.0, `lnphi_H2` refused
+  `light_gas_in_liquid`; `delegated_face` None for iapws95, coolprop-heos (C = 1) and cubic.pr-v1.
+- **C2** `git diff 652164de -- src/openflowsheet`: only `methods/delegated_face.py` (262 lines); outside it 0 lines.
+  `compiler_sha256` 3b056009... and `registry_sha256` 90b72525... unmoved (WO2a's values).
+- **C3** `~/.cache/line07/f5-wo2b1.sh`: GATE registry=0 records=0 matrix=1 zeroflow=0 ruff=0 format=0 docpages=0
+  pytest=0 slice=0 f0=0. Matrix 55 admitted, 33 VERIFIED, the same 22 misses as WO2a (sorted lists identical). pytest
+  5007 passed, 28 skipped, 7 xfailed, 0 failed (1:36:33). slice 8/8. F0 PASS. MSG check PASS.
+
+**Where it stopped.** Order complete except the retry STOP above (design-lane question; WO2b-3's R4 test waits on it).
