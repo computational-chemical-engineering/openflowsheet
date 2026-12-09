@@ -46,7 +46,10 @@ MISSES: Final = {
 #: The pr-c1 `liquid` triples (std.pump, std.flash, std.decanter on composed.pr-c1-v1) wait for
 #: F5-WO2 (round 2 ruling 4; card ofs-line07-prc1-liquid, choice A). `std.decanter` (X08-WO2b)
 #: misses where `std.flash` does, for the same findings: pr-c1 on `liquid` (F5-WO2),
-#: wilson-ig-v2's `flash:multicomponent` (F5-WO2).
+#: wilson-ig-v2's `flash:multicomponent` (F5-WO2). Since F5-WO2a cubic.pr-v1's seven triples are
+#: VERIFIED (33 of 55); F5-WO2 still owns the composed ones (`flash:multicomponent` from
+#: `phase/flash.py`), and pr-c1's compressor and turbine are refused `property:s` (F4-WO4) at
+#: point registration (F5-WO2b design note, Q3).
 FINDINGS: Final = "F5-WO2, F6-W5b6a-Q1, X08-R5-F1"
 #: A method whose admitted cases are all VERIFIED (the splitter and valve since X08-R3, finding
 #: F6-W4b1-F2 closed; the pump since X08-R5); its `vapour` state feeds seven units.

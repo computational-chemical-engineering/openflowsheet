@@ -36,8 +36,8 @@
         "refusal": {
           "code": "construct_unavailable",
           "params": {
-            "construct": "flash:multicomponent",
-            "foundation": "F5-WO2"
+            "construct": "property:s:composed.pr-c1-v1",
+            "foundation": "F4-WO4"
           }
         },
         "status": "refused"
@@ -88,14 +88,10 @@
     {
       "admitted": true,
       "case": {
-        "refusal": {
-          "code": "construct_unavailable",
-          "params": {
-            "construct": "flash:multicomponent",
-            "foundation": "F5-WO2"
-          }
-        },
-        "status": "refused"
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "cubic.pr-v1",
@@ -888,14 +884,10 @@
     {
       "admitted": true,
       "case": {
-        "refusal": {
-          "code": "construct_unavailable",
-          "params": {
-            "construct": "flash:multicomponent",
-            "foundation": "F5-WO2"
-          }
-        },
-        "status": "refused"
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "cubic.pr-v1",
@@ -1094,14 +1086,10 @@
     {
       "admitted": true,
       "case": {
-        "refusal": {
-          "code": "construct_unavailable",
-          "params": {
-            "construct": "flash:multicomponent",
-            "foundation": "F5-WO2"
-          }
-        },
-        "status": "refused"
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "cubic.pr-v1",
@@ -1294,14 +1282,10 @@
     {
       "admitted": true,
       "case": {
-        "refusal": {
-          "code": "construct_unavailable",
-          "params": {
-            "construct": "flash:multicomponent",
-            "foundation": "F5-WO2"
-          }
-        },
-        "status": "refused"
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "cubic.pr-v1",
@@ -1702,14 +1686,10 @@
     {
       "admitted": true,
       "case": {
-        "refusal": {
-          "code": "construct_unavailable",
-          "params": {
-            "construct": "flash:multicomponent",
-            "foundation": "F5-WO2"
-          }
-        },
-        "status": "refused"
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "cubic.pr-v1",
@@ -1856,8 +1836,8 @@
         "refusal": {
           "code": "construct_unavailable",
           "params": {
-            "construct": "flash:multicomponent",
-            "foundation": "F5-WO2"
+            "construct": "property:s:composed.pr-c1-v1",
+            "foundation": "F4-WO4"
           }
         },
         "status": "refused"
@@ -1908,14 +1888,10 @@
     {
       "admitted": true,
       "case": {
-        "refusal": {
-          "code": "construct_unavailable",
-          "params": {
-            "construct": "flash:multicomponent",
-            "foundation": "F5-WO2"
-          }
-        },
-        "status": "refused"
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "cubic.pr-v1",
@@ -2114,14 +2090,10 @@
     {
       "admitted": true,
       "case": {
-        "refusal": {
-          "code": "construct_unavailable",
-          "params": {
-            "construct": "flash:multicomponent",
-            "foundation": "F5-WO2"
-          }
-        },
-        "status": "refused"
+        "attempts": 1,
+        "failing": [],
+        "outcome": "CONVERGED",
+        "status": "VERIFIED"
       },
       "definition": "mat-v1",
       "method": "cubic.pr-v1",

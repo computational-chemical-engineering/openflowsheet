@@ -279,7 +279,7 @@ def test_g3_b_fb04_compiles_to_nine_variables_and_nine_rows() -> None:
         "feed.feed_p",
         "feed.feed_h",
         "feed.tie_feed_t",
-        "turbine.mole",
+        "turbine.mole[H2O]",  # F5-WO2a: named by the carried index (was `mole`)
         "turbine.mch_p",
         "turbine.mch_energy",
         "turbine.mch_work",
@@ -410,7 +410,7 @@ def _closed_form() -> tuple[dict[str, float], dict[str, Decimal]]:
         "feed.feed_p": Decimal("3.0e6"),
         "feed.feed_h": mdot * abs(h_i),
         "feed.tie_feed_t": Decimal("623.15"),
-        "turbine.mole": n,
+        "turbine.mole[H2O]": n,
         "turbine.mch_p": Decimal("7.5e4"),
         "turbine.mch_energy": max(abs(w), mdot * abs(h_i), mdot * abs(h_o)),
         "turbine.mch_work": max(abs(w), eta * abs(h_isen), eta * mdot * abs(h_i)),
