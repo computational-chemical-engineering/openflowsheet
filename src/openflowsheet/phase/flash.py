@@ -310,7 +310,12 @@ def delegated_flash(
     point: str = "point",
 ) -> tuple[EquilibriumResult, FaceFlash]:
     """A delegating method's flash at several components (module docstring): `native_flash` on
-    its delegated face, opened by its own TP flash. Raises as `native_flash`."""
+    its delegated face, opened by its own TP flash. Raises as `native_flash`; a PS point with a
+    zero amount is refused `construct_unavailable(flash:PS:zero_amount, design-lane)`: the face
+    gives ds/dn there as NaN (ruling LINE07-F5-WO2b1-R4; DECISION F5-WO2b-3a-2)."""
+    count = len(provider.describe().components)
+    if spec_form(spec) == "PS" and any(float(a) == 0.0 for a in inputs[:count]):
+        raise _refusal("flash:PS:zero_amount", "design-lane")
     face = provider.face
     opening = provider_opening(face.provider, face.context)
     return native_flash(inputs, spec, candidates, provider, basis, point=point, opening=opening)
