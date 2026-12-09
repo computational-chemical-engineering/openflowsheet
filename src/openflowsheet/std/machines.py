@@ -9,7 +9,7 @@ method's, no declared phase, ADR 0064 D4): `in` = PH(n_I, ĥ_I, P_I) with output
 `incompressible` pump, the per-phase v instead); `isen` = PS(n_I, x[isen_s], P_O), `inputs:
 [{variable: isen_s}, {port: outlet}]`, for every isentropic machine. Rows:
 
-- `mole`: n_O - n_I (C1; one carried amount in the slice);
+- `mole[<c>]`: n_O,c - n_I,c (C1; one per carried amount, as `std.valve`);
 - `mch_p`: P_O - p[p_spec];
 - `mch_energy`: W + ṁ_I ĥ_I - ṁ_O ĥ_O;
 - `mch_work`, Ḣ^isen read `amount_weighted`: pump and compressor η W - (Ḣ^isen - ṁ_I ĥ_I),
@@ -288,15 +288,16 @@ class Machine:
         """The instance's manifest (the pump's: its work model's)."""
         return self.manifest
 
-    def _moles(self) -> tuple[str, ...]:
-        """The mole rows' ids, one per carried amount (DECISION S2-4: one, `mole`)."""
-        return ("mole",)
+    def _moles(self, binding: UnitBinding) -> tuple[str, ...]:
+        """The mole rows' ids, `mole[<c>]` per carried amount of the outlet's first connection,
+        in its carried order (F5-WO2b Q5 (a); ruling 6)."""
+        return tuple(f"mole[{c}]" for c in binding.ports["outlet"][0].carried)
 
     def _rows(self) -> tuple[str, ...]:
         return _ROWS if self.isentropic else _ROWS[:-1]
 
     def declare(self, binding: UnitBinding) -> UnitDeclaration:
-        return declaration(self, binding, self._manifest(), self._moles() + self._rows())
+        return declaration(self, binding, self._manifest(), self._moles(binding) + self._rows())
 
     def contribute(
         self, decl: UnitDeclaration, wiring: WiringV2, material: Any, mode: str
@@ -338,11 +339,7 @@ class Machine:
         def tie_isen_s(x: Mapping[str, Any], o: Mapping[str, Any], p: Any, a: Any) -> Any:
             return x[isen_s[0]] - handle(o, "in").point_output("entropy_flow")
 
-        names = self._moles()
-        if len(into.amounts) != len(names):
-            # D2's `carried` row index has no compiled-id rule from the binding yet (F6 decision
-            # S2-4); the slice's phase service is C = 1 (`flash:multicomponent`, F5-WO2)
-            raise ValueError(f"{decl.instance}: {self.model_id} carries {len(names)} amount(s)")
+        names = tuple(row for row in decl.rows if row.startswith("mole["))
         builders: dict[str, Any] = {row: mole(k) for k, row in enumerate(names)}
         builders.update(
             mch_p=mch_p,

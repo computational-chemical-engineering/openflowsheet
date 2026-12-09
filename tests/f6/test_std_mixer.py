@@ -1,10 +1,9 @@
 """F6-W5b2 task 2: F6S.A2 on `std.mixer` with the sheet method (sheet §4.3).
 
-The production `std.mixer` declares one `mole` row (DECISION S2-4, C = 1); at the sheet's C = 3
-the test-only `SheetMixer` names `mole[<component>]` (finding F6-W5b1-F3, as `SheetValve`), every
-other row the production class's own. Each inlet `I1`, `I2` is a pinned boundary connection at
-(n, ĥ(T_k, P_r), P_r); the outlet `O` a `std.sink`'s. Hand-assembled (`sheet_method`): the route
-at C > 1 builds no mixer start (DECISION F6-W5b2-6).
+The production `std.mixer` declares `mole[<component>]` at every C, named by D1's carried index
+(F5-WO2a; finding F6-W5b1-F3, as `SheetValve`); `SheetMixer` is the production class. Each inlet
+`I1`, `I2` is a pinned boundary connection at (n, ĥ(T_k, P_r), P_r); the outlet `O` a `std.sink`'s.
+Hand-assembled (`sheet_method`): the route at C > 1 builds no mixer start (DECISION F6-W5b2-6).
 
 - MIX-R: the rows at the closed form (ĥ_O = Σ ṁ_k ĥ_k / Σ ṁ_k in `decimal`) (R);
 - MIX-1: (1, 1, 1) at 300 K with (0.2, 0.3, 0.5) at 340 K: `VERIFIED`, ĥ_O and T_O = 310 K
@@ -26,7 +25,6 @@ from typing import Any, Final
 import numpy as np
 import pytest
 from sheet_method import (
-    COMPONENTS,
     M,
     Sheet,
     certified,
@@ -56,10 +54,8 @@ def _bits(value: float) -> bytes:
 
 
 class SheetMixer(Mixer):
-    """`std.mixer` at C = 3: `mole[<component>]`."""
-
-    def _moles(self) -> tuple[str, ...]:
-        return tuple(f"mole[{c}]" for c in COMPONENTS)
+    """`std.mixer` at C = 3: `mole[<component>]` (since F5-WO2a the production rows, named by the
+    binding's carried index)."""
 
 
 def _h(n: tuple[float, ...], t: float) -> float:

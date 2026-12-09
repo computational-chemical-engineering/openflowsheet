@@ -6,7 +6,7 @@ Ports `inlet`, `outlet` (material) and `duty` (energy, inlet; unconnected here, 
 is the unit-owned `Q[duty]`, D4, positive into the unit); parameter `pressure_drop` ΔP >= 0.
 No point. Rows:
 
-- `mole`: n_O - n_I (C1; `TH-mole`; one carried amount, as `std.valve`: DECISION S2-4);
+- `mole[<c>]`: n_O,c - n_I,c (C1; `TH-mole`; one per carried amount, as `std.valve`);
 - `htr_p`: P_O - P_I + ΔP (C1; `TH-pressure`);
 - `htr_energy`: Q + ṁ_I ĥ_I - ṁ_O ĥ_O (C2, `HTR-energy`).
 
@@ -18,8 +18,8 @@ dormant inlet with Q_spec != 0 closes `zero_flow_conflict(htr_energy)` (legacy
 `unit_code` (`reseed`): ĥ_I + Q/ṁ_I. `t_seed` `{specification}` (sheet §4.10: T_spec, the T
 mode's; not built, DECISION F6-W5b2-5).
 
-C > 1: as `std.valve` (finding F6-W5b1-F3), `_moles` is the one place that names the mole rows,
-and `contribute` refuses an inlet whose carried amounts it does not match.
+At every C, as `std.valve`: `_moles` names the mole rows from the binding's carried index, and
+`contribute` builds them in that order.
 """
 
 from __future__ import annotations
@@ -131,12 +131,13 @@ class Heater:
     def __init__(self, pressure_drop: float = 0.0) -> None:
         self.pressure_drop = pressure_drop
 
-    def _moles(self) -> tuple[str, ...]:
-        """The mole rows' ids, one per carried amount (DECISION S2-4: one, `mole`)."""
-        return ("mole",)
+    def _moles(self, binding: UnitBinding) -> tuple[str, ...]:
+        """The mole rows' ids, `mole[<c>]` per carried amount of the outlet's first connection,
+        in its carried order (F5-WO2b Q5 (a); ruling 6)."""
+        return tuple(f"mole[{c}]" for c in binding.ports["outlet"][0].carried)
 
     def declare(self, binding: UnitBinding) -> UnitDeclaration:
-        return declaration(self, binding, MANIFEST, (*self._moles(), "htr_p", "htr_energy"))
+        return declaration(self, binding, MANIFEST, (*self._moles(binding), "htr_p", "htr_energy"))
 
     def contribute(
         self, decl: UnitDeclaration, wiring: WiringV2, material: Any, mode: str
@@ -158,11 +159,7 @@ class Heater:
         def htr_energy(x: Mapping[str, Any], o: Mapping[str, Any], p: Any, a: Any) -> Any:
             return x[duty] + into.mass_flow(x) * x[into.h] - out.mass_flow(x) * x[out.h]
 
-        names = self._moles()
-        if len(into.amounts) != len(names):
-            # D2's `carried` row index has no compiled-id rule from the binding yet (module
-            # docstring); the route's phase service is C = 1 (`flash:multicomponent`, F5-WO2)
-            raise ValueError(f"{decl.instance}: std.heater carries {len(names)} amount(s)")
+        names = tuple(row for row in decl.rows if row.startswith("mole["))
         rows = [
             algebraic_row(name, mole(k), "molar_flow", dimension("molar_flow"))
             for k, name in enumerate(names)

@@ -3,7 +3,7 @@
 
 Ports `inlet`, `outlet`; parameter `p_spec` (outlet pressure, Pa; R-040). No point. Rows:
 
-- `mole`: n_O - n_I (C1; `VLV-mole`; one carried amount, as `std.turbine`: DECISION S2-4);
+- `mole[<c>]`: n_O,c - n_I,c (C1; `VLV-mole`; one per carried amount, ruling 6);
 - `vlv_p`: P_O - p[p_spec] (C1; `VLV-P`);
 - `vlv_h`: ĥ_O - ĥ_I (C2: `VLV-energy` Ḣ_I - Ḣ_O has ṁ in both terms, and the mole rows make
   ṁ_O = ṁ_I bitwise, so the row is the copy; exact and regular at dormancy, where it is Q1.R4's
@@ -12,9 +12,9 @@ Ports `inlet`, `outlet`; parameter `p_spec` (outlet pressure, Pa; R-040). No poi
 No form; D8 `copy_inlet` from `inlet`. P_spec <= P_I stays a one-sided verifier check (T05 §8),
 not a row (finding F6-W5b1-F4: D-S6 (7) has no `std.valve` check yet).
 
-C > 1: D1's binding names no carried components, so `declare` cannot list ruling S2-4's
-`mole[<component>]` rows (F5-WO2's F-8 work order; finding F6-W5b1-F3); `_moles` is the one place
-that names them, and `contribute` refuses an inlet whose carried amounts it does not match.
+At every C: D1's binding carries each connection's carried index (F5-WO2b Q5 (a); finding
+F6-W5b1-F3), `_moles` names the mole rows from the outlet's, and `contribute` builds them in that
+order.
 """
 
 from __future__ import annotations
@@ -91,12 +91,13 @@ class Valve:
     def __init__(self, p_spec: float) -> None:
         self.p_spec = p_spec
 
-    def _moles(self) -> tuple[str, ...]:
-        """The mole rows' ids, one per carried amount (DECISION S2-4: one, `mole`)."""
-        return ("mole",)
+    def _moles(self, binding: UnitBinding) -> tuple[str, ...]:
+        """The mole rows' ids, `mole[<c>]` per carried amount of the outlet's first connection,
+        in its carried order (F5-WO2b Q5 (a); ruling 6)."""
+        return tuple(f"mole[{c}]" for c in binding.ports["outlet"][0].carried)
 
     def declare(self, binding: UnitBinding) -> UnitDeclaration:
-        return declaration(self, binding, MANIFEST, (*self._moles(), "vlv_p", "vlv_h"))
+        return declaration(self, binding, MANIFEST, (*self._moles(binding), "vlv_p", "vlv_h"))
 
     def contribute(
         self, decl: UnitDeclaration, wiring: WiringV2, material: Any, mode: str
@@ -117,11 +118,7 @@ class Valve:
         def vlv_h(x: Mapping[str, Any], o: Mapping[str, Any], p: Any, a: Any) -> Any:
             return x[out.h] - x[into.h]
 
-        names = self._moles()
-        if len(into.amounts) != len(names):
-            # D2's `carried` row index has no compiled-id rule from the binding yet (module
-            # docstring); the route's phase service is C = 1 (`flash:multicomponent`, F5-WO2)
-            raise ValueError(f"{decl.instance}: std.valve carries {len(names)} amount(s)")
+        names = tuple(row for row in decl.rows if row.startswith("mole["))
         moles = [
             algebraic_row(name, mole(k), "molar_flow", dimension("molar_flow"))
             for k, name in enumerate(names)

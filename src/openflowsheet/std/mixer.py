@@ -4,8 +4,8 @@
 Ports `inlet` (many: K >= 1 connections, binding order k = 1..K) and `outlet`. No point, no
 parameter. Rows:
 
-- `mole`: Σ_k n_k - n_O, summed in connection order (C1; `TM-mole`, `MIX-mole`; one carried
-  amount, as `std.valve`: DECISION S2-4);
+- `mole[<c>]`: Σ_k n_k,c - n_O,c, summed in connection order (C1; `TM-mole`, `MIX-mole`; one per
+  carried amount, as `std.valve`);
 - `mix_p`: P_1 - P_O, the first inlet's (C1 on `TM-pressure:<k>` at k = 1; the legacy rows for
   k >= 2 would over-determine the simultaneous system, whose inlet pressures are fixed upstream:
   DECISION F6-W5b2-3, finding F6-W5b2-F2);
@@ -17,8 +17,8 @@ swap `[mix_energy]`, label of U (ĥ_O = ĥ_1). Reactivation `unit_code` (`reseed
 its ĥ (a bitwise copy); several, Σ_k ṁ_k ĥ_k / Σ_k ṁ_k over the flowing inlets in connection
 order.
 
-C > 1: as `std.valve` (finding F6-W5b1-F3), `_moles` is the one place that names the mole rows,
-and `contribute` refuses an inlet whose carried amounts it does not match.
+At every C, as `std.valve`: `_moles` names the mole rows from the binding's carried index, and
+`contribute` builds them in that order.
 """
 
 from __future__ import annotations
@@ -98,12 +98,13 @@ class Mixer:
     descriptor_sha256 = descriptor_sha256(DESCRIPTOR)
     self_sha256 = self_sha256(__file__, DESCRIPTOR)
 
-    def _moles(self) -> tuple[str, ...]:
-        """The mole rows' ids, one per carried amount (DECISION S2-4: one, `mole`)."""
-        return ("mole",)
+    def _moles(self, binding: UnitBinding) -> tuple[str, ...]:
+        """The mole rows' ids, `mole[<c>]` per carried amount of the outlet's first connection,
+        in its carried order (F5-WO2b Q5 (a); ruling 6)."""
+        return tuple(f"mole[{c}]" for c in binding.ports["outlet"][0].carried)
 
     def declare(self, binding: UnitBinding) -> UnitDeclaration:
-        return declaration(self, binding, MANIFEST, (*self._moles(), "mix_p", "mix_energy"))
+        return declaration(self, binding, MANIFEST, (*self._moles(binding), "mix_p", "mix_energy"))
 
     def contribute(
         self, decl: UnitDeclaration, wiring: WiringV2, material: Any, mode: str
@@ -129,11 +130,7 @@ class Mixer:
                 total = total + into.mass_flow(x) * x[into.h]
             return total - out.mass_flow(x) * x[out.h]
 
-        names = self._moles()
-        if any(len(into.amounts) != len(names) for into in intos):
-            # D2's `carried` row index has no compiled-id rule from the binding yet (module
-            # docstring); the route's phase service is C = 1 (`flash:multicomponent`, F5-WO2)
-            raise ValueError(f"{decl.instance}: std.mixer carries {len(names)} amount(s)")
+        names = tuple(row for row in decl.rows if row.startswith("mole["))
         rows = [
             algebraic_row(name, mole(k), "molar_flow", dimension("molar_flow"))
             for k, name in enumerate(names)

@@ -339,10 +339,10 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         for given in revision.connection_inputs(shas)
     }
     # At C > 1 a routed outlet whose contribution does not route it (no per-phase amounts the
-    # point serves) and a unit whose rows refuse more amounts (`std.turbine`, `std.valve`,
-    # `std.splitter`: one `mole` row, DECISION S2-4) stay refused typed (DECISION F8-SL18e-7);
-    # an unrouted unit that builds them runs (F6-W5b1c, finding F6-W5b1-F5; DECISION
-    # F6-W5b1c-5), and so does a routed one whose point serves its ports (`std.flash`, F6-W5b4a).
+    # point serves) stays refused typed (DECISION F8-SL18e-7); an unrouted unit builds one row
+    # per carried amount, named by its binding's carried index (F5-WO2b Q5), and runs (F6-W5b1c,
+    # finding F6-W5b1-F5; DECISION F6-W5b1c-5), and so does a routed one whose point serves its
+    # ports (`std.flash`, F6-W5b4a).
     carried = {c: carried_index(layout) for c, layout in layouts.items()}
     multicomponent = any(len(_carried(layout)) > 1 for layout in layouts.values())
     multicomponent_refusal = _unavailable("flash:multicomponent", "F5-WO2")
@@ -399,20 +399,13 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         )
         wiring = WiringV2({p: tuple(found) for p, found in ports.items()}, {})
         declaration = unit.declare(binding)
-        unbuilt = False
-        try:
-            contribution = unit.contribute(declaration, wiring, None, "steady")
-        except ValueError:
-            if not multicomponent:
-                raise
-            unbuilt = True
-        if not unbuilt and multicomponent and declaration.routing:
+        contribution = unit.contribute(declaration, wiring, None, "steady")
+        if multicomponent and declaration.routing:
             served = tuple((r.point, r.ports) for r in contribution.routing)
-            unbuilt = served != declaration.routing
-        if unbuilt:
-            if multicomponent_refusal not in refusals:
-                refusals.append(multicomponent_refusal)
-            continue
+            if served != declaration.routing:
+                if multicomponent_refusal not in refusals:
+                    refusals.append(multicomponent_refusal)
+                continue
         units.append(UnitToCompile(unit, binding, wiring, tuple(inlets), tuple(outlets)))
         owned = contribution.owned_variables
         kinds.update((v.vid, v.quantity_kind) for v in owned)

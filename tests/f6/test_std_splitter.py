@@ -1,9 +1,9 @@
 """F6-W5b1b tasks 1 and 2: F6S.A3 on `std.splitter` with the sheet method (sheet §4.4), and
 Q1.A9 (a) on the production splitter.
 
-The production `std.splitter` declares one `spl_n[<j>]` row per branch (DECISION S2-4, C = 1); at
-the sheet's C = 3 the test-only `SheetSplitter` names `spl_n[<j>][<component>]` (finding
-F6-W5b1-F3, as `SheetValve`), every other row the production class's own. The inlet `I` is a
+The production `std.splitter` declares `spl_n[<j>,<component>]` at every C, named by D1's carried
+index (F5-WO2a, F5-WO2b Q5 (b); finding F6-W5b1-F3, as `SheetValve`); `SheetSplitter` is the
+production class. The inlet `I` is a
 pinned boundary connection at (n, ĥ(T_I, P_I), P_I), each branch `O1`, `O2` a `std.sink`'s.
 
 - SPL-R: the rows at the closed form (n_Oj = φ_j n_I in `decimal`, ĥ_Oj = ĥ_I, P_Oj = P_I) at
@@ -69,10 +69,8 @@ def _bits(value: float) -> bytes:
 
 
 class SheetSplitter(Splitter):
-    """`std.splitter` at C = 3: `spl_n[<j>][<component>]`."""
-
-    def _moles(self, j: int) -> tuple[str, ...]:
-        return tuple(f"spl_n[{j}][{c}]" for c in COMPONENTS)
+    """`std.splitter` at C = 3: `spl_n[<j>,<component>]` (since F5-WO2a the production rows, named
+    by the binding's carried index)."""
 
 
 def splitter_sheet(n: tuple[float, ...], h_in: float, r: float) -> Sheet:
@@ -127,7 +125,7 @@ def test_f6s_a3_rows_at_the_closed_form() -> None:
         if row.startswith("splitter.")
     }
     print(f"\nSPL-R rows |r|/max|term|: {found}")
-    assert len(found) == 3 * 2 + 2 * 2  # spl_n[j][c], spl_p[j], spl_h[j]
+    assert len(found) == 3 * 2 + 2 * 2  # spl_n[j,c], spl_p[j], spl_h[j]
     assert max(found.values()) <= 1e-12
 
 
@@ -188,10 +186,17 @@ def test_f6s_a3_bitwise_from_every_start(at: str) -> None:
             assert _bits(h) == _bits(h_in), (case, c, h, h_in)
 
 
-def test_the_production_splitter_refuses_c3_typed() -> None:
-    """DECISION S2-4's C = 1 guard: the production class at C = 3 raises, naming the unit."""
-    with pytest.raises(ValueError, match=r"splitter: std.splitter carries 1 amount\(s\)"):
-        Sheet().add(Splitter(0.3), "splitter", {"inlet": ["I"], "outlet": ["O1", "O2"]})
+def test_the_production_splitter_names_its_c3_rows_by_the_carried_index() -> None:
+    """F5-WO2a (F5-WO2b Q5 (b)): DECISION S2-4's C = 1 guard is gone; the production class at
+    C = 3 declares `spl_n[<j>,<component>]` per branch and carried amount, in the inlet's carried
+    order (the sheet's `COMPONENTS`)."""
+    sheet = Sheet()
+    sheet.add(Splitter(0.3), "splitter", {"inlet": ["I"], "outlet": ["O1", "O2"]})
+    ((unit, _),) = sheet.units
+    rows = unit.model.declare(unit.binding).rows
+    assert unit.binding.ports["inlet"][0].carried == COMPONENTS
+    moles = tuple(f"spl_n[{j},{c}]" for j in (1, 2) for c in COMPONENTS)
+    assert rows == (*moles, "spl_p[1]", "spl_p[2]", "spl_h[1]", "spl_h[2]")
 
 
 # -- Q1.A9 (a) on the production splitter (water, C = 1) ---------------------------------------

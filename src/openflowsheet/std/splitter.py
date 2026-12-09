@@ -5,17 +5,17 @@ Ports `inlet`, `outlet` (J = 2 branches on the one port, multiplicity 2; DECISIO
 parameter `split_fraction` r, φ_1 = r and φ_2 = 1 - r as the T-form unit. No point. Rows, branch
 j = 1, 2 (the port's connections in binding order, 1-based):
 
-- `spl_n[<j>]`: n_Oj - φ_j n_I (C1; `SPLIT-recycle`, `SPLIT-purge`, the same float form: the
-  complement `1 - r` is arithmetic on the one parameter, so the outlets sum to the inlet only to
-  rounding, as the legacy unit states; one carried amount, as `std.valve`: DECISION S2-4);
+- `spl_n[<j>,<c>]`: n_Oj,c - φ_j n_I,c (C1; `SPLIT-recycle`, `SPLIT-purge`, the same float form:
+  the complement `1 - r` is arithmetic on the one parameter, so the outlets sum to the inlet only
+  to rounding, as the legacy unit states; one per carried amount of the inlet, F5-WO2b Q5 (b));
 - `spl_p[<j>]`: P_Oj - P_I (C1; `SPLIT-P`);
 - `spl_h[<j>]`: ĥ_Oj - ĥ_I (C2, `SPL-h:<j>`: the T-form's "same T" restated as "same ĥ"; exact
   and regular at dormancy, where it already is Q1.R4's label: at a dormant inlet and at φ_j = 0).
 
 No form; D8 `copy_inlet` from `inlet` for both branches.
 
-C > 1: as `std.valve` (finding F6-W5b1-F3), `_moles` is the one place that names the mole rows,
-and `contribute` refuses an inlet whose carried amounts it does not match.
+At every C, as `std.valve`: `_moles` names branch j's mole rows from the inlet's carried index,
+and `contribute` builds them in that order.
 """
 
 from __future__ import annotations
@@ -97,20 +97,21 @@ class Splitter:
     def __init__(self, split_fraction: float) -> None:
         self.split_fraction = split_fraction
 
-    def _moles(self, j: int) -> tuple[str, ...]:
-        """Branch `j`'s mole rows' ids, one per carried amount (DECISION S2-4: one)."""
-        return (f"spl_n[{j}]",)
+    def _moles(self, j: int, carried: tuple[str, ...]) -> tuple[str, ...]:
+        """Branch `j`'s mole rows' ids, `spl_n[<j>,<c>]` per carried amount of the inlet's
+        connection, in its carried order (F5-WO2b Q5 (b))."""
+        return tuple(f"spl_n[{j},{c}]" for c in carried)
 
-    def _rows(self) -> tuple[str, ...]:
+    def _rows(self, carried: tuple[str, ...]) -> tuple[str, ...]:
         branches = range(1, BRANCHES + 1)
         return (
-            *(name for j in branches for name in self._moles(j)),
+            *(name for j in branches for name in self._moles(j, carried)),
             *(f"spl_p[{j}]" for j in branches),
             *(f"spl_h[{j}]" for j in branches),
         )
 
     def declare(self, binding: UnitBinding) -> UnitDeclaration:
-        return declaration(self, binding, MANIFEST, self._rows())
+        return declaration(self, binding, MANIFEST, self._rows(binding.ports["inlet"][0].carried))
 
     def contribute(
         self, decl: UnitDeclaration, wiring: WiringV2, material: Any, mode: str
@@ -144,11 +145,7 @@ class Splitter:
 
         rows = []
         for j in range(1, BRANCHES + 1):
-            names = self._moles(j)
-            if len(into.amounts) != len(names):
-                # D2's `carried` row index has no compiled-id rule from the binding yet (module
-                # docstring); the route's phase service is C = 1 (`flash:multicomponent`, F5-WO2)
-                raise ValueError(f"{decl.instance}: std.splitter carries {len(names)} amount(s)")
+            names = tuple(row for row in decl.rows if row.startswith(f"spl_n[{j},"))
             rows.extend(
                 algebraic_row(name, spl_n(j, k), "molar_flow", dimension("molar_flow"))
                 for k, name in enumerate(names)

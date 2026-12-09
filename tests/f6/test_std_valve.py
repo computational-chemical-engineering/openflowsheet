@@ -1,8 +1,7 @@
 """F6-W5b1 task 3 (C3): F6S.A5 on `std.valve` with the sheet method (sheet §4.6).
 
-The production `std.valve` declares one `mole` row (DECISION S2-4, C = 1); at the sheet's C = 3
-the test-only `SheetValve` names ruling S2-4's `mole[<component>]` rows (finding F6-W5b1-F3: D1's
-binding names no carried components), every other row the production class's own. The inlet is
+The production `std.valve` declares ruling S2-4's `mole[<component>]` rows at every C, named by
+D1's carried index (F5-WO2a; finding F6-W5b1-F3); `SheetValve` is the production class. The inlet is
 a pinned boundary connection at the case's (n, ĥ(T_I, P_I), P_I), the outlet a `std.sink`'s.
 
 - VLV-1: (1.2, 0.9, 0.3), 300 K, 1.8e5 Pa -> P_r: T_O = 300.08 K (P);
@@ -58,10 +57,8 @@ def _bits(value: float) -> bytes:
 
 
 class SheetValve(Valve):
-    """`std.valve` at C = 3: ruling S2-4's `mole[<component>]` rows."""
-
-    def _moles(self) -> tuple[str, ...]:
-        return tuple(f"mole[{c}]" for c in COMPONENTS)
+    """`std.valve` at C = 3: ruling S2-4's `mole[<component>]` rows (since F5-WO2a the production
+    rows, named by the binding's carried index)."""
 
 
 def valve_sheet(n: tuple[float, ...], h_in: float, p_in: float, p_out: float) -> Sheet:
@@ -145,7 +142,13 @@ def test_f6s_a5_bitwise_from_every_start(case: str, at: str) -> None:
     assert _bits(h_out) == _bits(h_in), (h_out, h_in)
 
 
-def test_the_production_valve_refuses_c3_typed() -> None:
-    """DECISION S2-4's C = 1 guard: the production class at C = 3 raises, naming the unit."""
-    with pytest.raises(ValueError, match=r"valve: std.valve carries 1 amount\(s\)"):
-        Sheet().add(Valve(1e5), "valve", {"inlet": ["I"], "outlet": ["O"]}, {"p_spec": 1e5})
+def test_the_production_valve_names_its_c3_rows_by_the_carried_index() -> None:
+    """F5-WO2a (F5-WO2b Q5 (a)): DECISION S2-4's C = 1 guard is gone; the production class at
+    C = 3 declares and builds one `mole[<component>]` row per carried amount, in the outlet's
+    carried order (the sheet's `COMPONENTS`)."""
+    sheet = Sheet()
+    sheet.add(Valve(1e5), "valve", {"inlet": ["I"], "outlet": ["O"]}, {"p_spec": 1e5})
+    ((unit, _),) = sheet.units
+    rows = unit.model.declare(unit.binding).rows
+    assert unit.binding.ports["outlet"][0].carried == COMPONENTS
+    assert rows == (*(f"mole[{c}]" for c in COMPONENTS), "vlv_p", "vlv_h")

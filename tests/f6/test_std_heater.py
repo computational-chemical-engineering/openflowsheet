@@ -1,11 +1,10 @@
 """F6-W5b2 task 3: F6S.A4 on `std.heater` in duty mode with the sheet method (sheet §4.5).
 
-The production `std.heater` declares one `mole` row (DECISION S2-4, C = 1); at the sheet's C = 3
-the test-only `SheetHeater` names `mole[<component>]` (finding F6-W5b1-F3), every other row the
-production class's own. The inlet `I` is a pinned boundary connection at FEED-1's (n, ĥ(300 K,
-P_r), P_r), the outlet `O` a `std.sink`'s. The duty specification Q - Q_spec = 0 is a `fixed`
-pin on `Q[duty]`, hand-assembled (`sheet_method`): an `{energy}` target is F6-WO7's, so no case
-runs through the route (DECISION F6-W5b2-6).
+The production `std.heater` declares `mole[<component>]` at every C, named by D1's carried index
+(F5-WO2a; finding F6-W5b1-F3); `SheetHeater` is the production class. The inlet `I` is a pinned
+boundary connection at FEED-1's (n, ĥ(300 K, P_r), P_r), the outlet `O` a `std.sink`'s. The duty
+specification Q - Q_spec = 0 is a `fixed` pin on `Q[duty]`, hand-assembled (`sheet_method`): an
+`{energy}` target is F6-WO7's, so no case runs through the route (DECISION F6-W5b2-6).
 
 - HTR-R: the rows at HTR-T's closed form (ĥ_O at 350 K, Q registered) (R);
 - HTR-Q: Q_spec = 23 237.850 393 069 45 W: T_O = 350 K, β = 0.101 368 723 426 727 76 (P, S);
@@ -26,7 +25,6 @@ from typing import Any, Final
 import numpy as np
 import pytest
 from sheet_method import (
-    COMPONENTS,
     CP,
     M,
     Sheet,
@@ -60,10 +58,8 @@ def _bits(value: float) -> bytes:
 
 
 class SheetHeater(Heater):
-    """`std.heater` at C = 3: `mole[<component>]`."""
-
-    def _moles(self) -> tuple[str, ...]:
-        return tuple(f"mole[{c}]" for c in COMPONENTS)
+    """`std.heater` at C = 3: `mole[<component>]` (since F5-WO2a the production rows, named by the
+    binding's carried index)."""
 
 
 def _h_in() -> float:

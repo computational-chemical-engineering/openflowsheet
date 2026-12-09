@@ -1,13 +1,12 @@
 """F6-W5b3: F6S.A7 (PMP-1), F6S.A9 (CMP-1, TRB-1) and F6S.A11 on `std.pump`, `std.compressor`
 and `std.turbine` with the sheet method (sheet §4.8), plus the verifier's one-sided checks.
 
-The production machines declare one `mole` row (DECISION S2-4, C = 1); at the sheet's C = 3 the
-test-only `Sheet*` classes name `mole[<component>]` (finding F6-W5b1-F3), every other row the
-production class's own. The inlet `I` is a pinned boundary connection at (n, ĥ(T_I, P_I), P_I),
-the outlet `O` a `std.sink`'s. Every case is hand-assembled (`sheet_method`): the route refuses
-C > 1 for a unit with one `mole` row (DECISION F6-W5b1c-5). The start is the route's
-(`v2_compiled_run._start`): the outlet at the inlet's (n, ĥ) and p_spec, x[isen_s] from the
-machine's `initialize`.
+The production machines declare `mole[<component>]` at every C, named by D1's carried index
+(F5-WO2a; finding F6-W5b1-F3); the `Sheet*` classes are the production classes. The inlet `I` is a
+pinned boundary connection at (n, ĥ(T_I, P_I), P_I), the outlet `O` a `std.sink`'s. Every case is
+hand-assembled (`sheet_method`): the route refuses C > 1 for a unit with one `mole` row (DECISION
+F6-W5b1c-5). The start is the route's (`v2_compiled_run._start`): the outlet at the inlet's (n, ĥ)
+and p_spec, x[isen_s] from the machine's `initialize`.
 
 - (R) every machine row at the closed form within 1e-12 of its largest term;
 - (S) `VERIFIED`, ĥ_O within τ_E/ṁ, W within τ_E, T_O and T_s within τ_E/(ṁ ĉ_p) (ĉ_p = 1000);
@@ -73,26 +72,19 @@ def _bits(value: float) -> bytes:
     return struct.pack("<d", 0.0 if value == 0.0 else value)
 
 
-def _sheet_moles(self: Machine) -> tuple[str, ...]:
-    return tuple(f"mole[{c}]" for c in COMPONENTS)
-
-
 class SheetPump(Pump):
-    """`std.pump` at C = 3: `mole[<component>]`."""
-
-    _moles = _sheet_moles
+    """`std.pump` at C = 3: `mole[<component>]` (since F5-WO2a the production rows, named by the
+    binding's carried index)."""
 
 
 class SheetCompressor(Compressor):
-    """`std.compressor` at C = 3: `mole[<component>]`."""
-
-    _moles = _sheet_moles
+    """`std.compressor` at C = 3: `mole[<component>]` (since F5-WO2a the production rows, named by
+    the binding's carried index)."""
 
 
 class SheetTurbine(Turbine):
-    """`std.turbine` at C = 3: `mole[<component>]`."""
-
-    _moles = _sheet_moles
+    """`std.turbine` at C = 3: `mole[<component>]` (since F5-WO2a the production rows, named by the
+    binding's carried index)."""
 
 
 class WrongSide(SheetTurbine):
