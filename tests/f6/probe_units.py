@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f4"))
 
 from material_support import model_of  # type: ignore[import-not-found]  # noqa: E402
 
+from openflowsheet.application.v2_compiled_run import carried_index  # noqa: E402
 from openflowsheet.compile.spec import EquationSpec, Expr  # noqa: E402
 from openflowsheet.material.layout import (  # noqa: E402
     ComponentFacts,
@@ -203,8 +204,12 @@ def binding(instance: str, inlet: ConnectionLayout, outlet: ConnectionLayout) ->
         instance,
         {"dp": ProbeHeater.dp},
         {
-            "inlet": (BoundConnection(inlet.connection, inlet.definition_sha256),),
-            "outlet": (BoundConnection(outlet.connection, outlet.definition_sha256),),
+            "inlet": (
+                BoundConnection(inlet.connection, inlet.definition_sha256, carried_index(inlet)),
+            ),
+            "outlet": (
+                BoundConnection(outlet.connection, outlet.definition_sha256, carried_index(outlet)),
+            ),
         },
         {"main": "m" * 64},
         "steady",

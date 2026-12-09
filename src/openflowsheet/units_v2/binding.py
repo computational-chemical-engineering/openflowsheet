@@ -313,7 +313,7 @@ def _owned_variables(
             continue
         for end in ("from", "to"):
             if connection[end].get("instance") == instance["id"]:
-                found = BoundConnection(connection["id"], None)
+                found = BoundConnection(connection["id"], None, ())
                 ports.setdefault(connection[end]["port"], []).append(found)
     try:
         unit = builder({n: _parameter(n, e) for n, e in instance["parameters"].items()})

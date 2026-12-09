@@ -69,10 +69,15 @@ def _frozen(mapping: Mapping[str, Any]) -> Mapping[str, Any]:
 @dataclass(frozen=True)
 class BoundConnection:
     """One connection on a port, in the port's order, with its definition's SHA (`None` for an
-    energy or signal connection)."""
+    energy or signal connection) and its carried index (ADR 0065 D1 as amended, F5-WO2b Q5 (a)):
+    the index of each carried amount slot as the connection's `n` renders it inside the
+    brackets, in the layout's carried order (ADR 0062 D8); `()` for an energy or signal
+    connection and where no layout exists. `declare` may name rows by it; owned variable and
+    parameter ids never read it."""
 
     connection: str
     definition_sha256: str | None
+    carried: tuple[str, ...]
 
 
 @dataclass(frozen=True)

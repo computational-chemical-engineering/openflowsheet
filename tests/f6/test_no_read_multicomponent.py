@@ -33,6 +33,7 @@ from openflowsheet.application.v2_compiled_run import (  # noqa: E402
     V2Problem,
     V2RunRefusedError,
     _Topology,
+    carried_index,
 )
 from openflowsheet.compile.casadi_backend import compile_problem  # noqa: E402
 from openflowsheet.compiled import EvaluationContext  # noqa: E402
@@ -137,7 +138,7 @@ def _problem(raw: bool) -> tuple[V2Problem, list[np.ndarray]]:
     binding = UnitBinding(
         UNIT,
         {},
-        {"inlet": (BoundConnection(feed.connection, feed.definition_sha256),)},
+        {"inlet": (BoundConnection(feed.connection, feed.definition_sha256, carried_index(feed)),)},
         {"main": "m" * 64},
         "steady",
     )

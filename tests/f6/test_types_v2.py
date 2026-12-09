@@ -60,7 +60,7 @@ def test_d1_the_binding_is_read_only() -> None:
     binding = UnitBinding(
         instance="U1",
         parameters={"dp": 1.0e4},
-        ports={"inlet": (BoundConnection("S1", SHA),)},
+        ports={"inlet": (BoundConnection("S1", SHA, ()),)},
         method_sets={"main": SHA},
         mode="steady",
     )

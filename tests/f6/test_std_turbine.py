@@ -23,6 +23,7 @@ import numpy.typing as npt
 import scipy.sparse as sp
 from probe_units import M_H2O, connection, material
 
+from openflowsheet.application.v2_compiled_run import carried_index
 from openflowsheet.compile.casadi_backend import compile_problem
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compile.structure_v2 import configuration_sha256
@@ -99,7 +100,10 @@ def _binding(instance: str, ports: dict[str, ConnectionLayout]) -> UnitBinding:
     return UnitBinding(
         instance,
         {},
-        {p: (BoundConnection(c.connection, c.definition_sha256),) for p, c in ports.items()},
+        {
+            p: (BoundConnection(c.connection, c.definition_sha256, carried_index(c)),)
+            for p, c in ports.items()
+        },
         {"main": "m" * 64},
         "steady",
     )

@@ -343,6 +343,7 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     # `std.splitter`: one `mole` row, DECISION S2-4) stay refused typed (DECISION F8-SL18e-7);
     # an unrouted unit that builds them runs (F6-W5b1c, finding F6-W5b1-F5; DECISION
     # F6-W5b1c-5), and so does a routed one whose point serves its ports (`std.flash`, F6-W5b4a).
+    carried = {c: carried_index(layout) for c, layout in layouts.items()}
     multicomponent = any(len(_carried(layout)) > 1 for layout in layouts.values())
     multicomponent_refusal = _unavailable("flash:multicomponent", "F5-WO2")
     refusals: list[Coded] = []
@@ -373,11 +374,24 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
                 if connection[end].get("instance") == instance["id"]:
                     ports.setdefault(connection[end]["port"], []).append(layouts[connection["id"]])
                     (outlets if end == "from" else inlets).append(connection["id"])
+        # A carried index that names two amounts alike (two substreams carrying one component)
+        # cannot name one row per amount: the unit is refused typed (F5-WO2b section 6).
+        ambiguous = [
+            _unavailable(f"carried_index:{c}", "design-lane")
+            for c in (*inlets, *outlets)
+            if len(set(carried[c])) != len(carried[c])
+        ]
+        if ambiguous:
+            refusals.extend(r for r in ambiguous if r not in refusals)
+            continue
         binding = UnitBinding(
             instance["id"],
             {},
             {
-                p: tuple(BoundConnection(c.connection, c.definition_sha256) for c in found)
+                p: tuple(
+                    BoundConnection(c.connection, c.definition_sha256, carried[c.connection])
+                    for c in found
+                )
                 for p, found in ports.items()
             },
             {"main": material.method_set_sha256},
@@ -1174,6 +1188,12 @@ def _h_id(layout: ConnectionLayout) -> str:
 
 def _carried(layout: ConnectionLayout) -> tuple[int, ...]:
     return tuple(i for sub in layout.substreams for i in sub.carried)
+
+
+def carried_index(layout: ConnectionLayout) -> tuple[str, ...]:
+    """`BoundConnection.carried` (F5-WO2b Q5 (a)): each carried amount slot's index as
+    `VariableId` renders it inside the brackets, in `_carried`'s order."""
+    return tuple("][".join(str(part) for part in layout.slots[i].index) for i in _carried(layout))
 
 
 def _masses(layout: ConnectionLayout) -> tuple[float, ...]:

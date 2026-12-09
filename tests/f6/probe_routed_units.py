@@ -24,7 +24,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f4"))
 from compose_support import SUBSTREAM  # type: ignore[import-not-found]  # noqa: E402
 from probe_units import owned  # noqa: E402
 
-from openflowsheet.application.v2_compiled_run import V2Problem, _Topology  # noqa: E402
+from openflowsheet.application.v2_compiled_run import (  # noqa: E402
+    V2Problem,
+    _Topology,
+    carried_index,
+)
 from openflowsheet.material.layout import (  # noqa: E402
     ComponentFacts,
     ConnectionInput,
@@ -181,7 +185,9 @@ class Drum:
             UNIT,
             {},
             {
-                p: tuple(BoundConnection(c.connection, c.definition_sha256) for c in f)
+                p: tuple(
+                    BoundConnection(c.connection, c.definition_sha256, carried_index(c)) for c in f
+                )
                 for p, f in ports.items()
             },
             {"main": "m" * 64},

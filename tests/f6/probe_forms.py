@@ -27,7 +27,7 @@ from typing import Any, Final
 import numpy as np
 from probe_units import M_H2O, connection, ids, material, owned
 
-from openflowsheet.application.v2_compiled_run import V2Problem, _Topology
+from openflowsheet.application.v2_compiled_run import V2Problem, _Topology, carried_index
 from openflowsheet.compile.spec import Expr
 from openflowsheet.material.layout import ConnectionLayout
 from openflowsheet.numerics.newton import Trace
@@ -256,7 +256,9 @@ def unit(
         instance,
         {},
         {
-            p: tuple(BoundConnection(c.connection, c.definition_sha256) for c in found)
+            p: tuple(
+                BoundConnection(c.connection, c.definition_sha256, carried_index(c)) for c in found
+            )
             for p, found in ports.items()
         },
         {"main": "m" * 64},

@@ -51,6 +51,7 @@ from openflowsheet.application.v2_compiled_run import (  # noqa: E402
     _phase_report,
     _routed_enthalpy,
     _Topology,
+    carried_index,
 )
 from openflowsheet.compile.casadi_backend import compile_problem  # noqa: E402
 from openflowsheet.material.layout import (  # noqa: E402
@@ -331,7 +332,10 @@ class Sheet:
             instance,
             {},
             {
-                p: tuple(BoundConnection(c.connection, c.definition_sha256) for c in found)
+                p: tuple(
+                    BoundConnection(c.connection, c.definition_sha256, carried_index(c))
+                    for c in found
+                )
                 for p, found in layouts.items()
             },
             {"main": "m" * 64},
