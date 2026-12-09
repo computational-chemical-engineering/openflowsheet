@@ -1297,3 +1297,68 @@ source, test or benchmark is edited; nothing to gate. Scratch `~/.cache/line07/f
   reading I would take: `spl_n[<j>,<component>]` at C > 1 only (C = 1 bytes unmoved), or at every C if the design
   lane wants ruling 6's uniformity there too. The prototype used the first.
 - **Not done:** steps 1 to 5, C1 to C4 (no battery run: nothing changed).
+
+### F5-WO2a, second attempt (rewritten brief; spec F5-WO2b design note §4 Q5 (a), (b), identity, §6; base 8ef29c1c)
+
+Commits 64fca69e (step 1), 26d9874a (step 2 with the C = 3 sheet tests' fallout), 3f61364d (DECISION F5-WO2a-2),
+8f469d82 (step 3), 0fc16c88 (identity), 7b6aa398 (matrix), 4a9398c4 (test_route_c3), 9b35d4b0 (slice S-8 pin).
+Scratch `~/.cache/line07/f5-wo2a-scratch/` (detached base worktree `base/`, dumps `fb04-base/`, `fb04-new/`,
+`matrix-base-run.log`, `sites.py`/`sites.log`, slice work dirs). Battery `~/.cache/line07/f5-wo2a.sh`.
+
+- **C0 (step 1 alone, 64fca69e): holds.** `BoundConnection.carried: tuple[str, ...]` (required); `_topology` fills it
+  by `carried_index(layout)` (`application/v2_compiled_run.py`, next to `_carried`); `binding.py`'s owned-id
+  discovery passes `()`; the 9 test sites pass `carried_index(c)` (`test_types_v2.py` `()`). Duplicate entries on one
+  connection refuse its units `construct_unavailable(carried_index:<connection>, design-lane)` (no catalogue stub
+  needed: MSG check PASS, 486 entries; the guard has no test, no registered case carries one component in two
+  substreams). `coverage_matrix --write` left the table byte-identical (`git diff` empty); zero_flow_coverage PASS;
+  `compiler_sha256` 276e03ae -> 3b056009 (`units_v2/types.py`); `registry_sha256` unmoved at step 1.
+- **DECISION F5-WO2a-1 (index rendering).** An entry is the slot's index parts joined by `][` (`"][".join`): what
+  `VariableId.render` writes between the outer brackets, so `mole[<entry>]` renders a multi-part index as the
+  connection's `n` does. Every registered carried slot has a one-part index, so no byte depends on it. Alternative:
+  `,`-joined. Reversible by: `carried_index`'s one line.
+- **DECISION F5-WO2a-3 (where `contribute` gets the names).** `declare` names the rows from the binding (outlet's
+  first connection; splitter inlet's); `contribute` takes them back from `decl.rows` by prefix (`mole[`,
+  `spl_n[<j>,`), one row per name in that order, `k` its carried position. No length check remains.
+- **Q5 (b) reversal recorded:** the splitter clause of DECISION LINE07-F5-WO2-rows (one `spl_n[<j>]` per branch) is
+  reversed by the design note's Q5 (b): `spl_n[<j>,<c>]` at every C (26d9874a).
+- **DECISION F5-WO2a-2 (3f61364d; a STOP candidate, judged by the caller).** With the guard gone, FB-04 made
+  multicomponent (`_multicomponent`, N2 from s07) passes `_topology` and reaches `material.fresh()`, whose
+  `CompositionRefusedError(records_not_delegable)` was untyped (`internal_error` on the public route).
+  `run_v2_compiled` now raises it as `V2RunRefusedError`: public route `unsupported`,
+  `records_not_delegable(composed.iapws95-v1, mixed)`. Pins moved for that reason only: `test_f8_fr1.py` (F-8 test
+  replaced by `test_f8_fb04_made_multicomponent_is_refused_by_its_method_not_by_topology`),
+  `test_f8_v2_public.py` S8_PATHS, `scripts/slice_e2e.py` S8_ROWS. Alternative: catch it in `revision_run.py`'s
+  `_refused_typed` (outside this order's files). Reversible by reverting 3f61364d (the three pins go back to
+  `internal_error`, i.e. fail).
+- **Tests whose premise changed:** the C = 3 sheet classes' test-only `_moles` overrides went (the production rows
+  are theirs; `test_std_{valve,heater,mixer,splitter,machines}.py`), and the two "production refuses C = 3" tests
+  became tests of the declared ids; `test_std_turbine.py` pins `turbine.mole[H2O]`; `test_route_c3.py`'s
+  production-valve refusal became `test_the_production_valve_at_c3_runs_the_route` (VERIFIED, ĥ/T/signature bitwise
+  `SheetValve`'s). `tests/f5/test_flash_c1.py:317-318` unchanged: `flash()` still refuses C > 1 there.
+- **C3 identity.** FB-04: `artifact_r0_sha256` 71b6cdde -> 91b5236f, `model_version`
+  FSR2-4dc08514026c@a3256463 -> @5a8e91b5, `structural_sha256` 7e2415a0 -> 9ef09791 (base values are 8ef29c1c's live
+  ones, already past FR2's by the compiler row, F8-FR2-PIN). Proof of a pure rename (0fc16c88,
+  `_rows_before_f5wo2a`): with `turbine.mole[H2O]` -> `turbine.mole`, R0 is FR2's 71b6cdde and the structure and
+  structural chains give FR2's strings; state hex and `solution-state.json` bitwise; certificate identical after the
+  rename. `registry_sha256` 04e2648c -> 90b72525 (the 8 std units' `self_sha256`; fixture re-pinned);
+  `compiler_sha256` 276e03ae -> 3b056009. Surface suites (`test_t07_*`, `test_t08_w2_*`, m07a) pass: no served digest
+  moved. **No float moved:** (a) the matrix: every case VERIFIED at the base has its table row and its log detail line
+  (worst residual, repr) identical to the base run's (26 of 26; base log `matrix-base-run.log`); (b) the slice: S-1..S-7
+  lines identical base vs new (S-2 beta, h, T, W, energy); only S-2/S-4 artifact SHAs moved, by the rename; (c) FB-04
+  dumps as above. F0 PASS 9/9.
+- **C1 (7b6aa398): 33/55 VERIFIED, 22 misses, but the breakdown differs from the brief.** cubic.pr-v1's seven
+  VERIFIED; every base-VERIFIED case still VERIFIED. Misses: 17 `flash:multicomponent` (wilson-ig-v2 11, pr-c1 6), 3
+  pr-c1 `liquid`, and **2 `construct_unavailable(property:s:composed.pr-c1-v1, F4-WO4)`** (pr-c1 compressor, turbine),
+  where the brief expected 19 `flash:multicomponent`.
+- **C2: sites (`sites.py`):** the 17 from `phase/flash.py:134`; the 2 machines from `material/model.py:392` (point
+  registration, before any flash, at every C), which the design note's §4 Q3 already describes and assigns to a later
+  order (`requires vocab:s:1`). **STOP Q (caller):** accept C1/C2 with 17 + 2 + 3, or hold the order for Q3's
+  `requires` clause? I would accept: the refusal is typed, predicted by the note, outside this order's files.
+- **C4 battery** (`run.sh f5-wo2a`, at 7b6aa398): registry 0, records 0, matrix 1 (standing), zeroflow 0, ruff 0,
+  format 0, docpages 0, pytest 1 (1 failed `test_route_c3[production]`, fixed in 4a9398c4: 4 passed; 4995 passed,
+  28 skipped, 7 xfailed; base 4996 passed, 7 xfailed), slice 1 (S-8, fixed in 9b35d4b0), F0 0; src diff outside the
+  allowed files 0 lines. Slice after 9b35d4b0: see the next line.
+- **Slice after 9b35d4b0:** `SUMMARY slice_e2e PASS 8/8` (S-8's two-component row now
+  `records_not_delegable(composed.iapws95-v1, mixed)`); S-1..S-7 lines identical to the base run's.
+- **Not done:** the pytest battery was not rerun whole after 4a9398c4/9b35d4b0 (those touch one test file and one
+  slice pin; both rerun targeted: test_route_c3 4 passed, slice 8/8). No push.
