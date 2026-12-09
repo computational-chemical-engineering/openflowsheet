@@ -3345,3 +3345,21 @@ battery's grep drops the line `MSG-G3 miss: not_v2_compiled (first emitted by op
 (seen in the targeted run). `src/openflowsheet/messages/catalogue/refusals.yaml` has no entry for it, and the catalogue
 is outside this order's files. Resolution is the caller's: add the catalogue entry (a stub or complete one), or drop the
 "without records" half of the test.
+
+## X08-WO3 (resumed after X08-WO3a, a2, a3: the decanter case on the public route), 2026-12-09 (base 18571326)
+
+Brief `docs/briefs/LINE07-X08-WO3.md` (amended 2026-12-08 by design round 5 §5). Build lane, one engineer.
+
+**Step 0 (premise check).** Evidence: X08-WO3a3's premise run (`~/.cache/line07/x08-wo3a3-scratch/premise3.py`,
+records registered with `api register_record`, the change set with HO last, `solve` under `default`) at 8c33dcc0; the
+only commit since (18571326) adds a catalogue stub and re-pins the catalogue digest, nothing on the route.
+
+| Item | Yes/no | Where |
+| --- | --- | --- |
+| (a1) W, H from records in the project | yes | `api register_record` stores W 765dbd4e, H 6c56a69a, HO d904f165, set 4b1ea5b2 (`application/records_service.py:281`); on the wheel the project store is the only source |
+| (a2) the public route accepts W, H | yes | commit READY_FOR_SIMULATION on wheel and checkout: F2's context reads a record-defined component from the record stack (X08-WO3a, `application/validation.py`); the job's re-bind carries the stack (X08-WO3a3, `application/jobs/runner.py`, `revision_run.py` `bind_route(..., records=)`); solve rc 0, CONVERGED, VERIFIED, wall 399.1 s (checkout), 404.5 s (wheel) |
+| (b) `cubic.pr-v1` with the W-H k_ij set at C = 2 | yes | `_material` (`application/v2_compiled_run.py:217`) locks W, H, HO and the `pr_kij` set; HO is in no substream, so every point and row has C = 2; data lock in the bundle |
+| (c) `std.decanter` and the sinks dispatched | yes | `_builder` (`application/v2_compiled_run.py:295`) by the registry factory (`scripts/registry_builtin.py`); certificate rows `residual.decanter.*`, `stream_point.{V,L,H}` pass |
+| (d) the four X08 records embedded in the v2 bundle | yes | the wheel bundle's `records-index.json`: all four entries `embedded: true`, each source `legacy.x08` `permitted` (`run/bundle_v2.py:113`); the replay reads them through `served_stack` (`run/replay_v2.py:129`) |
+
+Every row yes: parts A to C proceed.
