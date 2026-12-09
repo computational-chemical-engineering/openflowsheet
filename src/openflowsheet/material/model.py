@@ -541,6 +541,8 @@ class MaterialModel:
         self._cache.pop(point_id, None)
         self._solved.pop(point_id, None)
         self._tracked.pop(point_id, None)
+        # a delegating point reopened at one component leaves its face (DECISION F5-WO2b-3a-1)
+        self._faces.pop(point_id, None)
         if face is not None:
             self._faces[point_id] = (_bits(inputs), face)
             point = self._points[point_id]
