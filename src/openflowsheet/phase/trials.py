@@ -25,6 +25,12 @@ taken on the minimum-Gibbs root at W (the least Σ W_i ln φ_i over the present 
 enumerable"; the face gives every real root, DECISION F5-W1-4): `enumerate_roots` takes W = x on
 each present root of each model, tm* = ln φ_k(root) − d_k, with no search; trial id `root[<r>]`.
 
+**Unanswered trials** (F5-WO2b design note 5.3; ADR 0064 D3, Q5.R5). A model with no present
+root at a trial iterate (a delegating method refusing the composition) ends that trial
+unanswered: tm = +inf, not converged, recorded `trial_unanswered(<model>, <trial>, <T>, <P>)`,
+and excluded from witnesses and minima (`stability.tangent_plane`). The method's refusal is its
+admissibility decision, never a witness.
+
 **Triviality** (Q5.R3): an outcome is trivial when its normalised composition is within
 τ_comp = 1e-6 (max norm) of an active phase of the same phase model and, under FLUID, its root's
 |Δ ln v| ≤ τ_comp; it records which active phase it reached.
@@ -32,6 +38,7 @@ each present root of each model, tm* = ln φ_k(root) − d_k, with no search; tr
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Final
@@ -49,9 +56,11 @@ __all__ = [
     "TAU_GRADIENT",
     "TRIAL_SET_ID",
     "TRIAL_SET_TITLE",
+    "UNANSWERED",
     "WILSON_SKIPPED",
     "ModelPoint",
     "TrialOutcome",
+    "TrialUnansweredError",
     "enumerate_roots",
     "evaluate_point",
     "k_values",
@@ -77,6 +86,8 @@ NEWTON_STEPS: Final = 60
 #: D2's record of skipped Wilson generators (plain text: ADR 0064 catalogues no code for it,
 #: DECISION F5-W1-9).
 WILSON_SKIPPED: Final = "wilson generators skipped: no K source"
+#: The record of a trial a model does not answer (module docstring, "Unanswered trials").
+UNANSWERED: Final = "trial_unanswered"
 #: Wilson's constant.
 _WILSON: Final = 5.373
 
@@ -133,6 +144,15 @@ class TrialOutcome:
         return out
 
 
+class TrialUnansweredError(Exception):
+    """A trial iterate at which the model has no present root (module docstring)."""
+
+    def __init__(self, model: str, w: Array) -> None:
+        super().__init__(f"{model} has no present root at a trial iterate")
+        self.model = model
+        self.w = w
+
+
 def evaluate_point(
     evaluator: PhaseModelEvaluator,
     model: str,
@@ -140,15 +160,20 @@ def evaluate_point(
     pressure: float,
     n: Array,
     root: int | None = None,
+    *,
+    answered: bool = False,
 ) -> ModelPoint:
     """`model` at amounts `n` (C,): ln φ and its n-derivatives on `root`, or on the minimum-Gibbs
-    root at n (the least Σ n_i ln φ_i over the present roots) when `root` is `None`."""
+    root at n (the least Σ n_i ln φ_i over the present roots) when `root` is `None`.
+    `answered`: a trial iterate, so no present root raises `TrialUnansweredError`."""
     values = evaluator.evaluate(
         model, np.array([temperature]), np.array([pressure]), np.asarray(n, dtype=float)[None]
     )
     ln_phi = values.ln_phi.value[:, 0, :]
+    present = values.present[:, 0]
+    if answered and not bool(present.any() if root is None else present[root]):
+        raise TrialUnansweredError(model, np.asarray(n, dtype=float))
     if root is None:
-        present = values.present[:, 0]
         weights = np.where(np.asarray(n) > 0.0, np.asarray(n), 0.0)
         gibbs = np.where(present, np.nansum(ln_phi * weights, axis=1), np.inf)
         root = int(np.argmin(gibbs))
@@ -211,12 +236,13 @@ def _minimise(
 ) -> tuple[Array, ModelPoint, bool, int, float]:
     """The minimisation (module docstring) from `start`: `successive` substitutions, then Newton;
     returns W, the model at W, convergence, the Newton steps and max|∇_α tm*|. D5's continuation
-    of a tracked W (`phase.indicators`) is the Newton stage alone (`successive=0`)."""
+    of a tracked W (`phase.indicators`) is the Newton stage alone (`successive=0`). An iterate
+    the model does not answer raises `TrialUnansweredError`."""
     w = start.copy()
-    point = evaluate_point(evaluator, model, temperature, pressure, w)
+    point = evaluate_point(evaluator, model, temperature, pressure, w, answered=True)
     for _ in range(successive):
         w = np.where(on, np.exp(np.where(on, d - point.ln_phi, 0.0)), 0.0)
-        point = evaluate_point(evaluator, model, temperature, pressure, w)
+        point = evaluate_point(evaluator, model, temperature, pressure, w, answered=True)
     idx = np.flatnonzero(on)
     gradient = np.inf
     for step in range(1, NEWTON_STEPS + 1):
@@ -243,7 +269,9 @@ def _minimise(
         for _ in range(30):
             trial_w = w.copy()
             trial_w[idx] = np.maximum((alpha + scale * delta) ** 2 / 4.0, 1e-300)
-            trial_point = evaluate_point(evaluator, model, temperature, pressure, trial_w)
+            trial_point = evaluate_point(
+                evaluator, model, temperature, pressure, trial_w, answered=True
+            )
             if gradient < 1e-6 or tm_star(trial_w, trial_point.ln_phi, d, on) <= current:
                 break
             scale /= 2.0
@@ -273,7 +301,8 @@ def run_trials(
     only). `starts` replaces the generators (a test double, or
     another registered set). `reverse` evaluates the job list (start-major, then model) last
     job first (Q4.A1's seam, ruling R1); the outcomes come back in job-list order either way.
-    Returns the outcomes and the records (`WILSON_SKIPPED`)."""
+    Returns the outcomes and the records (`WILSON_SKIPPED`, then `trial_unanswered` in job-list
+    order)."""
     z = np.asarray(reference, dtype=float)
     on = z > 0.0
     records: list[str] = []
@@ -285,11 +314,21 @@ def run_trials(
     root_rule = root_rule and evaluator.fluid_model == "single"
     jobs = [(name, start, model) for name, start in starts for model in models]
     outcomes: list[TrialOutcome | None] = [None] * len(jobs)
+    unanswered: dict[int, str] = {}
     for job in reversed(range(len(jobs))) if reverse else range(len(jobs)):
         name, start, model = jobs[job]
-        w, point, converged, iterations, gradient = _minimise(
-            evaluator, model, temperature, pressure, d, on, np.asarray(start, dtype=float)
-        )
+        try:
+            w, point, converged, iterations, gradient = _minimise(
+                evaluator, model, temperature, pressure, d, on, np.asarray(start, dtype=float)
+            )
+        except TrialUnansweredError as refused:
+            unanswered[job] = f"{UNANSWERED}({model}, {name}, {temperature!r}, {pressure!r})"
+            outcomes[job] = TrialOutcome(
+                trial=name, model=model, w=tuple(float(v) for v in refused.w), tm=math.inf,
+                root=0, ln_v=math.nan, converged=False, iterations=0, gradient=math.inf,
+                reached=None,
+            )  # fmt: skip
+            continue
         composition = w / w.sum()
         reached = None
         for index, (active_model, x, ln_v) in enumerate(active):
@@ -313,6 +352,7 @@ def run_trials(
             gradient=gradient,
             reached=reached,
         )
+    records.extend(unanswered[job] for job in sorted(unanswered))
     return [o for o in outcomes if o is not None], records
 
 

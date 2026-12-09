@@ -50,7 +50,14 @@ from openflowsheet.phase.stability import (
     reference_plane,
     stability_matrix,
 )
-from openflowsheet.phase.trials import TAU_COMP, _minimise, evaluate_point, k_values, tm_star
+from openflowsheet.phase.trials import (
+    TAU_COMP,
+    TrialUnansweredError,
+    _minimise,
+    evaluate_point,
+    k_values,
+    tm_star,
+)
 from openflowsheet.phase.types import FlashError, Incipient, StabilityReport
 
 if TYPE_CHECKING:
@@ -267,9 +274,13 @@ def track(
         if not np.array_equal(start > 0.0, plane.on):
             found.append(replace(entry, iota=None, reason="the support changed"))
             continue
-        w, point, converged, _, _ = _minimise(
-            face, entry.model, t, p, plane.d, plane.on, start, successive=0
-        )
+        try:
+            w, point, converged, _, _ = _minimise(
+                face, entry.model, t, p, plane.d, plane.on, start, successive=0
+            )
+        except TrialUnansweredError:  # an absent root while continuing W (D5; note 5.3)
+            found.append(replace(entry, iota=None, reason="no present root at an iterate"))
+            continue
         why = _undefined(
             face, entry.model, t, p, w, point.root, point.ln_v, converged, plane.phases
         )

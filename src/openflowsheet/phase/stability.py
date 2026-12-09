@@ -27,6 +27,7 @@ witness's tm* kept in `tm_min` (LINE07-X08 round 3, ruling 2).
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
@@ -358,7 +359,9 @@ def tangent_plane(
         at = evaluate_point(evaluator, model, temperature, pressure, pure)
         solids.append((model, float(at.ln_phi[k] - d[k])))
         roots[model] = at.root
-    found = [o for o in outcomes if o.reached is None]
+    # an unanswered trial (tm = +inf, `trials.UNANSWERED`) is no witness and no minimum
+    answered = [o for o in outcomes if o.tm != math.inf]
+    found = [o for o in answered if o.reached is None]
     candidates: list[tuple[float, Witness]] = [
         (o.tm, Witness(o.w, o.tm, o.trial, o.model, o.root)) for o in found
     ]
@@ -390,7 +393,7 @@ def tangent_plane(
     near = tm_min is not None and NEAR_BAND[0] <= abs(tm_min) <= NEAR_BAND[1]
     if witness is not None:
         result, claim, reason, limitation, cubic = "fail", None, "witness", None, None
-    elif outcomes and not found and lam < TAU_SPIN:
+    elif answered and not found and lam < TAU_SPIN:
         result, claim, limitation, cubic = "unsupported", None, None, c3
         reason = "near_critical" if abs(c3) < TAU_CRIT else "near_spinodal"
     else:
