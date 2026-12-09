@@ -95,7 +95,7 @@ from openflowsheet.material.layout import (
 from openflowsheet.material.model import Composition, MaterialModel
 from openflowsheet.material.phase_id import render_phase_set
 from openflowsheet.material.scales import EnergyScales, PolicyScalesError, energy_scales
-from openflowsheet.methods.compose import ComposedProvider
+from openflowsheet.methods.compose import ComposedProvider, CompositionRefusedError
 from openflowsheet.methods.lock_view import DataLock
 from openflowsheet.methods.native import NativeProvider, compose_method
 from openflowsheet.numerics.scaling import Scaling
@@ -1296,7 +1296,12 @@ def run_v2_compiled(
     material = _material(parsed, store, energy_scales(policy.as_document()))
     lock_sha = data_lock_sha256(material.lock.document)
     topology = _topology(parsed, material)
-    solver = material.fresh()
+    try:
+        solver = material.fresh()
+    except CompositionRefusedError as refused:
+        # A substream the method does not compose (`records_not_delegable`, ...) is the run's
+        # typed refusal (DECISION F5-WO2a-2: at C > 1 `_topology` no longer refuses first).
+        raise V2RunRefusedError((refused.coded,)) from refused
     model = solver[0]
     compiled = _compile(parsed, topology, solver, lock_sha)
     problem = V2Problem(compiled, model, topology, policy)
