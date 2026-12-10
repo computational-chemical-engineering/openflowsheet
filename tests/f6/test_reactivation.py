@@ -371,25 +371,21 @@ def test_c2_mutation_keeping_the_label_is_refused_out_of_domain() -> None:
     assert result.message.startswith("opening: turbine#in: no root in [273.16, 1273.15] K: r = ")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="F6-W4b3d: does not hold as written: at the warm start S2 does not flow (dormant and "
-    "labelled under ruling 1's outlet trigger), so the caller's re-seed releases nothing; the "
-    "release is at attempt 1's restart, where the turbine's `t_seed` (Q1.R6 (2)) seeds it (X08-R1: "
-    "end to end CONVERGED in 3 attempts, count 0). The refusal is proved on the probe mixer at "
-    "its restart (`test_reactivation_probes.py`, C2)",
-)
-def test_c4_an_outlet_no_kind_seeds_refuses_the_opening(
+def test_c4_an_outlet_no_kind_seeds_is_released_by_the_turbines_t_seed(
     root: tuple[V2Problem, np.ndarray], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """At the warm start S2 does not flow (dormant and labelled under ruling 1's outlet trigger),
+    so the caller's re-seed has nothing to release; the release is at attempt 1's restart, where
+    the turbine's `t_seed` (Q1.R6 (2)) seeds it (X08-R1: end to end CONVERGED in 3 attempts,
+    count 0). The refusal an unseeded outlet earns is proved on the probe mixer at its restart
+    (`test_reactivation_probes.py`, C2)."""
     monkeypatch.setattr(Turbine, "reactivation", {})
     problem = _problem(1.0)
-    labelled = reactivation.labelled_at(problem, root[1])
-    with pytest.raises(V2RunRefusedError) as error:
-        problem.reactivate(_warm(problem, root[1]), labelled)
-    assert [(c.code, dict(c.params)) for c in error.value.refusals] == [
-        ("reactivation_seed_unavailable", {"connection": "S2"})
-    ]
+    result, count = _solve(problem, _warm(problem, root[1]))
+    print(f"C4: {result.outcome}, attempts {len(result.attempts)}, count {count}")
+    assert result.outcome == "CONVERGED"
+    assert len(result.attempts) == 3
+    assert count == 0
 
 
 def test_a_cold_start_seeds_nothing_and_keeps_the_start_bitwise() -> None:
