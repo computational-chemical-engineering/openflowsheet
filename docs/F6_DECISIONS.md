@@ -3491,3 +3491,11 @@ C5 not run (no code changed).
 - **F-5, F-6, F-7** 17845d09: `solve_set` docstring (2τ r_p; the 3(π+S)εr gate empirical); A22 pins τ_E =
   0.03513054025519541 W (rel 1e-12, X08-WO3's measured double; no helper outside the certificate computes it);
   concurrency sentences in `delegated_face.py` and `material/model.py` module docstrings.
+- **Harvest follow-on** (DECISION X08-WO5-1: removing limitations[11] moved `tests/test_t08_w2_support_envelope.py::test_a21`;
+  the X08 rows of `benchmarks/t08/support_envelope.yaml` re-indexed and re-hashed mechanically (row for the removed entry
+  dropped), `docs/support-matrix.md` re-emitted, `HARVEST_SIZE` (118, 1247, 176) -> (118, 1246, 176). Alternative: keep the
+  manifest entry. Reversible by: revert this commit and the F-2 manifest edit.)
+- **Gate numbers.** C1: coverage `--check` 53 admitted, 50 VERIFIED, misses decanter/flash/pump @ pr-c1 only; 3 new tests
+  pass. C2: `tests/f6 tests/f4/test_q9_route.py tests/x08 tests/f5`: 834 passed, 6 xfailed, 0 failed. C3: surface suites,
+  evidence manifests, harvest 1148 passed, 19 skipped, 0 failed after the harvest follow-on (one failure before it:
+  test_a21); F0 PASS; ruff clean.
