@@ -1696,3 +1696,93 @@ src diff vs 0482a069: 0 lines. compiler_sha256 cfbfa5a5... unmoved; registry_sha
 **Where it stopped.** C1, C3, C4 met. C2: both FAILED rows diagnosed (one cause, the case outside wilson-ig-v2's T
 box); STOP, no fix (the cause is in the case data, outside this order's files). Open for the orchestrator: move the
 wilson `vapour` basis (or the heater duty / compressor ratio) inside the box.
+
+## F5-WO2b-4 (LINE07-F5-WO2b-4): the verifier on a delegated face (2026-12-10)
+
+Brief `docs/briefs/LINE07-F5-WO2b-4.md` (main c5a49b53). Base c8c15719. Commits: 2040bb35 (step 0, basis),
+928c9701 (verifier, 5.5), 773b4116 (DECISION F5-WO2b4-1), b2ddf4a8 (tests), this log. Edited: `verify/phase_check.py`,
+`benchmarks/f6/coverage-bases.yaml`, `tests/f5/test_delegated_verifier.py`, this log. Scratch
+`~/.cache/line07/f5-wo2b4-scratch/` (`temps.py`, `temps2.py`, `o1.py`, `probe2.py`, `cases17.py`, `cases17.log`).
+
+**C0. Step 0 (ruling LINE07-F5-WO2b3b-basis): wilson-ig-v2 `vapour` 390.0 -> 370.0 K.** Measured at 370 K (the
+matrix's own material, `flash()`; the two cases through `run_v2_compiled`):
+- TP at 1e5 Pa, z (0.3, 0.3, 0.4): VAPOR only at 365, 370, 375 K (`tp_flash`).
+- compressor isentropic point `unit#isen`: PS at Ṡ = x[isen_s] = 19.6533376525347 W/K (1 mol/s), 1.5e5 Pa:
+  VAPOR, T = 394.744173645075 K; margin 5.256 K under 400 K. Inside.
+- heater outlet `stream_point.O1`: PH at h = -7278192.050839987 J/kg, 1e5 Pa: VAPOR, T = 389.28552633143136 K;
+  margin 10.714 K. Inside.
+- Generators: `zero_flow_coverage --check` PASS (68 judged, unchanged); `coverage_matrix --check` exit 1 as at the
+  base (the table is WO2b-5's); no registered hash reads the bases file (grep: none in the matrix JSON, the
+  scripts or the tests), so none moved.
+
+**Finding LINE07-F5-WO2b4-F1 (compressor outlet outside the domain; same class as WO2b3b-F1).** The brief measures
+the isentropic point; the compressor's actual outlet (eta 0.75) is hotter: O1 at h = -7254742.815268127 J/kg,
+1.5e5 Pa is refused by the T box (r = -150.847 J/mol at 400 K); two in-box PH points (h - 200 and h - 300 J/mol:
+399.0784, 397.1998 K) give cp 53.23 J/(mol K), so T_O1 = 402.83 K, 2.83 K above 400 K. The run converges, the
+verifier's `stream_point.O1` is refused: **wilson compressor FAILED (`stream_point.O1`)**, every phase row of its
+three points passes. Not chosen here (the brief forbids another T): a basis at or below about 367 K (estimate:
+T_O1 - 370 = 32.8 K at 370 K), or a smaller pressure ratio, is for the orchestrator.
+
+**Step 1. The verifier (5.5), C > 1 branch only.** `_many`: face = `getattr(method, "face", None) or
+delegated_face(method)`; supports `getattr(face, "supports", {})`, each active phase's support the component indices
+of `supports.get(family, face.components)`.
+- `amounts`: value = the worst by |.| of (the old min(0.0, all n_p,i), every |n_p,i| outside p's support),
+  tolerance 0.0. With full supports the list is the old value alone (bitwise the old row).
+- `equilibrium` (pi >= 2): components outside p's support skipped; inside it, z_i > 0 and n_p,i == 0.0 sets the row's
+  value to inf (fail); else as before.
+- `stability`: trial compositions are zero outside each phase's support; the reference is the first active phase
+  whose support holds the point's (moved first; none: the row `unsupported`); a trial whose tm* is NaN (the face's
+  fields of an absent root are NaN by the `phase_model` protocol; with the support restriction, nothing else is NaN)
+  is skipped, unanswered (Q5.R5). Native faces: full supports, reference index 0, so the rows are as before.
+- **DECISION F5-WO2b4-1** (773b4116, isolated): a stated witness whose recheck is NaN (absent root) still fails the
+  row (the existing rule: a stated witness fails it, reproduced or not), with reason "unanswered: no root at (T, P)
+  (Q5.R5)" and no value, so no NaN enters a certificate (G9). Alternative: `unsupported`. Reversible by reverting
+  773b4116. For the reviewer.
+- `open_tracking`: no delegated row's verdict depends on it in what ran (every wilson stability row passes; the
+  pr-c1 test points' stability rows pass with the solver's claim); no STOP.
+
+**C1. G7** (`tests/f5/test_delegated_verifier.py`, 8 passed; points from `delegated_flash` at G4's states):
+| point | mutation | failed rows | the row's value |
+|---|---|---|---|
+| pr-c1 TP 240 K, 5e5 Pa, (VAPOR, LIQUID) | none | none (six pass, amounts 0.0, `local`) | |
+| wilson TP 350 K, 1e5 Pa, (VAPOR, LIQUID) | none | none | |
+| wilson PH at that point's H | none | none (spec passes) | |
+| pr-c1 TP | LIQUID H2 = 1e-30 | amounts; equilibrium, spec, stability `unsupported` (the delegate refuses a liquid with a light: root_absent) | amounts 1e-30, tol 0.0 |
+| pr-c1 TP | VAPOR NH3 x (1 + 1e-6) | equilibrium, stability (the liquid trial becomes a witness) | eq -7.807978137375216e-07 |
+| wilson TP | VAPOR CH3OH moved to the liquid (z 0.3) | equilibrium, stability; balance passes | eq inf |
+| wilson PH | beta + 1e-6 (compositions kept, n following) | spec only | spec -0.04717476826044731 W |
+- **DECISION F5-WO2b4-2** (b2ddf4a8): at C > 1 a beta shift with each phase's composition kept moves the component
+  balance (y != x), so the mutation lets the point's amounts follow the phases; then only the H target sees it
+  (as at C = 1). Alternative: keep n and accept `balance` failing too. Reversible: the test alone.
+- The 17 cases' rows unmutated (`cases17.py`, the matrix's runner, after step 0 and step 1): wilson decanter, feed,
+  flash, heater, mixer, pump, sink, splitter, turbine, valve **VERIFIED** (every phase row pass or not_applicable;
+  worst equilibrium 4.44e-15, worst spec 2.91e-11); wilson compressor FAILED on `stream_point.O1` only (F1), its
+  phase rows all pass. **pr-c1 (6 rows) UNVERIFIED: STOP F2 below**; no NaN or inf in any of the 17 certificates.
+
+**STOP LINE07-F5-WO2b4-F2: every pr-c1 point is refused before `phase_check` runs.** `v2_certificate.py:115`
+`_PHASE_OUTPUTS` asks every verifier point for mixture `entropy_flow`; composed.pr-c1-v1 provides no `s`, so
+`MaterialModel.state_point` refuses the registration `construct_unavailable` `property:s:composed.pr-c1-v1` (F4-WO4)
+(spy on `material.model._refusal`), the row is `phase_admissibility.<point>` unsupported "verifier point refused",
+and the case UNVERIFIED. `entropy_flow` is never read there (`out["T"]` only, :828). The fix is outside this
+order's files (any other src edit is a STOP): request `entropy_flow` only where the method provides `s` (or only at
+PS points). Choice I would make: drop it where `"s" not in provider.describe().properties`, which leaves every native
+and wilson request unchanged (bitwise). Needs: the orchestrator's go for a `v2_certificate.py` edit.
+
+**C2. Matrix (battery): 55 admitted, 43 VERIFIED; expected 50: a miss of 7.** Not VERIFIED, 12: the 5 expected
+(pr-c1 compressor, turbine: WO2b-5; pr-c1 pump, flash, decanter: `liquid`, card prc1-liquid); wilson compressor
+(`stream_point.O1` refused, F1); pr-c1 feed, heater, mixer, sink, splitter, valve (`phase_admissibility.<point>`
+unsupported, verifier point refused `property:s`, F2). The 10 other wilson rows VERIFIED.
+
+**C3.** G6: the 33 base VERIFIED rows' matrix lines byte-identical 33/33. `tests/f5`, `tests/f6`, `tests/test_f8_*`,
+the surface suites in the battery's pytest: 5034 passed, 1 failed (`test_check_on_the_builtin_registry`, WO2b-5's).
+`verify/phase_check.py` is not in `COMPILER_MODULES`: compiler_sha256 cfbfa5a5... unmoved; registry_sha256
+90b72525... unmoved. `test_the_check_does_not_import_phase` passes with the `methods.delegated_face` import.
+
+**C4. Battery** (`~/.cache/line07/f5-wo2b4.sh` at b2ddf4a8, log `~/.cache/line07/f5-wo2b4.log`): GATE registry=0
+records=0 matrix=1 zeroflow=0 verified_rows=0 ruff=0 format=0 docpages=0 pytest=1 slice=0 f0=0; pytest 5034 passed,
+1 failed, 28 skipped, 1 deselected, 7 xfailed (1:38:39); slice 8/8; F0 PASS; src diff vs c8c15719 outside
+`verify/phase_check.py`: 0 lines; MSG PASS.
+
+**Where it stopped.** C0, C1 (on the test points and the 11 wilson cases), C3, C4 met. C2 missed (43 of 50): F1 (the
+compressor's outlet at 402.83 K, a case-data choice) and F2 (a `v2_certificate.py` edit) are for the orchestrator;
+both fixes are outside this order's files.
