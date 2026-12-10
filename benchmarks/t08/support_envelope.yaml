@@ -10628,60 +10628,54 @@ harvest:
   note: "process note: X08-R11-Q1 and LINE07-F5-WO2b3b-F1 open for the design batch"
 - manifest: evidence/X08/829d1741af12396371bf05d6f8dcb897f7b9d1c7/manifest.json
   item: limitations[6]
-  sha256: 8266d5e407fdd3de0cd369edfc0651c930e856ab1f3efaee11cb306a55e5c27d
+  sha256: eb61d947884b88e599dfef7ef0ca616d978021bb55e0eef68a8a2293ad3a625f
   class: P
   to: []
   note: "process note: strict xfail, F5-W2d2-F2 kinetic heater"
 - manifest: evidence/X08/829d1741af12396371bf05d6f8dcb897f7b9d1c7/manifest.json
   item: limitations[7]
-  sha256: edfd43e34f7f04fab7bbf0f251146f9f0373ee55e008253e4b02256f2018cd3a
+  sha256: 8f9d18fdd6628db3b861ce2296a60d292cae2e694d86af36a82836ecb904ebca
   class: P
   to: []
   note: "process note: strict xfail, F5-W2a4-1 root switch"
 - manifest: evidence/X08/829d1741af12396371bf05d6f8dcb897f7b9d1c7/manifest.json
   item: limitations[8]
-  sha256: e4a5956f905c31aacbe0d832d1f2e912c5e9f2ff80910e9f21a1037988fb0ef1
+  sha256: 67cbff59fdb4fa7ff1fc21fc7e9fe834276b9b8ca241beead71c9227bfd8c3c7
   class: P
   to: []
   note: "process note: strict xfail, F5-W2d-F1 salt disappearance"
 - manifest: evidence/X08/829d1741af12396371bf05d6f8dcb897f7b9d1c7/manifest.json
   item: limitations[9]
-  sha256: 16944fd9d233a84c5811a46a0767a9dc9044afbeae68c06c19f9c78950ba7d2d
+  sha256: dd83cfa13b6fbe8d691f29a15f03063d9946956c2075a8d21e814290107d7619
   class: P
   to: []
   note: "process note: strict xfail, E-F6-4 case half"
 - manifest: evidence/X08/829d1741af12396371bf05d6f8dcb897f7b9d1c7/manifest.json
   item: limitations[10]
-  sha256: d74d757df221574f3dfde37eccedaf6c46ac77ead198ec4110c801c68bf96607
+  sha256: f8473eb1b8c1fe3f093bd6a484c89225a0573c5623fd9ac1d9c0dc279c67c564
   class: P
   to: []
   note: "process note: strict xfail, coverage --check on the builtin registry while admitted misses exist"
 - manifest: evidence/X08/829d1741af12396371bf05d6f8dcb897f7b9d1c7/manifest.json
   item: limitations[11]
-  sha256: 6b9e37bf67f8286ec6653ac92364263d8e82f02079cbaf2c4c5275f2e056c6ec
-  class: P
-  to: []
-  note: "process note: strict xfail, F6-W4b3d C4 seed refusal as written"
-- manifest: evidence/X08/829d1741af12396371bf05d6f8dcb897f7b9d1c7/manifest.json
-  item: limitations[12]
-  sha256: fcb8e86f6329499b63ca64301051785e03795b326c7b1c9300706e9eb80f00d9
+  sha256: 96cbfa8c624f3d6c86bf34a354e01038ed2cfa269afafa3eb72eea279ac8857f
   class: P
   to: []
   note: "process note: strict xfail, F6-W5b2b-F1 beta P point"
 - manifest: evidence/X08/829d1741af12396371bf05d6f8dcb897f7b9d1c7/manifest.json
-  item: limitations[13]
+  item: limitations[12]
   sha256: b9d7a08bae9748d2fab024c3ae81fa6620e31a540e2ee3f919f1dfbaec8b3433
   class: P
   to: []
   note: "process note: catalogue entries not_v2_compiled, routing_order_changed, specification_degenerate complete false"
 - manifest: evidence/X08/829d1741af12396371bf05d6f8dcb897f7b9d1c7/manifest.json
-  item: limitations[14]
+  item: limitations[13]
   sha256: 0216b7dd267eb7a657223d5e5694f0f7489e1c2d6a77890d7e2c4d45037d16fa
   class: P
   to: []
   note: "process note: interpretation DECISIONs listed for the X08 reviewer"
 - manifest: evidence/X08/829d1741af12396371bf05d6f8dcb897f7b9d1c7/manifest.json
-  item: limitations[15]
+  item: limitations[14]
   sha256: 80690d59c08f7e4c3b834a2f7014ff775b28263f32a4f51497c248e4b2845b57
   class: P
   to: []
