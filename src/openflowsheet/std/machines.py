@@ -249,14 +249,14 @@ TURBINE_DESCRIPTOR: Final = descriptor(
     TURBINE_MANIFEST,
     ["openflowsheet/std/machines.py"],
     factory=__name__,
-)
+) | {"requires": [["conn:mat-v1"], ["vocab:s:1"]]}  # F5-WO2b 5.6: the isentropic row reads s
 COMPRESSOR_DESCRIPTOR: Final = descriptor(
     COMPRESSOR_ID,
     "Standard compressor",
     COMPRESSOR_MANIFEST,
     ["openflowsheet/std/machines.py"],
     factory=__name__,
-)
+) | {"requires": [["conn:mat-v1"], ["vocab:s:1"]]}  # F5-WO2b 5.6: the isentropic row reads s
 PUMP_DESCRIPTOR: Final = descriptor(
     PUMP_ID, "Standard pump", PUMP_MANIFEST, ["openflowsheet/std/machines.py"], factory=__name__
 )
