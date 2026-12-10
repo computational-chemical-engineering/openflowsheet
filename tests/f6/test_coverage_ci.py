@@ -48,9 +48,10 @@ MISSES: Final = {
 #: misses where `std.flash` does, for the same findings: pr-c1 on `liquid` (F5-WO2),
 #: wilson-ig-v2's `flash:multicomponent` (F5-WO2). Since F5-WO2a cubic.pr-v1's seven triples are
 #: VERIFIED (33 of 55); F5-WO2 still owns the composed ones (`flash:multicomponent` from
-#: `phase/flash.py`), and pr-c1's compressor and turbine are refused `property:s` (F4-WO4) at
-#: point registration (F5-WO2b design note, Q3).
-FINDINGS: Final = "F5-WO2, F6-W5b6a-Q1, X08-R5-F1"
+#: `phase/flash.py`). Since F5-WO2b-5 (design note 5.6) pr-c1's compressor and turbine are refused
+#: at admission, `capability_missing(..., vocab:s:1)`: 53 admitted, 50 VERIFIED. X08-R5-F1 (the
+#: coolprop-heos p_spec domain) owns no row since X08-R11b.
+FINDINGS: Final = "F5-WO2, F6-W5b6a-Q1"
 #: A method whose admitted cases are all VERIFIED (the splitter and valve since X08-R3, finding
 #: F6-W4b1-F2 closed; the pump since X08-R5); its `vapour` state feeds seven units.
 METHOD: Final = "composed.iapws95-v1"
