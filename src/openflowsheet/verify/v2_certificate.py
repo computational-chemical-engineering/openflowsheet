@@ -115,6 +115,9 @@ __all__ = ["FreshCompile", "StreamSlots", "UnitTerms", "V2Evidence", "certify"]
 _PHASE_OUTPUTS: Final = OutputRequest(
     per_phase=("n",), mixture=("T", "enthalpy_flow", "entropy_flow")
 )
+#: The same without the entropy flow, for a method that describes no `s` (ruling
+#: LINE07-F5-WO2b4-F2); nothing reads the entropy flow, and such a point would be refused.
+_PHASE_OUTPUTS_NO_S: Final = OutputRequest(per_phase=("n",), mixture=("T", "enthalpy_flow"))
 _TURBINE: Final = "std.turbine"
 #: ADR 0065 D9's attempt-signature coordinate of a routed instance (R7).
 _ROUTING: Final = "phase_routing"
@@ -798,7 +801,9 @@ class _Verifier:
                     spec,
                     _substream(self.e.streams),
                     PhasePolicy("method", "equilibrium"),
-                    _PHASE_OUTPUTS,
+                    _PHASE_OUTPUTS
+                    if "s" in provider.describe().properties
+                    else _PHASE_OUTPUTS_NO_S,
                 )
                 model.open(own, values)
                 evaluation = model.evaluate(own, values)
