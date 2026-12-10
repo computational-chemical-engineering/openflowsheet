@@ -3474,3 +3474,20 @@ ambiguous class has no surfaced code (Q3).
 *Stopped here* (context cap, brief "commit after a part"): Parts A and B not started; the rest runs from the brief
 as **X08-WO4-B**, starting at Part A with this table (no item is F, so Part A's xfails are all strict N(Qk)). C4 and
 C5 not run (no code changed).
+
+## X08-WO5 (the X08 review's fix round), 2026-12-11 (base 39955c3f)
+
+- **F-1** c61c60db: `v2_certificate.py` `unit_checks`: when the fresh method's `description.fluid_model` is `single`,
+  `phase_admissibility.<unit>.inlet` is `not_applicable` ("single fluid model: no character test (sheet §4.8)"); `split`
+  keeps the test. `tests/f6/test_machine_inlet_character.py`: split LIQUID at a turbine inlet fails, single gives
+  `not_applicable`, split without the phase passes. `coverage_matrix.py --check`: 53 admitted, 50 VERIFIED, the three
+  pr-c1 misses (decanter, flash, and one more) alone, 1 problem; no case changes status. F6S-Q4's fact: the three
+  `cubic.pr-v1` machine cases (turbine, compressor, pump) are all VERIFIED; the inlet signature is `FLUID` (one slot)
+  in each (inlet T 700 K, 700 K, 350 K); the run does not record the root character (vapor-like or liquid-like),
+  only the label, so that fact is not on the record.
+- **F-2** 6993ef38: `test_c4_...` asserts the measured path (CONVERGED, 3 attempts, count 0); manifest limitations[11]
+  removed, "Strict xfail k of 7" read "of 6" (the old 7 of 7 is 6 of 6).
+- **F-3** 92407136: the two `Coded` xfail escapes and `TODAY`/`CLOSES` removed; each is now `assert not isinstance(..., Coded)`.
+- **F-5, F-6, F-7** 17845d09: `solve_set` docstring (2τ r_p; the 3(π+S)εr gate empirical); A22 pins τ_E =
+  0.03513054025519541 W (rel 1e-12, X08-WO3's measured double; no helper outside the certificate computes it);
+  concurrency sentences in `delegated_face.py` and `material/model.py` module docstrings.
