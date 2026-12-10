@@ -37,11 +37,6 @@ from openflowsheet.verify.verdict import CheckPolicy
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 FB04: Final = ROOT / "benchmarks/f5/fb04/revision.json"
-#: The refusal a C = 1 run on `cubic.pr-v1` meets before the F5-W2a merge.
-TODAY: Final = Coded(
-    "construct_unavailable", {"construct": "fluid_model:single", "foundation": "F5-WO1"}
-)
-CLOSES: Final = "closes after the F5-W2a merge (single-fluid discovery, phase/labels.py:36-45)"
 
 
 def x08_w() -> dict[str, Any]:
@@ -150,9 +145,7 @@ def test_q9_a4_origin_moves_only_the_validation_class(tmp_path: Path) -> None:
     entry(synthetic, "critical_temperature")["provenance"]["origin"] = ["synthetic"]
     first = session(measured, tmp_path / "measured")
     second = session(synthetic, tmp_path / "synthetic")
-    if isinstance(first, Coded) or isinstance(second, Coded):
-        assert (first, second) == (TODAY, TODAY)
-        pytest.xfail(f"Q9.A4 {CLOSES}")
+    assert not isinstance(first, Coded) and not isinstance(second, Coded)
     assert bundle_v2.verify_bundle(first).ok and bundle_v2.verify_bundle(second).ok
     # the edited record is another record, so every row of W names its own record_sha256; the
     # validation class (every other member) differs in exactly that entry's origin (F5-W2a2-6)
@@ -188,9 +181,7 @@ def test_q9_a7_a_fitted_cp_entry_reports_its_inputs_origin(tmp_path: Path) -> No
         "inputs": [{"scheme": "file", "sha256": "0" * 64, "path": "estimated/cp-fit-input.csv"}],
     }
     found = session(record, tmp_path / "fitted")
-    if isinstance(found, Coded):
-        assert found == TODAY
-        pytest.xfail(f"Q9.A7 {CLOSES}")
+    assert not isinstance(found, Coded)
     (row,) = [row for row in _validation(found) if row["entry"].startswith("ideal_gas_cp")]
     assert (row["component"], row["origin"], row["derivation"]) == (
         "W",
