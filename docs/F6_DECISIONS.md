@@ -3481,7 +3481,7 @@ C5 not run (no code changed).
   `phase_admissibility.<unit>.inlet` is `not_applicable` ("single fluid model: no character test (sheet §4.8)"); `split`
   keeps the test. `tests/f6/test_machine_inlet_character.py`: split LIQUID at a turbine inlet fails, single gives
   `not_applicable`, split without the phase passes. `coverage_matrix.py --check`: 53 admitted, 50 VERIFIED, the three
-  pr-c1 misses (decanter, flash, and one more) alone, 1 problem; no case changes status. F6S-Q4's fact: the three
+  pr-c1 misses (std.decanter, std.flash, std.pump on composed.pr-c1-v1) alone, 1 problem; no case changes status. F6S-Q4's fact: the three
   `cubic.pr-v1` machine cases (turbine, compressor, pump) are all VERIFIED; the inlet signature is `FLUID` (one slot)
   in each (inlet T 700 K, 700 K, 350 K); the run does not record the root character (vapor-like or liquid-like),
   only the label, so that fact is not on the record.
