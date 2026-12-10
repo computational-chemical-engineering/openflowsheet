@@ -636,6 +636,13 @@ def _stability_many(
         check = recheck_witness(
             face, point.temperature, point.pressure, reference, (w, model, None), witness.tm
         )
+        if math.isnan(check.tm):
+            # an absent root (the face's fields NaN) is unanswered, not a witness (Q5.R5); the
+            # stated witness still fails the row
+            reason = f"witness {witness.trial} unanswered: no root at (T, P) (Q5.R5)"
+            return CheckResult(
+                id=identifier, category=CATEGORY, subject=name, result="fail", reason=reason
+            )
         verdict = "reproduced" if check.passed else "not reproduced"
         reason = (
             f"witness {witness.trial} {verdict} (Q5.A3): tm* = {check.tm!r} against the "
