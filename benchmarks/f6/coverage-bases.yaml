@@ -63,7 +63,7 @@ methods:
     total_flow: 1.0
     states:
       liquid: {T: 320.0, P: 100000.0, z: [0.3, 0.3, 0.4], phase_set: [LIQUID]}
-      vapour: {T: 390.0, P: 100000.0, z: [0.3, 0.3, 0.4], phase_set: [VAPOR]}
+      vapour: {T: 370.0, P: 100000.0, z: [0.3, 0.3, 0.4], phase_set: [VAPOR]}
       two_phase: {T: 350.0, P: 100000.0, z: [0.3, 0.3, 0.4], phase_set: [LIQUID, VAPOR]}
     omitted:
       supercritical: >-
