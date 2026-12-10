@@ -890,9 +890,14 @@ class _Verifier:
         machines = {_TURBINE: (-1.0, "LIQUID"), "std.compressor": (1.0, "LIQUID")}
         machines["std.pump"] = (1.0, "VAPOR")
         found: list[CheckResult] = []
+        single: bool | None = None
         for unit in self.e.units:
             if unit.model_id not in machines:
                 continue
+            if single is None:
+                # Sheet §4.8, batch ruling 12 (review X08 F-1): under `single` no character
+                # test; the method's own `description.fluid_model` decides
+                single = self.e.fresh_material()[1].describe_method().fluid_model == "single"
             sign, inadmissible = machines[unit.model_id]
             name = unit.instance
             inlet = self.streams[unit.inlets[0]]
@@ -929,6 +934,16 @@ class _Verifier:
             )
             labels = self.labels.get(f"{name}#in")
             check_id = f"phase_admissibility.{name}.inlet"
+            if single:
+                found.append(
+                    dormant(
+                        id=check_id,
+                        category="phase_admissibility",
+                        subject=name,
+                        reason="single fluid model: no character test (sheet §4.8)",
+                    )
+                )
+                continue
             if labels is None:
                 found.append(
                     unsupported(
