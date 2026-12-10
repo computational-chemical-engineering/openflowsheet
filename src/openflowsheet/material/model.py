@@ -39,6 +39,9 @@ quotient rule on the same sums. The channels (`phase_amounts`, `phase_enthalpies
 more than one component with z > 0 is the same on its delegated face (`_face_provider`;
 `phase.flash.delegated_flash`, F5-WO2b design note 5.4).
 
+**Concurrency.** `_tracked` (a native point's tracked W_p, F5-W4b-2) is mutable per-run state on an
+object a run reuses: sound single-threaded, not safe for concurrent solves on one material model.
+
 **Exact cache per point** (D7): the last evaluation of each point, keyed on the composed
 identity (method id, version, `implementation_sha256`, `data_sha256`, convention), the spec, the
 inputs' IEEE-754 bit patterns and the phase set. Values and Jacobian at one state share it; any

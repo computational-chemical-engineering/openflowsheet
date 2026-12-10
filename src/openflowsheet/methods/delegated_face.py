@@ -18,6 +18,9 @@ is the result's status `ok`; a refused point leaves NaN fields and its message i
 `rho`, and `s`, `v` where the method lacks them, and ln φ outside the model's support (never
 read: Q4.R8).
 
+`DelegatedFace.refusals` (F5-WO2b-1-2) is mutable per-run state on a face cached per composition:
+sound single-threaded, not safe for concurrent solves.
+
 **`derivative_singular` retry.** A call refused with a message beginning `derivative_singular:`
 is repeated once with the n-derivatives of the zero-amount components omitted, and those columns
 are filled +0.0 (a zero amount is never an unknown; design note R4). When the retry is refused

@@ -290,6 +290,10 @@ def test_x08_a22_case_on_the_public_route(public_case: SimpleNamespace) -> None:
         assert named == list(PR_COMPONENTS), layout["connection"]
     assert {v.split("~n[")[1][:-1] for v in variables if "~n[" in v} == set(PR_COMPONENTS)
     tau = _tau(public_case.certificate)
+    # review X08 F-6: tau_E is read from the run's own certificate, so pin it against the value
+    # X08-WO3 measured at this case (docs/F6_DECISIONS.md, A22: 0.03513054025519541 W, ADR 0007
+    # D2.4), else an inflated tau_E would loosen A22 and A23 unseen
+    assert tau == pytest.approx(0.03513054025519541, rel=1e-12)
     amounts = {port: _state_amounts(variables, c) for port, c in CONNECTIONS.items()}
     assert amount_misses(amounts, tau) == {}
     t3 = Decimal(CASE["drum"]["T"])

@@ -370,8 +370,11 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
     E_i = Σ_p β_p / φ_{p,i} (`ln_phi` (π, S), `z` (S,)). F is convex, and strictly so for π ≤ S
     distinct slots: the minimiser is unique. Its KKT conditions are on g_p = 1 − r_p, r_p =
     Σ_i x_{p,i} the slot's composition sum: g_p = 0 where β_p > 0, g_p ≥ 0 where β_p = 0.
-    **Converged** means the slot sums hold within their own rounding bound: |g_p| ≤ τ r_p on
-    the free slots, τ = 2(π+S)ε; nothing below τ is resolved by binary64 (X08 design round 4).
+    **Converged** means the slot sums hold within their own rounding bound: |g_p| within 2τ r_p
+    on the free slots (the stop enforces |q| ≤ τ r and |ρ| ≤ τ r, and g = ρ − q), τ = 2(π+S)ε;
+    nothing below τ is resolved by binary64 (X08 design round 4). The gate 3(π+S)εr is
+    empirical, not implied by the algorithm (X08-WO2c2: max 2.26 in units of (π+S)εr, 0
+    exceptions in 62412 calls).
 
     Each pass takes the least-squares Newton step on the free fractions F (β_p > 0, or β_p = 0
     with g_p < 0), Jacobi-scaled (D = diag(h)^-1/2, so rcond sees collinearity and not the
