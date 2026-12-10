@@ -244,3 +244,50 @@ def test_g7_a_shifted_beta_at_a_ph_point_fails_spec(wilson_ph: Any) -> None:
     found = _judge(provider, WILSON, shifted, entry)
     print(f"\nbeta shifted: failed {sorted(_failed(found))}, spec {found['spec'].value!r}")
     assert _failed(found) == {"spec"}
+
+
+def _heater_certificate(method_id: str, monkeypatch: pytest.MonkeyPatch) -> tuple[dict, list[Any]]:
+    """The certificate of the matrix's heater case on `method_id`, and every OutputRequest the
+    verifier's points asked for (ruling LINE07-F5-WO2b4-F2)."""
+    from openflowsheet.application.v2_compiled_run import run_v2_compiled
+    from openflowsheet.material.model import MaterialModel
+    from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+    import coverage_matrix as cm
+
+    requests: list[Any] = []
+    original = MaterialModel.state_point
+
+    def spy(self: Any, *args: Any, **kwargs: Any) -> Any:
+        if str(args[0]).startswith("verify:"):  # the verifier's own points
+            requests.append(args[-1])
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(MaterialModel, "state_point", spy)
+    registry = cm._builtin_registry()
+    (unit,) = [u for u in registry.descriptors(("unit_model",)) if u.id == "std.heater"]
+    (method,) = [m for m in registry.descriptors(("property_method",)) if m.id == method_id]
+    revision = cm.case_revision(unit, method, cm.load_bases()[method_id])
+    found = run_v2_compiled(revision, cm._store(), F6_COMPILED_V1)
+    return found.certificate.as_document(), requests
+
+
+def test_a_prc1_heater_certificate_evaluates_its_phase_rows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """pr-c1 has no `s`: its points ask for no entropy flow, so the phase rows are evaluated."""
+    document, requests = _heater_certificate("composed.pr-c1-v1", monkeypatch)
+    rows = [c for c in document["checks"] if c["id"].startswith("phase_admissibility.")]
+    assert rows
+    assert [c["result"] for c in rows if c["result"] == "unsupported"] == []
+    assert {c["result"] for c in rows} <= {"pass", "dormant", "not_applicable"}
+    assert requests
+    assert all(r.mixture == ("T", "enthalpy_flow") for r in requests)
+
+
+def test_the_native_point_request_is_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An iapws95 point still asks for the full request, entropy flow included."""
+    _, requests = _heater_certificate("composed.iapws95-v1", monkeypatch)
+    assert requests
+    assert all(r.mixture == ("T", "enthalpy_flow", "entropy_flow") for r in requests)
