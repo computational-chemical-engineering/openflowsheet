@@ -1686,3 +1686,13 @@ the VAPOR model (a test-local stub: every registered ComposedProvider with C > 1
 others are C = 1), asserts `delegated_face(...) is None` and the exact refusal `construct_unavailable
 (flash:multicomponent, F5-WO2)`; the twin `test_more_than_one_component_with_a_face_flashes` asserts wilson at
 (1, 1, 1), 300 K, 1e5 Pa flashes (LIQUID,), T 300.0, finite rows. `tests/f5/test_flash_c1.py` 18 passed.
+
+**C4. Battery** (`~/.cache/line07/f5-wo2b3b.sh` at e65ae5d6, log `~/.cache/line07/f5-wo2b3b.log`): GATE registry=0
+records=0 matrix=1 zeroflow=0 verified_rows=0 ruff=0 format=0 docpages=0 pytest=1 slice=0 f0=0. pytest 5026 passed,
+1 failed (`tests/f6/test_coverage_cases.py::test_check_on_the_builtin_registry`, WO2b-5's), 28 skipped, 1 deselected,
+7 xfailed (1:37:39). Matrix 55 admitted, 33 VERIFIED, the 33 base rows byte-identical 33/33. slice 8/8. F0 PASS.
+src diff vs 0482a069: 0 lines. compiler_sha256 cfbfa5a5... unmoved; registry_sha256 90b72525... unmoved. MSG PASS.
+
+**Where it stopped.** C1, C3, C4 met. C2: both FAILED rows diagnosed (one cause, the case outside wilson-ig-v2's T
+box); STOP, no fix (the cause is in the case data, outside this order's files). Open for the orchestrator: move the
+wilson `vapour` basis (or the heater duty / compressor ratio) inside the box.
