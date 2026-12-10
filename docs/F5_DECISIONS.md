@@ -1786,3 +1786,28 @@ records=0 matrix=1 zeroflow=0 verified_rows=0 ruff=0 format=0 docpages=0 pytest=
 **Where it stopped.** C0, C1 (on the test points and the 11 wilson cases), C3, C4 met. C2 missed (43 of 50): F1 (the
 compressor's outlet at 402.83 K, a case-data choice) and F2 (a `v2_certificate.py` edit) are for the orchestrator;
 both fixes are outside this order's files.
+
+## F5-WO2b-4b (LINE07-F5-WO2b-4b): the two STOPs of WO2b-4 closed (2026-12-10)
+
+Brief `docs/briefs/LINE07-F5-WO2b-4b.md`. Base 78c6ebe7. Commits: f54fa2fe (basis 370 -> 360 K, ruling
+LINE07-F5-WO2b4-F1), 5838a79a (point request, ruling LINE07-F5-WO2b4-F2), 6267ac39 (tests), this log. Edited:
+`benchmarks/f6/coverage-bases.yaml`, `verify/v2_certificate.py`, `tests/f5/test_delegated_verifier.py`, this log.
+
+**C1. Measured at 360 K** (wilson-ig-v2, z (0.3, 0.3, 0.4), the matrix's material; T box (300, 400) K):
+- TP at 360 K, 1e5 Pa: VAPOR only.
+- compressor isentropic point `unit#isen` (molar_entropy PS, x[isen_s] = 18.260532414351697, 1.5e5 Pa): VAPOR,
+  T = 384.430 K (margin 15.57 K).
+- compressor real outlet O1 (PH, h = -7272824.8166111475 J/kg, 1.5e5 Pa): VAPOR, T = 392.406 K (margin 7.59 K).
+- heater outlet O1 (PH, h = -7294783.76293646 J/kg, 1e5 Pa): VAPOR, T = 379.553 K (margin 20.45 K).
+- `zero_flow_coverage --check` PASS (68 judged, unchanged).
+
+**Step 2.** `_PHASE_OUTPUTS` kept (full request); `_PHASE_OUTPUTS_NO_S` (T, enthalpy_flow) is used when
+`"s" not in provider.describe().properties` (`provider` is already in hand in `point_checks`, no new import). Tests: pr-c1
+heater certificate has no `unsupported` phase row and its points ask the short request; an iapws95 heater's points ask the full
+one (the spy filters on the verifier's own `verify:` point ids). The pr-c1 test fails on the old code (checked).
+
+**C2/C3. Battery** (`~/.cache/line07/f5-wo2b4b.log`): matrix=1 allowed (table is WO2b-5's), verified_rows=0, pytest 1 failed
+(`test_check_on_the_builtin_registry`), 5036 passed, ruff/format/doc pages 0, slice 8/8, F0 PASS, src diff outside
+`verify/v2_certificate.py` 0 lines. `compiler_sha256` cfbfa5a5187f630ce45ad8e3cfb8625266278231d88c609c87dbd27fe8b5a7bb unmoved
+(`verify/v2_certificate.py` is not in `COMPILER_MODULES`). **Matrix 50/55 VERIFIED**; the 5 misses are exactly pr-c1
+compressor, decanter, flash, pump, turbine (brief names "turbine, pump, flash, decanter, compressor": same set).
