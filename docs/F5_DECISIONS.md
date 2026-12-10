@@ -1605,3 +1605,84 @@ that pins the old behaviour; neither file may be edited here.
   WO2b-5 (table rewrite), or relax nothing and let the test move with the table.
 
 **Where it stopped.** Code, tests and log committed; C1, C2 met; C3/C4 missed only by the two tests above.
+
+## F5-WO2b-3b (LINE07-F5-WO2b-3b): the 17 cases, R6, R9, the part-c grid (2026-12-10)
+
+Brief `docs/briefs/LINE07-F5-WO2b-3b.md` (main bab277cc). Base 0482a069. Commits: 93479d57 (step 6, tests), a9a777e0
+(`scripts/f5_prc1_grid.py`), this log. No `src/` edit. Scratch `~/.cache/line07/f5-wo2b3b-scratch/` (`cases.py`,
+`cases.log`, `heater_diag.py`, `heater_t.py`, `comp_t.py`, `grid.log`).
+
+**C1. The 17 cases** (`cases.py`: `coverage_matrix.case_revision` through `run_v2_compiled` under F6_COMPILED_V1, as
+`run_case`; each case three times in one process, wall = the fastest of three, x86_64, OMP/MKL/OpenBLAS 1 thread).
+Iterations = Newton iterations per attempt; worst |r| = the largest |value| of the residual checks; signatures as
+`solution-state` lists them (a point whose opening failed has none).
+
+| case | status / outcome | attempts, iterations | worst residual | signatures at opened points | wall s |
+|---|---|---|---|---|---|
+| wilson compressor | FAILED / EVALUATION_ERROR | 0, [] | 0.0 (feed1 feed) | feed1#feed VAPOR; unit#in VAPOR; unit#isen refused | 1.448 |
+| wilson decanter | UNVERIFIED / CONVERGED | 1, [0] | 2.91e-11 (unit.dec_energy) | feed1#feed LIQUID; unit#drum VAPOR+LIQUID | 3.221 |
+| wilson feed | UNVERIFIED / CONVERGED | 1, [0] | 0.0 (unit.feed_p) | unit#feed VAPOR | 1.039 |
+| wilson flash | UNVERIFIED / CONVERGED | 1, [0] | 2.91e-11 (unit.fls_energy) | feed1#feed LIQUID; unit#drum VAPOR+LIQUID | 3.233 |
+| wilson heater | FAILED / CONVERGED | 1, [0] | 0.0 (feed1.feed_p) | feed1#feed VAPOR (O1 is a stream, no solve point) | 1.085 |
+| wilson mixer | UNVERIFIED / CONVERGED | 1, [0] | 0.0 (feed1.feed_p) | feed1#feed VAPOR; feed2#feed VAPOR | 1.281 |
+| wilson pump | UNVERIFIED / CONVERGED | 1, [0] | 0.0 (feed1.feed_p) | feed1#feed, unit#in, unit#isen LIQUID | 1.698 |
+| wilson sink | UNVERIFIED / CONVERGED | 1, [0] | 0.0 (feed1.feed_p) | feed1#feed VAPOR | 1.032 |
+| wilson splitter | UNVERIFIED / CONVERGED | 1, [1] | 2.78e-17 (unit.spl_n[1,H2O]) | feed1#feed VAPOR | 1.205 |
+| wilson turbine | UNVERIFIED / CONVERGED | 1, [1] | 4.55e-13 (unit.mch_work) | feed1#feed, unit#in, unit#isen VAPOR | 1.866 |
+| wilson valve | UNVERIFIED / CONVERGED | 1, [1] | 0.0 (feed1.feed_p) | feed1#feed VAPOR | 1.111 |
+| pr-c1 feed | UNVERIFIED / CONVERGED | 1, [0] | 0.0 (unit.feed_p) | unit#feed VAPOR | 0.964 |
+| pr-c1 heater | UNVERIFIED / CONVERGED | 1, [0] | 3.64e-12 (unit.htr_energy) | feed1#feed VAPOR | 1.067 |
+| pr-c1 mixer | UNVERIFIED / CONVERGED | 1, [0] | 0.0 (feed1.feed_p) | feed1#feed VAPOR; feed2#feed VAPOR | 1.252 |
+| pr-c1 sink | UNVERIFIED / CONVERGED | 1, [0] | 0.0 (feed1.feed_p) | feed1#feed VAPOR | 0.962 |
+| pr-c1 splitter | UNVERIFIED / CONVERGED | 1, [1] | 1.39e-17 (unit.spl_n[1,H2]) | feed1#feed VAPOR | 1.183 |
+| pr-c1 valve | UNVERIFIED / CONVERGED | 1, [1] | 0.0 (feed1.feed_p) | feed1#feed VAPOR | 1.112 |
+
+Counts: 15 UNVERIFIED, 2 FAILED, 0 refused, 0 VERIFIED (as 3a's matrix run).
+
+**C2. The two FAILED rows: one cause, the case leaves the method's T domain. STOP (design: the coverage case), no fix.**
+wilson-ig-v2's capabilities declare `domain` T (300.0, 400.0) K, P (3e4, 2e5) Pa; `native_flash` passes it as the
+bracket `t_box` (`phase/flash.py:255`), and `_bracketed` raises `FlashError("the spec is outside the T box ...")`
+when the residual has one sign at both ends (`phase/multiphase.py:1521`); `MaterialModel._flash` wraps it as
+`DomainError` (`material/model.py:612`). The coverage basis `vapour` of `composed.wilson-ig-v2` is 390 K, 1e5 Pa
+(`benchmarks/f6/coverage-bases.yaml:66`), 10 K under the box's top.
+- **compressor** (`p_spec` 1.5 x feed.P, eta 0.75): the isentropic point `unit#isen` is PS at s = 22.38601385688514,
+  P = 1.5e5 Pa; r = s(T) - s_spec is -132.83 at 300 K and -2.0293 at 400 K (J/(mol K)): T_isen above 400 K. With
+  T ds/dT = 53.3 J/(mol K) at 400 K (a 1 K difference of the method's entropy flow), T_isen = 400 exp(2.0293/53.3) =
+  415.5 K (ideal gas, 390 x 1.5^(R/cp) = 416 K). The opening fails, so the run is EVALUATION_ERROR at attempt 0, and
+  the verifier's fresh `verify:unit#isen` fails the same way.
+- **heater** (Q = 1000 W, dp 0): the solve converges (the heater has no state point; O1's h comes from the energy
+  balance, h_O1 = -7244304.0702043185 J/kg against the feed's -7276941.891564467), and the verifier's
+  `stream_point.O1` opens O1 at (n, h, P) (`verify/stream_point.py`, its `model.open`): r = h(T) - h_spec is
+  -47329.09 at 300 K and -469.97 at 400 K (J/mol); with cp 53.3 J/(mol K) at 400 K, T_O1 = 408.8 K. Refused
+  `stream_point_refused(O1)`, so FAILED.
+Neither is a flash or model defect: the box is the method's declared domain, and a flash that answered at 408.8 K or
+415.5 K would extrapolate wilson-ig-v2 past it (a relaxed check). The fix lives in the case data (not this order's
+files): a lower `vapour` basis T, or a smaller duty and ratio. Measured for the choice: the TP flash at z (0.3, 0.3,
+0.4), 1e5 Pa is VAPOR at 355, 360, 365, 370, 375 K; at 370 K the estimates give heater out about 389 K and
+T_isen about 395 K, both inside the box (estimates from the same cp, not run as cases). Moving the basis would move
+the other wilson vapour cases' numbers (none VERIFIED yet). For the orchestrator.
+
+**C3. R6:** std.decanter on wilson-ig-v2 solves: UNVERIFIED (verifier WO2b-4), CONVERGED, 1 attempt, 0 iterations,
+worst residual 2.91e-11 (unit.dec_energy, tolerance 1e-6), feed LIQUID, drum (VAPOR, LIQUID). No refusal, no STOP.
+
+**C3. R9** (same process, same run, wall = fastest of three; the cubic.pr-v1 twin is the same unit on its own bases):
+ratio composed / cubic.pr-v1: wilson compressor 1.448/8.195 = 0.18, decanter 3.221/19.978 = 0.16, feed 1.039/2.019 =
+0.51, flash 3.233/20.168 = 0.16, heater 1.085/2.605 = 0.42, mixer 1.281/3.838 = 0.33, pump 1.698/22.076 = 0.08, sink
+1.032/2.027 = 0.51, splitter 1.205/3.195 = 0.38, turbine 1.866/8.249 = 0.23, valve 1.111/2.671 = 0.42; pr-c1 feed
+0.48, heater 0.41, mixer 0.33, sink 0.47, splitter 0.37, valve 0.42. Worst ratio 0.515 (wilson feed): every composed
+case is faster than its cubic.pr-v1 twin; no memo.
+
+**C3. Part c grid** (`scripts/f5_prc1_grid.py`, the matrix's own pr-c1 material, `flash()` TP; log `grid.log`): 24/24
+points flash, every signature (VAPOR, LIQUID), stability claim `local`, every liquid light amount exactly +0.0.
+beta_V equals the prediction Sum z_light / (1 - y_NH3) to at most 1.9e-15 relative (it is the light balance with
+zero liquid lights, so the agreement is an identity of the result, not an independent check). beta_V / (4 z_light)
+and y_NH3 do not depend on z_light: y_NH3 0.211537 (240 K, 5e5), 0.520426 (260 K, 5e5), 0.111684 (240 K, 1e6),
+0.273010 (260 K, 1e6), 0.078596 (240 K, 1.5e6), 0.190588 (260 K, 1.5e6); beta_V at z_light 1e-5 runs 4.34e-5
+(240 K, 1.5e6) to 8.34e-5 (260 K, 5e5) and scales linearly with z_light; 240 K, 5e5, 1e-5 gives
+5.073163984482439e-05 (G4's 5.0731639844824394e-05). **Falsifier: no** (no point lacks VAPOR).
+
+**Step 6** (93479d57): `test_more_than_one_component_is_refused` now builds wilson-ig-v2 with its description cut to
+the VAPOR model (a test-local stub: every registered ComposedProvider with C > 1, wilson and pr-c1, has a face; the
+others are C = 1), asserts `delegated_face(...) is None` and the exact refusal `construct_unavailable
+(flash:multicomponent, F5-WO2)`; the twin `test_more_than_one_component_with_a_face_flashes` asserts wilson at
+(1, 1, 1), 300 K, 1e5 Pa flashes (LIQUID,), T 300.0, finite rows. `tests/f5/test_flash_c1.py` 18 passed.
