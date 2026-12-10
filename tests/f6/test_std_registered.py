@@ -33,7 +33,9 @@ def test_the_std_unit_is_registered_with_its_declarations_model(
         unit.descriptor_sha256,
         unit.self_sha256,
     )
-    assert entry.document["requires"] == [["conn:mat-v1"]]
+    # F5-WO2b 5.6: the machines whose isentropic row reads s also require `vocab:s:1`.
+    needs_s = unit.model_id in ("std.turbine", "std.compressor")
+    assert entry.document["requires"] == [["conn:mat-v1"], *([["vocab:s:1"]] if needs_s else [])]
     # S18a-1: status is the evidence field, `implemented` until F6's close-out; the v2 form of
     # a legacy-form kind is `preview` while ADR 0065 is Proposed (ADR 0060 D1).
     assert (entry.document["status"], entry.stability) == ("implemented", "preview")

@@ -1811,3 +1811,33 @@ one (the spy filters on the verifier's own `verify:` point ids). The pr-c1 test 
 `verify/v2_certificate.py` 0 lines. `compiler_sha256` cfbfa5a5187f630ce45ad8e3cfb8625266278231d88c609c87dbd27fe8b5a7bb unmoved
 (`verify/v2_certificate.py` is not in `COMPILER_MODULES`). **Matrix 50/55 VERIFIED**; the 5 misses are exactly pr-c1
 compressor, decanter, flash, pump, turbine (brief names "turbine, pump, flash, decanter, compressor": same set).
+
+## F5-WO2b-5 (LINE07-F5-WO2b-5): close-out (2026-12-10)
+
+Brief `docs/briefs/LINE07-F5-WO2b-5.md`. Base 6844eaa3. Commits: admission (std.json), matrix, tests, std-registered test, this log.
+
+**Step 1 (5.6).** The `requires` of a `std.*` descriptor is set in `descriptor()` (`std/__init__.py:171`, fixed `[["conn:mat-v1"]]`);
+the machines' manifest source is `std/machines.py`. `TURBINE_DESCRIPTOR` and `COMPRESSOR_DESCRIPTOR` are now
+`descriptor(...) | {"requires": [["conn:mat-v1"], ["vocab:s:1"]]}` (the only `src/` Python edit; `descriptor()` untouched, pump
+unchanged). `registry_builtin --write`, `--check` clean. pr-c1 compressor and turbine refused at admission:
+`capability_missing {capability: vocab:s:1, method: composed.pr-c1-v1, unit: std.compressor | std.turbine}`.
+**Hash move:** `registry_sha256` 90b7252566f4a94f73a8a5a24bd837b290b09acacea9b5cac53f5719c565ccc6 -> 26ea37e9e672d2c5f30e496bd22f9173d5373682b51430045e1c51c2c559d714
+(`tests/fixtures/registry/builtin-sha256.txt`, `tables.sha256`, regenerated). `compiler_sha256` cfbfa5a5... unmoved.
+
+**Step 2.** `coverage_matrix --write` twice: byte-identical (`cmp`). 132 triples, **53 admitted, 50 VERIFIED, 79 refused**; misses exactly
+std.pump, std.flash, std.decanter on composed.pr-c1-v1 (`bases entry lacks state liquid`). Changed assertions:
+`test_coverage_cases.py:58` `len(ADMITTED)` 55 -> 53 (pr-c1 compressor, turbine refused, 5.6); `tests/f6/test_std_registered.py`
+`requires` expected `[["conn:mat-v1"]]` -> plus `["vocab:s:1"]` for std.turbine and std.compressor (found by the battery, the one pytest failure).
+`--check` exits 1, not 0: with the three admitted misses it prints FAIL (`1 problems: 3 admitted cases not VERIFIED`), as
+`test_check_on_the_builtin_registry` asserts. Brief's "exit 0" cannot hold while the three liquid triples stay admitted (card prc1-liquid-2 unsigned).
+
+**Step 3. FINDINGS** "F5-WO2, F6-W5b6a-Q1, X08-R5-F1" -> "F5-WO2, F6-W5b6a-Q1". X08-R5-F1 (coolprop p_spec domain) owns no row (all coolprop
+VERIFIED since X08-R11b): dropped. F6-W5b6a-Q1 kept: the three misses' reason `bases entry lacks state liquid` is exactly Q1's chosen
+outcome (F6_DECISIONS.md:2127). DECISION: Q1 kept beside F5-WO2 (brief expected F5-WO2 alone). Reversible by: one-line edit of `FINDINGS`.
+
+**Step 4. G9.** 17 cases (wilson-ig-v2 x 11; pr-c1 feed, heater, mixer, sink, splitter, valve), all VERIFIED; certificate, solution state, data lock,
+R0 artifacts (script `~/.cache/line07/f5-wo2b5-scratch/g9.py`, out `g9.out`): `NaN` 0 hits, `Infinity` 0 hits.
+
+**Step 5 / battery** (`~/.cache/line07/f5-wo2b5.log`): GATE registry=0 records=0 matrix=1 (expected, above) zeroflow=0 verified_rows=0 (33/33 identical)
+ruff=0 format=0 docpages=0 pytest=1 (test_std_registered[std.turbine], fixed after) slice 8/8, F0 PASS (M1-M9). pytest 5036 passed, 1 failed.
+Surface suites (t07, t08_w2, m07a) in the battery pass: no served digest moved.
