@@ -48,25 +48,33 @@ face that no active label names an inactive candidate), else through `evaluate_p
 component enters no trial phase and no logarithm: `equilibrium` takes ln x_i only where x_i > 0,
 a closed-form trial holds 0.0 of it, and `recheck_witness` skips it.
 
-**C > 1** (more than one component in the point's support): the method's face is read through
-`methods.phase_model` only, each active phase evaluated at its own composition
-(`PhasePoint.compositions`, its component amounts) on its root (a `split` family's one root, a
-`single` slot's held root). The rows:
+**C > 1** (more than one component in the point's support): the method's face (a native
+method's `face`, else a delegating composed method's `methods.delegated_face`, design note
+F5-WO2b 5.5) is read through `methods.phase_model` only, each active phase evaluated at its own
+composition (`PhasePoint.compositions`, its component amounts) on its root (a `split` family's
+one root, a `single` slot's held root). Each phase model holds the components of its support
+(Q4.R8: the face's `supports`, model -> components; a face without them, every component). The
+rows:
 
-- `amounts` over every n_p,i; `balance` the worst of Σ_p n_p,i − n_i per component and of each
+- `amounts` over every n_p,i, and every |n_p,i| outside p's support (structurally 0.0 there),
+  tolerance exactly 0.0; `balance` the worst of Σ_p n_p,i − n_i per component and of each
   phase's total minus Σ_i n_p,i;
 - `equilibrium` at π ≥ 2: ln x_i + ln φ_i of each phase holding i against the first phase
-  holding it, the worst within 1e-10;
+  holding it, i within each phase's support only, the worst within 1e-10; a component of p's
+  support with z_i > 0 and n_p,i = 0.0 fails the row (value inf);
 - `spec`: Σ_p n_p h_p(x_p) (or s) plus Σ_c n_c Δ_c, as at C = 1;
-- `stability` at the claim's level: a stated witness is re-evaluated with the fresh face
+- `stability` at the claim's level, against the reference: the first active phase whose support
+  holds the point's (none: `unsupported`): a stated witness is re-evaluated with the fresh face
   (`verify.tangent_plane.recheck_witness`, Q5.A3) and fails the row, reproduced or not (the
-  reason says which); a `local` pass runs no search of its own: every active phase's composition
-  is a trial against the first on the minimum-Gibbs root (Q5.R3; a held metastable root shows),
+  reason says which; an absent root is unanswered, Q5.R5); a `local` pass runs no search of its
+  own: every active phase's composition over its support is a trial on its own model against the
+  reference on the minimum-Gibbs root (Q5.R3; a held metastable root shows; a trial without a
+  root, tm* NaN on the face's absent fields, is unanswered, not a witness),
   a witness iff tm* < −τ_tm, and the row passes with the limitation "local search; global
   stability not established"; `exact` is accepted only where the face declares composition-free
   K (Q5.R4), judged also by each inactive model's closed-form stationary point.
 
-A point without compositions, a method without a face, a `single` state without roots, or a slot
+A point without compositions, a method with neither face, a `single` state without roots, or a slot
 other than an unconfined fluid (confined, pure solid, adsorbed) at C > 1 has its six checks
 `unsupported`, the reason naming which.
 """
@@ -82,6 +90,7 @@ import numpy as np
 
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.state import EvaluationState
+from openflowsheet.methods.delegated_face import delegated_face
 from openflowsheet.thermo import PropertyRequest
 from openflowsheet.verify import CheckResult, dormant, evaluated, unsupported
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
@@ -368,7 +377,8 @@ def _many(
     candidates = tuple(model.phase for model in description.phase_models)
     labels = tuple(label for label, _ in point.phases)
     single = description.fluid_model == "single"
-    face = getattr(method, "face", None)
+    # a native face, else a delegating composed method's (design note F5-WO2b 5.5)
+    face = getattr(method, "face", None) or delegated_face(method)
     count = sum(1 for amount in point.n if amount)
 
     def refused(why: str) -> tuple[CheckResult, ...]:
@@ -393,6 +403,13 @@ def _many(
         return refused(f"the face's components {face.components} are not the method's")
     order = [components.index(c) for c in face.components]
     roots = point.roots if single else (0,) * len(labels)
+    # Q4.R8: each active phase's support, the method's component indices its model holds (a face
+    # without declared supports holds every component in every model)
+    supports = getattr(face, "supports", {})
+    holds = [
+        frozenset(components.index(c) for c in supports.get(family, face.components))
+        for family in families
+    ]
     results: list[CheckResult] = []
 
     # signature
@@ -407,13 +424,20 @@ def _many(
         )
     )
     # amounts and balance: per component over the phases, and each phase's total against its
-    # component amounts
+    # component amounts; amounts also every |n_p,i| outside p's support (Q4.R8: structurally
+    # zero there), the worst of both, tolerance exactly 0.0
+    outside = [
+        abs(x[i])
+        for x, support in zip(point.compositions, holds, strict=True)
+        for i in range(len(components))
+        if i not in support
+    ]
     results.append(
         evaluated(
             id=f"{prefix}.amounts",
             category=CATEGORY,
             subject=name,
-            value=min(0.0, *(a for x in point.compositions for a in x)),
+            value=max([min(0.0, *(a for x in point.compositions for a in x)), *outside], key=abs),
             tolerance=0.0,
         )
     )
@@ -461,12 +485,21 @@ def _many(
             return tuple(results)
         active.append((values, root))
 
-    # equilibrium: ln x_i + ln φ_i of every phase holding i against the first phase holding it
+    # equilibrium: ln x_i + ln φ_i of every phase holding i against the first phase holding it,
+    # i within each phase's support only; a component of p's support present in the point
+    # (z_i > 0) with n_p,i exactly 0.0 has ln f_p,i = −inf: the row fails, value inf
     if len(labels) >= 2:
         first: dict[int, float] = {}
         worst = 0.0
-        for (values, root), x, total in zip(active, point.compositions, totals, strict=True):
+        for (values, root), x, total, support in zip(
+            active, point.compositions, totals, holds, strict=True
+        ):
             for k, i in enumerate(order):
+                if i not in support:
+                    continue
+                if x[i] == 0.0 and point.n[i] > 0.0:
+                    worst = math.inf
+                    continue
                 if x[i] <= 0.0:
                     continue
                 ln_f = math.log(x[i] / total) + float(values.ln_phi.value[root, 0, k])
@@ -518,13 +551,24 @@ def _many(
                 tolerance=point.spec_tolerance,
             )
         )
-    # stability
+    # stability: each active phase a trial on its own model over its support (its composition
+    # outside it 0.0), the reference the first active phase whose support holds the point's,
+    # moved first (none: unsupported)
     phases = [
-        (label, family, root, tuple(x[j] / total for j in order))
-        for label, family, root, x, total in zip(
-            labels, families, roots, point.compositions, totals, strict=True
+        (label, family, root, tuple((x[j] if j in support else 0.0) / total for j in order))
+        for label, family, root, x, total, support in zip(
+            labels, families, roots, point.compositions, totals, holds, strict=True
         )
     ]
+    present = {i for i, amount in enumerate(point.n) if amount}
+    reference = next((j for j, support in enumerate(holds) if present <= support), None)
+    if reference is None:
+        reason = f"phase_check: no active phase's support holds the point's (labels {labels})"
+        results.append(
+            unsupported(id=f"{prefix}.stability", category=CATEGORY, subject=name, reason=reason)
+        )
+        return tuple(results)
+    phases.insert(0, phases.pop(reference))
     trials = list(_closed_forms(face, point, phases))
     results.append(_stability_many(prefix, name, entry, face, point, phases, trials, order, single))
     return tuple(results)
@@ -623,6 +667,9 @@ def _stability_many(
         tm = recheck_witness(
             face, point.temperature, point.pressure, reference, (w, model, None), 0.0
         ).tm
+        if math.isnan(tm):
+            # no root of the trial's model at (T, P): unanswered, not a witness (Q5.R5)
+            continue
         if tm_min is None or tm < tm_min:
             tm_min, trial = tm, label
     if tm_min is not None and tm_min < -TAU_TM:
