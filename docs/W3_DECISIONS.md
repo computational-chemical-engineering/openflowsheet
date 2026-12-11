@@ -360,3 +360,15 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   Inferred from the code and the exact value, not traced in a PB run. F3's 379.64 K is not explained by this.
   The hypothesis as briefed (a 380 default) is refuted; whether the drum's PH flash should bracket from its
   inlet's seeded T is a design-lane question.
+- **W3-WO13 gates** (commits 95e8dc59, dc465442, 3d16c754, 50470552, 85662c0a, 2276fd35; logs `~/.cache/line07/wo13-*.log`).
+  C1 `tests/f6/test_route_derived.py`: route = hand assembly bitwise (0 of 18 ids differ), both VERIFIED, 3
+  attempts, 3 iterations; vs `run_t` 8 ids differ, max 6.26e-16 relative (W3-WO13-2). C2: pure-B 360 K ->
+  `V2RunRefusedError(specification_degenerate(fls_t))`. C3: HR typed at every φ (table above); `pytest -q tests/w3`
+  56 passed, 25 xfailed, 0 failed (337 s). C4: `tests/f6`, `tests/x08`, `tests/test_t07_*.py`,
+  `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py` 3119 passed, 30 skipped, 2 xfailed, 0 failed (4358 s);
+  `slice_e2e` PASS 8/8; `coverage_matrix --check` clean, 132 triples, 50 VERIFIED; F0 PASS (M1 50/50 ... M9 42/42);
+  admission-adjacent `test_f2_lowering`, `test_f2_revision_v2`, `test_f8_fr1`, `f6/test_specifications`,
+  `test_s19_w5_identity` 303 passed; `tests/test_msg_*`, `test_m02_schemas` 142 passed; catalogue digest re-pinned
+  (W3-WO13-5); no served tool-list digest moved. C6: `pytest -q tests/w3/test_row5_pb.py` without `W3_WO8_F4`: 16
+  passed, 7 xfailed, rc 0, A6 collected (strict xfail on W3-WO8-F4). C5: ruff check and format clean on the five
+  touched Python files.
