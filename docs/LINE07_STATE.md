@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running (2026-12-11): W3 on wp/W3 (`.claude/worktrees/w3`). Done: W3.1a registration PASS (330e1248); W3-WO4 design (a0695425, `docs/derivations/W3-cycle-start.md`; ADR 0065 amendment §8 for W3's card); W3-WO1 records C1/C2 MISS (38be8d62) -> rulings in W3.1b; W3.1b panel PASS (811a1601, `docs/derivations/W3-row5-panel.md`, WO8-WO12 in its §9). Running: opus-engineer W3-WO4 build (`docs/briefs/LINE07-W3-WO4.md`; its step-1 baseline counted 50 cases where C1 asks N >= 270: check at judging) and sonnet W3-WO10 (`docs/briefs/LINE07-W3-WO10.md`). Next: WO5 (cubic.pr-v1 selectable, Opus), then WO8/WO9 (first Q7 measurement), WO2/WO3 (with cycle-start F3 `_start` branches), WO6, WO7, WO11, WO12, close-out, reviewer, W3 ADR card (ADR 0065 cycle-start amendment).
+- Running: nothing (2026-12-11 evening). **W3 on wp/W3** (`.claude/worktrees/w3`, head 00a38fb0 + any later; not pushed; branched from wp/X08 158c1dc6, DECISION LINE07-W3-branch). Done and judged (LINE07_DECISIONS 12-11): W3.1a registration (330e1248, `docs/derivations/W3-seider-vcm-registration.md`, WO table §14); W3-WO4 design (`docs/derivations/W3-cycle-start.md`, ADR 0065 amendment text §8 for W3's ADR card); W3-WO1 records (C1/C2 misses ruled in W3.1b); W3.1b panel (811a1601, `docs/derivations/W3-row5-panel.md`, WOs 8-12 in §9); W3-WO10 (f966c9da; C4 E-F3-6 open -> WO5 step 1); W3-WO4 build (00a38fb0; C1 ill-posed N>=270 miss, C9 strict xfail W3-WO4-F1). **NEXT: launch W3-WO5** (opus-engineer, brief `docs/briefs/LINE07-W3-WO5.md`, ready: profile `w3`, selectable, VCM.A9-A11). Then WO8/WO9 (panel PB, HR; need WO4 + WO5; first Q7 measurement on HR), WO2 and WO3 (Opus; briefs must carry cycle-start finding F3: each unit's own `_start` branch, and panel finding F2: `molar_mass_inconsistent` notices expected), WO6 (step 1 = Q7 probe, cycle-start §6), WO7, WO11 (dataset, rights), WO12, close-out, reviewer, W3 ADR card. W3 design batch so far: W3-WO4-F1, W3-WO4-3, VCM findings F1-F7 (defaults taken), panel F1-F9 (defaults taken).
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
 | # | Step | Who | Pass criterion |
@@ -51,6 +51,10 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 -> SL-18, 19 -> SX, SM -> W2 -> W3 ->
 X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
 with F8), one per package at its widening end.
+
+## Next action (2026-12-11: X08 waits on card `ofs-line07-x08-adr-amend`; W3 next is WO5, see Position)
+
+(Older W2 history below.)
 
 ## Next action (2026-12-06)
 
