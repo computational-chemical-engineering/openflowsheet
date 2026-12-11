@@ -237,6 +237,12 @@
         "domain": "delegate"
       },
       "family": "cubic",
+      "liquid_excludes": [
+        "H2",
+        "N2",
+        "Ar",
+        "CH4"
+      ],
       "phase_models": [
         {
           "phase": "LIQUID"

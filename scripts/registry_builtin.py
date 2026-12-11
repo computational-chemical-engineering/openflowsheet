@@ -868,6 +868,11 @@ COMPOSED: Final[tuple[tuple[str, str, str, tuple[str, ...]], ...]] = (
 #: method is written against `MaterialModel`, ADR 0062's `mat-v1` (D7). Not `nTP-v1`, which would
 #: admit the legacy units on it (DECISION F4-WO2-6a, an erratum to F4-WO2-6).
 COMPOSED_CONNECTION: Final = "mat-v1"
+#: ADR 0065 D5's amendment (card ofs-line07-prc1-liquid-2; DECISION X08-DA-1): the components a
+#: delegating method's liquid cannot hold, by legacy provider id, in the provider's order. pr-c1
+#: keeps H2, N2, Ar and CH4 out of its liquid (ADR 0026; `limitations.yaml`): `admit()` refuses a
+#: unit whose coverage feed is a liquid on it, `liquid_components_excluded`.
+LIQUID_EXCLUDES: Final[dict[str, tuple[str, ...]]] = {"pr-c1-v1": ("H2", "N2", "Ar", "CH4")}
 
 
 def import_closure(module: str) -> list[str]:
@@ -934,7 +939,12 @@ def composed() -> list[dict[str, Any]]:
                     "attributes_read": [],
                     "convention_capability": {"native": native},
                     "domain_rules": {"domain": "delegate"},
-                },
+                }
+                | (
+                    {"liquid_excludes": list(LIQUID_EXCLUDES[provider_id])}
+                    if provider_id in LIQUID_EXCLUDES
+                    else {}
+                ),
                 pip_extra=source["pip_extra"],
                 status=METHODS_STATUS,
             )
