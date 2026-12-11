@@ -462,6 +462,7 @@ SEEDS = {
     "legacy.s10": ("unknown", None),
     "legacy.s10-verification": ("permitted", None),
     "legacy.x08": ("permitted", None),
+    "legacy.w3": ("permitted", S07_CONDITIONS),
 }
 
 
@@ -475,15 +476,15 @@ def _imported() -> list[legacy.ImportedFile]:
 
 
 def test_d11_the_register_holds_one_seed_row_per_legacy_source_and_r880() -> None:
-    """Eight seed rows, one per legacy source (a parameter set carries its components' `sources`
+    """Nine seed rows, one per legacy source (a parameter set carries its components' `sources`
     entry, F3 decisions WO4-0 and WO3-5 as ruled in F3 ruling round 1), then D11's one S10 row
-    (R-880), then the `s07` row of H2O's condition (ruling round 1, B5); ten in all (X08's seed,
-    F4-WO5c, the eighth). Every
+    (R-880), then the `s07` row of H2O's condition (ruling round 1, B5); eleven in all (X08's seed,
+    F4-WO5c, the eighth; W3's, W3-WO5, the ninth). Every
     legacy record's every source is effectively `permitted`, S10's by the R-880 row and S07's by
     the `s07` row."""
     rows = rights.repository_rows()
     seeds = [row for row in rows if row["decided_by"] == rights.SEED_DECIDED_BY]
-    assert len(seeds) == 8 and rows[: len(seeds)] == tuple(seeds)
+    assert len(seeds) == 9 and rows[: len(seeds)] == tuple(seeds)
     imported = _imported()
     pairs = {
         pair
@@ -505,9 +506,9 @@ def test_d11_the_register_holds_one_seed_row_per_legacy_source_and_r880() -> Non
             "NOTICE Wilson block",
         )
     (s07,) = {sha for ident, sha in pairs if ident == "legacy.s07"}
-    assert len(rows) == 10 and rows[8] == r880[0]
-    assert rows[9] == {**S07_ROW, "source_sha256": s07}
-    deciding = {"s10": r880[0], "s07": rows[9]}
+    assert len(rows) == 11 and rows[9] == r880[0]
+    assert rows[10] == {**S07_ROW, "source_sha256": s07}
+    deciding = {"s10": r880[0], "s07": rows[10]}
     for item in imported:
         for outcome in item.records:
             assessed = rights.record_rights(outcome.record, outcome.record_sha256)

@@ -6,7 +6,6 @@ flagged `derived`), the v1 record schema, `cubic.pr-v1` composed from the record
 from __future__ import annotations
 
 import json
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -91,27 +90,14 @@ def test_the_records_validate_against_the_record_schema(ident: str) -> None:
 
 
 def _lock_of_the_file() -> Any:
-    """The file imported as the `x08` profile imports its own (`pr` mapping), under profile `w3`,
-    with an empty `pr_kij` set added to the bytes (the importer reads one from a `pr` file; the
-    set is not placed in the lock: no k_ij set), the components in a project store, and a lock
-    with `cubic.pr-v1` bound on one substream of the five (as `test_x08_lock.x08_lock`)."""
+    """The file imported under its own profile `w3` (`legacy_profiles.yaml`: the `pr` mapping, no
+    `pr_kij` set, so no parameter set; W3-WO5 replaces DECISION W3-WO1-3's test-only profile), the
+    components in a project store, and a lock with `cubic.pr-v1` bound on one substream of the
+    five (as `test_x08_lock.x08_lock`)."""
     from openflowsheet.methods.lock_view import DataLock
 
-    document = {**DOCUMENT, "pr_kij": []}
-    profile = replace(
-        legacy.profile_named("x08"),
-        profile="w3",
-        file=FILE,
-        source="legacy.w3",
-        citation="CoolProp 8.0.0 (MIT License, Copyright (c) Ian H. Bell and the CoolProp "
-        "contributors); the equation of state of each fluid is named in its record's rights",
-        provenance={
-            field: {"origin": ["computed"], "derivation": "direct"}
-            for field in legacy.profile_named("x08").provenance
-        },
-        dropped_identifiers={},
-    )
-    imported = legacy.import_file(profile, yaml.safe_dump(document).encode("utf-8"))
+    imported = legacy.import_file(legacy.profile_named("w3"), (ROOT / FILE).read_bytes())
+    assert [o.record["record_type"] for o in imported.records] == ["component"] * len(IDS)
     project = RecordStore.in_memory()
     store = StoreStack(project, LegacyStore(lambda: []))
     components = []
