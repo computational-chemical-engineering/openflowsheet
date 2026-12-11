@@ -181,6 +181,28 @@ The value at /entries/1 was fitted or generated, but its input data are not iden
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#fit_inputs_unhashed
 ```
 
+<a id="indicator_untracked"></a>
+
+## `indicator_untracked`: A phase indicator could not be followed at a state point
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** At &lt;point&gt; the indicator of phase &lt;slot&gt; is not defined at this state, so the phase was tested by the full stability search instead.
+- **Why:** The solve checks cheaply whether an absent phase is about to appear: from the previous state it follows the composition of that phase's most likely trial by one local solve, and the indicator is the trial's tangent-plane distance there. When that local solve does not converge, ends on the trivial solution, or ends where the stability matrix is not positive definite, the indicator has no value. It is then never read as a sign; the full trial search at the state decides whether the phase appears.
+- **Do:** Nothing is needed; the full search decides. A slot that stays untracked over many states marks a region where the phase's trial composition changes quickly, typically near a critical point or a boundary; a run there is slower but not less correct.
+- **Parameters:** `point` (text), `slot` (text)
+
+Example:
+
+```text
+At drum#drum the indicator of phase FLUID.2 is not defined at this state, so the phase was tested by the full stability search instead.
+  Why:     The solve checks cheaply whether an absent phase is about to appear: from the previous state it follows the composition of that phase's most likely trial by one local solve, and the indicator is the trial's tangent-plane distance there. When that local solve does not converge, ends on the trivial solution, or ends where the stability matrix is not positive definite, the indicator has no value. It is then never read as a sign; the full trial search at the state decides whether the phase appears.
+  Do:      Nothing is needed; the full search decides. A slot that stays untracked over many states marks a region where the phase's trial composition changes quickly, typically near a critical point or a boundary; a run there is slower but not less correct.
+  Kind:    Notice: not a failure.
+  Code:    indicator_untracked (openflowsheet explain indicator_untracked)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#indicator_untracked
+```
+
 <a id="molar_mass_inconsistent"></a>
 
 ## `molar_mass_inconsistent`: A reaction's molar masses do not balance
@@ -278,6 +300,28 @@ The element balance of reaction cracking was not checked, because component NBP_
   Kind:    Notice: not a failure.
   Code:    reaction_element_unchecked (openflowsheet explain reaction_element_unchecked)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#reaction_element_unchecked
+```
+
+<a id="root_absent"></a>
+
+## `root_absent`: A phase's density root does not exist at a state
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** At &lt;point&gt; the phase &lt;slot&gt; has no density root &lt;root&gt; at this state, so the phase could not be evaluated there.
+- **Why:** A method with one fluid model describes vapour and liquid by the roots of one equation of state. A phase holds the root it opened on. Past a spinodal or near a critical point that root stops existing, and the phase cannot be evaluated at that state; the solve treats the state as outside the domain and steps back. This differs from a switch between two roots that both exist, which is recorded as `root_switch`.
+- **Do:** If the solve still converges, nothing is needed. If it fails, the phase set at that point is probably wrong for the state: check the specification against the expected phase behaviour, or start the solve closer to the expected state.
+- **Parameters:** `point` (text), `slot` (text), `root` (text)
+
+Example:
+
+```text
+At drum#drum the phase FLUID has no density root 0 at this state, so the phase could not be evaluated there.
+  Why:     A method with one fluid model describes vapour and liquid by the roots of one equation of state. A phase holds the root it opened on. Past a spinodal or near a critical point that root stops existing, and the phase cannot be evaluated at that state; the solve treats the state as outside the domain and steps back. This differs from a switch between two roots that both exist, which is recorded as `root_switch`.
+  Do:      If the solve still converges, nothing is needed. If it fails, the phase set at that point is probably wrong for the state: check the specification against the expected phase behaviour, or start the solve closer to the expected state.
+  Kind:    Notice: not a failure.
+  Code:    root_absent (openflowsheet explain root_absent)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#root_absent
 ```
 
 <a id="root_switch"></a>
