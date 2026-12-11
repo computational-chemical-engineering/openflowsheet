@@ -439,6 +439,46 @@ def test_the_committed_files_are_the_case() -> None:
     assert stored["content_hash"] == content_hash(revision)
 
 
+@pytest.mark.parametrize(
+    ("derived", "stream", "refusal"),
+    [
+        ("T", "h3", None),
+        (
+            "vapor_fraction",
+            "h3",
+            "construct_unavailable(state_point_spec:vapor_fraction/P, F5-WO1)",
+        ),
+        ("T", "h9", "specification_target_unknown(t_drum)"),
+    ],
+)
+def test_validation_admits_the_derived_targets_the_route_runs(
+    derived: str, stream: str, refusal: str | None
+) -> None:
+    """W3-WO13 step 3 (DECISION W3-WO13-4): a `{derived}` target the route runs (T on a material
+    connection) commits READY; one the compile refuses from the revision alone (β: no XP point,
+    finding F6-W5b2b-F1; a stream that is no connection) is refused at validation with the
+    compiler's own code (`units_v2.binding.derived_targets`), not at the solve."""
+    from openflowsheet.application.local import LocalApplication  # noqa: PLC0415
+    from openflowsheet.application.transaction_types import Change  # noqa: PLC0415
+    from openflowsheet.revision_v2 import parse  # noqa: PLC0415
+    from openflowsheet.units_v2.binding import admit  # noqa: PLC0415
+
+    document = case_revision()
+    spec = next(s for s in document["specifications"] if s["id"] == "t_drum")
+    spec["target"] = {"derived": derived, "version": "1.0.0", "stream": stream}
+    if derived == "vapor_fraction":
+        spec.update(kind="dimensionless", unit="1", value=0.25)
+    found = [f"{c.code}({', '.join(c.params.values())})" for c in admit(parse(document))]
+    change, expected, key = Change.from_change_set(case_change_set(document))
+    with LocalApplication.in_memory() as app:
+        committed = app.commit_change(change, expected, key)
+    assert committed.validation is not None
+    status = committed.validation.status
+    print(f"\n{{derived: {derived}, stream: {stream}}}: {status}; admit {found}")
+    assert found == ([] if refusal is None else [refusal])
+    assert status == ("READY_FOR_SIMULATION" if refusal is None else "INVALID")
+
+
 @pytest.mark.xfail(strict=True, reason=F1)
 @pytest.mark.parametrize("phi", PHIS)
 def test_r5_a11_every_component_flow(hr: dict[str, SimpleNamespace], phi: str) -> None:

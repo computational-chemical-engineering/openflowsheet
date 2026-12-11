@@ -51,7 +51,12 @@ kind `temperature`; `vapor_fraction`, β, the molar vapour fraction, kind `dimen
 legacy heater's `outlet_vapor_fraction`; DECISION F6-W5b2b-1) and no `component` or `phase`
 becomes a `SpecificationRow` whose `derived` is (X, S) and whose target is the X input
 `<S>~x[X]` (`units_v2.compile` adds it with the X-form row); a `kind` other than X's is
-`quantity_kind_mismatch(<S>)`. Any other derived id (ŝ, v, ...) stays refused so.
+`quantity_kind_mismatch(<S>)`. Any other derived id (ŝ, v, ...) stays refused so. `admit` holds
+such a target to the compiler's rule wherever that rule reads the revision alone
+(`derived_targets`; DECISION W3-WO13-3): S not a material connection is
+`specification_target_unknown(<S>)`, X without an XP point (`vapor_fraction`, finding F6-W5b2b-F1)
+`construct_unavailable(state_point_spec:<X>/P, F5-WO1)`, the codes `units_v2.compile` gives. What
+reads the compiled units (`derived_stream:<S>`, `derived_input:<S>~x[X]`) stays the compile's.
 """
 
 from __future__ import annotations
@@ -278,6 +283,25 @@ def specification_rows(
     return tuple(rows), tuple(refusals)
 
 
+def derived_targets(document: Mapping[str, Any], rows: Sequence[SpecificationRow]) -> list[Coded]:
+    """The compiler's refusals of `rows`' derived targets that read the revision alone (module
+    docstring; DECISION W3-WO13-3), in `units_v2.compile._derived`'s order: an unknown stream
+    first, then an X without an XP point."""
+    from openflowsheet.units_v2.compile import _XP_SPECS
+
+    material = {c["id"] for c in document["connections"] if c["kind"] == "material"}
+    found: list[Coded] = []
+    for row in rows:
+        if row.derived is None:
+            continue
+        quantity, stream = row.derived
+        if stream not in material:
+            found.append(Coded("specification_target_unknown", {"specification": row.id}))
+        elif quantity not in _XP_SPECS:
+            found.append(_unavailable(f"state_point_spec:{quantity}/P", "F5-WO1"))
+    return found
+
+
 def _owner(vid: str) -> str:
     """The owner of a rendered variable id: the instance path or connection before any `@`, `#`
     or `~` (`material.vid`'s grammar; none of the three is in an id)."""
@@ -419,7 +443,9 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     document = revision.document
     units = v2_units(found_registry)
     refusals = _unbuilt(document)
-    refusals.extend(specification_rows(revision)[1])
+    rows, refused = specification_rows(revision)
+    refusals.extend(refused)
+    refusals.extend(derived_targets(document, rows))
     targets = unit_field_targets(revision, found_registry).values()
     refusals.extend(coded for coded in targets if coded is not None)
     method = _method(document, found_registry)
