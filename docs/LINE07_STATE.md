@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running: W3-WO13 (opus-engineer, launched 2026-12-11 on wp/W3 at 3bb11dfe, brief `docs/briefs/LINE07-W3-WO13.md`: route `{derived}` targets = F6-W5b2b-F2, typed refusal, MSG-G3 'slot' fix + revert guard 99e53d18, diagnose hinted drum at ~380 K). WO5 PASS (stop F1), WO8 MISS C1/C2 + stop F4, WO9 STOP F1 (LINE07_DECISIONS 12-11).
+- Running: W3-R1 design round (architect, launched 2026-12-11 on wp/W3 at 59c1747d, brief `docs/briefs/LINE07-W3-R1.md`, deliverable `docs/derivations/W3-round1-rulings.md` with WO table W3-R1-<n>). W3-WO13 PASS (59c1747d). WO5 PASS (stop F1), WO8 MISS C1/C2, WO9 STOP (LINE07_DECISIONS 12-11).
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
 | # | Step | Who | Pass criterion |
