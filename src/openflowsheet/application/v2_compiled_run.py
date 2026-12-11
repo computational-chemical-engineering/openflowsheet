@@ -34,7 +34,16 @@ DECISION F6-W5b6b-1); any other unit's outlets are unseeded, so a unit downstrea
 starts (`initializer:cycle`). Owned variables are the units' `initialize` seeds, any
 other owned variable (W) 0.0. A feed whose outlet is exactly dormant opens its point dormant
 (sheet C4, ADR 0065 D6: not evaluated, outputs labels; DECISION F6-W4b3a-2) and seeds the outlet's
-ĥ with the label `+0.0` (D7's `zero`: a feed has no inlet).
+ĥ with the label `+0.0` (D7's `zero`: a feed has no inlet). A material connection with a
+non-empty `initialization_hint` is a declared tear (W3-cycle-start W4-D1): its state is set from
+the hint before propagation and never overwritten (its source unit still runs its start, and only
+that outlet state is discarded). The hint's keys are the connection's rendered variable ids, each
+carried amount's (omitted: `+0.0`), `<connection>~T` and `<connection>~P` (required), read in SI;
+the seed is (n, ĥ, P), ĥ = Ḣ(T, P, n)/ṁ of a TP point on the material model's `detached()` sibling
+(ADR 0065 D8's Q1.R6 (2) mechanism), or the label `+0.0` with no point when every amount is zero
+(W4-D2). The tear is a start only: the solve stays one EO block (D-S2). A hint on a reachable
+connection overrides propagation there too (finding W4-F8). A cycle with no declared tear is
+refused `initializer:cycle`; a revision without a hint starts byte-identically (W4-D4).
 
 **The no-read rule per opening** (ADR 0065 D6, Q5.R7; F6-W4b3a). The raw-read sets are the
 compiler's; the opening's inactive set is every candidate family an `equilibrium` point's opened
@@ -92,7 +101,13 @@ from openflowsheet.material.layout import (
     MaterialLayout,
     draft_connection,
 )
-from openflowsheet.material.model import Composition, MaterialModel
+from openflowsheet.material.model import (
+    Composition,
+    MaterialModel,
+    OutputRequest,
+    PhasePolicy,
+    StateInputs,
+)
 from openflowsheet.material.phase_id import render_phase_set
 from openflowsheet.material.scales import EnergyScales, PolicyScalesError, energy_scales
 from openflowsheet.material.vid import VariableId
@@ -1102,6 +1117,10 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
     fixed = {s.target: s.value for s in topology.specifications}
     values: dict[str, float] = {}
     states: dict[str, tuple[float, ...]] = {}  # connection -> (n..., h, P)
+    tears = frozenset(topology.seeds)  # W4-D4: empty without a hint, so nothing below moves
+    seeding = _TearSeeding(problem)
+    for connection in sorted(tears):
+        states[connection] = seeding.state(connection, topology.seeds[connection])
     pending = list(zip(topology.units, topology.terms, compiled.declarations, strict=True))
     while pending:
         progressed = False
@@ -1116,6 +1135,7 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 for port, found in unit.wiring.material.items()
                 if all(c.connection in terms.inlets for c in found)
             }
+            new: dict[str, tuple[float, ...]] = {}  # this unit's outlet states
             if terms.model_id == "std.feed":
                 (outlet,) = terms.outlets
                 layout = topology.layouts[outlet]
@@ -1133,21 +1153,23 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 )
                 dormant = zero_flow.port_dormant(amounts)  # sheet C4: ĥ the label `zero`
                 h = 0.0 if dormant else enthalpy / _mass(layout, amounts)
-                states[outlet] = (*amounts, h, p)
+                new[outlet] = (*amounts, h, p)
             elif terms.model_id in ("std.pump", "std.compressor", "std.turbine"):
                 # the outlet at the inlet's (n, ĥ) and p_spec (sheet §4.8; F6-W5b3)
                 (inlet,), (outlet,) = terms.inlets, terms.outlets
                 state = states[inlet]
-                states[outlet] = (*state[:-1], terms.parameters["p_spec"])  # type: ignore[index]
+                new[outlet] = (*state[:-1], terms.parameters["p_spec"])  # type: ignore[index]
             elif terms.instance in compiled.routed:  # a routed drum (std.flash, std.decanter)
-                states.update(_flash_start(problem, unit, terms, decl, states, fixed, values))
+                new = _flash_start(problem, unit, terms, decl, states, fixed, values)
             elif copies := _copies(unit, terms):
                 for port, source in copies.items():
                     state = states[unit.wiring.material[source][0].connection]
                     for copy in unit.wiring.material[port]:
-                        states[copy.connection] = state
+                        new[copy.connection] = state
             else:
-                states.update(_unit_code_start(problem, unit, terms, decl, states, fixed, values))
+                new = _unit_code_start(problem, unit, terms, decl, states, fixed, values)
+            # a declared tear keeps its seed: its source unit's outlet state is discarded (W4-D1)
+            states.update((c, state) for c, state in new.items() if c not in tears)
             initialize = getattr(unit.model, "initialize", None)  # a sink owns nothing to seed
             if initialize is not None:
                 values.update(initialize(decl, inlets, model))
@@ -1158,6 +1180,45 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
         for slot, value in zip(layout.slots, state, strict=True):
             values[layout.variable_id(slot)] = value
     return np.array([values.get(v, 0.0) for v in problem.variable_ids], dtype=np.float64)
+
+
+class _TearSeeding:
+    """The declared tears' start states (W3-cycle-start §4.3): a dormant seed is `(n, +0.0, P)`
+    (D7's label, no point); any other is `(n, Ḣ/ṁ, P)`, Ḣ the mixture `enthalpy_flow` of a TP
+    point at the hint's (n, T, P) under the connection's substream method with the method's
+    equilibrium candidates, registered and opened on the problem model's `detached()` sibling
+    (made once per run, at the first non-dormant seed; ADR 0065 D8's Q1.R6 (2) mechanism, as
+    `reactivation._Opening.detached`): never compiled, never touching the problem's openings."""
+
+    def __init__(self, problem: V2Problem) -> None:
+        self.problem = problem
+        self.detached: MaterialModel | None = None
+        self.registered: set[str] = set()
+
+    def state(self, connection: str, seed: TearSeed) -> tuple[float, ...]:
+        layout = self.problem.topology.layouts[connection]
+        if zero_flow.port_dormant(seed.amounts):
+            return (*seed.amounts, 0.0, seed.p)
+        if self.detached is None:
+            self.detached = self.problem.model.detached()
+        pid = f"tear_seed:{connection}"
+        if pid not in self.registered:
+            self.registered.add(pid)
+            self.detached.state_point(
+                pid,
+                StateInputs(
+                    tuple(layout.variable_id(layout.slots[i]) for i in _carried(layout)),
+                    (f"{pid}:T", f"{pid}:P"),
+                ),
+                (("T", "temperature"), ("P", "pressure")),
+                layout.substreams[0].substream,
+                PhasePolicy("method", "equilibrium"),
+                OutputRequest(mixture=("enthalpy_flow",)),
+            )
+        inputs = (*seed.amounts, seed.t, seed.p)
+        self.detached.open(pid, inputs)
+        flow = float(self.detached.evaluate(pid, inputs).values[0])
+        return (*seed.amounts, flow / _mass(layout, seed.amounts), seed.p)
 
 
 def _flash_start(
