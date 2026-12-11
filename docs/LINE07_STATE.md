@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running (2026-12-11): W3 on wp/W3 (`.claude/worktrees/w3`). W3.1a registration PASS at 330e1248 (`docs/derivations/W3-seider-vcm-registration.md`, §14 = 8 WOs). Running: architect W3-WO4 cycle start (`docs/briefs/LINE07-W3-WO4-arch.md`) and sonnet W3-WO1 records (`docs/briefs/LINE07-W3-WO1.md`). When both report: judge, then W3.1b (row-5 panel, specifier; reuse list in the registration §13), then WO2/WO3/WO5 (Opus), WO4 per the architect note.
+- Running (2026-12-11): W3 on wp/W3 (`.claude/worktrees/w3`). Done: W3.1a registration PASS (330e1248); W3-WO4 design (a0695425, `docs/derivations/W3-cycle-start.md`; ADR 0065 amendment §8 for W3's card); W3-WO1 records C1/C2 MISS (38be8d62; elemental bar + T08.A32 vetting, batched to W3.1b rulings 4a/4b). Running: opus-engineer W3-WO4 build (`docs/briefs/LINE07-W3-WO4.md`) and specifier W3.1b panel + rulings (`docs/briefs/LINE07-W3-spec-b.md`). When both report: judge; WO1 fix order from rulings 4a/4b (Sonnet); then WO2, WO3 (Opus, with finding W3-cycle-start F3 `_start` branches), WO5.
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
 | # | Step | Who | Pass criterion |
