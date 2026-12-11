@@ -2208,6 +2208,30 @@ The record H2 of the built-in record file benchmarks/m01/components.yaml differs
 
 - **Summary:** Refused: lifted split without rows.
 
+<a id="liquid_components_excluded"></a>
+
+## `liquid_components_excluded`: The unit model needs a liquid the property method cannot form
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** Unit model &lt;unit&gt; is not admitted with property method &lt;method&gt;: the method's liquid cannot hold its light components.
+- **Why:** A unit model whose declared feed is a liquid needs a liquid state of the method's components. The property method keeps some of its components (for pr-c1-v1: H2, N2, Ar and CH4, above their critical temperatures) out of its liquid, so with every component present no state is liquid: each subcooled state flashes into two phases. The unit is refused at admission rather than at a state the method cannot form.
+- **Do:** Choose a property method whose liquid holds every component (for example cubic.pr-v1), or a unit model that does not need a liquid feed.
+- **Parameters:** `unit` (text), `method` (text)
+- **Not supported:** missing capability: a property method whose liquid holds every component of the substream
+- **See also:** [`capability_missing`](#capability_missing)
+
+Example:
+
+```text
+Unit model std.pump is not admitted with property method composed.pr-c1-v1: the method's liquid cannot hold its light components.
+  Why:     A unit model whose declared feed is a liquid needs a liquid state of the method's components. The property method keeps some of its components (for pr-c1-v1: H2, N2, Ar and CH4, above their critical temperatures) out of its liquid, so with every component present no state is liquid: each subcooled state flashes into two phases. The unit is refused at admission rather than at a state the method cannot form.
+  Do:      Choose a property method whose liquid holds every component (for example cubic.pr-v1), or a unit model that does not need a liquid feed.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    liquid_components_excluded (openflowsheet explain liquid_components_excluded)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#liquid_components_excluded
+```
+
 <a id="missing_initial_guess"></a>
 
 ## `missing_initial_guess`: Missing initial guess

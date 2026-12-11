@@ -2459,3 +2459,22 @@ entries:
     action: "Check the enthalpy and pressure of {connection!raw} against the method's range, or choose a method that covers that state."
     examples:
       - params: {connection: S2}
+
+  # ADR 0065 D5, amendment (card ofs-line07-prc1-liquid-2, 2026-12-11; X08-DA): admission step 0a,
+  # `registry/capability.py`.
+  - code: liquid_components_excluded
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: The unit model needs a liquid the property method cannot form
+    args: [unit, method]
+    params:
+      unit:   {type: text, label: unit model}
+      method: {type: text, label: property method}
+    summary: "Unit model {unit!raw} is not admitted with property method {method!raw}: the method's liquid cannot hold its light components."
+    why: "A unit model whose declared feed is a liquid needs a liquid state of the method's components. The property method keeps some of its components (for pr-c1-v1: H2, N2, Ar and CH4, above their critical temperatures) out of its liquid, so with every component present no state is liquid: each subcooled state flashes into two phases. The unit is refused at admission rather than at a state the method cannot form."
+    action: "Choose a property method whose liquid holds every component (for example cubic.pr-v1), or a unit model that does not need a liquid feed."
+    gap: {limitation: null, capability: "a property method whose liquid holds every component of the substream"}
+    see_also: [capability_missing]
+    examples:
+      - params: {unit: std.pump, method: composed.pr-c1-v1}
