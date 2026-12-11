@@ -1,0 +1,248 @@
+# W3-round1-rulings: the panel's defects, one ruling each (W3 design round 1, architect)
+
+Design lane (`architect`), brief `docs/briefs/LINE07-W3-R1.md`, at `wp/W3` 59c1747d. Rules: `docs/LINE07_RULES.md`.
+Findings are the entries of `docs/W3_DECISIONS.md` named per item. Probes (scripts under 200 lines, diagnostics only,
+**not gate evidence**) are in `~/.cache/line07/w3r1-probes/`, logs `~/.cache/line07/w3r1-p{1,1b,2,3}.log`; run as
+`PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:. python <probe> ...` from the worktree. "Inferred" marks a statement not
+run. Nothing here changes a registration (HR, PB, VCM) or a tolerance.
+
+## 0. Summary
+
+Three defects explain items 1 to 4; the rest are independent.
+
+| # | Ruling (one line) | WO |
+| --- | --- | --- |
+| 1 | A **start-rule defect**, not the bound policy and not the seed: the drum whose ĥ is pinned by a derived T target opens adiabatically (Q0 = 0), 2.599e6 W off its own X-form row. Start it at its target. HR registration unchanged. A 0-iteration stop is not a Q7 result. | R1-1, R1-2 |
+| 2 | Different mechanism from 1: a phase vanishing inside a two-phase attempt, its amounts landing on the bound one at a time while the kernel at x still sees two phases. Re-measure after R1-3 (the drum opened at 379.64 K, a symptom of item 3's defect); build the vanishing-slot conversion only if the block remains. | R1-3, then R1-4 (conditional) |
+| 3 | Keep the PH bisection; the defect is the **TP flash at 380.0 K** (z = F9, P ≈ 1.09e6 Pa) raising `root_absent` from the unrestricted path. `root_absent` from a bisection midpoint is never a valid outcome of the requested state. | R1-3 |
+| 4 | Same root cause as 3 (measured): every trial past the boundary has the indicator flagged, the kernel's PH flash raises that `root_absent`, the screen reads it as a refused (invalid) trial, so no wall candidate is ever recorded and Newton stalls at P*. | R1-3 |
+| 5 | The carrier exists; the C > 1 near band's **lower edge** (1e-9) drops PB-C's 4.5e-11. Near at C > 1 := \|tm_min\| ≤ 1e-7. | R1-5 |
+| 6 | The **map** is wrong, the note is right: on a converged run `indicator_untracked` means ambiguous only where the closure did not answer for that point. | R1-6 |
+| 7 | Fix in the method: at n_j = +0.0 exactly, the ideal-mixing term contributes 0 to ∂s/∂n_j in `cubic.pr-v1`. No dormancy layer, no machine-row change. | R1-7 |
+| 8 | Type it: a `CompileRefusedError` after admission is the run's typed refusal; re-pin the two tests. Not blocking W3. | R1-8 |
+| 9 | Accept W3-WO5-1, W3-WO5-F3 (to WO7), W3-WO4-F1 (as built); W3-WO5-F2: A13 reads the drum's routed vapour outlet. | none |
+
+## 1. Item 1: HR `BOUND_BLOCKED` at 0 iterations (W3-WO13-F2, W3-WO9-F2)
+
+**Mechanism (measured).** `_flash_start` (`application/v2_compiled_run.py:1233-1290`) sets Q = `fixed.get(duty, 0.0)`
+and ĥ_D = ĥ_1 when Q = 0: the HR drum (T mode through sheet C3's `{derived: T}`, no duty specification) opens at the
+adiabatic mixing state. Its X-form row `t_drum#xform` = ṁ_D ĥ_D − Ḣ^TP(n_D, 330 K, P_D) (`units_v2/compile.py:22-35`)
+is then 2.599196e6 W at x0. The probe's patched start (p1) computes exactly that gap: Q0 = −2.599196e6 W (h_in
+−3.696087e4, h(T_D) −3.024106e5 J/kg). The first Newton direction from this inconsistent x0 linearizes the drum's
+split across a latent-heat-sized enthalpy change, and its h5 entries for VC and HCl come out negative (−160.6, −14.0
+at φ = 0.1) where they sit on their bound 0, so `newton.py:369` ends the attempt before a step.
+
+**Not the seed, not the bound policy.** With the drum started at its target (probe p1, same hint, same bounds, same
+policy) the first direction at h5 is positive at every φ: (HCl, VC) = (+180, +450) at 0.1, (+1980, +4950) at 0.01,
+(+1.998e4, +4.995e4) at 0.001; no `BOUND_BLOCKED`. φ = 0.1 then converges **VERIFIED, 3 attempts, 6 iterations,
+38.0 s**, h5's VC 120.349567 against the closed form 120.349567 (relative 4.1e-9), largest molar-flow row 2.8e-13.
+A positive seed for VC and HCl would only turn the 0-iteration block into an iteration-1 landing (the NC run already
+does that); changing the bound policy (projection) was rejected in ADR 0015 for moving K03 trajectories and is not
+needed.
+
+**Second defect, exposed by the fix (measured).** At φ = 0.01 and 0.001 the run then ends job `unsupported` with a
+material `DomainError` text: `t_drum#xp: removed FLUID.2: amount fraction 4.04e-14 (the set changed)` (φ = 0.01, at
+the trial landing h5's EDC on 0, iteration 3) and `the spec is outside the T box (240.0, 800.0)` (φ = 0.001). A
+`DomainError` is a trial that cannot be evaluated (`compile/spec.py:103-109`, K03 §5.5: the step halves), and a set
+change at an iterate is a phase event for the contract; neither is ever a run-level `unsupported`. Where it escapes
+was not traced (the backend returns `invalid_trial_state` for a recognised domain error and `error` otherwise,
+`compile/casadi_backend.py:455-462, 512-520`; candidates: a status `error` closing as `EVALUATION_ERROR`, or the
+Jacobian at an accepted iterate re-solving the XP point with a different set test than the residual did).
+
+**Ruling.** (a) The route starts a routed drum whose ĥ is pinned by a derived specification at that target (R1-1).
+(b) A material `DomainError` at a trial or iterate on the v2 route ends as a typed contract result, never `unsupported`
+(R1-2). (c) The HR registration does not change: panel §4 already states the x0 this start produces (drum two-phase at
+T_D, β0 = 0.3514). (d) A 0-iteration stop from an inconsistent start is a start-rule defect (cycle-start §6's P1
+class), not a Q7 result. Q7 reads only a run that starts consistent and ends in a typed core outcome after at least
+one iteration; if φ = 0.01 or 0.001 still fails after R1-1 and R1-2, that failure is the Q7 result and is recorded
+`failed`, never re-registered.
+
+**Identity.** Only revisions with a derived target on a routed drum start differently; those exist only on `wp/W3`
+since W3-WO13 (inferred; F0 decides). `v2_compiled_run.py` is not in `COMPILER_MODULES`: no `model_version` moves.
+`tests/f6/test_route_derived.py` C1 compares the route with the hand assembly from the route's own `_start`, so it
+stays bitwise; its bounded comparison with `run_t` must stay within its existing bound.
+
+## 2. Item 2: PB-B hint `BOUND_BLOCKED` at iteration 1 (W3-WO8-F3)
+
+**Measured (p2).** The blocked variable (index 18) is at 0.0 with direction −1.34e-3; `phase_amounts` maps it to
+`D#drum`'s FLUID slot, which still holds 0.1201 mol/s; the kernel at x1 reports FLUID+FLUID.2 (it agrees with the
+frozen set), so `kernel_disagrees` gives nothing and the attempt is terminal.
+
+**Different mechanism from item 1.** Item 1's blockers are stream amounts on their bound *at x0* from an inconsistent
+start. Here a phase is vanishing (the solution is one-phase liquid, 1198 τ_tm inside): the bound-aware α_max < 1 is set
+by the first of the vapour slot's components to reach 0, which also shortens the linear valve rows, so the drum's
+inputs stop short of the boundary and the kernel still finds two phases. The screen's `amount` test (any amount < 0,
+`phase/contract.py` screen) can never fire because bounds land amounts exactly on 0, and the v2 path's `blocked` hook
+returns `None` by design (`phase/contract.py:661-664`). The legacy contract read such a block as a disappearance
+(`docs/derivations/S02-spec.md:469`; ADR 0044 context); the v2 path has no equivalent.
+
+**But first item 3.** F3 records that this drum *opened at 379.64 K* from a hint at 277.27 K, at the same mixture and
+pressure range where item 3's flash fails near 380 K. Inferred: x0 itself is a flash artefact. **Ruling:** re-measure
+PB-B hint after R1-3. Only if it still ends terminal `BOUND_BLOCKED` with an `amount:<point>:<label>` observation and
+kernel agreement, build R1-4's vanishing-slot conversion (§8). Until then R5.A3 and A10[PB-B hint] stay strict xfails,
+re-pointed at R1-3.
+
+## 3. Items 3 and 4: the flash at 380.0 K (W3-WO8-F4, W3-WO13-F3; W3-WO8-F2)
+
+**Measured (p2, p3), PB-D prop.** Over its 23 iterations the drum's indicator flagged 80 trials, all at P < P*. At
+each, the kernel (`MaterialModel.discover`, the unrestricted PH flash) raised `root_absent: FLUID root 2 is absent at
+T = 380.0 K, P = <trial P>` (23 at P = 1094850.0, the rest at the halved trials between 1094857.7 and 1094865.30 Pa);
+3 discover calls succeeded (one FLUID, on the stable side). The screen turns a kernel failure into `refused`, the line
+search records each as `invalid_trial` (80 of 80; none `phase_update_required`), so the wall never gets a candidate,
+`stalled_at_the_wall` is false, the trials halve back to the stable side and P converges onto P* (STAGNATION,
+residual 15.32 Pa). **Why the screen does not fire:** it does fire; its kernel cannot answer. PB-D hint's
+`unsupported` is the same exception (same text, P = 1094850.0) reaching the route outside a trial.
+
+**Ruling on item 3.** The PH flash's bisection over the method's T box (`phase/multiphase.py:1525-1564`, D1) stays: it
+is correct whenever the TP flash it calls is total on the box. The defect is that the unrestricted TP flash at
+(z = F9, T = 380.0 K, P ≈ 1.09e6 Pa) raises `root_absent` (`multiphase.py:230-238`) instead of returning the stable
+set there; `at(mid)` is right not to hide that. A warm bracket from the inlet's T would change every PH opening's bits
+and only move the defect elsewhere: rejected. `root_absent` raised from a bisection midpoint describes an internal
+probe, not the requested state: it is never a correct outcome of the run. (With a *given* opening, a frozen set whose
+root is absent at a trial stays an invalid trial, as now.) Invariant R1-3 must establish: **the unrestricted TP flash
+of `cubic.pr-v1` returns a phase set at every T of the method box for z > 0 and P in its domain**; `root_absent` may
+leave it only when no slot of any composition can be formed. The likely seat (inferred) is root labelling: with R = 3
+ascending roots and absent slots NaN, a slot whose rule names "root 2" at a composition with one real root finds NaN;
+if the fix needs a root-labelling ruling (an F5 decision), R1-3 stops and reports the numbers.
+
+## 4. Item 5: `near_threshold` at C > 1 (W3-WO8-F1, panel F5, Q3)
+
+The carrier exists: `phase/stability.py:399` sets `near` for C > 1, `TangentPlaneReport.near_threshold` ->
+`native_report` (`phase/flash.py:349-366`) -> `StabilityReport.near_threshold` -> the phase report. It is false at PB-C
+because `NEAR_BAND = (1e-9, 1e-7)` (`stability.py:147`, Q5.R3 reading ADR 0007 D2.4's q/τ ∈ [1/10, 10]) has a lower
+edge. D2.4's ratio band is for a quantity compared with a threshold τ; tm_min's decision is its **sign** (threshold 0,
+τ_tm the tolerance), so the band must contain 0: the region below 1e-9 is the most ambiguous, not the least. Trivial
+minima are already excluded by composition (`found` keeps only trials with `reached is None`, `stability.py:370`), so
+the edge is not needed to suppress them. **Ruling:** near at C > 1 := `tm_min is not None and abs(tm_min) <= 1e-7`
+(D2.4's upper edge, 10 τ_tm). C = 1 keeps |tm| ≤ τ_tm (`stability.py:125`); unifying the two upper edges is not needed
+for any assertion and would move C = 1 flags (open question Q-3). **Identity:** a registered C > 1 run with a
+non-trivial |tm_min| < 1e-9 would gain the flag and a limitation: R1-5 stops on any such flip (U-1).
+
+## 5. Item 6: the class map (W3-WO8-F5)
+
+`indicator_untracked(P, L)` is a true record: the screen could not track slot L's indicator (for a `single` FLUID
+model, an inactive FLUID.2 has no tracked indicator until a trial finds a second composition). On a converged run the
+closure's tangent-plane test at P has answered stability independently (PB-A tm* = +0.0889, PB-B +1.198e-5).
+**Ruling:** the map (`tests/f5/test_boundary_diagnostics.py:381-406`, test code, no served byte) is wrong. On a
+`CONVERGED` result a note `indicator_untracked(P, L)` reads `ambiguous` only when the closure's stability report for P
+has `tm_min is None` (reason `no_inactive_candidate_answered`); otherwise it is skipped and the run is `none` unless a
+closure report carries `near_threshold` (then `ambiguous`). On a failed run the note keeps its current place in
+`BEFORE_FAILURE`. Expected then: PB-A, PB-B prop `none`; PB-C `ambiguous` (after R1-5).
+
+## 6. Item 7: S at an exact zero on `cubic.pr-v1` (W3-WO5-F1)
+
+∂(n s)/∂n_j contains −R ln x_j, which is +inf on the face x_j = 0: S is continuous there and not differentiable. The
+code makes it explicit: `mix_n = -R * (ln_x - Σ x ln x) / n_tot` (`methods/cubic_pr.py:362-366`). On that face the
+exact Newton step has dn_j = 0 whenever the rows pin the zero (every W3 zero is structural: feeds at `+0.0`, R-064's
+released set), and then any finite entry in column j of the S row gives the same step, while +inf poisons the
+factorization (`casadi_backend.py:542`, `non-finite Jacobian entry`). **Ruling:** in `cubic.pr-v1`, where n_j = +0.0
+exactly, `mix_n[:, j] = 0` (the ideal-mixing term contributes nothing to that column; the ideal-gas and residual parts
+of the column are unchanged; the value s itself is unchanged, 0 ln 0 = 0). Rejected: component dormancy in the point
+layer (rewrites every method's zero columns, which are finite today, so it moves VERIFIED trajectories); a machine S
+row written as a difference at fixed n (changes `std.*` rows under ADR 0065 D17's legacy freeze). Step 0 of R1-7: if
+`native`'s ideal mixing already defines a finite value at x_j = 0, PR adopts that value instead (logged DECISION).
+**Identity:** only entries that are ±inf or NaN today change; no VERIFIED run can contain one. F0 decides.
+
+## 7. Items 8 and 9
+
+**Item 8 (W3-WO13-F1).** An admitted revision that the compiler then refuses is a refusal with codes, so it must reach
+the caller typed (CLAUDE.md: unimplemented capabilities return explicit unsupported results). `run_v2_compiled`
+converts `CompileRefusedError` into `V2RunRefusedError` carrying the same `Coded` refusals, so `_refused_typed` reports
+it as it reports an opening refusal. `tests/f6/test_modes_refused.py:103` and `tests/f4/test_q9_route.py:84` pin the
+untyped behaviour today and are re-pinned to the typed outcome in the same WO (a public outcome of a failure path
+changes; no VERIFIED run, no served digest). Not needed by W3's cases: batch later.
+
+**Item 9.**
+- W3-WO5-1 (provenance classes): **accept** the engineer's classes and the 10 pinned `fit_inputs_unhashed` findings; the
+  W3 records are unreleased, so this sets their SHAs, it moves none.
+- W3-WO5-F2 (β on an all-FLUID model): **accept** W3-WO5-4 for one-phase streams (A11). For WO6's A13 (vapour fraction
+  against the book) at a drum outlet, read β as the drum's routed vapour-port amount over the drum's amount (the
+  routing's assignment decides which FLUID is vapour). The stream table's vf = 0 for a FLUID vapour (`VAPOUR_GROUP` =
+  {VAPOR}) is a served-output defect for `single` models; not changed in W3 (it would move X08's PR tables): finding
+  for X10's gap list.
+- W3-WO5-F3 (records file not packaged): **accept**: WO7 adds `benchmarks/w3/components.yaml` to `resources.PACKAGED`.
+- W3-WO4-F1 (dormant seed's ĥ not in `labelled_at`): **accept as built** (no union): the rows settle the label (the
+  loop converges in 2 iterations); the strict xfail stays as the record.
+
+## 8. Design of R1-1 and R1-4 (the two new route rules)
+
+**R1-1, the derived-target drum start.** In `_flash_start`, before opening the drum point, when (i) the drum's duty is
+not a fixed specification, (ii) its inlet is not dormant, and (iii) exactly one derived specification's routed point is
+this drum's (`compiled.derived` / the C5 pin on ĥ_D; X any kind in `_XP_SPECS`):
+1. n_D = the inlet amounts, P_D = P_1 − ΔP, X* = the specification's value.
+2. Ḣ* = the mixture `enthalpy_flow` of an XP point at (n_D, X*, P_D) with the derived point's spec, the method's
+   equilibrium candidates, registered and opened on the problem model's `detached()` sibling (as `_TearSeeding`,
+   `v2_compiled_run.py:1202-1230`; never compiled, never touching the problem's openings).
+3. ĥ_D := Ḣ* / ṁ_D; Q := Ḣ* − ṁ_D ĥ_1 (in that order, so the X-form row is zero to rounding at x0); write both into
+   `values`; open the drum's PH point at (n_D, ĥ_D, P_D) as today.
+4. A `StatePointRefusedError` at step 2 is the run's typed refusal (`V2RunRefusedError`), as at any opening.
+Any other drum starts bitwise as today. Docstring and module docstring "Start" paragraph updated.
+
+**R1-4 (conditional), the vanishing-slot conversion** in the v2 contract's `blocked(result)` hook, which `_proposal`
+calls for a lifted `BOUND_BLOCKED` before `kernel_disagrees` (`orchestrator/phase_contract.py:443-459`):
+1. Return `None` unless every id in `result.blocked_by` maps through `phase_amounts` to the same single (P, L) and P's
+   frozen set has at least two slots.
+2. Return `None` if the kernel at `result.x` disagrees anywhere (then `kernel_disagrees` acts exactly as today).
+3. x̂ := `result.x` + d, d the blocked Newton direction (new `NewtonResult` field, set only on `BOUND_BLOCKED`, out of
+   every render, hash and serialization); set every carried amount of the outlet port that routes slot L, and only
+   L, to `+0.0` (if that port routes another slot too, return `None`); if any other bounded variable of x̂ is below its
+   bound, return `None`.
+4. Kernel at P's inputs at x̂: if its set has exactly one slot fewer than P's frozen set and the multiset of families
+   equals the frozen one minus L's family, return `Conversion(signature = remember(the kernel's signature at x̂),
+   opening = x̂, source = "closure_projection", cause = "vanishing_slot(<P>, <L>)")`; else `None`.
+The restart gate (budget, cycling, ADR 0005 D6 opening check) applies unchanged. `vanishing_slot` gets a catalogue
+entry (MSG-G3 clean). Only runs that end terminal `BOUND_BLOCKED` with kernel agreement today can change.
+
+**ADR text.** Both rules are route semantics under ADR 0065: they join the W3-WO4 amendment text of
+`docs/derivations/W3-cycle-start.md` §8 (one card, U-2) as two sentences: "A routed drum whose ĥ is pinned by a derived
+specification starts at that specification's state: ĥ_D from the XP point at (n_D, X*, P_D) on the detached sibling,
+Q from the drum's energy balance." and (if R1-4 is built) "On the lifted path, a terminal `BOUND_BLOCKED` whose
+blockers are one slot's amounts at a point the kernel still holds is read as that slot's disappearance when the kernel
+at the blocked direction's full step, with that slot's outlet set to zero, drops exactly that slot."
+
+## 9. Work orders
+
+Each acceptance also includes the LINE07 surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`,
+`tests/test_m07a_surface_chain.py`) and F0 (`scripts/corpus_identity.py --check`) PASS, and: no VERIFIED byte moves
+(a moved digit is a STOP, reported with the run and the value, never re-pinned). Strict xfails that start passing are
+unmarked in the same WO; the rest are re-pointed at the WO's finding. One WO per engineer, about 150k context.
+
+| Id | Scope, files | Acceptance (numbers) | Lane | Order |
+| --- | --- | --- | --- | --- |
+| W3-R1-1 | Derived-target drum start (§8): `application/v2_compiled_run.py` (`_flash_start`, docstrings); `tests/w3/test_row5_hr.py` (x0 check, un-xfail what passes) | At x0: \|r(`t_drum#xform`)\| ≤ 1e-9·\|Ḣ*\| (was 2.599e6 W); Q0 = −2.599196e6 W ± 1 W. No `BOUND_BLOCKED` at iteration 0 at any φ; first direction at h5 VC > 0 at each φ. φ = 0.1: VERIFIED, R5.A11 to A15 [0.1] pass, wall ≤ 60 s (probe: 38.0 s, 3 attempts, 6 iterations). `tests/f6/test_route_derived.py` C1 bitwise (0 of 18 ids differ); `tests/f6` all pass. | Opus | 1; before WO6 |
+| W3-R1-2 | Material `DomainError` at a trial or iterate never ends the v2 run `unsupported`: locate the escape (start from `~/.cache/line07/w3r1-probes/p1_hr_drum_start.py` on top of R1-1), then a trial error is an invalid trial and a set change at an iterate a contract conversion; residual and Jacobian apply the same set test | HR φ = 0.01 and 0.001 end in a typed contract outcome after ≥ 1 iteration (VERIFIED, or FAILED with a core outcome and attempt records), never job `unsupported`. If FAILED: record as the **Q7 result** (A16 failed, cycle-start §6), assertions stay strict xfails re-pointed. `tests/f6`, `tests/x08`, `tests/f5` unchanged. | Opus | 2; before WO6 |
+| W3-R1-3 | TP flash totality (§3): `phase/multiphase.py` (and `methods/cubic_pr.py` if the seat is root labelling). Step 1: unit reproduction at z = F9, T = 380.0 K, P ∈ {1013250, 1094850, 1094880}; reference phase state from the panel generator's 50-digit PR. STOP if a root-labelling ruling is needed. | New unit test: the unrestricted TP flash at those three states returns the reference set and β within 1e-8 abs; PH at (z, ĥ_9, 1094850) gives T = 279.639175527421 K within 1e-8 rel and β 2.8101e-6 within 1e-8 abs. PB-D prop: 0 `invalid_trial` rejections from `root_absent` at `D#drum`; a restart to two phases; R5.A5 passes (class wrong regime, `tm_min:D#drum` < −τ_tm observed). PB-D hint: no `unsupported`; R5.A6 passes. PB-B hint: drum's opening T at x0 = 277.27 K within 1e-6 K (F3's 379.64 K gone; if not, report). `tests/f5`, `tests/x08` (every PR case) unchanged. | Opus | 1 (parallel with R1-1); before WO3's PR tests and WO6 |
+| W3-R1-4 | Conditional on R1-3's PB-B hint result: vanishing-slot conversion (§8): `phase/contract.py` (`blocked`), `numerics/newton.py` (`NewtonResult` field), message catalogue entry | PB-B hint VERIFIED; R5.A3 passes (final state as A2, class zero flow); R5.A10[PB-B hint] ĥ_10 = ĥ_9 within 1e-12 rel. Every existing test asserting a v2 `BOUND_BLOCKED` outcome unchanged (list them in the WO log; any flip is a STOP). `msg_catalogue.py check` PASS. | Opus | after R1-3; batch later (panel only) |
+| W3-R1-5 | C > 1 near band (§4): `phase/stability.py:399` (and the Q5.R3 comment at 146-147) | PB-C: `phase_report` `near_threshold` true at `D#drum` and the verdict carries `near_threshold` (or is not VERIFIED): R5.A4 passes. PB-A, PB-B prop: false. Any registered C > 1 run whose flag flips: STOP with its tm_min (U-1). If `StabilityReport` is true but the verdict is not: STOP (carrier gap, hand to Opus). | Sonnet | batch later |
+| W3-R1-6 | Class map (§5): `tests/f5/test_boundary_diagnostics.py` `classify` | `tests/f5/test_boundary_diagnostics.py`: same counts as before (pass, xfail). PB-A, PB-B prop class `none`; PB-C `ambiguous` once R1-5 is in. If `ContractResult` carries no per-point closure report: STOP. | Sonnet | after R1-5; batch later |
+| W3-R1-7 | PR entropy face column (§6): `methods/cubic_pr.py:362-366`; step 0 reads `native`'s convention | `pump#in` Jacobian finite on stream 4; `test_x01_the_pump_on_the_five_component_definition` passes (unmark): T5 and work equal W3-WO5-3's EDC-only 364.0027783706898 K and 72740.27045027913 W within 1e-12 rel. Every Jacobian entry finite before is bitwise unchanged (compare the PR states of `tests/w3/test_w3_pr_states.py` and `tests/x08`). | Opus | 1 (parallel); before WO6 |
+| W3-R1-8 | Typed compile refusal after admission (§7): `application/v2_compiled_run.py` or `revision_run._refused_typed`; re-pin `tests/f6/test_modes_refused.py:103`, `tests/f4/test_q9_route.py:84` | Both tests assert the typed refusal with its codes (`derived_stream:<S>`, `mode_unsupported(dynamic)`); `msg_catalogue.py check` PASS; tool-list digests unchanged. | Sonnet | batch later |
+
+Before WO6 (its step 1 is the Q7 probe): R1-1, R1-2, R1-3, R1-7. WO2 (reactor) and WO3 (separator) may proceed in
+parallel; WO3's PR-method tests run after R1-3. Batch later: R1-4 (conditional), R1-5, R1-6, R1-8.
+
+## 10. Verification gates (judged by the orchestrator)
+
+| Gate | Criterion | Configuration |
+| --- | --- | --- |
+| G1 start | x0 X-form residual ≤ 1e-9·\|Ḣ*\|; h5 first direction positive at 3 of 3 φ | HR φ 0.1, 0.01, 0.001 |
+| G2 HR | φ = 0.1 VERIFIED, A11 to A15 [0.1] pass; 0.01, 0.001 typed outcome after ≥ 1 iteration | after R1-1, R1-2 |
+| G3 flash | unit TP/PH at the three 380 K states within 1e-8; 0 `root_absent` kernel failures in PB-D prop | after R1-3 |
+| G4 PB | A5, A6 pass; A3 pass or R1-4 triggered by a measured block | after R1-3 (R1-4) |
+| G5 identity | F0 PASS; surface suites, `tests/f5`, `tests/f6`, `tests/x08` unchanged (no re-pin) | every WO |
+| G6 pump | five-component P-100 equals EDC-only within 1e-12 rel | after R1-7 |
+
+## 11. Risks and open questions (each with a default)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| Q-1 | After R1-1/R1-2, do φ = 0.01 and 0.001 converge? | fact (the R1-2 run) | If not: Q7 result, recorded `failed`; one design-lane question (cycle-start §6) |
+| Q-2 | Is item 2's block still there after R1-3? | fact (PB-B hint rerun) | Build R1-4 only if it is |
+| Q-3 | Unify C = 1 (τ_tm) and C > 1 (10 τ_tm) near edges? | user preference (consistency vs identity) | No: leave C = 1 as is |
+| Q-4 | R1-3's seat is root labelling (an F5 rule)? | fact (R1-3 step 1) | STOP and file for the design lane with the root table |
+| Q-5 | Does F0 contain a derived-target drum run? | fact (F0 in R1-1) | Inferred no; a move is a STOP |
+| U-1 | R1-5 flips a released C > 1 run's flag. Options: (a) accept the move as a correctness fix, recorded by an ADR 0064 amendment card naming each run, action "accept the near_threshold flag on <runs> as a registered change"; (b) keep the lower edge for released runs, action "restrict R1-5 to unreleased runs" (rejected: a silent ambiguity stays) | user | (a), only if a flip occurs |
+| U-2 | Card for the ADR 0065 amendment. Options: (a) fold §8's sentences into the pending W3-WO4 amendment card, action "accept the W3 ADR 0065 amendment (tear seeds, derived-target drum start, vanishing-slot conversion if built)"; (b) a separate card, action "accept the derived-target start amendment to ADR 0065" | user | (a) |
+
+Not decided here: the nested-EO tear versus globalization question (only if Q-1 fails); the stream table's vf for
+`single` models (X10).
