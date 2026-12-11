@@ -18,6 +18,7 @@ digits on the binary64 operands.
 
 from __future__ import annotations
 
+import inspect
 import sys
 from pathlib import Path
 from typing import Final
@@ -200,6 +201,56 @@ def test_f4_flat(monkeypatch: pytest.MonkeyPatch) -> None:
     assert abs(beta[1] - reference[1]) <= 1e-14 * reference[1], beta
     assert _kkt_units(ln_phi, z, beta) <= 3.0
     assert calls["n"] <= 73, calls
+
+
+def _coordinate_passes(ln_phi: np.ndarray, z: np.ndarray) -> tuple[np.ndarray, int]:
+    """`_rachford_rice`'s β and its (C) passes: the executions of the coordinate step's line,
+    seen through `sys.monitoring` LINE events on that function's code alone."""
+    lines, start = inspect.getsourcelines(_rachford_rice)
+    target = start + next(k for k, line in enumerate(lines) if "step[k] = -g[k] / h[k, k]" in line)
+    code, line_event = _rachford_rice.__code__, sys.monitoring.events.LINE
+    tool = next(k for k in (3, 4) if sys.monitoring.get_tool(k) is None)
+    seen = {"n": 0}
+
+    def on_line(_: object, line: int) -> None:
+        seen["n"] += line == target
+
+    sys.monitoring.use_tool_id(tool, "x08-wo6 (C) count")
+    try:
+        sys.monitoring.register_callback(tool, line_event, on_line)
+        sys.monitoring.set_local_events(tool, code, line_event)
+        beta = _rachford_rice(ln_phi, z)
+    finally:
+        sys.monitoring.set_local_events(tool, code, 0)
+        sys.monitoring.register_callback(tool, line_event, None)
+        sys.monitoring.free_tool_id(tool)
+    return beta, seen["n"]
+
+
+def test_f5_coordinate_pass(monkeypatch: pytest.MonkeyPatch) -> None:
+    """F5 (C), review F-4: slots 0 and 1 differ by about one ulp, so the Jacobi-scaled h has a
+    singular value 3.5e-17 that rcond truncates (direction β_0 − β_1). Both sit at zero beside the
+    minimiser on slots 2, 3 with g_p just below −τ r_p (−1.0 and −1.06 τ r_p): the Newton
+    components point out, the hold drops both, slots 2, 3 are converged, and one coordinate pass
+    steps into slot 1, the more negative. KKT within 3(π+S)εr (probe: 0.234 units), at most
+    20 + 2Λ = 23 lstsq calls (probe: 11). The first of 6 calls that take (C) in X08-WO6's search
+    of 922800 constructed calls (`docs/F6_DECISIONS.md` X08-WO6)."""
+    ln_phi = np.array(
+        [
+            [-0.11791342738728672, 0.7556798421309793, -0.07746232934646502, 0.25539577403925684],
+            [-0.11791342738728681, 0.7556798421309792, -0.07746232934646512, 0.25539577403925673],
+            [0.1748421854853095, -0.8748175056612801, -0.22272772122040463, 0.15579914428498554],
+            [0.782976185691562, -0.811838919883263, -0.1429151191121325, -0.6796932303882575],
+        ]
+    )
+    z = np.array([0.31311756219468534, 0.11169755887455693, 0.265180782707635, 0.3100040962231228])
+    calls = _lstsq_calls(monkeypatch)
+    beta, coordinate = _coordinate_passes(ln_phi, z)
+    assert coordinate == 1, coordinate
+    assert beta[0] == 0.0 < beta[1], beta
+    assert _kkt_units(ln_phi, z, beta) <= 3.0
+    assert int(20 + 2 * _spread(ln_phi, z)) == 23
+    assert calls["n"] <= 20 + 2 * _spread(ln_phi, z), calls
 
 
 def _provider() -> NativeProvider:
