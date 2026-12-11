@@ -18,7 +18,6 @@ import contextlib
 import dataclasses
 import io
 import json
-import os
 import sys
 import time
 from collections.abc import Mapping
@@ -227,13 +226,6 @@ F3: Final = (
 F4: Final = (
     "W3-WO8-F4 (STOP): PB-D hint is refused `unsupported` (root_absent: FLUID root 2 is absent "
     "at T = 380.0 K, P = 1094850.0 Pa); no run"
-)
-#: DECISION W3-WO8-4: PB-D hint's refusal renders with a catalogue defect (`MSG-G3 defect:
-#: root_absent: missing param 'slot'`), which fails the whole session (`tests/conftest.py`
-#: `pytest_sessionfinish`); the run is taken only with `W3_WO8_F4=1` (then A6 and A10[PB-D hint]
-#: xfail on F4 and the session fails on MSG-G3).
-F4_RUN: Final = pytest.mark.skipif(
-    os.environ.get("W3_WO8_F4") != "1", reason=f"{F4}; set W3_WO8_F4=1 to run it (MSG-G3 defect)"
 )
 
 
@@ -540,7 +532,6 @@ def test_r5_a5_pb_d_prop(runs: _Runs) -> None:
     assert final is None or final >= -TAU_TM, final
 
 
-@F4_RUN
 @pytest.mark.xfail(strict=True, reason=F4)
 def test_r5_a6_pb_d_hint(runs: _Runs) -> None:
     """R5.A6: PB-D hint: the final state as A5's; class none."""
@@ -621,14 +612,7 @@ A10_MISSES: Final = {("PB-B", "hint"): F3, ("PB-D", "hint"): F4}
         pytest.param(
             k,
             id=f"{k[0]}-{k[1]}",
-            marks=[
-                *([F4_RUN] if k == ("PB-D", "hint") else []),
-                *(
-                    [pytest.mark.xfail(strict=True, reason=A10_MISSES[k])]
-                    if k in A10_MISSES
-                    else []
-                ),
-            ],
+            marks=[pytest.mark.xfail(strict=True, reason=A10_MISSES[k])] if k in A10_MISSES else [],
         )
         for k in RUNS
     ],
