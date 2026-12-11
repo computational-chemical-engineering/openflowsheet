@@ -99,3 +99,36 @@ A commit written `a..b` is the order's range; "-" means no commit or no section.
 | X08-WO4-C (Part B, Q4, F-B1..F-B3) | DECISION LINE07-X08-WO4C-judged (L2277) | 43fb642c | F6 "X08-WO4-C" |
 | X08-WO6 (RR (C) pass test F-4; typed removed amount) | DECISION LINE07-X08-WO6-judged (L2280) | ff2b9b3a | F6 "X08-WO6" |
 | X08 manifest refresh (M2) | 2026-12-11 X08 manifest refresh brief (L2282) | this order's commit | `evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json` |
+| X08-DA (de-admit pr-c1 pump, flash, decanter; card ofs-line07-prc1-liquid-2, A) | brief `docs/briefs/LINE07-X08-DA.md` (on `main`) | base 1279f83a | X08 "X08-DA" (below) |
+
+## X08-DA (ADR 0065 D5 amendment, card ofs-line07-prc1-liquid-2), 2026-12-11 (base 1279f83a)
+
+Step 0 (premise): `std.pump`, `std.flash`, `std.decanter` with `composed.pr-c1-v1` appear only in the coverage matrix
+(`benchmarks/f6/coverage-matrix.json`, `tests/f6/test_coverage_ci.py`) and the descriptor lists of
+`scripts/registry_builtin.py` and `tests/test_f1_legacy_builtins.py`; no project, example or benchmark solves one.
+`benchmarks/x08/*` use `std.decanter` on other methods; `examples/`, `benchmarks/m02`, `benchmarks/opt` use legacy units.
+
+- **DECISION X08-DA-1 (the mechanism).** The method declares the restriction in its v2 payload, `liquid_excludes:
+  [H2, N2, Ar, CH4]` (`scripts/registry_builtin.py` `LIQUID_EXCLUDES`; a `property_method` v2 payload has no schema,
+  `registry/descriptor.py` `PAYLOAD_DEFS`). The unit's need is its existing ADR 0065 D16 `coverage.feed: liquid`
+  (exactly std.pump, std.flash, std.decanter of the 11 std units). `admit()` step 0a, after the bindable check and
+  before D5 step 1, returns `liquid_components_excluded({unit, method})`; `admit_sides` inherits it. One descriptor
+  hash moves: composed.pr-c1-v1 94f81cc5 -> b81e38ee; no unit descriptor moves. Rejected: a unit payload marker (the
+  `ModelManifest` v2 schema is closed: a schema change plus 3 unit hashes); a `requires`-side token (D5 step 2 would
+  refuse it on every method that does not provide it, so every other mat-v1 method would have to provide it: 4 more
+  method hashes, and the code would be `capability_missing`, not a new one). The legacy `pr-c1-v1` carries nothing:
+  it provides `conn:nTP-v1` and the std units require `conn:mat-v1`. For the reviewer: admission now reads the D16
+  coverage block; the alternative is an explicit marker at the cost of a manifest-schema change. Reversible by
+  reverting the mechanism commit (and regenerating the registry, the matrix).
+- **DECISION X08-DA-2 (the code).** `liquid_components_excluded`, params `unit`, `method`, kind `not_supported`,
+  catalogued in `refusals.yaml` as the brief names (the card's reason sentence is its summary; example std.pump on
+  composed.pr-c1-v1); `docs-site/messages/refusals.md` regenerated. Alternative: `registry.yaml`, where the other
+  admission codes (`capability_missing`, `capability_unknown`) live; moving it is one entry.
+- **DECISION X08-DA-3 (E-F6-4 and the pins).** Both strict xfails of E-F6-4's case half go, since both would XPASS:
+  `tests/f6/test_coverage_ci.py::test_coverage_matrix_check_on_the_builtin_registry` (now asserts no miss and no
+  finding, `FINDINGS = ""`) and `tests/f6/test_coverage_cases.py::test_e_f6_4_every_admitted_case_is_verified`;
+  `len(ADMITTED)` 53 -> 50. The battery's xfailed count is therefore 16 -> 14, not 15 as the brief expected.
+- **Matrix.** `coverage_matrix.py --write` twice, byte-identical (`cmp` 0); `--check` exit 0: 132 triples, 50
+  admitted, 50 VERIFIED, 82 refused. Exactly three rows differ from 1279f83a (pr-c1 x pump, flash, decanter, now
+  refused `liquid_components_excluded`); compressor and turbine keep `capability_missing(vocab:s:1)`. The pr-c1
+  `liquid` omission reason in `coverage-bases.yaml` now cites the refusal.
