@@ -246,3 +246,141 @@ parallel; WO3's PR-method tests run after R1-3. Batch later: R1-4 (conditional),
 
 Not decided here: the nested-EO tear versus globalization question (only if Q-1 fails); the stream table's vf for
 `single` models (X10).
+
+## 12. Q-4 ruling: a held root is a density branch (closes §11 Q-4; W3-R1-3-F1, F2)
+
+Design lane (`architect`), brief `docs/briefs/LINE07-W3-Q4.md`, at `wp/W3-R1-3` 78bcfab9. Check script
+`~/.cache/line07/w3r1-probes/q4_branch_check.py`, log `~/.cache/line07/w3q4-branch.log` (diagnostic, not gate
+evidence; it spies the face's own A and B).
+
+**Rule.**
+1. *Branches.* A FLUID slot's held root `r` names a density branch, not a storage index. For `cubic.pr-v1`, at a state
+   with three roots Z > B (ascending) the branches are the indices: 0 bottom, 1 middle, 2 top. At a state with one root
+   the lone root continues the **top** branch if Z > (1 − B)/3 (the cubic's inflection, −c2/3; strict), otherwise the
+   **bottom** branch; the middle branch never survives alone. The method declares this per root and point in a new
+   field `PhaseModelValues.branch`, (R, N) int8: the branch of each present root, −1 where absent. `None` (the default,
+   every other face) means branch = index.
+2. *Read.* Wherever a held root is read against a face evaluation, the slot reads `held_root(values, r)`: `r` itself
+   when `present[r]`; otherwise the one present root whose declared branch is `r`; otherwise none. None is
+   `root_absent`, raised and noted exactly as now (same message, same integer `r`).
+3. *Hold.* The integer never changes at an iterate (Q4.R6). At closure the switch test compares the least-Gibbs
+   present root with the root the slot reads (`held_root`), not with its integer. A switch stores the least-Gibbs index
+   and records `root_switch` as now.
+4. *The lone root on the other branch.* A held 2 whose lone root is on the bottom branch (past the vapour spinodal,
+   roots 1 and 2 merged), and a held 1 at any one-root state, read nothing: the branch has vanished, `root_absent`, the
+   solve steps back (notice text unchanged).
+5. *Held 0, unchanged.* `present[0]` holds whenever any root does (ascending, NaN last), so a held 0 reads index 0 as
+   today, whatever the lone root's branch. This is the one place where the integer does not fix the branch: a slot
+   opened at a one-root state (`_opening`, a witness) holds 0 on either branch. Not changed here (Q-6).
+
+**Justification.**
+- Q4.R6 already says "the root (density branch)". The face's index is its storage order. At the liquid spinodal the
+  bottom pair (0, 1) merges at the local maximum of f(Z) and the top root's index drops from 2 to 0, while the top root
+  itself is a simple root there, analytic in (T, P, n) through the change: ln φ, h, s, v and their derivatives on the
+  held branch are one smooth function across it, so the flash's residual and Jacobian stay one function. Reading index
+  2 (NaN) there is a storage artefact: that is F1. At the vapour spinodal (1 and 2 merge at the local minimum) the top
+  branch ends in a fold, there is no continuation, and `root_absent` is right.
+- The inflection test is exact wherever the count changes. f(Z) = Z³ + c2 Z² + c1 Z + c0 is monic. With distinct
+  extrema Z_a < Z_i = −c2/3 < Z_b, one real root means either f(Z_a) < 0 (f < 0 on (−∞, Z_b], the root lies above Z_b:
+  the top root survived) or f(Z_b) > 0 (the root lies below Z_a: the bottom root survived). The decision Z > Z_i
+  therefore has a margin of at least Z_b − Z_i = √(c2² − 3 c1)/3 > 0 at every one-root state with a three-root
+  neighbour across a spinodal. A root cannot cross B (f(B) = −2B² < 0), so the count of roots Z > B is 1 or 3 and the
+  rule's cases are complete. Without extrema (c2² ≤ 3 c1) the branches are not distinct; the test then flips where the
+  lone root crosses Z_i (a pseudo-critical line, no count change) and a held 2 reads nothing there: the "near a critical
+  point" case the notice already names. The test is stateless and comes from the evaluation the residual uses.
+- Check (script above). The root table's one-root vapours (380 K; 1094850 and 1094880 Pa): Z 0.91196 against
+  Z_i 0.32843 (B 0.01471, 0.01472), top. Along six paths (F1's successive-substitution move from x at three roots to
+  x at one root; y_V, x_L and z in P at 380 K; z and y_V in T over 240 to 800 K at 1094850 Pa), roots followed by
+  nearest Z across every 3 ↔ 1 change: 8 changes (4 top and 4 bottom survivors, both directions; x_L loses its top
+  branch at 1559524.6 Pa), 0 disagreements with the test.
+- Rejected. **Π (O-11):** Q4.R6 keeps character out of identity, and Π is not tied to the cubic's topology: near the
+  critical region a top-branch root can be liquid-like and a bottom-branch root vapour-like, so Π would refuse a
+  continuing branch or move a slot onto the other one without a record. **Candidate (a)**, the lone root at every
+  index: it changes `PhaseModelValues` at every one-root point (each supercritical gas), gives a held 1 a value where
+  the middle branch has vanished, duplicates the root in every enumeration (`trials.enumerate_roots`,
+  `_least_gibbs_root`, the verifier's `root[k]` candidates), and its argmin tie goes to index 0, which is F2's hazard.
+  **Full branch encoding** (the opening, witnesses and switches store the declared branch, so a lone top root opens as
+  2): right for Q-6 too, but it changes the stored integer at every one-root top opening, and every consumer that
+  indexes by the integer must then resolve or read NaN on paths that run today; one missed consumer moves ordinary
+  bytes. The rule chosen changes only calls that raise today: a missed consumer can only leave a new path broken, which
+  the acceptance below catches.
+
+**F2's hazard and its removal.** With (a), the closure at a one-root vapour finds the least-Gibbs root at index 0 (a
+tie), records `root_switch` and stores 0, so a warm start into a three-root state reads the liquid root. Under rule 3
+the slot at a one-root point reads index 0, which is the least-Gibbs index: no switch, the slot keeps 2, and a warm
+start into a three-root state reads index 2, the vapour. A switch at a one-root state cannot occur: the only present
+root is the one the slot reads, or `solve_set` has already raised.
+
+**The orchestrator's observation (held 0).** The path exists. (i) A slot opened on index 0 at three roots whose
+iterate crosses the liquid spinodal reads the lone top root (v about 30-fold larger at 380 K, a jump in the residual)
+without a raise. (ii) A slot opened at a one-root top state (held 0) and carried into a three-root state reads the
+bottom root. Both are silent branch changes against Q4.R6, both exist today, neither causes F1 to F3. Covering (i) by
+a raise would turn a path that now recovers (the slot merges with the vapour, the stability test decides) into a
+failing successive substitution, a loss of totality; covering (ii) needs the full encoding. The rule leaves them as
+they are (rule 5); Q-6 measures whether any run reaches them.
+
+**Identity.** `held_root` returns `r` whenever `present[r]`, so every call that does not raise today reads the same
+index and gives the same bits. The closure test equals today's whenever the held root is present at the closure; it
+can be absent there today without a raise only through `_merge` (a merged composition within τ_comp of a spinodal;
+none known). `branch` is read only on the absent path. A run moves only if it raises `root_absent` today. Expected
+moves, all unreleased W3 panel runs: PB-D prop (80 refused trials), PB-D hint (`unsupported`), PB-B hint (iteration 1
+`BOUND_BLOCKED`). Any other moved byte (F0, matrix, slice, `tests/f5`, `tests/x08`, `tests/f6`) is a STOP, reported
+with the run and whether its attempt records carry a `root_absent` note at 78bcfab9. Not affected: F5-W2a4-1 (no new
+`root_switch` arises), the notice catalogue (same code, message and args), the PH bisection (§3).
+
+### 12.1 Work order W3-R1-3b (replaces the rest of row W3-R1-3)
+
+| Id | Scope, files | Acceptance (numbers) | Lane | Order |
+| --- | --- | --- | --- | --- |
+| W3-R1-3b | Held root read on its density branch (§12): `methods/phase_model.py`, `methods/cubic_pr.py`, `phase/multiphase.py`, `phase/trials.py`, `methods/native.py`, `verify/phase_check.py` (docstrings also `material/model.py:275-276`); tests `tests/w3/test_w3_flash_totality.py`, `tests/w3/test_row5_pb.py` | T1: the three strict xfails pass, β_V and PH T against the 50-digit references within 1e-12 (abs; T rel), the 1013250 Pa case too. T2: no `root_switch` in the closures at 1094850, 1094880; the vapour slot holds 2. T3: warm start from the 1094850 closure into 1013250 Pa returns β_V within 1e-12, no `root_switch`. T4: 228 of 228 TP states return a set. T5: `branch` and `held_root` as step 5. PB-D prop: 0 `invalid_trial` from `root_absent` at `D#drum`, a restart to two phases, R5.A5 passes. PB-D hint: no `unsupported`, R5.A6 passes. PB-B hint: outcome recorded (Q-2). F0 PASS 9/9; `coverage_matrix --check` 132 triples, 50 VERIFIED; `slice_e2e` 8/8; `tests/f5`, `tests/x08`, `tests/f6` and the surface suites same counts as at 78bcfab9, no re-pin. A moved byte outside the three named PB runs: STOP | Opus | next; before WO3's PR tests and WO6 |
+
+Steps (one engineer, about 150k context; commits: steps 1 to 4 with T5; T1 to T4; step 6; step 9):
+1. `methods/phase_model.py`: `branch: NDArray[np.int8] | None = None` as the last field of `PhaseModelValues`;
+   `held_root(values, root, k=0) -> int | None` (rule 2: `0 <= root < R and present[root, k]` gives `root`; else, if
+   `branch` is not None and exactly one root is present at k and its branch equals `root`, that index; else None);
+   `select_roots` carries `branch` (`_take`) when it is not None; export it. The module docstring's **Roots** paragraph
+   states rules 1, 2 and 5.
+2. `methods/cubic_pr.py` `CubicPR.evaluate`: `branch = where(present, arange(3)[:, None], -1)` as int8; where exactly
+   one root is present and `roots[0] > (1.0 - big_b.v) / 3.0` (the polished roots and `big_b.v` the face already
+   uses), `branch[0] = 2`; pass it. No other field changes. The module docstring names the rule.
+3. Consumers through `held_root`, every field read at the returned index: `phase/multiphase.py` `_at` (229-256) and
+   `implicit_rows` (871-878); the closure switch (1185-1190): switch iff `resolved is None or least != resolved`,
+   `resolved` from the evaluation `_least_gibbs_root` makes (give it an optional `held` argument that also returns the
+   resolved index); `phase/trials.py` `evaluate_point` with a given root (173-182): `ModelPoint.root` stays the held
+   integer, ln φ, d_n and ln v come from the resolved index, None with `answered` raises `TrialUnansweredError` as
+   now, None without it reads `root` as now; `methods/native.py` `evaluate_root` (181-185, refusal text unchanged);
+   `verify/phase_check.py` 476 and `answer`/`trials` (727-735: the skip set and the held ln v list use the resolved
+   indices). After this step `grep -n "present\[" src/openflowsheet/{phase,methods,verify}` shows reads by a held root
+   only inside `held_root`; the rest are enumerations (`multiphase.py:360`, `trials.py:382`, `tangent_plane.py:57`,
+   `native.py:162`, `phase_check.py:716, 775`, `delegated_face.py:188`).
+4. Docstrings: `multiphase.py` module docstring (the `root_switch` sentence: "the root the slot reads, `held_root`");
+   `phase_check.py` 31-35 and `material/model.py:275-276` ("the face's root index" becomes "the held root, read on its
+   branch by `held_root`").
+5. Tests, `tests/w3/test_w3_flash_totality.py`. T1: unmark the three strict xfails, `TOL` 1e-12 for every TP and PH
+   assertion. T2: at 1094850 and 1094880 Pa the closure's records hold no `root_switch` and the slot of larger v holds
+   root 2. T3: `flash_face(..., warm=<the 1094850 closure's slots>)`, TP at (z, 380 K, 1013250 Pa): two slots, β_V
+   equal to the 1013250 reference within 1e-12, no `root_switch`. T4: TP at z = F9, T = 240 + 10k K (k = 0..56), P in
+   {1013250, 1093524.3882805204, 1094850, 1094880} Pa: a set at each of the 228 states, no `FlashError`. T5 (face):
+   `branch` is (0, 1, 2) at the root table's three-root rows and (2) at its two one-root vapour rows; at the 1094850
+   row's x_L composition, 380 K and 2.0e6 Pa (one root, bottom branch) it is (0); `held_root` there: held 2 gives 0 at
+   the vapour rows and None at x_L; held 1 gives None at all three; held 0 gives 0 at all three.
+6. PB: `tests/w3/test_row5_pb.py`: count PB-D prop's `invalid_trial` records from `root_absent` at `D#drum` (0), its
+   restart to two phases, R5.A5; R5.A8[PB-D] by its outcome; PB-D hint R5.A6 and R5.A10[PB-D hint]; PB-B hint's
+   outcome (Q-2: R1-4 only if `BOUND_BLOCKED` remains with an `amount:<point>:<label>` observation). Unmark each strict
+   xfail that passes; re-point the rest at a W3-R1-3b finding.
+7. Probe, not a test: T4 at 1 K steps (2244 states); failures and wall time in the WO entry.
+8. Identity, as the row says; `pytest -q tests/w3` counts.
+9. `docs/W3_DECISIONS.md` `## W3-R1-3b` with every number, and `DECISION W3-R1-3b-1: a held root is read on its
+   density branch (rulings §12)`.
+
+Gate G3b (orchestrator): T1 at 3 of 3 TP states and PH within 1e-12; T2, T3 pass; T4 228/228; PB-D prop 0
+`root_absent` invalid trials; R5.A5, R5.A6 pass; F0, matrix and slice unchanged.
+
+### 12.2 Open questions (each with a default)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| Q-6 | Does any run reach a held-0 silent branch change, (i) or (ii) above? | fact: a probe that records, per slot within one flash call, the declared branch of the root `held_root` reads (`values.branch`) at the opening and at each `solve_set` exit; an event is a slot whose read branch changes. Over `tests/f5`, `tests/x08`, `tests/w3` and F0's PR runs | Nothing built in 0.7. Count 0: record the latent gap in `docs/W3_DECISIONS.md` and close. Count > 0: a conditional WO (full branch encoding, rule 5 removed, each moved run named; a released byte that moves goes to a card) |
+| Q-7 | Is §12 an ADR 0064 amendment? | user preference (record form) | No: it is Q4.R6's own reading ("density branch") and moves no existing byte; DECISION in `docs/W3_DECISIONS.md`, register entry at W3's close. If the W3 reviewer judges it an amendment, one sentence joins the pending W3 amendment card (U-2 (a)) |
+| Q-8 | T4 or the probe finds a held 2 meeting a bottom lone root inside the successive substitution (a real vanishing; totality still lost there)? | fact (T4, step 7) | STOP that item; file (T, P, slot composition, roots) for a design ruling on a step back in the successive substitution; the rest of R1-3b's acceptance stands; nothing built |
+| Q-2 | (unchanged) Is item 2's block still there after R1-3b? | fact (step 6) | R1-4 only if it is |
