@@ -216,3 +216,69 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   `tests/test_m07a_surface_chain.py`: 3116 passed, 30 skipped, 2 xfailed, 0 failed (4369 s; W3-WO8's uncommitted
   files present in the tree); `coverage_matrix --check` clean (132 triples, 50 VERIFIED); F0 PASS (M1 50/50 ... M9
   42/42). C4: `ruff check` and `ruff format --check` clean on `tests/w3/test_row5_hr.py`. No `src/` change.
+
+## W3-WO8 (PB case, R5.A1 to A10; Opus; brief `docs/briefs/LINE07-W3-WO8.md`)
+
+- **W3-WO8-1** File layout. `benchmarks/w3/panel/pb/revision.json` is `{"states": {PB-A..PB-E: revision},
+  "hint": {PB-B, PB-D: hinted revision}}`; `changeset.json` has the same keys: each state's change set (one
+  `set` per top-level member, `expected_revision` null, as X08's) and the hint's second change set (one `set` on
+  `["connections", 1, "initialization_hint"]`, `expected_revision` the state's revision). Generator:
+  `python tests/w3/test_row5_pb.py`; `test_the_committed_files_are_the_case` pins both. Ids are the panel's (F9,
+  V, D, `s9`, `s10`, `s10v`, `s10l`; sinks Kv, Kl); revision ids `w3-pb-<a..e>` and `-hint`. The revisions use
+  W3-WO5's builder (`test_w3_pr_states.revision`, `_feed(9)`). Alternative: one file per run (ten files).
+- **W3-WO8-2** Readings (W3-WO5-4 extended). Drum T: the certified stream point of `s10l` (ΔP 0). "Signature
+  LIQUID / VAPOR+LIQUID": the drum's phase count on the final attempt's `phase_set:D#drum` (`FLUID` /
+  `FLUID+FLUID.2`). Vapour outlet: Σ `s10v` amounts of the bundle's `solution-state.json`; β = vapour / n_tot;
+  x, y from the `s10l`, `s10v` amounts, C2H4 and Cl2 exact zeros. Drum P: `s10v~P`, `s10l~P` (the drum owns no P).
+  tm_min and `near_threshold`: the certificate's `phase_report` entry `D#drum`; τ_E: the `energy_balance.D`
+  check's tolerance; "the verdict carries `near_threshold`": a `near_threshold` limitation in the certificate.
+  NC-PB's double: the spy hands the public route's policy on with `max_iterations_per_attempt` 1
+  (`dataclasses.replace`, as X08-WO4-B's `RUN_POLICY` cell).
+- **W3-WO8-3** The outcome misses (A3, A6, A8[PB-D], A10[PB-B hint], A10[PB-D hint]) are strict xfails naming
+  their finding, though the brief allows strict xfails only for A4 (F5) and a class mismatch (A5). Reason: the
+  branch is shared (W3-WO9) and the misses are route defects, not case defects; a strict xfail fails the suite the
+  moment the route gives the registered result. C1 is a **miss** for these five items. Alternative: leave them
+  failing. Reversible by: delete the marks (`F2`, `F3`, `F4`, `A10_MISSES` in the test).
+- **W3-WO8-F1 (Q3, panel F5)** PB-C's drum: tm_min 4.5166315132405543e-11 (reference 4.5164632645851639e-11, diff
+  1.7e-15), inside τ_tm by 220x, yet `phase_report` `near_threshold` false, `ContractResult.near_threshold`
+  `{'D': ()}`, verdict VERIFIED with no `near_threshold` limitation: silent ambiguity. **Q3's answer: no**, the
+  C > 1 path does not set `near_threshold` at PB-C. R5.A4 is a strict xfail `not_yet_built(X08 carrier)`. Owner:
+  X08 (carrier).
+- **W3-WO8-F2** PB-D prop ends `STAGNATION` after 23 iterations in one attempt (drum one FLUID, no restart;
+  `flags` indicator 80; residual_norm 15.32), FAILED, class numerical (predicted: verified, wrong regime). At the
+  stall `s10~P` = 1094865.3217815363 Pa (p_spec 1094850: P moved 15.32 Pa to P*) and T 279.63960876857 K (T*):
+  the one-phase Newton runs onto the boundary instead of converging to the metastable liquid (T_liquid
+  279.63961355377 K) and letting the screen restart it. Wall 91.0 s > 60 s (C2 miss). R5.A5 (class mismatch) and
+  A8[PB-D] (vapour 0 vs 1.51e-3; P off p_spec) strict xfails. Design lane (globalization near a phase boundary).
+- **W3-WO8-F3** PB-B hint ends `BOUND_BLOCKED` at iteration 1 (`amount:D#drum:FLUID` 0.1201, residual_norm
+  1355.6), FAILED. The drum opened FLUID+FLUID.2 with its vapour outlet at 379.64 K; the class is zero flow (the
+  Q4 rule) as predicted, the outcome is not A2's state; ĥ_10 differs from ĥ_9 by 2.87e-7 relative (unconverged).
+  R5.A3 and A10[PB-B hint] strict xfails.
+- **W3-WO8-F4 (STOP)** PB-D hint: the solve returns `unsupported` (`root_absent: FLUID root 2 is absent at T =
+  380.0 K, P = 1094850.0 Pa`, point `D#drum`) raised by the method during the run; no run, no state. The message
+  engine also logs `MSG-G3 defect: root_absent: missing param 'slot'` for it. F3 and F4 both open the drum near
+  380 K from a hint at 277.27 K (not investigated: WO8 builds cases). R5.A6 and A10[PB-D hint] strict xfails.
+- **W3-WO8-F5** X08-WO4's class map reads converged one-phase C > 1 runs as **ambiguous**: PB-A, B, C prop carry
+  `indicator_untracked(D#drum, FLUID.2)` (PB-E's converged attempt `FLUID.3`), and X08-WO4-C-2's order reads that
+  note before "none". §3 predicts "none" for PB-A, B prop (A1, A2 do not assert it) and for PB-D hint (A6 does;
+  not reached, F4). Design lane: what "none" is on a C > 1 run.
+- **W3-WO8-4** PB-D hint runs only with `W3_WO8_F4=1` (commit 99e53d18, isolated). Its refusal renders with a
+  catalogue defect (`MSG-G3 defect: root_absent: missing param 'slot'`), which fails the whole pytest session
+  (`tests/conftest.py` `pytest_sessionfinish`) on the shared branch. By default A6 and A10[PB-D hint] are skipped;
+  with the variable they xfail on F4 and the session fails on MSG-G3. Alternative: run it by default (tests/w3
+  red for every engineer on `wp/W3`). Reversible by: `git revert 99e53d18`.
+- **W3-WO8 gates** (commits ee0a00bf, 99e53d18; logs `~/.cache/line07/wo8-*.log`).
+  - Runs (C2, public route, `default` = F6-compiled-v1): PB-A prop 6.2 s, 1 attempt, 1 iteration, VERIFIED; PB-B
+    prop 5.6 s, 1/1, VERIFIED; PB-B hint 21.6 s, 1/1, BOUND_BLOCKED FAILED; PB-C prop 5.6 s, 1/1, VERIFIED; PB-D
+    prop **90.2 s (> 60 s, C2 miss)**, 1 attempt, 23 iterations, STAGNATION FAILED; PB-D hint 14.7 s, refused (F4);
+    PB-E prop 54.6 s, 3 attempts (2, 0, 1 iterations), VERIFIED; NC-PB 8.4 s, 1/1, BUDGET_EXHAUSTED FAILED.
+  - C1 `pytest -q tests/w3`: 53 passed, 2 skipped, 23 xfailed, session rc 0 (with W3-WO8-4). Pass: A1 (T rel
+    5.5e-16, vapour 0, vs VCM T10 rel 5.5e-16), A2 (T rel 4.8e-16, tm_min 1.198276034009016e-5 diff 2.1e-15,
+    `near_threshold` false, no cause), A7 (T rel 3.4e-16, vapour diff 3.4e-13, β diff 6.3e-16, x, y within 1e-8,
+    class wrong regime, restarted tm_min -0.0721), A8 at A, B, C, E (vapour 0, 0, 0, diff 3.4e-13; P exact), A9
+    (BUDGET_EXHAUSTED, FAILED, numerical, `residual_norm` present), A10 at 6 runs (Q 0 W, τ_E 0.133 W, ĥ_10 = ĥ_9
+    exactly). Strict xfail: A4 (F1), A5 and A8[PB-D] (F2), A3 and A10[PB-B hint] (F3). Skipped: A6, A10[PB-D hint]
+    (F4, W3-WO8-4). **C1 miss** on A3, A5, A6, A8[PB-D], A10[PB-B hint], A10[PB-D hint].
+  - C3: `tests/f6 tests/x08 tests/test_t08_w2_*.py tests/test_t07_*.py tests/test_m07a_surface_chain.py` 3116
+    passed, 30 skipped, 2 xfailed (73 min); `coverage_matrix --check` clean (132 triples, 50 VERIFIED); F0 PASS (M1
+    50/50 ... M9 42/42). C4: `ruff check`, `ruff format --check` clean on `tests/w3/test_row5_pb.py`. No `src/` change.
