@@ -3,8 +3,9 @@
 - `--check` on the built-in registry regenerates the committed table (`-v2`, its cases included)
   exactly, re-measures every bases state's phase set, and finds no untyped refusal; its one other
   problem is the misses, which are exactly the committed table's admitted rows not `VERIFIED`.
-  E-F6-4's case half (every admitted case `VERIFIED`) is a strict xfail while misses remain: the
-  check itself stays failed (`matrix=` in the battery), with no exception list.
+  E-F6-4's case half (every admitted case `VERIFIED`) is met since X08-DA (DECISION X08-DA-3):
+  pr-c1's three `liquid` triples are refused at admission, so the 50 admitted cases are all
+  `VERIFIED`.
 - One case by hand: `std.turbine` on `composed.iapws95-v1` built from FB-04's revision with the
   bases entry's `vapour` state and the turbine's `coverage` numbers written out, run through
   `run_v2_compiled`, gives the generator's outcome (status, solve outcome, attempts, failing
@@ -55,7 +56,9 @@ def test_check_on_the_builtin_registry(tmp_path: Path, capsys: pytest.CaptureFix
     line = capsys.readouterr().out
     print(f"\n{line}")
     assert TABLE["table_format"] == "openflowsheet-coverage-matrix-v2"
-    assert len(ADMITTED) == 53  # 55 less pr-c1's compressor and turbine, refused (F5-WO2b 5.6)
+    # 55 less pr-c1's compressor and turbine (F5-WO2b 5.6) and its pump, flash and decanter
+    # (`liquid_components_excluded`, ADR 0065 D5 amendment; DECISION X08-DA-3).
+    assert len(ADMITTED) == 50
     if MISSES:
         expected = f"; 1 problems: {len(MISSES)} admitted cases not VERIFIED: {', '.join(MISSES)}; "
         assert code == 1
@@ -65,11 +68,8 @@ def test_check_on_the_builtin_registry(tmp_path: Path, capsys: pytest.CaptureFix
         assert ": clean, " in line
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="E-F6-4 case half not met: admitted cases not VERIFIED (docs/F6_DECISIONS.md F6-W5b6a)",
-)
 def test_e_f6_4_every_admitted_case_is_verified() -> None:
+    # E-F6-4's case half, met since X08-DA (DECISION X08-DA-3): the strict xfail is gone.
     assert MISSES == []
 
 

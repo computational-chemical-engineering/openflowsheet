@@ -52,7 +52,9 @@ methods:
         z > 0 every subcooled state measured is TWO_PHASE (240 K and 5e6, 3e7 Pa at z_NH3 = 0.9996:
         vapour fractions 4.1e-4, 4.2e-4); no LIQUID on the 36-point grid of LINE07-X08 ruling 7;
         at 240 K, 5e6 Pa and z_light 1e-8, 1e-5 every light's liquid mole fraction is exactly 0.0,
-        y_NH3 0.0344 (X08-R13); the pump and flash triples on this state wait for F5-WO2
+        y_NH3 0.0344 (X08-R13); so a unit whose coverage feed is liquid (std.pump, std.flash,
+        std.decanter) is refused at admission, liquid_components_excluded (ADR 0065 D5 amendment,
+        card ofs-line07-prc1-liquid-2)
   composed.wilson-ig-v2:
     convention: WILSON-IG-ref-v1
     components:

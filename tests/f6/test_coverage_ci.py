@@ -4,8 +4,8 @@
   unit's case generated from its manifest's `coverage`, every pattern x its one specification set,
   sheet §4.10's ten rows, `pid` out of scope); a generated case of a formless mixer fails naming
   `mix_energy` (the generator's own mutation control).
-- C2: `coverage_matrix --check` on the built-in registry must pass: a strict xfail while the
-  open findings hold its misses, so it flips when the matrix is clean.
+- C2: `coverage_matrix --check` on the built-in registry passes (a plain test since X08-DA,
+  DECISION X08-DA-3: no admitted miss remains).
 - C3 (E-F6-4): `--check` fails naming the problem when one bases entry is deleted, one named state
   is removed from a bases entry (both on a temporary bases file), or one built-in refusal is made
   untyped (its `refusal` dropped from the built-in run's verdict rows).
@@ -50,8 +50,10 @@ MISSES: Final = {
 #: VERIFIED (33 of 55); F5-WO2 still owns the composed ones (`flash:multicomponent` from
 #: `phase/flash.py`). Since F5-WO2b-5 (design note 5.6) pr-c1's compressor and turbine are refused
 #: at admission, `capability_missing(..., vocab:s:1)`: 53 admitted, 50 VERIFIED. X08-R5-F1 (the
-#: coolprop-heos p_spec domain) owns no row since X08-R11b.
-FINDINGS: Final = "F5-WO2, F6-W5b6a-Q1"
+#: coolprop-heos p_spec domain) owns no row since X08-R11b. Since X08-DA (ADR 0065 D5 amendment,
+#: card ofs-line07-prc1-liquid-2; DECISION X08-DA-3) pr-c1's pump, flash and decanter are refused
+#: at admission, `liquid_components_excluded`: 50 admitted, 50 VERIFIED, no finding owns a miss.
+FINDINGS: Final = ""
 #: A method whose admitted cases are all VERIFIED (the splitter and valve since X08-R3, finding
 #: F6-W4b1-F2 closed; the pump since X08-R5); its `vapour` state feeds seven units.
 METHOD: Final = "composed.iapws95-v1"
@@ -153,13 +155,10 @@ def test_e_f6_9_gen_names_a_missing_form(monkeypatch: pytest.MonkeyPatch) -> Non
 # -- C2: the coverage matrix in CI --
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=f"E-F6-4: admitted cases not VERIFIED while findings {FINDINGS} hold "
-    "(docs/F6_DECISIONS.md F6-W5b6b)",
-)
 @pytest.mark.usefixtures("memo")
 def test_coverage_matrix_check_on_the_builtin_registry(tmp_path: Path) -> None:
+    # E-F6-4's case half is met since X08-DA (DECISION X08-DA-3): no strict xfail.
+    assert MISSES == set() and not FINDINGS
     code, _, last = _check(tmp_path)
     assert code == 0, last
 

@@ -227,15 +227,18 @@
       "unit_version": "1.0.0"
     },
     {
-      "admitted": true,
-      "case": {
-        "reason": "bases entry lacks state liquid",
-        "status": "missing"
-      },
+      "admitted": false,
+      "case": null,
       "definition": "mat-v1",
       "method": "composed.pr-c1-v1",
       "method_version": "1.0.0",
-      "refusal": null,
+      "refusal": {
+        "code": "liquid_components_excluded",
+        "params": {
+          "method": "composed.pr-c1-v1",
+          "unit": "std.decanter"
+        }
+      },
       "unit": "std.decanter",
       "unit_version": "1.0.0"
     },
@@ -613,15 +616,18 @@
       "unit_version": "1.0.0"
     },
     {
-      "admitted": true,
-      "case": {
-        "reason": "bases entry lacks state liquid",
-        "status": "missing"
-      },
+      "admitted": false,
+      "case": null,
       "definition": "mat-v1",
       "method": "composed.pr-c1-v1",
       "method_version": "1.0.0",
-      "refusal": null,
+      "refusal": {
+        "code": "liquid_components_excluded",
+        "params": {
+          "method": "composed.pr-c1-v1",
+          "unit": "std.flash"
+        }
+      },
       "unit": "std.flash",
       "unit_version": "1.0.0"
     },
@@ -1193,15 +1199,18 @@
       "unit_version": "1.0.0"
     },
     {
-      "admitted": true,
-      "case": {
-        "reason": "bases entry lacks state liquid",
-        "status": "missing"
-      },
+      "admitted": false,
+      "case": null,
       "definition": "mat-v1",
       "method": "composed.pr-c1-v1",
       "method_version": "1.0.0",
-      "refusal": null,
+      "refusal": {
+        "code": "liquid_components_excluded",
+        "params": {
+          "method": "composed.pr-c1-v1",
+          "unit": "std.pump"
+        }
+      },
       "unit": "std.pump",
       "unit_version": "1.0.0"
     },
