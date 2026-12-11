@@ -30,9 +30,10 @@ an active phase leaves all three `unsupported`.
 
 **A `single` method** (F5-W2c, DECISION F5-W2c-1): its one family is `FLUID`, its slots `FLUID`,
 `FLUID.2` (π = 2: two roots), and a label does not name a root. The state gives each active
-slot's held root (`PhasePoint.roots`, the face's root index); the verifier evaluates the method's
-face (`face.evaluate`, the `methods.phase_model` protocol `verify/tangent_plane.py` reads) once at
-(T, P) and takes every active slot on its root (absent: refused, the three rows `unsupported`).
+slot's held root (`PhasePoint.roots`, the held root, read on its branch by `held_root`); the
+verifier evaluates the method's face (`face.evaluate`, the `methods.phase_model` protocol
+`verify/tangent_plane.py` reads) once at (T, P) and takes every active slot on its root (absent:
+refused, the three rows `unsupported`).
 `equilibrium` at π = 2 is ln φ of the second slot's root minus the first's; `stability` runs the
 same test over the **other present roots**, each a candidate `root[<k>]`, except a root within
 `TAU_SAME_ROOT` in ln v of an active slot's (the solver's same-root rule). A `single` method
@@ -91,6 +92,7 @@ import numpy as np
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.state import EvaluationState
 from openflowsheet.methods.delegated_face import delegated_face
+from openflowsheet.methods.phase_model import held_root
 from openflowsheet.thermo import PropertyRequest
 from openflowsheet.verify import CheckResult, dormant, evaluated, unsupported
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
@@ -473,7 +475,8 @@ def _many(
             np.array([point.pressure]),
             np.array([[x[j] for j in order]], dtype=float),
         )
-        if not 0 <= root < values.present.shape[0] or not bool(values.present[root, 0]):
+        read = held_root(values, root)  # the held root on its density branch (rulings §12)
+        if read is None:
             reason = (
                 f"phase_check: {label} refused at (T, P): root_absent: no root {root} at "
                 f"T={point.temperature!r}, P={point.pressure!r}"
@@ -483,7 +486,7 @@ def _many(
                 for check in ("equilibrium", "spec", "stability")
             ]
             return tuple(results)
-        active.append((values, root))
+        active.append((values, read))
 
     # equilibrium: ln x_i + ln φ_i of every phase holding i against the first phase holding it,
     # i within each phase's support only; a component of p's support present in the point
@@ -723,16 +726,21 @@ def _roots(
             for item in items
         }
 
+    # the active slots' held roots, each read on its density branch (rulings §12)
+    read = [held_root(values, r) for r in point.roots]
+
     def answer(label: str, items: tuple[str, ...]) -> dict[str, float] | str:
-        root = point.roots[labels.index(label)]
-        if not 0 <= root < len(present) or not present[root]:
+        index = labels.index(label)
+        root, at_root = point.roots[index], read[index]
+        if at_root is None:
             return f"root_absent: no root {root} at T={point.temperature!r}, P={point.pressure!r}"
-        return at(root, items)
+        return at(at_root, items)
 
     def trials() -> Iterator[tuple[str, dict[str, float] | str]]:
-        held = [math.log(float(values.v.value[r, 0])) for r in point.roots if present[r]]
+        active = {r for r in read if r is not None}
+        held = [math.log(float(values.v.value[r, 0])) for r in sorted(active)]
         for root, here in enumerate(present):
-            if not here or root in point.roots:
+            if not here or root in active:
                 continue
             ln_v = math.log(float(values.v.value[root, 0]))
             if any(abs(ln_v - other) <= TAU_SAME_ROOT for other in held):

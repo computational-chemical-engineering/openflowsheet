@@ -34,6 +34,7 @@ import w3_vcm_reference as vcm  # noqa: E402
 from test_w3_records import SUBSTREAM, _lock_of_the_file  # noqa: E402
 
 from openflowsheet.methods.native import NativeProvider, compose_method  # noqa: E402
+from openflowsheet.methods.phase_model import PhaseModelValues, held_root  # noqa: E402
 from openflowsheet.phase.multiphase import FaceFlash, flash_face  # noqa: E402
 from openflowsheet.phase.types import FlashError  # noqa: E402
 
@@ -116,3 +117,66 @@ def test_ph_at_h9_and_1094850_pa_is_pb_d(provider: NativeProvider) -> None:
     print(f"PH: T {result.temperature!r} (ref {t_ref!r}), beta_V {found!r} (ref {beta_ref!r})")
     assert abs(result.temperature - t_ref) <= TOL * t_ref
     assert abs(found - beta_ref) <= TOL
+
+
+def _rows() -> dict[str, tuple[float, float, np.ndarray]]:
+    """The root table's rows (`docs/W3_DECISIONS.md` W3-R1-3-F1): (T, P, n in the face's order),
+    compositions from the 50-digit references (the TP flash at 380 K, PB-D and PB-E)."""
+
+    def amounts(x: dict[str, Any]) -> np.ndarray:
+        return np.array([0.0, 0.0, *(float(x[c]) for c in ("EDC", "VC", "HCl"))])
+
+    z = Z / Z.sum()
+    rows: dict[str, tuple[float, float, np.ndarray]] = {}
+    for p in PRESSURES:
+        zd = vcm.norm({c: vcm.D(v) for c, v in PB["n_mol_s"].items()})
+        t, pressure = vcm.D(T_PROBE), vcm.D(p)
+        pr = vcm.PRM
+        k = {
+            c: pr.Pc[c] / pressure * mp.exp(vcm.D("5.373") * (1 + pr.w[c]) * (1 - pr.Tc[c] / t))
+            for c in zd
+        }
+        _, x, y = vcm.tp_flash(zd, t, pressure, k)
+        rows[f"x {p}"], rows[f"y {p}"] = (T_PROBE, p, amounts(x)), (T_PROBE, p, amounts(y))
+    rows["z 1013250.0"] = (T_PROBE, 1013250.0, z)
+    rows["z 1094850.0"] = (T_PROBE, 1094850.0, z)
+    for state in (PB_D, next(s for s in PB["states"] if s["id"] == "PB-E")):
+        t, p = float(state["T_K"]), float(state["p_spec_Pa"])
+        rows[f"{state['id']} x"] = (t, p, amounts(state["x"]))
+        rows[f"{state['id']} y"] = (t, p, amounts(state["y"]))
+    return rows
+
+
+THREE_ROOTS: Final = (
+    "z 1013250.0", "x 1013250.0", "y 1013250.0", "z 1094850.0", "x 1094850.0",
+    "PB-D x", "PB-D y", "PB-E x", "PB-E y",
+)  # fmt: skip
+TOP_VAPOURS: Final = ("y 1094850.0", "y 1094880.0")
+
+
+def test_the_face_declares_each_roots_density_branch(provider: NativeProvider) -> None:
+    """T5 (rulings §12.1 step 5): `branch` is (0, 1, 2) at the root table's three-root rows and
+    (2) at its one-root vapours; at the 1094850 row's x_L at 380 K and 2.0e6 Pa (one root, the
+    bottom branch) it is (0). `held_root`: a held 2 reads the lone top root, nothing on the
+    bottom branch; a held 1 reads nothing at one root; a held 0 reads index 0 (rule 5)."""
+    face = provider.face
+    rows = _rows()
+    rows["x 1094850.0 at 2.0e6"] = (T_PROBE, 2.0e6, rows["x 1094850.0"][2])
+
+    def values(name: str) -> PhaseModelValues:
+        t, p, n = rows[name]
+        return face.evaluate("FLUID", np.array([t]), np.array([p]), n[None])
+
+    for name in THREE_ROOTS:
+        at = values(name)
+        assert at.branch is not None and at.branch.dtype == np.int8, name
+        assert at.branch[:, 0].tolist() == [0, 1, 2], name
+        assert [held_root(at, r) for r in range(3)] == [0, 1, 2], name
+    for name, branch, reads in (
+        *((n, [2, -1, -1], [0, None, 0]) for n in TOP_VAPOURS),
+        ("x 1094850.0 at 2.0e6", [0, -1, -1], [0, None, None]),
+    ):
+        at = values(name)
+        assert at.present[:, 0].tolist() == [True, False, False], name
+        assert at.branch is not None and at.branch[:, 0].tolist() == branch, name
+        assert [held_root(at, r) for r in range(3)] == reads, name

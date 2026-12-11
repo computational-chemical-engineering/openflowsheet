@@ -20,6 +20,15 @@ exist at each point (absent slots hold NaN). `character` is Venkatarathnam and O
 (q* = 1: Π > 1 liquid-like, registration X08 F1, F8), so F5 can hold a root or switch it by its
 character (Q5.A10); a split model's character is NaN (its family decides).
 
+A held root names a **density branch**, not a storage index (rulings §12, DECISION W3-R1-3b-1).
+`branch` (R, N) declares the branch of each present root, −1 where absent; `None` (the default)
+means branch = index. For a cubic, at three roots the branches are the indices (0 bottom,
+1 middle, 2 top); a lone root continues the top branch (2) when Z > (1 − B)/3, the cubic's
+inflection, otherwise the bottom branch (0); the middle branch never survives alone. A slot
+holding root `r` reads `held_root(values, r)`: `r` when it is present, otherwise the one present
+root whose declared branch is `r`, otherwise none (`root_absent`). Since `present[0]` holds
+whenever any root does, a held 0 reads index 0 on either branch (rule 5, Q-6).
+
 **Fields** (`Field`: value and its derivatives at fixed T, P and the other amounts):
 ln φ_i (R, N, C), molar h, s, v and the mass density ρ (R, N); `d_t`, `d_p` of the value's
 shape, `d_n` with one more trailing axis C (∂/∂n_j). ln φ, h, v and ρ are homogeneous of degree 0
@@ -46,6 +55,7 @@ __all__ = [
     "PhaseModelEvaluator",
     "PhaseModelValues",
     "PhPoints",
+    "held_root",
     "ln_fugacity",
     "one_phase_ph",
     "select_roots",
@@ -86,6 +96,8 @@ class PhaseModelValues:
     s: Field
     v: Field
     rho: Field
+    #: (R, N): the density branch of each present root, −1 where absent; None: branch = index.
+    branch: NDArray[np.int8] | None = None
 
 
 class PhaseModelEvaluator(Protocol):
@@ -133,7 +145,22 @@ def select_roots(values: PhaseModelValues, index: Array) -> PhaseModelValues:
         s=values.s.take(index),
         v=values.v.take(index),
         rho=values.rho.take(index),
+        branch=None if values.branch is None else _take(values.branch, index),
     )
+
+
+def held_root(values: PhaseModelValues, root: int, k: int = 0) -> int | None:
+    """The root index a slot holding `root` reads at point `k` (module docstring, **Roots**):
+    `root` when present; else the one present root whose declared branch is `root`; else None."""
+    present = values.present
+    if 0 <= root < present.shape[0] and present[root, k]:
+        return root
+    if values.branch is None:
+        return None
+    (indices,) = np.nonzero(present[:, k])
+    if indices.size == 1 and int(values.branch[indices[0], k]) == root:
+        return int(indices[0])
+    return None
 
 
 def _take[A: np.generic](part: NDArray[A], index: Array) -> NDArray[A]:

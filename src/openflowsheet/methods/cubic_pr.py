@@ -16,6 +16,9 @@ composes on `ELEMENTAL-ref-v1` only, with D4's shifts (DECISION F4-WO5-3).
 by the trigonometric form when it has three real roots, Cardano's otherwise, each root then
 polished by two Newton steps on the cubic; the face's FLUID model reports every real root with
 Z > B, ascending (R = 3; absent slots NaN), with Venkatarathnam and Oellrich's Π (q* = 1).
+Each present root declares its density branch (`PhaseModelValues.branch`, rulings §12): at three
+roots the index; a lone root continues the top branch (2) when Z > (1 − B)/3, the cubic's
+inflection, otherwise the bottom branch (0).
 
 **Derivatives are analytic** (forward mode, `_Dual`): every intermediate carries its gradient in
 (T, P, x_1..x_C) with x unconstrained; the root's by the implicit function theorem on the
@@ -414,6 +417,9 @@ class CubicPR:
             )
             for name, parts in fields.items()
         }
+        branch = np.where(present, np.arange(ROOTS)[:, None], -1).astype(np.int8)
+        lone = present.sum(axis=0) == 1
+        branch[0, lone & (roots[0] > (1.0 - big_b.v) / 3.0)] = 2
         return PhaseModelValues(
             phase=PHASE,
             present=present,
@@ -423,6 +429,7 @@ class CubicPR:
             s=out["s"],
             v=out["v"],
             rho=out["rho"],
+            branch=branch,
         )
 
     def ideal_gas_cp(self, temperature: Array) -> Array:

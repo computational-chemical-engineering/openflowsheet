@@ -272,8 +272,9 @@ class PointEvaluation:
     #: An opened point's active phases' total amounts in signature order (the screen's
     #: disappearance test, `phase/contract.py`); empty for a declared-phase point.
     amounts: tuple[float, ...] = ()
-    #: A native opened point's slots' held roots in signature order (the face's root index, the
-    #: verifier's root identity at a `single` method, DECISION F5-W2c-1); empty otherwise.
+    #: A native opened point's slots' held roots in signature order (the held root, read on its
+    #: branch by `held_root`, the verifier's root identity at a `single` method, DECISION
+    #: F5-W2c-1); empty otherwise.
     roots: tuple[int, ...] = ()
     #: An opened point's active phases' per-component amounts n_p,i in signature order, every
     #: slot (not only a chain's head); empty for a declared-phase point. The framework's routed
