@@ -75,7 +75,11 @@ import scipy.sparse as sp
 
 from openflowsheet.canonical import state_sha256
 from openflowsheet.compile.spec import DomainError
-from openflowsheet.material.model import MaterialModel, StatePointRefusedError
+from openflowsheet.material.model import (
+    MaterialModel,
+    SetChangedError,
+    StatePointRefusedError,
+)
 from openflowsheet.material.phase_id import PhaseSet, render_phase_set
 from openflowsheet.numerics.newton import (
     Evaluation,
@@ -140,11 +144,6 @@ _ONE_PROBLEM: Final = "v2-compiled"
 #: behind the point id the material model puts in front of it.
 _ROOT_ABSENT: Final = re.compile(
     r"^(?P<point>[^\s:]+): (?:.*\W)?root_absent: (?P<label>\S+) root (?P<root>\d+) is absent"
-)
-#: Ruling 1 (Q1): a refused screen's removed slot and its amount fraction, as the material
-#: model's `(the set changed)` refusal renders them (`repr`, so the float reads back exactly).
-_REMOVED: Final = re.compile(
-    r"removed (?P<label>\S+): amount fraction (?:np\.float64\()?(?P<value>[^\s;)]+)"
 )
 
 type Entry = tuple[str, str, str]
@@ -506,6 +505,7 @@ class _Run:
             inputs = self.problem.point_inputs(slot.subject, x)
             flag: str | None = None
             failure: str | None = None
+            removed: tuple[tuple[str, float], ...] = ()
             indicators: Indicators | None = None
             try:
                 evaluation = self.model.evaluate(slot.subject, inputs)
@@ -519,6 +519,8 @@ class _Run:
                     flag = "amount"
             except DomainError as error:
                 flag, failure = "refused", str(error)
+                if isinstance(error, SetChangedError):
+                    removed = error.removed
                 self.note_root_absent(failure)
             if flag is None:
                 continue
@@ -536,10 +538,7 @@ class _Run:
                     )
                 elif failure is not None:  # ruling 1: a slot the point removed, its amount
                     self.refused_at.setdefault(x.tobytes(), {}).update(
-                        {
-                            f"amount:{slot.subject}:{found['label']}": float(found["value"])
-                            for found in _REMOVED.finditer(failure)
-                        }
+                        {f"amount:{slot.subject}:{name}": value for name, value in removed}
                     )
             elif failure is not None:
                 refused = refused or failure

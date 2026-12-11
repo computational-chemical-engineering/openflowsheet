@@ -35,6 +35,7 @@ import x08_methods as xm  # noqa: E402
 from test_fluid_roots import CONTRACT_POLICY  # noqa: E402
 
 from openflowsheet.compile.spec import DomainError  # noqa: E402
+from openflowsheet.material.model import SetChangedError  # noqa: E402
 from openflowsheet.material.phase_id import PhaseSet  # noqa: E402
 from openflowsheet.numerics.scaling import Scaling  # noqa: E402
 from openflowsheet.numerics.solve_record import Trace  # noqa: E402
@@ -99,11 +100,16 @@ class _SLPoint:
         self.evaluate(point, inputs)
 
     def evaluate(self, point: str, inputs: tuple[float, ...]) -> _Found:
+        removals: list[tuple[str, float]] = []
         try:
-            solved, *_, removed = solve_set(self.face, self.slots, self._z(inputs), P, T, "TP")
+            solved, *_, removed = solve_set(
+                self.face, self.slots, self._z(inputs), P, T, "TP", removals=removals
+            )
         except FlashError as error:
             raise DomainError(str(error)) from error
-        if removed or len(solved) != len(self.slots):
+        if removed:  # the material model's typed refusal (X08-WO6)
+            raise SetChangedError(f"the frozen set lost a slot: {removed}", tuple(removals))
+        if len(solved) != len(self.slots):
             raise DomainError(f"the frozen set lost a slot: {removed}")
         self.slots = solved
         solid = sum(s.n[1] for s in solved if s.model == SOLID)

@@ -126,6 +126,7 @@ __all__ = [
     "PhasePolicy",
     "PointEvaluation",
     "PointScales",
+    "SetChangedError",
     "StateInputs",
     "StatePointRefusedError",
     "StatePointSymbols",
@@ -182,6 +183,16 @@ class StatePointRefusedError(Exception):
     def __init__(self, coded: Coded) -> None:
         super().__init__(coded.code)
         self.coded = coded
+
+
+class SetChangedError(DomainError):
+    """A `DomainError` raised when a point's solve removed slots of its phase set (`(the set
+    changed)`): `removed` holds each vanished slot's label and amount fraction, as its text
+    renders them (X08-WO6: the phase contract's screen reads these, not the text)."""
+
+    def __init__(self, message: str, removed: tuple[tuple[str, float], ...] = ()) -> None:
+        super().__init__(message)
+        self.removed = removed
 
 
 @dataclass(frozen=True, slots=True)
@@ -841,11 +852,14 @@ class MaterialModel:
                 ln_f, iterations = found.residual, found.iterations
             else:
                 t0 = by_name["T"] if form == "TP" else found.temperature
+                removals: list[tuple[str, float]] = []
                 solved, t, ln_f, iterations, removed = solve_set(
-                    provider.face, found.slots, z, pressure, t0, form, target
+                    provider.face, found.slots, z, pressure, t0, form, target, removals=removals
                 )
                 if removed:
-                    raise DomainError(f"{point.point_id}: {'; '.join(removed)} (the set changed)")
+                    raise SetChangedError(
+                        f"{point.point_id}: {'; '.join(removed)} (the set changed)", tuple(removals)
+                    )
                 by_phase = {s.phase: s for s in solved}
                 slots = tuple(by_phase[s.phase] for s in found.slots)
             rows = implicit_rows(provider.face, slots, z, pressure, t, form, target, d_target)

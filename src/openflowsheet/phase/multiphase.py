@@ -494,13 +494,16 @@ def solve_set(
     successive: int = 0,
     incipient: Slot | None = None,
     model: str | None = None,
+    removals: list[tuple[str, float]] | None = None,
 ) -> tuple[list[Slot], float, float, int, list[str]]:
     """Equilibrium of `slots` at feed `z` (module docstring): the surviving slots, T, the final
     ln-fugacity residual, the Newton iterations and the removal records. `target` is the
     extensive H or S (native, J or J/K) for PH or PS, V (m³) for TV, β for PBETA and TBETA
     (the amount fraction of `model`'s slots). For TV and TBETA `pressure` is the start of P,
     `temperature` the fixed T, and P is returned in T's place. An `incipient` slot (β = 0 of its
-    model, its `n` a composition W) is solved in ADR 0064 D1's form and returned last."""
+    model, its `n` a composition W) is solved in ADR 0064 D1's form and returned last. Each
+    removal of a vanished slot is also appended to `removals` (when given) as data: the slot's
+    label and its amount fraction, the record's text without its rendering (X08-WO6)."""
     records: list[str] = []
     # a state-determined order, so the arithmetic does not depend on how the set was reached
     # (Q4.A1: trials forward and reversed give bitwise permutations)
@@ -535,6 +538,8 @@ def solve_set(
         except _VanishedError as gone:
             slot = slots[gone.index]
             records.append(f"removed {slot.phase.render()}: amount fraction {gone.fraction!r}")
+            if removals is not None:
+                removals.append((slot.phase.render(), float(gone.fraction)))
             slots = [s for k, s in enumerate(slots) if k != gone.index]
             slots = [replace(s, n=tuple(gone.n[k])) for k, s in enumerate(slots)]
             if not slots:
