@@ -694,6 +694,40 @@ def _s10_vetted(vetting: dict[str, Any], component: str, path: str) -> bool:
     )
 
 
+#: The twelve equalities of W3's vetting (W3 panel §7 (a), R5.A18), per record.
+W3_VETTING_EQUALITIES = frozenset(
+    {
+        "molar_mass_coolprop",
+        "critical_temperature",
+        "critical_pressure",
+        "acentric_factor",
+        "ideal_gas_cp_b0_b4",
+        "ideal_gas_cp_range",
+        "cas",
+        "inchi",
+        "inchikey",
+        "elemental_composition_formula",
+        "molar_mass_iupac_interval",
+        "rights_eos_source",
+    }
+)
+
+
+def _w3_vetted(vetting: dict[str, Any], component: str, path: str) -> bool:
+    """W3's vetting of these bytes and of this input (W3 panel §7 (a) item 3)."""
+    equal = vetting["retrieval"][component]["equal"]
+    return (
+        set(equal) == W3_VETTING_EQUALITIES
+        and all(flag is True for flag in equal.values())
+        and vetting["retrieval_all_equal"] is True
+        and vetting["retrieval_failures"] == []
+        and vetting["records_sha256"] == sha256_of(REPO_ROOT / path)
+        and vetting["inputs_sha256"]
+        == {"benchmarks/w3/reference.json": sha256_of(REPO_ROOT / "benchmarks/w3/reference.json")}
+        and vetting["generator"] == "docs/derivations/scripts/w3_vcm_reference.py"
+    )
+
+
 #: T08.A32's vetted record files (M01 spec §3.5, R-158; L01 spec §12.4, R-529; S10 spec §18 A5-1,
 #: R-722): the only files whose real (`synthetic: false`) records the repository may hold, each
 #: with its registered ids, the JSON that vets them and the retrieval predicate (iv). Adding a file
@@ -713,6 +747,12 @@ VETTED_RECORD_FILES: dict[str, tuple[tuple[str, ...], Path, Any]] = {
         ("CH3OH", "C2H5OH", "H2O"),
         REPO_ROOT / "benchmarks" / "s10" / "records-vetting.json",
         _s10_vetted,
+    ),
+    # W3 panel §7 (a)
+    "benchmarks/w3/components.yaml": (
+        ("C2H4", "Cl2", "EDC", "VC", "HCl"),
+        REPO_ROOT / "benchmarks" / "w3" / "records-vetting.json",
+        _w3_vetted,
     ),
 }
 
@@ -787,7 +827,7 @@ def _provider_identity_problems(single: str, record: dict[str, Any], convention:
     return problems
 
 
-def _one_datum_problems(copies: dict[str, tuple[str, dict[str, Any]]]) -> list[str]:
+def _one_datum_problems(copies: dict[str, tuple[str | None, dict[str, Any]]]) -> list[str]:
     """(v) and (v') for one id; `copies` maps each vetted file to (its convention, the record).
 
     (v): within one reference convention, the same whole mapping in every file. (v'): across
@@ -796,7 +836,7 @@ def _one_datum_problems(copies: dict[str, tuple[str, dict[str, Any]]]) -> list[s
     `CROSS_CONVENTION_FIELDS`.
     """
     problems = []
-    groups: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+    groups: dict[str | None, list[tuple[str, dict[str, Any]]]] = {}
     for path, (convention, record) in sorted(copies.items()):
         groups.setdefault(convention, []).append((path, record))
     for convention, group in groups.items():
@@ -823,16 +863,19 @@ def _one_datum_problems(copies: dict[str, tuple[str, dict[str, Any]]]) -> list[s
     return problems
 
 
-def _vetted_conventions() -> dict[str, str]:
-    """The reference convention of each vetted and each provider-identity file."""
+def _vetted_conventions() -> dict[str, str | None]:
+    """The reference convention of each vetted and each provider-identity file (`None` for a file
+    that states none: `benchmarks/w3/components.yaml`, whose `cubic.pr-v1` has no native one)."""
     return {
-        path: yaml.safe_load((REPO_ROOT / path).read_text(encoding="utf-8"))["reference_convention"]
+        path: yaml.safe_load((REPO_ROOT / path).read_text(encoding="utf-8")).get(
+            "reference_convention"
+        )
         for path in (*VETTED_RECORD_FILES, *PROVIDER_IDENTITY_RECORD_FILES)
     }
 
 
 def _a32_problems(
-    records: list[tuple[str, dict[str, Any]]], conventions: dict[str, str]
+    records: list[tuple[str, dict[str, Any]]], conventions: dict[str, str | None]
 ) -> tuple[list[str], frozenset[str]]:
     """T08.A32's rules on `records` (as `_component_records` gives them), each problem tagged by
     its clause, and the ids (v-p) compared. The rules are the test's docstring's."""
@@ -1116,6 +1159,49 @@ def test_a32_one_datum_rule_within_and_across_conventions() -> None:
     ):
         problems = _one_datum_problems({**across, S10_RECORDS: ("WILSON-IG-ref-v1", mutated)})
         assert problems == [expected]
+
+
+def test_a32_w3_vetting_predicate_refuses_each_defect() -> None:
+    """`_w3_vetted` (W3 panel §7 (a) item 3) holds on the committed vetting and fails on each
+    defect; a removed `inchi` fails (ii). A changed byte of the records file (VC's T_c + 0.001 K,
+    or any one byte) is the `records_sha256` defect: it differs from the vetted bytes (iv)."""
+    w3 = "benchmarks/w3/components.yaml"
+    vetting = load_json(VETTED_RECORD_FILES[w3][1])
+    ids = VETTED_RECORD_FILES[w3][0]
+    assert all(_w3_vetted(vetting, cid, w3) for cid in ids)
+
+    def false_flag(v: dict[str, Any]) -> None:
+        v["retrieval"]["VC"]["equal"]["critical_temperature"] = False
+
+    def missing_flag(v: dict[str, Any]) -> None:
+        del v["retrieval"]["VC"]["equal"]["inchi"]
+
+    def failure(v: dict[str, Any]) -> None:
+        v["retrieval_failures"] = ["VC"]
+
+    def records_hash(v: dict[str, Any]) -> None:
+        digest = v["records_sha256"]
+        v["records_sha256"] = ("0" if digest[0] != "0" else "1") + digest[1:]
+
+    def input_hash(v: dict[str, Any]) -> None:
+        v["inputs_sha256"]["benchmarks/w3/reference.json"] = "0" * 64
+
+    def generator(v: dict[str, Any]) -> None:
+        v["generator"] = "docs/derivations/scripts/w3_records_vetting.py"
+
+    for defect in (false_flag, missing_flag, failure, records_hash, input_hash, generator):
+        mutated = copy.deepcopy(vetting)
+        defect(mutated)
+        assert not _w3_vetted(mutated, "VC", w3), defect.__name__
+
+    records = _component_records()
+    conventions = _vetted_conventions()
+    assert conventions[w3] is None
+    assert _a32_problems(records, conventions)[0] == []
+    mutated_records = copy.deepcopy(records)
+    del next(r for p, r in mutated_records if p == w3 and r["id"] == "VC")["identifiers"]["inchi"]
+    problems, _ = _a32_problems(mutated_records, conventions)
+    assert {problem.split(" ", 1)[0] for problem in problems} == {"(ii)"}, problems
 
 
 def test_a32_provider_identity_predicate_refuses_each_defect() -> None:

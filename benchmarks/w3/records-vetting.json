@@ -1,0 +1,145 @@
+{
+ "schema_version": 1,
+ "what": "T08.A32 (iv) for benchmarks/w3/components.yaml: twelve equalities per record against CoolProp 8.0.0 and the IUPAC standard atomic weight intervals (W3 row-5 panel section 7 (a)). Vetting of these bytes; it decides no rights question and no shipping.",
+ "generator": "docs/derivations/scripts/w3_vcm_reference.py",
+ "vetting_script": "docs/derivations/scripts/w3_records_vetting.py",
+ "specification": "docs/derivations/W3-row5-panel.md section 7 (a), (b)",
+ "coolprop_version": "8.0.0",
+ "records_sha256": "361dccee110c5ba37e2b5612727a670baa8112b58631a7f8fc43659fd3813637",
+ "inputs_sha256": {
+  "benchmarks/w3/reference.json": "ecd08f04ab74e1bffe802795b6c9cee47318587e7c9eee2e90f2576c69285ddf"
+ },
+ "iupac_atomic_weights_g_mol": {
+  "H": [
+   1.00784,
+   1.00811
+  ],
+  "C": [
+   12.0096,
+   12.0116
+  ],
+  "Cl": [
+   35.446,
+   35.457
+  ]
+ },
+ "retrieval": {
+  "C2H4": {
+   "equal": {
+    "molar_mass_coolprop": true,
+    "critical_temperature": true,
+    "critical_pressure": true,
+    "acentric_factor": true,
+    "ideal_gas_cp_b0_b4": true,
+    "ideal_gas_cp_range": true,
+    "cas": true,
+    "inchi": true,
+    "inchikey": true,
+    "elemental_composition_formula": true,
+    "molar_mass_iupac_interval": true,
+    "rights_eos_source": true
+   },
+   "coolprop_fluid": "Ethylene",
+   "molar_mass_g_mol": 28.05376,
+   "iupac_interval_g_mol": [
+    28.05056,
+    28.05564
+   ],
+   "eos_bibtex": "Smukala-JPCRD-2000"
+  },
+  "Cl2": {
+   "equal": {
+    "molar_mass_coolprop": true,
+    "critical_temperature": true,
+    "critical_pressure": true,
+    "acentric_factor": true,
+    "ideal_gas_cp_b0_b4": true,
+    "ideal_gas_cp_range": true,
+    "cas": true,
+    "inchi": true,
+    "inchikey": true,
+    "elemental_composition_formula": true,
+    "molar_mass_iupac_interval": true,
+    "rights_eos_source": true
+   },
+   "coolprop_fluid": "Chlorine",
+   "molar_mass_g_mol": 70.90599999999999,
+   "iupac_interval_g_mol": [
+    70.892,
+    70.914
+   ],
+   "eos_bibtex": "Thol-AICHE-2021"
+  },
+  "EDC": {
+   "equal": {
+    "molar_mass_coolprop": true,
+    "critical_temperature": true,
+    "critical_pressure": true,
+    "acentric_factor": true,
+    "ideal_gas_cp_b0_b4": true,
+    "ideal_gas_cp_range": true,
+    "cas": true,
+    "inchi": true,
+    "inchikey": true,
+    "elemental_composition_formula": true,
+    "molar_mass_iupac_interval": true,
+    "rights_eos_source": true
+   },
+   "coolprop_fluid": "Dichloroethane",
+   "molar_mass_g_mol": 98.959,
+   "iupac_interval_g_mol": [
+    98.94256,
+    98.96964
+   ],
+   "eos_bibtex": "Thol-THESIS-2015"
+  },
+  "VC": {
+   "equal": {
+    "molar_mass_coolprop": true,
+    "critical_temperature": true,
+    "critical_pressure": true,
+    "acentric_factor": true,
+    "ideal_gas_cp_b0_b4": true,
+    "ideal_gas_cp_range": true,
+    "cas": true,
+    "inchi": true,
+    "inchikey": true,
+    "elemental_composition_formula": true,
+    "molar_mass_iupac_interval": true,
+    "rights_eos_source": true
+   },
+   "coolprop_fluid": "VinylChloride",
+   "molar_mass_g_mol": 62.49822,
+   "iupac_interval_g_mol": [
+    62.48872,
+    62.50453
+   ],
+   "eos_bibtex": "Thol-IJT-2022-VinylChloride"
+  },
+  "HCl": {
+   "equal": {
+    "molar_mass_coolprop": true,
+    "critical_temperature": true,
+    "critical_pressure": true,
+    "acentric_factor": true,
+    "ideal_gas_cp_b0_b4": true,
+    "ideal_gas_cp_range": true,
+    "cas": true,
+    "inchi": true,
+    "inchikey": true,
+    "elemental_composition_formula": true,
+    "molar_mass_iupac_interval": true,
+    "rights_eos_source": true
+   },
+   "coolprop_fluid": "HydrogenChloride",
+   "molar_mass_g_mol": 36.460899999999995,
+   "iupac_interval_g_mol": [
+    36.45384,
+    36.46511
+   ],
+   "eos_bibtex": "Thol-JCED-2018-HCl"
+  }
+ },
+ "retrieval_all_equal": true,
+ "retrieval_failures": []
+}

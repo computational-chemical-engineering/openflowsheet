@@ -22,6 +22,7 @@ components:
     synthetic: false
     identifiers:
       cas: "74-85-1"
+      inchi: "InChI=1S/C2H4/c1-2/h1-2H2"
       inchikey: "VGGSQFUCUMXWEO-UHFFFAOYSA-N"
       formula: C2H4
     molecular_weight: {value: 0.02805376, unit: kg/mol, dimension: [0, 1, 0, 0, -1, 0, 0], kind: molar_mass, meaning: "Molar mass of C2H4", role: fixed, provenance: "Molar mass from the S07 record of CoolProp 8.0.0 fluid Ethylene (MIT); registration W3 section 3, benchmarks/w3/reference.json inputs.registered"}
@@ -44,6 +45,7 @@ components:
     synthetic: false
     identifiers:
       cas: "7782-50-5"
+      inchi: "InChI=1S/Cl2/c1-2"
       inchikey: "KZBUYRJDOAKODT-UHFFFAOYSA-N"
       formula: Cl2
     molecular_weight: {value: 0.070906, unit: kg/mol, dimension: [0, 1, 0, 0, -1, 0, 0], kind: molar_mass, meaning: "Molar mass of Cl2", role: fixed, provenance: "Molar mass from the S07 record of CoolProp 8.0.0 fluid Chlorine (MIT); registration W3 section 3, benchmarks/w3/reference.json inputs.registered"}
@@ -66,6 +68,7 @@ components:
     synthetic: false
     identifiers:
       cas: "107-06-2"
+      inchi: "InChI=1S/C2H4Cl2/c3-1-2-4/h1-2H2"
       inchikey: "WSLDOOZREJYCGB-UHFFFAOYSA-N"
       formula: C2H4Cl2
     molecular_weight: {value: 0.098959, unit: kg/mol, dimension: [0, 1, 0, 0, -1, 0, 0], kind: molar_mass, meaning: "Molar mass of EDC", role: fixed, provenance: "Molar mass from the S07 record of CoolProp 8.0.0 fluid Dichloroethane (MIT); registration W3 section 3, benchmarks/w3/reference.json inputs.registered"}
@@ -88,6 +91,7 @@ components:
     synthetic: false
     identifiers:
       cas: "75-01-4"
+      inchi: "InChI=1S/C2H3Cl/c1-2-3/h2H,1H2"
       inchikey: "BLYOHBPLFYXHQX-UHFFFAOYSA-N"
       formula: C2H3Cl
     molecular_weight: {value: 0.06249822, unit: kg/mol, dimension: [0, 1, 0, 0, -1, 0, 0], kind: molar_mass, meaning: "Molar mass of VC", role: fixed, provenance: "Molar mass from the S07 record of CoolProp 8.0.0 fluid VinylChloride (MIT); registration W3 section 3, benchmarks/w3/reference.json inputs.registered"}
@@ -110,6 +114,7 @@ components:
     synthetic: false
     identifiers:
       cas: "7647-01-0"
+      inchi: "InChI=1S/ClH/h1H"
       inchikey: "VEXZGXHMUGYJMC-UHFFFAOYSA-N"
       formula: HCl
     molecular_weight: {value: 0.0364609, unit: kg/mol, dimension: [0, 1, 0, 0, -1, 0, 0], kind: molar_mass, meaning: "Molar mass of HCl", role: fixed, provenance: "Molar mass from the S07 record of CoolProp 8.0.0 fluid HydrogenChloride (MIT); registration W3 section 3, benchmarks/w3/reference.json inputs.registered"}

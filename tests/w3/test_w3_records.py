@@ -32,9 +32,10 @@ CP = [f"ideal_gas_cp_b{k}" for k in range(5)]
 CUBIC = "cubic.pr-v1"
 SUBSTREAM = "mixed"
 
-#: The atomic weights (g/mol) of the registered molar masses: l01's H and C (test_l01_records) and
-#: chlorine's 35.453 (S07's Chlorine M = 70.906 kg/mol).
-WEIGHTS = {"H": 1.00794, "C": 12.0107, "Cl": 35.453}
+#: The IUPAC standard atomic weights as intervals, g/mol (Meija et al., Pure Appl. Chem. 88 (2016)
+#: 265; W3 panel §7 (b), R5.A18). An equation of state's molar mass uses its own atomic weights, so
+#: the formula is verified by the molar mass lying in the summed intervals, not by a tolerance.
+WEIGHTS = {"H": (1.00784, 1.00811), "C": (12.0096, 12.0116), "Cl": (35.446, 35.457)}
 
 
 def test_the_records_are_the_five_components_in_order() -> None:
@@ -150,5 +151,6 @@ def test_the_elemental_composition_matches_the_molar_mass(ident: str) -> None:
     record = BY_ID[ident]
     elements = record["elemental_composition"]
     assert record["elemental_verification"] == "VERIFIED"
-    expected = sum(WEIGHTS[e] * n for e, n in elements.items()) / 1000
-    assert abs(record["molecular_weight"]["value"] / expected - 1.0) <= 1e-6
+    low = sum(WEIGHTS[e][0] * n for e, n in elements.items()) / 1000
+    high = sum(WEIGHTS[e][1] * n for e, n in elements.items()) / 1000
+    assert low <= record["molecular_weight"]["value"] <= high
