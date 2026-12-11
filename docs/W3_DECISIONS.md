@@ -372,3 +372,56 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   (W3-WO13-5); no served tool-list digest moved. C6: `pytest -q tests/w3/test_row5_pb.py` without `W3_WO8_F4`: 16
   passed, 7 xfailed, rc 0, A6 collected (strict xfail on W3-WO8-F4). C5: ruff check and format clean on the five
   touched Python files.
+
+## W3-R1-3 (TP flash totality at the hinted states; Opus; brief `docs/briefs/LINE07-W3-R1-3.md`; rulings §3, §9)
+
+- **W3-R1-3-F1 (STOP, rulings §11 Q-4: the seat is root labelling).** Step 1's unit reproduction
+  (`tests/w3/test_w3_flash_totality.py`; trace and probes in the session scratchpad, logs
+  `~/.cache/line07/w3r13-*.log`). `flash_face` TP at z = F9, T = 380.0 K: 1013250 Pa returns FLUID+FLUID.2,
+  β_V 0.8945263064980584 (50-digit 0.89452630649805795945); 1094850 and 1094880 Pa raise `root_absent: FLUID root 2
+  is absent`. Mechanism: the opening at z takes root 2 (three roots, least G); FLUID.2 is staged from
+  `near_pure[EDC]`; the second successive substitution moves the vapour slot from x (EDC, VC, HCl) = (0.173348,
+  0.403244, 0.423408), three roots, to (0.171374, 0.403740, 0.424886), one root (v = 2.63168e-3 m³/mol, the vapour
+  branch), which `cubic_roots` reports at index 0 (ascending, NaN last); `_at` reads index 2 and raises. **Root
+  table** (50-digit PR of the panel generator, `w3_vcm_reference.PR("mp")`; Z > B ascending):
+
+  | T K | P Pa | phase | composition (EDC, VC, HCl) | roots Z |
+  | --- | --- | --- | --- | --- |
+  | 380 | 1013250 | z | (0.25, 0.375, 0.375) | 0.026696, 0.053341, 0.90545 |
+  | 380 | 1013250 | x (L) | (0.79076357, 0.16970629, 0.03953014) | 0.027522, 0.18591, 0.76595 |
+  | 380 | 1013250 | y (V), β_V 0.894526306498 | (0.18623851, 0.39920620, 0.41455529) | 0.029932, 0.039927, 0.91635 |
+  | 380 | 1094850 | z | as above | 0.028789, 0.058267, 0.89726 |
+  | 380 | 1094850 | x (L) | (0.77188780, 0.18430268, 0.04380953) | 0.029626, 0.20174, 0.74652 |
+  | 380 | 1094850 | y (V), β_V 0.868990462334 | (0.17131987, 0.40374965, 0.42493048) | **0.91196 (one root)** |
+  | 380 | 1094880 | y (V), β_V 0.868981623700 | (0.17131480, 0.40375108, 0.42493412) | **0.91196 (one root)** |
+  | 279.639175527 | 1094850 | PB-D x, y | reference.json | three roots each |
+  | 277.268779532 | 1013250 | PB-E x, y | reference.json | three roots each |
+
+  The two-phase sets are stable (50-digit tm_min from the liquid over near-pure and both-root trials: −5.3e-51, −1.9e-50, 0.0 at the three P).
+  So at 1094850 and 1094880 Pa the **equilibrium vapour itself has one real root**: a slot that keeps index 2 can
+  never hold it, whatever the trajectory. PH at (z, ĥ_9 n, 1094850) raises the same error at the bisection's second
+  midpoint (380 K = (240 + 520)/2). The fix needs a rule for the root index of a density branch across a root-count
+  change: Q4.R6 ("each FLUID slot keeps the root (density branch) it opened on, never re-selected at an iterate")
+  names the branch, the face names an index. Not built.
+- **W3-R1-3-F2 (falsifier for the design lane, diagnostic).** A face proxy that reports a lone real root at every
+  root index makes all four states pass: TP β_V − 50-digit = +4.4e-16, −3.3e-16, +4.4e-16; PH T 279.63917552742106
+  (rel −2.2e-16), β_V − ref −1.2e-16. At 1094850 and 1094880 the closure then records `root_switch(point, FLUID)`
+  (the tie at a one-root point goes to index 0), so a warm start from that closure into a three-root state would put
+  the vapour slot on the liquid root: a hazard any rule must address. Candidates: (a) method layout, a lone root at
+  every index (moves `PhaseModelValues` at every one-root point; `phase/trials.py` root loops see duplicates);
+  (b) flash rule in `_at` (and `implicit_rows` at `multiphase.py:873`): a held root absent where the model has
+  exactly one root reads that root, the slot's label unchanged. Engineer's choice if asked: (b), identity-safe by
+  construction (only paths that raise today change), with the closure's `root_switch` taking the branch (larger Z
+  for a slot opened on the top root) instead of index order; design-lane decision because it reads Q4.R6.
+- **W3-R1-3-F3 (PB-B hint, rulings §11 Q-2).** At 219796f3 (no R1-3 change) the drum's opening at x0 is
+  T = 277.2699999999999 K (|ΔT| 1.1e-13 K; h −371348.1968 on the composition's datum, P 1013250 Pa), FLUID+FLUID.2:
+  F3's 379.64 K is not the drum's opening T here. Iteration 1's `discover` at `D#drum` raises the same
+  `root_absent: FLUID root 2 is absent at T = 380.0 K, P = 1093524.3882805204 Pa` (open and discover, 3 calls); the
+  run ends `BOUND_BLOCKED` (17.9 s). Q-2 stays open until F1 is ruled: the block follows a kernel that cannot
+  answer, as in item 3/4.
+- **W3-R1-3-1 (test).** `tests/w3/test_w3_flash_totality.py`: the reference is recomputed at 50 digits by the
+  generator's `tp_flash` (never openflowsheet; 1 s); TP at 1013250 passes; TP at 1094850, 1094880 and PH are strict
+  xfails (`raises=FlashError`) at W3-R1-3-F1; one test pins the root count (3, 1, 1). No `src/` change.
+- **Not done (STOP):** the fix in `phase/multiphase.py`/`methods/cubic_pr.py`; PB-D prop (0 `root_absent` invalid
+  trials, restart, R5.A5), PB-D hint (R5.A6), PB-B hint after the fix. C2's suites not rerun: the WO changes no
+  source file.
