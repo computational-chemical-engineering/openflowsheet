@@ -3545,3 +3545,56 @@ Ambiguous untracked, 4 paths: CONVERGED in 1 attempt, nothing on the carrier (Pa
 (Part B items v, n; the ambiguous class; the three Q4 cells). Part B not started: the three fields, `root_absent`
 (notices.yaml; not in released-codes.txt, unreleased notices are not listed there), the message prefix, the
 xfail conversion. C3 to C5 not run. Part A run: 45 passed, 55 xfailed (strict), 632 s.
+
+## X08-WO4-C (Part B of the native-failure diagnostics, continues X08-WO4-B), 2026-12-11 (base 107e28ed)
+
+Commits: 618fed45 (notices), 4df7edec (multiphase), 0cece199 (contract carrier + Q4), 2e59c532 (test), 8085f27c
+(two test doubles).
+
+- **Part B.** `AttemptRecord.observations` (`iota:<point>:<label>`, `tm_min:<point>` from the refused screen's
+  `Indicators`, keyed by the trial state's bytes and read off the conversion's opening; `tm_min:<point>` of an
+  `inadmissible` closure; `amount:<point>:<label>`; `residual_norm` = the core's `residual_inf` on any non-converged
+  core outcome; the decision's own, e.g. `swapped_row`), `AttemptRecord.notes` (`indicator_untracked(<point>,
+  <label>)` from every screen's `Indicators.untracked`; `root_absent(<point>, <label>, <root>)` parsed from a
+  `DomainError` the screen or residual met), `ContractResult.nearest` (`NearestResult`: last core-converged attempt,
+  else the last attempt's x when it accepted a step, else `None`). All defaulted, out of `render()`; nothing else
+  reads them.
+- **DECISION X08-WO4-C-1 (Q4's phase-amount test).** `blocked_by` names port amount variables, not slots; the
+  contract asks the problem through an optional `CompiledProblem.phase_amounts(vid, x)` (getattr, as `settle`):
+  `V2CompiledProblem` answers from its routed rows (`_route_rows`, the open assignment), value = the phase's
+  amount of that component at x (`evaluation.phase_amounts[slot][k]`, the number the routed row reads). Measured:
+  MG-VB `O_vapor@mixed~n[HO]`, PR-LB `O_heavy@mixed~n[H]`. Alternative: any terminal BOUND_BLOCKED with a non-empty
+  `blocked_by` (would call a feed-bound block zero flow). Reversible by: 0cece199's `phase_amounts` hunks.
+- **DECISION X08-WO4-C-2 (class-map precedence, test only).** Real C = 2 screens leave the next-but-one slot
+  untracked on ordinary runs (MG `LIQUID.2`, PR `FLUID.3`), so MG's numerical cells carried
+  `indicator_untracked` notes and read ambiguous. Order now: causes, terminal code, Q4 rule, a `root_absent` note,
+  a failure outcome (numerical), an `indicator_untracked` note. Alternative: notes before failure (misclasses 2).
+  Reversible by: `BEFORE_FAILURE` in the test.
+- **DECISION X08-WO4-C-3 (absent root reaches the record).** The face's root-absent `FlashError` is met inside the
+  fixed-set Newton's line search, which backtracks from it and ends "stalled": the code never reached the contract
+  (root cells: 77 domain messages, all "stalled"). The stall message now appends the last `root_absent: ...` it
+  backtracked from (`multiphase.py` line search); no numeric change. Reversible by: 4df7edec's second hunk.
+- **DECISION X08-WO4-C-4 (zero flow on a refused screen).** PR-LB' zero flow's decisive attempt restarts on a
+  `refused` screen ("removed FLUID.2: amount fraction np.float64(2.106e-13) (the set changed)"): its
+  `amount:<point>:<label>` is read back from that message (`repr`, exact). Alternative: a typed refusal carrying the
+  value (a new field). Reversible by: the `_REMOVED` hunk of 0cece199.
+- **F-B1:** not reproduced. The logged reproducer through `run_v2_compiled` returns `BOUND_BLOCKED` (1 attempt) on
+  107e28ed and on this branch; 9 neighbouring PR-LB/PR-LB' feed/drum offsets return CONVERGED or BOUND_BLOCKED, none
+  raises. No `contract.solve` change; the case is `test_f_b1_the_logged_reproducer_ends_on_the_carrier`.
+- **F-B2/F-B3:** `indicator_untracked` and `root_absent` notices (complete, prose); both absent-root
+  `FlashError`s lead with `root_absent: `.
+- **Hash moves.** `compiler_sha256` cfbfa5a5 -> 2459dbb3 (phase/contract.py, phase/multiphase.py in
+  COMPILER_MODULES). Message catalogue sha256 b3f36033 -> a50daf98 (two notices), re-pinned in the two
+  `message_entry` fixtures; `docs-site/messages/notices.md` regenerated. `registry_sha256` 26ea37e9 unmoved.
+- **C1** 18 producible cells, 4 classes, 18/18 classified (2 MG root cells strict xfail, not producible). **C2**
+  91 passed, 10 strict xfailed, 676 s. **C3** (`~/.cache/line07/x08-wo4c-scratch/c3.py`): relabel wrong regime 4
+  cells fail, zero flow by cause 1, zero flow by Q4 3, ambiguous 6, numerical 4; drop observations 12, notes 6,
+  nearest 18, `amount:` 3 (classes).
+- **C5 run 1** (at 2e59c532): GATE matrix=1 (3 pr-c1), pytest=1: 3 failed (two screen test doubles lacked the new
+  state: `test_c3_the_screen_reads_the_indicator_at_pi_2[False/True]`, `test_x08_a15_measured`), 5863 passed;
+  slice 8/8, x08-decanter 2/2, F0 9/9, MSG PASS 488. Fixed in 8085f27c; re-run below.
+- **C5 run 2** (at 8085f27c, `~/.cache/line07/x08-wo4c.sh`, log `~/.cache/line07/x08-wo4c.log`): `GATE x08-wo4c
+  registry=0 records=0 matrix=1 zeroflow=0 verified_rows=0 ruff=0 format=0 docpages=0 pytest=0 slice=0 x08dec=0
+  f0=0`; pytest 5866 passed, 16 xfailed, 0 failed (1 h 58 min); matrix 50/53, the three pr-c1 misses only; VERIFIED
+  rows byte-identical 33/33; slice 8/8; x08-decanter 2/2; F0 9/9. No certificate, R0, bundle, replay or served
+  digest moved (surface suites pass unchanged). C1-C5 met.
