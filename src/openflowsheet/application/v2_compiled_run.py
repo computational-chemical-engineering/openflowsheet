@@ -1208,26 +1208,44 @@ class _TearSeeding:
         layout = self.problem.topology.layouts[connection]
         if zero_flow.port_dormant(seed.amounts):
             return (*seed.amounts, 0.0, seed.p)
+        flow = self.enthalpy_flow(
+            f"tear_seed:{connection}",
+            layout,
+            (("T", "temperature"), ("P", "pressure")),
+            (*seed.amounts, seed.t, seed.p),
+        )
+        return (*seed.amounts, flow / _mass(layout, seed.amounts), seed.p)
+
+    def enthalpy_flow(
+        self,
+        pid: str,
+        layout: ConnectionLayout,
+        spec: tuple[tuple[str, str], tuple[str, str]],
+        inputs: tuple[float, ...],
+        degenerate: Coded | None = None,
+    ) -> float:
+        """The mixture Ḣ of the point `pid` (`spec`, on `layout`'s carried amounts and first
+        substream, the method's equilibrium candidates) at `inputs` = (n..., X, P), registered
+        once and opened on the detached sibling. A refusal at the opening raises
+        `StatePointRefusedError` (`degenerate` where the spec does not fix the state)."""
         if self.detached is None:
             self.detached = self.problem.model.detached()
-        pid = f"tear_seed:{connection}"
         if pid not in self.registered:
             self.registered.add(pid)
             self.detached.state_point(
                 pid,
                 StateInputs(
                     tuple(layout.variable_id(layout.slots[i]) for i in _carried(layout)),
-                    (f"{pid}:T", f"{pid}:P"),
+                    (f"{pid}:{spec[0][0]}", f"{pid}:{spec[1][0]}"),
                 ),
-                (("T", "temperature"), ("P", "pressure")),
+                spec,
                 layout.substreams[0].substream,
                 PhasePolicy("method", "equilibrium"),
                 OutputRequest(mixture=("enthalpy_flow",)),
+                degenerate=degenerate,
             )
-        inputs = (*seed.amounts, seed.t, seed.p)
         self.detached.open(pid, inputs)
-        flow = float(self.detached.evaluate(pid, inputs).values[0])
-        return (*seed.amounts, flow / _mass(layout, seed.amounts), seed.p)
+        return float(self.detached.evaluate(pid, inputs).values[0])
 
 
 def _flash_start(
