@@ -74,7 +74,7 @@ MG_RECORDS: Final = {c["id"]: c["record"] for c in MG_LOCK.document["components"
 
 
 @dataclasses.dataclass(frozen=True)
-class Path_:
+class BoundaryPath:
     """One boundary path: the unit, its components and masses, the state (n, P) and the
     boundary T found on `test_e_f5_7_boundary_paths`' continuation."""
 
@@ -101,13 +101,13 @@ class Path_:
 
 
 @functools.cache
-def path(name: str) -> Path_:
+def path(name: str) -> BoundaryPath:
     if name.startswith("MG"):
         ref = VALUES["MG_VLE_BOUNDARY_PATH"]
         z, p = float(ref["zA"]), float(ref["P"]) if name == "MG-VB" else 2.0e5
         start = float(ref["T_from"])
         found = _boundary(xm.mg(), "LIQUID", (z, 1.0 - z), start, start + 20.0, p, "VAPOR")[2]
-        return Path_(
+        return BoundaryPath(
             name, "std.flash", ("vapor", "liquid"), ("W", "HO"), dict(MG_MASSES), MG_RECORDS,
             (z, 1.0 - z), p, found, -1.0, 1.0,
         )  # fmt: skip
@@ -115,7 +115,7 @@ def path(name: str) -> Path_:
     z, p = float(ref["zW"]) if name == "PR-LB" else 2e-3, float(ref["P"])
     start = float(ref["T_from"])
     found = _boundary(_pr(("W", "H")), "FLUID", (z, 1.0 - z), start + 30.0, start, p, "FLUID.2")[2]
-    return Path_(
+    return BoundaryPath(
         name, "std.decanter", ("vapor", "light", "heavy"), ("W", "H"), dict(PR_MASSES),
         PR_RECORDS, (z, 1.0 - z), p, found, 1.0, 2.0,
     )  # fmt: skip
@@ -124,7 +124,7 @@ def path(name: str) -> Path_:
 PATHS: Final = ("MG-VB", "MG-VB'", "PR-LB", "PR-LB'")
 
 
-def _document(at: Path_, t_feed: float, q: float) -> dict[str, Any]:
+def _document(at: BoundaryPath, t_feed: float, q: float) -> dict[str, Any]:
     """feed (n, t_feed, P) -> the path's drum (ΔP 0, Q_spec q) -> a sink on each port."""
     feed = _instance(
         "feed",
@@ -166,7 +166,7 @@ def _mg_fresh() -> tuple[Any, Any]:
 
 
 @contextmanager
-def _route(at: Path_) -> Iterator[pytest.MonkeyPatch]:
+def _route(at: BoundaryPath) -> Iterator[pytest.MonkeyPatch]:
     """The route on the path's material, `std.flash` and `std.decanter` built by their
     factories (`test_std_flash.sheet_route`, `test_std_decanter.decanter_route`)."""
     fresh = _mg_fresh if at.unit == "std.flash" else _pr_fresh
@@ -347,7 +347,16 @@ CAUSES: Final = {
     ("zero_flow_form", "absent"): "wrong_regime",
 }
 TERMINAL: Final = {"zero_flow_conflict": "zero_flow"}
+#: DECISION LINE07-X08-WO4-Q4: a vanishing outlet that ends `BOUND_BLOCKED` (its phase amount on
+#: its lower bound) is zero flow when the terminal attempt observes an `amount:` (a blocked
+#: variable that is a phase amount), else numerical.
+BLOCKED: Final = ("BOUND_BLOCKED", "amount:", "zero_flow")
 NOTES: Final = {"indicator_untracked": "ambiguous", "root_absent": "ambiguous"}
+#: DECISION X08-WO4-C-2 (the map's precedence): a `root_absent` note decides ambiguous before a
+#: failure outcome decides numerical; an `indicator_untracked` note only after it. C = 2 screens
+#: leave the next-but-one slot untracked on ordinary runs (MG's LIQUID.2, PR's FLUID.3), so that
+#: note alone does not make a failed run ambiguous.
+BEFORE_FAILURE: Final = ("root_absent",)
 NUMERICAL: Final = "numerical"
 PRECEDENCE: Final = ("zero_flow", "wrong_regime")
 CAUSE: Final = re.compile(r"(\w+)\((.*)\)")
@@ -382,26 +391,19 @@ def classify(result: ContractResult) -> str:
     word = CAUSE.fullmatch(result.message)
     if word is not None and word.group(1) in TERMINAL:
         return TERMINAL[word.group(1)]
-    for record in result.attempts:
-        for note in getattr(record, "notes", ()):
-            if note.split("(")[0] in NOTES:
-                return NOTES[note.split("(")[0]]
-    return NUMERICAL if result.outcome != "CONVERGED" else "none"
-
-
-#: Cells the step-0 table marks producible whose class the carrier does not tell (X08-WO4-B
-#: findings; design question X08-WO4-B-Q4 in `docs/F6_DECISIONS.md`): a C1 miss, kept strict.
-BOUND_BLOCKED: Final = (
-    "zero flow surfaces as BOUND_BLOCKED with no cause (the vanishing phase's amount on its "
-    "lower bound): not told apart from a numerical failure on the carrier (X08-WO4-B-Q4)"
-)
-UNTOLD: Final = {
-    Cell("MG-VB", "zero_flow"): BOUND_BLOCKED,
-    Cell("MG-VB'", "zero_flow"): BOUND_BLOCKED,
-    Cell("PR-LB", "zero_flow"): BOUND_BLOCKED,
-}
-#: Part B fills these (ruling 1: `AttemptRecord.notes`, `.observations`, `ContractResult.nearest`).
-PART_B: Final = "X08-WO4-B Part B: the carrier field ruling 1 adds is not there yet"
+    outcome, key, name = BLOCKED
+    last = result.attempts[-1] if result.attempts else None
+    if last is not None and last.core_outcome == outcome and last.decision == "terminal":
+        if any(k.startswith(key) for k in last.observations):
+            return name
+    met = [note.split("(")[0] for record in result.attempts for note in record.notes]
+    for word in (w for w in met if w in BEFORE_FAILURE and w in NOTES):
+        return NOTES[word]
+    if result.outcome != "CONVERGED":
+        return NUMERICAL
+    for word in (w for w in met if w in NOTES):
+        return NOTES[word]
+    return "none"
 
 
 DRUM: Final = "drum#drum"
@@ -424,7 +426,8 @@ def _params(reason: Callable[[Cell], str | None], items: tuple[str, ...] = ("",)
 
 
 def reason_item(cell: Cell, item: str) -> str | None:
-    return PART_B if item in ("v", "n") else None
+    del cell, item  # every producible cell's items are on the carrier (X08-WO4-C)
+    return None
 
 
 def _decisive(result: ContractResult) -> int:
@@ -432,9 +435,7 @@ def _decisive(result: ContractResult) -> int:
     return next((k for k, r in enumerate(result.attempts) if r.decision == "restart"), -1)
 
 
-@pytest.mark.parametrize(
-    "cell", _params(lambda c: UNTOLD.get(c) or (PART_B if c.kind == "ambiguous" else None))
-)
+@pytest.mark.parametrize("cell", _params(lambda c: None))
 def test_the_four_classes_are_told_apart_on_the_carrier(cell: Cell) -> None:
     result = run(cell).result
     print(f"\n{cell}: {classify(result)}; {result.render()}")
@@ -488,3 +489,19 @@ def test_each_diagnostic_item_with_its_value(cell: Cell, item: str) -> None:
             assert nearest.attempt == result.attempts[-1].attempt
             assert nearest.signature == result.attempts[-1].signature
             assert math.isfinite(nearest.residual_norm)
+
+
+def test_f_b1_the_logged_reproducer_ends_on_the_carrier() -> None:
+    """X08-WO4-B finding F-B1's reproducer (PR-LB, the feed at T_bd - 1 K, the drum's duty for
+    T_bd + 2 K, `_feed_start`): the public route returns its `ContractResult`, no `DomainError`
+    escapes `contract.solve` (X08-WO4-C: measured on 107e28ed and after Part B alike), and the
+    carrier tells the class: the heavy outlet vanishes on its bound, zero flow."""
+    at = path("PR-LB")
+    t_feed = at.boundary - 1.0
+    q = _duty("PR-LB", t_feed, at.one)
+    with _route(at) as mp:
+        _feed_start(mp)
+        found = run_v2_compiled(_document(at, t_feed, q), None, RUN_POLICY)  # type: ignore[arg-type]
+    assert isinstance(found.result, ContractResult)
+    assert found.result.outcome == "BOUND_BLOCKED", found.result.render()
+    assert classify(found.result) == "zero_flow", found.result.attempts[-1].observations
