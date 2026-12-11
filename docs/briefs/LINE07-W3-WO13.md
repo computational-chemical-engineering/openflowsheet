@@ -7,8 +7,8 @@ where you stopped in `docs/W3_DECISIONS.md`, end. Report 200-300 words. This tou
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/w3`, branch `wp/W3`, base: the head after W3-WO8 is
-judged (the orchestrator gives it at launch). Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/w3`, branch `wp/W3`, base 3bb11dfe (W3-WO8 and
+W3-WO9 judged). Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH
 PYTHONPATH=src:.`. Do not push. Long runs through `/home/eajfpeters/Code/OpenFlowsheet/.claude/skills/line07/run.sh`,
 logs under `~/.cache/line07/`.
 
@@ -39,6 +39,19 @@ fix): attempt 0 ends `BOUND_BLOCKED` after 0 iterations, residual norm 2.6e6 on 
 its bound and the bound (diagnosis only, finding `W3-WO13-F<n>`). Lift a W3-WO9-F1 xfail only where the test now passes
 at its registered tolerance; any other HR test stays a strict xfail, re-pointed at the finding that now blocks it.
 
+4. **MSG-G3 defect (W3-WO8-F4).** Rendering the refusal `root_absent: FLUID root 2 is absent at T = 380.0 K, P =
+   1094850 Pa` (point `D#drum`, PB-D hint, `tests/w3/test_row5_pb.py`) raises `MSG-G3: missing param 'slot'` and fails
+   the whole pytest session (`messages/audit.py`, the catalogue entry it reads). Fix the entry or the call that omits
+   `slot` (whichever the catalogue's contract says is wrong; a DECISION), register any catalogue digest move by the
+   existing pattern, then `git revert 99e53d18` (DECISION W3-WO8-4's guard) so A6 and A10[PB-D hint] run by default
+   (still strict xfails on the refusal itself, finding W3-WO8-F4).
+5. **Diagnosis only, last, if budget remains: the hinted drum opens near 380 K.** Both PB hint runs (hint on `s10` at
+   277.27 K, 1013250 Pa) open `D#drum` near 380 K (W3-WO8-F3 BOUND_BLOCKED, -F4 root_absent at 380.0 K), and the HR
+   diagnostic also ends BOUND_BLOCKED at 0 iterations. Hypothesis to test first (cycle-start finding F3 at
+   `docs/derivations/W3-cycle-start.md` §7: each unit's own `_start` branch): the flash's start ignores its inlet's
+   seeded T and uses a default (search for a 380 constant or a T_seed fallback; W4b3d added a `T_seed` fallback).
+   Report the code location and the value chain in one finding `W3-WO13-F<n>`; do not fix.
+
 ## Acceptance (the orchestrator judges on these alone)
 
 - C1 Route equals hand-assembly: one existing hand-assembled C3 case in `tests/f6` (a T-mode `std.flash`; pick one,
@@ -52,6 +65,7 @@ at its registered tolerance; any other HR test stays a strict xfail, re-pointed 
   `tests/test_m07a_surface_chain.py`: 0 failed; `scripts/slice_e2e.py` 8/8; `scripts/coverage_matrix.py --check`
   PASS (state the VERIFIED count; it may rise, never fall from 50); `scripts/corpus_identity.py --check` PASS (no F0
   move); any served-digest or registry pin moved is registered in the same commit by the existing pattern.
+- C6 Step 4: `pytest -q tests/w3/test_row5_pb.py` with no env var: session rc 0, A6 collected (not skipped).
 - C5 `ruff check`/`ruff format --check` clean on touched Python. Commits prefix `W3-WO13:`, named paths, trailers
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and
   `Claude-Session: https://claude.ai/code/session_015Acof1nLKMy3Lsg6MpcJUZ`. Decisions `W3-WO13-<n>`, findings
