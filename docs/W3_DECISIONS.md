@@ -417,3 +417,24 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   skipped; `tests/f5` 371 passed, 13 xfailed; `tests/f6` 555 passed, 2 skipped, 2 xfailed; `tests/x08` 18 passed;
   `tests/w3` 64 passed, 20 xfailed; 0 failed in all. F0 PASS (M1 50/50 ... M9 42/42); `coverage_matrix --check`
   clean, 132 triples, 50 VERIFIED. C3: ruff check and format clean on the two touched Python files.
+
+## W3-R1-7
+
+- **W3-R1-7-1 (step 0)** No `native` ideal-mixing value exists at x_j = 0 to adopt: `methods/native.py`
+  composes `cubic.pr-v1` with no mixing term of its own; `wilson_ig_v2` refuses `derivative_singular`
+  and `delegated_face` leaves s's zero-amount n-columns NaN (other items +0.0). So the ruling's value
+  applies: `mix_n[:, j] = 0` where n_j = +0.0 (`methods/cubic_pr.py`, after line 366).
+- **W3-R1-7-2** The test is `(n == 0.0) & ~signbit(n)`: +0.0 exactly, as the ruling writes it; a -0.0
+  amount keeps today's +inf. Alternative: `n == 0.0` (also -0.0). Reversible: one mask.
+- **Gates so far.** G6: `test_x01_the_pump_on_the_five_component_definition` unmarked and VERIFIED;
+  T5 364.0027783706898 K, W 72740.27045027913 W, rel 0.0 against the EDC-only run (log
+  `~/.cache/line07/w3r17-x01.log`); the solve passing the backend's non-finite-Jacobian check is the
+  `pump#in` finiteness. New unit test `tests/f4/test_cubic_pr.py::test_w3_r1_7_entropy_column_at_an_exact_zero`
+  fails on base (non-finite d_n), passes after; `tests/f4/test_cubic_pr.py` 14 passed.
+- **Not finished (handback forced):** the bitwise identity comparison (every CubicPR.evaluate call over
+  `tests/w3/test_w3_pr_states.py` + `tests/x08`, x01 deselected): base recorded (37 passed,
+  `rec-base.pkl`), post-change recording was running. Resume: `~/.cache/line07/w3r17/rec.sh new` then
+  `python ~/.cache/line07/w3r17/prcmp.py rec-base.pkl rec-new.pkl` (pickles in the session scratchpad
+  `/tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/e7f60159-2fc7-4d9d-95d6-7cb309b09aba/scratchpad/r17/`;
+  re-record base on f29a339e if gone). C2 (`~/.cache/line07/w3r17/suites.sh`: surface, f5, f6, x08, w3,
+  F0, coverage) not run.

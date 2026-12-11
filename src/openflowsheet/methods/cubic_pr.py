@@ -21,7 +21,8 @@ Z > B, ascending (R = 3; absent slots NaN), with Venkatarathnam and Oellrich's �
 (T, P, x_1..x_C) with x unconstrained; the root's by the implicit function theorem on the
 cubic; n-derivatives are the x-derivatives projected onto the simplex,
 ∂X/∂n_j = (∂X/∂x_j − Σ_k x_k ∂X/∂x_k)/n_tot. The ideal-mixing entropy −R Σ x ln x is added
-outside the dual (0 ln 0 = 0; its ∂/∂n_j = −R(ln x_j − Σ x_k ln x_k)/n_tot, +inf at x_j = 0).
+outside the dual (0 ln 0 = 0; its ∂/∂n_j = −R(ln x_j − Σ x_k ln x_k)/n_tot, +inf as x_j -> 0;
+at n_j = +0.0 exactly it contributes 0 to column j, W3-round1-rulings §6).
 
 Evaluation is vectorised NumPy over the N points (D7, E-F4-7).
 """
@@ -364,6 +365,8 @@ class CubicPR:
             ln_x = np.log(x)
         mix_v = -R * _dot(x_ln_x, 1.0)
         mix_n = -R * (ln_x - _dot(x_ln_x, 1.0)[:, None]) / total[:, None]
+        # At n_j = +0.0 exactly the term adds nothing to column j (W3-round1-rulings §6).
+        mix_n[(n == 0.0) & ~np.signbit(n)] = 0.0
         fields: dict[str, list[tuple[Array, Array, Array, Array]]] = {
             name: [] for name in ("ln_phi", "h", "s", "v", "rho")
         }

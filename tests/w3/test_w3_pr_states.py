@@ -258,8 +258,8 @@ def feeds_revision() -> dict[str, Any]:
 CASES: Final = {
     "mixer": mixer_revision,
     "valve": valve_revision,
-    # DECISION W3-WO5-3: P-100 on a material definition of EDC alone (stream 4 is pure EDC); on
-    # all five components the route refuses (finding W3-WO5-F1, the strict xfail below).
+    # DECISION W3-WO5-3: P-100 on a material definition of EDC alone (stream 4 is pure EDC); the
+    # five-component form (W3-WO5-F1, resolved by W3-R1-7) is compared against it below.
     "pump": lambda: pump_revision(("EDC",)),
     "feeds": feeds_revision,
 }
@@ -376,15 +376,24 @@ def test_x01_cubic_pr_on_the_w3_records_runs_on_the_public_route(
     assert case.run.certificate.verification_status == "VERIFIED", failing
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="W3-WO5-F1: P-100 on the five-component definition is refused `unsupported` "
-    "(non-finite Jacobian entry): `cubic.pr-v1`'s d(s)/d(n_j) is +inf at x_j = 0 "
-    "(methods/cubic_pr.py module docstring), and the pump's inlet point outputs S",
-)
-def test_x01_the_pump_on_the_five_component_definition(tmp_path: Path) -> None:
+def test_x01_the_pump_on_the_five_component_definition(
+    tmp_path: Path, public: dict[str, SimpleNamespace]
+) -> None:
+    """W3-R1-7 (G6): P-100 on the five-component definition (stream 4 carries four exact zeros,
+    so `pump#in`'s S row reads ∂s/∂n_j at n_j = +0.0) is VERIFIED, with T5 and the work equal to
+    the EDC-only run's (W3-WO5-3) within 1e-12 relative."""
     case = _public(tmp_path, pump_revision())
     assert case.solved["verification_status"] == "VERIFIED"
+    edc = public["pump"]
+    t5, t5_edc = _points(case)["S5"].temperature, _points(edc)["S5"].temperature
+    work, work_edc = case.run.state()["pump~W[work]"], edc.run.state()["pump~W[work]"]
+    rel_t, rel_w = abs(t5 - t5_edc) / abs(t5_edc), abs(work - work_edc) / abs(work_edc)
+    print(
+        f"\nG6: T5 {t5!r} K (EDC-only {t5_edc!r}, rel {rel_t:.2e}); "
+        f"W {work!r} W (EDC-only {work_edc!r}, rel {rel_w:.2e})"
+    )
+    assert rel_t <= 1e-12
+    assert rel_w <= 1e-12
 
 
 # -- X09: PR's liquid at the case's states ---------------------------------------------------
