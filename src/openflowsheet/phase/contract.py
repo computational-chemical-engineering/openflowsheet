@@ -63,6 +63,7 @@ between attempts and never within one.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field, replace
@@ -104,6 +105,7 @@ from openflowsheet.orchestrator.phase_contract import (
     decide,
     jacobian_pattern,
 )
+from openflowsheet.phase.indicators import UNTRACKED, Indicators
 from openflowsheet.phase.types import StabilityReport
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2.routing import Assignment, Routed, distance, toward
@@ -134,6 +136,16 @@ ZERO_FLOW_VALUES: Final = ("absent", "present")
 #: The identity the six opening checks compare (ADR 0005 D6): one compiled problem per solve, so
 #: model version, constants, plan step and scale segment cannot differ between its attempts.
 _ONE_PROBLEM: Final = "v2-compiled"
+#: X08 review ruling 1 (Q3): the `root_absent` prefix of a flash's message (`phase/multiphase`),
+#: behind the point id the material model puts in front of it.
+_ROOT_ABSENT: Final = re.compile(
+    r"^(?P<point>[^\s:]+): (?:.*\W)?root_absent: (?P<label>\S+) root (?P<root>\d+) is absent"
+)
+#: Ruling 1 (Q1): a refused screen's removed slot and its amount fraction, as the material
+#: model's `(the set changed)` refusal renders them (`repr`, so the float reads back exactly).
+_REMOVED: Final = re.compile(
+    r"removed (?P<label>\S+): amount fraction (?:np\.float64\()?(?P<value>[^\s;)]+)"
+)
 
 type Entry = tuple[str, str, str]
 
@@ -279,6 +291,14 @@ class CompiledProblem(Protocol):
         x before closure reads it, and only when implemented (no F5 problem implements it)."""
         ...
 
+    def phase_amounts(
+        self, vid: str, x: npt.NDArray[np.float64]
+    ) -> Sequence[tuple[str, str, float]]:
+        """X08 review ruling 1 (Q1), DECISION LINE07-X08-WO4-Q4: `(point, phase, amount)` of each
+        phase whose amount variable `vid` is, at `x` (empty when it is none). Read on a terminal
+        `BOUND_BLOCKED` attempt's `blocked_by`, and only when implemented."""
+        ...
+
     def swapped_rows(self, x: npt.NDArray[np.float64]) -> Sequence[tuple[str, float, float]]:
         """ADR 0012 D4 (c): `(row, value, tolerance)` of each tested swapped row at `x`, in
         signature order (called only while a form is present)."""
@@ -307,6 +327,16 @@ class AttemptRecord:
     message: str
     jacobian_pattern: Mapping[str, Any]
     core: str = "newton"
+    #: X08 review ruling 1 (Q1): the numbers behind the attempt's cause, as computed: `iota:<point>:
+    #: <label>` (D5's ι at the refused screen), `tm_min:<point>` (the closure's tm_min of the
+    #: refused set), `swapped_row:<row>`, `amount:<point>:<label>` (a vanishing slot's amount at
+    #: a `BOUND_BLOCKED` decision, DECISION LINE07-X08-WO4-Q4), `residual_norm` (the core's last
+    #: ‖r‖∞ on a failure). Out of `render()`, every hash, certificate, R0 projection and bundle.
+    observations: Mapping[str, float] = field(default_factory=dict)
+    #: Ruling 1 (Q3): the rendered catalogued codes the attempt's screen or closure met
+    #: (`indicator_untracked(<point>, <label>)`, `root_absent(<point>, <label>, <root>)`), in the
+    #: order met. Out of `render()` and every serialization, as `observations`.
+    notes: tuple[str, ...] = ()
 
     def render(self) -> str:
         signature = ", ".join(f"({c}, {s}, {v})" for c, s, v in self.signature)
@@ -323,6 +353,20 @@ class AttemptRecord:
             f"{str(pattern['sha256'])[:12]}; {self.decision}"
             + (f": {self.message}" if self.message else "")
         )
+
+
+@dataclass(frozen=True)
+class NearestResult:
+    """X08 review ruling 1 (Q2): the nearest valid result of a solve. `kind` is
+    `converged_attempt` (the last attempt whose core converged: its settled x, at the signature
+    the closure judged) or `accepted_step` (K03 §12.5's partial checkpoint: the last attempt's
+    last accepted iterate). No admissibility claim beyond `kind`."""
+
+    attempt: int
+    kind: str
+    x: npt.NDArray[np.float64]
+    signature: tuple[Entry, ...]
+    residual_norm: float
 
 
 @dataclass(frozen=True)
@@ -343,6 +387,9 @@ class ContractResult:
     #: ADR 0007 D2.4's `near_threshold` on each routing (D9, Q4.R13), by unit instance: the
     #: router's flags at the last converged state, else at the last opening.
     near_threshold: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    #: Ruling 1 (Q2): the nearest valid result (`None` when the run was refused before any
+    #: step, or its last attempt accepted none). Out of `render()` and every serialization.
+    nearest: NearestResult | None = None
 
     @property
     def converged(self) -> bool:
@@ -388,6 +435,47 @@ class _Run:
         self.flags: dict[str, int] = {}
         #: Each routing's `near_threshold` flags (`ContractResult.near_threshold`).
         self.near_threshold: dict[str, tuple[str, ...]] = {}
+        #: Ruling 1, per attempt (`begin`): the refused screens' ι and tm_min by trial state
+        #: (its bytes), the closure's tm_min of an inadmissible point, and the notes met.
+        self.refused_at: dict[bytes, dict[str, float]] = {}
+        self.closure_observed: dict[str, float] = {}
+        self.notes: dict[str, None] = {}
+
+    def begin(self) -> None:
+        """A new attempt: ruling 1's per-attempt observations and notes start empty."""
+        self.refused_at, self.closure_observed, self.notes = {}, {}, {}
+
+    def note_root_absent(self, message: str) -> None:
+        """Ruling 1 (Q3): a flash's `root_absent` in `message` becomes the attempt's note."""
+        found = _ROOT_ABSENT.search(message)
+        if found is not None:
+            point, label, root = found.group("point", "label", "root")
+            self.notes[f"root_absent({point}, {label}, {root})"] = None
+
+    def note_screen(self, point: str, indicators: Indicators) -> None:
+        """Ruling 1 (Q3): each `indicator_untracked` slot of a screen becomes a note."""
+        for untracked in indicators.untracked:
+            self.notes[f"{UNTRACKED}({point}, {untracked.phase.render()})"] = None
+
+    def observations(self, result: NewtonResult, decision: Decision) -> dict[str, float]:
+        """Ruling 1 (Q1): the attempt's observations, from the decision's and from values the
+        contract holds at it; nothing is computed for them but a `BOUND_BLOCKED` slot's amount,
+        read through the problem's `phase_amounts` (DECISION LINE07-X08-WO4-Q4)."""
+        found = dict(decision.observations)
+        conversion = decision.conversion
+        if conversion is not None and conversion.source == "phase_rejected_trial":
+            opening = np.asarray(conversion.opening, dtype=np.float64)
+            found.update(self.refused_at.get(opening.tobytes(), {}))
+        elif conversion is not None and conversion.cause.startswith("inadmissible("):
+            found.update(self.closure_observed)
+        amounts = getattr(self.problem, "phase_amounts", None)
+        if result.outcome == "BOUND_BLOCKED" and decision.kind == "terminal" and amounts:
+            for vid in result.blocked_by:
+                for point, label, value in amounts(vid, result.x):
+                    found.setdefault(f"amount:{point}:{label}", value)
+        if not result.converged:
+            found["residual_norm"] = result.residual_inf
+        return found
 
     def remember(self, signature: Signature) -> AttemptSignature:
         core = core_signature(signature)
@@ -418,9 +506,12 @@ class _Run:
             inputs = self.problem.point_inputs(slot.subject, x)
             flag: str | None = None
             failure: str | None = None
+            indicators: Indicators | None = None
             try:
                 evaluation = self.model.evaluate(slot.subject, inputs)
-                if self.model.indicators(slot.subject, inputs).flagged:
+                indicators = self.model.indicators(slot.subject, inputs)
+                self.note_screen(slot.subject, indicators)
+                if indicators.flagged:
                     flag = "indicator"
                 elif len(cast(PhaseSet, slot.value)) > 1 and any(
                     amount < 0.0 for amount in evaluation.amounts
@@ -428,6 +519,7 @@ class _Run:
                     flag = "amount"
             except DomainError as error:
                 flag, failure = "refused", str(error)
+                self.note_root_absent(failure)
             if flag is None:
                 continue
             self.flags[flag] = self.flags.get(flag, 0) + 1
@@ -438,6 +530,17 @@ class _Run:
                 continue
             if kernel != slot.value:
                 reported[index] = replace(slot, value=kernel)
+                if flag == "indicator" and indicators is not None:  # ruling 1: the refused screen
+                    self.refused_at.setdefault(x.tobytes(), {}).update(
+                        _screen_values(slot.subject, indicators)
+                    )
+                elif failure is not None:  # ruling 1: a slot the point removed, its amount
+                    self.refused_at.setdefault(x.tobytes(), {}).update(
+                        {
+                            f"amount:{slot.subject}:{found['label']}": float(found["value"])
+                            for found in _REMOVED.finditer(failure)
+                        }
+                    )
             elif failure is not None:
                 refused = refused or failure
         return tuple(reported), refused
@@ -485,6 +588,9 @@ class _Run:
             ):
                 inadmissible = slot.subject
         self.closure = tuple(reports)
+        if inadmissible is not None:  # ruling 1: the closure's tm_min of the refused set
+            tm_min = dict(reports)[inadmissible].tm_min
+            self.closure_observed = {} if tm_min is None else {f"tm_min:{inadmissible}": tm_min}
         if inadmissible is None:
             moved = self._routing_closure(result.x)
             if moved is not None:
@@ -630,6 +736,7 @@ class _Run:
             try:
                 values = tuple(float(value) for value in problem.residual(x))
             except DomainError as error:
+                self.note_root_absent(str(error))
                 return Evaluation("out_of_domain", message=str(error))
             return Evaluation("ok", values=values, signature=frozen)
 
@@ -648,6 +755,14 @@ class _Run:
             row_tolerance=problem.row_tolerance,
             lower_bounds=problem.lower_bounds,
         )
+
+
+def _screen_values(point: str, indicators: Indicators) -> dict[str, float]:
+    """Ruling 1 (Q1): a refused screen's ι per slot and its closure's tm_min, as computed."""
+    found = {f"iota:{point}:{phase.render()}": value for phase, value in indicators.iota}
+    if indicators.closure is not None and indicators.closure.tm_min is not None:
+        found[f"tm_min:{point}"] = indicators.closure.tm_min
+    return found
 
 
 def _open(run: _Run, x: npt.NDArray[np.float64]) -> tuple[Signature, npt.NDArray[np.float64]]:
@@ -783,7 +898,9 @@ def solve(
     records: list[AttemptRecord] = []
     source, trial = "initializer", None
     attempt = 0
+    nearest: NearestResult | None = None  # ruling 1 (Q2): the last converged attempt's
     while True:
+        run.begin()
         frozen = run.remember(run.frozen)
         used.append(frozen)
         wall = _Wall(policy, run)
@@ -803,6 +920,10 @@ def solve(
         settle = getattr(problem, "settle", None)  # LINE07-X08 ruling 11: before closure reads x
         if result.converged and settle is not None:
             result = replace(result, x=settle(result.x))
+        if result.converged:
+            nearest = NearestResult(
+                attempt, "converged_attempt", result.x, rendered(run.frozen), result.residual_inf
+            )
         run.closure = ()
         decision = decide(
             result,
@@ -834,9 +955,15 @@ def solve(
                 decision.cause,
                 decision.message,
                 pattern,
+                observations=run.observations(result, decision),
+                notes=tuple(run.notes),
             )
         )
         if decision.kind != "restart":
+            if nearest is None and result.accepted_any:  # K03 §12.5's partial checkpoint
+                nearest = NearestResult(
+                    attempt, "accepted_step", result.x, rendered(run.frozen), result.residual_inf
+                )
             return ContractResult(
                 decision.outcome,
                 result.x,
@@ -847,6 +974,7 @@ def solve(
                 counters,
                 dict(run.flags),
                 dict(run.near_threshold),
+                nearest,
             )
         conversion = decision.conversion
         assert conversion is not None

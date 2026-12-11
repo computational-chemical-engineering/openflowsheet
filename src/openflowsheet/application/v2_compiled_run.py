@@ -743,6 +743,31 @@ class V2Problem:
         """D9: the assignment the routed rows of `instance` follow until the next opening."""
         self._assignments[instance] = assignment
 
+    def phase_amounts(
+        self, vid: str, x: npt.NDArray[np.float64]
+    ) -> tuple[tuple[str, str, float], ...]:
+        """X08 review ruling 1 (Q1), DECISION LINE07-X08-WO4-Q4 (`ContractResult`'s
+        `amount:<point>:<label>`): for a routed port amount variable `vid`, each phase the open
+        assignment sends to its port, as (point, phase, the phase's amount of `vid`'s component
+        at `x`): the value the routed row reads (`_routed`). Empty for any other variable, or
+        where the point refuses at `x`."""
+        found: list[tuple[str, str, float]] = []
+        for name, port, k, routed in self._route_rows.values():
+            if routed != vid or name not in self._assignments:
+                continue
+            point = self.compiled.routed[name].point
+            try:
+                evaluation = self.model.evaluate(point, self.point_inputs(point, x))
+            except DomainError:
+                return ()
+            slots = {rendering: s for s, rendering in enumerate(self.model.signature(point) or ())}
+            found.extend(
+                (point, phase, evaluation.phase_amounts[slots[phase]][k])
+                for phase in self._assignments[name].port(port)
+                if phase in slots
+            )
+        return tuple(found)
+
     def _routed(
         self, x: npt.NDArray[np.float64]
     ) -> dict[int, tuple[float, list[tuple[str, float]]]]:
