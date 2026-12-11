@@ -315,12 +315,12 @@ def solve(root: Path, document: Mapping[str, Any]) -> SimpleNamespace:
     return SimpleNamespace(committed=committed, solved=solved, wall=wall, run=run, starts=starts)
 
 
-#: W3-WO9-F1 (`docs/W3_DECISIONS.md`): the route cannot run the drum's T specification.
-F1: Final = (
-    "W3-WO9-F1: the public route raises on the drum's T specification ({derived: T, stream: h3}, "
-    "sheet C3): `api solve` ends `internal_error` (KeyError 't_drum~x[T]' at "
-    "`V2Problem.__init__`, v2_compiled_run.py:610; the route's kinds, start and point specs do "
-    "not know a derived X input, finding F6-W5b2b-F2), so no HR state is solved"
+#: W3-WO13-F2 (`docs/W3_DECISIONS.md`; W3-WO9-F1 is fixed by W3-WO13): the route runs the drum's
+#: T specification, and every state ends `BOUND_BLOCKED` at its start.
+F2: Final = (
+    "W3-WO13-F2: every HR state ends BOUND_BLOCKED (FAILED) after 0 iterations in attempt 0: the "
+    "tear h5's hint omits VC and HCl (+0.0, on their lower bound 0) and the first Newton "
+    "direction is negative there; largest row residual t_drum#xform 2.6e6 W at the start"
 )
 
 
@@ -479,7 +479,7 @@ def test_validation_admits_the_derived_targets_the_route_runs(
     assert status == ("READY_FOR_SIMULATION" if refusal is None else "INVALID")
 
 
-@pytest.mark.xfail(strict=True, reason=F1)
+@pytest.mark.xfail(strict=True, reason=F2)
 @pytest.mark.parametrize("phi", PHIS)
 def test_r5_a11_every_component_flow(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A11: the 30 cells of `h1`..`h6` at `phi` (12 exact `+0.0`) within 1e-6 x n_tot."""
@@ -487,7 +487,7 @@ def test_r5_a11_every_component_flow(hr: dict[str, SimpleNamespace], phi: str) -
     assert not misses, misses
 
 
-@pytest.mark.xfail(strict=True, reason=F1)
+@pytest.mark.xfail(strict=True, reason=F2)
 def test_r5_a12_closed_form(hr: dict[str, SimpleNamespace]) -> None:
     """R5.A12: recycle = (1 − φ)/φ·L_F, purge = L_F, product = V_F at the three φ, 1e-6 rel."""
     once = STATES["0.1"]
@@ -514,7 +514,7 @@ def _drum(case: SimpleNamespace) -> tuple[dict[str, float], dict[str, float], fl
     return {c: liquid[c] / lq for c in IDS}, {c: vapour[c] / v for c in IDS}, v / (v + lq)
 
 
-@pytest.mark.xfail(strict=True, reason=F1)
+@pytest.mark.xfail(strict=True, reason=F2)
 @pytest.mark.parametrize("phi", PHIS)
 def test_r5_a13_drum_compositions_and_beta(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A13: drum x = x_F, y = y_F (1e-8 abs), β the registered `drum_beta` (1e-6 rel)."""
@@ -530,7 +530,7 @@ def test_r5_a13_drum_compositions_and_beta(hr: dict[str, SimpleNamespace], phi: 
     assert db <= BETA_REL
 
 
-@pytest.mark.xfail(strict=True, reason=F1)
+@pytest.mark.xfail(strict=True, reason=F2)
 @pytest.mark.parametrize("phi", PHIS)
 def test_r5_a14_drum_duty_and_specs(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A14: the drum duty −1577539.472 W (1e-6 rel + τ_E); T_D and P_D the specs (1e-9 rel)."""
@@ -553,7 +553,7 @@ def test_r5_a14_drum_duty_and_specs(hr: dict[str, SimpleNamespace], phi: str) ->
     assert _rel(p_d, HR["P_D_Pa"]) <= SPEC_REL
 
 
-@pytest.mark.xfail(strict=True, reason=F1)
+@pytest.mark.xfail(strict=True, reason=F2)
 @pytest.mark.parametrize("phi", PHIS)
 def test_r5_a15_start_is_the_hint(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A15: x0 at `h5` is the hint bitwise (amounts and P; omitted amounts `+0.0`); the
@@ -571,7 +571,7 @@ def test_r5_a15_start_is_the_hint(hr: dict[str, SimpleNamespace], phi: str) -> N
     assert len(str(drum[2]).split("+")) == 2, drum
 
 
-@pytest.mark.xfail(strict=True, reason=F1)
+@pytest.mark.xfail(strict=True, reason=F2)
 @pytest.mark.parametrize("phi", PHIS)
 def test_r5_a16_converged_within_the_budget(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A16: verified within the caps and 60 s; iterations, attempts and wall beside §4's
@@ -587,7 +587,7 @@ def test_r5_a16_converged_within_the_budget(hr: dict[str, SimpleNamespace], phi:
     assert case.wall <= WALL_S
 
 
-@pytest.mark.xfail(strict=True, reason=F1)
+@pytest.mark.xfail(strict=True, reason=F2)
 def test_r5_a17_negative_control_is_graded_failed(hr: dict[str, SimpleNamespace]) -> None:
     """R5.A17: φ = 0.01 with the splitter's outlets `h6`, `h5` (0.99 to the purge) solves to
     another state, and A11's grading against `states[φ = 0.01]` fails it."""

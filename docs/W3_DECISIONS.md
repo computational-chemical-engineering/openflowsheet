@@ -331,3 +331,32 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   `msg_catalogue.py check` PASS (490 entries); `tests/test_msg_*.py`, `test_m02_schemas.py` 142 passed. Then
   `git revert 99e53d18` (W3-WO8-4's guard). Alternative: the route renders a note-form code. Reversible by: the
   entry's two lines and the two pins.
+- **W3-WO13 HR on the public route** (`pytest -s tests/w3/test_row5_hr.py`, log `~/.cache/line07/wo13-hr.log`; blocked
+  variables and rows from a spy on `newton._bound_aware_step`, logs `wo13-diag.log`, `wo13-diag2.log`). Every state
+  is now a typed outcome (W3-WO9-F1 fixed):
+
+  | φ | outcome | attempts | iterations | wall | largest row residual (at x = x0) | blocked by (x, direction) |
+  |---|---|---|---|---|---|---|
+  | 0.1 | `BOUND_BLOCKED`, FAILED | 1 | 0 | 25.9 s | `t_drum#xform` 2.599e6 W (tol 1e-6) | `h5~n[VC]` (0, -160.63), `h5~n[HCl]` (0, -14.04) |
+  | 0.01 | `BOUND_BLOCKED`, FAILED | 1 | 0 | 25.9 s | `t_drum#xform` 2.599e6 W | `h5~n[VC]` (0, -50.74), `h5~n[HCl]` (0, -4.47) |
+  | 0.001 | `BOUND_BLOCKED`, FAILED | 1 | 0 | 25.8 s | `t_drum#xform` 2.599e6 W | `h5~n[VC]` (0, -47.59), `h5~n[HCl]` (0, -4.20) |
+  | NC 0.01 (h6, h5) | `BOUND_BLOCKED`, FAILED | 1 | 1 | 30.1 s | (not measured) | (not measured) |
+
+  Largest molar-flow row: `S.spl_n[2,EDC]` 25.41, 27.95, 28.21 (tol 1e-9). `t_drum~x[T]` starts at 330.0, `h3~P`
+  486360.0.
+- **W3-WO13-F2 (diagnosis only; design lane)** HR ends `BOUND_BLOCKED` at its start in attempt 0 at every φ. The
+  bound is `V2Problem.lower_bounds` (0 on every carried amount, `v2_compiled_run.py:623`); the variables are the tear
+  `h5`'s `VC` and `HCl` amounts, which the registered hint omits (+0.0, W4-D2) and along which the first Newton
+  direction is negative (table). `newton.py:365-371`: `alpha_max == 0` ends the attempt before a step. The 17 HR
+  strict xfails are re-pointed from W3-WO9-F1 to this finding (`F2` in `tests/w3/test_row5_hr.py`); none passes.
+- **W3-WO13-F3 (step 5, diagnosis only)** The hinted drum's "380 K" is the PH flash's bisection, not a T default.
+  No 380 constant or `T_seed` fallback feeds the drum's opening: `_flash_start` opens `D#drum` at (n, ĥ_D, P)
+  (`v2_compiled_run.py:1260`), a PH point, so no inlet T enters it (`reactivation._t_seed` reseeds outlets only).
+  The unrestricted PH flash bisects T over the method's box (`phase/flash.py:255`, `t_box = domain["T"]`), which is
+  the intersection of the records' `ideal_gas_cp` validity (`methods/native.py:392`): [240, 800] K for the five W3
+  records (`benchmarks/w3/components.yaml`). Its midpoints are 520.0, then 380.0 = 0.5 (240 + 520) exactly
+  (`multiphase.py:1563-1564`); `at(380.0)`'s TP flash raises `root_absent: FLUID root 2 is absent at T = 380.0 K`
+  (`multiphase.py:238`), which `at(mid)` does not catch, so the PH flash fails there (F4's text, T = 380.0 bitwise).
+  Inferred from the code and the exact value, not traced in a PB run. F3's 379.64 K is not explained by this.
+  The hypothesis as briefed (a 380 default) is refuted; whether the drum's PH flash should bracket from its
+  inlet's seeded T is a design-lane question.
