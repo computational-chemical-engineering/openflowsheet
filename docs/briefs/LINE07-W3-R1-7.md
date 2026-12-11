@@ -6,7 +6,7 @@ what is complete, write where you stopped in `docs/W3_DECISIONS.md`, end. Report
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/w3`, branch `wp/W3`, base 219796f3. Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.`. Do not push. Long runs
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/w3`, branch `wp/W3`, base f29a339e (W3-R1-1 landed: `_flash_start` derived-target drum start; finding W3-R1-1-F1 one-phase flash at the x0 drum state, not yours). W3-R1-3b runs beside you in `.claude/worktrees/w3-r13` on wp/W3-R1-3 and also edits `methods/cubic_pr.py` (a `branch` field on `PhaseModelValues`, `held_root`): keep your change to the entropy column at lines 362-366 and do not refactor elsewhere in that file, so the later merge stays clean. Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.`. Do not push. Long runs
 through `/home/eajfpeters/Code/OpenFlowsheet/.claude/skills/line07/run.sh`, logs under `~/.cache/line07/`.
 
 ## Task
