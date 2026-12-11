@@ -10680,3 +10680,145 @@ harvest:
   class: P
   to: []
   note: "process note: performance finding LINE07-X08-WO3a-F1 (decanter solve about 6.5 min) open"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: checks[13]
+  check_id: X08.A14
+  sha256: fc1674b7165a8574e3e64d4153372412da13b03dde7eae97cb61d1c467afb3a1
+  class: P
+  to: []
+  note: "process note: X08.A14 kinetic heater half open (F5-W2d2-F2); X08 reviewer"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: checks[14]
+  check_id: X08.A15
+  sha256: e4a4b1a48dd848ff72bc7bc276f33d9959f6026d79c14efc7b418ac9b26bbe32
+  class: P
+  to: []
+  note: "process note: X08.A15 salt disappearance open (F5-W2d-F1); X08 reviewer"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: checks[30]
+  check_id: X08.E-F5-5
+  sha256: 99e5981893ed4c8d93216492bd66cbc7fcc9a1e976b5608ee329accbc788bdac
+  class: P
+  to: []
+  note: "process note: E-F5-5 open in part (F5-W2d2-F2, F5-W2d-F1); X08 reviewer"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: checks[34]
+  check_id: X08.E-F6-4 case
+  sha256: ac488d5444f8195807340e1ed39761f3968ad5b265b85badb794b4fde0540587
+  class: P
+  to: []
+  note: "process note: E-F6-4 case half 50/53; three pr-c1 misses wait on card ofs-line07-prc1-liquid-2"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[0]
+  sha256: c57b8ce7236440ceb3b43a99e60f049879304bea13b283694698c602f977eb28
+  class: P
+  to: []
+  note: "provenance note: software verification of wp/X08 at ff2b9b3a, tested, no CI run, not reviewed"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[1]
+  sha256: 0ce1937a52b906019ff0ef50b09d879dc8ee530fa101d5e4835e5e45ae82eb43
+  class: P
+  to: []
+  note: "provenance note: X08 is an ADR exit package; no D or A requirement"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[2]
+  sha256: c2e0ceb457397e52667267104da83e88c331af4ba30811f07bfe5f31c07aa970
+  class: P
+  to: []
+  note: "process note: coverage matrix 50/53; pr-c1 pump, flash, decanter wait on card ofs-line07-prc1-liquid-2"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[3]
+  sha256: 825592b988d3f0f04e648247b14bab591537a38567d470ea0b404daee2ea5c8b
+  class: P
+  to: []
+  note: "process note: E-F6-4 case half not met (50/53)"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[4]
+  sha256: a74ff46d8f9794aa40538781b8bf568ba4ef41bd520db40771392d9d1915ead2
+  class: P
+  to: []
+  note: "process note: X08-WO4 done (X08-WO4-B Part A, X08-WO4-C)"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[5]
+  sha256: 38fe8f210fcd25a2cd2c7432c05f593718acd512bb3bac175315b6608cd369a1
+  class: P
+  to: []
+  note: "process note: X08-R11-Q1 (a), (b) closed by the X08 review ruling 2"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[6]
+  sha256: eb61d947884b88e599dfef7ef0ca616d978021bb55e0eef68a8a2293ad3a625f
+  class: P
+  to: []
+  note: "process note: strict xfail, F5-W2d2-F2 kinetic heater"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[7]
+  sha256: 8f9d18fdd6628db3b861ce2296a60d292cae2e694d86af36a82836ecb904ebca
+  class: P
+  to: []
+  note: "process note: strict xfail, F5-W2a4-1 root switch"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[8]
+  sha256: 67cbff59fdb4fa7ff1fc21fc7e9fe834276b9b8ca241beead71c9227bfd8c3c7
+  class: P
+  to: []
+  note: "process note: strict xfail, F5-W2d-F1 salt disappearance"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[9]
+  sha256: dd83cfa13b6fbe8d691f29a15f03063d9946956c2075a8d21e814290107d7619
+  class: P
+  to: []
+  note: "process note: strict xfail, E-F6-4 case half"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[10]
+  sha256: f8473eb1b8c1fe3f093bd6a484c89225a0573c5623fd9ac1d9c0dc279c67c564
+  class: P
+  to: []
+  note: "process note: strict xfail, coverage --check on the builtin registry while admitted misses exist"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[11]
+  sha256: 96cbfa8c624f3d6c86bf34a354e01038ed2cfa269afafa3eb72eea279ac8857f
+  class: P
+  to: []
+  note: "process note: strict xfail, F6-W5b2b-F1 beta P point"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[12]
+  sha256: b9d7a08bae9748d2fab024c3ae81fa6620e31a540e2ee3f919f1dfbaec8b3433
+  class: P
+  to: []
+  note: "process note: catalogue entries added by X08 (root_switch, stable_within_tau_beta, mode_unsupported, reactivation_seed_unavailable and others) listed"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[13]
+  sha256: 0216b7dd267eb7a657223d5e5694f0f7489e1c2d6a77890d7e2c4d45037d16fa
+  class: P
+  to: []
+  note: "process note: interpretation DECISIONs listed for the X08 reviewer"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[14]
+  sha256: 80690d59c08f7e4c3b834a2f7014ff775b28263f32a4f51497c248e4b2845b57
+  class: P
+  to: []
+  note: "process note: performance finding LINE07-X08-WO3a-F1 (decanter solve about 6.5 min) open"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[15]
+  sha256: d4f852fab377483ab5e39d17e055363d6a322601ec06aba5e6f77d66c215c557
+  class: P
+  to: []
+  note: "process note: strict xfails 7 to 16, ten MG-face cells of test_boundary_diagnostics (not producible)"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[16]
+  sha256: bd0d7334fc37f5061ff3a10d11327f410c804c02e4f0dc0d82336dafa11ca26c
+  class: P
+  to: []
+  note: "process note: finding X08-WO6-F1 Rachford-Rice bound holds for pi at most S only (design batch)"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[17]
+  sha256: fe13bc7b870ee30c848f68b8f0b44edde2d2eb20c386cb4dd9b90a7136a41b8f
+  class: P
+  to: []
+  note: "process note: hash moves since 829d1741 (compiler_sha256, catalogue) with DECISION ids"
+- manifest: evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json
+  item: limitations[18]
+  sha256: a2ea2fb3ee9c2953f43c4acf5c29099ab5b1f386698c125f8d57a397bf0164a8
+  class: P
+  to: []
+  note: "process note: three defaults for the user, 0.8 (DECISION LINE07-X08-R-judged)"

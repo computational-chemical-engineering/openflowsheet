@@ -129,7 +129,8 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: F8's tested manifest (eca9f96, 7 limitations, 0 non-pass checks, SL-21) moves it.
 #: X08's tested manifest (829d174, 16 limitations, 4 non-pass checks, X08 close-out) moves it.
 #: X08-WO5 removes one of its limitations (the F-2 strict xfail): 15.
-HARVEST_SIZE = (118, 1246, 176)
+#: X08-M2's tested manifest (ff2b9b3a, 19 limitations, 4 non-pass checks) moves it.
+HARVEST_SIZE = (119, 1265, 180)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.
