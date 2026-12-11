@@ -1,0 +1,490 @@
+"""X08-WO4-B (DECISION LINE07-CR-1, Codex review item 6): native phase-boundary failures told
+apart and made diagnostic on the public route's carrier alone (`V2CompiledRun.result`, a
+`ContractResult`; X08 review ruling 1).
+
+Cells: X08-WO4's step-0 table (`docs/F6_DECISIONS.md` `## X08-WO4`) over the paths MG-VB (X08's
+MG face in a `std.flash` drum, MG-LL's material patch) and PR-LB (`cubic.pr-v1` W/H in a
+`std.decanter`), each at its registered state and at its perturbation (DECISION X08-WO4-1:
+MG-VB' at P 2.0e5 Pa, PR-LB' at z_W 2e-3); states and the boundary search are
+`test_e_f5_7_boundary_paths`' (`test_indicators_cgt1._boundary`). The drum's T is placed by
+its duty: the feed at T_feed, Q = ṁ (ĥ(T_drum) − ĥ(T_feed)), each ĥ the route's own feed ĥ at
+that T (Q 0). The two sides of a path are its one-phase side (MG below T_bub, PR above T_bd)
+and its two-phase side, 1 K (MG) or 2 K (PR) from the boundary.
+
+- wrong regime: feed on the one-phase side, the drum on the two-phase side;
+- zero flow: feed on the two-phase side, the drum on the one-phase side (an outlet vanishes);
+- ambiguous: every slot `indicator_untracked` (the `track` double of
+  `test_c3_tracked_screen_and_the_untracked_fall_to_the_closure`), the drum moved further into
+  its one-phase side; on PR also a held root absent (the face's `present` cleared past a T);
+  MG's root ambiguity is not producible (the MG face has no root choice);
+- numerical: the one-phase move under an iteration cap of 1.
+
+Deterministic: fixed inputs, no wall clock, no randomness; each cell is one route run.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import functools
+import math
+import re
+import sys
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, Final
+
+import numpy as np
+import pytest
+
+ROOT: Final = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / p) for p in ("tests/f6", "tests/f4", "tests", "tests/f5")]
+
+import x08_methods as xm  # noqa: E402
+from routed_support import MG_MASSES, mg_ll  # noqa: E402
+from sheet_method import RUN_POLICY, ids  # noqa: E402
+from test_indicators_cgt1 import VALUES, _boundary, _pr  # noqa: E402
+from test_route_c3 import (  # noqa: E402
+    PRESSURE,
+    _connection,
+    _fixed,
+    _instance,
+    _quantity,
+    _SheetMaterial,
+    revision,
+)
+from test_route_c3 import sheet_route as _sheet_route  # noqa: E402
+from test_std_flash import TEMPERATURE  # noqa: E402
+from test_v2_certificate_routing import PR_MASSES, PR_RECORDS, _pr_fresh  # noqa: E402
+from test_x08_lock import x08_lock  # noqa: E402
+
+from openflowsheet.application import v2_compiled_run as route  # noqa: E402
+from openflowsheet.application.v2_compiled_run import run_v2_compiled  # noqa: E402
+from openflowsheet.material import model as material_model  # noqa: E402
+from openflowsheet.material.layout import ComponentFacts, MaterialFacts  # noqa: E402
+from openflowsheet.phase import contract, multiphase  # noqa: E402
+from openflowsheet.phase.contract import ContractResult  # noqa: E402
+from openflowsheet.phase.types import Incipient  # noqa: E402
+from openflowsheet.std.decanter import Decanter  # noqa: E402
+from openflowsheet.std.flash import Flash  # noqa: E402
+
+SUBSTREAM: Final = "mixed"
+MG_LOCK: Final = x08_lock(("W", "HO"))
+MG_RECORDS: Final = {c["id"]: c["record"] for c in MG_LOCK.document["components"]}
+
+
+@dataclasses.dataclass(frozen=True)
+class Path_:
+    """One boundary path: the unit, its components and masses, the state (n, P) and the
+    boundary T found on `test_e_f5_7_boundary_paths`' continuation."""
+
+    name: str
+    unit: str
+    ports: tuple[str, ...]
+    components: tuple[str, ...]
+    masses: dict[str, float]
+    records: dict[str, Any]
+    n: tuple[float, float]
+    p: float
+    boundary: float
+    #: the one-phase side's sign: T_one = boundary + side * offset
+    side: float
+    offset: float
+
+    @property
+    def one(self) -> float:
+        return self.boundary + self.side * self.offset
+
+    @property
+    def two(self) -> float:
+        return self.boundary - self.side * self.offset
+
+
+@functools.cache
+def path(name: str) -> Path_:
+    if name.startswith("MG"):
+        ref = VALUES["MG_VLE_BOUNDARY_PATH"]
+        z, p = float(ref["zA"]), float(ref["P"]) if name == "MG-VB" else 2.0e5
+        start = float(ref["T_from"])
+        found = _boundary(xm.mg(), "LIQUID", (z, 1.0 - z), start, start + 20.0, p, "VAPOR")[2]
+        return Path_(
+            name, "std.flash", ("vapor", "liquid"), ("W", "HO"), dict(MG_MASSES), MG_RECORDS,
+            (z, 1.0 - z), p, found, -1.0, 1.0,
+        )  # fmt: skip
+    ref = VALUES["PR_LLE_BOUNDARY_PATH"]
+    z, p = float(ref["zW"]) if name == "PR-LB" else 2e-3, float(ref["P"])
+    start = float(ref["T_from"])
+    found = _boundary(_pr(("W", "H")), "FLUID", (z, 1.0 - z), start + 30.0, start, p, "FLUID.2")[2]
+    return Path_(
+        name, "std.decanter", ("vapor", "light", "heavy"), ("W", "H"), dict(PR_MASSES),
+        PR_RECORDS, (z, 1.0 - z), p, found, 1.0, 2.0,
+    )  # fmt: skip
+
+
+PATHS: Final = ("MG-VB", "MG-VB'", "PR-LB", "PR-LB'")
+
+
+def _document(at: Path_, t_feed: float, q: float) -> dict[str, Any]:
+    """feed (n, t_feed, P) -> the path's drum (ΔP 0, Q_spec q) -> a sink on each port."""
+    feed = _instance(
+        "feed",
+        "std.feed",
+        {
+            "t_spec": _quantity("temperature", "K", t_feed, TEMPERATURE),
+            "p_spec": _quantity("pressure", "Pa", at.p, PRESSURE),
+        },
+    )
+    drum = _instance("drum", at.unit, {"pressure_drop": _quantity("pressure", "Pa", 0.0, PRESSURE)})
+    drum["semantic_role"] = "separator" if at.unit == "std.decanter" else "flash"
+    sinks = [
+        {**_instance(f"s_{port}", "std.sink", {}), "semantic_role": "product_sink"}
+        for port in at.ports
+    ]
+    connections = [
+        _connection("I", ("feed", "outlet"), ("drum", "inlet")),
+        *(_connection(f"O_{port}", ("drum", port), (f"s_{port}", "inlet")) for port in at.ports),
+    ]
+    amounts = [
+        _fixed(f"n_I_{c}", f"I@{SUBSTREAM}~n[{c}]", "molar_flow", "mol/s", a)
+        for c, a in zip(at.components, at.n, strict=True)
+    ]
+    specifications = [*amounts, _fixed("q_drum", "drum~Q[duty]", "heat_rate", "W", q)]
+    document = revision([feed, drum, *sinks], connections, specifications)
+    document["component_set"]["components"] = [
+        {"id": c, "record": at.records[c]} for c in at.components
+    ]
+    for definition in document["materials"]["definitions"]:
+        for substream in definition["substreams"]:
+            substream["components"] = list(at.components)
+    return document
+
+
+def _mg_fresh() -> tuple[Any, Any]:
+    model = mg_ll()
+    (composition,) = model._compositions.values()  # noqa: SLF001
+    return model, composition.provider
+
+
+@contextmanager
+def _route(at: Path_) -> Iterator[pytest.MonkeyPatch]:
+    """The route on the path's material, `std.flash` and `std.decanter` built by their
+    factories (`test_std_flash.sheet_route`, `test_std_decanter.decanter_route`)."""
+    fresh = _mg_fresh if at.unit == "std.flash" else _pr_fresh
+
+    @dataclasses.dataclass(frozen=True)
+    class Material(_SheetMaterial):
+        @property
+        def descriptor(self) -> Any:
+            return type("Descriptor", (), {"id": "cubic.pr-v1"})()
+
+        def fresh(self) -> Any:
+            return fresh()
+
+    facts = MaterialFacts(
+        at.components, {c: ComponentFacts("mol", at.masses[c]) for c in at.components}, {}
+    )
+    with pytest.MonkeyPatch.context() as mp:
+        units = _sheet_route.__wrapped__(mp)
+        units["std.flash"] = lambda p: Flash(p["pressure_drop"])
+        units["std.decanter"] = lambda p: Decanter(p["pressure_drop"])
+        mp.setattr(route, "_material", lambda r, s, scales: Material(scales))
+        mp.setattr(route, "_facts", lambda r, lock: facts)
+        yield mp
+
+
+@functools.cache
+def _h_feed(name: str, t: float) -> float:
+    """The route's feed ĥ (J/kg) at `t` (Q 0)."""
+    at = path(name)
+    with _route(at):
+        found = run_v2_compiled(_document(at, t, 0.0), None, RUN_POLICY)  # type: ignore[arg-type]
+    assert found.result.outcome == "CONVERGED", found.result.render()
+    return float(found.problem.at(ids(found.problem.topology.layouts["I"])["h"], found.result.x))
+
+
+def _duty(name: str, t_feed: float, t_drum: float) -> float:
+    at = path(name)
+    mass = sum(at.masses[c] * a for c, a in zip(at.components, at.n, strict=True))
+    return mass * (_h_feed(name, t_drum) - _h_feed(name, t_feed))
+
+
+# -- the mutations (test doubles) -----------------------------------------------------------------
+
+
+def _feed_start(mp: pytest.MonkeyPatch) -> None:
+    """The initializer opens the drum at the feed's state: its start reads Q as 0 (ĥ_D = ĥ_1),
+    so the opening signature is the feed side's and Newton moves the drum to its T."""
+    real = route._flash_start  # noqa: SLF001
+
+    def start(problem: Any, unit: Any, terms: Any, decl: Any, *rest: Any) -> Any:
+        states, fixed, values = rest
+        duty = decl.owned_variables[1]
+        return real(problem, unit, terms, decl, states, {**fixed, duty: 0.0}, values)
+
+    mp.setattr(route, "_flash_start", start)
+
+
+def _untracked(mp: pytest.MonkeyPatch) -> None:
+    real = material_model.track
+
+    def untracked(*args: Any) -> tuple[Incipient, ...]:
+        return tuple(
+            Incipient(e.phase, e.model, e.kind, e.w, e.root, None, "test double")
+            for e in real(*args)
+        )
+
+    mp.setattr(material_model, "track", untracked)
+
+
+def _root_absent(low: float, high: float) -> Callable[[pytest.MonkeyPatch], None]:
+    """After the contract's opening, the face answers every root of `FLUID` absent at T in (`low`,
+    `high`] (on the side away from the boundary): `multiphase._at` raises its own message."""
+
+    def apply(mp: pytest.MonkeyPatch) -> None:
+        real = multiphase._at  # noqa: SLF001
+        armed = [False]  # after the contract's opening: the opening flashes are the real face's
+        opening = contract._open  # noqa: SLF001
+
+        def opened(*args: Any) -> Any:
+            found = opening(*args)
+            armed[0] = True
+            return found
+
+        mp.setattr(contract, "_open", opened)
+
+        class Face:
+            def __init__(self, face: Any) -> None:
+                self.face = face
+
+            def evaluate(self, model: str, t: Any, p: Any, n: Any) -> Any:
+                values = self.face.evaluate(model, t, p, n)
+                if armed[0] and model == "FLUID" and low < float(t[0]) <= high:
+                    present = np.zeros_like(values.present)
+                    return dataclasses.replace(values, present=present)
+                return values
+
+        def at(face: Any, model: str, t: float, p: float, n: Any, root: int) -> Any:
+            return real(Face(face), model, t, p, n, root)
+
+        mp.setattr(multiphase, "_at", at)
+
+    return apply
+
+
+def _none(mp: pytest.MonkeyPatch) -> None:
+    del mp
+
+
+@dataclasses.dataclass(frozen=True)
+class Cell:
+    path: str
+    kind: str  # the class the cell produces
+    variant: str = ""
+
+
+def _cells() -> list[Any]:
+    found: list[Any] = []
+    for name in PATHS:
+        for kind in ("wrong_regime", "zero_flow", "ambiguous", "numerical"):
+            found.append(pytest.param(Cell(name, kind), id=f"{name}-{kind}"))
+        if name.startswith("PR"):
+            found.append(pytest.param(Cell(name, "ambiguous", "root"), id=f"{name}-ambiguous-root"))
+        else:
+            reason = "not producible: the MG face has no root choice (X08-WO4 step-0 table)"
+            found.append(
+                pytest.param(
+                    Cell(name, "ambiguous", "root"),
+                    id=f"{name}-ambiguous-root",
+                    marks=pytest.mark.xfail(strict=True, reason=reason),
+                )
+            )
+    return found
+
+
+CELLS: Final = _cells()
+
+
+@functools.cache
+def run(cell: Cell) -> Any:
+    """The cell's route run (`V2CompiledRun`)."""
+    at = path(cell.path)
+    policy = RUN_POLICY
+    mutate: Callable[[pytest.MonkeyPatch], None] = _none
+    further = at.one + at.side * at.offset  # the one-phase side, twice as far from the boundary
+    if cell.kind == "wrong_regime":
+        t_feed, t_drum = at.one, at.two
+    elif cell.kind == "zero_flow":
+        t_feed, t_drum = at.two, at.one
+    elif cell.kind == "numerical":
+        t_feed, t_drum = at.one, at.two
+        policy = dataclasses.replace(RUN_POLICY, max_iterations_per_attempt=1)
+    elif cell.variant == "root":
+        if not cell.path.startswith("PR"):
+            raise AssertionError("not producible: the MG face has no root choice")
+        t_feed, t_drum = at.one, further
+        mutate = _root_absent(0.5 * (at.one + further), further + 4.0 * at.offset)
+    else:
+        t_feed, t_drum = at.one, further
+        mutate = _untracked
+    q = _duty(cell.path, t_feed, t_drum)
+    with _route(at) as mp:
+        _feed_start(mp)
+        mutate(mp)
+        return run_v2_compiled(_document(at, t_feed, q), None, policy)  # type: ignore[arg-type]
+
+
+# -- ruling 1's class map, on the carrier alone ---------------------------------------------------
+
+#: By the coordinate kind a restart cause names and the value it moves to. `phase_wall(<why>,
+#: <coordinate>:<subject>:<from>-><to>)` names both; `kernel_disagrees(<subject>, <value>)` and
+#: `inadmissible(<subject>, <value>)` name the subject, whose kind the record's signature gives.
+#: DECISION X08-WO4-B-1: a `zero_flow_form` moving to `present` (an outlet's flow vanished)
+#: decides zero flow over a phase-set cause in the same run (both move together at a boundary);
+#: a phase-set cause, or a form moving to `absent` (an outlet that was zero flows), wrong regime.
+CAUSES: Final = {
+    ("zero_flow_form", "present"): "zero_flow",
+    ("phase_set", None): "wrong_regime",
+    ("zero_flow_form", "absent"): "wrong_regime",
+}
+TERMINAL: Final = {"zero_flow_conflict": "zero_flow"}
+NOTES: Final = {"indicator_untracked": "ambiguous", "root_absent": "ambiguous"}
+NUMERICAL: Final = "numerical"
+PRECEDENCE: Final = ("zero_flow", "wrong_regime")
+CAUSE: Final = re.compile(r"(\w+)\((.*)\)")
+
+
+def _moves(record: Any) -> Iterator[tuple[str, str, str]]:
+    """(coordinate kind, subject, new value) of a record's cause."""
+    found = CAUSE.fullmatch(record.cause)
+    if found is None:
+        return
+    word, args = found.groups()
+    if word == "phase_wall":
+        coordinate, rest = args.split(", ", 1)[1].split(":", 1)
+        subject, value = rest.rsplit(":", 1)[0], rest.rsplit("->", 1)[1]
+        yield coordinate, subject, value
+    elif word in ("kernel_disagrees", "inadmissible"):
+        subject, value = args.split(", ", 1)
+        kinds = {s: c for c, s, _ in record.signature}
+        yield kinds[subject], subject, value
+
+
+def classify(result: ContractResult) -> str:
+    classes = set()
+    for record in result.attempts:
+        for coordinate, _, value in _moves(record):
+            key = (coordinate, value) if (coordinate, value) in CAUSES else (coordinate, None)
+            if key in CAUSES:
+                classes.add(CAUSES[key])
+    for name in PRECEDENCE:
+        if name in classes:
+            return name
+    word = CAUSE.fullmatch(result.message)
+    if word is not None and word.group(1) in TERMINAL:
+        return TERMINAL[word.group(1)]
+    for record in result.attempts:
+        for note in getattr(record, "notes", ()):
+            if note.split("(")[0] in NOTES:
+                return NOTES[note.split("(")[0]]
+    return NUMERICAL if result.outcome != "CONVERGED" else "none"
+
+
+#: Cells the step-0 table marks producible whose class the carrier does not tell (X08-WO4-B
+#: findings; design question X08-WO4-B-Q4 in `docs/F6_DECISIONS.md`): a C1 miss, kept strict.
+BOUND_BLOCKED: Final = (
+    "zero flow surfaces as BOUND_BLOCKED with no cause (the vanishing phase's amount on its "
+    "lower bound): not told apart from a numerical failure on the carrier (X08-WO4-B-Q4)"
+)
+UNTOLD: Final = {
+    Cell("MG-VB", "zero_flow"): BOUND_BLOCKED,
+    Cell("MG-VB'", "zero_flow"): BOUND_BLOCKED,
+    Cell("PR-LB", "zero_flow"): BOUND_BLOCKED,
+}
+#: Part B fills these (ruling 1: `AttemptRecord.notes`, `.observations`, `ContractResult.nearest`).
+PART_B: Final = "X08-WO4-B Part B: the carrier field ruling 1 adds is not there yet"
+
+
+DRUM: Final = "drum#drum"
+SETS: Final = {"MG": ("LIQUID", "VAPOR+LIQUID"), "PR": ("FLUID", "FLUID+FLUID.2")}
+
+
+def _params(reason: Callable[[Cell], str | None], items: tuple[str, ...] = ("",)) -> list[Any]:
+    """`CELLS` (times `items`), each a strict xfail where `reason` names one."""
+    found = []
+    for param in CELLS:
+        (cell,) = param.values
+        for item in items:
+            why = None if param.marks else reason(cell) if not item else reason_item(cell, item)
+            marks = [*param.marks, *([pytest.mark.xfail(strict=True, reason=why)] if why else [])]
+            values = (cell,) if not item else (cell, item)
+            found.append(
+                pytest.param(*values, id=param.id + (f"-{item}" if item else ""), marks=marks)
+            )
+    return found
+
+
+def reason_item(cell: Cell, item: str) -> str | None:
+    return PART_B if item in ("v", "n") else None
+
+
+def _decisive(result: ContractResult) -> int:
+    """The first attempt whose decision restarted, else the last."""
+    return next((k for k, r in enumerate(result.attempts) if r.decision == "restart"), -1)
+
+
+@pytest.mark.parametrize(
+    "cell", _params(lambda c: UNTOLD.get(c) or (PART_B if c.kind == "ambiguous" else None))
+)
+def test_the_four_classes_are_told_apart_on_the_carrier(cell: Cell) -> None:
+    result = run(cell).result
+    print(f"\n{cell}: {classify(result)}; {result.render()}")
+    assert classify(result) == cell.kind
+
+
+@pytest.mark.parametrize(("cell", "item"), _params(lambda c: None, ("v", "s", "r", "n")))
+def test_each_diagnostic_item_with_its_value(cell: Cell, item: str) -> None:
+    """(v) the decisive value, (s) the phase signature, (r) the attempted restart, (n) the
+    nearest valid result, on the decisive attempt's record (`_decisive`)."""
+    result = run(cell).result
+    k = _decisive(result)
+    record = result.attempts[k]
+    one, two = SETS[cell.path[:2]]
+    restarted = record.decision == "restart"
+    if item == "s":
+        drum = {s: v for c, s, v in record.signature if c == "phase_set"}[DRUM]
+        assert drum == (two if cell.kind == "zero_flow" else one)
+    elif item == "r":
+        if restarted:
+            nxt = result.attempts[k + 1]
+            assert nxt.opening_source in ("closure_projection", "phase_rejected_trial")
+            for coordinate, subject, value in _moves(record):
+                assert (coordinate, subject, value) in set(nxt.signature)
+        else:  # terminal or converged: no restart attempted, recorded as such
+            assert record is result.attempts[-1] and record.decision in ("terminal", "converged")
+            assert record.cause == ""
+    elif item == "v":
+        observed, notes = record.observations, record.notes
+        if cell.kind == "wrong_regime":
+            assert any(
+                key.startswith((f"iota:{DRUM}:", f"tm_min:{DRUM}")) and value < 0.0
+                for key, value in observed.items()
+            ), observed
+        elif cell.kind == "zero_flow":
+            assert any(key.startswith(f"amount:{DRUM}:") for key in observed), observed
+        elif cell.kind == "ambiguous":
+            word = "root_absent" if cell.variant == "root" else "indicator_untracked"
+            assert any(note.startswith(f"{word}({DRUM}, ") for note in notes), notes
+        else:
+            assert observed["residual_norm"] == result.attempts[-1].observations["residual_norm"]
+            assert math.isfinite(observed["residual_norm"]) and observed["residual_norm"] > 0.0
+    else:
+        nearest = result.nearest
+        if result.converged:
+            assert nearest.kind == "converged_attempt"
+            assert nearest.attempt == result.attempts[-1].attempt
+            assert np.array_equal(nearest.x, result.x) and nearest.signature == result.signature
+        else:
+            assert nearest is not None and nearest.kind == "accepted_step", nearest
+            assert nearest.attempt == result.attempts[-1].attempt
+            assert nearest.signature == result.attempts[-1].signature
+            assert math.isfinite(nearest.residual_norm)
