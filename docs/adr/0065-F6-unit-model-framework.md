@@ -216,6 +216,16 @@ manifest order,
 `property_methods.overrides[].side` stays `preview` (ADR 0062 D11): every side of an instance takes the default method
 set unless an override is given.
 
+**Amendment (card ofs-line07-prc1-liquid-2, 2026-12-11).** The user's decision: "Amend ADR 0065 D5 so that std.pump,
+std.flash and std.decanter refuse composed.pr-c1-v1 at admission with a new catalogued code (the method's liquid cannot
+hold its light components); the three triples leave the admitted set (53 -> 50 with the compressor/turbine
+de-admission already proposed for the ADR 0065 card); the bases' omission becomes the refusal's documented reason."
+The code is `liquid_components_excluded(<unit>, <method>)`. Mechanism: the method declares the restriction in its
+payload, `liquid_excludes` (the components its liquid cannot hold; only `composed.pr-c1-v1` carries it: H2, N2, Ar,
+CH4, ADR 0026); the unit's need is its D16 coverage feed, `coverage.feed: liquid` (std.pump, std.flash, std.decanter);
+`admit()` refuses such a pair in a step 0a after the bindable check, before ADR 0060 D5's step 1, so every side of a
+unit with sides is refused the same way.
+
 ### D6. State points, raw reads and the no-read rule (Q5.R7, adopted)
 
 A row builder reads a state point through a handle with two accessors per phase slot: `amount_weighted(output)` returns
