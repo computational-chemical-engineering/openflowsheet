@@ -3598,3 +3598,53 @@ Commits: 618fed45 (notices), 4df7edec (multiphase), 0cece199 (contract carrier +
   f0=0`; pytest 5866 passed, 16 xfailed, 0 failed (1 h 58 min); matrix 50/53, the three pr-c1 misses only; VERIFIED
   rows byte-identical 33/33; slice 8/8; x08-decanter 2/2; F0 9/9. No certificate, R0, bundle, replay or served
   digest moved (surface suites pass unchanged). C1-C5 met.
+
+## X08-WO6 (the RR (C) pass under test, review F-4; a typed removed amount, X08-WO4-C-4), 2026-12-11 (base 43fb642c)
+
+Commits: 7ddc977e (F5 test), 47a4a42d (typed removal). Scripts and outputs: `~/.cache/line07/x08-wo6-scratch/`
+(`search.py`, `marginal.py`, `judge.py`; the instrumented RR of X08-WO2c2, bitwise against the module's RR on every
+call).
+
+- **C1 (F-4): (C) is reached; committed as `tests/f5/test_rachford_rice.py::test_f5_coordinate_pass`.** Grid 1
+  (`search.py`, 2000 draws per cell, seeds `[6, cell]`): family A, two slots bitwise identical or 1 ulp, 1e-12,
+  1e-8 apart, (π, S) in {3,4} x {2..5} with π ≤ S; family B, π > S, π in 3..6, S in 1..3; ln φ uniform on ±{1, 5, 20};
+  z Dirichlet, or one trace component (1e-4 to 1e-12). 186 cells, 372000 calls, bitwise 372000, holds in 68192,
+  **(C) 0**. Grid 2 (`marginal.py`, the same cells, 200 draws, seeds `[66, cell]`): the last slot (A, B) or the pair
+  (A) shifted so its composition sum at the minimiser of the other slots is 1 + k units ((π+S)ε), k in
+  {−1, 0, 1, 2, 3, 4, 8, 16, 64}. 2754 cells, 550800 calls, bitwise 550800, holds in 141427, **(C) 8 passes in 6
+  calls**: A 3 (pair) + 3 (last), B 2. Total 922800 calls. All 6 end converged or on the gradient; 40-digit KKT 0.06
+  to 2.23 units (gate 3). The test is the first in cell order (A, π = S = 4, pair, k = 0): slots 0, 1 one ulp
+  apart, scaled h's smallest singular value 3.5e-17 (rcond 1e-14 truncates β_0 − β_1), both held at zero with
+  g_p = −1.0 and −1.06 τ r_p, slots 2, 3 converged; one (C) pass into slot 1; KKT 0.234 units, 11 lstsq calls
+  ≤ 20 + 2Λ = 23. The pass is counted by `sys.monitoring` LINE events on `_rachford_rice`'s code (tool id 3 or 4,
+  freed after), not by a copy. The review's argument holds: every hit has h singular or near-singular and g at the
+  τ threshold. No docstring change (the brief's alternative applied only when none was found).
+- **Finding X08-WO6-F1 (no change; changing the RR is rejected).** π > S: grid 1 had 58 and grid 2 had 189 calls
+  ending at the 500-pass cap (all family B, mostly span 20); and one (C) call, B π = 6, S = 2, k = 3, took 73 lstsq
+  calls against 20 + 2Λ = 33.5 (KKT 2.01, converged). Both are the docstring's π > S case ("the flat pass reaches
+  the minimiser, slowly"), which the controller does not reach (TP holds π ≤ C). Round 4's lstsq bound is therefore
+  a π ≤ S bound; for the design lane at the next touch of round 4 §1.
+- **DECISION X08-WO6-1 (the carrier).** `solve_set(..., removals=None)`: a keyword-only out-list (the module's own
+  `records` idiom of `_substitution`) that receives `(slot.phase.render(), float(gone.fraction))` beside the
+  unchanged text record; `material.model.SetChangedError(DomainError)` with `removed: tuple[tuple[str, float], ...]`
+  (default `()`, so pickling keeps working), raised at the one `(the set changed)` site with the same message; the
+  screen reads `error.removed` when `isinstance(error, SetChangedError)`; `_REMOVED` deleted (`grep`: 0). The
+  holder (the exception, the out-list) is not serialized: messages are rendered by `str()` everywhere (checked:
+  casadi_backend, assessment/blocks, revision_run, trust_region), and only `str(error)` reaches records. Rejected:
+  a field on `compile.spec.DomainError` (a frozen interface), a sixth return element (eight call sites, two of them
+  `*_, removed`), a `str` subclass record (records flow into notes that are serialized). Reversible by: 47a4a42d.
+- **DECISION X08-WO6-2 (a test double typed).** `tests/f5/test_salt_disappearance.py`'s material-model double
+  raised a plain `DomainError` with `{removed}` (a list repr) that `_REMOVED` parsed; it now raises
+  `SetChangedError` with the same text and the data. Equivalence probe (temporary, uncommitted, in the screen):
+  regex result vs typed data on every refused screen of `tests/f5 tests/x08 tests/f6/test_coverage_cases.py`: 176
+  refusals, 6 with removals; 2 (real model) equal, 4 (the double) unequal before this change and 4 of 4 equal after.
+- **DECISION X08-WO6-3 (`compiler_sha256` 2459dbb3 -> a9e7a8a6).** Cause: the source bytes of
+  `phase/multiphase.py` and `material/model.py` (both in `COMPILER_MODULES`; `phase/contract.py` is not). Proved:
+  HEAD with those files restored to 43fb642c hashes 2459dbb3. Note: the brief expected phase/ bytes only;
+  `material/model.py` moves too because the refusal is raised there.
+- **C2.** `pytest tests/f5 tests/x08 tests/f6/test_coverage_cases.py` 0 failed (inside the battery);
+  `test_boundary_diagnostics.py` 91 passed, 10 xfailed (as at base).
+- **C3** (`x08-wo6`, 1 h 58 min): GATE registry 0, records 0, matrix 1 (the three pr-c1 misses, unchanged), zeroflow
+  0, verified_rows 0 (33/33 byte-identical), ruff 0, format 0, docpages 0, pytest 0 (5867 passed = 5866 + F5, 47
+  skipped, 16 xfailed), slice 8/8, x08-decanter 2/2, F0 PASS (M1 to M9). Registry 26ea37e9 unchanged. No
+  certificate, R0, bundle, replay or served-digest move (F0, surface suites, slice).
