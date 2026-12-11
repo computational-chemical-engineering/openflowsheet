@@ -2478,3 +2478,20 @@ entries:
     see_also: [capability_missing]
     examples:
       - params: {unit: std.pump, method: composed.pr-c1-v1}
+
+  # W3-cycle-start W4-D5 (W3-WO4; ADR 0065 amendment pending): a declared tear's hint the start
+  # cannot read.
+  - code: initialization_hint_invalid
+    family: refusal
+    kind: input
+    complete: true
+    title: A stream's start guess cannot be read
+    args: [connection, key]
+    params:
+      connection: {type: text, label: connection}
+      key:        {type: text, label: hint key}
+    summary: "The initialization hint of {connection!raw} cannot be read at key {key!raw}."
+    why: "A connection's initialization hint is the start of a declared tear: its keys are the connection's own variable ids, one per carried amount (an omitted amount starts at zero) and the required temperature {connection!raw}~T and pressure {connection!raw}~P. Each value must be a finite quantity of its key's kind in a unit that converts to SI, an amount not negative, a temperature and a pressure above zero. This key is absent although required, not a variable of the connection, or its value breaks one of these rules."
+    action: "Correct or remove the hint entry {key!raw} on {connection!raw}: use the connection's rendered variable id as the key, the key's quantity kind, a convertible unit and a value in range."
+    examples:
+      - params: {connection: S16, key: S16~T}

@@ -1963,6 +1963,28 @@ Row U1.energy reads an output of phase LIQUID directly, and that phase is not pr
 
 - **Summary:** Refused: initialization failed.
 
+<a id="initialization_hint_invalid"></a>
+
+## `initialization_hint_invalid`: A stream's start guess cannot be read
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The initialization hint of &lt;connection&gt; cannot be read at key &lt;key&gt;.
+- **Why:** A connection's initialization hint is the start of a declared tear: its keys are the connection's own variable ids, one per carried amount (an omitted amount starts at zero) and the required temperature &lt;connection&gt;~T and pressure &lt;connection&gt;~P. Each value must be a finite quantity of its key's kind in a unit that converts to SI, an amount not negative, a temperature and a pressure above zero. This key is absent although required, not a variable of the connection, or its value breaks one of these rules.
+- **Do:** Correct or remove the hint entry &lt;key&gt; on &lt;connection&gt;: use the connection's rendered variable id as the key, the key's quantity kind, a convertible unit and a value in range.
+- **Parameters:** `connection` (text), `key` (text)
+
+Example:
+
+```text
+The initialization hint of S16 cannot be read at key S16~T.
+  Why:     A connection's initialization hint is the start of a declared tear: its keys are the connection's own variable ids, one per carried amount (an omitted amount starts at zero) and the required temperature S16~T and pressure S16~P. Each value must be a finite quantity of its key's kind in a unit that converts to SI, an amount not negative, a temperature and a pressure above zero. This key is absent although required, not a variable of the connection, or its value breaks one of these rules.
+  Do:      Correct or remove the hint entry S16~T on S16: use the connection's rendered variable id as the key, the key's quantity kind, a convertible unit and a value in range.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    initialization_hint_invalid (openflowsheet explain initialization_hint_invalid)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#initialization_hint_invalid
+```
+
 <a id="initializer_failed"></a>
 
 ## `initializer_failed`: The first pass over the flowsheet stopped at a unit

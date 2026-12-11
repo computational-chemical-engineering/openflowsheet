@@ -74,7 +74,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Final
 
 import numpy as np
@@ -95,6 +95,7 @@ from openflowsheet.material.layout import (
 from openflowsheet.material.model import Composition, MaterialModel
 from openflowsheet.material.phase_id import render_phase_set
 from openflowsheet.material.scales import EnergyScales, PolicyScalesError, energy_scales
+from openflowsheet.material.vid import VariableId
 from openflowsheet.methods.compose import ComposedProvider, CompositionRefusedError
 from openflowsheet.methods.lock_view import DataLock
 from openflowsheet.methods.native import NativeProvider, compose_method
@@ -119,7 +120,7 @@ from openflowsheet.registry import FactoryRefusedError, Registry, default_regist
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2 import RevisionV2, parse
 from openflowsheet.run.solution_state import document_v2
-from openflowsheet.units import convert_input_value
+from openflowsheet.units import UnitConversionError, convert_input_value, normalize_zero
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2 import reactivation
 from openflowsheet.units_v2.binding import (
@@ -283,6 +284,16 @@ def _parameter_refusals(manifest: Mapping[str, Any], instance: Mapping[str, Any]
 
 
 @dataclass(frozen=True)
+class TearSeed:
+    """A declared tear's start (W3-cycle-start W4-D2): the hint's carried amounts in carried order
+    (`+0.0` where omitted), T and P, in SI."""
+
+    amounts: tuple[float, ...]
+    t: float
+    p: float
+
+
+@dataclass(frozen=True)
 class _Topology:
     layouts: Mapping[str, ConnectionLayout]
     units: tuple[UnitToCompile, ...]
@@ -290,6 +301,8 @@ class _Topology:
     forms: Mapping[tuple[str, str], ZeroFlowFormInstance]
     kinds: Mapping[str, str]
     specifications: tuple[SpecificationRow, ...]
+    #: Declared tears by connection (W4-D1); empty for a revision without a non-empty hint.
+    seeds: Mapping[str, TearSeed] = field(default_factory=dict)
 
 
 def _builder(
@@ -423,9 +436,93 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         )
     specifications, refused = specification_rows(revision)
     refusals.extend(refused)
+    seeds, refused = _hint_seeds(document, layouts)
+    refusals.extend(refused)
     if refusals:
         raise V2RunRefusedError(refusals)
-    return _Topology(layouts, tuple(units), tuple(terms), forms, kinds, specifications)
+    return _Topology(layouts, tuple(units), tuple(terms), forms, kinds, specifications, seeds)
+
+
+def _seedable(layout: ConnectionLayout) -> bool:
+    """A layout a tear seed can represent (W4-D5): one substream, no attribute slot, `h` then
+    `P` after the carried amounts."""
+    return (
+        len(layout.substreams) == 1
+        and len(layout.slots) == len(_carried(layout)) + 2
+        and layout.slots[-2].field == "h"
+        and layout.slots[-1].field == "P"
+    )
+
+
+def _hint_seeds(
+    document: Mapping[str, Any], layouts: Mapping[str, ConnectionLayout]
+) -> tuple[dict[str, TearSeed], list[Coded]]:
+    """The declared tears (W3-cycle-start W4-D1, W4-D2, §4.1): every material connection whose
+    `initialization_hint` is a non-empty object, its seed read from the hint. The keys are the
+    connection's rendered variable ids, matched by equality: each carried amount's (omitted:
+    `+0.0`), `<connection>~T` and `<connection>~P` (both required), each read in SI as an
+    instance parameter is. A connection the seed cannot represent is
+    `construct_unavailable(initialization_hint:<connection>, unassigned)`; each key it cannot
+    read (unknown, absent, of another kind, unconvertible, non-finite, an amount < 0, T or P
+    <= 0) is one `initialization_hint_invalid(<connection>, <key>)`, in key order."""
+    seeds: dict[str, TearSeed] = {}
+    refusals: list[Coded] = []
+    for connection in document["connections"]:
+        hint = connection.get("initialization_hint")
+        if not hint:
+            continue  # None or {}: no hint
+        c = connection["id"]
+        layout = layouts.get(c)
+        if connection["kind"] != "material" or layout is None or not _seedable(layout):
+            refusals.append(_unavailable(f"initialization_hint:{c}", "unassigned"))
+            continue
+        amounts = [layout.variable_id(layout.slots[i]) for i in _carried(layout)]
+        t_id = VariableId((c,), "T", (), None).render()
+        p_id = layout.variable_id(layout.slots[-1])
+        expected = {
+            a: layout.slots[i].quantity_kind for a, i in zip(amounts, _carried(layout), strict=True)
+        }
+        expected.update({t_id: "temperature", p_id: "pressure"})
+        found: dict[str, float] = {}
+        bad = [
+            key
+            for key in sorted(set(hint) | {t_id, p_id})
+            if not _hint_value(key, hint.get(key), expected.get(key), found, key in (t_id, p_id))
+        ]
+        refusals.extend(
+            Coded("initialization_hint_invalid", {"connection": c, "key": key}) for key in bad
+        )
+        if not bad:
+            seeds[c] = TearSeed(tuple(found.get(a, 0.0) for a in amounts), found[t_id], found[p_id])
+    return seeds, refusals
+
+
+def _hint_value(
+    key: str,
+    entry: Any,
+    kind: str | None,
+    found: dict[str, float],
+    positive: bool,
+) -> bool:
+    """Reads one hint key into `found` (SI, signed zero normalised); `False` when it cannot."""
+    if kind is None or not isinstance(entry, Mapping) or entry.get("kind") != kind:
+        return False
+    value = entry.get("value")
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return False
+    try:
+        converted, _ = convert_input_value(
+            key, float(value), entry.get("unit"), kind, kind, "", None, {}
+        )
+    except UnitConversionError:
+        return False
+    if converted is None or not math.isfinite(converted):
+        return False
+    si = normalize_zero(float(converted))
+    if si <= 0.0 if positive else si < 0.0:
+        return False
+    found[key] = si
+    return True
 
 
 def _compile(
