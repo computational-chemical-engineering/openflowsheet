@@ -21,3 +21,8 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   C2H4 2.14e-5, EDC 1.62e-6, HCl 1.10e-6 (Cl2 and VC exact). The molar masses are CoolProp's (EOS papers'
   own weights, rounded), not these weights'. The test is left at 1e-6 and fails; the three records say
   `elemental_verification: VERIFIED`. No tolerance was relaxed.
+- **W3-WO1-5 (OPEN, escalated)** `tests/test_t08_w2_inventory.py::test_a32_*` (2 tests) fail: A32 admits a
+  real (`synthetic: false`) record file only if it is in `VETTED_RECORD_FILES` or
+  `PROVIDER_IDENTITY_RECORD_FILES` ("adding a file takes a design-lane amendment that names its vetting").
+  `benchmarks/w3/components.yaml` is in neither: 5 problems `(i) ... not a vetted or provider-identity
+  file`. Not touched: it is a design-lane vetting rule (which clause admits derived CoolProp records).
