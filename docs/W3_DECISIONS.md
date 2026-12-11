@@ -105,3 +105,72 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   10 x 1e-6 / 0.0204262 = 4.9e-4), P bitwise. C11 PASS. C12 PASS (energy row per W3-WO4-4). C13 PASS (two
   fresh processes, equal x0, x and R0 state_sha256). C14 PASS. `ruff check` and `ruff format --check`
   clean on the touched files.
+
+## W3-WO5 (profile `w3`, `cubic.pr-v1` selectable, VCM.A9 to A11; Opus; brief `docs/briefs/LINE07-W3-WO5.md`)
+
+- **W3-WO5-1** Profile `w3`'s provenance classification (identity: it fixes the five records' SHAs).
+  The registration says only "derived"; D12's origins are measured/computed/estimated/synthetic. Taken
+  from the precedents of the same kinds of value: M as s07 classifies CoolProp's molar masses
+  (`measured`, `direct`); T_c, P_c as m01 classifies a reference EOS's critical point (`measured`,
+  `direct`); ω computed by its definition on the EOS (`measured`, `generated`); the c_p b_k a least
+  squares to the EOS's ideal-gas part (`computed`, `fitted`). No input file exists for the last two
+  (the generator computes the points from CoolProp), so each record carries
+  `fit_inputs_unhashed(/entries/0)` and `(/entries/3)` (10 findings, pinned in the index and in
+  `test_e_f3_13`). Alternative: W3-WO1-3's test-only rows (`computed`, `direct` for all; no findings).
+  Reversible by: edit the five rows, `records_legacy_index.py --write`, re-pin the SHAs in
+  `tests/w3/test_w3_pr_states.py` `RECORDS`. For the design-lane batch (it is identity).
+- **W3-WO5-2** The `pr` mapping now tolerates a file without `pr_kij`: such a file has no parameter
+  set (`importers/legacy.py` `_has_set`; k_ij = 0 for every pair, registration §3 Q2). The `x08`
+  file states `pr_kij`, so its 4 records and every other indexed SHA are unchanged (the index diff
+  only adds the `w3` file: 158 records in 9 files). Alternative: an empty parameter-set record
+  (a record whose only content is "no k_ij"; it would enter `parameter_sets`).
+- **W3-WO5-3** VCM.A10 runs P-100 on a material definition of EDC alone (stream 4 is pure EDC, so
+  the state, T5 and the work are the same quantities); the five-component form is refused (finding
+  W3-WO5-F1) and kept as a strict xfail
+  (`test_x01_the_pump_on_the_five_component_definition`). Reversible by: drop the `("EDC",)` in
+  `CASES["pump"]` once F1 is resolved.
+- **W3-WO5-4** VCM.A11's reading on a `single` (FLUID) method: "β exact with a single-phase label" is
+  the stream point opening one phase, labelled FLUID, that holds the whole amount (so β is 0 or 1
+  exactly); which of the two is read from the enthalpy flow, n·ĥ within 1e-8 relative of the
+  reference's n·h (§6's duty class without its + τ_E, so stricter; a liquid and a vapour root
+  differ by the latent heat, about 3e4 J/mol here). Alternative: compare the opened root's rank
+  in the cubic (needs the phase volume, which no public result gives).
+- **Rights.** `legacy.w3`'s D11 seed row is s07's reading of the same v1 text ("permitted with
+  conditions: cite CoolProp with its MIT notice and the equation of state's source (R-715)"):
+  `permitted`, those conditions. Citation: s07's templated text (each fluid's EOS in its molar mass
+  note); `test_b2` now holds five templated profiles.
+
+**Findings (each with a default).**
+
+- **W3-WO5-F1 (STOP, method layer)** P-100 on the case's five-component definition is refused on
+  the public route: `solve` -> `unsupported`, reason `non-finite Jacobian entry`
+  (`compile/casadi_backend.py:542`, at the start, before the first Newton step). The pump's inlet
+  point `pump#in` (PH, outputs S and n) has its whole S row NaN: `cubic.pr-v1`'s ideal-mixing
+  entropy has d(s)/d(n_j) = +inf at x_j = 0 (`methods/cubic_pr.py` module docstring), and stream 4
+  carries four exact zeros. `pump#isen` (PS) and every PT/PH point without an S output are finite;
+  the mixer, valve and feeds run VERIFIED with the zeros. This blocks W3-WO6's P-100 (and any
+  machine whose inlet point outputs S at a stream with an exact zero). Default for WO5: W3-WO5-3.
+  The fix is not in the records or profile layer; needs a design-lane ruling (zero-amount S
+  derivative or the machines' S row at x_j = 0).
+- **W3-WO5-F2** `cubic.pr-v1` is a `single` model: every phase is FLUID, so no label distinguishes
+  β = 0 from β = 1, and by its code the stream table's vapour fraction of a PR stream is 0 for a
+  vapour too (`stream_table.py` `VAPOUR_GROUP` = {VAPOR}; read, not run). Default: W3-WO5-4 for A11; WO6's A13 (vf against the
+  book) needs a reading too.
+- **W3-WO5-F3** `benchmarks/w3/components.yaml` is not in `resources.PACKAGED` (as X08's file is
+  not), so the w3 records resolve from a source checkout only. A18 (WO7, replay from the wheel)
+  needs it packaged. Default: left to WO7.
+- **W3-WO5 gates** (commits 659e31df, 67f6775f, 81442a38; logs `~/.cache/line07/wo5-*.log`). C1 PASS:
+  `tests/w3` 36 passed, 1 xfailed (W3-WO5-F1). VCM.A9 T4 363.1940324082319 K (rel 1.04e-15), T10
+  279.6017527027719 K (rel 5.52e-16); VCM.A10 T5 364.0027783706898 K (rel 1.46e-15), work
+  72740.27045027913 W (rel 2.79e-13); VCM.A11 streams 1-10, 16 one FLUID phase with the whole
+  amount, n·ĥ max rel 6.06e-15 (stream 2); bar 1e-8 throughout. The four public-route solves:
+  READY, CONVERGED, VERIFIED (1.3, 2.0, 1.9, 8.9 s). C2 PASS: the four named files plus
+  `test_f3_lock_rights`, `test_f3_operations`, `test_f1_builtin_identity`, `test_f1_discovery`:
+  151 passed (E-F3-6 clean: 158 records in 9 files). C3 PASS: the surface suites ran inside a
+  3074-test run (`wo5-s1.log`: 3070 passed, 28 skipped, 4 failed, all four the built-in registry
+  SHA pin moved by the importer edit, re-pinned in 659e31df: 30/30 after); `tests/f6` + `tests/x08`
+  570 passed, 2 skipped, 2 xfailed; `coverage_matrix --check` clean (132 triples, 50 VERIFIED); F0
+  PASS (M1 50/50 ... M9 42/42). No served tool-list digest moved (`tests/test_t08_w2_*.py` pass
+  unchanged), so no `without_<pkg>` registration. C4 PASS: `records_legacy_index --check` clean,
+  `w3_vcm_reference.py --check` and `w3_records_vetting.py --check` byte for byte. C5: `ruff check`
+  and `ruff format --check` clean on the six touched Python files.
