@@ -100,6 +100,7 @@ A commit written `a..b` is the order's range; "-" means no commit or no section.
 | X08-WO6 (RR (C) pass test F-4; typed removed amount) | DECISION LINE07-X08-WO6-judged (L2280) | ff2b9b3a | F6 "X08-WO6" |
 | X08 manifest refresh (M2) | 2026-12-11 X08 manifest refresh brief (L2282) | this order's commit | `evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json` |
 | X08-DA (de-admit pr-c1 pump, flash, decanter; card ofs-line07-prc1-liquid-2, A) | brief `docs/briefs/LINE07-X08-DA.md` (on `main`) | base 1279f83a | X08 "X08-DA" (below) |
+| X08 manifest refresh (M3) | brief `docs/briefs/LINE07-X08-M3.md` (on `main`) | this order's commit | `evidence/X08/95dcdb7d6499130dea4073e0f90ce507b98a1b68/manifest.json` |
 
 ## X08-DA (ADR 0065 D5 amendment, card ofs-line07-prc1-liquid-2), 2026-12-11 (base 1279f83a)
 
