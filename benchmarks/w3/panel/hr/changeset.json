@@ -1,0 +1,510 @@
+{
+ "edits": [
+  {
+   "operation": "set",
+   "path": [
+    "schema_version"
+   ],
+   "value": 2
+  },
+  {
+   "operation": "set",
+   "path": [
+    "convention"
+   ],
+   "value": "ELEMENTAL-ref-v1"
+  },
+  {
+   "operation": "set",
+   "path": [
+    "component_set"
+   ],
+   "value": {
+    "components": [
+     {
+      "id": "C2H4",
+      "record": "e0deaeb69b2227639dd4718aaa46f6cd26246323d6310735680386df4c197353"
+     },
+     {
+      "id": "Cl2",
+      "record": "a1cd2c3ec28e4880e7d056751a99e99f8979fe7bc6cf858b1d785588096e993e"
+     },
+     {
+      "id": "EDC",
+      "record": "55dbd8e0343bbc76c255ec0181d3c59fc53e4790ce9055ae51438a0ce0464acc"
+     },
+     {
+      "id": "VC",
+      "record": "609b5cfe65f773cb429ee6d81f0ac8df028e3127d1d30a6ec70e0f7b398116b0"
+     },
+     {
+      "id": "HCl",
+      "record": "fb2c3a0ef7910631371aa531a1ff864fef100ee1cdcb8a0dc38c68ceac97a12a"
+     }
+    ],
+    "parameter_sets": []
+   }
+  },
+  {
+   "operation": "set",
+   "path": [
+    "materials"
+   ],
+   "value": {
+    "thermal_coordinate": "h_mass",
+    "definitions": [
+     {
+      "id": "vcm",
+      "template": "mat-v1",
+      "thermal_coordinate": "h_mass",
+      "substreams": [
+       {
+        "id": "mixed",
+        "kind": "mixed",
+        "components": [
+         "C2H4",
+         "Cl2",
+         "EDC",
+         "VC",
+         "HCl"
+        ],
+        "conserved_basis": {
+         "preset": "true"
+        },
+        "grids": [],
+        "attributes": []
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "operation": "set",
+   "path": [
+    "reaction_sets"
+   ],
+   "value": []
+  },
+  {
+   "operation": "set",
+   "path": [
+    "property_methods"
+   ],
+   "value": {
+    "default": "cubic.pr-v1",
+    "overrides": []
+   }
+  },
+  {
+   "operation": "set",
+   "path": [
+    "instances"
+   ],
+   "value": [
+    {
+     "id": "F",
+     "model": {
+      "id": "std.feed",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "feed",
+     "parameters": {
+      "t_spec": {
+       "kind": "temperature",
+       "unit": "K",
+       "value": 400.0,
+       "dimension": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+       ],
+       "meaning": "HR feed T (W3.1b panel §4)",
+       "role": "fixed"
+      },
+      "p_spec": {
+       "kind": "pressure",
+       "unit": "Pa",
+       "value": 486360.0,
+       "dimension": [
+        -1,
+        1,
+        -2,
+        0,
+        0,
+        0,
+        0
+       ],
+       "meaning": "HR feed P, 4.8 atm (§4)",
+       "role": "fixed"
+      }
+     },
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "M",
+     "model": {
+      "id": "std.mixer",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "mixer",
+     "parameters": {},
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "D",
+     "model": {
+      "id": "std.flash",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "flash",
+     "parameters": {
+      "pressure_drop": {
+       "kind": "pressure",
+       "unit": "Pa",
+       "value": 0.0,
+       "dimension": [
+        -1,
+        1,
+        -2,
+        0,
+        0,
+        0,
+        0
+       ],
+       "meaning": "HR drum ΔP 0 (§4)",
+       "role": "fixed"
+      }
+     },
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "S",
+     "model": {
+      "id": "std.splitter",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "splitter",
+     "parameters": {
+      "split_fraction": {
+       "kind": "dimensionless",
+       "unit": "1",
+       "value": 0.9,
+       "dimension": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "meaning": "1 - φ to the first outlet, φ = 0.1",
+       "role": "fixed"
+      }
+     },
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "product",
+     "model": {
+      "id": "std.sink",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "product_sink",
+     "parameters": {},
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "purge",
+     "model": {
+      "id": "std.sink",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "product_sink",
+     "parameters": {},
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    }
+   ]
+  },
+  {
+   "operation": "set",
+   "path": [
+    "connections"
+   ],
+   "value": [
+    {
+     "id": "h1",
+     "kind": "material",
+     "from": {
+      "instance": "F",
+      "port": "outlet"
+     },
+     "to": {
+      "instance": "M",
+      "port": "inlet"
+     },
+     "definition": "vcm"
+    },
+    {
+     "id": "h2",
+     "kind": "material",
+     "from": {
+      "instance": "M",
+      "port": "outlet"
+     },
+     "to": {
+      "instance": "D",
+      "port": "inlet"
+     },
+     "definition": "vcm"
+    },
+    {
+     "id": "h3",
+     "kind": "material",
+     "from": {
+      "instance": "D",
+      "port": "vapor"
+     },
+     "to": {
+      "instance": "product",
+      "port": "inlet"
+     },
+     "definition": "vcm"
+    },
+    {
+     "id": "h4",
+     "kind": "material",
+     "from": {
+      "instance": "D",
+      "port": "liquid"
+     },
+     "to": {
+      "instance": "S",
+      "port": "inlet"
+     },
+     "definition": "vcm"
+    },
+    {
+     "id": "h5",
+     "kind": "material",
+     "from": {
+      "instance": "S",
+      "port": "outlet"
+     },
+     "to": {
+      "instance": "M",
+      "port": "inlet"
+     },
+     "definition": "vcm",
+     "initialization_hint": {
+      "h5@mixed~n[EDC]": {
+       "kind": "molar_flow",
+       "unit": "mol/s",
+       "value": 30.0,
+       "dimension": [
+        0,
+        0,
+        -1,
+        0,
+        1,
+        0,
+        0
+       ],
+       "meaning": "W3.1b panel §4 HR start: the tear h5's hint (pure EDC, liquid)",
+       "role": "free"
+      },
+      "h5~T": {
+       "kind": "temperature",
+       "unit": "K",
+       "value": 325.0,
+       "dimension": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+       ],
+       "meaning": "W3.1b panel §4 HR start: the tear h5's hint (pure EDC, liquid)",
+       "role": "free"
+      },
+      "h5~P": {
+       "kind": "pressure",
+       "unit": "Pa",
+       "value": 486360.0,
+       "dimension": [
+        -1,
+        1,
+        -2,
+        0,
+        0,
+        0,
+        0
+       ],
+       "meaning": "W3.1b panel §4 HR start: the tear h5's hint (pure EDC, liquid)",
+       "role": "free"
+      }
+     }
+    },
+    {
+     "id": "h6",
+     "kind": "material",
+     "from": {
+      "instance": "S",
+      "port": "outlet"
+     },
+     "to": {
+      "instance": "purge",
+      "port": "inlet"
+     },
+     "definition": "vcm"
+    }
+   ]
+  },
+  {
+   "operation": "set",
+   "path": [
+    "specifications"
+   ],
+   "value": [
+    {
+     "id": "n_h1_C2H4",
+     "target": {
+      "variable": "h1@mixed~n[C2H4]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 0.0,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "W3.1b panel §4, HR feed F (benchmarks/w3/panel/reference.json)"
+    },
+    {
+     "id": "n_h1_Cl2",
+     "target": {
+      "variable": "h1@mixed~n[Cl2]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 0.0,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "W3.1b panel §4, HR feed F (benchmarks/w3/panel/reference.json)"
+    },
+    {
+     "id": "n_h1_EDC",
+     "target": {
+      "variable": "h1@mixed~n[EDC]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 30.0,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "W3.1b panel §4, HR feed F (benchmarks/w3/panel/reference.json)"
+    },
+    {
+     "id": "n_h1_VC",
+     "target": {
+      "variable": "h1@mixed~n[VC]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 50.0,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "W3.1b panel §4, HR feed F (benchmarks/w3/panel/reference.json)"
+    },
+    {
+     "id": "n_h1_HCl",
+     "target": {
+      "variable": "h1@mixed~n[HCl]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 20.0,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "W3.1b panel §4, HR feed F (benchmarks/w3/panel/reference.json)"
+    },
+    {
+     "id": "t_drum",
+     "target": {
+      "derived": "T",
+      "version": "1.0.0",
+      "stream": "h3"
+     },
+     "kind": "temperature",
+     "unit": "K",
+     "value": 330.0,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "W3.1b panel §4, T_D = 330 K on the drum (sheet C3)"
+    }
+   ]
+  },
+  {
+   "operation": "set",
+   "path": [
+    "sections"
+   ],
+   "value": {}
+  },
+  {
+   "operation": "set",
+   "path": [
+    "provenance"
+   ],
+   "value": {
+    "actor": "W3-WO9",
+    "operation": "create",
+    "timestamp": "2026-12-11T00:00:00Z"
+   }
+  }
+ ],
+ "expected_revision": null,
+ "idempotency_key": "w3-panel-hr-phi0.1-changeset-1",
+ "new_revision_id": "w3-panel-hr-phi0.1"
+}
