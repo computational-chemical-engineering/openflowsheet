@@ -93,3 +93,9 @@ A commit written `a..b` is the order's range; "-" means no commit or no section.
 | F5-WO2b-4b | DECISION LINE07-F5-WO2b4b-judged (L2265); -F1, -F2 (L2263, L2264) | 6844eaa3 | F5 "F5-WO2b-4b" |
 | F5-WO2b-5 | DECISION LINE07-F5-WO2b5-judged (L2266) | 829d1741 | F5 "F5-WO2b-5" |
 | X08 close-out (row 10) | 2026-12-10 X08 close-out (L2267) | this order's commit | `evidence/X08/829d1741af12396371bf05d6f8dcb897f7b9d1c7/manifest.json` |
+| X08-R (reviewer pass) | DECISION LINE07-X08-R-judged (L2270) | 39955c3f | `docs/reviews/X08-review.md` |
+| X08-WO5 (review fix round: F-1, F-2, F-3, F-5..F-7) | DECISION LINE07-X08-WO5-judged (L2273) | ae18ec52 | F6 "X08-WO5" |
+| X08-WO4-B (STOP after Part A) | DECISION LINE07-X08-WO4B-judged (L2274); LINE07-X08-WO4-Q4 (L2275) | 107e28ed | F6 "X08-WO4-B" |
+| X08-WO4-C (Part B, Q4, F-B1..F-B3) | DECISION LINE07-X08-WO4C-judged (L2277) | 43fb642c | F6 "X08-WO4-C" |
+| X08-WO6 (RR (C) pass test F-4; typed removed amount) | DECISION LINE07-X08-WO6-judged (L2280) | ff2b9b3a | F6 "X08-WO6" |
+| X08 manifest refresh (M2) | 2026-12-11 X08 manifest refresh brief (L2282) | this order's commit | `evidence/X08/ff2b9b3af9175130dfc318880f57aea42b9a6960/manifest.json` |
