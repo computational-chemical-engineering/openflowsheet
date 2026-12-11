@@ -174,3 +174,45 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   unchanged), so no `without_<pkg>` registration. C4 PASS: `records_legacy_index --check` clean,
   `w3_vcm_reference.py --check` and `w3_records_vetting.py --check` byte for byte. C5: `ruff check`
   and `ruff format --check` clean on the six touched Python files.
+
+## W3-WO9 (the HR case, R5.A11 to A17; Opus; brief `docs/briefs/LINE07-W3-WO9.md`)
+
+- **W3-WO9-1** φ as one parameter: `benchmarks/w3/panel/hr/revision.json` is the state φ = 0.1 (`case_revision()` in
+  `tests/w3/test_row5_hr.py`, `changeset.json` its `case_change_set()`); φ = 0.01 and 0.001 are the same revision with
+  only the splitter's `split_fraction` (1 − φ: 0.9, 0.99, 0.999, each the float of the exact decimal) and the
+  `revision_id` replaced. Alternative: three committed revisions. Reversible by: writing the other two files.
+- **W3-WO9-2** The drum's T specification is `{derived: T, version 1.0.0, stream: h3}` (sheet C3: on a routed outlet
+  the target is the drum point's T, so `h3` and `h4` mean the same). Alternative: `stream: h4`. Reversible: one value.
+- **W3-WO9-3** Readings (not yet exercised, the route raises first): drum x, y, β from the routed outlets' amounts
+  (`h4`, `h3`; β = ΣV/(ΣV + ΣL)); duty `D~Q[duty]` against `HR.drum_duty_W` with τ_E from the certificate's
+  `energy_balance.D`; T_D from `h3`'s stream point, P_D `h3~P`; A15's two-phase opening from attempt 0's
+  `phase_set` entry of `D#drum` (two labels; FLUID twice under W3-WO5-F2); A16's iterations the sum over attempts.
+- **W3-WO9-F1 (STOP, route; design lane / F6 owner)** The registered T-mode drum cannot run on the public route at
+  wp/W3's head. The change set commits `READY_FOR_SIMULATION`; `api solve` (`default`) ends `internal_error`
+  (KeyError `'t_drum~x[T]'`, `V2Problem.__init__`, `application/v2_compiled_run.py:610`, `_nominal(policy,
+  topology.kinds[v])`) in 0.1 to 0.3 s at every φ and at the negative control. This is F6-W5b2b-F2, still open: the
+  route's `_Topology.kinds`, `_declared_spec` and `_start` do not know a derived X input or its XP point; no `{derived}`
+  case runs through `run_v2_compiled` (F6's C3 cases are hand-assembled, `tests/f6/sheet_method.py`). Two defects in
+  one: the missing support (expected `construct_unavailable`) and an untyped internal error where a typed refusal is
+  owed. HR has no other way to fix T_D (`std.flash` has only `pressure_drop`; a duty pin would change the case and
+  make A14 circular). No iteration, attempt or wall of an HR solve exists; R5.A11 to A17 are strict xfails on F1;
+  Q2's fact is not measured. Needs: the route to run a derived T target (kinds, XP point spec, X input's start), a
+  `src/` change WO9 may not make.
+- **W3-WO9-F2 (off-route diagnostic, NOT evidence)** To size what follows F1, φ = 0.1 was run once in a scratch
+  script with three test-side patches emulating that fix (kinds += the X input's kind; `_declared_spec` from
+  `compiled.derived`; x0 of `t_drum~x[T]` = 330 K). Without the third, the XP point opens at T = 0 K
+  (`root_absent`). With all three: x0 at `h5` is the hint (EDC 30.0, other amounts 0.0, P 486360.0); the drum's first
+  opening is `FLUID+FLUID.2` (two phases); attempt 0 ends `BOUND_BLOCKED`, `terminal`, after 0 iterations,
+  `residual_norm` 2.599e6 (row `t_drum#xform`), outcome FAILED, wall 25.4 s. Largest molar-flow row at that x
+  (= x0): 25.41 on `S.spl_n[2,EDC]` (tolerance 1e-9): a start residual, not Q2's fact. So once F1 is fixed the first
+  Newton direction may leave the bounds at the start (which slot was not identified); whoever fixes F1 reruns
+  `pytest -s tests/w3/test_row5_hr.py` before reading A16 as a Q7 result.
+- **W3-WO9 predictions vs measured (A16)**: φ 0.1, 0.01, 0.001: predicted reduced Newton 4 / substitution
+  218, 2290, 23014; measured: none (F1).
+- **W3-WO9 gates** (commit 29308474; logs `~/.cache/line07/wo9-c1.log`, `wo9-c3.log`). C1: `pytest -q
+  tests/w3/test_row5_hr.py` 1 passed (the committed files are the case; READY, content hash), 17 xfailed (A11 x3,
+  A12, A13 x3, A14 x3, A15 x3, A16 x3, A17; all strict on W3-WO9-F1), 0 failed. C2: not measured (F1; F2's start
+  residual is not Q2's fact). C3: `tests/f6`, `tests/x08`, `tests/test_t08_w2_*.py`, `tests/test_t07_*.py`,
+  `tests/test_m07a_surface_chain.py`: 3116 passed, 30 skipped, 2 xfailed, 0 failed (4369 s; W3-WO8's uncommitted
+  files present in the tree); `coverage_matrix --check` clean (132 triples, 50 VERIFIED); F0 PASS (M1 50/50 ... M9
+  42/42). C4: `ruff check` and `ruff format --check` clean on `tests/w3/test_row5_hr.py`. No `src/` change.
