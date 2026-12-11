@@ -3499,3 +3499,49 @@ C5 not run (no code changed).
   pass. C2: `tests/f6 tests/f4/test_q9_route.py tests/x08 tests/f5`: 834 passed, 6 xfailed, 0 failed. C3: surface suites,
   evidence manifests, harvest 1148 passed, 19 skipped, 0 failed after the harvest follow-on (one failure before it:
   test_a21); F0 PASS; ruff clean.
+
+## X08-WO4-B (native phase-boundary failures made diagnostic, Parts A and B): STOP at Part A (C1 miss), 2026-12-11 (base ae18ec52, X08-WO5's head)
+
+*Part A* (`tests/f5/test_boundary_diagnostics.py`): 20 cells (4 paths x {wrong regime, zero flow, ambiguous
+untracked, numerical, ambiguous root}; the 2 MG root cells strict xfail, not producible), each one
+`run_v2_compiled` run read off `V2CompiledRun.result`; class test (20) and item test (20 x v, s, r, n).
+Perturbed boundaries on `_boundary` (test_indicators_cgt1): MG-VB 347.5988642968 K, MG-VB' (2 bar)
+357.5445751714 K, PR-LB 319.9901109504 K, PR-LB' (z_W 2e-3) 336.6202566693 K.
+
+- DECISION X08-WO4-B-1 (test class map): the route's restart cause is `phase_wall(<why>,
+  <coordinate>:<subject>:<from>-><to>)` (not the table's `kernel_disagrees`/`inadmissible`); the map reads its
+  coordinate. A wrong-regime run and a zero-flow run each carry both a `phase_set` and a `zero_flow_form` cause
+  (MG-VB: `phase_set LIQUID->VAPOR+LIQUID`, then `flash_outlet_vapor present->absent`; PR-LB': `phase_set
+  FLUID+FLUID.2->FLUID`, then `flash_outlet_heavy absent->present`), so a form moving to `present` (an outlet
+  vanished) decides zero flow, any other phase-set or form move wrong regime. Alternative: first cause wins
+  (misclasses PR-LB' zero flow). Reversible by: editing `CAUSES` in the test.
+- DECISION X08-WO4-B-2 (harness): the route's `_flash_start` opens the drum at its solved state (ĥ_D from
+  Q_spec): every cell converged in 0 iterations, no screen ran. The test double `_feed_start` opens it at the
+  feed's state (Q read as 0), the step-0 table's "initializer opening one-liquid". The root-absent double arms
+  after `contract._open` (armed earlier, the opening's own PH flash met it: EVALUATION_ERROR with no attempt).
+
+*Measured* (outcome; attempts' causes): wrong regime, all 4 paths: CONVERGED, 3 attempts (`phase_wall(patience,
+phase_set ...)`, `phase_wall(stall, zero_flow_form ... present->absent)`, converged). Zero flow: PR-LB'
+CONVERGED, 3 attempts (above); **MG-VB, MG-VB', PR-LB: BOUND_BLOCKED, 1 attempt, terminal, no cause**.
+Ambiguous untracked, 4 paths: CONVERGED in 1 attempt, nothing on the carrier (Part B's notes). Numerical (cap
+1): BUDGET_EXHAUSTED, terminal, no cause, all 4. Root absent: PR-LB, PR-LB' STAGNATION, terminal, no cause
+(`flags.refused` 77 / 79).
+
+*Findings.*
+- **X08-WO4-B-Q4 (design question, C1 miss).** On MG-VB, MG-VB' and PR-LB a vanishing outlet surfaces as
+  `BOUND_BLOCKED` (the vanishing phase's amount on its lower bound; `NewtonResult.blocked_by` holds the
+  variables) before any zero-flow screen or closure fires: no cause, so the carrier cannot tell it from a
+  numerical failure. Ruling 1's fields do not close it (`observations` is floats; `blocked_by` is ids). Needs a
+  ruling: e.g. a `blocked:<variable>` observation or note, and a class rule "BOUND_BLOCKED on a phase amount =
+  zero flow"; or a controller change (rejected for this WO). The three cells are strict xfails naming it.
+- F-B1: a `DomainError` escapes `contract.solve` from `problem.pattern()` at an attempt's start
+  (`contract.py:790`): PR-LB, feed T_bd - 1 K, drum T_bd + 2 K duty, `_feed_start`: "drum#drum: removed
+  FLUID.2: amount fraction 2.14e-13 (the set changed)". No `ContractResult`.
+- F-B2: `indicator_untracked` (ADR 0064 "New catalogue codes") has no catalogue entry; ruling 1 calls the notes
+  "catalogued codes". Only `root_absent` is in this WO's scope.
+- F-B3: two uncoded root-absent `FlashError`s, `phase/multiphase.py:237` (the brief's :222) and `:865`.
+
+*Stopped here* (brief: "a miss is a STOP"; context about 145k of 150k): Part A committed with the strict xfails
+(Part B items v, n; the ambiguous class; the three Q4 cells). Part B not started: the three fields, `root_absent`
+(notices.yaml; not in released-codes.txt, unreleased notices are not listed there), the message prefix, the
+xfail conversion. C3 to C5 not run. Part A run: 45 passed, 55 xfailed (strict), 632 s.
