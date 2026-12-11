@@ -282,3 +282,20 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   - C3: `tests/f6 tests/x08 tests/test_t08_w2_*.py tests/test_t07_*.py tests/test_m07a_surface_chain.py` 3116
     passed, 30 skipped, 2 xfailed (73 min); `coverage_matrix --check` clean (132 triples, 50 VERIFIED); F0 PASS (M1
     50/50 ... M9 42/42). C4: `ruff check`, `ruff format --check` clean on `tests/w3/test_row5_pb.py`. No `src/` change.
+
+## W3-WO13 (`{derived}` targets on the public route, F6-W5b2b-F2; MSG-G3; Opus; brief `docs/briefs/LINE07-W3-WO13.md`)
+
+- **W3-WO13-1** The route's start gives a derived specification's X input `<S>~x[X]` its specification's value
+  (`_start`), as every hand-assembled C3 case in `tests/f6` does (`run_t`: `fls_t~x[T]` = t). With 0.0 (the
+  fallback for an unseeded id) the XP point opens at T = 0 K (`root_absent`, W3-WO9-F2). `_Topology.kinds` takes
+  the X input's kind (the specification's) and `_declared_spec` the XP point's D2 spec (`compiled.derived`), both
+  exactly as `tests/f6/sheet_method.py:389-390,447`. Alternative: seed X from the routed point's opened state.
+  Reversible by: the three-line `values = {...}` hunk in `_start`.
+- **W3-WO13-2** C1's case is FLS-1 in T specification (`test_std_flash.run_t(FEED_1, 350.0)`). A v2 connection has a
+  port at both ends, so the revision feeds the drum from a `std.feed` (FEED-1, 300 K, P_r); the hand assembly of
+  the same revision (`Sheet` with the feed, `tests/f6/test_route_derived.py::by_hand`) has the route's variable
+  ids, row ids, column nominals, row tolerances and nominals, and from the route's start solves to the route's x
+  bitwise (0 of 18 ids differ), both VERIFIED. Against `run_t` itself (inlet ĥ pinned at its closed form, outlets
+  from 0): CONVERGED both, 8 of 18 ids differ, largest 6.26e-16 relative (`flash~Q[duty]` 23237.850393069526 vs
+  ...54), the source `I~h` (feed point's ĥ -298149.9999999999 vs the closed form's -298149.99999999994, 1 ulp);
+  bounded at 1e-15 in the test. Alternative: only the `run_t` comparison. Reversible: test-only.

@@ -43,7 +43,9 @@ the seed is (n, ĥ, P), ĥ = Ḣ(T, P, n)/ṁ of a TP point on the material mode
 (ADR 0065 D8's Q1.R6 (2) mechanism), or the label `+0.0` with no point when every amount is zero
 (W4-D2). The tear is a start only: the solve stays one EO block (D-S2). A hint on a reachable
 connection overrides propagation there too (finding W4-F8). A cycle with no declared tear is
-refused `initializer:cycle`; a revision without a hint starts byte-identically (W4-D4).
+refused `initializer:cycle`; a revision without a hint starts byte-identically (W4-D4). A
+derived specification's X input `<S>~x[X]` (sheet C3) starts at the specification's value
+(DECISION W3-WO13-1); its XP point's D2 spec is `CompiledUnitsV2.derived`'s.
 
 **The no-read rule per opening** (ADR 0065 D6, Q5.R7; F6-W4b3a). The raw-read sets are the
 compiler's; the opening's inactive set is every candidate family an `equilibrium` point's opened
@@ -451,6 +453,8 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         )
     specifications, refused = specification_rows(revision)
     refusals.extend(refused)
+    # a derived specification's X input `<S>~x[X]` (sheet C3, `units_v2.compile`; F6-W5b2b-F2)
+    kinds.update((s.target, s.kind) for s in specifications if s.derived is not None)
     seeds, refused = _hint_seeds(document, layouts)
     refusals.extend(refused)
     if refusals:
@@ -1115,7 +1119,9 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
     """Upstream propagation (module docstring)."""
     topology, model, compiled = problem.topology, problem.model, problem.compiled
     fixed = {s.target: s.value for s in topology.specifications}
-    values: dict[str, float] = {}
+    # a derived specification's X input `<S>~x[X]` starts at its value (sheet C3; DECISION
+    # W3-WO13-1, as `tests/f6`'s hand-assembled C3 cases start it)
+    values = {s.target: s.value for s in topology.specifications if s.derived is not None}
     states: dict[str, tuple[float, ...]] = {}  # connection -> (n..., h, P)
     tears = frozenset(topology.seeds)  # W4-D4: empty without a hint, so nothing below moves
     seeding = _TearSeeding(problem)
@@ -1578,6 +1584,11 @@ def _components(layout: ConnectionLayout) -> list[str]:
 
 
 def _declared_spec(compiled: CompiledUnitsV2, point_id: str) -> Any:
+    """A point's D2 spec: a unit's declared one, or a derived specification's XP point's (sheet
+    C3, `CompiledUnitsV2.derived`; F6-W5b2b-F2)."""
+    derived = compiled.derived.get(point_id)
+    if derived is not None:
+        return derived
     instance, point = point_id.split("#")
     for decl in compiled.declarations:
         if decl.instance == instance:
