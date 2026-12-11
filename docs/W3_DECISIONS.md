@@ -425,3 +425,54 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
 - **Not done (STOP):** the fix in `phase/multiphase.py`/`methods/cubic_pr.py`; PB-D prop (0 `root_absent` invalid
   trials, restart, R5.A5), PB-D hint (R5.A6), PB-B hint after the fix. C2's suites not rerun: the WO changes no
   source file.
+
+## W3-R1-3b (a held root is read on its density branch; Opus; brief `docs/briefs/LINE07-W3-R1-3b.md`; rulings §12)
+
+- **DECISION W3-R1-3b-1: a held root is read on its density branch (rulings §12).** Not an ADR 0064 amendment
+  (Q-7 default): Q4.R6's own reading, `PhaseModelValues` is not a frozen interface. Built as §12.1 steps 1 to 4
+  (commit 1a4b5ce0): `PhaseModelValues.branch` (R, N) int8 and `held_root` (`methods/phase_model.py`); `cubic.pr-v1`
+  declares a lone root top (2) iff Z > (1 − B)/3; `_at`, `implicit_rows`, the closure switch (against `held_root`,
+  `_least_gibbs_root(..., held)`), `evaluate_point`, `NativeProvider.evaluate_root` and the verifier's `single` path
+  read through `held_root`. Notice texts unchanged. Remaining `present[` reads are enumerations only.
+- **Gate numbers** (logs `~/.cache/line07/w3r13b-*.log`, scripts `~/.cache/line07/w3r13b/`).
+  T1 (aa43659a): TP β_V − 50-digit at 1013250, 1094850, 1094880 Pa: +4.4e-16, +6.6e-16, +5.6e-16; PH T rel −2.0e-16,
+  β_V −1.2e-16 (TOL 1e-12). T2: no `root_switch`, vapour slot root 2 at both pressures. T3: warm from the 1094850
+  closure into 1013250 Pa: β_V within 1e-12, no `root_switch`. T4: 228/228 (34.6 s). T5: `branch` (0, 1, 2) at the
+  nine three-root rows (380 K z, x, y; PB-D, PB-E x, y), (2) at the two one-root vapours, (0) at x_L 1094850 taken to
+  2.0e6 Pa; `held_root` as step 5. Step 7 probe (1 K steps): 2244/2244 sets, 0 failures, 0 `root_switch`, 339 s:
+  no Q-8 hit.
+- **PB (step 6, commit 6da74b0e)**: drum kernel `root_absent` raises 0 in every PB run (counted by a spy on
+  `MaterialModel._flash`). PB-D prop: CONVERGED, 3 attempts (iterations 2, 0, 1), restart to FLUID+FLUID.2, class
+  wrong regime, VERIFIED; T rel 9.4e-17, vapour diff 5.9e-13 mol/s; R5.A5 and A8[PB-D] pass. PB-D hint: CONVERGED in 1
+  attempt (4 iterations), VERIFIED, final state within §6 (vapour diff 3.3e-13); A10[PB-D hint] passes; **R5.A6 MISS**
+  (W3-R1-3b-F1). PB-B hint: unchanged run (state and attempts bitwise as at f8e54722), BOUND_BLOCKED at iteration 1,
+  observation `amount:D#drum:FLUID` 0.1201, class zero flow; its certificate's checks now evaluate (no
+  `invalid_trial_state` refusal). `pytest tests/w3/test_row5_pb.py`: 27 passed, 4 xfailed (was 16 passed, 7 xfailed).
+- **W3-R1-3b-F1 (R5.A6, for the design lane)** PB-D hint's class is `ambiguous`, not `none`: its one attempt carries
+  `indicator_untracked(F9#feed, FLUID.2)` and `indicator_untracked(D#drum, FLUID.3)`, and the class map
+  (`tests/f5/test_boundary_diagnostics.classify`, DECISION X08-WO4-C-2) reads an `indicator_untracked` note on a
+  converged run as ambiguous. Not a kernel failure; whether A6 or the map is to change is not the build lane's. A6
+  stays a strict xfail on this finding.
+- **W3-R1-3b-F2 (Q-2 fact)** PB-B hint's block remains with an `amount:<point>:<label>` observation: by Q-2's default
+  R1-4 is needed. A3 and A10[PB-B hint] stay strict xfails on this finding.
+- **Identity.** Bitwise dump of every PB run at f8e54722 and at 6da74b0e: PB-A, PB-B prop, PB-C, PB-E prop, PB-E nc
+  identical in state and attempt records; their certificates differ only in `model_version`; PB-D prop, PB-D hint,
+  PB-B hint (certificate) moved as expected. **W3-R1-3b-2 (fact, for the orchestrator)** `model_version` moves for every
+  `cubic.pr-v1` run because `cubic.pr-v1`'s `self_sha256` covers `methods/cubic_pr.py` and `methods/phase_model.py`,
+  both edited by steps 1 and 2; the method is not on `main` nor in v0.6.0, and F0 does not see it. Taken as not a
+  STOP (the WO names both files); revert is the whole WO. F0 PASS (M1 50/50 ... M9 42/42); `coverage_matrix --check`
+  clean, 132 triples, 50 VERIFIED; `slice_e2e` PASS 8/8.
+- **Suites** (`~/.cache/line07/w3r13b/suites.sh`, parallel groups): baseline at f8e54722 (detached worktree): f5 371
+  passed, 13 xfailed; x08 18 passed; w3 58 passed, 28 xfailed; f6 555 passed, 2 skipped, 2 xfailed; t08 + m07a 195
+  passed; t07 688 passed, 28 skipped + 1663 passed. After (6da74b0e): the same counts for f5, x08, f6, t08 + m07a, t07, and per-test outcomes identical by junit (0 differ;
+  one t07 parameter id carries an object address); w3 77 passed, 22 xfailed (the new T1-T5 and PB tests). No re-pin. mypy
+  31 errors in 9 files before and after (pre-existing); ruff check and format clean on the touched files.
+- **Q-6 (fact; probe `~/.cache/line07/w3r13b/probe/q6probe.py`, a pytest plugin)**: per slot (label, held root) within
+  each `_tp` and `flash_face` call, the branch `held_root` reads at its first sighting and at every `solve_set`
+  entry and exit. Events (read branch changed): tests/f5 158 (55 at an exit), tests/w3 49 (12 at an exit), tests/x08
+  0, F0 0 (no `cubic.pr-v1` flash runs in F0's process). Every stored event is a **held 0** that first read a lone
+  top root (branch 2) and later reads branch 0: rule 5's path (ii). Exit states: f5 pure-component PH at 75000 Pa
+  (366.46 K), 101325 Pa (374.53 K), 19857600 Pa (636.08, 639.89 K); w3 486360 Pa (345.61, 421.97 K, EDC/VC/HCl).
+  Caveat: the key is (label, root), so a slot removed and re-added under the same label in one call counts as one;
+  entry events are outside Q-6's stated definition. By Q-6's default (count > 0): a conditional WO (full branch
+  encoding, rule 5 removed); nothing built here.
