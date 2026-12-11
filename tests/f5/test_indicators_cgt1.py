@@ -335,6 +335,7 @@ def test_c3_the_screen_reads_the_indicator_at_pi_2(witness: bool) -> None:
     run.problem = SimpleNamespace(point_inputs=lambda point, x: tuple(x))  # type: ignore[assignment]
     run.frozen = (contract.Slot(contract.PHASE_SET, "pt", PAIR),)
     run.flags = {}
+    run.begin()  # X08-WO4-C: ruling 1's per-attempt notes and observations
     reported, refused = run.screen(np.array([1.0, 1.0, 300.0, 1e5]))
     assert model.calls == ["evaluate", "indicators", *(["discover"] if witness else [])]
     assert run.flags == ({"indicator": 1} if witness else {})

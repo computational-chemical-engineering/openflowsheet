@@ -22,7 +22,7 @@ import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 import numpy as np
 import numpy.typing as npt
@@ -62,6 +62,7 @@ class _Found:
     amounts: tuple[float, ...] = ()
     solid: float = 0.0
     flagged: bool = False
+    untracked: tuple[Any, ...] = ()  # `Indicators.untracked` (X08-WO4-C: `AttemptRecord.notes`)
 
 
 class _SLPoint:
