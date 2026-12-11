@@ -234,7 +234,8 @@ def _at(face: PhaseModelEvaluator, model: str, t: float, p: float, n: Array, roo
         refused = getattr(face, "refusals", {}).get((model, 0))
         if refused is not None:
             raise FlashError(f"{model} refused at T = {t!r} K, P = {p!r} Pa: {refused}")
-        raise FlashError(f"{model} root {root} is absent at T = {t!r} K, P = {p!r} Pa")
+        # X08 review ruling 1 (Q3): the `root_absent` notice's code leads the message
+        raise FlashError(f"root_absent: {model} root {root} is absent at T = {t!r} K, P = {p!r} Pa")
     return _At(
         values.ln_phi.value[root, 0],
         values.ln_phi.d_n[root, 0],
@@ -760,11 +761,13 @@ def _newton(
         if free and abs(dt) * lam > 0.05 * t:
             lam = 0.05 * t / abs(dt)
         accepted = False
+        absent: str | None = None  # X08 review ruling 1 (Q3): a `root_absent` backtracked from
         for _ in range(40 if free else 12):
             try:
                 trial = feasible(u + lam * du)
                 r2, jac2, amounts2, gibbs2 = system(trial, t + lam * dt)
-            except FlashError:
+            except FlashError as error:
+                absent = str(error) if str(error).startswith("root_absent: ") else absent
                 lam *= 0.5
                 continue
             norm2 = float(np.linalg.norm(r2))
@@ -785,7 +788,8 @@ def _newton(
                 raise _NotDescentError(
                     [replace(s, n=tuple(float(x) for x in amounts[p])) for p, s in enumerate(slots)]
                 )
-            raise FlashError(f"fixed-set Newton stalled at |r| = {norm!r}")
+            reason = "" if absent is None else f"; {absent}"  # the code reaches the record
+            raise FlashError(f"fixed-set Newton stalled at |r| = {norm!r}{reason}")
         u, t = trial, t + lam * dt
         r, jac, amounts, gibbs = r2, jac2, amounts2, gibbs2
         converged = norm2 <= 1e-13 or (lam == 1.0 and float(np.max(np.abs(step))) <= 1e-15)
@@ -862,7 +866,9 @@ def implicit_rows(
     for s, n in zip(every, amounts, strict=True):
         values = face.evaluate(s.model, np.array([temperature]), np.array([pressure]), n[None])
         if not bool(values.present[s.root, 0]):
-            raise FlashError(f"{s.model} root {s.root} is absent at T = {temperature!r} K")
+            raise FlashError(  # X08 review ruling 1 (Q3): the notice's code leads
+                f"root_absent: {s.model} root {s.root} is absent at T = {temperature!r} K"
+            )
         fields.append((values.ln_phi.take(np.array([s.root])), getattr(values, name).take(
             np.array([s.root]))))  # fmt: skip
     local = []
