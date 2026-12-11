@@ -132,3 +132,12 @@ Step 0 (premise): `std.pump`, `std.flash`, `std.decanter` with `composed.pr-c1-v
   admitted, 50 VERIFIED, 82 refused. Exactly three rows differ from 1279f83a (pr-c1 x pump, flash, decanter, now
   refused `liquid_components_excluded`); compressor and turbine keep `capability_missing(vocab:s:1)`. The pr-c1
   `liquid` omission reason in `coverage-bases.yaml` now cites the refusal.
+- **Battery** (`~/.cache/line07/x08-da.sh`, log `~/.cache/line07/x08-da.log`, at 53635949 plus the log commit): GATE
+  registry=0 records=0 matrix=0 zeroflow=0 verified_rows=0 ruff=0 format=0 docpages=0 slice=0 (8/8) x08dec=0 (2/2)
+  f0=0 (PASS); pytest 2 failed, 5884 passed, 47 skipped, 1 deselected, 14 xfailed. Failure 1,
+  `test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today`: the catalogue digest
+  pinned in two `message_entry` fixtures, re-pinned a50daf98 -> f613a051 (as X08-WO2d, WO3a3, WO4-C did); passes
+  after. Failure 2, `test_t08_w2_support_envelope.py::test_a21_every_item_is_classified_once_and_resolves` (23
+  `evidence/X08/ff2b9b3a.../manifest.json checks[i]: unmapped`): fails at base 1279f83a too (the M2 manifest),
+  not this order's; left for the caller. registry_sha256 26ea37e9 -> 1f5d1fe6; compiler_sha256 a9e7a8a6 -> c90e4c92
+  (`registry/capability.py` is in `COMPILER_MODULES`).
