@@ -140,6 +140,9 @@ entries:
     complete: true
     title: A phase's density root does not exist at a state
     args: [point, slot, root]
+    # W3-WO13-5 (MSG-G3, finding W3-WO8-F4): the flash's message `root_absent: <slot> root <k> is
+    # absent at T = <T> K, P = <P> Pa` (its point the run's `point` detail) binds slot and root.
+    detail_pattern: '^(?P<slot>\S+) root (?P<root>[0-9]+) is absent at T = '
     params:
       point: {type: text, label: state point}
       slot: {type: text, label: phase slot}

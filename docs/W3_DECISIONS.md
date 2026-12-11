@@ -305,3 +305,29 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   the same text, so the served outcome and message do not move; the change is for every other caller. C2: the
   pure-B drum at T_spec = 360 K (`specification_degenerate(fls_t)` at the XP point's opening) through the route.
   Not extended to `CompileRefusedError` (finding W3-WO13-F1). Reversible by: the `try` in `run_v2_compiled`.
+- **W3-WO13-4 (step 3; validation and route by one rule)** Why W3-WO9's change set was READY: F2's
+  `construct_unavailable(derived:T, F4)` (`revision_v2/validate.py:531-536`) is an F4 preview, which
+  `application.validation.v2_admission` drops on the compiled branch (`_f4_preview`, DECISION F8-SL18b-1), and the
+  compiler's `admit` lowered every `{derived: T | vapor_fraction}` on any stream, so admission said yes to targets
+  the compile then refused (untyped `CompileRefusedError`). The rule: `admit` (`units_v2.binding.derived_targets`)
+  refuses a `{derived}` target with the compiler's own code wherever the compile's refusal reads the revision alone:
+  S not a material connection `specification_target_unknown(<S>)`, X without an XP point (β, F6-W5b2b-F1)
+  `construct_unavailable(state_point_spec:<X>/P, F5-WO1)`; what reads the compiled units (`derived_stream`,
+  `derived_input`) stays the compile's. F2's preview text is unchanged (no served byte moves). Measured on the HR
+  revision (`test_validation_admits_the_derived_targets_the_route_runs`): `{T, h3}` READY; `{vapor_fraction, h3}`
+  and `{T, h9}` INVALID with those codes (both were READY before). `units_v2/compile.py` is not edited (it is in
+  `COMPILER_MODULES`: an edit moves every v2 `model_version`). Alternative: F2 admits `{derived}` itself. Reversible
+  by: `derived_targets` and its one call in `admit`.
+- **W3-WO13-F1 (pre-existing, not fixed)** A `CompileRefusedError` (any compile refusal after admission, e.g.
+  `derived_stream:<S>`, `mode_unsupported(dynamic)`) leaves `run_v2_compiled` untyped; `revision_run._refused_typed`
+  does not catch it. `tests/f6/test_modes_refused.py:103` and `tests/f4/test_q9_route.py:84` pin that behaviour, so
+  typing it changes a public outcome: design lane / F8 owner.
+- **W3-WO13-5 (step 4; MSG-G3)** The catalogue entry is what is wrong, not the call. `root_absent`'s entry says its
+  code leads the flash's message (`phase/multiphase.py:238`: `root_absent: <slot> root <k> is absent at T = .. K, P =
+  .. Pa`), but it bound only `args` (the note form `root_absent(<point>, <slot>, <root>)`), so the message form had
+  no `slot` or `root`; its `point` comes from the run's `point` detail (`_refused_typed`). Added `detail_pattern:
+  '^(?P<slot>\S+) root (?P<root>[0-9]+) is absent at T = '`; the text renders with slot FLUID, root 2. Catalogue
+  digest 2c7f6caa... -> 4f8825e7..., re-pinned in the two `message_entry` fixtures (the W3-WO4 c18d8250 pattern);
+  `msg_catalogue.py check` PASS (490 entries); `tests/test_msg_*.py`, `test_m02_schemas.py` 142 passed. Then
+  `git revert 99e53d18` (W3-WO8-4's guard). Alternative: the route renders a note-form code. Reversible by: the
+  entry's two lines and the two pins.
