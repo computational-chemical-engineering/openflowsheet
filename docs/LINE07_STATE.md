@@ -28,7 +28,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running (2026-12-11): W3-R1-1 (opus-engineer, worktree w3, wp/W3; judge on its §9 row) and the Q-4 ruling (architect, brief `docs/briefs/LINE07-W3-Q4.md`, appends §12 to the rulings on wp/W3-R1-3 in worktree w3-r13). W3-R1-3 STOPPED at Q-4 (wp/W3-R1-3 78bcfab9; LINE07-W3-R1-3-judged). After the ruling: brief and run R1-3b on wp/W3-R1-3, merge into wp/W3; R1-7 after R1-1; then R1-2.
+- Running (2026-12-11): W3-R1-1 (opus-engineer, worktree w3, wp/W3; judge on its §9 row) and W3-R1-3b (opus-engineer, worktree w3-r13, wp/W3-R1-3 base f8e54722, brief `docs/briefs/LINE07-W3-R1-3b.md`; judge on rulings §12.1 row; then merge wp/W3-R1-3 into wp/W3). Q-4 ruled (§12, LINE07-W3-Q4-adopt). R1-7 after R1-1; then R1-2.
 - Was: nothing running (2026-12-11 late). W3 design round 1 adopted (LINE07-W3-R1-adopt; `docs/derivations/W3-round1-rulings.md` §9 WO table, §10 gates G1-G6). wp/W3 head 219796f3; worktree `.claude/worktrees/w3-r13` (wp/W3-R1-3 at 219796f3) created for R1-3.
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
