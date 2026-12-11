@@ -45,7 +45,9 @@ the seed is (n, ĥ, P), ĥ = Ḣ(T, P, n)/ṁ of a TP point on the material mode
 connection overrides propagation there too (finding W4-F8). A cycle with no declared tear is
 refused `initializer:cycle`; a revision without a hint starts byte-identically (W4-D4). A
 derived specification's X input `<S>~x[X]` (sheet C3) starts at the specification's value
-(DECISION W3-WO13-1); its XP point's D2 spec is `CompiledUnitsV2.derived`'s.
+(DECISION W3-WO13-1); its XP point's D2 spec is `CompiledUnitsV2.derived`'s. A state point the
+material model refuses at an opening (`StatePointRefusedError`) is the run's typed refusal
+(`V2RunRefusedError`), as one refused at compile.
 
 **The no-read rule per opening** (ADR 0065 D6, Q5.R7; F6-W4b3a). The raw-read sets are the
 compiler's; the opening's inactive set is every candidate family an `equilibrium` point's opened
@@ -109,6 +111,7 @@ from openflowsheet.material.model import (
     OutputRequest,
     PhasePolicy,
     StateInputs,
+    StatePointRefusedError,
 )
 from openflowsheet.material.phase_id import render_phase_set
 from openflowsheet.material.scales import EnergyScales, PolicyScalesError, energy_scales
@@ -1494,9 +1497,14 @@ def run_v2_compiled(
     model = solver[0]
     compiled = _compile(parsed, topology, solver, lock_sha)
     problem = V2Problem(compiled, model, topology, policy)
-    start = _start(problem)
-    start = problem.reactivate(start, reactivation.labelled_at(problem, start))
-    result = solve(problem, start, policy, trace=Trace())
+    try:
+        start = _start(problem)
+        start = problem.reactivate(start, reactivation.labelled_at(problem, start))
+        result = solve(problem, start, policy, trace=Trace())
+    except StatePointRefusedError as refused:
+        # a point the material model refuses at an opening (`specification_degenerate`,
+        # `root_absent`, ...) is the run's typed refusal, as at compile (W3-WO13; F6-W5b2b-F2)
+        raise V2RunRefusedError((refused.coded,)) from refused
     report = _phase_report(problem, result)
     x = tuple(float(v) for v in result.x)
 

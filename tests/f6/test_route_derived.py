@@ -9,9 +9,9 @@ rows, kinds and nominals, and from the route's start (`_start`) the same solve, 
 `run_t` (inlet pinned at its closed-form ĥ, outlets re-seeded from 0) every shared value is
 compared and the largest relative difference printed and bounded.
 
-C2 (W3-WO13 step 2): an opening that raises `StatePointRefusedError` (the pure-B drum at T_spec = 360 K = T_sat,
-`specification_degenerate` at the XP point, F6S.A6 C1) returns its typed refusal on the route
-(`V2RunRefusedError`), never an untyped exception.
+C2 (W3-WO13 step 2): an opening that raises `StatePointRefusedError` (the pure-B drum at
+T_spec = 360 K = T_sat, `specification_degenerate` at the XP point, F6S.A6 C1) returns its typed
+refusal on the route (`V2RunRefusedError`), never an untyped exception.
 
 Run with `-s` for the numbers.
 """
@@ -35,9 +35,10 @@ from test_route_c3 import (
     revision,
 )
 from test_route_c3 import sheet_route as _sheet_route
-from test_std_flash import FEED_1, SPEC, P, run_t
+from test_std_flash import FEED_1, PURE_B, SPEC, P, run_t
 
-from openflowsheet.application.v2_compiled_run import _start, run_v2_compiled
+from openflowsheet.application.v2_compiled_run import V2RunRefusedError, _start, run_v2_compiled
+from openflowsheet.registry.tokens import Coded
 from openflowsheet.std.feed import Feed
 from openflowsheet.std.flash import Flash
 from openflowsheet.std.sink import Sink
@@ -175,3 +176,12 @@ def test_c1_fls_1_t_route_against_run_t(sheet_route: dict[str, Any]) -> None:
     for vid, gap in sorted(gaps.items(), key=lambda item: -item[1]):
         print(f"  {vid}: route {ours[vid]!r} run_t {theirs[vid]!r} rel {gap:.3e}")
     assert worst[1] <= 1e-15
+
+
+def test_c2_an_opening_refusal_is_typed_on_the_route(sheet_route: dict[str, Any]) -> None:
+    """C2: pure B at P_r, T_spec = 360 K = T_sat: the XP point's opening raises
+    `StatePointRefusedError(specification_degenerate(fls_t))`; the route returns it typed."""
+    with pytest.raises(V2RunRefusedError) as refused:
+        run_v2_compiled(flash_t_revision(PURE_B, 360.0), None, RUN_POLICY)  # type: ignore[arg-type]
+    print(f"\npure-B drum, T_spec 360 K through the route: {refused.value.refusals}")
+    assert refused.value.refusals == (Coded("specification_degenerate", {"specification": SPEC}),)

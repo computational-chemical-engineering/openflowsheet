@@ -299,3 +299,9 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   from 0): CONVERGED both, 8 of 18 ids differ, largest 6.26e-16 relative (`flash~Q[duty]` 23237.850393069526 vs
   ...54), the source `I~h` (feed point's ĥ -298149.9999999999 vs the closed form's -298149.99999999994, 1 ulp);
   bounded at 1e-15 in the test. Alternative: only the `run_t` comparison. Reversible: test-only.
+- **W3-WO13-3 (step 2)** `run_v2_compiled` returns a `StatePointRefusedError` raised in its start, reactivation or
+  solve (an opening) as `V2RunRefusedError((coded,))`, as `units_v2.compile` returns one at compile. On the public
+  route `_refused_typed` already typed both (`RunUnsupportedError(rendered_coded(coded))`), and one refusal joins to
+  the same text, so the served outcome and message do not move; the change is for every other caller. C2: the
+  pure-B drum at T_spec = 360 K (`specification_degenerate(fls_t)` at the XP point's opening) through the route.
+  Not extended to `CompileRefusedError` (finding W3-WO13-F1). Reversible by: the `try` in `run_v2_compiled`.
