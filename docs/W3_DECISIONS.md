@@ -372,3 +372,48 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   (W3-WO13-5); no served tool-list digest moved. C6: `pytest -q tests/w3/test_row5_pb.py` without `W3_WO8_F4`: 16
   passed, 7 xfailed, rc 0, A6 collected (strict xfail on W3-WO8-F4). C5: ruff check and format clean on the five
   touched Python files.
+
+## W3-R1-1 (derived-target drum start, W3-round1-rulings §8; Opus; brief `docs/briefs/LINE07-W3-R1-1.md`)
+
+- **W3-R1-1-1** The drum start's Ḣ* comes from `_TearSeeding.enthalpy_flow` (the tear seeds' code, factored out
+  with identical calls, commit 1) on a fresh `_TearSeeding(problem)` per derived-target drum, point id
+  `drum_start:<instance>`: a second detached sibling when a run also has tears. Threading the run's own instance
+  through `_flash_start` would change its signature, which `tests/f5/test_boundary_diagnostics.py`'s `_feed_start`
+  test double wraps. Alternative: one sibling per run via a new argument. Reversible: one call site.
+- **W3-R1-1-2** "The drum's ĥ is pinned by a derived specification" reads: a specification with `derived` whose
+  stream is a connection on one of the drum's routed ports and whose XP point is in `compiled.derived` (exactly
+  one, else today's start); "duty not fixed" reads `duty not in fixed`, so a test double that injects Q into
+  `fixed` (`_feed_start`) keeps today's start. The detached point carries the compiled XP point's `degenerate`
+  refusal (`specification_degenerate(<S>)`), so `tests/f6/test_route_derived.py` C2's typed refusal is unchanged.
+- **W3-R1-1-3** The x0 check (`test_r1_1_the_drum_starts_at_its_target`) reads `t_drum#xform` from the residual the
+  first `newton._bound_aware_step` receives (spied, returned unchanged; its x equals x0 bitwise at every φ), Ḣ* as
+  ṁ_D ĥ_D at x0; it asserts G1's direction at h5 for VC and HCl.
+- **W3-R1-1-4** HR xfails: A11, A13, A14, A16 [0.1] unmarked (XPASS); their [0.01, 0.001] and A12 re-pointed at
+  W3-R1-2; A17 unmarked (XPASS: the NC run converges VERIFIED to another state, 9 A11 cells miss); A15 (all φ)
+  re-pointed at W3-R1-1-F1 (and W3-R1-2 at 0.01, 0.001).
+- **W3-R1-1-F1** **The drum's x0 state is two-phase, but the route opens it one-phase.** At x0 the drum point is
+  (HCl 20, VC 50, EDC 60 mol/s, 330 K, 486360 Pa). The panel generator's 50-digit PR (`tp_flash`,
+  `docs/derivations/scripts/w3_panel_reference.py`) gives β 0.351408505705, x (HCl 0.030561754, VC 0.29297819,
+  EDC 0.67646006), y (0.38139105, 0.55374933, 0.064859619). `cubic.pr-v1`'s TP flash there (the detached start
+  point and `t_drum#xp`) returns one phase: the drum opens `FLUID`, `h3` dormant, all 130 mol/s to `h4`, ĥ_D
+  −302410.58 J/kg. Attempt 0 (2 iterations) ends `phase_wall(patience, D#drum FLUID->FLUID+FLUID.2)`; attempts 1 and
+  2 (0 and 4 iterations) run two-phase. This contradicts ruling §1 (c)'s premise that x0 is "two-phase at T_D, β0 = 0.3514"; A15 [0.1]
+  fails on it (its hint half passes). Same seat as R1-3 (TP flash totality, `phase/multiphase.py`): a missed split
+  at 330 K, not only `root_absent` at 380 K. Q0 = −2.599196e6 W (the ruling's number and the test's pin) is the
+  one-phase state's: when the flash finds the split, Q0 and that pin move (expected, not a regression). For the
+  design lane: add this state to R1-3's unit reproduction.
+- **W3-R1-1-F2** `tests/f6/test_route_derived.py` C1: route vs hand assembly from the route's start bitwise (0 of 18
+  ids differ, both VERIFIED); the route now converges in 0 iterations (its start is the solution; was 3). Against
+  `run_t`: 9 ids differ (was 8), largest 8.885e-16 relative at `V@mixed~n[H]` (was 6.26e-16), within the test's
+  existing 1e-15 bound. C2's typed refusal unchanged.
+- **Gate numbers (W3-R1-1).** C1: at x0, r(`t_drum#xform`) 4.657e-10 W, 1.57e-16·|Ḣ*| (Ḣ* −2961104.30 W; bar 1e-9;
+  was 2.599e6 W); Q0 −2599195.740 W (|Δ| 0.26 W from −2.599196e6, bar 1 W); first step α_max 1.0 at every φ (no
+  `BOUND_BLOCKED` at iteration 0), h5 direction (VC, HCl) = (450.0, 180.0) at 0.1, (4950.0, 1980.0) at 0.01, (49950.0,
+  19980.0) at 0.001. φ = 0.1 VERIFIED, 3 attempts, 6 iterations, 41.8 s (39.8 s in the first run); A11, A13, A14,
+  A16 [0.1] pass (A13 |Δx| 3.60e-16, |Δy| 3.23e-16, β rel 3.58e-15; A14 Q −1577539.472355025 W, |Δ| 8.4e-9 W; A12's
+  φ = 0.1 cells worst 7.07e-15); **A15 [0.1] misses** (W3-R1-1-F1). φ = 0.01 and 0.001: job `unsupported` (0.01:
+  `t_drum#xp: removed FLUID.2: amount fraction 4.04e-14 (the set changed)`; 0.001: `D#drum` spec outside the T box
+  (240.0, 800.0)), W3-R1-2's. NC (A17) VERIFIED to another state, 9 cells miss. C2: surface suites 2546 passed, 28
+  skipped; `tests/f5` 371 passed, 13 xfailed; `tests/f6` 555 passed, 2 skipped, 2 xfailed; `tests/x08` 18 passed;
+  `tests/w3` 64 passed, 20 xfailed; 0 failed in all. F0 PASS (M1 50/50 ... M9 42/42); `coverage_matrix --check`
+  clean, 132 triples, 50 VERIFIED. C3: ruff check and format clean on the two touched Python files.

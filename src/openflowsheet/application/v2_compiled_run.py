@@ -45,7 +45,10 @@ the seed is (n, ĥ, P), ĥ = Ḣ(T, P, n)/ṁ of a TP point on the material mode
 connection overrides propagation there too (finding W4-F8). A cycle with no declared tear is
 refused `initializer:cycle`; a revision without a hint starts byte-identically (W4-D4). A
 derived specification's X input `<S>~x[X]` (sheet C3) starts at the specification's value
-(DECISION W3-WO13-1); its XP point's D2 spec is `CompiledUnitsV2.derived`'s. A state point the
+(DECISION W3-WO13-1); its XP point's D2 spec is `CompiledUnitsV2.derived`'s. A routed drum whose
+ĥ is pinned by a derived specification starts at that specification's state: ĥ_D from the XP
+point at (n_D, X*, P_D) on the detached sibling, Q from the drum's energy balance
+(W3-round1-rulings §8, R1-1); any other drum starts as before. A state point the
 material model refuses at an opening (`StatePointRefusedError`) is the run's typed refusal
 (`V2RunRefusedError`), as one refused at compile.
 
@@ -1261,15 +1264,34 @@ def _flash_start(
     value (else 0.0), ĥ_D = (ṁ_1 ĥ_1 + Q)/ṁ_D, bitwise ĥ_1 when Q = 0 or the inlet is dormant
     (the form's label), P_D = P_1 - ΔP; each routed port's amounts and ĥ the opening's drum
     point's routed phases (`phase_outlet`: fsum(n h)/ṁ), a port with none dormant with the label
-    ĥ_1. Writes ĥ_D and Q into `values`; returns the outlets' states."""
+    ĥ_1. A drum whose ĥ is pinned by a derived specification (`_derived_target`; Q not fixed, the
+    inlet not dormant) starts at that target instead (W3-round1-rulings §8, R1-1): Ḣ* the mixture
+    `enthalpy_flow` of an XP point at (n_D, X*, P_D) under the derived point's spec on the
+    detached sibling (`_TearSeeding.enthalpy_flow`), ĥ_D = Ḣ*/ṁ_D, then Q = Ḣ* - ṁ_D ĥ_1, so the
+    X-form row holds at x0 to rounding. Writes ĥ_D and Q into `values`; returns the outlets'
+    states."""
     (inlet,) = terms.inlets
     *amounts, h_in, p_in = states[inlet]
     h_drum, duty = decl.owned_variables
     q = fixed.get(duty, 0.0)
     dormant = zero_flow.port_dormant(tuple(amounts))
-    mass = _mass(problem.topology.layouts[inlet], amounts)
-    h = h_in if dormant or q == 0.0 else (mass * h_in + q) / mass
+    layout = problem.topology.layouts[inlet]
+    mass = _mass(layout, amounts)
     p = p_in - terms.parameters["pressure_drop"]  # type: ignore[index]
+    target = None if dormant or duty in fixed else _derived_target(problem, unit, terms)
+    if target is None:
+        h = h_in if dormant or q == 0.0 else (mass * h_in + q) / mass
+    else:
+        specification, spec = target
+        flow = _TearSeeding(problem).enthalpy_flow(
+            f"drum_start:{terms.instance}",
+            layout,
+            material_spec(spec),
+            (*amounts, specification.value, p),
+            Coded("specification_degenerate", {"specification": specification.id}),
+        )
+        h = flow / mass
+        q = flow - mass * h_in
     values.update({h_drum: h, duty: q})
     routed = problem.compiled.routed[terms.instance]
     found: dict[str, tuple[float, ...]] = {}
@@ -1304,6 +1326,24 @@ def _flash_start(
             enthalpy = flow / _mass(layout, port_amounts)
         found[connection] = (*port_amounts, enthalpy, p)
     return found
+
+
+def _derived_target(
+    problem: V2Problem, unit: UnitToCompile, terms: UnitTerms
+) -> tuple[SpecificationRow, tuple[tuple[str, str], tuple[str, str]]] | None:
+    """The one derived specification (sheet C3) whose stream is on a routed port of this drum,
+    with its XP point's D2 spec (`CompiledUnitsV2.derived`): its X-form row pins the drum's ĥ
+    (the C5 pin). `None` when no specification or more than one does."""
+    routed = problem.compiled.routed[terms.instance]
+    connections = {c.connection for port, _ in routed.ports for c in unit.wiring.material[port]}
+    found = [
+        (s, problem.compiled.derived[v2_point(s.id, "xp")])
+        for s in problem.topology.specifications
+        if s.derived is not None
+        and s.derived[1] in connections
+        and v2_point(s.id, "xp") in problem.compiled.derived
+    ]
+    return found[0] if len(found) == 1 else None
 
 
 def _unit_code_start(

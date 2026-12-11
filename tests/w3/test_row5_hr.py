@@ -36,6 +36,7 @@ import pytest
 
 from openflowsheet.application import v2_compiled_run
 from openflowsheet.application.cli import main
+from openflowsheet.numerics import newton
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 HR_DIR: Final = ROOT / "benchmarks/w3/panel/hr"
@@ -77,6 +78,11 @@ PREDICTED: Final = {
     phi: (s["predicted_reduced_newton_iterations"], s["predicted_substitution_passes"])
     for phi, s in STATES.items()
 }
+#: W3-R1-1 (`docs/derivations/W3-round1-rulings.md` §1, §9; G1): the drum's start duty (the
+#: X-form row's gap at the former adiabatic start, probe p1) and the bar on that row at x0.
+Q0_W: Final = -2.599196e6
+Q0_ABS_W: Final = 1.0
+XFORM_REL: Final = 1e-9
 
 
 # -- the revision ----------------------------------------------------------------------------
@@ -283,15 +289,18 @@ def _api(project: Path, operation: str, request: Mapping[str, Any]) -> dict[str,
 
 
 def solve(root: Path, document: Mapping[str, Any]) -> SimpleNamespace:
-    """`document` committed to an empty project and solved under `default`; the route's run and
-    x0 (`_start`, wrapped) read on the way."""
+    """`document` committed to an empty project and solved under `default`; the route's run,
+    x0 (`_start`, wrapped) and the first Newton step's (x, residual, direction, α_max, blockers)
+    (`newton._bound_aware_step`, wrapped; W3-R1-1) read on the way, each returned unchanged."""
     project = root / "project"
     code, _ = _cli("project", "init", str(project), "--project-id", str(document["revision_id"]))
     assert code == 0
     committed = _api(project, "commit_change", case_change_set(document))
     runs: list[Any] = []
     starts: list[tuple[Any, np.ndarray]] = []
+    steps: list[SimpleNamespace] = []
     original, original_start = v2_compiled_run.run_v2_compiled, v2_compiled_run._start  # noqa: SLF001
+    original_step = newton._bound_aware_step  # noqa: SLF001
 
     def spy(*arguments: Any, **keywords: Any) -> Any:
         run = original(*arguments, **keywords)
@@ -303,24 +312,55 @@ def solve(root: Path, document: Mapping[str, Any]) -> SimpleNamespace:
         starts.append((problem, np.array(x0, copy=True)))
         return x0
 
+    def step(x: Any, direction: Any, lower: Any, **keywords: Any) -> Any:
+        found = original_step(x, direction, lower, **keywords)
+        if not steps:
+            steps.append(
+                SimpleNamespace(
+                    x=np.array(x, copy=True),
+                    residual=tuple(keywords["residual"]),
+                    direction=np.array(found[0], copy=True),
+                    alpha_max=found[1],
+                    blockers=found[2],
+                )
+            )
+        return found
+
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(v2_compiled_run, "run_v2_compiled", spy)
         patch.setattr(v2_compiled_run, "_start", start)
+        patch.setattr(newton, "_bound_aware_step", step)
         started = time.perf_counter()
         solved = _api(
             project, "solve", {"revision_id": committed["revision_id"], "policy_id": "default"}
         )
         wall = time.perf_counter() - started
     run = runs[0] if runs else None  # none: the route raised (the job's `error`)
-    return SimpleNamespace(committed=committed, solved=solved, wall=wall, run=run, starts=starts)
+    return SimpleNamespace(
+        committed=committed, solved=solved, wall=wall, run=run, starts=starts, steps=steps
+    )
 
 
-#: W3-WO13-F2 (`docs/W3_DECISIONS.md`; W3-WO9-F1 is fixed by W3-WO13): the route runs the drum's
-#: T specification, and every state ends `BOUND_BLOCKED` at its start.
-F2: Final = (
-    "W3-WO13-F2: every HR state ends BOUND_BLOCKED (FAILED) after 0 iterations in attempt 0: the "
-    "tear h5's hint omits VC and HCl (+0.0, on their lower bound 0) and the first Newton "
-    "direction is negative there; largest row residual t_drum#xform 2.6e6 W at the start"
+#: W3-R1-2 (`docs/derivations/W3-round1-rulings.md` §1 "Second defect"; W3-WO13-F2 is fixed by
+#: W3-R1-1): from the drum's target start, φ = 0.01 and 0.001 end the job `unsupported` on a
+#: material `DomainError` at a trial, never a typed contract outcome.
+R1_2: Final = (
+    "W3-R1-2: HR phi 0.01 and 0.001 end job unsupported on a material DomainError at a trial "
+    "(0.01: t_drum#xp removed FLUID.2 at amount fraction 4.04e-14, the set changed; 0.001: D#drum "
+    "spec outside the T box (240.0, 800.0)), not a typed contract outcome"
+)
+#: W3-R1-1-F1 (`docs/W3_DECISIONS.md`): the drum's x0 state is two-phase by the panel's 50-digit
+#: PR (β0 0.351408505705), but `cubic.pr-v1`'s TP flash there returns one phase.
+R1_1_F1: Final = (
+    "W3-R1-1-F1: the drum opens one phase at x0: cubic.pr-v1's TP flash at (HCl 20, VC 50, EDC 60 "
+    "mol/s, 330 K, 486360 Pa) returns one phase where the 50-digit PR reference gives beta "
+    "0.351408505705 (two phases)"
+)
+#: φ = 0.1 runs; φ = 0.01 and 0.001 are strict xfails on W3-R1-2.
+PHIS_R1_2: Final = (
+    "0.1",
+    pytest.param("0.01", marks=pytest.mark.xfail(strict=True, reason=R1_2)),
+    pytest.param("0.001", marks=pytest.mark.xfail(strict=True, reason=R1_2)),
 )
 
 
@@ -439,6 +479,40 @@ def test_the_committed_files_are_the_case() -> None:
     assert stored["content_hash"] == content_hash(revision)
 
 
+@pytest.mark.parametrize("phi", PHIS)
+def test_r1_1_the_drum_starts_at_its_target(hr: dict[str, SimpleNamespace], phi: str) -> None:
+    """W3-R1-1 (G1): x0 opens the drum at its derived T target. Its X-form row `t_drum#xform` at
+    the first Newton step is zero to 1e-9·|Ḣ*| (Ḣ* = ṁ_D ĥ_D at x0; the adiabatic start left
+    2.599e6 W), its duty Q0 is −2.599196e6 W ± 1 W, and that step is not blocked: α_max > 0 and
+    the direction at `h5`'s VC and HCl (on their bound +0.0) is positive."""
+    case = hr[phi]
+    assert case.starts, case.solved.get("error")
+    assert case.steps, case.solved.get("error")
+    problem, x0 = case.starts[0]
+    first = case.steps[0]
+    ids = problem.variable_ids
+    (decl,) = (d for d in problem.compiled.declarations if d.instance == "D")
+    h_drum, duty = decl.owned_variables
+    layout = problem.topology.layouts["h2"]
+    carried = v2_compiled_run._carried(layout)  # noqa: SLF001
+    amounts = [float(x0[ids.index(layout.variable_id(layout.slots[i]))]) for i in carried]
+    flow = v2_compiled_run._mass(layout, amounts) * problem.at(h_drum, x0)  # noqa: SLF001
+    xform = first.residual[problem.row_ids.index("t_drum#xform")]
+    q0 = problem.at(duty, x0)
+    direction = {c: float(first.direction[ids.index(f"h5@{SUBSTREAM}~n[{c}]")]) for c in IDS}
+    print(
+        f"\nR1-1 φ {phi}: x0 at the first step {np.array_equal(first.x, x0)}; Ḣ* {flow!r} W; "
+        f"r(t_drum#xform) {xform!r} W (rel {abs(xform) / abs(flow):.2e}); Q0 {q0!r} W; "
+        f"α_max {first.alpha_max!r}; h5 direction VC {direction['VC']!r} HCl {direction['HCl']!r}"
+    )
+    assert np.array_equal(first.x, x0)
+    assert abs(xform) <= XFORM_REL * abs(flow)
+    assert abs(q0 - Q0_W) <= Q0_ABS_W
+    assert first.alpha_max > 0.0, [ids[i] for i in first.blockers]
+    assert direction["VC"] > 0.0
+    assert direction["HCl"] > 0.0
+
+
 @pytest.mark.parametrize(
     ("derived", "stream", "refusal"),
     [
@@ -479,15 +553,14 @@ def test_validation_admits_the_derived_targets_the_route_runs(
     assert status == ("READY_FOR_SIMULATION" if refusal is None else "INVALID")
 
 
-@pytest.mark.xfail(strict=True, reason=F2)
-@pytest.mark.parametrize("phi", PHIS)
+@pytest.mark.parametrize("phi", PHIS_R1_2)
 def test_r5_a11_every_component_flow(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A11: the 30 cells of `h1`..`h6` at `phi` (12 exact `+0.0`) within 1e-6 x n_tot."""
     misses = _flows_miss(hr[phi], phi)
     assert not misses, misses
 
 
-@pytest.mark.xfail(strict=True, reason=F2)
+@pytest.mark.xfail(strict=True, reason=R1_2)
 def test_r5_a12_closed_form(hr: dict[str, SimpleNamespace]) -> None:
     """R5.A12: recycle = (1 − φ)/φ·L_F, purge = L_F, product = V_F at the three φ, 1e-6 rel."""
     once = STATES["0.1"]
@@ -514,8 +587,7 @@ def _drum(case: SimpleNamespace) -> tuple[dict[str, float], dict[str, float], fl
     return {c: liquid[c] / lq for c in IDS}, {c: vapour[c] / v for c in IDS}, v / (v + lq)
 
 
-@pytest.mark.xfail(strict=True, reason=F2)
-@pytest.mark.parametrize("phi", PHIS)
+@pytest.mark.parametrize("phi", PHIS_R1_2)
 def test_r5_a13_drum_compositions_and_beta(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A13: drum x = x_F, y = y_F (1e-8 abs), β the registered `drum_beta` (1e-6 rel)."""
     x, y, beta = _drum(hr[phi])
@@ -530,8 +602,7 @@ def test_r5_a13_drum_compositions_and_beta(hr: dict[str, SimpleNamespace], phi: 
     assert db <= BETA_REL
 
 
-@pytest.mark.xfail(strict=True, reason=F2)
-@pytest.mark.parametrize("phi", PHIS)
+@pytest.mark.parametrize("phi", PHIS_R1_2)
 def test_r5_a14_drum_duty_and_specs(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A14: the drum duty −1577539.472 W (1e-6 rel + τ_E); T_D and P_D the specs (1e-9 rel)."""
     case = hr[phi]
@@ -553,7 +624,7 @@ def test_r5_a14_drum_duty_and_specs(hr: dict[str, SimpleNamespace], phi: str) ->
     assert _rel(p_d, HR["P_D_Pa"]) <= SPEC_REL
 
 
-@pytest.mark.xfail(strict=True, reason=F2)
+@pytest.mark.xfail(strict=True, reason=f"{R1_1_F1}; at 0.01 and 0.001 also {R1_2}")
 @pytest.mark.parametrize("phi", PHIS)
 def test_r5_a15_start_is_the_hint(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A15: x0 at `h5` is the hint bitwise (amounts and P; omitted amounts `+0.0`); the
@@ -571,8 +642,7 @@ def test_r5_a15_start_is_the_hint(hr: dict[str, SimpleNamespace], phi: str) -> N
     assert len(str(drum[2]).split("+")) == 2, drum
 
 
-@pytest.mark.xfail(strict=True, reason=F2)
-@pytest.mark.parametrize("phi", PHIS)
+@pytest.mark.parametrize("phi", PHIS_R1_2)
 def test_r5_a16_converged_within_the_budget(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A16: verified within the caps and 60 s; iterations, attempts and wall beside §4's
     predictions (reduced Newton, substitution passes)."""
@@ -587,7 +657,6 @@ def test_r5_a16_converged_within_the_budget(hr: dict[str, SimpleNamespace], phi:
     assert case.wall <= WALL_S
 
 
-@pytest.mark.xfail(strict=True, reason=F2)
 def test_r5_a17_negative_control_is_graded_failed(hr: dict[str, SimpleNamespace]) -> None:
     """R5.A17: φ = 0.01 with the splitter's outlets `h6`, `h5` (0.99 to the purge) solves to
     another state, and A11's grading against `states[φ = 0.01]` fails it."""
