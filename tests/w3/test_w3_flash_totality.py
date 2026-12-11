@@ -5,15 +5,20 @@ z is F9 (W3.1a stream 9: EDC, VC, HCl; C2H4 and Cl2 +0.0). The reference is the 
 50-digit PR (`docs/derivations/scripts/w3_vcm_reference.py`: `PR("mp")`, `tp_flash` from Wilson's
 K-values), never openflowsheet; PH's is `benchmarks/w3/panel/reference.json` state PB-D.
 
-- TP at T = 380.0 K (the PH bisection's second midpoint on the box (240, 800) K), P in {1013250,
-  1094850, 1094880} Pa: the stable set is two FLUID slots, and the vapour (larger v) amount
-  fraction equals the reference's within 1e-8 absolute.
-- PH at (z, ĥ_9 n, 1094850 Pa): T within 1e-8 relative of PB-D's and the vapour fraction within
-  1e-8 absolute.
+- T1: TP at T = 380.0 K (the PH bisection's second midpoint on the box (240, 800) K), P in
+  {1013250, 1094850, 1094880} Pa: the stable set is two FLUID slots, and the vapour (larger v)
+  amount fraction equals the reference's within 1e-12 absolute. PH at (z, ĥ_9 n, 1094850 Pa): T
+  within 1e-12 relative of PB-D's and the vapour fraction within 1e-12 absolute.
+- T2: at 1094850 and 1094880 Pa (one-root vapour) the closure records no `root_switch` and the
+  vapour slot holds root 2. T3: a warm start from the 1094850 closure into 1013250 Pa (three
+  roots) returns the reference set, no `root_switch`. T4: TP at z over T = 240 + 10k K
+  (k = 0..56) and four pressures: a set at each of the 228 states. T5: the face's `branch` and
+  `held_root` at the root table's rows.
 
-The two upper pressures and PH are strict xfails at W3-R1-3-F1 (STOP, §11 Q-4): the reference
-vapour there has one real root, which the face reports at index 0, while the flash's vapour slot
-opened on root 2 at z (three roots); `_at` raises `root_absent` (`docs/W3_DECISIONS.md`).
+W3-R1-3-F1 (`docs/W3_DECISIONS.md`): the reference vapour at the two upper pressures has one real
+root, which the face reports at index 0, while the flash's vapour slot opened on root 2 at z
+(three roots). Rulings §12 (DECISION W3-R1-3b-1): a held root names a density branch, and the
+lone root there continues the top branch, so the slot holding 2 reads it (`held_root`).
 """
 
 from __future__ import annotations
@@ -36,22 +41,20 @@ from test_w3_records import SUBSTREAM, _lock_of_the_file  # noqa: E402
 from openflowsheet.methods.native import NativeProvider, compose_method  # noqa: E402
 from openflowsheet.methods.phase_model import PhaseModelValues, held_root  # noqa: E402
 from openflowsheet.phase.multiphase import FaceFlash, flash_face  # noqa: E402
-from openflowsheet.phase.types import FlashError  # noqa: E402
 
-TOL: Final = 1e-8
+TOL: Final = 1e-12
 T_PROBE: Final = 380.0
 PRESSURES: Final = (1013250.0, 1094850.0, 1094880.0)
+#: T4's grid: T = 240 + 10k K (k = 0..56) and these pressures (1093524.3882805204 Pa is PB-B
+#: hint's iteration-1 drum pressure, W3-R1-3-F3).
+T4_TEMPERATURES: Final = tuple(240.0 + 10.0 * k for k in range(57))
+T4_PRESSURES: Final = (1013250.0, 1093524.3882805204, 1094850.0, 1094880.0)
 PB: Final[dict[str, Any]] = json.loads(
     (ROOT / "benchmarks/w3/panel/reference.json").read_text(encoding="utf-8")
 )["phase_boundary"]
 PB_D: Final = next(s for s in PB["states"] if s["id"] == "PB-D")
 #: F9's amounts (mol/s) in the face's order C2H4, Cl2, EDC, VC, HCl.
 Z: Final = np.array([float(PB["n_mol_s"][c]) for c in ("C2H4", "Cl2", "EDC", "VC", "HCl")])
-F1: Final = (
-    "W3-R1-3-F1 (STOP, Q-4): the reference vapour at 380.0 K has one real root (index 0 on the "
-    "face); the vapour slot opened on root 2 raises root_absent"
-)
-STOPPED: Final = pytest.mark.xfail(strict=True, raises=FlashError, reason=F1)
 
 
 @pytest.fixture(scope="module")
@@ -87,16 +90,18 @@ def test_the_reference_vapour_has_one_root_above_p_star() -> None:
     assert [reference(p)[1] for p in PRESSURES] == [3, 1, 1]
 
 
-@pytest.mark.parametrize(
-    "p",
-    [pytest.param(p, marks=[STOPPED] if p > 1.05e6 else []) for p in PRESSURES],
-)
-def test_tp_at_380_k_returns_the_reference_set(provider: NativeProvider, p: float) -> None:
+def _tp(provider: NativeProvider, p: float, t: float, warm: Any = None) -> FaceFlash:
     face = provider.face
-    result = flash_face(
-        face, Z, "TP", p, T_PROBE, face.molar_masses,
-        t_box=provider.describe().domain["T"], keys=provider.keys,
+    return flash_face(
+        face, Z, "TP", p, t, face.molar_masses,
+        t_box=provider.describe().domain["T"], keys=provider.keys, warm=warm,
     )  # fmt: skip
+
+
+@pytest.mark.parametrize("p", PRESSURES)
+def test_tp_at_380_k_returns_the_reference_set(provider: NativeProvider, p: float) -> None:
+    """T1 (TP)."""
+    result = _tp(provider, p, T_PROBE)
     beta, _ = reference(p)
     found = _vapour_fraction(result)
     print(f"TP {p}: {[s.render() for s in result.signature]}, beta_V {found!r}, ref {beta}")
@@ -104,8 +109,44 @@ def test_tp_at_380_k_returns_the_reference_set(provider: NativeProvider, p: floa
     assert abs(found - float(beta)) <= TOL
 
 
-@STOPPED
+@pytest.mark.parametrize("p", PRESSURES[1:])
+def test_the_one_root_vapour_closes_on_root_2_without_a_switch(
+    provider: NativeProvider, p: float
+) -> None:
+    """T2: the closure at a one-root vapour reads the lone top root as the held 2."""
+    result = _tp(provider, p, T_PROBE)
+    assert not [r for r in result.records if r.startswith("root_switch")], result.records
+    vapour = max(zip(result.v, result.slots, strict=True), key=lambda pair: pair[0])[1]
+    assert vapour.root == 2
+
+
+def test_a_warm_start_from_the_one_root_closure_keeps_the_vapour(provider: NativeProvider) -> None:
+    """T3: warm from the 1094850 Pa closure into 1013250 Pa (three roots): the vapour slot reads
+    root 2, the vapour (F2's hazard is a warm start onto the liquid root)."""
+    closure = _tp(provider, 1094850.0, T_PROBE)
+    result = _tp(provider, 1013250.0, T_PROBE, warm=closure.slots)
+    beta, _ = reference(1013250.0)
+    assert [s.render() for s in result.signature] == ["FLUID", "FLUID.2"]
+    assert abs(_vapour_fraction(result) - float(beta)) <= TOL
+    assert not [r for r in result.records if r.startswith("root_switch")], result.records
+
+
+def test_tp_returns_a_set_at_every_state_of_the_grid(provider: NativeProvider) -> None:
+    """T4: 228 of 228 TP states return a set (no `FlashError`)."""
+    failed = []
+    for p in T4_PRESSURES:
+        for t in T4_TEMPERATURES:
+            try:
+                result = _tp(provider, p, t)
+            except Exception as error:  # noqa: BLE001  (counted and named, then asserted)
+                failed.append((t, p, f"{type(error).__name__}: {error}"))
+                continue
+            assert result.slots, (t, p)
+    assert not failed, failed
+
+
 def test_ph_at_h9_and_1094850_pa_is_pb_d(provider: NativeProvider) -> None:
+    """T1 (PH)."""
     face = provider.face
     h = float(PB["h9_J_mol"]) * float(PB["n_tot_mol_s"])
     result = flash_face(
