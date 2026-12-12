@@ -53,7 +53,14 @@ Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 ->
 X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
 with F8), one per package at its widening end.
 
-## Next action (2026-12-11: X08 waits on card `ofs-line07-x08-adr-amend`; W3 next is WO5, see Position)
+## Next action (2026-12-12)
+
+- **X08 (W2) is complete** on wp/X08 158c1dc6: manifest `tested` (43 checks, 18 limitations), reviewer pass
+  `docs/reviews/X08-review.md` with must-fixes closed, coverage 50/50 VERIFIED. Card `ofs-line07-x08-adr-amend`
+  **VERIFIED A** (signed 2026-12-11T15:17Z, verified 2026-12-12): insert the amendments (Sonnet, brief
+  `docs/briefs/LINE07-X08-ADR-insert.md`, running), judge, push wp/X08 once for CI, write `executed`; after CI green on
+  four legs, a merge card; merge wp/X08 into main; F0; push main; then main into wp/W3.
+- W3: see Position (R1 work orders).
 
 (Older W2 history below.)
 
