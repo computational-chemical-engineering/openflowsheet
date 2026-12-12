@@ -166,6 +166,19 @@ def _notify_landing(
 ResidualEvaluator = Callable[[npt.NDArray[np.float64]], Evaluation]
 #: Returns the unscaled Jacobian of `F` at `x`, in any form `scipy.sparse` accepts.
 JacobianEvaluator = Callable[[npt.NDArray[np.float64]], sp.spmatrix | npt.NDArray[np.float64]]
+#: A problem's trial map (W3 rulings §15.4): `(x, d, α, trial, landed)` -> the trial point that
+#: is evaluated, where `trial` is `_trial_point`'s `x + α d` (landed) and `landed` the indices it
+#: put on their bounds (empty after a halving). It returns a new array and leaves `landed` alone.
+TrialMap = Callable[
+    [
+        npt.NDArray[np.float64],
+        npt.NDArray[np.float64],
+        float,
+        npt.NDArray[np.float64],
+        tuple[int, ...],
+    ],
+    npt.NDArray[np.float64],
+]
 
 
 @dataclass(frozen=True)
@@ -240,6 +253,11 @@ class Problem:
     #: only recorded solve is the 3 x 3 reduced system, and the trace understates both the
     #: factorization count and the evidence by the larger of the two.
     jacobian_evidence: Callable[[], Sequence[LinearSolveRecord]] | None = None
+    #: The trial point's map (W3 rulings §15.4, K03 §5.4 as amended): when set, every line-search
+    #: trial is `trial_map`'s image of §5.3's landed `x + α d` -- same direction, `α_max`, landing,
+    #: merit and Armijo test. A v2 compiled problem with a cycle supplies the enthalpy-flow path;
+    #: `None` (every other problem) is K03 §5.4's trial unchanged. PTC and Anderson never read it.
+    trial_map: TrialMap | None = None
 
     def tolerance_vector(self) -> npt.NDArray[np.float64]:
         return np.array([self.row_tolerance[name] for name in self.row_ids], dtype=np.float64)
@@ -773,16 +791,18 @@ class _NewtonRun:
 
     def _line_search(self, iteration: int, merit: float, step: _Step) -> bool | NewtonResult:
         """K03 §5.4's halving search along `step` from `x`, whose residual has the merit `merit`:
-        evaluates each trial (`_trial_point`, landing on the bounds only at the full step); an
-        `error` trial writes its rejected `trial` event and closes as `EVALUATION_ERROR` through
-        `finish`; a trial `_rejection` refuses goes to `_reject`; the first other is
-        `_accept`ed, and the observer hears of a landing at the full step. True when a trial was
-        accepted, False when `step_halvings_max` halvings found none."""
+        evaluates each trial (`_trial_point`, landing on the bounds only at the full step, then
+        the problem's `trial_map` when it has one, told the landed indices); an `error` trial
+        writes its rejected `trial` event and closes as `EVALUATION_ERROR` through `finish`; a
+        trial `_rejection` refuses goes to `_reject`; the first other is `_accept`ed, and the
+        observer hears of a landing at the full step. True when a trial was accepted, False when
+        `step_halvings_max` halvings found none."""
         for halving in range(self.policy.step_halvings_max + 1):
             alpha = step.alpha_max / (2.0**halving)
-            point = _trial_point(
-                self.x, step.direction, alpha, self.lower, step.landing if halving == 0 else ()
-            )
+            landed = step.landing if halving == 0 else ()
+            point = _trial_point(self.x, step.direction, alpha, self.lower, landed)
+            if self.problem.trial_map is not None:  # W3 rulings §15.4
+                point = self.problem.trial_map(self.x, step.direction, alpha, point, landed)
             trial_evaluation, self.running = self.evaluate(point)
             step_inf = float(np.max(np.abs(step.step_scaled))) * alpha
             if trial_evaluation.status == "error":
