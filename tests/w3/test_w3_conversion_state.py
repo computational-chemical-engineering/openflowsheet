@@ -127,11 +127,11 @@ def test_the_conversion_state_goes_through_the_trial_map() -> None:
     outlet = seen["outlet"]
     assert outlet and list(outlet) == sorted(outlet)
     ((x, d, alpha, trial, landed),) = seen["calls"]
-    assert alpha == 1.0 and landed == outlet
     assert x.tobytes() == np.asarray(result.x, dtype=np.float64).tobytes()
     assert d.tobytes() == np.asarray(result.blocked_direction, dtype=np.float64).tobytes()
     base = _base(result, outlet)
-    assert trial.tobytes() == base.tobytes()
+    assert trial.tobytes() == base.tobytes()  # zeroed first, then mapped
+    assert alpha == 1.0 and landed == outlet
     assert not np.signbit(trial[list(outlet)]).any()  # +0.0, not -0.0
     assert np.asarray(conversion.opening).tobytes() == base.tobytes()
 
