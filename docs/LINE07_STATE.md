@@ -57,9 +57,8 @@ with F8), one per package at its widening end.
 
 - **X08 (W2) is complete** on wp/X08 158c1dc6: manifest `tested` (43 checks, 18 limitations), reviewer pass
   `docs/reviews/X08-review.md` with must-fixes closed, coverage 50/50 VERIFIED. Card `ofs-line07-x08-adr-amend`
-  **VERIFIED A** (signed 2026-12-11T15:17Z, verified 2026-12-12): insert the amendments (Sonnet, brief
-  `docs/briefs/LINE07-X08-ADR-insert.md`, running), judge, push wp/X08 once for CI, write `executed`; after CI green on
-  four legs, a merge card; merge wp/X08 into main; F0; push main; then main into wp/W3.
+  **VERIFIED A** (signed 2026-12-11T15:17Z, verified 2026-12-12): amendments inserted (ffd16d20), wp/X08 pushed, CI run 48909256489 (watcher: `gh run watch --interval 300`, log
+  `~/.cache/line07/x08-ci-watch.log`), card `executed` written. **When CI ends:** green on four legs -> merge card; merge wp/X08 into main; F0; push main; then main into wp/W3.
 - W3: see Position (R1 work orders).
 
 (Older W2 history below.)
