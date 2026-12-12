@@ -116,7 +116,7 @@ from openflowsheet.orchestrator.phase_contract import (
     jacobian_pattern,
 )
 from openflowsheet.phase.indicators import UNTRACKED, Indicators
-from openflowsheet.phase.types import StabilityReport
+from openflowsheet.phase.types import EquilibriumResult, StabilityReport
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2.routing import Assignment, Routed, distance, toward
 
@@ -165,6 +165,16 @@ class ContractRefusedError(Exception):
     def __init__(self, coded: Coded) -> None:
         super().__init__(coded.code)
         self.coded = coded
+
+
+class _OpenRefusedError(StatePointRefusedError):
+    """D5 item 3 (W3-RV-1-F1): a `StatePointRefusedError` from a restart's `model.open`
+    (`_reopen`), with the same `coded` and the `point` it refused; `_restart_opening` reads it as
+    the restart's refusal. Still a `StatePointRefusedError` for any other catcher."""
+
+    def __init__(self, coded: Coded, point: str) -> None:
+        super().__init__(coded)
+        self.point = point
 
 
 @dataclass(frozen=True, slots=True)
@@ -941,8 +951,16 @@ def _reopen(
     restart state; every `zero_flow_form` recomputed there (R3); D8's re-seed (`reopen`, R1);
     each point opened dormant at entry that no longer is, opened at the re-seeded state with the
     flash's set (default (iv)); then each routing (`_open_routing`). Returns the signature the
-    attempt freezes and its opening state."""
+    attempt freezes and its opening state. D5 item 3 (W3-RV-1-F1): a `StatePointRefusedError`
+    from either `model.open` leaves as `_OpenRefusedError`, naming the point."""
     model = run.model
+
+    def opened(point: str, inputs: Sequence[float]) -> EquilibriumResult:
+        try:
+            return model.open(point, inputs)
+        except StatePointRefusedError as error:
+            raise _OpenRefusedError(error.coded, point) from error
+
     dormant = {
         slot.subject
         for slot in run.frozen
@@ -951,7 +969,7 @@ def _reopen(
     slots = list(signature)
     for slot, old in zip(signature, run.frozen, strict=True):
         if slot.coordinate == PHASE_SET and slot.value != old.value:
-            found = model.open(slot.subject, run.problem.point_inputs(slot.subject, x))
+            found = opened(slot.subject, run.problem.point_inputs(slot.subject, x))
             if found.signature != slot.value:  # opening_check asked the same flash
                 raise AssertionError(f"{slot.subject}: the restart flash moved")
     for index, slot in enumerate(signature):  # R3: zero_flow_form at every opening
@@ -962,7 +980,7 @@ def _reopen(
         if slot.subject in dormant and slot.coordinate == PHASE_SET and slot.value == old.value:
             # default (iv); a point still dormant opens dormant again (no flash, same set)
             inputs = run.problem.point_inputs(slot.subject, x)
-            slots[index] = replace(slot, value=model.open(slot.subject, inputs).signature)
+            slots[index] = replace(slot, value=opened(slot.subject, inputs).signature)
     signature = _open_routing(run, tuple(slots), x, run.frozen)
     _open_forms(run, signature)
     return signature, x
@@ -1008,17 +1026,22 @@ def _restart_opening(
     `active_set` does (T03 §5.1): the decision becomes terminal `CHECKPOINT_INCOMPATIBLE`, never
     an exception out of the contract (DECISION W3-R1-2-2). W3-RV-1 (W3 review M1, D2-Q5): the
     refused opening is undone first (`_restore`), so that nothing after the terminal decision
-    (its observations, the certificate, `state_points`) reads a point or a routing through it."""
+    (its observations, the certificate, `state_points`) reads a point or a routing through it.
+    D5 item 3 (W3-RV-1-F1): a `StatePointRefusedError` there (`model.open`'s degenerate point)
+    is the restart's refusal alike, its point from `_OpenRefusedError.point` when present, else
+    from the text (`_POINT`), else `opening`; the first opening (`_open` in `solve`) is
+    unchanged."""
     conversion = decision.conversion
     assert conversion is not None
     target = run.signatures[conversion.signature]
     saved = _saved(run)
     try:
         return _reopen(run, target, np.array(conversion.opening, dtype=np.float64)), decision
-    except DomainError as error:
+    except (DomainError, StatePointRefusedError) as error:
         _restore(run, saved)
         found = _POINT.match(str(error))
-        refused = OpeningRefusal("active_set", found["point"] if found else "opening")
+        point = getattr(error, "point", None) or (found["point"] if found else "opening")
+        refused = OpeningRefusal("active_set", point)
         return None, Decision(
             "terminal",
             "CHECKPOINT_INCOMPATIBLE",
