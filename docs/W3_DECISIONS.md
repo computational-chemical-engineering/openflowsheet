@@ -1015,3 +1015,36 @@ Ruling: `docs/derivations/W3-round1-rulings.md` §15.3, §15.4 (normative design
 - **Q7 (slice row 337)** answered in place: EO with the enthalpy-flow trial path suffices for HR φ 0.1 and 0.01; D-S2
   unchanged.
 - **U-2 card text** for the W3 amendment card is collected in `docs/derivations/W3-U2-card-text.md`.
+
+## W3-D5-1 (the conversion state follows the trial map; a restart's open refusal is typed; Opus; brief `docs/briefs/LINE07-W3-D5-1.md`; wp/X08 `docs/F6_DECISIONS.md` `## D5` items 2, 3)
+
+- **Item 2 (W3 review S1), 04a977d4.** `_Run.blocked`: L's outlet amounts zeroed first, then, when
+  `getattr(problem, "trial_map", None)` is not None, x̂ := `trial_map(x, d, 1.0, x̂, sorted outlet positions)`; the
+  bound check, P's kernel and the conversion's opening read the mapped x̂. Rulings §15.4 gains the "Conversion state"
+  bullet verbatim (after **Records**). Default taken: Q-D5-5 zero first, then map.
+- **Item 3 (W3-RV-1-F1), b4e14545.** `_reopen` wraps both `model.open` calls (inner `opened`); a
+  `StatePointRefusedError` re-raises as module-private `_OpenRefusedError(StatePointRefusedError)` with the same `coded`
+  and `point` (`from error`). `_restart_opening` catches `(DomainError, StatePointRefusedError)`: `_restore`, then terminal
+  `CHECKPOINT_INCOMPATIBLE`, detail from `error.point`, else `_POINT`, else `opening`. The first opening is unchanged.
+  Default taken: Q-D5-6 the subclass.
+- **Tests.** (a) `tests/w3/test_w3_conversion_state.py` (3 tests, F-B1's reproducer, acyclic so no map at base): an
+  injected map that acts only while `_Run.blocked` runs is called once, α 1.0, `landed` = (12, 13) (`O_heavy@mixed~n[W]`,
+  `O_heavy@mixed~n[H]`), `trial` bitwise `result.x + blocked_direction` with those `+0.0`, opening bitwise the base's;
+  the shifting map (+1.0 on carrier `I~h`) converts and its value is in the opening (the drum's kernel read the shifted
+  x̂); control: no map, opening bitwise the base construction. (b) `tests/w3/test_w3_reopen_restore.py::
+  test_a_restart_open_refusal_is_the_restarts_refusal`: the drum's `model.open` raises
+  `StatePointRefusedError(Coded("specification_degenerate", {"specification": DRUM}))` in `_reopen` only: terminal
+  (`BOUND_BLOCKED`, `terminal`, `checkpoint_incompatible(active_set, drum#drum)`), frozen sets restored, certificate
+  present, `state_points` the frozen sets.
+- **Mutations (recorded, reverted; logs `~/.cache/line07/d51_mut/`).** No map line: (a) 2 failed (no call recorded).
+  Reviewer's order (map on x + d with `()`, then zero): (a) fails on the `trial` assertion (first byte difference at
+  position 12; bb68ecc9 moved that assertion before `landed`, which also fails, `() == (12, 13)`). Catch `DomainError`
+  only: (b) fails, `V2RunRefusedError: specification_degenerate({'specification': 'drum#drum'})`.
+- **Inert elsewhere.** HR at 76137479 and at b4e14545 (`hr_probe.py`, `test_row5_hr.solve`): φ 0.1, 0.01, 0.001 each
+  CONVERGED, 1 attempt, render sha256 c7d2f365c13b10cd / d19ffe34667514cd / ddf309543a51e525 and x sha256
+  6c17258d3bddd038 / 6dfdab87a307c2e4 / 694302d09c547fe1 at both (prefixes). `coverage_matrix --check` clean 132/50/82;
+  F0 PASS M1 50/50 to M9 42/42; mypy 31 errors (base 31, none in touched files); ruff check and format clean.
+- **Suites at b4e14545** (logs `~/.cache/line07/d51_suites/`): tests/w3 130 passed 1 xfailed (A16 [0.001]; 4 new
+  tests); tests/f5 393 passed 13 xfailed; tests/f6 555 passed 2 skipped 2 xfailed; tests/x08 18 passed; surface suites
+  2546 passed 28 skipped; 0 failed everywhere. bb68ecc9 (assertion order only) reran its file: 3 passed.
+- **Findings.** None new. The `/tmp/.git` of Q-D5-7 did not show (`test_t07_w7a_harness.py` passed in the surface run).
