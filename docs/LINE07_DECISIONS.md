@@ -2372,3 +2372,6 @@ unchanged). Suites at base (w3 93/14 at 35122fac +S1, x08 18, f5 371/13, f6 555/
 M1-M9 identical, matrix 132/50, ruff clean, mypy no new. Merged into wp/W3 (4258f70a; W3_DECISIONS conflict resolved
 keeping both sections); worktree and branch removed. Merged-head run of tests/w3, f5, x08 started
 (`~/.cache/line07/orch-w3-4258.log`; expect w3 96/11, f5 393/13, x08 18).
+- 2026-12-12 W3 design round 4 launched (architect, brief `docs/briefs/LINE07-W3-D4.md`, worktree w3-d4, wp/W3-D4 from
+  4258f70a): D4-1 the cycle-start §6 question (nested-EO tear vs globalization) with HR φ 0.01 / 0.001 traces, plus a
+  0.7 scope recommendation (must φ 0.01 / 0.001 converge for W3's exit). Runs beside W3-R1-5c (disjoint: docs only).
