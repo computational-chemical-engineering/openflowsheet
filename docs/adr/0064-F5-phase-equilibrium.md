@@ -120,7 +120,7 @@ sequences, signatures and bitwise floats; only `policy_sha256` differs.
   forced (test seam) on every two-candidate point: identical R0 sequences and bitwise floats, with openings at
   two-candidate points taken from the provider's TP flash, as D3's dispatch rule requires.
 - **E-F5-3** Q4.A1–A11; Q5.A1–A10 (100 % at τ_tm = 1e-8, every registered feed outside [1e-9, 1e-7]).
-- **E-F5-4** Registered LLE and VLLE systems: phase compositions within 1e-8 absolute of an independent 50-digit
+- **E-F5-4** Registered LLE and VLLE systems: phase compositions within 1e-8 absolute and |Δ ln x| ≤ 1e-8 for every x < 1e-2 (registration X08 finding F7; Amendment 3, 64-h) of an independent 50-digit
   implementation; Q1.A3, A4, A7. Default systems (specifier registers): symmetric Margules A = 2.4 with ideal gas and
   synthetic Antoine (`split`); `cubic.pr-v1` water/n-hexane with a synthetic-labelled k_ij (`single`).
 - **E-F5-5** Q8.A3, A5, A7. **E-F5-6** The FB-04 isentropic reference as a test-only PS state-point probe on
@@ -198,3 +198,79 @@ Status stays Proposed. Each clause below is the review's text, added to the deci
   fresh composition, t − Σ_p n_p x_p(T, P) − Σ_c n_c Δ_c with x = h or s, within the caller's tolerance: τ_E of the
   point's unit (ADR 0063 D6) for Ḣ, τ_E/T at the point's T for Ṡ. Without a stated tolerance the row is
   `unsupported`.
+
+## Amendment 3 (2026-12-12, X08; card ofs-line07-x08-adr-amend A)
+
+Accepted by the user on Decision Desk card `ofs-line07-x08-adr-amend` (option A, signed 2026-12-11T15:17Z, VERIFIED 2026-12-12). Each entry names the section it edits and quotes its source, the design lane's ruling text, verbatim; the amended sections are not rewritten here, except 64-h (E-F5-4, in place). Status unchanged.
+
+- **64-a** (D7). Source `docs/derivations/F6-X08-batch-rulings.md:342`, quoted whole:
+  > **64-a** (ADR 0064 D7, after "…with a fresh composition (Q5.A3)."): "The verifier judges the point's support, the
+  > components with n_i ≠ 0.0 after signed-zero normalisation, as the solver does: absent components are excluded from
+  > trial phases and from every residual and sum. A method with a phase-model face is judged on its face at every support
+  > size; the frozen-protocol C = 1 path serves only methods without a face (LINE07-X08 ruling 9)."
+
+- **64-b** (D1, "π = C + 1" bullet). Source `docs/derivations/F6-X08-round2-rulings.md:165`, quoted whole:
+  > **64-b** (ADR 0064 D1, in the "π = C + 1" bullet, after "Both phases are then evaluated at saturation, inside the
+  > legacy guard."): "At discovery the two-phase set is admitted only if both lever-rule amounts, computed as the
+  > fixed-set solve computes them, are nonzero; a lever amount of exactly 0.0 (the spec target within rounding of one
+  > phase's saturated flow) leaves that phase out, and the point is the other phase alone, solved as a one-phase point
+  > (the tie rule of a spec residual of exactly 0.0, stated in the amounts). τ_β's removal does not apply at C = 1. At a
+  > fixed set a zero lever amount is refused as before (LINE07-X08 round 2, ruling 3)."
+
+- **64-c** (D1). Source `docs/derivations/F6-X08-round3-rulings.md:143-152`, quoted whole:
+  > **64-c** (ADR 0064 D1). In *Unrestricted flash*, "until stable or the slot limit below is reached" becomes "until
+  > stable (stable within τ_β included, below) or the slot limit below is reached". Append to *Removal and collapse*:
+  > "At C ≥ 2, a witness whose slot, staged and solved at the point's (T, P), is dropped by this rule while every other
+  > slot of the set survives lies below τ_β, and the attempt closes on the set without it. The stage-wise loop detects
+  > this when the test returns that witness again (same model and root, W within τ_comp) on the set from which its slot
+  > was dropped. A bracketed search's closure (its in-set solve or the union) stages and solves the witness's slot once
+  > at TP. `phase_stability` is then `stable` with reason `within_tau_beta` and claim `local`, `tm_min` keeps the
+  > witness's tm*, and the record `stable_within_tau_beta(<point>, <label>: <trial>, tm* <tm>, <the removal's value>)`
+  > names it. A witness whose slot survives is a witness as before. The bracket evaluates the TP flash at both ends of
+  > its box, whose signs prove a root inside it, and a failure there refuses the point (LINE07-X08 round 3, ruling 2)."
+
+- **64-d** (D7). Source `docs/derivations/F6-X08-round3-rulings.md:153-155`, quoted whole:
+  > **64-d** (ADR 0064 D7, after "…and every witness with a fresh composition (Q5.A3)."): "A `stable` claim with reason
+  > `within_tau_beta` (D1) is checked as a `local` pass; the verifier does not re-derive the dropped phase's amount
+  > (LINE07-X08 round 3, ruling 2)."
+
+- **R8** (D1). Source `docs/derivations/F5-WO2b-design.md:248-250`, quoted whole:
+  > **R8 (fact)** Supports for a delegating method live in the face table, not in its description. Default: DECISION
+  > now; offer ADR 0064 D1 the sentence "(for a delegating method whose descriptor declares no support, its face states
+  > the delegate's phase rule: `composed.pr-c1-v1` LIQUID = {NH3}, R-143)" at the next card; not blocking.
+
+- **64-e** (New catalogue codes). Text as accepted on the card (`docs/reviews/X08-review.md`, "ADR card texts"):
+  > `root_absent` (a notice: a slot's model has no present root at the state; not `root_switch`).
+
+- **64-f** (D4, appended). Text as accepted on the card (`docs/reviews/X08-review.md`, "ADR card texts"):
+  > A refused or failed attempt's record carries the numbers behind its cause (ι, tm_min, a swapped
+  > row's value, a vanishing amount, the last residual norm) and the catalogued notes its screen or closure met
+  > (`indicator_untracked`, `root_absent`). The contract's result carries the nearest result: the last attempt that
+  > converged, else the last accepted iterate, else none. These are diagnostics: no certificate, R0 projection or
+  > bundle carries them (LINE07 X08-R, ruling 1).
+
+- **64-g** (D5, Q5.R8 reading). Text as accepted on the card (`docs/reviews/X08-review.md`, "ADR card texts"):
+  > An indicator that turns from undefined to negative is not refined by the controller: the screen
+  > reads no sign there, and the closure's full trial search (D1) decides (DECISION F5-W4b-5).
+
+- **64-h** (Exit tests, E-F5-4 (X08-F7)). Text as accepted on the card (`docs/reviews/X08-review.md`, "ADR card texts"):
+  > Exit-test edit: the E-F5-4 line read "within 1e-8 absolute of an independent 50-digit
+  > implementation"; after "1e-8 absolute" is added "and |Δ ln x| ≤ 1e-8 for every x < 1e-2 (registration X08 finding F7)".
+  > Applied in place in E-F5-4.
+
+### Notes accepted with this amendment
+
+3. Diagnostics choices recorded with 64-e/64-f: LINE07-X08-WO4-Q4 (a terminal BOUND_BLOCKED with amount
+   observations reads as zero flow; no new field or code) and X08-WO4-C-1 to -3 (optional `phase_amounts` accessor,
+   class-map precedence in the test only, the stall message names the last `root_absent`; no numeric change).
+4. Named 0.7 limitations: E-F5-5 (X08.A14 kinetic heater half, X08.A15 salt disappearance) not met; finding
+   X08-WO6-F1 (the Rachford-Rice coordinate pass bound 20 + 2Λ holds for π ≤ S only; for π > S, 247 of 372000 calls
+   hit the 500-pass cap; design lane, 0.8).
+5. Defaults set to 0.8: native failure details into bundle v2; an outlet-state coverage pre-check; decanter solve
+   profiling (about 6.5 min per solve, LINE07-X08-WO3a-F1).
+6. For the reader, not changes: X08-DA-1 (admission reads the unit's D16 `coverage.feed` block as its liquid need)
+   and X08-DA-2 (the code `liquid_components_excluded` is catalogued in refusals.yaml).
+7. E-F6-4 is now met in full (case half 50/50), not a limitation.
+
+Item 7 supersedes the review's last line ("E-F6-4's case half not met"). Reviewed text: `docs/reviews/X08-review.md` lines 274-320.
+
