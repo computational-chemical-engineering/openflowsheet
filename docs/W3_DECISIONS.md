@@ -594,3 +594,23 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   Per test: 0 outcome differences besides the new tests (one t07 id carries an object address). F0 PASS (M1 50/50
   ... M9 42/42); `coverage_matrix --check` clean, 50 VERIFIED. ruff check and format clean on the touched files;
   mypy: no error in `phase/contract.py`, the two in `v2_compiled_run.py` (464, 1308) pre-existing.
+
+## W3-R1-5 (the C > 1 near band contains zero; Sonnet; brief `docs/briefs/LINE07-W3-R1-5.md`; rulings §4, §9)
+
+**STOP (carrier gap, brief Stops).** Steps 1 to 3 were made in the worktree `w3-r15` (uncommitted: a failing R5.A4 is
+not committed); the phase report's flag is now true but the verdict neither carries it nor drops VERIFIED.
+
+- **W3-R1-5-1** `stability.py:399` is `abs(tm_min) <= NEAR_BAND[1]`; `NEAR_BAND` keeps its name and value (1e-9, 1e-7):
+  `tests/f5/test_stability_cgt1.py:190, 231, 357` read it (`NEAR_BAND[0]` at 231 and 357). Comment rewritten (the band
+  contains 0). Alternative: `NEAR_EDGE` and edit those three tests.
+- **W3-R1-5-2** `tests/w3/test_row5_pb.py`: the `xfail` mark of R5.A4 and the then unused reason `F1` removed.
+- **Numbers (PB-C prop, tests/w3 run)**: tm_min 4.5166315132405543e-11 (tau_tm 1e-8); phase report drum
+  `near_threshold` True; `ContractResult.near_threshold` `{'D': ()}`; verdict VERIFIED; certificate limitations carry
+  no `near_threshold`. tests/w3: 86 passed, 15 xfailed, 1 failed (R5.A4, last assert `flagged or not _verified`).
+  PB-A and PB-B prop `near_threshold` false (their tests pass).
+- **W3-R1-5-F1 (carrier gap, Opus item)** The phase report's `phase_stability.near_threshold` is built at
+  `application/v2_compiled_run.py:1515-1527` from `StabilityReport.near_threshold`. The certificate's
+  `near_threshold` limitation takes its flag only from the routing check (`verify/v2_certificate.py:607, 679`, via the
+  verifier's `route` answer; `verify/verdict.py:240`) and the contract's per-routing flags
+  (`phase/contract.py:637, 822`: `routed.near_threshold`, order-flag only). No path moves the stability flag to a check
+  or the verdict.
