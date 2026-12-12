@@ -517,6 +517,36 @@ def test_r5_a4_pb_c(runs: _Runs) -> None:
     assert flagged or not _verified(case)
 
 
+def _near_entries(case: SimpleNamespace) -> list[dict[str, Any]]:
+    return [
+        entry
+        for entry in case.certificate["limitations"]
+        if isinstance(entry, dict) and entry.get("kind") == "near_threshold"
+    ]
+
+
+def test_r1_5c_the_near_entry_names_the_claimed_quantity(runs: _Runs) -> None:
+    """W3 rulings §14.3 (W3-R1-5c): PB-C prop's `near_threshold` entry is the claim's tm_min
+    against tau_tm, not the verifier's trivial tm* (-1.11e-16) against a null threshold; PB-A
+    and PB-B prop carry none."""
+    case = runs["PB-C", "prop"]
+    assert _verified(case), case.solved["verification_status"]
+    entries = _near_entries(case)
+    print(f"PB-C near_threshold entries: {entries!r}")
+    assert entries == [
+        {
+            "check": "phase_admissibility.D#drum.stability",
+            "kind": "near_threshold",
+            "value": 4.5166315132405543e-11,
+            "threshold": 1e-08,
+        }
+    ], entries
+    assert entries[0]["value"] == _report(case)["phase_stability"]["tm_min"]
+    assert entries[0]["threshold"] == TAU_TM
+    for name in ("PB-A", "PB-B"):
+        assert not _near_entries(runs[name, "prop"]), name
+
+
 @pytest.mark.parametrize("key", RUNS, ids=[f"{k[0]}-{k[1]}" for k in RUNS])
 def test_r1_3b_the_drum_reads_its_branch(runs: _Runs, key: tuple[str, str]) -> None:
     """W3-R1-3b (rulings §12): the drum's kernel raises no `root_absent` at any PB run (PB-D prop

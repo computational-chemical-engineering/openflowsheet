@@ -844,3 +844,20 @@ Ruling: `docs/derivations/W3-round1-rulings.md` §7 item 8, §9 row W3-R1-8.
   95 = 94 + R5.A6, 11 xfailed = 12 - 1), `~/.cache/line07/r16b-main.log`. ruff check and format clean.
 - **D3-Q4 count** (`tangent_plane` calls with C > 1, result `pass`, 0 answered trials, tm_min None, over the 506+24
   tests): 0 of 31725 C > 1 calls (33307 in all), `~/.cache/line07/r16b-d3q4.count`. The hole is not hit by the suites.
+
+## W3-R1-5c (the near limitation names the claimed quantity; Sonnet; brief `docs/briefs/LINE07-W3-R1-5c.md`)
+
+- **Done (rulings §14.3, W3-R1-5c):** `CheckResult.margin: tuple[float, float] | None = None` (last field, not in
+  `as_document`); `grade` writes the `near_threshold` entry from `check.margin` when set, else (`value`, `tolerance`),
+  key order unchanged; `_near` sets `margin=(entry.phase_stability.tm_min, TAU_TM)` and raises `ValueError` on a flag
+  with `tm_min` None; `phase_check.TAU_TM` is now imported from `openflowsheet.phase.stability` (same 1e-8; still
+  re-exported in `__all__`). Docstrings of `_near` and the module paragraph updated. ADR not edited (D3 sentence is on
+  the W3 amendment card, D3-Q3).
+- **Numbers:** PB-C prop's entry is now `{'check': 'phase_admissibility.D#drum.stability', 'kind': 'near_threshold',
+  'threshold': 1e-08, 'value': 4.5166315132405543e-11}`, `value` == the report's `phase_stability.tm_min`; before it
+  was value -1.1102230246251565e-16, threshold None. PB-A, PB-B prop: no entry. Test
+  `test_r1_5c_the_near_entry_names_the_claimed_quantity` (`tests/w3/test_row5_pb.py`).
+- **No check document moves:** SHA-256 of canonical (sorted keys) `checks[]` of the 8 PB runs, base 06c302a2 against
+  head, all pairs equal (`~/.cache/line07/r15c/{base,head}.out`).
+- At C = 1 the stability row's near flag is the claim's, as at C > 1; the verifier's own tm_min is the same quantity at
+  the same state (W3 rulings §14.3, F2 accepted).
