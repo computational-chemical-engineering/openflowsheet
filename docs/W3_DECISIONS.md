@@ -773,3 +773,21 @@ not merged into `wp/W3`. Commits: e5182d93 (field), 7944f393 (hook, catalogue st
   28 skipped (the catalogue digest; after 63b27bef `tests/test_t07_w5e_application_results.py` 51 passed); F0 PASS
   (M1-M9 identical); coverage_matrix --check clean, 132 triples, 50 VERIFIED. ruff check and format clean on the
   touched Python; mypy clean on `phase/contract.py`, `numerics/newton.py`.
+
+## W3-R1-8 (a compile refusal after admission reaches the caller typed; Sonnet; brief `docs/briefs/LINE07-W3-R1-8.md`)
+
+Ruling: `docs/derivations/W3-round1-rulings.md` §7 item 8, §9 row W3-R1-8.
+
+- **W3-R1-8-1 (DECISION, source)** The conversion sits in `v2_compiled_run._compile` (the one function that calls
+  `compile_units`): `CompileRefusedError` becomes `V2RunRefusedError(refused.refusals) from refused`, the same `Coded`
+  refusals in the same order. Both callers (`run_v2_compiled` and its `fresh_compile` closure for the certificate) get
+  it; no other site raised the untyped error. Alternative: wrap only the call in `run_v2_compiled`. Reversible by:
+  reverting the commit. `_refused_typed` (`revision_run.py:1051`) already renders a `V2RunRefusedError` as a
+  `RunUnsupportedError`; unchanged.
+- **Re-pinned:** `tests/f6/test_modes_refused.py` (the dynamic-mode test: `V2RunRefusedError`, refusals
+  `[Coded("mode_unsupported", {"mode": "dynamic"})]`), `tests/f4/test_q9_route.py` (`session` helper catches
+  `V2RunRefusedError`, `(coded,)` unpacking and callers' `derived_stream:<S>` asserts unchanged). No other test caught
+  `CompileRefusedError` from `run_v2_compiled`. Assertions not loosened.
+- **Numbers (`~/.cache/line07/r18*.log`)** tests/f4 148 passed (base e4d14463: 148 passed); tests/f6 555 passed, 2
+  skipped, 2 xfailed; tests/w3 92 passed, 14 xfailed; surface 2546 passed, 28 skipped; all as baseline. msg_catalogue
+  check PASS; F0 PASS (M1-M9 identical). ruff check and format clean.
