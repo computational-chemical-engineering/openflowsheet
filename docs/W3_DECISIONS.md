@@ -724,3 +724,52 @@ Commits: dd770745 (W3-R1-5's steps 1-3, committed as found), b0dfbcb0 (the carri
   tests/f5 371 passed, 13 xfailed; tests/f6 555 passed, 2 skipped, 2 xfailed; tests/x08 18 passed; surface 2546 passed,
   28 skipped (195 + 688 + 1663); all as baseline. F0 PASS (M1-M9 all identical: no registered run gained a limitation).
   coverage_matrix --check clean, 50 VERIFIED. ruff check and format clean on `verify/phase_check.py`.
+
+## W3-R1-4 (the vanishing-slot conversion; Opus; brief `docs/briefs/LINE07-W3-R1-4.md`; rulings §8, §9)
+
+**STOPPED (brief stop 1): seven v2 `BOUND_BLOCKED` tests flip.** Committed on side branch `wp/W3-R1-4` (from e4d14463),
+not merged into `wp/W3`. Commits: e5182d93 (field), 7944f393 (hook, catalogue stub, docs page), 4c1bd184 (decision 2),
+263d6e17 (decision 3), 698a3350 (A3, A10 unmarked), 63b27bef (catalogue digest re-pinned in the two
+`message_entry` fixtures, as W3-WO4 c18d8250; served by `test_the_fixtures_are_what_real_responses_emit_today`).
+
+- **W3-R1-4-1 (DECISION, the outlet port)** Step 3's "carried amounts of the outlet port that routes slot L" are found
+  through the existing `phase_amounts` only: every variable whose `phase_amounts` at `result.x` is exactly `{(P, L)}`;
+  a variable listing (P, L) with another slot returns `None`. No new `CompiledProblem` method. Alternative: a problem
+  method naming a port's amount variables. Reversible by: replacing the scan in `_Run.blocked`.
+- **W3-R1-4-2 (DECISION, d)** `NewtonResult.blocked_direction` is the blocked direction with its entries on the released
+  set Z* (`newton._released`) set to zero exactly, as every step taken has them (§5.3 as amended: the exact Newton step
+  on Z* is zero); `blocked_by` is unchanged. Measured with the raw direction (7944f393 alone): d carries
+  1.592282737759279e-17 on `s9@mixed~n[Cl2]` and `s10@mixed~n[Cl2]` (both 0.0 at x, Cl2 absent), the restart at x̂
+  refuses `F9#feed: root_absent: FLUID root 0 is absent at T = 279.15 K, P = 2634450.0 Pa`, job `unsupported`.
+  Alternative: the raw direction. Reversible by: reverting 4c1bd184.
+- **W3-R1-4-3 (DECISION, class map)** `tests/f5/test_boundary_diagnostics.py` `classify`: a `vanishing_slot(<P>, <L>)`
+  cause is its own kind, mapped to zero flow (the terminal `BOUND_BLOCKED` it replaces was zero flow by DECISION
+  LINE07-X08-WO4-Q4); read as `phase_set` it would be wrong regime. Without it PB-B hint classifies `ambiguous` (its
+  notes). Alternative: leave the map to W3-R1-6. Reversible by: reverting 263d6e17.
+- **C1 (PB-B hint)** CONVERGED VERIFIED, 2 attempts, iterations [1, 2]: attempt 0 `BOUND_BLOCKED` (blocker
+  `s10v@mixed~n[HCl]`), restart `vanishing_slot(D#drum, FLUID)` to `D#drum` FLUID; class zero flow; A3 passes (final
+  state as A2); A10: Q 0 W, ĥ_10 = ĥ_9 = -371354.612985341 (rel 0.00e+00). `F3` dropped.
+- **W3-R1-4-F1** The flash at `F9#feed` (z with Cl2 = 1.6e-17, 279.15 K, 2634450 Pa) loses FLUID root 0 on a roundoff
+  trace of an absent component. Not touched (decision 2 avoids it); flash totality, design lane, batched.
+- **W3-R1-4-F2 (the stop)** §8 says only runs ending terminal `BOUND_BLOCKED` with kernel agreement can change; three
+  X08 boundary cells are such runs and now restart `vanishing_slot` and converge (class still zero flow):
+  MG-VB (`vanishing_slot(drum#drum, VAPOR)`, 2 attempts, [1, 2]), MG-VB' (same), PR-LB
+  (`vanishing_slot(drum#drum, FLUID.2)`, [1, 2]). Tests that assert the old terminal `BOUND_BLOCKED` record:
+  `tests/f5/test_boundary_diagnostics.py::test_f_b1_the_logged_reproducer_ends_on_the_carrier` (outcome
+  `BOUND_BLOCKED` -> `CONVERGED`) and `::test_each_diagnostic_item_with_its_value[{MG-VB, MG-VB', PR-LB}-zero_flow-{v, r}]`
+  (v: no `amount:drum#drum:` observation on the decisive record; r: the restart signature differs). Not re-pinned.
+  Ruling needed: accept these as the conversion's intended moves (re-point the seven to the restart), or narrow §8.
+- **C2, the tests asserting a v2 `BOUND_BLOCKED` outcome (9 test ids)** `test_f_b1_the_logged_reproducer_ends_on_the_carrier`
+  (BOUND_BLOCKED; flips to CONVERGED); `test_each_diagnostic_item_with_its_value[{MG-VB, MG-VB', PR-LB}-zero_flow-v]`
+  (terminal BOUND_BLOCKED with `amount:`; 3 flip) and `-r` (3 flip), all in `tests/f5/test_boundary_diagnostics.py`;
+  `tests/f5/test_salt_disappearance.py::test_x08_a15_salt_disappearance` (strict xfail, first attempt BOUND_BLOCKED;
+  unchanged, xfail); `tests/w3/test_row5_hr.py` φ 0.001 (Q7 strict xfails, BOUND_BLOCKED, blocker
+  `h5@mixed~n[EDC]`, no amount observation; unchanged). 7 of 9 flip. `msg_catalogue.py check` PASS (491 entries).
+- **HR** φ 0.1 CONVERGED VERIFIED (1 attempt, 7 it.); φ 0.01 CHECKPOINT_INCOMPATIBLE FAILED (2 attempts, 4 it.);
+  φ 0.001 BOUND_BLOCKED FAILED (3 attempts, 6 it.): no class change (the hook returns `None`: no `phase_amounts` entry).
+- **Numbers (wp/W3-R1-4 at 698a3350, `~/.cache/line07/w3r14-all.log`)** tests/w3 94 passed, 12 xfailed (baseline
+  92, 14: A3 and A10[PB-B hint] xfail -> pass); tests/x08 18 passed; tests/f5 364 passed, 7 failed, 13 xfailed
+  (baseline 371, 0, 13: the seven above); tests/f6 555 passed, 2 skipped, 2 xfailed; surface 2545 passed, 1 failed,
+  28 skipped (the catalogue digest; after 63b27bef `tests/test_t07_w5e_application_results.py` 51 passed); F0 PASS
+  (M1-M9 identical); coverage_matrix --check clean, 132 triples, 50 VERIFIED. ruff check and format clean on the
+  touched Python; mypy clean on `phase/contract.py`, `numerics/newton.py`.
