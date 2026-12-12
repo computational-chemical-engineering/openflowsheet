@@ -13,6 +13,8 @@ and its two-phase side, 1 K (MG) or 2 K (PR) from the boundary.
 
 - wrong regime: feed on the one-phase side, the drum on the two-phase side;
 - zero flow: feed on the two-phase side, the drum on the one-phase side (an outlet vanishes);
+  where that outlet's amount ends a two-phase attempt on its bound, the run restarts
+  `vanishing_slot` and converges one-phase (W3 rulings §8, §14.1);
 - ambiguous: every slot `indicator_untracked` (the `track` double of
   `test_c3_tracked_screen_and_the_untracked_fall_to_the_closure`), the drum moved further into
   its one-phase side; on PR also a held root absent (the face's `present` cleared past a T);
@@ -462,7 +464,13 @@ def test_each_diagnostic_item_with_its_value(cell: Cell, item: str) -> None:
         drum = {s: v for c, s, v in record.signature if c == "phase_set"}[DRUM]
         assert drum == (two if cell.kind == "zero_flow" else one)
     elif item == "r":
-        if restarted:
+        if restarted and record.cause.startswith("vanishing_slot("):
+            # W3 rulings §14.1 (b) r: the cause names a slot, not a signature coordinate; the
+            # restart opens the drum on the path's one-phase set
+            nxt = result.attempts[k + 1]
+            assert nxt.opening_source == "closure_projection"
+            assert {s: v for c, s, v in nxt.signature if c == "phase_set"}[DRUM] == one
+        elif restarted:
             nxt = result.attempts[k + 1]
             assert nxt.opening_source in ("closure_projection", "phase_rejected_trial")
             for coordinate, subject, value in _moves(record):
@@ -498,17 +506,70 @@ def test_each_diagnostic_item_with_its_value(cell: Cell, item: str) -> None:
             assert math.isfinite(nearest.residual_norm)
 
 
-def test_f_b1_the_logged_reproducer_ends_on_the_carrier() -> None:
+@functools.cache
+def _f_b1(max_attempts: int) -> Any:
     """X08-WO4-B finding F-B1's reproducer (PR-LB, the feed at T_bd - 1 K, the drum's duty for
-    T_bd + 2 K, `_feed_start`): the public route returns its `ContractResult`, no `DomainError`
-    escapes `contract.solve` (X08-WO4-C: measured on 107e28ed and after Part B alike), and the
-    carrier tells the class: the heavy outlet vanishes on its bound, zero flow."""
+    T_bd + 2 K, `_feed_start`) under `max_attempts`."""
     at = path("PR-LB")
     t_feed = at.boundary - 1.0
     q = _duty("PR-LB", t_feed, at.one)
+    policy = dataclasses.replace(RUN_POLICY, max_attempts=max_attempts)
     with _route(at) as mp:
         _feed_start(mp)
-        found = run_v2_compiled(_document(at, t_feed, q), None, RUN_POLICY)  # type: ignore[arg-type]
-    assert isinstance(found.result, ContractResult)
-    assert found.result.outcome == "BOUND_BLOCKED", found.result.render()
-    assert classify(found.result) == "zero_flow", found.result.attempts[-1].observations
+        return run_v2_compiled(_document(at, t_feed, q), None, policy)  # type: ignore[arg-type]
+
+
+F_B1_CAUSE: Final = f"vanishing_slot({DRUM}, FLUID.2)"
+F_B1_AMOUNT: Final = f"amount:{DRUM}:FLUID.2"
+
+
+def test_f_b1_the_logged_reproducer_ends_on_the_carrier() -> None:
+    """F-B1's reproducer (`_f_b1`) returns its `ContractResult` on the public route, no
+    `DomainError` escapes `contract.solve` (X08-WO4-C), and the carrier tells the class: the
+    heavy outlet vanishes on its bound, zero flow. It now converges through the vanishing-slot
+    restart (W3 rulings §8, §14.1): attempt 0 ends `BOUND_BLOCKED` and its record carries the
+    slot's amount; the drum ends one-phase, its closure stable."""
+    found = _f_b1(RUN_POLICY.max_attempts)
+    result = found.result
+    assert isinstance(result, ContractResult)
+    assert result.outcome == "CONVERGED", result.render()
+    first = result.attempts[0]
+    assert (first.core_outcome, first.decision, first.cause) == (
+        "BOUND_BLOCKED",
+        "restart",
+        F_B1_CAUSE,
+    ), result.render()
+    assert F_B1_AMOUNT in first.observations, first.observations
+    assert {s: v for c, s, v in result.signature if c == "phase_set"}[DRUM] == "FLUID"
+    report = dict(result.closure)[DRUM]
+    assert report.reason == "stable" and report.tm_min is not None and report.tm_min > 1e-7
+    assert classify(result) == "zero_flow", result.render()
+
+
+def test_f_b1_under_one_attempt_keeps_the_class() -> None:
+    """F-B1 at `max_attempts = 1` (W3 rulings §14.1 (b)): the refused restart's cause stays on the
+    terminal record with the slot's amount, so the class is zero flow from the cause."""
+    result = _f_b1(1).result
+    assert result.outcome == "ATTEMPTS_EXHAUSTED", result.render()
+    (record,) = result.attempts
+    assert (record.core_outcome, record.decision, record.cause) == (
+        "BOUND_BLOCKED",
+        "terminal",
+        F_B1_CAUSE,
+    ), result.render()
+    assert F_B1_AMOUNT in record.observations, record.observations
+    assert classify(result) == "zero_flow", result.render()
+
+
+def test_a_terminal_amount_block_without_a_cause_is_zero_flow() -> None:
+    """DECISION LINE07-X08-WO4-Q4's terminal branch, for blocks outside §8's domain (W3 rulings
+    §14.1 (b)): the one-attempt F-B1 record with its cause cleared is zero flow by its `amount:`
+    observation; with that observation removed too, numerical."""
+    result = _f_b1(1).result
+    (record,) = result.attempts
+    bare = dataclasses.replace(record, cause="")
+    assert classify(dataclasses.replace(result, attempts=(bare,))) == "zero_flow"
+    observed = {k: v for k, v in record.observations.items() if not k.startswith("amount:")}
+    assert observed != dict(record.observations)
+    bare = dataclasses.replace(bare, observations=observed)
+    assert classify(dataclasses.replace(result, attempts=(bare,))) == NUMERICAL
