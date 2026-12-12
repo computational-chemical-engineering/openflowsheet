@@ -3870,3 +3870,47 @@ both, with the four `check` legs and `default-install`.
 - Q5 (**preference**): the attempt history (count, causes, restart source) may still differ across kernels where a
   step crosses on one and lands by R2 on another: the bits of the cut α differ, the class does not. Default: classes
   are asserted, histories are not. Tests that pin history stay on `BITWISE_HERE`, as X08-CI1-1 rules.
+
+## X08-CID-1 (build lane, `opus-engineer`: F1, the coordinate pass gets a deterministic test), 2026-12-12 (base 0c2c6b9b)
+
+Brief `docs/briefs/LINE07-X08-CID-1.md`; ruling X08-CID ruling 1. Commits 97bf0caf (`_rr_direction`), 1c8ba095
+(tests). Probes and logs: `~/.cache/line07/x08cid1/` (`bitid.py`, `cores.sh`, `gates.sh`; gates log
+`~/.cache/line07/x08cid1-gates.log`).
+
+**Change.** `phase/multiphase.py`: the (N)/(Fl)/(C) block of `_rachford_rice` (from `diagonal = np.diag(h)` to the
+(C) step) is `_rr_direction(beta, g, r, h, free, tau) -> tuple[Array, bool] | None`, same operations in the same
+order (`np.zeros(pi)` reads `pi = beta.size`); `None` is the loop's `break  # converged`. The (N), (Fl), (C) text
+moved from `_rachford_rice`'s docstring to `_rr_direction`'s; `_rachford_rice` points to it.
+`tests/f5/test_rachford_rice.py`: `test_f5_coordinate_pass` runs `_rr_direction` on ruling 1's constructed state
+(`_pass_state`) and asserts `flat is False` and the step bitwise (12ε, 0, 0); `test_f5_one_ulp_pair_certificate` keeps
+the old input with KKT ≤ 3 units and lstsq calls ≤ 23 only; `_coordinate_passes` (the `sys.monitoring` counter) and
+the `inspect` import are gone.
+
+- **DECISION X08-CID-1-a (`compiler_sha256` c90e4c92 -> dbf95450).** Cause: the source bytes of
+  `phase/multiphase.py` (in `COMPILER_MODULES`). Proved: HEAD's `src` (git archive) with that one file restored to
+  f96ba631 hashes c90e4c92a72e…, as f96ba631's own `src`; HEAD hashes dbf95450a222…. Not a registered value
+  (c90e4c92 is quoted only in X08's evidence manifest and `docs/X08_DECISIONS.md` as history).
+- **DECISION X08-CID-1-b (the control is its own test, `test_f5_coordinate_pass_control`).** The ruling puts the
+  expected step and the control under `test_f5_coordinate_pass`; acceptance (3) needs the test to fail while the
+  control passes, which pytest shows only if they are separate functions. Alternative: one function, the control
+  judged by hand. Reversible by folding the control's one assertion back.
+
+**Acceptance.**
+(1) Bit-identity (`bitid.py 120`): `_rachford_rice` at f96ba631 (from `git show`, loaded as a module) against HEAD,
+bitwise on β: the six hits of `marg200.jsonl` and the committed input, 7 cases, 0 differences; X08-WO6's grid-1
+generator (search.py's `cells`/`operands` copied verbatim, seed `default_rng([6, cell])`), 186 cells × 120 = 22 320
+draws, 0 differences. The same under each of Prescott, Nehalem, Sandybridge, Haswell and the default kernel. Probe
+sensitivity: with the (C) mutation of (3) applied, the 7 fixed cases differ 7/7 and the grid draws 0/22 320 (no grid-1
+draw takes (C), as X08-WO6 found: its (C) hits came from the marginal family).
+(2) `tests/f5/test_rachford_rice.py` at 1c8ba095, CoolProp hidden: 24 passed under each of Prescott, Nehalem,
+Sandybridge, Haswell.
+(3) Mutation: the (C) block replaced by `return None`: `test_f5_coordinate_pass` FAILED (`assert None is not None`),
+`test_f5_coordinate_pass_control` PASSED; reverted (file restored from the clean copy, `grep` of the marker empty).
+(4) `pytest tests/f5 tests/x08`: 391 passed, 13 xfailed, 0 failed (46 min 26 s). Surface suites
+(`tests/test_t07_*.py tests/test_t08_w2_*.py tests/test_m07a_surface_chain.py`): 2545 passed, 28 skipped, 0 failed.
+(5) `coverage_matrix --check`: clean, 132 triples, 50 admitted, 50 VERIFIED, 82 refused (clean = every row,
+VERIFIED rows included, byte-identical to the committed matrix).
+(6) F0 PASS: M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42.
+(7) `ruff check` and `ruff format --check` clean on the two touched Python files.
+
+Not done here: X08-CID-2 (waits for its card); no push.
