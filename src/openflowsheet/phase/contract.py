@@ -948,26 +948,35 @@ def _reopen(
     return signature, x
 
 
-def _saved(run: _Run) -> tuple[Any, dict[str, tuple[str, ...]]]:
+def _saved(run: _Run) -> tuple[Any, dict[str, tuple[str, ...]], Any]:
     """What `_reopen` changes before it can refuse, at the frozen openings (W3-RV-1): each
     `phase_set` point's opening in the model (`MaterialModel.openings`; `None` for a model
-    without it) and the routings' near-threshold characters. The routings themselves are the
-    frozen signature's values; the forms are applied last, after every point that can refuse."""
+    without it), the routings' near-threshold characters, and D8's `labelled` set the re-seed
+    unmarks (a problem's own; `None` for one without it, DECISION W3-RV-1-1). The routings
+    themselves are the frozen signature's values; the forms are applied last, after every point
+    that can refuse."""
     openings = getattr(run.model, "openings", None)
     points = [slot.subject for slot in run.frozen if slot.coordinate == PHASE_SET]
-    return (None if openings is None else openings(points)), dict(run.near_threshold)
+    return (
+        None if openings is None else openings(points),
+        dict(run.near_threshold),
+        getattr(run.problem, "labelled", None),
+    )
 
 
-def _restore(run: _Run, saved: tuple[Any, dict[str, tuple[str, ...]]]) -> None:
+def _restore(run: _Run, saved: tuple[Any, dict[str, tuple[str, ...]], Any]) -> None:
     """The frozen openings back after a refused `_reopen` (W3-RV-1): the points' (`_saved`),
-    each routing told its frozen assignment again, and the near-threshold characters."""
-    openings, near_threshold = saved
+    each routing told its frozen assignment again, the near-threshold characters, and the
+    `labelled` set (marked again only when the re-seed changed it)."""
+    openings, near_threshold, labelled = saved
     if openings is not None:
         run.model.restore_openings(openings)
     for slot in run.frozen:
         if slot.coordinate == PHASE_ROUTING:
             run.problem.open_routing(slot.subject, cast(Assignment, slot.value))
     run.near_threshold = near_threshold
+    if labelled is not None and getattr(run.problem, "labelled", None) != labelled:
+        run.problem.mark_labelled(labelled)  # type: ignore[attr-defined]
 
 
 def _restart_opening(
