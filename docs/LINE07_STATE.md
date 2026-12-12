@@ -24,9 +24,10 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   verified, V-2 replay ignores the outcome, V-3 surplus phase-report entries, all reproduced at X08 7f85dae9, all
   0.7 blockers (the user), none in v0.6.0. VR-0 ruling brief `docs/briefs/LINE07-VR-0.md` (specifier) waits for a
   free slot.
-- Running (2026-12-13): X08-CID-3 (opus-engineer, x08, brief `docs/briefs/LINE07-X08-CID-3.md`) and W3-D5-1
-  (opus-engineer, w3, brief `docs/briefs/LINE07-W3-D5-1.md`). Detached scratch worktree `.claude/worktrees/cdx-x08`
-  (7f85dae9, the review's probe; remove it once VR-0 has reported).
+- Running (2026-12-13): X08-CID-3 (opus-engineer, x08, brief `docs/briefs/LINE07-X08-CID-3.md`) and VR-0 (specifier,
+  main checkout, brief `docs/briefs/LINE07-VR-0.md`; commits `docs/derivations/VR-verification-repairs.md` on main:
+  stage named paths only while it runs). W3-D5-1 PASS (wp/W3 0f52eaac). Detached scratch worktree
+  `.claude/worktrees/cdx-x08` (7f85dae9, the review's probe; remove it once VR-0 has reported).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -62,7 +63,7 @@ with F8), one per package at its widening end.
    coverage table ran) -> merge, F0 on main, push main.
 2. **First free slot:** VR-0 (specifier). After it: the ADR card for V-1..V-3; `wp/VR` from main after X08's merge;
    VR-1, VR-2, VR-3; reviewer; CI; merge card.
-3. **W3-D5-1 reports:** judge on its (1)-(3). Then, after X08 is on main: one WO merging main into wp/W3 (conflicts in
+3. **W3** (W3-D5-1 PASS, head 0f52eaac). After X08 is on main: one WO merging main into wp/W3 (conflicts in
    `verify/phase_check.py`, registry re-pin, the 31 mypy errors, the joint D5 (d) x trial-map control, triage 3.2b);
    the U-2 card (text `docs/derivations/W3-U2-card-text.md` on wp/W3); WO6; W3 close-out with slice §7 vs gate table
    reconciled (triage 2.1c).
