@@ -79,9 +79,12 @@ PREDICTED: Final = {
     phi: (s["predicted_reduced_newton_iterations"], s["predicted_substitution_passes"])
     for phi, s in STATES.items()
 }
-#: W3-R1-1 (`docs/derivations/W3-round1-rulings.md` §1, §9; G1): the drum's start duty (the
-#: X-form row's gap at the former adiabatic start, probe p1) and the bar on that row at x0.
-Q0_W: Final = -2.599196e6
+#: W3-R1-1 (`docs/derivations/W3-round1-rulings.md` §1, §9; G1): the drum's start duty and the bar
+#: on the X-form row at x0. W3-D2-1 (W3-R1-1-F1's predicted move): Q0 is the 50-digit PR's at the
+#: two-phase x0 drum (β0 0.351408505705; Ḣ_out −2179512.43625403 W, Ḣ_in = F at 400 K plus the
+#: hint at 325 K −361908.561308675 W; `docs/W3_DECISIONS.md` W3-D2-1). It was −2.599196e6 W,
+#: the one-phase liquid drum's (50-digit −2599195.740 W), while the flash missed the split.
+Q0_W: Final = -1817603.87494535
 Q0_ABS_W: Final = 1.0
 XFORM_REL: Final = 1e-9
 
@@ -487,8 +490,8 @@ def test_the_committed_files_are_the_case() -> None:
 def test_r1_1_the_drum_starts_at_its_target(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """W3-R1-1 (G1): x0 opens the drum at its derived T target. Its X-form row `t_drum#xform` at
     the first Newton step is zero to 1e-9·|Ḣ*| (Ḣ* = ṁ_D ĥ_D at x0; the adiabatic start left
-    2.599e6 W), its duty Q0 is −2.599196e6 W ± 1 W, and that step is not blocked: α_max > 0 and
-    the direction at `h5`'s VC and HCl (on their bound +0.0) is positive."""
+    2.599e6 W), its duty Q0 is the 50-digit −1817603.875 W ± 1 W (`Q0_W`), and that step is not
+    blocked: α_max > 0 and the direction at `h5`'s VC and HCl (on their bound +0.0) is positive."""
     case = hr[phi]
     assert case.starts, case.solved.get("error")
     assert case.steps, case.solved.get("error")
