@@ -28,7 +28,16 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
 - Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
 - v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- Running (2026-12-12 21:00Z): nothing; no agents. **CI 48998122709 judged red (LINE07-X08-CI3-judged):** (1) stale registry pin on every leg, re-pinned by the orchestrator at wp/X08 **7f85dae9 (not pushed)**; (2) macOS only: the k = +4 dormant heater is not labelled (X08-CID-2-F1 on a real kernel). **Waiting on card `ofs-line07-x08-f1-overshoot`** (filed by hub 12-12, open, hub concurs A; verify with the draft's option texts, markdown line wraps joined by single spaces, as hub confirmed; hub rings on signing). On VERIFIED A: write `docs/briefs/LINE07-D5.md` (architect; batch X08-CID-2-F1 + W3 review S1 + W3-RV-1-F1; F1 facts in wp/X08 `docs/F6_DECISIONS.md` lines 3979-3995 and the macOS trace in the CI3 entry), then X08-CID-3 (Opus) on wp/X08, push once, one CI run. On B: strict xfail on darwin only for that case naming F1, push wp/X08, CI; green -> X08 merge card; design round as A without blocking X08. On C: nothing. Other cards unsigned: `ofs-line07-w3-d4-scope`. W3-RV-1 PASS (wp/W3 65974de6, M1 closed). (2) On D4 card A/C: merge D4-1 into wp/W3 (D4-1 based on 1f44bd6d; test the merged head), then W3-D4-2 (Sonnet, records, §15.7 row 2, plus review S2: assert every other limitation is `near_threshold` at φ 0.001). On B: split A12's strict xfail per φ (review S3). (3) The U-2 W3 amendment card (after the design round, so it is one card): D3-Q2/Q3 defaults, §14.3 ADR 0025 D3 sentence, §15.8 K03 §5.4 sentence, cycle-start ADR 0065 amendment. (4) WO6. X08 after F1: green CI (four legs + default-install) -> reviewer already done -> merge card -> merge, F0, push main, main into wp/W3. wp/W3 has 31 mypy errors (fix after main merges into wp/W3).
+- Running (2026-12-12 23:50Z): **architect D5** (brief `docs/briefs/LINE07-D5.md`, x08 worktree at wp/X08 7f85dae9,
+  output `## D5` in wp/X08 `docs/F6_DECISIONS.md`): F1 overshoot ties (+ is the macOS `absent`/unlabelled case F1's
+  mechanism?), W3 review S1, W3-RV-1-F1. Cards: `ofs-line07-x08-f1-overshoot` VERIFIED A, `executed` written at launch;
+  `ofs-line07-w3-d4-scope` VERIFIED A, executed (D4-1 merged into wp/W3 c07d54be, merged head green; W3-D4-2 PASS,
+  wp/W3 head 76137479). **When D5 reports:** judge it (spot-check one probe number), log it; brief X08-CID-3 (Opus) on
+  wp/X08 from D5's work order (acceptance: k = +4 xfail removed and passing under Prescott..Haswell, a constructed-tie
+  test for the macOS mechanism, matrix 132/50/82 and F0 bitwise); then push wp/X08 once (7f85dae9's registry re-pin
+  rides along), one CI run (watch `gh run watch --interval 300`), read every check.sh step per leg; green -> X08 merge
+  card. D5 items 2-3 -> one W3 work order on wp/W3, then the U-2 card (text draft `docs/derivations/W3-U2-card-text.md`
+  on wp/W3). Then WO6; wp/W3 has 31 mypy errors (fix after main merges into wp/W3).
 - Was: nothing running (2026-12-11 late). W3 design round 1 adopted (LINE07-W3-R1-adopt; `docs/derivations/W3-round1-rulings.md` §9 WO table, §10 gates G1-G6). wp/W3 head 219796f3; worktree `.claude/worktrees/w3-r13` (wp/W3-R1-3 at 219796f3) created for R1-3.
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
