@@ -342,23 +342,19 @@ def solve(root: Path, document: Mapping[str, Any]) -> SimpleNamespace:
     )
 
 
-#: The Q7 result (`docs/derivations/W3-round1-rulings.md` §1 (d); `docs/W3_DECISIONS.md` W3-R1-2):
-#: after W3-R1-1 and W3-R1-2, φ = 0.01 and 0.001 start consistent and end in a typed core outcome
-#: after at least one iteration, FAILED; recorded `failed`, never re-registered.
+#: The Q7 reading (`docs/derivations/W3-round1-rulings.md` §13.2; `docs/W3_DECISIONS.md` W3-D2-1).
+#: The W3-R1-2 runs are withdrawn as a Q7 result (they opened the drum one phase at x0,
+#: W3-R1-1-F1); after W3-D2-1 the drum opens FLUID+FLUID.2 at attempt 0 at every φ, and φ = 0.01
+#: and 0.001 end in a typed core outcome after at least one iteration, FAILED, read by §13.2's
+#: rule (the orchestrator judges).
 Q7: Final = (
-    "W3-R1-2 Q7 result: HR phi 0.01 ends FAILED ACTIVE_SET_CYCLING (4 attempts, 8 iterations; "
-    "the closure finds t_drum#xp inadmissible at FLUID and the restart signature was used), "
-    "phi 0.001 FAILED CHECKPOINT_INCOMPATIBLE (1 attempt, 2 iterations; D#drum's flash refuses "
-    "the restart opening, outside the T box)"
+    "W3 rulings §13.2 reading of the W3-D2-1 run: HR phi 0.01 ends FAILED CHECKPOINT_INCOMPATIBLE "
+    "(2 attempts, 4 iterations; walls phase_set D#drum FLUID+FLUID.2->FLUID, then zero_flow_form "
+    "D flash_outlet_vapor absent->present; the reopen refuses D#drum outside the T box), phi "
+    "0.001 FAILED BOUND_BLOCKED (3 attempts, 6 iterations; blocker h5@mixed~n[EDC], no amount "
+    "observation)"
 )
-#: W3-R1-1-F1 (`docs/W3_DECISIONS.md`): the drum's x0 state is two-phase by the panel's 50-digit
-#: PR (β0 0.351408505705), but `cubic.pr-v1`'s TP flash there returns one phase.
-R1_1_F1: Final = (
-    "W3-R1-1-F1: the drum opens one phase at x0: cubic.pr-v1's TP flash at (HCl 20, VC 50, EDC 60 "
-    "mol/s, 330 K, 486360 Pa) returns one phase where the 50-digit PR reference gives beta "
-    "0.351408505705 (two phases)"
-)
-#: φ = 0.1 runs; φ = 0.01 and 0.001 are strict xfails on the Q7 result.
+#: φ = 0.1 runs; φ = 0.01 and 0.001 are strict xfails on the Q7 reading.
 PHIS_Q7: Final = (
     "0.1",
     pytest.param("0.01", marks=pytest.mark.xfail(strict=True, reason=Q7)),
@@ -646,8 +642,7 @@ def test_r5_a14_drum_duty_and_specs(hr: dict[str, SimpleNamespace], phi: str) ->
     assert _rel(p_d, HR["P_D_Pa"]) <= SPEC_REL
 
 
-@pytest.mark.xfail(strict=True, reason=f"{R1_1_F1}; at 0.01 and 0.001 also {Q7}")
-@pytest.mark.parametrize("phi", PHIS)
+@pytest.mark.parametrize("phi", PHIS_Q7)
 def test_r5_a15_start_is_the_hint(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A15: x0 at `h5` is the hint bitwise (amounts and P; omitted amounts `+0.0`); the
     drum's first opening has two phases (`cubic.pr-v1` labels both FLUID, W3-WO5-F2)."""
