@@ -897,3 +897,38 @@ Ruling: `docs/derivations/W3-round1-rulings.md` §14.1 (d) and design W3-D3-1b, 
   head, all pairs equal (`~/.cache/line07/r15c/{base,head}.out`).
 - At C = 1 the stability row's near flag is the claim's, as at C > 1; the verifier's own tm_min is the same quantity at
   the same state (W3 rulings §14.3, F2 accepted).
+
+## W3-RV-1 (a refused reopen leaves the frozen openings, reviewer M1; Opus; brief `docs/briefs/LINE07-W3-RV-1.md`)
+
+- **Step 1 (fact, temporary probe on `tests/w3/test_row5_hr.py`'s `solve`, removed):** HR φ 0.01 on wp/W3 reaches the
+  path: attempt 0's restart opening raises `DomainError` "D#drum: the spec is outside the T box (240.0, 800.0)" in
+  `_open_routing` -> `V2Problem.phase_routing` -> `model.discover`, terminal `CHECKPOINT_INCOMPATIBLE`
+  `checkpoint_incompatible(active_set, D#drum)`. It leaves **no** point reopened: the target's phase sets equal the
+  frozen ones (F#feed FLUID, D#drum FLUID, t_drum#xp FLUID+FLUID.2), and `labelled`, the routings' assignments,
+  `near_threshold`, the model's signatures and dormant set and `run.forms` are unchanged across the refused `_reopen`.
+- **Done:** `MaterialModel.openings(points)` / `restore_openings(openings)` (`Openings`: per point the set, dormancy,
+  face, solved state, tracked W_p, cache entry); `_restart_opening` saves them (`_saved`) for every `phase_set` point
+  before `_reopen` and on its `DomainError` restores them, tells each routing its frozen assignment again
+  (`open_routing`, the protocol's), and restores `near_threshold` (`_restore`). Forms need nothing: `_open_forms` runs
+  last, after every call that can raise `DomainError`. A model without `openings` (the f5 test doubles) restores
+  nothing of its points (`getattr`, as `phase_amounts`/`settle`).
+- **DECISION W3-RV-1-1** (commit 94ddd502, isolated): the re-seed's `labelled` set is restored too, read and re-marked
+  through `getattr(problem, "labelled")` / `mark_labelled` (V2Problem's, not the contract protocol's), and only when
+  it changed. Alternative: a `CompiledProblem` protocol member (an interface change). Reversible by: reverting 94ddd502.
+- **Inert where nothing was reopened:** HR φ 0.01 artifacts (certificate + solution-state, canonical JSON) base
+  e17c49e4 vs fix: identical except `model_version` (`material/model.py` is a `COMPILER_MODULES` file, so its digest
+  moves with any edit of it, as at W3-R1-3b and X08-WO6); result render and `x` SHA-256 identical.
+- **Test** `tests/w3/test_w3_reopen_restore.py` (F-B1's reproducer, the vanishing_slot restart refused at the end of
+  `_open_routing` after the drum reopened FLUID and was routed anew). Mutations (5 runs, each one restore line
+  replaced by `pass`): whole `_restore` removed FAIL (drum set FLUID); model part removed FAIL; routing part removed
+  FAIL (assignment light/heavy swapped); `near_threshold` part and `labelled` part removed: pass (not exercised: the
+  drum's routing restarts with a new value so `phase_routing` is not called, and the case has no form). The `amount:`
+  observation check also holds without the restore (the conversion carries the key; `setdefault`), and `certify`
+  completes without it here: neither is a discriminating check in this case.
+- **Numbers (baa43b02, `~/.cache/line07/w3rv1-suites.log`, per-group logs in `~/.cache/line07/w3rv1/`):** tests/w3 98
+  passed, 11 xfailed (108 items before the new test, all xfails strict marks; the brief's 92p/14x base predates the
+  R1-6b/R1-5c merges); tests/f5 393 passed, 13 xfailed (f5 is 393 since R1-6b, line 843); tests/f6 555 passed, 2
+  skipped, 2 xfailed; tests/x08 18 passed; surface 2546 passed, 28 skipped. F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85,
+  M7 52/52, M8 105/105, M9 42/42); coverage_matrix --check clean, 132 triples, 50 VERIFIED, 82 refused. ruff check and
+  format clean on the three touched files; mypy on `contract.py`/`model.py` 24 errors before and after, none in the
+  new lines.
