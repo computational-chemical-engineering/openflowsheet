@@ -909,6 +909,10 @@ them, `hpath.py hpath`): the splitter's ĥ copy rows drift, the route's `settle`
   not physics (D4-Q3).
 - **Records:** none added; trial and accepted events digest the mapped point as they digest any point. The path is a
   function of the revision, so replay reproduces it (I6).
+- **Conversion state** (R1-4, `_Run.blocked`; D5 item 2, W3 review S1): when the problem has a `trial_map`, the full
+  blocked step is built as a full trial is: x̂ = x + d with every amount of L's outlet set to `+0.0`, then
+  x̂ := `trial_map(x, d, 1.0, x̂, Z)` with `Z` those amounts' positions in ascending order, before the bound check and
+  P's kernel read x̂. Without a map, x̂ is unchanged.
 - **X08 overlap (named):** X08-CID ruling 2 (K03 §5.3 exact-target landing, waiting on the user) changes
   `_trial_point`/`_bound_aware_step`, the hunk next to this hook. They compose: the map acts after the landing and skips
   landed indices, and no bounded variable is a carrier entry. Whichever merges second rebases; no number moves from the

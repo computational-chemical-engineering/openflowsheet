@@ -684,7 +684,9 @@ class _Run:
         `vanishing_slot(<P>, <L>)`, observing each blocker's `amount:<P>:<L>` at `result.x` as
         `observations` does for a terminal block (W3 rulings §14.1 (b) v; read here, under the
         frozen set, because the record is written after the restart has reopened P: DECISION
-        W3-R1-4-4). Anything else is `None`; the restart gate is `decide`'s."""
+        W3-R1-4-4). D5 item 2 (W3 review S1, rulings §15.4 "Conversion state"): on a problem with
+        a `trial_map`, x̂ is built as a full trial is, the outlet zeroed first and then mapped with
+        those positions as `landed`. Anything else is `None`; the restart gate is `decide`'s."""
         amounts = getattr(self.problem, "phase_amounts", None)
         direction = result.blocked_direction
         if not result.blocked_by or amounts is None or direction is None:
@@ -722,6 +724,15 @@ class _Run:
         position = {vid: at for at, vid in enumerate(ids)}
         for vid in outlet:
             x_hat[position[vid]] = 0.0
+        trial_map = getattr(self.problem, "trial_map", None)
+        if trial_map is not None:  # D5 item 2 (W3 rulings §15.4, conversion state)
+            x_hat = trial_map(
+                np.asarray(result.x, dtype=np.float64),
+                direction,
+                1.0,
+                x_hat,
+                tuple(sorted(position[vid] for vid in outlet)),
+            )
         zeroed = frozenset(outlet)
         if any(
             x_hat[position[vid]] < bound
