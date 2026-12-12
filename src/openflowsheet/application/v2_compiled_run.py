@@ -154,6 +154,7 @@ from openflowsheet.units_v2.binding import (
 )
 from openflowsheet.units_v2.compile import (
     CompiledUnitsV2,
+    CompileRefusedError,
     PointOpening,
     UnitToCompile,
     compile_units,
@@ -566,15 +567,20 @@ def _compile(
         for u in topology.units
         for p in u.model.declare(u.binding).state_points
     }
-    return compile_units(
-        topology.units,
-        list(topology.layouts.values()),
-        model,
-        points,
-        configuration_sha256=configuration_sha256(revision.document),
-        data_lock_sha256=lock_sha,
-        specifications=topology.specifications,
-    )
+    try:
+        return compile_units(
+            topology.units,
+            list(topology.layouts.values()),
+            model,
+            points,
+            configuration_sha256=configuration_sha256(revision.document),
+            data_lock_sha256=lock_sha,
+            specifications=topology.specifications,
+        )
+    except CompileRefusedError as refused:
+        # an admitted revision the compiler then refuses reaches the caller typed, the same
+        # `Coded` refusals in the same order (W3-R1-8; ruling W3-round1-rulings.md §7 item 8)
+        raise V2RunRefusedError(refused.refusals) from refused
 
 
 # -- the contract's problem --
@@ -1532,7 +1538,8 @@ def run_v2_compiled(
     """Compile, solve (D-S2) and certify (D-S6) `revision` on the records of `store` under
     `policy` (module docstring), the certificate graded under `check_policy` (the admitted one on
     the public route, LINE07 SL-18-R §5.4 G-1; `CheckPolicy()` when `None`). Raises
-    `V2RunRefusedError` for a revision the compiler does not admit or the slice does not build,
+    `V2RunRefusedError` for a revision the compiler does not admit, refuses after admission
+    (the `CompileRefusedError`'s refusals, same order) or the slice does not build,
     `PolicyScalesError` for a policy without a constant the run needs."""
     parsed = revision if isinstance(revision, RevisionV2) else parse(revision)
     refusals = admit(parsed)

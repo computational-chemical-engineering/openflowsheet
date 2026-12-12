@@ -21,7 +21,7 @@ import pytest
 from f8_bundle_v2_support import gate
 
 from openflowsheet.application.revision_run import run_v2_compiled_session
-from openflowsheet.application.v2_compiled_run import run_v2_compiled
+from openflowsheet.application.v2_compiled_run import V2RunRefusedError, run_v2_compiled
 from openflowsheet.methods.native import compose_method
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1
 from openflowsheet.records.importers import legacy
@@ -32,7 +32,6 @@ from openflowsheet.run import bundle_v2
 from openflowsheet.run.bundle import read_artifact
 from openflowsheet.run.evidence import RUN_EVIDENCE_NAME
 from openflowsheet.run.identity import r0_projection
-from openflowsheet.units_v2.compile import CompileRefusedError
 from openflowsheet.verify.verdict import CheckPolicy
 
 ROOT: Final = Path(__file__).resolve().parents[2]
@@ -81,7 +80,7 @@ def session(record: Mapping[str, Any], directory: Path) -> Path | Coded:
                 check_policy=CheckPolicy(),
                 policy_requested=F6_COMPILED_V1.policy_id,
             )
-    except CompileRefusedError as refused:
+    except V2RunRefusedError as refused:
         (coded,) = refused.refusals
         return coded
     return directory
