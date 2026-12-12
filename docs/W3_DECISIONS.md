@@ -563,3 +563,34 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
     kernel only for points whose set changes); `_reopen` (`contract.py:982`) -> `_open_routing` (`:821`) ->
     `V2Problem.phase_routing` (`v2_compiled_run.py:857`) flashes D#drum at the restart state: `FlashError` "the spec
     is outside the T box (240.0, 800.0)" -> `DomainError` out of `solve` -> job `unsupported`.
+- **W3-R1-2-1 (a97424e0; the 0.01 seat)** `V2Problem.pattern` reads `backend.structural_pattern()` (the compiled
+  Jacobian's declared sparsity, as `orchestrator/tear.py` and `region.py` already do; T03 §5.2, ADR 0005 D5)
+  instead of evaluating a Jacobian at the last `point_inputs` state; the then-dead `_x` state is removed. With it the
+  residual is the first evaluation at an opening, so an opening whose frozen set no longer holds is the core's
+  `out_of_domain` start and the contract's `kernel_disagrees` conversion (a phase event), not an escape. Identity:
+  a pytest plugin (`~/.cache/line07/w3r12/plug/r12_pattern_plugin.py`) compared, at every `pattern()` call, the
+  structural entries with the old evaluated ones: tests/w3 28 same, x08 1, f5 46, f6 376 (rerun honouring the
+  tests' hand-set `problem._x`), 0 differ; 1 old evaluation refused (the escape itself). Left over: six f6 test
+  files still set `problem._x` (now a dead attribute; harmless, not touched: not this WO's files).
+- **W3-R1-2-2 (DECISION, dd1f920a; the 0.001 seat; revert = that commit)** `contract.solve` reopens a restart
+  decision before recording it (`_restart_opening`); a material `DomainError` there refuses the opening as
+  `opening_check`'s `active_set` does (T03 §5.1): terminal `CHECKPOINT_INCOMPATIBLE`,
+  `checkpoint_incompatible(active_set, <point>)` (the point from the error's prefix, else `opening`), cause and
+  observations the conversion's, as `decide`'s refusal path. Alternative rejected: extend `opening_check` to flash
+  every routing at the pre-reseed state (extra flashes on every restart of every run, at a state the reopen does not
+  use). A partial reopen's model openings stay in the model on this terminal path only.
+- **C1 (probe `p3_seq.py`, wall under a shared load)**: φ = 0.001 FAILED `CHECKPOINT_INCOMPATIBLE`, 1 attempt,
+  2 iterations, 48.1 s. φ = 0.01 FAILED `ACTIVE_SET_CYCLING`, 4 attempts, 8 iterations, 89.3 s (attempt 2:
+  `kernel_disagrees(t_drum#xp, FLUID)`; attempt 3 converges in 6 iterations, closure `inadmissible(t_drum#xp,
+  FLUID)`, the restart signature was used). φ = 0.1 VERIFIED, 3 attempts, 6 iterations, 40.8 s; x, every attempt
+  record (pattern sha256 included), certificate and artifact R0 bitwise as at fe7695c1 (NC likewise; the run
+  manifest differs only in `started_at`, `elapsed_seconds`, `manifest_sha256`). **Q7 result: φ = 0.01 and 0.001
+  recorded `failed`** (rulings §1 (d)); A11, A13, A14, A16 [0.01, 0.001] and A12 stay strict xfails re-pointed at
+  it (`Q7` in `tests/w3/test_row5_hr.py`); A15 stays on W3-R1-1-F1. New test `test_r1_2_a_typed_contract_outcome`
+  (3 φ). `_rows` (trace helper) skips an open form's label rows and an unevaluable final x.
+- **C2 (`~/.cache/line07/w3r12/suites.sh`, junit per group, base fe7695c1 in a detached worktree)**: base / after:
+  f5 371 passed, 13 xfailed / same; x08 18 / 18; f6 555 passed, 2 skipped, 2 xfailed / same; t08 + m07a 195 / 195;
+  t07 688 passed, 28 skipped + 1663 / same; w3 86 passed, 16 xfailed / 89 passed, 16 xfailed (the 3 new tests).
+  Per test: 0 outcome differences besides the new tests (one t07 id carries an object address). F0 PASS (M1 50/50
+  ... M9 42/42); `coverage_matrix --check` clean, 50 VERIFIED. ruff check and format clean on the touched files;
+  mypy: no error in `phase/contract.py`, the two in `v2_compiled_run.py` (464, 1308) pre-existing.
