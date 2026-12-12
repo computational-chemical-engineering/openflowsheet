@@ -41,6 +41,7 @@ from test_w3_pr_states import (  # noqa: E402
 
 from openflowsheet.application import v2_compiled_run  # noqa: E402
 from openflowsheet.application.cli import main  # noqa: E402
+from openflowsheet.material import model as material_model  # noqa: E402
 from openflowsheet.units import dimension_of  # noqa: E402
 
 PB: Final = ROOT / "benchmarks" / "w3" / "panel" / "pb"
@@ -215,17 +216,13 @@ F1: Final = (
     "not_yet_built(X08 carrier): W3-WO8-F1, PB-C's drum point (|tm_min| 4.5e-11 <= tau_tm) is "
     "VERIFIED without `near_threshold` on the C > 1 path (panel F5, Q3)"
 )
-F2: Final = (
-    "W3-WO8-F2: PB-D prop ends STAGNATION (23 iterations, one FLUID, no restart), class "
-    "numerical, not verified wrong regime"
-)
 F3: Final = (
-    "W3-WO8-F3: PB-B hint ends BOUND_BLOCKED (FAILED); the class is zero flow as predicted, "
-    "the outcome is not verified"
+    "W3-R1-3b-F2 (W3-WO8-F3; rulings §12.2 Q-2): PB-B hint ends BOUND_BLOCKED (FAILED, class zero "
+    "flow) after the drum reads its branch (0 root_absent), with observation amount:D#drum:FLUID"
 )
 F4: Final = (
-    "W3-WO8-F4 (STOP): PB-D hint is refused `unsupported` (root_absent: FLUID root 2 is absent "
-    "at T = 380.0 K, P = 1094850.0 Pa); no run"
+    "W3-R1-3b-F1: PB-D hint converges VERIFIED at the reference state, but its class is ambiguous "
+    "(notes indicator_untracked(F9#feed, FLUID.2), indicator_untracked(D#drum, FLUID.3)), not none"
 )
 
 
@@ -264,6 +261,16 @@ def _solve(root: Path, state: str, start: str) -> SimpleNamespace:
     assert committed["status"] == "committed", committed
     runs: list[Any] = []
     original = v2_compiled_run.run_v2_compiled
+    flash = material_model.MaterialModel._flash
+    absent: list[str] = []  # the drum kernel's `root_absent` raises (W3-R1-3b, rulings §12)
+
+    def counted(self: Any, point_id: str, inputs: Any) -> Any:
+        try:
+            return flash(self, point_id, inputs)
+        except Exception as error:
+            if point_id == DRUM and "root_absent" in str(error):
+                absent.append(str(error))
+            raise
 
     def spy(revision: Any, store: Any, policy: Any, *rest: Any, **keywords: Any) -> Any:
         if start == "nc":
@@ -274,13 +281,16 @@ def _solve(root: Path, state: str, start: str) -> SimpleNamespace:
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(v2_compiled_run, "run_v2_compiled", spy)
+        patch.setattr(material_model.MaterialModel, "_flash", counted)
         started = time.perf_counter()
         solved = _api(
             project, "solve", {"revision_id": committed["revision_id"], "policy_id": "default"}
         )
         wall = time.perf_counter() - started
     if not runs:
-        return SimpleNamespace(solved=solved, wall=wall, run=None, state={}, certificate={})
+        return SimpleNamespace(
+            solved=solved, wall=wall, run=None, state={}, certificate={}, absent=absent
+        )
     artifacts = project / "jobs" / solved["job_id"] / "bundle" / "artifacts"
     (run,) = runs
     return SimpleNamespace(
@@ -289,6 +299,7 @@ def _solve(root: Path, state: str, start: str) -> SimpleNamespace:
         run=run,
         state=_read(artifacts / "solution-state.json")["variables"],
         certificate=_read(artifacts / "solution-certificate.json"),
+        absent=absent,
     )
 
 
@@ -313,6 +324,7 @@ class _Runs:
                     if result is not None
                     else f"refused {case.solved['error']['message']}"
                 )
+                + f"; drum root_absent {len(case.absent)}"
             )
         return self._found[key]
 
@@ -515,7 +527,19 @@ def test_r5_a4_pb_c(runs: _Runs) -> None:
     assert flagged or not _verified(case)
 
 
-@pytest.mark.xfail(strict=True, reason=F2)
+@pytest.mark.parametrize("key", RUNS, ids=[f"{k[0]}-{k[1]}" for k in RUNS])
+def test_r1_3b_the_drum_reads_its_branch(runs: _Runs, key: tuple[str, str]) -> None:
+    """W3-R1-3b (rulings §12): the drum's kernel raises no `root_absent` at any PB run (PB-D prop
+    had 80 refused trials, PB-D hint an `unsupported` refusal, PB-B hint 3 raises at 78bcfab9);
+    PB-D prop restarts to two phases at the drum."""
+    case = runs[key]
+    assert case.run is not None, case.solved["error"]["message"]
+    assert not case.absent, case.absent[:3]
+    if key == ("PB-D", "prop"):
+        assert _restarted(case)
+        assert _drum_set(case) == ("FLUID", "FLUID.2"), _drum_set(case)
+
+
 def test_r5_a5_pb_d_prop(runs: _Runs) -> None:
     """R5.A5: PB-D prop: two phases at the drum; T, β, vapour, x, y; class wrong regime with an
     observation `tm_min:<drum>` < -tau_tm on the restarted attempt; final tm_min >= -tau_tm."""
@@ -560,13 +584,7 @@ def test_r5_a7_pb_e_prop(runs: _Runs) -> None:
     assert tm is not None and tm < -TAU_TM
 
 
-@pytest.mark.parametrize(
-    "state",
-    [
-        pytest.param(s, marks=[pytest.mark.xfail(strict=True, reason=F2)] if s == "PB-D" else [])
-        for s in STATES
-    ],
-)
+@pytest.mark.parametrize("state", list(STATES))
 def test_r5_a8_regime_contrast(runs: _Runs, state: str) -> None:
     """R5.A8: the vapour outlet <= 5.376e-7 mol/s at A, B, C and the reference's (>= 2800x the
     tolerance) at D, E; P of `s10` and of the drum (its outlets, ΔP 0) = p_spec within 1e-9."""
@@ -601,9 +619,8 @@ def test_r5_a9_nc_pb(runs: _Runs) -> None:
     assert "residual_norm" in result.attempts[-1].observations
 
 
-#: The runs A10 misses: PB-B hint ends unconverged (ĥ_10 off ĥ_9 by 2.9e-7 relative); PB-D hint
-#: has no run.
-A10_MISSES: Final = {("PB-B", "hint"): F3, ("PB-D", "hint"): F4}
+#: The run A10 misses: PB-B hint ends unconverged (ĥ_10 off ĥ_9 by 2.9e-7 relative).
+A10_MISSES: Final = {("PB-B", "hint"): F3}
 
 
 @pytest.mark.parametrize(

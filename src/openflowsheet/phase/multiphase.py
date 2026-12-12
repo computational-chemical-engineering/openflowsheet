@@ -58,8 +58,9 @@ from W, with its root } until stable (stable within τ_β included: the test ret
 of the last staged slot again, same model and root and W within τ_comp, on the labels from which
 τ_β dropped that slot). The slot limit is C at TP and C + 1 otherwise: a witness
 at the limit replaces the slot whose removal gives the least G (DECISION F5-W2a-3). A slot
-whose held root is no longer its least-Gibbs root at closure is switched and recorded
-`root_switch(<point>, <slot>)` (Q4.R6, Q5.A10 (a)).
+whose least-Gibbs root at closure is not the root the slot reads, `held_root` (its held root on
+its density branch, rulings §12), is switched and recorded `root_switch(<point>, <slot>)` (Q4.R6,
+Q5.A10 (a)).
 
 **Unrestricted PH, PS** (D1): bisection on T over the TP flash in the box `t_box`. When both
 ends hold one set, the fixed-set solve with T free finishes from the end nearer the root; when
@@ -105,7 +106,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
-from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, PhaseModelEvaluator
+from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, PhaseModelEvaluator, held_root
 from openflowsheet.phase.labels import FLUID_FAMILIES, adsorbed, chain_head, label, pure_solid
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
 from openflowsheet.phase.stability import (
@@ -228,7 +229,8 @@ class _At:
 
 def _at(face: PhaseModelEvaluator, model: str, t: float, p: float, n: Array, root: int) -> _At:
     values = face.evaluate(model, np.array([t]), np.array([p]), np.asarray(n, dtype=float)[None])
-    if not bool(values.present[root, 0]):
+    read = held_root(values, root)  # the held root on its density branch (rulings §12)
+    if read is None:
         # a face that records its method's refusal (`DelegatedFace.refusals`) names it (F5-WO2b
         # note 5.3, R3: the Newton line search already backtracks from an iterate raising here)
         refused = getattr(face, "refusals", {}).get((model, 0))
@@ -237,22 +239,22 @@ def _at(face: PhaseModelEvaluator, model: str, t: float, p: float, n: Array, roo
         # X08 review ruling 1 (Q3): the `root_absent` notice's code leads the message
         raise FlashError(f"root_absent: {model} root {root} is absent at T = {t!r} K, P = {p!r} Pa")
     return _At(
-        values.ln_phi.value[root, 0],
-        values.ln_phi.d_n[root, 0],
-        values.ln_phi.d_t[root, 0],
-        float(values.h.value[root, 0]),
-        float(values.h.d_t[root, 0]),
-        values.h.d_n[root, 0],
-        float(values.s.value[root, 0]),
-        float(values.s.d_t[root, 0]),
-        values.s.d_n[root, 0],
-        float(values.v.value[root, 0]),
-        float(values.rho.value[root, 0]),
-        float(values.character[root, 0]),
-        values.ln_phi.d_p[root, 0],
-        float(values.v.d_t[root, 0]),
-        float(values.v.d_p[root, 0]),
-        values.v.d_n[root, 0],
+        values.ln_phi.value[read, 0],
+        values.ln_phi.d_n[read, 0],
+        values.ln_phi.d_t[read, 0],
+        float(values.h.value[read, 0]),
+        float(values.h.d_t[read, 0]),
+        values.h.d_n[read, 0],
+        float(values.s.value[read, 0]),
+        float(values.s.d_t[read, 0]),
+        values.s.d_n[read, 0],
+        float(values.v.value[read, 0]),
+        float(values.rho.value[read, 0]),
+        float(values.character[read, 0]),
+        values.ln_phi.d_p[read, 0],
+        float(values.v.d_t[read, 0]),
+        float(values.v.d_p[read, 0]),
+        values.v.d_n[read, 0],
     )
 
 
@@ -343,7 +345,7 @@ def _adsorbed_start(
     for _ in range(8):
         n = np.where(confined, z, 0.0)
         n[adsorbates] = share * z[adsorbates]
-        root, gibbs = _least_gibbs_root(face, model, t, p, n)
+        root, gibbs, _ = _least_gibbs_root(face, model, t, p, n)
         if math.isfinite(gibbs):
             return Slot(label(model), model, root, tuple(float(x) for x in n))
         share *= 1e-3
@@ -351,16 +353,18 @@ def _adsorbed_start(
 
 
 def _least_gibbs_root(
-    face: PhaseModelEvaluator, model: str, t: float, p: float, n: Array
-) -> tuple[int, float]:
-    """The present root of least Σ n_i ln φ_i at `n` and that value."""
+    face: PhaseModelEvaluator, model: str, t: float, p: float, n: Array, held: int | None = None
+) -> tuple[int, float, int | None]:
+    """The present root of least Σ n_i ln φ_i at `n`, that value, and the root a slot holding
+    `held` reads at the same evaluation (`held_root`; None when `held` is None or it reads none)."""
     values = face.evaluate(model, np.array([t]), np.array([p]), np.asarray(n, dtype=float)[None])
     weights = np.where(n > 0.0, n, 0.0)
     gibbs = np.where(
         values.present[:, 0], np.nansum(values.ln_phi.value[:, 0, :] * weights, axis=1), np.inf
     )
     root = int(np.argmin(gibbs))
-    return root, float(gibbs[root])
+    resolved = None if held is None else held_root(values, held)
+    return root, float(gibbs[root]), resolved
 
 
 # -- equilibrium at a fixed set ---------------------------------------------------------------
@@ -870,12 +874,13 @@ def implicit_rows(
     fields = []
     for s, n in zip(every, amounts, strict=True):
         values = face.evaluate(s.model, np.array([temperature]), np.array([pressure]), n[None])
-        if not bool(values.present[s.root, 0]):
+        read = held_root(values, s.root)  # the held root on its density branch (rulings §12)
+        if read is None:
             raise FlashError(  # X08 review ruling 1 (Q3): the notice's code leads
                 f"root_absent: {s.model} root {s.root} is absent at T = {temperature!r} K"
             )
-        fields.append((values.ln_phi.take(np.array([s.root])), getattr(values, name).take(
-            np.array([s.root]))))  # fmt: skip
+        fields.append((values.ln_phi.take(np.array([read])), getattr(values, name).take(
+            np.array([read]))))  # fmt: skip
     local = []
     for p, ((ln_phi, _), n) in enumerate(zip(fields, amounts, strict=True)):
         dn = ln_phi.d_n[0, 0][np.ix_(index, index)]
@@ -1025,7 +1030,7 @@ def _opening(face: PhaseModelEvaluator, z: Array, t: float, p: float) -> Slot:
     for model in face.phase_models:
         if model in held or not bool(_carries(face, model)[z > 0.0].all()):
             continue
-        root, gibbs = _least_gibbs_root(face, model, t, p, z)
+        root, gibbs, _ = _least_gibbs_root(face, model, t, p, z)
         if best is None or gibbs < best[0]:
             best = (gibbs, Slot(label(model), model, root, tuple(float(x) for x in z)))
     assert best is not None
@@ -1183,8 +1188,8 @@ def _tp(
         slots = _merge(face, slots, t, p, records)
         switched = False
         for k, slot in enumerate(slots):
-            root, _ = _least_gibbs_root(face, slot.model, t, p, np.asarray(slot.n))
-            if root != slot.root:
+            root, _, read = _least_gibbs_root(face, slot.model, t, p, np.asarray(slot.n), slot.root)
+            if read is None or root != read:  # against the root the slot reads (rulings §12)
                 records.append(f"root_switch({point}, {slot.phase.render()})")
                 slots[k] = replace(slot, root=root)
                 switched = True

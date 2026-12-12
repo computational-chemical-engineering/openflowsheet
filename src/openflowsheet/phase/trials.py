@@ -46,7 +46,7 @@ from typing import Any, Final
 import numpy as np
 from numpy.typing import NDArray
 
-from openflowsheet.methods.phase_model import PhaseModelEvaluator
+from openflowsheet.methods.phase_model import PhaseModelEvaluator, held_root
 
 __all__ = [
     "DESCRIPTOR_PAYLOAD",
@@ -171,15 +171,19 @@ def evaluate_point(
     )
     ln_phi = values.ln_phi.value[:, 0, :]
     present = values.present[:, 0]
-    if answered and not bool(present.any() if root is None else present[root]):
+    # a given root is read on its density branch (rulings §12); `ModelPoint.root` stays the held one
+    read = None if root is None else held_root(values, root)
+    if answered and not bool(present.any() if root is None else read is not None):
         raise TrialUnansweredError(model, np.asarray(n, dtype=float))
     if root is None:
         weights = np.where(np.asarray(n) > 0.0, np.asarray(n), 0.0)
         gibbs = np.where(present, np.nansum(ln_phi * weights, axis=1), np.inf)
-        root = int(np.argmin(gibbs))
+        root = read = int(np.argmin(gibbs))
+    elif read is None:
+        read = root
     with np.errstate(divide="ignore", invalid="ignore"):
-        ln_v = float(np.log(values.v.value[root, 0]))
-    return ModelPoint(ln_phi[root].copy(), values.ln_phi.d_n[root, 0].copy(), root, ln_v)
+        ln_v = float(np.log(values.v.value[read, 0]))
+    return ModelPoint(ln_phi[read].copy(), values.ln_phi.d_n[read, 0].copy(), root, ln_v)
 
 
 def tm_star(w: Array, ln_phi: Array, d: Array, on: NDArray[np.bool_]) -> float:
