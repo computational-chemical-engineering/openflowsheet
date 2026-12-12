@@ -2438,3 +2438,12 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   16 xfailed, 0 failed (1 h 34 min); coverage_matrix --check clean 132/50/82; F0 PASS M1-M9 (50, 61 x4, 85, 52, 105,
   42); ruff check and format clean. Merged head accepted. W3-D4-2 launched (sonnet-implementer, worktree w3, brief
   `docs/briefs/LINE07-W3-D4-2.md`). Worktree w3-d41 and branch wp/W3-D4-1 kept until D4-2 is judged.
+- 2026-12-12 DECISION LINE07-W3-D4-2-judged: W3-D4-2 (sonnet-implementer, Sonnet, about 80k tokens) PASS at wp/W3
+  76137479 (6933e146 S2 test, 70b8ba58 W3_DECISIONS, 23557d4c slice Q7, 76137479 `docs/derivations/W3-U2-card-text.md`).
+  (1) test_row5_hr.py 30 passed 1 xfailed; `others == ["near_threshold"] * 5`; mutation (expected kind
+  `unsupported_check`) fails, reverted. (2) records match §15.3/§15.5 (path walls 28.0, 29.7, 40.6 s from §15.3, not
+  the brief's orchestrator-rerun 27.9/29.1/39.7 s: the brief's wording, §15.3 is the source; accepted). (3) Q7 row
+  answered in place. (4) U-2 card text collected (K03 §5.4 and ADR 0025 D3 sentences verbatim; design-round pointers).
+  Orchestrator spot-check on 76137479: `-k d4_2` 1 passed (139 s). Card `ofs-line07-w3-d4-scope` `executed` written.
+  Worktree w3-d41 and wp/W3-D4-1 removed (ancestor of wp/W3). W3 left: D5 items 2-3 work order, U-2 card after D5,
+  WO6, the 31 mypy errors after main merges into wp/W3, then W3's merge sequence.
