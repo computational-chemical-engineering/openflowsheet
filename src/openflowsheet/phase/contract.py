@@ -674,7 +674,10 @@ class _Run:
         `result.x` agrees everywhere, the full blocked Newton step x̂ with every amount of L's
         outlet port set to `+0.0` restarts in the kernel's signature at x̂ if P's kernel there
         drops exactly L (one slot fewer, L's family removed from the frozen multiset), cause
-        `vanishing_slot(<P>, <L>)`. Anything else is `None`; the restart gate is `decide`'s."""
+        `vanishing_slot(<P>, <L>)`, observing each blocker's `amount:<P>:<L>` at `result.x` as
+        `observations` does for a terminal block (W3 rulings §14.1 (b) v; read here, under the
+        frozen set, because the record is written after the restart has reopened P: DECISION
+        W3-R1-4-4). Anything else is `None`; the restart gate is `decide`'s."""
         amounts = getattr(self.problem, "phase_amounts", None)
         direction = result.blocked_direction
         if not result.blocked_by or amounts is None or direction is None:
@@ -728,11 +731,16 @@ class _Run:
         if len(kernel) != len(frozen) - 1 or Counter(p.family for p in kernel) != +expected:
             return None
         signature, _ = self.kernel_signature(x_hat)
+        observed: dict[str, float] = {}
+        for vid in result.blocked_by:
+            for at, slot, value in amounts(vid, result.x):
+                observed.setdefault(f"amount:{at}:{slot}", value)
         return Conversion(
             signature=self.remember(signature),
             opening=x_hat,
             source="closure_projection",
             cause=f"vanishing_slot({point}, {label})",
+            observations=observed,
         )
 
     def kernel_disagrees(self, result: NewtonResult) -> Conversion | None:
