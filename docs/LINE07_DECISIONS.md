@@ -2428,3 +2428,9 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   `~/.cache/line07/orch-w3-d4merge.log`. W3-D4-2 brief `docs/briefs/LINE07-W3-D4-2.md` (Sonnet; records, slice Q7,
   U-2 card text draft, review S2) launches when the merged-head run is green. `executed` goes on the card after D4-2
   is judged.
+- 2026-12-12 DECISION LINE07-X08-F1-card: card `ofs-line07-x08-f1-overshoot` VERIFIED A by this session (signed
+  2026-12-12T21:46:51Z, key 032ee0a5ae620a90; hub's doorbell). Design round D5 launched (architect, brief
+  `docs/briefs/LINE07-D5.md`, x08 worktree at wp/X08 7f85dae9; output `## D5` in wp/X08 `docs/F6_DECISIONS.md`):
+  item 1 F1 (overshoot ties; first check whether the macOS `absent`/unlabelled outcome is F1's mechanism), item 2 W3
+  review S1, item 3 W3-RV-1-F1. `executed` written to the card at launch. Next: X08-CID-3 (Opus) from D5's work order,
+  one push of wp/X08, one CI run.
