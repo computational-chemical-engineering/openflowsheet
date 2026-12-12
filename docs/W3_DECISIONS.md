@@ -614,3 +614,28 @@ not committed); the phase report's flag is now true but the verdict neither carr
   verifier's `route` answer; `verify/verdict.py:240`) and the contract's per-routing flags
   (`phase/contract.py:637, 822`: `routed.near_threshold`, order-flag only). No path moves the stability flag to a check
   or the verdict.
+
+## W3-R1-5b (the stability near flag reaches the certificate; Opus; brief `docs/briefs/LINE07-W3-R1-5b.md`)
+
+Commits: dd770745 (W3-R1-5's steps 1-3, committed as found), b0dfbcb0 (the carrier).
+
+- **W3-R1-5b-1 (DECISION, source)** The flag comes from the claim: `verify/phase_check.py` `_near` sets
+  `near_threshold` on an evaluated `stability` row when the entry's `phase_stability.near_threshold` is true (C = 1 and
+  C > 1). The verifier's own re-check was preferred but has no tm_min of the flagged quantity: a `local` pass searches
+  nothing of its own, its trials are the active phases, so its value is tm* of the trivial trial (measured
+  -1.1102230246251565e-16 at PB-A, PB-B and PB-C alike). Flagging on it would flag every two-phase point. The report
+  carries no composition for its tm_min (only a witness), so re-checking it would need a new field (an ADR). The flag
+  only adds a limitation, never a word. Alternative: a new report field carrying tm_min's trial. Reversible by:
+  reverting b0dfbcb0.
+- **W3-R1-5b-F1** The limitation reads the row's own `value` and `tolerance`: PB-C's entry is
+  `{'check': 'phase_admissibility.D#drum.stability', 'kind': 'near_threshold', 'threshold': None, 'value': -1.1102230246251565e-16}`.
+  The value is the verifier's trivial tm*, not the solver's tm_min 4.5166315132405543e-11, and with no threshold
+  ADR 0025 D2.2's limitation floor does not apply (the row's `value` is unfloored already). Making the entry name the
+  claimed tm_min and τ_tm changes what a check's value means: design lane, batched.
+- **W3-R1-5b-F2** At C = 1 the verifier's tm_min is over the inactive candidates (a real value); it could flag itself
+  (|tm_min| <= τ_tm) rather than read the claim. Not done (no assertion needs it); design lane, batched.
+- **Numbers (b0dfbcb0, `~/.cache/line07/w3r15b-all.log`)** PB-C prop VERIFIED with the limitation above; PB-A, PB-B prop
+  VERIFIED, no `near_threshold` limitation. tests/w3 90 passed, 15 xfailed (baseline 89, 16: R5.A4 xfail -> pass);
+  tests/f5 371 passed, 13 xfailed; tests/f6 555 passed, 2 skipped, 2 xfailed; tests/x08 18 passed; surface 2546 passed,
+  28 skipped (195 + 688 + 1663); all as baseline. F0 PASS (M1-M9 all identical: no registered run gained a limitation).
+  coverage_matrix --check clean, 50 VERIFIED. ruff check and format clean on `verify/phase_check.py`.
