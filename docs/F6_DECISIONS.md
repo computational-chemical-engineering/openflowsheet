@@ -3957,3 +3957,61 @@ added only from modules already imported. Moved: `compiler_sha256` dbf95450a222�
 passed, 2 skipped, 1 xfailed, 0 failed; surface suites 2545 passed, 28 skipped, 0 failed. F0 PASS (M1 50/50, M2-M5
 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). `coverage_matrix --check` clean: 132 triples, 50 VERIFIED, 82
 refused. C3: `ruff check .` and `ruff format --check .` clean. Not done: push, CI run.
+
+## X08-CID-2 (build lane, `opus-engineer`: R2, exact-target landing in K03's Newton), 2026-12-12 (base bff154c6)
+
+Brief `docs/briefs/LINE07-X08-CID-2.md`; ruling X08-CID ruling 2; card `ofs-line07-x08-cid-landing` A (verified by
+the orchestrator). Commits 27ed23d7 (`numerics/newton.py`), 4302b590 (tests), dc3dab1c (DECISION X08-CID-2-a), the
+docs commit (K03 §5.3 (c), R-1085, this log). Probes, plugins and logs: `~/.cache/line07/x08cid2/` (`run_k.sh`,
+`gates12.sh`, `gates345.sh`; `plug/no_r2.py` the R2-off mutation, `plug/count_r2.py` and `site/sitecustomize.py`
+the temporary counter; runner log `~/.cache/line07/x08cid2-g345.log`).
+
+**Change.** `_target_landing(x, direction, lower, residual, jacobian)`: candidates are R2's mask; for each, its
+rows from the CSC form, each row's support from the CSR form (both after `sum_duplicates` on a copy, the matrix
+`J` means); exact comparisons only. `_bound_aware_step` is now `_release_step` (the former body, unchanged) and, at
+`α_max == 1.0`, `_target_landing` on the direction it returns: those entries take `−x_k`, the landing set is the
+sorted union. At the call site the targeted indices are the landings whose direction entry changed (a crossing
+landing keeps its entry; a released entry is not a landing), and `step_scaled` there is `scale_state(−x_k)`.
+Module docstring: a third §5.3 bullet. `tests/x08/test_x08_rounding_sign.py`: (a) the unit test and its four
+controls, plus `_bound_aware_step` on [[1, −1], [0, 1]]; (b) the falsifier fixture (k = −4, +4) on the dormant
+heater, the duty heater, the dormant mixer, and PR-LB' zero-flow at k = −4 (run uncached).
+
+- **DECISION X08-CID-2-a (the k = +4 duty case is a strict xfail naming X08-CID-2-F1).** The row lists it; it
+  fails with R2 and without it (measured, below), so it is outside R2. Alternative: leave it red (wp/X08 cannot
+  merge) or drop it (a removed case). Reversible by deleting `OVERSHOOT_TIES` (dc3dab1c).
+- **X08-CID-2-F1 (escalation, design lane).** Under the +4ε falsifier on Haswell, `test_std_heater.py::
+  test_f6s_a4_duty_into_a_dormant_inlet_is_a_conflict` and `test_v2_certificate_forms.py::test_cf3_...` end
+  `STAGNATION` (2 failed, 120 passed, 10 xfailed), and they do with R2 off too (`duty-p4-nor2`; k = 0 R2 off
+  passes). Trace (`probe_duty.py`): `α_max = 0.9999999999999991`, §5.3's first paragraph lands only the
+  exact-minimum-ratio outlet amounts ((6, 7) or (5,)), the others keep a residue, the trial halves, and n_O halves
+  per iteration until stagnation. The overshoot analogue of R2's defect; any fix needs a rule the ruling does not
+  state. Acceptance item (2) at k = +4 is therefore a MISS on these two tests. Q: does the design lane want a ruling
+  on crossing ties (a real platform whose LU overshoots unevenly would show it)?
+- **X08-CID-2-F2 (Q3 answered).** `main`'s legacy route lands by R2: `tests/test_t06_f4_g7.py` starts 3 (1) and 17
+  (2), residues such as `[0, 0, 1.38778e-17]` in `H_S6_liquid`'s input before; trajectories change, the G7 line
+  (20/20 VERIFIED, 6/14, worst 0.0348) is identical with and without R2; F0 does not move.
+- **X08-CID-2-F3 (counter artifact, not R2).** With the counter's `sitecustomize` on, the surface suite fails
+  `test_t07_c2_t03_variants.py` (its P5 check: the independent script imports nothing from `openflowsheet`; the
+  counter imports it). Without the counter: 1 passed.
+- **X08-CID-2-F4 (register).** R-1084 exists on `main` only; wp/X08's register ends at R-1083, so R-1085 follows
+  R-1083 here and the merge orders them.
+- No generator with `--check` covers the register or K03 (`scripts/k03_evidence_manifest.py` writes a manifest for
+  a given commit; it has no check mode). `compiler_sha256`: `numerics/newton.py` is not in `COMPILER_MODULES`.
+
+**Acceptance.**
+(1) The four files, CoolProp hidden, at 4302b590: 134 passed, 10 xfailed, 1 failed (the k = +4 duty case, F1)
+under each of Prescott, Nehalem, Sandybridge, Haswell; at dc3dab1c the new file 12 passed, 1 xfailed under each.
+Landings 26 Prescott (the F2 cell), 25 the other three.
+(2) The three files on Haswell: k = −4 122 passed, 10 xfailed (56 landings); k = +4 2 failed (F1), 120 passed.
+(3) `coverage_matrix --check` clean: 132 triples, 50 VERIFIED, 82 refused (rows byte-identical), 0 landings;
+X08's bitwise pins (`test_delegated_route`, `test_fluid_labels`, `test_reactivation_flash`,
+`test_x08_r7_saturated_point`) 24 passed, 0 landings.
+(4) F0 PASS: M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42; 0 landings.
+(5) `main`'s Newton tests (33 files) 767 passed (3 landings, F2); `tests/f5 tests/x08` 403 passed, 13 xfailed,
+1 failed (the k = +4 case before dc3dab1c; 23 landings, all in the new file); `tests/f6` 531 passed, 2 skipped,
+1 xfailed (2 landings); surface 2544 passed, 28 skipped, 1 failed (F3; without the counter it passes), 0 landings.
+(6) Counts as above; the counter lived only in `~/.cache` (no repository file), so nothing to remove.
+(7) mypy: `Success: no issues found in 506 source files`. (8) ruff check and format clean on the touched files.
+Mutation: with R2 off the new file fails 7 (the unit test, the step test, the four k = −4 cases and the k = +4 duty case).
+
+Not done: push, CI run.

@@ -20734,3 +20734,48 @@ option 2); extending the golden at `aa5822ac` (23 named-branch requests have no 
 - A later campaign's store exports: each needs its own ruling adding one tuple entry with its count (ruling §7.1).
 - A regenerated `change_set_golden.json`: A6 fails by design.
 - A dry run that writes under `benchmarks/t07/v17/runs`.
+
+## R-1085: K03's Newton lands an exact Newton target of `+0.0` that the factorization undershoots (amends R-064's lineage, R-782) (2026-12-12)
+
+| | |
+| --- | --- |
+| Date | 2026-12-12 |
+| Decided by | design lane (`architect`, X08-CID ruling 2, rule R2); the user, Decision Desk card `ofs-line07-x08-cid-landing`, option A, signed 2026-12-12T09:45Z; the build lane implemented it on wp/X08 (X08-CID-2, commits 27ed23d7, 4302b590, dc3dab1c) |
+| Normative text | `docs/derivations/K03-solver-spec.md` §5.3 (c) (amended 2026-12-12); `docs/F6_DECISIONS.md` `## X08-CID` Ruling 2 and the X08-CID-2 work order; `## X08-CID-2` (the measurements) |
+| Evidence | *measured* (wp/X08, local x86-64, OpenBLAS kernels Prescott, Nehalem, Sandybridge, Haswell). Without R2, X08's dormant classes follow the sign of the LU's rounding: F2 (PR-LB' zero-flow cell) fails under Prescott, F3 (dormant heater, ĥ_O at its seed) on macOS and under the 1 − 4ε step falsifier on Linux. With R2: the four acceptance files pass under all four kernels and under the −4ε falsifier; F0 PASS; `coverage_matrix --check` 50 VERIFIED, 82 refused, 0 landings. Landings counted over the gates: see "Landings" below |
+| Affected packages | K03 (Newton core, `numerics/newton.py`); X08 (outlet triggers and route rows that expose the defect); F6 (dormant heater and mixer forms) |
+
+**Decision.** At a Newton step with `α_max = 1`, a component `k` with `lower_k = 0.0`, `x_k > 0.0`, `d_k < 0.0`
+and `x_k + d_k > 0.0` lands on `+0.0` at the full step when some row `r` has `J_rk ∈ {+1.0, −1.0}`, every other
+nonzero entry of row `r` is at a column `j` with `x_j == 0.0` and `d_j == 0.0` (`d` as taken, after R-064/R-782's
+release), and `F_r(x) == J_rk · x_k` bitwise. Then `d_k := −x_k` (and the step record's entry is its scaled value)
+and `k` joins the landing set. Row `r` alone fixes the exact Newton step on `k` at `−x_k`, so only the
+factorization's rounding is discarded, as R-064 discards it on `Z*`. No tolerance. A step that crosses a bound
+(overshoot) and an exact step are untouched. `numerics/newton.py`: `_target_landing`, applied by
+`_bound_aware_step` to `_release_step`'s direction at `α_max == 1.0`.
+
+**Rejected alternatives, and why** (X08-CID Ruling 2).
+- (i) Dormancy within a tolerance at closure: it contradicts D7's exact test (ADR 0001 D3.1).
+- (ii) Landing at a converged attempt in X08's `settle`: it fixes F2, F3, cf2, cf4 and cf7 but not cf3, which
+  never converges (`STAGNATION`), and it would need an ADR 0065 D7 amendment.
+- (iii) Reading dormancy through the rows at the screen and at openings (an X08-local D7 amendment): it makes a
+  copy unit's outlet dormancy its inlet's, the effect S-1 removed, and it rewrites warm-start openings.
+- (iv) A tolerance on the landing test in Newton: a tolerance where an exact criterion exists.
+
+**Landings** (a temporary counter on `_target_landing`, X08-CID-2 item (6), since removed). `coverage_matrix
+--check` 0; X08's bitwise pins 0; F0 0; `main`'s Newton tests (33 files naming `_bound_aware_step` or
+`BOUND_BLOCKED`) 3, all in `tests/test_t06_f4_g7.py` starts 3 (1) and 17 (2): those trajectories change, the G7
+summary line (20/20 VERIFIED, split 6/14, worst 0.0348) is identical with and without R2; `tests/f6` 2 (the dormant
+heater with duty, on the unperturbed Haswell kernel); `tests/f5 tests/x08` 23, all in the new
+`tests/x08/test_x08_rounding_sign.py`; surface suites 0.
+
+**What would reopen it.**
+- A landing in a VERIFIED coverage case or a move of F0.
+- A case where the condition holds and the exact Newton step on `k` is not `−x_k` (it cannot, with `J`
+  nonsingular, unless the row reading is wrong).
+- The overshoot analogue (finding X08-CID-2-F1): a crossing step lands only the components at the exact minimum
+  ratio and leaves the others a residue; a rule for it is a new ruling, not a widening of this one.
+
+**Watch for.**
+- R2 copied into T04's PTC core without its own argument (scope: the Newton core, as the release).
+- A tolerance added to any of the comparisons.
