@@ -826,3 +826,21 @@ Ruling: `docs/derivations/W3-round1-rulings.md` §7 item 8, §9 row W3-R1-8.
 - **Numbers (`~/.cache/line07/r18*.log`)** tests/f4 148 passed (base e4d14463: 148 passed); tests/f6 555 passed, 2
   skipped, 2 xfailed; tests/w3 92 passed, 14 xfailed; surface 2546 passed, 28 skipped; all as baseline. msg_catalogue
   check PASS; F0 PASS (M1-M9 identical). ruff check and format clean.
+
+## W3-R1-6 (the class map and cells after rulings §14.2; Sonnet; brief `docs/briefs/LINE07-W3-R1-6b.md`)
+
+- **Done (tests only, no `src/` change):** `classify` (`tests/f5/test_boundary_diagnostics.py`) reads "the closure
+  answered" as the report's `reason` in `ANSWERED = (stable, witness, within_tau_beta)` (rulings §5, §14.2 (a)), not
+  `tm_min`. An `indicator_untracked(P, L)` note reads `ambiguous` only where the closure did not answer at P; then any
+  report with `near_threshold` makes the run `ambiguous`; else `none`. `Cell` gains kind `none`/variant `untracked`
+  (ids `{path}-none-untracked`: the old track-double cells); the `ambiguous` cells (variant "") are now the near cells:
+  feed at `at.one`, drum at boundary + side * `NEAR` (`NEAR` = 1e-6 K, named constant), no double. Item (v) per §14.2.
+  Module docstring updated. `tests/w3/test_row5_pb.py`: `F4` dropped, R5.A6 unmarked (merged with W3-R1-4's `F3` drop).
+- **Numbers (C1):** near cells `ambiguous`, drum closure tm_min (near_threshold true, reason stable): MG-VB 2.9537e-8,
+  MG-VB' 2.7949e-8, PR-LB 4.3766e-8, PR-LB' 3.9413e-8 (all within 1e-3 rel). `none`/`untracked` cells `none`, tm_min
+  0.05768, 0.05466, 0.15871, 0.14423. PB-A prop `none`, PB-B prop `none`, PB-C prop `ambiguous`, PB-D hint `none`
+  (R5.A6 passes), PB-B hint `zero_flow`. No other classify move.
+- **Run:** tests/f5 + tests/x08 + tests/w3: 506 passed, 24 xfailed, 0 failed (f5 393 = 373 + 20, 13 xfailed; x08 18; w3
+  95 = 94 + R5.A6, 11 xfailed = 12 - 1), `~/.cache/line07/r16b-main.log`. ruff check and format clean.
+- **D3-Q4 count** (`tangent_plane` calls with C > 1, result `pass`, 0 answered trials, tm_min None, over the 506+24
+  tests): 0 of 31725 C > 1 calls (33307 in all), `~/.cache/line07/r16b-d3q4.count`. The hole is not hit by the suites.
