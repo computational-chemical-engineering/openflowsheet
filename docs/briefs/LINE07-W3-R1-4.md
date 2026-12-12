@@ -30,7 +30,9 @@ serialization; a `vanishing_slot` message catalogue entry.
   ends `BOUND_BLOCKED` with blocker `h5@mixed~n[EDC]` and **no** amount observation (D2-Q2 = no), so HR is not this
   WO's target; record whether HR φ 0.01 and 0.001 change outcome under R1-4 (they must not change class without a
   reason you name).
-- Baseline at e4d14463: BASELINE_PENDING.
+- Baseline at e4d14463 (orchestrator's post-merge run, `~/.cache/line07/w3-merge-r15b.log`): `tests/w3` 92 passed,
+  14 xfailed; `tests/x08` 18 passed; `tests/f5` 371 passed, 13 xfailed; `tests/f6` 555 passed, 2 skipped, 2 xfailed;
+  surface 2546 passed, 28 skipped; F0 PASS (9/9); coverage 132 triples, 50 VERIFIED, 82 refused.
 
 ## Rejected (do not revisit)
 
