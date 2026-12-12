@@ -67,7 +67,11 @@ with F8), one per package at its widening end.
    `verify/phase_check.py`, registry re-pin, the 31 mypy errors, the joint D5 (d) x trial-map control, triage 3.2b);
    the U-2 card (text `docs/derivations/W3-U2-card-text.md` on wp/W3); WO6; W3 close-out with slice §7 vs gate table
    reconciled (triage 2.1c).
-4. Then the tail (WT), the X items, REL070 (line file carries the per-exit table, triage 2.1d; the four W3 outcomes
+4. **1.0 contract revision** (the user's Q1-Q8 feedback via codex, LINE07-C10-feedback): one specifier pass in a free
+   slot off the critical path (revised `docs/roadmap/1.0-contract-draft.md`, ADR and roadmap amendment text; Q5's
+   fourth study as a separate option with cost; never the ammonia manuscript). Census, performance and gap assessment,
+   and the 0.8-1.0 priorities first in 0.8; then one Desk card (A with the fourth study, B without, C hold).
+5. Then the tail (WT), the X items, REL070 (line file carries the per-exit table, triage 2.1d; the four W3 outcomes
    and the `local` qualifier, 2.1a-b; the 3.3 manifest guard in the RC preflight).
 
 Older positions and next-action blocks: `docs/LINE07_STATE_history.md`.

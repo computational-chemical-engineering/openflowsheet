@@ -2484,3 +2484,15 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   2546p 28s, 0 failed; HR φ 0.1/0.01/0.001 render and x SHA equal 76137479's; matrix 132/50/82; F0 PASS. (3) ruff
   clean, mypy 31 (base). Orchestrator spot-check on 0f52eaac: `test_w3_conversion_state.py test_w3_reopen_restore.py`
   5 passed. W3 review S1 and W3-RV-1-F1 closed. VR-0 (specifier) launched in the freed slot.
+- 2026-12-13 DECISION LINE07-C10-feedback: the user's feedback on the 1.0 contract draft (Q1-Q8, C03, C07, C18,
+  performance baselines) arrived from codex-OpenFlowsheet via hub (sent 12-12 23:47Z); hub confirmed 12-13 that the user
+  asked codex to send it, so it is the user's input for drafting (not approval). Assessment sent to codex via hub:
+  Q1-Q4, Q6-Q8, C03, C07, C18 accepted for drafting. Q3 is supported by X08-CI1-F1: the OpenBLAS kernel changes a path
+  on one Linux x86-64 host, so the replay class names dependencies, BLAS kernel and threads. C07 conflicts with ADR 0067
+  D1 (v1-path runs keep v1 bundles): reconcile with a common evidence interface. Q5 (fourth study, ammonia synthesis
+  with a detailed PyMRM reactor) is new scope with no PyMRM coupling today and must not use the ammonia manuscript:
+  drafted as a separate option with a cost estimate. Formal approval: one Desk card on the revised contract, ADR and
+  roadmap amendment (A with the fourth study, B without, C hold). DECISION: the revised draft is one specifier pass in a
+  free slot off the 0.7 critical path, at the latest at the start of 0.8 planning; census, performance and gap
+  assessment and the 0.8 to 1.0 priorities first in 0.8, before the card. Alternative: a draft now (rejected: both slots
+  are on X08 and the VR blockers). Reversible by: the user asking for it sooner.
