@@ -948,6 +948,28 @@ def _reopen(
     return signature, x
 
 
+def _saved(run: _Run) -> tuple[Any, dict[str, tuple[str, ...]]]:
+    """What `_reopen` changes before it can refuse, at the frozen openings (W3-RV-1): each
+    `phase_set` point's opening in the model (`MaterialModel.openings`; `None` for a model
+    without it) and the routings' near-threshold characters. The routings themselves are the
+    frozen signature's values; the forms are applied last, after every point that can refuse."""
+    openings = getattr(run.model, "openings", None)
+    points = [slot.subject for slot in run.frozen if slot.coordinate == PHASE_SET]
+    return (None if openings is None else openings(points)), dict(run.near_threshold)
+
+
+def _restore(run: _Run, saved: tuple[Any, dict[str, tuple[str, ...]]]) -> None:
+    """The frozen openings back after a refused `_reopen` (W3-RV-1): the points' (`_saved`),
+    each routing told its frozen assignment again, and the near-threshold characters."""
+    openings, near_threshold = saved
+    if openings is not None:
+        run.model.restore_openings(openings)
+    for slot in run.frozen:
+        if slot.coordinate == PHASE_ROUTING:
+            run.problem.open_routing(slot.subject, cast(Assignment, slot.value))
+    run.near_threshold = near_threshold
+
+
 def _restart_opening(
     run: _Run, decision: Decision
 ) -> tuple[tuple[Signature, npt.NDArray[np.float64]] | None, Decision]:
@@ -955,13 +977,17 @@ def _restart_opening(
     W3-R1-2 (W3-round1-rulings §1 (b)): a point that refuses there (a material `DomainError`:
     its flash outside the box, a set it cannot hold) refuses the opening as `opening_check`'s
     `active_set` does (T03 §5.1): the decision becomes terminal `CHECKPOINT_INCOMPATIBLE`, never
-    an exception out of the contract (DECISION W3-R1-2-2)."""
+    an exception out of the contract (DECISION W3-R1-2-2). W3-RV-1 (W3 review M1, D2-Q5): the
+    refused opening is undone first (`_restore`), so that nothing after the terminal decision
+    (its observations, the certificate, `state_points`) reads a point or a routing through it."""
     conversion = decision.conversion
     assert conversion is not None
     target = run.signatures[conversion.signature]
+    saved = _saved(run)
     try:
         return _reopen(run, target, np.array(conversion.opening, dtype=np.float64)), decision
     except DomainError as error:
+        _restore(run, saved)
         found = _POINT.match(str(error))
         refused = OpeningRefusal("active_set", found["point"] if found else "opening")
         return None, Decision(

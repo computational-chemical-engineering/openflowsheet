@@ -122,6 +122,7 @@ __all__ = [
     "Composition",
     "EntryRead",
     "MaterialModel",
+    "Openings",
     "OutputRequest",
     "PhasePolicy",
     "PointEvaluation",
@@ -256,6 +257,15 @@ class PointScales:
 
     row: float
     enthalpy_step_per_kelvin: float
+
+
+@dataclass(frozen=True, slots=True)
+class Openings:
+    """`MaterialModel.openings`: some points' opening state, for `restore_openings` (W3-RV-1).
+    Per point: (point, signature, opened dormant, face, solved state, tracked W_p, cache entry),
+    `None` for an entry the point does not hold."""
+
+    saved: tuple[tuple[str, Any, bool, Any, Any, Any, Any], ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -594,6 +604,39 @@ class MaterialModel:
         """`open`'s flash without the opening: the kernel's answer at `inputs` (ADR 0005 D3's
         "ask the kernel"); the point's signature is unchanged. Raises as `open`."""
         return self._flash(point_id, inputs)[0]
+
+    def openings(self, point_ids: Sequence[str]) -> Openings:
+        """W3-RV-1 (W3 review M1, D2-Q5): the points' opening state as `open` leaves it (the set,
+        whether dormant, the face, the solved state, the tracked W_p and the cache entry), so that
+        `restore_openings` can undo the openings that follow."""
+        return Openings(
+            tuple(
+                (
+                    pid,
+                    self._signatures.get(pid),
+                    pid in self._opened_dormant,
+                    self._faces.get(pid),
+                    self._solved.get(pid),
+                    self._tracked.get(pid),
+                    self._cache.get(pid),
+                )
+                for pid in point_ids
+            )
+        )
+
+    def restore_openings(self, openings: Openings) -> None:
+        """Each point of `openings` back to its saved state, as if no `open` had run since: a
+        refused restart's partial reopen undone (W3-RV-1)."""
+        for pid, signature, dormant, face, solved, tracked, cached in openings.saved:
+            _put(self._signatures, pid, signature)
+            _put(self._faces, pid, face)
+            _put(self._solved, pid, solved)
+            _put(self._tracked, pid, tracked)
+            _put(self._cache, pid, cached)
+            if dormant:
+                self._opened_dormant.add(pid)
+            else:
+                self._opened_dormant.discard(pid)
 
     def _flash(
         self, point_id: str, inputs: Sequence[float]
@@ -1323,6 +1366,14 @@ def _degenerate(result: EquilibriumResult, inputs: Sequence[float], count: int) 
     scalar test); a mixture's TP state is fixed by (T, P)."""
     support = sum(1 for amount in inputs[:count] if amount != 0.0)
     return support == 1 and result.stability.tm_min == 0.0
+
+
+def _put[V](store: dict[str, V], key: str, value: V | None) -> None:
+    """`store[key] = value`, or `key` dropped when `value` is `None` (`restore_openings`)."""
+    if value is None:
+        store.pop(key, None)
+    else:
+        store[key] = value
 
 
 def _dormant(inputs: Sequence[float], count: int) -> bool:
