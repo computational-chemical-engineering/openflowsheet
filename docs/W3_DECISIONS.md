@@ -850,8 +850,11 @@ Ruling: `docs/derivations/W3-round1-rulings.md` §7 item 8, §9 row W3-R1-8.
 - **Done (rulings §14.3, W3-R1-5c):** `CheckResult.margin: tuple[float, float] | None = None` (last field, not in
   `as_document`); `grade` writes the `near_threshold` entry from `check.margin` when set, else (`value`, `tolerance`),
   key order unchanged; `_near` sets `margin=(entry.phase_stability.tm_min, TAU_TM)` and raises `ValueError` on a flag
-  with `tm_min` None; `phase_check.TAU_TM` is now imported from `openflowsheet.phase.stability` (same 1e-8; still
-  re-exported in `__all__`). Docstrings of `_near` and the module paragraph updated. ADR not edited (D3 sentence is on
+  with `tm_min` None; `TAU_TM` stays `phase_check`'s own 1e-8 (equal to `phase.stability.TAU_TM`).
+  DECISION: the rulings say import it from `phase.stability`; `tests/f5/test_phase_check_c1.py::
+  test_the_check_does_not_import_phase` forbids the verifier any `openflowsheet.phase` import (independence, ADR 0007),
+  and the import failed it. Alternative: relax that guard or move the constant (an ADR matter). Reversible by: one
+  import line. Value identical, so no number moves. Docstrings of `_near` and the module paragraph updated. ADR not edited (D3 sentence is on
   the W3 amendment card, D3-Q3).
 - **Numbers:** PB-C prop's entry is now `{'check': 'phase_admissibility.D#drum.stability', 'kind': 'near_threshold',
   'threshold': 1e-08, 'value': 4.5166315132405543e-11}`, `value` == the report's `phase_stability.tm_min`; before it

@@ -97,7 +97,6 @@ from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.state import EvaluationState
 from openflowsheet.methods.delegated_face import delegated_face
 from openflowsheet.methods.phase_model import held_root
-from openflowsheet.phase.stability import TAU_TM
 from openflowsheet.thermo import PropertyRequest
 from openflowsheet.verify import CheckResult, dormant, evaluated, unsupported
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
@@ -127,6 +126,8 @@ CLAIM_EXACT: Final = "exact"
 #: A claim of a local search (Q5.R4; the solver's `CLAIM_LOCAL`, restated) and its limitation.
 CLAIM_LOCAL: Final = "local"
 LOCAL_LIMITATION: Final = "local search; global stability not established"
+#: Q5.R3's τ_tm: a trial is a witness iff its tm* is below −τ_tm.
+TAU_TM: Final = 1e-8
 CATEGORY: Final = "phase_admissibility"
 #: The refusal of the methods' phase rule (`thermo/iapws95.py`, `thermo/coolprop_heos.py`): the
 #: method does not answer the requested phase at (T, P), its admissibility decision (Q5.R5).
