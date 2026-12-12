@@ -613,7 +613,13 @@ def _newton(
     model: str | None = None,
 ) -> tuple[list[Slot], float, float, int]:
     """The fixed-set Newton (module docstring). For TV and TBETA `pressure` is the start of the
-    free P and `t0` the fixed T; the free variable (T, or P) is returned in T's place."""
+    free P and `t0` the fixed T; the free variable (T, or P) is returned in T's place.
+
+    The start covers z's support (W3 rulings §14.1, W3-D3-1b): a feed component that every slot
+    carrying it holds at exactly 0.0 is seeded in each such slot p at (z_j / Σ_k z_k) S_p, S_p the
+    slot's total as given (an incipient slot's W total); with every such S_p = 0.0 it stays 0.0.
+    Without the seed its ln n is −inf in every slot, and no call returns (TP: NaN amounts, then
+    `root_absent`), so every call that returned before the seed returns the same bits."""
     on = z > 0.0
     cs = int(on.sum())
     pi = len(slots)
@@ -645,7 +651,13 @@ def _newton(
         select = on.copy()
         select[on] = carry[p]
         selects.append(select)
-    u = np.concatenate([np.log(np.asarray(s.n)[on][carry[p]]) for p, s in enumerate(slots)])
+    start = np.array([np.asarray(s.n)[on] for s in slots])
+    bare = ~((start != 0.0) & carry).any(axis=0)  # every slot carrying j holds 0.0 of it
+    if bare.any():
+        totals = np.array([float(np.asarray(s.n).sum()) for s in slots])
+        seed = np.outer(totals, z[on] / n_total)
+        start[carry & bare[None, :]] = seed[carry & bare[None, :]]
+    u = np.concatenate([np.log(start[p][carry[p]]) for p in range(pi)])
     ln_z = np.log(z[on])
     n_eq = size_u - cs
 

@@ -20,6 +20,12 @@ K-values), never openflowsheet; PH's is `benchmarks/w3/panel/reference.json` sta
   witness's slot is born holding its root's declared branch at W (at 8f0224d9 it held 0 and,
   carried to the three-root solution, read the liquid root and was dropped).
 
+- S1 (W3 rulings §14.1, §14.5 row W3-D3-1b): the set solve at F9#feed's state (279.15 K,
+  2634450 Pa) from one FLUID slot holding F9 (Cl2 0.0), z = F9 with Cl2 1.592282737759279e-17
+  mol/s, returns one FLUID slot on root 0 with n = z (1e-15 relative, Cl2 1e-30 absolute): the
+  start seeds the component no slot holds. Before the seed it raised `root_absent` (ln 0 in the
+  only slot carrying Cl2, NaN amounts).
+
 W3-R1-3-F1 (`docs/W3_DECISIONS.md`): the reference vapour at the two upper pressures has one real
 root, which the face reports at index 0, while the flash's vapour slot opened on root 2 at z
 (three roots). Rulings §12 (DECISION W3-R1-3b-1): a held root names a density branch, and the
@@ -43,9 +49,10 @@ import mpmath as mp  # noqa: E402
 import w3_vcm_reference as vcm  # noqa: E402
 from test_w3_records import SUBSTREAM, _lock_of_the_file  # noqa: E402
 
+from openflowsheet.material.phase_id import PhaseId  # noqa: E402
 from openflowsheet.methods.native import NativeProvider, compose_method  # noqa: E402
 from openflowsheet.methods.phase_model import PhaseModelValues, held_root  # noqa: E402
-from openflowsheet.phase.multiphase import FaceFlash, flash_face  # noqa: E402
+from openflowsheet.phase.multiphase import FaceFlash, Slot, flash_face, solve_set  # noqa: E402
 
 TOL: Final = 1e-12
 T_PROBE: Final = 380.0
@@ -270,3 +277,27 @@ def test_u1_the_hr_drum_state_is_two_phase(provider: NativeProvider) -> None:
     assert db <= U1_ABS
     assert dx <= U1_ABS
     assert dy <= U1_ABS
+
+
+#: F9#feed's state in PB-B hint (W3 rulings §14.1 (d)) and the Cl2 trace the raw blocked direction
+#: put on z there.
+T_FEED: Final = 279.15
+P_FEED: Final = 2634450.0
+CL2_TRACE: Final = 1.592282737759279e-17
+
+
+def test_s1_the_set_solve_seeds_a_component_no_slot_holds(provider: NativeProvider) -> None:
+    z = Z.copy()
+    z[1] = CL2_TRACE
+    frozen = Slot(PhaseId("FLUID", None, 1), "FLUID", 0, n=tuple(float(v) for v in Z))
+    assert frozen.n[1] == 0.0
+    solved, t, residual, iterations, records = solve_set(
+        provider.face, (frozen,), z, P_FEED, T_FEED, "TP"
+    )
+    print(f"S1: t {t!r}, residual {residual!r}, iterations {iterations}, n {solved[0].n!r}")
+    assert [(s.model, s.root) for s in solved] == [("FLUID", 0)]
+    assert t == T_FEED and records == []
+    n = np.asarray(solved[0].n)
+    assert abs(n[1] - CL2_TRACE) <= 1e-30
+    for j in (0, 2, 3, 4):
+        assert abs(n[j] - z[j]) <= 1e-15 * z[j]
