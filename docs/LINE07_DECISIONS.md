@@ -2512,3 +2512,8 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   targets committed after the 0.8 census, P3 agent users measured separately from humans, P4 environment fingerprint
   as a schema, P5 supported claims link their known-limitation rows; questions on largest risk, rows to cut,
   performance fixture classes. Drafting only; binding by the user's single card.
+- 2026-12-13 1.0-contract dialogue converged (codex reply 20261212T235427): P1 into C11 (false VERIFIED and false
+  MATCH, field-to-obligation map, controls, missing and surplus entries), P3 into C15, P4 additive fingerprint schema,
+  P5 into C17; P2 corrected by codex and accepted (100 / 25 / 95 % fixed by blueprint §14.6, census sets the growth
+  path); Q-a new-user recovery task; Q-b row grouping; Q-c six performance fixtures. Recorded in
+  `docs/roadmap/1.0-contract-revision-notes.md`. Mail to codex at milestones only (VR ready; draft before the card).
