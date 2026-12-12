@@ -35,6 +35,7 @@ sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 
 import coverage_matrix as cm  # type: ignore[import-not-found]  # noqa: E402
 from s07_coolprop_support import require_coolprop  # noqa: E402
+from x08_platform_support import same_or_within_policy  # noqa: E402
 
 import openflowsheet.verify.stream_point as sp  # noqa: E402
 import openflowsheet.verify.v2_certificate as vc  # noqa: E402
@@ -158,7 +159,10 @@ def _table(case: dict[str, Any], method: str) -> None:
     for (connection, k), (phases, temperature) in TABLE[method].items():
         found = _point(case, connection, k)
         assert not isinstance(found, BaseException), (connection, k, found)
-        assert found[:2] == (phases, float.fromhex(temperature)), (connection, k, found[:2])
+        # the phase set everywhere; T bitwise on Linux x86-64, ADR 0007 D2.1 on aarch64 (one ulp
+        # apart there: O2 k = 0, 288.8846394202848 against 288.88463942028477; X08-CI1)
+        assert found[0] == phases, (connection, k, found[:2])
+        assert same_or_within_policy(found[1], float.fromhex(temperature)), (connection, k, found)
         ruled = method == METHOD and connection == "O1" and k in RULED
         assert [r for r in found[2] if r.startswith("lever amount")] == (
             [RECORD] if ruled else []

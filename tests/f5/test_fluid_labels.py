@@ -39,6 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from compose_support import SUBSTREAM, method  # noqa: E402
 from material_support import ELEMENTAL  # noqa: E402
 from test_x08_lock import x08_lock  # noqa: E402
+from x08_platform_support import same_or_within_policy  # noqa: E402
 
 from openflowsheet.material.phase_id import PhaseId  # noqa: E402
 from openflowsheet.methods.native import NativeProvider, compose_method  # noqa: E402
@@ -128,7 +129,9 @@ def test_q4_a8_pure_fluid_order_by_v_hat(beta: float) -> None:
     print(f"\nQ4.A8 beta {beta}: n {liquid.n[0]!r} {vapour.n[0]!r}, masses {masses!r}, "
           f"T - T_sat {found.temperature - T_SAT:.3e}")  # fmt: skip
     if beta == 0.5:
-        assert masses[0] == masses[1]  # bitwise: v̂ alone decides (registered for that reason)
+        # bitwise: v̂ alone decides (registered for that reason); off Linux x86-64 the masses
+        # differ by one ulp (aarch64, macOS: 0.009007634 against 0.009007634000000002), D2.1
+        assert same_or_within_policy(masses[0], masses[1]), masses
 
 
 def test_q4_a8_mutation_mass_alone_swaps_the_labels_between_a_quarter_and_three_quarters() -> None:
@@ -143,7 +146,8 @@ def test_q4_a8_mutation_mass_alone_swaps_the_labels_between_a_quarter_and_three_
     assert liquid_ids == [FLUID_2, FLUID]
     # at β = 0.5 every key but v̂ ties: with v̂ dropped the order is undecided there
     liquid, vapour = _keys(_a8(0.5), v_hat=False)
-    assert (liquid.x, liquid.mass) == (vapour.x, vapour.mass)
+    assert liquid.x == vapour.x
+    assert same_or_within_policy(liquid.mass, vapour.mass), (liquid.mass, vapour.mass)  # X08-CI1
 
 
 # -- Q4.A9 ---------------------------------------------------------------------------------------

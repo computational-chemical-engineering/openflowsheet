@@ -28,7 +28,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from compose_support import SUBSTREAM, composed, method  # noqa: E402
 from material_support import ELEMENTAL  # noqa: E402
+from s07_coolprop_support import require_coolprop  # noqa: E402
 from test_x08_lock import x08_lock  # noqa: E402
+from x08_platform_support import BITWISE_HERE  # noqa: E402
 
 from openflowsheet.compiled import EvaluationContext  # noqa: E402
 from openflowsheet.material.point_eval import evaluate_state, extensive  # noqa: E402
@@ -254,19 +256,23 @@ def test_one_component_methods_flash_bitwise_as_before(
     identifier: str, phase: str, dh: float
 ) -> None:
     """iapws95 and coolprop-heos (C = 1, no delegated face): TP at 300 K, 1e5 Pa and PH two-phase
-    (the saturation route) are bitwise the base's."""
+    (the saturation route) are bitwise the base's. The digests are of floats recorded on Linux
+    x86-64 and are compared there only (aarch64: coolprop-heos PH differs; ADR 0007 D2, X08-CI1);
+    the route is asserted everywhere."""
+    if identifier == "composed.coolprop-heos-v1":
+        require_coolprop()  # the coolprop extra (S07 spec §17.4); CI installs it on Linux only
     provider = composed(identifier)
     assert delegated_face(provider) is None
     basis = FlashBasis((0.018,))
     tp = flash((1.0, 300.0, 1e5), TP, "method", provider, basis)
-    assert _digest(tp) == PINS[(identifier, "TP")]
+    assert not BITWISE_HERE or _digest(tp) == PINS[(identifier, "TP")]
     context = _context(provider, identifier)
     found = evaluate_state(provider, phase, (1.0,), 300.0, 1e5, ("h",), context)
     assert not isinstance(found, str), found
     h_total = extensive(provider, "h", found, (1.0,))[0] + dh
     ph = flash((1.0, h_total, 1e5), PH, "method", provider, basis)
     assert ph.route == "saturation"
-    assert _digest(ph) == PINS[(identifier, "PH")]
+    assert not BITWISE_HERE or _digest(ph) == PINS[(identifier, "PH")]
 
 
 def test_native_method_flashes_bitwise_as_before() -> None:
