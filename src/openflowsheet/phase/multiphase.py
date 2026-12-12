@@ -377,19 +377,14 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
     empirical, not implied by the algorithm (X08-WO2c2: max 2.26 in units of (π+S)εr, 0
     exceptions in 62412 calls).
 
-    Each pass takes the least-squares Newton step on the free fractions F (β_p > 0, or β_p = 0
-    with g_p < 0), Jacobi-scaled (D = diag(h)^-1/2, so rcond sees collinearity and not the
-    slots' scale spread). **Hold:** a slot at zero whose Newton component points out is dropped
-    from F and the step re-solved without it. With q = h_FF s_F and ρ = g_F + q the pass is
-    (N) a Newton pass where q exceeds τ r (the gradient when the step is no descent), (Fl) a
-    flat pass along the directions lstsq truncated, where ρ exceeds τ r and F is linear to
-    rounding (unbounded step, cut at the first slot to reach zero), or (C) a coordinate step
-    into the held slot of most negative g_p/r_p beyond τ r_p; none applies: converged. A trial
-    is backtracked until feasible and F(trial) ≤ F(β), or its directional derivative along the
-    step is ≤ 0 (F's rounding is ε|F|, its slope's is ε|s|r). The loop also stops on the
-    gradient (1e-15), after 60 halvings, and at 500 passes. For π > S the Hessian is singular;
-    the flat pass reaches the minimiser, slowly (probe: up to 216 passes); the controller does
-    not reach that case: TP holds π ≤ C before substitution, and substitution runs at TP only."""
+    Each pass takes `_rr_direction`'s step, (N), (Fl) or (C), on the free fractions F (β_p > 0,
+    or β_p = 0 with g_p < 0); none applies: converged. A flat step (Fl) is cut at the first slot
+    to reach zero. A trial is backtracked until feasible and F(trial) ≤ F(β), or its directional
+    derivative along the step is ≤ 0 (F's rounding is ε|F|, its slope's is ε|s|r). The loop also
+    stops on the gradient (1e-15), after 60 halvings, and at 500 passes. For π > S the Hessian
+    is singular; the flat pass reaches the minimiser, slowly (probe: up to 216 passes); the
+    controller does not reach that case: TP holds π ≤ C before substitution, and substitution
+    runs at TP only."""
     pi, components = ln_phi.shape
     tau = 2.0 * (pi + components) * float(np.finfo(float).eps)
     a = np.exp(-ln_phi - np.max(-ln_phi, axis=0))  # (π, S), 1/φ scaled per component
@@ -407,36 +402,10 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
         if free.size == 0 or float(np.max(np.abs(g[free]))) <= 1e-15:
             break
         h = (a * (z / e**2)) @ a.T
-        diagonal = np.diag(h)
-        d = np.where(diagonal > 0.0, diagonal, 1.0)
-        on = free
-        step = _rr_newton(h, d, g, on)
-        out = (beta[on] == 0.0) & (step[on] < 0.0)
-        while out.any():  # hold: at most π re-solves
-            on = on[~out]
-            step = _rr_newton(h, d, g, on)
-            out = (beta[on] == 0.0) & (step[on] < 0.0)
-        q = h[np.ix_(on, on)] @ step[on]
-        rho = g[on] + q
-        bound = tau * r[on]
-        flat = False
-        if np.any(np.abs(q) > bound):  # (N)
-            if float(g @ step) >= 0.0:
-                step = np.zeros(pi)
-                step[free] = -g[free]
-        else:
-            step = np.zeros(pi)
-            if np.any(np.abs(rho) > bound):  # (Fl)
-                step[on] = -rho / d[on]
-                step[(beta == 0.0) & (step < 0.0)] = 0.0
-                flat = bool(np.any(step != 0.0))
-            if not flat:  # (C)
-                held = np.setdiff1d(free, on)
-                held = held[(beta[held] == 0.0) & (g[held] < -tau * r[held])]
-                if held.size == 0:
-                    break  # converged
-                k = int(held[np.argmin(g[held] / r[held])])
-                step[k] = -g[k] / h[k, k]
+        direction = _rr_direction(beta, g, r, h, free, tau)
+        if direction is None:
+            break  # converged
+        step, flat = direction
         if flat:
             limit, blocking = math.inf, -1
             for k in np.flatnonzero(step < 0.0):
@@ -465,6 +434,55 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
             break
         beta, value = trial, objective(trial)
     return beta
+
+
+def _rr_direction(
+    beta: Array, g: Array, r: Array, h: Array, free: Array, tau: float
+) -> tuple[Array, bool] | None:
+    """One pass's direction of `_rachford_rice` at β (gradient g = 1 − r, Hessian h, free slots
+    `free`, τ = 2(π+S)ε): `(step, flat)`, or None where none of (N), (Fl), (C) applies
+    (converged; X08-CID ruling 1).
+
+    The least-squares Newton step on the free fractions F (β_p > 0, or β_p = 0 with g_p < 0),
+    Jacobi-scaled (D = diag(h)^-1/2, so rcond sees collinearity and not the slots' scale
+    spread). **Hold:** a slot at zero whose Newton component points out is dropped from F and the
+    step re-solved without it. With q = h_FF s_F and ρ = g_F + q the pass is (N) a Newton pass
+    where q exceeds τ r (the gradient when the step is no descent), (Fl) a flat pass along the
+    directions lstsq truncated, where ρ exceeds τ r and F is linear to rounding (unbounded step,
+    `flat` true), or (C) a coordinate step into the held slot of most negative g_p/r_p beyond
+    τ r_p; none applies: converged."""
+    pi = beta.size
+    diagonal = np.diag(h)
+    d = np.where(diagonal > 0.0, diagonal, 1.0)
+    on = free
+    step = _rr_newton(h, d, g, on)
+    out = (beta[on] == 0.0) & (step[on] < 0.0)
+    while out.any():  # hold: at most π re-solves
+        on = on[~out]
+        step = _rr_newton(h, d, g, on)
+        out = (beta[on] == 0.0) & (step[on] < 0.0)
+    q = h[np.ix_(on, on)] @ step[on]
+    rho = g[on] + q
+    bound = tau * r[on]
+    flat = False
+    if np.any(np.abs(q) > bound):  # (N)
+        if float(g @ step) >= 0.0:
+            step = np.zeros(pi)
+            step[free] = -g[free]
+    else:
+        step = np.zeros(pi)
+        if np.any(np.abs(rho) > bound):  # (Fl)
+            step[on] = -rho / d[on]
+            step[(beta == 0.0) & (step < 0.0)] = 0.0
+            flat = bool(np.any(step != 0.0))
+        if not flat:  # (C)
+            held = np.setdiff1d(free, on)
+            held = held[(beta[held] == 0.0) & (g[held] < -tau * r[held])]
+            if held.size == 0:
+                return None  # converged
+            k = int(held[np.argmin(g[held] / r[held])])
+            step[k] = -g[k] / h[k, k]
+    return step, flat
 
 
 def _rr_newton(h: Array, d: Array, g: Array, on: Array) -> Array:
