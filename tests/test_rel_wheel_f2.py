@@ -217,7 +217,11 @@ def test_control_b_a_gp_c1_record_altered_in_the_installed_index(
 ) -> None:
     run = probes["b"]["runs"]["s11-gp/GP-C1"]["v2"]
     assert not wheel_data_check._ran(run)
-    assert "SCHEMA-01: component_unknown(CH3OH)" in json.dumps(run)
+    # X08 design round 5 ruling 1 (R-1084, fbfa10d3): the compiled branch reads the project's
+    # record stack for a component its bases lack, and a store error other than `data_unavailable`
+    # propagates, so the altered index is refused at the store, no longer as F2's
+    # `SCHEMA-01: component_unknown(CH3OH)` (X08-CI1 A-2 in docs/F6_DECISIONS.md).
+    assert run["error"] == {"type": "RecordStoreError", "message": "legacy_record_drift"}
     assert "v2_runs_as_v1" in _only_failing(_findings(probes["b"], probes["checkout"]))
 
 
