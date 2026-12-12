@@ -2447,3 +2447,20 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   Orchestrator spot-check on 76137479: `-k d4_2` 1 passed (139 s). Card `ofs-line07-w3-d4-scope` `executed` written.
   Worktree w3-d41 and wp/W3-D4-1 removed (ancestor of wp/W3). W3 left: D5 items 2-3 work order, U-2 card after D5,
   WO6, the 31 mypy errors after main merges into wp/W3, then W3's merge sequence.
+- 2026-12-13 DECISION LINE07-D5-judged: D5 (architect, Opus, about 257k tokens, over the 150k cap) committed wp/X08
+  fae3066f (`## D5` in `docs/F6_DECISIONS.md` line 4019 ff.). Item 1: K03 §5.3 (d), R-1086: at 0 < α_max < 1, if every
+  crossing component is in T ((c)'s one-row test set), land all of T on +0.0 at α_max; no tolerance; bit-identical
+  where today lands. macOS reading: mechanism a crossing tie (orchestrator right), outcome converged-absent, not
+  stagnation (orchestrator's "F1 class" loose). Prototype: coverage 132/50/82 and F0 with 0 firings, main's Newton
+  767p with 1 firing (G7 start 3, G7 line identical); symmetric (c) rejected (49 firings, one R-782 failure). Item 2
+  (S1) adopted, order amended (zero L's outlet, then map). Item 3 (W3-RV-1-F1): catch `StatePointRefusedError` as a
+  terminal CHECKPOINT_INCOMPATIBLE naming the point. WOs X08-CID-3 (Opus, wp/X08), W3-D5-1 (Opus, wp/W3). Q-D5-1..7
+  defaults taken (Q-D5-3: (c) and (d) ride on the X08 merge card's action text with R-1085, R-1086). Orchestrator
+  spot-check (Haswell, x08 worktree, `CASE=dormant D5_UNEVEN=5:4`): rule off CONVERGED `absent` labelled [] ĥ_O
+  999999.9999999999 (macOS's signature reproduced on x86); rule B `present` labelled `O~h` ĥ_O -298149.99999999994.
+  Q-D5-7: `/tmp/.git` absent at 00:00 (gone; owner unknown). DECISION: no derivation-checker pass on (d) -> the rule
+  is bitwise with no tolerance, the converged answer is judged by the independent certificate and the zero-flow
+  forms, and the three sources are the architect's argument, its 48-run kernel table and the orchestrator's rerun.
+  Alternative: a derivation-checker pass before X08-CID-3 merges. Reversible by: running one before the X08 merge
+  card. Launched X08-CID-3 (brief `docs/briefs/LINE07-X08-CID-3.md`, worktree x08) and W3-D5-1 (brief
+  `docs/briefs/LINE07-W3-D5-1.md`, worktree w3), both opus-engineer.
