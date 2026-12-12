@@ -76,7 +76,8 @@ rows:
   K (Q5.R4), judged also by each inactive model's closed-form stationary point.
 
 At either C, an evaluated `stability` row carries the entry's `phase_stability.near_threshold`
-(ADR 0007 D2.4), so the certificate lists it under `limitations` (W3-R1-5b).
+(ADR 0007 D2.4), so the certificate lists it under `limitations` (W3-R1-5b); the entry names the
+claimed tm_min and τ_tm (W3 rulings §14.3, W3-R1-5c).
 
 A point without compositions, a method with neither face, a `single` state without roots, or a slot
 other than an unconfined fluid (confined, pure solid, adsorbed) at C > 1 has its six checks
@@ -614,10 +615,14 @@ def _near(entry: PointPhaseReport, check: CheckResult) -> CheckResult:
     """The entry's `phase_stability.near_threshold` on its evaluated stability row (ADR 0007
     D2.4; rulings W3 §4): the claim's tm_min is the quantity near its threshold, which a `local`
     pass does not search for itself (its trials are the active phases, tm* ~ 0 by construction).
-    A flag only: the row's result, value and tolerance are the verifier's own."""
+    A flag only: the row's result, value and tolerance are the verifier's own; the limitation
+    entry names the claimed tm_min and τ_tm (`margin`; W3 rulings §14.3, W3-R1-5c)."""
     if check.scope != "evaluated" or not entry.phase_stability.near_threshold:
         return check
-    return replace(check, near_threshold=True)
+    tm_min = entry.phase_stability.tm_min
+    if tm_min is None:
+        raise ValueError(f"{check.id}: a near_threshold claim without a tm_min")
+    return replace(check, near_threshold=True, margin=(tm_min, TAU_TM))
 
 
 def _stability_many(

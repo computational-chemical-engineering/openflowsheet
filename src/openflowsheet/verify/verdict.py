@@ -238,10 +238,13 @@ def grade(
         )
     for check in checks:
         if check.near_threshold:
+            quantity, threshold = (
+                check.margin if check.margin is not None else (check.value, check.tolerance)
+            )
             limitations.append(
                 Limitation(
                     "near_threshold",
-                    {"check": check.id, "value": check.value, "threshold": check.tolerance},
+                    {"check": check.id, "value": quantity, "threshold": threshold},
                 )
             )
 

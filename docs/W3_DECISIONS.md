@@ -877,3 +877,23 @@ Ruling: `docs/derivations/W3-round1-rulings.md` §14.1 (d) and design W3-D3-1b, 
   surface 2546 passed, 28 skipped. F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); matrix
   clean, 132 triples, 50 VERIFIED, 82 refused. ruff check and format clean on both files; mypy on `multiphase.py` 11
   errors before and after (all in other modules), none new in the test file.
+
+## W3-R1-5c (the near limitation names the claimed quantity; Sonnet; brief `docs/briefs/LINE07-W3-R1-5c.md`)
+
+- **Done (rulings §14.3, W3-R1-5c):** `CheckResult.margin: tuple[float, float] | None = None` (last field, not in
+  `as_document`); `grade` writes the `near_threshold` entry from `check.margin` when set, else (`value`, `tolerance`),
+  key order unchanged; `_near` sets `margin=(entry.phase_stability.tm_min, TAU_TM)` and raises `ValueError` on a flag
+  with `tm_min` None; `TAU_TM` stays `phase_check`'s own 1e-8 (equal to `phase.stability.TAU_TM`).
+  DECISION: the rulings say import it from `phase.stability`; `tests/f5/test_phase_check_c1.py::
+  test_the_check_does_not_import_phase` forbids the verifier any `openflowsheet.phase` import (independence, ADR 0007),
+  and the import failed it. Alternative: relax that guard or move the constant (an ADR matter). Reversible by: one
+  import line. Value identical, so no number moves. Docstrings of `_near` and the module paragraph updated. ADR not edited (D3 sentence is on
+  the W3 amendment card, D3-Q3).
+- **Numbers:** PB-C prop's entry is now `{'check': 'phase_admissibility.D#drum.stability', 'kind': 'near_threshold',
+  'threshold': 1e-08, 'value': 4.5166315132405543e-11}`, `value` == the report's `phase_stability.tm_min`; before it
+  was value -1.1102230246251565e-16, threshold None. PB-A, PB-B prop: no entry. Test
+  `test_r1_5c_the_near_entry_names_the_claimed_quantity` (`tests/w3/test_row5_pb.py`).
+- **No check document moves:** SHA-256 of canonical (sorted keys) `checks[]` of the 8 PB runs, base 06c302a2 against
+  head, all pairs equal (`~/.cache/line07/r15c/{base,head}.out`).
+- At C = 1 the stability row's near flag is the claim's, as at C > 1; the verifier's own tm_min is the same quantity at
+  the same state (W3 rulings §14.3, F2 accepted).
