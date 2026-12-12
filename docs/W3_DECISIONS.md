@@ -594,3 +594,89 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   Per test: 0 outcome differences besides the new tests (one t07 id carries an object address). F0 PASS (M1 50/50
   ... M9 42/42); `coverage_matrix --check` clean, 50 VERIFIED. ruff check and format clean on the touched files;
   mypy: no error in `phase/contract.py`, the two in `v2_compiled_run.py` (464, 1308) pre-existing.
+
+## W3-D2-1 (a witness's slot is born on its declared branch; Opus; brief `docs/briefs/LINE07-W3-D2-1.md`; rulings §13)
+
+- **DECISION W3-D2-1-1: witness slots are born holding their root's declared branch at W** (W3 rulings §13.1,
+  DECISION LINE07-W3-D2-adopt). Built as §13.1's design (commit 83cc2c19): `phase/multiphase.py` `_born(face, model,
+  t, p, w, root)` (one `face.evaluate` at W; `branch[root]` where declared and ≥ 0, else `root`); `_tp` computes
+  `born` once per witness, `_within_tau_beta` compares it with `staged.root`, `_Staged` and the appended `Slot` carry
+  it; `_closure_within_tau_beta` stages with it. Unchanged: `Witness`, `TangentPlaneReport`, records, `_opening`,
+  the closure's root switch, `_over_limit`, warm slots, `opening=`. Docstrings: multiphase "Removal and merging",
+  "Unrestricted TP", "Unrestricted PH, PS"; `methods/phase_model.py` Roots (rule 5's sentence as §13.1).
+- **X08-ruling amendment (LINE07-X08 round 3, ruling 2; reported as such):** "stage its slot once (`_next` label,
+  n = W, its root)" and check "(3) the witness has the same model and root" read "its root's declared branch at W
+  (W3 rulings §13.1)". ADR 0064 64-c's "(same model and root, W within τ_comp)" takes the same words on the W3
+  amendment card (U-2 (a), D2-Q6 default). X08's cases do not move (G-D2b below).
+- **U1 / G-D2a** (`tests/w3/test_w3_flash_totality.py::test_u1_the_hr_drum_state_is_two_phase`): TP at (EDC 60, VC
+  50, HCl 20 mol/s, 330 K, 486360 Pa): FLUID + FLUID.2, β_V 0.3514085057049012, |Δβ| 6.661e-16, |Δx| 5.551e-16,
+  |Δy| 5.551e-16 against the 50-digit reference (bar 1e-8); no `stable_within_tau_beta`; vapour slot root 2. At
+  36c8b97f the same test fails (`['FLUID'] == ['FLUID', 'FLUID.2']`).
+- **G-D2b, X08 bitwise** (`~/.cache/line07/w3d21/x08/dump.py`: repr of slots with roots, report, records, T for c2-ii
+  TP 200 K at n_H 8.124624488318845e-17, 3e-11, 1e-10 and the 13 c2-iii PH points incl. c2-i): base 36c8b97f and
+  head byte-identical, 16 rows. `tests/f5/test_within_tau_beta.py` (report conversion, tm_min −8.20401129984443e+22,
+  T 335.1677757530086 within 1e-6), `tests/f5/test_rachford_rice.py`, `tests/f6/test_phase_enthalpies.py` pass.
+- **§12 T1 to T5** pass unchanged (junit identical), T4 228/228. ruff check/format clean; mypy on the two modules 11
+  errors before and after (pre-existing).
+- **HR / G-D2c** (`~/.cache/line07/w3d21/hr/h1.py`, logs `~/.cache/line07/w3d21-hr{,2,3,4}.log`; test log
+  `w3d21-hrtest.log`). A15 [0.1] unmarked, passes; A11 to A14, A16 [0.1] pass. φ 0.1: CONVERGED VERIFIED, 1 attempt,
+  7 iterations, 30.8 s (32.9 s in the test run); D#drum, t_drum#xp FLUID+FLUID.2 at attempt 0.
+  - φ 0.01: FAILED `CHECKPOINT_INCOMPATIBLE`, 2 attempts, 4 iterations, 55.9 s. Attempt 0: PHASE_UPDATE_REQUIRED, 2
+    it., drum FLUID+FLUID.2 (both points), restart on `phase_wall(patience, phase_set:D#drum:FLUID+FLUID.2->FLUID)`,
+    observation `amount:D#drum:FLUID` 1.443e-14; the wall trials' D#drum PH flashes close on one slot, held 0, three
+    roots, branch 0 (liquid) at **260.225 K and 244.34 K**. Attempt 1 (from the rejected trial (1, 3, 0.125)): drum
+    FLUID, t_drum#xp FLUID+FLUID.2, 2 it., its trials two-phase at 377.161 down to 296.072 K, wall
+    `zero_flow_form:D:flash_outlet_vapor:absent->present`; the reopen raises `DomainError: D#drum: the spec is outside
+    the T box (240.0, 800.0): r = -1708480258.2667499, -1039629336.6848377` -> terminal
+    `checkpoint_incompatible(active_set, D#drum)`.
+  - φ 0.001: FAILED `BOUND_BLOCKED`, 3 attempts, 6 iterations, 110.8 s. Attempt 0: 3 it., FLUID+FLUID.2, wall
+    FLUID+FLUID.2->FLUID (`amount:D#drum:FLUID` 2.666e-14), wall trials one liquid slot at 272.787 and 289.892 K.
+    Attempt 1 (trial (2, 7, 0.0078125)): drum FLUID, 2 it., wall FLUID->FLUID+FLUID.2 (trials two-phase 370.3 to
+    301.1 K). Attempt 2 (trial (1, 7, 0.0078125)): FLUID+FLUID.2, BOUND_BLOCKED at iteration 1, `blocked_by`
+    (`h5@mixed~n[EDC]`,), observations `residual_norm` only: **no `amount:<point>:<label>`** (D2-Q2: no).
+  - A11, A13, A14, A15, A16 [0.01, 0.001] and A12 stay strict xfails, reason re-pointed at the §13.2 reading
+    (commit 76a7a913); the W3-R1-2 Q7 text and `R1_1_F1` are gone.
+- **W3-D2-1-F1 (for the orchestrator's §13.2 reading)** the outcome classes, attempts and iterations equal the
+  architect's probe (p4b), but the drum's wall-trial PH flashes are **cold one-phase liquid** (244 to 260 K at φ 0.01,
+  273 to 290 K at 0.001; 70 to 86 K and 40 to 57 K below T_D), not "≈ 380 K on one vapour slot": the probe's 380 K
+  one-slot closures are TP flashes at the PH bisection's second midpoint (240, 800 -> 520 -> 380 K), not the PH
+  result. The reading's "walls caused by full Newton steps that move the drum's ĥ ... off T_D" holds in kind; the
+  direction and size are as above.
+- **Moved case, class (b)** (commit aec113cd): R1-1 G1's Q0 (`tests/w3/test_row5_hr.py::Q0_W`), predicted by
+  W3-R1-1-F1. Q0 at x0 is now −1817603.8749453477 W; the 50-digit PR (`~/.cache/line07/w3d21/q0/q0ref.py`:
+  Ḣ_out = β0 n0 h_V(y0) + (1 − β0) n0 h_L(x0) at 330 K, β0 0.351408505704901, −2179512.43625403 W; Ḣ_in = F at 400 K
+  (V) + 30 mol/s EDC at 325 K (L), −361908.561308675 W) gives −1817603.87494535 W; its one-phase liquid value
+  −2599195.74019972 W is the old pin's. Re-pinned to the 50-digit number, bar 1 W unchanged. r(`t_drum#xform`)
+  4.657e-10 W (rel 2.14e-16 of Ḣ* −2179512.436 W), α_max 1.0, h5 directions (VC, HCl) positive at every φ.
+- **Identity / G-D2d** (`~/.cache/line07/w3d21/{base,head}/*.xml`, junit per test): base 36c8b97f = 8f0224d9's
+  counts. Head: f5 371 passed, 13 xfailed; x08 18; f6 555 passed, 2 skipped, 2 xfailed; t08 + m07a 195; t07 688
+  passed, 28 skipped + 1663; w3 91 passed, 15 xfailed (base 89, 16). Per test: 0 differences in f5, x08, f6 and the
+  surface suites; w3 two: U1 new (passes), A15 [0.1] xfail -> pass (class (b)); R1-1 [0.1, 0.01, 0.001] pass at both
+  with the Q0 re-pin above (class (b)). F0 PASS (M1 50/50 ... M9 42/42); `coverage_matrix --check` clean, 132
+  triples, 50 VERIFIED; `slice_e2e` PASS 8/8. No provenance re-pin was needed (no test pins `cubic.pr-v1`'s
+  `model_version`/`compiler_sha256`; they move by construction, the method is unreleased and F0 holds no run of it).
+- **Q-6 re-run by class** (`~/.cache/line07/w3d21/probe/q6probe.py`, W3-R1-3b's probe plus birth, count change and
+  c2² − 3c1 at both states; outputs `q6b_{base,head}.out`). Events (sightings) at head [base]: f5 158 [158], w3 34
+  [154], x08 0 [0], F0 0 [0]. By class at **exit** sightings (Q-6's stated definition): f5 (ii-o) with count change
+  (1 -> 3 roots, c2² − 3c1 > 0 at both) 55 [55]; w3 (ii-w) 0 [117]; w3 (i) (held 0 born bottom, 3 -> 1, top
+  survivor) 18 [7], 17 carried from an opening, 1 other; (ii-o) in w3, x08, F0 0 [0]; (iii) (no count change) 0.
+  Entry sightings (outside the stated definition; the key (label, root) can join different slots in one PH scope):
+  f5 (ii-o) 100 with count change, 3 without (1 with c2² − 3c1 ≤ 0); w3 (ii-o) 16 with count change [16], (ii-w) 0
+  [14].
+- **W3-D2-1-F2 (design lane, §13.4)** the f5 events are not class (iii) by §13.4's own test: every one has a root
+  count change (1 -> 3 at 55 exits, 100 entries) and distinct extrema (c2² − 3c1 > 0) at both states; only 3 entry
+  sightings have no count change. They are (ii-o) in f5 (one-component PH at 75000, 101325 and 19857600 Pa).
+  D2-Q3's scope (w3, x08, F0) is 0 at exits, so by its default Q-6 closes; whether the f5 count changes D2-Q3's
+  reading is the orchestrator's.
+- **D2-Q1** 0: no case passing at 36c8b97f fails or raises at head (junit). `root_absent` raised and caught inside
+  flashes (line-search steps): f5 110900 [110900], w3 2110 [4576], x08 0. **D2-Q2** no (above). **D2-Q3** 0 at exit
+  sightings in w3, x08, F0 (16 entry sightings in w3, unchanged from base). **D2-Q4** 0: head has 28
+  `stable_within_tau_beta` closures (f5 20 TP + 7 bracket, x08 1), every staged slot held 0 (born on the bottom
+  branch), none in a `solve_set` call where a held 0 read a lone root declared 2 (upper-bound counter); w3 has none
+  [132 at base, all the HR defect].
+- **Q-6 close (§13.4's words):** "Latent (rulings §12 rule 5, §13.4): a slot opened by `_opening` on a lone top root
+  holds 0; carried within one attempt into a three-root state it reads the bottom root without a record. A witness's
+  slot is born on its declared branch (§13.1) and does not have this gap. A held 0 reading a lone top root after the
+  liquid spinodal is kept as a recovery path. Inflection crossings without distinct extrema are not branch changes.
+  Counts after W3-D2-1: (ii-o) 55 with a count change, 0 without, in tests/f5, tests/x08, tests/w3, F0." (exit
+  sightings, all 55 in tests/f5; entry sightings 116 with, 3 without; see W3-D2-1-F2.)
