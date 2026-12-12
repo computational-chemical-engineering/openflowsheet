@@ -14,6 +14,16 @@ step when one row alone fixes it there.
   present, ĥ_O bitwise ĥ_I), the dormant heater with duty (`SPECIFICATION_CONFLICT` on
   `htr_energy`), the all-dormant mixer (`mixer_dormant` present), and at k = −4 PR-LB''s zero-flow
   cell (classified `zero_flow`). Without R2 the k = −4 cases fail on x86-64.
+
+§5.3 (d), crossing-tie landing (D5 item 1; R-1086; work order X08-CID-3): at a shortened step
+on which only components with an exact `+0.0` target cross, all of them land at `α_max`.
+
+- (d-a) `_bound_aware_step` on a three-component system whose two amounts are each fixed at `+0.0`
+  by one row: a crossing tie split by rounding (today one lands, one keeps a residue), a mixed
+  step, and controls (an even tie, a full step under R2, a crossing component outside `T`);
+- (d-b) the constructed tie, independent of the kernel: only the step entries of O's amounts are
+  perturbed by a few ulps (a single overshoot, a mixed pattern, and the macOS-like pattern:
+  every step +4ε and O's first amount −ε); the dormant and the duty heater keep their classes.
 """
 
 from __future__ import annotations
@@ -25,6 +35,7 @@ from pathlib import Path
 from typing import Any, Final
 
 import numpy as np
+import numpy.typing as npt
 import pytest
 import scipy.sparse as sp
 
@@ -34,7 +45,7 @@ sys.path[:0] = [str(ROOT / p) for p in ("tests/f6", "tests/f4", "tests", "tests/
 from sheet_method import ids  # noqa: E402
 from test_boundary_diagnostics import Cell, classify  # noqa: E402
 from test_boundary_diagnostics import run as run_cell  # noqa: E402
-from test_std_heater import Q_HTR, ZERO, _h_in, run_heater  # noqa: E402
+from test_std_heater import Q_HTR, ZERO, _h_in, heater_sheet, run_heater  # noqa: E402
 from test_std_mixer import N1, N2, T1, T2, _h, run_mixer  # noqa: E402
 from test_std_mixer import ZERO as MIX_ZERO  # noqa: E402
 
@@ -149,22 +160,9 @@ def test_x08cid2_dormant_heater_under_either_sign(step_sign: int) -> None:
     assert _bits(h) == _bits(_h_in())
 
 
-#: Finding X08-CID-2-F1: at k = +4 the overshooting step crosses, §5.3's first paragraph lands
-#: only the components at the exact minimum ratio and leaves the others a residue, and the
-#: attempt ends `STAGNATION`, with R2 and without it alike (R2 acts at `α_max = 1` only). Outside
-#: R2's scope; escalated, not settled here (DECISION X08-CID-2-a).
-OVERSHOOT_TIES: Final = pytest.mark.xfail(
-    strict=True, reason="X08-CID-2-F1: an overshooting step lands only the minimum-ratio ties"
-)
-
-
-@pytest.mark.parametrize(
-    "step_sign",
-    [pytest.param(-4, id="k-4"), pytest.param(4, id="k+4", marks=OVERSHOOT_TIES)],
-    indirect=True,
-)
 def test_x08cid2_duty_into_a_dormant_heater_under_either_sign(step_sign: int) -> None:
-    """cf3's case: Q ≠ 0 at a dormant inlet is a conflict, not `STAGNATION`."""
+    """cf3's case: Q ≠ 0 at a dormant inlet is a conflict, not `STAGNATION` (at k = +4 through
+    §5.3 (d), X08-CID-2-F1)."""
     _, _, result = run_heater(ZERO, Q_HTR)
     print(f"\nk {step_sign}: {result.outcome}: {result.message}")
     assert result.outcome == "SPECIFICATION_CONFLICT", result.message
@@ -186,3 +184,150 @@ def test_x08cid2_pr_lb_zero_flow_cell_undershot(monkeypatch: pytest.MonkeyPatch)
     result = run_cell.__wrapped__(Cell("PR-LB'", "zero_flow")).result
     print(f"\nk -4: {classify(result)}; {result.render()}")
     assert classify(result) == "zero_flow"
+
+
+# -- (d-a) §5.3 (d) on a three-component system ---------------------------------------------------
+
+#: Rows `n_0 − n_2`, `n_1 − n_2`, `n_2` at x = (0.5, 0.5, 0.0): the exact step on 0 and 1 is −0.5.
+TIE_X: Final = (0.5, 0.5, 0.0)
+TIE_J: Final = ((1.0, 0.0, -1.0), (0.0, 1.0, -1.0), (0.0, 0.0, 1.0))
+TIE_F: Final = (0.5, 0.5, 0.0)
+OVER: Final = -0.5 - 2.0 * EPS  # 4 ulps past −0.5
+UNDER: Final = -0.5 + EPS  # 2 ulps short of −0.5
+
+
+def _tie_step(
+    d: tuple[float, ...],
+    x: tuple[float, ...] = TIE_X,
+    j: tuple[tuple[float, ...], ...] = TIE_J,
+    f: tuple[float, ...] = TIE_F,
+) -> tuple[npt.NDArray[np.float64], float, tuple[int, ...], tuple[int, ...]]:
+    at = np.array(x)
+    return _bound_aware_step(
+        at,
+        np.array(d),
+        np.zeros(len(x)),
+        opening=at.copy(),
+        residual=list(f),
+        jacobian=sp.csc_matrix(np.array(j, dtype=np.float64)),
+    )
+
+
+@pytest.mark.parametrize(
+    "d",
+    [
+        pytest.param((OVER, -0.5, 0.0), id="split-tie"),
+        pytest.param((OVER, UNDER, 0.0), id="mixed"),
+    ],
+)
+def test_x08cid3_crossing_tie_lands_all_of_t(d: tuple[float, float, float]) -> None:
+    """Only 0 crosses (ratio 1 − 4ε); 1 reaches `+0.0` by arithmetic or stays 2 ulps above it.
+    Both are in `T`, so both land at `α_max`; the direction and `α_max` are unchanged."""
+    direction, alpha, landing, released = _tie_step(d)
+    assert _bits(alpha) == _bits(0.9999999999999991)
+    assert (landing, released) == ((0, 1), ())
+    assert [_bits(float(v)) for v in direction] == [_bits(v) for v in d]
+
+
+def test_x08cid3_even_tie_lands_as_before() -> None:
+    """Both cross at the same ratio: §5.3's first paragraph already lands both."""
+    _, alpha, landing, _ = _tie_step((OVER, OVER, 0.0))
+    assert (_bits(alpha), landing) == (_bits(0.9999999999999991), (0, 1))
+
+
+def test_x08cid3_full_step_is_r2s() -> None:
+    """Nothing crosses: `α_max` is 1 and (c) lands the undershot 0; 1 reaches `+0.0` by
+    arithmetic and is no landing."""
+    direction, alpha, landing, _ = _tie_step((UNDER, -0.5, 0.0))
+    assert (alpha, landing) == (1.0, (0,))
+    assert _bits(float(direction[0])) == _bits(-0.5)
+
+
+def test_x08cid3_a_crossing_component_outside_t_keeps_todays_landing() -> None:
+    """Component 3 (row `−n_2 + 2 n_3`, F = 1.0: an entry 2, outside `T`) crosses with 0 at the
+    same ratio: (d) is silent and 1 keeps its residue."""
+    j = ((1.0, 0.0, -1.0, 0.0), (0.0, 1.0, -1.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.0, 0.0, -1.0, 2.0))
+    _, alpha, landing, _ = _tie_step((OVER, -0.5, 0.0, OVER), x=(*TIE_X, 0.5), j=j, f=(*TIE_F, 1.0))
+    assert (_bits(alpha), landing) == (_bits(0.9999999999999991), (0, 3))
+
+
+# -- (d-b) the constructed tie in the heater cases -------------------------------------------------
+
+
+def _o_amounts(q_spec: float) -> list[int]:
+    """The positions of O's amounts in the heater problem's state."""
+    problem = heater_sheet(ZERO, q_spec).problem()
+    position = {v: i for i, v in enumerate(problem.variable_ids)}
+    return [position[v] for v in ids(problem.topology.layouts["O"])["n"]]
+
+
+def _scale_entries(monkeypatch: pytest.MonkeyPatch, k: int, entries: dict[int, int]) -> None:
+    """Every Newton step from `solve_linear(_kept)` times 1 + kε, then entry `i` of it times
+    1 + `entries[i]`ε: an uneven rounding of the step, as a kernel's LU may give."""
+
+    def scale(step: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        scaled = step * (1.0 + k * EPS) if k else step.copy()
+        for index, ulps in entries.items():
+            scaled[index] = scaled[index] * (1.0 + ulps * EPS)
+        return scaled
+
+    one, kept = newton.solve_linear, newton.solve_linear_kept
+
+    def solve_linear(matrix: Any, rhs: Any) -> Any:
+        step, record = one(matrix, rhs)
+        return scale(step), record
+
+    def solve_linear_kept(matrix: Any, rhs: Any) -> Any:
+        step, record, factorization = kept(matrix, rhs)
+        return scale(step), record, factorization
+
+    monkeypatch.setattr(newton, "solve_linear", solve_linear)
+    monkeypatch.setattr(newton, "solve_linear_kept", solve_linear_kept)
+
+
+#: (global k, {offset into O's amounts: ulps}); D5 item 1's table, last three rows.
+UNEVEN: Final = [
+    pytest.param(0, {0: 4}, id="single-overshoot"),
+    pytest.param(0, {0: 4, 1: -4}, id="mixed"),
+    pytest.param(4, {0: -1}, id="macos-like"),
+]
+
+
+def _perturb(
+    monkeypatch: pytest.MonkeyPatch, q_spec: float, k: int, offsets: dict[int, int]
+) -> list[int]:
+    amounts = _o_amounts(q_spec)
+    _scale_entries(monkeypatch, k, {amounts[o]: ulps for o, ulps in offsets.items()})
+    return amounts
+
+
+@pytest.mark.parametrize(("k", "offsets"), UNEVEN)
+def test_x08cid3_dormant_heater_under_an_uneven_step(
+    monkeypatch: pytest.MonkeyPatch, k: int, offsets: dict[int, int]
+) -> None:
+    """Without (d): CONVERGED, form `absent`, ĥ_O at its seed, labelled []."""
+    amounts = _perturb(monkeypatch, 0.0, k, offsets)
+    _, problem, result = run_heater(ZERO, 0.0, h0=1.0e6)
+    o = ids(problem.topology.layouts["O"])
+    assert [problem.variable_ids[i] for i in amounts] == list(o["n"])
+    h = problem.at(o["h"], result.x)
+    print(f"\n{k}, {offsets}: {result.outcome}; ĥ_O {h!r}; labelled {sorted(problem.labelled)}")
+    assert result.outcome == "CONVERGED", result.message
+    assert ("zero_flow_form", "heater:heater_dormant", "present") in _forms(result)
+    assert problem.labelled == frozenset({o["h"]})
+    assert _bits(h) == _bits(_h_in())
+
+
+@pytest.mark.parametrize(("k", "offsets"), UNEVEN)
+def test_x08cid3_duty_heater_under_an_uneven_step(
+    monkeypatch: pytest.MonkeyPatch, k: int, offsets: dict[int, int]
+) -> None:
+    """Without (d): `BOUND_BLOCKED`, or a false success at ĥ_O 2.09e21 (macOS-like)."""
+    amounts = _perturb(monkeypatch, Q_HTR, k, offsets)
+    _, problem, result = run_heater(ZERO, Q_HTR)
+    assert [problem.variable_ids[i] for i in amounts] == list(
+        ids(problem.topology.layouts["O"])["n"]
+    )
+    print(f"\n{k}, {offsets}: {result.outcome}: {result.message}")
+    assert result.outcome == "SPECIFICATION_CONFLICT", result.message
+    assert "zero_flow_conflict(heater.htr_energy)" in result.message

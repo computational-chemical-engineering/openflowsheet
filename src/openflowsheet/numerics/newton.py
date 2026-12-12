@@ -30,7 +30,10 @@ Four things here are not the textbook and each is a rule from the blueprint or t
   (a `±1` entry, every other column of the row on `+0.0` and not moving, and `F_r = J_rk x_k`
   bitwise) takes the step `-x_k`, so the factorization's rounding cannot leave it a residue the
   convergence test accepts as a flowing stream. Steps that cross a bound or reach it exactly are
-  untouched.
+  untouched by (c). At a shortened step (`0 < α_max < 1`) on which only such components cross,
+  every such component lands at `α_max`, crossing or not (§5.3 (d), R-1086): the exact step is
+  the full one, and the split between landed members and residues is the factorization's
+  rounding.
 
 One more is optional and off unless the caller supplies it (ADR 0018, `eo_core =
 "newton_refined"`): a `CONVERGED` exit at `k ≥ 1` whose chord correction — one back-solve against
@@ -1022,11 +1025,18 @@ def _bound_aware_step(
 
     `_release_step` gives the step with the release applied. When its `α_max` is exactly 1.0
     (the full step), `_target_landing` is applied to the direction it returns:
-    each component it names takes the direction entry `-x_k` and joins the landing set. Every
-    other step is returned as `_release_step` gives it."""
+    each component it names takes the direction entry `-x_k` and joins the landing set. When
+    `0 < α_max < 1` (§5.3 (d), D5 item 1, R-1086), the components `_crossing_tie` names join the
+    landing set; the direction and `α_max` are unchanged. Every other step is returned as
+    `_release_step` gives it."""
     direction, alpha_max, landing, released = _release_step(
         x, direction, lower, opening=opening, residual=residual, jacobian=jacobian
     )
+    if 0.0 < alpha_max < 1.0:
+        tied = _crossing_tie(x, direction, lower, residual, jacobian)
+        if not tied:
+            return direction, alpha_max, landing, released
+        return direction, alpha_max, tuple(sorted(set(landing) | set(tied))), released
     if alpha_max != 1.0:
         return direction, alpha_max, landing, released
     targeted = _target_landing(x, direction, lower, residual, jacobian)
@@ -1057,6 +1067,49 @@ def _target_landing(
     candidates = np.flatnonzero(
         (lower == 0.0) & (x > 0.0) & (direction < 0.0) & ((x + direction) > 0.0)
     )
+    return _exact_targets(x, direction, lower, residual, jacobian, candidates)
+
+
+def _crossing_tie(
+    x: npt.NDArray[np.float64],
+    direction: npt.NDArray[np.float64],
+    lower: npt.NDArray[np.float64],
+    residual: Sequence[float],
+    jacobian: sp.csc_matrix,
+) -> tuple[int, ...]:
+    """§5.3 (d) (D5 item 1, R-1086), at a step with `0 < α_max < 1`: when every component that
+    crosses its bound (`d_i < 0`, `x_i + d_i < lo_i`) is one whose exact Newton target is `+0.0`
+    by §5.3 (c)'s row criterion, all such components `T` (`lower_k == 0.0`, `x_k > 0.0`,
+    `d_k < 0.0`, either sign of `x_k + d_k`), as indices; otherwise `()`.
+
+    Each member of `T` has the exact bound ratio 1, so a step on which only members of `T` cross
+    is, exactly, the full step landing all of them; `α_max < 1` and the split of `T` into the
+    members at the minimum ratio and the rest are the factorization's rounding. The crossing
+    members are tested first; when one of them is outside `T`, the other candidates are not
+    tested. Every comparison is exact; there is no tolerance."""
+    crossing = np.flatnonzero((direction < 0.0) & np.isfinite(lower) & ((x + direction) < lower))
+    if crossing.size == 0 or not bool(np.all((lower[crossing] == 0.0) & (x[crossing] > 0.0))):
+        return ()
+    if len(_exact_targets(x, direction, lower, residual, jacobian, crossing)) != crossing.size:
+        return ()
+    rest = (lower == 0.0) & (x > 0.0) & (direction < 0.0)
+    rest[crossing] = False
+    tied = _exact_targets(x, direction, lower, residual, jacobian, np.flatnonzero(rest))
+    return tuple(sorted({int(index) for index in crossing} | set(tied)))
+
+
+def _exact_targets(
+    x: npt.NDArray[np.float64],
+    direction: npt.NDArray[np.float64],
+    lower: npt.NDArray[np.float64],
+    residual: Sequence[float],
+    jacobian: sp.csc_matrix,
+    candidates: npt.NDArray[np.intp],
+) -> tuple[int, ...]:
+    """§5.3 (c)'s row criterion (R-1085) on `candidates`, in their order: those `k` for which some
+    row `r` has `J_rk ∈ {+1.0, −1.0}`, every other nonzero `J_rj` at a column with `x_j == 0.0`
+    and `d_j == 0.0`, and `F_r(x) == J_rk x_k` bitwise. `lower` is the bound the candidates were
+    selected against (`lower_k == 0.0`); the test itself does not read it."""
     if candidates.size == 0:
         return ()
     rows = sp.csr_matrix(jacobian, copy=True)
