@@ -3914,3 +3914,46 @@ VERIFIED rows included, byte-identical to the committed matrix).
 (7) `ruff check` and `ruff format --check` clean on the two touched Python files.
 
 Not done here: X08-CID-2 (waits for its card); no push.
+
+## X08-CI2 (build lane, `opus-engineer`: wp/X08 passes mypy), 2026-12-12 (base 65393d1f)
+
+Start: `mypy` (as `scripts/check.sh`) 29 errors in 9 files. End (31876d8d): `Success: no issues found in 506 source
+files`. No `# type: ignore` added, no `pyproject.toml` override.
+
+**Error groups and fixes.**
+- G1 providers (model.py 394, 672, 760, 777, 786, 905, 1189, 1194, 1196; flash.py 241), dba230ac. One design fact:
+  the one-phase functions declare `ComposedProvider` and are given `NativeProvider`, `DelegatedProvider` and
+  `FaceProvider`. They read two surfaces, so one Protocol does not cover all sites (`DelegatedProvider` and
+  `FaceProvider` have no `evaluate_phase`). Home `material/point_eval.py` (their first consumer): `DescribedMethod`
+  (`describe`, `describe_method`: `extensive`, `output_partials`, `one_phase_sensitivities`, `candidates_of`), and
+  `EvaluatingMethod(DescribedMethod)` adding the frozen `evaluate_phase` (`evaluate_state`, `one_phase_temperature`,
+  `solve_fixed_set`, `lever_rule`, `indicators`, `stability`, `_at_solved_state`'s callable). Not in
+  `methods/description.py`: that file is in the composed methods' implementation sets (`methods.json`), so a byte
+  there moves released `implementation_sha256`s.
+- G2 one local, two types (model.py 927-928, 1189/1192; reactivation.py 537-538; v2_compiled_run.py 1106), bcbec296:
+  renamed (`by_output`, `achieved`, `written`, `port_phases`). **X08-CI2-F3**: each name is rebound before every read,
+  so the runtime value is right today (reactivation's `owned` str key; model's `value` a float after the T loop's
+  array); the hazard is the reuse.
+- G3 annotations, 99c24435: `spec_form`/`SPECS` return `Literal["TP", "PH", "PS"]`; `_rr_direction` and
+  `_rr_newton` take `free`/`on` as `NDArray[np.intp]` (what `np.flatnonzero` gives); `native_target`'s
+  `NDArray[np.float64]`; machines `owned: tuple[OwnedVariable, ...]`; splitter `rows: list[RowSpecV2]`; phase_check
+  a narrowing `cast` after the existing `None in` refusal.
+- G4 native.py, 31876d8d: **X08-CI2-F1** (216-218): `PropertyRequest.state` declares `StreamState`; the composed
+  paths pass an `EvaluationState`, so mypy proved the served branch unreachable. Today it runs (an
+  `EvaluationState` is served). `cast("StreamState | EvaluationState", ...)`. The true fix is the frozen
+  interface's state type (design lane, ADR). **X08-CI2-F2** (310, 343): a native method's `native_convention` is
+  `None` (DECISION F4-WO5-3) where `AnchorEvaluator` and `MethodDescription` declare `str`; two casts. The true fix,
+  `str | None` in `methods/convention.py` and `methods/description.py`, moves the composed methods' released
+  `implementation_sha256`, so it waits for a release that may move them.
+
+**Identity.** AST of base vs head with annotations, docstrings, `cast`, imports and the G2 renames removed: 14 of 15
+files identical; native.py differs only by `anchors = cast(...)` as a local inside the same `try`. Runtime imports
+added only from modules already imported. Moved: `compiler_sha256` dbf95450a222… -> d0028d83ed1d… (src bytes of
+`COMPILER_MODULES`; DECISION X08-CI2-a, precedent X08-CID-1-a), and the X08-new std self hashes of machines.py
+(compressor, pump, turbine 2b4efb64… -> f893f4b1…) and splitter.py (663ab5a5… -> 04c7f44c…), already differing from
+`main`'s. All 12 method self hashes unchanged.
+
+**Gates** (`x08-ci2`, at 31876d8d). C2: `tests/f5 tests/x08` 391 passed, 13 xfailed, 0 failed; `tests/f6` 531
+passed, 2 skipped, 1 xfailed, 0 failed; surface suites 2545 passed, 28 skipped, 0 failed. F0 PASS (M1 50/50, M2-M5
+61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). `coverage_matrix --check` clean: 132 triples, 50 VERIFIED, 82
+refused. C3: `ruff check .` and `ruff format --check .` clean. Not done: push, CI run.
