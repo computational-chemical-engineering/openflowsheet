@@ -384,3 +384,190 @@ Gate G3b (orchestrator): T1 at 3 of 3 TP states and PH within 1e-12; T2, T3 pass
 | Q-7 | Is §12 an ADR 0064 amendment? | user preference (record form) | No: it is Q4.R6's own reading ("density branch") and moves no existing byte; DECISION in `docs/W3_DECISIONS.md`, register entry at W3's close. If the W3 reviewer judges it an amendment, one sentence joins the pending W3 amendment card (U-2 (a)) |
 | Q-8 | T4 or the probe finds a held 2 meeting a bottom lone root inside the successive substitution (a real vanishing; totality still lost there)? | fact (T4, step 7) | STOP that item; file (T, P, slot composition, roots) for a design ruling on a step back in the successive substitution; the rest of R1-3b's acceptance stands; nothing built |
 | Q-2 | (unchanged) Is item 2's block still there after R1-3b? | fact (step 6) | R1-4 only if it is |
+
+## 13. Design round 2
+
+Design lane (`architect`), brief `docs/briefs/LINE07-W3-D2.md`, at `wp/W3` 8f0224d9. Probes (diagnostics, **not gate
+evidence**) in `~/.cache/line07/w3d2/`: `p1.py` (SS and Rachford-Rice instrumented), `p2.py` (the staged slot on
+either root, SS or Newton only, against the 50-digit reference), `p3.py` (witnesses born on their declared branch, a
+patch of `_test`), `p4b.py`/`p4c.py` (HR with that patch; logs `p4-fix.log`, `p4b-fix.log`, `p4c-fix.log`), `p5.py`
+(roots along the vapour slot's path). Run from the worktree with `PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.`.
+
+| # | Ruling (one line) | WO |
+| --- | --- | --- |
+| D2-1 | Not successive substitution and not τ_β: the staged vapour slot is **born on the wrong density branch** (§12 rule 5 path (ii), on a witness). A witness's slot holds the branch its root has at W. `within_tau_beta` gets no tm bound; its missing premise (the staged slot stays its witness's phase) is what the fix supplies. | W3-D2-1 |
+| D2-2 | The W3-R1-2 runs are **not a Q7 result** (inconsistent start, P1 class): the `failed` record is withdrawn. Re-measured with D2-1 (probe): consistent start, φ 0.1 VERIFIED, 0.01 and 0.001 still FAILED; they become the Q7 result after the WO's own re-measure, φ 0.001 subject to R1-4's trigger. | in W3-D2-1 |
+| D2-3 | DECISION W3-R1-2-2 **confirmed**. | none |
+| D2-4 | Keep rule 5 as the read rule; close Q-6 with the gap recorded in the words of §13.4. The Q-6 count mixed three classes; D2-1 removes the one that gives wrong answers on a witness. Undivided-root and opening-birth encodings are designed here and built only on a measured trigger. | conditional |
+
+### 13.1 D2-1: the staged vapour slot is born on the wrong branch (W3-R1-1-F1)
+
+**Measured (p1, p2, p5; z = (C2H4, Cl2, EDC, VC, HCl) = (0, 0, 60, 50, 20) mol/s, 330 K, 486360 Pa).**
+- Opening: FLUID, root 0, at z three roots (v 7.21e-5, 4.48e-4, 5.07e-3 m³/mol), the liquid.
+- Witness `wilson_vapour`: tm* −1.6060715371106427, W (EDC, VC, HCl) = (0.0445405893, 0.6998232177, 1.8617077301),
+  ΣW = 2.60607 = 1 − tm*, stationary (z_i φ_i(z)/φ_i(W) equals W to 10 digits). At W the cubic has **one** root, v
+  5.4549e-3 m³/mol (Z ≈ 0.97), declared branch 2 (top). The trial reports the storage index 0, and `_tp` stages the
+  slot holding 0.
+- SS step 1, Rachford-Rice from the staged rows: β = (FLUID.2 44.3714942804, FLUID 85.6285057196) mol/s, β_V 0.34132
+  against the reference 0.35141; y′ = (0.0644, 0.5469, 0.3887), x′ = (0.6673, 0.3005, 0.0321). This step is right.
+- SS step 2: at y′ the cubic has three roots (v 6.61e-5, 1.85e-4, 5.35e-3) and held 0 reads index 0, **the bottom
+  root**: ln φ (−2.2261, 0.5017, 2.3682) beside the liquid slot's (−2.4772, 0.5679, 2.5086). Two liquid rows; the RR
+  minimiser holds FLUID.2 at β = 0.0; `removed FLUID.2: beta 0.0 (SS)`. The test returns the same witness on {FLUID}
+  and ruling 2 closes `stable_within_tau_beta`.
+- Controls (p2). The staged slot holding 2: 5 SS + 1 Newton, two slots, |Δβ| 7.8e-16, max |Δx|, |Δy| 5.6e-16 against
+  the 50-digit reference, residual 4.9e-15, the test passes; Newton only (successive 0): 5 iterations, |Δβ| 2.8e-16.
+  Holding 0 with Newton only: dropped as well (amount fraction 5.13e-13). So "a Newton set solve without SS" does not
+  fix it, and re-staging repeats it.
+- The converged vapour y is itself a three-root state (p5: v 6.62e-5, 1.87e-4, 5.35e-3): a vapour slot holding 0
+  reads the liquid root at the solution, in the flash and in the route (`PhasePoint.roots`, `evaluate_root`).
+
+**Ruling.**
+(a) *Cause.* §12 rule 5 path (ii) on a witness: a slot born at a one-root top state holds the storage index 0 and is
+carried into a three-root state, where 0 names the bottom branch. Successive substitution, the RR minimiser and τ_β
+did what they are specified to do. This corrects W3-R1-1-F1's reading ("not the root-labelling cause").
+(b) *Admission.* A bound on |tm*| is refuted by ruling 2's own evidence (tm* −8.2e22 at 8.1e-17 mol/s; |tm*| 0.1 to
+1 in the window just above τ_β) and was rejected there; adding one would refuse X08's cases. What `within_tau_beta`
+lacks is its **premise**: the staged slot stays the witness's phase, on its density branch, through the solve. A drop
+after a branch change is a collapse onto the other phase, not an amount below τ_β. With the slot born on its declared
+branch, a held 2 cannot read a bottom root (rule 4: `root_absent`, a step back in Newton, a `FlashError` in SS,
+counted by D2-Q1), so the premise holds for every top-born witness. The residual case (a bottom-born witness reading a lone top root, rule 5 path (i)) is
+counted by D2-Q4. No threshold, no new tolerance.
+(c) *What the flash does.* A witness's slot is born holding the density branch its root has at W:
+`values.branch[root]` where the face declares branches (`cubic.pr-v1`), else the index. No re-stage, no change to SS,
+RR, τ_β, the report or the records. Openings are unchanged (§13.4).
+(d) *X08-ruling amendment* (round 3 ruling 2, reported as such): "stage its slot once (`_next` label, n = W, its
+root)" and check "(3) the witness has the same model and root" read "its root's declared branch at W (W3 rulings
+§13.1)". ADR 0064's 64-c sentence "(same model and root, W within τ_comp)" takes the same words on the W3 amendment
+card (U-2 (a)). X08's merge is not held: its cases must not move (acceptance below; a move is a STOP).
+
+**Design (normative for W3-D2-1).**
+- `phase/multiphase.py`, new `_born(face, model, t, p, w, root) -> int`: one `face.evaluate(model, [t], [p], w[None])`;
+  return `root` when `values.branch` is None or `values.branch[root, 0] < 0`, else `int(values.branch[root, 0])`.
+- `_tp` (1199-1217): with a witness, `born = _born(face, witness.model, t, p, W, witness.root)` once. `_within_tau_beta`
+  takes `born` and compares it with `staged.root` (replacing `witness.root != staged.root`); `_Staged(..., born, ...)`
+  and `Slot(label, witness.model, born, W)`.
+- `_closure_within_tau_beta` (1132): `Slot(label, witness.model, _born(...), W)`.
+- Unchanged: `Witness` and `TangentPlaneReport` (the report keeps the face index; no record carries a root),
+  `_opening`, the closure's root switch (it fires only at three-root states, where index = branch, §12), `_over_limit`,
+  warm slots, the `opening=` path.
+- Docstrings: multiphase module "Removal and merging" ("same model and declared branch") and "Unrestricted TP" ("a
+  witness adds a slot of its model seeded from W, holding its root's declared branch at W"); `_Staged`,
+  `_within_tau_beta`; `methods/phase_model.py` Roots paragraph, rule 5's sentence becomes "a slot opened at a one-root
+  state (`_opening`) holds 0 on either branch; a witness's slot holds its declared branch (W3 rulings §13.1)".
+- Cost: one face evaluation per staged witness.
+
+**Identity.** Only `cubic.pr-v1` declares `branch`; every other face is bitwise unchanged by construction. On
+`cubic.pr-v1` a witness born on a lone top root (a) stores 2 instead of 0, numbers bitwise wherever its slot stays at
+one-root states (p3: z = (0, 0, 60, 5, 20) at the same T, P: β 0.225925641531 before and after, vapour slot 0 → 2),
+and (b) moves numbers only where its slot reaches a three-root state, where today it reads the bottom root. The method
+is unreleased; F0 holds no `cubic.pr-v1` run (Q-6: F0 0 events). Provenance hashes that move by construction
+(`model_version`, `compiler_sha256`) are re-pinned in one commit and named (precedent DECISION W3-R1-3b-mv).
+
+### 13.2 D2-2: the Q7 reading
+
+**Ruling.** The W3-R1-2 runs are not a Q7 result. Rulings §1 (d) reads Q7 only from a run that *starts consistent*;
+panel §4's x0 has the drum two-phase (β0 0.3514), and both runs opened it one-phase at x0: cycle-start §6's P1 class
+("every opened point's phase signature equals the converged run's"), a start defect, here in the flash. The `failed`
+record (W3_DECISIONS `## W3-R1-2` C1, LINE07-W3-R1-2-judged) is withdrawn, not amended; A16 [0.01, 0.001] and A12 are
+re-pointed at W3-D2-1. Re-measure before the §6 question is asked (the brief's default, confirmed).
+
+**Re-measured with the D2-1 patch (p4b, p4c; probe, not the WO's evidence).** Attempt 0 opens D#drum and t_drum#xp
+FLUID+FLUID.2 at every φ (P1's signature condition met).
+- φ 0.1: CONVERGED VERIFIED, 1 attempt, 7 iterations, 30.4 s (at 8f0224d9: 3 attempts, 6 iterations, 38 to 42 s).
+- φ 0.01: FAILED `CHECKPOINT_INCOMPATIBLE`, 2 attempts, 4 iterations, 53 s. Attempt 0 (2 it.) `phase_wall(patience,
+  phase_set:D#drum:FLUID+FLUID.2->FLUID)`: at the wall trial D#drum's PH flash closes at ≈ 380 K (T_D is 330 K) on one
+  vapour slot, three roots, held 2, no witness, so the flash is right and the trial is far off the path. Attempt 1
+  (2 it., from the rejected trial) walls on `zero_flow_form:D:flash_outlet_vapor:absent->present`; the reopen refuses
+  D#drum, terminal `checkpoint_incompatible(active_set, D#drum)`.
+- φ 0.001: FAILED `BOUND_BLOCKED`, 3 attempts, 6 iterations, 99 s: walls two → one → two phases at D#drum, attempt 2
+  blocked at iteration 1.
+- One-slot D#drum closures (p4c, φ 0.01): only at the PH box ends (240 K, 800 K; the 800 K end is a one-root top
+  opening, held 0, used for the bracket sign only) and at the ≈ 380 K trials (three roots, root 2). No rule 5 path
+  (ii) event at an opening.
+
+**Reading after W3-D2-1 lands (decision rule; the orchestrator judges).** From the WO's own run: φ 0.01 is the Q7
+result, `failed` (consistent start, a typed contract outcome after ≥ 1 iteration, walls caused by full Newton steps
+that move the drum's ĥ about 50 K off T_D), and the cycle-start §6 question (nested-EO tear against globalization) is
+asked with its attempt trace, the restart-from-rejected-trial opening included. φ 0.001 is read the same way unless its
+`BOUND_BLOCKED` carries an `amount:<point>:<label>` observation, which is R1-4's trigger (rulings §2, §8): then R1-4
+first, φ 0.001 re-run, and only φ 0.01 goes into the question (D2-Q2). If the WO's run differs from the probe in
+outcome class, the orchestrator reads it by the same rule.
+
+### 13.3 D2-3: DECISION W3-R1-2-2 confirmed
+
+A restart's opening is computed in `_reopen`; `opening_check` only asks the kernel for points whose set changes, at
+the conversion state. A point that cannot be opened at the restart state (its flash outside the T box, a set it cannot
+hold) is the fact ADR 0005 D6 / T03 §5.1 turn into the `active_set` refusal; refusing where that fact becomes known,
+with the existing terminal `CHECKPOINT_INCOMPATIBLE` and `checkpoint_incompatible(active_set, <point>)`, adds no outcome
+and no catalogue entry, and it keeps a `DomainError` from leaving the contract. The rejected alternative would flash
+every routing at the pre-reseed state, which is not the state the reopen uses (the re-seed moves routed enthalpies,
+as at φ 0.01), so it could pass where the reopen refuses; it also adds flashes and attempt-record bytes on every
+restart of every run. One check is left to the W3 reviewer (D2-Q5): on this terminal path the partial reopen's
+openings stay in the model, and nothing after the terminal may evaluate or certify through them.
+
+### 13.4 D2-4: Q-6, keep rule 5 and close with the gap recorded
+
+**The 207 events are three classes**, separated by birth and by whether the root count changed:
+(i) a held 0 born on the bottom branch reads the lone top root after the liquid spinodal (3 → 1, top survivor): a
+real branch change, kept by §12 as the recovery path (the slot merges with the vapour, the test decides);
+(ii) a slot born on a lone top root holds 0 and reads the bottom root at a three-root state: a wrong read. On a
+witness it is D2-1's defect, removed by D2-1; on an opening it is latent (ii-o), not seen at the HR drum (§13.2);
+(iii) a lone root crossing the inflection where the cubic has no distinct extrema (c2² ≤ 3c1; for PR c2 = −(1 − B),
+c1 = A − 3B² − 2B): no count change and no branch in the topological sense (§12's justification already names the
+inflection test's flip there). The f5 events (one-component PH near 19.86 MPa) are of this class; rule 5 reads them
+correctly.
+
+**Ruling.** Rule 5 stays as the read rule (held 0 reads index 0 at any one-root state). Removing it (full encoding)
+turns (iii) into `root_absent` for any held 2 below the inflection and drops (i)'s recovery. The brief's narrower
+encoding ("a branch change only where no two-root region separates the states") is not stateless: the face sees one
+state. Its closest stateless form is W3-D2-4c below (a lone root without distinct extrema is read by held 0 and held
+2), which still refuses a path that goes around a critical point into a definite bottom state; it is designed here and
+built only if D2-1 creates a `root_absent` (D2-Q1). Opening births stay the index (W3-D2-4o is built only if (ii-o)
+is counted, D2-Q3).
+
+**Words recorded at Q-6's close** (`docs/W3_DECISIONS.md`, and the register entry at W3's close): "Latent (rulings §12
+rule 5, §13.4): a slot opened by `_opening` on a lone top root holds 0; carried within one attempt into a three-root
+state it reads the bottom root without a record. A witness's slot is born on its declared branch (§13.1) and does not
+have this gap. A held 0 reading a lone top root after the liquid spinodal is kept as a recovery path. Inflection
+crossings without distinct extrema are not branch changes. Counts after W3-D2-1: (ii-o) <n> with a count change,
+<m> without, in tests/f5, tests/x08, tests/w3, F0."
+
+**Conditional designs (pinned so that nobody invents them).**
+- *W3-D2-4c, undivided lone root.* `methods/phase_model.py`: `BRANCH_UNDIVIDED: Final = 3` (int8), documented as "a
+  lone root that continues both outer branches". `methods/cubic_pr.py` `evaluate`: at a one-root state with c2² − 3c1
+  ≤ 0 (the polished A and B the face already uses) declare `branch[0] = BRANCH_UNDIVIDED`, else the inflection test as
+  now. `held_root`: the lone root is read by held r when its branch is r, or when it is `BRANCH_UNDIVIDED` and r ∈ {0,
+  2}; held 1 reads nothing at one root, as now. Only calls that raise today change. T5's one-root rows report their
+  c2² − 3c1 sign; an assertion moves only on a row with sign ≤ 0, named.
+- *W3-D2-4o, opening births at C ≥ 2.* `_opening` stores `_born(...)` of its least-Gibbs index when the feed's support
+  has two or more components; a one-component opening keeps the index (class (iii) untouched). Needs W3-D2-4c first.
+
+### 13.5 Work orders
+
+Each acceptance also includes the surface suites and F0 as §9 states. One engineer, about 150k context.
+
+| Id | Scope, files | Acceptance (numbers) | Lane | Order |
+| --- | --- | --- | --- | --- |
+| W3-D2-1 | Witness slots born on their declared branch (§13.1 design): `phase/multiphase.py` (`_born`, `_tp`, `_within_tau_beta`, `_closure_within_tau_beta`, `_Staged`, docstrings), `methods/phase_model.py` (docstring only); tests `tests/w3/test_w3_flash_totality.py` (new HR-state test), `tests/w3/test_row5_hr.py` (unmark, re-point); probe: the Q-6 probe re-run with classes | **U1** TP at (EDC 60, VC 50, HCl 20 mol/s, 330 K, 486360 Pa): two FLUID slots; β_V, x, y within 1e-8 abs of the 50-digit reference (β 0.351408505705; x EDC 0.67646006, VC 0.29297819, HCl 0.030561754; y 0.064859619, 0.55374933, 0.38139105; probe 7.8e-16, 5.6e-16); no `stable_within_tau_beta` record; the vapour slot holds 2. **X08 cases unchanged, bitwise** (`tests/f5/test_within_tau_beta.py`): the report conversion; c2-ii TP 200 K at n_H 8.124624488318845e-17 and 3e-11 one FLUID `within_tau_beta`, n = z bitwise, record text equal, tm_min −8.20401129984443e+22; c2-ii 1e-10 two FLUID; c2-i repro SETTLED, \|T − 335.1677757530086\| ≤ 1e-6 K; c2-iii 13 points (1e-18, 1e-17, 8.12e-17 `stable`; 1e-16 to 3e-11, 7 points, `within_tau_beta`; 1e-10, 1e-8, 1e-6 two FLUID); also `tests/f5/test_rachford_rice.py` (the 200 K box end) and `tests/f6/test_phase_enthalpies.py` (digest 276e03ae). **§12 tests** T1 to T5 unchanged, T4 228/228. **HR**: A15 [0.1] passes (unmark); φ 0.1 VERIFIED (probe 1 attempt, 7 iterations, 30.4 s), A11 to A14, A16 [0.1] pass; φ 0.01, 0.001: per attempt core outcome, iterations, D#drum and t_drum#xp signatures, cause, the drum's PH-flash T at each wall trial, the reopen's `DomainError` text, `BOUND_BLOCKED`'s blockers, all in the WO log; A16 [0.01, 0.001], A12 strict xfails re-pointed at the §13.2 reading. **Q-6 re-run**: events per suite by class (i), (ii-w), (ii-o) with and without a count change, (iii). **Identity**: F0 PASS 9/9; `coverage_matrix --check` 132 triples, 50 VERIFIED; `slice_e2e` 8/8; `tests/f5`, `tests/x08`, `tests/f6`, `tests/w3` and the surface suites at 8f0224d9's counts, every moved case named with class (a) or (b) of §13.1's identity; a case passing at 8f0224d9 that now raises `root_absent` or `FlashError`: STOP (D2-Q1). `docs/W3_DECISIONS.md` `## W3-D2-1`: every number, DECISION W3-D2-1-1 (witness slots born on their declared branch), the X08-ruling amendment entry, the Q-6 close in §13.4's words | Opus | next; before WO6 and the Q7 reading |
+| W3-D2-4c | Undivided lone root (§13.4): `methods/phase_model.py`, `methods/cubic_pr.py`, tests `tests/w3/test_w3_flash_totality.py` (T5 rows' sign, the D2-Q1 case) | The D2-Q1 case returns a set; T1 to T4 unchanged; every call that does not raise at the W3-D2-1 head gives the same bits (the §12.1 identity standard); identity as W3-D2-1 | Opus | only on D2-Q1 |
+| W3-D2-4o | Opening births at C ≥ 2 (§13.4): `phase/multiphase.py` `_opening` | Each (ii-o) event counted by D2-Q3 gone; the f5 class (iii) events and outcomes unchanged; identity as W3-D2-1 | Opus | only on D2-Q3, after W3-D2-4c |
+
+### 13.6 Verification gates (judged by the orchestrator)
+
+| Gate | Criterion | Configuration |
+| --- | --- | --- |
+| G-D2a flash | U1 within 1e-8 (β, x, y); no `stable_within_tau_beta` at the HR state | after W3-D2-1 |
+| G-D2b X08 | the X08 cases listed in W3-D2-1, bitwise | after W3-D2-1 |
+| G-D2c HR | φ 0.1 VERIFIED with D#drum FLUID+FLUID.2 at attempt 0 (A15 [0.1]); φ 0.01, 0.001 traces logged and read by §13.2's rule | after W3-D2-1 |
+| G-D2d identity | F0 PASS; matrix 132/50; slice 8/8; suites at 8f0224d9's counts or each move named; no new `root_absent` | after W3-D2-1 |
+
+### 13.7 Open questions (each with a default)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| D2-Q1 | Does a witness slot born holding 2 now meet `root_absent` (a lone root declared 0) in a case that passes at 8f0224d9? | fact (W3-D2-1's suites) | STOP that item, file (T, P, slot composition, roots, c2² − 3c1); build W3-D2-4c; the rest of W3-D2-1 stands |
+| D2-Q2 | Does φ 0.001's `BOUND_BLOCKED` carry an `amount:<point>:<label>` observation? | fact (W3-D2-1's HR log) | If yes: R1-4 before φ 0.001 is read; φ 0.01 is read alone as the Q7 result. If no: both are |
+| D2-Q3 | Any (ii-o) event with a count change in tests/w3, tests/x08 or F0 after W3-D2-1? | fact (the classified Q-6 re-run) | 0: close Q-6 in §13.4's words. More: W3-D2-4c, then W3-D2-4o |
+| D2-Q4 | Any `stable_within_tau_beta` closure whose staged slot (held 0) read a lone root declared 2 between staging and its drop (rule 5 path (i) under ruling 2)? | fact (one counter in the Q-6 re-run) | 0: recorded with the Q-6 close. More: STOP for a design ruling on that admission |
+| D2-Q5 | After the terminal `CHECKPOINT_INCOMPATIBLE` of a partial reopen, does anything evaluate or certify through the reopened points? | fact (code read) | The W3 reviewer checks; if yes, restore the frozen openings before returning (one commit, Opus) |
+| D2-Q6 | Is the ruling-2 amendment (born branch) ADR 0064 text? | user preference (record form) | Yes: one sentence on the W3 amendment card (U-2 (a)); X08's merge is not held for it |
