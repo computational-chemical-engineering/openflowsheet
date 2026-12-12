@@ -41,7 +41,6 @@ from openflowsheet.registry import (  # noqa: E402
     discovery,
 )
 from openflowsheet.std.machines import TURBINE_DESCRIPTOR  # noqa: E402
-from openflowsheet.units_v2.compile import CompileRefusedError  # noqa: E402
 
 FB04: Final[dict[str, Any]] = json.loads(
     (ROOT / "benchmarks/f5/fb04/revision.json").read_text(encoding="utf-8")
@@ -100,7 +99,7 @@ def test_a_dynamic_mode_is_refused_mode_unsupported(monkeypatch: pytest.MonkeyPa
         return compile_units(units, *args, **kwargs)
 
     monkeypatch.setattr(route, "compile_units", dynamic)
-    with pytest.raises(CompileRefusedError) as refused:
+    with pytest.raises(V2RunRefusedError) as refused:
         run_v2_compiled(copy.deepcopy(FB04), stack(), F6_COMPILED_V1)
     assert list(refused.value.refusals) == [Coded("mode_unsupported", {"mode": "dynamic"})]
 
