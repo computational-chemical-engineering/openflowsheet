@@ -36,6 +36,7 @@ import pytest
 
 from openflowsheet.application import v2_compiled_run
 from openflowsheet.application.cli import main
+from openflowsheet.compile.spec import DomainError
 from openflowsheet.numerics import newton
 
 ROOT: Final = Path(__file__).resolve().parents[2]
@@ -341,13 +342,14 @@ def solve(root: Path, document: Mapping[str, Any]) -> SimpleNamespace:
     )
 
 
-#: W3-R1-2 (`docs/derivations/W3-round1-rulings.md` §1 "Second defect"; W3-WO13-F2 is fixed by
-#: W3-R1-1): from the drum's target start, φ = 0.01 and 0.001 end the job `unsupported` on a
-#: material `DomainError` at a trial, never a typed contract outcome.
-R1_2: Final = (
-    "W3-R1-2: HR phi 0.01 and 0.001 end job unsupported on a material DomainError at a trial "
-    "(0.01: t_drum#xp removed FLUID.2 at amount fraction 4.04e-14, the set changed; 0.001: D#drum "
-    "spec outside the T box (240.0, 800.0)), not a typed contract outcome"
+#: The Q7 result (`docs/derivations/W3-round1-rulings.md` §1 (d); `docs/W3_DECISIONS.md` W3-R1-2):
+#: after W3-R1-1 and W3-R1-2, φ = 0.01 and 0.001 start consistent and end in a typed core outcome
+#: after at least one iteration, FAILED; recorded `failed`, never re-registered.
+Q7: Final = (
+    "W3-R1-2 Q7 result: HR phi 0.01 ends FAILED ACTIVE_SET_CYCLING (4 attempts, 8 iterations; "
+    "the closure finds t_drum#xp inadmissible at FLUID and the restart signature was used), "
+    "phi 0.001 FAILED CHECKPOINT_INCOMPATIBLE (1 attempt, 2 iterations; D#drum's flash refuses "
+    "the restart opening, outside the T box)"
 )
 #: W3-R1-1-F1 (`docs/W3_DECISIONS.md`): the drum's x0 state is two-phase by the panel's 50-digit
 #: PR (β0 0.351408505705), but `cubic.pr-v1`'s TP flash there returns one phase.
@@ -356,11 +358,11 @@ R1_1_F1: Final = (
     "mol/s, 330 K, 486360 Pa) returns one phase where the 50-digit PR reference gives beta "
     "0.351408505705 (two phases)"
 )
-#: φ = 0.1 runs; φ = 0.01 and 0.001 are strict xfails on W3-R1-2.
-PHIS_R1_2: Final = (
+#: φ = 0.1 runs; φ = 0.01 and 0.001 are strict xfails on the Q7 result.
+PHIS_Q7: Final = (
     "0.1",
-    pytest.param("0.01", marks=pytest.mark.xfail(strict=True, reason=R1_2)),
-    pytest.param("0.001", marks=pytest.mark.xfail(strict=True, reason=R1_2)),
+    pytest.param("0.01", marks=pytest.mark.xfail(strict=True, reason=Q7)),
+    pytest.param("0.001", marks=pytest.mark.xfail(strict=True, reason=Q7)),
 )
 
 
@@ -394,14 +396,20 @@ def _trace(label: str, case: SimpleNamespace) -> None:
 
 
 def _rows(case: SimpleNamespace) -> str:
-    """Q2's fact: the largest |r| of the molar-flow rows at the final x and its tolerance."""
+    """Q2's fact: the largest |r| of the molar-flow rows at the final x and its tolerance (an
+    opened form's label rows are not compiled rows and are skipped; W3-R1-2: a FAILED run's
+    final x may hold an open form)."""
     problem = case.run.problem
-    residual = problem.residual(case.run.result.x)
+    try:
+        residual = problem.residual(case.run.result.x)
+    except DomainError as error:
+        return f"molar-flow rows: not evaluated at the final x ({error})"
+    compiled = problem.compiled.rows
     worst = max(
         (
             (abs(r) / problem.row_tolerance[row], row, abs(r), problem.row_tolerance[row])
             for row, r in zip(problem.row_ids, residual, strict=True)
-            if problem.compiled.rows[row].quantity_kind == "molar_flow"
+            if row in compiled and compiled[row].quantity_kind == "molar_flow"
         ),
         default=(0.0, "-", 0.0, 0.0),
     )
@@ -553,14 +561,28 @@ def test_validation_admits_the_derived_targets_the_route_runs(
     assert status == ("READY_FOR_SIMULATION" if refusal is None else "INVALID")
 
 
-@pytest.mark.parametrize("phi", PHIS_R1_2)
+@pytest.mark.parametrize("phi", PHIS)
+def test_r1_2_a_typed_contract_outcome(hr: dict[str, SimpleNamespace], phi: str) -> None:
+    """W3-R1-2 (rulings §1 (b), (d)): each φ ends in a typed contract outcome after at least one
+    iteration, with its attempt records: the job completes, never `unsupported`."""
+    case = hr[phi]
+    assert case.run is not None, case.solved.get("error")
+    result = case.run.result
+    iterations = sum(a.iterations for a in result.attempts)
+    print(f"\nR1-2 φ {phi}: {result.outcome}, {len(result.attempts)} attempts, {iterations} it.")
+    assert case.solved["job_status"] == "completed"
+    assert case.solved["outcome"] == result.outcome
+    assert result.attempts and iterations >= 1
+
+
+@pytest.mark.parametrize("phi", PHIS_Q7)
 def test_r5_a11_every_component_flow(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A11: the 30 cells of `h1`..`h6` at `phi` (12 exact `+0.0`) within 1e-6 x n_tot."""
     misses = _flows_miss(hr[phi], phi)
     assert not misses, misses
 
 
-@pytest.mark.xfail(strict=True, reason=R1_2)
+@pytest.mark.xfail(strict=True, reason=Q7)
 def test_r5_a12_closed_form(hr: dict[str, SimpleNamespace]) -> None:
     """R5.A12: recycle = (1 − φ)/φ·L_F, purge = L_F, product = V_F at the three φ, 1e-6 rel."""
     once = STATES["0.1"]
@@ -587,7 +609,7 @@ def _drum(case: SimpleNamespace) -> tuple[dict[str, float], dict[str, float], fl
     return {c: liquid[c] / lq for c in IDS}, {c: vapour[c] / v for c in IDS}, v / (v + lq)
 
 
-@pytest.mark.parametrize("phi", PHIS_R1_2)
+@pytest.mark.parametrize("phi", PHIS_Q7)
 def test_r5_a13_drum_compositions_and_beta(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A13: drum x = x_F, y = y_F (1e-8 abs), β the registered `drum_beta` (1e-6 rel)."""
     x, y, beta = _drum(hr[phi])
@@ -602,7 +624,7 @@ def test_r5_a13_drum_compositions_and_beta(hr: dict[str, SimpleNamespace], phi: 
     assert db <= BETA_REL
 
 
-@pytest.mark.parametrize("phi", PHIS_R1_2)
+@pytest.mark.parametrize("phi", PHIS_Q7)
 def test_r5_a14_drum_duty_and_specs(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A14: the drum duty −1577539.472 W (1e-6 rel + τ_E); T_D and P_D the specs (1e-9 rel)."""
     case = hr[phi]
@@ -624,7 +646,7 @@ def test_r5_a14_drum_duty_and_specs(hr: dict[str, SimpleNamespace], phi: str) ->
     assert _rel(p_d, HR["P_D_Pa"]) <= SPEC_REL
 
 
-@pytest.mark.xfail(strict=True, reason=f"{R1_1_F1}; at 0.01 and 0.001 also {R1_2}")
+@pytest.mark.xfail(strict=True, reason=f"{R1_1_F1}; at 0.01 and 0.001 also {Q7}")
 @pytest.mark.parametrize("phi", PHIS)
 def test_r5_a15_start_is_the_hint(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A15: x0 at `h5` is the hint bitwise (amounts and P; omitted amounts `+0.0`); the
@@ -642,7 +664,7 @@ def test_r5_a15_start_is_the_hint(hr: dict[str, SimpleNamespace], phi: str) -> N
     assert len(str(drum[2]).split("+")) == 2, drum
 
 
-@pytest.mark.parametrize("phi", PHIS_R1_2)
+@pytest.mark.parametrize("phi", PHIS_Q7)
 def test_r5_a16_converged_within_the_budget(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A16: verified within the caps and 60 s; iterations, attempts and wall beside §4's
     predictions (reduced Newton, substitution passes)."""
