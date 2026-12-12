@@ -2496,3 +2496,11 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   free slot off the 0.7 critical path, at the latest at the start of 0.8 planning; census, performance and gap
   assessment and the 0.8 to 1.0 priorities first in 0.8, before the card. Alternative: a draft now (rejected: both slots
   are on X08 and the VR blockers). Reversible by: the user asking for it sooner.
+- 2026-12-13 CORRECTION to LINE07-C10-feedback (Q5): wrong premise, "no PyMRM coupling today". v0.6.0 ships the C1
+  ammonia loop with the pinned PyMRM reactor (README:23; support matrix L44-L48; `docs/design/M02-pymrm-adapter.md`;
+  `adapters/pymrm/child.py`, `models/c1/reactor.py`). Q5 is reuse. Revised assessment sent to codex via hub: objection
+  withdrawn; the gap is distribution (opt-in env, no CI job builds it, M02 N2), portability (aarch64 and cross-arch
+  unmeasured, Windows refused), route (v1; a v2 lowering check or exemption), evidence (L46 group-only comparison, L48
+  corner/centre domain, L47 statement), about 4-6 WOs + registration + review, 0.8 or 0.9. Card options unchanged; the
+  card asks the user to confirm that Gargiulo et al. 2025 may be cited and is not the off-limits manuscript. Lesson:
+  check the support matrix before calling a capability absent.
