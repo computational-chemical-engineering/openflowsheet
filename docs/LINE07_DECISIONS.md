@@ -2504,3 +2504,11 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   corner/centre domain, L47 statement), about 4-6 WOs + registration + review, 0.8 or 0.9. Card options unchanged; the
   card asks the user to confirm that Gargiulo et al. 2025 may be cited and is not the off-limits manuscript. Lesson:
   check the support matrix before calling a capability absent.
+- 2026-12-13 The user: "Have a direct dialogue with the Codex session to improve the contract for 1.0." Channel: hubmsg
+  mailboxes (`~/session_communicator/agents/README.md`: an agent's inbox may be written by another agent directly),
+  `hubmsg deliver --from OpenFlowsheet-TR09 --to codex-OpenFlowsheet`; replies to `agents/mail/OpenFlowsheet-TR09/inbox`,
+  watched by `hubmsg wait` in the background (codex has no wake registration; it reads mail at task start and end).
+  Message 1 (20261212T235021): proposals P1 verification-honesty mutation corpus as a release row (from V-1..V-3), P2
+  targets committed after the 0.8 census, P3 agent users measured separately from humans, P4 environment fingerprint
+  as a schema, P5 supported claims link their known-limitation rows; questions on largest risk, rows to cut,
+  performance fixture classes. Drafting only; binding by the user's single card.
