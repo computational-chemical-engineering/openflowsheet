@@ -983,3 +983,35 @@ Ruling: `docs/derivations/W3-round1-rulings.md` §15.3, §15.4 (normative design
   61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); matrix clean, 132 triples, 50 VERIFIED, 82 refused. ruff check and
   format clean on the five touched files; mypy on the three source files 31 errors before and after (diff empty, all
   pre-existing), none in the new test file (with `MYPYPATH=src`).
+
+## W3-D4-2 (D4 records and review S2; Sonnet; brief `docs/briefs/LINE07-W3-D4-2.md`; rulings §15.3 to §15.8)
+
+- **Card `ofs-line07-w3-d4-scope`, option A, VERIFIED, signed 2026-12-12T17:19Z.** Action text: "Land the
+  enthalpy-flow trial path in W3 (W3-D4-1, W3-D4-2). W3 exits with HR φ 0.1 and 0.01 VERIFIED and φ 0.001 recorded
+  failed (UNVERIFIED, ill-conditioned under K04) with the negative control; the K04 regularity question goes to 0.8."
+  `wp/W3-D4-1` merged into `wp/W3` under it (c07d54be). D-S2 is not reopened (rulings §15.8).
+- **Falsifier table (rulings §15.3, `hpath3.py`; head = the base before the path, path = the path plus the copy
+  pairs).** rcond_1 is K04's, at the converged state (§15.5).
+
+  | φ | Head: outcome, attempts [it.], wall | Path: outcome, attempts [it.], wall | Verification | rcond_1 |
+  | --- | --- | --- | --- | --- |
+  | 0.1 | CONVERGED VERIFIED, 1 [7], 30.5 s | CONVERGED, 1 [4], 28.0 s | VERIFIED | 3.067e-6 |
+  | 0.01 | CHECKPOINT_INCOMPATIBLE, 2 [2, 2], 53.3 s | CONVERGED, 1 [5], 29.7 s | VERIFIED | 3.670e-8 |
+  | 0.001 | BOUND_BLOCKED, 3 [3, 2, 1], 99.5 s | CONVERGED, 1 [8], 40.6 s | UNVERIFIED (`ILL_CONDITIONED`) | 3.765e-10 |
+
+  rcond_1 scales as φ² and crosses 1e-8 near φ = 0.0052 (§15.5): under K04-check-policy-v1 no solver verifies φ 0.001;
+  conditioning evidence, never a tolerance change (panel F7's default). Without the copy pairs the splitter's ĥ copy
+  rows drift and the certificate fails φ 0.01 (`residual.M.mix_energy` 1.107e-5 > 1e-6) and φ 0.1 (1.039e-6): the copy
+  pairs are part of the design (§15.3).
+- **D4-1 run numbers** are in `## W3-D4-1` above (HR local run, C10, the D4-Q1 count, the suite counts); not copied.
+  Its wall times (27.2 / 30.5 / 42.7 s) are that run's, on the merged code; the table above is the falsifier's.
+- **Moved xfails.** The φ 0.01 xfails are removed (A11 to A16 [0.01] pass); φ 0.001's A11 to A15 pass and their xfails
+  go too; A16 [0.001] stays a strict xfail, its reason re-pointed at §15.5 (a conditioning result, K04 regularity to
+  0.8). `Q7` in `tests/w3/test_row5_hr.py` is rewritten: answered in `docs/derivations/LINE07-slice.md` (below).
+- **Review S2 (`docs/reviews/W3-review.md`).** `test_d4_2_phi_0001_is_unverified_by_conditioning_only` now also
+  asserts that every limitation other than the `rank_limitation` has kind `near_threshold` (five in the log).
+  Mutation: the expected kind changed to `unsupported_check` in the assertion fails (`assert ['near_threshold', ...] ==
+  ['unsupported_check', ...]`, 1 failed); reverted. `tests/w3/test_row5_hr.py`: 30 passed, 1 xfailed (A16 [0.001]).
+- **Q7 (slice row 337)** answered in place: EO with the enthalpy-flow trial path suffices for HR φ 0.1 and 0.01; D-S2
+  unchanged.
+- **U-2 card text** for the W3 amendment card is collected in `docs/derivations/W3-U2-card-text.md`.
