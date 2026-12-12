@@ -146,6 +146,10 @@ _ROOT_ABSENT: Final = re.compile(
     r"^(?P<point>[^\s:]+): (?:.*\W)?root_absent: (?P<label>\S+) root (?P<root>\d+) is absent"
 )
 
+#: W3-R1-2: the point id a material `DomainError` names in front of its reason (as
+#: `revision_run._POINT_PREFIXED`).
+_POINT: Final = re.compile(r"(?P<point>[^\s:#]+#[^\s:]+): ")
+
 type Entry = tuple[str, str, str]
 
 
@@ -868,6 +872,32 @@ def _reopen(
     return signature, x
 
 
+def _restart_opening(
+    run: _Run, decision: Decision
+) -> tuple[tuple[Signature, npt.NDArray[np.float64]] | None, Decision]:
+    """A restart decision's opening (`_reopen`) at its conversion state, and the decision.
+    W3-R1-2 (W3-round1-rulings §1 (b)): a point that refuses there (a material `DomainError`:
+    its flash outside the box, a set it cannot hold) refuses the opening as `opening_check`'s
+    `active_set` does (T03 §5.1): the decision becomes terminal `CHECKPOINT_INCOMPATIBLE`, never
+    an exception out of the contract (DECISION W3-R1-2-2)."""
+    conversion = decision.conversion
+    assert conversion is not None
+    target = run.signatures[conversion.signature]
+    try:
+        return _reopen(run, target, np.array(conversion.opening, dtype=np.float64)), decision
+    except DomainError as error:
+        found = _POINT.match(str(error))
+        refused = OpeningRefusal("active_set", found["point"] if found else "opening")
+        return None, Decision(
+            "terminal",
+            "CHECKPOINT_INCOMPATIBLE",
+            f"checkpoint_incompatible({refused.detail})",
+            cause=conversion.cause,
+            conversion=conversion,
+            observations=conversion.observations,
+        )
+
+
 def solve(
     problem: CompiledProblem,
     x0: Sequence[float] | npt.NDArray[np.float64],
@@ -941,6 +971,9 @@ def solve(
                 f"zero_flow_conflict({row})",
                 observations={f"swapped_row:{row}": value},
             )
+        opened: tuple[Signature, npt.NDArray[np.float64]] | None = None
+        if decision.kind == "restart":
+            opened, decision = _restart_opening(run, decision)
         records.append(
             AttemptRecord(
                 attempt,
@@ -976,10 +1009,8 @@ def solve(
                 nearest,
             )
         conversion = decision.conversion
-        assert conversion is not None
-        target = run.signatures[conversion.signature]
-        x = np.array(conversion.opening, dtype=np.float64)
-        run.frozen, x = _reopen(run, target, x)
+        assert conversion is not None and opened is not None
+        run.frozen, x = opened
         source = conversion.source
         chosen = conversion.trial
         trial = None if chosen is None else (chosen.iteration, chosen.halving, chosen.alpha)
