@@ -571,3 +571,240 @@ Each acceptance also includes the surface suites and F0 as §9 states. One engin
 | D2-Q4 | Any `stable_within_tau_beta` closure whose staged slot (held 0) read a lone root declared 2 between staging and its drop (rule 5 path (i) under ruling 2)? | fact (one counter in the Q-6 re-run) | 0: recorded with the Q-6 close. More: STOP for a design ruling on that admission |
 | D2-Q5 | After the terminal `CHECKPOINT_INCOMPATIBLE` of a partial reopen, does anything evaluate or certify through the reopened points? | fact (code read) | The W3 reviewer checks; if yes, restore the frozen openings before returning (one commit, Opus) |
 | D2-Q6 | Is the ruling-2 amendment (born branch) ADR 0064 text? | user preference (record form) | Yes: one sentence on the W3 amendment card (U-2 (a)); X08's merge is not held for it |
+
+## 14. Design round 3
+
+Design lane (`architect`), brief `docs/briefs/LINE07-W3-D3.md`, at `wp/W3` 494b857a; W3-R1-4 probed on `wp/W3-R1-4`
+d607dc2e. Probes (diagnostics, **not gate evidence**) in `~/.cache/line07/w3d3/`: `f1_feed_trace.py` (F9#feed's face
+and TP flash with a Cl2 trace), `f1_raw.py` (PB-B hint with the raw blocked direction, with the traceback),
+`d31_cells.py`, `d31_one.py` (the zero-flow cells and F-B1's reproducer under R1-4), `d32_pbd.py` (PB-D hint's closure
+trials), `d32_near.py` (the drum placed near the boundary); logs `<name>.log` beside them. Run from the worktree with
+`PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.`. The cycle-start §6 question is not in this round.
+
+| # | Ruling (one line) | WO |
+| --- | --- | --- |
+| D3-1 | The seven flips are the moves §8 intends; §8 stands. §9's "any flip is a STOP" is narrowed to flips outside §8's domain. The restart record keeps the blocked amounts, item (r) reads the restart's set. DECISIONS W3-R1-4-2 and -3 confirmed. F1 is not a branch defect: the set solve starts from ln 0 for a component of z that no slot holds; fixed by a seed. | W3-R1-4 (continued), W3-D3-1b |
+| D3-2 | "The closure answered at P" is the report's reason (`stable`, `witness`, `within_tau_beta`), not `tm_min`; at C > 1, `stable` with tm_min None (every answered trial reached an active phase) reads `none`. The four `track` cells become `none` cells; X08's ambiguous class on a converged run is a closure near its threshold. | W3-R1-6 (revised) |
+| D3-3 | F1: fix. A stability row's `near_threshold` limitation carries the claimed tm_min and τ_tm (a `CheckResult` field outside the document); ADR 0025 D3 takes one sentence. F2: accepted with words. | W3-R1-5c |
+| D3-4 | Errata to §13.2 (the wall trials are cold liquid, 244 to 290 K) and §13.4 (the f5 events are (ii-o) with a count change; W3-D2-4o keeps its scope, not its reason). | none (text) |
+
+### 14.1 D3-1: the vanishing-slot moves are §8's (W3-R1-4 STOP)
+
+**Measured** (`d31_cells`, `d31_one` on d607dc2e; zero-flow cells: the feed on the two-phase side, the drum's duty for
+`at.one`, so the drum belongs 2 K (PR) or 1 K (MG) inside the one-phase side).
+
+| Cell | Attempt 0: blocker; the slot's amount at x | Restart cause | Attempts [it.] | Final drum | Closure at drum |
+| --- | --- | --- | --- | --- | --- |
+| PR-LB | `BOUND_BLOCKED` at it. 1: `O_heavy@mixed~n[H]`; FLUID.2 2.511e-24 | `vanishing_slot(drum#drum, FLUID.2)` | [1, 2] | FLUID | tm_min 0.08329, `stable` |
+| MG-VB | `BOUND_BLOCKED` at it. 1: `O_vapor@mixed~n[HO]`; VAPOR 2.185e-4 | `vanishing_slot(drum#drum, VAPOR)` | [1, 2] | LIQUID | 0.02919, `stable` |
+| MG-VB' | `BOUND_BLOCKED` at it. 1: `O_vapor@mixed~n[HO]`; VAPOR 2.071e-4 | `vanishing_slot(drum#drum, VAPOR)` | [1, 2] | LIQUID | 0.02764, `stable` |
+| PR-LB' (control, no `BOUND_BLOCKED`) | `PHASE_UPDATE_REQUIRED`, `amount:drum#drum:FLUID.2` 6.253e-14 on the record | `phase_wall(patience, phase_set:drum#drum:FLUID+FLUID.2->FLUID)`, then `phase_wall(patience, zero_flow_form:drum:flash_outlet_heavy:absent->present)` | [2, 2, 1] | FLUID | 0.07535, `stable` |
+
+F-B1's reproducer (PR-LB, feed at T_bd − 1 K): CONVERGED, attempt 0 `BOUND_BLOCKED` restarting on
+`vanishing_slot(drum#drum, FLUID.2)`, [1, 2], drum FLUID, tm_min 0.08329. The same at `max_attempts = 1`:
+`ATTEMPTS_EXHAUSTED`, attempt 0 `BOUND_BLOCKED`, decision terminal, cause `vanishing_slot(drum#drum, FLUID.2)`,
+observations `amount:drum#drum:FLUID.2` 5.415e-25 and `residual_norm`; class zero flow.
+
+**Ruling.**
+(a) *These are the moves §8 intends; §8 is not narrowed.* §8's domain is a terminal `BOUND_BLOCKED` whose blockers are
+the amounts of one slot of one point, with the kernel agreeing at x. The three cells are in it and are §2's mechanism
+(a phase vanishing inside a two-phase attempt, its outlet on the bound while the kernel at x still holds two phases).
+Each now ends where its sibling PR-LB' already ended before R1-4 by another route: the drum one-phase on its one-phase
+side, the vanished outlet at zero, the closure stable with margin (tm_min ≥ 0.0276), class zero flow.
+Narrowing §8 to keep them failing would keep a known-correct answer out of reach to preserve a test's old outcome.
+§9's acceptance clause for R1-4 ("every existing test asserting a v2 `BOUND_BLOCKED` outcome unchanged ... any flip is
+a STOP") was written wider than §8's own last sentence. It now reads: *a flip of a run inside §8's domain is
+re-pointed by the rules below and listed; a flip of any other run is a STOP.* PB-B hint and the seven ids are inside.
+(b) *What X08's zero-flow diagnostic keeps and loses.* Kept: the class (cause `vanishing_slot` -> zero flow), item (s)
+(the decisive record is attempt 0, drum two-phase), item (n) (converged). Lost, and restored:
+- (v) *the decisive value.* `_Run.observations` (`phase/contract.py:479-483` on d607dc2e) writes `amount:<P>:<L>` only on a
+  terminal decision, so the restart record carries `residual_norm` alone. A `phase_wall` restart already carries its
+  amount (PR-LB' above); the vanishing-slot restart must too. Rule: the `amount:` loop runs when
+  `result.outcome == "BOUND_BLOCKED"` and the decision is terminal **or** its conversion's cause starts with
+  `vanishing_slot(`; keys, values (`phase_amounts(vid, result.x)`) and `setdefault` order as today. Item (v)'s assertion
+  is then unchanged.
+- (r) *the attempted restart.* `_moves` yields the cause's own word (`vanishing_slot`, P, L), not a signature
+  coordinate, so "the move is in the next signature" cannot hold. Rule (test only): for a record whose cause starts with
+  `vanishing_slot(`, item (r) asserts the next record's `opening_source == "closure_projection"` and its `phase_set` at
+  `drum#drum` equals the path's one-phase set (`SETS[...][0]`); other causes as today. `_moves` is unchanged (`classify`
+  reads it).
+- *DECISION LINE07-X08-WO4-Q4's terminal branch* (`BLOCKED` in `classify`) loses its live cells: no X08 cell ends
+  terminal `BOUND_BLOCKED` without a cause any more (at `max_attempts = 1` the terminal record keeps the refused
+  conversion's cause, so `CAUSES` decides first). The branch stays, for blocks outside §8's domain, pinned by a
+  derived-record test (below).
+(c) *Decisions.* **W3-R1-4-2 confirmed.** x̂ is "the blocked Newton direction's full step". On Z* the exact Newton step
+is zero (§5.3 as amended: the rows closed on Z* number |Z*| and J is nonsingular), so 1.592e-17 on
+`s9@mixed~n[Cl2]`, `s10@mixed~n[Cl2]` is round-off of an exact zero, and `_bound_aware_step` already zeroes Z* whenever
+α_max = 0 (`numerics/newton.py` `_bound_aware_step`'s docstring). The decision is the definition, not a work-around; it stays after W3-D3-1b.
+**W3-R1-4-3 confirmed.** The cause names a slot that disappears at a point whose frozen set holds it: X08's zero flow
+(an outlet vanishes). Read as `phase_set` it would be wrong regime, whose meaning is the opposite (the frozen set lacks
+a phase the state has).
+(d) *F1: not a branch defect, a support defect of the set solve's start.* Measured (`f1_feed_trace`): at F9#feed's
+state (z = F9 with Cl2 ∈ {0, 1.592e-17, 1e-12, 1e-8} mol/s, 279.15 K, 2634450 Pa) the cubic has one root, declared
+branch 0, and the unrestricted TP flash returns one FLUID slot, root 0, n = z, no record. The raise (`f1_raw`,
+traceback) is in the set-restricted solve the kernel runs for an open point (`material/model.py:857` `solve_set` ->
+`phase/multiphase.py` `_newton` -> `system` -> `_at`), started from the frozen slot's amounts, whose Cl2 is exactly
+0.0 while z's is not: `multiphase.py:648` takes ln 0 = −inf in the only slot holding Cl2, `feasible` (663-664) forms
+−inf + inf = NaN, the face is evaluated at a NaN composition, every root is absent, and the error says `root_absent`.
+§12/§13.1 concern which root a held slot names; here no root question arises. It is reachable without R1-4 (inferred,
+counted by D3-Q1): an accepted step with α_max > 0 applies its direction unreleased, so a positive round-off entry on an
+absent component enters x. **Fix it** (W3-D3-1b), design below; the raw direction then becomes a falsifier of the fix.
+
+**Design W3-D3-1b (normative).** In `multiphase._newton`'s start (every caller; `solve_set` is the kernel's), before `u`
+is formed (`multiphase.py:648`), on a copy of the slots' amounts: for each component j with z_j > 0 such that **every** slot p carrying j (`carry[p, j]`)
+holds n_{p,j} == 0.0, set n_{p,j} := (z_j / Σ_k z_k) · S_p for each such p, with S_p = Σ_k n_{p,k} the slot's own
+total as given (for an incipient slot, its W total). Then `u`, `feasible` and Newton as today (`feasible` puts each
+component on its balance in the fixed-T/P forms). If every carrying slot has S_p == 0.0 the call proceeds as today.
+Nothing else changes: a component held by at least one slot keeps its zeros in the others. **Identity by
+construction:** the seed acts only where every carrying slot holds 0.0 of a component of z, where today's call cannot
+return a result (TP: NaN amounts and `root_absent`, measured; free-T/P forms: that component's unknowns are −inf and its
+balance cannot close, inferred). Every call that returns today returns the same bits.
+
+### 14.2 D3-2: what "the closure answered" means (W3-R1-6 STOP)
+
+**Measured** (`d32_pbd`, `d32_near` on 494b857a). PB-D hint's final closure: at F9#feed and at D#drum the
+tangent-plane test ran 5 trials, answered 5, kept 0 (every trial reached active phase 0 or 1), result `pass`, reason
+`stable`, claim `local`, tm_min None; the run's earlier closures found witnesses (tm_min −7.18e-6, −1.57e-6), which
+made its restarts. The four `track` cells: CONVERGED in one attempt, the closure at drum#drum `stable` with tm_min
+0.05768 (MG-VB), 0.05466 (MG-VB'), 0.15871 (PR-LB), 0.14423 (PR-LB'). The same paths with the feed at `at.one`, the
+drum's duty for T = boundary + side·δ (inside the one-phase side) and no double, each CONVERGED in one attempt, drum
+one-phase, reason `stable`:
+
+| Path | tm_min at δ = 1e-6 K (`near_threshold`) | 1e-5 K | 1e-4 K |
+| --- | --- | --- | --- |
+| MG-VB | 2.9537e-8 (true) | 2.9540e-7 (false) | 2.9540e-6 (false) |
+| MG-VB' | 2.7949e-8 (true) | 2.7950e-7 | 2.7950e-6 |
+| PR-LB | 4.3766e-8 (true) | 4.3767e-7 | 4.3767e-6 |
+| PR-LB' | 3.9413e-8 (true) | 3.9410e-7 | 3.9410e-6 |
+
+tm_min is linear in δ to 4 digits over two decades, so the paths' boundary T (bisected to 1e-12 relative) is the
+closure's tm_min = 0 well within 1e-6 K. The band |tm_min| ≤ 1e-7 (§4) holds for δ up to 2.3e-6 K (PR-LB) to 3.6e-6 K
+(MG-VB'); δ = 1e-6 K sits a factor 2.3 to 3.6 inside it and 2.8 to 4.4 τ_tm above zero (no witness).
+
+**Ruling.**
+(a) *Answered is a reason, not a number.* §5's "tm_min is None (reason `no_inactive_candidate_answered`)" read one
+field for two facts. At C = 1, tm_min None means no inactive candidate was answered. At C > 1 the test keeps only
+trials that stay off the active phases (`phase/stability.py:370`), so tm_min None with reason `stable` means every
+answered trial converged onto an active phase: the local search answered and found no other stationary point (PB-D
+hint: 5 of 5). **Rule** (replaces §5's predicate): the closure answered at P iff `result.closure` has a report for P
+whose `reason` is in ANSWERED = (`stable`, `witness`, `within_tau_beta`); any other reason (`no_inactive_candidate_
+answered`, `near_critical`, `near_spinodal`, an unsupported reason) or no report for P is unanswered. On a CONVERGED
+result: a note `indicator_untracked(P, L)` reads `ambiguous` only where the closure did not answer at P, else it is
+skipped; then any closure report with `near_threshold` makes the run `ambiguous`; else `none`. `root_absent` notes and
+failed runs keep their places (DECISION X08-WO4-C-2). PB-D hint then reads `none` and R5.A6 passes. A hole is recorded
+(D3-Q4): a C > 1 call with no answered trial and no solid also reports `pass`/`stable`/tm_min None
+(`stability.py:370-411`), and this rule would read it as answered.
+(b) *The four `track` cells are `none`, and that is right.* The double blinds the screen; the closure, an independent
+test, decides each drum with margin (tm_min 0.055 to 0.159). A blinded screen on a run whose result is decided with
+margin is not an ambiguous result; reading it so was the map's defect that §5 named. On a converged run X08's ambiguous
+class is carried by the closure: a report near its threshold, or one that did not answer. **Re-expression:** the four
+`track` cells become kind `none`, variant `untracked` (ids `{path}-none-untracked`; they pin the skip on the carrier);
+four new `ambiguous` cells (ids `{path}-ambiguous`, variant "") put the drum at δ = 1e-6 K inside the one-phase side,
+the feed at `at.one`, no double, where the closure sets its own flag. The ambiguous class keeps a live cell on every
+path, MG included (the MG `root` cells stay not producible, strict xfail). What the X08 cell was built to show, that
+the carrier tells a run whose phase decision is not settled, survives on a real state instead of a double; what
+changes is that an untracked screen alone no longer means it.
+
+**Item tests of the re-expressed cells** (`test_each_diagnostic_item_with_its_value`):
+- `none`/`untracked`: (v) the decisive (last) record's notes contain `indicator_untracked(drum#drum, ` and the closure's
+  report at drum#drum has reason `stable` and tm_min > 1e-7; (s) the drum's set is the one-phase set; (r) no restart,
+  cause ""; (n) `converged_attempt`.
+- `ambiguous` (near): (v) the closure's report at drum#drum has `near_threshold` true and 1e-8 < tm_min ≤ 1e-7; (s) the
+  one-phase set; (r), (n) as converged.
+
+### 14.3 D3-3: the near limitation names the claimed quantity (W3-R1-5b-F1, F2)
+
+**F1: fix.** ADR 0025 D3 defines a `near_threshold` entry as a copy of one `CheckResult`, `{check, value:
+check.value, threshold: check.tolerance}`, its value floored at the sibling threshold in a cross-platform comparison.
+On a stability row flagged from the claim (`verify/phase_check.py` `_near`) both halves are wrong: `value` is the
+verifier's trivial tm* (−1.1102230246251565e-16 at PB-A, B and C, round-off of 0, which a comparison with a null
+threshold compares relatively, so it compares noise) and `threshold` is null. The quantity the flag is about is the
+claim's tm_min (PB-C 4.5166315132405543e-11) against τ_tm = 1e-8 (the witness rule tm < −τ_tm; the C > 1 band
+|tm_min| ≤ 10 τ_tm, §4). Rejected: the claim's tm_min as the row's `value` (the row is the verifier's own
+measurement; ADR 0007 D2.2's audit triple would mix sources); a separate check row for the claim's margin (a solver
+claim is not a check, and `evaluated` would judge |tm_min| ≤ τ_tm as `pass`, the opposite sense); a `source` key in
+the entry (a new shape, not needed once D3 states the rule).
+
+**Design W3-R1-5c (normative).**
+- `verify/__init__.py` `CheckResult`: new last field `margin: tuple[float, float] | None = None`, documented "(quantity,
+  threshold) of a `near_threshold` flag whose quantity is not this row's `value` (W3 rulings §14.3); not in
+  `as_document`". `as_document` unchanged.
+- `verify/verdict.py` `grade`: the entry is `{"check": check.id, "value": q, "threshold": τ}` with (q, τ) =
+  `check.margin` when it is set, else (`check.value`, `check.tolerance`); key order as today.
+- `verify/phase_check.py` `_near`: `replace(check, near_threshold=True, margin=(entry.phase_stability.tm_min,
+  TAU_TM))`, `TAU_TM` from `phase.stability` (1e-8). The claim's flag implies a tm_min at both C
+  (`phase/stability.py:125`, `:399`); a flag with tm_min None is a `ValueError` (it cannot occur). Docstrings: `_near`
+  and the module paragraph at 78-79 say the entry names the claimed tm_min and τ_tm.
+- ADR 0025 D3's first sentence, on the W3 amendment card (U-2 (a)): "..., except that for a stability row flagged from
+  the phase report's claim (ADR 0007 D2.4; W3 rulings §14.3) the entry's `value` is the claimed tm_min and its
+  `threshold` τ_tm."
+- **Identity:** only entries of rows `_near` flags change, and no check document changes (the field is not serialized).
+  W3-R1-5b measured that no registered run carries such an entry (F0 M1-M9 identical), so F0 cannot move.
+
+**F2: accepted, with words.** At C = 1 the verifier's own tm_min and the claim's are the same quantity, the least tm*
+over the inactive candidates on the same face at the same converged state (inferred from `phase/stability.py:82-132`
+and `verify/phase_check.py:814-857`, not run): its own flag would differ from the claim's only where round-off
+straddles τ_tm. The flag only adds a limitation, so reading it from the claim can add a caution and never remove
+one, and after F1 the entry states the claimed number. A second source would put released C = 1 runs at risk of a flag
+flip (an F0 move) for no information. Words for the W3 decisions log: "At C = 1 the stability row's near flag is the
+claim's, as at C > 1; the verifier's own tm_min is the same quantity at the same state (W3 rulings §14.3, F2
+accepted)."
+
+### 14.4 D3-4: errata to §13.2 and §13.4 (§13 is not edited)
+
+**§13.2, the φ 0.01 bullet**, for "at the wall trial D#drum's PH flash closes at ≈ 380 K (T_D is 330 K) on one vapour
+slot, three roots, held 2, no witness, so the flash is right and the trial is far off the path" read: "at the wall
+trials D#drum's PH flash closes on one liquid slot (FLUID, held 0, three roots, branch 0) at 260.225 K and 244.34 K,
+70 to 86 K below T_D = 330 K, no witness; the flash is right and the trials are off the path (W3-D2-1-F1)". The same
+for φ 0.001 (not stated in §13.2): one liquid slot at 272.787 K and 289.892 K, 40 to 57 K below T_D.
+**§13.2, the p4c bullet**, for "and at the ≈ 380 K trials (three roots, root 2)" read: "and at 380 K, which is not a
+trial: it is the TP flash at the PH bracket's second bisection midpoint (240, 800 -> 520 -> 380 K), three roots,
+root 2". **§13.2's reading**, for "walls caused by full Newton steps that move the drum's ĥ about 50 K off T_D" read:
+"walls caused by full Newton steps that move the drum's ĥ 40 to 86 K below T_D, into cold one-phase liquid". The
+outcome classes, attempts, iterations and the reading's rule are unchanged.
+
+**§13.4, class (iii)**, for "The f5 events (one-component PH near 19.86 MPa) are of this class; rule 5 reads them
+correctly." read: "No f5 event is of this class by its own test. The f5 events are (ii-o) at one component
+(one-component PH at 75000, 101325 and 19857600 Pa): at each of the 55 exit sightings the root count changes (1 -> 3)
+and the cubic has distinct extrema at both states (c2² − 3c1 > 0); of the entry sightings 100 change the count and 3
+do not, one of those 3 with c2² − 3c1 ≤ 0 (W3-D2-1-F2). tests/f5 passes with them at W3-D2-1's head." **§13.4, W3-D2-4o**,
+for "a one-component opening keeps the index (class (iii) untouched)" read: "a one-component opening keeps the index".
+The withdrawn reason was wrong (one-component openings do have (ii-o) events); the scope stands because D2-Q3's
+trigger counts tests/w3, tests/x08 and F0 only (0 at exits, so Q-6 closed by D2-Q3's default with W3-D2-1's counts),
+and a one-component extension is designed only on a measured wrong result (D3-Q5).
+
+### 14.5 Work orders
+
+Each acceptance also includes the surface suites and F0 as §9 states, and no VERIFIED byte of F0 or the coverage matrix
+moves (a moved digit is a STOP, never re-pinned). One engineer per row, about 150k context.
+
+| Id | Scope, files | Acceptance (numbers) | Lane | Order |
+| --- | --- | --- | --- | --- |
+| W3-R1-4 (continued) | On `wp/W3-R1-4` from d607dc2e. `phase/contract.py` `_Run.observations`: `amount:` also on a `vanishing_slot` conversion (§14.1 (b) v). `tests/f5/test_boundary_diagnostics.py`: item (r) for a `vanishing_slot` cause (§14.1 (b) r); `test_f_b1_the_logged_reproducer_ends_on_the_carrier` re-pointed (docstring: "now converges through the vanishing-slot restart, W3 rulings §8, §14.1"); new `test_f_b1_under_one_attempt_keeps_the_class` (`max_attempts = 1`); new `test_a_terminal_amount_block_without_a_cause_is_zero_flow` (the one-attempt result with attempt 0's cause replaced by "" via `dataclasses.replace`: `zero_flow`; with its `amount:` key also removed: `numerical`); the module docstring's zero-flow line. `docs/W3_DECISIONS.md`: STOP resolved by §14.1, the seven re-pointed ids, decisions -2 and -3 confirmed | F-B1: CONVERGED; attempt 0 `BOUND_BLOCKED`, restart, cause `vanishing_slot(drum#drum, FLUID.2)`, `amount:drum#drum:FLUID.2` present; final drum `FLUID`; closure at drum `stable`, tm_min 0.08329349063657743 within 1e-9 rel; class zero flow. One attempt: `ATTEMPTS_EXHAUSTED`, 1 record, terminal, same cause, `amount:drum#drum:FLUID.2` (probe 5.415e-25), class zero flow. MG-VB, MG-VB', PR-LB zero-flow cells: items v, s, r, n pass; final drum one-phase; every amount of the vanished outlet exactly 0.0 at `result.x`; closure tm_min 0.029189164059606032, 0.027637208753260367, 0.08329349063657743 within 1e-9 rel. PR-LB' zero-flow cell bitwise unchanged (attempts [2, 2, 1]). PB-B hint VERIFIED as C1, attempt 0 now with `amount:D#drum:FLUID`. tests/f5: 373 passed, 0 failed, 13 xfailed (R1-4: 364/7/13); tests/w3 94/12; tests/x08 18; tests/f6 555/2/2; `msg_catalogue.py check` PASS; matrix 132/50 | Opus | 1 |
+| W3-D3-1b | Set-solve start covers z's support (§14.1 design): `phase/multiphase.py` (`_newton`'s start, its docstring); new unit test in `tests/w3/test_w3_flash_totality.py`; branch `wp/W3-D3-1b` from `wp/W3` | Unit: `solve_set(face, (Slot(PhaseId("FLUID", None, 1), "FLUID", 0, n = F9 with Cl2 0.0),), z = F9 with Cl2 1.592282737759279e-17, 2634450.0, 279.15, "TP")` returns one FLUID slot, root 0, every n_j = z_j within 1e-15 rel (Cl2 within 1e-30 abs); at the base the same call raises `FlashError` `root_absent` (WO log). With R1-4 and this row, PB-B hint under `~/.cache/line07/w3d3/f1_raw.py` (raw direction): not `unsupported`; CONVERGED VERIFIED, every variable equal to decision -2's run within 1e-9 rel, Cl2 entries ≤ 1e-15 abs (if not: report the outcome and the first raise; the unit test decides the row). Counter of seed firings over tests/f5, tests/x08, tests/w3 recorded (D3-Q1). Suites at base counts, F0 M1-M9 identical | Opus | parallel with row 1 |
+| W3-R1-6 (revised) | Class map and cells (§14.2): `tests/f5/test_boundary_diagnostics.py` (`classify` with ANSWERED; `Cell` kinds incl. `none`/`untracked`; `run` for the near cells with δ = 1e-6 K as a named constant; item tests; module docstring); `tests/w3/test_row5_pb.py` (unmark R5.A6, drop `F4`). Start from `~/.cache/line07/r16-uncommitted.diff`, with its `tm_min is not None` predicate replaced by the reason rule | The four near cells `ambiguous`, drum tm_min within 1e-3 rel of 2.9537e-8, 2.7949e-8, 4.3766e-8, 3.9413e-8 (else report); the four `untracked` cells `none` (tm_min 0.05768, 0.05466, 0.15871, 0.14423). tests/f5: 20 more passing ids (4 cells × (1 + 4 items)), 0 failed, xfails unchanged. PB-A, PB-B prop `none`; PB-C `ambiguous`; PB-D hint `none` (R5.A6 passes); PB-B hint `zero_flow`. D3-Q4's counter (`d32_pbd.py`'s wrapper of `multiphase.tangent_plane`, C > 1 calls with 0 answered trials and no solid that `pass`) over tests/f5, tests/x08, tests/w3: count recorded. Any other classify move: STOP | Sonnet | after row 1 merges into `wp/W3` |
+| W3-R1-5c | Near limitation's quantity (§14.3 design): `verify/__init__.py`, `verify/verdict.py`, `verify/phase_check.py` (`_near`, docstrings) | PB-C prop VERIFIED with exactly one entry `{"check": "phase_admissibility.D#drum.stability", "kind": "near_threshold", "value": 4.5166315132405543e-11, "threshold": 1e-08}`, `value` bitwise the phase report's `phase_stability.tm_min` at D#drum; PB-A, PB-B prop: no entry. Every check document bitwise unchanged (all PB runs' `checks[]`). F0 M1-M9 identical; tests/w3, tests/f5, tests/f6, tests/x08 at base counts | Sonnet | any time; with row 3 |
+
+Merge order on `wp/W3`: row 1, then row 3; rows 2 and 4 independently. The W3 reviewer pass covers all four (rows 1, 2
+touch phase logic; row 4 the certificate).
+
+### 14.6 Verification gates (judged by the orchestrator)
+
+| Gate | Criterion | Configuration |
+| --- | --- | --- |
+| G-D3a moves | the three converted cells and F-B1 end one-phase on the one-phase side, closure `stable` with tm_min > 1e-7, vanished outlet 0.0; their restart records carry `amount:`; tests/f5 0 failed | after row 1 |
+| G-D3b totality | the unit set solve returns n = z with the trace; the raw-direction PB-B hint is not `unsupported` | after row 2 |
+| G-D3c class map | 4 near cells `ambiguous` with τ_tm < tm_min ≤ 10 τ_tm; 4 `untracked` cells `none`; PB-A, PB-B prop `none`, PB-C `ambiguous`, PB-D hint `none`, PB-B hint `zero_flow` | after row 3 |
+| G-D3d limitation | PB-C's entry names 4.5166315132405543e-11 and 1e-08; no check document moves | after row 4 |
+| G-D3e identity | F0 PASS (M1-M9 identical); matrix 132 triples, 50 VERIFIED; surface suites; suite counts as stated, each move named | every row |
+
+### 14.7 Open questions (each with a default)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| D3-Q1 | Does an accepted step (α_max > 0) put a positive round-off trace on an absent component outside R1-4? | fact (row 2's seed counter) | Record the count; Newton unchanged (§5.3 stands); row 2 removes the consequence either way |
+| D3-Q2 | `tests/f5/test_boundary_diagnostics.py` came from X08 (unreleased); rows 1 and 3 re-point its cells on `wp/W3` | user preference (ownership) | W3 edits it on `wp/W3`; each change named in `docs/W3_DECISIONS.md` and in X08's reviewer brief; where `wp/X08` and `wp/W3` both change a hunk, W3's version is taken at W3's merge |
+| D3-Q3 | Is §14.3's ADR 0025 D3 sentence on the W3 amendment card? | user preference (record form) | Yes, one sentence on the U-2 (a) card |
+| D3-Q4 | Is a C > 1 `pass` with no answered trial and no solid reachable in tests/f5, tests/x08, tests/w3 or F0? | fact (row 3's counter) | 0: recorded, the rule stands. More: STOP for a design ruling (candidate: `unsupported`, reason `no_inactive_candidate_answered`, which moves report words) |
+| D3-Q5 | Should W3-D2-4o, if triggered, extend to one-component openings? | fact (a wrong result at C = 1 traced to an (ii-o) read) | No: C ≥ 2 as designed until such a result is measured |
+| D3-Q6 | Does δ = 1e-6 K keep the near cells inside the band on all four CI legs? | fact (CI) | Yes (tm_min ∝ δ, the band holds to δ ≈ 2.3e-6 K, the boundary is bisected to 1e-12 rel); a leg that differs is reported with its tm_min, the band is not widened |
