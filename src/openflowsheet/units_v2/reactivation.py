@@ -534,8 +534,8 @@ def reactivate(
                     refusals.append(Coded(CODE, {"connection": layout.connection}))
                     continue
                 opening.write(vid, value.h)
-                for owned, seed in value.owned.items():
-                    opening.write(owned, seed)
+                for written, seed in value.owned.items():
+                    opening.write(written, seed)
                 done.add(vid)
                 freed.difference_update(_owned_reads(problem, unit))
                 if unmark is not None:

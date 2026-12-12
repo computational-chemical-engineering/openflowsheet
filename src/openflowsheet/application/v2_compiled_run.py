@@ -1103,9 +1103,9 @@ def _flash_start(
     for port, _ in routed.ports:
         (connection,) = (c.connection for c in unit.wiring.material[port])
         layout = problem.topology.layouts[connection]
-        phases = chosen.get(port, ())
+        port_phases = chosen.get(port, ())
         port_amounts = [0.0] * len(amounts)
-        for phase in phases:
+        for phase in port_phases:
             slot = signature.index(phase)
             for k in range(len(amounts)):
                 port_amounts[k] += evaluation.phase_amounts[slot][k]
@@ -1114,7 +1114,7 @@ def _flash_start(
         else:
             # h_p by slot from the channel (LINE07-X08 ruling 5)
             flow = reactivation.slot_enthalpy_flow(
-                evaluation, (signature.index(phase) for phase in phases)
+                evaluation, (signature.index(phase) for phase in port_phases)
             )
             enthalpy = flow / _mass(layout, port_amounts)
         found[connection] = (*port_amounts, enthalpy, p)

@@ -925,8 +925,8 @@ class MaterialModel:
                     total[j + 1] += row[j]
         for output, total in sums.items():
             values[output] = (total[0], tuple(total[1:]))
-        for family, found in pooled.items():
-            values.update(_pooled(f"{family}.n", found, width))
+        for family, by_output in pooled.items():
+            values.update(_pooled(f"{family}.n", by_output, width))
         found_values, found_rows = zip(
             *(values.get(o) or _inactive_output(o, len(inputs)) for o in point.outputs),
             strict=True,
@@ -1187,10 +1187,10 @@ class MaterialModel:
             residual = scaled = 0.0
             if p.form != "TP":
                 name = "h" if p.form == "PH" else "s"
-                value, _, _, _ = extensive(provider, name, result, amounts)
+                achieved, _, _, _ = extensive(provider, name, result, amounts)
                 mass = _sum([m * a for m, a in zip(p.masses, amounts, strict=True)])
                 row_scale = mass * self.point_scales(p.point_id).row
-                residual = value - targets[k]
+                residual = achieved - targets[k]
                 scaled = residual / row_scale if row_scale > 0.0 else math.inf
             partials = [output_partials(provider, o, phase, result, amounts, t) for o in p.outputs]
             d_t = one_phase_sensitivities(
