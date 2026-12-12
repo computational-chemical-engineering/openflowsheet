@@ -542,3 +542,24 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   Caveat: the key is (label, root), so a slot removed and re-added under the same label in one call counts as one;
   entry events are outside Q-6's stated definition. By Q-6's default (count > 0): a conditional WO (full branch
   encoding, rule 5 removed); nothing built here.
+
+## W3-R1-2 (a material `DomainError` never ends the v2 run `unsupported`; Opus; brief `docs/briefs/LINE07-W3-R1-2.md`; rulings §1 (b), (d))
+
+- **W3-R1-2-F1 (the seat; probes `~/.cache/line07/w3r12/p2_trace.py`, `p3_seq.py`, at fe7695c1 with the route's own
+  start).** Neither candidate the ruling named: no trial and no accepted iterate is involved, and the backend's
+  `error` status is not reached. Both escapes are at a **restart opening**, outside the attempt's guarded
+  `Problem` (`contract.py` `attempt_problem` already turns a trial's `DomainError` into `out_of_domain` and a
+  Jacobian's into `JacobianUnavailableError`):
+  - φ = 0.01: attempt 0 (2 iterations) restarts D#drum and t_drum#xp to FLUID+FLUID.2; attempt 1 ends
+    `LINE_SEARCH_FAILED` at 0 iterations and restarts on `zero_flow_form:D:flash_outlet_vapor` present->absent (the
+    re-seed moves `h3~h`). At the top of attempt 2, `contract.solve` (`phase/contract.py:906`) asks
+    `problem.pattern()` for the attempt record, and `V2Problem.pattern` (`application/v2_compiled_run.py:1044`)
+    **evaluates the numerical Jacobian** at the opening (`_csc(self._x)`, the last `point_inputs` state) to read
+    its sparsity. t_drum#xp, still opened two-phase at attempt 1's state, re-solves its set there and removes
+    FLUID.2 (amount fraction 4.04e-14): `SetChangedError` -> `DomainError` out of `solve` ->
+    `revision_run._refused_typed` (`revision_run.py:1082`) -> job `unsupported`. The Jacobian applies a set test
+    at a state the residual never evaluated.
+  - φ = 0.001: attempt 0 (2 iterations) restarts t_drum#xp to FLUID+FLUID.2; `opening_check` passes (it asks the
+    kernel only for points whose set changes); `_reopen` (`contract.py:982`) -> `_open_routing` (`:821`) ->
+    `V2Problem.phase_routing` (`v2_compiled_run.py:857`) flashes D#drum at the restart state: `FlashError` "the spec
+    is outside the T box (240.0, 800.0)" -> `DomainError` out of `solve` -> job `unsupported`.
