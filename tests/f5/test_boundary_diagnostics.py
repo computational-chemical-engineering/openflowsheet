@@ -341,10 +341,14 @@ def run(cell: Cell) -> Any:
 #: DECISION X08-WO4-B-1: a `zero_flow_form` moving to `present` (an outlet's flow vanished)
 #: decides zero flow over a phase-set cause in the same run (both move together at a boundary);
 #: a phase-set cause, or a form moving to `absent` (an outlet that was zero flows), wrong regime.
+#: DECISION W3-R1-4-3: `vanishing_slot(<point>, <label>)` (W3 rulings §8, the restart that reads
+#: a `BOUND_BLOCKED` on one slot's amounts as that slot's disappearance) is zero flow, as the
+#: terminal `BOUND_BLOCKED` it replaces is (`BLOCKED` below); its kind is its own, not `phase_set`.
 CAUSES: Final = {
     ("zero_flow_form", "present"): "zero_flow",
     ("phase_set", None): "wrong_regime",
     ("zero_flow_form", "absent"): "wrong_regime",
+    ("vanishing_slot", None): "zero_flow",
 }
 TERMINAL: Final = {"zero_flow_conflict": "zero_flow"}
 #: DECISION LINE07-X08-WO4-Q4: a vanishing outlet that ends `BOUND_BLOCKED` (its phase amount on
@@ -372,6 +376,9 @@ def _moves(record: Any) -> Iterator[tuple[str, str, str]]:
         coordinate, rest = args.split(", ", 1)[1].split(":", 1)
         subject, value = rest.rsplit(":", 1)[0], rest.rsplit("->", 1)[1]
         yield coordinate, subject, value
+    elif word == "vanishing_slot":
+        subject, value = args.split(", ", 1)
+        yield word, subject, value
     elif word in ("kernel_disagrees", "inadmissible"):
         subject, value = args.split(", ", 1)
         kinds = {s: c for c, s, _ in record.signature}
