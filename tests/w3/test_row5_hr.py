@@ -725,4 +725,7 @@ def test_d4_2_phi_0001_is_unverified_by_conditioning_only(hr: dict[str, SimpleNa
     assert case.solved["verification_status"] == "UNVERIFIED"
     ranks = [lim for lim in limitations if lim["kind"] == "rank_limitation"]
     assert [lim["status"] for lim in ranks] == ["ILL_CONDITIONED"]
+    # "Only": nothing else makes the verdict UNVERIFIED (review S2); the log has five near flags.
+    others = [lim["kind"] for lim in limitations if lim["kind"] != "rank_limitation"]
+    assert others == ["near_threshold"] * 5
     assert abs(rcond - D4_RCOND_0001) <= 1e-2 * D4_RCOND_0001
