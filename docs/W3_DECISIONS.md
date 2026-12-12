@@ -774,6 +774,41 @@ not merged into `wp/W3`. Commits: e5182d93 (field), 7944f393 (hook, catalogue st
   (M1-M9 identical); coverage_matrix --check clean, 132 triples, 50 VERIFIED. ruff check and format clean on the
   touched Python; mypy clean on `phase/contract.py`, `numerics/newton.py`.
 
+### W3-R1-4 continued (brief `docs/briefs/LINE07-W3-R1-4c.md`; rulings §14.1, §14.5 row 1)
+
+wp/W3 (35122fac) merged in at a940abed (conflict in this file only, both sections kept). Commits adc14b64
+(contract), ba6a06b6 (tests).
+
+- **STOP resolved by §14.1 (a).** The three converted cells and F-B1 are §8's moves; §9's stop covers only flips
+  outside §8's domain. None was met: every flip below is inside it.
+- **The seven re-pointed ids** (`tests/f5/test_boundary_diagnostics.py`): `test_f_b1_the_logged_reproducer_ends_on_the_carrier`
+  (BOUND_BLOCKED -> CONVERGED through the restart); `test_each_diagnostic_item_with_its_value[{MG-VB, MG-VB', PR-LB}-zero_flow-v]`
+  (assertion unchanged; the restart record now carries `amount:drum#drum:<L>`); `-r` for the same three (§14.1 (b) r:
+  next record `closure_projection`, drum on `SETS[...][0]`). New: `test_f_b1_under_one_attempt_keeps_the_class`,
+  `test_a_terminal_amount_block_without_a_cause_is_zero_flow` (Q4's terminal branch on a derived record).
+- **W3-R1-4-2 and W3-R1-4-3 confirmed** (§14.1 (c)).
+- **W3-R1-4-4 (DECISION, where (v)'s amount is read)** §14.1 (b) v's rule (the `amount:` loop in `_Run.observations` also
+  on a `vanishing_slot` conversion) yields nothing at the restart: the record is written after `_restart_opening` has
+  reopened P, and `phase_amounts(O_heavy@mixed~n[H], result.x)` is then `[]` (measured on F-B1). The hook `_Run.blocked`
+  puts the same entries (keys, values `phase_amounts(vid, result.x)` under the frozen set, `setdefault` order) on the
+  `Conversion.observations`, which `decide` copies into the decision, as a `phase_wall` restart carries its amount.
+  `_Run.observations` is unchanged; at `max_attempts = 1` its loop re-reads the same key (no-op), order and values as
+  before. Alternative: the loop in `observations` reading a snapshot the hook keeps. Reversible by: reverting adc14b64.
+- **Acceptance numbers** (probe `~/.cache/line07/w3r14c/probe.py`, log `~/.cache/line07/w3r14c-probe.log`): F-B1 CONVERGED,
+  [1, 2], attempt 0 `BOUND_BLOCKED` restart `vanishing_slot(drum#drum, FLUID.2)`, `amount:drum#drum:FLUID.2`
+  5.4151958217160875e-25, final drum FLUID, closure `stable` tm_min 0.08329349063657743 (rel 0), zero flow. One attempt:
+  `ATTEMPTS_EXHAUSTED`, 1 record, terminal, same cause, same amount, zero flow. MG-VB: [1, 2], amount VAPOR
+  2.185413778133575e-4, drum LIQUID, tm_min 0.029189164059606032; MG-VB': amount 2.0709361768532134e-4, LIQUID,
+  0.027637208753260367; PR-LB: amount FLUID.2 2.510989302891551e-24, FLUID, 0.08329349063657743 (all rel 0); every
+  vanished-outlet amount (`O_vapor@`/`O_heavy@`, 2 each) exactly 0.0 at `result.x`. PR-LB' zero flow: [2, 2, 1], sha256
+  of x, records and closure 02a668b3... identical at 35122fac (pre-R1-4) and ba6a06b6. PB-B hint CONVERGED VERIFIED,
+  [1, 2], attempt 0 `amount:D#drum:FLUID` 0.12010198774152843, zero flow.
+- **Suites (ba6a06b6, `~/.cache/line07/w3r14c-all.log`)** tests/w3 94 passed, 12 xfailed; tests/x08 18 passed; tests/f5
+  373 passed, 0 failed, 13 xfailed; tests/f6 555 passed, 2 skipped, 2 xfailed; tests/f4 148 passed; surface 2546 passed,
+  28 skipped; `msg_catalogue.py check` PASS (491 entries); F0 PASS (M1-M9 identical); coverage_matrix clean, 132
+  triples, 50 VERIFIED. ruff check and format clean, mypy clean on `phase/contract.py`; the test module's 18 mypy errors
+  are the base's (diffed).
+
 ## W3-R1-8 (a compile refusal after admission reaches the caller typed; Sonnet; brief `docs/briefs/LINE07-W3-R1-8.md`)
 
 Ruling: `docs/derivations/W3-round1-rulings.md` §7 item 8, §9 row W3-R1-8.
