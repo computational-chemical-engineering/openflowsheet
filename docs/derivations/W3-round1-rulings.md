@@ -808,3 +808,167 @@ touch phase logic; row 4 the certificate).
 | D3-Q4 | Is a C > 1 `pass` with no answered trial and no solid reachable in tests/f5, tests/x08, tests/w3 or F0? | fact (row 3's counter) | 0: recorded, the rule stands. More: STOP for a design ruling (candidate: `unsupported`, reason `no_inactive_candidate_answered`, which moves report words) |
 | D3-Q5 | Should W3-D2-4o, if triggered, extend to one-component openings? | fact (a wrong result at C = 1 traced to an (ii-o) read) | No: C ≥ 2 as designed until such a result is measured |
 | D3-Q6 | Does δ = 1e-6 K keep the near cells inside the band on all four CI legs? | fact (CI) | Yes (tm_min ∝ δ, the band holds to δ ≈ 2.3e-6 K, the boundary is bisected to 1e-12 rel); a leg that differs is reported with its tm_min, the band is not widened |
+
+## 15. Design round 4: the cycle-start §6 question
+
+Design lane (`architect`), brief `docs/briefs/LINE07-W3-D4.md`, at `wp/W3` 4258f70a (worktree `w3-d4`). Probes
+(diagnostics, **not gate evidence**) in `~/.cache/line07/w3d4/`: `h1.py` (W3-D2-1's trace, rerun), `hpath.py` (per-trial
+trace; mode `base` is the head's path), `hpath3.py` (**the falsifier**: the path of §15.3 patched into
+`newton._trial_point`, nothing else changed); logs `~/.cache/line07/w3d4-{hr001,hr0001,base,hpath6}.log`. Run from the
+worktree with `PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.`.
+
+| # | Ruling (one line) | WO |
+| --- | --- | --- |
+| D4-1 | Neither option as posed. The Newton *direction* is right; the *trial path* x + αd in mass-specific enthalpy is what walls. Third option: the **enthalpy-flow trial path** (Newton in (n, Ḣ, P) coordinates along the same direction), for v2 problems with a cycle. D-S2 stands; Q7 is closed for HR φ 0.1 and 0.01. | W3-D4-1, W3-D4-2 |
+| D4-2 | HR φ 0.001 converges on that path but is `UNVERIFIED` by K04's regularity screen (rcond_1 3.76e-10 < `TAU_ILL` 1e-8): a verifier conditioning result, not Q7. It stays a recorded `failed`. | W3-D4-1 (re-point) |
+| D4-3 | Scope for 0.7 (the user's, on a card): recommended default (a) land the path in W3; W3 exits with φ 0.1, 0.01 `VERIFIED` and φ 0.001 recorded `failed` (conditioning) with the negative control. | card |
+
+### 15.1 Confirmation at 4258f70a (R1-4 and D3-1b merged)
+
+`h1.py`: φ 0.01 FAILED `CHECKPOINT_INCOMPATIBLE`, 2 attempts [2, 2], 53.3 s, walls `phase_set:D#drum:FLUID+FLUID.2->FLUID`
+then `zero_flow_form:D:flash_outlet_vapor:absent->present`, wall trials one liquid slot at 260.225 K and 244.34 K, the
+reopen raises the T-box `DomainError`. φ 0.001 FAILED `BOUND_BLOCKED`, 3 attempts [3, 2, 1], 99.5 s, walls 2 -> 1 -> 2
+phases, blocker `h5@mixed~n[EDC]`. Outcome classes, attempts and iterations equal W3-D2-1's: neither R1-4 nor D3-1b
+moved them.
+
+### 15.2 The mechanism, measured and derived
+
+Every energy row is bilinear in (ṁ, ĥ) (`mix_energy`: Σ ṁ_k ĥ_k − ṁ_O ĥ_O; `fls_energy`; the X-form row
+ṁ_D ĥ_D − Ḣ^TP). A Newton step satisfies ṁ0 δĥ + ĥ0 δṁ = δḢ, so along x + αd
+
+    ĥ(α) − ĥ0 = α (δḢ − ĥ0 δṁ) / ṁ0,   while the enthalpy flow the step intends gives   α (δḢ − ĥ0 δṁ) / (ṁ0 + α δṁ).
+
+The linear path overshoots by the factor **1 + α δṁ/ṁ0**. At HR's start the drum feed is 9791.6 g/s and the step asks
+for about 33 times more (the recycle 30 -> 3843.67 mol/s at φ 0.01; about 355 times at φ 0.001).
+
+Measured (`base`, φ 0.01, attempt 0, iteration 0): the full step's recycle is Σ h5 = 3843.67 mol/s against the closed form
+4032.57 (4.7 % short: **the direction is good**), but ĥ_D = −2.99977e6 J/kg against ĥ_D0 = −2.22588e5 and the converged
+−3.02403e5. Against the enthalpy-flow path's first trial (ĥ_D −302886, §15.3) the linear move is 34.6 times too long; the factor 1 + δṁ/ṁ0 estimated from the masses is 34.2. ĥ_h2 = −9.47454e6 against the converged −2.97910e5.
+Halving divides the overshoot only down to 1 + 33α: at α = 1/16 the drum's PH flash closes at 260.225 K, the first
+accepted trial is α = 1/128 (Σ h5 59.79); iteration 1 meets 244.34 K at α = 1/8 and patience 2 ends the attempt. At φ
+0.001 the factor at α = 1/128 is still about 3.8 (W3-D2-1's wall trial (2, 7, 0.0078125)). These are rulings §14.4's
+cold-liquid trials: not a phase the path crosses, a point the linear path invents.
+
+### 15.3 Ruling D4-1: the enthalpy-flow trial path (third option)
+
+**The path.** Same Jacobian, factorization, direction d, α_max, landing, merit and Armijo test. Only the trial point
+changes: each mass-specific enthalpy with a mass carrier moves along its enthalpy flow,
+
+    ĥ_trial = (ṁ0 ĥ0 + α (ṁ0 δĥ + ĥ0 δṁ)) / ṁ_trial,
+
+with ṁ0, δṁ, ṁ_trial the carrier's mass at x, along d, and at the trial's amounts. This is Newton's method on F∘Φ,
+Φ(n, Ḣ, P) = (n, Ḣ/ṁ(n), P): the direction in those coordinates is DΦ⁻¹d, the merit's initial slope is unchanged (so the
+Armijo test keeps its meaning), and the path differs from x + αd by O(α² δṁ δĥ / ṁ), so the quadratic phase is kept.
+Every row written ṁĥ becomes linear along the path; for δṁ > 0, ĥ_trial is the mass-weighted mean of ĥ0 and the step's
+own δḢ/δṁ and cannot overshoot past it.
+
+**Why not the nested-EO tear iteration (Anderson on the tear).** It treats the loop's conditioning (κ 2247), which is not
+what fails: with the path fixed, φ 0.01 converges in one attempt and 5 iterations, the panel's reduced-Newton prediction
+being 4. It reopens D-S2 and needs a cut problem, an inner contract per pass, a tear closure, safeguards and a pass
+count that is not measured, against a 60 s budget where one monolithic iteration costs 4 to 17 s (head: 30.5 s for 7 at φ 0.1, 99.5 s for 6 at φ 0.001). Each inner solve
+would meet the same bilinear overshoot whenever the accelerator extrapolates the recycle by a large factor.
+
+**Why not a generic globalization change** (step cap, trust region, more wall patience). Along x + αd a trial stays
+physical only for α ≲ ṁ0/δṁ, so any such rule is a geometric crawl of about log2(δṁ/ṁ0) wall-prone iterations (5 at
+φ 0.01, 9 at φ 0.001), and more patience changes ADR 0005's wall semantics for every problem. It treats the symptom.
+Changing the layout to an enthalpy-flow variable (`H` instead of `h_mass`) would move every compiled id and F0: rejected.
+
+**The falsifier, run** (`hpath3.py`, the path plus §15.4's copy pairs patched into `_trial_point`; base = the head):
+
+| φ | Head: outcome, attempts [it.], wall | Path: outcome, attempts [it.], wall | Verification | rcond_1 (K04) | Σ h5 (closed form (1 − φ)/φ · ΣL_F) |
+| --- | --- | --- | --- | --- | --- |
+| 0.1 | CONVERGED VERIFIED, 1 [7], 30.5 s | CONVERGED, 1 [4], 28.0 s | VERIFIED | 3.067e-6 | 366.597 (366.5974) |
+| 0.01 | CHECKPOINT_INCOMPATIBLE, 2 [2, 2], 53.3 s | CONVERGED, 1 [5], 29.7 s | **VERIFIED** | 3.670e-8 | 4032.57 (4032.571) |
+| 0.001 | BOUND_BLOCKED, 3 [3, 2, 1], 99.5 s | CONVERGED, 1 [8], 40.6 s | UNVERIFIED (`ILL_CONDITIONED`) | 3.765e-10 | 40692.3 (40692.31) |
+
+The vapour product is V_F at every φ (h3: HCl 18.9503, VC 36.6278, EDC 3.68880 mol/s). At φ 0.01 the first trial is
+ĥ_D −302886 (converged −302403) where the head's was −2.99977e6. **Falsifier of the copy pairs** (the same path without
+them, `hpath.py hpath`): the splitter's ĥ copy rows drift, the route's `settle` (`phase/contract.py:1025-1027`) snaps
+ĥ_h5 := ĥ_h4 after convergence, and the certificate catches it: φ 0.01 FAILED, `residual.M.mix_energy` 1.107e-5 > 1e-6,
+`false_success_detected` true; φ 0.1 FAILED at 1.039e-6. The copy pairs are therefore part of the design, not a tidy-up.
+
+### 15.4 Design W3-D4-1 (normative)
+
+- **Core hook** (`numerics/newton.py`): `Problem.trial_map: Callable[[x, d, α, trial, landed], ndarray] | None = None`.
+  In `_NewtonRun._line_search`, after `point = _trial_point(...)`: if `problem.trial_map is not None`, `point =
+  problem.trial_map(self.x, step.direction, alpha, point, landed)` with `landed = step.landing if halving == 0 else ()`.
+  With None the code path is today's, bit for bit. PTC and Anderson cores untouched.
+- **Carriers** (`application/v2_compiled_run.py`, built once per compiled problem, in variable order): a variable of
+  kind `specific_enthalpy` that is a connection's `h` slot has that connection's amount slots; one that is a point's `h`
+  input (an owned ĥ, e.g. `D~x[h]`) has that point's amounts input (`h2@mixed~n[*]`); any other has none. Molar masses
+  and summation as `_mass` (`v2_compiled_run.py:1447`, fsum of M_k v_k in carried order), applied to x, to d and to the
+  trial's amounts.
+- **The map**, per carrier entry i in variable order, i not in `landed`: m0 = mass(x), dm = mass(d), mt = mass(trial).
+  If m0 > 0.0, mt > 0.0 and dm != 0.0: trial[i] = (m0·x[i] + α·(m0·d[i] + x[i]·dm)) / mt, evaluated in that order, then
+  `normalize_zero`. Otherwise trial[i] stays as `_trial_point` gave it. Then **copy pairs**: for each (target, source) of
+  the problem's `_settles()` with a source, in its order, trial[target] = trial[source]. Pairs with no source (`+0.0`
+  labels) are not touched. The map changes no amount, pressure, temperature, duty, other owned variable or landed index.
+- **Gate:** the route passes the map only when the problem's material connection graph (units as nodes, connections as
+  edges) has a directed cycle; such a problem starts only through a declared tear (W4-D4). Acyclic problems get
+  `trial_map = None`: identity by construction for F0, the coverage matrix, PB and X08. The gate is an identity device,
+  not physics (D4-Q3).
+- **Records:** none added; trial and accepted events digest the mapped point as they digest any point. The path is a
+  function of the revision, so replay reproduces it (I6).
+- **X08 overlap (named):** X08-CID ruling 2 (K03 §5.3 exact-target landing, waiting on the user) changes
+  `_trial_point`/`_bound_aware_step`, the hunk next to this hook. They compose: the map acts after the landing and skips
+  landed indices, and no bounded variable is a carrier entry. Whichever merges second rebases; no number moves from the
+  composition.
+
+### 15.5 Ruling D4-2: φ 0.001 is a conditioning result
+
+K04's regularity screen (`verify/regularity.py:62`, `TAU_ILL` 1e-8) reads rcond_1 3.765e-10 at the converged state
+(scales: `SolvePolicy.scales` kind nominals), so the verdict is `UNVERIFIED` with `rank_limitation ILL_CONDITIONED`
+(`verify/verdict.py` precedence). rcond_1 scales as φ² (3.067e-6, 3.670e-8, 3.765e-10), crossing 1e-8 near φ = 0.0052.
+Under K04-check-policy-v1 no solver can verify φ 0.001. Panel F7's default applies: conditioning evidence, never a
+tolerance change. Recorded `failed` with that class; A16 [0.001] stays a strict xfail re-pointed at this reading.
+
+### 15.6 Scope recommendation for 0.7 (D4-3, the user's card)
+
+Options, action text for each:
+- **(a, recommended default)** "Land the enthalpy-flow trial path in W3 (W3-D4-1, W3-D4-2). W3 exits with HR φ 0.1 and
+  0.01 VERIFIED and φ 0.001 recorded failed (UNVERIFIED, ill-conditioned under K04) with the negative control; the K04
+  regularity question goes to 0.8." Cost: one Opus and one Sonnet work order; no ADR beyond one K03 sentence on the W3
+  card.
+- (b) "Keep HR φ 0.01 and 0.001 recorded failed (Q7) with the negative control for W3's exit; the trial path lands in
+  0.8." Cost now: none; Q7 stays open.
+- (c) "Land the path and add a K04 regularity ADR to 0.7 so that φ 0.001 can verify." Outside LINE07's scope list.
+
+Until the card is signed, W3-D4-1 may be built on its branch (it is reversible and touches only cyclic problems); it
+merges into `wp/W3` only under (a) or (c).
+
+### 15.7 Work orders
+
+Each acceptance also includes the surface suites and F0 as §9 states, and no VERIFIED byte of F0 or the coverage matrix
+moves (a moved digit is a STOP, never re-pinned). One engineer per row, about 150k context.
+
+| Id | Scope, files | Acceptance (numbers) | Lane | Order |
+| --- | --- | --- | --- | --- |
+| W3-D4-1 | §15.4: `numerics/newton.py` (`Problem.trial_map`, `_line_search`, docstrings), `phase/contract.py` (`attempt_problem` passes the compiled problem's map), `application/v2_compiled_run.py` (carriers, map, gate); new `tests/w3/test_w3_trial_path.py`; `tests/w3/test_row5_hr.py` (φ 0.01 xfails removed; φ 0.001 A16 reason re-pointed at §15.5; `Q7` constant rewritten). Branch `wp/W3-D4-1` from `wp/W3` | Unit (hand vectors): mapped entries equal the formula bitwise; copy targets equal sources bitwise; landed and dm == 0.0 entries equal `_trial_point`'s bitwise; mt == 0.0 unchanged. Gate: HR and VCM get a map, PB, X08 cells and every F0/matrix problem get None (counter over tests/f5, f6, x08, w3). HR: φ 0.1 VERIFIED, 1 attempt, ≤ 7 it., ≤ 60 s; φ 0.01 VERIFIED, 1 attempt, ≤ 7 it., ≤ 60 s, A11 to A16 [0.01] pass; φ 0.001 CONVERGED, 1 attempt, `UNVERIFIED` with exactly one limitation `rank_limitation` `ILL_CONDITIONED`, rcond_1 within 1e-2 rel of 3.765e-10, A11 to A14 [0.001] and A12 reported as measured; A17 passes; probe iterations 4/5/8 logged beside the run's. VCM C10 VERIFIED with every C10 number; its iterations logged (a byte move of W3's own case is registered, not a STOP). PB runs, X08 cells, matrix 132/50 and F0 M1-M9 bitwise. tests/w3, f5, f6, x08: base counts plus the named moves only | Opus | 1 |
+| W3-D4-2 | Records: `docs/W3_DECISIONS.md` (D4 entries, the falsifier table of §15.3, the moved xfails); LINE07-slice Q7 row answered (EO with the trial path, HR φ 0.1/0.01; D-S2 unchanged); the K03 §5.4 sentence (§15.8) and D4-3's options on the W3 amendment card text | Text matches §15.3 to §15.8 numbers; `msg_catalogue.py check` PASS if touched; no code | Sonnet | after row 1 |
+
+### 15.8 Verification gates and ADR
+
+| Gate | Criterion | Configuration |
+| --- | --- | --- |
+| G-D4a path | the unit test's bitwise clauses; `trial_map is None` on every acyclic problem | row 1 |
+| G-D4b HR | φ 0.1, 0.01 VERIFIED in one attempt within 60 s; φ 0.001 CONVERGED, UNVERIFIED by `ILL_CONDITIONED` only | row 1, local and the W3 CI run |
+| G-D4c VCM | C10 holds on the path | row 1 |
+| G-D4d identity | F0 PASS; matrix 132/50; PB and X08 bitwise; surface suites | row 1 |
+| G-D4e control | NC-HR graded failed (A17) | row 1 |
+
+**ADR.** D-S2 is not reopened: the run stays one EO solve driven by `phase/contract.py`, and Q7's own condition ("only
+if Seider VCM's recycle fails as one EO solve") is answered no for HR φ 0.1 and 0.01. K03 §5.4 takes one sentence on the
+W3 amendment card (ADR 0065's U-2 card, with §14.3's): "A problem may supply a trial map; the trial point is then the
+map's image of §5.3's landed x + αd. A v2 compiled problem with a cycle uses the enthalpy-flow path (W3 rulings §15.4)."
+No new ADR.
+
+### 15.9 Open questions (each with a default)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| D4-Q1 | Does any test or corpus run a cyclic v2 problem besides HR and VCM? | fact (row 1's gate counter) | Record the count; any VERIFIED run among them that moves is listed and judged by its own assertions, never re-pinned |
+| D4-Q2 | Is φ 0.001's `ILL_CONDITIONED` an artefact of kind-nominal scales (flows span 1.05 to 40692 mol/s)? | fact (the screen at the converged state with equilibrated scales, a probe) | K04 unchanged in 0.7; the probe and any K04 change go to 0.8 |
+| D4-Q3 | Use the path for every v2 problem (remove the gate)? | user preference (moves released bytes) | No in 0.7; reconsider at a release that re-pins |
+| D4-Q4 | Record the path in the run record? | user preference (record form) | No new field in 0.7; it is a function of the revision |
+| D4-Q5 | φ 0.01's regularity margin is 3.7× (rcond_1 3.670e-8 against 1e-8): stable on all four CI legs? | fact (CI) | Yes (a property of the converged state); a leg that differs is reported, the threshold is not touched |
+| D4-Q6 | Could the composition mode (eigenvalue 0.9945, β* 0.00145 at φ 0.001) still wall from another start? | fact (a later registration) | Not designed now: the registered start converges in one attempt; a measured wall from another registered start comes back to the design lane |
