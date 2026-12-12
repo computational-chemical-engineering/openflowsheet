@@ -1659,6 +1659,12 @@ entries:
     complete: false
     title: User start unsupported
     summary: 'Refused: user start unsupported.'
+  - code: vanishing_slot
+    family: refusal
+    kind: numerical
+    complete: false
+    title: Vanishing slot
+    summary: 'Refused: vanishing slot.'
   - code: vapour_only_form_disagrees
     family: refusal
     kind: bug

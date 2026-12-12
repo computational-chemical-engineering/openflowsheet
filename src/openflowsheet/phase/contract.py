@@ -52,6 +52,10 @@ kernel). Last, at an admissible state, each swapped row the problem tests (the u
 specification's; sheet C5) is evaluated against its tolerance (ADR 0012 D4 (c)): the first that
 fails closes the solve `SPECIFICATION_CONFLICT`, `zero_flow_conflict(<row>)`, with no restart (the
 retained rows fix its value; T05b spec §7.8 (iv) 2, as v1's `region_problem._swapped_row_test`).
+*Blocked* (W3 rulings §8, R1-4): a `BOUND_BLOCKED` whose blockers are one slot's amounts at a point
+the kernel still holds is read as that slot's disappearance when the kernel at the blocked
+direction's full step, with that slot's outlet set to zero, drops exactly that slot (`blocked`,
+cause `vanishing_slot(<point>, <label>)`); otherwise the kernel's disagreement decides as before.
 *Restart selection*: among the most recent line search's phase-rejected trials, the largest-α
 one whose signature is adjacent, else the largest-α one (T03 §4.5). Every attempt rebuilds its
 `Problem`, its wall observer and every factorization (ADR 0005 D5); its `jacobian_pattern` is the
@@ -64,6 +68,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field, replace
@@ -663,9 +668,80 @@ class _Run:
                 return
 
     def blocked(self, result: NewtonResult) -> Conversion | None:
-        """No watched variable: a phase leaves through the screen's amount test (procedural)."""
-        del result
-        return None
+        """W3 rulings §8 (R1-4), the vanishing-slot conversion of a lifted `BOUND_BLOCKED`, read
+        before `kernel_disagrees`: when every blocker is an amount of one slot L of one point P
+        (through the problem's `phase_amounts`), P holds at least two slots, and the kernel at
+        `result.x` agrees everywhere, the full blocked Newton step x̂ with every amount of L's
+        outlet port set to `+0.0` restarts in the kernel's signature at x̂ if P's kernel there
+        drops exactly L (one slot fewer, L's family removed from the frozen multiset), cause
+        `vanishing_slot(<P>, <L>)`, observing each blocker's `amount:<P>:<L>` at `result.x` as
+        `observations` does for a terminal block (W3 rulings §14.1 (b) v; read here, under the
+        frozen set, because the record is written after the restart has reopened P: DECISION
+        W3-R1-4-4). Anything else is `None`; the restart gate is `decide`'s."""
+        amounts = getattr(self.problem, "phase_amounts", None)
+        direction = result.blocked_direction
+        if not result.blocked_by or amounts is None or direction is None:
+            return None
+        found = {
+            (point, label)
+            for vid in result.blocked_by
+            for point, label, _ in amounts(vid, result.x)
+        }
+        if len(found) != 1 or any(len(amounts(vid, result.x)) != 1 for vid in result.blocked_by):
+            return None
+        ((point, label),) = found
+        frozen = next(
+            (
+                cast(PhaseSet, s.value)
+                for s in self.frozen
+                if s.coordinate == PHASE_SET and s.subject == point
+            ),
+            None,
+        )
+        leaving = next((phase for phase in frozen or () if phase.render() == label), None)
+        if frozen is None or len(frozen) < 2 or leaving is None:
+            return None
+        if self.kernel_signature(result.x)[1] is not None:  # step 2: `kernel_disagrees` acts
+            return None
+        ids = self.problem.variable_ids
+        outlet: list[str] = []
+        for vid in ids:  # step 3: the outlet port that routes L, and only L
+            routed = {(p, phase) for p, phase, _ in amounts(vid, result.x)}
+            if (point, label) in routed and len(routed) > 1:
+                return None
+            if routed == {(point, label)}:
+                outlet.append(vid)
+        x_hat = np.asarray(result.x, dtype=np.float64) + direction
+        position = {vid: at for at, vid in enumerate(ids)}
+        for vid in outlet:
+            x_hat[position[vid]] = 0.0
+        zeroed = frozenset(outlet)
+        if any(
+            x_hat[position[vid]] < bound
+            for vid, bound in self.problem.lower_bounds.items()
+            if vid not in zeroed
+        ):
+            return None
+        try:  # step 4: P's kernel at x̂ drops exactly L
+            kernel = self._kernel(point, x_hat)
+        except (DomainError, StatePointRefusedError):
+            return None
+        expected = Counter(phase.family for phase in frozen)
+        expected[leaving.family] -= 1
+        if len(kernel) != len(frozen) - 1 or Counter(p.family for p in kernel) != +expected:
+            return None
+        signature, _ = self.kernel_signature(x_hat)
+        observed: dict[str, float] = {}
+        for vid in result.blocked_by:
+            for at, slot, value in amounts(vid, result.x):
+                observed.setdefault(f"amount:{at}:{slot}", value)
+        return Conversion(
+            signature=self.remember(signature),
+            opening=x_hat,
+            source="closure_projection",
+            cause=f"vanishing_slot({point}, {label})",
+            observations=observed,
+        )
 
     def kernel_disagrees(self, result: NewtonResult) -> Conversion | None:
         signature, first = self.kernel_signature(result.x)

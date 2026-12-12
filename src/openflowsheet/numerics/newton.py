@@ -189,6 +189,12 @@ class NewtonResult:
     best_x: npt.NDArray[np.float64] | None = None
     #: On `BOUND_BLOCKED`: the variables on their bound that the direction points out of.
     blocked_by: tuple[str, ...] = ()
+    #: On `BOUND_BLOCKED` (W3 rulings §8, R1-4): the blocked Newton direction, unscaled, as the
+    #: bound-aware step returned it; `None` on every other outcome. Out of every render, hash
+    #: and serialization.
+    blocked_direction: npt.NDArray[np.float64] | None = field(
+        default=None, repr=False, compare=False
+    )
 
 
 @dataclass(frozen=True)
@@ -371,6 +377,9 @@ def solve_newton(
                 "BOUND_BLOCKED",
                 run.values,
                 blocked_by=tuple(problem.variable_ids[index] for index in landing),
+                blocked_direction=_blocked_direction(
+                    run.x, direction, run.lower, run.opened, run.values, unscaled
+                ),
                 message=(
                     "a component sits on its lower bound and the Newton direction points out of "
                     "the feasible set; no trial can be taken along it"
@@ -452,6 +461,7 @@ class _NewtonRun:
         iterations: int,
         accepted_any: bool,
         blocked_by: tuple[str, ...] = (),
+        blocked_direction: npt.NDArray[np.float64] | None = None,
         linear: LinearRecord | None = None,
     ) -> NewtonResult:
         """Write `attempt_closed` on `trace` and return the attempt's result at `x`.
@@ -503,6 +513,7 @@ class _NewtonRun:
             message=message,
             accepted_any=accepted_any,
             blocked_by=blocked_by,
+            blocked_direction=blocked_direction,
         )
 
     def digest(self, vector: npt.NDArray[np.float64]) -> str:
@@ -1034,6 +1045,26 @@ def _bound_aware_step(
     if alpha_kept == 0.0:
         return direction, alpha_max, landing, ()
     return kept, alpha_kept, landing_kept, released
+
+
+def _blocked_direction(
+    x: npt.NDArray[np.float64],
+    direction: npt.NDArray[np.float64],
+    lower: npt.NDArray[np.float64],
+    opening: npt.NDArray[np.float64],
+    residual: Sequence[float],
+    jacobian: sp.csc_matrix,
+) -> npt.NDArray[np.float64]:
+    """`NewtonResult.blocked_direction` (W3 rulings §8, R1-4; DECISION W3-R1-4-2): the blocked
+    direction with its entries on the released set `Z*` (`_released`) set to zero exactly, the
+    exact Newton step there, as every step taken has them. The blockers stay the direction's as
+    `_bound_aware_step` returned it; only this record of the direction drops the roundoff."""
+    released = _released(x, opening, lower, residual, jacobian)
+    if not released:
+        return direction
+    exact = direction.copy()
+    exact[list(released)] = 0.0
+    return exact
 
 
 def _released(
