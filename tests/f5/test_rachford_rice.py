@@ -13,12 +13,12 @@ X08-WO2c2 (`docs/derivations/F6-X08-round4-rulings.md` section 6) adds the falsi
 round 4 termination: F1 bounds c1-i's passes; F2 (a bulk slot near a boundary, MG-TBETA's call
 43807), F3 (a slot held at zero) and F4 (a flat direction lstsq truncates) fail at 6b3683f9's RR.
 Passes are counted as `np.linalg.lstsq` calls (passes plus hold re-solves); KKT is evaluated at 40
-digits on the binary64 operands.
+digits on the binary64 operands. X08-CID ruling 1: the coordinate pass (C) is tested on a
+constructed pass state of `_rr_direction`, the one-ulp pair on the method's promises.
 """
 
 from __future__ import annotations
 
-import inspect
 import sys
 from pathlib import Path
 from typing import Final
@@ -45,7 +45,7 @@ from openflowsheet.material.model import (  # noqa: E402
 )
 from openflowsheet.material.scales import energy_scales  # noqa: E402
 from openflowsheet.methods.native import NativeProvider, compose_method  # noqa: E402
-from openflowsheet.phase.multiphase import _rachford_rice, flash_face  # noqa: E402
+from openflowsheet.phase.multiphase import _rachford_rice, _rr_direction, flash_face  # noqa: E402
 
 CUBIC: Final = "cubic.pr-v1"
 P_ATM: Final = 101325.0
@@ -203,38 +203,49 @@ def test_f4_flat(monkeypatch: pytest.MonkeyPatch) -> None:
     assert calls["n"] <= 73, calls
 
 
-def _coordinate_passes(ln_phi: np.ndarray, z: np.ndarray) -> tuple[np.ndarray, int]:
-    """`_rachford_rice`'s β and its (C) passes: the executions of the coordinate step's line,
-    seen through `sys.monitoring` LINE events on that function's code alone."""
-    lines, start = inspect.getsourcelines(_rachford_rice)
-    target = start + next(k for k, line in enumerate(lines) if "step[k] = -g[k] / h[k, k]" in line)
-    code, line_event = _rachford_rice.__code__, sys.monitoring.events.LINE
-    tool = next(k for k in (3, 4) if sys.monitoring.get_tool(k) is None)
-    seen = {"n": 0}
-
-    def on_line(_: object, line: int) -> None:
-        seen["n"] += line == target
-
-    sys.monitoring.use_tool_id(tool, "x08-wo6 (C) count")
-    try:
-        sys.monitoring.register_callback(tool, line_event, on_line)
-        sys.monitoring.set_local_events(tool, code, line_event)
-        beta = _rachford_rice(ln_phi, z)
-    finally:
-        sys.monitoring.set_local_events(tool, code, 0)
-        sys.monitoring.register_callback(tool, line_event, None)
-        sys.monitoring.free_tool_id(tool)
-    return beta, seen["n"]
+def _pass_state(g_0: float) -> tuple[np.ndarray, ...]:
+    """X08-CID ruling 1's constructed pass state (π = S = 3, τ = 12ε): C has singular values
+    (2.377, 0.622, 7.29e-4), h = outer(dg, dg) ∘ C exactly (dg powers of two), β_0 = 0 with
+    g = (g_0, 6ε, −6ε) and r = 1 − g. The first Newton step on (0, 1, 2) is (−100.34, −17416.46,
+    2201.34)ε: slot 0 points out and is held, on = (1, 2) with |q| at half the bound and |ρ| ≈ 0,
+    so (N) and (Fl) do not apply on any LAPACK (margins ≥ 2×)."""
+    eps = float(np.finfo(float).eps)
+    c = np.array([[1.0, 0.5, 0.52], [0.5, 1.0, 0.999], [0.52, 0.999, 1.0]])
+    dg = np.array([2.0, 0.5, 4.0])
+    beta = np.array([0.0, 0.4, 0.6])
+    g = np.array([g_0, 6.0 * eps, -6.0 * eps])
+    r = 1.0 - g
+    free = np.flatnonzero((beta > 0.0) | (g < 0.0))
+    return beta, g, r, np.outer(dg, dg) * c, free, 2.0 * (3 + 3) * eps
 
 
-def test_f5_coordinate_pass(monkeypatch: pytest.MonkeyPatch) -> None:
-    """F5 (C), review F-4: slots 0 and 1 differ by about one ulp, so the Jacobi-scaled h has a
-    singular value 3.5e-17 that rcond truncates (direction β_0 − β_1). Both sit at zero beside the
-    minimiser on slots 2, 3 with g_p just below −τ r_p (−1.0 and −1.06 τ r_p): the Newton
-    components point out, the hold drops both, slots 2, 3 are converged, and one coordinate pass
-    steps into slot 1, the more negative. KKT within 3(π+S)εr (probe: 0.234 units), at most
-    20 + 2Λ = 23 lstsq calls (probe: 11). The first of 6 calls that take (C) in X08-WO6's search
-    of 922800 constructed calls (`docs/F6_DECISIONS.md` X08-WO6)."""
+def test_f5_coordinate_pass() -> None:
+    """F5 (C), review F-4, X08-CID ruling 1: on the constructed pass state the held slot 0 has
+    g_0 = −48ε = −4 τ r_0, so `_rr_direction` takes the coordinate step into it, bitwise
+    (−g_0/h_00, 0, 0) = (12ε, 0, 0), not flat. Whether `_rachford_rice` reaches (C) from an input
+    is decided below τ (X08-CID), so (C) is tested on the pass."""
+    eps = float(np.finfo(float).eps)
+    direction = _rr_direction(*_pass_state(-48.0 * eps))
+    assert direction is not None
+    step, flat = direction
+    assert flat is False
+    assert step.tobytes() == np.array([12.0 * eps, 0.0, 0.0]).tobytes(), step / eps
+
+
+def test_f5_coordinate_pass_control() -> None:
+    """The control of `test_f5_coordinate_pass`: at g_0 = −6ε (−0.5 τ r_0) slot 0 is still held
+    (s_0 = −119.8ε) and the (C) threshold rejects it: converged (None)."""
+    assert _rr_direction(*_pass_state(-6.0 * float(np.finfo(float).eps))) is None
+
+
+def test_f5_one_ulp_pair_certificate(monkeypatch: pytest.MonkeyPatch) -> None:
+    """X08-WO6's one-ulp pair (review F-4's first input): slots 0 and 1 differ by about one ulp,
+    so the Jacobi-scaled h has a singular value 3.5e-17 that rcond truncates (direction
+    β_0 − β_1), and both sit at zero beside the minimiser on slots 2, 3 with g_p near −τ r_p. The
+    method's promises only: KKT within 3(π+S)εr (probe: 0.234 units), at most 20 + 2Λ = 23
+    lstsq calls (probe: 11). Whether the coordinate pass (C) is taken here is decided below τ and
+    differs by BLAS kernel (X08-CID ruling 1, `docs/F6_DECISIONS.md`); (C) is tested by
+    `test_f5_coordinate_pass`."""
     ln_phi = np.array(
         [
             [-0.11791342738728672, 0.7556798421309793, -0.07746232934646502, 0.25539577403925684],
@@ -245,9 +256,7 @@ def test_f5_coordinate_pass(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     z = np.array([0.31311756219468534, 0.11169755887455693, 0.265180782707635, 0.3100040962231228])
     calls = _lstsq_calls(monkeypatch)
-    beta, coordinate = _coordinate_passes(ln_phi, z)
-    assert coordinate == 1, coordinate
-    assert beta[0] == 0.0 < beta[1], beta
+    beta = _rachford_rice(ln_phi, z)
     assert _kkt_units(ln_phi, z, beta) <= 3.0
     assert int(20 + 2 * _spread(ln_phi, z)) == 23
     assert calls["n"] <= 20 + 2 * _spread(ln_phi, z), calls
