@@ -2476,3 +2476,11 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   check before a push; manifest delta on a merge card; `coverage.feed` edits listed), progress.md pointer, state file
   one next-action block (older blocks moved to `docs/LINE07_STATE_history.md`), gate row VR. Deferred: 1.4 to F6-WO8,
   2.2 to 0.8 planning, 3.2d to 0.8. Rejected: a heading-check script.
+- 2026-12-13 DECISION LINE07-W3-D5-1-judged: W3-D5-1 (opus-engineer, about 131k tokens) PASS at wp/W3 0f52eaac
+  (04a977d4 conversion state through the trial map, zero first then map; b4e14545 `_OpenRefusedError`, restart catches
+  both; bb68ecc9 assertion order; 0f52eaac log). (1) both tests pass; mutations: map line removed 2 failed, reviewer's
+  order fails on `trial` (byte 12) and `landed` `() == (12, 13)`, narrowed catch fails with `V2RunRefusedError
+  specification_degenerate(drum#drum)`. (2) at b4e14545: w3 130p 1x, f5 393p 13x, f6 555p 2s 2x, x08 18p, surface
+  2546p 28s, 0 failed; HR φ 0.1/0.01/0.001 render and x SHA equal 76137479's; matrix 132/50/82; F0 PASS. (3) ruff
+  clean, mypy 31 (base). Orchestrator spot-check on 0f52eaac: `test_w3_conversion_state.py test_w3_reopen_restore.py`
+  5 passed. W3 review S1 and W3-RV-1-F1 closed. VR-0 (specifier) launched in the freed slot.
