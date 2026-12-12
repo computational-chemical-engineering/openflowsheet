@@ -91,6 +91,7 @@ from openflowsheet.numerics.newton import (
     JacobianUnavailableError,
     NewtonResult,
     Problem,
+    TrialMap,
     solve_newton,
 )
 from openflowsheet.numerics.scaling import Scaling
@@ -297,6 +298,12 @@ class CompiledProblem(Protocol):
         `copy_inlet` unit's copy row made exact (the target takes its source's value, or
         `+0.0`), in plan order; `x` itself when nothing changes. Called on a converged attempt's
         x before closure reads it, and only when implemented (no F5 problem implements it)."""
+        ...
+
+    @property
+    def trial_map(self) -> TrialMap | None:
+        """W3 rulings §15.4: the map each Newton trial of an attempt goes through
+        (`Problem.trial_map`), or `None`; read only when implemented."""
         ...
 
     def phase_amounts(
@@ -799,7 +806,8 @@ class _Run:
     # -- one attempt ------------------------------------------------------------------------------
 
     def attempt_problem(self, opening: npt.NDArray[np.float64]) -> Problem:
-        """The attempt's own `Problem` (ADR 0005 D5): the screened residual, the Jacobian."""
+        """The attempt's own `Problem` (ADR 0005 D5): the screened residual, the Jacobian, and
+        the compiled problem's trial map when it has one (W3 rulings §15.4)."""
         problem = self.problem
         frozen = core_signature(self.frozen)
         nan = tuple(math.nan for _ in problem.row_ids)
@@ -833,6 +841,7 @@ class _Run:
             scaling=problem.scaling,
             row_tolerance=problem.row_tolerance,
             lower_bounds=problem.lower_bounds,
+            trial_map=getattr(problem, "trial_map", None),  # W3 rulings §15.4
         )
 
 

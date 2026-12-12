@@ -345,24 +345,27 @@ def solve(root: Path, document: Mapping[str, Any]) -> SimpleNamespace:
     )
 
 
-#: The Q7 reading (`docs/derivations/W3-round1-rulings.md` §13.2; `docs/W3_DECISIONS.md` W3-D2-1).
-#: The W3-R1-2 runs are withdrawn as a Q7 result (they opened the drum one phase at x0,
-#: W3-R1-1-F1); after W3-D2-1 the drum opens FLUID+FLUID.2 at attempt 0 at every φ, and φ = 0.01
-#: and 0.001 end in a typed core outcome after at least one iteration, FAILED, read by §13.2's
-#: rule (the orchestrator judges).
+#: The Q7 reading after W3-D4 (`docs/derivations/W3-round1-rulings.md` §15.3, §15.5;
+#: `docs/W3_DECISIONS.md` W3-D4-1). On the enthalpy-flow trial path (W3-D4-1) HR converges as one
+#: EO solve in one attempt at every φ, and φ = 0.1 and 0.01 verify: Q7 is closed for them (D4-1).
+#: φ = 0.001 converges but K04's regularity screen reads it ill-conditioned (D4-2): a verifier
+#: conditioning result, recorded `failed`; only A16 (`VERIFIED`) is a strict xfail there.
 Q7: Final = (
-    "W3 rulings §13.2 reading of the W3-D2-1 run: HR phi 0.01 ends FAILED CHECKPOINT_INCOMPATIBLE "
-    "(2 attempts, 4 iterations; walls phase_set D#drum FLUID+FLUID.2->FLUID, then zero_flow_form "
-    "D flash_outlet_vapor absent->present; the reopen refuses D#drum outside the T box), phi "
-    "0.001 FAILED BOUND_BLOCKED (3 attempts, 6 iterations; blocker h5@mixed~n[EDC], no amount "
-    "observation)"
+    "W3 rulings §15.5 (D4-2): on the enthalpy-flow trial path HR phi 0.001 ends CONVERGED in one "
+    "attempt (8 iterations) but UNVERIFIED: K04's regularity screen reads rcond_1 3.765e-10 < "
+    "TAU_ILL 1e-8 at the converged state (rank_limitation ILL_CONDITIONED, kind-nominal scales), "
+    "a conditioning result under K04-check-policy-v1, recorded failed; not a solver wall"
 )
-#: φ = 0.1 runs; φ = 0.01 and 0.001 are strict xfails on the Q7 reading.
-PHIS_Q7: Final = (
+#: A16 at φ = 0.1 and 0.01 runs; φ = 0.001 is a strict xfail on §15.5's reading.
+PHIS_A16: Final = (
     "0.1",
-    pytest.param("0.01", marks=pytest.mark.xfail(strict=True, reason=Q7)),
+    "0.01",
     pytest.param("0.001", marks=pytest.mark.xfail(strict=True, reason=Q7)),
 )
+#: §15.7's W3-D4-1 numbers: one attempt and at most 7 iterations where HR verifies; φ = 0.001's
+#: rcond_1 (K04) within 1e-2 relative of the falsifier's.
+D4_ITERATIONS_MAX: Final = 7
+D4_RCOND_0001: Final = 3.765e-10
 
 
 @pytest.fixture(scope="module")
@@ -574,14 +577,13 @@ def test_r1_2_a_typed_contract_outcome(hr: dict[str, SimpleNamespace], phi: str)
     assert result.attempts and iterations >= 1
 
 
-@pytest.mark.parametrize("phi", PHIS_Q7)
+@pytest.mark.parametrize("phi", PHIS)
 def test_r5_a11_every_component_flow(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A11: the 30 cells of `h1`..`h6` at `phi` (12 exact `+0.0`) within 1e-6 x n_tot."""
     misses = _flows_miss(hr[phi], phi)
     assert not misses, misses
 
 
-@pytest.mark.xfail(strict=True, reason=Q7)
 def test_r5_a12_closed_form(hr: dict[str, SimpleNamespace]) -> None:
     """R5.A12: recycle = (1 − φ)/φ·L_F, purge = L_F, product = V_F at the three φ, 1e-6 rel."""
     once = STATES["0.1"]
@@ -608,7 +610,7 @@ def _drum(case: SimpleNamespace) -> tuple[dict[str, float], dict[str, float], fl
     return {c: liquid[c] / lq for c in IDS}, {c: vapour[c] / v for c in IDS}, v / (v + lq)
 
 
-@pytest.mark.parametrize("phi", PHIS_Q7)
+@pytest.mark.parametrize("phi", PHIS)
 def test_r5_a13_drum_compositions_and_beta(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A13: drum x = x_F, y = y_F (1e-8 abs), β the registered `drum_beta` (1e-6 rel)."""
     x, y, beta = _drum(hr[phi])
@@ -623,7 +625,7 @@ def test_r5_a13_drum_compositions_and_beta(hr: dict[str, SimpleNamespace], phi: 
     assert db <= BETA_REL
 
 
-@pytest.mark.parametrize("phi", PHIS_Q7)
+@pytest.mark.parametrize("phi", PHIS)
 def test_r5_a14_drum_duty_and_specs(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A14: the drum duty −1577539.472 W (1e-6 rel + τ_E); T_D and P_D the specs (1e-9 rel)."""
     case = hr[phi]
@@ -645,7 +647,7 @@ def test_r5_a14_drum_duty_and_specs(hr: dict[str, SimpleNamespace], phi: str) ->
     assert _rel(p_d, HR["P_D_Pa"]) <= SPEC_REL
 
 
-@pytest.mark.parametrize("phi", PHIS_Q7)
+@pytest.mark.parametrize("phi", PHIS)
 def test_r5_a15_start_is_the_hint(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A15: x0 at `h5` is the hint bitwise (amounts and P; omitted amounts `+0.0`); the
     drum's first opening has two phases (`cubic.pr-v1` labels both FLUID, W3-WO5-F2)."""
@@ -662,7 +664,7 @@ def test_r5_a15_start_is_the_hint(hr: dict[str, SimpleNamespace], phi: str) -> N
     assert len(str(drum[2]).split("+")) == 2, drum
 
 
-@pytest.mark.parametrize("phi", PHIS_Q7)
+@pytest.mark.parametrize("phi", PHIS_A16)
 def test_r5_a16_converged_within_the_budget(hr: dict[str, SimpleNamespace], phi: str) -> None:
     """R5.A16: verified within the caps and 60 s; iterations, attempts and wall beside §4's
     predictions (reduced Newton, substitution passes)."""
@@ -683,3 +685,44 @@ def test_r5_a17_negative_control_is_graded_failed(hr: dict[str, SimpleNamespace]
     misses = _flows_miss(hr["nc"], "0.01")
     print(f"\nA17: {len(misses)} A11 cells miss; first {misses[:1]}")
     assert misses
+
+
+# -- W3-D4-1 (rulings §15.4, §15.7): the enthalpy-flow trial path --
+
+
+def test_d4_1_hr_takes_the_trial_path(hr: dict[str, SimpleNamespace]) -> None:
+    """HR has a cycle (`h5` back into M): its problem carries the map, with a carrier for every
+    connection's ĥ and the drum's owned ĥ `D~x[h]` (§15.4's gate and carriers)."""
+    problem, _ = hr["0.01"].starts[0]
+    assert problem.trial_map is not None
+    found = [problem.variable_ids[at] for at, _, _ in problem._carriers]  # noqa: SLF001
+    assert found == [*(f"h{k}~h" for k in range(1, 7)), "D~x[h]"]
+
+
+@pytest.mark.parametrize("phi", ["0.1", "0.01"])
+def test_d4_1_verified_in_one_attempt(hr: dict[str, SimpleNamespace], phi: str) -> None:
+    """G-D4b: φ = 0.1 and 0.01 `VERIFIED` in one attempt, at most 7 iterations, within 60 s."""
+    case = hr[phi]
+    run = _converged(case)
+    iterations = [a.iterations for a in run.result.attempts]
+    print(f"\nD4-1 φ {phi}: iterations {iterations}, {case.wall:.1f} s (falsifier 4 / 5)")
+    assert case.solved["verification_status"] == "VERIFIED"
+    assert len(iterations) == 1 and iterations[0] <= D4_ITERATIONS_MAX
+    assert case.wall <= WALL_S
+
+
+def test_d4_2_phi_0001_is_unverified_by_conditioning_only(hr: dict[str, SimpleNamespace]) -> None:
+    """G-D4b, ruling D4-2: φ = 0.001 `CONVERGED` in one attempt, `UNVERIFIED` with exactly one
+    `rank_limitation` (`ILL_CONDITIONED`), rcond_1 within 1e-2 relative of 3.765e-10."""
+    case = hr["0.001"]
+    run = _converged(case)
+    limitations = [lim.as_document() for lim in run.certificate.limitations]
+    rcond = run.certificate.regularity.rcond_1
+    print(f"\nD4-2 φ 0.001: {len(run.result.attempts)} attempt(s), rcond_1 {rcond!r}")
+    print(f"  limitations {limitations}")
+    assert case.solved["outcome"] == "CONVERGED"
+    assert len(run.result.attempts) == 1
+    assert case.solved["verification_status"] == "UNVERIFIED"
+    ranks = [lim for lim in limitations if lim["kind"] == "rank_limitation"]
+    assert [lim["status"] for lim in ranks] == ["ILL_CONDITIONED"]
+    assert abs(rcond - D4_RCOND_0001) <= 1e-2 * D4_RCOND_0001

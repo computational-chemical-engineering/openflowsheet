@@ -932,3 +932,54 @@ Ruling: `docs/derivations/W3-round1-rulings.md` §14.1 (d) and design W3-D3-1b, 
   M7 52/52, M8 105/105, M9 42/42); coverage_matrix --check clean, 132 triples, 50 VERIFIED, 82 refused. ruff check and
   format clean on the three touched files; mypy on `contract.py`/`model.py` 24 errors before and after, none in the
   new lines.
+
+## W3-D4-1 (the enthalpy-flow trial path for cyclic v2 problems; Opus; brief `docs/briefs/LINE07-W3-D4-1.md`)
+
+Ruling: `docs/derivations/W3-round1-rulings.md` §15.3, §15.4 (normative design), §15.7 row W3-D4-1. Branch
+`wp/W3-D4-1` from `wp/W3` 1f44bd6d; built before D4-3's card is signed (§15.6), merges only under (a) or (c).
+
+- **Source.** `numerics/newton.py`: `TrialMap`, `Problem.trial_map = None`; `_line_search` maps `_trial_point`'s point
+  with `landed = step.landing if halving == 0 else ()`. `phase/contract.py`: `CompiledProblem.trial_map` (protocol
+  property), `attempt_problem` passes `getattr(problem, "trial_map", None)`. `application/v2_compiled_run.py`:
+  `_cyclic` (Kahn over `topology.terms`: material connections, from the unit a connection leaves to the unit it
+  enters), `_carriers` (once per `V2Problem`, variable order), `enthalpy_flow_trial` (the map, §15.4's order, then
+  `normalize_zero`, then the `_settles()` pairs with a source, re-read per trial so a form opened later counts),
+  `V2Problem._trial`. `_trial_point`, `_bound_aware_step`, PTC and Anderson untouched.
+- **DECISION W3-D4-1-1** `CompiledProblem.trial_map` is read by `getattr` (the `settle`/`phase_amounts` idiom), so a
+  hand-built problem without it keeps K03 §5.4's trial. Reversible: one line in `attempt_problem`.
+- **DECISION W3-D4-1-2** (§15.4 is silent) a point's `h` spec input whose point amounts are not all carried amounts of
+  some connection, or that is the `h` input of two points with different amounts, has no carrier (its trial entry stays
+  `_trial_point`'s). HR and C10 do not reach either branch (carriers: HR `h1~h`..`h6~h`, `D~x[h]`; C10 `s1~h`, `s2~h`, `s4a~h`, `s3~h`, `s4~h`). Reversible: the
+  two lines in `_carriers`.
+- **DECISION W3-D4-1-3** masses are `math.fsum` of `M_k · float(v_k)` (as `_mass`), where the falsifier used `sum`:
+  HR's rcond_1 moves in the 14th digit against the probe (φ 0.01 3.669786517355272e-08 vs 3.669786517355115e-08); the
+  outcomes, attempts and iterations are the probe's.
+- **DECISION W3-D4-1-4** `tests/w3/test_row5_hr.py` gains three tests that assert §15.7's HR numbers (the problem
+  carries the map; one attempt, ≤ 7 iterations, ≤ 60 s, `VERIFIED` at φ 0.1, 0.01; φ 0.001 `CONVERGED`, one attempt,
+  `UNVERIFIED`, exactly one `rank_limitation` (`ILL_CONDITIONED`), rcond_1 within 1e-2 rel of 3.765e-10). φ 0.001's
+  A11, A13, A14, A15 and A12 pass on the path, so their xfails go too; only A16 [0.001] stays (strict, §15.5 reason).
+- **HR (`~/.cache/line07/d41-hr.log`, `d41-hrprobe.log`)** one attempt at every φ. φ 0.1 CONVERGED VERIFIED, 4 it.,
+  27.2 s, rcond_1 3.066916205797925e-06, no limitation. φ 0.01 CONVERGED VERIFIED, 5 it., 30.5 s, rcond_1
+  3.669786517355272e-08, one limitation `near_threshold` (`residual.D.fls_h_liquid` -1.04e-7 / 1e-6). φ 0.001 CONVERGED
+  UNVERIFIED, 8 it., 42.7 s, rcond_1 3.7648297031261877e-10 (1.4e-4 rel of 3.765e-10); limitations: five
+  `near_threshold` (`residual.M.mix_energy` -1.19e-7, `D.fls_h_vapor` 3.21e-7, `D.fls_h_liquid` -7.15e-7,
+  `t_drum#xform` 5.96e-7, each / 1e-6; `D.route_vapor_3` 1.75e-10 / 1e-9) and exactly one `rank_limitation`
+  (`ILL_CONDITIONED`, reason `relative`); `verdict.py` makes UNVERIFIED from the regularity status only. Iterations
+  4 / 5 / 8 equal the falsifier's. Worst A11 cell (rel n_tot) 3.83e-14 / 1.46e-14 / 3.52e-12; A12 worst rel 5.7e-12
+  (φ 0.001); A13 β rel 4.49e-14 / 2.73e-14 / 6.32e-12; A14 |ΔQ| 1.65e-8 / 7.40e-8 / 6.38e-7 W. A17: 9 A11 cells miss
+  (graded failed); NC converged VERIFIED in 1 attempt, 4 it.
+- **C10** (`tests/f6/test_cycle_start.py`, on the path): VERIFIED, 1 attempt, 2 iterations; amount dev 5.55e-17 (bar
+  1e-8), ĥ dev 1.86e-9 (bar 4.90e-4), P bitwise. sha256 of result.x 292e099470baa91c... equal to the base's (1f44bd6d,
+  map absent): no byte of C10 moved.
+- **D4-Q1 count** (temporary pytest plugin outside the repo, wrapping `V2Problem.__init__`; removed): tests/f5 45
+  problems, 0 with a map; tests/f6 379, 10 with a map, all the C10 Wilson loop in `test_cycle_start.py` (C6 x3, which
+  refuse before any solve, C7, C8, C9 x4, C10); tests/w3 + x08 18, 4 with a map, all HR (φ 0.1, 0.01, 0.001, NC); PB
+  (8), W3-WO5 states (5) and the x08 decanter (1) None; coverage matrix 50, 0 with a map; F0 builds no `V2Problem` in
+  process (its M8 subprocess runs schema round-trips). **Cyclic problems: 2 (HR and the C10 loop), none other.** C13's
+  fresh processes (the C10 loop again) are not counted in process.
+- **Numbers (5b52f4e3)** tests/w3 + tests/x08 142 passed, 1 xfailed (base 96 + 18, 11 xfailed: +14 trial-path units,
+  +4 HR D4 tests, +10 un-xfailed HR cells; the 1 xfail is A16 [0.001]); tests/f5 393 passed, 13 xfailed; tests/f6 555
+  passed, 2 skipped, 2 xfailed; tests/f4 + surface 2694 passed, 28 skipped (148 + 2546). F0 PASS (M1 50/50, M2-M5
+  61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); matrix clean, 132 triples, 50 VERIFIED, 82 refused. ruff check and
+  format clean on the five touched files; mypy on the three source files 31 errors before and after (diff empty, all
+  pre-existing), none in the new test file (with `MYPYPATH=src`).
