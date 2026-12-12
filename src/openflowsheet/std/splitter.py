@@ -37,6 +37,7 @@ from openflowsheet.std import (
 )
 from openflowsheet.units_v2.types import (
     ContributionV2,
+    RowSpecV2,
     UnitBinding,
     UnitDeclaration,
     WiringV2,
@@ -143,7 +144,7 @@ class Splitter:
 
             return row
 
-        rows = []
+        rows: list[RowSpecV2] = []
         for j in range(1, BRANCHES + 1):
             names = tuple(row for row in decl.rows if row.startswith(f"spl_n[{j},"))
             rows.extend(

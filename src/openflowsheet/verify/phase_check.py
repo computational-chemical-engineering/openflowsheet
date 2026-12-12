@@ -84,7 +84,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, cast
 
 import numpy as np
 
@@ -388,9 +388,10 @@ def _many(
             for check in CHECKS
         )
 
-    families = [_fluid(label) if single else _slot_family(label, candidates) for label in labels]
-    if None in families:
+    found = [_fluid(label) if single else _slot_family(label, candidates) for label in labels]
+    if None in found:
         return refused("a slot other than an unconfined fluid is not checked at C > 1")
+    families = cast("list[str]", found)  # no None past the refusal above
     if face is None:
         return refused("the method has no phase-model face")
     if len(point.compositions) != len(labels) or any(

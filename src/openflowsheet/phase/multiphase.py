@@ -437,7 +437,7 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
 
 
 def _rr_direction(
-    beta: Array, g: Array, r: Array, h: Array, free: Array, tau: float
+    beta: Array, g: Array, r: Array, h: Array, free: NDArray[np.intp], tau: float
 ) -> tuple[Array, bool] | None:
     """One pass's direction of `_rachford_rice` at β (gradient g = 1 − r, Hessian h, free slots
     `free`, τ = 2(π+S)ε): `(step, flat)`, or None where none of (N), (Fl), (C) applies
@@ -485,7 +485,7 @@ def _rr_direction(
     return step, flat
 
 
-def _rr_newton(h: Array, d: Array, g: Array, on: Array) -> Array:
+def _rr_newton(h: Array, d: Array, g: Array, on: NDArray[np.intp]) -> Array:
     """The Jacobi-scaled least-squares Newton step of `_rachford_rice` on the slots `on`, 0
     elsewhere (D_pp = d_p^-1/2, d_p = h_pp or 1 where h_pp ≤ 0; rcond 1e-14)."""
     step = np.zeros(g.size)

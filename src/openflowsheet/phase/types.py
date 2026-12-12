@@ -33,7 +33,7 @@ __all__ = [
 ]
 
 #: The spec pairs this service solves (D-S3); TV, PBETA and TBETA are F5-WO1's widening.
-SPECS: Final = {
+SPECS: Final[dict[frozenset[str], Literal["TP", "PH", "PS"]]] = {
     frozenset({"T", "P"}): "TP",
     frozenset({"h", "P"}): "PH",
     frozenset({"s", "P"}): "PS",
@@ -44,7 +44,7 @@ CLAIM_EXACT: Final = "exact"
 type Spec = tuple[tuple[str, str], tuple[str, str]]
 
 
-def spec_form(spec: Spec) -> str | None:
+def spec_form(spec: Spec) -> Literal["TP", "PH", "PS"] | None:
     """`TP`, `PH` or `PS`, or `None` for a pair this service does not solve."""
     names = [name for name, _ in spec]
     if len(set(names)) != 2:

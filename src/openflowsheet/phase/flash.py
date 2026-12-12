@@ -373,7 +373,7 @@ def native_target(
     value: float,
     n: tuple[float, ...],
     basis: FlashBasis,
-) -> tuple[float, tuple[np.ndarray, float]]:
+) -> tuple[float, tuple[NDArray[np.float64], float]]:
     """Y = target − Σ_c n_c Δ_c on the face's native datum and (∂Y/∂n, ∂Y/∂value)."""
     mass = 0.0
     for amount, molar_mass in zip(n, basis.molar_masses, strict=True):
