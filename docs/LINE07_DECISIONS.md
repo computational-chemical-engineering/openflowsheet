@@ -2357,3 +2357,18 @@ stands. No src change. Orchestrator spot-check on c5324405: near/untracked cells
 passed. Merged into wp/W3 (06c302a2, clean); worktree w3-r16 and branch removed. G-D3c met.
 W3-R1-5c (sonnet-implementer) launched in worktree w3-r15c, wp/W3-R1-5c from 06c302a2, brief
 `docs/briefs/LINE07-W3-R1-5c.md`.
+
+## LINE07-W3-D3-1b-judged (2026-12-12)
+
+W3-D3-1b (opus-engineer, Opus 5.5, about 115k tokens): PASS. The row's text makes the unit test decisive ("if not:
+report the outcome and the first raise; the unit test decides the row"). S1: one FLUID slot, root 0, n = z bitwise
+(Cl2 1.592282737759279e-17), 1 iteration; at the base `root_absent` (logged). Orchestrator spot-check on ee18afaf:
+`tests/w3/test_w3_flash_totality.py` 12 passed. PB-B hint with R1-4 code and the raw direction: no longer
+`unsupported`, no flash raise (G-D3b's letter met), but BOUND_BLOCKED, FAILED (attempt 1 terminal on
+`amount:D#drum:FLUID` 1.592e-17); 7 of 31 variables differ from decision -2's run. Finding W3-D3-1b-F1: decision
+W3-R1-4-2 (zero the blocked direction on Z*) stays needed, as §14.1(c) already says; to the W3 reviewer. D3-Q1: seed
+count 1 over tests/f5, x08, w3, and that one is S1: no existing test reaches the seed (default stands, Newton
+unchanged). Suites at base (w3 93/14 at 35122fac +S1, x08 18, f5 371/13, f6 555/2/2, f4 148, surface 2546/28), F0
+M1-M9 identical, matrix 132/50, ruff clean, mypy no new. Merged into wp/W3 (4258f70a; W3_DECISIONS conflict resolved
+keeping both sections); worktree and branch removed. Merged-head run of tests/w3, f5, x08 started
+(`~/.cache/line07/orch-w3-4258.log`; expect w3 96/11, f5 393/13, x08 18).
