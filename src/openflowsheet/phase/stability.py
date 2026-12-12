@@ -49,7 +49,7 @@ from openflowsheet.phase.trials import (
 from openflowsheet.phase.types import CLAIM_EXACT, FlashError, StabilityReport
 
 if TYPE_CHECKING:
-    from openflowsheet.methods.compose import ComposedProvider
+    from openflowsheet.material.point_eval import EvaluatingMethod
     from openflowsheet.methods.phase_model import PhaseModelEvaluator
 
 __all__ = [
@@ -80,7 +80,7 @@ TRIAL_SET_SCALAR: Final = "scalar-c1"
 
 
 def stability(
-    method: ComposedProvider,
+    method: EvaluatingMethod,
     n: tuple[float, ...],
     temperature: float,
     pressure: float,

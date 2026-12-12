@@ -74,6 +74,7 @@ from openflowsheet.compile.spec import DomainError
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.phase_id import PhaseSet
 from openflowsheet.material.point_eval import (
+    EvaluatingMethod,
     Partials,
     evaluate_state,
     extensive,
@@ -653,7 +654,7 @@ class MaterialModel:
         point_id: str,
         inputs: Sequence[float],
         test: Callable[
-            [ComposedProvider, tuple[float, ...], float, float, PhaseSet, PhaseSet, Any], R
+            [EvaluatingMethod, tuple[float, ...], float, float, PhaseSet, PhaseSet, Any], R
         ],
     ) -> R:
         point = self._points[point_id]
