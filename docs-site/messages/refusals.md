@@ -4459,6 +4459,16 @@ The value H_flow of S6 is not a finite number, so it is not given.
 
 - **Summary:** Refused: value outside model domain.
 
+<a id="vanishing_slot"></a>
+
+## `vanishing_slot`: Vanishing slot
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: vanishing slot.
+
 <a id="vapour_only_form_disagrees"></a>
 
 ## `vapour_only_form_disagrees`: Vapour only form disagrees
