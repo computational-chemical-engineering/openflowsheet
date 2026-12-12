@@ -844,3 +844,36 @@ Ruling: `docs/derivations/W3-round1-rulings.md` §7 item 8, §9 row W3-R1-8.
   95 = 94 + R5.A6, 11 xfailed = 12 - 1), `~/.cache/line07/r16b-main.log`. ruff check and format clean.
 - **D3-Q4 count** (`tangent_plane` calls with C > 1, result `pass`, 0 answered trials, tm_min None, over the 506+24
   tests): 0 of 31725 C > 1 calls (33307 in all), `~/.cache/line07/r16b-d3q4.count`. The hole is not hit by the suites.
+
+## W3-D3-1b (the set-solve start covers z's support; Opus; brief `docs/briefs/LINE07-W3-D3-1b.md`)
+
+Ruling: `docs/derivations/W3-round1-rulings.md` §14.1 (d) and design W3-D3-1b, §14.5 row W3-D3-1b, §14.7 D3-Q1.
+
+- **Source (84c8ed41)** `multiphase._newton`'s start, on a copy of the slots' amounts over the feed's support: a
+  component j that every carrying slot holds at exactly 0.0 is set to (z_j / Σ_k z_k) S_p in each carrying slot,
+  S_p = Σ_k n_{p,k} as given; S_p = 0.0 leaves it 0.0. When nothing is bare `u` is formed from the same values with the
+  same `np.log`, so the arithmetic is unchanged. No decision was needed beyond the ruling's design.
+- **Unit S1** (`tests/w3/test_w3_flash_totality.py`): `solve_set` at F9#feed's state (279.15 K, 2634450.0 Pa, TP), one
+  FLUID slot holding F9 (Cl2 0.0), z = F9 with Cl2 1.592282737759279e-17: one FLUID slot, root 0, t 279.15, residual
+  0.0, 1 iteration, n = z bitwise (C2H4 0.0, Cl2 1.592282737759279e-17, EDC, VC, HCl equal), no records. At the base
+  (source reverted) the same call raises `FlashError: root_absent: FLUID root 0 is absent at T = 279.15 K, P = 2634450.0
+  Pa` (`multiphase.py:241`; `~/.cache/line07/w3d31b_s1_base.log`).
+- **D3-Q1 seed counter** (temporary instrumentation in a scratch worktree, never committed; it also ran the unseeded
+  call on each firing): over tests/f5, tests/x08, tests/w3 (482 passed, 27 xfailed) the seed fired **1** time, in S1
+  only; the unseeded call raised `root_absent` there. No existing test reaches the seed, so no existing return path is
+  touched (`~/.cache/line07/w3d31b/seed_fires.jsonl`).
+- **PB-B hint on R1-4's code** (wp/W3-R1-4 ba6a06b6, scratch worktree, removed). Decision -2's run: CONVERGED VERIFIED,
+  [restart `vanishing_slot(D#drum, FLUID)`, converged]. Decision -2 plus the seed: the same, all 31 variables
+  bit-equal. **Raw direction plus the seed: not `unsupported` (no flash raise at all; the `root_absent` at F9#feed is
+  gone), but BOUND_BLOCKED, verification FAILED**: attempt 0 `BOUND_BLOCKED` restart `vanishing_slot(D#drum, FLUID)`
+  (amount 0.1201, as decision -2's), attempt 1 (closure_projection, drum FLUID, vapour outlet present) `BOUND_BLOCKED`
+  terminal at iteration 0, observations `amount:D#drum:FLUID` 1.592282737759275e-17, `residual_norm` 341533.27. The
+  raw iterate carries the 1.592e-17 Cl2 trace on s9/s10 (max rel difference 1.0 at `s10@mixed~n[Cl2]`, 7 of 31
+  variables differ). **W3-D3-1b-F1 (finding, design lane)**: the seed removes the mislabelled raise as designed, and
+  the raw direction then fails one step later as a bound block on the trace. Decision W3-R1-4-2 (zero on Z*) stays
+  necessary, as §14.1 (c) says. Per the row, the unit test decides it.
+- **Numbers (84c8ed41, `~/.cache/line07/w3d31b-suites.log`)** tests/w3 93 passed, 14 xfailed (base 92: +1 is S1);
+  tests/x08 18 passed; tests/f5 371 passed, 13 xfailed; tests/f6 555 passed, 2 skipped, 2 xfailed; tests/f4 148 passed;
+  surface 2546 passed, 28 skipped. F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); matrix
+  clean, 132 triples, 50 VERIFIED, 82 refused. ruff check and format clean on both files; mypy on `multiphase.py` 11
+  errors before and after (all in other modules), none new in the test file.
