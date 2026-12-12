@@ -45,8 +45,9 @@ Hessian far from the solution) one substitution, which never raises G, is taken 
 (DECISION F5-W2a-2).
 **Removal and merging:** a slot whose amount falls below τ_β n is dropped and the set re-solved
 (τ_β = 1e-12); two slots of one model within τ_comp in composition (and, for FLUID, in ln v) are
-merged; both are recorded. A witness whose slot, staged and solved at the point's (T, P), is
-dropped by τ_β while every other slot survives lies below τ_β: the attempt closes on the set
+merged; both are recorded. A witness whose slot, staged on its declared branch and solved at the
+point's (T, P), is dropped by τ_β while every other slot survives lies below τ_β (the test
+returning the same model and declared branch, W within τ_comp): the attempt closes on the set
 without it, `stable` with reason `within_tau_beta` (`stability.within_tau_beta`), recorded
 `stable_within_tau_beta(<point>, <slot>: <trial>, tm* <tm>, <the removal's value>)` (LINE07-X08
 round 3, ruling 2).
@@ -54,23 +55,23 @@ round 3, ruling 2).
 **Unrestricted TP** (`flash_tp`, Michelsen's stage-wise scheme, D1): start from the warm slots
 or from the candidate single phase (model and root) of least Gibbs energy at the feed; repeat
 { solve the set; test it (`stability.tangent_plane`); a witness adds a slot of its model seeded
-from W, with its root } until stable (stable within τ_β included: the test returns the witness
-of the last staged slot again, same model and root and W within τ_comp, on the labels from which
-τ_β dropped that slot). The slot limit is C at TP and C + 1 otherwise: a witness
-at the limit replaces the slot whose removal gives the least G (DECISION F5-W2a-3). A slot
-whose least-Gibbs root at closure is not the root the slot reads, `held_root` (its held root on
-its density branch, rulings §12), is switched and recorded `root_switch(<point>, <slot>)` (Q4.R6,
-Q5.A10 (a)).
+from W, holding its root's declared branch at W (`_born`; W3 rulings §13.1) } until stable
+(stable within τ_β included: the test returns the witness of the last staged slot again, same
+model and declared branch and W within τ_comp, on the labels from which τ_β dropped that
+slot). The slot limit is C at TP and C + 1 otherwise: a witness at the limit replaces the slot
+whose removal gives the least G (DECISION F5-W2a-3). A slot whose least-Gibbs root at closure
+is not the root the slot reads, `held_root` (its held root on its density branch, rulings §12),
+is switched and recorded `root_switch(<point>, <slot>)` (Q4.R6, Q5.A10 (a)).
 
 **Unrestricted PH, PS** (D1): bisection on T over the TP flash in the box `t_box`. When both
 ends hold one set, the fixed-set solve with T free finishes from the end nearer the root; when
 the bracket collapses (|ΔT| ≤ 1e-12 T) onto a set change across which the spec row changes sign,
 the set is the union of both sides (π = C + 1 at a three-phase line), started from the lever
 rule Σ_p n_p x_p = z, Σ_p n_p h_p = H. A closure (the one-set solve or the union) whose test
-returns a witness stages that witness's slot once and solves at the point's (T, P): if τ_β drops
-it and the closure's labels return, the closure is stable `within_tau_beta` (LINE07-X08 round 3,
-ruling 2). The box ends' TP flashes prove the root inside the box; a failure there refuses the
-point.
+returns a witness stages that witness's slot once (holding its root's declared branch at W) and
+solves at the point's (T, P): if τ_β drops it and the closure's labels return, the closure is
+stable `within_tau_beta` (LINE07-X08 round 3, ruling 2). The box ends' TP flashes prove the
+root inside the box; a failure there refuses the point.
 **TV, PBETA, TBETA** (D1; F5-W2b). The free variable is T for PBETA and P for TV and TBETA
 (the fixed-set Newton's last unknown, its rows' d_t or d_p); the spec row is (Σ_p n_p v_p − V)/V
 or (Σ_{p of the phase's model} n_p − β n)/n. The bracket on the free variable runs over the TP
@@ -1071,10 +1072,20 @@ def tested(
     return active, models
 
 
+def _born(face: PhaseModelEvaluator, model: str, t: float, p: float, w: Array, root: int) -> int:
+    """The root a witness's slot is born holding (W3 rulings §13.1): its root's declared density
+    branch at W, where the face declares branches (`PhaseModelValues.branch`), else the index."""
+    values = face.evaluate(model, np.array([t]), np.array([p]), np.asarray(w, dtype=float)[None])
+    if values.branch is None or int(values.branch[root, 0]) < 0:
+        return root
+    return int(values.branch[root, 0])
+
+
 @dataclass(frozen=True, slots=True)
 class _Staged:
-    """The stage-wise loop's last staged witness: its slot's label, model, root, x_W = W/ΣW, the
-    labels before staging, and where the attempt's records stood then."""
+    """The stage-wise loop's last staged witness: its slot's label, model, the root it was born
+    holding (`_born`, its declared branch at W), x_W = W/ΣW, the labels before staging, and where
+    the attempt's records stood then."""
 
     label: PhaseId
     model: str
@@ -1097,14 +1108,18 @@ def _dropped(label: PhaseId, records: Sequence[str]) -> str | None:
 
 
 def _within_tau_beta(
-    staged: _Staged | None, slots: Sequence[Slot], witness: Witness, records: Sequence[str]
+    staged: _Staged | None,
+    slots: Sequence[Slot],
+    witness: Witness,
+    born: int,
+    records: Sequence[str],
 ) -> str | None:
-    """D1 (LINE07-X08 round 3, ruling 2): the removal's value when the test returns the staged
-    witness again (same model and root, W within τ_comp) on the labels from which τ_β dropped
-    its slot; `None` otherwise."""
+    """D1 (LINE07-X08 round 3, ruling 2; W3 rulings §13.1): the removal's value when the test
+    returns the staged witness again (same model and declared branch, `born` the witness's, W
+    within τ_comp) on the labels from which τ_β dropped its slot; `None` otherwise."""
     if staged is None or {s.phase for s in slots} != staged.before:
         return None
-    if witness.model != staged.model or witness.root != staged.root:
+    if witness.model != staged.model or born != staged.root:
         return None
     w = np.asarray(witness.w, dtype=float)
     if float(np.max(np.abs(w / w.sum() - staged.x))) > TAU_COMP:
@@ -1122,14 +1137,17 @@ def _closure_within_tau_beta(
     point: str,
 ) -> tuple[TangentPlaneReport, str] | None:
     """A bracket closure's witness below τ_β (D1; LINE07-X08 round 3, ruling 2): its slot staged
-    once (n = W, its root) and solved at (T, P) is dropped by τ_β while `slots`' labels return.
+    once (n = W, holding its root's declared branch at W, W3 rulings §13.1) and solved at (T, P)
+    is dropped by τ_β while `slots`' labels return.
     The converted report and its record; `None` (today's path) otherwise, a failed solve
     included."""
     witness = report.witness
     if witness is None:
         return None
     label = _next(slots, witness.model)
-    staged = Slot(label, witness.model, witness.root, tuple(float(x) for x in witness.w))
+    w = np.asarray(witness.w, dtype=float)
+    born = _born(face, witness.model, t, p, w, witness.root)
+    staged = Slot(label, witness.model, born, tuple(float(x) for x in w))
     try:
         solved, *_, removed = solve_set(face, [*slots, staged], z, p, t, "TP", successive=SS_STEPS)
     except FlashError:
@@ -1199,7 +1217,9 @@ def _tp(
         witness = report.witness
         if witness is None:
             return slots, residual, iterations, report, records, added
-        value = _within_tau_beta(staged, slots, witness, records)
+        w = np.asarray(witness.w, dtype=float)
+        born = _born(face, witness.model, t, p, w, witness.root)
+        value = _within_tau_beta(staged, slots, witness, born, records)
         if value is not None:
             assert staged is not None
             records.append(
@@ -1209,12 +1229,10 @@ def _tp(
             return slots, residual, iterations, within_tau_beta(report), records, added
         label = _next(slots, witness.model)
         added.add(label)
-        w = np.asarray(witness.w, dtype=float)
         staged = _Staged(
-            label, witness.model, witness.root, w / w.sum(), frozenset(s.phase for s in slots),
-            len(records),
-        )  # fmt: skip
-        slots.append(Slot(label, witness.model, witness.root, tuple(float(x) for x in w)))
+            label, witness.model, born, w / w.sum(), frozenset(s.phase for s in slots), len(records)
+        )
+        slots.append(Slot(label, witness.model, born, tuple(float(x) for x in w)))
         records.append(f"stage: {label.render()} from {witness.trial} (tm* {witness.tm!r})")
         if len(slots) > limit:
             # at the slot limit: substitutions (each lowers G) until one slot is removed

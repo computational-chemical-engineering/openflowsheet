@@ -27,7 +27,9 @@ means branch = index. For a cubic, at three roots the branches are the indices (
 inflection, otherwise the bottom branch (0); the middle branch never survives alone. A slot
 holding root `r` reads `held_root(values, r)`: `r` when it is present, otherwise the one present
 root whose declared branch is `r`, otherwise none (`root_absent`). Since `present[0]` holds
-whenever any root does, a held 0 reads index 0 on either branch (rule 5, Q-6).
+whenever any root does, a held 0 reads index 0 on either branch (rule 5, Q-6): a slot opened at a
+one-root state (`_opening`) holds 0 on either branch; a witness's slot holds its declared branch
+(W3 rulings §13.1).
 
 **Fields** (`Field`: value and its derivatives at fixed T, P and the other amounts):
 ln φ_i (R, N, C), molar h, s, v and the mass density ρ (R, N); `d_t`, `d_p` of the value's

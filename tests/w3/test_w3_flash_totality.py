@@ -14,6 +14,11 @@ K-values), never openflowsheet; PH's is `benchmarks/w3/panel/reference.json` sta
   roots) returns the reference set, no `root_switch`. T4: TP at z over T = 240 + 10k K
   (k = 0..56) and four pressures: a set at each of the 228 states. T5: the face's `branch` and
   `held_root` at the root table's rows.
+- U1 (W3 rulings §13.1, §13.5 row W3-D2-1): TP at the HR drum's x0 state (EDC 60, VC 50, HCl 20
+  mol/s, 330 K, 486360 Pa) returns two FLUID slots, β_V, x and y within 1e-8 absolute of the
+  50-digit reference, no `stable_within_tau_beta` record, and the vapour slot holds root 2: the
+  witness's slot is born holding its root's declared branch at W (at 8f0224d9 it held 0 and,
+  carried to the three-root solution, read the liquid root and was dropped).
 
 W3-R1-3-F1 (`docs/W3_DECISIONS.md`): the reference vapour at the two upper pressures has one real
 root, which the face reports at index 0, while the flash's vapour slot opened on root 2 at z
@@ -221,3 +226,47 @@ def test_the_face_declares_each_roots_density_branch(provider: NativeProvider) -
         assert at.present[:, 0].tolist() == [True, False, False], name
         assert at.branch is not None and at.branch[:, 0].tolist() == branch, name
         assert [held_root(at, r) for r in range(3)] == reads, name
+
+
+#: U1's state: the HR drum at x0 (W3.1a panel §4; W3-R1-1-F1), in the face's order C2H4, Cl2,
+#: EDC, VC, HCl.
+Z_HR: Final = np.array([0.0, 0.0, 60.0, 50.0, 20.0])
+T_HR: Final = 330.0
+P_HR: Final = 486360.0
+U1_ABS: Final = 1e-8
+
+
+def test_u1_the_hr_drum_state_is_two_phase(provider: NativeProvider) -> None:
+    """U1: two FLUID slots on the 50-digit reference (β 0.351408505705), no
+    `stable_within_tau_beta`, the vapour slot holding root 2."""
+    face = provider.face
+    result = flash_face(
+        face, Z_HR, "TP", P_HR, T_HR, face.molar_masses,
+        t_box=provider.describe().domain["T"], keys=provider.keys,
+    )  # fmt: skip
+    names = ("EDC", "VC", "HCl")
+    z = vcm.norm({c: vcm.D(v) for c, v in zip(names, Z_HR[2:], strict=True)})
+    t, pressure = vcm.D(T_HR), vcm.D(P_HR)
+    pr = vcm.PRM
+    k = {
+        c: pr.Pc[c] / pressure * mp.exp(vcm.D("5.373") * (1 + pr.w[c]) * (1 - pr.Tc[c] / t))
+        for c in z
+    }
+    beta, x, y = vcm.tp_flash(z, t, pressure, k)
+    assert [s.render() for s in result.signature] == ["FLUID", "FLUID.2"], result.records
+    assert not [r for r in result.records if r.startswith("stable_within_tau_beta(")]
+    pairs = sorted(zip(result.v, result.slots, strict=True), key=lambda pair: pair[0])
+    liquid, vapour = pairs[0][1], pairs[-1][1]
+    assert vapour.root == 2
+    total = float(Z_HR.sum())
+    found_beta = sum(vapour.n) / total
+    found_x = np.asarray(liquid.n)[2:] / sum(liquid.n)
+    found_y = np.asarray(vapour.n)[2:] / sum(vapour.n)
+    db = abs(found_beta - float(beta))
+    dx = max(abs(found_x[i] - float(x[c])) for i, c in enumerate(names))
+    dy = max(abs(found_y[i] - float(y[c])) for i, c in enumerate(names))
+    print(f"U1: beta_V {found_beta!r}, |dbeta| {db:.3e}, |dx| {dx:.3e}, |dy| {dy:.3e}")
+    assert liquid.n[:2] == (0.0, 0.0) and vapour.n[:2] == (0.0, 0.0)
+    assert db <= U1_ABS
+    assert dx <= U1_ABS
+    assert dy <= U1_ABS
