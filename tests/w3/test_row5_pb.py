@@ -212,10 +212,6 @@ TM_ABS: Final = 1e-9
 P_REL: Final = 1e-9
 H_REL: Final = 1e-12
 #: Findings (`docs/W3_DECISIONS.md`); each strict xfail below names one.
-F1: Final = (
-    "not_yet_built(X08 carrier): W3-WO8-F1, PB-C's drum point (|tm_min| 4.5e-11 <= tau_tm) is "
-    "VERIFIED without `near_threshold` on the C > 1 path (panel F5, Q3)"
-)
 F3: Final = (
     "W3-R1-3b-F2 (W3-WO8-F3; rulings §12.2 Q-2): PB-B hint ends BOUND_BLOCKED (FAILED, class zero "
     "flow) after the drum reads its branch (0 root_absent), with observation amount:D#drum:FLUID"
@@ -505,7 +501,6 @@ def test_r5_a3_pb_b_hint(runs: _Runs) -> None:
     assert diff <= TM_ABS, diff
 
 
-@pytest.mark.xfail(strict=True, reason=F1)
 def test_r5_a4_pb_c(runs: _Runs) -> None:
     """R5.A4: PB-C prop: |tm_min| <= tau_tm and `near_threshold` true at the drum point, the
     verdict carrying `near_threshold` (or not VERIFIED); T; β <= 1e-8. VERIFIED without the flag
