@@ -212,9 +212,9 @@ TM_ABS: Final = 1e-9
 P_REL: Final = 1e-9
 H_REL: Final = 1e-12
 #: Findings (`docs/W3_DECISIONS.md`); each strict xfail below names one.
-F4: Final = (
-    "W3-R1-3b-F1: PB-D hint converges VERIFIED at the reference state, but its class is ambiguous "
-    "(notes indicator_untracked(F9#feed, FLUID.2), indicator_untracked(D#drum, FLUID.3)), not none"
+F3: Final = (
+    "W3-R1-3b-F2 (W3-WO8-F3; rulings §12.2 Q-2): PB-B hint ends BOUND_BLOCKED (FAILED, class zero "
+    "flow) after the drum reads its branch (0 root_absent), with observation amount:D#drum:FLUID"
 )
 
 
@@ -546,7 +546,6 @@ def test_r5_a5_pb_d_prop(runs: _Runs) -> None:
     assert final is None or final >= -TAU_TM, final
 
 
-@pytest.mark.xfail(strict=True, reason=F4)
 def test_r5_a6_pb_d_hint(runs: _Runs) -> None:
     """R5.A6: PB-D hint: the final state as A5's; class none."""
     case = runs["PB-D", "hint"]

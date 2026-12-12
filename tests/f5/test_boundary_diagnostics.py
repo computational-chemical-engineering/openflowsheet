@@ -15,10 +15,14 @@ and its two-phase side, 1 K (MG) or 2 K (PR) from the boundary.
 - zero flow: feed on the two-phase side, the drum on the one-phase side (an outlet vanishes);
   where that outlet's amount ends a two-phase attempt on its bound, the run restarts
   `vanishing_slot` and converges one-phase (W3 rulings §8, §14.1);
-- ambiguous: every slot `indicator_untracked` (the `track` double of
+- ambiguous: the drum at `NEAR` = 1e-6 K inside its one-phase side, the feed at the one-phase
+  point, no double: the closure's own `near_threshold` flag (tm_min 3e-8 to 4e-8; W3 rulings
+  §14.2); on PR also a held root absent (the face's `present` cleared past a T); MG's root
+  ambiguity is not producible (the MG face has no root choice);
+- none (untracked): every slot `indicator_untracked` (the `track` double of
   `test_c3_tracked_screen_and_the_untracked_fall_to_the_closure`), the drum moved further into
-  its one-phase side; on PR also a held root absent (the face's `present` cleared past a T);
-  MG's root ambiguity is not producible (the MG face has no root choice);
+  its one-phase side: the closure answers with margin (tm_min 0.05 to 0.16), so the blinded
+  screen alone is not ambiguous (rulings §14.2 (b));
 - numerical: the one-phase move under an iteration cap of 1.
 
 Deterministic: fixed inputs, no wall clock, no randomness; each cell is one route run.
@@ -124,6 +128,9 @@ def path(name: str) -> BoundaryPath:
 
 
 PATHS: Final = ("MG-VB", "MG-VB'", "PR-LB", "PR-LB'")
+#: The near cells' distance (K) of the drum's T from the boundary, inside the one-phase side:
+#: tm_min is linear in it (2.9e-8 to 4.4e-8 at 1e-6 K), inside the closure's |tm_min| <= 1e-7 band.
+NEAR: Final = 1e-6
 
 
 def _document(at: BoundaryPath, t_feed: float, q: float) -> dict[str, Any]:
@@ -280,7 +287,7 @@ def _none(mp: pytest.MonkeyPatch) -> None:
 @dataclasses.dataclass(frozen=True)
 class Cell:
     path: str
-    kind: str  # the class the cell produces
+    kind: str  # the class the cell produces: wrong_regime, zero_flow, ambiguous, numerical, none
     variant: str = ""
 
 
@@ -289,6 +296,7 @@ def _cells() -> list[Any]:
     for name in PATHS:
         for kind in ("wrong_regime", "zero_flow", "ambiguous", "numerical"):
             found.append(pytest.param(Cell(name, kind), id=f"{name}-{kind}"))
+        found.append(pytest.param(Cell(name, "none", "untracked"), id=f"{name}-none-untracked"))
         if name.startswith("PR"):
             found.append(pytest.param(Cell(name, "ambiguous", "root"), id=f"{name}-ambiguous-root"))
         else:
@@ -325,9 +333,11 @@ def run(cell: Cell) -> Any:
             raise AssertionError("not producible: the MG face has no root choice")
         t_feed, t_drum = at.one, further
         mutate = _root_absent(0.5 * (at.one + further), further + 4.0 * at.offset)
-    else:
+    elif cell.variant == "untracked":
         t_feed, t_drum = at.one, further
         mutate = _untracked
+    else:  # ambiguous: the closure's own near_threshold flag, no double (rulings §14.2)
+        t_feed, t_drum = at.one, at.boundary + at.side * NEAR
     q = _duty(cell.path, t_feed, t_drum)
     with _route(at) as mp:
         _feed_start(mp)
@@ -365,6 +375,8 @@ NOTES: Final = {"indicator_untracked": "ambiguous", "root_absent": "ambiguous"}
 BEFORE_FAILURE: Final = ("root_absent",)
 NUMERICAL: Final = "numerical"
 PRECEDENCE: Final = ("zero_flow", "wrong_regime")
+#: The closure reasons that mean its tangent-plane test answered at the point (rulings §14.2 (a)).
+ANSWERED: Final = ("stable", "witness", "within_tau_beta")
 CAUSE: Final = re.compile(r"(\w+)\((.*)\)")
 
 
@@ -410,8 +422,26 @@ def classify(result: ContractResult) -> str:
         return NOTES[word]
     if result.outcome != "CONVERGED":
         return NUMERICAL
-    for word in (w for w in met if w in NOTES):
-        return NOTES[word]
+    # rulings §5, §14.2 (W3-R1-6): on a converged run the closure's tangent-plane test is the
+    # independent decider. An `indicator_untracked(P, L)` note reads ambiguous only where the
+    # closure did not answer at P (the report's reason is not in ANSWERED), else it is skipped;
+    # a closure report at `near_threshold` makes the run ambiguous. "Answered" is the report's
+    # reason, not `tm_min` (None at C > 1 for a closure whose every trial reached an active phase;
+    # D3-Q4: a C > 1 call with no answered trial and no solid also reads `stable`).
+    answered = {point for point, report in result.closure if report.reason in ANSWERED}
+    for record in result.attempts:
+        for note in record.notes:
+            word = note.split("(")[0]
+            if word not in NOTES:
+                continue
+            if (
+                word == "indicator_untracked"
+                and note[len(word) + 1 :].rsplit(", ", 1)[0] in answered
+            ):
+                continue
+            return NOTES[word]
+    if any(report.near_threshold for _, report in result.closure):
+        return "ambiguous"
     return "none"
 
 
@@ -487,9 +517,15 @@ def test_each_diagnostic_item_with_its_value(cell: Cell, item: str) -> None:
             ), observed
         elif cell.kind == "zero_flow":
             assert any(key.startswith(f"amount:{DRUM}:") for key in observed), observed
+        elif cell.kind == "ambiguous" and not cell.variant:
+            report = dict(result.closure)[DRUM]
+            assert report.near_threshold and 1e-8 < report.tm_min <= 1e-7, report
+        elif cell.kind == "none":
+            report = dict(result.closure)[DRUM]
+            assert any(note.startswith(f"indicator_untracked({DRUM}, ") for note in notes), notes
+            assert report.reason == "stable" and report.tm_min > 1e-7, report
         elif cell.kind == "ambiguous":
-            word = "root_absent" if cell.variant == "root" else "indicator_untracked"
-            assert any(note.startswith(f"{word}({DRUM}, ") for note in notes), notes
+            assert any(note.startswith(f"root_absent({DRUM}, ") for note in notes), notes
         else:
             assert observed["residual_norm"] == result.attempts[-1].observations["residual_norm"]
             assert math.isfinite(observed["residual_norm"]) and observed["residual_norm"] > 0.0
