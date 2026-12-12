@@ -2434,3 +2434,7 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   item 1 F1 (overshoot ties; first check whether the macOS `absent`/unlabelled outcome is F1's mechanism), item 2 W3
   review S1, item 3 W3-RV-1-F1. `executed` written to the card at launch. Next: X08-CID-3 (Opus) from D5's work order,
   one push of wp/X08, one CI run.
+- 2026-12-12 orch-w3-d4merge on wp/W3 c07d54be (D4-1 merged): tests/w3 + x08 + f5 + f6 + test_k03_newton 1127 passed,
+  16 xfailed, 0 failed (1 h 34 min); coverage_matrix --check clean 132/50/82; F0 PASS M1-M9 (50, 61 x4, 85, 52, 105,
+  42); ruff check and format clean. Merged head accepted. W3-D4-2 launched (sonnet-implementer, worktree w3, brief
+  `docs/briefs/LINE07-W3-D4-2.md`). Worktree w3-d41 and branch wp/W3-D4-1 kept until D4-2 is judged.
