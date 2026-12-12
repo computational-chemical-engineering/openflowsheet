@@ -32,6 +32,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import coverage_matrix as cm  # type: ignore[import-not-found]  # noqa: E402
 import zero_flow_coverage as generator  # type: ignore[import-not-found]  # noqa: E402
+from s07_coolprop_support import require_coolprop  # noqa: E402
 
 from openflowsheet.std.mixer import Mixer  # noqa: E402
 
@@ -82,6 +83,7 @@ def memo(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _check(tmp_path: Path, bases: Path = cm.BASES) -> tuple[int, str, str]:
     """`coverage_matrix --check` (its `run`) on the built-in registry: code, line, log."""
+    require_coolprop()  # the builtin registry's cases include composed.coolprop-heos-v1 (S07 §17.4)
     log = tmp_path / "coverage-matrix.log"
     code = cm.run("check", log, bases_path=bases)
     return code, log.read_text(encoding="utf-8"), log.read_text(encoding="utf-8").splitlines()[-1]

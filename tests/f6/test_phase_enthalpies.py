@@ -39,6 +39,7 @@ sys.path[:0] = [str(ROOT / "tests" / "f4"), str(ROOT / "tests" / "f6")]
 
 from compose_support import SUBSTREAM  # noqa: E402
 from material_support import PH, TP, model_of  # noqa: E402
+from s07_coolprop_support import require_coolprop  # noqa: E402
 from sheet_method import material as sheet_material  # noqa: E402
 from test_v2_certificate_routing import PR_COMPONENTS, PR_MASSES, _pr_fresh  # noqa: E402
 
@@ -115,6 +116,8 @@ PATHS: Final = {
 
 @pytest.mark.parametrize("path", sorted(PATHS))
 def test_c1_the_channel_is_the_named_output_bitwise(path: str) -> None:
+    if path.startswith("coolprop"):
+        require_coolprop()  # the coolprop extra (S07 spec §17.4); CI installs it on Linux only
     model, spec, inputs, expected = PATHS[path]()
     names, found, signature = _opened(model, spec, inputs)
     if expected is not None:

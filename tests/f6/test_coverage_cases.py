@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT / "tests" / "f4"))
 
 import coverage_matrix as cm  # type: ignore[import-not-found]  # noqa: E402
 from compose_support import stack  # type: ignore[import-not-found]  # noqa: E402
+from s07_coolprop_support import require_coolprop  # noqa: E402
 
 from openflowsheet.application.v2_compiled_run import run_v2_compiled  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
@@ -52,6 +53,7 @@ MISSES: Final = [
 
 
 def test_check_on_the_builtin_registry(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    require_coolprop()  # the builtin registry's cases include composed.coolprop-heos-v1 (S07 §17.4)
     code = cm.main(["--check", "--log", str(tmp_path / "coverage-matrix.log")])
     line = capsys.readouterr().out
     print(f"\n{line}")
