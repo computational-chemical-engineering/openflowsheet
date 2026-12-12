@@ -663,7 +663,6 @@ class V2Problem:
             }
             for u in topology.units
         }
-        self._x: npt.NDArray[np.float64] | None = None
         #: Each declared row's raw reads by compiled point id (`_check_opening`), and the
         #: opening key last checked.
         self._raw_reads = tuple(
@@ -794,7 +793,6 @@ class V2Problem:
         ]
 
     def point_inputs(self, point_id: str, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
-        self._x = np.array(x, dtype=np.float64)
         bound = self.compiled.points[point_id]
         return tuple(self.at(v, x) for v in (*bound.amounts, *bound.spec_inputs))
 
@@ -1039,14 +1037,11 @@ class V2Problem:
         return sp.csc_matrix((data, (rows, cols)), shape=shape)
 
     def pattern(self) -> tuple[tuple[str, str], ...]:
+        """The opening's structural pattern (T03 §5.2, ADR 0005 D5): the backend's declared
+        sparsity, no Jacobian evaluated (W3-R1-2: an evaluation at the opening state applied a
+        set test the residual had not; its sparsity is this one)."""
         self._check_opening()
-        assert self._x is not None
-        found = self._csc(self._x)
-        entries = tuple(
-            (found.row_ids[found.indices[at]], found.col_ids[col])
-            for col in range(len(found.col_ids))
-            for at in range(found.indptr[col], found.indptr[col + 1])
-        )
+        entries = self.backend.structural_pattern()
         if not self._swap and not self._route_rows:
             return entries
         replaced = {row_label.swapped for row_label in self._swap.values()} | {
