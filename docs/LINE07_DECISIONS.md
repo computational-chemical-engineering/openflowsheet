@@ -2404,3 +2404,15 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
 - 2026-12-12 orch-w3-4258 (tests/w3, f5, x08 on wp/W3 4258f70a, D3-1b and R1-6 combined): 507 passed, 24 xfailed,
   0 failed (393 + 96 + 18; 13 + 11), as expected. W3-R1-5c merged into wp/W3 e17c49e4 (W3_DECISIONS conflict resolved
   keeping both sections); worktree w3-r15c and branch removed.
+- 2026-12-12 DECISION LINE07-W3-D4-1-judged: W3-D4-1 (opus-engineer, Opus 5.5, about 197k tokens, over the 150k
+  cap) PASS at wp/W3-D4-1 54b6cfce (5b39f8d6 hook, 8b66e757 map/carriers/gate + 14 unit tests, 5b52f4e3 HR tests,
+  54b6cfce log). HR φ 0.1 VERIFIED 1 attempt 4 it. 27.2 s; φ 0.01 VERIFIED 1 attempt 5 it. 30.5 s, A11-A16 pass;
+  φ 0.001 CONVERGED 1 attempt 8 it. UNVERIFIED, rcond_1 3.76483e-10, A16 [0.001] strict xfail on §15.5; A17 passes;
+  iterations equal the probe's. C10 VERIFIED, result.x sha256 = base. F0 M1-M9 pass, matrix 132/50, PB and X08 get
+  trial_map None (D4-Q1: 2 cyclic problems, HR and C10, no others). Suites: w3+x08 142p 1x, f5 393/13, f6 555/2/2,
+  f4+surface 2694/28. ruff clean, mypy 31 unchanged. Finding 1 read as the agent did: φ 0.001 carries 5
+  `near_threshold` limitations plus exactly one `rank_limitation` ILL_CONDITIONED; G-D4b's "UNVERIFIED by
+  ILL_CONDITIONED only" is the criterion, near_threshold entries do not grade. Orchestrator spot-check on 54b6cfce:
+  `tests/w3/test_w3_trial_path.py tests/w3/test_row5_hr.py` 44 passed, 1 xfailed. For the W3 reviewer: decision 1
+  (`trial_map` read with `getattr`), decision 2 (no carrier for a shared/uncarried point h input). Branch parked until
+  card `ofs-line07-w3-d4-scope` is VERIFIED (A/C: merge into wp/W3; B: keep parked for 0.8).
