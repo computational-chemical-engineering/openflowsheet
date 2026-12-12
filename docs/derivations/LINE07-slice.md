@@ -334,5 +334,5 @@ descriptor); every later brief that adds a descriptor registers the move instead
 | Q4 | Add `scripts/slice_e2e.py` as one step of CI's existing clean-install job on both architectures | the user's preference (CI cost; about a minute per leg) | add it at SL-19 |
 | Q5 | Record the re-split as line notes, not amendments | the user's preference | line notes (section 6), shown on the card |
 | Q6 | The FB-04 numbers: inlet T and P, P_out, eta, record (`s05` or `s10`) | a fact (SL-01) | superheated inlet at least 50 K above saturation, wet isentropic and actual outlet with quality in [0.85, 0.95], P_out >= 10 kPa, `s05` (as F6S.A8), a textbook example if one fits |
-| Q7 | One EO solve (D-S2) is enough for Seider VCM's recycle | a fact (step 3's panel) | EO; an `architect` question only on a measured failure |
+| Q7 | One EO solve (D-S2) is enough for Seider VCM's recycle | a fact (step 3's panel) | EO; an `architect` question only on a measured failure. Answered 2026-12-12 (W3 rulings §15.8): EO with the enthalpy-flow trial path suffices for HR φ 0.1 and 0.01; D-S2 unchanged. |
 | Q8 | The registered v2 solve policy's public id | the user's preference (public name) | the existing registered-policy naming pattern, logged as DECISION in SL-18, listed on the merge card |
