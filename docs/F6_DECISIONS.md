@@ -3648,3 +3648,84 @@ call).
   0, verified_rows 0 (33/33 byte-identical), ruff 0, format 0, docpages 0, pytest 0 (5867 passed = 5866 + F5, 47
   skipped, 16 xfailed), slice 8/8, x08-decanter 2/2, F0 PASS (M1 to M9). Registry 26ea37e9 unchanged. No
   certificate, R0, bundle, replay or served-digest move (F0, surface suites, slice).
+
+## X08-CI1 (wp/X08 green on CI: run 48909256489 at ffd16d20), 2026-12-12 (base ffd16d20)
+
+Build lane (Opus). `main` e9bf708f (run 47333042618) is green, so every failure is X08's. Windows' log is not
+retrievable (BlobNotFound); its leg is covered by A and B below, C unknown there. CoolProp is installed on the Linux
+`check` legs only (`ci.yml` "Install the coolprop extra's lock", `if: runner.os == 'Linux'`): macOS and Windows lack
+it, as does `default-install`.
+
+**A. All legs.**
+- A-1 `test_rel_wheel_f1_f3::test_the_index_and_its_package_data_at_c` (`153 == 149`). Cause: F4-WO5c (196cf280)
+  indexed `benchmarks/x08/components.yaml` (W, H, HO, X08-pr-synthetic-v1), a checkout file, not package data
+  (`PACKAGE_PATHS` unchanged: m01, s05, s10; N_PKG 10). Fix: pin 153 with its provenance (86accad2).
+- A-2 `test_rel_wheel_f2::test_control_b_...` (`legacy_record_drift`, not `SCHEMA-01: component_unknown(CH3OH)`).
+  Cause: X08-WO3a (fbfa10d3, design round 5 ruling 1, R-1084): on the compiled branch `with_record_components`
+  reads the project's record stack for a component the bases lack, and a store error other than `data_unavailable`
+  propagates, so the altered installed index is refused at the store. The control still holds (v2 does not run;
+  `v2_runs_as_v1` fails). Fix: pin the exact error `{"type": "RecordStoreError", "message": "legacy_record_drift"}`
+  (8f3f5e07).
+- A-3 `test_x06_solve_policies::test_e_x06_11c_...`. Cause: X08-R3 (23502f59) gave F6-compiled-v1 a
+  `specific_enthalpy` row tolerance, which the v1 registries do not hold; the pin (which exists to show such a
+  change) lacked `/residual_tolerances/specific_enthalpy`. Fix: add it (c72ae815).
+- A-4 `tests/f5/test_rachford_rice.py::test_f5_coordinate_pass` (ubuntu-latest, arm, default-install): passes on
+  this host; **FINDING X08-CI1-F1, not fixed** (below).
+
+**B. CoolProp absent** (default-install 13, macOS). `main`'s rule: every test that needs CoolProp calls
+`s07_coolprop_support.require_coolprop()` (skip where absent, fail under `OPENFLOWSHEET_REQUIRE_COOLPROP=1`). On
+`main` the coverage matrix ran no cases, so it had no missing-backend rule; X08's `--check` runs every admitted
+case, the coolprop-heos ones included. Fix (70e6f3dd, and 8118b683 for `test_delegated_route`): the coolprop cases
+of `test_delegated_route`, `test_phase_enthalpies`, `test_route_start`, and the coverage tests that run `--check` on
+the built-in registry (`test_coverage_cases::test_check_on_the_builtin_registry`, `test_coverage_ci._check`) call
+`require_coolprop()`. Hidden CoolProp (pytest plugin `sys.modules["CoolProp"] = None`, so `import CoolProp` raises
+`ModuleNotFoundError`): before 9 failed, 24 passed, 5 skipped; after 24 passed, 14 skipped, 0 failed.
+- Observation X08-CI1-O1: without CoolProp, `coverage_matrix.py --check` ends in an uncaught
+  `CompositionRefusedError(anchor_unavailable)` (from `methods/convention.py:176`), not a typed refusal row.
+  Nothing in CI runs the script without the extra now; a design-lane question whether it should refuse instead.
+- Observation X08-CI1-O2: A-2's refusal leaves `LocalApplication.commit_change` as an uncoded `RecordStoreError`,
+  where `main` gave an `ApplicationError` with a validation report. R-1084 says "propagates, as in `records.lock`";
+  whether the application should wrap it is the design lane's.
+
+**C. Platform bits.** `conftest.BITWISE_BASELINE_PLATFORMS` holds Linux x86-64 and aarch64, but X08's pins are not
+bit-identical on aarch64, so the `bitwise_baseline` marker is too wide for them.
+- **DECISION X08-CI1-1** (8118b683): `tests/x08_platform_support.py` (`BITWISE_HERE`, Linux x86-64 only;
+  `same_or_within_policy`: `==` there, ADR 0007 D2.1 elsewhere), following S07 A31a's x86-64 restriction, rather
+  than widening `conftest`'s marker (a `main` file). Classes stay asserted everywhere. Alternative: a `platforms=`
+  keyword on `bitwise_baseline`. Reversible by reverting 8118b683.
+- `test_fluid_labels` A8 β = 0.5 and the mutation test (aarch64, macOS: masses 0.009007634 against
+  0.009007634000000002): bitwise here, D2.1 elsewhere. The mutated order at β = 0.5 (v̂ dropped) is then decided by
+  a one-ulp mass off this host; the test asserts no order there.
+- `test_reactivation_flash::test_q1_a9_c_...` (aarch64: `010000004051e940` against `020000004051e940`, one ulp):
+  bitwise here, D2.1 elsewhere.
+- `test_x08_r7_saturated_point::test_table_phase_sets_and_temperatures` (aarch64): **not a class change**. O2 k = 0
+  is LIQUID on both; T 288.8846394202848 against 288.88463942028477, one ulp. Phase set everywhere, T bitwise here,
+  D2.1 on aarch64 (the module's `bitwise_baseline` marker still skips macOS and Windows).
+- `test_delegated_route` coolprop-heos PH digest (aarch64: e87ff4c6 against 5065f3a2): digests compared here only;
+  the `saturation` route and `delegated_face is None` everywhere.
+- Self-check: the four files 24 passed on this host, and 24 passed with `BITWISE_HERE` forced False.
+
+**Findings for the design lane (class changes; not loosened, still failing on CI).**
+- **X08-CI1-F1** `test_f5_coordinate_pass` depends on the OpenBLAS kernel, not the platform. Here (Threadripper
+  2950X, numpy's OpenBLAS 0.3.28, Zen or Haswell kernel): (C) passes 1, β = (0, 0x1.8b00adb1fc031p-49,
+  0x1.91b4ddad432ffp-2, 0x1.372591295e66ap-1), KKT 0.234 units, 11 lstsq calls. With `OPENBLAS_CORETYPE=Prescott`
+  or `Sandybridge` (and on CI's ubuntu-latest, arm, default-install): (C) passes 0, β = (0, 0, 0x1.91b4ddad43310p-2,
+  0x1.372591295e661p-1), KKT 1.9997 units (inside the bound 3), 11 calls. The active set differs (β_1 2.8e-15 against
+  0); the KKT certificate holds on both. The case's premise (rcond truncates a 3.5e-17 singular value) is the
+  kernel's rounding. Options: an input whose truncation is robust across kernels; or the path assertion only where
+  the premise is measured to hold, with the KKT bound everywhere. Not chosen here (the second relaxes a check).
+- **X08-CI1-F2** macOS `test_boundary_diagnostics::...[PR-LB'-zero_flow]`: `wrong_regime`, not `zero_flow`. macOS
+  attempt 1 drops the drum to `FLUID` after a phase-rejected trial (alpha 0.33796119576297556) and converges with
+  `heavy=-`. Passes here with CoolProp hidden.
+- **X08-CI1-F3** macOS std heater dormancy: `test_std_heater::test_f6s_a4_dormant_inlet_label_is_bitwise_the_inlet`
+  ĥ_O 999999.9999999995 (the seed h0 = 1e6) against ĥ_I -298149.99999999994, so `heater_dormant` did not open;
+  `test_v2_certificate_forms` cf2 (`KeyError: 'residual.heater.h_label'`) and cf7 (`heater_dormant` `absent`, not
+  `present`) are the same class. All pass here with CoolProp hidden, so not CoolProp.
+
+**Gates** (this host, Linux x86-64, CoolProp 8.0.0 present; `x08ci1-c2`, 1 h 48 min). C2: `tests/f5 tests/f6
+tests/x08`, `tests/test_t07_*.py tests/test_t08_w2_*.py tests/test_m07a_surface_chain.py`, and the three group-A
+files: 3557 passed, 28 skipped, 1 deselected, 14 xfailed, 0 failed. F0 PASS (M1 50/50, M2 to M5 61/61, M6 85/85,
+M7 52/52, M8 105/105, M9 42/42). `coverage_matrix --check` clean: 132 triples, 50 admitted, 50 VERIFIED, 82
+refused. C3: `ruff check` and `ruff format --check` clean on the 12 touched Python files. Only test files and this
+log change; no `src/` byte moves. CI will still fail on F1 (ubuntu-latest, arm, default-install), F2 and F3 (macOS)
+until the design lane rules.
