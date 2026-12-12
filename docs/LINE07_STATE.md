@@ -69,7 +69,8 @@ with F8), one per package at its widening end.
    reconciled (triage 2.1c).
 4. **1.0 contract revision** (the user's Q1-Q8 feedback via codex, LINE07-C10-feedback): one specifier pass in a free
    slot off the critical path (revised `docs/roadmap/1.0-contract-draft.md`, ADR and roadmap amendment text; Q5's
-   fourth study as a separate option with cost; never the ammonia manuscript). Census, performance and gap assessment,
+   fourth study as a separate option with cost; never the ammonia manuscript). Agreed points: `docs/roadmap/1.0-contract-revision-notes.md`
+   (mail to codex via hub, milestones only: VR ready, draft before the card). Census, performance and gap assessment,
    and the 0.8-1.0 priorities first in 0.8; then one Desk card (A with the fourth study, B without, C hold).
 5. Then the tail (WT), the X items, REL070 (line file carries the per-exit table, triage 2.1d; the four W3 outcomes
    and the `local` qualifier, 2.1a-b; the 3.3 manifest guard in the RC preflight).
