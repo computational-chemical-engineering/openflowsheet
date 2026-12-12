@@ -84,6 +84,14 @@ row; std.flash's `FLS-h:<port>`, DECISION F6-W5b4a-2) are declared `ṁ_port ĥ_
 form swaps them, the opened assignment's `sum_{p in port} n_p h_p` (summed from +0.0 in routing
 order, the point's per-phase `n` and `h` outputs) is subtracted from the declared value and its
 Jacobian row `-(h_p dn_p + n_p dh_p)` at the point's inputs added to the declared row's.
+
+**The trial path** (W3 rulings §15.3, §15.4; W3-D4-1). A problem whose material connection graph
+(units as nodes, each connection an edge from the unit it leaves to the unit it enters) has a
+directed cycle gives the Newton core a `trial_map`: each mass-specific enthalpy with a mass
+carrier moves along its enthalpy flow, ĥ_t = (ṁ0 ĥ0 + α (ṁ0 δĥ + ĥ0 δṁ)) / ṁ_t, and each
+`settle` pair with a source is then copied exactly (`enthalpy_flow_trial`). A connection's `h`
+is carried by that connection's amounts, a point's owned `h` input (`D~x[h]`) by that point's
+amounts; masses as `_mass`. Every acyclic problem has `trial_map = None`, the trial unchanged.
 """
 
 from __future__ import annotations
@@ -122,6 +130,7 @@ from openflowsheet.material.vid import VariableId
 from openflowsheet.methods.compose import ComposedProvider, CompositionRefusedError
 from openflowsheet.methods.lock_view import DataLock
 from openflowsheet.methods.native import NativeProvider, compose_method
+from openflowsheet.numerics.newton import TrialMap
 from openflowsheet.numerics.scaling import Scaling
 from openflowsheet.numerics.solve_record import SolvePolicy, Trace
 from openflowsheet.phase.contract import (
@@ -685,6 +694,11 @@ class V2Problem:
         self._checked: tuple[object, ...] | None = None
         #: D8: the `h` targets a label row wrote that no re-seed has replaced (`reactivate`).
         self.labelled: frozenset[str] = frozenset()
+        #: W3 rulings §15.4: the enthalpy-flow trial path, for a problem with a cycle only (the
+        #: gate: every acyclic problem keeps K03 §5.4's trial, bit for bit).
+        cyclic = _cyclic(topology.terms)
+        self._carriers = _carriers(self) if cyclic else ()
+        self.trial_map: TrialMap | None = self._trial if cyclic else None
 
     @property
     def declared_tolerance(self) -> Mapping[str, float]:
@@ -782,6 +796,20 @@ class V2Problem:
                     settled = np.array(x, dtype=np.float64)
                 settled[at] = value
         return settled
+
+    def _trial(
+        self,
+        x: npt.NDArray[np.float64],
+        direction: npt.NDArray[np.float64],
+        alpha: float,
+        trial: npt.NDArray[np.float64],
+        landed: tuple[int, ...],
+    ) -> npt.NDArray[np.float64]:
+        """`trial_map` of a problem with a cycle (W3 rulings §15.4): `enthalpy_flow_trial` with
+        the pairs of `_settles()` that have a source, at the forms present now, in their order."""
+        position = self._position
+        pairs = tuple((position[t], position[s]) for t, s in self._settles() if s is not None)
+        return enthalpy_flow_trial(self._carriers, pairs, x, direction, alpha, trial, landed)
 
     def _settles(self) -> list[tuple[str, str | None]]:
         """`settle`'s (target, source) pairs: per unit in plan order, its present label rows in
@@ -1446,6 +1474,102 @@ def _masses(layout: ConnectionLayout) -> tuple[float, ...]:
 
 def _mass(layout: ConnectionLayout, amounts: Sequence[float]) -> float:
     return math.fsum(m * n for m, n in zip(_masses(layout), amounts, strict=True))
+
+
+# -- the trial path (W3 rulings §15.4) --
+
+#: A carrier entry: the index of a mass-specific enthalpy, its carrier's amount indices and their
+#: molar masses (in the carrier's order).
+Carrier = tuple[int, tuple[int, ...], tuple[float, ...]]
+
+
+def _cyclic(terms: Sequence[UnitTerms]) -> bool:
+    """§15.4's gate: the material connection graph (units as nodes, each connection an edge from
+    the unit it leaves to the unit it enters) has a directed cycle (Kahn: some unit is never
+    freed of entering edges)."""
+    leaves = {c: t.instance for t in terms for c in t.outlets}
+    after: dict[str, list[str]] = {t.instance: [] for t in terms}
+    entering = dict.fromkeys(after, 0)
+    for t in terms:
+        for c in t.inlets:
+            if c in leaves:
+                after[leaves[c]].append(t.instance)
+                entering[t.instance] += 1
+    free = [u for u, k in entering.items() if k == 0]
+    freed = 0
+    while free:
+        freed += 1
+        for unit in after[free.pop()]:
+            entering[unit] -= 1
+            if entering[unit] == 0:
+                free.append(unit)
+    return freed < len(after)
+
+
+def _carriers(problem: V2Problem) -> tuple[Carrier, ...]:
+    """§15.4's carriers, in variable order: a `specific_enthalpy` variable that is a connection's
+    `h` slot has that connection's carried amounts (`_carried`, `_masses`); one that is a point's
+    spec input (an owned ĥ, `D~x[h]`) has that point's amounts, when each is a carried amount of
+    some connection (its molar mass); any other has none. A variable that is the spec input of
+    two points with different amounts has none (DECISION W3-D4-1-2)."""
+    position, kinds = problem._position, problem.topology.kinds
+    molar: dict[str, float] = {}
+    found: dict[str, tuple[tuple[int, ...], tuple[float, ...]]] = {}
+    for layout in problem.topology.layouts.values():
+        amounts = tuple(layout.variable_id(layout.slots[i]) for i in _carried(layout))
+        molar.update(zip(amounts, _masses(layout), strict=True))
+        for slot in layout.slots:
+            vid = layout.variable_id(slot)
+            if slot.field == "h" and kinds.get(vid) == "specific_enthalpy":
+                found[vid] = (tuple(position[v] for v in amounts), _masses(layout))
+    inputs: dict[str, set[tuple[str, ...]]] = {}
+    for bound in problem.compiled.points.values():
+        for vid in bound.spec_inputs:
+            if kinds.get(vid) == "specific_enthalpy" and vid not in found:
+                inputs.setdefault(vid, set()).add(bound.amounts)
+    for vid, alike in inputs.items():
+        (amounts,) = alike if len(alike) == 1 else ((),)
+        if amounts and all(v in molar for v in amounts):
+            found[vid] = (tuple(position[v] for v in amounts), tuple(molar[v] for v in amounts))
+    return tuple((at, *found[vid]) for at, vid in enumerate(problem.variable_ids) if vid in found)
+
+
+def _carried_mass(
+    masses: tuple[float, ...], amounts: tuple[int, ...], values: npt.NDArray[np.float64]
+) -> float:
+    """`_mass` of a carrier's amounts read from `values` (fsum of M_k v_k)."""
+    return math.fsum(m * float(values[j]) for m, j in zip(masses, amounts, strict=True))
+
+
+def enthalpy_flow_trial(
+    carriers: Sequence[Carrier],
+    pairs: Sequence[tuple[int, int]],
+    x: npt.NDArray[np.float64],
+    direction: npt.NDArray[np.float64],
+    alpha: float,
+    trial: npt.NDArray[np.float64],
+    landed: tuple[int, ...],
+) -> npt.NDArray[np.float64]:
+    """W3 rulings §15.4's map of `trial` (`_trial_point`'s landed `x + α d`), as a new array.
+    Per carrier entry i not in `landed`, with m0, dm, mt its carrier's mass at `x`, along
+    `direction` and at `trial`'s amounts: when m0 > 0.0, mt > 0.0 and dm != 0.0, trial[i] =
+    (m0·x[i] + α·(m0·d[i] + x[i]·dm)) / mt in that order, `normalize_zero`d; else trial[i] as
+    given. Then each (target, source) of `pairs`, in order: trial[target] = trial[source]. No
+    amount, no landed index and no other variable moves."""
+    mapped = np.array(trial, dtype=np.float64)
+    skip = frozenset(landed)
+    for at, amounts, masses in carriers:
+        if at in skip:
+            continue
+        m0 = _carried_mass(masses, amounts, x)
+        dm = _carried_mass(masses, amounts, direction)
+        mt = _carried_mass(masses, amounts, trial)
+        if m0 > 0.0 and mt > 0.0 and dm != 0.0:
+            h0, dh = float(x[at]), float(direction[at])
+            mapped[at] = normalize_zero((m0 * h0 + alpha * (m0 * dh + h0 * dm)) / mt)
+    for target, source in pairs:
+        mapped[target] = mapped[source]
+    return mapped
 
 
 # -- the run --
