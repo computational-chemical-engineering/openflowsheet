@@ -2464,3 +2464,15 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   Alternative: a derivation-checker pass before X08-CID-3 merges. Reversible by: running one before the X08 merge
   card. Launched X08-CID-3 (brief `docs/briefs/LINE07-X08-CID-3.md`, worktree x08) and W3-D5-1 (brief
   `docs/briefs/LINE07-W3-D5-1.md`, worktree w3), both opus-engineer.
+- 2026-12-13 DECISION LINE07-CDX2-triage: the user asked for an independent assessment of the Codex review
+  `docs/reviews/EXT-codex-2026-12-12.md` (brought to main from `review/codex-2026-12` da05f72a). The appendix probe,
+  run unchanged at X08 7f85dae9 in a detached worktree (`~/.cache/line07/cdx-repro-x08.log`), reproduced V-1 (declared
+  1e-12, error 1.000017846308765e-10, tolerance applied 1e-9, VERIFIED), V-2 (CONVERGED vs EVALUATION_ERROR, structural
+  hashes differ, exact_replay MATCH) and V-3 (extra witness point copied, VERIFIED). Causes confirmed by reading
+  (`units_v2/binding.py` `_specification` drops the tolerance; `v2_compiled_run.py:498` by-kind tolerances). None in
+  v0.6.0 (v2 binding and certificate absent; v0.6.0 refuses a v2 rerun, `construct_unavailable`). The user: confirmed
+  false verification is a 0.7 blocker. Triage `docs/reviews/EXT-codex-2026-12-12-triage.md`: VR-0 (specifier, brief
+  `docs/briefs/LINE07-VR-0.md`) then VR-1..3 on `wp/VR` after X08; accepted plan edits applied now: rules (registry
+  check before a push; manifest delta on a merge card; `coverage.feed` edits listed), progress.md pointer, state file
+  one next-action block (older blocks moved to `docs/LINE07_STATE_history.md`), gate row VR. Deferred: 1.4 to F6-WO8,
+  2.2 to 0.8 planning, 3.2d to 0.8. Rejected: a heading-check script.

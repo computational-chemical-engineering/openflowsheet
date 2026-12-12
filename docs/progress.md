@@ -11,6 +11,13 @@ not read at session start.
 
 Last updated: 28 October 2026.
 
+## Current position (2026-12-13)
+
+**Stale below this section** (last full update 28 October 2026, the 0.2 line). 0.6.0 is released; the 0.7 line runs
+as campaign LINE07: read `docs/LINE07_STATE.md` (position, next action, running jobs) and `docs/LINE07_RULES.md`,
+or invoke the `line07` skill. The gate rule is the one in `CLAUDE.md` ("One gate rule"); the "Gate" row below is
+superseded.
+
 ## Start here
 
 | | |

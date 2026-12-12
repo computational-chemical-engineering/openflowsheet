@@ -48,3 +48,9 @@
   in its own clean detached worktree (`PATH=<main>/.venv/bin:$PATH PYTHONPATH=src`), no commits during the run. Long
   runs go through `.claude/skills/line07/run.sh` (one summary line, log in a file, PID recorded). GitHub: poll CI every
   300 s at most (shared API quota).
+- **Before any push** (Codex 12-12, triage 3.2a): `tests/test_f1_builtin_identity.py` and
+  `scripts/registry_builtin.py --check` at the head to be pushed (a stale pin turned CI 48998122709 red on every leg).
+  A merge card names the manifest at the candidate head and the delta from the tested SHA (triage 3.2c).
+- **Admission is public:** an edit to a method's `coverage.feed` (or any input of `registry/capability.py`'s
+  selection) changes which triples are admitted; list the affected triples in the work order's report for the
+  reviewer (triage 2.1e).
