@@ -3729,3 +3729,144 @@ M7 52/52, M8 105/105, M9 42/42). `coverage_matrix --check` clean: 132 triples, 5
 refused. C3: `ruff check` and `ruff format --check` clean on the 12 touched Python files. Only test files and this
 log change; no `src/` byte moves. CI will still fail on F1 (ubuntu-latest, arm, default-install), F2 and F3 (macOS)
 until the design lane rules.
+
+## X08-CID (design lane, `architect`: rulings on X08-CI1's class changes F1, F2, F3), 2026-12-12 (base f96ba631)
+
+Brief `docs/briefs/LINE07-X08-CID.md`. Probes, plugins and logs: `~/.cache/line07/x08cid/` (`run_cores.sh`,
+`probe_c.py`, `perturb_c.py`, `c_unit.py`, `c_unit_conv.py`; pytest plugins `plug/hide_coolprop.py`,
+`plug/perturb_step.py` (every Newton step from `solve_linear(_kept)` times 1 + kε), `plug/land_settle.py` (rejected
+alternative (ii) below), `plug/land_newton.py` (R2's prototype); `site/sitecustomize.py` applies R2's prototype to
+scripts). Only this section changes in the repository.
+
+**Kernels settable here** (Threadripper 2950X; numpy 2.2.4 and scipy 1.15.3, each with its own OpenBLAS). Every
+`OPENBLAS_CORETYPE` name maps to one of four kernel families: Katmai (Prescott, Core2, Penryn, Dunnington, Opteron,
+Athlon, Nano, Banias, Northwood), Nehalem (Atom, Barcelona, Bobcat), Sandybridge (Bulldozer, Piledriver, Steamroller,
+Excavator), Haswell (Zen; the host's default). SkylakeX and Cooperlake die with SIGILL inside the suites (no AVX512).
+"Every core type" below means `Prescott Nehalem Sandybridge Haswell`.
+
+**Reproduction** (`run_cores.sh f123`: the F1 test, the F2 cell, the F3 test and `test_v2_certificate_forms.py`,
+CoolProp hidden). F1 fails under Prescott, Nehalem and Sandybridge, passes under Haswell. **F2 reproduces under
+Prescott**, in the macOS class: attempt 1 drum `FLUID`, `heavy=-`, `flash_outlet_heavy` absent, `CONVERGED`
+(alpha 0.3379611957629794; macOS 0.33796119576297556). F3 passes under all four. **Falsifier** (`perturb_step.py`):
+with every Newton step scaled by 1 − 4ε, Haswell reproduces F3 (ĥ_O 999999.9999999999, labelled `[]`) and F2, and
+turns cf2 (mixer, heater), cf3 (`STAGNATION`, not `SPECIFICATION_CONFLICT`), cf4 (both) and cf7 (both) red, 7 of 23;
+with 1 + 4ε, F3 passes under Haswell and F2 passes under Prescott. The class follows the sign of the factorization's
+rounding, not the platform.
+
+### Ruling 1 (F1): the path assertion is not a valid test; (C) gets a deterministic test
+
+**Why the path cannot be a class.** At a (C) pass the hold has left an on-set with |q| ≤ τr and |ρ| ≤ τr, so
+|g_on| ≤ 2τr, and a held slot k with β_k = 0, g_k < −τ r_k whose Newton component pointed out. With M = h⁺ (positive
+semidefinite) and g_on = 0, the component is s_k = −M_kk g_k > 0; for a set D dropped in one hold round,
+(−g_D)ᵀ s_D = g_Dᵀ M_DD g_D + g_Dᵀ M_D,on g_on with −g_D > 0, so without the g_on term the sum is ≥ 0 and some slot
+of D points in (or the step on D is the g_on term alone). The hold therefore
+drops a slot beyond −τr only through the sub-τ residue g_on amplified by an ill-conditioned h, or with g_k within
+rounding of −τ r_k. Both lie below the method's resolution (`_rachford_rice`'s docstring: "nothing below τ is resolved
+by binary64"). Whether (C) is reached is a property of the arithmetic, not of the input. X08-WO6's search agrees: all
+six hits had h near-singular and g at the threshold.
+
+**Measured.** X08-WO6's six hits (`marg200.jsonl`, `probe_c.py`): hits 0, 2, 3, 4 take (C) under Haswell only; hits 1
+and 5 under all four kernels (5 is π = 6 > S = 2, outside the controller's domain and over the lstsq bound, X08-WO6-F1).
+Under random moves of each z_i by −1, 0 or +1 ulp (`perturb_c.py`, 200 draws, seed 7), the share of draws that take
+(C): hit 0 (the committed case) 38/200 Prescott, 70/200 Haswell; hit 1 159/200, 172/200; hit 3 14/200, 8/200. KKT max
+over all draws 2.16 units (gate 3). No input is robust: the best one misses (C) in 14 to 20 % of one-ulp moves, so it
+would only move the failure to another kernel. Also, the committed test's KKT assertion does not see (C): with (C)
+removed the loop stops at g_1 = −1.06 τ r_1 = 2.12 units, inside the gate 3. Only the path assertion saw it.
+
+**Ruling.** (a) One pass's direction moves out of `_rachford_rice` into `_rr_direction` (bit-identical).
+(b) `test_f5_coordinate_pass` becomes a deterministic test of (C) on a constructed pass state, with a control.
+(c) The one-ulp-pair input stays as `test_f5_one_ulp_pair_certificate` and asserts the method's promises only: KKT
+≤ 3 units and lstsq calls ≤ 20 + 2Λ = 23. No path assertion. This is not a relaxed check: the path was never a promise
+(it is decided below τ), and review F-4's obligation, (C) under test, is now met on every platform by a test that
+asserts more (the step, bitwise) and fails when (C) is removed. The old assertions caught that only on the Haswell
+kernel. Rejected: a robust input (none exists, above); the path asserted only where measured (a relaxed check, and
+GitHub's runner fleet varies); a fake `_rr_newton` (it would fake the arithmetic the loop then reads).
+
+**The constructed state** (`c_unit.py`, `c_unit_conv.py`; identical under the four kernels): π = S = 3, so
+τ = 2(π+S)ε = 12ε; C = [[1, 0.5, 0.52], [0.5, 1, 0.999], [0.52, 0.999, 1]], dg = (2.0, 0.5, 4.0),
+h = np.outer(dg, dg) * C (elementwise, exact: powers of two); β = (0.0, 0.4, 0.6); g = (−48ε, 6ε, −6ε) with
+ε = `np.finfo(float).eps`; r = 1.0 − g; free = (0, 1, 2). Measured: the first Newton step s/ε = (−100.34, −17416.46,
+2201.34), so slot 0 is held; on = (1, 2); |q|/bound = 0.5, |ρ|/bound ≈ 0; σ(C) = (2.377, 0.622, 7.29e-4), no
+truncation at rcond 1e-14; g_0/(τ r_0) = −4.0. Expected: `_rr_direction` returns `(step, False)` with step bitwise
+(12ε, 0.0, 0.0), i.e. −g_0/h_00 = 48ε/4. Control: g_0 = −6ε returns `None` (slot 0 is still held, s_0/ε = −119.8, and
+the threshold rejects it). Margins: s_0 ≈ −100ε against a lstsq error near κε|s| ≈ 1e-12 |s|, |q| at half the bound,
+g_0 at 4× the threshold. The test is robust by construction on any LAPACK, not by sampling.
+
+### Ruling 2 (F2, F3): a defect in K03 §5.3's exact landing, not in the tests; the fix needs a card
+
+**What decides dormancy.** `port_dormant` (`units_v2/forms.py:62-71`, exact `+0.0`) through
+`V2Problem.zero_flow_form` (`application/v2_compiled_run.py:682-694`), read at the opening (`phase/contract.py:775`),
+at every trial by the screen (`contract.py:495-499`) and at closure (`contract.py:608-627`). A solved amount becomes
+exactly `+0.0` only through an exact step or §5.3's landing, and the landing fires only when the step crosses the bound
+(`numerics/newton.py:975-990`, `(x + direction) < lower`, strict). So an amount whose exact Newton target is `+0.0`
+lands when the LU's rounding overshoots and never when it undershoots. It then converges from above, and the tolerance
+test accepts it as a flowing stream (F3 under the −4ε falsifier: n_O goes from 0.5 to 4.4e-16 in one step; F2 under Prescott:
+the heavy outlet at 5.9e-38).
+
+**Why F3 fails at the seed.** The test seeds O flowing (n_O = 0.5, ĥ_O = 1e6) at a dormant inlet, the warm-start
+pattern ADR 0065 7-2 names. The outlet trigger (7-1, S-1) makes `heater_dormant` follow n_O. The mole rows set n_O's
+exact Newton target to `+0.0` at the first step. Accelerate's rounding undershoots, so n_O stays a residue and the form
+stays absent. `htr_energy`'s ĥ_O column is −ṁ_O ≈ 1e-17, numerically null, so ĥ_O keeps the seed (999999.9999999995)
+and the attempt converges in the wrong class. With Q ≠ 0 the same undershoot gives `STAGNATION` where the class is
+`SPECIFICATION_CONFLICT` (cf3 under the falsifier). **F2** is the same defect: attempt 1 routes no phase to the heavy
+outlet (`heavy=-`), its route rows read n_heavy,c = 0 (one Jacobian entry), the target is `+0.0`, and the undershoot
+leaves `flash_outlet_heavy` absent.
+
+**Classification.** It is not a test asserting a path the method does not promise: 7-1 and 7-2 label a dormant
+connection at every state, a warm start included, and a converged ĥ_O at its seed is a wrong answer. It is not a
+platform difference: the falsifier reproduces it on Linux. **It is a defect**: the class depends on the sign of the
+LU's rounding. The seat is `numerics/newton.py` `_bound_aware_step` (:992-1036, with `_bound_aware_alpha` :968-990),
+which is `main`'s code. X08's outlet triggers and route rows expose it.
+
+**Rule R2 (K03 §5.3 (c), exact-target landing).** At a step with α_max = 1 (no component crosses its bound), a
+component k with lower_k = 0.0, x_k > 0.0, d_k < 0.0 and x_k + d_k > 0.0 lands on `+0.0` at the full step when some row
+r has J_rk ∈ {+1.0, −1.0}, every other nonzero entry of row r is at a column j with x_j == 0.0 and d_j == 0.0 (d the
+direction as taken, after the release), and F_r(x) == J_rk · x_k bitwise. Row r alone then fixes the exact Newton step
+on k at −x_k, and the factorization's rounding of d_k is discarded (d_k := −x_k, k joins `landing`), as R-064
+discards it on Z*. Overshoot (crossing) and exact steps are untouched, so every path that lands today keeps its bits.
+
+**Prototype** (`plug/land_newton.py`). F2 passes under Prescott (1 landing), under the −4ε falsifier (2) and on the Haswell
+baseline (0).
+`test_std_heater.py` with `test_v2_certificate_forms.py`: 31/31 under the −4ε falsifier (18 landings, cf3 included)
+and 31/31 on the Haswell baseline (2 landings: the Q ≠ 0 dormant case undershoots on Linux too, and its outcome is
+unchanged). **F0 PASS** with R2 applied in every process (M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105,
+M9 42/42; `x08cid-f0-nland`). `coverage_matrix --check` with R2 applied: clean, 50 VERIFIED, 82
+refused, **0 landings** (`x08cid-cov-nland`), so no VERIFIED case can move.
+
+**Rejected.** (i) Dormancy within a tolerance at closure: it contradicts D7's exact test (ADR 0001 D3.1). (ii)
+Landing at a converged attempt in X08's `settle` (prototyped, `plug/land_settle.py`): it fixes F2, F3, cf2, cf4 and
+cf7, but not cf3, which never converges (`STAGNATION`), and it would need an ADR 0065 D7 amendment. (iii) Reading
+dormancy through the rows at the screen and at openings (an X08-local D7 amendment): it makes a copy unit's outlet
+dormancy its inlet's, the effect S-1 removed, and it rewrites warm-start openings. (iv) A tolerance on the landing
+test in Newton: a tolerance where an exact criterion exists.
+
+**STOP: needs a card.** R2 changes `main`'s `numerics/newton.py` (K03 §5.3, the lineage of R-064, R-782 and R-786),
+which is `main`'s behaviour outside X08's files. Measured: F0 does not move, and neither do X08's VERIFIED cases
+(`coverage_matrix --check` 50 VERIFIED with 0 landings). Card action (option A): "Amend K03 §5.3 with exact-target landing (X08-CID R2) and implement it on
+wp/X08 as X08-CID-2; register it as a new R entry beside R-064". Option B: "Keep §5.3; X08's F2 and F3 tests stay red
+on macOS; wp/X08 does not merge." Option C: "Rule alternative (iii) through an ADR 0065 D7 amendment instead".
+Default: A.
+
+### Work orders
+
+| id | lane | scope and files | acceptance (numbers) |
+|---|---|---|---|
+| X08-CID-1 | Opus | F1. `src/openflowsheet/phase/multiphase.py`: move lines 410-439 of `_rachford_rice` (from `diagonal = np.diag(h)` to the (C) step) into `_rr_direction(beta, g, r, h, free, tau) -> tuple[Array, bool] \| None`. It returns `(step, flat)`, or `None` where the loop has `break  # converged`. Same operations in the same order; the loop calls it after computing `h` and keeps everything after it. Docstring: the module docstring's (N), (Fl), (C) text moves with it, and `_rachford_rice` points to it. `tests/f5/test_rachford_rice.py`: `test_f5_coordinate_pass` is replaced by the constructed state of ruling 1 (expected step and control), and the old body becomes `test_f5_one_ulp_pair_certificate` without `coordinate == 1` and `beta[0] == 0.0 < beta[1]`, its docstring citing X08-CID. Log `## X08-CID-1` with `DECISION X08-CID-1-a` (the `compiler_sha256` move, proved as in X08-WO6-3 by restoring the file). | (1) Bit-identity: a probe compares `_rachford_rice` at the base (`git show f96ba631:...` loaded as a module) with the new one, bitwise on β, over the six hits, the committed input and ≥ 20 000 draws from X08-WO6's grid-1 generator (`~/.cache/line07/x08-wo6-scratch/`, fixed seed): 0 differences. (2) `tests/f5/test_rachford_rice.py` passes under each of `Prescott Nehalem Sandybridge Haswell`. (3) Mutation: the (C) block returning `None` makes `test_f5_coordinate_pass` fail, and the control still passes; reverted, recorded. (4) `pytest tests/f5 tests/x08`, 0 failed; surface suites (`tests/test_t07_*.py tests/test_t08_w2_*.py tests/test_m07a_surface_chain.py`) 0 failed. (5) `coverage_matrix --check`: 50 VERIFIED, 82 refused, VERIFIED rows byte-identical. (6) F0 PASS. (7) ruff check and format clean on the touched files. |
+| X08-CID-2 | Opus | F2, F3, **after the card is VERIFIED**. `src/openflowsheet/numerics/newton.py`: new `_target_landing(x, direction, lower, residual, jacobian) -> tuple[int, ...]` implementing R2 exactly (CSC to find the rows of k, CSR for each row's support; the candidates are the R2 mask, with no tolerance anywhere). `_bound_aware_step` calls it on the direction it returns, only when that step's α_max == 1.0; a nonempty result sets those direction entries to −x_k and joins `landing` (sorted union). At :365-368, for landed indices, `step_scaled[k]` is the scaled value of −x_k (the inverse of the column unscaling `unscale_state` applies), so the record is the step taken, as for the release. Module docstring: a third bullet beside §5.3 and R-064. New `tests/x08/test_x08_rounding_sign.py`: (a) a unit test of `_target_landing`: x = (0.5, 0.0), row [1, −1], F = (0.5,), d = (−0.5·(1 − 4ε), 0.0), lower 0, which lands index 0; controls that do not land: x_1 = 1e-20 with d_1 = 0; F = 0.5 − 1.0 (a spec row n − 1); J = 2.0; d_1 = −1e-30; (b) the step-sign falsifier as a fixture: monkeypatch `openflowsheet.numerics.newton.solve_linear` and `solve_linear_kept` to scale the step by 1 + kε, run for k ∈ {−4, +4} on the F3 test's case (class `heater_dormant` present, ĥ_O bitwise ĥ_I), cf3's case (`SPECIFICATION_CONFLICT`, `zero_flow_conflict(heater.htr_energy)`), the mixer dormant case of cf2 (`mixer_dormant` present), and for k = −4 only the PR-LB' zero-flow cell (`classify` gives `zero_flow`, about 60 s). Log `## X08-CID-2`, and a register entry drafted for the orchestrator. | (1) `tests/f5/test_boundary_diagnostics.py`, `tests/f6/test_std_heater.py`, `tests/f6/test_v2_certificate_forms.py` and the new file pass under each of `Prescott Nehalem Sandybridge Haswell`, CoolProp hidden (`plug/hide_coolprop.py`). (2) The same three files pass with `plug/perturb_step.py` at k = −4 and at k = +4 on Haswell. (3) X08's VERIFIED cases bitwise on Linux x86-64: `coverage_matrix --check` 50 VERIFIED, 82 refused, rows byte-identical; X08's bitwise pins (`tests/x08_platform_support.py` users) pass. (4) F0 PASS (prototype: PASS). (5) `main`'s own Newton tests (the files under `tests/` that name `_bound_aware_step` or `BOUND_BLOCKED`) and `tests/f5 tests/f6 tests/x08` 0 failed; surface suites 0 failed. (6) Count R2's landings over (3) to (5) through a temporary counter, report them, then remove it. |
+
+Order: X08-CID-1 now, independent of the card. X08-CID-2 starts on the VERIFIED card. Then one CI run of wp/X08 judges
+both, with the four `check` legs and `default-install`.
+
+### Open questions (each with a default)
+
+- Q1 (**preference**, the card): R2 in `main`'s Newton, A/B/C above. Default A. Meanwhile X08-CID-1 runs.
+- Q2 (**fact**): the deterministic (C) test and R2 on aarch64, Accelerate and AVX512, which cannot be set here. Both
+  are exact by construction: the (C) test's margins are ≥ 2×, and R2 applies a bitwise criterion. Default: the CI run
+  after X08-CID-2 decides; a miss there is a new finding, never a loosened assertion.
+- Q3 (**fact**): whether `main`'s legacy route has undershoot dormancy that R2 now lands. F0 does not move, which
+  shows no released number does. Default: X08-CID-2's landing count is reported; no further search.
+- Q4 (**preference**): `compiler_sha256` moves with X08-CID-1 (precedent X08-WO6-3; it is not a registered value).
+  Default: move it and log the move.
+- Q5 (**preference**): the attempt history (count, causes, restart source) may still differ across kernels where a
+  step crosses on one and lands by R2 on another: the bits of the cut α differ, the class does not. Default: classes
+  are asserted, histories are not. Tests that pin history stay on `BITWISE_HERE`, as X08-CI1-1 rules.
