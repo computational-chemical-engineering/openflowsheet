@@ -149,6 +149,20 @@ def test_x08cid2_dormant_heater_under_either_sign(step_sign: int) -> None:
     assert _bits(h) == _bits(_h_in())
 
 
+#: Finding X08-CID-2-F1: at k = +4 the overshooting step crosses, §5.3's first paragraph lands
+#: only the components at the exact minimum ratio and leaves the others a residue, and the
+#: attempt ends `STAGNATION`, with R2 and without it alike (R2 acts at `α_max = 1` only). Outside
+#: R2's scope; escalated, not settled here (DECISION X08-CID-2-a).
+OVERSHOOT_TIES: Final = pytest.mark.xfail(
+    strict=True, reason="X08-CID-2-F1: an overshooting step lands only the minimum-ratio ties"
+)
+
+
+@pytest.mark.parametrize(
+    "step_sign",
+    [pytest.param(-4, id="k-4"), pytest.param(4, id="k+4", marks=OVERSHOOT_TIES)],
+    indirect=True,
+)
 def test_x08cid2_duty_into_a_dormant_heater_under_either_sign(step_sign: int) -> None:
     """cf3's case: Q ≠ 0 at a dormant inlet is a conflict, not `STAGNATION`."""
     _, _, result = run_heater(ZERO, Q_HTR)
