@@ -2401,3 +2401,6 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   import TAU_TM from `phase.stability`; the verifier-independence guard forbids it, so the verifier's own TAU_TM (1e-8,
   equal) is kept; for the W3 reviewer. Merge into wp/W3 waits for the orchestrator's merged-head run
   (orch-w3-4258) in the same worktree.
+- 2026-12-12 orch-w3-4258 (tests/w3, f5, x08 on wp/W3 4258f70a, D3-1b and R1-6 combined): 507 passed, 24 xfailed,
+  0 failed (393 + 96 + 18; 13 + 11), as expected. W3-R1-5c merged into wp/W3 e17c49e4 (W3_DECISIONS conflict resolved
+  keeping both sections); worktree w3-r15c and branch removed.
