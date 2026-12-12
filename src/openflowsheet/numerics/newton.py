@@ -189,6 +189,12 @@ class NewtonResult:
     best_x: npt.NDArray[np.float64] | None = None
     #: On `BOUND_BLOCKED`: the variables on their bound that the direction points out of.
     blocked_by: tuple[str, ...] = ()
+    #: On `BOUND_BLOCKED` (W3 rulings §8, R1-4): the blocked Newton direction, unscaled, as the
+    #: bound-aware step returned it; `None` on every other outcome. Out of every render, hash
+    #: and serialization.
+    blocked_direction: npt.NDArray[np.float64] | None = field(
+        default=None, repr=False, compare=False
+    )
 
 
 @dataclass(frozen=True)
@@ -371,6 +377,7 @@ def solve_newton(
                 "BOUND_BLOCKED",
                 run.values,
                 blocked_by=tuple(problem.variable_ids[index] for index in landing),
+                blocked_direction=direction,
                 message=(
                     "a component sits on its lower bound and the Newton direction points out of "
                     "the feasible set; no trial can be taken along it"
@@ -452,6 +459,7 @@ class _NewtonRun:
         iterations: int,
         accepted_any: bool,
         blocked_by: tuple[str, ...] = (),
+        blocked_direction: npt.NDArray[np.float64] | None = None,
         linear: LinearRecord | None = None,
     ) -> NewtonResult:
         """Write `attempt_closed` on `trace` and return the attempt's result at `x`.
@@ -503,6 +511,7 @@ class _NewtonRun:
             message=message,
             accepted_any=accepted_any,
             blocked_by=blocked_by,
+            blocked_direction=blocked_direction,
         )
 
     def digest(self, vector: npt.NDArray[np.float64]) -> str:
