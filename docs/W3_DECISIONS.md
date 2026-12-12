@@ -680,3 +680,47 @@ Purpose: the build DECISIONs of the W3 work orders on `wp/W3`, each isolated and
   liquid spinodal is kept as a recovery path. Inflection crossings without distinct extrema are not branch changes.
   Counts after W3-D2-1: (ii-o) 55 with a count change, 0 without, in tests/f5, tests/x08, tests/w3, F0." (exit
   sightings, all 55 in tests/f5; entry sightings 116 with, 3 without; see W3-D2-1-F2.)
+## W3-R1-5 (the C > 1 near band contains zero; Sonnet; brief `docs/briefs/LINE07-W3-R1-5.md`; rulings §4, §9)
+
+**STOP (carrier gap, brief Stops).** Steps 1 to 3 were made in the worktree `w3-r15` (uncommitted: a failing R5.A4 is
+not committed); the phase report's flag is now true but the verdict neither carries it nor drops VERIFIED.
+
+- **W3-R1-5-1** `stability.py:399` is `abs(tm_min) <= NEAR_BAND[1]`; `NEAR_BAND` keeps its name and value (1e-9, 1e-7):
+  `tests/f5/test_stability_cgt1.py:190, 231, 357` read it (`NEAR_BAND[0]` at 231 and 357). Comment rewritten (the band
+  contains 0). Alternative: `NEAR_EDGE` and edit those three tests.
+- **W3-R1-5-2** `tests/w3/test_row5_pb.py`: the `xfail` mark of R5.A4 and the then unused reason `F1` removed.
+- **Numbers (PB-C prop, tests/w3 run)**: tm_min 4.5166315132405543e-11 (tau_tm 1e-8); phase report drum
+  `near_threshold` True; `ContractResult.near_threshold` `{'D': ()}`; verdict VERIFIED; certificate limitations carry
+  no `near_threshold`. tests/w3: 86 passed, 15 xfailed, 1 failed (R5.A4, last assert `flagged or not _verified`).
+  PB-A and PB-B prop `near_threshold` false (their tests pass).
+- **W3-R1-5-F1 (carrier gap, Opus item)** The phase report's `phase_stability.near_threshold` is built at
+  `application/v2_compiled_run.py:1515-1527` from `StabilityReport.near_threshold`. The certificate's
+  `near_threshold` limitation takes its flag only from the routing check (`verify/v2_certificate.py:607, 679`, via the
+  verifier's `route` answer; `verify/verdict.py:240`) and the contract's per-routing flags
+  (`phase/contract.py:637, 822`: `routed.near_threshold`, order-flag only). No path moves the stability flag to a check
+  or the verdict.
+
+## W3-R1-5b (the stability near flag reaches the certificate; Opus; brief `docs/briefs/LINE07-W3-R1-5b.md`)
+
+Commits: dd770745 (W3-R1-5's steps 1-3, committed as found), b0dfbcb0 (the carrier).
+
+- **W3-R1-5b-1 (DECISION, source)** The flag comes from the claim: `verify/phase_check.py` `_near` sets
+  `near_threshold` on an evaluated `stability` row when the entry's `phase_stability.near_threshold` is true (C = 1 and
+  C > 1). The verifier's own re-check was preferred but has no tm_min of the flagged quantity: a `local` pass searches
+  nothing of its own, its trials are the active phases, so its value is tm* of the trivial trial (measured
+  -1.1102230246251565e-16 at PB-A, PB-B and PB-C alike). Flagging on it would flag every two-phase point. The report
+  carries no composition for its tm_min (only a witness), so re-checking it would need a new field (an ADR). The flag
+  only adds a limitation, never a word. Alternative: a new report field carrying tm_min's trial. Reversible by:
+  reverting b0dfbcb0.
+- **W3-R1-5b-F1** The limitation reads the row's own `value` and `tolerance`: PB-C's entry is
+  `{'check': 'phase_admissibility.D#drum.stability', 'kind': 'near_threshold', 'threshold': None, 'value': -1.1102230246251565e-16}`.
+  The value is the verifier's trivial tm*, not the solver's tm_min 4.5166315132405543e-11, and with no threshold
+  ADR 0025 D2.2's limitation floor does not apply (the row's `value` is unfloored already). Making the entry name the
+  claimed tm_min and τ_tm changes what a check's value means: design lane, batched.
+- **W3-R1-5b-F2** At C = 1 the verifier's tm_min is over the inactive candidates (a real value); it could flag itself
+  (|tm_min| <= τ_tm) rather than read the claim. Not done (no assertion needs it); design lane, batched.
+- **Numbers (b0dfbcb0, `~/.cache/line07/w3r15b-all.log`)** PB-C prop VERIFIED with the limitation above; PB-A, PB-B prop
+  VERIFIED, no `near_threshold` limitation. tests/w3 90 passed, 15 xfailed (baseline 89, 16: R5.A4 xfail -> pass);
+  tests/f5 371 passed, 13 xfailed; tests/f6 555 passed, 2 skipped, 2 xfailed; tests/x08 18 passed; surface 2546 passed,
+  28 skipped (195 + 688 + 1663); all as baseline. F0 PASS (M1-M9 all identical: no registered run gained a limitation).
+  coverage_matrix --check clean, 50 VERIFIED. ruff check and format clean on `verify/phase_check.py`.

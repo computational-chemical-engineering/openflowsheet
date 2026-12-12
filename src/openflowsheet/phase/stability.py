@@ -143,7 +143,10 @@ type Array = NDArray[np.float64]
 #: Q5.R4: the claim of a test that is not exhaustive by construction, and its limitation text.
 CLAIM_LOCAL: Final = "local"
 LOCAL_LIMITATION: Final = "local search; global stability not established"
-#: Q5.R3: the near-threshold band of |tm*_min| (ADR 0007 D2.4).
+#: Q5.R3: the near-threshold band of |tm*_min| (ADR 0007 D2.4). tm_min's decision is its sign
+#: (threshold 0, τ_tm its tolerance), so the flag is `|tm_min| <= NEAR_BAND[1]` and the band
+#: contains 0 (rulings §4); the lower edge is kept for the readers that bound a band test away
+#: from it.
 NEAR_BAND: Final = (1e-9, 1e-7)
 #: Q5.R4: λ_min below τ_spin with every trial trivial is `unsupported`; |c3| < τ_crit names it
 #: `near_critical`, else `near_spinodal`.
@@ -396,7 +399,7 @@ def tangent_plane(
     exhaustive = (one_component and starts is None) or all(
         scalar[m] is not None or getattr(evaluator, "composition_free_k", False) for m in models
     )
-    near = tm_min is not None and NEAR_BAND[0] <= abs(tm_min) <= NEAR_BAND[1]
+    near = tm_min is not None and abs(tm_min) <= NEAR_BAND[1]
     if witness is not None:
         result, claim, reason, limitation, cubic = "fail", None, "witness", None, None
     elif answered and not found and lam < TAU_SPIN:

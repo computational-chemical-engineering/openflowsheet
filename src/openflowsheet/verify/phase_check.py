@@ -75,6 +75,9 @@ rows:
   stability not established"; `exact` is accepted only where the face declares composition-free
   K (Q5.R4), judged also by each inactive model's closed-form stationary point.
 
+At either C, an evaluated `stability` row carries the entry's `phase_stability.near_threshold`
+(ADR 0007 D2.4), so the certificate lists it under `limitations` (W3-R1-5b).
+
 A point without compositions, a method with neither face, a `single` state without roots, or a slot
 other than an unconfined fluid (confined, pure solid, adsorbed) at C > 1 has its six checks
 `unsupported`, the reason naming which.
@@ -84,7 +87,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
@@ -348,7 +351,7 @@ def phase_check(
             )
         )
     # stability
-    results.append(_stability(prefix, name, entry, reference, trials, lnphi))
+    results.append(_near(entry, _stability(prefix, name, entry, reference, trials, lnphi)))
     return tuple(results)
 
 
@@ -573,7 +576,8 @@ def _many(
         return tuple(results)
     phases.insert(0, phases.pop(reference))
     trials = list(_closed_forms(face, point, phases))
-    results.append(_stability_many(prefix, name, entry, face, point, phases, trials, order, single))
+    stability = _stability_many(prefix, name, entry, face, point, phases, trials, order, single)
+    results.append(_near(entry, stability))
     return tuple(results)
 
 
@@ -604,6 +608,16 @@ def _closed_forms(
                 for k in range(len(x))
             ),
         )
+
+
+def _near(entry: PointPhaseReport, check: CheckResult) -> CheckResult:
+    """The entry's `phase_stability.near_threshold` on its evaluated stability row (ADR 0007
+    D2.4; rulings W3 §4): the claim's tm_min is the quantity near its threshold, which a `local`
+    pass does not search for itself (its trials are the active phases, tm* ~ 0 by construction).
+    A flag only: the row's result, value and tolerance are the verifier's own."""
+    if check.scope != "evaluated" or not entry.phase_stability.near_threshold:
+        return check
+    return replace(check, near_threshold=True)
 
 
 def _stability_many(
