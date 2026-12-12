@@ -6,11 +6,12 @@ stopped in `docs/W3_DECISIONS.md`, end. Report 200-300 words.
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/w3-r15`, branch `wp/W3-R1-5`, head 674cfb75 (base
-wp/W3 fe7695c1). The tree holds W3-R1-5's **uncommitted** steps 1-3 (`phase/stability.py:399` band now contains 0;
-`tests/w3/test_row5_pb.py` R5.A4 unmarked): keep them, commit them first as `W3-R1-5: ...` (they are judged with your
-work). Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.`. Do not push. Long runs
-through `/home/eajfpeters/Code/OpenFlowsheet/.claude/skills/line07/run.sh`, logs under `~/.cache/line07/`.
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/w3-r15b`, branch `wp/W3-R1-5b`, head 44c9057c (wp/W3
+8f0224d9, which has W3-R1-2, plus W3-R1-5's log commit). The tree holds W3-R1-5's **uncommitted** steps 1-3
+(`phase/stability.py:399` band now contains 0; `tests/w3/test_row5_pb.py` R5.A4 unmarked): keep them, commit them
+first as `W3-R1-5: ...` (they are judged with your work). The old worktree `w3-r15` is running W3-R1-5's suites:
+never touch it. Run with `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.`. Do not push.
+Long runs through `/home/eajfpeters/Code/OpenFlowsheet/.claude/skills/line07/run.sh`, logs under `~/.cache/line07/`.
 
 ## Task
 
@@ -35,10 +36,12 @@ verifier's own re-check if it computes tm_min; log the choice as a decision.
   (`verify/v2_certificate.py:607, 679`, the verifier's `route` answer; `verify/verdict.py:240`). The contract's
   per-routing flags (`phase/contract.py:637, 822`) are order flags only.
 - `NEAR_BAND` stays (1e-9, 1e-7): `tests/f5/test_stability_cgt1.py:190, 231, 357` read it.
-- W3-R1-2 runs beside you on wp/W3 in `.claude/worktrees/w3` and may touch `application/v2_compiled_run.py`: keep
-  your change out of that file if you can (the orchestrator merges both).
-- Baseline at fe7695c1: `~/.cache/line07/w3m-*.log` (orchestrator's post-merge run). W3-R1-5's partial run with the
-  band change: `~/.cache/line07/r15.log` (tests/w3 86 passed, 15 xfailed, 1 failed R5.A4).
+- W3-R1-2 is in (wp/W3 8f0224d9): it changed `application/v2_compiled_run.py` (`V2Problem.pattern`) and
+  `phase/contract.py` (restart reopen refusal); you may edit those files, no one else is working on wp/W3.
+- Baseline at 8f0224d9 (W3-R1-2's run): surface 2546 passed, 28 skipped; `tests/f5` 371 passed, 13 xfailed;
+  `tests/f6` 555 passed, 2 skipped, 2 xfailed; `tests/x08` 18 passed; `tests/w3` 89 passed, 16 xfailed; F0 PASS;
+  coverage 50 VERIFIED. W3-R1-5's run with the band change at fe7695c1 (`~/.cache/line07/r15.log`): tests/w3 86
+  passed, 15 xfailed, 1 failed (R5.A4); tests/f5 371 passed, 13 xfailed (unchanged).
 
 ## Acceptance (the orchestrator judges on these alone)
 
