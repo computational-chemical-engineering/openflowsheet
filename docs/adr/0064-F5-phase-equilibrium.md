@@ -201,6 +201,8 @@ Status stays Proposed. Each clause below is the review's text, added to the deci
 
 ## Amendment 3 (2026-12-12, X08; card ofs-line07-x08-adr-amend A)
 
+Numbered 3, not 2: the header's "Amendment 2" (lines 7-8, 170) names Amendment 2 of `docs/roadmap/foundation-rulings.md` (S5), not a section of this ADR.
+
 Accepted by the user on Decision Desk card `ofs-line07-x08-adr-amend` (option A, signed 2026-12-11T15:17Z, VERIFIED 2026-12-12). Each entry names the section it edits and quotes its source, the design lane's ruling text, verbatim; the amended sections are not rewritten here, except 64-h (E-F5-4, in place). Status unchanged.
 
 - **64-a** (D7). Source `docs/derivations/F6-X08-batch-rulings.md:342`, quoted whole:
