@@ -2390,3 +2390,14 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   W3-D4-1 (opus-engineer, brief `docs/briefs/LINE07-W3-D4-1.md`, worktree w3-d41, wp/W3-D4-1 from 1f44bd6d) launched;
   it merges into wp/W3 only under card option A or C. Scope card `ofs-line07-w3-d4-scope` (A recommended) sent to
   hub. D4-Q1 to Q6 defaults taken.
+- 2026-12-12 DECISION LINE07-W3-R1-5c-judged: W3-R1-5c (sonnet-implementer, Sonnet 5.5, about 102k tokens) PASS at
+  wp/W3-R1-5c 1e5d87c1 (84095560, 1e5d87c1). A1 PB-C prop VERIFIED, one entry `{'check':
+  'phase_admissibility.D#drum.stability', 'kind': 'near_threshold', 'threshold': 1e-08, 'value':
+  4.5166315132405543e-11}`, value == the report's tm_min; PB-A, PB-B prop none. A2 8 PB runs' canonical checks[]
+  SHA-256 base = head. A3 F0 PASS M1-M9, matrix 132/50, f6 555/2/2, surface 2546/28; f5+w3+x08 506 passed 1 failed
+  (its own phase-import guard, fixed in 1e5d87c1, not rerun in full). A4 ruff clean; mypy: the one error on touched
+  files (phase_check.py arg-type at 476 -> 477) is the base's (orchestrator diff). Orchestrator spot-check on 1e5d87c1:
+  `tests/w3/test_row5_pb.py tests/f5/test_phase_check_c1.py` 41 passed. G-D3d met. Deviation accepted: §14.3 said
+  import TAU_TM from `phase.stability`; the verifier-independence guard forbids it, so the verifier's own TAU_TM (1e-8,
+  equal) is kept; for the W3 reviewer. Merge into wp/W3 waits for the orchestrator's merged-head run
+  (orch-w3-4258) in the same worktree.
