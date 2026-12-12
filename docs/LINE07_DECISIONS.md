@@ -2375,3 +2375,18 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
 - 2026-12-12 W3 design round 4 launched (architect, brief `docs/briefs/LINE07-W3-D4.md`, worktree w3-d4, wp/W3-D4 from
   4258f70a): D4-1 the cycle-start §6 question (nested-EO tear vs globalization) with HR φ 0.01 / 0.001 traces, plus a
   0.7 scope recommendation (must φ 0.01 / 0.001 converge for W3's exit). Runs beside W3-R1-5c (disjoint: docs only).
+- 2026-12-12 DECISION LINE07-W3-D4-adopt: W3 design round 4 (architect, Opus 5.5, about 241k tokens) ruled at
+  wp/W3-D4 201d1631 (rulings §15), merged into wp/W3 1f44bd6d; adopted as written. D4-1: neither option as posed; the
+  Newton direction is right, the trial path x + αd in mass-specific ĥ overshoots by 1 + α δṁ/ṁ0 (34.6x measured at
+  φ 0.01); third option, the enthalpy-flow trial path (Newton in (n, Ḣ, P) coordinates along the same direction) plus
+  the splitter's ĥ copy pairs, gated to cyclic v2 problems (identity by construction elsewhere). D-S2 stands. D4-2:
+  φ 0.001 converges on the path but is UNVERIFIED by K04 (rcond_1 3.765e-10 < 1e-8, rcond ∝ φ²): recorded `failed`,
+  conditioning class. Three sources: the architect's derivation; the orchestrator's check that the path's tangent at
+  α = 0 is d (∂ĥ_trial/∂α|0 = δĥ, so the Armijo slope is unchanged); the falsifier `~/.cache/line07/w3d4/hpath3.py`
+  rerun here (`~/.cache/line07/orch-w3d4-falsifier.log`): φ 0.1 VERIFIED 27.9 s, 0.01 VERIFIED 29.1 s, 0.001 UNVERIFIED
+  39.7 s, rcond_1 bitwise the architect's. DECISION: no derivation-checker run -> the path changes only how the solve
+  travels, the converged answer is judged by the independent K04 certificate, and the tangent claim is one line of
+  calculus checked here. Alternative: a derivation-checker pass. Reversible by: running one before W3-D4-1 merges.
+  W3-D4-1 (opus-engineer, brief `docs/briefs/LINE07-W3-D4-1.md`, worktree w3-d41, wp/W3-D4-1 from 1f44bd6d) launched;
+  it merges into wp/W3 only under card option A or C. Scope card `ofs-line07-w3-d4-scope` (A recommended) sent to
+  hub. D4-Q1 to Q6 defaults taken.
