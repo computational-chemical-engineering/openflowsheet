@@ -51,6 +51,11 @@ The note must decide or state, with numbers:
 
 - `docs/derivations/PERF-plan.md`: §0.1 (A1-A5), §2 (invariants), §4 (pilot facts), §5 headings and "Expected P1
   position", §6 (budget card form), §7 (P2 candidates), §9 (gates), §10 (open questions).
+- `docs/derivations/PERF-P0-1-codex.md` (whole; short): codex's review of this pilot and profile. It binds the note
+  unless you argue a departure with numbers: one native call per flash, staged validation (PR+derivatives, then RR +
+  substitution, then fixed-set/closure and driver), keep P1 and verifier independence, the c2 diagnosis by ONE
+  isolated PH per base/c1/c2 with the listed counters (not another 7909 s run), separate cold and warm budgets and the
+  public-overhead work (F5 has about 2.04 s outside the solver; F1 warm job 113 ms + bundle 42 ms).
 - `docs/derivations/PERF-REV-2-codex.md`: codex's PERF-REV-2 and PERF-REV-3 replies, the joint position, the PEC-1
   Peclet facts.
 - Profiles (one cold sample each, profile mode, at wp/PERF 8e405f27): `.claude/worktrees/perf/evidence/PERF/

@@ -90,9 +90,8 @@ about 300k tokens, waiting on its F5 pilot; if it ends incomplete, a fresh engin
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
-- PERF-P0-1 (to codex via hub, sent 2026-12-13T13:40Z, reply-by 20:00Z): the pilot and the cold profiles; asks (a)
-  kernel boundary per flash vs per PR call, (b) the c2 diagnosis, (c) P1 items made moot. Answer goes to the P2
-  architect as input.
+None open.
+- Closed: PERF-P0-1 answered 13:35Z (`docs/derivations/PERF-P0-1-codex.md`, input to the P2 brief).
 - Closed: PEC-1 (Peclet wheels) answered 2026-12-13: flow only, four platforms, import smoke test only.
 - Closed: PERF-REV-3 (Cython vs nanobind) answered 2026-12-13: C++/nanobind first after a packaging trial,
   Cython fallback; `docs/derivations/PERF-REV-2-codex.md`.

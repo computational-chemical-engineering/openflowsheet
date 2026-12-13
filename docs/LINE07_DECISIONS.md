@@ -2712,3 +2712,8 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   F1 warm 343 ms, 99.8 % data path. DECISION LINE07-PERF-P2D: the P2 design pass (architect, brief
   `docs/briefs/LINE07-PERF-P2D.md`) starts at the first free agent slot (the 2-agent rule holds); PERF-P0-1 sent to
   codex via hub (reply-by 20:00Z) as design input.
+- 2026-12-13 LINE07-PERF-P0-1: codex answered (13:35Z, via hub), filed verbatim in
+  `docs/derivations/PERF-P0-1-codex.md` and added to the P2 brief as binding input: one native call per flash
+  (C++/nanobind after Step 0), staged validation; PR alone caps at about 2.13x (compiling lstsq alone misses the
+  iteration explosion: closure 357.5 s inclusive of 529); c2 diagnosis by one isolated PH per base/c1/c2 with counters;
+  keep P1 and verifier independence; separate cold and warm budgets plus public-overhead work.
