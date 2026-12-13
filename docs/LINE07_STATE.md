@@ -60,9 +60,9 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (1 agent): **K0** (opus-engineer, worktree k0, wp/K0; ADR 0079 Step 0, card
-`ofs-line07-adr0079-step0` VERIFIED A and executed; brief `docs/briefs/LINE07-K0.md`; push wp/K0 when it reports ready,
-then its evidence on a new card). PERF-1 done and judged (wp/PERF 6fe861b6, P0 SHA 8e405f27). P2 design main
+Running: no agent. **K0** done and judged (wp/K0 9bb4038b + this session's harvest and v0.1-filter fix, surface
+suites running, then commit and push wp/K0 for CI; card `ofs-line07-adr0079-step0` covers the push; then K0's evidence
+plus codex K0-RES on a new card: ADR 0079 acceptance, Q1-Q3, package name, default install). PERF-1 done and judged (wp/PERF 6fe861b6, P0 SHA 8e405f27). P2 design main
 35e013de. **Timing baseline next:** when VR-4's tests end and no local test job runs, start the command in
 `docs/PERF_DECISIONS.md` "PERF-1 results" (`run.sh perf-p0-timing ...`, about 9-10 h); no local test agent until it
 ends; then PERF-2.
@@ -91,6 +91,8 @@ ends; then PERF-2.
 - Closed: PERF-1-RES answered 16:11Z (`docs/derivations/PERF-1-RES-codex.md`): P2-0a after PERF-2; capture c2 inputs
   now; S1 is PERF-3; F6 timing defect is a separate small WO.
 - Closed: PERF-P2D-2 answered 15:34Z (`docs/derivations/PERF-P2D-2-codex.md`): blocks resolved; K0 card may go.
+- K0-RES (to codex via hub, sent 2026-12-13, reply-by 2026-12-14T10:00Z): K0 results; Q1 NaN, Q2 dependency form,
+  Q3 provenance member.
 - Closed: VR-RES-1 answered 15:21Z (`docs/reviews/VR-RES-1-codex.md`): V-1..V-3 closed; q_decanter rule for CI there.
 - Closed: PERF-P2D-1 answered 15:06Z (`docs/derivations/PERF-P2D-1-codex.md`): two BLOCKs; amendment brief
   `docs/briefs/LINE07-PERF-P2D-A.md` (architect, next free slot) before the budget card.

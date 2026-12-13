@@ -2816,3 +2816,14 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   matrix); pre-push checks 801 passed; surface suites 2545 passed, 28 skipped. LESSON (for every package): the
   manifest commit and its harvest rows go in one commit, and again when `tested` rewrites limitations[0]. wp/VR pushed
   (2a7a8f70) for CI.
+- 2026-12-13 DECISION LINE07-K0-judged: K0 (opus-engineer, about 293k tokens) PASS on the local acceptance: wp/K0
+  411be244..9bb4038b. No-op 0.026 us, structured return 0.945 us, wheel 59 088 B, import 2.40 ms, zero-copy; seed bitwise
+  (0 differences over 10^6 random, 50x2001 near-coalescence, batch-64, 730 290 archived states); self-test; installs
+  (reference-only, no-compiler, sdist, [native]); F0 PASS; surface suites 2545 passed; OFS wheel pure; no number moves.
+  Release dry run waits for CI (three of four wheels cannot build on TR09). Design-lane questions (engineer's reversible
+  decisions): Q2 K0-7 opt-in extra (D2's exact dependency blocks a clean install, codex's point confirmed); Q3 K0-5
+  provenance member withdrawn (moving numerical_policy_v2.yaml's pinned hash); Q1 K0-6 NaN-as-match for `_dot`. This
+  session's pre-push check found the harvest slip again (5 limitations, 1 unsupported check) AND a filter in
+  `test_t08_w2_support_envelope.py:215` that counted any id starting with P, K or T as v0.1 (K0; PERF will hit it too):
+  fixed in the working tree (harvest rows, HARVEST_SIZE (122, 1311, 187), support matrix, exact v0.1 id regex);
+  surface suites running before the commit and push. K0-RES (results plus Q1-Q3) sent to codex via hub.
