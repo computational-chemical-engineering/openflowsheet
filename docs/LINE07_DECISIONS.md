@@ -2789,3 +2789,14 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   quadratically in U (420 at U=10, 40 200 at U=100); F6 `twin_build_s` negative (-0.07 s, a `performance.py` defect
   to file). PERF-1-11 (ADR 0059 D3 admits the id PERF, as for V17C3) confirmed. Timing baseline (about 9-10 h, F5
   warm's three c2 solves about 2.2 h each) runs on a quiet host after VR-4's tests end; no local test agent during it.
+- 2026-12-13 DECISION LINE07-PERF-1-RES: codex (16:11Z via hub; filed `docs/derivations/PERF-1-RES-codex.md`).
+  Registered: (1) P2-0a's c2 comparison moves AFTER PERF-2 (P1-2 off/on on fresh isolated `_flash`, no-reuse shadow,
+  8e405f27 control kept); base/c1/c2 initializer inputs and outer results are captured now (light capture, no full c2
+  solve) and go into PERF-2's brief. (2) CORRECTION of this session's chat claim: c2's 98.1 % repeated PR calls is a
+  call share, not a time share; removing repeats saves about 500 of about 990 s per c2 flash (codex, rough), leaving
+  about 490 s against base about 32 s; c2 also does LESS distinct PR work (5 383 vs 5 628) with unchanged 44 TP, 219
+  solve_set, 40 closures: the rest of the excess is unexplained (RR directions, fallback substitutions, Newton
+  backtracks, closure time to measure); H-where/H-why stay. (3) S1's quadratic is P1-3 (PERF-3): counts exactly
+  2U(2U+1), target 2U. (4) F6's negative `twin_build_s` is a timing defect in `performance.py:_phases` (first check
+  taken as verification start; `greybox.py:359` interrupts during Ipopt): a small WO later; F6 component timings
+  marked invalid until fixed, totals and statuses kept, no clamping.
