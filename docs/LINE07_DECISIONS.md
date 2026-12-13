@@ -2773,3 +2773,9 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   -> 97-100 -> 25-45 (E1) -> 13-23 (K1) -> 3-4.5 (K2) -> 2.5-3.5 (K3) -> 1.2-2.0 s (E0); c2 not projected. Budgets
   move to a later card. PERF-P2D-2 (confirm the blocks are resolved; L1-L2) sent to codex via hub. VR-4 launched in
   the architect's slot.
+- 2026-12-13 LINE07-PERF-P2D-2: codex (15:34Z via hub; filed `docs/derivations/PERF-P2D-2-codex.md`): both BLOCKs
+  resolved at design level; L1-L2 hold for this closure path (refinements bind P2-0a, P2-1: default off, compare all
+  exception types and label subsets per step, exact-zero feeds beside traces; full digests; paired median savings for
+  the 20 % rule); K0 test point: clean install with the native wheel unavailable and no compiler. DECISION-REQUEST
+  `ofs-line07-adr0079-step0` sent to hub: A) Step 0 only on wp/K0 (recommended), B) accept ADR 0079 now, C) no
+  compiled kernels. Name, default install, E1 and budgets on later cards.

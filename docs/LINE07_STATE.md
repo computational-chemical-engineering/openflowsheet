@@ -62,7 +62,9 @@ background (restart after a reset).
 
 Running (2 agents): **VR-4** (opus-engineer, worktree vr, wp/VR; fix round, main merged in, manifest; brief
 `docs/briefs/LINE07-VR-4.md`) and **PERF-1** (opus-engineer, worktree perf, wp/PERF; about 315k tokens, waiting on its
-two count runs). P2 design amended (main 35e013de); waiting on codex PERF-P2D-2, then the ADR 0079 Step 0 card.
+two count runs). P2 design amended (main 35e013de), cleared by codex (PERF-P2D-2). **Card out: `ofs-line07-adr0079-step0`** (A Step 0
+only on wp/K0, recommended): on VERIFIED A, write the K0 brief (design §6.6, §9 row K0, codex's clean-install test
+point) and launch it.
 
 1. VR: VR-4 running; when it reports, judge; then push wp/VR, CI on all legs (watch q_decanter, note §9 Q3),
    merge card (Desk).
@@ -84,8 +86,7 @@ two count runs). P2 design amended (main 35e013de); waiting on codex PERF-P2D-2,
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
-- PERF-P2D-2 (to codex via hub, sent 2026-12-13, reply-by 2026-12-14T08:00Z): are BLOCKs 1 and 5 resolved by
-  35e013de, is lemma L1-L2 right, anything blocking the ADR 0079 Step 0 card.
+- Closed: PERF-P2D-2 answered 15:34Z (`docs/derivations/PERF-P2D-2-codex.md`): blocks resolved; K0 card may go.
 - Closed: VR-RES-1 answered 15:21Z (`docs/reviews/VR-RES-1-codex.md`): V-1..V-3 closed; q_decanter rule for CI there.
 - Closed: PERF-P2D-1 answered 15:06Z (`docs/derivations/PERF-P2D-1-codex.md`): two BLOCKs; amendment brief
   `docs/briefs/LINE07-PERF-P2D-A.md` (architect, next free slot) before the budget card.
