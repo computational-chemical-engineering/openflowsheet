@@ -60,11 +60,13 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2 agents): **VR-4** (opus-engineer, worktree vr, wp/VR; fix round, main merged in, manifest; brief
-`docs/briefs/LINE07-VR-4.md`) and **PERF-1** (opus-engineer, worktree perf, wp/PERF; about 315k tokens, waiting on its
-two count runs). P2 design amended (main 35e013de), cleared by codex (PERF-P2D-2). **Card out: `ofs-line07-adr0079-step0`** (A Step 0
-only on wp/K0, recommended): on VERIFIED A, write the K0 brief (design §6.6, §9 row K0, codex's clean-install test
-point) and launch it.
+Running (1 agent): **VR-4** (opus-engineer, worktree vr, wp/VR; fix round, main merged in, manifest; brief
+`docs/briefs/LINE07-VR-4.md`). PERF-1 done and judged (wp/PERF 6fe861b6, P0 SHA 8e405f27). P2 design amended (main
+35e013de), cleared by codex (PERF-P2D-2). **Card out: `ofs-line07-adr0079-step0`** (A Step 0 only on wp/K0,
+recommended): on VERIFIED A, write the K0 brief (design §6.6, §9 row K0, codex's clean-install test point) and launch
+it. **Timing baseline next:** when VR-4's tests end and no local test job runs, start the command in
+`docs/PERF_DECISIONS.md` "PERF-1 results" (`run.sh perf-p0-timing ...`, about 9-10 h); no local test agent until it
+ends; then PERF-2.
 
 1. VR: VR-4 running; when it reports, judge; then push wp/VR, CI on all legs (watch q_decanter, note §9 Q3),
    merge card (Desk).

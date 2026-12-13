@@ -2779,3 +2779,13 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   the 20 % rule); K0 test point: clean install with the native wheel unavailable and no compiler. DECISION-REQUEST
   `ofs-line07-adr0079-step0` sent to hub: A) Step 0 only on wp/K0 (recommended), B) accept ADR 0079 now, C) no
   compiled kernels. Name, default install, E1 and budgets on later cards.
+- 2026-12-13 DECISION LINE07-PERF-1-judged: PERF-1 (opus-engineer, about 334k tokens, over the cap but complete) PASS
+  on its acceptance: wp/PERF head 6fe861b6, P0 SHA 8e405f27, protocol 89c6a026 committed before the first sample
+  (28d73723). All rows piloted (S2 skipped `fixture_absent(E-F6-15)`), outcomes as expected; F5 reproduces §4 exactly
+  (8 drum flashes at 3d70215a6caeb150, 14 937 PR calls, 5 628 distinct); identity across pilot, smoke, count and
+  profile for all 31 rows; F5D equals the §4 pins; partition `other >= 0` everywhere. Spot-check by this session: the
+  two count runs differ only in time fields (0 other diff lines over 15 files). Findings: **F5 c2 makes 289 449 PR
+  calls per flash, 98 % repeats** (P1-2's case; bears on the P2 c2 diagnosis H-why); S1 `mass_flow` calls grow
+  quadratically in U (420 at U=10, 40 200 at U=100); F6 `twin_build_s` negative (-0.07 s, a `performance.py` defect
+  to file). PERF-1-11 (ADR 0059 D3 admits the id PERF, as for V17C3) confirmed. Timing baseline (about 9-10 h, F5
+  warm's three c2 solves about 2.2 h each) runs on a quiet host after VR-4's tests end; no local test agent during it.
