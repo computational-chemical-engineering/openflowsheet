@@ -71,3 +71,55 @@ compiled points; ruling §3.2, ADR 0064 Amendment VR D7). Code commit `b9ea5815`
   passed, 28 skipped, 1 failed: the known `test_t08_w2_support_envelope.py::test_a21_*` (26 unmapped
   `evidence/X08/26932a44.../manifest.json` checks; fixed on main `c422d2c7`, not here). No served digest moved.
   ruff, format clean on the touched files; mypy clean on `v2_certificate.py` (tests are outside mypy's `files`).
+
+## VR-3
+
+opus-engineer, 2026-12-13, branch `wp/VR` from `1e8ab620` (V-1: the declared specification tolerance is checked;
+ruling §4.2, ADR 0065 Amendment VR D3/D4, card `ofs-line07-vr-amendments` A with defaults Q1, Q2, Q5, Q7).
+Commits `2381e450` (reference script and `benchmarks/vr/reference.json`), `b26a1d83` (check, wiring, tests, R0).
+
+- Placement: `_Verifier.specification_rows` runs inside `compiled_checks` right after the fresh Jacobian is built,
+  appended to check (1)'s rows (after the last residual/label row, before `state_point.*`). It reads the fresh
+  residual and the **unopened** fresh Jacobian (before swap or routing replacement), the verifier's swapped row ids
+  and the fresh compile's points whose amounts in `x` are `_dormant`.
+- DECISION VR-3-1: `s = |t|` (no scale, Q1) is the exact rational of the binary64 target, `Fraction(t)`, not
+  `D(t)`. SC-4 gives 2.9815e-10 both ways (measured). Alternative `D(t)`. Reversible by: one line.
+- DECISION VR-3-2: when the fresh residual is unavailable (`residual.all` unsupported, run already `UNVERIFIED`), no
+  `specification.*` row is written. Alternative: write the variable-target rows anyway. Reversible by: one call.
+- DECISION VR-3-3: order inside a row: form refusal, unit/value refusal, tolerance refusal, then dormancy
+  (`not_applicable`), then target absence, then derived availability/degeneracy. A malformed declaration on a
+  dormant stream is `unsupported`, not `not_applicable`. A `{derived}` target with `component` or `phase` is
+  `specification_form_unsupported` (the binding refuses it as `construct_unavailable`). Reversible by: reorder.
+- DECISION VR-3-4: `specification_declaration_missing(<S>)` rows follow the declared rows, in the fresh compile's
+  row order, subject `<S>#spec`. Reversible by: one loop.
+- DECISION VR-3-5: `sheet_method.declarations` declares the whole policy entry (`absolute`, `relative`, `scale`)
+  and a derived target as `{derived, version: "1", stream}`; τ is then `RN(a + r·s)` exactly (equal to the policy
+  float for every F6 kind, `relative` 0). Reversible by: the helper.
+- DECISION VR-3-6: SC-9 to SC-12 and SC-19 re-certify FB-04's evidence with the declarations edited
+  (`replace(evidence, x=..., specifications=...)`) rather than re-running an edited revision; SC-15 proves on a real
+  run that a tolerance-only edit moves nothing upstream. SC-21 writes its own FB-04 bundle in the new test file;
+  `test_fr2_f3_*` in `tests/test_f8_v2_route.py` carries the same removal chain.
+- **SC-18 measured** (flowing T-mode heater, `run_t_mode(N1, 350.0)`): at the solve `specification.htr_out` = 0.0 K
+  (r = 0.0 W, J = -3424.207765847702 W/K). With `x[htr_out~x[T]]` raised by 1e-6 K: `residual.htr_out#spec` =
+  9.999999974752427e-07 (fail at 1e-9), `specification.htr_out` = **4.8169054821380975e-15 K** (pass;
+  r = -0.003424207679927349 W, J = -3424.2077050667276 W/K). Below the 1e-11 K bound by 2000x; above §4.3's 5e-16 K
+  second-order estimate and below its 4e-13 K roundoff floor.
+- Other measured: SC-9 e* = 1.000017846308765e-10 bitwise (M3 holds on this host); SC-16 43 pins bitwise 0.0 in 14
+  cases (FB-04 1, 13 coverage cases: 13 `q_unit` + 29 feed-amount pins). SC-14's 1.0 kW twin binds bitwise as the
+  1000.0 W case, τ 7e-10.
+- R0 registration: FB-04 `artifact_r0_sha256` `2ba4f91f...` (`FB04_R0_VR2`) ->
+  `ecc9890607722a18fa211da10510e441f1eff1c5bb029e40a516d29988ef1363` (`FB04_R0_VR`); with `specification.n_feed`
+  (pass, 0.0, 1e-09) removed it is `FB04_R0_VR2`, with `phase_admissibility.phase_report` removed too
+  `FB04_R0_F5WO2A`, exactly. `structural_sha256` moves with R0 (no live pin). X08 has no R0 pin.
+- Identity: `compiler_sha256()` `d0028d83...` and FB-04 `model_version` `FSR2-4dc08514026c@8883023c...` equal at
+  `1e8ab620` and at this head (both trees run); no `COMPILER_MODULES` file and not `units/__init__.py` edited.
+- Gates at `b26a1d83` (log `~/.cache/line07/vr3-gates/`): `tests/f6/test_vr3_specification_check.py` 21 passed;
+  with `tests/test_f8_v2_route.py` 40 passed; `vr_reference --check` PASS; `coverage_matrix --check` clean, 50
+  admitted, 50 VERIFIED, table bytes unchanged; `registry_builtin --check` clean (`1b705c14...`);
+  `test_f1_builtin_identity` 6 passed; VR-1 + VR-2 tests 47 passed; `tests/f6 tests/f5 tests/f4 tests/test_f8_*.py
+  tests/test_f2_*.py` 2003 passed, 14 xfailed; `tests/x08` 42 passed; F0 PASS (M1 50/50, M2 61/61, M3 61/61, M4
+  61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); surface suites 2544 passed, 28 skipped, 1 failed: the
+  known `test_t08_w2_support_envelope.py::test_a21_*` (fixed on main `c422d2c7`). No served digest moved. ruff and
+  format clean on the touched files; mypy clean on the touched `src` and `scripts` modules.
+- For the reviewer: the derived path is exercised only by hand-assembled sheets (M8); `x08`'s `q_decanter` at 1e-9 W
+  measured 0.0 here (M5's risk is for other CI legs, §9 Q3).
