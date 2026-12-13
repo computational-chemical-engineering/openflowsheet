@@ -15,8 +15,13 @@ module is absent and `OFS_KERNEL` does not ask for it; CI's differential job set
 
 from __future__ import annotations
 
+import importlib
+import json
 import math
 import os
+import platform
+from collections.abc import Iterator
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -38,19 +43,68 @@ def _bits(values: Array) -> NDArray[np.uint64]:
     return np.ascontiguousarray(values, dtype=np.float64).view(np.uint64)
 
 
-def _assert_bitwise(native: Array, oracle: Array, what: str, *, nan_payload: bool = True) -> None:
+#: The leg's class (design §7.6a/b). `reference`: bitwise. `non-reference` (another libm, glibc or
+#: numpy dispatch than the reference fingerprint): NaN pattern and infinities equal, finite values
+#: within |k - o| <= 2^-40 max(|k|, |o|, 1). Native-against-native comparisons stay bitwise.
+LEG = os.environ.get("OFS_K0_LEG", "reference")
+REPORT: dict[str, dict[str, object]] = {}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _report() -> Iterator[None]:
+    """With `OFS_K0_REPORT=<path>`, the leg's fingerprint and per-comparison maxima as JSON."""
+    yield
+    where = os.environ.get("OFS_K0_REPORT")
+    if not where:
+        return
+    features = importlib.import_module("numpy._core._multiarray_umath").__cpu_features__
+    module = kernels.native_module()
+    fingerprint = {
+        "platform": kernels.platform_tag(),
+        "libc": list(platform.libc_ver()),
+        "numpy": np.__version__,
+        "numpy_active_features": sorted(k for k, v in features.items() if v),
+        "NPY_DISABLE_CPU_FEATURES": os.environ.get("NPY_DISABLE_CPU_FEATURES"),
+        "build": dict(module.BUILD_INFO),
+        "kernel_source_sha256": module.KERNEL_SOURCE_SHA256,
+    }
+    document = {"leg": LEG, "fingerprint": fingerprint, "comparisons": REPORT}
+    Path(where).write_text(json.dumps(document, indent=1), encoding="utf-8")
+
+
+def _assert_bitwise(
+    native: Array,
+    oracle: Array,
+    what: str,
+    *,
+    nan_payload: bool = True,
+    against_oracle: bool = True,
+) -> None:
     """Raw bits equal. With `nan_payload=False`, a NaN must meet a NaN, of any sign or payload,
     and every other value is compared by its bits (DECISION K0-6: numpy's own NaN + NaN result
     depends on its loop, contiguous or strided, batch or single, so the oracle has no defined
-    payload there)."""
+    payload there). On a non-reference leg an oracle comparison is judged by §7.6b (`LEG`)."""
     assert native.shape == oracle.shape, what
     differ = _bits(native) != _bits(oracle)
+    both_nan = np.isnan(native) & np.isnan(oracle)
     if not nan_payload:
-        differ &= ~(np.isnan(native) & np.isnan(oracle))
+        differ &= ~both_nan
+    finite = np.isfinite(native) & np.isfinite(oracle)
+    with np.errstate(all="ignore"):
+        scale = np.maximum(np.maximum(np.abs(native), np.abs(oracle)), 1.0)
+        scaled = np.where(finite, np.abs(native - oracle) / scale, 0.0)
+    REPORT[what] = {
+        "values": int(differ.size),
+        "bitwise_differences": int(differ.sum()),
+        "max_scaled_difference": float(scaled.max(initial=0.0)),
+    }
+    if LEG == "non-reference" and against_oracle:
+        discrete = (np.isnan(native) != np.isnan(oracle)) | (~finite & ~both_nan & differ)
+        differ = discrete | (scaled > 2.0**-40)
     if differ.any():
         first = np.argwhere(differ)[0]
         raise AssertionError(
-            f"{what}: {int(differ.sum())} of {differ.size} values differ bitwise, first at "
+            f"{what}: {int(differ.sum())} of {differ.size} values differ ({LEG} leg), first at "
             f"{tuple(first)}: native {native[tuple(first)]!r}, oracle {oracle[tuple(first)]!r}"
         )
 
@@ -157,7 +211,7 @@ def test_cubic_roots_batch_equals_single() -> None:
         oracle_single = np.concatenate(
             [cubic_roots(big_a[i : i + 1], big_b[i : i + 1]) for i in range(4096)]
         )
-    _assert_bitwise(batch, single, "native batch-64 vs single")
+    _assert_bitwise(batch, single, "native batch-64 vs single", against_oracle=False)
     _assert_bitwise(single, oracle_single, "native single vs oracle single")
 
 
@@ -175,10 +229,10 @@ def test_dot_bitwise(width: int) -> None:
             (a, 1.0),  # _dot(n, 1.0)
             (a.reshape(-1, 1, width)[:400] * np.ones((1, width, 1)), b[:400, None, :]),  # (N, C, C)
         ]
-        for left, right in cases:
+        for case, (left, right) in enumerate(cases):
             native = kernels.native_dot(left, right)
             oracle = np.asarray(_dot(left, right))
-            _assert_bitwise(native, oracle, "dot", nan_payload=False)
+            _assert_bitwise(native, oracle, f"dot c={width} case {case}", nan_payload=False)
 
 
 def test_oracle_nan_payload_is_not_defined() -> None:
