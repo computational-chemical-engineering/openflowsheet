@@ -2858,3 +2858,8 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   registered platform; on an unregistered recording it asserts `inspected_archived_results`/NOT_RUN for both reruns
   with a reason). Alternative: skip RP-4 off x86-64 (rejected: drops coverage). Local: file 36 passed; F1 identity,
   harvest, support envelope 50 passed; registry check clean. Pushed; CI rerun watched (`~/.cache/line07/wp-VR-ci2.log`).
+- 2026-12-13 DECISION LINE07-VR-CI1-RES: codex accepts b1dd39a8 as test only (ADR 0007 D4 Amendment 3; nonempty
+  reasons adequate, `tests/test_x07a_replay_platforms.py:94` covers reason precedence over 82,944 pairs; do not pin the
+  platform text; reran RP-4, X07a, K05 M5 on wp/VR: 6 passed). Its comment correction applied as e841c340. CI run
+  49164958773 at b1dd39a8 cancelled early and rerun at e841c340 so CI judges the final head (log
+  `~/.cache/line07/wp-VR-ci2.log`). Reply filed `docs/reviews/VR-CI1-codex.md`. Request closed.

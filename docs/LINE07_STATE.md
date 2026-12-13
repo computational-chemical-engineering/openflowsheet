@@ -64,7 +64,7 @@ Running: **no agent** (keep it so: the timing baseline runs). **Timing baseline*
 perf, `run.sh perf-p0-timing`, log `~/.cache/line07/perf-p0-timing.log`, PID in `~/.cache/line07/perf-p0-timing.pid`,
 about 9-10 h): when it ends, judge it on PERF-plan §9 gate P0 (the partition bound, N, reruns), send the result to
 codex, write the PERF-2 brief (P1-1, P1-2, P1-5; plus the base/c1/c2 initializer capture from PERF-1-RES) and launch.
-**CI watched:** wp/VR at b1dd39a8 (run 49140382892 at 2a7a8f70 failed RP-4 on three legs, a test defect, fixed
+**CI watched:** wp/VR at e841c340 (b1dd39a8 plus codex's comment fix) (run 49140382892 at 2a7a8f70 failed RP-4 on three legs, a test defect, fixed
 b1dd39a8, LINE07-VR-CI1; log `~/.cache/line07/wp-VR-ci2.log`; green -> manifest `tested` WITH harvest rows, merge
 card; codex sees the result first) and wp/K0 at d7e13960 (log `~/.cache/line07/wp-K0-ci.log`; then K0's evidence, codex's K0-RES rulings and
 Q4 on the ADR 0079 acceptance card). PERF-1 done and judged (wp/PERF 6fe861b6, P0 SHA 8e405f27). P2 design main
@@ -93,8 +93,7 @@ ends; then PERF-2.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
-- Open: VR-CI1 to codex via hub 22:2xZ, reply-by 2026-12-14T01:30Z: is RP-4's fix b1dd39a8 the right reading of D4
-  per leg; pin the platform reason? Needed before the wp/VR merge card.
+- Closed: VR-CI1 answered 21:17Z (`docs/reviews/VR-CI1-codex.md`): fix accepted, comment fixed e841c340, no blocker.
 - Closed: PERF-1-RES answered 16:11Z (`docs/derivations/PERF-1-RES-codex.md`): P2-0a after PERF-2; capture c2 inputs
   now; S1 is PERF-3; F6 timing defect is a separate small WO.
 - Closed: PERF-P2D-2 answered 15:34Z (`docs/derivations/PERF-P2D-2-codex.md`): blocks resolved; K0 card may go.
