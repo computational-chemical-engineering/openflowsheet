@@ -2683,3 +2683,11 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   mail for those. Adopted (extends LINE07-peer-requests).
 - 2026-12-13 The user: "As a reminder: Use the Decision Desk if you need a decision from me." From now on no A/B
   question in chat; the decanter budget and M2 go on the budget card.
+- 2026-12-13 DECISION LINE07-VR-2-judged: VR-2 (opus-engineer, about 169k tokens) PASS on its acceptance: wp/VR
+  b9ea5815 (code, `tests/f6/test_vr2_reconciliation.py`, R0 re-pin), 1e8ab620 (log). RC-1..RC-10 11 passed; coverage
+  50 VERIFIED, bytes unchanged; FB-04 R0 `FB04_R0_F5WO2A` -> `FB04_R0_VR2` (2ba4f91f...) with the removal proof; F0
+  PASS; compiler_sha256 and model_version unmoved; surface suites 2544 passed, 1 known failure (test_a21, fixed on
+  main c422d2c7). Spot-check by this session: the RC file plus `tests/test_f8_v2_route.py` 30 passed in 52 s. DECISION
+  VR-2-1 (RC-10 compiles without solving; X08 solve 447 s) accepted. For the reviewer: refused-opening entries count
+  as active; the RC-10 helper uses private route functions. VR-3 (opus-engineer, brief `docs/briefs/LINE07-VR-3.md`)
+  launched with the card's defaults Q1, Q2, Q5, Q7.

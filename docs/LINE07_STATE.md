@@ -61,11 +61,13 @@ X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's push CI
 leg is a fix WO before anything else merges). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2 agents, both opus-engineer): **VR-1** in worktree vr (wp/VR, brief `docs/briefs/LINE07-VR-1.md`) and
-**PERF-1** in worktree perf (wp/PERF, brief `docs/briefs/LINE07-PERF-1.md`: protocol, runner, pilot, count and
-profile baselines; not the timing baseline).
+Running (2 agents, both opus-engineer): **VR-3** in worktree vr (wp/VR, brief `docs/briefs/LINE07-VR-3.md`; VR-1
+and VR-2 done and judged, head 1e8ab620) and **PERF-1** in worktree perf (wp/PERF, brief
+`docs/briefs/LINE07-PERF-1.md`: protocol, runner, pilot, count and profile baselines; not the timing baseline; at
+about 300k tokens, waiting on its F5 pilot; if it ends incomplete, a fresh engineer continues from its commits).
 
-1. VR-1 reports: judge on its acceptance; then VR-2, VR-3 (briefs from VR note §7), reviewer, CI, merge card.
+1. VR-3 reports: judge on its acceptance; then one reviewer pass over VR-1 to VR-3, fix round, manifest, push
+   wp/VR, CI, merge card (Desk).
 2. PERF-1 reports: judge on its acceptance. Then the timing baseline via `.claude/skills/line07/run.sh
    perf-p0-timing ...` (command in `docs/PERF_DECISIONS.md`) on a quiet host (no VR suites running). Then PERF-2
    (P1-1, P1-2, P1-5) and, beside it, the P2 design pass (architect) on P0's profile with compiled kernels in scope
