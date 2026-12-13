@@ -70,8 +70,8 @@ amendments). No agent running.
    its check.sh steps; a test failure goes to a fix WO, a second runner loss to the user. On VERIFIED A: merge with
    the two conflict resolutions on the card, F0 + `tests/test_sl19_slice_e2e.py` on main, push main, delete the
    x08 worktree and perf0.
-2. **After the X08 merge, two slots:** `wp/VR` from main (worktree `.claude/worktrees/vr`), VR-1 (opus-engineer; brief
-   from `docs/derivations/VR-verification-repairs.md` §7; write `executed` on `ofs-line07-vr-amendments` at launch),
+2. **After the X08 merge, two slots:** `wp/VR` from main (worktree `.claude/worktrees/vr`), VR-1 (opus-engineer; brief `docs/briefs/LINE07-VR-1.md` written,
+   from the VR note §7; write `executed` on `ofs-line07-vr-amendments` at launch),
    then VR-2, VR-3; reviewer; CI; merge card; milestone mail to codex. In parallel `wp/PERF` from main, PERF-1
    (PERF-plan §8) once codex's §3 amendments are in, or with §3 as written if none by then (logged DECISION).
 3. **W3** (W3-D5-1 PASS, head 0f52eaac). After X08 is on main: one WO merging main into wp/W3 (conflicts in
