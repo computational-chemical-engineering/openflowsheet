@@ -17,14 +17,16 @@
   overhead. It seems a good idea to me to try to get the solver as efficiently executing as possible." Speed is a
   first-class requirement of every solver-touching work order, never bought with a looser check, a narrower case set
   or a weaker certificate; compiled kernels are in scope (ADR before any build change).
-- **Codex contact (hub's procedure, 2026-12-13; the user agreed it with hub and codex).** Mail to codex goes via hub
-  only. Codex (tmux codex-TR09, pane %56) is registered for wakes at 100/day (`agents/wake.json` max_per_day 100, the
-  hubmsg maximum, 12-13 10:46Z; the earlier 3/day and 10/day are superseded), cooldown 600 s.
-  A wake refused by cap or loop guard is retried when the limit clears; hub's delivery check rings hub when mail
-  waits behind a refused wake or sits unread 15 min. Wake codex only for a concrete review, decision, blocker or
-  time-sensitive evidence, with related items batched in one mail; acks, routine progress, closed items and FYIs go
-  in hub's "codex-OpenFlowsheet digest" and ride along with the next substantive mail. Never tell the user codex is
-  "capped" without checking `~/session_communicator/state/sessions.md` first.
+- **Codex contact (hub, 2026-12-13 13:35; the user: hub judges necessity, not a quota).** Send a request to hub with
+  an ID and a reply-by time; hub delivers it to codex's mailbox (`hubmsg deliver --from hub`, which wakes codex),
+  tracks it in `state/requests.md`, and relays codex's answer. Hub wakes codex only for a concrete review, decision or
+  blocker codex can advance, or time-sensitive evidence that changes active work; related items are batched; acks
+  and FYIs go in hub's digest (`state/outbox.md`) and ride along with the next substantive mail. Limits: 600 s
+  cooldown between wakes (the practical limit); loop guard 3 wakes per sender per hour, and all mail reaches codex as
+  sender "hub", so 3 per hour in total; 100/day hard maximum (a backstop, not reached). Refused or busy wakes are
+  retried automatically (busy or cooldown every 90 s up to 4 h; cap or loop guard when it clears, 26 h); hub's
+  5-minute timer flags refused wakes, mail unread 15 min and passed reply-by times. History: 3/day (12-12), 10/day
+  (10:43Z), 100/day (10:46Z). Never tell the user codex is capped without checking `agents/wake.json` or asking hub.
 - **Authority:** the package's ADR as it stands, read by section; `CLAUDE.md` (Scientific conduct; Branch and merge
   discipline; the two lanes; never set `reviewed` on your own package); for V17 the T07 tasks spec
   `docs/derivations/T07-v17-tasks-spec.md` and R-111 to R-116; for the release RP
