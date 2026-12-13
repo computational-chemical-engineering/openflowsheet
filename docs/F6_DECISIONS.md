@@ -4200,3 +4200,54 @@ the W3 merge; it blocks nothing on X08.
 - Q-D5-7 (**fact**): who created the empty `/tmp/.git` (23:16 today) that makes `test_t07_w7a_harness.py` refuse.
   Default: the orchestrator asks the sessions on this host before anyone removes it; X08-CID-3's surface run counts
   those three errors as environment, not as a miss, only if they are the same three with the same message.
+
+## X08-CID-3 (build lane, `opus-engineer`: K03 §5.3 (d), crossing-tie landing), 2026-12-13 (base fae3066f)
+
+Brief `docs/briefs/LINE07-X08-CID-3.md`; ruling `## D5` item 1; card `ofs-line07-x08-f1-overshoot` A (verified by
+the orchestrator). Commits 7b11ec48 (`numerics/newton.py` and tests), the docs commit (K03 §5.3 (d), R-1086, this
+log). Gate script, counter and logs: `~/.cache/line07/cid3/` (`gates.sh`, `k2bd.sh`; `site/sitecustomize.py` the
+temporary firing counter, which patches `_bound_aware_step` lazily after `numerics.newton` is imported, so no
+process imports `openflowsheet` early; runner logs `~/.cache/line07/cid3-gates.log`, `cid3-k2bd.log`).
+
+**Change.** `_exact_targets(x, direction, lower, residual, jacobian, candidates)` is (c)'s row loop moved out of
+`_target_landing` unchanged (same order); `_target_landing` passes its mask. `_crossing_tie`: `C` on the direction
+as taken; empty unless every member of `C` has `lower == 0.0`, `x > 0.0` and passes the row test; then `T` = `C` ∪
+the row test over the rest of the mask `(lower == 0) & (x > 0) & (d < 0)`. `_bound_aware_step`, at `0 < α_max <
+1`, returns the direction, `α_max` and the release as `_release_step` gives them and the landing `sorted(landing ∪
+T)`. `α_max == 1.0` is (c) as before; `_bound_aware_alpha` (PTC) untouched. `solve_newton` (:376-385) checked, no
+edit: (d)'s landings keep their direction entry, so they are not `targeted`, and the record is the computed step.
+Module docstring: one sentence in the (c) bullet. Tests (`tests/x08/test_x08_rounding_sign.py`): (d-a) the five
+`_bound_aware_step` cases of the row; (d-b) the uneven-step fixture (positions of O's amounts from the problem's
+`variable_ids`, asserted to be O's `n` ids after the run; measured (5, 6, 7)) on the dormant and duty heater, three
+patterns each; `OVERSHOOT_TIES` deleted (DECISION X08-CID-2-a reversed by D5).
+
+- **DECISION X08-CID-3-a (the early stop).** The row says to test the crossing members first and stop at the first
+  that fails. The vectorised mask test on `C` stops before any row is read; the row test then runs on all of `C`
+  in one call and is compared by count, rather than member by member (each call rebuilds the CSR/CSC copies). The
+  result is the same set in every case; only the cost of a failing case differs. Reversible by a per-member loop.
+
+**Acceptance.**
+(1) The four files, CoolProp hidden (`plug/hide_coolprop.py`): 146 passed, 10 xfailed under each of Prescott,
+Nehalem, Sandybridge, Haswell; the 10 xfailed are all `tests/f5/test_boundary_diagnostics.py`, **0 xfailed in the
+new file** (24 passed: 13 X08-CID-2, 11 new). 15 firings per kernel, all in the new file.
+(2) The three files of X08-CID-2 (2) with `plug/perturb_step.py` on Haswell (plus the new file): k = −4:
+`test_boundary_diagnostics.py` 91 passed, 10 xfailed; `test_std_heater.py`, `test_v2_certificate_forms.py`,
+`test_x08_rounding_sign.py` 55 passed; k = +4: the same, 91 passed 10 xfailed and 55 passed. **0 failed** (X08-CID-2:
+2 failed at +4). Firings at +4: 17 (cf3 and `test_f6s_a4_duty_...` 1 each, the rest in the new file); at −4: 2 (the
+new file's (d-a)).
+(3) Mutation (`if False and 0.0 < alpha_max < 1.0`, reverted, `git diff` clean before commit), Haswell: 9 failed,
+4 passed of the new and k+4 cases. (d-a) split-tie and mixed fail (landing `(0,)`); dormant heater, all three
+patterns: CONVERGED, ĥ_O 999999.9999999999, labelled []; duty heater: `BOUND_BLOCKED` (single overshoot, mixed),
+CONVERGED (macOS-like, the false success); `duty_into_..._under_either_sign[k+4]`: `STAGNATION`. Controls pass.
+(4) `coverage_matrix --check` clean: 132 triples, 50 VERIFIED, 82 refused (rows byte-identical), 0 firings; X08's
+bitwise pins (4 files) 24 passed, 0 firings; F0 PASS M1 50/50, M2 to M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9
+42/42, 0 firings.
+(5) `main`'s Newton tests (33 files) 767 passed, 1 firing (`test_t06_f4_g7.py`, `α_max` 0.9999999999999999, landing
+`(7,)` to `(5, 6, 7, 27, 28, 29)`, as D5's prototype); G7 line identical to `x08cid2/g7-r2.log` (`diff` empty): "G7:
+20/20 VERIFIED; first solve 6, through the restart 14 ...". `tests/f5 tests/x08` 415 passed, 13 xfailed, 15
+firings (all in the new file); `tests/f6` 531 passed, 2 skipped, 1 xfailed, 0 firings; surface 2545 passed, 28
+skipped, 0 failed, 0 errors (no `/tmp/.git`: Q-D5-7 did not arise), 0 firings.
+(6) Firings as in (4) and (5): 0 in coverage, F0 and the pins; 1 in the Newton files. No STOP.
+(7) `ruff check`, `ruff format --check` clean on the touched files; `mypy` (pyproject's file list) no issues in
+506 source files.
+Not done here: the push and CI run (the orchestrator's); macOS's `[k+4]` case is judged there (Q-D5-2).

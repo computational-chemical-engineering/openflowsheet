@@ -20779,3 +20779,46 @@ heater with duty, on the unperturbed Haswell kernel); `tests/f5 tests/x08` 23, a
 **Watch for.**
 - R2 copied into T04's PTC core without its own argument (scope: the Newton core, as the release).
 - A tolerance added to any of the comparisons.
+
+## R-1086: K03's Newton lands every exact `+0.0` target at a shortened step on which only such targets cross (crossing-tie landing; follows R-1085) (2026-12-12)
+
+| | |
+| --- | --- |
+| Date | 2026-12-12 |
+| Decided by | design lane (`architect`, LINE07-D5 item 1, rule B); the user, Decision Desk card `ofs-line07-x08-f1-overshoot`, option A, signed 2026-12-12; the build lane implemented it on wp/X08 (X08-CID-3, commit 7b11ec48); reaches `main` with the X08 merge card, whose action text names K03 §5.3 (c) (R-1085) and (d) (R-1086) |
+| Normative text | `docs/derivations/K03-solver-spec.md` §5.3 (d) (amended 2026-12-12); `docs/F6_DECISIONS.md` `## D5` Item 1 and the X08-CID-3 work order; `## X08-CID-3` (the measurements) |
+| Evidence | *measured* (wp/X08, local x86-64, OpenBLAS kernels Prescott, Nehalem, Sandybridge, Haswell). Without (d), an uneven overshoot of the heater's outlet amounts (one entry of the step a few ulps off) gives the dormant heater CONVERGED with form `absent`, ĥ_O at its seed, and the duty heater `BOUND_BLOCKED` or a false CONVERGED; the +4ε falsifier gives the duty heater `STAGNATION` (X08-CID-2-F1). With (d): the four acceptance files pass under all four kernels, the step falsifier at ±4ε passes; F0 PASS; `coverage_matrix --check` 50 VERIFIED, 82 refused, 0 firings |
+| Affected packages | K03 (Newton core, `numerics/newton.py`); X08 (the dormant heater's outlet triggers); F6 (dormant heater forms) |
+
+**Decision.** Let `T` be the components that R-1085's row criterion names with `lower_k = 0.0`, `x_k > 0.0` and
+`d_k < 0.0`, whatever the sign of `x_k + d_k`, and `C` the components that cross their bound. At a step with
+`0 < α_max < 1`, if `C` is not empty and `C ⊆ T`, every component of `T` joins the landing set (lands on `+0.0` at
+`α_max`). `d`, `α_max` and the step record are unchanged; every comparison is exact, no tolerance. Each member of
+`T` has the exact bound ratio 1, so a step on which only members of `T` cross is, exactly, the full step landing
+all of them. `numerics/newton.py`: `_crossing_tie` (the row test `_exact_targets`, factored out of
+`_target_landing`), applied by `_bound_aware_step` after `_release_step`; PTC's `_bound_aware_alpha` untouched.
+
+**Rejected alternatives, and why** (D5 item 1).
+- (A) `d_k := −x_k` on every member of `T` and `α_max` recomputed: it moves `α_max` to 1 on steps that land
+  correctly today (49 firings in `main`'s Newton files and one failed test, against (d)'s 1 and 0).
+- (B′) A ratio tolerance on the crossing landing: a tolerance where an exact criterion exists, and it misses `T`'s
+  non-crossing members.
+- (C′) Land every crossing component at `α_max`: lands components whose exact step does not reach the bound.
+- (D′) Land all of `T` whenever the minimum ratio is attained in `T`: wrong when a component outside `T` crosses a
+  few ulps later.
+- (E′) A contract-level fix (closure or screen): rejected as X08-CID ruling 2 rejects (ii) and (iii).
+
+**Firings** (a temporary counter outside the repository, X08-CID-3 item (6)). `coverage_matrix --check` 0; F0 0;
+X08's bitwise pins 0; `main`'s Newton tests (33 files) 1, `tests/test_t06_f4_g7.py` (start 3, `α_max`
+0.9999999999999999, landing `(7,)` to `(5, 6, 7, 27, 28, 29)`), the G7 line identical to R-1085's run;
+`tests/f6` 0; surface suites 0; `tests/f5 tests/x08` 15, all in `tests/x08/test_x08_rounding_sign.py`.
+
+**What would reopen it.**
+- A firing in a VERIFIED coverage case, the pins or F0, or a move of F0.
+- A crossing tie with a component outside `T` (Q-D5-1: no rule; a block form of (c) would need its own exactness
+  argument).
+- A CI platform (aarch64, Accelerate, Windows) on which the constructed tie is classed otherwise (Q-D5-2).
+
+**Watch for.**
+- (d) copied into T04's PTC core without its own argument (scope: the Newton core, as (c)).
+- A tolerance added to any of the comparisons.
