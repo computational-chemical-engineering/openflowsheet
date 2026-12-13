@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import copy
 import importlib.util
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -202,6 +201,17 @@ def harvest_context(envelope: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+#: The v0.1 packages, the quote's denominator: P00-P03, K01-K06, T01-T07 and T05b. An explicit
+#: frozen set, not a pattern: a later id (K0, K07, P99, PERF) never joins it (codex K0-RES).
+V0_1_PACKAGES = frozenset(
+    {
+        "P00", "P01", "P02", "P03",
+        "K01", "K02", "K03", "K04", "K05", "K06",
+        "T01", "T02", "T03", "T04", "T05", "T05b", "T06", "T07",
+    }
+)  # fmt: skip
+
+
 def test_a21_every_item_is_classified_once_and_resolves(
     envelope: dict[str, Any], harvest_context: dict[str, Any]
 ) -> None:
@@ -210,14 +220,8 @@ def test_a21_every_item_is_classified_once_and_resolves(
     # Spec §10's quoted size: 18 manifests of P00-T07, 87 + 145 limitations; plus every non-pass
     # check. Later packages' manifests (T08's since the alpha, MR-3; v0.2's M01 on) are harvested
     # too, but are not in the quote.
-    v0_1 = {
-        key
-        for key in items
-        # The v0.1 ids are P00-P03, K01-K06, T01-T07 (with T05b): a letter and two digits. A
-        # later id that merely starts with P, K or T (K0, PERF) is not one of them (LINE07 K0).
-        if re.fullmatch(r"[PKT]\d{2}[a-z]?", key[0].split("/")[1])
-        and not key[0].startswith("evidence/T08/")
-    }
+    assert all((ROOT / "evidence" / package).is_dir() for package in V0_1_PACKAGES)
+    v0_1 = {key for key in items if key[0].split("/")[1] in V0_1_PACKAGES}
     manifests = {path for path, _ in v0_1}
     limitations = [key for key in v0_1 if key[1].startswith("limitations")]
     assert (len(manifests), len(limitations)) == (18, 232)
