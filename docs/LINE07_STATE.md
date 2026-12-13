@@ -58,7 +58,8 @@ with F8), one per package at its widening end.
 
 **HOLD (2026-12-13, LINE07-PERF-hold): no new feature work order starts until the PERF resume gate on the user's
 card is met.** In flight only: X08's CI 49044228072 (watcher, `~/.cache/line07/x08-ci4-watch.log`) and merge, and
-the VR blockers. Cards filed: PERF gate, VR amendments (ids from hub).
+the VR blockers. Cards open on the Desk (filed 2026-12-13, hub concurs A, hub rings on sign-off): `ofs-line07-perf-gate`,
+`ofs-line07-vr-amendments` (verify with the option texts exactly as sent in LINE07's DECISION-REQUEST; § is U+00A7).
 
 1. **X08-CID-3 reports:** judge on D5's (1)-(7) (wp/X08 `docs/F6_DECISIONS.md` `## D5`); spot-check the {5: +4} tie
    test under Haswell. Run `tests/test_f1_builtin_identity.py` and `registry_builtin.py --check`, refresh the
