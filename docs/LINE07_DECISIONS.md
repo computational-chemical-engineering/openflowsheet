@@ -2827,3 +2827,10 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   `test_t08_w2_support_envelope.py:215` that counted any id starting with P, K or T as v0.1 (K0; PERF will hit it too):
   fixed in the working tree (harvest rows, HARVEST_SIZE (122, 1311, 187), support matrix, exact v0.1 id regex);
   surface suites running before the commit and push. K0-RES (results plus Q1-Q3) sent to codex via hub.
+- 2026-12-13 LINE07-K0-RES: codex (18:26Z via hub; filed `docs/derivations/K0-RES-codex.md`): local evidence supports
+  the four-leg CI, acceptance conditional on it. Q1: a narrow `_dot` NaN exception accepted with raw/allowed counts
+  reported apart; Q2: K0-7's exact-version `[native]` extra adopted (markers do not establish wheel availability);
+  Q3: provenance deferral only while no native solve; a versioned numerical-policy addendum before K1 production.
+  Pre-CI blockers found by codex: `ci.yml:1314` retries any strict failure as non-reference (would make green
+  meaningless); the NaN test requires differing signs on every platform. DECISION: hold the wp/K0 push; K0b (brief
+  `docs/briefs/LINE07-K0b.md`, opus-engineer) fixes them first, with the explicit frozen v0.1 id set.
