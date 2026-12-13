@@ -2581,3 +2581,14 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   `docs/decision-register.md` R-1084 vs R-1085/R-1086, all kept). Manifest at 26932a44 generated after Windows
   (script `~/.cache/line07/x08_manifest.py`; delta from 95dcdb7d: 27 commits, 16 src files, compiler
   c90e4c92 -> d0028d83, registry 1f5d1fe6 -> 1b705c14).
+- 2026-12-13 DECISION LINE07-PERF-codex-amendments: codex's review of PERF-plan af2ae206 arrived 09:23Z (mail
+  `20261213T092309-codex-OpenFlowsheet-8a4e.md`, after a reminder at 09:22Z: hub's 00:39Z request had been read but
+  codex went idle). Five amendments, all adopted as PERF-plan §0.1 A1-A5: F5 is `benchmarks/x08/changeset.json` on
+  the public route (`tests/x08/test_decanter.py:185`), not `test_record_admission` `case_revision()`; X2 is CF-3
+  (`tests/f6/test_std_heater.py:165`, public route or labelled solver-only), OQ-1 confirmed; the changed kind pins
+  spec id, unit, bits and expected outcome per c1/c2, fresh solves only, unexpected outcomes block the row; N frozen
+  per row from the pilot through P3, `perf_counter_ns`, median-total sample for the split, P3 on TR09 with the same
+  BLAS kernel and no speed-index scaling (OQ-5 default changed); P1-5 within M1 only, M2 recomputes, poison on the
+  values check (2) judges, and the plan's falsifier "change back hits" corrected to a miss (one entry per point).
+  Anchors checked at wp/X08 26932a44. Alternative: a design-lane pass on the amendments (rejected: each is stricter
+  or a correction, none moves numerics). Reversible by: reverting the PERF-plan commit. PERF-1 waits for X08's merge.

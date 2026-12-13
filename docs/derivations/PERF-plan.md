@@ -31,6 +31,39 @@ Amendments, each with its reason:
   calls repeating within one provider. The blueprint's exact property cache (§6.4, `thermo/cache.py`) is the
   sanctioned mechanism.
 
+### 0.1 Amendments from codex's review of af2ae206 (mail 2026-12-13T09:23Z; adopted by the orchestrator)
+
+They bind PERF-1 and win over any text below that they contradict.
+
+- **A1 (F5).** F5 is the committed `benchmarks/x08/changeset.json` through the public route as
+  `tests/x08/test_decanter.py:185` (`public_case`: `api commit_change`, `api solve`) runs it; this is codex's 446 s
+  case. `protocol.json` records the change set's revision id and record hashes. `tests/f6/test_record_admission.py`
+  `case_revision()` is a different generator (revision id, provenance, method settings): direct `run_v2_compiled`
+  counts are kept in a separate row and must first be shown to take equal inputs (equal input digests).
+- **A2 (F4, X2).** OQ-1's default is confirmed. X2 is CF-3, a dormant heater with nonzero duty, expected
+  `SPECIFICATION_CONFLICT` with `zero_flow_conflict(heater.htr_energy)` (`tests/f6/test_std_heater.py:165`).
+  PERF-1 confirms a public route for it before the freeze, else labels the row solver-only. No arbitrary x 10
+  specification.
+- **A3 (changed kind).** `protocol.json` pins, for c1 and c2 separately: the specification id, its unit, the input
+  bits before and after the change, and the expected outcome. A test proves the one-ulp change survives
+  serialization and unit conversion. Every changed and warm sample is a fresh solve (no result or bundle replay).
+  c1 and c2 are separate rows. An unexpected outcome is kept in `samples.jsonl` and blocks that row from passing; it
+  is never replaced by a later success.
+- **A4 (statistics, host).** N = 5 or 3 and median with the raw range stand; N is frozen per row at the pilot and
+  kept through P3. Flagged attempts are kept; the rerun rule (which sample is rerun, once) is in `protocol.json`
+  before the first sample. A noisy or borderline row is confirmed before it passes. All stamps use
+  `time.perf_counter_ns` (system-wide monotonic on Linux) in parent and child. Warm failure latency starts at the
+  call. The card's per-boundary split uses the sample whose total is the median (component medians need not sum),
+  and each row's end-to-end time is confirmed once with no wrappers. P3 runs on TR09 in the same pinned environment
+  and the same effective BLAS kernel; budgets are never scaled by the PR speed index (P2 may change that kernel). A
+  different host needs a paired rerun of the frozen baseline there and an explicit budget ruling (OQ-5's default).
+- **A5 (P1-5, falsifiers).** P1-5 holds within the fresh M1 only, with exact immutable native results and unchanged
+  checks; M2 starts empty and recomputes (OQ-4's default). The roughly 32 s M1 saving is reported apart from
+  keeping M2. Tests prove M1's and M2's misses independently and that neither hits the solver's or an earlier
+  certify's entries. The poison test perturbs the solver-side values that check (2) actually judges, not only a store
+  entry that may never be read. P1-1 keeps one entry per point, so A, B, A misses on the return to A after B
+  succeeded (corrects §5's "change back hits").
+
 ## 1. Scope
 
 In: the P0 protocol and runner specification; the P1 exact-reuse designs (P1-1 to P1-6); the budget card's form;
@@ -79,13 +112,13 @@ route's P1 items (designed after P0's count runs show its duplicates; none are d
 | F2 | Rankine, `examples/rankine-cycle.changeset.json` | cold: the quickstart CLI commands (`docs-site/getting-started/quickstart.md`, as `tests/test_doc_examples.py:180` runs them); warm/changed: the quickstart Python block's solve repeated in one process | cold, warm, changed | base |
 | F3 | `benchmarks/syn001/cases/SYN-001-nominal.yaml` | its registered route, public solve | cold, warm, changed | base |
 | F4 | SYN-001 hard start (OQ-1): `SYN-001-A02-355-dew-guess-377.yaml` | as F3 | cold, warm | base |
-| F5 | X08 decanter: `tests/f6/test_record_admission.py` `case_revision()` with `_projections()` registered | public solve (codex's 446 s route); counts also through `run_v2_compiled` | cold, warm, changed | base |
+| F5 | X08 decanter: `benchmarks/x08/changeset.json` (A1) | public route as `tests/x08/test_decanter.py:185`; direct `run_v2_compiled` counts in a separate row with equal inputs shown | cold, warm, changed | base |
 | F6 | C-MW, `benchmarks/opt/performance.py` | its own phase times (certify, twin, ipopt, verify), two starts | cold | nlp |
 | F7 | `benchmarks/m02/c1-loop-real.json` | its runner, qualified host | cold | reactor |
 | S1 | codex §1.4 synthetic: FB-04 unit terms duplicated, U in {10, 20, 40, 70, 100} | `_Verifier.unit_tolerance` once per unit | counts + certify wall | base |
 | S2 | E-F6-15 column, stages {10, 20, 40, 70, 100} | F6-WO8's fixture if present at the P0 SHA (OQ-7) | record only | base |
 | X1 | `SYN-001-conflicting-heater-spec.yaml` | as F3 | failure latency | base |
-| X2 | v2 failure case (OQ-2) | as F1 | failure latency | base |
+| X2 | CF-3 dormant heater with nonzero duty, `SPECIFICATION_CONFLICT` (A2, `tests/f6/test_std_heater.py:165`) | public route if one exists, else labelled solver-only | failure latency | base |
 
 Unavailable environment: the runner probes it (`scripts/m03_nlp_check.sh` for nlp; the reactor env's import for
 F7), records `skipped: environment_unavailable(<env>)` with the probe's output, and never drops the row. A skipped
@@ -104,7 +137,7 @@ Samples run one at a time; no other job of this session runs during a timing run
 
 | boundary | v2 route function (wrapped from outside, no source edit) |
 | --- | --- |
-| proc | parent `time.time()` before spawn -> child's first line (interpreter start) |
+| proc | parent `time.perf_counter_ns()` before spawn -> child's first line (interpreter start) |
 | import | child's first line -> after the route's import list |
 | store | first call of `records/stack.py` `LegacyStore.store` (the lazy load; subtracted from its caller) |
 | material, topology | `v2_compiled_run._material`, `_topology` |
@@ -242,7 +275,7 @@ Each item states: evidence, full context, key, scope, invalidation, location, pr
   (default on) and a context manager `exact_reuse_disabled()` for the A/B tests. No environment variable.
 - **Proof plan.** (a) same-process A/B on F1, F2, F5 and the native test sets (`tests/f4`, `tests/f5`, `tests/f6`,
   `tests/x08`): equal `x`, certificate document and bundle structural digests; (b) I3's battery; (c) falsifiers:
-  one-ulp change misses, change back hits, re-registered point misses, another provider misses, disabled gives zero
+  one-ulp change misses, change back misses (one entry per point, A5), re-registered point misses, another provider misses, disabled gives zero
   hits; (d) poison test: replace the solver's stored face with a perturbed copy, then certify: check (2) must fail
   (the verifier never reads a solver store), and the verifier's fresh model starts with an empty store; (e) exact
   hit counts on F5: solver hits 4, M1 hits 1, M2 hits 0.
@@ -418,11 +451,11 @@ slope <= 1.3 where F6-WO8's fixture exists; (4) every miss reported with its thr
 
 | id | question | needs | default |
 | --- | --- | --- | --- |
-| OQ-1 | Which case is SYN-001's "registered hard start"? | fact (codex) | `SYN-001-A02-355-dew-guess-377` (T04 HOM-02: the contract cycles, recovery edge 3 converges) |
-| OQ-2 | Which v2 case gives failure latency? | fact | the first test in `tests/f6` or `tests/test_f8_*` that solves a v2 revision to an expected outcome other than CONVERGED, named in `protocol.json`; if none, FB-04 with its first specification x 10, outcome recorded, not judged |
+| OQ-1 | Which case is SYN-001's "registered hard start"? | fact (codex) | answered (A2): `SYN-001-A02-355-dew-guess-377` (T04 HOM-02) |
+| OQ-2 | Which v2 case gives failure latency? | fact | answered (A2): CF-3, dormant heater with nonzero duty |
 | OQ-3 | Is verifier-internal reuse in one fresh model acceptable (P1-5)? | design-lane confirmation (reviewer) | yes; one-line revert |
 | OQ-4 | Must the verifier's second fresh model recompute (M2)? | user preference | yes; untouched in P1; shown on the card |
-| OQ-5 | P3's host | user preference | TR09; on another host, budgets scale by the host speed index ratio, rule fixed on the card |
+| OQ-5 | P3's host | user preference | TR09, same pinned environment and BLAS kernel (A4); another host needs a paired baseline rerun there and an explicit budget ruling, never speed-index scaling |
 | OQ-6 | Is CoolProp-HEOS pure enough for P1-6? | fact | excluded |
 | OQ-7 | Does F6-WO8's E-F6-15 fixture exist at the P0 SHA? | fact | record S2 if present; else S1 only |
 | OQ-8 | Do tests pin internal hit counts? | preference | yes, F5 only, numbers from P0's count run, logged in `PERF_DECISIONS.md` |
