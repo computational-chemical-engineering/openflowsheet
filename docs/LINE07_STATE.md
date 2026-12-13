@@ -59,18 +59,13 @@ with F8), one per package at its widening end.
 **PAUSE in force (card `ofs-line07-perf-gate` VERIFIED A, 2026-12-13): no new feature work order starts until
 PERF passes (P0, P1 bit-identical, budgets signed on a later card, P2 unless waived, codex's P3 rerun).** Only
 X08's merge and VR-1..3 continue. Card `ofs-line07-vr-amendments` VERIFIED A (defaults Q1, Q2, Q4, Q7): VR on wp/VR
-after X08 merges, `executed` at VR-1's launch. Running: Windows rerun of CI 49044228072 (attempt 2, job 150929800038; background watcher, log
-`~/.cache/line07/x08-ci4b-watch.log`; Windows job started 04:24Z, expect about 08:30Z). Codex inbox watcher:
+after X08 merges, `executed` at VR-1's launch. CI 49044228072 green on all legs (Windows attempt 2 passed). Codex inbox watcher:
 `hubmsg wait --name OpenFlowsheet-TR09` in the background (restart after a reset). PERF-0 done (plan `docs/derivations/PERF-plan.md`; codex's amendments in as §0.1 A1-A5,
 2026-12-13). No agent running.
 
-1. **X08 merge (LINE07-X08-CI4):** attempt 1 green on ubuntu, arm, macOS (k+4 passed), default-install; Windows
-   lost its runner, rerun as attempt 2. When it ends: Windows green -> `python ~/.cache/line07/x08_manifest.py "windows-latest
-   attempt 2 <totals>"` in the x08 worktree, `tests/test_evidence_manifests.py`, commit the manifest alone on wp/X08 (no push), fill MANIFEST_SHA
-   and the Windows totals in `docs/briefs/LINE07-X08-merge-card.md`, DECISION-REQUEST to hub. Windows red -> read
-   its check.sh steps; a test failure goes to a fix WO, a second runner loss to the user. On VERIFIED A: merge with
-   the two conflict resolutions on the card, F0 + `tests/test_sl19_slice_e2e.py` on main, push main, delete the
-   x08 worktree and perf0.
+1. **X08 merge card `ofs-line07-x08-merge` sent to hub (2026-12-13).** Candidate wp/X08 8c7c5051 (manifest `tested`
+   at 26932a44). On VERIFIED A: merge with the two conflict resolutions on the card, F0 + `tests/test_sl19_slice_e2e.py`
+   on main, push main, write `executed`, delete the x08 worktree and perf0. On B: the same, no push. On C: hold.
 2. **After the X08 merge, two slots:** `wp/VR` from main (worktree `.claude/worktrees/vr`), VR-1 (opus-engineer; brief `docs/briefs/LINE07-VR-1.md` written,
    from the VR note §7; write `executed` on `ofs-line07-vr-amendments` at launch),
    then VR-2, VR-3; reviewer; CI; merge card; milestone mail to codex. In parallel `wp/PERF` from main, PERF-1

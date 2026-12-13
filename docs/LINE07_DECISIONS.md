@@ -2597,3 +2597,9 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   pending), get one follow-up when overdue, then go to the user as an unresolved blocker; silence never implies
   approval; routine FYIs untracked. Adopted for LINE07 (state file section "Open peer requests"). Alternative: keep
   untracked mail (rejected: the PERF review stalled 8.5 h after being read). Reversible by: deleting the section.
+- 2026-12-13 FINDING LINE07-X08-CI4b: CI 49044228072 attempt 2, windows-latest (job 150929800038) `success`: 20180
+  passed, 3564 skipped, 17 xfailed, 0 failed (4:52:36), mypy Success 506 files, F0 success. With attempt 1 all four
+  check legs, default-install and identity are green at wp/X08 26932a44; codehealth informational failure. Manifest
+  `tested` at 26932a44 committed as wp/X08 8c7c5051 (`tests/test_evidence_manifests.py` 745 passed; not pushed).
+  Merge card `ofs-line07-x08-merge` (A merge + F0 + slice e2e + push main, rec; B merge, push with wp/VR; C hold) sent
+  to hub as DECISION-REQUEST 2026-12-13 (`docs/briefs/LINE07-X08-merge-card.md`).

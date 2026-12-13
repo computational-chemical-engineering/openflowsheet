@@ -1,4 +1,4 @@
-# LINE07 X08: merge card draft (send to hub as DECISION-REQUEST when the Windows leg is green)
+# LINE07 X08: merge card (sent to hub as DECISION-REQUEST 2026-12-13)
 
 Card id proposal: `ofs-line07-x08-merge`. Send only after CI run 49044228072 (ci, wp/X08 26932a44) has `success` on
 all four check legs. Attempt 1: ubuntu-latest, ubuntu-24.04-arm, macos-latest, default-install and identity `success`;
@@ -8,11 +8,12 @@ X08 run). Fill in the manifest commit and the Windows totals before sending.
 
 ## Facts for the card
 
-- Head tested by CI: wp/X08 26932a44. Merge candidate: wp/X08 at the manifest commit on top of it
+- Head tested by CI: wp/X08 26932a44. Merge candidate: wp/X08 8c7c5051, the manifest commit on top of it
   (`evidence/X08/26932a44.../manifest.json`, status `tested`, not reviewed); delta from 26932a44 = that one file.
 - CI 49044228072 per leg (scripts/check.sh, every step success): ubuntu 23658 passed 0 failed; arm 23626 passed 0
   failed; macOS 20387 passed 0 failed, including `test_x08cid2_dormant_heater_under_either_sign[k+4]` (the X08-CI3
-  failure that card `ofs-line07-x08-f1-overshoot` addressed); default-install 20018 passed 0 failed; mypy clean on 506
+  failure that card `ofs-line07-x08-f1-overshoot` addressed); default-install 20018 passed 0 failed; windows-latest (attempt 2, job 150929800038) 20180 passed 0 failed
+  (4:52:36); identity success; mypy clean on 506
   files; 17 strict xfails on each leg, unchanged.
 - Delta from the last tested manifest (95dcdb7d), triage 3.2c: 27 commits, 16 src files (+281 -87). Numerics:
   `numerics/newton.py` K03 §5.3 (c) exact-target landing (R-1085, card `ofs-line07-x08-cid-landing` A) and (d)
@@ -40,7 +41,7 @@ X08 run). Fill in the manifest commit and the Windows totals before sending.
 
 ## Action texts (verbatim)
 
-A: "Merge wp/X08 at MANIFEST_SHA into main with a merge commit, resolving the two textual conflicts as on the card
+A: "Merge wp/X08 at 8c7c5051 into main with a merge commit, resolving the two textual conflicts as on the card
 (scripts/slice_e2e.py: main's version; docs/decision-register.md: R-1084, R-1085, R-1086 all kept). This brings K03
 §5.3 (c) exact-target landing (R-1085) and (d) crossing-tie landing (R-1086) to main, with the manifest delta from
 95dcdb7d as stated, the full coverage table having run on Linux x86-64 only. Then run F0 (scripts/corpus_identity.py
