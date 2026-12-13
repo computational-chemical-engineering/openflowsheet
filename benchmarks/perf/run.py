@@ -727,7 +727,7 @@ def child_external(child: Child, spec: Mapping[str, Any]) -> list[dict[str, Any]
                 "runner": summary,
             }
 
-    return [child.measured(run, f"cold{spec['index']}")]
+    return [child.measured(child.stack.wrap("runner", run), f"cold{spec['index']}")]
 
 
 def speed_index() -> dict[str, Any]:
