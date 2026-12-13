@@ -2705,3 +2705,10 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   self-reset, bridge), versioned, with PROCEDURE-CHANGE notices to sessions on each file's uses: line. The copied
   codex rules in `docs/LINE07_RULES.md` replaced by a pointer; memory likewise. Root cause of the two wrong cap
   statements: stale copies (compaction summary; a history line in hub's sessions.md), no change notice.
+- 2026-12-13 the user: "How far are the measurements along? I would like to proceed with the design..." State:
+  PERF-1's pilot (cd256614, 14/16 rows, S2 skipped fixture_absent) and profile-run2 (8e405f27, F1-F5) are in; two
+  count runs still run. Findings: F5 cold 395.5 s; F5 c2 (n_I_W 40.0 -> 40.4) 7909 s; F5 profile PR 53 %, flash
+  search 46.5 % with Python overhead on tiny ops (dual arithmetic 14.5 M calls, lstsq 1.23 M per RR direction);
+  F1 warm 343 ms, 99.8 % data path. DECISION LINE07-PERF-P2D: the P2 design pass (architect, brief
+  `docs/briefs/LINE07-PERF-P2D.md`) starts at the first free agent slot (the 2-agent rule holds); PERF-P0-1 sent to
+  codex via hub (reply-by 20:00Z) as design input.

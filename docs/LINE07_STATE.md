@@ -72,7 +72,11 @@ about 300k tokens, waiting on its F5 pilot; if it ends incomplete, a fresh engin
    counts and profile; the timing baseline; PERF-2; the P2 design; VR-1..VR-3 with the reviewer's findings) goes to
    codex via hub as a discussion request (ID, numbers, `file:line` anchors, the question, reply-by), tracked under
    Open peer requests; its answer is filed and weighed before the next WO or card on that line.
-2. PERF-1 reports: judge on its acceptance. Then the timing baseline via `.claude/skills/line07/run.sh
+2. **P2 design (the user 2026-12-13: proceed with the design):** brief `docs/briefs/LINE07-PERF-P2D.md` (architect,
+   note `docs/derivations/PERF-P2-design.md` plus a proposed ADR). Launch it at the first free agent slot (VR-3 or
+   PERF-1 reporting). Pilot and profile are in (wp/PERF 8e405f27 profile-run2; pilot cd256614): F5 cold 395 s, PR
+   53 %, flash search 46.5 %; **F5 c2 7909 s** (1 % spec change, 20x base): a finding for the design and the card.
+   PERF-1 reports: judge on its acceptance. Then the timing baseline via `.claude/skills/line07/run.sh
    perf-p0-timing ...` (command in `docs/PERF_DECISIONS.md`) on a quiet host (no VR suites running). Then PERF-2
    (P1-1, P1-2, P1-5) and, beside it, the P2 design pass (architect) on P0's profile with compiled kernels in scope
    (the user 2026-12-13; DECISION LINE07-PERF-compiled; codex's PERF-REV-2 answer folded in; an ADR before any build
@@ -86,7 +90,9 @@ about 300k tokens, waiting on its F5 pilot; if it ends incomplete, a fresh engin
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
-None open.
+- PERF-P0-1 (to codex via hub, sent 2026-12-13T13:40Z, reply-by 20:00Z): the pilot and the cold profiles; asks (a)
+  kernel boundary per flash vs per PR call, (b) the c2 diagnosis, (c) P1 items made moot. Answer goes to the P2
+  architect as input.
 - Closed: PEC-1 (Peclet wheels) answered 2026-12-13: flow only, four platforms, import smoke test only.
 - Closed: PERF-REV-3 (Cython vs nanobind) answered 2026-12-13: C++/nanobind first after a packaging trial,
   Cython fallback; `docs/derivations/PERF-REV-2-codex.md`.
