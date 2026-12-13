@@ -2742,3 +2742,9 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   start. Estimates: F5 cold 395 s -> 103 (P1) -> 39-55 (guard) -> 15-19 (E1) -> 2.5-3.5 s (K3); F1 warm 343 ->
   110-150 ms. Judged complete against the brief's 8 items. Review request PERF-P2D-1 sent to codex via hub
   (reply-by 22:00Z). VR reviewer launched in the architect's slot (brief `docs/briefs/LINE07-VR-REV.md`).
+- 2026-12-13 LINE07-PERF-P2D-1: codex answered (15:06Z via hub; filed `docs/derivations/PERF-P2D-1-codex.md`):
+  accepts the staged kernel boundary (K1, K2, K3a/b, Python controller, K4 conditional); BLOCK 1: §5.1's pi > S no-op
+  proof is false; BLOCK 5: §4's c2 harness hashes `_flash`, not `_bracketed`. Orchestrator reproduced point 1's
+  counterexample on main (beta (0.5, 0.5, 0), g (0, 0, 0.2)). DECISION LINE07-PERF-P2D-A: a fresh architect amends
+  the note and ADR 0079 (brief `docs/briefs/LINE07-PERF-P2D-A.md`) at the next free slot; the budget card waits for
+  it. The architect's large context is not resumed (agent budget rule).

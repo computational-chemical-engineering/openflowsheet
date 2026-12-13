@@ -89,8 +89,8 @@ design done (main 44f534ba: `docs/derivations/PERF-P2-design.md`, ADR 0079 propo
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
-- PERF-P2D-1 (to codex via hub, sent 2026-12-13, reply-by 22:00Z): review of the P2 design (pi > S guard, §6.2
-  boundary departure, §7 identity policy, §11 stage table, §4 c2 rule). Answer folds into the design before the card.
+- Closed: PERF-P2D-1 answered 15:06Z (`docs/derivations/PERF-P2D-1-codex.md`): two BLOCKs; amendment brief
+  `docs/briefs/LINE07-PERF-P2D-A.md` (architect, next free slot) before the budget card.
 - Closed: PERF-P0-1 answered 13:35Z (`docs/derivations/PERF-P0-1-codex.md`, input to the P2 brief).
 - Closed: PEC-1 (Peclet wheels) answered 2026-12-13: flow only, four platforms, import smoke test only.
 - Closed: PERF-REV-3 (Cython vs nanobind) answered 2026-12-13: C++/nanobind first after a packaging trial,
