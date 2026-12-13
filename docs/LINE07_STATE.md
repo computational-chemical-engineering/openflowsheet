@@ -56,37 +56,50 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**PAUSE in force (card `ofs-line07-perf-gate` VERIFIED A, 2026-12-13): no new feature work order starts until
-PERF passes (P0, P1 bit-identical, budgets signed on a later card, P2 unless waived, codex's P3 rerun).** Only
-X08's merge and VR-1..3 continue. Card `ofs-line07-vr-amendments` VERIFIED A (defaults Q1, Q2, Q4, Q7): VR on wp/VR
-after X08 merges, `executed` at VR-1's launch. CI 49044228072 green on all legs (Windows attempt 2 passed). Codex inbox watcher:
-`hubmsg wait --name OpenFlowsheet-TR09` in the background (restart after a reset). PERF-0 done (plan `docs/derivations/PERF-plan.md`; codex's amendments in as §0.1 A1-A5,
-2026-12-13). No agent running.
+**PAUSE in force (card `ofs-line07-perf-gate` VERIFIED A): no new feature work order starts until PERF passes.**
+X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
+background (restart after a reset).
 
-1. **X08 merge card `ofs-line07-x08-merge` sent to hub (2026-12-13).** Candidate wp/X08 8c7c5051 (manifest `tested`
-   at 26932a44). On VERIFIED A: merge with the two conflict resolutions on the card, F0 + `tests/test_sl19_slice_e2e.py`
-   on main, push main, write `executed`, delete the x08 worktree and perf0. On B: the same, no push. On C: hold.
-2. **After the X08 merge, two slots:** `wp/VR` from main (worktree `.claude/worktrees/vr`), VR-1 (opus-engineer; brief `docs/briefs/LINE07-VR-1.md` written,
-   from the VR note §7; write `executed` on `ofs-line07-vr-amendments` at launch),
-   then VR-2, VR-3; reviewer; CI; merge card; milestone mail to codex. In parallel `wp/PERF` from main, PERF-1
-   (PERF-plan §8) with codex's amendments (PERF-plan §0.1 A1-A5, in).
-3. **W3** (W3-D5-1 PASS, head 0f52eaac). After X08 is on main: one WO merging main into wp/W3 (conflicts in
-   `verify/phase_check.py`, registry re-pin, the 31 mypy errors, the joint D5 (d) x trial-map control, triage 3.2b);
-   the U-2 card (text `docs/derivations/W3-U2-card-text.md` on wp/W3); WO6; W3 close-out with slice §7 vs gate table
-   reconciled (triage 2.1c).
-4. **1.0 contract revision** (the user's Q1-Q8 feedback via codex, LINE07-C10-feedback): one specifier pass in a free
-   slot off the critical path (revised `docs/roadmap/1.0-contract-draft.md`, ADR and roadmap amendment text; Q5's
-   fourth study as a separate option with cost; never the ammonia manuscript). Agreed points: `docs/roadmap/1.0-contract-revision-notes.md`
-   (mail to codex via hub, milestones only: VR ready, draft before the card). Census, performance and gap assessment,
-   and the 0.8-1.0 priorities first in 0.8; then one Desk card (A with the fourth study, B without, C hold).
-5. Then the tail (WT), the X items, REL070 (line file carries the per-exit table, triage 2.1d; the four W3 outcomes
-   and the `local` qualifier, 2.1a-b; the 3.3 manifest guard in the RC preflight).
+Running (1 agent): **VR-4** (opus-engineer, worktree vr, wp/VR; fix round, main merged in, manifest; brief
+`docs/briefs/LINE07-VR-4.md`). PERF-1 done and judged (wp/PERF 6fe861b6, P0 SHA 8e405f27). P2 design amended (main
+35e013de), cleared by codex (PERF-P2D-2). **Card out: `ofs-line07-adr0079-step0`** (A Step 0 only on wp/K0,
+recommended): on VERIFIED A, write the K0 brief (design §6.6, §9 row K0, codex's clean-install test point) and launch
+it. **Timing baseline next:** when VR-4's tests end and no local test job runs, start the command in
+`docs/PERF_DECISIONS.md` "PERF-1 results" (`run.sh perf-p0-timing ...`, about 9-10 h); no local test agent until it
+ends; then PERF-2.
 
-Older positions and next-action blocks: `docs/LINE07_STATE_history.md`.
+1. VR: VR-4 running; when it reports, judge; then push wp/VR, CI on all legs (watch q_decanter, note §9 Q3),
+   merge card (Desk).
+2. **P2 design (the user 2026-12-13: proceed with the design):** brief `docs/briefs/LINE07-PERF-P2D.md` (architect,
+   note `docs/derivations/PERF-P2-design.md` plus a proposed ADR). Launch it at the first free agent slot (VR-3 or
+   PERF-1 reporting; launched 2026-12-13 in VR-3's slot). Pilot and profile are in (wp/PERF 8e405f27 profile-run2; pilot cd256614): F5 cold 395 s, PR
+   53 %, flash search 46.5 %; **F5 c2 7909 s** (1 % spec change, 20x base): a finding for the design and the card.
+   PERF-1 reports: judge on its acceptance. Then the timing baseline via `.claude/skills/line07/run.sh
+   perf-p0-timing ...` (command in `docs/PERF_DECISIONS.md`) on a quiet host (no VR suites running). Then PERF-2
+   (P1-1, P1-2, P1-5) and, beside it, the P2 design pass (architect) on P0's profile with compiled kernels in scope
+   (the user 2026-12-13; DECISION LINE07-PERF-compiled; codex's PERF-REV-2 answer folded in; an ADR before any build
+   change). Questions for the user: the decanter budget (aspiration 2 s) and M2 (OQ-4); both go on the budget
+   card (Decision Desk; the user 2026-12-13: every decision via the Desk, never in chat).
+3. **W3**: one WO merging main into wp/W3 (conflicts in `verify/phase_check.py`, registry re-pin, 31 mypy errors,
+   the joint D5 (d) x trial-map control, triage 3.2b); the U-2 card; WO6; close-out (triage 2.1c). Paused by the
+   PERF gate unless it counts as merge work (ask the user at the budget card).
+4. **1.0 contract revision**: deferred to 0.8 planning (DECISION LINE07-C10-feedback).
+5. Then WT, the X items, REL070.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
-None open. PERF-REV-1 (codex, PERF-plan §3 and P1-5) answered 2026-12-13 09:23Z, adopted as PERF-plan §0.1.
+- Closed: PERF-1-RES answered 16:11Z (`docs/derivations/PERF-1-RES-codex.md`): P2-0a after PERF-2; capture c2 inputs
+  now; S1 is PERF-3; F6 timing defect is a separate small WO.
+- Closed: PERF-P2D-2 answered 15:34Z (`docs/derivations/PERF-P2D-2-codex.md`): blocks resolved; K0 card may go.
+- Closed: VR-RES-1 answered 15:21Z (`docs/reviews/VR-RES-1-codex.md`): V-1..V-3 closed; q_decanter rule for CI there.
+- Closed: PERF-P2D-1 answered 15:06Z (`docs/derivations/PERF-P2D-1-codex.md`): two BLOCKs; amendment brief
+  `docs/briefs/LINE07-PERF-P2D-A.md` (architect, next free slot) before the budget card.
+- Closed: PERF-P0-1 answered 13:35Z (`docs/derivations/PERF-P0-1-codex.md`, input to the P2 brief).
+- Closed: PEC-1 (Peclet wheels) answered 2026-12-13: flow only, four platforms, import smoke test only.
+- Closed: PERF-REV-3 (Cython vs nanobind) answered 2026-12-13: C++/nanobind first after a packaging trial,
+  Cython fallback; `docs/derivations/PERF-REV-2-codex.md`.
+- Closed: PERF-REV-2 (compiled kernels) answered 2026-12-13, `docs/derivations/PERF-REV-2-codex.md`.
+- Closed: PERF-REV-1 (PERF-plan §3, P1-5) answered 09:23Z, adopted as PERF-plan §0.1.
 
 ## Open decisions (defaults stand until the user says otherwise)
 

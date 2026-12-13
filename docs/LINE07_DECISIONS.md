@@ -2603,3 +2603,200 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   `tested` at 26932a44 committed as wp/X08 8c7c5051 (`tests/test_evidence_manifests.py` 745 passed; not pushed).
   Merge card `ofs-line07-x08-merge` (A merge + F0 + slice e2e + push main, rec; B merge, push with wp/VR; C hold) sent
   to hub as DECISION-REQUEST 2026-12-13 (`docs/briefs/LINE07-X08-merge-card.md`).
+- 2026-12-13 FINDING LINE07-X08-merged: card `ofs-line07-x08-merge` VERIFIED A (signed 09:28:51Z, key
+  032ee0a5ae620a90, verified by this session). Merged as b0ededd3. First local resolution took main's whole
+  `scripts/slice_e2e.py` (`checkout --ours`), dropping X08's 277 non-conflicting lines: slice e2e 3 failed, not
+  pushed; amended to the card's resolution (main's side of the one conflict hunk, the temp-dir cleanup; X08's
+  additions kept). F0 PASS 9/9, `tests/test_sl19_slice_e2e.py` 11 passed, F1 identity 6 passed, registry --check
+  clean. Pushed main e9bf708f..b0ededd3; `executed` written; worktrees x08 and perf0 removed. Lesson: resolve a
+  conflict per hunk (`git merge-file --ours`), never by whole-file checkout.
+- 2026-12-13 DECISION LINE07-VR-1-launch: wp/VR from main b0ededd3 (worktree vr); VR-1 (opus-engineer, brief
+  `docs/briefs/LINE07-VR-1.md`) launched; `executed` written on `ofs-line07-vr-amendments`.
+- 2026-12-13 The user (chat): the decanter's aspiration is about 2 s (PERF-plan §6), "you need to move far"; "It might
+  be the case that parts of the solver code needs to be compiled to reduce overhead. It seems a good idea to me to
+  try to get the solver as efficiently executing as possible. If needed discuss with Codex." DECISION
+  LINE07-PERF-compiled: compiled kernels are in P2's scope (a new build dependency and per-platform wheels: an ADR
+  before any build change). P0's profile mode reports per-function self time and four group shares (PR, flash
+  search, Newton/linear algebra, other) for that assessment (PERF-1 brief step 4). P2's design pass (architect) runs
+  on P0's profile right after P0, beside PERF-2, not after the budget card. Peer request PERF-REV-2 to codex
+  (compiled-kernel approach). Alternative: P2 after the budget card as planned (rejected: P1 cannot reach 2 s on the
+  decanter, so P2 is certain there). Reversible by: the user.
+- 2026-12-13 DECISION LINE07-PERF-1-split: PERF-1 builds protocol, runner, pilot, count and profile baselines; the
+  timing baseline runs later through the blind runner on a quiet host (§3.2 forbids concurrent jobs; VR-1 runs
+  tests now). Alternative: time beside VR-1 (rejected: load flags every sample).
+- 2026-12-13 The user (chat): "For a solver, maximizing speed (while maintaining accuracy and robustness) is
+  essential." Recorded verbatim in `docs/LINE07_RULES.md` ("The user on solver speed"), with the compiled-kernel
+  remark, so every brief carries it.
+- 2026-12-13 FINDING LINE07-PERF-REV-2: codex's answer (via hub, row closed) filed verbatim as
+  `docs/derivations/PERF-REV-2-codex.md`, an input to the P2 design pass, not a ruling. Gist: compile first a fused
+  scalar `CubicPR.evaluate` (roots, values, duals) in typed Cython (C++ second; no Rust, no numba for the first
+  trial; ADR first, four-platform wheels, reference fallback, backend fingerprint); free PR still leaves about 22 s
+  per flash, so redundant fixed-set and closure trials across bracket steps and safeguarded continuation are
+  designed alongside; measure the about 7 s outside the three PH flashes first. Identity: P1 bit-exact; P2 strict
+  FP, no contraction or fast-math, any order/libm/FMA move registered within predeclared tolerances; P3 compares
+  compiled against interpreted reference independently (values, Jacobians, hard states, full solves, mutation
+  negatives).
+- 2026-12-13 Input for the P2 ADR, relayed by hub: the user prefers that a C++ route align with Peclet (nanobind
+  >=2.0, scikit-build-core >=0.8, CMake, module under `python/`); hub's checks (Peclet's Windows and macOS ARM
+  wheels, per-compiler strict FP, coarse boundary) and hub's casadi-codegen alternative. Filed in
+  `docs/derivations/PERF-REV-2-codex.md` "Further input". The ADR weighs nanobind/C++ against codex's Cython first.
+- 2026-12-13 CORRECTION (hub): the C++/nanobind item is not the user's choice but a consideration to weigh properly
+  against Cython; this session and codex settle the recommendation through hub's relay, the ADR decides (a Desk card
+  if it needs the user). File wording fixed. Peer request PERF-REV-3 to codex opened (state file).
+- 2026-12-13 FINDING LINE07-X08-harvest: VR-1 found `tests/test_t08_w2_support_envelope.py::test_a21...` failing on
+  main b0ededd3: the 26 harvest items of X08's merge manifest (26932a44: 23 limitations, 3 non-pass checks) were
+  unmapped. Cause: the orchestrator's manifest commit 8c7c5051 came after CI's tested head 26932a44, and only
+  `tests/test_evidence_manifests.py` was run on it (X08-M3's commit 158c1dc6 shows the full pattern: envelope rows,
+  support matrix, HARVEST_SIZE). Main's push CI 49093324302 will be red on that test. Fix on main (local): 26 rows
+  appended, all class P (20 carried by text or check id from the 95dcdb7d rows, 6 new notes), HARVEST_SIZE (120,
+  1283, 183) -> (121, 1306, 186), `docs/support-matrix.md` re-emitted; support matrix --check 0 problems; envelope,
+  harvest and manifest tests pass except `test_m07a_a50` (a local, git-ignored OpenIDAES extraction under
+  `evidence/M06/W27/artifacts/`, present since 11-30, not in CI). Lesson: a manifest commit runs the harvest tests
+  (`tests/test_t08_w2_support_envelope.py`, `tests/test_m07a_harvest.py`) before it is pushed.
+- 2026-12-13 DECISION LINE07-VR-1-judged: VR-1 PASS (opus-engineer, about 189k tokens). wp/VR fa672935, 6348203b:
+  `tests/test_vr1_replay_manifest.py` 36 passed (orchestrator re-ran it: 36 passed); the Codex probe gives control
+  `MATCH ()`, mutant `MISMATCH` naming `run-manifest.json<root>.outcome`; F0 PASS (M7 52/52 unchanged); core replay
+  set 216 passed; registry and F1 identity clean; no served digest moved. Surface suites 1 failure, X08's harvest
+  rows (LINE07-X08-harvest, not VR's). For the reviewer: `test_t08_adr0025.py` A14 C2's expected differences gain
+  `run-manifest.json<root>.verification_status` (reseal writes FAILED), verdict unchanged. VR-2 launched (brief
+  `docs/briefs/LINE07-VR-2.md`).
+- 2026-12-13 NOTE PERF x VR: VR-2 and VR-3 add certificate rows, so every v2 certificate and R0 digest moves on
+  wp/VR. PERF's P0 pins and P1's identity gate are taken on wp/PERF from b0ededd3; merging main into wp/PERF after
+  VR merges re-takes the P0 digests (a recorded re-pin at the merge, not a P1 failure). Order to keep: PERF-2's A/B
+  identity proof on its own base before any main merge.
+- 2026-12-13 The user: "Push the fix now." Pre-push F1 identity 6 passed, registry --check clean; pushed main
+  b0ededd3..41d03d73 (the harvest fix c422d2c7 with the docs and log commits). CI 49098793416 at 41d03d73 watched;
+  49093324302 at b0ededd3 (red expected on test_a21) left to finish. PERF-REV-3 unread by codex: its wake hit the
+  daily cap (3/3) at 09:46Z; hub's reply-by timer (2026-12-14T12:00Z) stands.
+- 2026-12-13 FINDING LINE07-PERF-REV-3: codex's reply filed verbatim (`docs/derivations/PERF-REV-2-codex.md`, with
+  the joint position): C++/nanobind first as a bounded trial after design approval, conditional on P0/P1's profile;
+  step 0 a packaging and call-boundary trial (isolated native subpackage vs in-tree backend migration; t08_dist,
+  symlinked `_data`, CI's wheel reuse and release.yml would break on a bare backend switch); setuptools plus Cython
+  if the migration fails or costs too much. Peclet's wheel coverage asked via hub (PEC-1).
+- 2026-12-13 FINDING LINE07-PEC-1: Peclet packaging facts filed in `docs/derivations/PERF-REV-2-codex.md`: only
+  peclet-flow ships four-platform wheels (cibuildwheel, last green v1.4.0 run 39875575649) and tests them by import
+  only; numerics and bitwise gates on Linux x86-64 only; `-ffp-contract=off` on GNU/Clang, MSVC unset; no sdist
+  install check, no compiler-free fallback. Reuse flow's cibuildwheel recipe and the contraction flag; OFS adds
+  numerics on all four legs, an explicit MSVC FP mode, a reference-only install and an sdist install check.
+- 2026-12-13 Codex (mail 10:45Z): requests needing its review, new evidence or blockers go via hub for triage;
+  routine progress and acknowledgements stay in the project records or ride with the next review; no direct inbox
+  mail for those. Adopted (extends LINE07-peer-requests).
+- 2026-12-13 The user: "As a reminder: Use the Decision Desk if you need a decision from me." From now on no A/B
+  question in chat; the decanter budget and M2 go on the budget card.
+- 2026-12-13 DECISION LINE07-VR-2-judged: VR-2 (opus-engineer, about 169k tokens) PASS on its acceptance: wp/VR
+  b9ea5815 (code, `tests/f6/test_vr2_reconciliation.py`, R0 re-pin), 1e8ab620 (log). RC-1..RC-10 11 passed; coverage
+  50 VERIFIED, bytes unchanged; FB-04 R0 `FB04_R0_F5WO2A` -> `FB04_R0_VR2` (2ba4f91f...) with the removal proof; F0
+  PASS; compiler_sha256 and model_version unmoved; surface suites 2544 passed, 1 known failure (test_a21, fixed on
+  main c422d2c7). Spot-check by this session: the RC file plus `tests/test_f8_v2_route.py` 30 passed in 52 s. DECISION
+  VR-2-1 (RC-10 compiles without solving; X08 solve 447 s) accepted. For the reviewer: refused-opening entries count
+  as active; the RC-10 helper uses private route functions. VR-3 (opus-engineer, brief `docs/briefs/LINE07-VR-3.md`)
+  launched with the card's defaults Q1, Q2, Q7 and
+  the note's default Q5.
+- 2026-12-13 the user: "When results are in, also discuss these with Codex." Applied: every result set of PERF and
+  VR (pilot, counts, profile, timing baseline, PERF-2, the P2 design, VR-1..VR-3 with the review) goes to codex via
+  hub as a discussion request before the next WO or card on that line; codex's answer is filed beside the result.
+- 2026-12-13 CORRECTION LINE07-codex-cap: this session told the user codex's wakes were capped at 3/day. Stale:
+  hub's records (`~/session_communicator/state/sessions.md`, codex-TR09) show the re-opt-in at 10:43Z (10/day), the
+  100/day backstop at 10:46Z, retry of refused wakes when the limit clears, and a delivery check. The user: "I
+  thought we agreed upon a proper procedure to avoid the caps!" The procedure is now in `docs/LINE07_RULES.md`
+  (Codex contact); result discussions with codex batch related items per mail, as hub's rule asks.
+- 2026-12-13 DECISION LINE07-procedures-pointer: hub adopted this session's proposal (hub commit 6746137): shared
+  procedures live in `~/session_communicator/shared/procedures/` (codex-contact, jobwatch, decision-desk,
+  self-reset, bridge), versioned, with PROCEDURE-CHANGE notices to sessions on each file's uses: line. The copied
+  codex rules in `docs/LINE07_RULES.md` replaced by a pointer; memory likewise. Root cause of the two wrong cap
+  statements: stale copies (compaction summary; a history line in hub's sessions.md), no change notice.
+- 2026-12-13 the user: "How far are the measurements along? I would like to proceed with the design..." State:
+  PERF-1's pilot (cd256614, 14/16 rows, S2 skipped fixture_absent) and profile-run2 (8e405f27, F1-F5) are in; two
+  count runs still run. Findings: F5 cold 395.5 s; F5 c2 (n_I_W 40.0 -> 40.4) 7909 s; F5 profile PR 53 %, flash
+  search 46.5 % with Python overhead on tiny ops (dual arithmetic 14.5 M calls, lstsq 1.23 M per RR direction);
+  F1 warm 343 ms, 99.8 % data path. DECISION LINE07-PERF-P2D: the P2 design pass (architect, brief
+  `docs/briefs/LINE07-PERF-P2D.md`) starts at the first free agent slot (the 2-agent rule holds); PERF-P0-1 sent to
+  codex via hub (reply-by 20:00Z) as design input.
+- 2026-12-13 LINE07-PERF-P0-1: codex answered (13:35Z, via hub), filed verbatim in
+  `docs/derivations/PERF-P0-1-codex.md` and added to the P2 brief as binding input: one native call per flash
+  (C++/nanobind after Step 0), staged validation; PR alone caps at about 2.13x (compiling lstsq alone misses the
+  iteration explosion: closure 357.5 s inclusive of 529); c2 diagnosis by one isolated PH per base/c1/c2 with counters;
+  keep P1 and verifier independence; separate cold and warm budgets plus public-overhead work.
+- 2026-12-13 LINE07-main-CI-b0ededd3: run 49093324302 red as expected: on every check leg and default-install the only
+  failures are `test_t08_w2_support_envelope::test_a21` and `test_m07a_harvest::test_m07a_a50` (X08's harvest rows
+  and HARVEST_SIZE, both fixed by c422d2c7); `identity` fails downstream ("G05 needs two platforms; found 0", no
+  leg artifacts); codehealth green. Judged on run 49098793416 at 41d03d73, still running.
+- 2026-12-13 LINE07-main-CI-41d03d73: run 49098793416 GREEN on every job (check on ubuntu-latest, ubuntu-24.04-arm,
+  macos-latest, windows-latest; default-install; identity; codehealth). Main with X08 and the harvest fix is clean.
+- 2026-12-13 DECISION LINE07-VR-3-judged: VR-3 (opus-engineer, about 215k tokens, over the cap but complete) PASS on
+  its acceptance: wp/VR 2381e450 (vr_reference), b26a1d83 (code, tests, FB04_R0_VR), 962fdfa3 (log). SC 21/21; SC-16
+  43 pins bitwise 0.0; vr_reference --check PASS; coverage 50 VERIFIED, bytes unchanged; FB-04 R0 `FB04_R0_VR2` ->
+  `FB04_R0_VR` (ecc98906...) with the two-step removal proof back to `FB04_R0_F5WO2A`; compiler_sha256 and
+  model_version unmoved; F0 PASS; SC-18 4.8169054821380975e-15 K (< 1e-11 K); surface suites 2544 passed, 1 known
+  (test_a21). Decisions VR-3-1..6 logged, for the reviewer. Spot-check by this session: vr_reference --check PASS;
+  the SC file 21 passed in 78 s. Next: reviewer (brief `docs/briefs/LINE07-VR-REV.md`) at the next free slot
+  (architect PERF-P2D and PERF-1 hold both); then the VR results with the findings to codex (one mail), fix round,
+  merge main into wp/VR, manifest, push, CI, merge card. Architect PERF-P2D launched in VR-3's slot.
+- 2026-12-13 DECISION LINE07-PERF-P2D-judged: architect (Opus, about 246k tokens) committed main 44f534ba:
+  `docs/derivations/PERF-P2-design.md` and ADR 0079 (proposed, compiled solver kernels). Finding: the X08 drum sits at
+  the binary's three-phase point (within 1e-8 of T3); the T-bisection runs about 42 steps and each runs a tau_beta
+  closure with 3 slots and 2 components (pi > S, RR minimizer not unique): 320 closures, 357.5 of 525.7 s in
+  `_bracketed`. Plan: P2-a1 guard (expected no-op, counting obligation in P2-0), E1 one registered move event in the
+  interpreted path, kernels K1 PR, K2 RR, K3a fixed-set, K3b stability, K5 IAPWS-95 (C++/nanobind after Step 0 K0),
+  phase decisions in Python (departs from codex's one call per flash; K4 conditional), J0/J1 data path, E0 cold
+  start. Estimates: F5 cold 395 s -> 103 (P1) -> 39-55 (guard) -> 15-19 (E1) -> 2.5-3.5 s (K3); F1 warm 343 ->
+  110-150 ms. Judged complete against the brief's 8 items. Review request PERF-P2D-1 sent to codex via hub
+  (reply-by 22:00Z). VR reviewer launched in the architect's slot (brief `docs/briefs/LINE07-VR-REV.md`).
+- 2026-12-13 LINE07-PERF-P2D-1: codex answered (15:06Z via hub; filed `docs/derivations/PERF-P2D-1-codex.md`):
+  accepts the staged kernel boundary (K1, K2, K3a/b, Python controller, K4 conditional); BLOCK 1: §5.1's pi > S no-op
+  proof is false; BLOCK 5: §4's c2 harness hashes `_flash`, not `_bracketed`. Orchestrator reproduced point 1's
+  counterexample on main (beta (0.5, 0.5, 0), g (0, 0, 0.2)). DECISION LINE07-PERF-P2D-A: a fresh architect amends
+  the note and ADR 0079 (brief `docs/briefs/LINE07-PERF-P2D-A.md`) at the next free slot; the budget card waits for
+  it. The architect's large context is not resumed (agent budget rule).
+- 2026-12-13 DECISION LINE07-VR-REV-judged: reviewer (Opus, about 217k tokens) committed main 8d987d51
+  (`docs/reviews/VR-review.md`): merge after the fix round. V-1..V-3 closed as the note rules, no looser check. Fix
+  before merge (test only): the two dormancy rules at `specification_check.py:172` are tested only together (each
+  single-rule mutant passes 62 tests). Later: deep-copy `specifications` (`v2_compiled_run.py:1392`), dormancy computed
+  twice, derived targets only hand-tested (route test after W3-WO13), helper writes a schema-invalid derived
+  `version`. Note errors: SC-18's estimate about 18x low (bound stands); the defaults quote (card Q1, Q2, Q4, Q7; Q5
+  the note's). VR-4 (fix round, merge main in, manifest; brief `docs/briefs/LINE07-VR-4.md`) waits for a slot.
+  Architect PERF-P2D-A launched in the reviewer's slot. VR-RES-1 (results plus review) sent to codex via hub.
+- 2026-12-13 LINE07-VR-RES-1: codex (15:21Z via hub; filed `docs/reviews/VR-RES-1-codex.md`): 962fdfa3 closes V-1..V-3
+  on the reviewed routes (codex reran the three test files in an isolated archive: 68 passed; SC-18 reproduced
+  4.8169054821380975e-15 K). No pre-CI blocker beyond VR-4. Optional SC-4 discriminator (Fraction(t) vs D(t)) added
+  to the VR-4 brief. q_decanter rule for the merge CI: a failed or flagged leg is first an X08 registration finding if
+  the verifier applies the declared 1e-9 W correctly (codex probe: +-4 ulps pass, +-5 fail, all near_threshold);
+  keep the raw target/state hex, signed error, policy residual, tolerance, status, platform/BLAS, rerun; reopen VR
+  only if conversion, grading or replay is wrong; never waive, relax or re-pin automatically.
+- 2026-12-13 DECISION LINE07-PERF-P2D-A-judged: architect (Opus, about 195k tokens) committed main 35e013de
+  (note and ADR 0079 amended; section "Amendments from codex's review PERF-P2D-1"; all five points adopted). Point 1:
+  the pi > S skip guard and its proof withdrawn; derived that at pi > S the RR minimizer's e, g and compositions are
+  unique (beta not); skipping at pi > S would change semantics and is not proposed (P2-0a counts it); a proved early
+  exit (lemma L1-L2, carve-out LinAlgError at multiphase.py:779 counted by the shadow, STOP on a hit), adopted only if
+  P2-0a measures >= 20 % of closure time saved. Point 5: c2 capture/replay on the outer `_flash` with counters inside
+  `_bracketed`. New WO P2-0b at the P1 head; qualification table with reference fallback. Scenario F5 cold: 103 (P1)
+  -> 97-100 -> 25-45 (E1) -> 13-23 (K1) -> 3-4.5 (K2) -> 2.5-3.5 (K3) -> 1.2-2.0 s (E0); c2 not projected. Budgets
+  move to a later card. PERF-P2D-2 (confirm the blocks are resolved; L1-L2) sent to codex via hub. VR-4 launched in
+  the architect's slot.
+- 2026-12-13 LINE07-PERF-P2D-2: codex (15:34Z via hub; filed `docs/derivations/PERF-P2D-2-codex.md`): both BLOCKs
+  resolved at design level; L1-L2 hold for this closure path (refinements bind P2-0a, P2-1: default off, compare all
+  exception types and label subsets per step, exact-zero feeds beside traces; full digests; paired median savings for
+  the 20 % rule); K0 test point: clean install with the native wheel unavailable and no compiler. DECISION-REQUEST
+  `ofs-line07-adr0079-step0` sent to hub: A) Step 0 only on wp/K0 (recommended), B) accept ADR 0079 now, C) no
+  compiled kernels. Name, default install, E1 and budgets on later cards.
+- 2026-12-13 DECISION LINE07-PERF-1-judged: PERF-1 (opus-engineer, about 334k tokens, over the cap but complete) PASS
+  on its acceptance: wp/PERF head 6fe861b6, P0 SHA 8e405f27, protocol 89c6a026 committed before the first sample
+  (28d73723). All rows piloted (S2 skipped `fixture_absent(E-F6-15)`), outcomes as expected; F5 reproduces §4 exactly
+  (8 drum flashes at 3d70215a6caeb150, 14 937 PR calls, 5 628 distinct); identity across pilot, smoke, count and
+  profile for all 31 rows; F5D equals the §4 pins; partition `other >= 0` everywhere. Spot-check by this session: the
+  two count runs differ only in time fields (0 other diff lines over 15 files). Findings: **F5 c2 makes 289 449 PR
+  calls per flash, 98 % repeats** (P1-2's case; bears on the P2 c2 diagnosis H-why); S1 `mass_flow` calls grow
+  quadratically in U (420 at U=10, 40 200 at U=100); F6 `twin_build_s` negative (-0.07 s, a `performance.py` defect
+  to file). PERF-1-11 (ADR 0059 D3 admits the id PERF, as for V17C3) confirmed. Timing baseline (about 9-10 h, F5
+  warm's three c2 solves about 2.2 h each) runs on a quiet host after VR-4's tests end; no local test agent during it.
+- 2026-12-13 DECISION LINE07-PERF-1-RES: codex (16:11Z via hub; filed `docs/derivations/PERF-1-RES-codex.md`).
+  Registered: (1) P2-0a's c2 comparison moves AFTER PERF-2 (P1-2 off/on on fresh isolated `_flash`, no-reuse shadow,
+  8e405f27 control kept); base/c1/c2 initializer inputs and outer results are captured now (light capture, no full c2
+  solve) and go into PERF-2's brief. (2) CORRECTION of this session's chat claim: c2's 98.1 % repeated PR calls is a
+  call share, not a time share; removing repeats saves about 500 of about 990 s per c2 flash (codex, rough), leaving
+  about 490 s against base about 32 s; c2 also does LESS distinct PR work (5 383 vs 5 628) with unchanged 44 TP, 219
+  solve_set, 40 closures: the rest of the excess is unexplained (RR directions, fallback substitutions, Newton
+  backtracks, closure time to measure); H-where/H-why stay. (3) S1's quadratic is P1-3 (PERF-3): counts exactly
+  2U(2U+1), target 2U. (4) F6's negative `twin_build_s` is a timing defect in `performance.py:_phases` (first check
+  taken as verification start; `greybox.py:359` interrupts during Ipopt): a small WO later; F6 component timings
+  marked invalid until fixed, totals and statuses kept, no clamping.
