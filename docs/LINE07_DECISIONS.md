@@ -2800,3 +2800,8 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   2U(2U+1), target 2U. (4) F6's negative `twin_build_s` is a timing defect in `performance.py:_phases` (first check
   taken as verification start; `greybox.py:359` interrupts during Ipopt): a small WO later; F6 component timings
   marked invalid until fixed, totals and statuses kept, no clamping.
+- 2026-12-13 DECISION LINE07-ADR0079-step0: card `ofs-line07-adr0079-step0` (signed 16:31:56Z) VERIFIED A by this
+  session (key 032ee0a5ae620a90; hub's doorbell): Step 0 only. K0 (opus-engineer, brief `docs/briefs/LINE07-K0.md`,
+  worktree k0, wp/K0) launched; `executed` written on the card. The push of wp/K0 for CI is covered by the card; K0's
+  evidence goes on a new card. Timing baseline: after VR-4's and K0's local builds; K0 told to keep builds at -j4
+  and that the orchestrator announces the baseline before it starts.
