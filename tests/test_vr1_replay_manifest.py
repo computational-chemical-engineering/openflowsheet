@@ -229,7 +229,8 @@ def test_rp4_compatible_reproduction(
     platform = (recorded.architecture, recorded.os_name)
     if platform not in REGISTERED_PLATFORMS:
         # macOS and Windows legs: an archive recorded on an unregistered platform is inspected,
-        # never reproduced (D4, both sides checked), whatever the current platform.
+        # never reproduced (D4, both sides checked), when moved to a different platform identity.
+        # The same verified, pinned identity can still replay exactly (ADR 0007 Amendment 3).
         moved = replace(recorded, architecture="x86_64", os_name="Linux")
         for rerun in (control.rerun, mutant.rerun):
             inspected = _replay(archive, rerun, current=moved)
