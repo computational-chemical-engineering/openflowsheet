@@ -2846,3 +2846,15 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
 - 2026-12-13 LINE07-PERF-P0-timing: host quiet (no agent, no local test; load about 1.1 from unrelated processes on 16
   cores), timing baseline started 20:28Z in worktree perf via `run.sh perf-p0-timing` (command from
   `docs/PERF_DECISIONS.md`), log `~/.cache/line07/perf-p0-timing.log`, about 9-10 h. No local test agent until it ends.
+- 2026-12-13 FINDING LINE07-VR-CI1: CI 49140382892 at wp/VR 2a7a8f70 **failed**: ubuntu-latest and default-install
+  green; ubuntu-24.04-arm, macos-latest, windows-latest each failed one test,
+  `tests/test_vr1_replay_manifest.py::test_rp4_compatible_reproduction` (arm: `exact_replay`/MATCH, the fixed
+  aarch64/Linux target was no move on an aarch64 recording; macOS and Windows: `inspected_archived_results`/NOT_RUN,
+  the archive is recorded on an unregistered platform, D4). identity failed downstream ("G05 needs two platforms;
+  found 1"). codehealth red is informational (LINE06 rule; debt over touched files 322.80 -> 342.40, of which
+  `verify/specification_check.py::check_specification` 16.0 (cognitive 30) and `specification_checks` 2.0; follow-up
+  for a later code-health pass, not a merge blocker). The product's replay rules were right on every leg; the test
+  assumed an x86-64 Linux recording. DECISION: orchestrator test-only fix b1dd39a8 (RP-4 moves to the other
+  registered platform; on an unregistered recording it asserts `inspected_archived_results`/NOT_RUN for both reruns
+  with a reason). Alternative: skip RP-4 off x86-64 (rejected: drops coverage). Local: file 36 passed; F1 identity,
+  harvest, support envelope 50 passed; registry check clean. Pushed; CI rerun watched (`~/.cache/line07/wp-VR-ci2.log`).

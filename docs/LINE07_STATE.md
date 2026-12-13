@@ -64,8 +64,9 @@ Running: **no agent** (keep it so: the timing baseline runs). **Timing baseline*
 perf, `run.sh perf-p0-timing`, log `~/.cache/line07/perf-p0-timing.log`, PID in `~/.cache/line07/perf-p0-timing.pid`,
 about 9-10 h): when it ends, judge it on PERF-plan §9 gate P0 (the partition bound, N, reruns), send the result to
 codex, write the PERF-2 brief (P1-1, P1-2, P1-5; plus the base/c1/c2 initializer capture from PERF-1-RES) and launch.
-**CI watched:** wp/VR run 49140382892 (log `~/.cache/line07/wp-VR-ci.log`; green -> manifest `tested` WITH harvest rows,
-merge card) and wp/K0 at d7e13960 (log `~/.cache/line07/wp-K0-ci.log`; then K0's evidence, codex's K0-RES rulings and
+**CI watched:** wp/VR at b1dd39a8 (run 49140382892 at 2a7a8f70 failed RP-4 on three legs, a test defect, fixed
+b1dd39a8, LINE07-VR-CI1; log `~/.cache/line07/wp-VR-ci2.log`; green -> manifest `tested` WITH harvest rows, merge
+card; codex sees the result first) and wp/K0 at d7e13960 (log `~/.cache/line07/wp-K0-ci.log`; then K0's evidence, codex's K0-RES rulings and
 Q4 on the ADR 0079 acceptance card). PERF-1 done and judged (wp/PERF 6fe861b6, P0 SHA 8e405f27). P2 design main
 35e013de. **Timing baseline next:** when VR-4's tests end and no local test job runs, start the command in
 `docs/PERF_DECISIONS.md` "PERF-1 results" (`run.sh perf-p0-timing ...`, about 9-10 h); no local test agent until it
