@@ -1,0 +1,245 @@
+{
+ "profile-run2": {
+  "git_sha": "9b0956966dc8f89f62c548e5944208cd86de4a0d",
+  "protocol_sha256": "cd3391579666491e0e4434b656eca893fcd30aa20f3822ad49bc27afff3b2076",
+  "rows": {
+   "F1:cold": {
+    "blocked": false,
+    "certificate_sha256": [
+     "5102c56239d2e9ebd6ca22ff5f4de969a176e657f1cddc6f1dbebe2f4744468c"
+    ],
+    "dispersion": 0.0,
+    "flagged": [],
+    "judged_set": "set1",
+    "max_s": 4.087594138,
+    "median_s": 4.087594138,
+    "min_s": 4.087594138,
+    "n": 1,
+    "noisy": false,
+    "other_min_s": 0.032325929999999836,
+    "raw_s": [
+     4.087594138
+    ],
+    "split_at_median": {
+     "admit": 0.02222228,
+     "bind": 0.011022763,
+     "bundle": 0.11680586,
+     "certify.compiled": 0.079685803,
+     "certify.energy": 9.6262e-05,
+     "certify.other": 0.001101498,
+     "certify.points": 0.12084867,
+     "compile": 0.01480918,
+     "glue": 0.014030741,
+     "import": 0.867650382,
+     "job": 0.153216218,
+     "material": 0.0364326,
+     "open": 0.011393573,
+     "other": 0.032325929999999836,
+     "proc": 0.024092651,
+     "registry": 0.240321343,
+     "respond": 0.000444429,
+     "solve": 0.097719176,
+     "start": 0.057485293,
+     "store": 2.183523301,
+     "topology": 0.016396926
+    },
+    "x_sha256": [
+     "c57f3626472712203158a581d710d95813789353ac28d68b5ca1980b6b5812d5"
+    ]
+   },
+   "F2:cold": {
+    "blocked": false,
+    "certificate_sha256": [
+     "a95ee7550c1acf20d8ca3060c47740c0324469acb8d770b787d66539b7e34409"
+    ],
+    "dispersion": 0.0,
+    "flagged": [],
+    "judged_set": "set1",
+    "max_s": 4.233611149,
+    "median_s": 4.233611149,
+    "min_s": 4.233611149,
+    "n": 1,
+    "noisy": false,
+    "other_min_s": 0.047537375000000104,
+    "raw_s": [
+     4.233611149
+    ],
+    "split_at_median": {
+     "admit": 0.222214799,
+     "bind": 0.111517719,
+     "bundle": 0.086377531,
+     "certify": 2.211108017,
+     "glue": 0.029204767,
+     "import": 0.878608843,
+     "job": 0.258072085,
+     "open": 0.010857382,
+     "other": 0.047537375000000104,
+     "plan": 0.00682411,
+     "proc": 0.023521502,
+     "registry": 0.239426624,
+     "respond": 0.000444299,
+     "solve": 0.137100863
+    },
+    "x_sha256": [
+     "8766b768fd863d6c08e9fa37f577574debf429a90088d96031b89db2d6816c15"
+    ]
+   },
+   "F3:cold": {
+    "blocked": false,
+    "certificate_sha256": [
+     "1fdeb935534b36b975af3ec2d85e6752de95557262c11f67fb01609557a27340"
+    ],
+    "dispersion": 0.0,
+    "flagged": [],
+    "judged_set": "set1",
+    "max_s": 2.318076597,
+    "median_s": 2.318076597,
+    "min_s": 2.318076597,
+    "n": 1,
+    "noisy": false,
+    "other_min_s": 0.04823386900000015,
+    "raw_s": [
+     2.318076597
+    ],
+    "split_at_median": {
+     "admit": 0.272014807,
+     "bind": 0.139432603,
+     "bundle": 0.135302118,
+     "certify": 0.178109359,
+     "glue": 0.029702256,
+     "import": 0.879306907,
+     "job": 0.309907383,
+     "open": 0.010785896,
+     "other": 0.04823386900000015,
+     "plan": 0.017764928,
+     "proc": 0.023624257,
+     "registry": 0.241214859,
+     "respond": 0.000456322,
+     "solve": 0.061923289
+    },
+    "x_sha256": [
+     "18ca64fc20e4e0452f80c735cd7a48fd6dcce84d59642d9cb42c7fd659ba1a44"
+    ]
+   },
+   "F4:cold": {
+    "blocked": false,
+    "certificate_sha256": [
+     "de76bd5186d95f6cda39918633ff16d937d15cdd69bcb0f2f4d13598dc5c41c7"
+    ],
+    "dispersion": 0.0,
+    "flagged": [],
+    "judged_set": "set1",
+    "max_s": 3.086314168,
+    "median_s": 3.086314168,
+    "min_s": 3.086314168,
+    "n": 1,
+    "noisy": false,
+    "other_min_s": 0.04640778499999998,
+    "raw_s": [
+     3.086314168
+    ],
+    "split_at_median": {
+     "admit": 0.581602165,
+     "bind": 0.020794045,
+     "bundle": 0.185588654,
+     "certify": 0.163632416,
+     "glue": 0.028038587,
+     "import": 0.882784951,
+     "job": 0.44933254,
+     "open": 0.010997936,
+     "other": 0.04640778499999998,
+     "plan": 0.018681137,
+     "proc": 0.032348572,
+     "registry": 0.242474686,
+     "respond": 0.000465719,
+     "solve": 0.451203562
+    },
+    "x_sha256": [
+     "297dbed2c6f30dd2fb875706db9cf84f6626e4f9e98ec82b42c3c7fb60b7547d"
+    ]
+   },
+   "F5:cold": {
+    "blocked": false,
+    "certificate_sha256": [
+     "f678f5f48957a013514fb4d5647aca9d6e076d0dfb7987b8a2596970f02afc40"
+    ],
+    "dispersion": 0.0,
+    "flagged": [],
+    "judged_set": "set1",
+    "max_s": 531.550619429,
+    "median_s": 531.550619429,
+    "min_s": 531.550619429,
+    "n": 1,
+    "noisy": false,
+    "other_min_s": 0.04142521100004615,
+    "raw_s": [
+     531.550619429
+    ],
+    "split_at_median": {
+     "admit": 0.035474372,
+     "bind": 0.017325258,
+     "bundle": 0.128381783,
+     "certify.compiled": 128.029856293,
+     "certify.energy": 0.000122171,
+     "certify.other": 0.000443727,
+     "certify.points": 80.551158441,
+     "compile": 0.025588073,
+     "glue": 0.022209314,
+     "import": 0.879198701,
+     "job": 0.164229353,
+     "material": 0.062585148,
+     "open": 0.01075075,
+     "other": 0.04142521100004615,
+     "proc": 0.024370064,
+     "registry": 0.241578483,
+     "respond": 0.000460609,
+     "solve": 255.171645517,
+     "start": 63.973476826,
+     "store": 2.182227199,
+     "topology": 0.01032145
+    },
+    "x_sha256": [
+     "e83e571c6401a135b923ccd44359accd03eb7c893d2ae7f6137fb93801442af1"
+    ]
+   },
+   "F5D:cold": {
+    "blocked": false,
+    "certificate_sha256": [
+     "11543719d3cf2f41082a0b921f26204cd66a5c6c7a6f31bab8e3cb4eb031f63b"
+    ],
+    "dispersion": 0.0,
+    "flagged": [],
+    "judged_set": "set1",
+    "max_s": 526.266486712,
+    "median_s": 526.266486712,
+    "min_s": 526.266486712,
+    "n": 1,
+    "noisy": false,
+    "other_min_s": 4.190104014999974,
+    "raw_s": [
+     526.266486712
+    ],
+    "split_at_median": {
+     "certify.compiled": 126.268220223,
+     "certify.energy": 0.000117361,
+     "certify.other": 0.00034925,
+     "certify.points": 79.528119353,
+     "compile": 0.018202743,
+     "glue": 0.020836742,
+     "import": 0.858392974,
+     "material": 0.000489214,
+     "other": 4.190104014999974,
+     "proc": 0.023441288,
+     "solve": 252.11598847,
+     "start": 63.250946718,
+     "topology": 0.012115103
+    },
+    "x_sha256": [
+     "e83e571c6401a135b923ccd44359accd03eb7c893d2ae7f6137fb93801442af1"
+    ]
+   }
+  },
+  "skipped": [],
+  "stops": []
+ }
+}

@@ -1,0 +1,83 @@
+{
+ "cold#1": {
+  "calls": {
+   "splu": 52
+  },
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {
+   "WilsonIdealGasProvider.evaluate_phase:batch=request": 247556,
+   "WilsonIdealGasProvider.flash:batch=request": 20
+  },
+  "property_calls": {
+   "WilsonIdealGasProvider.evaluate_phase:WilsonIdealGasProvider#0": {
+    "calls": 59133,
+    "distinct": 10608
+   },
+   "WilsonIdealGasProvider.evaluate_phase:WilsonIdealGasProvider#1": {
+    "calls": 1444,
+    "distinct": 1438
+   },
+   "WilsonIdealGasProvider.evaluate_phase:WilsonIdealGasProvider#2": {
+    "calls": 5368,
+    "distinct": 3355
+   },
+   "WilsonIdealGasProvider.evaluate_phase:WilsonIdealGasProvider#3": {
+    "calls": 59117,
+    "distinct": 10592
+   },
+   "WilsonIdealGasProvider.evaluate_phase:WilsonIdealGasProvider#4": {
+    "calls": 1435,
+    "distinct": 1429
+   },
+   "WilsonIdealGasProvider.evaluate_phase:WilsonIdealGasProvider#5": {
+    "calls": 59131,
+    "distinct": 10606
+   },
+   "WilsonIdealGasProvider.evaluate_phase:WilsonIdealGasProvider#6": {
+    "calls": 1421,
+    "distinct": 1415
+   },
+   "WilsonIdealGasProvider.evaluate_phase:WilsonIdealGasProvider#7": {
+    "calls": 59111,
+    "distinct": 10586
+   },
+   "WilsonIdealGasProvider.evaluate_phase:WilsonIdealGasProvider#8": {
+    "calls": 1396,
+    "distinct": 1390
+   },
+   "WilsonIdealGasProvider.flash:WilsonIdealGasProvider#0": {
+    "calls": 2,
+    "distinct": 1
+   },
+   "WilsonIdealGasProvider.flash:WilsonIdealGasProvider#1": {
+    "calls": 3,
+    "distinct": 3
+   },
+   "WilsonIdealGasProvider.flash:WilsonIdealGasProvider#3": {
+    "calls": 2,
+    "distinct": 1
+   },
+   "WilsonIdealGasProvider.flash:WilsonIdealGasProvider#4": {
+    "calls": 3,
+    "distinct": 3
+   },
+   "WilsonIdealGasProvider.flash:WilsonIdealGasProvider#5": {
+    "calls": 2,
+    "distinct": 1
+   },
+   "WilsonIdealGasProvider.flash:WilsonIdealGasProvider#6": {
+    "calls": 3,
+    "distinct": 3
+   },
+   "WilsonIdealGasProvider.flash:WilsonIdealGasProvider#7": {
+    "calls": 2,
+    "distinct": 1
+   },
+   "WilsonIdealGasProvider.flash:WilsonIdealGasProvider#8": {
+    "calls": 3,
+    "distinct": 3
+   }
+  }
+ }
+}

@@ -61,3 +61,46 @@ fixtures `benchmarks/perf/fixtures.py`; tests `tests/test_perf_protocol.py`, `te
   ADR 0059 D3 as Amendment 1 did for `V17C3`: Amendment 2 appends `|PERF` (additive; `PER`, `PERF1`, `perf` stay
   refused), one isolated commit. For the orchestrator to confirm (an ADR amendment from the build lane). Alternative:
   file the manifest under an admitted id. Reversible by: that commit.
+
+### PERF-1 results (P0 SHA 8e405f27; evidence `evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/`)
+
+Commits: 89c6a026 protocol (alone, before any sample); 2c746adf boundary amendment (PERF-1-4); cd256614 runner;
+f271f59e work-package id (PERF-1-11); 2d3ba70b `--identity`; 28d73723 pilot evidence; 45f28ca2 F6/F7 `runner`
+frame (the pilot left their runner time in `other`); 8e405f27 frozen N table (the P0 SHA); 9b095696 profile pstats
+name fix (profile-run1 at 8e405f27 ended `child_error` on every row after its solves, kept; profile-run2 ran at
+9b095696, which differs from 8e405f27 in `benchmarks/perf/run.py` only).
+
+- **Pilot** (`evidence/PERF/cd25661405d87b939a4a1d84e69dd4631e8ba695/`, git cd256614, load > 2 on most samples from
+  a concurrent job: outside the statistic). Totals s: F1 cold 2.19, warm 0.34, c1 0.35, c2 0.33, replay 2.14
+  (`exact_replay:MATCH`); F2 2.52/1.39/1.37/1.37; F3 1.53/0.59/0.54/0.54; F4 1.87/0.88; F5 cold 395.45, warm 396.18,
+  c1 545.03, **c2 7908.82**; F6 38.66 (C-MW, both starts KKT_POINT_VERIFIED); F7 344.55 (CONVERGED VERIFIED, live
+  rerun bitwise); S1 U10..U100 3.68/5.37/8.87/13.98/19.19; X1 cold 1.03, warm 0.02 (`revision_not_ready`); X2 cold
+  2.03, warm 0.19 (`SPECIFICATION_CONFLICT`, `zero_flow_conflict(unit.htr_energy)`). Every outcome as expected;
+  `other >= 0` in every sample. N: 3 for F5 (all kinds) and F7, else 5.
+- **Count identity (gate P0 (6))**: `run.py --compare-counts count-run1 count-run2`: PASS, 15 files, no difference.
+- **F5 vs PERF-plan §4 (gate P0 (7))**: reproduced at 8e405f27 on the public route (A1): 17 native flashes, 8 drum
+  flashes at input digest `3d70215a6caeb150`, one result digest `ea8629f35e1aae77`; per PH flash 14 937 PR calls,
+  5 628 distinct, 44 `_tp`, 219 `solve_set`, 40 closures; PR calls by face 75 129 + 30 003 + 21 880 = 127 012.
+  F5D (direct) has the same drum input digest, so its row is usable (A1).
+- **F5 c1 and c2** (new): c1 per drum flash 20 493 PR calls (5 519 distinct); **c2 289 449 (5 383 distinct, 98.1 %
+  repeats)**: the 7 909 s of c2 (20x cold) is PR-call repetition inside the flash (P1-2's item), with `_tp`,
+  `solve_set` and closures unchanged.
+- **Identity (gate P0 (5))**: `run.py --identity` over pilot, timing smoke, both count runs and profile-run2: PASS,
+  31 rows, one `x` and one certificate digest per fixture and kind. F5D equals §4's pins (x `e83e571c6401`,
+  certificate `11543719d3cf`). F5 (public) has x `e83e571c6401` too; its certificate `f678f5f48957` differs from
+  F5D's because the public revision differs (A1's generator difference); F1 x `c57f36264727`, certificate
+  `5102c56239d2` (no earlier pin; P0 sets it).
+- **S1**: `_Verifier.mass_flow` calls 420, 1 640, 6 480, 19 740, 40 200 for U = 10, 20, 40, 70, 100 (calls(100)/
+  calls(10) = 95.7: quadratic, codex §1.4); `unit_tolerance` 2U, `energy_units` 2U + 1.
+- **Peak RSS** (count mode): F5 cold 156 MB, c2 159 MB; F5D 174 MB.
+- **Profile** (`profile-run2/profile/<row>.json`; cold, cProfile): self-time shares by file / attributed. F5: PR
+  0.406 / 0.530, flash search 0.219 / 0.465, Newton + linear algebra 0.338 / 0.000, other 0.037 / 0.006 (F5D within
+  0.005). F1-F4 are not PR cases: other 0.978-0.999; by module, F1 stdlib 55 % (the record store load), builtins 22 %,
+  `canonical.py` 10 %, `thermo/iapws95.py` 9 %; F2 `thermo/iapws95.py` 60 %; F3, F4 builtins 40 %, `canonical.py`
+  21-24 %, stdlib 23-27 %. Profiled totals: F1 4.1, F2 4.2, F3 2.3, F4 3.1, F5 531.6, F5D 526.3 s (inflation factor
+  against the timing median when it exists).
+- **Timing baseline (step 5, not run here)**: on a quiet host, no other job of the session:
+  `cd .claude/worktrees/perf && .claude/skills/line07/run.sh perf-p0-timing env PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode timing --out evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-run1 --tag run1`
+  Expected: one SUMMARY line, `sampled=14/16 skipped=S2:fixture_absent(E-F6-15)` (F5D is a count and profile row). Duration about 9-10 h, most of
+  it F5's warm process (discard + 3 x (warm 400 s, c1 545 s, sep 400 s, c2 7 900 s)) plus any rerun the load or
+  dispersion rules trigger. Smoke at 8e405f27 (`timing-smoke/`, F1, N = 1): all kinds as expected.

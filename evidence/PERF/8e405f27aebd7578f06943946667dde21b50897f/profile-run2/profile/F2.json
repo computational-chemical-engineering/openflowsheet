@@ -1,0 +1,341 @@
+{
+ "cold": {
+  "groups_attributed": {
+   "flash_search": 0.0,
+   "newton_linear_algebra": 0.00059,
+   "other": 0.99941,
+   "peng_robinson": 0.0
+  },
+  "groups_by_file": {
+   "flash_search": 0.0,
+   "newton_linear_algebra": 0.00122,
+   "other": 0.99878,
+   "peng_robinson": 0.0
+  },
+  "pstats": "artifacts/profile-run2/F2-cold1.pstats",
+  "sha256": "44420a9476e3f9573174436203f685bb0b072e62077dfde4b609151e2c4c12f9",
+  "top": [
+   {
+    "calls": 8777,
+    "function": "iapws95.py:376:_residual_jet",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 62.553,
+    "share": 0.16568,
+    "tottime_s": 0.549027
+   },
+   {
+    "calls": 473958,
+    "function": "iapws95.py:300:_accumulate",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 0.541,
+    "share": 0.07744,
+    "tottime_s": 0.256614
+   },
+   {
+    "calls": 719714,
+    "function": "iapws95.py:275:_power",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 0.297,
+    "share": 0.0644,
+    "tottime_s": 0.213413
+   },
+   {
+    "calls": 70216,
+    "function": "iapws95.py:322:_separable",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 2.813,
+    "share": 0.0596,
+    "tottime_s": 0.197496
+   },
+   {
+    "calls": 456404,
+    "function": "iapws95.py:290:_leibniz",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 0.406,
+    "share": 0.05598,
+    "tottime_s": 0.185505
+   },
+   {
+    "calls": 70216,
+    "function": "iapws95.py:314:_jet_mul",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 2.126,
+    "share": 0.04505,
+    "tottime_s": 0.149295
+   },
+   {
+    "calls": 959899,
+    "function": "<method 'get' of 'dict' objects>",
+    "module": "~",
+    "per_call_us": 0.12,
+    "share": 0.03482,
+    "tottime_s": 0.115399
+   },
+   {
+    "calls": 17554,
+    "function": "iapws95.py:405:_nonanalytic_series",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 6.248,
+    "share": 0.03309,
+    "tottime_s": 0.109671
+   },
+   {
+    "calls": 235,
+    "function": "<method 'execute' of 'sqlite3.Connection' objects>",
+    "module": "~",
+    "per_call_us": 412.051,
+    "share": 0.02922,
+    "tottime_s": 0.096832
+   },
+   {
+    "calls": 1404340,
+    "function": "<built-in method math.factorial>",
+    "module": "~",
+    "per_call_us": 0.068,
+    "share": 0.02895,
+    "tottime_s": 0.095951
+   },
+   {
+    "calls": 32888,
+    "function": "canonical.py:325:_canonical_string",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/canonical.py",
+    "per_call_us": 2.445,
+    "share": 0.02427,
+    "tottime_s": 0.080424
+   },
+   {
+    "calls": 512608,
+    "function": "<method 'append' of 'list' objects>",
+    "module": "~",
+    "per_call_us": 0.111,
+    "share": 0.01711,
+    "tottime_s": 0.056689
+   },
+   {
+    "calls": 131655,
+    "function": "iapws95.py:283:_exp",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 0.377,
+    "share": 0.01497,
+    "tottime_s": 0.049613
+   },
+   {
+    "calls": 2740,
+    "function": "iapws95.py:490:_at",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 16.929,
+    "share": 0.014,
+    "tottime_s": 0.046386
+   },
+   {
+    "calls": 375874,
+    "function": "<built-in method builtins.isinstance>",
+    "module": "~",
+    "per_call_us": 0.115,
+    "share": 0.01303,
+    "tottime_s": 0.04319
+   },
+   {
+    "calls": 17554,
+    "function": "iapws95.py:327:_jet_power",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 2.402,
+    "share": 0.01272,
+    "tottime_s": 0.042164
+   },
+   {
+    "calls": 42653,
+    "function": "copy.py:119:deepcopy",
+    "module": "/usr/lib/python3.13/copy.py",
+    "per_call_us": 0.791,
+    "share": 0.01018,
+    "tottime_s": 0.033727
+   },
+   {
+    "calls": 12885,
+    "function": "canonical.py:258:_canonical_number",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/canonical.py",
+    "per_call_us": 2.569,
+    "share": 0.00999,
+    "tottime_s": 0.033107
+   },
+   {
+    "calls": 57540,
+    "function": "iapws95.py:463:__mul__",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 0.569,
+    "share": 0.00988,
+    "tottime_s": 0.032735
+   },
+   {
+    "calls": 10565,
+    "function": "validators.py:396:descend",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/jsonschema/validators.py",
+    "per_call_us": 2.791,
+    "share": 0.0089,
+    "tottime_s": 0.029488
+   },
+   {
+    "calls": 29759,
+    "function": "canonical.py:343:_canonical",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/canonical.py",
+    "per_call_us": 0.944,
+    "share": 0.00848,
+    "tottime_s": 0.028107
+   },
+   {
+    "calls": 12937,
+    "function": "canonical.py:427:_first_noncanonical",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/canonical.py",
+    "per_call_us": 2.003,
+    "share": 0.00782,
+    "tottime_s": 0.025916
+   },
+   {
+    "calls": 31,
+    "function": "<method 'close' of 'sqlite3.Connection' objects>",
+    "module": "~",
+    "per_call_us": 775.65,
+    "share": 0.00726,
+    "tottime_s": 0.024045
+   },
+   {
+    "calls": 426,
+    "function": "decoder.py:351:raw_decode",
+    "module": "/usr/lib/python3.13/json/decoder.py",
+    "per_call_us": 49.269,
+    "share": 0.00633,
+    "tottime_s": 0.020989
+   },
+   {
+    "calls": 2740,
+    "function": "iapws95.py:347:_ideal_jet",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 7.647,
+    "share": 0.00632,
+    "tottime_s": 0.020952
+   },
+   {
+    "calls": 9778,
+    "function": "validators.py:339:evolve",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/jsonschema/validators.py",
+    "per_call_us": 2.042,
+    "share": 0.00603,
+    "tottime_s": 0.019966
+   },
+   {
+    "calls": 161097,
+    "function": "<built-in method math.exp>",
+    "module": "~",
+    "per_call_us": 0.122,
+    "share": 0.00594,
+    "tottime_s": 0.019675
+   },
+   {
+    "calls": 47543,
+    "function": "<method 'join' of 'str' objects>",
+    "module": "~",
+    "per_call_us": 0.41,
+    "share": 0.00588,
+    "tottime_s": 0.019485
+   },
+   {
+    "calls": 35108,
+    "function": "iapws95.py:338:_abs_power",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 0.531,
+    "share": 0.00562,
+    "tottime_s": 0.018631
+   },
+   {
+    "calls": 24184,
+    "function": "canonical.py:364:<genexpr>",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/canonical.py",
+    "per_call_us": 0.609,
+    "share": 0.00444,
+    "tottime_s": 0.014727
+   },
+   {
+    "calls": 17464,
+    "function": "<built-in method builtins.sum>",
+    "module": "~",
+    "per_call_us": 0.778,
+    "share": 0.0041,
+    "tottime_s": 0.013588
+   },
+   {
+    "calls": 18652,
+    "function": "_types.py:94:is_type",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/jsonschema/_types.py",
+    "per_call_us": 0.705,
+    "share": 0.00397,
+    "tottime_s": 0.01315
+   },
+   {
+    "calls": 2530,
+    "function": "<built-in method casadi._casadi.DM_get>",
+    "module": "~",
+    "per_call_us": 4.993,
+    "share": 0.00381,
+    "tottime_s": 0.012631
+   },
+   {
+    "calls": 24660,
+    "function": "iapws95.py:448:__add__",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 0.507,
+    "share": 0.00377,
+    "tottime_s": 0.012493
+   },
+   {
+    "calls": 138264,
+    "function": "iapws95.py:445:__init__",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 0.087,
+    "share": 0.00364,
+    "tottime_s": 0.012065
+   },
+   {
+    "calls": 109312,
+    "function": "iapws95.py:585:<genexpr>",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 0.105,
+    "share": 0.00346,
+    "tottime_s": 0.011452
+   },
+   {
+    "calls": 11883,
+    "function": "canonical.py:597:_check_json_model",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/canonical.py",
+    "per_call_us": 0.951,
+    "share": 0.00341,
+    "tottime_s": 0.011305
+   },
+   {
+    "calls": 9880,
+    "function": "validators.py:282:__attrs_post_init__",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/jsonschema/validators.py",
+    "per_call_us": 1.075,
+    "share": 0.0032,
+    "tottime_s": 0.010618
+   },
+   {
+    "calls": 22524,
+    "function": "<method 'encode' of 'str' objects>",
+    "module": "~",
+    "per_call_us": 0.466,
+    "share": 0.00317,
+    "tottime_s": 0.0105
+   },
+   {
+    "calls": 4853,
+    "function": "iapws95.py:542:_pressure",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/iapws95.py",
+    "per_call_us": 2.133,
+    "share": 0.00312,
+    "tottime_s": 0.010353
+   }
+  ],
+  "total_self_s": 3.313843
+ }
+}
