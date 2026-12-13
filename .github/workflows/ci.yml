@@ -1279,15 +1279,14 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Install the Windows lock
-        if: ${{ runner.os == 'Windows' }}
-        run: python -m pip install --no-deps --require-hashes -r requirements-windows.lock
-
-      - name: Install locked dependencies, the project and this leg's kernel wheel
+      # The base requirements at the lock's versions (the lock as constraints, as `clean-install`
+      # does), the project without its extras: the differential needs no server, so Windows needs
+      # no `requirements-windows.lock` here (R-1063: the check job alone installs it).
+      - name: Install the base requirements at the lock's versions and the project
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.lock
-          python -m pip install -e .
+          python -m pip install -c requirements.lock numpy scipy pyyaml jsonschema casadi pytest
+          python -m pip install --no-deps -e .
 
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
