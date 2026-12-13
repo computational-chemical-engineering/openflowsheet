@@ -60,10 +60,10 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2 agents): **architect PERF-P2D** (brief `docs/briefs/LINE07-PERF-P2D.md`; note
-`docs/derivations/PERF-P2-design.md` plus a proposed ADR, on main) and **PERF-1** (opus-engineer, worktree perf,
-wp/PERF; at about 315k tokens, waiting on its two count runs; if it ends incomplete, a fresh engineer continues from
-its commits). VR-1..VR-3 done and judged (wp/VR head 962fdfa3).
+Running (2 agents): **reviewer VR-REV** (brief `docs/briefs/LINE07-VR-REV.md`; output `docs/reviews/VR-review.md`
+on main) and **PERF-1** (opus-engineer, worktree perf, wp/PERF; about 315k tokens, waiting on its two count runs; if it
+ends incomplete, a fresh engineer continues from its commits). VR-1..VR-3 done and judged (wp/VR head 962fdfa3). P2
+design done (main 44f534ba: `docs/derivations/PERF-P2-design.md`, ADR 0079 proposed).
 
 1. VR: reviewer (brief `docs/briefs/LINE07-VR-REV.md`) at the next free slot; then the VR results plus findings to
    codex (one mail via hub); fix round; merge main into wp/VR (harvest fix); manifest; push; CI; merge card (Desk).
@@ -89,7 +89,8 @@ its commits). VR-1..VR-3 done and judged (wp/VR head 962fdfa3).
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
-None open.
+- PERF-P2D-1 (to codex via hub, sent 2026-12-13, reply-by 22:00Z): review of the P2 design (pi > S guard, §6.2
+  boundary departure, §7 identity policy, §11 stage table, §4 c2 rule). Answer folds into the design before the card.
 - Closed: PERF-P0-1 answered 13:35Z (`docs/derivations/PERF-P0-1-codex.md`, input to the P2 brief).
 - Closed: PEC-1 (Peclet wheels) answered 2026-12-13: flow only, four platforms, import smoke test only.
 - Closed: PERF-REV-3 (Cython vs nanobind) answered 2026-12-13: C++/nanobind first after a packaging trial,

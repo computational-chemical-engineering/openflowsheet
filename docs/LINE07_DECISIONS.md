@@ -2732,3 +2732,13 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   the SC file 21 passed in 78 s. Next: reviewer (brief `docs/briefs/LINE07-VR-REV.md`) at the next free slot
   (architect PERF-P2D and PERF-1 hold both); then the VR results with the findings to codex (one mail), fix round,
   merge main into wp/VR, manifest, push, CI, merge card. Architect PERF-P2D launched in VR-3's slot.
+- 2026-12-13 DECISION LINE07-PERF-P2D-judged: architect (Opus, about 246k tokens) committed main 44f534ba:
+  `docs/derivations/PERF-P2-design.md` and ADR 0079 (proposed, compiled solver kernels). Finding: the X08 drum sits at
+  the binary's three-phase point (within 1e-8 of T3); the T-bisection runs about 42 steps and each runs a tau_beta
+  closure with 3 slots and 2 components (pi > S, RR minimizer not unique): 320 closures, 357.5 of 525.7 s in
+  `_bracketed`. Plan: P2-a1 guard (expected no-op, counting obligation in P2-0), E1 one registered move event in the
+  interpreted path, kernels K1 PR, K2 RR, K3a fixed-set, K3b stability, K5 IAPWS-95 (C++/nanobind after Step 0 K0),
+  phase decisions in Python (departs from codex's one call per flash; K4 conditional), J0/J1 data path, E0 cold
+  start. Estimates: F5 cold 395 s -> 103 (P1) -> 39-55 (guard) -> 15-19 (E1) -> 2.5-3.5 s (K3); F1 warm 343 ->
+  110-150 ms. Judged complete against the brief's 8 items. Review request PERF-P2D-1 sent to codex via hub
+  (reply-by 22:00Z). VR reviewer launched in the architect's slot (brief `docs/briefs/LINE07-VR-REV.md`).
