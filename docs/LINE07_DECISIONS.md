@@ -2763,3 +2763,13 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   the verifier applies the declared 1e-9 W correctly (codex probe: +-4 ulps pass, +-5 fail, all near_threshold);
   keep the raw target/state hex, signed error, policy residual, tolerance, status, platform/BLAS, rerun; reopen VR
   only if conversion, grading or replay is wrong; never waive, relax or re-pin automatically.
+- 2026-12-13 DECISION LINE07-PERF-P2D-A-judged: architect (Opus, about 195k tokens) committed main 35e013de
+  (note and ADR 0079 amended; section "Amendments from codex's review PERF-P2D-1"; all five points adopted). Point 1:
+  the pi > S skip guard and its proof withdrawn; derived that at pi > S the RR minimizer's e, g and compositions are
+  unique (beta not); skipping at pi > S would change semantics and is not proposed (P2-0a counts it); a proved early
+  exit (lemma L1-L2, carve-out LinAlgError at multiphase.py:779 counted by the shadow, STOP on a hit), adopted only if
+  P2-0a measures >= 20 % of closure time saved. Point 5: c2 capture/replay on the outer `_flash` with counters inside
+  `_bracketed`. New WO P2-0b at the P1 head; qualification table with reference fallback. Scenario F5 cold: 103 (P1)
+  -> 97-100 -> 25-45 (E1) -> 13-23 (K1) -> 3-4.5 (K2) -> 2.5-3.5 (K3) -> 1.2-2.0 s (E0); c2 not projected. Budgets
+  move to a later card. PERF-P2D-2 (confirm the blocks are resolved; L1-L2) sent to codex via hub. VR-4 launched in
+  the architect's slot.

@@ -60,12 +60,11 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2 agents): **architect PERF-P2D-A** (amending the P2 design and ADR 0079 on codex's PERF-P2D-1; brief
-`docs/briefs/LINE07-PERF-P2D-A.md`) and **PERF-1** (opus-engineer, worktree perf, wp/PERF; about 315k tokens, waiting
-on its two count runs). VR review done (main 8d987d51: merge after the fix round).
+Running (2 agents): **VR-4** (opus-engineer, worktree vr, wp/VR; fix round, main merged in, manifest; brief
+`docs/briefs/LINE07-VR-4.md`) and **PERF-1** (opus-engineer, worktree perf, wp/PERF; about 315k tokens, waiting on its
+two count runs). P2 design amended (main 35e013de); waiting on codex PERF-P2D-2, then the ADR 0079 Step 0 card.
 
-1. VR: VR-4 (fix round, merge main into wp/VR, manifest; brief `docs/briefs/LINE07-VR-4.md`, opus-engineer) at the
-   next free slot; codex VR-RES-1 answer folded in; then push wp/VR, CI on all legs (watch q_decanter, note §9 Q3),
+1. VR: VR-4 running; when it reports, judge; then push wp/VR, CI on all legs (watch q_decanter, note §9 Q3),
    merge card (Desk).
 2. **P2 design (the user 2026-12-13: proceed with the design):** brief `docs/briefs/LINE07-PERF-P2D.md` (architect,
    note `docs/derivations/PERF-P2-design.md` plus a proposed ADR). Launch it at the first free agent slot (VR-3 or
@@ -85,6 +84,8 @@ on its two count runs). VR review done (main 8d987d51: merge after the fix round
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
+- PERF-P2D-2 (to codex via hub, sent 2026-12-13, reply-by 2026-12-14T08:00Z): are BLOCKs 1 and 5 resolved by
+  35e013de, is lemma L1-L2 right, anything blocking the ADR 0079 Step 0 card.
 - Closed: VR-RES-1 answered 15:21Z (`docs/reviews/VR-RES-1-codex.md`): V-1..V-3 closed; q_decanter rule for CI there.
 - Closed: PERF-P2D-1 answered 15:06Z (`docs/derivations/PERF-P2D-1-codex.md`): two BLOCKs; amendment brief
   `docs/briefs/LINE07-PERF-P2D-A.md` (architect, next free slot) before the budget card.
