@@ -2700,3 +2700,8 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   100/day backstop at 10:46Z, retry of refused wakes when the limit clears, and a delivery check. The user: "I
   thought we agreed upon a proper procedure to avoid the caps!" The procedure is now in `docs/LINE07_RULES.md`
   (Codex contact); result discussions with codex batch related items per mail, as hub's rule asks.
+- 2026-12-13 DECISION LINE07-procedures-pointer: hub adopted this session's proposal (hub commit 6746137): shared
+  procedures live in `~/session_communicator/shared/procedures/` (codex-contact, jobwatch, decision-desk,
+  self-reset, bridge), versioned, with PROCEDURE-CHANGE notices to sessions on each file's uses: line. The copied
+  codex rules in `docs/LINE07_RULES.md` replaced by a pointer; memory likewise. Root cause of the two wrong cap
+  statements: stale copies (compaction summary; a history line in hub's sessions.md), no change notice.
