@@ -132,7 +132,8 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: X08-M2's tested manifest (ff2b9b3a, 19 limitations, 4 non-pass checks) moves it.
 #: X08-M3's tested manifest (95dcdb7d, 18 limitations, 3 non-pass checks) moves it.
 #: X08's merge manifest (26932a44, 23 limitations, 3 non-pass checks; LINE07-X08-merged) moves it.
-HARVEST_SIZE = (121, 1306, 186)
+#: K0's manifest (7ea6bc37, `implemented`, 5 limitations, 1 non-pass check; LINE07 K0) moves it.
+HARVEST_SIZE = (122, 1311, 187)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

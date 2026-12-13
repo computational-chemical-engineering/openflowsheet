@@ -11110,3 +11110,40 @@ harvest:
   class: P
   to: []
   note: "process note: performance finding LINE07-X08-WO3a-F1 stands, now PERF's P1-1"
+- manifest: evidence/K0/7ea6bc37d09f87d3b7b4a912b9159a879f8aa727/manifest.json
+  item: limitations[0]
+  sha256: f4405ddb467a4b1974a82363f36a07a911c5628e86ba08fd89cd09003610df75
+  class: P
+  to: []
+  note: "provenance note: software verification of wp/K0 (ADR 0079 Step 0), implemented, CI on the four legs pending; not reviewed by a human"
+- manifest: evidence/K0/7ea6bc37d09f87d3b7b4a912b9159a879f8aa727/manifest.json
+  item: limitations[1]
+  sha256: e836b1a102068f47dcc5f828744574c61048f7fba5947776d7ddb2c90c491683
+  class: P
+  to: []
+  note: "process note: Step 0 is packaging and call-boundary evidence for ADR 0079 (proposed); no D/A requirement; K0 brief"
+- manifest: evidence/K0/7ea6bc37d09f87d3b7b4a912b9159a879f8aa727/manifest.json
+  item: limitations[2]
+  sha256: 3b1e4e2af174e40469588fc7f2abea70d0566b42b4b877e3d14a5f5d93622af8
+  class: P
+  to: []
+  note: "provenance note: faithful-port numerical verification on one fingerprint, not validation; seed not wired into any solve (K0-1)"
+- manifest: evidence/K0/7ea6bc37d09f87d3b7b4a912b9159a879f8aa727/manifest.json
+  item: limitations[3]
+  sha256: a0d1cf63a37520f565e2c3c64da5fd3fa5a1ebdfa2b3298a54fe45a6dd2e40d3
+  class: P
+  to: []
+  note: "process note: OQ-4 (AVX-512 dispatch) answered by the x86-64 CI leg, not on TR09"
+- manifest: evidence/K0/7ea6bc37d09f87d3b7b4a912b9159a879f8aa727/manifest.json
+  item: limitations[4]
+  sha256: 563b718dd835852e4e7089ce383461b7cf4e429c939e157d8258b7a7610ce112
+  class: P
+  to: []
+  note: "process note: K0 design-lane questions Q1 (NaN payload), Q2 (dependency form), Q3 (provenance member) open; ADR 0079 card"
+- manifest: evidence/K0/7ea6bc37d09f87d3b7b4a912b9159a879f8aa727/manifest.json
+  item: checks[10]
+  check_id: K0.four_legs
+  sha256: ad8274328a9130bec07f665c17972bc7458b21d0e88d3e4d691e4d3104664eca
+  class: P
+  to: []
+  note: "process note: K0.four_legs unsupported until the wp/K0 CI run on the four legs; K0 brief"
