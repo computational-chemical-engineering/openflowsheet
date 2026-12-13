@@ -68,6 +68,10 @@ about 300k tokens, waiting on its F5 pilot; if it ends incomplete, a fresh engin
 
 1. VR-3 reports: judge on its acceptance; then one reviewer pass over VR-1 to VR-3, fix round, manifest, push
    wp/VR, CI, merge card (Desk).
+   **The user 2026-12-13: "When results are in, also discuss these with Codex."** Each result set (PERF-1's pilot,
+   counts and profile; the timing baseline; PERF-2; the P2 design; VR-1..VR-3 with the reviewer's findings) goes to
+   codex via hub as a discussion request (ID, numbers, `file:line` anchors, the question, reply-by), tracked under
+   Open peer requests; its answer is filed and weighed before the next WO or card on that line.
 2. PERF-1 reports: judge on its acceptance. Then the timing baseline via `.claude/skills/line07/run.sh
    perf-p0-timing ...` (command in `docs/PERF_DECISIONS.md`) on a quiet host (no VR suites running). Then PERF-2
    (P1-1, P1-2, P1-5) and, beside it, the P2 design pass (architect) on P0's profile with compiled kernels in scope

@@ -2692,3 +2692,6 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   as active; the RC-10 helper uses private route functions. VR-3 (opus-engineer, brief `docs/briefs/LINE07-VR-3.md`)
   launched with the card's defaults Q1, Q2, Q7 and
   the note's default Q5.
+- 2026-12-13 the user: "When results are in, also discuss these with Codex." Applied: every result set of PERF and
+  VR (pilot, counts, profile, timing baseline, PERF-2, the P2 design, VR-1..VR-3 with the review) goes to codex via
+  hub as a discussion request before the next WO or card on that line; codex's answer is filed beside the result.
