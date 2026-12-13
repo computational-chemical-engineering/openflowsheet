@@ -2723,3 +2723,12 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   leg artifacts); codehealth green. Judged on run 49098793416 at 41d03d73, still running.
 - 2026-12-13 LINE07-main-CI-41d03d73: run 49098793416 GREEN on every job (check on ubuntu-latest, ubuntu-24.04-arm,
   macos-latest, windows-latest; default-install; identity; codehealth). Main with X08 and the harvest fix is clean.
+- 2026-12-13 DECISION LINE07-VR-3-judged: VR-3 (opus-engineer, about 215k tokens, over the cap but complete) PASS on
+  its acceptance: wp/VR 2381e450 (vr_reference), b26a1d83 (code, tests, FB04_R0_VR), 962fdfa3 (log). SC 21/21; SC-16
+  43 pins bitwise 0.0; vr_reference --check PASS; coverage 50 VERIFIED, bytes unchanged; FB-04 R0 `FB04_R0_VR2` ->
+  `FB04_R0_VR` (ecc98906...) with the two-step removal proof back to `FB04_R0_F5WO2A`; compiler_sha256 and
+  model_version unmoved; F0 PASS; SC-18 4.8169054821380975e-15 K (< 1e-11 K); surface suites 2544 passed, 1 known
+  (test_a21). Decisions VR-3-1..6 logged, for the reviewer. Spot-check by this session: vr_reference --check PASS;
+  the SC file 21 passed in 78 s. Next: reviewer (brief `docs/briefs/LINE07-VR-REV.md`) at the next free slot
+  (architect PERF-P2D and PERF-1 hold both); then the VR results with the findings to codex (one mail), fix round,
+  merge main into wp/VR, manifest, push, CI, merge card. Architect PERF-P2D launched in VR-3's slot.

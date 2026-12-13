@@ -60,20 +60,20 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2 agents, both opus-engineer): **VR-3** in worktree vr (wp/VR, brief `docs/briefs/LINE07-VR-3.md`; VR-1
-and VR-2 done and judged, head 1e8ab620) and **PERF-1** in worktree perf (wp/PERF, brief
-`docs/briefs/LINE07-PERF-1.md`: protocol, runner, pilot, count and profile baselines; not the timing baseline; at
-about 300k tokens, waiting on its F5 pilot; if it ends incomplete, a fresh engineer continues from its commits).
+Running (2 agents): **architect PERF-P2D** (brief `docs/briefs/LINE07-PERF-P2D.md`; note
+`docs/derivations/PERF-P2-design.md` plus a proposed ADR, on main) and **PERF-1** (opus-engineer, worktree perf,
+wp/PERF; at about 315k tokens, waiting on its two count runs; if it ends incomplete, a fresh engineer continues from
+its commits). VR-1..VR-3 done and judged (wp/VR head 962fdfa3).
 
-1. VR-3 reports: judge on its acceptance; then one reviewer pass over VR-1 to VR-3, fix round, manifest, push
-   wp/VR, CI, merge card (Desk).
+1. VR: reviewer (brief `docs/briefs/LINE07-VR-REV.md`) at the next free slot; then the VR results plus findings to
+   codex (one mail via hub); fix round; merge main into wp/VR (harvest fix); manifest; push; CI; merge card (Desk).
    **The user 2026-12-13: "When results are in, also discuss these with Codex."** Each result set (PERF-1's pilot,
    counts and profile; the timing baseline; PERF-2; the P2 design; VR-1..VR-3 with the reviewer's findings) goes to
    codex via hub as a discussion request (ID, numbers, `file:line` anchors, the question, reply-by), tracked under
    Open peer requests; its answer is filed and weighed before the next WO or card on that line.
 2. **P2 design (the user 2026-12-13: proceed with the design):** brief `docs/briefs/LINE07-PERF-P2D.md` (architect,
    note `docs/derivations/PERF-P2-design.md` plus a proposed ADR). Launch it at the first free agent slot (VR-3 or
-   PERF-1 reporting). Pilot and profile are in (wp/PERF 8e405f27 profile-run2; pilot cd256614): F5 cold 395 s, PR
+   PERF-1 reporting; launched 2026-12-13 in VR-3's slot). Pilot and profile are in (wp/PERF 8e405f27 profile-run2; pilot cd256614): F5 cold 395 s, PR
    53 %, flash search 46.5 %; **F5 c2 7909 s** (1 % spec change, 20x base): a finding for the design and the card.
    PERF-1 reports: judge on its acceptance. Then the timing baseline via `.claude/skills/line07/run.sh
    perf-p0-timing ...` (command in `docs/PERF_DECISIONS.md`) on a quiet host (no VR suites running). Then PERF-2
