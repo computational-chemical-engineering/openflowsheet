@@ -133,6 +133,16 @@
         },
         "registry": {
           "$ref": "https://github.com/frankp/process-runtime/schemas/bundle-v2.schema.json#/$defs/environment_registry"
+        },
+        "kernel": {
+          "description": "ADR 0079 D6 (K0): the compiled-kernel backend in effect and the kernel's source hash. Absent when every kernel ran on the interpreted path.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["backend", "kernel_source_sha256"],
+          "properties": {
+            "backend": {"const": "native"},
+            "kernel_source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+          }
         }
       }
     },
