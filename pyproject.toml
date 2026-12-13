@@ -77,14 +77,12 @@ lca = [
     "bw2calc==2.5.0",
 ]
 
-# K0 (ADR 0079 D2, D6; DECISION K0-7): the compiled kernels, opt-in. The distribution is released
-# from the same tag at the same version; its wheels exist for the four CI platforms only, hence
-# the markers. Not a base dependency: a platform the markers match but no wheel serves (an older
-# glibc, musl, a free-threaded build) would then need a compiler to install OpenFlowsheet at all
-# (docs/K0_DECISIONS.md). Without it every kernel runs on the interpreted path.
-native = [
-    "openflowsheet-native==0.7.0.dev0; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'win32' and platform_machine == 'AMD64') or (sys_platform == 'darwin' and platform_machine == 'arm64')",
-]
+# K0 (ADR 0079 D2, D6; DECISION K0-7): the compiled kernels, opt-in, at exactly this version (one
+# tag releases both). Not a base dependency: a platform without a kernel wheel would then need a
+# compiler to install OpenFlowsheet at all (docs/K0_DECISIONS.md). No platform markers: who asks
+# for the extra asks for the kernel, and `scripts/t08_dist.py` expects an extra's requirements
+# unmarked. Without it every kernel runs on the interpreted path.
+native = ["openflowsheet-native==0.7.0.dev0"]
 
 [tool.setuptools]
 package-dir = { "" = "src" }

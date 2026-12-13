@@ -109,7 +109,7 @@ def test_openflowsheet_stays_pure() -> None:
     project = tomllib.loads((REPO / "pyproject.toml").read_text("utf-8"))
     assert project["build-system"]["build-backend"] == "setuptools.build_meta"
     assert not any("native" in name for name in project["project"]["dependencies"])
-    # DECISION K0-7: opt-in, at exactly this version, on the four CI platforms.
-    (extra,) = project["project"]["optional-dependencies"]["native"]
-    assert extra.startswith(f"openflowsheet-native=={project['project']['version']}; ")
+    # DECISION K0-7: opt-in, at exactly this version.
+    native = project["project"]["optional-dependencies"]["native"]
+    assert native == [f"openflowsheet-native=={project['project']['version']}"]
     assert "openflowsheet_native" not in {p.name for p in (REPO / "src").iterdir()}
