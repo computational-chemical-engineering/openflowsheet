@@ -8,8 +8,7 @@ PERF-P2 §6.6); OpenFlowsheet commits the same value and refuses a mismatched mo
 
 from __future__ import annotations
 
-import tomllib
-from importlib.resources import files
+import os
 
 from openflowsheet_native._core import (
     BUILD_INFO,
@@ -26,14 +25,24 @@ __version__ = "0.7.0.dev0"
 
 
 def _qualified() -> tuple[tuple[str, str, str, str], ...]:
-    table = tomllib.loads(files(__name__).joinpath("qualified.toml").read_text("utf-8"))
+    import tomllib  # noqa: PLC0415 - read on first use: tomllib and importlib.resources cost
+    # about 20 ms of cold import, twice the K0 budget for importing this module (DECISION K0-3)
+
+    with open(os.path.join(os.path.dirname(__file__), "qualified.toml"), "rb") as handle:
+        table = tomllib.load(handle)
     return tuple(
         (row["platform"], row["kernel"], row["kernel_source_sha256"], row["ci_run"])
         for row in table["qualified"]
     )
 
 
-QUALIFIED = _qualified()
+def __getattr__(name: str) -> object:
+    if name == "QUALIFIED":
+        value = _qualified()
+        globals()["QUALIFIED"] = value
+        return value
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = [
     "BUILD_INFO",
