@@ -62,7 +62,38 @@
     },
     {
      "name": "import",
-     "target": "child's first statement -> after the route's import list (ROUTE_IMPORTS in run.py)"
+     "target": "child's first statement -> after the route's imports and the boundary installation (which imports every module a boundary names)"
+    },
+    {
+     "name": "open",
+     "target": [
+      "openflowsheet.application.local:LocalApplication.open"
+     ],
+     "note": "the project opened by the cli (cold); DECISION PERF-1-4"
+    },
+    {
+     "name": "job",
+     "target": [
+      "openflowsheet.application.job_service:JobService.solve"
+     ],
+     "note": "the application layer's own work around the route: authorize, validation and admission outside select_solve_route, job records, store writes, the executor (exclusive); DECISION PERF-1-4"
+    },
+    {
+     "name": "registry",
+     "target": [
+      "openflowsheet.registry.discovery:checked_builtin_tables",
+      "openflowsheet.registry.discovery:entry_points",
+      "openflowsheet.registry:Registry.build"
+     ],
+     "note": "the process registry's lazy build (default_registry's first call: built-in tables, entry points, Registry.build); DECISION PERF-1-4"
+    },
+    {
+     "name": "respond",
+     "target": [
+      "openflowsheet.application.cli:_print_document",
+      "openflowsheet.application.cli:_print_refusal"
+     ],
+     "note": "the cli's response document or refusal text (cold); DECISION PERF-1-4"
     },
     {
      "name": "store",
@@ -171,7 +202,38 @@
     },
     {
      "name": "import",
-     "target": "child's first statement -> after the route's import list (ROUTE_IMPORTS in run.py)"
+     "target": "child's first statement -> after the route's imports and the boundary installation (which imports every module a boundary names)"
+    },
+    {
+     "name": "open",
+     "target": [
+      "openflowsheet.application.local:LocalApplication.open"
+     ],
+     "note": "the project opened by the cli (cold); DECISION PERF-1-4"
+    },
+    {
+     "name": "job",
+     "target": [
+      "openflowsheet.application.job_service:JobService.solve"
+     ],
+     "note": "the application layer's own work around the route: authorize, validation and admission outside select_solve_route, job records, store writes, the executor (exclusive); DECISION PERF-1-4"
+    },
+    {
+     "name": "registry",
+     "target": [
+      "openflowsheet.registry.discovery:checked_builtin_tables",
+      "openflowsheet.registry.discovery:entry_points",
+      "openflowsheet.registry:Registry.build"
+     ],
+     "note": "the process registry's lazy build (default_registry's first call: built-in tables, entry points, Registry.build); DECISION PERF-1-4"
+    },
+    {
+     "name": "respond",
+     "target": [
+      "openflowsheet.application.cli:_print_document",
+      "openflowsheet.application.cli:_print_refusal"
+     ],
+     "note": "the cli's response document or refusal text (cold); DECISION PERF-1-4"
     },
     {
      "name": "store",
@@ -730,5 +792,13 @@
    "revision_content_sha256": "6614b9219c032e4a8322ddf8f662f825305422c0948659018d2e2a7015391e73"
   }
  ],
- "summary_line": "SUMMARY PERF-P0 sha=<12> protocol=<12> sampled=<k>/<n> skipped=<list> noisy=<k> partition=OK|FAIL identity=OK|FAIL wall=<s>"
+ "summary_line": "SUMMARY PERF-P0 sha=<12> protocol=<12> sampled=<k>/<n> skipped=<list> noisy=<k> partition=OK|FAIL identity=OK|FAIL wall=<s>",
+ "amendments": [
+  {
+   "date": "2026-12-13",
+   "decision": "PERF-1-4",
+   "before_any_sample": true,
+   "what": "boundaries 'open' and 'job' added to both routes; a smoke run outside evidence showed other at 6.7 % (cold) and 14 % (warm) of F1's total in the application layer above the route; 'import' ends after the boundary installation (its module imports were in other); 'registry' and 'respond' added (the registry's lazy build, about 80 ms, and the refusal's message formatting were in other on cold samples)"
+  }
+ ]
 }
