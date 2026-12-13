@@ -60,7 +60,8 @@ with F8), one per package at its widening end.
 PERF passes (P0, P1 bit-identical, budgets signed on a later card, P2 unless waived, codex's P3 rerun).** Only
 X08's merge and VR-1..3 continue. Card `ofs-line07-vr-amendments` VERIFIED A (defaults Q1, Q2, Q4, Q7): VR on wp/VR
 after X08 merges, `executed` at VR-1's launch. Running: Windows rerun of CI 49044228072 (attempt 2, job 150929800038; background watcher, log
-`~/.cache/line07/x08-ci4b-watch.log`). PERF-0 done (plan `docs/derivations/PERF-plan.md`, sent to codex for §3
+`~/.cache/line07/x08-ci4b-watch.log`; Windows job started 04:24Z, expect about 08:30Z). Codex inbox watcher:
+`hubmsg wait --name OpenFlowsheet-TR09` in the background (restart after a reset). PERF-0 done (plan `docs/derivations/PERF-plan.md`, sent to codex for §3
 amendments). No agent running.
 
 1. **X08 merge (LINE07-X08-CI4):** attempt 1 green on ubuntu, arm, macOS (k+4 passed), default-install; Windows
