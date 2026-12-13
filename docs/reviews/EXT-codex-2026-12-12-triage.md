@@ -26,6 +26,13 @@ Each line matches the review's tables. The causes were checked by reading the co
 | V-2 | Replay says `exact_replay MATCH` when the rerun ends `EVALUATION_ERROR` and the archive `CONVERGED` | The manifest's outcome is written but not compared; integrity of each bundle cannot show agreement between them | **False replay agreement.** Shown by patching the outcome only; a real run with a changed outcome and identical artifacts is unlikely but not excluded, and the replay contract (ADR 0067 D5 step 7) claims agreement of the run, not of its files | No for this path: v0.6.0 refuses to re-run a v2 bundle (`construct_unavailable`, F8-WO6). The v1 compare path is to be audited in the repair |
 | V-3 | An extra report entry with an instability witness (tm = -1) is copied into a `VERIFIED` certificate | `v2_certificate.py` looks up each expected point and never accounts for surplus or dormant entries | **A contradictory certificate** (it carries a witness that refutes stability and still says `VERIFIED`). No producer emits such an entry today; this is defence in depth that ADR 0064 D7 requires | No (v2 only) |
 
+**Correction (2026-12-13, VR-0 audit, `docs/derivations/VR-verification-repairs.md` §2.3 and §9 Q7):** the v1 route,
+which ships in v0.6.0, has V-2's gap too (a manifest-only outcome change still gives MATCH; probe
+`~/.cache/line07/vr0/probes/v1_outcome.py`, rerun by the orchestrator), with narrower exposure because a real change
+of outcome also changes the compared solve events. The v1 route also reads no declared tolerance (V-1's class).
+0.6.0's support matrix claims only "residuals at registered tolerances" (L05), so no published claim is false, but
+the gap is real. VR-1 fixes v1's replay; v1's declared tolerance goes on the VR card (Q7).
+
 All three are accepted as **0.7 release blockers**. None changes a published 0.6 result. After the repairs, F0 and
 the coverage matrix run through the corrected verifier; any VERIFIED row that changes is reported and judged, never
 re-pinned.

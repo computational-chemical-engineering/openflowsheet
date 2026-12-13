@@ -47,6 +47,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 | Xs | specifier passes for X09, X08, X17, X11 rest, PrISMa; then their WOs; X10 gaps; X01 | specifier, engineers | each item's registered exits; F0 |
 | per pkg r, m | reviewer pass; ADR acceptance card; CI; merge card; merge; F0 on main | reviewer, the user | no open must-fix; card VERIFIED; CI `success` on all four legs; F0 PASS |
 | VR | V-1 to V-3 repairs (Codex 12-12; 0.7 blockers, the user): VR-0 ruling, ADR card, VR-1..3 on `wp/VR` after X08 merges, reviewer, CI | specifier, Opus, reviewer, the user | VR-0 tests met; the review's three controls fail before and pass after; F0 PASS and matrix VERIFIED rows judged, never re-pinned; card VERIFIED |
+| PERF | performance first (the user via codex): P0 baseline, P1 exact reuse bit-identical, budgets signed, P2 PH/PR (design lane), P3 codex rerun | architect, Opus, reviewer, codex, the user | gate per the user's PERF card; P1 F0/matrix/pins bitwise; budgets met in P3 with every scientific check unchanged |
 | R | REL070: line file 0.7 (specifier), K3, J, C, RC, verdict, ledger, H1, step 18, merge straight to main, dry run, dispatch | rel050 order | step 18 `v0.7.0 tag may be proposed: YES`; release run `success`; PyPI approved by the user |
 
 Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 -> SL-18, 19 -> SX, SM -> W2 -> W3 ->
@@ -54,6 +55,10 @@ X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: 
 with F8), one per package at its widening end.
 
 ## Next action (the only one)
+
+**HOLD (2026-12-13, LINE07-PERF-hold): no new feature work order starts until the PERF resume gate on the user's
+card is met.** In flight only: X08's CI 49044228072 (watcher, `~/.cache/line07/x08-ci4-watch.log`) and merge, and
+the VR blockers. Cards filed: PERF gate, VR amendments (ids from hub).
 
 1. **X08-CID-3 reports:** judge on D5's (1)-(7) (wp/X08 `docs/F6_DECISIONS.md` `## D5`); spot-check the {5: +4} tie
    test under Haswell. Run `tests/test_f1_builtin_identity.py` and `registry_builtin.py --check`, refresh the

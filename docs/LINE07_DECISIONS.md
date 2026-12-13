@@ -2517,3 +2517,34 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   P5 into C17; P2 corrected by codex and accepted (100 / 25 / 95 % fixed by blueprint §14.6, census sets the growth
   path); Q-a new-user recovery task; Q-b row grouping; Q-c six performance fixtures. Recorded in
   `docs/roadmap/1.0-contract-revision-notes.md`. Mail to codex at milestones only (VR ready; draft before the card).
+- 2026-12-13 DECISION LINE07-VR-0-judged: VR-0 (specifier, Opus, about 341k tokens) committed main 531f8db5
+  (`docs/derivations/VR-verification-repairs.md`, 442 lines): V-2 manifest partition (outcome, identity hashes, data
+  lock exact; verification_status with the near-threshold allowance; environment never), 14 assertions; v1 has the
+  same gap (narrower); V-3 `phase_admissibility.phase_report`, 10 assertions; V-1 `specification.<S>` independent
+  check, linear unit factor, both checks required, derived target first-order, zero-flow not_applicable, 21
+  assertions; F0 expected unchanged; matrix bytes unchanged (every pin's error 0.0); v2 R0 moves registered; X08
+  `q_decanter` 1e-9 W = 4.29 ulp at risk on other legs (Q3). Orchestrator spot-check: reran `v1_outcome.py` on main:
+  control MATCH, mutant (manifest outcome EVALUATION_ERROR) `compatible_reproduction MATCH ()`, events unchanged:
+  confirmed. Triage corrected (v1 has V-2's gap and reads no declared tolerance; 0.6.0 claims only registered
+  tolerances, L05). Card for the user: amendments §5.1-§5.4 with Q1, Q2, Q4, Q7.
+- 2026-12-13 X08-CID-3 judged PASS (opus-engineer, about 144k tokens) at wp/X08 26932a44 (7b11ec48 code and tests,
+  26932a44 K03 §5.3 (d), R-1086, log): D5's (1)-(7) met (four kernels 146p 10x each; ±4 ulp 0 failed; mutation 9
+  failed, 4 controls pass; matrix 132/50/82 byte-identical; F0 PASS; Newton 767p, G7 diff empty; firings 0 in
+  coverage/F0/pins, 1 in Newton (G7); ruff, mypy clean). DECISION X08-CID-3-a (count compare instead of a
+  per-member loop, same landing set) accepted. Orchestrator spot-check: new file under Haswell 24 passed; pre-push
+  `test_f1_builtin_identity.py` 6 passed, `registry_builtin --check` clean 1b705c14. Pushed wp/X08 26932a44; CI run
+  49044228072 (watcher, log `~/.cache/line07/x08-ci4-watch.log`).
+- 2026-12-13 DECISION LINE07-PERF-hold: the user, via codex-OpenFlowsheet (hub-confirmed as the user's request):
+  agree a performance plan before further development. Measurements (codex, 7f85dae9, one thread): X08 public decanter
+  446 s VERIFIED; the first two PH `_bracketed` calls 48.2 s each with matching inputs (call 1
+  `v2_compiled_run._flash_start:1094`, call 2 `phase.contract._open:780`, both before verification), 45 TP, 222
+  solve_set, 40 τβ closures, 14 931 single-state PR calls; FB-04 0.94 s fresh store, 0.17 s reused (solve 41 ms,
+  certify 101 ms); OQ-R5-1 390.9 s (WO3a). Agreed with codex: HOLD on new feature work orders from now; in flight
+  only X08's CI and merge (card f1-overshoot) and the VR blockers. Plan PERF on `wp/PERF` from main after X08 merges:
+  P0 baseline (timing boundaries and comparability fixed before measuring; cold, repeat, changed-spec; work counts
+  by caller; success and failure separate; timings without instrumentation), P1 exact per-context reuse proved
+  bit-identical (verifier independence kept), budgets signed by the user from P0/P1 numbers, P2 PH continuation and
+  PR kernel (design lane; bracket kept as fallback; waived if P1 meets budgets), P3 codex's independent rerun. Aims
+  (not budgets): X08 <= 2 s, warm FB-04 <= 100 ms. Owners: architect (plan note `docs/derivations/PERF-plan.md`, P0
+  boundaries, P1 design, P2), opus-engineer, reviewer once, codex P3. Records `docs/PERF_DECISIONS.md`. Resume gate
+  on the user's card (codex recommends the strict gate; so do I).
