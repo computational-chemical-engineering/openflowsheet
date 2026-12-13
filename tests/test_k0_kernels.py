@@ -5,7 +5,9 @@ a stand-in where a test needs one."""
 
 from __future__ import annotations
 
+import ast
 import importlib.util
+import socket
 import subprocess
 import sys
 import tomllib
@@ -16,16 +18,18 @@ import numpy as np
 import pytest
 from k0_differential_support import compare
 
-from openflowsheet import kernels
+from openflowsheet import __version__, kernels
 from openflowsheet.kernel_source import KERNEL_SOURCE_SHA256
 
 REPO = Path(__file__).resolve().parent.parent
 
 
 def _stand_in(
-    sha: str = KERNEL_SOURCE_SHA256, qualified: tuple[tuple[str, str, str, str], ...] = ()
+    sha: str = KERNEL_SOURCE_SHA256,
+    qualified: tuple[tuple[str, str, str, str], ...] = (),
+    version: str = __version__,
 ) -> SimpleNamespace:
-    return SimpleNamespace(KERNEL_SOURCE_SHA256=sha, QUALIFIED=qualified)
+    return SimpleNamespace(KERNEL_SOURCE_SHA256=sha, QUALIFIED=qualified, __version__=version)
 
 
 @pytest.fixture
@@ -60,6 +64,78 @@ def test_mismatched_hash(monkeypatch: pytest.MonkeyPatch) -> None:
         kernels.select("K1", {"OFS_KERNEL": "native"})
     selection = kernels.select("K1", {"OFS_KERNEL": "auto"})
     assert selection.backend == "reference" and "built from sources" in selection.reason
+
+
+@pytest.mark.parametrize("version", ["0.6.0", "0.7.0", None])
+def test_mismatched_version(monkeypatch: pytest.MonkeyPatch, version: str | None) -> None:
+    """Codex K0-RES Q2: a kernel package of another version (or none stated), even one built
+    from the same sources and qualified here: `auto` falls back, `native` fails and says why."""
+    tag = kernels.platform_tag()
+    stand_in = _stand_in(qualified=((tag, "K1", KERNEL_SOURCE_SHA256, "run 1"),))
+    if version is None:
+        del stand_in.__version__
+    else:
+        stand_in.__version__ = version
+    monkeypatch.setattr(kernels, "_load", lambda: stand_in)
+    selection = kernels.select("K1", {})
+    assert selection.backend == "reference"
+    assert f"this package needs {__version__}" in selection.reason
+    with pytest.raises(kernels.KernelError, match=f"needs {__version__}; install it with pip"):
+        kernels.select("K1", {"OFS_KERNEL": "native"})
+    stand_in.__version__ = __version__
+    assert kernels.select("K1", {}).backend == "native"
+
+
+def test_missing_or_yanked_wheel(monkeypatch: pytest.MonkeyPatch, absent: None) -> None:
+    """Codex K0-RES Q2: no kernel package (no wheel for this platform, a yanked one, an index
+    without it). `auto` runs the reference path; `native` fails with the cause and the
+    binary-only install; neither touches the network (no runtime download)."""
+
+    def no_network(*args: object, **kwargs: object) -> None:
+        raise AssertionError("the backend selection opened a socket")
+
+    monkeypatch.setattr(socket, "socket", no_network)
+    monkeypatch.setattr(socket, "create_connection", no_network)
+    selection = kernels.select("K1", {})
+    assert (selection.backend, selection.reason) == (
+        "reference",
+        "openflowsheet_native does not import (test)",
+    )
+    with pytest.raises(kernels.KernelError) as raised:
+        kernels.select("K1", {"OFS_KERNEL": "native"})
+    assert str(raised.value) == (
+        "OFS_KERNEL=native: openflowsheet_native does not import (test); install it with "
+        f'pip install "openflowsheet[native]=={__version__}" --only-binary openflowsheet-native'
+    )
+
+
+def test_no_runtime_download() -> None:
+    """The selection module imports nothing that could fetch or install a package."""
+    tree = ast.parse((REPO / "src/openflowsheet/kernels.py").read_text("utf-8"))
+    imported = {
+        alias.name.split(".")[0]
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Import)
+        for alias in node.names
+    } | {
+        (node.module or "").split(".")[0]
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom)
+    }
+    assert imported <= {
+        "__future__",
+        "collections",
+        "dataclasses",
+        "functools",
+        "importlib",
+        "numpy",
+        "openflowsheet",
+        "os",
+        "platform",
+        "sys",
+        "types",
+        "typing",
+    }, imported
 
 
 def test_auto_needs_qualification(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -24,6 +24,7 @@ import statistics
 import subprocess
 import sys
 import time
+from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
@@ -125,6 +126,9 @@ def main() -> int:
         "import": _import_ms(),
         "build": dict(module.BUILD_INFO),
         "kernel_source_sha256": module.KERNEL_SOURCE_SHA256,
+        # Codex K0-RES Q2: the backend the rows were timed on (the module, called directly), and
+        # what `OFS_KERNEL` as set would select for a kernel; no row implies default latency.
+        "backend": {"timed": "native", "selection": asdict(kernels.select("seed"))},
     }
     if args.archived:
         record["archived"] = _archived()
@@ -135,7 +139,8 @@ def main() -> int:
     imported = record["import"]
     assert isinstance(noop, dict) and isinstance(probe, dict) and isinstance(imported, dict)
     print(
-        f"k0_measure: noop {noop['median_us']:.3f} us, structured {probe['median_us']:.3f} us, "
+        f"k0_measure (backend native; OFS_KERNEL selects {kernels.select('seed').backend}): "
+        f"noop {noop['median_us']:.3f} us, structured {probe['median_us']:.3f} us, "
         f"wheel {args.wheel.stat().st_size} B, import {imported['median_ms']:.2f} ms"
         + (f", archived {record['archived']}" if args.archived else "")
     )

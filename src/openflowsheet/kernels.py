@@ -3,15 +3,20 @@
 `OFS_KERNEL` selects it:
 
 - `auto` (the default, also when unset): the native kernel if `openflowsheet_native` imports,
-  its `KERNEL_SOURCE_SHA256` equals the one this package commits (`kernel_source.py`) and its
-  qualification table lists the kernel for this platform at that hash; otherwise the
-  interpreted reference path. `Selection.reason` says which condition decided.
-- `native`: the native kernel or an error (`KernelError`), never a silent fallback. For tests:
-  qualification is not consulted, and the selection is recorded in the run's provenance.
+  its version is OpenFlowsheet's, its `KERNEL_SOURCE_SHA256` equals the one this package
+  commits (`kernel_source.py`) and its qualification table lists the kernel for this platform
+  at that hash; otherwise the interpreted reference path. `Selection.reason` says which
+  condition decided.
+- `native`: the native kernel or an error (`KernelError`) naming the cause and the install,
+  never a silent fallback. For tests: qualification is not consulted, and the selection is
+  recorded in the run's provenance.
 - `reference`: the interpreted path.
 
-Any other value is an error. The interpreted functions stay the oracle (ADR 0079 D4); the
-native ones are faithful ports, bitwise equal to them on the reference fingerprint.
+Any other value is an error. Nothing here installs or downloads anything: a missing, yanked or
+mismatched kernel package is a reason for `auto` and an error for `native` (codex K0-RES Q2). The
+kernels come from `openflowsheet[native]`, a binary wheel at exactly OpenFlowsheet's version. The
+interpreted functions stay the oracle (ADR 0079 D4); the native ones are faithful ports, bitwise
+equal to them on the reference fingerprint.
 
 Step 0 carries the seed only (`cubic_roots`, `_dot` of `methods/cubic_pr.py`): `native_cubic_roots`
 and `native_dot` call the module with the output allocated here and assert that it was written in
@@ -33,6 +38,7 @@ from typing import Final, Literal
 import numpy as np
 from numpy.typing import NDArray
 
+from openflowsheet import __version__
 from openflowsheet.kernel_source import KERNEL_SOURCE_SHA256
 
 Array = NDArray[np.float64]
@@ -40,6 +46,10 @@ Array = NDArray[np.float64]
 #: The variable and its values (ADR 0079 D6).
 VARIABLE: Final = "OFS_KERNEL"
 REQUESTS: Final = ("auto", "native", "reference")
+#: What `OFS_KERNEL=native`'s error tells the user to install (codex K0-RES Q2).
+INSTALL: Final = (
+    f'pip install "openflowsheet[native]=={__version__}" --only-binary openflowsheet-native'
+)
 
 
 class KernelError(RuntimeError):
@@ -90,6 +100,11 @@ def select(kernel: str, environ: Mapping[str, str] | None = None) -> Selection:
     loaded = _load()
     if isinstance(loaded, str):
         unusable: str | None = loaded
+    elif getattr(loaded, "__version__", None) != __version__:
+        unusable = (
+            f"openflowsheet_native {getattr(loaded, '__version__', '(no version)')} is "
+            f"installed, this package needs {__version__}"
+        )
     elif loaded.KERNEL_SOURCE_SHA256 != KERNEL_SOURCE_SHA256:
         unusable = (
             f"openflowsheet_native was built from sources {loaded.KERNEL_SOURCE_SHA256}, "
@@ -99,7 +114,7 @@ def select(kernel: str, environ: Mapping[str, str] | None = None) -> Selection:
         unusable = None
     if request == "native":
         if unusable is not None:
-            raise KernelError(f"{VARIABLE}=native: {unusable}")
+            raise KernelError(f"{VARIABLE}=native: {unusable}; install it with {INSTALL}")
         return Selection(kernel, request, "native", f"{VARIABLE}=native")
     if unusable is not None:
         return Selection(kernel, request, "reference", unusable)
@@ -159,6 +174,7 @@ def native_dot(a: Array, b: Array | float) -> Array:
 
 
 __all__ = [
+    "INSTALL",
     "REQUESTS",
     "VARIABLE",
     "KernelError",

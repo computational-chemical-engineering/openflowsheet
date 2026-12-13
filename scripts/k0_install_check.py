@@ -16,8 +16,12 @@ dependency resolution** (pip against the configured index; never `--no-deps` for
   sdist on offer must fail to install: the extra needs a wheel, and nothing falls back silently.
 - `sdist`: the kernel's sdist unpacked and installed from the directory (compiler required), its
   self-test run, and `OFS_KERNEL=native` selects it beside OpenFlowsheet's wheel.
-- `native`: `openflowsheet[native]` with the kernel's wheel on offer (`--find-links`): it
-  resolves to the wheel, and `OFS_KERNEL=native` selects it.
+- `native`: `openflowsheet[native]` with the kernel's wheel on offer (`--find-links`), binary
+  only for the kernel as `native/README.md` instructs: it resolves to the wheel, and
+  `OFS_KERNEL=native` selects it.
+
+The `no-compiler` mode also installs as `native/README.md` instructs (`--only-binary
+openflowsheet-native`) with only the sdist on offer: pip refuses at once, without a build.
 
 Prints one summary line; the JSON record lists every step with its exit code and output tail.
 """
@@ -185,7 +189,23 @@ def main() -> int:
                 expect=None,
                 env=env,
             )
-            _reference_run(record, venv, env, outside)  # the failed attempt changed nothing
+            record.run(
+                "openflowsheet[native] binary-only without a kernel wheel fails",
+                [
+                    python,
+                    "-m",
+                    "pip",
+                    "install",
+                    "--find-links",
+                    str(offer),
+                    "--only-binary",
+                    "openflowsheet-native",
+                    f"{wheel}[native]",
+                ],
+                expect=None,
+                env=env,
+            )
+            _reference_run(record, venv, env, outside)  # the failed attempts changed nothing
         if args.mode == "sdist":
             assert args.native_sdist is not None, "--native-sdist is required"
             with tarfile.open(args.native_sdist) as archive:
@@ -217,6 +237,8 @@ def main() -> int:
                     "install",
                     "--find-links",
                     str(args.native_wheels),
+                    "--only-binary",
+                    "openflowsheet-native",
                     f"{wheel}[native]",
                 ],
             )
