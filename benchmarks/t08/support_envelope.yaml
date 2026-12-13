@@ -11110,3 +11110,21 @@ harvest:
   class: P
   to: []
   note: "process note: performance finding LINE07-X08-WO3a-F1 stands, now PERF's P1-1"
+- manifest: evidence/VR/7fbe3a6154d06c4dae112a310f9ad1018651dc79/manifest.json
+  item: limitations[0]
+  sha256: 40c1f90291709592231087b2c17da20e62e3619c0bac56ba61ab1bb649ade7ba
+  class: P
+  to: []
+  note: "provenance note: software verification of wp/VR, implemented, CI on the four legs pending; not reviewed by a human"
+- manifest: evidence/VR/7fbe3a6154d06c4dae112a310f9ad1018651dc79/manifest.json
+  item: limitations[1]
+  sha256: 3c36765e8f1e3f9eb11b5a6c2bd6136c1ef0fa84be2ebc29a18a2a69790b1435
+  class: P
+  to: []
+  note: "process note: VR review items 3 and 4 open as follow-ups (docs/VR_DECISIONS.md ## VR-4); VR reviewer"
+- manifest: evidence/VR/7fbe3a6154d06c4dae112a310f9ad1018651dc79/manifest.json
+  item: limitations[2]
+  sha256: 0a1e39e26b4296d307e78ed9f8e511c20330da41afe34eddf1c87e33381fbfde
+  class: P
+  to: []
+  note: "process note: derived targets verified on hand-assembled sheets only until W3-WO13 admits the route (VR note M8); VR reviewer"
