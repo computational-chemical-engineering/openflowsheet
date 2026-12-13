@@ -1,16 +1,20 @@
-"""K0 (ADR 0079 D2, D6; design PERF-P2 §6.6, §7.8): the backend switch, the kernel-hash pin and
-the packaging invariants of the separate kernel distribution. Runs without the native module:
-the module is replaced by a stand-in where a test needs one."""
+"""K0 (ADR 0079 D2, D6; design PERF-P2 §6.6, §7.6, §7.8): the backend switch, the kernel-hash
+and version pins, the packaging invariants of the separate kernel distribution, the differential's
+comparator and the leg classification. Runs without the native module: the module is replaced by
+a stand-in where a test needs one."""
 
 from __future__ import annotations
 
+import importlib.util
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 
+import numpy as np
 import pytest
+from k0_differential_support import compare
 
 from openflowsheet import kernels
 from openflowsheet.kernel_source import KERNEL_SOURCE_SHA256
@@ -113,3 +117,101 @@ def test_openflowsheet_stays_pure() -> None:
     native = project["project"]["optional-dependencies"]["native"]
     assert native == [f"openflowsheet-native=={project['project']['version']}"]
     assert "openflowsheet_native" not in {p.name for p in (REPO / "src").iterdir()}
+
+
+def _nan(sign: int, payload: int) -> float:
+    return float(np.array([(sign << 63) | (0x7FF << 52) | payload], np.uint64).view(np.float64)[0])
+
+
+NANS = [_nan(0, 1 << 51), _nan(1, 1 << 51), _nan(0, (1 << 51) | 5), _nan(1, 1)]
+
+
+def test_comparator_allows_matched_nans_only_where_asked() -> None:
+    """Constructed NaNs of every sign and payload meeting each other: `_dot`'s exception
+    (`nan_payload=False`) allows them and counts them; the strict comparison rejects them."""
+    native = np.array([*NANS, 1.0, -0.0, np.inf])
+    oracle = np.array([*NANS[::-1], 1.0, -0.0, np.inf])
+    counts, failing = compare(native, oracle, nan_payload=False)
+    assert (counts["raw_differences"], counts["allowed_differences"], counts["failures"]) == (
+        4,
+        4,
+        0,
+    )
+    assert not failing.any()
+    counts, failing = compare(native, oracle)
+    assert (counts["raw_differences"], counts["allowed_differences"], counts["failures"]) == (
+        4,
+        0,
+        4,
+    )
+    assert failing.tolist() == [True] * 4 + [False] * 3
+
+
+@pytest.mark.parametrize(
+    ("native", "oracle"),
+    [
+        (0.0, -0.0),  # signed zero
+        (np.inf, -np.inf),  # signed infinity
+        (np.inf, 1e308),  # infinity against a finite value
+        (np.nan, 1.0),  # NaN against a number
+        (np.nan, np.inf),  # NaN against an infinity
+        (1.0, float(np.nextafter(1.0, 2.0))),  # one ulp
+    ],
+)
+def test_comparator_rejects_every_other_difference(native: float, oracle: float) -> None:
+    """Codex K0-RES Q1: the NaN exception reaches no other value. Each mismatch sits beside
+    allowed NaN pairs and is the one failure, on the bitwise judge with the exception on."""
+    left = np.array([NANS[0], native, NANS[1]])
+    right = np.array([NANS[1], oracle, NANS[0]])
+    counts, failing = compare(left, right, nan_payload=False)
+    assert (counts["raw_differences"], counts["allowed_differences"], counts["failures"]) == (
+        3,
+        2,
+        1,
+    )
+    assert failing.tolist() == [False, True, False]
+
+
+def test_comparator_6b_judge() -> None:
+    """§7.6b: NaN pattern and infinities exact, finite values within 2^-40 (scale floor 1)."""
+    one_ulp = float(np.nextafter(1.0, 2.0))
+    native = np.array([1.0, 0.0, 1e-300, np.nan, np.inf, 1.0, NANS[0]])
+    oracle = np.array([one_ulp, -0.0, 2e-300, 1.0, -np.inf, 1.0 + 2.0**-39, NANS[1]])
+    counts, failing = compare(native, oracle, judge="6b")
+    assert failing.tolist() == [False, False, False, True, True, True, False]
+    assert counts["raw_differences"] == 7 and counts["failures"] == 3
+
+
+def _leg_class() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("k0_leg_class", REPO / "scripts/k0_leg_class.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_leg_class_is_fixed_by_the_environment() -> None:
+    """Codex K0-RES (ci.yml): the class comes from the fingerprint before the differential, so a
+    strict failure on a recorded reference fingerprint can never be retried as non-reference,
+    and an unknown environment stays `unqualified`. The four CI legs' known environments:"""
+    table = {name: leg for name, leg, _ in _leg_class().dry_table()}
+    assert table == {
+        "recorded TR09-manylinux_2_28": "reference",
+        "recorded TR09-local": "reference",
+        "recorded, other kernel sources": "unqualified",
+        "ubuntu-latest, AVX-512 disabled": "unqualified",
+        "ubuntu-latest, default dispatch": "unqualified",
+        "ubuntu-24.04-arm": "non-reference",
+        "windows-latest": "non-reference",
+        "macos-latest": "non-reference",
+    }
+
+
+def test_ci_classifies_before_the_differential() -> None:
+    """The workflow reads the class from `k0_leg_class.py` and runs the differential once under
+    it: no step retries a failed strict run under a looser class."""
+    workflow = (REPO / ".github/workflows/ci.yml").read_text("utf-8")
+    job = workflow[workflow.index("  kernel-differential:") : workflow.index("  kernel-installs:")]
+    assert "scripts/k0_leg_class.py" in job
+    assert job.count("tests/test_k0_seed_differential.py") == 1
+    assert "OFS_K0_LEG=non-reference" not in job

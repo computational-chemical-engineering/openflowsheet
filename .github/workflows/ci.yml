@@ -1300,24 +1300,28 @@ jobs:
       - name: Floating-point self-test
         run: python -m pytest -q -p no:cacheprovider native/tests
 
-      - name: Backend switch and the seed's differential, the leg classified
+      - name: Backend switch and the seed's differential, the leg classified first
         env:
           OFS_KERNEL: native
         run: |
           python -m pytest -q -p no:cacheprovider tests/test_k0_kernels.py
           OUT="$RUNNER_TEMP/kernel-differential"
           mkdir -p "$OUT"
-          # §7.6a: bitwise if this leg's fingerprint behaves as the reference's, else §7.6b
-          # (NaN pattern, infinities, 2^-40 relative). The class is the run's finding, recorded.
-          classify() {
-            local name="$1"
-            if OFS_K0_LEG=reference OFS_K0_REPORT="$OUT/$name-reference.json" \
+          # Codex K0-RES: the class is fixed from the environment before the differential runs
+          # (scripts/k0_leg_class.py, §7.6a/b), never from its outcome. `reference` (a recorded
+          # reference fingerprint): bitwise, a failure fails. `non-reference` (a §7.6b leg) and
+          # `unqualified` (any unrecorded fingerprint, pending review): §7.6b binds, a failure
+          # fails; the raw bitwise counts are in the report as diagnostics.
+          status=0
+          run_leg() {
+            local name="$1" class
+            class=$(python scripts/k0_leg_class.py --record "$OUT/$name-class.json")
+            if OFS_K0_LEG="$class" OFS_K0_REPORT="$OUT/$name-$class.json" \
                 python -m pytest -q -p no:cacheprovider tests/test_k0_seed_differential.py; then
-              echo "$name: reference (bitwise)" | tee -a "$OUT/classes.txt"
+              echo "$name: $class, pass" | tee -a "$OUT/classes.txt"
             else
-              OFS_K0_LEG=non-reference OFS_K0_REPORT="$OUT/$name-non-reference.json" \
-                python -m pytest -q -p no:cacheprovider tests/test_k0_seed_differential.py
-              echo "$name: non-reference (§7.6b met)" | tee -a "$OUT/classes.txt"
+              echo "$name: $class, FAIL" | tee -a "$OUT/classes.txt"
+              status=1
             fi
           }
           # OQ-4: on x86-64 with AVX-512, numpy's AVX-512 groups off first, then the shipped
@@ -1325,9 +1329,10 @@ jobs:
           AVX512=$(python -c "from numpy._core._multiarray_umath import __cpu_features__ as f; print(' '.join(k for k, v in f.items() if v and k.startswith('AVX512')))")
           echo "active AVX-512 groups: '${AVX512}'" | tee -a "$OUT/classes.txt"
           if [ -n "$AVX512" ]; then
-            NPY_DISABLE_CPU_FEATURES="$AVX512" classify avx512-disabled
+            NPY_DISABLE_CPU_FEATURES="$AVX512" run_leg avx512-disabled
           fi
-          classify default-dispatch
+          run_leg default-dispatch
+          exit $status
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()

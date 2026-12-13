@@ -1,0 +1,78 @@
+{
+ "comment": "K0b (design PERF-P2 §7.6a/b): the fingerprints the seed's differential is bitwise on, each with the evidence of a bitwise run there, and the legs §7.6b judges. scripts/k0_leg_class.py reads it; a fingerprint enters 'reference' only after review of a bitwise run on it.",
+ "reference": [
+  {
+   "id": "TR09-manylinux_2_28",
+   "description": "the manylinux_2_28 kernel wheel (cibuildwheel, GCC 14.2.1) on TR09",
+   "evidence": "evidence/K0/7ea6bc37d09f87d3b7b4a912b9159a879f8aa727/artifacts/differential-manylinux-reference.json",
+   "fingerprint": {
+    "platform": "linux-x86_64",
+    "libc": [
+     "glibc",
+     "2.41"
+    ],
+    "numpy": "2.2.4",
+    "numpy_active_features": [
+     "AVX",
+     "AVX2",
+     "F16C",
+     "FMA3",
+     "MMX",
+     "POPCNT",
+     "SSE",
+     "SSE2",
+     "SSE3",
+     "SSE41",
+     "SSE42",
+     "SSSE3"
+    ],
+    "build": {
+     "compiler_id": "GNU",
+     "compiler_version": "14.2.1",
+     "cxx_flags": "-O2 -DNDEBUG -ffp-contract=off -fno-fast-math -fno-unsafe-math-optimizations",
+     "system_processor": "x86_64"
+    },
+    "kernel_source_sha256": "6fb1c74452eccf939e4def8421f06f80dad6830ece6d16c774c5f1f404a07890"
+   }
+  },
+  {
+   "id": "TR09-local",
+   "description": "a local GCC 14.2.0 build on TR09",
+   "evidence": "evidence/K0/7ea6bc37d09f87d3b7b4a912b9159a879f8aa727/artifacts/differential-local-reference.json",
+   "fingerprint": {
+    "platform": "linux-x86_64",
+    "libc": [
+     "glibc",
+     "2.41"
+    ],
+    "numpy": "2.2.4",
+    "numpy_active_features": [
+     "AVX",
+     "AVX2",
+     "F16C",
+     "FMA3",
+     "MMX",
+     "POPCNT",
+     "SSE",
+     "SSE2",
+     "SSE3",
+     "SSE41",
+     "SSE42",
+     "SSSE3"
+    ],
+    "build": {
+     "compiler_id": "GNU",
+     "compiler_version": "14.2.0",
+     "cxx_flags": "-O2 -DNDEBUG -ffp-contract=off -fno-fast-math -fno-unsafe-math-optimizations",
+     "system_processor": "x86_64"
+    },
+    "kernel_source_sha256": "6fb1c74452eccf939e4def8421f06f80dad6830ece6d16c774c5f1f404a07890"
+   }
+  }
+ ],
+ "non_reference_platforms": [
+  "darwin-arm64",
+  "linux-aarch64",
+  "win32-amd64"
+ ]
+}

@@ -1,7 +1,8 @@
 """K0 (ADR 0079 D7, D8; design PERF-P2 §7.6a, §9 row K0): the seed's bitwise differential.
 
 `openflowsheet_native.cubic_roots` and `.dot` against the interpreted `methods.cubic_pr`
-`cubic_roots` and `_dot`, compared as raw float64 bits (NaN payloads included). The battery is
+`cubic_roots` and `_dot`, compared as raw float64 bits (NaN payloads included; `_dot`'s matched
+NaN positions are the one counted exception, `tests/k0_differential_support.py`). The battery is
 the design's K1 battery scaled to the seed: 10^6 random (A, B) states (log-uniform over the
 float range, traces down to 1e-300, zeros, subnormals, negatives, inf and NaN), 50
 near-coalescing families x 2001 ulp offsets (one-ulp steps across the double root), batch-64
@@ -15,16 +16,17 @@ module is absent and `OFS_KERNEL` does not ask for it; CI's differential job set
 
 from __future__ import annotations
 
-import importlib
+import importlib.util
 import json
 import math
 import os
-import platform
 from collections.abc import Iterator
 from pathlib import Path
+from types import ModuleType
 
 import numpy as np
 import pytest
+from k0_differential_support import JUDGE, bits, compare
 from numpy.typing import NDArray
 
 from openflowsheet import kernels
@@ -37,37 +39,37 @@ RANDOM_STATES = 1_000_000
 FAMILIES = 50
 Array = NDArray[np.float64]
 OFFSETS = 1000  # each side, so 2001 states per family
+ROOT = Path(__file__).resolve().parent.parent
 
 
-def _bits(values: Array) -> NDArray[np.uint64]:
-    return np.ascontiguousarray(values, dtype=np.float64).view(np.uint64)
-
-
-#: The leg's class (design §7.6a/b). `reference`: bitwise. `non-reference` (another libm, glibc or
-#: numpy dispatch than the reference fingerprint): NaN pattern and infinities equal, finite values
-#: within |k - o| <= 2^-40 max(|k|, |o|, 1). Native-against-native comparisons stay bitwise.
+#: The leg's class, fixed before the run from its environment (`scripts/k0_leg_class.py`):
+#: `reference` is judged bitwise against the oracle; `non-reference` and `unqualified` by §7.6b
+#: (NaN pattern and infinities equal, finite values within |k - o| <= 2^-40 max(|k|, |o|, 1)).
+#: Native-against-native comparisons stay bitwise on every leg.
 LEG = os.environ.get("OFS_K0_LEG", "reference")
-REPORT: dict[str, dict[str, object]] = {}
+if LEG not in JUDGE:
+    raise ValueError(f"OFS_K0_LEG={LEG!r}: expected one of {', '.join(JUDGE)}")
+REPORT: dict[str, object] = {}
+
+
+def _leg_class() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("k0_leg_class", ROOT / "scripts/k0_leg_class.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 @pytest.fixture(scope="module", autouse=True)
 def _report() -> Iterator[None]:
-    """With `OFS_K0_REPORT=<path>`, the leg's fingerprint and per-comparison maxima as JSON."""
+    """With `OFS_K0_REPORT=<path>`, the leg's fingerprint and per-comparison counts as JSON: raw
+    and allowed differences separately (codex K0-RES Q1), the failures under the leg's judge."""
     yield
     where = os.environ.get("OFS_K0_REPORT")
     if not where:
         return
-    features = importlib.import_module("numpy._core._multiarray_umath").__cpu_features__
-    module = kernels.native_module()
-    fingerprint = {
-        "platform": kernels.platform_tag(),
-        "libc": list(platform.libc_ver()),
-        "numpy": np.__version__,
-        "numpy_active_features": sorted(k for k, v in features.items() if v),
-        "NPY_DISABLE_CPU_FEATURES": os.environ.get("NPY_DISABLE_CPU_FEATURES"),
-        "build": dict(module.BUILD_INFO),
-        "kernel_source_sha256": module.KERNEL_SOURCE_SHA256,
-    }
+    fingerprint = _leg_class().fingerprint()
+    fingerprint["NPY_DISABLE_CPU_FEATURES"] = os.environ.get("NPY_DISABLE_CPU_FEATURES")
     document = {"leg": LEG, "fingerprint": fingerprint, "comparisons": REPORT}
     Path(where).write_text(json.dumps(document, indent=1), encoding="utf-8")
 
@@ -80,32 +82,18 @@ def _assert_bitwise(
     nan_payload: bool = True,
     against_oracle: bool = True,
 ) -> None:
-    """Raw bits equal. With `nan_payload=False`, a NaN must meet a NaN, of any sign or payload,
-    and every other value is compared by its bits (DECISION K0-6: numpy's own NaN + NaN result
-    depends on its loop, contiguous or strided, batch or single, so the oracle has no defined
-    payload there). On a non-reference leg an oracle comparison is judged by §7.6b (`LEG`)."""
-    assert native.shape == oracle.shape, what
-    differ = _bits(native) != _bits(oracle)
-    both_nan = np.isnan(native) & np.isnan(oracle)
-    if not nan_payload:
-        differ &= ~both_nan
-    finite = np.isfinite(native) & np.isfinite(oracle)
-    with np.errstate(all="ignore"):
-        scale = np.maximum(np.maximum(np.abs(native), np.abs(oracle)), 1.0)
-        scaled = np.where(finite, np.abs(native - oracle) / scale, 0.0)
-    REPORT[what] = {
-        "values": int(differ.size),
-        "bitwise_differences": int(differ.sum()),
-        "max_scaled_difference": float(scaled.max(initial=0.0)),
-    }
-    if LEG == "non-reference" and against_oracle:
-        discrete = (np.isnan(native) != np.isnan(oracle)) | (~finite & ~both_nan & differ)
-        differ = discrete | (scaled > 2.0**-40)
-    if differ.any():
-        first = np.argwhere(differ)[0]
+    """Raw bits equal (`k0_differential_support.compare`). `nan_payload=False` is `_dot`'s
+    exception alone: a NaN meeting a NaN is allowed whatever its sign or payload, every other
+    value keeps its raw bits (DECISION K0-6, codex K0-RES Q1). Against the oracle the leg's judge
+    applies (`LEG`); native against native is bitwise on every leg."""
+    judge = JUDGE[LEG] if against_oracle else "bitwise"
+    counts, failing = compare(native, oracle, nan_payload=nan_payload, judge=judge)
+    REPORT[what] = counts | {"judge": judge}
+    if failing.any():
+        first = tuple(np.argwhere(failing)[0])
         raise AssertionError(
-            f"{what}: {int(differ.sum())} of {differ.size} values differ ({LEG} leg), first at "
-            f"{tuple(first)}: native {native[tuple(first)]!r}, oracle {oracle[tuple(first)]!r}"
+            f"{what}: {counts['failures']} of {counts['values']} values differ ({LEG} leg, "
+            f"{judge}), first at {first}: native {native[first]!r}, oracle {oracle[first]!r}"
         )
 
 
@@ -236,14 +224,21 @@ def test_dot_bitwise(width: int) -> None:
 
 
 def test_oracle_nan_payload_is_not_defined() -> None:
-    """DECISION K0-6's premise, kept true: the interpreted `_dot` gives a NaN + NaN a payload
-    that depends on the batch, so a NaN's payload is no property of the oracle function."""
+    """DECISION K0-6's observation, recorded and not required: on TR09 the interpreted `_dot`
+    gives NaN + NaN the payload 0x7ff8... in a batch of 40 and 0xfff8... alone. Whether it differs
+    is numpy's and the platform's business, so this test asserts NaN only and writes the bits
+    into the leg's report; the comparator's own tests (`tests/test_k0_kernels.py`) pin what the
+    exception admits and what it rejects."""
     a = np.tile([-np.inf, 1.0, np.inf, np.nan, 1.0], (40, 1))
     with np.errstate(all="ignore"):
         batch = _dot(a, np.ones_like(a))[:1]
         single = _dot(a[:1], np.ones_like(a[:1]))
     assert np.isnan(batch).all() and np.isnan(single).all()
-    assert (_bits(batch) != _bits(single)).all()
+    REPORT["oracle NaN payload, batch vs single"] = {
+        "batch": f"{int(bits(batch)[0]):#018x}",
+        "single": f"{int(bits(single)[0]):#018x}",
+        "differ": bool((bits(batch) != bits(single)).all()),
+    }
 
 
 def test_outputs_are_written_in_place_and_read_only() -> None:
