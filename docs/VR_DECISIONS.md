@@ -123,3 +123,40 @@ Commits `2381e450` (reference script and `benchmarks/vr/reference.json`), `b26a1
   format clean on the touched files; mypy clean on the touched `src` and `scripts` modules.
 - For the reviewer: the derived path is exercised only by hand-assembled sheets (M8); `x08`'s `q_decanter` at 1e-9 W
   measured 0.0 here (M5's risk is for other CI legs, §9 Q3).
+
+## VR-4
+
+opus-engineer, 2026-12-13, branch `wp/VR` from `962fdfa3` (brief `docs/briefs/LINE07-VR-4.md`: the fix round of
+`docs/reviews/VR-review.md`, codex VR-RES-1's SC-4 discriminator, `main` merged in, the manifest). Commits
+`017bc4d2` (finding 1), `e0a66a91` (item 2), `76d6c312` (SC-4), `0c002d6f` (item 5).
+
+- **Finding 1, the two dormancy rules alone** (`specification_check.py:172`). New
+  `test_sc17_each_dormancy_rule_alone_leaves_not_applicable` (pure function: a variable target with only
+  `swapped={S#spec}`; a derived target with only `swapped={S#xform}`; a derived target with only `asleep={S#xp}`;
+  each `not_applicable(ZERO_FLOW)`; the derived control with neither evaluates `pass`; a variable target with
+  `asleep={S#xp}` still evaluates) and `test_sc17_a_swapped_variable_pin_on_a_dormant_heater_certifies` (a dormant
+  `std.heater` sheet whose outlet ĥ is pinned at 5e5 J/kg by a variable target: `heater_dormant` swaps
+  `spec_O_h#spec`; `specification.spec_O_h` is `not_applicable(ZERO_FLOW)`; certificate `VERIFIED`).
+  **Mutant runs** (scratch edit of line 172, file restored by `git checkout`, `git diff` empty after):
+  rule (a) deleted (`if derived is not None and point_id(...) in asleep:`): `-k sc17` 2 failed, 1 passed (both new
+  tests fail; the old SC-17 passes, as the review measured). Rule (b) deleted (`if rows & swapped:`): 1 failed,
+  2 passed (the pure-function test fails).
+- DECISION VR-4-1: the route-level case certifies a dormant `std.heater` with a variable pin on its outlet ĥ, not
+  the C2 probe mixer of `test_zero_flow_swap.py:71`. The probe mixer has no evidence builder (`probe_forms` builds a
+  `V2Problem`, not a `Sheet`), and `std.mixer` has no free duty, so a pin on its outlet ĥ with every inlet dormant
+  leaves the energy row `0 = 0` and the system singular. The heater is the review's other named failure scenario
+  ("a dormant mixer's or heater's outlet `h`/`T` variable") and needed no product code. Alternative: build a
+  `Sheet`-hosted probe mixer with a free `q` (new test scaffolding). Reversible by: the one test.
+- **Item 2** (`v2_compiled_run.py:1392`): `specifications=tuple(copy.deepcopy(parsed.document["specifications"]))`.
+  Same content; no byte moves (F0 and FB-04's R0 pins below).
+- **Item 5**: `sheet_method.declarations` and the VR-3 `_derived` helper write `version: "1.0.0"` (the semver the
+  schema accepts, as `tests/f6/test_specifications.py`'s C3 cases write it); supersedes VR-3-5's `"1"`. No
+  registered derived-quantity descriptor carries a version yet; `"1.0.0"` is the string the route's tests use.
+- **SC-4 discriminator** (codex VR-RES-1): 1.1 K, absolute 0, relative 1e-9, no scale: τ bitwise
+  `0x1.2e5d9e5c45271p-30` (`Fraction(t)`, VR-3-1) against `0x1.2e5d9e5c45270p-30` under `D(t)`.
+  `scripts/vr_reference.py` derives and self-checks both, and `benchmarks/vr/reference.json` gains the row
+  `"SC-4 Fraction"`. Mutant `abs(_decimal(target))` at `specification_check.py:106`: `-k sc4` 1 failed; restored.
+  The naive `1e-9 * 1.1` equals the `Fraction(t)` result here, so the test compares against `D(t)` bitwise.
+- Recorded follow-ups, not done here: review item 3 (one `_asleep(points)` helper for `v2_certificate.py:512` and
+  `:830`, which agree by construction today) and item 4 (a route-level SC-18 twin and a
+  `specification_derived_unavailable` refusal if `<S>#xform` enters the routed set; both wait for W3-WO13).
