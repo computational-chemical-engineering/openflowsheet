@@ -2643,3 +2643,13 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
 - 2026-12-13 CORRECTION (hub): the C++/nanobind item is not the user's choice but a consideration to weigh properly
   against Cython; this session and codex settle the recommendation through hub's relay, the ADR decides (a Desk card
   if it needs the user). File wording fixed. Peer request PERF-REV-3 to codex opened (state file).
+- 2026-12-13 FINDING LINE07-X08-harvest: VR-1 found `tests/test_t08_w2_support_envelope.py::test_a21...` failing on
+  main b0ededd3: the 26 harvest items of X08's merge manifest (26932a44: 23 limitations, 3 non-pass checks) were
+  unmapped. Cause: the orchestrator's manifest commit 8c7c5051 came after CI's tested head 26932a44, and only
+  `tests/test_evidence_manifests.py` was run on it (X08-M3's commit 158c1dc6 shows the full pattern: envelope rows,
+  support matrix, HARVEST_SIZE). Main's push CI 49093324302 will be red on that test. Fix on main (local): 26 rows
+  appended, all class P (20 carried by text or check id from the 95dcdb7d rows, 6 new notes), HARVEST_SIZE (120,
+  1283, 183) -> (121, 1306, 186), `docs/support-matrix.md` re-emitted; support matrix --check 0 problems; envelope,
+  harvest and manifest tests pass except `test_m07a_a50` (a local, git-ignored OpenIDAES extraction under
+  `evidence/M06/W27/artifacts/`, present since 11-30, not in CI). Lesson: a manifest commit runs the harvest tests
+  (`tests/test_t08_w2_support_envelope.py`, `tests/test_m07a_harvest.py`) before it is pushed.
