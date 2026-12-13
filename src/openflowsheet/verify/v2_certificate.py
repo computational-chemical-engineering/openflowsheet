@@ -9,6 +9,9 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
 
 1. `residual.<row>`: every compiled row of the fresh compile at `x`, within the policy's row
    tolerance a + r·s of its kind (K04's rule |e| <= a + r s, the policy's `residual_tolerances`);
+   after them `specification.<S>` per declared specification (`V2Evidence.specifications`), the
+   declared target and tolerance judged by `verify/specification_check.py` (ADR 0065 Amendment
+   VR; `residual.<S>#spec` keeps the policy's tolerance, so a declared one can only tighten);
 2. `state_point.<point>`: every state point opened and evaluated on the fresh compile's model at
    the solver-side inputs, its signature equal and its values bitwise equal to the solver's
    (E-F4-8); the value is the number of differing floats;
@@ -105,6 +108,7 @@ from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 from openflowsheet.verify.phase_check import PhasePoint, phase_check
 from openflowsheet.verify.phase_report import PhaseReport
 from openflowsheet.verify.regularity import RegularityEvidence, screen
+from openflowsheet.verify.specification_check import specification_checks
 from openflowsheet.verify.stream_point import StreamPoint, StreamPointInput, stream_point_checks
 from openflowsheet.verify.verdict import CheckPolicy, SolutionCertificate, grade
 
@@ -203,6 +207,9 @@ class V2Evidence:
     #: carries (R5; a missing kind is left out).
     label_tolerance: Mapping[str, float]
     label_nominal: Mapping[str, float]
+    #: The revision document's `specifications` list as written (VR-3, ADR 0065 Amendment VR):
+    #: check (1)'s `specification.<S>` rows read the declared targets and tolerances from it.
+    specifications: Sequence[Mapping[str, Any]]
 
 
 def _bits(value: float) -> bytes:
@@ -444,6 +451,7 @@ class _Verifier:
         jac = fresh.backend.jacobian(x, context)
         shape = (len(jac.row_ids), len(jac.col_ids))
         matrix = sp.csc_matrix((jac.data, jac.indices, jac.indptr), shape=shape)
+        rows.extend(self.specification_rows(fresh, residual, jac, matrix, swaps))
         if routed or energy:
             added = [
                 (at, v, d)
@@ -481,6 +489,42 @@ class _Verifier:
             scaled_residual=scaled_residual,
         )
         return rows, points, regularity
+
+    def specification_rows(
+        self,
+        fresh: FreshCompile,
+        residual: Any,
+        jac: Any,
+        matrix: sp.csc_matrix,
+        swaps: Mapping[int, zero_flow.LabelRow],
+    ) -> list[CheckResult]:
+        """Check (1)'s `specification.<S>` rows (`verify/specification_check.py`): the declared
+        specifications at their declared tolerances, on the fresh compile's residual and (unopened)
+        Jacobian at `x`, the verifier's own swaps and the fresh points dormant in `x`."""
+        rows = {row: at for at, row in enumerate(jac.row_ids)}
+        cols = {col: at for at, col in enumerate(jac.col_ids)}
+
+        def entry(row: str, col: str) -> float | None:
+            if row not in rows or col not in cols:
+                return None
+            return float(matrix[rows[row], cols[col]])
+
+        asleep = frozenset(
+            point
+            for point, bound in fresh.compiled.points.items()
+            if _dormant([self.at[v] for v in bound.amounts])
+        )
+        return specification_checks(
+            self.e.specifications,
+            self.at,
+            compiled=residual.equation_ids,
+            swapped=frozenset(label.swapped for label in swaps.values()),
+            asleep=asleep,
+            residual={
+                row: float(v) for row, v in zip(residual.equation_ids, residual.values, strict=True)
+            },
+            jacobian=entry,
+        )
 
     # -- R2, R7: the zero-flow forms --
 

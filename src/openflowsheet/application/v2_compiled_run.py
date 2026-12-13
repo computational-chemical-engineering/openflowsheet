@@ -1389,6 +1389,7 @@ def run_v2_compiled(
         claimed=_claimed(result),
         label_tolerance=label_tolerance,
         label_nominal=label_nominal,
+        specifications=parsed.document["specifications"],
     )
     certified = certify(evidence, check_policy)
     layout = MaterialLayout.build(
