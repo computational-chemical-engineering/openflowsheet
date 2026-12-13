@@ -872,7 +872,7 @@ class Runner:
         name = f"{row}-{spec['plan']}-{kind}{index}"
         spec_path = self.work / f"{name}.spec.json"
         spec["result"] = str(self.work / f"{name}.result.json")
-        spec["artifacts"] = str(self.artifacts)
+        spec["artifacts"] = str(self.artifacts.resolve())
         spec["mode"] = self.args.mode
         Path(spec["result"]).unlink(missing_ok=True)
         spec_path.write_text(json.dumps(spec), encoding="utf-8")

@@ -139,6 +139,11 @@
       "path": "evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/artifacts/profile-run2/F5-cold1.pstats",
       "sha256": "cc2a2baffba45f0b5067b2cd587931b4e235324e7f4abcfb17588e85e2f18731",
       "description": "cProfile stats of the cold sample (git-ignored; profile-run2)"
+    },
+    {
+      "path": "evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/artifacts/profile-run2/F5D-cold1.pstats",
+      "sha256": "bc00fe0467dd4c8935e1165dc9027a56bc0d1d7e3b101b0fd7e6198a20798ae6",
+      "description": "cProfile stats of F5D's cold sample (git-ignored; written under tests/f6/ by the child's chdir, moved here; run.py fixed to an absolute path)"
     }
   ],
   "limitations": [
