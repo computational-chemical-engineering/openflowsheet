@@ -96,3 +96,62 @@ OQ-4: TR09 has no AVX-512 (numpy's active features end at AVX2), so `NPY_DISABLE
 here; `kernel-differential` runs it on the x86-64 runner when AVX-512 is active and records the leg's class. OQ-13:
 the abi3 (`cp312-abi3`) wheel builds and passes on Linux x86-64 (local and manylinux); the other three legs are
 CI's.
+
+## K0b
+
+Work order `docs/briefs/LINE07-K0b.md`: codex's review at 9bb4038b (`docs/derivations/K0-RES-codex.md` on main),
+binding before the four-leg CI run. No native source, OFS number, digest or manifest changed; the kernel hash stays
+`6fb1c744...`.
+
+- **K0-16 The leg's class is fixed before the differential** (codex, `ci.yml:1314`). `scripts/k0_leg_class.py`
+  compares the leg's §7.6a fingerprint (platform, libc, numpy and its active dispatch, the kernel's compiler,
+  version, flags and processor, `KERNEL_SOURCE_SHA256`) with `tests/data/k0_fingerprints.json`: `reference` (a
+  recorded fingerprint; bitwise binds), `non-reference` (darwin-arm64, linux-aarch64, win32-amd64; §7.6b binds),
+  `unqualified` (anything else; §7.6b binds, the raw bitwise counts recorded, pending review). The CI step runs the
+  differential once under that class and fails on any failure; the old retry of a failed strict run as
+  non-reference is gone. The registry holds TR09's two bitwise runs (manylinux_2_28 GCC 14.2.1 and local GCC
+  14.2.0), each with its evidence file. Dry classification (`--dry`, `test_leg_class_is_fixed_by_the_environment`):
+  TR09 both builds reference; ubuntu-latest (glibc 2.39), AVX-512 off or default dispatch, unqualified;
+  ubuntu-24.04-arm, windows-latest, macos-latest non-reference; TR09 with other kernel sources unqualified. Run of
+  the CI step's own script on TR09: `default-dispatch: reference, pass`, exit 0; with `_dot`'s exception switched
+  off (296 NaN-payload differences): `default-dispatch: reference, FAIL`, exit 1 (the old step would have passed it
+  as non-reference). **Consequence for CI:** no CI leg is `reference`; the x86-64 leg's bitwise counts are
+  diagnostics until a reviewer registers its fingerprint. Alternative: register CI's x86-64 fingerprint on its
+  first bitwise run without review. Commit 6c8f115f.
+- **K0-17 Q1 ruled (codex): the `_dot` NaN exception is narrow.** `tests/k0_differential_support.py` `compare`
+  allows a difference only where native and oracle are both NaN and only with `nan_payload=False` (`_dot` alone);
+  signed zeros, infinities, finite values and NaN against non-NaN keep raw bits; `cubic_roots` strict; no mask,
+  decision or digest is compared under it. Reports carry `raw_differences`, `allowed_differences`, `failures`
+  separately. At the head on TR09: 3 625 526 values, 296 raw, 296 allowed (all `_dot`, widths 5-20), 0 failures.
+  `test_oracle_nan_payload_is_not_defined` records the payloads (`0x7ff8...` batch, `0xfff8...` single on TR09) and
+  requires NaN only. Comparator tests: constructed NaNs of four sign/payload patterns (allowed 4 / strict 4
+  failures), six rejected mismatches beside allowed NaN pairs, the §7.6b judge. Mutant (allowed widened to "either
+  NaN"): the NaN-vs-1.0 and NaN-vs-inf cases fail (2 failed, 6 passed); restored, 8 passed. Commit 6c8f115f.
+- **K0-18 Q2 ruled (codex): K0-7 stands; the version is pinned at selection too.** `kernels.select` requires
+  `openflowsheet_native.__version__ == openflowsheet.__version__` before the hash: `auto` falls back, `native`
+  raises `KernelError` with the cause and `kernels.INSTALL` (`pip install "openflowsheet[native]==<v>"
+  --only-binary openflowsheet-native`). A yanked kernel wheel: the exact pin still resolves a yanked file (PEP 592),
+  so "yanked" reaches the runtime only as a missing package, tested as such. No runtime download: an import audit
+  of `kernels.py` and the missing-package test with sockets blocked. Installs on TR09 at d15905fc: reference PASS
+  (9 steps), no-compiler PASS (18; binary-only with only the sdist on offer: "No matching distribution found for
+  openflowsheet-native==0.7.0.dev0", exit 1 in 0.3 s, no build), native PASS (7, binary-only). `k0_measure` rows
+  carry `backend` (timed: native; selection under `OFS_KERNEL`): noop 0.026 us, structured 0.993 us, import 2.52 ms.
+  Commit d15905fc.
+- **K0-19 Q3 ruled (codex): K0-5's deferral holds only while no native solve exists.** Before K1 wires any kernel
+  into a solve, K1 must register first: a versioned numerical-policy revision or addendum classifying the kernel
+  hash exactly, with an additive `environment` schema member; the old policy bytes and hash kept, and pre-native
+  bundles replaying unchanged; no renaming to evade the `sha256` audit. The record carries the actual per-kernel
+  backend map (mixed dispatch is possible), the kernel source hash and the built binary's build fingerprint;
+  `kernels.provenance()` today reports the seed's selection, which cannot say what executed, so it is replaced, not
+  extended. The backend enters the mode comparison, not the scientific model identity. Tests codex names: missing
+  legacy member vs reference, native vs reference, two binaries from the same sources, mixed backends, each on v1
+  and v2 manifests; no exact replay across distinct or unknown native fingerprints. No code in K0.
+- **K0-20 The v0.1 harvest denominator is a frozen set** of the 18 ids (P00-P03, K01-K06, T01-T07, T05b), each
+  asserted present in `evidence/`; (18, 232) holds. No manifest text changed, so no harvest row, `HARVEST_SIZE` or
+  support-matrix change. Commit feca44d2.
+
+### Open for the design lane (K0b)
+
+- **Q4** (K0-16): may a CI leg's fingerprint become `reference` by registry entry after review of its first bitwise
+  run, and does the match include `KERNEL_SOURCE_SHA256` (then every kernel source change re-registers)? Default
+  taken: yes to both, nothing registered yet.
