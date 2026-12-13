@@ -2664,3 +2664,7 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   wp/VR. PERF's P0 pins and P1's identity gate are taken on wp/PERF from b0ededd3; merging main into wp/PERF after
   VR merges re-takes the P0 digests (a recorded re-pin at the merge, not a P1 failure). Order to keep: PERF-2's A/B
   identity proof on its own base before any main merge.
+- 2026-12-13 The user: "Push the fix now." Pre-push F1 identity 6 passed, registry --check clean; pushed main
+  b0ededd3..41d03d73 (the harvest fix c422d2c7 with the docs and log commits). CI 49098793416 at 41d03d73 watched;
+  49093324302 at b0ededd3 (red expected on test_a21) left to finish. PERF-REV-3 unread by codex: its wake hit the
+  daily cap (3/3) at 09:46Z; hub's reply-by timer (2026-12-14T12:00Z) stands.
