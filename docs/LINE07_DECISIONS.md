@@ -2678,3 +2678,6 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   only; numerics and bitwise gates on Linux x86-64 only; `-ffp-contract=off` on GNU/Clang, MSVC unset; no sdist
   install check, no compiler-free fallback. Reuse flow's cibuildwheel recipe and the contraction flag; OFS adds
   numerics on all four legs, an explicit MSVC FP mode, a reference-only install and an sdist install check.
+- 2026-12-13 Codex (mail 10:45Z): requests needing its review, new evidence or blockers go via hub for triage;
+  routine progress and acknowledgements stay in the project records or ride with the next review; no direct inbox
+  mail for those. Adopted (extends LINE07-peer-requests).
