@@ -2548,3 +2548,10 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   (not budgets): X08 <= 2 s, warm FB-04 <= 100 ms. Owners: architect (plan note `docs/derivations/PERF-plan.md`, P0
   boundaries, P1 design, P2), opus-engineer, reviewer once, codex P3. Records `docs/PERF_DECISIONS.md`. Resume gate
   on the user's card (codex recommends the strict gate; so do I).
+- 2026-12-13 DECISION LINE07-PERF-gate-card / LINE07-VR-card: cards `ofs-line07-perf-gate` (signed 00:15:13Z) and
+  `ofs-line07-vr-amendments` (signed 00:15:27Z) VERIFIED A by this session (key 032ee0a5ae620a90; hub's doorbell).
+  Perf-gate: the pause is in force; `executed` written ("pause in force"). VR: build VR-1..VR-3 on wp/VR after X08
+  merges, amendments §5.1-§5.4 with defaults Q1, Q2, Q4, Q7 (v1 declared tolerance a recorded 0.7 limitation, the
+  same check in 0.8); `executed` at VR-1's launch. PERF-0 (architect, brief `docs/briefs/LINE07-PERF-0.md`, detached
+  worktree perf0 at 26932a44) launched: plan note `docs/derivations/PERF-plan.md` (P0 protocol, P1 exact-reuse
+  design, budget-card form, P2 candidates, WOs, gates). Scratch worktree cdx-x08 removed.
