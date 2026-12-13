@@ -93,6 +93,8 @@ ends; then PERF-2.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
+- Open: VR-CI1 to codex via hub 22:2xZ, reply-by 2026-12-14T01:30Z: is RP-4's fix b1dd39a8 the right reading of D4
+  per leg; pin the platform reason? Needed before the wp/VR merge card.
 - Closed: PERF-1-RES answered 16:11Z (`docs/derivations/PERF-1-RES-codex.md`): P2-0a after PERF-2; capture c2 inputs
   now; S1 is PERF-3; F6 timing defect is a separate small WO.
 - Closed: PERF-P2D-2 answered 15:34Z (`docs/derivations/PERF-P2D-2-codex.md`): blocks resolved; K0 card may go.
