@@ -1178,3 +1178,268 @@ jobs:
           name: rc-ensemble-ubuntu-24.04-arm
           path: ${{ runner.temp }}/rc-ensemble/
           if-no-files-found: error
+
+  # K0 (ADR 0079 Step 0, D8; design PERF-P2 §6.6, §9 row K0): the compiled kernels' job set. On a
+  # push or pull request only: no dispatch runs it (RP §6.10's release_rc job list is unchanged).
+  # `kernel-wheels` builds `native/` with cibuildwheel on the four legs (manylinux_2_28 x86_64 and
+  # aarch64, win_amd64, macOS arm64; abi3) and runs its floating-point self-test inside the wheel's
+  # environment; the Linux x86-64 leg also builds the kernel's sdist and OpenFlowsheet's pure wheel
+  # once (reused by every leg, as `dist` does). `kernel-differential` runs the self-test again and
+  # then the seed's differential against the interpreted oracle and classifies the leg (§7.6a/b,
+  # OQ-4). `kernel-installs` proves the reference-only, no-compiler, unpacked-sdist and [native]
+  # installs with normal resolution. `kernel-dist` re-runs T08.A43 (`t08_dist.py`, unchanged) and
+  # dry-runs the release of both distributions: nothing is uploaded.
+  kernel-wheels:
+    if: ${{ github.event_name != 'workflow_dispatch' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out without line-ending conversion
+        if: ${{ runner.os == 'Windows' }}
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+
+      - name: The kernel's sources are the committed ones (KERNEL_SOURCE_SHA256)
+        run: python scripts/kernel_source_hash.py --check
+
+      - name: cibuildwheel (build, repair, self-test in the wheel's environment)
+        env:
+          CMAKE_BUILD_PARALLEL_LEVEL: "4"
+        run: |
+          python -m pip install cibuildwheel==4.4.0
+          python -m cibuildwheel --output-dir "$RUNNER_TEMP/kernel-wheel" native
+          ls -l "$RUNNER_TEMP/kernel-wheel"
+
+      - name: The kernel's sdist and OpenFlowsheet's pure wheel (Linux x86-64 only)
+        if: ${{ matrix.runner == 'ubuntu-latest' }}
+        run: |
+          python -m pip install build==1.3.0
+          python -m build --sdist --outdir "$RUNNER_TEMP/kernel-sdist" native
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/ofs-wheel" .
+          ls -l "$RUNNER_TEMP/kernel-sdist" "$RUNNER_TEMP/ofs-wheel"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: kernel-wheel-${{ matrix.runner }}
+          path: ${{ runner.temp }}/kernel-wheel/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ matrix.runner == 'ubuntu-latest' }}
+        with:
+          name: kernel-sdist
+          path: ${{ runner.temp }}/kernel-sdist/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ matrix.runner == 'ubuntu-latest' }}
+        with:
+          name: kernel-ofs-wheel
+          path: ${{ runner.temp }}/ofs-wheel/
+          if-no-files-found: error
+
+  kernel-differential:
+    if: ${{ github.event_name != 'workflow_dispatch' }}
+    needs: kernel-wheels
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - name: Check out without line-ending conversion; Python UTF-8 mode
+        if: ${{ runner.os == 'Windows' }}
+        run: |
+          git config --global core.autocrlf false
+          echo "PYTHONUTF8=1" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+
+      - name: Install the Windows lock
+        if: ${{ runner.os == 'Windows' }}
+        run: python -m pip install --no-deps --require-hashes -r requirements-windows.lock
+
+      - name: Install locked dependencies, the project and this leg's kernel wheel
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.lock
+          python -m pip install -e .
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: kernel-wheel-${{ matrix.runner }}
+          path: ${{ runner.temp }}/kernel-wheel
+
+      - name: Install the kernel wheel
+        run: python -m pip install --no-deps "$RUNNER_TEMP"/kernel-wheel/*.whl
+
+      # ADR 0079 D5: asserted before any numerical test.
+      - name: Floating-point self-test
+        run: python -m pytest -q -p no:cacheprovider native/tests
+
+      - name: Backend switch and the seed's differential, the leg classified
+        env:
+          OFS_KERNEL: native
+        run: |
+          python -m pytest -q -p no:cacheprovider tests/test_k0_kernels.py
+          OUT="$RUNNER_TEMP/kernel-differential"
+          mkdir -p "$OUT"
+          # §7.6a: bitwise if this leg's fingerprint behaves as the reference's, else §7.6b
+          # (NaN pattern, infinities, 2^-40 relative). The class is the run's finding, recorded.
+          classify() {
+            local name="$1"
+            if OFS_K0_LEG=reference OFS_K0_REPORT="$OUT/$name-reference.json" \
+                python -m pytest -q -p no:cacheprovider tests/test_k0_seed_differential.py; then
+              echo "$name: reference (bitwise)" | tee -a "$OUT/classes.txt"
+            else
+              OFS_K0_LEG=non-reference OFS_K0_REPORT="$OUT/$name-non-reference.json" \
+                python -m pytest -q -p no:cacheprovider tests/test_k0_seed_differential.py
+              echo "$name: non-reference (§7.6b met)" | tee -a "$OUT/classes.txt"
+            fi
+          }
+          # OQ-4: on x86-64 with AVX-512, numpy's AVX-512 groups off first, then the shipped
+          # default dispatch.
+          AVX512=$(python -c "from numpy._core._multiarray_umath import __cpu_features__ as f; print(' '.join(k for k, v in f.items() if v and k.startswith('AVX512')))")
+          echo "active AVX-512 groups: '${AVX512}'" | tee -a "$OUT/classes.txt"
+          if [ -n "$AVX512" ]; then
+            NPY_DISABLE_CPU_FEATURES="$AVX512" classify avx512-disabled
+          fi
+          classify default-dispatch
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: kernel-differential-${{ matrix.runner }}
+          path: ${{ runner.temp }}/kernel-differential/
+          if-no-files-found: warn
+
+  kernel-installs:
+    if: ${{ github.event_name != 'workflow_dispatch' }}
+    needs: kernel-wheels
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - name: Check out without line-ending conversion; Python UTF-8 mode
+        if: ${{ runner.os == 'Windows' }}
+        run: |
+          git config --global core.autocrlf false
+          echo "PYTHONUTF8=1" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: kernel-wheel-${{ matrix.runner }}
+          path: ${{ runner.temp }}/kernel-wheel
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: kernel-sdist
+          path: ${{ runner.temp }}/kernel-sdist
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: kernel-ofs-wheel
+          path: ${{ runner.temp }}/ofs-wheel
+
+      # Codex PERF-P2D-2's test point: a clean install with the kernel wheel unavailable (and, on
+      # the POSIX legs, no compiler) resolves normally and runs on the interpreted path.
+      - name: Reference-only, no-compiler, unpacked-sdist and [native] installs
+        run: |
+          WHEEL=$(ls "$RUNNER_TEMP"/ofs-wheel/*.whl)
+          SDIST=$(ls "$RUNNER_TEMP"/kernel-sdist/*.tar.gz)
+          OUT="$RUNNER_TEMP/kernel-installs"
+          MODES="reference sdist native"
+          if [ "$RUNNER_OS" != "Windows" ]; then MODES="reference no-compiler sdist native"; fi
+          status=0
+          for mode in $MODES; do
+            python scripts/k0_install_check.py "$mode" --ofs-wheel "$WHEEL" \
+              --native-sdist "$SDIST" --native-wheels "$RUNNER_TEMP/kernel-wheel" \
+              --out "$OUT/$mode.json" || status=1
+          done
+          exit $status
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: kernel-installs-${{ matrix.runner }}
+          path: ${{ runner.temp }}/kernel-installs/
+          if-no-files-found: warn
+
+  kernel-dist:
+    if: ${{ github.event_name != 'workflow_dispatch' }}
+    needs: kernel-wheels
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+
+      - name: Install the locked environment (t08_dist's machine class)
+        run: python -m pip install -r requirements.lock
+
+      # T08.A43 as `dist` runs it: OpenFlowsheet's sdist and wheel built twice, contents,
+      # Requires-Dist and resource bytes checked. Unchanged by K0 (ADR 0079 D2).
+      - name: T08.A43 — build twice and inspect
+        run: python scripts/t08_dist.py --out "$RUNNER_TEMP/rc-dist"
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: kernel-wheel-*
+          path: ${{ runner.temp }}/kernel-release
+          merge-multiple: true
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: kernel-sdist
+          path: ${{ runner.temp }}/kernel-release
+
+      - name: Release dry run of both distributions (no upload)
+        run: |
+          python -m pip install twine==6.1.0
+          python -m twine check --strict "$RUNNER_TEMP"/rc-dist/dist/* "$RUNNER_TEMP"/kernel-release/*
+          python scripts/k0_release_dry_run.py "$RUNNER_TEMP/rc-dist/dist" "$RUNNER_TEMP/kernel-release"
