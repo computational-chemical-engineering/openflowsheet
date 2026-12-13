@@ -2603,3 +2603,24 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   `tested` at 26932a44 committed as wp/X08 8c7c5051 (`tests/test_evidence_manifests.py` 745 passed; not pushed).
   Merge card `ofs-line07-x08-merge` (A merge + F0 + slice e2e + push main, rec; B merge, push with wp/VR; C hold) sent
   to hub as DECISION-REQUEST 2026-12-13 (`docs/briefs/LINE07-X08-merge-card.md`).
+- 2026-12-13 FINDING LINE07-X08-merged: card `ofs-line07-x08-merge` VERIFIED A (signed 09:28:51Z, key
+  032ee0a5ae620a90, verified by this session). Merged as b0ededd3. First local resolution took main's whole
+  `scripts/slice_e2e.py` (`checkout --ours`), dropping X08's 277 non-conflicting lines: slice e2e 3 failed, not
+  pushed; amended to the card's resolution (main's side of the one conflict hunk, the temp-dir cleanup; X08's
+  additions kept). F0 PASS 9/9, `tests/test_sl19_slice_e2e.py` 11 passed, F1 identity 6 passed, registry --check
+  clean. Pushed main e9bf708f..b0ededd3; `executed` written; worktrees x08 and perf0 removed. Lesson: resolve a
+  conflict per hunk (`git merge-file --ours`), never by whole-file checkout.
+- 2026-12-13 DECISION LINE07-VR-1-launch: wp/VR from main b0ededd3 (worktree vr); VR-1 (opus-engineer, brief
+  `docs/briefs/LINE07-VR-1.md`) launched; `executed` written on `ofs-line07-vr-amendments`.
+- 2026-12-13 The user (chat): the decanter's aspiration is about 2 s (PERF-plan §6), "you need to move far"; "It might
+  be the case that parts of the solver code needs to be compiled to reduce overhead. It seems a good idea to me to
+  try to get the solver as efficiently executing as possible. If needed discuss with Codex." DECISION
+  LINE07-PERF-compiled: compiled kernels are in P2's scope (a new build dependency and per-platform wheels: an ADR
+  before any build change). P0's profile mode reports per-function self time and four group shares (PR, flash
+  search, Newton/linear algebra, other) for that assessment (PERF-1 brief step 4). P2's design pass (architect) runs
+  on P0's profile right after P0, beside PERF-2, not after the budget card. Peer request PERF-REV-2 to codex
+  (compiled-kernel approach). Alternative: P2 after the budget card as planned (rejected: P1 cannot reach 2 s on the
+  decanter, so P2 is certain there). Reversible by: the user.
+- 2026-12-13 DECISION LINE07-PERF-1-split: PERF-1 builds protocol, runner, pilot, count and profile baselines; the
+  timing baseline runs later through the blind runner on a quiet host (§3.2 forbids concurrent jobs; VR-1 runs
+  tests now). Alternative: time beside VR-1 (rejected: load flags every sample).
