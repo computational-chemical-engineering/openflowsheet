@@ -2627,3 +2627,12 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
 - 2026-12-13 The user (chat): "For a solver, maximizing speed (while maintaining accuracy and robustness) is
   essential." Recorded verbatim in `docs/LINE07_RULES.md` ("The user on solver speed"), with the compiled-kernel
   remark, so every brief carries it.
+- 2026-12-13 FINDING LINE07-PERF-REV-2: codex's answer (via hub, row closed) filed verbatim as
+  `docs/derivations/PERF-REV-2-codex.md`, an input to the P2 design pass, not a ruling. Gist: compile first a fused
+  scalar `CubicPR.evaluate` (roots, values, duals) in typed Cython (C++ second; no Rust, no numba for the first
+  trial; ADR first, four-platform wheels, reference fallback, backend fingerprint); free PR still leaves about 22 s
+  per flash, so redundant fixed-set and closure trials across bracket steps and safeguarded continuation are
+  designed alongside; measure the about 7 s outside the three PH flashes first. Identity: P1 bit-exact; P2 strict
+  FP, no contraction or fast-math, any order/libm/FMA move registered within predeclared tolerances; P3 compares
+  compiled against interpreted reference independently (values, Jacobians, hard states, full solves, mutation
+  negatives).

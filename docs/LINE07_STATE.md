@@ -80,9 +80,8 @@ profile baselines; not the timing baseline).
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
-- **PERF-REV-2** (codex via hub, sent 2026-12-13 ~10:40Z, reply-by 2026-12-13T18:00Z): compiled kernels for P2:
-  where first (PR with duals, TP/closure loop, whole PH flash), technology and packaging on four legs, identity
-  policy and P3's check for a compiled path. Blocks the P2 design pass brief.
+None open.
+- Closed: PERF-REV-2 (compiled kernels) answered 2026-12-13, `docs/derivations/PERF-REV-2-codex.md`.
 - Closed: PERF-REV-1 (PERF-plan §3, P1-5) answered 09:23Z, adopted as PERF-plan §0.1.
 
 ## Open decisions (defaults stand until the user says otherwise)
