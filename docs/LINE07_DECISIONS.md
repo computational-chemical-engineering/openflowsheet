@@ -2721,3 +2721,5 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   failures are `test_t08_w2_support_envelope::test_a21` and `test_m07a_harvest::test_m07a_a50` (X08's harvest rows
   and HARVEST_SIZE, both fixed by c422d2c7); `identity` fails downstream ("G05 needs two platforms; found 0", no
   leg artifacts); codehealth green. Judged on run 49098793416 at 41d03d73, still running.
+- 2026-12-13 LINE07-main-CI-41d03d73: run 49098793416 GREEN on every job (check on ubuntu-latest, ubuntu-24.04-arm,
+  macos-latest, windows-latest; default-install; identity; codehealth). Main with X08 and the harvest fix is clean.

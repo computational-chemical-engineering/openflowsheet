@@ -57,8 +57,7 @@ with F8), one per package at its widening end.
 ## Next action (the only one)
 
 **PAUSE in force (card `ofs-line07-perf-gate` VERIFIED A): no new feature work order starts until PERF passes.**
-X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's push CI runs (judge it when it ends; a red
-leg is a fix WO before anything else merges). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
+X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
 Running (2 agents, both opus-engineer): **VR-3** in worktree vr (wp/VR, brief `docs/briefs/LINE07-VR-3.md`; VR-1
