@@ -2624,3 +2624,6 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
 - 2026-12-13 DECISION LINE07-PERF-1-split: PERF-1 builds protocol, runner, pilot, count and profile baselines; the
   timing baseline runs later through the blind runner on a quiet host (§3.2 forbids concurrent jobs; VR-1 runs
   tests now). Alternative: time beside VR-1 (rejected: load flags every sample).
+- 2026-12-13 The user (chat): "For a solver, maximizing speed (while maintaining accuracy and robustness) is
+  essential." Recorded verbatim in `docs/LINE07_RULES.md` ("The user on solver speed"), with the compiled-kernel
+  remark, so every brief carries it.

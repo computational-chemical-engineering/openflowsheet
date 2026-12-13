@@ -12,6 +12,11 @@
   and state commits stay local and ride along. No backup pushes. **At a release the merge commit goes straight to
   `main`** (the user, 2026-11-29: "Yes, for next releases push the merge commit straight to main."); main's push run is
   its one CI check, and the release dispatch waits for it green.
+- **The user on solver speed** (2026-12-13, chat): "For a solver, maximizing speed (while maintaining accuracy and
+  robustness) is essential." And: "It might be the case that parts of the solver code needs to be compiled to reduce
+  overhead. It seems a good idea to me to try to get the solver as efficiently executing as possible." Speed is a
+  first-class requirement of every solver-touching work order, never bought with a looser check, a narrower case set
+  or a weaker certificate; compiled kernels are in scope (ADR before any build change).
 - **Authority:** the package's ADR as it stands, read by section; `CLAUDE.md` (Scientific conduct; Branch and merge
   discipline; the two lanes; never set `reviewed` on your own package); for V17 the T07 tasks spec
   `docs/derivations/T07-v17-tasks-spec.md` and R-111 to R-116; for the release RP
