@@ -429,7 +429,7 @@ def declarations(sheet: Sheet) -> list[dict[str, Any]]:
     for spec in sheet.specifications:
         target: dict[str, Any] = {"variable": spec.target}
         if spec.derived is not None:
-            target = {"derived": spec.derived[0], "version": "1", "stream": spec.derived[1]}
+            target = {"derived": spec.derived[0], "version": "1.0.0", "stream": spec.derived[1]}
         found.append(
             {
                 "id": spec.id,

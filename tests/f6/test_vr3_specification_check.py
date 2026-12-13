@@ -181,7 +181,7 @@ def _derived(absolute: float) -> dict[str, Any]:
         "K",
         350.0,
         absolute,
-        target={"derived": "T", "version": "1", "stream": "O"},
+        target={"derived": "T", "version": "1.0.0", "stream": "O"},
     )
 
 
