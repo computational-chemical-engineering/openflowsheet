@@ -154,6 +154,12 @@ def build() -> tuple[dict[str, Any], list[str]]:  # noqa: PLR0915 - one table, r
     c.bits("SC-4 naive degC", 1e-12 * 298.15, 2.9814999999999995e-10)
     c.true("SC-4 discriminates", 1e-12 * 298.15 != sc4[3]["tau"])
     doc["SC-4"] = sc4
+    # SC-4 (g), codex VR-RES-1: s = |Fraction(t)| (DECISION VR-3-1), not the decimal D(t).
+    tau, s = tolerance("temperature", "K", 1.1, 0.0, 1e-9)
+    c.bits("SC-4 Fraction(t)", tau, float.fromhex("0x1.2e5d9e5c45271p-30"))
+    c.bits("SC-4 D(t)", float(decimal(1e-9) * decimal(1.1)), float.fromhex("0x1.2e5d9e5c45270p-30"))
+    c.true("SC-4 Fraction(t) discriminates", tau != float(decimal(1e-9) * decimal(1.1)))
+    doc["SC-4 Fraction"] = {"t": 1.1, "relative": 1e-9, "tau": tau, "reference": s}
 
     # SC-5 (g): a derived target's first-order correction.
     r, j = 2.0**-20, -(2.0**10)

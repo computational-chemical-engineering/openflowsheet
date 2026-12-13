@@ -166,11 +166,22 @@ def test_sc4_relative_with_and_without_a_scale() -> None:
         found = _at(declaration, case["t"])
         _judged(found, "pass", 0.0, case["tau"])
         assert _bits(found.reference) == _bits(case["reference"]), case
+    # s = |Fraction(t)|, not D(t) (DECISION VR-3-1): 1.1 K at relative 1e-9 rounds apart.
+    exact = REFERENCE["SC-4 Fraction"]
+    found = _at(_declared("temperature", "K", exact["t"], 0.0, relative=exact["relative"]), 1.1)
+    _judged(found, "pass", 0.0, float.fromhex("0x1.2e5d9e5c45271p-30"))
+    d_of_t = float.fromhex("0x1.2e5d9e5c45270p-30")  # what s = D(t) would give
+    assert _bits(exact["tau"]) == _bits(found.tolerance) != _bits(d_of_t)
+    assert _bits(found.reference) == _bits(exact["reference"]) == _bits(1.1)
 
 
 def _derived(absolute: float) -> dict[str, Any]:
     return _declared(
-        "temperature", "K", 350.0, absolute, target={"derived": "T", "version": "1", "stream": "O"}
+        "temperature",
+        "K",
+        350.0,
+        absolute,
+        target={"derived": "T", "version": "1", "stream": "O"},
     )
 
 
