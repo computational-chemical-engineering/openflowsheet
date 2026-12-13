@@ -37,13 +37,15 @@ import coverage_matrix as cm  # type: ignore[import-not-found]  # noqa: E402
 from compose_support import stack  # type: ignore[import-not-found]  # noqa: E402
 from s07_coolprop_support import require_coolprop  # noqa: E402
 from sheet_method import evidence as sheet_evidence  # noqa: E402
+from sheet_method import ids, pin, solve_from, start  # noqa: E402
 from test_f8_v2_route import (  # noqa: E402
     FB04_R0_F5WO2A,
     FB04_R0_VR,
     FB04_R0_VR2,
     FB04_RECONCILIATION_ROW,
 )
-from test_std_heater_modes import N1, SPEC, run_t_mode  # noqa: E402
+from test_std_heater import ZERO  # noqa: E402
+from test_std_heater_modes import N1, SPEC, mode_sheet, run_t_mode  # noqa: E402
 from test_std_heater_modes import _dormant as t_mode_dormant  # noqa: E402
 
 from openflowsheet.application import v2_compiled_run as route  # noqa: E402
@@ -487,6 +489,63 @@ def test_sc17_a_dormant_derived_specification_is_not_applicable() -> None:
         "not_applicable",
         "ZERO_FLOW",
     )
+    assert found.certificate.verification_status == "VERIFIED"
+
+
+def test_sc17_each_dormancy_rule_alone_leaves_not_applicable() -> None:
+    """VR review finding 1: §4.2's two dormancy rules, each true with the other false. (a) The
+    verifier's forms swap `<S>#spec` (a variable target) or `<S>#xform` (a derived one); (b) the
+    derived target's `<S>#xp` point is dormant. A variable target's `asleep` never applies."""
+    na = ("not_applicable", "not_applicable", "ZERO_FLOW")
+    x_input = f"{S}~x[T]"
+
+    def derived(swapped: frozenset[str], asleep: frozenset[str]) -> CheckResult:
+        """A derived target that evaluates to `pass` when neither rule holds."""
+        return check_specification(
+            _derived(1e-9),
+            {x_input: 350.0},
+            swapped=swapped,
+            asleep=asleep,
+            residual={f"{S}#xform": 0.0},
+            jacobian=lambda row, col: 1.0 if (row, col) == (f"{S}#xform", x_input) else None,
+        )
+
+    variable = _declared("molar_flow", "mol/s", 1.0, 1e-9)
+    none: frozenset[str] = frozenset()
+    assert derived(none, none).result == "pass"
+    for found in (
+        check_specification(variable, {V: 2.0}, swapped=frozenset({f"{S}#spec"})),
+        derived(frozenset({f"{S}#xform"}), none),
+        derived(none, frozenset({f"{S}#xp"})),
+    ):
+        assert (found.result, found.scope, found.reason) == na, found
+    awake = check_specification(variable, {V: 2.0}, asleep=frozenset({f"{S}#xp"}))
+    assert (awake.result, awake.scope) == ("fail", "evaluated")
+
+
+def test_sc17_a_swapped_variable_pin_on_a_dormant_heater_certifies() -> None:
+    """Sheet C5 on a variable target (rule (a) alone, through the certificate): a dormant
+    heater whose outlet ĥ is pinned at 5e5 J/kg. `heater_dormant` swaps `<S>#spec` for ĥ_O's
+    label (ĥ_O = ĥ_I), so the pin is `not_applicable(ZERO_FLOW)`, never tested; were it tested it
+    would fail by about 8e5 J/kg."""
+    sheet = mode_sheet(ZERO, "T", 350.0)
+    o = ids(sheet.connections["O"])
+    sheet.specifications[-1] = pin(o["h"], "specific_enthalpy", 5.0e5)
+    sid = sheet.specifications[-1].id
+    problem = sheet.problem()
+    i = ids(problem.topology.layouts["I"])
+    h_in = next(p.value for p in sheet.specifications if p.target == i["h"])
+    values = {
+        **dict.fromkeys(i["n"], 0.0), i["h"]: h_in, i["P"]: 1.0e5,
+        **dict.fromkeys(o["n"], 0.0), o["h"]: 0.0, o["P"]: 1.0e5,
+    }  # fmt: skip
+    result = solve_from(problem, start(problem, values))
+    assert result.outcome == "CONVERGED", result.message
+    (label,) = problem.compiled.labels[("heater", "heater_dormant")]
+    assert (label.swapped, label.report) == (f"{sid}#spec", ("not_applicable", "zero_flow"))
+    found = certify(sheet_evidence(sheet, problem, result))
+    check = _checks(found)[f"specification.{sid}"]
+    assert (check.result, check.scope, check.reason) == ("not_applicable",) * 2 + ("ZERO_FLOW",)
     assert found.certificate.verification_status == "VERIFIED"
 
 
