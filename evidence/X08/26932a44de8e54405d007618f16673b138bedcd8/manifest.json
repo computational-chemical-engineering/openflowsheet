@@ -1,0 +1,428 @@
+{
+  "work_package": "X08",
+  "commit": "26932a44de8e54405d007618f16673b138bedcd8",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "X08 decanter registration docs/derivations/X08-decanter-registration.md (assertions X08.A1 to X08.A26; ADR 0063, 0064, 0065 exit tests E-F4-*, E-F5-*, E-F6-* for the W2 slice); section 12 work orders: X08-WO1 (absorbed into F4-WO5 and F5-W1), F4-WO5, F5-W1, F5-W2, F5-W4, F6-W4b, F6-W5b, X08-WO2, X08-WO3, X08 close-out; plus the split and ruling orders indexed in docs/X08_DECISIONS.md; build decisions docs/F4_DECISIONS.md, docs/F5_DECISIONS.md, docs/F6_DECISIONS.md",
+    "case_hash": "47234a925d8a93473f8ccc526df7afc8a37b94fc890acfc72d4d869d118a71e7",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 bash ~/.cache/line07/x08-da.sh (the orchestrator's battery for X08-DA, run at 53635949 plus the log commit; the head 95dcdb7d adds the catalogue-digest re-pin 520efe81 and the log numbers): GATE x08-da registry=0 records=0 matrix=0 zeroflow=0 verified_rows=0 ruff=0 format=0 docpages=0 pytest=1 slice=0 x08dec=0 f0=0 (pytest=1: 2 failed, see the next entry); log ~/.cache/line07/x08-da.log; script ~/.cache/line07/x08-da.sh",
+      "cwd": ".claude/worktrees/x08",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider (full suite, as the battery runs it): 2 failed, 5884 passed, 47 skipped, 1 deselected, 14 xfailed, 6 warnings in 7151.34s (1:59:11); the 2 failures: tests/test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today (catalogue digest pinned in two message_entry fixtures, re-pinned a50daf98 -> f613a051 in 520efe81, DECISION X08-DA-2) and tests/test_t08_w2_support_envelope.py::test_a21_every_item_is_classified_once_and_resolves (the ff2b9b3a manifest had no harvest rows, added in d1afb44d); log ~/.cache/line07/x08-da.log",
+      "cwd": ".claude/worktrees/x08",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider on the failing fixtures, the orchestrator's spot run after 520efe81: 116 passed in 314.18s (0:05:14); log ~/.cache/line07/x08-da-spot.log; and tests/test_t08_w2_support_envelope.py, tests/test_m07a_harvest.py, tests/test_evidence_manifests.py after the harvest rows of d1afb44d: 777 passed, 19 skipped",
+      "cwd": ".claude/worktrees/x08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/x08/test_liquid_admission.py (X08-DA, card ofs-line07-prc1-liquid-2 option A): 11 passed (part of the full suite above)",
+      "cwd": ".claude/worktrees/x08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/slice_e2e.py: SUMMARY slice_e2e PASS 8/8; and python scripts/slice_e2e.py --case x08-decanter: SUMMARY slice_e2e x08-decanter PASS 2/2; log ~/.cache/line07/x08-da.log",
+      "cwd": ".claude/worktrees/x08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (battery log, F0 detail log /tmp/corpus-identity.log); log ~/.cache/line07/x08-da.log",
+      "cwd": ".claude/worktrees/x08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/registry_builtin.py --check: clean, 94 descriptors in 8 tables, table digests held; registry_sha256 1f5d1fe65fc48c34e656353d286c8a9052877f557b32a1bf872fc1fc8714bd4b (moved from 26ea37e9 by X08-DA, see limitations); compiler_sha256 c90e4c92a72e69432c73e68599bfce45ce3f9a2222c570b5351b69f0f2de63c4 (moved from a9e7a8a6 by X08-DA, see limitations); log ~/.cache/line07/x08-da.log",
+      "cwd": ".claude/worktrees/x08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/coverage_matrix.py --check: clean, exit 0, 132 triples (11 v2 native units x 12 methods x accepted definitions; 50 admitted, 50 cases VERIFIED; 82 refused); VERIFIED rows byte-identical 33/33; log ~/.cache/line07/x08-da.log",
+      "cwd": ".claude/worktrees/x08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/zero_flow_coverage.py --check: PASS, 12 cases of 11 std units, judged 68 (42 with failing mole rows), infeasible 0, failed 0; sheet 4.10 10 of 10 rows matched; registration rows 1 of 1; log ~/.cache/line07/x08-da.log",
+      "cwd": ".claude/worktrees/x08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/msg_catalogue.py check: PASS 489 entries (187 complete, 302 stubs, review true on 129); G1 0 missing; G2 0 missing; G4 0 violations; G5 clean; released-not-in-catalogue 0; log ~/.cache/line07/x08-da.log",
+      "cwd": ".claude/worktrees/x08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/records_legacy_index.py --check: clean, 153 records in 8 files; ruff check: all checks passed; ruff format --check: 1572 files already formatted; python scripts/doc_pages.py --check: generated pages up to date; log ~/.cache/line07/x08-da.log",
+      "cwd": ".claude/worktrees/x08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python docs/derivations/scripts/x08_reference.py --check: PASS (51 claims); and --floor: PASS worst 5.33e-15 (limit 1e-12); run by the close-out order at 829d1741 (X08.A26; not re-run at 95dcdb7d: X08-WO4-C, X08-WO6 and X08-DA touch no generator input)",
+      "cwd": ".claude/worktrees/x08",
+      "exit_code": 0
+    },
+    {
+      "cmd": "GitHub Actions CI run 49044228072 (workflow ci) at wp/X08 26932a44, scripts/check.sh per leg: ubuntu-latest 23658 passed 118 skipped 17 xfailed 0 failed (3:41:51), mypy Success 506 files; ubuntu-24.04-arm 23626 passed 118 skipped 17 xfailed 0 failed (2:32:58), mypy Success 506 files; macos-latest 20387 passed 3357 skipped 17 xfailed 0 failed (2:03:00), mypy Success 506 files, tests/x08/test_x08_rounding_sign.py::test_x08cid2_dormant_heater_under_either_sign[k+4] passed (junit-macOS-ARM64; this is X08-CI3's macOS failure, card ofs-line07-x08-f1-overshoot); default-install 20018 passed 3726 skipped 17 xfailed 0 failed (3:32:44); identity success; windows-latest attempt 2 (job 150929800038; attempt 1 lost its runner) 20180 passed 3564 skipped 17 xfailed 0 failed (4:52:36), mypy Success 506 files; codehealth failure (informational debt ratchet, as on every X08 run). Logs ~/.cache/line07/x08-ci4-all.log, x08-ci4b-watch.log.",
+      "cwd": "GitHub Actions",
+      "exit_code": 0
+    },
+    {
+      "cmd": "Pre-push local checks at 26932a44 (triage 3.2a, docs/LINE07_RULES.md): pytest tests/test_f1_builtin_identity.py 6 passed; python scripts/registry_builtin.py --check clean (registry_sha256 1b705c14); X08-CID-3's battery (DECISION LINE07 'X08-CID-3 judged PASS'): tests/x08/test_x08_rounding_sign.py under OPENBLAS_CORETYPE Prescott, Nehalem, Sandybridge, Haswell 146 passed 10 xfailed each; +-4 ulp 0 failed; coverage_matrix.py --check 132/50/82 byte-identical; corpus_identity.py --check PASS (M1-M9); main's Newton tests 767 passed, G7 diff empty",
+      "cwd": ".claude/worktrees/x08",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "X08.A1",
+      "description": "Method evaluation: cubic.pr-v1 at PR-VLLE's T3, P and Ref compositions, |ln f^p - ln f^q| within 1e-12 (floor 5.3e-15); MG's method likewise (tests/f4/test_cubic_pr.py, tests/f5/test_stability_cgt1.py)",
+      "result": "pass",
+      "value": "met. F4-WO5 PASS 2026-12-04 (docs/LINE07_DECISIONS.md (main) L1226): PR worst |d ln f| 7.1e-15 (bar 1e-12); F5-W1 PASS (L1239): MG part. Battery 0 failed"
+    },
+    {
+      "id": "X08.A2",
+      "description": "MG LLE: signature, x_A of both liquids and beta within 1e-8 of Ref, stability pass claim local (tests/f5/test_flash_cgt1.py)",
+      "result": "pass",
+      "value": "met. F5-W2a (2026-12-04, L1285) reported against Ref: A2 2.8e-16; retained through F5-W2a2 to F5-W2a5 (judged PASS L1315, L1337, L1356, L1373)"
+    },
+    {
+      "id": "X08.A3",
+      "description": "MG VLLE: signature, T within 1e-8 of T3, liquids equal A2's, y_A and three beta (tests/f5/test_flash_cgt1.py, tests/f5/test_flash_specs_w2b.py)",
+      "result": "pass",
+      "value": "met. F5-W2a (L1285): A3 T exact; binary PH at pi = C + 1 closed in F5-W2b (L1389)"
+    },
+    {
+      "id": "X08.A4",
+      "description": "PR LLE: signature {FLUID, FLUID.2} both liquid_like, FLUID.2 ln x_H within 1e-8 of -49.404576025400649 (tests/f5/test_flash_cgt1.py)",
+      "result": "pass",
+      "value": "met. F5-W2a (L1285): A4 x_W 4.6e-19 (|d ln x| 1.2e-15)"
+    },
+    {
+      "id": "X08.A5",
+      "description": "PR VLLE (the decanter drum, test-only PH point): signature, labels, T within 1e-8 of T3 (tests/f5/test_flash_cgt1.py, tests/f5/test_flash_wiring.py)",
+      "result": "pass",
+      "value": "met. F5-W2a (L1285): A5 T 2.7e-16 relative"
+    },
+    {
+      "id": "X08.A6",
+      "description": "Order: trials forward and reversed give identical labels and bitwise permutations of the state vector; Q4.A2's prefix scan (tests/f5/test_flash_cgt1.py)",
+      "result": "pass",
+      "value": "met after a MISS. F5-W2a (L1294) MISS: 2 ulp, strict xfail; ruling 'F5-W2a3 ruling (restart)' (L1326, F5_DECISIONS); closed by F5-W2a3 judged PASS (L1337): reversed trials evaluate the forward job list reversed"
+    },
+    {
+      "id": "X08.A7",
+      "description": "Relabel: relabel records both directions, final state SAME under same_root, {LIQUID.2} alone never constructed (tests/f5/test_flash_cgt1.py)",
+      "result": "pass",
+      "value": "met. F5-W2a (L1285): A7 PASS"
+    },
+    {
+      "id": "X08.A8",
+      "description": "Feeds F1 to F5 classified as registered; witnesses reproduced within 1e-12; |tm*_min| outside [1e-9, 1e-7] (tests/f5/test_stability_cgt1.py)",
+      "result": "pass",
+      "value": "met. F5-W1 PASS (L1239, L1241): worst tm* 1.33e-15; every |tm*_min| at least 0.0358"
+    },
+    {
+      "id": "X08.A9",
+      "description": "Boundary paths MG-VB and PR-LB: iota defined at both ends with opposite signs, bracket contains Ref's boundary T within 1e-8 (= E-F5-7; tests/f5/test_indicators_cgt1.py)",
+      "result": "pass",
+      "value": "met. F5-W4b judged PASS 2026-12-05 (L1578): MG-VB +0.0291892 / -0.0298957, crossing rel 2.7e-13; PR-LB +0.0832935 at one end"
+    },
+    {
+      "id": "X08.A10",
+      "description": "PBETA, TBETA, TV on MG within 1e-8; PBETA mutation without the Poynting term gives T = 347.66421698080627 K (tests/f5/test_flash_specs_w2b.py, tests/f5/test_implicit_rows_w2c2.py, tests/f5/x08_methods.py)",
+      "result": "pass",
+      "value": "met. F5-W2b judged PASS 2026-12-05 (L1389): PBETA T 0.0, y_A 1.9e-16; mutation T 347.66421698080626 K (1.88e-4 from the registered T); TBETA P 2.0e-16, x_A 4.2e-16; TV P 2.0e-16, x_A 2.1e-16, y_A 2.5e-16, beta_V 4.2e-16"
+    },
+    {
+      "id": "X08.A11",
+      "description": "Binary PH at pi = C + 1: both T equal within 1e-9 K, beta_V differ by 0.22607, enthalpy closure within 1e-11 (tests/f5/test_flash_specs_w2b.py)",
+      "result": "pass",
+      "value": "met. F5-W2b (L1389): |dT| 0.0 K, delta beta_V 0.22607414174480808, closure at most 3.9e-16"
+    },
+    {
+      "id": "X08.A12",
+      "description": "Sweep of 200 PH points: T monotone within 1e-9 K, a plateau of at least 2 equal T, at least one step above 1 K (tests/f5/test_flash_specs_w2b.py)",
+      "result": "pass",
+      "value": "met. F5-W2b (L1389): 200 cold PH flashes, plateau 105 points, largest step 1.584 K, smallest -5.7e-14 K (342 s serial, finding F5-W2b-F2)"
+    },
+    {
+      "id": "X08.A13",
+      "description": "Near-pure MG-NP: no temperature_degenerate; the verifier's independent PH split equals the solver's; T, beta_V, x_A, y_A within 1e-8 (tests/f5/test_flash_specs_w2b.py, tests/f5/test_phase_check_cgt1.py)",
+      "result": "pass",
+      "value": "met, verifier half moved. Solver half F5-W2b (L1398): T 0.0, beta_V 1.1e-16, x_A 8.3e-16, y_A 1.3e-15. Verifier half moved to F5-W4 by DECISION F5-W2c-2 (L1411, L1422), met in F5-W4a judged PASS 2026-12-05 (L1531, L1538)"
+    },
+    {
+      "id": "X08.A14",
+      "description": "Q8.A3 and Q8.A7 run as the rulings register them (tests/f5/test_pure_solid.py, tests/f5/test_adsorbed.py)",
+      "result": "fail",
+      "value": "not met, in part; see limitations. Q8.A3 (ice-water lever rule) met: F5-W2d judged PASS (L1477), |T - T_m| 0.0 K, |f - f| at most 1.4e-16. Q8.A7 adsorbed phase met: F5-W2d2 judged PASS (L1504), q 2.5000000000000013 and 0.4545454545454542 (rel 5.3e-16, 6.1e-16). Q8.A7 kinetic heater keeps solid amounts: strict xfail on finding F5-W2d2-F2 (no v2 unit carries a solid substream through a solve)"
+    },
+    {
+      "id": "X08.A15",
+      "description": "Q8.A5 salt disappearance on SL: SOLID amount reaches +0.0 at an attempt boundary with cause BOUND_BLOCKED, bracket contains n_SW* within 1e-8 (tests/f5/test_salt_disappearance.py)",
+      "result": "fail",
+      "value": "not met; see limitations. F5-W2d judged PASS with a strict xfail (L1477, L1489): finding F5-W2d-F1, the salt leaves through the screen (phase_wall, attempt 0 PHASE_UPDATE_REQUIRED at n_SW 2.1438589188062918, 4.1e-16 relative from n_SW*), not BOUND_BLOCKED; no watched-variable declaration in ADR 0064; 'the bracket' undefined. Measured: n_SW 1.5 solid rel 2.0e-15, n_SW 3.0 tm_S rel 2.9e-15"
+    },
+    {
+      "id": "X08.A16",
+      "description": "Inversion PR-INV via a test-only probe: FLUID light and FLUID.2 heavy at 300 K, routing_order_changed and the adjacent transposition at 360 K, near_threshold at T_x (tests/f6/test_routing_probes.py, tests/f6/test_routed_compiled.py)",
+      "result": "pass",
+      "value": "met. F6-W4b2 judged PASS on probes 2026-12-05 (L1629); compiled routing F6-W4b2b (L1654) and F6-W4b2c (L1671)"
+    },
+    {
+      "id": "X08.A17",
+      "description": "PR-LL in std.flash: both FLUID phases leave by liquid, vapor dormant with h bitwise its label (tests/f6/test_v2_certificate_routing.py)",
+      "result": "pass",
+      "value": "met. F6-W5b4b (CERT-2) judged PASS 2026-12-06 (L2004, L2017): E-F6-10 (e) route solve and certificate, converted route test (xfailed 9 to 8)"
+    },
+    {
+      "id": "X08.A18",
+      "description": "MG-LL in a test-only probe {vapor: null, light_to_heavy}: LIQUID.2 to light, LIQUID to heavy; slot-ordinal mutation fails (tests/f6/test_routing_probes.py, tests/f6/test_routed_compiled.py)",
+      "result": "pass",
+      "value": "met. F6-W4b2c judged PASS (L1671, L1674): 1 attempt, LIQUID.2 (744.762087640715) to light, LIQUID (1094.3495192808643) to heavy"
+    },
+    {
+      "id": "X08.A19",
+      "description": "Q4.A16's vectors (1) to (10) and mutation controls (tests/f6/test_routing.py)",
+      "result": "pass",
+      "value": "met. F6-W4b2 judged PASS (L1629; scope named in L1597); battery 0 failed"
+    },
+    {
+      "id": "X08.A20",
+      "description": "std.decanter's manifest validates; rows as section 4.7; F6-std-seed sheet and std.flash's manifest byte-unchanged (tests/f6/test_std_decanter.py)",
+      "result": "pass",
+      "value": "met. X08-WO2 judged (2026-12-08, DECISION LINE07-X08-WO2-judged, L2221): C1 PASS, flash and sheet diffs empty"
+    },
+    {
+      "id": "X08.A21",
+      "description": "Zero-flow coverage: every dormancy pattern x specification reproduces section 4's row; label-input counter 0 (tests/f6/test_std_decanter.py; scripts/zero_flow_coverage.py --check)",
+      "result": "pass",
+      "value": "met. X08-WO2b judged PASS (L2226): A21 three patterns PASS (forms, labels bitwise, counter 0); X08-R1 (L2165) E-F6-9 at every pattern; battery zeroflow=0, judged 68 failed 0, registration row 1 of 1"
+    },
+    {
+      "id": "X08.A22",
+      "description": "The case: VERIFIED, no phase declared, drum signature, routing, outlet amounts within 1e-8 relative + 3.2e-5 mol/J x tau_E, T within 1e-8 of T3, Q = Q_spec (tests/x08/test_decanter.py, tests/f6/test_std_decanter.py)",
+      "result": "pass",
+      "value": "met. X08-WO3 judged PASS 2026-12-09 (DECISION LINE07-X08-WO3-judged, L2242): public route READY/CONVERGED/VERIFIED 416.5 s, worst amount rel 1.38e-15, h 4.657e-10 J/kg"
+    },
+    {
+      "id": "X08.A23",
+      "description": "Energy: |sum m h_out - m h_feed - Q| within tau_E, not alone (tests/x08/test_decanter.py)",
+      "result": "pass",
+      "value": "met. X08-WO3 (L2242): energy residual 2.328e-10 W vs tau_E 0.0351 W"
+    },
+    {
+      "id": "X08.A24",
+      "description": "Mutations as test doubles: light and heavy swapped, router by slot ordinal, T specification read as h each fail A22 (tests/x08/test_decanter.py)",
+      "result": "pass",
+      "value": "met. X08-WO3 (L2242) C2: three mutations fail A22; DECISION X08-WO3-4 (mutations as doubles at the converged state) is for the X08 reviewer"
+    },
+    {
+      "id": "X08.A25",
+      "description": "Replay: the case's v2 bundle replays from the wheel and the checkout in both directions, class identical, bitwise floats (tests/test_sl19_slice_e2e.py, scripts/slice_e2e.py --case x08-decanter)",
+      "result": "pass",
+      "value": "met. X08-WO3 (L2242) C3: S-1 and S-5 both directions MATCH bitwise. Interpretation, not read: 'replay class identical' taken as S-5's criterion (DECISION X08-WO3-1, for the X08 reviewer)"
+    },
+    {
+      "id": "X08.A26",
+      "description": "Generator: x08_reference.py --check exits 0 (51 claims, JSON byte-identical, 50 and 60 digit chains agree to 1e-40); --floor exits 0",
+      "result": "pass",
+      "value": "met. Registered PASS at W2.1 (L1207); re-closed at F5-W2c-F1 (L1432); re-run by this close-out at 829d1741: --check PASS (51 claims), --floor PASS worst 5.33e-15"
+    },
+    {
+      "id": "X08.E-F4-1",
+      "description": "E-F4-1 (iii) cubic.pr-v1 difference record vs reference, and E-F4-3 cubic clause (Gibbs-Helmholtz, Poynting, ds/dT = c_p/T)",
+      "result": "pass",
+      "value": "met. F4-WO5 judged PASS (L1226; F4_DECISIONS 'F4-WO5', DECISION F4-WO5-5): 77 rows, N2 Gibbs-Helmholtz 3.0e-14, Poynting 1.5e-15, ds/dT 2.0e-15 relative"
+    },
+    {
+      "id": "X08.E-F4-7",
+      "description": "E-F4-7 batching, in full including the callback half (scripts/bench_batching.py, scripts/bench_batching_callback.py)",
+      "result": "pass",
+      "value": "met. F4-WO5 (L1226) and F4-WO5b judged PASS (L1239; F4_DECISIONS 'F4-WO5b')"
+    },
+    {
+      "id": "X08.E-F5-3",
+      "description": "E-F5-3 (Q4 order, labels, relabel) = X08.A2, A3, A6, A7",
+      "result": "pass",
+      "value": "met through those assertions; A6 closed at F5-W2a3 (L1337)"
+    },
+    {
+      "id": "X08.E-F5-4",
+      "description": "E-F5-4 (systems: MG, PR, SL flashes at the registered states) = X08.A1 to A5, A8",
+      "result": "pass",
+      "value": "met through those assertions"
+    },
+    {
+      "id": "X08.E-F5-5",
+      "description": "E-F5-5 (pure solid, adsorbed, salt) = X08.A14, A15",
+      "result": "fail",
+      "value": "not met, in part; see limitations. Q8.A3 and Q8.A7 isotherm met; kinetic heater (F5-W2d2-F2) and salt disappearance (F5-W2d-F1) are strict xfails"
+    },
+    {
+      "id": "X08.E-F5-7",
+      "description": "E-F5-7: D5's tracked indicators at C > 1 (Q5.A9 (a) to (d)) = X08.A9",
+      "result": "pass",
+      "value": "met. F5-W4b judged PASS (L1578; F5_DECISIONS 'F5-W4b'), DECISIONs F5-W4b-1, -2 (default (i), flagged for the reviewer)"
+    },
+    {
+      "id": "X08.E-F5-10",
+      "description": "E-F5-10 and Q1: TV, PBETA, TBETA, binary PH, sweep, near-pure = X08.A10 to A13",
+      "result": "pass",
+      "value": "met through those assertions"
+    },
+    {
+      "id": "X08.E-F6-4 mutation",
+      "description": "E-F6-4 mutation controls: (a) bases entry deleted, (b) vapour state removed, (c) untyped refusal, each exits 1 naming the problem (tests/f6/test_coverage_ci.py)",
+      "result": "pass",
+      "value": "met. F6-W5b6c judged PASS 2026-12-07 (L2116; F6_DECISIONS 'F6-W5b6c', task 3): (a) 42 misses, (b) 41 misses, (c) untyped refusal named"
+    },
+    {
+      "id": "X08.E-F6-4 case",
+      "description": "E-F6-4 case half: every admitted case VERIFIED (tests/f6/test_coverage_cases.py, tests/f6/test_coverage_ci.py; both asserting, no xfail since X08-DA)",
+      "result": "pass",
+      "value": "met. X08-DA (card ofs-line07-prc1-liquid-2 option A, DECISIONs X08-DA-1 to 3): the three pr-c1 liquid cases are refused liquid_components_excluded; 132 triples, 50 admitted, 50 VERIFIED, 82 refused; coverage_matrix.py --check exit 0; both strict xfails of the case half removed (tests/f6/test_coverage_cases.py::test_e_f6_4_every_admitted_case_is_verified, tests/f6/test_coverage_ci.py::test_coverage_matrix_check_on_the_builtin_registry), len(ADMITTED) 53 -> 50"
+    },
+    {
+      "id": "X08.E-F6-7",
+      "description": "E-F6-7 = Q1.A9 (a) to (c) with the mutation control",
+      "result": "pass",
+      "value": "met. At F6-W5b5 not met (F6_DECISIONS L2035, L2063: F6-W4b3c-Q1, F6-W4b3c-F1, F6-W5b5-F1); closed by X08-R2 judged PASS (L2191; F6_DECISIONS 'X08-R2'): all 21 rows pass, none open"
+    },
+    {
+      "id": "X08.E-F6-9",
+      "description": "E-F6-9 [gen]: zero-flow coverage at every dormancy pattern (scripts/zero_flow_coverage.py --check)",
+      "result": "pass",
+      "value": "met. F6-W5b6c (L2116), X08-R1 (L2165), X08-WO2b (L2226); battery: PASS judged 68, infeasible 0, failed 0, sheet 4.10 10 of 10"
+    },
+    {
+      "id": "X08.E-F6-10",
+      "description": "E-F6-10 (b) to (g): routing, inversion, flash and std.flash, probes = X08.A16 to A19",
+      "result": "pass",
+      "value": "met through those assertions"
+    },
+    {
+      "id": "X08.E-F6-13",
+      "description": "E-F6-13: a binding mode other than steady is mode_unsupported; cape_open and cosimulation refused",
+      "result": "pass",
+      "value": "met. F6-W5b6b judged (L2074; F6_DECISIONS 'F6-W5b6b', DECISION F6-W5b6b-3, default (iii)); catalogue entry mode_unsupported"
+    },
+    {
+      "id": "X08.R-F-1",
+      "description": "Review finding F-1 (must fix): `single` methods pass `phase_admissibility (per unit, inlet)` by construction; batch ruling 12's exemption built (docs/reviews/X08-review.md F-1)",
+      "result": "pass",
+      "value": "met. X08-WO5 judged PASS at ae18ec52 (DECISION LINE07-X08-WO5-judged, L2273; commit c61c60db): F-1 tests 3 passed, matrix 53 admitted / 50 VERIFIED with misses exactly the three pr-c1 cases"
+    },
+    {
+      "id": "X08.R-F-4",
+      "description": "Review finding F-4 (should fix): the Rachford-Rice (C) pass had never executed; a constructed (C) test (tests/f5/test_rachford_rice.py::test_f5_coordinate_pass)",
+      "result": "pass",
+      "value": "met. X08-WO6 judged PASS at ff2b9b3a (DECISION LINE07-X08-WO6-judged, L2280): grid 2 (2754 cells shifted to the (C) threshold, 550800 calls) (C) 8 passes in 6 calls; test runs one (C) pass, KKT 0.234 units of gate 3, 11 lstsq of bound 23; typed removed amount replaces the regex (X08-WO4-C-4), `_REMOVED` gone. Finding X08-WO6-F1 in limitations"
+    },
+    {
+      "id": "X08.R-WO4",
+      "description": "X08-WO4 (Codex R6, native phase-boundary failures made diagnostic): Part A (test of four classes on the carrier) and Part B (carrier, notices, Q4, F-B1..F-B3) (tests/f5/test_boundary_diagnostics.py)",
+      "result": "pass",
+      "value": "met, with strict xfails named in limitations. X08-WO4-B Part A (107e28ed, STOP with C1 miss, DECISION LINE07-X08-WO4B-judged, L2274; LINE07-X08-WO4-Q4, L2275) and X08-WO4-C (43fb642c, DECISION LINE07-X08-WO4C-judged, L2277): 18 producible cells, 4 classes, all classified; 91 passed 10 strict xfailed (the 2 MG root cells x class + 4 items); every class relabel and every carrier-item drop fails the test"
+    },
+    {
+      "id": "X08.DA",
+      "description": "X08-DA: de-admit std.pump, std.flash, std.decanter on composed.pr-c1-v1 (ADR 0065 D5 amendment, card ofs-line07-prc1-liquid-2 option A, VERIFIED A) with the refusal code liquid_components_excluded (tests/x08/test_liquid_admission.py)",
+      "result": "pass",
+      "value": "met. 11 passed; registry_sha256 26ea37e9 -> 1f5d1fe6, compiler_sha256 a9e7a8a6 -> c90e4c92, composed.pr-c1-v1 descriptor 94f81cc5 -> b81e38ee, no unit descriptor moves; coverage matrix exactly three rows differ from 1279f83a; F0 9/9"
+    },
+    {
+      "id": "X08.CID-F1",
+      "description": "X08-CI1-F1: the Rachford-Rice coordinate pass is deterministic across OpenBLAS kernels (X08-CID ruling 1, X08-CID-1)",
+      "result": "pass",
+      "value": "met. X08-CID-1 (LINE07-X08-CID-1-judged): test_f5_coordinate_pass on the constructed pass state; ubuntu-24.04-arm green in CI 49044228072"
+    },
+    {
+      "id": "X08.CID-F2F3",
+      "description": "X08-CI1-F2, F3 (macOS wrong_regime, heater_dormant does not open): K03 section 5.3 (c) exact-target landing, R-1085 (card ofs-line07-x08-cid-landing A)",
+      "result": "pass",
+      "value": "met. X08-CID-2 (LINE07-X08-CID-2-judged); macos-latest green in CI 49044228072"
+    },
+    {
+      "id": "X08.CID2-F1",
+      "description": "X08-CID-2-F1 / X08-CI3 macOS overshoot: K03 section 5.3 (d) crossing-tie landing, R-1086 (card ofs-line07-x08-f1-overshoot A; D5 item 1)",
+      "result": "pass",
+      "value": "met. X08-CID-3 (judged PASS 2026-12-13); test_x08cid2_dormant_heater_under_either_sign[k+4] passed on macos-latest in CI 49044228072; the strict xfail of X08-CID-2-a is removed"
+    },
+    {
+      "id": "X08.CI-mypy",
+      "description": "mypy clean on wp/X08 (X08-CI2)",
+      "result": "pass",
+      "value": "met. Success: no issues found in 506 source files on ubuntu, arm, macOS in CI 49044228072"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/derivations/X08-decanter-registration.md",
+      "sha256": "47234a925d8a93473f8ccc526df7afc8a37b94fc890acfc72d4d869d118a71e7",
+      "description": "X08 registration (assertions X08.A1 to A26), at the commit named above (95dcdb7d)"
+    },
+    {
+      "path": "benchmarks/x08/reference.json",
+      "sha256": "60eb145a8306ae3cc223bc38f05462a246f6f380e806ee41b2b7e3da54ea0a2b",
+      "description": "X08 registered reference values (generator output), at the commit named above (95dcdb7d)"
+    },
+    {
+      "path": "docs/F4_DECISIONS.md",
+      "sha256": "038ae0b9ffc1e2e87596e95b7b99e77cff8e40980fa0d21eaa5adc90a5f96121",
+      "description": "F4 build decisions and measured acceptance numbers, at the commit named above (95dcdb7d)"
+    },
+    {
+      "path": "docs/F5_DECISIONS.md",
+      "sha256": "c7356b16e6dcbb603add4625b04f61cb3d0c7b3558e6c05c1b7f3becc2e64431",
+      "description": "F5 build decisions and measured acceptance numbers, at the commit named above (95dcdb7d)"
+    },
+    {
+      "path": "docs/F6_DECISIONS.md",
+      "sha256": "1af656fb73fc571268e86d325e95ff550fa4c13abee3542a5ccd8e25976b6567",
+      "description": "F6 and X08 build decisions and measured acceptance numbers, at the commit named above (95dcdb7d)"
+    },
+    {
+      "path": "docs/X08_DECISIONS.md",
+      "sha256": "00c9ed35ca6557c7ff1bdc061ed852aae6cc724327653c637a596b398912a4e1",
+      "description": "X08 decisions index, written by the close-out and extended by the X08-M2, X08-DA and X08-M3 orders (the X08-M3 row is not part of the commit named above)"
+    }
+  ],
+  "limitations": [
+    "Evidence class: software verification at 26932a44 (wp/X08), judged by CI run 49044228072 on every leg (see commands) plus the local batteries of X08-CI1, X08-CID-1, X08-CI2, X08-CID-2, X08-CID-3; the rows A1 to A26 and E-F* carry over from the manifest at 95dcdb7d (kept beside it), whose evidence the delta below does not touch except as stated. Status is tested only: not reviewed. Self-generated outputs are regression fixtures; correctness evidence is the registration's Ref values (benchmarks/x08/reference.json).",
+    "requirements is empty: X08 is an ADR exit package (E-F4-*, E-F5-*, E-F6-* in checks) and maps to no D or A requirement.",
+    "Coverage matrix 50 of 50 admitted cases VERIFIED (132 triples, 82 refused): the three admitted misses std.pump, std.flash and std.decanter on composed.pr-c1-v1 are de-admitted by X08-DA (card ofs-line07-prc1-liquid-2 option A, refusal liquid_components_excluded); coverage_matrix --check exits 0 and GATE matrix=0. E-F6-4's case half is met (check X08.E-F6-4 case).",
+    "X08-WO4 done: X08-WO4-B Part A, X08-WO4-C (LINE07-X08-WO4C-judged).",
+    "X08-R11-Q1 (a), (b) closed by the X08 review ruling 2 (docs/reviews/X08-review.md): round 3 section 3 and X08-R11b built; card text 7-11 (replaced) goes to the ADR 0065 card. Finding LINE07-F5-WO2b3b-F1 (the coverage domain pre-check covers feed states only, not unit outlet states; L2259) is review ruling 3: default for the user, outlet-state coverage pre-check = 0.8.",
+    "Strict xfail 1 of 4: tests/f5/test_adsorbed.py::test_q8_a7_kinetic_heater_keeps_solid_amounts, finding F5-W2d2-F2 (no v2 unit carries a solid substream through a solve: no v2 heater in std; units_v2.compile refuses a point on a port of several substreams, state_point_substreams, F6-WO5). Carries X08.A14 and E-F5-5 as not met.",
+    "Strict xfail 2 of 4: tests/f5/test_fluid_roots.py::test_q5_a10_a_the_attempt_fails_and_the_next_opening_switches_the_root, finding F5-W2a4-1 (the closure's settle re-flashes onto the vapour-like root under the unchanged rendering FLUID; no attempt fails, no root_switch is recorded).",
+    "Strict xfail 3 of 4: tests/f5/test_salt_disappearance.py::test_x08_a15_salt_disappearance, finding F5-W2d-F1 (BOUND_BLOCKED disappearance needs a watched variable the v3 contract does not declare, _Run.blocked is None, and the bracket is unruled). Carries X08.A15 as not met.",
+    "Strict xfail 4 of 4: tests/f6/test_std_heater_modes.py::test_f6s_a4_quality_b25, finding F6-W5b2b-F1 (no beta P state point: flash specification).",
+    "Catalogue (wp/X08 against main; msg_catalogue.py check PASS, G2 0 missing): added entries root_switch and stable_within_tau_beta (notices, complete), mode_unsupported and reactivation_seed_unavailable (refusals, complete), and three scan-allow reason labels (selection_mismatch, label_tolerance_missing, routing_phase_not_open). Entries with complete: false (stubs, no prose written here): not_v2_compiled, routing_order_changed, specification_degenerate (all refusals; LINE07-X08-WO3a3-cat, L2240, and the F6 routing and specification rows).",
+    "Decisions taken as interpretations, for the X08 reviewer: X08-WO3-1 (replay class identical read as S-5's criterion), X08-WO3-2 to 5, X08-WO2-1 to 3, F5-W4b-2 (where W_p lives), F5-W2d2-3 (sorbent fugacity form), F6-W5b6b-3, F5-WO2b3b-basis (wilson-ig-v2 vapour basis 370 K then 360 K). Index: docs/X08_DECISIONS.md.",
+    "Performance finding LINE07-X08-WO3a-F1 (one public-route solve of the decanter case takes about 6.5 min; battery 6419 s) is not fixed; not an acceptance item.",
+    "Strict xfails 5 to 14 of 14: the ten cells of tests/f5/test_boundary_diagnostics.py, test_the_four_classes_are_told_apart_on_the_carrier[MG-VB-ambiguous-root] and [MG-VB'-ambiguous-root], and test_each_diagnostic_item_with_its_value[MG-VB-ambiguous-root-v|s|r|n] and [MG-VB'-ambiguous-root-v|s|r|n]; reason: not producible, the MG face has no root choice (X08-WO4 step-0 table; X08-WO4-C, LINE07-X08-WO4C-judged). With the four above, the 14 xfailed of the battery (log lines 11 to 24).",
+    "Finding X08-WO6-F1 (design batch, DECISION LINE07-X08-WO6-judged, L2280): the Rachford-Rice bound 20 + 2 Lambda holds for pi at most S only; for pi above S, 247 calls hit the 500-pass cap and one (C) call (pi 6, S 2) took 73 lstsq against 20 + 2 Lambda = 33.5 (round 4 section 1, OQ-R4-2 territory). RR unchanged.",
+    "Hash moves since 829d1741: compiler_sha256 cfbfa5a5 -> 2459dbb3 (X08-WO4-C: contract.py, multiphase.py; DECISION LINE07-X08-WO4C-judged, L2277) -> a9e7a8a6 (X08-WO6: phase/multiphase.py and material/model.py, the refusal SetChangedError(DomainError) is raised in material/; DECISION LINE07-X08-WO6-judged, L2280).  Message catalogue b3f36033 -> a50daf98 (X08-WO4-C, L2277); msg_catalogue check PASS 488 entries. No certificate, R0, bundle, replay or served-digest move; F0 9/9. X08-DA then: registry_sha256 26ea37e9 -> 1f5d1fe6 and compiler_sha256 a9e7a8a6 -> c90e4c92 (src diff against 829d1741: 11 files, 661 lines; composed.pr-c1-v1 descriptor 94f81cc5 -> b81e38ee, DECISION X08-DA-1; log x08-da.log); message catalogue a50daf98 -> f613a051 (liquid_components_excluded, DECISION X08-DA-2; msg_catalogue check PASS 489 entries). No certificate, R0, bundle, replay or served-digest move beyond the catalogue digest re-pinned in two message_entry fixtures (520efe81); F0 9/9.",
+    "Three defaults for the user, 0.8 (DECISION LINE07-X08-R-judged, L2270; on the ADR card): native failure into bundle v2 = 0.8; outlet-state coverage pre-check = 0.8; decanter solve profiling = 0.8.",
+    "DECISION X08-DA-1 (for the reviewer): admission now reads the unit's ADR 0065 D16 coverage.feed block (liquid) and the method's v2 payload liquid_excludes [H2, N2, Ar, CH4] (scripts/registry_builtin.py LIQUID_EXCLUDES); admit() step 0a returns liquid_components_excluded. The alternative, an explicit unit marker, costs a ModelManifest v2 schema change and 3 unit hashes. Reversible by reverting the mechanism commit and regenerating the registry and the matrix (docs/X08_DECISIONS.md X08-DA).",
+    "DECISION X08-DA-2 (for the reviewer): the code liquid_components_excluded (kind not_supported, params unit, method) is catalogued in refusals.yaml, not registry.yaml where capability_missing and capability_unknown live; moving it is one entry (docs/X08_DECISIONS.md X08-DA). DECISION X08-DA-3: both E-F6-4 strict xfails removed (would XPASS), battery xfailed 16 -> 14.",
+    "Delta from the tested SHA 95dcdb7d (triage 3.2c): 27 commits, 16 src files (+281 -87): X08-CI1 (tests and pins only), X08-CID-1 (numerics/: _rr_direction extraction, bit-identical), X08-CI2 (annotations and casts for mypy, no runtime change), X08-CID-2 (numerics/newton.py: K03 section 5.3 (c), R-1085), X08-CI3 (registry re-pin), D5 and X08-CID-3 (numerics/newton.py: K03 section 5.3 (d), R-1086); ADR 0065 Amendment 7 and ADR 0064 Amendment 3 inserted. Changed checks: none of A1 to A26 changed result; four rows added (CID-F1, CID-F2F3, CID2-F1, CI-mypy). Landing firings: 0 in the coverage matrix, F0 and the X08 pins; 1 in main's Newton tests (G7 start 3, G7 summary line identical).",
+    "Hash moves since 95dcdb7d: compiler_sha256 c90e4c92 -> dbf95450 (X08-CID-1-a) -> d0028d83 (X08-CI2); numerics/newton.py is outside COMPILER_MODULES, so (c) and (d) move no compiler hash. registry_sha256 1f5d1fe6 -> 1b705c14 (X08-CI3: X08-CI2's annotations in std/machines.py, std/splitter.py; tables byte-identical). No certificate, R0, bundle, replay or served-digest move; F0 9/9; coverage 132/50/82 byte-identical.",
+    "Where the full coverage table ran: locally on Linux x86-64 with CoolProp (X08-CID-3) and in CI on ubuntu-latest (coverage_ci, coverage_cases); macOS, Windows and default-install run the cases without CoolProp only (require_coolprop). Running the 39 non-CoolProp admitted cases on the other legs is deferred to 0.8 (triage 3.2d).",
+    "codehealth (informational) fails on every X08 run: debt over touched files 434.00 -> 1786.70, 41 failures (large files multiphase.py 1335 nloc, v2_compiled_run.py 1109, material/model.py 1101; brain functions such as multiphase._newton cognitive 145; repo-layers violations in methods/, units_v2/; a new import-cycle edge units_v2.binding -> application.v2_compiled_run). Not a merge gate (CLAUDE.md one gate rule); recorded for a code-health pass after PERF.",
+    "Performance finding LINE07-X08-WO3a-F1 stands (decanter solve about 6.5 min); it is the PERF plan's P1-1 (docs/derivations/PERF-plan.md on main), paused features wait for PERF (card ofs-line07-perf-gate A)."
+  ],
+  "review": {
+    "numerical": "X08 reviewer pass at 39955c3f (docs/reviews/X08-review.md): ready for the merge, yes after must-fixes; must-fixes closed by X08-WO5, X08-WO4-B/C, X08-WO6 (orchestrator-judged); no reviewed status claimed",
+    "process_model": "X08 reviewer pass at 39955c3f (docs/reviews/X08-review.md): ready for the merge, yes after must-fixes; must-fixes closed by X08-WO5, X08-WO4-B/C, X08-WO6 (orchestrator-judged); no reviewed status claimed"
+  }
+}
