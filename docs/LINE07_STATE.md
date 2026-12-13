@@ -80,8 +80,8 @@ profile baselines; not the timing baseline).
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
-- **PEC-1** (Peclet sessions via hub, sent 2026-12-13, not blocking): does Peclet build and test wheels on Windows,
-  macOS ARM, Linux x86-64 and arm (CI logs)? Input to the P2 ADR's step 0.
+None open.
+- Closed: PEC-1 (Peclet wheels) answered 2026-12-13: flow only, four platforms, import smoke test only.
 - Closed: PERF-REV-3 (Cython vs nanobind) answered 2026-12-13: C++/nanobind first after a packaging trial,
   Cython fallback; `docs/derivations/PERF-REV-2-codex.md`.
 - Closed: PERF-REV-2 (compiled kernels) answered 2026-12-13, `docs/derivations/PERF-REV-2-codex.md`.

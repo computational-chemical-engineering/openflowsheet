@@ -2673,3 +2673,8 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   step 0 a packaging and call-boundary trial (isolated native subpackage vs in-tree backend migration; t08_dist,
   symlinked `_data`, CI's wheel reuse and release.yml would break on a bare backend switch); setuptools plus Cython
   if the migration fails or costs too much. Peclet's wheel coverage asked via hub (PEC-1).
+- 2026-12-13 FINDING LINE07-PEC-1: Peclet packaging facts filed in `docs/derivations/PERF-REV-2-codex.md`: only
+  peclet-flow ships four-platform wheels (cibuildwheel, last green v1.4.0 run 39875575649) and tests them by import
+  only; numerics and bitwise gates on Linux x86-64 only; `-ffp-contract=off` on GNU/Clang, MSVC unset; no sdist
+  install check, no compiler-free fallback. Reuse flow's cibuildwheel recipe and the contraction flag; OFS adds
+  numerics on all four legs, an explicit MSVC FP mode, a reference-only install and an sdist install check.

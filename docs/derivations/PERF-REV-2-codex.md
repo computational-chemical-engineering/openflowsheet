@@ -90,3 +90,27 @@ installs, resource byte parity, CLI and replay, audited binaries, per-platform w
 reference-only install without a compiler. If the backend migration fails these or costs too much, setuptools plus
 Cython is the fallback. No two-kernel shoot-out without evidence of a binding-specific limit. Peclet's four-platform
 wheel coverage is a fact to check, not an assumption (asked via hub).
+
+## PEC-1: Peclet's packaging facts (peclet-health via hub, 2026-12-13; summary, full text in the hub relay)
+
+- Only `peclet-flow` ships binary wheels on four platforms (release.yml:73-98, cibuildwheel v4.1; manylinux x86_64
+  and aarch64, win_amd64, macOS arm64; cp310-cp314; config flow/pyproject.toml:83-94, manylinux_2_28, Kokkos
+  vendored). Last green release run 39875575649 (v1.4.0, 2026-10-23). core, amr, coupling are sdist only.
+- "Tested" on those wheels is an import smoke test (flow/pyproject.toml:91). Numerical batteries and bitwise gates
+  run on Linux x86-64 only; cross-platform bitwise equality is not gated.
+- Floating point: no fast-math anywhere; `-ffp-contract=off` for GNU and Clang only (flow/CMakeLists.txt:116-131,
+  core/CMakeLists.txt:120-132); MSVC gets no explicit /fp (default /fp:precise). aarch64 GCC contracts by default,
+  so the flag changes bits there. `-march` opt-in only.
+- No CI install from the unpacked sdist; no compiler-free fallback (no pure-Python reference of the solvers).
+
+### What it means for the ADR (orchestrator's reading)
+
+- Reusable from Peclet: the cibuildwheel matrix and config of flow (four platforms, manylinux_2_28) and the GCC/Clang
+  contraction flag. Not reusable as evidence: Peclet never runs numerics on aarch64, Windows or macOS, while OFS's
+  CI already runs `scripts/check.sh` on all four legs. OFS must run its numerical suites against the compiled kernel
+  on every leg, not an import smoke test.
+- OFS must set MSVC's floating-point mode explicitly (and verify contraction is off) rather than inherit Peclet's
+  silence; aarch64 needs `-ffp-contract=off` most of all (X08-CI1 and X08-CI3 already showed platform bit
+  differences on arm and macOS).
+- OFS needs what Peclet lacks: a tested reference-only install (the interpreted kernel) and an install check from
+  the unpacked sdist. Both are in codex's step-0 criteria.
