@@ -5,9 +5,9 @@ Budget about 150k context: read by `sed -n` range and `grep -n`, never whole fil
 
 Authority: card `ofs-line07-vr-amendments` VERIFIED A: the amendment text of
 `docs/derivations/VR-verification-repairs.md` §5.4 (ADR 0065 D3, D4 as amended by Amendment 6) is accepted, with the
-note's defaults Q1 (an omitted `scale` is `|t|` in SI), Q2 (a derived target's actual is first order, `x[X] - r/J`),
-Q5 (no new certificate fields: `value` = `e`, `reference` = `s`, the target in `reason`) and Q7 (the v1 route reads
-no declared tolerance: a recorded 0.7 limitation). A certificate that is `VERIFIED` while a declared specification
+note's defaults Q1 (an omitted `scale` is `|t|` in SI), Q2 (a derived target's actual is first order, `x[X] - r/J`)
+and Q7 (the v1 route reads no declared tolerance: a recorded 0.7 limitation). Q5 (no new certificate fields: `value`
+= `e`, `reference` = `s`, the target in `reason`) is the note's default, on which work proceeds (§9). A certificate that is `VERIFIED` while a declared specification
 tolerance is not met is a 0.7 release blocker (the user, Codex review 2026-12-12 V-1).
 
 ## Where

@@ -2690,4 +2690,5 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   main c422d2c7). Spot-check by this session: the RC file plus `tests/test_f8_v2_route.py` 30 passed in 52 s. DECISION
   VR-2-1 (RC-10 compiles without solving; X08 solve 447 s) accepted. For the reviewer: refused-opening entries count
   as active; the RC-10 helper uses private route functions. VR-3 (opus-engineer, brief `docs/briefs/LINE07-VR-3.md`)
-  launched with the card's defaults Q1, Q2, Q5, Q7.
+  launched with the card's defaults Q1, Q2, Q7 and
+  the note's default Q5.
