@@ -2805,3 +2805,14 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   worktree k0, wp/K0) launched; `executed` written on the card. The push of wp/K0 for CI is covered by the card; K0's
   evidence goes on a new card. Timing baseline: after VR-4's and K0's local builds; K0 told to keep builds at -j4
   and that the orchestrator announces the baseline before it starts.
+- 2026-12-13 DECISION LINE07-VR-4-judged: VR-4 (opus-engineer, about 157k tokens) PASS on its acceptance: wp/VR
+  017bc4d2 (finding-1 tests; mutants: rule (a) deleted 2 fail, rule (b) deleted 1 fail), e0a66a91 (deep copy),
+  76d6c312 (SC-4 discriminator), 0c002d6f (derived version "1.0.0"), d015de64 (log), 863f4f2c (merge of main
+  692a7385, no conflicts), 7fbe3a61 (ADR 0059 D3 Amendment admits id VR; DECISION VR-4-2 ratified by this session, as
+  PERF-1-11 and V17C3: the PERF and VR amendments will need renumbering at the second merge), ea41115c (manifest
+  implemented). After the merge: surface suites 2545 passed 0 failed; coverage 50 VERIFIED; F0 PASS. This session's
+  pre-push check then found `test_a21` and `test_m07a_a50` failing: the manifest was written after VR-4 ran the harvest
+  tests (X08's slip again). Fixed by this session in 2a7a8f70 (3 harvest rows, HARVEST_SIZE (122, 1309, 186), support
+  matrix); pre-push checks 801 passed; surface suites 2545 passed, 28 skipped. LESSON (for every package): the
+  manifest commit and its harvest rows go in one commit, and again when `tested` rewrites limitations[0]. wp/VR pushed
+  (2a7a8f70) for CI.

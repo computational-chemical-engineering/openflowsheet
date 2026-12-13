@@ -60,15 +60,15 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2 agents): **VR-4** (opus-engineer, worktree vr, wp/VR; fix round, main merged in, manifest; brief
-`docs/briefs/LINE07-VR-4.md`) and **K0** (opus-engineer, worktree k0, wp/K0; ADR 0079 Step 0, card
+Running (1 agent): **K0** (opus-engineer, worktree k0, wp/K0; ADR 0079 Step 0, card
 `ofs-line07-adr0079-step0` VERIFIED A and executed; brief `docs/briefs/LINE07-K0.md`; push wp/K0 when it reports ready,
 then its evidence on a new card). PERF-1 done and judged (wp/PERF 6fe861b6, P0 SHA 8e405f27). P2 design main
 35e013de. **Timing baseline next:** when VR-4's tests end and no local test job runs, start the command in
 `docs/PERF_DECISIONS.md` "PERF-1 results" (`run.sh perf-p0-timing ...`, about 9-10 h); no local test agent until it
 ends; then PERF-2.
 
-1. VR: VR-4 running; when it reports, judge; then push wp/VR, CI on all legs (watch q_decanter, note §9 Q3),
+1. VR: VR-4 done; wp/VR pushed at 2a7a8f70, CI watched (log `~/.cache/line07/wp-VR-ci.log`); when green: manifest
+   `tested` WITH its harvest rows updated in the same commit, merge card (Desk); then push wp/VR, CI on all legs (watch q_decanter, note §9 Q3),
    merge card (Desk).
 2. **P2 design (the user 2026-12-13: proceed with the design):** brief `docs/briefs/LINE07-PERF-P2D.md` (architect,
    note `docs/derivations/PERF-P2-design.md` plus a proposed ADR). Launch it at the first free agent slot (VR-3 or
