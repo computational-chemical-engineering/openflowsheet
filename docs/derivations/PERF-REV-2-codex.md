@@ -58,3 +58,35 @@ The ADR weighs this against codex's Cython-first choice. To check there:
   whole evaluate, `nb::ndarray` without copies).
 - Hub's own idea (not the user's): casadi, already pinned, generates C with exact derivatives and would remove the
   dual numbers; root selection and branching are its weak spots. One line in the ADR as an alternative.
+
+## PERF-REV-3: Cython vs C++/nanobind, codex's reply (verbatim, via hub, 2026-12-13)
+
+Recommend C++/nanobind first for a bounded feasibility trial after design approval, conditional on P0/P1 profile.
+Prefer one reusable typed dual/root implementation callable directly from future native TP loops, keeping phase
+decisions in Python initially. Peclet familiarity adds value. Cython can also use structs/helpers, so no need for two
+complete implementations. No assumption Peclet covers four platforms, unavailable locally. Verify its actual build
+logs or require OFS evidence.
+Critical issue beyond (a)/(b): scripts/t08_dist.py:128,217,243 hardcodes setuptools package data, isolated install
+and direct hook calls. pyproject.toml:86 uses symlinked _data. ci.yml:684 onward reuses a pure wheel across
+architectures, release.yml:181 uses t08_dist. A pyproject switch alone breaks release qualification. First do a small
+packaging and call-boundary trial before porting math. Compare an isolated native subpackage retaining pure OFS
+against migrating in-tree, considering version skew and default installation. Require reproducible builds from
+unpacked sdist, clean + editable installs outside checkout, resource byte parity, CLI, replay, audited binaries,
+platform-specific wheel selection on each supported Python/OS, explicit tested reference-only install without
+compiler. No silent fallback when testing native. If backend migration breaks these or is too costly, favor
+setuptools+Cython. Both owe platform packaging.
+Time full evaluate incl allocations/conversions, confirm no hidden copies and strict FP, compare to interpreted
+oracle. Reject any path failing numerical/identity checks or lacking meaningful end-to-end benefit. No two-kernel
+shootout unless evidence shows binding/toolchain-specific limitation.
+
+### Joint position for the ADR (orchestrator and codex agree)
+
+C++/nanobind first, as a bounded feasibility trial after design approval and conditional on P0/P1's profile: one
+reusable typed dual and root implementation, phase decisions kept in Python. **Step 0 is a packaging and
+call-boundary trial before any math is ported**: an isolated native subpackage (pure OFS kept, optional
+accelerator) against an in-tree backend migration, judged on release qualification (`scripts/t08_dist.py`, the
+symlinked `_data`, CI's cross-architecture wheel reuse, `release.yml`), sdist reproducibility, clean and editable
+installs, resource byte parity, CLI and replay, audited binaries, per-platform wheel selection, and a tested
+reference-only install without a compiler. If the backend migration fails these or costs too much, setuptools plus
+Cython is the fallback. No two-kernel shoot-out without evidence of a binding-specific limit. Peclet's four-platform
+wheel coverage is a fact to check, not an assumption (asked via hub).

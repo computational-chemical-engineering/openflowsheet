@@ -2668,3 +2668,8 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   b0ededd3..41d03d73 (the harvest fix c422d2c7 with the docs and log commits). CI 49098793416 at 41d03d73 watched;
   49093324302 at b0ededd3 (red expected on test_a21) left to finish. PERF-REV-3 unread by codex: its wake hit the
   daily cap (3/3) at 09:46Z; hub's reply-by timer (2026-12-14T12:00Z) stands.
+- 2026-12-13 FINDING LINE07-PERF-REV-3: codex's reply filed verbatim (`docs/derivations/PERF-REV-2-codex.md`, with
+  the joint position): C++/nanobind first as a bounded trial after design approval, conditional on P0/P1's profile;
+  step 0 a packaging and call-boundary trial (isolated native subpackage vs in-tree backend migration; t08_dist,
+  symlinked `_data`, CI's wheel reuse and release.yml would break on a bare backend switch); setuptools plus Cython
+  if the migration fails or costs too much. Peclet's wheel coverage asked via hub (PEC-1).
