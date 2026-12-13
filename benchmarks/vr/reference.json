@@ -1,0 +1,135 @@
+{
+ "M2": {
+  "e_star": 1.000017846308765e-10,
+  "e_star_below": 1.0000178463087649e-10,
+  "perturbed": 100.0000000001
+ },
+ "M5": {
+  "q_decanter": 1155601.09751954,
+  "ulp": 2.3283064365386963e-10,
+  "ulps": 4.294967296
+ },
+ "SC-1": [
+  {
+   "absolute": 1e-09,
+   "kind": "heat_rate",
+   "tau": 1e-09,
+   "unit": "W"
+  },
+  {
+   "absolute": 7e-13,
+   "kind": "heat_rate",
+   "tau": 7e-10,
+   "unit": "kW"
+  },
+  {
+   "absolute": 1.8e-09,
+   "kind": "temperature",
+   "tau": 1e-09,
+   "unit": "degF"
+  },
+  {
+   "absolute": 1e-09,
+   "kind": "temperature",
+   "tau": 1e-09,
+   "unit": "degC"
+  },
+  {
+   "absolute": 1e-13,
+   "kind": "pressure",
+   "tau": 6.894757293168362e-10,
+   "unit": "psi"
+  },
+  {
+   "absolute": 1e-07,
+   "kind": "mole_fraction",
+   "tau": 1e-09,
+   "unit": "%"
+  }
+ ],
+ "SC-14": {
+  "t": 1000.0,
+  "tau": 7e-10
+ },
+ "SC-2": {
+  "fail": 9.999999974752427e-07,
+  "t": 298.15,
+  "tau": 1e-09
+ },
+ "SC-3": [
+  {
+   "absolute": 1e-09,
+   "t": 298.15,
+   "tau": 1e-09,
+   "unit": "degC",
+   "value": 25.0
+  },
+  {
+   "absolute": 1.8e-09,
+   "t": 298.15,
+   "tau": 1e-09,
+   "unit": "degF",
+   "value": 77.0
+  },
+  {
+   "absolute": 1e-09,
+   "t": 298.15,
+   "tau": 1e-09,
+   "unit": "K",
+   "value": 298.15
+  }
+ ],
+ "SC-4": [
+  {
+   "case": "no scale",
+   "reference": 100.0,
+   "scale": null,
+   "t": 100.0,
+   "tau": 1e-10
+  },
+  {
+   "case": "scale 101",
+   "reference": 101.0,
+   "scale": 101.0,
+   "t": 100.0,
+   "tau": 1.01e-10
+  },
+  {
+   "case": "scale 100",
+   "reference": 100.0,
+   "scale": 100.0,
+   "t": 100.0,
+   "tau": 1e-10
+  },
+  {
+   "case": "degC",
+   "reference": 298.15,
+   "scale": null,
+   "t": 298.15,
+   "tau": 2.9815e-10
+  }
+ ],
+ "SC-5": {
+  "J": -1024.0,
+  "r": 9.5367431640625e-07,
+  "t": 350.0,
+  "tight": 4.656612873077393e-10,
+  "value": 9.313225746154785e-10,
+  "x": 350.0
+ },
+ "SC-7": {
+  "fail": 2e-09,
+  "t": 0.0
+ },
+ "SC-8": {
+  "down": -9.094947017729282e-13,
+  "up": 9.094947017729282e-13
+ },
+ "SC-9-12": {
+  "e_star": 1.000017846308765e-10,
+  "relative": 1e-10,
+  "relative_scale_101": 1.01e-10
+ },
+ "generator": "scripts/vr_reference.py",
+ "source": "docs/derivations/VR-verification-repairs.md §4.3 (LINE07-VR-3)"
+}
