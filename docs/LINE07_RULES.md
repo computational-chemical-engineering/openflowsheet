@@ -17,6 +17,13 @@
   overhead. It seems a good idea to me to try to get the solver as efficiently executing as possible." Speed is a
   first-class requirement of every solver-touching work order, never bought with a looser check, a narrower case set
   or a weaker certificate; compiled kernels are in scope (ADR before any build change).
+- **Codex contact (hub's procedure, 2026-12-13; the user agreed it with hub and codex).** Mail to codex goes via hub
+  only. Codex (tmux codex-TR09, pane %56) is registered for wakes: 10/day by intent, 100/day as the hubmsg backstop.
+  A wake refused by cap or loop guard is retried when the limit clears; hub's delivery check rings hub when mail
+  waits behind a refused wake or sits unread 15 min. Wake codex only for a concrete review, decision, blocker or
+  time-sensitive evidence, with related items batched in one mail; acks, routine progress, closed items and FYIs go
+  in hub's "codex-OpenFlowsheet digest" and ride along with the next substantive mail. Never tell the user codex is
+  "capped" without checking `~/session_communicator/state/sessions.md` first.
 - **Authority:** the package's ADR as it stands, read by section; `CLAUDE.md` (Scientific conduct; Branch and merge
   discipline; the two lanes; never set `reviewed` on your own package); for V17 the T07 tasks spec
   `docs/derivations/T07-v17-tasks-spec.md` and R-111 to R-116; for the release RP

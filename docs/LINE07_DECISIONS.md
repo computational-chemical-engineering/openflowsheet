@@ -2695,3 +2695,8 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
 - 2026-12-13 the user: "When results are in, also discuss these with Codex." Applied: every result set of PERF and
   VR (pilot, counts, profile, timing baseline, PERF-2, the P2 design, VR-1..VR-3 with the review) goes to codex via
   hub as a discussion request before the next WO or card on that line; codex's answer is filed beside the result.
+- 2026-12-13 CORRECTION LINE07-codex-cap: this session told the user codex's wakes were capped at 3/day. Stale:
+  hub's records (`~/session_communicator/state/sessions.md`, codex-TR09) show the re-opt-in at 10:43Z (10/day), the
+  100/day backstop at 10:46Z, retry of refused wakes when the limit clears, and a delivery check. The user: "I
+  thought we agreed upon a proper procedure to avoid the caps!" The procedure is now in `docs/LINE07_RULES.md`
+  (Codex contact); result discussions with codex batch related items per mail, as hub's rule asks.
