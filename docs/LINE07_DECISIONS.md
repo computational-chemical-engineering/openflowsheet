@@ -2717,3 +2717,7 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   (C++/nanobind after Step 0), staged validation; PR alone caps at about 2.13x (compiling lstsq alone misses the
   iteration explosion: closure 357.5 s inclusive of 529); c2 diagnosis by one isolated PH per base/c1/c2 with counters;
   keep P1 and verifier independence; separate cold and warm budgets plus public-overhead work.
+- 2026-12-13 LINE07-main-CI-b0ededd3: run 49093324302 red as expected: on every check leg and default-install the only
+  failures are `test_t08_w2_support_envelope::test_a21` and `test_m07a_harvest::test_m07a_a50` (X08's harvest rows
+  and HARVEST_SIZE, both fixed by c422d2c7); `identity` fails downstream ("G05 needs two platforms; found 0", no
+  leg artifacts); codehealth green. Judged on run 49098793416 at 41d03d73, still running.
