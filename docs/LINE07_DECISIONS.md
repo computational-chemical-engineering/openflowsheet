@@ -2568,3 +2568,16 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   For the budget card: budget or record-only per row; statistic and host rule for P3; first P2 candidate; whether
   the verifier's second fresh model must recompute (about 32 s). Next: the plan note to codex for review before P0
   is measured; PERF-1 on wp/PERF from main after X08 merges.
+- 2026-12-13 FINDING LINE07-X08-CI4: CI 49044228072 at wp/X08 26932a44, attempt 1: ubuntu-latest 23658p 0 failed,
+  ubuntu-24.04-arm 23626p 0 failed, macos-latest 20387p 0 failed, default-install 20018p 0 failed, identity success;
+  mypy `Success` 506 files on every check leg; 17 xfailed each. macOS
+  `test_x08cid2_dormant_heater_under_either_sign[k+4]` passed (junit-macOS-ARM64, 0.603 s): K03 §5.3 (d) holds on
+  Accelerate/ARM, X08-CI3's macOS failure closed. windows-latest: "The hosted runner lost communication with the
+  server" at 4 h 08 min inside `Run checks` (no test result; X08's Windows legs took 3-4 h, main's 1 h 45 min).
+  codehealth informational failure as on every X08 run (debt 434 -> 1786.70, 41 failures). DECISION: rerun the
+  Windows job only (attempt 2, job 150929800038; watcher `~/.cache/line07/x08-ci4b-watch.log`). Alternative: a new
+  push (rejected: same head, costs all legs). Merge card drafted (`docs/briefs/LINE07-X08-merge-card.md`); trial
+  merge with main: two textual conflicts (`scripts/slice_e2e.py`, both sides fixed the /tmp leak, main's kept;
+  `docs/decision-register.md` R-1084 vs R-1085/R-1086, all kept). Manifest at 26932a44 generated after Windows
+  (script `~/.cache/line07/x08_manifest.py`; delta from 95dcdb7d: 27 commits, 16 src files, compiler
+  c90e4c92 -> d0028d83, registry 1f5d1fe6 -> 1b705c14).

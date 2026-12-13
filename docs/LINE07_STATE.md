@@ -59,18 +59,21 @@ with F8), one per package at its widening end.
 **PAUSE in force (card `ofs-line07-perf-gate` VERIFIED A, 2026-12-13): no new feature work order starts until
 PERF passes (P0, P1 bit-identical, budgets signed on a later card, P2 unless waived, codex's P3 rerun).** Only
 X08's merge and VR-1..3 continue. Card `ofs-line07-vr-amendments` VERIFIED A (defaults Q1, Q2, Q4, Q7): VR on wp/VR
-after X08 merges, `executed` at VR-1's launch. Running: CI 49044228072 at wp/X08 26932a44 (watcher,
-`~/.cache/line07/x08-ci4-watch.log`); PERF-0 (architect, brief `docs/briefs/LINE07-PERF-0.md`, worktree perf0,
-output `docs/derivations/PERF-plan.md` on main).
+after X08 merges, `executed` at VR-1's launch. Running: Windows rerun of CI 49044228072 (attempt 2, job 150929800038; background watcher, log
+`~/.cache/line07/x08-ci4b-watch.log`). PERF-0 done (plan `docs/derivations/PERF-plan.md`, sent to codex for §3
+amendments). No agent running.
 
-1. **X08-CID-3 reports:** judge on D5's (1)-(7) (wp/X08 `docs/F6_DECISIONS.md` `## D5`); spot-check the {5: +4} tie
-   test under Haswell. Run `tests/test_f1_builtin_identity.py` and `registry_builtin.py --check`, refresh the
-   manifest at the head, push wp/X08 once, one CI run (`gh run watch --interval 300`), read every check.sh step per
-   leg; macOS `test_x08cid2_dormant_heater_under_either_sign[k+4]` must pass. Green on four legs + default-install ->
-   X08 merge card (action text names K03 §5.3 (c), (d), R-1085, R-1086; the manifest delta; where the full
-   coverage table ran) -> merge, F0 on main, push main.
-2. **First free slot:** VR-0 (specifier). After it: the ADR card for V-1..V-3; `wp/VR` from main after X08's merge;
-   VR-1, VR-2, VR-3; reviewer; CI; merge card.
+1. **X08 merge (LINE07-X08-CI4):** attempt 1 green on ubuntu, arm, macOS (k+4 passed), default-install; Windows
+   lost its runner, rerun as attempt 2. When it ends: Windows green -> `python ~/.cache/line07/x08_manifest.py "windows-latest
+   attempt 2 <totals>"` in the x08 worktree, `tests/test_evidence_manifests.py`, commit the manifest alone on wp/X08 (no push), fill MANIFEST_SHA
+   and the Windows totals in `docs/briefs/LINE07-X08-merge-card.md`, DECISION-REQUEST to hub. Windows red -> read
+   its check.sh steps; a test failure goes to a fix WO, a second runner loss to the user. On VERIFIED A: merge with
+   the two conflict resolutions on the card, F0 + `tests/test_sl19_slice_e2e.py` on main, push main, delete the
+   x08 worktree and perf0.
+2. **After the X08 merge, two slots:** `wp/VR` from main (worktree `.claude/worktrees/vr`), VR-1 (opus-engineer; brief
+   from `docs/derivations/VR-verification-repairs.md` §7; write `executed` on `ofs-line07-vr-amendments` at launch),
+   then VR-2, VR-3; reviewer; CI; merge card; milestone mail to codex. In parallel `wp/PERF` from main, PERF-1
+   (PERF-plan §8) once codex's §3 amendments are in, or with §3 as written if none by then (logged DECISION).
 3. **W3** (W3-D5-1 PASS, head 0f52eaac). After X08 is on main: one WO merging main into wp/W3 (conflicts in
    `verify/phase_check.py`, registry re-pin, the 31 mypy errors, the joint D5 (d) x trial-map control, triage 3.2b);
    the U-2 card (text `docs/derivations/W3-U2-card-text.md` on wp/W3); WO6; W3 close-out with slice §7 vs gate table
