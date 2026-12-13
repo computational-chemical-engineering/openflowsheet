@@ -38,3 +38,21 @@ change implied.
   state it per boundary before any flash budget is set.
 - PR free leaves about 22 s per flash (codex): the flash search (trial and closure counts across bracket steps) is
   the larger lever, so P2-a (continuation with bracket fallback) and the compiled PR kernel are designed together.
+
+## Further input: the user's preference, relayed by hub (2026-12-13)
+
+The user in hub's chat (relayed by hub, a preference for the ADR, not an approval): "C++ met binding (nano?) ... is
+ook een goede optie, maar sluit dan aan bij andere projecten, zoals Peclet, in keuzes" (C++ with a binding such as
+nanobind is also a good option, but align the choices with other projects such as Peclet). Hub checked Peclet on
+TRS2 (`~/Codes/suite` core, coupling, amr, flow `pyproject.toml`): C++ with `nanobind>=2.0`, built with
+`scikit-build-core>=0.8` and CMake, module under `python/`. So the C++ route means nanobind plus scikit-build-core
+(not pybind11, not setuptools).
+
+The ADR weighs this against codex's Cython-first choice. To check there:
+- Whether Peclet builds Windows and macOS ARM wheels (OFS needs all four CI legs and PyPI wheels).
+- Strict FP per compiler: no fast-math; `-ffp-contract=off` on GCC and Clang; the MSVC equivalent (`/fp:strict` or
+  `/fp:precise` with contraction off).
+- nanobind call overhead (tens of ns) is negligible against about 1.8 ms per PR call when the boundary is coarse (a
+  whole evaluate, `nb::ndarray` without copies).
+- Hub's own idea (not the user's): casadi, already pinned, generates C with exact derivatives and would remove the
+  dual numbers; root selection and branching are its weak spots. One line in the ADR as an alternative.

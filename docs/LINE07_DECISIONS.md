@@ -2636,3 +2636,7 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   FP, no contraction or fast-math, any order/libm/FMA move registered within predeclared tolerances; P3 compares
   compiled against interpreted reference independently (values, Jacobians, hard states, full solves, mutation
   negatives).
+- 2026-12-13 Input for the P2 ADR, relayed by hub: the user prefers that a C++ route align with Peclet (nanobind
+  >=2.0, scikit-build-core >=0.8, CMake, module under `python/`); hub's checks (Peclet's Windows and macOS ARM
+  wheels, per-compiler strict FP, coarse boundary) and hub's casadi-codegen alternative. Filed in
+  `docs/derivations/PERF-REV-2-codex.md` "Further input". The ADR weighs nanobind/C++ against codex's Cython first.
