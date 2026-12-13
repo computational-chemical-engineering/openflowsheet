@@ -1513,6 +1513,42 @@ def flash_table(counts: Path, key: str = "cold#1", point: str = "drum") -> dict[
     }
 
 
+def identity_across(samples_files: Sequence[Path]) -> int:
+    """Gate P0 (5): per fixture and kind, every sample in `samples_files` (any mode, the pilot
+    included) carries one `x` and one certificate digest; F5D's equal its §4 pins."""
+    seen: dict[str, set[tuple[str, str]]] = defaultdict(set)
+    modes: dict[str, set[str]] = defaultdict(set)
+    for path in samples_files:
+        for line in path.read_text("utf-8").splitlines():
+            s = json.loads(line)
+            if s.get("skipped") or s.get("outcome") in (None, "child_error"):
+                continue
+            kind = {"warm-discard": "warm", "warm-sep": "warm", "cold-warmup": "cold"}.get(
+                s["kind"], s["kind"]
+            )
+            key = f"{s['fixture']}:{kind}"
+            seen[key].add((str(s.get("x_sha256")), str(s.get("certificate_sha256"))))
+            modes[key].add(s["mode"])
+    pins = {
+        "F5D:cold": (
+            "e83e571c6401a135b923ccd44359accd03eb7c893d2ae7f6137fb93801442af1",
+            "11543719d3cf2f41082a0b921f26204cd66a5c6c7a6f31bab8e3cb4eb031f63b",
+        )
+    }
+    bad = [k for k, v in seen.items() if len(v) != 1 or (k in pins and v != {pins[k]})]
+    for key in sorted(seen):
+        (x, c), *_ = sorted(seen[key])
+        print(
+            f"{key} modes={','.join(sorted(modes[key]))} x={x[:12]} cert={c[:12]} "
+            f"distinct={len(seen[key])}"
+        )
+    print(
+        f"{'PASS' if not bad else 'FAIL'} identity rows={len(seen)} "
+        f"differing={','.join(bad) or '-'}"
+    )
+    return 0 if not bad else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="LINE07 PERF-1 P0 runner")
     parser.add_argument("--child", type=Path)
@@ -1538,11 +1574,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--compare-counts", nargs=2, type=Path, metavar=("DIR1", "DIR2"))
     parser.add_argument("--flash-table", type=Path, metavar="COUNTS_JSON")
+    parser.add_argument("--identity", nargs="+", type=Path, metavar="SAMPLES_JSONL")
     arguments = parser.parse_args(argv)
     if arguments.child is not None:
         return child_main(arguments.child)
     if arguments.compare_counts:
         return compare_counts(*arguments.compare_counts)
+    if arguments.identity:
+        return identity_across(arguments.identity)
     if arguments.flash_table:
         table = flash_table(arguments.flash_table)
         print(json.dumps({k: v for k, v in table.items() if k != "rows"}, sort_keys=True))
