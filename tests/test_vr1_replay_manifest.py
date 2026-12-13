@@ -43,6 +43,7 @@ from openflowsheet.run.replay_rules import (
     COMPARED,
     CONDITIONAL,
     EXCLUDED,
+    REGISTERED_PLATFORMS,
     ReplayReport,
     Rerun,
 )
@@ -225,7 +226,24 @@ def test_rp4_compatible_reproduction(
     archive: Path, control: Reproduced, mutant: Reproduced
 ) -> None:
     recorded = bundle_v2.read_manifest(archive)[0].environment
-    moved = replace(recorded, architecture="aarch64", os_name="Linux")
+    platform = (recorded.architecture, recorded.os_name)
+    if platform not in REGISTERED_PLATFORMS:
+        # macOS and Windows legs: an archive recorded on an unregistered platform is inspected,
+        # never reproduced (D4, both sides checked), whatever the current platform.
+        moved = replace(recorded, architecture="x86_64", os_name="Linux")
+        for rerun in (control.rerun, mutant.rerun):
+            inspected = _replay(archive, rerun, current=moved)
+            assert (inspected.mode, inspected.verdict) == (
+                "inspected_archived_results",
+                "NOT_RUN",
+            )
+            # The platform rung, or an earlier lock rung if this leg's lock did not verify.
+            assert inspected.reasons
+        return
+    # The other registered platform: the move must change the platform identity on either
+    # registered leg (CI 49140382892: a fixed aarch64 target was no move on ubuntu-24.04-arm).
+    (other,) = REGISTERED_PLATFORMS - {platform}
+    moved = replace(recorded, architecture=other[0], os_name=other[1])
     clean = _replay(archive, control.rerun, current=moved)
     assert (clean.mode, clean.verdict, clean.differences) == (
         "compatible_reproduction",
