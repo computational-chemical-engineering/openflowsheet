@@ -2748,3 +2748,11 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   counterexample on main (beta (0.5, 0.5, 0), g (0, 0, 0.2)). DECISION LINE07-PERF-P2D-A: a fresh architect amends
   the note and ADR 0079 (brief `docs/briefs/LINE07-PERF-P2D-A.md`) at the next free slot; the budget card waits for
   it. The architect's large context is not resumed (agent budget rule).
+- 2026-12-13 DECISION LINE07-VR-REV-judged: reviewer (Opus, about 217k tokens) committed main 8d987d51
+  (`docs/reviews/VR-review.md`): merge after the fix round. V-1..V-3 closed as the note rules, no looser check. Fix
+  before merge (test only): the two dormancy rules at `specification_check.py:172` are tested only together (each
+  single-rule mutant passes 62 tests). Later: deep-copy `specifications` (`v2_compiled_run.py:1392`), dormancy computed
+  twice, derived targets only hand-tested (route test after W3-WO13), helper writes a schema-invalid derived
+  `version`. Note errors: SC-18's estimate about 18x low (bound stands); the defaults quote (card Q1, Q2, Q4, Q7; Q5
+  the note's). VR-4 (fix round, merge main in, manifest; brief `docs/briefs/LINE07-VR-4.md`) waits for a slot.
+  Architect PERF-P2D-A launched in the reviewer's slot. VR-RES-1 (results plus review) sent to codex via hub.

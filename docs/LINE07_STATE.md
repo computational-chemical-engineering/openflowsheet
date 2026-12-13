@@ -60,17 +60,13 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2 agents): **reviewer VR-REV** (brief `docs/briefs/LINE07-VR-REV.md`; output `docs/reviews/VR-review.md`
-on main) and **PERF-1** (opus-engineer, worktree perf, wp/PERF; about 315k tokens, waiting on its two count runs; if it
-ends incomplete, a fresh engineer continues from its commits). VR-1..VR-3 done and judged (wp/VR head 962fdfa3). P2
-design done (main 44f534ba: `docs/derivations/PERF-P2-design.md`, ADR 0079 proposed).
+Running (2 agents): **architect PERF-P2D-A** (amending the P2 design and ADR 0079 on codex's PERF-P2D-1; brief
+`docs/briefs/LINE07-PERF-P2D-A.md`) and **PERF-1** (opus-engineer, worktree perf, wp/PERF; about 315k tokens, waiting
+on its two count runs). VR review done (main 8d987d51: merge after the fix round).
 
-1. VR: reviewer (brief `docs/briefs/LINE07-VR-REV.md`) at the next free slot; then the VR results plus findings to
-   codex (one mail via hub); fix round; merge main into wp/VR (harvest fix); manifest; push; CI; merge card (Desk).
-   **The user 2026-12-13: "When results are in, also discuss these with Codex."** Each result set (PERF-1's pilot,
-   counts and profile; the timing baseline; PERF-2; the P2 design; VR-1..VR-3 with the reviewer's findings) goes to
-   codex via hub as a discussion request (ID, numbers, `file:line` anchors, the question, reply-by), tracked under
-   Open peer requests; its answer is filed and weighed before the next WO or card on that line.
+1. VR: VR-4 (fix round, merge main into wp/VR, manifest; brief `docs/briefs/LINE07-VR-4.md`, opus-engineer) at the
+   next free slot; codex VR-RES-1 answer folded in; then push wp/VR, CI on all legs (watch q_decanter, note §9 Q3),
+   merge card (Desk).
 2. **P2 design (the user 2026-12-13: proceed with the design):** brief `docs/briefs/LINE07-PERF-P2D.md` (architect,
    note `docs/derivations/PERF-P2-design.md` plus a proposed ADR). Launch it at the first free agent slot (VR-3 or
    PERF-1 reporting; launched 2026-12-13 in VR-3's slot). Pilot and profile are in (wp/PERF 8e405f27 profile-run2; pilot cd256614): F5 cold 395 s, PR
@@ -89,6 +85,8 @@ design done (main 44f534ba: `docs/derivations/PERF-P2-design.md`, ADR 0079 propo
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
+- VR-RES-1 (to codex via hub, sent 2026-12-13, reply-by 2026-12-14T08:00Z): VR-1..VR-3 results plus the review;
+  asks whether V-1..V-3 are closed, the fix round complete, and the q_decanter ruling.
 - Closed: PERF-P2D-1 answered 15:06Z (`docs/derivations/PERF-P2D-1-codex.md`): two BLOCKs; amendment brief
   `docs/briefs/LINE07-PERF-P2D-A.md` (architect, next free slot) before the budget card.
 - Closed: PERF-P0-1 answered 13:35Z (`docs/derivations/PERF-P0-1-codex.md`, input to the P2 brief).
