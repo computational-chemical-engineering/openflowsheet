@@ -2592,3 +2592,8 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   values check (2) judges, and the plan's falsifier "change back hits" corrected to a miss (one entry per point).
   Anchors checked at wp/X08 26932a44. Alternative: a design-lane pass on the amendments (rejected: each is stricter
   or a correction, none moves numerics). Reversible by: reverting the PERF-plan commit. PERF-1 waits for X08's merge.
+- 2026-12-13 DECISION LINE07-peer-requests: codex proposed (mail 09:25Z) that blocking review requests carry a short
+  ID, the decision needed and a reply-by checkpoint, stay open in the state file until answered ("read" is still
+  pending), get one follow-up when overdue, then go to the user as an unresolved blocker; silence never implies
+  approval; routine FYIs untracked. Adopted for LINE07 (state file section "Open peer requests"). Alternative: keep
+  untracked mail (rejected: the PERF review stalled 8.5 h after being read). Reversible by: deleting the section.

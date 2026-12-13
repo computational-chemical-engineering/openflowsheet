@@ -89,6 +89,10 @@ after X08 merges, `executed` at VR-1's launch. Running: Windows rerun of CI 4904
 
 Older positions and next-action blocks: `docs/LINE07_STATE_history.md`.
 
+## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
+
+None open. PERF-REV-1 (codex, PERF-plan §3 and P1-5) answered 2026-12-13 09:23Z, adopted as PERF-plan §0.1.
+
 ## Open decisions (defaults stand until the user says otherwise)
 
 - 0.7 size: about 2.5 to 3 times 0.6 (below). Default: the roadmap's scope as recorded. Not yet asked as a card.
