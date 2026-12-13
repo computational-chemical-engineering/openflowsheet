@@ -70,8 +70,8 @@ profile baselines; not the timing baseline).
    perf-p0-timing ...` (command in `docs/PERF_DECISIONS.md`) on a quiet host (no VR suites running). Then PERF-2
    (P1-1, P1-2, P1-5) and, beside it, the P2 design pass (architect) on P0's profile with compiled kernels in scope
    (the user 2026-12-13; DECISION LINE07-PERF-compiled; codex's PERF-REV-2 answer folded in; an ADR before any build
-   change). Questions open for the user: the decanter budget (aspiration 2 s) and M2 (OQ-4); both go on the budget
-   card unless the user answers in chat.
+   change). Questions for the user: the decanter budget (aspiration 2 s) and M2 (OQ-4); both go on the budget
+   card (Decision Desk; the user 2026-12-13: every decision via the Desk, never in chat).
 3. **W3**: one WO merging main into wp/W3 (conflicts in `verify/phase_check.py`, registry re-pin, 31 mypy errors,
    the joint D5 (d) x trial-map control, triage 3.2b); the U-2 card; WO6; close-out (triage 2.1c). Paused by the
    PERF gate unless it counts as merge work (ask the user at the budget card).

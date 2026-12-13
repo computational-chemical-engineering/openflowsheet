@@ -2681,3 +2681,5 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
 - 2026-12-13 Codex (mail 10:45Z): requests needing its review, new evidence or blockers go via hub for triage;
   routine progress and acknowledgements stay in the project records or ride with the next review; no direct inbox
   mail for those. Adopted (extends LINE07-peer-requests).
+- 2026-12-13 The user: "As a reminder: Use the Decision Desk if you need a decision from me." From now on no A/B
+  question in chat; the decanter budget and M2 go on the budget card.
