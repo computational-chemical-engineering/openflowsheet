@@ -1,0 +1,46 @@
+# ADR 0079 D2 (WO K0, Step 0): the compiled kernels of OpenFlowsheet as a separate distribution,
+# released from the same tag at the same version as `openflowsheet` (a test holds the two equal).
+# The name is a working name until the user's card (ADR 0079 D2).
+[build-system]
+# Exact pins, as every other build and runtime input of the repository (DECISION K0-2).
+requires = ["scikit-build-core==1.2.0", "nanobind==3.1.0"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "openflowsheet-native"
+version = "0.7.0.dev0"
+description = "Compiled solver kernels of OpenFlowsheet (faithful ports of its interpreted oracle)"
+readme = "README.md"
+requires-python = ">=3.13"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Frank Peters", email = "e.a.j.f.peters@tue.nl" }]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/computational-chemical-engineering/openflowsheet"
+
+[tool.scikit-build]
+minimum-version = "0.8"
+cmake.version = ">=3.18"
+cmake.build-type = "Release"
+# Stable ABI (design §6.6, OQ-13): one wheel per platform for every CPython >= 3.12.
+wheel.py-api = "cp312"
+wheel.packages = ["python/openflowsheet_native"]
+sdist.include = ["src/**", "python/**", "tests/**", "qualified.toml", "CMakeLists.txt",
+                 "LICENSE", "README.md"]
+
+# Design §6.6 / ADR D8: one kernel wheel per CI platform. Peclet flow's matrix (PEC-1) as the
+# template: manylinux_2_28 x86_64 and aarch64, win_amd64, macOS arm64; CPython 3.13 only, the
+# wheel being abi3.
+[tool.cibuildwheel]
+build = "cp313-*"
+skip = "*-musllinux_* *t-*"
+archs = ["native"]
+manylinux-x86_64-image = "manylinux_2_28"
+manylinux-aarch64-image = "manylinux_2_28"
+test-requires = ["pytest==8.3.5", "numpy==2.2.4"]
+test-command = "python -m pytest -q {project}/tests"
+
+[tool.cibuildwheel.macos]
+environment = { MACOSX_DEPLOYMENT_TARGET = "11.0" }

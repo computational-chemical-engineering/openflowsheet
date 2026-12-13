@@ -1,0 +1,14 @@
+# Design PERF-P2 §7.8 / ADR 0079 D6: the qualification table, compiled into every wheel and
+# exported as `openflowsheet_native.QUALIFIED`. A kernel runs natively under OFS_KERNEL=auto only
+# on a platform listed here for it, at the listed KERNEL_SOURCE_SHA256, qualified by the named CI
+# run passing D7 on that leg. Outside the hashed sources (design §7.8).
+#
+# Step 0 (WO K0) qualifies nothing: the seed is a call-boundary trial, not a production kernel,
+# so OFS_KERNEL=auto selects the interpreted path everywhere. K1 adds the first entries:
+#
+# [[qualified]]
+# platform = "linux-x86_64"
+# kernel = "K1"
+# kernel_source_sha256 = "<sha256>"
+# ci_run = "<run id>"
+qualified = []

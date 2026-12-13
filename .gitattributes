@@ -16,3 +16,6 @@
 *.jsonl             text eol=lf
 *.log               text eol=lf
 SHA256SUMS          text eol=lf
+# K0 (ADR 0079 D6): the compiled kernels' sources enter KERNEL_SOURCE_SHA256 by their bytes.
+native/src/**       text eol=lf
+native/CMakeLists.txt text eol=lf
