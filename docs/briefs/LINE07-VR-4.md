@@ -27,6 +27,10 @@ Review `docs/reviews/VR-review.md` (on main; read it by `grep -n` and ranges):
    `application/v2_compiled_run.py:1392`; fix the test helper writing a derived `version: "1"` that the schema
    rejects. Leave the double dormancy computation (`v2_certificate.py:512`, `:830`) and the route-level derived test
    (waits for W3-WO13) as recorded follow-ups in the decisions section.
+2b. **The SC-4 discriminator (codex VR-RES-1, verified by codex):** add one assertion that tells `Fraction(t)` from
+   `D(t)` (DECISION VR-3-1): temperature in K, t = 1.1, absolute 0, relative 1e-9, scale omitted; expected tolerance
+   `float.hex` `0x1.2e5d9e5c45271p-30` (`Fraction(t)`), against `0x1.2e5d9e5c45270p-30` under `D(t)`. Add the number
+   to `scripts/vr_reference.py` so `--check` regenerates it.
 3. **Merge `main` into `wp/VR`** (merge commit; main carries X08's harvest fix c422d2c7 and the LINE07 records). Resolve
    conflicts per hunk (`git merge-file`), never by a whole-file checkout (LINE07-X08-merged lesson). Then
    `tests/test_t08_w2_support_envelope.py` and `tests/test_m07a_harvest.py` must pass.

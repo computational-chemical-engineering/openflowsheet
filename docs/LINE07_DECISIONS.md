@@ -2756,3 +2756,10 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   `version`. Note errors: SC-18's estimate about 18x low (bound stands); the defaults quote (card Q1, Q2, Q4, Q7; Q5
   the note's). VR-4 (fix round, merge main in, manifest; brief `docs/briefs/LINE07-VR-4.md`) waits for a slot.
   Architect PERF-P2D-A launched in the reviewer's slot. VR-RES-1 (results plus review) sent to codex via hub.
+- 2026-12-13 LINE07-VR-RES-1: codex (15:21Z via hub; filed `docs/reviews/VR-RES-1-codex.md`): 962fdfa3 closes V-1..V-3
+  on the reviewed routes (codex reran the three test files in an isolated archive: 68 passed; SC-18 reproduced
+  4.8169054821380975e-15 K). No pre-CI blocker beyond VR-4. Optional SC-4 discriminator (Fraction(t) vs D(t)) added
+  to the VR-4 brief. q_decanter rule for the merge CI: a failed or flagged leg is first an X08 registration finding if
+  the verifier applies the declared 1e-9 W correctly (codex probe: +-4 ulps pass, +-5 fail, all near_threshold);
+  keep the raw target/state hex, signed error, policy residual, tolerance, status, platform/BLAS, rerun; reopen VR
+  only if conversion, grading or replay is wrong; never waive, relax or re-pin automatically.

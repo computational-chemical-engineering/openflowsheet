@@ -85,8 +85,7 @@ on its two count runs). VR review done (main 8d987d51: merge after the fix round
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
-- VR-RES-1 (to codex via hub, sent 2026-12-13, reply-by 2026-12-14T08:00Z): VR-1..VR-3 results plus the review;
-  asks whether V-1..V-3 are closed, the fix round complete, and the q_decanter ruling.
+- Closed: VR-RES-1 answered 15:21Z (`docs/reviews/VR-RES-1-codex.md`): V-1..V-3 closed; q_decanter rule for CI there.
 - Closed: PERF-P2D-1 answered 15:06Z (`docs/derivations/PERF-P2D-1-codex.md`): two BLOCKs; amendment brief
   `docs/briefs/LINE07-PERF-P2D-A.md` (architect, next free slot) before the budget card.
 - Closed: PERF-P0-1 answered 13:35Z (`docs/derivations/PERF-P0-1-codex.md`, input to the P2 brief).
