@@ -12,7 +12,7 @@ order. At C = 1 a phase's amount is its one component's amount.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final, Literal
 
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
@@ -25,6 +25,7 @@ __all__ = [
     "FlashBasis",
     "FlashError",
     "FlashRefusedError",
+    "Incipient",
     "PhaseOutlet",
     "Spec",
     "StabilityReport",
@@ -32,7 +33,7 @@ __all__ = [
 ]
 
 #: The spec pairs this service solves (D-S3); TV, PBETA and TBETA are F5-WO1's widening.
-SPECS: Final = {
+SPECS: Final[dict[frozenset[str], Literal["TP", "PH", "PS"]]] = {
     frozenset({"T", "P"}): "TP",
     frozenset({"h", "P"}): "PH",
     frozenset({"s", "P"}): "PS",
@@ -43,7 +44,7 @@ CLAIM_EXACT: Final = "exact"
 type Spec = tuple[tuple[str, str], tuple[str, str]]
 
 
-def spec_form(spec: Spec) -> str | None:
+def spec_form(spec: Spec) -> Literal["TP", "PH", "PS"] | None:
     """`TP`, `PH` or `PS`, or `None` for a pair this service does not solve."""
     names = [name for name, _ in spec]
     if len(set(names)) != 2:
@@ -83,6 +84,27 @@ class PhaseOutlet:
     P: float
     v: float
     character: str | None = None
+    #: The identification rule's scalar q (pi, q* = 1) behind `character` (Q4.R9, R13: the
+    #: routing's `near_threshold`); out of the repr and the comparison (DECISION F6-W4b2-2).
+    q: float | None = field(default=None, repr=False, compare=False)
+
+
+@dataclass(frozen=True, slots=True)
+class Incipient:
+    """Q5.R8's tracked W_p of the next inactive slot `phase` of `model` (ADR 0064 D5; Q5.R7: the
+    incipient composition, kept in the stability record). `kind` is `trial` (W continued by one
+    local Newton solve per evaluation), `pure` (a pure solid or a one-component confined slot:
+    ι = its scalar tm*) or `composition_free_k` (ι_V = 1 − Σ z_i K_i, ι_L = 1 − Σ z_i/K_i). `w`
+    holds the unnormalised trial amounts (empty when the opening's trials reached none), `iota`
+    ι_p = tm*(W_p), `None` when untracked, and `reason` why it is (empty when defined)."""
+
+    phase: PhaseId
+    model: str
+    kind: Literal["trial", "pure", "composition_free_k"]
+    w: tuple[float, ...]
+    root: int
+    iota: float | None
+    reason: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,6 +125,9 @@ class StabilityReport:
     near_threshold: bool
     reason: str
     unanswered: tuple[tuple[PhaseId, str], ...] = ()
+    #: D5's tracked W_p of each next inactive slot at this state (C > 1 native points; else
+    #: empty).
+    incipient: tuple[Incipient, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,7 +146,7 @@ class EquilibriumResult:
     amount_rows: tuple[tuple[float, ...], ...]
     residual: float
     iterations: int
-    route: Literal["tp_flash", "one_phase", "saturation"]
+    route: Literal["tp_flash", "one_phase", "saturation", "fixed_set"]
 
     def fraction(self, phase: PhaseId) -> float:
         """n_p/n of `phase` (+0.0 when it is not active)."""

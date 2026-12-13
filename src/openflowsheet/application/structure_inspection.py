@@ -19,6 +19,7 @@ from openflowsheet.application.revision_run import Route, route_declaration, sel
 from openflowsheet.application.structure_index import structure_index
 from openflowsheet.graph.process import ProcessGraph
 from openflowsheet.graph.trace import Declaration
+from openflowsheet.records.stack import StoreStack
 
 __all__ = ["route_structure"]
 
@@ -37,7 +38,10 @@ def _index(
 
 
 def route_structure(
-    document: Mapping[str, Any], *, surrogates: SurrogateResolver | None = None
+    document: Mapping[str, Any],
+    *,
+    surrogates: SurrogateResolver | None = None,
+    records: StoreStack | None = None,
 ) -> dict[str, Any]:
     """`inspect_structure`'s document (§4.2 as amended by ruling round 1 R1.5 and ruling round 6,
     B1): the structural report of the formulation `solve` will use, naming its `solve_path` and
@@ -54,7 +58,7 @@ def route_structure(
 
     route = select_route(document, surrogates=surrogates)
     if not isinstance(route, Route):
-        report = validate(document, "simulation", surrogates=surrogates)
+        report = validate(document, "simulation", surrogates=surrogates, records=records)
         # The hint of the refusal `validate()` reports, when its structural stage ran (ruling
         # round 6, B1 item 4); a document refused before that stage reports none.
         ran = any(check.stage == "structural_analysis" for check in report.checks)

@@ -66,7 +66,10 @@ until F2's close-out.
 `openflowsheet.orchestrator.contract_dispatch.DISCRETE_COORDINATES` (F5-S2a). The kind has no
 payload schema yet ("per ADR-F5", ADR 0060 D1), so the payload is empty and the descriptor
 `preview`; its modules are empty and its status `implemented` since F5-S2b built the controller
-that reads it (`phase/contract.py`).
+that reads it (`phase/contract.py`). Beside it, D2's trial set `F5-trials-v1` (kind
+`stability_trial_set`, F5-W1): its payload is `openflowsheet.phase.trials.DESCRIPTOR_PAYLOAD`
+(no payload schema yet, so `preview`), its modules empty as `phase_set`'s (DECISION F5-W1-6),
+status `implemented`.
 
 `units.json` holds ADR 0065 D15's 18 built-in `semantic_role` descriptors (ADR 0054's fourteen
 values, then `utility`, `controller`, `shaft`, `relief_device`), read from
@@ -74,10 +77,12 @@ values, then `utility`, `controller`, `shaft`, `relief_device`), read from
 `{description}`, no modules, no tokens, status `implemented` until F6's close-out.
 
 `std.json` holds the `std.*` seed's `unit_model` descriptors (ADR 0065 D16; LINE07 slice SL-18a, F6
-decisions S2-1, S18a-1 to S18a-3): `std.feed`, `std.sink`, `std.turbine`, each read from its
-module's own descriptor constant (`STD_UNITS`), which the unit's declaration hashes, so the
-registered entry and the declaration's `model` cannot differ. Status `implemented` until F6's
-close-out; stability `preview` (the kind's v2 form while ADR 0065 is Proposed, ADR 0060 D1).
+decisions S2-1, S18a-1 to S18a-3): `std.feed`, `std.sink`, `std.turbine`, `std.valve` (F6-W5b1),
+`std.splitter` (F6-W5b1b), `std.mixer`, `std.heater` (F6-W5b2), `std.pump`, `std.compressor`
+(F6-W5b3), `std.flash` (F6-W5b4a), `std.decanter` (X08-WO2), each read from its module's own
+descriptor constant (`STD_UNITS`), which the unit's declaration hashes, so the registered entry and
+the declaration's `model` cannot differ. Status `implemented` until F6's close-out; stability
+`preview` (the kind's v2 form while ADR 0065 is Proposed, ADR 0060 D1).
 
 `methods.json` holds ADR 0063 D2's four delegating v2 property methods (F4-WO2), read from
 `COMPOSED` below and each delegate's legacy descriptor. A method's factory is its legacy adapter
@@ -760,22 +765,37 @@ PHASE_STATUS: Final = "implemented"
 
 
 def phase() -> list[dict[str, Any]]:
-    """ADR 0064's built-in discrete coordinates (D3: `phase_set`)."""
+    """ADR 0064's built-in discrete coordinates (D3: `phase_set`) and its trial set (D2:
+    `F5-trials-v1`, payload `phase.trials.DESCRIPTOR_PAYLOAD`; F5-W1)."""
     from openflowsheet.orchestrator.contract_dispatch import DISCRETE_COORDINATES
+    from openflowsheet.phase.trials import DESCRIPTOR_PAYLOAD, TRIAL_SET_ID, TRIAL_SET_TITLE
 
     return [
+        *(
+            _descriptor(
+                "discrete_coordinate",
+                identifier,
+                title,
+                requires=[],
+                provides=[],
+                modules=[],
+                factory=None,
+                payload={},
+                status=PHASE_STATUS,
+            )
+            for identifier, title in DISCRETE_COORDINATES.items()
+        ),
         _descriptor(
-            "discrete_coordinate",
-            identifier,
-            title,
+            "stability_trial_set",
+            TRIAL_SET_ID,
+            TRIAL_SET_TITLE,
             requires=[],
             provides=[],
             modules=[],
             factory=None,
-            payload={},
+            payload=DESCRIPTOR_PAYLOAD,
             status=PHASE_STATUS,
-        )
-        for identifier, title in DISCRETE_COORDINATES.items()
+        ),
     ]
 
 
@@ -814,6 +834,14 @@ STD_UNITS: Final = (
     ("openflowsheet.std.feed", "DESCRIPTOR"),
     ("openflowsheet.std.sink", "DESCRIPTOR"),
     ("openflowsheet.std.machines", "TURBINE_DESCRIPTOR"),
+    ("openflowsheet.std.valve", "DESCRIPTOR"),
+    ("openflowsheet.std.splitter", "DESCRIPTOR"),
+    ("openflowsheet.std.mixer", "DESCRIPTOR"),
+    ("openflowsheet.std.heater", "DESCRIPTOR"),
+    ("openflowsheet.std.machines", "PUMP_DESCRIPTOR"),
+    ("openflowsheet.std.machines", "COMPRESSOR_DESCRIPTOR"),
+    ("openflowsheet.std.flash", "DESCRIPTOR"),
+    ("openflowsheet.std.decanter", "DESCRIPTOR"),
 )
 
 
@@ -840,6 +868,11 @@ COMPOSED: Final[tuple[tuple[str, str, str, tuple[str, ...]], ...]] = (
 #: method is written against `MaterialModel`, ADR 0062's `mat-v1` (D7). Not `nTP-v1`, which would
 #: admit the legacy units on it (DECISION F4-WO2-6a, an erratum to F4-WO2-6).
 COMPOSED_CONNECTION: Final = "mat-v1"
+#: ADR 0065 D5's amendment (card ofs-line07-prc1-liquid-2; DECISION X08-DA-1): the components a
+#: delegating method's liquid cannot hold, by legacy provider id, in the provider's order. pr-c1
+#: keeps H2, N2, Ar and CH4 out of its liquid (ADR 0026; `limitations.yaml`): `admit()` refuses a
+#: unit whose coverage feed is a liquid on it, `liquid_components_excluded`.
+LIQUID_EXCLUDES: Final[dict[str, tuple[str, ...]]] = {"pr-c1-v1": ("H2", "N2", "Ar", "CH4")}
 
 
 def import_closure(module: str) -> list[str]:
@@ -906,8 +939,60 @@ def composed() -> list[dict[str, Any]]:
                     "attributes_read": [],
                     "convention_capability": {"native": native},
                     "domain_rules": {"domain": "delegate"},
-                },
+                }
+                | (
+                    {"liquid_excludes": list(LIQUID_EXCLUDES[provider_id])}
+                    if provider_id in LIQUID_EXCLUDES
+                    else {}
+                ),
                 pip_extra=source["pip_extra"],
+                status=METHODS_STATUS,
+            )
+        )
+    return found
+
+
+#: ADR 0063 D2's re-implemented method (F4-WO5): (id, module, family, required fields, items).
+NATIVE: Final[tuple[tuple[str, str, str, tuple[str, ...], tuple[str, ...]], ...]] = (
+    (
+        "cubic.pr-v1",
+        "openflowsheet.methods.cubic_pr",
+        "cubic",
+        ("entries", "identity", "molar_mass"),
+        ("h", "s", "v", "lnphi", "h_ig", "s_ig"),
+    ),
+)
+
+
+def native() -> list[dict[str, Any]]:
+    """D2's re-implemented v2 property methods (`single`, FLUID; F4-WO5): the factory is the
+    module's `METHOD`, the implementation set its import closure (ADR 0060 D3); no native
+    convention (DECISION F4-WO5-3), so `convention_capability` names the one it composes on."""
+    _modules()
+    from openflowsheet.methods.vocabulary import VERSION as VOCABULARY
+
+    found = []
+    for identifier, module, family, fields, items in NATIVE:
+        found.append(
+            _descriptor(
+                "property_method",
+                identifier,
+                f"Property method {identifier} (re-implemented, single fluid model)",
+                requires=[],
+                provides=[f"conn:{COMPOSED_CONNECTION}", *(f"vocab:{item}:1" for item in items)],
+                modules=import_closure(module),
+                factory={"module": module, "attribute": "METHOD", "key": None},
+                payload={
+                    "family": family,
+                    "required_fields": list(fields),
+                    "phase_models": [{"phase": "FLUID"}],
+                    "vocabulary": {"version": VOCABULARY, "items": list(items)},
+                    "derivative_orders": {"P": 1, "T": 1, "n": 1},
+                    "attributes_read": [],
+                    "convention_capability": {"native": None, "shifted": ["ELEMENTAL-ref-v1"]},
+                    "domain_rules": {"domain": "records"},
+                },
+                pip_extra=None,
                 status=METHODS_STATUS,
             )
         )
@@ -948,7 +1033,7 @@ def phase_table() -> list[dict[str, Any]]:
 
 def methods_table() -> list[dict[str, Any]]:
     """The methods table (`methods.json`), sorted by (kind, id)."""
-    return _sorted(composed())
+    return _sorted([*composed(), *native()])
 
 
 def unit_coordinates() -> list[dict[str, Any]]:

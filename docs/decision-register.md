@@ -20754,3 +20754,91 @@ validation; an ambient store.
 
 **Evidence at adoption.** wp/X08 18571326 battery `x08-wo3a3b` (2026-12-09): 4996 passed, 7 xfailed, 0 failed;
 slice 8/8; coverage matrix 26/55 (E-F6-4 strict xfail stands); F0 PASS; registry_sha256 04e2648c.
+
+## R-1085: K03's Newton lands an exact Newton target of `+0.0` that the factorization undershoots (amends R-064's lineage, R-782) (2026-12-12)
+
+| | |
+| --- | --- |
+| Date | 2026-12-12 |
+| Decided by | design lane (`architect`, X08-CID ruling 2, rule R2); the user, Decision Desk card `ofs-line07-x08-cid-landing`, option A, signed 2026-12-12T09:45Z; the build lane implemented it on wp/X08 (X08-CID-2, commits 27ed23d7, 4302b590, dc3dab1c) |
+| Normative text | `docs/derivations/K03-solver-spec.md` §5.3 (c) (amended 2026-12-12); `docs/F6_DECISIONS.md` `## X08-CID` Ruling 2 and the X08-CID-2 work order; `## X08-CID-2` (the measurements) |
+| Evidence | *measured* (wp/X08, local x86-64, OpenBLAS kernels Prescott, Nehalem, Sandybridge, Haswell). Without R2, X08's dormant classes follow the sign of the LU's rounding: F2 (PR-LB' zero-flow cell) fails under Prescott, F3 (dormant heater, ĥ_O at its seed) on macOS and under the 1 − 4ε step falsifier on Linux. With R2: the four acceptance files pass under all four kernels and under the −4ε falsifier; F0 PASS; `coverage_matrix --check` 50 VERIFIED, 82 refused, 0 landings. Landings counted over the gates: see "Landings" below |
+| Affected packages | K03 (Newton core, `numerics/newton.py`); X08 (outlet triggers and route rows that expose the defect); F6 (dormant heater and mixer forms) |
+
+**Decision.** At a Newton step with `α_max = 1`, a component `k` with `lower_k = 0.0`, `x_k > 0.0`, `d_k < 0.0`
+and `x_k + d_k > 0.0` lands on `+0.0` at the full step when some row `r` has `J_rk ∈ {+1.0, −1.0}`, every other
+nonzero entry of row `r` is at a column `j` with `x_j == 0.0` and `d_j == 0.0` (`d` as taken, after R-064/R-782's
+release), and `F_r(x) == J_rk · x_k` bitwise. Then `d_k := −x_k` (and the step record's entry is its scaled value)
+and `k` joins the landing set. Row `r` alone fixes the exact Newton step on `k` at `−x_k`, so only the
+factorization's rounding is discarded, as R-064 discards it on `Z*`. No tolerance. A step that crosses a bound
+(overshoot) and an exact step are untouched. `numerics/newton.py`: `_target_landing`, applied by
+`_bound_aware_step` to `_release_step`'s direction at `α_max == 1.0`.
+
+**Rejected alternatives, and why** (X08-CID Ruling 2).
+- (i) Dormancy within a tolerance at closure: it contradicts D7's exact test (ADR 0001 D3.1).
+- (ii) Landing at a converged attempt in X08's `settle`: it fixes F2, F3, cf2, cf4 and cf7 but not cf3, which
+  never converges (`STAGNATION`), and it would need an ADR 0065 D7 amendment.
+- (iii) Reading dormancy through the rows at the screen and at openings (an X08-local D7 amendment): it makes a
+  copy unit's outlet dormancy its inlet's, the effect S-1 removed, and it rewrites warm-start openings.
+- (iv) A tolerance on the landing test in Newton: a tolerance where an exact criterion exists.
+
+**Landings** (a temporary counter on `_target_landing`, X08-CID-2 item (6), since removed). `coverage_matrix
+--check` 0; X08's bitwise pins 0; F0 0; `main`'s Newton tests (33 files naming `_bound_aware_step` or
+`BOUND_BLOCKED`) 3, all in `tests/test_t06_f4_g7.py` starts 3 (1) and 17 (2): those trajectories change, the G7
+summary line (20/20 VERIFIED, split 6/14, worst 0.0348) is identical with and without R2; `tests/f6` 2 (the dormant
+heater with duty, on the unperturbed Haswell kernel); `tests/f5 tests/x08` 23, all in the new
+`tests/x08/test_x08_rounding_sign.py`; surface suites 0.
+
+**What would reopen it.**
+- A landing in a VERIFIED coverage case or a move of F0.
+- A case where the condition holds and the exact Newton step on `k` is not `−x_k` (it cannot, with `J`
+  nonsingular, unless the row reading is wrong).
+- The overshoot analogue (finding X08-CID-2-F1): a crossing step lands only the components at the exact minimum
+  ratio and leaves the others a residue; a rule for it is a new ruling, not a widening of this one.
+
+**Watch for.**
+- R2 copied into T04's PTC core without its own argument (scope: the Newton core, as the release).
+- A tolerance added to any of the comparisons.
+
+## R-1086: K03's Newton lands every exact `+0.0` target at a shortened step on which only such targets cross (crossing-tie landing; follows R-1085) (2026-12-12)
+
+| | |
+| --- | --- |
+| Date | 2026-12-12 |
+| Decided by | design lane (`architect`, LINE07-D5 item 1, rule B); the user, Decision Desk card `ofs-line07-x08-f1-overshoot`, option A, signed 2026-12-12; the build lane implemented it on wp/X08 (X08-CID-3, commit 7b11ec48); reaches `main` with the X08 merge card, whose action text names K03 §5.3 (c) (R-1085) and (d) (R-1086) |
+| Normative text | `docs/derivations/K03-solver-spec.md` §5.3 (d) (amended 2026-12-12); `docs/F6_DECISIONS.md` `## D5` Item 1 and the X08-CID-3 work order; `## X08-CID-3` (the measurements) |
+| Evidence | *measured* (wp/X08, local x86-64, OpenBLAS kernels Prescott, Nehalem, Sandybridge, Haswell). Without (d), an uneven overshoot of the heater's outlet amounts (one entry of the step a few ulps off) gives the dormant heater CONVERGED with form `absent`, ĥ_O at its seed, and the duty heater `BOUND_BLOCKED` or a false CONVERGED; the +4ε falsifier gives the duty heater `STAGNATION` (X08-CID-2-F1). With (d): the four acceptance files pass under all four kernels, the step falsifier at ±4ε passes; F0 PASS; `coverage_matrix --check` 50 VERIFIED, 82 refused, 0 firings |
+| Affected packages | K03 (Newton core, `numerics/newton.py`); X08 (the dormant heater's outlet triggers); F6 (dormant heater forms) |
+
+**Decision.** Let `T` be the components that R-1085's row criterion names with `lower_k = 0.0`, `x_k > 0.0` and
+`d_k < 0.0`, whatever the sign of `x_k + d_k`, and `C` the components that cross their bound. At a step with
+`0 < α_max < 1`, if `C` is not empty and `C ⊆ T`, every component of `T` joins the landing set (lands on `+0.0` at
+`α_max`). `d`, `α_max` and the step record are unchanged; every comparison is exact, no tolerance. Each member of
+`T` has the exact bound ratio 1, so a step on which only members of `T` cross is, exactly, the full step landing
+all of them. `numerics/newton.py`: `_crossing_tie` (the row test `_exact_targets`, factored out of
+`_target_landing`), applied by `_bound_aware_step` after `_release_step`; PTC's `_bound_aware_alpha` untouched.
+
+**Rejected alternatives, and why** (D5 item 1).
+- (A) `d_k := −x_k` on every member of `T` and `α_max` recomputed: it moves `α_max` to 1 on steps that land
+  correctly today (49 firings in `main`'s Newton files and one failed test, against (d)'s 1 and 0).
+- (B′) A ratio tolerance on the crossing landing: a tolerance where an exact criterion exists, and it misses `T`'s
+  non-crossing members.
+- (C′) Land every crossing component at `α_max`: lands components whose exact step does not reach the bound.
+- (D′) Land all of `T` whenever the minimum ratio is attained in `T`: wrong when a component outside `T` crosses a
+  few ulps later.
+- (E′) A contract-level fix (closure or screen): rejected as X08-CID ruling 2 rejects (ii) and (iii).
+
+**Firings** (a temporary counter outside the repository, X08-CID-3 item (6)). `coverage_matrix --check` 0; F0 0;
+X08's bitwise pins 0; `main`'s Newton tests (33 files) 1, `tests/test_t06_f4_g7.py` (start 3, `α_max`
+0.9999999999999999, landing `(7,)` to `(5, 6, 7, 27, 28, 29)`), the G7 line identical to R-1085's run;
+`tests/f6` 0; surface suites 0; `tests/f5 tests/x08` 15, all in `tests/x08/test_x08_rounding_sign.py`.
+
+**What would reopen it.**
+- A firing in a VERIFIED coverage case, the pins or F0, or a move of F0.
+- A crossing tie with a component outside `T` (Q-D5-1: no rule; a block form of (c) would need its own exactness
+  argument).
+- A CI platform (aarch64, Accelerate, Windows) on which the constructed tie is classed otherwise (Q-D5-2).
+
+**Watch for.**
+- (d) copied into T04's PTC core without its own argument (scope: the Newton core, as (c)).
+- A tolerance added to any of the comparisons.

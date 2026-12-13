@@ -1,11 +1,11 @@
 """The legacy importer (ADR 0061 D12; the `data_source` `legacy-yaml` 1.0.0), F3-WO3.
 
-One profile per v1 record file (`records/legacy_profiles.yaml`): the seven files give 147
-component records and 2 parameter sets. D12's mapping is a closed table, so a v1 key it neither
-maps nor drops, in any file, is a `LegacyImportError`, and every record passes D2 (`identify`)
-or the import fails. The files are read, never edited; their loaders (`pr_c1`, `pr_lib`,
-`wilson_ig`) are untouched, and `records.legacy_views` rebuilds their dataclasses from the
-imported records.
+One profile per v1 record file (`records/legacy_profiles.yaml`): the eight files give 150
+component records and 3 parameter sets (X08's `pr` file, F4-WO5c, the eighth). D12's mapping
+is a closed table, so a v1 key it neither maps nor drops, in any file, is a
+`LegacyImportError`, and every record passes D2 (`identify`) or the import fails. The files are
+read, never edited; their loaders (`pr_c1`, `pr_lib`, `wilson_ig`) are untouched, and
+`records.legacy_views` rebuilds their dataclasses from the imported records.
 
 The committed **legacy index** (`records/legacy_index.json`, written by
 `scripts/records_legacy_index.py`) pins each file's SHA-256, each record's SHA and its findings.
@@ -52,13 +52,17 @@ INDEX_NAME: Final = "legacy_index.json"
 V1_SCHEMA_VERSION: Final = 1
 V1_RECORD_SCHEMA: Final = "schemas/component-record.schema.json"
 
-#: D12's closed table, file level: the keys of every file, and those of a `wilson` file's set.
+#: D12's closed table, file level: the keys of every file, and those of a `wilson` or `pr`
+#: file's set, by mapping.
 _FILE_KEYS: Final = frozenset(
     {"schema_version", "record_schema", "reference_convention", "components"}
 )
-_SET_FILE_KEYS: Final = frozenset(
-    {"data_set", "synthetic", "uncertainty", "domain", "data_provenance", "wilson_lambda"}
-)
+_SET_FILE_KEYS: Final = {
+    "wilson": frozenset(
+        {"data_set", "synthetic", "uncertainty", "domain", "data_provenance", "wilson_lambda"}
+    ),
+    "pr": frozenset({"data_set", "synthetic", "uncertainty", "pr_kij"}),
+}
 #: D12's closed table, component level (`identifiers` optional, the rest required).
 _COMPONENT_KEYS: Final = frozenset(
     {
@@ -81,6 +85,11 @@ _PARAMETER_KEYS: Final = frozenset(
     {"value", "unit", "dimension", "kind", "meaning", "role", "provenance"}
 )
 _LAMBDA_KEYS: Final = frozenset({"i", "j", "value", "provenance"})
+#: A `pr_kij` row's keys: `wilson_lambda`'s and the row's `synthetic` (dropped: the file's).
+_KIJ_KEYS: Final = _LAMBDA_KEYS | {"synthetic"}
+#: The parameter-set property of a `pr` file's `pr_kij` rows: `cubic.pr-v1`'s own parameter, a
+#: namespaced id (D4; DECISION F4-WO5c-2), read by `methods.native.compose_native`.
+PR_KIJ: Final = "cubic.pr_kij"
 
 #: D4's correlation coefficients by form, each with the v1 parameter it is read from.
 CP_COEFFICIENTS: Final = {f"b{k}": f"ideal_gas_cp_b{k}" for k in range(5)}
@@ -164,8 +173,8 @@ def file_sha256(data: bytes) -> str:
 
 def import_file(profile: Profile, data: bytes, *, registry: Registry | None = None) -> ImportedFile:
     """D12 on the bytes of `profile`'s file: every component, then the parameter set of a
-    `wilson` file (matched to the components by their SHAs), each through D2 against `registry`
-    (the process registry when `None`). Raises `LegacyImportError` for a key D12 does not
+    `wilson` or `pr` file (matched to the components by their SHAs), each through D2 against
+    `registry` (the process registry when `None`). Raises `LegacyImportError` for a key D12 does not
     map, a parameter the profile does not list, or a record D2 refuses."""
     document = yaml.safe_load(data.decode("utf-8"))
     context = _File(profile, file_sha256(data))
@@ -175,7 +184,7 @@ def import_file(profile: Profile, data: bytes, *, registry: Registry | None = No
         for position, record in enumerate(document["components"])
     )
     records = components
-    if profile.mapping == "wilson":
+    if profile.mapping in _SET_FILE_KEYS:
         records += (_identified(_parameter_set(context, document, components), registry),)
     return ImportedFile(
         profile.profile,
@@ -198,7 +207,7 @@ def _redistribution(components: Iterable[Mapping[str, Any]], where: str) -> str:
 
 def _check_envelope(document: Mapping[str, Any], profile: Profile) -> None:
     """D12's file row: the keys of the profile's mapping, a v1 envelope."""
-    allowed = _FILE_KEYS | (_SET_FILE_KEYS if profile.mapping == "wilson" else frozenset())
+    allowed = _FILE_KEYS | _SET_FILE_KEYS.get(profile.mapping, frozenset())
     _known(document, allowed, profile.file)
     if document.get("schema_version") != V1_SCHEMA_VERSION:
         raise LegacyImportError(f"{profile.file}: schema_version is not {V1_SCHEMA_VERSION}")
@@ -310,7 +319,8 @@ def _component(context: _File, record: Mapping[str, Any], position: int) -> dict
 def _identifiers(profile: Profile, record: Mapping[str, Any], where: str) -> dict[str, Any]:
     """D12: the v1 identifiers copied, less those the profile drops for this component, each of
     which must be stated and be one D3 refuses: a `cas` or `inchikey` whose stated value fails
-    `validate.identifier_ok` (F3 decision WO3-2, F3 ruling round 1 B3)."""
+    `validate.identifier_ok` (F3 decision WO3-2, F3 ruling round 1 B3), or any identifier of a
+    synthetic component, all of which D3 refuses (DECISION F4-WO5c-3)."""
     identifiers = record.get("identifiers", {})
     _known(identifiers, _IDENTIFIER_KEYS, where)
     dropped = set(profile.dropped_identifiers.get(record["id"], ()))
@@ -319,7 +329,8 @@ def _identifiers(profile: Profile, record: Mapping[str, Any], where: str) -> dic
     kept = sorted(
         scheme
         for scheme in dropped
-        if scheme not in _CHECKED_SCHEMES or identifier_ok(identifiers, scheme)
+        if record.get("synthetic") is not True
+        and (scheme not in _CHECKED_SCHEMES or identifier_ok(identifiers, scheme))
     )
     if kept:
         raise LegacyImportError(f"{where}: dropped identifiers {kept} are not ones D3 refuses")
@@ -399,6 +410,22 @@ def _critical(
     bounds = [number(parameters[name], "K", "temperature", f"{where}.{name}") for name in CP_BOUNDS]
     entries.append(correlation_entry(context, CP, parameters, where, validity={"T": bounds}))
     return {"entries": entries, "formation": formation(context, parameters, where)}
+
+
+def _pr(
+    context: _File, parameters: Mapping[str, Any], where: str
+) -> dict[str, list[dict[str, Any]]]:
+    """D12 `x08` (F4-WO5c): `_critical`'s entries without formation (the file has none: D6
+    derives the anchor `ig` from the `ig` entry, and F4 takes Q2.R4's datum 0, registration X08
+    finding F2)."""
+    _exactly(parameters, {*CRITICAL, *CP_COEFFICIENTS.values(), *CP_BOUNDS}, where)
+    entries = [
+        constant_entry(context, name, name, parameters[name], f"{where}.{name}")
+        for name in CRITICAL
+    ]
+    bounds = [number(parameters[name], "K", "temperature", f"{where}.{name}") for name in CP_BOUNDS]
+    entries.append(correlation_entry(context, CP, parameters, where, validity={"T": bounds}))
+    return {"entries": entries}
 
 
 def _wilson(
@@ -507,25 +534,44 @@ def formation(
 
 _MAPPINGS: Final[
     Mapping[str, Callable[[_File, Mapping[str, Any], str], dict[str, list[dict[str, Any]]]]]
-] = {"namespaced": _namespaced, "critical": _critical, "wilson": _wilson, "none": _none}
+] = {
+    "namespaced": _namespaced,
+    "critical": _critical,
+    "wilson": _wilson,
+    "pr": _pr,
+    "none": _none,
+}
 
 
-# -- the parameter set (D12's `wilson_lambda` row) ----------------------------------------------
+# -- the parameter set (D12's `wilson_lambda` row; `pr_kij`, F4-WO5c) --------------------------
 
 
 def _parameter_set(
     context: _File, document: Mapping[str, Any], components: tuple[RecordOutcome, ...]
 ) -> dict[str, Any]:
-    """D12: the file's `wilson_lambda` as one `parameter_set`, id and name its `data_set`, the
-    `sources` entry of its components (one per legacy source), its components matched by the
-    component records' SHAs, `validity` from `domain`, `synthetic`
-    and `data_set` from the file, `uncertainty_statement` from `uncertainty`, and
-    `legacy.file_fields` `{reference_convention, data_provenance}`."""
+    """D12: the file's `wilson_lambda` (a `pr` file's `pr_kij`) as one `parameter_set`, id and
+    name its `data_set`, the `sources` entry of its components (one per legacy source), its
+    components matched by the component records' SHAs, `validity` from `domain` (null when the
+    file states none), `synthetic` and `data_set` from the file, `uncertainty_statement` from
+    `uncertainty`, and `legacy.file_fields` `{reference_convention, data_provenance}` (each null
+    when the file states none)."""
     file_fields = {
-        "reference_convention": document["reference_convention"],
-        "data_provenance": document["data_provenance"],
+        "reference_convention": document.get("reference_convention"),
+        "data_provenance": document.get("data_provenance"),
     }
-    where = f"{context.profile.file}: wilson_lambda"
+    if context.profile.mapping == "pr":
+        where = f"{context.profile.file}: pr_kij"
+        entries = [
+            _kij_entry(context, entry, document["synthetic"], f"{where}[{n}]")
+            for n, entry in enumerate(document["pr_kij"])
+        ]
+    else:
+        where = f"{context.profile.file}: wilson_lambda"
+        entries = [
+            _lambda_entry(context, entry, f"{where}[{n}]")
+            for n, entry in enumerate(document["wilson_lambda"])
+        ]
+    domain = document.get("domain")
     return {
         **context.envelope("parameter_set", document["data_set"], document["data_set"]),
         "sources": context.sources(),
@@ -535,22 +581,24 @@ def _parameter_set(
             {"key": outcome.record["id"], "match": {"record": outcome.record_sha256}}
             for outcome in components
         ],
-        "entries": [
-            _lambda_entry(context, entry, f"{where}[{n}]")
-            for n, entry in enumerate(document["wilson_lambda"])
-        ],
-        "validity": {name: list(bounds) for name, bounds in document["domain"].items()},
+        "entries": entries,
+        "validity": (
+            None if domain is None else {name: list(bounds) for name, bounds in domain.items()}
+        ),
         "synthetic": document["synthetic"],
         "data_set": document["data_set"],
     }
 
 
-def _lambda_entry(context: _File, entry: Mapping[str, Any], where: str) -> dict[str, Any]:
+def _lambda_entry(
+    context: _File, entry: Mapping[str, Any], where: str, prop: str = "wilson_lambda"
+) -> dict[str, Any]:
     """D12: `i`, `j`, `value`, `provenance` → entry `indices: [i, j]`, `value`, `note`;
-    `meaning` null; D4's `wilson_lambda` is dimensionless."""
+    `meaning` null; D4's `wilson_lambda` is dimensionless (as is `PR_KIJ`, classified as
+    `pr_kij`)."""
     _known(entry, _LAMBDA_KEYS, where)
     return {
-        "property": "wilson_lambda",
+        "property": prop,
         "phase": None,
         "form": "constant",
         "value": entry["value"],
@@ -559,10 +607,22 @@ def _lambda_entry(context: _File, entry: Mapping[str, Any], where: str) -> dict[
         "indices": [entry["i"], entry["j"]],
         "validity": None,
         "uncertainty": None,
-        "provenance": context.provenance("wilson_lambda"),
+        "provenance": context.provenance("pr_kij" if prop == PR_KIJ else prop),
         "meaning": None,
         "note": note([entry]),
     }
+
+
+def _kij_entry(
+    context: _File, entry: Mapping[str, Any], synthetic: object, where: str
+) -> dict[str, Any]:
+    """F4-WO5c: a `pr_kij` row as `_lambda_entry` builds a `wilson_lambda` row, property
+    `PR_KIJ` (k_ij is dimensionless); the row's `synthetic` must be the file's, and is dropped."""
+    _known(entry, _KIJ_KEYS, where)
+    if entry.get("synthetic", synthetic) != synthetic:
+        raise LegacyImportError(f"{where}: synthetic is not the file's {synthetic!r}")
+    row = {key: value for key, value in entry.items() if key != "synthetic"}
+    return _lambda_entry(context, row, where, PR_KIJ)
 
 
 # -- the legacy index (D12) ---------------------------------------------------------------------

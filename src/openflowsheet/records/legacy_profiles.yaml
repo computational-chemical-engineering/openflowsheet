@@ -5,11 +5,12 @@
 # `mapping` names D12's parameter rule for the file: `namespaced` (each parameter `p` a constant
 # entry `<profile>.p`, phase null), `critical` (critical constants, `ideal_gas_cp` with its
 # validity, formation `ig`), `wilson` (`ideal_gas_cp`, `vapour_pressure`, formation `ig`, and the
-# file's `wilson_lambda` as one parameter set) or `none` (no parameters).
+# file's `wilson_lambda` as one parameter set), `pr` (`critical` without formation, and the file's
+# `pr_kij` as one parameter set) or `none` (no parameters).
 #
 # `provenance` is D12's classification table as the W1 P1 review confirmed it (ruling 1), by the
-# field it classifies: `molar_mass`, `formation`, a core property id, `wilson_lambda` (the
-# parameter set's entries) or `parameters` (a `namespaced` file's entries). It is identity: a
+# field it classifies: `molar_mass`, `formation`, a core property id, `wilson_lambda` or `pr_kij`
+# (the parameter set's entries) or `parameters` (a `namespaced` file's entries). It is identity: a
 # change here moves the records' SHAs and fails `--check` until the index is regenerated. A fit
 # input is `{scheme: file, sha256, path}`, the SHA-256 of the file's LF-normalised bytes held as a
 # committed constant (`--check` recomputes it from the checkout). `dropped_identifiers` lists,
@@ -133,3 +134,25 @@ profiles:
       formation: {origin: [synthetic], derivation: direct}
       vapour_pressure: {origin: [synthetic], derivation: direct}
       wilson_lambda: {origin: [synthetic], derivation: direct}
+
+  # F4-WO5c: the X08 records of `cubic.pr-v1` (registration X08 section 2). `pr` maps the critical
+  # constants and `ideal_gas_cp` as `critical` does, with no formation (the file has none; finding
+  # F2's default: anchor `ig`, datum 0), and the file's `pr_kij` as one parameter set of
+  # `cubic.pr_kij` entries (DECISIONS F4-WO5c-1, -2).
+  - profile: x08
+    file: benchmarks/x08/components.yaml
+    source: legacy.x08
+    citation: "Synthetic, written by the X08 design lane; no external source"
+    mapping: pr
+    provenance:
+      molar_mass: {origin: [synthetic], derivation: direct}
+      critical_temperature: {origin: [synthetic], derivation: direct}
+      critical_pressure: {origin: [synthetic], derivation: direct}
+      acentric_factor: {origin: [synthetic], derivation: direct}
+      ideal_gas_cp: {origin: [synthetic], derivation: direct}
+      pr_kij: {origin: [synthetic], derivation: direct}
+    # DECISION F4-WO5c-3: D3 refuses every identifier of a synthetic component, so W's v1
+    # `inchikey` and `formula` are left out (registration X08 section 2 wants water's InChIKey on W
+    # for Q4.R3's water key: escalated, F4_DECISIONS F4-WO5c).
+    dropped_identifiers:
+      W: [formula, inchikey]

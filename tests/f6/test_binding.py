@@ -106,13 +106,23 @@ def test_every_code_admit_and_the_compiler_raise_is_catalogued() -> None:
 
 def test_validation_context_adds_the_v2_units(probed: Registry) -> None:
     context = validation_context(parse(_probe_revision()), probed)
-    # SL-18a: the built-in `std.json` registers the three `std.*` seed units beside the probes.
+    # SL-18a: the built-in `std.json` registers the `std.*` seed units beside the probes (F6-W5b1:
+    # `std.valve`; F6-W5b1b: `std.splitter`; F6-W5b2: `std.mixer`, `std.heater`; F6-W5b3:
+    # `std.pump`, `std.compressor`).
     assert set(v2_units(probed)) == {
         ("probe.heater", "1.0.0"),
         ("probe.exchanger", "1.0.0"),
         ("std.feed", "1.0.0"),
         ("std.sink", "1.0.0"),
         ("std.turbine", "1.0.0"),
+        ("std.valve", "1.0.0"),
+        ("std.splitter", "1.0.0"),
+        ("std.mixer", "1.0.0"),
+        ("std.heater", "1.0.0"),
+        ("std.pump", "1.0.0"),
+        ("std.compressor", "1.0.0"),
+        ("std.flash", "1.0.0"),
+        ("std.decanter", "1.0.0"),  # X08-WO2
     }
     heater = context.models["probe.heater"]
     assert heater.ports["inlet"].definitions == frozenset({"mat-v1"})

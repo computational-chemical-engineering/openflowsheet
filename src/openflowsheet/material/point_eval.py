@@ -12,7 +12,7 @@ partials), `spec_target` (the spec row's target) and `one_phase_temperature`, th
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.point_solve import PointSolution, Sample, solve_temperature
@@ -21,9 +21,12 @@ from openflowsheet.methods.convention import shift_derivatives, shift_flow
 from openflowsheet.thermo import PropertyRequest
 
 if TYPE_CHECKING:
-    from openflowsheet.methods.compose import ComposedProvider
+    from openflowsheet.methods.description import MethodDescription
+    from openflowsheet.thermo import PropertyCapabilities, PropertyResult
 
 __all__ = [
+    "DescribedMethod",
+    "EvaluatingMethod",
     "Partials",
     "evaluate_state",
     "extensive",
@@ -37,8 +40,28 @@ __all__ = [
 type Partials = tuple[float, float, float, tuple[float, ...]]
 
 
+class DescribedMethod(Protocol):
+    """What `extensive`, `output_partials`, `one_phase_sensitivities` and `phase.labels`'s
+    `candidates_of` read of a composed method: its two descriptions. `ComposedProvider`,
+    `NativeProvider`, `DelegatedProvider` and `phase.flash.FaceProvider` satisfy it (X08-CI2)."""
+
+    def describe(self) -> PropertyCapabilities: ...
+
+    def describe_method(self) -> MethodDescription: ...
+
+
+class EvaluatingMethod(DescribedMethod, Protocol):
+    """A `DescribedMethod` with the frozen protocol's `evaluate_phase`: what `evaluate_state` and
+    its callers (`one_phase_temperature`, `phase.fixed_set`, `phase.indicators`,
+    `phase.stability`) read. `ComposedProvider` and `NativeProvider` satisfy it (X08-CI2)."""
+
+    def evaluate_phase(
+        self, request: PropertyRequest, context: EvaluationContext
+    ) -> PropertyResult: ...
+
+
 def evaluate_state(
-    provider: ComposedProvider,
+    provider: EvaluatingMethod,
     phase: str,
     n: tuple[float, ...],
     temperature: float,
@@ -58,7 +81,7 @@ def evaluate_state(
     return result
 
 
-def extensive(provider: ComposedProvider, item: str, result: Any, n: tuple[float, ...]) -> Partials:
+def extensive(provider: DescribedMethod, item: str, result: Any, n: tuple[float, ...]) -> Partials:
     """Ḣ (`h`) or Ṡ (`s`) of amounts n on the convention, with its partials (D4)."""
     description = provider.describe_method()
     shifts = description.shifts if item == "h" else description.entropy_shifts
@@ -76,7 +99,7 @@ def extensive(provider: ComposedProvider, item: str, result: Any, n: tuple[float
 
 
 def output_partials(
-    provider: ComposedProvider,
+    provider: DescribedMethod,
     output: str,
     phase: str,
     result: Any,
@@ -129,7 +152,7 @@ def spec_target(
 
 
 def one_phase_temperature(
-    provider: ComposedProvider,
+    provider: EvaluatingMethod,
     phase: str,
     n: tuple[float, ...],
     name: str,
@@ -156,7 +179,7 @@ def one_phase_temperature(
 
 def one_phase_sensitivities(
     form: str,
-    provider: ComposedProvider,
+    provider: DescribedMethod,
     result: Any,
     n: tuple[float, ...],
     spec: Mapping[str, float],

@@ -952,6 +952,12 @@ entries:
     complete: false
     title: Not converged
     summary: 'Refused: not converged.'
+  - code: not_v2_compiled
+    family: refusal
+    kind: not_supported
+    complete: false
+    title: Not v2 compiled
+    summary: 'Refused: not v2 compiled.'
   - code: opening_not_settled
     family: refusal
     kind: input
@@ -1337,6 +1343,12 @@ entries:
     complete: false
     title: Revision unreadable
     summary: 'Refused: revision unreadable.'
+  - code: routing_order_changed
+    family: refusal
+    kind: numerical
+    complete: false
+    title: Routing order changed
+    summary: 'Refused: routing order changed.'
   - code: schema_invalid
     family: refusal
     kind: input
@@ -1356,6 +1368,12 @@ entries:
     complete: false
     title: Specification conflict
     summary: 'Refused: specification conflict.'
+  - code: specification_degenerate
+    family: refusal
+    kind: input
+    complete: false
+    title: Specification degenerate
+    summary: 'Refused: specification degenerate.'
   - code: specification_free_unused
     family: refusal
     kind: input
@@ -2379,6 +2397,23 @@ entries:
     examples:
       - params: {instance: E-101}
 
+  # ADR 0065 D14, D18 (E-F6-13; F6-W5b6b): a run mode a unit or the compiler does not build.
+  - code: mode_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A unit does not run in this mode
+    args: [mode]
+    params:
+      mode: {type: text, label: mode}
+    summary: "The run's mode {mode!raw} is not supported here."
+    why: "This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run."
+    action: "Run the flowsheet in a mode its units declare, or replace the unit that does not run in {mode!raw}."
+    gap: {limitation: null, capability: "unit models and runs in mode {mode!raw}"}
+    see_also: [construct_unavailable]
+    examples:
+      - params: {mode: dynamic}
+
   # ADR 0065 (F6-S1): D6's no-read rule at an opening.
   - code: inactive_phase_read
     family: refusal
@@ -2395,6 +2430,21 @@ entries:
     examples:
       - params: {row: U1.energy, phase: LIQUID}
 
+  # ADR 0065 D8 (F6-W4b3b): reactivation of an outlet a label wrote.
+  - code: reactivation_seed_unavailable
+    family: refusal
+    kind: input
+    complete: true
+    title: A stream that flows again cannot be re-seeded
+    args: [connection]
+    params:
+      connection: {type: text, label: connection}
+    summary: "Stream {connection!raw} flows at this opening, its specific enthalpy was last written by a zero-flow label, and no re-seed applies to it."
+    why: "A label is not a property value. Before any state point reads the stream, its specific enthalpy must be re-seeded by its unit's declared reactivation (copy of an inlet, the feed specification, the routed phase, or the unit's own code); without one, a state point would be evaluated at the label."
+    action: "Declare a reactivation for the outlet port that produces {connection!raw}, or start the run from a state where {connection!raw} carries a specific enthalpy that was not written by a label."
+    examples:
+      - params: {connection: S2}
+
   # ADR 0065 D11 (F6-S3, finding F6S-a): the verifier's stream point of a flowing connection.
   - code: stream_point_refused
     family: refusal
@@ -2409,3 +2459,22 @@ entries:
     action: "Check the enthalpy and pressure of {connection!raw} against the method's range, or choose a method that covers that state."
     examples:
       - params: {connection: S2}
+
+  # ADR 0065 D5, amendment (card ofs-line07-prc1-liquid-2, 2026-12-11; X08-DA): admission step 0a,
+  # `registry/capability.py`.
+  - code: liquid_components_excluded
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: The unit model needs a liquid the property method cannot form
+    args: [unit, method]
+    params:
+      unit:   {type: text, label: unit model}
+      method: {type: text, label: property method}
+    summary: "Unit model {unit!raw} is not admitted with property method {method!raw}: the method's liquid cannot hold its light components."
+    why: "A unit model whose declared feed is a liquid needs a liquid state of the method's components. The property method keeps some of its components (for pr-c1-v1: H2, N2, Ar and CH4, above their critical temperatures) out of its liquid, so with every component present no state is liquid: each subcooled state flashes into two phases. The unit is refused at admission rather than at a state the method cannot form."
+    action: "Choose a property method whose liquid holds every component (for example cubic.pr-v1), or a unit model that does not need a liquid feed."
+    gap: {limitation: null, capability: "a property method whose liquid holds every component of the substream"}
+    see_also: [capability_missing]
+    examples:
+      - params: {unit: std.pump, method: composed.pr-c1-v1}

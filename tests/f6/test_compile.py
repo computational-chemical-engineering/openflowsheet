@@ -173,13 +173,55 @@ def _refusal(unit: ProbeHeater | None = None, **change: Any) -> tuple[str, ...]:
 
 
 def test_what_sl11_does_not_build_is_refused_typed() -> None:
-    assert _refusal(mode="dynamic") == ("construct_unavailable(mode:dynamic, F6-WO5)",)
+    assert _refusal(mode="dynamic") == ("mode_unsupported(dynamic)",)  # E-F6-13 (F6-W5b6b)
     two = PointOpening(("VAPOR", "LIQUID"), frozenset({"VAPOR", "LIQUID"}))
     assert _refusal(opening=two) == ("construct_unavailable(state_point_phases:discovery, F5-WO1)",)
     dormant = {"S1@mixed~n[H2O]": -0.0}
+    # F6-W4b1 (DECISION F6-W4b1-7): the swap is built; a selected form whose unit names no
+    # material outlet has no label target (was `zero_flow_form:present, F6-WO4`).
     assert _refusal(ProbeHeater(form=True), state=dormant) == (
-        "construct_unavailable(zero_flow_form:present, F6-WO4)",
+        "construct_unavailable(zero_flow_label:U1:inlet_dormant, F6-WO5)",
     )
+
+
+def _formed(unit: ProbeHeater, state: dict[str, float], opening: PointOpening = VAPOR) -> Any:
+    s1, s2 = connection("S1"), connection("S2")
+    return compile_units(
+        [UnitToCompile(unit, binding("U1", s1, s2), wiring(s1, s2), ("S1",), ("S2",))],
+        [s1, s2],
+        material(),
+        {"U1#inlet": opening, "U1#outlet": opening},
+        configuration_sha256=CONFIGURATION,
+        data_lock_sha256=DATA_LOCK,
+        state=state,
+    )
+
+
+def test_a_selected_form_swaps_the_opened_rows_and_moves_no_identity() -> None:
+    """F6-W4b1 C1: the label row replaces the swapped row in the opening's row set; the spec,
+    the declaration, the structure document and `model_version` are those of the declared rows."""
+    dormant = _formed(ProbeHeater(form=True), {"S1@mixed~n[H2O]": -0.0})
+    flowing = _formed(ProbeHeater(form=True), {"S1@mixed~n[H2O]": 1.0})
+    assert dict(dormant.forms) == {("U1", "inlet_dormant"): "present"}
+    assert dormant.row_ids == ("U1.mole", "U1.h_label", "U1.pressure")
+    assert flowing.row_ids == ("U1.mole", "U1.energy", "U1.pressure") == flowing.spec.equation_ids
+    (label,) = dormant.labels[("U1", "inlet_dormant")]
+    assert (label.target, label.source, label.swapped) == ("S2~h", "S1~h", "U1.energy")
+    assert dormant.spec.equation_ids == flowing.spec.equation_ids
+    assert dormant.declarations == flowing.declarations
+    assert dormant.model_version == flowing.model_version
+
+
+def test_a_phase_inactive_trigger_selects_its_form() -> None:
+    """F6-W4b1 task 3: a `phase_inactive` trigger is selected exactly when the opening leaves
+    its slot inactive."""
+    probe = ProbeHeater(
+        ("VAPOR", "LIQUID"), form=True, trigger=("phase_inactive", "inlet", "LIQUID")
+    )
+    for active, value in (({"VAPOR"}, "present"), ({"LIQUID"}, "absent")):
+        opening = PointOpening(("VAPOR", "LIQUID"), frozenset(active))
+        compiled = _formed(probe, {}, opening)
+        assert dict(compiled.forms) == {("U1", "inlet_dormant"): value}
 
 
 def test_the_zero_flow_coordinate_is_in_the_signature() -> None:

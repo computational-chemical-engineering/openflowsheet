@@ -98,6 +98,12 @@ MANIFEST: Final = common_manifest(
     initialization={"strategy": "upstream_propagation", "notes": "x[feed_t] = t_spec."},
     causal_evaluation=False,
     semantic_roles=["feed"],
+    # D16's generated case (scripts/coverage_matrix.py; DECISION F6-W5b6a-2)
+    coverage={
+        "feed": "vapour",
+        "parameters": {},
+        "specifications": [],
+    },
 )
 
 #: The unit's `unit_model` descriptor, registered in the built-in table `std.json`.
@@ -107,6 +113,9 @@ DESCRIPTOR: Final = descriptor(
 
 
 class Feed:
+    #: The manifest's D8 members (`units_v2.reactivation` reads them).
+    reactivation: Final = MANIFEST["reactivation"]
+    t_seed: Final = MANIFEST["t_seed"]
     model_id = MODEL_ID
     version = VERSION
     descriptor_sha256 = descriptor_sha256(DESCRIPTOR)

@@ -8,6 +8,11 @@ did not lower: the typed refusals of what the slice does not build (I4), the D15
 D5's per-side admission of every v2 unit, sorted and unique; empty means admitted. Both are used
 only from tests until SL-18 opens the public route (D-S5).
 
+`with_record_components(context, revision, records)` widens such a context by each component the
+v1 bases do not know, from its component record in the project's stack, with the facts the run
+reads (`record_component_facts`, DECISION S3-6; X08 design round 5 ruling 1, R-1084). It is read
+only on D-S5's compiled branch (`application.validation.v2_admission`).
+
 Refused as `construct_unavailable(<construct>, <work order>)` (I4): `expression:<reaction set>`
 for an `expression` kinetics body (F6-WO3; the only place a v2 revision can name an expression
 today), `template:<instance>` (F6-WO8), `energy:<connection>` and `signal:<connection>`
@@ -30,13 +35,23 @@ ruling R4 of `docs/derivations/F6-S1-rulings.md`): a `fixed` specification with 
 reader (`unit-conversion-v2`, no component: a `{variable}` target names none and its id is never
 parsed). Every other form is refused, and `admit` carries those refusals: a role other than
 `fixed` `specification_role_unsupported(<S>)`; `bounds`
-`construct_unavailable(specification_bounds:<S>, F7)`; a `{derived}` target
-`construct_unavailable(derived:<derived id>, F6-WO5)`; `{energy}`, `{signal}`
+`construct_unavailable(specification_bounds:<S>, F7)`; a `{derived}` target other than C3's
+below `construct_unavailable(derived:<derived id>, F6-WO5)`; `{energy}`, `{signal}`
 `construct_unavailable(energy:<c> | signal:<c>, F6-WO7)`; v1's target form
 `construct_unavailable(specification_target:legacy, F6-WO6)`; a unit the reader refuses (one
 needing a molecular weight, or a component, included) `specification_unit_unsupported(<S>)`, a
 value it refuses (an overflow) `specification_value_unsupported(<S>)`. The compiler checks the
-target against the problem (`units_v2.compile`).
+target against the problem (`units_v2.compile`). A `{variable}` target that names an instance of
+a v2 unit is also judged by `admit` (`unit_field_targets`; DECISION LINE07-X08-WO3a-ii): a
+variable the instance does not own is the compiler's `specification_target_unknown(<S>)`, at
+admission rather than at the solve.
+
+A `{derived: X, stream: S}` target (sheet C3) with X one of `DERIVED` (`T`, the temperature,
+kind `temperature`; `vapor_fraction`, β, the molar vapour fraction, kind `dimensionless` as the
+legacy heater's `outlet_vapor_fraction`; DECISION F6-W5b2b-1) and no `component` or `phase`
+becomes a `SpecificationRow` whose `derived` is (X, S) and whose target is the X input
+`<S>~x[X]` (`units_v2.compile` adds it with the X-form row); a `kind` other than X's is
+`quantity_kind_mismatch(<S>)`. Any other derived id (ŝ, v, ...) stays refused so.
 """
 
 from __future__ import annotations
@@ -46,6 +61,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Final
 
+from openflowsheet.material.layout import ComponentFacts
+from openflowsheet.material.vid import VariableId
+from openflowsheet.records.store import RecordStoreError
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
 from openflowsheet.units_v2.admission import admit_sides, role_refusal, side_ids
@@ -53,11 +71,23 @@ from openflowsheet.units_v2.manifest import MANIFEST_FORMAT, material_sides
 from openflowsheet.units_v2.types import SpecificationRow
 
 if TYPE_CHECKING:
+    from openflowsheet.records.stack import StoreStack
     from openflowsheet.registry import Registry
     from openflowsheet.registry.descriptor import Registered
     from openflowsheet.revision_v2 import ModelFacts, RevisionV2, ValidationContext
 
-__all__ = ["admit", "specification_rows", "v2_units", "validation_context"]
+__all__ = [
+    "DERIVED",
+    "admit",
+    "record_component_facts",
+    "specification_rows",
+    "v2_units",
+    "validation_context",
+    "with_record_components",
+]
+
+#: Sheet C3's derived targets lowered to an X-form row: derived id -> its quantity kind.
+DERIVED: Final[Mapping[str, str]] = {"T": "temperature", "vapor_fraction": "dimensionless"}
 
 #: The definition templates a non-material port accepts (ADR 0062 D3).
 _NON_MATERIAL: Final[Mapping[str, frozenset[str]]] = {
@@ -116,6 +146,50 @@ def validation_context(revision: RevisionV2, registry: Registry | None = None) -
     return replace(base, models=models)
 
 
+def record_component_facts(component_id: str, record: Mapping[str, Any]) -> ComponentFacts:
+    """The facts the run reads of component `component_id` from its component `record`
+    (DECISION S3-6): its amount basis, its molar mass in SI (`None` when the record has none)
+    and its charge."""
+    mass = record.get("molar_mass")
+    return ComponentFacts(
+        record["amount_basis"],
+        None
+        if mass is None
+        else float(
+            convert_input_value(
+                component_id, mass["value"], mass["unit"], "molar_mass", "molar_mass", "", None, {}
+            )[0]
+        ),
+        int(record.get("charge", 0)),
+    )
+
+
+def with_record_components(
+    context: ValidationContext, revision: RevisionV2, records: StoreStack
+) -> ValidationContext:
+    """`context` widened by each `component_set` entry, in revision order, whose id it does not
+    know, from its record in `records` (`record_component_facts`; X08 design round 5 ruling 1,
+    R-1084). A record no layer holds (`data_unavailable`) or one that is not a component record
+    adds nothing, so F2 still refuses it `component_unknown`; any other store error propagates, as
+    in `records.lock`. Reads only (nothing is adopted). `context` itself when nothing is added."""
+    added: dict[str, ComponentFacts] = {}
+    for entry in revision.document["component_set"]["components"]:
+        if entry["id"] in context.components:
+            continue
+        try:
+            record = records.record(entry["record"])
+        except RecordStoreError as error:
+            if error.coded is not None and error.coded.code == "data_unavailable":
+                continue
+            raise
+        if record["record_type"] != "component":
+            continue
+        added[entry["id"]] = record_component_facts(entry["id"], record)
+    if not added:
+        return context
+    return replace(context, components={**context.components, **added})
+
+
 def _unavailable(construct: str, foundation: str) -> Coded:
     return Coded("construct_unavailable", {"construct": construct, "foundation": foundation})
 
@@ -153,8 +227,12 @@ def _specification(spec: Mapping[str, Any]) -> SpecificationRow | list[Coded]:
         found.append(Coded("specification_role_unsupported", {"specification": sid}))
     if "bounds" in spec:
         found.append(_unavailable(f"specification_bounds:{sid}", "F7"))
-    if "derived" in target:
-        found.append(_unavailable(f"derived:{target['derived']}", "F6-WO5"))
+    derived = target.get("derived")
+    if derived is not None:
+        if derived not in DERIVED or "component" in target or "phase" in target:
+            found.append(_unavailable(f"derived:{derived}", "F6-WO5"))
+        elif spec["kind"] != DERIVED[derived]:
+            found.append(Coded("quantity_kind_mismatch", {"specification": sid}))
     elif "energy" in target or "signal" in target:
         form = "energy" if "energy" in target else "signal"
         found.append(_unavailable(f"{form}:{target[form]}", "F6-WO7"))
@@ -177,6 +255,10 @@ def _specification(spec: Mapping[str, Any]) -> SpecificationRow | list[Coded]:
     except UnitConversionError as error:
         code = "value" if error.reason == "value" else "unit"
         return [Coded(f"specification_{code}_unsupported", {"specification": sid})]
+    if derived is not None:
+        x_input = VariableId((sid,), "x", (derived,)).render()
+        dims = tuple(KINDS[kind])
+        return SpecificationRow(sid, x_input, kind, float(value), dims, (derived, target["stream"]))
     return SpecificationRow(sid, target["variable"], kind, float(value), tuple(KINDS[kind]))
 
 
@@ -194,6 +276,89 @@ def specification_rows(
         else:
             refusals.extend(found)
     return tuple(rows), tuple(refusals)
+
+
+def _owner(vid: str) -> str:
+    """The owner of a rendered variable id: the instance path or connection before any `@`, `#`
+    or `~` (`material.vid`'s grammar; none of the three is in an id)."""
+    return vid.split("~", 1)[0].split("@", 1)[0].split("#", 1)[0]
+
+
+def _owned_variables(
+    instance: Mapping[str, Any],
+    manifest: Mapping[str, Any],
+    document: Mapping[str, Any],
+    registry: Registry,
+) -> frozenset[str] | None:
+    """The variable ids `instance` owns on the compiled route, or `None` when the run does not
+    build its unit: `declare`'s `owned_variables` on the unit the run builds (its `_builder` from
+    the instance's parameters as `_parameter` gives them, after `_parameter_refusals`), bound on
+    its material ports as the run binds them. `compile_units` adds exactly these to its kinds
+    (`_checked` holds the contribution's owned variables to them). The binding carries no
+    definition SHA and no method set: the owned ids (D4) read neither."""
+    from openflowsheet.application.v2_compiled_run import (
+        _builder,
+        _parameter,
+        _parameter_refusals,
+    )
+    from openflowsheet.units_v2.types import BoundConnection, UnitBinding
+
+    model = instance["model"]
+    builder = _builder(registry, model["id"], model["version"])
+    if isinstance(builder, Coded) or _parameter_refusals(manifest, instance):
+        return None
+    ports: dict[str, list[BoundConnection]] = {}
+    for connection in document["connections"]:
+        if connection["kind"] != "material":
+            continue
+        for end in ("from", "to"):
+            if connection[end].get("instance") == instance["id"]:
+                found = BoundConnection(connection["id"], None, ())
+                ports.setdefault(connection[end]["port"], []).append(found)
+    try:
+        unit = builder({n: _parameter(n, e) for n, e in instance["parameters"].items()})
+        binding = UnitBinding(
+            instance["id"], {}, {p: tuple(found) for p, found in ports.items()}, {}, "steady"
+        )
+        return frozenset(unit.declare(binding).owned_variables)
+    except (KeyError, ValueError, UnitConversionError):
+        return None
+
+
+def unit_field_targets(
+    revision: RevisionV2, registry: Registry | None = None
+) -> dict[str, Coded | None]:
+    """Each `{variable}` specification whose target names an instance of a v2 unit, by id: the
+    compiler's `specification_target_unknown(<S>)` when the target is not a variable the
+    instance owns (`_owned_variables`), else `None` (DECISION LINE07-X08-WO3a-ii). F2 renders
+    connection variables only, so on the compiled branch these targets are judged here, with
+    the declaration the compiler's kinds are built from. An instance the run does not build is
+    not judged (its target stays F2's); a judged target's kind is the compiler's to check."""
+    found_registry = _registry(registry)
+    document = revision.document
+    units = v2_units(found_registry)
+    instances = {
+        i["id"]: i
+        for i in document["instances"]
+        if (i["model"]["id"], i["model"]["version"]) in units
+    }
+    owned: dict[str, frozenset[str] | None] = {}
+    judged: dict[str, Coded | None] = {}
+    for spec in document["specifications"]:
+        vid = spec["target"].get("variable")
+        instance = instances.get(_owner(vid)) if isinstance(vid, str) else None
+        if instance is None:
+            continue
+        if instance["id"] not in owned:
+            manifest = units[(instance["model"]["id"], instance["model"]["version"])]
+            owned[instance["id"]] = _owned_variables(
+                instance, manifest.document["payload"], document, found_registry
+            )
+        fields = owned[instance["id"]]
+        if fields is not None:
+            unknown = Coded("specification_target_unknown", {"specification": spec["id"]})
+            judged[spec["id"]] = None if vid in fields else unknown
+    return judged
 
 
 def _method(document: Mapping[str, Any], registry: Registry) -> Registered | None:
@@ -255,6 +420,8 @@ def admit(revision: RevisionV2, registry: Registry | None = None) -> tuple[Coded
     units = v2_units(found_registry)
     refusals = _unbuilt(document)
     refusals.extend(specification_rows(revision)[1])
+    targets = unit_field_targets(revision, found_registry).values()
+    refusals.extend(coded for coded in targets if coded is not None)
     method = _method(document, found_registry)
     for instance in document["instances"]:
         model = instance["model"]

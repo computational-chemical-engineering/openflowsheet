@@ -20,6 +20,10 @@ Operations go through the installed CLI's `api` command (the operations table's 
 wherever one reaches the datum; a datum no public operation exposes is read by a *worker*, this
 script run again in the same tree (`--worker`), and each check records which it used.
 
+`--case x08-decanter` runs X08 registration §4's case instead (X08.A25): S-1 (the change set
+`benchmarks/x08/changeset.json` committed and solved under `default` on the wheel, its four records
+registered in the project) and S-5 (the replay of the wheel's and the checkout's bundles in both
+directions), then `SUMMARY slice_e2e x08-decanter PASS|FAIL <n>/2`.
 This module imports nothing of `openflowsheet` at the top level (the workers import it lazily, in
 the tree under test), so `tests/test_sl19_slice_e2e.py` can load it without a run.
 """
@@ -63,6 +67,20 @@ STREAM_TABLE_MESSAGE: Final = (
     "construct_unavailable(stream_table:openflowsheet-bundle-v2, unassigned)"
 )
 S6_SOURCE: Final = "user.s05"
+#: `--case`: a registered case on the public route, S-1 and S-5 only (X08 registration §4,
+#: "VERIFIED route"; O3: a selection in this script, not a second script).
+CASES: Final = ("x08-decanter",)
+CASE_CHECK_IDS: Final = ("S-1", "S-5")
+X08: Final = ROOT / "benchmarks/x08"
+#: The four X08 records the case locks (W, H, HO, the `pr_kij` set), registered in each project.
+X08_RECORDS: Final = (
+    "765dbd4e508162dc9092b6ef5900aa1356da6a6faac4e20fe568a5ef6f6ebaa2",
+    "6c56a69a486fa8dd1286da8d39b22541fcc90bdb014da41a410e57001e5c3989",
+    "d904f1656dd3802431beb701700a1e4c5385bf3dbb5d4bdf648415c0250310b8",
+    "4b1ea5b21e15e47c9649db4e9332d42622289690b2e4cbb8198792c2ba34bf76",
+)
+#: X08 registration §5 class S: amounts within 1e-8 relative + DN_DH × τ_E (mol/J).
+X08_DN_DH: Final = 3.2e-5
 
 
 class CheckError(Exception):
@@ -83,6 +101,13 @@ class Outcome:
 def format_line(check: str, passed: bool, text: str) -> str:
     """`S-n PASS|FAIL <key numbers>`, on one line."""
     return f"{check} {'PASS' if passed else 'FAIL'} {' '.join(text.split())}"
+
+
+def format_case_summary(case: str, passed: Sequence[bool]) -> str:
+    """`SUMMARY slice_e2e <case> PASS|FAIL <n>/2`: PASS only when S-1 and S-5 ran and passed."""
+    count = sum(bool(p) for p in passed)
+    verdict = "PASS" if count == len(CASE_CHECK_IDS) == len(passed) else "FAIL"
+    return f"SUMMARY slice_e2e {case} {verdict} {count}/{len(CASE_CHECK_IDS)}"
 
 
 def format_summary(passed: Sequence[bool]) -> str:
@@ -109,6 +134,13 @@ def parse_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="development only: use this installed tree instead of building the wheel "
         "(the run is then not D-S8 evidence, and says so)",
     )
+    parser.add_argument(
+        "--case",
+        choices=CASES,
+        default=None,
+        help="a registered case instead of FB-04: its S-1 (public route on the wheel) and S-5 "
+        "(replay both directions); the summary is then of those two",
+    )
     parser.add_argument("--worker", default=None, help=argparse.SUPPRESS)
     parser.add_argument("--payload", default="{}", help=argparse.SUPPRESS)
     arguments = parser.parse_args(argv)
@@ -118,6 +150,8 @@ def parse_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
         if unknown:
             parser.error(f"unknown check(s) {unknown}; choose from {', '.join(CHECK_IDS)}")
         arguments.only = chosen
+    if arguments.case is not None and arguments.only is not None:
+        parser.error("--case runs its own checks (S-1, S-5); --only does not apply")
     return arguments
 
 
@@ -340,18 +374,16 @@ def _expression(document: dict[str, Any]) -> None:
     ]
 
 
-#: §12.5.3's five rows: the change to FB-04, the path (`step 2`: refused at `solve`'s validation,
-#: no job; `run`: one failed job), the strings.
+#: §12.5.3's four refusal rows: the change to FB-04, the path (`step 2`: refused at `solve`'s
+#: validation, no job; `run`: one failed job), the strings. The dormant variant left the table
+#: (DECISION LINE07-X08-R3-S8): it runs `completed` since X08-R3, and `check_s8` checks that.
 S8_ROWS: Final[dict[str, tuple[Callable[[dict[str, Any]], None], str, tuple[str, ...]]]] = {
+    # `construct_unavailable(flash:multicomponent, F5-WO2)` from `_topology` until F5-WO2a lifted
+    # the C > 1 guard; its method composes no second component (DECISION F5-WO2a-2).
     "two-component feed": (
         _multicomponent,
         "run",
-        ("construct_unavailable(flash:multicomponent, F5-WO2)",),
-    ),
-    "dormant turbine inlet": (
-        _dormant,
-        "run",
-        ("construct_unavailable(zero_flow_form:present, F6-WO4)",),
+        ("records_not_delegable(composed.iapws95-v1, mixed)",),
     ),
     "connected work port": (_work, "step 2", ("construct_unavailable(energy:W1, F6-WO7)",)),
     "std.turbine on nTP-v1": (
@@ -935,6 +967,39 @@ def check_s8(checkout: Tree, s2: dict[str, Any], work: Path) -> Outcome:
         row["wrong"] = wrong
         if wrong:
             problems.append(f"{name}: {wrong}")
+    # The dormant variant completes (DECISION LINE07-X08-R3-S8; equal to
+    # `test_x08r3_the_dormant_variant_is_completed_not_refused`): committed, one job,
+    # `completed` on `v2_compiled`, no `internal_error`.
+    dormant: dict[str, Any] = {}
+    project = work / "projects" / "s8-dormant-turbine-inlet"
+    checkout.init(project, "e2e-s8")
+    documents = fb04_documents()
+    _dormant(documents)
+    code, committed = commit_documents(checkout, project, documents, "fb04-s8")
+    if code != 0 or committed.get("status") != "committed":
+        dormant["wrong"] = [f"not committed: {code} {json.dumps(committed)[:200]}"]
+    else:
+        code, answer = checkout.cli(
+            project, "solve", {"revision_id": "fb04-s8", "policy_id": "default"}
+        )
+        jobs = checkout.ok(project, "list_jobs", {})["items"]
+        dormant.update(
+            exit=code,
+            jobs=[j["status"] for j in jobs],
+            job_status=answer.get("job_status"),
+            solve_path=answer.get("solve_path"),
+        )
+        wrong = []
+        if "internal_error" in (answer.get("code"), (answer.get("error") or {}).get("code")):
+            wrong.append("internal_error")
+        if len(jobs) != 1 or (answer.get("job_status"), answer.get("solve_path")) != (
+            "completed",
+            "v2_compiled",
+        ):
+            wrong.append(f"{len(jobs)} jobs, {answer.get('job_status')} {answer.get('solve_path')}")
+        dormant["wrong"] = wrong
+    if dormant["wrong"]:
+        problems.append(f"dormant turbine inlet: {dormant['wrong']}")
     # §12.4: the stream table of S-2's job; no operation on a v2-compiled job ends internal_error.
     job_id = s2["run"]["job_id"]
     wheel_project = s2["project"]
@@ -970,6 +1035,11 @@ def check_s8(checkout: Tree, s2: dict[str, Any], work: Path) -> Outcome:
             else f"{name} WRONG"
             for name, r in rows.items()
         )
+        + (
+            "; dormant turbine inlet completed v2_compiled"
+            if not dormant["wrong"]
+            else "; dormant turbine inlet WRONG"
+        )
         + f"; get_stream_table {table.get('code')} {table.get('message')!r} foundation "
         f"{detail.get('foundation')} bundle_format {detail.get('bundle_format')}; "
         f"get_job/get_job_result/list_job_events no internal_error {not internal}"
@@ -978,7 +1048,12 @@ def check_s8(checkout: Tree, s2: dict[str, Any], work: Path) -> Outcome:
         "S-8",
         not problems,
         text if not problems else f"{problems} | {text}",
-        {"rows": rows, "stream_table": table, "other_operations": others},
+        {
+            "rows": rows,
+            "dormant_completion": dormant,
+            "stream_table": table,
+            "other_operations": others,
+        },
         [
             "public: checkout CLI api commit_change, solve, list_jobs; wheel CLI api "
             "get_stream_table, "
@@ -986,6 +1061,137 @@ def check_s8(checkout: Tree, s2: dict[str, Any], work: Path) -> Outcome:
             "directory",
         ],
     )
+
+
+# -- --case x08-decanter: X08 registration §4 on the public route (X08.A25) ---------------------
+
+
+def x08_run(tree: Tree, work: Path, records: str) -> dict[str, Any]:
+    """§4's case in an empty project of `tree`: the four records registered (`register_record`,
+    the wheel ships no `benchmarks/x08`), `changeset.json` committed, `solve` under `default`;
+    the public documents and the bundle."""
+    project = work / "projects" / f"x08-{tree.label}"
+    tree.init(project, f"e2e-x08-{tree.label}")
+    registered = tree.ok(
+        project,
+        "register_record",
+        {"file": {"format": "record-v2-json", "content": records}},
+    )
+    committed = tree.ok(project, "commit_change", read_json(X08 / "changeset.json"))
+    if committed["status"] != "committed":
+        raise CheckError(f"the change set ended {committed['status']}")
+    started = time.monotonic()
+    solved = tree.ok(
+        project, "solve", {"revision_id": committed["revision_id"], "policy_id": "default"}
+    )
+    wall = time.monotonic() - started
+    bundle = bundle_of(project, solved["job_id"])
+    return {
+        "project": project,
+        "registered": sorted(r["record_sha256"] for r in registered["results"]),
+        "validation": committed["validation"]["status"],
+        "solved": {k: solved[k] for k in ("job_status", "outcome", "verification_status")},
+        "wall_seconds": round(wall, 1),
+        "bundle": bundle,
+    }
+
+
+def x08_problems(run: Mapping[str, Any]) -> tuple[list[str], dict[str, Any]]:
+    """What the public documents of one x08 run show against §4 and §6 (A22's amounts by class
+    S; the four records embedded with every source `permitted`, ADR 0061 D11): the problems and
+    the key numbers."""
+    reference = read_json(X08 / "reference.json")["values"]["PR_DECANTER"]
+    problems: list[str] = []
+    if run["registered"] != sorted(X08_RECORDS):
+        problems.append(f"registered {run['registered']}")
+    if run["validation"] != "READY_FOR_SIMULATION":
+        problems.append(f"validation {run['validation']}")
+    if tuple(run["solved"].values()) != ("completed", "CONVERGED", "VERIFIED"):
+        problems.append(f"solve {run['solved']}")
+    artifacts = Path(run["bundle"]) / "artifacts"
+    state = read_json(artifacts / "solution-state.json")
+    certificate = read_json(artifacts / "solution-certificate.json")
+    (energy,) = [c for c in certificate["checks"] if c["id"] == "energy_balance.decanter"]
+    tau = float(energy["tolerance"])
+    signatures = {p["point"]: p["signature"] for p in state["state_points"]}
+    if signatures.get("decanter#drum") != "FLUID+FLUID.2+FLUID.3":
+        problems.append(f"drum signature {signatures.get('decanter#drum')}")
+    variables = state["variables"]
+    worst = 0.0
+    for port, connection in (("vapor", "V"), ("light", "L"), ("heavy", "H")):
+        registered = reference["outlets"][port]
+        for c in ("W", "H"):
+            found, expected = (
+                float(variables[f"{connection}@mixed~n[{c}]"]),
+                float(registered[f"n_{c}"]),
+            )
+            if expected < 1e-2 * float(registered["n_total"]):
+                continue  # a trace: A22's ln rule is the test's (tests/x08/test_decanter.py)
+            error = abs(found - expected)
+            worst = max(worst, error / expected)
+            if error > 1e-8 * expected + X08_DN_DH * tau:
+                problems.append(f"{port} n_{c} {found!r} (|d| {error:.2e})")
+    index = read_json(artifacts / "records-index.json")["records"]
+    embedded = sorted(
+        e["sha256"]
+        for e in index
+        if e["embedded"] and all(s["assessment"] == "permitted" for s in e["sources"])
+    )
+    if embedded != sorted(X08_RECORDS):
+        problems.append(f"embedded and permitted: {embedded}")
+    numbers = {
+        "verification": run["solved"]["verification_status"],
+        "worst_amount_rel": worst,
+        "tau_E": tau,
+        "embedded": len(embedded),
+        "wall_seconds": run["wall_seconds"],
+    }
+    return problems, numbers
+
+
+def check_case_s1(wheel: Tree, run: Mapping[str, Any]) -> Outcome:
+    problems, numbers = x08_problems(run)
+    text = (
+        f"x08-decanter on the wheel: {run['validation']}, {run['solved']['outcome']} "
+        f"{numbers['verification']} in {numbers['wall_seconds']} s; drum FLUID+FLUID.2+FLUID.3; "
+        f"worst amount error {numbers['worst_amount_rel']:.2e} relative (tau_E "
+        f"{numbers['tau_E']:.3g} W); {numbers['embedded']}/4 records embedded, permitted"
+    )
+    return Outcome(
+        "S-1",
+        not problems,
+        text if not problems else f"{'; '.join(problems)} | {text}",
+        {"run": {k: str(v) for k, v in run.items()}, "numbers": numbers},
+        [
+            "public: wheel CLI api register_record, commit_change, solve (default); the "
+            "bundle's solution-state, certificate and records-index read from the project",
+        ],
+    )
+
+
+def run_case(case: str, wheel: Tree, checkout: Tree, work: Path) -> list[Outcome]:
+    """`--case x08-decanter`: S-1 on the wheel's run; S-5 on both runs' bundles (the checkout's
+    run is S-5's second source, its problems S-5's)."""
+    assert case == "x08-decanter", case
+    records = checkout.worker("x08records", shas=list(X08_RECORDS))["content"]
+    outcomes = []
+    try:
+        wheel_run = x08_run(wheel, work, records)
+        outcomes.append(check_case_s1(wheel, wheel_run))
+    except CheckError as error:
+        return [Outcome("S-1", False, str(error)), Outcome("S-5", False, "not run (no S-1)")]
+    try:
+        checkout_run = x08_run(checkout, work, records)
+    except CheckError as error:
+        return [*outcomes, Outcome("S-5", False, f"checkout run: {error}")]
+    problems, numbers = x08_problems(checkout_run)
+    replay = check_s5(wheel, checkout, wheel_run, checkout_run, work)
+    replay.detail["checkout_run"] = numbers
+    if problems:
+        replay = Outcome(
+            "S-5", False, f"checkout run: {'; '.join(problems)} | {replay.line}", replay.detail
+        )
+    return [*outcomes, replay]
 
 
 # -- workers: run inside the tree under test -----------------------------------------------------
@@ -1269,6 +1475,19 @@ def worker_r0compare(payload: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def worker_x08records(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """The X08 records' identity projections from the checkout's legacy store, as one
+    `record-v2-json` file's content (the wheel ships no `benchmarks/x08`)."""
+    from openflowsheet.records.identity import identify
+    from openflowsheet.records.importers.legacy import available_records
+
+    wanted = set(payload["shas"])
+    found = [r for r in available_records() if identify(r).record_sha256 in wanted]
+    if len(found) != len(wanted):
+        raise CheckError(f"{len(found)} of the {len(wanted)} X08 records in the legacy store")
+    return {"content": json.dumps(found), "count": len(found)}
+
+
 WORKERS: Final[dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]]] = {
     "admission": worker_admission,
     "outlet": worker_outlet,
@@ -1276,13 +1495,15 @@ WORKERS: Final[dict[str, Callable[[Mapping[str, Any]], dict[str, Any]]]] = {
     "reproduce": worker_reproduce,
     "s6write": worker_s6write,
     "r0compare": worker_r0compare,
+    "x08records": worker_x08records,
 }
 
 
 def run_worker(name: str, payload: Mapping[str, Any]) -> int:
-    global ROOT, FB04  # noqa: PLW0603 - the worker runs from a copy of the script, outside the tree
+    global ROOT, FB04, X08  # noqa: PLW0603 - the worker runs from a copy of the script, outside the tree
     ROOT = Path(payload["root"])
     FB04 = ROOT / "benchmarks/f5/fb04"
+    X08 = ROOT / "benchmarks/x08"
     result = {**WORKERS[name](payload), **_worker_header()}
     print("WORKER " + json.dumps(result, sort_keys=True))
     return 0
@@ -1409,6 +1630,8 @@ def _execute(arguments: argparse.Namespace, work: Path) -> int:
             record(Outcome(check, False, f"setup failed: {str(error)[:300]}"))
         selected = []
     assert (wheel is None) == (checkout is None) or not selected
+    if arguments.case is not None:
+        return _finish_case(arguments.case, wheel, checkout, work, detail, started, record)
     # A check runs when chosen or when a chosen one reads its product (S-2 needs S-1's project;
     # S-5, S-6 and S-8 need both runs).
     needs = {
@@ -1478,6 +1701,38 @@ def _execute(arguments: argparse.Namespace, work: Path) -> int:
     print(f"# detail {work / 'slice_e2e.json'} ({detail['elapsed_seconds']} s)", flush=True)
     print(summary, flush=True)
     return 0 if results and all(results) else 1
+
+
+def _finish_case(
+    case: str,
+    wheel: Tree | None,
+    checkout: Tree | None,
+    work: Path,
+    detail: dict[str, Any],
+    started: float,
+    record: Callable[[Outcome], None],
+) -> int:
+    """`--case`: S-1 and S-5 of the case (a setup failure has recorded every check already)."""
+    detail["case"] = case
+    if wheel is not None and checkout is not None:
+        try:
+            for outcome in run_case(case, wheel, checkout, work):
+                record(outcome)
+        except Exception as error:  # a harness fault is a FAIL of the checks not yet recorded
+            detail.setdefault("faults", {})[case] = traceback.format_exc()
+            for check in CASE_CHECK_IDS:
+                if check not in detail["checks"]:
+                    record(Outcome(check, False, f"harness fault: {type(error).__name__}: {error}"))
+    results = [detail["checks"][c]["passed"] for c in CASE_CHECK_IDS if c in detail["checks"]]
+    summary = format_case_summary(case, results)
+    detail["summary"] = summary
+    detail["elapsed_seconds"] = round(time.monotonic() - started, 1)
+    (work / "slice_e2e.json").write_text(
+        json.dumps(detail, indent=1, sort_keys=True, default=str), encoding="utf-8"
+    )
+    print(f"# detail {work / 'slice_e2e.json'} ({detail['elapsed_seconds']} s)", flush=True)
+    print(summary, flush=True)
+    return 0 if results and all(results) and len(results) == len(CASE_CHECK_IDS) else 1
 
 
 def main(argv: Sequence[str] | None = None) -> int:

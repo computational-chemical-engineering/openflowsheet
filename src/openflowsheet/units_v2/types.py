@@ -14,12 +14,13 @@ F5 contract and F6-WO4).
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from openflowsheet.canonical import document_sha256
+from openflowsheet.units_v2.routing import Routing
 
 if TYPE_CHECKING:
     from openflowsheet.compile.spec import EquationSpec
@@ -32,9 +33,11 @@ __all__ = [
     "CausalUnitModelV2",
     "ContributionV2",
     "Mode",
+    "OpeningView",
     "OwnedVariable",
     "PointInput",
     "RawRead",
+    "ReseedValue",
     "RowSpecV2",
     "SpecificationRow",
     "StatePointRequest",
@@ -52,10 +55,6 @@ DECLARATION_FORMAT = "openflowsheet-unit-declaration-v1"
 type Mode = Literal["steady", "dynamic"]
 #: ADR 0063's `MaterialModel` (F4-WO4a); not built yet.
 type MaterialModel = Any
-#: The opening's view of a port for `reseed` (D8, kind `unit_code`; ADR 0064); not built yet.
-type OpeningView = Any
-#: What `reseed` returns (D8); not built yet.
-type ReseedValue = Any
 #: A state-point spec: two (quantity, kind) pairs (D2).
 type PointSpec = tuple[tuple[str, str], tuple[str, str]]
 #: A source of one state-point spec value (D2 `inputs`, Amendment 6): `("port", <port>)`, that
@@ -70,10 +69,15 @@ def _frozen(mapping: Mapping[str, Any]) -> Mapping[str, Any]:
 @dataclass(frozen=True)
 class BoundConnection:
     """One connection on a port, in the port's order, with its definition's SHA (`None` for an
-    energy or signal connection)."""
+    energy or signal connection) and its carried index (ADR 0065 D1 as amended, F5-WO2b Q5 (a)):
+    the index of each carried amount slot as the connection's `n` renders it inside the
+    brackets, in the layout's carried order (ADR 0062 D8); `()` for an energy or signal
+    connection and where no layout exists. `declare` may name rows by it; owned variable and
+    parameter ids never read it."""
 
     connection: str
     definition_sha256: str | None
+    carried: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -239,19 +243,26 @@ class SpecificationRow:
     """A `fixed` specification with a `{variable}` target, resolved (D4, Amendment 6): its id,
     the target's variable id, its quantity kind and its value in SI (ADR 0016 D5's reader), and
     the kind's dimension (ADR 0001 D1.2's exponent vector, for the row's `RowSpecV2`). The
-    compiler lowers it to the parameter `<id>~p` and the row `<id>#spec`: target - `<id>~p`."""
+    compiler lowers it to the parameter `<id>~p` and the row `<id>#spec`: target - `<id>~p`.
+
+    `derived` is `(X, S)` for a `{derived: X, stream: S}` target (sheet C3): `target` is then the
+    specification's X input `<id>~x[X]`, a variable the compiler adds, pinned by `<id>#spec`,
+    that feeds the XP point `<id>#xp` of the X-form row `<id>#xform` (`units_v2.compile`)."""
 
     id: str
     target: str
     kind: str
     value: float
     dimension: tuple[int, ...]
+    derived: tuple[str, str] | None = None
 
 
 @dataclass(frozen=True)
 class ContributionV2:
     """D1: what one instance adds in steady mode. `parameters` are (parameter id, value) in
-    declaration order; `blocks` are opaque unit blocks (D14 only)."""
+    declaration order; `blocks` are opaque unit blocks (D14 only); `routing` the manifest's
+    `phase_routing` entries (D9): the compiler adds each routed port's per-component amount rows,
+    so the unit's rows hold none (DECISION F6-W4b2b-3)."""
 
     rows: tuple[RowSpecV2, ...] = ()
     owned_variables: tuple[OwnedVariable, ...] = ()
@@ -259,6 +270,7 @@ class ContributionV2:
     state_points: tuple[StatePointRequest, ...] = ()
     forms: tuple[ZeroFlowFormInstance, ...] = ()
     blocks: tuple[Any, ...] = ()
+    routing: tuple[Routing, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -279,6 +291,40 @@ class UnitEvaluationV2:
             raise ValueError(
                 f"a unit evaluation with status {self.status!r} carries no outlet, energy or work"
             )
+
+
+@dataclass(frozen=True)
+class OpeningView:
+    """D8 (kind `unit_code`, F6-W4b3b): what `reseed` sees of the opening it re-seeds at.
+    `values` is the opening's state by variable id, every seed of the pass before this one
+    applied; `material` the unit's material wiring; `point(<local point id>, overrides)` is
+    that point of the unit evaluated at `values` with `overrides` (variable id -> value)
+    written over them, opened first when the point is `equilibrium` (ADR 0064 D4), as a
+    mapping output symbol -> value (`<slot>.<output>`, a point output's own name). A refused
+    evaluation raises as `MaterialModel.evaluate` does."""
+
+    instance: str
+    values: Mapping[str, float]
+    point: Callable[[str, Mapping[str, float]], Mapping[str, float]]
+    #: The unit's material wiring (`WiringV2.material`): port -> its connections.
+    material: Mapping[str, Sequence[ConnectionLayout]] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "values", _frozen(self.values))
+        object.__setattr__(self, "material", _frozen(self.material))
+
+
+@dataclass(frozen=True)
+class ReseedValue:
+    """What `reseed` returns (D8): the outlet's re-seeded `h` (J/kg on `mat-v1`) and the owned
+    variables re-seeded with it (an owned `{variable}` input of a point, from the value its tie
+    row gives at the opening, sheet C6; Amendment 6), by variable id."""
+
+    h: float
+    owned: Mapping[str, float] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "owned", _frozen(self.owned))
 
 
 class UnitModelV2(Protocol):

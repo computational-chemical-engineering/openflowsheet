@@ -258,15 +258,21 @@ def test_d15_the_18_built_in_semantic_roles_are_registered(builtin: Registry) ->
 def test_the_verdict_rows_cover_the_v2_native_units(probed: Registry) -> None:
     rows = coverage_matrix.verdict_rows(probed)
     units = {row["unit"] for row in rows}
-    # The legacy units are outside; SL-18a's `std.json` registers the three `std.*` seed units.
-    assert units == {"probe.heater", "probe.exchanger", "std.feed", "std.sink", "std.turbine"}
+    # The legacy units are outside; SL-18a's `std.json` registers the `std.*` seed units (F6-W5b1:
+    # `std.valve`; F6-W5b1b: `std.splitter`; F6-W5b2: `std.mixer`, `std.heater`; F6-W5b3:
+    # `std.pump`, `std.compressor`; X08-WO2: `std.decanter`).
+    assert units == {
+        "probe.heater", "probe.exchanger", "std.feed", "std.sink", "std.turbine", "std.valve",
+        "std.splitter", "std.mixer", "std.heater", "std.pump", "std.compressor",
+        "std.flash", "std.decanter",
+    }  # fmt: skip
     methods = len(probed.descriptors(("property_method",)))
     probes = [row for row in rows if row["unit"].startswith("probe.")]
     # Both probe units name `conn:nTP-v1`, so `mat-v1` is not on their definition axis.
     assert len(probes) == 2 * methods and {row["definition"] for row in probes} == {"nTP-v1"}
     # The `std.*` units name `conn:mat-v1` only.
     std = [row for row in rows if row["unit"].startswith("std.")]
-    assert len(std) == 3 * methods and {row["definition"] for row in std} == {"mat-v1"}
+    assert len(std) == 11 * methods and {row["definition"] for row in std} == {"mat-v1"}
     assert len(rows) == len(probes) + len(std)
     assert coverage_matrix.untyped(rows, CATALOGUE) == []
     by_key = {(r["unit"], r["method"], r["definition"]): r for r in rows}
@@ -280,5 +286,10 @@ def test_the_verdict_rows_cover_the_v2_native_units(probed: Registry) -> None:
     ]
 
 
-def test_the_committed_verdict_table_is_clean(tmp_path: Path) -> None:
-    assert coverage_matrix.run("check", tmp_path / "coverage-matrix.log") == 0
+def test_the_committed_verdict_table_is_clean(builtin: Registry) -> None:
+    """The committed table's verdict half (every row without its F6-W5b6a `case`) is the
+    regenerated one, with no untyped refusal; its case half is `test_coverage_cases.py`'s."""
+    rows = coverage_matrix.verdict_rows(builtin)
+    committed = json.loads(coverage_matrix.TABLE.read_text(encoding="utf-8"))["rows"]
+    assert [{k: v for k, v in row.items() if k != "case"} for row in committed] == rows
+    assert coverage_matrix.untyped(rows, CATALOGUE) == []

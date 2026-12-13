@@ -99,6 +99,7 @@ from openflowsheet.orchestrator.policies import (
     unapplied_on_route,
 )
 from openflowsheet.orchestrator.policy_validation import is_project_policy_id
+from openflowsheet.records.stack import StoreStack
 from openflowsheet.studies.surrogate.iterations import StoredManifest
 from openflowsheet.studies.surrogate.iterations import predecessors as iteration_predecessors
 from openflowsheet.studies.surrogate.plan import PlanRefusedError
@@ -160,6 +161,7 @@ def admit_solve(
     limits: Limits,
     active_jobs: int,
     surrogates: SurrogateResolver | None = None,
+    records: StoreStack | None = None,
     warm_source_found: bool = False,
     project_policies: Mapping[str, SolvePolicy],
 ) -> SolveAdmission | ApiError:
@@ -169,13 +171,15 @@ def admit_solve(
     SurrogateManifests for the binder (M04 spec §8.2, `surrogate_resolver`);
     `warm_source_found` says whether `body.warm_start.job_id` names a `solve` job of the project
     that holds a solution state (the store's `solution_of_job`); `project_policies` are the
-    project's registered solve policies by id (ADR 0078 D4.6, `solve_policy_registry.load`)."""
+    project's registered solve policies by id (ADR 0078 D4.6, `solve_policy_registry.load`);
+    `records` is the project's record stack, read by steps 2 and 3 for a v2 revision on the
+    compiled route (`validation.v2_admission`, R-1084)."""
     # 1. The revision exists.
     if document is None:
         return _error("not_found", f"no revision {revision_id!r}", revision_id=revision_id)
 
     # 2. It is ready for simulation.
-    report = validate(document, "simulation", surrogates=surrogates)
+    report = validate(document, "simulation", surrogates=surrogates, records=records)
     if report.status != "READY_FOR_SIMULATION":
         return _error(
             "revision_not_ready",
@@ -184,7 +188,7 @@ def admit_solve(
         )
 
     # 3. A route exists (R2.6; `v2_compiled`, LINE07-SL-18-R ruling 1).
-    route = select_solve_route(document, surrogates=surrogates)
+    route = select_solve_route(document, surrogates=surrogates, records=records)
     if not isinstance(route, Route):
         return _error(
             "revision_unsupported",

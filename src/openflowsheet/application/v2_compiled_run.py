@@ -26,10 +26,48 @@ S18a-7; moved there by SL-18d, DECISION F8-SL18d-1).
 
 **Start.** Upstream propagation (each unit's manifest `initialization`): a feed outlet's amounts
 are the fixed specifications on them, its ĥ the feed point's at (t_spec, p_spec); a turbine's
-outlet is its inlet at P = p_spec; owned variables are the units' `initialize` seeds, any other
-owned variable (W) 0.0. A feed whose outlet is exactly dormant is refused
-`construct_unavailable(zero_flow_form:present, F6-WO4)` before its point is evaluated (ADR 0065
-D6; LINE07-SL-18-R2 §12.2).
+outlet is its inlet at P = p_spec; a unit whose every outlet port is D8 `copy_inlet` (`std.valve`,
+`std.splitter`) seeds each connection on that port with its inlet port's first connection's state
+(amounts, ĥ, P; DECISION F6-W5b1c-6); a unit whose one outlet is D8 `unit_code` (`std.mixer`,
+`std.heater`) seeds it from its own `reseed` at the start (`_unit_code_start`; finding F6-W5b1-F5,
+DECISION F6-W5b6b-1); any other unit's outlets are unseeded, so a unit downstream of one never
+starts (`initializer:cycle`). Owned variables are the units' `initialize` seeds, any
+other owned variable (W) 0.0. A feed whose outlet is exactly dormant opens its point dormant
+(sheet C4, ADR 0065 D6: not evaluated, outputs labels; DECISION F6-W4b3a-2) and seeds the outlet's
+ĥ with the label `+0.0` (D7's `zero`: a feed has no inlet).
+
+**The no-read rule per opening** (ADR 0065 D6, Q5.R7; F6-W4b3a). The raw-read sets are the
+compiler's; the opening's inactive set is every candidate family an `equilibrium` point's opened
+signature does not hold, and every slot of a point its opening found dormant. At the first
+`pattern()` or `residual()` after an opening (the points' signatures, their dormancy or the
+swapped rows changed), each declared row not swapped by a present form that raw-reads an inactive
+slot is refused `inactive_phase_read(<row>, <phase>)`: `V2RunRefusedError`, out of the contract,
+as `open_forms`' refusal (DECISION F6-W4b3a-4).
+
+**Zero-flow forms** (ADR 0065 D7; F6-W4b1). The spec holds the declared rows only (its
+`model_version` never moves); `V2Problem` applies the swap of the forms the contract opens
+`present` (`open_forms`): each swapped row's residual and Jacobian row are replaced in place by its
+label row's (`units_v2.forms.LabelRow`: `+1` at the outlet's field, `-1` at the first inlet's),
+under the label row's id, kind, nominal and tolerance (the policy's, for the target's kind; a kind
+it does not carry is refused `PolicyScalesError` when the form opens). `swapped_rows` gives the
+closure's ADR 0012 D4 (c) test its values.
+
+**Routed outlets** (ADR 0065 D9; F6-W4b2b). A routed point's coordinate is `phase_routing` per
+unit instance (`units_v2.compile.RoutedPoint`). `phase_routing(instance, x)` routes the point's
+flash at x (`MaterialModel.discover`; `routing.route` over each phase's id, family, character, q
+and mass density 1/v); `open_routing` installs the assignment. Each framework row
+`<instance>.route_<port>_<k>` is then replaced in place, as a swapped row is, by
+`port_k - sum_{p in port} n_p,k` (summed from +0.0 in the port's routing order, as
+`routing.port_amounts`), its Jacobian row `+1` at the port's amount and `-dn_p,k/d(inputs)` at
+the point's input variables, both from the point evaluation's per-slot amounts
+(`PointEvaluation.phase_amounts`, an internal channel: no output name, DECISION F6-W4b2b-2). The
+row keeps its id, kind, nominal and tolerance. A port with no phase is `port_k - 0.0`: dormant,
+the unit's zero-flow forms apply. A phase of the assignment the point's opened set does not hold
+raises `DomainError`. A unit's routed enthalpy rows (`routed_enthalpy_rows`, port -> its local
+row; std.flash's `FLS-h:<port>`, DECISION F6-W5b4a-2) are declared `ṁ_port ĥ_port`; unless a
+form swaps them, the opened assignment's `sum_{p in port} n_p h_p` (summed from +0.0 in routing
+order, the point's per-phase `n` and `h` outputs) is subtracted from the declared value and its
+Jacobian row `-(h_p dn_p + n_p dh_p)` at the point's inputs added to the declared row's.
 """
 
 from __future__ import annotations
@@ -49,7 +87,6 @@ from openflowsheet.compile.structure_v2 import configuration_sha256
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.definitions import definition_sha256
 from openflowsheet.material.layout import (
-    ComponentFacts,
     ConnectionLayout,
     MaterialFacts,
     MaterialLayout,
@@ -58,11 +95,18 @@ from openflowsheet.material.layout import (
 from openflowsheet.material.model import Composition, MaterialModel
 from openflowsheet.material.phase_id import render_phase_set
 from openflowsheet.material.scales import EnergyScales, PolicyScalesError, energy_scales
-from openflowsheet.methods.compose import ComposedProvider, compose
+from openflowsheet.methods.compose import ComposedProvider, CompositionRefusedError
 from openflowsheet.methods.lock_view import DataLock
+from openflowsheet.methods.native import NativeProvider, compose_method
 from openflowsheet.numerics.scaling import Scaling
 from openflowsheet.numerics.solve_record import SolvePolicy, Trace
-from openflowsheet.phase.contract import PHASE_SET, ZERO_FLOW_FORM, ContractResult, solve
+from openflowsheet.phase.contract import (
+    PHASE_ROUTING,
+    PHASE_SET,
+    ZERO_FLOW_FORM,
+    ContractResult,
+    solve,
+)
 from openflowsheet.phase.labels import label
 from openflowsheet.records.lock import (
     build_lock,
@@ -77,7 +121,13 @@ from openflowsheet.revision_v2 import RevisionV2, parse
 from openflowsheet.run.solution_state import document_v2
 from openflowsheet.units import convert_input_value
 from openflowsheet.units_v2 import forms as zero_flow
-from openflowsheet.units_v2.binding import admit, specification_rows, validation_context
+from openflowsheet.units_v2 import reactivation
+from openflowsheet.units_v2.binding import (
+    admit,
+    record_component_facts,
+    specification_rows,
+    validation_context,
+)
 from openflowsheet.units_v2.compile import (
     CompiledUnitsV2,
     PointOpening,
@@ -85,10 +135,16 @@ from openflowsheet.units_v2.compile import (
     compile_units,
     material_spec,
 )
+from openflowsheet.units_v2.compile import point_id as v2_point
+from openflowsheet.units_v2.points import opening_refusals
+from openflowsheet.units_v2.routing import Assignment, Phase, Routed, route
 from openflowsheet.units_v2.types import (
     BoundConnection,
+    OpeningView,
+    RawRead,
     SpecificationRow,
     UnitBinding,
+    UnitDeclaration,
     WiringV2,
     ZeroFlowFormInstance,
 )
@@ -142,10 +198,12 @@ class _Material:
     convention: str | None
     scales: EnergyScales
 
-    def fresh(self) -> tuple[MaterialModel, ComposedProvider]:
-        """A fresh composition on the lock (ADR 0063 D8) and a material model over it."""
+    def fresh(self) -> tuple[MaterialModel, ComposedProvider | NativeProvider]:
+        """A fresh composition on the lock (ADR 0063 D8) and a material model over it, through
+        `compose_method` (a delegating method by `compose`, unchanged; a native one by
+        `compose_native`, F4-WO5c)."""
         (substream,) = self.substreams  # the slice: one substream (F5-WO2 widens it)
-        provider = compose(self.descriptor, self.lock, substream, convention=self.convention)
+        provider = compose_method(self.descriptor, self.lock, substream, convention=self.convention)
         composition = Composition(substream, self.descriptor.id, self.descriptor.version, provider)
         return MaterialModel(self.lock, [composition], self.scales), provider
 
@@ -185,6 +243,45 @@ def _si(name: str, entry: Mapping[str, Any]) -> float:
     return float(value)
 
 
+def _parameter(name: str, entry: Mapping[str, Any] | str) -> float | str:
+    """An instance parameter as the unit's factory takes it: a quantity in SI (`_si`), a choice
+    parameter's string as given (LINE07-X08 ruling 6; `_parameter_refusals` admitted it)."""
+    return entry if isinstance(entry, str) else _si(name, entry)
+
+
+def _choice(declared: Mapping[str, Any]) -> bool:
+    """A choice parameter (ADR 0065 D2 as amended by LINE07-X08 ruling 6): structural, not
+    manipulable, dimensionless, its `domain.values` all strings."""
+    values = (declared.get("domain") or {}).get("values") or ()
+    return (
+        declared.get("structural") is True
+        and declared.get("manipulable") is False
+        and declared.get("quantity_kind") == "dimensionless"
+        and bool(values)
+        and all(isinstance(v, str) for v in values)
+    )
+
+
+def _parameter_refusals(manifest: Mapping[str, Any], instance: Mapping[str, Any]) -> list[Coded]:
+    """The instance's parameters against its manifest (LINE07-X08 ruling 6): a string only on a
+    choice parameter and only one of its `values`; a quantity on a choice parameter, a string on
+    any other parameter, or a string outside `values` is `parameter_quantity_invalid`."""
+    declared = {p["name"]: p for p in manifest.get("parameters") or ()}
+    refusals = []
+    for name, entry in instance["parameters"].items():
+        found = declared.get(name)
+        values = found["domain"]["values"] if found is not None and _choice(found) else None
+        if isinstance(entry, str):
+            admitted = values is not None and entry in values
+        else:
+            admitted = values is None
+        if not admitted:
+            refusals.append(
+                Coded("parameter_quantity_invalid", {"instance": instance["id"], "parameter": name})
+            )
+    return refusals
+
+
 @dataclass(frozen=True)
 class _Topology:
     layouts: Mapping[str, ConnectionLayout]
@@ -197,14 +294,22 @@ class _Topology:
 
 def _builder(
     registry: Registry, model_id: str, version: str
-) -> Callable[[Mapping[str, float]], Any] | Coded:
+) -> Callable[[Mapping[str, float | str]], Any] | Coded:
     """The unit's D7 factory, version-exact through the registry (recorded in the run's usage,
     ADR 0060 D8; LINE07 SL-18-R §5.1), or its refusal (DECISION F8-SL18c-2): no factory is
     `construct_unavailable(v2_unit:<model>, F6-WO5)`; any other factory refusal is its own. A
     model or version the registry does not hold is unreachable here: F2 refuses it before a run
     (`admit` skips it, DECISION F8-SL18b-6), so it raises `AssertionError`, kept under `-O`
-    (review F6F8-slice ruling 6, SL18c-2)."""
+    (review F6F8-slice ruling 6, SL18c-2). Before the factory (ADR 0065 D14, D18; E-F6-13,
+    DECISION F6-W5b6b-3): a `cape_open` unit is `construct_unavailable(cape_open, X15)`, a unit
+    whose manifest `modes` lacks `steady` (a `cosimulation` unit's are `[dynamic]`)
+    `mode_unsupported(steady)`: the route's runs are steady."""
     try:
+        manifest = registry.resolve("unit_model", model_id, version).document["payload"]
+        if manifest["execution"]["class"] == "cape_open":
+            return _unavailable("cape_open", "X15")
+        if "steady" not in manifest["modes"]:
+            return Coded("mode_unsupported", {"mode": "steady"})
         found = registry.factory("unit_model", model_id, version)
     except (KeyError, ValueError) as unheld:
         raise AssertionError(
@@ -233,10 +338,14 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         given.connection: draft_connection(given, facts)
         for given in revision.connection_inputs(shas)
     }
-    if any(len(_carried(layout)) > 1 for layout in layouts.values()):
-        # The slice's phase service is C = 1 (`phase.flash`, F5-WO2); `std.turbine` would
-        # refuse more amounts untyped when its rows are built (DECISION F8-SL18e-7).
-        raise V2RunRefusedError([_unavailable("flash:multicomponent", "F5-WO2")])
+    # At C > 1 a routed outlet whose contribution does not route it (no per-phase amounts the
+    # point serves) stays refused typed (DECISION F8-SL18e-7); an unrouted unit builds one row
+    # per carried amount, named by its binding's carried index (F5-WO2b Q5), and runs (F6-W5b1c,
+    # finding F6-W5b1-F5; DECISION F6-W5b1c-5), and so does a routed one whose point serves its
+    # ports (`std.flash`, F6-W5b4a).
+    carried = {c: carried_index(layout) for c, layout in layouts.items()}
+    multicomponent = any(len(_carried(layout)) > 1 for layout in layouts.values())
+    multicomponent_refusal = _unavailable("flash:multicomponent", "F5-WO2")
     refusals: list[Coded] = []
     units: list[UnitToCompile] = []
     terms: list[UnitTerms] = []
@@ -248,7 +357,12 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         if isinstance(builder, Coded):
             refusals.append(builder)
             continue
-        parameters = {n: _si(n, e) for n, e in instance["parameters"].items()}
+        manifest = registry.resolve("unit_model", model_id, instance["model"]["version"])
+        invalid = _parameter_refusals(manifest.document["payload"], instance)
+        if invalid:
+            refusals.extend(invalid)
+            continue
+        parameters = {n: _parameter(n, e) for n, e in instance["parameters"].items()}
         unit = builder(parameters)
         ports: dict[str, list[ConnectionLayout]] = {}
         inlets: list[str] = []
@@ -260,19 +374,39 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
                 if connection[end].get("instance") == instance["id"]:
                     ports.setdefault(connection[end]["port"], []).append(layouts[connection["id"]])
                     (outlets if end == "from" else inlets).append(connection["id"])
+        # A carried index that names two amounts alike (two substreams carrying one component)
+        # cannot name one row per amount: the unit is refused typed (F5-WO2b section 6).
+        ambiguous = [
+            _unavailable(f"carried_index:{c}", "design-lane")
+            for c in (*inlets, *outlets)
+            if len(set(carried[c])) != len(carried[c])
+        ]
+        if ambiguous:
+            refusals.extend(r for r in ambiguous if r not in refusals)
+            continue
         binding = UnitBinding(
             instance["id"],
             {},
             {
-                p: tuple(BoundConnection(c.connection, c.definition_sha256) for c in found)
+                p: tuple(
+                    BoundConnection(c.connection, c.definition_sha256, carried[c.connection])
+                    for c in found
+                )
                 for p, found in ports.items()
             },
             {"main": material.method_set_sha256},
             "steady",
         )
         wiring = WiringV2({p: tuple(found) for p, found in ports.items()}, {})
-        units.append(UnitToCompile(unit, binding, wiring))
-        contribution = unit.contribute(unit.declare(binding), wiring, None, "steady")
+        declaration = unit.declare(binding)
+        contribution = unit.contribute(declaration, wiring, None, "steady")
+        if multicomponent and declaration.routing:
+            served = tuple((r.point, r.ports) for r in contribution.routing)
+            if served != declaration.routing:
+                if multicomponent_refusal not in refusals:
+                    refusals.append(multicomponent_refusal)
+                continue
+        units.append(UnitToCompile(unit, binding, wiring, tuple(inlets), tuple(outlets)))
         owned = contribution.owned_variables
         kinds.update((v.vid, v.quantity_kind) for v in owned)
         forms.update(((instance["id"], f.id), f) for f in contribution.forms)
@@ -284,7 +418,7 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
                 tuple(outlets),
                 tuple(v.vid for v in owned if v.role in _WORK_ROLES),
                 tuple(v.vid for v in owned if v.role in _DUTY_ROLES),
-                parameters,
+                {n: v for n, v in parameters.items() if not isinstance(v, str)},
             )
         )
     specifications, refused = specification_rows(revision)
@@ -297,7 +431,7 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
 def _compile(
     revision: RevisionV2,
     topology: _Topology,
-    fresh: tuple[MaterialModel, ComposedProvider],
+    fresh: tuple[MaterialModel, ComposedProvider | NativeProvider],
     lock_sha: str,
 ) -> CompiledUnitsV2:
     """Every point an `equilibrium` point whose candidates are the method's phase models (ADR
@@ -327,8 +461,8 @@ def _compile(
 class V2Problem:
     """`phase.contract.CompiledProblem` over the CasADi backend of a compiled v2 spec (D-S2):
     nominals and row tolerances from the policy (module docstring), lower bounds 0 on every
-    carried amount, the signature's coordinates `phase_set` per point and `zero_flow_form` per
-    (instance, form) in plan order."""
+    carried amount, the signature's coordinates `phase_set` per point, `zero_flow_form` per
+    (instance, form) in plan order and `phase_routing` per routed instance (module docstring)."""
 
     def __init__(
         self,
@@ -343,22 +477,58 @@ class V2Problem:
         self.backend = compile_problem(compiled.spec)
         meta = self.backend.metadata
         self.context = EvaluationContext(meta.model_version, meta.constants_sha256)
+        self.policy = policy
         self.variable_ids = compiled.spec.variable_ids
+        self._position = {v: at for at, v in enumerate(self.variable_ids)}
+        #: Each D8 `copy_inlet` port's copy rows (target `h`, the inlet's first `h`) by instance
+        #: (`settle`).
+        self._copy_rows = {
+            u.binding.instance: tuple(
+                (_h_id(copy), _h_id(u.wiring.material[entry["inlet"]][0]))
+                for port, entry in sorted(entries.items())
+                if entry.get("kind") == "copy_inlet"
+                for copy in u.wiring.material.get(port, ())
+            )
+            for u in topology.units
+            if (entries := getattr(u.model, "reactivation", None) or {})
+        }
         self.row_ids = compiled.spec.equation_ids
         row_kinds = {r: compiled.rows[r].quantity_kind for r in self.row_ids}
         self.row_nominal = {r: _nominal(policy, k) for r, k in row_kinds.items()}
         self.column_nominal = {v: _nominal(policy, topology.kinds[v]) for v in self.variable_ids}
         self.scaling = Scaling(column=self.column_nominal, row=self.row_nominal)
         self.row_tolerance = {r: _tolerance(policy, k) for r, k in row_kinds.items()}
+        self._declared = (self.row_ids, self.row_nominal, self.scaling, self.row_tolerance)
+        #: The opened forms' label rows by the index of the row each replaces (module docstring).
+        self._swap: dict[int, zero_flow.LabelRow] = {}
         self.lower_bounds = {
             c.variable_id(c.slots[i]): 0.0
             for c in topology.layouts.values()
             for sub in c.substreams
             for i in sub.carried
         }
-        self.coordinates = tuple((PHASE_SET, p) for p in compiled.points) + tuple(
-            (ZERO_FLOW_FORM, f"{i}:{f}") for i, f in compiled.forms
+        self.coordinates = (
+            tuple((PHASE_SET, p) for p in compiled.points)
+            + tuple((ZERO_FLOW_FORM, f"{i}:{f}") for i, f in compiled.forms)
+            + tuple((PHASE_ROUTING, i) for i in compiled.routed)
         )
+        index = {row: at for at, row in enumerate(self.row_ids)}
+        #: Each routed row's index -> (instance, port, carried k, port amount variable).
+        self._route_rows = {
+            index[row]: (name, port, k, vid)
+            for name, found in compiled.routed.items()
+            for port, rows in found.ports
+            for k, (row, vid) in enumerate(rows)
+        }
+        #: Each routed enthalpy row's index -> (instance, port) (module docstring).
+        self._route_energy = {
+            index[f"{u.binding.instance}.{row}"]: (u.binding.instance, port)
+            for u in topology.units
+            if u.binding.instance in compiled.routed
+            for port, row in (getattr(u.model, "routed_enthalpy_rows", None) or {}).items()
+        }
+        #: The opened assignment per routed instance (`open_routing`).
+        self._assignments: dict[str, Assignment] = {}
         self._ports = {
             u.binding.instance: {
                 port: [
@@ -372,6 +542,134 @@ class V2Problem:
             for u in topology.units
         }
         self._x: npt.NDArray[np.float64] | None = None
+        #: Each declared row's raw reads by compiled point id (`_check_opening`), and the
+        #: opening key last checked.
+        self._raw_reads = tuple(
+            (
+                row,
+                frozenset(
+                    RawRead(v2_point(row.partition(".")[0], read.point), read.slot, read.output)
+                    for read in compiled.rows[row].raw_reads
+                ),
+            )
+            for row in compiled.spec.equation_ids
+            if compiled.rows[row].raw_reads
+        )
+        self._checked: tuple[object, ...] | None = None
+        #: D8: the `h` targets a label row wrote that no re-seed has replaced (`reactivate`).
+        self.labelled: frozenset[str] = frozenset()
+
+    @property
+    def declared_tolerance(self) -> Mapping[str, float]:
+        """The declared rows' residual tolerances (no label row swapped in)."""
+        return self._declared[3]
+
+    @property
+    def declared_nominal(self) -> Mapping[str, float]:
+        """The declared rows' nominal scales (no label row swapped in)."""
+        return self._declared[1]
+
+    @property
+    def units(self) -> tuple[UnitToCompile, ...]:
+        return self.topology.units
+
+    @property
+    def layouts(self) -> Mapping[str, ConnectionLayout]:
+        return self.topology.layouts
+
+    def mark_labelled(self, labelled: frozenset[str]) -> None:
+        """D8: `labelled` holds a label; the material model counts every evaluation of a point
+        that reads one, or a unit variable a `unit_code` seed writes with it (`riders`)
+        (`LabelInputCounter`, DECISIONs F6-W4b3b-3, F6-W4b3c-2)."""
+        self.labelled = frozenset(labelled)
+        riders = reactivation.riders(self)  # DECISION F6-W4b3c-2: stale with their target
+        held = self.labelled.union(*(riders.get(v, frozenset()) for v in self.labelled))
+        self.model.mark_label_inputs(
+            {
+                pid: frozenset(
+                    k for k, v in enumerate((*bound.amounts, *bound.spec_inputs)) if v in held
+                )
+                for pid, bound in self.compiled.points.items()
+            }
+        )
+
+    def reactivate(
+        self,
+        x: npt.NDArray[np.float64],
+        labelled: frozenset[str] | None = None,
+        seeded: list[reactivation.Seeded] | None = None,
+    ) -> npt.NDArray[np.float64]:
+        """D8 at the opening `x` (`units_v2.reactivation`): the start vector with every flowing
+        labelled `h` re-seeded; `labelled` defaults to the problem's own (the forms present at
+        its last opening). Raises `V2RunRefusedError` (`reactivation_seed_unavailable`)."""
+        try:
+            found, remaining = reactivation.reactivate(
+                self, x, self.labelled if labelled is None else labelled, seeded=seeded
+            )
+        except reactivation.ReactivationRefusedError as error:
+            raise V2RunRefusedError(error.refusals) from error
+        self.mark_labelled(remaining)
+        return found
+
+    def reopen(
+        self, x: npt.NDArray[np.float64], present: frozenset[str]
+    ) -> npt.NDArray[np.float64]:
+        """D8 inside the contract (F6-W4b3b ruling R1, `CompiledProblem.reopen`): every labelled
+        target that no form in `present` labels is re-seeded at the contract's openings, each
+        unmarked as it is seeded; `x` itself when none is released. Raises `V2RunRefusedError`
+        (`reactivation_seed_unavailable`), which the contract does not catch."""
+        held = {
+            row_label.target
+            for (name, form), found in self.compiled.labels.items()
+            if f"{name}:{form}" in present
+            for row_label in found
+        }
+        released = self.labelled - held
+        if not released:
+            return x
+        try:
+            found_x, remaining = reactivation.reactivate(
+                self,
+                x,
+                self.labelled,
+                released=frozenset(released),
+                unmark=lambda vid: self.mark_labelled(self.labelled - {vid}),
+            )
+        except reactivation.ReactivationRefusedError as error:
+            raise V2RunRefusedError(error.refusals) from error
+        self.mark_labelled(remaining)
+        return found_x
+
+    def settle(self, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        """ADR 0065 D7 at a converged attempt (LINE07-X08 ruling 11, `CompiledProblem.settle`):
+        each present label row's target takes its source's value (`+0.0` for `zero`) and each
+        `copy_inlet` unit's outlet `h` its inlet's, exactly, unit by unit in plan order (the
+        units' compile order); `x` itself when no bit changes."""
+        position = self._position
+        settled = x
+        for target, source in self._settles():
+            value = 0.0 if source is None else float(settled[position[source]])
+            at = position[target]
+            if np.float64(settled[at]).tobytes() != np.float64(value).tobytes():
+                if settled is x:
+                    settled = np.array(x, dtype=np.float64)
+                settled[at] = value
+        return settled
+
+    def _settles(self) -> list[tuple[str, str | None]]:
+        """`settle`'s (target, source) pairs: per unit in plan order, its present label rows in
+        row order, then its copy rows (a `copy_inlet` unit has no form)."""
+        present: dict[str, list[zero_flow.LabelRow]] = {}
+        for _, row_label in sorted(self._swap.items()):
+            present.setdefault(row_label.form[0], []).append(row_label)
+        return [
+            pair
+            for name in (u.binding.instance for u in self.topology.units)
+            for pair in (
+                *((r.target, r.source) for r in present.get(name, ())),
+                *self._copy_rows.get(name, ()),
+            )
+        ]
 
     def point_inputs(self, point_id: str, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         self._x = np.array(x, dtype=np.float64)
@@ -395,12 +693,204 @@ class V2Problem:
         chosen = zero_flow.selected(form, amounts, inactive)
         return zero_flow.PRESENT if chosen else zero_flow.ABSENT
 
-    def residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
+    def open_forms(self, present: frozenset[str]) -> None:
+        """ADR 0065 D7: the swap of the forms `present` (`<instance>:<form>`; module
+        docstring)."""
+        labels = self.compiled.labels
+        for subject in sorted(present):
+            name, form = subject.split(":")
+            if (name, form) not in labels:
+                raise V2RunRefusedError([_unavailable(f"zero_flow_label:{name}:{form}", "F6-WO5")])
+        rows, nominal, scaling, tolerance = self._declared
+        index = {row: at for at, row in enumerate(rows)}
+        self._swap = {
+            index[row_label.swapped]: row_label
+            for (name, form), found in labels.items()
+            if f"{name}:{form}" in present
+            for row_label in found
+        }
+        # D8: a present form's label rows write their targets until a re-seed replaces them
+        self.mark_labelled(self.labelled | {row_label.target for row_label in self._swap.values()})
+        if not self._swap:
+            self.row_ids, self.row_nominal, self.scaling, self.row_tolerance = self._declared
+            return
+        swapped = {row_label.swapped for row_label in self._swap.values()}
+        self.row_ids = tuple(
+            self._swap[at].row if at in self._swap else row for at, row in enumerate(rows)
+        )
+        added = {row_label.row: row_label.kind for row_label in self._swap.values()}
+        self.row_nominal = {
+            **{r: v for r, v in nominal.items() if r not in swapped},
+            **{r: _nominal(self.policy, k) for r, k in added.items()},
+        }
+        self.row_tolerance = {
+            **{r: v for r, v in tolerance.items() if r not in swapped},
+            **{r: _tolerance(self.policy, k) for r, k in added.items()},
+        }
+        self.scaling = Scaling(column=scaling.column, row=self.row_nominal)
+
+    def phase_routing(self, instance: str, x: npt.NDArray[np.float64]) -> Routed:
+        """D9: Q4.R13's routing of `instance`'s point's flash at `x` (module docstring)."""
+        routed = self.compiled.routed[instance]
+        result = self.model.discover(routed.point, self.point_inputs(routed.point, x))
+        phases = [
+            Phase(p.phase.render(), p.phase.family, p.character, p.q, 1.0 / p.v)
+            for p in result.phases
+        ]
+        return route(routed.routing, phases)
+
+    def open_routing(self, instance: str, assignment: Assignment) -> None:
+        """D9: the assignment the routed rows of `instance` follow until the next opening."""
+        self._assignments[instance] = assignment
+
+    def phase_amounts(
+        self, vid: str, x: npt.NDArray[np.float64]
+    ) -> tuple[tuple[str, str, float], ...]:
+        """X08 review ruling 1 (Q1), DECISION LINE07-X08-WO4-Q4 (`ContractResult`'s
+        `amount:<point>:<label>`): for a routed port amount variable `vid`, each phase the open
+        assignment sends to its port, as (point, phase, the phase's amount of `vid`'s component
+        at `x`): the value the routed row reads (`_routed`). Empty for any other variable, or
+        where the point refuses at `x`."""
+        found: list[tuple[str, str, float]] = []
+        for name, port, k, routed in self._route_rows.values():
+            if routed != vid or name not in self._assignments:
+                continue
+            point = self.compiled.routed[name].point
+            try:
+                evaluation = self.model.evaluate(point, self.point_inputs(point, x))
+            except DomainError:
+                return ()
+            slots = {rendering: s for s, rendering in enumerate(self.model.signature(point) or ())}
+            found.extend(
+                (point, phase, evaluation.phase_amounts[slots[phase]][k])
+                for phase in self._assignments[name].port(port)
+                if phase in slots
+            )
+        return tuple(found)
+
+    def _routed(
+        self, x: npt.NDArray[np.float64]
+    ) -> dict[int, tuple[float, list[tuple[str, float]]]]:
+        """Each routed row's value at `x` and its Jacobian entries `(variable, value)` (module
+        docstring)."""
+        found: dict[int, tuple[float, list[tuple[str, float]]]] = {}
+        evaluated: dict[str, tuple[Any, dict[str, int], tuple[str, ...]]] = {}
+        for at, (name, port, k, vid) in sorted(self._route_rows.items()):
+            if name not in evaluated:
+                if name not in self._assignments:
+                    raise DomainError(f"{name}: phase_routing not opened")
+                point = self.compiled.routed[name].point
+                bound = self.compiled.points[point]
+                evaluation = self.model.evaluate(point, self.point_inputs(point, x))
+                signature = self.model.signature(point) or ()
+                slots = {rendering: s for s, rendering in enumerate(signature)}
+                evaluated[name] = (evaluation, slots, (*bound.amounts, *bound.spec_inputs))
+            evaluation, slots, inputs = evaluated[name]
+            total = 0.0
+            entries = [(vid, 1.0)]
+            for phase in self._assignments[name].port(port):
+                if phase not in slots:
+                    raise DomainError(f"{name}: {phase} is not in the opened set")
+                slot = slots[phase]
+                total += evaluation.phase_amounts[slot][k]
+                row = evaluation.phase_amount_rows[slot][k]
+                entries.extend((v, -d) for v, d in zip(inputs, row, strict=True))
+            found[at] = (self.at(vid, x) - total, entries)
+        for at, (name, port) in sorted(self._route_energy.items()):
+            if at in self._swap:
+                continue
+            evaluation, slots, inputs = evaluated[name]
+            flow = 0.0
+            entries = []
+            for phase in self._assignments[name].port(port):
+                # n_p, h_p and their rows by slot from the channels (LINE07-X08 ruling 5)
+                slot = slots[phase]
+                amounts, amount_rows = (
+                    evaluation.phase_amounts[slot],
+                    evaluation.phase_amount_rows[slot],
+                )
+                n = 0.0
+                for amount in amounts:
+                    n += amount
+                h = evaluation.phase_enthalpies[slot]
+                d_n = [sum(row[j] for row in amount_rows) for j in range(len(inputs))]
+                flow += n * h
+                rows = zip(d_n, evaluation.phase_enthalpy_rows[slot], strict=True)
+                entries.extend(
+                    (v, -(h * dn + n * dh)) for v, (dn, dh) in zip(inputs, rows, strict=True)
+                )
+            found[at] = (-flow, entries)
+        return found
+
+    def swapped_rows(self, x: npt.NDArray[np.float64]) -> tuple[tuple[str, float, float], ...]:
+        """ADR 0012 D4 (c): each opened label's tested swapped row `(row, value, tolerance)` at
+        `x`, in row order (sheet C5: a specification's row is `not_applicable`, never tested)."""
+        values = self._declared_residual(x)
+        tolerance = self._declared[3]
+        return tuple(
+            (row_label.swapped, values[at], tolerance[row_label.swapped])
+            for at, row_label in sorted(self._swap.items())
+            if row_label.tested
+        )
+
+    def _declared_residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         found = self.backend.residual(np.asarray(x, dtype=np.float64), self.context)
         if found.status != "ok":
             raise DomainError(found.message or found.status)
         assert found.values is not None
         return tuple(float(v) for v in found.values)
+
+    def _check_opening(self) -> None:
+        """D6's no-read rule at the current opening (module docstring); raises
+        `V2RunRefusedError`."""
+        points = self.compiled.points
+        key = (
+            tuple((self.model.signature(p), self.model.opened_dormant(p)) for p in points),
+            tuple(sorted(self._swap)),
+        )
+        if key == self._checked:
+            return
+        inactive = frozenset(
+            (pid, slot)
+            for pid, bound in points.items()
+            if bound.discovered
+            for slot in bound.slots
+            if self.model.opened_dormant(pid)
+            or slot not in _families(self.model.signature(pid), bound.slots)
+        )
+        swapped = frozenset(row_label.swapped for row_label in self._swap.values())
+        refusals = opening_refusals(self._raw_reads, inactive, swapped)
+        if refusals:
+            raise V2RunRefusedError(refusals)
+        self._checked = key
+
+    def residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
+        self._check_opening()
+        values = self._declared_residual(x)
+        routed = self._routed(x) if self._route_rows else {}
+        if not self._swap and not routed:
+            return values
+        at = {v: float(x[i]) for i, v in enumerate(self.variable_ids)}
+        energy = self._route_energy
+        return tuple(
+            self._swap[i].value(at)
+            if i in self._swap
+            else value + routed[i][0]
+            if i in energy
+            else routed[i][0]
+            if i in routed
+            else value
+            for i, value in enumerate(values)
+        )
+
+    def _label_entries(self) -> list[tuple[int, str, float]]:
+        """The opened label rows' Jacobian entries `(row index, variable, value)`."""
+        entries = []
+        for at, row_label in sorted(self._swap.items()):
+            entries.append((at, row_label.target, 1.0))
+            if row_label.source is not None:
+                entries.append((at, row_label.source, -1.0))
+        return entries
 
     def _csc(self, x: npt.NDArray[np.float64]) -> Any:
         found = self.backend.jacobian(np.asarray(x, dtype=np.float64), self.context)
@@ -411,16 +901,78 @@ class V2Problem:
     def jacobian(self, x: npt.NDArray[np.float64]) -> sp.csc_matrix:
         found = self._csc(x)
         shape = (len(found.row_ids), len(found.col_ids))
-        return sp.csc_matrix((found.data, found.indices, found.indptr), shape=shape)
+        matrix = sp.csc_matrix((found.data, found.indices, found.indptr), shape=shape)
+        if not self._swap and not self._route_rows:
+            return matrix
+        coo = matrix.tocoo()
+        replaced = self._swap.keys() | self._route_rows.keys()
+        kept = np.array([row not in replaced for row in coo.row], dtype=bool)
+        column = {v: i for i, v in enumerate(self.variable_ids)}
+        labels = self._label_entries() + [
+            (at, v, d) for at, (_, entries) in self._routed(x).items() for v, d in entries
+        ]
+        rows = np.concatenate([coo.row[kept], [r for r, _, _ in labels]]).astype(np.int64)
+        cols = np.concatenate([coo.col[kept], [column[v] for _, v, _ in labels]]).astype(np.int64)
+        data = np.concatenate([coo.data[kept], [d for _, _, d in labels]])
+        return sp.csc_matrix((data, (rows, cols)), shape=shape)
 
     def pattern(self) -> tuple[tuple[str, str], ...]:
+        self._check_opening()
         assert self._x is not None
         found = self._csc(self._x)
-        return tuple(
+        entries = tuple(
             (found.row_ids[found.indices[at]], found.col_ids[col])
             for col in range(len(found.col_ids))
             for at in range(found.indptr[col], found.indptr[col + 1])
         )
+        if not self._swap and not self._route_rows:
+            return entries
+        replaced = {row_label.swapped for row_label in self._swap.values()} | {
+            self.row_ids[at] for at in self._route_rows
+        }
+        cells = [(at, v) for at, v, _ in self._label_entries()]
+        for at, (name, port, _, vid) in sorted(self._route_rows.items()):
+            bound = self.compiled.points[self.compiled.routed[name].point]
+            phases = self._assignments[name].port(port) if name in self._assignments else ()
+            inputs = (*bound.amounts, *bound.spec_inputs) if phases else ()
+            cells.extend((at, v) for v in dict.fromkeys((vid, *inputs)))
+        for at, (name, port) in sorted(self._route_energy.items()):
+            bound = self.compiled.points[self.compiled.routed[name].point]
+            phases = self._assignments[name].port(port) if name in self._assignments else ()
+            if at not in self._swap and phases:
+                cells.extend((at, v) for v in dict.fromkeys((*bound.amounts, *bound.spec_inputs)))
+        return tuple(entry for entry in entries if entry[0] not in replaced) + tuple(
+            (self.row_ids[at], v) for at, v in cells
+        )
+
+
+def _claimed(result: ContractResult) -> tuple[tuple[str, str, str], ...]:
+    """The run's claim to the certificate (ruling LINE07-F6-cert R7): its last attempt's
+    `zero_flow_form` and `phase_routing` entries."""
+    return tuple(e for e in result.signature if e[0] in (ZERO_FLOW_FORM, PHASE_ROUTING))
+
+
+def _routed_enthalpy(topology: _Topology) -> dict[str, dict[str, str]]:
+    """Each routed instance's routed enthalpy rows, port -> compiled row id, from its unit's
+    `routed_enthalpy_rows` (the verifier's `FreshCompile.routed_enthalpy`)."""
+    return {
+        u.binding.instance: {port: f"{u.binding.instance}.{row}" for port, row in found.items()}
+        for u in topology.units
+        if (found := getattr(u.model, "routed_enthalpy_rows", None))
+    }
+
+
+def _label_scales(
+    compiled: CompiledUnitsV2, policy: SolvePolicy
+) -> tuple[dict[str, float], dict[str, float]]:
+    """`label_tolerance` and `label_nominal` (ruling LINE07-F6-cert §5): every label row of
+    `compiled` by id, at the policy's tolerance and nominal of its kind; a kind the policy does
+    not carry is left out."""
+    rows = [row for found in compiled.labels.values() for row in found]
+    tolerance = {
+        r.row: _tolerance(policy, r.kind) for r in rows if r.kind in policy.residual_tolerances
+    }
+    return tolerance, {r.row: _nominal(policy, r.kind) for r in rows if r.kind in policy.scales}
 
 
 def _nominal(policy: SolvePolicy, kind: str) -> float:
@@ -439,21 +991,12 @@ def _tolerance(policy: SolvePolicy, kind: str) -> float:
 # -- the start --
 
 
-def _dormant_refusal(
-    topology: _Topology, instance: str, port_amounts: Mapping[str, Sequence[float]]
-) -> None:
-    """ADR 0065 D6/D7 at the start: `instance`'s declared port-triggered forms whose port amounts
-    are known here, refused as D-S4 refuses a present form until W4b (LINE07-SL-18-R2 §12.2)."""
-    forms = [
-        form
-        for (owner, _), form in topology.forms.items()
-        if owner == instance and form.trigger[0] == "port" and form.trigger[1] in port_amounts
-    ]
-    refusals = zero_flow.present_refusals(
-        zero_flow.coordinate_values(instance, forms, port_amounts)
-    )
-    if refusals:
-        raise V2RunRefusedError(list(refusals))
+def _families(signature: tuple[str, ...] | None, slots: tuple[str, ...]) -> frozenset[str]:
+    """The candidate families an opened signature holds (a chain's `<family>.<k>` is its
+    family's); every slot before an opening (`None`)."""
+    if signature is None:
+        return frozenset(slots)
+    return frozenset(phase.partition(".")[0] for phase in signature)
 
 
 def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
@@ -482,21 +1025,32 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 amounts = tuple(
                     fixed[layout.variable_id(layout.slots[i])] for i in _carried(layout)
                 )
-                _dormant_refusal(topology, terms.instance, {"outlet": amounts})
-                t, p = terms.parameters["t_spec"], terms.parameters["p_spec"]  # type: ignore[index]
                 point = f"{terms.instance}#feed"
+                t, p = terms.parameters["t_spec"], terms.parameters["p_spec"]  # type: ignore[index]
                 model.open(point, (*amounts, t, p))
                 found = model.evaluate(point, (*amounts, t, p))
-                names = tuple(compiled.points[point].symbols)
-                out = dict(zip(names, found.values, strict=True))
-                enthalpy = math.fsum(
-                    out[f"{slot}.n"] * out[f"{slot}.h"] for slot in compiled.points[point].slots
+                bound = compiled.points[point]
+                out = dict(zip(tuple(bound.symbols), found.values, strict=True))
+                enthalpy = reactivation.point_enthalpy_flow(
+                    bound.discovered, bound.slots, out, found
                 )
-                states[outlet] = (*amounts, enthalpy / _mass(layout, amounts), p)
-            elif terms.model_id == "std.turbine":
+                dormant = zero_flow.port_dormant(amounts)  # sheet C4: ĥ the label `zero`
+                h = 0.0 if dormant else enthalpy / _mass(layout, amounts)
+                states[outlet] = (*amounts, h, p)
+            elif terms.model_id in ("std.pump", "std.compressor", "std.turbine"):
+                # the outlet at the inlet's (n, ĥ) and p_spec (sheet §4.8; F6-W5b3)
                 (inlet,), (outlet,) = terms.inlets, terms.outlets
                 state = states[inlet]
                 states[outlet] = (*state[:-1], terms.parameters["p_spec"])  # type: ignore[index]
+            elif terms.instance in compiled.routed:  # a routed drum (std.flash, std.decanter)
+                states.update(_flash_start(problem, unit, terms, decl, states, fixed, values))
+            elif copies := _copies(unit, terms):
+                for port, source in copies.items():
+                    state = states[unit.wiring.material[source][0].connection]
+                    for copy in unit.wiring.material[port]:
+                        states[copy.connection] = state
+            else:
+                states.update(_unit_code_start(problem, unit, terms, decl, states, fixed, values))
             initialize = getattr(unit.model, "initialize", None)  # a sink owns nothing to seed
             if initialize is not None:
                 values.update(initialize(decl, inlets, model))
@@ -509,8 +1063,155 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
     return np.array([values.get(v, 0.0) for v in problem.variable_ids], dtype=np.float64)
 
 
+def _flash_start(
+    problem: V2Problem,
+    unit: UnitToCompile,
+    terms: UnitTerms,
+    decl: UnitDeclaration,
+    states: Mapping[str, tuple[float, ...]],
+    fixed: Mapping[str, float],
+    values: dict[str, float],
+) -> dict[str, tuple[float, ...]]:
+    """A routed drum's start (sheet §4.7 reactivation; DECISION F6-W5b4a-4): Q its specification's
+    value (else 0.0), ĥ_D = (ṁ_1 ĥ_1 + Q)/ṁ_D, bitwise ĥ_1 when Q = 0 or the inlet is dormant
+    (the form's label), P_D = P_1 - ΔP; each routed port's amounts and ĥ the opening's drum
+    point's routed phases (`phase_outlet`: fsum(n h)/ṁ), a port with none dormant with the label
+    ĥ_1. Writes ĥ_D and Q into `values`; returns the outlets' states."""
+    (inlet,) = terms.inlets
+    *amounts, h_in, p_in = states[inlet]
+    h_drum, duty = decl.owned_variables
+    q = fixed.get(duty, 0.0)
+    dormant = zero_flow.port_dormant(tuple(amounts))
+    mass = _mass(problem.topology.layouts[inlet], amounts)
+    h = h_in if dormant or q == 0.0 else (mass * h_in + q) / mass
+    p = p_in - terms.parameters["pressure_drop"]  # type: ignore[index]
+    values.update({h_drum: h, duty: q})
+    routed = problem.compiled.routed[terms.instance]
+    found: dict[str, tuple[float, ...]] = {}
+    chosen: Mapping[str, tuple[str, ...]] = {}
+    if not dormant:
+        inputs = (*amounts, h, p)
+        opened = problem.model.open(routed.point, inputs)
+        evaluation = problem.model.evaluate(routed.point, inputs)
+        signature = problem.model.signature(routed.point) or ()
+        phases = [
+            Phase(f.phase.render(), f.phase.family, f.character, f.q, 1.0 / f.v)
+            for f in opened.phases
+        ]
+        assignment = route(routed.routing, phases).assignment
+        chosen = {port: assignment.port(port) for port, _ in routed.ports}
+    for port, _ in routed.ports:
+        (connection,) = (c.connection for c in unit.wiring.material[port])
+        layout = problem.topology.layouts[connection]
+        port_phases = chosen.get(port, ())
+        port_amounts = [0.0] * len(amounts)
+        for phase in port_phases:
+            slot = signature.index(phase)
+            for k in range(len(amounts)):
+                port_amounts[k] += evaluation.phase_amounts[slot][k]
+        if zero_flow.port_dormant(tuple(port_amounts)):
+            enthalpy = h_in
+        else:
+            # h_p by slot from the channel (LINE07-X08 ruling 5)
+            flow = reactivation.slot_enthalpy_flow(
+                evaluation, (signature.index(phase) for phase in port_phases)
+            )
+            enthalpy = flow / _mass(layout, port_amounts)
+        found[connection] = (*port_amounts, enthalpy, p)
+    return found
+
+
+def _unit_code_start(
+    problem: V2Problem,
+    unit: UnitToCompile,
+    terms: UnitTerms,
+    decl: UnitDeclaration,
+    states: Mapping[str, tuple[float, ...]],
+    fixed: Mapping[str, float],
+    values: dict[str, float],
+) -> dict[str, tuple[float, ...]]:
+    """The start of a unit whose one outlet connection is on a D8 `unit_code` port (finding
+    F6-W5b1-F5; DECISION F6-W5b6b-1): its amounts the inlets' (bitwise for one inlet connection,
+    `math.fsum` per component over several, connection order), its P the first inlet's, its ĥ the
+    unit's own `reseed` there (D8, as at an opening; a dormant inlet gives the form's label). An
+    owned variable reads its specification's value, else its seed so far, else 0.0; the fixed
+    ones and those the seed re-seeds are written into `values`. Any other unit: empty (its
+    outlets stay unseeded, `initializer:cycle`)."""
+    entries: Mapping[str, Mapping[str, Any]] = getattr(unit.model, "reactivation", None) or {}
+    ports = [
+        port
+        for port, found in unit.wiring.material.items()
+        if any(c.connection in terms.outlets for c in found)
+    ]
+    if len(terms.outlets) != 1 or len(ports) != 1 or not terms.inlets:
+        return {}
+    (outlet,), (port,) = terms.outlets, ports
+    if entries.get(port, {}).get("kind") != "unit_code":
+        return {}
+    layouts = problem.topology.layouts
+    inlets = [states[c] for c in terms.inlets]
+    if any(len(state) != len(layouts[outlet].slots) for state in inlets):
+        return {}
+    if len(inlets) == 1:
+        amounts = inlets[0][:-2]
+    else:
+        amounts = tuple(math.fsum(s[k] for s in inlets) for k in range(len(inlets[0]) - 2))
+    p = inlets[0][-1]
+    seen: dict[str, float] = {}
+    for connection, state in (
+        *((c, states[c]) for c in terms.inlets),
+        (outlet, (*amounts, 0.0, p)),
+    ):
+        layout = layouts[connection]
+        seen.update(zip((layout.variable_id(s) for s in layout.slots), state, strict=True))
+    owned = {v: fixed.get(v, values.get(v, 0.0)) for v in decl.owned_variables}
+    seen.update(owned)
+    compiled, model = problem.compiled, problem.model
+
+    def point(local: str, overrides: Mapping[str, float]) -> Mapping[str, float]:
+        pid = v2_point(terms.instance, local)
+        bound = compiled.points[pid]
+        inputs = tuple(overrides.get(v, seen[v]) for v in (*bound.amounts, *bound.spec_inputs))
+        if bound.discovered:
+            model.open(pid, inputs)
+        found = model.evaluate(pid, inputs)
+        return dict(zip(tuple(bound.symbols), found.values, strict=True))
+
+    view = OpeningView(terms.instance, seen, point, unit.wiring.material)
+    seed = unit.model.reseed(decl, port, view)  # type: ignore[attr-defined]
+    values.update({v: owned[v] for v in decl.owned_variables if v in fixed})
+    values.update(seed.owned)
+    return {outlet: (*amounts, seed.h, p)}
+
+
+def _copies(unit: UnitToCompile, terms: UnitTerms) -> Mapping[str, str]:
+    """Outlet port -> the inlet port it copies, when every outlet port of `unit` is D8
+    `copy_inlet`; empty otherwise (the outlets stay unseeded)."""
+    entries: Mapping[str, Mapping[str, Any]] = getattr(unit.model, "reactivation", None) or {}
+    outlets = {
+        port
+        for port, found in unit.wiring.material.items()
+        if any(c.connection in terms.outlets for c in found)
+    }
+    if not outlets or any(entries.get(p, {}).get("kind") != "copy_inlet" for p in outlets):
+        return {}
+    return {port: entries[port]["inlet"] for port in sorted(outlets)}
+
+
+def _h_id(layout: ConnectionLayout) -> str:
+    """The connection's `h` variable id (a `copy_inlet` port's copied field)."""
+    (found,) = (layout.variable_id(slot) for slot in layout.slots if slot.field == "h")
+    return found
+
+
 def _carried(layout: ConnectionLayout) -> tuple[int, ...]:
     return tuple(i for sub in layout.substreams for i in sub.carried)
+
+
+def carried_index(layout: ConnectionLayout) -> tuple[str, ...]:
+    """`BoundConnection.carried` (F5-WO2b Q5 (a)): each carried amount slot's index as
+    `VariableId` renders it inside the brackets, in `_carried`'s order."""
+    return tuple("][".join(str(part) for part in layout.slots[i].index) for i in _carried(layout))
 
 
 def _masses(layout: ConnectionLayout) -> tuple[float, ...]:
@@ -572,6 +1273,11 @@ def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | N
         return None
     entries = []
     for point_id, report in result.closure:
+        if problem.model.opened_dormant(point_id):
+            # ADR 0065 D6, sheet C4: a dormant point is not evaluated and is null in reports
+            # (`zero_flow`); D7's vocabulary has no stability word for it, so it has no entry
+            # (finding F6-W5b1-F2; DECISION F6-W5b1c-3)
+            continue
         families = problem.model.signature(point_id) or ()
         labels = tuple(label(f).render() for f in families)
         witness = None
@@ -615,17 +1321,29 @@ def run_v2_compiled(
     material = _material(parsed, store, energy_scales(policy.as_document()))
     lock_sha = data_lock_sha256(material.lock.document)
     topology = _topology(parsed, material)
-    solver = material.fresh()
+    try:
+        solver = material.fresh()
+    except CompositionRefusedError as refused:
+        # A substream the method does not compose (`records_not_delegable`, ...) is the run's
+        # typed refusal (DECISION F5-WO2a-2: at C > 1 `_topology` no longer refuses first).
+        raise V2RunRefusedError((refused.coded,)) from refused
     model = solver[0]
     compiled = _compile(parsed, topology, solver, lock_sha)
     problem = V2Problem(compiled, model, topology, policy)
-    result = solve(problem, _start(problem), policy, trace=Trace())
+    start = _start(problem)
+    start = problem.reactivate(start, reactivation.labelled_at(problem, start))
+    result = solve(problem, start, policy, trace=Trace())
     report = _phase_report(problem, result)
     x = tuple(float(v) for v in result.x)
 
-    def fresh_compile(fresh: tuple[MaterialModel, ComposedProvider]) -> FreshCompile:
+    def fresh_compile(
+        fresh: tuple[MaterialModel, ComposedProvider | NativeProvider],
+    ) -> FreshCompile:
         again = _compile(parsed, topology, fresh, lock_sha)
-        return FreshCompile(again, compile_problem(again.spec))
+        triggers = {key: f.trigger for key, f in topology.forms.items()}
+        return FreshCompile(
+            again, compile_problem(again.spec), triggers, _routed_enthalpy(topology)
+        )
 
     streams = tuple(
         StreamSlots(
@@ -646,11 +1364,14 @@ def run_v2_compiled(
         )
         for pid, bound in compiled.points.items()
     }
+    label_tolerance, label_nominal = _label_scales(compiled, policy)
     evidence = V2Evidence(
         variable_ids=problem.variable_ids,
         x=x,
-        row_tolerance=problem.row_tolerance,
-        row_nominal=problem.row_nominal,
+        # the declared rows' (the fresh compile's), not an opened form's label rows: the same
+        # dicts when no form is open (DECISION F6-W5b1c-4)
+        row_tolerance=problem.declared_tolerance,
+        row_nominal=problem.declared_nominal,
         column_nominal=problem.column_nominal,
         solver_model=model,
         points=points,
@@ -665,6 +1386,9 @@ def run_v2_compiled(
         policy_id=policy.policy_id,
         outcome=result.outcome,
         method_id=material.descriptor.id,
+        claimed=_claimed(result),
+        label_tolerance=label_tolerance,
+        label_nominal=label_nominal,
     )
     certified = certify(evidence, check_policy)
     layout = MaterialLayout.build(
@@ -711,13 +1435,7 @@ def _facts(revision: RevisionV2, lock: DataLock) -> MaterialFacts:
     registry's attribute kinds."""
     components = {}
     for entry in revision.document["component_set"]["components"]:
-        record = lock.record(entry["record"])
-        mass = record.get("molar_mass")
-        components[entry["id"]] = ComponentFacts(
-            record["amount_basis"],
-            None if mass is None else _si(entry["id"], {**mass, "kind": "molar_mass"}),
-            int(record.get("charge", 0)),
-        )
+        components[entry["id"]] = record_component_facts(entry["id"], lock.record(entry["record"]))
     return MaterialFacts(
         tuple(components), components, validation_context(revision).attribute_kinds
     )

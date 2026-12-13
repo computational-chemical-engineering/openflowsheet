@@ -53,6 +53,19 @@ def test_work_and_only_are_parsed() -> None:
     assert arguments.only == ["S-1", "S-5"]
 
 
+def test_the_case_selection_is_parsed_and_summarised_over_s1_and_s5() -> None:
+    """X08-WO3 (X08.A25): `--case x08-decanter`; no `--case` keeps the eight checks."""
+    assert slice_e2e.parse_arguments(["--case", "x08-decanter"]).case == "x08-decanter"
+    assert slice_e2e.parse_arguments([]).case is None
+    for argv in (["--case", "x08-other"], ["--case", "x08-decanter", "--only", "S-1"]):
+        with pytest.raises(SystemExit):
+            slice_e2e.parse_arguments(argv)
+    summary = slice_e2e.format_case_summary
+    assert summary("x08-decanter", [True, True]) == "SUMMARY slice_e2e x08-decanter PASS 2/2"
+    assert summary("x08-decanter", [True, False]) == "SUMMARY slice_e2e x08-decanter FAIL 1/2"
+    assert summary("x08-decanter", [True]) == "SUMMARY slice_e2e x08-decanter FAIL 1/2"
+
+
 def test_an_unknown_check_is_refused() -> None:
     with pytest.raises(SystemExit):
         slice_e2e.parse_arguments(["--only", "S-9"])
@@ -83,13 +96,14 @@ def test_the_module_imports_nothing_of_openflowsheet_at_the_top_level() -> None:
 
 
 def test_the_s8_table_is_the_public_suites() -> None:
-    """§12.5.3's five rows: the path and the strings, in the order `S8_PATHS` states them."""
+    """§12.5.3's four refusal rows (DECISION LINE07-X08-R3-S8): the path and the strings, in the
+    order `S8_PATHS` states them."""
     import test_f8_v2_public as public
 
     ours = [(path, strings) for _, path, strings in slice_e2e.S8_ROWS.values()]
     theirs = [(path, strings) for _, path, strings in public.S8_PATHS.values()]
     assert ours == theirs
-    assert len(ours) == 5
+    assert len(ours) == 4
 
 
 def test_the_registered_tolerances_are_fb04_registration_section_4() -> None:
@@ -106,6 +120,7 @@ def test_every_worker_the_checks_call_is_registered() -> None:
         "reproduce",
         "s6write",
         "r0compare",
+        "x08records",
     }
 
 

@@ -26,17 +26,32 @@ the coordinate ids hold no `:`.
 **One attempt.** *Opening* (ADR 0064 D4): at the initializer's state every `phase_set` point runs
 D1's unrestricted flash (`MaterialModel.open`); a restart opens only the points whose value
 changed, at the restart state, where the flash reproduces the candidate's value (checked before
-the attempt opens: D6's `active_set`). `zero_flow_form` is evaluated at every opening; `present`
-is refused `construct_unavailable(zero_flow_form:present, F6-WO4)` until W4b builds the swap.
-*Screen* (ADR 0005 D3): every trial except the opening state is screened point by point at its
-frozen set; a point is flagged when its evaluation is refused by the method (a VAPOR below
-saturation outside the legacy band, Q5.R5's admissibility decision), when an indicator is negative
-(`phase/indicators.py`, C = 1 in closed form), or at π = 2 when a phase's amount is negative. A
-flagged point asks the kernel (`MaterialModel.discover`, the opening's flash); if its set differs
-the trial reports the changed signature and the core rejects it `phase_update_required`. The
-residual is never altered and the screen never selects. *Closure* (ADR 0005 D4): at a converged
+the attempt opens: D6's `active_set`). `zero_flow_form` is evaluated at every opening, at a
+restart after those points open (F6-W4b3b ruling R3); the problem applies the swap of every
+`present` form (`open_forms`, ADR 0065 D7). A problem with `zero_flow_form` coordinates then
+re-seeds every released label target (`reopen`, ADR 0065 D8, ruling R1: a target a label row
+wrote that no present form labels) before routing, and the attempt opens at the state it
+returns; at a restart each point opened dormant before it is opened again there (default (iv)).
+*Screen* (ADR 0005 D3): a trial at which a `zero_flow_form` differs reports the frozen signature
+with those forms flipped and evaluates no point (ruling R2: zero flow first). Every other trial
+except the opening state is screened point by point at its frozen set; a point is flagged when
+its evaluation is refused by the method (a VAPOR below saturation outside the legacy band,
+Q5.R5's admissibility decision), when an indicator is negative (ADR 0064 D5,
+`phase/indicators.py`: read at every π with an inactive candidate, none at π = C + 1;
+C = 1 in closed form, C > 1 tracked, where an `indicator_untracked` slot is never read as a sign and
+falls to the closure's full trial search, whose witness flags), or at π ≥ 2 when a phase's amount is
+negative. A flagged point asks the kernel (`MaterialModel.discover`, the opening's flash); if its
+set differs the trial reports the changed signature and the core rejects it `phase_update_required`.
+The residual is never altered and the screen never selects. *Closure* (ADR 0005 D4): at a converged
 state each point's active set is tested by `phase.stability` (the screen's function) and its
-amounts; an inadmissible point restarts in the kernel's set (`closure_projection`).
+amounts; an inadmissible point restarts in the kernel's set (`closure_projection`). First, the
+`zero_flow_form` coordinate is recomputed at the converged state: a form whose value differs in
+either direction restarts in the adjacent signature (`closure_projection`, cause
+`kernel_disagrees(<instance:form>, <value>)`: the exact dormancy test is this coordinate's
+kernel). Last, at an admissible state, each swapped row the problem tests (the unit's own, not a
+specification's; sheet C5) is evaluated against its tolerance (ADR 0012 D4 (c)): the first that
+fails closes the solve `SPECIFICATION_CONFLICT`, `zero_flow_conflict(<row>)`, with no restart (the
+retained rows fix its value; T05b spec §7.8 (iv) 2, as v1's `region_problem._swapped_row_test`).
 *Restart selection*: among the most recent line search's phase-rejected trials, the largest-α
 one whose signature is adjacent, else the largest-α one (T03 §4.5). Every attempt rebuilds its
 `Problem`, its wall observer and every factorization (ADR 0005 D5); its `jacobian_pattern` is the
@@ -48,6 +63,7 @@ between attempts and never within one.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field, replace
@@ -59,7 +75,11 @@ import scipy.sparse as sp
 
 from openflowsheet.canonical import state_sha256
 from openflowsheet.compile.spec import DomainError
-from openflowsheet.material.model import MaterialModel, StatePointRefusedError
+from openflowsheet.material.model import (
+    MaterialModel,
+    SetChangedError,
+    StatePointRefusedError,
+)
 from openflowsheet.material.phase_id import PhaseSet, render_phase_set
 from openflowsheet.numerics.newton import (
     Evaluation,
@@ -80,6 +100,7 @@ from openflowsheet.orchestrator.contract_dispatch import v2_compiled_refusal
 from openflowsheet.orchestrator.phase_contract import (
     Candidate,
     Conversion,
+    Decision,
     OpeningRefusal,
     OpeningRequirement,
     OpeningState,
@@ -88,10 +109,13 @@ from openflowsheet.orchestrator.phase_contract import (
     decide,
     jacobian_pattern,
 )
+from openflowsheet.phase.indicators import UNTRACKED, Indicators
 from openflowsheet.phase.types import StabilityReport
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.units_v2.routing import Assignment, Routed, distance, toward
 
 __all__ = [
+    "PHASE_ROUTING",
     "PHASE_SET",
     "ZERO_FLOW_FORM",
     "AttemptRecord",
@@ -109,11 +133,18 @@ __all__ = [
 #: ADR 0064 D3's coordinate (F5-S2a's descriptor) and D-S4's (F6-S1's descriptor).
 PHASE_SET: Final = "phase_set"
 ZERO_FLOW_FORM: Final = "zero_flow_form"
-#: ADR 0065 D7: `zero_flow_form`'s values; `present` waits for W4b.
+#: ADR 0065 D9's coordinate (F6-W4b2): per routing unit instance, its `routing.Assignment`.
+PHASE_ROUTING: Final = "phase_routing"
+#: ADR 0065 D7: `zero_flow_form`'s values.
 ZERO_FLOW_VALUES: Final = ("absent", "present")
 #: The identity the six opening checks compare (ADR 0005 D6): one compiled problem per solve, so
 #: model version, constants, plan step and scale segment cannot differ between its attempts.
 _ONE_PROBLEM: Final = "v2-compiled"
+#: X08 review ruling 1 (Q3): the `root_absent` prefix of a flash's message (`phase/multiphase`),
+#: behind the point id the material model puts in front of it.
+_ROOT_ABSENT: Final = re.compile(
+    r"^(?P<point>[^\s:]+): (?:.*\W)?root_absent: (?P<label>\S+) root (?P<root>\d+) is absent"
+)
 
 type Entry = tuple[str, str, str]
 
@@ -129,15 +160,18 @@ class ContractRefusedError(Exception):
 @dataclass(frozen=True, slots=True)
 class Slot:
     """One coordinate of an attempt signature: the coordinate id, the point or instance, and the
-    value (a phase set for `phase_set`, `absent`/`present` for `zero_flow_form`)."""
+    value (a phase set for `phase_set`, `absent`/`present` for `zero_flow_form`, an
+    `Assignment` for `phase_routing`)."""
 
     coordinate: str
     subject: str
-    value: PhaseSet | str
+    value: PhaseSet | str | Assignment
 
     def entry(self) -> Entry:
         if self.coordinate == PHASE_SET:
             return (self.coordinate, self.subject, render_phase_set(cast(PhaseSet, self.value)))
+        if self.coordinate == PHASE_ROUTING:
+            return (self.coordinate, self.subject, cast(Assignment, self.value).render())
         return (self.coordinate, self.subject, cast(str, self.value))
 
 
@@ -167,6 +201,8 @@ def _step(a: Slot, b: Slot) -> int:
             key = (phase.family, phase.qualifier)
             chains[key] = chains.get(key, 0) - 1
         return sum(abs(count) for count in chains.values())
+    if a.coordinate == PHASE_ROUTING:
+        return distance(cast(Assignment, a.value), cast(Assignment, b.value))
     return 0 if a.value == b.value else 1
 
 
@@ -218,6 +254,55 @@ class CompiledProblem(Protocol):
     def zero_flow_form(self, instance: str, x: npt.NDArray[np.float64]) -> str: ...
     def residual(self, x: npt.NDArray[np.float64]) -> Sequence[float]: ...
     def jacobian(self, x: npt.NDArray[np.float64]) -> sp.spmatrix | npt.NDArray[np.float64]: ...
+    def open_forms(self, present: frozenset[str]) -> None:
+        """ADR 0065 D7: apply the swap of the forms `present` (`<instance>:<form>`) from now on;
+        `row_ids`, `scaling`, `row_tolerance` and `pattern` follow. Called only when the present
+        set changes, so a problem whose forms are never `present` need not implement it."""
+        ...
+
+    def phase_routing(self, instance: str, x: npt.NDArray[np.float64]) -> Routed:
+        """ADR 0065 D9: Q4.R13's routing of `instance`'s routed point at `x` (`routing.route` on
+        the point's phases there: the flash's answer at `x`, in its canonical order). Called
+        only when `coordinates` hold `phase_routing`."""
+        ...
+
+    def open_routing(self, instance: str, assignment: Assignment) -> None:
+        """ADR 0065 D9: route `instance`'s point by `assignment` from now on (the routed ports'
+        rows read the assigned phases); fixed for the attempt."""
+        ...
+
+    def reopen(
+        self, x: npt.NDArray[np.float64], present: frozenset[str]
+    ) -> npt.NDArray[np.float64]:
+        """ADR 0065 D8 (F6-W4b3b ruling R1): `x` with every released label target re-seeded (a
+        target a label row wrote that no form in `present`, `<instance>:<form>`, labels), and
+        `x` itself when it seeds nothing. It writes only those `h` (or `T`) coordinates and the
+        owned variables a `unit_code` seed returns, evaluates points at the openings the
+        contract has made (never `model.open`), and raises its own refusal, which the contract
+        does not catch. Called once per opening and only when `coordinates` hold
+        `zero_flow_form`, so a problem without forms need not implement it."""
+        ...
+
+    def settle(self, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        """ADR 0065 D7 (LINE07-X08 ruling 11): `x` with each present label row and each
+        `copy_inlet` unit's copy row made exact (the target takes its source's value, or
+        `+0.0`), in plan order; `x` itself when nothing changes. Called on a converged attempt's
+        x before closure reads it, and only when implemented (no F5 problem implements it)."""
+        ...
+
+    def phase_amounts(
+        self, vid: str, x: npt.NDArray[np.float64]
+    ) -> Sequence[tuple[str, str, float]]:
+        """X08 review ruling 1 (Q1), DECISION LINE07-X08-WO4-Q4: `(point, phase, amount)` of each
+        phase whose amount variable `vid` is, at `x` (empty when it is none). Read on a terminal
+        `BOUND_BLOCKED` attempt's `blocked_by`, and only when implemented."""
+        ...
+
+    def swapped_rows(self, x: npt.NDArray[np.float64]) -> Sequence[tuple[str, float, float]]:
+        """ADR 0012 D4 (c): `(row, value, tolerance)` of each tested swapped row at `x`, in
+        signature order (called only while a form is present)."""
+        ...
+
     def pattern(self) -> Sequence[tuple[str, str]]:
         """The structural (row id, column id) entries at the current openings."""
         ...
@@ -241,6 +326,16 @@ class AttemptRecord:
     message: str
     jacobian_pattern: Mapping[str, Any]
     core: str = "newton"
+    #: X08 review ruling 1 (Q1): the numbers behind the attempt's cause, as computed: `iota:<point>:
+    #: <label>` (D5's ι at the refused screen), `tm_min:<point>` (the closure's tm_min of the
+    #: refused set), `swapped_row:<row>`, `amount:<point>:<label>` (a vanishing slot's amount at
+    #: a `BOUND_BLOCKED` decision, DECISION LINE07-X08-WO4-Q4), `residual_norm` (the core's last
+    #: ‖r‖∞ on a failure). Out of `render()`, every hash, certificate, R0 projection and bundle.
+    observations: Mapping[str, float] = field(default_factory=dict)
+    #: Ruling 1 (Q3): the rendered catalogued codes the attempt's screen or closure met
+    #: (`indicator_untracked(<point>, <label>)`, `root_absent(<point>, <label>, <root>)`), in the
+    #: order met. Out of `render()` and every serialization, as `observations`.
+    notes: tuple[str, ...] = ()
 
     def render(self) -> str:
         signature = ", ".join(f"({c}, {s}, {v})" for c, s, v in self.signature)
@@ -260,6 +355,20 @@ class AttemptRecord:
 
 
 @dataclass(frozen=True)
+class NearestResult:
+    """X08 review ruling 1 (Q2): the nearest valid result of a solve. `kind` is
+    `converged_attempt` (the last attempt whose core converged: its settled x, at the signature
+    the closure judged) or `accepted_step` (K03 §12.5's partial checkpoint: the last attempt's
+    last accepted iterate). No admissibility claim beyond `kind`."""
+
+    attempt: int
+    kind: str
+    x: npt.NDArray[np.float64]
+    signature: tuple[Entry, ...]
+    residual_norm: float
+
+
+@dataclass(frozen=True)
 class ContractResult:
     """The solve's end: outcome, state, the last attempt's signature, every attempt's record,
     each point's closure at a converged state, the message and the cumulative counters."""
@@ -274,6 +383,12 @@ class ContractResult:
     #: How many screened point evaluations were flagged, by cause (`refused`: the method refused
     #: the frozen set; `indicator`: some ι < 0; `amount`: a negative phase amount at π = 2).
     flags: Mapping[str, int] = field(default_factory=dict)
+    #: ADR 0007 D2.4's `near_threshold` on each routing (D9, Q4.R13), by unit instance: the
+    #: router's flags at the last converged state, else at the last opening.
+    near_threshold: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    #: Ruling 1 (Q2): the nearest valid result (`None` when the run was refused before any
+    #: step, or its last attempt accepted none). Out of `render()` and every serialization.
+    nearest: NearestResult | None = None
 
     @property
     def converged(self) -> bool:
@@ -310,8 +425,56 @@ class _Run:
         self.frozen: Signature = ()
         self.signatures: dict[Any, Signature] = {}
         self.closure: tuple[tuple[str, StabilityReport], ...] = ()
-        #: Flagged screens by cause (`refused`, `indicator`, `amount`), over the whole solve.
+        #: The forms whose swap the problem applies (`open_forms`), and the closure's
+        #: `zero_flow_conflict` row with its value, if any.
+        self.forms: frozenset[str] = frozenset()
+        self.conflict: tuple[str, float] | None = None
+        #: Flagged screens by cause (`refused`, `indicator`, `amount`, `zero_flow_form`), over
+        #: the whole solve.
         self.flags: dict[str, int] = {}
+        #: Each routing's `near_threshold` flags (`ContractResult.near_threshold`).
+        self.near_threshold: dict[str, tuple[str, ...]] = {}
+        #: Ruling 1, per attempt (`begin`): the refused screens' ι and tm_min by trial state
+        #: (its bytes), the closure's tm_min of an inadmissible point, and the notes met.
+        self.refused_at: dict[bytes, dict[str, float]] = {}
+        self.closure_observed: dict[str, float] = {}
+        self.notes: dict[str, None] = {}
+
+    def begin(self) -> None:
+        """A new attempt: ruling 1's per-attempt observations and notes start empty."""
+        self.refused_at, self.closure_observed, self.notes = {}, {}, {}
+
+    def note_root_absent(self, message: str) -> None:
+        """Ruling 1 (Q3): a flash's `root_absent` in `message` becomes the attempt's note."""
+        found = _ROOT_ABSENT.search(message)
+        if found is not None:
+            point, label, root = found.group("point", "label", "root")
+            self.notes[f"root_absent({point}, {label}, {root})"] = None
+
+    def note_screen(self, point: str, indicators: Indicators) -> None:
+        """Ruling 1 (Q3): each `indicator_untracked` slot of a screen becomes a note."""
+        for untracked in indicators.untracked:
+            self.notes[f"{UNTRACKED}({point}, {untracked.phase.render()})"] = None
+
+    def observations(self, result: NewtonResult, decision: Decision) -> dict[str, float]:
+        """Ruling 1 (Q1): the attempt's observations, from the decision's and from values the
+        contract holds at it; nothing is computed for them but a `BOUND_BLOCKED` slot's amount,
+        read through the problem's `phase_amounts` (DECISION LINE07-X08-WO4-Q4)."""
+        found = dict(decision.observations)
+        conversion = decision.conversion
+        if conversion is not None and conversion.source == "phase_rejected_trial":
+            opening = np.asarray(conversion.opening, dtype=np.float64)
+            found.update(self.refused_at.get(opening.tobytes(), {}))
+        elif conversion is not None and conversion.cause.startswith("inadmissible("):
+            found.update(self.closure_observed)
+        amounts = getattr(self.problem, "phase_amounts", None)
+        if result.outcome == "BOUND_BLOCKED" and decision.kind == "terminal" and amounts:
+            for vid in result.blocked_by:
+                for point, label, value in amounts(vid, result.x):
+                    found.setdefault(f"amount:{point}:{label}", value)
+        if not result.converged:
+            found["residual_norm"] = result.residual_inf
+        return found
 
     def remember(self, signature: Signature) -> AttemptSignature:
         core = core_signature(signature)
@@ -329,20 +492,36 @@ class _Run:
         reported = list(self.frozen)
         refused: str | None = None
         for index, slot in enumerate(self.frozen):
+            if slot.coordinate == ZERO_FLOW_FORM:  # ADR 0064 D3: dormancy agrees per trial
+                form = self.problem.zero_flow_form(slot.subject, x)
+                if form != slot.value:
+                    self.flags[ZERO_FLOW_FORM] = self.flags.get(ZERO_FLOW_FORM, 0) + 1
+                    reported[index] = replace(slot, value=form)
+        if reported != list(self.frozen):  # ruling R2: zero flow first, no point evaluated
+            return tuple(reported), None
+        for index, slot in enumerate(self.frozen):
             if slot.coordinate != PHASE_SET:
                 continue
             inputs = self.problem.point_inputs(slot.subject, x)
             flag: str | None = None
             failure: str | None = None
+            removed: tuple[tuple[str, float], ...] = ()
+            indicators: Indicators | None = None
             try:
                 evaluation = self.model.evaluate(slot.subject, inputs)
-                if len(cast(PhaseSet, slot.value)) == 1:
-                    if self.model.indicators(slot.subject, inputs).flagged:
-                        flag = "indicator"
-                elif any(amount < 0.0 for amount in evaluation.amounts):
+                indicators = self.model.indicators(slot.subject, inputs)
+                self.note_screen(slot.subject, indicators)
+                if indicators.flagged:
+                    flag = "indicator"
+                elif len(cast(PhaseSet, slot.value)) > 1 and any(
+                    amount < 0.0 for amount in evaluation.amounts
+                ):
                     flag = "amount"
             except DomainError as error:
                 flag, failure = "refused", str(error)
+                if isinstance(error, SetChangedError):
+                    removed = error.removed
+                self.note_root_absent(failure)
             if flag is None:
                 continue
             self.flags[flag] = self.flags.get(flag, 0) + 1
@@ -353,6 +532,14 @@ class _Run:
                 continue
             if kernel != slot.value:
                 reported[index] = replace(slot, value=kernel)
+                if flag == "indicator" and indicators is not None:  # ruling 1: the refused screen
+                    self.refused_at.setdefault(x.tobytes(), {}).update(
+                        _screen_values(slot.subject, indicators)
+                    )
+                elif failure is not None:  # ruling 1: a slot the point removed, its amount
+                    self.refused_at.setdefault(x.tobytes(), {}).update(
+                        {f"amount:{slot.subject}:{name}": value for name, value in removed}
+                    )
             elif failure is not None:
                 refused = refused or failure
         return tuple(reported), refused
@@ -377,9 +564,17 @@ class _Run:
     # -- PathOps ----------------------------------------------------------------------------------
 
     def converged(self, result: NewtonResult) -> Conversion | None:
-        """Closure (ADR 0005 D4): each point's stability and amounts at the converged state."""
+        """Closure (ADR 0005 D4; module docstring): the zero-flow coordinate's agreement, each
+        point's stability and amounts at the converged state, then the swapped-row test."""
+        self.conflict = None
+        moved = self._zero_flow_closure(result.x)
+        if moved is not None:
+            return moved
         reports: list[tuple[str, StabilityReport]] = []
         inadmissible: str | None = None
+        for slot in self.frozen:  # F5-W2a3 R2: a native point's values become the flash at x*
+            if slot.coordinate == PHASE_SET:
+                self.model.settle(slot.subject, self.problem.point_inputs(slot.subject, result.x))
         for slot in self.frozen:
             if slot.coordinate != PHASE_SET:
                 continue
@@ -392,7 +587,14 @@ class _Run:
             ):
                 inadmissible = slot.subject
         self.closure = tuple(reports)
+        if inadmissible is not None:  # ruling 1: the closure's tm_min of the refused set
+            tm_min = dict(reports)[inadmissible].tm_min
+            self.closure_observed = {} if tm_min is None else {f"tm_min:{inadmissible}": tm_min}
         if inadmissible is None:
+            moved = self._routing_closure(result.x)
+            if moved is not None:
+                return moved
+            self._swapped_row_test(result.x)
             return None
         signature, _ = self.kernel_signature(result.x)
         value = next(s for s in signature if s.subject == inadmissible).entry()[2]
@@ -402,6 +604,59 @@ class _Run:
             source="closure_projection",
             cause=f"inadmissible({inadmissible}, {value})",
         )
+
+    def _zero_flow_closure(self, x: npt.NDArray[np.float64]) -> Conversion | None:
+        """ADR 0064 D3's closure of `zero_flow_form`: agreement both ways at `x`; a difference
+        restarts in the signature with every differing form flipped (adjacent: one step each)."""
+        signature = list(self.frozen)
+        first: Slot | None = None
+        for index, slot in enumerate(self.frozen):
+            if slot.coordinate != ZERO_FLOW_FORM:
+                continue
+            value = self.problem.zero_flow_form(slot.subject, x)
+            if value != slot.value:
+                signature[index] = replace(slot, value=value)
+                first = first or signature[index]
+        if first is None:
+            return None
+        return Conversion(
+            signature=self.remember(tuple(signature)),
+            opening=x,
+            source="closure_projection",
+            cause=f"kernel_disagrees({first.subject}, {first.value})",
+        )
+
+    def _routing_closure(self, x: npt.NDArray[np.float64]) -> Conversion | None:
+        """ADR 0065 D9's closure at an admissible `x`: the groups and the liquid order recomputed;
+        the first routing that differs restarts in the adjacent assignment (`routing.toward`),
+        cause `routing_order_changed(<unit>)`, every other coordinate as frozen."""
+        for index, slot in enumerate(self.frozen):
+            if slot.coordinate != PHASE_ROUTING:
+                continue
+            routed = self.problem.phase_routing(slot.subject, x)
+            self.near_threshold[slot.subject] = routed.near_threshold
+            frozen = cast(Assignment, slot.value)
+            if routed.assignment == frozen:
+                continue
+            signature = list(self.frozen)
+            signature[index] = replace(slot, value=toward(frozen, routed.assignment))
+            return Conversion(
+                signature=self.remember(tuple(signature)),
+                opening=x,
+                source="closure_projection",
+                cause=f"routing_order_changed({slot.subject})",
+            )
+        return None
+
+    def _swapped_row_test(self, x: npt.NDArray[np.float64]) -> None:
+        """ADR 0012 D4 (c) at an admissible converged state: the first tested swapped row
+        outside its tolerance is the conflict (module docstring)."""
+        if not self.forms:
+            return
+        for row, value, tolerance in self.problem.swapped_rows(x):
+            if not abs(value) <= tolerance:
+                self.conflict = (row, value)
+                return
 
     def blocked(self, result: NewtonResult) -> Conversion | None:
         """No watched variable: a phase leaves through the screen's amount test (procedural)."""
@@ -480,6 +735,7 @@ class _Run:
             try:
                 values = tuple(float(value) for value in problem.residual(x))
             except DomainError as error:
+                self.note_root_absent(str(error))
                 return Evaluation("out_of_domain", message=str(error))
             return Evaluation("ok", values=values, signature=frozen)
 
@@ -500,15 +756,18 @@ class _Run:
         )
 
 
-def _refused(construct: str, foundation: str) -> ContractRefusedError:
-    return ContractRefusedError(
-        Coded("construct_unavailable", {"construct": construct, "foundation": foundation})
-    )
+def _screen_values(point: str, indicators: Indicators) -> dict[str, float]:
+    """Ruling 1 (Q1): a refused screen's ι per slot and its closure's tm_min, as computed."""
+    found = {f"iota:{point}:{phase.render()}": value for phase, value in indicators.iota}
+    if indicators.closure is not None and indicators.closure.tm_min is not None:
+        found[f"tm_min:{point}"] = indicators.closure.tm_min
+    return found
 
 
-def _open(run: _Run, x: npt.NDArray[np.float64]) -> Signature:
+def _open(run: _Run, x: npt.NDArray[np.float64]) -> tuple[Signature, npt.NDArray[np.float64]]:
     """ADR 0064 D4 at the initializer's state: each point's unrestricted flash; D-S4's
-    `zero_flow_form` per instance. Raises `ContractRefusedError`, `DomainError`."""
+    `zero_flow_form` per instance; then D8's re-seed (`reopen`, ruling R1) before routing.
+    Returns the signature and the opening state. Raises `ContractRefusedError`, `DomainError`."""
     problem = run.problem
     slots: list[Slot] = []
     for coordinate, subject in problem.coordinates:
@@ -516,24 +775,97 @@ def _open(run: _Run, x: npt.NDArray[np.float64]) -> Signature:
             value = problem.zero_flow_form(subject, x)
             if value not in ZERO_FLOW_VALUES:
                 raise ValueError(f"zero_flow_form {subject}: {value!r}")
-            if value == "present":
-                raise _refused("zero_flow_form:present", "F6-WO4")
             slots.append(Slot(coordinate, subject, value))
         elif coordinate == PHASE_SET:
             found = run.model.open(subject, problem.point_inputs(subject, x))
             slots.append(Slot(coordinate, subject, found.signature))
+        elif coordinate == PHASE_ROUTING:
+            slots.append(Slot(coordinate, subject, ""))  # routed below, its point opened
         else:
             raise ValueError(f"no discrete coordinate {coordinate!r} in F5")
+    x = _reseed(run, tuple(slots), x)
+    signature = _open_routing(run, tuple(slots), x, None)
+    _open_forms(run, signature)
+    return signature, x
+
+
+def _present(signature: Signature) -> frozenset[str]:
+    """The signature's `present` forms (`<instance>:<form>`)."""
+    return frozenset(
+        slot.subject
+        for slot in signature
+        if slot.coordinate == ZERO_FLOW_FORM and slot.value == "present"
+    )
+
+
+def _reseed(run: _Run, signature: Signature, x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+    """Ruling R1: the problem's `reopen` at this opening, only when it has `zero_flow_form`
+    coordinates (`x` itself otherwise)."""
+    if not any(slot.coordinate == ZERO_FLOW_FORM for slot in signature):
+        return x
+    return run.problem.reopen(x, _present(signature))
+
+
+def _open_routing(
+    run: _Run, signature: Signature, x: npt.NDArray[np.float64], frozen: Signature | None
+) -> Signature:
+    """ADR 0065 D9 at an opening: a routing restart (its value differs from `frozen`'s) opens
+    the conversion's assignment; every other opening routes at `x` (Q4.R13, the characters fixed
+    with it). The problem is told each routing's assignment."""
+    slots = list(signature)
+    for index, slot in enumerate(signature):
+        if slot.coordinate != PHASE_ROUTING:
+            continue
+        old = None if frozen is None else frozen[index]
+        if old is None or slot.value == old.value:
+            routed = run.problem.phase_routing(slot.subject, x)
+            run.near_threshold[slot.subject] = routed.near_threshold
+            slots[index] = replace(slot, value=routed.assignment)
+        run.problem.open_routing(slot.subject, cast(Assignment, slots[index].value))
     return tuple(slots)
 
 
-def _reopen(run: _Run, signature: Signature, x: npt.NDArray[np.float64]) -> None:
-    """A restart's opening: the points whose set changed, at the restart state."""
+def _open_forms(run: _Run, signature: Signature) -> None:
+    """ADR 0065 D7: the problem applies the swap of the signature's `present` forms; it is told
+    only when that set changes."""
+    present = _present(signature)
+    if present != run.forms:
+        run.problem.open_forms(present)
+        run.forms = present
+
+
+def _reopen(
+    run: _Run, signature: Signature, x: npt.NDArray[np.float64]
+) -> tuple[Signature, npt.NDArray[np.float64]]:
+    """A restart's opening (F6-W4b3b ruling, steps 1 to 5): the points whose set changed, at the
+    restart state; every `zero_flow_form` recomputed there (R3); D8's re-seed (`reopen`, R1);
+    each point opened dormant at entry that no longer is, opened at the re-seeded state with the
+    flash's set (default (iv)); then each routing (`_open_routing`). Returns the signature the
+    attempt freezes and its opening state."""
+    model = run.model
+    dormant = {
+        slot.subject
+        for slot in run.frozen
+        if slot.coordinate == PHASE_SET and model.opened_dormant(slot.subject)
+    }
+    slots = list(signature)
     for slot, old in zip(signature, run.frozen, strict=True):
         if slot.coordinate == PHASE_SET and slot.value != old.value:
-            found = run.model.open(slot.subject, run.problem.point_inputs(slot.subject, x))
+            found = model.open(slot.subject, run.problem.point_inputs(slot.subject, x))
             if found.signature != slot.value:  # opening_check asked the same flash
                 raise AssertionError(f"{slot.subject}: the restart flash moved")
+    for index, slot in enumerate(signature):  # R3: zero_flow_form at every opening
+        if slot.coordinate == ZERO_FLOW_FORM:
+            slots[index] = replace(slot, value=run.problem.zero_flow_form(slot.subject, x))
+    x = _reseed(run, tuple(slots), x)
+    for index, (slot, old) in enumerate(zip(signature, run.frozen, strict=True)):
+        if slot.subject in dormant and slot.coordinate == PHASE_SET and slot.value == old.value:
+            # default (iv); a point still dormant opens dormant again (no flash, same set)
+            inputs = run.problem.point_inputs(slot.subject, x)
+            slots[index] = replace(slot, value=model.open(slot.subject, inputs).signature)
+    signature = _open_routing(run, tuple(slots), x, run.frozen)
+    _open_forms(run, signature)
+    return signature, x
 
 
 def solve(
@@ -544,8 +876,7 @@ def solve(
     trace: Trace,
 ) -> ContractResult:
     """Run the attempt loop (module docstring) from the initializer's state `x0`. Raises
-    `ContractRefusedError` for a policy other than v3 (ADR 0064 D3) and for `zero_flow_form:
-    present` (D-S4)."""
+    `ContractRefusedError` for a policy other than v3 (ADR 0064 D3)."""
     refusal = v2_compiled_refusal(policy)
     if refusal is not None:
         raise ContractRefusedError(refusal)
@@ -553,7 +884,7 @@ def solve(
     x = np.array([float(value) for value in x0], dtype=np.float64)
     counters = Counters()
     try:
-        run.frozen = _open(run, x)
+        run.frozen, x = _open(run, x)
     except DomainError as error:
         return ContractResult("EVALUATION_ERROR", x, (), (), (), f"opening: {error}", counters)
     refused = run._check(x, run.remember(run.frozen), None)
@@ -566,7 +897,9 @@ def solve(
     records: list[AttemptRecord] = []
     source, trial = "initializer", None
     attempt = 0
+    nearest: NearestResult | None = None  # ruling 1 (Q2): the last converged attempt's
     while True:
+        run.begin()
         frozen = run.remember(run.frozen)
         used.append(frozen)
         wall = _Wall(policy, run)
@@ -583,6 +916,13 @@ def solve(
             opening=x,
         )
         counters = result.counters
+        settle = getattr(problem, "settle", None)  # LINE07-X08 ruling 11: before closure reads x
+        if result.converged and settle is not None:
+            result = replace(result, x=settle(result.x))
+        if result.converged:
+            nearest = NearestResult(
+                attempt, "converged_attempt", result.x, rendered(run.frozen), result.residual_inf
+            )
         run.closure = ()
         decision = decide(
             result,
@@ -593,6 +933,14 @@ def solve(
             policy=policy,
             used=used,
         )
+        if decision.kind == "converged" and run.conflict is not None:
+            row, value = run.conflict
+            decision = Decision(
+                "terminal",
+                "SPECIFICATION_CONFLICT",
+                f"zero_flow_conflict({row})",
+                observations={f"swapped_row:{row}": value},
+            )
         records.append(
             AttemptRecord(
                 attempt,
@@ -606,9 +954,15 @@ def solve(
                 decision.cause,
                 decision.message,
                 pattern,
+                observations=run.observations(result, decision),
+                notes=tuple(run.notes),
             )
         )
         if decision.kind != "restart":
+            if nearest is None and result.accepted_any:  # K03 §12.5's partial checkpoint
+                nearest = NearestResult(
+                    attempt, "accepted_step", result.x, rendered(run.frozen), result.residual_inf
+                )
             return ContractResult(
                 decision.outcome,
                 result.x,
@@ -618,13 +972,14 @@ def solve(
                 decision.message,
                 counters,
                 dict(run.flags),
+                dict(run.near_threshold),
+                nearest,
             )
         conversion = decision.conversion
         assert conversion is not None
         target = run.signatures[conversion.signature]
         x = np.array(conversion.opening, dtype=np.float64)
-        _reopen(run, target, x)
-        run.frozen = target
+        run.frozen, x = _reopen(run, target, x)
         source = conversion.source
         chosen = conversion.trial
         trial = None if chosen is None else (chosen.iteration, chosen.halving, chosen.alpha)

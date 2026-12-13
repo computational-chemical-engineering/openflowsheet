@@ -112,7 +112,9 @@ def probes(tmp_path_factory: pytest.TempPathFactory) -> dict[str, dict[str, Any]
 
 
 def test_the_index_and_its_package_data_at_c() -> None:
-    assert N == 149  # 9 + 5 + 1 + 123 + 4 + 4 + 3, measured at d29f1a50 (D-5, WF-4)
+    assert N == 153  # 9 + 5 + 1 + 123 + 4 + 4 + 3, measured at d29f1a50 (D-5, WF-4), + 4
+    # X08 (F4-WO5c, 196cf280): `benchmarks/x08/components.yaml` (W, H, HO, X08-pr-synthetic-v1),
+    # a checkout file, not package data (X08-CI1 A-1 in docs/F6_DECISIONS.md).
     # REL050-R Ruling 1: the m01 and s10 component files are package data (ADR 0061 D8); since
     # F8 SL-19b (a65e109b) also s05's IAPWS-95 water record, whose shipping is the merge card's
     # item F-5 (DECISION CI1-2 in docs/F8_DECISIONS.md).

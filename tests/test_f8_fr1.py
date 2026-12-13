@@ -15,10 +15,9 @@ in the detail (DECISION F8-FR1-2); a turbine at `p_spec = 1 Pa`, whose `turbine#
 opens, writes its bundle with its outcome and grade, the unopened point absent from
 `state_points` (DECISION F8-FR1-3).
 
-F-8: while `std.turbine` raises `ValueError` on more than one carried amount
-(`std/machines.py`, F6 decision S2-4), the run's C > 1 guard (`v2_compiled_run._topology`,
-DECISION F8-SL18e-7) must refuse the multicomponent variant typed first; the coupling is a carry
-of F5-WO2 (`docs/F5_DECISIONS.md`).
+F-8: F5-WO2a lifted the turbine's C = 1 length check and the run's C > 1 guard
+(`v2_compiled_run._topology`, DECISION F8-SL18e-7) together; the multicomponent variant is
+refused typed by its method's composition (DECISION F5-WO2a-2, `docs/F5_DECISIONS.md`).
 
 SL18c-2 (ruling 6): a model or version the registry does not hold is an `AssertionError` in
 `v2_compiled_run._builder`, no longer `construct_unavailable(v2_unit:<model>, F6-WO5)` (F2 refuses
@@ -210,8 +209,9 @@ def _signal(document: dict[str, Any]) -> None:
 
 
 def _derived(document: dict[str, Any]) -> None:
+    # `T` and `vapor_fraction` are lowered since F6-W5b2b (sheet C3); ŝ stays refused
     document["specifications"][0]["target"] = {
-        "derived": "vapor_fraction",
+        "derived": "s_mass",
         "version": "1.0.0",
         "stream": "S2",
     }
@@ -226,7 +226,7 @@ REFUSED: Final[dict[str, tuple[Callable[[dict[str, Any]], None], str]]] = {
     "signal": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
     "probe": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
     "parameter": (_signal, "construct_unavailable(signal:C1, F6-WO7)"),
-    "derived": (_derived, "construct_unavailable(derived:vapor_fraction, F6-WO5)"),
+    "derived": (_derived, "construct_unavailable(derived:s_mass, F6-WO5)"),
 }
 #: The kinds the v2-compiled route reads, and where.
 HONOURED: Final = {
@@ -303,32 +303,14 @@ def test_f4_b_a_turbine_point_that_never_opens_writes_its_bundle(tmp_path: Path)
 # -- F-8 -----------------------------------------------------------------------------------------
 
 
-MACHINES: Final = ROOT / "src/openflowsheet/std/machines.py"
-
-
-def _turbine_refuses_more_amounts() -> bool:
-    """Whether `std.turbine`'s `contribute` still raises when its inlet carries more than one
-    amount (the `len(into.amounts) != 1` branch, F6 decision S2-4)."""
-    module = ast.parse(MACHINES.read_text(encoding="utf-8"))
-    (turbine,) = (n for n in module.body if isinstance(n, ast.ClassDef) and n.name == "Turbine")
-    (contribute,) = (
-        n for n in turbine.body if isinstance(n, ast.FunctionDef) and n.name == "contribute"
-    )
-    return any(
-        isinstance(node, ast.If)
-        and ast.unparse(node.test) == "len(into.amounts) != 1"
-        and any(isinstance(statement, ast.Raise) for statement in node.body)
-        for node in ast.walk(contribute)
-    )
-
-
-def test_f8_the_c_gt_1_guard_stays_while_the_turbine_refuses_more_amounts(
+def test_f8_fb04_made_multicomponent_is_refused_by_its_method_not_by_topology(
     tmp_path: Path,
 ) -> None:
-    """Removing the guard while the turbine still raises turns this typed refusal into an
-    untyped `ValueError` (`internal_error` on the public route). When F5-WO2 lifts both, this
-    test's first assertion tells it to replace the test."""
-    assert _turbine_refuses_more_amounts(), "F5-WO2: the turbine builds C > 1; revisit F-8's test"
+    """F5-WO2a lifted F-8's pair together (the units' length checks and `_topology`'s C > 1
+    guard): FB-04 with a second component passes `_topology` (no
+    `construct_unavailable(flash:multicomponent, F5-WO2)`) and is refused typed where its method
+    composes the substream, `records_not_delegable(composed.iapws95-v1, mixed)` (DECISION
+    F5-WO2a-2), never an untyped `ValueError`."""
     document = copy.deepcopy(_fb04())
     _multicomponent(document)
     with pytest.raises(RunUnsupportedError) as refused, gate.pinned_threads():
@@ -341,7 +323,7 @@ def test_f8_the_c_gt_1_guard_stays_while_the_turbine_refuses_more_amounts(
             check_policy=CheckPolicy(),
             policy_requested=F6_COMPILED_V1.policy_id,
         )
-    assert refused.value.code == "construct_unavailable(flash:multicomponent, F5-WO2)"
+    assert refused.value.code == "records_not_delegable(composed.iapws95-v1, mixed)"
 
 
 # -- SL18c-2 -------------------------------------------------------------------------------------

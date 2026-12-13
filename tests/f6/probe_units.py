@@ -5,7 +5,9 @@ slice SL-11), and the water connection and material model they compile against.
 `(h specific, P)` on its port), rows `mole` (n_out - n_in), `energy` (sum over the candidate
 slots of `amount_weighted(h)` at the outlet minus at the inlet minus the owned duty `x[q]`) and
 `pressure` (P_out - P_in + p[dp]). `raw_row` adds a row reading the inlet's `raw(h)` at a named
-slot (Q5.A8's mutation control); `form` declares a port-triggered zero-flow form on the inlet.
+slot (Q5.A8's mutation control); `form` declares a zero-flow form `inlet_dormant` swapping
+`energy` for `h_label` (`h_out - h_in`, label `first_inlet`; F6-W4b1), its trigger the inlet
+port, or `trigger` (a `phase_inactive` one, `("phase_inactive", <point>, <slot>)`).
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f4"))
 
 from material_support import model_of  # type: ignore[import-not-found]  # noqa: E402
 
+from openflowsheet.application.v2_compiled_run import carried_index  # noqa: E402
 from openflowsheet.compile.spec import EquationSpec, Expr  # noqa: E402
 from openflowsheet.material.layout import (  # noqa: E402
     ComponentFacts,
@@ -94,10 +97,12 @@ class ProbeHeater:
         raw_row: str | None = None,
         form: bool = False,
         self_sha256: str = "5" * 64,
+        trigger: tuple[str, ...] = ("port", "inlet"),
     ) -> None:
         self.slots = slots
         self.raw_row = raw_row
         self.form = form
+        self.trigger = trigger
         self.self_sha256 = self_sha256
 
     def declare(self, binding: UnitBinding) -> UnitDeclaration:
@@ -172,7 +177,14 @@ class ProbeHeater:
             StatePointRequest(p, "main", ("port", p), PH, ("h",)) for p in ("inlet", "outlet")
         )
         forms = (
-            (ZeroFlowFormInstance("inlet_dormant", ("port", "inlet"), ("energy",), ()),)
+            (
+                ZeroFlowFormInstance(
+                    "inlet_dormant",
+                    self.trigger,
+                    ("energy",),
+                    (("h_label", "h", "first_inlet"),),
+                ),
+            )
             if self.form
             else ()
         )
@@ -192,8 +204,12 @@ def binding(instance: str, inlet: ConnectionLayout, outlet: ConnectionLayout) ->
         instance,
         {"dp": ProbeHeater.dp},
         {
-            "inlet": (BoundConnection(inlet.connection, inlet.definition_sha256),),
-            "outlet": (BoundConnection(outlet.connection, outlet.definition_sha256),),
+            "inlet": (
+                BoundConnection(inlet.connection, inlet.definition_sha256, carried_index(inlet)),
+            ),
+            "outlet": (
+                BoundConnection(outlet.connection, outlet.definition_sha256, carried_index(outlet)),
+            ),
         },
         {"main": "m" * 64},
         "steady",

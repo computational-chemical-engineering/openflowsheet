@@ -162,6 +162,18 @@ F5_EXEMPT_TESTS = (
         "F6-S2 (SL-15): FB-04's unregistered v3 test policy `F6-S2-fb04`, solved through "
         "`phase/contract.py` before the run route exists (`docs/F6_DECISIONS.md` S2-6)",
     ),
+    (
+        REPO_ROOT / "tests" / "f5" / "test_fluid_roots.py",
+        1,
+        "F5-W2a4 (Q5.A10 (a)): the unregistered v3 policy `F5-W2a4-roots` of the roots probes, "
+        "solved through `phase/contract.py`",
+    ),
+    (
+        REPO_ROOT / "tests" / "f6" / "probe_routing.py",
+        1,
+        "F6-W4b2: the routed-drum probes' unregistered v3 policy `F6-W4b2-routing`, solved "
+        "through `phase/contract.py`",
+    ),
 )
 
 

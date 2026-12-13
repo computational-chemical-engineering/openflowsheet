@@ -176,6 +176,7 @@ def test_e_x06_11c_every_open_member_is_checked_against_its_registry(
             continue
         assert [(p.code, p.pointer) for p in problems] == [
             ("solve_policy_invalid", "/residual_tolerances/entropy_flow"),
+            ("solve_policy_invalid", "/residual_tolerances/specific_enthalpy"),  # X08-R3 row
             ("solve_policy_invalid", "/scales/entropy_flow"),
             ("solve_policy_invalid", "/scales/power"),
             ("solve_policy_invalid", "/scales/specific_enthalpy"),

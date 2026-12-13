@@ -1,0 +1,34 @@
+{
+  "bound_relative": 1e-08,
+  "character_range": [
+    0.5089783337975051,
+    1.7575938125391821
+  ],
+  "class": "R2",
+  "floor": {
+    "Z": 1e-06,
+    "h": 1.0,
+    "lnphi": 1e-06,
+    "v": 1e-09
+  },
+  "mapping": "VAPOR -> largest real root, LIQUID -> smallest (FLUID, Amendment 2)",
+  "max_relative_difference": {
+    "Z:value": 2.660419252820817e-16,
+    "h:d_P": 5.560808114001315e-14,
+    "h:d_T": 2.415812309303878e-16,
+    "h:d_n": 9.36180736157447e-12,
+    "h:value": 4.0176054055698434e-13,
+    "lnphi:d_P": 6.81659511818942e-14,
+    "lnphi:d_T": 7.788427954772551e-14,
+    "lnphi:d_n": 1.3322676295501878e-09,
+    "lnphi:value": 3.996226477678758e-13,
+    "v:d_P": 3.4368851641494376e-16,
+    "v:d_T": 4.758856688871474e-16,
+    "v:d_n": 3.900424142352208e-14,
+    "v:value": 3.38329390844848e-16
+  },
+  "record": "openflowsheet-difference-record-v1",
+  "records": "benchmarks/m01/components.yaml",
+  "rows": 77,
+  "subject": "cubic.pr-v1 vs pr-c1-v1 (ADR 0063 M2 (iii), E-F4-1 (iii))"
+}

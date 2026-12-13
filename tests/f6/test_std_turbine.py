@@ -23,6 +23,7 @@ import numpy.typing as npt
 import scipy.sparse as sp
 from probe_units import M_H2O, connection, material
 
+from openflowsheet.application.v2_compiled_run import carried_index
 from openflowsheet.compile.casadi_backend import compile_problem
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compile.structure_v2 import configuration_sha256
@@ -99,7 +100,10 @@ def _binding(instance: str, ports: dict[str, ConnectionLayout]) -> UnitBinding:
     return UnitBinding(
         instance,
         {},
-        {p: (BoundConnection(c.connection, c.definition_sha256),) for p, c in ports.items()},
+        {
+            p: (BoundConnection(c.connection, c.definition_sha256, carried_index(c)),)
+            for p, c in ports.items()
+        },
         {"main": "m" * 64},
         "steady",
     )
@@ -197,6 +201,12 @@ class Fb04Problem:
         dormant = all(self._at(v, x) == 0.0 for v in self._triggers[instance])
         return "present" if dormant else "absent"
 
+    def reopen(
+        self, x: npt.NDArray[np.float64], present: frozenset[str]
+    ) -> npt.NDArray[np.float64]:
+        del present  # no label rows: nothing is ever released (F6-W4b3b ruling R1)
+        return x
+
     def residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         found = self.backend.residual(np.asarray(x, dtype=np.float64), self.context)
         if found.status != "ok":
@@ -269,7 +279,7 @@ def test_g3_b_fb04_compiles_to_nine_variables_and_nine_rows() -> None:
         "feed.feed_p",
         "feed.feed_h",
         "feed.tie_feed_t",
-        "turbine.mole",
+        "turbine.mole[H2O]",  # F5-WO2a: named by the carried index (was `mole`)
         "turbine.mch_p",
         "turbine.mch_energy",
         "turbine.mch_work",
@@ -400,7 +410,7 @@ def _closed_form() -> tuple[dict[str, float], dict[str, Decimal]]:
         "feed.feed_p": Decimal("3.0e6"),
         "feed.feed_h": mdot * abs(h_i),
         "feed.tie_feed_t": Decimal("623.15"),
-        "turbine.mole": n,
+        "turbine.mole[H2O]": n,
         "turbine.mch_p": Decimal("7.5e4"),
         "turbine.mch_energy": max(abs(w), mdot * abs(h_i), mdot * abs(h_o)),
         "turbine.mch_work": max(abs(w), eta * abs(h_isen), eta * mdot * abs(h_i)),

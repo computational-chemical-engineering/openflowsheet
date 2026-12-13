@@ -6,8 +6,9 @@ in the given order: `declare(binding)`, then `contribute(decl, wiring, material,
 contribution is checked against the declaration (every declared row once, the owned variables and
 parameters as declared); its state points are registered on the `MaterialModel` (ADR 0063 D7) at
 the opening's active slot; each row's raw-read set is recorded (D6); the no-read rule and the
-zero-flow coordinate (D7, D-S4) are applied; each `RowSpecV2` is lowered to an `EquationSpec`
-whose builder sees its instance's point handles (`units_v2.points`).
+zero-flow coordinate (D7, D-S4) are applied and each declared form's label rows computed
+(`units_v2.forms`; the attempt's system applies the swap, never the spec); each `RowSpecV2` is
+lowered to an `EquationSpec` whose builder sees its instance's point handles (`units_v2.points`).
 
 Ids (DECISION F6-S1-1): a compiled row is `<instance>.<row>` (a row id is in the manifest's name
 alphabet, which holds no `.`, so the last `.` splits it), its origin `<model id>#<row>`; a point
@@ -18,19 +19,60 @@ order; then each specification's row `<S>#spec` (target - `<S>~p`, origin
 6). A point's spec entries come from its `inputs` (D2, Amendment 6): a `{port}` source's slot or
 a `{variable}` source's owned `<instance>~x[<name>]`; omitted, the amounts port's slots.
 
-Refused typed (`CompileRefusedError`, I4), each with the work order that builds it:
-a dynamic mode (`mode:dynamic`, F6-WO5, which builds E-F6-13's `mode_unsupported`); a selected
-zero-flow form (`zero_flow_form:present`, F6-WO4 W4b); a point whose amounts are rows, whose port
-carries more than one connection or more than one substream, whose spec quantity is not a slot of
-its `{port}` input's connection, or whose input's quantity kind is not the spec entry's
-(`state_point_spec:<q>/<k>`; all `state_point_*`, F6-WO5); a point the material model refuses (its
-code); a `raw` read of an `equilibrium` point, whose active set the contract sets per attempt
-(`state_point_raw:<point>`, F6-WO4: the no-read rule per opening);
-`inactive_phase_read(<row>, <phase>)` (D6); a specification whose target is not a variable of
-the problem (`specification_target_unknown`), whose kind is not the variable's
-(`quantity_kind_mismatch`), or that pins a variable a former one pins (`specification_conflict`,
-naming both). Expression and template sources are refused by
+**Derived specifications** (sheet C3; DECISIONs F6-W5b2b-1, -2). A `SpecificationRow` with
+`derived` (X, S) compiles, in the given order after the units' and before any `<S>#spec`, to: the
+variable `<S>~x[X]` (X's kind; variables after the units' owned ones), pinned by `<S>#spec` as
+any target; the XP point `<S>#xp` at S's amounts with spec (X, `P_S`), its X input `<S>~x[X]`,
+registered like a unit point but always `equilibrium` with the method's candidates and no
+declared phase (default (i); `opening` is not read for it); and the X-form row `<S>#xform`
+(origin `specification#derived`, kind `heat_rate`): ṁ_S ĥ_S - Σ_p n_p h_p of the point, read
+`amount_weighted` only (division-free, no raw read). Rows `<S>#spec`, `<S>#xform` follow in
+that order. C5: the X-form row pins S's `h` for `units_v2.forms.label_rows`, so at a dormant
+form of S's producer it is the row that leaves (`not_applicable`, `zero_flow`) and the unit's
+declared swap row stays. On a routed outlet S (ADR 0065 D9) the target means S's routed
+point's X (sheet C3; DECISION F6-W5b4a2-1): the XP point is at that point's amounts and P input,
+the row is ṁ ĥ - Σ_p n_p h_p on its ĥ input (std.flash's drum: ṁ_D ĥ_D - Ḣ^TP(n_D, T, P_D),
+applicable while the drum flows whatever S's phase), and C5's pin is that ĥ (ĥ_D). A routed
+point that is not PH on one port's one substream refuses `derived_stream:<S>`.
+`specification_degenerate(<S>)` is the point's opening check (`MaterialModel.open`). Refused: S
+not a material connection of the problem
+(`specification_target_unknown`), S without an `h` slot or of more than one substream
+(`construct_unavailable(derived_stream:<S>, F6-WO5)`), an X input that is already a variable
+(an instance sharing S's id owns `x[X]`: `construct_unavailable(derived_input:<S>~x[X],
+F6-WO5)`), X = `vapor_fraction`: no βP point
+exists (`construct_unavailable(state_point_spec:vapor_fraction/P, F5-WO1)`; finding
+F6-W5b2b-F1).
+
+A binding whose mode is not `steady` is refused `mode_unsupported(<mode>)` (ADR 0065 D18,
+E-F6-13; `CompileRefusedError`).
+
+Refused typed (`CompileRefusedError`, I4), each with the work order that builds it: a selected
+form whose labels have no target (`zero_flow_label:<instance>:<form>`, F6-WO5): a unit with one
+material outlet connection labels it; with more, a form triggered by an outlet port of one
+connection labels that connection and any other form the unit-owned `x[<field>]` of its one label
+(std.flash's ĥ_D; DECISION F6-W5b4a-3); a point
+whose amounts are rows, whose port carries more than one connection or more than one substream,
+whose spec quantity is not a slot of its `{port}` input's connection, or whose input's quantity
+kind is not the spec entry's (`state_point_spec:<q>/<k>`; all `state_point_*`, F6-WO5); a point
+the material model refuses (its code); `inactive_phase_read(<row>, <phase>)` (D6) at a `fixed`
+opening, whose active set is the compile's (an `equilibrium` point's raw reads are judged per
+opening by the route's problem, `application.v2_compiled_run.V2Problem`; F6-W4b3a); a
+specification whose target is not a variable of the problem (`specification_target_unknown`),
+whose kind is not the variable's (`quantity_kind_mismatch`), or that pins a variable a former one
+pins (`specification_conflict`, naming both). Expression and template sources are refused by
 `units_v2.binding` before a compile.
+
+**Routed outlets** (ADR 0065 D9; DECISION F6-W4b2b-3). A contribution's `routing` entries (its
+manifest's `phase_routing`, matching the declaration's `routing`) name an `equilibrium` point and
+its ports; the unit writes no amount row for a routed port. The compiler adds, after the unit's
+rows, one framework row per routed port and carried component, `<instance>.route_<port>_<k>`
+(k the 0-based carried index; origin `framework#phase_routing`; the kind of the port's amount
+slot), whose declared form is the port's amount `x[n_k]`: its residual and Jacobian rows are set
+per opening by the attempt's system from the opened assignment (`port_k - sum_{p in port} n_p,k`,
+`application/v2_compiled_run.V2Problem`), never from the spec. The rows depend on the routing
+entry only, so the assignment moves neither the structure document nor `model_version`
+(`routed` lists them). A routed point that is not an `equilibrium` point, a routing entry the
+declaration does not hold, or a routed port of more than one connection raises `ValueError`.
 """
 
 from __future__ import annotations
@@ -47,7 +89,7 @@ from openflowsheet.compile.structure_v2 import (
     structure_document_v2,
     v2_model_version,
 )
-from openflowsheet.material.layout import ConnectionLayout
+from openflowsheet.material.layout import ConnectionLayout, SubstreamLayout
 from openflowsheet.material.model import (
     MaterialModel,
     MethodBlock,
@@ -58,14 +100,18 @@ from openflowsheet.material.model import (
 )
 from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.units import dimension_of
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2.points import (
     BoundPoint,
     PointOutputs,
+    handle,
     opening_refusals,
     record_raw_reads,
 )
+from openflowsheet.units_v2.routing import Routing
 from openflowsheet.units_v2.types import (
+    ContributionV2,
     PointInput,
     RowSpecV2,
     SpecificationRow,
@@ -74,12 +120,14 @@ from openflowsheet.units_v2.types import (
     UnitDeclaration,
     UnitModelV2,
     WiringV2,
+    ZeroFlowFormInstance,
 )
 
 __all__ = [
     "CompileRefusedError",
     "CompiledUnitsV2",
     "PointOpening",
+    "RoutedPoint",
     "UnitToCompile",
     "compile_units",
     "material_spec",
@@ -87,6 +135,7 @@ __all__ = [
     "row_id",
     "specification_row_id",
     "specification_value_id",
+    "xform_row_id",
 ]
 
 #: The work order that builds what the point binding here refuses (the `std.*` seed's points).
@@ -114,11 +163,14 @@ class CompileRefusedError(Exception):
 
 @dataclass(frozen=True)
 class UnitToCompile:
-    """One instance: its model, its binding and its wiring."""
+    """One instance: its model, its binding and its wiring; `inlets` and `outlets` its material
+    connection ids in the revision's `connections` order (read only by zero-flow label rows)."""
 
     model: UnitModelV2
     binding: UnitBinding
     wiring: WiringV2
+    inlets: tuple[str, ...] = ()
+    outlets: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -139,10 +191,24 @@ class PointOpening:
 
 
 @dataclass(frozen=True)
+class RoutedPoint:
+    """D9's framework rows of one routed point (module docstring): the routing entry, the
+    compiled point id and per routed port (declaration order) its rows `(row id, amount variable
+    id)` in carried order."""
+
+    routing: Routing
+    point: str
+    ports: tuple[tuple[str, tuple[tuple[str, str], ...]], ...]
+
+
+@dataclass(frozen=True)
 class CompiledUnitsV2:
     """The compiler's output: the spec, the declarations, the lowered rows with their raw-read
     sets (by compiled row id), the bound points (by compiled point id), the zero-flow coordinate,
-    the attempt-signature entries, the structure document v2 and `model_version`."""
+    the attempt-signature entries, the structure document v2, `model_version` and every declared
+    form's label rows (`labels`, by (instance, form)). `spec`, `structure` and `model_version` are
+    those of the declared rows whatever form is selected (D7); `row_ids` is this opening's row set.
+    """
 
     spec: ProblemSpec
     declarations: tuple[UnitDeclaration, ...]
@@ -152,6 +218,17 @@ class CompiledUnitsV2:
     signature: tuple[tuple[str, str, str], ...]
     structure: Mapping[str, object]
     model_version: str
+    labels: Mapping[tuple[str, str], tuple[zero_flow.LabelRow, ...]] = MappingProxyType({})
+    #: The routed points' framework rows by unit instance (module docstring).
+    routed: Mapping[str, RoutedPoint] = MappingProxyType({})
+    #: Each derived specification's XP point (module docstring): compiled point id -> its D2
+    #: spec as a declaration records it (`material_spec` reads it), as `state_points` do.
+    derived: Mapping[str, tuple[tuple[str, str], tuple[str, str]]] = MappingProxyType({})
+
+    @property
+    def row_ids(self) -> tuple[str, ...]:
+        """The row set at this compile's forms (`forms.opened_rows`)."""
+        return zero_flow.opened_rows(self.spec.equation_ids, self.labels, self.forms)
 
 
 def row_id(instance: str, row: str) -> str:
@@ -304,6 +381,75 @@ def _bind_point(
     )
 
 
+def _label_target(
+    unit: UnitToCompile,
+    form: ZeroFlowFormInstance,
+    layouts: Mapping[str, ConnectionLayout],
+    kinds: Mapping[str, str],
+) -> tuple[list[ConnectionLayout], tuple[str, str] | None] | None:
+    """What `form`'s labels write (DECISION F6-W5b4a-3): the unit's one outlet connection; else,
+    for a form triggered by an outlet port of one connection, that connection; else the
+    unit-owned `x[<field>]` of its one label (std.flash's ĥ_D); else `None` (refused)."""
+    outlets = [layouts[c] for c in unit.outlets]
+    if len(outlets) == 1:
+        return outlets, None
+    if form.trigger[0] == "port":
+        found = [
+            layouts[c.connection]
+            for c in unit.wiring.material.get(form.trigger[1], ())
+            if c.connection in unit.outlets
+        ]
+        if len(found) == 1:
+            return found, None
+    if len(form.labels) == 1:
+        instance = unit.binding.instance
+        vid = VariableId(tuple(instance.split("/")), "x", (form.labels[0][1],)).render()
+        if vid in kinds:
+            return [], (vid, kinds[vid])
+    return None
+
+
+def _routed_rows(
+    unit: UnitToCompile,
+    decl: UnitDeclaration,
+    contribution: ContributionV2,
+    local: Mapping[str, BoundPoint],
+) -> tuple[RoutedPoint | None, list[RowSpecV2]]:
+    """The instance's routed point and its framework rows (module docstring)."""
+    if decl.routing != tuple((r.point, r.ports) for r in contribution.routing):
+        raise ValueError(f"{decl.instance}: the contribution's routing is not the declared one")
+    if not contribution.routing:
+        return None, []
+    if len(contribution.routing) != 1:
+        raise ValueError(f"{decl.instance}: one routed point per instance (the coordinate's)")
+    (routing,) = contribution.routing
+    bound = local.get(routing.point)
+    if bound is None or not bound.discovered:
+        raise ValueError(f"{decl.instance}: routed point {routing.point!r} is not equilibrium")
+    rows: list[RowSpecV2] = []
+    ports = []
+    for port in routing.ports:
+        connection = _one_connection(unit.wiring, port)
+        found = []
+        for k, slot in enumerate(
+            connection.slots[i] for sub in connection.substreams for i in sub.carried
+        ):
+            vid = connection.variable_id(slot)
+            row = f"route_{port}_{k}"
+
+            def declared(x, o, p, a, vid=vid):  # type: ignore[no-untyped-def]
+                return x[vid]
+
+            equation = EquationSpec(row, declared, "algebraic", origin="framework#phase_routing")
+            kind = slot.quantity_kind
+            rows.append(RowSpecV2(equation, kind, tuple(dimension_of(kind))))
+            found.append((row_id(decl.instance, row), vid))
+        if len(found) != len(bound.amounts):
+            raise ValueError(f"{decl.instance}: {port!r} does not carry the point's components")
+        ports.append((port, tuple(found)))
+    return RoutedPoint(routing, point_id(decl.instance, routing.point), tuple(ports)), rows
+
+
 def _lowered(build: RowBuilder, points: Mapping[str, BoundPoint]) -> RowBuilder:
     def lowered(symbols, outputs, parameters, algebra):  # type: ignore[no-untyped-def]
         return build(symbols, PointOutputs(outputs, symbols, points), parameters, algebra)
@@ -331,6 +477,138 @@ def _specification_row(row: SpecificationRow) -> RowSpecV2:
         specification_row_id(row.id), pinned, "algebraic", origin="specification#variable"
     )
     return RowSpecV2(equation, row.kind, row.dimension)
+
+
+def xform_row_id(specification: str) -> str:
+    """Sheet C3: a derived specification's X-form row, `<S>#xform` (DECISION F6-W5b2b-2)."""
+    return f"{specification}#xform"
+
+
+#: Sheet C3's X -> the XP point's D2 spec entry; `vapor_fraction` has no point (F6-W5b2b-F1).
+_XP_SPECS: Final[Mapping[str, tuple[str, str]]] = {"T": ("T", "specific")}
+_XP_POINT: Final = "xp"
+
+
+@dataclass(frozen=True)
+class _Derived:
+    """One derived specification lowered (module docstring): its row, its stream's `h` slot and
+    the X-form row over the bound XP point."""
+
+    specification: SpecificationRow
+    h: str
+    row: RowSpecV2
+    point: BoundPoint
+    spec: tuple[tuple[str, str], tuple[str, str]]
+
+
+@dataclass(frozen=True)
+class _DerivedInputs:
+    """What an X-form row is written on: amounts (with their substream and molar masses), ĥ and
+    P. A plain connection's own slots; a routed outlet's the routed point's inputs (sheet C3)."""
+
+    amounts: tuple[str, ...]
+    substream: SubstreamLayout
+    h: str
+    pressure: str
+
+
+#: A routed point's spec, the one sheet C3's X-form row can be written on: (ĥ, P) (std.flash).
+_ROUTED_SPEC: Final = (("h", "specific_enthalpy"), ("P", "pressure"))
+
+
+def _routed_inputs(
+    staged: Sequence[
+        tuple[UnitToCompile, UnitDeclaration, ContributionV2, Mapping[str, BoundPoint]]
+    ],
+) -> dict[str, _DerivedInputs | None]:
+    """By connection name, each routed outlet's point inputs (sheet C3: a derived target on a
+    routed outlet means its point's X); `None` where the point is not PH on one port's amounts."""
+    found: dict[str, _DerivedInputs | None] = {}
+    for unit, _, contribution, local in staged:
+        requests = {r.id: r for r in contribution.state_points}
+        for routing in contribution.routing:
+            bound, request = local.get(routing.point), requests.get(routing.point)
+            inputs = None
+            if (
+                bound is not None
+                and request is not None
+                and request.amounts[0] == "port"
+                and _material_spec(request) == _ROUTED_SPEC
+            ):
+                (substream, *rest) = _one_connection(unit.wiring, request.amounts[1]).substreams
+                if not rest:
+                    h, pressure = bound.spec_inputs
+                    inputs = _DerivedInputs(bound.amounts, substream, h, pressure)
+            for port in routing.ports:
+                found.update((c.connection, inputs) for c in unit.wiring.material.get(port, ()))
+    return found
+
+
+def _derived(
+    row: SpecificationRow,
+    layouts: Mapping[str, ConnectionLayout],
+    material: MaterialModel,
+    routed: Mapping[str, _DerivedInputs | None],
+) -> _Derived | list[Coded]:
+    """`row`'s XP point registered on `material` and its X-form row, or its refusals. On a
+    routed outlet (`routed`, by connection) the row is written on its point's inputs."""
+    assert row.derived is not None
+    quantity, name = row.derived
+    layout = layouts.get(name)
+    if layout is None:
+        return [Coded("specification_target_unknown", {"specification": row.id})]
+    if name in routed:
+        inputs = routed[name]
+        if inputs is None:
+            return [_unavailable(f"derived_stream:{name}")]
+    else:
+        fields = _slots(layout)
+        if "h" not in fields or "P" not in fields or len(layout.substreams) != 1:
+            return [_unavailable(f"derived_stream:{name}")]
+        (substream,) = layout.substreams
+        amounts = tuple(layout.variable_id(layout.slots[i]) for i in substream.carried)
+        inputs = _DerivedInputs(amounts, substream, fields["h"][0], fields["P"][0])
+    if quantity not in _XP_SPECS:
+        return [_unavailable(f"state_point_spec:{quantity}/P", "F5-WO1")]
+    substream, amounts = inputs.substream, inputs.amounts
+    h, pressure = inputs.h, inputs.pressure
+    spec = (_XP_SPECS[quantity], ("P", "specific"))
+    point = point_id(row.id, _XP_POINT)
+    symbols = material.state_point(
+        point,
+        StateInputs(amounts, (row.target, pressure)),
+        material_spec(spec),
+        substream.substream,
+        PhasePolicy("method", "equilibrium"),
+        OutputRequest(per_phase=("h", "n"), mixture=()),
+        degenerate=Coded("specification_degenerate", {"specification": row.id}),
+    )
+    slots = tuple(dict.fromkeys(name.partition(".")[0] for name in symbols.outputs))
+    bound = BoundPoint(
+        _XP_POINT,
+        slots,
+        frozenset(slots),
+        amounts,
+        MappingProxyType(dict(symbols.outputs)),
+        True,
+        (row.target, pressure),
+    )
+    masses = substream.molar_masses
+
+    def xform(x, o, p, a):  # type: ignore[no-untyped-def]
+        xp = handle(o, _XP_POINT)
+        mass = masses[0] * x[amounts[0]]
+        for m, amount in zip(masses[1:], amounts[1:], strict=True):
+            mass = mass + m * x[amount]
+        enthalpy = xp.amount_weighted("h", slots[0])
+        for slot in slots[1:]:
+            enthalpy = enthalpy + xp.amount_weighted("h", slot)
+        return mass * x[h] - enthalpy
+
+    origin = "specification#derived"
+    equation = EquationSpec(xform_row_id(row.id), xform, "algebraic", origin=origin)
+    found = RowSpecV2(equation, "heat_rate", tuple(dimension_of("heat_rate")))
+    return _Derived(row, h, found, bound, spec)
 
 
 def _specification_refusals(
@@ -392,15 +670,13 @@ def compile_units(
     parameters: dict[str, float] = {}
     values: dict[tuple[str, str], zero_flow.FormValue] = {}
     refusals: list[Coded] = []
-    staged: list[
-        tuple[UnitToCompile, UnitDeclaration, tuple[RowSpecV2, ...], dict[str, BoundPoint]]
-    ]
+    staged: list[tuple[UnitToCompile, UnitDeclaration, ContributionV2, dict[str, BoundPoint]]]
     staged = []
 
     for unit in units:
         instance = unit.binding.instance
         if unit.binding.mode != "steady":
-            raise CompileRefusedError([_unavailable(f"mode:{unit.binding.mode}")])
+            raise CompileRefusedError([Coded("mode_unsupported", {"mode": unit.binding.mode})])
         decl = unit.model.declare(unit.binding)
         contribution = unit.model.contribute(decl, unit.wiring, material, "steady")
         _checked(decl, contribution.rows, [v.vid for v in contribution.owned_variables])
@@ -435,13 +711,56 @@ def compile_units(
             parameter_ids.append(pid)
             parameters[pid] = value
         declarations.append(decl)
-        staged.append((unit, decl, contribution.rows, local))
+        staged.append((unit, decl, contribution, local))
 
+    layouts = {c.connection: c for c in connections}
+    routed_inputs = _routed_inputs(staged)
+    derived: list[_Derived] = []
+    for specification in specifications:
+        if specification.derived is None:
+            continue
+        if specification.target in kinds:  # a unit's own `x[X]` under the specification's id
+            refusals.append(_unavailable(f"derived_input:{specification.target}"))
+            continue
+        lowered_derived = _derived(specification, layouts, material, routed_inputs)
+        if isinstance(lowered_derived, list):
+            refusals.extend(lowered_derived)
+            continue
+        derived.append(lowered_derived)
+        points[point_id(specification.id, _XP_POINT)] = lowered_derived.point
+        variable_ids.append(specification.target)
+        kinds[specification.target] = specification.kind
     outputs = [name for block in material.blocks() for name in _outputs_of(block)]
-    for unit, decl, unit_rows, local in staged:
+    pins = {s.target: specification_row_id(s.id) for s in specifications}
+    # C5: a derived specification's X-form row reads the point S's `h` leaves dormant at
+    pins.update((d.h, xform_row_id(d.specification.id)) for d in derived)
+    labels: dict[tuple[str, str], tuple[zero_flow.LabelRow, ...]] = {}
+    routed: dict[str, RoutedPoint] = {}
+    for unit, decl, contribution, local in staged:
         instance = decl.instance
+        for form in contribution.forms:
+            written = _label_target(unit, form, layouts, kinds)
+            if written is None:
+                if values[(instance, form.id)] == zero_flow.PRESENT:
+                    refusals.append(_unavailable(f"zero_flow_label:{instance}:{form.id}"))
+                continue
+            labels[(instance, form.id)] = zero_flow.label_rows(
+                instance,
+                form,
+                [layouts[c] for c in unit.inlets],
+                written[0],
+                decl.rows,
+                pins,
+                written[1],
+            )
         recorded = []
-        for row in unit_rows:
+        found, framework = _routed_rows(unit, decl, contribution, local)
+        if found is not None:
+            routed[instance] = found
+        clash = {r.equation.equation_id for r in framework} & set(decl.rows)
+        if clash:
+            raise ValueError(f"{instance}: rows {sorted(clash)} are the framework's routed rows")
+        for row in (*contribution.rows, *framework):
             reads = record_raw_reads(
                 row.equation.build, local, variable_ids, outputs, parameter_ids
             )
@@ -453,27 +772,32 @@ def compile_units(
                     compiled_id,
                     _lowered(row.equation.build, local),
                     row.equation.accumulation,
-                    origin=f"{unit.model.model_id}#{row.equation.equation_id}",
+                    origin=row.equation.origin
+                    if row in framework
+                    else f"{unit.model.model_id}#{row.equation.equation_id}",
                 )
             )
         inactive = frozenset(
             (p.point, slot) for p in local.values() for slot in p.slots if slot not in p.active
         )
         refusals.extend(opening_refusals(recorded, inactive))
-        refusals.extend(
-            _unavailable(f"state_point_raw:{point_id(instance, read.point)}", "F6-WO4")
-            for _, reads in recorded
-            for read in reads
-            if local[read.point].discovered
-        )
-    refusals.extend(zero_flow.present_refusals(values))
-    refusals.extend(_specification_refusals(specifications, kinds))
+    xforms = {d.specification.id: d for d in derived}
+    checked = [s for s in specifications if s.derived is None or s.id in xforms]
+    refusals.extend(_specification_refusals(checked, kinds))
     for specification in specifications:
         lowered = _specification_row(specification)
         rows[lowered.equation.equation_id] = lowered
         equations.append(lowered.equation)
         parameter_ids.append(specification_value_id(specification.id))
         parameters[specification_value_id(specification.id)] = specification.value
+        found_derived = xforms.get(specification.id)
+        if found_derived is not None:
+            local_xp = {_XP_POINT: found_derived.point}
+            xform = found_derived.row
+            build = xform.equation.build
+            reads = record_raw_reads(build, local_xp, variable_ids, outputs, parameter_ids)
+            rows[xform.equation.equation_id] = replace(xform, raw_reads=reads)
+            equations.append(replace(xform.equation, build=_lowered(build, local_xp)))
     if refusals:
         raise CompileRefusedError(refusals)
 
@@ -515,6 +839,9 @@ def compile_units(
         zero_flow.signature_entries(values),
         MappingProxyType(structure),
         version,
+        MappingProxyType(labels),
+        MappingProxyType(routed),
+        MappingProxyType({point_id(d.specification.id, _XP_POINT): d.spec for d in derived}),
     )
 
 

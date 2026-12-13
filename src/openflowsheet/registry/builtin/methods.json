@@ -237,6 +237,12 @@
         "domain": "delegate"
       },
       "family": "cubic",
+      "liquid_excludes": [
+        "H2",
+        "N2",
+        "Ar",
+        "CH4"
+      ],
       "phase_models": [
         {
           "phase": "LIQUID"
@@ -355,6 +361,83 @@
     "requires": [],
     "status": "implemented",
     "title": "Delegating property method composed.wilson-ig-v2 (wilson-ig-v2)",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "cubic.pr-v1",
+    "implementation": {
+      "factory": {
+        "attribute": "METHOD",
+        "key": null,
+        "module": "openflowsheet.methods.cubic_pr"
+      },
+      "modules": [
+        "openflowsheet/methods/convention.py",
+        "openflowsheet/methods/cubic_pr.py",
+        "openflowsheet/methods/phase_model.py",
+        "openflowsheet/methods/vocabulary.py",
+        "openflowsheet/registry/tokens.py"
+      ]
+    },
+    "kind": "property_method",
+    "limitations": [],
+    "payload": {
+      "attributes_read": [],
+      "convention_capability": {
+        "native": null,
+        "shifted": [
+          "ELEMENTAL-ref-v1"
+        ]
+      },
+      "derivative_orders": {
+        "P": 1,
+        "T": 1,
+        "n": 1
+      },
+      "domain_rules": {
+        "domain": "records"
+      },
+      "family": "cubic",
+      "phase_models": [
+        {
+          "phase": "FLUID"
+        }
+      ],
+      "required_fields": [
+        "entries",
+        "identity",
+        "molar_mass"
+      ],
+      "vocabulary": {
+        "items": [
+          "h",
+          "s",
+          "v",
+          "lnphi",
+          "h_ig",
+          "s_ig"
+        ],
+        "version": "vocab-v1"
+      }
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [
+      "conn:mat-v1",
+      "vocab:h:1",
+      "vocab:s:1",
+      "vocab:v:1",
+      "vocab:lnphi:1",
+      "vocab:h_ig:1",
+      "vocab:s_ig:1"
+    ],
+    "requires": [],
+    "status": "implemented",
+    "title": "Property method cubic.pr-v1 (re-implemented, single fluid model)",
     "version": "1.0.0"
   }
 ]

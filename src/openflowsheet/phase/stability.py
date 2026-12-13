@@ -8,21 +8,70 @@ phase in signature order; `active_tm_max` = max |tm*| of the other active phases
 is O-2's quantity (≤ 1e-10 at a converged equilibrium, E-F5-9). A candidate the method refuses at
 (T, P) (outside the legacy guard's band a metastable phase is `phase_not_stable`) is the method's
 admissibility decision (Q5.R5): it is recorded as unanswered and is not a witness.
+
+**C > 1** (F5-W1; ADR 0064 D2, D7; Q5.R1–R4): `tangent_plane` runs the registered trial set
+`F5-trials-v1` (`phase/trials.py`) on the phase-model face against the first active phase, and
+the scalar test tm_S = ln φ_k^S − d_k for each pure-solid candidate `SOLID(<k>)` and, with its
+own chemical potential on its least-Gibbs root, for each one-component confined fluid candidate
+`<FAMILY>(<k>)` (Q4.R8; trial `pure_phase`, F5-W2a5). The answer is a
+`TangentPlaneReport`: `fail` with the lowest-tm* witness below −τ_tm (ties by generator order);
+`unsupported` (`near_critical` / `near_spinodal`) when every trial is trivial and λ_min of
+Michelsen's stability matrix is below τ_spin; `pass` otherwise, claim `exact` when every tested
+model is exhaustive by construction (a pure solid, a method declaring composition-free K, or
+one component, whose roots the face enumerates; a one-component confined fluid), else `local`
+with `LOCAL_LIMITATION`. A `fail` whose witness's slot, staged and solved at (T, P), is dropped by
+τ_β while every other slot survives lies below D1's amount resolution: the flash converts it with
+`within_tau_beta` to a `pass` with reason `within_tau_beta`, claim `local`, no witness and the
+witness's tm* kept in `tm_min` (LINE07-X08 round 3, ruling 2).
 """
 
 from __future__ import annotations
 
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
+
+import numpy as np
+from numpy.typing import NDArray
 
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
 from openflowsheet.material.point_eval import evaluate_state
+from openflowsheet.phase.trials import (
+    TAU_COMP,
+    TRIAL_SET_ID,
+    TrialOutcome,
+    enumerate_roots,
+    evaluate_point,
+    run_trials,
+)
 from openflowsheet.phase.types import CLAIM_EXACT, FlashError, StabilityReport
 
 if TYPE_CHECKING:
-    from openflowsheet.methods.compose import ComposedProvider
+    from openflowsheet.material.point_eval import EvaluatingMethod
+    from openflowsheet.methods.phase_model import PhaseModelEvaluator
 
-__all__ = ["TAU_TM", "TRIAL_SET_SCALAR", "stability"]
+__all__ = [
+    "CLAIM_LOCAL",
+    "LOCAL_LIMITATION",
+    "NEAR_BAND",
+    "TAU_CRIT",
+    "TAU_SPIN",
+    "TAU_TM",
+    "TRIAL_SET_SCALAR",
+    "ActivePhase",
+    "ReferencePlane",
+    "TangentPlaneReport",
+    "Witness",
+    "pure_component",
+    "reference_plane",
+    "scalar_component",
+    "stability",
+    "stability_matrix",
+    "tangent_plane",
+    "within_tau_beta",
+]
 
 #: τ_tm (E-F5-3): |tm*| at or below it flags `near_threshold`.
 TAU_TM: Final = 1e-8
@@ -31,7 +80,7 @@ TRIAL_SET_SCALAR: Final = "scalar-c1"
 
 
 def stability(
-    method: ComposedProvider,
+    method: EvaluatingMethod,
     n: tuple[float, ...],
     temperature: float,
     pressure: float,
@@ -84,4 +133,311 @@ def stability(
     )
     return StabilityReport(
         tm_min, witness, active_tm, TRIAL_SET_SCALAR, CLAIM_EXACT, near, reason, tuple(unanswered)
+    )
+
+
+# -- C > 1: the tangent-plane test on the phase-model face (F5-W1) ----------------------------
+
+type Array = NDArray[np.float64]
+
+#: Q5.R4: the claim of a test that is not exhaustive by construction, and its limitation text.
+CLAIM_LOCAL: Final = "local"
+LOCAL_LIMITATION: Final = "local search; global stability not established"
+#: Q5.R3: the near-threshold band of |tm*_min| (ADR 0007 D2.4).
+NEAR_BAND: Final = (1e-9, 1e-7)
+#: Q5.R4: λ_min below τ_spin with every trial trivial is `unsupported`; |c3| < τ_crit names it
+#: `near_critical`, else `near_spinodal`.
+TAU_SPIN: Final = 1e-4
+TAU_CRIT: Final = 1e-2
+
+
+@dataclass(frozen=True, slots=True)
+class ActivePhase:
+    """An active phase of the tested state: its phase model, composition (amounts, any scale)
+    and, for a FLUID model, its root index (`None`: the minimum-Gibbs root at x)."""
+
+    model: str
+    x: tuple[float, ...]
+    root: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Witness:
+    """D7's witness {W, tm, trial}, with the phase model and root W was evaluated on."""
+
+    w: tuple[float, ...]
+    tm: float
+    trial: str
+    model: str
+    root: int
+
+
+@dataclass(frozen=True, slots=True)
+class TangentPlaneReport:
+    """D7's `phase_stability` at C > 1 (Q5.R4, R6), with the trial records.
+
+    `tm_min` is the least tm* over the non-trivial outcomes and the scalar tests (`None` when
+    there are none); `solids` holds the scalar tests (model, tm), pure solids and one-component
+    confined fluids alike. `minima` are the distinct non-trivial outcomes (one per model,
+    composition within τ_comp and, under FLUID, ln v within τ_comp; the first by generator
+    order), and `iota` their least tm* (Q5.R8's FLUID ι at an opening; `None` without one).
+    `lambda_min` and `c3` describe the reference phase (c3 only when the `unsupported` rule was
+    evaluated). `records` carries the trial set's records (`WILSON_SKIPPED`)."""
+
+    result: str
+    claim_level: str | None
+    witness: Witness | None
+    trial_set: str
+    reason: str
+    near_threshold: bool
+    tm_min: float | None
+    limitation: str | None
+    trials: tuple[TrialOutcome, ...]
+    solids: tuple[tuple[str, float], ...]
+    minima: tuple[TrialOutcome, ...]
+    iota: float | None
+    lambda_min: float
+    c3: float | None
+    records: tuple[str, ...]
+
+
+def _ln_f_jacobian(point_d: Array, n: Array, on: NDArray[np.bool_]) -> Array:
+    """∂ln f_i/∂n_j = δ_ij/n_i − 1/n_tot + ∂ln φ_i/∂n_j over the components `on`."""
+    idx = np.flatnonzero(on)
+    jac: Array = np.diag(1.0 / n[idx]) - 1.0 / n.sum() + point_d[np.ix_(idx, idx)]
+    return jac
+
+
+def stability_matrix(
+    evaluator: PhaseModelEvaluator,
+    model: str,
+    temperature: float,
+    pressure: float,
+    z: Array,
+    root: int | None,
+) -> tuple[float, Array, float]:
+    """Q5.R4's λ_min of B_ij = δ_ij + √(z_i z_j) ∂ln φ_i/∂n_j at n = z (n_tot = 1, components
+    with z_i > 0), its unit eigenvector u (sign: first entry ≥ 0) and the cubic form
+    c3 = d²/ds² Σ_i Δn_i ln f_i(z + sΔn) at s = 0, Δn_i = √z_i u_i, by a central difference of
+    the analytic first derivative Δnᵀ (∂ln f/∂n) Δn (step 1e-4 min √z_i)."""
+    z = np.asarray(z, dtype=float) / float(np.sum(z))
+    on = z > 0.0
+    idx = np.flatnonzero(on)
+    point = evaluate_point(evaluator, model, temperature, pressure, z, root)
+    root_z = np.sqrt(z[idx])
+    b = np.eye(idx.size) + np.outer(root_z, root_z) * point.d_ln_phi[np.ix_(idx, idx)]
+    eigenvalues, vectors = np.linalg.eigh((b + b.T) / 2.0)
+    u = vectors[:, 0]
+    if u[0] < 0.0:
+        u = -u
+    dn = np.zeros_like(z)
+    dn[idx] = root_z * u
+    step = 1e-4 * float(np.min(root_z))
+
+    def slope(s: float) -> float:
+        n = z + s * dn
+        at = evaluate_point(evaluator, model, temperature, pressure, n, point.root)
+        return float(dn[idx] @ _ln_f_jacobian(at.d_ln_phi, n, on) @ dn[idx])
+
+    c3 = (slope(step) - slope(-step)) / (2.0 * step)
+    return float(eigenvalues[0]), u, c3
+
+
+def _solid_component(model: str) -> str | None:
+    if model.startswith("SOLID(") and model.endswith(")"):
+        return model[len("SOLID(") : -1].partition(",")[0]
+    return None
+
+
+def pure_component(model: str) -> str | None:
+    """The component of a scalar-tested model: a pure solid `SOLID(<k>[,<form>])` or a
+    one-component confined fluid `<FAMILY>(<k>)` (Q4.R8); `None` for a model the trials take."""
+    solid = _solid_component(model)
+    if solid is not None:
+        return solid
+    family, paren, rest = model.partition("(")
+    if paren and family in ("VAPOR", "LIQUID", "FLUID") and rest.endswith(")"):
+        qualifier = rest[:-1]
+        if not qualifier.startswith("model="):
+            return qualifier
+    return None
+
+
+@dataclass(frozen=True, slots=True)
+class ReferencePlane:
+    """The tangent plane of a tested state (`active`, the first the reference): the reference
+    composition z (normalised), its support, d_i = ln z_i + ln φ_i(z) (0 off the support), the
+    reference's root, and each active phase as (model, x normalised, ln v) for triviality."""
+
+    z: Array
+    on: NDArray[np.bool_]
+    d: Array
+    root: int
+    phases: tuple[tuple[str, Array, float], ...]
+
+
+def scalar_component(
+    evaluator: PhaseModelEvaluator, model: str, on: NDArray[np.bool_]
+) -> str | None:
+    """The component of a model the scalar test takes at a point with support `on`: a named
+    one (`pure_component`), or the one component k in which a fluid model's declared proper
+    support (`supports`, Q4.R8) meets the point's (F5-WO2b design note 5.3: exactly as a
+    qualified `<FAMILY>(<k>)`); `None` for a model the trials take."""
+    named = pure_component(model)
+    if named is not None:
+        return named
+    declared = getattr(evaluator, "supports", None)
+    support = None if declared is None else declared.get(model)
+    if support is None or set(evaluator.components) <= set(support):
+        return None
+    met = [c for c, held in zip(evaluator.components, on, strict=True) if held and c in support]
+    return met[0] if len(met) == 1 else None
+
+
+def reference_plane(
+    evaluator: PhaseModelEvaluator,
+    temperature: float,
+    pressure: float,
+    active: Sequence[ActivePhase],
+) -> ReferencePlane:
+    """`tangent_plane`'s reference at (T, P), shared with D5's tracked indicators."""
+    reference = active[0]
+    z = np.asarray(reference.x, dtype=float)
+    z = z / z.sum()
+    on = z > 0.0
+    ref_point = evaluate_point(evaluator, reference.model, temperature, pressure, z, reference.root)
+    with np.errstate(divide="ignore"):
+        d = np.where(on, np.log(np.where(on, z, 1.0)) + ref_point.ln_phi, 0.0)
+    phases: list[tuple[str, Array, float]] = []
+    for phase in active:
+        x = np.asarray(phase.x, dtype=float)
+        x = x / x.sum()
+        at = evaluate_point(evaluator, phase.model, temperature, pressure, x, phase.root)
+        phases.append((phase.model, x, at.ln_v))
+    return ReferencePlane(z, on, d, ref_point.root, tuple(phases))
+
+
+def tangent_plane(
+    evaluator: PhaseModelEvaluator,
+    temperature: float,
+    pressure: float,
+    active: Sequence[ActivePhase],
+    models: Sequence[str],
+    *,
+    root_rule: bool = True,
+    starts: Sequence[tuple[str, Array]] | None = None,
+    reverse_trials: bool = False,
+) -> TangentPlaneReport:
+    """Q5's test of the state (`active`, the first the reference) against the phase models
+    `models` of its candidates (fluid models take the trial set; `SOLID(<k>)` the scalar test).
+    `root_rule`, `starts` and `reverse_trials` are `run_trials`' test seams (Q5.A10 (a), Q5.A6,
+    Q4.A1)."""
+    plane = reference_plane(evaluator, temperature, pressure, active)
+    z, on, d, phases = plane.z, plane.on, plane.d, list(plane.phases)
+    one_component = int(np.count_nonzero(on)) == 1
+    # at a one-component point every model takes `enumerate_roots`' scalar outcomes already; the
+    # narrow-support rule (`scalar_component`) applies at several components only, so a model
+    # confined only by an adsorbed phase's sorbent keeps today's path (DECISION F5-WO2b-2-4)
+    scalar = {
+        m: pure_component(m) if one_component else scalar_component(evaluator, m, on)
+        for m in models
+    }
+    fluid = [m for m in models if scalar[m] is None]
+    solid_models = [m for m in models if scalar[m] is not None]
+    if one_component and starts is None:
+        outcomes = enumerate_roots(
+            evaluator, temperature, pressure, z, d, fluid, phases, root_rule=root_rule
+        )
+        records: list[str] = []
+    else:
+        outcomes, records = run_trials(
+            evaluator, temperature, pressure, z, d, fluid, phases, root_rule=root_rule,
+            starts=starts, reverse=reverse_trials,
+        )  # fmt: skip
+    solids: list[tuple[str, float]] = []
+    roots: dict[str, int] = {}
+    for model in solid_models:
+        k = evaluator.components.index(str(scalar[model]))
+        if not on[k]:
+            continue
+        pure = np.zeros_like(z)
+        pure[k] = 1.0
+        at = evaluate_point(evaluator, model, temperature, pressure, pure)
+        solids.append((model, float(at.ln_phi[k] - d[k])))
+        roots[model] = at.root
+    # an unanswered trial (tm = +inf, `trials.UNANSWERED`) is no witness and no minimum
+    answered = [o for o in outcomes if o.tm != math.inf]
+    found = [o for o in answered if o.reached is None]
+    candidates: list[tuple[float, Witness]] = [
+        (o.tm, Witness(o.w, o.tm, o.trial, o.model, o.root)) for o in found
+    ]
+    for model, tm in solids:
+        k = evaluator.components.index(str(scalar[model]))
+        unit = tuple(1.0 if i == k else 0.0 for i in range(z.size))
+        if _solid_component(model) is not None:
+            candidates.append((tm, Witness(unit, tm, "pure_solid", model, 0)))
+        else:  # a one-component confined fluid on its least-Gibbs root (Q4.R8)
+            candidates.append((tm, Witness(unit, tm, "pure_phase", model, roots[model])))
+    tm_min = min((tm for tm, _ in candidates), default=None)
+    witness = None
+    for tm, item in candidates:  # generator order, then the solids; the first least wins
+        if tm < -TAU_TM and (witness is None or tm < witness.tm):
+            witness = item
+    minima: list[TrialOutcome] = []
+    for outcome in found:
+        if not any(
+            m.model == outcome.model
+            and float(np.max(np.abs(m.composition - outcome.composition))) <= TAU_COMP
+            and (evaluator.fluid_model != "single" or abs(m.ln_v - outcome.ln_v) <= TAU_COMP)
+            for m in minima
+        ):
+            minima.append(outcome)
+    lam, _, c3 = stability_matrix(evaluator, active[0].model, temperature, pressure, z, plane.root)
+    exhaustive = (one_component and starts is None) or all(
+        scalar[m] is not None or getattr(evaluator, "composition_free_k", False) for m in models
+    )
+    near = tm_min is not None and NEAR_BAND[0] <= abs(tm_min) <= NEAR_BAND[1]
+    if witness is not None:
+        result, claim, reason, limitation, cubic = "fail", None, "witness", None, None
+    elif answered and not found and lam < TAU_SPIN:
+        result, claim, limitation, cubic = "unsupported", None, None, c3
+        reason = "near_critical" if abs(c3) < TAU_CRIT else "near_spinodal"
+    else:
+        result, reason, cubic = "pass", "stable", None
+        claim = CLAIM_EXACT if exhaustive else CLAIM_LOCAL
+        limitation = None if exhaustive else LOCAL_LIMITATION
+    if starts is not None:
+        trial_set = "test-double"
+    else:
+        trial_set = TRIAL_SET_SCALAR if one_component else TRIAL_SET_ID
+    return TangentPlaneReport(
+        result=result,
+        claim_level=claim,
+        witness=witness,
+        trial_set=trial_set,
+        reason=reason,
+        near_threshold=near,
+        tm_min=tm_min,
+        limitation=limitation,
+        trials=tuple(outcomes),
+        solids=tuple(solids),
+        minima=tuple(minima),
+        iota=min((m.tm for m in minima), default=None),
+        lambda_min=lam,
+        c3=cubic,
+        records=tuple(records),
+    )
+
+
+def within_tau_beta(report: TangentPlaneReport) -> TangentPlaneReport:
+    """A `fail` whose witness lies below τ_β (D1; LINE07-X08 round 3, ruling 2) as the `pass` it
+    closes on: reason `within_tau_beta`, claim `local`, no witness; every other field as tested,
+    `tm_min` (the witness's tm*) included."""
+    return replace(
+        report,
+        result="pass",
+        reason="within_tau_beta",
+        witness=None,
+        claim_level=CLAIM_LOCAL,
+        limitation=LOCAL_LIMITATION,
     )

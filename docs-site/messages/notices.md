@@ -181,6 +181,28 @@ The value at /entries/1 was fitted or generated, but its input data are not iden
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#fit_inputs_unhashed
 ```
 
+<a id="indicator_untracked"></a>
+
+## `indicator_untracked`: A phase indicator could not be followed at a state point
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** At &lt;point&gt; the indicator of phase &lt;slot&gt; is not defined at this state, so the phase was tested by the full stability search instead.
+- **Why:** The solve checks cheaply whether an absent phase is about to appear: from the previous state it follows the composition of that phase's most likely trial by one local solve, and the indicator is the trial's tangent-plane distance there. When that local solve does not converge, ends on the trivial solution, or ends where the stability matrix is not positive definite, the indicator has no value. It is then never read as a sign; the full trial search at the state decides whether the phase appears.
+- **Do:** Nothing is needed; the full search decides. A slot that stays untracked over many states marks a region where the phase's trial composition changes quickly, typically near a critical point or a boundary; a run there is slower but not less correct.
+- **Parameters:** `point` (text), `slot` (text)
+
+Example:
+
+```text
+At drum#drum the indicator of phase FLUID.2 is not defined at this state, so the phase was tested by the full stability search instead.
+  Why:     The solve checks cheaply whether an absent phase is about to appear: from the previous state it follows the composition of that phase's most likely trial by one local solve, and the indicator is the trial's tangent-plane distance there. When that local solve does not converge, ends on the trivial solution, or ends where the stability matrix is not positive definite, the indicator has no value. It is then never read as a sign; the full trial search at the state decides whether the phase appears.
+  Do:      Nothing is needed; the full search decides. A slot that stays untracked over many states marks a region where the phase's trial composition changes quickly, typically near a critical point or a boundary; a run there is slower but not less correct.
+  Kind:    Notice: not a failure.
+  Code:    indicator_untracked (openflowsheet explain indicator_untracked)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#indicator_untracked
+```
+
 <a id="molar_mass_inconsistent"></a>
 
 ## `molar_mass_inconsistent`: A reaction's molar masses do not balance
@@ -280,6 +302,50 @@ The element balance of reaction cracking was not checked, because component NBP_
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#reaction_element_unchecked
 ```
 
+<a id="root_absent"></a>
+
+## `root_absent`: A phase's density root does not exist at a state
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** At &lt;point&gt; the phase &lt;slot&gt; has no density root &lt;root&gt; at this state, so the phase could not be evaluated there.
+- **Why:** A method with one fluid model describes vapour and liquid by the roots of one equation of state. A phase holds the root it opened on. Past a spinodal or near a critical point that root stops existing, and the phase cannot be evaluated at that state; the solve treats the state as outside the domain and steps back. This differs from a switch between two roots that both exist, which is recorded as `root_switch`.
+- **Do:** If the solve still converges, nothing is needed. If it fails, the phase set at that point is probably wrong for the state: check the specification against the expected phase behaviour, or start the solve closer to the expected state.
+- **Parameters:** `point` (text), `slot` (text), `root` (text)
+
+Example:
+
+```text
+At drum#drum the phase FLUID has no density root 0 at this state, so the phase could not be evaluated there.
+  Why:     A method with one fluid model describes vapour and liquid by the roots of one equation of state. A phase holds the root it opened on. Past a spinodal or near a critical point that root stops existing, and the phase cannot be evaluated at that state; the solve treats the state as outside the domain and steps back. This differs from a switch between two roots that both exist, which is recorded as `root_switch`.
+  Do:      If the solve still converges, nothing is needed. If it fails, the phase set at that point is probably wrong for the state: check the specification against the expected phase behaviour, or start the solve closer to the expected state.
+  Kind:    Notice: not a failure.
+  Code:    root_absent (openflowsheet explain root_absent)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#root_absent
+```
+
+<a id="root_switch"></a>
+
+## `root_switch`: A phase changed to its other density root during a flash
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** At &lt;point&gt; the phase &lt;slot&gt; moved to its other density root, the one of lower Gibbs energy.
+- **Why:** A method with one fluid model describes vapour and liquid by the roots of one equation of state. A phase keeps the root it opened on while the flash iterates; when the flash closes and another root of the same phase has lower Gibbs energy, the phase moves to that root and the flash is repeated from there. The record says this happened; the result is the equilibrium on the new root.
+- **Do:** Nothing is needed; the reported state is the equilibrium. A repeated move at the same point means the state lies close to where both roots have equal Gibbs energy.
+- **Parameters:** `point` (text), `slot` (text)
+
+Example:
+
+```text
+At drum#outlet the phase FLUID.2 moved to its other density root, the one of lower Gibbs energy.
+  Why:     A method with one fluid model describes vapour and liquid by the roots of one equation of state. A phase keeps the root it opened on while the flash iterates; when the flash closes and another root of the same phase has lower Gibbs energy, the phase moves to that root and the flash is repeated from there. The record says this happened; the result is the equilibrium on the new root.
+  Do:      Nothing is needed; the reported state is the equilibrium. A repeated move at the same point means the state lies close to where both roots have equal Gibbs energy.
+  Kind:    Notice: not a failure.
+  Code:    root_switch (openflowsheet explain root_switch)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#root_switch
+```
+
 <a id="species_basis_not_monotone"></a>
 
 ## `species_basis_not_monotone`: A conserved basis is not monotone
@@ -301,6 +367,28 @@ The conserved basis of substream liquid in definition aqueous is not monotone.
   Kind:    Notice: not a failure.
   Code:    species_basis_not_monotone (openflowsheet explain species_basis_not_monotone)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#species_basis_not_monotone
+```
+
+<a id="stable_within_tau_beta"></a>
+
+## `stable_within_tau_beta`: A phase below the amount resolution was left out of a flash
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** At &lt;point&gt; the stability test found phase &lt;slot&gt; (trial &lt;trial&gt;, tm* &lt;tm&gt;), but its amount fraction &lt;amount&gt; is below the flash's amount resolution, so the point is stable without it.
+- **Why:** The stability test measures how strongly a new phase is favoured, not how much of it there is. A trace component can make the test find a phase whose equilibrium amount is below the flash's amount resolution (τ_β = 1e-12 of the total). The flash staged that phase, solved the set at the point's temperature and pressure, and the phase was removed while every other phase stayed. The point closes on the remaining phases, with a local stability claim.
+- **Do:** Nothing is needed; the phase's amount is below the flash's resolution. If the trace phase matters, increase the amount of the component it is rich in.
+- **Parameters:** `point` (text), `slot` (text), `trial` (text), `tm` (text), `amount` (text)
+
+Example:
+
+```text
+At decanter#heavy the stability test found phase FLUID.2 (trial near_pure[H], tm* -8.2e+22), but its amount fraction 8.1e-17 is below the flash's amount resolution, so the point is stable without it.
+  Why:     The stability test measures how strongly a new phase is favoured, not how much of it there is. A trace component can make the test find a phase whose equilibrium amount is below the flash's amount resolution (τ_β = 1e-12 of the total). The flash staged that phase, solved the set at the point's temperature and pressure, and the phase was removed while every other phase stayed. The point closes on the remaining phases, with a local stability claim.
+  Do:      Nothing is needed; the phase's amount is below the flash's resolution. If the trace phase matters, increase the amount of the component it is rich in.
+  Kind:    Notice: not a failure.
+  Code:    stable_within_tau_beta (openflowsheet explain stable_within_tau_beta)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#stable_within_tau_beta
 ```
 
 <a id="store_object_repaired"></a>

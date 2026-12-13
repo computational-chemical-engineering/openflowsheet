@@ -19,5 +19,62 @@
     "status": "implemented",
     "title": "Discrete coordinate phase_set (phase set per state point)",
     "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "F5-trials-v1",
+    "implementation": {
+      "factory": null,
+      "modules": []
+    },
+    "kind": "stability_trial_set",
+    "limitations": [],
+    "payload": {
+      "generators": [
+        {
+          "id": "wilson_vapour",
+          "start": "z*K"
+        },
+        {
+          "id": "wilson_liquid",
+          "start": "z/K"
+        },
+        {
+          "id": "near_pure",
+          "others": "1e-10",
+          "per": "component with z_i > 0",
+          "start": "e_i"
+        }
+      ],
+      "k_source": [
+        "Psat/P",
+        "composition_free_k",
+        "wilson(T_c, P_c, omega)",
+        "skip"
+      ],
+      "minimisation": {
+        "gradient_tolerance": "1e-12",
+        "stages": [
+          "successive_substitution",
+          "newton"
+        ],
+        "variables": "michelsen_alpha"
+      },
+      "ties": "generator_order",
+      "triviality": {
+        "fluid_root_rule": "ln_v",
+        "tau_comp": "1e-6"
+      }
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [],
+    "requires": [],
+    "status": "implemented",
+    "title": "Stability trial set F5-trials-v1 (Wilson vapour, Wilson liquid, near-pure)",
+    "version": "1.0.0"
   }
 ]

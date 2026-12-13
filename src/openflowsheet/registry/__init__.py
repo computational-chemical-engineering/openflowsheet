@@ -55,6 +55,7 @@ from openflowsheet.messages import catalogue as _catalogue
 from openflowsheet.registry import discovery, legacy
 from openflowsheet.registry.capability import Admission, Verdict, admission_matrix, admit
 from openflowsheet.registry.descriptor import (
+    STATUSES,
     Attestation,
     Registered,
     descriptor_problem,
@@ -234,13 +235,20 @@ def _manifest_problem(document: Mapping[str, Any], legacy_form: bool) -> str | N
     problem of a `unit_model` descriptor's v2 payload (`units_v2.manifest.manifest_problem`), or
     `None`. A legacy-form descriptor (D6's table) keeps its legacy payload schema only. Checked
     here, not in `descriptor_problem`, whose module is in the composed methods' implementation
-    sets (ADR 0060 D3), so their identity does not move. A schema-valid descriptor only."""
+    sets (ADR 0060 D3), so their identity does not move. A schema-valid descriptor only. D2's
+    `coverage` row: a v2 payload at `status` `implemented` or above without `coverage` is
+    `/payload/coverage` (ruling LINE07-W5b6a-Q2 (a); DECISION F6-W5b6b-4)."""
     if document["kind"] != "unit_model" or legacy_form:
         return None
     from openflowsheet.units_v2.manifest import manifest_problem  # noqa: PLC0415
 
     found = manifest_problem(document["payload"])
-    return None if found is None else "/payload" + found
+    if found is not None:
+        return "/payload" + found
+    implemented = STATUSES.index(document["status"]) >= STATUSES.index("implemented")
+    if implemented and "coverage" not in document["payload"]:
+        return "/payload/coverage"
+    return None
 
 
 def _extension_invalid(entry_point: str, pointer: str) -> Coded:

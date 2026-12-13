@@ -2208,6 +2208,30 @@ The record H2 of the built-in record file benchmarks/m01/components.yaml differs
 
 - **Summary:** Refused: lifted split without rows.
 
+<a id="liquid_components_excluded"></a>
+
+## `liquid_components_excluded`: The unit model needs a liquid the property method cannot form
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** Unit model &lt;unit&gt; is not admitted with property method &lt;method&gt;: the method's liquid cannot hold its light components.
+- **Why:** A unit model whose declared feed is a liquid needs a liquid state of the method's components. The property method keeps some of its components (for pr-c1-v1: H2, N2, Ar and CH4, above their critical temperatures) out of its liquid, so with every component present no state is liquid: each subcooled state flashes into two phases. The unit is refused at admission rather than at a state the method cannot form.
+- **Do:** Choose a property method whose liquid holds every component (for example cubic.pr-v1), or a unit model that does not need a liquid feed.
+- **Parameters:** `unit` (text), `method` (text)
+- **Not supported:** missing capability: a property method whose liquid holds every component of the substream
+- **See also:** [`capability_missing`](#capability_missing)
+
+Example:
+
+```text
+Unit model std.pump is not admitted with property method composed.pr-c1-v1: the method's liquid cannot hold its light components.
+  Why:     A unit model whose declared feed is a liquid needs a liquid state of the method's components. The property method keeps some of its components (for pr-c1-v1: H2, N2, Ar and CH4, above their critical temperatures) out of its liquid, so with every component present no state is liquid: each subcooled state flashes into two phases. The unit is refused at admission rather than at a state the method cannot form.
+  Do:      Choose a property method whose liquid holds every component (for example cubic.pr-v1), or a unit model that does not need a liquid feed.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    liquid_components_excluded (openflowsheet explain liquid_components_excluded)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#liquid_components_excluded
+```
+
 <a id="missing_initial_guess"></a>
 
 ## `missing_initial_guess`: Missing initial guess
@@ -2217,6 +2241,30 @@ The record H2 of the built-in record file benchmarks/m01/components.yaml differs
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: missing initial guess.
+
+<a id="mode_unsupported"></a>
+
+## `mode_unsupported`: A unit does not run in this mode
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The run's mode &lt;mode&gt; is not supported here.
+- **Why:** This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run.
+- **Do:** Run the flowsheet in a mode its units declare, or replace the unit that does not run in &lt;mode&gt;.
+- **Parameters:** `mode` (text)
+- **Not supported:** missing capability: unit models and runs in mode {mode!raw}
+- **See also:** [`construct_unavailable`](#construct_unavailable)
+
+Example:
+
+```text
+The run's mode dynamic is not supported here.
+  Why:     This version builds steady unit models only, and a unit declares the modes it runs in. A dynamic run is not built yet, and a co-simulated unit runs only in a dynamic run.
+  Do:      Run the flowsheet in a mode its units declare, or replace the unit that does not run in dynamic.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    mode_unsupported (openflowsheet explain mode_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#mode_unsupported
+```
 
 <a id="model_unsupported"></a>
 
@@ -2383,6 +2431,16 @@ Directory 'plant' is not a project: it holds no project database.
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: not converged.
+
+<a id="not_v2_compiled"></a>
+
+## `not_v2_compiled`: Not v2 compiled
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: not v2 compiled.
 
 <a id="opening_not_settled"></a>
 
@@ -3191,6 +3249,28 @@ Reaction ammonia_synthesis does not conserve H: its stoichiometric coefficients 
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reaction_element_imbalance
 ```
 
+<a id="reactivation_seed_unavailable"></a>
+
+## `reactivation_seed_unavailable`: A stream that flows again cannot be re-seeded
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Stream &lt;connection&gt; flows at this opening, its specific enthalpy was last written by a zero-flow label, and no re-seed applies to it.
+- **Why:** A label is not a property value. Before any state point reads the stream, its specific enthalpy must be re-seeded by its unit's declared reactivation (copy of an inlet, the feed specification, the routed phase, or the unit's own code); without one, a state point would be evaluated at the label.
+- **Do:** Declare a reactivation for the outlet port that produces &lt;connection&gt;, or start the run from a state where &lt;connection&gt; carries a specific enthalpy that was not written by a label.
+- **Parameters:** `connection` (text)
+
+Example:
+
+```text
+Stream S2 flows at this opening, its specific enthalpy was last written by a zero-flow label, and no re-seed applies to it.
+  Why:     A label is not a property value. Before any state point reads the stream, its specific enthalpy must be re-seeded by its unit's declared reactivation (copy of an inlet, the feed specification, the routed phase, or the unit's own code); without one, a state point would be evaluated at the label.
+  Do:      Declare a reactivation for the outlet port that produces S2, or start the run from a state where S2 carries a specific enthalpy that was not written by a label.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    reactivation_seed_unavailable (openflowsheet explain reactivation_seed_unavailable)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#reactivation_seed_unavailable
+```
+
 <a id="reactor_not_accepted"></a>
 
 ## `reactor_not_accepted`: Reactor not accepted
@@ -3458,6 +3538,16 @@ The grant to revoke holds a right this credential does not hold.
   Code:    revoke_exceeds_caller, in forbidden (openflowsheet explain revoke_exceeds_caller)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#revoke_exceeds_caller
 ```
+
+<a id="routing_order_changed"></a>
+
+## `routing_order_changed`: Routing order changed
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: routing order changed.
 
 <a id="schema_invalid"></a>
 
@@ -3745,6 +3835,16 @@ The conserved basis of substream liquid in definition aqueous has groups that ar
 *No plain-language explanation is written yet; the summary is the technical one.*
 
 - **Summary:** Refused: specification conflict.
+
+<a id="specification_degenerate"></a>
+
+## `specification_degenerate`: Specification degenerate
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+*No plain-language explanation is written yet; the summary is the technical one.*
+
+- **Summary:** Refused: specification degenerate.
 
 <a id="specification_free_unused"></a>
 

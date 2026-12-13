@@ -743,7 +743,7 @@ def test_c5_without_a_key_every_record_is_listed_by_sha_and_resolution_is_none(
             break
         request = {"limit": 50, "cursor": pages[-1]["next_cursor"]}
     listed = [item["record_sha256"] for page in pages for item in page["items"]]
-    assert (len(pages), len(listed)) == (3, 149)
+    assert (len(pages), len(listed)) == (4, 153)  # F4-WO5c: X08's 4 records
     assert listed == sorted(every)
     assert {canonical_json(page["resolution"]) for page in pages} == {
         canonical_json({"status": "none", "classes": []})

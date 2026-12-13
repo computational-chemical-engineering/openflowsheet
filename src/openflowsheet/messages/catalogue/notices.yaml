@@ -97,3 +97,75 @@ entries:
     action: "Nothing is needed for non-reacting use; give the record a third-law entropy to make absolute entropies and reaction entropies meaningful."
     examples:
       - params: {component: H2O}
+  # F5 (ADR 0064 D1, Q4.R6, Q5.A10 (a)): the N-phase flash's record when a FLUID slot's held
+  # density root is no longer its least-Gibbs root at closure. Emitter: `phase/multiphase.py`.
+  - code: root_switch
+    family: notice
+    kind: notice
+    complete: true
+    title: A phase changed to its other density root during a flash
+    args: [point, slot]
+    params:
+      point: {type: text, label: state point}
+      slot: {type: text, label: phase slot}
+    summary: "At {point!raw} the phase {slot!raw} moved to its other density root, the one of lower Gibbs energy."
+    why: "A method with one fluid model describes vapour and liquid by the roots of one equation of state. A phase keeps the root it opened on while the flash iterates; when the flash closes and another root of the same phase has lower Gibbs energy, the phase moves to that root and the flash is repeated from there. The record says this happened; the result is the equilibrium on the new root."
+    action: "Nothing is needed; the reported state is the equilibrium. A repeated move at the same point means the state lies close to where both roots have equal Gibbs energy."
+    examples:
+      - params: {point: "drum#outlet", slot: FLUID.2}
+  # F5 (ADR 0064 D5, Q5.R8; "New catalogue codes"): a screen's slot whose phase indicator ι is
+  # not defined at the evaluated state, so the slot falls to the full trial search. Emitter:
+  # `phase/indicators.py` (`Untracked`), on `AttemptRecord.notes` (X08 review ruling 1, Q3).
+  - code: indicator_untracked
+    family: notice
+    kind: notice
+    complete: true
+    title: A phase indicator could not be followed at a state point
+    args: [point, slot]
+    params:
+      point: {type: text, label: state point}
+      slot: {type: text, label: phase slot}
+    summary: "At {point!raw} the indicator of phase {slot!raw} is not defined at this state, so the phase was tested by the full stability search instead."
+    why: "The solve checks cheaply whether an absent phase is about to appear: from the previous state it follows the composition of that phase's most likely trial by one local solve, and the indicator is the trial's tangent-plane distance there. When that local solve does not converge, ends on the trivial solution, or ends where the stability matrix is not positive definite, the indicator has no value. It is then never read as a sign; the full trial search at the state decides whether the phase appears."
+    action: "Nothing is needed; the full search decides. A slot that stays untracked over many states marks a region where the phase's trial composition changes quickly, typically near a critical point or a boundary; a run there is slower but not less correct."
+    examples:
+      - params: {point: "drum#drum", slot: FLUID.2}
+  # F5 (ADR 0064 "New catalogue codes", X08 review card 64-e, ruling 1 Q3): a slot's model has no
+  # present density root at the state; not `root_switch`, which records a move between present
+  # roots. Emitter: `phase/multiphase.py` (the code leads the flash's message), on
+  # `AttemptRecord.notes`.
+  - code: root_absent
+    family: notice
+    kind: notice
+    complete: true
+    title: A phase's density root does not exist at a state
+    args: [point, slot, root]
+    params:
+      point: {type: text, label: state point}
+      slot: {type: text, label: phase slot}
+      root: {type: text, label: density root}
+    summary: "At {point!raw} the phase {slot!raw} has no density root {root!raw} at this state, so the phase could not be evaluated there."
+    why: "A method with one fluid model describes vapour and liquid by the roots of one equation of state. A phase holds the root it opened on. Past a spinodal or near a critical point that root stops existing, and the phase cannot be evaluated at that state; the solve treats the state as outside the domain and steps back. This differs from a switch between two roots that both exist, which is recorded as `root_switch`."
+    action: "If the solve still converges, nothing is needed. If it fails, the phase set at that point is probably wrong for the state: check the specification against the expected phase behaviour, or start the solve closer to the expected state."
+    examples:
+      - params: {point: "drum#drum", slot: FLUID, root: "0"}
+  # F5 (ADR 0064 D1; LINE07-X08 round 3, ruling 2): the N-phase flash's record when a witness's
+  # slot, staged and solved at the point's (T, P), is dropped by τ_β while the rest of the set
+  # survives, and the attempt closes on that set (`within_tau_beta`). Emitter: `phase/multiphase.py`.
+  - code: stable_within_tau_beta
+    family: notice
+    kind: notice
+    complete: true
+    title: A phase below the amount resolution was left out of a flash
+    args: [point, slot, trial, tm, amount]
+    params:
+      point: {type: text, label: state point}
+      slot: {type: text, label: phase slot}
+      trial: {type: text, label: stability trial}
+      tm: {type: text, label: tangent-plane distance}
+      amount: {type: text, label: amount fraction}
+    summary: "At {point!raw} the stability test found phase {slot!raw} (trial {trial!raw}, tm* {tm!raw}), but its amount fraction {amount!raw} is below the flash's amount resolution, so the point is stable without it."
+    why: "The stability test measures how strongly a new phase is favoured, not how much of it there is. A trace component can make the test find a phase whose equilibrium amount is below the flash's amount resolution (τ_β = 1e-12 of the total). The flash staged that phase, solved the set at the point's temperature and pressure, and the phase was removed while every other phase stayed. The point closes on the remaining phases, with a local stability claim."
+    action: "Nothing is needed; the phase's amount is below the flash's resolution. If the trace phase matters, increase the amount of the component it is rich in."
+    examples:
+      - params: {point: "decanter#heavy", slot: FLUID.2, trial: "near_pure[H]", tm: "-8.2e+22", amount: "8.1e-17"}

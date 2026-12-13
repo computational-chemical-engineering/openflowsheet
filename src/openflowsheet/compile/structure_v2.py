@@ -22,7 +22,8 @@ is not edited: v1's structure document and its digest stay where they are.
 `constants_sha256`. Applied to a v2 revision (DECISION F6-S1-2): the document without its identity
 and prose members (`revision_id`, `parent_revision`, `content_hash`, `title`, `description`,
 `provenance`), each instance parameter reduced to its quantity kind (the value and its unit are
-the pin; a structural parameter's value re-enters through the unit's declaration), and each
+the pin; a structural parameter's value re-enters through the unit's declaration; a choice
+parameter's string, LINE07-X08 ruling 6, stays as given: it selects rows, it pins nothing), and each
 specification without `value`, `bounds`, `unit`, `tolerance`, `provenance` and `notes` (its target
 and kind stay: a target kind or quantity selects a row). An instance and a connection keep only
 the members that select rows or ids (`_INSTANCE_MEMBERS`, `_CONNECTION_MEMBERS`), and a `sections`
@@ -100,16 +101,22 @@ COMPILER_MODULES: Final[tuple[str, ...]] = (
     "openflowsheet/messages/yaml_io.py",
     "openflowsheet/methods/compose.py",
     "openflowsheet/methods/convention.py",
+    "openflowsheet/methods/cubic_pr.py",
+    "openflowsheet/methods/delegated_face.py",
     "openflowsheet/methods/description.py",
     "openflowsheet/methods/legacy_adapters/__init__.py",
     "openflowsheet/methods/lock_view.py",
+    "openflowsheet/methods/native.py",
+    "openflowsheet/methods/phase_model.py",
     "openflowsheet/methods/vocabulary.py",
     "openflowsheet/phase/fixed_set.py",
     "openflowsheet/phase/flash.py",
     "openflowsheet/phase/indicators.py",
     "openflowsheet/phase/labels.py",
+    "openflowsheet/phase/multiphase.py",
     "openflowsheet/phase/order.py",
     "openflowsheet/phase/stability.py",
+    "openflowsheet/phase/trials.py",
     "openflowsheet/phase/types.py",
     "openflowsheet/registry/__init__.py",
     "openflowsheet/registry/capability.py",
@@ -122,10 +129,12 @@ COMPILER_MODULES: Final[tuple[str, ...]] = (
     "openflowsheet/resources.py",
     "openflowsheet/schema_check.py",
     "openflowsheet/thermo/__init__.py",
+    "openflowsheet/units/__init__.py",
     "openflowsheet/units_v2/compile.py",
     "openflowsheet/units_v2/forms.py",
     "openflowsheet/units_v2/manifest.py",
     "openflowsheet/units_v2/points.py",
+    "openflowsheet/units_v2/routing.py",
     "openflowsheet/units_v2/types.py",
 )
 
@@ -175,7 +184,9 @@ def configuration_document(revision: Mapping[str, Any]) -> dict[str, Any]:
     }
     for instance in document.get("instances", []):
         instance["parameters"] = {
-            name: {key: value for key, value in quantity.items() if key == "kind"}
+            name: quantity
+            if isinstance(quantity, str)
+            else {key: value for key, value in quantity.items() if key == "kind"}
             for name, quantity in instance.get("parameters", {}).items()
         }
     for key, kept in (("instances", _INSTANCE_MEMBERS), ("connections", _CONNECTION_MEMBERS)):

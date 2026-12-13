@@ -653,7 +653,12 @@ class _Body:
                 return resolved
             document, surrogates, policy = resolved.document, resolved.surrogates, resolved.policy
             self.at("bind")
-            bound = bind_route(resolved.route.solve_path, document, surrogates=surrogates)
+            bound = bind_route(
+                resolved.route.solve_path,
+                document,
+                surrogates=surrogates,
+                records=self.context.record_stack(),
+            )
             if not isinstance(bound, Route):
                 return _failed(
                     _error(
@@ -735,7 +740,9 @@ class _Body:
         document = revision.as_document()
         # M04 spec §8.2: a surrogate's manifest resolves from this project's artifacts.
         surrogates = surrogate_resolver(store, self.context.root)
-        route = select_solve_route(document, surrogates=surrogates)
+        route = select_solve_route(
+            document, surrogates=surrogates, records=self.context.record_stack()
+        )
         if not isinstance(route, Route):
             return _failed(
                 _error(

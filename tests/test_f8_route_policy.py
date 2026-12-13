@@ -44,7 +44,9 @@ from openflowsheet.run.manifest import policy_sha256
 ROUTES: tuple[SolvePath, ...] = ("revision_eo", "legacy_eo", "revision_coupled", "v2_compiled")
 V1_ROUTES = ROUTES[:3]
 #: d4: `policy_sha256(F6_COMPILED_V1)` measured at 3c63504d, before the move (F8 decision SL18d-1).
-F6_COMPILED_V1_SHA256 = "b65f43774381a4de66bf0db336158316051070573146e33fbcc8524199a87184"
+#: Moved by X08-R3 (ruling 4: `specific_enthalpy` row tolerance 1e-6 J/kg); before it was
+#: b65f43774381a4de66bf0db336158316051070573146e33fbcc8524199a87184.
+F6_COMPILED_V1_SHA256 = "bff135dba1f525023db8e89c9010fdb7ee3211c7031f1dd5a05ed03f270dd033"
 
 
 def test_the_route_enum_gains_v2_compiled_last() -> None:

@@ -1475,3 +1475,20 @@ Group A reproduced locally: the same 26 failures in 7 files (`~/.cache/line07/ci
   outside `gate.pinned_threads()`, so without CI's job-level thread variables a second reason `thread pins differ`
   joined `data_unavailable(...)`. The replay now runs pinned as the file's other runs do; it passes with the
   variables unset and set.
+
+## F5-W2a Task 0 (the FR2 compiler pin; base 0c4370d9)
+
+- **DECISION F8-FR2-PIN.** `test_fr2_f6_model_version_moves_only_by_the_descriptive_members` pinned the live
+  compiler row to `FB04_COMPILER_FR2` (1aab274f...), so every edit to a `COMPILER_MODULES` module
+  (`compile/structure_v2.py:83`) failed it: F4-WO5b's `material/model.py`, F5-W1's `phase/stability.py` and the
+  closure registration moved the row to 28f42ada... and with it FB-04's `model_version` and `structural_sha256`.
+  The test now proves that since FR2 **only the compiler row** moved: the live row equals `compiler_sha256()`; the
+  configuration row stays `FB04_CONFIGURATION_FR2`; with the compiler row set back to `FB04_COMPILER_FR2` the
+  structure document gives `FB04_MODEL_VERSION_FR2`; the manifest's structural document hashes to the live
+  `structural_sha256`, and with `model_version` set back to FR2's it hashes to `FB04_STRUCTURAL_FR2`. The SL-19b
+  chain below it is unchanged. Not a relaxation: any other moved member still fails, and the FR2 constants stay as
+  history. Alternative: re-pin the three strings at every compiler edit (rejected: W2 keeps editing those modules).
+  Reversible by reverting this commit.
+- **Values at 0c4370d9** (G17 traceability): compiler `28f42ada5ee36622f592a8882622a4b651da32fe59c926f027465cca9f1d52ed`;
+  `model_version` `FSR2-4dc08514026c@81f8a054f5415b7d6f20c96db0a0501e91cf28fe70ba21c6c2b251dc8c1b8f3e`;
+  `structural_sha256` `9ffde99636a8090b760bf0d4716e7906feffb93e5ce93668aebe62a5d8297044`.

@@ -16,6 +16,7 @@ import json
 import math
 import struct
 import sys
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
@@ -32,6 +33,7 @@ from openflowsheet.material.model import OutputRequest, PhasePolicy, StateInputs
 from openflowsheet.material.phase_id import PhaseId  # noqa: E402
 from openflowsheet.material.point_eval import evaluate_state  # noqa: E402
 from openflowsheet.methods.compose import ComposedProvider, compose  # noqa: E402
+from openflowsheet.methods.delegated_face import delegated_face  # noqa: E402
 from openflowsheet.phase import (  # noqa: E402
     EquilibriumResult,
     FlashBasis,
@@ -306,7 +308,10 @@ def found_outputs(outputs: OutputRequest) -> tuple[str, ...]:
 
 
 def test_more_than_one_component_is_refused() -> None:
-    provider = _two_component()
+    """A delegating method at C > 1 without a delegated face (here wilson-ig-v2 described as
+    vapour-only, a test-local stub: every registered C > 1 method has a face) is refused."""
+    provider = _without_face(_two_component())
+    assert delegated_face(provider) is None
     count = len(provider.describe().components)
     inputs = (*(1.0 for _ in range(count)), 300.0, 1.0e5)
     masses = tuple(0.03 for _ in range(count))
@@ -319,11 +324,35 @@ def test_more_than_one_component_is_refused() -> None:
     }
 
 
+def test_more_than_one_component_with_a_face_flashes() -> None:
+    """The twin: wilson-ig-v2 at C > 1 has a delegated face and flashes (note 5.3 last bullet)."""
+    provider = _two_component()
+    assert delegated_face(provider) is not None
+    count = len(provider.describe().components)
+    inputs = (*(1.0 for _ in range(count)), 300.0, 1.0e5)
+    result = flash(inputs, TP, "method", provider, FlashBasis(tuple(0.03 for _ in range(count))))
+    assert result.signature == (LIQUID,)
+    assert result.temperature == 300.0
+    assert all(math.isfinite(x) for row in result.amount_rows for x in row)
+
+
 def _two_component() -> ComposedProvider:
     identifier = "composed.wilson-ig-v2"
     provider = compose(method(identifier), legacy_lock(identifier), SUBSTREAM)
     assert len(provider.describe().components) > 1
     return provider
+
+
+def _without_face(provider: ComposedProvider) -> ComposedProvider:
+    """`provider` whose description keeps only its VAPOR model: no delegated face."""
+    description = provider.describe_method()
+    vapour = tuple(model for model in description.phase_models if model.phase == "VAPOR")
+    return ComposedProvider(
+        provider._delegate,
+        provider._capabilities,
+        replace(description, phase_models=vapour),
+        provider._adapter,
+    )
 
 
 def test_isentropic_beta_is_finite_and_inside(elemental: ComposedProvider) -> None:

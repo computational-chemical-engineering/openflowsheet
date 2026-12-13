@@ -121,6 +121,12 @@ class TurbineToy:
         assert instance == INSTANCE
         return self.zero_flow
 
+    def reopen(
+        self, x: npt.NDArray[np.float64], present: frozenset[str]
+    ) -> npt.NDArray[np.float64]:
+        del present  # no label rows: nothing is ever released (F6-W4b3b ruling R1)
+        return x
+
     def residual(self, x: npt.NDArray[np.float64]) -> tuple[float, ...]:
         values = self.model.evaluate(POINT, self.point_inputs(POINT, x)).values
         return (
@@ -351,13 +357,32 @@ def test_a_policy_other_than_v3_is_refused() -> None:
     assert raised.value.coded.params["construct"] == "phase_contract:T05b-phase-contract-v2"
 
 
-def test_zero_flow_form_present_is_refused_until_w4b() -> None:
-    with pytest.raises(ContractRefusedError) as raised:
-        _solve(TurbineToy(P_OUT, zero_flow="present"))
-    assert dict(raised.value.coded.params) == {
-        "construct": "zero_flow_form:present",
-        "foundation": "F6-WO4",
-    }
+class _FormedToy(TurbineToy):
+    """F6-W4b1: the toy records what the contract tells it of its forms (it swaps no row)."""
+
+    def __init__(self) -> None:
+        super().__init__(P_OUT, zero_flow="present")
+        self.opened: list[frozenset[str]] = []
+        self.tested = 0
+
+    def open_forms(self, present: frozenset[str]) -> None:
+        self.opened.append(present)
+
+    def swapped_rows(self, x: npt.NDArray[np.float64]) -> tuple[tuple[str, float, float], ...]:
+        self.tested += 1
+        return ()
+
+
+def test_a_present_zero_flow_form_is_opened_and_closed() -> None:
+    """F6-W4b1 (DECISION F6-W4b1-7; was `construct_unavailable(zero_flow_form:present, F6-WO4)`):
+    a `present` form is no longer refused; the problem is told the present set once, the closure
+    agrees (still `present`) and runs the swapped-row test."""
+    toy = _FormedToy()
+    result = _solve(toy)
+    assert result.outcome == "CONVERGED", result.message
+    assert ("zero_flow_form", INSTANCE, "present") in result.signature
+    assert toy.opened == [frozenset({INSTANCE})]
+    assert toy.tested == 1
 
 
 # -- acceptance 2: the indicators at C = 1 against the closed form; the reopen uses them -----------

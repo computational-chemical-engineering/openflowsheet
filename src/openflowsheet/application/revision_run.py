@@ -250,20 +250,24 @@ def select_route(
 
 
 def select_solve_route(
-    document: Mapping[str, Any], *, surrogates: SurrogateResolver | None = None
+    document: Mapping[str, Any],
+    *,
+    surrogates: SurrogateResolver | None = None,
+    records: StoreStack | None = None,
 ) -> Route | NoRoute:
     """The solve's route (LINE07 SL-18-R ruling 1): `v2_compiled`, with the parsed
     `RevisionV2`, for a `schema_version` 2 document the v2 compiler admits (D-S5's outcome
     `compiled`); otherwise `select_route`'s. Only the solve path dispatches here (admission step
     3, the runner's `resolve` stage and the job record's resolution); every other caller of
-    `select_route` keeps its typed refusal of a compiled revision."""
-    compiled = _compiled(document)
+    `select_route` keeps its typed refusal of a compiled revision. `records` is the project's
+    record stack, as `validation.v2_admission` reads it (R-1084)."""
+    compiled = _compiled(document, records)
     if compiled is not None:
         return Route("v2_compiled", compiled)
     return select_route(document, surrogates=surrogates)
 
 
-def _compiled(document: Mapping[str, Any]) -> Any:
+def _compiled(document: Mapping[str, Any], records: StoreStack | None = None) -> Any:
     """The parsed `RevisionV2` of a `schema_version` 2 `document` whose D-S5 outcome is
     `compiled`, else `None` (one that does not parse is `select_route`'s to refuse).
     `validation` is imported here, as `capabilities` does: it imports this module's layer."""
@@ -276,7 +280,7 @@ def _compiled(document: Mapping[str, Any]) -> Any:
         parsed = parse(document)
     except RevisionV2Error:
         return None
-    return parsed if validation.v2_admission(parsed).outcome == "compiled" else None
+    return parsed if validation.v2_admission(parsed, records).outcome == "compiled" else None
 
 
 def _revision_path(binding: RevisionBinding) -> SolvePath:
@@ -289,6 +293,7 @@ def bind_route(
     document: Mapping[str, Any],
     *,
     surrogates: SurrogateResolver | None = None,
+    records: StoreStack | None = None,
 ) -> Route | Unbound:
     """The named route's binder only (R2.5: a rerun follows the recorded route and never
     re-routes). On `legacy_eo` the route's reason is the revision binder's refusal, as
@@ -297,10 +302,11 @@ def bind_route(
     bound as its lowering (ADR 0062 D12). On `v2_compiled` the route is the parsed revision while
     the compiler still admits it (outcome `compiled`), else `unsupported(not_v2_compiled)`
     (DECISION F8-SL18b-7's word); it is judged before the lowering, which refuses such a
-    document.
+    document. `records` is the project's record stack, which the compiler's admission reads on
+    `v2_compiled` (design round 5 ruling 1).
     """
     if solve_path == "v2_compiled":
-        compiled = _compiled(document)
+        compiled = _compiled(document, records)
         if compiled is None:
             return Unbound("unsupported", "not_v2_compiled")
         return Route("v2_compiled", compiled)
