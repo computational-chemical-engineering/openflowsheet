@@ -80,7 +80,9 @@ profile baselines; not the timing baseline).
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
-None open.
+- **PERF-REV-3** (codex via hub, sent 2026-12-13, reply-by 2026-12-14T12:00Z): Cython vs C++/nanobind
+  (Peclet's stack, the user's consideration) for the first compiled PR kernel; a joint recommendation for the P2
+  ADR. Blocks the ADR draft, not P0 or P1.
 - Closed: PERF-REV-2 (compiled kernels) answered 2026-12-13, `docs/derivations/PERF-REV-2-codex.md`.
 - Closed: PERF-REV-1 (PERF-plan §3, P1-5) answered 09:23Z, adopted as PERF-plan §0.1.
 
