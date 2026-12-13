@@ -385,6 +385,11 @@ FB04_EFFICIENCY_ROW: Final = "bounds_and_domain.turbine.efficiency"
 #: R0 is `FB04_R0_FR2` and the structure FR2's, exactly: no float moved.
 FB04_R0_F5WO2A: Final = "91b5236f91e08545467232ab405fea3c7094fb1673ce79c962ee4501259cc961"
 FB04_MOLE_ROW_F5WO2A: Final = ("mole[H2O]", "mole")
+#: LINE07-VR-2 (V-3; ADR 0064 Amendment VR, D7): the v2 certificate gained the reconciliation row
+#: `phase_admissibility.phase_report` (pass, value 0.0), and the certificate is inside R0, so R0
+#: moved. With that one row removed from the written certificate, R0 is `FB04_R0_F5WO2A` exactly.
+FB04_R0_VR2: Final = "2ba4f91f337b0ddcf36f38c5029673c05f23f9414691b2df3b6e770fb8393120"
+FB04_RECONCILIATION_ROW: Final = "phase_admissibility.phase_report"
 #: The manifest's `structural_sha256` holds `artifact_r0_sha256`, so it moved with R0: before
 #: FR2 (the G17 string of SL-19b) and after item 1; with R0 at `FB04_R0_BASE` it is the former.
 FB04_STRUCTURAL_SL19B: Final = "17496c93b92eda2ed30069d89cf72c9327c6cc00d99f4d547f7b7e01eea64a2d"
@@ -510,7 +515,7 @@ def test_sl18c_c7_g3_no_float_moves_and_the_structure_moves_only_in_unit_sources
 
     run = fb04_run.run
     assert {v: x.hex() for v, x in run.state().items()} == FB04_X_BASE
-    assert fb04_run.manifest.artifact_r0_sha256 == FB04_R0_F5WO2A
+    assert fb04_run.manifest.artifact_r0_sha256 == FB04_R0_VR2
     state = fb04_run.bundle / "artifacts" / "solution-state.json"
     assert file_sha256(state) == FB04_STATE_BASE
     structure = _rows_before_f5wo2a(_plain(run.problem.compiled.structure))
@@ -532,9 +537,10 @@ def test_sl18c_c7_g3_no_float_moves_and_the_structure_moves_only_in_unit_sources
 
 
 def test_fr2_f3_r0_moves_only_by_the_efficiency_row(fb04_run: _Run) -> None:
-    """R0 recomputed from the bundle's written artifacts is the manifest's; with the certificate's
-    efficiency row removed (and nothing else touched) it is `FB04_R0_BASE`, bitwise, and the
-    manifest's structural document with that R0 hashes to SL-19b's G17 string."""
+    """R0 recomputed from the bundle's written artifacts is the manifest's; with VR-2's
+    reconciliation row removed it is `FB04_R0_F5WO2A`; with the certificate's efficiency row
+    removed too (and nothing else touched) it is `FB04_R0_BASE`, bitwise, and the manifest's
+    structural document with that R0 hashes to SL-19b's G17 string."""
     import hashlib  # noqa: PLC0415
 
     from openflowsheet.canonical import canonical_json  # noqa: PLC0415
@@ -546,6 +552,11 @@ def test_fr2_f3_r0_moves_only_by_the_efficiency_row(fb04_run: _Run) -> None:
         for name in fb04_run.manifest.artifacts
         if name.endswith(".json")
     }
+    assert r0_sha256(r0_projection(written)) == FB04_R0_VR2
+    certificate = written["solution-certificate.json"]
+    rows = [check for check in certificate["checks"] if check["id"] == FB04_RECONCILIATION_ROW]
+    assert [(row["result"], row["value"], row["tolerance"]) for row in rows] == [("pass", 0.0, 0.0)]
+    certificate["checks"] = [c for c in certificate["checks"] if c["id"] != FB04_RECONCILIATION_ROW]
     assert r0_sha256(r0_projection(written)) == FB04_R0_F5WO2A
     written = _rows_before_f5wo2a(written)
     assert r0_sha256(r0_projection(written)) == FB04_R0_FR2

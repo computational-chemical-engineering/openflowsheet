@@ -20,6 +20,10 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
    a second fresh model, outputs T, Ḣ, Ṡ and every phase's n; a PH point's spec tolerance is τ_E of
    its unit, a PS point's τ_E / T (ADR 0064 Amendment 1 D7); without τ_E the row is `unsupported`;
    a dormant point (its amounts in `x` all exactly 0.0) is `not_applicable(ZERO_FLOW)`, unopened;
+   with a `phase_report`, `phase_admissibility.phase_report` then reconciles its ids with the
+   compiled points (ADR 0064 Amendment VR, D7): an entry for a point not compiled or dormant in
+   `x` is unaccounted for, the value is their count at tolerance 0 (a compiled active point with
+   no entry stays `unsupported("no phase_report entry")`; without closure no row is written);
 6. `stream_point.<connection>` (`verify/stream_point.py`) for every material connection;
 7. the units' one-sided checks (`std.turbine`: `bounds_and_domain.<unit>.p_out` P_spec <= P_I,
    `bounds_and_domain.<unit>.work` W <= 0, `bounds_and_domain.<unit>.efficiency` 0 < eta <= 1
@@ -68,7 +72,7 @@ from __future__ import annotations
 
 import math
 import struct
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
@@ -773,11 +777,13 @@ class _Verifier:
         }
         context = EvaluationContext(self.e.method_id, provider.describe().data_sha256)
         found: list[CheckResult] = []
+        asleep: set[str] = set()
         for point, (spec, variables) in self.e.points.items():
             values = self.inputs(point)
             count = len(values) - 2
             entry = entries.get(point)
             if _dormant(values[:count]):
+                asleep.add(point)
                 # ADR 0065 D6 (sheet C4): a point whose amounts read from the state are all
                 # exactly 0.0 (signed zero normalised) is dormant: not evaluated, null in
                 # reports, its row `not_applicable(ZERO_FLOW)`; nothing is opened (ruling
@@ -862,6 +868,8 @@ class _Verifier:
                 evaluation.phase_amounts,
             )
             found += phase_check(provider, state, entry, context)
+        if self.e.phase_report is not None:
+            found.append(_reconciled(entries.keys(), self.e.points.keys(), asleep))
         streams = [
             StreamPointInput(
                 s.connection,
@@ -972,6 +980,37 @@ def _substream(streams: Sequence[StreamSlots]) -> str:
     if len(found) != 1:
         raise ValueError(f"the slice's verifier holds one substream, not {sorted(found)}")
     return next(iter(found))
+
+
+def _reconciled(
+    reported: Iterable[str], compiled: Iterable[str], asleep: Iterable[str]
+) -> CheckResult:
+    """ADR 0064 Amendment VR (D7, ruling VR §3.2): `phase_admissibility.phase_report`, the count
+    of the report's entries for a point not compiled (`unknown`) or dormant in `x` (`dormant`),
+    at tolerance 0; on failure the reason lists both sets, each sorted by UTF-8 bytes."""
+    ids = set(reported)
+    unknown = ids - set(compiled)
+    vanished = ids & set(asleep)
+    check = evaluated(
+        id="phase_admissibility.phase_report",
+        category="phase_admissibility",
+        subject="phase_report",
+        value=float(len(unknown) + len(vanished)),
+        tolerance=0.0,
+    )
+    if check.result == "pass":
+        return check
+
+    def listed(found: set[str]) -> str:
+        return ", ".join(sorted(found, key=lambda point: point.encode("utf-8")))
+
+    return replace(
+        check,
+        reason=(
+            f"unreconciled phase_report entries: unknown [{listed(unknown)}], "
+            f"dormant [{listed(vanished)}]"
+        ),
+    )
 
 
 def _failed(check_id: str, category: Any, subject: str, reason: str) -> CheckResult:
