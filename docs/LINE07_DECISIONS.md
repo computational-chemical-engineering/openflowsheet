@@ -2834,3 +2834,15 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   Pre-CI blockers found by codex: `ci.yml:1314` retries any strict failure as non-reference (would make green
   meaningless); the NaN test requires differing signs on every platform. DECISION: hold the wp/K0 push; K0b (brief
   `docs/briefs/LINE07-K0b.md`, opus-engineer) fixes them first, with the explicit frozen v0.1 id set.
+- 2026-12-13 DECISION LINE07-K0b-judged: K0b (opus-engineer, about 176k tokens) PASS: wp/K0 6c8f115f (legs classified
+  before the differential; `_dot` comparator narrowed; a reference-fingerprint failure now stays a failure, shown by
+  disabling the NaN exception: "reference, FAIL", exit 1), feca44d2 (explicit frozen v0.1 id set, 18 ids), d15905fc
+  (version pinned at selection, install text, backend in benchmark rows), d7e13960 (K0-16..K0-20; Q4 open: register a
+  CI fingerprint as reference after its first reviewed bitwise run, match on kernel source hash: default yes, none
+  registered). Mutant: "either NaN" makes 2 tests fail. Surface suites 2545 passed; F0 PASS. Pre-push checks by this
+  session 801 passed, registry clean. wp/K0 pushed at d7e13960 (card `ofs-line07-adr0079-step0` A); CI watched (log
+  `~/.cache/line07/wp-K0-ci.log`). Expected: no CI leg is reference (its fingerprint is not on record); the other legs
+  meet §7.6b; installs pass on all four.
+- 2026-12-13 LINE07-PERF-P0-timing: host quiet (no agent, no local test; load about 1.1 from unrelated processes on 16
+  cores), timing baseline started 20:28Z in worktree perf via `run.sh perf-p0-timing` (command from
+  `docs/PERF_DECISIONS.md`), log `~/.cache/line07/perf-p0-timing.log`, about 9-10 h. No local test agent until it ends.

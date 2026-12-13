@@ -60,9 +60,13 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (1 agent): **K0b** (opus-engineer, worktree k0; on wp/K0 cdbb9e86 = K0 9bb4038b + this session's harvest and
-v0.1-filter fix, surface suites 2545 passed; **K0b** (brief `docs/briefs/LINE07-K0b.md`: codex's pre-CI fixes); then push wp/K0 for CI; card `ofs-line07-adr0079-step0` covers the push; then K0's evidence
-plus codex K0-RES on a new card: ADR 0079 acceptance, Q1-Q3, package name, default install). PERF-1 done and judged (wp/PERF 6fe861b6, P0 SHA 8e405f27). P2 design main
+Running: **no agent** (keep it so: the timing baseline runs). **Timing baseline** started 2026-12-13 20:28Z (worktree
+perf, `run.sh perf-p0-timing`, log `~/.cache/line07/perf-p0-timing.log`, PID in `~/.cache/line07/perf-p0-timing.pid`,
+about 9-10 h): when it ends, judge it on PERF-plan §9 gate P0 (the partition bound, N, reruns), send the result to
+codex, write the PERF-2 brief (P1-1, P1-2, P1-5; plus the base/c1/c2 initializer capture from PERF-1-RES) and launch.
+**CI watched:** wp/VR run 49140382892 (log `~/.cache/line07/wp-VR-ci.log`; green -> manifest `tested` WITH harvest rows,
+merge card) and wp/K0 at d7e13960 (log `~/.cache/line07/wp-K0-ci.log`; then K0's evidence, codex's K0-RES rulings and
+Q4 on the ADR 0079 acceptance card). PERF-1 done and judged (wp/PERF 6fe861b6, P0 SHA 8e405f27). P2 design main
 35e013de. **Timing baseline next:** when VR-4's tests end and no local test job runs, start the command in
 `docs/PERF_DECISIONS.md` "PERF-1 results" (`run.sh perf-p0-timing ...`, about 9-10 h); no local test agent until it
 ends; then PERF-2.
