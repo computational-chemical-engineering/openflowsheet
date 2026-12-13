@@ -2555,3 +2555,16 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   same check in 0.8); `executed` at VR-1's launch. PERF-0 (architect, brief `docs/briefs/LINE07-PERF-0.md`, detached
   worktree perf0 at 26932a44) launched: plan note `docs/derivations/PERF-plan.md` (P0 protocol, P1 exact-reuse
   design, budget-card form, P2 candidates, WOs, gates). Scratch worktree cdx-x08 removed.
+- 2026-12-13 DECISION LINE07-PERF-0-judged: PERF-0 (architect, Opus, about 247k tokens) committed main af2ae206
+  (`docs/derivations/PERF-plan.md`). Finding: the decanter's PH flash runs 8 times at one input-bit string, about
+  335 s of a 402 s run. Probes at 26932a44 (one thread, `~/.cache/line07/perf/probe/`): plain 402.2 s, counting
+  397.5 s, read-only 399.7 s, exact-reuse prototype 103.3 s, all CONVERGED VERIFIED with x, checks and certificate
+  SHA-256 equal (e83e571c, 72c9eff0, 11543719; orchestrator read the four JSON files). P0 protocol (7 fixtures,
+  scaling probe, 2 failure cases, exclusive boundaries, pilot then N = 5 or 3 above 60 s, median and range, runner
+  `benchmarks/perf/run.py`, samples `evidence/PERF/`). P1-1..P1-6 (native flash reuse per model; PR reuse within a
+  flash; verifier bookkeeping once per certify; one store per process; verifier-internal reuse in its own fresh
+  store; delegated composition cache); decanter after P1 103 s (135 s without P1-5). WOs PERF-1..PERF-6; PERF-2 moves
+  `compiler_sha256` by construction (registered). For the reviewer: P1-5 (verifier-internal store; one-line revert).
+  For the budget card: budget or record-only per row; statistic and host rule for P3; first P2 candidate; whether
+  the verifier's second fresh model must recompute (about 32 s). Next: the plan note to codex for review before P0
+  is measured; PERF-1 on wp/PERF from main after X08 merges.
