@@ -566,7 +566,7 @@ class Child:
         if profiler is not None:
             import pstats
 
-            path = Path(self.spec["artifacts"]) / f"{self.spec['fixture']}-{label}.pstats"
+            path = Path(self.spec["artifacts"]) / f"{self.spec['row']}-{label}.pstats"
             path.parent.mkdir(parents=True, exist_ok=True)
             profiler.dump_stats(str(path))
             stats = pstats.Stats(str(path)).stats  # type: ignore[attr-defined]
