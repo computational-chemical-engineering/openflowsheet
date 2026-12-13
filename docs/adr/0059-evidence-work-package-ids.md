@@ -80,3 +80,13 @@ alternative of ADR 0074. The change is additive: every id the previous pattern a
 other id is admitted (`V17`, `V17C`, `V17C4` and `V03` stay refused). It is applied in one isolated commit (subject
 `V17C3-CO: work-package id V17C3 (ADR 0059 D3)`) with the pinned pattern string in
 `tests/test_evidence_manifests.py` updated.
+
+## Amendment 2 (2026-12-13, by D3): `PERF`
+
+The LINE07 performance track (card `ofs-line07-perf-gate`, `docs/derivations/PERF-plan.md`) is a named track, and its
+evidence package is `PERF` (`evidence/PERF/<commit>/`, PERF-plan §3.6 and §8). The single alternative `|PERF` is
+appended to `properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after
+Amendment 1's `|V17C3`. The change is additive: every id the previous pattern accepts is still accepted, and no other
+id is admitted (`PER`, `PERF1` and `perf` stay refused). It is applied in one isolated commit (subject
+`PERF-1: work-package id PERF (ADR 0059 D3)`) with the pinned pattern string in `tests/test_evidence_manifests.py`
+updated. Build-lane application of D3 (DECISION PERF-1-11 in `docs/PERF_DECISIONS.md`); revertible by that commit.

@@ -56,3 +56,8 @@ fixtures `benchmarks/perf/fixtures.py`; tests `tests/test_perf_protocol.py`, `te
 - **DECISION PERF-1-10 (F5D).** F5D (the direct `run_v2_compiled` row of A1) is a count and profile row only; a
   timing run records it as `mode_not_in_row(count,profile)`. Its counts are used only if its drum flash input digest
   equals F5's.
+- **DECISION PERF-1-11 (work-package id).** `schemas/evidence-manifest.schema.json` refused `PERF` as a
+  `work_package`, so `evidence/PERF/<commit>/manifest.json` could not pass `tests/test_evidence_manifests.py`. Applied
+  ADR 0059 D3 as Amendment 1 did for `V17C3`: Amendment 2 appends `|PERF` (additive; `PER`, `PERF1`, `perf` stay
+  refused), one isolated commit. For the orchestrator to confirm (an ADR amendment from the build lane). Alternative:
+  file the manifest under an admitted id. Reversible by: that commit.
