@@ -39,9 +39,11 @@ change implied.
 - PR free leaves about 22 s per flash (codex): the flash search (trial and closure counts across bracket steps) is
   the larger lever, so P2-a (continuation with bracket fallback) and the compiled PR kernel are designed together.
 
-## Further input: the user's preference, relayed by hub (2026-12-13)
+## Further input: a consideration from the user, relayed by hub (2026-12-13)
 
-The user in hub's chat (relayed by hub, a preference for the ADR, not an approval): "C++ met binding (nano?) ... is
+Corrected by hub the same day: **not a choice yet, a consideration the user wants weighed properly** against
+codex's Cython-first choice; the discussion is left to this session and codex, the decision comes through the ADR
+(and a Desk card if it needs the user). The user in hub's chat: "C++ met binding (nano?) ... is
 ook een goede optie, maar sluit dan aan bij andere projecten, zoals Peclet, in keuzes" (C++ with a binding such as
 nanobind is also a good option, but align the choices with other projects such as Peclet). Hub checked Peclet on
 TRS2 (`~/Codes/suite` core, coupling, amr, flow `pyproject.toml`): C++ with `nanobind>=2.0`, built with
