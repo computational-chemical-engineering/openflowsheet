@@ -160,3 +160,17 @@ opus-engineer, 2026-12-13, branch `wp/VR` from `962fdfa3` (brief `docs/briefs/LI
 - Recorded follow-ups, not done here: review item 3 (one `_asleep(points)` helper for `v2_certificate.py:512` and
   `:830`, which agree by construction today) and item 4 (a route-level SC-18 twin and a
   `specification_derived_unavailable` refusal if `<S>#xform` enters the routed set; both wait for W3-WO13).
+- **Merge** `863f4f2c`: `main` at `692a7385` (carries X08's `c422d2c7`) merged into `wp/VR`, no conflicts (no file
+  changed on both sides since `b0ededd3`). Before it, at `0c002d6f`: `tests/f6` plus the VR-touched tests 744 passed,
+  1 xfailed (2242 s).
+- **After the merge** (`863f4f2c`): VR-1/VR-2/VR-3 files, `test_f8_v2_route.py`, `test_m07a_harvest.py` 94 passed;
+  surface suites (`test_t07_*`, `test_t08_w2_*` incl. `test_t08_w2_support_envelope.py`, `test_m07a_surface_chain`)
+  2545 passed, 28 skipped, 0 failed; `test_f1_builtin_identity` + `test_evidence_manifests` 751 passed, 19 skipped;
+  coverage clean, 50 admitted, 50 VERIFIED; F0 PASS (M1 50/50 ... M9 42/42); `vr_reference --check` PASS;
+  `registry_builtin --check` clean (registry_sha256 `1b705c14...`); ruff and format clean on touched files; `mypy`
+  no issues in 507 source files.
+- DECISION VR-4-2: the evidence schema's `work_package` pattern refused `VR`. Admitted by ADR 0059 D3's own
+  procedure (Amendment 2, `|VR` after `|V17C3`, one isolated commit `7fbe3a61`, as `V17C3` was). Alternative: file
+  the evidence under another id. Reversible by: reverting `7fbe3a61` and re-keying the manifest. At `7fbe3a61`:
+  manifest tests and F1 identity 757 passed, 19 skipped; registry clean; coverage 50 VERIFIED; F0 PASS.
+- Manifest `evidence/VR/7fbe3a6154d06c4dae112a310f9ad1018651dc79/manifest.json`, status `implemented`.
