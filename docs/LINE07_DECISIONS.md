@@ -2653,3 +2653,14 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   harvest and manifest tests pass except `test_m07a_a50` (a local, git-ignored OpenIDAES extraction under
   `evidence/M06/W27/artifacts/`, present since 11-30, not in CI). Lesson: a manifest commit runs the harvest tests
   (`tests/test_t08_w2_support_envelope.py`, `tests/test_m07a_harvest.py`) before it is pushed.
+- 2026-12-13 DECISION LINE07-VR-1-judged: VR-1 PASS (opus-engineer, about 189k tokens). wp/VR fa672935, 6348203b:
+  `tests/test_vr1_replay_manifest.py` 36 passed (orchestrator re-ran it: 36 passed); the Codex probe gives control
+  `MATCH ()`, mutant `MISMATCH` naming `run-manifest.json<root>.outcome`; F0 PASS (M7 52/52 unchanged); core replay
+  set 216 passed; registry and F1 identity clean; no served digest moved. Surface suites 1 failure, X08's harvest
+  rows (LINE07-X08-harvest, not VR's). For the reviewer: `test_t08_adr0025.py` A14 C2's expected differences gain
+  `run-manifest.json<root>.verification_status` (reseal writes FAILED), verdict unchanged. VR-2 launched (brief
+  `docs/briefs/LINE07-VR-2.md`).
+- 2026-12-13 NOTE PERF x VR: VR-2 and VR-3 add certificate rows, so every v2 certificate and R0 digest moves on
+  wp/VR. PERF's P0 pins and P1's identity gate are taken on wp/PERF from b0ededd3; merging main into wp/PERF after
+  VR merges re-takes the P0 digests (a recorded re-pin at the merge, not a P1 failure). Order to keep: PERF-2's A/B
+  identity proof on its own base before any main merge.
