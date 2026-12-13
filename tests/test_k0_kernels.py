@@ -113,22 +113,3 @@ def test_openflowsheet_stays_pure() -> None:
     (extra,) = project["project"]["optional-dependencies"]["native"]
     assert extra.startswith(f"openflowsheet-native=={project['project']['version']}; ")
     assert "openflowsheet_native" not in {p.name for p in (REPO / "src").iterdir()}
-
-
-def test_manifest_records_the_kernel_only_when_native(monkeypatch: pytest.MonkeyPatch) -> None:
-    """OQ-5: the run's numerical environment is `run.manifest.Environment`; the kernel member is
-    additive and absent on the interpreted path, so no existing manifest byte moves."""
-    import json  # noqa: PLC0415
-
-    import jsonschema  # noqa: PLC0415
-
-    from openflowsheet.run.manifest import environment  # noqa: PLC0415
-
-    monkeypatch.setattr(kernels, "_load", lambda: _stand_in())
-    monkeypatch.delenv("OFS_KERNEL", raising=False)
-    assert "kernel" not in environment().as_document()
-    monkeypatch.setenv("OFS_KERNEL", "native")
-    member = environment().as_document()["kernel"]
-    assert member == {"backend": "native", "kernel_source_sha256": KERNEL_SOURCE_SHA256}
-    schema = json.loads((REPO / "schemas/run-manifest.schema.json").read_text("utf-8"))
-    jsonschema.validate(member, schema["properties"]["environment"]["properties"]["kernel"])

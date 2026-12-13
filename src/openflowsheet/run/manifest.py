@@ -29,7 +29,6 @@ from dataclasses import dataclass, field
 from typing import Any, Final
 
 from openflowsheet.canonical import canonical_json
-from openflowsheet.kernels import provenance as kernel_provenance
 from openflowsheet.resources import packaged
 from openflowsheet.run.lock import PACKAGED_LOCK_WHERE, installed_version, verify_lock
 
@@ -98,11 +97,6 @@ class Environment:
     blas: Mapping[str, str]
     threads: Mapping[str, str | None]
     superlu_options_ref: str = "ADR 0004 D1"
-    #: ADR 0079 D6 (K0, OQ-5): `{backend, kernel_source_sha256}` when a compiled kernel is in
-    #: effect (`openflowsheet.kernels.provenance`), `None` on the interpreted path. `None` is not
-    #: written, so a manifest without the member means the interpreted path, as every manifest
-    #: written before ADR 0079 did (DECISION K0-5).
-    kernel: Mapping[str, str] | None = None
     #: ADR 0069 D5: why `lock_sha256` is empty, one finding per failing closure distribution, as
     #: `environment()` found them. In memory only: not in `as_document()`, not in equality, `()`
     #: on an `Environment` read from a manifest. Non-empty iff `lock_sha256 == ""` for every
@@ -119,7 +113,7 @@ class Environment:
             "blas": dict(self.blas),
             "threads": dict(self.threads),
             "superlu_options_ref": self.superlu_options_ref,
-        } | ({} if self.kernel is None else {"kernel": dict(self.kernel)})
+        }
 
     #: ADR 0007 D3.3 lists the BLAS **vendor** as part of the platform identity, so it is in
     #: the tuple — S3 of the Fable review, which noticed it was recorded and then ignored.
@@ -216,7 +210,6 @@ def environment(lock_path: str | os.PathLike[str] | None = None) -> Environment:
         lock_sha256=lock_sha256,
         blas=blas_identity(),
         threads={name: os.environ.get(name) for name in THREAD_VARIABLES},
-        kernel=kernel_provenance(),
         lock_findings=lock_findings,
     )
 

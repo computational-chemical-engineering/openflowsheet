@@ -233,11 +233,8 @@ def test_a12_the_environment_document_keeps_its_eight_keys() -> None:
     schema = json.loads((REPO_ROOT / "schemas/run-manifest.schema.json").read_text("utf-8"))
     environment_schema = schema["properties"]["environment"]
     # ADR 0067 D2 (F8-WO1): `registry` is a v2 manifest's optional member, never a v1 one's.
-    # ADR 0079 D6 (K0): `kernel` is present only while a compiled kernel is in effect; on the
-    # interpreted path (here) the document keeps its eight keys.
-    keys = set(environment_schema["properties"]) - {"registry", "kernel"}
+    keys = set(environment_schema["properties"]) - {"registry"}
     assert "registry" not in environment_schema["required"]
-    assert "kernel" not in environment_schema["required"]
     here = environment()
     assert sorted(here.as_document()) == sorted(keys) == sorted(environment_schema["required"])
     assert len(keys) == 8
