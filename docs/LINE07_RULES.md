@@ -20,6 +20,12 @@
 - **Codex contact: hub's `~/session_communicator/shared/procedures/codex-contact.md` is the only source** (current
   version and live values there; hub sends PROCEDURE-CHANGE when it changes). Do not copy its rules or numbers here.
   Before stating another session's limits or availability, read that file or ask hub.
+- **Evidence manifest and the harvest (X08 and VR slipped on it, 2026-12-13).** A new or rewritten
+  `evidence/**/manifest.json` changes the support-envelope harvest: in the same commit add or update its rows in
+  `benchmarks/t08/support_envelope.yaml` (sha256 of each item's UTF-8 text), move `HARVEST_SIZE` in
+  `tests/test_m07a_harvest.py` with its comment line, re-emit `docs/support-matrix.md`, and run
+  `tests/test_t08_w2_support_envelope.py tests/test_m07a_harvest.py` after the manifest exists. Setting `tested`
+  rewrites the limitations, so it needs the same step.
 - **Authority:** the package's ADR as it stands, read by section; `CLAUDE.md` (Scientific conduct; Branch and merge
   discipline; the two lanes; never set `reviewed` on your own package); for V17 the T07 tasks spec
   `docs/derivations/T07-v17-tasks-spec.md` and R-111 to R-116; for the release RP
