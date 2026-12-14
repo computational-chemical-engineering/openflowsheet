@@ -1749,6 +1749,33 @@ def expected_bound(protocol: Mapping[str, Any], modes: set[str]) -> dict[str, fr
     }
 
 
+def sample_status(sample: Mapping[str, Any]) -> str:
+    """What one sample is to the identity judges (PERF-5c, codex PERF-5b-RES: one classifier for
+    `identity_tokens` and `coverage_tokens`). A skip marker is a `skipped` field or a `skipped`
+    flag; a skip's identity has neither kind nor index (`add_skip`: a row registered `skipped`, a
+    mode skip, an environment skip of F6/F7). `skip`: a skip marker on a skip identity without an
+    outcome; `skipped_required`: a skip marker on a sample with a kind or an index (one the
+    declaration requires as a real sample; never coverage); `crashed`: no skip marker, a
+    `child_error` or no outcome (never coverage); `skip_outcome`: a skip identity carrying an
+    outcome (never coverage); `held`: a real sample."""
+    marked = bool(sample.get("skipped")) or "skipped" in sample.get("flags", ())
+    skip_id = sample.get("kind") is None and sample.get("index") is None
+    outcome = sample.get("outcome")
+    if marked and not skip_id:
+        return "skipped_required"
+    if not marked and outcome in (None, "child_error"):
+        return "crashed"
+    if skip_id:
+        return "skip_outcome" if outcome is not None else "skip"
+    return "held"
+
+
+#: The statuses `identity_tokens` counts as absent (they carry no digests): its PERF-2b rule
+#: "skipped and child_error samples count as absent". A `skip_outcome` sample is judged as a real
+#: one there (its `<row>:None` pair is unexpected).
+ABSENT_STATUSES: Final = frozenset({"skip", "skipped_required", "crashed"})
+
+
 def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) -> int:
     """Gate P0 (5), strict, over `samples_files` (`identity_tokens`): the rows and the verdict line
     printed, 0 exactly when the line is `PASS`."""
@@ -1769,7 +1796,8 @@ def identity_tokens(
     expected pair is present and none other; the `BOUND[0]` digest of the samples that require it
     is one value per pair across the samples (PERF-2f; `canonical=`); F5D's x and certificate equal
     their §4 pins. Skipped
-    and `child_error` samples carry nothing and count as absent. No field is masked. Returns the
+    and `child_error` samples carry nothing and count as absent (`sample_status`,
+    `ABSENT_STATUSES`). No field is masked. Returns the
     failure tokens by name (an empty list is `-`) and the lines `identity_across` prints, the
     verdict line last."""
     seen: dict[str, set[tuple[str | None, ...]]] = defaultdict(set)
@@ -1786,18 +1814,10 @@ def identity_tokens(
     for path in samples_files:
         for line in path.read_text("utf-8").splitlines():
             s = json.loads(line)
-            if (
-                s.get("skipped")
-                or "skipped" in s.get("flags", ())
-                or s.get("outcome")
-                in (
-                    None,
-                    "child_error",
-                )
-            ):
+            if sample_status(s) in ABSENT_STATUSES:
                 absent += 1
                 continue
-            kind = BASE_KIND.get(s["kind"], s["kind"])
+            kind = BASE_KIND.get(s.get("kind"), s.get("kind"))
             key = f"{s['fixture']}:{kind}"
             seen[key].add(tuple(s.get(name) for name in (*DIGESTS, *VERDICT_FIELDS)))
             modes[key].add(s["mode"])
@@ -1904,21 +1924,28 @@ def declared_samples(
     return declared
 
 
+#: The `sample_status` values `coverage_tokens` reports as failures, in the verdict line's order.
+COVERAGE_FAILURES: Final = ("crashed", "skipped_required", "skip_outcome")
+
+
 def coverage_tokens(path: Path, declared: Counter[SampleId]) -> dict[str, list[str]]:
     """`path`'s samples against `declared`: `lost` (a declared sample the file does not hold),
-    `extra` (one it holds beyond the declaration), `crashed` (a `child_error` or outcome-less
-    sample, never coverage), each entry `<file>@<mode>:<row>:<kind>:<index>`."""
+    `extra` (one it holds beyond the declaration), and the `sample_status` failures, never
+    coverage: `crashed` (a `child_error` or outcome-less sample), `skipped_required` (a skip
+    marker on a sample with a kind or an index), `skip_outcome` (a skip identity carrying an
+    outcome); each entry `<file>@<mode>:<row>:<kind>:<index>`. A skip is coverage exactly where the
+    declaration expects one (a skip identity, `declared_samples`); elsewhere it is `extra`
+    (PERF-5c, codex PERF-5b-RES)."""
     held: Counter[SampleId] = Counter()
-    crashed: list[SampleId] = []
+    failed: dict[str, list[SampleId]] = {name: [] for name in COVERAGE_FAILURES}
     for line in path.read_text("utf-8").splitlines():
         s = json.loads(line)
         sample: SampleId = (s["mode"], s["fixture"], s.get("kind"), s.get("index"))
-        if s.get("skipped") or "skipped" in s.get("flags", ()):
+        status = sample_status(s)
+        if status in ("skip", "held"):
             held[sample] += 1
-        elif s.get("outcome") in (None, "child_error"):
-            crashed.append(sample)
         else:
-            held[sample] += 1
+            failed[status].append(sample)
 
     def named(found: Iterable[SampleId]) -> list[str]:
         return sorted(f"{path}@{':'.join(str(part) for part in sample)}" for sample in found)
@@ -1926,7 +1953,7 @@ def coverage_tokens(path: Path, declared: Counter[SampleId]) -> dict[str, list[s
     return {
         "lost": named((declared - held).elements()),
         "extra": named((held - declared).elements()),
-        "crashed": named(crashed),
+        **{name: named(entries) for name, entries in failed.items()},
     }
 
 
@@ -1942,7 +1969,8 @@ def identity_against_baseline(
     Prints the strict judge's rows and line over the baseline and the heads, unchanged, and then
     one verdict line; 0 exactly when (1) every head holds exactly the samples its run declares
     (`declared_samples` of `mode`, `fixtures`, `kinds`; repeats included, a crash or a removed
-    record fails even where the baseline holds the pair), (2) the baseline holds exactly the
+    record fails even where the baseline holds the pair; a skip counts only where the declaration
+    expects one, `coverage_tokens`), (2) the baseline holds exactly the
     samples of a full run in its own mode, and (3) every token of the strict line is a
     `BASELINE_DEVIATIONS` entry of this baseline that the baseline's own line carries."""
     first = json.loads(baseline.read_text("utf-8").splitlines()[0])
@@ -1958,7 +1986,7 @@ def identity_against_baseline(
                 tolerated.append(f"{token}:{entry}")
             else:
                 added.append(f"{token}:{entry}")
-    found: dict[str, list[str]] = {"lost": [], "extra": [], "crashed": []}
+    found: dict[str, list[str]] = {name: [] for name in ("lost", "extra", *COVERAGE_FAILURES)}
     for path, declared in (
         (baseline, declared_samples(protocol, base_mode, (), ())),
         *((head, declared_samples(protocol, mode, fixtures, kinds)) for head in heads),
@@ -1970,6 +1998,8 @@ def identity_against_baseline(
         f"{'PASS' if not bad else 'FAIL'} identity-baseline baseline={base_sha} heads={len(heads)} "
         f"added={','.join(added) or '-'} lost={','.join(found['lost']) or '-'} "
         f"extra={','.join(found['extra']) or '-'} crashed={','.join(found['crashed']) or '-'} "
+        f"skipped_required={','.join(found['skipped_required']) or '-'} "
+        f"skip_outcome={','.join(found['skip_outcome']) or '-'} "
         f"tolerated={','.join(tolerated) or '-'}"
     )
     return 0 if not bad else 1

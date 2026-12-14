@@ -66,7 +66,7 @@ def test_the_head_equal_to_the_baseline_passes_and_the_raw_line_is_unchanged(
     assert code == 0, lines[-1]
     assert lines[-1] == (
         "PASS identity-baseline baseline=3e5620f198fc heads=1 added=- lost=- extra=- crashed=- "
-        "tolerated=pins:F5D:cold"
+        "skipped_required=- skip_outcome=- tolerated=pins:F5D:cold"
     )
     assert identity_across([BASELINE, head], PROTOCOL) == 1  # the raw judge, as before
     raw = capsys.readouterr().out.strip().splitlines()
@@ -91,6 +91,97 @@ def test_a_head_crash_on_a_pair_the_baseline_holds_fails(
     assert identity_across([BASELINE, head], PROTOCOL) == 1
     # The strict judge alone adds nothing for it: its line is the baseline's.
     assert capsys.readouterr().out.strip().splitlines()[-1] == lines[-2]
+
+
+def _skipped(sample: dict[str, Any]) -> dict[str, Any]:
+    """`sample` replaced by a skip record that keeps its identity (codex PERF-5b-RES's edit)."""
+    kept = {k: sample[k] for k in ("mode", "fixture", "kind", "index")}
+    return kept | {"flags": ["skipped"]}
+
+
+def test_one_skipped_required_head_sample_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """PERF-5c (codex PERF-5b-RES): a skip flag on a sample the declaration requires as a real
+    one is a failure token, never coverage (the strict line alone does not see it: the baseline
+    holds the pair)."""
+    head = _head(
+        tmp_path, lambda s: _skipped(s) if (s["fixture"], s["kind"]) == ("F2", "c1") else s
+    )
+    code, lines = _judge(head, capsys)
+    assert code == 1
+    assert f" lost={head}@count:F2:c1:1 " in lines[-1]
+    assert f" skipped_required={head}@count:F2:c1:1 " in lines[-1]
+    assert " added=- " in lines[-1] and " extra=- " in lines[-1]
+
+
+def test_a_head_of_skipped_records_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Codex PERF-5b-RES's reproduction: all 19 F1-F3 records replaced by skip records (identity
+    kept, `flags: ['skipped']`; a `skipped` field the same) passed at 3eab503b with
+    `absent_samples=20`; it exits 1 now, on the CLI too."""
+    for edit in (_skipped, lambda s: _skipped(s) | {"skipped": "x", "flags": []}):
+        head = _head(tmp_path, edit)
+        code, lines = _judge(head, capsys)
+        assert code == 1
+        assert " absent_samples=20 " in lines[-2]
+        entries = lines[-1].split(" skipped_required=")[1].split(" ")[0].split(",")
+        assert len(entries) == 19 and all(e.startswith(f"{head}@count:F") for e in entries)
+        assert (
+            " extra=- " in lines[-1]
+            and len(lines[-1].split(" lost=")[1].split(" ")[0].split(",")) == 19
+        )
+    argv = ["--identity", str(head), "--identity-baseline", str(BASELINE), "--fixture", *HEAD_ROWS]
+    assert main([*argv, "--mode", "count"]) == 1
+    assert capsys.readouterr().out.strip().splitlines()[-1].startswith("FAIL identity-baseline")
+
+
+def test_the_legitimate_protocol_skips_pass(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A full count-run head (count-run3 itself) holds the protocol's registered skip (S2, no
+    kind or index, no outcome): coverage, PASS; the same skip carrying an outcome, or a declared
+    skip removed, fails."""
+    whole = [json.loads(line) for line in BASELINE.read_text("utf-8").splitlines()]
+    skips = [s for s in whole if s.get("skipped")]
+    assert [s["fixture"] for s in skips] == ["S2"] and "kind" not in skips[0]
+
+    def judge(samples: list[dict[str, Any]]) -> tuple[int, str, Path]:
+        head = tmp_path / "full.jsonl"
+        head.write_text("".join(json.dumps(s) + "\n" for s in samples), "utf-8")
+        code = identity_against_baseline(BASELINE, [head], PROTOCOL, "count", (), ())
+        return code, capsys.readouterr().out.strip().splitlines()[-1], head
+
+    code, line, _ = judge(whole)
+    assert code == 0, line
+    assert " lost=- extra=- crashed=- skipped_required=- skip_outcome=- " in line
+    code, line, head = judge(
+        [s | {"outcome": "converged"} if s.get("skipped") else s for s in whole]
+    )
+    assert code == 1 and f" skip_outcome={head}@count:S2:None:None " in line
+    assert f" lost={head}@count:S2:None:None " in line
+    code, line, head = judge([s for s in whole if not s.get("skipped")])
+    assert code == 1 and f" lost={head}@count:S2:None:None " in line
+
+
+def test_a_child_error_with_a_skip_flag_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A `child_error` sample carrying a skip flag is a failure (`skipped_required`), not held."""
+
+    def crash(sample: dict[str, Any]) -> dict[str, Any]:
+        if (sample["fixture"], sample["kind"]) != ("F3", "warm"):
+            return sample
+        kept = ("fixture", "kind", "index", "mode", "git_sha", "protocol_sha256", "tag")
+        flags = ["child_error", "skipped"]
+        return {k: sample[k] for k in kept} | {"outcome": "child_error", "flags": flags}
+
+    head = _head(tmp_path, crash)
+    code, lines = _judge(head, capsys)
+    assert code == 1
+    assert f" skipped_required={head}@count:F3:warm:1 " in lines[-1]
+    assert f" lost={head}@count:F3:warm:1 " in lines[-1]
 
 
 def test_a_removed_head_record_fails(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

@@ -907,3 +907,28 @@ Brief `docs/briefs/LINE07-PERF-5b.md` (main) with its addendum (codex PERF-R-RES
   in this diff, left.
   At d2697869 rerun: `tests/test_perf2_reconstruct.py tests/test_f1_builtin_identity.py` with the PERF-5 and
   PERF-5b judge files, 94 passed, none skipped (the two reconstruct failures gone).
+
+## PERF-5c
+
+Brief `docs/briefs/LINE07-PERF-5c.md` (main); ruling codex PERF-5b-RES (`docs/derivations/PERF-5b-RES-codex.md`,
+binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
+
+- **DECISION PERF-5c-1 (the 8b skip false PASS).** One classifier, `run.py` `sample_status`, used by
+  `identity_tokens` and `coverage_tokens`. A skip marker is a `skipped` field or a `skipped` flag; a skip identity
+  has kind and index None (`add_skip`). `skip`: marker, skip identity, no outcome; `skipped_required`: a marker on a
+  sample with a kind or an index; `crashed`: no marker, `child_error` or no outcome; `skip_outcome`: a skip identity
+  carrying an outcome; `held` otherwise. Coverage holds `skip` and `held` only, so a skip counts exactly where
+  `declared_samples` expects `(mode, row, None, None)` (elsewhere it is `extra`); the three others are failure tokens,
+  printed after `crashed=` as `skipped_required=` and `skip_outcome=` (entries `<file>@<mode>:<row>:<kind>:<index>`).
+  The strict judge counts `skip`, `skipped_required`, `crashed` as absent (`ABSENT_STATUSES`), as before; the one
+  difference is a marked skip identity carrying an outcome, absent at 3eab503b and now judged as a real sample (its
+  `<row>:None` pair is `unexpected`): stricter, on a record no runner writes. Proof the strict output is unchanged:
+  old and new `identity_across` print byte-identical lines with equal exit codes on each of the 10
+  `evidence/PERF/**/samples.jsonl` files and on all 10 together. The verdict line gains the two fields, so the exact
+  PASS line in `test_the_head_equal_to_the_baseline...` gains `skipped_required=- skip_outcome=-` (a format
+  addition; the raw line is unchanged). Alternative: fold both into one token (rejected: a skip on a real sample and a
+  skip that produced a result are different faults). Tests (4 new, file 12 passed; at 3eab503b's `run.py` the 4 new
+  fail and the PASS-line test fails on the added fields): one F2 c1 skip fails `skipped_required=` and `lost=`;
+  codex's all-19 head (flag form and field form) fails with `absent_samples=20`, 19 `skipped_required` and 19 `lost`
+  entries, CLI exit 1; count-run3 as a full head (S2's registered skip) passes, S2 with an outcome fails
+  `skip_outcome=`, S2 removed fails `lost=`; an F3 warm `child_error` with a skip flag fails `skipped_required=`.
