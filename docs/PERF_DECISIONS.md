@@ -501,3 +501,21 @@ PERF part; binding). No `src/` change, no solve regenerated, no existing sample,
   deleted `presence=F4:cold`, `bundle=F4:cold`; F5D bundle digest added equal to its canonical `presence=F5D:cold`
   (no mismatch to catch it); F5D bundle digest added unequal `presence=F5D:cold`, `bundle=F5D:cold`; F1 cold field
   altered `bundle=F1:cold` only. Each fails the strict judge.
+- **Rerun at the code head 30f20a13** (brief's environment, `run.sh perf2e-verify`, log `~/.cache/line07/perf2e-verify.log`).
+  Two count smokes outside the evidence tree (F1, X2, F5D, F4, F3; `sampled=5/5 identity=OK`, protocol 318b90f90781),
+  each judged with count-run3: `FAIL ... missing=- unexpected=- differing=- presence=- pins=F5D:cold bundle=-` (the
+  raw F5D pin only); smoke1 vs smoke2: 20/20 samples, every digest (x, certificate, checks, structural, canonical,
+  bundle) and verdict equal, no `certificate_bundle_*` flag. Canonical = bundle file: F1 cold ea1ace6540a5 (c1
+  fc2693e5, c2 fcfc87f0, replay = cold), X2 b4e33555faed, F3 cold 1b286309eb2b (c1 ff9c6d51, c2 b73c46fe), F4 cold
+  8150f05c4880; F5D canonical 1d62eb0ea4ce, no bundle digest. P0 sets `PASS rows=31 expected=31 absent_samples=6 ...
+  bundle=-`; with count-run3 the same 17 differing pairs, `presence=- pins=F5D:cold bundle=-`. From a fresh
+  `--extract` (files=542, ad2d52d8): `archive_sha256=e564b4be... pinned=OK`, `PASS reconstruction affected=22 F1=7
+  F5=6 F5D=1 S1=5 X2=3 required=22/21 reversed_leaves=362 failures=0`, `without_PERF2 registry_sha256 498ce4256851 ->
+  1b705c146ca7 snapshot_sha256 384910f39ad2`, `PASS controls caught=6/6` (3, 2, 2, 6, 3, 1 failures as PERF-2d).
+  `pytest tests/test_perf2_reconstruct.py tests/test_perf2_ab.py tests/test_f1_builtin_identity.py`: 45 passed
+  (702 s). `scripts/registry_builtin.py --check`: clean, 94 descriptors, registry_sha256 498ce425. ruff, format,
+  mypy clean on run.py, reconstruct.py and the test file.
+- **Manifest** `evidence/PERF/30f20a135f5e/manifest.json` (`implemented`; 9 checks, 1 non-pass: PERF2E-JUDGE, the
+  raw FAIL; 4 limitations; PERF2E-SURFACE folded in from 509a85bb, src/ unchanged since), harvest rows (5, class P),
+  `HARVEST_SIZE` (124, 1319, 190) to (125, 1323, 191), `docs/support-matrix.md` re-emitted;
+  `tests/test_t08_w2_support_envelope.py tests/test_m07a_harvest.py` 44 passed.

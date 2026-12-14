@@ -11166,6 +11166,37 @@ harvest:
   class: P
   to: []
   note: "process note: PERF-2d reconstruction proof scope (raw drift visible, this pack only, the pack's location, method_set_sha256), for the PERF reviewer"
+- manifest: evidence/PERF/30f20a135f5e/manifest.json
+  item: checks[0]
+  check_id: PERF2E-JUDGE
+  sha256: cb91624e3196cc51214d6ee61de31a217864794dfdab4eed8079b9ed7cd29223
+  class: P
+  to: []
+  note: "process note: PERF-2e strict judge's raw FAIL kept visible by design (codex PERF-2b-RES, PERF-2d-RES), for the PERF reviewer"
+- manifest: evidence/PERF/30f20a135f5e/manifest.json
+  item: limitations[0]
+  sha256: 9e62904abacc3fc8b1c938c9c91f8219824181dded9b9e3439d2063c4719ac85
+  class: P
+  to: []
+  note: "process note: PERF-2e proof and binding scope (raw drift visible, this pack only, legacy digests, presence exemption), for the PERF reviewer"
+- manifest: evidence/PERF/30f20a135f5e/manifest.json
+  item: limitations[1]
+  sha256: b6741feac6c426c55e4e9c33fc2c78de0967f296ffb731774fb53952af8043c0
+  class: P
+  to: []
+  note: "process note: PERF-2e proof and binding scope (raw drift visible, this pack only, legacy digests, presence exemption), for the PERF reviewer"
+- manifest: evidence/PERF/30f20a135f5e/manifest.json
+  item: limitations[2]
+  sha256: b5b6fc89d979f22e5985a0d5923a76b5329a4901402a8e4257cf5dc2cf05797d
+  class: P
+  to: []
+  note: "process note: PERF-2e proof and binding scope (raw drift visible, this pack only, legacy digests, presence exemption), for the PERF reviewer"
+- manifest: evidence/PERF/30f20a135f5e/manifest.json
+  item: limitations[3]
+  sha256: 5069b344c5531d19e1e80e70a5505f8480dc8c2b26d8cecd2ab656eb0b0310df
+  class: P
+  to: []
+  note: "process note: PERF-2e proof and binding scope (raw drift visible, this pack only, legacy digests, presence exemption), for the PERF reviewer"
 - manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
   item: checks[3]
   check_id: P0-3b
