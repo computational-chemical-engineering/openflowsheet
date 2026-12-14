@@ -146,8 +146,7 @@ from openflowsheet.models.revision_flowsheet import lowered_document
 from openflowsheet.numerics.solve_record import SolvePolicy, Trace
 from openflowsheet.orchestrator.policy_validation import is_project_policy_id
 from openflowsheet.orchestrator.warm_start import EXPLICIT, WARM_START_SOURCE, WarmStartCandidate
-from openflowsheet.records.importers.legacy import available_records
-from openflowsheet.records.stack import LegacyStore, StoreStack
+from openflowsheet.records.stack import INSTALLATION_LEGACY, StoreStack
 from openflowsheet.records.store import RecordStore
 from openflowsheet.run.bundle import MANIFEST_NAME, BundleError, read_artifact
 from openflowsheet.run.manifest import RunManifest, policy_sha256
@@ -213,16 +212,12 @@ OPTIMIZATION_KIND_OF_FILE: Final[Mapping[str, str]] = {
 }
 
 
-#: ADR 0061 D8: the installation's records, the bottom of every project's record stack.
-LEGACY_STORE: Final = LegacyStore(available_records)
-
-
 def record_stack(directory: Path | None) -> StoreStack:
     """D8's stack of a project: its `<directory>/records/` store, opened at its first operation
     (never at project open), or an in-memory store for an in-memory project; then the legacy
     store."""
     project = RecordStore.in_memory() if directory is None else RecordStore.at(directory)
-    return StoreStack(project, LEGACY_STORE)
+    return StoreStack(project, INSTALLATION_LEGACY)
 
 
 @dataclass(frozen=True)
