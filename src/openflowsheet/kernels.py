@@ -13,10 +13,12 @@
 - `reference`: the interpreted path.
 
 Any other value is an error. Nothing here installs or downloads anything: a missing, yanked or
-mismatched kernel package is a reason for `auto` and an error for `native` (codex K0-RES Q2). The
-kernels come from `openflowsheet[native]`, a binary wheel at exactly OpenFlowsheet's version. The
-interpreted functions stay the oracle (ADR 0079 D4); the native ones are faithful ports, bitwise
-equal to them on the reference fingerprint.
+mismatched kernel package is a reason for `auto` and an error for `native` (codex K0-RES Q2). On
+Windows the wheel does not carry the Microsoft C++ runtime (K0d, codex K0c-RES 2): when the module
+cannot load because `msvcp140.dll` is missing, the reason, and `native`'s error, name the Visual C++
+Redistributable that installs it. The kernels come from `openflowsheet[native]`, a binary wheel at
+exactly OpenFlowsheet's version. The interpreted functions stay the oracle (ADR 0079 D4); the
+native ones are faithful ports, bitwise equal to them on the reference fingerprint.
 
 Step 0 carries the seed only (`cubic_roots`, `_dot` of `methods/cubic_pr.py`): `native_cubic_roots`
 and `native_dot` call the module with the output allocated here and assert that it was written in
@@ -25,6 +27,7 @@ place (design §6.3). No solver path calls them yet; K1 wires the first kernel t
 
 from __future__ import annotations
 
+import ctypes
 import importlib
 import os
 import platform
@@ -52,6 +55,15 @@ INSTALL: Final = (
 )
 
 
+#: Windows (K0d, codex K0c-RES 2): the runtime the wheel imports and does not bundle, and what
+#: installs it.
+VC_RUNTIME: Final = "msvcp140.dll"
+REDISTRIBUTABLE: Final = (
+    "the Microsoft Visual C++ Redistributable for Visual Studio 2015-2022 (x64), "
+    "https://aka.ms/vs/17/release/vc_redist.x64.exe"
+)
+
+
 class KernelError(RuntimeError):
     """`OFS_KERNEL` cannot be honoured: an unknown value, or `native` without a usable module."""
 
@@ -72,13 +84,33 @@ def platform_tag() -> str:
     return f"{sys.platform}-{platform.machine().lower()}"
 
 
+def _system() -> str:
+    return sys.platform
+
+
+def _runtime_loads(name: str) -> bool:
+    """Whether Windows can load the DLL `name` by its search order (the module's own)."""
+    try:
+        ctypes.WinDLL(name)  # type: ignore[attr-defined,unused-ignore]
+    except OSError:
+        return False
+    return True
+
+
 @cache
 def _load() -> ModuleType | str:
     """The native module, or the reason it is unavailable. Imported once per process."""
     try:
         return importlib.import_module("openflowsheet_native")
     except ImportError as failure:
-        return f"openflowsheet_native does not import ({failure})"
+        reason = f"openflowsheet_native does not import ({failure})"
+        if (
+            _system() == "win32"
+            and not isinstance(failure, ModuleNotFoundError)
+            and not _runtime_loads(VC_RUNTIME)
+        ):
+            return f"{reason}: {VC_RUNTIME} is not installed; install {REDISTRIBUTABLE}"
+        return reason
 
 
 def requested(environ: Mapping[str, str] | None = None) -> Literal["auto", "native", "reference"]:
@@ -114,7 +146,10 @@ def select(kernel: str, environ: Mapping[str, str] | None = None) -> Selection:
         unusable = None
     if request == "native":
         if unusable is not None:
-            raise KernelError(f"{VARIABLE}=native: {unusable}; install it with {INSTALL}")
+            # The package is installed when the runtime is what is missing: its reason names the
+            # Redistributable, and the package's install line would not help.
+            remedy = "" if REDISTRIBUTABLE in unusable else f"; install it with {INSTALL}"
+            raise KernelError(f"{VARIABLE}=native: {unusable}{remedy}")
         return Selection(kernel, request, "native", f"{VARIABLE}=native")
     if unusable is not None:
         return Selection(kernel, request, "reference", unusable)
@@ -175,8 +210,10 @@ def native_dot(a: Array, b: Array | float) -> Array:
 
 __all__ = [
     "INSTALL",
+    "REDISTRIBUTABLE",
     "REQUESTS",
     "VARIABLE",
+    "VC_RUNTIME",
     "KernelError",
     "Selection",
     "native_cubic_roots",

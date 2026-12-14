@@ -42,5 +42,13 @@ manylinux-aarch64-image = "manylinux_2_28"
 test-requires = ["pytest==8.3.5", "numpy==2.2.4"]
 test-command = "python -m pytest -q {package}/tests"
 
+# K0d (codex K0c-RES 2): msvcp140.dll is not bundled. `[native]` on Windows uses the system's
+# Microsoft Visual C++ x64 Redistributable; without it `OFS_KERNEL=auto` runs the reference path
+# and `OFS_KERNEL=native` names the Redistributable. With nothing left to graft, delvewheel copies
+# the wheel unchanged (no `.libs`, no `__init__.py` patch). cibuildwheel's default command
+# otherwise, delvewheel pinned by its constraints (1.13.4).
+[tool.cibuildwheel.windows]
+repair-wheel-command = "delvewheel repair --exclude msvcp140.dll -w {dest_dir} -v {wheel}"
+
 [tool.cibuildwheel.macos]
 environment = { MACOSX_DEPLOYMENT_TARGET = "11.0" }

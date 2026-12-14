@@ -109,6 +109,73 @@ def test_missing_or_yanked_wheel(monkeypatch: pytest.MonkeyPatch, absent: None) 
     )
 
 
+def _import_failing(monkeypatch: pytest.MonkeyPatch, failure: ImportError, runtime: bool) -> None:
+    """A Windows import of the module that fails with `failure`, the VC++ runtime present or not."""
+
+    def import_module(name: str) -> ModuleType:
+        raise failure
+
+    kernels._load.cache_clear()
+    monkeypatch.setattr(importlib, "import_module", import_module)
+    monkeypatch.setattr(kernels, "_system", lambda: "win32")
+    monkeypatch.setattr(kernels, "_runtime_loads", lambda name: runtime)
+
+
+DLL_FAILED = "DLL load failed while importing _core: The specified module could not be found."
+
+
+def test_missing_vc_runtime_falls_back_and_names_the_redistributable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """K0d (codex K0c-RES 2): the Windows wheel bundles no msvcp140.dll. Without the system's
+    VC++ Redistributable, `auto` runs the reference path with the reason and `native` raises an
+    error naming the Redistributable (not the package's install line: the package is there)."""
+    _import_failing(monkeypatch, ImportError(DLL_FAILED), runtime=False)
+    try:
+        expected = (
+            f"openflowsheet_native does not import ({DLL_FAILED}): msvcp140.dll is not "
+            "installed; install the Microsoft Visual C++ Redistributable for Visual Studio "
+            "2015-2022 (x64), https://aka.ms/vs/17/release/vc_redist.x64.exe"
+        )
+        selection = kernels.select("K1", {})
+        assert (selection.backend, selection.reason) == ("reference", expected)
+        with pytest.raises(kernels.KernelError) as raised:
+            kernels.select("K1", {"OFS_KERNEL": "native"})
+        assert str(raised.value) == f"OFS_KERNEL=native: {expected}"
+    finally:
+        kernels._load.cache_clear()
+
+
+@pytest.mark.parametrize(
+    "failure", [ImportError(DLL_FAILED), ModuleNotFoundError("No module named 'x'")]
+)
+def test_present_vc_runtime_or_absent_package_keeps_the_import_reason(
+    monkeypatch: pytest.MonkeyPatch, failure: ImportError
+) -> None:
+    """With the runtime present (another DLL failed), or with no package at all, the reason is
+    the import's own and `native` names the package's install line."""
+    _import_failing(monkeypatch, failure, runtime=not isinstance(failure, ModuleNotFoundError))
+    try:
+        reason = f"openflowsheet_native does not import ({failure})"
+        assert kernels.select("K1", {}).reason == reason
+        with pytest.raises(kernels.KernelError) as raised:
+            kernels.select("K1", {"OFS_KERNEL": "native"})
+        install = f"; install it with {kernels.INSTALL}"
+        assert str(raised.value) == f"OFS_KERNEL=native: {reason}{install}"
+    finally:
+        kernels._load.cache_clear()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the Windows leg's own VC++ runtime")
+def test_the_windows_runtime_is_present_on_this_host() -> None:
+    """The present case on the Windows CI leg: the runner's VC++ Redistributable loads, so an
+    installed wheel imports without a bundled msvcp140.dll."""
+    assert kernels._runtime_loads(kernels.VC_RUNTIME)
+    if importlib.util.find_spec("openflowsheet_native") is not None:
+        kernels._load.cache_clear()
+        assert not isinstance(kernels._load(), str)
+
+
 def test_no_runtime_download() -> None:
     """The selection module imports nothing that could fetch or install a package."""
     tree = ast.parse((REPO / "src/openflowsheet/kernels.py").read_text("utf-8"))
@@ -125,6 +192,7 @@ def test_no_runtime_download() -> None:
     assert imported <= {
         "__future__",
         "collections",
+        "ctypes",
         "dataclasses",
         "functools",
         "importlib",

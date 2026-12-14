@@ -19,3 +19,11 @@ the sdist when no wheel serves the platform: the install then fails at once inst
 run time. With the kernels installed, `OFS_KERNEL=auto` still runs the interpreted path until a kernel is qualified
 for the platform (Step 0 qualifies none); `OFS_KERNEL=native` uses them or fails with the reason (a missing package,
 another version, other kernel sources).
+
+## Windows
+
+The Windows wheel does not carry the Microsoft C++ runtime (`msvcp140.dll`): it uses the one the Microsoft Visual
+C++ Redistributable for Visual Studio 2015-2022 (x64) installs, <https://aka.ms/vs/17/release/vc_redist.x64.exe>.
+Without it the module cannot load: `OFS_KERNEL=auto` runs the interpreted path and says why, and
+`OFS_KERNEL=native` fails with an error naming the Redistributable.
+
