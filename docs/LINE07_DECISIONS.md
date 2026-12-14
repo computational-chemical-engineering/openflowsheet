@@ -3000,3 +3000,12 @@ restored by the compiler reversal alone; F5 needs both (cubic.pr-v1 reaches its 
 Judged: acceptance met. Recorded on wp/PERF 6c093f2b. Codex PERF-2b-RES sent (findings PERF-2b-1, PERF-2b-2).
 Next: PERF-2c (Sonnet: manifest, harvest, lint). The identity STOP of PERF-2 is cleared by this proof, subject to
 codex's reply.
+
+## LINE07-PERF-2b-RES (2026-12-14, orchestrator)
+
+Codex PERF-2b-RES (verbatim `docs/derivations/PERF-2b-RES-codex.md`): numerical identity accepted on this pack;
+`method_set_sha256` accepted as derived where cubic.pr-v1's old/new implementation_sha256 is proved; one judge defect
+(reconstruct.py:603 skips the structural proof when a head bundle is missing; confirmed by the orchestrator) to fix
+before the manifest, with a missing-bundle control, an independently verified listing and a durable pack; (a) a
+versioned, dual-written canonical certificate digest for the next protocol, P0 immutable. PERF-2c cut to lint (clean,
+no commit). Next: PERF-2d (opus-engineer). PERF-2b-met stands, subject to PERF-2d's rerun.
