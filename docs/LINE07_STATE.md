@@ -67,7 +67,9 @@ background (restart after a reset).
   decisions log has each judgment). Cache on `composed.iapws95-v1` only (PERF-5b-1); judge baseline mode
   `run.py --identity HEAD --identity-baseline BASE --mode count` (PERF-5b-3). compiler_sha256 8746d30f1b83 unchanged.
   Codex PERF-5b-RES pending (question PERF-5b-4: should a comment-only edit in a COMPILER_MODULES file move every
-  certificate; a fast gate pinning compiler_sha256?). **Next: PERF-6** (sonnet-implementer, brief to write:
+  certificate; a fast gate pinning compiler_sha256?): ANSWERED 17:38Z (`docs/derivations/PERF-5b-RES-codex.md`):
+  8b false PASS on skip flags; keep D3; add a digest pin. **PERF-5c running** (opus-engineer, perf worktree, brief
+  `docs/briefs/LINE07-PERF-5c.md`; started 2026-12-14): judge it on its acceptance, then **PERF-6** (sonnet-implementer, brief to write:
   `docs/derivations/PERF-plan.md` §8 row PERF-6 and §9 gate P1: rerun the frozen protocol in timing mode at the P1
   head on a quiet host, same protocol digest; the §6 tables in `evidence/PERF/<sha12>/card.md`; the P1 manifest with
   the harvest step; card notes: PERF-4 fresh-process replay fill 1 to 1 vs in-process 3 to 1 (codex PERF-4-RES);
