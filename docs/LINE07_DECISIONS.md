@@ -3284,3 +3284,9 @@ it. P1 code complete; next PERF-6.
 - DECISION LINE07-threads: ADR 0079 D5's thread ban withdrawn; deterministic parallelism by construction (results
   independent of thread count and schedule, or the count in the fingerprint). Folded into ADR 0080's brief.
   Alternative: keep D5. Reversible by: restoring D5 by amendment.
+
+## 2026-12-14 ADR 0080 drafted (specifier, d611b805, R-1088; next free R-1089), card ofs-line07-adr0080
+
+- 471 lines, D1-D11, 36 amendment rows, 7 WOs, OQ-1 to OQ-11 with defaults. Judged: complete against the brief.
+  Concern: D11's load. Card A (rec): accept with D11 trimmed (lean WO-POL-1 now, rest at triggers or 0.9); B as
+  drafted; C codex first. Codex review ADR0080-REV requested, not blocking.

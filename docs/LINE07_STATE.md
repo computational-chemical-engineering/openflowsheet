@@ -87,6 +87,9 @@ background (restart after a reset).
   **K0f**: the isolated llvm-mingw UCRT x64 probe beside MSVC (the user's question; codex PERF-R-RES B lists the
   requirements; verbatim `docs/derivations/PERF-R-RES-codex.md`); a Desk card only if a switch is proposed. Then the
   conditional ADR 0079 acceptance card.
+- **Pre-1.0 policy** signed (card `ofs-line07-pre10-policy` A, executed): rules bullets in `docs/LINE07_RULES.md`;
+  standing merge approval in force. ADR 0080 drafted (d611b805); acceptance card `ofs-line07-adr0080` open (rec A:
+  trimmed D11, lean WO-POL-1 next); codex ADR0080-REV requested (non-blocking).
 - **K1 pilot card `ofs-line07-k1-pilot` signed A, VERIFIED** (19:20:31Z, tolerance not bitwise): launch
   `docs/briefs/LINE07-K1P.md` (opus-engineer) when PERF-6's timing run ends (after the vr-push checks); write
   `executed` when the pilot reports.
