@@ -38,6 +38,8 @@ DRIFT: Final = (
     "S1-U10:cold,S1-U20:cold,S1-U40:cold,S1-U70:cold,X2:cold,X2:warm"
 )
 PRIOR_REGISTRY_PIN: Final = "1b705c146ca70d586764e86b4c0656643e7c82ebf8beb10fa3d10537866726bd"
+#: The pack's listing digest, independently verified by codex (PERF-2b-RES).
+PACK_LISTING_SHA256: Final = "ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316"
 P0_SNAPSHOT_SHA256: Final = "384910f39ad21aaeb55930bfe858de590dac33fcd9620f5be94791c678fd144a"
 HAS_P0_OBJECTS: Final = (
     subprocess.run(
@@ -240,3 +242,35 @@ def test_each_negative_control_makes_the_proof_fail(name: str) -> None:
     assert any(
         failure.startswith(expected) or expected in failure for failure in controlled.failures
     )
+
+
+def test_the_committed_listing_is_codexs() -> None:
+    listing = json.loads(reconstruct.PACK_LISTING.read_text("utf-8"))
+    assert listing["listing_sha256"] == PACK_LISTING_SHA256
+    assert reconstruct.listing_sha256(listing["files"]) == PACK_LISTING_SHA256
+    assert len(listing["files"]) == 542
+
+
+@needs_pack
+def test_a_changed_byte_in_the_pack_fails_the_listing(tmp_path: Path) -> None:
+    assert reconstruct.listing_failures(reconstruct.DEFAULT_PACK) == (PACK_LISTING_SHA256, [])
+    import shutil
+
+    pack = tmp_path / "pack"
+    shutil.copytree(reconstruct.DEFAULT_PACK, pack)
+    target = pack / "head/F1-cold-1/bundle" / reconstruct.CERTIFICATE
+    data = bytearray(target.read_bytes())
+    data[len(data) // 2] ^= 1
+    target.write_bytes(bytes(data))
+    digest, failures = reconstruct.listing_failures(pack)
+    assert digest != PACK_LISTING_SHA256
+    assert any("head/F1-cold-1/bundle/artifacts/solution-certificate.json" in f for f in failures)
+    assert reconstruct.main(["--check", "--pack", str(pack)]) == 1
+
+
+def test_check_without_the_pack_never_passes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert reconstruct.main(["--check", "--pack", str(tmp_path / "absent")]) == 1
+    out = capsys.readouterr().out
+    assert out.startswith("MISSING pack ") and "PASS" not in out

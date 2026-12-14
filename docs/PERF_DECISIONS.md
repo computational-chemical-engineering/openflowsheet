@@ -380,3 +380,23 @@ Run by the orchestrator at bea1f160 with the brief's environment, after the rege
 **PERF-2b acceptance: met** (strict judge extended with its raw FAIL recorded; all 22 affected rows reproduce the
 exact P0 certificate and structural digests; 5/5 controls; without_PERF2 = 1b705c14; tests pass). Open: the manifest
 and harvest (step 5), ruff/format/mypy on the touched files with it.
+
+### PERF-2d
+
+Brief `docs/briefs/LINE07-PERF-2d.md`; ruling `docs/derivations/PERF-2b-RES-codex.md` (binding). No `src/` change, no
+solve regenerated, no existing sample, bundle, pin or digest rewritten.
+
+- **Required sets (7dc6a820, codex PERF-2b-RES).** `reconstruct.required_sets` takes the certificate set from
+  `protocol.json` (every sample of a `v2_compiled` fixture) and the bundle set from each fixture's route (public, so a
+  job writes a bundle; the F1 replay's is its rerun's although its sample carries no structural digest; F5D's direct
+  route writes none): 22 and 21 on count-run1 and count-run3 alike, equal to `affected()`. `check_pack` fails on any
+  missing or extra preimage, bundle or stray entry on either side; a required bundle is never skipped (the PASS line
+  now prints `required=22/21`). New control `missing_bundle` (head `F1-cold-1/bundle` moved out of the pack, its
+  preimage left): caught.
+- **DECISION PERF-2d-1 (where the listing lives).** The brief's "sha12 of this commit" cannot name the commit that
+  holds it; the listing is taken at 7dc6a820 (the judge it was checked under) and committed as
+  `evidence/PERF/7dc6a820992a/reconstruct/pack-listing.json` (542 files: path, size, sha256), the evidence-directory
+  convention (named after the code commit, committed after it). Its `listing_sha256` = ad2d52d8 (codex's), equal to
+  the digest over its entries. `--check` recomputes the pack's listing and fails unless it is this file's.
+  Alternative: the listing beside the pack in `evidence/PERF/3e5620f198fc/reconstruct/` (rejected: that directory is
+  PERF-2's evidence). Reversible by: moving the file and `PACK_LISTING` in one commit.

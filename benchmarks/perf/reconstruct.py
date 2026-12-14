@@ -2,6 +2,7 @@
 
     python benchmarks/perf/reconstruct.py --prepare --regenerated P0_DIR HEAD_DIR [--pack DIR]
     python benchmarks/perf/reconstruct.py --check [--pack DIR] [--controls] [--causality]
+    python benchmarks/perf/reconstruct.py --write-listing PATH [--pack DIR]
 
 PERF-2 found P1's runs (count-run3 at `HEAD_SHA`) equal to P0's (count-run1 at `P0_SHA`) in `x`,
 checks and statuses, and their certificate and structural digests moved on every v2-compiled row.
@@ -90,6 +91,11 @@ P0_SETS: Final = (
     EVIDENCE / "d735a8983659/timing-run2/samples.jsonl",
 )
 DEFAULT_PACK: Final = EVIDENCE / "3e5620f198fc/reconstruct/artifacts/pack"
+#: The pack's committed per-file listing (PERF-2d, DECISION PERF-2d-1: taken at 7dc6a820992a);
+#: `--check` refuses a pack whose listing differs from it.
+PACK_LISTING: Final = EVIDENCE / "7dc6a820992a/reconstruct/pack-listing.json"
+#: The pack's archive outside the repository (DECISION PERF-2d-2), named by its listing digest.
+PACK_ARCHIVE: Final = Path("~/.cache/line07/evidence/PERF-2b-pack-ad2d52d8bf66.tar.xz")
 #: PERF-2-5's registry row: the one extension whose `self_sha256` P1 moved.
 METHOD: Final = ("property_method", "cubic.pr-v1", "1.0.0")
 COMPILER_SOURCE: Final = ("compiler", "openflowsheet.units_v2")
@@ -851,15 +857,49 @@ def prepare(pack: Path, regenerated: tuple[Path, Path]) -> int:
             bundle = bundle_of(sample)
             if bundle is not None:
                 shutil.copytree(bundle, target / "bundle")
-    listing = hashlib.sha256(
-        b"".join(
-            f"{p.relative_to(pack).as_posix()}\0{file_sha256(p)}\n".encode()
-            for p in sorted(pack.rglob("*"))
-            if p.is_file()
-        )
-    ).hexdigest()
+    listing = pack_listing(pack)["listing_sha256"]
     print(f"pack {pack}: keys={len(list(pack.glob('head/*')))} listing_sha256={listing}")
     return 1 if bad or verdict.failures else 0
+
+
+def listing_sha256(files: list[Mapping[str, Any]]) -> str:
+    """The pack's listing digest (PERF-2b's): SHA-256 over `path NUL sha256 LF` per file."""
+    return hashlib.sha256(
+        b"".join(f"{f['path']}\0{f['sha256']}\n".encode() for f in files)
+    ).hexdigest()
+
+
+def pack_listing(pack: Path) -> dict[str, Any]:
+    """Every file of the pack (path, size, sha256), in `listing_sha256`'s order."""
+    files = [
+        {"path": p.relative_to(pack).as_posix(), "size": p.stat().st_size, "sha256": file_sha256(p)}
+        for p in sorted(pack.rglob("*"))
+        if p.is_file()
+    ]
+    return {
+        "listing_format": "perf2b-pack-listing-v1",
+        "listing_sha256": listing_sha256(files),
+        "files": files,
+    }
+
+
+def listing_failures(pack: Path, committed: Path = PACK_LISTING) -> tuple[str, list[str]]:
+    """The pack's listing digest and why it is not the committed listing (none when it is)."""
+    found = pack_listing(pack)
+    if not committed.is_file():
+        return found["listing_sha256"], [f"no committed listing at {committed}"]
+    expected = json.loads(committed.read_text("utf-8"))
+    failures = []
+    if listing_sha256(expected["files"]) != expected["listing_sha256"]:
+        failures.append("the committed listing's digest is not its entries'")
+    if found["listing_sha256"] != expected["listing_sha256"]:
+        failures.append(f"listing_sha256 {found['listing_sha256']} != {expected['listing_sha256']}")
+    have = {f["path"]: f for f in found["files"]}
+    want = {f["path"]: f for f in expected["files"]}
+    differing = sorted(p for p in have.keys() | want.keys() if have.get(p) != want.get(p))
+    if differing:
+        failures.append(f"files differ ({len(differing)}): {differing[:3]}")
+    return found["listing_sha256"], failures
 
 
 # == without_PERF2 (the registry, PERF-2-RES 2) ==================================================
@@ -891,15 +931,35 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--controls", action="store_true")
     parser.add_argument("--causality", action="store_true")
+    parser.add_argument("--write-listing", type=Path, metavar="PATH")
     arguments = parser.parse_args(argv)
     if arguments.prepare:
         if not arguments.regenerated:
             parser.error("--prepare needs --regenerated")
         return prepare(arguments.pack, (arguments.regenerated[0], arguments.regenerated[1]))
+    if arguments.write_listing:
+        listing = pack_listing(arguments.pack)
+        arguments.write_listing.parent.mkdir(parents=True, exist_ok=True)
+        arguments.write_listing.write_text(json.dumps(listing, indent=1) + "\n", "utf-8")
+        print(
+            f"listing {arguments.write_listing}: files={len(listing['files'])} "
+            f"listing_sha256={listing['listing_sha256']}"
+        )
+        return 0
     if not arguments.check:
-        parser.error("--prepare or --check")
+        parser.error("--prepare, --write-listing or --check")
     if not arguments.pack.is_dir():
-        print(f"FAIL reconstruction: no pack at {arguments.pack} (run --prepare)")
+        print(
+            f"MISSING pack {arguments.pack}: the proof is not reproduced here (restore it from "
+            f"{PACK_ARCHIVE}, or run --prepare)"
+        )
+        print("FAIL reconstruction: MISSING pack")
+        return 1
+    digest, failures = listing_failures(arguments.pack)
+    print(f"listing_sha256={digest} committed={'OK' if not failures else 'FAIL'}")
+    if failures:
+        print("\n".join(f"  {failure}" for failure in failures))
+        print("FAIL reconstruction: the pack is not the committed listing's")
         return 1
     verdict = prove(arguments.pack)
     print("\n".join(verdict.lines[:-1]))
