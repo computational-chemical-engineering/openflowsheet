@@ -357,3 +357,26 @@ prints `cert=` and `sample=`, which must be equal. Then, in the perf worktree wi
 5. the manifest `evidence/PERF/<proof commit sha12>/manifest.json` (status `implemented`) with the harvest step of
    `docs/LINE07_RULES.md` (rows in `benchmarks/t08/support_envelope.yaml`, `HARVEST_SIZE`, `--emit`, the two harvest
    tests).
+
+### PERF-2b resume results (orchestrator, 2026-12-14)
+
+Run by the orchestrator at bea1f160 with the brief's environment, after the regeneration ended (`ALLDONE`; 22 p0 and
+22 head preimages; every log line `cert=` equal to `sample=`, 44 of 44).
+1. `reconstruct.py --prepare --regenerated $S/regen/p0 $S/regen/head`: `p0 integrity: bundles=348 failing=0`; pack
+   `keys=22 listing_sha256=ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316`.
+2. `reconstruct.py --check --causality --controls`: `PASS reconstruction affected=22 F1=7 F5=6 F5D=1 S1=5 X2=3
+   reversed_leaves=362 failures=0` (leaf classes: 249 derived, 64 model_version, 27 registry_row, the rest
+   compiler); `without_PERF2 registry_sha256 498ce4256851 -> 1b705c146ca7 snapshot_sha256 384910f39ad2`;
+   causality: F1, S1, X2 `registry_only=- (!=P0) compiler_only=model_version (=P0)` (the registry move reaches no
+   structural member; the compiler move alone restores P0); F5 x6 `registry_only=data_lock_sha256,extensions_used,
+   model_version (!=P0) compiler_only=model_version (!=P0)` (F5 uses `cubic.pr-v1`, so the registry row reaches its
+   data lock and `extensions_used`; P0 is restored only with both reversed). Controls `PASS caught=5/5`
+   (altered_check_tolerance 3, different_extension_hash 2, unregistered_version 2, stale_derived_hash 6,
+   missing_row 1). Log `~/.cache/line07/perf2b-check.log`.
+3. `pytest tests/test_perf2_reconstruct.py tests/test_perf2_ab.py tests/test_f1_builtin_identity.py`: 22 passed
+   (638 s); `scripts/registry_builtin.py --check`: clean, 94 descriptors, registry_sha256 498ce425.
+4. Worktrees `perf-regen-p0` and `perf-regen-head` removed (both clean).
+
+**PERF-2b acceptance: met** (strict judge extended with its raw FAIL recorded; all 22 affected rows reproduce the
+exact P0 certificate and structural digests; 5/5 controls; without_PERF2 = 1b705c14; tests pass). Open: the manifest
+and harvest (step 5), ruff/format/mypy on the touched files with it.
