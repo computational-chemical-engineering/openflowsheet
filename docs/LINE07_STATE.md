@@ -60,16 +60,14 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2026-12-14 08:15Z): **no agent**. **P0 re-measure** (task buqrpqcde): detached worktree
-`.claude/worktrees/perf-p0b` at d735a898, `run.sh perf-p0b-f1` then `perf-p0b-legacy` (logs `~/.cache/line07/`),
-out `evidence/PERF/d735a8983659/timing-run2`; keep the host quiet. When it ends: check `upper=OK partition=OK
-identity=OK`, `run.py --identity` over timing-run1 + timing-run2, dispersion; copy evidence into the perf worktree,
-write the supersession record (PERF-2-1), judge gate P0 again, remove perf-p0b, send to codex; then launch PERF-2b
-(`docs/briefs/LINE07-PERF-2b.md`, reconstruction proof; STOP on identity stays until it passes; reading of the
-card recorded in LINE07-PERF-2-RES). **wp/K0 CI** at 4efce718 (watch task bkcov2d22): when green, nominate the
-Ubuntu fingerprint (Q4), read the ARM NaN split; codex K0c-RES pending (licence: msvcp140.dll bundled, GCC runtime
-exception; R-1087 proposed); then the ADR 0079 acceptance card via hub with the licence options.
-PERF-2 judged (wp/PERF 65d52f34): met except the identity STOP (LINE07-PERF-2-judged).
+Running (2026-12-14 09:00Z): **two agents**, PERF-2b (opus-engineer, worktree perf, brief
+`docs/briefs/LINE07-PERF-2b.md`: the reconstruction proof; the identity STOP stays until it passes) and K0d
+(opus-engineer, worktree k0, brief `docs/briefs/LINE07-K0d.md`: codex K0c-RES licence follow-ups). **Gate P0 met**
+(LINE07-P0-passed; wp/PERF 76920201). **wp/K0 CI** at 4efce718 (watch task bkcov2d22): when it ends, read the ARM NaN
+split and the Ubuntu fingerprint (Q4: nominate the exact default-dispatch seed fingerprint only). After K0d: push
+wp/K0, CI, then the **conditional** ADR 0079 acceptance card via hub (K0 evidence, codex K0-RES Q1-Q3, Q4, R-1087
+with the GCC and Windows rulings, package `openflowsheet-native`, opt-in install; no distribution clearance). After
+PERF-2b: judge, codex, then PERF-3/PERF-4 (disjoint files, may run in parallel), PERF-5, PERF-6, P2-0a.
 **wp/VR green** (CI 49165151416 at e841c340); manifest `tested` 4a2b8d6b (local); card `ofs-line07-vr-merge` with the
 user (A: merge 4a2b8d6b, F0, harvest and F1 tests, registry check, push main, delete worktree; B hold). On hub's
 doorbell: verify, then act on VERIFIED only.
