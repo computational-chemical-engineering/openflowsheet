@@ -3275,3 +3275,6 @@ it. P1 code complete; next PERF-6.
   `docs/LINE07_RULES.md`; skill's merge order updated. Reading: "merges into main" includes the push of main after F0
   passes (main's push run is CI's judgment of the merge). Follow-up: the ADR (specifier), brief
   `docs/briefs/LINE07-POL-ADR.md`.
+- DECISION LINE07-POLADR-now: the ADR 0080 draft (specifier, docs only, no tests or solves) runs during PERF-6's
+  timing run. Alternative: wait for the run to end. Reversible by: none needed (no CPU-heavy work). Card executed
+  written (version 5).
