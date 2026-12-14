@@ -3106,3 +3106,15 @@ the reconstruction); brief `docs/briefs/LINE07-PERF-5a.md`.
 Codex accepts the restated criterion (measured independently: one loader call, one store), and PERF-2g. No harness
 kind or extra test. Carry into PERF-6's card: the fresh-process replay store fill 1 to 1 (no saving there) kept
 separate from the in-process 3 to 1; the saving applies to repeated replay stacks or mixed routes only.
+
+## LINE07-VR-merged-local (2026-12-14)
+
+Card `ofs-line07-vr-merge` signed A at 08:25Z (the doorbell was missed until the user asked at about 19:30Z);
+VERIFIED by me. Merged wp/VR 4a2b8d6b into main as 9df14399 (no conflicts). Post-merge on main: F0 PASS, registry
+clean, test_t08_w2_support_envelope and test_f1_builtin_identity pass; `test_m07a_a50_nothing_is_excluded_from_the_
+harvest_at_c_alpha` FAILED in the main checkout on one git-ignored local file
+(`evidence/M06/W27/artifacts/extracted/OpenIDAES-450-demo/environment/native_runtime_v5/wheelhouse/manifest.json`,
+from 2026-09-26; `scripts/t08_support_matrix.py:291 _manifests` globs ignored artifacts). The same five checks on a
+clean detached worktree at 9df14399: 50 passed, registry clean. Stopped before push as the card says; executed
+written (STOPPED). New card requested: `ofs-line07-vr-push` (A: clean-worktree checks then push; B: no push). Follow-up
+WO (small, branch): `_manifests` skips git-ignored paths, with a test.
