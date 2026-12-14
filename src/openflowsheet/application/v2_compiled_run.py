@@ -72,6 +72,7 @@ Jacobian row `-(h_p dn_p + n_p dh_p)` at the point's inputs added to the declare
 
 from __future__ import annotations
 
+import copy
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -1389,6 +1390,7 @@ def run_v2_compiled(
         claimed=_claimed(result),
         label_tolerance=label_tolerance,
         label_nominal=label_nominal,
+        specifications=tuple(copy.deepcopy(parsed.document["specifications"])),
     )
     certified = certify(evidence, check_policy)
     layout = MaterialLayout.build(

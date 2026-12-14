@@ -624,7 +624,10 @@ def test_a14_the_rc_controls(rc_bundles: Path, tmp_path: Path, control: str, ver
     assert row["numerical_policy_id"] == V2
     assert row["verdict"] == verdict and row["passed"], row
     if verdict == "MISMATCH":
-        assert paths(row["differences"]) == [row["mutated"]], row["differences"]
+        # ADR 0007 Amendment VR (VR-1): `reseal` writes C2's manifest with the certificate's
+        # `FAILED`, so the manifest's result word is named beside the certificate's.
+        manifest = ["run-manifest.json<root>.verification_status"] if control == "c2" else []
+        assert paths(row["differences"]) == [row["mutated"], *manifest], row["differences"]
     if control == "c3":
         # Review 3, N6: the moved pivot was read and forgiven, so the floats are not bitwise.
         assert row["bitwise_floats"] is False, row

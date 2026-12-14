@@ -80,3 +80,12 @@ alternative of ADR 0074. The change is additive: every id the previous pattern a
 other id is admitted (`V17`, `V17C`, `V17C4` and `V03` stay refused). It is applied in one isolated commit (subject
 `V17C3-CO: work-package id V17C3 (ADR 0059 D3)`) with the pinned pattern string in
 `tests/test_evidence_manifests.py` updated.
+
+## Amendment 2 (2026-12-13, by D3): `VR`
+
+The LINE07 verification-repairs package (V-1, V-2, V-3; ADR 0065 Amendment VR; branch `wp/VR`) is a named track not
+in D1, and its evidence package is `VR`. The single alternative `|VR` is appended to
+`properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after `|V17C3`. The
+change is additive: every id the previous pattern accepts is still accepted, and no other id is admitted (`V`, `VR1`,
+`VRS` and `vr` stay refused). It is applied in one isolated commit (subject `VR-4: work-package id VR (ADR 0059 D3)`)
+with the pinned pattern string in `tests/test_evidence_manifests.py` updated.

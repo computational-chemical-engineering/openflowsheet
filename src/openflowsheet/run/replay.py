@@ -37,6 +37,7 @@ from openflowsheet.run.manifest import Environment, environment
 # module; this module re-exports its public names, so every import path keeps working.
 from openflowsheet.run.replay_rules import (
     REGISTERED_PLATFORMS,
+    RESULT_WORDS,
     ReplayMode,
     ReplayReport,
     ReplayVerdict,
@@ -45,6 +46,7 @@ from openflowsheet.run.replay_rules import (
     _compare_artifacts,
     _is_verdict_only,
     decide_mode,
+    manifest_differences,
     unknown_policy_reason,
 )
 
@@ -127,6 +129,11 @@ def replay(
     found, bitwise, changed_near_threshold, drifted = _compare_artifacts(
         directory, sorted(manifest.artifacts), rerun, policy_id, as_recorded=_as_recorded
     )
+    # ADR 0007 Amendment VR (D4): the result words of the manifest the rerun wrote, when the
+    # caller hands it (`reproduce_bundle` always does). A caller without one compares artifacts
+    # only, and its report keeps its bytes.
+    if rerun.manifest is not None:
+        found += manifest_differences(rerun.manifest, manifest, RESULT_WORDS)
 
     # D2.4: a verdict that moved **while a near-threshold flag was present** is reported as a
     # match with the drift listed. It is the one place "match" and "same verdict" separate,
