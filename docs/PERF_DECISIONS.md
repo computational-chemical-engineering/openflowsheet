@@ -202,3 +202,18 @@ P1 commit.
   0.0056 (`respond` 0.0417), warm 0.0003, warm discard 0.0004 (`respond` 0.0405; was 40-41 ms of other). The
   smoke's `stage` is 2.7 ms where timing-run1's F3 `glue` was 26-57 ms: the store writes ran slower in timing-run1;
   the re-measure shows which.
+- **DECISION PERF-2-2 (P2-0a capture; codex PERF-1-RES).** No existing artifact holds the bits (the count
+  files keep 16-hex digests of the inputs and results), so a capture hook `benchmarks/perf/capture.py`,
+  installed by the runner's child from outside when `run.py --capture-points <point suffix ...>` is given (no
+  `src` edit; installed before the count wrappers, so the counts' frames stay the solver's). Per measured call
+  an index `p2-0a-capture/<row>-<label>.json`: per captured `_flash` its `seq` (equal to the counts' seq), model
+  tag, inputs as float64 hex and their digest, the configuration identity (point spec, form, phase, outputs,
+  masses hex, candidates, composition method, provider type and `describe().data_sha256`, sha256 of the point's
+  key prefix), the result and face digests (`run.digest`, as the count runs) and the sha256 of its exact
+  encoding `artifacts/count-<tag>/p2-0a-capture/<row>-<label>-<seq>.json.gz` (every float64 by its bits;
+  `digest_encoded` re-proves the digest from the encoding alone, checked per record as `result_reencoded`).
+  Run once, count mode, F5 `--kinds warm c1 c2` (the whole warm process: discard, warm, c1, warm-sep, c2; no
+  cold, which the warm process's base solves cover), `--capture-points decanter#drum` (the 8 drum flashes per
+  solve, M2's `verify:decanter#drum` included), from a detached worktree at this commit, whose `src/` equals the
+  amendment commit d735a898's and the P0 SHA's (pre-P1). Alternative: a pickle of the result (rejected: it ties
+  the capture to class import paths that P1 code may move). Reversible by: deleting `capture.py` and the flag.

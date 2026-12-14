@@ -529,6 +529,7 @@ class Child:
         self.counts = Counts() if self.mode == "count" else None
         self.profiles: list[dict[str, Any]] = []
         self.t_import_ns = 0
+        self.capture: Any = None
 
     def prepare(self, route: Mapping[str, Any] | None) -> None:
         import openflowsheet.application.cli  # noqa: F401
@@ -543,6 +544,18 @@ class Child:
             missing = install_boundaries(self.stack, route)
             if missing:
                 raise SystemExit(f"STOP boundary functions missing on this tree: {missing}")
+        if self.spec.get("capture"):
+            from benchmarks.perf.capture import FlashCapture
+
+            counts = self.counts
+            self.capture = FlashCapture(
+                Path(self.spec["capture"]["index"]),
+                Path(self.spec["capture"]["blobs"]),
+                self.spec["capture"]["points"],
+                digest,
+                None if counts is None else lambda model: counts.models.get(id(model), "?"),
+            )
+            self.capture.install()  # before the counts, whose frames stay the solver's
         if self.counts is not None:
             self.counts.install()
         self.t_import_ns = now()
@@ -557,6 +570,8 @@ class Child:
             import cProfile
 
             profiler = cProfile.Profile()
+        if self.capture is not None:
+            self.capture.start(f"{self.spec['row']}-{label}")
         start = now()
         if profiler is not None:
             profiler.enable()
@@ -570,6 +585,8 @@ class Child:
         if profiler is not None:
             profiler.disable()
         end = now()
+        if self.capture is not None:
+            self.capture.finish()
         record: dict[str, Any] = {
             **response,
             "start_ns": start,
@@ -891,6 +908,12 @@ class Runner:
         spec["result"] = str(self.work / f"{name}.result.json")
         spec["artifacts"] = str(self.artifacts.resolve())
         spec["mode"] = self.args.mode
+        if self.args.capture_points and spec.get("route") is not None:
+            spec["capture"] = {
+                "points": list(self.args.capture_points),
+                "index": str((self.out / "p2-0a-capture").resolve()),
+                "blobs": str((self.artifacts / "p2-0a-capture").resolve()),
+            }
         Path(spec["result"]).unlink(missing_ok=True)
         spec_path.write_text(json.dumps(spec), encoding="utf-8")
         command = [
@@ -1629,6 +1652,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--work", default=str(Path.home() / ".cache/line07/perf/work"))
     parser.add_argument(
         "--tag", default="run1", help="names this invocation's work, counts and summary entries"
+    )
+    parser.add_argument(
+        "--capture-points",
+        nargs="*",
+        default=[],
+        help="count mode: preserve each listed point's _flash inputs and results (P2-0a, PERF-2-2)",
     )
     parser.add_argument("--compare-counts", nargs=2, type=Path, metavar=("DIR1", "DIR2"))
     parser.add_argument("--flash-table", type=Path, metavar="COUNTS_JSON")

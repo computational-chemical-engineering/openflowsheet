@@ -4,6 +4,7 @@
   a pass-through target inside `certify.*` stays with the enclosing frame, a `when` guard skips.
 - A boundary scoped `only_directly_inside` counts only under that parent (PERF-2-1).
 - The upper bound is `max(10 ms, 5 % of total)` (PERF-2-1).
+- The P2-0a capture's exact encoding re-proves the digest (PERF-2-2).
 - The profile report's groups sum to one in both partitions.
 - Count identity ignores walls only.
 """
@@ -88,6 +89,32 @@ def test_perf_upper_bound_is_ten_ms_or_five_percent() -> None:
     assert within_upper_bound({"total_s": 2.0, "other_s": 0.1}) is True
     assert within_upper_bound({"total_s": 2.0, "other_s": 0.1001}) is False
     assert within_upper_bound({"total_s": None, "other_s": None}) is None
+
+
+def test_perf_capture_encoding_loses_no_bit_and_re_proves_the_digest() -> None:
+    """PERF-2-2: `digest_encoded(encode_exact(x)) == digest(x)`; -0.0, nan and a one-ulp change
+    keep distinct encodings."""
+    from dataclasses import dataclass
+
+    import numpy as np
+
+    from benchmarks.perf.capture import digest_encoded, encode_exact
+    from benchmarks.perf.run import digest
+
+    @dataclass(frozen=True, slots=True)
+    class Leaf:
+        a: float
+        b: Any
+
+    value = (
+        Leaf(-0.0, np.array([[1.0, float("nan")], [np.nextafter(1.0, 2.0), 3.0]])),
+        [1, "x", None, True, {"k": 0.1, 2: (0.0,)}],
+        np.arange(3, dtype=np.int64),
+    )
+    encoded = json.loads(json.dumps(encode_exact(value)))
+    assert digest_encoded(encoded) == digest(value)
+    assert encode_exact(-0.0) != encode_exact(0.0)
+    assert encode_exact(np.nextafter(1.0, 2.0)) != encode_exact(1.0)
 
 
 def test_perf_profile_groups_sum_to_one() -> None:
