@@ -1,0 +1,194 @@
+"""LINE07 PERF-2b: the strict identity judge, the reconstruction proof and without_PERF2.
+
+- The strict judge (`benchmarks/perf/run.py --identity`) passes on the P0 sets and fails on them
+  plus count-run3 on exactly the 17 (fixture, kind) pairs of PERF-2's raw drift; it fails on a
+  missing pair, a structural-only difference, a wrong digest presence and a status difference.
+- The leaf classifier registers only PERF-2-RES's moves and refuses anything else.
+- without_PERF2: the head registry with only `cubic.pr-v1`'s `self_sha256` restored reproduces the
+  prior pin 1b705c14 and P0's snapshot bytes.
+- The reconstruction (`benchmarks/perf/reconstruct.py`) reproduces every affected row's exact P0
+  certificate and structural digest, and each of the five negative controls makes it fail. These
+  need the preimage pack (`--prepare`, workstation evidence under `evidence/**/artifacts/`, not
+  committed): they are skipped, by name, where it is absent.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any, Final
+
+import pytest
+
+ROOT: Final = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from benchmarks.perf import reconstruct  # noqa: E402
+from benchmarks.perf.run import identity_across  # noqa: E402
+
+PROTOCOL: Final = json.loads((ROOT / "benchmarks/perf/protocol.json").read_text("utf-8"))
+#: PERF-2's raw drift (PERF-2-RES: 22 certificate and 20 structural sample differences), by pair.
+DRIFT: Final = (
+    "F1:c1,F1:c2,F1:cold,F1:replay,F1:warm,F5:c1,F5:c2,F5:cold,F5:warm,F5D:cold,S1-U100:cold,"
+    "S1-U10:cold,S1-U20:cold,S1-U40:cold,S1-U70:cold,X2:cold,X2:warm"
+)
+PRIOR_REGISTRY_PIN: Final = "1b705c146ca70d586764e86b4c0656643e7c82ebf8beb10fa3d10537866726bd"
+P0_SNAPSHOT_SHA256: Final = "384910f39ad21aaeb55930bfe858de590dac33fcd9620f5be94791c678fd144a"
+HAS_P0_OBJECTS: Final = (
+    subprocess.run(
+        ["git", "-C", str(ROOT), "cat-file", "-e", f"{reconstruct.P0_SHA}^{{commit}}"],
+        capture_output=True,
+    ).returncode
+    == 0
+)
+needs_history = pytest.mark.skipif(not HAS_P0_OBJECTS, reason="P0 SHA not in this clone")
+needs_pack = pytest.mark.skipif(
+    not reconstruct.DEFAULT_PACK.is_dir(),
+    reason="PERF-2b preimage pack absent (workstation evidence: reconstruct.py --prepare)",
+)
+
+
+def _judge(files: list[Path], capsys: pytest.CaptureFixture[str]) -> tuple[int, str]:
+    code = identity_across(files, PROTOCOL)
+    return code, capsys.readouterr().out.strip().splitlines()[-1]
+
+
+def _edited(tmp_path: Path, name: str, edit: Any) -> Path:
+    lines = []
+    for line in reconstruct.P0_SAMPLES.read_text("utf-8").splitlines():
+        sample = json.loads(line)
+        lines.append(json.dumps(edit(sample)) if edit(sample) is not None else None)
+    path = tmp_path / name
+    path.write_text("\n".join(line for line in lines if line is not None) + "\n", "utf-8")
+    return path
+
+
+def test_strict_identity_passes_on_p0_and_fails_on_the_raw_drift(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, line = _judge(list(reconstruct.P0_SETS), capsys)
+    assert code == 0, line
+    assert "rows=31 expected=31" in line
+    code, line = _judge([*reconstruct.P0_SETS, reconstruct.HEAD_SAMPLES], capsys)
+    assert code == 1
+    assert f"differing={DRIFT} " in line and "missing=- " in line and "presence=- " in line
+
+
+def test_strict_identity_fails_a_missing_pair(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = _edited(tmp_path, "s.jsonl", lambda s: None if s["fixture"] == "F4" else s)
+    code, line = _judge([path], capsys)
+    assert code == 1 and "missing=F4:cold,F4:warm " in line
+
+
+def test_strict_identity_fails_a_structural_only_difference(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def edit(sample: dict[str, Any]) -> dict[str, Any]:
+        if (sample.get("fixture"), sample.get("kind")) == ("F2", "c1"):
+            return sample | {"structural_sha256": "0" * 64}
+        return sample
+
+    code, line = _judge([reconstruct.P0_SAMPLES, _edited(tmp_path, "s.jsonl", edit)], capsys)
+    assert code == 1 and "differing=F2:c1 " in line
+
+
+def test_strict_identity_fails_a_wrong_presence_and_a_status_difference(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def no_structural(sample: dict[str, Any]) -> dict[str, Any]:
+        return sample | {"structural_sha256": None} if sample.get("fixture") == "F3" else sample
+
+    code, line = _judge([_edited(tmp_path, "a.jsonl", no_structural)], capsys)
+    assert code == 1 and "presence=F3:c1,F3:c2,F3:cold,F3:warm " in line
+
+    def status(sample: dict[str, Any]) -> dict[str, Any]:
+        if (sample.get("fixture"), sample.get("kind")) == ("X2", "cold"):
+            return sample | {"verification_status": "VERIFIED"}
+        return sample
+
+    code, line = _judge([reconstruct.P0_SAMPLES, _edited(tmp_path, "b.jsonl", status)], capsys)
+    assert code == 1 and "differing=X2:cold " in line
+
+
+def test_the_classifier_registers_only_the_registered_moves() -> None:
+    method = {
+        "kind": "property_method",
+        "id": "cubic.pr-v1",
+        "version": "1.0.0",
+        "self_sha256": "a",
+    }
+    other = method | {"id": "composed.iapws95-v1"}
+    snapshot = {"extensions": [other, method], "registry_sha256": "r"}
+
+    def moves(file: str, before: Any, after: Any) -> list[str | None]:
+        return [leaf.move for leaf in reconstruct.diff({file: before}, {file: after})]
+
+    moved = {"extensions": [other, method | {"self_sha256": "b"}], "registry_sha256": "s"}
+    assert moves(reconstruct.SNAPSHOT, snapshot, moved) == ["registry_row", "derived"]
+    foreign = {"extensions": [other | {"self_sha256": "b"}, method], "registry_sha256": "r"}
+    assert moves(reconstruct.SNAPSHOT, snapshot, foreign) == [None]
+    versioned = {"extensions": [other, method | {"version": "1.0.1"}], "registry_sha256": "r"}
+    assert None in moves(reconstruct.SNAPSHOT, snapshot, versioned)
+    certificate = {"model_version": "FSR2-a@1", "checks": [{"tolerance": 1.0}]}
+    tolerance = {"model_version": "FSR2-a@1", "checks": [{"tolerance": 2.0}]}
+    assert moves("certificate", certificate, certificate | {"model_version": "FSR2-a@2"}) == [
+        "model_version"
+    ]
+    assert moves("certificate", certificate, tolerance) == [None]
+    assert moves("certificate", certificate, {**certificate, "checks": [{"tolerance": 1}]}) == [
+        None
+    ]
+
+
+@needs_history
+def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> None:
+    from openflowsheet.canonical import canonical_json
+
+    with tempfile.TemporaryDirectory() as tmp:
+        old = reconstruct.sources_at(reconstruct.P0_SHA, Path(tmp))
+    restored = reconstruct.without_perf2(old)
+    pin = (ROOT / "tests/fixtures/registry/builtin-sha256.txt").read_text("utf-8").strip()
+    assert restored["head_registry_sha256"] == pin != PRIOR_REGISTRY_PIN
+    assert restored["registry_sha256"] == PRIOR_REGISTRY_PIN
+    import hashlib
+
+    assert hashlib.sha256(canonical_json(restored["snapshot"])).hexdigest() == P0_SNAPSHOT_SHA256
+
+
+@pytest.fixture(scope="module")
+def verdict() -> reconstruct.Verdict:
+    return reconstruct.prove(reconstruct.DEFAULT_PACK)
+
+
+@needs_pack
+@needs_history
+def test_the_reconstruction_reproduces_every_affected_row(verdict: reconstruct.Verdict) -> None:
+    assert verdict.ok, verdict.failures[:3]
+    rows = [line for line in verdict.lines if line.split()[0].count("-") >= 2]
+    assert len(rows) == 22
+    assert all("cert[" in row and row.count("REPRODUCED") == 1 + ("bundle[" in row) for row in rows)
+    assert sum("bundle[" in row for row in rows) == 21  # F5D has no bundle
+    assert verdict.lines[-1].startswith("PASS reconstruction affected=22 F1=7 F5=6 F5D=1 ")
+
+
+@needs_pack
+@needs_history
+@pytest.mark.parametrize("name", sorted(reconstruct.CONTROLS))
+def test_each_negative_control_makes_the_proof_fail(name: str) -> None:
+    controlled = reconstruct.prove(reconstruct.DEFAULT_PACK, reconstruct.CONTROLS[name])
+    assert not controlled.ok
+    expected = {
+        "altered_check_tolerance": "F5D-cold-1 head preimage: text is the sample's fails",
+        "different_extension_hash": "STOP F5-cold-1: unregistered leaf artifacts/registry-snapshot",
+        "unregistered_version": "S1-U10-cold-1 head preimage: the bundle's certificate bytes",
+        "stale_derived_hash": "bundle reconstruction misses P0",
+        "missing_row": "X2-cold-1: no preimage in the pack",
+    }[name]
+    assert any(
+        failure.startswith(expected) or expected in failure for failure in controlled.failures
+    )
