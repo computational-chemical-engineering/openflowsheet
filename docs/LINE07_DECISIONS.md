@@ -3183,3 +3183,15 @@ Findings `docs/PERF-review.md` (4fd99318). DECISION PERF-5b-1 (orchestrator defa
 measured net saving; per-call us uncached/hit/miss Wilson 26/75/115, PR-C1 100/76/195, IAPWS 623/71/725).
 Alternative: PR-C1 behind a measured hit rate. Reversible by one line. Fix round PERF-5b (opus-engineer, brief
 `docs/briefs/LINE07-PERF-5b.md`); sent to codex as PERF-R-RES before launch.
+
+## LINE07-PERF-R-RES (2026-12-14, codex 16:45Z; verbatim `docs/derivations/PERF-R-RES-codex.md`)
+
+A: PERF-5b-1 (IAPWS only) supported; signed-zero bypass before lookup and insertion, both orders; 8b by declared
+per-file sample ids with enumerated historical deviations; reuse-off verified by delegate counts. Appended to the
+PERF-5b brief as a binding addendum and sent to the running engineer. B (the user's MinGW question): yes to an
+isolated llvm-mingw UCRT x64 probe beside MSVC, no switch or distribution clearance; requirements listed (pinned
+archive, flags, ABI, imports, licence trace). **Critical, independent of MinGW:** `native/CMakeLists.txt` makes
+`Development.SABIModule` optional and nanobind 3.1.0 (cmake :463-467) silently drops STABLE_ABI when the target is
+missing: require the target and Py_LIMITED_API, inspect the final Windows PE imports `python3.dll`, test the same wheel
+on 3.12 and 3.13+. Queued for wp/K0 after K0d2 (K0e scope grows: AVX-512 diagnostic plus the SABI requirement); the
+llvm-mingw probe follows as K0f; a Desk card only for a switch.

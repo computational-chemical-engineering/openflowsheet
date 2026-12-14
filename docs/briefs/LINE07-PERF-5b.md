@@ -82,3 +82,13 @@ Stops (report, do not choose): any digest moves; the A/B on F1 differs (cached v
 
 Commits per item; the negative-zero result; the judge's new token and mode; the A/B and identity results; the counts;
 anything for codex.
+
+## Addendum (codex PERF-R-RES A, 16:45Z, verbatim in `docs/derivations/PERF-R-RES-codex.md`; binding)
+
+- Item 1: the signed-zero bypass applies **before lookup and before insertion**; test both call orders (-0.0 first
+  then +0.0, and the reverse), bitwise, directly at the wrapper, even though only IAPWS stays wrapped.
+- Item 3: verify reuse-off by the actual delegate call counts (uncached count equals the request count), not only by
+  "not wrapped"; A/B claims exclude solves in spawned job processes (8c) unless verified.
+- Item 7 (8b): compare head coverage against the **declared per-file expected sample ids, repeats included**; tolerate
+  only an enumerated list of historical baseline deviations (named in code, each with its reason); a removed record or
+  a `child_error` fails even when the baseline covers that pair. Keep the raw verdict line as it is.
