@@ -3219,3 +3219,10 @@ PERF-5b-4: a docstring edit in phase/reuse.py (a COMPILER_MODULES file) moved co
 reverted (d2697869). Spot-check: phase/reuse.py byte-identical to 4fd99318, no COMPILER_MODULES file differs. Sent as
 PERF-5b-RES with the question whether compiler_sha256 should hash a normalized form and whether a fast gate should pin
 it. P1 code complete; next PERF-6.
+
+## 2026-12-14 codex PERF-5b-RES (17:38Z)
+
+- Filed verbatim `docs/derivations/PERF-5b-RES-codex.md`. Finding: 8b false PASS at 3eab503b (skip flags on required
+  samples counted as held by `coverage_tokens`). PERF-5b-4: keep ADR 0060 D3 source-byte hashing; add a full
+  compiler_sha256 pin test. PERF-6 waits for the fix: the baseline verdict is not relied on until it passes.
+- Work order PERF-5c (opus-engineer, wp/PERF), brief `docs/briefs/LINE07-PERF-5c.md`.
