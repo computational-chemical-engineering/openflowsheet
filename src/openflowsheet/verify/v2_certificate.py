@@ -284,6 +284,11 @@ class _Verifier:
         #: R3/R10's routing per routed instance, in the fresh compile's order.
         self.routing: dict[str, _Route] = {}
         self.opened: tuple[tuple[float, ...], sp.csc_matrix] | None = None
+        #: The verifier's own derived values, built on first use (PERF-3, I2): the energy
+        #: bookkeeping per unit, the unit -> its energy, the amounts -> molar masses.
+        self._energy_units: list[UnitEnergy] | None = None
+        self._energy_by_unit: dict[str, UnitEnergy] | None = None
+        self._molar_masses: dict[tuple[str, ...], tuple[float, ...]] | None = None
 
     def inputs(self, point: str) -> tuple[float, ...]:
         return tuple(self.at[v] for v in self.e.points[point][1])
@@ -721,6 +726,11 @@ class _Verifier:
         return found
 
     def energy_units(self) -> list[UnitEnergy]:
+        if self._energy_units is None:
+            self._energy_units = self._build_energy_units()
+        return self._energy_units
+
+    def _build_energy_units(self) -> list[UnitEnergy]:
         def energy(connection: str) -> StreamEnergy:
             stream = self.streams[connection]
             mdot = self.mass_flow(stream)
@@ -754,15 +764,20 @@ class _Verifier:
     def unit_tolerance(self, instance: str) -> float | None:
         if self.e.energy is None:
             return None
-        for unit in self.energy_units():
-            if unit.unit == instance:
-                return energy_tolerance(
-                    self.e.energy,
-                    unit.duties,
-                    unit.works,
-                    [s.mass_flow for s in (*unit.inlets, *unit.outlets)],
-                )
-        return None
+        if self._energy_by_unit is None:
+            # first match wins, as the scan it replaces
+            self._energy_by_unit = {}
+            for entry in self.energy_units():
+                self._energy_by_unit.setdefault(entry.unit, entry)
+        unit = self._energy_by_unit.get(instance)
+        if unit is None:
+            return None
+        return energy_tolerance(
+            self.e.energy,
+            unit.duties,
+            unit.works,
+            [s.mass_flow for s in (*unit.inlets, *unit.outlets)],
+        )
 
     # -- (5), (6): the verifier's own points --
 
@@ -876,10 +891,15 @@ class _Verifier:
         return found, list(checks)
 
     def _masses(self, amounts: Sequence[str]) -> tuple[float, ...]:
-        for stream in self.e.streams:
-            if tuple(stream.amounts) == tuple(amounts):
-                return stream.molar_masses
-        raise ValueError(f"no connection carries the amounts {amounts}")
+        if self._molar_masses is None:
+            # first match wins, as the scan it replaces
+            self._molar_masses = {}
+            for stream in self.e.streams:
+                self._molar_masses.setdefault(tuple(stream.amounts), stream.molar_masses)
+        try:
+            return self._molar_masses[tuple(amounts)]
+        except KeyError:
+            raise ValueError(f"no connection carries the amounts {amounts}") from None
 
     # -- (7): the units' one-sided checks --
 
