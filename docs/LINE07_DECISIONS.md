@@ -2973,3 +2973,19 @@ codex (K0c-RES) and then onto the ADR 0079 acceptance card.
   Redistributable, reference fallback, actionable forced-native error); not /MT; third-party notices shipped in
   every wheel and sdist; the licence script must require an affirmative scoped ruling. Fix round K0d
   (opus-engineer). Q4: codex supports nominating the exact Ubuntu default-dispatch seed fingerprint only.
+
+### LINE07-PERF-2b-partial (2026-12-14)
+
+PERF-2b (opus-engineer, about 297k tokens) stopped at its context cap with the work incomplete, as the rules ask:
+wp/PERF a628a193 (strict `identity_across`: structural, checks, statuses, refusals, the expected pair set and the
+presence pattern; P0 sets alone PASS 31/31; with count-run3 FAIL on PERF-2's 17 pairs, as codex counted) and
+bea1f160 (`benchmarks/perf/reconstruct.py`, `regenerate.py`, tests, PERF-2b-1..3, a resume section). Measured:
+compiler_sha256 d0028d83 -> 8746d30f and cubic.pr-v1 self_sha256 e917270e -> 0b0a5e72 derived from the sources;
+without_PERF2 reproduces 1b705c14 and the P0 snapshot bytes; 348 P0 bundles verify; **16 of 22 affected rows
+reproduce P0's exact certificate and structural digests** (F1 x7, S1 x5, X2 x3, F5D 11543719); F1 causality: the
+registry move alone reaches no structural member, the compiler move alone reaches P0. Findings for codex: the bundle
+certificate is canonical JSON and not the sample digest's preimage, so preimages are regenerated at 8e405f27 and
+3e5620f1 (missing-preimage rule); `method_set_sha256` (the registry row's `implementation_sha256`) also moves and is
+registered as derived (PERF-2b-2). Open: the six F5 rows (regeneration PID 4149522, about 3 h), the controls run,
+tests, worktree removal, manifest. The orchestrator runs the resume steps 1-4 when the job ends; a Sonnet WO does
+the manifest and harvest.
