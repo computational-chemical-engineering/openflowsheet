@@ -522,3 +522,28 @@ PERF part; binding). No `src/` change, no solve regenerated, no existing sample,
 - **Surface rerun at 8e709448** (the manifest commit; log `~/.cache/line07/perf2e-surface.log`): LINE07 surface suites
   2545 passed, 28 skipped (1578 s), `surface=0`; F0 `PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85,
   M7 52/52, M8 105/105, M9 42/42`. Confirms the manifest's PERF2E-SURFACE fold-in.
+
+## PERF-3
+
+Brief `docs/briefs/LINE07-PERF-3.md`; PERF-plan §5 P1-3, implemented as written. Commits 01b1e52d (code), 9b25e0cf (tests).
+
+- **DECISION PERF-3-1 (the verifier's bookkeeping once per certify call).** `_Verifier` builds on first use (a) the
+  list `energy_units()` returns (the same list object for `energy_checks` and `unit_tolerance`), (b) a dict unit
+  instance -> its `UnitEnergy` (`setdefault`, first match wins; `unit_tolerance` keeps its `None` returns), (c) a dict
+  `tuple(stream.amounts)` -> `molar_masses` in `self.e.streams` order with `setdefault` (first match wins); `_masses`
+  raises the same `ValueError` message for a missing key. No invalidation; nothing shared across instances, no
+  module-level state (I2). `verify/` is not in `COMPILER_MODULES`: no registry or compiler pin moves. Reversible by:
+  reverting 01b1e52d.
+- **S1 `_Verifier.mass_flow` calls** (count mode, cold), U = 10, 20, 40, 70, 100: before 420, 1 640, 6 480, 19 740,
+  40 200; after 20, 40, 80, 140, 200 (2U; calls(100)/calls(10) = 10.0).
+- **Identity**: count-mode runs at 9b25e0cf (F1 all kinds, F5 cold; scratch `--out`), judged with `run.py --identity`
+  against count-run3: `FAIL identity rows=31 expected=31 absent_samples=1 missing=- unexpected=- differing=-
+  presence=- pins=F5D:cold bundle=-`, which is count-run3's own baseline line (the F5D raw pin drift kept; F5D not
+  run here); every F1 and F5 pair has `distinct=1`: F1 cold x c57f36264727 cert 61e46128a25e structural 99f933ab3705;
+  F5 cold x e83e571c6401 cert fe9a24b7b54d structural 40719449f116 (all equal to count-run3's).
+- **tests/f6**: 546 passed, 1 xfailed at 0bf21129 (1350 s) and 546 passed, 1 xfailed at the head (1377 s). The
+  suite has no check-value digest assertion of its own; the certificates' check values are covered by the F1 and F5
+  certificate digests above and by the surface suites (no tolerance added).
+- **Surface suites and F0** at the head: surface rc 0 (test_t07_*, test_t08_w2_*, test_m07a_surface_chain); F0 `PASS:
+  M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`.
+- Lint: ruff check and format clean, mypy clean on `v2_certificate.py` (mypy does not cover `tests/`).
