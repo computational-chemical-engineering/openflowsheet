@@ -747,3 +747,61 @@ method's factory module, so it moves `composed.iapws95-v1`'s `self_sha256`, `reg
   artifacts unchanged. Reversible by: the test.
 - No STOP: every class bit-equal on repeat; a placement survives every dispatch; one exists outside
   `COMPILER_MODULES`.
+
+## PERF-5
+
+Brief `docs/briefs/LINE07-PERF-5.md`; PERF-plan §5 P1-6 under the binding ruling codex PERF-5a-RES (placement (b)).
+Commits b7352167 (cache options), fa365fe8 (the wrap), 6e9b5f80 (tests), 6687568c (no-context calls, PERF-5-3).
+One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
+
+- **DECISION PERF-5-1 (I6 mechanism).** `ExactPropertyCache(isolate=True)` stores a private frozen snapshot made at
+  insertion: `values`, `derivatives` and each inner map, `k_values` copied into `MappingProxyType`s over dicts nothing
+  else holds (an ndarray leaf copied with `writeable=False`; none occurs). Every successful return, the storing miss
+  and every hit, is a fresh `replace` of the snapshot with new ordinary dicts (outer and inner); float objects are
+  shared (immutable: no rounding, no re-parse). A result that is not stored is returned as the provider gave it (no
+  alias with the cache exists). Why the snapshot rather than copy-on-return only: it also isolates the cache from a
+  provider that keeps and mutates its own returned object (tested), and returned types stay `dict` as the providers
+  give them (the byte image, with type names, is equal cached and uncached). Option off by default. Reversible by:
+  b7352167.
+- **DECISION PERF-5-2 (wrap form).** `_CachedComposition(ComposedProvider)` in `application/v2_compiled_run.py`, built in
+  `_Material.fresh` for `composed.iapws95-v1`, `composed.pr-c1-v1`, `composed.wilson-ig-v2` only. It does not call
+  `ComposedProvider.__init__` (it would read the composed provider's private fields); it forwards `describe()` and
+  `describe_method()` (the two descriptions the consumers read: capabilities, and `MethodDescription` for
+  `delegated_face.py:84/289`, `phase_check.py:182`, `flash.py:390`, `labels.py:163`, `point_eval.py:86`,
+  `model.py:392/462/1143/1242`, `v2_certificate.py:920`, `v2_compiled_run.py:440`) unchanged and adds no `face`.
+  `evaluate_phase`/`flash` go through one `ExactPropertyCache(composed, ok_only=True, isolate=True)` per instance,
+  at the composed level. Reversible by: fa365fe8.
+- **DECISION PERF-5-3 (a STOP the brief names: a test that passed at 6a58951a failed; FOR THE CALLER).** At 6e9b5f80
+  `tests/f6/test_coverage_cases.py::test_check_on_the_builtin_registry` and `test_coverage_ci.py::
+  test_coverage_matrix_check_on_the_builtin_registry` failed: `scripts/coverage_matrix.py` `measure` (:399) calls
+  `provider.flash(request, None)` on the route's provider, and the key reads `context.accuracy_policy` (9 bases rows,
+  `AttributeError`). Fix taken, isolated in 6687568c: a call with `context=None` is forwarded uncached to the composed
+  provider (exactly the pre-PERF-5 answer; test `test_a_call_without_context_is_answered_uncached`, which fails
+  without the fix). Both tests then pass (with the PERF-5 file: 35 passed). Alternative: revert 6687568c and pass an
+  `EvaluationContext` in `coverage_matrix.py` (`benchmarks/perf/protocol.json` names that script: check first whether
+  the protocol digest covers it). `wheel_data_check.py:247` and `v03_rc.py:504` also pass `None`, to providers not built
+  by `_Material.fresh`.
+- **Counts, FB-04 per solve** (test (viii) harness; solver, verifier fresh, verifier second fresh): uncached delegate
+  calls 98 / 54 / 108 (distinct 40 / 35 / 48, as PERF-5a; refusals 8 / 2 / 5, distinct 3 / 2 / 4); cached 45 / 35 / 49
+  = 129 (every `ok` request once: 37 / 33 / 44; every refusal called through: 8 / 2 / 5). A fourth `fresh()`
+  (`v2_certificate.py:920`, reads `fluid_model`) evaluates nothing. Count mode F1 (IAPWS `property_calls`): cold and
+  warm 260 -> 129, c1 267 -> 131, c2 257 -> 124; F2 1 513 and F3 1 676 unchanged (not on a wrapped composition).
+- **Net saving (scratch micro-timing, PERF-5a's method, composed level, FB-04 warm3's 260 requests, min of 7, core 5,
+  load ~2.3):** uncached 138.3 ms; default cache 81.5; `ok_only`+`isolate` 82.8; `_CachedComposition` 83.0: **saving
+  55.3 ms** (PERF-5a: 59.0 at the default options; ok-only and I6 cost about 1.3 ms). End to end, warm
+  `run_v2_compiled` min of 5, twice: uncached 944.2 / 945.4 ms, cached 883.4 / 887.4 ms (about 60 ms). Positive.
+- **Identity.** Count-mode `run.py --fixture F1 F2 F3` (all kinds) at 6e9b5f80, scratch `--out`: `SUMMARY ... sampled=3/3
+  identity=OK`. `run.py --identity count-run3 <new>`: `FAIL identity rows=31 expected=31 absent_samples=1 missing=-
+  unexpected=- differing=- presence=- pins=F5D:cold bundle=- canonical=-`, equal to count-run3's own baseline line;
+  F1 cold x c57f36264727 cert 61e46128a25e structural 99f933ab3705 (count-run3's), every F1/F2/F3 pair `distinct=1`.
+  Test (viii) also has FB-04's `state()`, certificate and artifacts equal cached and uncached in one process.
+- **Digests.** `registry_builtin.py --check` clean (94 descriptors); `compiler_sha256` 8746d30f1b83... at 6a58951a
+  and at the head (computed; no `COMPILER_MODULES` file touched: the diff is `thermo/cache.py`,
+  `application/v2_compiled_run.py` and the test); F0 `PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85,
+  M7 52/52, M8 105/105, M9 42/42`.
+- **Battery at 6e9b5f80 (run.sh):** surface suites 2 545 passed, 28 skipped; tests/f4 147 passed (E-F4-8 in it);
+  tests/f5 383 passed, 13 xfailed; tests/f6 544 passed, 1 xfailed, 2 failed (PERF-5-3, fixed in 6687568c and those two
+  rerun green); tests/x08 + test_k03_newton + test_k02_cache + test_f1_builtin_identity + the PERF-5 file 123 passed.
+  At 6687568c only the two coverage tests and the PERF-5 file were rerun (the change touches only `context=None`
+  calls, which no route path makes).
+- Lint: ruff check, ruff format --check, mypy clean on `cache.py` and `v2_compiled_run.py`; ruff on the test.
