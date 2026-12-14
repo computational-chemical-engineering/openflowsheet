@@ -3081,3 +3081,11 @@ canonical=-`; P0 plus count-run3 `canonical=-`. Protocol 318b90f9 to 284cd816 (a
 prospectively). Engineer's choice `PRESENCE_AMENDMENTS = ("PERF-2e-2", "PERF-2f")` sent to codex as PERF-2f-RES with
 the PERF-4 location change (records/stack.py, since records/importers/legacy.py is the hashed legacy-yaml module).
 PERF-4 launched (sonnet-implementer) at 98d3e4a0.
+
+## LINE07-PERF-2f-RES (2026-12-14, codex 14:54Z; verbatim `docs/derivations/PERF-2f-RES-codex.md`)
+
+Codex confirms the last recognized presence amendment in protocol order (only abc5526b flips to required; 318b90f9
+stays required; the earlier four stay exempt), the gap closed, no objection to PERF-3 or to records/stack.py for
+PERF-4. Two follow-ups, PERF-2g (orchestrator, after PERF-4 reports, to avoid concurrent commits in the worktree): a
+regression test pinning the exemption transition (per digest: exempt before and after, or exempt to required) and the
+stale BOUND comment "compared to each other only" in `benchmarks/perf/run.py` updated.
