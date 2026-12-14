@@ -145,6 +145,27 @@ def test_glibc_crt_passes_only_with_its_scoped_evidence(
     ]
 
 
+def test_msvc_stays_held_with_codex_k0d_res_release_list() -> None:
+    """Codex K0d-RES (K0-28): no status change; the distribution names what a Windows release
+    must capture first, and `--release` fails on it."""
+    ruling = LICENCES.COMPONENTS["msvc-runtime"]["ruling"]
+    assert ruling["status"] == "accepted-scoped"
+    assert ruling["distribution"].startswith("not cleared")
+    for item in (
+        "Visual Studio edition and toolset, with the matching licence terms",
+        "link map separating the archive members included from the imports",
+        "the STL header terms",
+        "redistribution grant and its conditions for the compiled startup objects",
+        "DLL list alone is insufficient",
+        "escalate to the owner or legal",
+    ):
+        assert item in ruling["distribution"]
+    assert any(
+        line.startswith("msvc-runtime: distribution held")
+        for line in LICENCES.problems(_committed(), release=True)[0]
+    )
+
+
 def test_an_accepted_ruling_closes_its_row(monkeypatch: pytest.MonkeyPatch) -> None:
     record = _with_ruling(monkeypatch, "glibc-crt", ACCEPTED)
     assert LICENCES.problems(record)[0] == []

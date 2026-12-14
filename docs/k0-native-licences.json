@@ -123,7 +123,7 @@
     "artifacts": [
      "kernel-wheel-windows-latest"
     ],
-    "distribution": "not cleared: the ADR 0079 acceptance card decides distribution; Windows native distribution held while the compiled-in startup code's terms are unverified (codex K0c-RES 2)",
+    "distribution": "not cleared: the ADR 0079 acceptance card decides distribution; Windows native distribution held while the compiled-in startup code's terms are unverified (codex K0c-RES 2). Before any Windows release (codex K0d-RES): (1) the runner's actual Visual Studio edition and toolset, with the matching licence terms; (2) a link map separating the archive members included from the imports; (3) the STL header terms; (4) the applicable redistribution grant and its conditions for the compiled startup objects (the Distributable Code DLL list alone is insufficient); unresolved rights escalate to the owner or legal",
     "evidence": "docs/derivations/K0c-RES-codex.md"
    }
   },

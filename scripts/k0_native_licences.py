@@ -110,6 +110,14 @@ NOTICES: dict[str, dict[str, str]] = {
 }
 _K0C_RES = "docs/derivations/K0c-RES-codex.md"
 _K0D_RES = "docs/derivations/K0d-RES-codex.md"
+#: Codex K0d-RES (K0-28): what a Windows release needs before the MSVC row's distribution can clear.
+MSVC_RELEASE_LIST = (
+    "Before any Windows release (codex K0d-RES): (1) the runner's actual Visual Studio edition "
+    "and toolset, with the matching licence terms; (2) a link map separating the archive members "
+    "included from the imports; (3) the STL header terms; (4) the applicable redistribution grant "
+    "and its conditions for the compiled startup objects (the Distributable Code DLL list alone is "
+    "insufficient); unresolved rights escalate to the owner or legal"
+)
 _NOT_CLEARED = "not cleared: the ADR 0079 acceptance card decides distribution"
 
 #: The hand audit (K0c, 2026-12-14; K0d the same day). `read` says what the identification
@@ -224,7 +232,8 @@ COMPONENTS: dict[str, dict[str, Any]] = {
             "bundled (`msvc-redist-dll`); /MT not used; an app-local DLL is not built",
             "artifacts": ["kernel-wheel-windows-latest"],
             "distribution": _NOT_CLEARED + "; Windows native distribution held while the "
-            "compiled-in startup code's terms are unverified (codex K0c-RES 2)",
+            "compiled-in startup code's terms are unverified (codex K0c-RES 2). "
+            + MSVC_RELEASE_LIST,
             "evidence": _K0C_RES,
         },
     },

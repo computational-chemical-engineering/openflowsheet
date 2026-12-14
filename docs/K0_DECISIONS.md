@@ -278,3 +278,11 @@ Codex K0d-RES (`docs/derivations/K0d-RES-codex.md`, verbatim from main; brief `d
   outside). The summary reads "pending a refresh or a ruling". Closing aarch64 needs its own trace and a ruling.
   Alternative: the scope in text only (the check passing aarch64 silently), or the gap failing `--check` (CI red
   until an aarch64 trace). Reversible by: revert this commit. **Question for the orchestrator** (report).
+- **K0-28 answered: MSVC held, with codex's release list (codex K0d-RES).** No status change: `msvc-runtime` stays
+  accepted-scoped, distribution not cleared. Its `distribution` now ends with `MSVC_RELEASE_LIST`, what any Windows
+  release must capture first: (1) the runner's actual Visual Studio edition and toolset with the matching licence
+  terms; (2) a link map separating the included archive members from the imports; (3) the STL header terms; (4) the
+  applicable redistribution grant and its conditions for the compiled startup objects (the Distributable Code DLL
+  list alone is insufficient); unresolved rights escalate to the owner or legal (codex's link:
+  learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution). `--release` fails on the row (held).
+  Test: `test_msvc_stays_held_with_codex_k0d_res_release_list`.
