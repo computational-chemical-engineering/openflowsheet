@@ -33,9 +33,7 @@ import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
-from typing import Final, cast
-
-import numpy as np
+from typing import Final
 
 from openflowsheet.canonical import document_sha256, state_sha256
 from openflowsheet.compiled import EvaluationContext
@@ -160,10 +158,12 @@ class ExactPropertyCache:
       do.
     - `isolate` keeps every stored result private (PERF-plan I6): it stores a frozen snapshot made
       at insertion (`values`, `derivatives` and each of its inner maps, `k_values`, copied into
-      read-only mappings; an array leaf copied read-only) and returns, on the miss that stored it
-      and on every hit, a fresh result whose maps are new ordinary dicts built from the snapshot. A
-      caller that mutates what it was given cannot change what the next hit returns. Floats are
-      the snapshot's own objects (immutable, so copied by value: no rounding, no re-parse).
+      read-only mappings; a result with any leaf other than a Python float, an ndarray or a list
+      say, is not stored and is returned as the provider gave it) and returns, on the miss that
+      stored it and on every hit, a fresh result whose maps are new ordinary dicts built from the
+      snapshot. A caller that mutates what it was given cannot change what the next hit returns.
+      Floats are the snapshot's own objects (immutable, so copied by value: no rounding, no
+      re-parse).
     """
 
     def __init__(
@@ -307,7 +307,12 @@ class ExactPropertyCache:
             # PERF-plan I5: under `ok_only` a refusal recomputes, however deterministic it is.
             return None
         if self._isolate:
-            result = _frozen(result)
+            frozen = _frozen(result)
+            if frozen is None:
+                # PERF-R finding 5 (codex 3b): a leaf other than a Python float could be mutated
+                # through a later hit's answer, so the result is not stored.
+                return None
+            result = frozen
         if self._capacity is not None and len(self._entries) >= self._capacity:
             # Deterministic eviction: oldest first. A randomized or recency policy would make the
             # provider-call count depend on history, and that count is evidence (§6.4).
@@ -318,25 +323,26 @@ class ExactPropertyCache:
         return result
 
 
-def _frozen_leaf[V](value: V) -> V:
-    """A map's value as `isolate`'s snapshot holds it: an array copied and made read-only, anything
-    else (a Python float, immutable) the object itself."""
-    if isinstance(value, np.ndarray):
-        frozen = value.copy()
-        frozen.setflags(write=False)
-        return cast(V, frozen)
-    return value
+def _floats(found: object) -> bool:
+    """Is `found` a mapping whose every value is a Python float (exactly: immutable, so it is
+    copied by value; a float subclass, `np.float64` included, is not one)?"""
+    return isinstance(found, Mapping) and all(type(value) is float for value in found.values())
 
 
 def _frozen_map[V](found: Mapping[str, V]) -> Mapping[str, V]:
     """A read-only copy of `found` in its order; nothing else holds the copied dict."""
-    return MappingProxyType({name: _frozen_leaf(value) for name, value in found.items()})
+    return MappingProxyType(dict(found))
 
 
-def _frozen(result: PropertyResult | FlashResult) -> PropertyResult | FlashResult:
-    """`isolate`'s private snapshot of `result`. Its other fields are immutable already (strings,
-    numbers, `None`, frozen `StreamState`s of tuples)."""
+def _frozen(result: PropertyResult | FlashResult) -> PropertyResult | FlashResult | None:
+    """`isolate`'s private snapshot of `result`, or `None` (not stored) when a value, an outer or
+    inner derivative or a K-value is anything but a Python float (PERF-R finding 5). Its other
+    fields are immutable already (strings, numbers, `None`, frozen `StreamState`s of tuples)."""
     if isinstance(result, PropertyResult):
+        if not _floats(result.values) or not all(
+            _floats(inner) for inner in result.derivatives.values()
+        ):
+            return None
         return replace(
             result,
             values=_frozen_map(result.values),
@@ -344,12 +350,14 @@ def _frozen(result: PropertyResult | FlashResult) -> PropertyResult | FlashResul
                 {name: _frozen_map(inner) for name, inner in result.derivatives.items()}
             ),
         )
+    if not _floats(result.k_values):
+        return None
     return replace(result, k_values=_frozen_map(result.k_values))
 
 
 def _thawed[R: (PropertyResult, FlashResult)](snapshot: R) -> R:
     """A fresh result from `snapshot`, its maps new ordinary dicts (outer and inner) as a provider
-    returns them; a read-only array leaf stays read-only (a write to it is rejected)."""
+    returns them."""
     if isinstance(snapshot, PropertyResult):
         return replace(
             snapshot,

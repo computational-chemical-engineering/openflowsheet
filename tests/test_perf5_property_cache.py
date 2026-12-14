@@ -32,6 +32,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Final
 
+import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "f4"))
@@ -242,6 +243,65 @@ def test_i_the_real_wilson_composition_keeps_its_hits_pristine() -> None:
         found.k_values[next(iter(found.k_values))] = 999.0  # type: ignore[index]
     assert image(wrapped.flash(flash, CONTEXT)) == flashed
     assert calls["n"] == 2
+
+
+# -- I6: a leaf other than a Python float is never stored (PERF-R finding 5, codex 3b) ------------
+
+
+def test_i_an_ndarray_value_is_returned_uncached_and_never_a_mutated_hit() -> None:
+    """Codex's case: the caller makes the returned array writeable and writes to it; the next
+    request is a provider call, never a hit carrying the write."""
+
+    def array(_: object) -> PropertyResult:
+        return PropertyResult(status="ok", phase_signature="LIQUID", values={"x": np.array([1.0])})
+
+    spy, cache = _isolated(array)
+    first = cache.evaluate_phase(_phase_request(), CONTEXT)
+    leaf = first.values["x"]
+    leaf.setflags(write=True)  # type: ignore[attr-defined]
+    leaf[0] = 42.0  # type: ignore[index]
+    later = cache.evaluate_phase(_phase_request(), CONTEXT)
+    assert spy.calls == 2 and later.values["x"][0] == 1.0  # type: ignore[index]
+    assert cache.counters.entries == 0
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        PropertyResult(status="ok", phase_signature="LIQUID", values={"h": [1.0]}),  # type: ignore[dict-item]
+        PropertyResult(status="ok", phase_signature="LIQUID", values={"h": np.float64(1.0)}),
+        PropertyResult(status="ok", phase_signature="LIQUID", values={"h": 1}),  # type: ignore[dict-item]
+        PropertyResult(
+            status="ok",
+            phase_signature="LIQUID",
+            values={"h": 1.0},
+            derivatives={"h": {"T": np.array([2.0])}},  # type: ignore[dict-item]
+        ),
+        PropertyResult(
+            status="ok",
+            phase_signature="LIQUID",
+            values={"h": 1.0},
+            derivatives={"h": np.array([2.0])},  # type: ignore[dict-item]
+        ),
+        FlashResult(
+            status="ok",
+            phase_signature="TWO_PHASE",
+            vapor_fraction=0.25,
+            vapor=STATE,
+            liquid=STATE,
+            k_values={"a": np.array([3.0])},  # type: ignore[dict-item]
+        ),
+    ],
+    ids=["list", "float64", "int", "inner-array", "outer-array", "k-values-array"],
+)
+def test_i_a_non_float_leaf_anywhere_is_never_stored(result: PropertyResult | FlashResult) -> None:
+    spy, cache = _isolated(lambda _: result)
+    call = cache.flash if isinstance(result, FlashResult) else cache.evaluate_phase
+    request = FlashRequest(state=STATE) if isinstance(result, FlashResult) else _phase_request()
+    for count in (1, 2, 3):
+        assert call(request, CONTEXT) is result  # as the provider gave it
+        assert spy.calls == count
+    assert cache.counters.entries == 0
 
 
 # -- (ii) I5: refusals and exceptions call through every time ----------------------------------
