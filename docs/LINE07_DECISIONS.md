@@ -3327,3 +3327,6 @@ it. P1 code complete; next PERF-6.
   114 501 states, discrete equal; deterministic (9 processes). Spot-check: K1P_DECISIONS :70-77 carry the medians and
   cap counts as reported. Finding K1P-F1 (RR at its 500 cap, 98 % of RR iterations in the reference) and F_B1's
   outcome difference go to codex as RR-1 (`docs/derivations/RR-1-question.md`), then a fix WO.
+- Codex RR-1 (22:11Z) filed verbatim `docs/derivations/RR-1-codex.md`. WO RR1 (opus-engineer, wp/RR from wp/PERF
+  65c67bcd), brief `docs/briefs/LINE07-RR1.md`; launch after the PERF-6 timing rerun ends (its diagnosis runs F5
+  solves). Q3 (F_B1) waits for K1 proper.
