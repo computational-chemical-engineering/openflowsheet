@@ -472,6 +472,50 @@ def test_strict_identity_fails_a_sample_unbound_from_its_bundle(
         return sample
 
     code, line = _judge([_edited(tmp_path, "s.jsonl", edit)], capsys)
-    assert code == 1 and line.endswith(" bundle=F2:c1")
+    assert code == 1 and line.endswith(" bundle=F2:c1 canonical=-")
     code, line = _judge([reconstruct.P0_SAMPLES], capsys)
-    assert code == 0 and line.endswith(" bundle=-")
+    assert code == 0 and line.endswith(" bundle=- canonical=-")
+
+
+def _canonical_copies(tmp_path: Path, row: str, digests: tuple[str, str], bundle: bool) -> Path:
+    """Two copies of the P0 sample of `row` (`<fixture>:cold`) under the current protocol, P0
+    fields unchanged, the bound digests added (codex PERF-2e-RES: both = 'a' * 64, 'b' * 64)."""
+    fixture, kind = row.split(":")
+    current = run.file_sha256(ROOT / "benchmarks/perf/protocol.json")
+    base = next(
+        json.loads(line)
+        for path in reconstruct.P0_SETS
+        for line in path.read_text("utf-8").splitlines()
+        if (json.loads(line).get("fixture"), json.loads(line).get("kind")) == (fixture, kind)
+        and json.loads(line).get("outcome") not in (None, "child_error")
+    )
+    copies = []
+    for digest in digests:
+        extra = {"certificate_canonical_sha256": digest * 64, "protocol_sha256": current}
+        if bundle:
+            extra["bundle_certificate_sha256"] = digest * 64
+        copies.append(json.dumps(base | extra))
+    path = tmp_path / f"{fixture}.jsonl"
+    path.write_text("\n".join(copies) + "\n", "utf-8")
+    return path
+
+
+@pytest.mark.parametrize(("row", "bundle"), [("F4:cold", True), ("F5D:cold", False)])
+def test_a_changed_final_document_across_runs_fails_the_judge(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], row: str, bundle: bool
+) -> None:
+    path = _canonical_copies(tmp_path, row, ("a", "b"), bundle)
+    code, line = _judge([*reconstruct.P0_SETS, path], capsys)
+    assert code == 1
+    assert f"canonical={row}[{'a' * 64}|{'b' * 64}]" in line
+    assert "differing=- " in line and "presence=- " in line and "bundle=- " in line
+
+
+@pytest.mark.parametrize(("row", "bundle"), [("F4:cold", True), ("F5D:cold", False)])
+def test_an_unchanged_final_document_across_runs_passes_the_judge(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], row: str, bundle: bool
+) -> None:
+    path = _canonical_copies(tmp_path, row, ("a", "a"), bundle)
+    code, line = _judge([*reconstruct.P0_SETS, path], capsys)
+    assert code == 0, line
+    assert line.endswith(" canonical=-")

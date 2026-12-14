@@ -523,6 +523,48 @@ PERF part; binding). No `src/` change, no solve regenerated, no existing sample,
   2545 passed, 28 skipped (1578 s), `surface=0`; F0 `PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85,
   M7 52/52, M8 105/105, M9 42/42`. Confirms the manifest's PERF2E-SURFACE fold-in.
 
+### PERF-2f
+
+Codex PERF-2e-RES (binding; `docs/derivations/PERF-2e-RES-codex.md`), card `ofs-line07-perf-gate` VERIFIED A. Code
+`benchmarks/perf/run.py` and `protocol.json` only; no `src/` change, no sample, bundle, pin or digest rewritten.
+
+- **DECISION: the rule.** `identity_across` collects, per normalized `<row>:<kind>`, the distinct
+  `certificate_canonical_sha256` of the samples whose `expected_bound` requires it (binding-required, comparable; F5D
+  included, its bundle digest absent); more than one value fails, named in a new last token
+  `canonical=<pair>[<v1>|<v2>]` (`-` when none). Exempt samples carry none and are not compared. The P0 tuples are
+  unchanged. Alternative: fold the digest into the P0 tuple (rejected: exempt samples lack it, so every historical
+  pair would differ). Reversible by: removing the collection in `identity_across`.
+- **Control** (the codex defect): two `F4:cold` copies added to `P0_SETS` under the current protocol digest, P0 fields
+  unchanged, canonical = bundle = `'a'*64` and `'b'*64`: was `PASS rows=31 differing=- bundle=-` at 0bf21129, now FAIL
+  with `canonical=F4:cold[aaaa...|bbbb...]`, `differing=- presence=- bundle=-` (no other token). The same on
+  `F5D:cold` (canonical only): FAIL `canonical=F5D:cold[...]`. Equal values on two copies: PASS, `canonical=-`.
+  Tests: `tests/test_perf2_reconstruct.py` (`test_a_changed_final_document_across_runs_fails_the_judge`,
+  `test_an_unchanged_final_document_across_runs_passes_the_judge`, F4 and F5D each). Two existing assertions that
+  ended the judge line with ` bundle=...` now end with ` bundle=... canonical=-`.
+- **DECISION: dropping abc5526b prospectively.** New amendment entry `PERF-2f` in `protocol.json`
+  (`protocol_sha256_before` 318b90f9...), `exempt_protocol_sha256` = PERF-2e-2's list without `abc5526b1f2d...`
+  (the pilot's 9f181e7a, P0's cd339157, P1's cc0fead2, PERF-2d-3's 566a99e0); PERF-2e-2's entry is kept as written.
+  To make the new list govern, `binding_required` (`PRESENCE_AMENDMENT` became `PRESENCE_AMENDMENTS = ("PERF-2e-2",
+  "PERF-2f")`) takes the last presence amendment in the protocol. Alternative: edit PERF-2e-2's list (rejected: history).
+  Reversible by: deleting the entry. No evidence sample carries abc5526b (grep over `evidence/`: only a manifest
+  description). Protocol digest: before `318b90f90781c4264ded694a57593358438a2949333c0645e517ff82cb19a54d` (the
+  PERF-2e smokes' and the code head 30f20a13's), after `284cd816aaa5e39749ea15b68415ff9ee5122d96fd3c5af71da1bfa7e9f6f1e7`.
+- **The two input documents** (also in `protocol.json`, field description of `certificate_canonical_sha256`):
+  (1) the verifier's result, `as_document()`, hashed by P0's encoding `json.dumps(as_document(), sort_keys=True,
+  default=str)` to `certificate_sha256` (its checks to `checks_sha256`); captured on the v2_compiled route from
+  `found.certificate` (`_capture_v2`) and on the legacy route from `verify_revision`/`verify_bound`. (2) `solve_route`'s
+  final document, the verifier's result with the plan's `policy_id` and `plan_id` set by `_run_identity`, hashed by
+  `canonical_json` to `certificate_canonical_sha256`, equal to the bundle file `solution-certificate.json`; captured on
+  the v2_compiled route from the same `found.certificate` as (1) and on the legacy route from `solve_route`'s
+  `run.certificate` (`_capture_route`), a different document there. F5D (direct route) has (1) and the canonical
+  digest, no bundle. PERF-2e-1 stands (codex (1)).
+- **Rerun** (head of this commit): `--identity` over the P0 sets `PASS rows=31 expected=31 absent_samples=6 ...
+  bundle=- canonical=-`; P0 plus count-run3: the same 17 differing pairs (`F1` x5, `F5` x4, `F5D:cold`, `S1-U10/20/40/70/
+  100:cold`, `X2:cold`, `X2:warm`), `presence=- pins=F5D:cold bundle=- canonical=-` (count-run3 is exempt). The two
+  PERF-2e smokes (kept in the session scratchpad) each judged with the P0 sets: no `canonical=` failure (`differing`
+  only the P0-vs-new pairs, `pins=F5D:cold` the raw pin as before); smoke1 and smoke2 together: `canonical=-`.
+  Tests: `pytest tests/test_perf2_reconstruct.py tests/test_perf2_ab.py` 43 passed (758 s). ruff, format, mypy clean on `run.py` and the test file.
+
 ## PERF-3
 
 Brief `docs/briefs/LINE07-PERF-3.md`; PERF-plan §5 P1-3, implemented as written. Commits 01b1e52d (code), 9b25e0cf (tests).

@@ -1665,10 +1665,11 @@ def flash_table(counts: Path, key: str = "cold#1", point: str = "drum") -> dict[
 #: The digests a sample carries, in the order `identity_across` compares them.
 DIGESTS = ("x_sha256", "certificate_sha256", "checks_sha256", "structural_sha256")
 #: The bundle-binding digests (PERF-2d-3): required by protocol and route on a sample under
-#: `PRESENCE_AMENDMENT`'s rules (`binding_required`, `expected_bound`), compared to each other only.
+#: `PRESENCE_AMENDMENTS`' rules (`binding_required`, `expected_bound`), compared to each other only.
 BOUND = ("certificate_canonical_sha256", "bundle_certificate_sha256")
-#: The protocol amendment whose `exempt_protocol_sha256` names the protocols before the rules.
-PRESENCE_AMENDMENT = "PERF-2e-2"
+#: The protocol amendments whose `exempt_protocol_sha256` names the protocols before the rules; the
+#: last of them in the protocol governs (PERF-2f dropped PERF-2e-1's protocol from the list).
+PRESENCE_AMENDMENTS = ("PERF-2e-2", "PERF-2f")
 #: The kinds judged under another's pair (the warm process's extra solves, the cold warm-up).
 BASE_KIND = {"warm-discard": "warm", "warm-sep": "warm", "cold-warmup": "cold"}
 #: What else must be equal per fixture and kind (codex PERF-2-RES 1: statuses, refusals, outcomes).
@@ -1684,11 +1685,14 @@ IDENTITY_PINS = {
 
 def binding_required(protocol: Mapping[str, Any], sample: Mapping[str, Any]) -> bool:
     """Whether `sample` falls under PERF-2e-2's presence rules: its protocol digest is not one of
-    the amendment's `exempt_protocol_sha256` (P0, P1 and PERF-2d's protocols, by digest; never a
-    flag on the sample). A protocol without that amendment requires nothing."""
-    for amendment in protocol.get("amendments", ()):
-        if amendment.get("decision") == PRESENCE_AMENDMENT:
-            return sample.get("protocol_sha256") not in amendment["exempt_protocol_sha256"]
+    the governing amendment's `exempt_protocol_sha256` (the last of `PRESENCE_AMENDMENTS` in the
+    protocol: P0, P1 and PERF-2d's protocols, by digest; never a flag on the sample). A protocol
+    without such an amendment requires nothing."""
+    governing = [
+        a for a in protocol.get("amendments", ()) if a.get("decision") in PRESENCE_AMENDMENTS
+    ]
+    if governing:
+        return sample.get("protocol_sha256") not in governing[-1]["exempt_protocol_sha256"]
     return False
 
 
@@ -1749,7 +1753,9 @@ def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) 
     (`DIGESTS`, the structural one included) and of each verdict field (`VERDICT_FIELDS`); each
     sample carries exactly the digests `expected_pairs` names (and, under PERF-2e-2's rules, the
     `BOUND` digests `expected_bound` names, bound to each other by `bundle_unbound`); every
-    expected pair is present and none other; F5D's x and certificate equal their §4 pins. Skipped
+    expected pair is present and none other; the `BOUND[0]` digest of the samples that require it
+    is one value per pair across the samples (PERF-2f; `canonical=`); F5D's x and certificate equal
+    their §4 pins. Skipped
     and `child_error` samples carry nothing and count as absent. No field is masked."""
     seen: dict[str, set[tuple[str | None, ...]]] = defaultdict(set)
     modes: dict[str, set[str]] = defaultdict(set)
@@ -1757,6 +1763,9 @@ def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) 
     #: on a sample `binding_required` names (PERF-2e-2).
     presence: dict[str, list[tuple[frozenset[str], frozenset[str]]]] = defaultdict(list)
     unbound: set[str] = set()
+    #: Per pair, the distinct `certificate_canonical_sha256` of the samples whose `expected_bound`
+    #: requires it (codex PERF-2e-RES (1), PERF-2f): the final document must not change across runs.
+    canonical: dict[str, set[str]] = defaultdict(set)
     absent = 0
     samples: list[dict[str, Any]] = []
     for path in samples_files:
@@ -1786,6 +1795,8 @@ def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) 
         required = bound.get(key, frozenset()) if names != DIGESTS else frozenset()
         if bundle_unbound(s, required) is not None:
             unbound.add(key)
+        if BOUND[0] in required and s.get(BOUND[0]) is not None:
+            canonical[key].add(s[BOUND[0]])
         present = frozenset(name for name in names if s.get(name) is not None)
         presence[key].append((present, expected.get(key, frozenset()) | required))
     missing = sorted(set(expected) - set(seen))
@@ -1794,6 +1805,7 @@ def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) 
     wrong_presence = sorted(
         k for k, v in presence.items() if k in expected and any(a != b for a, b in v)
     )
+    canonical_differing = sorted(k for k, v in canonical.items() if len(v) != 1)
     pinned = sorted(
         k
         for k, pin in IDENTITY_PINS.items()
@@ -1805,13 +1817,25 @@ def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) 
             f"{key} modes={','.join(sorted(modes[key]))} x={str(x)[:12]} cert={str(c)[:12]} "
             f"structural={str(structural)[:12]} outcome={outcome} distinct={len(seen[key])}"
         )
-    bad = missing or unexpected or differing or wrong_presence or pinned or unbound
+    canonical_named = ",".join(
+        f"{k}[{'|'.join(sorted(canonical[k]))}]" for k in canonical_differing
+    )
+    bad = (
+        missing
+        or unexpected
+        or differing
+        or wrong_presence
+        or pinned
+        or unbound
+        or canonical_differing
+    )
     print(
         f"{'PASS' if not bad else 'FAIL'} identity rows={len(seen)} expected={len(expected)} "
         f"absent_samples={absent} missing={','.join(missing) or '-'} "
         f"unexpected={','.join(unexpected) or '-'} differing={','.join(differing) or '-'} "
         f"presence={','.join(wrong_presence) or '-'} pins={','.join(pinned) or '-'} "
-        f"bundle={','.join(sorted(unbound)) or '-'}"
+        f"bundle={','.join(sorted(unbound)) or '-'} "
+        f"canonical={canonical_named or '-'}"
     )
     return 0 if not bad else 1
 

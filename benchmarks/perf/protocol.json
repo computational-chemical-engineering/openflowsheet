@@ -406,7 +406,7 @@
    "x_sha256 (v2: float64 bytes of result.x; legacy: digest of execute_plan's state)",
    "certificate_sha256 (sha256 of json.dumps(certificate.as_document(), sort_keys=True, default=str))",
    "structural_sha256 (the solve response's)",
-   "certificate_canonical_sha256 (from PERF-2d-3: sha256 of canonical_json(certificate.as_document()), the bundle's solution-certificate.json bytes, hashed after the measured window; benchmark-side, dual-written beside certificate_sha256, which is unchanged; v2_compiled route from PERF-2d-3, the legacy route's (revision_eo, legacy_eo) from PERF-2e-1: solve_route's certificate, the verifier's result with the plan's policy_id and plan_id set, as its bundle holds it; that route's certificate_sha256 stays the verifier's result's)",
+   "certificate_canonical_sha256 (from PERF-2d-3: sha256 of canonical_json(certificate.as_document()), the bundle's solution-certificate.json bytes, hashed after the measured window; benchmark-side, dual-written beside certificate_sha256, which is unchanged; v2_compiled route from PERF-2d-3, the legacy route's (revision_eo, legacy_eo) from PERF-2e-1: solve_route's certificate, the verifier's result with the plan's policy_id and plan_id set, as its bundle holds it; that route's certificate_sha256 stays the verifier's result's). Two input documents, two encodings (PERF-2f): (1) the verifier's result (as_document()), hashed by P0's encoding json.dumps(as_document(), sort_keys=True, default=str) to certificate_sha256 (its checks to checks_sha256); captured on the v2_compiled route from the route's found.certificate (run_v2_compiled) and on the legacy route from verify_revision/verify_bound; (2) solve_route's final document, the verifier's result with the plan's policy_id and plan_id set by _run_identity, hashed by canonical_json to certificate_canonical_sha256 and equal to the bundle file solution-certificate.json; captured on the v2_compiled route from the same found.certificate as (1) (the bundle holds it) and on the legacy route from solve_route's run.certificate (a different document from (1), carrying the two ids); F5D (the direct route) has (1) and the canonical digest, no bundle. From PERF-2f the judge compares the canonical digest across samples per pair (canonical=)",
    "bundle_certificate_sha256 (sha256 of the sample's bundle certificate file, a replay's its rerun's; none without a bundle) and hash_scheme {certificate_sha256: json-dumps-sort-keys-default-str-v1, certificate_canonical_sha256: canonical-json-v1}; a sample carrying both digests unequal is flagged certificate_bundle_mismatch and fails the identity judge (bundle=)"
   ],
   "rule": "per fixture and kind, timing, count and profile give equal x and certificate digests (gate P0 (5))",
@@ -887,6 +887,19 @@
     "abc5526b1f2d160d2328e3ba35134d9251a5ac32614dc4bca62c2997d477af28"
    ],
    "what": "codex PERF-2d-RES: the strict judge (run.py --identity) and the runner's flags require the bundle-binding digests by protocol and route on new samples (identity.presence); bundle_mismatch, which passed a sample missing either side, is replaced by bundle_unbound, which names a missing required side. Historical samples are exempt by their protocol digest (exempt_protocol_sha256: the pilot's 9f181e7a, P0's cd339157, P1's cc0fead2, PERF-2d-3's 566a99e0 and PERF-2e-1's abc5526b), never by a flag on the sample; their verdicts are unchanged."
+  },
+  {
+   "date": "2026-12-14",
+   "decision": "PERF-2f",
+   "before_any_sample": false,
+   "protocol_sha256_before": "318b90f90781c4264ded694a57593358438a2949333c0645e517ff82cb19a54d",
+   "exempt_protocol_sha256": [
+    "9f181e7a498825b1b6bcfb966d60739ef8ac76a37b17bf9306522d46387b16e2",
+    "cd3391579666491e0e4434b656eca893fcd30aa20f3822ad49bc27afff3b2076",
+    "cc0fead2e9cafb40d71a39b1a162196f1be8b8465c1809418757ee2777a448cd",
+    "566a99e0de0a97a00c2ce878687f414384a13e09736514da99d5ba65c3797681"
+   ],
+   "what": "codex PERF-2e-RES (1) and (2): the strict judge compares certificate_canonical_sha256 across samples per pair (token canonical=): the final document must not change across runs; and, prospectively, the exempt list omits PERF-2e-1's intermediate protocol abc5526b1f2d (no evidence sample carries it; only a manifest description mentions it), so a sample under it would now be required to carry the bound digests. This list governs from this protocol on (the last of the presence amendments, PERF-2e-2 and this one); PERF-2e-2's entry stays as written (history). No existing sample, bundle, pin or digest is rewritten."
   }
  ],
  "n_table_source": {
