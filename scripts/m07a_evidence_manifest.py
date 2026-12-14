@@ -443,9 +443,9 @@ MR12_AUDITS_V03: dict[str, dict[str, str]] = {
     },
     "native": {
         "audit": "docs/derivations/K0-native-licences.md",
-        "audit_section": "§1 to §3",
+        "audit_section": "§1 to §4",
         "inventory": "docs/k0-native-licences.json",
-        "check": "scripts/k0_native_licences.py --check",
+        "check": "scripts/k0_native_licences.py --check --release",
         "decision": "R-1087",
     },
 }
