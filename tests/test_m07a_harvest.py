@@ -137,6 +137,8 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: moves it.
 #: K0d's manifest replaces it (15fd1eba, `implemented`, 8 limitations, 3 non-pass checks) and
 #: moves it.
+#: K0d2's manifest replaces it (66564985, `implemented`, 8 limitations, 3 non-pass checks): the
+#: size holds.
 HARVEST_SIZE = (122, 1314, 189)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"

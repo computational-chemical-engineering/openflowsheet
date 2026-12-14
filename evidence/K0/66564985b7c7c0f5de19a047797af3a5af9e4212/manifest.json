@@ -1,6 +1,6 @@
 {
   "work_package": "K0",
-  "commit": "15fd1eba858eb6dcbcd976426eee51e7351ca174",
+  "commit": "66564985b7c7c0f5de19a047797af3a5af9e4212",
   "requirements": [],
   "status": "implemented",
   "inputs": {
@@ -56,6 +56,21 @@
     },
     {
       "cmd": ".claude/skills/line07/run.sh k0d-check2 (check.sh PASS at 15fd1eba: ruff, format, mypy clean; pytest 23748 passed, 109 skipped, 17 xfailed; node --test; at 4a090b46: K0c subset 927 passed, surface 2545 passed, F0 PASS, registry clean, kernel hash OK, native/tests 3 passed; licence --check FAIL on glibc-crt only)",
+      "cwd": ".claude/worktrees/k0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "scratch venv (scikit-build-core 1.2.0, nanobind 3.1.0, build 1.6.1): python -m build --no-isolation native (sdist, then the wheel from it; host build, not repaired) at 66564985: PKG-INFO License-Expression Apache-2.0, Dynamic: License, Dynamic: License-Expression; METADATA License-Expression Apache-2.0 AND BSD-3-Clause AND MIT; three License-File and the three notices in both; sdist_problems and wheel_metadata_problems empty",
+      "cwd": ".claude/worktrees/k0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python scripts/k0_native_licences.py --check (pass: 0 problems, 4 pending: 3 rows of CI 49153390444 and aarch64 glibc-crt outside its ruling); --check --release (FAIL, 12 problems: 8 layout gaps of the pending rows, 3 held distributions, aarch64 glibc-crt outside its ruling)",
+      "cwd": ".claude/worktrees/k0",
+      "exit_code": 0
+    },
+    {
+      "cmd": ".claude/skills/line07/run.sh k0d2-checks (SUMMARY PASS at 66564985: K0c subset with test_k0_native_licences 938 passed, 21 skipped; registry_builtin --check clean; native/tests 3 passed on the local wheel; the built sdist/wheel metadata test 1 passed in the scratch venv; surface suites 2545 passed, 28 skipped; F0 PASS; ruff, format, mypy clean on the touched files)",
       "cwd": ".claude/worktrees/k0",
       "exit_code": 0
     }
@@ -140,7 +155,7 @@
       "id": "K0.mr12_native",
       "description": "MR-12 v03 native entry: audit (K0-native-licences.md §1 to §4), per-wheel inventory (record v2), check, register R-1087 (proposed); scripts/k0_native_licences.py --check --release at step 17c",
       "result": "fail",
-      "value": "1 open ruling: glibc-crt (crti.o/crtn.o, LGPL-2.1-or-later WITH GCC-exception-2.0, found by K0d's link trace); gcc-runtime and msvc-runtime carry codex K0c-RES's scoped rulings (distribution not cleared); 3 rows of CI 49153390444 pending refresh"
+      "value": "no open ruling: glibc-crt accepted-scoped by codex K0d-RES (MR-12 K0 inventory, the traced x86_64 manylinux_2_28 image only, distribution held); gcc-runtime and msvc-runtime carry codex K0c-RES's scoped rulings; --check passes with 4 pending (3 rows of CI 49153390444, aarch64 glibc-crt outside its ruling); --check --release fails: 3 held distributions (K0-30), the aarch64 scope gap (K0-31), 8 layout gaps of the pending rows"
     },
     {
       "id": "K0.mr12_tripwire",
@@ -163,9 +178,15 @@
     },
     {
       "id": "K0.ruling_rule",
-      "description": "codex K0c-RES 3: only an accepted scoped ruling with scope, distribution and an evidence file closes a ruling-required row; pending, rejected, string, evidence-less and scope-less rulings fail",
+      "description": "codex K0c-RES 3 and K0d-RES: only an accepted scoped ruling with scope, artifacts, distribution and an evidence file closes a ruling-required row, in the artifacts it names only; pending, rejected, string, evidence-less, scope-less and artifact-less rulings fail; a held distribution fails --release",
       "result": "pass",
-      "value": "tests/test_k0_native_licences.py (23 passed)"
+      "value": "tests/test_k0_native_licences.py (35 passed, 1 skipped: the built-metadata test, run separately in the scratch venv, 1 passed)"
+    },
+    {
+      "id": "K0.licence_metadata",
+      "description": "codex K0d-RES (K0-29): every wheel License-Expression Apache-2.0 AND BSD-3-Clause AND MIT, the sdist (notices only, no third-party code) Apache-2.0 marked Dynamic, via native/build_support/licence.py under scikit-build-core 1.2.0; root openflowsheet stays Apache-2.0",
+      "result": "pass",
+      "value": "local sdist and wheel built from it at 66564985: PKG-INFO Apache-2.0 with Dynamic: License-Expression, METADATA the AND, three notices in each; the CI wheels are read at the next refresh"
     },
     {
       "id": "K0.windows_runtime",
@@ -269,14 +290,14 @@
     }
   ],
   "limitations": [
-    "Status implemented: K0d (codex K0c-RES 1-3) changes the Windows wheel's layout and ships the notices; the next CI run at this head, and the refresh of three inventory rows from it, make it tested.",
+    "Status implemented: K0d (codex K0c-RES 1-3) changes the Windows wheel's layout and ships the notices, K0d2 (codex K0d-RES) the rulings and the wheels' licence expression; the next CI run at this head, and the refresh of three inventory rows from it, make it tested.",
     "requirements is empty: Step 0 is packaging and call-boundary evidence for ADR 0079 and maps to no D/A requirement.",
     "Evidence class: numerical verification of a faithful port (bitwise against the interpreted oracle on one fingerprint); not validation. The seed is not wired into any solve (DECISION K0-1).",
     "OQ-4 is still not answered: TR09 has no AVX-512, and the ubuntu-latest runner of CI 49153390444 reported no active AVX-512 group.",
-    "The native extra's licences are not closed: R-1087 is proposed; scripts/k0_native_licences.py --check fails on glibc-crt's open ruling (K0-27), the MSVC compiled-in startup code's terms are unverified (K0-28), and the GCC and MSVC rulings are scoped to MR-12 at K0 with distribution not cleared (the ADR 0079 card).",
+    "The native extra's licences are not closed: R-1087 is proposed; every ruling (gcc-runtime, glibc-crt, msvc-runtime) is scoped to MR-12 at K0 with distribution held, so --check --release fails (K0-30); the MSVC row waits for codex K0d-RES's Windows release list (K0-28); the built-metadata test skips where scikit-build-core is not installed (the repository venv), so the CI wheels' METADATA is checked only by the refresh command.",
     "The ARM raw-difference split (linux-aarch64, darwin-arm64) waits for the next CI run's leg reports; only TR09 x86-64 is measured here.",
     "Q4 is open: no CI fingerprint is registered as reference (the user's card); the Ubuntu artifacts of CI 49153390444 are archived here, native/qualified.toml unchanged.",
-    "Three inventory rows (aarch64, macOS, Windows) are CI 49153390444's, before K0d's layout; the x86-64 row is a local build in CI's pinned image. The aarch64 link set was not traced."
+    "Three inventory rows (aarch64, macOS, Windows) are CI 49153390444's, before K0d's layout; the x86-64 row is a local build in CI's pinned image. The aarch64 link set was not traced, so its glibc-crt is outside the x86_64-only ruling (K0-31) until a trace and a ruling."
   ],
   "review": {
     "numerical": "pending",
