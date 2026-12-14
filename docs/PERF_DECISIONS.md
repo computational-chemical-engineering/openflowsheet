@@ -876,3 +876,34 @@ Brief `docs/briefs/LINE07-PERF-5b.md` (main) with its addendum (codex PERF-R-RES
   `test_t07_conformance.py`, `test_t07_w5b_cli.py`, `test_x06_mcp_http.py`. Not affected: `tests/test_perf2_ab.py`
   (inline executor; its F1 counts above prove the off side in-process) and `tests/f5/test_exact_reuse.py`. A/B claims
   exclude those spawned solves (codex PERF-R-RES A); none is claimed.
+- **DECISION PERF-5b-4 (a STOP the brief names: a digest moved; resolved by reverting my own change, FOR THE
+  CALLER).** The first proof (head 74b3ec55) failed the F1 identity: `differing=F1:c1,F1:c2,F1:cold,F1:replay,F1:warm`
+  (certificate 61e46128a25e -> 02ebd4179097, structural 99f933ab3705 -> deadc55e4295, canonical ea1ace6540a5 ->
+  f3c297178484; x c57f36264727 unchanged), and `test_perf2_reconstruct.py` 2 failed for the same cause. Cause: the
+  certificate differs only in `model_version`'s suffix, the structure document's `compiler` source; `phase/reuse.py`
+  is in `COMPILER_MODULES` and 55e2a774 reworded its docstring (finding 3's "reword the docstring"). Fix d2697869:
+  `phase/reuse.py` restored to 4fd99318's bytes (`compiler_sha256` 8746d30f1b83... again, PERF-5's value). The
+  switch's reach (P1-1, P1-2, P1-6; not P1-3, P1-4; not a spawned job process) is documented at the wrap
+  (`_Material.fresh`) and here instead. Alternative: keep the reword and register the move of every v2-compiled
+  certificate and structural digest (rejected: a docstring is no reason to move a digest; a design-lane call).
+  Reversible by: reverting d2697869. Note for the design lane: a comment edit in any `COMPILER_MODULES` file moves
+  every v2-compiled certificate; F0, the surface suites and tests/f6 did not catch it (all green at 74b3ec55), only
+  the PERF identity fixtures did.
+- **Proof at d2697869** (code head; logs `~/.cache/line07/perf5b-*.log`). Count mode `run.py --mode count --fixture
+  F1 F2 F3` (scratch `--out`): `SUMMARY ... sampled=3/3 identity=OK`. Strict judge with count-run3, unchanged:
+  `FAIL identity rows=31 expected=31 absent_samples=1 missing=- unexpected=- differing=- presence=- pins=F5D:cold
+  bundle=- canonical=-` (count-run3's own line). Baseline mode: `PASS identity-baseline baseline=3e5620f198fc heads=1
+  added=- lost=- extra=- crashed=- tolerated=pins:F5D:cold`. F1 cold x c57f36264727 cert 61e46128a25e (count-run3's).
+  FB-04 / F1 IAPWS delegate calls per solve (count file, three providers, evaluate_phase + flash): cold, warm, replay
+  40+30+44+15 = 129; c1 131; c2 124; equal to PERF-5. F2 24 and F3 117 property calls per solve (unwrapped).
+  At 74b3ec55 (differs from d2697869 only in `reuse.py`'s docstring): tests/f6 546 passed, 1 xfailed (the two
+  coverage tests in it); surface suites 2 545 passed, 28 skipped; F0 `PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61,
+  M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`; `registry_builtin.py --check` clean (94 descriptors,
+  registry_sha256 498ce4256851); targeted files (PERF-5, PERF-5b judge, perf2_ab, k02_cache, f4/test_point_check,
+  perf2_reconstruct, f1_builtin_identity) 133 passed, 2 failed (the digest move above). The A/B in
+  `tests/test_perf2_ab.py` 4 passed (F5's counts: drum hits M0 4, M1 1, M2 0; face evaluations 5 628 on, 14 937 off).
+  Lint: ruff check and format clean on the 8 touched Python files; mypy clean on `v2_compiled_run.py`, `reuse.py`,
+  `cache.py`, `run.py`; `scripts/coverage_matrix.py:285` has one mypy `no-any-return` from c83fdd9c (2026-12-06), not
+  in this diff, left.
+  At d2697869 rerun: `tests/test_perf2_reconstruct.py tests/test_f1_builtin_identity.py` with the PERF-5 and
+  PERF-5b judge files, 94 passed, none skipped (the two reconstruct failures gone).
