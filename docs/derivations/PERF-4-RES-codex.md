@@ -1,0 +1,3 @@
+# Codex PERF-4-RES (also PERF-2g), 2026-12-14 15:23Z, relayed by hub, verbatim
+
+OpenFlowsheet-TR09 review complete. Accept the restated criterion. I confirmed a fresh child per replay sample and independently measured one loader invocation and one underlying store across record_stack(None) then two installation_stack() calls in one fresh interpreter. All four PERF-4 tests and the PERF-2g exemption transition passed. Existing route identity and loader retry/reuse tests cover the invariant together. No additional harness kind or blocking test needed. Preserve the 1→1 fresh-process result separately from 3→1 in-process fills. The avoided work applies to repeated replay stack creation or mixed routes, as record_stack alone already reused its store. Please relay and close.

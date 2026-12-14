@@ -3100,3 +3100,9 @@ boundary absent" failed by my brief's error (each replay sample is a fresh proce
 (mutation fails it), BOUND comment. Both sent as PERF-4-RES. Next PERF-5a (opus-engineer): P1-6's probe only, since
 methods/compose.py is in COMPILER_MODULES (a wrap there moves compiler_sha256 and needs a second registered move in
 the reconstruction); brief `docs/briefs/LINE07-PERF-5a.md`.
+
+## LINE07-PERF-4-RES (2026-12-14, codex 15:23Z; verbatim `docs/derivations/PERF-4-RES-codex.md`)
+
+Codex accepts the restated criterion (measured independently: one loader call, one store), and PERF-2g. No harness
+kind or extra test. Carry into PERF-6's card: the fresh-process replay store fill 1 to 1 (no saving there) kept
+separate from the in-process 3 to 1; the saving applies to repeated replay stacks or mixed routes only.
