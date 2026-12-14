@@ -1,0 +1,240 @@
+{
+ "leg": "unqualified",
+ "fingerprint": {
+  "platform": "linux-x86_64",
+  "libc": [
+   "glibc",
+   "2.43"
+  ],
+  "numpy": "2.2.4",
+  "numpy_active_features": [
+   "AVX",
+   "AVX2",
+   "F16C",
+   "FMA3",
+   "MMX",
+   "POPCNT",
+   "SSE",
+   "SSE2",
+   "SSE3",
+   "SSE41",
+   "SSE42",
+   "SSSE3"
+  ],
+  "build": {
+   "compiler_id": "GNU",
+   "compiler_version": "14.2.1",
+   "cxx_flags": "-O2 -DNDEBUG -ffp-contract=off -fno-fast-math -fno-unsafe-math-optimizations",
+   "system_processor": "x86_64"
+  },
+  "kernel_source_sha256": "6fb1c74452eccf939e4def8421f06f80dad6830ece6d16c774c5f1f404a07890",
+  "NPY_DISABLE_CPU_FEATURES": null
+ },
+ "comparisons": {
+  "random states": {
+   "values": 3000000,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "near coalescence": {
+   "values": 300150,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "native batch-64 vs single": {
+   "values": 12288,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "bitwise"
+  },
+  "native single vs oracle single": {
+   "values": 12288,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=1 case 0": {
+   "values": 20000,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=1 case 1": {
+   "values": 20000,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=1 case 2": {
+   "values": 400,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=2 case 0": {
+   "values": 20000,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=2 case 1": {
+   "values": 20000,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=2 case 2": {
+   "values": 800,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=3 case 0": {
+   "values": 20000,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=3 case 1": {
+   "values": 20000,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=3 case 2": {
+   "values": 1200,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=5 case 0": {
+   "values": 20000,
+   "raw_differences": 1,
+   "allowed_differences": 1,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=5 case 1": {
+   "values": 20000,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=5 case 2": {
+   "values": 2000,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=8 case 0": {
+   "values": 20000,
+   "raw_differences": 12,
+   "allowed_differences": 12,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=8 case 1": {
+   "values": 20000,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=8 case 2": {
+   "values": 3200,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=13 case 0": {
+   "values": 20000,
+   "raw_differences": 59,
+   "allowed_differences": 59,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=13 case 1": {
+   "values": 20000,
+   "raw_differences": 0,
+   "allowed_differences": 0,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=13 case 2": {
+   "values": 5200,
+   "raw_differences": 13,
+   "allowed_differences": 13,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=20 case 0": {
+   "values": 20000,
+   "raw_differences": 129,
+   "allowed_differences": 129,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=20 case 1": {
+   "values": 20000,
+   "raw_differences": 2,
+   "allowed_differences": 2,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "dot c=20 case 2": {
+   "values": 8000,
+   "raw_differences": 80,
+   "allowed_differences": 80,
+   "failures": 0,
+   "max_scaled_difference": 0.0,
+   "judge": "6b"
+  },
+  "oracle NaN payload, batch vs single": {
+   "batch": "0x7ff8000000000000",
+   "single": "0xfff8000000000000",
+   "differ": true
+  }
+ }
+}

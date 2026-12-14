@@ -1,0 +1,33 @@
+{
+ "class": "unqualified",
+ "reason": "no recorded fingerprint matches (TR09-manylinux_2_28 differs in libc)",
+ "fingerprint": {
+  "platform": "linux-x86_64",
+  "libc": [
+   "glibc",
+   "2.43"
+  ],
+  "numpy": "2.2.4",
+  "numpy_active_features": [
+   "AVX",
+   "AVX2",
+   "F16C",
+   "FMA3",
+   "MMX",
+   "POPCNT",
+   "SSE",
+   "SSE2",
+   "SSE3",
+   "SSE41",
+   "SSE42",
+   "SSSE3"
+  ],
+  "build": {
+   "compiler_id": "GNU",
+   "compiler_version": "14.2.1",
+   "cxx_flags": "-O2 -DNDEBUG -ffp-contract=off -fno-fast-math -fno-unsafe-math-optimizations",
+   "system_processor": "x86_64"
+  },
+  "kernel_source_sha256": "6fb1c74452eccf939e4def8421f06f80dad6830ece6d16c774c5f1f404a07890"
+ }
+}

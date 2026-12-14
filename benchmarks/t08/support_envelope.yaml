@@ -11110,40 +11110,59 @@ harvest:
   class: P
   to: []
   note: "process note: performance finding LINE07-X08-WO3a-F1 stands, now PERF's P1-1"
-- manifest: evidence/K0/7ea6bc37d09f87d3b7b4a912b9159a879f8aa727/manifest.json
+- manifest: evidence/K0/c7fd5ea8c1dbc2412a8bd4be83f8a87658429c0a/manifest.json
   item: limitations[0]
-  sha256: f4405ddb467a4b1974a82363f36a07a911c5628e86ba08fd89cd09003610df75
+  sha256: c8a1d3822ae1eaff1fd1bfa484a25a6974734e9cdbc96fa4683ca3149597b526
   class: P
   to: []
-  note: "provenance note: software verification of wp/K0 (ADR 0079 Step 0), implemented, CI on the four legs pending; not reviewed by a human"
-- manifest: evidence/K0/7ea6bc37d09f87d3b7b4a912b9159a879f8aa727/manifest.json
+  note: "provenance note: software verification of wp/K0 (ADR 0079 Step 0), implemented; CI 49153390444's 4 check-leg failures fixed in K0c, the next CI run pending; not reviewed by a human"
+- manifest: evidence/K0/c7fd5ea8c1dbc2412a8bd4be83f8a87658429c0a/manifest.json
   item: limitations[1]
   sha256: e836b1a102068f47dcc5f828744574c61048f7fba5947776d7ddb2c90c491683
   class: P
   to: []
   note: "process note: Step 0 is packaging and call-boundary evidence for ADR 0079 (proposed); no D/A requirement; K0 brief"
-- manifest: evidence/K0/7ea6bc37d09f87d3b7b4a912b9159a879f8aa727/manifest.json
+- manifest: evidence/K0/c7fd5ea8c1dbc2412a8bd4be83f8a87658429c0a/manifest.json
   item: limitations[2]
   sha256: 3b1e4e2af174e40469588fc7f2abea70d0566b42b4b877e3d14a5f5d93622af8
   class: P
   to: []
   note: "provenance note: faithful-port numerical verification on one fingerprint, not validation; seed not wired into any solve (K0-1)"
-- manifest: evidence/K0/7ea6bc37d09f87d3b7b4a912b9159a879f8aa727/manifest.json
+- manifest: evidence/K0/c7fd5ea8c1dbc2412a8bd4be83f8a87658429c0a/manifest.json
   item: limitations[3]
-  sha256: a0d1cf63a37520f565e2c3c64da5fd3fa5a1ebdfa2b3298a54fe45a6dd2e40d3
+  sha256: 3c5378347ab0e0d7ac4d4bdd82debb1dca470b74d3c17704596184fd0bdb425f
   class: P
   to: []
-  note: "process note: OQ-4 (AVX-512 dispatch) answered by the x86-64 CI leg, not on TR09"
-- manifest: evidence/K0/7ea6bc37d09f87d3b7b4a912b9159a879f8aa727/manifest.json
+  note: "process note: OQ-4 (AVX-512 dispatch) unanswered: no AVX-512 on TR09 or on the ubuntu-latest runner"
+- manifest: evidence/K0/c7fd5ea8c1dbc2412a8bd4be83f8a87658429c0a/manifest.json
   item: limitations[4]
-  sha256: 563b718dd835852e4e7089ce383461b7cf4e429c939e157d8258b7a7610ce112
+  sha256: bf7c8f092e68e062e8f7d077c16c0f1580915b231c354197407da01443d8f86d
   class: P
   to: []
-  note: "process note: K0 design-lane questions Q1 (NaN payload), Q2 (dependency form), Q3 (provenance member) open; ADR 0079 card"
-- manifest: evidence/K0/7ea6bc37d09f87d3b7b4a912b9159a879f8aa727/manifest.json
-  item: checks[10]
+  note: "process note: native extra licences open, R-1087 proposed, rulings gcc-runtime and msvc-runtime for the ADR 0079 card (K0-23)"
+- manifest: evidence/K0/c7fd5ea8c1dbc2412a8bd4be83f8a87658429c0a/manifest.json
+  item: limitations[5]
+  sha256: 2c964e7065de1b434ea59fc2c21373e183f5b9f612012e5da727443f21754a3a
+  class: P
+  to: []
+  note: "process note: ARM raw-difference split waits for the next CI run's leg reports (codex K0-CI1, K0-22)"
+- manifest: evidence/K0/c7fd5ea8c1dbc2412a8bd4be83f8a87658429c0a/manifest.json
+  item: limitations[6]
+  sha256: 903057b252c3ddc2e6a9b1693fbae19bed270a4d2fcdadeeec1befd8ab6f2d6e
+  class: P
+  to: []
+  note: "process note: Q4 open, no CI fingerprint registered; the user's card"
+- manifest: evidence/K0/c7fd5ea8c1dbc2412a8bd4be83f8a87658429c0a/manifest.json
+  item: checks[11]
+  check_id: K0.mr12_native
+  sha256: 407fa616f186fcbf9dbfd62624bf32114b95e26b62be27eb04e625dd48274455
+  class: P
+  to: []
+  note: "process note: K0.mr12_native fails on the two open licence rulings until the ADR 0079 card rules them (R-1087)"
+- manifest: evidence/K0/c7fd5ea8c1dbc2412a8bd4be83f8a87658429c0a/manifest.json
+  item: checks[14]
   check_id: K0.four_legs
-  sha256: ad8274328a9130bec07f665c17972bc7458b21d0e88d3e4d691e4d3104664eca
+  sha256: 40a49349d8645da0339538e17373e7dcf4ef9cb71e3056e5a1c9aad26e9c1139
   class: P
   to: []
-  note: "process note: K0.four_legs unsupported until the wp/K0 CI run on the four legs; K0 brief"
+  note: "process note: K0.four_legs unsupported until the next wp/K0 CI run on the four legs; K0c brief"
