@@ -189,3 +189,54 @@ evidence archive.
   `v03_rc.NEW_SINCE_V0_2_0`, `STEP17C_LABELS` and the four pinned tests now carry three extras; each still fails for
   an extra without an entry. Not done: a 0.7 release line's `MR12-native` row (no `release/lines/0.7.json` yet), and
   V03 spec §9.3/V03.A11's text (a released v0.3 spec, unchanged).
+
+## K0d
+
+Codex K0c-RES points 1-3 (`docs/derivations/K0c-RES-codex.md`; brief `docs/briefs/LINE07-K0d.md`). The note is
+`docs/derivations/K0-native-licences.md` §4; the numbers are there and in `docs/k0-native-licences.json`.
+
+- **K0-24 Record v2: rulings, notices, Windows layout, per-row sources.** A `ruling-required` row passes only with
+  `ruling.status == "accepted-scoped"`, a scope, a distribution status and an evidence file in the repository; a
+  pending, rejected, string or evidence-less ruling fails (tests). `gcc-runtime` and `msvc-runtime` carry codex's
+  rulings, **scoped, accepted for MR-12 at K0, distribution not cleared** (the ADR 0079 card decides). The bundled
+  msvcp140.dll is its own component `msvc-redist-dll`, verdict `excluded`; the system one is `msvc-runtime-system`
+  (external). Each component whose terms want a notice names it; every wheel must carry it under
+  `.dist-info/licenses/` byte-equal to `native/<path>`, which must equal its source (nanobind 3.1.0's PyPI sdist,
+  sha256 `6661e3dc…`; `--nanobind-sdist` checks the bytes). Components are re-derived from the recorded names on
+  every check, so a table change re-classifies old rows. Alternative: a ruling string (K0c). Reversible by: revert
+  6687fa9f.
+- **K0-25 Pending rows and `--release`.** Rows of CI run 49153390444 (before this layout) are pending under
+  `--check` and fail under `--check --release`, which `MR12_AUDITS_V03["native"]["check"]` now names (ac54667d), so
+  step 17c cannot pass on a stale row. Alternative: a plain `--check` failing at this head on the three stale rows
+  (the brief's step 4 refreshes them from the next CI run). Reversible by: revert ac54667d and `_pending`.
+- **K0-26 The x86-64 row is a local build** (b3faf883): cibuildwheel 4.4.0 with podman in CI's pinned image
+  (`manylinux_2_28_x86_64@sha256:0f9ea132…`) at 6687fa9f, wheel sha256 `34bbc3508c9f32b8…`; notices present and
+  byte-equal, nothing bundled. `docs/derivations/K0c-RES-codex.md` is copied byte-equal from the orchestrator's line
+  (393ed189) as the rulings' evidence file (identical bytes merge cleanly).
+- **K0-27 STOP for codex: `glibc-crt`.** K0d's link trace (`ld -t -t`, diagnostic build only) shows glibc-devel
+  2.28-251.el8_10.53's `crti.o`/`crtn.o` linked into `_core.abi3.so`, next to GCC's crtbeginS/crtendS and
+  `libstdc++_nonshared.a(eh_ptr80.o, eh_call.o, eh_terminate.o)`. Terms clear (LGPL-2.1-or-later with glibc's
+  unlimited link-and-distribute permission); the verdict is not mine and the GCC ruling is not generalized, so the
+  row is open and `--check` exits 1 on it alone (`tests/test_k0_native_licences.py` pins it). aarch64's link set is
+  not traced (no emulation here).
+- **K0-28 STOP for codex: MSVC compiled-in terms unverified.** The VS 2022 Distributable Code list names files to
+  copy, not object code linked from `vcruntime.lib`/`msvcrt.lib`; the runner's VS licence terms and STL headers
+  were not read. The scoped ruling is recorded as the brief says, with Windows native distribution held.
+- **K0-29 Question for codex, nothing changed:** `License-Expression` of the kernel wheel stays `Apache-2.0`
+  although it now ships BSD-3-Clause and MIT notices for compiled-in code (`Apache-2.0 AND BSD-3-Clause AND MIT`
+  would describe the binary).
+
+**CI expectation (next run on wp/K0).** Windows `kernel-wheels`: delvewheel prints `no external dependencies are
+needed` and copies the wheel; no `openflowsheet_native.libs/`, no `DELVEWHEEL`, `__init__.py` byte-equal to
+`native/python/…`; `_core.pyd` imports `MSVCP140.dll` (`msvc-runtime-system`); the self-test passes with the runner's
+Redistributable, and `test_the_windows_runtime_is_present_on_this_host` runs on the Windows check leg. Every wheel
+and the sdist carry the three notices. Refresh (the orchestrator runs it; `D=~/.cache/line07/k0/ci-<RUN>`):
+
+    gh run download <RUN> -p 'kernel-wheel-*' -D $D && gh run download <RUN> -n kernel-sdist -D $D/sdist
+    python scripts/k0_native_licences.py --wheels $D --commit <SHA> --ci-run <RUN> --write
+    python scripts/k0_native_licences.py --check --release --wheels $D \
+        --sdist $D/sdist/openflowsheet_native-0.7.0.dev0.tar.gz --nanobind-sdist <nanobind-3.1.0.tar.gz>
+
+Expected: all four rows from `<RUN>`, zero pending, only `glibc-crt` failing until it is ruled; then
+`tests/test_k0_native_licences.py`'s `PENDING`, `test_the_rows_sources`, `test_the_three_lists_of_each_wheel` (Windows
+bundles nothing, no `delvewheel-patch`, `MSVCP140.dll` external) and the layout test move with it.
