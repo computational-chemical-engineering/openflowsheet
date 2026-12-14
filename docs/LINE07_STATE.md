@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-13)
+## Position (2026-12-14)
 
 - 0.6.0 released. SM merged and pushed 2026-12-04. main local is ahead of origin/main by docs and log commits only.
   Register next free: R-1087 (main R-1084, wp/X08 R-1085 and R-1086 (X08-CID-3), wp/W3 R-1083).
@@ -60,14 +60,20 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2026-12-14 09:00Z): **two agents**, PERF-2b (opus-engineer, worktree perf, brief
-`docs/briefs/LINE07-PERF-2b.md`: the reconstruction proof; the identity STOP stays until it passes) and K0d
-(opus-engineer, worktree k0, brief `docs/briefs/LINE07-K0d.md`: codex K0c-RES licence follow-ups). **Gate P0 met**
-(LINE07-P0-passed; wp/PERF 76920201). **wp/K0 CI** at 4efce718 (watch task bkcov2d22): when it ends, read the ARM NaN
-split and the Ubuntu fingerprint (Q4: nominate the exact default-dispatch seed fingerprint only). After K0d: push
-wp/K0, CI, then the **conditional** ADR 0079 acceptance card via hub (K0 evidence, codex K0-RES Q1-Q3, Q4, R-1087
-with the GCC and Windows rulings, package `openflowsheet-native`, opt-in install; no distribution clearance). After
-PERF-2b: judge, codex, then PERF-3/PERF-4 (disjoint files, may run in parallel), PERF-5, PERF-6, P2-0a.
+Running (2026-12-14 ~11:00Z): **two agents**. PERF-2c (sonnet-implementer, worktree perf, brief
+`docs/briefs/LINE07-PERF-2c.md`: PERF-2b's manifest `evidence/PERF/bea1f160feaf/`, harvest rows, lint) and K0d
+(opus-engineer, worktree k0, brief `docs/briefs/LINE07-K0d.md`; commits up to 4a090b46; its full `scripts/check.sh`
+runs as `k0d-check`, PID in `~/.cache/line07/k0d-check.pid`, log `~/.cache/line07/k0d-check.log`; the agent resumes on
+its notice). **PERF-2b acceptance met** (orchestrator ran the resume steps, wp/PERF 6c093f2b: 22/22 rows reconstructed,
+362 leaves, controls 5/5, without_PERF2 = 1b705c14, 22 tests passed; regen worktrees removed). Sent to codex via hub as
+PERF-2b-RES (reply by 2026-12-15T12:00Z; two findings: the certificate preimage vs canonical bytes, the derived-leaf
+list). **Gate P0 met** (LINE07-P0-passed). **wp/K0 CI** at 4efce718 (watch task bkcov2d22): when it ends, read the
+ARM NaN split and the Ubuntu fingerprint (Q4: nominate the exact default-dispatch seed fingerprint only). After K0d:
+judge, push wp/K0, CI, refresh the inventory from CI artifacts (command in K0_DECISIONS K0d), then the
+**conditional** ADR 0079 acceptance card via hub (K0 evidence, codex K0-RES Q1-Q3, Q4, R-1087 with the GCC and
+Windows rulings, package `openflowsheet-native`, opt-in install; no distribution clearance). After PERF-2c and
+codex's PERF-2b-RES: PERF-3/PERF-4 (disjoint files, may run in parallel), PERF-5, PERF-6, P2-0a. Long jobs go through
+`.claude/skills/line07/run.sh` (registered with jobwatch; no quiet windows on TR09).
 **wp/VR green** (CI 49165151416 at e841c340); manifest `tested` 4a2b8d6b (local); card `ofs-line07-vr-merge` with the
 user (A: merge 4a2b8d6b, F0, harvest and F1 tests, registry check, push main, delete worktree; B hold). On hub's
 doorbell: verify, then act on VERIFIED only.

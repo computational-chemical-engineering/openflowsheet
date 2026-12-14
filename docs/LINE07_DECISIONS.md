@@ -2989,3 +2989,14 @@ certificate is canonical JSON and not the sample digest's preimage, so preimages
 registered as derived (PERF-2b-2). Open: the six F5 rows (regeneration PID 4149522, about 3 h), the controls run,
 tests, worktree removal, manifest. The orchestrator runs the resume steps 1-4 when the job ends; a Sonnet WO does
 the manifest and harvest.
+
+## LINE07-PERF-2b-met (2026-12-14, orchestrator)
+
+PERF-2b's resume steps run by the orchestrator at wp/PERF bea1f160 after the F5 regeneration ended (44/44 preimages
+hash to their samples): `p0 integrity: bundles=348 failing=0`; `PASS reconstruction affected=22 F1=7 F5=6 F5D=1 S1=5
+X2=3 reversed_leaves=362 failures=0` (249 derived, 64 model_version, 27 registry_row, 22 compiler_sha256);
+without_PERF2 498ce425 -> 1b705c14; controls 5/5; 22 tests passed; registry check clean. Causality: F1, S1, X2 are
+restored by the compiler reversal alone; F5 needs both (cubic.pr-v1 reaches its data lock and extensions_used).
+Judged: acceptance met. Recorded on wp/PERF 6c093f2b. Codex PERF-2b-RES sent (findings PERF-2b-1, PERF-2b-2).
+Next: PERF-2c (Sonnet: manifest, harvest, lint). The identity STOP of PERF-2 is cleared by this proof, subject to
+codex's reply.
