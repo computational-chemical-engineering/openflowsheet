@@ -2,6 +2,8 @@
 
 - The boundary stack partitions exclusively (A1): a nested boundary's time leaves its parent's,
   a pass-through target inside `certify.*` stays with the enclosing frame, a `when` guard skips.
+- A boundary scoped `only_directly_inside` counts only under that parent (PERF-2-1).
+- The upper bound is `max(10 ms, 5 % of total)` (PERF-2-1).
 - The profile report's groups sum to one in both partitions.
 - Count identity ignores walls only.
 """
@@ -17,7 +19,12 @@ from typing import Any, Final
 ROOT: Final = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from benchmarks.perf.run import Boundaries, compare_counts, profile_report  # noqa: E402
+from benchmarks.perf.run import (  # noqa: E402
+    Boundaries,
+    compare_counts,
+    profile_report,
+    within_upper_bound,
+)
 
 
 def _spin(seconds: float) -> None:
@@ -54,6 +61,33 @@ def test_perf_boundaries_are_exclusive_and_nested_time_leaves_the_parent() -> No
     assert exclusive["solve"] >= 20_000_000
     assert exclusive["certify.other"] >= 20_000_000  # its own 10 ms and the passed-through 10 ms
     assert 20_000_000 <= exclusive["bundle"] < 30_000_000  # its own 10 ms and the guarded 10 ms
+
+
+def test_perf_only_directly_inside_counts_under_its_parent_alone() -> None:
+    """PERF-2-1's `stage`: counted when its innermost enclosing frame is `glue`, else its time
+    stays with the enclosing frame."""
+    stack = Boundaries()
+    stage = stack.wrap("stage", lambda: _spin(0.01), inside="glue")
+
+    def routed() -> None:
+        stage()
+        stack.wrap("solve", stage)()
+
+    stack.wrap("glue", routed)()
+    stack.wrap("job", stage)()
+    stage()
+    assert stack.calls["stage"] == 1
+    assert 10_000_000 <= stack.exclusive["stage"] < 15_000_000
+    assert stack.exclusive["solve"] >= 10_000_000 and stack.exclusive["job"] >= 10_000_000
+    assert stack.exclusive["glue"] < 5_000_000
+
+
+def test_perf_upper_bound_is_ten_ms_or_five_percent() -> None:
+    assert within_upper_bound({"total_s": 0.1, "other_s": 0.010}) is True
+    assert within_upper_bound({"total_s": 0.1, "other_s": 0.0101}) is False
+    assert within_upper_bound({"total_s": 2.0, "other_s": 0.1}) is True
+    assert within_upper_bound({"total_s": 2.0, "other_s": 0.1001}) is False
+    assert within_upper_bound({"total_s": None, "other_s": None}) is None
 
 
 def test_perf_profile_groups_sum_to_one() -> None:

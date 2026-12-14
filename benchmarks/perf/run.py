@@ -10,7 +10,12 @@ with `taskset -c <core>`, and appends one JSON line per sample to `<out>/samples
 (profile mode) and pstats files under `<out>/artifacts/`. It prints one line:
 
     SUMMARY PERF-P0 sha=<12> protocol=<12> sampled=<k>/<n> skipped=<list> noisy=<k>
-        partition=OK|FAIL identity=OK|FAIL wall=<s>
+        partition=OK|FAIL upper=OK|FAIL(<misses>/<n>)|n/a setup_upper=<over>/<n>|n/a
+        identity=OK|FAIL wall=<s>
+
+`partition` is `other >= 0` in every sample; `upper` is gate P0 (3)'s `other <= max(10 ms, 5 % of
+total)` on the admitted samples (timing mode), `setup_upper` the setup samples over it (reported,
+not judged; DECISION PERF-2-1).
 
 A child is this file run with `--child <spec.json>`; its first statement stamps
 `time.perf_counter_ns()` (`proc` ends there, `import` starts). Boundaries wrap the route's
@@ -143,14 +148,17 @@ class Boundaries:
         function: Callable[..., Any],
         *,
         pass_inside: str | None = None,
+        inside: str | None = None,
         when: Callable[..., bool] | None = None,
         capture: Callable[[Any, tuple[Any, ...]], None] | None = None,
     ) -> Callable[..., Any]:
         stack = self
 
         def wrapped(*arguments: Any, **keywords: Any) -> Any:
-            if (pass_inside and any(f[0].startswith(pass_inside) for f in stack.frames)) or (
-                when is not None and not when(*arguments)
+            if (
+                (pass_inside and any(f[0].startswith(pass_inside) for f in stack.frames))
+                or (inside and not (stack.frames and stack.frames[-1][0] == inside))
+                or (when is not None and not when(*arguments))
             ):
                 return function(*arguments, **keywords)
             frame: list[Any] = [name, now(), 0]
@@ -170,6 +178,13 @@ class Boundaries:
 
         wrapped.__wrapped__ = function  # type: ignore[attr-defined]
         return wrapped
+
+
+def within_upper_bound(sample: Mapping[str, Any]) -> bool | None:
+    """Gate P0 (3)'s upper bound `other <= max(10 ms, 5 % of total)`; `None` without a total."""
+    if sample.get("other_s") is None or sample.get("total_s") is None:
+        return None
+    return bool(sample["other_s"] <= max(0.010, 0.05 * sample["total_s"]))
 
 
 def _resolve(target: str) -> tuple[Any, str]:
@@ -199,6 +214,8 @@ def install_boundaries(stack: Boundaries, route: Mapping[str, Any]) -> list[str]
             options: dict[str, Any] = {}
             if boundary.get("pass_through_inside"):
                 options["pass_inside"] = boundary["pass_through_inside"]
+            if boundary.get("only_directly_inside"):
+                options["inside"] = boundary["only_directly_inside"]
             if boundary["name"] == "store":
                 options["when"] = lambda self: getattr(self, "_store", None) is None
             if attribute == "run_v2_compiled":
@@ -1382,6 +1399,11 @@ class Runner:
                 "other_min_s": min(
                     (s["other_s"] for s in samples if s.get("other_s") is not None), default=None
                 ),
+                "other_max_s": max(
+                    (s["other_s"] for s in good if s.get("other_s") is not None), default=None
+                ),
+                "upper_n": sum(1 for s in good if within_upper_bound(s) is not None),
+                "upper_misses": [s["index"] for s in good if within_upper_bound(s) is False],
             }
             if totals:
                 median = statistics.median(totals)
@@ -1396,6 +1418,39 @@ class Runner:
                 entry["noisy"] = len(totals) > 1 and spread > (0.10 if median > 1 else 0.20)
             out[key] = entry
         return out
+
+    def partition_upper(self, summary: Mapping[str, Any]) -> dict[str, Any]:
+        """Gate P0 (3)'s upper bound, timing mode only (count and profile wrappers inflate other):
+        judged on the admitted samples (the statistic's, per row); the setup samples (cold warm-up,
+        warm discard, warm separators, a replay row's discarded cold) reported apart, not judged
+        (PERF-2-1)."""
+        if self.args.mode != "timing":
+            return {"judged": False, "line": "n/a", "setup_line": "n/a"}
+        n = sum(e["upper_n"] for e in summary.values())
+        misses = {k: e["upper_misses"] for k, e in summary.items() if e["upper_misses"]}
+        setup = [
+            {
+                "fixture": s["fixture"],
+                "kind": s["kind"],
+                "index": s["index"],
+                "total_s": s["total_s"],
+                "other_s": s["other_s"],
+                "within": within_upper_bound(s),
+            }
+            for s in self.samples
+            if "discarded" in s.get("flags", ()) and within_upper_bound(s) is not None
+        ]
+        over = sum(1 for s in setup if not s["within"])
+        missed = sum(len(v) for v in misses.values())
+        return {
+            "judged": True,
+            "rule": "other <= max(10 ms, 5 % of total)",
+            "admitted_n": n,
+            "admitted_misses": misses,
+            "setup": setup,
+            "line": "OK" if not missed else f"FAIL({missed}/{n})",
+            "setup_line": f"{over}/{len(setup)}",
+        }
 
     def run(self) -> int:
         started = now()
@@ -1416,12 +1471,14 @@ class Runner:
             if self.stops:
                 break
         summary = self.summary()
+        upper = self.partition_upper(summary)
         summary_path = self.out / "summary.json"
         documents = json.loads(summary_path.read_text("utf-8")) if summary_path.is_file() else {}
         documents[f"{self.args.mode}-{self.args.tag}"] = {
             "git_sha": self.sha,
             "protocol_sha256": self.protocol_sha,
             "rows": summary,
+            "partition_upper": upper,
             "skipped": self.skipped,
             "stops": self.stops,
         }
@@ -1439,6 +1496,7 @@ class Runner:
             f"SUMMARY PERF-P0 sha={self.sha[:12]} protocol={self.protocol_sha[:12]} "
             f"sampled={sampled}/{len(rows)} skipped={','.join(self.skipped) or '-'} "
             f"noisy={noisy} partition={'OK' if partition else 'FAIL'} "
+            f"upper={upper['line']} setup_upper={upper['setup_line']} "
             f"identity={'OK' if identity else 'FAIL'} wall={(now() - started) / 1e9:.0f}"
         )
         if blocked:

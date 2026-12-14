@@ -74,9 +74,10 @@
     {
      "name": "job",
      "target": [
-      "openflowsheet.application.job_service:JobService.solve"
+      "openflowsheet.application.job_service:JobService.solve",
+      "openflowsheet.application.job_service:JobService.reproduce"
      ],
-     "note": "the application layer's own work around the route: authorize, validation and admission outside select_solve_route, job records, store writes, the executor (exclusive); DECISION PERF-1-4"
+     "note": "the application layer's own work around the route: authorize, validation and admission outside select_solve_route, job records, store writes, the executor (exclusive); DECISION PERF-1-4; JobService.reproduce (the replay's job layer) added by DECISION PERF-2-1"
     },
     {
      "name": "registry",
@@ -117,9 +118,17 @@
     {
      "name": "bundle",
      "target": [
-      "openflowsheet.application.jobs.runner:run_v2_compiled_session"
+      "openflowsheet.application.jobs.runner:run_v2_compiled_session",
+      "openflowsheet.application.revision_run:run_v2_compiled_session"
      ],
-     "note": "revision_run.run_v2_compiled_session minus run_v2_compiled (its frame below is 'glue')"
+     "note": "revision_run.run_v2_compiled_session minus run_v2_compiled (its frame below is 'glue'); the second target is the module attribute revision_replay._reproduce_v2 calls (the replay's fresh session), added by DECISION PERF-2-1"
+    },
+    {
+     "name": "replay",
+     "target": [
+      "openflowsheet.application.jobs.runner:reproduce_bundle"
+     ],
+     "note": "the replay's own work (revision_replay.reproduce_bundle as the job runner binds it): the bundle read, the recorded policies, replay_v2's comparison, the stage events, minus the fresh session ('bundle'); F1 replay only; DECISION PERF-2-1"
     },
     {
      "name": "glue",
@@ -231,9 +240,10 @@
      "name": "respond",
      "target": [
       "openflowsheet.application.cli:_print_document",
-      "openflowsheet.application.cli:_print_refusal"
+      "openflowsheet.application.cli:_print_refusal",
+      "openflowsheet.application.operations:project_error"
      ],
-     "note": "the cli's response document or refusal text (cold); DECISION PERF-1-4"
+     "note": "the cli's response document or refusal text (cold); DECISION PERF-1-4; operations.project_error (a refusal's projected message, the catalogue's lazy load on the first refusal of a process: X1) added by DECISION PERF-2-1"
     },
     {
      "name": "store",
@@ -267,6 +277,14 @@
       "openflowsheet.application.revision_run:solve_route"
      ],
      "note": "solve_route's own statements; reported, and counted in other"
+    },
+    {
+     "name": "stage",
+     "target": [
+      "openflowsheet.application.jobs.runner:_Body.at"
+     ],
+     "only_directly_inside": "glue",
+     "note": "the job's stage events solve_route emits at plan, solve and verify (cancellation check, progress event: store writes), counted only when called directly inside 'glue' (elsewhere the call passes through to its enclosing frame); DECISION PERF-2-1"
     },
     {
      "name": "plan",
@@ -313,7 +331,8 @@
  },
  "partition": {
   "rule": "exclusive, stack-based: a nested boundary's time is subtracted from its parent's; other = total - sum(boundaries other than glue); glue counts in other",
-  "gate": "other >= 0 in every sample; other <= max(10 ms, 5 % of total) judged on the timing baseline (else the boundary list is amended by a logged DECISION and the row re-measured)"
+  "gate": "other >= 0 in every sample; other <= max(10 ms, 5 % of total) judged on the timing baseline (else the boundary list is amended by a logged DECISION and the row re-measured)",
+  "upper_bound": "judged in timing mode on the admitted samples (those the row's statistic uses); setup samples (cold warm-up, warm discard, warm-sep, a replay row's discarded cold) are reported apart in summary.json partition_upper.setup and on the SUMMARY line as setup_upper=<over>/<n>, not judged; DECISION PERF-2-1"
  },
  "kinds": {
   "cold": "a new process per sample on a fresh copy of the fixture's template project (made once by setup: project init + commit_change); one discarded warm-up process first, the same as a sample (file cache)",
@@ -823,13 +842,20 @@
    "revision_content_sha256": "6614b9219c032e4a8322ddf8f662f825305422c0948659018d2e2a7015391e73"
   }
  ],
- "summary_line": "SUMMARY PERF-P0 sha=<12> protocol=<12> sampled=<k>/<n> skipped=<list> noisy=<k> partition=OK|FAIL identity=OK|FAIL wall=<s>",
+ "summary_line": "SUMMARY PERF-P0 sha=<12> protocol=<12> sampled=<k>/<n> skipped=<list> noisy=<k> partition=OK|FAIL upper=OK|FAIL(<misses>/<n>)|n/a setup_upper=<over>/<n>|n/a identity=OK|FAIL wall=<s>",
  "amendments": [
   {
    "date": "2026-12-13",
    "decision": "PERF-1-4",
    "before_any_sample": true,
    "what": "boundaries 'open' and 'job' added to both routes; a smoke run outside evidence showed other at 6.7 % (cold) and 14 % (warm) of F1's total in the application layer above the route; 'import' ends after the boundary installation (its module imports were in other); 'registry' and 'respond' added (the registry's lazy build, about 80 ms, and the refusal's message formatting were in other on cold samples)"
+  },
+  {
+   "date": "2026-12-14",
+   "decision": "PERF-2-1",
+   "before_any_sample": false,
+   "protocol_sha256_before": "cd3391579666491e0e4434b656eca893fcd30aa20f3822ad49bc27afff3b2076",
+   "what": "gate P0 (3)'s upper bound missed in timing-run1 on F1 replay (other 0.153-0.178 s) and F3's warm process (other = glue + 0.36-0.40 ms, 0.0276-0.0577 s); a profile and timing smoke outside evidence named the operations: on the replay, JobService.reproduce's job layer, the fresh session's bundle (revision_run.run_v2_compiled_session through the module attribute revision_replay calls) and reproduce_bundle's own work ('replay'); in solve_route, the job runner's stage events (_Body.at: store writes) counted only directly inside 'glue' ('stage'); X1's warm discard (other 40-41 ms) is the refusal's projected message (operations.project_error: the catalogue's lazy load), added to the legacy route's 'respond'. The runner reports the upper bound beside other >= 0 (partition.upper_bound). Affected rows to re-measure: F1 replay; F2, F3 and F4 every kind (stage); X1 cold and warm (respond); no other row enters a new target"
   }
  ],
  "n_table_source": {

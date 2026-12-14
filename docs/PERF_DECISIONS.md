@@ -154,3 +154,44 @@ Corrections (codex PERF-P0-2, 2026-12-14 04:17Z; checked against the raw samples
   residual counted once; do not just rename glue. Archive the original misses, the amendment, both protocol hashes
   and a per-row supersession record. Recheck both partition bounds, identity and dispersion before P0 is declared
   passed. The runner should report the upper bound beside `other >= 0`.
+
+## PERF-2
+
+Work order `docs/briefs/LINE07-PERF-2.md`; branch `wp/PERF` from c705a882. Task 0 (this DECISION) precedes every
+P1 commit.
+
+- **DECISION PERF-2-1 (gate P0 (3) partition amendment; codex PERF-P0-2).** Protocol cd3391579666 ->
+  cc0fead2e9ca (full: cd3391579666491e0e4434b656eca893fcd30aa20f3822ad49bc27afff3b2076 ->
+  cc0fead2e9cafb40d71a39b1a162196f1be8b8465c1809418757ee2777a448cd), recorded as the `amendments` entry
+  PERF-2-1. Located by a profile-mode run of F1 replay, F3 warm and X1 warm outside evidence (cProfile callees
+  of `solve_route`, `reproduce`, `_dispatch_solve`) and one timing smoke with a temporary collector probe (not
+  committed; it showed the collector's pauses already fall inside named boundaries, so no `gc` boundary).
+  Named, measured, exclusive operations (the residual is counted once, as before):
+  - F1 replay (v2 route): `job` += `JobService.reproduce` (the replay's job layer: submit, executor);
+    `bundle` += `revision_run:run_v2_compiled_session` (the module attribute `revision_replay._reproduce_v2`
+    calls: the fresh session, minus `run_v2_compiled`); new `replay` = `jobs.runner:reproduce_bundle` (bundle
+    read, recorded policies, `replay_v2`'s comparison, stage events). In timing-run1 these were in other.
+  - F3 warm process (legacy route): new `stage` = `jobs.runner:_Body.at`, counted only when its innermost
+    enclosing frame is `glue` (`only_directly_inside`, a new runner option; elsewhere it passes through): the
+    stage events `solve_route` emits at plan, solve and verify (cancellation check and a progress event, store
+    writes). `glue` keeps `solve_route`'s own statements (0.1 ms in the smoke) and still counts in other.
+  - X1 warm discard (other 40-41 ms): the refusal's projected message (`operations.project_error`, the message
+    catalogue's lazy YAML load on a process's first refusal), added to the legacy route's `respond`.
+  - Runner: `summary.json` gets per row `other_max_s`, `upper_n`, `upper_misses` and a `partition_upper` block;
+    the SUMMARY line gets `upper=OK|FAIL(<misses>/<n>)` (admitted samples, timing mode; `n/a` otherwise) and
+    `setup_upper=<over>/<n>` (cold warm-up, warm discard, warm-sep, a replay row's discarded cold: reported, not
+    judged). `partition=` keeps its meaning (`other >= 0`). The exit code is unchanged.
+  - Affected rows (a new target is entered): F1 replay; F2, F3, F4 every kind (`stage`); X1 cold and warm
+    (`respond`). F1 cold/warm/c1/c2, F5, F5D, S1, X2, F6, F7 enter no new target (their partition is unchanged).
+  Alternative: rename `glue`'s time or widen `job` over the stage events (rejected by codex: name the operation).
+  Reversible by: reverting this commit (protocol back to cd3391579666).
+  Re-measure (orchestrator, quiet host, no other job; not run here):
+  ```
+  git -C /home/eajfpeters/Code/OpenFlowsheet worktree add --detach /home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf-p0b <amendment commit>
+  cd /home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf-p0b && /home/eajfpeters/Code/OpenFlowsheet/.claude/skills/line07/run.sh perf-p0b-timing env PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode timing --fixture F1 --kinds replay --out evidence/PERF/<sha12 of the amendment commit>/timing-run2 --tag run2-f1
+  ... same with --fixture F2 F3 F4 X1 --kinds cold warm c1 c2 --tag run2-legacy (whole warm processes with discard and separators, all N)
+  ```
+  Expected: `upper=OK`, `partition=OK`, `identity=OK`; F1 replay `exact_replay:MATCH`; then `run.py --identity`
+  over timing-run1 and timing-run2 PASS; copy `evidence/` back to the perf worktree. Supersession record (to
+  write with the result): timing-run2's F1:replay, F2:*, F3:*, F4:*, X1:* rows supersede timing-run1's same rows
+  for gate P0 (3) and the card; timing-run1's other rows stand; timing-run1's samples are kept unchanged.
