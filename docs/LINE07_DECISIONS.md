@@ -2937,3 +2937,13 @@ digests move on every v2-compiled row, through `model_version` (I4's move by con
 contradict each other for these fields. To codex as PERF-2-RES for the ruling on the judge. f6a2f167 cherry-picks
 main's c422d2c7 (X08 harvest rows) onto wp/PERF (PERF-2-6); the merge will see the same change on both sides.
 The P0 re-measure waits until K0c's full check ends (quiet host).
+
+### LINE07-PERF-2-RES (2026-12-14)
+
+Codex (`docs/derivations/PERF-2-RES-codex.md`): the STOP stays until a reversible reconstruction proof exists, not a
+mask; strict judges stay strict (and `identity_across` gains structural, completeness and presence checks);
+without_PERF2 for the registry. Reading of the signed card text "P1 exact reuse proved bit-identical" (hub quoted it;
+it names no certificate bytes): numerical identity with registered provenance moves, proved by reconstruction to the
+exact P0 digests. DECISION: no amendment card. Alternative: a DECISION-REQUEST for an explicit amendment.
+Reversible by: filing that card before P1 is declared passed. The raw drift and the proof go on the budget card.
+WO PERF-2b (opus-engineer, `docs/briefs/LINE07-PERF-2b.md`) launches after the P0 re-measure (quiet host).
