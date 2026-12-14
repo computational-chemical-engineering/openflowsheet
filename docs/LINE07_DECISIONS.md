@@ -3266,3 +3266,5 @@ it. P1 code complete; next PERF-6.
 
 - Codex filed verbatim `docs/derivations/POL-1-codex.md`. Card `ofs-line07-pre10-policy` (A policy plus standing
   merge approval, B policy only, C no change; rec A), file `docs/briefs/LINE07-POL-card.md`.
+- Rec changed A -> B (hub's objection, accepted): a Desk sign-off approves one action once, so a standing merge
+  approval cannot come from a card; if the user wants one, it comes from them directly (chat or their CLAUDE.md).
