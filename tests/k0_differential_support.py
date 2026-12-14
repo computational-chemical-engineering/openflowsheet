@@ -13,6 +13,12 @@ the seed's differential, importable without the native module so that its own te
   native everywhere): `raw - allowed`. `6b` (a non-reference or unqualified leg against the
   oracle): the NaN pattern, every non-finite value's bits (NaN payloads aside, §7.6b judges the
   pattern), and finite values within |k - o| <= 2^-40 max(|k|, |o|, 1).
+
+`raw` is also split into five disjoint classes (codex K0-CI1; diagnostics only, no judge reads
+them), asserted to sum to `raw`: both NaN differing in the sign bit alone (`raw_nan_sign_only`),
+both NaN differing in the payload (`raw_nan_payload`, sign or not), +0 against -0
+(`raw_opposite_zeros`), other finite values (`raw_finite_other`), and a NaN or an infinity against
+anything else (`raw_nonfinite_mismatch`). `nan_patterns` lists the NaN bit patterns of an array.
 """
 
 from __future__ import annotations
@@ -30,6 +36,34 @@ JUDGE: dict[str, Judge] = {"reference": "bitwise", "non-reference": "6b", "unqua
 
 def bits(values: Array) -> NDArray[np.uint64]:
     return np.ascontiguousarray(values, dtype=np.float64).view(np.uint64)
+
+
+SIGN = np.uint64(1 << 63)
+
+
+def nan_patterns(values: Array) -> dict[str, int]:
+    """Each NaN bit pattern of `values` (as `0x…` hex) and how many positions carry it."""
+    patterns, counts = np.unique(bits(values)[np.isnan(values)], return_counts=True)
+    return {f"{int(p):#018x}": int(c) for p, c in zip(patterns, counts, strict=True)}
+
+
+def partition(native: Array, oracle: Array) -> dict[str, int]:
+    """The raw differences in the five classes of the module docstring; they sum to `raw`."""
+    k, o = bits(native), bits(oracle)
+    raw = k != o
+    both_nan = np.isnan(native) & np.isnan(oracle)
+    finite = np.isfinite(native) & np.isfinite(oracle)
+    zeros = raw & finite & (native == 0.0) & (oracle == 0.0)
+    classes = {
+        "raw_nan_sign_only": raw & both_nan & ((k ^ o) == SIGN),
+        "raw_nan_payload": raw & both_nan & ((k ^ o) != SIGN),
+        "raw_opposite_zeros": zeros,
+        "raw_finite_other": raw & finite & ~zeros,
+        "raw_nonfinite_mismatch": raw & ~both_nan & ~finite,
+    }
+    counts = {name: int(mask.sum()) for name, mask in classes.items()}
+    assert sum(counts.values()) == int(raw.sum()), counts
+    return counts
 
 
 def compare(
@@ -54,5 +88,5 @@ def compare(
         "allowed_differences": int(allowed.sum()),
         "failures": int(failing.sum()),
         "max_scaled_difference": float(scaled.max(initial=0.0)),
-    }
+    } | partition(native, oracle)
     return counts, failing

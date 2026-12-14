@@ -168,3 +168,11 @@ evidence archive.
   v0.1.0 changelog's review table has had a `T08` row since the release (CHANGELOG.md:837, `tested`): the release's
   own package is reviewed in it, so the union, not the bare 18, is the table's set. Alternative: drop the T08 row
   from the table (changes a released text). Reversible by: the one line in `tests/v0_1_support.py`.
+- **K0-22 The raw count is partitioned (codex K0-CI1), diagnostics only.** `k0_differential_support.partition`
+  splits `raw` into `raw_nan_sign_only`, `raw_nan_payload`, `raw_opposite_zeros`, `raw_finite_other`,
+  `raw_nonfinite_mismatch`, asserts the sum, and every `compare` report carries the five; `nan_patterns` adds each
+  side's NaN bit patterns to the two `cubic_roots` comparisons, and `test_missing_root_sentinel_bits` records the
+  sentinel bits. No judge reads them; Q1 unchanged (`_dot` alone has the allowance). TR09 (x86-64, numpy 2.2.4, the
+  CI 49153390444 manylinux x86-64 wheel): `np.nan`, `np.sort`'s NaN slots, the oracle's and the native missing roots
+  are all `0x7ff8000000000000`; random states 1,901,900 NaN slots each side, near coalescence 126,100, every class
+  0. The ARM split (raw 1,901,921 and 126,100 at d7e13960) waits for the next CI run's report.

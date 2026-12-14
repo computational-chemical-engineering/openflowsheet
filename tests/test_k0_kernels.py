@@ -16,7 +16,7 @@ from types import ModuleType, SimpleNamespace
 
 import numpy as np
 import pytest
-from k0_differential_support import compare
+from k0_differential_support import compare, nan_patterns, partition
 
 from openflowsheet import __version__, kernels
 from openflowsheet.kernel_source import KERNEL_SOURCE_SHA256
@@ -291,3 +291,49 @@ def test_ci_classifies_before_the_differential() -> None:
     assert "scripts/k0_leg_class.py" in job
     assert job.count("tests/test_k0_seed_differential.py") == 1
     assert "OFS_K0_LEG=non-reference" not in job
+
+
+PARTITION_CLASSES = (
+    "raw_nan_sign_only",
+    "raw_nan_payload",
+    "raw_opposite_zeros",
+    "raw_finite_other",
+    "raw_nonfinite_mismatch",
+)
+
+
+@pytest.mark.parametrize(
+    ("native", "oracle", "expected"),
+    [
+        (_nan(0, 1 << 51), _nan(1, 1 << 51), "raw_nan_sign_only"),  # 0x7ff8... vs 0xfff8...
+        (_nan(0, 1 << 51), _nan(0, (1 << 51) | 5), "raw_nan_payload"),  # same sign
+        (_nan(0, 1 << 51), _nan(1, 1), "raw_nan_payload"),  # sign and payload both differ
+        (0.0, -0.0, "raw_opposite_zeros"),
+        (1.0, float(np.nextafter(1.0, 2.0)), "raw_finite_other"),  # one ulp
+        (5e-324, -5e-324, "raw_finite_other"),  # opposite subnormals are not zeros
+        (np.nan, 1.0, "raw_nonfinite_mismatch"),  # NaN mask
+        (np.inf, -np.inf, "raw_nonfinite_mismatch"),  # inf mismatch
+        (np.inf, 1e308, "raw_nonfinite_mismatch"),
+        (np.nan, np.inf, "raw_nonfinite_mismatch"),
+    ],
+)
+def test_the_raw_partition_classifies_each_difference_once(
+    native: float, oracle: float, expected: str
+) -> None:
+    """Codex K0-CI1: each synthetic raw difference lands in exactly its class, beside equal
+    values (equal NaNs, zeros, infinities) that count in none; the classes sum to `raw`."""
+    left = np.array([native, NANS[0], -0.0, np.inf, 2.0])
+    right = np.array([oracle, NANS[0], -0.0, np.inf, 2.0])
+    counts = partition(left, right)
+    assert counts == {name: int(name == expected) for name in PARTITION_CLASSES}
+    full, _ = compare(left, right, judge="6b")
+    assert full["raw_differences"] == 1 and all(full[name] == counts[name] for name in counts)
+
+
+def test_the_raw_partition_sums_over_a_mixed_array() -> None:
+    native = np.array([NANS[0], NANS[0], 0.0, 1.0, np.nan, 3.0, NANS[2]])
+    oracle = np.array([NANS[1], NANS[2], -0.0, 2.0, 1.0, 3.0, NANS[2]])
+    counts = partition(native, oracle)
+    assert [counts[name] for name in PARTITION_CLASSES] == [1, 1, 1, 1, 1]
+    assert compare(native, oracle)[0]["raw_differences"] == 5
+    assert nan_patterns(native) == {"0x7ff8000000000000": 3, "0x7ff8000000000005": 1}

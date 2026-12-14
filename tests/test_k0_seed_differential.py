@@ -26,7 +26,7 @@ from types import ModuleType
 
 import numpy as np
 import pytest
-from k0_differential_support import JUDGE, bits, compare
+from k0_differential_support import JUDGE, bits, compare, nan_patterns
 from numpy.typing import NDArray
 
 from openflowsheet import kernels
@@ -81,14 +81,22 @@ def _assert_bitwise(
     *,
     nan_payload: bool = True,
     against_oracle: bool = True,
+    patterns: bool = False,
 ) -> None:
     """Raw bits equal (`k0_differential_support.compare`). `nan_payload=False` is `_dot`'s
     exception alone: a NaN meeting a NaN is allowed whatever its sign or payload, every other
     value keeps its raw bits (DECISION K0-6, codex K0-RES Q1). Against the oracle the leg's judge
-    applies (`LEG`); native against native is bitwise on every leg."""
+    applies (`LEG`); native against native is bitwise on every leg. `patterns` adds each side's
+    NaN bit patterns to the report (codex K0-CI1's diagnosis, no judge reads them)."""
     judge = JUDGE[LEG] if against_oracle else "bitwise"
     counts, failing = compare(native, oracle, nan_payload=nan_payload, judge=judge)
-    REPORT[what] = counts | {"judge": judge}
+    entry: dict[str, object] = counts | {"judge": judge}
+    if patterns:
+        entry |= {
+            "native_nan_patterns": nan_patterns(native),
+            "oracle_nan_patterns": nan_patterns(oracle),
+        }
+    REPORT[what] = entry
     if failing.any():
         first = tuple(np.argwhere(failing)[0])
         raise AssertionError(
@@ -173,7 +181,8 @@ def test_cubic_roots_random_states_bitwise() -> None:
     big_a, big_b = _random_states(np.random.default_rng(20261213), RANDOM_STATES)
     with np.errstate(all="ignore"):
         oracle = cubic_roots(big_a, big_b)
-    _assert_bitwise(kernels.native_cubic_roots(big_a, big_b), oracle, "random states")
+    native = kernels.native_cubic_roots(big_a, big_b)
+    _assert_bitwise(native, oracle, "random states", patterns=True)
 
 
 def test_cubic_roots_near_coalescence_bitwise() -> None:
@@ -183,7 +192,8 @@ def test_cubic_roots_near_coalescence_bitwise() -> None:
         oracle = cubic_roots(big_a, big_b)
     # The families straddle the change from one to three roots.
     assert np.isnan(oracle[:, 1]).any() and (~np.isnan(oracle[:, 1])).any()
-    _assert_bitwise(kernels.native_cubic_roots(big_a, big_b), oracle, "near coalescence")
+    native = kernels.native_cubic_roots(big_a, big_b)
+    _assert_bitwise(native, oracle, "near coalescence", patterns=True)
 
 
 def test_cubic_roots_batch_equals_single() -> None:
@@ -238,6 +248,26 @@ def test_oracle_nan_payload_is_not_defined() -> None:
         "batch": f"{int(bits(batch)[0]):#018x}",
         "single": f"{int(bits(single)[0]):#018x}",
         "differ": bool((bits(batch) != bits(single)).all()),
+    }
+
+
+def test_missing_root_sentinel_bits() -> None:
+    """Codex K0-CI1, recorded and not judged: the bits a missing root carries on this leg. The
+    native seed writes `quiet_NaN()` (`native/src/seed.cpp`, `kNaN`); the oracle writes `np.nan`
+    and then `np.sort`s (`methods/cubic_pr.py`, `cubic_roots`). One state with three roots, one
+    with one (A = 2, B = 0.05: Z = 0.0528 and two missing slots)."""
+    big_a, big_b = np.array([0.1, 2.0]), np.array([0.01, 0.05])
+    with np.errstate(all="ignore"):
+        oracle = cubic_roots(big_a, big_b)
+    native = kernels.native_cubic_roots(big_a, big_b)
+    missing = np.isnan(oracle)
+    assert missing.any() and (np.isnan(native) == missing).all()
+    z = np.array([[0.5, np.nan, np.nan]] * 64).T  # the oracle's (3, N) layout before its sort
+    REPORT["missing-root sentinel bits"] = {
+        "np.nan": f"{int(bits(np.array([np.nan]))[0]):#018x}",
+        "np.sort, NaN slots": nan_patterns(np.sort(z, axis=0).T),
+        "oracle cubic_roots": nan_patterns(oracle),
+        "native cubic_roots": nan_patterns(native),
     }
 
 
