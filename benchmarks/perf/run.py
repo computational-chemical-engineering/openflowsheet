@@ -1594,38 +1594,96 @@ def flash_table(counts: Path, key: str = "cold#1", point: str = "drum") -> dict[
     }
 
 
-def identity_across(samples_files: Sequence[Path]) -> int:
-    """Gate P0 (5): per fixture and kind, every sample in `samples_files` (any mode, the pilot
-    included) carries one `x` and one certificate digest; F5D's equal its §4 pins."""
-    seen: dict[str, set[tuple[str, str]]] = defaultdict(set)
+#: The digests a sample carries, in the order `identity_across` compares them.
+DIGESTS = ("x_sha256", "certificate_sha256", "checks_sha256", "structural_sha256")
+#: What else must be equal per fixture and kind (codex PERF-2-RES 1: statuses, refusals, outcomes).
+VERDICT_FIELDS = ("outcome", "verification_status", "refusal_code")
+#: Gate P0 (5)'s existing pins (PERF-plan §4): F5D's x and certificate digests.
+IDENTITY_PINS = {
+    "F5D:cold": (
+        "e83e571c6401a135b923ccd44359accd03eb7c893d2ae7f6137fb93801442af1",
+        "11543719d3cf2f41082a0b921f26204cd66a5c6c7a6f31bab8e3cb4eb031f63b",
+    )
+}
+
+
+def expected_pairs(protocol: Mapping[str, Any], modes: set[str]) -> dict[str, frozenset[str]]:
+    """Every `<row>:<kind>` the protocol registers for a set run in `modes`, with the digests
+    each sample of it must carry (PERF-2b; codex PERF-2-RES 1, "presence incl F5D no bundle"):
+    none on the external rows (F6, F7) and on a registered refusal (its route returns no result),
+    no `structural_sha256` on F5D (the direct route writes no bundle) and on a replay (the
+    replay reports a verdict; its rerun's digests are x and certificate), all four otherwise.
+    A row registered `skipped`, or restricted to modes none of `modes`, is expected nowhere."""
+    pairs: dict[str, frozenset[str]] = {}
+    for fixture in protocol["fixtures"]:
+        if fixture.get("skipped") or (fixture.get("modes") and not modes & set(fixture["modes"])):
+            continue
+        for row in fixture.get("rows") or [fixture["id"]]:
+            for kind in fixture["kinds"]:
+                if fixture["id"] in ("F6", "F7") or "refusal_code" in fixture.get("expected", {}):
+                    present: frozenset[str] = frozenset()
+                elif fixture["id"] == "F5D" or kind == "replay":
+                    present = frozenset(DIGESTS[:3])
+                else:
+                    present = frozenset(DIGESTS)
+                pairs[f"{row}:{kind}"] = present
+    return pairs
+
+
+def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) -> int:
+    """Gate P0 (5), strict (PERF-2b, codex PERF-2-RES 1): over every sample in `samples_files`
+    (any mode, the pilot included), per fixture and kind, one value of each digest
+    (`DIGESTS`, the structural one included) and of each verdict field (`VERDICT_FIELDS`); each
+    sample carries exactly the digests `expected_pairs` names; every expected pair is present
+    and none other; F5D's x and certificate equal their §4 pins. Skipped and `child_error`
+    samples carry nothing and count as absent. No field is masked."""
+    seen: dict[str, set[tuple[str | None, ...]]] = defaultdict(set)
     modes: dict[str, set[str]] = defaultdict(set)
+    presence: dict[str, set[frozenset[str]]] = defaultdict(set)
+    absent = 0
     for path in samples_files:
         for line in path.read_text("utf-8").splitlines():
             s = json.loads(line)
-            if s.get("skipped") or s.get("outcome") in (None, "child_error"):
+            if (
+                s.get("skipped")
+                or "skipped" in s.get("flags", ())
+                or s.get("outcome")
+                in (
+                    None,
+                    "child_error",
+                )
+            ):
+                absent += 1
                 continue
             kind = {"warm-discard": "warm", "warm-sep": "warm", "cold-warmup": "cold"}.get(
                 s["kind"], s["kind"]
             )
             key = f"{s['fixture']}:{kind}"
-            seen[key].add((str(s.get("x_sha256")), str(s.get("certificate_sha256"))))
+            seen[key].add(tuple(s.get(name) for name in (*DIGESTS, *VERDICT_FIELDS)))
+            presence[key].add(frozenset(name for name in DIGESTS if s.get(name) is not None))
             modes[key].add(s["mode"])
-    pins = {
-        "F5D:cold": (
-            "e83e571c6401a135b923ccd44359accd03eb7c893d2ae7f6137fb93801442af1",
-            "11543719d3cf2f41082a0b921f26204cd66a5c6c7a6f31bab8e3cb4eb031f63b",
-        )
-    }
-    bad = [k for k, v in seen.items() if len(v) != 1 or (k in pins and v != {pins[k]})]
+    expected = expected_pairs(protocol, set().union(*modes.values()) if modes else set())
+    missing = sorted(set(expected) - set(seen))
+    unexpected = sorted(set(seen) - set(expected))
+    differing = sorted(k for k, v in seen.items() if len(v) != 1)
+    wrong_presence = sorted(k for k, v in presence.items() if k in expected and v != {expected[k]})
+    pinned = sorted(
+        k
+        for k, pin in IDENTITY_PINS.items()
+        if k in seen and {(v[0], v[1]) for v in seen[k]} != {pin}
+    )
     for key in sorted(seen):
-        (x, c), *_ = sorted(seen[key])
+        x, c, _checks, structural, outcome, *_ = sorted(seen[key], key=repr)[0]
         print(
-            f"{key} modes={','.join(sorted(modes[key]))} x={x[:12]} cert={c[:12]} "
-            f"distinct={len(seen[key])}"
+            f"{key} modes={','.join(sorted(modes[key]))} x={str(x)[:12]} cert={str(c)[:12]} "
+            f"structural={str(structural)[:12]} outcome={outcome} distinct={len(seen[key])}"
         )
+    bad = missing or unexpected or differing or wrong_presence or pinned
     print(
-        f"{'PASS' if not bad else 'FAIL'} identity rows={len(seen)} "
-        f"differing={','.join(bad) or '-'}"
+        f"{'PASS' if not bad else 'FAIL'} identity rows={len(seen)} expected={len(expected)} "
+        f"absent_samples={absent} missing={','.join(missing) or '-'} "
+        f"unexpected={','.join(unexpected) or '-'} differing={','.join(differing) or '-'} "
+        f"presence={','.join(wrong_presence) or '-'} pins={','.join(pinned) or '-'}"
     )
     return 0 if not bad else 1
 
@@ -1668,7 +1726,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if arguments.compare_counts:
         return compare_counts(*arguments.compare_counts)
     if arguments.identity:
-        return identity_across(arguments.identity)
+        return identity_across(
+            arguments.identity, json.loads(Path(arguments.protocol).read_text("utf-8"))
+        )
     if arguments.flash_table:
         table = flash_table(arguments.flash_table)
         print(json.dumps({k: v for k, v in table.items() if k != "rows"}, sort_keys=True))
