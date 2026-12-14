@@ -190,8 +190,10 @@ def test_perf2_a_b_public_route(tmp_path: Path, row: str, outcome: str) -> None:
         print(f"\nPERF-5b F1 IAPWS calls: off {off_counts}, on {on_counts}")
         assert off_counts["wrapped"] == 0 and off_counts["delegate"] > 0
         assert 0 < on_counts["delegate"] < on_counts["wrapped"]
-    else:
-        assert off_counts == on_counts == {"wrapped": 0, "delegate": 0}
+    else:  # F2 is on the legacy route: IAPWS-95 is called, never through a wrapper
+        print(f"\nPERF-5b {row} IAPWS calls: off {off_counts}, on {on_counts}")
+        assert off_counts["wrapped"] == on_counts["wrapped"] == 0
+        assert off_counts["delegate"] == on_counts["delegate"]
 
 
 def test_perf2_a_b_and_exact_counts_on_f5(tmp_path: Path) -> None:
