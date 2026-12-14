@@ -280,3 +280,27 @@ P1 commit.
   `HARVEST_SIZE` (121, 1306, 186) -> (123, 1315, 189), and `test_a21`'s v0.1 quote excludes `evidence/PERF/` (its
   `"PKT"` initial test counted PERF as a P00-T07 package). Alternative: merge `main` into wp/PERF (the
   orchestrator's call). Reversible by: reverting this commit and f6a2f167.
+
+### P0 re-measure (timing-run2) and gate P0 re-judged, by the orchestrator 2026-12-14
+
+Run at d735a898 (PERF-2-1's amendment, pre-P1) from the detached worktree `.claude/worktrees/perf-p0b` (removed
+after), protocol cc0fead2e9ca, host quiet (no agent, no test job; load before <= 1.37), PERF-2-1's two commands:
+`perf-p0b-f1` SUMMARY `sampled=1/1 noisy=0 partition=OK upper=OK setup_upper=0/2 identity=OK wall=19`;
+`perf-p0b-legacy` SUMMARY `sampled=4/4 noisy=1 partition=OK upper=OK setup_upper=0/19 identity=OK wall=100`.
+Evidence `evidence/PERF/d735a8983659/timing-run2/` (91 samples, clean, one git SHA).
+
+Medians, s (N 5): F1 replay 2.1007 (other max 6.7 ms; `exact_replay:MATCH`); F2 cold 2.4456, warm 1.3244, c1 1.3302,
+c2 1.3276; F3 cold 1.4857, warm 0.5209, c1 0.5228, c2 0.5238; F4 cold 1.8143, warm 0.8449; X1 cold 1.0434, warm
+judged on set2: 28.944, 22.984, 23.018, 56.868, 22.326 ms (median 23.018 ms, spread 150 %: noisy again, as in run 1).
+Upper bound: 0 violations in every admitted row and in every setup sample. Dispersion: F3 warm 7.2 % (bound 20 %),
+the rest <= 4.2 %. Identity: `run.py --identity` over pilot, timing-smoke, count-run1, count-run2, profile-run2,
+timing-run1 and timing-run2: PASS, rows 31, none differing. Because `identity_across` does not compare structural
+digests (codex PERF-2-RES), the orchestrator also compared (x, certificate, structural, outcome) per fixture and
+kind between timing-run1 and timing-run2: 14 rows, none differing.
+
+**Supersession record:** timing-run2's F1:replay, F2:*, F3:*, F4:*, X1:* rows supersede timing-run1's same rows for
+gate P0 (3) and the budget card; timing-run1's other rows (F1 cold/warm/c1/c2, F5, F6, F7, S1) stand; timing-run1's
+samples are kept unchanged, as are its original misses (above). Protocol digests: timing-run1 cd3391579666,
+timing-run2 cc0fead2e9ca (PERF-2-1's amendment adds boundaries only).
+
+**Gate P0: met** on (1)-(7), with X1 warm flagged noisy on the card (a 23 ms refusal path).
