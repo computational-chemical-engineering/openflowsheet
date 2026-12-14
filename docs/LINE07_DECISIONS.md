@@ -3172,3 +3172,14 @@ K0-27 glibc-crt accepted-scoped (traced x86_64 manylinux image only, distributio
 held with a release capture list; K0-29 wheels `Apache-2.0 AND BSD-3-Clause AND MIT`, sdist `Apache-2.0` if notices
 only, dynamic metadata. No push or distribution authorization implied. K0d2 (opus-engineer, brief
 `docs/briefs/LINE07-K0d2.md`) applies it; then push wp/K0 for CI (CI must judge), then K0e.
+
+## LINE07-PERF-R-judged (2026-12-14)
+
+PERF-R (reviewer) on wp/PERF da91c0f7: must-fix 1 (P1-6 key maps -0.0 to +0.0 via ADR 0001 D1.5; reproduced on
+PR-C1 and Wilson through `_CachedComposition`), should-fix 4 (Wilson/PR-C1 slower with the cache; `EXACT_REUSE`
+does not reach P1-6; coverage_matrix context; non-float leaves), notes incl. the identity judge passing a head crash
+on a baseline-held pair and its exit code failing on the baseline itself. OQ-3 confirmed; I1-I8 hold on P1-1..P1-4.
+Findings `docs/PERF-review.md` (4fd99318). DECISION PERF-5b-1 (orchestrator default): cache IAPWS-95 only (only
+measured net saving; per-call us uncached/hit/miss Wilson 26/75/115, PR-C1 100/76/195, IAPWS 623/71/725).
+Alternative: PR-C1 behind a measured hit rate. Reversible by one line. Fix round PERF-5b (opus-engineer, brief
+`docs/briefs/LINE07-PERF-5b.md`); sent to codex as PERF-R-RES before launch.
