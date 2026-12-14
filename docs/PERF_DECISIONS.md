@@ -589,3 +589,32 @@ Brief `docs/briefs/LINE07-PERF-3.md`; PERF-plan §5 P1-3, implemented as written
 - **Surface suites and F0** at the head: surface rc 0 (test_t07_*, test_t08_w2_*, test_m07a_surface_chain); F0 `PASS:
   M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`.
 - Lint: ruff check and format clean, mypy clean on `v2_certificate.py` (mypy does not cover `tests/`).
+
+## PERF-4
+
+Brief `docs/briefs/LINE07-PERF-4.md`; PERF-plan §5 P1-4. Commits: code (`PERF-4: one installation legacy store per
+process`), tests (`PERF-4: tests for the shared installation legacy store`).
+
+- **DECISION PERF-4-1 (location of the shared instance).** `INSTALLATION_LEGACY: Final = LegacyStore(available_records)`
+  lives in `records/stack.py`, not in `records/importers/legacy.py` (§5): that file is the `implementation.modules` of
+  the registered `legacy-yaml` data source, so editing it moves that row's digest and the registry digest; `stack.py`
+  is hashed by no registry row and is not in `COMPILER_MODULES`. `runner.py` dropped `LEGACY_STORE` (no alias);
+  `record_stack` and `installation_stack` use `INSTALLATION_LEGACY`. No import cycle (the module imports; mypy clean).
+  Reversible by: reverting the code commit.
+- **Digests.** `scripts/registry_builtin.py --check` clean (registry_sha256 498ce42568513a67970a35d8e870fd35ae2e19b83e445188815bf09cc2c76350 unchanged: `records.json`
+  and the builtin tables are untouched); `compiler_sha256` unchanged by construction (no `COMPILER_MODULES` file edited).
+- **F1 identity** (count mode, all kinds, scratch `--out`, head of the code commit): `run.py --identity count-run3
+  <new>`: `FAIL identity rows=31 expected=31 absent_samples=1 missing=- unexpected=- differing=- presence=-
+  pins=F5D:cold bundle=- canonical=-`, equal to count-run3's own baseline line.
+- **Store boundary of the F1 replay sample: not gone.** count-run3 (c1fce3d5): `store` 1; head: `store` 1 (every other
+  boundary count equal). The protocol's replay sample is one new process (`protocol.json` "replay"), so its first
+  `store()` fills the legacy store whether the store is per call or per process; the replay route fills it once, before
+  and after. P1-4 saves a fill only where one process asks for two stacks (a server or library process that calls
+  `installation_stack()` or `record_stack` more than once); the harness's samples do not measure that. The brief's
+  expectation (absent at the head) does not hold for this protocol.
+- Tests: `tests/test_perf4_installation_store.py` 4 passed; with `test_k05_replay`, `test_f8_replay_v2`,
+  `test_f8_v2_route`, `test_f3_store`, `test_f3_legacy`: 200 passed (110 s).
+- **Surface suites and F0** at the code head (run.sh): surface (`test_t07_*`, `test_t08_w2_*`, `test_m07a_surface_chain`)
+  2545 passed, 28 skipped, rc 0 (1627 s); F0 `PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52,
+  M8 105/105, M9 42/42`.
+- Lint: ruff check, ruff format --check and mypy clean on `stack.py`, `runner.py`, `replay_v2.py` and the test.
