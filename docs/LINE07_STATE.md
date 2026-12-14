@@ -56,86 +56,34 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**PAUSE in force (card `ofs-line07-perf-gate` VERIFIED A): no new feature work order starts until PERF passes.**
-X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
-background (restart after a reset).
+**Position 2026-12-14 23:55 CET. No agent of this session running.** Policy changed today (read first):
+`docs/LINE07_RULES.md` bullets "bit equality of compiled kernels", "threads", "Pre-1.0 policy", "Standing merge
+approval"; ADR 0080 Accepted (trimmed D11), its Amendment 1 on card **`ofs-line07-adr0080-am1` (open)**. Budget
+tight until Thu 2026-12-17 13:00 CET (weekly 75 %): one or two agents, only the items below.
 
-**Position (2026-12-15 ~02:00Z; no agent of this session running).**
+Running jobs (their notices reach the new context):
+- **PERF-6 timing rerun**, job `perf-p1-timing2` (run.sh, PID file `~/.cache/line07/perf-p1-timing2.pid`, log
+  `~/.cache/line07/perf-p1-timing2.log`, about 2.6 h from 23:40 CET), wp/PERF 65c67bcd, out
+  `evidence/PERF/65c67bcdbfbbe1be23e5756082264500748e469c/timing-run2`, protocol 284cd816aaa5. When it ends: judge its
+  SUMMARY line (load flags; identity), then a fresh Sonnet finishes PERF-6 from `docs/briefs/LINE07-PERF-6.md` steps
+  2-6 (count run, judges, card from `~/.cache/line07/perf6-card.py`, gate P1, manifest), with the brief's digest fixed
+  to 284cd816aaa5 and timing-run2 named; timing-run1 (load-flagged, failed) stays as a record.
+- **Main CI 49390640800** (push of 05f59301), watcher shell `gh run watch --interval 300`, log
+  `~/.cache/line07/main-ci-49390640800.watch`. Green: nothing to do. Red: read the failing job, fix on a branch.
+- **K0 CI 49346250271** (wp/K0 f9d1396e), watcher from the previous context. When it ends: the 4 pending licence rows
+  (commands wp/K0 `docs/K0_DECISIONS.md` :236-245); K0e after the budget reset.
+- Codex inbox watcher `hubmsg wait --name OpenFlowsheet-TR09` (restart after a reset if not running: `pgrep -af hubmsg`).
 
-- **wp/PERF (worktree perf, head 3eab503b, local): P1 code complete and reviewed.** PERF-2 to 2g, 3, 4, 5a, 5, the
-  reviewer pass PERF-R (`docs/PERF-review.md`, must-fix 1, should-fix 4) and its fix round PERF-5b all met (LINE07
-  decisions log has each judgment). Cache on `composed.iapws95-v1` only (PERF-5b-1); judge baseline mode
-  `run.py --identity HEAD --identity-baseline BASE --mode count` (PERF-5b-3). compiler_sha256 8746d30f1b83 unchanged.
-  Codex PERF-5b-RES pending (question PERF-5b-4: should a comment-only edit in a COMPILER_MODULES file move every
-  certificate; a fast gate pinning compiler_sha256?): ANSWERED 17:38Z (`docs/derivations/PERF-5b-RES-codex.md`):
-  8b false PASS on skip flags; keep D3; add a digest pin. PERF-5c MET (wp/PERF 65c67bcd, the P1 head). **PERF-6 STOPPED** (host load; see LINE07_DECISIONS 2026-12-14):
-  rerun overnight by the orchestrator after the K1 pilot's timings (`run.sh perf-p1-timing`, out
-  `evidence/PERF/65c67bcdbfbbe1be23e5756082264500748e469c/timing-run2`, move the failed timing-run1 aside first);
-  protocol 284cd816aaa5. **PERF-6 timing rerun RUNNING** (job `perf-p1-timing2`, started 23:40 CET by the orchestrator, out
-  `.../timing-run2`, log `~/.cache/line07/perf-p1-timing2.log`; keep the host quiet, no agent with local runs until it
-  ends; then a fresh Sonnet for count run, judges, card (`~/.cache/line07/perf6-card.py`), manifest). **K1 pilot
-  DONE** (pilot/K1P 8d15e63c, card executed): per call 81x, F5 cold slower (RR cap, finding K1P-F1); codex RR-1
-  (`docs/derivations/RR-1-question.md`) asked, reply-by 12-15 12:00Z; then an RR stop-test WO. **main pushed** 05f59301 (vr-push executed);
-  main CI 49390640682 and 49390640800 running. Was: **PERF-6 running** (sonnet-implementer, perf
-  worktree, brief `docs/briefs/LINE07-PERF-6.md`, started 2026-12-14 ~19:20 local; hours: timing then count run via
-  run.sh `perf-p1-timing`). Keep the host quiet: no second agent, no local tests until its timing run ends. Was: **PERF-6** (sonnet-implementer, brief to write:
-  `docs/derivations/PERF-plan.md` §8 row PERF-6 and §9 gate P1: rerun the frozen protocol in timing mode at the P1
-  head on a quiet host, same protocol digest; the §6 tables in `evidence/PERF/<sha12>/card.md`; the P1 manifest with
-  the harvest step; card notes: PERF-4 fresh-process replay fill 1 to 1 vs in-process 3 to 1 (codex PERF-4-RES);
-  F5 count-mode cold after P1 was 109.9 s, P0 timing median 398.1 s). Then the PERF merge card via hub.
-- **wp/K0 (worktree k0, head f9d1396e, pushed):** K0d and K0d2 met (licences `--check` pass with 4 rows pending a
-  refresh, `--release` FAIL by design). **CI 49346250271 running**, watched by background shell `b75s46x4v` (`gh run
-  watch --interval 300`; log `~/.cache/line07/k0-ci-49346250271.watch`; after a reset its notice still arrives).
-  When it ends: refresh the 4 pending inventory rows from its artifacts (commands in wp/K0 `docs/K0_DECISIONS.md`
-  :236-245), then **K0e** (opus-engineer, brief to write): codex K0-CI2's AVX-512 diagnostic (save the failing arrays,
-  replay on the same runner and wheel with AVX-512 on and off, first divergent intermediate) **plus** codex
-  PERF-R-RES B's stable-ABI requirement (`native/CMakeLists.txt` makes `Development.SABIModule` optional; nanobind
-  3.1.0 cmake :463-467 drops STABLE_ABI silently: require it, Py_LIMITED_API, Windows PE imports `python3.dll`, the
-  same wheel on 3.12 and 3.13+) **plus** CI reading METADATA/PKG-INFO licence fields from built artifacts. Then
-  **K0f**: the isolated llvm-mingw UCRT x64 probe beside MSVC (the user's question; codex PERF-R-RES B lists the
-  requirements; verbatim `docs/derivations/PERF-R-RES-codex.md`); a Desk card only if a switch is proposed. Then the
-  conditional ADR 0079 acceptance card.
-- **Budget tight (hub 2026-12-14):** weekly 75 %, reset Thu 2026-12-17 13:00 CET; other coding sessions paused, this
-  one exempt. Until then: PERF-6, the K1 pilot and (if ADR 0080 accepted) WO-POL-1 only; one agent at a time where
-  possible; K0e and W3 wait.
-- **Pre-1.0 policy** signed (card `ofs-line07-pre10-policy` A, executed): rules bullets in `docs/LINE07_RULES.md`;
-  standing merge approval in force. ADR 0080 drafted (d611b805); acceptance card `ofs-line07-adr0080` open (rec A:
-  trimmed D11, lean WO-POL-1 next); codex ADR0080-REV requested (non-blocking).
-- **K1 pilot card `ofs-line07-k1-pilot` signed A, VERIFIED** (19:20:31Z, tolerance not bitwise): launch
-  `docs/briefs/LINE07-K1P.md` (opus-engineer) when PERF-6's timing run ends (after the vr-push checks); write
-  `executed` when the pilot reports.
-- **VR:** merged into local main 9df14399 (card `ofs-line07-vr-merge` executed, STOPPED before push: harvest a50 fails
-  in the main checkout on a git-ignored local file; clean-worktree checks pass). Card **`ofs-line07-vr-push` signed A and VERIFIED**
-  (19:08:44Z): execute A verbatim (card text) as soon as PERF-6's timing run ends (DECISION LINE07-VRPUSH-defer),
-  then write `executed` on the card.
-  Follow-up WO (small, branch): `scripts/t08_support_matrix.py:291 _manifests` skips git-ignored paths, with a test.
-- main is about 90 commits ahead of origin (the VR merge plus docs-only LINE07 logs), all local.
-- Briefs give each agent its own scratch subdirectory (a K0d/PERF scratch collision happened once).
+Then, in order:
+1. **RR1** (opus-engineer, brief `docs/briefs/LINE07-RR1.md`, codex RR-1 ruling): launch when the PERF-6 timing rerun
+   ends (it runs F5 solves). The decanter's biggest lever: 98 % of F5's RR iterations are capped calls.
+2. Lean WO-POL-1 (F0 `--diff`, ADR 0080 D11 as signed; with Amendment 1 if signed): brief to write, Opus.
+3. PERF merge (standing approval: CI green on four legs at wp/PERF's head, F0 on main after) once PERF-6 passes.
+4. After the reset: K0e (codex K0-CI2 AVX-512 diagnostic, stable-ABI requirement, licence fields), K0f (llvm-mingw
+   probe), K1 proper (from pilot/K1P 8d15e63c: thin wrapper, wheels, qualification, F_B1 per codex RR-1 Q3), W3.
 
-Long jobs go through
-`.claude/skills/line07/run.sh` (registered with jobwatch; no quiet windows on TR09).
-**wp/VR green** (CI 49165151416 at e841c340); manifest `tested` 4a2b8d6b (local); card `ofs-line07-vr-merge` with the
-user (A: merge 4a2b8d6b, F0, harvest and F1 tests, registry check, push main, delete worktree; B hold). On hub's
-doorbell: verify, then act on VERIFIED only.
-
-1. VR: VR-4 done; wp/VR pushed at 2a7a8f70, CI watched (log `~/.cache/line07/wp-VR-ci.log`); when green: manifest
-   `tested` WITH its harvest rows updated in the same commit, merge card (Desk); then push wp/VR, CI on all legs (watch q_decanter, note §9 Q3),
-   merge card (Desk).
-2. **P2 design (the user 2026-12-13: proceed with the design):** brief `docs/briefs/LINE07-PERF-P2D.md` (architect,
-   note `docs/derivations/PERF-P2-design.md` plus a proposed ADR). Launch it at the first free agent slot (VR-3 or
-   PERF-1 reporting; launched 2026-12-13 in VR-3's slot). Pilot and profile are in (wp/PERF 8e405f27 profile-run2; pilot cd256614): F5 cold 395 s, PR
-   53 %, flash search 46.5 %; **F5 c2 7909 s** (1 % spec change, 20x base): a finding for the design and the card.
-   PERF-1 reports: judge on its acceptance. Then the timing baseline via `.claude/skills/line07/run.sh
-   perf-p0-timing ...` (command in `docs/PERF_DECISIONS.md`) on a quiet host (no VR suites running). Then PERF-2
-   (P1-1, P1-2, P1-5) and, beside it, the P2 design pass (architect) on P0's profile with compiled kernels in scope
-   (the user 2026-12-13; DECISION LINE07-PERF-compiled; codex's PERF-REV-2 answer folded in; an ADR before any build
-   change). Questions for the user: the decanter budget (aspiration 2 s) and M2 (OQ-4); both go on the budget
-   card (Decision Desk; the user 2026-12-13: every decision via the Desk, never in chat).
-3. **W3**: one WO merging main into wp/W3 (conflicts in `verify/phase_check.py`, registry re-pin, 31 mypy errors,
-   the joint D5 (d) x trial-map control, triage 3.2b); the U-2 card; WO6; close-out (triage 2.1c). Paused by the
-   PERF gate unless it counts as merge work (ask the user at the budget card).
-4. **1.0 contract revision**: deferred to 0.8 planning (DECISION LINE07-C10-feedback).
-5. Then WT, the X items, REL070.
+Done today: PERF-5c met; K1 pilot executed (per call 81x; F5 cold 166.7 s native vs 106.2 s Python, RR cap finding);
+vr-push executed (main pushed 05f59301); cards pre10-policy, adr0080, k1-pilot executed.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
