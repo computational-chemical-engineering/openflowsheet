@@ -110,6 +110,7 @@ from openflowsheet.phase.contract import (
     solve,
 )
 from openflowsheet.phase.labels import label
+from openflowsheet.phase.reuse import EXACT_REUSE
 from openflowsheet.records.lock import (
     build_lock,
     data_lock_sha256,
@@ -272,10 +273,15 @@ class _Material:
         """A fresh composition on the lock (ADR 0063 D8) and a material model over it, through
         `compose_method` (a delegating method by `compose`, unchanged; a native one by
         `compose_native`, F4-WO5c). A delegating method of `_CACHED_METHODS` is wrapped in its own
-        `_CachedComposition` (PERF-5)."""
+        `_CachedComposition` (PERF-5), unless `exact_reuse_disabled()` holds (PERF-R finding 3):
+        the switch is read once per composition, so its store is built or skipped as a whole."""
         (substream,) = self.substreams  # the slice: one substream (F5-WO2 widens it)
         provider = compose_method(self.descriptor, self.lock, substream, convention=self.convention)
-        if isinstance(provider, ComposedProvider) and self.descriptor.id in _CACHED_METHODS:
+        if (
+            isinstance(provider, ComposedProvider)
+            and self.descriptor.id in _CACHED_METHODS
+            and EXACT_REUSE.get()
+        ):
             provider = _CachedComposition(provider)
         composition = Composition(substream, self.descriptor.id, self.descriptor.version, provider)
         return MaterialModel(self.lock, [composition], self.scales), provider

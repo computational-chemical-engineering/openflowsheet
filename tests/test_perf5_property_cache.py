@@ -45,6 +45,7 @@ from openflowsheet.methods.compose import ComposedProvider, compose  # noqa: E40
 from openflowsheet.methods.delegated_face import delegated_face  # noqa: E402
 from openflowsheet.methods.native import NativeProvider  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
+from openflowsheet.phase.reuse import exact_reuse_disabled  # noqa: E402
 from openflowsheet.thermo import (  # noqa: E402
     FlashRequest,
     FlashResult,
@@ -471,6 +472,70 @@ def test_vi_pr_c1_wilson_coolprop_and_native_are_not_wrapped(identifier: str) ->
     _, provider = _material_of(identifier).fresh()
     assert not isinstance(provider, route._CachedComposition)
     assert type(provider) in (ComposedProvider, NativeProvider)
+
+
+# -- the switch: `exact_reuse_disabled()` reaches P1-6 (PERF-R finding 3, codex PERF-R-RES A) -----
+
+
+def _iapws_delegate_calls(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
+    """Calls of `_CachedComposition` (the wrapper), of `ComposedProvider` (an unwrapped
+    composition, or the one inside a wrapper) and of the IAPWS-95 delegate."""
+    counts = {"wrapped": 0, "composed": 0, "delegate": 0}
+    for name in ("evaluate_phase", "flash"):
+        delegate = getattr(Iapws95Provider, name)
+        composed = getattr(ComposedProvider, name)
+        cached = getattr(route._CachedComposition, name)
+
+        def at_delegate(self: Any, request: Any, context: Any, _f: Any = delegate) -> Any:
+            counts["delegate"] += 1
+            return _f(self, request, context)
+
+        def at_composed(self: Any, request: Any, context: Any, _f: Any = composed) -> Any:
+            counts["composed"] += 1
+            return _f(self, request, context)
+
+        def at_wrapper(self: Any, request: Any, context: Any, _f: Any = cached) -> Any:
+            counts["wrapped"] += 1
+            return _f(self, request, context)
+
+        monkeypatch.setattr(Iapws95Provider, name, at_delegate)
+        monkeypatch.setattr(ComposedProvider, name, at_composed)
+        monkeypatch.setattr(route._CachedComposition, name, at_wrapper)
+    return counts
+
+
+def test_reuse_off_the_iapws_composition_is_not_wrapped_and_calls_the_delegate_each_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    counts = _iapws_delegate_calls(monkeypatch)
+    material = _material_of("composed.iapws95-v1")
+    state = StreamState(n=(1.0,), temperature=330.0, pressure=101325.0)
+    request = PropertyRequest(state=state, phase="LIQUID", properties=("h",), derivatives=("T",))
+    with exact_reuse_disabled():
+        _, provider = material.fresh()
+        assert type(provider) is ComposedProvider
+        for _ in range(3):
+            assert provider.evaluate_phase(request, CONTEXT).status == "ok"
+    assert counts == {"wrapped": 0, "composed": 3, "delegate": 3}
+    _, provider = material.fresh()  # the control: on, wrapped, one delegate call
+    assert type(provider) is route._CachedComposition
+    for _ in range(3):
+        provider.evaluate_phase(request, CONTEXT)
+    assert counts == {"wrapped": 3, "composed": 4, "delegate": 4}
+
+
+def test_reuse_off_fb04_makes_one_delegate_call_per_request(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """FB-04 end to end under `exact_reuse_disabled()`: no wrapper, and the IAPWS-95 delegate call
+    count equals the request count (the uncached run)."""
+    counts = _iapws_delegate_calls(monkeypatch)
+    document = json.loads(FB04.read_text(encoding="utf-8"))
+    with exact_reuse_disabled():
+        route.run_v2_compiled(document, stack(), F6_COMPILED_V1)
+    print(f"\nPERF-5b FB-04 reuse off: {counts}")
+    assert counts["wrapped"] == 0
+    assert counts["composed"] == counts["delegate"] > 0
 
 
 # -- (iv), (vii), (viii): FB-04, cached against uncached ----------------------------------------

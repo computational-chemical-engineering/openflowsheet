@@ -1,8 +1,12 @@
 """Exact reuse inside one flash and one material model (PERF-plan §5 P1-1, P1-2; I1-I8).
 
 **The switch** (`EXACT_REUSE`, default on; `exact_reuse_disabled()` for the A/B tests): a
-`ContextVar`, read when a flash starts, so a store is built or skipped as a whole. No environment
-variable.
+`ContextVar` that governs three stores: P1-1 (a material model's native flashes, read when a flash
+starts), P1-2 (this module's `reusing_face`, read when a flash starts) and P1-6 (the v2-compiled
+route's `_CachedComposition`, read when a composition is made). Each store is built or skipped as
+a whole. P1-3 (the certificate's lookups) and P1-4 (the record stack's loader store) are not under
+it. No environment variable. A `ContextVar` set in this process does not reach a solve in a spawned
+job process (`application/jobs/executor.py`).
 
 **P1-2** (`reusing_face`): a native flash wraps its face once in `ExactEvaluate` when the face's
 class opts in with `pure_evaluate = True` (its `evaluate` reads only its arguments and read-only
@@ -31,7 +35,8 @@ import numpy as np
 
 from openflowsheet.methods.phase_model import PhaseModelEvaluator, PhaseModelValues
 
-#: On by default; `exact_reuse_disabled()` turns every store off for its block (PERF A/B tests).
+#: On by default; `exact_reuse_disabled()` turns P1-1, P1-2 and P1-6 off for its block (PERF A/B
+#: tests), in this thread or task.
 EXACT_REUSE: Final[ContextVar[bool]] = ContextVar("openflowsheet_exact_reuse", default=True)
 
 

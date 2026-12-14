@@ -31,11 +31,13 @@ import pytest
 ROOT: Final = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+import openflowsheet.application.v2_compiled_run as route  # noqa: E402
 from benchmarks.perf.fixtures import BUILDERS  # noqa: E402
 from openflowsheet.application.cli import main  # noqa: E402
 from openflowsheet.material import model as material  # noqa: E402
 from openflowsheet.methods.cubic_pr import CubicPR  # noqa: E402
 from openflowsheet.phase.reuse import exact_reuse_disabled  # noqa: E402
+from openflowsheet.thermo.iapws95 import Iapws95Provider  # noqa: E402
 
 DRUM: Final = "decanter#drum"
 #: PERF-1 count-run1 (P0 SHA 8e405f27): `CubicPR.evaluate` calls per drum PH flash, all / distinct.
@@ -149,14 +151,47 @@ def _equal(off: SimpleNamespace, on: SimpleNamespace) -> None:
     )
 
 
+@contextlib.contextmanager
+def _iapws_calls() -> Iterator[dict[str, int]]:
+    """P1-6's counts in this process (PERF-R finding 3): requests the route makes of a wrapped
+    composition, and every IAPWS-95 delegate call."""
+    counts = {"wrapped": 0, "delegate": 0}
+    with pytest.MonkeyPatch.context() as patch:
+        for name in ("evaluate_phase", "flash"):
+            delegate = getattr(Iapws95Provider, name)
+            cached = getattr(route._CachedComposition, name)
+
+            def at_delegate(self: Any, request: Any, context: Any, _f: Any = delegate) -> Any:
+                counts["delegate"] += 1
+                return _f(self, request, context)
+
+            def at_wrapper(self: Any, request: Any, context: Any, _f: Any = cached) -> Any:
+                counts["wrapped"] += 1
+                return _f(self, request, context)
+
+            patch.setattr(Iapws95Provider, name, at_delegate)
+            patch.setattr(route._CachedComposition, name, at_wrapper)
+        yield counts
+
+
 @pytest.mark.parametrize(("row", "outcome"), [("F1", "CONVERGED"), ("F2", "CONVERGED")])
 def test_perf2_a_b_public_route(tmp_path: Path, row: str, outcome: str) -> None:
+    """F1 is IAPWS-95, so its A/B also covers P1-6 (PERF-5b): off, no request reaches a wrapper
+    and the delegate is called; on, every request goes through one and the delegate is called
+    less often. The solve runs in this process (the counts would be zero otherwise)."""
     project, revision_id = _project(tmp_path, row)
-    with exact_reuse_disabled():
+    with exact_reuse_disabled(), _iapws_calls() as off_counts:
         off = _solve(project, revision_id)
-    on = _solve(project, revision_id)
+    with _iapws_calls() as on_counts:
+        on = _solve(project, revision_id)
     assert off.solved["outcome"] == outcome and off.solved["verification_status"] == "VERIFIED"
     _equal(off, on)
+    if row == "F1":
+        print(f"\nPERF-5b F1 IAPWS calls: off {off_counts}, on {on_counts}")
+        assert off_counts["wrapped"] == 0 and off_counts["delegate"] > 0
+        assert 0 < on_counts["delegate"] < on_counts["wrapped"]
+    else:
+        assert off_counts == on_counts == {"wrapped": 0, "delegate": 0}
 
 
 def test_perf2_a_b_and_exact_counts_on_f5(tmp_path: Path) -> None:
