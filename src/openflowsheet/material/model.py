@@ -104,6 +104,7 @@ from openflowsheet.phase.indicators import (
 )
 from openflowsheet.phase.labels import candidates_of, label
 from openflowsheet.phase.multiphase import FaceFlash, Slot, implicit_rows, solve_set, test_set
+from openflowsheet.phase.reuse import EXACT_REUSE, freeze
 from openflowsheet.phase.stability import stability
 from openflowsheet.phase.types import (
     EquilibriumResult,
@@ -351,6 +352,9 @@ class MaterialModel:
         #: A delegating composition's delegated face by substream (`_face_provider`), `None`
         #: where the method has none.
         self._delegated: dict[str, DelegatedProvider | None] = {}
+        #: PERF P1-1: a native point's last successful flash, kept by the point object and the
+        #: inputs' exact bits (`_flash`; `phase.reuse`); one entry per point, frozen (I6).
+        self._native: dict[str, tuple[_Point, bytes, tuple[EquilibriumResult, FaceFlash]]] = {}
 
     # -- registration ---------------------------------------------------------------------------
 
@@ -609,9 +613,24 @@ class MaterialModel:
         basis = FlashBasis(point.masses)
         try:
             if isinstance(provider, NativeProvider):
-                return native_flash(
-                    tuple(inputs), point.spec, "method", provider, basis, point=point_id
+                if not EXACT_REUSE.get():
+                    return native_flash(
+                        tuple(inputs), point.spec, "method", provider, basis, point=point_id
+                    )
+                # P1-1 (PERF-plan §5): the flash is a function of the point and the inputs alone
+                # (F5-W2a3 R2); an exact repeat on this model returns the stored answer, and every
+                # caller's bookkeeping runs on it as on a fresh one.
+                bits = _bits(inputs)
+                stored = self._native.get(point_id)
+                if stored is not None and stored[0] is point and stored[1] == bits:
+                    return stored[2]
+                found = freeze(
+                    native_flash(
+                        tuple(inputs), point.spec, "method", provider, basis, point=point_id
+                    )
                 )
+                self._native[point_id] = (point, bits, found)
+                return found
             faced = self._face_provider(point)
             if (
                 isinstance(faced, DelegatedProvider)
