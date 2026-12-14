@@ -5,7 +5,7 @@
 # The summary is the log's last line that starts with PASS, FAIL, GATE or SUMMARY, or else the exit code alone.
 # Registered with jobwatch (hub procedure shared/procedures/jobwatch.md) when `jobrun` exists: set LINE07_EXPECT
 # (seconds, default 7200; jobwatch kills at 3x) and LINE07_CORES (default 1); LINE07_QUIET=1 makes it a quiet
-# timing job (waits for the host to be free, admits nothing else while it runs).
+# timing job once jobwatch quiet windows are enabled on the host (not on TR09 yet: jobrun refuses --quiet).
 set -u
 name=$1; shift
 dir=$HOME/.cache/line07; mkdir -p "$dir"
