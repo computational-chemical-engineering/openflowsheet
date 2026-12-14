@@ -62,7 +62,7 @@ background (restart after a reset).
 
 Running (2026-12-15 ~01:00Z): **two agents**. PERF-5b (opus-engineer, wp/PERF, brief `docs/briefs/LINE07-PERF-5b.md`:
 the reviewer's fix round, findings `docs/PERF-review.md` 4fd99318; IAPWS-only cache, DECISION PERF-5b-1) and K0d2
-(opus-engineer, wp/K0, brief `docs/briefs/LINE07-K0d2.md`: codex K0d-RES applied). Codex PERF-R-RES pending, incl.
+(done: wp/K0 f9d1396e pushed; CI 49346250271 running; then the inventory refresh and K0e). Codex PERF-R-RES pending, incl.
 the user's question (2026-12-14): llvm-mingw instead of MSVC for Windows native (probe WO + Desk card after codex's
 read). After K0d2: push wp/K0 (CI must judge), then K0e. After PERF-5b: PERF-6 (timing, quiet host). **P1 code complete on wp/PERF (da91c0f7)**: PERF-2 to 2g, 3, 4, 5a, 5 met
 (PERF-5: FB-04 IAPWS calls 260 to 129, warm about 945 to 885 ms, no digest moved; codex PERF-5-RES pending; stop

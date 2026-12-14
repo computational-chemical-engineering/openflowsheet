@@ -3195,3 +3195,16 @@ archive, flags, ABI, imports, licence trace). **Critical, independent of MinGW:*
 missing: require the target and Py_LIMITED_API, inspect the final Windows PE imports `python3.dll`, test the same wheel
 on 3.12 and 3.13+. Queued for wp/K0 after K0d2 (K0e scope grows: AVX-512 diagnostic plus the SABI requirement); the
 llvm-mingw probe follows as K0f; a Desk card only for a switch.
+
+## LINE07-K0d2-judged (2026-12-14)
+
+K0d2 (opus-engineer) met its acceptance on wp/K0 f9d1396e (5174c7f3 K0-30, de015af7 K0-27, b2a531bb K0-31, 67027067
+K0-28, 66564985 K0-29, f9d1396e manifest). Spot-checks: `--check` pass (0 problems, 4 pending a refresh), `--check
+--release` FAIL (12 problems), evidence file byte-equal to main's. The engineer fetched crtn.S at glibc-2.28: same
+licence and exception as crti.S (closes codex's caveat). K0-30 (release fails on any ruling not `cleared`) and K0-31
+(each ruling names the wheels it covers, so the untraced aarch64 glibc-crt stays pending) accepted by me: K0-31
+implements codex's no-generalization rule; reversible by reverting b2a531bb. Wheel METADATA `Apache-2.0 AND
+BSD-3-Clause AND MIT`, sdist PKG-INFO `Apache-2.0` with `Dynamic: License-Expression`, via an in-tree provider
+`native/build_support/licence.py`. Note for K0e: the metadata build test skips without scikit-build-core (repo venv,
+probably CI): K0e makes the CI `--wheels`/`--sdist` check read METADATA/PKG-INFO from the built artifacts. Pushed
+wp/K0 (CI must judge K0d/K0d2 and give K0e's data): CI 49346250271.
