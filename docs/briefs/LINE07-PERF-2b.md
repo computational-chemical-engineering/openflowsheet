@@ -10,13 +10,13 @@ reconstruction, never by masking; the raw drift is disclosed on the budget card.
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf`, branch `wp/PERF` (head 65d52f34). Run with
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf`, branch `wp/PERF` (head 76920201). Run with
 `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1
 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1`. Commit named paths only, prefix `PERF-2b:`, trailers `Co-Authored-By: Claude
 Opus 5.5 <noreply@anthropic.com>` and `Claude-Session: https://claude.ai/code/session_015Acof1nLKMy3Lsg6MpcJUZ`.
 DECISIONs in a new section `## PERF-2b` of `docs/PERF_DECISIONS.md`. Do not push. **No `src/` change: production
 replay and manifest semantics stay as they are**; the proof lives in `benchmarks/perf/` and `tests/`. No timing-mode
-run. A detached worktree `.claude/worktrees/perf-p0b` may exist for the orchestrator's re-measure: do not touch it.
+run. The P0 re-measure is done (gate P0 met, wp/PERF 76920201); timing-run2 is one more P0 set for the strict judge.
 
 ## The finding (PERF-2, `docs/PERF_DECISIONS.md` "PERF-2 results", PERF-2-5)
 
