@@ -20,6 +20,7 @@ from typing import Any
 
 import yaml
 from conftest import PUBLIC_ROOT, REPO_ROOT
+from v0_1_support import V0_1_REVIEWED
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import v0_1_gate  # noqa: E402
@@ -137,8 +138,10 @@ def test_the_reproducibility_promise_is_adr_0007_f1_verbatim() -> None:
 
 def test_the_review_table_is_every_manifests_status() -> None:
     statuses = {}
-    # The v0.1.0 section reviews the release's packages (P, K, T); v0.2's (M01 on) are not in it.
-    for path in sorted((REPO_ROOT / "evidence").glob("[PKT]*/*/manifest.json")):
+    # The v0.1.0 section reviews the release's packages and T08; v0.2's (M01 on), K0 and later
+    # ids are not in it: the explicit set, not a pattern (K0c).
+    for package in sorted(V0_1_REVIEWED):
+        (path,) = sorted((REPO_ROOT / "evidence" / package).glob("*/manifest.json"))
         document = json.loads(path.read_text(encoding="utf-8"))
         statuses[document["work_package"]] = document["status"]
     rows = dict(re.findall(r"^\| (\w+) \| `(\w+)` \|", section(), flags=re.MULTILINE))

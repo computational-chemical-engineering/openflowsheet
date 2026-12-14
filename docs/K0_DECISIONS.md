@@ -155,3 +155,16 @@ binding before the four-leg CI run. No native source, OFS number, digest or mani
 - **Q4** (K0-16): may a CI leg's fingerprint become `reference` by registry entry after review of its first bitwise
   run, and does the match include `KERNEL_SOURCE_SHA256` (then every kernel source change re-registers)? Default
   taken: yes to both, nothing registered yet.
+
+## K0c
+
+CI fix round of CI 49153390444 at d7e13960 (every kernel job green; every check leg and default-install fail 4
+tests): the `native` extra's MR-12 audit, the v0.1 changelog filter, the ARM NaN partition (codex K0-CI1), the Q4
+evidence archive.
+
+- **K0-21 The v0.1 set has one definition, `tests/v0_1_support.py`.** `V0_1_PACKAGES` (the 18 ids of K0-20) moved
+  there from `tests/test_t08_w2_support_envelope.py`; the changelog test reads `V0_1_REVIEWED = V0_1_PACKAGES |
+  {"T08"}` instead of the glob `evidence/[PKT]*/*/manifest.json`, which matched `K0` (and would match `PERF`). The
+  v0.1.0 changelog's review table has had a `T08` row since the release (CHANGELOG.md:837, `tested`): the release's
+  own package is reviewed in it, so the union, not the bare 18, is the table's set. Alternative: drop the T08 row
+  from the table (changes a released text). Reversible by: the one line in `tests/v0_1_support.py`.
