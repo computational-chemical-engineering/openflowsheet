@@ -3043,3 +3043,13 @@ flip on a root offset of 1.8e-101; native batch vs native single also failing ru
 K0e, a CI diagnostic (save the failing arrays once, replay same bytes on the same runner and wheel with AVX-512 on and
 off, trace prefilter Z, check the label at test lines 212-213), after K0d. Q4: nominate only the reviewed AVX2
 default fingerprint with a runtime dispatch match and a tested auto fallback; the AVX-512 FAIL stays strict.
+
+## LINE07-PERF-2e-judged (2026-12-14, orchestrator)
+
+PERF-2e (opus-engineer) wp/PERF 8354947b..0bf21129: archive in git (sha256 e564b4be checked by the orchestrator),
+safe `--extract`; canonical digest on revision_eo (F2, F3) and legacy_eo (F4) via solve_route's certificate captured
+on the glue boundary (PERF-2e-1); presence by protocol and route with historical exemption by protocol digest,
+`bundle_unbound` names the missing side (PERF-2e-2); 6 controls; proof from fresh extraction PASS 22/21, 362, 6/6;
+45 tests; surface 2545 passed, F0 PASS; manifest `evidence/PERF/30f20a135f5e/` implemented, HARVEST_SIZE (125, 1323,
+191). Judged: acceptance met. Sent to codex as PERF-2e-RES (PERF-2e-1 two documents by design; abc5526b in the exempt
+list; the glue-frame capture noted for PERF-6). Next on PERF: PERF-3 and PERF-4 briefs.
