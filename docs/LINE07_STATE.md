@@ -60,10 +60,9 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2026-12-14 ~20:00Z): K0d only. PERF-5a met (wp/PERF 6a58951a; codex PERF-5a-RES pending: 5a-1 placement
-(b) v2_compiled_run.py, 5a-2 cache ok only, 5a-3 byte-image test; PERF-5 brief after the ruling). PERF-2 to 2g,
-PERF-3, PERF-4 met (codex accepted). VR merged locally 9df14399, push stopped (harvest a50 on an ignored local
-file); card `ofs-line07-vr-push` on the Desk (A: clean-worktree checks then push). Then PERF-5 (Opus, P1-6 wrap, placement per PERF-5a), PERF-6. wp/K0 CI 49241525454 at 4efce718 FAILED: ruff E501
+Running (2026-12-14 ~22:00Z): K0d only. **P1 code complete on wp/PERF (da91c0f7)**: PERF-2 to 2g, 3, 4, 5a, 5 met
+(PERF-5: FB-04 IAPWS calls 260 to 129, warm about 945 to 885 ms, no digest moved; codex PERF-5-RES pending; stop
+PERF-5-3 fix accepted). VR merged locally 9df14399, push stopped; card `ofs-line07-vr-push` open on the Desk. Next: one reviewer pass on wp/PERF (P1), then PERF-6 (Sonnet, P1 timing rerun on a quiet host, after K0d's check; card notes: PERF-4 fresh-process 1 to 1 vs in-process 3 to 1). wp/K0 CI 49241525454 at 4efce718 FAILED: ruff E501
 (K0d fixes) and the AVX-512 Ubuntu default-dispatch differential (LINE07-K0-CI2; codex: unresolved, a one-ulp input
 flip; next K0e, a CI diagnostic, after K0d; Q4 = the reviewed AVX2 default fingerprint only) and K0d
 (opus-engineer, worktree k0, brief `docs/briefs/LINE07-K0d.md`; commits up to 4a090b46; its full `scripts/check.sh`

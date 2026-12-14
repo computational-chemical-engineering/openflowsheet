@@ -3137,3 +3137,14 @@ cache's defaults, refusals and exceptions call through, net cost re-measured; 5a
 (codex reproduced the alias: a mutated nested derivative returned on the next hit): private frozen snapshots or fresh
 copies on every successful return, with mutation tests. PERF-5 brief `docs/briefs/LINE07-PERF-5.md`; launched
 (opus-engineer).
+
+## LINE07-PERF-5-judged (2026-12-14)
+
+PERF-5 (opus-engineer, P1-6) met its acceptance on wp/PERF b7352167, fa365fe8, 6e9b5f80, 6687568c, da91c0f7: the three
+delegated compositions wrapped per composition in `_Material.fresh` (`_CachedComposition`), ok-only, I6 by private
+snapshot with fresh dicts on every return; FB-04 IAPWS delegate calls 260 to 129 per solve, replay 138.3 to 83.0 ms,
+end-to-end warm about 945 to 885 ms; F1/F2/F3 identity differing=-, no digest moved, compiler_sha256 8746d30f
+unchanged. Stop PERF-5-3 (coverage_matrix.py:399 passes context None): fix 6687568c accepted by me (None skips the
+cache, the pre-PERF-5 answer; script unhashed); the cleaner EvaluationContext in coverage_matrix.py and the two
+type: ignore go to the reviewer pass. Sent as PERF-5-RES. P1 code complete. Next: one reviewer pass on wp/PERF, then
+PERF-6 (timing rerun on a quiet host, after K0d's check).
