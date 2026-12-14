@@ -519,3 +519,6 @@ PERF part; binding). No `src/` change, no solve regenerated, no existing sample,
   raw FAIL; 4 limitations; PERF2E-SURFACE folded in from 509a85bb, src/ unchanged since), harvest rows (5, class P),
   `HARVEST_SIZE` (124, 1319, 190) to (125, 1323, 191), `docs/support-matrix.md` re-emitted;
   `tests/test_t08_w2_support_envelope.py tests/test_m07a_harvest.py` 44 passed.
+- **Surface rerun at 8e709448** (the manifest commit; log `~/.cache/line07/perf2e-surface.log`): LINE07 surface suites
+  2545 passed, 28 skipped (1578 s), `surface=0`; F0 `PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85,
+  M7 52/52, M8 105/105, M9 42/42`. Confirms the manifest's PERF2E-SURFACE fold-in.
