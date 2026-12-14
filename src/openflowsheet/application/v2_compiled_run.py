@@ -227,12 +227,19 @@ class _CachedComposition(ComposedProvider):
     def describe_method(self) -> MethodDescription:
         return self._composed.describe_method()
 
+    # A caller outside the frozen protocol passes no context (`scripts/coverage_matrix.py`
+    # `measure`): no key can be built without one, so it is answered uncached, as before PERF-5.
+
     def evaluate_phase(
-        self, request: PropertyRequest, context: EvaluationContext
+        self, request: PropertyRequest, context: EvaluationContext | None
     ) -> PropertyResult:
+        if context is None:
+            return self._composed.evaluate_phase(request, context)  # type: ignore[arg-type]
         return self._cache.evaluate_phase(request, context)
 
-    def flash(self, request: FlashRequest, context: EvaluationContext) -> FlashResult:
+    def flash(self, request: FlashRequest, context: EvaluationContext | None) -> FlashResult:
+        if context is None:
+            return self._composed.flash(request, context)  # type: ignore[arg-type]
         return self._cache.flash(request, context)
 
 
