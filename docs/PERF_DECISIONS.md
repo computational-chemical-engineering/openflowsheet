@@ -618,3 +618,22 @@ process`), tests (`PERF-4: tests for the shared installation legacy store`).
   2545 passed, 28 skipped, rc 0 (1627 s); F0 `PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52,
   M8 105/105, M9 42/42`.
 - Lint: ruff check, ruff format --check and mypy clean on `stack.py`, `runner.py`, `replay_v2.py` and the test.
+
+### PERF-4: the orchestrator's judgment (2026-12-14)
+
+The brief's item "the F1 replay sample's `store` boundary absent at the head" was the brief's error: each replay
+sample is a fresh process (`protocol.json` `child_replay`), so its first `store()` fills the store either way, and the
+harness cannot see a per-process saving. Restated and measured by the orchestrator instead: one process, one
+public-route stack (`runner.record_stack(None)`) then two replay stacks (`replay_v2.installation_stack()`), each
+`.legacy.store()` called, fills counted by wrapping `LegacyStore.store`, in detached worktrees at c1fce3d5 and
+b0f4a076: **before 3 fills (0.867, 0.805, 0.767 s), after 1 fill (0.867 s)**. PERF-4 met on that criterion.
+
+## PERF-2g (codex PERF-2f-RES follow-ups; orchestrator, 2026-12-14)
+
+Codex confirmed the last recognized presence amendment in protocol order governs. Pinned in
+`tests/test_perf2_reconstruct.py::test_the_exemption_transition_at_perf_2f_is_pinned`: per protocol digest,
+(required under PERF-2e-2 alone, required under PERF-2f): the four P0/P1/PERF-2d digests (False, False); abc5526b
+(False, True); 318b90f9 (PERF-2e smokes) and the current protocol (True, True). Mutation check: with
+`PRESENCE_AMENDMENTS = ("PERF-2e-2",)` the test fails; restored, it passes. The stale `BOUND` comment in
+`benchmarks/perf/run.py` now says within a sample and, for the canonical digest, across samples. ruff, format, mypy
+clean. No protocol or sample change.

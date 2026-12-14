@@ -1665,7 +1665,9 @@ def flash_table(counts: Path, key: str = "cold#1", point: str = "drum") -> dict[
 #: The digests a sample carries, in the order `identity_across` compares them.
 DIGESTS = ("x_sha256", "certificate_sha256", "checks_sha256", "structural_sha256")
 #: The bundle-binding digests (PERF-2d-3): required by protocol and route on a sample under
-#: `PRESENCE_AMENDMENTS`' rules (`binding_required`, `expected_bound`), compared to each other only.
+#: `PRESENCE_AMENDMENTS`' rules (`binding_required`, `expected_bound`); compared to each other
+#: within a sample (`bundle_unbound`), and `certificate_canonical_sha256` across samples (PERF-2f,
+#: `canonical=`).
 BOUND = ("certificate_canonical_sha256", "bundle_certificate_sha256")
 #: The protocol amendments whose `exempt_protocol_sha256` names the protocols before the rules; the
 #: last of them in the protocol governs (PERF-2f dropped PERF-2e-1's protocol from the list).

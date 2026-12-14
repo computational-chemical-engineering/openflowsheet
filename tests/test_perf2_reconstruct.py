@@ -460,6 +460,26 @@ def test_the_exemption_is_by_protocol_digest(
     assert "bundle=F3:c1,F3:c2,F3:cold,F3:warm" in line
 
 
+def test_the_exemption_transition_at_perf_2f_is_pinned() -> None:
+    """Codex PERF-2f-RES: the last presence amendment in protocol order governs. Per protocol
+    digest, exempt (False) or required (True) under PERF-2e-2 alone and under PERF-2f: only the
+    unused intermediate PERF-2e-1 protocol (abc5526b) flips to required."""
+    current = run.file_sha256(ROOT / "benchmarks/perf/protocol.json")
+    before_2f = PROTOCOL | {
+        "amendments": [a for a in PROTOCOL["amendments"] if a.get("decision") != "PERF-2f"]
+    }
+    old = next(a for a in PROTOCOL["amendments"] if a.get("decision") == "PERF-2e-2")
+    smoke = "318b90f90781c4264ded694a57593358438a2949333c0645e517ff82cb19a54d"  # PERF-2e's smokes
+    table = {d: (False, False) for d in old["exempt_protocol_sha256"]}
+    (flip,) = [d for d in table if d.startswith("abc5526b")]
+    table |= {flip: (False, True), smoke: (True, True), current: (True, True)}
+    assert len(table) == 7
+    for digest, want in table.items():
+        sample = {"protocol_sha256": digest}
+        got = (run.binding_required(before_2f, sample), run.binding_required(PROTOCOL, sample))
+        assert got == want, digest[:12]
+
+
 def test_strict_identity_fails_a_sample_unbound_from_its_bundle(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
