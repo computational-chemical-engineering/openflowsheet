@@ -60,18 +60,19 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running: **no agent** (keep it so: the timing baseline runs). **Timing baseline** started 2026-12-13 20:28Z (worktree
-perf, `run.sh perf-p0-timing`, log `~/.cache/line07/perf-p0-timing.log`, PID in `~/.cache/line07/perf-p0-timing.pid`,
-about 9-10 h): when it ends, judge it on PERF-plan §9 gate P0 (the partition bound, N, reruns), send the result to
-codex, write the PERF-2 brief (P1-1, P1-2, P1-5; plus the base/c1/c2 initializer capture from PERF-1-RES) and launch.
-**wp/VR green** (CI 49165151416 at e841c340); manifest `tested` 4a2b8d6b (local); card `ofs-line07-vr-merge` with the user
-(A: merge 4a2b8d6b, F0, harvest and F1 tests, registry check, push main, delete worktree; B hold). wp/K0: CI 49153390444 at d7e13960 failed 4 repo tests on every leg, kernel jobs all green (LINE07-K0-CI1); fix
-round K0c (brief `docs/briefs/LINE07-K0c.md`, opus-engineer) launches when the timing baseline ends, after codex's
-K0-CI1 reply; then push, CI, and K0's evidence, codex's K0-RES rulings, Q4 and the `[native]` licence R entry on
-the ADR 0079 acceptance card. PERF-1 done and judged (wp/PERF 6fe861b6, P0 SHA 8e405f27). P2 design main
-35e013de. **Timing baseline next:** when VR-4's tests end and no local test job runs, start the command in
-`docs/PERF_DECISIONS.md` "PERF-1 results" (`run.sh perf-p0-timing ...`, about 9-10 h); no local test agent until it
-ends; then PERF-2.
+Running (2026-12-14 04:30Z): **two agents**, K0c (opus-engineer, worktree k0, brief `docs/briefs/LINE07-K0c.md`)
+and PERF-2 (opus-engineer, worktree perf, brief `docs/briefs/LINE07-PERF-2.md`). Watcher `hubmsg wait` in the
+background. **Gate P0 judged** (LINE07-PERF-P0-judged, codex PERF-P0-2): met except (3), the partition upper bound
+on F1 replay and F3's warm process (glue). PERF-2 Task 0 amends the boundaries and writes the re-measure command;
+**the orchestrator runs it when both agents have ended, quiet host, no other job**, then rechecks both bounds,
+identity and dispersion before declaring P0 passed. Decanter F5 cold median 398.082 s (N 3 of 4).
+When K0c reports: judge it, push wp/K0, CI, then the ADR 0079 acceptance card (K0 evidence, codex K0-RES Q1-Q3, Q4
+Ubuntu fingerprint nomination, the `[native]` licence R entry, package name `openflowsheet-native`, opt-in install).
+When PERF-2 reports: judge it on its acceptance, send to codex; then the re-measure; then PERF-3/PERF-4, P2-0a.
+Separate small WO later: F6's negative `twin_build_s` timing defect (codex PERF-1-RES).
+**wp/VR green** (CI 49165151416 at e841c340); manifest `tested` 4a2b8d6b (local); card `ofs-line07-vr-merge` with the
+user (A: merge 4a2b8d6b, F0, harvest and F1 tests, registry check, push main, delete worktree; B hold). On hub's
+doorbell: verify, then act on VERIFIED only.
 
 1. VR: VR-4 done; wp/VR pushed at 2a7a8f70, CI watched (log `~/.cache/line07/wp-VR-ci.log`); when green: manifest
    `tested` WITH its harvest rows updated in the same commit, merge card (Desk); then push wp/VR, CI on all legs (watch q_decanter, note §9 Q3),
