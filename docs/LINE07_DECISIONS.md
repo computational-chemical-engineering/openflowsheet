@@ -3256,3 +3256,8 @@ it. P1 code complete; next PERF-6.
   equal, one re-take after E1) is not bit equality and stands until the user says otherwise. ADR 0079 gets an
   amendment recording this before any kernel merges; F0 and released pins move only by a registered re-take.
 - Card ofs-line07-k1-pilot (unsigned) re-worded: action A without the bitwise report (`docs/briefs/LINE07-K1P-card.md`).
+
+## 2026-12-14 card ofs-line07-k1-pilot signed A (19:20:31Z), VERIFIED by the orchestrator (key 032ee0a5ae620a90)
+
+- On the re-worded text (tolerance, not bitwise). Order when PERF-6's timing run ends: vr-push action A first (its
+  checks), then K1P (opus-engineer, `docs/briefs/LINE07-K1P.md`); K1P's own timings wait for PERF-6's count run.

@@ -87,8 +87,9 @@ background (restart after a reset).
   **K0f**: the isolated llvm-mingw UCRT x64 probe beside MSVC (the user's question; codex PERF-R-RES B lists the
   requirements; verbatim `docs/derivations/PERF-R-RES-codex.md`); a Desk card only if a switch is proposed. Then the
   conditional ADR 0079 acceptance card.
-- **K1 pilot card `ofs-line07-k1-pilot`** on the Desk (19:25Z, rec A; card file `docs/briefs/LINE07-K1P-card.md`):
-  on VERIFIED A, write brief `docs/briefs/LINE07-K1P.md` (opus-engineer) and launch after PERF-6's timing run.
+- **K1 pilot card `ofs-line07-k1-pilot` signed A, VERIFIED** (19:20:31Z, tolerance not bitwise): launch
+  `docs/briefs/LINE07-K1P.md` (opus-engineer) when PERF-6's timing run ends (after the vr-push checks); write
+  `executed` when the pilot reports.
 - **VR:** merged into local main 9df14399 (card `ofs-line07-vr-merge` executed, STOPPED before push: harvest a50 fails
   in the main checkout on a git-ignored local file; clean-worktree checks pass). Card **`ofs-line07-vr-push` signed A and VERIFIED**
   (19:08:44Z): execute A verbatim (card text) as soon as PERF-6's timing run ends (DECISION LINE07-VRPUSH-defer),
