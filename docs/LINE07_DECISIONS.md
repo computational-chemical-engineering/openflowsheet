@@ -3128,3 +3128,12 @@ ms per solve. Placement (b) `application/v2_compiled_run.py:206 _Material.fresh`
 file is in neither COMPILER_MODULES nor a registry row); (a) inside compose moves compiler_sha256, four method
 self-hashes and the registry digest. Sent to codex as PERF-5a-RES with rulings 5a-1 (placement b), 5a-2 (cache ok
 results only, I5), 5a-3 (I6 by byte-image test). PERF-5 brief waits on them. Slot use: K0d only.
+
+## LINE07-PERF-5a-RES (2026-12-14, codex 15:36Z; verbatim `docs/derivations/PERF-5a-RES-codex.md`)
+
+Codex: 5a-1 accept placement (b) `_Material.fresh`, three method ids only, independent per composition, dispatch and
+both descriptions preserved, cached vs uncached identity checked; 5a-2 ok-only by an explicit option keeping the
+cache's defaults, refusals and exceptions call through, net cost re-measured; 5a-3 byte-image test alone rejected
+(codex reproduced the alias: a mutated nested derivative returned on the next hit): private frozen snapshots or fresh
+copies on every successful return, with mutation tests. PERF-5 brief `docs/briefs/LINE07-PERF-5.md`; launched
+(opus-engineer).
