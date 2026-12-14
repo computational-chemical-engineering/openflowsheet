@@ -4,7 +4,8 @@ Build lane, `opus-engineer`. **Do not spawn sub-agents yourself.** Rules: `docs/
 Budget about 100k context: read by `sed -n` range and `grep -n`; never read a log or a wheel listing whole.
 Report 150-250 words.
 
-Authority: card `ofs-line07-k0-step0` as in `docs/briefs/LINE07-K0d.md`. **Binding ruling:** codex K0d-RES, verbatim
+Authority: card `ofs-line07-adr0079-step0` VERIFIED A (K0 on wp/K0, Step 0 only; no merge, no PyPI upload, no publish;
+ADR 0079 and R-1087 stay `proposed`). **Binding ruling:** codex K0d-RES, verbatim
 in `docs/derivations/K0d-RES-codex.md` (on main). It authorizes no push, publication or distribution.
 
 ## Where
