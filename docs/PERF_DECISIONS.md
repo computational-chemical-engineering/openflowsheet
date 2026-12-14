@@ -187,11 +187,18 @@ P1 commit.
   Reversible by: reverting this commit (protocol back to cd3391579666).
   Re-measure (orchestrator, quiet host, no other job; not run here):
   ```
-  git -C /home/eajfpeters/Code/OpenFlowsheet worktree add --detach /home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf-p0b <amendment commit>
-  cd /home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf-p0b && /home/eajfpeters/Code/OpenFlowsheet/.claude/skills/line07/run.sh perf-p0b-timing env PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode timing --fixture F1 --kinds replay --out evidence/PERF/<sha12 of the amendment commit>/timing-run2 --tag run2-f1
+  git -C /home/eajfpeters/Code/OpenFlowsheet worktree add --detach /home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf-p0b d735a8983659c04e5e4d1afda1c6791103c63328
+  cd /home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf-p0b && /home/eajfpeters/Code/OpenFlowsheet/.claude/skills/line07/run.sh perf-p0b-timing env PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode timing --fixture F1 --kinds replay --out evidence/PERF/d735a8983659/timing-run2 --tag run2-f1
   ... same with --fixture F2 F3 F4 X1 --kinds cold warm c1 c2 --tag run2-legacy (whole warm processes with discard and separators, all N)
   ```
   Expected: `upper=OK`, `partition=OK`, `identity=OK`; F1 replay `exact_replay:MATCH`; then `run.py --identity`
   over timing-run1 and timing-run2 PASS; copy `evidence/` back to the perf worktree. Supersession record (to
   write with the result): timing-run2's F1:replay, F2:*, F3:*, F4:*, X1:* rows supersede timing-run1's same rows
   for gate P0 (3) and the card; timing-run1's other rows stand; timing-run1's samples are kept unchanged.
+  Smoke (timing `--smoke`, N = 1, at d735a898, outside evidence in the session scratchpad; load 0.97-1.39 with
+  K0c's tests running: not evidence): `partition=OK upper=OK setup_upper=0/13 identity=OK`, 30 samples, every
+  outcome as expected. other, s: F1 replay 0.0064 (`replay` 0.029, total 2.023); F3 warm/c1/c2 0.0004 (`stage`
+  0.0027, `glue` 0.0001); F3 cold 0.0061; F2 warm/c1/c2 0.0004, cold 0.0060; F4 warm 0.0005, cold 0.0061; X1 cold
+  0.0056 (`respond` 0.0417), warm 0.0003, warm discard 0.0004 (`respond` 0.0405; was 40-41 ms of other). The
+  smoke's `stage` is 2.7 ms where timing-run1's F3 `glue` was 26-57 ms: the store writes ran slower in timing-run1;
+  the re-measure shows which.
