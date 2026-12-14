@@ -2898,3 +2898,8 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   committed as 4a2b8d6b with 3 harvest rows, HARVEST_SIZE (123, 1312, 186), support matrix re-emitted; envelope,
   harvest, manifest tests 801 passed; F1 identity 6 passed; registry clean. Not pushed (manifest-only commit, as X08).
   VR-MERGE-1 to codex (reply-by 05:00Z), then the merge card.
+- 2026-12-14 DECISION LINE07-VR-MERGE-1-RES: codex (filed `docs/reviews/VR-MERGE-1-codex.md`): no objection to option
+  A at 4a2b8d6b; keep `tested`, the follow-ups (route-level derived coverage and guard before that route is enabled)
+  and codehealth's red visible; recheck F0, harvest, F1, registry on the actual merge. `git merge-tree` clean (main
+  changed only docs since base 692a7385). DECISION-REQUEST `ofs-line07-vr-merge` sent to hub (A merge 4a2b8d6b + checks
+  + push main + delete worktree, rec; B hold); draft `docs/briefs/LINE07-VR-merge-card.md`. Request closed.
