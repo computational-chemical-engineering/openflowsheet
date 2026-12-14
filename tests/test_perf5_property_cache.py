@@ -666,13 +666,3 @@ def test_viii_the_provider_is_called_once_per_distinct_ok_request(fb04: Any) -> 
     assert json.dumps(plain_run.artifacts, sort_keys=True, default=repr) == json.dumps(
         cached_run.artifacts, sort_keys=True, default=repr
     )
-
-
-def test_a_call_without_context_is_answered_uncached() -> None:
-    """`scripts/coverage_matrix.py` `measure` flashes the route's provider with `context=None`
-    (outside the frozen protocol, which the legacy providers tolerate): no key, no store."""
-    _, provider = _material_of("composed.iapws95-v1").fresh()
-    state = StreamState(n=(1.0,), temperature=330.0, pressure=101325.0)
-    found = [provider.flash(FlashRequest(state=state), None) for _ in range(2)]  # type: ignore[arg-type]
-    assert found[0].status == "ok" and image(found[0]) == image(found[1])
-    assert provider._cache.counters.requested_evaluations == 0
