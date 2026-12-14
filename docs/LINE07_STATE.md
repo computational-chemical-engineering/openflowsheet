@@ -56,7 +56,7 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**Position 2026-12-14 23:55 CET. No agent of this session running.** Policy changed today (read first):
+**Position 2026-12-14 23:20 CET (timing rerun PID 778913 started about 23:10). No agent of this session running.** Policy changed today (read first):
 `docs/LINE07_RULES.md` bullets "bit equality of compiled kernels", "threads", "Pre-1.0 policy", "Standing merge
 approval"; ADR 0080 Accepted (trimmed D11), its Amendment 1 on card **`ofs-line07-adr0080-am1` (open)**. Budget
 tight until Thu 2026-12-17 13:00 CET (weekly 75 %): one or two agents, only the items below.
@@ -77,7 +77,8 @@ Running jobs (their notices reach the new context):
 Then, in order:
 1. **RR1** (opus-engineer, brief `docs/briefs/LINE07-RR1.md`, codex RR-1 ruling): launch when the PERF-6 timing rerun
    ends (it runs F5 solves). The decanter's biggest lever: 98 % of F5's RR iterations are capped calls.
-2. Lean WO-POL-1 (F0 `--diff`, ADR 0080 D11 as signed; with Amendment 1 if signed): brief to write, Opus.
+2. POL-1, the combined lean WO-POL-1 (opus-engineer, brief `docs/briefs/LINE07-POL-1.md`, wp/POL; Amendment 1's
+   items in one separate commit). Launch with or after RR1, never during a timing run (F0 solves load the host).
 3. PERF merge (standing approval: CI green on four legs at wp/PERF's head, F0 on main after) once PERF-6 passes.
 4. After the reset: K0e (codex K0-CI2 AVX-512 diagnostic, stable-ABI requirement, licence fields), K0f (llvm-mingw
    probe), K1 proper (from pilot/K1P 8d15e63c: thin wrapper, wheels, qualification, F_B1 per codex RR-1 Q3), W3.
@@ -88,8 +89,8 @@ vr-push executed (main pushed 05f59301); cards pre10-policy, adr0080, k1-pilot e
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
 - Closed: VR-MERGE-1 answered 02:13Z (`docs/reviews/VR-MERGE-1-codex.md`): no objection to A.
-- Open card: `ofs-line07-vr-merge` (sent 02:3xZ): on VERIFIED A, run the action text in
-  `docs/briefs/LINE07-VR-merge-card.md` verbatim, then write `executed`.
+- Closed: `ofs-line07-vr-merge` executed (wp/VR merged 9df14399, main pushed 05f59301).
+- Open card: `ofs-line07-adr0080-am1` (status open at 23:15 CET 12-14).
 - Closed: K0-CI1 answered 00:30Z (`docs/derivations/K0-CI1-codex.md`): K0c supported and extended (items 5-7);
   Q4: nominate the exact Ubuntu fingerprint on the card; K1 brief owes a NaN-bits digest test.
 - Closed: VR-CI1 answered 21:17Z (`docs/reviews/VR-CI1-codex.md`): fix accepted, comment fixed e841c340, no blocker.
