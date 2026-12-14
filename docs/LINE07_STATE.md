@@ -60,10 +60,10 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2026-12-14 ~11:30Z): **two agents**. PERF-2d (opus-engineer, worktree perf, brief
-`docs/briefs/LINE07-PERF-2d.md`: codex PERF-2b-RES `docs/derivations/PERF-2b-RES-codex.md`, the bundle-set judge
-defect at reconstruct.py:603, the pack listing and archive, the next-protocol canonical digest, rerun, manifest and
-harvest; PERF-2c did lint only, clean, no commit) and K0d
+Running (2026-12-14 ~13:30Z): **one agent**. PERF-2d done and judged met (wp/PERF 509a85bb, manifest
+`evidence/PERF/938e29e0b9d8/` implemented, HARVEST_SIZE (124, 1319, 190); surface and F0 PASS); sent to codex as
+PERF-2d-RES with K0-CI2 (reply by 2026-12-15T14:00Z). wp/K0 CI 49241525454 at 4efce718 FAILED: ruff E501 (K0d fixes)
+and the AVX-512 Ubuntu default-dispatch differential (LINE07-K0-CI2, codex) and K0d
 (opus-engineer, worktree k0, brief `docs/briefs/LINE07-K0d.md`; commits up to 4a090b46; its full `scripts/check.sh`
 runs as `k0d-check`, PID in `~/.cache/line07/k0d-check.pid`, log `~/.cache/line07/k0d-check.log`; the agent resumes on
 its notice). **PERF-2b acceptance met** (orchestrator ran the resume steps, wp/PERF 6c093f2b: 22/22 rows reconstructed,

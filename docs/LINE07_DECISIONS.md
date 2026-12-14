@@ -3021,3 +3021,14 @@ protocol cc0fead2e9ca -> 566a99e0de0a (PERF-2d-3); old certificate digest unchan
 `evidence/PERF/938e29e0b9d8/manifest.json` `implemented`; checks pass except PERF2D-JUDGE (the raw drift, by design);
 HARVEST_SIZE (124, 1319, 190). Judged: acceptance met. Open: the agent's surface-suite and F0 run (PID 158526, log
 `~/.cache/line07/perf2d-surface.log`); then codex (archive commit at 80 KB; legacy routes' new field).
+
+## LINE07-K0-CI2 (2026-12-14, orchestrator)
+
+wp/K0 CI 49241525454 at 4efce718: FAILURE. (1) check.sh on all four legs fails only on ruff E501 at
+tests/test_m07a_harvest.py:136 (K0c's HARVEST_SIZE comment, 103 > 100); pytest passes on every leg (ubuntu 23719,
+arm 23689, macos 20449, windows 20241 passed). (2) identity fails as a consequence (no leg uploaded). (3)
+kernel-differential ubuntu-latest on an AVX-512 (SPR/FP16) runner, unqualified: avx512-disabled pass, default-dispatch
+FAIL under 7.6b (random states 502/3,000,000, first native NaN vs oracle 2.3654e-51; batch vs single 1/12,288); the
+earlier run 49153390444 had an AVX2-only runner and passed. ARM non-reference pass (the ARM NaN split: pass). Logs
+`~/.cache/line07/k0-ci-49241525454-failed.log`, `k0-ci-job-151489884162.log`. The E501 goes to K0d; (3) to codex as
+K0-CI2 with PERF-2d-RES (one mail). No kernel or judge change until codex rules.
