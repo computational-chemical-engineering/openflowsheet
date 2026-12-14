@@ -3298,3 +3298,18 @@ it. P1 code complete; next PERF-6.
 - ADR 0080 Accepted with the trimmed D11; R-1088 updated. Amendment 1 proposed, card `ofs-line07-adr0080-am1`
   (hub's view, accepted: it changes what A signed). Next build-lane WO: lean WO-POL-1 (Opus), after the K1 pilot
   under the budget note.
+
+## 2026-12-14 PERF-6 STOPPED at step 1 (judged: MISS, rerun needed)
+
+- perf-p1-timing rc=1: `SUMMARY PERF-P0 sha=65c67bcdbfbb protocol=284cd816aaa5 sampled=14/16 skipped=S2:fixture_absent(E-F6-15)
+  noisy=1 partition=OK upper=OK setup_upper=0/42 identity=FAIL wall=9333 blocked=F1:warm,F2:warm,F3:warm,F5:warm`.
+  278 of 284 samples load-flagged (load before 1.97, peak 18; evening load from other sessions; P0 ran overnight with
+  2 of 186 flagged). Cold rows usable as information only: F1 cold 2.063 s, F5 cold 104.7 s (P0 398.1 s).
+- The brief's protocol digest cd3391579666 was stale (orchestrator's error): protocol.json moved by the logged PERF-2e/2f
+  amendments; the acceptance digest is the current 284cd816aaa5. identity=FAIL not yet diagnosed (likely the blocked
+  warm pairs counting as absent); the rerun's judge decides.
+- DECISION LINE07-PERF6-night: rerun the timing run overnight by the orchestrator through run.sh (no agent), after the
+  K1 pilot's timings; the count run, judges, card (draft generator saved at `~/.cache/line07/perf6-card.py`) and
+  manifest by a fresh Sonnet after it. Alternative: relax the load rule on TR09 (a protocol change; rejected).
+- vr-push action A executing now (checks in detached worktree `.claude/worktrees/vrpush` at 43ef5773); K1 pilot
+  launched now (its card's condition "after PERF-6's timing run ends" is met).

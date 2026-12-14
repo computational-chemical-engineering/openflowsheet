@@ -47,8 +47,9 @@ push. Long runs through `.claude/skills/line07/run.sh`. Do not touch other workt
    root count and character equal everywhere (a difference is a finding to report with the state). Full solves F5
    and F1 native vs reference: outcome, phase sets, verification `VERIFIED` equal; `x` largest relative difference.
 4. **Speed**: per-call time native vs Python (median, incl. wrapper, 3 sizes of N); F5 cold N=3 native and N=3
-   reference, same host, run back to back with nothing else running (PERF-6's count run may still be going when you
-   start: check `~/.cache/line07/*.pid` with `ps` and wait for it before timing); F1 cold and warm once each.
+   reference, same host, interleaved (native, reference, native, ...) so the host's own load (1-3 on TR09 in the
+   evening) falls on both alike, with `uptime` recorded before and after; start timing only after the orchestrator's
+   `vrpush-checks` job has ended (`~/.cache/line07/vrpush-checks.pid`, check with `ps`); F1 cold and warm once each.
 5. Tests a commit touches, plus `tests/x08 tests/f5` under `OFS_KERNEL=native` (results reported; a failure is a
    finding, not a reason to relax a check).
 
