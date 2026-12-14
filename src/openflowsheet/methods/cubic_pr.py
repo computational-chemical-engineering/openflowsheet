@@ -227,6 +227,11 @@ def cubic_roots(big_a: Array, big_b: Array) -> Array:
 class CubicPR:
     """The face (`methods.phase_model.PhaseModelEvaluator`) of `cubic.pr-v1` on one substream."""
 
+    #: `evaluate` reads only its arguments and the constructor's read-only arrays, writes nothing
+    #: outside its locals and calls no BLAS (`_dot`): a native flash may reuse its answers at
+    #: exact keys within one call (`phase.reuse`, PERF-plan §5 P1-2).
+    pure_evaluate: Final = True
+
     def __init__(self, parameters: CubicParameters) -> None:
         self._p = parameters
         tc = np.array(parameters.critical_temperature)
@@ -239,6 +244,10 @@ class CubicPR:
         self._one_minus_k = 1.0 - np.array(parameters.kij, dtype=float)
         self._cp = np.array(parameters.cp_coefficients, dtype=float)
         self._mass = np.array(parameters.molar_mass)
+        for array in (
+            self._tc, self._kappa, self._sqrt_ac, self._b, self._one_minus_k, self._cp, self._mass
+        ):  # fmt: skip
+            array.setflags(write=False)  # the premise of `pure_evaluate`, enforced
 
     @property
     def components(self) -> tuple[str, ...]:

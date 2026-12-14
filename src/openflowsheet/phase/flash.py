@@ -71,6 +71,7 @@ from openflowsheet.phase.multiphase import (
     next_slot,
 )
 from openflowsheet.phase.order import canonical
+from openflowsheet.phase.reuse import reusing_face
 from openflowsheet.phase.stability import TangentPlaneReport, stability
 from openflowsheet.phase.types import (
     EquilibriumResult,
@@ -250,13 +251,12 @@ def native_flash(
         name = "h" if form == "PH" else "s"
         value = by_name[name]
         target, d_target = native_target(method, name, dict(spec)[name], value, n, basis)
+    face = reusing_face(method.face)  # P1-2: one exact store per call (`phase.reuse`)
     found = flash_face(
-        method.face, n, form, pressure, value if form == "TP" else target, basis.molar_masses,
+        face, n, form, pressure, value if form == "TP" else target, basis.molar_masses,
         t_box=method.describe().domain["T"], keys=method.keys, point=point, opening=opening,
     )  # fmt: skip
-    rows = implicit_rows(
-        method.face, found.slots, z, pressure, found.temperature, form, target, d_target
-    )
+    rows = implicit_rows(face, found.slots, z, pressure, found.temperature, form, target, d_target)
     order = [*range(count), *(count if name != "P" else count + 1 for name, _ in spec)]
     masses = np.asarray(basis.molar_masses, dtype=float)
     outlets = []
