@@ -60,9 +60,11 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2026-12-15 ~00:00Z): PERF-R (reviewer, brief `docs/briefs/LINE07-PERF-R.md`, on wp/PERF da91c0f7). K0d
-done (wp/K0 3f1a5a6f, check.sh 23748 passed; licences --check fails on K0-27 glibc-crt pending codex K0d-RES with
-K0-28, K0-29); push wp/K0 after the K0-27 ruling, then K0e. **P1 code complete on wp/PERF (da91c0f7)**: PERF-2 to 2g, 3, 4, 5a, 5 met
+Running (2026-12-15 ~01:00Z): **two agents**. PERF-5b (opus-engineer, wp/PERF, brief `docs/briefs/LINE07-PERF-5b.md`:
+the reviewer's fix round, findings `docs/PERF-review.md` 4fd99318; IAPWS-only cache, DECISION PERF-5b-1) and K0d2
+(opus-engineer, wp/K0, brief `docs/briefs/LINE07-K0d2.md`: codex K0d-RES applied). Codex PERF-R-RES pending, incl.
+the user's question (2026-12-14): llvm-mingw instead of MSVC for Windows native (probe WO + Desk card after codex's
+read). After K0d2: push wp/K0 (CI must judge), then K0e. After PERF-5b: PERF-6 (timing, quiet host). **P1 code complete on wp/PERF (da91c0f7)**: PERF-2 to 2g, 3, 4, 5a, 5 met
 (PERF-5: FB-04 IAPWS calls 260 to 129, warm about 945 to 885 ms, no digest moved; codex PERF-5-RES pending; stop
 PERF-5-3 fix accepted). VR merged locally 9df14399, push stopped; card `ofs-line07-vr-push` open on the Desk. Next: one reviewer pass on wp/PERF (P1), then PERF-6 (Sonnet, P1 timing rerun on a quiet host, after K0d's check; card notes: PERF-4 fresh-process 1 to 1 vs in-process 3 to 1). wp/K0 CI 49241525454 at 4efce718 FAILED: ruff E501
 (K0d fixes) and the AVX-512 Ubuntu default-dispatch differential (LINE07-K0-CI2; codex: unresolved, a one-ulp input
