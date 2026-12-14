@@ -414,7 +414,8 @@
    "F5D": "see the fixture's pins (PERF-plan §4)",
    "F1": "the repository pins no x or certificate digest of FB-04 (tests/test_f8_v2_route.py pins its R0 and structural history); P0's pilot records them and every later mode must equal them",
    "others": "no existing digest pins; P0's pilot records them"
-  }
+  },
+  "presence": "from PERF-2e-2, on a sample whose protocol_sha256 is not one of that amendment's exempt_protocol_sha256: certificate_canonical_sha256 present wherever the pair carries certificate_sha256; bundle_certificate_sha256 present beside it wherever the route writes a bundle (every certifying pair but F5D, the direct route: a bundle digest on F5D fails); neither on the external rows and a refusal; a missing side where both are required fails (certificate_bundle_missing_canonical, certificate_bundle_missing_bundle), as unequal digests do (certificate_bundle_mismatch)"
  },
  "count_identity": "two count runs give identical counts (every integer and every digest; walls excluded) (gate P0 (6))",
  "f5_count_reference": {
@@ -872,6 +873,20 @@
    "before_any_sample": false,
    "protocol_sha256_before": "566a99e0de0a97a00c2ce878687f414384a13e09736514da99d5ba65c3797681",
    "what": "codex PERF-2d-RES: certificate_canonical_sha256 extended from the v2_compiled route to every route that produces a deterministic certificate: on the legacy route (revision_eo, legacy_eo rows) it hashes solve_route's certificate (the verifier's result with the plan's policy_id and plan_id set by _run_identity), which is the bundle's solution-certificate.json, after the measured window as on v2. The legacy certificate_sha256 keeps hashing the verifier's result (P0's preimage, without those two ids), so on that route the two digests name different documents by construction. Every historical sample, bundle, pin and digest unchanged. A sample whose canonical digest is not its bundle's certificate file's is flagged certificate_bundle_mismatch as on v2."
+  },
+  {
+   "date": "2026-12-14",
+   "decision": "PERF-2e-2",
+   "before_any_sample": false,
+   "protocol_sha256_before": "abc5526b1f2d160d2328e3ba35134d9251a5ac32614dc4bca62c2997d477af28",
+   "exempt_protocol_sha256": [
+    "9f181e7a498825b1b6bcfb966d60739ef8ac76a37b17bf9306522d46387b16e2",
+    "cd3391579666491e0e4434b656eca893fcd30aa20f3822ad49bc27afff3b2076",
+    "cc0fead2e9cafb40d71a39b1a162196f1be8b8465c1809418757ee2777a448cd",
+    "566a99e0de0a97a00c2ce878687f414384a13e09736514da99d5ba65c3797681",
+    "abc5526b1f2d160d2328e3ba35134d9251a5ac32614dc4bca62c2997d477af28"
+   ],
+   "what": "codex PERF-2d-RES: the strict judge (run.py --identity) and the runner's flags require the bundle-binding digests by protocol and route on new samples (identity.presence); bundle_mismatch, which passed a sample missing either side, is replaced by bundle_unbound, which names a missing required side. Historical samples are exempt by their protocol digest (exempt_protocol_sha256: the pilot's 9f181e7a, P0's cd339157, P1's cc0fead2, PERF-2d-3's 566a99e0 and PERF-2e-1's abc5526b), never by a flag on the sample; their verdicts are unchanged."
   }
  ],
  "n_table_source": {

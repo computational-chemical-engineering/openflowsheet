@@ -5,8 +5,9 @@
   missing pair, a structural-only difference, a wrong digest presence and a status difference.
 - The leaf classifier registers only PERF-2-RES's moves and refuses anything else.
 - The next protocol's benchmark-side `certificate_canonical_sha256` (PERF-2d, codex PERF-2b-RES (a))
-  equals the bundle's certificate bytes on F1 (cold, replay), beside the unchanged sample digest;
-  a sample whose two disagree fails the strict judge.
+  equals the bundle's certificate bytes on F1 (cold, replay) and, from PERF-2e-1, on the legacy
+  route (F4 cold), beside the unchanged sample digest; a sample whose two disagree fails the
+  strict judge. PERF-2e-2's presence rules apply to new samples, by protocol digest.
 - without_PERF2: the head registry with only `cubic.pr-v1`'s `self_sha256` restored reproduces the
   prior pin 1b705c14 and P0's snapshot bytes.
 - The reconstruction (`benchmarks/perf/reconstruct.py`) reproduces every affected row's exact P0
@@ -326,26 +327,86 @@ def test_extraction_refuses_an_unsafe_member_or_unpinned_bytes(
     assert not (tmp_path / "b").exists() and not (tmp_path / "evil").exists()
 
 
-def test_the_canonical_certificate_digest_is_the_bundles_bytes(tmp_path: Path) -> None:
+@pytest.fixture(scope="module")
+def fresh(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A new count-mode sample set at this protocol (PERF-2e-2's rules apply): F1 cold and
+    replay (v2, bundle), F4 cold (legacy_eo, bundle) and F5D cold (direct, no bundle)."""
+    tmp = tmp_path_factory.mktemp("fresh")
+    argv = ["--mode", "count", "--pilot", "--fixture", "F1", "F4", "F5D", "--kinds", "cold"]
+    out, work = tmp / "out", tmp / "work"
+    assert run.main([*argv, "replay", "--out", str(out), "--work", str(work), "--core", "3"]) == 0
+    return out / "samples.jsonl"
+
+
+def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> None:
     import hashlib
 
-    argv = ["--mode", "count", "--pilot", "--fixture", "F1", "--kinds", "cold", "replay"]
-    out, work = tmp_path / "out", tmp_path / "work"
-    assert run.main([*argv, "--out", str(out), "--work", str(work), "--core", "3"]) == 0
-    samples = reconstruct.load_samples(out / "samples.jsonl")
+    samples = reconstruct.load_samples(fresh)
     reference = reconstruct.load_samples(reconstruct.HEAD_SAMPLES)
-    assert sorted(samples) == ["F1-cold-1", "F1-replay-1"]
+    assert sorted(samples) == ["F1-cold-1", "F1-replay-1", "F4-cold-1", "F5D-cold-1"]
     for key, sample in samples.items():
+        assert run.binding_required(PROTOCOL, sample)
+        assert sample["certificate_sha256"] == reference[key]["certificate_sha256"]
+        assert sample["hash_scheme"] == run.HASH_SCHEME
+        assert not [f for f in sample["flags"] if f.startswith("certificate_bundle_")]  # load may
         bundle = reconstruct.bundle_of(sample)
-        assert bundle is not None
+        if bundle is None:  # F5D: the direct route writes none
+            assert sample["certificate_canonical_sha256"] is not None
+            assert sample["bundle_certificate_sha256"] is None
+            continue
         held = hashlib.sha256((bundle / reconstruct.CERTIFICATE).read_bytes()).hexdigest()
         assert sample["certificate_canonical_sha256"] == held == sample["bundle_certificate_sha256"]
-        assert sample["certificate_sha256"] == reference[key]["certificate_sha256"] != held
-        assert sample["hash_scheme"] == run.HASH_SCHEME
-        assert "certificate_bundle_mismatch" not in sample["flags"]  # a busy host may flag load
+        # v2: the typed digest of the same document; legacy (PERF-2e-1): the verifier's result,
+        # without the plan's two ids the bundle's certificate carries.
+        assert sample["certificate_sha256"] != held
     if reconstruct.DEFAULT_PACK.is_dir():
         packed = reconstruct.DEFAULT_PACK / "head/F1-cold-1/bundle" / reconstruct.CERTIFICATE
-        assert hashlib.sha256(packed.read_bytes()).hexdigest() == held
+        assert (
+            hashlib.sha256(packed.read_bytes()).hexdigest()
+            == samples["F1-cold-1"]["certificate_canonical_sha256"]
+        )
+
+
+def test_a_new_sample_set_meets_the_presence_rules(
+    fresh: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Judged with P1's count-run3 (all 31 pairs, exempt): only the raw F5D pin drift remains."""
+    code, line = _judge([reconstruct.HEAD_SAMPLES, fresh], capsys)
+    assert code == 1
+    assert "missing=- unexpected=- differing=- presence=- pins=F5D:cold bundle=-" in line
+    assert not any(
+        run.binding_required(PROTOCOL, s)
+        for path in (*reconstruct.P0_SETS, reconstruct.HEAD_SAMPLES)
+        for s in reconstruct.load_samples(path).values()
+    )
+
+
+def test_bundle_unbound_names_a_missing_required_side() -> None:
+    both = frozenset(run.BOUND)
+    digest = {"certificate_canonical_sha256": "a", "bundle_certificate_sha256": "a"}
+    assert run.bundle_unbound(digest, both) is None
+    assert run.bundle_unbound(digest | {"bundle_certificate_sha256": "b"}, both) == "mismatch"
+    assert run.bundle_unbound({"certificate_canonical_sha256": "a"}, both) == "missing_bundle"
+    assert run.bundle_unbound({"bundle_certificate_sha256": "a"}, both) == "missing_canonical"
+    assert run.bundle_unbound({"certificate_canonical_sha256": "a"}, both - {run.BOUND[1]}) is None
+    assert run.bundle_unbound({}, frozenset()) is None  # an exempt or a certificate-less sample
+    bound = run.expected_bound(PROTOCOL, {"count"})
+    assert bound["F5D:cold"] == frozenset(run.BOUND[:1])
+    assert bound["F1:replay"] == bound["F4:cold"] == bound["X2:warm"] == both
+    assert bound["X1:cold"] == bound["F6:cold"] == frozenset()
+
+
+def test_the_exemption_is_by_protocol_digest(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    current = run.file_sha256(ROOT / "benchmarks/perf/protocol.json")
+
+    def renamed(sample: dict[str, Any]) -> dict[str, Any]:
+        return sample | {"protocol_sha256": current} if sample.get("fixture") == "F3" else sample
+
+    code, line = _judge([_edited(tmp_path, "s.jsonl", renamed)], capsys)
+    assert code == 1 and "presence=F3:c1,F3:c2,F3:cold,F3:warm " in line
+    assert "bundle=F3:c1,F3:c2,F3:cold,F3:warm" in line
 
 
 def test_strict_identity_fails_a_sample_unbound_from_its_bundle(

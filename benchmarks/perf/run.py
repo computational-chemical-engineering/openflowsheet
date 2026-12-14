@@ -1140,8 +1140,9 @@ class Runner:
             flags.append("unexpected_outcome")
         if sample["other_s"] < 0:
             flags.append("partition_negative")
-        if bundle_mismatch(sample):
-            flags.append("certificate_bundle_mismatch")
+        unbound = bundle_unbound(sample, self.required_bound(row, kind, sample))
+        if unbound is not None:
+            flags.append(f"certificate_bundle_{unbound}")
         if max(load) > self.protocol["host"]["load"]["threshold"]:
             flags.append("load")
         if "counts" in record:
@@ -1152,6 +1153,13 @@ class Runner:
             sample["profile_file"] = f"profile/{row}.json"
         self._finish(sample, flags)
         return sample
+
+    def required_bound(self, row: str, kind: str, sample: Mapping[str, Any]) -> frozenset[str]:
+        """The `BOUND` digests this sample must carry (PERF-2e-2; none on an exempt protocol)."""
+        if not binding_required(self.protocol, sample):
+            return frozenset()
+        key = f"{row}:{BASE_KIND.get(kind, kind)}"
+        return expected_bound(self.protocol, {self.args.mode}).get(key, frozenset())
 
     def _finish(self, sample: dict[str, Any], flags: list[str]) -> None:
         sample["flags"] = flags
@@ -1656,6 +1664,13 @@ def flash_table(counts: Path, key: str = "cold#1", point: str = "drum") -> dict[
 
 #: The digests a sample carries, in the order `identity_across` compares them.
 DIGESTS = ("x_sha256", "certificate_sha256", "checks_sha256", "structural_sha256")
+#: The bundle-binding digests (PERF-2d-3): required by protocol and route on a sample under
+#: `PRESENCE_AMENDMENT`'s rules (`binding_required`, `expected_bound`), compared to each other only.
+BOUND = ("certificate_canonical_sha256", "bundle_certificate_sha256")
+#: The protocol amendment whose `exempt_protocol_sha256` names the protocols before the rules.
+PRESENCE_AMENDMENT = "PERF-2e-2"
+#: The kinds judged under another's pair (the warm process's extra solves, the cold warm-up).
+BASE_KIND = {"warm-discard": "warm", "warm-sep": "warm", "cold-warmup": "cold"}
 #: What else must be equal per fixture and kind (codex PERF-2-RES 1: statuses, refusals, outcomes).
 VERDICT_FIELDS = ("outcome", "verification_status", "refusal_code")
 #: Gate P0 (5)'s existing pins (PERF-plan §4): F5D's x and certificate digests.
@@ -1667,14 +1682,28 @@ IDENTITY_PINS = {
 }
 
 
-def bundle_mismatch(sample: Mapping[str, Any]) -> bool:
-    """A sample whose canonical certificate digest is not its bundle's certificate file's (PERF-2d:
-    checked where both exist; a P0 sample carries neither)."""
-    canonical, held = (
-        sample.get("certificate_canonical_sha256"),
-        sample.get("bundle_certificate_sha256"),
-    )
-    return canonical is not None and held is not None and canonical != held
+def binding_required(protocol: Mapping[str, Any], sample: Mapping[str, Any]) -> bool:
+    """Whether `sample` falls under PERF-2e-2's presence rules: its protocol digest is not one of
+    the amendment's `exempt_protocol_sha256` (P0, P1 and PERF-2d's protocols, by digest; never a
+    flag on the sample). A protocol without that amendment requires nothing."""
+    for amendment in protocol.get("amendments", ()):
+        if amendment.get("decision") == PRESENCE_AMENDMENT:
+            return sample.get("protocol_sha256") not in amendment["exempt_protocol_sha256"]
+    return False
+
+
+def bundle_unbound(sample: Mapping[str, Any], required: frozenset[str]) -> str | None:
+    """Why a sample is not bound to its bundle, none when it is (PERF-2d-3; PERF-2e-2, codex
+    PERF-2d-RES: a missing side never passes): `mismatch` when both digests are present and
+    unequal; `missing_canonical` or `missing_bundle` when `required` (the sample's `BOUND` set
+    by protocol and route, `expected_bound`; empty on an exempt sample) names both and one is
+    absent."""
+    canonical, held = (sample.get(name) for name in BOUND)
+    if canonical is not None and held is not None:
+        return "mismatch" if canonical != held else None
+    if required >= frozenset(BOUND):
+        return "missing_canonical" if canonical is None else "missing_bundle"
+    return None
 
 
 def expected_pairs(protocol: Mapping[str, Any], modes: set[str]) -> dict[str, frozenset[str]]:
@@ -1700,18 +1729,36 @@ def expected_pairs(protocol: Mapping[str, Any], modes: set[str]) -> dict[str, fr
     return pairs
 
 
+def expected_bound(protocol: Mapping[str, Any], modes: set[str]) -> dict[str, frozenset[str]]:
+    """Per `<row>:<kind>` of `expected_pairs`, the `BOUND` digests a sample under PERF-2e-2's
+    rules must carry: `certificate_canonical_sha256` wherever a certificate exists (the pair
+    expects `certificate_sha256`), `bundle_certificate_sha256` beside it wherever the route
+    writes a bundle (every certifying pair but F5D's direct route, which writes none: a bundle
+    digest there fails), neither on the external rows and a refusal."""
+    return {
+        key: frozenset()
+        if "certificate_sha256" not in present
+        else frozenset(BOUND[:1] if key.split(":")[0] == "F5D" else BOUND)
+        for key, present in expected_pairs(protocol, modes).items()
+    }
+
+
 def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) -> int:
     """Gate P0 (5), strict (PERF-2b, codex PERF-2-RES 1): over every sample in `samples_files`
     (any mode, the pilot included), per fixture and kind, one value of each digest
     (`DIGESTS`, the structural one included) and of each verdict field (`VERDICT_FIELDS`); each
-    sample carries exactly the digests `expected_pairs` names; every expected pair is present
-    and none other; F5D's x and certificate equal their §4 pins. Skipped and `child_error`
-    samples carry nothing and count as absent. No field is masked."""
+    sample carries exactly the digests `expected_pairs` names (and, under PERF-2e-2's rules, the
+    `BOUND` digests `expected_bound` names, bound to each other by `bundle_unbound`); every
+    expected pair is present and none other; F5D's x and certificate equal their §4 pins. Skipped
+    and `child_error` samples carry nothing and count as absent. No field is masked."""
     seen: dict[str, set[tuple[str | None, ...]]] = defaultdict(set)
     modes: dict[str, set[str]] = defaultdict(set)
-    presence: dict[str, set[frozenset[str]]] = defaultdict(set)
+    #: Per pair, each sample's (present digests, required digests): `DIGESTS` always, `BOUND`
+    #: on a sample `binding_required` names (PERF-2e-2).
+    presence: dict[str, list[tuple[frozenset[str], frozenset[str]]]] = defaultdict(list)
     unbound: set[str] = set()
     absent = 0
+    samples: list[dict[str, Any]] = []
     for path in samples_files:
         for line in path.read_text("utf-8").splitlines():
             s = json.loads(line)
@@ -1726,20 +1773,27 @@ def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) 
             ):
                 absent += 1
                 continue
-            kind = {"warm-discard": "warm", "warm-sep": "warm", "cold-warmup": "cold"}.get(
-                s["kind"], s["kind"]
-            )
+            kind = BASE_KIND.get(s["kind"], s["kind"])
             key = f"{s['fixture']}:{kind}"
             seen[key].add(tuple(s.get(name) for name in (*DIGESTS, *VERDICT_FIELDS)))
-            if bundle_mismatch(s):
-                unbound.add(key)
-            presence[key].add(frozenset(name for name in DIGESTS if s.get(name) is not None))
             modes[key].add(s["mode"])
-    expected = expected_pairs(protocol, set().union(*modes.values()) if modes else set())
+            samples.append(s | {"_key": key})
+    used = set().union(*modes.values()) if modes else set()
+    expected, bound = expected_pairs(protocol, used), expected_bound(protocol, used)
+    for s in samples:
+        key = s["_key"]
+        names = (*DIGESTS, *BOUND) if binding_required(protocol, s) else DIGESTS
+        required = bound.get(key, frozenset()) if names != DIGESTS else frozenset()
+        if bundle_unbound(s, required) is not None:
+            unbound.add(key)
+        present = frozenset(name for name in names if s.get(name) is not None)
+        presence[key].append((present, expected.get(key, frozenset()) | required))
     missing = sorted(set(expected) - set(seen))
     unexpected = sorted(set(seen) - set(expected))
     differing = sorted(k for k, v in seen.items() if len(v) != 1)
-    wrong_presence = sorted(k for k, v in presence.items() if k in expected and v != {expected[k]})
+    wrong_presence = sorted(
+        k for k, v in presence.items() if k in expected and any(a != b for a, b in v)
+    )
     pinned = sorted(
         k
         for k, pin in IDENTITY_PINS.items()

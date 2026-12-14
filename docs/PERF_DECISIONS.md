@@ -476,3 +476,20 @@ PERF part; binding). No `src/` change, no solve regenerated, no existing sample,
   PERF-2e-1: 566a99e0de0a to abc5526b1f2d (full: 566a99e0de0a97a00c2ce878687f414384a13e09736514da99d5ba65c3797681 to
   abc5526b1f2d160d2328e3ba35134d9251a5ac32614dc4bca62c2997d477af28). Alternative: hash the verifier's result
   (rejected: it is not the bundle's bytes, so the field could bind nothing). Reversible by: one commit.
+- **DECISION PERF-2e-2 (presence rules by protocol and route; the exemption by digest).** `run.py`: `BOUND` =
+  (`certificate_canonical_sha256`, `bundle_certificate_sha256`); `expected_bound(protocol, modes)` per pair of
+  `expected_pairs`: the canonical digest wherever the pair expects `certificate_sha256`, the bundle digest beside it
+  on every certifying pair but F5D (direct route, no bundle: a bundle digest there fails presence), neither on F6, F7
+  and a refusal (X1). `binding_required(protocol, sample)`: the sample's `protocol_sha256` is not in amendment
+  PERF-2e-2's `exempt_protocol_sha256` (9f181e7a pilot, cd339157 P0, cc0fead2 P1, 566a99e0 PERF-2d-3, abc5526b
+  PERF-2e-1); never a flag on the sample, and a protocol without that amendment requires nothing. `identity_across`
+  checks each sample's present set against its own required set (`DIGESTS`, plus `BOUND` when required); historical
+  samples are judged exactly as before (P0 sets `PASS rows=31 expected=31 ... bundle=-`; with count-run3 the same 17
+  differing pairs). `bundle_mismatch` (silent on a missing side, codex's defect) is replaced by `bundle_unbound(sample,
+  required)`, returning `mismatch`, `missing_canonical` or `missing_bundle` (none when bound); the runner flags
+  `certificate_bundle_<reason>` with the required set of its own protocol, row and kind (`Runner.required_bound`;
+  `BASE_KIND` maps warm-discard, warm-sep and cold-warmup as the judge does). Protocol `identity.presence` added;
+  amendment PERF-2e-2: abc5526b1f2d to 318b90f90781 (full: abc5526b1f2d160d2328e3ba35134d9251a5ac32614dc4bca62c2997d477af28
+  to 318b90f90781c4264ded694a57593358438a2949333c0645e517ff82cb19a54d). Alternative: the exempt set derived from the
+  amendments' `protocol_sha256_before` (rejected: the pilot's 9f181e7a is in no entry, and a later amendment would
+  make this protocol's own samples exempt). Reversible by: one commit.
