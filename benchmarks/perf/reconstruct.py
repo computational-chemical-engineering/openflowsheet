@@ -28,7 +28,10 @@ reversible, never a mask. Per affected row it
    every bundle artifact byte-identical to P0's.
 
 The pack (`--prepare`) holds the preimages under `evidence/**/artifacts/` (not committed).
-`--controls` runs PERF-2-RES 1's five negative controls (each must make the proof fail);
+The pack must hold exactly the required preimages and bundles on both sides (`required_sets`, from
+`protocol.json` and each sample's role; codex PERF-2b-RES): a missing or an extra one fails.
+`--controls` runs PERF-2-RES 1's five negative controls and PERF-2b-RES's `missing_bundle` (each
+must make the proof fail);
 `--causality` shows which structural members each move alone reaches (PERF-2-RES 2).
 """
 
@@ -76,6 +79,7 @@ HEAD_SHA: Final = "3e5620f198fcae1df18317366b8577fdefd1cc15"
 EVIDENCE: Final = ROOT / "evidence/PERF"
 P0_SAMPLES: Final = EVIDENCE / P0_SHA / "count-run1/samples.jsonl"
 HEAD_SAMPLES: Final = EVIDENCE / "3e5620f198fc/count-run3/samples.jsonl"
+PROTOCOL: Final = ROOT / "benchmarks/perf/protocol.json"
 #: Every P0 set (gate P0's identity inputs): each bundle they name is validated in `--prepare`.
 P0_SETS: Final = (
     EVIDENCE / "cd25661405d87b939a4a1d84e69dd4631e8ba695/samples.jsonl",
@@ -577,10 +581,74 @@ def prove_structural(
 Perturbation = Callable[[Path], frozenset[str]]
 
 
+def required_sets(
+    protocol: Mapping[str, Any], samples: Mapping[str, Mapping[str, Any]]
+) -> tuple[frozenset[str], frozenset[str]]:
+    """The certificate preimages and the bundles the pack must hold (codex PERF-2b-RES), from
+    `protocol.json` and each sample's role, never from the pack: a certificate for every sample
+    of a `v2_compiled` fixture (the compiler move reaches every v2 compile), a bundle for those
+    whose fixture's route is public (a job writes the bundle; a replay's is its rerun's, though
+    its sample carries no structural digest). F5D's direct route writes none."""
+    fixtures = {
+        row: fixture
+        for fixture in protocol["fixtures"]
+        for row in fixture.get("rows") or [fixture["id"]]
+    }
+    certificates = frozenset(
+        key
+        for key, sample in samples.items()
+        if fixtures[sample["fixture"]].get("solve_path") == "v2_compiled"
+    )
+    bundles = frozenset(
+        key
+        for key in certificates
+        if str(fixtures[samples[key]["fixture"]]["route"]).startswith("public")
+    )
+    return certificates, bundles
+
+
+def check_pack(
+    pack: Path, certificates: frozenset[str], bundles: frozenset[str], verdict: Verdict
+) -> None:
+    """Exactly the required preimages and bundles on both sides, nothing else in the pack: a
+    missing or an extra one is a failure, never a skipped row."""
+    extra_top = sorted(p.name for p in pack.iterdir() if p.name not in ("p0", "head"))
+    if extra_top:
+        verdict.fail(f"pack: extra entries {extra_top}")
+    for side in ("p0", "head"):
+        rows = {p.name: p for p in (pack / side).iterdir()} if (pack / side).is_dir() else {}
+        preimages = {k for k, p in rows.items() if (p / "preimage.json").is_file()}
+        held = {k for k, p in rows.items() if (p / "bundle").is_dir()}
+        for what, found, required in (
+            ("preimage", preimages, certificates),
+            ("bundle", held, bundles),
+        ):
+            if found != required:
+                verdict.fail(
+                    f"pack {side}: {what} set is not the required one "
+                    f"(missing={sorted(required - found)} extra={sorted(found - required)})"
+                )
+        for key, row in sorted(rows.items()):
+            names = [p.name for p in row.iterdir()] if row.is_dir() else [key]
+            stray = sorted(n for n in names if n not in ("preimage.json", "bundle"))
+            if stray:
+                verdict.fail(f"pack {side} {key}: extra entries {stray}")
+
+
 def prove(pack: Path, perturbation: Perturbation | None = None) -> Verdict:
     verdict = Verdict()
     p0, head = load_samples(P0_SAMPLES), load_samples(HEAD_SAMPLES)
     keys = affected(p0, head, verdict)
+    protocol = json.loads(PROTOCOL.read_text("utf-8"))
+    required = required_sets(protocol, head)
+    if required != required_sets(protocol, p0):
+        verdict.fail("STOP the required sets differ between P0 and the head")
+    certificates, bundles = required
+    if set(keys) != certificates:
+        verdict.fail(
+            f"STOP the affected rows are not the required certificates "
+            f"({sorted(set(keys) ^ certificates)})"
+        )
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         sources = (sources_at(P0_SHA, work / "p0"), sources_at(HEAD_SHA, work / "head"))
@@ -594,19 +662,24 @@ def prove(pack: Path, perturbation: Perturbation | None = None) -> Verdict:
             shutil.copytree(pack, work / "pack")
             pack = work / "pack"
             stale = perturbation(pack)
+        check_pack(pack, certificates, bundles, verdict)
         for key in keys:
             if not all((pack / side / key / "preimage.json").is_file() for side in ("p0", "head")):
                 verdict.fail(f"{key}: no preimage in the pack (a missing row)")
                 continue
             pair = (p0[key], head[key])
             line = f"{key} " + prove_certificate(key, pack, pair, sources, verdict)
-            if (pack / "head" / key / "bundle").is_dir():
-                line += " " + prove_structural(key, pack, pair, sources, stale, verdict)
+            if key in bundles:
+                if all((pack / side / key / "bundle").is_dir() for side in ("p0", "head")):
+                    line += " " + prove_structural(key, pack, pair, sources, stale, verdict)
+                else:
+                    line += " bundle=MISSING"
             verdict.lines.append(line)
     rows = Counter(key.split("-")[0] for key in keys)
     verdict.lines.append(
         f"{'PASS' if verdict.ok else 'FAIL'} reconstruction affected={len(keys)} "
         + " ".join(f"{k}={n}" for k, n in sorted(rows.items()))
+        + f" required={len(certificates)}/{len(bundles)}"
         + f" reversed_leaves={len(verdict.reversed)} failures={len(verdict.failures)}"
     )
     return verdict
@@ -716,12 +789,19 @@ def control_missing_row(pack: Path) -> frozenset[str]:
     return frozenset()
 
 
+def control_missing_bundle(pack: Path) -> frozenset[str]:
+    """F1 cold's head bundle moved out of its row, its preimage left (codex PERF-2b-RES)."""
+    shutil.move(_head(pack, "F1-cold-1") / "bundle", pack.parent / "F1-cold-1-bundle")
+    return frozenset()
+
+
 CONTROLS: Final[Mapping[str, Perturbation]] = {
     "altered_check_tolerance": control_tolerance,
     "different_extension_hash": control_extension_hash,
     "unregistered_version": control_version,
     "stale_derived_hash": control_stale,
     "missing_row": control_missing_row,
+    "missing_bundle": control_missing_bundle,
 }
 
 

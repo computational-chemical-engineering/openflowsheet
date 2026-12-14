@@ -7,7 +7,9 @@
 - without_PERF2: the head registry with only `cubic.pr-v1`'s `self_sha256` restored reproduces the
   prior pin 1b705c14 and P0's snapshot bytes.
 - The reconstruction (`benchmarks/perf/reconstruct.py`) reproduces every affected row's exact P0
-  certificate and structural digest, and each of the five negative controls makes it fail. These
+  certificate and structural digest, and each of the six negative controls (PERF-2-RES 1's five and
+  PERF-2b-RES's `missing_bundle`) makes it fail. A missing or an extra preimage or bundle on
+  either side is a failure (`check_pack`, against `required_sets`: 22 and 21). These
   need the preimage pack (`--prepare`, workstation evidence under `evidence/**/artifacts/`, not
   committed): they are skipped, by name, where it is absent.
 """
@@ -145,6 +147,51 @@ def test_the_classifier_registers_only_the_registered_moves() -> None:
     ]
 
 
+def test_the_required_sets_come_from_the_protocol() -> None:
+    certificates, bundles = reconstruct.required_sets(
+        PROTOCOL, reconstruct.load_samples(reconstruct.HEAD_SAMPLES)
+    )
+    assert (len(certificates), len(bundles)) == (22, 21)
+    assert certificates - bundles == {"F5D-cold-1"} and "F1-replay-1" in bundles
+    assert (certificates, bundles) == reconstruct.required_sets(
+        PROTOCOL, reconstruct.load_samples(reconstruct.P0_SAMPLES)
+    )
+
+
+def test_a_missing_or_extra_preimage_or_bundle_fails_on_either_side(tmp_path: Path) -> None:
+    certificates, bundles = frozenset({"A-cold-1", "B-cold-1"}), frozenset({"A-cold-1"})
+
+    def pack(name: str) -> Path:
+        root = tmp_path / name
+        for side in ("p0", "head"):
+            for key in sorted(certificates):
+                (root / side / key).mkdir(parents=True)
+                (root / side / key / "preimage.json").write_text("{}", "utf-8")
+            (root / side / "A-cold-1" / "bundle").mkdir()
+        return root
+
+    def failures(root: Path) -> list[str]:
+        verdict = reconstruct.Verdict()
+        reconstruct.check_pack(root, certificates, bundles, verdict)
+        return verdict.failures
+
+    assert failures(pack("complete")) == []
+    for side in ("p0", "head"):
+        root = pack(f"no-bundle-{side}")
+        (root / side / "A-cold-1" / "bundle").rename(root / "moved")
+        assert any(f.startswith(f"pack {side}: bundle set") for f in failures(root))
+        root = pack(f"extra-bundle-{side}")
+        (root / side / "B-cold-1" / "bundle").mkdir()
+        assert any(f.startswith(f"pack {side}: bundle set") for f in failures(root))
+        root = pack(f"no-preimage-{side}")
+        (root / side / "B-cold-1" / "preimage.json").unlink()
+        assert any(f.startswith(f"pack {side}: preimage set") for f in failures(root))
+        root = pack(f"extra-preimage-{side}")
+        (root / side / "C-cold-1").mkdir()
+        (root / side / "C-cold-1" / "preimage.json").write_text("{}", "utf-8")
+        assert any(f.startswith(f"pack {side}: preimage set") for f in failures(root))
+
+
 @needs_history
 def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> None:
     from openflowsheet.canonical import canonical_json
@@ -188,6 +235,7 @@ def test_each_negative_control_makes_the_proof_fail(name: str) -> None:
         "unregistered_version": "S1-U10-cold-1 head preimage: the bundle's certificate bytes",
         "stale_derived_hash": "bundle reconstruction misses P0",
         "missing_row": "X2-cold-1: no preimage in the pack",
+        "missing_bundle": "pack head: bundle set is not the required one (missing=['F1-cold-1']",
     }[name]
     assert any(
         failure.startswith(expected) or expected in failure for failure in controlled.failures
