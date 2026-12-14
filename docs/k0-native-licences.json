@@ -166,22 +166,22 @@
   {
    "artifact": "kernel-wheel-ubuntu-latest",
    "source": {
-    "kind": "ci",
-    "ci_run": 49153390444,
-    "commit": "d7e1396031debc9f37ed031aaab5da2ad0732d08"
+    "kind": "local",
+    "commit": "6687fa9fc07604106d384139fffb79ef76119995",
+    "builder": "cibuildwheel 4.4.0 --platform linux, podman, CIBW_ARCHS=x86_64, image quay.io/pypa/manylinux_2_28_x86_64@sha256:0f9ea13290d1f6b5c77cffbade29e127b0b1905a240afa4d79a18f5276c1a08d (cibuildwheel's pin)"
    },
    "file": "openflowsheet_native-0.7.0.dev0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
-   "sha256": "d3e61e6a95eb4b05910a268d03037d5ec33ff08f2c2c718b79731fce319acf00",
+   "sha256": "34bbc3508c9f32b816dc49b7fad8dc8758891e1b8384f27ba324baf98a536bc1",
    "files": [
     {
      "path": "openflowsheet_native-0.7.0.dev0.dist-info/METADATA",
-     "size": 1696,
-     "sha256": "ced8d435be3e5cae51c0637c5e920cc1bfb5b124cd35318589d8e159806aa492"
+     "size": 2489,
+     "sha256": "fdd66299a180a2b11e7408cbd3c6a563497da0a8531c90a86ea6a1eea3f10678"
     },
     {
      "path": "openflowsheet_native-0.7.0.dev0.dist-info/RECORD",
-     "size": 657,
-     "sha256": "4377b366f3f4230e1baef409c08ae7a58c9a38e0fdb73b02ce9a272b889c774b"
+     "size": 936,
+     "sha256": "fdfc4920d427618df478da3f02e210a5be263fc2c0bb874bb2be352bc41934db"
     },
     {
      "path": "openflowsheet_native-0.7.0.dev0.dist-info/WHEEL",
@@ -192,6 +192,16 @@
      "path": "openflowsheet_native-0.7.0.dev0.dist-info/licenses/LICENSE",
      "size": 11358,
      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/licenses/third_party/nanobind/LICENSE",
+     "size": 1521,
+     "sha256": "f305091a4e57805870b217a28ea4b1f16610eece8457d2370f822a9696b75836"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/licenses/third_party/tsl-robin-map/LICENSE",
+     "size": 1102,
+     "sha256": "11f2c685ba565a31aef1219f63a7a8845602c97bff70016b9e3278dfe51a2ec5"
     },
     {
      "path": "openflowsheet_native/__init__.py",

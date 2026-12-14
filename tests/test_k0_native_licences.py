@@ -43,7 +43,7 @@ LICENCES = _load()
 OPEN_RULINGS = [
     "glibc-crt (LGPL-2.1-or-later WITH GCC-exception-2.0): ruling required, none recorded",
 ]
-PENDING = 4
+PENDING = 3
 
 
 def _committed() -> dict[str, Any]:
@@ -167,9 +167,13 @@ def test_the_three_lists_of_each_wheel() -> None:
 
 
 def test_the_rows_sources() -> None:
-    """Every row is K0c's CI run until K0d's local x86-64 build is read."""
-    for wheel in _committed()["wheels"]:
-        assert wheel["source"] == {
+    """K0d: the x86-64 row is read from a local build in CI's pinned image at K0d's layout; the
+    other three are K0c's CI run, pending a refresh from the next run."""
+    sources = {w["artifact"]: w["source"] for w in _committed()["wheels"]}
+    assert sources["kernel-wheel-ubuntu-latest"]["kind"] == "local"
+    assert sources["kernel-wheel-ubuntu-latest"]["builder"] == LICENCES.LOCAL_BUILDER
+    for artifact in LICENCES.ARTIFACTS[1:]:
+        assert sources[artifact] == {
             "kind": "ci",
             "ci_run": 49153390444,
             "commit": "d7e1396031debc9f37ed031aaab5da2ad0732d08",
@@ -179,6 +183,7 @@ def test_the_rows_sources() -> None:
 def test_the_local_wheel_ships_the_notices_and_the_windows_row_is_pending() -> None:
     record = _committed()
     wheels = {w["artifact"]: w for w in record["wheels"]}
+    assert LICENCES.layout_problems(record, wheels["kernel-wheel-ubuntu-latest"]) == []
     windows = LICENCES.layout_problems(record, wheels["kernel-wheel-windows-latest"])
     licences = "openflowsheet_native-0.7.0.dev0.dist-info/licenses/"
     assert windows == [
@@ -197,7 +202,7 @@ def test_release_fails_on_pending_rows() -> None:
     """Step 17c (`--release`): a row read before K0d's layout fails instead of pending."""
     found, pending = LICENCES.problems(_committed(), release=True)
     assert pending == []
-    assert len(found) == len(OPEN_RULINGS) + 2 + 2 + 2 + 4
+    assert len(found) == len(OPEN_RULINGS) + 2 + 2 + 4
 
 
 def test_a_changed_or_missing_notice_fails() -> None:
