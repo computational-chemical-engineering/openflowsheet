@@ -2947,3 +2947,17 @@ it names no certificate bytes): numerical identity with registered provenance mo
 exact P0 digests. DECISION: no amendment card. Alternative: a DECISION-REQUEST for an explicit amendment.
 Reversible by: filing that card before P1 is declared passed. The raw drift and the proof go on the budget card.
 WO PERF-2b (opus-engineer, `docs/briefs/LINE07-PERF-2b.md`) launches after the P0 re-measure (quiet host).
+
+### LINE07-K0c-judged (2026-12-14)
+
+K0c (opus-engineer, about 246k tokens) at wp/K0 4efce718, clean, pushed 09:09Z for CI. On its acceptance: the 4
+failing tests fixed (one shared `V0_1_PACKAGES` in `tests/v0_1_support.py`, K0-21; `MR12_AUDITS_V03["native"]` with
+the four pinned tests on three extras, tripwire shown failing on a scratch extra); full `scripts/check.sh` PASS
+(23 732 passed, 108 skipped, 17 xfailed) and F0 PASS; subset counts quoted; orchestrator's pre-push checks: 114
+passed, `registry_builtin --check` clean (1b705c14). NaN partition (K0-22): five classes summing to raw, synthetic
+test per class; on TR09 every NaN involved is 0x7ff8000000000000; the ARM split comes with this CI run. Q4 archive
+under `evidence/K0/c7fd5ea8.../ci-49153390444/`. **Licence STOP, correctly not chosen (K0-23, R-1087 proposed):**
+win_amd64 bundles msvcp140.dll (Microsoft Visual Studio distributable code, proprietary), and the manylinux wheels
+compile in GCC runtime code (GPL-3.0-or-later WITH GCC-exception-3.1). The licence check exits 1 until both rows
+are ruled; a test pins exactly those two open rows. Alternative named: static MSVC runtime (an ADR change). Goes to
+codex (K0c-RES) and then onto the ADR 0079 acceptance card.
