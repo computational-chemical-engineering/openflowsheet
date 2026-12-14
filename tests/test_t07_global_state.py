@@ -138,14 +138,15 @@ def test_g20_every_hit_is_allowlisted_and_every_entry_is_hit() -> None:
     # six nullary readers of package data (records: the record schema and its validator, the
     # repository rights register, the legacy profiles and committed index, its record SHAs);
     # F2-WO6a's three (the `solution-state-v2` validator; lowering's two legacy-index readers);
-    # F2-WO6c's one (lowering's `file_parameter_sets`).
+    # F2-WO6c's one (lowering's `file_parameter_sets`); PERF-2's exact-reuse switch (a
+    # ContextVar, `phase/reuse.py`).
     per_line = Counter(hit for hits, count in found.values() for hit in hits for _ in range(count))
     assert per_line == Counter(
         {
             "cache": 50,
             "np.random": 3,
             "random": 1,
-            "ContextVar": 2,
+            "ContextVar": 3,
             "global": 3,
             "threading.local": 1,
         }
