@@ -2913,3 +2913,11 @@ the gate the boundary list is amended and only those rows re-measured: PERF-2 Ta
 the re-measure on a quiet host. Decanter (F5) cold median 398.08 s. Full table in wp/PERF f6c001e3
 `docs/PERF_DECISIONS.md`. Sent to codex as PERF-P0-2 (reply by 05:46Z). K0c launched (opus-engineer) at 04:17Z;
 PERF-2 brief `docs/briefs/LINE07-PERF-2.md` launches after codex's reply.
+
+### LINE07-PERF-P0-2-RES (2026-12-14)
+
+Codex agreed A/B/C with corrections (`docs/derivations/PERF-P0-2-codex.md`): F5 cold is N 3 of 4 attempts (min
+394.654, median 398.082 s; my first table counted the excluded load sample as min); X1 warm noisy on set2 (158.71 %);
+F3's misses are 6 of 15 admitted samples and are glue. The re-measure runs at a pre-P1 amendment commit, whole F3
+warm process and F1 replay, with K0c and every other job off; P0 is declared passed only after both bounds, identity
+and dispersion are rechecked. PERF-2's Task 0 was rewritten accordingly before launch.

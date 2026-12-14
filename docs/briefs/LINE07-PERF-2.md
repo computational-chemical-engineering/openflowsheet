@@ -8,7 +8,7 @@ Authority: card `ofs-line07-perf-gate` VERIFIED A (no feature work until PERF pa
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf`, branch `wp/PERF` (head f6c001e3). Run with
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf`, branch `wp/PERF` (head c705a882). Run with
 `PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1
 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1`. Commit named paths only, prefix `PERF-2:`, trailers `Co-Authored-By: Claude
 Opus 5.5 <noreply@anthropic.com>` and `Claude-Session: https://claude.ai/code/session_015Acof1nLKMy3Lsg6MpcJUZ`.
@@ -23,9 +23,10 @@ PERF-plan §0.1, §2 (I1-I8), §3.3 (boundaries), §5 P1-1 (:250), P1-2 (:284), 
 `docs/PERF_DECISIONS.md`: "PERF-1 results" and "P0 timing baseline (timing-run1) and gate P0" (the facts below).
 `docs/derivations/PERF-1-RES-codex.md` (Task 1's source).
 
-## Facts established (P0, wp/PERF f6c001e3; P0 SHA 8e405f27, code-equal except `benchmarks/perf/run.py`)
+## Facts established (P0, wp/PERF c705a882; P0 SHA 8e405f27, code-equal except `benchmarks/perf/run.py`)
 
-- Timing medians, s: F1 cold 2.183, replay 2.121; F3 cold 1.480, warm 0.559; F5 cold 398.08, warm 393.01, c1
+- Timing medians, s: F1 cold 2.183, replay 2.121; F3 cold 1.480, warm 0.559; F5 cold 398.08 (N 3 of 4 attempts,
+  min 394.654), warm 393.01, c1
   537.68, c2 7 887.29. Identity over all P0 sets PASS (31 rows): F1 x c57f36264727 cert 5102c56239d2; F5 x
   e83e571c6401 cert f678f5f48957; F5D x e83e571c6401 cert 11543719d3cf.
 - Counts (count-run1 = count-run2): F5 8 drum flashes at input digest 3d70215a6caeb150, one result digest
@@ -33,22 +34,31 @@ PERF-plan §0.1, §2 (I1-I8), §3.3 (boundaries), §5 P1-1 (:250), P1-2 (:284), 
   44, `solve_set` 219, closures 40 unchanged. F5 peak RSS 156 MB (count mode).
 - **Gate P0 (3) missed** (orchestrator): `other <= max(10 ms, 5 % of total)` fails on F1 replay (5/5 samples,
   other 0.153-0.178 s, 7.3-8.4 %; largest named boundaries import 0.83, store 0.80, registry 0.08) and on F3's
-  warm-process rows warm, warm-sep, c1, c2 (8/20 samples, 0.0276-0.0577 s, 5.0-10.2 %; one F3 warm sample has
-  `glue` 0.057 s, and glue counts in other). Every other row is within the bound.
+  warm-process rows warm, c1, c2 (6 of 15 admitted samples, 0.0276-0.0577 s, 5.0-10.2 %; other is glue plus
+  0.36-0.40 ms in every F3 warm-process sample, and glue counts in other). Every other admitted row is within the
+  bound.
 - Codex PERF-1-RES: the 98.1 % repeats in c2 are a call share, not a time share; P2-0a's c2 comparison runs after
   PERF-2 against the kept 8e405f27 control; **base/c1/c2 initializer inputs and original outer results are
   preserved now**, before P1 code lands; never a full repeated c2 solve for diagnosis.
 
 ## Task
 
-0. **Partition amendment (gate P0 (3)).** Find what F1 replay and F3's warm process spend outside the named
-   boundaries (profile-run2's pstats, a count or profile smoke outside the evidence tree, or reading the route).
-   Amend the boundary list in `benchmarks/perf/protocol.json` as PERF-1-4 did (an `amendments` entry with its
-   reason; the protocol digest moves, recorded), and `run.py` only if a new boundary needs it. One DECISION. Then a
-   timing smoke of only those rows outside the evidence tree to show other is now inside the bound (state the load;
-   it is not evidence). Write the exact re-measure command (timing mode, only F1 replay and F3's warm process, new
-   tag, into `evidence/PERF/<sha12 of the amendment commit>/`) into the DECISION; **do not run it**: the
-   orchestrator runs it on a quiet host. This commit precedes every P1 commit.
+0. **Partition amendment (gate P0 (3); codex PERF-P0-2, logged in `docs/PERF_DECISIONS.md` "Corrections").** In
+   F3's warm process other is `glue` plus 0.36-0.40 ms, so name the operations inside glue; in F1 replay find what
+   is outside the named boundaries (profile-run2's pstats, a smoke outside the evidence tree, or reading the route).
+   **Name measured operations, exclusive, residual counted once; do not just rename glue.** Scope new wrappers to
+   these routes; if one changes a shared path, list every affected row (F3 cold, F4, ...) for re-measure. Amend
+   `benchmarks/perf/protocol.json` as PERF-1-4 did (an `amendments` entry with its reason; old and new protocol
+   digests recorded), and `run.py` only where a boundary needs it. Also add to the SUMMARY line and `summary.json`
+   the upper-bound check `other <= max(10 ms, 5 % of total)` beside `other >= 0`, judged on admitted samples with
+   setup samples (warm-up, discard) reported separately (X1 warm-discard has other 40-41 ms: report it, and include
+   X1 warm in the repair if the protocol counts setup rows). One DECISION, one commit, no P1 code in it. Then a
+   timing smoke of only those rows outside the evidence tree (state the load; not evidence). Write the exact
+   re-measure command into the DECISION: timing mode at the amendment commit from a detached worktree, F1 `--kinds
+   replay` and F3 `--kinds warm c1 c2` (whole warm process, discard and separators, all N), plus any affected row,
+   new tag, into `evidence/PERF/<sha12 of the amendment commit>/`, with a per-row supersession record for the
+   timing-run1 rows it replaces. **Do not run it**: the orchestrator runs it on a quiet host with no other job.
+   This commit precedes every P1 commit.
 1. **P2-0a capture (codex PERF-1-RES), before commit A.** Preserve, for F5 base, c1 and c2, the exact inputs of
    each drum `_flash` call (float64 bit patterns, the call's configuration identity) and its original outer result,
    so P2-0a can later replay a fresh isolated `_flash` with P1-2 off and on without a full c2 solve. Use existing
