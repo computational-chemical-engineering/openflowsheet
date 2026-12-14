@@ -2903,3 +2903,13 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   and codehealth's red visible; recheck F0, harvest, F1, registry on the actual merge. `git merge-tree` clean (main
   changed only docs since base 692a7385). DECISION-REQUEST `ofs-line07-vr-merge` sent to hub (A merge 4a2b8d6b + checks
   + push main + delete worktree, rec; B hold); draft `docs/briefs/LINE07-VR-merge-card.md`. Request closed.
+
+### LINE07-PERF-P0-judged (2026-12-14)
+
+The P0 timing baseline (wp/PERF 6fe861b6, protocol cd3391579666, 31 573 s) is judged on PERF-plan §9 P0: met on
+(1), (2), (4) (X1 warm flagged noisy), (5) (identity PASS, 31 rows), (6), (7); **missed on (3)**: the partition's
+upper bound fails on F1 replay (other 7.3-8.4 %) and F3's warm-process rows (5.0-10.2 % on 8 of 20 samples). Per
+the gate the boundary list is amended and only those rows re-measured: PERF-2 Task 0 amends; the orchestrator runs
+the re-measure on a quiet host. Decanter (F5) cold median 398.08 s. Full table in wp/PERF f6c001e3
+`docs/PERF_DECISIONS.md`. Sent to codex as PERF-P0-2 (reply by 05:46Z). K0c launched (opus-engineer) at 04:17Z;
+PERF-2 brief `docs/briefs/LINE07-PERF-2.md` launches after codex's reply.
