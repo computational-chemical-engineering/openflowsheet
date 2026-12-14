@@ -2891,3 +2891,10 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   allowance 0 (random 3,000,000 and near 300,150 raw 0; batch-64 vs single 0 of 12,288; `_dot` rows raw = allowed).
   Ubuntu has no AVX-512, so its fingerprint is default dispatch only. K0c brief extended (items 5-7: per-wheel
   inventory, NaN partition, Q4 archive into `evidence/K0/<sha>/ci-49153390444/`). Request closed.
+- 2026-12-14 DECISION LINE07-VR-CI2-judged: CI 49165151416 at wp/VR e841c340 **green**: ubuntu-latest 23738 passed,
+  ubuntu-24.04-arm 23708, macos-latest 20467, windows-latest 20260, default-install 20100 (0 failed, 17 xfailed each),
+  mypy Success 507 files, identity success; RP-4 passes on every leg; q_decanter no failure on any leg. codehealth red,
+  informational (debt 322.80 -> 342.40; follow-up). Manifest `evidence/VR/e841c340.../manifest.json` status `tested`
+  committed as 4a2b8d6b with 3 harvest rows, HARVEST_SIZE (123, 1312, 186), support matrix re-emitted; envelope,
+  harvest, manifest tests 801 passed; F1 identity 6 passed; registry clean. Not pushed (manifest-only commit, as X08).
+  VR-MERGE-1 to codex (reply-by 05:00Z), then the merge card.

@@ -64,9 +64,8 @@ Running: **no agent** (keep it so: the timing baseline runs). **Timing baseline*
 perf, `run.sh perf-p0-timing`, log `~/.cache/line07/perf-p0-timing.log`, PID in `~/.cache/line07/perf-p0-timing.pid`,
 about 9-10 h): when it ends, judge it on PERF-plan §9 gate P0 (the partition bound, N, reruns), send the result to
 codex, write the PERF-2 brief (P1-1, P1-2, P1-5; plus the base/c1/c2 initializer capture from PERF-1-RES) and launch.
-**CI watched:** wp/VR at e841c340 (b1dd39a8 plus codex's comment fix) (run 49140382892 at 2a7a8f70 failed RP-4 on three legs, a test defect, fixed
-b1dd39a8, LINE07-VR-CI1; log `~/.cache/line07/wp-VR-ci2.log`; green -> manifest `tested` WITH harvest rows, merge
-card; codex sees the result first) wp/K0: CI 49153390444 at d7e13960 failed 4 repo tests on every leg, kernel jobs all green (LINE07-K0-CI1); fix
+**wp/VR green** (CI 49165151416 at e841c340); manifest `tested` 4a2b8d6b (local); VR-MERGE-1 to codex, then the
+merge card (A: merge 4a2b8d6b, F0, harvest and F1 tests, registry check, push main, delete worktree; B hold). wp/K0: CI 49153390444 at d7e13960 failed 4 repo tests on every leg, kernel jobs all green (LINE07-K0-CI1); fix
 round K0c (brief `docs/briefs/LINE07-K0c.md`, opus-engineer) launches when the timing baseline ends, after codex's
 K0-CI1 reply; then push, CI, and K0's evidence, codex's K0-RES rulings, Q4 and the `[native]` licence R entry on
 the ADR 0079 acceptance card. PERF-1 done and judged (wp/PERF 6fe861b6, P0 SHA 8e405f27). P2 design main
@@ -95,6 +94,7 @@ ends; then PERF-2.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
+- Open: VR-MERGE-1 to codex via hub 02:2xZ, reply-by 2026-12-14T05:00Z: objection to the wp/VR merge card?
 - Closed: K0-CI1 answered 00:30Z (`docs/derivations/K0-CI1-codex.md`): K0c supported and extended (items 5-7);
   Q4: nominate the exact Ubuntu fingerprint on the card; K1 brief owes a NaN-bits digest test.
 - Closed: VR-CI1 answered 21:17Z (`docs/reviews/VR-CI1-codex.md`): fix accepted, comment fixed e841c340, no blocker.
