@@ -71,7 +71,11 @@ background (restart after a reset).
   8b false PASS on skip flags; keep D3; add a digest pin. PERF-5c MET (wp/PERF 65c67bcd, the P1 head). **PERF-6 STOPPED** (host load; see LINE07_DECISIONS 2026-12-14):
   rerun overnight by the orchestrator after the K1 pilot's timings (`run.sh perf-p1-timing`, out
   `evidence/PERF/65c67bcdbfbbe1be23e5756082264500748e469c/timing-run2`, move the failed timing-run1 aside first);
-  protocol 284cd816aaa5. **K1 pilot running** (opus-engineer, worktree k1p, started 21:55 CET). **main pushed** 05f59301 (vr-push executed);
+  protocol 284cd816aaa5. **PERF-6 timing rerun RUNNING** (job `perf-p1-timing2`, started 23:40 CET by the orchestrator, out
+  `.../timing-run2`, log `~/.cache/line07/perf-p1-timing2.log`; keep the host quiet, no agent with local runs until it
+  ends; then a fresh Sonnet for count run, judges, card (`~/.cache/line07/perf6-card.py`), manifest). **K1 pilot
+  DONE** (pilot/K1P 8d15e63c, card executed): per call 81x, F5 cold slower (RR cap, finding K1P-F1); codex RR-1
+  (`docs/derivations/RR-1-question.md`) asked, reply-by 12-15 12:00Z; then an RR stop-test WO. **main pushed** 05f59301 (vr-push executed);
   main CI 49390640682 and 49390640800 running. Was: **PERF-6 running** (sonnet-implementer, perf
   worktree, brief `docs/briefs/LINE07-PERF-6.md`, started 2026-12-14 ~19:20 local; hours: timing then count run via
   run.sh `perf-p1-timing`). Keep the host quiet: no second agent, no local tests until its timing run ends. Was: **PERF-6** (sonnet-implementer, brief to write:
