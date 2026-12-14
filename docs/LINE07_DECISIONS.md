@@ -3313,3 +3313,9 @@ it. P1 code complete; next PERF-6.
   manifest by a fresh Sonnet after it. Alternative: relax the load rule on TR09 (a protocol change; rejected).
 - vr-push action A executing now (checks in detached worktree `.claude/worktrees/vrpush` at 43ef5773); K1 pilot
   launched now (its card's condition "after PERF-6's timing run ends" is met).
+
+## 2026-12-14 vr-push executed (card ofs-line07-vr-push A)
+
+- Checks at 43ef5773 in a clean detached worktree: F0 PASS (M1 50/50 ... M9 42/42), 50 passed, registry clean.
+  Pushed main 41d03d73..05f59301 (docs only after 43ef5773). Worktrees vr, vrpush removed. Card executed (v3).
+  Main CI 49390640682, 49390640800 running.
