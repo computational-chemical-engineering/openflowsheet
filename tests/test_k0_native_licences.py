@@ -198,11 +198,42 @@ def test_the_local_wheel_ships_the_notices_and_the_windows_row_is_pending() -> N
     ]
 
 
+#: K0-30 (codex K0d-RES): every accepted ruling holds its distribution, so `--release` fails on it.
+HELD = ["gcc-runtime", "msvc-runtime"]
+
+
 def test_release_fails_on_pending_rows() -> None:
     """Step 17c (`--release`): a row read before K0d's layout fails instead of pending."""
     found, pending = LICENCES.problems(_committed(), release=True)
     assert pending == []
-    assert len(found) == len(OPEN_RULINGS) + 2 + 2 + 4
+    assert len(found) == len(OPEN_RULINGS) + len(HELD) + 2 + 2 + 4
+
+
+def test_release_fails_while_distribution_is_held(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Codex K0d-RES: the release failure is preserved while an accepted ruling holds
+    distribution, even with every row refreshed; only a cleared distribution lifts it."""
+    monkeypatch.setattr(LICENCES, "PRE_K0D_RUNS", ())
+    record = _committed()
+    for row in record["wheels"]:
+        row["files"] = row["files"] + [
+            {
+                "path": f"openflowsheet_native-0.7.0.dev0.dist-info/licenses/{n['path']}",
+                "sha256": n["sha256"],
+            }
+            for n in record["notices"]
+        ]
+        row["bundled"] = []
+        row["compiled_in"] = [c for c in row["compiled_in"] if c != "delvewheel-patch"]
+    found = LICENCES.problems(record, release=True)[0]
+    held = [line for line in found if "distribution held" in line]
+    assert [line.split(":")[0] for line in held] == HELD
+    assert [line for line in found if line not in held] == OPEN_RULINGS
+    assert LICENCES.problems(record)[0] == OPEN_RULINGS
+    components = copy.deepcopy(LICENCES.COMPONENTS)
+    for component in HELD:
+        components[component]["ruling"]["distribution"] = "cleared: test"
+    monkeypatch.setattr(LICENCES, "COMPONENTS", components)
+    assert LICENCES.problems(record, release=True)[0] == OPEN_RULINGS
 
 
 def test_a_changed_or_missing_notice_fails() -> None:

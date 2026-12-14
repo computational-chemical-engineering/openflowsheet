@@ -29,9 +29,11 @@ and the committed copy is byte-equal to its source (codex K0c-RES 3).
 the per-wheel facts it carries and the repository's declarations (the extra, the distribution's
 metadata, its notices, the build pins) and compares bytes. Rows read from a CI run before K0d's
 layout (`PRE_K0D_RUNS`) are reported as pending a refresh, not as failures; `--release` (step
-17c) fails on them. `--check --wheels DIR` checks **the actual repaired artifacts**: each
-`DIR/kernel-wheel-*/*.whl` present is read again and must equal its row; `--sdist FILE` checks the
-sdist's notices and `--nanobind-sdist FILE` the committed notices against nanobind's own sdist.
+17c) fails on them, and on every accepted ruling whose distribution is not cleared (codex K0d-RES:
+the release failure is preserved while distribution is held). `--check --wheels DIR` checks
+**the actual repaired artifacts**: each `DIR/kernel-wheel-*/*.whl` present is read again and must
+equal its row; `--sdist FILE` checks the sdist's notices and `--nanobind-sdist FILE` the
+committed notices against nanobind's own sdist.
 It exits 1 on a byte difference, on an unaudited item, on a missing or changed notice, on an
 excluded component in a wheel, or on a `ruling-required` component without an accepted ruling.
 
@@ -77,6 +79,9 @@ ARTIFACTS = (
 )
 #: The only ruling status that closes a `ruling-required` row (codex K0c-RES 3).
 RULINGS_ACCEPTED = ("accepted-scoped",)
+#: How an accepted ruling's `distribution` begins once the user's card has cleared it; anything else
+#: (`not cleared: ...`, `held ...`) fails `--release` (DECISION K0-30).
+DISTRIBUTION_CLEARED = "cleared"
 #: nanobind's sdist at the build pin, as PyPI serves it (sha256 of the file).
 NANOBIND_SDIST = {
     "file": "nanobind-3.1.0.tar.gz",
@@ -535,6 +540,10 @@ def ruling_problems(component: str, audit: dict[str, Any]) -> list[str]:
     return found
 
 
+def _cleared(ruling: dict[str, Any]) -> bool:
+    return str(ruling["distribution"]).startswith(DISTRIBUTION_CLEARED)
+
+
 def layout_problems(record: dict[str, Any], wheel: dict[str, Any]) -> list[str]:
     """K0d's wheel layout: each component's notice under `.dist-info/licenses/`, byte-equal to
     the committed copy; no `excluded` component bundled."""
@@ -567,7 +576,8 @@ def _pending(wheel: dict[str, Any]) -> bool:
 
 def problems(record: dict[str, Any], release: bool = False) -> tuple[list[str], list[str]]:
     """Every audit gap, and the rows pending a refresh: a pre-K0d row's layout gaps are pending,
-    except under `release` (step 17c), where they fail."""
+    except under `release` (step 17c), where they fail, as does a ruling whose distribution is
+    held."""
     found, pending = [], []
     name, version = record["distribution"]["name"], record["distribution"]["version"]
     if record["extra"]["requirements"] != [f"{name}=={version}"]:
@@ -612,7 +622,10 @@ def problems(record: dict[str, Any], release: bool = False) -> tuple[list[str], 
     for component in sorted(used & set(COMPONENTS)):
         audit = COMPONENTS[component]
         if audit["verdict"] == "ruling-required":
-            found += ruling_problems(component, audit)
+            ruled = ruling_problems(component, audit)
+            found += ruled
+            if release and not ruled and not _cleared(audit["ruling"]):
+                found.append(f"{component}: distribution held ({audit['ruling']['distribution']})")
         elif audit["verdict"] not in ("permissive", "external", "excluded"):
             found.append(f"{component}: verdict {audit['verdict']!r}")
     return found, pending

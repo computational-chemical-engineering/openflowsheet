@@ -245,3 +245,16 @@ run's check.sh failed on every leg on one ruff E501 (`tests/test_m07a_harvest.py
 Expected: all four rows from `<RUN>`, zero pending, only `glibc-crt` failing until it is ruled; then
 `tests/test_k0_native_licences.py`'s `PENDING`, `test_the_rows_sources`, `test_the_three_lists_of_each_wheel` (Windows
 bundles nothing, no `delvewheel-patch`, `MSVCP140.dll` external) and the layout test move with it.
+
+## K0d2
+
+Codex K0d-RES (`docs/derivations/K0d-RES-codex.md`, verbatim from main; brief `docs/briefs/LINE07-K0d2.md`).
+
+- **K0-30 DECISION: `--release` fails on a held distribution.** Codex: "preserve release failure". Before K0d2
+  `--check --release` failed only on the pending rows and the open glibc row, so a refresh plus the glibc ruling
+  would have let step 17c pass while every ruling says distribution is not cleared. Now an accepted ruling whose
+  `distribution` does not begin with `cleared` (`DISTRIBUTION_CLEARED`) fails under `--release` ("<component>:
+  distribution held (...)"); plain `--check` is unchanged. Only the user's card can write `cleared`. Tests:
+  `test_release_fails_while_distribution_is_held` (every row refreshed by hand, `PRE_K0D_RUNS` emptied: the held
+  rulings still fail; `cleared: test` lifts them). Alternative: a boolean field in the ruling. Reversible by:
+  revert this commit.
