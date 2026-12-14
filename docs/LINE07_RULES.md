@@ -17,6 +17,16 @@
   overhead. It seems a good idea to me to try to get the solver as efficiently executing as possible." Speed is a
   first-class requirement of every solver-touching work order, never bought with a looser check, a narrower case set
   or a weaker certificate; compiled kernels are in scope (ADR before any build change).
+- **The user on bit equality of compiled kernels** (2026-12-14, chat): "I am getting a bit impatient with the bit
+  equality. I see the value once we have a table code, results should be reproducible etc. However, at this stage no
+  one is using the code. So this bit-equality is not of so much value. I would prefer to have a lean and efficient C++
+  implementation, make sure that it is such that results are bit reproducible, but are not be too strict it exactly
+  equals the current Python code. There is not much value, I feel, and it makes development very sluggish." Reading
+  (DECISION LINE07-KERNEL-repro): a C++ kernel need not reproduce the Python oracle's bits or operation order; it must
+  be deterministic (same inputs, same build and platform: the same bits, run to run and process to process; ADR 0079
+  D5 flags stay); against the Python path it is judged by tolerance (D4.3-style) with every discrete result equal
+  (root count, character, phase sets, outcome, VERIFIED certificate). Moving a pinned digest by switching a kernel on
+  is a registered move, not a STOP.
 - **Codex contact: hub's `~/session_communicator/shared/procedures/codex-contact.md` is the only source** (current
   version and live values there; hub sends PROCEDURE-CHANGE when it changes). Do not copy its rules or numbers here.
   Before stating another session's limits or availability, read that file or ask hub.

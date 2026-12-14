@@ -15,11 +15,13 @@ way, get the C++ in and see if there is a significant speedup e.g. of the decant
   needs the whole chain plus cold-start work.
 - Plan order today: P1 merge, P2-0b measurement, P2-1..4, then K1 after K0 merges and ADR 0079 is accepted.
 
-## Action texts (verbatim)
+## Action texts (verbatim; re-worded 2026-12-14 after the user's bit-equality directive, before signing)
 
 A: "Run a K1 pilot as one Opus work order after PERF-6's timing run ends: a local pilot branch from wp/PERF 65c67bcd
-with wp/K0 merged in, CubicPR.evaluate (dual, cubic_roots, ideal_gas, _character, _split) in C++ behind OFS_KERNEL,
-TR09 only; report bitwise equality over captured states and F5/F1 x and certificate digests native vs reference, and
-F5 cold N=3 native vs reference; nothing merged or pushed, ADR 0079 stays proposed."
+with wp/K0 merged in; a lean, fast C++ CubicPR.evaluate (any formulation, analytic derivatives allowed) behind
+OFS_KERNEL, TR09 only; deterministic (the same bits on repeated runs and in fresh processes); agreement with the Python
+path reported by tolerance (largest relative field differences over captured states; F5 and F1 outcomes, phase sets
+and VERIFIED certificates equal, x within the solver tolerance), not bitwise; F5 cold N=3 native vs Python; nothing
+merged or pushed; ADR 0079 amended before any kernel merges."
 
 B: "Keep the design order: K1 only after K0 merges, ADR 0079 is accepted and P2-1..4 are done."

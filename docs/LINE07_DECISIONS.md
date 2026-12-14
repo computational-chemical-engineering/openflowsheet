@@ -3246,3 +3246,13 @@ it. P1 code complete; next PERF-6.
 - DECISION LINE07-VRPUSH-defer: execute A after PERF-6's timing run ends, not now. Alternative: run F0 and the tests
   now (they load the host during P1's timing samples, a rerun of hours). Reversible by: running A at once; the card is
   for one execution, not for a time.
+
+## 2026-12-14 the user: no bit equality between C++ kernels and the Python oracle (chat, verbatim in LINE07_RULES)
+
+- DECISION LINE07-KERNEL-repro: kernels judged by determinism plus tolerance against the Python path, discrete results
+  equal; bit equality to the oracle (ADR 0079 D4.2, the bitwise part of D7, design note §6.1's rejection of analytic
+  derivatives) no longer required. Alternative: ADR 0079 as written. Reversible by: restoring D4.2 by amendment.
+  Applies to the compiled kernels only; ADR 0079 D4.1 (the P2 algorithmic changes: within (gamma), discrete fields
+  equal, one re-take after E1) is not bit equality and stands until the user says otherwise. ADR 0079 gets an
+  amendment recording this before any kernel merges; F0 and released pins move only by a registered re-take.
+- Card ofs-line07-k1-pilot (unsigned) re-worded: action A without the bitwise report (`docs/briefs/LINE07-K1P-card.md`).
