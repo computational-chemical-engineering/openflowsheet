@@ -45,8 +45,14 @@ on main (`grep -n 'PERF-' docs/LINE07_DECISIONS.md`).
    result depends on, bit patterns, no quantization), no solver/verifier sharing (I2), exceptions and refusals never
    stored where the ruling says so (I5), immutability of stored values (I6), determinism. Name any input a key misses.
 2. **OQ-3** (P1-5: reuse inside the verifier's own fresh model M1): confirm or reject, with the reason.
-3. **PERF-5-3**: keep 6687568c, or replace with an `EvaluationContext` in `coverage_matrix.py` (cleaner types, but
-   that script then takes the cached path; check what its outputs pin).
+3. **PERF-5-3** (codex PERF-5-RES, `docs/derivations/PERF-5-RES-codex.md`): 6687568c accepted as a compatibility
+   fix; codex prefers a real `EvaluationContext` in `coverage_matrix.measure`, then the bypass and the two ignores
+   removed once every wrapped caller complies. Rule whether that is must-fix before the merge, and check what the
+   script's outputs pin if it takes the cached path.
+3b. **I6 array leaves** (codex, non-blocking, reproduced): `_thawed(_frozen(PropertyResult(values={'x':
+   np.array([1.])})))` returns the snapshot's own array; `setflags(write=True)` then `x[0]=42` changes the next thaw.
+   Outside the current float contract. Rule: reject array leaves explicitly, or detach them on every thaw (values,
+   inner derivatives, `k_values`) with a mutation test; and whether before the merge.
 4. **Does the verification verify?** The identity judge (strict, presence, bound, canonical), the reconstruction and
    its controls, the A/B and mutation tests: for each, a concrete change it would miss, if any.
 5. **Architecture**: anything that should not merge (module-level state, a hidden coupling, a public type change),

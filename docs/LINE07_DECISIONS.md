@@ -3148,3 +3148,9 @@ unchanged. Stop PERF-5-3 (coverage_matrix.py:399 passes context None): fix 66875
 cache, the pre-PERF-5 answer; script unhashed); the cleaner EvaluationContext in coverage_matrix.py and the two
 type: ignore go to the reviewer pass. Sent as PERF-5-RES. P1 code complete. Next: one reviewer pass on wp/PERF, then
 PERF-6 (timing rerun on a quiet host, after K0d's check).
+
+## LINE07-PERF-5-RES (2026-12-14, codex 16:29Z; verbatim `docs/derivations/PERF-5-RES-codex.md`)
+
+Codex accepts 6687568c as a compatibility fix; prefers a real EvaluationContext in coverage_matrix.measure, then the
+bypass and ignores removed; no objection to PERF-6. Non-blocking I6 hardening: an ndarray leaf in a frozen snapshot
+can be made writable and mutated (reproduced). Both added to the reviewer brief (items 3, 3b); PERF-R launched.
