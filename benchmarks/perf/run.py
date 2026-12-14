@@ -45,10 +45,10 @@ import struct  # noqa: E402
 import subprocess  # noqa: E402
 import sys  # noqa: E402
 from collections import Counter, defaultdict  # noqa: E402
-from collections.abc import Callable, Iterator, Mapping, Sequence  # noqa: E402
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence  # noqa: E402
 from dataclasses import fields, is_dataclass  # noqa: E402
 from pathlib import Path  # noqa: E402
-from typing import Any  # noqa: E402
+from typing import Any, Final  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 MAIN_CHECKOUT = Path("/home/eajfpeters/Code/OpenFlowsheet")
@@ -1750,6 +1750,17 @@ def expected_bound(protocol: Mapping[str, Any], modes: set[str]) -> dict[str, fr
 
 
 def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) -> int:
+    """Gate P0 (5), strict, over `samples_files` (`identity_tokens`): the rows and the verdict line
+    printed, 0 exactly when the line is `PASS`."""
+    tokens, lines = identity_tokens(samples_files, protocol)
+    for line in lines:
+        print(line)
+    return 0 if not any(tokens.values()) else 1
+
+
+def identity_tokens(
+    samples_files: Sequence[Path], protocol: Mapping[str, Any]
+) -> tuple[dict[str, list[str]], list[str]]:
     """Gate P0 (5), strict (PERF-2b, codex PERF-2-RES 1): over every sample in `samples_files`
     (any mode, the pilot included), per fixture and kind, one value of each digest
     (`DIGESTS`, the structural one included) and of each verdict field (`VERDICT_FIELDS`); each
@@ -1758,7 +1769,9 @@ def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) 
     expected pair is present and none other; the `BOUND[0]` digest of the samples that require it
     is one value per pair across the samples (PERF-2f; `canonical=`); F5D's x and certificate equal
     their §4 pins. Skipped
-    and `child_error` samples carry nothing and count as absent. No field is masked."""
+    and `child_error` samples carry nothing and count as absent. No field is masked. Returns the
+    failure tokens by name (an empty list is `-`) and the lines `identity_across` prints, the
+    verdict line last."""
     seen: dict[str, set[tuple[str | None, ...]]] = defaultdict(set)
     modes: dict[str, set[str]] = defaultdict(set)
     #: Per pair, each sample's (present digests, required digests): `DIGESTS` always, `BOUND`
@@ -1813,31 +1826,151 @@ def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) 
         for k, pin in IDENTITY_PINS.items()
         if k in seen and {(v[0], v[1]) for v in seen[k]} != {pin}
     )
+    lines = []
     for key in sorted(seen):
         x, c, _checks, structural, outcome, *_ = sorted(seen[key], key=repr)[0]
-        print(
+        lines.append(
             f"{key} modes={','.join(sorted(modes[key]))} x={str(x)[:12]} cert={str(c)[:12]} "
             f"structural={str(structural)[:12]} outcome={outcome} distinct={len(seen[key])}"
         )
-    canonical_named = ",".join(
-        f"{k}[{'|'.join(sorted(canonical[k]))}]" for k in canonical_differing
-    )
-    bad = (
-        missing
-        or unexpected
-        or differing
-        or wrong_presence
-        or pinned
-        or unbound
-        or canonical_differing
-    )
-    print(
+    tokens = {
+        "missing": missing,
+        "unexpected": unexpected,
+        "differing": differing,
+        "presence": wrong_presence,
+        "pins": pinned,
+        "bundle": sorted(unbound),
+        "canonical": [f"{k}[{'|'.join(sorted(canonical[k]))}]" for k in canonical_differing],
+    }
+    bad = any(tokens.values())
+    lines.append(
         f"{'PASS' if not bad else 'FAIL'} identity rows={len(seen)} expected={len(expected)} "
         f"absent_samples={absent} missing={','.join(missing) or '-'} "
         f"unexpected={','.join(unexpected) or '-'} differing={','.join(differing) or '-'} "
         f"presence={','.join(wrong_presence) or '-'} pins={','.join(pinned) or '-'} "
-        f"bundle={','.join(sorted(unbound)) or '-'} "
-        f"canonical={canonical_named or '-'}"
+        f"bundle={','.join(tokens['bundle']) or '-'} "
+        f"canonical={','.join(tokens['canonical']) or '-'}"
+    )
+    return tokens, lines
+
+
+#: The historical deviations `--identity-baseline` tolerates in the strict judge's line, each by
+#: the baseline run's `git_sha` (12 digits), the token and its entry, with the reason (codex
+#: PERF-R-RES A: an enumerated list named in code; nothing else is tolerated). An entry is
+#: tolerated only where the baseline file alone carries it.
+BASELINE_DEVIATIONS: Final[Mapping[tuple[str, str, str], str]] = {
+    ("3e5620f198fc", "pins", "F5D:cold"): (
+        "P1's count-run3: F5D's x and certificate digests drifted from the P0 pins of PERF-plan "
+        "§4 with the registry and model-version digests (I4's own move, PERF-2 STOP); the "
+        "reconstruction (PERF-2d, benchmarks/perf/reconstruct.py) reaches the pins from it"
+    ),
+}
+
+#: A sample's identity for `--identity-baseline`'s coverage: mode, row, kind and index (a row's
+#: registered or mode skip has neither kind nor index).
+SampleId = tuple[str, str, str | None, int | None]
+
+
+def declared_samples(
+    protocol: Mapping[str, Any], mode: str, fixtures: Sequence[str], kinds: Sequence[str]
+) -> Counter[SampleId]:
+    """Every sample a run `--mode mode --fixture fixtures --kinds kinds` writes when nothing
+    fails, repeats included, in `Runner.run_fixture`'s enumeration. Count and profile mode only:
+    a timing run's repeats depend on the dispersion and load rules, so they are not declared in
+    advance (unsupported, not guessed). An environment skip of F6/F7 is not declared."""
+    if mode not in ("count", "profile"):
+        raise SystemExit(f"--identity-baseline: unsupported for --mode {mode} (count, profile)")
+    declared: Counter[SampleId] = Counter()
+    for fixture in protocol["fixtures"]:
+        for row in fixture.get("rows") or [fixture["id"]]:
+            if fixtures and row not in fixtures and fixture["id"] not in fixtures:
+                continue
+            modes = fixture.get("modes")
+            if fixture.get("skipped") or (modes and mode not in modes):
+                declared[(mode, row, None, None)] += 1
+                continue
+            chosen = [k for k in fixture["kinds"] if not kinds or k in kinds]
+            if fixture["id"] in ("F6", "F7", "F5D"):
+                declared[(mode, row, "cold", 1)] += 1
+                continue
+            if "cold" in chosen or "replay" in chosen:
+                declared[(mode, row, "cold", 1)] += 1
+            if "warm" in chosen:
+                declared[(mode, row, "warm-discard", 0)] += 1
+                for kind in WARM_ORDER if "c1" in chosen else ("warm",):
+                    declared[(mode, row, kind, 1)] += 1
+            if "replay" in chosen:
+                declared[(mode, row, "replay", 1)] += 1
+    return declared
+
+
+def coverage_tokens(path: Path, declared: Counter[SampleId]) -> dict[str, list[str]]:
+    """`path`'s samples against `declared`: `lost` (a declared sample the file does not hold),
+    `extra` (one it holds beyond the declaration), `crashed` (a `child_error` or outcome-less
+    sample, never coverage), each entry `<file>@<mode>:<row>:<kind>:<index>`."""
+    held: Counter[SampleId] = Counter()
+    crashed: list[SampleId] = []
+    for line in path.read_text("utf-8").splitlines():
+        s = json.loads(line)
+        sample: SampleId = (s["mode"], s["fixture"], s.get("kind"), s.get("index"))
+        if s.get("skipped") or "skipped" in s.get("flags", ()):
+            held[sample] += 1
+        elif s.get("outcome") in (None, "child_error"):
+            crashed.append(sample)
+        else:
+            held[sample] += 1
+
+    def named(found: Iterable[SampleId]) -> list[str]:
+        return sorted(f"{path}@{':'.join(str(part) for part in sample)}" for sample in found)
+
+    return {
+        "lost": named((declared - held).elements()),
+        "extra": named((held - declared).elements()),
+        "crashed": named(crashed),
+    }
+
+
+def identity_against_baseline(
+    baseline: Path,
+    heads: Sequence[Path],
+    protocol: Mapping[str, Any],
+    mode: str,
+    fixtures: Sequence[str],
+    kinds: Sequence[str],
+) -> int:
+    """Gate P0 (5) for a head run against a baseline file (PERF-R finding 8b, codex PERF-R-RES A).
+    Prints the strict judge's rows and line over the baseline and the heads, unchanged, and then
+    one verdict line; 0 exactly when (1) every head holds exactly the samples its run declares
+    (`declared_samples` of `mode`, `fixtures`, `kinds`; repeats included, a crash or a removed
+    record fails even where the baseline holds the pair), (2) the baseline holds exactly the
+    samples of a full run in its own mode, and (3) every token of the strict line is a
+    `BASELINE_DEVIATIONS` entry of this baseline that the baseline's own line carries."""
+    first = json.loads(baseline.read_text("utf-8").splitlines()[0])
+    base_sha, base_mode = str(first.get("git_sha", ""))[:12], first["mode"]
+    raw, lines = identity_tokens([baseline, *heads], protocol)
+    for line in lines:
+        print(line)
+    own, _ = identity_tokens([baseline], protocol)
+    tolerated, added = [], []
+    for token, entries in raw.items():
+        for entry in entries:
+            if (base_sha, token, entry) in BASELINE_DEVIATIONS and entry in own[token]:
+                tolerated.append(f"{token}:{entry}")
+            else:
+                added.append(f"{token}:{entry}")
+    found: dict[str, list[str]] = {"lost": [], "extra": [], "crashed": []}
+    for path, declared in (
+        (baseline, declared_samples(protocol, base_mode, (), ())),
+        *((head, declared_samples(protocol, mode, fixtures, kinds)) for head in heads),
+    ):
+        for name, entries in coverage_tokens(path, declared).items():
+            found[name] += entries
+    bad = bool(added) or any(found.values())
+    print(
+        f"{'PASS' if not bad else 'FAIL'} identity-baseline baseline={base_sha} heads={len(heads)} "
+        f"added={','.join(added) or '-'} lost={','.join(found['lost']) or '-'} "
+        f"extra={','.join(found['extra']) or '-'} crashed={','.join(found['crashed']) or '-'} "
+        f"tolerated={','.join(tolerated) or '-'}"
     )
     return 0 if not bad else 1
 
@@ -1874,11 +2007,29 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--compare-counts", nargs=2, type=Path, metavar=("DIR1", "DIR2"))
     parser.add_argument("--flash-table", type=Path, metavar="COUNTS_JSON")
     parser.add_argument("--identity", nargs="+", type=Path, metavar="SAMPLES_JSONL")
+    parser.add_argument(
+        "--identity-baseline",
+        type=Path,
+        metavar="SAMPLES_JSONL",
+        help="judge the --identity files as one head run (--mode, --fixture, --kinds as it ran)"
+        " against this baseline file (identity_against_baseline)",
+    )
     arguments = parser.parse_args(argv)
     if arguments.child is not None:
         return child_main(arguments.child)
     if arguments.compare_counts:
         return compare_counts(*arguments.compare_counts)
+    if arguments.identity_baseline is not None:
+        if not arguments.identity:
+            parser.error("--identity-baseline needs the head run's files as --identity")
+        return identity_against_baseline(
+            arguments.identity_baseline,
+            arguments.identity,
+            json.loads(Path(arguments.protocol).read_text("utf-8")),
+            arguments.mode,
+            arguments.fixture,
+            arguments.kinds,
+        )
     if arguments.identity:
         return identity_across(
             arguments.identity, json.loads(Path(arguments.protocol).read_text("utf-8"))
