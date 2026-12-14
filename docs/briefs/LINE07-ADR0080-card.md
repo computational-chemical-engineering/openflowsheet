@@ -17,14 +17,17 @@ status proposed; register R-1088) records card `ofs-line07-pre10-policy` A and t
 - The orchestrator's concern: D11 is heavier than the user's "move forward efficiently" asks. Seven work orders, of
   which only an F0 diff mode is needed now.
 
-## Action texts (verbatim)
+## Action texts (verbatim; re-worded 2026-12-14 after codex ADR0080-REV, before signing)
 
-A: "Accept ADR 0080 with D11 trimmed: now only WO-POL-1 in a lean form (corpus_identity.py --diff: moved values with
-their largest relative difference against A0 and against the existing reference files where a run has one,
-discrete results compared, verdict PASS, RE-PIN, INVESTIGATE or STOP, --record with a reason), folding WO-POL-2's
-anchors into it; WO-POL-3 deferred to the 0.9 rehearsal; WO-POL-4a and 4 at P2's start; WO-POL-5 with K1's merge;
-WO-POL-6 with the first threaded kernel. Codex reviews afterwards; a must-fix comes back as an amendment."
+Codex's must-fix review (`docs/derivations/ADR0080-REV-codex.md`: signed zero, replay fingerprint, A16, sequencing)
+is recorded as the ADR's Amendment 1 (main, this commit).
 
-B: "Accept ADR 0080 as drafted, all seven work orders as written."
+A: "Accept ADR 0080 with its Amendment 1 (codex ADR0080-REV) and D11 trimmed: now only the combined WO-POL-1
+(corpus_identity.py --diff with WO-POL-2's anchors: scaled drift against A0 and the independent anchor limits,
+discrete results and raw zero and sign masks compared, verdict PASS, RE-PIN, INVESTIGATE or STOP, --record with a
+reason); WO-POL-3 a 0.9 rehearsal task; WO-POL-4a and 4 at P2's start; WO-POL-5 with K1's merge; WO-POL-6 only with
+the first threaded path."
 
-C: "Do not accept yet; codex reviews ADR 0080 first."
+B: "Accept ADR 0080 with its Amendment 1, all work orders as drafted."
+
+C: "Do not accept yet."

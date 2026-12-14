@@ -3290,3 +3290,5 @@ it. P1 code complete; next PERF-6.
 - 471 lines, D1-D11, 36 amendment rows, 7 WOs, OQ-1 to OQ-11 with defaults. Judged: complete against the brief.
   Concern: D11's load. Card A (rec): accept with D11 trimmed (lean WO-POL-1 now, rest at triggers or 0.9); B as
   drafted; C codex first. Codex review ADR0080-REV requested, not blocking.
+- Codex ADR0080-REV (19:53Z) filed verbatim `docs/derivations/ADR0080-REV-codex.md`; four must-fix items recorded as
+  ADR 0080 Amendment 1 by the orchestrator (text taken from codex, no new decision); card A/B/C re-worded.
