@@ -3319,3 +3319,11 @@ it. P1 code complete; next PERF-6.
 - Checks at 43ef5773 in a clean detached worktree: F0 PASS (M1 50/50 ... M9 42/42), 50 passed, registry clean.
   Pushed main 41d03d73..05f59301 (docs only after 43ef5773). Worktrees vr, vrpush removed. Card executed (v3).
   Main CI 49390640682, 49390640800 running.
+
+## 2026-12-14 K1 pilot judged (card ofs-line07-k1-pilot executed, v4)
+
+- Met as a pilot (every item of the card reported): pilot/K1P 8d15e63c; per call 81x (N=1), 63x (N=10), 23x (N=100);
+  F5 cold native 166.7 s vs reference 106.2 s (N=3 interleaved, load 2.2); F1 unchanged; agreement 4.4e-14 scaled over
+  114 501 states, discrete equal; deterministic (9 processes). Spot-check: K1P_DECISIONS :70-77 carry the medians and
+  cap counts as reported. Finding K1P-F1 (RR at its 500 cap, 98 % of RR iterations in the reference) and F_B1's
+  outcome difference go to codex as RR-1 (`docs/derivations/RR-1-question.md`), then a fix WO.
