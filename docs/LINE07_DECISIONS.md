@@ -3268,3 +3268,10 @@ it. P1 code complete; next PERF-6.
   merge approval, B policy only, C no change; rec A), file `docs/briefs/LINE07-POL-card.md`.
 - Rec changed A -> B (hub's objection, accepted): a Desk sign-off approves one action once, so a standing merge
   approval cannot come from a card; if the user wants one, it comes from them directly (chat or their CLAUDE.md).
+
+## 2026-12-14 card ofs-line07-pre10-policy signed A (19:29:44Z), VERIFIED by the orchestrator (key 032ee0a5ae620a90)
+
+- The user chose A with hub's note against it in view. Policy and the standing merge approval recorded in
+  `docs/LINE07_RULES.md`; skill's merge order updated. Reading: "merges into main" includes the push of main after F0
+  passes (main's push run is CI's judgment of the merge). Follow-up: the ADR (specifier), brief
+  `docs/briefs/LINE07-POL-ADR.md`.

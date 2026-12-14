@@ -45,6 +45,19 @@
   merges into `main` only after its ADR is Accepted on a signed Decision Desk card. Where an ADR is silent, the engineer
   takes the reading that changes no existing byte, logs it as `DECISION` in the package's decisions file, isolated in
   one commit, and carries on.
+- **Pre-1.0 policy (card `ofs-line07-pre10-policy` A, signed 2026-12-14T19:29:44Z; policy text
+  `docs/briefs/LINE07-POL-card.md` "## The policy"; codex `docs/derivations/POL-1-codex.md`).** New work follows it
+  now; an ADR amends the conflicting ADRs and these rules once. Kept exact: same-fingerprint determinism and replay;
+  the independent verifier and valid refusals; honest provenance; exact hash validation (never a tolerance on a hash);
+  F0 M5, M6, M7, M8; X08 phase/root identity, rank, ties, NaN masks, refusal paths; exact cache on/off bitwise.
+  Relaxed: F0 M2/M4/M9 and working pins report a diff; a moved digit with equal discrete results and numeric fields
+  within predeclared tolerances of fixed independent anchors is re-pinned in the same commit with a reason (a breach
+  or a discrete change is investigated first). This replaces the "Identity" and "a change that would move F0" stop
+  below wherever they conflict. Deferred to a 0.9 rehearsal: cross-build bit gates, freezes, move paperwork.
+- **Standing merge approval (same card, A).** A work-package branch merges into `main` (merge commit, then push main)
+  without a merge card when CI is green on all four legs at its head and F0 passes on `main` after the merge. Cite
+  this rule in the merge commit and the decisions log; never reuse the card. ADR acceptances, releases, tags, PyPI
+  and billed runs keep their own cards.
 - **Identity:** no work order changes a released number, hash or replay. F0 (`scripts/corpus_identity.py --check`)
   passes on every branch before its merge and on `main` after it. A changed digit is a bug in the change until shown
   otherwise. ADR 0065 D17's legacy freeze: `std.*` is proved equivalent to the legacy units; legacy bytes never move.
