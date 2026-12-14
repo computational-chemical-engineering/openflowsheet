@@ -2921,3 +2921,19 @@ Codex agreed A/B/C with corrections (`docs/derivations/PERF-P0-2-codex.md`): F5 
 F3's misses are 6 of 15 admitted samples and are glue. The re-measure runs at a pre-P1 amendment commit, whole F3
 warm process and F1 replay, with K0c and every other job off; P0 is declared passed only after both bounds, identity
 and dispersion are rechecked. PERF-2's Task 0 was rewritten accordingly before launch.
+
+### LINE07-PERF-2-judged (2026-12-14)
+
+PERF-2 (opus-engineer, about 371k tokens, over the 150k budget) at wp/PERF 65d52f34, tree clean, not pushed. On its
+acceptance: drum hits 4/1/0 as §5 (plus 2 feed hits §5 does not count); PR calls per drum flash 5 628 on, 14 937 off;
+A/B bitwise on F1, F2, F5 and Q9; f4/f5/f6/x08 1 118 passed on, 1 109 off, 14 xfailed each; F0 PASS M1-M9; coverage
+132/50/82; Newton 767; surface suites 2 556 passed, 28 skipped; F5 peak RSS 186 MB (<= 220); `x` equal on every
+row; `compiler_sha256` d0028d83 -> 8746d30f. Task 0: protocol cd3391579666 -> cc0fead2e9ca (`replay`, `stage`
+boundaries; `respond` widened; `upper=`/`setup_upper=` on the SUMMARY); smoke other 0.4-6.4 ms; re-measure command
+in PERF-2-1 (F1 replay plus F2, F3, F4, X1). Task 1: capture at 8d59fc11, 40 drum flashes equal to count-run1.
+**Met except the identity item, which is a STOP the engineer correctly did not choose:** certificate and structural
+digests move on every v2-compiled row, through `model_version` (I4's move by construction) and `registry_sha256`
+1b705c14 -> 498ce425 (`cubic.pr-v1`'s `self_sha256`, re-pinned in b0445918, PERF-2-5, revertible). I3 and I4
+contradict each other for these fields. To codex as PERF-2-RES for the ruling on the judge. f6a2f167 cherry-picks
+main's c422d2c7 (X08 harvest rows) onto wp/PERF (PERF-2-6); the merge will see the same change on both sides.
+The P0 re-measure waits until K0c's full check ends (quiet host).
