@@ -91,6 +91,10 @@
    "ruling": {
     "status": "accepted-scoped",
     "scope": "MR-12 at K0: the manylinux_2_28 x86_64 and aarch64 wheels of openflowsheet-native built by CI's kernel-wheels job with GCC 14.2.1 (gcc-toolset-14); exception-covered compiled output (GCC Runtime Library Exception 3.1, eligible compilation), the SPDX expression kept, not relabelled permissive; not generalized to other wheels or to redistributed libraries",
+    "artifacts": [
+     "kernel-wheel-ubuntu-latest",
+     "kernel-wheel-ubuntu-24.04-arm"
+    ],
     "distribution": "not cleared: the ADR 0079 acceptance card decides distribution",
     "evidence": "docs/derivations/K0c-RES-codex.md"
    }
@@ -102,6 +106,9 @@
    "ruling": {
     "status": "accepted-scoped",
     "scope": "MR-12 at K0 inventory: the traced x86_64 manylinux_2_28 image only (crti.o and crtn.o of glibc-devel 2.28-251.el8_10.53, linked into the manylinux_2_28 x86_64 wheel of openflowsheet-native); not aarch64, no other object or package, not generalized from or to the GCC ruling",
+    "artifacts": [
+     "kernel-wheel-ubuntu-latest"
+    ],
     "distribution": "held: not cleared: the ADR 0079 acceptance card decides distribution (codex K0d-RES)",
     "evidence": "docs/derivations/K0d-RES-codex.md"
    }
@@ -113,6 +120,9 @@
    "ruling": {
     "status": "accepted-scoped",
     "scope": "MR-12 at K0: the win_amd64 wheel of openflowsheet-native built by CI's kernel-wheels job, the compiled-in STL and startup code only; msvcp140.dll is not bundled (`msvc-redist-dll`); /MT not used; an app-local DLL is not built",
+    "artifacts": [
+     "kernel-wheel-windows-latest"
+    ],
     "distribution": "not cleared: the ADR 0079 acceptance card decides distribution; Windows native distribution held while the compiled-in startup code's terms are unverified (codex K0c-RES 2)",
     "evidence": "docs/derivations/K0c-RES-codex.md"
    }

@@ -41,7 +41,9 @@ LICENCES = _load()
 #: K0d2: no row open. The GCC and MSVC rows carry codex K0c-RES's scoped rulings, glibc's
 #: crti.o/crtn.o (found by K0d's link trace) codex K0d-RES's, scoped to the traced x86_64 image.
 OPEN_RULINGS: list[str] = []
-PENDING = 3
+#: The three rows of CI 49153390444 pending a refresh, and the aarch64 glibc-crt outside its
+#: ruling (K0-31).
+PENDING = 4
 
 
 def _committed() -> dict[str, Any]:
@@ -59,9 +61,13 @@ def _with_ruling(monkeypatch: pytest.MonkeyPatch, component: str, ruling: object
 ACCEPTED = {
     "status": "accepted-scoped",
     "scope": "test",
+    "artifacts": list(LICENCES.ARTIFACTS),
     "distribution": "not cleared",
     "evidence": "docs/derivations/K0c-RES-codex.md",
 }
+#: K0-31: glibc-crt's ruling covers the traced x86_64 wheel only; the aarch64 wheel's crt objects
+#: (inferred from its toolchain, not traced) are outside it.
+OUTSIDE = ["kernel-wheel-ubuntu-24.04-arm: glibc-crt is outside its ruling's scope"]
 
 
 def test_the_record_regenerates_byte_identically() -> None:
@@ -82,8 +88,8 @@ def test_the_check_passes_with_only_the_pending_rows() -> None:
     )
     assert run.returncode == 0
     assert run.stdout.splitlines()[-1] == (
-        f"k0 native licences: pass (0 problems, {PENDING} pending refresh; from the recorded "
-        "facts only, not the artifacts)"
+        f"k0 native licences: pass (0 problems, {PENDING} pending a refresh or a ruling; from the "
+        "recorded facts only, not the artifacts)"
     )
 
 
@@ -247,7 +253,7 @@ def test_release_fails_on_pending_rows() -> None:
     """Step 17c (`--release`): a row read before K0d's layout fails instead of pending."""
     found, pending = LICENCES.problems(_committed(), release=True)
     assert pending == []
-    assert len(found) == len(OPEN_RULINGS) + len(HELD) + 2 + 2 + 4
+    assert len(found) == len(OPEN_RULINGS) + len(HELD) + len(OUTSIDE) + 2 + 2 + 4
 
 
 def test_release_fails_while_distribution_is_held(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -268,13 +274,35 @@ def test_release_fails_while_distribution_is_held(monkeypatch: pytest.MonkeyPatc
     found = LICENCES.problems(record, release=True)[0]
     held = [line for line in found if "distribution held" in line]
     assert [line.split(":")[0] for line in held] == HELD
-    assert [line for line in found if line not in held] == OPEN_RULINGS
-    assert LICENCES.problems(record)[0] == OPEN_RULINGS
+    assert [line for line in found if line not in held] == OPEN_RULINGS + OUTSIDE
+    assert LICENCES.problems(record) == (OPEN_RULINGS, OUTSIDE)
     components = copy.deepcopy(LICENCES.COMPONENTS)
     for component in HELD:
         components[component]["ruling"]["distribution"] = "cleared: test"
     monkeypatch.setattr(LICENCES, "COMPONENTS", components)
-    assert LICENCES.problems(record, release=True)[0] == OPEN_RULINGS
+    assert LICENCES.problems(record, release=True)[0] == OPEN_RULINGS + OUTSIDE
+
+
+def test_a_ruling_covers_only_the_artifacts_it_names(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Codex K0d-RES, no generalization to aarch64 (K0-31): the glibc ruling names the x86_64
+    wheel only, so the aarch64 wheel's glibc-crt is pending under `--check` and fails under
+    `--release`; a ruling naming no artifacts, or a name that is not an artifact, fails."""
+    assert LICENCES.COMPONENTS["glibc-crt"]["ruling"]["artifacts"] == ["kernel-wheel-ubuntu-latest"]
+    assert LICENCES.COMPONENTS["gcc-runtime"]["ruling"]["artifacts"] == [
+        "kernel-wheel-ubuntu-latest",
+        "kernel-wheel-ubuntu-24.04-arm",
+    ]
+    assert LICENCES.COMPONENTS["msvc-runtime"]["ruling"]["artifacts"] == [
+        "kernel-wheel-windows-latest"
+    ]
+    found, pending = LICENCES.problems(_committed())
+    assert found == OPEN_RULINGS
+    assert [line for line in pending if "outside" in line] == OUTSIDE
+    assert set(OUTSIDE) <= set(LICENCES.problems(_committed(), release=True)[0])
+    record = _with_ruling(monkeypatch, "glibc-crt", {**ACCEPTED, "artifacts": []})
+    assert LICENCES.problems(record)[0] == ["glibc-crt: the ruling has no artifacts"]
+    record = _with_ruling(monkeypatch, "glibc-crt", {**ACCEPTED, "artifacts": ["aarch64"]})
+    assert "glibc-crt: the ruling names 'aarch64', not an artifact" in LICENCES.problems(record)[0]
 
 
 def test_a_changed_or_missing_notice_fails() -> None:

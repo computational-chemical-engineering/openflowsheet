@@ -267,3 +267,14 @@ Codex K0d-RES (`docs/derivations/K0d-RES-codex.md`, verbatim from main; brief `d
   `--check`: pass (0 problems, 3 pending refresh). `--check --release`: FAIL, 11 problems (8 layout gaps of the
   pending rows, 3 held distributions). Tests: the row's facts, and a stripped scope, a stripped evidence or a
   missing evidence file fails it.
+- **K0-31 DECISION: a ruling covers the artifacts it names, no others.** Without it the glibc ruling, scoped to the
+  traced x86_64 wheel, would also close the aarch64 row's `glibc-crt` (inferred from the toolchain through
+  `COMPANIONS`, never traced): the generalization codex rejected. Each ruling now carries `artifacts` (gcc-runtime:
+  both manylinux wheels, as its K0c-RES scope says; glibc-crt: `kernel-wheel-ubuntu-latest`; msvc-runtime:
+  `kernel-wheel-windows-latest`), required like its scope. A ruled component in a wheel outside them is
+  **pending under `--check`** (as the pre-K0d rows are, so CI stays green and the brief's `--check` PASS holds) and
+  **fails under `--release`**. At this commit: `--check` pass (0 problems, 4 pending: 3 rows + "kernel-wheel-ubuntu-24.04-arm:
+  glibc-crt is outside its ruling's scope"); `--check --release` FAIL, 12 problems (8 layout gaps, 3 held, 1
+  outside). The summary reads "pending a refresh or a ruling". Closing aarch64 needs its own trace and a ruling.
+  Alternative: the scope in text only (the check passing aarch64 silently), or the gap failing `--check` (CI red
+  until an aarch64 trace). Reversible by: revert this commit. **Question for the orchestrator** (report).

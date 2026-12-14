@@ -19,8 +19,10 @@ Each list entry names a component of `COMPONENTS`, the hand audit: SPDX expressi
 and a verdict: `permissive`, `external` (not distributed by the wheel), `excluded` (must not be in
 a wheel), or `ruling-required` (a licence that is neither plainly permissive nor copyleft-free in
 its own text). A `ruling-required` component passes only with a `ruling` whose `status` is an
-affirmative scoped acceptance (`RULINGS_ACCEPTED`), with its `scope`, its `distribution` status
-and an `evidence` file of the repository (codex K0c-RES 3: a pending or a rejected ruling fails).
+affirmative scoped acceptance (`RULINGS_ACCEPTED`), with its `scope`, the `artifacts` it covers,
+its `distribution` status and an `evidence` file of the repository (codex K0c-RES 3: a pending or
+a rejected ruling fails); in a wheel its `artifacts` do not name, the component is pending under
+`--check` and fails under `--release` (codex K0d-RES: no generalization).
 A component whose terms ask for their notice to accompany the code names the notice
 (`NOTICES`): every wheel carries it under `.dist-info/licenses/` byte-equal to the committed copy,
 and the committed copy is byte-equal to its source (codex K0c-RES 3).
@@ -165,6 +167,7 @@ COMPONENTS: dict[str, dict[str, Any]] = {
             "(gcc-toolset-14); exception-covered compiled output (GCC Runtime Library "
             "Exception 3.1, eligible compilation), the SPDX expression kept, not relabelled "
             "permissive; not generalized to other wheels or to redistributed libraries",
+            "artifacts": ["kernel-wheel-ubuntu-latest", "kernel-wheel-ubuntu-24.04-arm"],
             "distribution": _NOT_CLEARED,
             "evidence": _K0C_RES,
         },
@@ -198,6 +201,7 @@ COMPONENTS: dict[str, dict[str, Any]] = {
             "(crti.o and crtn.o of glibc-devel 2.28-251.el8_10.53, linked into the "
             "manylinux_2_28 x86_64 wheel of openflowsheet-native); not aarch64, no other object "
             "or package, not generalized from or to the GCC ruling",
+            "artifacts": ["kernel-wheel-ubuntu-latest"],
             "distribution": "held: " + _NOT_CLEARED + " (codex K0d-RES)",
             "evidence": _K0D_RES,
         },
@@ -218,6 +222,7 @@ COMPONENTS: dict[str, dict[str, Any]] = {
             "scope": "MR-12 at K0: the win_amd64 wheel of openflowsheet-native built by CI's "
             "kernel-wheels job, the compiled-in STL and startup code only; msvcp140.dll is not "
             "bundled (`msvc-redist-dll`); /MT not used; an app-local DLL is not built",
+            "artifacts": ["kernel-wheel-windows-latest"],
             "distribution": _NOT_CLEARED + "; Windows native distribution held while the "
             "compiled-in startup code's terms are unverified (codex K0c-RES 2)",
             "evidence": _K0C_RES,
@@ -553,8 +558,13 @@ def ruling_problems(component: str, audit: dict[str, Any]) -> list[str]:
         return [f"{component}: ruling {ruling.get('status')!r} is not an accepted scoped ruling"]
     found = [
         f"{component}: the ruling has no {key}"
-        for key in ("scope", "distribution", "evidence")
+        for key in ("scope", "artifacts", "distribution", "evidence")
         if not ruling.get(key)
+    ]
+    found += [
+        f"{component}: the ruling names {artifact!r}, not an artifact"
+        for artifact in ruling.get("artifacts") or ()
+        if artifact not in ARTIFACTS
     ]
     evidence = ruling.get("evidence")
     if evidence and not (ROOT / evidence).is_file():
@@ -564,6 +574,18 @@ def ruling_problems(component: str, audit: dict[str, Any]) -> list[str]:
 
 def _cleared(ruling: dict[str, Any]) -> bool:
     return str(ruling["distribution"]).startswith(DISTRIBUTION_CLEARED)
+
+
+def scope_gaps(wheel: dict[str, Any]) -> list[str]:
+    """A ruling covers the artifacts it names, no others (codex K0d-RES: glibc-crt's ruling is
+    not generalized to aarch64): a ruled component in another wheel is pending under `--check`
+    and fails under `--release` (DECISION K0-31)."""
+    found = []
+    for component in [*wheel["compiled_in"], *(b["component"] for b in wheel["bundled"])]:
+        ruling = COMPONENTS.get(component, {}).get("ruling")
+        if isinstance(ruling, dict) and wheel["artifact"] not in (ruling.get("artifacts") or ()):
+            found.append(f"{wheel['artifact']}: {component} is outside its ruling's scope")
+    return found
 
 
 def layout_problems(record: dict[str, Any], wheel: dict[str, Any]) -> list[str]:
@@ -633,6 +655,11 @@ def problems(record: dict[str, Any], release: bool = False) -> tuple[list[str], 
         used.update(wheel["compiled_in"])
         unknown = [c for c in wheel["compiled_in"] if c not in COMPONENTS]
         found += [f"{wheel['artifact']}: compiled-in {c} is not audited" for c in unknown]
+        outside = scope_gaps(wheel)
+        if release:
+            found += outside
+        else:
+            pending += outside
         layout = layout_problems(record, wheel)
         if layout and _pending(wheel) and not release:
             pending.append(
@@ -759,7 +786,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(
         f"k0 native licences: {'FAIL' if found else 'pass'} ({len(found)} problems, "
-        f"{len(pending)} pending refresh; from {read})"
+        f"{len(pending)} pending a refresh or a ruling; from {read})"
     )
     return 1 if found else 0
 
