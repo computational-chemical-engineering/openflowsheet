@@ -3032,3 +3032,14 @@ FAIL under 7.6b (random states 502/3,000,000, first native NaN vs oracle 2.3654e
 earlier run 49153390444 had an AVX2-only runner and passed. ARM non-reference pass (the ARM NaN split: pass). Logs
 `~/.cache/line07/k0-ci-49241525454-failed.log`, `k0-ci-job-151489884162.log`. The E501 goes to K0d; (3) to codex as
 K0-CI2 with PERF-2d-RES (one mail). No kernel or judge change until codex rules.
+
+## LINE07-PERF-2d-RES-K0-CI2 (2026-12-14, orchestrator)
+
+Codex (verbatim `docs/derivations/PERF-2d-K0-CI2-codex.md`). PERF-2d accepted for reconstruction; follow-ups (archive
+in git, canonical digest on legacy/revision_eo, presence by protocol and route, bundle_mismatch missing side, F5D no
+bundle, deletion controls) go to PERF-2e (opus-engineer, running). K0-CI2 unresolved: codex reproduces locally an
+oracle NaN at seed 20261213 row 5109, the CI's finite value is nextafter(B,+inf) of the local B, a one-ulp input
+flip on a root offset of 1.8e-101; native batch vs native single also failing rules out an oracle-only cause. Next:
+K0e, a CI diagnostic (save the failing arrays once, replay same bytes on the same runner and wheel with AVX-512 on and
+off, trace prefilter Z, check the label at test lines 212-213), after K0d. Q4: nominate only the reviewed AVX2
+default fingerprint with a runtime dispatch match and a tested auto fallback; the AVX-512 FAIL stays strict.
