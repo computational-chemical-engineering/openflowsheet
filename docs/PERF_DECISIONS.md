@@ -945,3 +945,13 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   is a new measure or an M9 set change, which re-records `benchmarks/f0/corpus.json` (moves F0, a stop) and changes
   ADR 0057 D3's measure table (design lane). Alternative: an M10 `compiler_sha256` measure (left to the design lane;
   codex's "fast CI/F0" is met by the CI selection). Reversible by: reverting this commit.
+- **Proof at 3a4bea23** (logs `~/.cache/line07/perf5c-*.log`). Count mode `run.py --mode count --fixture F1 F2 F3`
+  (scratch `--out`): `SUMMARY ... sha=3a4bea23dd24 sampled=3/3 identity=OK`. Strict judge with count-run3, unchanged:
+  `FAIL identity rows=31 expected=31 absent_samples=1 missing=- unexpected=- differing=- presence=- pins=F5D:cold
+  bundle=- canonical=-`. Baseline mode: `PASS identity-baseline baseline=3e5620f198fc heads=1 added=- lost=- extra=-
+  crashed=- skipped_required=- skip_outcome=- tolerated=pins:F5D:cold`; F1 cold x c57f36264727 cert 61e46128a25e
+  structural 99f933ab3705 (count-run3's). `tests/test_perf5b_identity_baseline.py tests/f6/test_structure_v2.py
+  tests/test_perf5_property_cache.py` 59 passed; surface suites 2 545 passed, 28 skipped; F0 `PASS: M1 50/50, M2
+  61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`. Lint: ruff check and format clean
+  on the 3 touched Python files; mypy clean on `run.py` and the PERF-5b judge tests; `tests/f6/test_structure_v2.py:170`
+  has one pre-existing `import-not-found` (`registry_builtin`, not in this diff).
