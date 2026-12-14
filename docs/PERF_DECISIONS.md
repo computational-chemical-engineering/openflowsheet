@@ -461,3 +461,18 @@ PERF part; binding). No `src/` change, no solve regenerated, no existing sample,
   archive has the pinned digest (`archive_sha256=... pinned=OK`). Tests: extraction into a temp directory gives the
   committed listing (ad2d52d8, 542 files); five unsafe archives (`..`, absolute, outside `pack/`, symlink, hard link)
   refused, each also refused as unpinned bytes.
+- **DECISION PERF-2e-1 (the canonical digest on the legacy route: which certificate).** On the legacy route
+  (revision_eo F2, F3; legacy_eo F4) the certificate the bundle holds is `solve_route`'s: the verifier's result with
+  the plan's `policy_id` and `plan_id` set by `revision_run._run_identity`. A first try that hashed the verifier's
+  result (the `certify` capture, `certificate_sha256`'s preimage) was deterministic but never equal to the bundle
+  file (exploratory count pilot at 8354947b: F3 cold canonical 325b80e4 vs bundle 1b286309, F4 cold ac0fd51b vs
+  8150f05c, every legacy sample flagged `certificate_bundle_mismatch`; the bundle file is `canonical_json` of its own
+  parse, so the difference is the two ids). `run.py` therefore captures `solve_route`'s certificate object on the
+  `glue` boundary (`_capture_route`, only an object reference inside the frame) and hashes it in `Child.measured`
+  after `end`, as on v2; `certificate_sha256` and `checks_sha256` stay the verifier's result's (P0's, unchanged), so
+  on this route the two certificate digests name different documents by construction. Second pilot (same tree plus
+  the change): canonical = bundle file on every F2, F3, F4 sample (F2 cold d5f411bf, F3 cold 1b286309, F4 cold
+  8150f05c; c1, c2, warm alike), the bundle digests equal the first pilot's (deterministic). Protocol amendment
+  PERF-2e-1: 566a99e0de0a to abc5526b1f2d (full: 566a99e0de0a97a00c2ce878687f414384a13e09736514da99d5ba65c3797681 to
+  abc5526b1f2d160d2328e3ba35134d9251a5ac32614dc4bca62c2997d477af28). Alternative: hash the verifier's result
+  (rejected: it is not the bundle's bytes, so the field could bind nothing). Reversible by: one commit.

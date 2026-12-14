@@ -60,7 +60,8 @@ SUMMARY_KEYS = ("outcome", "verification_status", "policy_id", "solve_path", "jo
 #: The certificate digests' schemes (PERF-2d, codex PERF-2b-RES (a)), dual-written per sample from
 #: protocol 566a99e0 on: `certificate_sha256` is P0's, unchanged (typed: `1.0` and `1` differ), so
 #: P0 and the F5D pins stay comparable; `certificate_canonical_sha256` hashes the bundle's bytes
-#: (ADR 0002 canonical JSON, `1.0` spelled `1`) and binds the sample to its bundle.
+#: (ADR 0002 canonical JSON, `1.0` spelled `1`) and binds the sample to its bundle; written on the
+#: legacy route's certificates too from protocol PERF-2e-1 on (`solve_route`'s, the bundle's).
 HASH_SCHEME = {
     "certificate_sha256": "json-dumps-sort-keys-default-str-v1",
     "certificate_canonical_sha256": "canonical-json-v1",
@@ -251,6 +252,8 @@ def install_boundaries(stack: Boundaries, route: Mapping[str, Any]) -> list[str]
                 options["capture"] = lambda result, _a: stack.captured.update(
                     certificate=certificate_sha256(result), checks=checks_sha256(result)
                 )
+            elif attribute == "solve_route":
+                options["capture"] = _capture_route(stack)
             raw = vars(owner).get(attribute) if isinstance(owner, type) else None
             if isinstance(raw, classmethod | staticmethod):
                 wrapped = stack.wrap(boundary["name"], raw.__func__, **options)
@@ -271,6 +274,18 @@ def _capture_v2(stack: Boundaries) -> Callable[[Any, tuple[Any, ...]], None]:
             counters=_plain(found.result.counters),
             route_outcome=found.result.outcome,
         )
+
+    return capture
+
+
+def _capture_route(stack: Boundaries) -> Callable[[Any, tuple[Any, ...]], None]:
+    """The legacy route's certificate as the bundle holds it (PERF-2e-1): `solve_route`'s, the
+    verifier's result with the plan's `policy_id` and `plan_id` set (`_run_identity`); hashed
+    after the measured window. `certificate_sha256` stays the verifier's result's (P0's)."""
+
+    def capture(run: Any, _arguments: tuple[Any, ...]) -> None:
+        if getattr(run, "certificate", None) is not None:
+            stack.captured["certificate_object"] = run.certificate
 
     return capture
 
