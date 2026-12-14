@@ -3009,3 +3009,15 @@ Codex PERF-2b-RES (verbatim `docs/derivations/PERF-2b-RES-codex.md`): numerical 
 before the manifest, with a missing-bundle control, an independently verified listing and a durable pack; (a) a
 versioned, dual-written canonical certificate digest for the next protocol, P0 immutable. PERF-2c cut to lint (clean,
 no commit). Next: PERF-2d (opus-engineer). PERF-2b-met stands, subject to PERF-2d's rerun.
+
+## LINE07-PERF-2d-judged (2026-12-14, orchestrator)
+
+PERF-2d (opus-engineer) on wp/PERF 7dc6a820..6dbe83a0. Spot-checked the rerun log at 938e29e0: `PASS reconstruction
+affected=22 F1=7 F5=6 F5D=1 S1=5 X2=3 required=22/21 reversed_leaves=362 failures=0`, `PASS controls caught=6/6`, 30
+passed. Listing `evidence/PERF/7dc6a820992a/reconstruct/pack-listing.json` (542 files, ad2d52d8 = codex's value); pack
+archive `~/.cache/line07/evidence/PERF-2b-pack-ad2d52d8bf66.tar.xz` (80 436 B, sha256 e564b4be...); missing pack
+exits 1 with `MISSING pack`. New field `certificate_canonical_sha256` (v2 route, dual-written, `hash_scheme`),
+protocol cc0fead2e9ca -> 566a99e0de0a (PERF-2d-3); old certificate digest unchanged. Manifest
+`evidence/PERF/938e29e0b9d8/manifest.json` `implemented`; checks pass except PERF2D-JUDGE (the raw drift, by design);
+HARVEST_SIZE (124, 1319, 190). Judged: acceptance met. Open: the agent's surface-suite and F0 run (PID 158526, log
+`~/.cache/line07/perf2d-surface.log`); then codex (archive commit at 80 KB; legacy routes' new field).
