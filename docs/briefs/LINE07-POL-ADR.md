@@ -31,7 +31,8 @@ Consequences, Acceptance evidence, Open questions (each with a default). It must
 4. Define the 1.0 equality scope now (codex Q3): what must be bit-equal at 1.0 (which backend, fingerprint, artifacts)
    and the 0.9 rehearsal's content and entry condition.
 5. Design rules that hold from now (codex Q3): FP environment, backend and dispatch pinned and recorded; deterministic
-   reductions and ties; ordered ids; versioned schemas and hash rules; isolated exact caches; fresh verifier; a
+   reductions and ties; **threads allowed** per the rules bullet "The user on threads" (results independent of
+   thread count and schedule, or the thread count in the fingerprint; amends ADR 0079 D5); ordered ids; versioned schemas and hash rules; isolated exact caches; fresh verifier; a
    runnable reference backend; raw fixtures; bit-diff diagnostics; `compiler_sha256` per ADR 0060 D3, changes
    reported.
 6. **Amendments**: a table of every ADR, plan or blueprint clause and rules bullet this conflicts with (grep

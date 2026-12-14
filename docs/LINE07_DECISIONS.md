@@ -3278,3 +3278,9 @@ it. P1 code complete; next PERF-6.
 - DECISION LINE07-POLADR-now: the ADR 0080 draft (specifier, docs only, no tests or solves) runs during PERF-6's
   timing run. Alternative: wait for the run to end. Reversible by: none needed (no CPU-heavy work). Card executed
   written (version 5).
+
+## 2026-12-14 the user: threads allowed (chat, verbatim in LINE07_RULES)
+
+- DECISION LINE07-threads: ADR 0079 D5's thread ban withdrawn; deterministic parallelism by construction (results
+  independent of thread count and schedule, or the count in the fingerprint). Folded into ADR 0080's brief.
+  Alternative: keep D5. Reversible by: restoring D5 by amendment.

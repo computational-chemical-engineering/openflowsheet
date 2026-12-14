@@ -54,6 +54,13 @@
   within predeclared tolerances of fixed independent anchors is re-pinned in the same commit with a reason (a breach
   or a discrete change is investigated first). This replaces the "Identity" and "a change that would move F0" stop
   below wherever they conflict. Deferred to a 0.9 rehearsal: cross-build bit gates, freezes, move paperwork.
+- **The user on threads** (2026-12-14, chat): "There is one thing I feel a bit doubtful about: no threads. I
+  understand bit-equality might be hard without threads. However, for my codes performance is very important. I do
+  not want be restrictive in this." Reading (DECISION LINE07-threads): threads are allowed (ADR 0079 D5's "no OpenMP,
+  no threads" and "kernels hold the GIL" withdrawn); determinism is kept by construction: results must not depend on
+  the thread count or the schedule (independent work items, static partition, fixed-order combination after the
+  join, no floating-point atomics); a parallel reduction whose result depends on the thread count is allowed only
+  with the thread count recorded in the fingerprint. Kernels may release the GIL.
 - **Standing merge approval (same card, A).** A work-package branch merges into `main` (merge commit, then push main)
   without a merge card when CI is green on all four legs at its head and F0 passes on `main` after the merge. Cite
   this rule in the merge commit and the decisions log; never reuse the card. ADR acceptances, releases, tags, PyPI
