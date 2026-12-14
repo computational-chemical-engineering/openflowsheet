@@ -60,11 +60,11 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2026-12-14 ~16:00Z): **two agents**. PERF-2f (sonnet-implementer, worktree perf, brief
-`docs/briefs/LINE07-PERF-2f.md`: bound canonical digest compared across runs). PERF-3 met (wp/PERF c1fce3d5: S1
-mass_flow linear, ratio 10.0; F1/F5 identity differing=-; sent to codex as PERF-3-RES). PERF-2 to 2e met (manifest
-`evidence/PERF/30f20a135f5e/` implemented, HARVEST_SIZE (125, 1323, 191)). Then PERF-4 (Sonnet, P1-4 one
-installation store) when a slot frees, then PERF-5 (Opus), PERF-6. wp/K0 CI 49241525454 at 4efce718 FAILED: ruff E501
+Running (2026-12-14 ~17:00Z): **two agents**. PERF-4 (sonnet-implementer, worktree perf, brief
+`docs/briefs/LINE07-PERF-4.md`: one installation legacy store, in records/stack.py). PERF-2f met (wp/PERF 98d3e4a0,
+token `canonical=`, protocol 284cd816; codex PERF-2f-RES asked on the PRESENCE_AMENDMENTS choice and the PERF-4
+location). PERF-3 met (c1fce3d5, sent as PERF-3-RES). PERF-2 to 2e met (manifest `evidence/PERF/30f20a135f5e/`).
+Then PERF-5 (Opus, P1-6), PERF-6. wp/K0 CI 49241525454 at 4efce718 FAILED: ruff E501
 (K0d fixes) and the AVX-512 Ubuntu default-dispatch differential (LINE07-K0-CI2; codex: unresolved, a one-ulp input
 flip; next K0e, a CI diagnostic, after K0d; Q4 = the reviewed AVX2 default fingerprint only) and K0d
 (opus-engineer, worktree k0, brief `docs/briefs/LINE07-K0d.md`; commits up to 4a090b46; its full `scripts/check.sh`

@@ -3070,3 +3070,14 @@ count-run3. Spot-check: `run.py --identity` on count-run3 alone prints the same 
 pins=F5D:cold), so the remaining FAIL tokens are the baseline's. tests/f6 546 passed 1 xfailed before and after;
 surface 2545 passed; F0 PASS. Sent to codex via hub as PERF-3-RES (no ruling asked). PERF-2f launched
 (sonnet-implementer) at c1fce3d5; K0d still running.
+
+## LINE07-PERF-2f-judged (2026-12-14)
+
+PERF-2f (sonnet-implementer) met its acceptance on wp/PERF 98d3e4a0 (one commit for tasks 1-4; the brief asked two:
+a miss on form only, recorded). New token `canonical=`; codex's synthetic case fails on F4:cold and F5D:cold, equal
+values pass. Spot-checks by the orchestrator: the five canonical/final-document tests pass (a first run without the
+single-thread env vars errored in the PERF-2d fixture: my env, not the code); P0 sets `PASS rows=31 ...
+canonical=-`; P0 plus count-run3 `canonical=-`. Protocol 318b90f9 to 284cd816 (amendment PERF-2f, abc5526b dropped
+prospectively). Engineer's choice `PRESENCE_AMENDMENTS = ("PERF-2e-2", "PERF-2f")` sent to codex as PERF-2f-RES with
+the PERF-4 location change (records/stack.py, since records/importers/legacy.py is the hashed legacy-yaml module).
+PERF-4 launched (sonnet-implementer) at 98d3e4a0.
