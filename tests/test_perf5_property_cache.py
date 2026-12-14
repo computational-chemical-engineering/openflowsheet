@@ -513,6 +513,20 @@ def test_v_the_wrapped_provider_dispatches_and_describes_as_the_unwrapped(
     assert (delegated_face(wrapped) is None) == (delegated_face(plain) is None)
 
 
+def test_v_every_public_method_of_composed_provider_is_forwarded() -> None:
+    """PERF-R finding 7: `_CachedComposition` skips `ComposedProvider.__init__`, so an inherited
+    public method that read the composed provider's private fields would raise only in a wrapped
+    run. Every public callable of `ComposedProvider` is defined on the wrapper itself."""
+    public = {
+        name
+        for klass in ComposedProvider.__mro__[:-1]
+        for name, value in vars(klass).items()
+        if not name.startswith("_") and callable(value)
+    }
+    assert {"describe", "describe_method", "evaluate_phase", "flash"} <= public
+    assert public <= set(vars(route._CachedComposition))
+
+
 def test_v_the_wilson_composition_keeps_its_delegated_face() -> None:
     """The mechanism on a local wrapper (Wilson is not in `_CACHED_METHODS`, PERF-5b-1)."""
     composed = compose(
