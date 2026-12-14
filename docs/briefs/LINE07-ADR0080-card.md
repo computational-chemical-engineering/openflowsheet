@@ -17,7 +17,11 @@ status proposed; register R-1088) records card `ofs-line07-pre10-policy` A and t
 - The orchestrator's concern: D11 is heavier than the user's "move forward efficiently" asks. Seven work orders, of
   which only an F0 diff mode is needed now.
 
-## Action texts (verbatim; re-worded 2026-12-14 after codex ADR0080-REV, before signing)
+## Signed 2026-12-14T19:54:14Z: A on the ORIGINAL text (git show f534d2fc:docs/briefs/LINE07-ADR0080-card.md)
+
+The re-worded texts below never reached the card; they are kept only as the source of card `ofs-line07-adr0080-am1`.
+
+## Re-worded texts (not on the card)
 
 Codex's must-fix review (`docs/derivations/ADR0080-REV-codex.md`: signed zero, replay fingerprint, A16, sequencing)
 is recorded as the ADR's Amendment 1 (main, this commit).
@@ -31,3 +35,12 @@ the first threaded path."
 B: "Accept ADR 0080 with its Amendment 1, all work orders as drafted."
 
 C: "Do not accept yet."
+
+## Card ofs-line07-adr0080-am1 (DECISION-REQUEST, 2026-12-14)
+
+A: "Accept ADR 0080 Amendment 1 (codex ADR0080-REV) as written in the ADR: the signed-zero mask check and a seeded
+sign-only STOP, full numerical fingerprint agreement before any exact_replay, A16 corrected, WO-POL-3 a 0.9 rehearsal
+task, WO-POL-6 only with the first threaded path, lean WO-POL-1 keeping the scaled drift check and the independent
+anchor limits, and ADR 0025's molar_flow_squared floor added."
+
+B: "Do not accept Amendment 1; ADR 0080 stands as signed."

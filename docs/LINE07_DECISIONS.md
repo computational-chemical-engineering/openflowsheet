@@ -3292,3 +3292,9 @@ it. P1 code complete; next PERF-6.
   drafted; C codex first. Codex review ADR0080-REV requested, not blocking.
 - Codex ADR0080-REV (19:53Z) filed verbatim `docs/derivations/ADR0080-REV-codex.md`; four must-fix items recorded as
   ADR 0080 Amendment 1 by the orchestrator (text taken from codex, no new decision); card A/B/C re-worded.
+
+## 2026-12-14 card ofs-line07-adr0080 signed A (19:54:14Z) on the original text, VERIFIED by the orchestrator
+
+- ADR 0080 Accepted with the trimmed D11; R-1088 updated. Amendment 1 proposed, card `ofs-line07-adr0080-am1`
+  (hub's view, accepted: it changes what A signed). Next build-lane WO: lean WO-POL-1 (Opus), after the K1 pilot
+  under the budget note.
