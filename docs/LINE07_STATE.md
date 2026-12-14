@@ -68,7 +68,12 @@ background (restart after a reset).
   `run.py --identity HEAD --identity-baseline BASE --mode count` (PERF-5b-3). compiler_sha256 8746d30f1b83 unchanged.
   Codex PERF-5b-RES pending (question PERF-5b-4: should a comment-only edit in a COMPILER_MODULES file move every
   certificate; a fast gate pinning compiler_sha256?): ANSWERED 17:38Z (`docs/derivations/PERF-5b-RES-codex.md`):
-  8b false PASS on skip flags; keep D3; add a digest pin. PERF-5c MET (wp/PERF 65c67bcd, the P1 head). **PERF-6 running** (sonnet-implementer, perf
+  8b false PASS on skip flags; keep D3; add a digest pin. PERF-5c MET (wp/PERF 65c67bcd, the P1 head). **PERF-6 STOPPED** (host load; see LINE07_DECISIONS 2026-12-14):
+  rerun overnight by the orchestrator after the K1 pilot's timings (`run.sh perf-p1-timing`, out
+  `evidence/PERF/65c67bcdbfbbe1be23e5756082264500748e469c/timing-run2`, move the failed timing-run1 aside first);
+  protocol 284cd816aaa5. **K1 pilot running** (opus-engineer, worktree k1p, started 21:55 CET). **vr-push checks running**
+  (job `vrpush-checks`, worktree vrpush at 43ef5773; on ALL PASS push main, delete worktrees vr and vrpush, write
+  executed). Was: **PERF-6 running** (sonnet-implementer, perf
   worktree, brief `docs/briefs/LINE07-PERF-6.md`, started 2026-12-14 ~19:20 local; hours: timing then count run via
   run.sh `perf-p1-timing`). Keep the host quiet: no second agent, no local tests until its timing run ends. Was: **PERF-6** (sonnet-implementer, brief to write:
   `docs/derivations/PERF-plan.md` §8 row PERF-6 and §9 gate P1: rerun the frozen protocol in timing mode at the P1
