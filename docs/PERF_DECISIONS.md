@@ -441,3 +441,7 @@ solve regenerated, no existing sample, bundle, pin or digest rewritten.
 - **Manifest** `evidence/PERF/938e29e0b9d8/manifest.json` (status `implemented`; 8 checks, 1 non-pass: PERF2D-JUDGE,
   the raw FAIL; 4 limitations), harvest rows (5, class P) in `benchmarks/t08/support_envelope.yaml`, `HARVEST_SIZE`
   (123, 1315, 189) to (124, 1319, 190), `docs/support-matrix.md` re-emitted (PERF P 12 to 17).
+
+PERF-2d surface run (orchestrator, read from `~/.cache/line07/perf2d-surface.log` after the agent ended): the LINE07
+surface suites `surface=0` (rc 0) and F0 `PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52,
+M8 105/105, M9 42/42` at 6dbe83a0. Not yet in the manifest's checks (a fold-in at the next manifest refresh).
