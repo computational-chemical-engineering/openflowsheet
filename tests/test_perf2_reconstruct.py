@@ -16,13 +16,18 @@
   need the preimage pack (`--prepare`, workstation evidence under `evidence/**/artifacts/`, not
   committed; its archive and digest: DECISION PERF-2d-2): they are skipped where it is absent, with
   the reason "pack absent: proof not reproduced here", and `--check` without it exits non-zero.
+- The archive is committed (PERF-2e, codex PERF-2d-RES) with its pinned sha256; `--extract` into a
+  fresh directory reproduces the committed listing and refuses unpinned bytes, a member outside
+  `pack/` (absolute, `..`) and a link.
 """
 
 from __future__ import annotations
 
+import io
 import json
 import subprocess
 import sys
+import tarfile
 import tempfile
 from pathlib import Path
 from typing import Any, Final
@@ -278,6 +283,47 @@ def test_check_without_the_pack_never_passes(
     assert reconstruct.main(["--check", "--pack", str(tmp_path / "absent")]) == 1
     out = capsys.readouterr().out
     assert out.startswith("MISSING pack ") and "PASS" not in out
+
+
+def test_the_committed_archive_extracts_to_the_committed_listing(tmp_path: Path) -> None:
+    assert run.file_sha256(reconstruct.PACK_ARCHIVE) == reconstruct.PACK_ARCHIVE_SHA256
+    assert reconstruct.main(["--extract", str(tmp_path / "fresh")]) == 0
+    pack = tmp_path / "fresh/pack"
+    assert reconstruct.listing_failures(pack) == (PACK_LISTING_SHA256, [])
+    assert len(reconstruct.pack_listing(pack)["files"]) == 542
+    with pytest.raises(ValueError, match="not a new or empty directory"):
+        reconstruct.extract_pack(tmp_path / "fresh")
+
+
+def _archive(path: Path, member: tarfile.TarInfo, data: bytes = b"x") -> str:
+    with tarfile.open(path, "w:xz") as tar:
+        tar.addfile(member, io.BytesIO(data) if member.isreg() else None)
+    return run.file_sha256(path)
+
+
+@pytest.mark.parametrize(
+    ("name", "kind", "refusal"),
+    [
+        ("pack/../evil", tarfile.REGTYPE, "outside pack/"),
+        ("/pack/evil", tarfile.REGTYPE, "outside pack/"),
+        ("other/evil", tarfile.REGTYPE, "outside pack/"),
+        ("pack/link", tarfile.SYMTYPE, "not a file or a directory"),
+        ("pack/hard", tarfile.LNKTYPE, "not a file or a directory"),
+    ],
+)
+def test_extraction_refuses_an_unsafe_member_or_unpinned_bytes(
+    tmp_path: Path, name: str, kind: bytes, refusal: str
+) -> None:
+    member = tarfile.TarInfo(name)
+    member.type, member.size = kind, 1 if kind == tarfile.REGTYPE else 0
+    member.linkname = "" if kind == tarfile.REGTYPE else "../../outside"
+    archive = tmp_path / "bad.tar.xz"
+    digest = _archive(archive, member)
+    with pytest.raises(ValueError, match="!= pinned"):
+        reconstruct.extract_pack(tmp_path / "a", archive)
+    with pytest.raises(ValueError, match=refusal):
+        reconstruct.extract_pack(tmp_path / "b", archive, digest)
+    assert not (tmp_path / "b").exists() and not (tmp_path / "evil").exists()
 
 
 def test_the_canonical_certificate_digest_is_the_bundles_bytes(tmp_path: Path) -> None:

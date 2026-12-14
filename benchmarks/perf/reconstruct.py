@@ -3,6 +3,7 @@
     python benchmarks/perf/reconstruct.py --prepare --regenerated P0_DIR HEAD_DIR [--pack DIR]
     python benchmarks/perf/reconstruct.py --check [--pack DIR] [--controls] [--causality]
     python benchmarks/perf/reconstruct.py --write-listing PATH [--pack DIR]
+    python benchmarks/perf/reconstruct.py --extract DIR   (the committed archive's pack: DIR/pack)
 
 PERF-2 found P1's runs (count-run3 at `HEAD_SHA`) equal to P0's (count-run1 at `P0_SHA`) in `x`,
 checks and statuses, and their certificate and structural digests moved on every v2-compiled row.
@@ -28,7 +29,8 @@ reversible, never a mask. Per affected row it
    P0 certificate and structural digests, P0's data lock, structure document and declarations, and
    every bundle artifact byte-identical to P0's.
 
-The pack (`--prepare`) holds the preimages under `evidence/**/artifacts/` (not committed).
+The pack (`--prepare`) holds the preimages under `evidence/**/artifacts/` (not committed); its
+archive is committed (`PACK_ARCHIVE`, sha256 pinned; PERF-2e) and `--extract DIR` restores it safely.
 The pack must hold exactly the required preimages and bundles on both sides (`required_sets`, from
 `protocol.json` and each sample's role; codex PERF-2b-RES): a missing or an extra one fails.
 `--controls` runs PERF-2-RES 1's five negative controls and PERF-2b-RES's `missing_bundle` (each
@@ -94,8 +96,11 @@ DEFAULT_PACK: Final = EVIDENCE / "3e5620f198fc/reconstruct/artifacts/pack"
 #: The pack's committed per-file listing (PERF-2d, DECISION PERF-2d-1: taken at 7dc6a820992a);
 #: `--check` refuses a pack whose listing differs from it.
 PACK_LISTING: Final = EVIDENCE / "7dc6a820992a/reconstruct/pack-listing.json"
-#: The pack's archive outside the repository (DECISION PERF-2d-2), named by its listing digest.
-PACK_ARCHIVE: Final = Path("~/.cache/line07/evidence/PERF-2b-pack-ad2d52d8bf66.tar.xz")
+#: The pack's archive, committed beside its listing (PERF-2e, codex PERF-2d-RES; DECISION PERF-2d-2's
+#: copy outside the repository was `~/.cache/line07/evidence/PERF-2b-pack-ad2d52d8bf66.tar.xz`, the
+#: same bytes). `--extract` refuses any other bytes.
+PACK_ARCHIVE: Final = EVIDENCE / "7dc6a820992a/reconstruct/pack.tar.xz"
+PACK_ARCHIVE_SHA256: Final = "e564b4be190c12064132d2d53db459e802d1df7f0d1e57eb1bd44016398b4248"
 #: PERF-2-5's registry row: the one extension whose `self_sha256` P1 moved.
 METHOD: Final = ("property_method", "cubic.pr-v1", "1.0.0")
 COMPILER_SOURCE: Final = ("compiler", "openflowsheet.units_v2")
@@ -862,6 +867,32 @@ def prepare(pack: Path, regenerated: tuple[Path, Path]) -> int:
     return 1 if bad or verdict.failures else 0
 
 
+def extract_pack(
+    into: Path, archive: Path = PACK_ARCHIVE, expected_sha256: str = PACK_ARCHIVE_SHA256
+) -> Path:
+    """The archive's pack extracted into `into` (new or empty), returning `into / "pack"`.
+    Refused before anything is written: bytes other than `expected_sha256`, a member outside
+    `pack/` (an absolute name, a `..` part), and any member that is not a regular file or a
+    directory (a symbolic or hard link, a device)."""
+    data = archive.read_bytes()
+    found = hashlib.sha256(data).hexdigest()
+    if found != expected_sha256:
+        raise ValueError(f"archive {archive}: sha256 {found} != pinned {expected_sha256}")
+    if into.exists() and (not into.is_dir() or any(into.iterdir())):
+        raise ValueError(f"{into} is not a new or empty directory")
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:xz") as tar:
+        members = tar.getmembers()
+        for member in members:
+            parts = Path(member.name).parts
+            if member.name.startswith("/") or ".." in parts or parts[:1] != ("pack",):
+                raise ValueError(f"archive member {member.name!r}: outside pack/")
+            if not (member.isreg() or member.isdir()):
+                raise ValueError(f"archive member {member.name!r}: not a file or a directory")
+        into.mkdir(parents=True, exist_ok=True)
+        tar.extractall(into, members=members, filter="data")
+    return into / "pack"
+
+
 def listing_sha256(files: Sequence[Mapping[str, Any]]) -> str:
     """The pack's listing digest (PERF-2b's): SHA-256 over `path NUL sha256 LF` per file."""
     return hashlib.sha256(
@@ -932,7 +963,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--controls", action="store_true")
     parser.add_argument("--causality", action="store_true")
     parser.add_argument("--write-listing", type=Path, metavar="PATH")
+    parser.add_argument(
+        "--extract",
+        type=Path,
+        metavar="DIR",
+        help="the committed archive's pack into DIR (new or empty): DIR/pack",
+    )
     arguments = parser.parse_args(argv)
+    if arguments.extract:
+        try:
+            pack = extract_pack(arguments.extract)
+        except ValueError as error:
+            print(f"FAIL extract: {error}")
+            return 1
+        digest, failures = listing_failures(pack)
+        print(
+            f"{'PASS' if not failures else 'FAIL'} extract {pack}: "
+            f"files={len(pack_listing(pack)['files'])} listing_sha256={digest}"
+        )
+        return 0 if not failures else 1
     if arguments.prepare:
         if not arguments.regenerated:
             parser.error("--prepare needs --regenerated")
@@ -950,10 +999,15 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--prepare, --write-listing or --check")
     if not arguments.pack.is_dir():
         print(
-            f"MISSING pack {arguments.pack}: the proof is not reproduced here (restore it from "
-            f"{PACK_ARCHIVE}, or run --prepare)"
+            f"MISSING pack {arguments.pack}: the proof is not reproduced here (extract it with "
+            f"--extract DIR from {PACK_ARCHIVE.relative_to(ROOT)}, then --pack DIR/pack)"
         )
         print("FAIL reconstruction: MISSING pack")
+        return 1
+    archived = file_sha256(PACK_ARCHIVE) if PACK_ARCHIVE.is_file() else None
+    print(f"archive_sha256={archived} pinned={'OK' if archived == PACK_ARCHIVE_SHA256 else 'FAIL'}")
+    if archived != PACK_ARCHIVE_SHA256:
+        print("FAIL reconstruction: the committed archive is not the pinned one")
         return 1
     digest, failures = listing_failures(arguments.pack)
     print(f"listing_sha256={digest} committed={'OK' if not failures else 'FAIL'}")

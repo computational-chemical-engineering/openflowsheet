@@ -445,3 +445,19 @@ solve regenerated, no existing sample, bundle, pin or digest rewritten.
 PERF-2d surface run (orchestrator, read from `~/.cache/line07/perf2d-surface.log` after the agent ended): the LINE07
 surface suites `surface=0` (rc 0) and F0 `PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52,
 M8 105/105, M9 42/42` at 6dbe83a0. Not yet in the manifest's checks (a fold-in at the next manifest refresh).
+
+### PERF-2e
+
+Brief `docs/briefs/LINE07-PERF-2e.md`; ruling codex PERF-2d-RES (`docs/derivations/PERF-2d-K0-CI2-codex.md`, the
+PERF part; binding). No `src/` change, no solve regenerated, no existing sample, bundle, pin or digest rewritten.
+
+- **The archive in git (codex PERF-2d-RES; supersedes DECISION PERF-2d-2's "not committed").** The pack's archive is
+  committed at `evidence/PERF/7dc6a820992a/reconstruct/pack.tar.xz` (the same 80 436 bytes, sha256 e564b4be...,
+  `reconstruct.PACK_ARCHIVE`/`PACK_ARCHIVE_SHA256`), beside its listing and a `README.md` (checkout with full
+  history, P0_SHA 8e405f27 and HEAD_SHA 3e5620f1 reachable; extraction; the check and its expected lines). Not under
+  `artifacts/`, so no `.gitignore` exception is needed (`git check-ignore` empty). `reconstruct.py --extract DIR`
+  checks the pin, refuses a non-empty DIR and, before writing anything, any member outside `pack/` (absolute, `..`)
+  or not a regular file or directory; then `tarfile` `filter="data"`. `--check` fails first unless the committed
+  archive has the pinned digest (`archive_sha256=... pinned=OK`). Tests: extraction into a temp directory gives the
+  committed listing (ad2d52d8, 542 files); five unsafe archives (`..`, absolute, outside `pack/`, symlink, hard link)
+  refused, each also refused as unpinned bytes.
