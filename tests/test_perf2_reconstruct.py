@@ -11,7 +11,8 @@
   PERF-2b-RES's `missing_bundle`) makes it fail. A missing or an extra preimage or bundle on
   either side is a failure (`check_pack`, against `required_sets`: 22 and 21). These
   need the preimage pack (`--prepare`, workstation evidence under `evidence/**/artifacts/`, not
-  committed): they are skipped, by name, where it is absent.
+  committed; its archive and digest: DECISION PERF-2d-2): they are skipped where it is absent, with
+  the reason "pack absent: proof not reproduced here", and `--check` without it exits non-zero.
 """
 
 from __future__ import annotations
@@ -51,7 +52,7 @@ HAS_P0_OBJECTS: Final = (
 needs_history = pytest.mark.skipif(not HAS_P0_OBJECTS, reason="P0 SHA not in this clone")
 needs_pack = pytest.mark.skipif(
     not reconstruct.DEFAULT_PACK.is_dir(),
-    reason="PERF-2b preimage pack absent (workstation evidence: reconstruct.py --prepare)",
+    reason="pack absent: proof not reproduced here",
 )
 
 

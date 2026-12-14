@@ -400,3 +400,13 @@ solve regenerated, no existing sample, bundle, pin or digest rewritten.
   the digest over its entries. `--check` recomputes the pack's listing and fails unless it is this file's.
   Alternative: the listing beside the pack in `evidence/PERF/3e5620f198fc/reconstruct/` (rejected: that directory is
   PERF-2's evidence). Reversible by: moving the file and `PACK_LISTING` in one commit.
+- **DECISION PERF-2d-2 (the ignored pack's durability; the brief's default).** The pack stays an ignored artifact
+  (`evidence/PERF/3e5620f198fc/reconstruct/artifacts/pack`, 18 223 593 bytes) referenced by its listing, plus one
+  archive outside the repository: `~/.cache/line07/evidence/PERF-2b-pack-ad2d52d8bf66.tar.xz`, 80 436 bytes, sha256
+  e564b4be190c12064132d2d53db459e802d1df7f0d1e57eb1bd44016398b4248 (`tar --sort=name --mtime=@0 --owner=0 --group=0
+  --numeric-owner --format=gnu`, `xz -9e -T1`; extracted, its listing is ad2d52d8 with no failure). `reconstruct.py
+  --check` without the pack prints `MISSING pack` and exits 1 (never a pass); the pack tests skip with the reason
+  `pack absent: proof not reproduced here`. Alternative: commit the archive (80 KB, under the brief's 2 MB bound;
+  it would make the proof reproducible in any clone holding the P0 objects; rejected for now as the brief's default
+  and the repo rule against binaries outside `artifacts/`). Reversible by: one commit adding the archive and pointing
+  `PACK_ARCHIVE` at it.
