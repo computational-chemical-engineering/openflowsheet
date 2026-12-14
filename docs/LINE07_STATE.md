@@ -70,8 +70,12 @@ Running jobs (their notices reach the new context):
   to 284cd816aaa5 and timing-run2 named; timing-run1 (load-flagged, failed) stays as a record.
 - **Main CI 49390640800** (push of 05f59301), watcher shell `gh run watch --interval 300`, log
   `~/.cache/line07/main-ci-49390640800.watch`. Green: nothing to do. Red: read the failing job, fix on a branch.
-- **K0 CI 49346250271** (wp/K0 f9d1396e), watcher from the previous context. When it ends: the 4 pending licence rows
-  (commands wp/K0 `docs/K0_DECISIONS.md` :236-245); K0e after the budget reset.
+- **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
+  by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record
+  `k0-native-licences.refreshed.json` there, NOT committed): `--check` pass, 1 pending (aarch64 glibc-crt outside its
+  ruling's scope, K0-31); `--release` FAIL 4 (that gap + 3 held distributions, K0-30 intended). 5 tests in
+  `tests/test_k0_native_licences.py` pin the old pending rows and fail with it: commit the record plus the test moves in
+  K0e (after the budget reset).
 - Codex inbox watcher `hubmsg wait --name OpenFlowsheet-TR09` (restart after a reset if not running: `pgrep -af hubmsg`).
 
 Then, in order:
