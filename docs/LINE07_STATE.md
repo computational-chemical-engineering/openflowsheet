@@ -60,9 +60,10 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2026-12-14 ~19:00Z): **two agents**. PERF-5a (opus-engineer, worktree perf, brief
-`docs/briefs/LINE07-PERF-5a.md`: P1-6 probe only; compose.py is a compiler module). PERF-2 to 2g, PERF-3, PERF-4 met
-(wp/PERF a7a3501f; codex PERF-4-RES pending on the restated store item). Then PERF-5 (Opus, P1-6 wrap, placement per PERF-5a), PERF-6. wp/K0 CI 49241525454 at 4efce718 FAILED: ruff E501
+Running (2026-12-14 ~20:00Z): K0d only. PERF-5a met (wp/PERF 6a58951a; codex PERF-5a-RES pending: 5a-1 placement
+(b) v2_compiled_run.py, 5a-2 cache ok only, 5a-3 byte-image test; PERF-5 brief after the ruling). PERF-2 to 2g,
+PERF-3, PERF-4 met (codex accepted). VR merged locally 9df14399, push stopped (harvest a50 on an ignored local
+file); card `ofs-line07-vr-push` on the Desk (A: clean-worktree checks then push). Then PERF-5 (Opus, P1-6 wrap, placement per PERF-5a), PERF-6. wp/K0 CI 49241525454 at 4efce718 FAILED: ruff E501
 (K0d fixes) and the AVX-512 Ubuntu default-dispatch differential (LINE07-K0-CI2; codex: unresolved, a one-ulp input
 flip; next K0e, a CI diagnostic, after K0d; Q4 = the reviewed AVX2 default fingerprint only) and K0d
 (opus-engineer, worktree k0, brief `docs/briefs/LINE07-K0d.md`; commits up to 4a090b46; its full `scripts/check.sh`

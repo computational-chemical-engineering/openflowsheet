@@ -3118,3 +3118,13 @@ from 2026-09-26; `scripts/t08_support_matrix.py:291 _manifests` globs ignored ar
 clean detached worktree at 9df14399: 50 passed, registry clean. Stopped before push as the card says; executed
 written (STOPPED). New card requested: `ofs-line07-vr-push` (A: clean-worktree checks then push; B: no push). Follow-up
 WO (small, branch): `_manifests` skips git-ignored paths, with a test.
+
+## LINE07-PERF-5a-judged (2026-12-14)
+
+PERF-5a (opus-engineer, probe only) met its acceptance: wp/PERF 6a58951a, docs only. No type dispatch on the
+delegated provider (delegated_face.py:287 checks ComposedProvider, so the wrap keeps that type); IAPWS-95, PR-C1,
+Wilson-v2, SYN-001 bit-pure on repeats; F1 warm IAPWS 260 calls, 123 distinct (plan's 143 corrected); saving 57-59
+ms per solve. Placement (b) `application/v2_compiled_run.py:206 _Material.fresh` moves no digest (spot-check: the
+file is in neither COMPILER_MODULES nor a registry row); (a) inside compose moves compiler_sha256, four method
+self-hashes and the registry digest. Sent to codex as PERF-5a-RES with rulings 5a-1 (placement b), 5a-2 (cache ok
+results only, I5), 5a-3 (I6 by byte-image test). PERF-5 brief waits on them. Slot use: K0d only.
