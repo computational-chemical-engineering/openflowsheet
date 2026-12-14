@@ -60,16 +60,16 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2026-12-14 04:30Z): **two agents**, K0c (opus-engineer, worktree k0, brief `docs/briefs/LINE07-K0c.md`)
-and PERF-2 (opus-engineer, worktree perf, brief `docs/briefs/LINE07-PERF-2.md`). Watcher `hubmsg wait` in the
-background. **Gate P0 judged** (LINE07-PERF-P0-judged, codex PERF-P0-2): met except (3), the partition upper bound
-on F1 replay and F3's warm process (glue). PERF-2 Task 0 amends the boundaries and writes the re-measure command;
-**the orchestrator runs it when both agents have ended, quiet host, no other job**, then rechecks both bounds,
-identity and dispersion before declaring P0 passed. Decanter F5 cold median 398.082 s (N 3 of 4).
-When K0c reports: judge it, push wp/K0, CI, then the ADR 0079 acceptance card (K0 evidence, codex K0-RES Q1-Q3, Q4
-Ubuntu fingerprint nomination, the `[native]` licence R entry, package name `openflowsheet-native`, opt-in install).
-When PERF-2 reports: judge it on its acceptance, send to codex; then the re-measure; then PERF-3/PERF-4, P2-0a.
-Separate small WO later: F6's negative `twin_build_s` timing defect (codex PERF-1-RES).
+Running (2026-12-14 08:15Z): **no agent**. **P0 re-measure** (task buqrpqcde): detached worktree
+`.claude/worktrees/perf-p0b` at d735a898, `run.sh perf-p0b-f1` then `perf-p0b-legacy` (logs `~/.cache/line07/`),
+out `evidence/PERF/d735a8983659/timing-run2`; keep the host quiet. When it ends: check `upper=OK partition=OK
+identity=OK`, `run.py --identity` over timing-run1 + timing-run2, dispersion; copy evidence into the perf worktree,
+write the supersession record (PERF-2-1), judge gate P0 again, remove perf-p0b, send to codex; then launch PERF-2b
+(`docs/briefs/LINE07-PERF-2b.md`, reconstruction proof; STOP on identity stays until it passes; reading of the
+card recorded in LINE07-PERF-2-RES). **wp/K0 CI** at 4efce718 (watch task bkcov2d22): when green, nominate the
+Ubuntu fingerprint (Q4), read the ARM NaN split; codex K0c-RES pending (licence: msvcp140.dll bundled, GCC runtime
+exception; R-1087 proposed); then the ADR 0079 acceptance card via hub with the licence options.
+PERF-2 judged (wp/PERF 65d52f34): met except the identity STOP (LINE07-PERF-2-judged).
 **wp/VR green** (CI 49165151416 at e841c340); manifest `tested` 4a2b8d6b (local); card `ofs-line07-vr-merge` with the
 user (A: merge 4a2b8d6b, F0, harvest and F1 tests, registry check, push main, delete worktree; B hold). On hub's
 doorbell: verify, then act on VERIFIED only.
