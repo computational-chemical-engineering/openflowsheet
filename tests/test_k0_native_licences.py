@@ -38,11 +38,9 @@ def _load() -> ModuleType:
 
 
 LICENCES = _load()
-#: K0d: the one row still open. The GCC and MSVC rows carry codex K0c-RES's scoped rulings;
-#: glibc's crti.o/crtn.o, found by K0d's link trace, wait for theirs (not generalized from GCC).
-OPEN_RULINGS = [
-    "glibc-crt (LGPL-2.1-or-later WITH GCC-exception-2.0): ruling required, none recorded",
-]
+#: K0d2: no row open. The GCC and MSVC rows carry codex K0c-RES's scoped rulings, glibc's
+#: crti.o/crtn.o (found by K0d's link trace) codex K0d-RES's, scoped to the traced x86_64 image.
+OPEN_RULINGS: list[str] = []
 PENDING = 3
 
 
@@ -71,7 +69,7 @@ def test_the_record_regenerates_byte_identically() -> None:
     assert LICENCES.render(record) == LICENCES.RECORD.read_text(encoding="utf-8")
 
 
-def test_the_check_fails_on_the_open_ruling_and_nothing_else() -> None:
+def test_the_check_passes_with_only_the_pending_rows() -> None:
     found, pending = LICENCES.problems(_committed())
     assert found == OPEN_RULINGS
     assert len(pending) == PENDING
@@ -82,9 +80,9 @@ def test_the_check_fails_on_the_open_ruling_and_nothing_else() -> None:
         text=True,
         check=False,
     )
-    assert run.returncode == 1
+    assert run.returncode == 0
     assert run.stdout.splitlines()[-1] == (
-        f"k0 native licences: FAIL (1 problems, {PENDING} pending refresh; from the recorded "
+        f"k0 native licences: pass (0 problems, {PENDING} pending refresh; from the recorded "
         "facts only, not the artifacts)"
     )
 
@@ -96,6 +94,49 @@ def test_gcc_and_msvc_carry_affirmative_scoped_rulings() -> None:
         assert audit["ruling"]["distribution"].startswith("not cleared")
         assert LICENCES.ruling_problems(component, audit) == []
     assert LICENCES.COMPONENTS["gcc-runtime"]["spdx"] == "GPL-3.0-or-later WITH GCC-exception-3.1"
+
+
+def test_glibc_crt_carries_codex_k0d_res_scoped_ruling() -> None:
+    """Codex K0d-RES (K0-27): accepted-scoped for MR-12's K0 inventory, the traced x86_64
+    manylinux_2_28 image only, distribution held; the record names the object/package pin, the
+    link trace, both source headers and the exception."""
+    audit = LICENCES.COMPONENTS["glibc-crt"]
+    ruling = audit["ruling"]
+    assert ruling["status"] == "accepted-scoped"
+    assert ruling["evidence"] == "docs/derivations/K0d-RES-codex.md"
+    assert "traced x86_64 manylinux_2_28 image only" in ruling["scope"]
+    assert "not aarch64" in ruling["scope"]
+    assert ruling["distribution"].startswith("held")
+    for fact in (
+        "glibc-devel 2.28-251.el8_10.53",
+        "crti.o and crtn.o",
+        "ld -t -t",
+        "glibc-2.28/sysdeps/x86_64/crti.S",
+        "glibc-2.28/sysdeps/x86_64/crtn.S",
+        "GCC-exception-2.0",
+    ):
+        assert fact in audit["read"]
+    assert audit["spdx"] == "LGPL-2.1-or-later WITH GCC-exception-2.0"
+    assert LICENCES.ruling_problems("glibc-crt", audit) == []
+    assert "Codex K0d-RES" in (ROOT / ruling["evidence"]).read_text(encoding="utf-8")
+
+
+def test_glibc_crt_passes_only_with_its_scoped_evidence(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Without codex K0d-RES's file, or without the scope, the glibc row fails again."""
+    audit = LICENCES.COMPONENTS["glibc-crt"]
+    for key, expected in (
+        ("scope", "glibc-crt: the ruling has no scope"),
+        ("evidence", "glibc-crt: the ruling has no evidence"),
+    ):
+        stripped = {**audit, "ruling": {**audit["ruling"], key: ""}}
+        assert LICENCES.ruling_problems("glibc-crt", stripped) == [expected]
+    monkeypatch.setattr(LICENCES, "ROOT", tmp_path)
+    assert LICENCES.ruling_problems("glibc-crt", audit) == [
+        "glibc-crt: the ruling's evidence docs/derivations/K0d-RES-codex.md is not in the "
+        "repository"
+    ]
 
 
 def test_an_accepted_ruling_closes_its_row(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -199,7 +240,7 @@ def test_the_local_wheel_ships_the_notices_and_the_windows_row_is_pending() -> N
 
 
 #: K0-30 (codex K0d-RES): every accepted ruling holds its distribution, so `--release` fails on it.
-HELD = ["gcc-runtime", "msvc-runtime"]
+HELD = ["gcc-runtime", "glibc-crt", "msvc-runtime"]
 
 
 def test_release_fails_on_pending_rows() -> None:

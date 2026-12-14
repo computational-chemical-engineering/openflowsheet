@@ -107,6 +107,7 @@ NOTICES: dict[str, dict[str, str]] = {
     },
 }
 _K0C_RES = "docs/derivations/K0c-RES-codex.md"
+_K0D_RES = "docs/derivations/K0d-RES-codex.md"
 _NOT_CLEARED = "not cleared: the ADR 0079 acceptance card decides distribution"
 
 #: The hand audit (K0c, 2026-12-14; K0d the same day). `read` says what the identification
@@ -177,8 +178,29 @@ COMPONENTS: dict[str, dict[str, Any]] = {
         "with other programs, and to distribute those programs without any restriction coming "
         "from the use of this file' (SPDX as Fedora's glibc.spec writes it); no member of "
         "libc_nonshared.a or libmvec_nonshared.a is linked. Found by K0d's trace; not covered "
-        "by the GCC ruling (codex: do not generalize)",
+        "by the GCC ruling (codex: do not generalize). The ruling's record (codex K0d-RES): "
+        "object/package pin crti.o and crtn.o of glibc-devel 2.28-251.el8_10.53 in "
+        "quay.io/pypa/manylinux_2_28_x86_64@sha256:"
+        "0f9ea13290d1f6b5c77cffbade29e127b0b1905a240afa4d79a18f5276c1a08d; link trace K0d's "
+        "diagnostic build (CI's build command plus LDFLAGS='-Wl,-t,-t -v', not shipped), "
+        "docs/derivations/K0-native-licences.md §4; source headers "
+        "https://raw.githubusercontent.com/bminor/glibc/glibc-2.28/sysdeps/x86_64/crti.S and "
+        "https://raw.githubusercontent.com/bminor/glibc/glibc-2.28/sysdeps/x86_64/crtn.S (codex "
+        "checked the tagged crti.S and the current crtn.S, relying on K0d's report for the "
+        "tagged crtn.S; K0d2 read both at the tag, sha256 267360e753135e44... and "
+        "a0b9e5ad7dc9db88..., the same LGPL-2.1-or-later header and link exception in each); "
+        "exception GCC-exception-2.0, "
+        "https://spdx.org/licenses/GCC-exception-2.0.html",
         "verdict": "ruling-required",
+        "ruling": {
+            "status": "accepted-scoped",
+            "scope": "MR-12 at K0 inventory: the traced x86_64 manylinux_2_28 image only "
+            "(crti.o and crtn.o of glibc-devel 2.28-251.el8_10.53, linked into the "
+            "manylinux_2_28 x86_64 wheel of openflowsheet-native); not aarch64, no other object "
+            "or package, not generalized from or to the GCC ruling",
+            "distribution": "held: " + _NOT_CLEARED + " (codex K0d-RES)",
+            "evidence": _K0D_RES,
+        },
     },
     "msvc-runtime": {
         "spdx": "LicenseRef-Microsoft-Visual-Studio-License-Terms",

@@ -83,12 +83,15 @@ not read here, which the ruling's scope should note); exception 3.1 requires no 
 aarch64: the same toolchain string; its link set was not traced (no aarch64 emulation on the workstation): an
 open measurement, not a different ruling.
 
-**glibc's `crti.o`/`crtn.o` (`glibc-crt`), new, open.** The same trace shows glibc-devel 2.28-251.el8_10.53's
+**glibc's `crti.o`/`crtn.o` (`glibc-crt`), accepted-scoped (codex K0d-RES), distribution held.** The same trace shows glibc-devel 2.28-251.el8_10.53's
 `crti.o` and `crtn.o` linked in (the `.init`/`.fini` prologue and epilogue; no member of `libc_nonshared.a` or
 `libmvec_nonshared.a`). Upstream `sysdeps/x86_64/crti.S` at glibc-2.28: LGPL-2.1-or-later with "unlimited
 permission to link the compiled version of this file with other programs, and to distribute those programs
 without any restriction coming from the use of this file". The terms are clear; the verdict is a ruling (codex:
-do not generalize the GCC one), so the row is `ruling-required` without a ruling and `--check` fails on it.
+do not generalize the GCC one). Codex K0d-RES (`docs/derivations/K0d-RES-codex.md`) accepts the row for MR-12's
+K0 inventory on the traced x86_64 manylinux_2_28 image only, distribution held: no aarch64, no other object. The
+row records the pin, the trace, both headers at the tag (`crti.S`, `crtn.S`, read by K0d2, the same header in
+each) and the exception (`GCC-exception-2.0`); `--check` passes on it and `--check --release` fails (held).
 
 **MSVC compiled-in code (`msvc-runtime`), accepted for MR-12 at K0, scoped, distribution not cleared.** Scope:
 the win_amd64 wheel, the STL template code and the static vcruntime startup objects compiled in. Their terms:

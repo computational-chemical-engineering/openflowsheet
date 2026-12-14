@@ -258,3 +258,12 @@ Codex K0d-RES (`docs/derivations/K0d-RES-codex.md`, verbatim from main; brief `d
   `test_release_fails_while_distribution_is_held` (every row refreshed by hand, `PRE_K0D_RUNS` emptied: the held
   rulings still fail; `cleared: test` lifts them). Alternative: a boolean field in the ruling. Reversible by:
   revert this commit.
+- **K0-27 closed: `glibc-crt` accepted-scoped (codex K0d-RES).** The row's ruling: `accepted-scoped`, scope MR-12
+  at K0 inventory, the traced x86_64 manylinux_2_28 image only (glibc-devel 2.28-251.el8_10.53's `crti.o`,
+  `crtn.o`), not aarch64, no other object; distribution held; evidence `docs/derivations/K0d-RES-codex.md` (copied
+  byte-equal from main). The `read` carries the pin, the image digest, the trace (K0-native-licences.md §4), both
+  headers at `glibc-2.28` (K0d2 fetched both: crti.S sha256 `267360e7…`, crtn.S `a0b9e5ad…`, the same LGPL-2.1+
+  header and link exception; codex had read the tagged crti.S and the current crtn.S) and `GCC-exception-2.0`.
+  `--check`: pass (0 problems, 3 pending refresh). `--check --release`: FAIL, 11 problems (8 layout gaps of the
+  pending rows, 3 held distributions). Tests: the row's facts, and a stripped scope, a stripped evidence or a
+  missing evidence file fails it.
