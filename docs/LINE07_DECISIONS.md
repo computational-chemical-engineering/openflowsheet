@@ -2878,3 +2878,16 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   ADR card), the tripwires extended not relaxed, one shared `V0_1_PACKAGES`, a full local check.sh. It launches when the
   P0 timing baseline ends (no local test agent during timing). Sent to codex as K0-CI1 (reply-by 2026-12-14T06:00Z)
   with the ARM NaN finding and Q4's evidence (ubuntu-latest's first reviewed run).
+- 2026-12-14 DECISION LINE07-K0-CI1-RES: codex (filed `docs/derivations/K0-CI1-codex.md`) supports K0c; requires
+  per-wheel inventories (bundled, compiled-in, runtime) from the actual repaired wheels; the ARM raw count split into a
+  partition summing to raw, with synthetic tests and the sentinel hex; Q1 not broadened. **Correction of my K0-CI1
+  claim:** I attributed the ARM differences to ARM default-NaN generation; codex: not yet, both sides write NaN
+  explicitly (`seed.cpp` kNaN, `cubic_pr.py:222-223` then `np.sort`); near-coalescence excludes signed zero (Z>B,
+  B>=1e-4), so those 126,100 are NaN pairs; the random set must be measured. No solve impact at K0 (PR evaluate masks
+  then remasks). Before K1 wiring: a test perturbing only missing-root NaN bits through labels, fields, records,
+  certificate and replay digests (K1 brief). Q4: nominate the exact Ubuntu seed fingerprint (not ubuntu-latest as a
+  class) on the card, after archiving the fingerprint with run and artifact digest and replaying all rows bitwise.
+  Orchestrator check of artifact `default-dispatch-unqualified.json` (sha256 75123182...): every row raw minus
+  allowance 0 (random 3,000,000 and near 300,150 raw 0; batch-64 vs single 0 of 12,288; `_dot` rows raw = allowed).
+  Ubuntu has no AVX-512, so its fingerprint is default dispatch only. K0c brief extended (items 5-7: per-wheel
+  inventory, NaN partition, Q4 archive into `evidence/K0/<sha>/ci-49153390444/`). Request closed.

@@ -61,14 +61,30 @@ codehealth. Every check leg and default-install fail the same 4 tests (identity 
    `docs/LINE07_RULES.md` ("Evidence manifest and the harvest"): manifest, `benchmarks/t08/support_envelope.yaml` rows,
    `HARVEST_SIZE` with its comment line, and `docs/support-matrix.md` in the same commit. Status `implemented`.
 
+5. **Codex K0-CI1 (`docs/derivations/K0-CI1-codex.md`) on the audit:** inventory evidence from **each actual repaired
+   wheel** (the four `kernel-wheel-*` artifacts of run 49153390444), and three separate lists per wheel: bundled
+   files, compiled-in code, external runtime dependencies. Keep the frozen id set and the tripwires.
+6. **The ARM NaN partition (codex K0-CI1).** On linux-aarch64 and darwin-arm64 the differential reports raw bit
+   differences 1,901,921 / 3,000,000 (macOS 1,902,045; random states) and 126,100 / 300,150 (near coalescence), with
+   `max_scaled_difference` 0.0 and 0 failures under judge 6b; 0 on both x86-64 legs. **Do not attribute it to ARM
+   arithmetic:** `native/src/seed.cpp:70` writes the sentinel `kNaN` (`quiet_NaN()`, :12) for a missing root, `cubic_pr.py:222-224` writes `np.nan`
+   then `np.sort`. In `tests/k0_differential_support.py` `compare`, add a partition of the raw count: both-NaN unequal
+   (split sign-only from payload), opposite zeros, other unequal finite bits, nonfinite mask or inf mismatch; assert
+   it sums to the raw count; unit-test it on synthetic examples (one per class). No judge changes. Then, on this host
+   and in the next CI run's output: representative `uint64` hex of the native missing-root sentinel and of NumPy's NaN
+   before and after `np.sort`. If opposite zeros appear, say where (copysign can see them) and stop for codex. Q1 is
+   not broadened: the `_dot` allowance stays reference-only; reference `cubic_roots` and native-vs-native stay strict.
+7. **Q4 evidence archive (codex K0-CI1).** Copy run 49153390444's `kernel-differential-ubuntu-latest` artifacts into
+   `evidence/K0/<sha>/ci-49153390444/` (three small files; sha256 of the JSON
+   `75123182c9947ff4db53751a1253055d4b471315896e48879f75d1340ed84263`) with the run id, the job name and each file's
+   sha256 in the manifest. Do not register any fingerprint (that is the user's card); do not edit `native/qualified.toml`.
+
 ## Not in scope (recorded, not done)
 
-- The ARM NaN finding: on linux-aarch64 and darwin-arm64 the differential reports about 1.9 M of 3 M raw bit
-  differences (126,100 of 300,150 near coalescence) with `max_scaled_difference` 0.0 and 0 failures under judge 6b, so
-  NaN-pattern or signed-zero differences only; 0 raw differences on both x86-64 legs. It goes to codex. You may add
-  a count of how many raw differences are NaN-vs-NaN and how many are signed zero to the differential's output if it is
-  a few lines, with no change to any judge; say so in the report.
-- Q4 (register ubuntu-latest's fingerprint; it is `unqualified`, glibc 2.43 vs TR09-manylinux_2_28): the user's card.
+- Registering the Ubuntu fingerprint (Q4): the user's card. The orchestrator checked the archived artifact: every
+  comparison row has raw minus `_dot` allowance 0, native batch-64 vs single included.
+- The K1 NaN digest test (codex K0-CI1: perturb only missing-root NaN bits through labels, fields, records,
+  certificate and replay digests before K1 wiring): K1's brief.
 - codehealth on wp/VR; anything on `main`.
 
 ## Acceptance
@@ -82,5 +98,6 @@ installs; any change to an OFS `x`, certificate or registry digest; F0 moves; a 
 
 ## Report (200-300 words)
 
-Commits; what each platform wheel bundles and under which licence; the R number; the local gate counts; the manifest
+Commits; per wheel: bundled files, compiled-in code, runtime dependencies and licences; the R number; the NaN partition
+and the sentinel hex; the local gate counts; the manifest
 path; anything for codex.
