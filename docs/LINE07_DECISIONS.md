@@ -2961,3 +2961,15 @@ win_amd64 bundles msvcp140.dll (Microsoft Visual Studio distributable code, prop
 compile in GCC runtime code (GPL-3.0-or-later WITH GCC-exception-3.1). The licence check exits 1 until both rows
 are ruled; a test pins exactly those two open rows. Alternative named: static MSVC runtime (an ADR change). Goes to
 codex (K0c-RES) and then onto the ADR 0079 acceptance card.
+
+### LINE07-P0-passed and K0c-RES (2026-12-14)
+
+- **Gate P0 met** after the re-measure (wp/PERF 76920201, `docs/PERF_DECISIONS.md` "P0 re-measure"): timing-run2 at
+  d735a898 (protocol cc0fead2e9ca, quiet host) has 0 upper-bound violations in every admitted and setup sample;
+  identity PASS over all seven P0 sets; structural digests and outcomes equal run1 vs run2 on 14 rows; X1 warm noisy
+  (23 ms refusal path). Supersession record written. To codex as PERF-P0-3 (results, FYI with K0c-RES close).
+- **K0c-RES** (`docs/derivations/K0c-RES-codex.md`): a conditional ADR 0079 card, no distribution clearance. GCC
+  rows accepted as exception-covered, documented per toolchain; Windows default excludes msvcp140.dll (system VC++
+  Redistributable, reference fallback, actionable forced-native error); not /MT; third-party notices shipped in
+  every wheel and sdist; the licence script must require an affirmative scoped ruling. Fix round K0d
+  (opus-engineer). Q4: codex supports nominating the exact Ubuntu default-dispatch seed fingerprint only.
