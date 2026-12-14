@@ -11,12 +11,17 @@ unaudited item, or a ruling recorded without its test moving, is caught.
 from __future__ import annotations
 
 import copy
+import importlib.metadata
 import importlib.util
 import io
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tarfile
+import tomllib
+import zipfile
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -364,17 +369,138 @@ def _tarball(path: Path, members: dict[str, bytes]) -> Path:
     return path
 
 
+#: K0-29: the sdist's PKG-INFO fields the check reads.
+PKG_INFO = (
+    b"Metadata-Version: 2.4\nName: openflowsheet-native\nVersion: 0.7.0.dev0\n"
+    b"License-Expression: Apache-2.0\nDynamic: License\nDynamic: License-Expression\n\n"
+)
+
+
 def test_the_sdist_check(tmp_path: Path) -> None:
     notices = {p: (ROOT / "native" / p).read_bytes() for p in LICENCES.NOTICES}
     top = "openflowsheet_native-0.7.0.dev0"
-    good = _tarball(tmp_path / f"{top}.tar.gz", {f"{top}/{p}": d for p, d in notices.items()})
+    members = {f"{top}/{p}": d for p, d in notices.items()} | {f"{top}/PKG-INFO": PKG_INFO}
+    good = _tarball(tmp_path / f"{top}.tar.gz", members)
     assert LICENCES.sdist_problems(good) == []
     (tmp_path / "bad").mkdir()
-    partial = {f"{top}/{p}": d for p, d in notices.items() if p != "LICENSE"}
+    partial = {n: d for n, d in members.items() if n != f"{top}/LICENSE"}
     bad = _tarball(tmp_path / "bad" / f"{top}.tar.gz", partial)
     assert LICENCES.sdist_problems(bad) == [
         f"{top}.tar.gz: {top}/LICENSE is missing or not byte-equal to native/LICENSE"
     ]
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        (
+            {"third_party/nanobind/src/nb_func.cpp": b"//"},
+            "{top}/third_party/nanobind/src/nb_func.cpp is third-party content besides the notices",
+        ),
+        (
+            {"PKG-INFO": PKG_INFO.replace(b"Apache-2.0", b"Apache-2.0 AND MIT")},
+            "License-Expression 'Apache-2.0 AND MIT', not 'Apache-2.0'",
+        ),
+        (
+            {"PKG-INFO": PKG_INFO.replace(b"Dynamic: License-Expression\n", b"")},
+            "License-Expression is not marked Dynamic",
+        ),
+    ],
+)
+def test_the_sdist_holds_notices_only_and_keeps_our_expression(
+    tmp_path: Path, change: dict[str, bytes], expected: str
+) -> None:
+    """K0-29 (codex K0d-RES): the sdist keeps Apache-2.0 only while it carries no third-party
+    code, and marks the field Dynamic since its wheels differ."""
+    top = "openflowsheet_native-0.7.0.dev0"
+    members = {p: (ROOT / "native" / p).read_bytes() for p in LICENCES.NOTICES}
+    members |= {"PKG-INFO": PKG_INFO, **change}
+    sdist = _tarball(tmp_path / f"{top}.tar.gz", {f"{top}/{p}": d for p, d in members.items()})
+    assert LICENCES.sdist_problems(sdist) == [f"{top}.tar.gz: " + expected.format(top=top)]
+
+
+def _wheel(path: Path, expression: str) -> Path:
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr(
+            "openflowsheet_native-0.7.0.dev0.dist-info/METADATA",
+            "Metadata-Version: 2.4\nName: openflowsheet-native\n"
+            f"License-Expression: {expression}\n",
+        )
+    return path
+
+
+def test_a_wheel_carries_the_wheel_expression(tmp_path: Path) -> None:
+    wheel = "openflowsheet_native-0.7.0.dev0-cp312-abi3-linux_x86_64.whl"
+    good = _wheel(tmp_path / wheel, "Apache-2.0 AND BSD-3-Clause AND MIT")
+    assert LICENCES.wheel_metadata_problems(good) == []
+    (tmp_path / "old").mkdir()
+    old = _wheel(tmp_path / "old" / wheel, "Apache-2.0")
+    assert LICENCES.wheel_metadata_problems(old) == [
+        f"{wheel}: License-Expression 'Apache-2.0', not 'Apache-2.0 AND BSD-3-Clause AND MIT'"
+    ]
+
+
+def test_the_licence_provider_per_build_state() -> None:
+    """K0-29: only the sdist keeps Apache-2.0; the field is reported as differing in wheels."""
+    module = LICENCES._licence_provider()
+    assert module.WHEEL == "Apache-2.0 AND BSD-3-Clause AND MIT"
+    assert module.SDIST == "Apache-2.0"
+    for state in ("sdist", "wheel", "editable", "metadata_wheel", "metadata_editable"):
+        provider = module.Licence()
+        provider.build_state(state)
+        expected = module.SDIST if state == "sdist" else module.WHEEL
+        assert provider.dynamic_metadata({}, {}) == {"license": expected}
+    assert module.Licence().dynamic_wheel({}) == {"license": True}
+    with pytest.raises(RuntimeError, match="takes no settings"):
+        module.Licence().dynamic_metadata({"result": "x"}, {})
+
+
+def test_the_licence_declaration(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The record's distribution licence, and what breaks it: a static licence, a wheel
+    expression missing a compiled-in component, an sdist expression other than ours. The root
+    `openflowsheet` package stays Apache-2.0."""
+    licence = _committed()["distribution"]["license"]
+    assert licence["wheel"] == "Apache-2.0 AND BSD-3-Clause AND MIT"
+    assert licence["sdist"] == "Apache-2.0"
+    assert LICENCES.licence_problems(licence) == []
+    assert LICENCES.licence_problems({**licence, "static": "Apache-2.0"}) == [
+        "native/pyproject.toml's license is not dynamic (K0-29: per artifact)"
+    ]
+    assert LICENCES.licence_problems({**licence, "wheel": "Apache-2.0 AND BSD-3-Clause"}) == [
+        "the wheel's licence 'Apache-2.0 AND BSD-3-Clause' is not the AND of "
+        "['Apache-2.0', 'BSD-3-Clause', 'MIT']"
+    ]
+    assert LICENCES.licence_problems({**licence, "sdist": "MIT"}) == [
+        "the sdist's licence 'MIT' is not ours"
+    ]
+    assert LICENCES.licence_problems({**licence, "providers": []}) != []
+    root = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert root["license"] == "Apache-2.0"
+
+
+def test_a_built_sdist_and_wheel_metadata(tmp_path: Path) -> None:
+    """K0-29 end to end: scikit-build-core 1.2.0 (the build pin) builds the sdist and prepares
+    the wheel's metadata from a copy of native/ (no compile); PKG-INFO keeps Apache-2.0,
+    `Dynamic`, the wheel's METADATA carries the AND, both name the three notices. Runs where the
+    build backend is installed (K0d2 ran it in a venv with the build pins)."""
+    backend = pytest.importorskip("scikit_build_core.build")
+    assert importlib.metadata.version("scikit-build-core") == "1.2.0"
+    source = tmp_path / "native"
+    shutil.copytree(ROOT / "native", source, ignore=shutil.ignore_patterns("__pycache__", "build"))
+    here = Path.cwd()
+    os.chdir(source)
+    try:
+        sdist = tmp_path / backend.build_sdist(str(tmp_path))
+        info = tmp_path / "meta"
+        info.mkdir()
+        dist_info = info / backend.prepare_metadata_for_build_wheel(str(info))
+    finally:
+        os.chdir(here)
+    assert LICENCES.sdist_problems(sdist) == []
+    metadata = LICENCES._headers((dist_info / "METADATA").read_text(encoding="utf-8"))
+    assert metadata["License-Expression"] == "Apache-2.0 AND BSD-3-Clause AND MIT"
+    assert metadata.get_all("License-File") == sorted(LICENCES.NOTICES)
+    assert metadata.get_all("Dynamic") is None
 
 
 def test_the_nanobind_sdist_check_rejects_another_file(tmp_path: Path) -> None:

@@ -9,7 +9,20 @@
  "distribution": {
   "name": "openflowsheet-native",
   "version": "0.7.0.dev0",
-  "license": "Apache-2.0",
+  "license": {
+   "static": null,
+   "dynamic": true,
+   "providers": [
+    {
+     "provider": {
+      "path": "build_support",
+      "module": "licence:Licence"
+     }
+    }
+   ],
+   "wheel": "Apache-2.0 AND BSD-3-Clause AND MIT",
+   "sdist": "Apache-2.0"
+  },
   "license_files": [
    "LICENSE",
    "third_party/nanobind/LICENSE",

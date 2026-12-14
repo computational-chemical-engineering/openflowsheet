@@ -286,3 +286,21 @@ Codex K0d-RES (`docs/derivations/K0d-RES-codex.md`, verbatim from main; brief `d
   list alone is insufficient); unresolved rights escalate to the owner or legal (codex's link:
   learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution). `--release` fails on the row (held).
   Test: `test_msvc_stays_held_with_codex_k0d_res_release_list`.
+- **K0-29 answered: the wheel's licence expression (codex K0d-RES).** scikit-build-core 1.2.0 (the pin) carries it
+  without a plugin dependency: an in-tree `[[tool.dynamic-metadata]]` provider, `native/build_support/licence.py`
+  (`{path = "build_support", module = "licence:Licence"}`), using the backend's `build_state` hook (the sdist gets
+  `Apache-2.0`, every wheel, editable and metadata build `Apache-2.0 AND BSD-3-Clause AND MIT`) and its
+  `dynamic_wheel` hook (the sdist's PKG-INFO marks `Dynamic: License` and `Dynamic: License-Expression`, core
+  metadata 2.2). `native/pyproject.toml`: `dynamic = ["license"]`, no static value; the sdist includes the
+  provider and excludes `__pycache__`. The sdist holds our sources and the three notices only (checked: no other
+  `third_party/` file). Measured (local build in a scratch venv with scikit-build-core 1.2.0, nanobind 3.1.0;
+  `python -m build --no-isolation`, wheel built from the sdist): PKG-INFO `Metadata-Version: 2.4`,
+  `License-Expression: Apache-2.0`, `Dynamic: License`, `Dynamic: License-Expression`, three `License-File`;
+  METADATA `License-Expression: Apache-2.0 AND BSD-3-Clause AND MIT`, the same three `License-File`, the three
+  notices under `.dist-info/licenses/`. The checker: the record's `distribution.license` is now
+  `{static, dynamic, providers, wheel, sdist}`; `licence_problems` (the wheel's expression is the AND of the
+  notices' components, the sdist's ours, the declaration dynamic); `--sdist` checks PKG-INFO and no extra
+  third-party file; `--wheels` each wheel's METADATA. Root `openflowsheet` stays `Apache-2.0` (tested). The
+  end-to-end test `test_a_built_sdist_and_wheel_metadata` skips where scikit-build-core is not installed (the
+  repository venv and, likely, CI's test legs); K0d2 ran it in the scratch venv: 1 passed. The CI wheels at the
+  next run, read by the refresh command, are the real artifacts check.

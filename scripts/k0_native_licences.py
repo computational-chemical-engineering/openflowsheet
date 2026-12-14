@@ -34,8 +34,10 @@ layout (`PRE_K0D_RUNS`) are reported as pending a refresh, not as failures; `--r
 17c) fails on them, and on every accepted ruling whose distribution is not cleared (codex K0d-RES:
 the release failure is preserved while distribution is held). `--check --wheels DIR` checks
 **the actual repaired artifacts**: each `DIR/kernel-wheel-*/*.whl` present is read again and must
-equal its row; `--sdist FILE` checks the sdist's notices and `--nanobind-sdist FILE` the
-committed notices against nanobind's own sdist.
+equal its row, and its METADATA's `License-Expression` the wheel's (K0-29); `--sdist FILE`
+checks the sdist's notices, that it holds no other third-party file and its PKG-INFO's
+expression (ours, `Dynamic`), and `--nanobind-sdist FILE` the committed notices against
+nanobind's own sdist.
 It exits 1 on a byte difference, on an unaudited item, on a missing or changed notice, on an
 excluded component in a wheel, or on a `ruling-required` component without an accepted ruling.
 
@@ -49,6 +51,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import re
 import struct
@@ -56,7 +59,9 @@ import sys
 import tarfile
 import tomllib
 import zipfile
+from email.parser import HeaderParser
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -79,6 +84,9 @@ ARTIFACTS = (
     "kernel-wheel-macos-latest",
     "kernel-wheel-windows-latest",
 )
+#: K0d2 (codex K0d-RES, K0-29): the kernel distribution's licence expression per artifact, from
+#: its in-tree scikit-build-core metadata provider (wheel and sdist differ, `Dynamic` in the sdist).
+LICENCE_PROVIDER = "native/build_support/licence.py"
 #: The only ruling status that closes a `ruling-required` row (codex K0c-RES 3).
 RULINGS_ACCEPTED = ("accepted-scoped",)
 #: How an accepted ruling's `distribution` begins once the user's card has cleared it; anything else
@@ -502,6 +510,14 @@ def _classified(wheel: dict[str, Any]) -> dict[str, Any]:
 # -- the record ---------------------------------------------------------------------------------
 
 
+def _licence_provider() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("ofs_native_licence", ROOT / LICENCE_PROVIDER)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def repository() -> dict[str, Any]:
     """The parts read again from the repository on every check."""
     extra = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"][
@@ -511,12 +527,19 @@ def repository() -> dict[str, Any]:
     ci = (ROOT / WORKFLOW).read_text(encoding="utf-8")
     cibuildwheel = sorted(set(re.findall(r"cibuildwheel==[\w.]+", ci)))
     project = native["project"]
+    provider = _licence_provider()
     return {
         "extra": {"name": EXTRA, "requirements": extra},
         "distribution": {
             "name": project["name"],
             "version": project["version"],
-            "license": project["license"],
+            "license": {
+                "static": project.get("license"),
+                "dynamic": "license" in project.get("dynamic", []),
+                "providers": native["tool"].get("dynamic-metadata", []),
+                "wheel": provider.WHEEL,
+                "sdist": provider.SDIST,
+            },
             "license_files": project.get("license-files", []),
             "dependencies": project.get("dependencies", []),
         },
@@ -623,6 +646,46 @@ def layout_problems(record: dict[str, Any], wheel: dict[str, Any]) -> list[str]:
     return found
 
 
+def _ids(expression: str) -> list[str]:
+    return expression.split(" AND ")
+
+
+def licence_problems(licence: dict[str, Any]) -> list[str]:
+    """Codex K0d-RES (K0-29): a wheel's expression is the AND of every component whose notice it
+    ships (the code compiled in); the sdist keeps ours; native/pyproject.toml declares the
+    licence dynamic through the in-tree provider, with no static value."""
+    found = []
+    if licence["static"] is not None or not licence["dynamic"]:
+        found.append("native/pyproject.toml's license is not dynamic (K0-29: per artifact)")
+    wanted = {"path": "build_support", "module": "licence:Licence"}
+    if [entry.get("provider") for entry in licence["providers"]] != [wanted]:
+        found.append(f"native/pyproject.toml's [[tool.dynamic-metadata]] is not {wanted}")
+    shipped = sorted({COMPONENTS[n["component"]]["spdx"] for n in NOTICES.values()})
+    if sorted(_ids(licence["wheel"])) != shipped or len(set(_ids(licence["wheel"]))) != len(
+        _ids(licence["wheel"])
+    ):
+        found.append(f"the wheel's licence {licence['wheel']!r} is not the AND of {shipped}")
+    if licence["sdist"] != COMPONENTS["openflowsheet-native"]["spdx"]:
+        found.append(f"the sdist's licence {licence['sdist']!r} is not ours")
+    return found
+
+
+def _headers(text: str) -> Any:
+    return HeaderParser().parsestr(text)
+
+
+def wheel_metadata_problems(wheel: Path) -> list[str]:
+    """A built wheel's METADATA carries the wheel's expression (K0-29)."""
+    expected = _licence_provider().WHEEL
+    with zipfile.ZipFile(wheel) as archive:
+        (name,) = [n for n in archive.namelist() if n.endswith(".dist-info/METADATA")]
+        metadata = _headers(archive.read(name).decode("utf-8"))
+    found = metadata.get("License-Expression")
+    if found != expected:
+        return [f"{wheel.name}: License-Expression {found!r}, not {expected!r}"]
+    return []
+
+
 def _pending(wheel: dict[str, Any]) -> bool:
     return wheel["source"].get("ci_run") in PRE_K0D_RUNS
 
@@ -649,6 +712,7 @@ def problems(record: dict[str, Any], release: bool = False) -> tuple[list[str], 
             found.append(f"notice native/{path} is not byte-equal to its source")
         if path not in record["distribution"]["license_files"]:
             found.append(f"notice {path} is not in native/pyproject.toml's license-files")
+    found += licence_problems(record["distribution"]["license"])
     if "--exclude msvcp140.dll" not in (record["windows_repair"] or ""):
         found.append("the Windows repair command does not exclude msvcp140.dll")
     used = set()
@@ -699,14 +763,33 @@ def _members(archive: Path) -> dict[str, bytes]:
 
 
 def sdist_problems(sdist: Path) -> list[str]:
-    """The kernel sdist carries every notice byte-equal to the committed copy."""
+    """The kernel sdist carries every notice byte-equal to the committed copy and no third-party
+    file besides them; its PKG-INFO keeps our expression, marked `Dynamic` (K0-29)."""
     members = _members(sdist)
     top = sdist.name.removesuffix(".tar.gz")
-    return [
+    found = [
         f"{sdist.name}: {top}/{path} is missing or not byte-equal to native/{path}"
         for path in sorted(NOTICES)
         if members.get(f"{top}/{path}") != (ROOT / "native" / path).read_bytes()
     ]
+    found += [
+        f"{sdist.name}: {name} is third-party content besides the notices"
+        for name in sorted(members)
+        if name.startswith(f"{top}/third_party/") and name.removeprefix(f"{top}/") not in NOTICES
+    ]
+    pkg_info = members.get(f"{top}/PKG-INFO")
+    if pkg_info is None:
+        return [*found, f"{sdist.name}: no PKG-INFO"]
+    metadata = _headers(pkg_info.decode("utf-8"))
+    expected = _licence_provider().SDIST
+    if metadata.get("License-Expression") != expected:
+        found.append(
+            f"{sdist.name}: License-Expression {metadata.get('License-Expression')!r}, not "
+            f"{expected!r}"
+        )
+    if "License-Expression" not in (metadata.get_all("Dynamic") or []):
+        found.append(f"{sdist.name}: License-Expression is not marked Dynamic")
+    return found
 
 
 def nanobind_problems(sdist: Path) -> list[str]:
@@ -777,6 +860,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     record = build([fresh.get(a, w) for a, w in recorded.items()])
     found, pending = problems(record, release=arguments.release)
+    if arguments.wheels:
+        for artifact in fresh:
+            (path,) = sorted((arguments.wheels / artifact).glob("*.whl"))
+            found += wheel_metadata_problems(path)
     if render(record) != committed:
         what = "the artifacts" if fresh else "its recorded facts"
         found.insert(0, f"{RECORD.relative_to(ROOT)} does not regenerate from {what}")

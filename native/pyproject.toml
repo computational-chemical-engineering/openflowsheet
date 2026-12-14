@@ -12,7 +12,10 @@ version = "0.7.0.dev0"
 description = "Compiled solver kernels of OpenFlowsheet (faithful ports of its interpreted oracle)"
 readme = "README.md"
 requires-python = ">=3.13"
-license = "Apache-2.0"
+# K0d2 (codex K0d-RES, K0-29): `license` is per artifact, from `build_support/licence.py` below:
+# every wheel `Apache-2.0 AND BSD-3-Clause AND MIT` (nanobind and robin-map compiled in), the sdist
+# `Apache-2.0` (notices only) with `Dynamic: License-Expression`.
+dynamic = ["license"]
 # K0d (codex K0c-RES 3): the third-party notices of the code compiled into the module ship in every
 # wheel (`.dist-info/licenses/`) and in the sdist, byte-equal to their sources (nanobind 3.1.0's
 # sdist; `scripts/k0_native_licences.py` checks both).
@@ -23,6 +26,9 @@ dependencies = []
 [project.urls]
 Repository = "https://github.com/computational-chemical-engineering/openflowsheet"
 
+[[tool.dynamic-metadata]]
+provider = { path = "build_support", module = "licence:Licence" }
+
 [tool.scikit-build]
 minimum-version = "0.8"
 cmake.version = ">=3.18"
@@ -31,7 +37,9 @@ cmake.build-type = "Release"
 wheel.py-api = "cp312"
 wheel.packages = ["python/openflowsheet_native"]
 sdist.include = ["src/**", "python/**", "tests/**", "qualified.toml", "CMakeLists.txt",
-                 "LICENSE", "README.md", "third_party/**"]
+                 "LICENSE", "README.md", "third_party/**", "build_support/licence.py"]
+# The provider's bytecode, written when the backend imports it, stays out of the sdist.
+sdist.exclude = ["**/__pycache__"]
 
 # Design §6.6 / ADR D8: one kernel wheel per CI platform. Peclet flow's matrix (PEC-1) as the
 # template: manylinux_2_28 x86_64 and aarch64, win_amd64, macOS arm64; CPython 3.13 only, the
