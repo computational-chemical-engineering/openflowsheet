@@ -1,0 +1,318 @@
+{
+ "flashes": [
+  {
+   "configuration": {
+    "candidates": [
+     "FLUID"
+    ],
+    "composition_method": "cubic.pr-v1",
+    "form": "PH",
+    "key_prefix_sha256": "f7f82bf38b83269db5eeec25031a1e9e712200d808ad2a64aef26738998a281c",
+    "masses_hex": "e8008e2b9872923f66c8eba0960fb63f",
+    "outputs": [
+     "T",
+     "FLUID.h",
+     "FLUID.n"
+    ],
+    "phase": "",
+    "point_id": "decanter#drum",
+    "provider_data_sha256": "00ebf0010520f167919f01f39ce9f27431e7cb4d2f874cafa693ae847121aac7",
+    "provider_type": "openflowsheet.methods.native.NativeProvider",
+    "spec": [
+     [
+      "h",
+      "specific_enthalpy"
+     ],
+     [
+      "P",
+      "pressure"
+     ]
+    ]
+   },
+   "encoding": "F5-c11-01.json.gz",
+   "encoding_sha256": "638331ccf8f9fb7c11415b4886c5799ef1bb0ee8b32c49424ea93aea4d5660a8",
+   "face": "70796f763f4ea0e8",
+   "inputs_hex": "01000000000044400000000000004e40c13780e564301ac100000000d0bcf840",
+   "inputs_sha": "64111ee3cbb93de0",
+   "model": "M0:fresh",
+   "result": "3ce50afd3a4f4b34",
+   "result_reencoded": "3ce50afd3a4f4b34",
+   "seq": 1
+  },
+  {
+   "configuration": {
+    "candidates": [
+     "FLUID"
+    ],
+    "composition_method": "cubic.pr-v1",
+    "form": "PH",
+    "key_prefix_sha256": "f7f82bf38b83269db5eeec25031a1e9e712200d808ad2a64aef26738998a281c",
+    "masses_hex": "e8008e2b9872923f66c8eba0960fb63f",
+    "outputs": [
+     "T",
+     "FLUID.h",
+     "FLUID.n"
+    ],
+    "phase": "",
+    "point_id": "decanter#drum",
+    "provider_data_sha256": "00ebf0010520f167919f01f39ce9f27431e7cb4d2f874cafa693ae847121aac7",
+    "provider_type": "openflowsheet.methods.native.NativeProvider",
+    "spec": [
+     [
+      "h",
+      "specific_enthalpy"
+     ],
+     [
+      "P",
+      "pressure"
+     ]
+    ]
+   },
+   "encoding": "F5-c11-03.json.gz",
+   "encoding_sha256": "638331ccf8f9fb7c11415b4886c5799ef1bb0ee8b32c49424ea93aea4d5660a8",
+   "face": "70796f763f4ea0e8",
+   "inputs_hex": "01000000000044400000000000004e40c13780e564301ac100000000d0bcf840",
+   "inputs_sha": "64111ee3cbb93de0",
+   "model": "M0:fresh",
+   "result": "3ce50afd3a4f4b34",
+   "result_reencoded": "3ce50afd3a4f4b34",
+   "seq": 3
+  },
+  {
+   "configuration": {
+    "candidates": [
+     "FLUID"
+    ],
+    "composition_method": "cubic.pr-v1",
+    "form": "PH",
+    "key_prefix_sha256": "f7f82bf38b83269db5eeec25031a1e9e712200d808ad2a64aef26738998a281c",
+    "masses_hex": "e8008e2b9872923f66c8eba0960fb63f",
+    "outputs": [
+     "T",
+     "FLUID.h",
+     "FLUID.n"
+    ],
+    "phase": "",
+    "point_id": "decanter#drum",
+    "provider_data_sha256": "00ebf0010520f167919f01f39ce9f27431e7cb4d2f874cafa693ae847121aac7",
+    "provider_type": "openflowsheet.methods.native.NativeProvider",
+    "spec": [
+     [
+      "h",
+      "specific_enthalpy"
+     ],
+     [
+      "P",
+      "pressure"
+     ]
+    ]
+   },
+   "encoding": "F5-c11-04.json.gz",
+   "encoding_sha256": "638331ccf8f9fb7c11415b4886c5799ef1bb0ee8b32c49424ea93aea4d5660a8",
+   "face": "70796f763f4ea0e8",
+   "inputs_hex": "01000000000044400000000000004e40c13780e564301ac100000000d0bcf840",
+   "inputs_sha": "64111ee3cbb93de0",
+   "model": "M0:fresh",
+   "result": "3ce50afd3a4f4b34",
+   "result_reencoded": "3ce50afd3a4f4b34",
+   "seq": 4
+  },
+  {
+   "configuration": {
+    "candidates": [
+     "FLUID"
+    ],
+    "composition_method": "cubic.pr-v1",
+    "form": "PH",
+    "key_prefix_sha256": "f7f82bf38b83269db5eeec25031a1e9e712200d808ad2a64aef26738998a281c",
+    "masses_hex": "e8008e2b9872923f66c8eba0960fb63f",
+    "outputs": [
+     "T",
+     "FLUID.h",
+     "FLUID.n"
+    ],
+    "phase": "",
+    "point_id": "decanter#drum",
+    "provider_data_sha256": "00ebf0010520f167919f01f39ce9f27431e7cb4d2f874cafa693ae847121aac7",
+    "provider_type": "openflowsheet.methods.native.NativeProvider",
+    "spec": [
+     [
+      "h",
+      "specific_enthalpy"
+     ],
+     [
+      "P",
+      "pressure"
+     ]
+    ]
+   },
+   "encoding": "F5-c11-06.json.gz",
+   "encoding_sha256": "638331ccf8f9fb7c11415b4886c5799ef1bb0ee8b32c49424ea93aea4d5660a8",
+   "face": "70796f763f4ea0e8",
+   "inputs_hex": "01000000000044400000000000004e40c13780e564301ac100000000d0bcf840",
+   "inputs_sha": "64111ee3cbb93de0",
+   "model": "M0:fresh",
+   "result": "3ce50afd3a4f4b34",
+   "result_reencoded": "3ce50afd3a4f4b34",
+   "seq": 6
+  },
+  {
+   "configuration": {
+    "candidates": [
+     "FLUID"
+    ],
+    "composition_method": "cubic.pr-v1",
+    "form": "PH",
+    "key_prefix_sha256": "f7f82bf38b83269db5eeec25031a1e9e712200d808ad2a64aef26738998a281c",
+    "masses_hex": "e8008e2b9872923f66c8eba0960fb63f",
+    "outputs": [
+     "T",
+     "FLUID.h",
+     "FLUID.n"
+    ],
+    "phase": "",
+    "point_id": "decanter#drum",
+    "provider_data_sha256": "00ebf0010520f167919f01f39ce9f27431e7cb4d2f874cafa693ae847121aac7",
+    "provider_type": "openflowsheet.methods.native.NativeProvider",
+    "spec": [
+     [
+      "h",
+      "specific_enthalpy"
+     ],
+     [
+      "P",
+      "pressure"
+     ]
+    ]
+   },
+   "encoding": "F5-c11-07.json.gz",
+   "encoding_sha256": "638331ccf8f9fb7c11415b4886c5799ef1bb0ee8b32c49424ea93aea4d5660a8",
+   "face": "70796f763f4ea0e8",
+   "inputs_hex": "01000000000044400000000000004e40c13780e564301ac100000000d0bcf840",
+   "inputs_sha": "64111ee3cbb93de0",
+   "model": "M0:fresh",
+   "result": "3ce50afd3a4f4b34",
+   "result_reencoded": "3ce50afd3a4f4b34",
+   "seq": 7
+  },
+  {
+   "configuration": {
+    "candidates": [
+     "FLUID"
+    ],
+    "composition_method": "cubic.pr-v1",
+    "form": "PH",
+    "key_prefix_sha256": "f7f82bf38b83269db5eeec25031a1e9e712200d808ad2a64aef26738998a281c",
+    "masses_hex": "e8008e2b9872923f66c8eba0960fb63f",
+    "outputs": [
+     "T",
+     "FLUID.h",
+     "FLUID.n"
+    ],
+    "phase": "",
+    "point_id": "decanter#drum",
+    "provider_data_sha256": "00ebf0010520f167919f01f39ce9f27431e7cb4d2f874cafa693ae847121aac7",
+    "provider_type": "openflowsheet.methods.native.NativeProvider",
+    "spec": [
+     [
+      "h",
+      "specific_enthalpy"
+     ],
+     [
+      "P",
+      "pressure"
+     ]
+    ]
+   },
+   "encoding": "F5-c11-09.json.gz",
+   "encoding_sha256": "638331ccf8f9fb7c11415b4886c5799ef1bb0ee8b32c49424ea93aea4d5660a8",
+   "face": "70796f763f4ea0e8",
+   "inputs_hex": "01000000000044400000000000004e40c13780e564301ac100000000d0bcf840",
+   "inputs_sha": "64111ee3cbb93de0",
+   "model": "M1:fresh",
+   "result": "3ce50afd3a4f4b34",
+   "result_reencoded": "3ce50afd3a4f4b34",
+   "seq": 9
+  },
+  {
+   "configuration": {
+    "candidates": [
+     "FLUID"
+    ],
+    "composition_method": "cubic.pr-v1",
+    "form": "PH",
+    "key_prefix_sha256": "f7f82bf38b83269db5eeec25031a1e9e712200d808ad2a64aef26738998a281c",
+    "masses_hex": "e8008e2b9872923f66c8eba0960fb63f",
+    "outputs": [
+     "T",
+     "FLUID.h",
+     "FLUID.n"
+    ],
+    "phase": "",
+    "point_id": "decanter#drum",
+    "provider_data_sha256": "00ebf0010520f167919f01f39ce9f27431e7cb4d2f874cafa693ae847121aac7",
+    "provider_type": "openflowsheet.methods.native.NativeProvider",
+    "spec": [
+     [
+      "h",
+      "specific_enthalpy"
+     ],
+     [
+      "P",
+      "pressure"
+     ]
+    ]
+   },
+   "encoding": "F5-c11-10.json.gz",
+   "encoding_sha256": "638331ccf8f9fb7c11415b4886c5799ef1bb0ee8b32c49424ea93aea4d5660a8",
+   "face": "70796f763f4ea0e8",
+   "inputs_hex": "01000000000044400000000000004e40c13780e564301ac100000000d0bcf840",
+   "inputs_sha": "64111ee3cbb93de0",
+   "model": "M1:fresh",
+   "result": "3ce50afd3a4f4b34",
+   "result_reencoded": "3ce50afd3a4f4b34",
+   "seq": 10
+  },
+  {
+   "configuration": {
+    "candidates": [
+     "FLUID"
+    ],
+    "composition_method": "cubic.pr-v1",
+    "form": "PH",
+    "key_prefix_sha256": "f7f82bf38b83269db5eeec25031a1e9e712200d808ad2a64aef26738998a281c",
+    "masses_hex": "e8008e2b9872923f66c8eba0960fb63f",
+    "outputs": [
+     "T",
+     "enthalpy_flow",
+     "entropy_flow",
+     "FLUID.n"
+    ],
+    "phase": "",
+    "point_id": "verify:decanter#drum",
+    "provider_data_sha256": "00ebf0010520f167919f01f39ce9f27431e7cb4d2f874cafa693ae847121aac7",
+    "provider_type": "openflowsheet.methods.native.NativeProvider",
+    "spec": [
+     [
+      "h",
+      "specific_enthalpy"
+     ],
+     [
+      "P",
+      "pressure"
+     ]
+    ]
+   },
+   "encoding": "F5-c11-12.json.gz",
+   "encoding_sha256": "638331ccf8f9fb7c11415b4886c5799ef1bb0ee8b32c49424ea93aea4d5660a8",
+   "face": "70796f763f4ea0e8",
+   "inputs_hex": "01000000000044400000000000004e40c13780e564301ac100000000d0bcf840",
+   "inputs_sha": "64111ee3cbb93de0",
+   "model": "M2:fresh",
+   "result": "3ce50afd3a4f4b34",
+   "result_reencoded": "3ce50afd3a4f4b34",
+   "seq": 12
+  }
+ ],
+ "label": "F5-c11"
+}

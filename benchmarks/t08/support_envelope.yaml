@@ -11110,3 +11110,78 @@ harvest:
   class: P
   to: []
   note: "process note: performance finding LINE07-X08-WO3a-F1 stands, now PERF's P1-1"
+- manifest: evidence/PERF/3e5620f198fc/manifest.json
+  item: checks[7]
+  check_id: PERF2-ID
+  sha256: 1d381223b4996f9f20a17dd473c8f9bd88d702f48bc879340f6798c0a9d21c34
+  class: P
+  to: []
+  note: "process note: PERF-2 identity STOP (model_version and registry_sha256 moves) for the design lane"
+- manifest: evidence/PERF/3e5620f198fc/manifest.json
+  item: limitations[0]
+  sha256: 21272d46eed7a8f5ee275d4b3fe4ff25692a8afb97826c2c2770e576cfdbc768
+  class: P
+  to: []
+  note: "process note: PERF-2 P1 exact reuse, measurement and identity-judge scope, for the PERF reviewer"
+- manifest: evidence/PERF/3e5620f198fc/manifest.json
+  item: limitations[1]
+  sha256: c25dcebcf4dfe769303dc98c5c14bfc5909769c58d4c5032e13a3e636c0fe12a
+  class: P
+  to: []
+  note: "process note: PERF-2 P1 exact reuse, measurement and identity-judge scope, for the PERF reviewer"
+- manifest: evidence/PERF/3e5620f198fc/manifest.json
+  item: limitations[2]
+  sha256: 32e2c39a113e716e05f747a49ee4ab34c64aec6d11621b460b191dc733957a37
+  class: P
+  to: []
+  note: "process note: PERF-2 P1 exact reuse, measurement and identity-judge scope, for the PERF reviewer"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: checks[3]
+  check_id: P0-3b
+  sha256: 6510ffe27340a75f765f496e7d4b077a03bdac8a60c986e18116b91629f2b094
+  class: P
+  to: []
+  note: "process note: PERF-1 gate P0 item judged on the timing baseline (orchestrator), not in this manifest"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: checks[4]
+  check_id: P0-4
+  sha256: ac909eed37656e351dbdd82f8ae4b450ceed8d37d359726f30dcfe998c61f64c
+  class: P
+  to: []
+  note: "process note: PERF-1 gate P0 item judged on the timing baseline (orchestrator), not in this manifest"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: limitations[0]
+  sha256: 32e05af4f4732c129311bcb179951b68a6e7a105a5c4ef8a83c013b546e6735b
+  class: P
+  to: []
+  note: "process note: PERF-1 P0 measurement scope (timing baseline on a quiet host, protocol boundaries), for the PERF reviewer"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: limitations[1]
+  sha256: 6334a609ff4a5a4770679403cc9bb1b360ba9e407ae28ec4fe5c1cc190e7d4c0
+  class: P
+  to: []
+  note: "process note: PERF-1 P0 measurement scope (timing baseline on a quiet host, protocol boundaries), for the PERF reviewer"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: limitations[2]
+  sha256: e1b335573816395bb084ab355fd851a82e421d0a5f25df8c6cc0320ff3a30186
+  class: P
+  to: []
+  note: "process note: PERF-1 P0 measurement scope (timing baseline on a quiet host, protocol boundaries), for the PERF reviewer"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: limitations[3]
+  sha256: e0666880f926d7c1b5d0e87bd58766fbf115c9e3aad7e557dc806e659aa903f6
+  class: P
+  to: []
+  note: "process note: PERF-1 P0 measurement scope (timing baseline on a quiet host, protocol boundaries), for the PERF reviewer"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: limitations[4]
+  sha256: 17e08a6a25f5a429810f014a43f3a7132df7c837c7208c9ceccc5db145fe58b9
+  class: P
+  to: []
+  note: "process note: PERF-1 P0 measurement scope (timing baseline on a quiet host, protocol boundaries), for the PERF reviewer"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: limitations[5]
+  sha256: dd1a34655447cbde069437c80ef3e22e800ede48d8dc458b6cd3c009c63648a1
+  class: P
+  to: []
+  note: "process note: PERF-1 P0 measurement scope (timing baseline on a quiet host, protocol boundaries), for the PERF reviewer"

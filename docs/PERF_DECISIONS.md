@@ -266,3 +266,17 @@ P1 commit.
   (`model_version`, by construction) plus PERF-2-5's registry row: I3's "certificate and structural digests equal
   P0's" cannot hold together with I4. The design lane rules on the judge (compare with `model_version` and the
   registry rows masked, or register the moves by the `without_<pkg>` pattern).
+- **P2-0a capture result (PERF-2-2).** `evidence/PERF/8d59fc11300e/p2-0a-capture/` (index `p2-0a-capture/F5-*.json`,
+  count samples; 40 encodings under `artifacts/count-p2-0a/p2-0a-capture/`, 160 K, listing sha256 fa0e9515...),
+  at 8d59fc11 (pre-P1), wall 9 896 s (warm discard 402.3, warm 402.6, c1 553.8, warm-sep 414.2, c2 8 117.4 s, all
+  CONVERGED VERIFIED; peak RSS 161 MB). 8 drum flashes per solve on M0, M1, M2: base (discard, warm, sep) inputs
+  3d70215a6caeb150, result ea8629f35e1aae77, face cb45ec4bf34dbbd3; c1 64111ee3cbb93de0 / 3ce50afd3a4f4b34 /
+  70796f763f4ea0e8; c2 99ae5df32f14fa06 / c1d55ab0d1c4cdd6 / 18d50c256a9b0d60: every one equals count-run1's, and
+  every record's `result_reencoded` equals its `result`.
+- **DECISION PERF-2-6 (harvest).** The branch lacked main's harvest of the 26932a44 X08 merge manifest
+  (c422d2c7, on main after the branch base b0ededd3), so A21 failed on wp/PERF since PERF-1: cherry-picked as
+  f6a2f167 (its `docs/LINE07_DECISIONS.md` hunk dropped: the orchestrator's log reaches the branch by the merge).
+  Then PERF-1's and PERF-2's manifests harvested (12 items, class P), `docs/support-matrix.md` re-emitted,
+  `HARVEST_SIZE` (121, 1306, 186) -> (123, 1315, 189), and `test_a21`'s v0.1 quote excludes `evidence/PERF/` (its
+  `"PKT"` initial test counted PERF as a P00-T07 package). Alternative: merge `main` into wp/PERF (the
+  orchestrator's call). Reversible by: reverting this commit and f6a2f167.

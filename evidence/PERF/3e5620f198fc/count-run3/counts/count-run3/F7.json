@@ -1,0 +1,11 @@
+{
+ "cold#1": {
+  "calls": {
+   "splu": 36
+  },
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {},
+  "property_calls": {}
+ }
+}
