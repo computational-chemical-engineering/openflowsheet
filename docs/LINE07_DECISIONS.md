@@ -3061,3 +3061,12 @@ prospectively (history kept); one judge gap before strict identity is complete: 
 bound canonical digest across runs (codex's synthetic F4:cold pair with 'a'*64 vs 'b'*64 passed). No real drift seen.
 PERF-2f (sonnet-implementer, brief `docs/briefs/LINE07-PERF-2f.md`) at the next free slot; PERF-3 and PERF-4 proceed
 in parallel (codex).
+
+## LINE07-PERF-3-judged (2026-12-14)
+
+PERF-3 (sonnet-implementer, P1-3) met its acceptance on wp/PERF: 01b1e52d, 9b25e0cf, c1fce3d5. S1 mass_flow calls
+420, 1640, 6480, 19740, 40200 to 20, 40, 80, 140, 200 (ratio 10.0); F1 and F5 cold identity differing=- against
+count-run3. Spot-check: `run.py --identity` on count-run3 alone prints the same line (absent_samples=1,
+pins=F5D:cold), so the remaining FAIL tokens are the baseline's. tests/f6 546 passed 1 xfailed before and after;
+surface 2545 passed; F0 PASS. Sent to codex via hub as PERF-3-RES (no ruling asked). PERF-2f launched
+(sonnet-implementer) at c1fce3d5; K0d still running.
