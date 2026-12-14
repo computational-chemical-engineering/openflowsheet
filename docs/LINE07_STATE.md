@@ -60,11 +60,13 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2026-12-14 ~14:00Z): **two agents**. PERF-2e (opus-engineer, worktree perf, brief
-`docs/briefs/LINE07-PERF-2e.md`: codex PERF-2d-RES follow-ups, `docs/derivations/PERF-2d-K0-CI2-codex.md`). PERF-2d
-accepted by codex for the reconstruction. wp/K0 CI 49241525454 at 4efce718 FAILED: ruff E501 (K0d fixes) and the
-AVX-512 Ubuntu default-dispatch differential (LINE07-K0-CI2; codex: unresolved, a one-ulp input flip; next K0e, a CI
-diagnostic, after K0d; Q4 = the reviewed AVX2 default fingerprint only) and K0d
+Running (2026-12-14 ~15:30Z): **two agents**. PERF-3 (sonnet-implementer, worktree perf, brief
+`docs/briefs/LINE07-PERF-3.md`: P1-3 verifier bookkeeping; no digest may move). PERF-2 to 2e met (wp/PERF 0bf21129,
+manifest `evidence/PERF/30f20a135f5e/` implemented, HARVEST_SIZE (125, 1323, 191)); codex PERF-2e-RES pending (reply by
+2026-12-15T16:00Z: PERF-2e-1's two documents, abc5526b in the exempt list). Next PERF WO: PERF-4 (Sonnet, P1-4 one
+installation store) when a slot frees, then PERF-5 (Opus), PERF-6. wp/K0 CI 49241525454 at 4efce718 FAILED: ruff E501
+(K0d fixes) and the AVX-512 Ubuntu default-dispatch differential (LINE07-K0-CI2; codex: unresolved, a one-ulp input
+flip; next K0e, a CI diagnostic, after K0d; Q4 = the reviewed AVX2 default fingerprint only) and K0d
 (opus-engineer, worktree k0, brief `docs/briefs/LINE07-K0d.md`; commits up to 4a090b46; its full `scripts/check.sh`
 runs as `k0d-check`, PID in `~/.cache/line07/k0d-check.pid`, log `~/.cache/line07/k0d-check.log`; the agent resumes on
 its notice). **PERF-2b acceptance met** (orchestrator ran the resume steps, wp/PERF 6c093f2b: 22/22 rows reconstructed,
