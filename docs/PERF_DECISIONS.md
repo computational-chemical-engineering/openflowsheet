@@ -137,3 +137,20 @@ Gate P0:
 Verdict: gate P0 **missed on (3)** for F1 replay and the F3 warm-process rows, met otherwise. The miss is a
 measurement-boundary gap (unattributed time), not a solve difference; it does not block PERF-2's P1 work, which is
 judged on identity. Re-measure only those rows after the amendment, on a quiet host.
+
+Corrections (codex PERF-P0-2, 2026-12-14 04:17Z; checked against the raw samples by the orchestrator):
+- F5 cold: N 3 admitted of 4 attempts, min 394.654, median 398.082, max 398.948 s. 391.084 s (load 2.31) is the
+  excluded `load_rerun` sample; its replacement is 398.082 s (load 1.70). The table above wrongly put 391.084 as min.
+- X1 warm is judged on set2: N 5 of 10, median 22.2025 ms, dispersion 158.71 %, noisy.
+- F3: the misses are 6 of 15 admitted samples (two of the 8 are discarded warm-sep samples). In every F3 warm-process
+  sample other is glue plus 0.36-0.40 ms: the unattributed time is the glue itself.
+- Both X1 warm-discard samples have other 40.39 and 41.28 ms (> 10 ms). Setup diagnostics (discarded, warm-up) are
+  separated from judged samples consistently: they are logged here and not called within the bound; if the gate
+  covers discarded rows, X1 warm joins the boundary repair.
+- Re-measure (codex): pre-P1 solver, in isolation, quiet host, no K0c or other test job. F1 `--kinds replay` (it
+  generates its own discarded cold warm-up and source bundle, `run.py:1305-1326`); F3 `--kinds warm c1 c2`, the
+  whole warm process with discard and separators, all N. If a new wrapper changes a shared path, re-measure every
+  affected row (F3 cold, F4, ...) or scope the instrumentation narrowly. Name the measured operations, exclusive,
+  residual counted once; do not just rename glue. Archive the original misses, the amendment, both protocol hashes
+  and a per-row supersession record. Recheck both partition bounds, identity and dispersion before P0 is declared
+  passed. The runner should report the upper bound beside `other >= 0`.
