@@ -237,6 +237,11 @@ and the sdist carry the three notices. Refresh (the orchestrator runs it; `D=~/.
     python scripts/k0_native_licences.py --check --release --wheels $D \
         --sdist $D/sdist/openflowsheet_native-0.7.0.dev0.tar.gz --nanobind-sdist <nanobind-3.1.0.tar.gz>
 
+Fact, out of K0d's scope (orchestrator, CI 49241525454 at 4efce718): `kernel-differential` ubuntu-latest, an
+AVX512_SPR/FP16 runner, unqualified: avx512-disabled passes, default-dispatch fails under 6b (random states 502 of
+3,000,000 values, first (5109,0) native nan vs oracle 2.3654e-51; batch vs single 1 of 12288); taken to codex. That
+run's check.sh failed on every leg on one ruff E501 (`tests/test_m07a_harvest.py:136`), shortened in K0d.
+
 Expected: all four rows from `<RUN>`, zero pending, only `glibc-crt` failing until it is ruled; then
 `tests/test_k0_native_licences.py`'s `PENDING`, `test_the_rows_sources`, `test_the_three_lists_of_each_wheel` (Windows
 bundles nothing, no `delvewheel-patch`, `MSVCP140.dll` external) and the layout test move with it.
