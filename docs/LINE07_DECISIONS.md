@@ -3154,3 +3154,14 @@ PERF-6 (timing rerun on a quiet host, after K0d's check).
 Codex accepts 6687568c as a compatibility fix; prefers a real EvaluationContext in coverage_matrix.measure, then the
 bypass and ignores removed; no objection to PERF-6. Non-blocking I6 hardening: an ndarray leaf in a frozen snapshot
 can be made writable and mutated (reproduced). Both added to the reviewer brief (items 3, 3b); PERF-R launched.
+
+## LINE07-K0d-judged (2026-12-14)
+
+K0d (opus-engineer) on wp/K0 3f1a5a6f: acceptance not fully met (a miss recorded as a miss): `licences --check` fails
+on one new row, K0-27 glibc-crt (crti.o/crtn.o in CI's manylinux link trace), left ruling-required. Gates: check.sh at
+15fd1eba PASS 23748 passed 0 failed (spot-checked: log SUMMARY rc=0); manifest `evidence/K0/15fd1eba.../`
+implemented; HARVEST_SIZE (122, 1314, 189). E501 fixed. Stops K0-27, K0-28 (MSVC startup object code terms
+unverified; Windows native distribution held), K0-29 (License-Expression) sent to codex as K0d-RES. wp/K0 not pushed
+until K0-27 is ruled (CI would fail on that row). Incident: a shared-scratchpad file collision between the K0d and
+PERF engineers wrote one stray file into the perf worktree; K0d deleted it; both worktrees verified clean. Next
+briefs name a per-agent scratch subdirectory. Both agent slots: PERF-R (reviewer) only now.

@@ -60,7 +60,9 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2026-12-14 ~22:00Z): K0d only. **P1 code complete on wp/PERF (da91c0f7)**: PERF-2 to 2g, 3, 4, 5a, 5 met
+Running (2026-12-15 ~00:00Z): PERF-R (reviewer, brief `docs/briefs/LINE07-PERF-R.md`, on wp/PERF da91c0f7). K0d
+done (wp/K0 3f1a5a6f, check.sh 23748 passed; licences --check fails on K0-27 glibc-crt pending codex K0d-RES with
+K0-28, K0-29); push wp/K0 after the K0-27 ruling, then K0e. **P1 code complete on wp/PERF (da91c0f7)**: PERF-2 to 2g, 3, 4, 5a, 5 met
 (PERF-5: FB-04 IAPWS calls 260 to 129, warm about 945 to 885 ms, no digest moved; codex PERF-5-RES pending; stop
 PERF-5-3 fix accepted). VR merged locally 9df14399, push stopped; card `ofs-line07-vr-push` open on the Desk. Next: one reviewer pass on wp/PERF (P1), then PERF-6 (Sonnet, P1 timing rerun on a quiet host, after K0d's check; card notes: PERF-4 fresh-process 1 to 1 vs in-process 3 to 1). wp/K0 CI 49241525454 at 4efce718 FAILED: ruff E501
 (K0d fixes) and the AVX-512 Ubuntu default-dispatch differential (LINE07-K0-CI2; codex: unresolved, a one-ulp input
