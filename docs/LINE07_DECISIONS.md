@@ -2863,3 +2863,18 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   platform text; reran RP-4, X07a, K05 M5 on wp/VR: 6 passed). Its comment correction applied as e841c340. CI run
   49164958773 at b1dd39a8 cancelled early and rerun at e841c340 so CI judges the final head (log
   `~/.cache/line07/wp-VR-ci2.log`). Reply filed `docs/reviews/VR-CI1-codex.md`. Request closed.
+- 2026-12-14 FINDING LINE07-K0-CI1: CI 49153390444 at wp/K0 d7e13960 **failed** on the check legs, kernel jobs all
+  green. Green on four legs: kernel-wheels; kernel-installs (reference, no-compiler, sdist, native PASS; Windows runs
+  reference, sdist, native by design); kernel-differential; kernel-dist (a43 contents, bytes_equal_commit,
+  requires_dist, version); codehealth green. Red: all four check legs and default-install fail the same 4 tests,
+  identity downstream: `test_m07_mr12_extras_v02::test_the_git_backed_measure_at_head` and `test_v03_rc` step17c x2
+  (the `native` extra has no `MR12_AUDITS_V03` entry), `test_t08_w4_changelog::test_the_review_table_is_every_manifests_status`
+  (a second `[PKT]*` glob picks up K0). Differential: x86-64 legs 0 raw differences over 3,300,150 values (ubuntu
+  `unqualified`, glibc 2.43 vs TR09-manylinux_2_28; Windows non-reference, also with AVX-512 disabled); ARM legs
+  1,901,921 / 3,000,000 (macOS 1,902,045) and 126,100 / 300,150 raw bit differences with max_scaled_difference 0.0 and
+  0 failures (judge 6b), so NaN patterns or signed zeros only. Kernel source sha 6fb1c744 on every leg. Lists
+  `~/.cache/line07/wp-K0-ci-failing.txt`, `wp-K0-ci-kernel.txt`. DECISION: fix round K0c (opus-engineer, brief
+  `docs/briefs/LINE07-K0c.md`): the MR-12 licence audit of `[native]` on the lca precedent (R entry proposed, for the
+  ADR card), the tripwires extended not relaxed, one shared `V0_1_PACKAGES`, a full local check.sh. It launches when the
+  P0 timing baseline ends (no local test agent during timing). Sent to codex as K0-CI1 (reply-by 2026-12-14T06:00Z)
+  with the ARM NaN finding and Q4's evidence (ubuntu-latest's first reviewed run).
