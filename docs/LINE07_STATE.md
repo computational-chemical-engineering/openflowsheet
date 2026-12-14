@@ -60,24 +60,38 @@ with F8), one per package at its widening end.
 X08 merged and pushed (main b0ededd3, 2026-12-13; card executed). Main's CI at 41d03d73 GREEN on all legs (run 49098793416). Codex inbox watcher: `hubmsg wait --name OpenFlowsheet-TR09` in the
 background (restart after a reset).
 
-Running (2026-12-15 ~01:00Z): **two agents**. PERF-5b (opus-engineer, wp/PERF, brief `docs/briefs/LINE07-PERF-5b.md`:
-the reviewer's fix round, findings `docs/PERF-review.md` 4fd99318; IAPWS-only cache, DECISION PERF-5b-1) and K0d2
-(done: wp/K0 f9d1396e pushed; CI 49346250271 running; then the inventory refresh and K0e). Codex PERF-R-RES pending, incl.
-the user's question (2026-12-14): llvm-mingw instead of MSVC for Windows native (probe WO + Desk card after codex's
-read). After K0d2: push wp/K0 (CI must judge), then K0e. After PERF-5b: PERF-6 (timing, quiet host). **P1 code complete on wp/PERF (da91c0f7)**: PERF-2 to 2g, 3, 4, 5a, 5 met
-(PERF-5: FB-04 IAPWS calls 260 to 129, warm about 945 to 885 ms, no digest moved; codex PERF-5-RES pending; stop
-PERF-5-3 fix accepted). VR merged locally 9df14399, push stopped; card `ofs-line07-vr-push` open on the Desk. Next: one reviewer pass on wp/PERF (P1), then PERF-6 (Sonnet, P1 timing rerun on a quiet host, after K0d's check; card notes: PERF-4 fresh-process 1 to 1 vs in-process 3 to 1). wp/K0 CI 49241525454 at 4efce718 FAILED: ruff E501
-(K0d fixes) and the AVX-512 Ubuntu default-dispatch differential (LINE07-K0-CI2; codex: unresolved, a one-ulp input
-flip; next K0e, a CI diagnostic, after K0d; Q4 = the reviewed AVX2 default fingerprint only) and K0d
-(opus-engineer, worktree k0, brief `docs/briefs/LINE07-K0d.md`; commits up to 4a090b46; its full `scripts/check.sh`
-runs as `k0d-check`, PID in `~/.cache/line07/k0d-check.pid`, log `~/.cache/line07/k0d-check.log`; the agent resumes on
-its notice). **PERF-2b acceptance met** (orchestrator ran the resume steps, wp/PERF 6c093f2b: 22/22 rows reconstructed,
-362 leaves, controls 5/5, without_PERF2 = 1b705c14, 22 tests passed; regen worktrees removed). Codex PERF-2b-RES (10:59Z): identity accepted on this
-pack; one judge defect to fix before the manifest (PERF-2d). **Gate P0 met** (LINE07-P0-passed). **wp/K0 CI** at 4efce718 (watch task bkcov2d22): when it ends, read the
-ARM NaN split and the Ubuntu fingerprint (Q4: nominate the exact default-dispatch seed fingerprint only). After K0d:
-judge, push wp/K0, CI, refresh the inventory from CI artifacts (command in K0_DECISIONS K0d), then the
-**conditional** ADR 0079 acceptance card via hub (K0 evidence, codex K0-RES Q1-Q3, Q4, R-1087 with the GCC and
-Windows rulings, package `openflowsheet-native`, opt-in install; no distribution clearance). After PERF-2d: PERF-3/PERF-4 (disjoint files, may run in parallel), PERF-5, PERF-6, P2-0a. Long jobs go through
+**Position (2026-12-15 ~02:00Z; no agent of this session running).**
+
+- **wp/PERF (worktree perf, head 3eab503b, local): P1 code complete and reviewed.** PERF-2 to 2g, 3, 4, 5a, 5, the
+  reviewer pass PERF-R (`docs/PERF-review.md`, must-fix 1, should-fix 4) and its fix round PERF-5b all met (LINE07
+  decisions log has each judgment). Cache on `composed.iapws95-v1` only (PERF-5b-1); judge baseline mode
+  `run.py --identity HEAD --identity-baseline BASE --mode count` (PERF-5b-3). compiler_sha256 8746d30f1b83 unchanged.
+  Codex PERF-5b-RES pending (question PERF-5b-4: should a comment-only edit in a COMPILER_MODULES file move every
+  certificate; a fast gate pinning compiler_sha256?). **Next: PERF-6** (sonnet-implementer, brief to write:
+  `docs/derivations/PERF-plan.md` §8 row PERF-6 and §9 gate P1: rerun the frozen protocol in timing mode at the P1
+  head on a quiet host, same protocol digest; the §6 tables in `evidence/PERF/<sha12>/card.md`; the P1 manifest with
+  the harvest step; card notes: PERF-4 fresh-process replay fill 1 to 1 vs in-process 3 to 1 (codex PERF-4-RES);
+  F5 count-mode cold after P1 was 109.9 s, P0 timing median 398.1 s). Then the PERF merge card via hub.
+- **wp/K0 (worktree k0, head f9d1396e, pushed):** K0d and K0d2 met (licences `--check` pass with 4 rows pending a
+  refresh, `--release` FAIL by design). **CI 49346250271 running**, watched by background shell `b75s46x4v` (`gh run
+  watch --interval 300`; log `~/.cache/line07/k0-ci-49346250271.watch`; after a reset its notice still arrives).
+  When it ends: refresh the 4 pending inventory rows from its artifacts (commands in wp/K0 `docs/K0_DECISIONS.md`
+  :236-245), then **K0e** (opus-engineer, brief to write): codex K0-CI2's AVX-512 diagnostic (save the failing arrays,
+  replay on the same runner and wheel with AVX-512 on and off, first divergent intermediate) **plus** codex
+  PERF-R-RES B's stable-ABI requirement (`native/CMakeLists.txt` makes `Development.SABIModule` optional; nanobind
+  3.1.0 cmake :463-467 drops STABLE_ABI silently: require it, Py_LIMITED_API, Windows PE imports `python3.dll`, the
+  same wheel on 3.12 and 3.13+) **plus** CI reading METADATA/PKG-INFO licence fields from built artifacts. Then
+  **K0f**: the isolated llvm-mingw UCRT x64 probe beside MSVC (the user's question; codex PERF-R-RES B lists the
+  requirements; verbatim `docs/derivations/PERF-R-RES-codex.md`); a Desk card only if a switch is proposed. Then the
+  conditional ADR 0079 acceptance card.
+- **VR:** merged into local main 9df14399 (card `ofs-line07-vr-merge` executed, STOPPED before push: harvest a50 fails
+  in the main checkout on a git-ignored local file; clean-worktree checks pass). Card **`ofs-line07-vr-push` open on
+  the Desk**: check it yourself on resume (ArtifactData get, then the verifier with action A exactly as in the card).
+  Follow-up WO (small, branch): `scripts/t08_support_matrix.py:291 _manifests` skips git-ignored paths, with a test.
+- main is about 90 commits ahead of origin (the VR merge plus docs-only LINE07 logs), all local.
+- Briefs give each agent its own scratch subdirectory (a K0d/PERF scratch collision happened once).
+
+Long jobs go through
 `.claude/skills/line07/run.sh` (registered with jobwatch; no quiet windows on TR09).
 **wp/VR green** (CI 49165151416 at e841c340); manifest `tested` 4a2b8d6b (local); card `ofs-line07-vr-merge` with the
 user (A: merge 4a2b8d6b, F0, harvest and F1 tests, registry check, push main, delete worktree; B hold). On hub's

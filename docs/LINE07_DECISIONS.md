@@ -3208,3 +3208,14 @@ BSD-3-Clause AND MIT`, sdist PKG-INFO `Apache-2.0` with `Dynamic: License-Expres
 `native/build_support/licence.py`. Note for K0e: the metadata build test skips without scikit-build-core (repo venv,
 probably CI): K0e makes the CI `--wheels`/`--sdist` check read METADATA/PKG-INFO from the built artifacts. Pushed
 wp/K0 (CI must judge K0d/K0d2 and give K0e's data): CI 49346250271.
+
+## LINE07-PERF-5b-judged (2026-12-15)
+
+PERF-5b (opus-engineer) met its brief and codex's addendum on wp/PERF 3eab503b: signed-zero bypass before lookup and
+insertion (8 tests fail without it), IAPWS only, reuse-off reaching P1-6 proved by delegate counts (F1 off 260, on
+129), coverage_matrix with a real context (no ignores left), non-float leaves never stored, ComposedProvider surface
+test, identity baseline mode (per-file declared ids, enumerated tolerance, raw line unchanged), 8c logged. Stop
+PERF-5b-4: a docstring edit in phase/reuse.py (a COMPILER_MODULES file) moved compiler_sha256 and F1's certificate;
+reverted (d2697869). Spot-check: phase/reuse.py byte-identical to 4fd99318, no COMPILER_MODULES file differs. Sent as
+PERF-5b-RES with the question whether compiler_sha256 should hash a normalized form and whether a fast gate should pin
+it. P1 code complete; next PERF-6.
