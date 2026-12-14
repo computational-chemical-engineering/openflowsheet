@@ -217,3 +217,52 @@ P1 commit.
   solve, M2's `verify:decanter#drum` included), from a detached worktree at this commit, whose `src/` equals the
   amendment commit d735a898's and the P0 SHA's (pre-P1). Alternative: a pickle of the result (rejected: it ties
   the capture to class import paths that P1 code may move). Reversible by: deleting `capture.py` and the flag.
+- **DECISION PERF-2-3 (commits A 39cd628e, B d8a2026f, C 3e5620f1; I4).** As §5 P1-2, P1-1, P1-5. The P2-0a
+  capture's code (8d59fc11) precedes commit A; its evidence commit follows C because the c2 solve takes about
+  2.2 h (the capture ran from the detached worktree at 8d59fc11, so no P1 code reached it). `compiler_sha256`
+  d0028d83ed1d7d1d03ee30dedbdc7bafaae8bb91084f4ec3eacb9926c947412f (c705a882) -> 196b65d05dcc... (A) ->
+  8746d30f1b835287f10ee8cab1698876a02858662cbb1bf1654a2f34fa8f13e4 (B, the head); `model_version` moves with it
+  by construction; `test_fr2_f6_*` (tests/test_f8_v2_route.py) pass: only the compiler row moved. The
+  re-registered-point falsifier swaps in an equal copy of the `_Point` (`state_point` refuses a second
+  registration on one model; identity, not equality, decides). Test-only switch: `pytest --exact-reuse-off`
+  (tests/conftest.py) sets `EXACT_REUSE` off for the session's main thread (module fixtures included; a job's
+  worker thread would start on, none of the A/B sets uses one). Alternative: an environment variable (rejected
+  by §5's "no environment variable"). Reversible by: reverting B, then A (C's tests go with them).
+- **DECISION PERF-2-4 (G20).** `phase/reuse.py`'s `EXACT_REUSE` ContextVar added to
+  `tests/data/t07_global_state_allowlist.json` (ContextVar hits 2 -> 3): a bool switch, no stored result.
+- **DECISION PERF-2-5 (registry pin; FOR THE DESIGN LANE).** `registry_sha256` 1b705c14... -> 498ce425685...
+  (`tests/fixtures/registry/builtin-sha256.txt`, `registry_builtin --write`; every table byte-identical, `--check`
+  clean): the built-in registry snapshot carries each extension's `self_sha256`, and `cubic.pr-v1`'s (methods/
+  cubic_pr.py, P1-2's prescribed edit) moved e917270e... -> 0b0a5e72.... Same mechanism as X08-CI3 (7f85dae9).
+  I4 names only `compiler_sha256`/`model_version`; this move is reported, isolated in b0445918, revertible.
+
+### PERF-2 results (code at 3e5620f1; b0445918 differs in tests/ only)
+
+- **Exact counts, F5 public route** (`tests/test_perf2_ab.py`, same-process A/B, spies outside src): drum hits
+  M0 4, M1 1, M2 0 (`verify:decanter#drum`), as §5 (e); **also feed#feed 2 hits on M0** (seq 2, 5 repeat seq 0;
+  §5's count names the drum only); off: 0 hits. Face evaluations per drum flash: on 5 628 x 3 (M0, M1, M2), off
+  14 937 x 8 (P1-2's count as §5). Count run `evidence/PERF/3e5620f198fc/count-run3` (count mode, all fixtures,
+  core 7, wall 2 707 s; SUMMARY sampled=15/16, identity=OK within the run): drum pr/distinct per miss 5 628
+  (base), 5 519 (c1), 5 383 (c2), repeats 0 PR calls; drum result digests ea8629f35e1aae77 (base), 3ce50afd3a4f4b34
+  (c1), c1d55ab0d1c4cdd6 (c2) = P0's. F5 count-mode totals s: cold 109.9, warm 108.6, c1 134.3, c2 1 521.8
+  (P0 count-run1 about 545 / 7 909 for c1 / c2 in timing); F5D 111.3. **Peak RSS F5 186 MB, F5D 202 MB** (bound
+  P0 156 + 64 = 220 MB; F5D P0 174).
+- **A/B bitwise** (reuse off vs on, one process): F1, F2, F5 public route (bundle `solution-state.json`,
+  `solution-certificate.json` bytes and `structural_sha256` equal), Q9's v2-compiled run (x, certificate document,
+  bundle structural digest); `tests/f4 tests/f5 tests/f6 tests/x08`: on 1 118 passed, 14 xfailed (3 790 s); off
+  (`--exact-reuse-off`, without tests/f5/test_exact_reuse.py) 1 109 passed, 14 xfailed (5 475 s).
+- **I3 battery at 3e5620f1**: F0 PASS M1 50/50 M2 61/61 M3 61/61 M4 61/61 M5 61/61 M6 85/85 M7 52/52 M8 105/105
+  M9 42/42; coverage_matrix --check 132 triples, 50 admitted VERIFIED, 82 refused; Newton files (33, X08-CID-2 (5))
+  767 passed; surface suites 2 543 passed, 28 skipped, 2 failed: G20 (fixed by PERF-2-4) and A21 (the harvest,
+  failing since PERF-1's manifest: fixed with PERF-2's manifest); tests/test_f8_v2_route.py passed;
+  test_f1_builtin_identity 3 failed before PERF-2-5, 6 passed after.
+- **STOP (brief: a changed digit in a certificate or bundle structural digest).** `run.py --identity` over the P0
+  sets plus count-run3: FAIL, `x` equal on every row; certificate and structural digests differ on every
+  v2-compiled row (F1 all kinds, F5 all kinds, F5D certificate, S1, X2); legacy rows (F2, F3, F4, X1) and F6, F7
+  equal. One F1 bundle at 8d59fc11 vs one at the head, key by key: `solution-certificate.json` differs only in
+  `model_version` (FSR2-4dc08514026c@888302... -> @076632...); `registry-snapshot.json` in `registry_sha256` and
+  `cubic.pr-v1`'s `self_sha256`; `run-manifest.json` in `model_version`, `structural_sha256`, the registry and
+  snapshot digests, the two artifact hashes, `manifest_sha256` and the walls. So the move is I4's own
+  (`model_version`, by construction) plus PERF-2-5's registry row: I3's "certificate and structural digests equal
+  P0's" cannot hold together with I4. The design lane rules on the judge (compare with `model_version` and the
+  registry rows masked, or register the moves by the `without_<pkg>` pattern).
