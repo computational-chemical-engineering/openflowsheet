@@ -1,0 +1,143 @@
+{
+  "work_package": "PERF",
+  "commit": "938e29e0b9d8ee35d36cf722ea202b45f9476a06",
+  "requirements": [],
+  "status": "implemented",
+  "inputs": {
+    "case_id": "LINE07 PERF-2d (docs/briefs/LINE07-PERF-2d.md, ruling docs/derivations/PERF-2b-RES-codex.md) on wp/PERF: PERF-2b's reconstruction proof with required bundle and preimage sets, the pack's committed listing, the next protocol's bundle-bound certificate digest (protocol 566a99e0de0a)",
+    "case_hash": "566a99e0de0a97a00c2ce878687f414384a13e09736514da99d5ba65c3797681",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity evidence/PERF/cd25661405d87b939a4a1d84e69dd4631e8ba695/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-smoke/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run1/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run2/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-run1/samples.jsonl evidence/PERF/d735a8983659/timing-run2/samples.jsonl: PASS identity rows=31 expected=31 absent_samples=6 (every field equal; bundle=-)",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity evidence/PERF/cd25661405d87b939a4a1d84e69dd4631e8ba695/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-smoke/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run1/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run2/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-run1/samples.jsonl evidence/PERF/d735a8983659/timing-run2/samples.jsonl evidence/PERF/3e5620f198fc/count-run3/samples.jsonl: FAIL identity rows=31 expected=31 differing = the 17 pairs (F1 c1, c2, cold, replay, warm; F5 c1, c2, cold, warm; F5D cold; S1-U10, U20, U40, U70, U100 cold; X2 cold, warm), missing=- presence=- pins=F5D:cold bundle=- (the raw drift, kept by design)",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python -c (reconstruct.prepare's first loop over reconstruct.P0_SETS, no pack written): p0 integrity: bundles=348 failing=0",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/reconstruct.py --check --causality --controls: listing_sha256=ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316 committed=OK; PASS reconstruction affected=22 F1=7 F5=6 F5D=1 S1=5 X2=3 required=22/21 reversed_leaves=362 failures=0; without_PERF2 registry_sha256 498ce4256851 to 1b705c146ca7 snapshot_sha256 384910f39ad2; PASS controls caught=6/6 (log ~/.cache/line07/perf2d-rerun2.log)",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest -q tests/test_perf2_reconstruct.py tests/test_perf2_ab.py tests/test_f1_builtin_identity.py: 30 passed (596 s)",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python scripts/registry_builtin.py --check: clean, 94 descriptors in 8 tables",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 ruff check, ruff format --check and mypy on benchmarks/perf/reconstruct.py, benchmarks/perf/run.py, tests/test_perf2_reconstruct.py: clean",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "PERF2D-JUDGE",
+      "description": "the strict identity judge (run.py --identity) unrelaxed: PASS on the P0 sets; FAIL on the P0 sets plus count-run3 on exactly the 17 pairs of PERF-2's raw drift (F1 c1, c2, cold, replay, warm; F5 c1, c2, cold, warm; F5D cold; S1-U10, U20, U40, U70, U100 cold; X2 cold, warm); the raw FAIL stays visible by design (codex PERF-2b-RES: keep raw drift visible)",
+      "expected": "P0 sets PASS rows=31; with count-run3 FAIL differing on the 17 pairs, missing and presence none",
+      "value": "PASS rows=31 expected=31; FAIL differing=17 pairs, missing=- presence=- pins=F5D:cold",
+      "result": "fail"
+    },
+    {
+      "id": "PERF2D-INTEGRITY",
+      "description": "every bundle the P0 sets name verifies (v1 or v2 by its own reader) and its structural digest is the sample's",
+      "expected": "348 bundles, 0 failing",
+      "value": "bundles=348 failing=0",
+      "result": "pass"
+    },
+    {
+      "id": "PERF2D-RECON",
+      "description": "the reconstruction proof (reconstruct.py --check): required sets from protocol.json and each sample's role, 22 certificate preimages and 21 bundles on both sides, no missing or extra one; every affected row reproduces P0's exact certificate digest and, with a bundle, P0's exact structural digest and artifact bytes after reversing only compiler_sha256 and cubic.pr-v1's self_sha256",
+      "expected": "affected=22 required=22/21 reversed_leaves=362 failures=0",
+      "value": "PASS affected=22 F1=7 F5=6 F5D=1 S1=5 X2=3 required=22/21 reversed_leaves=362 (249 derived, 64 model_version, 27 registry_row, 22 compiler) failures=0",
+      "result": "pass"
+    },
+    {
+      "id": "PERF2D-CONTROLS",
+      "description": "six negative controls, each must fail the proof: altered_check_tolerance, different_extension_hash, unregistered_version, stale_derived_hash, missing_row (PERF-2-RES 1) and missing_bundle (PERF-2b-RES: head F1-cold-1 bundle moved out of its row, preimage left)",
+      "expected": "caught=6/6",
+      "value": "caught=6/6 (failures 3, 2, 2, 6, 3, 1)",
+      "result": "pass"
+    },
+    {
+      "id": "PERF2D-WITHOUT",
+      "description": "without_PERF2: the head built-in registry with only cubic.pr-v1's self_sha256 restored to the P0 sources' value reproduces the prior registry pin and P0's snapshot bytes",
+      "expected": "registry_sha256 1b705c14, snapshot 384910f3",
+      "value": "registry_sha256 498ce4256851 to 1b705c146ca7, snapshot_sha256 384910f39ad2",
+      "result": "pass"
+    },
+    {
+      "id": "PERF2D-LISTING",
+      "description": "the pack's per-file listing committed at evidence/PERF/7dc6a820992a/reconstruct/pack-listing.json (542 files: path, size, sha256); its digest is codex's; --check recomputes the pack's listing and refuses any difference, and exits non-zero without the pack (MISSING pack)",
+      "expected": "listing_sha256 ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316",
+      "value": "listing_sha256 ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316 committed=OK",
+      "result": "pass"
+    },
+    {
+      "id": "PERF2D-CANON",
+      "description": "next protocol (566a99e0de0a, amendment PERF-2d-3): the sample field certificate_canonical_sha256 equals the bundle's certificate file on F1 cold and replay, beside the unchanged certificate_sha256; a sample with the two unequal fails the strict judge",
+      "expected": "canonical = bundle file; certificate_sha256 = count-run3's 61e46128",
+      "value": "canonical = bundle file = ea1ace6540a5; certificate_sha256 61e46128a25e",
+      "result": "pass"
+    },
+    {
+      "id": "PERF2D-TESTS",
+      "description": "tests/test_perf2_reconstruct.py, tests/test_perf2_ab.py, tests/test_f1_builtin_identity.py with the pack present; scripts/registry_builtin.py --check",
+      "expected": "all pass; registry clean",
+      "value": "30 passed (596 s); registry clean (94 descriptors)",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "benchmarks/perf/protocol.json",
+      "sha256": "566a99e0de0a97a00c2ce878687f414384a13e09736514da99d5ba65c3797681",
+      "description": "the P0 protocol amended by PERF-2d-3 (from cc0fead2e9ca; P0's samples, bundles and pins unchanged)"
+    },
+    {
+      "path": "benchmarks/perf/reconstruct.py",
+      "sha256": "d433a1d16d022d084fb095445e3e61f0deaf024c459232ebdba3035ac504a94b",
+      "description": "the reconstruction proof with required sets, the listing check and six controls"
+    },
+    {
+      "path": "benchmarks/perf/run.py",
+      "sha256": "9e9d9ecb6b278fb8f0d323dd7fc375ea06002250640abaa5d10a0ef6e8442c47",
+      "description": "the P0 runner with the dual-written, bundle-bound certificate digest (PERF-2d-3)"
+    },
+    {
+      "path": "evidence/PERF/7dc6a820992a/reconstruct/pack-listing.json",
+      "sha256": "a4832a22d1fc70f5fc03182f0524086b9f89a8cdbd6711cfa9167f2b8acaa865",
+      "description": "the pack's committed per-file listing, listing_sha256 ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316"
+    },
+    {
+      "path": "evidence/PERF/3e5620f198fc/reconstruct/artifacts/pack",
+      "sha256": "ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316",
+      "description": "the preimage pack (ignored, 18223593 bytes, 542 files; sha256 is its listing digest); archive outside the repository ~/.cache/line07/evidence/PERF-2b-pack-ad2d52d8bf66.tar.xz, 80436 bytes, sha256 e564b4be190c12064132d2d53db459e802d1df7f0d1e57eb1bd44016398b4248"
+    }
+  ],
+  "limitations": [
+    "The strict judge's raw FAIL on the 17 pairs is visible by design: P1's certificate and structural digests differ from P0's on every v2-compiled row; the reconstruction proof explains the difference and does not mask it.",
+    "Numerical identity across P0 and P1 is accepted on this pack only (codex PERF-2b-RES): listing ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316; another pack, or a later revision, needs its own proof.",
+    "The proof needs the ignored pack at evidence/PERF/3e5620f198fc/reconstruct/artifacts/pack (restore from ~/.cache/line07/evidence/PERF-2b-pack-ad2d52d8bf66.tar.xz, sha256 e564b4be190c12064132d2d53db459e802d1df7f0d1e57eb1bd44016398b4248); without it reconstruct.py --check exits non-zero (MISSING pack) and the pack tests skip (pack absent: proof not reproduced here), and the proof is not reviewed there.",
+    "method_set_sha256 is accepted as derived only where the exact old and new implementation_sha256 of cubic.pr-v1 are proved and the recomputed declarations, data lock, structure and model_version reach P0's (codex PERF-2b-RES (b))."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

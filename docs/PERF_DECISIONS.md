@@ -425,3 +425,19 @@ solve regenerated, no existing sample, bundle, pin or digest rewritten.
   bundles in this work order). Reversible by: one commit. Measured (count pilot, F1 cold and replay at 1b850c0f plus
   the change): canonical = bundle file = ea1ace6540a5 on both, `certificate_sha256` 61e46128a25e = count-run3's;
   the pack's head F1-cold-1 certificate file hashes to the same ea1ace65.
+- **Rerun at the proof head 938e29e0** (brief's environment; be922a7a's first run had one test failure: the new
+  F1 test required `flags == []` and the busy host flagged `load`; fixed in 938e29e0 to require only no
+  `certificate_bundle_mismatch`). `reconstruct.py --check --causality --controls`: `listing_sha256=ad2d52d8...
+  committed=OK`; `PASS reconstruction affected=22 F1=7 F5=6 F5D=1 S1=5 X2=3 required=22/21 reversed_leaves=362
+  failures=0` (249 derived, 64 model_version, 27 registry_row, 22 compiler, as in PERF-2b); `without_PERF2
+  registry_sha256 498ce4256851 to 1b705c146ca7 snapshot_sha256 384910f39ad2`; causality 21 rows as PERF-2b;
+  `PASS controls caught=6/6` (altered_check_tolerance 3, different_extension_hash 2, unregistered_version 2,
+  stale_derived_hash 6, missing_row 3 (was 1: the required sets now also fail it), missing_bundle 1). Log
+  `~/.cache/line07/perf2d-rerun2.log`. `pytest tests/test_perf2_reconstruct.py tests/test_perf2_ab.py
+  tests/test_f1_builtin_identity.py`: 30 passed (596 s). `scripts/registry_builtin.py --check`: clean, 94
+  descriptors. Strict judge: P0 sets `PASS rows=31 expected=31 ... bundle=-`; with count-run3 `FAIL`, differing = the
+  17 pairs, missing and presence none, `pins=F5D:cold` (the raw drift, kept). P0 integrity (prepare's first loop, no
+  pack written): `bundles=348 failing=0`. ruff, format, mypy clean on reconstruct.py, run.py and the test file.
+- **Manifest** `evidence/PERF/938e29e0b9d8/manifest.json` (status `implemented`; 8 checks, 1 non-pass: PERF2D-JUDGE,
+  the raw FAIL; 4 limitations), harvest rows (5, class P) in `benchmarks/t08/support_envelope.yaml`, `HARVEST_SIZE`
+  (123, 1315, 189) to (124, 1319, 190), `docs/support-matrix.md` re-emitted (PERF P 12 to 17).
