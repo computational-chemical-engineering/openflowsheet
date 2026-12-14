@@ -20842,3 +20842,33 @@ X08's bitwise pins 0; `main`'s Newton tests (33 files) 1, `tests/test_t06_f4_g7.
 **Watch for.**
 - (d) copied into T04's PTC core without its own argument (scope: the Newton core, as (c)).
 - A tolerance added to any of the comparisons.
+
+## R-1087 — MR-12 v03's `native` entry: the audit is K0c's per-wheel licence inventory, and the check is `scripts/k0_native_licences.py --check` (proposed; two rulings open)
+
+| | |
+| --- | --- |
+| Date | 2026-12-14 |
+| Status | **Proposed.** For the user on the ADR 0079 acceptance card; not accepted by the build lane. |
+| Decided by | build lane (K0c), audit only; the two rulings below are the design lane's and the user's |
+| Normative text | `docs/derivations/K0-native-licences.md`; `docs/k0-native-licences.json`; `scripts/m07a_evidence_manifest.py` `MR12_AUDITS_V03["native"]` |
+| Evidence | *measured*: the four repaired `kernel-wheel-*` artifacts of CI 49153390444 at `d7e13960`, each wheel's files, bundled files, compiled-in code and runtime dependencies parsed from the binaries (codex K0-CI1) |
+| Affected packages | K0 (ADR 0079 D2); V03's step 17c at every later release candidate |
+
+**Decision (proposed).** The `native` extra installs one distribution, `openflowsheet-native`, with no dependencies.
+Its licences are audited per platform wheel in `docs/k0-native-licences.json`, and MR-12 v03's `native` entry cites
+this entry, with `scripts/k0_native_licences.py --check` as its check. Our kernel (Apache-2.0), nanobind (BSD-3-Clause),
+tsl-robin-map (MIT), delvewheel's patch (MIT) and the libc++ template code (Apache-2.0 WITH LLVM-exception) are
+permissive. The platform libraries the module loads are external and not distributed.
+
+**Open, for a ruling (the check fails until each is recorded):**
+1. `gcc-runtime`: GCC runtime code compiled into both manylinux wheels, GPL-3.0-or-later WITH GCC-exception-3.1.
+2. `msvc-runtime`: `msvcp140.dll` bundled into the win_amd64 wheel by delvewheel, under Microsoft's Visual Studio
+   Distributable Code terms (proprietary); the alternative is a statically linked MSVC runtime (an ADR 0079 build
+   change).
+
+**Rejected.** *Follow `lca`'s route through `t07_licence_inventory.py`*: it walks installed Python distributions and
+cannot see what a repair step grafts into a wheel or what is compiled into a binary. *Read the bundling off the CI
+configuration*: codex K0-CI1 asks for the actual wheels.
+
+**What would reopen it.** A wheel whose files, bundled libraries or dependency tables differ from the record (a new
+toolchain, a new repair tool version, a new platform); a dependency added to `openflowsheet-native`.

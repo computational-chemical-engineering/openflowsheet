@@ -441,6 +441,13 @@ MR12_AUDITS_V03: dict[str, dict[str, str]] = {
         "check": "scripts/e01_d04_inventory.py --check",
         "decision": "R-900",
     },
+    "native": {
+        "audit": "docs/derivations/K0-native-licences.md",
+        "audit_section": "§1 to §3",
+        "inventory": "docs/k0-native-licences.json",
+        "check": "scripts/k0_native_licences.py --check",
+        "decision": "R-1087",
+    },
 }
 V0_2_0 = "v0.2.0"
 #: Step 17c's RC record (V03 spec §4), which carries each v03 audit's check at C.

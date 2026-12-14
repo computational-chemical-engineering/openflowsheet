@@ -1,0 +1,511 @@
+{
+ "format": "k0-native-licences-v1",
+ "extra": {
+  "name": "native",
+  "requirements": [
+   "openflowsheet-native==0.7.0.dev0"
+  ]
+ },
+ "distribution": {
+  "name": "openflowsheet-native",
+  "version": "0.7.0.dev0",
+  "license": "Apache-2.0",
+  "license_file": {
+   "path": "native/LICENSE",
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  "dependencies": []
+ },
+ "not_installed_by_the_extra": {
+  "build_requires": [
+   "scikit-build-core==1.2.0",
+   "nanobind==3.1.0"
+  ],
+  "ci_build_tools": [
+   "cibuildwheel==4.4.0"
+  ],
+  "note": "build tools and repair tools (auditwheel, delocate, delvewheel) run in CI only; an install of [native] receives the wheel's files and nothing else"
+ },
+ "source": {
+  "ci_run": 49153390444,
+  "commit": "d7e1396031debc9f37ed031aaab5da2ad0732d08",
+  "workflow": ".github/workflows/ci.yml",
+  "job": "kernel-wheels",
+  "artifacts": [
+   "kernel-wheel-ubuntu-latest",
+   "kernel-wheel-ubuntu-24.04-arm",
+   "kernel-wheel-macos-latest",
+   "kernel-wheel-windows-latest"
+  ]
+ },
+ "components": {
+  "openflowsheet-native": {
+   "spdx": "Apache-2.0",
+   "read": "native/LICENSE (sha256 in `distribution`), the wheel's dist-info licence file byte-equal to it; our own kernel sources native/src/*",
+   "verdict": "permissive"
+  },
+  "nanobind": {
+   "spdx": "BSD-3-Clause",
+   "read": "nanobind 3.1.0 (the build pin), nanobind-3.1.0.dist-info/licenses/LICENSE sha256 f305091a4e57805870b217a28ea4b1f16610eece8457d2370f822a9696b75836: Copyright (c) 2022 Wenzel Jakob, three BSD clauses; its headers and src/*.cpp compile into the module",
+   "verdict": "permissive"
+  },
+  "tsl-robin-map": {
+   "spdx": "MIT",
+   "read": "nanobind 3.1.0's ext/robin_map (Copyright (c) 2017 Thibaut Goetghebuer-Planchon, the MIT notice in include/tsl/robin_map.h); nanobind's internals use it",
+   "verdict": "permissive"
+  },
+  "delvewheel-patch": {
+   "spdx": "MIT",
+   "read": "the `# start delvewheel patch` block delvewheel 1.13.4 inserts into openflowsheet_native/__init__.py (os.add_dll_directory of openflowsheet_native.libs); delvewheel is MIT",
+   "verdict": "permissive"
+  },
+  "gcc-runtime": {
+   "spdx": "GPL-3.0-or-later WITH GCC-exception-3.1",
+   "read": "GCC 14.2.1 (Red Hat gcc-toolset-14, manylinux_2_28; the binary's `GCC: (GNU)` string): libstdc++ template code from its headers, crtbeginS.o/crtendS.o, and whatever gcc-toolset's libstdc++_nonshared.a supplies (libstdc++.so.6 and libgcc_s.so.1 are `gcc-runtime-system`). The GCC Runtime Library Exception 3.1 lets the combined work carry any licence; whether that counts as permissive for MR-12 is ruled, not assumed",
+   "verdict": "ruling-required"
+  },
+  "msvc-runtime": {
+   "spdx": "LicenseRef-Microsoft-Visual-Studio-Distributable-Code",
+   "read": "MSVC (the PE has no compiler string; cibuildwheel's Windows toolchain): msvcp140.dll bundled by delvewheel 1.13.4 (name-mangled, sha256 in `bundled`), the STL template code and the static vcruntime startup objects compiled in. Microsoft's Visual Studio licence terms permit redistributing msvcp140.dll as Distributable Code; proprietary, neither open-source permissive nor copyleft (the STL's source is published as Apache-2.0 WITH LLVM-exception, the shipped binary is under the VS terms)",
+   "verdict": "ruling-required"
+  },
+  "llvm-libcxx": {
+   "spdx": "Apache-2.0 WITH LLVM-exception",
+   "read": "AppleClang (the binary's string): libc++ template code from its headers (/usr/lib/libc++.1.dylib itself is `libcxx-system`)",
+   "verdict": "permissive"
+  },
+  "gcc-runtime-system": {
+   "spdx": "GPL-3.0-or-later WITH GCC-exception-3.1",
+   "read": "libstdc++.so.6 and libgcc_s.so.1 of the platform (manylinux policy keeps them external; auditwheel grafted neither), not in the wheel",
+   "verdict": "external"
+  },
+  "libcxx-system": {
+   "spdx": "Apache-2.0 WITH LLVM-exception",
+   "read": "/usr/lib/libc++.1.dylib, part of macOS (delocate grafted nothing), not in the wheel",
+   "verdict": "external"
+  },
+  "glibc": {
+   "spdx": "LGPL-2.1-or-later",
+   "read": "the platform C library (libc.so.6, libm.so.6), not in the wheel",
+   "verdict": "external"
+  },
+  "macos-system": {
+   "spdx": "LicenseRef-Apple-macOS",
+   "read": "/usr/lib/libSystem.B.dylib, part of macOS, not in the wheel",
+   "verdict": "external"
+  },
+  "windows-system": {
+   "spdx": "LicenseRef-Microsoft-Windows",
+   "read": "KERNEL32.dll and the Universal CRT (api-ms-win-crt-*), part of Windows 10 and later, not in the wheel",
+   "verdict": "external"
+  },
+  "cpython": {
+   "spdx": "PSF-2.0",
+   "read": "python3.dll, the interpreter's stable-ABI library, not in the wheel",
+   "verdict": "external"
+  },
+  "vcruntime-of-cpython": {
+   "spdx": "LicenseRef-Microsoft-Visual-Studio-Distributable-Code",
+   "read": "VCRUNTIME140.dll and VCRUNTIME140_1.dll, which CPython for Windows installs beside python3.dll (the interpreter itself needs them); not in the wheel",
+   "verdict": "external"
+  }
+ },
+ "wheels": [
+  {
+   "artifact": "kernel-wheel-ubuntu-latest",
+   "file": "openflowsheet_native-0.7.0.dev0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "sha256": "d3e61e6a95eb4b05910a268d03037d5ec33ff08f2c2c718b79731fce319acf00",
+   "files": [
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/METADATA",
+     "size": 1696,
+     "sha256": "ced8d435be3e5cae51c0637c5e920cc1bfb5b124cd35318589d8e159806aa492"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/RECORD",
+     "size": 657,
+     "sha256": "4377b366f3f4230e1baef409c08ae7a58c9a38e0fdb73b02ce9a272b889c774b"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/WHEEL",
+     "size": 154,
+     "sha256": "63b68fc6a1499df3ea2051ccf92c7300bd4803b12891794fb3d12c43654641b8"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/licenses/LICENSE",
+     "size": 11358,
+     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+     "path": "openflowsheet_native/__init__.py",
+     "size": 1589,
+     "sha256": "18747f7ec7fb98b0435fc58f679fc9a8eef0d822bc14fbf7d1dd2c15f5adf713"
+    },
+    {
+     "path": "openflowsheet_native/_core.abi3.so",
+     "size": 115080,
+     "sha256": "5ded8267eea6107d441e0120302c3c01d1f09d4239c628b154e2261e5618380b"
+    },
+    {
+     "path": "openflowsheet_native/qualified.toml",
+     "size": 684,
+     "sha256": "f93d89deffb106e7f6448084c58aaf06d229ee05e8c3eadcc42d1fbb7546918b"
+    }
+   ],
+   "bundled": [],
+   "compiled_in": [
+    "openflowsheet-native",
+    "nanobind",
+    "tsl-robin-map",
+    "gcc-runtime"
+   ],
+   "runtime_dependencies": [
+    {
+     "of": "openflowsheet_native/_core.abi3.so",
+     "name": "libstdc++.so.6",
+     "component": "gcc-runtime-system"
+    },
+    {
+     "of": "openflowsheet_native/_core.abi3.so",
+     "name": "libm.so.6",
+     "component": "glibc"
+    },
+    {
+     "of": "openflowsheet_native/_core.abi3.so",
+     "name": "libgcc_s.so.1",
+     "component": "gcc-runtime-system"
+    },
+    {
+     "of": "openflowsheet_native/_core.abi3.so",
+     "name": "libc.so.6",
+     "component": "glibc"
+    }
+   ],
+   "resolved_in_wheel": []
+  },
+  {
+   "artifact": "kernel-wheel-ubuntu-24.04-arm",
+   "file": "openflowsheet_native-0.7.0.dev0-cp312-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl",
+   "sha256": "7140d2be96e2b1b5fbc93181985a1e56fd557182b0d5e56d2b3ba9d0f3d42595",
+   "files": [
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/METADATA",
+     "size": 1696,
+     "sha256": "ced8d435be3e5cae51c0637c5e920cc1bfb5b124cd35318589d8e159806aa492"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/RECORD",
+     "size": 657,
+     "sha256": "9cde9889569714249b9aed78f30921b5b57e5db139b544182fe005188755d90b"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/WHEEL",
+     "size": 156,
+     "sha256": "f3f4060289ed9406cdaafd11ff32154ec9d22a5c37a894d5dadeaf914a6176bd"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/licenses/LICENSE",
+     "size": 11358,
+     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+     "path": "openflowsheet_native/__init__.py",
+     "size": 1589,
+     "sha256": "18747f7ec7fb98b0435fc58f679fc9a8eef0d822bc14fbf7d1dd2c15f5adf713"
+    },
+    {
+     "path": "openflowsheet_native/_core.abi3.so",
+     "size": 201360,
+     "sha256": "e45055d82ff86ea07d71e3c8735452ec76f550425a0cd255972ab8a1a613df3c"
+    },
+    {
+     "path": "openflowsheet_native/qualified.toml",
+     "size": 684,
+     "sha256": "f93d89deffb106e7f6448084c58aaf06d229ee05e8c3eadcc42d1fbb7546918b"
+    }
+   ],
+   "bundled": [],
+   "compiled_in": [
+    "openflowsheet-native",
+    "nanobind",
+    "tsl-robin-map",
+    "gcc-runtime"
+   ],
+   "runtime_dependencies": [
+    {
+     "of": "openflowsheet_native/_core.abi3.so",
+     "name": "libstdc++.so.6",
+     "component": "gcc-runtime-system"
+    },
+    {
+     "of": "openflowsheet_native/_core.abi3.so",
+     "name": "libm.so.6",
+     "component": "glibc"
+    },
+    {
+     "of": "openflowsheet_native/_core.abi3.so",
+     "name": "libgcc_s.so.1",
+     "component": "gcc-runtime-system"
+    },
+    {
+     "of": "openflowsheet_native/_core.abi3.so",
+     "name": "libc.so.6",
+     "component": "glibc"
+    }
+   ],
+   "resolved_in_wheel": []
+  },
+  {
+   "artifact": "kernel-wheel-macos-latest",
+   "file": "openflowsheet_native-0.7.0.dev0-cp312-abi3-macosx_11_0_arm64.whl",
+   "sha256": "34624b6761800c1c70951ff834375eaf04a0f87d22112d46a84671e7f199ec8e",
+   "files": [
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/METADATA",
+     "size": 1696,
+     "sha256": "ced8d435be3e5cae51c0637c5e920cc1bfb5b124cd35318589d8e159806aa492"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/RECORD",
+     "size": 657,
+     "sha256": "0feaa6a7a9177b84640e4f87139528ab1d9ce1594a8472d66d64c734d3c4569d"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/WHEEL",
+     "size": 139,
+     "sha256": "d2cf17f90c194e62696135f912ea7767a46cff1f60af205a077b0ec8130b5bc6"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/licenses/LICENSE",
+     "size": 11358,
+     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+     "path": "openflowsheet_native/__init__.py",
+     "size": 1589,
+     "sha256": "18747f7ec7fb98b0435fc58f679fc9a8eef0d822bc14fbf7d1dd2c15f5adf713"
+    },
+    {
+     "path": "openflowsheet_native/_core.abi3.so",
+     "size": 129184,
+     "sha256": "d24749e501cd460f842da5e819e2e88d1b4256ee0df23d5b2502a8432a80bc40"
+    },
+    {
+     "path": "openflowsheet_native/qualified.toml",
+     "size": 684,
+     "sha256": "f93d89deffb106e7f6448084c58aaf06d229ee05e8c3eadcc42d1fbb7546918b"
+    }
+   ],
+   "bundled": [],
+   "compiled_in": [
+    "openflowsheet-native",
+    "nanobind",
+    "tsl-robin-map",
+    "llvm-libcxx"
+   ],
+   "runtime_dependencies": [
+    {
+     "of": "openflowsheet_native/_core.abi3.so",
+     "name": "/usr/lib/libc++.1.dylib",
+     "component": "libcxx-system"
+    },
+    {
+     "of": "openflowsheet_native/_core.abi3.so",
+     "name": "/usr/lib/libSystem.B.dylib",
+     "component": "macos-system"
+    }
+   ],
+   "resolved_in_wheel": []
+  },
+  {
+   "artifact": "kernel-wheel-windows-latest",
+   "file": "openflowsheet_native-0.7.0.dev0-cp312-abi3-win_amd64.whl",
+   "sha256": "3768d1a1147da8bdaa6fa2f4d736e09434be6fe9d05e73d28a39b8bf682d588c",
+   "files": [
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/DELVEWHEEL",
+     "size": 423,
+     "sha256": "cac11695efe65317a2f9bc807cf0d258651f8870d25b57834303f2a9284a93c8"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/METADATA",
+     "size": 1696,
+     "sha256": "ced8d435be3e5cae51c0637c5e920cc1bfb5b124cd35318589d8e159806aa492"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/RECORD",
+     "size": 884,
+     "sha256": "68505bbc28cc21f9bfe579a05c96d78fd841d3355c13a4543ac57b0e3dd691e5"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/WHEEL",
+     "size": 104,
+     "sha256": "2dbfc6b1bbe06d772e4004c0879b7f9678af4d3349358ae740476f0de26d870b"
+    },
+    {
+     "path": "openflowsheet_native-0.7.0.dev0.dist-info/licenses/LICENSE",
+     "size": 11358,
+     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+     "path": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "size": 575056,
+     "sha256": "a4c2229bdc2a2a630acdc095b4d86008e5c3e3bc7773174354f3da4f5beb9cde"
+    },
+    {
+     "path": "openflowsheet_native/__init__.py",
+     "size": 1914,
+     "sha256": "74b83d5d72117f8b627f4e6ed2dbadd83935ba320ad7a5619eba76db723f469f"
+    },
+    {
+     "path": "openflowsheet_native/_core.pyd",
+     "size": 161280,
+     "sha256": "0e5351606e7ccd14cd55d75bf56d55655e0e72ddf68022710c948acec9dcf62a"
+    },
+    {
+     "path": "openflowsheet_native/qualified.toml",
+     "size": 684,
+     "sha256": "f93d89deffb106e7f6448084c58aaf06d229ee05e8c3eadcc42d1fbb7546918b"
+    }
+   ],
+   "bundled": [
+    {
+     "path": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "sha256": "a4c2229bdc2a2a630acdc095b4d86008e5c3e3bc7773174354f3da4f5beb9cde",
+     "component": "msvc-runtime"
+    }
+   ],
+   "compiled_in": [
+    "openflowsheet-native",
+    "nanobind",
+    "tsl-robin-map",
+    "msvc-runtime",
+    "delvewheel-patch"
+   ],
+   "runtime_dependencies": [
+    {
+     "of": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "name": "VCRUNTIME140.dll",
+     "component": "vcruntime-of-cpython"
+    },
+    {
+     "of": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "name": "VCRUNTIME140_1.dll",
+     "component": "vcruntime-of-cpython"
+    },
+    {
+     "of": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "name": "api-ms-win-crt-heap-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "name": "api-ms-win-crt-runtime-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "name": "api-ms-win-crt-string-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "name": "api-ms-win-crt-locale-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "name": "api-ms-win-crt-stdio-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "name": "api-ms-win-crt-filesystem-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "name": "api-ms-win-crt-time-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "name": "api-ms-win-crt-environment-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "name": "api-ms-win-crt-math-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "name": "api-ms-win-crt-convert-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "name": "api-ms-win-crt-utility-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "name": "KERNEL32.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native/_core.pyd",
+     "name": "python3.dll",
+     "component": "cpython"
+    },
+    {
+     "of": "openflowsheet_native/_core.pyd",
+     "name": "VCRUNTIME140.dll",
+     "component": "vcruntime-of-cpython"
+    },
+    {
+     "of": "openflowsheet_native/_core.pyd",
+     "name": "VCRUNTIME140_1.dll",
+     "component": "vcruntime-of-cpython"
+    },
+    {
+     "of": "openflowsheet_native/_core.pyd",
+     "name": "api-ms-win-crt-heap-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native/_core.pyd",
+     "name": "api-ms-win-crt-string-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native/_core.pyd",
+     "name": "api-ms-win-crt-stdio-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native/_core.pyd",
+     "name": "api-ms-win-crt-runtime-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native/_core.pyd",
+     "name": "api-ms-win-crt-math-l1-1-0.dll",
+     "component": "windows-system"
+    },
+    {
+     "of": "openflowsheet_native/_core.pyd",
+     "name": "KERNEL32.dll",
+     "component": "windows-system"
+    }
+   ],
+   "resolved_in_wheel": [
+    {
+     "of": "openflowsheet_native/_core.pyd",
+     "name": "msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+     "component": "msvc-runtime"
+    }
+   ]
+  }
+ ]
+}

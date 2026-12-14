@@ -176,3 +176,16 @@ evidence archive.
   CI 49153390444 manylinux x86-64 wheel): `np.nan`, `np.sort`'s NaN slots, the oracle's and the native missing roots
   are all `0x7ff8000000000000`; random states 1,901,900 NaN slots each side, near coalescence 126,100, every class
   0. The ARM split (raw 1,901,921 and 126,100 at d7e13960) waits for the next CI run's report.
+- **K0-23 The `native` extra's MR-12 audit** is `docs/derivations/K0-native-licences.md` (a note of its own, not a
+  section here: `MR12_AUDITS_V03` names an audit file), inventory `docs/k0-native-licences.json`, check
+  `scripts/k0_native_licences.py --check`, register R-1087 (**proposed**; next free over HEAD, main, wp/VR, wp/PERF
+  and every other ref: the highest heading was R-1086; the heading keeps the ` — ` the measure matches). The record
+  is read from the four repaired `kernel-wheel-*` artifacts of CI 49153390444 (codex K0-CI1), three lists per wheel
+  parsed from the binaries in pure Python. **The check exits 1 while `gcc-runtime` and `msvc-runtime` have no
+  recorded ruling** (the brief's licence stop): `tests/test_k0_native_licences.py` pins exactly those two open rows,
+  so CI stays green while step 17c at a release candidate fails until the ruling is recorded (a `ruling` field on the
+  component, and that test moved). Alternative: a passing check with the rows flagged (the measure would then close
+  the extra before anyone ruled). Reversible by: `problems()`'s ruling clause. `MR12_AUDITS_V03["native"]`,
+  `v03_rc.NEW_SINCE_V0_2_0`, `STEP17C_LABELS` and the four pinned tests now carry three extras; each still fails for
+  an extra without an entry. Not done: a 0.7 release line's `MR12-native` row (no `release/lines/0.7.json` yet), and
+  V03 spec §9.3/V03.A11's text (a released v0.3 spec, unchanged).

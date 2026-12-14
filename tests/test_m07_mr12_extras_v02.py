@@ -8,8 +8,9 @@ each of step 9's A30 summaries. These tests decide each clause on synthetic inpu
 git-backed measure at `HEAD` over records written to `tmp_path`.
 
 MR-12 v03 (V03 spec §9.3, V03.A11, R-879) is `mr12_extras_v03` over `MR12_AUDITS_V03`: every extra
-new since `v0.2.0` (`coolprop`, `lca`) passes through its own entry, whose check step 17c's record
-carries at the commit. The `HEAD` test moved to it; the v02 measure stays judged at v0.2.0.
+new since `v0.2.0` (`coolprop`, `lca`, `native`) passes through its own entry, whose check step
+17c's record carries at the commit. The `HEAD` test moved to it; the v02 measure stays judged at
+v0.2.0.
 """
 
 from __future__ import annotations
@@ -172,9 +173,10 @@ def test_the_git_backed_measure_at_the_v0_2_0_commit(tmp_path: Path) -> None:
 
 def test_the_git_backed_measure_at_head(tmp_path: Path) -> None:
     """The tripwire (S07 Ruling M, A44) moved to the v03 measure (V03 spec §9.3, V03.A11):
-    `coolprop` and `lca`, the extras added since v0.2.0, each pass through their
+    `coolprop`, `lca` and `native`, the extras added since v0.2.0, each pass through their
     `MR12_AUDITS_V03` entry at `HEAD`, over a step 17c record written to `tmp_path`; an extra
-    without an entry still fails."""
+    without an entry still fails (`test_v03_an_extra_without_an_entry_fails`, and K0c's scratch
+    extra: CI 49153390444 failed here on `native` before its entry)."""
     head = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True, check=True
     ).stdout.strip()
@@ -184,9 +186,9 @@ def test_the_git_backed_measure_at_head(tmp_path: Path) -> None:
     inputs = manifest.Inputs(commit=head, tests=None, evidence=tmp_path)  # type: ignore[arg-type]
     result, value = manifest.MEASURES["mr12_extras_v03"](inputs)
     assert result == "pass", value
-    assert value["new_since_v0_2_0"] == ["coolprop", "lca"]
-    assert set(value["extras"]) == {"coolprop", "lca"}
-    for extra in ("coolprop", "lca"):
+    assert value["new_since_v0_2_0"] == ["coolprop", "lca", "native"]
+    assert set(value["extras"]) == {"coolprop", "lca", "native"}
+    for extra in ("coolprop", "lca", "native"):
         assert value["extras"][extra]["files_at_commit"] == {"audit": True, "inventory": True}
         assert value["extras"][extra]["decision_in_register"] is True
 
@@ -194,7 +196,9 @@ def test_the_git_backed_measure_at_head(tmp_path: Path) -> None:
 # -- MR-12 v03 (V03 spec §9.3, V03.A11): synthetic clauses -----------------------------------------
 
 V03_AUDITS = manifest.MR12_AUDITS_V03
-V03_REGISTER = "# Decision register\n\n## R-624 — coolprop\n\n## R-900 — lca\n"
+V03_REGISTER = (
+    "# Decision register\n\n## R-624 — coolprop\n\n## R-900 — lca\n\n## R-1087 — native\n"
+)
 
 
 def _step17c(commit: str = COMMIT, results: dict[str, str] | None = None) -> dict[str, Any]:
@@ -220,7 +224,7 @@ def _show_v03(
     return lambda path: None if path == missing else files.get(path)
 
 
-NEW_V03 = ["coolprop", "lca"]
+NEW_V03 = ["coolprop", "lca", "native"]
 
 
 def test_v03_the_control_passes() -> None:
@@ -256,7 +260,7 @@ def test_v03_a_record_of_another_commit_fails() -> None:
     assert manifest.mr12_extras_v03(COMMIT, NEW_V03, _show_v03(), other)[0] == "fail"
 
 
-@pytest.mark.parametrize("decision", ["R-624", "R-900"])
+@pytest.mark.parametrize("decision", ["R-624", "R-900", "R-1087"])
 def test_v03_a_decision_not_in_the_register_fails(decision: str) -> None:
     register = V03_REGISTER.replace(f"## {decision} — ", f"## {decision}x — ")
     show = _show_v03(register=register)

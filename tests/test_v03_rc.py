@@ -68,7 +68,7 @@ def _measure(tmp_path: Path, rc: Path | None) -> tuple[str, dict[str, Any]]:
     return manifest.MEASURES["mr12_extras_v03"](inputs)
 
 
-ALL_PASS = {"step17c-coolprop": 0, "step17c-lca": 0}
+ALL_PASS = {"step17c-coolprop": 0, "step17c-lca": 0, "step17c-native": 0}
 
 
 def test_step17c_record_round_trips_through_the_measure(tmp_path: Path) -> None:
@@ -79,10 +79,10 @@ def test_step17c_record_round_trips_through_the_measure(tmp_path: Path) -> None:
     ids = [check["id"] for check in record["checks"]]
     commands = [audit["check"] for audit in manifest.MR12_AUDITS_V03.values()]
     assert ids == [*commands, "a22.17c.mr12_extras_v03"]
-    assert record["checks"][-1]["measure"]["new_since_v0_2_0"] == ["coolprop", "lca"]
+    assert record["checks"][-1]["measure"]["new_since_v0_2_0"] == ["coolprop", "lca", "native"]
     result, value = _measure(tmp_path, rc)
     assert result == "pass", value
-    assert value["new_since_v0_2_0"] == ["coolprop", "lca"]
+    assert value["new_since_v0_2_0"] == ["coolprop", "lca", "native"]
 
 
 @pytest.mark.parametrize("label", sorted(ALL_PASS))
@@ -99,7 +99,7 @@ def test_step17c_a_failed_check_fails_the_record_and_the_measure(
 def test_step17c_an_absent_command_fails(tmp_path: Path) -> None:
     exit_code, record, _ = _step17c(tmp_path, {"step17c-coolprop": 0})
     assert exit_code == 1
-    assert [check["result"] for check in record["checks"]] == ["pass", "fail", "fail"]
+    assert [check["result"] for check in record["checks"]] == ["pass", "fail", "fail", "fail"]
 
 
 def test_a_missing_17c_record_fails_the_measure(tmp_path: Path) -> None:
@@ -108,16 +108,21 @@ def test_a_missing_17c_record_fails_the_measure(tmp_path: Path) -> None:
     assert all(entry["check_result"] is None for entry in value["extras"].values())
 
 
-def test_the_17c_verdict_needs_both_extras_and_their_checks() -> None:
+def test_the_17c_verdict_needs_every_extra_and_its_check() -> None:
+    extras = ["coolprop", "lca", "native"]
     passing = {
-        "new_since_v0_2_0": ["coolprop", "lca"],
-        "extras": {"coolprop": {"check_result": "pass"}, "lca": {"check_result": "pass"}},
+        "new_since_v0_2_0": extras,
+        "extras": {extra: {"check_result": "pass"} for extra in extras},
     }
     assert v03_rc.mr12_v03_check("pass", passing)
     assert not v03_rc.mr12_v03_check("fail", passing)
-    assert not v03_rc.mr12_v03_check("pass", {**passing, "new_since_v0_2_0": ["coolprop"]})
-    lca_failed = {**passing, "extras": {**passing["extras"], "lca": {"check_result": "fail"}}}
-    assert not v03_rc.mr12_v03_check("pass", lca_failed)
+    for short in (["coolprop", "lca"], ["coolprop", "native"], [*extras, "gpu"]):
+        assert not v03_rc.mr12_v03_check("pass", {**passing, "new_since_v0_2_0": short})
+    for extra in extras:
+        failed = {**passing, "extras": {**passing["extras"], extra: {"check_result": "fail"}}}
+        assert not v03_rc.mr12_v03_check("pass", failed)
+        absent = {**passing, "extras": {e: v for e, v in passing["extras"].items() if e != extra}}
+        assert not v03_rc.mr12_v03_check("pass", absent)
 
 
 def test_the_a48_verdict() -> None:

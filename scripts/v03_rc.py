@@ -18,8 +18,8 @@ at `--commit`. Records go to `<rc>/step15/rc-step15.json` and `<rc>/step17/rc-st
 - **step17c** (MR-12 v03, §9.3; review F-V3): one check per `MR12_AUDITS_V03` entry, its id the
   entry's `check` command and its result that command's exit status; then
   `m07a_evidence_manifest.mr12_extras_v03_at(C, record)` over the record being written must be
-  `pass` with `new_since_v0_2_0 == ["coolprop", "lca"]`. The S13 manifest calls the measure again
-  over the committed record; a missing record fails it.
+  `pass` with `new_since_v0_2_0 == ["coolprop", "lca", "native"]`. The S13 manifest calls the
+  measure again over the committed record; a missing record fails it.
 - **step17d** (E01's opt-in tiers): A24 and A25 in the `lca` environment, A33–A36 in the audited
   `nlp` environment: every node citing the assertion (E01's own `cited`) passed, at least one.
 - **step17e** (T08.A43, V03.A17, A19): `t08_dist.py` built and checked the wheel; the wheel holds
@@ -61,9 +61,9 @@ ROOT = Path(__file__).resolve().parent.parent
 REGISTRATION = Path("benchmarks/v03/registration.json")
 E01_DATA = Path("docs/e01-data-licences.json")
 #: §9.3: the extras new since v0.2.0 that MR-12 v03 must find, each with its entry.
-NEW_SINCE_V0_2_0 = ["coolprop", "lca"]
-#: The summary labels of step 17c's two checks, by extra.
-STEP17C_LABELS = {"coolprop": "step17c-coolprop", "lca": "step17c-lca"}
+NEW_SINCE_V0_2_0 = ["coolprop", "lca", "native"]
+#: The summary labels of step 17c's checks, by extra.
+STEP17C_LABELS = {"coolprop": "step17c-coolprop", "lca": "step17c-lca", "native": "step17c-native"}
 #: Step 17d: the assertions each environment's run must show passed.
 LCA_ASSERTIONS = ("A24", "A25")
 NLP_ASSERTIONS = ("A33", "A34", "A35", "A36")
@@ -230,7 +230,7 @@ def step17b(t08_rc: ModuleType, out: Path, codes: Mapping[str, int], modules: Pa
 
 
 def mr12_v03_check(result: str, value: Mapping[str, Any]) -> bool:
-    """17c's verdict on the measure: `pass`, the two extras, each entry's check `pass`."""
+    """17c's verdict on the measure: `pass`, the three extras, each entry's check `pass`."""
     extras = value.get("extras", {})
     return (
         result == "pass"
