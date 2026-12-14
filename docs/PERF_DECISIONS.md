@@ -822,3 +822,57 @@ Brief `docs/briefs/LINE07-PERF-5b.md` (main) with its addendum (codex PERF-R-RES
   Alternative: keep PR-C1 behind a measured hit rate. Reversible by: one line in `v2_compiled_run.py`. Tests: PR-C1
   and Wilson join (vi) "not wrapped"; the Wilson mechanism tests (I6 hits, delegated face) build a local
   `_CachedComposition`; (v) runs on IAPWS only.
+- **Finding 3 (switch reaches P1-6).** `_Material.fresh` wraps only while `EXACT_REUSE.get()`; read once per
+  composition. `phase/reuse.py`'s docstring names the stores under the switch (P1-1, P1-2, P1-6; not P1-3, P1-4).
+  Verified by delegate counts (codex PERF-R-RES A), not only "not wrapped": FB-04 under `exact_reuse_disabled()`
+  makes 260 composed requests and 260 IAPWS calls, 0 wrapper calls; a repeated IAPWS request off reaches the
+  delegate 3/3 (on: 1/3). `tests/test_perf2_ab.py` F1 A/B now counts in-process: off 260 IAPWS calls, 0 wrapped; on
+  260 wrapped requests, 129 IAPWS calls; state, certificate and structural digest equal (the A/B is cached against
+  uncached). F2 (legacy route): 1 513 IAPWS calls off and on, 0 wrapped. Commits 55e2a774, 5c1e3d47 (55e2a774
+  expected no IAPWS call on F2; it is the legacy route's, never wrapped; test fixed, nothing else changed).
+- **Finding 4 (codex PERF-5-RES).** `scripts/coverage_matrix.py` `measure` passes `EvaluationContext(method.id,
+  provider.describe().data_sha256)` (as `compose.py:254` builds its own). Callers with a `None` context, grepped over
+  `src`, `scripts`, `benchmarks`, `tests`: only `coverage_matrix.py` reached a wrapped provider; `wheel_data_check.py:247`,
+  `v03_rc.py:504`, `tests/test_v03_wilson_ship.py:142`, `tests/test_s10_records.py:489/530` call legacy providers
+  directly (not wrapped, left as they are). The `context is None` branches, both `type: ignore[arg-type]` and the
+  test `test_a_call_without_context_is_answered_uncached` are gone. Unchanged outputs: `coverage_matrix.py --check`
+  clean, 132 triples, 50 admitted VERIFIED, 82 refused; the two f6 coverage tests pass. `coverage_matrix.py` is
+  named in `protocol.json` only as text (no digest covers it). Commit 3f58a7c1.
+- **DECISION PERF-5b-2 (finding 5: what a "Python float" is).** `_floats` requires `type(v) is float` exactly: an
+  ndarray, a list, an int and `np.float64` (a float subclass) are not stored. Probe (scratch, FB-04): every IAPWS
+  leaf is a Python float (109 values, 306 inner derivatives, 102 inner maps, 15 ok flashes), so no hit is lost.
+  Alternative: `isinstance(v, float)` (admits `np.float64`, immutable). Reversible by: one line in `cache.py`.
+  `_frozen_leaf` (the array-copy branch) is gone. Tests: codex's case (`setflags(write=True)`, `x[0]=42`: the next
+  call is a provider call, value 1.0, 0 entries) and six leaf kinds never stored (list, float64, int, inner array,
+  outer array, K-value array). Commit b162d31f.
+- **Finding 7.** `test_v_every_public_method_of_composed_provider_is_forwarded`: every public callable of
+  `ComposedProvider`'s MRO (without `object`) is defined on `_CachedComposition` itself. Commit 6b1786c1.
+- **DECISION PERF-5b-3 (finding 8b under codex PERF-R-RES A: the baseline mode).** `run.py --identity HEAD...
+  --identity-baseline BASE --mode M --fixture ... --kinds ...` (the head's own run flags are its declaration).
+  Prints the strict judge's rows and line over BASE plus heads, unchanged (the old and new judge print byte-identical
+  output with equal exit codes on count-run3 + PERF-5 head, P0 sets + count-run3, P0 sets), then
+  `PASS|FAIL identity-baseline baseline=<sha> heads=<n> added= lost= extra= crashed= tolerated=`. It passes exactly
+  when (1) each head holds exactly `declared_samples(protocol, M, fixtures, kinds)` (Runner.run_fixture's
+  enumeration; repeats included; `lost`, `extra`, `crashed` name `<file>@<mode>:<row>:<kind>:<index>`: a crash or a
+  removed record fails even where BASE holds the pair), (2) BASE holds exactly a full run in its own mode, and (3)
+  every strict token is a `BASELINE_DEVIATIONS` entry for BASE's git_sha that BASE's own line carries. One entry:
+  (3e5620f198fc, pins, F5D:cold), reason in code. Count and profile mode only: a timing run's repeats depend on the
+  dispersion and load rules, so `--mode timing` is refused (SystemExit), not guessed. Alternative: a token set
+  difference against BASE's raw line (the brief's first form; rejected by codex A: it would tolerate any token BASE
+  happens to carry). Reversible by: 51a9994c. No protocol change. Tests `tests/test_perf5b_identity_baseline.py`
+  (8): declaration = 43 lines of count-run3, 19 for F1-F3; head = count-run3's F1-F3 passes with
+  `tolerated=pins:F5D:cold`; a child_error on F1 cold fails `crashed=...@count:F1:cold:1` and `lost=` (the raw line
+  alone stays the baseline's); a removed F2 c1 fails `lost=`; a repeated record fails `extra=`; a changed F3 warm x
+  fails `added=differing:F3:warm`; the same baseline under another git_sha fails `added=pins:F5D:cold`; CLI and the
+  timing refusal.
+- **Finding 8c (logged, nothing changed).** `--exact-reuse-off` (`tests/conftest.py:282-284`) and
+  `exact_reuse_disabled()` set a `ContextVar` in the test process only. A solve in a spawned job process
+  (`ProcessExecutor`, `application/jobs/executor.py`, a `multiprocessing` spawn) or in a subprocess CLI runs with
+  reuse on. Affected under `--exact-reuse-off` (the A/B is vacuous for their process solves): the ProcessExecutor
+  files `test_m02_experiment_job.py`, `test_m02_kill_chain.py`, `test_m06_browser_smoke.py`, `test_t07_identity.py`,
+  `test_t07_store.py`, `test_t07_v17_reference.py`, `test_t07_w4c_process_executor.py`,
+  `test_t07_w4d_duplicate_jobs.py`, `test_t07_w4e_error_mapping.py` (support `t07_process_support.py`,
+  `t07_transport_support.py`); the subprocess-CLI files `test_doc_examples.py`, `test_syn001_oracle.py`,
+  `test_t07_conformance.py`, `test_t07_w5b_cli.py`, `test_x06_mcp_http.py`. Not affected: `tests/test_perf2_ab.py`
+  (inline executor; its F1 counts above prove the off side in-process) and `tests/f5/test_exact_reuse.py`. A/B claims
+  exclude those spawned solves (codex PERF-R-RES A); none is claimed.
