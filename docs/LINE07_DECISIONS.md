@@ -3053,3 +3053,11 @@ on the glue boundary (PERF-2e-1); presence by protocol and route with historical
 45 tests; surface 2545 passed, F0 PASS; manifest `evidence/PERF/30f20a135f5e/` implemented, HARVEST_SIZE (125, 1323,
 191). Judged: acceptance met. Sent to codex as PERF-2e-RES (PERF-2e-1 two documents by design; abc5526b in the exempt
 list; the glue-frame capture noted for PERF-6). Next on PERF: PERF-3 and PERF-4 briefs.
+
+## LINE07-PERF-2e-RES (2026-12-14, orchestrator)
+
+Codex (verbatim `docs/derivations/PERF-2e-RES-codex.md`): PERF-2e-1 stands; abc5526b dropped from the exempt list
+prospectively (history kept); one judge gap before strict identity is complete: `identity_across` does not compare the
+bound canonical digest across runs (codex's synthetic F4:cold pair with 'a'*64 vs 'b'*64 passed). No real drift seen.
+PERF-2f (sonnet-implementer, brief `docs/briefs/LINE07-PERF-2f.md`) at the next free slot; PERF-3 and PERF-4 proceed
+in parallel (codex).
