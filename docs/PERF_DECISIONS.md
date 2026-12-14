@@ -493,3 +493,11 @@ PERF part; binding). No `src/` change, no solve regenerated, no existing sample,
   to 318b90f90781c4264ded694a57593358438a2949333c0645e517ff82cb19a54d). Alternative: the exempt set derived from the
   amendments' `protocol_sha256_before` (rejected: the pilot's 9f181e7a is in no entry, and a later amendment would
   make this protocol's own samples exempt). Reversible by: one commit.
+- **Deletion controls (codex PERF-2d-RES).** `tests/test_perf2_reconstruct.py`: a module fixture runs a fresh
+  count-mode pilot at the current protocol (F1 cold and replay, F4 cold, F5D cold; about 2 min); each control edits a
+  temp copy and is judged with P1's count-run3 (all 31 pairs, exempt), whose baseline line is `missing=- unexpected=-
+  differing=- presence=- pins=F5D:cold bundle=-` (the raw F5D pin drift, kept). Controls and the token each adds:
+  F1 cold field deleted `presence=F1:cold`, `bundle=F1:cold`; F1 cold bundle digest deleted, the same; F4 cold field
+  deleted `presence=F4:cold`, `bundle=F4:cold`; F5D bundle digest added equal to its canonical `presence=F5D:cold`
+  (no mismatch to catch it); F5D bundle digest added unequal `presence=F5D:cold`, `bundle=F5D:cold`; F1 cold field
+  altered `bundle=F1:cold` only. Each fails the strict judge.

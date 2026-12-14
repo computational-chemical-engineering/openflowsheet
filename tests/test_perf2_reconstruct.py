@@ -7,7 +7,8 @@
 - The next protocol's benchmark-side `certificate_canonical_sha256` (PERF-2d, codex PERF-2b-RES (a))
   equals the bundle's certificate bytes on F1 (cold, replay) and, from PERF-2e-1, on the legacy
   route (F4 cold), beside the unchanged sample digest; a sample whose two disagree fails the
-  strict judge. PERF-2e-2's presence rules apply to new samples, by protocol digest.
+  strict judge. Under PERF-2e-2's presence rules (new samples, by protocol digest) a missing field,
+  a missing bundle digest, a bundle digest on F5D and an altered field each fail it.
 - without_PERF2: the head registry with only `cubic.pr-v1`'s `self_sha256` restored reproduces the
   prior pin 1b705c14 and P0's snapshot bytes.
 - The reconstruction (`benchmarks/perf/reconstruct.py`) reproduces every affected row's exact P0
@@ -367,6 +368,24 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
         )
 
 
+#: In a control's edit: the sample's own canonical digest (a bundle digest no mismatch can catch).
+CANONICAL: Final = "<canonical>"
+
+
+def _fresh_copy(tmp_path: Path, fresh: Path, edits: dict[str, dict[str, Any]]) -> Path:
+    lines = []
+    for line in fresh.read_text("utf-8").splitlines():
+        sample = json.loads(line)
+        edit = edits.get(f"{sample['fixture']}:{sample['kind']}", {})
+        canonical = sample.get("certificate_canonical_sha256")
+        lines.append(
+            json.dumps(sample | {k: canonical if v == CANONICAL else v for k, v in edit.items()})
+        )
+    path = tmp_path / "fresh.jsonl"
+    path.write_text("\n".join(lines) + "\n", "utf-8")
+    return path
+
+
 def test_a_new_sample_set_meets_the_presence_rules(
     fresh: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -379,6 +398,38 @@ def test_a_new_sample_set_meets_the_presence_rules(
         for path in (*reconstruct.P0_SETS, reconstruct.HEAD_SAMPLES)
         for s in reconstruct.load_samples(path).values()
     )
+
+
+@pytest.mark.parametrize(
+    ("edits", "presence", "bundle"),
+    [
+        ({"F1:cold": {"certificate_canonical_sha256": None}}, "F1:cold", "F1:cold"),
+        ({"F1:cold": {"bundle_certificate_sha256": None}}, "F1:cold", "F1:cold"),
+        ({"F4:cold": {"certificate_canonical_sha256": None}}, "F4:cold", "F4:cold"),
+        ({"F5D:cold": {"bundle_certificate_sha256": CANONICAL}}, "F5D:cold", "-"),
+        ({"F5D:cold": {"bundle_certificate_sha256": "1" * 64}}, "F5D:cold", "F5D:cold"),
+        ({"F1:cold": {"certificate_canonical_sha256": "0" * 64}}, "-", "F1:cold"),
+    ],
+    ids=[
+        "field_deleted",
+        "bundle_deleted",
+        "legacy_field_deleted",
+        "f5d_bundle_added",
+        "f5d_bundle_added_unequal",
+        "altered",
+    ],
+)
+def test_each_deletion_control_fails_the_strict_judge(
+    tmp_path: Path,
+    fresh: Path,
+    capsys: pytest.CaptureFixture[str],
+    edits: dict[str, dict[str, Any]],
+    presence: str,
+    bundle: str,
+) -> None:
+    code, line = _judge([reconstruct.HEAD_SAMPLES, _fresh_copy(tmp_path, fresh, edits)], capsys)
+    assert code == 1
+    assert f" presence={presence} pins=F5D:cold bundle={bundle}" in line, line
 
 
 def test_bundle_unbound_names_a_missing_required_side() -> None:
