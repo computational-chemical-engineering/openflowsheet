@@ -3165,3 +3165,10 @@ unverified; Windows native distribution held), K0-29 (License-Expression) sent t
 until K0-27 is ruled (CI would fail on that row). Incident: a shared-scratchpad file collision between the K0d and
 PERF engineers wrote one stray file into the perf worktree; K0d deleted it; both worktrees verified clean. Next
 briefs name a per-agent scratch subdirectory. Both agent slots: PERF-R (reviewer) only now.
+
+## LINE07-K0d-RES (2026-12-14, codex 16:34Z; verbatim `docs/derivations/K0d-RES-codex.md`)
+
+K0-27 glibc-crt accepted-scoped (traced x86_64 manylinux image only, distribution held, evidence recorded); K0-28 MSVC
+held with a release capture list; K0-29 wheels `Apache-2.0 AND BSD-3-Clause AND MIT`, sdist `Apache-2.0` if notices
+only, dynamic metadata. No push or distribution authorization implied. K0d2 (opus-engineer, brief
+`docs/briefs/LINE07-K0d2.md`) applies it; then push wp/K0 for CI (CI must judge), then K0e.
