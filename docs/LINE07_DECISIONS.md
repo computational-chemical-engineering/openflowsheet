@@ -3261,3 +3261,8 @@ it. P1 code complete; next PERF-6.
 
 - On the re-worded text (tolerance, not bitwise). Order when PERF-6's timing run ends: vr-push action A first (its
   checks), then K1P (opus-engineer, `docs/briefs/LINE07-K1P.md`); K1P's own timings wait for PERF-6's count run.
+
+## 2026-12-14 POL-1: pre-1.0 policy (the user's proposal; codex agrees with guardrails)
+
+- Codex filed verbatim `docs/derivations/POL-1-codex.md`. Card `ofs-line07-pre10-policy` (A policy plus standing
+  merge approval, B policy only, C no change; rec A), file `docs/briefs/LINE07-POL-card.md`.
