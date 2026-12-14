@@ -805,3 +805,20 @@ One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   At 6687568c only the two coverage tests and the PERF-5 file were rerun (the change touches only `context=None`
   calls, which no route path makes).
 - Lint: ruff check, ruff format --check, mypy clean on `cache.py` and `v2_compiled_run.py`; ruff on the test.
+
+## PERF-5b
+
+Brief `docs/briefs/LINE07-PERF-5b.md` (main) with its addendum (codex PERF-R-RES A, binding); findings
+`docs/PERF-review.md` 1-5, 7, 8b, 8c. One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`). Commits named per entry.
+
+- **Finding 1 (I1, signed zero).** `_CachedComposition` forwards a request whose state holds a -0.0 in n, T, P or
+  any attribute value (the only numbers `_property_key`/`_flash_key` encode; phase, properties, derivatives,
+  specification and the context fields are strings) to the composed provider: neither looked up nor stored. Tests at
+  the wrapper, both call orders, bitwise against an unwrapped composition: the reviewer's PR-C1 pair and -0.0 T, P,
+  attribute on IAPWS (scripted echo delegate); 8/8 fail with the bypass disabled. Commit 4f1b5d0f.
+- **DECISION PERF-5b-1 (finding 2; orchestrator's default, codex PERF-R-RES A supports it).** `_CACHED_METHODS` =
+  `{"composed.iapws95-v1"}`. Reason: reviewer's per-call timing (uncached / hit / miss, us) Wilson 26/75/115, PR-C1
+  100/76/195 (break-even about 80 % hits), IAPWS 623/71/725 (about 15 %); only IAPWS has a measured net saving (FB-04).
+  Alternative: keep PR-C1 behind a measured hit rate. Reversible by: one line in `v2_compiled_run.py`. Tests: PR-C1
+  and Wilson join (vi) "not wrapped"; the Wilson mechanism tests (I6 hits, delegated face) build a local
+  `_CachedComposition`; (v) runs on IAPWS only.

@@ -1,10 +1,9 @@
-"""PERF-5 (PERF-plan §5 P1-6, codex PERF-5a-RES): the exact property cache on the three delegated
-compositions of the v2-compiled route.
+"""PERF-5 (PERF-plan §5 P1-6, codex PERF-5a-RES): the exact property cache on the delegated
+IAPWS-95 composition of the v2-compiled route (PERF-5b-1: IAPWS only).
 
-`_Material.fresh` wraps a `composed.iapws95-v1`, `composed.pr-c1-v1` or `composed.wilson-ig-v2`
-composition in its own `_CachedComposition`, an `ExactPropertyCache(ok_only=True, isolate=True)`
-behind the `ComposedProvider` type. What is proved here, each against a call-counting spy rather
-than the cache's own counters:
+`_Material.fresh` wraps a `composed.iapws95-v1` composition in its own `_CachedComposition`, an
+`ExactPropertyCache(ok_only=True, isolate=True)` behind the `ComposedProvider` type. What is proved
+here, each against a call-counting spy rather than the cache's own counters:
 
 - (i) I6: a caller that mutates a result (values, derivatives outer and inner, `k_values`), the
   first one or a later one, cannot change what the next hit returns, and the hit makes no call;
@@ -13,7 +12,8 @@ than the cache's own counters:
 - (iv) I2: the solver's and the verifiers' fresh compositions hold distinct caches;
 - (v) dispatch and descriptions: the wrapped provider is a `ComposedProvider`, its `describe()`
   and `describe_method()` are the unwrapped ones, and the delegated face still builds;
-- (vi) CoolProp-HEOS and the native method are not wrapped;
+- (vi) PR-C1, Wilson, CoolProp-HEOS and the native method are not wrapped (the mechanism tests
+  on PR-C1 and Wilson build a `_CachedComposition` themselves);
 - (vii) the byte image of every result FB-04's route is handed is the same cached and uncached
   (supplementary to (i), codex 5a-3), and no consumer mutates one;
 - (viii) FB-04's IAPWS-95 provider is called once per distinct `ok` request in each instance, and
@@ -61,7 +61,7 @@ ROOT: Final = Path(__file__).resolve().parents[1]
 FB04: Final = ROOT / "benchmarks/f5/fb04/revision.json"
 CONTEXT: Final = EvaluationContext(model_version="perf5", constants_sha256="0" * 64)
 STATE: Final = StreamState(n=(1.0, 1.0, 1.0), temperature=360.0, pressure=P_REF)
-WRAPPED: Final = ("composed.iapws95-v1", "composed.pr-c1-v1", "composed.wilson-ig-v2")
+WRAPPED: Final = ("composed.iapws95-v1",)
 
 
 def image(value: object) -> bytes:
@@ -453,15 +453,21 @@ def test_v_the_wrapped_provider_dispatches_and_describes_as_the_unwrapped(
 
 
 def test_v_the_wilson_composition_keeps_its_delegated_face() -> None:
-    _, wrapped = _material_of("composed.wilson-ig-v2").fresh()
-    assert delegated_face(wrapped) is not None
+    """The mechanism on a local wrapper (Wilson is not in `_CACHED_METHODS`, PERF-5b-1)."""
+    composed = compose(
+        method("composed.wilson-ig-v2"), legacy_lock("composed.wilson-ig-v2"), SUBSTREAM
+    )
+    assert delegated_face(route._CachedComposition(composed)) is not None
 
 
-# -- (vi) out of scope: CoolProp-HEOS and native --------------------------------------------------
+# -- (vi) out of scope: PR-C1, Wilson (PERF-5b-1), CoolProp-HEOS and native -------------------
 
 
-@pytest.mark.parametrize("identifier", ["composed.coolprop-heos-v1", "cubic.pr-v1"])
-def test_vi_coolprop_and_native_are_not_wrapped(identifier: str) -> None:
+@pytest.mark.parametrize(
+    "identifier",
+    ["composed.pr-c1-v1", "composed.wilson-ig-v2", "composed.coolprop-heos-v1", "cubic.pr-v1"],
+)
+def test_vi_pr_c1_wilson_coolprop_and_native_are_not_wrapped(identifier: str) -> None:
     _, provider = _material_of(identifier).fresh()
     assert not isinstance(provider, route._CachedComposition)
     assert type(provider) in (ComposedProvider, NativeProvider)
@@ -600,9 +606,8 @@ def test_viii_the_provider_is_called_once_per_distinct_ok_request(fb04: Any) -> 
 def test_a_call_without_context_is_answered_uncached() -> None:
     """`scripts/coverage_matrix.py` `measure` flashes the route's provider with `context=None`
     (outside the frozen protocol, which the legacy providers tolerate): no key, no store."""
-    _, provider = _material_of("composed.wilson-ig-v2").fresh()
-    components = provider.describe().components
-    state = StreamState(n=tuple(1.0 for _ in components), temperature=330.0, pressure=101325.0)
+    _, provider = _material_of("composed.iapws95-v1").fresh()
+    state = StreamState(n=(1.0,), temperature=330.0, pressure=101325.0)
     found = [provider.flash(FlashRequest(state=state), None) for _ in range(2)]  # type: ignore[arg-type]
     assert found[0].status == "ok" and image(found[0]) == image(found[1])
     assert provider._cache.counters.requested_evaluations == 0

@@ -199,12 +199,13 @@ def _unavailable(construct: str, foundation: str) -> Coded:
 
 # -- the lock and the material model --
 
-#: PERF-5 (PERF-plan §5 P1-6, codex PERF-5a-RES): the delegating methods whose legacy providers
-#: answered bit-equal on every repeat (PERF-5a (ii)). Not `composed.coolprop-heos-v1` (its
-#: `AbstractState` carries state between calls, OQ-6) and no native method.
-_CACHED_METHODS: Final[frozenset[str]] = frozenset(
-    {"composed.iapws95-v1", "composed.pr-c1-v1", "composed.wilson-ig-v2"}
-)
+#: PERF-5 (PERF-plan §5 P1-6, codex PERF-5a-RES): the delegating methods whose answers go through
+#: the exact property cache. PERF-5b-1 (PERF-R finding 2, codex PERF-R-RES A): IAPWS-95 only, the
+#: one method with a measured net saving (FB-04); the key costs about 70 us a call, so
+#: `composed.pr-c1-v1` breaks even near 80 % hits and `composed.wilson-ig-v2` loses even on a hit.
+#: Not `composed.coolprop-heos-v1` (its `AbstractState` carries state between calls, OQ-6) and no
+#: native method.
+_CACHED_METHODS: Final[frozenset[str]] = frozenset({"composed.iapws95-v1"})
 
 
 class _CachedComposition(ComposedProvider):
