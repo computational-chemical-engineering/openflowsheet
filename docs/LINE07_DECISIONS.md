@@ -3226,3 +3226,16 @@ it. P1 code complete; next PERF-6.
   samples counted as held by `coverage_tokens`). PERF-5b-4: keep ADR 0060 D3 source-byte hashing; add a full
   compiler_sha256 pin test. PERF-6 waits for the fix: the baseline verdict is not relied on until it passes.
 - Work order PERF-5c (opus-engineer, wp/PERF), brief `docs/briefs/LINE07-PERF-5c.md`.
+
+## 2026-12-14 PERF-5c judged MET (orchestrator)
+
+- wp/PERF 203c7e33, 3a4bea23, 65c67bcd. Codex's all-skipped head exits 1 (`skipped_required` x19, `lost` x19);
+  one skipped fails; S2's registered skip passes; child_error with skip flag fails. Pin test in check.sh's pytest
+  step (all legs). F1 baseline identity PASS; surface 2545 passed 28 skipped; F0 PASS. Spot-check: skip and pin
+  tests rerun by the orchestrator, 5 passed. For codex: PERF-5c-1 (a skip-shaped sample with an outcome now counts as
+  `unexpected` in the strict judge) and PERF-5c-2 (pin not in F0: M9 holds none of the 55 compiler modules; a
+  separate F0 measure is a design-lane call, parked for the PERF reviewer or ADR 0057's owner).
+- Next: PERF-6 (sonnet-implementer, brief `docs/briefs/LINE07-PERF-6.md`). Host kept quiet during its timing run:
+  no second agent (K0e waits until the timing run ends, DECISION below).
+- DECISION LINE07-PERF6-quiet: K0e during PERF-6's timing run -> wait. Alternative: run K0e beside it (local builds
+  would perturb the timings). Reversible by: launching K0e earlier at the cost of a timing rerun.
