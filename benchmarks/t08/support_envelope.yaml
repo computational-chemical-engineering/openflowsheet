@@ -11128,3 +11128,21 @@ harvest:
   class: P
   to: []
   note: "process note: derived targets verified on hand-assembled sheets only until W3-WO13 admits the route (VR note M8); VR reviewer"
+- manifest: evidence/VR/e841c3403390f04ed71b50227958992665b07556/manifest.json
+  item: limitations[0]
+  sha256: 30ad554a36c54e99358de286ab6649a3fa344d0086435ed6a9f02b9bcf92f9d9
+  class: P
+  to: []
+  note: "provenance note: software verification of wp/VR, tested by CI 49165151416 on the four legs; not reviewed by a human"
+- manifest: evidence/VR/e841c3403390f04ed71b50227958992665b07556/manifest.json
+  item: limitations[1]
+  sha256: 3c36765e8f1e3f9eb11b5a6c2bd6136c1ef0fa84be2ebc29a18a2a69790b1435
+  class: P
+  to: []
+  note: "process note: VR review items 3 and 4 open as follow-ups (docs/VR_DECISIONS.md ## VR-4); VR reviewer"
+- manifest: evidence/VR/e841c3403390f04ed71b50227958992665b07556/manifest.json
+  item: limitations[2]
+  sha256: 0a1e39e26b4296d307e78ed9f8e511c20330da41afe34eddf1c87e33381fbfde
+  class: P
+  to: []
+  note: "process note: derived targets verified on hand-assembled sheets only until W3-WO13 admits the route (VR note M8); VR reviewer"
