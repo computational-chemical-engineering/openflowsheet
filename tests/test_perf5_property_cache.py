@@ -40,6 +40,7 @@ from compose_support import SUBSTREAM, legacy_lock, method, stack  # noqa: E402
 
 import openflowsheet.application.v2_compiled_run as route  # noqa: E402
 from openflowsheet.compiled import EvaluationContext  # noqa: E402
+from openflowsheet.material.state import EvaluationState  # noqa: E402
 from openflowsheet.methods.compose import ComposedProvider, compose  # noqa: E402
 from openflowsheet.methods.delegated_face import delegated_face  # noqa: E402
 from openflowsheet.methods.native import NativeProvider  # noqa: E402
@@ -328,6 +329,98 @@ def test_iii_a_one_ulp_change_in_any_input_misses() -> None:
         assert spy.calls == count
     cache.evaluate_phase(_phase_request(), CONTEXT)
     assert spy.calls == 4
+
+
+# -- I1: the sign of zero (PERF-R finding 1, codex PERF-R-RES A) --------------------------------
+
+
+def _counted(identifier: str) -> tuple[Any, dict[str, int], ComposedProvider]:
+    """`_CachedComposition` directly over a fresh composition of `identifier`, its delegate calls
+    counted, and a second, unwrapped composition of the same lock for the uncached bits."""
+    composed = compose(method(identifier), legacy_lock(identifier), SUBSTREAM)
+    calls = {"n": 0}
+    inner_phase, inner_flash = composed.evaluate_phase, composed.flash
+
+    def counted_phase(request: PropertyRequest, context: EvaluationContext) -> PropertyResult:
+        calls["n"] += 1
+        return inner_phase(request, context)
+
+    def counted_flash(request: FlashRequest, context: EvaluationContext) -> FlashResult:
+        calls["n"] += 1
+        return inner_flash(request, context)
+
+    composed.evaluate_phase = counted_phase  # type: ignore[method-assign]
+    composed.flash = counted_flash  # type: ignore[method-assign]
+    plain = compose(method(identifier), legacy_lock(identifier), SUBSTREAM)
+    return route._CachedComposition(composed), calls, plain
+
+
+def _zero_pair(sign: float, size: int) -> FlashRequest:
+    n = (math.copysign(0.0, sign), *(1.0 for _ in range(size - 1)))
+    return FlashRequest(state=StreamState(n=n, temperature=330.0, pressure=101325.0))
+
+
+@pytest.mark.parametrize("first", [1.0, -1.0], ids=["plus-then-minus", "minus-then-plus"])
+def test_i1_the_signed_zero_pair_returns_the_uncached_bits(first: float) -> None:
+    """The reviewer's pair at the wrapper (n=(+-0.0,1,1,1,1), 330 K, 101325 Pa), both orders: each
+    answer is bit-equal to the uncached provider's for the same request. A negative zero is
+    neither looked up nor stored: it reaches the delegate every time, and the +0.0 request after
+    it misses."""
+    wrapped, calls, plain = _counted("composed.pr-c1-v1")
+    size = len(plain.describe().components)
+    order = [_zero_pair(first, size), _zero_pair(-first, size)]
+    for count, request in enumerate(order, start=1):
+        assert image(wrapped.flash(request, CONTEXT)) == image(plain.flash(request, CONTEXT))
+        assert calls["n"] == count
+    negative = _zero_pair(-1.0, size)
+    assert image(wrapped.flash(negative, CONTEXT)) == image(plain.flash(negative, CONTEXT))
+    assert calls["n"] == 3  # never a hit
+    positive = _zero_pair(1.0, size)
+    assert image(wrapped.flash(positive, CONTEXT)) == image(plain.flash(positive, CONTEXT))
+    assert calls["n"] == 3  # the +0.0 entry is a hit
+    # The pair's answers do differ in the sign of a zero: a hit across the pair would be caught.
+    assert image(plain.flash(negative, CONTEXT)) != image(plain.flash(positive, CONTEXT))
+
+
+@pytest.mark.parametrize("where", ["T", "P", "attribute"])
+@pytest.mark.parametrize("first", [1.0, -1.0], ids=["plus-then-minus", "minus-then-plus"])
+def test_i1_a_negative_zero_t_p_or_attribute_is_never_looked_up_or_stored(
+    where: str, first: float
+) -> None:
+    """At the wrapper over the one wrapped method, `composed.iapws95-v1`, with a scripted delegate
+    whose answer carries the request's own numbers by their bits (so a hit across the sign of
+    zero would return the other request's bits)."""
+    composed = compose(method("composed.iapws95-v1"), legacy_lock("composed.iapws95-v1"), SUBSTREAM)
+    calls = {"n": 0}
+
+    def echo(request: PropertyRequest, context: EvaluationContext) -> PropertyResult:
+        calls["n"] += 1
+        state = request.state
+        found = [*state.n, state.temperature, state.pressure]
+        found += [v for _, values in getattr(state, "attributes", ()) for v in values]
+        return PropertyResult(
+            status="ok", phase_signature="LIQUID", values={f"v{i}": v for i, v in enumerate(found)}
+        )
+
+    composed.evaluate_phase = echo  # type: ignore[method-assign]
+    wrapped = route._CachedComposition(composed)
+
+    def request(sign: float) -> PropertyRequest:
+        zero = math.copysign(0.0, sign)
+        state: Any
+        if where == "attribute":
+            state = EvaluationState((1.0,), 300.0, P_REF, (("a", (zero, 1.0)),))
+        else:
+            state = StreamState(
+                (1.0,), zero if where == "T" else 300.0, zero if where == "P" else P_REF
+            )
+        return PropertyRequest(state=state, phase="LIQUID", properties=("h",))
+
+    for count, sign in enumerate((first, -first, -1.0, 1.0), start=1):
+        found = wrapped.evaluate_phase(request(sign), CONTEXT)
+        assert image(found) == image(echo(request(sign), CONTEXT))
+        calls["n"] -= 1  # the reference call above
+        assert calls["n"] == (count if count < 4 else 3)  # the last (+0.0) is a hit
 
 
 # -- the route's compositions -------------------------------------------------------------------

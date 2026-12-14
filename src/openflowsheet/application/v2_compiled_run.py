@@ -95,6 +95,7 @@ from openflowsheet.material.layout import (
 from openflowsheet.material.model import Composition, MaterialModel
 from openflowsheet.material.phase_id import render_phase_set
 from openflowsheet.material.scales import EnergyScales, PolicyScalesError, energy_scales
+from openflowsheet.material.state import EvaluationState, StreamState
 from openflowsheet.methods.compose import ComposedProvider, CompositionRefusedError
 from openflowsheet.methods.description import MethodDescription
 from openflowsheet.methods.lock_view import DataLock
@@ -229,18 +230,33 @@ class _CachedComposition(ComposedProvider):
 
     # A caller outside the frozen protocol passes no context (`scripts/coverage_matrix.py`
     # `measure`): no key can be built without one, so it is answered uncached, as before PERF-5.
+    # A request with a negative zero among its numbers is answered uncached too (PERF-R finding 1,
+    # I1): the key encodes -0.0 as +0.0 (ADR 0001 D1.5), so such a request is neither looked up
+    # nor stored.
 
     def evaluate_phase(
         self, request: PropertyRequest, context: EvaluationContext | None
     ) -> PropertyResult:
-        if context is None:
+        if context is None or _negative_zero(request.state):
             return self._composed.evaluate_phase(request, context)  # type: ignore[arg-type]
         return self._cache.evaluate_phase(request, context)
 
     def flash(self, request: FlashRequest, context: EvaluationContext | None) -> FlashResult:
-        if context is None:
+        if context is None or _negative_zero(request.state):
             return self._composed.flash(request, context)  # type: ignore[arg-type]
         return self._cache.flash(request, context)
+
+
+def _negative_zero(state: StreamState | EvaluationState) -> bool:
+    """Does any number the P1-6 key encodes (`thermo/cache.py` `_state_document`: n, T, P and
+    every attribute value; the rest of the key is strings) carry a negative zero?"""
+    values = (
+        *state.n,
+        state.temperature,
+        state.pressure,
+        *(value for _, found in getattr(state, "attributes", ()) for value in found),
+    )
+    return any(value == 0.0 and math.copysign(1.0, value) < 0.0 for value in values)
 
 
 @dataclass(frozen=True)
