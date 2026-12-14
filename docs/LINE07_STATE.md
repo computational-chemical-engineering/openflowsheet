@@ -88,8 +88,9 @@ background (restart after a reset).
   requirements; verbatim `docs/derivations/PERF-R-RES-codex.md`); a Desk card only if a switch is proposed. Then the
   conditional ADR 0079 acceptance card.
 - **VR:** merged into local main 9df14399 (card `ofs-line07-vr-merge` executed, STOPPED before push: harvest a50 fails
-  in the main checkout on a git-ignored local file; clean-worktree checks pass). Card **`ofs-line07-vr-push` open on
-  the Desk**: check it yourself on resume (ArtifactData get, then the verifier with action A exactly as in the card).
+  in the main checkout on a git-ignored local file; clean-worktree checks pass). Card **`ofs-line07-vr-push` signed A and VERIFIED**
+  (19:08:44Z): execute A verbatim (card text) as soon as PERF-6's timing run ends (DECISION LINE07-VRPUSH-defer),
+  then write `executed` on the card.
   Follow-up WO (small, branch): `scripts/t08_support_matrix.py:291 _manifests` skips git-ignored paths, with a test.
 - main is about 90 commits ahead of origin (the VR merge plus docs-only LINE07 logs), all local.
 - Briefs give each agent its own scratch subdirectory (a K0d/PERF scratch collision happened once).

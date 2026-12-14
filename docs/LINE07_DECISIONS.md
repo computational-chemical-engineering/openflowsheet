@@ -3239,3 +3239,10 @@ it. P1 code complete; next PERF-6.
   no second agent (K0e waits until the timing run ends, DECISION below).
 - DECISION LINE07-PERF6-quiet: K0e during PERF-6's timing run -> wait. Alternative: run K0e beside it (local builds
   would perturb the timings). Reversible by: launching K0e earlier at the cost of a timing rerun.
+
+## 2026-12-14 card ofs-line07-vr-push signed A (19:08:44Z), VERIFIED by the orchestrator (key 032ee0a5ae620a90)
+
+- Main after 9df14399: docs and .claude commits only (git diff outside docs/.claude empty).
+- DECISION LINE07-VRPUSH-defer: execute A after PERF-6's timing run ends, not now. Alternative: run F0 and the tests
+  now (they load the host during P1's timing samples, a rerun of hours). Reversible by: running A at once; the card is
+  for one execution, not for a time.
