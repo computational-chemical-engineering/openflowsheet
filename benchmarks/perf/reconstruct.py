@@ -30,7 +30,7 @@ reversible, never a mask. Per affected row it
    every bundle artifact byte-identical to P0's.
 
 The pack (`--prepare`) holds the preimages under `evidence/**/artifacts/` (not committed); its
-archive is committed (`PACK_ARCHIVE`, sha256 pinned; PERF-2e) and `--extract DIR` restores it safely.
+archive is committed (`PACK_ARCHIVE`, sha256 pinned; PERF-2e); `--extract DIR` restores it safely.
 The pack must hold exactly the required preimages and bundles on both sides (`required_sets`, from
 `protocol.json` and each sample's role; codex PERF-2b-RES): a missing or an extra one fails.
 `--controls` runs PERF-2-RES 1's five negative controls and PERF-2b-RES's `missing_bundle` (each
@@ -96,9 +96,10 @@ DEFAULT_PACK: Final = EVIDENCE / "3e5620f198fc/reconstruct/artifacts/pack"
 #: The pack's committed per-file listing (PERF-2d, DECISION PERF-2d-1: taken at 7dc6a820992a);
 #: `--check` refuses a pack whose listing differs from it.
 PACK_LISTING: Final = EVIDENCE / "7dc6a820992a/reconstruct/pack-listing.json"
-#: The pack's archive, committed beside its listing (PERF-2e, codex PERF-2d-RES; DECISION PERF-2d-2's
-#: copy outside the repository was `~/.cache/line07/evidence/PERF-2b-pack-ad2d52d8bf66.tar.xz`, the
-#: same bytes). `--extract` refuses any other bytes.
+#: The pack's archive, committed beside its listing (PERF-2e, codex PERF-2d-RES). DECISION
+#: PERF-2d-2's copy outside the repository,
+#: `~/.cache/line07/evidence/PERF-2b-pack-ad2d52d8bf66.tar.xz`, holds the same bytes.
+#: `--extract` refuses any other bytes.
 PACK_ARCHIVE: Final = EVIDENCE / "7dc6a820992a/reconstruct/pack.tar.xz"
 PACK_ARCHIVE_SHA256: Final = "e564b4be190c12064132d2d53db459e802d1df7f0d1e57eb1bd44016398b4248"
 #: PERF-2-5's registry row: the one extension whose `self_sha256` P1 moved.
