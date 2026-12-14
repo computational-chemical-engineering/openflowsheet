@@ -405,7 +405,9 @@
   "per_sample": [
    "x_sha256 (v2: float64 bytes of result.x; legacy: digest of execute_plan's state)",
    "certificate_sha256 (sha256 of json.dumps(certificate.as_document(), sort_keys=True, default=str))",
-   "structural_sha256 (the solve response's)"
+   "structural_sha256 (the solve response's)",
+   "certificate_canonical_sha256 (from PERF-2d-3: sha256 of canonical_json(certificate.as_document()), the bundle's solution-certificate.json bytes, hashed after the measured window; benchmark-side, dual-written beside certificate_sha256, which is unchanged; v2_compiled route only)",
+   "bundle_certificate_sha256 (sha256 of the sample's bundle certificate file, a replay's its rerun's; none without a bundle) and hash_scheme {certificate_sha256: json-dumps-sort-keys-default-str-v1, certificate_canonical_sha256: canonical-json-v1}; a sample carrying both digests unequal is flagged certificate_bundle_mismatch and fails the identity judge (bundle=)"
   ],
   "rule": "per fixture and kind, timing, count and profile give equal x and certificate digests (gate P0 (5))",
   "existing_pins": {
@@ -856,6 +858,13 @@
    "before_any_sample": false,
    "protocol_sha256_before": "cd3391579666491e0e4434b656eca893fcd30aa20f3822ad49bc27afff3b2076",
    "what": "gate P0 (3)'s upper bound missed in timing-run1 on F1 replay (other 0.153-0.178 s) and F3's warm process (other = glue + 0.36-0.40 ms, 0.0276-0.0577 s); a profile and timing smoke outside evidence named the operations: on the replay, JobService.reproduce's job layer, the fresh session's bundle (revision_run.run_v2_compiled_session through the module attribute revision_replay calls) and reproduce_bundle's own work ('replay'); in solve_route, the job runner's stage events (_Body.at: store writes) counted only directly inside 'glue' ('stage'); X1's warm discard (other 40-41 ms) is the refusal's projected message (operations.project_error: the catalogue's lazy load), added to the legacy route's 'respond'. The runner reports the upper bound beside other >= 0 (partition.upper_bound). Affected rows to re-measure: F1 replay; F2, F3 and F4 every kind (stage); X1 cold and warm (respond); no other row enters a new target"
+  },
+  {
+   "date": "2026-12-14",
+   "decision": "PERF-2d-3",
+   "before_any_sample": false,
+   "protocol_sha256_before": "cc0fead2e9cafb40d71a39b1a162196f1be8b8465c1809418757ee2777a448cd",
+   "what": "codex PERF-2b-RES (a), for the next protocol only: the sample digest certificate_sha256 hashes json.dumps(as_document(), sort_keys=True, default=str), whose text is not in any bundle (canonical JSON spells 1.0 as 1), so PERF-2b had to regenerate preimages; each sample now also carries certificate_canonical_sha256 = sha256(canonical_json(as_document())), checked against its bundle's certificate file where one exists. Dual-written and versioned (hash_scheme); certificate_sha256 keeps its scheme, so P0, the F5D pins and the PERF-2b proof stay comparable and immutable; the typed digest keeps the float/int distinction the canonical one drops. No existing sample, bundle or pin is rewritten."
   }
  ],
  "n_table_source": {

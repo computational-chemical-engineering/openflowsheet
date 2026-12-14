@@ -4,6 +4,9 @@
   plus count-run3 on exactly the 17 (fixture, kind) pairs of PERF-2's raw drift; it fails on a
   missing pair, a structural-only difference, a wrong digest presence and a status difference.
 - The leaf classifier registers only PERF-2-RES's moves and refuses anything else.
+- The next protocol's benchmark-side `certificate_canonical_sha256` (PERF-2d, codex PERF-2b-RES (a))
+  equals the bundle's certificate bytes on F1 (cold, replay), beside the unchanged sample digest;
+  a sample whose two disagree fails the strict judge.
 - without_PERF2: the head registry with only `cubic.pr-v1`'s `self_sha256` restored reproduces the
   prior pin 1b705c14 and P0's snapshot bytes.
 - The reconstruction (`benchmarks/perf/reconstruct.py`) reproduces every affected row's exact P0
@@ -29,7 +32,7 @@ import pytest
 ROOT: Final = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from benchmarks.perf import reconstruct  # noqa: E402
+from benchmarks.perf import reconstruct, run  # noqa: E402
 from benchmarks.perf.run import identity_across  # noqa: E402
 
 PROTOCOL: Final = json.loads((ROOT / "benchmarks/perf/protocol.json").read_text("utf-8"))
@@ -275,3 +278,41 @@ def test_check_without_the_pack_never_passes(
     assert reconstruct.main(["--check", "--pack", str(tmp_path / "absent")]) == 1
     out = capsys.readouterr().out
     assert out.startswith("MISSING pack ") and "PASS" not in out
+
+
+def test_the_canonical_certificate_digest_is_the_bundles_bytes(tmp_path: Path) -> None:
+    import hashlib
+
+    argv = ["--mode", "count", "--pilot", "--fixture", "F1", "--kinds", "cold", "replay"]
+    out, work = tmp_path / "out", tmp_path / "work"
+    assert run.main([*argv, "--out", str(out), "--work", str(work), "--core", "3"]) == 0
+    samples = reconstruct.load_samples(out / "samples.jsonl")
+    reference = reconstruct.load_samples(reconstruct.HEAD_SAMPLES)
+    assert sorted(samples) == ["F1-cold-1", "F1-replay-1"]
+    for key, sample in samples.items():
+        bundle = reconstruct.bundle_of(sample)
+        assert bundle is not None
+        held = hashlib.sha256((bundle / reconstruct.CERTIFICATE).read_bytes()).hexdigest()
+        assert sample["certificate_canonical_sha256"] == held == sample["bundle_certificate_sha256"]
+        assert sample["certificate_sha256"] == reference[key]["certificate_sha256"] != held
+        assert sample["hash_scheme"] == run.HASH_SCHEME and sample["flags"] == []
+    if reconstruct.DEFAULT_PACK.is_dir():
+        packed = reconstruct.DEFAULT_PACK / "head/F1-cold-1/bundle" / reconstruct.CERTIFICATE
+        assert hashlib.sha256(packed.read_bytes()).hexdigest() == held
+
+
+def test_strict_identity_fails_a_sample_unbound_from_its_bundle(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def edit(sample: dict[str, Any]) -> dict[str, Any]:
+        if (sample.get("fixture"), sample.get("kind")) == ("F2", "c1"):
+            return sample | {
+                "certificate_canonical_sha256": "0" * 64,
+                "bundle_certificate_sha256": "1" * 64,
+            }
+        return sample
+
+    code, line = _judge([_edited(tmp_path, "s.jsonl", edit)], capsys)
+    assert code == 1 and line.endswith(" bundle=F2:c1")
+    code, line = _judge([reconstruct.P0_SAMPLES], capsys)
+    assert code == 0 and line.endswith(" bundle=-")

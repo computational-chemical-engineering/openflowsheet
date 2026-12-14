@@ -50,7 +50,7 @@ import sys
 import tarfile
 import tempfile
 from collections import Counter
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final
@@ -862,7 +862,7 @@ def prepare(pack: Path, regenerated: tuple[Path, Path]) -> int:
     return 1 if bad or verdict.failures else 0
 
 
-def listing_sha256(files: list[Mapping[str, Any]]) -> str:
+def listing_sha256(files: Sequence[Mapping[str, Any]]) -> str:
     """The pack's listing digest (PERF-2b's): SHA-256 over `path NUL sha256 LF` per file."""
     return hashlib.sha256(
         b"".join(f"{f['path']}\0{f['sha256']}\n".encode() for f in files)

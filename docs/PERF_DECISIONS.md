@@ -410,3 +410,18 @@ solve regenerated, no existing sample, bundle, pin or digest rewritten.
   it would make the proof reproducible in any clone holding the P0 objects; rejected for now as the brief's default
   and the repo rule against binaries outside `artifacts/`). Reversible by: one commit adding the archive and pointing
   `PACK_ARCHIVE` at it.
+- **DECISION PERF-2d-3 (codex (a): the bundle-bound certificate digest, next protocol only).** `run.py` dual-writes
+  per sample `certificate_canonical_sha256` = SHA-256 of `canonical_json(certificate.as_document())` (the v2 capture
+  holds the certificate; the hash is taken after the measured window, so no boundary's time moves),
+  `bundle_certificate_sha256` (the sample's bundle certificate file, a replay's its rerun's; none without a bundle)
+  and `hash_scheme` {`certificate_sha256`: `json-dumps-sort-keys-default-str-v1`, `certificate_canonical_sha256`:
+  `canonical-json-v1`}. `certificate_sha256` keeps its scheme (the typed digest keeps the float/int distinction the
+  canonical one drops). A sample with both digests unequal is flagged `certificate_bundle_mismatch` and the strict
+  judge fails it (`bundle=` at the end of its line; P0's sets carry neither field: `bundle=-`, verdicts unchanged).
+  Protocol amendment entry PERF-2d-3: cc0fead2e9ca to 566a99e0de0a (full: cc0fead2e9cafb40d71a39b1a162196f1be8b8465c1
+  809418757ee2777a448cd to 566a99e0de0a97a00c2ce878687f414384a13e09736514da99d5ba65c3797681). Limited to the
+  `v2_compiled` capture (the route of the drift); the legacy and revision_eo captures write none (their bundle
+  certificate format is not checked here). Alternative: also the legacy captures (rejected: not verified against their
+  bundles in this work order). Reversible by: one commit. Measured (count pilot, F1 cold and replay at 1b850c0f plus
+  the change): canonical = bundle file = ea1ace6540a5 on both, `certificate_sha256` 61e46128a25e = count-run3's;
+  the pack's head F1-cold-1 certificate file hashes to the same ea1ace65.

@@ -57,6 +57,15 @@ REACTOR_VARIANT = "pymrm-6089593-g2-nz800-s123-v1"
 #: The base kinds of the warm process, in their per-index order (`protocol.json` kinds.warm).
 WARM_ORDER = ("warm", "c1", "warm-sep", "c2")
 SUMMARY_KEYS = ("outcome", "verification_status", "policy_id", "solve_path", "job_status")
+#: The certificate digests' schemes (PERF-2d, codex PERF-2b-RES (a)), dual-written per sample from
+#: protocol 566a99e0 on: `certificate_sha256` is P0's, unchanged (typed: `1.0` and `1` differ), so
+#: P0 and the F5D pins stay comparable; `certificate_canonical_sha256` hashes the bundle's bytes
+#: (ADR 0002 canonical JSON, `1.0` spelled `1`) and binds the sample to its bundle.
+HASH_SCHEME = {
+    "certificate_sha256": "json-dumps-sort-keys-default-str-v1",
+    "certificate_canonical_sha256": "canonical-json-v1",
+}
+CERTIFICATE_FILE = "artifacts/solution-certificate.json"
 
 
 def now() -> int:
@@ -111,6 +120,19 @@ def x_sha256(x: Any) -> str:
 def certificate_sha256(certificate: Any) -> str:
     document = certificate.as_document()
     return hashlib.sha256(json.dumps(document, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def certificate_canonical_sha256(certificate: Any) -> str:
+    """SHA-256 of `canonical_json(certificate.as_document())`: the bundle's certificate bytes."""
+    from openflowsheet.canonical import canonical_json
+
+    return hashlib.sha256(canonical_json(certificate.as_document())).hexdigest()
+
+
+def bundle_certificate_sha256(bundle: Path | None) -> str | None:
+    """SHA-256 of a bundle's certificate file (read after the measured call); none without one."""
+    path = None if bundle is None else bundle / CERTIFICATE_FILE
+    return file_sha256(path) if path is not None and path.is_file() else None
 
 
 def checks_sha256(certificate: Any) -> str:
@@ -243,6 +265,7 @@ def _capture_v2(stack: Boundaries) -> Callable[[Any, tuple[Any, ...]], None]:
         stack.captured.update(
             x=x_sha256(found.result.x),
             certificate=certificate_sha256(found.certificate),
+            certificate_object=found.certificate,  # hashed after the measured window
             checks=checks_sha256(found.certificate),
             message=str(found.result.message)[:300],
             counters=_plain(found.result.counters),
@@ -587,6 +610,9 @@ class Child:
         end = now()
         if self.capture is not None:
             self.capture.finish()
+        certificate = self.stack.captured.pop("certificate_object", None)
+        if certificate is not None:
+            self.stack.captured["certificate_canonical"] = certificate_canonical_sha256(certificate)
         record: dict[str, Any] = {
             **response,
             "start_ns": start,
@@ -640,7 +666,13 @@ def child_cold(child: Child, spec: Mapping[str, Any]) -> list[dict[str, Any]]:
     record = child.measured(
         lambda: _cli_solve(project, spec["revision_id"]), f"{spec['kind']}{spec['index']}"
     )
+    record["bundle_certificate_sha256"] = bundle_certificate_sha256(_job_bundle(project, record))
     return [record]
+
+
+def _job_bundle(project: Path, record: Mapping[str, Any]) -> Path | None:
+    job_id = record.get("job_id")
+    return None if not job_id else project / "jobs" / str(job_id) / "bundle"
 
 
 def child_warm(child: Child, spec: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -683,6 +715,9 @@ def child_warm(child: Child, spec: Mapping[str, Any]) -> list[dict[str, Any]]:
                 return _dispatch_solve(app, revision_id)
 
             record = child.measured(solve, f"{kind}{index}")
+            record["bundle_certificate_sha256"] = bundle_certificate_sha256(
+                _job_bundle(Path(spec["project"]), record)
+            )
             out.append({**record, "kind": kind, "index": index, "revision_id": revision})
     return out
 
@@ -701,7 +736,12 @@ def child_replay(child: Child, spec: Mapping[str, Any]) -> list[dict[str, Any]]:
             "differences": len(report.differences),
         }
 
-    return [child.measured(replay, f"replay{spec['index']}")]
+    record = child.measured(replay, f"replay{spec['index']}")
+    reruns = sorted(Path(spec["project"]).glob("jobs/*/rerun"))
+    record["bundle_certificate_sha256"] = bundle_certificate_sha256(
+        reruns[0] if len(reruns) == 1 else None
+    )
+    return [record]
 
 
 def child_direct(child: Child, spec: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -1066,6 +1106,9 @@ class Runner:
             boundary_calls=record.get("boundary_calls"),
             x_sha256=captured.get("x"),
             certificate_sha256=captured.get("certificate"),
+            certificate_canonical_sha256=captured.get("certificate_canonical"),
+            bundle_certificate_sha256=record.get("bundle_certificate_sha256"),
+            hash_scheme=HASH_SCHEME,
             checks_sha256=captured.get("checks"),
             structural_sha256=record.get("structural_sha256"),
             route_message=captured.get("message"),
@@ -1082,6 +1125,8 @@ class Runner:
             flags.append("unexpected_outcome")
         if sample["other_s"] < 0:
             flags.append("partition_negative")
+        if bundle_mismatch(sample):
+            flags.append("certificate_bundle_mismatch")
         if max(load) > self.protocol["host"]["load"]["threshold"]:
             flags.append("load")
         if "counts" in record:
@@ -1607,6 +1652,16 @@ IDENTITY_PINS = {
 }
 
 
+def bundle_mismatch(sample: Mapping[str, Any]) -> bool:
+    """A sample whose canonical certificate digest is not its bundle's certificate file's (PERF-2d:
+    checked where both exist; a P0 sample carries neither)."""
+    canonical, held = (
+        sample.get("certificate_canonical_sha256"),
+        sample.get("bundle_certificate_sha256"),
+    )
+    return canonical is not None and held is not None and canonical != held
+
+
 def expected_pairs(protocol: Mapping[str, Any], modes: set[str]) -> dict[str, frozenset[str]]:
     """Every `<row>:<kind>` the protocol registers for a set run in `modes`, with the digests
     each sample of it must carry (PERF-2b; codex PERF-2-RES 1, "presence incl F5D no bundle"):
@@ -1640,6 +1695,7 @@ def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) 
     seen: dict[str, set[tuple[str | None, ...]]] = defaultdict(set)
     modes: dict[str, set[str]] = defaultdict(set)
     presence: dict[str, set[frozenset[str]]] = defaultdict(set)
+    unbound: set[str] = set()
     absent = 0
     for path in samples_files:
         for line in path.read_text("utf-8").splitlines():
@@ -1660,6 +1716,8 @@ def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) 
             )
             key = f"{s['fixture']}:{kind}"
             seen[key].add(tuple(s.get(name) for name in (*DIGESTS, *VERDICT_FIELDS)))
+            if bundle_mismatch(s):
+                unbound.add(key)
             presence[key].add(frozenset(name for name in DIGESTS if s.get(name) is not None))
             modes[key].add(s["mode"])
     expected = expected_pairs(protocol, set().union(*modes.values()) if modes else set())
@@ -1678,12 +1736,13 @@ def identity_across(samples_files: Sequence[Path], protocol: Mapping[str, Any]) 
             f"{key} modes={','.join(sorted(modes[key]))} x={str(x)[:12]} cert={str(c)[:12]} "
             f"structural={str(structural)[:12]} outcome={outcome} distinct={len(seen[key])}"
         )
-    bad = missing or unexpected or differing or wrong_presence or pinned
+    bad = missing or unexpected or differing or wrong_presence or pinned or unbound
     print(
         f"{'PASS' if not bad else 'FAIL'} identity rows={len(seen)} expected={len(expected)} "
         f"absent_samples={absent} missing={','.join(missing) or '-'} "
         f"unexpected={','.join(unexpected) or '-'} differing={','.join(differing) or '-'} "
-        f"presence={','.join(wrong_presence) or '-'} pins={','.join(pinned) or '-'}"
+        f"presence={','.join(wrong_presence) or '-'} pins={','.join(pinned) or '-'} "
+        f"bundle={','.join(sorted(unbound)) or '-'}"
     )
     return 0 if not bad else 1
 
