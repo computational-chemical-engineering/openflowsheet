@@ -104,3 +104,36 @@ name fix (profile-run1 at 8e405f27 ended `child_error` on every row after its so
   Expected: one SUMMARY line, `sampled=14/16 skipped=S2:fixture_absent(E-F6-15)` (F5D is a count and profile row). Duration about 9-10 h, most of
   it F5's warm process (discard + 3 x (warm 400 s, c1 545 s, sep 400 s, c2 7 900 s)) plus any rerun the load or
   dispersion rules trigger. Smoke at 8e405f27 (`timing-smoke/`, F1, N = 1): all kinds as expected.
+
+### P0 timing baseline (timing-run1) and gate P0, judged by the orchestrator 2026-12-14
+
+Run: `run.sh perf-p0-timing` at git 6fe861b6 (clean; differs from the P0 SHA 8e405f27 in `benchmarks/perf/run.py`
+and evidence only), protocol cd3391579666, 2026-12-13 20:28Z to 2026-12-14 05:14Z (wall 31 573 s). SUMMARY
+`sampled=14/16 skipped=S2:fixture_absent(E-F6-15) noisy=1 partition=OK identity=OK` (the runner's `partition=OK` is
+`other >= 0` only; the upper bound is judged here). Evidence `evidence/PERF/8e405f27.../timing-run1/`.
+
+Medians, s (min, max; N): F1 cold 2.183 (2.170, 2.199; 5), warm 0.323, c1 0.338, c2 0.327, replay 2.121
+(`exact_replay:MATCH`); F2 cold 2.438, warm 1.319, c1 1.323, c2 1.326; F3 cold 1.480, warm 0.559, c1 0.555, c2
+0.552; F4 cold 1.835, warm 0.873; **F5 cold 398.082 (391.084, 398.948; 4, one load rerun), warm 393.009, c1 537.676,
+c2 7 887.291 (3)**; F6 36.659; F7 333.914 (3); S1 U10/20/40/70/100 3.624/5.294/8.682/13.766/18.968; X1 cold 1.016,
+warm 0.023; X2 cold 1.943, warm 0.156. Load before <= 1.67 on every admitted sample except F5 cold's rerun (2.31).
+
+Gate P0:
+1. Protocol before the first sample (89c6a026) and digest cd3391579666 on every sample: **met**.
+2. Every fixture sampled or skipped with a reason; F1-F5 sampled on TR09: **met** (S2 `fixture_absent(E-F6-15)`;
+   F5D is a count and profile row by the protocol).
+3. Partition: `other >= 0` in every sample: met. `other <= max(10 ms, 5 % of total)`: **missed on two rows**:
+   F1 replay, 5 of 5 samples, other 0.153-0.178 s (7.3-8.4 %); F3 warm, warm-sep, c1, c2, 8 of 20 samples, other
+   0.0276-0.0577 s (5.0-10.2 %; one F3 warm sample has `glue` 0.057 s, which counts in other). Every other row is
+   within the bound (S1-U100 other 0.32 s = 1.7 %). Per the gate: the boundary list is amended by a logged DECISION
+   and those rows re-measured (PERF-2 Task 0).
+4. Dispersion: **met**, with X1 warm flagged noisy (one rerun used, `set2`; n 10, median 0.023 s, max 0.057 s,
+   spread 155 %: a 22 ms refusal path, so the card shows it noisy). F5 warm 6.0 %, F3 warm 5.6 %, the rest below 5 %.
+5. Identity across modes: `run.py --identity` over the pilot, timing-smoke, count-run1, count-run2, profile-run2 and
+   timing-run1: **PASS, rows=31, differing none**. F1 x c57f36264727, certificate 5102c56239d2; F5 x e83e571c6401,
+   certificate f678f5f48957, as in PERF-1.
+6. Count identity: met (PERF-1). 7. F5 vs §4: met (PERF-1).
+
+Verdict: gate P0 **missed on (3)** for F1 replay and the F3 warm-process rows, met otherwise. The miss is a
+measurement-boundary gap (unattributed time), not a solve difference; it does not block PERF-2's P1 work, which is
+judged on identity. Re-measure only those rows after the amendment, on a quiet host.
