@@ -27,3 +27,8 @@ C++ Redistributable for Visual Studio 2015-2022 (x64) installs, <https://aka.ms/
 Without it the module cannot load: `OFS_KERNEL=auto` runs the interpreted path and says why, and
 `OFS_KERNEL=native` fails with an error naming the Redistributable.
 
+## Licences
+
+This package is Apache-2.0 (`LICENSE`). The module compiles in nanobind 3.1.0 (BSD-3-Clause,
+`third_party/nanobind/LICENSE`) and the tsl-robin-map it carries (MIT, `third_party/tsl-robin-map/LICENSE`); both
+notices ship in every wheel under `.dist-info/licenses/` and in the sdist.

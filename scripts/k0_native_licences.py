@@ -1,11 +1,11 @@
-"""K0c (ADR 0079 D2; MR-12 v03; DECISION K0-23): the `native` extra's licence inventory, and its
-checker.
+"""K0c (ADR 0079 D2; MR-12 v03; DECISION K0-23), K0d (codex K0c-RES): the `native` extra's licence
+inventory, and its checker.
 
 `pip install openflowsheet[native]` installs one distribution, `openflowsheet-native`, as one
 platform wheel and nothing else (`dependencies = []`). The record, `docs/k0-native-licences.json`,
 is read from the **repaired wheels themselves** (codex K0-CI1): for each of the four
-`kernel-wheel-*` artifacts of the CI run it names, the wheel's sha256, every file in it, and three
-separate lists:
+`kernel-wheel-*` artifacts, the wheel's sha256, where it was built (`source`: a CI run, or a local
+cibuildwheel build in CI's pinned image), every file in it, and three separate lists:
 
 - `bundled`: files the repair step (auditwheel, delocate, delvewheel) grafted into the wheel;
 - `compiled_in`: the code compiled or linked into the extension module (our kernel, nanobind and
@@ -16,21 +16,29 @@ separate lists:
   bundled libraries' own imports included. These are not installed by `[native]`.
 
 Each list entry names a component of `COMPONENTS`, the hand audit: SPDX expression, what was read,
-and a verdict: `permissive`, `external` (not distributed by the wheel), or `ruling-required` (a
-licence that is neither plainly permissive nor copyleft-free in its own text; the design lane and
-the user rule, and the row then cites the ruling). Build tools (scikit-build-core, nanobind as a
-package, CMake, cibuildwheel and the repair tools) are not installed by `[native]`; the record
-lists them as such.
+and a verdict: `permissive`, `external` (not distributed by the wheel), `excluded` (must not be in
+a wheel), or `ruling-required` (a licence that is neither plainly permissive nor copyleft-free in
+its own text). A `ruling-required` component passes only with a `ruling` whose `status` is an
+affirmative scoped acceptance (`RULINGS_ACCEPTED`), with its `scope`, its `distribution` status
+and an `evidence` file of the repository (codex K0c-RES 3: a pending or a rejected ruling fails).
+A component whose terms ask for their notice to accompany the code names the notice
+(`NOTICES`): every wheel carries it under `.dist-info/licenses/` byte-equal to the committed copy,
+and the committed copy is byte-equal to its source (codex K0c-RES 3).
 
-`--check` regenerates the record and compares bytes: from the wheels when `--wheels DIR` is given,
-otherwise from the per-wheel facts the record carries (the wheels are CI artifacts, not committed),
-with the extra, the distribution's metadata and licence file and the build pins read again from
-the repository. It exits 1 on a byte difference, on a wheel item without an audited component, or
-while a `ruling-required` component has no `ruling`.
+`--check` without `--wheels` checks **the recorded facts only**: it regenerates the record from
+the per-wheel facts it carries and the repository's declarations (the extra, the distribution's
+metadata, its notices, the build pins) and compares bytes. Rows read from a CI run before K0d's
+layout (`PRE_K0D_RUNS`) are reported as pending a refresh, not as failures; `--release` (step
+17c) fails on them. `--check --wheels DIR` checks **the actual repaired artifacts**: each
+`DIR/kernel-wheel-*/*.whl` present is read again and must equal its row; `--sdist FILE` checks the
+sdist's notices and `--nanobind-sdist FILE` the committed notices against nanobind's own sdist.
+It exits 1 on a byte difference, on an unaudited item, on a missing or changed notice, on an
+excluded component in a wheel, or on a `ruling-required` component without an accepted ruling.
 
 Usage:
-    python scripts/k0_native_licences.py --wheels DIR --write   # DIR/kernel-wheel-*/*.whl
-    python scripts/k0_native_licences.py --check [--wheels DIR]
+    python scripts/k0_native_licences.py --wheels DIR --commit SHA [--ci-run N] --write
+    python scripts/k0_native_licences.py --check [--release] [--wheels DIR] [--sdist FILE]
+        [--nanobind-sdist FILE]
 """
 
 from __future__ import annotations
@@ -41,6 +49,7 @@ import json
 import re
 import struct
 import sys
+import tarfile
 import tomllib
 import zipfile
 from pathlib import Path
@@ -48,69 +57,160 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 RECORD = ROOT / "docs" / "k0-native-licences.json"
-FORMAT = "k0-native-licences-v1"
+FORMAT = "k0-native-licences-v2"
 EXTRA = "native"
-#: The CI run whose repaired wheels the record was read from (K0c; d7e13960, all kernel jobs green).
-SOURCE_RUN: dict[str, Any] = {
-    "ci_run": 49153390444,
-    "commit": "d7e1396031debc9f37ed031aaab5da2ad0732d08",
-    "workflow": ".github/workflows/ci.yml",
-    "job": "kernel-wheels",
-}
+WORKFLOW = ".github/workflows/ci.yml"
+#: CI runs whose wheels predate K0d's layout (msvcp140.dll bundled, no third-party notices): K0c
+#: read run 49153390444 at d7e13960. Their rows are pending a refresh from a later run.
+PRE_K0D_RUNS = (49153390444,)
+#: How a `local` row was built (K0d): CI's own build step, on this workstation.
+LOCAL_BUILDER = (
+    "cibuildwheel 4.4.0 --platform linux, podman, CIBW_ARCHS=x86_64, image "
+    "quay.io/pypa/manylinux_2_28_x86_64@sha256:"
+    "0f9ea13290d1f6b5c77cffbade29e127b0b1905a240afa4d79a18f5276c1a08d (cibuildwheel's pin)"
+)
 ARTIFACTS = (
     "kernel-wheel-ubuntu-latest",
     "kernel-wheel-ubuntu-24.04-arm",
     "kernel-wheel-macos-latest",
     "kernel-wheel-windows-latest",
 )
+#: The only ruling status that closes a `ruling-required` row (codex K0c-RES 3).
+RULINGS_ACCEPTED = ("accepted-scoped",)
+#: nanobind's sdist at the build pin, as PyPI serves it (sha256 of the file).
+NANOBIND_SDIST = {
+    "file": "nanobind-3.1.0.tar.gz",
+    "sha256": "6661e3dc1434d78781ccf7913442d90361dab395c3424efadb63bbb6ddea7ea3",
+}
+#: The notices every wheel and the sdist carry (path under `native/`, which is also the path under
+#: `.dist-info/licenses/` and in the sdist), and the source each copy is byte-equal to.
+NOTICES: dict[str, dict[str, str]] = {
+    "LICENSE": {"component": "openflowsheet-native", "source": "native/LICENSE (ours)"},
+    "third_party/nanobind/LICENSE": {
+        "component": "nanobind",
+        "source": "nanobind-3.1.0.tar.gz member nanobind-3.1.0/LICENSE (= the wheel's "
+        "nanobind-3.1.0.dist-info/licenses/LICENSE)",
+        "member": "nanobind-3.1.0/LICENSE",
+        "source_sha256": "f305091a4e57805870b217a28ea4b1f16610eece8457d2370f822a9696b75836",
+    },
+    "third_party/tsl-robin-map/LICENSE": {
+        "component": "tsl-robin-map",
+        "source": "nanobind-3.1.0.tar.gz member nanobind-3.1.0/ext/robin_map/LICENSE (the "
+        "headers compiled in, ext/robin_map/include/tsl/*.h, carry the same MIT notice)",
+        "member": "nanobind-3.1.0/ext/robin_map/LICENSE",
+        "source_sha256": "11f2c685ba565a31aef1219f63a7a8845602c97bff70016b9e3278dfe51a2ec5",
+    },
+}
+_K0C_RES = "docs/derivations/K0c-RES-codex.md"
+_NOT_CLEARED = "not cleared: the ADR 0079 acceptance card decides distribution"
 
-#: The hand audit (K0c, 2026-12-14). `read` says what the identification rests on.
-COMPONENTS: dict[str, dict[str, str]] = {
+#: The hand audit (K0c, 2026-12-14; K0d the same day). `read` says what the identification
+#: rests on; `notice` names the `NOTICES` entry the component's terms require in each wheel.
+COMPONENTS: dict[str, dict[str, Any]] = {
     "openflowsheet-native": {
         "spdx": "Apache-2.0",
         "read": "native/LICENSE (sha256 in `distribution`), the wheel's dist-info licence file "
         "byte-equal to it; our own kernel sources native/src/*",
         "verdict": "permissive",
+        "notice": "LICENSE",
     },
     "nanobind": {
         "spdx": "BSD-3-Clause",
         "read": "nanobind 3.1.0 (the build pin), nanobind-3.1.0.dist-info/licenses/LICENSE sha256 "
         "f305091a4e57805870b217a28ea4b1f16610eece8457d2370f822a9696b75836: Copyright (c) 2022 "
-        "Wenzel Jakob, three BSD clauses; its headers and src/*.cpp compile into the module",
+        "Wenzel Jakob, three BSD clauses (clause 2: the notice in the documentation or other "
+        "materials provided with a binary distribution); its headers and src/*.cpp compile into "
+        "the module, every one with the line naming that BSD licence",
         "verdict": "permissive",
+        "notice": "third_party/nanobind/LICENSE",
     },
     "tsl-robin-map": {
         "spdx": "MIT",
         "read": "nanobind 3.1.0's ext/robin_map (Copyright (c) 2017 Thibaut Goetghebuer-Planchon, "
-        "the MIT notice in include/tsl/robin_map.h); nanobind's internals use it",
+        "the MIT notice in include/tsl/robin_map.h and in ext/robin_map/LICENSE of nanobind's "
+        "sdist); nanobind's internals use it",
         "verdict": "permissive",
+        "notice": "third_party/tsl-robin-map/LICENSE",
     },
     "delvewheel-patch": {
         "spdx": "MIT",
         "read": "the `# start delvewheel patch` block delvewheel 1.13.4 inserts into "
-        "openflowsheet_native/__init__.py (os.add_dll_directory of openflowsheet_native.libs); "
-        "delvewheel is MIT",
+        "openflowsheet_native/__init__.py when it grafts a DLL; delvewheel is MIT. Since K0d "
+        "nothing is grafted, so no patch: a wheel that carries one fails (no notice shipped)",
         "verdict": "permissive",
+        "notice": "third_party/delvewheel/LICENSE",
     },
     "gcc-runtime": {
         "spdx": "GPL-3.0-or-later WITH GCC-exception-3.1",
-        "read": "GCC 14.2.1 (Red Hat gcc-toolset-14, manylinux_2_28; the binary's `GCC: (GNU)` "
-        "string): libstdc++ template code from its headers, crtbeginS.o/crtendS.o, and whatever "
-        "gcc-toolset's libstdc++_nonshared.a supplies (libstdc++.so.6 and libgcc_s.so.1 are "
-        "`gcc-runtime-system`). The GCC Runtime Library Exception 3.1 lets the combined "
-        "work carry any licence; whether that counts as permissive for MR-12 is ruled, not "
-        "assumed",
+        "read": "GCC 14.2.1 20250110 (Red Hat 14.2.1-11, gcc-toolset-14 in manylinux_2_28; the "
+        "binary's `GCC: (GNU)` string). Linked into _core.abi3.so on x86_64 (K0d, `ld -t -t` of "
+        "CI's build in CI's pinned image): crtbeginS.o and crtendS.o (gcc-toolset-14-gcc "
+        "14.2.1-11.el8_10) and libstdc++_nonshared.a(eh_ptr80.o, eh_call.o, eh_terminate.o) "
+        "(gcc-toolset-14-libstdc++-devel 14.2.1-11.el8_10); no member of libgcc.a or "
+        "libgcc_eh.a; plus libstdc++ template code from its headers. libstdc++.so.6 and "
+        "libgcc_s.so.1 are `gcc-runtime-system`. aarch64: same toolchain string, link set not "
+        "traced (no aarch64 emulation here). docs/derivations/K0-native-licences.md §4 has the "
+        "eligibility (independent modules, inputs, flags, no plugins, the notices)",
+        "verdict": "ruling-required",
+        "ruling": {
+            "status": "accepted-scoped",
+            "scope": "MR-12 at K0: the manylinux_2_28 x86_64 and aarch64 wheels of "
+            "openflowsheet-native built by CI's kernel-wheels job with GCC 14.2.1 "
+            "(gcc-toolset-14); exception-covered compiled output (GCC Runtime Library "
+            "Exception 3.1, eligible compilation), the SPDX expression kept, not relabelled "
+            "permissive; not generalized to other wheels or to redistributed libraries",
+            "distribution": _NOT_CLEARED,
+            "evidence": _K0C_RES,
+        },
+    },
+    "glibc-crt": {
+        "spdx": "LGPL-2.1-or-later WITH GCC-exception-2.0",
+        "read": "glibc 2.28's crti.o and crtn.o (glibc-devel 2.28-251.el8_10.53 of "
+        "manylinux_2_28), linked into _core.abi3.so on x86_64 (K0d, `ld -t -t`): the .init/.fini "
+        "prologue and epilogue. Upstream sysdeps/x86_64/crti.S and crtn.S at glibc-2.28: LGPL "
+        "2.1 or later, plus 'unlimited permission to link the compiled version of this file "
+        "with other programs, and to distribute those programs without any restriction coming "
+        "from the use of this file' (SPDX as Fedora's glibc.spec writes it); no member of "
+        "libc_nonshared.a or libmvec_nonshared.a is linked. Found by K0d's trace; not covered "
+        "by the GCC ruling (codex: do not generalize)",
         "verdict": "ruling-required",
     },
     "msvc-runtime": {
-        "spdx": "LicenseRef-Microsoft-Visual-Studio-Distributable-Code",
-        "read": "MSVC (the PE has no compiler string; cibuildwheel's Windows toolchain): "
-        "msvcp140.dll bundled by delvewheel 1.13.4 (name-mangled, sha256 in `bundled`), the STL "
-        "template code and the static vcruntime startup objects compiled in. Microsoft's "
-        "Visual Studio licence terms permit redistributing msvcp140.dll as Distributable Code; "
-        "proprietary, neither open-source permissive nor copyleft (the STL's source is "
-        "published as Apache-2.0 WITH LLVM-exception, the shipped binary is under the VS terms)",
+        "spdx": "LicenseRef-Microsoft-Visual-Studio-License-Terms",
+        "read": "MSVC (the PE has no compiler string; cibuildwheel's Windows toolchain on "
+        "windows-latest): the STL template code (microsoft/STL publishes its headers as "
+        "Apache-2.0 WITH LLVM-exception; the runner's copies are not read here) and the static "
+        "vcruntime startup objects of vcruntime.lib/msvcrt.lib, compiled in. The Visual Studio "
+        "2022 Distributable Code list (learn.microsoft.com .../2022/redistribution, read "
+        "2026-12-14) names files to copy unmodified with a program and says nothing about "
+        "object code linked from the static libraries; their terms rest on the Visual Studio "
+        "licence terms of the runner's installation, not read (K0d report: unverified)",
         "verdict": "ruling-required",
+        "ruling": {
+            "status": "accepted-scoped",
+            "scope": "MR-12 at K0: the win_amd64 wheel of openflowsheet-native built by CI's "
+            "kernel-wheels job, the compiled-in STL and startup code only; msvcp140.dll is not "
+            "bundled (`msvc-redist-dll`); /MT not used; an app-local DLL is not built",
+            "distribution": _NOT_CLEARED + "; Windows native distribution held while the "
+            "compiled-in startup code's terms are unverified (codex K0c-RES 2)",
+            "evidence": _K0C_RES,
+        },
+    },
+    "msvc-redist-dll": {
+        "spdx": "LicenseRef-Microsoft-Visual-Studio-Distributable-Code",
+        "read": "msvcp140.dll as delvewheel grafted it until K0d (FileVersion 14.40.33810.0, "
+        "name-mangled). Excluded (codex K0c-RES 2): the repair passes --exclude msvcp140.dll. "
+        "Bundling it again would need the distributor's VS licence or Build Tools rights, the "
+        "exact REDIST source and version, unmodified bytes (delvewheel renames and may patch), "
+        "the downstream terms and an owner of its security updates: a later option, not built",
+        "verdict": "excluded",
+    },
+    "msvc-runtime-system": {
+        "spdx": "LicenseRef-Microsoft-Visual-Studio-Distributable-Code",
+        "read": "MSVCP140.dll from the system's Microsoft Visual C++ x64 Redistributable, which "
+        "`[native]` on Windows requires (K0d); not in the wheel. Without it OFS_KERNEL=auto "
+        "falls back and OFS_KERNEL=native names the Redistributable (kernels.py)",
+        "verdict": "external",
     },
     "llvm-libcxx": {
         "spdx": "Apache-2.0 WITH LLVM-exception",
@@ -167,11 +267,13 @@ DEPENDENCIES: tuple[tuple[str, str], ...] = (
     (r"/usr/lib/libsystem\.b\.dylib", "macos-system"),
     (r"python3\.dll", "cpython"),
     (r"vcruntime140(_1)?\.dll", "vcruntime-of-cpython"),
-    (r"msvcp140\.dll", "msvc-runtime"),
+    (r"msvcp140\.dll", "msvc-runtime-system"),
     (r"kernel32\.dll|api-ms-win-crt-[a-z]+-l1-1-0\.dll", "windows-system"),
 )
 #: Bundled file names (directory stripped, mangling removed) -> component.
-BUNDLED: tuple[tuple[str, str], ...] = ((r"msvcp140\.dll", "msvc-runtime"),)
+BUNDLED: tuple[tuple[str, str], ...] = ((r"msvcp140\.dll", "msvc-redist-dll"),)
+#: Code a toolchain links in besides its own runtime (K0d's link trace): GCC links glibc's crt.
+COMPANIONS: dict[str, tuple[str, ...]] = {"gcc-runtime": ("glibc-crt",)}
 
 
 def _sha256(data: bytes) -> str:
@@ -293,7 +395,7 @@ def _toolchain(binary: bytes, name: str) -> str:
     raise ValueError(f"{name}: no toolchain identified")
 
 
-def read_wheel(artifact: str, path: Path) -> dict[str, Any]:
+def read_wheel(artifact: str, path: Path, source: dict[str, Any]) -> dict[str, Any]:
     """The three lists (module docstring) and every file of one repaired wheel."""
     with zipfile.ZipFile(path) as wheel:
         contents = {
@@ -325,16 +427,35 @@ def read_wheel(artifact: str, path: Path) -> dict[str, Any]:
     ]
     if any(b"# start delvewheel patch" in d for n, d in contents.items() if n.endswith(".py")):
         compiled.append("delvewheel-patch")
-    return {
-        "artifact": artifact,
-        "file": path.name,
-        "sha256": _sha256(path.read_bytes()),
-        "files": files,
-        "bundled": bundled,
-        "compiled_in": compiled,
-        "runtime_dependencies": [i for i in imports if str(i["name"]).lower() not in grafted],
-        "resolved_in_wheel": [i for i in imports if str(i["name"]).lower() in grafted],
-    }
+    return _classified(
+        {
+            "artifact": artifact,
+            "source": source,
+            "file": path.name,
+            "sha256": _sha256(path.read_bytes()),
+            "files": files,
+            "bundled": bundled,
+            "compiled_in": compiled,
+            "runtime_dependencies": [i for i in imports if str(i["name"]).lower() not in grafted],
+            "resolved_in_wheel": [i for i in imports if str(i["name"]).lower() in grafted],
+        }
+    )
+
+
+def _classified(wheel: dict[str, Any]) -> dict[str, Any]:
+    """A row with its components taken from the current audit tables: the row's facts are the
+    names, hashes and the toolchain; which component a name belongs to is the audit's."""
+    row = dict(wheel)
+    row["bundled"] = [{**b, "component": _component(b["path"], BUNDLED)} for b in wheel["bundled"]]
+    for key in ("runtime_dependencies", "resolved_in_wheel"):
+        row[key] = [{**i, "component": _component(i["name"], DEPENDENCIES)} for i in wheel[key]]
+    compiled: list[str] = []
+    for component in wheel["compiled_in"]:
+        if component not in compiled:
+            compiled.append(component)
+        compiled += [c for c in COMPANIONS.get(component, ()) if c not in compiled]
+    row["compiled_in"] = compiled
+    return row
 
 
 # -- the record ---------------------------------------------------------------------------------
@@ -346,7 +467,7 @@ def repository() -> dict[str, Any]:
         "optional-dependencies"
     ][EXTRA]
     native = tomllib.loads((ROOT / "native" / "pyproject.toml").read_text(encoding="utf-8"))
-    ci = (ROOT / SOURCE_RUN["workflow"]).read_text(encoding="utf-8")
+    ci = (ROOT / WORKFLOW).read_text(encoding="utf-8")
     cibuildwheel = sorted(set(re.findall(r"cibuildwheel==[\w.]+", ci)))
     project = native["project"]
     return {
@@ -355,12 +476,21 @@ def repository() -> dict[str, Any]:
             "name": project["name"],
             "version": project["version"],
             "license": project["license"],
-            "license_file": {
-                "path": "native/LICENSE",
-                "sha256": _sha256((ROOT / "native" / "LICENSE").read_bytes()),
-            },
+            "license_files": project.get("license-files", []),
             "dependencies": project.get("dependencies", []),
         },
+        "notices": [
+            {
+                "path": path,
+                "sha256": _sha256((ROOT / "native" / path).read_bytes()),
+                **NOTICES[path],
+            }
+            for path in sorted(NOTICES)
+            if (ROOT / "native" / path).is_file()
+        ],
+        "windows_repair": native["tool"]["cibuildwheel"]
+        .get("windows", {})
+        .get("repair-wheel-command"),
         "not_installed_by_the_extra": {
             "build_requires": native["build-system"]["requires"],
             "ci_build_tools": cibuildwheel,
@@ -374,9 +504,10 @@ def build(wheels: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "format": FORMAT,
         **repository(),
-        "source": {**SOURCE_RUN, "artifacts": list(ARTIFACTS)},
+        "workflow": WORKFLOW,
+        "artifacts": list(ARTIFACTS),
         "components": COMPONENTS,
-        "wheels": wheels,
+        "wheels": [_classified(w) for w in wheels],
     }
 
 
@@ -384,10 +515,60 @@ def render(record: dict[str, Any]) -> str:
     return json.dumps(record, indent=1, ensure_ascii=False) + "\n"
 
 
-def problems(record: dict[str, Any]) -> list[str]:
-    """Every audit gap: an unaudited item, an extra other than the one distribution, an open
-    ruling."""
+def ruling_problems(component: str, audit: dict[str, Any]) -> list[str]:
+    """Codex K0c-RES 3: only an affirmative scoped ruling with its evidence closes the row."""
+    ruling = audit.get("ruling")
+    if not ruling:
+        return [f"{component} ({audit['spdx']}): ruling required, none recorded"]
+    if not isinstance(ruling, dict):
+        return [f"{component}: ruling {ruling!r} is not an accepted scoped ruling"]
+    if ruling.get("status") not in RULINGS_ACCEPTED:
+        return [f"{component}: ruling {ruling.get('status')!r} is not an accepted scoped ruling"]
+    found = [
+        f"{component}: the ruling has no {key}"
+        for key in ("scope", "distribution", "evidence")
+        if not ruling.get(key)
+    ]
+    evidence = ruling.get("evidence")
+    if evidence and not (ROOT / evidence).is_file():
+        found.append(f"{component}: the ruling's evidence {evidence} is not in the repository")
+    return found
+
+
+def layout_problems(record: dict[str, Any], wheel: dict[str, Any]) -> list[str]:
+    """K0d's wheel layout: each component's notice under `.dist-info/licenses/`, byte-equal to
+    the committed copy; no `excluded` component bundled."""
+    distribution = record["distribution"]
+    licences = f"{distribution['name'].replace('-', '_')}-{distribution['version']}.dist-info/"
+    licences += "licenses/"
+    files = {f["path"]: f["sha256"] for f in wheel["files"]}
+    notices = {n["path"]: n["sha256"] for n in record["notices"]}
     found = []
+    for component in [*wheel["compiled_in"], *(b["component"] for b in wheel["bundled"])]:
+        notice = COMPONENTS.get(component, {}).get("notice")
+        if notice is None:
+            continue
+        if notice not in notices:
+            found.append(f"{wheel['artifact']}: {component}'s notice {notice} is not shipped")
+        elif files.get(licences + notice) != notices[notice]:
+            found.append(
+                f"{wheel['artifact']}: {licences}{notice} is missing or not byte-equal to "
+                f"native/{notice}"
+            )
+    for item in wheel["bundled"]:
+        if COMPONENTS.get(item["component"], {}).get("verdict") == "excluded":
+            found.append(f"{wheel['artifact']}: {item['path']} is {item['component']}, excluded")
+    return found
+
+
+def _pending(wheel: dict[str, Any]) -> bool:
+    return wheel["source"].get("ci_run") in PRE_K0D_RUNS
+
+
+def problems(record: dict[str, Any], release: bool = False) -> tuple[list[str], list[str]]:
+    """Every audit gap, and the rows pending a refresh: a pre-K0d row's layout gaps are pending,
+    except under `release` (step 17c), where they fail."""
+    found, pending = [], []
     name, version = record["distribution"]["name"], record["distribution"]["version"]
     if record["extra"]["requirements"] != [f"{name}=={version}"]:
         found.append(f"the extra is {record['extra']['requirements']}, not [{name}=={version}]")
@@ -397,6 +578,16 @@ def problems(record: dict[str, Any]) -> list[str]:
         found.append(
             f"wheels {[w['artifact'] for w in record['wheels']]}, expected {list(ARTIFACTS)}"
         )
+    shipped = {n["path"]: n for n in record["notices"]}
+    for path, notice in NOTICES.items():
+        if path not in shipped:
+            found.append(f"notice native/{path} is not committed")
+        elif notice.get("source_sha256", shipped[path]["sha256"]) != shipped[path]["sha256"]:
+            found.append(f"notice native/{path} is not byte-equal to its source")
+        if path not in record["distribution"]["license_files"]:
+            found.append(f"notice {path} is not in native/pyproject.toml's license-files")
+    if "--exclude msvcp140.dll" not in (record["windows_repair"] or ""):
+        found.append("the Windows repair command does not exclude msvcp140.dll")
     used = set()
     for wheel in record["wheels"]:
         items = [*wheel["bundled"], *wheel["runtime_dependencies"], *wheel["resolved_in_wheel"]]
@@ -410,53 +601,130 @@ def problems(record: dict[str, Any]) -> list[str]:
         used.update(wheel["compiled_in"])
         unknown = [c for c in wheel["compiled_in"] if c not in COMPONENTS]
         found += [f"{wheel['artifact']}: compiled-in {c} is not audited" for c in unknown]
+        layout = layout_problems(record, wheel)
+        if layout and _pending(wheel) and not release:
+            pending.append(
+                f"{wheel['artifact']} (CI run {wheel['source']['ci_run']}, before K0d): "
+                f"{len(layout)} layout gaps until its refresh"
+            )
+        else:
+            found += layout
     for component in sorted(used & set(COMPONENTS)):
         audit = COMPONENTS[component]
-        if audit["verdict"] == "ruling-required" and not audit.get("ruling"):
-            found.append(f"{component} ({audit['spdx']}): ruling required, none recorded")
-        elif audit["verdict"] not in ("permissive", "external", "ruling-required"):
+        if audit["verdict"] == "ruling-required":
+            found += ruling_problems(component, audit)
+        elif audit["verdict"] not in ("permissive", "external", "excluded"):
             found.append(f"{component}: verdict {audit['verdict']!r}")
-    return found
+    return found, pending
 
 
-def wheels_from(directory: Path) -> list[dict[str, Any]]:
-    found = []
+def _members(archive: Path) -> dict[str, bytes]:
+    with tarfile.open(archive) as tar:
+        return {
+            m.name: data.read()
+            for m in tar.getmembers()
+            if m.isfile() and (data := tar.extractfile(m)) is not None
+        }
+
+
+def sdist_problems(sdist: Path) -> list[str]:
+    """The kernel sdist carries every notice byte-equal to the committed copy."""
+    members = _members(sdist)
+    top = sdist.name.removesuffix(".tar.gz")
+    return [
+        f"{sdist.name}: {top}/{path} is missing or not byte-equal to native/{path}"
+        for path in sorted(NOTICES)
+        if members.get(f"{top}/{path}") != (ROOT / "native" / path).read_bytes()
+    ]
+
+
+def nanobind_problems(sdist: Path) -> list[str]:
+    """The committed third-party notices are byte-equal to their members of nanobind's sdist."""
+    if _sha256(sdist.read_bytes()) != NANOBIND_SDIST["sha256"]:
+        return [f"{sdist.name}: sha256 is not PyPI's {NANOBIND_SDIST['file']}"]
+    members = _members(sdist)
+    return [
+        f"native/{path} is not byte-equal to {notice['member']}"
+        for path, notice in sorted(NOTICES.items())
+        if "member" in notice
+        and members.get(notice["member"]) != (ROOT / "native" / path).read_bytes()
+    ]
+
+
+def wheels_from(directory: Path, sources: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """The rows of the artifacts present under `directory`, each with its `source`."""
+    found = {}
     for artifact in ARTIFACTS:
-        (path,) = sorted((directory / artifact).glob("*.whl"))
-        found.append(read_wheel(artifact, path))
+        paths = sorted((directory / artifact).glob("*.whl"))
+        if paths:
+            (path,) = paths
+            found[artifact] = read_wheel(artifact, path, sources[artifact])
     return found
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
-        "--wheels", type=Path, help="directory holding the kernel-wheel-* artifacts"
+        "--wheels", type=Path, help="directory holding kernel-wheel-* artifact directories"
     )
-    parser.add_argument("--write", action="store_true", help="write the record (needs --wheels)")
+    parser.add_argument("--write", action="store_true", help="write the rows read from --wheels")
+    parser.add_argument("--commit", help="--write: the commit the wheels were built from")
+    parser.add_argument("--ci-run", type=int, help="--write: the CI run (else a local build)")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--release", action="store_true", help="--check: pending rows fail")
+    parser.add_argument("--sdist", type=Path, help="--check: the kernel sdist to check")
+    parser.add_argument("--nanobind-sdist", type=Path, help="--check: nanobind 3.1.0's sdist")
     arguments = parser.parse_args(argv)
+    committed = RECORD.read_text(encoding="utf-8") if RECORD.is_file() else None
+    recorded = {w["artifact"]: w for w in json.loads(committed)["wheels"]} if committed else {}
     if arguments.write:
-        if arguments.wheels is None:
-            parser.error("--write reads the wheels: give --wheels")
-        record = build(wheels_from(arguments.wheels))
+        if arguments.wheels is None or arguments.commit is None:
+            parser.error("--write reads the wheels: give --wheels and --commit")
+        source: dict[str, Any] = (
+            {"kind": "ci", "ci_run": arguments.ci_run, "commit": arguments.commit}
+            if arguments.ci_run
+            else {"kind": "local", "commit": arguments.commit, "builder": LOCAL_BUILDER}
+        )
+        fresh = wheels_from(arguments.wheels, dict.fromkeys(ARTIFACTS, source))
+        rows = {**recorded, **fresh}
+        record = build([rows[a] for a in ARTIFACTS if a in rows])
         RECORD.write_text(render(record), encoding="utf-8")
-        print(f"wrote {RECORD.relative_to(ROOT)}: {len(record['wheels'])} wheels")
-        for line in problems(record):
+        print(f"wrote {RECORD.relative_to(ROOT)}: rows {sorted(fresh)} from {source}")
+        found, pending = problems(record)
+        for line in [*found, *pending]:
             print(f"open: {line}")
         return 0
     if not arguments.check:
         parser.error("give --check or --write")
-    committed = RECORD.read_text(encoding="utf-8")
-    wheels = wheels_from(arguments.wheels) if arguments.wheels else json.loads(committed)["wheels"]
-    record = build(wheels)
-    found = problems(record)
+    if committed is None:
+        print(f"FAIL {RECORD.relative_to(ROOT)} does not exist")
+        return 1
+    fresh = (
+        wheels_from(arguments.wheels, {a: w["source"] for a, w in recorded.items()})
+        if arguments.wheels
+        else {}
+    )
+    record = build([fresh.get(a, w) for a, w in recorded.items()])
+    found, pending = problems(record, release=arguments.release)
     if render(record) != committed:
-        found.insert(0, f"{RECORD.relative_to(ROOT)} does not regenerate byte-identically")
+        what = "the artifacts" if fresh else "its recorded facts"
+        found.insert(0, f"{RECORD.relative_to(ROOT)} does not regenerate from {what}")
+    if arguments.sdist:
+        found += sdist_problems(arguments.sdist)
+    if arguments.nanobind_sdist:
+        found += nanobind_problems(arguments.nanobind_sdist)
     for line in found:
         print(f"FAIL {line}")
-    source = "the wheels" if arguments.wheels else "the recorded wheel facts"
+    for line in pending:
+        print(f"PENDING {line}")
+    read = (
+        f"the artifacts {', '.join(sorted(fresh))} and the recorded facts of the rest"
+        if fresh
+        else "the recorded facts only, not the artifacts"
+    )
     print(
-        f"k0 native licences: {'FAIL' if found else 'pass'} ({len(found)} problems; from {source})"
+        f"k0 native licences: {'FAIL' if found else 'pass'} ({len(found)} problems, "
+        f"{len(pending)} pending refresh; from {read})"
     )
     return 1 if found else 0
 

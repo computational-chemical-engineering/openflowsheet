@@ -1,5 +1,5 @@
 {
- "format": "k0-native-licences-v1",
+ "format": "k0-native-licences-v2",
  "extra": {
   "name": "native",
   "requirements": [
@@ -10,12 +10,38 @@
   "name": "openflowsheet-native",
   "version": "0.7.0.dev0",
   "license": "Apache-2.0",
-  "license_file": {
-   "path": "native/LICENSE",
-   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-  },
+  "license_files": [
+   "LICENSE",
+   "third_party/nanobind/LICENSE",
+   "third_party/tsl-robin-map/LICENSE"
+  ],
   "dependencies": []
  },
+ "notices": [
+  {
+   "path": "LICENSE",
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "component": "openflowsheet-native",
+   "source": "native/LICENSE (ours)"
+  },
+  {
+   "path": "third_party/nanobind/LICENSE",
+   "sha256": "f305091a4e57805870b217a28ea4b1f16610eece8457d2370f822a9696b75836",
+   "component": "nanobind",
+   "source": "nanobind-3.1.0.tar.gz member nanobind-3.1.0/LICENSE (= the wheel's nanobind-3.1.0.dist-info/licenses/LICENSE)",
+   "member": "nanobind-3.1.0/LICENSE",
+   "source_sha256": "f305091a4e57805870b217a28ea4b1f16610eece8457d2370f822a9696b75836"
+  },
+  {
+   "path": "third_party/tsl-robin-map/LICENSE",
+   "sha256": "11f2c685ba565a31aef1219f63a7a8845602c97bff70016b9e3278dfe51a2ec5",
+   "component": "tsl-robin-map",
+   "source": "nanobind-3.1.0.tar.gz member nanobind-3.1.0/ext/robin_map/LICENSE (the headers compiled in, ext/robin_map/include/tsl/*.h, carry the same MIT notice)",
+   "member": "nanobind-3.1.0/ext/robin_map/LICENSE",
+   "source_sha256": "11f2c685ba565a31aef1219f63a7a8845602c97bff70016b9e3278dfe51a2ec5"
+  }
+ ],
+ "windows_repair": "delvewheel repair --exclude msvcp140.dll -w {dest_dir} -v {wheel}",
  "not_installed_by_the_extra": {
   "build_requires": [
    "scikit-build-core==1.2.0",
@@ -26,48 +52,74 @@
   ],
   "note": "build tools and repair tools (auditwheel, delocate, delvewheel) run in CI only; an install of [native] receives the wheel's files and nothing else"
  },
- "source": {
-  "ci_run": 49153390444,
-  "commit": "d7e1396031debc9f37ed031aaab5da2ad0732d08",
-  "workflow": ".github/workflows/ci.yml",
-  "job": "kernel-wheels",
-  "artifacts": [
-   "kernel-wheel-ubuntu-latest",
-   "kernel-wheel-ubuntu-24.04-arm",
-   "kernel-wheel-macos-latest",
-   "kernel-wheel-windows-latest"
-  ]
- },
+ "workflow": ".github/workflows/ci.yml",
+ "artifacts": [
+  "kernel-wheel-ubuntu-latest",
+  "kernel-wheel-ubuntu-24.04-arm",
+  "kernel-wheel-macos-latest",
+  "kernel-wheel-windows-latest"
+ ],
  "components": {
   "openflowsheet-native": {
    "spdx": "Apache-2.0",
    "read": "native/LICENSE (sha256 in `distribution`), the wheel's dist-info licence file byte-equal to it; our own kernel sources native/src/*",
-   "verdict": "permissive"
+   "verdict": "permissive",
+   "notice": "LICENSE"
   },
   "nanobind": {
    "spdx": "BSD-3-Clause",
-   "read": "nanobind 3.1.0 (the build pin), nanobind-3.1.0.dist-info/licenses/LICENSE sha256 f305091a4e57805870b217a28ea4b1f16610eece8457d2370f822a9696b75836: Copyright (c) 2022 Wenzel Jakob, three BSD clauses; its headers and src/*.cpp compile into the module",
-   "verdict": "permissive"
+   "read": "nanobind 3.1.0 (the build pin), nanobind-3.1.0.dist-info/licenses/LICENSE sha256 f305091a4e57805870b217a28ea4b1f16610eece8457d2370f822a9696b75836: Copyright (c) 2022 Wenzel Jakob, three BSD clauses (clause 2: the notice in the documentation or other materials provided with a binary distribution); its headers and src/*.cpp compile into the module, every one with the line naming that BSD licence",
+   "verdict": "permissive",
+   "notice": "third_party/nanobind/LICENSE"
   },
   "tsl-robin-map": {
    "spdx": "MIT",
-   "read": "nanobind 3.1.0's ext/robin_map (Copyright (c) 2017 Thibaut Goetghebuer-Planchon, the MIT notice in include/tsl/robin_map.h); nanobind's internals use it",
-   "verdict": "permissive"
+   "read": "nanobind 3.1.0's ext/robin_map (Copyright (c) 2017 Thibaut Goetghebuer-Planchon, the MIT notice in include/tsl/robin_map.h and in ext/robin_map/LICENSE of nanobind's sdist); nanobind's internals use it",
+   "verdict": "permissive",
+   "notice": "third_party/tsl-robin-map/LICENSE"
   },
   "delvewheel-patch": {
    "spdx": "MIT",
-   "read": "the `# start delvewheel patch` block delvewheel 1.13.4 inserts into openflowsheet_native/__init__.py (os.add_dll_directory of openflowsheet_native.libs); delvewheel is MIT",
-   "verdict": "permissive"
+   "read": "the `# start delvewheel patch` block delvewheel 1.13.4 inserts into openflowsheet_native/__init__.py when it grafts a DLL; delvewheel is MIT. Since K0d nothing is grafted, so no patch: a wheel that carries one fails (no notice shipped)",
+   "verdict": "permissive",
+   "notice": "third_party/delvewheel/LICENSE"
   },
   "gcc-runtime": {
    "spdx": "GPL-3.0-or-later WITH GCC-exception-3.1",
-   "read": "GCC 14.2.1 (Red Hat gcc-toolset-14, manylinux_2_28; the binary's `GCC: (GNU)` string): libstdc++ template code from its headers, crtbeginS.o/crtendS.o, and whatever gcc-toolset's libstdc++_nonshared.a supplies (libstdc++.so.6 and libgcc_s.so.1 are `gcc-runtime-system`). The GCC Runtime Library Exception 3.1 lets the combined work carry any licence; whether that counts as permissive for MR-12 is ruled, not assumed",
+   "read": "GCC 14.2.1 20250110 (Red Hat 14.2.1-11, gcc-toolset-14 in manylinux_2_28; the binary's `GCC: (GNU)` string). Linked into _core.abi3.so on x86_64 (K0d, `ld -t -t` of CI's build in CI's pinned image): crtbeginS.o and crtendS.o (gcc-toolset-14-gcc 14.2.1-11.el8_10) and libstdc++_nonshared.a(eh_ptr80.o, eh_call.o, eh_terminate.o) (gcc-toolset-14-libstdc++-devel 14.2.1-11.el8_10); no member of libgcc.a or libgcc_eh.a; plus libstdc++ template code from its headers. libstdc++.so.6 and libgcc_s.so.1 are `gcc-runtime-system`. aarch64: same toolchain string, link set not traced (no aarch64 emulation here). docs/derivations/K0-native-licences.md §4 has the eligibility (independent modules, inputs, flags, no plugins, the notices)",
+   "verdict": "ruling-required",
+   "ruling": {
+    "status": "accepted-scoped",
+    "scope": "MR-12 at K0: the manylinux_2_28 x86_64 and aarch64 wheels of openflowsheet-native built by CI's kernel-wheels job with GCC 14.2.1 (gcc-toolset-14); exception-covered compiled output (GCC Runtime Library Exception 3.1, eligible compilation), the SPDX expression kept, not relabelled permissive; not generalized to other wheels or to redistributed libraries",
+    "distribution": "not cleared: the ADR 0079 acceptance card decides distribution",
+    "evidence": "docs/derivations/K0c-RES-codex.md"
+   }
+  },
+  "glibc-crt": {
+   "spdx": "LGPL-2.1-or-later WITH GCC-exception-2.0",
+   "read": "glibc 2.28's crti.o and crtn.o (glibc-devel 2.28-251.el8_10.53 of manylinux_2_28), linked into _core.abi3.so on x86_64 (K0d, `ld -t -t`): the .init/.fini prologue and epilogue. Upstream sysdeps/x86_64/crti.S and crtn.S at glibc-2.28: LGPL 2.1 or later, plus 'unlimited permission to link the compiled version of this file with other programs, and to distribute those programs without any restriction coming from the use of this file' (SPDX as Fedora's glibc.spec writes it); no member of libc_nonshared.a or libmvec_nonshared.a is linked. Found by K0d's trace; not covered by the GCC ruling (codex: do not generalize)",
    "verdict": "ruling-required"
   },
   "msvc-runtime": {
+   "spdx": "LicenseRef-Microsoft-Visual-Studio-License-Terms",
+   "read": "MSVC (the PE has no compiler string; cibuildwheel's Windows toolchain on windows-latest): the STL template code (microsoft/STL publishes its headers as Apache-2.0 WITH LLVM-exception; the runner's copies are not read here) and the static vcruntime startup objects of vcruntime.lib/msvcrt.lib, compiled in. The Visual Studio 2022 Distributable Code list (learn.microsoft.com .../2022/redistribution, read 2026-12-14) names files to copy unmodified with a program and says nothing about object code linked from the static libraries; their terms rest on the Visual Studio licence terms of the runner's installation, not read (K0d report: unverified)",
+   "verdict": "ruling-required",
+   "ruling": {
+    "status": "accepted-scoped",
+    "scope": "MR-12 at K0: the win_amd64 wheel of openflowsheet-native built by CI's kernel-wheels job, the compiled-in STL and startup code only; msvcp140.dll is not bundled (`msvc-redist-dll`); /MT not used; an app-local DLL is not built",
+    "distribution": "not cleared: the ADR 0079 acceptance card decides distribution; Windows native distribution held while the compiled-in startup code's terms are unverified (codex K0c-RES 2)",
+    "evidence": "docs/derivations/K0c-RES-codex.md"
+   }
+  },
+  "msvc-redist-dll": {
    "spdx": "LicenseRef-Microsoft-Visual-Studio-Distributable-Code",
-   "read": "MSVC (the PE has no compiler string; cibuildwheel's Windows toolchain): msvcp140.dll bundled by delvewheel 1.13.4 (name-mangled, sha256 in `bundled`), the STL template code and the static vcruntime startup objects compiled in. Microsoft's Visual Studio licence terms permit redistributing msvcp140.dll as Distributable Code; proprietary, neither open-source permissive nor copyleft (the STL's source is published as Apache-2.0 WITH LLVM-exception, the shipped binary is under the VS terms)",
-   "verdict": "ruling-required"
+   "read": "msvcp140.dll as delvewheel grafted it until K0d (FileVersion 14.40.33810.0, name-mangled). Excluded (codex K0c-RES 2): the repair passes --exclude msvcp140.dll. Bundling it again would need the distributor's VS licence or Build Tools rights, the exact REDIST source and version, unmodified bytes (delvewheel renames and may patch), the downstream terms and an owner of its security updates: a later option, not built",
+   "verdict": "excluded"
+  },
+  "msvc-runtime-system": {
+   "spdx": "LicenseRef-Microsoft-Visual-Studio-Distributable-Code",
+   "read": "MSVCP140.dll from the system's Microsoft Visual C++ x64 Redistributable, which `[native]` on Windows requires (K0d); not in the wheel. Without it OFS_KERNEL=auto falls back and OFS_KERNEL=native names the Redistributable (kernels.py)",
+   "verdict": "external"
   },
   "llvm-libcxx": {
    "spdx": "Apache-2.0 WITH LLVM-exception",
@@ -113,6 +165,11 @@
  "wheels": [
   {
    "artifact": "kernel-wheel-ubuntu-latest",
+   "source": {
+    "kind": "ci",
+    "ci_run": 49153390444,
+    "commit": "d7e1396031debc9f37ed031aaab5da2ad0732d08"
+   },
    "file": "openflowsheet_native-0.7.0.dev0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
    "sha256": "d3e61e6a95eb4b05910a268d03037d5ec33ff08f2c2c718b79731fce319acf00",
    "files": [
@@ -157,7 +214,8 @@
     "openflowsheet-native",
     "nanobind",
     "tsl-robin-map",
-    "gcc-runtime"
+    "gcc-runtime",
+    "glibc-crt"
    ],
    "runtime_dependencies": [
     {
@@ -185,6 +243,11 @@
   },
   {
    "artifact": "kernel-wheel-ubuntu-24.04-arm",
+   "source": {
+    "kind": "ci",
+    "ci_run": 49153390444,
+    "commit": "d7e1396031debc9f37ed031aaab5da2ad0732d08"
+   },
    "file": "openflowsheet_native-0.7.0.dev0-cp312-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl",
    "sha256": "7140d2be96e2b1b5fbc93181985a1e56fd557182b0d5e56d2b3ba9d0f3d42595",
    "files": [
@@ -229,7 +292,8 @@
     "openflowsheet-native",
     "nanobind",
     "tsl-robin-map",
-    "gcc-runtime"
+    "gcc-runtime",
+    "glibc-crt"
    ],
    "runtime_dependencies": [
     {
@@ -257,6 +321,11 @@
   },
   {
    "artifact": "kernel-wheel-macos-latest",
+   "source": {
+    "kind": "ci",
+    "ci_run": 49153390444,
+    "commit": "d7e1396031debc9f37ed031aaab5da2ad0732d08"
+   },
    "file": "openflowsheet_native-0.7.0.dev0-cp312-abi3-macosx_11_0_arm64.whl",
    "sha256": "34624b6761800c1c70951ff834375eaf04a0f87d22112d46a84671e7f199ec8e",
    "files": [
@@ -319,6 +388,11 @@
   },
   {
    "artifact": "kernel-wheel-windows-latest",
+   "source": {
+    "kind": "ci",
+    "ci_run": 49153390444,
+    "commit": "d7e1396031debc9f37ed031aaab5da2ad0732d08"
+   },
    "file": "openflowsheet_native-0.7.0.dev0-cp312-abi3-win_amd64.whl",
    "sha256": "3768d1a1147da8bdaa6fa2f4d736e09434be6fe9d05e73d28a39b8bf682d588c",
    "files": [
@@ -372,7 +446,7 @@
     {
      "path": "openflowsheet_native.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
      "sha256": "a4c2229bdc2a2a630acdc095b4d86008e5c3e3bc7773174354f3da4f5beb9cde",
-     "component": "msvc-runtime"
+     "component": "msvc-redist-dll"
     }
    ],
    "compiled_in": [
@@ -503,7 +577,7 @@
     {
      "of": "openflowsheet_native/_core.pyd",
      "name": "msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
-     "component": "msvc-runtime"
+     "component": "msvc-runtime-system"
     }
    ]
   }

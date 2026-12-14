@@ -13,7 +13,10 @@ description = "Compiled solver kernels of OpenFlowsheet (faithful ports of its i
 readme = "README.md"
 requires-python = ">=3.13"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+# K0d (codex K0c-RES 3): the third-party notices of the code compiled into the module ship in every
+# wheel (`.dist-info/licenses/`) and in the sdist, byte-equal to their sources (nanobind 3.1.0's
+# sdist; `scripts/k0_native_licences.py` checks both).
+license-files = ["LICENSE", "third_party/nanobind/LICENSE", "third_party/tsl-robin-map/LICENSE"]
 authors = [{ name = "Frank Peters", email = "e.a.j.f.peters@tue.nl" }]
 dependencies = []
 
@@ -28,7 +31,7 @@ cmake.build-type = "Release"
 wheel.py-api = "cp312"
 wheel.packages = ["python/openflowsheet_native"]
 sdist.include = ["src/**", "python/**", "tests/**", "qualified.toml", "CMakeLists.txt",
-                 "LICENSE", "README.md"]
+                 "LICENSE", "README.md", "third_party/**"]
 
 # Design §6.6 / ADR D8: one kernel wheel per CI platform. Peclet flow's matrix (PEC-1) as the
 # template: manylinux_2_28 x86_64 and aarch64, win_amd64, macOS arm64; CPython 3.13 only, the

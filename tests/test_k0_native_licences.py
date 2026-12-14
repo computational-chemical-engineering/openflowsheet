@@ -1,19 +1,22 @@
 """K0c (MR-12 v03, R-1087 proposed): the `native` extra's licence inventory and its check.
 
-`scripts/k0_native_licences.py` reads `docs/k0-native-licences.json` from the four repaired CI
-wheels; without them (here) `--check` regenerates it from the per-wheel facts it records and the
-repository's own declarations. The two open rulings (`gcc-runtime`, `msvc-runtime`) keep the
-check failing until the design lane and the user record them; this module pins exactly that, so
-a new unaudited item, or a ruling recorded without its test moving, is caught.
+`scripts/k0_native_licences.py` reads `docs/k0-native-licences.json` from the repaired wheels;
+without them (here) `--check` regenerates it from the per-wheel facts it records and the
+repository's own declarations. K0d (codex K0c-RES): the GCC and MSVC rows carry scoped rulings,
+the wheels ship the third-party notices, the Windows wheel bundles no msvcp140.dll; the rows
+read before that layout are pending a refresh. This module pins the open rows exactly, so a new
+unaudited item, or a ruling recorded without its test moving, is caught.
 """
 
 from __future__ import annotations
 
 import copy
 import importlib.util
+import io
 import json
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -35,11 +38,12 @@ def _load() -> ModuleType:
 
 
 LICENCES = _load()
+#: K0d: the one row still open. The GCC and MSVC rows carry codex K0c-RES's scoped rulings;
+#: glibc's crti.o/crtn.o, found by K0d's link trace, wait for theirs (not generalized from GCC).
 OPEN_RULINGS = [
-    "gcc-runtime (GPL-3.0-or-later WITH GCC-exception-3.1): ruling required, none recorded",
-    "msvc-runtime (LicenseRef-Microsoft-Visual-Studio-Distributable-Code): ruling required, "
-    "none recorded",
+    "glibc-crt (LGPL-2.1-or-later WITH GCC-exception-2.0): ruling required, none recorded",
 ]
+PENDING = 4
 
 
 def _committed() -> dict[str, Any]:
@@ -47,13 +51,30 @@ def _committed() -> dict[str, Any]:
     return record
 
 
+def _with_ruling(monkeypatch: pytest.MonkeyPatch, component: str, ruling: object) -> dict[str, Any]:
+    components = copy.deepcopy(LICENCES.COMPONENTS)
+    components[component]["ruling"] = ruling
+    monkeypatch.setattr(LICENCES, "COMPONENTS", components)
+    return _committed()
+
+
+ACCEPTED = {
+    "status": "accepted-scoped",
+    "scope": "test",
+    "distribution": "not cleared",
+    "evidence": "docs/derivations/K0c-RES-codex.md",
+}
+
+
 def test_the_record_regenerates_byte_identically() -> None:
     record = LICENCES.build(_committed()["wheels"])
     assert LICENCES.render(record) == LICENCES.RECORD.read_text(encoding="utf-8")
 
 
-def test_the_check_fails_on_the_two_open_rulings_and_nothing_else() -> None:
-    assert LICENCES.problems(_committed()) == OPEN_RULINGS
+def test_the_check_fails_on_the_open_ruling_and_nothing_else() -> None:
+    found, pending = LICENCES.problems(_committed())
+    assert found == OPEN_RULINGS
+    assert len(pending) == PENDING
     run = subprocess.run(
         [sys.executable, "scripts/k0_native_licences.py", "--check"],
         cwd=ROOT,
@@ -63,8 +84,50 @@ def test_the_check_fails_on_the_two_open_rulings_and_nothing_else() -> None:
     )
     assert run.returncode == 1
     assert run.stdout.splitlines()[-1] == (
-        "k0 native licences: FAIL (2 problems; from the recorded wheel facts)"
+        f"k0 native licences: FAIL (1 problems, {PENDING} pending refresh; from the recorded "
+        "facts only, not the artifacts)"
     )
+
+
+def test_gcc_and_msvc_carry_affirmative_scoped_rulings() -> None:
+    for component in ("gcc-runtime", "msvc-runtime"):
+        audit = LICENCES.COMPONENTS[component]
+        assert audit["ruling"]["status"] == "accepted-scoped"
+        assert audit["ruling"]["distribution"].startswith("not cleared")
+        assert LICENCES.ruling_problems(component, audit) == []
+    assert LICENCES.COMPONENTS["gcc-runtime"]["spdx"] == "GPL-3.0-or-later WITH GCC-exception-3.1"
+
+
+def test_an_accepted_ruling_closes_its_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    record = _with_ruling(monkeypatch, "glibc-crt", ACCEPTED)
+    assert LICENCES.problems(record)[0] == []
+
+
+@pytest.mark.parametrize(
+    ("ruling", "expected"),
+    [
+        (
+            {**ACCEPTED, "status": "pending"},
+            "glibc-crt: ruling 'pending' is not an accepted scoped ruling",
+        ),
+        (
+            {**ACCEPTED, "status": "rejected"},
+            "glibc-crt: ruling 'rejected' is not an accepted scoped ruling",
+        ),
+        ("R-0000", "glibc-crt: ruling 'R-0000' is not an accepted scoped ruling"),
+        (
+            {**ACCEPTED, "evidence": "docs/no-such-file.md"},
+            "glibc-crt: the ruling's evidence docs/no-such-file.md is not in the repository",
+        ),
+        ({**ACCEPTED, "scope": ""}, "glibc-crt: the ruling has no scope"),
+    ],
+)
+def test_a_pending_rejected_or_unsupported_ruling_fails(
+    monkeypatch: pytest.MonkeyPatch, ruling: object, expected: str
+) -> None:
+    """Codex K0c-RES 3: a truthy ruling is not enough; only an accepted scoped one with its
+    scope, distribution status and an evidence file of the repository passes."""
+    assert LICENCES.problems(_with_ruling(monkeypatch, "glibc-crt", ruling))[0] == [expected]
 
 
 def test_the_three_lists_of_each_wheel() -> None:
@@ -76,12 +139,12 @@ def test_the_three_lists_of_each_wheel() -> None:
         "kernel-wheel-ubuntu-latest": [],
         "kernel-wheel-ubuntu-24.04-arm": [],
         "kernel-wheel-macos-latest": [],
-        "kernel-wheel-windows-latest": ["msvc-runtime"],
+        "kernel-wheel-windows-latest": ["msvc-redist-dll"],
     }
     common = ["openflowsheet-native", "nanobind", "tsl-robin-map"]
     assert {a: w["compiled_in"] for a, w in wheels.items()} == {
-        "kernel-wheel-ubuntu-latest": [*common, "gcc-runtime"],
-        "kernel-wheel-ubuntu-24.04-arm": [*common, "gcc-runtime"],
+        "kernel-wheel-ubuntu-latest": [*common, "gcc-runtime", "glibc-crt"],
+        "kernel-wheel-ubuntu-24.04-arm": [*common, "gcc-runtime", "glibc-crt"],
         "kernel-wheel-macos-latest": [*common, "llvm-libcxx"],
         "kernel-wheel-windows-latest": [*common, "msvc-runtime", "delvewheel-patch"],
     }
@@ -103,18 +166,103 @@ def test_the_three_lists_of_each_wheel() -> None:
     ]
 
 
+def test_the_rows_sources() -> None:
+    """Every row is K0c's CI run until K0d's local x86-64 build is read."""
+    for wheel in _committed()["wheels"]:
+        assert wheel["source"] == {
+            "kind": "ci",
+            "ci_run": 49153390444,
+            "commit": "d7e1396031debc9f37ed031aaab5da2ad0732d08",
+        }
+
+
+def test_the_local_wheel_ships_the_notices_and_the_windows_row_is_pending() -> None:
+    record = _committed()
+    wheels = {w["artifact"]: w for w in record["wheels"]}
+    windows = LICENCES.layout_problems(record, wheels["kernel-wheel-windows-latest"])
+    licences = "openflowsheet_native-0.7.0.dev0.dist-info/licenses/"
+    assert windows == [
+        f"kernel-wheel-windows-latest: {licences}third_party/nanobind/LICENSE is missing or not "
+        "byte-equal to native/third_party/nanobind/LICENSE",
+        f"kernel-wheel-windows-latest: {licences}third_party/tsl-robin-map/LICENSE is missing "
+        "or not byte-equal to native/third_party/tsl-robin-map/LICENSE",
+        "kernel-wheel-windows-latest: delvewheel-patch's notice third_party/delvewheel/LICENSE "
+        "is not shipped",
+        "kernel-wheel-windows-latest: openflowsheet_native.libs/"
+        "msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll is msvc-redist-dll, excluded",
+    ]
+
+
+def test_release_fails_on_pending_rows() -> None:
+    """Step 17c (`--release`): a row read before K0d's layout fails instead of pending."""
+    found, pending = LICENCES.problems(_committed(), release=True)
+    assert pending == []
+    assert len(found) == len(OPEN_RULINGS) + 2 + 2 + 2 + 4
+
+
+def test_a_changed_or_missing_notice_fails() -> None:
+    record = _committed()
+    row = record["wheels"][0]
+    row["source"] = {"kind": "local", "commit": "0" * 40, "builder": "test"}
+    licences = "openflowsheet_native-0.7.0.dev0.dist-info/licenses/third_party/nanobind/LICENSE"
+    row["files"] = [{**f, "sha256": "0" * 64} if f["path"] == licences else f for f in row["files"]]
+    record["notices"][0]["sha256"] = "1" * 64
+    found = LICENCES.problems(record)[0]
+    assert (
+        f"kernel-wheel-ubuntu-latest: {licences} is missing or not byte-equal to native/"
+        "third_party/nanobind/LICENSE" in found
+    )
+    assert "notice native/LICENSE is not byte-equal to its source" not in found
+    record["notices"][1]["sha256"] = "1" * 64
+    assert (
+        "notice native/third_party/nanobind/LICENSE is not byte-equal to its source"
+        in (LICENCES.problems(record)[0])
+    )
+
+
+def test_the_windows_repair_must_exclude_msvcp140() -> None:
+    record = _committed()
+    assert "--exclude msvcp140.dll" in record["windows_repair"]
+    record["windows_repair"] = None
+    assert (
+        "the Windows repair command does not exclude msvcp140.dll" in (LICENCES.problems(record)[0])
+    )
+
+
+def _tarball(path: Path, members: dict[str, bytes]) -> Path:
+    with tarfile.open(path, "w:gz") as tar:
+        for name, data in members.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    return path
+
+
+def test_the_sdist_check(tmp_path: Path) -> None:
+    notices = {p: (ROOT / "native" / p).read_bytes() for p in LICENCES.NOTICES}
+    top = "openflowsheet_native-0.7.0.dev0"
+    good = _tarball(tmp_path / f"{top}.tar.gz", {f"{top}/{p}": d for p, d in notices.items()})
+    assert LICENCES.sdist_problems(good) == []
+    (tmp_path / "bad").mkdir()
+    partial = {f"{top}/{p}": d for p, d in notices.items() if p != "LICENSE"}
+    bad = _tarball(tmp_path / "bad" / f"{top}.tar.gz", partial)
+    assert LICENCES.sdist_problems(bad) == [
+        f"{top}.tar.gz: {top}/LICENSE is missing or not byte-equal to native/LICENSE"
+    ]
+
+
+def test_the_nanobind_sdist_check_rejects_another_file(tmp_path: Path) -> None:
+    other = _tarball(tmp_path / "nanobind-3.1.0.tar.gz", {"x": b""})
+    assert LICENCES.nanobind_problems(other) == [
+        "nanobind-3.1.0.tar.gz: sha256 is not PyPI's nanobind-3.1.0.tar.gz"
+    ]
+
+
 def test_every_external_dependency_is_not_distributed() -> None:
     for wheel in _committed()["wheels"]:
         for dependency in wheel["runtime_dependencies"]:
             verdict = LICENCES.COMPONENTS[dependency["component"]]["verdict"]
             assert verdict in ("external", "ruling-required"), dependency
-
-
-def test_a_ruling_closes_its_row(monkeypatch: pytest.MonkeyPatch) -> None:
-    components = copy.deepcopy(LICENCES.COMPONENTS)
-    components["gcc-runtime"]["ruling"] = "R-0000"
-    monkeypatch.setattr(LICENCES, "COMPONENTS", components)
-    assert LICENCES.problems(_committed()) == OPEN_RULINGS[1:]
 
 
 def test_an_unaudited_bundled_file_or_dependency_fails() -> None:
@@ -125,7 +273,7 @@ def test_an_unaudited_bundled_file_or_dependency_fails() -> None:
     record["wheels"][2]["runtime_dependencies"].append(
         {"of": "x", "name": "/opt/libbar.dylib", "component": None}
     )
-    found = LICENCES.problems(record)
+    found = LICENCES.problems(record)[0]
     assert found[:2] == [
         "kernel-wheel-ubuntu-latest: openflowsheet_native.libs/libfoo.so has no audited component",
         "kernel-wheel-macos-latest: /opt/libbar.dylib has no audited component",
@@ -136,19 +284,19 @@ def test_a_second_requirement_or_a_dependency_fails() -> None:
     record = _committed()
     record["extra"]["requirements"].append("numpy")
     record["distribution"]["dependencies"] = ["numpy"]
-    found = LICENCES.problems(record)
+    found = LICENCES.problems(record)[0]
     assert found[0].startswith("the extra is ") and found[1].endswith(
         "declares dependencies ['numpy']"
     )
 
 
 def test_a_changed_declaration_breaks_the_bytes(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The repository's parts are read again: a changed licence file hash moves the record."""
+    """The repository's parts are read again: a changed notice hash moves the record."""
     real = LICENCES.repository
 
     def moved() -> dict[str, Any]:
         parts: dict[str, Any] = real()
-        parts["distribution"]["license_file"]["sha256"] = "0" * 64
+        parts["notices"][0]["sha256"] = "0" * 64
         return parts
 
     monkeypatch.setattr(LICENCES, "repository", moved)

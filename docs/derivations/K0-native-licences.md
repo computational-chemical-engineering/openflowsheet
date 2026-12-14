@@ -52,5 +52,70 @@ full file lists with sha256s are in the inventory.
      redistribution (the common practice of numpy and scipy wheels), or link the MSVC runtime statically (a build
      change, an ADR 0079 matter) so that nothing is bundled.
 
-`--check` exits 1 while either ruling is open; the record then gets a `ruling` field per component and the check
-passes. Step 17c at a release candidate runs the check, so 0.7.0 cannot ship the extra unruled.
+K0c's check exited 1 while either ruling was open. K0d (below) records codex's rulings and changes the layout.
+
+## §4 K0d: the rulings and the layout (codex K0c-RES, `docs/derivations/K0c-RES-codex.md`)
+
+**GCC (`gcc-runtime`), accepted for MR-12 at K0, scoped, distribution not cleared.** The SPDX expression stays
+`GPL-3.0-or-later WITH GCC-exception-3.1`; the row is not relabelled permissive. Scope: the two manylinux_2_28
+wheels of `openflowsheet-native` built by CI's `kernel-wheels` job; not generalized to other wheels or to
+redistributed libraries. The toolchain, read in CI's pinned image (`quay.io/pypa/manylinux_2_28_x86_64@sha256:0f9ea132…`,
+cibuildwheel 4.4.0's pin, the image the CI run used): `g++ (GCC) 14.2.1 20250110 (Red Hat 14.2.1-11)` from
+gcc-toolset-14, GNU ld 2.41-4.el8_10.1. The link of `_core.abi3.so`, traced with `ld -t -t` in a diagnostic
+build (same command as CI, plus `LDFLAGS="-Wl,-t,-t -v"`; not shipped), takes from the GCC runtime exactly:
+
+| file | package | what |
+| --- | --- | --- |
+| `crtbeginS.o`, `crtendS.o` | gcc-toolset-14-gcc 14.2.1-11.el8_10 | GCC's crtstuff (as linked) |
+| `libstdc++_nonshared.a(eh_ptr80.o)`, `(eh_call.o)`, `(eh_terminate.o)` | gcc-toolset-14-libstdc++-devel 14.2.1-11.el8_10 | the libstdc++ symbols the system libstdc++.so.6 lacks (as linked) |
+| libstdc++ headers | the same | template code instantiated in our and nanobind's translation units |
+
+No member of `libgcc.a`, `libgcc_eh.a` is linked (`libgcc_s.so.1` and `libstdc++.so.6` stay external). Why the
+compilation is eligible under the GCC Runtime Library Exception 3.1: the Independent Modules are our kernel
+(`native/src`, Apache-2.0) and nanobind 3.1.0 with robin-map (BSD-3-Clause, MIT), none derived from GCC; they are
+compiled by GCC itself (`g++ -O2 -DNDEBUG -fPIC -ffp-contract=off -fno-fast-math -fno-unsafe-math-optimizations`,
+C++17, plus nanobind's own flags) and linked with collect2/ld; no `-fplugin` is given (collect2's
+`liblto_plugin.so` is GCC's own and no LTO is requested), and no intermediate representation leaves GCC for a
+GPL-incompatible tool. The exception notices: GCC's runtime sources carry its standard header, GPL-3.0-or-later
+with the Section 7 additional permission of the GCC Runtime Library Exception 3.1 (the rpm licence fields list
+`GPL-3.0-or-later WITH GCC-exception-3.1` among others; the Red Hat `nonshared80` sources of the three objects were
+not read here, which the ruling's scope should note); exception 3.1 requires no notice in the Target Code.
+aarch64: the same toolchain string; its link set was not traced (no aarch64 emulation on the workstation): an
+open measurement, not a different ruling.
+
+**glibc's `crti.o`/`crtn.o` (`glibc-crt`), new, open.** The same trace shows glibc-devel 2.28-251.el8_10.53's
+`crti.o` and `crtn.o` linked in (the `.init`/`.fini` prologue and epilogue; no member of `libc_nonshared.a` or
+`libmvec_nonshared.a`). Upstream `sysdeps/x86_64/crti.S` at glibc-2.28: LGPL-2.1-or-later with "unlimited
+permission to link the compiled version of this file with other programs, and to distribute those programs
+without any restriction coming from the use of this file". The terms are clear; the verdict is a ruling (codex:
+do not generalize the GCC one), so the row is `ruling-required` without a ruling and `--check` fails on it.
+
+**MSVC compiled-in code (`msvc-runtime`), accepted for MR-12 at K0, scoped, distribution not cleared.** Scope:
+the win_amd64 wheel, the STL template code and the static vcruntime startup objects compiled in. Their terms:
+microsoft/STL publishes the STL headers as Apache-2.0 WITH LLVM-exception (the runner's copies were not read);
+the startup objects come from `vcruntime.lib`/`msvcrt.lib` under the Visual Studio licence terms of the runner's
+installation. The Visual Studio 2022 Distributable Code list (read 2026-12-14) names files to copy unmodified
+with a program and says nothing about object code linked from the static libraries: **unverified**, so Windows
+native distribution is held (codex), the pure path unaffected. Not `/MT`.
+
+**Windows layout.** `msvcp140.dll` is excluded (`msvc-redist-dll`, verdict `excluded`): the repair is
+`delvewheel repair --exclude msvcp140.dll -w {dest_dir} -v {wheel}` (`native/pyproject.toml`). With nothing left to
+graft, delvewheel 1.13.4 copies the wheel unchanged: no `openflowsheet_native.libs/`, no `__init__.py` patch, no
+`DELVEWHEEL` record. `MSVCP140.dll` becomes a runtime dependency (`msvc-runtime-system`, external) that the system's
+Visual C++ x64 Redistributable provides; `kernels.py` falls back (`auto`) or names the Redistributable (`native`)
+when it is missing. An app-local DLL stays a possible later convenience, only with codex's conditions (the
+distributor's VS or Build Tools rights, the exact REDIST source and version, unmodified bytes against
+delvewheel's rename or patch, the downstream terms, an owner of security updates); not built.
+
+**Notices.** Every wheel carries `native/LICENSE`, `third_party/nanobind/LICENSE` (BSD-3-Clause, byte-equal to
+`nanobind-3.1.0/LICENSE` of PyPI's sdist, sha256 `6661e3dc…`, and to the wheel's dist-info licence) and
+`third_party/tsl-robin-map/LICENSE` (MIT, byte-equal to `nanobind-3.1.0/ext/robin_map/LICENSE`) under
+`.dist-info/licenses/` (`license-files`); the sdist carries them at the same paths. No delvewheel patch remains,
+so no delvewheel notice is needed; a wheel with the patch fails. The GCC, glibc-crt and LLVM exceptions need no
+notice in compiled output.
+
+**The check.** A `ruling-required` row passes only with `status: accepted-scoped`, a scope, a distribution status
+and an evidence file of the repository; a pending or rejected ruling fails (tests). `--check` alone checks the
+recorded facts, and says so; `--check --wheels DIR [--sdist F] [--nanobind-sdist F]` checks actual artifacts; rows
+read from CI run 49153390444 (before this layout) are pending a refresh, and `--release` (step 17c) fails on
+them.
