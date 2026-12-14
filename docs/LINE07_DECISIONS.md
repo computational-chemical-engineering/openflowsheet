@@ -3089,3 +3089,14 @@ stays required; the earlier four stay exempt), the gap closed, no objection to P
 PERF-4. Two follow-ups, PERF-2g (orchestrator, after PERF-4 reports, to avoid concurrent commits in the worktree): a
 regression test pinning the exemption transition (per digest: exempt before and after, or exempt to required) and the
 stale BOUND comment "compared to each other only" in `benchmarks/perf/run.py` updated.
+
+## LINE07-PERF-4-judged and PERF-2g (2026-12-14)
+
+PERF-4 (sonnet-implementer, P1-4) on wp/PERF 73e62f6b, be0e4a8f, b0f4a076: INSTALLATION_LEGACY in records/stack.py;
+registry clean; F1 identity differing=-; 200 replay/store tests, surface 2545, F0 PASS. Its item "replay store
+boundary absent" failed by my brief's error (each replay sample is a fresh process). Restated and measured by me
+(detached worktrees, one process: record_stack then two installation_stack): fills 3 (0.867, 0.805, 0.767 s) before,
+1 after. Met on that. PERF-2g (codex PERF-2f-RES follow-ups) by me at a7a3501f: exemption-transition pin test
+(mutation fails it), BOUND comment. Both sent as PERF-4-RES. Next PERF-5a (opus-engineer): P1-6's probe only, since
+methods/compose.py is in COMPILER_MODULES (a wrap there moves compiler_sha256 and needs a second registered move in
+the reconstruction); brief `docs/briefs/LINE07-PERF-5a.md`.
