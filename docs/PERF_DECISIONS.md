@@ -637,3 +637,113 @@ Codex confirmed the last recognized presence amendment in protocol order governs
 `PRESENCE_AMENDMENTS = ("PERF-2e-2",)` the test fails; restored, it passes. The stale `BOUND` comment in
 `benchmarks/perf/run.py` now says within a sample and, for the canonical digest, across samples. ruff, format, mypy
 clean. No protocol or sample change.
+
+## PERF-5a
+
+Brief `docs/briefs/LINE07-PERF-5a.md`; PERF-plan §5 P1-6 (i)-(iii). Probe only, no code, at a7a3501f, one thread
+(`OPENBLAS/MKL/OMP_NUM_THREADS=1`). Probe scripts in the engineer's scratchpad (`probe5a.py` and `_b`, `_c`, `_d`), not
+committed. They wrap `evaluate_phase`/`flash` of `Iapws95Provider`, `PrC1Provider`, `WilsonIdealGasProviderV2`,
+`Syn001Provider` and `ComposedProvider` with a recorder and run FB-04 (`benchmarks/f5/fb04/revision.json`,
+`run_v2_compiled`, one stack, cold then 3 warm, all CONVERGED/VERIFIED) and the coverage heater case
+(`scripts/coverage_matrix.py` `case_revision`) on `composed.pr-c1-v1` and `composed.wilson-ig-v2` (both CONVERGED).
+
+**Comparison rule.** A result is reduced to a framed byte image: a float by its IEEE-754 bits (`struct.pack("<d")`),
+int, str, bool, None, Enum, a Mapping in insertion order with its type name, tuple/list, a dataclass by class name and
+every field; an ndarray by dtype, shape and bytes, a numpy scalar by type and bytes (none occurred: every value is a
+Python `float`). A request's key is the same image of the request plus every `EvaluationContext` field but `workspace`
+(empty in every recorded call).
+
+- **(i) Type dispatch.** No dispatch reads the delegate object; only one reads the composed provider's type.
+  - `methods/delegated_face.py:287` `isinstance(method, ComposedProvider)`, then `describe_method()` (:289). A wrap
+    inside `ComposedProvider` keeps it. An `ExactPropertyCache` around the `ComposedProvider` breaks it (not a
+    `ComposedProvider`, no `describe_method`): the delegated face would silently become `None`.
+  - `methods/legacy_adapters/coolprop_heos.py:35` `assert isinstance(provider, CoolPropHeosProvider)` and the private
+    `_guard`, `_fluid`, `_jet` (:36-42) in `_ideal_gas`, which `compose` calls on the raw provider through `_anchors`
+    and `shifts` (`compose.py:207-210`). A wrap after the anchors keeps it; CoolProp is out anyway.
+  - `isinstance(..., NativeProvider)`: `material/model.py:615, 1018, 1031, 1090, 1125, 1238, 1289`,
+    `phase/flash.py:169`. A composed provider stays non-native under every placement below.
+  - `getattr(method, "face", None)`: `verify/phase_check.py:190, 381`. `ComposedProvider` has no `face`; a placement
+    must not add one.
+  - `verify/column.py:445` `getattr(provider, "stability", None)`: legacy route only (`unit_checks`,
+    `gamma_phi_units`, `flowsheet_rows`, `stream_table`); it never sees a `ComposedProvider` or its delegate, which only
+    `compose.py:155, 159` read. (`ExactPropertyCache` does not forward `stability`.)
+  - The rest are not on the provider: `compose.py:166` (request state), `:304` (factory), `material/model.py:1239`
+    (`_delegate(composition).rule`, the registry's `Delegate`). `verify/v2_certificate.py:187-188` and
+    `phase/flash.py:126-478` are annotations.
+- **(ii) Purity.** Natural repeats: a request repeated within one instance during the run, interleaved with other
+  calls. Replay: after the run, the same instance, request and context, against the run's result.
+
+  | class | requests | calls / distinct | natural repeats differing | replay differing |
+  | --- | --- | --- | --- | --- |
+  | IAPWS-95 | FB-04 warm1, 3 instances | 260 / 123 | 0 | 0 |
+  | IAPWS-95 | grid: 24 states x 2 phases x {values, T/P/n derivatives} x 2, TP flash x 2 | 240 / 120 | 0 | 0 |
+  | PR-C1 | coverage heater case, 3 instances | 989 / 300 | 0 | 0 |
+  | PR-C1 | grid as above | 240 / 120 | 0 | 0 |
+  | Wilson-v2 | coverage heater case, 3 instances | 1179 / 403 | 0 | 0 |
+  | Wilson-v2 | grid as above | 240 / 120 | 0 | 0 |
+  | SYN-001 | grid in its domain, 48 states, all `ok` | 480 / 240 | 0 | 0 |
+
+  FB-04 cold, warm2 and warm3: natural repeats differing 0 each. Results mutated after return (image at return vs
+  after the run): 0 in every run. SYN-001 has no composed method (`methods/legacy_adapters/__init__.py:5`), so P1-6 has
+  nothing of it to wrap. CoolProp-HEOS stays out (OQ-6): its `AbstractState` is mutable per-instance state that each
+  call updates, so an answer may depend on call history; its anchor also dispatches on the type (above).
+- **(iii) What the cache serves, and its key.** `ExactPropertyCache` serves `evaluate_phase` (`cache.py:167`) and
+  `flash` (`:183`); all four classes have both, the composition declares `flashes=("TP",)`, and FB-04 calls both
+  (per instance 90+8, 49+5, 99+9). The key (`_identity` :198, `_property_key` :216, `_flash_key` :228): the wrapped
+  `describe()`'s provider id, implementation and data hashes, components, convention and state definition; the
+  context's accuracy policy and phase signature; the kind; n, T, P by `state_sha256` (plus `EvaluationState`
+  attributes); the phase by its rendering; properties; derivatives; the flash specification. The classes read the
+  request's fields and per-instance constants (covered by the data hash); none reads a context field (`iapws95.py`,
+  `pr_c1.py`, `wilson_ig.py`, `wilson_ig_v2.py`, `syn001.py` pass `context` through or `del` it; no `context.` read),
+  so `model_version`, `constants_sha256` and `workspace`, which are not in the key, are not inputs. I1 holds.
+  Cross-check: in every instance, at the delegate and at the composed level, the distinct cache keys equal the
+  distinct request images (e.g. 40/35/48 on FB-04) and no cache key covers two request images (0 conflations).
+  Gaps against the invariants, not the key:
+  - **I5.** `cache.py:61` `_DETERMINISTIC_FAILURES` stores `out_of_domain` and `unsupported` results (`_store` :260).
+    FB-04 warm: 15 `unsupported` (`phase_not_stable: LIQUID at 623.15 K, 3000000.0 Pa; answered ['VAPOR']`, and at
+    the neighbouring ulps) per solve, 9 distinct, so 6 would come from the store. I5 says a refusal recomputes.
+    Exceptions are not stored (they pass `_store`), so I5's exception clause holds.
+  - **I6.** Nothing is frozen at insertion. No ndarray is reachable from any result (values are Python floats; a
+    `FlashResult`'s streams are frozen dataclasses of tuples), but `values`, `derivatives` and `k_values` are plain dicts
+    shared by every hit (also under (a): `ComposedProvider`'s `replace` is shallow).
+- **(iv) FB-04 counts per solve** (cold and warm1-3 identical): solver composition 98 calls / 40 distinct (90
+  `evaluate_phase` + 8 `flash`), verifier fresh 54 / 35, verifier second fresh 108 / 48: **260 calls, 123 distinct per
+  instance**, 137 repeats (53 %); 56 distinct across the three instances (the rest is I2's price). Plan §4's 143 counted
+  the solver's start (20) and solve (40) apart; they share one instance and 20 keys: **updated to 123**. No call is made
+  inside `compose` (the native convention needs no shift evaluation). Time, un-instrumented replay of warm3's 260
+  requests, min of 7: all 136.7 ms, first-seen 60.4, repeats 76.8; the 260 cache keys 16.6 ms (64 us each); through a
+  fresh `ExactPropertyCache` per instance 79.4 ms, **saving 57.3 ms** at the delegate level; at the composed level 140.2
+  -> 81.2 ms, **saving 59.0 ms**. Plan §5's 55-60 ms holds; the key costs about a quarter of the gross saving.
+
+**Placements.**
+
+| option | where | hashed | digests that move | reconstruction | saving |
+| --- | --- | --- | --- | --- | --- |
+| (a) | `compose.py:243`: `ComposedProvider(ExactPropertyCache(provider), ...)`, after the anchors, per opted-in class | `compose.py` is in `COMPILER_MODULES` and in the implementation set of all four composed methods (`registry/builtin/methods.json`); its import of `thermo/cache.py` adds that file to `COMPILER_MODULES` (`tests/f6/test_structure_v2.py:173` requires the import closure) and to the four sets | `compiler_sha256`, so `model_version`, certificate and structural digests of every v2-compiled row (native `cubic.pr-v1` rows too); the four composed `self_sha256`, so `registry_sha256` (builtin pin), the data lock's `implementation_sha256` and `method_set_sha256` on composed rows | a second registered move in `benchmarks/perf/reconstruct.py` (compiler row and four `self_sha256` rows, leaves as PERF-2b-2), a `without_PERF5` registry check, the compiler-row history in `tests/test_f8_v2_route.py` | 57 ms |
+| (b) | `application/v2_compiled_run.py:206` `_Material.fresh()`: the composed provider wrapped in a `ComposedProvider` subclass (in `application/`) whose `evaluate_phase`/`flash` go through `ExactPropertyCache(composed)` and whose `describe`/`describe_method` forward | neither `v2_compiled_run.py` nor `thermo/cache.py` is in `COMPILER_MODULES` or any registry row (grep of `registry/builtin/`, `tests/fixtures/registry/`); F0 M6's recorded keys come from `cache.py`, unchanged | none by construction; I3 is a bitwise no-op | none | 59 ms |
+
+Both scopes are I2's: one composition each; the solver's `material.fresh()` (`v2_compiled_run.py:1325`) and each
+verifier `fresh_material=material.fresh` (`:1382`) build their own. `v2_compiled_run.py:206` is the only production
+caller of `compose_method`. Rejected: an `ExactPropertyCache` directly around the `ComposedProvider` (breaks
+`delegated_face.py:287`); writing `ComposedProvider._delegate` from `application/` (a private attribute set from
+another module); a memo inside the legacy providers (moves their own `implementation_sha256`, ADR 0065 D17's legacy
+freeze); the wrap in an adapter's `_build` (`legacy_adapters/iapws95.py:28`: outside `COMPILER_MODULES`, but the
+method's factory module, so it moves `composed.iapws95-v1`'s `self_sha256`, `registry_sha256` and every IAPWS row's
+`model_version` through the data lock).
+
+- **DECISION PERF-5a-1 (placement; FOR CODEX AND THE DESIGN LANE).** Recommended: (b). Same mechanism, scope and
+  saving as §5, and no digest moves, so I3 holds without a second registered move. Opt-in by method id:
+  `composed.iapws95-v1`, `composed.pr-c1-v1`, `composed.wilson-ig-v2`; not `composed.coolprop-heos-v1`. Costs: it
+  departs from §5's wording ("`compose` wraps"); direct `compose()` callers (tests, `compose_support`) stay uncached; a
+  hit returns the same result object (today each call returns a new one). Alternative: (a), at the price of the
+  compiler and four method self-hash moves above. Reversible by: the PERF-5 commit.
+- **DECISION PERF-5a-2 (I5 against `_DETERMINISTIC_FAILURES`; default).** I5 governs: PERF-5 stores `ok` results
+  only, by a keyword on `ExactPropertyCache` whose default keeps today's behaviour (K02's tests and F0 M6 unchanged;
+  `cache.py` is hashed nowhere). FB-04 then recomputes its 6 repeated refusals per solve. Alternative: a design-lane
+  ruling that an exact-keyed deterministic refusal may be stored. Reversible by: the keyword.
+- **DECISION PERF-5a-3 (I6 for dict-valued results; default).** No type change at insertion (a `MappingProxyType`
+  is not JSON-serializable and could move artifact bytes); instead a PERF-5 test that every result's byte image at
+  return equals its image at the end of an F1 run, plus the poison check. Alternative: freeze the dicts and prove the
+  artifacts unchanged. Reversible by: the test.
+- No STOP: every class bit-equal on repeat; a placement survives every dispatch; one exists outside
+  `COMPILER_MODULES`.
