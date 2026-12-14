@@ -932,3 +932,16 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   codex's all-19 head (flag form and field form) fails with `absent_samples=20`, 19 `skipped_required` and 19 `lost`
   entries, CLI exit 1; count-run3 as a full head (S2's registered skip) passes, S2 with an outcome fails
   `skip_outcome=`, S2 removed fails `lost=`; an F3 warm `child_error` with a skip flag fails `skipped_required=`.
+- **DECISION PERF-5c-2 (the compiler digest pin, codex PERF-5b-4 ruling).** ADR 0060 D3 unchanged (LF-normalized
+  source bytes, comments and docstrings included). `tests/f6/test_structure_v2.py::test_the_compiler_digest_is_pinned`
+  asserts `compiler_sha256() == 8746d30f1b835287f10ee8cab1698876a02858662cbb1bf1654a2f34fa8f13e4` (the full digest,
+  passes at 3eab503b's sources) and that every `COMPILER_MODULES` entry is under `src/openflowsheet/` (the test
+  file is outside the hashed set); its comment requires the reviewed old and new digest, a reason and the affected
+  identity evidence for a change, never an automatic refresh. CI selection: `scripts/check.sh`'s `pytest` step
+  (testpaths `tests`, `addopts` deselects only `nlp` and `pymrm`; the file has no marker or skip) on all four legs of
+  `.github/workflows/ci.yml`; Windows checks out `*.py` with LF (`.gitattributes`) and the hash LF-normalizes anyway.
+  Not added to F0: `scripts/corpus_identity.py`'s nearest measure, M9, hashes the files feeding an
+  `implementation_sha256` or `artifact_hash`; none of the 55 `COMPILER_MODULES` files is in its set, so a pin there
+  is a new measure or an M9 set change, which re-records `benchmarks/f0/corpus.json` (moves F0, a stop) and changes
+  ADR 0057 D3's measure table (design lane). Alternative: an M10 `compiler_sha256` measure (left to the design lane;
+  codex's "fast CI/F0" is met by the CI selection). Reversible by: reverting this commit.

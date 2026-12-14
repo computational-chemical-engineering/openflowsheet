@@ -189,6 +189,19 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
     assert compiler_sha256(root=tmp_path) != compiler_sha256()
 
 
+#: `compiler_sha256()` at 3eab503b (PERF-5c; codex PERF-5b-RES verified it). ADR 0060 D3 hashes
+#: the LF-normalized source bytes of `COMPILER_MODULES`, comments and docstrings included, so any
+#: edit to those files moves every v2-compiled certificate and structural digest (PERF-5b-4). An
+#: intentional change needs the reviewed old and new digest, the reason and the affected identity
+#: evidence; never refresh this pin automatically. This file is outside every hashed module.
+COMPILER_SHA256_PIN = "8746d30f1b835287f10ee8cab1698876a02858662cbb1bf1654a2f34fa8f13e4"
+
+
+def test_the_compiler_digest_is_pinned() -> None:
+    assert all(module.startswith("openflowsheet/") for module in COMPILER_MODULES)
+    assert compiler_sha256() == COMPILER_SHA256_PIN
+
+
 def test_sources_are_sorted_and_checked() -> None:
     base = _compiled()
     keys = [(r.encode(), i.encode()) for r, i, _ in base.spec.structure_sources or ()]
