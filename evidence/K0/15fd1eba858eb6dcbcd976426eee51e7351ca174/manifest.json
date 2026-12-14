@@ -1,6 +1,6 @@
 {
   "work_package": "K0",
-  "commit": "c7fd5ea8c1dbc2412a8bd4be83f8a87658429c0a",
+  "commit": "15fd1eba858eb6dcbcd976426eee51e7351ca174",
   "requirements": [],
   "status": "implemented",
   "inputs": {
@@ -38,6 +38,26 @@
       "cmd": "tripwire demonstration in a detached scratch worktree: a scratch extra in pyproject.toml without an MR12_AUDITS_V03 entry; test_the_git_backed_measure_at_head and test_step17c_record_round_trips_through_the_measure fail with {'scratch': {'audit': None, 'reason': 'no MR12_AUDITS_V03 entry'}}; worktree removed",
       "cwd": "scratchpad",
       "exit_code": 1
+    },
+    {
+      "cmd": "podman: cibuildwheel 4.4.0 --platform linux (CIBW_ARCHS=x86_64, LDFLAGS='-Wl,-t,-t -v', test skipped) in manylinux_2_28_x86_64@sha256:0f9ea132... (diagnostic link trace, not shipped)",
+      "cwd": ".claude/worktrees/k0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "podman: cibuildwheel 4.4.0 --platform linux (CIBW_ARCHS=x86_64) and python -m build --sdist native at 6687fa9f (wheel sha256 34bbc3508c9f32b8..., native/tests 3 passed in the wheel's environment)",
+      "cwd": ".claude/worktrees/k0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python scripts/k0_native_licences.py --wheels LOCAL --commit 6687fa9f... --write; --check --wheels LOCAL --sdist LOCAL/sdist/openflowsheet_native-0.7.0.dev0.tar.gz --nanobind-sdist nanobind-3.1.0.tar.gz (FAIL: 1 problem, glibc-crt's open ruling; 3 rows pending refresh)",
+      "cwd": ".claude/worktrees/k0",
+      "exit_code": 1
+    },
+    {
+      "cmd": ".claude/skills/line07/run.sh k0d-check2 (check.sh PASS at 15fd1eba: ruff, format, mypy clean; pytest 23748 passed, 109 skipped, 17 xfailed; node --test; at 4a090b46: K0c subset 927 passed, surface 2545 passed, F0 PASS, registry clean, kernel hash OK, native/tests 3 passed; licence --check FAIL on glibc-crt only)",
+      "cwd": ".claude/worktrees/k0",
+      "exit_code": 0
     }
   ],
   "checks": [
@@ -118,9 +138,9 @@
     },
     {
       "id": "K0.mr12_native",
-      "description": "MR-12 v03 native entry: audit, per-wheel inventory of the four repaired wheels, check, register R-1087 (proposed); scripts/k0_native_licences.py --check",
+      "description": "MR-12 v03 native entry: audit (K0-native-licences.md §1 to §4), per-wheel inventory (record v2), check, register R-1087 (proposed); scripts/k0_native_licences.py --check --release at step 17c",
       "result": "fail",
-      "value": "2 open rulings: gcc-runtime (GPL-3.0-or-later WITH GCC-exception-3.1, compiled into both manylinux wheels), msvc-runtime (msvcp140.dll bundled by delvewheel; Microsoft VS Distributable Code)"
+      "value": "1 open ruling: glibc-crt (crti.o/crtn.o, LGPL-2.1-or-later WITH GCC-exception-2.0, found by K0d's link trace); gcc-runtime and msvc-runtime carry codex K0c-RES's scoped rulings (distribution not cleared); 3 rows of CI 49153390444 pending refresh"
     },
     {
       "id": "K0.mr12_tripwire",
@@ -136,10 +156,34 @@
       }
     },
     {
+      "id": "K0.notices",
+      "description": "codex K0c-RES 3: nanobind BSD-3 and robin-map MIT notices in the wheel's .dist-info/licenses/ and the sdist, byte-equal to native/third_party/ and to nanobind-3.1.0.tar.gz's members",
+      "result": "pass",
+      "value": "local manylinux x86-64 wheel and sdist at 6687fa9f: 3 notices present and byte-equal; the other three wheels wait for the next CI run"
+    },
+    {
+      "id": "K0.ruling_rule",
+      "description": "codex K0c-RES 3: only an accepted scoped ruling with scope, distribution and an evidence file closes a ruling-required row; pending, rejected, string, evidence-less and scope-less rulings fail",
+      "result": "pass",
+      "value": "tests/test_k0_native_licences.py (23 passed)"
+    },
+    {
+      "id": "K0.windows_runtime",
+      "description": "codex K0c-RES 2: OFS_KERNEL=auto falls back with the reason and OFS_KERNEL=native names the VC++ Redistributable when msvcp140.dll is missing (simulated); the import reason kept when it is present",
+      "result": "pass",
+      "value": "tests/test_k0_kernels.py, the missing and present cases simulated on Linux; the Windows leg's own runtime test runs in CI"
+    },
+    {
+      "id": "K0.windows_layout",
+      "description": "the win_amd64 wheel bundles no msvcp140.dll and carries no delvewheel patch (delvewheel repair --exclude msvcp140.dll)",
+      "result": "unsupported",
+      "value": "configured in native/pyproject.toml; the next CI run's Windows wheel decides (K0d CI expectation in docs/K0_DECISIONS.md)"
+    },
+    {
       "id": "K0.four_legs",
       "description": "the D8 items and every check leg green on four CI legs at this head",
       "result": "unsupported",
-      "value": "pending the next CI run of wp/K0 (49153390444 at d7e13960: kernel jobs green, 4 test failures since fixed)"
+      "value": "pending the next CI run of wp/K0 (K0d's Windows layout and notices; 49153390444 at d7e13960 predates them)"
     }
   ],
   "artifacts": [
@@ -225,13 +269,14 @@
     }
   ],
   "limitations": [
-    "Status implemented: CI 49153390444 at d7e13960 had every kernel job green on four legs and 4 test failures on every check leg; K0c fixes them, and the next CI run at this head makes it tested.",
+    "Status implemented: K0d (codex K0c-RES 1-3) changes the Windows wheel's layout and ships the notices; the next CI run at this head, and the refresh of three inventory rows from it, make it tested.",
     "requirements is empty: Step 0 is packaging and call-boundary evidence for ADR 0079 and maps to no D/A requirement.",
     "Evidence class: numerical verification of a faithful port (bitwise against the interpreted oracle on one fingerprint); not validation. The seed is not wired into any solve (DECISION K0-1).",
     "OQ-4 is still not answered: TR09 has no AVX-512, and the ubuntu-latest runner of CI 49153390444 reported no active AVX-512 group.",
-    "The native extra's licences are not closed: R-1087 is proposed, and scripts/k0_native_licences.py --check fails on two open rulings (gcc-runtime, msvc-runtime) for the user on the ADR 0079 card.",
+    "The native extra's licences are not closed: R-1087 is proposed; scripts/k0_native_licences.py --check fails on glibc-crt's open ruling (K0-27), the MSVC compiled-in startup code's terms are unverified (K0-28), and the GCC and MSVC rulings are scoped to MR-12 at K0 with distribution not cleared (the ADR 0079 card).",
     "The ARM raw-difference split (linux-aarch64, darwin-arm64) waits for the next CI run's leg reports; only TR09 x86-64 is measured here.",
-    "Q4 is open: no CI fingerprint is registered as reference (the user's card); the Ubuntu artifacts of CI 49153390444 are archived here, native/qualified.toml unchanged."
+    "Q4 is open: no CI fingerprint is registered as reference (the user's card); the Ubuntu artifacts of CI 49153390444 are archived here, native/qualified.toml unchanged.",
+    "Three inventory rows (aarch64, macOS, Windows) are CI 49153390444's, before K0d's layout; the x86-64 row is a local build in CI's pinned image. The aarch64 link set was not traced."
   ],
   "review": {
     "numerical": "pending",
