@@ -1,6 +1,7 @@
 {
  "a0_commit": "ad8650280072660fc9d2be7a826562029eea6d4c",
  "anchor_files": {
+  "benchmarks/s11/thermal_reference.yaml": "52a51526500ca15568aeb3b82f16dcd7cbdbfbec3224624b37cc92ff8e0c3dff",
   "benchmarks/syn001/reference_values.yaml": "1e70fc3a41dd7215e447f81974f6f993e08f1885412ed9171cd4769646fb3668",
   "benchmarks/t05/reference_values.yaml": "af4a543f8dab3d95c32764117be00afbc9e8d49478998e8538a1daf359385a6a",
   "benchmarks/t05b/reference_values.yaml": "cf1a86067f3de92266b1e121ee9711e6e5f235d0bf87657afd231996f5fc807b",
@@ -30,22 +31,12 @@
   "g8/SYN-001-T06-STA03-degC",
   "g8/SYN-001-T06-STA03-kgs",
   "g8/SYN-001-UL-C3X",
-  "g8/SYN-001-all-liquid-310K",
-  "g8/SYN-001-all-vapor-420K",
-  "g8/SYN-001-high-recycle",
-  "g8/SYN-001-once-through",
-  "k05/SYN-001-all-liquid-310K",
-  "k05/SYN-001-all-vapor-420K",
-  "k05/SYN-001-high-recycle",
-  "k05/SYN-001-once-through",
   "m02/C1-FLASH-F1-M02-v1",
   "s11-gp/GP-C1",
   "s11-gp/GP-C2",
   "s11-gp/GP-C3",
   "s11-gp/GP-M1",
   "s11-gp/GP-M2",
-  "s11-th/TH-C1",
-  "s11-th/TH-R1",
   "s11-th/TH-V1"
  ],
  "provenance": "scripts/f0_anchors.py --emit at a0_commit, where corpus_identity.py --check passed; A0 never moves with a re-pin (ADR 0080 D4.2(f))",
@@ -5902,8 +5893,193 @@
      "S5.N"
     ]
    },
-   "anchor": null,
-   "no_anchor": "benchmarks/syn001/reference_values.yaml variants[SYN-001-all-liquid-310K]: the registering file holds the case, but no tested comparator maps it to state columns with a registered tolerance; carrying one in is a follow-up (docs/POL_DECISIONS.md)"
+   "anchor": {
+    "citation": "docs/derivations/T02-recycle-spec.md \u00a76.4 (registered agreement with P01's 20-digit values 3.1e-7 mol/s, 1e-5 K, 0.1 Pa, 1e-2 W by kind; tests/test_t06_w5_corpus.py _allowance), columns by tests/test_k02_flowsheet.py reference_state (all five variants), stream columns only as tests/test_t06_w5_corpus.py _nominal_root",
+    "fields": {
+     "S1.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S1.T": {
+      "tau_A": 1e-05,
+      "value": "300.0"
+     },
+     "S1.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S2.T": {
+      "tau_A": 1e-05,
+      "value": "305.0"
+     },
+     "S2.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S2.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S2.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S3.L": {
+      "tau_A": 3.1e-07,
+      "value": "5.3917876594396335"
+     },
+     "S3.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S3.T": {
+      "tau_A": 1e-05,
+      "value": "350.0"
+     },
+     "S3.V": {
+      "tau_A": 3.1e-07,
+      "value": "0.6082123405603665"
+     },
+     "S3.liq.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.5969251403042923"
+     },
+     "S3.liq.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.8438034926966307"
+     },
+     "S3.liq.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.9510590264387104"
+     },
+     "S3.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S3.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S3.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S3.vap.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.40307485969570755"
+     },
+     "S3.vap.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.15619650730336956"
+     },
+     "S3.vap.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.04894097356128943"
+     },
+     "S4.N": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S4.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S4.T": {
+      "tau_A": 1e-05,
+      "value": "310.0"
+     },
+     "S4.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S4.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S4.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S5.N": {
+      "tau_A": 3.1e-07,
+      "value": "6.0"
+     },
+     "S5.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S5.T": {
+      "tau_A": 1e-05,
+      "value": "310.0"
+     },
+     "S5.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S5.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S5.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S6.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S6.T": {
+      "tau_A": 1e-05,
+      "value": "310.0"
+     },
+     "S6.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S6.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S6.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S7.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S7.T": {
+      "tau_A": 1e-05,
+      "value": "310.0"
+     },
+     "S7.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S7.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S7.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     }
+    },
+    "file": "benchmarks/syn001/reference_values.yaml",
+    "key": "variants[case_id=SYN-001-all-liquid-310K]"
+   }
   },
   "g8/SYN-001-all-vapor-420K": {
    "a0": {
@@ -6032,8 +6208,193 @@
      "S5.N"
     ]
    },
-   "anchor": null,
-   "no_anchor": "benchmarks/syn001/reference_values.yaml variants[SYN-001-all-vapor-420K]: the registering file holds the case, but no tested comparator maps it to state columns with a registered tolerance; carrying one in is a follow-up (docs/POL_DECISIONS.md)"
+   "anchor": {
+    "citation": "docs/derivations/T02-recycle-spec.md \u00a76.4 (registered agreement with P01's 20-digit values 3.1e-7 mol/s, 1e-5 K, 0.1 Pa, 1e-2 W by kind; tests/test_t06_w5_corpus.py _allowance), columns by tests/test_k02_flowsheet.py reference_state (all five variants), stream columns only as tests/test_t06_w5_corpus.py _nominal_root",
+    "fields": {
+     "S1.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S1.T": {
+      "tau_A": 1e-05,
+      "value": "300.0"
+     },
+     "S1.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S2.T": {
+      "tau_A": 1e-05,
+      "value": "300.0"
+     },
+     "S2.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.L": {
+      "tau_A": 3.1e-07,
+      "value": "2.6958938297198167"
+     },
+     "S3.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S3.T": {
+      "tau_A": 1e-05,
+      "value": "350.0"
+     },
+     "S3.V": {
+      "tau_A": 3.1e-07,
+      "value": "0.3041061702801833"
+     },
+     "S3.liq.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.7984625701521462"
+     },
+     "S3.liq.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.9219017463483153"
+     },
+     "S3.liq.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.9755295132193552"
+     },
+     "S3.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.vap.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.20153742984785378"
+     },
+     "S3.vap.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.07809825365168478"
+     },
+     "S3.vap.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.024470486780644715"
+     },
+     "S4.N": {
+      "tau_A": 3.1e-07,
+      "value": "3.0"
+     },
+     "S4.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S4.T": {
+      "tau_A": 1e-05,
+      "value": "420.0"
+     },
+     "S4.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S4.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S4.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S5.N": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S5.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S5.T": {
+      "tau_A": 1e-05,
+      "value": "420.0"
+     },
+     "S5.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S5.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S5.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S6.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S6.T": {
+      "tau_A": 1e-05,
+      "value": "420.0"
+     },
+     "S6.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S6.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S6.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S7.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S7.T": {
+      "tau_A": 1e-05,
+      "value": "420.0"
+     },
+     "S7.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S7.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S7.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     }
+    },
+    "file": "benchmarks/syn001/reference_values.yaml",
+    "key": "variants[case_id=SYN-001-all-vapor-420K]"
+   }
   },
   "g8/SYN-001-high-recycle": {
    "a0": {
@@ -6162,8 +6523,193 @@
      "S5.N"
     ]
    },
-   "anchor": null,
-   "no_anchor": "benchmarks/syn001/reference_values.yaml variants[SYN-001-high-recycle]: the registering file holds the case, but no tested comparator maps it to state columns with a registered tolerance; carrying one in is a follow-up (docs/POL_DECISIONS.md)"
+   "anchor": {
+    "citation": "docs/derivations/T02-recycle-spec.md \u00a76.4 (registered agreement with P01's 20-digit values 3.1e-7 mol/s, 1e-5 K, 0.1 Pa, 1e-2 W by kind; tests/test_t06_w5_corpus.py _allowance), columns by tests/test_k02_flowsheet.py reference_state (all five variants), stream columns only as tests/test_t06_w5_corpus.py _nominal_root",
+    "fields": {
+     "S1.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S1.T": {
+      "tau_A": 1e-05,
+      "value": "300.0"
+     },
+     "S1.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S2.T": {
+      "tau_A": 1e-05,
+      "value": "354.72830684634056"
+     },
+     "S2.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "6.657757564679765"
+     },
+     "S2.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "11.381542561586706"
+     },
+     "S2.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "16.10532755849365"
+     },
+     "S3.L": {
+      "tau_A": 3.1e-07,
+      "value": "34.144627684760124"
+     },
+     "S3.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S3.T": {
+      "tau_A": 1e-05,
+      "value": "350.0"
+     },
+     "S3.V": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S3.liq.A": {
+      "tau_A": 3.1e-07,
+      "value": "6.657757564679765"
+     },
+     "S3.liq.B": {
+      "tau_A": 3.1e-07,
+      "value": "11.381542561586707"
+     },
+     "S3.liq.C": {
+      "tau_A": 3.1e-07,
+      "value": "16.10532755849365"
+     },
+     "S3.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "6.657757564679765"
+     },
+     "S3.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "11.381542561586706"
+     },
+     "S3.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "16.10532755849365"
+     },
+     "S3.vap.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S3.vap.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S3.vap.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S4.N": {
+      "tau_A": 3.1e-07,
+      "value": "1.3608090692231516"
+     },
+     "S4.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S4.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S4.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.702223286069486"
+     },
+     "S4.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.4536030230743838"
+     },
+     "S4.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.2049827600792817"
+     },
+     "S5.N": {
+      "tau_A": 3.1e-07,
+      "value": "32.783818615536966"
+     },
+     "S5.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S5.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S5.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "5.955534278610279"
+     },
+     "S5.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "10.927939538512321"
+     },
+     "S5.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "15.900344798414364"
+     },
+     "S6.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S6.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S6.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "5.657757564679765"
+     },
+     "S6.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "10.381542561586706"
+     },
+     "S6.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "15.105327558493647"
+     },
+     "S7.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S7.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S7.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.29777671393051397"
+     },
+     "S7.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.5463969769256162"
+     },
+     "S7.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.7950172399207183"
+     }
+    },
+    "file": "benchmarks/syn001/reference_values.yaml",
+    "key": "variants[case_id=SYN-001-high-recycle]"
+   }
   },
   "g8/SYN-001-nominal": {
    "a0": {
@@ -6567,8 +7113,193 @@
      "S5.N"
     ]
    },
-   "anchor": null,
-   "no_anchor": "benchmarks/syn001/reference_values.yaml variants[SYN-001-once-through]: the registering file holds the case, but no tested comparator maps it to state columns with a registered tolerance; carrying one in is a follow-up (docs/POL_DECISIONS.md)"
+   "anchor": {
+    "citation": "docs/derivations/T02-recycle-spec.md \u00a76.4 (registered agreement with P01's 20-digit values 3.1e-7 mol/s, 1e-5 K, 0.1 Pa, 1e-2 W by kind; tests/test_t06_w5_corpus.py _allowance), columns by tests/test_k02_flowsheet.py reference_state (all five variants), stream columns only as tests/test_t06_w5_corpus.py _nominal_root",
+    "fields": {
+     "S1.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S1.T": {
+      "tau_A": 1e-05,
+      "value": "300.0"
+     },
+     "S1.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S2.T": {
+      "tau_A": 1e-05,
+      "value": "300.0"
+     },
+     "S2.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.L": {
+      "tau_A": 3.1e-07,
+      "value": "2.6958938297198167"
+     },
+     "S3.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S3.T": {
+      "tau_A": 1e-05,
+      "value": "350.0"
+     },
+     "S3.V": {
+      "tau_A": 3.1e-07,
+      "value": "0.3041061702801833"
+     },
+     "S3.liq.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.7984625701521462"
+     },
+     "S3.liq.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.9219017463483153"
+     },
+     "S3.liq.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.9755295132193552"
+     },
+     "S3.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.vap.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.20153742984785378"
+     },
+     "S3.vap.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.07809825365168478"
+     },
+     "S3.vap.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.024470486780644715"
+     },
+     "S4.N": {
+      "tau_A": 3.1e-07,
+      "value": "1.3608090692231516"
+     },
+     "S4.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S4.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S4.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.702223286069486"
+     },
+     "S4.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.4536030230743838"
+     },
+     "S4.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.2049827600792817"
+     },
+     "S5.N": {
+      "tau_A": 3.1e-07,
+      "value": "1.6391909307768482"
+     },
+     "S5.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S5.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S5.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.29777671393051397"
+     },
+     "S5.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.5463969769256161"
+     },
+     "S5.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.7950172399207183"
+     },
+     "S6.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S6.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S6.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S6.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S6.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S7.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S7.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S7.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.29777671393051397"
+     },
+     "S7.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.5463969769256162"
+     },
+     "S7.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.7950172399207183"
+     }
+    },
+    "file": "benchmarks/syn001/reference_values.yaml",
+    "key": "variants[case_id=SYN-001-once-through]"
+   }
   },
   "g8/T05b:DZ-3": {
    "a0": {
@@ -7625,8 +8356,193 @@
      "S5.N"
     ]
    },
-   "anchor": null,
-   "no_anchor": "benchmarks/syn001/reference_values.yaml variants[SYN-001-all-liquid-310K]: the registering file holds the case, but no tested comparator maps it to state columns with a registered tolerance; carrying one in is a follow-up (docs/POL_DECISIONS.md)"
+   "anchor": {
+    "citation": "docs/derivations/T02-recycle-spec.md \u00a76.4 (registered agreement with P01's 20-digit values 3.1e-7 mol/s, 1e-5 K, 0.1 Pa, 1e-2 W by kind; tests/test_t06_w5_corpus.py _allowance), columns by tests/test_k02_flowsheet.py reference_state (all five variants), stream columns only as tests/test_t06_w5_corpus.py _nominal_root",
+    "fields": {
+     "S1.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S1.T": {
+      "tau_A": 1e-05,
+      "value": "300.0"
+     },
+     "S1.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S2.T": {
+      "tau_A": 1e-05,
+      "value": "305.0"
+     },
+     "S2.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S2.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S2.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S3.L": {
+      "tau_A": 3.1e-07,
+      "value": "5.3917876594396335"
+     },
+     "S3.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S3.T": {
+      "tau_A": 1e-05,
+      "value": "350.0"
+     },
+     "S3.V": {
+      "tau_A": 3.1e-07,
+      "value": "0.6082123405603665"
+     },
+     "S3.liq.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.5969251403042923"
+     },
+     "S3.liq.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.8438034926966307"
+     },
+     "S3.liq.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.9510590264387104"
+     },
+     "S3.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S3.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S3.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S3.vap.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.40307485969570755"
+     },
+     "S3.vap.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.15619650730336956"
+     },
+     "S3.vap.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.04894097356128943"
+     },
+     "S4.N": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S4.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S4.T": {
+      "tau_A": 1e-05,
+      "value": "310.0"
+     },
+     "S4.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S4.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S4.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S5.N": {
+      "tau_A": 3.1e-07,
+      "value": "6.0"
+     },
+     "S5.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S5.T": {
+      "tau_A": 1e-05,
+      "value": "310.0"
+     },
+     "S5.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S5.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S5.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "2.0"
+     },
+     "S6.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S6.T": {
+      "tau_A": 1e-05,
+      "value": "310.0"
+     },
+     "S6.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S6.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S6.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S7.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S7.T": {
+      "tau_A": 1e-05,
+      "value": "310.0"
+     },
+     "S7.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S7.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S7.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     }
+    },
+    "file": "benchmarks/syn001/reference_values.yaml",
+    "key": "variants[case_id=SYN-001-all-liquid-310K]"
+   }
   },
   "k05/SYN-001-all-vapor-420K": {
    "a0": {
@@ -7747,8 +8663,193 @@
      "S5.N"
     ]
    },
-   "anchor": null,
-   "no_anchor": "benchmarks/syn001/reference_values.yaml variants[SYN-001-all-vapor-420K]: the registering file holds the case, but no tested comparator maps it to state columns with a registered tolerance; carrying one in is a follow-up (docs/POL_DECISIONS.md)"
+   "anchor": {
+    "citation": "docs/derivations/T02-recycle-spec.md \u00a76.4 (registered agreement with P01's 20-digit values 3.1e-7 mol/s, 1e-5 K, 0.1 Pa, 1e-2 W by kind; tests/test_t06_w5_corpus.py _allowance), columns by tests/test_k02_flowsheet.py reference_state (all five variants), stream columns only as tests/test_t06_w5_corpus.py _nominal_root",
+    "fields": {
+     "S1.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S1.T": {
+      "tau_A": 1e-05,
+      "value": "300.0"
+     },
+     "S1.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S2.T": {
+      "tau_A": 1e-05,
+      "value": "300.0"
+     },
+     "S2.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.L": {
+      "tau_A": 3.1e-07,
+      "value": "2.6958938297198167"
+     },
+     "S3.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S3.T": {
+      "tau_A": 1e-05,
+      "value": "350.0"
+     },
+     "S3.V": {
+      "tau_A": 3.1e-07,
+      "value": "0.3041061702801833"
+     },
+     "S3.liq.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.7984625701521462"
+     },
+     "S3.liq.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.9219017463483153"
+     },
+     "S3.liq.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.9755295132193552"
+     },
+     "S3.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.vap.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.20153742984785378"
+     },
+     "S3.vap.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.07809825365168478"
+     },
+     "S3.vap.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.024470486780644715"
+     },
+     "S4.N": {
+      "tau_A": 3.1e-07,
+      "value": "3.0"
+     },
+     "S4.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S4.T": {
+      "tau_A": 1e-05,
+      "value": "420.0"
+     },
+     "S4.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S4.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S4.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S5.N": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S5.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S5.T": {
+      "tau_A": 1e-05,
+      "value": "420.0"
+     },
+     "S5.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S5.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S5.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S6.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S6.T": {
+      "tau_A": 1e-05,
+      "value": "420.0"
+     },
+     "S6.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S6.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S6.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S7.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S7.T": {
+      "tau_A": 1e-05,
+      "value": "420.0"
+     },
+     "S7.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S7.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S7.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     }
+    },
+    "file": "benchmarks/syn001/reference_values.yaml",
+    "key": "variants[case_id=SYN-001-all-vapor-420K]"
+   }
   },
   "k05/SYN-001-high-recycle": {
    "a0": {
@@ -7869,8 +8970,193 @@
      "S5.N"
     ]
    },
-   "anchor": null,
-   "no_anchor": "benchmarks/syn001/reference_values.yaml variants[SYN-001-high-recycle]: the registering file holds the case, but no tested comparator maps it to state columns with a registered tolerance; carrying one in is a follow-up (docs/POL_DECISIONS.md)"
+   "anchor": {
+    "citation": "docs/derivations/T02-recycle-spec.md \u00a76.4 (registered agreement with P01's 20-digit values 3.1e-7 mol/s, 1e-5 K, 0.1 Pa, 1e-2 W by kind; tests/test_t06_w5_corpus.py _allowance), columns by tests/test_k02_flowsheet.py reference_state (all five variants), stream columns only as tests/test_t06_w5_corpus.py _nominal_root",
+    "fields": {
+     "S1.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S1.T": {
+      "tau_A": 1e-05,
+      "value": "300.0"
+     },
+     "S1.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S2.T": {
+      "tau_A": 1e-05,
+      "value": "354.72830684634056"
+     },
+     "S2.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "6.657757564679765"
+     },
+     "S2.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "11.381542561586706"
+     },
+     "S2.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "16.10532755849365"
+     },
+     "S3.L": {
+      "tau_A": 3.1e-07,
+      "value": "34.144627684760124"
+     },
+     "S3.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S3.T": {
+      "tau_A": 1e-05,
+      "value": "350.0"
+     },
+     "S3.V": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S3.liq.A": {
+      "tau_A": 3.1e-07,
+      "value": "6.657757564679765"
+     },
+     "S3.liq.B": {
+      "tau_A": 3.1e-07,
+      "value": "11.381542561586707"
+     },
+     "S3.liq.C": {
+      "tau_A": 3.1e-07,
+      "value": "16.10532755849365"
+     },
+     "S3.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "6.657757564679765"
+     },
+     "S3.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "11.381542561586706"
+     },
+     "S3.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "16.10532755849365"
+     },
+     "S3.vap.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S3.vap.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S3.vap.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S4.N": {
+      "tau_A": 3.1e-07,
+      "value": "1.3608090692231516"
+     },
+     "S4.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S4.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S4.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.702223286069486"
+     },
+     "S4.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.4536030230743838"
+     },
+     "S4.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.2049827600792817"
+     },
+     "S5.N": {
+      "tau_A": 3.1e-07,
+      "value": "32.783818615536966"
+     },
+     "S5.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S5.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S5.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "5.955534278610279"
+     },
+     "S5.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "10.927939538512321"
+     },
+     "S5.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "15.900344798414364"
+     },
+     "S6.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S6.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S6.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "5.657757564679765"
+     },
+     "S6.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "10.381542561586706"
+     },
+     "S6.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "15.105327558493647"
+     },
+     "S7.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S7.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S7.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.29777671393051397"
+     },
+     "S7.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.5463969769256162"
+     },
+     "S7.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.7950172399207183"
+     }
+    },
+    "file": "benchmarks/syn001/reference_values.yaml",
+    "key": "variants[case_id=SYN-001-high-recycle]"
+   }
   },
   "k05/SYN-001-nominal": {
    "a0": {
@@ -8258,8 +9544,193 @@
      "S5.N"
     ]
    },
-   "anchor": null,
-   "no_anchor": "benchmarks/syn001/reference_values.yaml variants[SYN-001-once-through]: the registering file holds the case, but no tested comparator maps it to state columns with a registered tolerance; carrying one in is a follow-up (docs/POL_DECISIONS.md)"
+   "anchor": {
+    "citation": "docs/derivations/T02-recycle-spec.md \u00a76.4 (registered agreement with P01's 20-digit values 3.1e-7 mol/s, 1e-5 K, 0.1 Pa, 1e-2 W by kind; tests/test_t06_w5_corpus.py _allowance), columns by tests/test_k02_flowsheet.py reference_state (all five variants), stream columns only as tests/test_t06_w5_corpus.py _nominal_root",
+    "fields": {
+     "S1.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S1.T": {
+      "tau_A": 1e-05,
+      "value": "300.0"
+     },
+     "S1.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S1.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S2.T": {
+      "tau_A": 1e-05,
+      "value": "300.0"
+     },
+     "S2.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S2.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.L": {
+      "tau_A": 3.1e-07,
+      "value": "2.6958938297198167"
+     },
+     "S3.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S3.T": {
+      "tau_A": 1e-05,
+      "value": "350.0"
+     },
+     "S3.V": {
+      "tau_A": 3.1e-07,
+      "value": "0.3041061702801833"
+     },
+     "S3.liq.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.7984625701521462"
+     },
+     "S3.liq.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.9219017463483153"
+     },
+     "S3.liq.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.9755295132193552"
+     },
+     "S3.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "1.0"
+     },
+     "S3.vap.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.20153742984785378"
+     },
+     "S3.vap.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.07809825365168478"
+     },
+     "S3.vap.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.024470486780644715"
+     },
+     "S4.N": {
+      "tau_A": 3.1e-07,
+      "value": "1.3608090692231516"
+     },
+     "S4.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S4.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S4.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.702223286069486"
+     },
+     "S4.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.4536030230743838"
+     },
+     "S4.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.2049827600792817"
+     },
+     "S5.N": {
+      "tau_A": 3.1e-07,
+      "value": "1.6391909307768482"
+     },
+     "S5.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S5.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S5.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.29777671393051397"
+     },
+     "S5.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.5463969769256161"
+     },
+     "S5.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.7950172399207183"
+     },
+     "S6.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S6.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S6.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S6.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S6.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.0"
+     },
+     "S7.P": {
+      "tau_A": 0.1,
+      "value": "100000.0"
+     },
+     "S7.T": {
+      "tau_A": 1e-05,
+      "value": "360.0"
+     },
+     "S7.n.A": {
+      "tau_A": 3.1e-07,
+      "value": "0.29777671393051397"
+     },
+     "S7.n.B": {
+      "tau_A": 3.1e-07,
+      "value": "0.5463969769256162"
+     },
+     "S7.n.C": {
+      "tau_A": 3.1e-07,
+      "value": "0.7950172399207183"
+     }
+    },
+    "file": "benchmarks/syn001/reference_values.yaml",
+    "key": "variants[case_id=SYN-001-once-through]"
+   }
   },
   "m02/C1-FLASH-F1-M02-v1": {
    "a0": {
@@ -8720,8 +10191,25 @@
      "S5.sat.L"
     ]
    },
-   "anchor": null,
-   "no_anchor": "benchmarks/s11/thermal_reference.yaml registers it (CoolProp HEOS), compared by tests/test_s11_thermal_solve.py at 1e-7 relative through per-case column maps that live in the test; the registering file holds the case, but no tested comparator maps it to state columns with a registered tolerance; carrying one in is a follow-up (docs/POL_DECISIONS.md)"
+   "anchor": {
+    "citation": "docs/derivations/S11-units-design.md S11.A59 (the reference cycle within 1e-7 relative, registered on the efficiency; tests/test_s11_thermal_solve.py test_a59_th_c1_rankine applies it per column), columns and bounds by th_c1_expected",
+    "fields": {
+     "B.Q": {
+      "tau_A": 0.005475249787666958,
+      "value": "54752.497876669586"
+     },
+     "P.W": {
+      "tau_A": 7.248740658772051e-06,
+      "value": "72.48740658772051"
+     },
+     "T.W": {
+      "tau_A": 0.001590509436231434,
+      "value": "-15905.09436231434"
+     }
+    },
+    "file": "benchmarks/s11/thermal_reference.yaml",
+    "key": "flowsheets.TH-C1"
+   }
   },
   "s11-th/TH-R1": {
    "a0": {
@@ -8818,8 +10306,89 @@
      "P.W"
     ]
    },
-   "anchor": null,
-   "no_anchor": "benchmarks/s11/thermal_reference.yaml registers it (CoolProp HEOS), compared by tests/test_s11_thermal_solve.py at 1e-7 relative through per-case column maps that live in the test; the registering file holds the case, but no tested comparator maps it to state columns with a registered tolerance; carrying one in is a follow-up (docs/POL_DECISIONS.md)"
+   "anchor": {
+    "citation": "docs/derivations/S11-units-design.md S11.A61 (flows within 1e-6 relative, T within 1e-5 K of the reference script's sequential-modular solution), columns and bounds by tests/test_s11_thermal_solve.py th_r1_expected",
+    "fields": {
+     "P.W": {
+      "tau_A": 8.367131010093468e-06,
+      "value": "8.367131010093468"
+     },
+     "S1.n.H2O": {
+      "tau_A": 1e-06,
+      "value": "1.0"
+     },
+     "S2.T": {
+      "tau_A": 1e-05,
+      "value": "333.1880063754743"
+     },
+     "S2.n.H2O": {
+      "tau_A": 1.5474677555996244e-06,
+      "value": "1.5474677555996246"
+     },
+     "S3.T": {
+      "tau_A": 1e-05,
+      "value": "424.9810791030634"
+     },
+     "S3.n.H2O": {
+      "tau_A": 1.5474677555996244e-06,
+      "value": "1.5474677555996246"
+     },
+     "S4.T": {
+      "tau_A": 1e-05,
+      "value": "393.3600913279622"
+     },
+     "S4.n.H2O": {
+      "tau_A": 1.5474677555996244e-06,
+      "value": "1.5474677555996246"
+     },
+     "S4.sat.V": {
+      "tau_A": 4.5253224439988127e-07,
+      "value": "0.45253224439988127"
+     },
+     "S5.T": {
+      "tau_A": 1e-05,
+      "value": "393.3600913279622"
+     },
+     "S5.n.H2O": {
+      "tau_A": 4.5253224439988127e-07,
+      "value": "0.45253224439988127"
+     },
+     "S6.T": {
+      "tau_A": 1e-05,
+      "value": "393.3600913279622"
+     },
+     "S6.n.H2O": {
+      "tau_A": 1.0949355111997433e-06,
+      "value": "1.0949355111997434"
+     },
+     "S7.T": {
+      "tau_A": 1e-05,
+      "value": "393.41040436045137"
+     },
+     "S7.n.H2O": {
+      "tau_A": 1.0949355111997433e-06,
+      "value": "1.0949355111997434"
+     },
+     "S8.T": {
+      "tau_A": 1e-05,
+      "value": "393.41040436045137"
+     },
+     "S8.n.H2O": {
+      "tau_A": 5.474677555996245e-07,
+      "value": "0.5474677555996246"
+     },
+     "S9.T": {
+      "tau_A": 1e-05,
+      "value": "393.41040436045137"
+     },
+     "S9.n.H2O": {
+      "tau_A": 5.474677556001188e-07,
+      "value": "0.5474677556001188"
+     }
+    },
+    "file": "benchmarks/s11/thermal_reference.yaml",
+    "key": "flowsheets.TH-R1"
+   }
   },
   "s11-th/TH-V1": {
    "a0": {
@@ -8874,7 +10443,7 @@
     ]
    },
    "anchor": null,
-   "no_anchor": "benchmarks/s11/thermal_reference.yaml registers it (CoolProp HEOS), compared by tests/test_s11_thermal_solve.py at 1e-7 relative through per-case column maps that live in the test; the registering file holds the case, but no tested comparator maps it to state columns with a registered tolerance; carrying one in is a follow-up (docs/POL_DECISIONS.md)"
+   "no_anchor": "benchmarks/s11/thermal_reference.yaml holds no TH-V1 entry, and its tested comparator (tests/test_s11_thermal_solve.py test_th_v1_valve_to_drum_converges_and_verifies) compares the state with the units' own sequential evaluation: self-consistency, not an independent reference"
   }
  }
 }

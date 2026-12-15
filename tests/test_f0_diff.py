@@ -233,7 +233,21 @@ def test_anchors_check_reproduces_the_file_and_prints_no_anchor(
 ) -> None:
     assert f0_anchors.check() == 0
     out = capsys.readouterr().out
-    assert "byte for byte" in out and "NO ANCHOR (39): " in out and "s11-gp/GP-C1" in out
+    assert "byte for byte" in out and "NO ANCHOR (29): " in out and "s11-gp/GP-C1" in out
+
+
+def test_the_syn001_variants_and_s11_flowsheets_are_anchored(anchors: dict[str, Any]) -> None:
+    """POL-1b: each anchored by its existing tested comparator (and passing it at A0, or
+    `f0_anchors.check` would refuse); TH-V1 has no independent reference."""
+    runs = anchors["runs"]
+    for name in f0_anchors.SYN001_VARIANTS:
+        for run_set in ("k05", "g8"):
+            anchor = runs[f"{run_set}/{name}"]["anchor"]
+            assert anchor["file"] == f0_anchors.SYN001_REFERENCE and len(anchor["fields"]) == 45
+            assert anchor["fields"]["S4.n.A"]["tau_A"] == 3.1e-7
+    assert sorted(runs["s11-th/TH-C1"]["anchor"]["fields"]) == ["B.Q", "P.W", "T.W"]
+    assert runs["s11-th/TH-R1"]["anchor"]["fields"]["S9.T"]["tau_A"] == 1e-5
+    assert runs["s11-th/TH-V1"]["anchor"] is None
 
 
 def _build(

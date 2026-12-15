@@ -7,11 +7,16 @@ binary64 (exact hex, D7.10) at a recorded `main` commit where `corpus_identity.p
 A run is anchored where `benchmarks/registry.yaml` registers its case as `verified_at_reference`
 against a reference file, and the T06 comparator (`tests/test_t06_w5_corpus.expected_root`) maps
 that reference to state columns; τ_A is the allowance T02 §6.4 registers for the column's kind.
-Every other run is listed in `NO_ANCHOR` with its reason, and is judged against A0 alone.
+SYN-001's other registered variants are mapped by the K02 comparator
+(`tests/test_k02_flowsheet.reference_state`, τ_A as T02 §6.4), and S11's TH-C1 and TH-R1 by
+their own comparators (`tests/test_s11_thermal_solve.th_c1_expected`, `th_r1_expected`, τ_A
+their bounds). Every other run is listed in `NO_ANCHOR` with its reason, and is judged against
+A0 alone.
 
     PYTHONPATH=src .venv/bin/python scripts/f0_anchors.py --emit [--at COMMIT]  # solves the corpus
     PYTHONPATH=src .venv/bin/python scripts/f0_anchors.py --check   # no solve
     PYTHONPATH=src .venv/bin/python scripts/f0_anchors.py --emit-identity   # D4.4, no solve
+    PYTHONPATH=src .venv/bin/python scripts/f0_anchors.py --refresh   # anchor sources, no solve
 
 `--emit-identity` writes `benchmarks/f0/m6-identity.json`, the `_identity` members of every
 committed M6 sample entry (D4.4), refused unless each entry re-keyed from them gives its
@@ -54,6 +59,37 @@ CITATION: Final = (
     "benchmarks/registry.yaml corpus expected.reference_key, columns by "
     "tests/test_t06_w5_corpus.py expected_root"
 )
+#: SYN-001's other registered variants (POL-1b): P01's values laid over the state by the tested
+#: K02 comparator, stream columns only as `test_t06_w5_corpus._nominal_root` takes them.
+SYN001_REFERENCE: Final = "benchmarks/syn001/reference_values.yaml"
+SYN001_VARIANTS: Final = (
+    "SYN-001-once-through",
+    "SYN-001-high-recycle",
+    "SYN-001-all-liquid-310K",
+    "SYN-001-all-vapor-420K",
+)
+SYN001_CITATION: Final = (
+    "docs/derivations/T02-recycle-spec.md §6.4 (registered agreement with P01's 20-digit values "
+    "3.1e-7 mol/s, 1e-5 K, 0.1 Pa, 1e-2 W by kind; tests/test_t06_w5_corpus.py _allowance), "
+    "columns by tests/test_k02_flowsheet.py reference_state (all five variants), stream columns "
+    "only as tests/test_t06_w5_corpus.py _nominal_root"
+)
+#: S11's thermal flowsheets with a registered reference (POL-1b): `run -> (comparator, citation)`.
+S11_REFERENCE: Final = "benchmarks/s11/thermal_reference.yaml"
+S11_ANCHORED: Final[dict[str, tuple[str, str]]] = {
+    "TH-C1": (
+        "th_c1_expected",
+        "docs/derivations/S11-units-design.md S11.A59 (the reference cycle within 1e-7 relative, "
+        "registered on the efficiency; tests/test_s11_thermal_solve.py test_a59_th_c1_rankine "
+        "applies it per column), columns and bounds by th_c1_expected",
+    ),
+    "TH-R1": (
+        "th_r1_expected",
+        "docs/derivations/S11-units-design.md S11.A61 (flows within 1e-6 relative, T within "
+        "1e-5 K of the reference script's sequential-modular solution), columns and bounds by "
+        "tests/test_s11_thermal_solve.py th_r1_expected",
+    ),
+}
 _SPEC_GAP: Final = (
     "the registering file holds the case, but no tested comparator maps it to state columns "
     "with a registered tolerance; carrying one in is a follow-up (docs/POL_DECISIONS.md)"
@@ -68,23 +104,10 @@ NO_ANCHOR: Final[dict[str, str]] = {
     },
     "m02/C1-FLASH-F1-M02-v1": "ADR 0080 D4.2(c), OQ-2: no registered independent reference "
     "found for the C1 flash",
-    **{
-        f"s11-th/{name}": "benchmarks/s11/thermal_reference.yaml registers it (CoolProp HEOS), "
-        "compared by tests/test_s11_thermal_solve.py at 1e-7 relative through per-case column "
-        "maps that live in the test; " + _SPEC_GAP
-        for name in ("TH-C1", "TH-R1", "TH-V1")
-    },
-    **{
-        f"{run_set}/{name}": f"benchmarks/syn001/reference_values.yaml variants[{name}]: "
-        + _SPEC_GAP
-        for run_set in ("k05", "g8")
-        for name in (
-            "SYN-001-once-through",
-            "SYN-001-high-recycle",
-            "SYN-001-all-liquid-310K",
-            "SYN-001-all-vapor-420K",
-        )
-    },
+    "s11-th/TH-V1": "benchmarks/s11/thermal_reference.yaml holds no TH-V1 entry, and its tested "
+    "comparator (tests/test_s11_thermal_solve.py test_th_v1_valve_to_drum_converges_and_verifies) "
+    "compares the state with the units' own sequential evaluation: self-consistency, not an "
+    "independent reference",
     **{
         f"g8/SYN-001-A02-{name}": "registered in benchmarks/registry.yaml against "
         "benchmarks/t02, t03 or t04 reference_values.yaml: " + _SPEC_GAP
@@ -147,7 +170,13 @@ def anchor_of(run: str, registered: Mapping[str, Mapping[str, str]]) -> dict[str
     from test_t06_w5_corpus import expected_root  # noqa: PLC0415
 
     name = run.split("/", 1)[1]
-    if run in NO_ANCHOR or name not in registered:
+    if run in NO_ANCHOR:
+        return None
+    if name in SYN001_VARIANTS:
+        return _syn001_anchor(name)
+    if run.startswith("s11-th/") and name in S11_ANCHORED:
+        return _s11_anchor(name)
+    if name not in registered:
         return None
     registration = registered[name]
     root = expected_root(registration)
@@ -158,6 +187,44 @@ def anchor_of(run: str, registered: Mapping[str, Mapping[str, str]]) -> dict[str
         "fields": {
             column: {"value": str(value), "tau_A": allowance}
             for column, (value, allowance) in sorted(root.items())
+        },
+    }
+
+
+def _syn001_anchor(name: str) -> dict[str, Any]:
+    """A registered SYN-001 variant: `test_k02_flowsheet.reference_state` over the K02 flowsheet,
+    its stream columns, τ_A by kind (`test_t06_w5_corpus._allowance`)."""
+    from conftest import load_yaml  # noqa: PLC0415
+    from test_k02_flowsheet import flowsheet_for, reference_state, variants  # noqa: PLC0415
+    from test_t06_w5_corpus import _allowance  # noqa: PLC0415
+
+    case = variants(load_yaml(ROOT / SYN001_REFERENCE))[name]
+    state = reference_state(case, flowsheet_for(case).spec())
+    return {
+        "file": SYN001_REFERENCE,
+        "key": f"variants[case_id={name}]",
+        "citation": SYN001_CITATION,
+        "fields": {
+            column: {"value": repr(value), "tau_A": _allowance(column)}
+            for column, value in sorted(state.items())
+            if column.startswith("S")
+        },
+    }
+
+
+def _s11_anchor(name: str) -> dict[str, Any]:
+    """A registered S11 thermal flowsheet: its tested comparator's columns, τ_A its bound."""
+    import test_s11_thermal_solve  # noqa: PLC0415
+
+    comparator, citation = S11_ANCHORED[name]
+    expected = getattr(test_s11_thermal_solve, comparator)(test_s11_thermal_solve.FLOWSHEETS[name])
+    return {
+        "file": S11_REFERENCE,
+        "key": f"flowsheets.{name}",
+        "citation": citation,
+        "fields": {
+            column: {"value": repr(value), "tau_A": bound}
+            for column, (value, bound) in sorted(expected.items())
         },
     }
 
@@ -267,9 +334,10 @@ def emit(at: str = "HEAD") -> int:
     return _finish(document, refusals)
 
 
-def check() -> int:
-    committed = ANCHORS.read_text(encoding="utf-8")
-    old = json.loads(committed)
+def rebuild() -> tuple[dict[str, Any] | None, list[str], int]:
+    """`(document, refusals, runs)`: the file rebuilt from the anchor sources and the committed A0
+    values, without solving (A0 never moves, D4.2(f))."""
+    old = json.loads(ANCHORS.read_text(encoding="utf-8"))
     registered = json.loads(REGISTRY.read_text(encoding="utf-8"))
     a0 = {run: entry["a0"] for run, entry in old["runs"].items()}
     import corpus_identity  # noqa: PLC0415
@@ -277,17 +345,32 @@ def check() -> int:
     runs = [f"{s}/{n}" for s, n in corpus_identity.run_corpus()]
     missing = sorted(set(runs) - set(a0))
     if missing:
-        print(f"FAIL anchors.json has no A0 for {', '.join(missing)}")
-        return 1
+        return None, [f"anchors.json has no A0 for {', '.join(missing)}"], len(runs)
     # A0 is checked against the registry it was recorded from: the oldest re-pin's base (D4.2(f)).
     document, refusals = build(a0, _a0_registry(registered)["M4"], runs, old["a0_commit"])
+    return document, refusals, len(runs)
+
+
+def refresh() -> int:
+    """`--refresh`: write the rebuild, for a change of the anchor sources (A0 is kept)."""
+    document, refusals, runs = rebuild()
+    code = _finish(document, refusals)
+    if document is not None:
+        ANCHORS.write_text(text(document), encoding="utf-8")
+        print(f"PASS rewrote {ANCHORS.relative_to(ROOT)} from the committed A0 ({runs} runs)")
+    return code
+
+
+def check() -> int:
+    committed = ANCHORS.read_text(encoding="utf-8")
+    document, refusals, runs = rebuild()
     code = _finish(document, refusals)
     if document is None:
         return code
     if text(document) != committed:
         print("FAIL anchors.json differs from its rebuild")
         return 1
-    print(f"PASS anchors.json reproduces byte for byte ({len(runs)} runs)")
+    print(f"PASS anchors.json reproduces byte for byte ({runs} runs)")
     return check_identity()
 
 
@@ -354,6 +437,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     mode.add_argument("--emit", action="store_true")
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--emit-identity", action="store_true", help="D4.4's members, no solve")
+    mode.add_argument("--refresh", action="store_true", help="rewrite from the committed A0")
     parser.add_argument("--at", default="HEAD", help="--emit: the main commit A0 stands for")
     arguments = parser.parse_args(argv)
     if arguments.emit:
@@ -363,6 +447,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return emit(arguments.at)
     if arguments.emit_identity:
         return emit_identity()
+    if arguments.refresh:
+        return refresh()
     return check()
 
 

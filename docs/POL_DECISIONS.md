@@ -79,3 +79,21 @@ Branch `wp/POL` from `main` ad865028. Brief `docs/briefs/LINE07-POL-1.md`. Appen
   scan holds no `phase/` file; `methods/native.py`'s method hashes are not F0 sample identities), so it cannot move an
   M6 sample key through D4.4. If it moves a run's key trail without moving that run's M4 state or an M9 file, POL-1-4's
   trail rule still says STOP: that rule is unchanged here.
+- DECISION POL-1b-3: column maps for F-2's anchors, from tested comparators only. SYN-001 once-through, high-recycle,
+  all-liquid-310K, all-vapor-420K (k05 and g8): `tests/test_k02_flowsheet.reference_state` (lays any of the five
+  variants of `benchmarks/syn001/reference_values.yaml` over the K02 variable vector; tested at all five), stream
+  columns only (`column.startswith("S")`, as `test_t06_w5_corpus._nominal_root` takes the nominal), 45 fields; τ_A
+  T02 §6.4 by kind (`test_t06_w5_corpus._allowance`; §6.4 registers that agreement with P01's 20-digit values, as
+  POL-1-5 uses for the nominal). The g8 duty ids (`heater.Q`, `flash.Q`) differ from K02's `U-HEAT.Q`: no id mapping
+  invented, the stream filter leaves duties out on both run sets. `s11-th/TH-C1` and `TH-R1`: their comparators'
+  inline maps moved verbatim into `tests/test_s11_thermal_solve.th_c1_expected` and `th_r1_expected` (same bounds, same
+  arithmetic; the tests now loop over them) and read by `f0_anchors.py`; τ_A the bound as an absolute value (relative
+  bounds times |reference|). TH-C1's 1e-7 relative is registered by S11.A59 on the efficiency; the test applies it per
+  column (`P.W`, `B.Q`, `T.W`), and the anchor takes the test's columns: for the reviewer. `s11-th/TH-V1` stays NO
+  ANCHOR: `thermal_reference.yaml` holds no TH-V1 entry and its comparator is the units' own sequential evaluation.
+- DECISION POL-1b-4: `f0_anchors.py --refresh` rewrites `anchors.json` from the committed A0 and the anchor sources,
+  without solving, under `--check`'s refusals. Needed because `--emit --at ad865028` refuses a tree whose `tests/`
+  differ from A0's commit (the s11 test refactor). A0 bytes, `a0_commit` and the 22 POL-1 anchors are unchanged
+  (compared entry by entry).
+- Gate (c): NO ANCHOR 39 -> 29 (10 runs anchored, each passing its anchor at A0; worst error/τ_A: SYN-001 runs
+  1.1e-8 to 2.8e-7, TH-C1 9.6e-5, TH-R1 2.3e-4).
