@@ -72,13 +72,15 @@ Running jobs (their notices reach the new context):
   `tested` + harvest (PERF-6 brief step 6) by a fresh Sonnet. Gate P1 items 1, 3, 5, 6, 7 PASS (PERF_DECISIONS
   "PERF-6b"). Medians: F1 cold 2.183 -> 2.123 s, F1 warm 0.323 -> 0.252 s, F5 cold 398.1 -> 108.2 s, F5 c2 7887 ->
   1466 s.
-- **POL-1 PASS** (wp/POL 9b2cf8a1; spot-check `--diff` PASS 0 moved). **POL-1b** (opus-engineer, brief
-  `docs/briefs/LINE07-POL-1b.md`: D4.4 substitution, SYN-001/s11-th column maps) next; then reviewer, CI, merge.
+- **POL-1, POL-1b PASS** (wp/POL 5945af0c). Next: POL reviewer (brief `docs/briefs/LINE07-POL-review.md`), fix
+  round, CI, merge (standing approval).
 - **RR1b PASS** (wp/RR 52422b51; F5 capped 903 -> 0, cold ~104 -> 36 s one loaded sample; F5 state bitwise).
   RR review (e53dceab): 1 must-fix (clipped flat-first starves Newton on near-duplicate slots), 4 should-fix. Codex
-  **RR-REV-1** via hub, reply-by 20:00Z (default: flat-first only without clipping); then an RR fix round (Opus, brief
-  to write from `docs/reviews/RR-review.md`). Running: **POL-1b** (opus-engineer, worktree pol). wp/RR merges after
-  wp/PERF.
+  RR-REV-1 answered (`docs/derivations/RR-REV-1-codex.md`). Next: **RR fix round** (Opus, brief
+  `docs/briefs/LINE07-RR-fix.md`). wp/RR merges after wp/PERF.
+- **Running now:** F1:replay re-measure `perf-p1-f1replay` (PID file `~/.cache/line07/perf-p1-f1replay.pid`, log
+  there, from 07:50 CET). When it ends: judge its SUMMARY, then launch the RR fix round and the POL reviewer, and a
+  fresh Sonnet for PERF-6's card regeneration and manifest (step 6) once a slot frees.
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record

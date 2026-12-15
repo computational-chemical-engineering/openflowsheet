@@ -3403,3 +3403,16 @@ it. P1 code complete; next PERF-6.
   flat-first only without clipping (probes: 0 refusals in 2400, 52×6 permutations at the vertex, up to 16 lstsq calls).
 - The fix narrows codex RR1-Q a: codex request RR-REV-1 via hub, reply-by 2026-12-15T20:00Z, default the reviewer's
   fix. Then one fix round (Opus) with the should-fixes; F5 re-measured.
+
+## 2026-12-15 POL-1b judged PASS; codex RR-REV-1 answered; F1:replay re-measure running
+
+- POL-1b (opus-engineer, about 195k tokens, over its 100k budget) wp/POL 71ae8ecd (D4.4: identity members of 70 sample
+  keys in `benchmarks/f0/m6-identity.json`, substitution of `implementation_sha256` only where M9's scan names an
+  edited feeding file), eb666ef2 (column maps; NO ANCHOR 39 -> 29, worst anchor ratios 2.8e-7 SYN-001, 9.6e-5 TH-C1,
+  2.3e-4 TH-R1), 5945af0c. Orchestrator spot-check: `f0_anchors.py --check` PASS (61 runs byte for byte, 70 keys
+  re-key). Open for the reviewer: S11.A59's tolerance on three state columns; F-5 (an M6 trail move without a state
+  move is a STOP). Reviewer brief `docs/briefs/LINE07-POL-review.md`.
+- Codex RR-REV-1 (06:48Z, `docs/derivations/RR-REV-1-codex.md`): narrow RR1-Q a (flat first only with no outward
+  component at a zero β, else the original order); non-finite KKT a must-fix too. RR fix brief updated.
+- F1:replay re-measure (perf-p1-f1replay, wp/PERF 600a4d34) started 07:50 CET in the quiet window (no agent); the RR
+  fix round and the POL reviewer launch when it ends.
