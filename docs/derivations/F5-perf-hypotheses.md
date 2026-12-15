@@ -164,3 +164,41 @@ compares model multisets, which conflates two different two-slot PR regimes (two
 Codex's second finding matches H1: the verifier re-runs discovery (`compiled_checks` 11.5 s, `point_checks` 21.4 s,
 of which `stream_point` 9.84 s re-flashes V and L at about 33 TP each). Those stream flashes are the other four
 `_bracketed` calls.
+
+### Test 2: TP flashes per `_bracketed` call (count mode at f7952f53, `_tp`/`_bracketed` wrapped; log scratchpad `f5count/br.jsonl`)
+
+| call | caller | TP flashes | result | 2 + ⌈log₂(box width / final bracket)⌉ |
+| --- | --- | --- | --- | --- |
+| `decanter#drum` PH | solve | 44 | 3 phases, T₃ = 335.167776 K, bracket [335.16777551776613, 335.16777551794803] K (1.8e-10 K) | 2 + ⌈log₂(1350 / 1.82e-10)⌉ = 2 + 42 = **44** |
+| `decanter#drum` PH | verify | 44 | same | 44 |
+| `verify:decanter#drum` PH | verify | 44 | same | 44 |
+| `stream_point:V` PH | verify | 33 | 1 phase at T₃, bracket 3.7e-7 K, then one set | 2 + ⌈log₂(1350 / 3.7e-7)⌉ = 2 + 32 = 34; measured 33 (the box edge evaluation is shared) |
+| `stream_point:L` PH | verify | 33 | same | as V |
+| `stream_point:H` PH (pure, z = [36.05, 0]) | verify | 2 | 1 phase | ends equal: no bisection |
+| `stream_point:I` PH (feed) | verify | 5 | 2 phases at 300 K | one set early |
+
+Total 3 × 44 + 2 × 33 + 2 + 5 = 205 = the profile's `_tp` count. **H6 confirmed**, by count and by bracket width.
+
+**H7 (new, first principles): every outlet of an equilibrium stage is saturated.** V and L leave the drum as
+saturated phases at T₃, so their compositions sit on a phase boundary at the stream's own (P, h). The verifier's PH
+re-flash of each outlet (`stream_point`) therefore starts at a phase-set change, and the bisection closes on it (here
+to 3.7e-7 K, 33 TP flashes each) before the fixed-set solve succeeds. Prediction for other cases: every flash drum,
+decanter or column stage costs one boundary bisection per outlet in the verifier, whatever the phase count. Falsifier:
+count TP flashes per `stream_point` call on another fixture with an equilibrium stage (F6's flashes) and on a
+subcooled or superheated stream (expect ≤ 5).
+
+**Where F5's run goes (counts × cost):** 3 drum PH flashes × 44 cold TP flashes (two of them in the verifier) + 2
+saturated-stream re-flashes × 33 in the verifier, at about 83 PR evaluations per TP flash × 2.2 ms per evaluation.
+The textbook budget differs by: drum repetitions 3 against 1; TP flashes per PH flash 44 against about 5 (the bisection
+on an invariant point, H6); outlet re-flashes against direct evaluation at the claimed state (H7); and per-evaluation
+cost 2.2 ms against about 50 μs.
+
+**Remedies, each tied to its factor (design lane; none built):**
+1. H6: solve the union (the direct (T, β) formulation) as soon as the bracket straddles a set change, with fallback to
+   the unchanged bracket. Codex's ablation: drum 8.83 s → 1.44 s, T within 6e-14 K. Needs an ADR amendment of the
+   flash design (D1) and the same-algorithm bit rule handled by ADR 0080 (codex: the stock verifier refuses the
+   solver-only change on one bitwise output, v2_certificate.py:326).
+2. H7 and H1: verify a stream point at the claimed (T, P, x) (residuals plus one tangent-plane test) instead of
+   re-solving from (P, h). This keeps independence (fresh providers, no solver cache) and drops rediscovery. Needs a
+   verifier ADR (independence argument).
+3. Per-evaluation cost: K1 (compiled kernels, ADR 0079/0080) or a plain vectorised PR without the overloaded scalar.
