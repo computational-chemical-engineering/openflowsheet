@@ -65,7 +65,7 @@ def diff(
         registry=gate.REGISTRY,
         reason="seeded",
         edited=set(),
-        base=f0_diff.registry_commit(gate.REGISTRY),
+        base=f0_diff.base_commit("HEAD"),
     )
     f0_diff.validate(document)
     return verdict, rows
@@ -713,3 +713,30 @@ def test_a_key_trail_move_is_explained_only_by_its_own_run(registered: dict[str,
     data = _m2_with(registered, RUN, "data_lock")
     verdict, rows = _judge_rows(registered, {"M2": {RUN: data}, "M6": {RUN: trail}}, set(), m6)
     assert verdict == "INVESTIGATE" and rows[("M6", RUN)]["verdict"] == "INVESTIGATE"
+
+
+def test_the_base_is_the_merge_base_with_main_and_the_src_stop_can_fire(
+    registered: dict[str, Any],
+) -> None:
+    """POL-fix-1 (review item 4): the edits are measured from the merge base with `main` (or
+    `--base`), so the "edits no file under src/" STOP is reachable with the real edited set: a
+    structure move with that set is a STOP when it holds no `src/` file and INVESTIGATE with
+    one (item 1); never the registry's commit, from which hundreds of `src/` files differ."""
+    import subprocess
+
+    def git(*arguments: str) -> str:
+        return subprocess.run(
+            ["git", *arguments], cwd=gate.ROOT, check=True, capture_output=True, text=True
+        ).stdout.strip()
+
+    head = git("rev-parse", "HEAD")
+    assert f0_diff.base_commit("HEAD") == head
+    base = f0_diff.base_commit()
+    assert git("merge-base", "--is-ancestor", base, head) == ""
+    edited = f0_diff.edited_files(base)
+    measured = {"M2": {RUN: _m2_with(registered, RUN, "structure")}}
+    has_source = any(path.startswith("src/openflowsheet/") for path in edited)
+    verdict, _ = _judge_rows(registered, measured, edited)
+    assert verdict == ("INVESTIGATE" if has_source else "STOP")
+    verdict, _ = _judge_rows(registered, measured, edited | {COLUMN_UNIT})
+    assert verdict == "INVESTIGATE"

@@ -1224,7 +1224,7 @@ def write_registry(
     print(f"recorded {registry.relative_to(ROOT) if registry.is_relative_to(ROOT) else registry}")
 
 
-def diff(out: Path, reason: str | None, registry: Path = REGISTRY) -> int:
+def diff(out: Path, reason: str | None, registry: Path = REGISTRY, base: str | None = None) -> int:
     """`--diff` (ADR 0080 D4): every measure, judged by `f0_diff`; writes `out`, prints one line.
     Exit 0 on PASS and RE-PIN, 1 on INVESTIGATE and STOP."""
     import f0_diff  # noqa: PLC0415
@@ -1242,8 +1242,8 @@ def diff(out: Path, reason: str | None, registry: Path = REGISTRY) -> int:
         if f0_diff.ANCHORS.exists()
         else None
     )
-    base = f0_diff.registry_commit(registry)
-    edited = f0_diff.edited_files(base)
+    commit = f0_diff.base_commit(base)
+    edited = f0_diff.edited_files(commit)
     verdict, rows, counts = f0_diff.judge(
         registered,
         measured,
@@ -1253,7 +1253,7 @@ def diff(out: Path, reason: str | None, registry: Path = REGISTRY) -> int:
         m6=m6_identity(registry.with_name(M6_IDENTITY.name)),
     )
     document = f0_diff.report(
-        verdict, rows, counts, registry=registry, reason=reason, edited=edited, base=base
+        verdict, rows, counts, registry=registry, reason=reason, edited=edited, base=commit
     )
     f0_diff.validate(document)
     out.write_text(json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8")
@@ -1310,11 +1310,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--reason", help="--diff: the numerical change that moves F0 (D4.5)")
     parser.add_argument("--out", type=Path, default=Path("f0-diff.json"), help="--diff's report")
     parser.add_argument("--report", type=Path, help="--record: the RE-PIN report of --diff")
+    parser.add_argument(
+        "--base",
+        help="--diff: the commit the edits are measured from (default: merge base with main)",
+    )
     arguments = parser.parse_args(argv)
     if arguments.measure_runs:
         return measure_runs(arguments.measure_runs, arguments.out)
     if arguments.diff:
-        return diff(arguments.out, arguments.reason)
+        return diff(arguments.out, arguments.reason, base=arguments.base)
     return record(arguments.report) if arguments.record else check(arguments.log)
 
 

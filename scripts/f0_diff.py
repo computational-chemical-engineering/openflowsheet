@@ -12,7 +12,8 @@ M4 fields kept as raw binary64 (`corpus_identity.m4_fields`), and judges every m
 
 The report is `f0-diff.json` (schema `benchmarks/f0/f0-diff.schema.json`), with one summary line
 and the verdict PASS, RE-PIN, INVESTIGATE or STOP (D4.5). "The change" is every file that differs
-between the commit that last wrote the registry and the working tree (docs/POL_DECISIONS.md).
+between a base the report records and the working tree: by default the merge base of HEAD with
+`main`, where F0 last passed bitwise, or `--base COMMIT` (docs/POL_DECISIONS.md, POL-fix-1).
 
 The test seam (`OFS_F0_SEAM`, a JSON file of faults) acts in both runs of a `--diff`, the second
 one included, since it is read from the environment; a fault may name the process it acts in
@@ -242,9 +243,20 @@ def _git(*arguments: str) -> str:
     ).stdout.strip()
 
 
-def registry_commit(registry: Path) -> str:
-    """The commit that last wrote the registry: the base the change is measured from."""
-    return _git("log", "-1", "--format=%H", "--", str(registry.relative_to(ROOT)))
+def base_commit(override: str | None = None) -> str:
+    """The base "the change" is measured from (D4.3, POL-fix-1): `override` (`--base COMMIT`),
+    else the merge base of HEAD with `main` (`origin/main` in a checkout without the branch),
+    the last commit where F0 passed bitwise on `main`. Never the commit that last wrote the
+    registry, which leaves every later edit to `src/` "edited" for good."""
+    if override:
+        return _git("rev-parse", "--verify", f"{override}^{{commit}}")
+    for ref in ("main", "origin/main"):
+        found = subprocess.run(
+            ["git", "merge-base", "HEAD", ref], cwd=ROOT, capture_output=True, text=True
+        )
+        if found.returncode == 0:
+            return found.stdout.strip()
+    raise RuntimeError("no merge base of HEAD with main or origin/main: pass --base COMMIT")
 
 
 def edited_files(base: str) -> set[str]:
@@ -785,7 +797,7 @@ def report(
         "verdict": verdict,
         "summary": summary_line(verdict, counts),
         "registry_sha256": hashlib.sha256(registry.read_bytes()).hexdigest(),
-        "registry_commit": base,
+        "base_commit": base,
         "commit": commit,
         "dirty": dirty,
         "seam": seam_path(),
