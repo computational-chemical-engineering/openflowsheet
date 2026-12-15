@@ -3565,3 +3565,16 @@ it. P1 code complete; next PERF-6.
   for a comment). Reversible by: none needed.
 - Codex's drum-only early-union probe: cold/c1/c2 CONVERGED VERIFIED, `state_point.decanter#drum` 0.0, nine drum
   calls in [300, 350] K with five Newton steps; diagnostic F5D 10.72/10.82/10.77 s (no production claim).
+
+## 2026-12-15/16 VS1 landed (specifier, about 399k tokens): ADR 0081 proposed (main 0ed92e6e); checks launched
+
+- Core: a claim passing the TP checks plus one global TPD search is the unique (P, h) equilibrium (premises C_p > 0,
+  regular lever, asserted at the registered states); points opened at the claim; routed outlets share the tangent
+  plane; saturated re-flash from (P, h) ill-defined (vapour flips at 3.35e-6 W, 1.05e4 below τ_E; X08-R7 at one ulp);
+  check (2) bitwise at the phase models (algorithm-independent; FL1-compatible either order); new trial-set search from
+  every active phase (F5 11 + 8 starts); audit mode keeps rediscovery (two CI tests, every RC). F5 certify about
+  1.5e4 -> ≤ 1500 PR evaluations expected. E-VS1-1..10 with negative controls; one intended result change (a moved
+  stream ĥ now fails `stream_point`); the `_OneUlp` seam in `test_fb04_verified.py` moves to the solver face; ten open
+  questions with defaults. Spot-check: `vs1_reference.py --check` PASS (83 claims). Register R-1089 (ADR 0081) and
+  R-1090 (ADR 0064 Am. 4) added by the orchestrator (b8a83489).
+- Checks: derivation-checker on claims 1-5 and codex VS1-CHK (reply-by 2026-12-16T18:00Z).

@@ -84,11 +84,12 @@ Running jobs (their notices reach the new context):
   `VR_MOVED` comment (DECISION LINE07-PERF-comment; F5D's checks are `specification.{n_I_W,n_I_H,q_decanter}` +
   `phase_admissibility.phase_report`), `tests/test_perf2_reconstruct.py` run, push main; then main into wp/RR and wp/POL and their close-outs.
   Red: read the failing job (`gh run view --log-failed`), fix on wp/PERF.
-- **Running:** FL1 and VS1 (specifier, briefs `docs/briefs/LINE07-FL1.md`, `LINE07-VS1.md`; commit docs on main);
-  PERF CI 49664049500. After FL1/VS1: a `derivation-checker` per derivation plus its cheapest falsifier, **and a
-  codex check of each (the user, 2026-12-15: "also ask codex for a check")**: one mail to hub per landed derivation
-  (request ids FL1-CHK, VS1-CHK), the first one also carrying the PERF re-pin (wp/PERF 9ce3df9b, DECISION
-  LINE07-PERF-M-repin) for a second read; then ADR acceptance cards.
+- **Remedies (the user: "start them now"):** FL1 = ADR 0064 Amendment 4 proposed (1227f2a1, R-1090); codex FL1-CHK:
+  support with must-fixes (`docs/derivations/FL1-CHK-codex.md`); its derivation-checker running. VS1 = ADR 0081
+  proposed (0ed92e6e, R-1089); its derivation-checker running; codex VS1-CHK sent (reply-by 12-16 18:00Z). Next: one
+  fix round per derivation (specifier, fresh) folding in the checker's and codex's findings; then the acceptance card
+  per ADR (with FL1's OQ-5 and VS1's open questions), then the build WOs (FL1-WO1/2, VS1's WOs; Opus).
+- **Running:** FL1 and VS1 derivation-checkers; PERF CI 49664049500.
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record
