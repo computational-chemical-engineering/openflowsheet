@@ -4,7 +4,9 @@ Q2; codex RR1-Q a, b, c, verbatim in `docs/derivations/RR1-Q-codex.md` on main).
 The rule: β is returned only where the scaled projected KKT test holds (v_p = |g_p| at β_p > 0,
 max(0, −g_p) at β_p = 0, every v_p ≤ 2(π+S)ε r_p); every other exit raises
 `_RRNotConvergedError`, which `solve_set` routes as a failed substitution (a FlashError) at both of
-its callers. For π > S the flat pass goes first where the final lstsq truncated (RR1-Q a).
+its callers. For π > S the flat pass goes first where the final lstsq truncated (RR1-Q a), only
+where it needs no clipping at a zero β (codex RR-REV-1, verbatim in
+`docs/derivations/RR-REV-1-codex.md` on main); otherwise the original order.
 
 The regression (RR1-Q c) is F5's 52 distinct capped operands (`data/rr1_f5_capped_operands.json`,
 recorded at wp/PERF 65c67bcd by `scripts/rr1/record.py`): before the rule each ran 500 passes and
@@ -45,6 +47,12 @@ DATA: Final = Path(__file__).resolve().parent / "data" / "rr1_f5_capped_operands
 REACHED: Final = Path(__file__).resolve().parent / "data" / "rr1b_f5_reached_operands.json"
 #: the rule's bound in the units `_kkt_units` reports, (π+S)εr: 2(π+S)εr
 RULE: Final = 2.0
+#: codex's 3(π+S)εr gate at 40 digits, for operands captured at RR-fix (review finding 9: the
+#: binary64 test does not imply 2 units at 40 digits; a random (3, 2) operand passed at 2.05)
+GATE: Final = 3.0
+#: near-duplicate π > S operands the rule at 52422b51 refused, and the review's hex trace
+#: (`scripts/rr1/capture_fix.py`, review finding 1)
+NEAR: Final = Path(__file__).resolve().parent / "data" / "rr_fix_near_duplicate_operands.json"
 #: a two-slot, two-component pair with an exact inverse construction: rows of ln φ
 A: Final = (0.0, 2.0)
 B: Final = (2.0, 0.0)
@@ -86,8 +94,8 @@ def _feed(beta: tuple[float, float], gap: float = 0.0) -> Array:
 @pytest.mark.parametrize("case", range(52))
 def test_capped_operand_reaches_the_vertex(case: int, monkeypatch: pytest.MonkeyPatch) -> None:
     """Each of F5's 52 capped operands: the outer slots exactly 0, the middle within 1e-13 Σz of
-    Σz, KKT within the rule at 40 digits (probe: 0.128 units), at most 8 lstsq calls (probe: 8;
-    before the rule 500 passes and 5.5e14 units)."""
+    Σz, KKT within the rule at 40 digits (probe: 0.128 units), at most 8 lstsq calls (measured at
+    RR-fix: max 8, as codex RR-REV-1; before the rule 500 passes and 5.5e14 units)."""
     ln_phi, z, minimiser = CAPPED[case]
     calls = _lstsq_calls(monkeypatch)
     beta = mp._rachford_rice(ln_phi, z)
@@ -97,15 +105,19 @@ def test_capped_operand_reaches_the_vertex(case: int, monkeypatch: pytest.Monkey
     assert calls["n"] <= 8, calls
 
 
-def test_capped_operands_slot_permutations() -> None:
+def test_capped_operands_slot_permutations(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every slot permutation of every capped operand gives the permuted vertex (to 1e-13 Σz)
-    within the rule (the pass order must not depend on where the surviving slot sits)."""
+    within the rule (the pass order must not depend on where the surviving slot sits), at most 8
+    lstsq calls each (measured at RR-fix over the 312: max 8, as codex RR-REV-1)."""
+    calls = _lstsq_calls(monkeypatch)
     for ln_phi, z, minimiser in CAPPED:
         for perm in itertools.permutations(range(3)):
             order = list(perm)
+            calls["n"] = 0
             beta = mp._rachford_rice(ln_phi[order], z)
             assert np.max(np.abs(beta - minimiser[order])) <= 1e-13 * float(z.sum()), (perm, beta)
             assert _kkt_units(ln_phi[order], z, beta) <= RULE
+            assert calls["n"] <= 8, (perm, calls)
 
 
 def test_stalled_off_kkt_control_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -135,13 +147,29 @@ def test_repeated_iterate_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_no_direction_off_kkt_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-    """`_rr_direction` returning None (its "converged") at an off-KKT β is refused."""
+    """`_rr_direction` returning None ("no direction") at an off-KKT β is refused."""
     ln_phi, z, _ = CAPPED[0]
     monkeypatch.setattr(mp, "_rr_direction", lambda *a, **k: None)
     with pytest.raises(mp._RRNotConvergedError) as refused:
         mp._rachford_rice(ln_phi, z)
     assert refused.value.reason == "no direction"
     assert refused.value.residual > 1e-3
+
+
+def test_kkt_rejects_non_finite_and_infeasible() -> None:
+    """Review finding 2 (codex RR-REV-1, must-fix): `_rr_kkt` accepts no β where z/E overflows
+    (it returned (True, nan) at 52422b51), no non-finite or negative β; v = r = 0 is no
+    violation (worst 0, not nan)."""
+    tau = 2.0 * (2 + 2) * EPS
+    z = np.array([0.5, 0.5])
+    overflow = np.array([[1.0, 1e-310], [1e-310, 1.0]])
+    assert mp._rr_kkt(np.array([1.0, 0.0]), overflow, z, tau) == (False, math.inf)
+    a = np.array([[1.0, 1.0], [0.5, 2.0]])
+    assert mp._rr_kkt(np.array([1.2, -0.2]), a, z, tau) == (False, math.inf)
+    assert mp._rr_kkt(np.array([math.nan, 1.0]), a, z, tau) == (False, math.inf)
+    assert mp._rr_kkt(np.array([math.inf, 0.0]), a, z, tau) == (False, math.inf)
+    underflow = np.array([[1.0, 1.0], [0.0, 0.0]])  # r_1 = 0 at β_1 = 0: g_1 = 1, v_1 = 0
+    assert mp._rr_kkt(np.array([1.0, 0.0]), underflow, z, tau) == (True, 0.0)
 
 
 def _operands(kind: str) -> list[dict[str, object]]:
@@ -169,6 +197,46 @@ def test_newly_reached_operands_within_the_rule() -> None:
         ln_phi = np.array([_hex(row) for row in operand["ln_phi"]])  # type: ignore[attr-defined]
         z = _hex(operand["z"])  # type: ignore[arg-type]
         assert _kkt_units(ln_phi, z, mp._rachford_rice(ln_phi, z)) <= RULE
+
+
+def _near() -> list[tuple[str, Array, Array]]:
+    operands = json.loads(NEAR.read_text())["operands"]
+    return [
+        (o["source"], np.array([_hex(row) for row in o["ln_phi"]]), _hex(o["z"])) for o in operands
+    ]
+
+
+NEAR_OPERANDS: Final = _near()
+
+
+@pytest.mark.parametrize("case", range(len(NEAR_OPERANDS)))
+def test_near_duplicate_pi_above_s_converges(case: int) -> None:
+    """Review finding 1 (must-fix, codex RR-REV-1): π > S operands with two ln φ rows δ apart
+    (δ = 1e-3, 1e-7, 1e-13 on (3, 2), 1e-7 on (4, 2)) that the clipped flat-first pass refused at
+    52422b51 (500 passes, `source`): no refusal, β ≥ 0, KKT within codex's gate at 40 digits."""
+    _, ln_phi, z = NEAR_OPERANDS[case]
+    beta = mp._rachford_rice(ln_phi, z)
+    assert np.all(beta >= 0.0), beta
+    assert _kkt_units(ln_phi, z, beta) <= GATE
+
+
+def test_near_duplicate_operands_cover_the_cases() -> None:
+    """The fixture holds each δ on (3, 2), a (4, 2) operand (π − S = 2) and the review's trace."""
+    sources = [source for source, _, _ in NEAR_OPERANDS]
+    for delta in ("delta 0.001 ", "delta 1e-07 ", "delta 1e-13 "):
+        assert any(source.startswith(f"shape (3, 2) {delta}") for source in sources), delta
+    assert any(ln_phi.shape == (4, 2) for _, ln_phi, _ in NEAR_OPERANDS)
+    assert any(source.startswith("RR review finding 1 trace") for source in sources)
+
+
+def test_review_trace_reaches_the_vertex() -> None:
+    """The review's hex trace (500 passes, residual 0.33331692 at 52422b51; codex reproduced it
+    and obtained (0, 1, 0) with the ruled change): the vertex (0, Σz, 0) within the rule."""
+    [(_, ln_phi, z)] = [o for o in NEAR_OPERANDS if o[0].startswith("RR review finding 1 trace")]
+    beta = mp._rachford_rice(ln_phi, z)
+    assert beta[0] == 0.0 and beta[2] == 0.0, beta
+    assert abs(beta[1] - float(z.sum())) <= 1e-13 * float(z.sum()), beta
+    assert _kkt_units(ln_phi, z, beta) <= RULE
 
 
 # -- the pass order near lstsq's rank cutoff (RR1-Q a) -------------------------------------------
@@ -215,6 +283,59 @@ def test_rank_truncated_below_the_cutoff() -> None:
     assert unchanged is not None
     assert unchanged[1] is False
     assert unchanged[0] == pytest.approx([-5e-4, -5e-4], rel=1e-6)
+
+
+def test_flat_first_falls_through_where_it_would_clip() -> None:
+    """Review finding 3 (codex RR-REV-1): lstsq truncated (rank 1 of 2) and ρ exceeds τ r, but
+    −ρ/d points out at the zero β_1, so flat-first is not taken (52422b51 took the clipped
+    (1e-6, 0), a descent off h's null space); the original order gives (N), the Newton step."""
+    beta, g, r, h, free, tau = _cutoff_state(2.5e-15)
+    beta = np.array([0.5, 0.0])
+    g = np.array([-1e-3 - 1e-6, -1e-3 + 1e-6])  # g_1 < 0: slot 1 free; its Newton component ≥ 0
+    r = 1.0 - g
+    newton, rank = mp._rr_newton(h, np.diag(h), g, free)
+    assert rank == 1 and newton[1] > 0.0  # not held
+    rho = g + h @ newton
+    assert np.all(np.abs(rho) > tau * r)  # the flat-first gate fires
+    clipped = np.where((beta == 0.0) & (-rho < 0.0), 0.0, -rho)
+    assert -rho[1] < 0.0 and float(g @ clipped) < 0.0  # what 52422b51 took
+    direction = mp._rr_direction(beta, g, r, h, free, tau, flat_first=True)
+    assert direction is not None
+    step, flat = direction
+    assert flat is False
+    assert step.tobytes() == newton.tobytes()
+    assert direction[0].tobytes() == mp._rr_direction(beta, g, r, h, free, tau)[0].tobytes()  # type: ignore[index]
+
+
+def test_flat_first_gate_uses_the_post_hold_rank() -> None:
+    """Review finding 3: F = {0, 1, 2} with h_FF of rank 2 (slot 2's column the sum of the
+    others) and the Newton component of the zero slot 2 pointing out: held, and the post-hold
+    block (cutoff ratio 4e-14, above rcond) has full rank 2 = |on|. ρ exceeds τ r by rounding
+    (cond 2.5e13) and −ρ/d needs no clipping, so only the rank decides: flat-first is not taken
+    (a pre-hold rank, 2 < 3, would take it where −ρ/d is a descent, as on OpenBLAS), (N)."""
+    c = (1.0 - 4e-14) / (1.0 + 4e-14)
+    block = np.array([[1.0, c], [c, 1.0]])
+    h = np.zeros((3, 3))
+    h[:2, :2] = block
+    h[:2, 2] = h[2, :2] = block @ np.ones(2)
+    h[2, 2] = float(np.ones(2) @ block @ np.ones(2))
+    beta = np.array([0.5, 0.5, 0.0])
+    g = np.array([1e-3 - 2e-6, 1e-3 + 2e-6, -1e-9])
+    r = 1.0 - g
+    free, on = np.array([0, 1, 2]), np.array([0, 1])
+    tau = 2.0 * (3 + 1) * EPS
+    d = np.diag(h)
+    pre, pre_rank = mp._rr_newton(h, d, g, free)
+    assert pre_rank == 2 and pre[2] < 0.0  # rank below |F|; slot 2 is held
+    post, post_rank = mp._rr_newton(h, d, g, on)
+    assert post_rank == 2
+    rho = g[on] + h[np.ix_(on, on)] @ post[on]
+    assert np.any(np.abs(rho) > tau * r[on])
+    direction = mp._rr_direction(beta, g, r, h, free, tau, flat_first=True)
+    assert direction is not None
+    step, flat = direction
+    assert flat is False
+    assert step.tobytes() == post.tobytes()
 
 
 # -- a nonunique minimiser, duplicates, ties (codex RR-1 Q2: compare E, g and KKT) --------------
@@ -335,12 +456,18 @@ def test_ph_drum_reaches_pi_above_s_and_every_call_converges(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The F5 drum's PH flash (the case that reaches π > S): three FLUID slots at T3 (1e-8),
-    and every π > S call of the flash returns within the rule."""
+    and every π > S call of the flash returns within the rule; no call is refused (a refusal
+    raises into `solve_set`'s FlashError handling and can be swallowed, review finding 4)."""
     original = mp._rachford_rice
     wide: list[tuple[Array, Array, Array]] = []
+    refused: list[str] = []
 
     def recorded(ln_phi: Array, z: Array) -> Array:
-        beta = original(ln_phi, z)
+        try:
+            beta = original(ln_phi, z)
+        except mp._RRNotConvergedError as failed:
+            refused.append(str(failed))
+            raise
         if ln_phi.shape[0] > ln_phi.shape[1]:
             wide.append((ln_phi.copy(), z.copy(), beta.copy()))
         return beta
@@ -358,5 +485,6 @@ def test_ph_drum_reaches_pi_above_s_and_every_call_converges(
     t3 = float(VALUES["PR_VLLE"]["T3"])
     assert abs(found.temperature - t3) <= 1e-8 * t3
     assert wide, "the drum's PH flash no longer reaches π > S"
+    assert refused == []
     for ln_phi, z, beta in wide:
         assert _kkt_units(ln_phi, z, beta) <= RULE
