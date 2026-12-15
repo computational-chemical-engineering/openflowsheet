@@ -8,9 +8,9 @@ A run is anchored where `benchmarks/registry.yaml` registers its case as `verifi
 against a reference file, and the T06 comparator (`tests/test_t06_w5_corpus.expected_root`) maps
 that reference to state columns; τ_A is the allowance T02 §6.4 registers for the column's kind.
 SYN-001's other registered variants are mapped by the K02 comparator
-(`tests/test_k02_flowsheet.reference_state`, τ_A as T02 §6.4), and S11's TH-C1 and TH-R1 by
-their own comparators (`tests/test_s11_thermal_solve.th_c1_expected`, `th_r1_expected`, τ_A
-their bounds). Every other run is listed in `NO_ANCHOR` with its reason, and is judged against
+(`tests/test_k02_flowsheet.reference_state`, τ_A as T02 §6.4), and S11's TH-R1 by its own
+comparator (`tests/test_s11_thermal_solve.th_r1_expected`, τ_A its bounds, on the columns S11.A61
+registers). Every other run is listed in `NO_ANCHOR` with its reason, and is judged against
 A0 alone.
 
     PYTHONPATH=src .venv/bin/python scripts/f0_anchors.py --emit [--at COMMIT]  # solves the corpus
@@ -77,19 +77,16 @@ SYN001_CITATION: Final = (
 #: S11's thermal flowsheets with a registered reference (POL-1b): `run -> (comparator, citation)`.
 S11_REFERENCE: Final = "benchmarks/s11/thermal_reference.yaml"
 S11_ANCHORED: Final[dict[str, tuple[str, str]]] = {
-    "TH-C1": (
-        "th_c1_expected",
-        "docs/derivations/S11-units-design.md S11.A59 (the reference cycle within 1e-7 relative, "
-        "registered on the efficiency; tests/test_s11_thermal_solve.py test_a59_th_c1_rankine "
-        "applies it per column), columns and bounds by th_c1_expected",
-    ),
     "TH-R1": (
         "th_r1_expected",
         "docs/derivations/S11-units-design.md S11.A61 (flows within 1e-6 relative, T within "
         "1e-5 K of the reference script's sequential-modular solution), columns and bounds by "
-        "tests/test_s11_thermal_solve.py th_r1_expected",
+        "tests/test_s11_thermal_solve.py th_r1_expected, less the columns A61 does not register",
     ),
 }
+#: Columns a comparator bounds that its registration does not (POL review ruling on S11.A59):
+#: S11.A61 registers flows and T only, so TH-R1's pump work is the test's own bound.
+S11_UNREGISTERED: Final[dict[str, tuple[str, ...]]] = {"TH-R1": ("P.W",)}
 _SPEC_GAP: Final = (
     "the registering file holds the case, but no tested comparator maps it to state columns "
     "with a registered tolerance; carrying one in is a follow-up (docs/POL_DECISIONS.md)"
@@ -104,6 +101,10 @@ NO_ANCHOR: Final[dict[str, str]] = {
     },
     "m02/C1-FLASH-F1-M02-v1": "ADR 0080 D4.2(c), OQ-2: no registered independent reference "
     "found for the C1 flash",
+    "s11-th/TH-C1": "S11.A59 registers one tolerance, 1e-7 relative on the cycle efficiency "
+    "(-W_t - W_p)/Q_b, a derived quantity; the per-column bounds on P.W, B.Q and T.W are the "
+    "test's own (tests/test_s11_thermal_solve.py th_c1_expected), neither implied by A59 nor "
+    "implying it (POL review ruling on S11.A59, docs/reviews/POL-review.md)",
     "s11-th/TH-V1": "benchmarks/s11/thermal_reference.yaml holds no TH-V1 entry, and its tested "
     "comparator (tests/test_s11_thermal_solve.py test_th_v1_valve_to_drum_converges_and_verifies) "
     "compares the state with the units' own sequential evaluation: self-consistency, not an "
@@ -225,6 +226,7 @@ def _s11_anchor(name: str) -> dict[str, Any]:
         "fields": {
             column: {"value": repr(value), "tau_A": bound}
             for column, (value, bound) in sorted(expected.items())
+            if column not in S11_UNREGISTERED.get(name, ())
         },
     }
 

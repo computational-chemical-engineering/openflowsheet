@@ -37,6 +37,7 @@
   "s11-gp/GP-C3",
   "s11-gp/GP-M1",
   "s11-gp/GP-M2",
+  "s11-th/TH-C1",
   "s11-th/TH-V1"
  ],
  "provenance": "scripts/f0_anchors.py --emit at a0_commit, where corpus_identity.py --check passed; A0 never moves with a re-pin (ADR 0080 D4.2(f))",
@@ -10191,25 +10192,8 @@
      "S5.sat.L"
     ]
    },
-   "anchor": {
-    "citation": "docs/derivations/S11-units-design.md S11.A59 (the reference cycle within 1e-7 relative, registered on the efficiency; tests/test_s11_thermal_solve.py test_a59_th_c1_rankine applies it per column), columns and bounds by th_c1_expected",
-    "fields": {
-     "B.Q": {
-      "tau_A": 0.005475249787666958,
-      "value": "54752.497876669586"
-     },
-     "P.W": {
-      "tau_A": 7.248740658772051e-06,
-      "value": "72.48740658772051"
-     },
-     "T.W": {
-      "tau_A": 0.001590509436231434,
-      "value": "-15905.09436231434"
-     }
-    },
-    "file": "benchmarks/s11/thermal_reference.yaml",
-    "key": "flowsheets.TH-C1"
-   }
+   "anchor": null,
+   "no_anchor": "S11.A59 registers one tolerance, 1e-7 relative on the cycle efficiency (-W_t - W_p)/Q_b, a derived quantity; the per-column bounds on P.W, B.Q and T.W are the test's own (tests/test_s11_thermal_solve.py th_c1_expected), neither implied by A59 nor implying it (POL review ruling on S11.A59, docs/reviews/POL-review.md)"
   },
   "s11-th/TH-R1": {
    "a0": {
@@ -10307,12 +10291,8 @@
     ]
    },
    "anchor": {
-    "citation": "docs/derivations/S11-units-design.md S11.A61 (flows within 1e-6 relative, T within 1e-5 K of the reference script's sequential-modular solution), columns and bounds by tests/test_s11_thermal_solve.py th_r1_expected",
+    "citation": "docs/derivations/S11-units-design.md S11.A61 (flows within 1e-6 relative, T within 1e-5 K of the reference script's sequential-modular solution), columns and bounds by tests/test_s11_thermal_solve.py th_r1_expected, less the columns A61 does not register",
     "fields": {
-     "P.W": {
-      "tau_A": 8.367131010093468e-06,
-      "value": "8.367131010093468"
-     },
      "S1.n.H2O": {
       "tau_A": 1e-06,
       "value": "1.0"
