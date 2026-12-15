@@ -339,6 +339,22 @@ def fresh(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return out / "samples.jsonl"
 
 
+#: A registered move (DECISION LINE07-PERF-M-repin, `docs/LINE07_DECISIONS.md` "PERF-M",
+#: 2026-12-15): main's VR package (merged into wp/PERF at efaa2a48) adds two verifier checks,
+#: `specification.n_feed` (VR-3 b26a1d83, V-1) and `phase_admissibility.phase_report` (VR-2
+#: b9ea5815, V-3), to these certificates; compared by check id nothing else changes, and `x` is
+#: unchanged. count-run3 (the reference) predates VR.
+VR_MOVED: Final = {
+    "F1-cold-1": "7a977fd3fcc91b47920f5334bce782699a62b844497d634de7fdbf48412cf655",
+    "F1-replay-1": "7a977fd3fcc91b47920f5334bce782699a62b844497d634de7fdbf48412cf655",
+    "F5D-cold-1": "3136df6e6beff3401e10f4b6a68f312a08313052aaa513ec1d97d0ddaf0c81b1",
+}
+VR_DIFFERING: Final = "F1:cold,F1:replay,F5D:cold"
+#: F1's canonical bundle-certificate digest before VR (wp/PERF 600a4d34, timing-run4-f1replay's one
+#: bundle digest on all five replays).
+PRE_VR_F1_CANONICAL: Final = "ea1ace6540a52cb9c4c46edcbc225369c319569b683db16e06d725e2f99049fa"
+
+
 def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> None:
     import hashlib
 
@@ -347,7 +363,9 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
     assert sorted(samples) == ["F1-cold-1", "F1-replay-1", "F4-cold-1", "F5D-cold-1"]
     for key, sample in samples.items():
         assert run.binding_required(PROTOCOL, sample)
-        assert sample["certificate_sha256"] == reference[key]["certificate_sha256"]
+        expected = VR_MOVED.get(key, reference[key]["certificate_sha256"])
+        assert sample["certificate_sha256"] == expected
+        assert sample["x_sha256"] == reference[key]["x_sha256"]
         assert sample["hash_scheme"] == run.HASH_SCHEME
         assert not [f for f in sample["flags"] if f.startswith("certificate_bundle_")]  # load may
         bundle = reconstruct.bundle_of(sample)
@@ -361,11 +379,9 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
         # without the plan's two ids the bundle's certificate carries.
         assert sample["certificate_sha256"] != held
     if reconstruct.DEFAULT_PACK.is_dir():
+        # The pack was built before VR (see VR_MOVED): it holds the pre-VR F1 bundle certificate.
         packed = reconstruct.DEFAULT_PACK / "head/F1-cold-1/bundle" / reconstruct.CERTIFICATE
-        assert (
-            hashlib.sha256(packed.read_bytes()).hexdigest()
-            == samples["F1-cold-1"]["certificate_canonical_sha256"]
-        )
+        assert hashlib.sha256(packed.read_bytes()).hexdigest() == PRE_VR_F1_CANONICAL
 
 
 #: In a control's edit: the sample's own canonical digest (a bundle digest no mismatch can catch).
@@ -389,10 +405,12 @@ def _fresh_copy(tmp_path: Path, fresh: Path, edits: dict[str, dict[str, Any]]) -
 def test_a_new_sample_set_meets_the_presence_rules(
     fresh: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Judged with P1's count-run3 (all 31 pairs, exempt): only the raw F5D pin drift remains."""
+    """Judged with P1's count-run3 (all 31 pairs, exempt): the raw F5D pin drift and VR's
+    registered move remain."""
     code, line = _judge([reconstruct.HEAD_SAMPLES, fresh], capsys)
     assert code == 1
-    assert "missing=- unexpected=- differing=- presence=- pins=F5D:cold bundle=-" in line
+    expected = f"missing=- unexpected=- differing={VR_DIFFERING} presence=- pins=F5D:cold bundle=-"
+    assert expected in line
     assert not any(
         run.binding_required(PROTOCOL, s)
         for path in (*reconstruct.P0_SETS, reconstruct.HEAD_SAMPLES)
