@@ -78,9 +78,11 @@ Running jobs (their notices reach the new context):
   RR review (e53dceab): 1 must-fix (clipped flat-first starves Newton on near-duplicate slots), 4 should-fix. Codex
   RR-REV-1 answered (`docs/derivations/RR-REV-1-codex.md`). Next: **RR fix round** (Opus, brief
   `docs/briefs/LINE07-RR-fix.md`). wp/RR merges after wp/PERF.
-- **Running now:** F1:replay re-measure `perf-p1-f1replay` (PID file `~/.cache/line07/perf-p1-f1replay.pid`, log
-  there, from 07:50 CET). When it ends: judge its SUMMARY, then launch the RR fix round and the POL reviewer, and a
-  fresh Sonnet for PERF-6's card regeneration and manifest (step 6) once a slot frees.
+- **F1:replay re-measure PASS** (600a4d34 timing-run4, identity=OK, one bundle digest on all 5 replays). Next: PERF-6c
+  (Sonnet, brief `docs/briefs/LINE07-PERF-6c.md`) in the first free slot; then PERF reviewer? (no: PERF's reviewer
+  passes ran at P1's WOs; check PERF-plan §9 before the merge), CI, merge.
+- **Running (08:00 CET):** RR fix round (opus-engineer, worktree rr, brief `docs/briefs/LINE07-RR-fix.md`) and POL
+  reviewer (worktree pol, brief `docs/briefs/LINE07-POL-review.md`).
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record
