@@ -20842,3 +20842,29 @@ X08's bitwise pins 0; `main`'s Newton tests (33 files) 1, `tests/test_t06_f4_g7.
 **Watch for.**
 - (d) copied into T04's PTC core without its own argument (scope: the Newton core, as (c)).
 - A tolerance added to any of the comparisons.
+
+## R-1088: Pre-1.0 numerics and certification policy: kept exact, relaxed to a re-pin rule, deferred to a 0.9 rehearsal (ADR 0080, accepted 2026-12-14, card ofs-line07-adr0080 A; Amendment 1 proposed) (2026-12-14)
+
+(2026-12-14; design lane `specifier`, LINE07 POL; text: `docs/adr/0080-pre-1.0-numerics-policy.md`; authority: card
+`ofs-line07-pre10-policy` A, signed 2026-12-14T19:29:44Z, policy text `docs/briefs/LINE07-POL-card.md`; codex
+`docs/derivations/POL-1-codex.md`; DECISION LINE07-KERNEL-repro, DECISION LINE07-threads. Status: **proposed**, accepted
+only on a signed card. R-1087 is taken on wp/K0.)
+
+**Decision.** Kept exact: same-fingerprint determinism and replay (F0 M7), the verifier and refusals (M5), hash
+validation (M1), cache key semantics (M6 sample), round trips (M8), R0 (M3), X08 discrete identity, same-algorithm
+equivalences, intended no-ops, honest provenance. Relaxed: F0 M2, M4, M9, M6's run key trails and the numeric working
+pins, re-pinned in the same commit with a reason when every move is reproduced in a fresh process, explained,
+discrete-equal, within the anchor's registered tolerance and within `T08-numerical-policy-v2` ((γ), ADR 0079 D4.3 for
+flash and property pins) of a fixed snapshot A0. No tolerance on a hash. ADR 0079's E1 replaced by one P2 suite per change
+and cumulatively against A_P2; kernels judged by D4.3 against the reference backend on every leg; threads allowed with
+results independent of thread count and schedule. The 1.0 equality scope and the 0.9 rehearsal defined.
+
+**Rejected.** The current rules (option C); tolerance on M5, M7 or hashes; re-pinning against the previous pin; new
+F0 tolerances; the backend in `model_version`.
+
+**Amends** (on acceptance; ADR 0080 "Amendments" A1 to C4): ADR 0079 D4.1 to D8 and its rejected alternatives; ADR 0057
+D3 (byte freeze, migration impact); ADR 0065 D17; readings of ADR 0060, 0063, 0067; LINE07 rules "Identity" and
+"Stops"; readings of `CLAUDE.md` "Scientific conduct". Blueprint §8.3: no departure.
+
+**What would reopen it.** A τ_D or 2^-40 floor measured within a factor of 10 of a correct move (OQ-1, OQ-7); a
+regression found that a kept-exact measure missed and a re-pin hid; the user's answer on any of OQ-3 to OQ-10.

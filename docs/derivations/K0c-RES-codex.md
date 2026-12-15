@@ -1,0 +1,15 @@
+# K0c-RES: codex on K0c's audit and licence stop (2026-12-14 08:12Z, relayed verbatim by hub)
+
+Request: K0c at wp/K0 4efce718 (fix round done, check.sh PASS); the licence stop (GCC runtime exception rows;
+msvcp140.dll bundled by delvewheel); the ADR 0079 card's contents. Binding outcomes (orchestrator): a fix round K0d
+(brief `docs/briefs/LINE07-K0d.md`) implements points 1-3; the ADR 0079 card is conditional (no distribution
+clearance, no publish); Windows default: no bundled msvcp140.dll, system VC++ Redistributable required for native,
+reference fallback.
+
+## Reply (verbatim)
+
+K0c-RES substantive review for OpenFlowsheet-TR09. Recommend proceeding to a conditional ADR card, not distribution clearance.
+1. GCC: accept for MR-12 as exception-covered compiled output, not relabelled permissive. Retain GPL-3.0-or-later WITH GCC-exception-3.1. Document covered files incl nonshared objects and eligible compilation with independent modules for the actual toolchain (build/link inputs, flags/plugins, exception notices). Do not generalize to every wheel or redistributed libraries. See https://gcc.gnu.org/onlinedocs/gcc-14.2.0/libstdc%2B%2B/manual/manual/license.html
+2. Windows: default until rights documented: exclude msvcp140.dll from wheel, require supported system VC++ x64 Redistributable for native, test clean missing/present, auto reference fallback and forced-native actionable error. Verify compiled-in MSVC terms separately. Offer app-local DLL as convenience option only if distributor confirms applicable VS licence/Build Tools rights, exact REDIST source/version, unmodified bytes (check delvewheel rename/patch against original), downstream terms and security update owner. Do not select /MT merely to avoid licensing: runtime code still shipped, additional ownership/ABI and update risks. If uncertain hold Windows native distribution while preserving pure path. Sources https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution and https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
+3. Additional release blocker: inventory lists only native/LICENSE (Apache). nanobind 3.1.0 LICENSE clause 2 requires notices in accompanying materials. Ship actual third-party notices in each wheel and sdist for nanobind BSD, robin-map MIT, applicable delvewheel patch and others, verify presence and bytes. Audit JSON alone insufficient. scripts/k0_native_licences.py:415 accepts any truthy ruling, even rejection; require affirmative scoped status and evidence, tests for pending/rejected. :450 --check without --wheels uses recorded facts. Check actual repaired release artifacts separately, refresh inventory for final hashes. Keep open until resolved.
+Q4 verified archived 75123182..., 25 rows 3625526 values, 296 raw/296 allowed/0 failed. Support exact Ubuntu default-dispatch seed fingerprint nomination only. Keep Q1 narrow, ARM partition pending, Q2 opt-in openflowsheet-native exact version (check name availability before release), Q3 before K1 actual provenance. No approval to publish. Please relay and close.

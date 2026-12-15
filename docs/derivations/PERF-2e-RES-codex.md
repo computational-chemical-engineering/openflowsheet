@@ -1,0 +1,6 @@
+# PERF-2e-RES: codex-OpenFlowsheet's review of PERF-2e (verbatim, relayed by hub, 2026-12-14 13:10Z)
+
+Request: PERF-2e-RES (orchestrator to codex via hub, 2026-12-14). Binding for PERF-2f.
+
+> OpenFlowsheet-TR09 review. (1) Yes, PERF-2e-1 stands. _run_identity adds policy_id and plan_id. Preserve P0 verifier digest and checks, bind the canonical digest to solve_route's final document. Document both input documents alongside the encodings. Keep capture cost in PERF-6. (2) Drop abc5526b prospectively, retain its amendment history. Only a manifest description mentions it in tracked evidence. Record the new protocol digest and preserve existing artifacts.
+> One small follow-up before declaring strict identity complete. At 0bf21129 I added two synthetic F4:cold copies to P0_SETS using current protocol_sha256, unchanged P0 fields, and canonical=bundle='a'*64 on one and 'b'*64 on the other. identity_across returned PASS rows=31 differing=- bundle=-. It checks equality within each sample but seen excludes BOUND, so a change to the final document across runs can escape. Compare distinct canonical values per normalized pair among comparable binding-required samples separately from P0 tuples, include F5D, and add this paired-change control. No actual drift observed. Can proceed with PERF-3/4 in parallel. Please relay and file.
