@@ -62,12 +62,14 @@ approval"; ADR 0080 Accepted (trimmed D11), its Amendment 1 on card **`ofs-line0
 tight until Thu 2026-12-17 13:00 CET (weekly 75 %): one or two agents, only the items below.
 
 Running jobs (their notices reach the new context):
-- **PERF-6 timing rerun**, job `perf-p1-timing2` (run.sh, PID file `~/.cache/line07/perf-p1-timing2.pid`, log
-  `~/.cache/line07/perf-p1-timing2.log`, about 2.6 h from 23:40 CET), wp/PERF 65c67bcd, out
-  `evidence/PERF/65c67bcdbfbbe1be23e5756082264500748e469c/timing-run2`, protocol 284cd816aaa5. When it ends: judge its
-  SUMMARY line (load flags; identity), then a fresh Sonnet finishes PERF-6 from `docs/briefs/LINE07-PERF-6.md` steps
-  2-6 (count run, judges, card from `~/.cache/line07/perf6-card.py`, gate P1, manifest), with the brief's digest fixed
-  to 284cd816aaa5 and timing-run2 named; timing-run1 (load-flagged, failed) stays as a record.
+- **PERF-6 timing-run3**, job `perf-p1-timing3` (run.sh, PID file `~/.cache/line07/perf-p1-timing3.pid`, log
+  `~/.cache/line07/perf-p1-timing3.log`, about 2.6 h from 01:49 CET 12-15), wp/PERF **d0f64eac** (PERF-6-a: warm
+  load-rerun on a fresh project; timing-run2 at 65c67bcd failed only by `idempotency_key_reused` in F2, F3, F5 warm,
+  `docs/PERF_DECISIONS.md` last section), out `evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/timing-run3`,
+  protocol 284cd816aaa5. Host load about 3 from other sessions (threshold 2.0: noisy samples admitted as the protocol
+  says). When it ends: judge its SUMMARY (identity=OK, no blocked), then a fresh Sonnet finishes PERF-6 from
+  `docs/briefs/LINE07-PERF-6.md` steps 2-6 at d0f64eac (not 65c67bcd), digest 284cd816aaa5, timing-run3 named;
+  timing-run1 and timing-run2 stay as records.
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record
@@ -78,7 +80,7 @@ Running jobs (their notices reach the new context):
 - Codex inbox watcher `hubmsg wait --name OpenFlowsheet-TR09` (restart after a reset if not running: `pgrep -af hubmsg`).
 
 Then, in order:
-1. **RR1** (opus-engineer, brief `docs/briefs/LINE07-RR1.md`, codex RR-1 ruling): launch when the PERF-6 timing rerun
+1. **RR1** (opus-engineer, brief `docs/briefs/LINE07-RR1.md`, codex RR-1 ruling): launch when PERF-6 timing-run3
    ends (it runs F5 solves). The decanter's biggest lever: 98 % of F5's RR iterations are capped calls.
 2. POL-1, the combined lean WO-POL-1 (opus-engineer, brief `docs/briefs/LINE07-POL-1.md`, wp/POL; Amendment 1's
    items in one separate commit). Launch with or after RR1, never during a timing run (F0 solves load the host).

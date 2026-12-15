@@ -3330,3 +3330,14 @@ it. P1 code complete; next PERF-6.
 - Codex RR-1 (22:11Z) filed verbatim `docs/derivations/RR-1-codex.md`. WO RR1 (opus-engineer, wp/RR from wp/PERF
   65c67bcd), brief `docs/briefs/LINE07-RR1.md`; launch after the PERF-6 timing rerun ends (its diagnosis runs F5
   solves). Q3 (F_B1) waits for K1 proper.
+
+## 2026-12-15 PERF-6 timing-run2 judged (MISS: harness defect), fixed, timing-run3 started
+
+- `SUMMARY ... identity=FAIL wall=9366 blocked=F2:warm,F3:warm,F5:warm` at 65c67bcd. Cause: the warm load-rerun reused
+  the first attempt's project, `idempotency_key_reused` on the c1 commit (wp/PERF `docs/PERF_DECISIONS.md` PERF-6-a).
+  Every other row: one x and one certificate digest. Fixed on wp/PERF d0f64eac (harness and its test only; 7 runner
+  tests pass, ruff and mypy clean). timing-run3 started 01:49 CET at d0f64eac.
+- DECISION LINE07-PERF6-quiet: RR1 and POL-1 wait for timing-run3 (both run solves on this host). Alternative: launch
+  RR1 now and accept more noisy samples (rejected: the brief keeps the host quiet; the load from other sessions is
+  already above the threshold). Reversible by: launching RR1 now.
+- K0 CI 49346250271 green; main CI 49390640800 green. Licence refresh staged for K0e (state file).
