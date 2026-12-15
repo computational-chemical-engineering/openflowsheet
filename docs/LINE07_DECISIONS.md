@@ -3553,3 +3553,15 @@ it. P1 code complete; next PERF-6.
   F5D. **DECISION LINE07-PERF-hold: no merge of wp/PERF until F5D's certificate delta is shown by check id** (codex is
   computing it; if it is VR's added checks, the comment is corrected in a follow-up commit before the merge; if not,
   STOP). CI 49664049500 continues meanwhile.
+- Codex follow-up (22:59Z): F5D's 9ce3df9b certificate minus exactly four checks (`specification.n_I_W`,
+  `specification.n_I_H`, `specification.q_decanter`, `phase_admissibility.phase_report`) equals count-run3's (8a6bdae9);
+  F1 minus its two equals the archived doc; pack ea1ace65 verified. The re-pin values and x assertions are accepted;
+  the explanation (F1's two checks named for both) is corrected here: **F1 gains `specification.n_feed` and
+  `phase_admissibility.phase_report`; F5D gains `specification.{n_I_W, n_I_H, q_decanter}` and
+  `phase_admissibility.phase_report`; VR-3 adds one `specification.*` check per declared spec.**
+- DECISION LINE07-PERF-hold lifted. DECISION LINE07-PERF-comment: merge wp/PERF at 9ce3df9b on green CI; correct the
+  `VR_MOVED` comment in `tests/test_perf2_reconstruct.py` in one commit on main right after the merge (comment only;
+  that module run locally). Alternative: a comment commit on wp/PERF first (rejected: a second 2.5 h four-leg CI run
+  for a comment). Reversible by: none needed.
+- Codex's drum-only early-union probe: cold/c1/c2 CONVERGED VERIFIED, `state_point.decanter#drum` 0.0, nine drum
+  calls in [300, 350] K with five Newton steps; diagnostic F5D 10.72/10.82/10.77 s (no production claim).
