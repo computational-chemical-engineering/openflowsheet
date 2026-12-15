@@ -5,12 +5,16 @@ Build lane, `opus-engineer`. **Do not spawn sub-agents yourself.** Rules: `docs/
 the task), then `docs/RR_DECISIONS.md` (RR1b-1 to RR1b-6 and the proof section) by `grep -n`. Budget **about 120k
 context**; read by `sed -n` and `grep -n`. Never run a bare `git stash`. Do not push. Report 200-300 words.
 
-## Ruling for finding 1
+## Ruling for findings 1 and 2: codex RR-REV-1, verbatim `docs/derivations/RR-REV-1-codex.md` (binding)
 
-Codex RR-REV-1 (filed on main as `docs/derivations/RR-REV-1-codex.md` once answered; the orchestrator names it at
-launch). Default, if the launch message says "default": **flat-first for π > S only when the flat step −ρ/d needs no
-clipping at the held zeros; otherwise the original direction logic** (the reviewer's minimal correction). Do not
-choose another variant yourself; if the ruling's variant fails a test below, stop and report.
+- Keep the post-hold rank truncation, the ρ threshold and strict descent. The flat step −ρ/d gets priority **only if
+  no component points outward at a zero β** (no clipping needed); otherwise fall through to the original N/Fl/C order,
+  not a refusal. Normal step-length limiting for positive β stays. (Not the alternative H-product guard.)
+- Finding 2 is a **must-fix**: reject non-finite E or r and an infeasible β in `_rr_kkt`; r = 0 with v = 0 is zero
+  violation.
+- Codex measured max 8 lstsq calls over the 312 permutations (OpenBLAS 1 thread): re-measure before changing the bound.
+- Include the reviewer's hex trace case as a test (codex reproduced 500 passes, residual 0.33331692 at 52422b51, and
+  (0, 1, 0) with the change); count the swallowed refusals; F5 on both backends and the suite census.
 
 ## Task
 
