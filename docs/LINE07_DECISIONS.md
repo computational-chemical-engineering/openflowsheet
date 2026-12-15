@@ -3464,3 +3464,14 @@ it. P1 code complete; next PERF-6.
 - ADR 0080 Amendment 1 Accepted (header and section); R-1088 heading and status updated (the status line still read
   "proposed" from before the 12-14 acceptance; corrected). POL's Amendment 1 commit (527f3d02) and POL-1b-2 now stand
   on accepted text: no revert needed. WO-POL-3 is a 0.9 rehearsal task; WO-POL-6 waits for the first threaded path.
+
+## 2026-12-15 wp/PERF merge head efaa2a48 checked locally: 7 failures (5 pre-existing manifest guards, 2 VR-moved pins)
+
+- `registry_builtin --check` rc 0; F0 PASS; 3562 passed, 47 skipped, 7 failed (log `~/.cache/line07/perf-merge-check.log`,
+  42 min under load). 5 in `tests/test_evidence_manifests.py` on PERF manifests (angle-bracket shorthand in commands;
+  12-hex directories): the same tests at 1701d8f0, so pre-existing; no PERF agent ran that module. 2 in
+  `tests/test_perf2_reconstruct.py`: F1 certificate digest 61e46128 -> 7a977fd3 and the judge's `differing` list, new
+  with VR's verifier changes from main.
+- Not pushed. PERF-M (opus-engineer, brief `docs/briefs/LINE07-PERF-M.md`): fix the manifests, rename the
+  directories, and prove the certificate move is VR's (main's digest equal to the merged tree's) before re-pinning;
+  unequal is a STOP. Lesson for every close-out brief: run `tests/test_evidence_manifests.py` with the harvest tests.
