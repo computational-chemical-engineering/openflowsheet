@@ -3633,3 +3633,9 @@ it. P1 code complete; next PERF-6.
   under the user's FL1/VS1 override ("start them now"), because STAB-1 is the defect both rest on and their fix rounds
   wait on it. Alternative: wait to Thu 2026-12-17 13:00 CET. Reversible by: stopping the agent (its partial work is
   docs only). Brief `docs/briefs/LINE07-STAB1.md`.
+- VERIFY-1 on the shipped certify path (orchestrator probe, read-only, main): not live there. `v2_certificate.py:883-901`
+  builds the PhasePoint with T = the verifier's fresh model output `out["T"]` and P = x's last value; the report entry
+  contributes only `point_id`, `labels` and `phase_stability` (`phase_check.py:210, 417, 621, 803`). Codex's repro
+  replaces the PhasePoint by hand, which no shipped caller does. It stays a binding requirement for VS1 (ADR 0081 D1/D4
+  read the claim from the report). Related, and inside STAB1's scope: the verifier judges a C > 1 `local` pass only with
+  the active phases' compositions as trials (`phase_check.py:618-620`), so it cannot see a missing vapour phase either.
