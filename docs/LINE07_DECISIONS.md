@@ -3612,3 +3612,20 @@ it. P1 code complete; next PERF-6.
   With STAB-1 (the solver's trial set misses a root) this means: VS1 needs a search that is independent of both the
   claim and the solver's trial set, or it must say exactly what it does not prove. To the VS1 fix round.
 - Milestone: all FL1/VS1 checks in except codex STAB-1. State rewritten; context reset.
+
+## 2026-12-16 00:40 CET: STAB-1 confirmed (two sources); PERF CI red on mypy and a Windows import
+
+- STAB-1 confirmed independently by codex on f7952f53 (`docs/derivations/STAB-1-codex.md`): two sources now (FL1
+  derivation check claim 3, codex). The shipped TP stability trials all evaluate PR root 0 (liquid), so the vapour
+  basin is never entered; Wilson starts collapse to the feed. Truth: L1 + V, T = 339.998060949665 K, betaV =
+  0.00686332393. Starting at W = exp(d) or (0.1, 0.9) finds tm* = -0.043274496. VS1 as proposed also misses it. No
+  registered certificate is known to be wrong (seven fl1_reference states and F5 PR-LL scanned clean), which is not a
+  corpus-wide clearance. Consequence: a design-lane item (trial-set coverage: root branches and basins, exp(d) and
+  branch-directed starts, keep any negative witness, coverage-or-inconclusive) precedes the FL1 and VS1 builds; VS1 must
+  reject this L1 in regression; FL1's A5 explicit pass is necessary, not sufficient. VERIFY-1 still has one source.
+- PERF CI 49664049500: windows-latest failed at collection (`benchmarks/perf/run.py` imports POSIX-only `resource`;
+  `os.getloadavg`); mypy also fails `benchmarks/perf/card.py` on every platform (2 errors) and ruff did not pass card.py
+  (26 E501 plus format). Lesson: the PERF benchmark files were not under the local touched-file lint. Run cancelled
+  (it could not pass). Fix on wp/PERF: platform-branched probes (Windows: RSS None, load_average raises
+  NotImplementedError), typed locals in card.py, strings split by implicit concatenation (AST identical except the
+  module docstring), ruff format.
