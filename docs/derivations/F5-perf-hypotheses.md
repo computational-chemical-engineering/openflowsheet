@@ -202,3 +202,11 @@ cost 2.2 ms against about 50 μs.
    re-solving from (P, h). This keeps independence (fresh providers, no solver cache) and drops rediscovery. Needs a
    verifier ADR (independence argument).
 3. Per-evaluation cost: K1 (compiled kernels, ADR 0079/0080) or a plain vectorised PR without the overloaded scalar.
+
+### Correction to H6 (FL1, `docs/derivations/FL1-ph-flash-set-change.md` §1, §2.5; commit 1227f2a1)
+
+Two errors in my H6 and Test 2: the drum's T box is the method's (200, 1000) K, not (150, 1500) K (the measured final
+width 1.8190e-10 K = 800/2⁴² exactly; the count 44 = 2 + 42 stands, the stated formula with 1350 K does not); and the
+bisection does **not** close on T₃. It closes on the band where the stability tolerance τ_tm accepts a metastable phase
+set: FL1 predicts the bracket at T₃ − 2.3511e-7 K, measured T₃ − 2.3506e-7 K. The diagnosis (an invariant point at
+fixed P, approached by bisection) stands; its fine structure was mine to get wrong.
