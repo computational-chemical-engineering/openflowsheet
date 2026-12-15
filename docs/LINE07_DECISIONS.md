@@ -3458,3 +3458,9 @@ it. P1 code complete; next PERF-6.
   99 passed at f7952f53.
 - Next for RR (after wp/PERF is in main): merge main into wp/RR, close-out by Sonnet (work-package id `RR` per ADR
   0059 D3, manifest `tested`, harvest), push, CI, merge; then a quiet-host F5 timing for the record.
+
+## 2026-12-15 card ofs-line07-adr0080-am1 signed A (07:56:10Z), VERIFIED by the orchestrator, executed
+
+- ADR 0080 Amendment 1 Accepted (header and section); R-1088 heading and status updated (the status line still read
+  "proposed" from before the 12-14 acceptance; corrected). POL's Amendment 1 commit (527f3d02) and POL-1b-2 now stand
+  on accepted text: no revert needed. WO-POL-3 is a 0.9 rehearsal task; WO-POL-6 waits for the first threaded path.

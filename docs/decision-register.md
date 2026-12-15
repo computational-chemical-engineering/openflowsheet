@@ -20843,12 +20843,12 @@ X08's bitwise pins 0; `main`'s Newton tests (33 files) 1, `tests/test_t06_f4_g7.
 - (d) copied into T04's PTC core without its own argument (scope: the Newton core, as (c)).
 - A tolerance added to any of the comparisons.
 
-## R-1088: Pre-1.0 numerics and certification policy: kept exact, relaxed to a re-pin rule, deferred to a 0.9 rehearsal (ADR 0080, accepted 2026-12-14, card ofs-line07-adr0080 A; Amendment 1 proposed) (2026-12-14)
+## R-1088: Pre-1.0 numerics and certification policy: kept exact, relaxed to a re-pin rule, deferred to a 0.9 rehearsal (ADR 0080, accepted 2026-12-14, card ofs-line07-adr0080 A; Amendment 1 accepted 2026-12-15, card ofs-line07-adr0080-am1 A) (2026-12-14)
 
 (2026-12-14; design lane `specifier`, LINE07 POL; text: `docs/adr/0080-pre-1.0-numerics-policy.md`; authority: card
 `ofs-line07-pre10-policy` A, signed 2026-12-14T19:29:44Z, policy text `docs/briefs/LINE07-POL-card.md`; codex
-`docs/derivations/POL-1-codex.md`; DECISION LINE07-KERNEL-repro, DECISION LINE07-threads. Status: **proposed**, accepted
-only on a signed card. R-1087 is taken on wp/K0.)
+`docs/derivations/POL-1-codex.md`; DECISION LINE07-KERNEL-repro, DECISION LINE07-threads. Status: **accepted** 2026-12-14
+(card ofs-line07-adr0080 A); Amendment 1 accepted 2026-12-15 (card ofs-line07-adr0080-am1 A). R-1087 is taken on wp/K0.)
 
 **Decision.** Kept exact: same-fingerprint determinism and replay (F0 M7), the verifier and refusals (M5), hash
 validation (M1), cache key semantics (M6 sample), round trips (M8), R0 (M3), X08 discrete identity, same-algorithm
