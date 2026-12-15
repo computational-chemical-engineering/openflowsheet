@@ -72,16 +72,18 @@ Running jobs (their notices reach the new context):
   `tested` + harvest (PERF-6 brief step 6) by a fresh Sonnet. Gate P1 items 1, 3, 5, 6, 7 PASS (PERF_DECISIONS
   "PERF-6b"). Medians: F1 cold 2.183 -> 2.123 s, F1 warm 0.323 -> 0.252 s, F5 cold 398.1 -> 108.2 s, F5 c2 7887 ->
   1466 s.
-- **POL-1, POL-1b PASS**; POL review (1f474f62): 3 must-fix. Next: **POL fix round** (Opus, brief
-  `docs/briefs/LINE07-POL-fix.md`) in the next free slot; then CI, merge (standing approval).
+- **POL package code complete**: POL-1, POL-1b, review, POL-fix PASS (wp/POL 428acc01). Next after wp/PERF lands:
+  merge main into wp/POL, close-out (Sonnet: WP id `POL`, manifest `tested`, harvest, manifest tests), CI, merge.
 - **RR package code complete**: RR1b PASS, review (e53dceab), RR-fix PASS (wp/RR f7952f53; F5 capped 903 -> 0 on both
   backends, state bitwise, 0 real refusals in f5/x08/f6). Next, after wp/PERF lands on main: merge main into wp/RR,
   RR close-out (Sonnet: WP id `RR` by ADR 0059 D3, manifest `tested`, harvest; brief to write), push, CI, merge; a
   quiet-host F5 timing for the record.
-- **PERF-6 complete** (PERF-6c PASS, manifest `tested` at 600a4d34). main merged into wp/PERF as **efaa2a48**; local
-  checks running (`~/.cache/line07/perf-merge-check.log`: registry_builtin, F1 identity, VR, PERF, surface suites, F0).
-  Green: push wp/PERF, CI on four legs, merge into main (standing approval), F0 on main, push main.
-- **Running:** POL fix round (opus-engineer, worktree pol) and the local merge checks on wp/PERF efaa2a48.
+- **PERF-6 complete** (manifest `tested` at 600a4d34). main merged into wp/PERF as efaa2a48; local check: F0 PASS,
+  registry clean, 3562 passed, 7 failed (5 pre-existing manifest guards, 2 PERF-2 pins moved by VR's verifier).
+  **PERF-M** running (opus-engineer, worktree perf, brief `docs/briefs/LINE07-PERF-M.md`). Then: the pre-push checks,
+  push wp/PERF, CI on four legs (`gh run watch --interval 300`), merge into main (standing approval), F0 on main, push
+  main.
+- **Running:** PERF-M only (from ~08:05 CET).
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record

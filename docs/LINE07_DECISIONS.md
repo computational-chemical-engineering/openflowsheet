@@ -3475,3 +3475,16 @@ it. P1 code complete; next PERF-6.
 - Not pushed. PERF-M (opus-engineer, brief `docs/briefs/LINE07-PERF-M.md`): fix the manifests, rename the
   directories, and prove the certificate move is VR's (main's digest equal to the merged tree's) before re-pinning;
   unequal is a STOP. Lesson for every close-out brief: run `tests/test_evidence_manifests.py` with the harvest tests.
+
+## 2026-12-15 POL-fix judged PASS (the POL package's review closed)
+
+- POL-fix (opus-engineer, about 213k tokens, over its 120k cap) wp/POL 582d6951 (must-fix 1, 2: structure digest
+  INVESTIGATE; no global `m9_explained`, a run's term explained only through its own provider, POL-fix-2), 0e507cd6
+  (must-fix 3: `--record` tied to its report, POL-fix-3), 39e5d714 (POL-fix-1: base = merge base with main, 10 files,
+  the no-`src/` STOP reachable and tested), b2553c8b (`phase_branch` leaf set; per-artifact counts from the next
+  record), 4cb5b2f8 (S11.A59 ruling: TH-C1 NO ANCHOR, TH-R1 `P.W` dropped; NO ANCHOR 29 -> 30), 2fcd1708 (Amendment
+  1 as one commit, its tests in `tests/test_f0_diff_amendment1.py`; sign-only zero inside a moved row STOP), 428acc01.
+  15 new tests fail on 1f474f62, pass at the head. F0 `--check` and `--diff` PASS, anchors byte for byte, 88 f0 tests,
+  surface 2545. Orchestrator spot-check: `tests/test_f0_diff.py tests/test_f0_diff_amendment1.py` 44 passed.
+- Merge order: wp/PERF (after PERF-M) -> main; then main into wp/RR and wp/POL, their close-outs (work-package ids
+  `RR`, `POL` by ADR 0059 D3, manifests `tested`, harvest, `tests/test_evidence_manifests.py`), CI, merges.
