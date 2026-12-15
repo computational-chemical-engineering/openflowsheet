@@ -11110,88 +11110,88 @@ harvest:
   class: P
   to: []
   note: "process note: performance finding LINE07-X08-WO3a-F1 stands, now PERF's P1-1"
-- manifest: evidence/PERF/3e5620f198fc/manifest.json
+- manifest: evidence/PERF/3e5620f198fcae1df18317366b8577fdefd1cc15/manifest.json
   item: checks[7]
   check_id: PERF2-ID
   sha256: 1d381223b4996f9f20a17dd473c8f9bd88d702f48bc879340f6798c0a9d21c34
   class: P
   to: []
   note: "process note: PERF-2 identity STOP (model_version and registry_sha256 moves) for the design lane"
-- manifest: evidence/PERF/3e5620f198fc/manifest.json
+- manifest: evidence/PERF/3e5620f198fcae1df18317366b8577fdefd1cc15/manifest.json
   item: limitations[0]
   sha256: 21272d46eed7a8f5ee275d4b3fe4ff25692a8afb97826c2c2770e576cfdbc768
   class: P
   to: []
   note: "process note: PERF-2 P1 exact reuse, measurement and identity-judge scope, for the PERF reviewer"
-- manifest: evidence/PERF/3e5620f198fc/manifest.json
+- manifest: evidence/PERF/3e5620f198fcae1df18317366b8577fdefd1cc15/manifest.json
   item: limitations[1]
   sha256: c25dcebcf4dfe769303dc98c5c14bfc5909769c58d4c5032e13a3e636c0fe12a
   class: P
   to: []
   note: "process note: PERF-2 P1 exact reuse, measurement and identity-judge scope, for the PERF reviewer"
-- manifest: evidence/PERF/3e5620f198fc/manifest.json
+- manifest: evidence/PERF/3e5620f198fcae1df18317366b8577fdefd1cc15/manifest.json
   item: limitations[2]
   sha256: 32e2c39a113e716e05f747a49ee4ab34c64aec6d11621b460b191dc733957a37
   class: P
   to: []
   note: "process note: PERF-2 P1 exact reuse, measurement and identity-judge scope, for the PERF reviewer"
-- manifest: evidence/PERF/938e29e0b9d8/manifest.json
+- manifest: evidence/PERF/938e29e0b9d8ee35d36cf722ea202b45f9476a06/manifest.json
   item: checks[0]
   check_id: PERF2D-JUDGE
   sha256: 0a6f3cbe1605eb6dbec310f47ac75602592f2ea173a224db883b8ab56a7a3f58
   class: P
   to: []
   note: "process note: PERF-2d strict judge's raw FAIL kept visible by design (codex PERF-2b-RES), for the PERF reviewer"
-- manifest: evidence/PERF/938e29e0b9d8/manifest.json
+- manifest: evidence/PERF/938e29e0b9d8ee35d36cf722ea202b45f9476a06/manifest.json
   item: limitations[0]
   sha256: 452245374f2664f88a925269edd9f192e9cff6a58ec7269b853c1f56267fb3e8
   class: P
   to: []
   note: "process note: PERF-2d reconstruction proof scope (raw drift visible, this pack only, the pack's location, method_set_sha256), for the PERF reviewer"
-- manifest: evidence/PERF/938e29e0b9d8/manifest.json
+- manifest: evidence/PERF/938e29e0b9d8ee35d36cf722ea202b45f9476a06/manifest.json
   item: limitations[1]
   sha256: ccbc9e7ee0f6ce708e58b063634f27a66512e09cd469829ced4fd716cb592f32
   class: P
   to: []
   note: "process note: PERF-2d reconstruction proof scope (raw drift visible, this pack only, the pack's location, method_set_sha256), for the PERF reviewer"
-- manifest: evidence/PERF/938e29e0b9d8/manifest.json
+- manifest: evidence/PERF/938e29e0b9d8ee35d36cf722ea202b45f9476a06/manifest.json
   item: limitations[2]
-  sha256: 060af7f98e7a807b87ff26eadfaa64300c69853f4aaa8cd5ab2bb2c9aeb8fa4a
+  sha256: 74551b8d14770eca9dbac024dd944a03ca5bb2f773fba649dc1aaab4da59733b
   class: P
   to: []
   note: "process note: PERF-2d reconstruction proof scope (raw drift visible, this pack only, the pack's location, method_set_sha256), for the PERF reviewer"
-- manifest: evidence/PERF/938e29e0b9d8/manifest.json
+- manifest: evidence/PERF/938e29e0b9d8ee35d36cf722ea202b45f9476a06/manifest.json
   item: limitations[3]
   sha256: 435c0631affab5db5757a8aa0c4deeba84268e1281fa57f5ddd5f9dd01741b0a
   class: P
   to: []
   note: "process note: PERF-2d reconstruction proof scope (raw drift visible, this pack only, the pack's location, method_set_sha256), for the PERF reviewer"
-- manifest: evidence/PERF/30f20a135f5e/manifest.json
+- manifest: evidence/PERF/30f20a135f5e62e77aeae5a816c36f16335ea538/manifest.json
   item: checks[0]
   check_id: PERF2E-JUDGE
   sha256: cb91624e3196cc51214d6ee61de31a217864794dfdab4eed8079b9ed7cd29223
   class: P
   to: []
   note: "process note: PERF-2e strict judge's raw FAIL kept visible by design (codex PERF-2b-RES, PERF-2d-RES), for the PERF reviewer"
-- manifest: evidence/PERF/30f20a135f5e/manifest.json
+- manifest: evidence/PERF/30f20a135f5e62e77aeae5a816c36f16335ea538/manifest.json
   item: limitations[0]
   sha256: 9e62904abacc3fc8b1c938c9c91f8219824181dded9b9e3439d2063c4719ac85
   class: P
   to: []
   note: "process note: PERF-2e proof and binding scope (raw drift visible, this pack only, legacy digests, presence exemption), for the PERF reviewer"
-- manifest: evidence/PERF/30f20a135f5e/manifest.json
+- manifest: evidence/PERF/30f20a135f5e62e77aeae5a816c36f16335ea538/manifest.json
   item: limitations[1]
   sha256: b6741feac6c426c55e4e9c33fc2c78de0967f296ffb731774fb53952af8043c0
   class: P
   to: []
   note: "process note: PERF-2e proof and binding scope (raw drift visible, this pack only, legacy digests, presence exemption), for the PERF reviewer"
-- manifest: evidence/PERF/30f20a135f5e/manifest.json
+- manifest: evidence/PERF/30f20a135f5e62e77aeae5a816c36f16335ea538/manifest.json
   item: limitations[2]
   sha256: b5b6fc89d979f22e5985a0d5923a76b5329a4901402a8e4257cf5dc2cf05797d
   class: P
   to: []
   note: "process note: PERF-2e proof and binding scope (raw drift visible, this pack only, legacy digests, presence exemption), for the PERF reviewer"
-- manifest: evidence/PERF/30f20a135f5e/manifest.json
+- manifest: evidence/PERF/30f20a135f5e62e77aeae5a816c36f16335ea538/manifest.json
   item: limitations[3]
   sha256: 5069b344c5531d19e1e80e70a5505f8480dc8c2b26d8cecd2ab656eb0b0310df
   class: P
