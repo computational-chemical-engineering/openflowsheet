@@ -72,7 +72,9 @@ Running jobs (their notices reach the new context):
   `tested` + harvest (PERF-6 brief step 6) by a fresh Sonnet. Gate P1 items 1, 3, 5, 6, 7 PASS (PERF_DECISIONS
   "PERF-6b"). Medians: F1 cold 2.183 -> 2.123 s, F1 warm 0.323 -> 0.252 s, F5 cold 398.1 -> 108.2 s, F5 c2 7887 ->
   1466 s.
-- Running: **POL-1** (opus-engineer, worktree pol; past 223k tokens at 06:5x, job pol-gates) and **RR1b**
+- **POL-1 PASS** (wp/POL 9b2cf8a1; spot-check `--diff` PASS 0 moved). **POL-1b** (opus-engineer, brief
+  `docs/briefs/LINE07-POL-1b.md`: D4.4 substitution, SYN-001/s11-th column maps) next; then reviewer, CI, merge.
+- Running: **RR1b**
   (opus-engineer, brief `docs/briefs/LINE07-RR1b.md`, worktree rr, launched ~07:00 CET). RR1 diagnosis judged
   (wrong β at the cap; codex RR1-Q `docs/derivations/RR1-Q-codex.md`, three agreeing sources).
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).

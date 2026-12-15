@@ -3368,3 +3368,16 @@ it. P1 code complete; next PERF-6.
   `docs/PERF_DECISIONS.md` PERF-6b-a). Alternative: tolerated pin (rejected: masks a required digest) or the full
   4 h rerun (rejected: needs the fix anyway). Reversible by: reverting 600a4d34.
 - RR1b (opus-engineer) launched in PERF-6b's slot.
+
+## 2026-12-15 POL-1 judged: PASS (acceptance a-c and items 4-6); two gaps to POL-1b
+
+- POL-1 (opus-engineer, about 227k tokens, over its 150k cap) wp/POL 75b8dff0, 527f3d02 (Amendment 1 items alone,
+  revertible), 9b2cf8a1. Seeded faults: RE-PIN at drift ratio 0.01, INVESTIGATE at 100, STOP on a flipped check, an
+  unexplained M9 move, a non-reproduced value and a sign-only zero. `--check` 40 s, `--diff` 41 s. Orchestrator
+  spot-check at 9b2cf8a1: `F0 DIFF PASS: 0 moved (M1 0/50 ... M6 0/131 ... M9 0/42)`. Stash: the agent ran a bare
+  `git stash`/`pop` in pol (its own entry); the shared stack is empty and pol clean afterwards.
+- Gaps (logged by the agent, not acceptance items): D4.4's M6 substitution missing (POL-1-4: any moved
+  `implementation_sha256` is a STOP), and 8 SYN-001 plus 3 `s11-th` runs NO ANCHOR for want of a column map (F-2).
+- DECISION LINE07-POL-1b: close both on wp/POL before the reviewer pass (brief `docs/briefs/LINE07-POL-1b.md`, Opus,
+  about 100k). Alternative: carry them to the reviewer's fix round (rejected: RR1b will move `implementation_sha256`
+  soon and the tool would refuse it). Reversible by: dropping POL-1b and merging as is.
