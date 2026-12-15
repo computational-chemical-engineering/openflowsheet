@@ -43,3 +43,8 @@ Branch `wp/POL` from `main` ad865028. Brief `docs/briefs/LINE07-POL-1.md`. Appen
   `*.W` (7), `*.xi` (4) in A0.
 - F-4: `phase_branch` flows come from canonical JSON, so their sign of zero is not observable; the signed-zero check
   covers the target state only. A0 holds no negative zero.
+- DECISION POL-1-8: ADR 0080 Amendment 1's two WO-POL-1 items (card `ofs-line07-adr0080-am1`, open) are one separate
+  commit that reverts alone: (i) `f0_diff.sign_rows`, the raw zero and sign masks of every final state against A0 also
+  when the hashes agree, a sign-only change a STOP (test `test_a_sign_only_change_is_a_stop`); (ii) `SCALES`
+  `molar_flow_squared` 93 (s_f of the 9.3e-8 floor). No state variable has that kind, so (ii) moves no current verdict.
+  Item 4's "a relative difference alone never decides RE-PIN" is D4.2(d) as signed and is in the base commit.

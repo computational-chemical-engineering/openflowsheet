@@ -300,3 +300,27 @@ def test_anchors_refuse_an_anchored_field_that_fails_its_anchor_at_a0(
         and refusals == [refusals[0]]
         and f"{column} fails its anchor" in refusals[0]
     )
+
+
+# -- ADR 0080 Amendment 1 (card ofs-line07-adr0080-am1; this commit reverts alone) ----------------
+
+
+def test_a_sign_only_change_is_a_stop(
+    registered: dict[str, Any],
+    anchors: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state = f0_diff.decode(anchors["runs"][RUN]["a0"])
+    zero = next(n for n, v in zip(state["variable_ids"], state["values"], strict=True) if v == 0.0)
+    verdict, rows = diff(
+        registered, anchors, [{"kind": "sign", "field": zero}], tmp_path, monkeypatch
+    )
+    (row,) = rows
+    assert verdict == "STOP"
+    assert row["old"] == row["new"]  # the hash cannot show it
+    assert row["discrete"][0]["first_difference"] == f"x/{zero}: '0' -> '-0'"
+
+
+def test_the_scales_carry_the_equilibrium_row_floor() -> None:
+    assert f0_diff.SCALES["molar_flow_squared"] == 93.0
