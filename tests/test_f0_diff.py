@@ -181,31 +181,57 @@ def test_the_report_of_the_unmodified_tree_validates() -> None:
 # -- --record after a RE-PIN ----------------------------------------------------------------------
 
 
-def _report(tmp_path: Path, registry: Path, verdict: str) -> Path:
+HEAD = "a" * 40
+
+
+def _report(tmp_path: Path, registry: Path, verdict: str, **fields: Any) -> Path:
+    """A `--diff` report on `registry`, made at `HEAD` on a clean tree with no seam."""
     path = tmp_path / f"{verdict}.json"
-    path.write_text(
-        json.dumps(
-            {
-                "verdict": verdict,
-                "reason": "a kernel's operation order",
-                "commit": "0" * 40,
-                "registry_sha256": gate.sha256(registry.read_bytes()),
-            }
-        ),
-        encoding="utf-8",
-    )
+    document = {
+        "verdict": verdict,
+        "reason": "a kernel's operation order",
+        "commit": HEAD,
+        "dirty": False,
+        "seam": None,
+        "registry_sha256": gate.sha256(registry.read_bytes()),
+        "rows": [],
+        **fields,
+    }
+    path.write_text(json.dumps(document), encoding="utf-8")
     return path
+
+
+def _record(
+    registered: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    measures: dict[str, Any] | None = None,
+    raw_fields: dict[str, Any] | None = None,
+    tree: tuple[str, bool] = (HEAD, False),
+) -> Path:
+    """A copy of the registry, `measure_all` stubbed to give `measures` (default the registered
+    ones) and `raw_fields`, and the tree at `tree`."""
+    copy = tmp_path / "corpus.json"
+    shutil.copyfile(gate.REGISTRY, copy)
+
+    def measure_all(requests: Any = None, raw: Any = None) -> Any:
+        if raw is not None and raw_fields is not None:
+            raw.update(raw_fields)
+        return json.loads(json.dumps(measures or registered["measures"]))
+
+    monkeypatch.setattr(gate, "measure_all", measure_all)
+    monkeypatch.setattr(gate, "archived_outputs", lambda: registered["archived_outputs"])
+    monkeypatch.setattr(gate, "reference_class", lambda: gate.REFERENCE_PLATFORM)
+    monkeypatch.setattr(f0_diff, "tree_state", lambda: tree, raising=False)
+    monkeypatch.delenv(f0_diff.SEAM_VARIABLE, raising=False)
+    return copy
 
 
 @pytest.mark.parametrize("verdict", ["RE-PIN", "INVESTIGATE", None])
 def test_record_appends_one_repin_entry_only_after_a_re_pin(
     registered: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, verdict: str | None
 ) -> None:
-    copy = tmp_path / "corpus.json"
-    shutil.copyfile(gate.REGISTRY, copy)
-    monkeypatch.setattr(gate, "measure_all", lambda requests=None, raw=None: registered["measures"])
-    monkeypatch.setattr(gate, "archived_outputs", lambda: registered["archived_outputs"])
-    monkeypatch.setattr(gate, "reference_class", lambda: gate.REFERENCE_PLATFORM)
+    copy = _record(registered, tmp_path, monkeypatch)
     report = _report(tmp_path, copy, verdict) if verdict else None
     code = gate.record(report, registry=copy)
     written = json.loads(copy.read_text(encoding="utf-8"))
@@ -215,7 +241,7 @@ def test_record_appends_one_repin_entry_only_after_a_re_pin(
     assert code == 0
     assert written["repins"] == [
         {
-            "parent": "0" * 40,
+            "parent": HEAD,
             "reason": "a kernel's operation order",
             "report_sha256": gate.sha256(report.read_bytes()),  # type: ignore[union-attr]
         }
@@ -223,6 +249,83 @@ def test_record_appends_one_repin_entry_only_after_a_re_pin(
     assert written["measures"] == registered["measures"]
     # D4.4: the identity members are refreshed with the registry.
     assert (tmp_path / gate.M6_IDENTITY.name).read_bytes() == gate.M6_IDENTITY.read_bytes()
+
+
+def _a0_raw(anchors: dict[str, Any], delta: float = 0.0) -> dict[str, Any]:
+    state = f0_diff.decode(anchors["runs"][RUN]["a0"])
+    index = state["variable_ids"].index(FLOW)
+    state["values"][index] += delta
+    return {RUN: state}
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "commit is not HEAD",
+        "report dirty",
+        "tree dirty",
+        "report seam",
+        "process seam",
+        "a row not in the report moved",
+        "a moved row is not the report's new",
+        "moved floats differ",
+    ],
+)
+def test_record_refuses_unless_it_re_measures_the_report(
+    registered: dict[str, Any],
+    anchors: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: str,
+) -> None:
+    """Item 3: `--record` binds what it writes to the report it cites."""
+    moved_m2 = {**registered["measures"]["M2"][RUN], "constants_sha256": "c" * 64}
+    m4 = registered["measures"]["M4"][RUN]
+    rows = [
+        {"measure": "M2", "key": RUN, "old": registered["measures"]["M2"][RUN], "new": moved_m2},
+        {"measure": "M4", "key": RUN, "old": m4, "new": m4, "moved_floats": []},
+    ]
+    measures = json.loads(json.dumps(registered["measures"]))
+    measures["M2"][RUN] = moved_m2
+    raw, tree = _a0_raw(anchors), (HEAD, False)
+    fields: dict[str, Any] = {"rows": rows}
+    if case == "commit is not HEAD":
+        fields["commit"] = "b" * 40
+    elif case == "report dirty":
+        fields["dirty"] = True
+    elif case == "tree dirty":
+        tree = (HEAD, True)
+    elif case == "report seam":
+        fields["seam"] = "seam.json"
+    elif case == "a row not in the report moved":
+        measures["M5"][RUN] = {**measures["M5"][RUN], "outcome": "failed"}
+    elif case == "a moved row is not the report's new":
+        measures["M2"][RUN] = {**moved_m2, "constants_sha256": "d" * 64}
+    elif case == "moved floats differ":
+        raw = _a0_raw(anchors, 1e-12)
+    copy = _record(registered, tmp_path, monkeypatch, measures, raw, tree)
+    if case == "process seam":
+        monkeypatch.setenv(f0_diff.SEAM_VARIABLE, str(tmp_path / "seam.json"))
+    report = _report(tmp_path, copy, "RE-PIN", **fields)
+    assert gate.record(report, registry=copy) == 2
+    assert copy.read_bytes() == gate.REGISTRY.read_bytes()
+
+
+def test_record_writes_the_report_s_moved_rows(
+    registered: dict[str, Any],
+    anchors: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    moved_m2 = {**registered["measures"]["M2"][RUN], "constants_sha256": "c" * 64}
+    rows = [
+        {"measure": "M2", "key": RUN, "old": registered["measures"]["M2"][RUN], "new": moved_m2}
+    ]
+    measures = json.loads(json.dumps(registered["measures"]))
+    measures["M2"][RUN] = moved_m2
+    copy = _record(registered, tmp_path, monkeypatch, measures, _a0_raw(anchors))
+    assert gate.record(_report(tmp_path, copy, "RE-PIN", rows=rows), registry=copy) == 0
+    assert json.loads(copy.read_text(encoding="utf-8"))["measures"]["M2"][RUN] == moved_m2
 
 
 # -- f0_anchors.py --------------------------------------------------------------------------------

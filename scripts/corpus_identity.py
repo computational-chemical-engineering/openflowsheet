@@ -1100,9 +1100,12 @@ def summary(results: Mapping[str, Mapping[str, Any]]) -> tuple[bool, str]:
 
 
 def record(report: Path | None = None, registry: Path = REGISTRY) -> int:
-    """Write the registry. Once it exists, only after a RE-PIN report of `--diff` against these
-    very bytes (ADR 0080 D4.5): the report's `{parent, reason, report_sha256}` is appended to the
-    registry's `repins` list, which a re-record otherwise keeps."""
+    """Write the registry. Once it exists, only after a RE-PIN report of `--diff` made at HEAD on a
+    clean tree, with no test seam, against these very bytes (ADR 0080 D4.5), and only when the
+    re-measured rows are the report's: every row as registered except the report's moved rows,
+    which must equal their `new` values (M4's moved floats bitwise). The report's `{parent,
+    reason, report_sha256}` is appended to the registry's `repins` list, which a re-record
+    otherwise keeps. A re-pin measures the committed M6 sample; the first record writes it."""
     platform = reference_class()
     if platform != REFERENCE_PLATFORM:
         # Review note 9: a re-record elsewhere would move where M4, M6's trails and M7's mode
@@ -1110,12 +1113,22 @@ def record(report: Path | None = None, registry: Path = REGISTRY) -> int:
         print(f"--record refused on {platform}: the reference platform is {REFERENCE_PLATFORM}")
         return 2
     repins: list[dict[str, Any]] = []
+    raw: dict[str, dict[str, Any]] = {}
     if registry.exists():
         refusal, repins = repin_entries(registry, report)
         if refusal:
             print(f"--record refused: {refusal}")
             return 2
-    measures = measure_all(requests={})
+        assert report is not None
+        measures = measure_all(raw=raw)
+        refusal = remeasured_refusal(
+            json.loads(registry.read_text("utf-8")), json.loads(report.read_bytes()), measures, raw
+        )
+        if refusal:
+            print(f"--record refused: {refusal}")
+            return 2
+    else:
+        measures = measure_all(requests={}, raw=raw)
     # D4.4: the sample's identity members follow the registry (refused unless they re-key it).
     identity = m6_identity_document(measures["M6"])
     document = {
@@ -1138,7 +1151,10 @@ def record(report: Path | None = None, registry: Path = REGISTRY) -> int:
 
 def repin_entries(registry: Path, report: Path | None) -> tuple[str | None, list[dict[str, Any]]]:
     """`(refusal, repins)`: the registry's `repins` list with this re-pin's entry appended, or why
-    the re-pin is refused (no report, not RE-PIN, or a report on other registry bytes)."""
+    the re-pin is refused (no report, not RE-PIN, a report on other registry bytes, no reason, or
+    a report not made at HEAD on a clean tree without the test seam)."""
+    import f0_diff  # noqa: PLC0415
+
     if report is None:
         return "the registry exists: a re-pin needs a RE-PIN report (--report f0-diff.json)", []
     data = report.read_bytes()
@@ -1149,11 +1165,53 @@ def repin_entries(registry: Path, report: Path | None) -> tuple[str | None, list
         return "the report judged other registry bytes than the registry's", []
     if not diff.get("reason"):
         return "the report carries no reason (D4.5)", []
+    head, dirty = f0_diff.tree_state()
+    if diff.get("commit") != head:
+        return f"the report judged commit {diff.get('commit')}, not HEAD {head}", []
+    if diff.get("dirty") is not False or dirty:
+        return "the report or the tree is dirty: a re-pin records a committed tree", []
+    if diff.get("seam", "<absent>") is not None or f0_diff.seam_path() is not None:
+        return "the report or this process has the test seam (OFS_F0_SEAM) set", []
     repins: list[dict[str, Any]] = list(json.loads(registry.read_text("utf-8")).get("repins", []))
     repins.append(
         {"parent": diff["commit"], "reason": diff["reason"], "report_sha256": sha256(data)}
     )
     return None, repins
+
+
+def remeasured_refusal(
+    registered: Mapping[str, Any],
+    diff: Mapping[str, Any],
+    measures: Mapping[str, Any],
+    raw: Mapping[str, Mapping[str, Any]],
+) -> str | None:
+    """Why the re-measured rows are not the ones the report judged, or `None`: each row equals
+    the registry's, except the report's moved rows, which equal their `new`; a moved M4 row's
+    floats that differ from A0 are exactly the report's `moved_floats`, bit for bit."""
+    import f0_diff  # noqa: PLC0415
+
+    moved = {(row["measure"], row["key"]): row for row in diff.get("rows", ())}
+    for measure in sorted(set(registered["measures"]) | set(measures)):
+        expected: Mapping[str, Any] = registered["measures"].get(measure, {})
+        actual: Mapping[str, Any] = measures.get(measure, {})
+        for key in sorted(set(expected) | set(actual)):
+            row = moved.get((measure, key))
+            want = row["new"] if row is not None else expected.get(key)
+            if actual.get(key) != want:
+                judged = "the report's new value" if row is not None else "the registered row"
+                return f"{measure} {key} re-measured differs from {judged}"
+    anchors = (
+        json.loads(f0_diff.ANCHORS.read_text(encoding="utf-8"))
+        if f0_diff.ANCHORS.exists()
+        else {"runs": {}}
+    )
+    for (measure, key), row in sorted(moved.items()):
+        if measure != "M4" or "moved_floats" not in row:
+            continue
+        a0 = f0_diff.fields(f0_diff.decode(anchors["runs"][key]["a0"]))
+        if f0_diff.moved_floats(a0, f0_diff.fields(raw[key])) != row["moved_floats"]:
+            return f"M4 {key}: the re-measured floats are not the report's moved_floats"
+    return None
 
 
 def write_registry(

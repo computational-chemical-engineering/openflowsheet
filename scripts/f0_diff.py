@@ -255,6 +255,16 @@ def edited_files(base: str) -> set[str]:
     return {line for line in (*changed, *untracked) if line}
 
 
+def tree_state() -> tuple[str, bool]:
+    """`(HEAD, dirty)`: the commit a report judges, and whether the tree differs from it."""
+    return _git("rev-parse", "HEAD"), bool(_git("status", "--porcelain"))
+
+
+def seam_path() -> str | None:
+    """The test seam's file when one is set (`OFS_F0_SEAM`): a report made with it is no gate."""
+    return os.environ.get(SEAM_VARIABLE) or None
+
+
 def fingerprint() -> dict[str, Any]:
     """What this WO can record of D7.2's fingerprint; the full member is WO-POL-5's."""
     import numpy as np  # noqa: PLC0415
@@ -371,7 +381,6 @@ def judge_m4(
     row.discrete("null, NaN and zero pattern", zero_pattern(a0, True), zero_pattern(now, True))
     anchor = entry["anchor"]
     families: dict[str, dict[str, Any]] = {}
-    moved: list[dict[str, Any]] = []
     unclassified: list[str] = []
     compared = 0
     for name in sorted(set(a0) & set(now)):
@@ -399,8 +408,7 @@ def judge_m4(
             )
             if family["anchor"] is None or ratio > family["anchor"]["ratio"]:
                 family["anchor"] = {"ratio": ratio, "field": name}
-        if x.hex() != a.hex():
-            moved.append({"field": name, "a0": a.hex(), "new": x.hex(), "ulps": ulps(x, a)})
+    moved = moved_floats(a0, now)
     row.document.update(
         {
             "families": families,
@@ -419,6 +427,20 @@ def judge_m4(
                     "investigate",
                     f"{check} ratio {found['ratio']:.6g} > 1 at {found['field']} ({family_name})",
                 )
+
+
+def moved_floats(a0: Mapping[str, Any], now: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """D7.11: every finite numeric field whose bits differ from A0's, with its ulp distance (the
+    report's `moved_floats`; `--record` re-measures them bitwise)."""
+    moved: list[dict[str, Any]] = []
+    for name in sorted(set(a0) & set(now)):
+        x, a = now[name], a0[name]
+        if not (numeric(x) and numeric(a)):
+            continue
+        x, a = float(x), float(a)
+        if math.isfinite(x) and math.isfinite(a) and x.hex() != a.hex():
+            moved.append({"field": name, "a0": a.hex(), "new": x.hex(), "ulps": ulps(x, a)})
+    return moved
 
 
 def _parse_model_version(text: str) -> dict[str, str] | None:
@@ -757,14 +779,16 @@ def report(
     if anchors_path.exists():
         for path in json.loads(anchors_path.read_text(encoding="utf-8"))["anchor_files"]:
             anchor_files[path] = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+    commit, dirty = tree_state()
     return {
         "format": FORMAT,
         "verdict": verdict,
         "summary": summary_line(verdict, counts),
         "registry_sha256": hashlib.sha256(registry.read_bytes()).hexdigest(),
         "registry_commit": base,
-        "commit": _git("rev-parse", "HEAD"),
-        "dirty": bool(_git("status", "--porcelain")),
+        "commit": commit,
+        "dirty": dirty,
+        "seam": seam_path(),
         "fingerprint": fingerprint(),
         "reason": reason,
         "anchors_sha256": anchors_sha,
