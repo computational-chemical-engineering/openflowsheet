@@ -143,3 +143,24 @@ measured exactly 44 `_tp` per drum PH flash.** The direct formulation (Michelsen
 mass and enthalpy balances in (T, β)) is well posed at T₃ and needs a few Newton iterations plus one stability test.
 The profile shows 7 `_bracketed` calls with 205 `_tp` (29 per call on average), so not every call is a drum flash:
 Test 2 below counts per call.
+
+### Correction (codex F5-REV-1, `docs/derivations/F5-REV-1-codex.md`)
+
+The per-drum counts in "Facts" (14 937 / 20 493 / 289 449 PR calls, "98.1 % repeats") are **P0's** (8e405f27), not
+P1's; I misattributed them. At P1 (d0f64eac count-run1) the PR calls per drum flash equal the distinct ones: 5 628 /
+5 519 / 5 383. **H4 is withdrawn**: its premise (repeats that the exact cache misses) does not hold at P1. The
+"evaluations per TP flash" row of the cost model used the P0 figure; the profile's 16 959 evaluations per run
+replace it. The 44 `_tp` and 219 `solve_set` per drum flash hold at P1 as well (codex measured them at f7952f53).
+
+### Agreement with codex's independent read
+
+Codex's first-ranked finding, reached separately: `_bracketed` repeats unstable fixed-set attempts and bisects to
+1e-12 relative before solving the union. Its in-memory ablation on the first drum PH flash at f7952f53, solving the
+union at the first bracket that straddles the set change (≤ 3.125 K): **8.83 s → 1.44 s; TP flashes 44 → 10,
+solve_set 219 → 28, stability tests 143 → 21; T within 6e-14 K, stable.** c2: 9.14 s → 1.45 s. This is H6's
+prediction made operational. At T₃ the union solve is the direct formulation's problem, so narrowing the bracket from
+3 K to 10⁻¹⁰ K buys nothing. Codex also gives the mechanism that keeps the fixed-set shortcut failing: the bracket
+compares model multisets, which conflates two different two-slot PR regimes (two FLUID slots on either side of T₃).
+Codex's second finding matches H1: the verifier re-runs discovery (`compiled_checks` 11.5 s, `point_checks` 21.4 s,
+of which `stream_point` 9.84 s re-flashes V and L at about 33 TP each). Those stream flashes are the other four
+`_bracketed` calls.
