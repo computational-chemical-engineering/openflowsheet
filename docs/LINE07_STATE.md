@@ -10,24 +10,27 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-14)
+## Position (2026-12-16, about 00:30 CET)
 
-- 0.6.0 released. SM merged and pushed 2026-12-04. main local is ahead of origin/main by docs and log commits only.
-  Register next free: R-1087 (main R-1084, wp/X08 R-1085 and R-1086 (X08-CID-3), wp/W3 R-1083).
-- v17-c3 done: G17 MET (27/30).
-- **W2 (X08, decanter)** on wp/X08 (worktree x08): complete except the overshoot fix. X08-CID-3 (K03 §5.3 (d), D5 item
-  1) running. Reviewer pass done (`docs/reviews/X08-review.md`). Manifest `tested` names 95dcdb7d: refresh at the
-  candidate head before the merge card (triage 3.2c).
-- **W3 (Seider VCM, row-5 panel)** on wp/W3 (worktree w3) head 76137479: D4-1 trial path merged (c07d54be, merged head
-  green), D4-2 PASS, reviewer pass done (M1 closed by W3-RV-1). W3-D5-1 (S1, W3-RV-1-F1) running. 31 mypy errors.
-- **Codex review 2026-12-12** triaged (`docs/reviews/EXT-codex-2026-12-12-triage.md`): V-1 spec tolerance not
-  verified, V-2 replay ignores the outcome, V-3 surplus phase-report entries, all reproduced at X08 7f85dae9, all
-  0.7 blockers (the user), none in v0.6.0. VR-0 ruling brief `docs/briefs/LINE07-VR-0.md` (specifier) waits for a
-  free slot.
-- Running (2026-12-13): X08-CID-3 (opus-engineer, x08, brief `docs/briefs/LINE07-X08-CID-3.md`) and VR-0 (specifier,
-  main checkout, brief `docs/briefs/LINE07-VR-0.md`; commits `docs/derivations/VR-verification-repairs.md` on main:
-  stage named paths only while it runs). W3-D5-1 PASS (wp/W3 0f52eaac). Detached scratch worktree
-  `.claude/worktrees/cdx-x08` (7f85dae9, the review's probe; remove it once VR-0 has reported).
+- 0.6.0 released. main local is ahead of origin/main (05f59301) by docs and log commits only. Register next free:
+  R-1091 (R-1087 on wp/K0; R-1089 ADR 0081, R-1090 ADR 0064 Am. 4, both proposed, on main).
+- ADR 0080 Accepted with Amendment 1 (card ofs-line07-adr0080-am1 executed 2026-12-15).
+- **wp/PERF** (P1 exact reuse) complete: head **9ce3df9b pushed**, CI **49664049500** running (watch shell, log
+  `~/.cache/line07/perf-ci-49664049500.watch`). Manifest `tested` at 600a4d34; main merged in (efaa2a48); certificate
+  move = VR's added checks (F1 two, F5D four) + PERF's model_version (LINE07_DECISIONS "PERF-M", codex FL1-CHK follow-up).
+- **wp/RR** (Rachford-Rice stop rule, π > S) code complete at f7952f53 (review and fix round done): F5 capped 903 -> 0.
+- **wp/POL** (F0 `--diff`, ADR 0080 D4) code complete at 428acc01 (review and fix round done).
+- **F5 diagnosis** (the user: first principles): `docs/derivations/F5-perf-hypotheses.md` (cost model, tests 1-2, H6
+  corrected by FL1, H7), codex `docs/derivations/F5-REV-1-codex.md`.
+- **Remedies, designed** (the user: "start them now"): FL1 = ADR 0064 Amendment 4 proposed (1227f2a1); VS1 = ADR 0081
+  proposed (0ed92e6e). Checks all in: FL1 `docs/reviews/FL1-derivation-check.md` + codex `docs/derivations/FL1-CHK-codex.md`;
+  VS1 `docs/reviews/VS1-derivation-check.md` + codex `docs/derivations/VS1-CHK-codex.md`.
+- **Two possible correctness defects (one source each, not yet confirmed):** STAB-1 (the shipped stability trial set
+  misses the vapour root: z = (0.1, 99.9), 340 K, 1 atm certifies single liquid; truth L1 + V at 339.99806 K; FL1
+  check claim 3) and VERIFY-1 (the phase check does not bind a claimed point's T, P to x; codex VS1-CHK item 1, shown on
+  `_judge`). Codex STAB-1 sent (reply-by 2026-12-16T18:00Z).
+- Worktrees: perf (wp/PERF), rr (wp/RR), pol (wp/POL), k0 (wp/K0 f9d1396e), k1p (pilot/K1P), w3 (wp/W3),
+  codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -56,67 +59,25 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**Position 2026-12-14 23:20 CET (timing rerun PID 778913 started about 23:10). No agent of this session running.** Policy changed today (read first):
-`docs/LINE07_RULES.md` bullets "bit equality of compiled kernels", "threads", "Pre-1.0 policy", "Standing merge
-approval"; ADR 0080 Accepted (trimmed D11), its Amendment 1 on card **`ofs-line07-adr0080-am1` (open)**. Budget
-tight until Thu 2026-12-17 13:00 CET (weekly 75 %): one or two agents, only the items below.
+**No agent of this session running.** Background: PERF CI watch (49664049500), hub inbox watcher (`hubmsg wait`;
+restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until Thu 2026-12-17 13:00 CET; the
+user overrode it for FL1/VS1 ("start them now").
 
-Running jobs (their notices reach the new context):
-- **PERF-6**: timing-run3 PASS (d0f64eac). PERF-6b (Sonnet) STOPPED at step 3: F1:replay bundle digest None on replays
-  2-5 (harness: `child_replay` took the only rerun dir). Fixed wp/PERF **600a4d34** (PERF-6b-a, option 1). Next, on a
-  QUIET host (after POL-1 and RR1b end; no agent, no test job): `cd .claude/worktrees/perf && LINE07_EXPECT=1800
-  .claude/skills/line07/run.sh perf-p1-f1replay env PATH=<venv>:$PATH PYTHONPATH=src:.:scripts:tests
-  OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode timing --fixture F1
-  --kinds replay --out evidence/PERF/600a4d34284789291dcef847ce65515e916ffb53/timing-run4-f1replay --tag p1-run4`;
-  then the step-3 judges with run4 superseding run3's F1:replay, `benchmarks/perf/card.py` regenerated, manifest
-  `tested` + harvest (PERF-6 brief step 6) by a fresh Sonnet. Gate P1 items 1, 3, 5, 6, 7 PASS (PERF_DECISIONS
-  "PERF-6b"). Medians: F1 cold 2.183 -> 2.123 s, F1 warm 0.323 -> 0.252 s, F5 cold 398.1 -> 108.2 s, F5 c2 7887 ->
-  1466 s.
-- **POL package code complete**: POL-1, POL-1b, review, POL-fix PASS (wp/POL 428acc01). Next after wp/PERF lands:
-  merge main into wp/POL, close-out (Sonnet: WP id `POL`, manifest `tested`, harvest, manifest tests), CI, merge.
-- **RR package code complete**: RR1b PASS, review (e53dceab), RR-fix PASS (wp/RR f7952f53; F5 capped 903 -> 0 on both
-  backends, state bitwise, 0 real refusals in f5/x08/f6). Next, after wp/PERF lands on main: merge main into wp/RR,
-  RR close-out (Sonnet: WP id `RR` by ADR 0059 D3, manifest `tested`, harvest; brief to write), push, CI, merge; a
-  quiet-host F5 timing for the record.
-- **PERF**: wp/PERF **9ce3df9b pushed**, CI **49664049500** running (watch log `~/.cache/line07/perf-ci-49664049500.watch`;
-  push via `git -c credential.helper='!gh auth git-credential' push`). Hold lifted (codex: F5D = VR's four added checks). Green on four
-  legs: merge into main (merge commit citing the standing approval), F0 on main, then one commit correcting the
-  `VR_MOVED` comment (DECISION LINE07-PERF-comment; F5D's checks are `specification.{n_I_W,n_I_H,q_decanter}` +
-  `phase_admissibility.phase_report`), `tests/test_perf2_reconstruct.py` run, push main; then main into wp/RR and wp/POL and their close-outs.
-  Red: read the failing job (`gh run view --log-failed`), fix on wp/PERF.
-- **Remedies (the user: "start them now"):** FL1 = ADR 0064 Amendment 4 proposed (1227f2a1, R-1090); codex FL1-CHK:
-  support with must-fixes (`docs/derivations/FL1-CHK-codex.md`); its derivation-checker running. VS1 = ADR 0081
-  proposed (0ed92e6e, R-1089); its derivation-checker running; codex VS1-CHK sent (reply-by 12-16 18:00Z). Next: one
-  fix round per derivation (specifier, fresh) folding in the checker's and codex's findings; then the acceptance card
-  per ADR (with FL1's OQ-5 and VS1's open questions), then the build WOs (FL1-WO1/2, VS1's WOs; Opus).
-- **Running:** FL1 and VS1 derivation-checkers; PERF CI 49664049500.
-- Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
-- **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
-  by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record
-  `k0-native-licences.refreshed.json` there, NOT committed): `--check` pass, 1 pending (aarch64 glibc-crt outside its
-  ruling's scope, K0-31); `--release` FAIL 4 (that gap + 3 held distributions, K0-30 intended). 5 tests in
-  `tests/test_k0_native_licences.py` pin the old pending rows and fail with it: commit the record plus the test moves in
-  K0e (after the budget reset).
-- Codex inbox watcher `hubmsg wait --name OpenFlowsheet-TR09` (restart after a reset if not running: `pgrep -af hubmsg`).
-
-- **F5 diagnosis (2026-12-15, the user: "first principles")**: `docs/derivations/F5-perf-hypotheses.md` (cost model,
-  tests 1-2, H6 binary VLLE invariant at fixed P -> PH bisection to 1e-12 = 44 cold TP per drum flash; H7 saturated
-  outlets re-flashed by the verifier, 33 TP each; per-evaluation 2.2 ms vs ~50 us) and codex
-  `docs/derivations/F5-REV-1-codex.md` (independent, agrees; early union ablation 8.83 -> 1.44 s per drum flash).
-  Remedies 1-3 there need design-lane ADRs (flash D1 amendment; verifier stream-point check; K1). Scratch worktree
-  `.claude/worktrees/f5prof` (detached f7952f53; remove when done).
-
-Then, in order:
-1. **RR1** (opus-engineer, brief `docs/briefs/LINE07-RR1.md`, codex RR-1 ruling): launch when PERF-6 timing-run3
-   ends (it runs F5 solves). The decanter's biggest lever: 98 % of F5's RR iterations are capped calls.
-2. POL-1, the combined lean WO-POL-1 (opus-engineer, brief `docs/briefs/LINE07-POL-1.md`, wp/POL; Amendment 1's
-   items in one separate commit). Launch with or after RR1, never during a timing run (F0 solves load the host).
-3. PERF merge (standing approval: CI green on four legs at wp/PERF's head, F0 on main after) once PERF-6 passes.
-4. After the reset: K0e (codex K0-CI2 AVX-512 diagnostic, stable-ABI requirement, licence fields), K0f (llvm-mingw
-   probe), K1 proper (from pilot/K1P 8d15e63c: thin wrapper, wheels, qualification, F_B1 per codex RR-1 Q3), W3.
-
-Done today: PERF-5c met; K1 pilot executed (per call 81x; F5 cold 166.7 s native vs 106.2 s Python, RR cap finding);
-vr-push executed (main pushed 05f59301); cards pre10-policy, adr0080, k1-pilot executed.
+1. **On PERF CI's notice:** green on all four legs -> merge wp/PERF into main (merge commit citing the standing approval,
+   `docs/LINE07_RULES.md` "Standing merge approval"), F0 `scripts/corpus_identity.py --check` on main, then one commit
+   on main correcting the `VR_MOVED` comment in `tests/test_perf2_reconstruct.py` (DECISION LINE07-PERF-comment: F1 gains
+   `specification.n_feed` + `phase_admissibility.phase_report`; F5D gains `specification.{n_I_W,n_I_H,q_decanter}` +
+   `phase_admissibility.phase_report`), run that module, push main via
+   `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; delete the perf worktree.
+   Red: `gh run view 49664049500 --log-failed | tail`, fix on wp/PERF.
+2. **On codex STAB-1's answer:** confirmed -> a design-lane item before FL1/VS1 builds (what the trial set must cover;
+   brief to write; specifier); also confirm VERIFY-1 on the shipped certify path (a small recon/engineer probe).
+3. **FL1 and VS1 fix rounds** (fresh specifier each, briefs to write from the four check files above; FL1 also G2 as
+   the general trigger, A5 explicit pass, LinAlgError; VS1 also the restricted theorem, claim bound to x, independence
+   stated honestly, E-VS1-6.1 replaced). Then one acceptance card per ADR via hub (with FL1 OQ-5 and VS1-Q1..Q10).
+4. After wp/PERF lands: merge main into wp/RR and wp/POL; their close-outs (Sonnet: WP ids `RR`, `POL` per ADR 0059
+   D3, manifests `tested`, harvest, and `tests/test_evidence_manifests.py`), CI, merges.
+5. Later: K0e (licence record staged at `~/.cache/line07/k0/ci-49346250271/`, 5 tests to move), K1 proper, W3.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 

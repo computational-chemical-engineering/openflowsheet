@@ -3603,3 +3603,12 @@ it. P1 code complete; next PERF-6.
   a claimed PhasePoint with T + 1 K or P + 1000 Pa as for the true one (`tests/f5/test_phase_check_fluid.py` `_state`).
   If the shipped verifier accepts a point copy not bound to x, a wrong T or P passes today. To confirm on the shipped
   certify path (not only `_judge`) before ranking it; it joins STAB-1 as a correctness item ahead of FL1/VS1's builds.
+
+## 2026-12-16 VS1 derivation-checker: claims 1-4 confirmed under added assumptions; claim 5 not established
+
+- Report `docs/reviews/VS1-derivation-check.md` (independent mpmath models agree to 1e-13). Key: the independence
+  argument fails as stated (starts seeded from the claim; the audit's rediscovery is the solver's own discovery on a
+  fresh instance); E-VS1-6.1 vacuous; assumptions to state (M3 for every π; azeotrope breaks Lemma 3; c_p^ig > R).
+  With STAB-1 (the solver's trial set misses a root) this means: VS1 needs a search that is independent of both the
+  claim and the solver's trial set, or it must say exactly what it does not prove. To the VS1 fix round.
+- Milestone: all FL1/VS1 checks in except codex STAB-1. State rewritten; context reset.
