@@ -955,3 +955,18 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`. Lint: ruff check and format clean
   on the 3 touched Python files; mypy clean on `run.py` and the PERF-5b judge tests; `tests/f6/test_structure_v2.py:170`
   has one pre-existing `import-not-found` (`registry_builtin`, not in this diff).
+
+## PERF-6: warm load-rerun on a fresh project (orchestrator, 2026-12-15)
+
+- timing-run2 at 65c67bcd (protocol 284cd816aaa5, 23:10-01:46 CET, load 1.24 before, 3.63 after; 236 of 273 samples
+  load-flagged): `identity=FAIL wall=9366 blocked=F2:warm,F3:warm,F5:warm`. Diagnosis: the three blocked rows are the
+  only `child_error` samples, and their `None` digests are the only identity differences (every other row has one x
+  and one certificate digest). Each child log ends in `idempotency_key_reused`: the load rule reran the whole warm
+  process on the first attempt's project, which already held its c1 and c2 commits, so `perf-<row>-c1` was sent again
+  against a moved head and the store refused it. P0 ran on a quiet host, where no warm process was load-rerun. Run 1's
+  blocked warm rows are taken to be the same defect (not re-diagnosed).
+- DECISION PERF-6-a: the warm rerun gets a fresh copy of the template (`warm_process(..., refresh)`, label
+  `<warm|warm2>-rerun`); test `test_perf_loaded_warm_process_reruns_on_a_fresh_project`. A harness defect, no change to
+  the protocol, the N rule or any P1 source. timing-run3 runs at this commit; timing-run1 and timing-run2 stay as
+  records (untracked samples). Alternative: judge timing-run2 with the warm rows absent (rejected: the card needs F2,
+  F3, F5 warm). Reversible by: reverting this commit.

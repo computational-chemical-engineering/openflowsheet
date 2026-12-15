@@ -1273,9 +1273,19 @@ class Runner:
         return self.add(row, fixture, kind, index, record, spawned, (lb, la), log, flags)
 
     def warm_process(
-        self, row: str, fixture: Mapping[str, Any], spec: dict[str, Any], rerun_set: bool
+        self,
+        row: str,
+        fixture: Mapping[str, Any],
+        spec: dict[str, Any],
+        rerun_set: bool,
+        refresh: Callable[[], Path],
     ) -> None:
-        """The warm process under the load rule (the whole process is rerun once when loaded)."""
+        """The warm process under the load rule (the whole process is rerun once when loaded).
+
+        The rerun runs on a fresh copy of the template (`refresh`): the first attempt committed c1
+        and c2 into its project, and repeating their idempotency keys against the moved head is
+        refused (`idempotency_key_reused`; PERF-6 timing-run2, F2, F3, F5 warm).
+        """
 
         def write(result: Any, load: tuple[float, float], log: str, extra: list[str]) -> None:
             if result is None:
@@ -1298,6 +1308,7 @@ class Runner:
         result, _spawned, lb, la, log = self.spawn(dict(spec))
         if self.rerunning() and self.loaded((lb, la)):
             write(result, (lb, la), log, [*base, "load_rerun"])
+            spec = {**spec, "project": str(refresh())}
             result, _spawned, lb, la, log = self.spawn(dict(spec))
             write(
                 result,
@@ -1396,7 +1407,8 @@ class Runner:
                 self.process_sample(row, fixture, spec, extra)
 
         def warm(extra_set: bool) -> None:
-            project = self.fresh(row, template, "warm2" if extra_set else "warm")
+            label = "warm2" if extra_set else "warm"
+            project = self.fresh(row, template, label)
             spec = {
                 "row": row,
                 "plan": "warm",
@@ -1408,7 +1420,13 @@ class Runner:
                 "n": self.n_for(row, "warm"),
                 "changes": "c1" in kinds,
             }
-            self.warm_process(row, fixture, spec, extra_set)
+            self.warm_process(
+                row,
+                fixture,
+                spec,
+                extra_set,
+                lambda: self.fresh(row, template, f"{label}-rerun"),
+            )
 
         if "cold" in kinds or "replay" in kinds:
             if self.args.mode == "timing":
