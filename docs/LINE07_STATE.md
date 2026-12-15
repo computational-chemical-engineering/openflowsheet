@@ -94,6 +94,13 @@ Running jobs (their notices reach the new context):
   K0e (after the budget reset).
 - Codex inbox watcher `hubmsg wait --name OpenFlowsheet-TR09` (restart after a reset if not running: `pgrep -af hubmsg`).
 
+- **F5 diagnosis (2026-12-15, the user: "first principles")**: `docs/derivations/F5-perf-hypotheses.md` (cost model,
+  tests 1-2, H6 binary VLLE invariant at fixed P -> PH bisection to 1e-12 = 44 cold TP per drum flash; H7 saturated
+  outlets re-flashed by the verifier, 33 TP each; per-evaluation 2.2 ms vs ~50 us) and codex
+  `docs/derivations/F5-REV-1-codex.md` (independent, agrees; early union ablation 8.83 -> 1.44 s per drum flash).
+  Remedies 1-3 there need design-lane ADRs (flash D1 amendment; verifier stream-point check; K1). Scratch worktree
+  `.claude/worktrees/f5prof` (detached f7952f53; remove when done).
+
 Then, in order:
 1. **RR1** (opus-engineer, brief `docs/briefs/LINE07-RR1.md`, codex RR-1 ruling): launch when PERF-6 timing-run3
    ends (it runs F5 solves). The decanter's biggest lever: 98 % of F5's RR iterations are capped calls.
