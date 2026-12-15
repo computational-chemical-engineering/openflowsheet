@@ -62,14 +62,10 @@ approval"; ADR 0080 Accepted (trimmed D11), its Amendment 1 on card **`ofs-line0
 tight until Thu 2026-12-17 13:00 CET (weekly 75 %): one or two agents, only the items below.
 
 Running jobs (their notices reach the new context):
-- **PERF-6 timing-run3**, job `perf-p1-timing3` (run.sh, PID file `~/.cache/line07/perf-p1-timing3.pid`, log
-  `~/.cache/line07/perf-p1-timing3.log`, about 2.6 h from 01:49 CET 12-15), wp/PERF **d0f64eac** (PERF-6-a: warm
-  load-rerun on a fresh project; timing-run2 at 65c67bcd failed only by `idempotency_key_reused` in F2, F3, F5 warm,
-  `docs/PERF_DECISIONS.md` last section), out `evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/timing-run3`,
-  protocol 284cd816aaa5. Host load about 3 from other sessions (threshold 2.0: noisy samples admitted as the protocol
-  says). When it ends: judge its SUMMARY (identity=OK, no blocked), then a fresh Sonnet finishes PERF-6 from
-  `docs/briefs/LINE07-PERF-6.md` steps 2-6 at d0f64eac (not 65c67bcd), digest 284cd816aaa5, timing-run3 named;
-  timing-run1 and timing-run2 stay as records.
+- **PERF-6 timing-run3 PASS** (d0f64eac, `identity=OK wall=14638`, load 2.76 -> 1.41). Running since 05:57 CET 12-15:
+  **PERF-6b** (sonnet-implementer, brief `docs/briefs/LINE07-PERF-6b.md`, worktree perf: count run, judges, card,
+  gate P1, manifest) and **RR1** (opus-engineer, brief `docs/briefs/LINE07-RR1.md`, worktree rr, wp/RR). Judge each
+  on its acceptance; then POL-1 in the free slot; PERF merge once PERF-6b passes.
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record
