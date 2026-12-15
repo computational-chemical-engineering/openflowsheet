@@ -3499,3 +3499,12 @@ it. P1 code complete; next PERF-6.
   move (PERF-2's, ruled; the strict judge's allowance). The correct proof has two halves: main -> merged differs only
   in PERF's registered field (shown), and wp/PERF 1701d8f0 -> merged differs only in VR's fields (orchestrator running
   the same digest script on a detached worktree `.claude/worktrees/perf-pre` at 1701d8f0).
+- Second half run by the orchestrator (`digests.sh` on detached 1701d8f0, count mode, `SUMMARY ... identity=OK
+  wall=121`): F1 cold certificate 61e46128 (the pinned value), x c57f3626 as merged. Certificate documents 1701d8f0 ->
+  merged, compared by check id: added exactly `specification.n_feed` (VR-3, V-1) and
+  `phase_admissibility.phase_report` (VR-2, V-3); none removed or changed; order of common checks equal; no other field
+  differs. With main -> merged = `model_version` only (PERF's registered move), the move is fully explained.
+- DECISION LINE07-PERF-M-repin: re-pin the two `tests/test_perf2_reconstruct.py` expectations as a registered move
+  (merged-tree F1/F5D certificate digests; the judge's `differing=F1:cold,F1:replay,F5D:cold` against the pre-VR
+  count-run3), one commit citing this entry, after PERF-M's acceptance run ends. Alternative: re-record HEAD_SAMPLES at
+  the merged head (rejected: it erases the P1 baseline the judges are defined against). Reversible by: that commit.
