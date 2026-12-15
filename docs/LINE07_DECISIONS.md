@@ -3508,3 +3508,13 @@ it. P1 code complete; next PERF-6.
   (merged-tree F1/F5D certificate digests; the judge's `differing=F1:cold,F1:replay,F5D:cold` against the pre-VR
   count-run3), one commit citing this entry, after PERF-M's acceptance run ends. Alternative: re-record HEAD_SAMPLES at
   the merged head (rejected: it erases the P1 baseline the judges are defined against). Reversible by: that commit.
+
+## 2026-12-15 the user: "Start them now." FL1 and VS1 (specifier) launched
+
+- FL1 (brief `docs/briefs/LINE07-FL1.md`): ADR 0064 D1 amendment, the PH/PS flash at a phase-set change (H6). VS1
+  (`docs/briefs/LINE07-VS1.md`): the verifier checks a claimed state instead of re-solving (H1, H7). Both from first
+  principles, with numbered exit tests and reference generators; each derivation then goes to a `derivation-checker`
+  and its cheapest falsifier before any build (three agreeing sources). The budget note (tight to Thu 13:00) is
+  overridden for these two by the user's instruction.
+- PERF-M's acceptance run ended: 969 passed, 2 failed (the two expected `test_perf2_reconstruct` pins), registry clean,
+  F0 PASS. The re-pin (DECISION LINE07-PERF-M-repin) is the orchestrator's next small edit.
