@@ -11247,3 +11247,21 @@ harvest:
   class: P
   to: []
   note: "process note: PERF-1 P0 measurement scope (timing baseline on a quiet host, protocol boundaries), for the PERF reviewer"
+- manifest: evidence/PERF/600a4d34284789291dcef847ce65515e916ffb53/manifest.json
+  item: limitations[0]
+  sha256: 30b9c9625a08586f4f2fef65815968b77b12e308eadfb001f46764a87caab3c5
+  class: P
+  to: []
+  note: "process note: PERF-6 P1 evidence scope (tested not reviewed, supersession, host load), for the PERF reviewer"
+- manifest: evidence/PERF/600a4d34284789291dcef847ce65515e916ffb53/manifest.json
+  item: limitations[1]
+  sha256: fd9db30cbf6cc1a48684921a022e38fa86be8757de1d4b18f3855c6a0087e010
+  class: P
+  to: []
+  note: "process note: PERF-6 P1 evidence scope (tested not reviewed, supersession, host load), for the PERF reviewer"
+- manifest: evidence/PERF/600a4d34284789291dcef847ce65515e916ffb53/manifest.json
+  item: limitations[2]
+  sha256: f33fba8a877710ced8fc3aee5e7df3e3edfccccbb6cbaa82e64c5e61d967b3d9
+  class: P
+  to: []
+  note: "process note: PERF-6 P1 evidence scope (tested not reviewed, supersession, host load), for the PERF reviewer"

@@ -1023,3 +1023,36 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   reverting this commit and rerunning the whole timing run.
 - Judged at PERF-6b: count-run1 PASS identity-baseline; P0-vs-P1 x equal on all 30 rows; gate P1 items 1, 3, 5, 6, 7
   PASS with the numbers above; item 2 open until the F1:replay re-measure.
+
+### PERF-6c (sonnet-implementer, 2026-12-15): judges with the F1:replay re-measure, card, gate P1, manifest
+
+- `src/` is identical at d0f64eac and 600a4d34 (`git diff --stat d0f64eac 600a4d34 -- src` empty), so timing-run3 (every
+  other row) and timing-run4-f1replay (`SUMMARY PERF-P0 sha=600a4d342847 protocol=284cd816aaa5 sampled=1/1 skipped=-
+  noisy=0 partition=OK upper=OK setup_upper=0/2 identity=OK wall=30`; load 2.46 before, 1.43 after) are one P1 code state.
+- DECISION PERF-6c-a: the strict judge takes several files but does not supersede a row: it merges every sample of the
+  files it is given, so timing-run3's defective F1:replay samples (bundle digest None, 9 of 10) still fail it
+  (`presence=F1:replay bundle=F1:replay`, shown by judging count-run3 + timing-run3 + timing-run4 together). The
+  supersession is done on the input: a derived file (scratch, not evidence) `t3_no_f1replay.jsonl` = timing-run3's
+  samples minus its 10 F1:replay samples (346 to 336), judged with timing-run4's. Alternative: judge timing-run4 alone
+  (also run, below). Reversible by: dropping the derived file; no code change.
+- Step 3 judge (a), count-run3 + timing-run3 minus F1:replay + timing-run4: `FAIL identity rows=31 expected=31
+  absent_samples=3 missing=- unexpected=- differing=- presence=- pins=F5D:cold bundle=- canonical=-`. The only token is
+  `pins=F5D:cold` (count-run3's own registered deviation `pins:F5D:cold`, PERF-5b-3). Timing-run4 alone against count-run3:
+  same line with `absent_samples=1` (`F1:replay modes=count,timing x=c57f36264727 cert=61e46128a25e outcome=exact_replay:MATCH
+  distinct=1`: timing-run4's replay equals count-run3's digests). PASS as allowed.
+- Step 3 judge (b), P0 timing-run1 + timing-run3 minus F1:replay + timing-run4: `FAIL identity rows=30 expected=30
+  absent_samples=4 differing=F1:c1,F1:c2,F1:cold,F1:replay,F1:warm,F5:c1,F5:c2,F5:cold,F5:warm,S1-U100:cold,S1-U10:cold,
+  S1-U20:cold,S1-U40:cold,S1-U70:cold,X2:cold,X2:warm presence=- pins=- bundle=- canonical=-`: the PERF-2 STOP's list
+  (F1, F5 c1/c2/cold/warm, S1, X2), none on F2, F3, F4, X1, F6, F7. `x_sha256` equal on all 47 (fixture, kind) keys of P0 and of
+  P1 (timing-run3 minus F1:replay, plus timing-run4), checked per key. PASS as allowed.
+- Card: `benchmarks/perf/card.py` takes `--p1-override <dir> --p1-override-rows F1:replay` (a named row of the P1 run
+  replaced by a later run, as `--p0-run2` does for P0); `evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/card.md`
+  regenerated; its header and notes name the supersession and the re-measure's host load (12 samples all load-flagged,
+  1-min load up to 2.77). F1:replay P1 median 2.122 s [2.103, 2.138] (P0 2.101): +1.0 %, against -1.3 % from the defective
+  rows. Other card medians: F1 cold 2.183 to 2.123, warm 0.3228 to 0.2517, F5 cold 398.1 to 108.2, c2 7887.3 to 1465.8.
+  Pre-existing lint (E501, 2 mypy messages) in card.py is untouched beyond the added lines.
+- **Gate P1 (§9), final.** (1) I3 battery: PASS (PERF-6b: 65c67bcd proof stands, `src/` unchanged since; `test_perf2_ab.py
+  test_perf_runner.py` 11 passed). (2) identity: PASS (step 3 above). (3) counts: PASS (PERF-6b numbers: F5 PR calls per
+  miss 5 628 = distinct, solver/M1/M2 hits 4/1/0, F1 IAPWS 129/131/124 as registered, S1 calls(100)/calls(10) = 10.0).
+  (4) falsifiers and poison: `tests/test_perf*.py tests/f5/test_exact_reuse.py` 144 passed (919 s): PASS. (5) F5 peak RSS +22 to +27 MB against bound +64: PASS. (6) `compiler_sha256`
+  8746d30f1b83 unchanged: PASS. (7) card exists, regenerated with the supersession: PASS.

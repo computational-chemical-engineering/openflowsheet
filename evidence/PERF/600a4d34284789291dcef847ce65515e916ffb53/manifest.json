@@ -1,0 +1,151 @@
+{
+  "work_package": "PERF",
+  "commit": "600a4d34284789291dcef847ce65515e916ffb53",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE07 PERF-6 (docs/briefs/LINE07-PERF-6.md, 6b, 6c): the frozen P1 protocol rerun at the P1 head (src identical d0f64eac and 600a4d34), identity judges, card, gate P1",
+    "case_hash": "284cd816aaa5e39749ea15b68415ff9ee5122d96fd3c5af71da1bfa7e9f6f1e7",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode timing --out evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/timing-run3 --tag p1-run3 (at d0f64eac): SUMMARY PERF-P0 sha=d0f64eace9d7 protocol=284cd816aaa5 sampled=14/16 skipped=S2:fixture_absent(E-F6-15) noisy=1 partition=OK upper=OK setup_upper=0/64 identity=OK wall=14638; load 2.76 before, 1.41 after",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode count --out evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/count-run1 (at d0f64eac): SUMMARY PERF-P0 sha=d0f64eace9d7 protocol=284cd816aaa5 sampled=15/16 skipped=S2:fixture_absent(E-F6-15) noisy=0 partition=OK upper=n/a setup_upper=n/a identity=OK wall=2611",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode timing --fixture F1 --kinds replay --out evidence/PERF/600a4d34284789291dcef847ce65515e916ffb53/timing-run4-f1replay (at 600a4d34): SUMMARY PERF-P0 sha=600a4d342847 protocol=284cd816aaa5 sampled=1/1 skipped=- noisy=0 partition=OK upper=OK setup_upper=0/2 identity=OK wall=30; load 2.46 before, 1.43 after",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity <count-run1 samples> --identity-baseline <count-run3 samples> --mode count: PASS identity-baseline baseline=3e5620f198fc heads=1 added=- lost=- extra=- crashed=- skipped_required=- skip_outcome=- tolerated=pins:F5D:cold",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity <count-run3 samples> <timing-run3 samples without its F1:replay samples> <timing-run4 samples>: FAIL identity rows=31 expected=31 absent_samples=3 missing=- unexpected=- differing=- presence=- pins=F5D:cold bundle=- canonical=- (the only token is count-run3's registered pins:F5D:cold; DECISION PERF-6c-a)",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity <P0 timing-run1 samples> <timing-run3 samples without its F1:replay samples> <timing-run4 samples>: FAIL identity rows=30 expected=30 absent_samples=4 differing=F1:c1,F1:c2,F1:cold,F1:replay,F1:warm,F5:c1,F5:c2,F5:cold,F5:warm,S1-U100:cold,S1-U10:cold,S1-U20:cold,S1-U40:cold,S1-U70:cold,X2:cold,X2:warm (the PERF-2 STOP's v2-compiled list); x equal on all 47 keys",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/card.py --p0 evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-run1 --p0-run2 evidence/PERF/d735a8983659/timing-run2 --p1 evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/timing-run3 --p1-override evidence/PERF/600a4d34284789291dcef847ce65515e916ffb53/timing-run4-f1replay --p1-override-rows F1:replay --p0-count evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run1 --p1-count evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/count-run1 --out evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/card.md: card written",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest tests/test_perf2_ab.py tests/test_perf_runner.py (at d0f64eac, PERF-6b): 11 passed",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest tests/test_perf*.py tests/f5/test_exact_reuse.py -x: 144 passed in 919.13s",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "PERF6-ID-COUNT",
+      "description": "count-run1 against count-run3 (baseline judge): PASS identity-baseline, tolerated pins:F5D:cold only",
+      "result": "pass"
+    },
+    {
+      "id": "PERF6-ID-TIMING",
+      "description": "gate P1 (2): strict judge over count-run3 + timing-run3 (F1:replay superseded by timing-run4) has only the token pins=F5D:cold; against P0 timing-run1 differing only on the v2-compiled rows (PERF-2 STOP list), x equal on all 47 keys",
+      "result": "pass"
+    },
+    {
+      "id": "PERF6-COUNTS",
+      "description": "gate P1 (3): F5 PR calls per miss 5628 = distinct, solver/M1/M2 hits 4/1/0, F1 IAPWS calls 129/131/124 as registered by PERF-5, S1 calls(100)/calls(10) = 10.0",
+      "result": "pass"
+    },
+    {
+      "id": "PERF6-FALSIFIERS",
+      "description": "gate P1 (4): the PERF falsifier and poison tests (tests/test_perf*.py, tests/f5/test_exact_reuse.py: 144 passed)",
+      "result": "pass"
+    },
+    {
+      "id": "PERF6-RSS",
+      "description": "gate P1 (5): F5 peak RSS cold 179, warm 183, c1 183, c2 183 MB against P0 157, 156, 156, 156 (+22 to +27 MB, bound +64)",
+      "result": "pass"
+    },
+    {
+      "id": "PERF6-COMPILER",
+      "description": "gate P1 (6): compiler_sha256 8746d30f1b835287f10ee8cab1698876a02858662cbb1bf1654a2f34fa8f13e4 unchanged since its registered move",
+      "result": "pass"
+    },
+    {
+      "id": "PERF6-CARD",
+      "description": "gate P1 (7): card.md generated by benchmarks/perf/card.py with every section 6 table, F1:replay superseded by timing-run4",
+      "result": "pass"
+    },
+    {
+      "id": "PERF6-I3",
+      "description": "gate P1 (1): the I3 battery of PERF-5c at 65c67bcd stands (src/ identical through 600a4d34); test_perf2_ab.py and test_perf_runner.py passed at d0f64eac",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "benchmarks/perf/protocol.json",
+      "sha256": "284cd816aaa5e39749ea15b68415ff9ee5122d96fd3c5af71da1bfa7e9f6f1e7",
+      "description": "the P1 protocol 284cd816aaa5"
+    },
+    {
+      "path": "benchmarks/perf/card.py",
+      "sha256": "4356e50b6f541c644eaa7d21ba758e7693ccb21cd37695b7d200905d6bb53637",
+      "description": "the card generator"
+    },
+    {
+      "path": "evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/card.md",
+      "sha256": "271ed54566e5117cc097e20d0887c867c6e68a56c4b78e7af3fd2ac9d4d825b3",
+      "description": "the generated budget card (plan section 6)"
+    },
+    {
+      "path": "evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/timing-run3/samples.jsonl",
+      "sha256": "9248eee486294ba2a2d6385476cdb4798156b612ea4cde97549991cbf42e5957",
+      "description": "P1 timing run, every row but F1:replay"
+    },
+    {
+      "path": "evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/count-run1/samples.jsonl",
+      "sha256": "5d69ef6aa77b646b3d47e7320073574cc67703ac61bb489be7a6221d3f7f95c1",
+      "description": "P1 count run"
+    },
+    {
+      "path": "evidence/PERF/600a4d34284789291dcef847ce65515e916ffb53/timing-run4-f1replay/samples.jsonl",
+      "sha256": "a64eec1d62181f995b8a5cb1442e3c1834f9135640c3b5bbc594571d034e8597",
+      "description": "F1:replay re-measure superseding timing-run3's"
+    },
+    {
+      "path": "evidence/PERF/3e5620f198fc/count-run3/samples.jsonl",
+      "sha256": "408f68be9192d98921e73c9d8b331016dbfb5c4f4db657fbbcb13e0e522ed844",
+      "description": "the baseline of record"
+    },
+    {
+      "path": "evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-run1/samples.jsonl",
+      "sha256": "e70385f14b65d27fe0bc57cb9f5dbdfdc72d5cb8bbffe35986ed934c89254b36",
+      "description": "P0 timing"
+    }
+  ],
+  "limitations": [
+    "Status tested, not reviewed: the PERF reviewer and the human numerical sign-off are pending; P1 passes on identity, not on speed, and the card's budget column is blank (the user's).",
+    "The strict judge does not supersede a row across files: the F1:replay row of timing-run3 (bundle digest None on 9 of 10 samples, harness defect fixed by PERF-6b-a) was removed from a derived input file before judging with timing-run4's (DECISION PERF-6c-a); the judge's raw FAIL line (pins=F5D:cold; and against P0 the v2-compiled rows) is kept visible by design.",
+    "Host load: timing-run3 started at load 2.76 and one row (X1:warm) is flagged noisy; timing-run4's 12 samples all carry the load flag (1-min load up to 2.77); samples are admitted as the protocol says, so the card's medians are indicative on a shared host, not a quiet-host measurement."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

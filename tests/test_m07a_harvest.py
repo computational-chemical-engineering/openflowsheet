@@ -136,7 +136,8 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: limitations, 1 non-pass check) move it.
 #: PERF-2d's manifest (938e29e0, 4 limitations, 1 non-pass check) moves it.
 #: PERF-2e's manifest (30f20a13, 4 limitations, 1 non-pass check) moves it.
-HARVEST_SIZE = (125, 1323, 191)
+#: PERF-6c's manifest (600a4d34, 3 limitations, 0 non-pass checks) moves it.
+HARVEST_SIZE = (126, 1326, 191)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.
