@@ -751,8 +751,11 @@ def child_replay(child: Child, spec: Mapping[str, Any]) -> list[dict[str, Any]]:
             "differences": len(report.differences),
         }
 
+    # The rerun this replay wrote: the one new `jobs/*/rerun` (a project replayed N times holds N;
+    # taking the only one bound replay 1 alone, PERF-6b). Listed outside the measured region.
+    before = set(Path(spec["project"]).glob("jobs/*/rerun"))
     record = child.measured(replay, f"replay{spec['index']}")
-    reruns = sorted(Path(spec["project"]).glob("jobs/*/rerun"))
+    reruns = sorted(set(Path(spec["project"]).glob("jobs/*/rerun")) - before)
     record["bundle_certificate_sha256"] = bundle_certificate_sha256(
         reruns[0] if len(reruns) == 1 else None
     )

@@ -1010,3 +1010,16 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   peak RSS (timing-run3): cold 179, warm 183, c1 183, c2 183 MB against P0 157, 156, 156, 156: +22 to +27 MB, bound +64.
   PASS. (6) `compiler_sha256()` = 8746d30f1b835287f10ee8cab1698876a02858662cbb1bf1654a2f34fa8f13e4, `src/` unchanged since
   3eab503b. PASS. (7) card exists: PASS (regenerate after option (1)).
+
+### PERF-6b ruled (orchestrator, 2026-12-15): option 1
+
+- DECISION PERF-6b-a: option 1. `child_replay` binds the rerun its own replay wrote (the one new `jobs/*/rerun`,
+  listed outside the measured region); test `test_perf_replay_binds_its_own_rerun` (fails on b799ca41's code, passes
+  with the fix; 8 runner tests pass, ruff and mypy clean). Then F1 is re-measured alone at this commit
+  (`--fixture F1 --kinds replay`, the P0 re-measure form above), on a quiet host, out
+  `evidence/PERF/<this sha>/timing-run4-f1replay`, superseding timing-run3's F1:replay row in the card (as P0's
+  timing-run2 superseded named rows). Option 3 rejected: a tolerated pin would mask a digest the protocol requires
+  (the brief's "Rejected"). Option 2 rejected: 4 h, and the same defect would recur without the fix. Reversible by:
+  reverting this commit and rerunning the whole timing run.
+- Judged at PERF-6b: count-run1 PASS identity-baseline; P0-vs-P1 x equal on all 30 rows; gate P1 items 1, 3, 5, 6, 7
+  PASS with the numbers above; item 2 open until the F1:replay re-measure.
