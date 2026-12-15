@@ -37,6 +37,7 @@ from __future__ import annotations
 import argparse
 import ast
 import contextlib
+import functools
 import hashlib
 import json
 import os
@@ -69,6 +70,9 @@ ARCHIVED_POLICIES: Final = ("T06-revision-v2",)
 OPT_REPLAY_FIXTURE: Final = ROOT / "tests" / "fixtures" / "opt" / "replay" / "OPT-A2"
 #: M6's committed request sample (review finding 1): keys recomputed without solving.
 M6_SAMPLE: Final = ROOT / "benchmarks" / "f0" / "m6-requests.json"
+#: D4.4's registered `_identity` members of each sample entry (`m6_identity_document`).
+M6_IDENTITY: Final = ROOT / "benchmarks" / "f0" / "m6-identity.json"
+M6_IDENTITY_FORMAT: Final = "f0-m6-identity-v1"
 M6_FIRST: Final = 3
 #: One sample per registered provider basis (`basis_provider`), by id and component order.
 M6_PROVIDERS: Final[tuple[tuple[str, tuple[str, ...]], ...]] = (
@@ -496,17 +500,16 @@ def m6_sample_provider(provider_id: str, components: Sequence[str]) -> Any:
     return provider
 
 
-def m6_sample(sample: Path = M6_SAMPLE) -> dict[str, str]:
-    """`sample/<id>` -> the exact cache's key of each committed entry, recomputed without solving
-    (review finding 1): a function of the entry, the provider's `describe()` and the key code, so
-    it is judged on every platform."""
+def _m6_requests(sample: Path) -> Iterator[tuple[str, Any, Callable[[], str], Any]]:
+    """Per committed entry: `(name, cache, key, context)`, where `key()` is the exact cache's key
+    of the entry's request (`_flash_key` or `_property_key`) under `cache._identity` as it is
+    bound when `key()` is called. One cache per provider identity."""
     from openflowsheet.compiled import EvaluationContext  # noqa: PLC0415
     from openflowsheet.thermo import FlashRequest, PropertyRequest, StreamState  # noqa: PLC0415
     from openflowsheet.thermo.cache import ExactPropertyCache  # noqa: PLC0415
 
     entries: dict[str, dict[str, Any]] = json.loads(sample.read_text(encoding="utf-8"))["entries"]
     caches: dict[tuple[str, ...], Any] = {}
-    keys: dict[str, str] = {}
     for name, entry in entries.items():
         identity = (entry["provider_id"], *entry["components"])
         if identity not in caches:
@@ -523,11 +526,94 @@ def m6_sample(sample: Path = M6_SAMPLE) -> dict[str, str]:
         derivatives = tuple(entry["derivatives"])
         if entry["kind"] == "flash":
             flash = FlashRequest(state, entry["specification"], derivatives)
-            keys[M6_SAMPLE_PREFIX + name] = cache._flash_key(flash, context)
+            yield name, cache, functools.partial(cache._flash_key, flash, context), context
         else:
             phase = PropertyRequest(state, entry["phase"], tuple(entry["properties"]), derivatives)
-            keys[M6_SAMPLE_PREFIX + name] = cache._property_key(phase, context)
+            yield name, cache, functools.partial(cache._property_key, phase, context), context
+
+
+def m6_sample(
+    sample: Path = M6_SAMPLE, identities: Mapping[str, Mapping[str, Any]] | None = None
+) -> dict[str, str]:
+    """`sample/<id>` -> the exact cache's key of each committed entry, recomputed without solving
+    (review finding 1): a function of the entry, the provider's `describe()` and the key code, so
+    it is judged on every platform. With `identities` (D4.4), an entry named there is keyed with
+    those `_identity` members in place of the provider's own; the rest of the key code is the
+    cache's."""
+    keys: dict[str, str] = {}
+    for name, cache, key, _ in _m6_requests(sample):
+        if identities is None or name not in identities:
+            keys[M6_SAMPLE_PREFIX + name] = key()
+            continue
+        members = dict(identities[name])
+        cache._identity = lambda context, members=members: dict(members)
+        try:
+            keys[M6_SAMPLE_PREFIX + name] = key()
+        finally:
+            del cache._identity
     return keys
+
+
+def m6_identities(sample: Path = M6_SAMPLE) -> dict[str, dict[str, Any]]:
+    """Per committed entry, the `_identity` members its key is built from on this tree (D4.4)."""
+    return {name: cache._identity(context) for name, cache, _, context in _m6_requests(sample)}
+
+
+def provider_sources(provider: Any) -> list[str]:
+    """The files whose bytes feed `provider`'s `implementation_sha256`: M9's scan
+    (`_hashed_files`) of the module that defines the provider's class."""
+    import inspect  # noqa: PLC0415
+
+    module = Path(inspect.getfile(type(provider))).resolve()
+    found = _hashed_files(module, ast.parse(module.read_text(encoding="utf-8")))
+    return sorted(path.relative_to(ROOT).as_posix() for path in found)
+
+
+def m6_sources(sample: Path = M6_SAMPLE) -> dict[str, list[str]]:
+    """Per committed entry, `provider_sources` of its provider."""
+    return {name: provider_sources(cache._provider) for name, cache, _, _ in _m6_requests(sample)}
+
+
+def m6_identity_document(
+    registered_m6: Mapping[str, str], sample: Path = M6_SAMPLE
+) -> dict[str, Any]:
+    """D4.4's registered members: every committed entry's `_identity` on this tree, refused
+    (ValueError) unless re-keying each entry from the stored members gives its registered key
+    bitwise (the guard A0 has in `state_sha256`)."""
+    identities = m6_identities(sample)
+    keys = m6_sample(sample, identities)
+    wrong = sorted(k for k, v in keys.items() if registered_m6.get(k) != v)
+    if wrong:
+        raise ValueError(
+            f"M6 identity: {len(wrong)} keys re-keyed from the members are not the registered "
+            f"ones (first {wrong[0]})"
+        )
+    return {
+        "format": M6_IDENTITY_FORMAT,
+        "provenance": "_identity members of every committed M6 sample entry (ADR 0080 D4.4), "
+        "each re-keyed to its registered key at emit; refreshed by --record",
+        "sample_sha256": sha256(sample.read_bytes()),
+        "members": identities,
+    }
+
+
+def m6_identity(path: Path = M6_IDENTITY, sample: Path = M6_SAMPLE) -> Any:
+    """D4.4's inputs for `f0_diff.judge` (`f0_diff.M6Identity`), or None without stored members."""
+    import f0_diff  # noqa: PLC0415
+
+    if not path.exists():
+        return None
+    stored = json.loads(path.read_text(encoding="utf-8"))
+    return f0_diff.M6Identity(
+        registered=stored["members"],
+        measured=m6_identities(sample),
+        sources=m6_sources(sample),
+        rekey=lambda substituted: m6_sample(sample, substituted),
+    )
+
+
+def write_m6_identity(document: Mapping[str, Any], path: Path = M6_IDENTITY) -> None:
+    path.write_text(json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def m6_sample_entries(requests: Mapping[str, Sequence[dict[str, Any]]]) -> dict[str, Any]:
@@ -1029,6 +1115,9 @@ def record(report: Path | None = None, registry: Path = REGISTRY) -> int:
         if refusal:
             print(f"--record refused: {refusal}")
             return 2
+    measures = measure_all(requests={})
+    # D4.4: the sample's identity members follow the registry (refused unless they re-key it).
+    identity = m6_identity_document(measures["M6"])
     document = {
         "format": FORMAT,
         "reference_platform": platform,
@@ -1039,10 +1128,11 @@ def record(report: Path | None = None, registry: Path = REGISTRY) -> int:
             "M8": "M8_FUNCTIONS: the schema round-trip tests, every collected node",
             "M9": "AST scan of src/ for what feeds an implementation_sha256",
         },
-        "measures": measure_all(requests={}),
+        "measures": measures,
         "archived_outputs": archived_outputs(),
     }
     write_registry(document, repins, registry)
+    write_m6_identity(identity, registry.with_name(M6_IDENTITY.name))
     return 0
 
 
@@ -1096,7 +1186,14 @@ def diff(out: Path, reason: str | None, registry: Path = REGISTRY) -> int:
     )
     base = f0_diff.registry_commit(registry)
     edited = f0_diff.edited_files(base)
-    verdict, rows, counts = f0_diff.judge(registered, measured, raw, anchors=anchors, edited=edited)
+    verdict, rows, counts = f0_diff.judge(
+        registered,
+        measured,
+        raw,
+        anchors=anchors,
+        edited=edited,
+        m6=m6_identity(registry.with_name(M6_IDENTITY.name)),
+    )
     document = f0_diff.report(
         verdict, rows, counts, registry=registry, reason=reason, edited=edited, base=base
     )

@@ -56,3 +56,26 @@ Branch `wp/POL` from `main` ad865028. Brief `docs/briefs/LINE07-POL-1.md`. Appen
   (43 s at the base tree). `f0_anchors.py --check` PASS byte for byte. `tests/test_f0_corpus_identity.py` and
   `tests/test_f0_diff.py` 44 passed; surface suites 2545 passed, 28 skipped. ruff clean, mypy clean on touched files.
 - Left: D4.4 substitution (POL-1-4), column maps for the F-2 anchors, `phase_branch` signs (F-4), reviewer pass.
+
+## POL-1b (brief `docs/briefs/LINE07-POL-1b.md`, from 9b2cf8a1)
+
+- DECISION POL-1b-1 (2026-12-15): D4.4's registered members live in a sibling file,
+  `benchmarks/f0/m6-identity.json` (`members`: per committed sample entry the full `cache._identity` dict, 8 members;
+  `sample_sha256` of `m6-requests.json`). Not in `anchors.json`: A0 never moves, the members move with every re-pin.
+  `f0_anchors.py --emit-identity` writes it without a re-pin and refuses unless each entry re-keyed from the stored
+  members gives its registered `sample/<id>` key bitwise (same guard as A0's `state_sha256`); `--check` re-verifies
+  that; `corpus_identity.py --record` refreshes it with the registry. Emitted at 9b2cf8a1, whose `src/` equals the A0
+  commit ad865028 byte for byte (`git diff ad865028 -- src` empty), so the members are A0's: 70 keys re-keyed.
+  Re-keying reuses the cache's own key code: the members are bound on the cache instance (`m6_sample(identities=)`).
+- DECISION POL-1b-2: D4.4 judging (`f0_diff.judge_m6_sample`). Members a substitution may put back:
+  `implementation_sha256` only, explained when the change edits a file that feeds it, found by M9's own scan
+  (`_hashed_files`) of the module defining the provider's class (`corpus_identity.provider_sources`); unexplained is a
+  STOP. `data_sha256` moved: INVESTIGATE (a data change, D4.6, as POL-1-3's data lock). Any other member (provider id,
+  components, reference convention, state definition, accuracy policy, phase signature): STOP (Amendment 1 item 1, as
+  the brief binds). No member moved but the key moved (input part or key code): STOP. Then the key re-computed with the
+  registered values of the moved members must equal the registered key. If card `ofs-line07-adr0080-am1` is declined,
+  the revert is widening `M6_SUBSTITUTED` (signed D4.4 substitutes any explained member). Supersedes POL-1-4's STOP.
+- F-5: RR1b's edit to `src/openflowsheet/phase/multiphase.py` feeds no sample provider's `implementation_sha256` (M9's
+  scan holds no `phase/` file; `methods/native.py`'s method hashes are not F0 sample identities), so it cannot move an
+  M6 sample key through D4.4. If it moves a run's key trail without moving that run's M4 state or an M9 file, POL-1-4's
+  trail rule still says STOP: that rule is unchanged here.

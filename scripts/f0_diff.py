@@ -30,7 +30,8 @@ import struct
 import subprocess
 import sys
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
@@ -62,6 +63,12 @@ KEPT_EXACT: Final[dict[str, str]] = {
     "M7": "D2.2 replay",
     "M8": "D2.6 schema round trips",
 }
+#: D4.4 with ADR 0080 Amendment 1 item 1: the `_identity` members a substitution may put back,
+#: each only when the change edits a file that feeds it. `data_sha256` moves with data, outside
+#: D4.3 (D4.6). Every other member (provider id, components, reference convention, state
+#: definition, accuracy policy, phase signature) is never substituted: its move is a STOP.
+M6_SUBSTITUTED: Final = ("implementation_sha256",)
+M6_DATA: Final = ("data_sha256",)
 #: A flow column's last segments (T02 §6.4's column grammar): component, total and phase flows.
 _FLOW_TOTALS: Final = ("N", "L", "V")
 _FLOW_GROUPS: Final = ("n", "liq", "vap")
@@ -453,6 +460,75 @@ def judge_m2(row: Row, edited: set[str], m9_explained: bool) -> None:
             row.flag("stop", "structure term moved and the change edits no file under src/")
 
 
+@dataclass(frozen=True)
+class M6Identity:
+    """D4.4's inputs: per sample entry (the name without `sample/`) the registered `_identity`
+    members (`benchmarks/f0/m6-identity.json`), the members on this tree, the files feeding its
+    provider's `implementation_sha256`, and `rekey`, the cache's key of each named entry with
+    the given members in place of its own (`corpus_identity.m6_sample`)."""
+
+    registered: Mapping[str, Mapping[str, Any]]
+    measured: Mapping[str, Mapping[str, Any]]
+    sources: Mapping[str, Sequence[str]]
+    rekey: Callable[[Mapping[str, Mapping[str, Any]]], Mapping[str, str]]
+
+
+def judge_m6_sample(rows: Sequence[Row], m6: M6Identity | None, edited: set[str]) -> None:
+    """D4.4 on the moved sample keys: each moved member must be one a substitution may put back,
+    explained by an edited file that feeds it; then the key recomputed with the registered
+    members in place of the moved ones must equal the registered key bitwise."""
+    substituted: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        name = row.document["key"].removeprefix("sample/")
+        if m6 is None or name not in m6.registered or name not in m6.measured:
+            row.flag("stop", "M6 sample key moved and no registered identity members (D4.4)")
+            continue
+        old, new = m6.registered[name], m6.measured[name]
+        moved = sorted(m for m in {*old, *new} if old.get(m) != new.get(m))
+        explanation = row.document["explanation"]
+        explanation["moved_members"] = moved
+        if not moved:
+            row.flag(
+                "stop",
+                "M6 sample key moved with every identity member equal: its input part or the "
+                "key code moved (D4.4)",
+            )
+            continue
+        for member in moved:
+            if member in M6_SUBSTITUTED:
+                feeding = sorted(set(m6.sources.get(name, ())) & edited)
+                explanation["edited_sources"] = feeding
+                if not feeding:
+                    row.flag(
+                        "stop",
+                        f"{member} moved and the change edits no file that feeds it "
+                        f"({', '.join(m6.sources.get(name, ())) or 'none found'})",
+                    )
+            elif member in M6_DATA:
+                row.flag("investigate", f"{member} moved: a data change, outside D4.3 (D4.6)")
+            else:
+                row.flag(
+                    "stop",
+                    f"{member} moved: D4.4 never substitutes it (ADR 0080 Amendment 1 item 1)",
+                )
+        if row.level != "stop":
+            substituted[name] = {**new, **{m: old.get(m) for m in moved}}
+    if not substituted:
+        return
+    assert m6 is not None
+    keys = m6.rekey(substituted)
+    for row in rows:
+        name = row.document["key"].removeprefix("sample/")
+        if name not in substituted:
+            continue
+        key = keys[row.document["key"]]
+        row.document["explanation"]["substituted_key"] = key
+        if key != row.document["old"]:
+            row.flag(
+                "stop", "the key with the registered members put back is not the registered key"
+            )
+
+
 def judge(
     registered: Mapping[str, Any],
     measured: Mapping[str, Any],
@@ -462,6 +538,7 @@ def judge(
     edited: set[str],
     rerun: Any = second_run,
     subset: bool = False,
+    m6: M6Identity | None = None,
 ) -> tuple[str, list[dict[str, Any]], dict[str, dict[str, int]]]:
     """D4.5's verdict, the moved rows and per-measure counts. `measured` may be a subset of the
     measures, and with `subset` (tests) the measured rows alone are judged; a missing or extra
@@ -517,12 +594,8 @@ def judge(
             judge_m2(row, edited, m9_explained)
         elif measure == "M6":
             if key.startswith("sample/"):
-                row.flag(
-                    "stop",
-                    "M6 sample key moved: D4.4's substitution needs the registered "
-                    "identity members, which the registry does not hold",
-                )
-            elif row.document["old"]["n_keys"] != row.document["new"]["n_keys"]:
+                continue
+            if row.document["old"]["n_keys"] != row.document["new"]["n_keys"]:
                 row.discrete("n_keys", row.document["old"]["n_keys"], row.document["new"]["n_keys"])
             elif key not in {r.document["key"] for r in rows if r.document["measure"] == "M4"} and (
                 not m9_explained
@@ -539,6 +612,18 @@ def judge(
                 row.document["new"]["n_state_hashes"],
             )
             judge_m4(row, raw[key], anchors)
+    judge_m6_sample(
+        [
+            r
+            for r in rows
+            if r.document["measure"] == "M6"
+            and r.document["key"].startswith("sample/")
+            and r.document["old"] is not None
+            and r.document["new"] is not None
+        ],
+        m6,
+        edited,
+    )
     documents = [row.finish() for row in rows]
     judged = {d["key"] for d in documents if d["measure"] == "M4"}
     documents.extend(sign_rows(raw, anchors, judged))

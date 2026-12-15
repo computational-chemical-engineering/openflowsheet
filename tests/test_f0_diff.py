@@ -221,6 +221,8 @@ def test_record_appends_one_repin_entry_only_after_a_re_pin(
         }
     ]
     assert written["measures"] == registered["measures"]
+    # D4.4: the identity members are refreshed with the registry.
+    assert (tmp_path / gate.M6_IDENTITY.name).read_bytes() == gate.M6_IDENTITY.read_bytes()
 
 
 # -- f0_anchors.py --------------------------------------------------------------------------------
@@ -324,3 +326,136 @@ def test_a_sign_only_change_is_a_stop(
 
 def test_the_scales_carry_the_equilibrium_row_floor() -> None:
     assert f0_diff.SCALES["molar_flow_squared"] == 93.0
+
+
+# -- D4.4: M6 substitution (with Amendment 1 item 1's limit) --------------------------------------
+
+SYN001_SOURCE = "src/openflowsheet/thermo/syn001.py"
+
+
+def _edit_syn001(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`syn001`'s `implementation_sha256` moved by an edit: its source edited on a copy, the hash
+    taken from the copy's bytes."""
+    import hashlib
+
+    from openflowsheet.thermo import syn001
+
+    copy = tmp_path / "syn001.py"
+    copy.write_bytes((gate.ROOT / SYN001_SOURCE).read_bytes() + b"# seeded edit\n")
+    monkeypatch.setattr(
+        syn001, "_implementation_sha256", lambda: hashlib.sha256(copy.read_bytes()).hexdigest()
+    )
+
+
+def _judge_m6(
+    registered: dict[str, Any], edited: set[str], seed: Any = None
+) -> tuple[str, list[dict[str, Any]]]:
+    """The rule on M6's committed sample alone, with the members on this tree (`seed` may
+    change them; the measured keys are then the cache's keys under the seeded members)."""
+    m6 = gate.m6_identity()
+    assert m6 is not None
+    if seed is not None:
+        measured = {name: dict(members) for name, members in m6.measured.items()}
+        seed(measured)
+        m6 = f0_diff.M6Identity(m6.registered, measured, m6.sources, m6.rekey)
+        keys = gate.m6_sample(identities=measured)
+    else:
+        keys = gate.m6_sample()
+    verdict, rows, _ = f0_diff.judge(
+        registered, {"M6": keys}, {}, anchors=None, edited=edited, subset=True, m6=m6
+    )
+    return verdict, rows
+
+
+def test_the_stored_members_rekey_the_registered_sample() -> None:
+    assert f0_anchors.check_identity() == 0
+
+
+def test_an_implementation_move_with_its_file_edited_is_a_re_pin(
+    registered: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _edit_syn001(tmp_path, monkeypatch)
+    verdict, rows = _judge_m6(registered, {SYN001_SOURCE})
+    assert verdict == "RE-PIN"
+    assert len(rows) == 62 and {r["verdict"] for r in rows} == {"RE-PIN"}
+    for row in rows:
+        assert row["explanation"]["moved_members"] == ["implementation_sha256"]
+        assert row["explanation"]["edited_sources"] == [SYN001_SOURCE]
+        assert row["explanation"]["substituted_key"] == row["old"] != row["new"]
+
+
+@pytest.mark.parametrize("edited", [set(), {"src/openflowsheet/thermo/pr_c1.py"}])
+def test_an_implementation_move_with_no_feeding_file_edited_is_a_stop(
+    registered: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, edited: set[str]
+) -> None:
+    _edit_syn001(tmp_path, monkeypatch)
+    verdict, rows = _judge_m6(registered, edited)
+    assert verdict == "STOP"
+    assert len(rows) == 62 and all("edits no file that feeds it" in r["reasons"][0] for r in rows)
+
+
+@pytest.mark.parametrize(
+    ("member", "value"), [("components", ["C", "B", "A"]), ("phase_signature", "VAPOR")]
+)
+def test_a_substitution_that_would_change_a_component_list_or_phase_signature_is_a_stop(
+    registered: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    member: str,
+    value: Any,
+) -> None:
+    _edit_syn001(tmp_path, monkeypatch)
+    name = "provider/syn001/flash"
+    verdict, rows = _judge_m6(
+        registered, {SYN001_SOURCE}, lambda measured: measured[name].update({member: value})
+    )
+    assert verdict == "STOP"
+    (row,) = (r for r in rows if r["key"] == f"sample/{name}")
+    assert row["verdict"] == "STOP" and row["explanation"]["moved_members"] == sorted(
+        ["implementation_sha256", member]
+    )
+    assert f"{member} moved: D4.4 never substitutes it" in " ".join(row["reasons"])
+    assert {r["verdict"] for r in rows if r is not row} == {"RE-PIN"}
+
+
+def test_a_data_move_is_investigated(registered: dict[str, Any]) -> None:
+    name = "provider/syn001/flash"
+    verdict, rows = _judge_m6(
+        registered, set(), lambda measured: measured[name].update({"data_sha256": "0" * 64})
+    )
+    assert verdict == "INVESTIGATE"
+    (row,) = rows
+    assert row["explanation"]["substituted_key"] == row["old"]
+
+
+def test_a_sample_key_moved_with_no_member_moved_is_a_stop(
+    registered: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sample = json.loads(gate.M6_SAMPLE.read_text(encoding="utf-8"))
+    name = "provider/syn001/flash"
+    sample["entries"][name]["state"]["temperature"] = 301.0
+    copy = tmp_path / "m6-requests.json"
+    copy.write_text(json.dumps(sample), encoding="utf-8")
+    monkeypatch.setattr(gate, "M6_SAMPLE", copy)
+    m6 = gate.m6_identity(sample=copy)
+    verdict, rows, _ = f0_diff.judge(
+        registered,
+        {"M6": gate.m6_sample(copy)},
+        {},
+        anchors=None,
+        edited={"benchmarks/f0/m6-requests.json"},
+        subset=True,
+        m6=m6,
+    )
+    (row,) = rows
+    assert verdict == "STOP" and row["explanation"]["moved_members"] == []
+
+
+def test_the_members_are_refused_unless_they_rekey_the_registered_sample(
+    registered: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    members = gate.m6_identities()
+    members["provider/syn001/flash"]["implementation_sha256"] = "0" * 64
+    monkeypatch.setattr(gate, "m6_identities", lambda sample=gate.M6_SAMPLE: members)
+    with pytest.raises(ValueError, match="1 keys re-keyed"):
+        gate.m6_identity_document(registered["measures"]["M6"])

@@ -11,6 +11,12 @@ Every other run is listed in `NO_ANCHOR` with its reason, and is judged against 
 
     PYTHONPATH=src .venv/bin/python scripts/f0_anchors.py --emit [--at COMMIT]  # solves the corpus
     PYTHONPATH=src .venv/bin/python scripts/f0_anchors.py --check   # no solve
+    PYTHONPATH=src .venv/bin/python scripts/f0_anchors.py --emit-identity   # D4.4, no solve
+
+`--emit-identity` writes `benchmarks/f0/m6-identity.json`, the `_identity` members of every
+committed M6 sample entry (D4.4), refused unless each entry re-keyed from them gives its
+registered key bitwise; `--check` verifies the same, and `corpus_identity.py --record` refreshes
+the file with the registry.
 
 `--emit` refuses when a recomputed `state_sha256` of A0 differs from the registered M4 hash, an
 anchored field lacks a citation, a run is unclassified, or an anchored field fails its own anchor
@@ -282,6 +288,45 @@ def check() -> int:
         print("FAIL anchors.json differs from its rebuild")
         return 1
     print(f"PASS anchors.json reproduces byte for byte ({len(runs)} runs)")
+    return check_identity()
+
+
+def emit_identity() -> int:
+    """D4.4's registered members (`benchmarks/f0/m6-identity.json`), without a re-pin: refused
+    unless every committed sample entry re-keyed from them gives its registered key bitwise."""
+    import corpus_identity  # noqa: PLC0415
+
+    registered = json.loads(REGISTRY.read_text(encoding="utf-8"))
+    try:
+        document = corpus_identity.m6_identity_document(registered["measures"]["M6"])
+    except ValueError as error:
+        print(f"FAIL --emit-identity refused: {error}")
+        return 1
+    corpus_identity.write_m6_identity(document)
+    print(
+        f"PASS wrote {corpus_identity.M6_IDENTITY.relative_to(ROOT)} "
+        f"({len(document['members'])} sample keys re-keyed to the registered keys)"
+    )
+    return 0
+
+
+def check_identity() -> int:
+    """The stored members re-key every committed sample entry to its registered key, and stand
+    for the committed sample's bytes."""
+    import corpus_identity  # noqa: PLC0415
+
+    stored = json.loads(corpus_identity.M6_IDENTITY.read_text(encoding="utf-8"))
+    registered = json.loads(REGISTRY.read_text(encoding="utf-8"))["measures"]["M6"]
+    sample = corpus_identity.M6_SAMPLE
+    if stored["sample_sha256"] != corpus_identity.sha256(sample.read_bytes()):
+        print("FAIL m6-identity.json stands for other m6-requests.json bytes")
+        return 1
+    keys = corpus_identity.m6_sample(sample, stored["members"])
+    wrong = sorted(k for k, v in keys.items() if registered.get(k) != v)
+    if wrong or len(keys) != len(stored["members"]):
+        print(f"FAIL m6-identity.json does not re-key {len(wrong)} sample keys (first {wrong[:1]})")
+        return 1
+    print(f"PASS m6-identity.json re-keys {len(keys)} sample keys to the registered keys")
     return 0
 
 
@@ -308,6 +353,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--emit", action="store_true")
     mode.add_argument("--check", action="store_true")
+    mode.add_argument("--emit-identity", action="store_true", help="D4.4's members, no solve")
     parser.add_argument("--at", default="HEAD", help="--emit: the main commit A0 stands for")
     arguments = parser.parse_args(argv)
     if arguments.emit:
@@ -315,6 +361,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if "numpy" not in sys.modules:
             os.environ.update(dict.fromkeys(THREAD_VARIABLES, "1"))
         return emit(arguments.at)
+    if arguments.emit_identity:
+        return emit_identity()
     return check()
 
 
