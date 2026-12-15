@@ -970,3 +970,43 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   the protocol, the N rule or any P1 source. timing-run3 runs at this commit; timing-run1 and timing-run2 stay as
   records (untracked samples). Alternative: judge timing-run2 with the warm rows absent (rejected: the card needs F2,
   F3, F5 warm). Reversible by: reverting this commit.
+
+### PERF-6b (sonnet-implementer, 2026-12-15): count run, judges, card, gate P1 evidence; STOPPED before the manifest
+
+- timing-run3 (orchestrator): `SUMMARY PERF-P0 sha=d0f64eace9d7 protocol=284cd816aaa5 sampled=14/16 skipped=S2:fixture_absent(E-F6-15)
+  noisy=1 partition=OK upper=OK setup_upper=0/64 identity=OK wall=14638`; load average 2.76 (1-min) at the start, 1.41 at the end.
+- count-run1 (`evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/count-run1`, `perf-p1-count`): `SUMMARY PERF-P0
+  sha=d0f64eace9d7 protocol=284cd816aaa5 sampled=15/16 skipped=S2:fixture_absent(E-F6-15) noisy=0 partition=OK upper=n/a
+  setup_upper=n/a identity=OK wall=2611`. Baseline judge (`--identity` count-run1 `--identity-baseline` count-run3 `--mode
+  count`): `PASS identity-baseline baseline=3e5620f198fc heads=1 added=- lost=- extra=- crashed=- skipped_required=-
+  skip_outcome=- tolerated=pins:F5D:cold`.
+- **STOP (step 3, strict judge, FOR THE CALLER).** (a) `run.py --identity` over count-run3 + timing-run3: `FAIL identity rows=31
+  expected=31 absent_samples=3 missing=- unexpected=- differing=- presence=F1:replay pins=F5D:cold bundle=F1:replay
+  canonical=-`. The brief allows `pins:F5D:cold` only. (b) over P0 timing-run1 + timing-run3: `x` equal on every one of the
+  30 rows (checked per row from the samples); certificate and structural digests differ on F1 (all kinds), F5 (c1, c2, cold,
+  warm), S1-U10..U100 and X2 (cold, warm), none on F2, F3, F4, X1, F6, F7 (the PERF-2 STOP's list, F5D has no timing row);
+  the same `presence=F1:replay bundle=F1:replay` tokens. Cause (read, not fixed): `child_replay` (`benchmarks/perf/run.py`
+  about line 752) takes the bundle digest from `jobs/*/rerun` only when `len(reruns) == 1`; the second and later replays on
+  the same project see more than one `rerun` directory, so `bundle_certificate_sha256` is `None` and the sample carries
+  `certificate_bundle_missing_bundle` (timing-run3: 9 of 10 F1:replay samples; the same 1 of 5 in timing-run2 and 1 of 10 in
+  timing-run1; count mode has one replay, so count-run1 is bound). P0 was exempt from the binding rules (PERF-2e-2),
+  P1's protocol 284cd816aaa5 requires it. x and certificate digests of F1:replay equal cold's. Options (the caller's, not
+  mine): (1) fix `child_replay` to pick the rerun of its own replay (a harness defect, no protocol or N change) and rerun
+  F1 replay only (`--fixture F1 --kinds replay`, minutes) into a new timing run, then the card takes F1:replay from it; (2)
+  rerun the whole timing run (4 h); (3) register the F1:replay presence/bundle tokens as a tolerated pin (a judge change).
+  I chose none. The manifest is not written.
+- Card: `benchmarks/perf/card.py` (committed) generated `evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/card.md`
+  from timing-run1, timing-run2, timing-run3 and the two count runs (every number read; notes section included). Its
+  F1:replay row (the defective rows' timing) will move with option (1).
+- **Gate P1 (§9) so far.** (1) I3 battery: the PERF-5c proof (65c67bcd: F1 baseline identity PASS, F0 M1-M9, surface
+  suites) stands, since 65c67bcd..d0f64eac changed `benchmarks/perf/run.py`, its test and this file only (`git diff
+  --stat -- src` empty); rerun here: `tests/test_perf2_ab.py tests/test_perf_runner.py` 11 passed (550 s). PASS. (2) step 3:
+  FAIL as above (open). (3) counts, count-run1: F5 drum PR calls per miss 5 628 = distinct (M0, M1, M2 drum opens each 5 628;
+  repeats 0), F5 flash structure equal to count-run3's (17 flashes, same per-point PR counts); solver/M1/M2 hits 4 / 1 / 0
+  and face evaluations 5 628 on: `tests/test_perf2_ab.py` passed (the test asserts them); F1 IAPWS delegate calls per solve
+  cold, warm, replay 129, c1 131, c2 124 (PERF-5's registered counts; distinct 123 / 125 / 117: the difference is the
+  refusals called through, 6 / 6 / 7), S1 mass_flow calls(100)/calls(10) = 10.0 (P0 95.7). PASS
+  except that "calls = distinct" holds as PERF-5 registered it (ok requests once, refusals through), not literally. (5) F5
+  peak RSS (timing-run3): cold 179, warm 183, c1 183, c2 183 MB against P0 157, 156, 156, 156: +22 to +27 MB, bound +64.
+  PASS. (6) `compiler_sha256()` = 8746d30f1b835287f10ee8cab1698876a02858662cbb1bf1654a2f34fa8f13e4, `src/` unchanged since
+  3eab503b. PASS. (7) card exists: PASS (regenerate after option (1)).

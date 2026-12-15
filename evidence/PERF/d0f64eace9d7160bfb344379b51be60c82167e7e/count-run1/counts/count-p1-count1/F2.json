@@ -1,0 +1,122 @@
+{
+ "c1#1": {
+  "calls": {
+   "splu": 2
+  },
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {
+   "Iapws95Provider.evaluate_phase:batch=request": 1513
+  },
+  "property_calls": {
+   "Iapws95Provider.evaluate_phase:Iapws95Provider#0": {
+    "calls": 1443,
+    "distinct": 122
+   },
+   "Iapws95Provider.evaluate_phase:Iapws95Provider#1": {
+    "calls": 70,
+    "distinct": 64
+   }
+  }
+ },
+ "c2#1": {
+  "calls": {
+   "splu": 2
+  },
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {
+   "Iapws95Provider.evaluate_phase:batch=request": 1513
+  },
+  "property_calls": {
+   "Iapws95Provider.evaluate_phase:Iapws95Provider#0": {
+    "calls": 1443,
+    "distinct": 122
+   },
+   "Iapws95Provider.evaluate_phase:Iapws95Provider#1": {
+    "calls": 70,
+    "distinct": 64
+   }
+  }
+ },
+ "cold#1": {
+  "calls": {
+   "splu": 2
+  },
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {
+   "Iapws95Provider.evaluate_phase:batch=request": 1513
+  },
+  "property_calls": {
+   "Iapws95Provider.evaluate_phase:Iapws95Provider#0": {
+    "calls": 1443,
+    "distinct": 122
+   },
+   "Iapws95Provider.evaluate_phase:Iapws95Provider#1": {
+    "calls": 70,
+    "distinct": 64
+   }
+  }
+ },
+ "warm#1": {
+  "calls": {
+   "splu": 2
+  },
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {
+   "Iapws95Provider.evaluate_phase:batch=request": 1513
+  },
+  "property_calls": {
+   "Iapws95Provider.evaluate_phase:Iapws95Provider#0": {
+    "calls": 1443,
+    "distinct": 122
+   },
+   "Iapws95Provider.evaluate_phase:Iapws95Provider#1": {
+    "calls": 70,
+    "distinct": 64
+   }
+  }
+ },
+ "warm-discard#0": {
+  "calls": {
+   "splu": 2
+  },
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {
+   "Iapws95Provider.evaluate_phase:batch=request": 1513
+  },
+  "property_calls": {
+   "Iapws95Provider.evaluate_phase:Iapws95Provider#0": {
+    "calls": 1443,
+    "distinct": 122
+   },
+   "Iapws95Provider.evaluate_phase:Iapws95Provider#1": {
+    "calls": 70,
+    "distinct": 64
+   }
+  }
+ },
+ "warm-sep#1": {
+  "calls": {
+   "splu": 2
+  },
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {
+   "Iapws95Provider.evaluate_phase:batch=request": 1513
+  },
+  "property_calls": {
+   "Iapws95Provider.evaluate_phase:Iapws95Provider#0": {
+    "calls": 1443,
+    "distinct": 122
+   },
+   "Iapws95Provider.evaluate_phase:Iapws95Provider#1": {
+    "calls": 70,
+    "distinct": 64
+   }
+  }
+ }
+}
