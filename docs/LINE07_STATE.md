@@ -72,8 +72,8 @@ Running jobs (their notices reach the new context):
   `tested` + harvest (PERF-6 brief step 6) by a fresh Sonnet. Gate P1 items 1, 3, 5, 6, 7 PASS (PERF_DECISIONS
   "PERF-6b"). Medians: F1 cold 2.183 -> 2.123 s, F1 warm 0.323 -> 0.252 s, F5 cold 398.1 -> 108.2 s, F5 c2 7887 ->
   1466 s.
-- **POL-1, POL-1b PASS** (wp/POL 5945af0c). Next: POL reviewer (brief `docs/briefs/LINE07-POL-review.md`), fix
-  round, CI, merge (standing approval).
+- **POL-1, POL-1b PASS**; POL review (1f474f62): 3 must-fix. Next: **POL fix round** (Opus, brief
+  `docs/briefs/LINE07-POL-fix.md`) in the next free slot; then CI, merge (standing approval).
 - **RR1b PASS** (wp/RR 52422b51; F5 capped 903 -> 0, cold ~104 -> 36 s one loaded sample; F5 state bitwise).
   RR review (e53dceab): 1 must-fix (clipped flat-first starves Newton on near-duplicate slots), 4 should-fix. Codex
   RR-REV-1 answered (`docs/derivations/RR-REV-1-codex.md`). Next: **RR fix round** (Opus, brief
@@ -82,8 +82,8 @@ Running jobs (their notices reach the new context):
   (Sonnet, brief `docs/briefs/LINE07-PERF-6c.md`) in the first free slot; then push wp/PERF, CI on four legs, merge
   (standing approval). PERF's one reviewer pass is done (PERF-R on da91c0f7, fixed in PERF-5b/5c); later commits are
   harness only.
-- **Running (08:00 CET):** RR fix round (opus-engineer, worktree rr, brief `docs/briefs/LINE07-RR-fix.md`) and POL
-  reviewer (worktree pol, brief `docs/briefs/LINE07-POL-review.md`).
+- **Running:** RR fix round (opus-engineer, worktree rr, brief `docs/briefs/LINE07-RR-fix.md`, from 08:00 CET) and
+  PERF-6c (sonnet-implementer, worktree perf, brief `docs/briefs/LINE07-PERF-6c.md`, from ~08:15 CET).
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record

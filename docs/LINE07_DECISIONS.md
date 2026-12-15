@@ -3416,3 +3416,15 @@ it. P1 code complete; next PERF-6.
   component at a zero β, else the original order); non-finite KKT a must-fix too. RR fix brief updated.
 - F1:replay re-measure (perf-p1-f1replay, wp/PERF 600a4d34) started 07:50 CET in the quiet window (no agent); the RR
   fix round and the POL reviewer launch when it ends.
+
+## 2026-12-15 POL review: 3 must-fix, 6 should-fix, 8 notes (wp/POL 1f474f62, `docs/reviews/POL-review.md`)
+
+- reviewer (about 204k tokens): the numeric M4 path sound; must-fix 1 a moved v1 structure digest RE-PINs on any `src/`
+  edit (discrete: INVESTIGATE); 2 a global `m9_explained` excuses any run's trail move; 3 `--record` not tied to its
+  report. Ruling on S11.A59: TH-C1 NO ANCHOR, TH-R1 `P.W` unanchored (verdicts unaffected; labels wrong). F-5: STOP is
+  right, premise does not arise (all 61 F0 runs v1; `compiler_sha256` feeds only v2 `model_version`). D4.4 reading
+  correct.
+- DECISION LINE07-POL-base: the "edited" set's default base is the merge base with main, `--base` overridable (the
+  registry's commit makes the STOP unreachable: 2085 files). Alternative: HEAD~1 per commit (rejected: a package's F0
+  move spans its commits). Reversible by: the flag's default. Fix brief `docs/briefs/LINE07-POL-fix.md`.
+- PERF-6c (sonnet-implementer) launched in the reviewer's slot (PERF merge is on the critical path); POL fix next.
