@@ -79,8 +79,9 @@ Running jobs (their notices reach the new context):
   RR-REV-1 answered (`docs/derivations/RR-REV-1-codex.md`). Next: **RR fix round** (Opus, brief
   `docs/briefs/LINE07-RR-fix.md`). wp/RR merges after wp/PERF.
 - **F1:replay re-measure PASS** (600a4d34 timing-run4, identity=OK, one bundle digest on all 5 replays). Next: PERF-6c
-  (Sonnet, brief `docs/briefs/LINE07-PERF-6c.md`) in the first free slot; then PERF reviewer? (no: PERF's reviewer
-  passes ran at P1's WOs; check PERF-plan §9 before the merge), CI, merge.
+  (Sonnet, brief `docs/briefs/LINE07-PERF-6c.md`) in the first free slot; then push wp/PERF, CI on four legs, merge
+  (standing approval). PERF's one reviewer pass is done (PERF-R on da91c0f7, fixed in PERF-5b/5c); later commits are
+  harness only.
 - **Running (08:00 CET):** RR fix round (opus-engineer, worktree rr, brief `docs/briefs/LINE07-RR-fix.md`) and POL
   reviewer (worktree pol, brief `docs/briefs/LINE07-POL-review.md`).
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
