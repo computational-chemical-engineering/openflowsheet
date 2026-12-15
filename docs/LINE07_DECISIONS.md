@@ -3381,3 +3381,15 @@ it. P1 code complete; next PERF-6.
 - DECISION LINE07-POL-1b: close both on wp/POL before the reviewer pass (brief `docs/briefs/LINE07-POL-1b.md`, Opus,
   about 100k). Alternative: carry them to the reviewer's fix round (rejected: RR1b will move `implementation_sha256`
   soon and the tool would refuse it). Reversible by: dropping POL-1b and merging as is.
+
+## 2026-12-15 RR1b judged: PASS; RR reviewer pass launched
+
+- RR1b (opus-engineer, about 221k tokens, over its cap) wp/RR 4772d340 (rule), 98034a60 (76 tests), 126fbd4d
+  (`compiler_sha256` 8746d30f -> 0f86f837, D7.12; structural digests and `model_version` suffixes moved with it, F5
+  40719449 -> d26110be, F1 99f933ab -> ca6c9605; states bitwise; D4.7 report by hand), 52422b51 (proof). F5 Python RR
+  calls/capped 2738/903 -> 2420/0, passes 461 076 -> 10 512; native 4088/2253 -> 2420/0; KKT max 0.787 units; 120
+  closure witnesses, 10 flash results, phase set, CONVERGED, VERIFIED unchanged; state bitwise on both backends;
+  π ≤ S calls bitwise; intermediate SS removals 52 -> 286 (three-slot witness calls to the exact vertex). F5 cold one
+  sample 36.4 s (about 104 s before; host load 3.7). Suites green, F0 PASS no move. Orchestrator spot-check:
+  `tests/f5/test_rr_stop.py` 76 passed at 52422b51.
+- Reviewer pass (brief `docs/briefs/LINE07-RR-review.md`) launched in the free slot: phase logic, a pin move.

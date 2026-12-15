@@ -74,9 +74,9 @@ Running jobs (their notices reach the new context):
   1466 s.
 - **POL-1 PASS** (wp/POL 9b2cf8a1; spot-check `--diff` PASS 0 moved). **POL-1b** (opus-engineer, brief
   `docs/briefs/LINE07-POL-1b.md`: D4.4 substitution, SYN-001/s11-th column maps) next; then reviewer, CI, merge.
-- Running: **RR1b**
-  (opus-engineer, brief `docs/briefs/LINE07-RR1b.md`, worktree rr, launched ~07:00 CET). RR1 diagnosis judged
-  (wrong β at the cap; codex RR1-Q `docs/derivations/RR1-Q-codex.md`, three agreeing sources).
+- **RR1b PASS** (wp/RR 52422b51; F5 capped 903 -> 0, cold ~104 -> 36 s one loaded sample; F5 state bitwise).
+  Running: **RR reviewer** (brief `docs/briefs/LINE07-RR-review.md`) and **POL-1b** (opus-engineer, worktree pol).
+  wp/RR merges after wp/PERF (it branches from 65c67bcd).
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record
