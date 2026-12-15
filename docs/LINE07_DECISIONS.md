@@ -3341,3 +3341,14 @@ it. P1 code complete; next PERF-6.
   RR1 now and accept more noisy samples (rejected: the brief keeps the host quiet; the load from other sessions is
   already above the threshold). Reversible by: launching RR1 now.
 - K0 CI 49346250271 green; main CI 49390640800 green. Licence refresh staged for K0e (state file).
+
+## 2026-12-15 RR1 judged: STOP at the brief's Q1 stop (correct stop, not a miss of the work)
+
+- RR1 (opus-engineer, about 147k tokens) wp/RR 139960ba (docs/RR_DECISIONS.md, scripts/rr1/, the 52 capped operands as
+  a fixture); no source change. F5 cold: 2738 calls / 461 076 passes (= K1P-F1); all 903 capped calls (π, S) = (3, 2)
+  (HO absent: π > S, against round 4's premise); Newton pass, rank 2 of 3, slow zigzag. Orchestrator's independent
+  40-digit check on all 52 operands: max|g| at the cap 1.309 to 1.310, F(cap) − F(min) 60.5 to 61.1, the minimiser
+  (0, Σz, 0) at KKT to 1.4e-16. So the capped calls return a wrong β (a defect, not only cost) while F5 ends VERIFIED.
+- Codex request RR1-Q (Q-a pass order for π > S, default V2; Q-b refusal path; Q-c re-proof and whether a defect
+  test) sent to hub 2026-12-15 ~06:20 CET, reply-by 18:00Z. RR1 continues with a fresh agent after the ruling.
+- POL-1 launched in the free slot (brief `docs/briefs/LINE07-POL-1.md`).

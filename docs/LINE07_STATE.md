@@ -62,10 +62,11 @@ approval"; ADR 0080 Accepted (trimmed D11), its Amendment 1 on card **`ofs-line0
 tight until Thu 2026-12-17 13:00 CET (weekly 75 %): one or two agents, only the items below.
 
 Running jobs (their notices reach the new context):
-- **PERF-6 timing-run3 PASS** (d0f64eac, `identity=OK wall=14638`, load 2.76 -> 1.41). Running since 05:57 CET 12-15:
-  **PERF-6b** (sonnet-implementer, brief `docs/briefs/LINE07-PERF-6b.md`, worktree perf: count run, judges, card,
-  gate P1, manifest) and **RR1** (opus-engineer, brief `docs/briefs/LINE07-RR1.md`, worktree rr, wp/RR). Judge each
-  on its acceptance; then POL-1 in the free slot; PERF merge once PERF-6b passes.
+- **PERF-6 timing-run3 PASS** (d0f64eac, `identity=OK wall=14638`). Running: **PERF-6b** (sonnet-implementer, brief
+  `docs/briefs/LINE07-PERF-6b.md`, worktree perf) and **POL-1** (opus-engineer, brief `docs/briefs/LINE07-POL-1.md`,
+  worktree pol, wp/POL). **RR1 STOPPED** at its Q1 stop (wp/RR 139960ba, worktree rr kept): the 903 capped RR calls
+  (π, S) = (3, 2) return a wrong β (|g| 1.31, F 61 above the minimiser). Codex request **RR1-Q** via hub, reply-by
+  2026-12-15T18:00Z; then a fresh Opus continues RR1 from `docs/RR_DECISIONS.md` with the ruling.
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record
