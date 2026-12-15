@@ -368,23 +368,27 @@ def _least_gibbs_root(
 
 def _rachford_rice(ln_phi: Array, z: Array) -> Array:
     """Michelsen's multiphase phase fractions: β ≥ 0 minimising F = Σβ_p − Σ_i z_i ln E_i,
-    E_i = Σ_p β_p / φ_{p,i} (`ln_phi` (π, S), `z` (S,)). F is convex, and strictly so for π ≤ S
-    distinct slots: the minimiser is unique. Its KKT conditions are on g_p = 1 − r_p, r_p =
-    Σ_i x_{p,i} the slot's composition sum: g_p = 0 where β_p > 0, g_p ≥ 0 where β_p = 0.
-    **Converged** means the slot sums hold within their own rounding bound: |g_p| within 2τ r_p
-    on the free slots (the stop enforces |q| ≤ τ r and |ρ| ≤ τ r, and g = ρ − q), τ = 2(π+S)ε;
-    nothing below τ is resolved by binary64 (X08 design round 4). The gate 3(π+S)εr is
-    empirical, not implied by the algorithm (X08-WO2c2: max 2.26 in units of (π+S)εr, 0
-    exceptions in 62412 calls).
+    E_i = Σ_p β_p / φ_{p,i} (`ln_phi` (π, S), `z` (S,), S the components with z_i > 0). F is
+    convex, and strictly so for π ≤ S distinct slots: the minimiser is unique. Its KKT
+    conditions are on g_p = 1 − r_p, r_p = Σ_i x_{p,i} the slot's composition sum: g_p = 0 where
+    β_p > 0, g_p ≥ 0 where β_p = 0.
+
+    **Converged** (codex RR-1 Q1) is the scaled projected KKT test `_rr_kkt`, at finite β with
+    E > 0: v_p = |g_p| where β_p > 0, max(0, −g_p) where β_p = 0, every v_p ≤ τ r_p, τ =
+    2(π+S)ε; nothing below τ is resolved by binary64 (X08 design round 4). It is the only way
+    out with a β: every exit (the gradient stop, no direction, an exhausted line search, a
+    repeated iterate, the pass cap) applies it, and an exit that fails it raises
+    `_RRNotConvergedError`, never a β (the gradient stop takes another pass instead). The gate
+    3(π+S)εr of the tests is empirical, not implied by the algorithm (X08-WO2c2: max 2.26 in
+    units of (π+S)εr, 0 exceptions in 62412 calls).
 
     Each pass takes `_rr_direction`'s step, (N), (Fl) or (C), on the free fractions F (β_p > 0,
-    or β_p = 0 with g_p < 0); none applies: converged. A flat step (Fl) is cut at the first slot
-    to reach zero. A trial is backtracked until feasible and F(trial) ≤ F(β), or its directional
-    derivative along the step is ≤ 0 (F's rounding is ε|F|, its slope's is ε|s|r). The loop also
-    stops on the gradient (1e-15), after 60 halvings, and at 500 passes. For π > S the Hessian
-    is singular; the flat pass reaches the minimiser, slowly (probe: up to 216 passes); the
-    controller does not reach that case: TP holds π ≤ C before substitution, and substitution
-    runs at TP only."""
+    or β_p = 0 with g_p < 0). A flat step (Fl) is cut at the first slot to reach zero. A trial is
+    backtracked until feasible and F(trial) ≤ F(β), or its directional derivative along the
+    step is ≤ 0 (F's rounding is ε|F|, its slope's is ε|s|r), at most 60 halvings; at most 500
+    passes. For π > S the Hessian is singular (rank ≤ S) and F is linear along its null space;
+    the controller reaches that case (F5: three FLUID slots on a two-component support, RR1-Q1),
+    and there the flat pass goes first where lstsq truncated (codex RR1-Q a, `_rr_direction`)."""
     pi, components = ln_phi.shape
     tau = 2.0 * (pi + components) * float(np.finfo(float).eps)
     a = np.exp(-ln_phi - np.max(-ln_phi, axis=0))  # (π, S), 1/φ scaled per component
@@ -392,19 +396,26 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
     def objective(beta: Array) -> float:
         return float(beta.sum() - z @ np.log(beta @ a))
 
+    def refused(reason: str, beta: Array) -> _RRNotConvergedError:
+        return _RRNotConvergedError(reason, _rr_kkt(beta, a, z, tau)[1])
+
     beta: Array = np.full(pi, float(z.sum()) / pi)
     value = objective(beta)
+    seen = {beta.tobytes()}
     for _ in range(500):
         e = beta @ a
         r = a @ (z / e)
         g = 1.0 - r
         free = np.flatnonzero((beta > 0.0) | (g < 0.0))
         if free.size == 0 or float(np.max(np.abs(g[free]))) <= 1e-15:
-            break
+            if _rr_kkt(beta, a, z, tau)[0]:
+                return beta
         h = (a * (z / e**2)) @ a.T
-        direction = _rr_direction(beta, g, r, h, free, tau)
+        direction = _rr_direction(beta, g, r, h, free, tau, flat_first=pi > components)
         if direction is None:
-            break  # converged
+            if _rr_kkt(beta, a, z, tau)[0]:
+                return beta
+            raise refused("no direction", beta)
         step, flat = direction
         if flat:
             limit, blocking = math.inf, -1
@@ -431,13 +442,54 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
                 break
             lam *= 0.5
         else:
-            break
+            if _rr_kkt(beta, a, z, tau)[0]:
+                return beta
+            raise refused("line search exhausted", beta)
         beta, value = trial, objective(trial)
-    return beta
+        if beta.tobytes() in seen:  # the passes are a function of β: a repeat is a cycle
+            if _rr_kkt(beta, a, z, tau)[0]:
+                return beta
+            raise refused("repeated iterate", beta)
+        seen.add(beta.tobytes())
+    if _rr_kkt(beta, a, z, tau)[0]:
+        return beta
+    raise refused("500 passes", beta)
+
+
+def _rr_kkt(beta: Array, a: Array, z: Array, tau: float) -> tuple[bool, float]:
+    """`_rachford_rice`'s stop test (codex RR-1 Q1) at β: whether every v_p ≤ τ r_p, and the
+    worst v_p / r_p (inf where β is not finite or some E_i ≤ 0, nan where some r_p is 0)."""
+    e = beta @ a
+    if not (np.all(np.isfinite(beta)) and np.all(e > 0.0)):
+        return False, math.inf
+    r = a @ (z / e)
+    g = 1.0 - r
+    v = np.where(beta > 0.0, np.abs(g), np.maximum(-g, 0.0))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        worst = float(np.max(v / r))
+    return bool(np.all(v <= tau * r)), worst
+
+
+class _RRNotConvergedError(Exception):
+    """`_rachford_rice` exited without its stop test (`reason`); `residual` is the worst
+    v_p / r_p at the last β. The callers route it as a failed substitution (codex RR1-Q b): a
+    FlashError, never a β and never a removal."""
+
+    def __init__(self, reason: str, residual: float) -> None:
+        super().__init__(f"{reason}, KKT residual {residual!r}")
+        self.reason = reason
+        self.residual = residual
 
 
 def _rr_direction(
-    beta: Array, g: Array, r: Array, h: Array, free: NDArray[np.intp], tau: float
+    beta: Array,
+    g: Array,
+    r: Array,
+    h: Array,
+    free: NDArray[np.intp],
+    tau: float,
+    *,
+    flat_first: bool = False,
 ) -> tuple[Array, bool] | None:
     """One pass's direction of `_rachford_rice` at β (gradient g = 1 − r, Hessian h, free slots
     `free`, τ = 2(π+S)ε): `(step, flat)`, or None where none of (N), (Fl), (C) applies
@@ -450,20 +502,29 @@ def _rr_direction(
     where q exceeds τ r (the gradient when the step is no descent), (Fl) a flat pass along the
     directions lstsq truncated, where ρ exceeds τ r and F is linear to rounding (unbounded step,
     `flat` true), or (C) a coordinate step into the held slot of most negative g_p/r_p beyond
-    τ r_p; none applies: converged."""
+    τ r_p; none applies: converged. **π > S** (`flat_first`, codex RR1-Q a): where the final
+    lstsq truncated (its rank below |F|) and ρ exceeds τ r, the flat pass goes first if its
+    step, clipped at the held zeros, is a nonzero descent (g·s < 0); otherwise the order above.
+    For π ≤ S the order above is unchanged."""
     pi = beta.size
     diagonal = np.diag(h)
     d = np.where(diagonal > 0.0, diagonal, 1.0)
     on = free
-    step = _rr_newton(h, d, g, on)
+    step, rank = _rr_newton(h, d, g, on)
     out = (beta[on] == 0.0) & (step[on] < 0.0)
     while out.any():  # hold: at most π re-solves
         on = on[~out]
-        step = _rr_newton(h, d, g, on)
+        step, rank = _rr_newton(h, d, g, on)
         out = (beta[on] == 0.0) & (step[on] < 0.0)
     q = h[np.ix_(on, on)] @ step[on]
     rho = g[on] + q
     bound = tau * r[on]
+    if flat_first and rank < on.size and np.any(np.abs(rho) > bound):
+        first = np.zeros(pi)
+        first[on] = -rho / d[on]
+        first[(beta == 0.0) & (first < 0.0)] = 0.0
+        if np.any(first != 0.0) and float(g @ first) < 0.0:
+            return first, True
     flat = False
     if np.any(np.abs(q) > bound):  # (N)
         if float(g @ step) >= 0.0:
@@ -485,15 +546,18 @@ def _rr_direction(
     return step, flat
 
 
-def _rr_newton(h: Array, d: Array, g: Array, on: NDArray[np.intp]) -> Array:
+def _rr_newton(h: Array, d: Array, g: Array, on: NDArray[np.intp]) -> tuple[Array, int]:
     """The Jacobi-scaled least-squares Newton step of `_rachford_rice` on the slots `on`, 0
-    elsewhere (D_pp = d_p^-1/2, d_p = h_pp or 1 where h_pp ≤ 0; rcond 1e-14)."""
+    elsewhere (D_pp = d_p^-1/2, d_p = h_pp or 1 where h_pp ≤ 0; rcond 1e-14), and the rank
+    lstsq used (0 where `on` is empty)."""
     step = np.zeros(g.size)
-    if on.size:
-        scale = 1.0 / np.sqrt(d[on])
-        scaled = h[np.ix_(on, on)] * np.outer(scale, scale)
-        step[on] = scale * np.linalg.lstsq(scaled, -g[on] * scale, rcond=1e-14)[0]
-    return step
+    if not on.size:
+        return step, 0
+    scale = 1.0 / np.sqrt(d[on])
+    scaled = h[np.ix_(on, on)] * np.outer(scale, scale)
+    solution, _, rank, _ = np.linalg.lstsq(scaled, -g[on] * scale, rcond=1e-14)
+    step[on] = scale * solution
+    return step, int(rank)
 
 
 def _ln_f(at: _At, n: Array, on: NDArray[np.bool_]) -> Array:
@@ -530,7 +594,10 @@ def solve_set(
     t = temperature
     float(z.sum())
     for _ in range(successive):
-        slots = _substitution(face, slots, z, pressure, t, records)
+        try:
+            slots = _substitution(face, slots, z, pressure, t, records)
+        except _RRNotConvergedError as failed:  # codex RR1-Q b: a failed substitution
+            raise FlashError(f"successive substitution: Rachford-Rice {failed}") from None
     if incipient is not None:
         try:
             solved, t, residual, iterations = _newton(
@@ -550,7 +617,10 @@ def solve_set(
             fallbacks += 1
             if fallbacks > _MAX_FALLBACK:
                 raise FlashError(f"no Gibbs descent after {_MAX_FALLBACK} substitutions") from None
-            slots = _substitution(face, stalled.slots, z, pressure, t, records)
+            try:
+                slots = _substitution(face, stalled.slots, z, pressure, t, records)
+            except _RRNotConvergedError as failed:  # codex RR1-Q b: a failed substitution
+                raise FlashError(f"fallback substitution: Rachford-Rice {failed}") from None
             if not slots:
                 raise FlashError("every slot vanished") from None
         except _VanishedError as gone:
@@ -573,7 +643,8 @@ def _substitution(
     records: list[str],
 ) -> list[Slot]:
     """One successive substitution: φ at the slots' compositions, β from Rachford-Rice, then
-    x_{p,i} = z_i / (φ_{p,i} E_i); a slot with β ≤ τ_β n is removed."""
+    x_{p,i} = z_i / (φ_{p,i} E_i); a slot with β ≤ τ_β n is removed. Rachford-Rice's
+    `_RRNotConvergedError` passes through before any record or removal."""
     on = z > 0.0
     ats = [_at(face, s.model, t, pressure, np.asarray(s.n), s.root) for s in slots]
     ln_phi = np.array([a.ln_phi[on] for a in ats])
