@@ -38,7 +38,6 @@ import io  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
 import platform  # noqa: E402
-import resource  # noqa: E402
 import shutil  # noqa: E402
 import statistics  # noqa: E402
 import struct  # noqa: E402
@@ -866,7 +865,7 @@ def child_main(spec_path: Path) -> int:
         for record in result:
             record["child_t0_ns"] = T0_NS
             record["child_import_ns"] = child.t_import_ns
-            record["peak_rss_mb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+            record["peak_rss_mb"] = _peak_rss_mb()
     Path(spec["result"]).write_text(json.dumps(result, default=str), encoding="utf-8")
     return 0
 
@@ -874,8 +873,25 @@ def child_main(spec_path: Path) -> int:
 # == parent =======================================================================================
 
 
-def load_average() -> float:
-    return os.getloadavg()[0]
+# The protocol runs on POSIX hosts. On Windows the module stays importable (its pure helpers are
+# tested there) and the two POSIX-only probes say so instead of failing at import.
+if sys.platform == "win32":
+
+    def _peak_rss_mb() -> float | None:
+        return None
+
+    def load_average() -> float:
+        raise NotImplementedError("the PERF protocol runs on POSIX hosts (os.getloadavg)")
+
+else:
+    import resource
+
+    def _peak_rss_mb() -> float | None:
+        """Peak resident set size of this process in MB (Linux ru_maxrss is in KiB)."""
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+
+    def load_average() -> float:
+        return float(os.getloadavg()[0])
 
 
 def git_state() -> tuple[str, bool]:

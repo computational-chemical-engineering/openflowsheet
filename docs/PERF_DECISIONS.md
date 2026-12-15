@@ -1056,3 +1056,18 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   miss 5 628 = distinct, solver/M1/M2 hits 4/1/0, F1 IAPWS 129/131/124 as registered, S1 calls(100)/calls(10) = 10.0).
   (4) falsifiers and poison: `tests/test_perf*.py tests/f5/test_exact_reuse.py` 144 passed (919 s): PASS. (5) F5 peak RSS +22 to +27 MB against bound +64: PASS. (6) `compiler_sha256`
   8746d30f1b83 unchanged: PASS. (7) card exists, regenerated with the supersession: PASS.
+
+## 2026-12-16: CI 49664049500 red; the benchmark files made portable and lint-clean (orchestrator)
+
+- windows-latest failed at collection of five test modules: `benchmarks/perf/run.py` imported POSIX-only `resource`
+  and called `os.getloadavg`. mypy failed `benchmarks/perf/card.py` on every platform (two errors), and ruff did not
+  pass card.py (26 E501 plus format). The run was cancelled once it could not pass.
+- DECISION PERF-win-1: the two POSIX probes are defined per platform (`sys.platform == "win32"` branch, so mypy checks
+  each side): on Windows `_peak_rss_mb()` is None and `load_average()` raises NotImplementedError (the protocol runs
+  on POSIX hosts; the module stays importable for its tested helpers). Linux behaviour unchanged (`ru_maxrss / 1024`,
+  `os.getloadavg()[0]`). Alternative: skip the five modules on Windows. Reversible by reverting this commit.
+- card.py: typed locals (no numerics), ruff format, long strings split by implicit concatenation; the parsed AST is
+  identical to before apart from the module docstring's usage line.
+- Checks: mypy clean for linux, win32, darwin; `ruff check .` and `ruff format --check .` clean; the five PERF modules
+  92 passed with CI's thread pins (OPENBLAS/OMP/MKL_NUM_THREADS=1). Without the pins the `fresh` fixture's F1 replay is
+  `compatible_reproduction` and 8 setup errors follow, at the unchanged head 9ce3df9b too: environment, not this change.
