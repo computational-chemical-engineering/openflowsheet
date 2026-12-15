@@ -3352,3 +3352,7 @@ it. P1 code complete; next PERF-6.
 - Codex request RR1-Q (Q-a pass order for π > S, default V2; Q-b refusal path; Q-c re-proof and whether a defect
   test) sent to hub 2026-12-15 ~06:20 CET, reply-by 18:00Z. RR1 continues with a fresh agent after the ruling.
 - POL-1 launched in the free slot (brief `docs/briefs/LINE07-POL-1.md`).
+- Codex RR1-Q answered 05:06Z (`docs/derivations/RR1-Q-codex.md`): Q-a V2 then RR-1's KKT stop; Q-b a dedicated
+  nonconvergence error as a failed substitution at both callers; Q-c a defect with a permanent 52-case regression, a
+  changed discrete closure is a STOP before any re-pin. Codex's independent run agrees (≤ 8 direction calls, KKT ≤
+  0.128 units). RR1b brief written; it launches when PERF-6b or POL-1 frees a slot (two-agent limit).
