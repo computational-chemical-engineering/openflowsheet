@@ -3527,3 +3527,15 @@ it. P1 code complete; next PERF-6.
   source beside the derivation-checker and the falsifier; sent when each lands (FL1-CHK, VS1-CHK), the first mail
   also asking for a second read of the PERF re-pin 9ce3df9b. Alternative reading: a codex check now of the re-pin
   alone (it is covered by the first mail).
+
+## 2026-12-15 FL1 landed (specifier, about 314k tokens): ADR 0064 Amendment 4 proposed (main 1227f2a1)
+
+- Early union at a bracket whose ends hold S slots and share one phase (phase-rule trigger, no width threshold);
+  acceptance (converged, no removal, no collapse, T in bracket, one TPD without witness) proved to imply the PH
+  solution; well-posedness iff the enthalpy jump exists; fallback bit for bit. The 1e-12 bisection closes on the τ_tm
+  band (T₃ − 2.3511e-7 predicted, − 2.3506e-7 measured); the box is (200, 1000) K (my H6 corrected). Predicted drum
+  44 -> 6 TP flashes. ADR 0080: the :326 bitwise check holds by construction (same flash code in solver and fresh
+  verifier); moved floats a D5 change judged under D4. WOs FL1-WO1, FL1-WO2 (Opus). OQ-5 (the saturated-outlet
+  targets) needs the user's preference. Spot-check: `fl1_reference.py --check` PASS (41 claims).
+- Three independent checks launched: derivation-checker (claims 1-5), codex FL1-CHK (with a second read of the PERF
+  re-pin), and the falsifier is the generator plus the checker's own numerics.
