@@ -3393,3 +3393,13 @@ it. P1 code complete; next PERF-6.
   sample 36.4 s (about 104 s before; host load 3.7). Suites green, F0 PASS no move. Orchestrator spot-check:
   `tests/f5/test_rr_stop.py` 76 passed at 52422b51.
 - Reviewer pass (brief `docs/briefs/LINE07-RR-review.md`) launched in the free slot: phase logic, a pin move.
+
+## 2026-12-15 RR review: 1 must-fix, 4 should-fix, 5 notes (wp/RR e53dceab, `docs/reviews/RR-review.md`)
+
+- reviewer (about 169k tokens): the stop rule sound (every returned β passes `_rr_kkt`, both callers convert before
+  use, π ≤ S order unchanged, RR1b-1..5 sound, loops bounded; RR1b-6 correct except the pin in a separate commit).
+  Must-fix 1: the π > S flat-first pass takes a clipped (non-flat) step; near-duplicate slots refused 16-46 % per δ
+  (old order with the new exits: 0); refusals swallowed by `_over_limit`/`_closure_within_tau_beta`. Fix proposed:
+  flat-first only without clipping (probes: 0 refusals in 2400, 52×6 permutations at the vertex, up to 16 lstsq calls).
+- The fix narrows codex RR1-Q a: codex request RR-REV-1 via hub, reply-by 2026-12-15T20:00Z, default the reviewer's
+  fix. Then one fix round (Opus) with the should-fixes; F5 re-measured.

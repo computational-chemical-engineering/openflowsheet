@@ -75,8 +75,10 @@ Running jobs (their notices reach the new context):
 - **POL-1 PASS** (wp/POL 9b2cf8a1; spot-check `--diff` PASS 0 moved). **POL-1b** (opus-engineer, brief
   `docs/briefs/LINE07-POL-1b.md`: D4.4 substitution, SYN-001/s11-th column maps) next; then reviewer, CI, merge.
 - **RR1b PASS** (wp/RR 52422b51; F5 capped 903 -> 0, cold ~104 -> 36 s one loaded sample; F5 state bitwise).
-  Running: **RR reviewer** (brief `docs/briefs/LINE07-RR-review.md`) and **POL-1b** (opus-engineer, worktree pol).
-  wp/RR merges after wp/PERF (it branches from 65c67bcd).
+  RR review (e53dceab): 1 must-fix (clipped flat-first starves Newton on near-duplicate slots), 4 should-fix. Codex
+  **RR-REV-1** via hub, reply-by 20:00Z (default: flat-first only without clipping); then an RR fix round (Opus, brief
+  to write from `docs/reviews/RR-review.md`). Running: **POL-1b** (opus-engineer, worktree pol). wp/RR merges after
+  wp/PERF.
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record
