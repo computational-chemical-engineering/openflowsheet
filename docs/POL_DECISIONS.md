@@ -97,3 +97,11 @@ Branch `wp/POL` from `main` ad865028. Brief `docs/briefs/LINE07-POL-1.md`. Appen
   (compared entry by entry).
 - Gate (c): NO ANCHOR 39 -> 29 (10 runs anchored, each passing its anchor at A0; worst error/τ_A: SYN-001 runs
   1.1e-8 to 2.8e-7, TH-C1 9.6e-5, TH-R1 2.3e-4).
+
+## Gates at POL-1b's head (eb666ef2, 2026-12-15)
+
+- F0 `--check` PASS (M1 50/50 ... M6 85/85 ... M9 42/42), 41 s. `--diff` PASS, 0 moved (M6 0/131), 43 s.
+  `f0_anchors.py --check` PASS byte for byte (61 runs) and `m6-identity.json` re-keys 70 sample keys.
+  `tests/test_f0_corpus_identity.py test_f0_diff.py test_s11_thermal_solve.py test_k02_flowsheet.py
+  test_t06_w5_corpus.py` 169 passed; surface suites 2545 passed, 28 skipped. ruff clean on touched files; project
+  mypy clean (507 files). Left: reviewer pass; F-4 (`phase_branch` signs); F-5 (run key trails under RR1b).
