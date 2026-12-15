@@ -68,8 +68,7 @@ Running jobs (their notices reach the new context):
   SUMMARY line (load flags; identity), then a fresh Sonnet finishes PERF-6 from `docs/briefs/LINE07-PERF-6.md` steps
   2-6 (count run, judges, card from `~/.cache/line07/perf6-card.py`, gate P1, manifest), with the brief's digest fixed
   to 284cd816aaa5 and timing-run2 named; timing-run1 (load-flagged, failed) stays as a record.
-- **Main CI 49390640800** (push of 05f59301), watcher shell `gh run watch --interval 300`, log
-  `~/.cache/line07/main-ci-49390640800.watch`. Green: nothing to do. Red: read the failing job, fix on a branch.
+- Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record
   `k0-native-licences.refreshed.json` there, NOT committed): `--check` pass, 1 pending (aarch64 glibc-crt outside its
