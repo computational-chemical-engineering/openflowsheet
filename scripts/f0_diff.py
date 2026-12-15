@@ -1,0 +1,600 @@
+"""F0's re-pin rule (ADR 0080 D4.1 to D4.5): `corpus_identity.py --diff` judges what moved.
+
+`--check` stays the bitwise gate. `--diff` measures the corpus as `--check` does, with each run's
+M4 fields kept as raw binary64 (`corpus_identity.m4_fields`), and judges every moved row:
+
+- a hash is equal or moved, never close (D4.1); a moved hash is judged through what it covers;
+- M4 (D4.2): reproduced bitwise by a second run in a fresh process (a), discrete results equal (e),
+  each numeric field within its drift tolerance of A0 and, where an anchor registers it, within
+  the anchor's tolerance (d); A0 and the anchors are `benchmarks/f0/anchors.json` (`f0_anchors.py`);
+- M2, M9 (D4.3): each moved term or file explained by a file the change edits; M6 (D4.4);
+- M1, M3, M5, M7, M8 are kept exact (D2): a move is a STOP.
+
+The report is `f0-diff.json` (schema `benchmarks/f0/f0-diff.schema.json`), with one summary line
+and the verdict PASS, RE-PIN, INVESTIGATE or STOP (D4.5). "The change" is every file that differs
+between the commit that last wrote the registry and the working tree (docs/POL_DECISIONS.md).
+
+The test seam (`OFS_F0_SEAM`, a JSON file of faults) acts in both runs of a `--diff`, the second
+one included, since it is read from the environment; a fault may name the process it acts in
+(`first`, `second`, `both`). It is for tests only and never set by the gate.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import platform as host
+import struct
+import subprocess
+import sys
+import tempfile
+from collections.abc import Mapping, Sequence
+from decimal import Decimal
+from pathlib import Path
+from typing import Any, Final
+
+ROOT: Final = Path(__file__).resolve().parent.parent
+FORMAT: Final = "f0-diff-v1"
+SCHEMA: Final = ROOT / "benchmarks" / "f0" / "f0-diff.schema.json"
+ANCHORS: Final = ROOT / "benchmarks" / "f0" / "anchors.json"
+SEAM_VARIABLE: Final = "OFS_F0_SEAM"
+PROCESS_VARIABLE: Final = "OFS_F0_PROCESS"
+VERDICTS: Final = ("PASS", "RE-PIN", "INVESTIGATE", "STOP")
+#: D4.2(d): T08-numerical-policy-v2 D2.1's drift tolerance on a solution state.
+TAU_DRIFT: Final = 1e-9
+#: D4.2(d): s_f = τ_kind / 1e-9 for ADR 0025 D5's kinds. A kind outside the table is compared
+#: relative only (s_f = 0).
+SCALES: Final[dict[str, float]] = {
+    "molar_flow": 31.0,
+    "temperature": 1000.0,
+    "pressure": 1e7,
+    "heat_rate": 1.01e6,
+}
+#: D2: the measures kept exact, with the clause that keeps each.
+KEPT_EXACT: Final[dict[str, str]] = {
+    "M1": "D2.4 exact hash validation",
+    "M3": "D2.7 R0 structural projection (OQ-3)",
+    "M5": "D2.3 the independent verifier",
+    "M7": "D2.2 replay",
+    "M8": "D2.6 schema round trips",
+}
+#: A flow column's last segments (T02 §6.4's column grammar): component, total and phase flows.
+_FLOW_TOTALS: Final = ("N", "L", "V")
+_FLOW_GROUPS: Final = ("n", "liq", "vap")
+
+
+# -- fields and their kinds ----------------------------------------------------------------------
+
+
+def kind(field: str) -> str | None:
+    """ADR 0025 D5's kind of an M4 field, by its id: `<stream>.T`, `.P`, `<unit>.Q`, and the flows
+    (`.n.<c>`, `.liq.<c>`, `.vap.<c>`, `.N`, `.L`, `.V`, and the `phase_branch` split flows).
+    `None` for any other id: compared relative only, and listed in the report."""
+    if field.startswith("phase_branch/"):
+        leaf = field.rsplit("/", 1)[1].split("[", 1)[0]
+        return "molar_flow" if leaf in ("liquid", "vapor", "liquid_total", "vapor_total") else None
+    parts = field.split(".")
+    if len(parts) == 2 and parts[1] in ("T", "P", "Q", *_FLOW_TOTALS):
+        return {"T": "temperature", "P": "pressure", "Q": "heat_rate"}.get(parts[1], "molar_flow")
+    if len(parts) == 3 and parts[1] in _FLOW_GROUPS:
+        return "molar_flow"
+    return None
+
+
+def numeric(value: Any) -> bool:
+    return isinstance(value, float | int) and not isinstance(value, bool)
+
+
+def fields(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """One run's M4 fields by name: `x/<id>` for the target state, `phase_branch/<path>`."""
+    out: dict[str, Any] = {
+        f"x/{name}": value for name, value in zip(raw["variable_ids"], raw["values"], strict=True)
+    }
+    out.update({f"phase_branch/{path}": value for path, value in raw["phase_branch"].items()})
+    return out
+
+
+def field_kind(name: str) -> str | None:
+    return kind(name[2:]) if name.startswith("x/") else kind(name)
+
+
+def encode(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """Raw M4 fields as JSON: floats as exact hex (D7.10), the sign of a zero kept."""
+
+    def one(value: Any) -> Any:
+        return value.hex() if isinstance(value, float) else value
+
+    return {
+        "state_sha256": raw["state_sha256"],
+        "variable_ids": list(raw["variable_ids"]),
+        "values": [one(v) for v in raw["values"]],
+        "phase_branch": {k: one(v) for k, v in raw["phase_branch"].items()},
+    }
+
+
+def decode(document: Mapping[str, Any]) -> dict[str, Any]:
+    def one(value: Any) -> Any:
+        return float.fromhex(value) if isinstance(value, str) and _is_hex(value) else value
+
+    return {
+        "state_sha256": document["state_sha256"],
+        "variable_ids": list(document["variable_ids"]),
+        "values": [float.fromhex(v) for v in document["values"]],
+        "phase_branch": {k: one(v) for k, v in document["phase_branch"].items()},
+    }
+
+
+def _is_hex(text: str) -> bool:
+    return text.lstrip("-").startswith("0x") or text in ("inf", "-inf", "nan")
+
+
+def ulps(a: float, b: float) -> int:
+    """The ulp distance of two binary64 values (D7.11); the two zeros are 0 apart."""
+
+    def ordered(x: float) -> int:
+        bits: int = struct.unpack("<q", struct.pack("<d", x))[0]
+        return bits if bits >= 0 else -(bits & 0x7FFFFFFFFFFFFFFF)
+
+    return abs(ordered(a) - ordered(b))
+
+
+def zero_pattern(values: Mapping[str, Any], signed: bool) -> dict[str, str]:
+    """D4.2(e): the null, NaN and exact-zero pattern; with `signed`, each zero's sign, which the
+    hash cannot show (`canonical.normalize_zero`)."""
+    out: dict[str, str] = {}
+    for name, value in values.items():
+        if value is None:
+            out[name] = "null"
+        elif numeric(value) and math.isnan(value):
+            out[name] = "nan"
+        elif numeric(value) and value == 0:
+            negative = signed and isinstance(value, float) and math.copysign(1.0, value) < 0
+            out[name] = "-0" if negative else "0"
+    return out
+
+
+def first_difference(a: Any, b: Any) -> str | None:
+    if a == b:
+        return None
+    if isinstance(a, Mapping) and isinstance(b, Mapping):
+        for key in sorted(set(a) | set(b), key=str):
+            if a.get(key, "<absent>") != b.get(key, "<absent>"):
+                return f"{key}: {a.get(key, '<absent>')!r} -> {b.get(key, '<absent>')!r}"
+    if isinstance(a, list) and isinstance(b, list):
+        for index, (x, y) in enumerate(zip(a, b, strict=False)):
+            if x != y:
+                return f"[{index}]: {x!r} -> {y!r}"
+        return f"length {len(a)} -> {len(b)}"
+    return f"{a!r} -> {b!r}"
+
+
+# -- the test seam -------------------------------------------------------------------------------
+
+
+def _seam() -> list[dict[str, Any]]:
+    path = os.environ.get(SEAM_VARIABLE)
+    if not path:
+        return []
+    process = "second" if os.environ.get(PROCESS_VARIABLE) == "2" else "first"
+    faults: list[dict[str, Any]] = json.loads(Path(path).read_text(encoding="utf-8"))
+    return [f for f in faults if f.get("process", "both") in ("both", process)]
+
+
+def apply_seam(run: str, documents: Mapping[str, Any], raw: dict[str, Any]) -> Mapping[str, Any]:
+    """Seeded faults on one run (tests only; `OFS_F0_SEAM`). `add` moves a target-state value by
+    `delta` and re-hashes it, so the run's artifacts carry the moved state consistently; `sign`
+    turns a +0.0 of the target state into -0.0 (its hash does not move); `flip_check` flips
+    one check's result in the certificate."""
+    from openflowsheet.canonical import state_sha256  # noqa: PLC0415
+
+    faults = [f for f in _seam() if f.get("run") == run]
+    if not faults:
+        return documents
+    text = json.dumps(documents, sort_keys=True)
+    for fault in faults:
+        if fault["kind"] in ("add", "sign"):
+            index = raw["variable_ids"].index(fault["field"])
+            old = raw["state_sha256"]
+            value = raw["values"][index]
+            raw["values"][index] = value + fault["delta"] if fault["kind"] == "add" else -0.0
+            raw["state_sha256"] = state_sha256(raw["values"], raw["variable_ids"])
+            text = text.replace(old, raw["state_sha256"])
+    moved: dict[str, Any] = json.loads(text)
+    for fault in faults:
+        if fault["kind"] == "flip_check":
+            check = moved["solution-certificate.json"]["checks"][fault["index"]]
+            check["result"] = "fail" if check["result"] != "fail" else "pass"
+    return moved
+
+
+def apply_measure_seam(measured: dict[str, Any]) -> None:
+    """The seam's `move_hash`: one registered hash of a measure replaced, no file edited."""
+    for fault in _seam():
+        if fault["kind"] == "move_hash":
+            entry = measured[fault["measure"]][fault["key"]]
+            if isinstance(entry, str):
+                measured[fault["measure"]][fault["key"]] = hashlib.sha256(
+                    entry.encode()
+                ).hexdigest()
+            else:
+                entry[fault["field"]] = hashlib.sha256(
+                    str(entry[fault["field"]]).encode()
+                ).hexdigest()
+
+
+# -- the change, the fingerprint, the second run --------------------------------------------------
+
+
+def _git(*arguments: str) -> str:
+    return subprocess.run(
+        ["git", *arguments], cwd=ROOT, check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+def registry_commit(registry: Path) -> str:
+    """The commit that last wrote the registry: the base the change is measured from."""
+    return _git("log", "-1", "--format=%H", "--", str(registry.relative_to(ROOT)))
+
+
+def edited_files(base: str) -> set[str]:
+    """Every tracked file that differs between `base` and the working tree, and every untracked
+    file not ignored."""
+    changed = _git("diff", "--name-only", base).splitlines()
+    untracked = _git("ls-files", "--others", "--exclude-standard").splitlines()
+    return {line for line in (*changed, *untracked) if line}
+
+
+def fingerprint() -> dict[str, Any]:
+    """What this WO can record of D7.2's fingerprint; the full member is WO-POL-5's."""
+    import numpy as np  # noqa: PLC0415
+    from t08_rc import machine_class  # noqa: PLC0415
+
+    return {
+        "machine_class": machine_class(),
+        "platform": host.platform(),
+        "libc": "-".join(host.libc_ver()),
+        "python": sys.version.split()[0],
+        "numpy": np.__version__,
+        "threads": {
+            name: os.environ.get(name)
+            for name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
+        },
+    }
+
+
+def second_run(selection: Sequence[str]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """D4.2(a): the selected runs measured again in a fresh interpreter (`--measure-runs`), with
+    the same seam; returns `(per-run measures, raw M4 fields)`."""
+    with tempfile.TemporaryDirectory() as scratch:
+        request, result = Path(scratch) / "runs.json", Path(scratch) / "result.json"
+        request.write_text(json.dumps(sorted(selection)), encoding="utf-8")
+        environment = {**os.environ, PROCESS_VARIABLE: "2", "PYTHONPATH": str(ROOT / "src")}
+        subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "scripts" / "corpus_identity.py"),
+                "--measure-runs",
+                str(request),
+                "--out",
+                str(result),
+            ],
+            cwd=ROOT,
+            env=environment,
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        document = json.loads(result.read_text(encoding="utf-8"))
+    return document["measures"], {k: decode(v) for k, v in document["raw"].items()}
+
+
+# -- judging -------------------------------------------------------------------------------------
+
+
+class Row:
+    """One moved row: its findings, each `stop`, `investigate` or `ok` (D4.5's precedence)."""
+
+    def __init__(self, measure: str, key: str, old: Any, new: Any) -> None:
+        self.document: dict[str, Any] = {
+            "measure": measure,
+            "key": key,
+            "old": old,
+            "new": new,
+            "explanation": {},
+            "discrete": [],
+            "reasons": [],
+        }
+        self.level = "ok"
+
+    def flag(self, level: str, reason: str) -> None:
+        order = ("ok", "investigate", "stop")
+        if order.index(level) > order.index(self.level):
+            self.level = level
+        self.document["reasons"].append(f"{level.upper()}: {reason}")
+
+    def discrete(self, name: str, old: Any, new: Any) -> None:
+        difference = first_difference(old, new)
+        self.document["discrete"].append(
+            {"name": name, "equal": difference is None, "first_difference": difference}
+        )
+        if difference is not None:
+            self.flag("investigate", f"discrete result {name} differs ({difference})")
+
+    def finish(self) -> dict[str, Any]:
+        self.document["verdict"] = {"ok": "RE-PIN", "investigate": "INVESTIGATE", "stop": "STOP"}[
+            self.level
+        ]
+        return self.document
+
+
+def _ratio(x: float, y: float, tau: float, scale: float) -> float:
+    """|x − y| / (τ · max(|x|, |y|, s_f)) (ADR 0079 D4.3's form); 0 when equal."""
+    if x == y:
+        return 0.0
+    return abs(x - y) / (tau * max(abs(x), abs(y), scale))
+
+
+def judge_m4(
+    row: Row,
+    new: Mapping[str, Any],
+    anchors: Mapping[str, Any] | None,
+) -> None:
+    """D4.2(b) to (e) for one moved run, against A0 and the run's anchor. D4.2(e)'s zero pattern
+    carries the sign of each zero of the target state (raw, before canonicalization)."""
+    if anchors is None or row.document["key"] not in anchors["runs"]:
+        row.flag("investigate", "no A0 for this run (benchmarks/f0/anchors.json)")
+        return
+    entry = anchors["runs"][row.document["key"]]
+    a0 = fields(decode(entry["a0"]))
+    now = fields(new)
+    row.discrete(
+        "variable_ids",
+        sorted(k for k in a0 if k.startswith("x/")),
+        sorted(k for k in now if k.startswith("x/")),
+    )
+    row.discrete(
+        "phase_branch labels",
+        {k: v for k, v in a0.items() if k.startswith("phase_branch/") and not numeric(v)},
+        {k: v for k, v in now.items() if k.startswith("phase_branch/") and not numeric(v)},
+    )
+    row.discrete("null, NaN and zero pattern", zero_pattern(a0, True), zero_pattern(now, True))
+    anchor = entry["anchor"]
+    families: dict[str, dict[str, Any]] = {}
+    moved: list[dict[str, Any]] = []
+    unclassified: list[str] = []
+    compared = 0
+    for name in sorted(set(a0) & set(now)):
+        x, a = now[name], a0[name]
+        if not (numeric(x) and numeric(a)):
+            continue
+        x, a = float(x), float(a)
+        if not (math.isfinite(x) and math.isfinite(a)):
+            continue  # the NaN pattern is discrete (D4.2(e)); an infinity has no ratio
+        compared += 1
+        field_kind_ = field_kind(name)
+        if field_kind_ is None:
+            unclassified.append(name)
+        family = families.setdefault(
+            field_kind_ or "relative-only", {"anchor": None, "drift": None}
+        )
+        drift = _ratio(x, a, TAU_DRIFT, SCALES.get(field_kind_ or "", 0.0))
+        if family["drift"] is None or drift > family["drift"]["ratio"]:
+            family["drift"] = {"ratio": drift, "field": name}
+        column = name[2:] if name.startswith("x/") else None
+        if anchor is not None and column in anchor["fields"]:
+            registered = anchor["fields"][column]
+            ratio = (
+                float(abs(Decimal(repr(x)) - Decimal(registered["value"]))) / registered["tau_A"]
+            )
+            if family["anchor"] is None or ratio > family["anchor"]["ratio"]:
+                family["anchor"] = {"ratio": ratio, "field": name}
+        if x.hex() != a.hex():
+            moved.append({"field": name, "a0": a.hex(), "new": x.hex(), "ulps": ulps(x, a)})
+    row.document.update(
+        {
+            "families": families,
+            "n_fields": compared,
+            "no_anchor": anchor is None,
+            "label": "regression only, not validation" if anchor is None else "anchored",
+            "moved_floats": moved,
+            "relative_only_fields": unclassified,
+        }
+    )
+    for family_name, family in families.items():
+        for check in ("anchor", "drift"):
+            found = family[check]
+            if found is not None and found["ratio"] > 1.0:
+                row.flag(
+                    "investigate",
+                    f"{check} ratio {found['ratio']:.6g} > 1 at {found['field']} ({family_name})",
+                )
+
+
+def _parse_model_version(text: str) -> dict[str, str] | None:
+    """D4.3's terms of a v1 `model_version`: `<configuration>-<impl12>-<data12>@<structure>`."""
+    if "@" not in text:
+        return None
+    left, structure = text.rsplit("@", 1)
+    parts = left.rsplit("-", 2)
+    if len(parts) != 3:
+        return None
+    return {
+        "configuration": parts[0],
+        "implementation": parts[1],
+        "data_lock": parts[2],
+        "structure": structure,
+    }
+
+
+def judge_m2(row: Row, edited: set[str], m9_explained: bool) -> None:
+    old, new = row.document["old"], row.document["new"]
+    if old.get("constants_sha256") != new.get("constants_sha256"):
+        row.flag("investigate", "constants_sha256 moved: a data change, outside D4.3 (D4.6)")
+    if old.get("model_version") == new.get("model_version"):
+        return
+    before = _parse_model_version(str(old.get("model_version")))
+    after = _parse_model_version(str(new.get("model_version")))
+    if before is None or after is None:
+        row.flag("stop", "model_version not decomposable into D4.3's terms: unexplained")
+        return
+    terms = sorted(term for term in before if before[term] != after[term])
+    row.document["explanation"]["moved_terms"] = terms
+    source = sorted(path for path in edited if path.startswith("src/openflowsheet/"))
+    for term in terms:
+        if term == "implementation" and not m9_explained:
+            row.flag("stop", "implementation term moved with no explained M9 move")
+        elif term in ("configuration", "data_lock"):
+            row.flag("investigate", f"{term} term moved: an input or data change (D4.3, D4.6)")
+        elif term == "structure" and not source:
+            row.flag("stop", "structure term moved and the change edits no file under src/")
+
+
+def judge(
+    registered: Mapping[str, Any],
+    measured: Mapping[str, Any],
+    raw: Mapping[str, Any],
+    *,
+    anchors: Mapping[str, Any] | None,
+    edited: set[str],
+    rerun: Any = second_run,
+    subset: bool = False,
+) -> tuple[str, list[dict[str, Any]], dict[str, dict[str, int]]]:
+    """D4.5's verdict, the moved rows and per-measure counts. `measured` may be a subset of the
+    measures, and with `subset` (tests) the measured rows alone are judged; a missing or extra
+    row is a STOP."""
+    rows: list[Row] = []
+    counts: dict[str, dict[str, int]] = {}
+    for measure, actual in measured.items():
+        expected = registered["measures"][measure]
+        keys = sorted(set(actual) if subset else set(expected) | set(actual))
+        moved = [k for k in keys if expected.get(k) != actual.get(k)]
+        counts[measure] = {
+            "compared": len(keys),
+            "equal": len(keys) - len(moved),
+            "moved": len(moved),
+        }
+        rows.extend(Row(measure, k, expected.get(k), actual.get(k)) for k in moved)
+    m9_moved = [row for row in rows if row.document["measure"] == "M9"]
+    m9_explained = bool(m9_moved) and all(row.document["key"] in edited for row in m9_moved)
+    moved_runs = {
+        row.document["key"]
+        for row in rows
+        if row.document["measure"] in ("M2", "M3", "M4", "M5", "M6")
+        and not row.document["key"].startswith("sample/")
+    }
+    second: tuple[dict[str, Any], dict[str, Any]] | None = (
+        rerun(sorted(moved_runs)) if moved_runs else None
+    )
+    for row in rows:
+        measure, key = row.document["measure"], row.document["key"]
+        if row.document["old"] is None or row.document["new"] is None:
+            row.flag(
+                "stop",
+                "registered, not measured"
+                if row.document["new"] is None
+                else "measured, not registered",
+            )
+            continue
+        if measure in KEPT_EXACT:
+            row.flag("stop", f"kept exact: {KEPT_EXACT[measure]}")
+        if second is not None and key in moved_runs:
+            again = second[0].get(key, {}).get(measure)
+            same_raw = encode(second[1][key]) == encode(raw[key]) if key in raw else True
+            row.document["reproduced"] = again == row.document["new"] and same_raw
+            if not row.document["reproduced"]:
+                row.flag(
+                    "stop", "not reproduced by a second run in a fresh process (D4.2(a), D2.1)"
+                )
+        if measure == "M9":
+            row.document["explanation"]["edited"] = key in edited
+            if key not in edited:
+                row.flag("stop", f"{key}: hash moved and the change does not edit the file")
+        elif measure == "M2":
+            judge_m2(row, edited, m9_explained)
+        elif measure == "M6":
+            if key.startswith("sample/"):
+                row.flag(
+                    "stop",
+                    "M6 sample key moved: D4.4's substitution needs the registered "
+                    "identity members, which the registry does not hold",
+                )
+            elif row.document["old"]["n_keys"] != row.document["new"]["n_keys"]:
+                row.discrete("n_keys", row.document["old"]["n_keys"], row.document["new"]["n_keys"])
+            elif key not in {r.document["key"] for r in rows if r.document["measure"] == "M4"} and (
+                not m9_explained
+            ):
+                row.flag(
+                    "stop",
+                    "key trail moved with neither its run's state nor an explained "
+                    "implementation term moved",
+                )
+        elif measure == "M4":
+            row.discrete(
+                "n_state_hashes",
+                row.document["old"]["n_state_hashes"],
+                row.document["new"]["n_state_hashes"],
+            )
+            judge_m4(row, raw[key], anchors)
+    documents = [row.finish() for row in rows]
+    levels = {d["verdict"] for d in documents}
+    verdict = (
+        "STOP"
+        if "STOP" in levels
+        else "INVESTIGATE"
+        if "INVESTIGATE" in levels
+        else "RE-PIN"
+        if documents
+        else "PASS"
+    )
+    return verdict, documents, counts
+
+
+def summary_line(verdict: str, counts: Mapping[str, Mapping[str, int]]) -> str:
+    moved = sum(c["moved"] for c in counts.values())
+    parts = ", ".join(f"{m} {c['moved']}/{c['compared']}" for m, c in counts.items())
+    return f"F0 DIFF {verdict}: {moved} moved ({parts})"
+
+
+def report(
+    verdict: str,
+    rows: list[dict[str, Any]],
+    counts: Mapping[str, Mapping[str, int]],
+    *,
+    registry: Path,
+    reason: str | None,
+    edited: set[str],
+    base: str,
+    anchors_path: Path = ANCHORS,
+) -> dict[str, Any]:
+    """D4.5's `f0-diff.json`."""
+    anchors_sha = (
+        hashlib.sha256(anchors_path.read_bytes()).hexdigest() if anchors_path.exists() else None
+    )
+    anchor_files: dict[str, str] = {}
+    if anchors_path.exists():
+        for path in json.loads(anchors_path.read_text(encoding="utf-8"))["anchor_files"]:
+            anchor_files[path] = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+    return {
+        "format": FORMAT,
+        "verdict": verdict,
+        "summary": summary_line(verdict, counts),
+        "registry_sha256": hashlib.sha256(registry.read_bytes()).hexdigest(),
+        "registry_commit": base,
+        "commit": _git("rev-parse", "HEAD"),
+        "dirty": bool(_git("status", "--porcelain")),
+        "fingerprint": fingerprint(),
+        "reason": reason,
+        "anchors_sha256": anchors_sha,
+        "anchor_files": anchor_files,
+        "edited_files": sorted(edited),
+        "measures": dict(counts),
+        "rows": rows,
+    }
+
+
+def validate(document: Mapping[str, Any]) -> None:
+    import jsonschema  # noqa: PLC0415
+
+    jsonschema.validate(document, json.loads(SCHEMA.read_text(encoding="utf-8")))

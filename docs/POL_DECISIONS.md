@@ -1,0 +1,45 @@
+# POL decisions (LINE07 work order POL-1: combined lean WO-POL-1, ADR 0080 D4 with WO-POL-2's anchors)
+
+Branch `wp/POL` from `main` ad865028. Brief `docs/briefs/LINE07-POL-1.md`. Append-only.
+
+## Decisions
+
+- DECISION POL-1-1 (2026-12-15): raw M4 fields come from a capture seam, not the artifacts. -> `corpus_identity.captured_states`
+  wraps `canonical.state_sha256` (in `canonical` and every loaded module that bound it; all restored on exit) and keeps
+  `(order, values)` per digest before zero normalization. Reason: K05 bundles carry no `solution-state.json` and canonical
+  JSON writes -0.0 as 0, so neither the K05 target state nor any sign of zero is in the artifacts. `--check` does not enter
+  the seam (`runs(raw=None)` is the old path). Alternative: write raw values into bundles (changes artifacts).
+- DECISION POL-1-2: "the commit's own edits" (D4.3) = every file differing between the commit that last wrote
+  `benchmarks/f0/corpus.json` and the working tree, plus untracked files. Alternative: `HEAD^` only. Reversible in
+  `f0_diff.edited_files`.
+- DECISION POL-1-3: D4.3 M2 terms of a v1 `model_version` `<configuration>-<impl12>-<data12>@<structure>`: implementation
+  explained only by an explained M9 move; configuration, data lock and `constants_sha256` moves are data changes
+  (INVESTIGATE, D4.6); structure explained by any edited file under `src/openflowsheet/` (coarse). A form that does not
+  parse is unexplained (STOP).
+- DECISION POL-1-4: D4.4 is not implementable on the current registry: it holds no `_identity` members (implementation
+  sha256 is only a 12-hex prefix in `model_version`). A moved M6 sample key is therefore a STOP. M6 run trails (OQ-4):
+  a count change is a discrete difference (INVESTIGATE); a digest move is explained by its run's M4 move or an explained
+  M9 move, else STOP. Follow-up: `--record` stores the identity members so D4.4 works after the next re-pin.
+- DECISION POL-1-5: anchors. A run is anchored where `benchmarks/registry.yaml` registers its case
+  `verified_at_reference` (corpus `expected`, or a case's own `reference_key`) and the tested T06 comparator
+  `tests/test_t06_w5_corpus.expected_root` maps it to state columns; tau_A is T02 §6.4's allowance (3.1e-7 mol/s, 1e-5 K,
+  0.1 Pa, 1e-2 W; `tests/t06_support.ALLOWANCE`). 22 runs anchored. No new reference-to-column mapping was invented.
+- DECISION POL-1-6: `f0_anchors.py --check` rebuilds from the anchor sources and the committed A0 values (re-validated
+  by hash against the registry at `a0_commit`), without solving, so it keeps passing after a re-pin (A0 never moves,
+  D4.2(f)). `--emit --at COMMIT` solves and refuses unless the tree equals COMMIT in `src/`, `tests/`, `benchmarks/`.
+- DECISION POL-1-7: `--record` once the registry exists needs `--report f0-diff.json` with verdict RE-PIN, a reason and
+  `registry_sha256` equal to the registry's bytes; it appends `{parent: report.commit, reason, report_sha256}`.
+
+## Findings
+
+- F-1 (OQ-2): no registered independent reference found for `s11-gp` (S11.A69-A71 are self-consistency) or `m02` C1:
+  NO ANCHOR, as the ADR's default.
+- F-2: anchors registered but not mapped to columns by any tested comparator, so NO ANCHOR in this WO (regression only):
+  `s11-th` x3 (thermal_reference.yaml; column maps live in `tests/test_s11_thermal_solve.py`), SYN-001 once-through,
+  high-recycle, all-liquid-310K, all-vapor-420K (k05 and g8), the A02 family (t02/t03/t04 references, outside D4.2(c)'s
+  table), T06 REF01-07, PC2, STA03-degC/-kgs (no registration of their own). Four runs end without a certificate
+  (UL-C3X, A02-352-vapor-guess-410, A02-360-no-guess, GP-M2): no M4 float.
+- F-3: field kinds outside ADR 0025 D5's table, compared relative only (D4.2(d) default): `*.sat.V`, `*.sat.L` (9 each),
+  `*.W` (7), `*.xi` (4) in A0.
+- F-4: `phase_branch` flows come from canonical JSON, so their sign of zero is not observable; the signed-zero check
+  covers the target state only. A0 holds no negative zero.

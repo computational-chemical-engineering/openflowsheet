@@ -25,7 +25,11 @@ M8 runs the schema round-trip tests in a subprocess, as RC step 7 runs its corpu
 every node id, so a removed case is a diff.
 
     PYTHONPATH=src .venv/bin/python scripts/corpus_identity.py --check [--log PATH]
-    PYTHONPATH=src .venv/bin/python scripts/corpus_identity.py --record   # writes the registry
+    PYTHONPATH=src .venv/bin/python scripts/corpus_identity.py --diff [--reason TEXT] [--out PATH]
+    PYTHONPATH=src .venv/bin/python scripts/corpus_identity.py --record [--report f0-diff.json]
+
+`--diff` is ADR 0080 D4's re-pin rule (`scripts/f0_diff.py`); once the registry exists, `--record`
+writes it only after a RE-PIN report and appends the re-pin to its `repins` list.
 """
 
 from __future__ import annotations
@@ -328,20 +332,116 @@ def runs(
     selection: Sequence[tuple[str, str]] | None = None,
     documents: Mapping[str, Mapping[str, Any]] | None = None,
     requests: dict[str, list[dict[str, Any]]] | None = None,
+    raw: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """M2-M6 per run, keyed `<set>/<name>`. `documents` replaces a g8 run's revision (tests);
-    `requests`, when given, receives each run's cache-key inputs, in order (`--record`)."""
+    `requests`, when given, receives each run's cache-key inputs, in order (`--record`); `raw`,
+    when given, receives each run's M4 fields as raw binary64 (`m4_fields`; `--diff` and
+    `f0_anchors.py`), after the test seam (`f0_diff.apply_seam`) has acted on the run."""
     result: dict[str, dict[str, Any]] = {}
     with pinned_threads(), tempfile.TemporaryDirectory() as scratch:
         for index, (run_set, name) in enumerate(selection or run_corpus()):
+            run = f"{run_set}/{name}"
             directory = Path(scratch) / f"{index:03d}"
             captured: list[dict[str, Any]] | None = None if requests is None else []
-            with recorded_cache_keys(captured) as keys:
+            with (
+                recorded_cache_keys(captured) as keys,
+                captured_states() if raw is not None else contextlib.nullcontext({}) as states,
+            ):
                 solve(run_set, name, directory, (documents or {}).get(name))
-            result[f"{run_set}/{name}"] = run_measures(*artifacts(directory), keys)
+            manifest, found_documents = artifacts(directory)
+            found: Mapping[str, Any] = found_documents
+            if raw is not None:
+                from f0_diff import apply_seam  # noqa: PLC0415
+
+                raw[run] = m4_fields(found, states)
+                found = apply_seam(run, found, raw[run])
+            result[run] = run_measures(manifest, found, keys)
             if requests is not None and captured:
-                requests[f"{run_set}/{name}"] = captured
+                requests[run] = captured
     return result
+
+
+@contextlib.contextmanager
+def captured_states() -> Iterator[dict[str, tuple[tuple[str, ...], tuple[float, ...]]]]:
+    """Every state `canonical.state_sha256` hashes while the context is open, by digest:
+    `(order, values)` with the values as given, before the zero normalization, so the sign of a
+    zero survives (ADR 0080 Amendment 1 item 1). The function is replaced in `canonical` and in
+    every loaded `openflowsheet` module that bound it by name; each is restored on exit,
+    including modules first imported inside the context. The hash itself is the original's."""
+    import numpy as np  # noqa: PLC0415
+
+    from openflowsheet import canonical  # noqa: PLC0415
+
+    original = canonical.state_sha256
+    states: dict[str, tuple[tuple[str, ...], tuple[float, ...]]] = {}
+
+    def capturing(x: Any, order: Sequence[str]) -> str:
+        value = original(x, order)
+        if isinstance(x, Mapping):
+            values = tuple(float(x[name]) for name in order)
+        elif isinstance(x, np.ndarray):
+            values = tuple(float(item) for item in x.tolist())
+        else:
+            values = tuple(float(item) for item in x)
+        states[value] = (tuple(order), values)
+        return value
+
+    def bound(target: Any) -> list[tuple[Any, str]]:
+        return [
+            (module, attribute)
+            for name, module in list(sys.modules.items())
+            if module is not None and (name == "openflowsheet" or name.startswith("openflowsheet."))
+            for attribute, member in list(vars(module).items())
+            if member is target
+        ]
+
+    for module, attribute in bound(original):
+        setattr(module, attribute, capturing)
+    try:
+        yield states
+    finally:
+        for module, attribute in bound(capturing):
+            setattr(module, attribute, original)
+
+
+def _leaves(node: Any, path: str) -> Iterator[tuple[str, Any]]:
+    if isinstance(node, Mapping):
+        for key in sorted(node):
+            yield from _leaves(node[key], f"{path}/{key}" if path else str(key))
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from _leaves(value, f"{path}[{index}]")
+    else:
+        yield path, node
+
+
+def m4_fields(
+    documents: Mapping[str, Any], states: Mapping[str, tuple[tuple[str, ...], tuple[float, ...]]]
+) -> dict[str, Any]:
+    """ADR 0080 D4.2(b)'s M4 fields of one run: the certificate's target state as hashed (its
+    ids in order and raw values; `solution-state.json` holds the same state, checked here), and
+    the leaves of the certificate's `phase_branch` (labels and flows, as the artifact holds
+    them: canonical JSON, so without the sign of a zero). A run without a certificate has none."""
+    certificate = documents.get("solution-certificate.json")
+    if not isinstance(certificate, Mapping) or not certificate.get("target_state_sha256"):
+        return {"state_sha256": None, "variable_ids": [], "values": [], "phase_branch": {}}
+    target = certificate["target_state_sha256"]
+    if target not in states:
+        raise RuntimeError(f"the target state {target} was not hashed by canonical.state_sha256")
+    order, values = states[target]
+    state = documents.get("solution-state.json")
+    if isinstance(state, Mapping) and (
+        list(state["variable_ids"]) != list(order)
+        or any(float(state["variables"][k]) != v for k, v in zip(order, values, strict=True))
+    ):
+        raise RuntimeError(f"solution-state.json is not the target state {target}")
+    return {
+        "state_sha256": target,
+        "variable_ids": list(order),
+        "values": list(values),
+        "phase_branch": dict(_leaves(certificate.get("phase_branch") or {}, "")),
+    }
 
 
 # -- M6: the cache keys of a committed request sample ---------------------------------------------
@@ -799,10 +899,13 @@ def _m7_off_reference(
     return answer, found
 
 
-def measure_all(requests: dict[str, list[dict[str, Any]]] | None = None) -> dict[str, Any]:
+def measure_all(
+    requests: dict[str, list[dict[str, Any]]] | None = None,
+    raw: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Every measure. `requests` (`--record`) receives the runs' cache-key inputs, and the M6
-    sample is written from them before it is measured."""
-    per_run = runs(requests=requests)
+    sample is written from them before it is measured; `raw` (`--diff`) the runs' M4 fields."""
+    per_run = runs(requests=requests, raw=raw)
     if requests is not None:
         M6_SAMPLE.write_text(
             json.dumps(m6_sample_entries(requests), indent=1, sort_keys=True) + "\n",
@@ -910,13 +1013,22 @@ def summary(results: Mapping[str, Mapping[str, Any]]) -> tuple[bool, str]:
     return passed, f"F0 {'PASS' if passed else 'FAIL'}: " + ", ".join(parts)
 
 
-def record() -> int:
+def record(report: Path | None = None, registry: Path = REGISTRY) -> int:
+    """Write the registry. Once it exists, only after a RE-PIN report of `--diff` against these
+    very bytes (ADR 0080 D4.5): the report's `{parent, reason, report_sha256}` is appended to the
+    registry's `repins` list, which a re-record otherwise keeps."""
     platform = reference_class()
     if platform != REFERENCE_PLATFORM:
         # Review note 9: a re-record elsewhere would move where M4, M6's trails and M7's mode
         # are judged; the registry is written on the reference platform only.
         print(f"--record refused on {platform}: the reference platform is {REFERENCE_PLATFORM}")
         return 2
+    repins: list[dict[str, Any]] = []
+    if registry.exists():
+        refusal, repins = repin_entries(registry, report)
+        if refusal:
+            print(f"--record refused: {refusal}")
+            return 2
     document = {
         "format": FORMAT,
         "reference_platform": platform,
@@ -930,9 +1042,84 @@ def record() -> int:
         "measures": measure_all(requests={}),
         "archived_outputs": archived_outputs(),
     }
-    REGISTRY.parent.mkdir(parents=True, exist_ok=True)
-    REGISTRY.write_text(json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"recorded {REGISTRY.relative_to(ROOT)}")
+    write_registry(document, repins, registry)
+    return 0
+
+
+def repin_entries(registry: Path, report: Path | None) -> tuple[str | None, list[dict[str, Any]]]:
+    """`(refusal, repins)`: the registry's `repins` list with this re-pin's entry appended, or why
+    the re-pin is refused (no report, not RE-PIN, or a report on other registry bytes)."""
+    if report is None:
+        return "the registry exists: a re-pin needs a RE-PIN report (--report f0-diff.json)", []
+    data = report.read_bytes()
+    diff = json.loads(data)
+    if diff.get("verdict") != "RE-PIN":
+        return f"the report's verdict is {diff.get('verdict')}, not RE-PIN", []
+    if diff.get("registry_sha256") != sha256(registry.read_bytes()):
+        return "the report judged other registry bytes than the registry's", []
+    if not diff.get("reason"):
+        return "the report carries no reason (D4.5)", []
+    repins: list[dict[str, Any]] = list(json.loads(registry.read_text("utf-8")).get("repins", []))
+    repins.append(
+        {"parent": diff["commit"], "reason": diff["reason"], "report_sha256": sha256(data)}
+    )
+    return None, repins
+
+
+def write_registry(
+    document: dict[str, Any], repins: Sequence[Mapping[str, Any]], registry: Path = REGISTRY
+) -> None:
+    if repins:
+        document["repins"] = list(repins)
+    registry.parent.mkdir(parents=True, exist_ok=True)
+    registry.write_text(json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"recorded {registry.relative_to(ROOT) if registry.is_relative_to(ROOT) else registry}")
+
+
+def diff(out: Path, reason: str | None, registry: Path = REGISTRY) -> int:
+    """`--diff` (ADR 0080 D4): every measure, judged by `f0_diff`; writes `out`, prints one line.
+    Exit 0 on PASS and RE-PIN, 1 on INVESTIGATE and STOP."""
+    import f0_diff  # noqa: PLC0415
+
+    registered = json.loads(registry.read_text(encoding="utf-8"))
+    raw: dict[str, dict[str, Any]] = {}
+    measured = measure_all(raw=raw)
+    f0_diff.apply_measure_seam(measured)
+    platform = reference_class()
+    if platform != registered["reference_platform"]:
+        print(f"--diff refused on {platform}: M4 is judged on {registered['reference_platform']}")
+        return 2
+    anchors = (
+        json.loads(f0_diff.ANCHORS.read_text(encoding="utf-8"))
+        if f0_diff.ANCHORS.exists()
+        else None
+    )
+    base = f0_diff.registry_commit(registry)
+    edited = f0_diff.edited_files(base)
+    verdict, rows, counts = f0_diff.judge(registered, measured, raw, anchors=anchors, edited=edited)
+    document = f0_diff.report(
+        verdict, rows, counts, registry=registry, reason=reason, edited=edited, base=base
+    )
+    f0_diff.validate(document)
+    out.write_text(json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"{document['summary']} (report {out})")
+    return 0 if verdict in ("PASS", "RE-PIN") else 1
+
+
+def measure_runs(selection: Path, out: Path) -> int:
+    """`--measure-runs` (D4.2(a)'s second run, in a fresh process): M2-M6 and the raw M4 fields of
+    the named runs."""
+    import f0_diff  # noqa: PLC0415
+
+    wanted = set(json.loads(selection.read_text(encoding="utf-8")))
+    chosen = [(s, n) for s, n in run_corpus() if f"{s}/{n}" in wanted]
+    raw: dict[str, dict[str, Any]] = {}
+    per_run = runs(chosen, raw=raw)
+    document = {
+        "measures": per_run,
+        "raw": {run: f0_diff.encode(fields) for run, fields in raw.items()},
+    }
+    out.write_text(json.dumps(document, sort_keys=True), encoding="utf-8")
     return 0
 
 
@@ -960,11 +1147,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--record", action="store_true")
+    mode.add_argument("--diff", action="store_true", help="ADR 0080 D4: judge what moved")
+    mode.add_argument("--measure-runs", type=Path, help=argparse.SUPPRESS)
     parser.add_argument(
         "--log", type=Path, default=Path(tempfile.gettempdir()) / "corpus-identity.log"
     )
+    parser.add_argument("--reason", help="--diff: the numerical change that moves F0 (D4.5)")
+    parser.add_argument("--out", type=Path, default=Path("f0-diff.json"), help="--diff's report")
+    parser.add_argument("--report", type=Path, help="--record: the RE-PIN report of --diff")
     arguments = parser.parse_args(argv)
-    return record() if arguments.record else check(arguments.log)
+    if arguments.measure_runs:
+        return measure_runs(arguments.measure_runs, arguments.out)
+    if arguments.diff:
+        return diff(arguments.out, arguments.reason)
+    return record(arguments.report) if arguments.record else check(arguments.log)
 
 
 if __name__ == "__main__":

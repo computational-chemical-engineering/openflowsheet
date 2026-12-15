@@ -1,0 +1,92 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "f0-diff-v1",
+ "title": "F0 diff report (ADR 0080 D4.5), written by scripts/corpus_identity.py --diff",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["format", "verdict", "summary", "registry_sha256", "registry_commit", "commit", "dirty",
+  "fingerprint", "reason", "anchors_sha256", "anchor_files", "edited_files", "measures", "rows"],
+ "properties": {
+  "format": {"const": "f0-diff-v1"},
+  "verdict": {"enum": ["PASS", "RE-PIN", "INVESTIGATE", "STOP"]},
+  "summary": {"type": "string", "pattern": "^F0 DIFF (PASS|RE-PIN|INVESTIGATE|STOP): "},
+  "registry_sha256": {"$ref": "#/$defs/sha256"},
+  "registry_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+  "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+  "dirty": {"type": "boolean"},
+  "fingerprint": {
+   "type": "object",
+   "required": ["machine_class", "platform", "libc", "python", "numpy", "threads"],
+   "properties": {"threads": {"type": "object"}}
+  },
+  "reason": {"type": ["string", "null"]},
+  "anchors_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+  "anchor_files": {"type": "object", "additionalProperties": {"$ref": "#/$defs/sha256"}},
+  "edited_files": {"type": "array", "items": {"type": "string"}},
+  "measures": {
+   "type": "object",
+   "propertyNames": {"pattern": "^M[1-9]$"},
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["compared", "equal", "moved"],
+    "properties": {
+     "compared": {"type": "integer", "minimum": 0},
+     "equal": {"type": "integer", "minimum": 0},
+     "moved": {"type": "integer", "minimum": 0}
+    }
+   }
+  },
+  "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}}
+ },
+ "$defs": {
+  "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "ratio": {
+   "oneOf": [
+    {"type": "null"},
+    {"type": "object", "additionalProperties": false, "required": ["ratio", "field"],
+     "properties": {"ratio": {"type": "number", "minimum": 0}, "field": {"type": "string"}}}
+   ]
+  },
+  "row": {
+   "type": "object",
+   "required": ["measure", "key", "old", "new", "explanation", "discrete", "reasons", "verdict"],
+   "properties": {
+    "measure": {"type": "string", "pattern": "^M[1-9]$"},
+    "key": {"type": "string"},
+    "explanation": {"type": "object"},
+    "discrete": {
+     "type": "array",
+     "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "equal", "first_difference"],
+      "properties": {"name": {"type": "string"}, "equal": {"type": "boolean"},
+       "first_difference": {"type": ["string", "null"]}}
+     }
+    },
+    "reasons": {"type": "array", "items": {"type": "string", "pattern": "^(STOP|INVESTIGATE|OK): "}},
+    "verdict": {"enum": ["RE-PIN", "INVESTIGATE", "STOP"]},
+    "reproduced": {"type": "boolean"},
+    "families": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object", "additionalProperties": false, "required": ["anchor", "drift"],
+      "properties": {"anchor": {"$ref": "#/$defs/ratio"}, "drift": {"$ref": "#/$defs/ratio"}}
+     }
+    },
+    "n_fields": {"type": "integer", "minimum": 0},
+    "no_anchor": {"type": "boolean"},
+    "label": {"enum": ["anchored", "regression only, not validation"]},
+    "moved_floats": {
+     "type": "array",
+     "items": {
+      "type": "object", "additionalProperties": false, "required": ["field", "a0", "new", "ulps"],
+      "properties": {"field": {"type": "string"}, "a0": {"type": "string"}, "new": {"type": "string"},
+       "ulps": {"type": "integer", "minimum": 0}}
+     }
+    },
+    "relative_only_fields": {"type": "array", "items": {"type": "string"}}
+   }
+  }
+ }
+}
