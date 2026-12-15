@@ -390,6 +390,11 @@ def judge_m4(
         {k: v for k, v in a0.items() if k.startswith("phase_branch/") and not numeric(v)},
         {k: v for k, v in now.items() if k.startswith("phase_branch/") and not numeric(v)},
     )
+    row.discrete(
+        "phase_branch leaves",
+        sorted(k for k in a0 if k.startswith("phase_branch/")),
+        sorted(k for k in now if k.startswith("phase_branch/")),
+    )
     row.discrete("null, NaN and zero pattern", zero_pattern(a0, True), zero_pattern(now, True))
     anchor = entry["anchor"]
     families: dict[str, dict[str, Any]] = {}
@@ -700,6 +705,17 @@ def judge(
                 row.document["old"]["n_state_hashes"],
                 row.document["new"]["n_state_hashes"],
             )
+            per_artifact = registered.get("state_hash_counts", {}).get(key)
+            if per_artifact is None:
+                row.document["explanation"]["state_hash_counts"] = (
+                    "not registered (the registry predates them): the total is compared"
+                )
+            else:
+                row.discrete(
+                    "state hashes per artifact",
+                    per_artifact,
+                    raw.get(key, {}).get("state_hash_counts"),
+                )
             judge_m4(row, raw[key], anchors)
     judge_trails(trails, rows)
     judge_m6_sample(

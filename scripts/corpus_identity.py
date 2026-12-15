@@ -360,6 +360,11 @@ def runs(
 
                 raw[run] = m4_fields(found, states)
                 found = apply_seam(run, found, raw[run])
+                # D4.2(e): the count of state hashes per artifact (the measure holds the total).
+                raw[run]["state_hash_counts"] = {
+                    artifact: len(list(state_hashes(document)))
+                    for artifact, document in sorted(found.items())
+                }
             result[run] = run_measures(manifest, found, keys)
             if requests is not None and captured:
                 requests[run] = captured
@@ -1142,6 +1147,12 @@ def record(report: Path | None = None, registry: Path = REGISTRY) -> int:
             "M9": "AST scan of src/ for what feeds an implementation_sha256",
         },
         "measures": measures,
+        # D4.2(e): per run, the count of state hashes per artifact (`--diff` compares them).
+        "state_hash_counts": {
+            run: fields["state_hash_counts"]
+            for run, fields in sorted(raw.items())
+            if "state_hash_counts" in fields
+        },
         "archived_outputs": archived_outputs(),
     }
     write_registry(document, repins, registry)

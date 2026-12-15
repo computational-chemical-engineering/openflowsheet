@@ -588,6 +588,8 @@ def _judge_rows(
     measured: dict[str, dict[str, Any]],
     edited: set[str],
     m6: Any = None,
+    raw: dict[str, Any] | None = None,
+    anchors: dict[str, Any] | None = None,
 ) -> tuple[str, dict[tuple[str, str], dict[str, Any]]]:
     """The rule on hand-built rows (no solve), with a second run that reproduces them."""
 
@@ -595,10 +597,17 @@ def _judge_rows(
         runs = {
             run: {m: rows[run] for m, rows in measured.items() if run in rows} for run in selection
         }
-        return runs, {}
+        return runs, dict(raw or {})
 
     verdict, rows, _ = f0_diff.judge(
-        registered, measured, {}, anchors=None, edited=edited, rerun=rerun, subset=True, m6=m6
+        registered,
+        measured,
+        raw or {},
+        anchors=anchors,
+        edited=edited,
+        rerun=rerun,
+        subset=True,
+        m6=m6,
     )
     return verdict, {(r["measure"], r["key"]): r for r in rows}
 
@@ -740,3 +749,49 @@ def test_the_base_is_the_merge_base_with_main_and_the_src_stop_can_fire(
     assert verdict == ("INVESTIGATE" if has_source else "STOP")
     verdict, _ = _judge_rows(registered, measured, edited | {COLUMN_UNIT})
     assert verdict == "INVESTIGATE"
+
+
+# -- D4.2(e)'s other discrete results (POL review items 7, 8) --------------------------------------
+
+
+def _m4_moved(registered: dict[str, Any]) -> dict[str, Any]:
+    return {
+        **registered["measures"]["M4"][RUN],
+        "state_trail_sha256": _moved(registered["measures"]["M4"][RUN]["state_trail_sha256"]),
+    }
+
+
+def test_a_phase_branch_leaf_that_appears_is_a_discrete_change(
+    registered: dict[str, Any], anchors: dict[str, Any]
+) -> None:
+    """Item 7: the set of `phase_branch` leaves, numeric ones included, is a discrete result."""
+    raw = f0_diff.decode(anchors["runs"][RUN]["a0"])
+    verdict, _ = _judge_rows(
+        registered, {"M4": {RUN: _m4_moved(registered)}}, set(), raw={RUN: raw}, anchors=anchors
+    )
+    assert verdict == "RE-PIN"
+    raw["phase_branch"]["S3_split/liquid[9]"] = 0.5
+    verdict, rows = _judge_rows(
+        registered, {"M4": {RUN: _m4_moved(registered)}}, set(), raw={RUN: raw}, anchors=anchors
+    )
+    assert verdict == "INVESTIGATE"
+    (leaves,) = (d for d in rows[("M4", RUN)]["discrete"] if d["name"] == "phase_branch leaves")
+    assert not leaves["equal"]
+
+
+def test_the_state_hashes_are_counted_per_artifact(
+    registered: dict[str, Any], anchors: dict[str, Any]
+) -> None:
+    """Item 8: one artifact gains a state hash and another loses one, the total equal:
+    INVESTIGATE once the registry holds the per-artifact counts; until then the gap is named."""
+    raw = {**f0_diff.decode(anchors["runs"][RUN]["a0"]), "state_hash_counts": {"a": 2, "b": 1}}
+    measured = {"M4": {RUN: _m4_moved(registered)}}
+    verdict, rows = _judge_rows(registered, measured, set(), raw={RUN: raw}, anchors=anchors)
+    assert verdict == "RE-PIN"
+    assert "not registered" in rows[("M4", RUN)]["explanation"]["state_hash_counts"]
+    counted = {**registered, "state_hash_counts": {RUN: {"a": 1, "b": 2}}}
+    verdict, _ = _judge_rows(counted, measured, set(), raw={RUN: raw}, anchors=anchors)
+    assert verdict == "INVESTIGATE"
+    raw["state_hash_counts"] = {"a": 1, "b": 2}
+    verdict, _ = _judge_rows(counted, measured, set(), raw={RUN: raw}, anchors=anchors)
+    assert verdict == "RE-PIN"
