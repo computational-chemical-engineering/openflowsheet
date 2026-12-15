@@ -276,3 +276,185 @@ Accepted by the user on Decision Desk card `ofs-line07-x08-adr-amend` (option A,
 
 Item 7 supersedes the review's last line ("E-F6-4's case half not met"). Reviewed text: `docs/reviews/X08-review.md` lines 274-320.
 
+
+## Amendment 4 (proposed, 2026-12-15, LINE07-FL1): the early union at an invariant set change
+
+**Status: proposed.** The ADR stays Accepted as amended through Amendment 3. This amendment takes effect only when it
+is accepted on a signed Decision Desk card. Derivation: `docs/derivations/FL1-ph-flash-set-change.md` (cited as
+FL1 §n). References: `docs/derivations/scripts/fl1_reference.json`, from `fl1_reference.py` (`--check`; 41 claims).
+If accepted, it supersedes the PERF-P2 design note §5.2 (P2-a2) and its work order P2-4. The PERF design lane
+re-points that note under ADR 0080 A10. Measured motive: 44 cold TP flashes per drum PH flash, of which the last 38
+narrow a bracket whose answer is already fixed (FL1 §1, §2.5, §2.7).
+
+### Decisions
+
+- **64-i** (D1, *Unrestricted flash, non-TP specs*, appended). "In PH and PS without a given opening, at each bracket
+  [lo, hi], after the in-set attempt (unchanged, in the same order), the early union is attempted when its gate
+  holds. Let S be the number of components with z_i > 0. The gate is:
+  - (G1) both ends hold exactly S slots;
+  - (G2) matching hi's slots one to one to lo's (same model and root, closest pairs first by max|Δx|, ties by lower
+    lo index, then lower hi index) leaves one slot unmatched on each side. The union U is lo's slots plus hi's
+    unmatched slot, labelled `_next(U, model)`;
+  - (G3) no two slots of U share model and root within τ_comp;
+  - (G4) the lever of U at t0 = (lo + hi)/2 (`_lever`'s rows and scale, solved without the clamp) has full numerical
+    rank under `lstsq`'s default cutoff, and every amount is > τ_β n. A property evaluation that fails (`root_absent`)
+    fails the gate.
+
+  The attempt solves U with the spec from the gate's amounts at t0. It is accepted if and only if:
+  - (A1) the solve returns;
+  - (A2) no slot was removed;
+  - (A3) lo ≤ T ≤ hi;
+  - (A4) no two solved slots share model and root within τ_comp (and, under FLUID, within τ_comp in ln v̂);
+  - (A5) the stability test at the solved (T, P) returns no witness.
+
+  An accepted union is the point's result, with the record `early union at [lo, hi] K: union of N slots`. A rejected
+  attempt is recorded as `early union at [lo, hi] K not accepted: <code>`, where `<code>` is `no_convergence` (A1),
+  `vanished` (A2), `outside_bracket` (A3), `collapsed` (A4) or `witness` (A5). Every code except `no_convergence`
+  settles the key pair (κ(lo), κ(hi)), κ being the sorted multiset of (model, root), and the pair is not attempted
+  again in this flash. A gate failure is neither an attempt nor a record. Bisection continues unchanged, and the end
+  path (collapse to 1e-12, today's strict union, `_lever`, the τ_β closure) is unchanged."
+- **64-j** (D1, the acceptance reading). "An early union is accepted on FL1 §2.4's premises alone: a converged fixed-set
+  solution with positive amounts whose one tangent-plane test passes is the PH (PS) solution. Its stability claim
+  (`local` or `global`) is the test's, as at every closure. The bracket width, the matching and the gate decide cost,
+  never correctness. No width threshold is used."
+- **64-k** (D1, module docstring). "The TP flash's apparent set change at an invariant T lies within τ_tm/|dtm*/dT| of
+  it (FL1 §2.5: 2.35e-7 K at the drum). The end path's union may therefore converge outside its own final bracket, and
+  that is not an error."
+- **Unchanged:** TP; `_spec_bracket` (TV, PBETA, TBETA); a given opening (E-F5-2's path); kinks and face-of-simplex
+  jumps, which fail G1 (FL1 §2.8); the in-set attempt's model-multiset rule.
+
+### Alternatives rejected
+
+- *A width threshold* (codex's ablation used 3.125 K): it is tuned to F5 and is rejected by the brief.
+- *Attempting at every bracket without settling:* up to about 40 failed solves on edge targets (a saturated outlet
+  re-flashed). *Attempting once per key pair whatever the outcome:* a far first start (the drum's first gate is a
+  50 K bracket) would lose the speed-up for good.
+- *A root-aware rule for the in-set attempt:* it would change today's result where the conflated attempt succeeds (a
+  liquid root at lo and a vapour root at hi of one continuous fluid).
+- *A direct Newton (Michelsen 1987) with no bracket:* it loses 64-c's proof of a root in the box and the unchanged
+  fallback.
+- *A τ_β closure inside the early path:* it duplicates the end path's closure. A witness settles the pair instead.
+- *An early closure at kinks:* the discrete result at a rounding-ambiguous target would move (FL1 §2.8, OQ-5).
+
+### Affected requirements and migration impact
+
+- ADR 0064 D1 (64-i to 64-k); E-F5-10 is now also met on the early path; new exit test E-F5-11. No frozen interface,
+  schema, certificate field or catalogue code changes. Records are diagnostics (64-f; FL1 OQ-3, a STOP if one is
+  identity-bearing).
+- **ADR 0080.**
+  - *D2.9 is kept.* The verifier's fresh model and the solver model both run the amended `phase/multiphase.py`, so
+    `v2_certificate.py:326` (`state_point.<point>`, tolerance 0.0, a same-algorithm bitwise check) stays exact and
+    holds by construction. Codex's failure there came from a solver-only patch. No work order ships the change on one
+    side only.
+  - *Kept exact:* D2.1 (determinism), D2.3 (verifier results and refusals) and D2.8 (X08 discrete identity: labels,
+    models, roots, counts).
+  - *Moved:* floats where an early union is accepted (Newton's stopping point, within (γ): codex measured 6e-14 K).
+    This is a D5 algorithmic change. Family S5 ("early union") takes E-F5-11's states, and S6 runs F5 end to end.
+    Each moved F0 row and working pin is judged by D4: X08 pins against `benchmarks/x08/reference.json`, the battery
+    against FL1's JSON, any `s11-th` row against its CoolProp anchor, `m02` labelled NO ANCHOR (FL1 OQ-4).
+    `corpus_identity.py --diff` gives the verdict, or D4.7's report by hand until WO-POL-1 merges. INVESTIGATE goes to
+    D4.6.
+  - *Unchanged:* where no union is accepted, results are bitwise unchanged apart from the `early union` records.
+  - *PERF counters* are re-pinned with cause (D3.5).
+
+### Exit test E-F5-11 (assertions FL1.A0 to A15)
+
+**Setup.**
+- Method `cubic.pr-v1` on the X08 W/H records (HO absent), P = 101 325 Pa, feeds as in the JSON
+  `inputs.feeds_mol_per_s`, and the method's box (200, 1000) K.
+- **Target rule:** a PH (PS) target is Σ_p n_p h_p (s_p) from the method's own TP evaluation at the registered
+  (T, P, x_p, β_p) doubles. The θ states sit at T₃ with amounts β(θ).
+- Expected values are the JSON's.
+- **EU off** is a private module switch that restores today's `_bracketed` bit for bit.
+
+**Tolerances** (floors: X08 §5, |Δ ln f| floor 5.33e-15 at PR-VLLE; D1's target 1e-10 gives |δx| ≲ 1e-10 and
+|δT|/T ≲ 1e-11):
+- **τ_T = 1e-10 relative.** That is 10 times the solve floor. The solver's and the reference's T₃ agree to about
+  7e-13 relative (FL1 §2.5). The smallest error worth catching is a bracket point returned in place of the union's T:
+  7e-10.
+- **Compositions:** E-F5-4's tolerances (1e-8 absolute, and |Δ ln x| ≤ 1e-8 for x < 1e-2), 100 times the floor.
+- **Amounts β:** 1e-8 absolute per mole of feed. The floor is about 3e-10 (lever error from 1e-10 compositions). The
+  smallest error worth catching is a permuted θ, which moves β by 0.12 or more.
+- **(γ)** as ADR 0080 D4.2(d) defines it, for EU on against off.
+
+**Assertions.**
+- **FL1.A0** `fl1_reference.py --check` PASS (41 claims).
+- **FL1.A1** *Inside the jump (PH).*
+  - States: both feeds at θ = 1/4, 1/2 and 3/4, and the drum θ.
+  - Result: 3 slots (two liquid roots, one vapour root), T within τ_T of `T3.T3`, and x within tolerance.
+  - β within 1e-8 of `jump.<feed>.theta.<θ>.beta` (`drum_beta` for the drum θ).
+  - The acceptance record is present and there is no `set change at` record; stability is stable, with no witness.
+- **FL1.A2** *Same answer as the fallback.* Each A1 case with EU off is within (γ), and every discrete field is equal:
+  slot count, models, roots, labels after the closure, stability result, claim level.
+- **FL1.A3** *Phase-rule invariance.* Over the eight A1 results, T and each phase's composition agree pairwise within
+  (γ), while β_V differs by 0.12 or more between any two θ of one feed.
+- **FL1.A4** *Both sides of T₃.*
+  - States `drum_below`, `drum_above`, `hexane_below`, `hexane_above`.
+  - Result: 2 slots of the registered kinds, T within τ_T, and x and β within tolerance.
+  - No acceptance record.
+  - Bitwise equal to EU off after the `early union` records are deleted: slots, T, residual, iterations, report,
+    added, and the remaining records.
+- **FL1.A5** *Single regime.* `drum_single_LL`, `drum_single_VL` and `drum_single_V`, as A4.
+- **FL1.A6** *Edges (vanishing amounts).*
+  - States: θ = 0 and θ = 1 for both feeds.
+  - No acceptance record, and bitwise equal to EU off as in A4.
+  - T within τ_T of T₃. Every phase with amount > 1e-8 n is within 1e-8 of its edge β. The vanishing phase is absent
+    or holds ≤ 1e-8 n.
+- **FL1.A7** *Matching and near duplicates.*
+  - On the registered end sets (`hexane_below` with `hexane_above`; `drum_below` with `drum_above`), the greedy union
+    has 3 slots for both pairs. Today's strict τ_comp rule gives 4 for the hexane pair and 3 for the drum pair (JSON
+    `near_duplicate`).
+  - All 4 slot-order permutations of the two ends (2! × 2!) give the same union (models, roots, compositions, labels), and
+    bitwise the same solved result.
+- **FL1.A8** *Rejection codes* (constructed unit cases).
+  - (a) `no_convergence`: the pair is not settled, and a second attempt follows at the next eligible bracket (a spy
+    counts two).
+  - (b) `vanished`, (c) `witness`, (d) `collapsed`, (e) `outside_bracket`: each settles the pair (one attempt per
+    pair). In (c) the end path's closure runs as today.
+  - (f) A gate failure (a lever amount ≤ τ_β, or `root_absent` at t0): no solve and no record.
+- **FL1.A9** *C = 1.* Pure W at θ = 1/4, 1/2 and 3/4: 2 slots, T within τ_T of `pure_W.T_sat`, β_V within 1e-8 of θ,
+  the acceptance record, and within (γ) of EU off with every discrete field equal.
+- **FL1.A10** *PS.* Drum θ = 1/2 and pure W θ = 1/2, with the target rule on s: the T, x and β of A1 and A9 (θ is
+  convention-free), and the acceptance record.
+- **FL1.A11** *Derivatives* (the implicit rows).
+  - At drum θ = 1/2, dβ_p/dĥ is within 1e-6 relative of `dbeta_dh_per_J_per_mol`.
+  - At the same state, |dT/dĥ| ≤ 1e-6 × the value at `drum_below`. The derivative vanishes there: FL1 OQ-2 measures
+    its floor.
+  - At `drum_below` and `drum_above`, dT/dĥ is within 1e-6 relative of `dT_dh_fd`. The derivative is nonzero there.
+- **FL1.A12** *Unchanged paths.* E-F5-1 and E-F5-2 pass bitwise. A PH flash with a given opening carries no
+  `early union` record and is bitwise equal with EU on and off.
+- **FL1.A13** *Cost.*
+  - On the X08 drum point, `_tp` calls per PH flash = 2 + k, where k is read from the accepted record's bracket width
+    (800/2^k K).
+  - Prediction: k = 4, bracket [300.0, 350.0] K, N_TP = 6 (`bisection_drum.first_gate`); pure W θ = 1/2:
+    N_TP = 3 (`pure_W.first_gate`).
+  - Pass if N_TP ≤ prediction + 4, which is 10 for the drum (codex's ablation point) and 7 for pure W. A result
+    other than the prediction is reported with every attempt's code (FL1 OQ-1).
+  - `solve_set` and `tangent_plane` counts are reported old against new.
+- **FL1.A14** *End to end (ADR 0080 D5 S6).*
+  - F5 cold, c1 and c2: CONVERGED and VERIFIED; `state_point.decanter#drum` value 0.0; every verifier (id, result)
+    equal to the parent's.
+  - Drum T and every outlet within (γ) of the parent, and within X08's registered tolerances of its reference.
+  - Balances within τ_kind.
+  - The acceptance record on each of the three drum `_bracketed` calls.
+  - F5 cold N = 3 median and c2 one sample, reported against the parent.
+- **FL1.A15** *Determinism.* A1 and A14 rerun in a fresh process are bitwise equal (ADR 0080 D2.1).
+
+An implementation that cannot run an assertion reports it as `blocked` with the reason in the decisions file. A
+missing assertion is never a pass.
+
+### Work orders (branch `wp/FL1` from the current numerics head: wp/RR f7952f53, or `main` once RR merges)
+
+| # | WO | Files | Acceptance | Identity | Lane |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **FL1-WO1** Early union | `phase/multiphase.py` (`_bracketed`, one private gate-and-union helper, the EU switch, docstring 64-k); `tests/f5/test_fl1_early_union.py` | FL1.A0 to A13 and A15 (flash level); FL1 OQ-1 trace, OQ-2 floor and OQ-3 answer in the decisions file; `tests/f5`, `tests/f6`, `tests/x08`, `tests/test_t03_phase*` green except the working pins that move, which are listed and not re-pinned | moves floats where a union is accepted | Opus |
+| 2 | **FL1-WO2** The registered move | X08 working pins and PERF counts re-pinned with cause; F0 `--diff` (or the D4.7 report); the ADR 0080 D5 S5 and S6 report; manifest | FL1.A14; D4 verdict RE-PIN, or INVESTIGATE routed to D4.6; the surface suites `tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`; F0 on the branch | registered move (ADR 0080 D4, D5) | Opus; Sonnet for the manifest |
+
+One `reviewer` pass covers both before the merge. The merge waits for this amendment's card.
+
+### Findings for the orchestrator (no other document is edited here)
+
+- **FL1-F1.** `docs/derivations/F5-perf-hypotheses.md` gives the drum's box as (150, 1500) K and the count formula with
+  1350 K. The box is (200, 1000) K (`_temperature_box`), and the measured width is 800/2^42 bitwise (FL1 §1).
+- **FL1-F2.** The bisection closes on the τ_tm band edge, T₃ − 2.3511e-7 K, not on T₃ (FL1 §2.5).
+- **FL1-F3.** PERF-P2 §5.2, P2-4 and ADR 0080 D5's S5 row should cite this amendment.
