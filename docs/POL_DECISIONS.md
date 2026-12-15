@@ -105,3 +105,58 @@ Branch `wp/POL` from `main` ad865028. Brief `docs/briefs/LINE07-POL-1.md`. Appen
   `tests/test_f0_corpus_identity.py test_f0_diff.py test_s11_thermal_solve.py test_k02_flowsheet.py
   test_t06_w5_corpus.py` 169 passed; surface suites 2545 passed, 28 skipped. ruff clean on touched files; project
   mypy clean (507 files). Left: reviewer pass; F-4 (`phase_branch` signs); F-5 (run key trails under RR1b).
+
+## POL-fix (brief `docs/briefs/LINE07-POL-fix.md`, from 1f474f62; review `docs/reviews/POL-review.md`)
+
+- Must-fix 1 (582d6951): a moved v1 structure term goes through `Row.discrete` ("structure document (ids, row
+  accumulation)", D4.2(e)): INVESTIGATE, and still a STOP when no `src/` file is edited. Supersedes POL-1-3's
+  "structure explained by any edited file under src/".
+- DECISION POL-fix-2 (582d6951, must-fix 2): the implementation term is explained per run (`f0_diff.implementation`):
+  the registered D4.4 members name the run's provider by the old 12-hex prefix (all 61 runs map to one of the 5
+  providers), the new prefix must be that provider's `implementation_sha256` on this tree, and an edited file must be
+  among its sources (M9's scan, `provider_sources`). The global `m9_explained` is gone. A run's key trail
+  (`judge_trails`) is explained by its own moved M4 row or its own M2 row with `implementation_explained`; its own
+  configuration or data lock moved gives INVESTIGATE; else STOP. Supersedes POL-1-3's implementation clause and
+  POL-1-4's trail clause. Alternative: a per-run M9-file map (none exists; the provider map is registered).
+- Must-fix 3 (0e507cd6): `--record` refuses unless the report's commit is HEAD, the report and the tree are clean, the
+  report's `seam` (new field, schema too) is null and the process has no `OFS_F0_SEAM`; after `measure_all` every row
+  must equal the registry's except the report's moved rows, which must equal `new`, and each moved M4 row's floats
+  that differ from A0 must be its `moved_floats` bit for bit (`f0_diff.moved_floats`, shared with `judge_m4`).
+  DECISION POL-fix-3: a re-pin measures the committed M6 sample instead of rewriting `m6-requests.json` from the runs'
+  requests (D4.4: the input part never moves; a rewritten sample would carry keys no report judged); the first record
+  still writes it. Alternative: rewrite it and require a second `--diff`.
+- DECISION POL-fix-1 (39e5d714, should-fix 4, default taken): the edited set is measured from `f0_diff.base_commit`:
+  `--base COMMIT`, else `git merge-base HEAD main` (`origin/main` in a checkout without the branch), recorded as the
+  report's `base_commit` (was `registry_commit`). From the registry's commit 2a5f0322: 2094 files; from the merge base
+  ad865028 on wp/POL: 10, none under `src/`, so the "edits no file under src/" STOP fires with the real set (tested).
+  Supersedes POL-1-2. Reversible: revert 39e5d714.
+- Should-fix 7, 8 (b2553c8b): the set of `phase_branch` leaves is a discrete result. The runs' raw fields carry the
+  count of state hashes per artifact; `--record` stores them as the registry's `state_hash_counts` and `--diff`
+  compares them in a moved M4 row. **Gap until the next `--record`:** the registry predates them, so only the total
+  `n_state_hashes` is compared; the row's explanation says so.
+- Should-fix 9 (4cb5b2f8, the reviewer's binding S11.A59 ruling): `s11-th/TH-C1` is NO ANCHOR (A59's 1e-7 is on the
+  efficiency); TH-R1's `P.W` leaves its anchor (`S11_UNREGISTERED`; A61 registers flows and T only). `--refresh`
+  changed only those two entries, A0 unchanged; NO ANCHOR 29 -> 30.
+- Should-fix 6 (b3e90ff2 out, 2fcd1708 in): Amendment 1 is one commit, its tests in
+  `tests/test_f0_diff_amendment1.py`. Scratch revert of 2fcd1708 at its head: no conflict, the tree equals b3e90ff2
+  byte for byte, `test_f0_diff.py` + `test_f0_corpus_identity.py` 66 passed. POL-1-8's and POL-1b-2's revert clauses
+  now read "git revert 2fcd1708". Without Amendment 1, D4.4 substitutes every explained member except the provider id
+  (stricter than D4.4, review note 12) and `data_sha256` (INVESTIGATE).
+- Should-fix 5 (in 2fcd1708): inside a moved M4 row a field that is zero in both with a different sign is a STOP
+  (`sign_only_changes`), a superset of "signed patterns differ and unsigned agree".
+- Readings recorded (notes 16, 17): SYN-001 variants' τ_A is an extension of T02 §6.4 (kept, cannot change a verdict,
+  note 10); D4.2(c)'s "registered self-consistency checks" for NO ANCHOR runs rest on M5 kept exact.
+- Fail before, pass after (each new test run at 1f474f62's code in a scratch worktree): items 1, 2 (4 tests: structure
+  INVESTIGATE got RE-PIN, structure STOP had no discrete result, `judge_m2` other-provider got RE-PIN, trail demo got
+  RE-PIN), item 3 (8 refusal cases all recorded, code 0), items 7, 8 (2 tests, RE-PIN), item 5 (INVESTIGATE). All pass
+  at the head.
+- Not done (notes, not fix items): note 10 (anchors' sha256 in the registry), 13 (the capture keeps the last raw
+  tuple per digest), 14 (`inf` in the zero pattern).
+
+## Gates at POL-fix's head (2fcd1708, 2026-12-15)
+
+- F0 `--check` PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42), 42 s.
+  `--diff` PASS, 0 moved (M6 0/131), 41 s, `base_commit` ad865028, `seam` null. `f0_anchors.py --check` PASS byte for
+  byte (61 runs), `m6-identity.json` re-keys 70. `tests/test_f0_corpus_identity.py test_f0_diff.py
+  test_f0_diff_amendment1.py test_s11_thermal_solve.py` 88 passed; surface suites 2545 passed, 28 skipped (1702 s).
+  ruff and format clean on touched files; project mypy clean (507 files). Left: the reviewer's check of this round.
