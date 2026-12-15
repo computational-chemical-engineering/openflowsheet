@@ -100,9 +100,90 @@ Probes (not product code, `scripts/rr1/probe.py`):
   F5; F5's outcome, phase set {FLUID, FLUID.2, FLUID.3} and VERIFIED must then be re-proved (codex Q2), and F0 may
   move under the pre-1.0 policy. Not run: it depends on Q-a.
 
-## Not done (stopped at the brief's Q1 stop)
+## Not done at RR1 (closed by RR1b below)
 
-Task 2 (the rule), task 3 (tests; the capped operands are committed as a fixture for them), task 4 (proof: counts
-after, F5 wall, F5/F1 outcome, suites, F0). Not checked: the native backend's 2253 capped calls (K1P-F1); prediction,
-untested: they are the same (3, 2) shape, more of them because native's trajectory makes more three-slot SS calls.
-No timing sample was taken (a PERF count job was running).
+RR1 stopped at the brief's Q1 stop: tasks 2 to 4 were left for RR1b (`docs/briefs/LINE07-RR1b.md`).
+
+## RR1b: the rule, the tests, the proof (codex RR1-Q, `docs/derivations/RR1-Q-codex.md` on main)
+
+Commits: the rule 4772d340, the tests 98034a60, this record and the proof tools (`scripts/rr1/record_b.py`,
+`compare_b.py`, `reached_b.py`) in the commit that adds this section. The diagnosis tools above (`probe.py`,
+`analyse.py`) reproduce RR1-Q1 at 139960ba only (`_rr_newton` now also returns lstsq's rank).
+
+**The rule** (`multiphase._rachford_rice`, `_rr_kkt`, `_rr_direction(flat_first=)`, `_RRNotConvergedError`):
+codex RR-1 Q1's projected KKT test (v_p ≤ 2(π+S)ε r_p, no tiny-positive cutoff) at every exit; codex RR1-Q a's
+flat-first pass for π > S where the final post-hold lstsq's own rank is below |F| and some |ρ| > τr, taken only if
+the clipped step is a nonzero descent; codex RR1-Q b's routing at both `_substitution` callers in `solve_set`.
+
+- **DECISION RR1b-1 (the gradient stop off KKT).** The 1e-15 gradient stop is one exit; where the KKT test fails
+  there (possible only for π + S ≤ 2, τ < 1e-15), the loop takes another pass instead of refusing: the pass logic
+  and the safeguarded search are unchanged and every later exit applies the test. Alternative: refuse at once.
+  Reversible by: replacing the fall-through with `raise refused("gradient stop", beta)`. No F5 call reaches it.
+- **DECISION RR1b-2 (a repeated iterate).** A β seen before in the call (bytes) is a cycle (a pass is a function
+  of β alone): accepted if the KKT test holds there, else `_RRNotConvergedError("repeated iterate")` at once,
+  not at the cap. No recovery step (no new numerics). Alternative: run on to the cap. Reversible by: dropping
+  the `seen` set.
+- **DECISION RR1b-3 (an exhausted line search).** 60 halvings without acceptance: β (unchanged) is returned if the
+  KKT test holds at it, else refused. Codex's text ("an exhausted search outside the bound") reads this way.
+- **DECISION RR1b-4 (S in π > S).** S is the RR operand's component count, `z[on]`, the components with z_i > 0
+  (codex "S positive support"); `flat_first = pi > components` in `_rachford_rice`.
+- **DECISION RR1b-5 (the error type).** `_RRNotConvergedError` is a plain `Exception` (as `_NotDescentError`), not
+  a `FlashError`, so it cannot pass a FlashError handler unconverted; `solve_set` converts it at both call sites
+  to `FlashError("successive substitution: Rachford-Rice <reason>, KKT residual <worst v/r>")` or
+  `"fallback substitution: ..."`, before any record or removal.
+
+**Proof** (F5 = `benchmarks/x08/changeset.json`, F1 = `benchmarks/f5/fb04/changeset.json`, default policy, one
+process each, `OPENBLAS_NUM_THREADS=1`; before = 139960ba, the same `src` as 65c67bcd; native = pilot/K1P
+8d15e63c with its scratch build, `OFS_KERNEL=native`, its `multiphase.py` equal to 65c67bcd's, after = the same
+tree with the rule's `multiphase.py`; walls are in-process with the recorder, not timing samples):
+
+| quantity | Python before | Python after | native before | native after |
+|---|---|---|---|---|
+| RR calls (shapes (2,2) / (3,2) / (1,2)) | 2738 (1627 / 903 / 208) | 2420 (1627 / 117 / 676) | 4088 (1627 / 2253 / 208) | 2420 (1627 / 117 / 676) |
+| capped / refused | 903 / 0 | **0 / 0** | 2253 / 0 | **0 / 0** |
+| passes | 461 076 | 10 512 (max 84) | 1 136 076 | 10 512 |
+| KKT at 40 digits, all calls, units (π+S)εr | max 5.5e14 | **max 0.787** | n/a | as Python (same operands but 4) |
+| SS removals (intermediate) | 52 (51 FLUID.3, 1 FLUID.2) | 286 (165 FLUID.3, 118 FLUID.2, 3 FLUID) | 52 | 286 |
+| closure-witness solves (`_closure_within_tau_beta`) | 120, all None | 120, all None, same slot sets | 120, all None | 120, all None |
+| `flash_face` calls through `phase.flash` | 10 | 10, same slots, T bitwise | 10 | 10, same, T bitwise |
+| final drum set / outcome / VERIFIED | FLUID+FLUID.2+FLUID.3 / CONVERGED / yes | equal | equal | equal |
+| solution state | sha b227104b9943 | **bitwise equal** | sha a90428786552 | **bitwise equal** |
+| certificate checks, phase report | | equal | | equal |
+| wall in the recorder, s | 105.4 | 35.8 | 163.9 | 5.2 |
+
+- **Intermediate SS removals vs the final set.** Every new removal is in the 117 three-slot SS calls of the
+  closure-witness solves (π = 3 > S = 2): at the exact RR minimiser (a vertex) the first substitution keeps one
+  slot (3 → 1, 117 times; 4 one-slot SS calls follow each, 468 = 676 − 208), where the capped β kept three
+  (3 → 3, then Newton and the fallback: the 786 other (3,2) calls before). Each of the 120 witness solves returns
+  None (not converted) before and after, so the drum's stable three-phase set, the closure decisions and every
+  flash result are unchanged: **no discrete closure result changed (no STOP)**.
+- **π ≤ S unchanged:** all 1835 pre-rule fast calls replay bitwise under the rule (81 kept as a fixture).
+- **Newly reached operands:** 4 (all one-slot), 3 Python, 1 native, in `tests/f5/data/rr1b_f5_reached_operands.json`,
+  all within the rule. Native vs Python after: the same RR census; state differs by 1 ulp in I~h (1.86e-16), as
+  before the rule (K1P).
+- **F1:** no RR call (FB-04's method has none); state, certificate and VERIFIED equal (sha b77e8241d5f9 both).
+- **F0:** `scripts/corpus_identity.py --check` PASS, M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105,
+  M9 42/42: F0 does not move.
+- **DECISION RR1b-6 (the compiler digest moves; ADR 0080 D4.7 report by hand).** ADR 0060 D3 hashes the source
+  bytes of `COMPILER_MODULES`, `phase/multiphase.py` among them, so any edit to the RR moves `compiler_sha256`:
+  8746d30f1b835287f10ee8cab1698876a02858662cbb1bf1654a2f34fa8f13e4 -> 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578.
+  With it move every v2-compiled `structural_sha256`, the `model_version` suffix and the bundle digests: F5
+  40719449f116 -> d26110be8c39 (model_version FSR2-d9d65463f660@fedc13404859 -> @12bed38d2c97), F5 native
+  bd94a97bc5c5 -> 369c1d56444d, F1 99f933ab3705 -> ca6c96056cf6. Discrete results equal and solution states
+  bitwise equal on all three (table above); F0 PASS; the surface suites pass. Reason: the commit's own edit
+  (D4.3: explained by the commit). Re-pinned in `tests/f6/test_structure_v2.py` (126fbd4d, isolated) under the
+  pre-1.0 policy (a working pin, equal discrete results). For the `reviewer`.
+
+**Suites** (wp/RR at 98034a60 plus the re-pin, Python path, one thread): `tests/f5` 457 passed, 13 xfailed
+(24 min); `tests/x08 tests/f6 tests/test_t03_phase*` 596 passed, 1 xfailed, 1 failed before the re-pin
+(`test_the_compiler_digest_is_pinned`, RR1b-6), 7/7 of `test_structure_v2.py` after it; surface suites
+(`tests/test_t07_*.py tests/test_t08_w2_*.py tests/test_m07a_surface_chain.py`) 2545 passed, 28 skipped;
+`tests/test_f1_builtin_identity.py` passed, `scripts/registry_builtin.py --check` clean (94 descriptors).
+ruff (check, format) and mypy clean on `phase/multiphase.py` and `tests/f5/test_rr_stop.py`.
+
+**F5 cold wall**, one sample (no timing job; a POL gate job was running, load 3.7; `taskset -c 3`, plain CLI
+solve, `OPENBLAS_NUM_THREADS=1`): **36.4 s**, CONVERGED, VERIFIED (before: 103.6 to 106 s, K1P-F1 and RR1).
+
+**Not done / for the design lane.** The native wall after the rule (5.2 s in the recorder, from 163.9 s) is a
+recorder number, not a timing sample. No question is open for codex: no discrete closure result changed.
+
