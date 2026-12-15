@@ -3629,3 +3629,7 @@ it. P1 code complete; next PERF-6.
   (it could not pass). Fix on wp/PERF: platform-branched probes (Windows: RSS None, load_average raises
   NotImplementedError), typed locals in card.py, strings split by implicit concatenation (AST identical except the
   module docstring), ruff format.
+- DECISION LINE07-STAB1-launch: launch the STAB-1 specifier now, inside the weekly budget's tight phase -> yes,
+  under the user's FL1/VS1 override ("start them now"), because STAB-1 is the defect both rest on and their fix rounds
+  wait on it. Alternative: wait to Thu 2026-12-17 13:00 CET. Reversible by: stopping the agent (its partial work is
+  docs only). Brief `docs/briefs/LINE07-STAB1.md`.
