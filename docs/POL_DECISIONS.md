@@ -48,3 +48,11 @@ Branch `wp/POL` from `main` ad865028. Brief `docs/briefs/LINE07-POL-1.md`. Appen
   when the hashes agree, a sign-only change a STOP (test `test_a_sign_only_change_is_a_stop`); (ii) `SCALES`
   `molar_flow_squared` 93 (s_f of the 9.3e-8 floor). No state variable has that kind, so (ii) moves no current verdict.
   Item 4's "a relative difference alone never decides RE-PIN" is D4.2(d) as signed and is in the base commit.
+
+## Gates at the branch head (527f3d02, 2026-12-15)
+
+- F0 `--check` PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (as at
+  ad865028), wall 40 s. `--diff` PASS, 0 moved (M6 compares 131 rows: the 85 judged plus the empty trails), wall 41 s
+  (43 s at the base tree). `f0_anchors.py --check` PASS byte for byte. `tests/test_f0_corpus_identity.py` and
+  `tests/test_f0_diff.py` 44 passed; surface suites 2545 passed, 28 skipped. ruff clean, mypy clean on touched files.
+- Left: D4.4 substitution (POL-1-4), column maps for the F-2 anchors, `phase_branch` signs (F-4), reviewer pass.
