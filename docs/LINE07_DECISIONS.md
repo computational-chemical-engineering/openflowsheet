@@ -3578,3 +3578,15 @@ it. P1 code complete; next PERF-6.
   questions with defaults. Spot-check: `vs1_reference.py --check` PASS (83 claims). Register R-1089 (ADR 0081) and
   R-1090 (ADR 0064 Am. 4) added by the orchestrator (b8a83489).
 - Checks: derivation-checker on claims 1-5 and codex VS1-CHK (reply-by 2026-12-16T18:00Z).
+
+## 2026-12-16 FL1 derivation-checker: confirmed under added assumptions; a stability defect found (STAB-1)
+
+- Report `docs/reviews/FL1-derivation-check.md`. Claims 1, 2, 4 hold (2 with rank X = S; 4 measured to 2e-13 K);
+  claim 3 holds for an exact TPD test only (gaps: τ_tm, and the finite trial set); claim 5: no width threshold holds,
+  "fires only at an invariant change" fails (a misfire at z_W = 0.001 costs one rejected solve; G2 is the general rule).
+- **STAB-1 (one source so far, to be confirmed):** on F5's W/H PR face, z = (0.1, 99.9), 340 K, 1 atm, the shipped
+  stability test (four trials, all on the liquid root) certifies a single liquid as stable (pass, local, tm_min 0.563)
+  while a 2-root scan finds TPD −0.042 to −0.070 on the vapour root; PH at H_TP(341 K) returns single L1 at 341 K, the
+  true equilibrium is L1 + V at 339.99806 K. A correctness defect predating FL1, and a premise of VS1 (an exact global
+  TPD search). Sent to codex for independent confirmation (STAB-1, with VS1-CHK). If confirmed: a design-lane item
+  (the trial set must cover every root of every phase model), ahead of FL1/VS1's builds, which both rely on it.
