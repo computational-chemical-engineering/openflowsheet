@@ -187,3 +187,16 @@ solve, `OPENBLAS_NUM_THREADS=1`): **36.4 s**, CONVERGED, VERIFIED (before: 103.6
 **Not done / for the design lane.** The native wall after the rule (5.2 s in the recorder, from 163.9 s) is a
 recorder number, not a timing sample. No question is open for codex: no discrete closure result changed.
 
+
+## RR-fix: the review's fix round (codex RR-REV-1, `docs/derivations/RR-REV-1-codex.md` on main)
+
+Brief `docs/briefs/LINE07-RR-fix.md`; findings in `docs/reviews/RR-review.md`. **The rule's edit** (findings 1, 2,
+8, one commit): the π > S flat-first pass −ρ/d goes first only if no component points out at a zero β (no clipping),
+and is a nonzero descent; otherwise the original (N)/(Fl)/(C) order (not a refusal). Post-hold rank, the ρ threshold,
+strict descent and the step-length limit for positive β unchanged. `_rr_kkt` returns (False, inf) unless β is finite
+and ≥ 0 and E and r are finite with E > 0; v = r = 0 is no violation (worst 0, not nan). `_rr_direction`'s None is
+"no direction" (the caller applies the KKT test).
+
+- **compiler_sha256 (ADR 0080 D7.12):** 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 ->
+  45b1e19e4c62be8db108946ca7a3002948ba52cd9cd7fe722640e929784512cc, the rule's edit commit (RR-fix), edited
+  `src/openflowsheet/phase/multiphase.py`; pin re-taken in `tests/f6/test_structure_v2.py` in that commit.

@@ -189,15 +189,17 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
     assert compiler_sha256(root=tmp_path) != compiler_sha256()
 
 
-#: `compiler_sha256()` at 4772d340 (RR1b: the Rachford-Rice stop rule edits `phase/multiphase.py`;
-#: old 8746d30f1b835287f10ee8cab1698876a02858662cbb1bf1654a2f34fa8f13e4 at 3eab503b, PERF-5c,
-#: codex PERF-5b-RES verified; identity evidence in `docs/RR_DECISIONS.md` "RR1b"). ADR 0060
+#: `compiler_sha256()` after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
+#: hardens `_rr_kkt` in `phase/multiphase.py`; old
+#: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
+#: 8746d30f1b835287f10ee8cab1698876a02858662cbb1bf1654a2f34fa8f13e4 at 3eab503b, PERF-5c; identity
+#: evidence in `docs/RR_DECISIONS.md` "RR-fix" and "RR1b"). ADR 0060
 #: D3 hashes the LF-normalized source bytes of `COMPILER_MODULES`, comments and docstrings
 #: included, so any edit to those files moves every v2-compiled certificate and structural digest
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578"
+COMPILER_SHA256_PIN = "45b1e19e4c62be8db108946ca7a3002948ba52cd9cd7fe722640e929784512cc"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

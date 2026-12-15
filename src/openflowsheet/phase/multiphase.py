@@ -458,15 +458,21 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
 
 def _rr_kkt(beta: Array, a: Array, z: Array, tau: float) -> tuple[bool, float]:
     """`_rachford_rice`'s stop test (codex RR-1 Q1) at β: whether every v_p ≤ τ r_p, and the
-    worst v_p / r_p (inf where β is not finite or some E_i ≤ 0, nan where some r_p is 0)."""
-    e = beta @ a
-    if not (np.all(np.isfinite(beta)) and np.all(e > 0.0)):
+    worst v_p / r_p. Not met, worst inf, where β is not finite and ≥ 0 or E or r is not finite
+    with E > 0 (codex RR-REV-1: z/E can overflow); v_p = r_p = 0 is no violation."""
+    if not (np.all(np.isfinite(beta)) and np.all(beta >= 0.0)):
         return False, math.inf
-    r = a @ (z / e)
+    e = beta @ a
+    if not (np.all(np.isfinite(e)) and np.all(e > 0.0)):
+        return False, math.inf
+    with np.errstate(over="ignore"):
+        r = a @ (z / e)
+    if not np.all(np.isfinite(r)):
+        return False, math.inf
     g = 1.0 - r
     v = np.where(beta > 0.0, np.abs(g), np.maximum(-g, 0.0))
     with np.errstate(divide="ignore", invalid="ignore"):
-        worst = float(np.max(v / r))
+        worst = float(np.max(np.where(v == 0.0, 0.0, v / r)))
     return bool(np.all(v <= tau * r)), worst
 
 
@@ -492,8 +498,8 @@ def _rr_direction(
     flat_first: bool = False,
 ) -> tuple[Array, bool] | None:
     """One pass's direction of `_rachford_rice` at β (gradient g = 1 − r, Hessian h, free slots
-    `free`, τ = 2(π+S)ε): `(step, flat)`, or None where none of (N), (Fl), (C) applies
-    (converged; X08-CID ruling 1).
+    `free`, τ = 2(π+S)ε): `(step, flat)`, or None where none of (N), (Fl), (C) applies (no
+    direction; the caller applies the KKT test `_rr_kkt`, X08-CID ruling 1, codex RR-1 Q1).
 
     The least-squares Newton step on the free fractions F (β_p > 0, or β_p = 0 with g_p < 0),
     Jacobi-scaled (D = diag(h)^-1/2, so rcond sees collinearity and not the slots' scale
@@ -502,10 +508,11 @@ def _rr_direction(
     where q exceeds τ r (the gradient when the step is no descent), (Fl) a flat pass along the
     directions lstsq truncated, where ρ exceeds τ r and F is linear to rounding (unbounded step,
     `flat` true), or (C) a coordinate step into the held slot of most negative g_p/r_p beyond
-    τ r_p; none applies: converged. **π > S** (`flat_first`, codex RR1-Q a): where the final
-    lstsq truncated (its rank below |F|) and ρ exceeds τ r, the flat pass goes first if its
-    step, clipped at the held zeros, is a nonzero descent (g·s < 0); otherwise the order above.
-    For π ≤ S the order above is unchanged."""
+    τ r_p; none applies: no direction. **π > S** (`flat_first`, codex RR1-Q a narrowed by
+    RR-REV-1): where the final (post-hold) lstsq truncated (its rank below |F|) and ρ exceeds
+    τ r, the flat pass −ρ/d goes first only if no component points out at a zero β (clipping
+    would take it out of h's null space) and it is a nonzero descent (g·s < 0); otherwise the
+    order above. For π ≤ S the order above is unchanged."""
     pi = beta.size
     diagonal = np.diag(h)
     d = np.where(diagonal > 0.0, diagonal, 1.0)
@@ -522,8 +529,9 @@ def _rr_direction(
     if flat_first and rank < on.size and np.any(np.abs(rho) > bound):
         first = np.zeros(pi)
         first[on] = -rho / d[on]
-        first[(beta == 0.0) & (first < 0.0)] = 0.0
-        if np.any(first != 0.0) and float(g @ first) < 0.0:
+        if not np.any((beta == 0.0) & (first < 0.0)) and (
+            np.any(first != 0.0) and float(g @ first) < 0.0
+        ):
             return first, True
     flat = False
     if np.any(np.abs(q) > bound):  # (N)
@@ -540,7 +548,7 @@ def _rr_direction(
             held = np.setdiff1d(free, on)
             held = held[(beta[held] == 0.0) & (g[held] < -tau * r[held])]
             if held.size == 0:
-                return None  # converged
+                return None  # no direction: the caller applies the KKT test
             k = int(held[np.argmin(g[held] / r[held])])
             step[k] = -g[k] / h[k, k]
     return step, flat
