@@ -437,7 +437,10 @@ def _parse_model_version(text: str) -> dict[str, str] | None:
     }
 
 
-def judge_m2(row: Row, edited: set[str], m9_explained: bool) -> None:
+def judge_m2(row: Row, edited: set[str], m6: M6Identity | None) -> None:
+    """D4.3 on one run's moved M2 row. The implementation term is explained only through the
+    run's own provider (`implementation`); a moved structure digest is a discrete result
+    (D4.2(e): ids and row accumulation), never explained into a RE-PIN by an edited file."""
     old, new = row.document["old"], row.document["new"]
     if old.get("constants_sha256") != new.get("constants_sha256"):
         row.flag("investigate", "constants_sha256 moved: a data change, outside D4.3 (D4.6)")
@@ -449,15 +452,52 @@ def judge_m2(row: Row, edited: set[str], m9_explained: bool) -> None:
         row.flag("stop", "model_version not decomposable into D4.3's terms: unexplained")
         return
     terms = sorted(term for term in before if before[term] != after[term])
-    row.document["explanation"]["moved_terms"] = terms
+    explanation = row.document["explanation"]
+    explanation["moved_terms"] = terms
     source = sorted(path for path in edited if path.startswith("src/openflowsheet/"))
     for term in terms:
-        if term == "implementation" and not m9_explained:
-            row.flag("stop", "implementation term moved with no explained M9 move")
+        if term == "implementation":
+            reason = implementation(explanation, before[term], after[term], edited, m6)
+            if reason is not None:
+                row.flag("stop", reason)
         elif term in ("configuration", "data_lock"):
             row.flag("investigate", f"{term} term moved: an input or data change (D4.3, D4.6)")
-        elif term == "structure" and not source:
-            row.flag("stop", "structure term moved and the change edits no file under src/")
+        elif term == "structure":
+            if not source:
+                row.flag("stop", "structure term moved and the change edits no file under src/")
+            row.discrete("structure document (ids, row accumulation)", before[term], after[term])
+
+
+def implementation(
+    explanation: dict[str, Any], before: str, after: str, edited: set[str], m6: M6Identity | None
+) -> str | None:
+    """D4.3 for a run's moved implementation term (`implementation_sha256[:12]` of its provider):
+    explained when the registered members name the provider by its old prefix, the new prefix is
+    that provider's `implementation_sha256` on this tree, and the change edits a file that feeds
+    it (M9's scan, `corpus_identity.provider_sources`). `None` when explained, else the reason."""
+    if m6 is None:
+        return "implementation term moved and no registered identity members name its provider"
+    entries = sorted(
+        name
+        for name, members in m6.registered.items()
+        if str(members.get("implementation_sha256", ""))[:12] == before
+    )
+    if not entries:
+        return f"implementation term moved and no registered provider has the prefix {before}"
+    providers = sorted({str(m6.registered[name].get("provider_id")) for name in entries})
+    now = {str(m6.measured.get(name, {}).get("implementation_sha256", ""))[:12] for name in entries}
+    feeding = sorted({path for name in entries for path in m6.sources.get(name, ())} & edited)
+    explanation["implementation"] = {"providers": providers, "edited_sources": feeding}
+    explanation["implementation_explained"] = False
+    if now != {after}:
+        return (
+            f"implementation term moved to {after}, not the implementation_sha256 of its "
+            f"provider {', '.join(providers)} on this tree"
+        )
+    if not feeding:
+        return f"implementation term moved and the change edits no file that feeds {providers}"
+    explanation["implementation_explained"] = True
+    return None
 
 
 @dataclass(frozen=True)
@@ -529,6 +569,33 @@ def judge_m6_sample(rows: Sequence[Row], m6: M6Identity | None, edited: set[str]
             )
 
 
+def judge_trails(trails: Sequence[Row], rows: Sequence[Row]) -> None:
+    """POL-1-4 on the runs' M6 key trails: a count change is a discrete result; a digest move is
+    explained by that run's own moved M4 state, or by that run's own M2 row with an explained
+    implementation term (a moved data lock or configuration gives INVESTIGATE); else a STOP."""
+    by_run = {(r.document["measure"], r.document["key"]): r for r in rows}
+    for row in trails:
+        key, old, new = row.document["key"], row.document["old"], row.document["new"]
+        if old["n_keys"] != new["n_keys"]:
+            row.discrete("n_keys", old["n_keys"], new["n_keys"])
+            continue
+        if ("M4", key) in by_run:
+            row.document["explanation"]["trail"] = "its run's M4 state moved"
+            continue
+        m2 = by_run.get(("M2", key))
+        explanation = m2.document["explanation"] if m2 is not None else {}
+        if explanation.get("implementation_explained"):
+            row.document["explanation"]["trail"] = "its run's implementation term moved, explained"
+        elif {"configuration", "data_lock"} & set(explanation.get("moved_terms", ())):
+            row.flag("investigate", "key trail moved with its run's input or data term (D4.6)")
+        else:
+            row.flag(
+                "stop",
+                "key trail moved with neither its run's state nor its run's own explained "
+                "implementation term moved",
+            )
+
+
 def judge(
     registered: Mapping[str, Any],
     measured: Mapping[str, Any],
@@ -544,6 +611,7 @@ def judge(
     measures, and with `subset` (tests) the measured rows alone are judged; a missing or extra
     row is a STOP."""
     rows: list[Row] = []
+    trails: list[Row] = []
     counts: dict[str, dict[str, int]] = {}
     for measure, actual in measured.items():
         expected = registered["measures"][measure]
@@ -555,8 +623,6 @@ def judge(
             "moved": len(moved),
         }
         rows.extend(Row(measure, k, expected.get(k), actual.get(k)) for k in moved)
-    m9_moved = [row for row in rows if row.document["measure"] == "M9"]
-    m9_explained = bool(m9_moved) and all(row.document["key"] in edited for row in m9_moved)
     moved_runs = {
         row.document["key"]
         for row in rows
@@ -591,20 +657,9 @@ def judge(
             if key not in edited:
                 row.flag("stop", f"{key}: hash moved and the change does not edit the file")
         elif measure == "M2":
-            judge_m2(row, edited, m9_explained)
-        elif measure == "M6":
-            if key.startswith("sample/"):
-                continue
-            if row.document["old"]["n_keys"] != row.document["new"]["n_keys"]:
-                row.discrete("n_keys", row.document["old"]["n_keys"], row.document["new"]["n_keys"])
-            elif key not in {r.document["key"] for r in rows if r.document["measure"] == "M4"} and (
-                not m9_explained
-            ):
-                row.flag(
-                    "stop",
-                    "key trail moved with neither its run's state nor an explained "
-                    "implementation term moved",
-                )
+            judge_m2(row, edited, m6)
+        elif measure == "M6" and not key.startswith("sample/"):
+            trails.append(row)
         elif measure == "M4":
             row.discrete(
                 "n_state_hashes",
@@ -612,6 +667,7 @@ def judge(
                 row.document["new"]["n_state_hashes"],
             )
             judge_m4(row, raw[key], anchors)
+    judge_trails(trails, rows)
     judge_m6_sample(
         [
             r

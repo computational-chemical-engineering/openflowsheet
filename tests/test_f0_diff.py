@@ -473,3 +473,140 @@ def test_the_members_are_refused_unless_they_rekey_the_registered_sample(
     monkeypatch.setattr(gate, "m6_identities", lambda sample=gate.M6_SAMPLE: members)
     with pytest.raises(ValueError, match="1 keys re-keyed"):
         gate.m6_identity_document(registered["measures"]["M6"])
+
+
+# -- D4.3 on M2 and the runs' M6 key trails (POL review items 1, 2) -------------------------------
+
+COLUMN_UNIT = "src/openflowsheet/models/syn001/column_unit.py"
+
+
+def _judge_rows(
+    registered: dict[str, Any],
+    measured: dict[str, dict[str, Any]],
+    edited: set[str],
+    m6: Any = None,
+) -> tuple[str, dict[tuple[str, str], dict[str, Any]]]:
+    """The rule on hand-built rows (no solve), with a second run that reproduces them."""
+
+    def rerun(selection: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+        runs = {
+            run: {m: rows[run] for m, rows in measured.items() if run in rows} for run in selection
+        }
+        return runs, {}
+
+    verdict, rows, _ = f0_diff.judge(
+        registered, measured, {}, anchors=None, edited=edited, rerun=rerun, subset=True, m6=m6
+    )
+    return verdict, {(r["measure"], r["key"]): r for r in rows}
+
+
+def _moved(value: str) -> str:
+    return "f" * len(value) if value != "f" * len(value) else "e" * len(value)
+
+
+def _m2_with(registered: dict[str, Any], run: str, term: str) -> dict[str, Any]:
+    """`run`'s registered M2 row with one D4.3 term of its `model_version` moved."""
+    row = dict(registered["measures"]["M2"][run])
+    left, structure = row["model_version"].rsplit("@", 1)
+    configuration, implementation, data_lock = left.rsplit("-", 2)
+    terms = {
+        "configuration": configuration,
+        "implementation": implementation,
+        "data_lock": data_lock,
+        "structure": structure,
+    }
+    terms[term] = _moved(terms[term])
+    row["model_version"] = (
+        f"{terms['configuration']}-{terms['implementation']}-{terms['data_lock']}"
+        f"@{terms['structure']}"
+    )
+    return row
+
+
+@pytest.mark.parametrize(
+    ("edited", "verdict"),
+    [({COLUMN_UNIT, "scripts/f0_diff.py"}, "INVESTIGATE"), ({"scripts/f0_diff.py"}, "STOP")],
+)
+def test_a_moved_structure_digest_is_never_a_re_pin(
+    registered: dict[str, Any], edited: set[str], verdict: str
+) -> None:
+    """Item 1: the v1 structure digest hashes ids and row accumulation, a discrete result of M2
+    (D4.2(e)): INVESTIGATE with a `src/` file edited, STOP with none."""
+    measured = {"M2": {RUN: _m2_with(registered, RUN, "structure")}}
+    found, rows = _judge_rows(registered, measured, edited)
+    assert found == verdict
+    row = rows[("M2", RUN)]
+    assert row["explanation"]["moved_terms"] == ["structure"]
+    assert [d["equal"] for d in row["discrete"]] == [False]
+
+
+def _syn001_m6(seed_prefix: str | None = None) -> Any:
+    """The D4.4 inputs with syn001's `implementation_sha256` on this tree replaced (as if its
+    source were edited), so that its 12-hex prefix is `seed_prefix`."""
+    m6 = gate.m6_identity()
+    assert m6 is not None
+    if seed_prefix is None:
+        return m6
+    measured = {name: dict(members) for name, members in m6.measured.items()}
+    for members in measured.values():
+        if members["provider_id"] == "syn001":
+            members["implementation_sha256"] = seed_prefix + "0" * 52
+    return f0_diff.M6Identity(m6.registered, measured, m6.sources, m6.rekey)
+
+
+def _other_hashed_file(registered: dict[str, Any], m6: Any) -> str:
+    """An M9 file that feeds no syn001 sample provider."""
+    syn001 = {p for n, s in m6.sources.items() if "syn001" in n for p in s}
+    return str(next(k for k in sorted(registered["measures"]["M9"]) if k not in syn001))
+
+
+def test_an_implementation_term_is_explained_only_by_a_file_feeding_its_own_provider(
+    registered: dict[str, Any],
+) -> None:
+    """Item 2 (`judge_m2`): SYN-001's implementation term moved, and the edited (moved, M9-hashed)
+    file feeds another provider: a STOP. With a file feeding syn001 edited: a RE-PIN."""
+    row = _m2_with(registered, RUN, "implementation")
+    prefix = row["model_version"].split("@")[0].rsplit("-", 2)[1]
+    m6 = _syn001_m6(prefix)
+    other = _other_hashed_file(registered, m6)
+    measured: dict[str, dict[str, Any]] = {
+        "M2": {RUN: row},
+        "M9": {other: _moved(registered["measures"]["M9"][other])},
+    }
+    verdict, rows = _judge_rows(registered, measured, {other}, m6)
+    assert verdict == "STOP" and rows[("M2", RUN)]["verdict"] == "STOP"
+    assert rows[("M9", other)]["verdict"] == "RE-PIN"
+    feeding = sorted(m6.sources["provider/syn001/flash"])[0]
+    verdict, rows = _judge_rows(registered, {"M2": {RUN: row}}, {feeding}, m6)
+    assert verdict == "RE-PIN"
+    assert rows[("M2", RUN)]["explanation"]["implementation"] == {
+        "providers": ["syn001"],
+        "edited_sources": [feeding],
+    }
+    # The moved prefix must be the provider's implementation_sha256 on this tree.
+    verdict, _ = _judge_rows(registered, {"M2": {RUN: row}}, {feeding}, _syn001_m6("a" * 12))
+    assert verdict == "STOP"
+
+
+def test_a_key_trail_move_is_explained_only_by_its_own_run(registered: dict[str, Any]) -> None:
+    """Item 2 (the trail rule): a run's key trail moved and an explained M9 move elsewhere is a
+    STOP (the review's demo (i)); with that run's own implementation term moved and explained,
+    a RE-PIN; with its own data lock moved, INVESTIGATE."""
+    trail = dict(registered["measures"]["M6"][RUN])
+    trail["keys_sha256"] = _moved(trail["keys_sha256"])
+    m6 = _syn001_m6()
+    other = _other_hashed_file(registered, m6)
+    measured: dict[str, dict[str, Any]] = {
+        "M6": {RUN: trail},
+        "M9": {other: _moved(registered["measures"]["M9"][other])},
+    }
+    verdict, rows = _judge_rows(registered, measured, {other}, m6)
+    assert verdict == "STOP" and rows[("M6", RUN)]["verdict"] == "STOP"
+    row = _m2_with(registered, RUN, "implementation")
+    m6 = _syn001_m6(row["model_version"].split("@")[0].rsplit("-", 2)[1])
+    feeding = sorted(m6.sources["provider/syn001/flash"])[0]
+    verdict, rows = _judge_rows(registered, {"M2": {RUN: row}, "M6": {RUN: trail}}, {feeding}, m6)
+    assert verdict == "RE-PIN" and rows[("M6", RUN)]["verdict"] == "RE-PIN"
+    data = _m2_with(registered, RUN, "data_lock")
+    verdict, rows = _judge_rows(registered, {"M2": {RUN: data}, "M6": {RUN: trail}}, set(), m6)
+    assert verdict == "INVESTIGATE" and rows[("M6", RUN)]["verdict"] == "INVESTIGATE"
