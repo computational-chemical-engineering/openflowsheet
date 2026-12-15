@@ -25,17 +25,17 @@
       "exit_code": 0
     },
     {
-      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity <count-run1 samples> --identity-baseline <count-run3 samples> --mode count: PASS identity-baseline baseline=3e5620f198fc heads=1 added=- lost=- extra=- crashed=- skipped_required=- skip_outcome=- tolerated=pins:F5D:cold",
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/count-run1/samples.jsonl --identity-baseline evidence/PERF/3e5620f198fc/count-run3/samples.jsonl --mode count: PASS identity-baseline baseline=3e5620f198fc heads=1 added=- lost=- extra=- crashed=- skipped_required=- skip_outcome=- tolerated=pins:F5D:cold",
       "cwd": ".claude/worktrees/perf",
       "exit_code": 0
     },
     {
-      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity <count-run3 samples> <timing-run3 samples without its F1:replay samples> <timing-run4 samples>: FAIL identity rows=31 expected=31 absent_samples=3 missing=- unexpected=- differing=- presence=- pins=F5D:cold bundle=- canonical=- (the only token is count-run3's registered pins:F5D:cold; DECISION PERF-6c-a)",
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity evidence/PERF/3e5620f198fc/count-run3/samples.jsonl /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/12d87324-fb3c-4a10-ad44-8481dc312f8f/scratchpad/perf6c/t3_no_f1replay.jsonl evidence/PERF/600a4d34284789291dcef847ce65515e916ffb53/timing-run4-f1replay/samples.jsonl (t3_no_f1replay.jsonl: timing-run3's samples minus its 10 F1:replay samples, a derived scratch file): FAIL identity rows=31 expected=31 absent_samples=3 missing=- unexpected=- differing=- presence=- pins=F5D:cold bundle=- canonical=- (the only token is count-run3's registered pins:F5D:cold; DECISION PERF-6c-a)",
       "cwd": ".claude/worktrees/perf",
       "exit_code": 0
     },
     {
-      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity <P0 timing-run1 samples> <timing-run3 samples without its F1:replay samples> <timing-run4 samples>: FAIL identity rows=30 expected=30 absent_samples=4 differing=F1:c1,F1:c2,F1:cold,F1:replay,F1:warm,F5:c1,F5:c2,F5:cold,F5:warm,S1-U100:cold,S1-U10:cold,S1-U20:cold,S1-U40:cold,S1-U70:cold,X2:cold,X2:warm (the PERF-2 STOP's v2-compiled list); x equal on all 47 keys",
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-run1/samples.jsonl /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/12d87324-fb3c-4a10-ad44-8481dc312f8f/scratchpad/perf6c/t3_no_f1replay.jsonl evidence/PERF/600a4d34284789291dcef847ce65515e916ffb53/timing-run4-f1replay/samples.jsonl: FAIL identity rows=30 expected=30 absent_samples=4 differing=F1:c1,F1:c2,F1:cold,F1:replay,F1:warm,F5:c1,F5:c2,F5:cold,F5:warm,S1-U100:cold,S1-U10:cold,S1-U20:cold,S1-U40:cold,S1-U70:cold,X2:cold,X2:warm (the PERF-2 STOP's v2-compiled list); x equal on all 47 keys",
       "cwd": ".claude/worktrees/perf",
       "exit_code": 0
     },
