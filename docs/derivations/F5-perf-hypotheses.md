@@ -120,3 +120,26 @@ table.
 ---
 
 ## Verdicts (appended after each test)
+
+### Test 1: cProfile of F5 cold at wp/RR f7952f53 (2026-12-15; profiled wall 44.7 s, unprofiled about 36 s)
+
+Pstats: `/tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/12d87324-fb3c-4a10-ad44-8481dc312f8f/scratchpad/f5prof/out/artifacts/profile-run1/F5-cold1.pstats`
+(sha256 cf67609e...). Self time by group: Peng-Robinson 78 %, flash search 16 %, other 6 %.
+
+| factor | textbook | measured (profile) | verdict |
+| --- | --- | --- | --- |
+| cost per evaluation | 20-100 μs | `cubic_pr.evaluate` 16 959 calls, 36.9 s cumulative = **2.2 ms/call**; under it about 850 k `__mul__`, 509 k `_dot`, 407 k `__truediv__`, 373 k `np.stack` (an operator-overloaded derivative scalar, 2-5 μs per scalar operation) | **confirmed, factor about 20-100** |
+| evaluations per run | about 10³ | 16 959 | factor about 17 |
+| verify / solve | ≲ 1 | `certify` 33.0 s of 44.7 s: verify/solve about 2.8 | **confirmed (H1)**: the verifier opens the material model and re-runs the full flash, in `point_checks` (2 calls, 11.5 s) and `compiled_checks` (2 calls, 11.5 s), against the solve's one (`_flash_start`, 11.3 s) |
+| stability tests per run | a handful | `tangent_plane` 560 calls, 28.6 s (64 % of the run), all from `multiphase._test` | factor about 50-100 |
+| outer method of the PH flash | Newton or direct (3-10 iterations) | `_bracketed`: "D1's bisection on T over the TP flash", each midpoint a **cold** `_tp` (no warm start), to `hi − lo ≤ 1e-12·hi` on the box (150, 1500) K; the fixed-set direct solve is tried only when both bracket ends have the same phase set | the outer loop is bisection (H2 as stated is refuted: it is not a nested Newton) |
+
+**New first-principles explanation (H6), from the Gibbs phase rule.** With HO at zero flow the drum is an effective
+binary (C = 2). Three-phase coexistence then has F = C − π + 2 = 1, so **at fixed P it is invariant: VLLE exists at one
+temperature T₃ only**. The TP flash's H(T) has a jump at T₃, and a PQ target inside the three-phase region lies in the
+jump. The two bracket ends then never share a phase set, so the bisection must close on T₃ to 1e-12 relative:
+2 + ⌈log₂(1350 K / (10⁻¹² T₃))⌉ ≈ **44 cold TP flashes for T₃ ≈ 300-400 K**, each with stability tests. **P1's count
+measured exactly 44 `_tp` per drum PH flash.** The direct formulation (Michelsen 1987: three-phase equilibrium plus the
+mass and enthalpy balances in (T, β)) is well posed at T₃ and needs a few Newton iterations plus one stability test.
+The profile shows 7 `_bracketed` calls with 205 `_tp` (29 per call on average), so not every call is a drum flash:
+Test 2 below counts per call.
