@@ -3428,3 +3428,19 @@ it. P1 code complete; next PERF-6.
   registry's commit makes the STOP unreachable: 2085 files). Alternative: HEAD~1 per commit (rejected: a package's F0
   move spans its commits). Reversible by: the flag's default. Fix brief `docs/briefs/LINE07-POL-fix.md`.
 - PERF-6c (sonnet-implementer) launched in the reviewer's slot (PERF merge is on the critical path); POL fix next.
+
+## 2026-12-15 PERF-6c judged PASS; main merged into wp/PERF (efaa2a48); POL fix launched
+
+- PERF-6c (sonnet-implementer, about 125k tokens) wp/PERF 1701d8f0: both strict judges pass with only the allowed
+  tokens (timing-run3's defective F1:replay rows set aside in a derived scratch file, DECISION PERF-6c-a; timing-run4
+  alone agrees); P0 vs P1 x equal on 47 keys; card F1:replay 2.122 s [2.103, 2.138] (P0 2.101 s); gate P1 items 1-7
+  PASS (item 4: `tests/test_perf*.py tests/f5/test_exact_reuse.py` 144 passed); manifest `tested` at 600a4d34 with
+  the harvest, HARVEST_SIZE (126, 1326, 191). Spot-check: manifest status tested, 8 checks pass.
+- DECISION LINE07-PERF-mergemain: merge main into wp/PERF before the CI push, so CI judges what lands (main had VR's
+  replay code; 172 commits). Six bookkeeping conflicts resolved as unions: the schema pattern `|V17C3|VR|PERF`, ADR 0059
+  PERF amendment renumbered 3 (VR's is 2), the pinned test ids, the support-envelope rows, the support matrix
+  regenerated (`--check` 0 problems), HARVEST_SIZE measured (128, 1332, 191). Three `src/` files auto-merged
+  (`v2_compiled_run.py`, `replay_v2.py`, `v2_certificate.py`): the touched tests, surface suites, F0 and the
+  pre-push checks run at efaa2a48 before the push. Alternative: push 1701d8f0 and merge into main after CI (rejected:
+  CI would not judge the combined tree). Reversible by: resetting wp/PERF to 1701d8f0.
+- POL fix round (opus-engineer, brief `docs/briefs/LINE07-POL-fix.md`) launched.

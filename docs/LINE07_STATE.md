@@ -78,12 +78,11 @@ Running jobs (their notices reach the new context):
   RR review (e53dceab): 1 must-fix (clipped flat-first starves Newton on near-duplicate slots), 4 should-fix. Codex
   RR-REV-1 answered (`docs/derivations/RR-REV-1-codex.md`). Next: **RR fix round** (Opus, brief
   `docs/briefs/LINE07-RR-fix.md`). wp/RR merges after wp/PERF.
-- **F1:replay re-measure PASS** (600a4d34 timing-run4, identity=OK, one bundle digest on all 5 replays). Next: PERF-6c
-  (Sonnet, brief `docs/briefs/LINE07-PERF-6c.md`) in the first free slot; then push wp/PERF, CI on four legs, merge
-  (standing approval). PERF's one reviewer pass is done (PERF-R on da91c0f7, fixed in PERF-5b/5c); later commits are
-  harness only.
-- **Running:** RR fix round (opus-engineer, worktree rr, brief `docs/briefs/LINE07-RR-fix.md`, from 08:00 CET) and
-  PERF-6c (sonnet-implementer, worktree perf, brief `docs/briefs/LINE07-PERF-6c.md`, from ~08:15 CET).
+- **PERF-6 complete** (PERF-6c PASS, manifest `tested` at 600a4d34). main merged into wp/PERF as **efaa2a48**; local
+  checks running (`~/.cache/line07/perf-merge-check.log`: registry_builtin, F1 identity, VR, PERF, surface suites, F0).
+  Green: push wp/PERF, CI on four legs, merge into main (standing approval), F0 on main, push main.
+- **Running:** RR fix round (opus-engineer, worktree rr) and POL fix round (opus-engineer, worktree pol, brief
+  `docs/briefs/LINE07-POL-fix.md`).
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record
