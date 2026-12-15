@@ -3488,3 +3488,14 @@ it. P1 code complete; next PERF-6.
   surface 2545. Orchestrator spot-check: `tests/test_f0_diff.py tests/test_f0_diff_amendment1.py` 44 passed.
 - Merge order: wp/PERF (after PERF-M) -> main; then main into wp/RR and wp/POL, their close-outs (work-package ids
   `RR`, `POL` by ADR 0059 D3, manifests `tested`, harvest, `tests/test_evidence_manifests.py`), CI, merges.
+
+## 2026-12-15 PERF-M: items 1, 2 done; item 3 STOP was the orchestrator's brief error
+
+- PERF-M (opus-engineer, about 135k tokens) wp/PERF d02a25db (manifest commands name the real paths), 1ad19697 (three
+  12-hex directories renamed to full commits, references updated; 843 passed, 19 skipped; HARVEST_SIZE unchanged).
+- Item 3 STOP: main 36c65417 vs the merged tree, F1 certificate 4a18e9c2 vs 7a977fd3, F5D c839c10e vs 3136df6e; the F1
+  certificate documents differ in `model_version` only (`@8883023c...` vs `@076632030f1f...`); x equal on every row; F4
+  identical. The brief's criterion (main equal to merged) was wrong: wp/PERF carries its own registered `model_version`
+  move (PERF-2's, ruled; the strict judge's allowance). The correct proof has two halves: main -> merged differs only
+  in PERF's registered field (shown), and wp/PERF 1701d8f0 -> merged differs only in VR's fields (orchestrator running
+  the same digest script on a detached worktree `.claude/worktrees/perf-pre` at 1701d8f0).
