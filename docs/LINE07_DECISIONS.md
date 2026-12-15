@@ -3518,3 +3518,8 @@ it. P1 code complete; next PERF-6.
   overridden for these two by the user's instruction.
 - PERF-M's acceptance run ended: 969 passed, 2 failed (the two expected `test_perf2_reconstruct` pins), registry clean,
   F0 PASS. The re-pin (DECISION LINE07-PERF-M-repin) is the orchestrator's next small edit.
+- Re-pin committed wp/PERF 9ce3df9b (`VR_MOVED` F1/F5D certificates, `VR_DIFFERING`, x asserted unchanged;
+  `PRE_VR_F1_CANONICAL` ea1ace65 for the local pre-VR pack, the value timing-run4 bound on all 12 samples).
+  `tests/test_perf2_reconstruct.py` 40 passed; manifest, harvest, envelope, F1 identity 876 passed; registry clean.
+  wp/PERF pushed (first push; git via `gh auth git-credential`, the remote is https); CI 49664049500 watched
+  (`gh run watch --interval 300`, log `~/.cache/line07/perf-ci-49664049500.watch`).

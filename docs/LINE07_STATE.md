@@ -78,13 +78,13 @@ Running jobs (their notices reach the new context):
   backends, state bitwise, 0 real refusals in f5/x08/f6). Next, after wp/PERF lands on main: merge main into wp/RR,
   RR close-out (Sonnet: WP id `RR` by ADR 0059 D3, manifest `tested`, harvest; brief to write), push, CI, merge; a
   quiet-host F5 timing for the record.
-- **PERF**: PERF-6 complete; main merged (efaa2a48); PERF-M d02a25db (manifest commands), 1ad19697 (full-sha dirs).
-  Certificate move proved = VR's two added checks + PERF's `model_version` (LINE07_DECISIONS "PERF-M"). Next: when
-  PERF-M's acceptance run ends (summary `/tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/12d87324-fb3c-4a10-ad44-8481dc312f8f/scratchpad/accept.sum`),
-  the re-pin commit of the two `tests/test_perf2_reconstruct.py` expectations (DECISION LINE07-PERF-M-repin;
-  merged digests F1 7a977fd3fcc9..., F5D 3136df6e6bef...; the judge's differing set F1:cold,F1:replay,F5D:cold), then
-  `tests/test_perf2_reconstruct.py tests/test_evidence_manifests.py`, the pre-push checks, push wp/PERF, CI, merge.
-- **Running:** PERF-M only (from ~08:05 CET).
+- **PERF**: wp/PERF **9ce3df9b pushed**, CI **49664049500** running (watch log `~/.cache/line07/perf-ci-49664049500.watch`;
+  push via `git -c credential.helper='!gh auth git-credential' push`). Green on four legs: merge into main (merge
+  commit citing the standing approval), F0 on main, push main; then main into wp/RR and wp/POL and their close-outs.
+  Red: read the failing job (`gh run view --log-failed`), fix on wp/PERF.
+- **Running:** FL1 and VS1 (specifier, briefs `docs/briefs/LINE07-FL1.md`, `LINE07-VS1.md`; commit docs on main);
+  PERF CI 49664049500. After FL1/VS1: a `derivation-checker` per derivation plus its cheapest falsifier, then ADR
+  acceptance cards.
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record
