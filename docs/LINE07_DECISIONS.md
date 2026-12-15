@@ -3590,3 +3590,16 @@ it. P1 code complete; next PERF-6.
   true equilibrium is L1 + V at 339.99806 K. A correctness defect predating FL1, and a premise of VS1 (an exact global
   TPD search). Sent to codex for independent confirmation (STAB-1, with VS1-CHK). If confirmed: a design-lane item
   (the trial set must cover every root of every phase model), ahead of FL1/VS1's builds, which both rely on it.
+
+## 2026-12-16 codex VS1-CHK answered (23:08Z, `docs/derivations/VS1-CHK-codex.md`): support with 7 amendments
+
+- Support for the claim-based default subject to amendments: bind the raw claim to x before refinement; certify one
+  state (no repair of a wrong claim by Newton; `material/model.py:851` reuse must not short-circuit the fresh
+  evaluation); restrict the uniqueness theorem ([X; h] injective over all feasible zero-TPD contacts; PS analogue);
+  the TPD search is a finite local multistart (unanswered/capped/non-finite never a pass; track intermediate
+  witnesses; Wilson/overall-z starts in audit); routed inheritance only for a verified subset bound to routing at x;
+  audit with injected disagreement; WO-VS1-2 moves `compiler_sha256` (D7.12).
+- **VERIFY-1 (codex reproduced, one source so far):** on main, the phase check's `_judge` gives the same six results for
+  a claimed PhasePoint with T + 1 K or P + 1000 Pa as for the true one (`tests/f5/test_phase_check_fluid.py` `_state`).
+  If the shipped verifier accepts a point copy not bound to x, a wrong T or P passes today. To confirm on the shipped
+  certify path (not only `_judge`) before ranking it; it joins STAB-1 as a correctness item ahead of FL1/VS1's builds.
