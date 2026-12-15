@@ -62,12 +62,19 @@ approval"; ADR 0080 Accepted (trimmed D11), its Amendment 1 on card **`ofs-line0
 tight until Thu 2026-12-17 13:00 CET (weekly 75 %): one or two agents, only the items below.
 
 Running jobs (their notices reach the new context):
-- **PERF-6 timing-run3 PASS** (d0f64eac, `identity=OK wall=14638`). Running: **PERF-6b** (sonnet-implementer, brief
-  `docs/briefs/LINE07-PERF-6b.md`, worktree perf) and **POL-1** (opus-engineer, brief `docs/briefs/LINE07-POL-1.md`,
-  worktree pol, wp/POL). **RR1 STOPPED** at its Q1 stop (wp/RR 139960ba, worktree rr kept): the 903 capped RR calls
-  (π, S) = (3, 2) return a wrong β (|g| 1.31, F 61 above the minimiser). Codex RR1-Q **answered** (verbatim
-  `docs/derivations/RR1-Q-codex.md`: V2 for π > S, a defect with a permanent regression). **RR1b** (opus-engineer, brief
-  `docs/briefs/LINE07-RR1b.md`, worktree rr) launches in the first free slot.
+- **PERF-6**: timing-run3 PASS (d0f64eac). PERF-6b (Sonnet) STOPPED at step 3: F1:replay bundle digest None on replays
+  2-5 (harness: `child_replay` took the only rerun dir). Fixed wp/PERF **600a4d34** (PERF-6b-a, option 1). Next, on a
+  QUIET host (after POL-1 and RR1b end; no agent, no test job): `cd .claude/worktrees/perf && LINE07_EXPECT=1800
+  .claude/skills/line07/run.sh perf-p1-f1replay env PATH=<venv>:$PATH PYTHONPATH=src:.:scripts:tests
+  OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode timing --fixture F1
+  --kinds replay --out evidence/PERF/600a4d34284789291dcef847ce65515e916ffb53/timing-run4-f1replay --tag p1-run4`;
+  then the step-3 judges with run4 superseding run3's F1:replay, `benchmarks/perf/card.py` regenerated, manifest
+  `tested` + harvest (PERF-6 brief step 6) by a fresh Sonnet. Gate P1 items 1, 3, 5, 6, 7 PASS (PERF_DECISIONS
+  "PERF-6b"). Medians: F1 cold 2.183 -> 2.123 s, F1 warm 0.323 -> 0.252 s, F5 cold 398.1 -> 108.2 s, F5 c2 7887 ->
+  1466 s.
+- Running: **POL-1** (opus-engineer, worktree pol; past 223k tokens at 06:5x, job pol-gates) and **RR1b**
+  (opus-engineer, brief `docs/briefs/LINE07-RR1b.md`, worktree rr, launched ~07:00 CET). RR1 diagnosis judged
+  (wrong β at the cap; codex RR1-Q `docs/derivations/RR1-Q-codex.md`, three agreeing sources).
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record

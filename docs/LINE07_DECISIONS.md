@@ -3356,3 +3356,15 @@ it. P1 code complete; next PERF-6.
   nonconvergence error as a failed substitution at both callers; Q-c a defect with a permanent 52-case regression, a
   changed discrete closure is a STOP before any re-pin. Codex's independent run agrees (≤ 8 direction calls, KKT ≤
   0.128 units). RR1b brief written; it launches when PERF-6b or POL-1 frees a slot (two-agent limit).
+
+## 2026-12-15 PERF-6b judged: STOP at step 3 (harness defect), option 1 ruled; RR1b launched
+
+- PERF-6b (sonnet-implementer, about 135k tokens) wp/PERF b799ca41: count-run1 `identity=OK wall=2611`, `PASS
+  identity-baseline` (tolerated pins:F5D:cold); strict judge over count-run3 + timing-run3 FAIL only on F1:replay
+  (presence, bundle): `child_replay` read the bundle digest only when one rerun dir existed, so replays 2-5 gave None.
+  P0 vs P1: x equal on all 30 rows; certificate/structural moves only on the PERF-2 STOP's rows. Card generated.
+  Gate P1 1, 3, 5, 6, 7 PASS (F5 RSS +22 to +27 MB of 64; S1 ratio 10.0).
+- DECISION LINE07-PERF6b-opt1: fix and re-measure F1:replay alone at 600a4d34 on a quiet host (wp/PERF
+  `docs/PERF_DECISIONS.md` PERF-6b-a). Alternative: tolerated pin (rejected: masks a required digest) or the full
+  4 h rerun (rejected: needs the fix anyway). Reversible by: reverting 600a4d34.
+- RR1b (opus-engineer) launched in PERF-6b's slot.
