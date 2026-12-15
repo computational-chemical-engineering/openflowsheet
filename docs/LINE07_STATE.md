@@ -83,8 +83,10 @@ Running jobs (their notices reach the new context):
   commit citing the standing approval), F0 on main, push main; then main into wp/RR and wp/POL and their close-outs.
   Red: read the failing job (`gh run view --log-failed`), fix on wp/PERF.
 - **Running:** FL1 and VS1 (specifier, briefs `docs/briefs/LINE07-FL1.md`, `LINE07-VS1.md`; commit docs on main);
-  PERF CI 49664049500. After FL1/VS1: a `derivation-checker` per derivation plus its cheapest falsifier, then ADR
-  acceptance cards.
+  PERF CI 49664049500. After FL1/VS1: a `derivation-checker` per derivation plus its cheapest falsifier, **and a
+  codex check of each (the user, 2026-12-15: "also ask codex for a check")**: one mail to hub per landed derivation
+  (request ids FL1-CHK, VS1-CHK), the first one also carrying the PERF re-pin (wp/PERF 9ce3df9b, DECISION
+  LINE07-PERF-M-repin) for a second read; then ADR acceptance cards.
 - Main CI 49390640800 (push of 05f59301): **green** (rc 0; release-only legs skipped).
 - **K0 CI 49346250271** (wp/K0 f9d1396e): **green** (every leg that ran; release-only legs skipped). Licence refresh run
   by the orchestrator (artifacts `~/.cache/line07/k0/ci-49346250271/`, refreshed record

@@ -3523,3 +3523,7 @@ it. P1 code complete; next PERF-6.
   `tests/test_perf2_reconstruct.py` 40 passed; manifest, harvest, envelope, F1 identity 876 passed; registry clean.
   wp/PERF pushed (first push; git via `gh auth git-credential`, the remote is https); CI 49664049500 watched
   (`gh run watch --interval 300`, log `~/.cache/line07/perf-ci-49664049500.watch`).
+- The user (2026-12-15): "also ask codex for a check". Read as: codex checks the FL1 and VS1 derivations as a third
+  source beside the derivation-checker and the falsifier; sent when each lands (FL1-CHK, VS1-CHK), the first mail
+  also asking for a second read of the PERF re-pin 9ce3df9b. Alternative reading: a codex check now of the re-pin
+  alone (it is covered by the first mail).
