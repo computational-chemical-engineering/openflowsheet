@@ -53,8 +53,6 @@ SCALES: Final[dict[str, float]] = {
     "temperature": 1000.0,
     "pressure": 1e7,
     "heat_rate": 1.01e6,
-    # ADR 0080 Amendment 1 item 4: ADR 0025 D5's equilibrium-row floor 9.3e-8 (s_f = 93).
-    "molar_flow_squared": 93.0,
 }
 #: D2: the measures kept exact, with the clause that keeps each.
 KEPT_EXACT: Final[dict[str, str]] = {
@@ -64,11 +62,17 @@ KEPT_EXACT: Final[dict[str, str]] = {
     "M7": "D2.2 replay",
     "M8": "D2.6 schema round trips",
 }
-#: D4.4 with ADR 0080 Amendment 1 item 1: the `_identity` members a substitution may put back,
-#: each only when the change edits a file that feeds it. `data_sha256` moves with data, outside
-#: D4.3 (D4.6). Every other member (provider id, components, reference convention, state
-#: definition, accuracy policy, phase signature) is never substituted: its move is a STOP.
-M6_SUBSTITUTED: Final = ("implementation_sha256",)
+#: D4.4: the `_identity` members a substitution may put back, each only when the change edits a
+#: file that feeds the provider. `data_sha256` moves with data, outside D4.3 (D4.6). The provider
+#: id is never substituted (another provider's key is no substitution): its move is a STOP.
+M6_SUBSTITUTED: Final = (
+    "accuracy_policy",
+    "components",
+    "implementation_sha256",
+    "phase_signature",
+    "reference_convention",
+    "state_definition",
+)
 M6_DATA: Final = ("data_sha256",)
 #: A flow column's last segments (T02 §6.4's column grammar): component, total and phase flows.
 _FLOW_TOTALS: Final = ("N", "L", "V")
@@ -588,7 +592,7 @@ def judge_m6_sample(rows: Sequence[Row], m6: M6Identity | None, edited: set[str]
             else:
                 row.flag(
                     "stop",
-                    f"{member} moved: D4.4 never substitutes it (ADR 0080 Amendment 1 item 1)",
+                    f"{member} moved: D4.4 never substitutes it",
                 )
         if row.level != "stop":
             substituted[name] = {**new, **{m: old.get(m) for m in moved}}
@@ -731,8 +735,6 @@ def judge(
         edited,
     )
     documents = [row.finish() for row in rows]
-    judged = {d["key"] for d in documents if d["measure"] == "M4"}
-    documents.extend(sign_rows(raw, anchors, judged))
     levels = {d["verdict"] for d in documents}
     verdict = (
         "STOP"
@@ -744,42 +746,6 @@ def judge(
         else "PASS"
     )
     return verdict, documents, counts
-
-
-def sign_rows(
-    raw: Mapping[str, Any], anchors: Mapping[str, Any] | None, judged: set[str]
-) -> list[dict[str, Any]]:
-    """ADR 0080 Amendment 1 item 1: the raw zero and sign masks of every covered final state
-    against A0's, also where the hashes agree (a run judged as a moved M4 row has them among its
-    discrete results). A sign-only change is a STOP."""
-    out: list[dict[str, Any]] = []
-    for run, new in sorted(raw.items()):
-        if anchors is None or run in judged or run not in anchors["runs"]:
-            continue
-        a0 = decode(anchors["runs"][run]["a0"])
-        difference = first_difference(
-            zero_pattern(fields(a0), signed=True), zero_pattern(fields(new), signed=True)
-        )
-        if difference is not None:
-            out.append(
-                {
-                    "measure": "M4",
-                    "key": run,
-                    "old": a0["state_sha256"],
-                    "new": new["state_sha256"],
-                    "explanation": {},
-                    "discrete": [
-                        {
-                            "name": "signed zero pattern",
-                            "equal": False,
-                            "first_difference": difference,
-                        }
-                    ],
-                    "reasons": ["STOP: the sign of a zero changed (ADR 0080 Amendment 1 item 1)"],
-                    "verdict": "STOP",
-                }
-            )
-    return out
 
 
 def summary_line(verdict: str, counts: Mapping[str, Mapping[str, int]]) -> str:

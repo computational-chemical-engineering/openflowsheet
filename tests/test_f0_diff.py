@@ -424,31 +424,7 @@ def test_anchors_refuse_an_anchored_field_that_fails_its_anchor_at_a0(
     )
 
 
-# -- ADR 0080 Amendment 1 (card ofs-line07-adr0080-am1; this commit reverts alone) ----------------
-
-
-def test_a_sign_only_change_is_a_stop(
-    registered: dict[str, Any],
-    anchors: dict[str, Any],
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    state = f0_diff.decode(anchors["runs"][RUN]["a0"])
-    zero = next(n for n, v in zip(state["variable_ids"], state["values"], strict=True) if v == 0.0)
-    verdict, rows = diff(
-        registered, anchors, [{"kind": "sign", "field": zero}], tmp_path, monkeypatch
-    )
-    (row,) = rows
-    assert verdict == "STOP"
-    assert row["old"] == row["new"]  # the hash cannot show it
-    assert row["discrete"][0]["first_difference"] == f"x/{zero}: '0' -> '-0'"
-
-
-def test_the_scales_carry_the_equilibrium_row_floor() -> None:
-    assert f0_diff.SCALES["molar_flow_squared"] == 93.0
-
-
-# -- D4.4: M6 substitution (with Amendment 1 item 1's limit) --------------------------------------
+# -- D4.4: M6 substitution ------------------------------------------------------------------------
 
 SYN001_SOURCE = "src/openflowsheet/thermo/syn001.py"
 
@@ -512,30 +488,6 @@ def test_an_implementation_move_with_no_feeding_file_edited_is_a_stop(
     verdict, rows = _judge_m6(registered, edited)
     assert verdict == "STOP"
     assert len(rows) == 62 and all("edits no file that feeds it" in r["reasons"][0] for r in rows)
-
-
-@pytest.mark.parametrize(
-    ("member", "value"), [("components", ["C", "B", "A"]), ("phase_signature", "VAPOR")]
-)
-def test_a_substitution_that_would_change_a_component_list_or_phase_signature_is_a_stop(
-    registered: dict[str, Any],
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    member: str,
-    value: Any,
-) -> None:
-    _edit_syn001(tmp_path, monkeypatch)
-    name = "provider/syn001/flash"
-    verdict, rows = _judge_m6(
-        registered, {SYN001_SOURCE}, lambda measured: measured[name].update({member: value})
-    )
-    assert verdict == "STOP"
-    (row,) = (r for r in rows if r["key"] == f"sample/{name}")
-    assert row["verdict"] == "STOP" and row["explanation"]["moved_members"] == sorted(
-        ["implementation_sha256", member]
-    )
-    assert f"{member} moved: D4.4 never substitutes it" in " ".join(row["reasons"])
-    assert {r["verdict"] for r in rows if r is not row} == {"RE-PIN"}
 
 
 def test_a_data_move_is_investigated(registered: dict[str, Any]) -> None:
