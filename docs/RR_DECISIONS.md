@@ -200,3 +200,58 @@ and ≥ 0 and E and r are finite with E > 0; v = r = 0 is no violation (worst 0,
 - **compiler_sha256 (ADR 0080 D7.12):** 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 ->
   45b1e19e4c62be8db108946ca7a3002948ba52cd9cd7fe722640e929784512cc, the rule's edit commit (RR-fix), edited
   `src/openflowsheet/phase/multiphase.py`; pin re-taken in `tests/f6/test_structure_v2.py` in that commit.
+- With it move the v2-compiled `structural_sha256` (bundle digests and `model_version` suffix follow): F5
+  d26110be8c39 -> 4440b6fdd78f, F5 native 369c1d56444d -> 8ab5e54d1d50, F1 ca6c96056cf6 -> e932c17f3397; reason: the
+  commit's own edit; discrete results equal, states bitwise (proof below). For the `reviewer`.
+
+**Finding 1, measured** (seeded probes as the review's, OpenBLAS 1 thread): at 52422b51 the δ sweep (200 (3, 2)
+operands per δ, `default_rng(7)`) refuses 32, 55, 61, 93, 80, 74, 82, 74 at δ = 1e-3, 1e-5, 1e-6, 1e-7, 1e-8, 1e-9,
+1e-11, 1e-13 (the review's numbers, reproduced), after the fix 0 at every δ (KKT40 max 2.08 units); a 2400-operand
+sweep (3,2), (4,2), (4,3), (5,2), (5,3), (6,3) × δ in {1e-3, 1e-7, 1e-9, 1e-13} (`default_rng(11)`): 434 refused
+before, 0 after (KKT40 max 2.06). The review's hex trace: 500 passes, residual 0.33331692024119436 before; (0, 1, 0)
+after (codex's result). **lstsq bound re-measured:** max 8 calls over the 52 capped operands and max 8 over the 312
+permutations (codex: 8); `<= 8` kept and now also asserted per permutation. (The review's "up to 16" was its own
+variant, not the ruled one.)
+
+**Tests** (03deadb1): 10 captured operands refused at 52422b51 (`scripts/rr1/capture_fix.py`, δ = 1e-3, 1e-7, 1e-13
+on (3, 2), 1e-7 on (4, 2)) plus the hex trace (`tests/f5/data/rr_fix_near_duplicate_operands.json`), KKT40 ≤ 3
+units (finding 9; measured max 0.943, lstsq 11 to 18 calls); the trace reaches (0, Σz, 0); a direction-level
+fall-through (−ρ/d out at β_1 = 0: (N), where 52422b51 took the clipped (1e-6, 0)); a hold case (pre-hold rank 2 <
+|F| = 3, post-hold rank 2 = |on|, ρ 1.2e6 τr above by rounding): (N); `_rr_kkt` on overflow, NaN, inf, negative β
+and v = r = 0; the drum PH test asserts 0 refusals. Discrimination: 14 new tests fail on 52422b51's src; the hold
+test fails on a pre-hold-rank mutant (the rest pass there). The hold test's descent precondition (−ρ/d a descent)
+is rounding-dependent and not asserted: on another BLAS it may not discriminate, but it cannot fail spuriously.
+
+**Refusal census (finding 5)**: `_RRNotConvergedError` constructions and every `FaceFlash` (records; slots, T and
+amounts as hex) per test over `tests/f5 tests/x08 tests/f6` (in-process only; a census plugin, both trees as
+`git archive` copies, 52422b51 and 21ce0d38):
+
+| | 52422b51 | RR-fix |
+|---|---|---|
+| refusals, real | **2**: `test_within_tau_beta.py::test_c2_iii_ph_sweep[1e-08-2-stable]` (500 passes, 0.1025), `[1e-06-2-stable]` (500 passes, 0.9692), both swallowed, the tests passed | **0** |
+| refusals a test forces (negative controls) | 5 (`test_rr_stop.py`: stalled control, repeated iterate, no direction, 2 forced) | the same 5 |
+| `FaceFlash` built | 2339 in 274 tests | 2339 in 274 tests; records equal in 274/274, records + slots + T + n bitwise in 274/274 |
+| suites | f5 459 passed, 13 xfailed; x08+f6 589 passed, 1 xfailed | the same |
+
+So the two refusals the review predicted were swallowed without changing any flash result.
+
+**Proof** (`scripts/rr1/record_b.py`, one process, `OPENBLAS_NUM_THREADS=1`; baseline = the RR1b "after" records,
+52422b51's `multiphase.py`; native = pilot/K1P 8d15e63c's tree with the fixed `multiphase.py`, `OFS_KERNEL=native`):
+
+| quantity | Python 52422b51 | Python fix | native 52422b51 | native fix |
+|---|---|---|---|---|
+| RR calls (2,2)/(3,2)/(1,2) | 2420 (1627/117/676) | equal | 2420 | equal |
+| capped / refused | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| passes | 10 512 | 10 512 | 10 512 | 10 512 |
+| every RR call's operands, β and pass count | | **bitwise equal (2420/2420)** | | **bitwise equal** |
+| SS removals; closure witnesses; flashes | 286; 120 all None; 10 | equal | equal | equal |
+| outcome / VERIFIED / phase sets | CONVERGED / yes / FLUID+FLUID.2, FLUID+FLUID.2+FLUID.3 | equal | equal | equal |
+| solution state | sha b227104b9943 | **bitwise (max rel 0)** | sha a90428786552 | **bitwise** |
+| certificate checks, phase report | | equal | | equal |
+
+F1 (FB-04): no RR call; state b77e8241d5f9 bitwise, certificate and VERIFIED equal. F0 PASS (M1 50/50, M2-M5 61/61,
+M6 85/85, M7 52/52, M8 105/105, M9 42/42). `tests/test_t03_phase*.py tests/f5/test_rr_stop.py
+tests/f6/test_structure_v2.py` 107 passed at 03deadb1; `tests/test_f1_builtin_identity.py` 6 passed;
+`scripts/registry_builtin.py --check` clean (94 descriptors); surface suites (`tests/test_t07_*.py tests/test_t08_w2_*.py
+tests/test_m07a_surface_chain.py`) 2545 passed, 28 skipped at 03deadb1. ruff (check, format) clean on the touched files; mypy
+(`MYPYPATH=src`) clean on `phase/multiphase.py` and `tests/f5/test_rr_stop.py`. No timing sample (brief).
