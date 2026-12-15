@@ -15,8 +15,9 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 - 0.6.0 released. main local is ahead of origin/main (05f59301) by docs and log commits only. Register next free:
   R-1091 (R-1087 on wp/K0; R-1089 ADR 0081, R-1090 ADR 0064 Am. 4, both proposed, on main).
 - ADR 0080 Accepted with Amendment 1 (card ofs-line07-adr0080-am1 executed 2026-12-15).
-- **wp/PERF** (P1 exact reuse) complete: head **9ce3df9b pushed**, CI **49664049500** running (watch shell, log
-  `~/.cache/line07/perf-ci-49664049500.watch`). Manifest `tested` at 600a4d34; main merged in (efaa2a48); certificate
+- **wp/PERF** (P1 exact reuse) complete: head **7147af24 pushed** (CI 49664049500 was red: Windows import of
+  `resource`, mypy/ruff on card.py; fixed, DECISION PERF-win-1), CI **49675451567** running (watch shell, log
+  `~/.cache/line07/perf-ci-49675451567.watch`). Manifest `tested` at 600a4d34; main merged in (efaa2a48); certificate
   move = VR's added checks (F1 two, F5D four) + PERF's model_version (LINE07_DECISIONS "PERF-M", codex FL1-CHK follow-up).
 - **wp/RR** (Rachford-Rice stop rule, π > S) code complete at f7952f53 (review and fix round done): F5 capped 903 -> 0.
 - **wp/POL** (F0 `--diff`, ADR 0080 D4) code complete at 428acc01 (review and fix round done).
@@ -25,7 +26,9 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 - **Remedies, designed** (the user: "start them now"): FL1 = ADR 0064 Amendment 4 proposed (1227f2a1); VS1 = ADR 0081
   proposed (0ed92e6e). Checks all in: FL1 `docs/reviews/FL1-derivation-check.md` + codex `docs/derivations/FL1-CHK-codex.md`;
   VS1 `docs/reviews/VS1-derivation-check.md` + codex `docs/derivations/VS1-CHK-codex.md`.
-- **Two possible correctness defects (one source each, not yet confirmed):** STAB-1 (the shipped stability trial set
+- **STAB-1 CONFIRMED (two sources; `docs/derivations/STAB-1-codex.md`); VERIFY-1 not live on the shipped certify
+  path (LINE07_DECISIONS 2026-12-16), a VS1 requirement.** Specifier STAB1 running (brief `docs/briefs/LINE07-STAB1.md`;
+  output ADR 0064 Amendment 5 proposed, `docs/derivations/STAB1-trial-coverage.md`). Original note: STAB-1 (the shipped stability trial set
   misses the vapour root: z = (0.1, 99.9), 340 K, 1 atm certifies single liquid; truth L1 + V at 339.99806 K; FL1
   check claim 3) and VERIFY-1 (the phase check does not bind a claimed point's T, P to x; codex VS1-CHK item 1, shown on
   `_judge`). Codex STAB-1 sent (reply-by 2026-12-16T18:00Z).
@@ -59,19 +62,19 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**No agent of this session running.** Background: PERF CI watch (49664049500), hub inbox watcher (`hubmsg wait`;
+**Agent running: specifier STAB1.** Background: PERF CI watch (49675451567), hub inbox watcher (`hubmsg wait`;
 restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until Thu 2026-12-17 13:00 CET; the
 user overrode it for FL1/VS1 ("start them now").
 
-1. **On PERF CI's notice:** green on all four legs -> merge wp/PERF into main (merge commit citing the standing approval,
+1. **On PERF CI 49675451567's notice:** green on all four legs -> merge wp/PERF into main (merge commit citing the standing approval,
    `docs/LINE07_RULES.md` "Standing merge approval"), F0 `scripts/corpus_identity.py --check` on main, then one commit
    on main correcting the `VR_MOVED` comment in `tests/test_perf2_reconstruct.py` (DECISION LINE07-PERF-comment: F1 gains
    `specification.n_feed` + `phase_admissibility.phase_report`; F5D gains `specification.{n_I_W,n_I_H,q_decanter}` +
    `phase_admissibility.phase_report`), run that module, push main via
    `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; delete the perf worktree.
-   Red: `gh run view 49664049500 --log-failed | tail`, fix on wp/PERF.
-2. **On codex STAB-1's answer:** confirmed -> a design-lane item before FL1/VS1 builds (what the trial set must cover;
-   brief to write; specifier); also confirm VERIFY-1 on the shipped certify path (a small recon/engineer probe).
+   Red: `gh run view 49675451567 --log-failed | tail`, fix on wp/PERF.
+2. **On specifier STAB1's report:** judge it against the brief's Output; register R-1091 (ADR 0064 Am. 5 proposed);
+   then the FL1 and VS1 fix rounds (item 3) take its consequences.
 3. **FL1 and VS1 fix rounds** (fresh specifier each, briefs to write from the four check files above; FL1 also G2 as
    the general trigger, A5 explicit pass, LinAlgError; VS1 also the restricted theorem, claim bound to x, independence
    stated honestly, E-VS1-6.1 replaced). Then one acceptance card per ADR via hub (with FL1 OQ-5 and VS1-Q1..Q10).
