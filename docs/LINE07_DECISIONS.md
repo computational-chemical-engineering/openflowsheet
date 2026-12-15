@@ -3539,3 +3539,17 @@ it. P1 code complete; next PERF-6.
   targets) needs the user's preference. Spot-check: `fl1_reference.py --check` PASS (41 claims).
 - Three independent checks launched: derivation-checker (claims 1-5), codex FL1-CHK (with a second read of the PERF
   re-pin), and the falsifier is the generator plus the checker's own numerics.
+
+## 2026-12-15 codex FL1-CHK answered (22:57Z, `docs/derivations/FL1-CHK-codex.md`); an error of mine in the PERF re-pin
+
+- FL1: codex supports the guarded early union with corrections (must-fix A5: "no witness" includes unsupported,
+  `stability.py:402`; explicit final amounts, residual, balance, spec, no collapse; LinAlgError in the speculative try
+  is a failure with the bracket intact; conditioning beyond rank; remove "settling is cost-only"; §2.1/2.3 conditions
+  (rank X = S, feasible interval, regular blocks); keep A14; FL1.A3 impossible as written). Its direct probe: five
+  Newton steps to 335.16777575300864 K on cold/c1/c2, balance ≤ 7.11e-15, band 2.3510996e-7 vs 2.3506055e-7. These
+  go to one FL1 fix round (specifier) together with the derivation-checker's verdict.
+- **My error:** the certificate proof (PERF-M section) diffed F1 only; F5D declares `n_I_W`, `n_I_H`, `q_decanter`, so
+  "VR adds `specification.n_feed`" does not explain F5D, and the 9ce3df9b test comment and `VR_MOVED` over-claim for
+  F5D. **DECISION LINE07-PERF-hold: no merge of wp/PERF until F5D's certificate delta is shown by check id** (codex is
+  computing it; if it is VR's added checks, the comment is corrected in a follow-up commit before the merge; if not,
+  STOP). CI 49664049500 continues meanwhile.

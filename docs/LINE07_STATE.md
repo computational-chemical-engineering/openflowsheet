@@ -79,8 +79,9 @@ Running jobs (their notices reach the new context):
   RR close-out (Sonnet: WP id `RR` by ADR 0059 D3, manifest `tested`, harvest; brief to write), push, CI, merge; a
   quiet-host F5 timing for the record.
 - **PERF**: wp/PERF **9ce3df9b pushed**, CI **49664049500** running (watch log `~/.cache/line07/perf-ci-49664049500.watch`;
-  push via `git -c credential.helper='!gh auth git-credential' push`). Green on four legs: merge into main (merge
-  commit citing the standing approval), F0 on main, push main; then main into wp/RR and wp/POL and their close-outs.
+  push via `git -c credential.helper='!gh auth git-credential' push`). **HOLD (LINE07-PERF-hold): F5D's certificate delta not yet
+  explained by check id (my proof covered F1 only; codex computing it).** Then, green on four legs: merge into main
+  (merge commit citing the standing approval), F0 on main, push main; then main into wp/RR and wp/POL and their close-outs.
   Red: read the failing job (`gh run view --log-failed`), fix on wp/PERF.
 - **Running:** FL1 and VS1 (specifier, briefs `docs/briefs/LINE07-FL1.md`, `LINE07-VS1.md`; commit docs on main);
   PERF CI 49664049500. After FL1/VS1: a `derivation-checker` per derivation plus its cheapest falsifier, **and a
