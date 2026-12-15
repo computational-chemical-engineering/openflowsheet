@@ -3444,3 +3444,17 @@ it. P1 code complete; next PERF-6.
   pre-push checks run at efaa2a48 before the push. Alternative: push 1701d8f0 and merge into main after CI (rejected:
   CI would not judge the combined tree). Reversible by: resetting wp/PERF to 1701d8f0.
 - POL fix round (opus-engineer, brief `docs/briefs/LINE07-POL-fix.md`) launched.
+
+## 2026-12-15 RR-fix judged PASS (the RR package's review closed)
+
+- RR-fix (opus-engineer, about 171k tokens) wp/RR 21ce0d38 (codex RR-REV-1: flat-first only with no outward
+  component at a zero β; `_rr_kkt` rejects non-finite or infeasible input; docstring; `compiler_sha256` 0f86f837 ->
+  45b1e19e in the same commit, D7.12), 03deadb1 (tests: 10 previously refused operands and the hex trace, δ 1e-3/1e-7/
+  1e-13 on (3,2) and a (4,2); fall-through and post-hold-rank cases; 14 fail on 52422b51), f7952f53 (proof). Review
+  sweep reproduced exactly at 52422b51 (32..93 refused per δ), 0 after; own 2400 sweep 434 -> 0; lstsq max 8 kept.
+  Census over f5, x08, f6: 2 real swallowed refusals at 52422b51 (`test_within_tau_beta.py::test_c2_iii_ph_sweep`), 0
+  after; flash records bitwise in 274 of 274 tests. F5 Python and native: 2420 RR calls bitwise vs 52422b51, state
+  bitwise. Suites green, F0 PASS. Orchestrator spot-check: `tests/f5/test_rr_stop.py tests/f6/test_structure_v2.py`
+  99 passed at f7952f53.
+- Next for RR (after wp/PERF is in main): merge main into wp/RR, close-out by Sonnet (work-package id `RR` per ADR
+  0059 D3, manifest `tested`, harvest), push, CI, merge; then a quiet-host F5 timing for the record.
