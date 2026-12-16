@@ -30,12 +30,12 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   path (LINE07_DECISIONS 2026-12-16), a VS1 requirement.** STAB1 done: ADR 0064 Amendment 5 proposed (6e1fe2bd, R-1091,
   `docs/derivations/STAB1-trial-coverage.md`, generator 100 claims PASS). Both checks in and judged (LINE07_DECISIONS
   "STAB1-CHK judged", DECISION LINE07-STAB1-skip). STAB1-FIX done and judged (c002e5ac; 111 claims; skip rule S +1 490
-  evaluations, +10.2 %). FL1-FIX and VS1-FIX specifiers running (briefs `docs/briefs/LINE07-{FL1,VS1}-FIX.md`). Open for the user: STAB1-Q4..Q6 (defaults §12). Original note: STAB-1 (the shipped stability trial set
+  evaluations, +10.2 %). FL1-FIX and VS1-FIX done; all three accepted 2026-12-16 (cards A). Open for the user: STAB1-Q4..Q6 (defaults §12). Original note: STAB-1 (the shipped stability trial set
   misses the vapour root: z = (0.1, 99.9), 340 K, 1 atm certifies single liquid; truth L1 + V at 339.99806 K; FL1
   check claim 3) and VERIFY-1 (the phase check does not bind a claimed point's T, P to x; codex VS1-CHK item 1, shown on
   `_judge`). Codex STAB-1 sent (reply-by 2026-12-16T18:00Z).
 - Worktrees: perf (wp/PERF), rr (wp/RR), pol (wp/POL), k0 (wp/K0 f9d1396e), k1p (pilot/K1P), w3 (wp/W3),
-  codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
+  stab1 (wp/STAB1), codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -64,10 +64,12 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**No agent of this session running.** Background: PERF CI watch (49729481628, `gh run watch` PID 2199229; on its end
-read `~/.cache/line07/perf-ci-49729481628.watch` and item 1), hub inbox watcher (`hubmsg wait` PID 1911533;
-restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until Thu 2026-12-17 13:00 CET; the
-user overrode it for FL1/VS1 ("start them now").
+**Agent running: opus-engineer STAB1-WO1** (brief `docs/briefs/LINE07-STAB1-WO1.md`, worktree `.claude/worktrees/stab1`,
+branch wp/STAB1 from wp/RR f7952f53 + docs ba5c69e7; DECISION LINE07-STAB1-base). On its report: judge on the brief's
+acceptance alone, `git -C .claude/worktrees/stab1 status`, ListAgents. Background: PERF CI watch (49729481628, `gh run
+watch` PID 2199229; on its end read `~/.cache/line07/perf-ci-49729481628.watch` and item 1), hub inbox watcher
+(`hubmsg wait` PID 1911533; restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until
+Thu 2026-12-17 13:00 CET; the cards authorised STAB1-WO1's start.
 
 1. **On PERF CI 49729481628's notice:** green on all four legs -> merge wp/PERF into main (merge commit citing the standing approval,
    `docs/LINE07_RULES.md` "Standing merge approval"), F0 `scripts/corpus_identity.py --check` on main, then one commit
@@ -76,10 +78,10 @@ user overrode it for FL1/VS1 ("start them now").
    `phase_admissibility.phase_report`), run that module, push main via
    `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; delete the perf worktree.
    Red: `gh run view 49729481628 --log-failed | tail`, fix on wp/PERF.
-2. **Cards sent (hub): `ofs-line07-stab1-accept`, `ofs-line07-fl1-accept`, `ofs-line07-vs1-accept`** (FL1-FIX ee2713d1
-   49 claims; VS1-FIX 86f2e3ae 127 claims; STAB1-FIX c002e5ac 111 claims; all judged). On a signed card: verify with
-   the exact action text in LINE07_DECISIONS, mark Accepted, write `executed`; then STAB1-WO1 brief (Opus, on a wp/ branch
-   from main after wp/RR lands: it needs RR's numerics), then FL1-WO1/WO2 and WO-VS1.
+2. **Cards executed 2026-12-16 07:55Z:** stab1, fl1, vs1 all A, VERIFIED locally. ADR 0064 Am. 5 (R-1091), Am. 4
+   (R-1090, OQ-5 no) and ADR 0081 (R-1089) Accepted on main. Order: STAB1-WO1 (running) -> STAB1-WO2 (Opus; Sonnet for
+   the manifest) -> FL1-WO1/WO2 and WO-VS1 (on STAB1's base) -> one reviewer pass per package. STAB1-WO2 waits for wp/RR
+   on main (F0 re-pin wants RR + PERF numerics; merge main into wp/STAB1 then).
 3. **wp/PERF head e5f80c5f pushed; CI 49729481628 running** (watch log `~/.cache/line07/perf-ci-49729481628.watch`).
    Fixes since 7147af24: changelog ids, `taskset`/CoolProp skips (d9952e27), exact pins judged on the OpenBLAS kernel
    `x86_64/Haswell` only (e5f80c5f, DECISION PERF-pins-1; cause: CI runners differ in kernel, SkylakeX vs Haswell).
