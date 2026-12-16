@@ -96,6 +96,7 @@ from openflowsheet.verify import CheckResult, dormant, evaluated, unsupported
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 from openflowsheet.verify.phase_report import PointPhaseReport
 from openflowsheet.verify.tangent_plane import recheck_witness
+from openflowsheet.verify.tpd_search import ClaimedPhase, tpd_search
 
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider
@@ -129,6 +130,11 @@ PHASE_RULE_REFUSAL: Final = "phase_not_stable"
 #: The family of a `single` method's fluid model (`phase/labels.py`): one chain, slots `FLUID`,
 #: `FLUID.2`, ...
 FLUID: Final = "FLUID"
+#: D4.2 (ADR 0081): two slots of one model within τ_comp (the solver's `TAU_COMP`, restated) in
+#: composition (and ln v under FLUID) are one; a slot below τ_β Σ n (ADR 0064 D1's
+#: removal rule, the solver's `TAU_BETA`, restated) is not a slot.
+TAU_COMP: Final = 1e-6
+TAU_BETA: Final = 1e-12
 #: "The same root" in ln v (the solver's `TAU_COMP`, restated): a present root within it of an
 #: active slot's root is that slot, not an inactive candidate.
 TAU_SAME_ROOT: Final = 1e-6
@@ -413,15 +419,38 @@ def _many(
     ]
     results: list[CheckResult] = []
 
-    # signature
+    # each active phase on its root at its composition (the face's component order); a root
+    # absent leaves equilibrium, spec and stability unsupported (below)
+    active: list[tuple[Any, int]] = []
+    absent: str | None = None
+    for label, family, root, x in zip(labels, families, roots, point.compositions, strict=True):
+        values = face.evaluate(
+            family,
+            np.array([point.temperature]),
+            np.array([point.pressure]),
+            np.array([[x[j] for j in order]], dtype=float),
+        )
+        if not 0 <= root < values.present.shape[0] or not bool(values.present[root, 0]):
+            absent = (
+                f"phase_check: {label} refused at (T, P): root_absent: no root {root} at "
+                f"T={point.temperature!r}, P={point.pressure!r}"
+            )
+            break
+        active.append((values, root))
+
+    # signature: the labels, then D4.2's canonical rules (ADR 0081)
     agrees = entry.point_id == name and entry.labels == labels and len(set(labels)) == len(labels)
+    cause = _not_canonical(point, families, active if absent is None else None, single)
+    reason = "" if agrees else f"report {entry.labels} against the state's {labels}"
+    if agrees and cause is not None:
+        reason = f"claim_not_canonical({cause})"
     results.append(
         CheckResult(
             id=f"{prefix}.signature",
             category=CATEGORY,
             subject=name,
-            result="pass" if agrees else "fail",
-            reason="" if agrees else f"report {entry.labels} against the state's {labels}",
+            result="pass" if agrees and cause is None else "fail",
+            reason=reason,
         )
     )
     # amounts and balance: per component over the phases, and each phase's total against its
@@ -465,26 +494,12 @@ def _many(
         )
     )
 
-    # each active phase on its root at its composition (the face's component order)
-    active: list[tuple[Any, int]] = []
-    for label, family, root, x in zip(labels, families, roots, point.compositions, strict=True):
-        values = face.evaluate(
-            family,
-            np.array([point.temperature]),
-            np.array([point.pressure]),
-            np.array([[x[j] for j in order]], dtype=float),
-        )
-        if not 0 <= root < values.present.shape[0] or not bool(values.present[root, 0]):
-            reason = (
-                f"phase_check: {label} refused at (T, P): root_absent: no root {root} at "
-                f"T={point.temperature!r}, P={point.pressure!r}"
-            )
-            results += [
-                unsupported(id=f"{prefix}.{check}", category=CATEGORY, subject=name, reason=reason)
-                for check in ("equilibrium", "spec", "stability")
-            ]
-            return tuple(results)
-        active.append((values, root))
+    if absent is not None:
+        results += [
+            unsupported(id=f"{prefix}.{check}", category=CATEGORY, subject=name, reason=absent)
+            for check in ("equilibrium", "spec", "stability")
+        ]
+        return tuple(results)
 
     # equilibrium: ln x_i + ln φ_i of every phase holding i against the first phase holding it,
     # i within each phase's support only; a component of p's support present in the point
@@ -569,10 +584,53 @@ def _many(
             unsupported(id=f"{prefix}.stability", category=CATEGORY, subject=name, reason=reason)
         )
         return tuple(results)
+    claimed = [ClaimedPhase(label, family, root, x) for label, family, root, x in phases]
     phases.insert(0, phases.pop(reference))
     trials = list(_closed_forms(face, point, phases))
-    results.append(_stability_many(prefix, name, entry, face, point, phases, trials, order, single))
+    results.append(
+        _stability_many(
+            prefix, name, entry, face, point, phases, trials, order, single, (claimed, reference)
+        )
+    )
     return tuple(results)
+
+
+def _not_canonical(
+    point: PhasePoint,
+    families: Sequence[str],
+    active: Sequence[tuple[Any, int]] | None,
+    single: bool,
+) -> str | None:
+    """ADR 0081 D4.2's first cause, in order: `duplicate` (two slots of one model within
+    `TAU_COMP` in composition and, under FLUID, in ln v on their roots; without the faces'
+    answers, on the same root), `below_tau_beta` (a slot with amount < τ_β Σ n), `slot_limit`
+    (more than C slots at TP, C + 1 otherwise; C the components with z_i > 0); else `None`."""
+    xs = []
+    for x in point.compositions:
+        total = sum(x)
+        xs.append([a / total if total else math.nan for a in x])
+    for b in range(len(families)):
+        for a in range(b):
+            if families[a] != families[b]:
+                continue
+            if max(abs(u - v) for u, v in zip(xs[a], xs[b], strict=True)) > TAU_COMP:
+                continue
+            if single and active is not None:
+                ln_v = [
+                    math.log(float(values.v.value[root, 0])) for values, root in active[a : b + 1]
+                ]
+                if abs(ln_v[-1] - ln_v[0]) > TAU_COMP:
+                    continue
+            elif single and point.roots[a] != point.roots[b]:
+                continue
+            return "duplicate"
+    total = math.fsum(point.n)
+    if any(amount < TAU_BETA * total for _, amount in point.phases):
+        return "below_tau_beta"
+    count = sum(1 for amount in point.n if amount > 0.0)
+    if len(point.phases) > (count if point.spec is None else count + 1):
+        return "slot_limit"
+    return None
 
 
 def _closed_forms(
@@ -614,10 +672,12 @@ def _stability_many(
     trials: list[tuple[str, tuple[float, ...]]],
     order: list[int],
     single: bool,
+    claim: tuple[list[ClaimedPhase], int],
 ) -> CheckResult:
     """The entry's stability claim at C > 1 judged at its claim level (module docstring):
-    a witness rechecked (Q5.A3); a `local` pass by the active phases' compositions as trials
-    on the minimum-Gibbs root; an `exact` pass also by `trials`, the closed forms."""
+    a witness rechecked (Q5.A3); a pass by D4.1's search (`verify.tpd_search`) on the claim
+    (`claim`: its phases in signature order and the reference's index); an `exact` pass also by
+    `trials`, the closed forms."""
     claimed = entry.phase_stability
     identifier = f"{prefix}.stability"
     if claimed.result == "unsupported":
@@ -667,24 +727,40 @@ def _stability_many(
         return CheckResult(
             id=identifier, category=CATEGORY, subject=name, result="fail", reason=reason
         )
-    tm_min: float | None = None
-    trial: str | None = None
-    candidates = [(label, (w, model)) for label, model, _, w in phases]
-    candidates += [(model, (w, model)) for model, w in trials] if exact else []
-    for label, (w, model) in candidates:
+    found = tpd_search(face, point.temperature, point.pressure, *claim)
+    witness_found = found.witness
+    if witness_found is not None:
+        reason = (
+            f"witness {witness_found.job} on {witness_found.model} (tm* = "
+            f"{witness_found.tm!r} < -{TAU_TM!r}): evaluation {witness_found.evaluation}, "
+            f"W {witness_found.w!r}, root {witness_found.root}, terminal "
+            f"{str(witness_found.terminal).lower()}"
+        )
+        return CheckResult(
+            id=identifier,
+            category=CATEGORY,
+            subject=name,
+            result="fail",
+            value=witness_found.tm,
+            reason=reason,
+        )
+    if found.result != "pass":
+        return unsupported(id=identifier, category=CATEGORY, subject=name, reason=found.reason)
+    tm_min = found.value
+    for model, w in trials if exact else ():
         tm = recheck_witness(
             face, point.temperature, point.pressure, reference, (w, model, None), 0.0
         ).tm
         if math.isnan(tm):
             # no root of the trial's model at (T, P): unanswered, not a witness (Q5.R5)
             continue
+        if tm < -TAU_TM:
+            reason = f"witness {model} (tm* = {tm!r} < -{TAU_TM!r})"
+            return CheckResult(
+                id=identifier, category=CATEGORY, subject=name, result="fail", reason=reason
+            )
         if tm_min is None or tm < tm_min:
-            tm_min, trial = tm, label
-    if tm_min is not None and tm_min < -TAU_TM:
-        reason = f"witness {trial} (tm* = {tm_min!r} < -{TAU_TM!r})"
-        return CheckResult(
-            id=identifier, category=CATEGORY, subject=name, result="fail", reason=reason
-        )
+            tm_min = tm
     return CheckResult(
         id=identifier,
         category=CATEGORY,
