@@ -243,23 +243,67 @@ def test_mutation_1_a_moved_outlet_fails_its_row(run: V2CompiledRun) -> None:
 
 
 class _OneUlp:
-    """The solver model with every point's first value moved by one ulp (check (2)'s mutation)."""
+    """The solver model with its face's ln φ moved by one ulp at one phase (check (2)'s mutation,
+    re-targeted by ADR 0081 E-VS1-9.3 from the point evaluation to the solver face: D3 compares
+    the phase models' outputs at each claimed phase). `point` names the point whose first
+    claimed phase moves (`None`: every point's); `on_values` moves the point evaluation's first
+    value instead (the seam before VS1)."""
 
-    def __init__(self, model: Any) -> None:
+    def __init__(self, model: Any, point: str | None = None, on_values: bool = False) -> None:
         self._model = model
+        self._point = point
+        self._on_values = on_values
+        self._moved: set[str] = set()
 
     def signature(self, point: str) -> Any:
         return self._model.signature(point)
 
     def evaluate(self, point: str, inputs: Any) -> Any:
         found = self._model.evaluate(point, inputs)
+        if not self._on_values:
+            return found
         values = (math.nextafter(found.values[0], math.inf), *found.values[1:])
         return replace(found, values=values)
 
+    def phase_outputs(self, point: str, *arguments: Any) -> Any:
+        found = self._model.phase_outputs(point, *arguments)
+        if self._on_values or (self._point not in (None, point)) or point in self._moved:
+            return found
+        self._moved.add(point)
+        return tuple(
+            (
+                name,
+                (math.nextafter(values[0], math.inf), *values[1:]) if name == "ln_phi" else values,
+            )
+            for name, values in found
+        )
+
+
+def test_e_vs1_2_1_every_id_result_as_the_parent(run: V2CompiledRun) -> None:
+    """ADR 0081 E-VS1-2.1: VERIFIED, every (id, result) the parent's (bad82fdd, before WO-VS1-2;
+    `tests/f5/data/vs1_parent_certificates.json`)."""
+    parent = json.loads(
+        (ROOT / "tests/f5/data/vs1_parent_certificates.json").read_text(encoding="utf-8")
+    )["FB-04"]
+    assert run.certificate.verification_status == "VERIFIED" == parent["status"]
+    assert [[c.id, c.result] for c in run.certificate.checks] == parent["checks"]
+
 
 def test_mutation_2_a_recomposed_value_one_ulp_off_fails(run: V2CompiledRun) -> None:
-    certified = _mutated(run, solver_model=_OneUlp(run.evidence.solver_model))
+    """E-VS1-9.3: one ulp of ln φ on the solver face at one phase fails `state_point`."""
+    certified = _mutated(run, solver_model=_OneUlp(run.evidence.solver_model, "turbine#isen"))
     _failed(certified, "state_point.turbine#isen")
+    assert _check(certified, "state_point.turbine#isen").value >= 1.0
+
+
+def test_e_vs1_9_3_one_ulp_on_the_point_evaluation_is_a_valid_claim(run: V2CompiledRun) -> None:
+    """E-VS1-9.3's twin (the seam's move, recorded): the same ulp on the solver model's point
+    evaluation (the seam before VS1) passes `state_point` and every row: the claim (T, slots)
+    does not carry the outputs."""
+    certified = _mutated(run, solver_model=_OneUlp(run.evidence.solver_model, on_values=True))
+    found = [(c.id, c.result) for c in certified.certificate.checks]
+    assert found == [(c.id, c.result) for c in run.certificate.checks]
+    assert certified.certificate.verification_status == "VERIFIED"
 
 
 def test_mutation_3_an_unbalanced_amount_fails_the_material_balance(run: V2CompiledRun) -> None:

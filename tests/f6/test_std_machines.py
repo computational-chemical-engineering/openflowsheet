@@ -418,7 +418,9 @@ def test_f6s_a11_the_counter_counts_a_flowing_inlet(monkeypatch: pytest.MonkeyPa
     sheet, problem, result = run_machine(SheetTurbine, TRB_1)
     certified(sheet, problem, result)
     print(f"\nTRB-1 flowing: evaluations {len(calls)}, points {sorted(set(calls))}")
-    assert {"machine#in", "machine#isen", "verify:machine#in", "verify:machine#isen"} <= set(calls)
+    # ADR 0081 D4: check (5) judges the claim; no `verify:` point is opened (WO-VS1-2)
+    assert {"machine#in", "machine#isen"} <= set(calls)
+    assert not any(c.startswith("verify:") for c in calls)
 
 
 # -- the verifier's one-sided checks (check (7), sheet §4.8) ------------------------------------
