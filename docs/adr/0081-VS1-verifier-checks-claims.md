@@ -1,7 +1,8 @@
 # ADR 0081 — VS1: the verifier checks the claimed state instead of re-solving it
 
-**Status:** **Proposed, 2026-12-15** (design lane, `specifier`, LINE07-VS1; brief `docs/briefs/LINE07-VS1.md`). Takes
-effect when Accepted on a signed Decision Desk card; no branch built on it merges before that. **Amended in place by
+**Status:** **Accepted, 2026-12-16** (the user, Decision Desk `ofs-line07-vs1-accept`, choice A, signed
+2026-12-16T07:24:36Z, with the VS1-Q1, Q7, Q11 defaults). Proposed 2026-12-15 (design lane, `specifier`, LINE07-VS1;
+brief `docs/briefs/LINE07-VS1.md`). **Amended in place by
 the fix round of 2026-12-16** (LINE07-VS1-FIX; section "Fix round (2026-12-16)" at the end; log `docs/VS1_DECISIONS.md`).
 **Authority for the mathematics:** `docs/derivations/VS1-certificate-checks.md` (cited as "the derivation", §n).
 **Reference values:** `docs/derivations/scripts/vs1_reference.json`, generator `vs1_reference.py` (`--check`; 127

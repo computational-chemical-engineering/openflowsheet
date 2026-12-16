@@ -277,10 +277,10 @@ Accepted by the user on Decision Desk card `ofs-line07-x08-adr-amend` (option A,
 Item 7 supersedes the review's last line ("E-F6-4's case half not met"). Reviewed text: `docs/reviews/X08-review.md` lines 274-320.
 
 
-## Amendment 4 (proposed, 2026-12-15, LINE07-FL1): the early union at an invariant set change
+## Amendment 4 (Accepted 2026-12-16, LINE07-FL1): the early union at an invariant set change
 
-**Status: proposed.** The ADR stays Accepted as amended through Amendment 3. This amendment takes effect only when it
-is accepted on a signed Decision Desk card. Derivation: `docs/derivations/FL1-ph-flash-set-change.md` (cited as
+**Status: Accepted, 2026-12-16** (the user, Decision Desk `ofs-line07-fl1-accept`, choice A, signed 2026-12-16T07:24:33Z,
+with FL1 OQ-5 default: no; proposed 2026-12-15). Derivation: `docs/derivations/FL1-ph-flash-set-change.md` (cited as
 FL1 §n). References: `docs/derivations/scripts/fl1_reference.json`, from `fl1_reference.py` (`--check`; 49 claims).
 Measurements: `docs/derivations/scripts/fl1_fix_probe.py` at wp/RR f7952f53. Amended in place by the fix round of
 2026-12-16 (note at the end). It rests on Amendment 5 (STAB1) for the stability test that A5 reads.
@@ -605,7 +605,7 @@ for the user: FL1 OQ-5, unchanged, with its default. New facts to measure: OQ-6 
 ## Amendment 5 (Accepted 2026-12-16, LINE07-STAB1): the trial set must reach the vapour branch
 
 **Status: Accepted, 2026-12-16** (the user, Decision Desk `ofs-line07-stab1-accept`, choice A, signed
-2026-12-16T07:23:46Z, with the defaults STAB1-Q4..Q8; proposed 2026-12-16). Amendment 4 is proposed. Derivation: `docs/derivations/STAB1-trial-coverage.md`
+2026-12-16T07:23:46Z, with the defaults STAB1-Q4..Q8; proposed 2026-12-16). Amendment 4 Accepted the same day. Derivation: `docs/derivations/STAB1-trial-coverage.md`
 (cited as STAB1 §n). References: `docs/derivations/scripts/stab1_reference.json`, from `stab1_reference.py` (`--check`;
 111 claims; independent 50-digit PR, cited `[stab1: <key>]`). Measurements: `docs/derivations/scripts/stab1_f5_count.py`
 and `stab1_panel_probe.py` at wp/RR f7952f53. Amended in place by the fix round of 2026-12-16 (note at the end). Motive (two sources, FL1 check claim 3 and codex STAB-1; STAB1 §1): at W/H, n = (0.1, 99.9) mol,

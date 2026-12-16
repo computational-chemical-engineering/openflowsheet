@@ -20869,12 +20869,12 @@ D3 (byte freeze, migration impact); ADR 0065 D17; readings of ADR 0060, 0063, 00
 **What would reopen it.** A τ_D or 2^-40 floor measured within a factor of 10 of a correct move (OQ-1, OQ-7); a
 regression found that a kept-exact measure missed and a re-pin hid; the user's answer on any of OQ-3 to OQ-10.
 
-## R-1089: The verifier checks the claimed state instead of re-solving it (ADR 0081, proposed) (2026-12-15)
+## R-1089: The verifier checks the claimed state instead of re-solving it (ADR 0081, accepted 2026-12-16, card ofs-line07-vs1-accept A) (2026-12-15)
 
 (2026-12-15; design lane `specifier`, LINE07-VS1; text: `docs/adr/0081-VS1-verifier-checks-claims.md`; derivation
 `docs/derivations/VS1-certificate-checks.md`; generator `docs/derivations/scripts/vs1_reference.py --check`, 83 claims;
-basis `docs/derivations/F5-perf-hypotheses.md` H1, H7; main 0ed92e6e. Status: **proposed**, accepted only on a signed
-card. Register entry added by the orchestrator.)
+basis `docs/derivations/F5-perf-hypotheses.md` H1, H7; main 0ed92e6e. Status: **accepted** 2026-12-16 (card
+ofs-line07-vs1-accept A, signed 07:24:36Z, defaults VS1-Q1, Q7, Q11). Register entry added by the orchestrator.)
 
 **Chosen.** A claimed state that passes the TP checks (balance, equal ln f, spec) and one global tangent-plane search
 is the unique (P, h) equilibrium (premises C_p > 0 and a regular lever matrix, asserted at the registered states); the
@@ -20887,12 +20887,12 @@ mode keeps rediscovery (two CI tests, every release candidate).
 **What would reopen it.** A state that passes the checks and is not the (P, h) equilibrium; a premise failing at a
 registered state; the derivation-checker or codex finding the uniqueness argument wrong.
 
-## R-1090: The PH/PS flash solves the union at a phase-set change (ADR 0064 Amendment 4, proposed) (2026-12-15)
+## R-1090: The PH/PS flash solves the union at a phase-set change (ADR 0064 Amendment 4, accepted 2026-12-16, card ofs-line07-fl1-accept A) (2026-12-15)
 
 (2026-12-15; design lane `specifier`, LINE07-FL1; text: ADR 0064 Amendment 4 (`docs/adr/0064-F5-phase-equilibrium.md`);
 derivation `docs/derivations/FL1-ph-flash-set-change.md`; generator `docs/derivations/scripts/fl1_reference.py --check`,
 41 claims; main 1227f2a1. Codex FL1-CHK (`docs/derivations/FL1-CHK-codex.md`) supports it with must-fixes for a fix
-round. Status: **proposed**, accepted only on a signed card. Register entry added by the orchestrator.)
+round. Status: **accepted** 2026-12-16 (card ofs-line07-fl1-accept A, signed 07:24:33Z, OQ-5 default: no). Register entry added by the orchestrator.)
 
 **Chosen.** An early union at a bracket whose ends hold S slots and share one phase (phase-rule trigger, no width
 threshold), accepted only on explicit checks and one stability pass, with today's bisection as a bit-identical

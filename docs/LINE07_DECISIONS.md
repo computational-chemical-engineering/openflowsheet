@@ -3733,3 +3733,11 @@ it. P1 code complete; next PERF-6.
   `decision_desk_verify.py` VERIFIED with stab1 A's exact action text. ADR 0064 Amendment 5 marked Accepted, R-1091
   accepted. STAB1-WO1 started as its brief `docs/briefs/LINE07-STAB1-WO1.md`; the engineer launches on a wp/STAB1
   branch from main once wp/RR has landed (it needs RR's numerics, state item 2).
+- 2026-12-16 07:45Z: cards `ofs-line07-fl1-accept` (signed A 07:24:33Z) and `ofs-line07-vs1-accept` (signed A
+  07:24:36Z), key 032ee0a5ae620a90; orchestrator's own verifier VERIFIED each with its A action text. ADR 0064
+  Amendment 4 Accepted (R-1090 accepted, OQ-5 no); ADR 0081 Accepted (R-1089 accepted, VS1-Q1, Q7, Q11 defaults).
+  FL1-WO1 and the WO-VS1 work orders start after STAB1-WO1 (their cards' order).
+- DECISION LINE07-STAB1-base: wp/STAB1 branches from wp/RR f7952f53 (Amendment 5's work-order header allows it) and
+  not from a merge of main into RR: that merge conflicts in 6 files (support_envelope.yaml, ADR 0059, support-matrix,
+  evidence-manifest schema, test_evidence_manifests, test_m07a_harvest), RR's close-out territory. The engineer reads
+  the ADR text from main's tree. Alternative: wait for RR to land on main. Reversible by: rebase/merge at close-out.
