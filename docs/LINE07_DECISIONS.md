@@ -3941,3 +3941,7 @@ it. P1 code complete; next PERF-6.
   wp/STAB1 and wp/RR) pushed, CI 49822754424, and merges into main as the one merge for RR + STAB1 + FL1 + VS1 + the
   review fixes. Saves about 1.5 h and one merge. Manifests: RR and STAB1 (`tested`); the STAB1F delta is logged here
   and in the package files. Alternative: merge wp/STAB1 first, then STAB1F. Reversible by: none needed.
+- 2026-12-16 DECISION LINE07-E0-start: while wp/STAB1F's CI 49822754424 runs (from 14:41Z), cold start (PERF P2-e,
+  design PERF-P2-design §10.3; E0-0 then E0 in one Opus WO, wall-clock rule) starts on wp/E0 from dafaaa97, worktree
+  e0; brief `docs/briefs/LINE07-E0.md`. Alternative: wait for the merge and branch from main. Reversible by: dropping
+  wp/E0. Stale watcher on the cancelled wp/STAB1 run 49812638058 killed.
