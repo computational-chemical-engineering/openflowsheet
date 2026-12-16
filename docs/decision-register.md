@@ -20903,13 +20903,13 @@ fallback.
 **What would reopen it.** A metastable or wrong-branch state that passes the acceptance; a trigger that fires wrongly
 or misses an invariant set change.
 
-## R-1091: The stability trial set must reach every root branch's basin (ADR 0064 Amendment 5, proposed) (2026-12-16)
+## R-1091: The stability trial set must reach every root branch's basin (ADR 0064 Amendment 5, accepted 2026-12-16, card ofs-line07-stab1-accept A) (2026-12-16)
 
 (2026-12-16; design lane `specifier`, LINE07-STAB1; text: ADR 0064 Amendment 5 (`docs/adr/0064-F5-phase-equilibrium.md`
 :462); derivation `docs/derivations/STAB1-trial-coverage.md`; generator `docs/derivations/scripts/stab1_reference.py
 --check`, 100 claims, on X08's independent 50-digit PR model; main 6e1fe2bd. Defect STAB-1 confirmed by two sources
-(`docs/reviews/FL1-derivation-check.md` claim 3; `docs/derivations/STAB-1-codex.md`). Status: **proposed**, accepted
-only on a signed card after an independent derivation check. Register entry added by the orchestrator.)
+(`docs/reviews/FL1-derivation-check.md` claim 3; `docs/derivations/STAB-1-codex.md`). Status: **accepted** 2026-12-16
+(card ofs-line07-stab1-accept A, signed 2026-12-16T07:23:46Z, defaults STAB1-Q4..Q8), after two derivation checks. Register entry added by the orchestrator.)
 
 **Chosen.** Trial set `F5-trials-v2`: the v1 jobs unchanged plus an exp(d) start held on the largest root for a
 single-model method with two or more roots (skipped when an envelope job already converged there); any negative tm*

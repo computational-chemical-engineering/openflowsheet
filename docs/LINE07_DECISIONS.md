@@ -3729,3 +3729,7 @@ it. P1 code complete; next PERF-6.
     ADR 0007 D6 / 0080 D7.2 question (changes the manifest document and F0's inputs).
   - **DRUM-KERNEL-1:** the drum PH flash's distinct-off counts vary five-fold by kernel (14 937 Haswell, 35 889
     SkylakeX, 73 319 Sandybridge): a robustness signal in today's bisection, relevant to FL1-WO1 (early union).
+- 2026-12-16 07:35Z: card `ofs-line07-stab1-accept` signed A 07:23:46Z (key 032ee0a5ae620a90); orchestrator's own
+  `decision_desk_verify.py` VERIFIED with stab1 A's exact action text. ADR 0064 Amendment 5 marked Accepted, R-1091
+  accepted. STAB1-WO1 started as its brief `docs/briefs/LINE07-STAB1-WO1.md`; the engineer launches on a wp/STAB1
+  branch from main once wp/RR has landed (it needs RR's numerics, state item 2).

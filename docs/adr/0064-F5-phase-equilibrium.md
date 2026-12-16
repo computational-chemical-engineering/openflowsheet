@@ -602,10 +602,10 @@ since (b) to (d) use doubles that exist on either base. New assertion ids: FL1.A
 this exit test), FL1.A18, and FL1.A8 (g) to (k). Changed: A0, A1, A2, A3, A13, and the work order's acceptance. Open
 for the user: FL1 OQ-5, unchanged, with its default. New facts to measure: OQ-6 and OQ-7, with defaults.
 
-## Amendment 5 (proposed, 2026-12-16, LINE07-STAB1): the trial set must reach the vapour branch
+## Amendment 5 (Accepted 2026-12-16, LINE07-STAB1): the trial set must reach the vapour branch
 
-**Status: proposed.** The ADR stays Accepted as amended through Amendment 3 (Amendment 4 is proposed). This amendment
-takes effect only when it is accepted on a signed Decision Desk card. Derivation: `docs/derivations/STAB1-trial-coverage.md`
+**Status: Accepted, 2026-12-16** (the user, Decision Desk `ofs-line07-stab1-accept`, choice A, signed
+2026-12-16T07:23:46Z, with the defaults STAB1-Q4..Q8; proposed 2026-12-16). Amendment 4 is proposed. Derivation: `docs/derivations/STAB1-trial-coverage.md`
 (cited as STAB1 §n). References: `docs/derivations/scripts/stab1_reference.json`, from `stab1_reference.py` (`--check`;
 111 claims; independent 50-digit PR, cited `[stab1: <key>]`). Measurements: `docs/derivations/scripts/stab1_f5_count.py`
 and `stab1_panel_probe.py` at wp/RR f7952f53. Amended in place by the fix round of 2026-12-16 (note at the end). Motive (two sources, FL1 check claim 3 and codex STAB-1; STAB1 §1): at W/H, n = (0.1, 99.9) mol,
