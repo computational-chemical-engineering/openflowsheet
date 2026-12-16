@@ -39,6 +39,7 @@ from openflowsheet.material.model import (
     MaterialModel,
     OutputRequest,
     PhasePolicy,
+    PointEvaluation,
     StateInputs,
     StatePointRefusedError,
 )
@@ -53,6 +54,7 @@ __all__ = [
     "StreamPoint",
     "StreamPointInput",
     "StreamSource",
+    "reflash",
     "source_check",
     "stream_point_checks",
 ]
@@ -203,6 +205,28 @@ def source_check(
     return enthalpy, StreamPoint(connection, t, tuple(r for r, _ in rendered), per_family)
 
 
+def reflash(
+    model: MaterialModel, stream: StreamPointInput
+) -> tuple[tuple[str, ...], PointEvaluation, tuple[str, ...]]:
+    """D5 (c)'s re-flash (and D6's `audit.stream_point`): registers the point
+    `stream_point:<connection>` on `model` at the connection's (n, ĥ, P), opens it by the
+    method's unrestricted flash and evaluates it; the output names, the evaluation and the
+    signature. A refusal raises `DomainError` or `StatePointRefusedError`."""
+    point = _point_id(stream.connection)
+    inputs = (*stream.n, stream.h, stream.pressure)
+    symbols = model.state_point(
+        point,
+        StateInputs(tuple(f"{point}.n{i}" for i in range(len(stream.n))), ("h", "P")),
+        _PH,
+        stream.substream,
+        PhasePolicy("method", "equilibrium"),
+        OutputRequest(per_phase=("n",), mixture=("T",)),
+    )
+    model.open(point, inputs)
+    evaluation = model.evaluate(point, inputs)
+    return tuple(symbols.outputs), evaluation, tuple(model.signature(point) or ())
+
+
 def stream_point_checks(
     model: MaterialModel,
     streams: Sequence[StreamPointInput],
@@ -226,19 +250,8 @@ def stream_point_checks(
             if derived is not None:
                 found.append(derived)
             continue
-        point = _point_id(stream.connection)
-        inputs = (*stream.n, stream.h, stream.pressure)
         try:
-            symbols = model.state_point(
-                point,
-                StateInputs(tuple(f"{point}.n{i}" for i in range(len(stream.n))), ("h", "P")),
-                _PH,
-                stream.substream,
-                PhasePolicy("method", "equilibrium"),
-                OutputRequest(per_phase=("n",), mixture=("T",)),
-            )
-            model.open(point, inputs)
-            evaluation = model.evaluate(point, inputs)
+            outputs, evaluation, signature = reflash(model, stream)
         except (DomainError, StatePointRefusedError):
             checks.append(
                 CheckResult(
@@ -250,7 +263,6 @@ def stream_point_checks(
                 )
             )
             continue
-        signature = model.signature(point) or ()
         checks.append(
             CheckResult(id=check_id, category=CATEGORY, subject=stream.connection, result="pass")
         )
@@ -261,7 +273,7 @@ def stream_point_checks(
                 signature,
                 tuple(
                     (name.removesuffix(".n"), float(value))
-                    for name, value in zip(symbols.outputs, evaluation.values, strict=True)
+                    for name, value in zip(outputs, evaluation.values, strict=True)
                     if name.endswith(".n")
                 ),
             )

@@ -76,6 +76,14 @@ fails it; flagged `near_threshold` when the verifier's `route` flags the instanc
 dormant point; `unsupported(routing_undetermined)` when R3 cannot route). Limitation: the
 verifier reuses `units_v2.routing.route`, D9's rule itself, as the run does; E-F6-10's registered
 vectors check that function independently.
+
+The audit (ADR 0081 D6; `certify(..., audit=True)` only: on request, in two CI tests and at each
+release candidate's preflight, never in a default run). After the default checks, on a third
+fresh composition: per non-dormant point `audit.rediscovery.<point>` (the point opened by the
+unrestricted flash at x against the claim, `verify/audit.py`), `audit.stability.<point>` and
+`audit.scan.<point>` (`verify/phase_check.audit_checks`), and per source-(a)/(b) connection
+`audit.stream_point.<connection>` (the re-flash against the derived state, the saturation class
+apart). The default rows are not touched; the audit adds ids only.
 """
 
 from __future__ import annotations
@@ -111,9 +119,10 @@ from openflowsheet.verify import (
     evaluated,
     unsupported,
 )
+from openflowsheet.verify.audit import rediscovery_check, state_of, stream_check
 from openflowsheet.verify.energy_check import StreamEnergy, UnitEnergy, energy_checks
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
-from openflowsheet.verify.phase_check import PhasePoint, phase_check
+from openflowsheet.verify.phase_check import PhasePoint, audit_checks, phase_check
 from openflowsheet.verify.phase_report import PhaseReport
 from openflowsheet.verify.regularity import RegularityEvidence, screen
 from openflowsheet.verify.stream_point import (
@@ -121,6 +130,7 @@ from openflowsheet.verify.stream_point import (
     StreamPoint,
     StreamPointInput,
     StreamSource,
+    reflash,
     stream_point_checks,
 )
 from openflowsheet.verify.verdict import CheckPolicy, SolutionCertificate, grade
@@ -337,6 +347,10 @@ class _Verifier:
         self.state_results: dict[str, str] = {}
         self.ports: dict[tuple[str, ...], tuple[str, str, str]] = {}
         self.stream_sources: tuple[tuple[str, str], ...] = ()
+        #: ADR 0081 D6 (the audit reads them): check (5)'s claimed state per judged point and
+        #: each sourced connection's source.
+        self.phase_points: dict[str, PhasePoint] = {}
+        self.sources: dict[str, StreamSource] = {}
 
     def inputs(self, point: str) -> tuple[float, ...]:
         return tuple(self.at[v] for v in self.e.points[point][1])
@@ -1068,6 +1082,7 @@ class _Verifier:
                 # finding F6-W5b1-F1)
                 tuple(slot.n for slot in claim.slots),
             )
+            self.phase_points[point] = state
             found += phase_check(provider, state, entry, context)
         streams = [
             StreamPointInput(
@@ -1089,6 +1104,7 @@ class _Verifier:
             if source is not None:
                 sources[stream.connection] = source
         self.stream_sources = tuple(kinds)
+        self.sources = sources
         checks, self.stream_points = stream_point_checks(model, streams, sources)
         return found, list(checks)
 
@@ -1203,6 +1219,86 @@ class _Verifier:
         except KeyError:
             raise ValueError(f"no connection carries the amounts {amounts}") from None
 
+    # -- ADR 0081 D6: the audit --
+
+    def audit(self, override: ClaimOverride | None) -> list[CheckResult]:
+        """D6's four rows (module docstring) on a third fresh composition: per non-dormant
+        point `audit.rediscovery`, `audit.stability` and `audit.scan`, per sourced connection
+        `audit.stream_point`. `override` is the tests' seam on the rediscovered states."""
+        built = self.e.fresh_material()
+        model, provider = built
+        # the fresh compile registers the points on the audit's model
+        self.e.fresh_compile(built)
+        found: dict[str, ClaimedState | str] = {}
+        for point in self.claims:
+            spec = self.e.points[point][0]
+            values = self.inputs(point)
+            pressure = values[len(values) - 2 + [name for name, _ in spec].index("P")]
+            try:
+                # ADR 0064 D1's unrestricted flash at x
+                model.open(point, values)
+                evaluation = model.evaluate(point, values)
+            except (DomainError, StatePointRefusedError) as error:
+                found[point] = str(error)
+                continue
+            found[point] = state_of(model.signature(point) or (), evaluation, pressure)
+        if override is not None:
+            found = dict(override(found))
+        checks: list[CheckResult] = []
+        for point, claim in self.claims.items():
+            state = self.phase_points.get(point)
+            if point in self.unbound or not isinstance(claim, ClaimedState) or state is None:
+                reason = self.unbound.get(point, "claim_absent")
+                if isinstance(claim, ClaimedState) and point not in self.unbound:
+                    reason = "no phase_report entry"
+                checks += [
+                    unsupported(
+                        id=f"audit.{row}.{point}",
+                        category="phase_admissibility",
+                        subject=point,
+                        reason=reason,
+                    )
+                    for row in ("rediscovery", "stability", "scan")
+                ]
+                continue
+            checks.append(rediscovery_check(point, claim, found[point]))
+            checks += audit_checks(provider, state)
+        for connection, source in self.sources.items():
+            stream = self.streams[connection]
+            claim = self.claims.get(source.point)
+            check_id = f"audit.stream_point.{connection}"
+            if source.state != "verified" or not isinstance(claim, ClaimedState):
+                reason = f"stream_point_unsourced({connection}, {source.point})"
+                checks.append(
+                    unsupported(
+                        id=check_id, category="bounds_and_domain", subject=connection, reason=reason
+                    )
+                )
+                continue
+            inputs = StreamPointInput(
+                connection,
+                tuple(self.at[a] for a in stream.amounts),
+                self.at[stream.h],
+                self.at[stream.pressure],
+                stream.substream,
+            )
+            try:
+                _, evaluation, signature = reflash(model, inputs)
+                state_found: ClaimedState | str = state_of(signature, evaluation, inputs.pressure)
+            except (DomainError, StatePointRefusedError) as error:
+                state_found = str(error)
+            indices = {member.index for member in source.members}
+            checks.append(
+                stream_check(
+                    connection,
+                    claim.temperature,
+                    [claim.slots[member.index] for member in source.members],
+                    [slot for j, slot in enumerate(claim.slots) if j not in indices],
+                    state_found,
+                )
+            )
+        return checks
+
     # -- (7): the units' one-sided checks --
 
     def unit_checks(self) -> list[CheckResult]:
@@ -1313,9 +1409,14 @@ def certify(
     check_policy: CheckPolicy | None = None,
     *,
     claim_override: ClaimOverride | None = None,
+    audit: bool = False,
+    rediscovered_override: ClaimOverride | None = None,
 ) -> Certified:
     """D-S6's certificate of the run `evidence` describes (module docstring). The claims are
-    captured first (ADR 0081 D1); `claim_override` is the tests' seam on them."""
+    captured first (ADR 0081 D1); `claim_override` is the tests' seam on them. `audit` adds ADR
+    0081 D6's rows after the default ones (`_Verifier.audit`; on request only, never in a
+    default run); `rediscovered_override` is the tests' seam on the audit's rediscovered
+    states."""
     policy = check_policy or CheckPolicy()
     verifier = _Verifier(evidence)
     claims = verifier.capture()
@@ -1331,6 +1432,8 @@ def certify(
         *streams,
         *verifier.unit_checks(),
     ]
+    if audit:
+        checks += verifier.audit(rediscovered_override)
     reason = regularity.ill_conditioned_reason or regularity.inconclusive_reason
     status, limitations = grade(
         checks, policy=policy, regularity_status=regularity.status, regularity_reason=reason
