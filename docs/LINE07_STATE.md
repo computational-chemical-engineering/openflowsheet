@@ -44,6 +44,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 | PERF (P0, P1) | 12-13 | 12-15 | 12-16 09:40Z (749f67ef) | F5 cold 398 -> 108 s; CI 4 h 50 min |
 | RR | 12-14 | 12-15 (f7952f53); closed 12-16 09:55Z | CI 49799895636 from 12:45Z (first run red: RR-pins-1) | 903 capped RR calls -> 0 |
 | POL | 12-14 | 12-15 (428acc01) | after PERF, close-out, CI | F0 `--diff` |
+| E0 (cold start) | 12-16 14:50Z | 12-16 15:58Z (8d41ab21) | | review from 16:05Z |
 | STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 08:20Z (79 min); FL1-WO1 09:15Z (43 min); VS1-WO1 09:53Z (41 min) | | combined branch wp/STAB1; VS1-WO2 11:30Z (about 1 h 30 min); VS1-WO3 12:02Z (37 min); VS1-WO4 from 12:10Z |
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
@@ -77,7 +78,7 @@ STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). 
 F5 cold whole process 3.58 s: numerics 0.6 s, fixed cold start 2.9 s). VS1-WO4 judged (30947e11; E-VS1-10.7 ambiguous case a recorded
 miss, xfail strict). STAB1 close-out judged (61db6b48; RR merged in and re-taken;
 F5 cold median 3.45 s; A12 cost-band STOP open). Review in (no must-fix; `docs/reviews/STAB1-review.md`). STAB1F (should-fixes) judged
-PASS at wp/STAB1F dafaaa97. **E0 (cold start) running: opus-engineer on wp/E0 (worktree e0, from dafaaa97), brief `docs/briefs/LINE07-E0.md`; judge on its A-E; merges after wp/STAB1F. wp/STAB1F pushed, CI 49822754424** (started 14:41Z; codehealth red, informational) (watch log
+PASS at wp/STAB1F dafaaa97. **E0 (cold start) judged PASS at wp/E0 8d41ab21 (F5 cold 3.56 -> 2.54 s, F1 2.11 -> 1.07 s); reviewer running (brief `docs/briefs/LINE07-E0-review.md`, writes `docs/reviews/E0-review.md` in worktree e0); then fix round if needed, manifest, merge main (after STAB1F lands), CI, merge. wp/STAB1F pushed, CI 49822754424** (started 14:41Z; codehealth red, informational) (watch log
 `~/.cache/line07/stab1f-ci-49822754424.watch`; wp/STAB1's CI cancelled, DECISION LINE07-STAB1F-merge). On green (all
 four check legs + default-install; codehealth is informational): merge wp/STAB1F into main (standing approval; it
 carries RR, STAB1, FL1, VS1), F0 on main, push main, remove worktrees stab1, stab1f, rr; then POL's close-out
