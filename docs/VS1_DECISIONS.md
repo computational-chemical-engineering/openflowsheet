@@ -337,3 +337,83 @@ PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 1
 
 **Open for the design lane.** VS1-WO3-Q1: E-VS1-12.5's mutation (DECISION VS1-WO3-4); default: test both, as built.
 VS1-WO3-Q2: the STOP above; default: register E-VS1-12.1's class and re-take the six sets.
+
+## 2026-12-16 LINE07-VS1-WO4 (build lane, opus-engineer): WO-VS1-4, the audit (D6)
+
+Brief `docs/briefs/LINE07-VS1-WO4.md` (WO-VS1-4 without its manifest and harvest rows). Commits 34b7a767 (`verify/audit.py`
+new: slot matching, `audit.rediscovery`, `audit.stream_point` and the saturation class; `verify/phase_check.py`
+`audit_checks`: `audit.stability` with the z base, `audit.scan`; `verify/stream_point.py` `reflash` extracted;
+`verify/v2_certificate.py` `certify(..., audit=True, rediscovered_override=...)`), 8f84df08 (tests
+`tests/f5/test_vs1_audit.py`, `tests/f6/test_fb04_verified.py::test_e_vs1_10_2_fb04_audit`, the 10.8 row in
+`tests/f5/test_vs1_tpd_search.py`; `scripts/vs1_counts.py`, the count harness and timing report;
+`scripts/vs1_audit_preflight.py`), 32252126 and e47793ce (RC preflight entry, `release-procedure.md` §6.11; mypy), then
+this entry. Default mode's code path is unchanged: the `stability` row's judgement (`_searched`) and the re-flash
+(`reflash`) are extractions, and every default (id, result) is equal (E-VS1-10.3, the suites below).
+
+**Measured** (F5 cold in process, thread pins 1, host 16 cores, load 0.8 unless stated):
+
+| Assertion | Measured | Band / note |
+| --- | --- | --- |
+| E-VS1-1.2 (streams) over the whole of `certify` | `_bracketed`, `_spec_bracket`, `_tp`, `native_flash`, `solve_set`: 0, 0, 0, 0, 0 | exact 0 |
+| E-VS1-1.3 jobs from the searches' job logs | drum 12, feed 9, each in `[vs1: start_jobs]` order without z; 0 merges; 21 minimisations | exact |
+| E-VS1-1.4 PR `CubicPR.evaluate` under `certify` | 174 (WO-VS1-3 174; parent bad82fdd 6 741) | ≤ 1 500 |
+| E-VS1-1.8 `certify` wall, median of 3 (`vs1_counts.py`) | 0.3359 s (0.3321, 0.3359, 0.3371; load 0.83) | WO-VS1-3 0.3344 s; under 1 s |
+| E-VS1-10.1 F5 audit | VERIFIED; 10 audit rows pass; T relative: rediscovery drum 0.0, feed 0.0; stream I 1.89e-16, V 0.0, L 0.0, H 1.70e-16 | each ≤ 1e-9 |
+| E-VS1-10.1 `audit.stability` jobs | drum 15, feed 12, `[vs1: start_jobs]` order with z | `[vs1: starts_audit]` 15, 12 |
+| E-VS1-10.1 `audit.scan` least grid tm | drum −7.26e-16 at u 37.5, feed −2.49e-15 at u 37.0; 0 witnesses (reference +2.2e-20 at 40.5, +1.5e-24 at 49.5) | ≥ −τ_tm (1e-8); rounding level, so the u differs |
+| E-VS1-10.2 FB-04 audit | VERIFIED; 3 rediscovery rows pass (T relative 0.0), `audit.stream_point.S1` pass (3.6e-16; S2 is source (c), no audit row); stability `not_applicable(C = 1)`, scan `not_applicable(scan_support_not_binary)` | |
+| E-VS1-10.3 | 42 default (id, result) equal and first, 10 audit ids after; status VERIFIED both | exact |
+| E-VS1-10.4 counters under the audit | `native_flash` 6, `_tp` 80, `_bracketed` 5; PR evaluate 6 441; 48 minimisations | > 0 |
+| E-VS1-10.5 WH-340, `ideal_vapour` dropped (seam) | default `stability` pass 0.5628275440033026; `audit.stability` pass; `audit.scan` fail −0.04235935791533147 at u −2.2, 23 grid witnesses; FAILED. Rediscovery (reported): fail, the flash finds FLUID + FLUID.2 against the single-L1 claim | ref −0.04235935792 (1e-6 rel), u −2.2, 23 |
+| E-VS1-10.6 | T × (1 + 1e-8): fail (9.9999999e-9); T × (1 + 1e-10): pass; labels permuted: pass | |
+| E-VS1-10.7 x[`V~h`] − 2.2952803e-5 J/kg (ambiguous) | default pass (Ḣ −3.35e-5 W); audit **pass**, T −4.11e-11 relative, one slot | expected `unsupported(saturation_ambiguous(V))`: VS1-WO4-Q1 |
+| E-VS1-10.7 − 5.4414253e-8 J/kg (clean) | default pass; audit pass, T −9.75e-14 relative | pass |
+| E-VS1-10.7 + 2.2952803e-5 J/kg (superheat) | default pass; audit pass, T +4.11e-11 relative (ref 4.1e-11) | pass |
+| The saturation class, constructed at the drum claim | V + L1, L2 at 1e-9 of their amounts: `unsupported(saturation_ambiguous(V))`; an extra slot 10 τ_comp off its sibling: fail; T + 1e-8 rel: fail | |
+| E-VS1-10.8 through `audit.scan` (MG-300) | fail −0.06548279471780455 at u 1.8 on LIQUID, 47 grid witnesses | ref −0.06548279 (1e-6 rel), 47 |
+| `audit=True` wall on F5 | 13.06 s (`vs1_counts.py`) | audit only |
+
+**Decisions** (each reversible in its place):
+- DECISION VS1-WO4-1: at C = 1 `audit.stability` is `not_applicable("C = 1")` (E-VS1-10.2 asks for `not_applicable`; D6
+  names no reason). Alternative: the row absent. Reversible by: `phase_check.audit_checks`.
+- DECISION VS1-WO4-2: a point without a bound claim has its three audit rows `unsupported` with the default rows'
+  reason (`claim_unbound`, `claim_absent`; `no phase_report entry`); a connection whose parent is not verified has
+  `audit.stream_point` `unsupported(stream_point_unsourced(<c>, <point>))`; a flash that refuses fails the row with its
+  message. Reversible by: `_Verifier.audit`.
+- DECISION VS1-WO4-3: the rediscovery and stream rows carry value (T − T_claim)/T_claim and tolerance 1e-9; a
+  failure's reason names the first cause (slots, T, amounts). Slots are matched greedily, each found slot to the first
+  unmatched claimed slot within τ_comp in model, root and composition (D4.2 makes the match unique on a canonical
+  claim). Reversible by: `verify/audit.py`.
+- DECISION VS1-WO4-4: `saturation_ambiguous` needs every derived slot matched, at least one extra re-flashed slot, each
+  extra matching a sibling, and T in the band; a re-flash missing a derived slot fails. Reversible by: `stream_check`.
+- DECISION VS1-WO4-5: the scan's plane is the `stability` row's reference phase; a scan with no answered grid point on
+  any model is `unsupported`, never a pass (D4.1's rule for unanswered). Reversible by: `audit_checks`.
+- DECISION VS1-WO4-6: the audit's claim at C > 1 is rebuilt by `phase_check._claimed` (a copy of `_many`'s
+  preparation), so `_many` is not touched. Alternative: `_many` calls `_claimed` (one copy; changes default mode's
+  code). Reversible by: that refactor.
+- DECISION VS1-WO4-7: the audit registers its points by a fresh compile on its own composition and rediscovers each by
+  `MaterialModel.open` (D1's unrestricted flash) and `evaluate`; the seam on the rediscovered states is `certify`'s
+  keyword `rediscovered_override` (the claim seam's type).
+- DECISION VS1-WO4-8: the RC preflight list is every run of `corpus_identity.run_corpus()` that issues a v2 certificate
+  (`scripts/vs1_audit_preflight.py`, which captures `run_v2_compiled`'s `certify`). Measured: 62 runs, 0 v2
+  certificates; the preflight passes on an empty list (23 s).
+
+**Open for the design lane** (defaults in force).
+- VS1-WO4-Q1 (rule 6, E-VS1-10.7 "measured outcomes that differ"): at x[`V~h`] − 10 δH* the re-flash opens V alone,
+  T −4.11e-11 relative (inside the 1e-9 band), so the row passes; the reference's condensate slots (L1 42 τ_β n_V, L2
+  10 τ_β n_V) are not found by the flash, whose stability test there sees tm of order (ΔT/T)(Δh/RT) ≈ 5e-10, below
+  τ_tm. Not re-pinned: the case is `xfail(strict)` with this reason; the class itself is tested on a constructed
+  re-flash. Default: keep the pass (a re-flash inside the band and on the derived slots is not a disagreement).
+  Alternative: move the ambiguous case's δH so the condensate is above the flash's τ_tm, or drop the expectation.
+- VS1-WO4-Q2: the corpus holds no v2-compiled run, so the RC preflight audits nothing today; the two CI tests (F5,
+  FB-04) are the audit's only cases. Default: as built (the list grows when a v2 case enters the corpus).
+  Alternative: register F5, FB-04 and the `tests/f6` std cases as preflight cases.
+
+**Suites** (thread pins 1, nine jobs in parallel, `wp/STAB1` at 8f84df08 plus e47793ce's rename): `tests/f5` 653 passed,
+5 failed, 14 xfailed (24 min 24 s): the five already moved by WO-VS1-2 (`test_native_method_flashes_…`,
+`test_q5_a4_pr_lle_state`, two Q4.A8, `test_poison_…`); the new xfail is VS1-WO4-Q1's. `tests/f6` 527 passed, 8 failed
+(16 min 48 s): WO-VS1-3's eight (the compiler pin, FB-04's `recomposed_floats`, the six VS1-WO3-Q2 routing sets).
+`tests/x08` 42 passed. `tests/test_t07_*` 2 351 passed (23 min 38 s); `tests/test_t08_w2_*` +
+`tests/test_m07a_surface_chain.py` 194 passed. No new move. F0 `--check` PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61,
+M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42. `vs1_reference.py --check` PASS (127 claims). ruff check, ruff
+format (1 615 files), mypy (514 files) clean tree-wide.
