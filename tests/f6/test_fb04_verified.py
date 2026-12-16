@@ -350,3 +350,25 @@ def test_a_policy_without_energy_check_is_refused_before_the_solve() -> None:
 
 def test_the_evidence_type_is_the_route_s(run: V2CompiledRun) -> None:
     assert isinstance(run.evidence, V2Evidence)
+
+
+def test_e_vs1_10_2_fb04_audit(run: V2CompiledRun) -> None:
+    """ADR 0081 E-VS1-10.2, the audit's FB-04 CI test (D6): every audit row passes, `stability`
+    and `scan` `not_applicable` (C = 1); the default (id, result) and status kept."""
+    certified = certify(run.evidence, audit=True)
+    checks = {c.id: c for c in certified.certificate.checks}
+    rows = {c.id: c for c in certified.certificate.checks if c.id.startswith("audit.")}
+    for check in rows.values():
+        print(f"\n10.2 {check.id}: {check.result} {check.value!r} {check.reason}")
+    default = [(c.id, c.result) for c in run.certificate.checks]
+    assert [(c.id, c.result) for c in certified.certificate.checks][: len(default)] == default
+    assert certified.certificate.verification_status == run.certificate.verification_status
+    assert rows
+    for check_id, check in rows.items():
+        kind = check_id.split(".")[1]
+        if kind in ("stability", "scan"):
+            assert check.result == "not_applicable", check
+        else:
+            assert check.result == "pass", check
+    scans = [c for i, c in checks.items() if i.startswith("audit.scan.")]
+    assert scans and all(c.reason == "scan_support_not_binary" for c in scans)

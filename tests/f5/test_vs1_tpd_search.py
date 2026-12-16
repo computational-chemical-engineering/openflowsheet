@@ -48,7 +48,12 @@ from openflowsheet.compiled import EvaluationContext  # noqa: E402
 from openflowsheet.methods.phase_model import Field, PhaseModelValues  # noqa: E402
 from openflowsheet.phase.multiphase import flash_face  # noqa: E402
 from openflowsheet.verify import CheckResult  # noqa: E402
-from openflowsheet.verify.phase_check import LOCAL_LIMITATION, PhasePoint, phase_check  # noqa: E402
+from openflowsheet.verify.phase_check import (  # noqa: E402
+    LOCAL_LIMITATION,
+    PhasePoint,
+    audit_checks,
+    phase_check,
+)
 from openflowsheet.verify.phase_report import PhaseStabilityEntry, PointPhaseReport  # noqa: E402
 from openflowsheet.verify.tpd_search import (  # noqa: E402
     IDEAL_VAPOUR,
@@ -317,6 +322,20 @@ def test_e_vs1_10_8_the_scan_on_mixed_models() -> None:
     assert liquid[2] == ref["LIQUID"]["witness_points"] == 47
     assert vapour[2] == 0 and _rel(vapour[0], _f(ref["VAPOR"]["least_tm"]), 1e-6)
     assert scan_grid().size == 961
+
+
+def test_e_vs1_10_8_through_the_audit_row() -> None:
+    """E-VS1-10.8 through `audit.scan` (`phase_check.audit_checks`, WO-VS1-4): the row fails on
+    LIQUID with the least grid tm, its u and the 47 grid witnesses (VAPOR none)."""
+    face, point, _ = _mg_liquid()
+    ref = VS1["audit_scan"]["points"]["MG-300"]["LIQUID"]
+    stability, row = audit_checks(_provider(face), point)
+    print(f"\n10.8 (row): {row.id} {row.result} {row.value!r} {row.reason}; {stability.id} "
+          f"{stability.result}")  # fmt: skip
+    assert row.id == "audit.scan.mg-300" and row.result == "fail"
+    assert _rel(row.value, _f(ref["least_tm"]), 1e-6)
+    assert "at u 1.8 on LIQUID; 47 grid witnesses" in row.reason
+    assert stability.result == "fail"
 
 
 # -- E-VS1-6.5 and 6.8: WH-340 and WH-338, single L1 -------------------------------------------
