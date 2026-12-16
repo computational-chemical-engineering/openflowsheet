@@ -61,6 +61,17 @@
   the thread count or the schedule (independent work items, static partition, fixed-order combination after the
   join, no floating-point atomics); a parallel reduction whose result depends on the thread count is allowed only
   with the thread count recorded in the fingerprint. Kernels may release the GIL.
+- **Fast lane for literature numerics (card `ofs-line07-fastlane` A, signed 2026-12-16T08:41:45Z; the user in chat:
+  "developments take a long time ... with every addition you drag along lots of weight").** Card text verbatim:
+  "Adopt a fast lane for numerics with a literature method: (1) the engineer implements from the cited method
+  (Michelsen and Mollerup or the paper), with tolerance tests against an independent open-source oracle (results only,
+  no code copied) in place of a specifier derivation and two derivation checks; one reviewer pass after the code. (2)
+  Build STAB1, FL1 and VS1 together on one branch from main once wp/RR lands: one review, one CI run, one merge; the
+  pin and F0 moves as one registered re-take in that branch. (3) Report wall-clock time per package in the state file.
+  Specifier derivations stay for new science and semantics; ADRs, CI green before a merge, and F0 on main stay."
+  How: the oracle's results are committed as a JSON fixture with the script that made them (the oracle is never a
+  runtime or CI dependency); default oracle `thermo` (MIT, pip), alternative Clapeyron.jl. Weigh wall-clock time: no
+  design round, re-check or CI run that the card does not require.
 - **Standing merge approval (same card, A).** A work-package branch merges into `main` (merge commit, then push main)
   without a merge card when CI is green on all four legs at its head and F0 passes on `main` after the merge. Cite
   this rule in the merge commit and the decisions log; never reuse the card. ADR acceptances, releases, tags, PyPI

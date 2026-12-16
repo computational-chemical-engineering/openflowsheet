@@ -3741,3 +3741,16 @@ it. P1 code complete; next PERF-6.
   not from a merge of main into RR: that merge conflicts in 6 files (support_envelope.yaml, ADR 0059, support-matrix,
   evidence-manifest schema, test_evidence_manifests, test_m07a_harvest), RR's close-out territory. The engineer reads
   the ADR text from main's tree. Alternative: wait for RR to land on main. Reversible by: rebase/merge at close-out.
+
+## 2026-12-16 card ofs-line07-fastlane signed A (08:41:45Z), VERIFIED by the orchestrator, executed
+
+- Fast lane adopted (rule text verbatim in `docs/LINE07_RULES.md`). DECISION LINE07-FAST-branch: the combined branch
+  is wp/STAB1 (worktree `.claude/worktrees/stab1`, from wp/RR f7952f53); main is merged in once wp/RR lands, which
+  makes it "one branch from main". STAB1-WO2 as a separate WO is dropped: its pin, census and F0 moves fold into the
+  one registered re-take at the end. FL1 and VS1 follow STAB1-WO1 on the same branch, implemented from ADR 0064 Am. 4
+  and ADR 0081 (already accepted) with an open-source oracle fixture; no further design rounds. Alternative: a fresh
+  wp/F5FAST from main after RR. Reversible by: renaming the branch.
+- DECISION LINE07-FAST-oracle: default oracle `thermo` (MIT, pip, PR with kij, VLL flash), run in a scratch venv;
+  results committed as JSON with the generating script. Alternative: Clapeyron.jl. Reversible by: swapping the fixture.
+- Wall clock (from today, state file table): F5 speed work started 2026-12-13 (P0); STAB1 defect found 12-15, code
+  started 12-16 08:00Z.
