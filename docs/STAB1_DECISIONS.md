@@ -81,3 +81,11 @@ predicted. ruff and mypy clean on touched files.
 
 Not edited: `schemas/solution-certificate.schema.json`'s description lists D7's four reasons (text only; the
 amendment rules no schema change).
+
+## STAB1-close (LINE07-STAB1-close.md; STAB1, FL1, VS1 combined, card `ofs-line07-fastlane` A)
+
+- **DECISION STAB1-close-1 (work-package id `STAB1`).** The manifest schema's `work_package` pattern did not admit
+  `STAB1`; the brief names the id ("admitted as RR did"). Appended `|STAB1` (ADR 0059 Amendment 5, schema, pinned
+  pattern in `tests/test_evidence_manifests.py`) in one isolated commit, as RR-close-1 did for `RR`. Alternative: three
+  manifests (STAB1, FL1, VS1; rejected: the brief asks one manifest covering the three). Reversible by reverting that
+  commit.
