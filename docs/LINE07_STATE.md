@@ -64,7 +64,8 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**No agent of this session running.** Background: PERF CI watch (49729481628), hub inbox watcher (`hubmsg wait`;
+**No agent of this session running.** Background: PERF CI watch (49729481628, `gh run watch` PID 2199229; on its end
+read `~/.cache/line07/perf-ci-49729481628.watch` and item 1), hub inbox watcher (`hubmsg wait` PID 1911533;
 restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until Thu 2026-12-17 13:00 CET; the
 user overrode it for FL1/VS1 ("start them now").
 
