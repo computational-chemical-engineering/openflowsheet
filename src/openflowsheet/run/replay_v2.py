@@ -42,8 +42,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from openflowsheet.canonical import file_sha256
-from openflowsheet.records.importers.legacy import available_records
-from openflowsheet.records.stack import LegacyStore, StoreStack
+from openflowsheet.records.stack import INSTALLATION_LEGACY, StoreStack
 from openflowsheet.records.store import RecordStore, RecordStoreError, object_bytes
 from openflowsheet.registry import Registry, default_registry
 from openflowsheet.registry.tokens import Coded
@@ -309,7 +308,7 @@ def _unused_differences(
 def installation_stack() -> StoreStack:
     """The local store when the caller names none: an empty project store over the records
     this installation provides (ADR 0061 D8)."""
-    return StoreStack(RecordStore.in_memory(), LegacyStore(available_records))
+    return StoreStack(RecordStore.in_memory(), INSTALLATION_LEGACY)
 
 
 def _embedded(directory: Path) -> list[str]:

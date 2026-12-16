@@ -1,0 +1,941 @@
+{
+ "protocol_format": "perf-p0-protocol-v1",
+ "package": "LINE07 PERF-1",
+ "design": "docs/derivations/PERF-plan.md §3 (P0 protocol) with §0.1 A1-A5; brief docs/briefs/LINE07-PERF-1.md",
+ "frozen_before_first_sample": true,
+ "host": {
+  "pin": {
+   "command": [
+    "taskset",
+    "-c",
+    "2"
+   ],
+   "core": 2,
+   "note": "every timing child; count and profile children may take another core (--core), recorded per sample"
+  },
+  "threads": {
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": "1"
+  },
+  "clock": "time.perf_counter_ns (CLOCK_MONOTONIC, system-wide) in parent and child; no other clock",
+  "host_json": [
+   "hostname",
+   "cpu model name",
+   "core count",
+   "scaling_governor",
+   "kernel",
+   "glibc",
+   "python",
+   "numpy",
+   "scipy",
+   "casadi",
+   "sha256(numpy.show_config())",
+   "the three thread variables",
+   "pinned core",
+   "speed index"
+  ],
+  "speed_index": {
+   "what": "median ms per CubicPR.evaluate at batch 1 over 400 calls on the X08 W/H parameters",
+   "script": "~/.cache/line07/perf/probe/pr_cost.py (reimplemented in run.py speed_index())",
+   "pilot_value_ms": 1.864,
+   "use": "recorded only; budgets are never scaled by it (A4)"
+  },
+  "load": {
+   "read": "1-min load average before and after each sample",
+   "threshold": 2.0
+  },
+  "concurrency": "samples run one at a time; no other job of this session during a timing run"
+ },
+ "modes": {
+  "timing": "boundary stamps only (at most 20 wrapper calls per solve)",
+  "count": "per-call hooks (PERF-plan §3.5): MaterialModel._flash (via, caller file:function:line, model, point, input-bit digest, result and face digests, wall); per flash _bracketed, _tp, solve_set, _closure_within_tau_beta; property calls by provider instance with batch size and exact key (CubicPR.evaluate; the thermo providers' evaluate_phase and flash); Newton counters from the result; scipy splu factorizations (numerics/linear.py); _Verifier.mass_flow, .energy_units, .unit_tolerance; MaterialModel instances; compile_problem calls; peak RSS",
+  "profile": "cProfile over the child's solve (after imports); pstats under artifacts/; profile/<fixture>.json: top 40 by self time, and the self-time shares of four groups (PERF-1 brief step 4)",
+  "never_mixed": "each sample is taken in exactly one mode; only timing samples enter the timing statistic"
+ },
+ "routes": {
+  "v2_compiled": {
+   "boundaries": [
+    {
+     "name": "proc",
+     "target": "parent perf_counter_ns() before spawn -> child's first statement"
+    },
+    {
+     "name": "import",
+     "target": "child's first statement -> after the route's imports and the boundary installation (which imports every module a boundary names)"
+    },
+    {
+     "name": "open",
+     "target": [
+      "openflowsheet.application.local:LocalApplication.open"
+     ],
+     "note": "the project opened by the cli (cold); DECISION PERF-1-4"
+    },
+    {
+     "name": "job",
+     "target": [
+      "openflowsheet.application.job_service:JobService.solve",
+      "openflowsheet.application.job_service:JobService.reproduce"
+     ],
+     "note": "the application layer's own work around the route: authorize, validation and admission outside select_solve_route, job records, store writes, the executor (exclusive); DECISION PERF-1-4; JobService.reproduce (the replay's job layer) added by DECISION PERF-2-1"
+    },
+    {
+     "name": "registry",
+     "target": [
+      "openflowsheet.registry.discovery:checked_builtin_tables",
+      "openflowsheet.registry.discovery:entry_points",
+      "openflowsheet.registry:Registry.build"
+     ],
+     "note": "the process registry's lazy build (default_registry's first call: built-in tables, entry points, Registry.build); DECISION PERF-1-4"
+    },
+    {
+     "name": "respond",
+     "target": [
+      "openflowsheet.application.cli:_print_document",
+      "openflowsheet.application.cli:_print_refusal"
+     ],
+     "note": "the cli's response document or refusal text (cold); DECISION PERF-1-4"
+    },
+    {
+     "name": "store",
+     "target": "openflowsheet.records.stack:LegacyStore.store",
+     "when": "the call that fills the store (first call); later calls pass through"
+    },
+    {
+     "name": "admit",
+     "target": [
+      "openflowsheet.application.job_service:select_solve_route",
+      "openflowsheet.application.jobs.runner:select_solve_route",
+      "openflowsheet.application.admission:select_solve_route"
+     ]
+    },
+    {
+     "name": "bind",
+     "target": [
+      "openflowsheet.application.jobs.runner:bind_route"
+     ]
+    },
+    {
+     "name": "bundle",
+     "target": [
+      "openflowsheet.application.jobs.runner:run_v2_compiled_session",
+      "openflowsheet.application.revision_run:run_v2_compiled_session"
+     ],
+     "note": "revision_run.run_v2_compiled_session minus run_v2_compiled (its frame below is 'glue'); the second target is the module attribute revision_replay._reproduce_v2 calls (the replay's fresh session), added by DECISION PERF-2-1"
+    },
+    {
+     "name": "replay",
+     "target": [
+      "openflowsheet.application.jobs.runner:reproduce_bundle"
+     ],
+     "note": "the replay's own work (revision_replay.reproduce_bundle as the job runner binds it): the bundle read, the recorded policies, replay_v2's comparison, the stage events, minus the fresh session ('bundle'); F1 replay only; DECISION PERF-2-1"
+    },
+    {
+     "name": "glue",
+     "target": [
+      "openflowsheet.application.v2_compiled_run:run_v2_compiled"
+     ],
+     "note": "run_v2_compiled's own statements (parse, admit, evidence); reported, and counted in other"
+    },
+    {
+     "name": "material",
+     "target": [
+      "openflowsheet.application.v2_compiled_run:_material"
+     ]
+    },
+    {
+     "name": "topology",
+     "target": [
+      "openflowsheet.application.v2_compiled_run:_topology"
+     ]
+    },
+    {
+     "name": "compile",
+     "target": [
+      "openflowsheet.application.v2_compiled_run:_compile",
+      "openflowsheet.application.v2_compiled_run:compile_problem"
+     ],
+     "pass_through_inside": "certify.",
+     "note": "the solver's; the verifier's fresh_compile calls stay under certify.*"
+    },
+    {
+     "name": "start",
+     "target": [
+      "openflowsheet.application.v2_compiled_run:_start",
+      "openflowsheet.application.v2_compiled_run:V2Problem.reactivate"
+     ]
+    },
+    {
+     "name": "solve",
+     "target": [
+      "openflowsheet.application.v2_compiled_run:solve"
+     ]
+    },
+    {
+     "name": "certify.other",
+     "target": [
+      "openflowsheet.application.v2_compiled_run:certify"
+     ]
+    },
+    {
+     "name": "certify.compiled",
+     "target": [
+      "openflowsheet.verify.v2_certificate:_Verifier.compiled_checks"
+     ]
+    },
+    {
+     "name": "certify.points",
+     "target": [
+      "openflowsheet.verify.v2_certificate:_Verifier.point_checks"
+     ]
+    },
+    {
+     "name": "certify.energy",
+     "target": [
+      "openflowsheet.verify.v2_certificate:_Verifier.energy_checks"
+     ]
+    }
+   ]
+  },
+  "legacy": {
+   "applies_to": [
+    "revision_eo",
+    "legacy_eo",
+    "revision_sm",
+    "legacy_sm"
+   ],
+   "boundaries": [
+    {
+     "name": "proc",
+     "target": "parent perf_counter_ns() before spawn -> child's first statement"
+    },
+    {
+     "name": "import",
+     "target": "child's first statement -> after the route's imports and the boundary installation (which imports every module a boundary names)"
+    },
+    {
+     "name": "open",
+     "target": [
+      "openflowsheet.application.local:LocalApplication.open"
+     ],
+     "note": "the project opened by the cli (cold); DECISION PERF-1-4"
+    },
+    {
+     "name": "job",
+     "target": [
+      "openflowsheet.application.job_service:JobService.solve"
+     ],
+     "note": "the application layer's own work around the route: authorize, validation and admission outside select_solve_route, job records, store writes, the executor (exclusive); DECISION PERF-1-4"
+    },
+    {
+     "name": "registry",
+     "target": [
+      "openflowsheet.registry.discovery:checked_builtin_tables",
+      "openflowsheet.registry.discovery:entry_points",
+      "openflowsheet.registry:Registry.build"
+     ],
+     "note": "the process registry's lazy build (default_registry's first call: built-in tables, entry points, Registry.build); DECISION PERF-1-4"
+    },
+    {
+     "name": "respond",
+     "target": [
+      "openflowsheet.application.cli:_print_document",
+      "openflowsheet.application.cli:_print_refusal",
+      "openflowsheet.application.operations:project_error"
+     ],
+     "note": "the cli's response document or refusal text (cold); DECISION PERF-1-4; operations.project_error (a refusal's projected message, the catalogue's lazy load on the first refusal of a process: X1) added by DECISION PERF-2-1"
+    },
+    {
+     "name": "store",
+     "target": "openflowsheet.records.stack:LegacyStore.store",
+     "when": "the call that fills the store (first call); later calls pass through"
+    },
+    {
+     "name": "admit",
+     "target": [
+      "openflowsheet.application.job_service:select_solve_route",
+      "openflowsheet.application.jobs.runner:select_solve_route",
+      "openflowsheet.application.admission:select_solve_route"
+     ]
+    },
+    {
+     "name": "bind",
+     "target": [
+      "openflowsheet.application.jobs.runner:bind_route"
+     ]
+    },
+    {
+     "name": "bundle",
+     "target": [
+      "openflowsheet.application.jobs.runner:run_revision_session"
+     ],
+     "note": "run_revision_session minus solve_route ('glue')"
+    },
+    {
+     "name": "glue",
+     "target": [
+      "openflowsheet.application.revision_run:solve_route"
+     ],
+     "note": "solve_route's own statements; reported, and counted in other"
+    },
+    {
+     "name": "stage",
+     "target": [
+      "openflowsheet.application.jobs.runner:_Body.at"
+     ],
+     "only_directly_inside": "glue",
+     "note": "the job's stage events solve_route emits at plan, solve and verify (cancellation check, progress event: store writes), counted only when called directly inside 'glue' (elsewhere the call passes through to its enclosing frame); DECISION PERF-2-1"
+    },
+    {
+     "name": "plan",
+     "target": [
+      "openflowsheet.application.revision_run:_route_plan"
+     ],
+     "note": "orchestrator plan (binding.flowsheet analysis, T02 plan)"
+    },
+    {
+     "name": "solve",
+     "target": [
+      "openflowsheet.application.revision_run:execute_plan"
+     ],
+     "note": "the orchestrator's solve"
+    },
+    {
+     "name": "certify",
+     "target": [
+      "openflowsheet.application.revision_run:verify_revision",
+      "openflowsheet.application.revision_run:verify_bound"
+     ],
+     "note": "the certificate"
+    }
+   ]
+  },
+  "external": {
+   "applies_to": [
+    "F6",
+    "F7"
+   ],
+   "boundaries": [
+    {
+     "name": "proc"
+    },
+    {
+     "name": "import"
+    },
+    {
+     "name": "runner",
+     "target": "the runner's own phase times, recorded as reported"
+    }
+   ]
+  }
+ },
+ "partition": {
+  "rule": "exclusive, stack-based: a nested boundary's time is subtracted from its parent's; other = total - sum(boundaries other than glue); glue counts in other",
+  "gate": "other >= 0 in every sample; other <= max(10 ms, 5 % of total) judged on the timing baseline (else the boundary list is amended by a logged DECISION and the row re-measured)",
+  "upper_bound": "judged in timing mode on the admitted samples (those the row's statistic uses); setup samples (cold warm-up, warm discard, warm-sep, a replay row's discarded cold) are reported apart in summary.json partition_upper.setup and on the SUMMARY line as setup_upper=<over>/<n>, not judged; DECISION PERF-2-1"
+ },
+ "kinds": {
+  "cold": "a new process per sample on a fresh copy of the fixture's template project (made once by setup: project init + commit_change); one discarded warm-up process first, the same as a sample (file cache)",
+  "warm": "one process, one LocalApplication on a fresh copy of the template project; the change revisions c1, c2 committed first (untimed); the first solve of the base revision discarded; then for i = 1..N: warm_i, c1_i, sep_i, c2_i, where sep_i is a solve of the base revision kept as kind 'warm-sep' (recorded, outside every statistic); a fixture without changes runs warm_i only. Every sample is a fresh solve: a new job, run_v2_compiled or run_revision_session entered (checked per sample)",
+  "c1": "the warm process's solve of the c1 revision (A3)",
+  "c2": "the warm process's solve of the c2 revision (A3)",
+  "replay": "F1: one new process per sample that reproduces the bundle of a cold sample of the same runner invocation",
+  "failure_latency": "X1, X2: cold = process start -> terminal outcome (the response or the refusal); warm = the call -> its return"
+ },
+ "statistic": {
+  "per": [
+   "fixture",
+   "kind",
+   "boundary"
+  ],
+  "values": [
+   "n",
+   "median",
+   "min",
+   "max",
+   "every raw sample"
+  ],
+  "card_split": "the per-boundary split of the sample whose total is the median (A4)",
+  "admitted": "samples whose outcome and verification status equal the fixture's expected ones; any other sample is kept, flagged unexpected_outcome, and blocks the row (A3)"
+ },
+ "n_rule": {
+  "pilot": "one sample per fixture and kind, archived, outside the statistic",
+  "rule": "N = 5 if the pilot sample's total < 60 s, else N = 3",
+  "frozen": "N per row written into n_table in one commit after the pilot and before any counted sample; kept through P3 (A4)"
+ },
+ "n_table": {
+  "F1:c1": 5,
+  "F1:c2": 5,
+  "F1:cold": 5,
+  "F1:replay": 5,
+  "F1:warm": 5,
+  "F2:c1": 5,
+  "F2:c2": 5,
+  "F2:cold": 5,
+  "F2:warm": 5,
+  "F3:c1": 5,
+  "F3:c2": 5,
+  "F3:cold": 5,
+  "F3:warm": 5,
+  "F4:cold": 5,
+  "F4:warm": 5,
+  "F5:c1": 3,
+  "F5:c2": 3,
+  "F5:cold": 3,
+  "F5:warm": 3,
+  "F6:cold": 5,
+  "F7:cold": 3,
+  "S1-U100:cold": 5,
+  "S1-U10:cold": 5,
+  "S1-U20:cold": 5,
+  "S1-U40:cold": 5,
+  "S1-U70:cold": 5,
+  "X1:cold": 5,
+  "X1:warm": 5,
+  "X2:cold": 5,
+  "X2:warm": 5
+ },
+ "rerun_rule": {
+  "load": "a sample whose 1-min load before or after exceeds 2.0 is rerun once, immediately, with the same fixture, kind and index; both are kept; the first is flagged load_rerun, the rerun enters the statistic and is flagged noisy if its load still exceeds 2.0",
+  "dispersion": "a row with (max - min)/median > 10 % (median total > 1 s) or > 20 % (otherwise) is rerun once as a whole (N new samples, indices continued); both sets kept; the second set is judged; still over: the row is flagged noisy (gate P0 (4))",
+  "unexpected_outcome": "never rerun, never replaced; kept and flagged; the row does not pass",
+  "child_failure": "a child that exits without a result line is kept as outcome child_error and blocks the row"
+ },
+ "identity": {
+  "per_sample": [
+   "x_sha256 (v2: float64 bytes of result.x; legacy: digest of execute_plan's state)",
+   "certificate_sha256 (sha256 of json.dumps(certificate.as_document(), sort_keys=True, default=str))",
+   "structural_sha256 (the solve response's)",
+   "certificate_canonical_sha256 (from PERF-2d-3: sha256 of canonical_json(certificate.as_document()), the bundle's solution-certificate.json bytes, hashed after the measured window; benchmark-side, dual-written beside certificate_sha256, which is unchanged; v2_compiled route from PERF-2d-3, the legacy route's (revision_eo, legacy_eo) from PERF-2e-1: solve_route's certificate, the verifier's result with the plan's policy_id and plan_id set, as its bundle holds it; that route's certificate_sha256 stays the verifier's result's). Two input documents, two encodings (PERF-2f): (1) the verifier's result (as_document()), hashed by P0's encoding json.dumps(as_document(), sort_keys=True, default=str) to certificate_sha256 (its checks to checks_sha256); captured on the v2_compiled route from the route's found.certificate (run_v2_compiled) and on the legacy route from verify_revision/verify_bound; (2) solve_route's final document, the verifier's result with the plan's policy_id and plan_id set by _run_identity, hashed by canonical_json to certificate_canonical_sha256 and equal to the bundle file solution-certificate.json; captured on the v2_compiled route from the same found.certificate as (1) (the bundle holds it) and on the legacy route from solve_route's run.certificate (a different document from (1), carrying the two ids); F5D (the direct route) has (1) and the canonical digest, no bundle. From PERF-2f the judge compares the canonical digest across samples per pair (canonical=)",
+   "bundle_certificate_sha256 (sha256 of the sample's bundle certificate file, a replay's its rerun's; none without a bundle) and hash_scheme {certificate_sha256: json-dumps-sort-keys-default-str-v1, certificate_canonical_sha256: canonical-json-v1}; a sample carrying both digests unequal is flagged certificate_bundle_mismatch and fails the identity judge (bundle=)"
+  ],
+  "rule": "per fixture and kind, timing, count and profile give equal x and certificate digests (gate P0 (5))",
+  "existing_pins": {
+   "F5D": "see the fixture's pins (PERF-plan §4)",
+   "F1": "the repository pins no x or certificate digest of FB-04 (tests/test_f8_v2_route.py pins its R0 and structural history); P0's pilot records them and every later mode must equal them",
+   "others": "no existing digest pins; P0's pilot records them"
+  },
+  "presence": "from PERF-2e-2, on a sample whose protocol_sha256 is not one of that amendment's exempt_protocol_sha256: certificate_canonical_sha256 present wherever the pair carries certificate_sha256; bundle_certificate_sha256 present beside it wherever the route writes a bundle (every certifying pair but F5D, the direct route: a bundle digest on F5D fails); neither on the external rows and a refusal; a missing side where both are required fails (certificate_bundle_missing_canonical, certificate_bundle_missing_bundle), as unequal digests do (certificate_bundle_mismatch)"
+ },
+ "count_identity": "two count runs give identical counts (every integer and every digest; walls excluded) (gate P0 (6))",
+ "f5_count_reference": {
+  "source": "PERF-plan §4 (26932a44, direct route)",
+  "drum_flashes": 8,
+  "drum_input_digest": "3d70215a6caeb150",
+  "pr_calls_per_ph_flash": 14937,
+  "pr_distinct_per_ph_flash": 5628,
+  "rule": "reproduced, or the difference attributed to a named commit after 26932a44 (gate P0 (7))"
+ },
+ "fixtures": [
+  {
+   "id": "F1",
+   "case": "FB-04 turbine",
+   "source": "benchmarks/f5/fb04/changeset.json",
+   "builder": "benchmarks/perf/fixtures.py:BUILDERS['F1']",
+   "route": "public: cli `project init`, `api commit_change` (setup, untimed); sample: cli `api solve` {revision_id, policy_id: default}",
+   "solve_path": "v2_compiled",
+   "kinds": [
+    "cold",
+    "warm",
+    "c1",
+    "c2",
+    "replay"
+   ],
+   "env": "base",
+   "expected": {
+    "outcome": "CONVERGED",
+    "verification_status": "VERIFIED",
+    "policy_id": "F6-compiled-v1"
+   },
+   "changes": {
+    "c1": {
+     "specification_id": "n_feed",
+     "target": {
+      "variable": "S1@mixed~n[H2O]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value_before": 100.0,
+     "value_after": 100.00000000000001,
+     "bits_before": "4059000000000000",
+     "bits_after": "4059000000000001",
+     "expected": {
+      "outcome": "CONVERGED",
+      "verification_status": "VERIFIED"
+     },
+     "commit": "set ['specifications'] on the head, value from the base revision (c2 is not c1 x 1.01)"
+    },
+    "c2": {
+     "specification_id": "n_feed",
+     "target": {
+      "variable": "S1@mixed~n[H2O]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value_before": 100.0,
+     "value_after": 101.0,
+     "bits_before": "4059000000000000",
+     "bits_after": "4059400000000000",
+     "expected": {
+      "outcome": "CONVERGED",
+      "verification_status": "VERIFIED"
+     },
+     "commit": "set ['specifications'] on the head, value from the base revision (c2 is not c1 x 1.01)"
+    }
+   },
+   "replay": {
+    "call": "LocalApplication.reproduce(<cold sample's bundle>, ReplayPolicy(rerun=True)) in a new process on that sample's project",
+    "expected": {
+     "mode": "exact_replay",
+     "verdict": "MATCH"
+    }
+   },
+   "change_set_sha256": "a82c1db02dd000293567bfece97288e7d3ec7153a77db69d6e2434cd7cd905bf",
+   "revision_content_sha256": "ffa742205d6c7a731ce48b895dba28506800b8a26246c0f62edb3a0af7efde49"
+  },
+  {
+   "id": "F2",
+   "case": "Rankine (quickstart)",
+   "source": "examples/rankine-cycle.changeset.json",
+   "builder": "benchmarks/perf/fixtures.py:BUILDERS['F2']",
+   "route": "cold: the quickstart's `openflowsheet api --project plant solve` command in a new process on a project made by its `project init` and `api commit_change` (setup, untimed); warm/changed: the quickstart Python block's `app.solve(revision_id, 'default')` repeated on one LocalApplication",
+   "solve_path": "revision_eo",
+   "kinds": [
+    "cold",
+    "warm",
+    "c1",
+    "c2"
+   ],
+   "env": "base",
+   "expected": {
+    "outcome": "CONVERGED",
+    "verification_status": "VERIFIED",
+    "policy_id": "T06-revision-v2"
+   },
+   "changes": {
+    "c1": {
+     "specification_id": "feed-n",
+     "target": {
+      "object_type": "connection",
+      "object_id": "S1",
+      "path": "state.n",
+      "component": "H2O"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value_before": 1.0,
+     "value_after": 1.0000000000000002,
+     "bits_before": "3ff0000000000000",
+     "bits_after": "3ff0000000000001",
+     "expected": {
+      "outcome": "CONVERGED",
+      "verification_status": "VERIFIED"
+     },
+     "commit": "set ['specifications'] on the head, value from the base revision (c2 is not c1 x 1.01)"
+    },
+    "c2": {
+     "specification_id": "feed-n",
+     "target": {
+      "object_type": "connection",
+      "object_id": "S1",
+      "path": "state.n",
+      "component": "H2O"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value_before": 1.0,
+     "value_after": 1.01,
+     "bits_before": "3ff0000000000000",
+     "bits_after": "3ff028f5c28f5c29",
+     "expected": {
+      "outcome": "CONVERGED",
+      "verification_status": "VERIFIED"
+     },
+     "commit": "set ['specifications'] on the head, value from the base revision (c2 is not c1 x 1.01)"
+    }
+   },
+   "change_set_sha256": "a65422f1ddc0c26a7c15006548bf785f68db3e24fd04bbe547828fedc330afe3",
+   "revision_content_sha256": "430564dd3f2c33bdb6a279fdcb1c9825ddb189cde083c6bde4a9528ac0cbf2c8"
+  },
+  {
+   "id": "F3",
+   "case": "SYN-001 nominal",
+   "source": "benchmarks/syn001/cases/SYN-001-nominal.yaml",
+   "builder": "benchmarks/perf/fixtures.py:BUILDERS['F3'] (one set edit per top-level key, as scripts/t07_identity.py _commit)",
+   "route": "public, as F1",
+   "solve_path": "revision_eo",
+   "kinds": [
+    "cold",
+    "warm",
+    "c1",
+    "c2"
+   ],
+   "env": "base",
+   "expected": {
+    "outcome": "CONVERGED",
+    "verification_status": "VERIFIED",
+    "policy_id": "T06-revision-v2"
+   },
+   "changes": {
+    "c1": {
+     "specification_id": "SPEC-feed-n-A",
+     "target": {
+      "object_type": "connection",
+      "object_id": "S1",
+      "path": "state.n",
+      "component": "A"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value_before": 1.0,
+     "value_after": 1.0000000000000002,
+     "bits_before": "3ff0000000000000",
+     "bits_after": "3ff0000000000001",
+     "expected": {
+      "outcome": "CONVERGED",
+      "verification_status": "VERIFIED"
+     },
+     "commit": "set ['specifications'] on the head, value from the base revision (c2 is not c1 x 1.01)"
+    },
+    "c2": {
+     "specification_id": "SPEC-feed-n-A",
+     "target": {
+      "object_type": "connection",
+      "object_id": "S1",
+      "path": "state.n",
+      "component": "A"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value_before": 1.0,
+     "value_after": 1.01,
+     "bits_before": "3ff0000000000000",
+     "bits_after": "3ff028f5c28f5c29",
+     "expected": {
+      "outcome": "CONVERGED",
+      "verification_status": "VERIFIED"
+     },
+     "commit": "set ['specifications'] on the head, value from the base revision (c2 is not c1 x 1.01)"
+    }
+   },
+   "change_set_sha256": "7a609dc506e703ecf61ea512e5baf67f7f0b722904aa85f07322a71ee8f3d3b8",
+   "revision_content_sha256": "3b60e8facbb2028e0112c26ca786f4524582eb056372a0cc56dad5dbd46d30ab"
+  },
+  {
+   "id": "F4",
+   "case": "SYN-001 hard start (OQ-1, A2): SYN-001-A02-355-dew-guess-377",
+   "source": "benchmarks/syn001/cases/SYN-001-A02-355-dew-guess-377.yaml",
+   "builder": "benchmarks/perf/fixtures.py:BUILDERS['F4']",
+   "route": "public, as F1",
+   "solve_path": "legacy_eo",
+   "kinds": [
+    "cold",
+    "warm"
+   ],
+   "env": "base",
+   "expected": {
+    "outcome": "CONVERGED",
+    "verification_status": "VERIFIED",
+    "policy_id": "T04-W12"
+   },
+   "change_set_sha256": "38a7e8b78f0a235f5e7241ab1ddea767f3ea8450aee50a2436f4fa1a3bc82298",
+   "revision_content_sha256": "2b7bec999a80c91e9ecc2452039961177fda4d98ecc3ee01d1d7b6bfa55b2e57"
+  },
+  {
+   "id": "F5",
+   "case": "X08 decanter (A1)",
+   "source": "benchmarks/x08/changeset.json",
+   "builder": "benchmarks/perf/fixtures.py:BUILDERS['F5']",
+   "route": "public, as tests/x08/test_decanter.py:185 public_case: cli `project init`, `api commit_change` (setup), `api solve` {revision_id, policy_id: default} (sample)",
+   "solve_path": "v2_compiled",
+   "kinds": [
+    "cold",
+    "warm",
+    "c1",
+    "c2"
+   ],
+   "env": "base",
+   "expected": {
+    "outcome": "CONVERGED",
+    "verification_status": "VERIFIED",
+    "policy_id": "F6-compiled-v1"
+   },
+   "changes": {
+    "c1": {
+     "specification_id": "n_I_W",
+     "target": {
+      "variable": "I@mixed~n[W]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value_before": 40.0,
+     "value_after": 40.00000000000001,
+     "bits_before": "4044000000000000",
+     "bits_after": "4044000000000001",
+     "expected": {
+      "outcome": "CONVERGED",
+      "verification_status": "VERIFIED"
+     },
+     "commit": "set ['specifications'] on the head, value from the base revision (c2 is not c1 x 1.01)"
+    },
+    "c2": {
+     "specification_id": "n_I_W",
+     "target": {
+      "variable": "I@mixed~n[W]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value_before": 40.0,
+     "value_after": 40.4,
+     "bits_before": "4044000000000000",
+     "bits_after": "4044333333333333",
+     "expected": {
+      "outcome": "CONVERGED",
+      "verification_status": "VERIFIED"
+     },
+     "commit": "set ['specifications'] on the head, value from the base revision (c2 is not c1 x 1.01)"
+    }
+   },
+   "revision_id": "x08-decanter-r1",
+   "record_hashes": {
+    "W": "765dbd4e508162dc9092b6ef5900aa1356da6a6faac4e20fe568a5ef6f6ebaa2",
+    "H": "6c56a69a486fa8dd1286da8d39b22541fcc90bdb014da41a410e57001e5c3989",
+    "HO": "d904f1656dd3802431beb701700a1e4c5385bf3dbb5d4bdf648415c0250310b8"
+   },
+   "change_set_sha256": "d29cc4a07872c347ff65e38317f8a4edf817341186d1e25a6bc32c697a6ad37b",
+   "revision_content_sha256": "5324e3a7d6f26e54e3419ad27271fdc47590f67924e807135e3f597cc0dbe632"
+  },
+  {
+   "id": "F5D",
+   "case": "X08 decanter, direct (A1's separate counts row)",
+   "source": "tests/f6/test_record_admission.py case_revision(), _projections(); tests/f6/test_route_c3.py RUN_POLICY",
+   "route": "run_v2_compiled(case_revision(), app._core.records, RUN_POLICY) on LocalApplication.in_memory() after register_record (the PERF-0 pilot's dup_probe.py)",
+   "solve_path": "v2_compiled",
+   "kinds": [
+    "cold"
+   ],
+   "modes": [
+    "count",
+    "profile"
+   ],
+   "env": "base",
+   "expected": {
+    "outcome": "CONVERGED",
+    "verification_status": "VERIFIED"
+   },
+   "use_rule": "its counts are used only when its drum flash input digest equals F5's (equal input digests shown first, A1); otherwise the row is reported and not used",
+   "pins": {
+    "x_sha256": "e83e571c6401a135b923ccd44359accd03eb7c893d2ae7f6137fb93801442af1",
+    "checks_sha256": "72c9eff00ee1133130d097039e8f6d6cbf6edce39f0ef7ae3c8d8cf5d77b0db2",
+    "certificate_sha256": "11543719d3cf2f41082a0b921f26204cd66a5c6c7a6f31bab8e3cb4eb031f63b",
+    "drum_flash_input": "3d70215a6caeb150",
+    "source": "PERF-plan §4, ~/.cache/line07/perf/probe/plain.json at 26932a44"
+   }
+  },
+  {
+   "id": "F6",
+   "case": "C-MW, benchmarks/opt/performance.py",
+   "route": "benchmarks/opt/performance.py run_case('C-MW', requests/perf/C-MW.json) in the audited NLP environment (<main>/.venv-nlp, PYTHONNOUSERSITE=1, PYOMO_CONFIG_DIR=<env>/share/pyomo); its phase times certify, twin+ipopt, verify per start (two starts)",
+   "kinds": [
+    "cold"
+   ],
+   "env": "nlp",
+   "probe": "<env>/bin/python -c 'import pyomo.environ, openflowsheet'",
+   "expected": {
+    "note": "each start's Ipopt status as performance.py records it; a start that does not reach its record is a finding"
+   }
+  },
+  {
+   "id": "F7",
+   "case": "benchmarks/m02/c1-loop-real.json",
+   "route": "benchmarks/m02/g12_real_loop.py --out <dir> (its runner; solve, reproduce, live rerun; its own wall times)",
+   "kinds": [
+    "cold"
+   ],
+   "env": "reactor",
+   "probe": "python -m openflowsheet.adapters.pymrm.env verify --variant pymrm-6089593-g2-nz800-s123-v1",
+   "expected": {
+    "outcome": "CONVERGED",
+    "note": "as benchmarks/m02/g12-real-loop.json records"
+   }
+  },
+  {
+   "id": "S1",
+   "case": "codex §1.4 synthetic: FB-04 duplicated U times in one revision",
+   "sizes": [
+    10,
+    20,
+    40,
+    70,
+    100
+   ],
+   "rows": [
+    "S1-U10",
+    "S1-U20",
+    "S1-U40",
+    "S1-U70",
+    "S1-U100"
+   ],
+   "builder": "benchmarks/perf/fixtures.py:s1_change_set(U)",
+   "route": "public, as F1",
+   "solve_path": "v2_compiled",
+   "kinds": [
+    "cold"
+   ],
+   "env": "base",
+   "measure": "counts (_Verifier.mass_flow, .energy_units, .unit_tolerance calls) and certify wall (certify.* boundaries)",
+   "expected": {
+    "outcome": "CONVERGED",
+    "verification_status": "VERIFIED",
+    "policy_id": "F6-compiled-v1"
+   },
+   "change_set_sha256": {
+    "S1-U10": "1a6c0edb15398e916d67d300ffbcbb8c85de4d33d786aa175cbe080e35b6f615",
+    "S1-U20": "378dd8a4d5838624d254d886c550bbe9455526a662ee22b1a5144ed09b8326f3",
+    "S1-U40": "959513de60457cd7d304c2a735d7f456ec740a2faa36edca56af1ad8150bb42f",
+    "S1-U70": "9eb3b4745b8b7a6b66743ac5cdcec8c5b4b529e176d07217f52c41f7a3f27a67",
+    "S1-U100": "7ac9a7e65d73e9bc126bff5a08e7d4fd1ae96571ab741fc699716e8b4abfdca8"
+   }
+  },
+  {
+   "id": "S2",
+   "case": "E-F6-15 column (OQ-7)",
+   "kinds": [],
+   "env": "base",
+   "skipped": "fixture_absent(E-F6-15): F6-WO8 not built at the P0 SHA (benchmarks/t08/support_envelope.yaml: 'E-F6-11 and E-F6-15 not built in the 0.7 slice (F6-WO8)'); S1 only (OQ-7 default)"
+  },
+  {
+   "id": "X1",
+   "case": "SYN-001-conflicting-heater-spec",
+   "source": "benchmarks/syn001/cases/SYN-001-conflicting-heater-spec.yaml",
+   "builder": "benchmarks/perf/fixtures.py:BUILDERS['X1']",
+   "route": "public, as F1",
+   "kinds": [
+    "cold",
+    "warm"
+   ],
+   "env": "base",
+   "failure_latency": true,
+   "expected": {
+    "refusal_code": "revision_not_ready",
+    "note": "the solve operation refuses: the revision validates INVALID (benchmarks/README.md: rejected at validation)"
+   },
+   "change_set_sha256": "2961e94a4e12a085cc78a0e02c1a0c0e55a955c60f52ee384a8079115d93f854",
+   "revision_content_sha256": "1f5570efee0e64616b744438eb3051e0b8b2c1b0728eaf0c4091ab094d8211ee"
+  },
+  {
+   "id": "X2",
+   "case": "CF-3 (A2): std.heater, dormant feed, nonzero duty",
+   "builder": "benchmarks/perf/fixtures.py:x2_change_set (scripts/coverage_matrix.py case_revision for std.heater on composed.iapws95-v1, feed amounts 0.0)",
+   "route": "public, as F1 (confirmed before the freeze: api solve completes on v2_compiled)",
+   "solve_path": "v2_compiled",
+   "kinds": [
+    "cold",
+    "warm"
+   ],
+   "env": "base",
+   "failure_latency": true,
+   "expected": {
+    "outcome": "SPECIFICATION_CONFLICT",
+    "verification_status": "FAILED",
+    "message_contains": "zero_flow_conflict(unit.htr_energy)",
+    "policy_id": "F6-compiled-v1"
+   },
+   "change_set_sha256": "486464751335cd80b388bd0ee7ca54f8122b02aadb78067d8626a3f75aab1aaa",
+   "revision_content_sha256": "6614b9219c032e4a8322ddf8f662f825305422c0948659018d2e2a7015391e73"
+  }
+ ],
+ "summary_line": "SUMMARY PERF-P0 sha=<12> protocol=<12> sampled=<k>/<n> skipped=<list> noisy=<k> partition=OK|FAIL upper=OK|FAIL(<misses>/<n>)|n/a setup_upper=<over>/<n>|n/a identity=OK|FAIL wall=<s>",
+ "amendments": [
+  {
+   "date": "2026-12-13",
+   "decision": "PERF-1-4",
+   "before_any_sample": true,
+   "what": "boundaries 'open' and 'job' added to both routes; a smoke run outside evidence showed other at 6.7 % (cold) and 14 % (warm) of F1's total in the application layer above the route; 'import' ends after the boundary installation (its module imports were in other); 'registry' and 'respond' added (the registry's lazy build, about 80 ms, and the refusal's message formatting were in other on cold samples)"
+  },
+  {
+   "date": "2026-12-14",
+   "decision": "PERF-2-1",
+   "before_any_sample": false,
+   "protocol_sha256_before": "cd3391579666491e0e4434b656eca893fcd30aa20f3822ad49bc27afff3b2076",
+   "what": "gate P0 (3)'s upper bound missed in timing-run1 on F1 replay (other 0.153-0.178 s) and F3's warm process (other = glue + 0.36-0.40 ms, 0.0276-0.0577 s); a profile and timing smoke outside evidence named the operations: on the replay, JobService.reproduce's job layer, the fresh session's bundle (revision_run.run_v2_compiled_session through the module attribute revision_replay calls) and reproduce_bundle's own work ('replay'); in solve_route, the job runner's stage events (_Body.at: store writes) counted only directly inside 'glue' ('stage'); X1's warm discard (other 40-41 ms) is the refusal's projected message (operations.project_error: the catalogue's lazy load), added to the legacy route's 'respond'. The runner reports the upper bound beside other >= 0 (partition.upper_bound). Affected rows to re-measure: F1 replay; F2, F3 and F4 every kind (stage); X1 cold and warm (respond); no other row enters a new target"
+  },
+  {
+   "date": "2026-12-14",
+   "decision": "PERF-2d-3",
+   "before_any_sample": false,
+   "protocol_sha256_before": "cc0fead2e9cafb40d71a39b1a162196f1be8b8465c1809418757ee2777a448cd",
+   "what": "codex PERF-2b-RES (a), for the next protocol only: the sample digest certificate_sha256 hashes json.dumps(as_document(), sort_keys=True, default=str), whose text is not in any bundle (canonical JSON spells 1.0 as 1), so PERF-2b had to regenerate preimages; each sample now also carries certificate_canonical_sha256 = sha256(canonical_json(as_document())), checked against its bundle's certificate file where one exists. Dual-written and versioned (hash_scheme); certificate_sha256 keeps its scheme, so P0, the F5D pins and the PERF-2b proof stay comparable and immutable; the typed digest keeps the float/int distinction the canonical one drops. No existing sample, bundle or pin is rewritten."
+  },
+  {
+   "date": "2026-12-14",
+   "decision": "PERF-2e-1",
+   "before_any_sample": false,
+   "protocol_sha256_before": "566a99e0de0a97a00c2ce878687f414384a13e09736514da99d5ba65c3797681",
+   "what": "codex PERF-2d-RES: certificate_canonical_sha256 extended from the v2_compiled route to every route that produces a deterministic certificate: on the legacy route (revision_eo, legacy_eo rows) it hashes solve_route's certificate (the verifier's result with the plan's policy_id and plan_id set by _run_identity), which is the bundle's solution-certificate.json, after the measured window as on v2. The legacy certificate_sha256 keeps hashing the verifier's result (P0's preimage, without those two ids), so on that route the two digests name different documents by construction. Every historical sample, bundle, pin and digest unchanged. A sample whose canonical digest is not its bundle's certificate file's is flagged certificate_bundle_mismatch as on v2."
+  },
+  {
+   "date": "2026-12-14",
+   "decision": "PERF-2e-2",
+   "before_any_sample": false,
+   "protocol_sha256_before": "abc5526b1f2d160d2328e3ba35134d9251a5ac32614dc4bca62c2997d477af28",
+   "exempt_protocol_sha256": [
+    "9f181e7a498825b1b6bcfb966d60739ef8ac76a37b17bf9306522d46387b16e2",
+    "cd3391579666491e0e4434b656eca893fcd30aa20f3822ad49bc27afff3b2076",
+    "cc0fead2e9cafb40d71a39b1a162196f1be8b8465c1809418757ee2777a448cd",
+    "566a99e0de0a97a00c2ce878687f414384a13e09736514da99d5ba65c3797681",
+    "abc5526b1f2d160d2328e3ba35134d9251a5ac32614dc4bca62c2997d477af28"
+   ],
+   "what": "codex PERF-2d-RES: the strict judge (run.py --identity) and the runner's flags require the bundle-binding digests by protocol and route on new samples (identity.presence); bundle_mismatch, which passed a sample missing either side, is replaced by bundle_unbound, which names a missing required side. Historical samples are exempt by their protocol digest (exempt_protocol_sha256: the pilot's 9f181e7a, P0's cd339157, P1's cc0fead2, PERF-2d-3's 566a99e0 and PERF-2e-1's abc5526b), never by a flag on the sample; their verdicts are unchanged."
+  },
+  {
+   "date": "2026-12-14",
+   "decision": "PERF-2f",
+   "before_any_sample": false,
+   "protocol_sha256_before": "318b90f90781c4264ded694a57593358438a2949333c0645e517ff82cb19a54d",
+   "exempt_protocol_sha256": [
+    "9f181e7a498825b1b6bcfb966d60739ef8ac76a37b17bf9306522d46387b16e2",
+    "cd3391579666491e0e4434b656eca893fcd30aa20f3822ad49bc27afff3b2076",
+    "cc0fead2e9cafb40d71a39b1a162196f1be8b8465c1809418757ee2777a448cd",
+    "566a99e0de0a97a00c2ce878687f414384a13e09736514da99d5ba65c3797681"
+   ],
+   "what": "codex PERF-2e-RES (1) and (2): the strict judge compares certificate_canonical_sha256 across samples per pair (token canonical=): the final document must not change across runs; and, prospectively, the exempt list omits PERF-2e-1's intermediate protocol abc5526b1f2d (no evidence sample carries it; only a manifest description mentions it), so a sample under it would now be required to carry the bound digests. This list governs from this protocol on (the last of the presence amendments, PERF-2e-2 and this one); PERF-2e-2's entry stays as written (history). No existing sample, bundle, pin or digest is rewritten."
+  }
+ ],
+ "n_table_source": {
+  "pilot": "evidence/PERF/cd25661405d87b939a4a1d84e69dd4631e8ba695/samples.jsonl (timing-pilot, git cd256614)",
+  "rule": "N = 5 if the pilot sample's total < 60 s, else 3",
+  "pilot_totals_s": {
+   "F1:cold": 2.189,
+   "F1:warm": 0.343,
+   "F1:c1": 0.354,
+   "F1:c2": 0.332,
+   "F1:replay": 2.141,
+   "F2:cold": 2.517,
+   "F2:warm": 1.387,
+   "F2:c1": 1.369,
+   "F2:c2": 1.375,
+   "F3:cold": 1.531,
+   "F3:warm": 0.59,
+   "F3:c1": 0.537,
+   "F3:c2": 0.536,
+   "F4:cold": 1.869,
+   "F4:warm": 0.879,
+   "F5:cold": 395.454,
+   "F5:warm": 396.184,
+   "F5:c1": 545.031,
+   "F5:c2": 7908.822,
+   "F6:cold": 38.657,
+   "F7:cold": 344.548,
+   "S1-U10:cold": 3.676,
+   "S1-U20:cold": 5.372,
+   "S1-U40:cold": 8.872,
+   "S1-U70:cold": 13.975,
+   "S1-U100:cold": 19.193,
+   "X1:cold": 1.03,
+   "X1:warm": 0.023,
+   "X2:cold": 2.026,
+   "X2:warm": 0.188
+  }
+ }
+}

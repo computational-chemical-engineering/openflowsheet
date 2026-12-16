@@ -1,0 +1,23 @@
+{
+ "cold#1": {
+  "calls": {},
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {},
+  "property_calls": {}
+ },
+ "warm#1": {
+  "calls": {},
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {},
+  "property_calls": {}
+ },
+ "warm-discard#0": {
+  "calls": {},
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {},
+  "property_calls": {}
+ }
+}

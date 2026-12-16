@@ -259,6 +259,12 @@ def pytest_addoption(parser: Any) -> None:
         default=False,
         help="rewrite the stored texts of tests/fixtures/msg/corpus.yaml (MSG-G6); review the diff",
     )
+    parser.addoption(
+        "--exact-reuse-off",
+        action="store_true",
+        default=False,
+        help="PERF-2's A/B: the session's main thread runs with exact reuse off (`phase.reuse`)",
+    )
 
 
 # -- MSG-G3 (design note §4.2.8): the runtime audit of emitted codes ---------------------------
@@ -272,6 +278,10 @@ def pytest_configure(config: Any) -> None:
     from openflowsheet.messages import audit
 
     audit.enable()
+    if config.getoption("--exact-reuse-off"):
+        from openflowsheet.phase.reuse import EXACT_REUSE
+
+        EXACT_REUSE.set(False)  # for the whole session, module and session fixtures included
     if config.pluginmanager.hasplugin("xdist"):
         config.pluginmanager.register(_XdistForwarding(), "msg-xdist-forwarding")
 

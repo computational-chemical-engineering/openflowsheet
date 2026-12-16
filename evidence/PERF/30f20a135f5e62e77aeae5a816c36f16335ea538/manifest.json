@@ -1,0 +1,165 @@
+{
+  "work_package": "PERF",
+  "commit": "30f20a135f5e62e77aeae5a816c36f16335ea538",
+  "requirements": [],
+  "status": "implemented",
+  "inputs": {
+    "case_id": "LINE07 PERF-2e (docs/briefs/LINE07-PERF-2e.md, ruling codex PERF-2d-RES in docs/derivations/PERF-2d-K0-CI2-codex.md) on wp/PERF: the pack archive in git, certificate_canonical_sha256 on every certifying route, presence rules by protocol and route, deletion controls (protocol 318b90f90781)",
+    "case_hash": "318b90f90781c4264ded694a57593358438a2949333c0645e517ff82cb19a54d",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode count --pilot --fixture F1 X2 F5D F4 F3 --out /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/3f5e3a8f-1ec9-4f3c-a407-36446c8bad27/scratchpad/smoke$t/out --work /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/3f5e3a8f-1ec9-4f3c-a407-36446c8bad27/scratchpad/smoke$t/work --core 3 --tag smoke$t (for t in 1 2, the PERF-2e session scratchpad, outside the evidence tree; script perf2e_verify.sh there, log ~/.cache/line07/perf2e-verify.log): SUMMARY ... sampled=5/5 identity=OK, twice",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity evidence/PERF/3e5620f198fc/count-run3/samples.jsonl /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/3f5e3a8f-1ec9-4f3c-a407-36446c8bad27/scratchpad/smoke$t/out/samples.jsonl: FAIL identity rows=31 expected=31 missing=- unexpected=- differing=- presence=- pins=F5D:cold bundle=- (for t in 1 2)",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity evidence/PERF/cd25661405d87b939a4a1d84e69dd4631e8ba695/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-smoke/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run1/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run2/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-run1/samples.jsonl evidence/PERF/d735a8983659/timing-run2/samples.jsonl (reconstruct.P0_SETS): PASS identity rows=31 expected=31 absent_samples=6 ... bundle=-",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity evidence/PERF/cd25661405d87b939a4a1d84e69dd4631e8ba695/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-smoke/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run1/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run2/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-run1/samples.jsonl evidence/PERF/d735a8983659/timing-run2/samples.jsonl evidence/PERF/3e5620f198fc/count-run3/samples.jsonl: FAIL differing = the 17 pairs of PERF-2's raw drift, presence=- pins=F5D:cold bundle=-",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/reconstruct.py --extract /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/3f5e3a8f-1ec9-4f3c-a407-36446c8bad27/scratchpad/fresh-extract: PASS extract files=542 listing_sha256=ad2d52d8bf66...",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/reconstruct.py --check --pack /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/3f5e3a8f-1ec9-4f3c-a407-36446c8bad27/scratchpad/fresh-extract/pack --causality --controls: archive pinned=OK, listing committed=OK, PASS reconstruction affected=22 F1=7 F5=6 F5D=1 S1=5 X2=3 required=22/21 reversed_leaves=362 failures=0, PASS controls caught=6/6",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest -q tests/test_perf2_reconstruct.py tests/test_perf2_ab.py tests/test_f1_builtin_identity.py: 45 passed in 702.56s",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python scripts/registry_builtin.py --check: clean",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 ruff check, ruff format --check, mypy on benchmarks/perf/run.py benchmarks/perf/reconstruct.py tests/test_perf2_reconstruct.py: clean",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "PERF2E-JUDGE",
+      "result": "fail",
+      "description": "the strict identity judge unrelaxed: P0 sets PASS; P0 plus count-run3 FAIL on the 17 pairs of PERF-2's raw drift; a new sample set with count-run3 FAIL on the F5D pin alone (pins=F5D:cold, the raw drift kept visible by design, codex PERF-2b-RES and PERF-2d-RES)",
+      "expected": "P0 PASS rows=31; with count-run3 the 17 pairs; each new smoke only pins=F5D:cold, presence=- bundle=-",
+      "value": "PASS rows=31 expected=31; FAIL differing=17 pairs presence=- pins=F5D:cold bundle=-; smoke1 and smoke2 FAIL missing=- unexpected=- differing=- presence=- pins=F5D:cold bundle=-"
+    },
+    {
+      "id": "PERF2E-ARCHIVE",
+      "result": "pass",
+      "description": "the pack's archive committed at evidence/PERF/7dc6a820992a/reconstruct/pack.tar.xz with its pinned sha256; reconstruct.py --extract into a fresh directory reproduces the committed listing and refuses unpinned bytes, a member outside pack/ (absolute, ..) and links",
+      "expected": "sha256 e564b4be190c12064132d2d53db459e802d1df7f0d1e57eb1bd44016398b4248; extraction listing ad2d52d8bf66..., 542 files",
+      "value": "archive_sha256 pinned=OK; PASS extract files=542 listing_sha256=ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316; 5 unsafe archives refused"
+    },
+    {
+      "id": "PERF2E-CANON",
+      "result": "pass",
+      "description": "certificate_canonical_sha256 written on every certifying route outside the measured window: v2_compiled (PERF-2d-3) and legacy (revision_eo F3, legacy_eo F4; DECISION PERF-2e-1: solve_route's certificate, the bundle's); equal to the bundle's certificate file on every bundle-writing sample; certificate_sha256 unchanged",
+      "expected": "canonical = bundle file on every F1, X2, F3, F4 sample; F5D canonical present, no bundle digest; no certificate_bundle_* flag",
+      "value": "F1 cold ea1ace6540a5, F3 cold 1b286309eb2b, F4 cold 8150f05c4880, X2 cold b4e33555faed (= bundle file); F5D 1d62eb0ea4ce, bundle none; bundle_flags=- on 20 samples x 2 runs"
+    },
+    {
+      "id": "PERF2E-DETERMINISM",
+      "result": "pass",
+      "description": "every digest (x, certificate, checks, structural, canonical, bundle) and verdict equal across two count smokes at the same head",
+      "expected": "differing none",
+      "value": "samples=20/20 differing=-"
+    },
+    {
+      "id": "PERF2E-PRESENCE",
+      "result": "pass",
+      "description": "presence rules (DECISION PERF-2e-2): new samples (protocol not in PERF-2e-2's exempt_protocol_sha256) carry the canonical digest wherever a certificate exists and the bundle digest exactly where the route writes one (never on F5D); bundle_unbound fails a missing side; historical samples exempt by protocol digest",
+      "expected": "smokes presence=- bundle=-; P0 verdicts unchanged; a P0 sample renamed to the current protocol fails presence and bundle",
+      "value": "smokes presence=- bundle=-; P0 PASS rows=31; renamed F3 FAIL presence=F3:c1,F3:c2,F3:cold,F3:warm bundle=F3:c1,F3:c2,F3:cold,F3:warm"
+    },
+    {
+      "id": "PERF2E-CONTROLS",
+      "result": "pass",
+      "description": "deletion controls on a temp copy of a fresh count-mode sample set (F1 cold and replay, F4 cold, F5D cold), judged with count-run3: field deleted (F1, F4), bundle digest deleted, a bundle digest added on F5D (equal and unequal to its canonical), the field altered",
+      "expected": "each FAIL with its own presence= or bundle= token beside the baseline pins=F5D:cold",
+      "value": "6/6 fail: presence=F1:cold bundle=F1:cold (x2), presence=F4:cold bundle=F4:cold, presence=F5D:cold bundle=-, presence=F5D:cold bundle=F5D:cold, presence=- bundle=F1:cold"
+    },
+    {
+      "id": "PERF2E-RECON",
+      "result": "pass",
+      "description": "the reconstruction proof rerun unchanged from a fresh extraction of the committed archive, with causality and the six controls; without_PERF2",
+      "expected": "PASS 22/21, 362 leaves, controls 6/6, registry 498ce4256851 -> 1b705c146ca7, snapshot 384910f39ad2",
+      "value": "PASS reconstruction affected=22 F1=7 F5=6 F5D=1 S1=5 X2=3 required=22/21 reversed_leaves=362 failures=0; PASS controls caught=6/6; without_PERF2 registry_sha256 498ce4256851 -> 1b705c146ca7 snapshot_sha256 384910f39ad2"
+    },
+    {
+      "id": "PERF2E-TESTS",
+      "result": "pass",
+      "description": "tests/test_perf2_reconstruct.py, tests/test_perf2_ab.py, tests/test_f1_builtin_identity.py; scripts/registry_builtin.py --check; ruff, format, mypy on touched files",
+      "expected": "all pass; registry clean",
+      "value": "45 passed in 702.56s; registry clean; lint clean"
+    },
+    {
+      "id": "PERF2E-SURFACE",
+      "result": "pass",
+      "description": "the LINE07 surface suites (tests/test_t07_*.py, tests/test_t08_w2_*.py, tests/test_m07a_surface_chain.py) and F0 (scripts/corpus_identity.py --check), folded in from 509a85bb (recorded at 6dbe83a0): src/ is unchanged since (git diff 509a85bb names only benchmarks/perf, tests/test_perf2_reconstruct.py, docs and evidence); the harvest tests rerun with this manifest",
+      "expected": "surface rc 0; F0 PASS M1-M9",
+      "value": "surface=0; F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "benchmarks/perf/protocol.json",
+      "sha256": "318b90f90781c4264ded694a57593358438a2949333c0645e517ff82cb19a54d",
+      "description": "the P0 protocol amended by PERF-2e-1 (566a99e0de0a to abc5526b1f2d) and PERF-2e-2 (to 318b90f90781); P0's samples, bundles and pins unchanged"
+    },
+    {
+      "path": "benchmarks/perf/run.py",
+      "sha256": "1babf4a30daae089f5bf8dbb52c2da57e1b36e99a8eb0a716ab4ceab22856d78",
+      "description": "the P0 runner: canonical digest on the legacy route, presence rules, bundle_unbound"
+    },
+    {
+      "path": "benchmarks/perf/reconstruct.py",
+      "sha256": "bd1e8e7cce8787611c2b57dabff383a79aa9396069dc3f4451934f3d56d7ed0f",
+      "description": "the reconstruction proof with --extract and the archive pin"
+    },
+    {
+      "path": "evidence/PERF/7dc6a820992a/reconstruct/pack.tar.xz",
+      "sha256": "e564b4be190c12064132d2d53db459e802d1df7f0d1e57eb1bd44016398b4248",
+      "description": "the preimage pack's archive (80436 bytes, committed; PERF-2e)"
+    },
+    {
+      "path": "evidence/PERF/7dc6a820992a/reconstruct/README.md",
+      "sha256": "3fa6d2a8ab7672dd3032c1dedc4be0a671b9e475a3619783801a2afa09c95fe8",
+      "description": "checkout (full history, 8e405f27 and 3e5620f1), safe extraction, the check"
+    },
+    {
+      "path": "evidence/PERF/7dc6a820992a/reconstruct/pack-listing.json",
+      "sha256": "a4832a22d1fc70f5fc03182f0524086b9f89a8cdbd6711cfa9167f2b8acaa865",
+      "description": "the pack's committed listing, listing_sha256 ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316"
+    }
+  ],
+  "limitations": [
+    "The strict judge's raw FAIL is visible by design: P1's certificate and structural digests differ from P0's on every v2-compiled row (17 pairs), and every new sample set containing F5D fails its P0 pin (pins=F5D:cold); the reconstruction proof explains the difference and does not mask it.",
+    "Numerical identity across P0 and P1 is accepted on this pack only (codex PERF-2b-RES): listing ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316, archive sha256 e564b4be190c12064132d2d53db459e802d1df7f0d1e57eb1bd44016398b4248; the proof needs a clone with 8e405f27 and 3e5620f1 reachable, and another pack or a later revision needs its own proof.",
+    "On the legacy route certificate_sha256 (P0's preimage: the verifier's result) and certificate_canonical_sha256 (solve_route's certificate, with the plan's policy_id and plan_id: the bundle's bytes) name different documents by construction (DECISION PERF-2e-1); only the canonical digest binds a legacy sample to its bundle.",
+    "The presence rules bind only samples whose protocol is outside PERF-2e-2's exempt_protocol_sha256; the historical sets (pilot, P0, P1, PERF-2d-3, PERF-2e-1 protocols) are judged as before and carry no bundle binding."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

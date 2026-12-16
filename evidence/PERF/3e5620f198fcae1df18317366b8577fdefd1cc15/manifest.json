@@ -1,0 +1,135 @@
+{
+  "work_package": "PERF",
+  "commit": "3e5620f198fcae1df18317366b8577fdefd1cc15",
+  "requirements": [],
+  "status": "implemented",
+  "inputs": {
+    "case_id": "LINE07 PERF-2 (docs/briefs/LINE07-PERF-2.md): P1-2, P1-1 + P1-5 (PERF-plan §5) on wp/PERF; gate P0 (3)'s partition amendment (protocol cc0fead2e9ca) and the P2-0a capture",
+    "case_hash": "cc0fead2e9cafb40d71a39b1a162196f1be8b8465c1809418757ee2777a448cd",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --smoke --fixture F1 F2 F3 F4 X1 --kinds replay cold warm c1 c2 --out smoke0 in the session scratchpad (at d735a898, outside evidence): SUMMARY partition=OK upper=OK setup_upper=0/13 identity=OK",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode count --fixture F5 --kinds warm c1 c2 --capture-points decanter#drum --out evidence/PERF/8d59fc11300e/p2-0a-capture --tag p2-0a (detached worktree at 8d59fc11, pre-P1 src): SUMMARY sampled=1/1 identity=OK wall=9896",
+      "cwd": ".claude/worktrees/perf-capture",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode count --core 7 --out evidence/PERF/3e5620f198fc/count-run3 --tag run3 (detached worktree at 3e5620f1): SUMMARY sampled=15/16 skipped=S2:fixture_absent(E-F6-15) identity=OK wall=2707",
+      "cwd": ".claude/worktrees/perf-head",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity the pilot's and 8e405f27's timing-smoke, count-run1, count-run2, profile-run2, timing-run1 samples.jsonl and evidence/PERF/3e5620f198fc/count-run3/samples.jsonl: FAIL rows=31, x equal on every row, certificate and structural digests differ on the v2-compiled rows (docs/PERF_DECISIONS.md PERF-2 results)",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest tests/test_perf2_ab.py -s: 4 passed (568 s)",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest tests/f4 tests/f5 tests/f6 tests/x08: 1118 passed, 14 xfailed; with --exact-reuse-off --ignore=tests/f5/test_exact_reuse.py (+ the session-switch test): 1109 passed, 14 xfailed",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python scripts/corpus_identity.py --check; python scripts/coverage_matrix.py --check; pytest the 33 tests/*.py files naming _bound_aware_step or BOUND_BLOCKED; pytest tests/test_t07_*.py tests/test_t08_w2_*.py tests/test_m07a_surface_chain.py; pytest tests/test_f8_v2_route.py tests/test_f1_builtin_identity.py",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "PERF2-T0",
+      "description": "gate P0 (3) partition amendment (DECISION PERF-2-1, d735a898): replay, stage, respond boundaries; upper bound on the SUMMARY line; smoke outside evidence within the bound on every affected row; the timing re-measure is the orchestrator's",
+      "result": "pass"
+    },
+    {
+      "id": "PERF2-T1",
+      "description": "P2-0a capture (DECISION PERF-2-2) at pre-P1 8d59fc11: 40 drum _flash calls (5 solves x 8), inputs bits, configuration identity, exact encodings; every result digest equals count-run1's (base ea8629f35e1aae77, c1 3ce50afd3a4f4b34, c2 c1d55ab0d1c4cdd6) and is re-proved from its encoding",
+      "result": "pass"
+    },
+    {
+      "id": "PERF2-HITS",
+      "description": "F5 exact hits: drum M0 4, M1 1, M2 0 (plus feed#feed 2 on M0, outside §5's count); off 0",
+      "result": "pass",
+      "value": {
+        "drum": {
+          "M0": 4,
+          "M1": 1,
+          "M2": 0
+        },
+        "feed": {
+          "M0": 2
+        }
+      }
+    },
+    {
+      "id": "PERF2-PR",
+      "description": "P1-2: CubicPR.evaluate calls per drum PH flash 5 628 (= P0's distinct; off 14 937)",
+      "result": "pass",
+      "value": 5628,
+      "expected": 5628
+    },
+    {
+      "id": "PERF2-AB",
+      "description": "A/B reuse off vs on, bitwise: F1, F2, F5 public route, Q9 v2-compiled run, tests/{f4,f5,f6,x08} both modes green",
+      "result": "pass"
+    },
+    {
+      "id": "PERF2-I3",
+      "description": "F0 PASS M1-M9; coverage 132/50/82; 33 Newton files 767 passed; surface suites green after PERF-2-4 and this manifest's harvest; test_fr2_f6 green",
+      "result": "pass"
+    },
+    {
+      "id": "PERF2-RSS",
+      "description": "F5 peak RSS (count mode) <= P0 156 + 64 MB",
+      "result": "pass",
+      "value": 186.2,
+      "expected": 220
+    },
+    {
+      "id": "PERF2-ID",
+      "description": "every P0 fixture's x, certificate and structural digest equal to P0's: x equal everywhere; certificate (model_version only) and structural digests moved on every v2-compiled row by I4's model_version move and PERF-2-5's registry_sha256 move; STOP for the design lane",
+      "result": "fail"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "benchmarks/perf/protocol.json",
+      "sha256": "cc0fead2e9cafb40d71a39b1a162196f1be8b8465c1809418757ee2777a448cd",
+      "description": "the P0 protocol amended by PERF-2-1"
+    },
+    {
+      "path": "evidence/PERF/8d59fc11300e/p2-0a-capture/samples.jsonl",
+      "sha256": "0a6eb5a68b8d67d2a8962f4f681f485238cfc1636038d870fa30328ba2ca2dfa",
+      "description": "the capture run's count samples"
+    },
+    {
+      "path": "evidence/PERF/8d59fc11300e/p2-0a-capture/artifacts/",
+      "sha256": "fa0e9515589a3a97a11a2bc36bec17734cd26d9d857105eefecd62d26b732ccb",
+      "description": "40 exact encodings (ignored; sha256 of the sorted `sha256sum` listing; each file's sha256 in the committed index p2-0a-capture/*.json)"
+    },
+    {
+      "path": "evidence/PERF/3e5620f198fcae1df18317366b8577fdefd1cc15/count-run3/samples.jsonl",
+      "sha256": "408f68be9192d98921e73c9d8b331016dbfb5c4f4db657fbbcb13e0e522ed844",
+      "description": "count run at the P1 code"
+    }
+  ],
+  "limitations": [
+    "Status implemented: the timing re-measure of the PERF-2-1 rows (F1 replay; F2, F3, F4, X1) is the orchestrator's on a quiet host (command in docs/PERF_DECISIONS.md PERF-2-1); gate P0 (3) stays missed until it passes.",
+    "PERF2-ID fails: certificate and structural digests moved on the v2-compiled rows (model_version by I4, registry_sha256 by PERF-2-5); the design lane rules on the judge before P1 is called a no-op.",
+    "No timing evidence of P1's saving in this work order (count-mode walls only); PERF-6 measures it."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

@@ -16,8 +16,9 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable, Iterable, Mapping
-from typing import Any
+from typing import Any, Final
 
+from openflowsheet.records.importers.legacy import available_records
 from openflowsheet.records.model import RecordOutcome
 from openflowsheet.records.store import RecordStore, RecordStoreError, Registration
 from openflowsheet.registry.tokens import Coded
@@ -49,6 +50,10 @@ class LegacyStore:
                     store.add(record)
                 self._store = store
             return self._store
+
+
+#: ADR 0061 D8: the installation's records, one legacy store per process (PERF P1-4).
+INSTALLATION_LEGACY: Final = LegacyStore(available_records)
 
 
 class StoreStack:

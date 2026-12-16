@@ -96,7 +96,9 @@ from openflowsheet.material.layout import (
 from openflowsheet.material.model import Composition, MaterialModel
 from openflowsheet.material.phase_id import render_phase_set
 from openflowsheet.material.scales import EnergyScales, PolicyScalesError, energy_scales
+from openflowsheet.material.state import EvaluationState, StreamState
 from openflowsheet.methods.compose import ComposedProvider, CompositionRefusedError
+from openflowsheet.methods.description import MethodDescription
 from openflowsheet.methods.lock_view import DataLock
 from openflowsheet.methods.native import NativeProvider, compose_method
 from openflowsheet.numerics.scaling import Scaling
@@ -109,6 +111,7 @@ from openflowsheet.phase.contract import (
     solve,
 )
 from openflowsheet.phase.labels import label
+from openflowsheet.phase.reuse import EXACT_REUSE
 from openflowsheet.records.lock import (
     build_lock,
     data_lock_sha256,
@@ -120,6 +123,14 @@ from openflowsheet.registry import FactoryRefusedError, Registry, default_regist
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2 import RevisionV2, parse
 from openflowsheet.run.solution_state import document_v2
+from openflowsheet.thermo import (
+    FlashRequest,
+    FlashResult,
+    PropertyCapabilities,
+    PropertyRequest,
+    PropertyResult,
+)
+from openflowsheet.thermo.cache import ExactPropertyCache
 from openflowsheet.units import convert_input_value
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2 import reactivation
@@ -190,6 +201,64 @@ def _unavailable(construct: str, foundation: str) -> Coded:
 
 # -- the lock and the material model --
 
+#: PERF-5 (PERF-plan §5 P1-6, codex PERF-5a-RES): the delegating methods whose answers go through
+#: the exact property cache. PERF-5b-1 (PERF-R finding 2, codex PERF-R-RES A): IAPWS-95 only, the
+#: one method with a measured net saving (FB-04); the key costs about 70 us a call, so
+#: `composed.pr-c1-v1` breaks even near 80 % hits and `composed.wilson-ig-v2` loses even on a hit.
+#: Not `composed.coolprop-heos-v1` (its `AbstractState` carries state between calls, OQ-6) and no
+#: native method.
+_CACHED_METHODS: Final[frozenset[str]] = frozenset({"composed.iapws95-v1"})
+
+
+class _CachedComposition(ComposedProvider):
+    """A composed provider whose answers come through its own exact property cache (P1-6).
+
+    A `ComposedProvider` still, so `delegated_face.py`'s type dispatch holds; `describe()` and
+    `describe_method()` are the composed provider's, unchanged. `evaluate_phase` and `flash` go
+    through one `ExactPropertyCache` per instance, so the solver's composition and each verifier
+    fresh composition hold their own (I2). It stores `ok` results only (I5) and keeps them private
+    (I6). `ComposedProvider.__init__` is deliberately not called: every public method is
+    forwarded, and the composed provider's private fields stay its own.
+    """
+
+    def __init__(self, composed: ComposedProvider) -> None:
+        self._composed = composed
+        self._cache = ExactPropertyCache(composed, ok_only=True, isolate=True)
+
+    def describe(self) -> PropertyCapabilities:
+        return self._composed.describe()
+
+    def describe_method(self) -> MethodDescription:
+        return self._composed.describe_method()
+
+    # A request with a negative zero among its numbers is answered uncached (PERF-R finding 1,
+    # I1): the key encodes -0.0 as +0.0 (ADR 0001 D1.5), so such a request is neither looked up
+    # nor stored.
+
+    def evaluate_phase(
+        self, request: PropertyRequest, context: EvaluationContext
+    ) -> PropertyResult:
+        if _negative_zero(request.state):
+            return self._composed.evaluate_phase(request, context)
+        return self._cache.evaluate_phase(request, context)
+
+    def flash(self, request: FlashRequest, context: EvaluationContext) -> FlashResult:
+        if _negative_zero(request.state):
+            return self._composed.flash(request, context)
+        return self._cache.flash(request, context)
+
+
+def _negative_zero(state: StreamState | EvaluationState) -> bool:
+    """Does any number the P1-6 key encodes (`thermo/cache.py` `_state_document`: n, T, P and
+    every attribute value; the rest of the key is strings) carry a negative zero?"""
+    values = (
+        *state.n,
+        state.temperature,
+        state.pressure,
+        *(value for _, found in getattr(state, "attributes", ()) for value in found),
+    )
+    return any(value == 0.0 and math.copysign(1.0, value) < 0.0 for value in values)
+
 
 @dataclass(frozen=True)
 class _Material:
@@ -202,9 +271,17 @@ class _Material:
     def fresh(self) -> tuple[MaterialModel, ComposedProvider | NativeProvider]:
         """A fresh composition on the lock (ADR 0063 D8) and a material model over it, through
         `compose_method` (a delegating method by `compose`, unchanged; a native one by
-        `compose_native`, F4-WO5c)."""
+        `compose_native`, F4-WO5c). A delegating method of `_CACHED_METHODS` is wrapped in its own
+        `_CachedComposition` (PERF-5), unless `exact_reuse_disabled()` holds (PERF-R finding 3):
+        the switch is read once per composition, so its store is built or skipped as a whole."""
         (substream,) = self.substreams  # the slice: one substream (F5-WO2 widens it)
         provider = compose_method(self.descriptor, self.lock, substream, convention=self.convention)
+        if (
+            isinstance(provider, ComposedProvider)
+            and self.descriptor.id in _CACHED_METHODS
+            and EXACT_REUSE.get()
+        ):
+            provider = _CachedComposition(provider)
         composition = Composition(substream, self.descriptor.id, self.descriptor.version, provider)
         return MaterialModel(self.lock, [composition], self.scales), provider
 

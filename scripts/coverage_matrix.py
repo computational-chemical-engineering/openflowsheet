@@ -386,6 +386,7 @@ def measure(method: Any, entry: Mapping[str, Any], name: str) -> list[str]:
     """The phase set the method's own TP flash gives the bases state `name` (DECISION
     F6-W5b6a-1): a delegating method's frozen-protocol flash (`LIQUID`, `VAPOR`, or both for
     `TWO_PHASE`), a native method's phase-service flash (its signature's labels)."""
+    from openflowsheet.compiled import EvaluationContext
     from openflowsheet.material.model import OutputRequest, PhasePolicy, StateInputs
     from openflowsheet.material.state import StreamState
     from openflowsheet.methods.native import NativeProvider
@@ -397,8 +398,11 @@ def measure(method: Any, entry: Mapping[str, Any], name: str) -> list[str]:
     material = _material_of(method, entry)
     model, provider = material.fresh()
     if not isinstance(provider, NativeProvider):
+        # The frozen protocol's context, as `compose` builds it for its own reads (PERF-5b, codex
+        # PERF-5-RES): the method's id and the provider's data digest.
+        context = EvaluationContext(method.id, provider.describe().data_sha256)
         found = provider.flash(
-            FlashRequest(state=StreamState(n=n, temperature=t, pressure=p)), None
+            FlashRequest(state=StreamState(n=n, temperature=t, pressure=p)), context
         )
         if found.status != "ok":
             return [f"{found.status}: {found.message}"]

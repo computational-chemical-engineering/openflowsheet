@@ -31,7 +31,8 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from types import MappingProxyType
 from typing import Final
 
 from openflowsheet.canonical import document_sha256, state_sha256
@@ -149,13 +150,36 @@ class ExactPropertyCache:
     Wrapping rather than being called by the provider means the cache is invisible to every caller:
     a unit model asks a `PropertyProvider` and does not know or care whether one is present. It
     also means the cache cannot be bypassed by accident, because there is no second path.
+
+    Two options, both off by default (off is this cache's behaviour before PERF-5):
+
+    - `ok_only` stores `ok` results only (PERF-plan I5): every refusal (`out_of_domain`,
+      `unsupported`) calls the provider again, as `not_converged`, `error` and an exception always
+      do.
+    - `isolate` keeps every stored result private (PERF-plan I6): it stores a frozen snapshot made
+      at insertion (`values`, `derivatives` and each of its inner maps, `k_values`, copied into
+      read-only mappings; a result with any leaf other than a Python float, an ndarray or a list
+      say, is not stored and is returned as the provider gave it) and returns, on the miss that
+      stored it and on every hit, a fresh result whose maps are new ordinary dicts built from the
+      snapshot. A caller that mutates what it was given cannot change what the next hit returns.
+      Floats are the snapshot's own objects (immutable, so copied by value: no rounding, no
+      re-parse).
     """
 
-    def __init__(self, provider: PropertyProvider, *, capacity: int | None = None) -> None:
+    def __init__(
+        self,
+        provider: PropertyProvider,
+        *,
+        capacity: int | None = None,
+        ok_only: bool = False,
+        isolate: bool = False,
+    ) -> None:
         self._provider = provider
         self._capabilities = provider.describe()
         self._entries: dict[str, tuple[object, str]] = {}
         self._capacity = capacity
+        self._ok_only = ok_only
+        self._isolate = isolate
         self.counters = CacheCounters()
 
     # -- the PropertyProvider surface ----------------------------------------------------------
@@ -171,13 +195,16 @@ class ExactPropertyCache:
         cached = self._lookup(key, context)
         if cached is not None:
             assert isinstance(cached, PropertyResult)
-            return cached
+            return _thawed(cached) if self._isolate else cached
 
         self.counters.provider_calls += 1
         if request.derivatives:
             self.counters.derivative_calls += 1
         result = self._provider.evaluate_phase(request, context)
-        self._store(key, result, result.status, result.achieved_accuracy)
+        stored = self._store(key, result, result.status, result.achieved_accuracy)
+        if self._isolate and stored is not None:
+            assert isinstance(stored, PropertyResult)
+            return _thawed(stored)
         return result
 
     def flash(self, request: FlashRequest, context: EvaluationContext) -> FlashResult:
@@ -185,12 +212,15 @@ class ExactPropertyCache:
         cached = self._lookup(key, context)
         if cached is not None:
             assert isinstance(cached, FlashResult)
-            return cached
+            return _thawed(cached) if self._isolate else cached
 
         self.counters.provider_calls += 1
         result = self._provider.flash(request, context)
         self.counters.flash_iterations += result.iterations
-        self._store(key, result, result.status, result.achieved_accuracy)
+        stored = self._store(key, result, result.status, result.achieved_accuracy)
+        if self._isolate and stored is not None:
+            assert isinstance(stored, FlashResult)
+            return _thawed(stored)
         return result
 
     # -- keys ------------------------------------------------------------------------------------
@@ -257,14 +287,32 @@ class ExactPropertyCache:
         self.counters.cache_hits += 1
         return result
 
-    def _store(self, key: str, result: object, status: PropertyStatus, achieved: str) -> None:
+    def _store(
+        self,
+        key: str,
+        result: PropertyResult | FlashResult,
+        status: PropertyStatus,
+        achieved: str,
+    ) -> PropertyResult | FlashResult | None:
+        """Store `result` under `key`. The stored object (under `isolate` the snapshot), or `None`
+        when nothing is stored."""
         if status != "ok" and status not in _DETERMINISTIC_FAILURES:
             # §6.4: "Negative cache entries cannot permanently hide a retry with a different
             # authorized strategy." `not_converged` and `error` are properties of an *attempt*, so
             # a different strategy may succeed and they are never stored. `out_of_domain` and
             # `unsupported` are properties of the request against the declared contract and will
             # be the same however often they are retried, so they may be.
-            return
+            return None
+        if self._ok_only and status != "ok":
+            # PERF-plan I5: under `ok_only` a refusal recomputes, however deterministic it is.
+            return None
+        if self._isolate:
+            frozen = _frozen(result)
+            if frozen is None:
+                # PERF-R finding 5 (codex 3b): a leaf other than a Python float could be mutated
+                # through a later hit's answer, so the result is not stored.
+                return None
+            result = frozen
         if self._capacity is not None and len(self._entries) >= self._capacity:
             # Deterministic eviction: oldest first. A randomized or recency policy would make the
             # provider-call count depend on history, and that count is evidence (§6.4).
@@ -272,6 +320,51 @@ class ExactPropertyCache:
         self._entries[key] = (result, achieved)
         self.counters.entries = len(self._entries)
         self.counters.memory_bytes += sys.getsizeof(key) + sys.getsizeof(result)
+        return result
+
+
+def _floats(found: object) -> bool:
+    """Is `found` a mapping whose every value is a Python float (exactly: immutable, so it is
+    copied by value; a float subclass, `np.float64` included, is not one)?"""
+    return isinstance(found, Mapping) and all(type(value) is float for value in found.values())
+
+
+def _frozen_map[V](found: Mapping[str, V]) -> Mapping[str, V]:
+    """A read-only copy of `found` in its order; nothing else holds the copied dict."""
+    return MappingProxyType(dict(found))
+
+
+def _frozen(result: PropertyResult | FlashResult) -> PropertyResult | FlashResult | None:
+    """`isolate`'s private snapshot of `result`, or `None` (not stored) when a value, an outer or
+    inner derivative or a K-value is anything but a Python float (PERF-R finding 5). Its other
+    fields are immutable already (strings, numbers, `None`, frozen `StreamState`s of tuples)."""
+    if isinstance(result, PropertyResult):
+        if not _floats(result.values) or not all(
+            _floats(inner) for inner in result.derivatives.values()
+        ):
+            return None
+        return replace(
+            result,
+            values=_frozen_map(result.values),
+            derivatives=MappingProxyType(
+                {name: _frozen_map(inner) for name, inner in result.derivatives.items()}
+            ),
+        )
+    if not _floats(result.k_values):
+        return None
+    return replace(result, k_values=_frozen_map(result.k_values))
+
+
+def _thawed[R: (PropertyResult, FlashResult)](snapshot: R) -> R:
+    """A fresh result from `snapshot`, its maps new ordinary dicts (outer and inner) as a provider
+    returns them."""
+    if isinstance(snapshot, PropertyResult):
+        return replace(
+            snapshot,
+            values=dict(snapshot.values),
+            derivatives={name: dict(inner) for name, inner in snapshot.derivatives.items()},
+        )
+    return replace(snapshot, k_values=dict(snapshot.k_values))
 
 
 def _satisfies(achieved: str, requested: str) -> bool:

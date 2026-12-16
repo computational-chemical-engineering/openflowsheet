@@ -1,0 +1,176 @@
+{
+ "c1#1": {
+  "calls": {
+   "splu": 6
+  },
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {
+   "Syn001Provider.evaluate_phase:batch=request": 1597,
+   "Syn001Provider.flash:batch=request": 27
+  },
+  "property_calls": {
+   "Syn001Provider.evaluate_phase:Syn001Provider#0": {
+    "calls": 1045,
+    "distinct": 194
+   },
+   "Syn001Provider.evaluate_phase:Syn001Provider#1": {
+    "calls": 552,
+    "distinct": 276
+   },
+   "Syn001Provider.flash:Syn001Provider#0": {
+    "calls": 18,
+    "distinct": 7
+   },
+   "Syn001Provider.flash:Syn001Provider#1": {
+    "calls": 9,
+    "distinct": 7
+   }
+  }
+ },
+ "c2#1": {
+  "calls": {
+   "splu": 6
+  },
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {
+   "Syn001Provider.evaluate_phase:batch=request": 1808,
+   "Syn001Provider.flash:batch=request": 27
+  },
+  "property_calls": {
+   "Syn001Provider.evaluate_phase:Syn001Provider#0": {
+    "calls": 1047,
+    "distinct": 195
+   },
+   "Syn001Provider.evaluate_phase:Syn001Provider#1": {
+    "calls": 761,
+    "distinct": 428
+   },
+   "Syn001Provider.flash:Syn001Provider#0": {
+    "calls": 18,
+    "distinct": 7
+   },
+   "Syn001Provider.flash:Syn001Provider#1": {
+    "calls": 9,
+    "distinct": 7
+   }
+  }
+ },
+ "cold#1": {
+  "calls": {
+   "splu": 6
+  },
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {
+   "Syn001Provider.evaluate_phase:batch=request": 1649,
+   "Syn001Provider.flash:batch=request": 27
+  },
+  "property_calls": {
+   "Syn001Provider.evaluate_phase:Syn001Provider#0": {
+    "calls": 1046,
+    "distinct": 196
+   },
+   "Syn001Provider.evaluate_phase:Syn001Provider#1": {
+    "calls": 603,
+    "distinct": 324
+   },
+   "Syn001Provider.flash:Syn001Provider#0": {
+    "calls": 18,
+    "distinct": 7
+   },
+   "Syn001Provider.flash:Syn001Provider#1": {
+    "calls": 9,
+    "distinct": 7
+   }
+  }
+ },
+ "warm#1": {
+  "calls": {
+   "splu": 6
+  },
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {
+   "Syn001Provider.evaluate_phase:batch=request": 1649,
+   "Syn001Provider.flash:batch=request": 27
+  },
+  "property_calls": {
+   "Syn001Provider.evaluate_phase:Syn001Provider#0": {
+    "calls": 1046,
+    "distinct": 196
+   },
+   "Syn001Provider.evaluate_phase:Syn001Provider#1": {
+    "calls": 603,
+    "distinct": 324
+   },
+   "Syn001Provider.flash:Syn001Provider#0": {
+    "calls": 18,
+    "distinct": 7
+   },
+   "Syn001Provider.flash:Syn001Provider#1": {
+    "calls": 9,
+    "distinct": 7
+   }
+  }
+ },
+ "warm-discard#0": {
+  "calls": {
+   "splu": 6
+  },
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {
+   "Syn001Provider.evaluate_phase:batch=request": 1649,
+   "Syn001Provider.flash:batch=request": 27
+  },
+  "property_calls": {
+   "Syn001Provider.evaluate_phase:Syn001Provider#0": {
+    "calls": 1046,
+    "distinct": 196
+   },
+   "Syn001Provider.evaluate_phase:Syn001Provider#1": {
+    "calls": 603,
+    "distinct": 324
+   },
+   "Syn001Provider.flash:Syn001Provider#0": {
+    "calls": 18,
+    "distinct": 7
+   },
+   "Syn001Provider.flash:Syn001Provider#1": {
+    "calls": 9,
+    "distinct": 7
+   }
+  }
+ },
+ "warm-sep#1": {
+  "calls": {
+   "splu": 6
+  },
+  "flashes": [],
+  "material_models": [],
+  "property_batches": {
+   "Syn001Provider.evaluate_phase:batch=request": 1649,
+   "Syn001Provider.flash:batch=request": 27
+  },
+  "property_calls": {
+   "Syn001Provider.evaluate_phase:Syn001Provider#0": {
+    "calls": 1046,
+    "distinct": 196
+   },
+   "Syn001Provider.evaluate_phase:Syn001Provider#1": {
+    "calls": 603,
+    "distinct": 324
+   },
+   "Syn001Provider.flash:Syn001Provider#0": {
+    "calls": 18,
+    "distinct": 7
+   },
+   "Syn001Provider.flash:Syn001Provider#1": {
+    "calls": 9,
+    "distinct": 7
+   }
+  }
+ }
+}

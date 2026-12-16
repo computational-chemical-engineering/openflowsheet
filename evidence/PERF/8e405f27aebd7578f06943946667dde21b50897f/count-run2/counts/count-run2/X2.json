@@ -1,0 +1,209 @@
+{
+ "cold#1": {
+  "calls": {
+   "compile_problem": 2,
+   "material_models": 3,
+   "splu": 1,
+   "verifier.energy_units": 1,
+   "verifier.mass_flow": 2
+  },
+  "flashes": [
+   {
+    "bracketed": 0,
+    "caller": "v2_compiled_run.py:_start:1030",
+    "closure": 0,
+    "face": "dc937b59892604f5",
+    "inputs_sha": "1d27d3e74c78ccb5",
+    "model": "M0:fresh",
+    "point": "feed1#feed",
+    "pr": 0,
+    "pr_distinct": 0,
+    "result": "4b52ea54762b898f",
+    "seq": 0,
+    "solve_set": 0,
+    "tp": 0,
+    "via": "open",
+    "wall_s": 7.5673e-05
+   },
+   {
+    "bracketed": 0,
+    "caller": "contract.py:_open:780",
+    "closure": 0,
+    "face": "dc937b59892604f5",
+    "inputs_sha": "1d27d3e74c78ccb5",
+    "model": "M0:fresh",
+    "point": "feed1#feed",
+    "pr": 0,
+    "pr_distinct": 0,
+    "result": "4b52ea54762b898f",
+    "seq": 1,
+    "solve_set": 0,
+    "tp": 0,
+    "via": "open",
+    "wall_s": 4.5415e-05
+   },
+   {
+    "bracketed": 0,
+    "caller": "v2_certificate.py:compiled_checks:312",
+    "closure": 0,
+    "face": "dc937b59892604f5",
+    "inputs_sha": "1d27d3e74c78ccb5",
+    "model": "M1:fresh",
+    "point": "feed1#feed",
+    "pr": 0,
+    "pr_distinct": 0,
+    "result": "4b52ea54762b898f",
+    "seq": 2,
+    "solve_set": 0,
+    "tp": 0,
+    "via": "open",
+    "wall_s": 5.828e-05
+   }
+  ],
+  "material_models": [
+   "M0:fresh",
+   "M1:fresh",
+   "M2:fresh"
+  ],
+  "property_batches": {},
+  "property_calls": {}
+ },
+ "warm#1": {
+  "calls": {
+   "compile_problem": 2,
+   "material_models": 3,
+   "splu": 1,
+   "verifier.energy_units": 1,
+   "verifier.mass_flow": 2
+  },
+  "flashes": [
+   {
+    "bracketed": 0,
+    "caller": "v2_compiled_run.py:_start:1030",
+    "closure": 0,
+    "face": "dc937b59892604f5",
+    "inputs_sha": "1d27d3e74c78ccb5",
+    "model": "M0:fresh",
+    "point": "feed1#feed",
+    "pr": 0,
+    "pr_distinct": 0,
+    "result": "4b52ea54762b898f",
+    "seq": 0,
+    "solve_set": 0,
+    "tp": 0,
+    "via": "open",
+    "wall_s": 6.366e-05
+   },
+   {
+    "bracketed": 0,
+    "caller": "contract.py:_open:780",
+    "closure": 0,
+    "face": "dc937b59892604f5",
+    "inputs_sha": "1d27d3e74c78ccb5",
+    "model": "M0:fresh",
+    "point": "feed1#feed",
+    "pr": 0,
+    "pr_distinct": 0,
+    "result": "4b52ea54762b898f",
+    "seq": 1,
+    "solve_set": 0,
+    "tp": 0,
+    "via": "open",
+    "wall_s": 4.221e-05
+   },
+   {
+    "bracketed": 0,
+    "caller": "v2_certificate.py:compiled_checks:312",
+    "closure": 0,
+    "face": "dc937b59892604f5",
+    "inputs_sha": "1d27d3e74c78ccb5",
+    "model": "M1:fresh",
+    "point": "feed1#feed",
+    "pr": 0,
+    "pr_distinct": 0,
+    "result": "4b52ea54762b898f",
+    "seq": 2,
+    "solve_set": 0,
+    "tp": 0,
+    "via": "open",
+    "wall_s": 6.2247e-05
+   }
+  ],
+  "material_models": [
+   "M0:fresh",
+   "M1:fresh",
+   "M2:fresh"
+  ],
+  "property_batches": {},
+  "property_calls": {}
+ },
+ "warm-discard#0": {
+  "calls": {
+   "compile_problem": 2,
+   "material_models": 3,
+   "splu": 1,
+   "verifier.energy_units": 1,
+   "verifier.mass_flow": 2
+  },
+  "flashes": [
+   {
+    "bracketed": 0,
+    "caller": "v2_compiled_run.py:_start:1030",
+    "closure": 0,
+    "face": "dc937b59892604f5",
+    "inputs_sha": "1d27d3e74c78ccb5",
+    "model": "M0:fresh",
+    "point": "feed1#feed",
+    "pr": 0,
+    "pr_distinct": 0,
+    "result": "4b52ea54762b898f",
+    "seq": 0,
+    "solve_set": 0,
+    "tp": 0,
+    "via": "open",
+    "wall_s": 8.2847e-05
+   },
+   {
+    "bracketed": 0,
+    "caller": "contract.py:_open:780",
+    "closure": 0,
+    "face": "dc937b59892604f5",
+    "inputs_sha": "1d27d3e74c78ccb5",
+    "model": "M0:fresh",
+    "point": "feed1#feed",
+    "pr": 0,
+    "pr_distinct": 0,
+    "result": "4b52ea54762b898f",
+    "seq": 1,
+    "solve_set": 0,
+    "tp": 0,
+    "via": "open",
+    "wall_s": 4.6688e-05
+   },
+   {
+    "bracketed": 0,
+    "caller": "v2_certificate.py:compiled_checks:312",
+    "closure": 0,
+    "face": "dc937b59892604f5",
+    "inputs_sha": "1d27d3e74c78ccb5",
+    "model": "M1:fresh",
+    "point": "feed1#feed",
+    "pr": 0,
+    "pr_distinct": 0,
+    "result": "4b52ea54762b898f",
+    "seq": 2,
+    "solve_set": 0,
+    "tp": 0,
+    "via": "open",
+    "wall_s": 6.2688e-05
+   }
+  ],
+  "material_models": [
+   "M0:fresh",
+   "M1:fresh",
+   "M2:fresh"
+  ],
+  "property_batches": {},
+  "property_calls": {}
+ }
+}
