@@ -3972,3 +3972,8 @@ it. P1 code complete; next PERF-6.
   `same_or_within_policy`, bitwise on every Linux x86-64. DECISION STAB1F-CI-1: that path uses ADR 0007 D2.1 itself
   (b64edc5a; tested locally and with the SkylakeX class simulated). Codes: Sonnet WO `docs/briefs/LINE07-STAB1F-msg.md`.
   Then push wp/STAB1F, CI again. A miss recorded: STAB1 close-out and E0 did not run the message-coverage tests.
+- 2026-12-16 LINE07-STAB1F-msg judged PASS (sonnet-implementer, about 88k tokens, 4 min): c0c8bbaa, ten `refusal`
+  entries in `refusals.yaml` (kinds: numerical 8, input 1 `stream_point_unsourced`, not_supported 1
+  `saturation_ambiguous`; the kinds are the engineer's choice, reviewer may revisit), `docs-site/messages/refusals.md`
+  re-emitted. Orchestrator spot-check: the three CI tests + test_msg_docs 12 passed; F0 PASS M1 50/50 .. M9 42/42.
+  wp/STAB1F c0c8bbaa pushed 19:0xZ, CI 49874039742 (watch log `~/.cache/line07/stab1f-ci-49874039742.watch`).
