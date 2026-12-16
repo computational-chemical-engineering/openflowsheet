@@ -3872,3 +3872,8 @@ it. P1 code complete; next PERF-6.
   preflight is not empty (the corpus holds no v2 run). Alternative: as built. Reversible by: removing the entries.
 - VS1 build complete (WO-VS1-1..4). Next on wp/STAB1: merge main after RR lands, then the close-out (one re-take,
   manifest STAB1 with FL1 and VS1, harvest, preflight cases), the reviewer, CI, merge.
+- wp/RR CI 49769413199 red: one test on three legs (`test_rr_stop.py::test_fast_calls_bitwise_unchanged`, bitwise β a
+  few ulps off on SkylakeX, aarch64, macOS; PERF-pins-1 class). Fixed on wp/RR f713c95d (RR-pins-1: bitwise on
+  x86_64/Haswell only, KKT everywhere); before-push checks clean; old run cancelled; CI 49799895636 (watch log
+  `~/.cache/line07/rr-ci-49799895636.watch`). Lesson for every close-out: an exact float pin on a BLAS path needs
+  the PINNED_ON guard before the push (the combined branch's re-take must check its new pins for this).
