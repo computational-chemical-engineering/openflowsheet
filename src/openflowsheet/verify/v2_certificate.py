@@ -26,7 +26,9 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
 2. `state_point.<point>`: ADR 0081 D3, at each claimed phase (T, P, x_j, model) every output of
    the fresh phase model (`MaterialModel.phase_outputs`) bitwise against the solver's at the
    identical inputs (E-F4-8); the value is the number of differing floats (a dormant point: its
-   evaluation's values, as before);
+   evaluation's values, as before). A faceless claim (opened at its signature, re-solved by the
+   method) also counts each of its T and slot amounts that the fresh evaluation does not hold
+   bitwise, so checks (1), (5) and (8) judge one state (STAB1 review should-fix 2);
 3. `material_balance.<unit>.<component>`: per balanced unit (one with material inlets and
    outlets), Σ_out n_c − Σ_in n_c from the slots, within K04's flow tolerance;
 4. `energy_balance.<unit>` and `.overall` (`verify/energy_check.py`), Ḣ = ṁ ĥ from the slots;
@@ -254,6 +256,17 @@ def _total(values: Sequence[float]) -> float:
     for value in values:
         total += value
     return total
+
+
+def _off_claim(claim: ClaimedState, evaluation: PointEvaluation) -> int:
+    """A faceless claim's floats (T, then each slot's amounts in signature order) that the fresh
+    evaluation at the claim's signature does not hold bitwise, a length difference counting
+    each missing float (STAB1 review should-fix 2)."""
+    claimed = [claim.temperature, *(a for slot in claim.slots for a in slot.n)]
+    found = [evaluation.temperature, *(a for n in evaluation.phase_amounts for a in n)]
+    return sum(_bits(a) != _bits(b) for a, b in zip(claimed, found, strict=False)) + abs(
+        len(claimed) - len(found)
+    )
 
 
 def _fractions(n: Sequence[float]) -> tuple[float, ...]:
@@ -505,12 +518,13 @@ class _Verifier:
                 refused.add(point)
                 continue
             cause = None if claim is None else self.bind(point, claim, model, provider)
+            faceless = False
             try:
                 if claim is None:
                     # a dormant point (ADR 0065 D6): no claim, no flash (DECISION F6-W4b3a-2)
                     model.open(point, values)
                 elif cause is None:
-                    model.open_claimed(point, values, claim)
+                    faceless = model.open_claimed(point, values, claim) is None
                 if cause is None:
                     evaluations[point] = model.evaluate(point, values)
             except ClaimNotRenderedError:
@@ -528,6 +542,8 @@ class _Verifier:
                 continue
             if claim is not None:
                 differing, compared = self.recompose(point, model, claim)
+                if faceless:
+                    differing += _off_claim(claim, evaluations[point])
             else:
                 found = evaluations[point].values
                 solver = self.e.solver_model.evaluate(point, values).values

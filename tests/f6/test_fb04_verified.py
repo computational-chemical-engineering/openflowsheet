@@ -322,6 +322,30 @@ def test_e_vs1_9_3_one_ulp_on_the_point_evaluation_is_a_valid_claim(run: V2Compi
     assert certified.certificate.verification_status == "VERIFIED"
 
 
+@pytest.mark.parametrize("which", ["T", "n"])
+def test_a_faceless_claim_one_ulp_off_its_evaluation_fails(run: V2CompiledRun, which: str) -> None:
+    """STAB1 review should-fix 2: `turbine#isen` (C = 1 on a delegating method: faceless, its
+    evaluation re-solved at the claim's signature). A claim whose T or first slot amount is one
+    ulp off what that evaluation holds fails `state_point` by one float, so checks (1), (5) and (8)
+    judge one state; the unmoved claim passes with value 0."""
+    point = "turbine#isen"
+
+    def seam(claims: Any) -> Any:
+        claim = claims[point]
+        if which == "T":
+            moved = replace(claim, temperature=math.nextafter(claim.temperature, math.inf))
+        else:
+            first = claim.slots[0]
+            n = (math.nextafter(first.n[0], math.inf), *first.n[1:])
+            moved = replace(claim, slots=(replace(first, n=n), *claim.slots[1:]))
+        return {**claims, point: moved}
+
+    assert _check(run, f"state_point.{point}").value == 0.0
+    certified = certify(run.evidence, claim_override=seam)
+    _failed(certified, f"state_point.{point}")
+    assert _check(certified, f"state_point.{point}").value == 1.0
+
+
 def test_mutation_3_an_unbalanced_amount_fails_the_material_balance(run: V2CompiledRun) -> None:
     certified = _mutated(run, x=_x(run, **{N_S2: 100.0 + 1e-6}))
     _failed(certified, "material_balance.turbine.H2O")
