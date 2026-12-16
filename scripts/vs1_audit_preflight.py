@@ -4,7 +4,9 @@ Solves every registered run of the corpus (`corpus_identity.run_corpus()`: RC st
 enumeration and the basis cases) as RC step 4 writes it, captures each certificate the
 v2-compiled route issues (the evidence and check policy `run_v2_compiled` hands `certify`), and
 certifies that evidence again with `audit=True`. A run on another route issues no v2 certificate
-and is counted, not audited.
+and is counted, not audited. The corpus holds no v2-compiled run yet, so two registered cases are
+audited beside it (VS1-WO4-Q2 ruling): F5 cold and FB-04, each solved as its CI test solves it
+(`tests/f6/test_std_decanter.py`'s route, `tests/f6/test_fb04_verified.py`'s revision).
 
 Judgement (D6): an audit row `fail` is a STOP to the design lane (derivation §6) and fails the
 preflight; an `unsupported(saturation_ambiguous(<connection>))` row is recorded in the decisions
@@ -19,7 +21,7 @@ import argparse
 import json
 import sys
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, Final
 
@@ -28,19 +30,55 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import corpus_identity  # noqa: E402
 
+#: The registered preflight cases beside the corpus (VS1-WO4-Q2, ruled at the STAB1 close-out).
+REGISTERED: Final = ("F5", "FB-04")
+
+
+def _solve_registered(name: str, patch: Any) -> None:
+    """F5 cold and FB-04 through the v2-compiled route, as their CI audit tests solve them."""
+    for part in ("tests/f6", "tests/f4", "tests", "scripts"):
+        if str(ROOT / part) not in sys.path:
+            sys.path.insert(0, str(ROOT / part))
+    from openflowsheet.application.v2_compiled_run import run_v2_compiled  # noqa: PLC0415
+
+    if name == "F5":
+        import test_std_decanter as td  # noqa: PLC0415
+
+        td.decanter_route.__wrapped__(patch)
+        td._run(td.decanter_revision())
+    elif name == "FB-04":
+        from test_fb04_verified import POLICY, REVISION, stack  # noqa: PLC0415
+
+        run_v2_compiled(REVISION, stack(), POLICY)
+    else:
+        raise ValueError(f"no registered preflight case {name!r}; known: {REGISTERED}")
+
 
 def audit_corpus(names: Sequence[str] | None = None) -> list[dict[str, Any]]:
-    """Per v2 certificate issued by the corpus's runs: the case, the default and audit
-    statuses and every audit row (id, result, value, reason)."""
+    """Per v2 certificate issued by the corpus's runs and the registered cases: the case, the
+    default and audit statuses and every audit row (id, result, value, reason)."""
     import pytest  # noqa: PLC0415
 
     from openflowsheet.application import v2_compiled_run  # noqa: PLC0415
     from openflowsheet.verify.v2_certificate import certify  # noqa: PLC0415
 
+    def solvers() -> list[tuple[str, Callable[[Any, Path], None]]]:
+        found = [
+            (
+                f"{run_set}/{name}",
+                lambda _patch, out, r=run_set, n=name: corpus_identity.solve(r, n, out),
+            )
+            for run_set, name in corpus_identity.run_corpus()
+            if not names or name in names
+        ]
+        return found + [
+            (f"registered/{name}", lambda patch, _out, n=name: _solve_registered(n, patch))
+            for name in REGISTERED
+            if not names or name in names
+        ]
+
     found: list[dict[str, Any]] = []
-    for run_set, name in corpus_identity.run_corpus():
-        if names and name not in names:
-            continue
+    for case, solve in solvers():
         issued: list[tuple[Any, Any, Any]] = []
 
         def captured(
@@ -56,12 +94,12 @@ def audit_corpus(names: Sequence[str] | None = None) -> list[dict[str, Any]]:
             tempfile.TemporaryDirectory() as directory,
         ):
             patch.setattr(v2_compiled_run, "certify", captured)
-            corpus_identity.solve(run_set, name, Path(directory) / "bundle")
+            solve(patch, Path(directory) / "bundle")
             for evidence, policy, default in issued:
                 audited = certify(evidence, policy, audit=True)
                 found.append(
                     {
-                        "case": f"{run_set}/{name}",
+                        "case": case,
                         "status": default.certificate.verification_status,
                         "audit_status": audited.certificate.verification_status,
                         "rows": [
@@ -71,7 +109,7 @@ def audit_corpus(names: Sequence[str] | None = None) -> list[dict[str, Any]]:
                         ],
                     }
                 )
-        print(f"{run_set}/{name}: {len(issued)} v2 certificates", file=sys.stderr)
+        print(f"{case}: {len(issued)} v2 certificates", file=sys.stderr)
     return found
 
 

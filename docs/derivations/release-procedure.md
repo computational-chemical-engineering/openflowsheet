@@ -664,9 +664,10 @@ enumeration and the basis cases) is solved as step 4 writes it, and each certifi
 certified again with `certify(..., audit=True)` (rows `audit.rediscovery.<point>`, `audit.stability.<point>`,
 `audit.scan.<point>`, `audit.stream_point.<connection>`). A run on another route issues no v2 certificate and is not
 audited. The script prints one line (`PASS`/`FAIL`, the counts) and writes every audit row to the JSON file.
-Measured at WO-VS1-4 (branch `wp/STAB1`): the corpus's 62 runs issue no v2 certificate, so the list is empty and the
-two CI tests below are the audit's only cases until a v2-compiled case enters the corpus (VS1-WO4-Q2 in
-`docs/VS1_DECISIONS.md`).
+Measured at WO-VS1-4 (branch `wp/STAB1`): the corpus's 62 runs issue no v2 certificate. So two registered cases are
+audited beside the corpus (VS1-WO4-Q2, ruled at the STAB1 close-out; `REGISTERED` in the script): F5 cold
+(`registered/F5`, the route of `tests/f6/test_std_decanter.py`) and FB-04 (`registered/FB-04`, the revision of
+`tests/f6/test_fb04_verified.py`), each solved as its CI test solves it. `--case F5` (repeatable) audits one case.
 
 - An audit row `fail` fails the preflight and is a STOP to the design lane (ADR 0081 D6, derivation §6). It is not
   re-pinned or waived; the candidate waits for the ruling.
