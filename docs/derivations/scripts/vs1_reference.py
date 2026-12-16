@@ -38,6 +38,8 @@ OUT = HERE / "vs1_reference.json"
 X08 = ROOT / "benchmarks" / "x08" / "reference.json"
 #: FL1's separately written chain for the same jump (docs/derivations/FL1-ph-flash-set-change.md).
 FL1 = HERE / "fl1_reference.json"
+#: STAB1's separately written 50-digit chain (docs/derivations/STAB1-trial-coverage.md): WH-340.
+STAB1 = HERE / "stab1_reference.json"
 
 #: X08-WO3's tau_E at F5 in W (docs/F6_DECISIONS.md A22; pinned in tests/x08/test_decanter.py).
 TAU_E = 0.03513054025519541
@@ -47,6 +49,30 @@ TAU_BETA = mpf("1e-12")  # ADR 0064 D1: the removal rule
 DELTAS_T = ("1e-4", "-1e-4")  # K, the wrong-T control
 GRID = (mpf(-60), mpf("0.25"), 481)  # logit u = ln(w_W / w_H): start, step, count
 BISECT = 140  # bisection steps on u (2^-140 * 0.25 < 1e-42)
+#: ADR 0081 D6 (fix round): the audit's binary scan grid, by integers so that every implementation
+#: builds the same points: u = m/2 for 41 <= |m| <= 320 and u = k/10 for |k| <= 200 (961 points).
+SCAN_OUTER = (41, 320)
+SCAN_INNER = 200
+#: verify/kind_tolerance.py FLOW_TOLERANCE (= models/syn001 1e-9 + 1e-8 * 3.0), mol/s.
+FLOW_TOL = mpf("1e-9") + mpf("1e-8") * 3
+WILSON = mpf("5.373")  # ADR 0064 D2's Wilson K constant
+NEAR_PURE_OTHERS = mpf("1e-10")  # ADR 0064 D2: the near-pure start's other components
+#: the narrow-basin face double (ADR 0081 E-VS1-6.7):
+#: ln phi_1 = -A exp(-((u - u0)/sigma)^2), ln phi_2 = 0
+DOUBLE = {"A": "1", "u0": "5.05", "sigma": ("0.3", "0.03"), "z": ("0.5", "0.5")}
+
+
+def scan_grid() -> list[Any]:
+    """The audit's scan grid in u = ln(w_1 / w_2) (ADR 0081 D6, fix round)."""
+    lo, hi = SCAN_OUTER
+    outer = [mpf(m) / 2 for m in range(lo, hi + 1)]
+    inner = [mpf(k) / 10 for k in range(-SCAN_INNER, SCAN_INNER + 1)]
+    return sorted([-u for u in outer] + inner + outer)
+
+
+def w_of(u: Any) -> list[Any]:
+    """w_1 = 1/(1 + e^-u), w_2 = 1/(1 + e^u): both without cancellation."""
+    return [1 / (1 + exp(-u)), 1 / (1 + exp(u))]
 
 
 def s(x: Any) -> str:
@@ -233,6 +259,12 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
     ok(len(trivial) == 3, "drum: the scan finds V, L1 and L2 as stationary points")
     ok(len(other) == 0, "drum: the min-Gibbs landscape has no other stationary point on the grid")
     ok(all(abs(pt[2]) < mpf("1e-40") for pt in trivial), "drum: tm* = 0 at the three phases")
+    # fix round (codex VS1-CHK item 3, derivation check claim 1): M3 is contact injectivity over
+    # every zero-TPD contact on the plane, not only the claimed phases; at the drum the contacts are
+    # exactly V, L1, L2 (the two claims above) and their [X; h] matrix is regular (A3)
+    ok(len(trivial) == 3 and len(other) == 0 and cond < 100,
+       "drum: M3 over every zero-TPD contact (contacts V, L1, L2; [X; h] regular)")  # fmt: skip
+    ok(all(cpi > R for cpi in pr.cp), "drum: c_p^ig > R for W and H (C_v^ig > 0, so M1 holds)")
 
     def tm_red(u: Any) -> Any:  # tm(w) = sum w_i (ln w_i + ln phi_i(w) - d_i), min-Gibbs root
         w0 = 1 / (1 + exp(-u))
@@ -297,6 +329,15 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
     flipH = TAU_BETA * n["V"] * (h["V"] - hcond) / min(flip_b, 1 - flip_b)
     ok(0 < flip_b < 1, "stream V: its condensate splits into L1 and L2 at T3")
     ok(flipH * 1000 < TAU_E, "stream V: the (P, h) re-flash flips its phase set below tau_E / 1e3")
+    # fix round (derivation check claim 2, 3): the larger condensate slot (L1) crosses tau_beta
+    # first, so the re-flash can return {V, L1} before {V, L1, L2}; and within tau_E the routed
+    # amounts are exact only to tau_E / (h_V - h_cond)
+    first_frac = max(flip_b, 1 - flip_b)
+    flipH1 = TAU_BETA * n["V"] * (h["V"] - hcond) / first_frac
+    ok(1 - flip_b > flip_b, "stream V: L1 holds the larger share of the condensate")
+    ok(flipH1 < flipH, "stream V: the one-to-two flip ({V, L1}) precedes the three-phase flip")
+    cbound = mpf(TAU_E) / (h["V"] - hcond)
+    ok(cbound > 10 * FLOW_TOL, "stream V: tau_E hides more condensate than 10 x the flow tolerance")
     mdot = {p: n[p] * (phases[p][0][0] * pr.M[0] + phases[p][0][1] * pr.M[1]) for p in n}
     ok(abs(mdot["V"] - mpf(ref["PR_DECANTER"]["outlets"]["vapor"]["m_dot"])) < mpf("1e-35"),
        "stream V: m_dot reproduces x08")  # fmt: skip
@@ -316,6 +357,11 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
             "h_V_minus_h_condensate_J_per_mol": s(h["V"] - hcond),
             "dH_star_W": s(flipH),
             "tau_E_over_dH_star": s(TAU_E / flipH),
+            "first_slot": "L1",
+            "dH_first_W": s(flipH1),
+            "tau_E_over_dH_first": s(TAU_E / flipH1),
+            "condensate_bound_mol_per_s": s(cbound),
+            "condensate_bound_over_flow_tolerance": s(cbound / FLOW_TOL),
         },
     }
 
@@ -472,9 +518,222 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
         ok((f > TAU_BETA) == (fstr == "3e-12"), f"canonical f = {fstr}: on its side of tau_beta")
         canon[fstr] = {"equilibrium_row": s(res), "y_W": s(yv[0])}
 
-    # -- D. the verifier's start count per point (D-VS1-3): pi bases x 3 generators + near_pure --
-    starts = {"decanter#drum": 3 * 3 + 2, "feed": 2 * 3 + 2}
+    # -- D. the verifier's jobs per point (ADR 0081 D4.1 as amended by the fix round) --
+    # per active phase (base b = x_j): as-is, wilson_vapour (b K), wilson_liquid (b / K); then
+    # near_pure[i] per support component; then ideal_vapour (exp(d), held on the largest root;
+    # PR is a `single` face with three roots). The audit adds the base z (as-is, z K, z / K).
     ok(bF2 > TAU_BETA and 1 - bF2 > TAU_BETA, "feed point: two liquids at 300 K (pi = 2)")
+
+    def wilson_k(T: Any, Pp: Any) -> list:
+        return [pr.Pc[i] / Pp * exp(WILSON * (1 + pr.w[i]) * (1 - pr.Tc[i] / T)) for i in range(2)]
+
+    def norm(W: list) -> list:
+        return [W[i] / sum(W) for i in range(2)]
+
+    def jobs(T: Any, bases: dict, dpl: list, zb: list | None) -> list[tuple[str, list]]:
+        K = wilson_k(T, P)
+        out_j: list[tuple[str, list]] = []
+        allb = dict(bases) if zb is None else {**bases, "z": zb}
+        for name, b in allb.items():
+            out_j += [
+                (f"as_is[{name}]", list(b)),
+                (f"wilson_vapour[{name}]", norm([b[i] * K[i] for i in range(2)])),
+                (f"wilson_liquid[{name}]", norm([b[i] / K[i] for i in range(2)])),
+            ]  # noqa: E501 fmt: skip
+        out_j += [("near_pure[W]", norm([mpf(1), NEAR_PURE_OTHERS])),
+                  ("near_pure[H]", norm([NEAR_PURE_OTHERS, mpf(1)])),
+                  ("ideal_vapour", norm([exp(dpl[i]) for i in range(2)]))]  # fmt: skip
+        return out_j
+
+    zf = [nW / ntot, nH / ntot]
+    drum_b = {p: phases[p][0] for p in ("L1", "V", "L2")}  # Q4.R3 order: ascending x_W
+    feed_b = {"L1": [a1, 1 - a1], "L2": [1 - a2, a2]}
+    dfeed = dplane(Tf, P, [a1, 1 - a1], "liquid")
+    job_sets = {
+        ("decanter#drum", False): jobs(T3, drum_b, d["L1"], None),
+        ("decanter#drum", True): jobs(T3, drum_b, d["L1"], zf),
+        ("feed", False): jobs(Tf, feed_b, dfeed, None),
+        ("feed", True): jobs(Tf, feed_b, dfeed, zf),
+    }
+    for (pt, audit), js in job_sets.items():
+        gap = min(abs(logit(js[a][1]) - logit(js[b][1])) for a in range(len(js)) for b in range(a))
+        ok(gap > mpf("1e-3"),
+           f"{pt}{' audit' if audit else ''}: no two jobs share a start (gap > 1e-3)")  # fmt: skip
+    starts = {pt: len(job_sets[(pt, False)]) for pt in ("decanter#drum", "feed")}
+    starts_audit = {pt: len(job_sets[(pt, True)]) for pt in ("decanter#drum", "feed")}
+    ok(starts == {"decanter#drum": 12, "feed": 9}, "jobs: 3 pi + C_s + 1 = 12 (drum), 9 (feed)")
+    ok(starts_audit == {"decanter#drum": 15, "feed": 12}, "audit jobs: + 3 for the base z")
+    worst = (starts["decanter#drum"] + starts["feed"]) * 60 + 21
+    ok(worst <= 1500, "budget: 21 jobs x 60 evaluations + 21 <= 1 500 (E-VS1-1.4)")
+    job_names = {pt: [nm for nm, _ in job_sets[(pt, True)]] for pt in ("decanter#drum", "feed")}
+
+    # -- F. fix-round controls (ADR 0081 fix round, 2026-12-16) --
+    # F1. the metastable drum claim (E-VS1-6.1 rewritten): the generator starts alone must refuse
+    # it, so it no longer passes on the as-is starts (today's local test) only. Score of each
+    # start's first evaluation on its reporting root (least-Gibbs at w), tm*(W) as ADR 0064 64-l.
+    def tm_star_at(T: Any, W: list, dpl: list, root: str) -> Any:
+        lp = pr.lnphi(T, P, norm(W), root)
+        return 1 + sum(W[i] * (log(W[i]) + lp[i] - dpl[i] - 1) for i in range(2))
+
+    Km = wilson_k(Tm, P)
+    meta_starts = {}
+    for nm, b in (("L1", M1), ("L2", M2)):
+        meta_starts[f"wilson_vapour[{nm}]"] = [b[i] * Km[i] for i in range(2)]
+        meta_starts[f"wilson_liquid[{nm}]"] = [b[i] / Km[i] for i in range(2)]
+    meta_starts["near_pure[W]"] = [mpf(1), NEAR_PURE_OTHERS]
+    meta_starts["near_pure[H]"] = [NEAR_PURE_OTHERS, mpf(1)]
+    meta_starts["ideal_vapour"] = [exp(dm[i]) for i in range(2)]
+    meta_scores = {k: tm_star_at(Tm, W, dm, "gibbs") for k, W in meta_starts.items()}
+    W_iv = meta_starts["ideal_vapour"]
+    iv_largest = tm_star_at(Tm, W_iv, dm, "vapour")
+    ok(meta_scores["ideal_vapour"] < -TAU_TM,
+       "metastable drum: the exp(d) start is a witness at its first evaluation")  # fmt: skip
+    ok(iv_largest == meta_scores["ideal_vapour"],
+       "metastable drum: at the exp(d) start the largest root is the least-Gibbs root")  # fmt: skip
+    ok(all(v >= neg_m[0][2] - mpf("1e-30") for v in meta_scores.values()),
+       "metastable drum: no start scores below the stationary witness (the least tm*)")  # fmt: skip
+    meta_drum["generator_start_scores"] = {k: s(v) for k, v in meta_scores.items()}
+
+    # F2. E-VS1-6.2's landscape: every stationary point (the checker found a positive one)
+    triv_t = [pt for pt in pts_t if abs(pt[1] - zw) <= mpf("1e-8")]
+    pos_t = [pt for pt in pts_t if pt not in triv_t and pt[2] > TAU_TM]
+    ok(len(pts_t) == 3 and len(triv_t) == 1 and len(pos_t) == 1 and len(neg_t) == 1,
+       "PR TP: three stationary points: z (trivial), one positive, one witness")  # fmt: skip
+    meta_tp["stationary_points"] = [{"w_W": s(w), "tm_star": s(t)} for _, w, t in pts_t]
+
+    # F3. a present but wrong root (codex VS1-CHK item 1): which drum slots have another root at
+    # (T3, P, x_j), and the equilibrium row when that slot is claimed on it
+    nroots = {p: pr.root(T3, P, x, "gibbs")[2] for p, (x, _) in phases.items()}
+    wrong_root = {}
+    for p, (x, rt) in phases.items():
+        if nroots[p] < 2:
+            continue
+        other_rt = "liquid" if rt == "vapour" else "vapour"
+        lnf_o = pr.lnf(T3, P, x, other_rt)
+        ref_p = "L2" if p == "L1" else "L1"
+        row_o = max(abs(lnf_o[i] - lnf0[ref_p][i]) for i in range(2))
+        ok(row_o > 1000 * TAU_EQ, f"wrong root: {p} on its other root fails equilibrium by > 1e-7")
+        wrong_root[p] = {"held": rt, "claimed": other_rt, "equilibrium_row": s(row_o)}
+    ok(len(wrong_root) >= 1, "wrong root: at least one drum slot has a second present root")
+
+    # F4. WH-340 (E-VS1-6.5, 10.5): STAB1's state recomputed on this script's PR; the stationary
+    # vapour witness agrees with STAB1's separately written chain; the audit scan finds it
+    st1 = json.loads(STAB1.read_bytes())["values"]["states"]
+    wh = st1["WH-340"]
+    T40, z40 = mpf(str(wh["T"])), [mpf(v) for v in wh["z"]]  # STAB1's exact inputs
+    d40 = dplane(T40, P, z40, "liquid")
+    ok(pr.root(T40, P, z40, "gibbs")[0] == pr.root(T40, P, z40, "liquid")[0],
+       "WH-340: the claimed L1 holds its least-Gibbs root")  # fmt: skip
+    pts40 = landscape(lnphi_g(T40, P), d40)
+    neg40 = [pt for pt in pts40 if pt[2] < -TAU_TM]
+    ok(len(neg40) == 1, "WH-340: exactly one stationary point with tm* < -tau_tm (the vapour)")
+    r40 = mpf(wh["expected"]["v2"]["witness"]["tm_star"])
+    ok(abs(neg40[0][2] - r40) <= mpf("1e-30") * abs(r40),
+       "WH-340: the witness tm* agrees with STAB1's chain to 1e-30")  # fmt: skip
+    ok(abs(neg40[0][1] - mpf(wh["expected"]["v2"]["witness"]["x1"])) <= mpf("1e-30"),
+       "WH-340: the witness x_W agrees with STAB1's chain to 1e-30")  # fmt: skip
+
+    # F5. the audit scan (D6): tm on the least-Gibbs root at each grid point, against the plane
+    grid = scan_grid()
+    ok(len(grid) == 961 and len(set(grid)) == 961, "scan grid: 961 distinct points")
+
+    def scan(T: Any, dpl: list) -> tuple[Any, Any, int]:
+        best, at_u, count = None, None, 0
+        for u in grid:
+            w = w_of(u)
+            lp = pr.lnphi(T, P, w, "gibbs")
+            t = sum(w[i] * (log(w[i]) + lp[i] - dpl[i]) for i in range(2))
+            count += t < -TAU_TM
+            if best is None or t < best:
+                best, at_u = t, u
+        return best, at_u, count
+
+    sc = {"WH-340": scan(T40, d40), "decanter#drum": scan(T3, d["L1"]), "feed": scan(Tf, dfeed)}
+    ok(sc["WH-340"][2] > 0 and sc["WH-340"][0] < -TAU_TM, "scan: WH-340 has grid witnesses")
+    tm40 = -log(1 - neg40[0][2])  # tm(w*) at the stationary witness (tm* = 1 - e^-tm, Lemma 2)
+    ok(tm40 - mpf("1e-30") <= sc["WH-340"][0] <= tm40 / 2,
+       "scan: WH-340's least grid tm lies between the witness's tm and half of it")  # fmt: skip
+    ok(sc["decanter#drum"][2] == 0 and sc["decanter#drum"][0] > 0,
+       "scan: no grid witness at the drum claim (least grid tm > 0)")  # fmt: skip
+    ok(sc["feed"][2] == 0 and sc["feed"][0] > 0, "scan: no grid witness at the feed claim")
+    audit_scan = {k: {"least_tm": s(v[0]), "at_u": s(v[1]), "witness_points": v[2]}
+                  for k, v in sc.items()}  # fmt: skip
+    # the same scan on the `split` method (E-VS1-6.3's state): per candidate model
+    mg_by_model = {}
+    for model, lnf in (("LIQUID", mg.lnfL), ("VAPOR", mg.lnfV)):
+        vals = []
+        for u in grid:
+            w = w_of(u)
+            lf = lnf(Tg, Pg, w)
+            vals.append((sum(w[i] * (lf[i] - lnf_ref[i]) for i in range(2)), u))
+        best = min(vals)
+        mg_by_model[model] = {"least_tm": s(best[0]), "at_u": s(best[1]),
+                              "witness_points": sum(1 for t, _ in vals if t < -TAU_TM)}  # fmt: skip
+    ok(mg_by_model["LIQUID"]["witness_points"] > 0, "scan MG: liquid grid witnesses at z_A = 0.25")
+    ok(mg_by_model["VAPOR"]["witness_points"] == 0, "scan MG: no vapour grid witness")
+    ok(mpf(mg_by_model["LIQUID"]["least_tm"]) >= -log(1 - tmL) - mpf("1e-30"),
+       "scan MG: the least grid tm is not below the witness's tm")  # fmt: skip
+    audit_scan["MG-300"] = mg_by_model
+
+    # F7. the audit's saturation edge (D6, codex VS1-CHK item 6): stream V's h moved by
+    # -10 dH* (both condensate slots above tau_beta n_V: the re-flash returns siblings) and by
+    # -0.1 dH_first (both below: single V); +10 dH* superheats V by dT within the audit's band
+    sat = {}
+    for tag, dHs in (
+        ("ambiguous", -10 * flipH),
+        ("clean", -flipH1 / 10),
+        ("superheat", 10 * flipH),
+    ):
+        cond_n = max(-dHs, 0) / (h["V"] - hcond)
+        slots = ((1 - flip_b) * cond_n, flip_b * cond_n)
+        dTr = max(dHs, 0) / (n["V"] * mpf(prem["V"]["c_p_J_per_mol_K"])) / T3
+        sat[tag] = {"dH_W": s(dHs), "dh_J_per_kg": s(dHs / mdot["V"]),
+                    "slot_L1_over_tau_beta_n": s(slots[0] / (TAU_BETA * n["V"])),
+                    "slot_L2_over_tau_beta_n": s(slots[1] / (TAU_BETA * n["V"])),
+                    "superheat_dT_relative": s(dTr)}  # fmt: skip
+        ok(abs(dHs) < TAU_E / 100, f"saturation edge {tag}: |dH| < tau_E / 100 (default rows pass)")
+    slot_keys = ("slot_L1_over_tau_beta_n", "slot_L2_over_tau_beta_n")
+    ok(min(mpf(sat["ambiguous"][k]) for k in slot_keys) > 1,
+       "saturation edge: at -10 dH* both condensate slots exceed tau_beta n_V")  # fmt: skip
+    ok(max(mpf(sat["clean"][k]) for k in slot_keys) < 1,
+       "saturation edge: at -dH_first / 10 both slots are below tau_beta n_V")  # fmt: skip
+    ok(mpf(sat["superheat"]["superheat_dT_relative"]) < mpf("1e-9") / 10,
+       "saturation edge: +10 dH* moves T by < 1e-10 relative (audit band / 10)")  # fmt: skip
+    streams["saturation_edge"] = sat
+
+    # F6. the narrow-basin face double (E-VS1-6.7): an ideal binary plus one negative well that no
+    # start enters; the scan finds the wide well and misses the narrow one (its stated resolution)
+    A_, u0 = mpf(DOUBLE["A"]), mpf(DOUBLE["u0"])
+    zd = [mpf(DOUBLE["z"][0]), mpf(DOUBLE["z"][1])]
+    double = {}
+    for sig_s in DOUBLE["sigma"]:
+        sig = mpf(sig_s)
+
+        def lnphi1(u: Any, sig: Any = sig) -> Any:
+            return -A_ * exp(-(((u - u0) / sig) ** 2))
+
+        uz = log(zd[0] / zd[1])
+        dd = [log(zd[0]) + lnphi1(uz), log(zd[1])]
+
+        def tmd(u: Any, dd: list = dd, lnphi1: Callable = lnphi1) -> Any:
+            w = w_of(u)
+            return w[0] * (log(w[0]) + lnphi1(u) - dd[0]) + w[1] * (log(w[1]) - dd[1])
+
+        gvals = [tmd(u) for u in grid]
+        gmin, gcount = min(gvals), sum(1 for t in gvals if t < -TAU_TM)
+        fine = [u0 + sig * (mpf(k) / 1000 - 1) for k in range(2001)]
+        wmin = min(tmd(u) for u in fine)
+        ok(wmin < -100 * TAU_TM, f"double sigma {sig_s}: the well holds a witness (tm < -1e-6)")
+        np_u = [log(1 / NEAR_PURE_OTHERS), -log(1 / NEAR_PURE_OTHERS), uz]
+        ok(all(abs(lnphi1(u)) < mpf("1e-50") for u in np_u),
+           f"double {sig_s}: |ln phi_1| < 1e-50 at every start (first step: z)")  # fmt: skip
+        double[sig_s] = {"grid_least_tm": s(gmin), "grid_witness_points": gcount,
+                         "well_least_tm_sampled": s(wmin)}  # fmt: skip
+    ok(double["0.3"]["grid_witness_points"] > 0 and mpf(double["0.3"]["grid_least_tm"]) < -TAU_TM,
+       "double: the scan finds the wide well")  # fmt: skip
+    narrow = double["0.03"]
+    ok(narrow["grid_witness_points"] == 0 and mpf(narrow["grid_least_tm"]) > -TAU_TM,
+       "double: the scan misses the narrow well (no grid tm below -tau_tm; z is 0)")  # fmt: skip
 
     out["drum"] = {
         "T3": s(T3), "P": s(P),
@@ -500,6 +759,19 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
     }
     out["canonical"] = canon
     out["starts"] = starts
+    out["starts_audit"] = starts_audit
+    out["start_jobs"] = job_names
+    out["wrong_root"] = wrong_root
+    out["wh340"] = {
+        "T": s(T40), "P": s(P), "z": [s(v) for v in z40],
+        "witness_tm_star": s(neg40[0][2]), "witness_w_W": s(neg40[0][1]), "witness_tm": s(tm40),
+        "stab1_key": "states.WH-340.expected.v2.witness",
+    }  # fmt: skip
+    out["audit_scan"] = {"grid": "u = m/2 (41 <= |m| <= 320), u = k/10 (|k| <= 200); 961 points",
+                         "points": audit_scan}  # fmt: skip
+    out["narrow_basin_double"] = {"inputs": {"A": DOUBLE["A"], "u0": DOUBLE["u0"],
+                                             "z": list(DOUBLE["z"])},
+                                  "by_sigma": double}  # fmt: skip
     out["constants"] = {
         "tau_E_W": repr(TAU_E),
         "tau_tm": "1e-8",

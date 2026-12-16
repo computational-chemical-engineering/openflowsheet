@@ -3,6 +3,38 @@
  "schema": "vs1-reference-v1",
  "source": "docs/derivations/scripts/vs1_reference.py (mpmath; models of x08_reference.py)",
  "values": {
+  "audit_scan": {
+   "grid": "u = m/2 (41 <= |m| <= 320), u = k/10 (|k| <= 200); 961 points",
+   "points": {
+    "MG-300": {
+     "LIQUID": {
+      "at_u": "1.800000000000000000000000000000000000000",
+      "least_tm": "-0.06548279471780467317964914061855242332878",
+      "witness_points": 47
+     },
+     "VAPOR": {
+      "at_u": "0.9000000000000000000000000000000000000000",
+      "least_tm": "1.021248474322582349926435305571196706017",
+      "witness_points": 0
+     }
+    },
+    "WH-340": {
+     "at_u": "-2.200000000000000000000000000000000000000",
+     "least_tm": "-0.04235935791533097716663052579945980312069",
+     "witness_points": 23
+    },
+    "decanter#drum": {
+     "at_u": "40.50000000000000000000000000000000000000",
+     "least_tm": "2.214845127682277937649806511496199295475e-20",
+     "witness_points": 0
+    },
+    "feed": {
+     "at_u": "49.50000000000000000000000000000000000000",
+     "least_tm": "1.519068630391018027881040523130938777620e-24",
+     "witness_points": 0
+    }
+   }
+  },
   "canonical": {
    "3e-12": {
     "equilibrium_row": "1.238416285743069408998517325523428352761e-11",
@@ -48,6 +80,8 @@
    "drum: the scan finds V, L1 and L2 as stationary points",
    "drum: the min-Gibbs landscape has no other stationary point on the grid",
    "drum: tm* = 0 at the three phases",
+   "drum: M3 over every zero-TPD contact (contacts V, L1, L2; [X; h] regular)",
+   "drum: c_p^ig > R for W and H (C_v^ig > 0, so M1 holds)",
    "drum: tm > 0 at both grid ends (the pure-component sides)",
    "wrong T 1e-4: equilibrium row >= 1e-8 (first V)",
    "wrong T 1e-4: equilibrium row >= 1e-8 (first L1)",
@@ -62,6 +96,9 @@
    "wrong lever: a relative shift below 1e-4",
    "stream V: its condensate splits into L1 and L2 at T3",
    "stream V: the (P, h) re-flash flips its phase set below tau_E / 1e3",
+   "stream V: L1 holds the larger share of the condensate",
+   "stream V: the one-to-two flip ({V, L1}) precedes the three-phase flip",
+   "stream V: tau_E hides more condensate than 10 x the flow tolerance",
    "stream V: m_dot reproduces x08",
    "metastable drum: H_LL reaches H_D within 100 K",
    "metastable drum: H_LL reaches H_D within 100 K",
@@ -96,6 +133,45 @@
    "canonical f = 3e-13: equilibrium row < 2e-11 (only tau_beta decides)",
    "canonical f = 3e-13: on its side of tau_beta",
    "feed point: two liquids at 300 K (pi = 2)",
+   "decanter#drum: no two jobs share a start (gap > 1e-3)",
+   "decanter#drum audit: no two jobs share a start (gap > 1e-3)",
+   "feed: no two jobs share a start (gap > 1e-3)",
+   "feed audit: no two jobs share a start (gap > 1e-3)",
+   "jobs: 3 pi + C_s + 1 = 12 (drum), 9 (feed)",
+   "audit jobs: + 3 for the base z",
+   "budget: 21 jobs x 60 evaluations + 21 <= 1 500 (E-VS1-1.4)",
+   "metastable drum: the exp(d) start is a witness at its first evaluation",
+   "metastable drum: at the exp(d) start the largest root is the least-Gibbs root",
+   "metastable drum: no start scores below the stationary witness (the least tm*)",
+   "PR TP: three stationary points: z (trivial), one positive, one witness",
+   "wrong root: V on its other root fails equilibrium by > 1e-7",
+   "wrong root: L1 on its other root fails equilibrium by > 1e-7",
+   "wrong root: L2 on its other root fails equilibrium by > 1e-7",
+   "wrong root: at least one drum slot has a second present root",
+   "WH-340: the claimed L1 holds its least-Gibbs root",
+   "WH-340: exactly one stationary point with tm* < -tau_tm (the vapour)",
+   "WH-340: the witness tm* agrees with STAB1's chain to 1e-30",
+   "WH-340: the witness x_W agrees with STAB1's chain to 1e-30",
+   "scan grid: 961 distinct points",
+   "scan: WH-340 has grid witnesses",
+   "scan: WH-340's least grid tm lies between the witness's tm and half of it",
+   "scan: no grid witness at the drum claim (least grid tm > 0)",
+   "scan: no grid witness at the feed claim",
+   "scan MG: liquid grid witnesses at z_A = 0.25",
+   "scan MG: no vapour grid witness",
+   "scan MG: the least grid tm is not below the witness's tm",
+   "saturation edge ambiguous: |dH| < tau_E / 100 (default rows pass)",
+   "saturation edge clean: |dH| < tau_E / 100 (default rows pass)",
+   "saturation edge superheat: |dH| < tau_E / 100 (default rows pass)",
+   "saturation edge: at -10 dH* both condensate slots exceed tau_beta n_V",
+   "saturation edge: at -dH_first / 10 both slots are below tau_beta n_V",
+   "saturation edge: +10 dH* moves T by < 1e-10 relative (audit band / 10)",
+   "double sigma 0.3: the well holds a witness (tm < -1e-6)",
+   "double 0.3: |ln phi_1| < 1e-50 at every start (first step: z)",
+   "double sigma 0.03: the well holds a witness (tm < -1e-6)",
+   "double 0.03: |ln phi_1| < 1e-50 at every start (first step: z)",
+   "double: the scan finds the wide well",
+   "double: the scan misses the narrow well (no grid tm below -tau_tm; z is 0)",
    "the 50- and 60-digit chains agree to 1e-30 on every emitted value"
   ],
   "constants": {
@@ -263,6 +339,15 @@
      "L1": "-0.9633980108080057325007566952599922770667",
      "L2": "-0.1076087737274965244951248234773079360512"
     },
+    "generator_start_scores": {
+     "ideal_vapour": "-2.604442986885598857098416429671343676324",
+     "near_pure[H]": "-0.9211144196273266770858418350064017326168",
+     "near_pure[W]": "-0.1076087762193026037882608776921340686050",
+     "wilson_liquid[L1]": "-0.1187789082728567277735213593835839880851",
+     "wilson_liquid[L2]": "-0.06371963570044205037326337995565241549611",
+     "wilson_vapour[L1]": "-1.568272735804909446554276098805587287214",
+     "wilson_vapour[L2]": "-0.1050939079179997126060932323490537377298"
+    },
     "held_root_is_min_gibbs": {
      "L1": false,
      "L2": false
@@ -289,15 +374,88 @@
     "T": "300",
     "binodal_xW": "0.0003928575173590707200774413555452421102818",
     "spinodal_xW": "0.2490710828366576196785317811117073901249",
+    "stationary_points": [
+     {
+      "tm_star": "8.018294130276586938421609401454445636446e-51",
+      "w_W": "0.009900000000000000813238365537927165860310"
+     },
+     {
+      "tm_star": "0.04484305051571949269269201479895111247727",
+      "w_W": "0.7705056374505407413907717073933347844882"
+     },
+     {
+      "tm_star": "-23.49021250117976335865740572897703038586",
+      "w_W": "0.9999999999999999999999858383406672447587"
+     }
+    ],
     "witness_tm_star": "-23.49021250117976335865740572897703038586",
     "witness_w_W": "0.9999999999999999999999858383406672447587",
     "z_W": "0.0099",
     "z_W_double": "0.0099"
    }
   },
+  "narrow_basin_double": {
+   "by_sigma": {
+    "0.03": {
+     "grid_least_tm": "0.0",
+     "grid_witness_points": 0,
+     "well_least_tm_sampled": "-0.3390341882557597064586398028207047346137"
+    },
+    "0.3": {
+     "grid_least_tm": "-0.3131274028933136880015748828946560701646",
+     "grid_witness_points": 4,
+     "well_least_tm_sampled": "-0.3390490579389622029725636916631417867113"
+    }
+   },
+   "inputs": {
+    "A": "1",
+    "u0": "5.05",
+    "z": [
+     "0.5",
+     "0.5"
+    ]
+   }
+  },
+  "start_jobs": {
+   "decanter#drum": [
+    "as_is[L1]",
+    "wilson_vapour[L1]",
+    "wilson_liquid[L1]",
+    "as_is[V]",
+    "wilson_vapour[V]",
+    "wilson_liquid[V]",
+    "as_is[L2]",
+    "wilson_vapour[L2]",
+    "wilson_liquid[L2]",
+    "as_is[z]",
+    "wilson_vapour[z]",
+    "wilson_liquid[z]",
+    "near_pure[W]",
+    "near_pure[H]",
+    "ideal_vapour"
+   ],
+   "feed": [
+    "as_is[L1]",
+    "wilson_vapour[L1]",
+    "wilson_liquid[L1]",
+    "as_is[L2]",
+    "wilson_vapour[L2]",
+    "wilson_liquid[L2]",
+    "as_is[z]",
+    "wilson_vapour[z]",
+    "wilson_liquid[z]",
+    "near_pure[W]",
+    "near_pure[H]",
+    "ideal_vapour"
+   ]
+  },
   "starts": {
-   "decanter#drum": 11,
-   "feed": 8
+   "decanter#drum": 12,
+   "feed": 9
+  },
+  "starts_audit": {
+   "decanter#drum": 15,
+   "feed": 12
   },
   "streams": {
    "outlets": {
@@ -322,15 +480,72 @@
    },
    "reflash_flip": {
     "condensate_L2_fraction": "0.1916384304122160225388367258363343238819",
+    "condensate_bound_mol_per_s": "1.093934951922381960105159264527768845558e-6",
+    "condensate_bound_over_flow_tolerance": "35.28822425556070124925938678998592235158",
+    "dH_first_W": "7.945434783142170940835559563215232399974e-7",
     "dH_star_W": "3.351511551489287247247236816724195481723e-6",
+    "first_slot": "L1",
     "h_V_minus_h_condensate_J_per_mol": "32113.92066179089212809216983888536598148",
+    "tau_E_over_dH_first": "44214.74873814567813360157297673867796832",
     "tau_E_over_dH_star": "10481.99885797341232920266878621794341940"
+   },
+   "saturation_edge": {
+    "ambiguous": {
+     "dH_W": "-3.351511551489287247247236816724195481723e-5",
+     "dh_J_per_kg": "-2.295280264883257005384656884928887770067e-5",
+     "slot_L1_over_tau_beta_n": "42.18160041537549763407580625811859972436",
+     "slot_L2_over_tau_beta_n": "10.00000000000000000000000000000000000000",
+     "superheat_dT_relative": "0.0"
+    },
+    "clean": {
+     "dH_W": "-7.945434783142170940835559563215232399974e-8",
+     "dh_J_per_kg": "-5.441425271400112148235441588453890410673e-8",
+     "slot_L1_over_tau_beta_n": "0.1000000000000000000000000000000000000000",
+     "slot_L2_over_tau_beta_n": "0.02370701894078662758288670529208840829487",
+     "superheat_dT_relative": "0.0"
+    },
+    "superheat": {
+     "dH_W": "3.351511551489287247247236816724195481723e-5",
+     "dh_J_per_kg": "2.295280264883257005384656884928887770067e-5",
+     "slot_L1_over_tau_beta_n": "0.0",
+     "slot_L2_over_tau_beta_n": "0.0",
+     "superheat_dT_relative": "4.111991098116060357553401161120782645132e-11"
+    }
    },
    "wrong_h": {
     "connection": "V",
     "dh_fail_J_per_kg": "2.4059125115235207",
     "dh_pass_J_per_kg": "0.0002405912511523521",
     "m_dot_V": "1.4601753009276854"
+   }
+  },
+  "wh340": {
+   "P": "101325.0000000000000000000000000000000000",
+   "T": "340.0000000000000000000000000000000000000",
+   "stab1_key": "states.WH-340.expected.v2.witness",
+   "witness_tm": "-0.04236432073236770017513373304248143745091",
+   "witness_tm_star": "-0.04327449605093120696925637557983424203146",
+   "witness_w_W": "0.1007003826455174143235201840752195101668",
+   "z": [
+    "0.0009999999999999999986122212192185544034336",
+    "0.9990000000000000000013877787807814455966"
+   ]
+  },
+  "wrong_root": {
+   "L1": {
+    "claimed": "vapour",
+    "equilibrium_row": "4.610340729652802479293457488304401832862",
+    "held": "liquid"
+   },
+   "L2": {
+    "claimed": "vapour",
+    "equilibrium_row": "40.38501034895017337831575755928579713016",
+    "held": "liquid"
+   },
+   "V": {
+    "claimed": "liquid",
+    "equilibrium_row": "4.094732558127957359326581764302898729193",
+    "held": "vapour"
    }
   }
  }
