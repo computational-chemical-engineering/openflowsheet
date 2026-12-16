@@ -25,6 +25,7 @@ reported to the design lane, STAB1-Q8).
     PYTHONPATH=src:.:scripts python scripts/stab1_census.py f5 OUT.jsonl
     PYTHONPATH=src:.:scripts python scripts/stab1_census.py report OUT.jsonl ...
     PYTHONPATH=src:.:scripts python scripts/stab1_census.py cost
+    PYTHONPATH=src:.:scripts python scripts/stab1_census.py records   # FL1.A14's records
 
 Each prints one summary line (`SUMMARY ...` or `PASS`/`FAIL ...`). Thread pins: set
 OPENBLAS/OMP/MKL_NUM_THREADS=1 (the corpus's).
@@ -374,6 +375,44 @@ def cost() -> int:
     return 0 if verdict == "PASS" else 1
 
 
+def records() -> int:
+    """FL1.A14's acceptance record: on F5 cold, c1 and c2, every `_bracketed` call at the drum
+    and the early-union records it appends (accepted: not `not accepted`)."""
+    from openflowsheet.phase import multiphase  # noqa: PLC0415
+
+    original = multiphase._bracketed
+    calls: list[tuple[str, str, list[str]]] = []
+    case = ["-"]
+
+    def bracketed(*arguments: Any, **keywords: Any) -> Any:
+        log = keywords["records"] if "records" in keywords else arguments[8]
+        before = len(log)
+        try:
+            return original(*arguments, **keywords)
+        finally:
+            point = keywords.get("point", arguments[6] if len(arguments) > 6 else "?")
+            early = [r for r in log[before:] if r.startswith("early union")]
+            calls.append((case[0], str(point), early))
+
+    multiphase._bracketed = bracketed
+    try:
+        for change in (None, "c1", "c2"):
+            case[0] = f"F5:{change or 'cold'}"
+            _f5_run(change)
+    finally:
+        multiphase._bracketed = original
+    drum = [c for c in calls if "drum" in c[1]]
+    accepted = [c for c in drum if any("not accepted" not in r for r in c[2])]
+    for name, point, early in drum:
+        print(f"RECORD {name} {point}: {early}")
+    ok = bool(drum) and len(accepted) == len(drum)
+    print(
+        f"{'PASS' if ok else 'FAIL'} records (FL1.A14): {len(calls)} `_bracketed` calls, "
+        f"{len(drum)} at the drum, {len(accepted)} with an accepted early-union record"
+    )
+    return 0 if ok else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="mode", required=True)
@@ -385,6 +424,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     r = sub.add_parser("report")
     r.add_argument("paths", type=Path, nargs="+")
     sub.add_parser("cost")
+    sub.add_parser("records")
     args = parser.parse_args(argv)
     if args.mode == "collect":
         rest = [a for a in args.pytest_args if a != "--"]
@@ -393,6 +433,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return f5(args.out)
     if args.mode == "report":
         return report(args.paths)
+    if args.mode == "records":
+        return records()
     return cost()
 
 
