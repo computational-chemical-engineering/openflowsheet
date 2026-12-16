@@ -259,4 +259,4 @@ Branch `wp/STAB1F` from wp/STAB1 4b97a0b4. Each item has a test that fails on 4b
   digests, re-taken); the two re-taken files then 39 passed, 8 skipped. F0 `--check` PASS (M1 50/50 … M9 42/42);
   `registry_builtin.py --check` clean, 95 descriptors; `vs1_reference.py --check` PASS (130 claims); ruff check,
   ruff format (1 623 files), mypy (516 files) clean.
-- Wall clock: 15:01 to 15:45.
+- Wall clock: 15:01 to 15:41.
