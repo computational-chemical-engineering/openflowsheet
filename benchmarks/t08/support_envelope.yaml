@@ -11319,3 +11319,47 @@ harvest:
   class: P
   to: []
   note: "process note: RR hold test's descent precondition is BLAS-dependent (cannot fail spuriously), for the RR reviewer"
+- manifest: evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json
+  item: limitations[0]
+  sha256: 4460f6beaec3417d258f43c08b511b1ba5e3bfe09c5e27603c29fb0a3bc4b2f2
+  class: P
+  to: []
+  note: "process note: STAB1 evidence scope (tested not reviewed, one reviewer pass for STAB1, FL1, VS1, no numerical sign-off), for the STAB1 reviewer"
+- manifest: evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json
+  item: limitations[1]
+  sha256: 01c148498984308571b99872736c07f04a642962bdb9fcea0e032671133e369e
+  class: P
+  to: []
+  note: "process note: STAB1.A12 cost band miss on F5 (+17.6 %), STOP STAB1-close-Q1, for the design lane"
+- manifest: evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json
+  item: limitations[2]
+  sha256: fec91a35835ec4ef487f7ec777d8abbb42d3ac275c556e34056475bb2b0b8a90
+  class: P
+  to: []
+  note: "process note: E-VS1-10.7 ambiguous case a recorded miss (VS1-WO4-Q1, xfail strict), for the STAB1 reviewer"
+- manifest: evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json
+  item: limitations[3]
+  sha256: 5dea1ddd594d1caecd651e9e089a813a2d3c5d93020f3a369584055deb53eb72
+  class: P
+  to: []
+  note: "process note: STAB1.A14 census classification of witnesses at mutated states (DECISION STAB1-close-5), for the STAB1 reviewer"
+- manifest: evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json
+  item: limitations[4]
+  sha256: d38547f45beeb377d6dccd3070e2bbfb540ed486ee49c644455a3209754d77ab
+  class: P
+  to: []
+  note: "process note: exact LAPACK-path pins judged on x86_64/Haswell only (PERF-pins-1), for the STAB1 reviewer"
+- manifest: evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json
+  item: checks[3]
+  check_id: STAB1.A12
+  sha256: 974e18282e85fa9b1a7ee7b8243ac8f8f4fabcffcb091b6dda818f6e49f32d56
+  class: P
+  to: []
+  note: "process note: STAB1.A12 recorded miss (+17.6 % against 15 %), STOP STAB1-close-Q1, for the design lane"
+- manifest: evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json
+  item: checks[19]
+  check_id: E-VS1-10.7-ambiguous
+  sha256: 6e7920d8f875c7733aadcde6d257265b7fb83222dd2bdafa490cb5a618cf9f0f
+  class: P
+  to: []
+  note: "process note: E-VS1-10.7 ambiguous case recorded miss (VS1-WO4-Q1), for the STAB1 reviewer"
