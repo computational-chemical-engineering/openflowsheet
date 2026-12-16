@@ -1142,3 +1142,35 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   <= 0.08 s and import <= 0.70 s on both. Set from the measurement (estimates F5 about 2.55-2.6 s, F1 about 1.1 s),
   not from the design's scenario (F5 1.2-2.0, F1 0.65-0.9), which counted F5's `start` as fixed cost and an import of
   0.35-0.5 s that the importtime table does not support without restructuring `model_signatures`' tables.
+
+### E0 (opus-engineer, 2026-12-16): build
+
+- Commits (wp/E0): f35357ab E0-0; 87b84e4a libyaml in the legacy importer; f1082a4d the installation legacy store
+  opened by digest (`records.importers.legacy.available_parts`, `records.stack.LegacyStore.by_digest`, `_PartStore`);
+  22a925fc probe; 6a530637 scipy.stats deferred and run.compare's policy through libyaml; 7c71c76b a digest-index
+  miss loads every file. Tests `tests/test_e0_cold_start.py` (10).
+- Store after (probe, fresh process): open (read and hash 8 files) 0.0013 s; first read of an x08 record (import of
+  the 4-record file, libyaml, D2) 0.026 s; of the s05 record 0.002 s. The eager fill with libyaml is 0.425 s
+  (identify 0.341 s of it): libyaml alone would not meet the store threshold; the lazy open does.
+- DECISION E0-1 (the design is file-blind): the legacy store's part is one legacy file, the unit the committed index
+  hashes. At open every file's bytes are hashed against the index (a mismatch is `legacy_record_drift(<file>, <first
+  id>)` at open, as before, with nothing parsed). The per-record check (the importer's SHA against the index's) needs
+  the import, so it runs at the first read of a record of that file: a stale index is refused at that read, and a
+  record of another file still reads; a SHA the digest index does not hold loads every file before it is answered as
+  not held (7c71c76b), so a stale entry is refused as `legacy_record_drift` at the read of the record's true SHA,
+  as `tests/test_rel_wheel_f2.py::test_control_b_a_gp_c1_record_altered_in_the_installed_index` pins (X08 design round
+  5 ruling 1; it failed with `component_unknown` before 7c71c76b). Before E0 the whole store refused at open. Only a
+  stale index (an importer change without `scripts/records_legacy_index.py`, or an altered installed index) reaches
+  this path. Alternative: import every file at open (keeps the refusal at open; store stays about 0.43 s with
+  libyaml). Reversible by setting `INSTALLATION_LEGACY = LegacyStore(available_records)`.
+- DECISION E0-2 (not switched): `records.normalize.loaded` (user files and v2 revisions; the unique-key loader of
+  `normalize.py:110`) stays on PyYAML's Python `SafeLoader`. Measured: libyaml's composer (Cython, recursive) crashes
+  the process (SIGSEGV, rc 139) on `"[" * 100000 + "]" * 100000` (depth 10 000 parses), where the Python loader raises
+  `RecursionError`, which `loaded`'s callers refuse as `record_schema_invalid("")` (test_f3_record_model's unbounded
+  input rule). A C loader there needs a depth guard (an event pre-pass refusing aliases and depth) whose bound would
+  change which deep documents are refused: a valid-refusal change, for the design lane. Neither cold solve calls
+  `loaded` (no YAML parse but the legacy importer's in the F5 cold profile), so E0 loses nothing by leaving it. Its
+  repeated-key and alias refusals are re-asserted in `tests/test_e0_cold_start.py`. The legacy importer's input is
+  byte-pinned (hashed against the index before the parse), so libyaml there sees only the eight known files.
+- Measurement note: the runner's `store` boundary (`LegacyStore.store`'s first call) now times the open only; the
+  import of the one file a solve reads lands in the boundary around that read. The judged totals carry both.
