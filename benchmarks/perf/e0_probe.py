@@ -173,6 +173,7 @@ def store() -> dict[str, Any]:
         c_s = time.perf_counter() - start
         equal = py_docs == c_docs
     build = split["import_file"] - split["yaml_parse"] - split["identify"]
+    eager = dict(split)
     lazy: dict[str, float] = {}
     if hasattr(legacy, "available_parts"):  # from E0: the installation store's open and reads
         split.update(read_hash=0.0, yaml_parse=0.0, identify=0.0, import_file=0.0)
@@ -194,13 +195,13 @@ def store() -> dict[str, Any]:
         "bytes": sum(len(t.encode()) for t in texts),
         "records_loaded": len(filled.objects()),
         "fill_total_s": round(total, 4),
-        "read_hash_s": round(split["read_hash"], 4),
-        "yaml_parse_s": round(split["yaml_parse"], 4),
+        "read_hash_s": round(eager["read_hash"], 4),
+        "yaml_parse_s": round(eager["yaml_parse"], 4),
         "object_build_mapping_s": round(build, 4),
-        "object_build_identify_s": round(split["identify"], 4),
+        "object_build_identify_s": round(eager["identify"], 4),
         "store_add_s": round(added["s"], 4),
         "store_add_n": added["n"],
-        "other_s": round(total - split["read_hash"] - split["import_file"] - added["s"], 4),
+        "other_s": round(total - eager["read_hash"] - eager["import_file"] - added["s"], 4),
         "reparse_python_safeloader_s": round(py_s, 4),
         "reparse_libyaml_csafeloader_s": None if c_s is None else round(c_s, 4),
         "libyaml_documents_equal": equal,
