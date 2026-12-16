@@ -264,3 +264,12 @@ tests/test_m07a_surface_chain.py`) 2545 passed, 28 skipped at 03deadb1. ruff (ch
   (rejected: the brief fixes `work_package: "RR"`). Reversible by reverting that commit.
 - The merge of main (749f67ef) into wp/RR (f6abebb8) had no conflict. The manifest `evidence/RR/f6abebb8.../manifest.json`
   is `tested`, never `reviewed`; its harvest (3 limitations, 0 non-pass checks) moves `HARVEST_SIZE` to (129, 1335, 191).
+
+## RR-pins-1 (orchestrator, 2026-12-16): the fast-call bitwise pin judged on its recording kernel only
+
+CI 49769413199 at f228f9f8: `tests/f5/test_rr_stop.py::test_fast_calls_bitwise_unchanged` failed on ubuntu-latest
+(EPYC 9V74, OpenBLAS SkylakeX), ubuntu-24.04-arm and macOS with β a few ulps from the pre-rule β (every other test
+passed: 24 006 on ubuntu-latest). Cause class 3 of DECISION PERF-pins-1: the OpenBLAS kernel, chosen at load time,
+moves `lstsq`'s last bits. Fix: the bitwise half is judged on `x86_64/Haswell` (TR09, where the β were recorded)
+only; KKT within the rule is judged everywhere. No value changed. Codehealth's debt ratchet (multiphase.py 444.7 ->
+468.7) is informational (`continue-on-error`), not a leg.

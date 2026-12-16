@@ -30,7 +30,9 @@ import pytest
 from numpy.typing import NDArray
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
+from m04_schema_fixtures import machine_class  # noqa: E402
 from test_flash_cgt1 import PR_KEYS, PR_W_H  # noqa: E402
 from test_rachford_rice import _kkt_units, _lstsq_calls, _reference  # noqa: E402
 from test_stability_cgt1 import VALUES, _pr  # noqa: E402
@@ -177,15 +179,24 @@ def _operands(kind: str) -> list[dict[str, object]]:
     return found
 
 
+#: The machine class the pre-rule β were recorded on (TR09; `m04_schema_fixtures.machine_class()`).
+#: The OpenBLAS kernel is chosen at load time from the CPU and moves `lstsq`'s last bits, so the
+#: bitwise half is judged there only; KKT within the rule is judged everywhere (DECISION
+#: PERF-pins-1; RR CI 49769413199: SkylakeX, aarch64 and macOS differ by a few ulps).
+PINNED_ON: Final = "x86_64/Haswell"
+
+
 def test_fast_calls_bitwise_unchanged() -> None:
     """81 of F5's π ≤ S calls (every 10th distinct (2, 2) operand and every (1, 2) one): β
-    bitwise the pre-rule β (the π ≤ S pass order is unchanged; on F5 all 1835 such calls are,
-    RR1b), KKT within the rule."""
+    bitwise the pre-rule β on the machine class they were recorded on (the π ≤ S pass order is
+    unchanged; on F5 all 1835 such calls are, RR1b), KKT within the rule everywhere."""
+    exact = machine_class() == PINNED_ON
     for operand in _operands("fast"):
         ln_phi = np.array([_hex(row) for row in operand["ln_phi"]])  # type: ignore[attr-defined]
         z, before = _hex(operand["z"]), _hex(operand["beta"])  # type: ignore[arg-type]
         beta = mp._rachford_rice(ln_phi, z)
-        assert beta.tobytes() == before.tobytes(), (beta, before)
+        if exact:
+            assert beta.tobytes() == before.tobytes(), (beta, before)
         assert _kkt_units(ln_phi, z, beta) <= RULE
 
 
