@@ -34,17 +34,17 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   misses the vapour root: z = (0.1, 99.9), 340 K, 1 atm certifies single liquid; truth L1 + V at 339.99806 K; FL1
   check claim 3) and VERIFY-1 (the phase check does not bind a claimed point's T, P to x; codex VS1-CHK item 1, shown on
   `_judge`). Codex STAB-1 sent (reply-by 2026-12-16T18:00Z).
-- Worktrees: perf (wp/PERF), rr (wp/RR), pol (wp/POL), k0 (wp/K0 f9d1396e), k1p (pilot/K1P), w3 (wp/W3),
-  stab1 (wp/STAB1), vs1 (wp/VS1), codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
+- Worktrees: rr (wp/RR), pol (wp/POL), k0 (wp/K0 f9d1396e), k1p (pilot/K1P), w3 (wp/W3),
+  stab1 (wp/STAB1), codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
 | Package | Started | Code complete | On main | Note |
 | --- | --- | --- | --- | --- |
-| PERF (P0, P1) | 12-13 | 12-15 | waiting CI 49729481628 (05:48Z, 2 of 4 legs green at 08:42Z) | F5 cold 398 -> 108 s |
+| PERF (P0, P1) | 12-13 | 12-15 | 12-16 10:40Z (749f67ef) | F5 cold 398 -> 108 s; CI 4 h 50 min |
 | RR | 12-14 | 12-15 (f7952f53) | after PERF, close-out, CI | 903 capped RR calls -> 0 |
 | POL | 12-14 | 12-15 (428acc01) | after PERF, close-out, CI | F0 `--diff` |
-| STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 09:20Z (79 min); FL1-WO1 10:15Z (43 min) | | combined branch wp/STAB1; VS1-WO1 from 09:20Z on wp/VS1 |
+| STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 09:20Z (79 min); FL1-WO1 10:15Z (43 min); VS1-WO1 10:53Z (41 min) | | combined branch wp/STAB1; VS1-WO2 from 11:05Z |
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -73,21 +73,15 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**FL1-WO1 judged PASS** (wp/STAB1 134409c8; F5 cold 16.9 s diagnostic). **Agent running: opus-engineer VS1-WO1** (brief `docs/briefs/LINE07-VS1-WO1.md`,
-worktree `.claude/worktrees/vs1`, branch wp/VS1 from e94c384f; merges into wp/STAB1 after; DECISION in LINE07_DECISIONS
-"VS1 parallel"). Then WO-VS1-2..4 (ADR 0081 "Work orders"). On wp/PERF's merge: launch RR close-out (`docs/briefs/LINE07-RR-close.md`, sonnet-implementer). On its report: judge on the brief's
-acceptance alone, `git -C .claude/worktrees/stab1 status`, ListAgents. Background: PERF CI watch (49729481628, `gh run
-watch` PID 2199229; on its end read `~/.cache/line07/perf-ci-49729481628.watch` and item 1), hub inbox watcher
+STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). **Agents running: opus-engineer
+VS1-WO2** (certify on the claim; brief `docs/briefs/LINE07-VS1-WO2.md`, worktree stab1) **and sonnet-implementer RR
+close-out** (worktree rr). Then WO-VS1-3, WO-VS1-4, merge main (after RR), one re-take, reviewer, CI, merge. Background: hub inbox watcher
 (`hubmsg wait` PID 1911533; restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until
 Thu 2026-12-17 13:00 CET; the cards authorised STAB1-WO1's start.
 
-1. **On PERF CI 49729481628's notice:** green on all four legs -> merge wp/PERF into main (merge commit citing the standing approval,
-   `docs/LINE07_RULES.md` "Standing merge approval"), F0 `scripts/corpus_identity.py --check` on main, then one commit
-   on main correcting the `VR_MOVED` comment in `tests/test_perf2_reconstruct.py` (DECISION LINE07-PERF-comment: F1 gains
-   `specification.n_feed` + `phase_admissibility.phase_report`; F5D gains `specification.{n_I_W,n_I_H,q_decanter}` +
-   `phase_admissibility.phase_report`), run that module, push main via
-   `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; delete the perf worktree.
-   Red: `gh run view 49729481628 --log-failed | tail`, fix on wp/PERF.
+1. **wp/PERF merged** (749f67ef, pushed a420b5e4; main CI from that push runs). **RR close-out running**
+   (sonnet-implementer, `docs/briefs/LINE07-RR-close.md`): on its report judge, push wp/RR, CI, merge, F0, push.
+   Then POL's close-out the same way.
 2. **Fast lane (card `ofs-line07-fastlane` A, 08:41Z; rule in LINE07_RULES).** One combined branch wp/STAB1 for
    STAB1 + FL1 + VS1 (ADR 0064 Am. 5, Am. 4, ADR 0081, all Accepted 12-16): STAB1-WO1 (running) -> FL1 WO (Opus, from
    Am. 4 + an open-source oracle fixture, default `thermo`) -> VS1 WO (Opus, from ADR 0081) -> merge main (after RR
