@@ -155,10 +155,31 @@ def test_b_a_read_imports_only_its_file_and_a_listing_imports_all(
     x08 = files["benchmarks/x08/components.yaml"]["records"]
     assert store.record(x08[0]["sha256"]) is not None
     assert store.object_bytes(x08[1]["sha256"]) is not None
-    assert store.record("f" * 64) is None  # a SHA no file holds loads nothing
     assert imported == ["benchmarks/x08/components.yaml"]
     assert len(store.objects()) == 153
     assert sorted(imported) == sorted(files)
+
+
+def test_b_a_sha_the_index_does_not_hold_loads_every_file_first(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A miss is answered only after every file is imported and checked, so a stale index entry
+    is refused as drift at the read of the record's true SHA (test_rel_wheel_f2's control B)."""
+    imported = _count_imports(monkeypatch)
+    store = LegacyStore.by_digest(legacy.available_parts).store()
+    assert store.record("f" * 64) is None
+    assert len(imported) == len(legacy.committed_index()["files"])
+    index = copy.deepcopy(dict(legacy.committed_index()))
+    (x08,) = [entry for entry in index["files"] if entry["profile"] == "x08"]
+    true_sha = x08["records"][1]["sha256"]
+    x08["records"][1]["sha256"] = "0" * 64
+    monkeypatch.setattr(legacy, "committed_index", lambda: index)
+    stale = LegacyStore.by_digest(legacy.available_parts).store()
+    with pytest.raises(RecordStoreError) as caught:
+        stale.record(true_sha)
+    assert caught.value.coded == Coded(
+        "legacy_record_drift", {"file": x08["path"], "id": x08["records"][1]["id"]}
+    )
 
 
 def test_b_a_part_whose_loader_raises_once_is_retried() -> None:

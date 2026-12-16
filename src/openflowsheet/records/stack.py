@@ -71,8 +71,10 @@ class LegacyStore:
 
 class _PartStore(RecordStore):
     """An in-memory store filled part by part (PERF E0): reading a SHA loads the part that holds
-    it; a key lookup, the object list, registrations, rights and a rebuild load every part first.
-    A part whose loader raises stays unloaded, so the next read retries it."""
+    it, and a SHA no part is indexed under loads every part before it is answered as not held, so
+    a stale index is refused as the eager fill refuses it (DECISION E0-1); a key lookup, the object
+    list, registrations, rights and a rebuild load every part first. A part whose loader raises
+    stays unloaded, so the next read retries it."""
 
     def __init__(self, parts: Mapping[str, Callable[[], Iterable[Mapping[str, Any]]]]) -> None:
         super().__init__(None)
@@ -81,18 +83,21 @@ class _PartStore(RecordStore):
 
     def _load(self, sha: str | None) -> None:
         with self._filling:
-            if sha is None:
+            if sha is None or sha not in self._parts:
                 loaders = list(dict.fromkeys(self._parts.values()))
             else:
-                loaders = [self._parts[sha]] if sha in self._parts else []
+                loaders = [self._parts[sha]]
             for load in loaders:
                 for record in list(load()):
                     self.add(record)
                 self._parts = {k: v for k, v in self._parts.items() if v is not load}
 
     def object_bytes(self, sha: str) -> bytes | None:
-        self._load(sha)
-        return super().object_bytes(sha)
+        found = super().object_bytes(sha)
+        if found is None and self._parts:
+            self._load(sha)
+            found = super().object_bytes(sha)
+        return found
 
     def shas_for(
         self, scheme: str, value: str, *, record_type: str | None = None
