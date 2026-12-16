@@ -661,7 +661,9 @@ class MaterialModel:
         that signature (`_evaluate_open`), and the result `None`. Raises
         `ClaimNotRenderedError` (nothing opened) when the method's rendering of the claimed
         slots differs from the claim's signature, `DomainError` where a claimed root is
-        absent."""
+        absent, and `open`'s `StatePointRefusedError` (sheet C3, `_degenerate`; nothing opened)
+        at an XP point of one component whose claim the flash's scalar test finds exactly as
+        stable as an inactive candidate (STAB1 review should-fix 3)."""
         point = self._points[point_id]
         if not point.candidates:
             raise ValueError(f'{point_id} declares its phase; only candidates "method" open')
@@ -702,6 +704,10 @@ class MaterialModel:
             signature = tuple(phase.render() for phase in result.signature)
         else:
             signature, result = claim.signature, None
+        if point.degenerate is not None and _saturated(
+            self._claim_tm_min(point, inputs, claim, face), inputs, count
+        ):
+            raise StatePointRefusedError(point.degenerate)
         self._opened_dormant.discard(point_id)
         self._signatures[point_id] = signature
         self._cache.pop(point_id, None)
@@ -713,6 +719,30 @@ class MaterialModel:
             self._faces[point_id] = (_bits(inputs), face)
             self._claimed[point_id] = (_bits(inputs), result)
         return result
+
+    def _claim_tm_min(
+        self, point: _Point, inputs: Sequence[float], claim: ClaimedState, face: FaceFlash | None
+    ) -> float | None:
+        """The scalar test's `tm_min` at a claim of one component, as `open`'s flash computes it
+        at its answer: on the face, the flash's test of the claimed slots (`test_set`); without
+        one, `phase.stability`'s scalar test of the claimed signature against the method's
+        candidates. `None` at more than one component."""
+        n = tuple(float(a) for a in inputs[: len(point.masses)])
+        if sum(1 for a in n if a != 0.0) != 1:
+            return None
+        try:
+            if face is not None:
+                provider = self._face_provider(point)
+                assert provider is not None
+                return test_set(provider.face, face.slots, face.temperature, face.pressure).tm_min
+            method = point.composition.provider
+            context = EvaluationContext(point.composition.method, method.describe().data_sha256)
+            active = tuple(label(rendering) for rendering in claim.signature)
+            return stability(
+                method, n, claim.temperature, claim.pressure, active, candidates_of(method), context
+            ).tm_min
+        except FlashError as error:
+            raise DomainError(f"{point.point_id}: {error}") from error
 
     def phase_face(self, point_id: str) -> PhaseModelEvaluator | None:
         """The phase-model face the point's slots are evaluated on (`_face_provider`'s face),
@@ -1516,8 +1546,13 @@ def _degenerate(result: EquilibriumResult, inputs: Sequence[float], count: int) 
     a pure fluid exactly at saturation, where the flash's one-component stability test finds the
     inactive candidate exactly as stable as the active one (`tm_min == 0.0`, ADR 0064 D1's
     scalar test); a mixture's TP state is fixed by (T, P)."""
+    return _saturated(result.stability.tm_min, inputs, count)
+
+
+def _saturated(tm_min: float | None, inputs: Sequence[float], count: int) -> bool:
+    """`_degenerate`'s rule on a scalar test's `tm_min` (`open`'s and `open_claimed`'s)."""
     support = sum(1 for amount in inputs[:count] if amount != 0.0)
-    return support == 1 and result.stability.tm_min == 0.0
+    return support == 1 and tm_min == 0.0
 
 
 def _dormant(inputs: Sequence[float], count: int) -> bool:
