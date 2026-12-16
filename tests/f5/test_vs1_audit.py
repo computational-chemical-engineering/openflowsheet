@@ -301,32 +301,31 @@ def test_e_vs1_10_6_the_comparator_fails_when_it_must(
 @pytest.mark.parametrize(
     ("case", "expected"),
     [
-        pytest.param(
-            "ambiguous",
-            "unsupported",
-            marks=pytest.mark.xfail(
-                strict=True,
-                reason=(
-                    "VS1-WO4-Q1: measured `pass` (the re-flash opens V alone at T -4.11e-11 "
-                    "relative; no condensate slot), reported to the design lane (rule 6)"
-                ),
-            ),
-        ),
+        ("ambiguous", "pass"),
+        ("condensing", "unsupported"),
         ("clean", "pass"),
         ("superheat", "pass"),
     ],
 )
 def test_e_vs1_10_7_the_saturation_edge_at_v(f5: Any, case: str, expected: str) -> None:
-    """x[`V~h`] moved by `[vs1: streams.saturation_edge]` (each below τ_E/100 in Ḣ, so default
-    mode passes): the ambiguous case is `unsupported(saturation_ambiguous(V))`, not `fail`."""
+    """x[`V~h`] moved by `[vs1: streams.saturation_edge]` (each below τ_E/4 in Ḣ, so default
+    mode passes). Re-registered by the STAB1 review (should-fix 4; VS1-WO4-Q1 reversed): at
+    −10 δH* (`ambiguous`) the condensate lies inside τ_tm at V alone (tm ≈ −4e-10), so the
+    re-flash's V alone is right and the row passes; at −2500 δH* (`condensing`) it is at
+    tm ≤ −10 τ_tm (L1 −1.08e-7, L2 −1.63e-7), the re-flash finds the drum's siblings and the
+    row is `unsupported(saturation_ambiguous(V))`, not `fail`."""
     edge = VS1["streams"]["saturation_edge"][case]
+    if case in ("ambiguous", "condensing"):
+        least = min(_f(edge[f"tm_{p}_at_v_alone"]) for p in ("L1", "L2"))
+        most = max(_f(edge[f"tm_{p}_at_v_alone"]) for p in ("L1", "L2"))
+        assert least > -TAU_TM if case == "ambiguous" else most <= -10 * TAU_TM
     at = dict(zip(f5.evidence.variable_ids, f5.evidence.x, strict=True))
     x = _x(f5, **{"V~h": at["V~h"] + _f(edge["dh_J_per_kg"])})
     certified = certify(replace(f5.evidence, x=x), audit=True)
     checks = _checks(certified)
     row, default = checks["audit.stream_point.V"], checks["stream_point.V"]
-    print(f"\n10.7 {case}: default {default.result} {default.value!r} (tau_E/100 "
-          f"{TAU_E / 100!r}); audit {row.result} {row.value!r} {row.reason}")  # fmt: skip
+    print(f"\n10.7 {case}: default {default.result} {default.value!r} (tau_E/4 "
+          f"{TAU_E / 4!r}); audit {row.result} {row.value!r} {row.reason}")  # fmt: skip
     assert default.result == "pass"
     assert row.result == expected
     if expected == "unsupported":

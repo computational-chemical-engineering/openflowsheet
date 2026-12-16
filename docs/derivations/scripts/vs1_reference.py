@@ -699,6 +699,41 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
        "saturation edge: at -dH_first / 10 both slots are below tau_beta n_V")  # fmt: skip
     ok(mpf(sat["superheat"]["superheat_dT_relative"]) < mpf("1e-9") / 10,
        "saturation edge: +10 dH* moves T by < 1e-10 relative (audit band / 10)")  # fmt: skip
+    # STAB1F (STAB1 review should-fix 4, VS1-WO4-Q1 reversed): the condensate's tm at the V-alone
+    # state, T' = T3 + dH / (n_V c_p,V), each liquid's composition on the liquid root against V's
+    # plane (an upper bound on the trial minimum). At -10 dH* it lies inside tau_tm, so a flash
+    # that opens V alone is right (`ambiguous` expects `pass`); at -2500 dH* (`condensing`) it is
+    # below -10 tau_tm, so the re-flash must find the condensate (`saturation_ambiguous(V)`)
+    cp_v = mpf(prem["V"]["c_p_J_per_mol_K"])
+
+    def at_v_alone(dHs: Any) -> tuple[Any, dict[str, Any]]:
+        tv = T3 + dHs / (n["V"] * cp_v)
+        dv = dplane(tv, P, phases["V"][0], "vapour")
+        tms = {}
+        for p in ("L1", "L2"):
+            x, root = phases[p]
+            lp = pr.lnphi(tv, P, x, root)
+            tms[p] = sum(x[i] * (log(x[i]) + lp[i] - dv[i]) for i in range(2))
+        return tv, tms
+
+    dHc = -2500 * flipH
+    cond_n = -dHc / (h["V"] - hcond)
+    sat["condensing"] = {
+        "dH_W": s(dHc), "dh_J_per_kg": s(dHc / mdot["V"]),
+        "slot_L1_over_tau_beta_n": s((1 - flip_b) * cond_n / (TAU_BETA * n["V"])),
+        "slot_L2_over_tau_beta_n": s(flip_b * cond_n / (TAU_BETA * n["V"])),
+        "superheat_dT_relative": s(mpf(0)),
+    }  # fmt: skip
+    for tag in ("ambiguous", "condensing"):
+        tv, tms = at_v_alone(mpf(sat[tag]["dH_W"]))
+        sat[tag]["v_alone_dT_relative"] = s((tv - T3) / T3)
+        sat[tag]["tm_L1_at_v_alone"] = s(tms["L1"])
+        sat[tag]["tm_L2_at_v_alone"] = s(tms["L2"])
+    ok(abs(dHc) < TAU_E / 4, "saturation edge condensing: |dH| < tau_E / 4 (default rows pass)")
+    ok(min(mpf(sat["ambiguous"][f"tm_{p}_at_v_alone"]) for p in ("L1", "L2")) > -TAU_TM,
+       "saturation edge: at -10 dH* the condensate lies inside tau_tm at V alone")  # fmt: skip
+    ok(max(mpf(sat["condensing"][f"tm_{p}_at_v_alone"]) for p in ("L1", "L2")) <= -10 * TAU_TM,
+       "saturation edge: -2500 dH* puts both condensates at tm <= -10 tau_tm")  # fmt: skip
     streams["saturation_edge"] = sat
 
     # F6. the narrow-basin face double (E-VS1-6.7): an ideal binary plus one negative well that no
