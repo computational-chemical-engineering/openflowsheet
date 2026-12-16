@@ -3667,3 +3667,10 @@ it. P1 code complete; next PERF-6.
   measured in the fix round. Alternative: the proposed skip (+1 043) excluding trivial ends, kept on record pending a
   proof of (V) with that exclusion. Not settled by majority: the default is the one neither source disputes.
   Reversible by: the fix round's measurement and the user's cost call on the acceptance card.
+- STAB1-FIX judged (specifier, c002e5ac): every brief item landed (fix-round note at the end of ADR 0064 Amendment 5;
+  STAB1.A16 SB-300, A17 coverage and refusals (`trial_search_refused`), A18 end classes; FL1.A17, E-VS1-6.6).
+  Orchestrator spot-checks: `stab1_reference.py --check` PASS (111 claims); `stab1_f5_count.py` on f5prof (f7952f53,
+  thread pins) reproduces `ideal_evals_S` 1490, `skip_S` 344, `ideal_evals_S0x` 3066, `new_only` 12 on `v1_evals`
+  14634, `S_skip_deeper` 0. The default skip rule (S) costs +10.2 % evaluations on F5's decanter run (old rule
+  +7.1 %, no skip +26.5 %). Open for the user on the acceptance card: STAB1-Q4 (default now "not a pass"), Q5, Q6, Q7
+  (stay with S), Q8 (A12 cost band 15 %). Next: FL1 and VS1 fix rounds take §10.
