@@ -64,7 +64,7 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**Agents running (2, the cap): specifier FL1-FIX, specifier VS1-FIX.** Background: PERF CI watch (49675451620), hub inbox watcher (`hubmsg wait`;
+**No agent of this session running.** Background: PERF CI watch (49675451620), hub inbox watcher (`hubmsg wait`;
 restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until Thu 2026-12-17 13:00 CET; the
 user overrode it for FL1/VS1 ("start them now").
 
@@ -75,8 +75,10 @@ user overrode it for FL1/VS1 ("start them now").
    `phase_admissibility.phase_report`), run that module, push main via
    `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; delete the perf worktree.
    Red: `gh run view 49675451620 --log-failed | tail`, fix on wp/PERF.
-2. **On FL1-FIX / VS1-FIX reports:** judge each against its brief; spot-check its `--check` generator and its one
-   headline number. Then three acceptance cards via hub (STAB1 first: Q4-Q8; FL1: OQ-5; VS1: Q1-Q10).
+2. **Cards sent (hub): `ofs-line07-stab1-accept`, `ofs-line07-fl1-accept`, `ofs-line07-vs1-accept`** (FL1-FIX ee2713d1
+   49 claims; VS1-FIX 86f2e3ae 127 claims; STAB1-FIX c002e5ac 111 claims; all judged). On a signed card: verify with
+   the exact action text in LINE07_DECISIONS, mark Accepted, write `executed`; then STAB1-WO1 brief (Opus, on a wp/ branch
+   from main after wp/RR lands: it needs RR's numerics), then FL1-WO1/WO2 and WO-VS1.
 3. **wp/PERF CI 49675451620 fixes (uncommitted in the perf worktree, ruff clean, touched modules 96 passed):**
    changelog glob excludes PERF; `taskset` skips; CoolProp skip. Open: PERF's bitwise/count pins differ off x86-64
    (F5 distinct PR calls 5628 x86 TR09, 5169 macOS, 5140 arm; certificate digest and F1/F4/F5D identity rows on arm;

@@ -3698,3 +3698,7 @@ it. P1 code complete; next PERF-6.
   Spot-check: `vs1_reference.py --check` PASS (127 claims); ruff clean on docs/. Open for the user: VS1-Q1..Q9, Q11
   (the scan), Q12 (a fact); Q10 settled, Q8 narrowed, Q7 default amended. Milestone: STAB1, FL1, VS1 each designed,
   twice checked (STAB1) or checked and fixed (FL1, VS1); acceptance cards next, STAB1 first.
+- Three acceptance DECISION-REQUESTs sent to hub (2026-12-16): `ofs-line07-stab1-accept` (A: Amendment 5 with
+  STAB1-Q4..Q8 defaults, start STAB1-WO1), `ofs-line07-fl1-accept` (A: Amendment 4 with OQ-5 no, FL1-WO1 after
+  STAB1-WO1), `ofs-line07-vs1-accept` (A: ADR 0081 with Q1, Q7, Q11 defaults, WO-VS1 after STAB1-WO1). Recommendation
+  A on each. Act only on VERIFIED with the exact action text sent.
