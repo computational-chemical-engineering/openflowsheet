@@ -3819,3 +3819,6 @@ it. P1 code complete; next PERF-6.
   skipped. Pushed wp/RR; CI 49769413358 (watch log `~/.cache/line07/rr-ci-49769413358.watch`). Green -> merge under the
   standing approval, F0 on main, push main. RR has no separate reviewer pass pending: its review and fix round were
   done before (RR-review, RR-fix).
+- DECISION LINE07-POL-after-RR: POL's close-out waits until wp/RR is on main. Both add a manifest, harvest rows,
+  `HARVEST_SIZE` and a work-package id to the schema pattern; closing POL on today's main would conflict with RR's on
+  the same lines. POL is not on the critical path. Alternative: close POL now on wp/RR's head. Reversible by: launching it.
