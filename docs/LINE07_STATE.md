@@ -78,11 +78,10 @@ STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). 
 F5 cold whole process 3.58 s: numerics 0.6 s, fixed cold start 2.9 s). VS1-WO4 judged (30947e11; E-VS1-10.7 ambiguous case a recorded
 miss, xfail strict). STAB1 close-out judged (61db6b48; RR merged in and re-taken;
 F5 cold median 3.45 s; A12 cost-band STOP open). Review in (no must-fix; `docs/reviews/STAB1-review.md`). STAB1F (should-fixes) judged
-PASS at wp/STAB1F dafaaa97. **E0 (cold start) judged PASS at wp/E0 8d41ab21 (F5 cold 3.56 -> 2.54 s, F1 2.11 -> 1.07 s); review 0 must-fix, fix round done at ec107bab. Waits for wp/STAB1F to land: then merge main into wp/E0, manifest `tested` (WP id E0), push, CI, merge. wp/STAB1F pushed, CI 49822754424** (started 14:41Z; codehealth red, informational) (watch log
+PASS at wp/STAB1F dafaaa97. **E0 (cold start) judged PASS at wp/E0 8d41ab21 (F5 cold 3.56 -> 2.54 s, F1 2.11 -> 1.07 s); review 0 must-fix, fix round done at ec107bab. Waits for wp/STAB1F to land: then one close-out for POL and E0 on wp/E0 (brief `docs/briefs/LINE07-POLE0-close.md`, Sonnet; DECISION LINE07-POLE0-one-branch), push, CI, merge. wp/STAB1F pushed, CI 49822754424** (started 14:41Z; codehealth red, informational) (watch log
 `~/.cache/line07/stab1f-ci-49822754424.watch`; wp/STAB1's CI cancelled, DECISION LINE07-STAB1F-merge). On green (all
 four check legs + default-install; codehealth is informational): merge wp/STAB1F into main (standing approval; it
-carries RR, STAB1, FL1, VS1), F0 on main, push main, remove worktrees stab1, stab1f, rr; then POL's close-out
-(merge main into wp/POL, manifest, harvest), CI, merge. Then: cold start (import 0.84, start 1.03, store 0.81 s of
+carries RR, STAB1, FL1, VS1), F0 on main, push main, remove worktrees stab1, stab1f, rr; then LINE07-POLE0-close, CI, merge (then remove pol, e0). Then (E0 did the cold start; left over: syn001 import about 85 ms, registry 0.08 s) next speed item; earlier note: (import 0.84, start 1.03, store 0.81 s of
 F5's 3.45 s) as the next speed item; STAB1F-Q1/Q2 to the next design pass.
 
 1. **wp/PERF merged** (749f67ef, pushed a420b5e4). RR closed (manifest `tested`) and lands via wp/STAB1.

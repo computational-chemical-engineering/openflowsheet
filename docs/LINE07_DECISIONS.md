@@ -3960,3 +3960,7 @@ it. P1 code complete; next PERF-6.
   `_PartStore._load` + two-thread test (fails without, passes with; e0 tests 11 passed; ruff, mypy clean); S2 and the
   E0-1 amendment of §10.3's wording in PERF_DECISIONS. Next for E0: after wp/STAB1F lands, merge main into wp/E0,
   manifest `tested` (WP id E0), CI, merge.
+- 2026-12-16 DECISION LINE07-POLE0-one-branch: POL and E0 close out on one branch, wp/E0 (merge main after wp/STAB1F
+  lands, then merge wp/POL; manifests POL and E0 `tested`, harvest), one CI run and one merge instead of two each.
+  Brief `docs/briefs/LINE07-POLE0-close.md` (Sonnet), launched when wp/STAB1F is on main. Alternative: POL and E0
+  separately (two CI runs, about 2.5 to 5 h each). Reversible by: closing POL on its own branch.
