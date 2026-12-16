@@ -44,7 +44,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 | PERF (P0, P1) | 12-13 | 12-15 | waiting CI 49729481628 (05:48Z, 2 of 4 legs green at 08:42Z) | F5 cold 398 -> 108 s |
 | RR | 12-14 | 12-15 (f7952f53) | after PERF, close-out, CI | 903 capped RR calls -> 0 |
 | POL | 12-14 | 12-15 (428acc01) | after PERF, close-out, CI | F0 `--diff` |
-| STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | | | combined branch wp/STAB1 |
+| STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 09:20Z (79 min) | | combined branch wp/STAB1; FL1-WO1 from 09:30Z |
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -73,8 +73,9 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**Agent running: opus-engineer STAB1-WO1** (brief `docs/briefs/LINE07-STAB1-WO1.md`, worktree `.claude/worktrees/stab1`,
-branch wp/STAB1 from wp/RR f7952f53 + docs ba5c69e7; DECISION LINE07-STAB1-base). On its report: judge on the brief's
+**Agent running: opus-engineer FL1-WO1** (brief `docs/briefs/LINE07-FL1-WO1.md`, worktree `.claude/worktrees/stab1`,
+branch wp/STAB1 at e94c384f; STAB1-WO1 judged PASS). Next on the branch: VS1 WO (brief to write from ADR 0081 "Work
+orders"). On wp/PERF's merge: launch RR close-out (`docs/briefs/LINE07-RR-close.md`, sonnet-implementer). On its report: judge on the brief's
 acceptance alone, `git -C .claude/worktrees/stab1 status`, ListAgents. Background: PERF CI watch (49729481628, `gh run
 watch` PID 2199229; on its end read `~/.cache/line07/perf-ci-49729481628.watch` and item 1), hub inbox watcher
 (`hubmsg wait` PID 1911533; restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until
