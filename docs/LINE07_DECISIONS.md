@@ -3653,3 +3653,17 @@ it. P1 code complete; next PERF-6.
   verifier. The 12 wrong single-L1 tests confirmed as the verifier's `stream_point.L` checks (intermediate, no wrong
   final certificate). Item 4 lists §10 additions for FL1 and VS1. The derivation-checker verdict is still running;
   judge the two together.
+- STAB1-CHK judged (derivation-checker a6fa4ce8, `docs/reviews/STAB1-derivation-check.md`; codex 989a4805). Agree:
+  Lemma 1, Theorem 1, Corollary 1 hold (checker adds assumption (a): the reference on its own least-Gibbs root; codex
+  the §2 scale qualification); exp(d) stays; the 12 wrong single-L1 tests are the verifier's bracketed re-flash of a
+  stream point (checker by call stack, codex by trace); cost +1 043 with the skip, +3 885 without, on 14 634; §7
+  caveats (a `refused` job still passes `local`; FL1 A5 accepts `inconclusive` until §10). Disagree: the skip rule.
+  Checker: safe exactly as far as (V); 0 losses in 56 512 states; 4 518/4 518 skipped states end where the triggering
+  job ended; counts a trivial end as a trigger (assumption b). Codex: a trivial end can sit at a composition maximum
+  (synthetic binary PR, kij 0.775, T 300 K, P 1e6 Pa, z1 0.89621: Wilson jobs trivial on root 2, exp(d) ends at
+  x1 0.877047302543, tm* -0.00019227065027), so endpoint equivalence fails; no skip-induced false pass shown by either.
+- DECISION LINE07-STAB1-skip: the fix round's default skip rule -> skip the exp(d) job only once a valid negative
+  witness is already retained (never on a prospective pass), the variant both sources accept as safe; its cost is
+  measured in the fix round. Alternative: the proposed skip (+1 043) excluding trivial ends, kept on record pending a
+  proof of (V) with that exclusion. Not settled by majority: the default is the one neither source disputes.
+  Reversible by: the fix round's measurement and the user's cost call on the acceptance card.
