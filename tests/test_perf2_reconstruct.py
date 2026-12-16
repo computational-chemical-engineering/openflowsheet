@@ -346,10 +346,12 @@ def fresh(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 #: A registered move (DECISION LINE07-PERF-M-repin, `docs/LINE07_DECISIONS.md` "PERF-M",
-#: 2026-12-15): main's VR package (merged into wp/PERF at efaa2a48) adds two verifier checks,
-#: `specification.n_feed` (VR-3 b26a1d83, V-1) and `phase_admissibility.phase_report` (VR-2
-#: b9ea5815, V-3), to these certificates; compared by check id nothing else changes, and `x` is
-#: unchanged. count-run3 (the reference) predates VR.
+#: 2026-12-15): main's VR package (merged into wp/PERF at efaa2a48) adds verifier checks to
+#: these certificates: F1 gains `specification.n_feed` and `phase_admissibility.phase_report`;
+#: F5D gains `specification.n_I_W`, `specification.n_I_H`, `specification.q_decanter` and
+#: `phase_admissibility.phase_report` (VR-3 adds one `specification.*` check per declared spec,
+#: VR-2 b9ea5815 the phase report; V-1, V-3). Compared by check id nothing else changes, and `x`
+#: is unchanged. count-run3 (the reference) predates VR.
 VR_MOVED: Final = {
     "F1-cold-1": "7a977fd3fcc91b47920f5334bce782699a62b844497d634de7fdbf48412cf655",
     "F1-replay-1": "7a977fd3fcc91b47920f5334bce782699a62b844497d634de7fdbf48412cf655",
