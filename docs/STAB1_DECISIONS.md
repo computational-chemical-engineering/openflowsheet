@@ -216,3 +216,47 @@ perf5); `tests/test_evidence_manifests.py` + `tests/test_m07a_harvest.py` + `tes
 passed, 19 skipped; the four re-taken files at 633ac45a 78 passed. `registry_builtin.py --check` clean, 95
 descriptors; F0 PASS (above); `doc_pages.py --check` up to date; ruff check, ruff format (1 622 files), mypy (516
 files) clean. Wall clock of this close-out: about 1 h 10 min to here (13:47 to 14:55).
+
+## STAB1F (2026-12-16, opus-engineer; the STAB1 review's should-fixes, `docs/briefs/LINE07-STAB1F.md`)
+
+Branch `wp/STAB1F` from wp/STAB1 4b97a0b4. Each item has a test that fails on 4b97a0b4's source and passes after
+(checked by reverting the source file alone and re-running the new test).
+
+| Item | Commit | Test | Before / after |
+| --- | --- | --- | --- |
+| 1 pure solids at C > 1 | 2cd72c7c | `test_vs1_tpd_search.py::test_a_claim_missing_a_precipitating_solid_fails` (face double `_Ice`) | no `pure_phase[A]` job, row pass / fail −1.30685 on `SOLID(A)`; the tm* > 0 control passes `local` |
+| 2 faceless one state | 82227d26 | `test_fb04_verified.py::test_a_faceless_claim_one_ulp_off_its_evaluation_fails[T, n]` | `state_point.turbine#isen` pass 0 / fail 1 |
+| 3 sheet C3 at a claim | 602b4cce | `test_std_heater_modes.py::test_a_claim_at_saturation_is_refused_as_open_refuses_it` | 360 K claim opened / refused `specification_degenerate(htr_out)` as `open` (flash tm_min 0.0); 359 K opens on both |
+| 4 E-VS1-10.7 | c9807ac9 | `test_vs1_audit.py::test_e_vs1_10_7_…[condensing]` | no case / `unsupported(saturation_ambiguous(V))`; `ambiguous` now expects pass (`docs/VS1_DECISIONS.md`) |
+| 5 VS1-WO1-Q1 | df54bd8b | `test_vs1_tpd_search.py::test_vs1_wo1_q1_a_witness_against_within_tau_beta` | fail / `unsupported(within_tau_beta)`; reason `stable` still fails |
+| 6 A12' | e80d09e2 | `tests/f5/test_stab1_a12_cost.py` (S, S-off) | no criterion / (i) 0, (ii) 67 in 10 runs, mean 6.70; S off: (i) 5, fails |
+
+- **A12' measured** (`stab1_census.py cost`, F5 direct): PASS (i) 0, (ii) mean 6.70 ≤ 10; information: v1 380, v2 447
+  (15 tests each), +17.6 % (A12's 15 % band stays recorded as missed). (iii) (v1's states replayed with v2) not run.
+  ADR 0064 Amendment 5 carries a note under STAB1.A12. The derivation's §12 Q8 line the review mentions is not added.
+- **F5 cold, c1, c2** (direct route) at the head against 4b97a0b4: CONVERGED VERIFIED, 46 (id, result) each, and every
+  check's value (hex) and reason bitwise equal. `certify` median of 7 (`vs1_counts.py`): **0.3331 s** head, 0.3414 s
+  parent, same session (load 2.1, 2.5); PR evaluate 174 both; audit 13.06 s, 6 441 evaluations, 10 rows pass.
+- **Pins moved (fbff2b0f), one cause:** should-fix 3 edits `material/model.py`, a `COMPILER_MODULES` file.
+  `compiler_sha256` b0d3d4ed → b85bace6 (`test_structure_v2.py`); F1 cold/replay certificate dcc6c431 → ad0e2180, F5D
+  940d32a4 → 5ee0b9cf (`model_version`; `STAB1F_MOVED`, compared on PINNED_ON only as before); `x` unchanged.
+- **DECISION STAB1F-1:** a faceless claim's T/amount mismatches add to `state_point`'s differing floats, not to
+  `recomposed_floats` (D3's count stays 48 on FB-04). Alternative: a separate fail reason. Reversible: `_off_claim`.
+- **DECISION STAB1F-2:** `open_claimed`'s C3 rule computes the scalar test at the claim with the flash's own test
+  (`test_set` on the face; `phase.stability` without one), not the phase report's `tm_min` (the claim's own number).
+  A two-slot pure claim has no inactive candidate (tm_min `None`) and is not refused, as `open`. The faceless branch
+  has no test (no delegating-method XP point in the suites). Reversible: `_claim_tm_min`.
+- **DECISION STAB1F-3:** the solid job's id is `pure_phase[<c>]`, as for narrow fluids (told apart by model).
+- **Open (STAB1F-Q1):** one-component confined fluids `<FAMILY>(<k>)` are scalar-tested by the solver at C > 1 but
+  not searched by the verifier (`_candidates` drops models with "("), the same D7 gap as solids. Default: none
+  (out of this brief); alternative: the same `pure_phase` job on the least-Gibbs root.
+- **Open (STAB1F-Q2):** `audit.stability` reads no claim reason, so a `within_tau_beta` witness still fails it under
+  `audit=True`. Default: unchanged (the audit is the stronger check); alternative: pass the reason to `audit_checks`.
+- **Suites** (thread pins 1, 19 groups, 12 in parallel, 15:24 to 15:38): `tests/f5` 666 passed, 13 xfailed, 1
+  skipped; `tests/f6` 572 passed, 1 xfailed, 2 skipped, 1 failed (the compiler pin, re-taken); `tests/x08` 42;
+  `tests/test_t07_*` 2 351 passed, 28 skipped; `tests/test_t08_w2_*` + `tests/test_m07a_surface_chain.py` 194;
+  `tests/test_perf*.py` + `tests/test_f1_builtin_identity.py` 131 passed, 8 skipped, 1 failed (the certificate
+  digests, re-taken); the two re-taken files then 39 passed, 8 skipped. F0 `--check` PASS (M1 50/50 … M9 42/42);
+  `registry_builtin.py --check` clean, 95 descriptors; `vs1_reference.py --check` PASS (130 claims); ruff check,
+  ruff format (1 623 files), mypy (516 files) clean.
+- Wall clock: 15:01 to 15:45.

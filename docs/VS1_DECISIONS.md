@@ -417,3 +417,23 @@ this entry. Default mode's code path is unchanged: the `stability` row's judgeme
 `tests/test_m07a_surface_chain.py` 194 passed. No new move. F0 `--check` PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61,
 M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42. `vs1_reference.py --check` PASS (127 claims). ruff check, ruff
 format (1 615 files), mypy (514 files) clean tree-wide.
+
+## 2026-12-16 LINE07-STAB1F (build lane, opus-engineer): the STAB1 review's VS1 items
+
+Brief `docs/briefs/LINE07-STAB1F.md`, review `docs/reviews/STAB1-review.md`. Commits on `wp/STAB1F` from 4b97a0b4.
+
+- **E-VS1-10.7 re-registered (should-fix 4; VS1-WO4-Q1 reversed), c9807ac9.** `vs1_reference.py` registers the
+  condensate's tm at the V-alone state T' = T3 + dH/(n_V c_p,V), each liquid's composition on its liquid root against
+  V's plane (an upper bound on the trial minimum). `ambiguous` (−10 δH*, dh −2.2953e-5 J/kg): ΔT/T −4.112e-11, tm L1
+  −4.321e-10, L2 −6.500e-10, inside τ_tm, so the re-flash's V alone is right: expects and measures `pass`. New
+  `condensing` (**−2500 δH***, dH −8.3788e-3 W < τ_E/4, dh −5.7382e-3 J/kg; slots 10 545 and 2 500 τ_β n_V): ΔT/T
+  −1.028e-8, tm **L1 −1.0802e-7, L2 −1.6250e-7** (≤ −10 τ_tm): expects and measures `unsupported(saturation_ambiguous(V))`
+  (T relative −1.7e-16; default `stream_point.V` pass, −8.3788e-3 W against τ_E 0.0351). The strict xfail is removed.
+  Probe (same harness): −1000 δH* already `saturation_ambiguous(V)`; −10 δH* `pass`. 130 claims, `--check` PASS.
+- **VS1-WO1-Q1 decided (the review), df54bd8b.** A retained verifier witness against the solver's `stable` with
+  reason `within_tau_beta` gives `unsupported(within_tau_beta)` on the `stability` row, not `fail`, never a pass. The
+  audit's `audit.stability` row reads no claim reason and still fails on such a witness (not changed; see STAB1F-Q2).
+- **VS1-WO1-Q2 closed by should-fix 1, 2cd72c7c.** One scalar `pure_phase[<c>]` job per pure solid `SOLID(<c>[,<form>])`
+  with c in the support (one evaluation at e_c, tm* = ln φ_c^S − d_c, as the solver's scalar test).
+- **VS1-WO2-Q1 upheld with should-fix 2, 82227d26.** A faceless claim's T and slot amounts are compared bitwise with
+  the fresh evaluation at its signature.
