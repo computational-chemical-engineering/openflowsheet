@@ -3807,3 +3807,15 @@ it. P1 code complete; next PERF-6.
   verifier retains a witness): the verifier's witness wins, the row fails (a certifier does not pass while it holds
   a witness); no corpus point hits it. VS1-WO1-Q2: pure solids at C > 1 stay out of the search (D4.1 says fluid
   model); their existing scalar check stands. VS1-WO1-1..6 accepted for the reviewer.
+
+## 2026-12-16 RR close-out judged PASS (sonnet-implementer, about 102k tokens, 7 min); wp/RR pushed, CI 49769413358
+
+- wp/RR f6abebb8 (merge of main 749f67ef, clean), ccea87c8 (work-package id `RR` admitted: schema pattern, its test
+  lists, ADR 0059 Amendment 4, DECISION RR-close-1; PERF-1 precedent f271f59e), 1e8157d5 (manifest
+  `evidence/RR/f6abebb8.../manifest.json` `tested`, harvest 3 class-P rows, HARVEST_SIZE (129, 1335, 191)). Six named
+  files 959 passed 19 skipped; registry clean 94; F0 PASS; doc_pages and t08_support_matrix checks clean.
+- Orchestrator: merged main again (f228f9f8: docs and the PERF comment only); before-push checks at f228f9f8:
+  registry_builtin clean (94), test_f1_builtin_identity + test_evidence_manifests + test_m07a_harvest 804 passed 19
+  skipped. Pushed wp/RR; CI 49769413358 (watch log `~/.cache/line07/rr-ci-49769413358.watch`). Green -> merge under the
+  standing approval, F0 on main, push main. RR has no separate reviewer pass pending: its review and fix round were
+  done before (RR-review, RR-fix).

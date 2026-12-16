@@ -42,7 +42,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 | Package | Started | Code complete | On main | Note |
 | --- | --- | --- | --- | --- |
 | PERF (P0, P1) | 12-13 | 12-15 | 12-16 10:40Z (749f67ef) | F5 cold 398 -> 108 s; CI 4 h 50 min |
-| RR | 12-14 | 12-15 (f7952f53) | after PERF, close-out, CI | 903 capped RR calls -> 0 |
+| RR | 12-14 | 12-15 (f7952f53); closed 12-16 11:20Z | CI 49769413358 from 11:25Z | 903 capped RR calls -> 0 |
 | POL | 12-14 | 12-15 (428acc01) | after PERF, close-out, CI | F0 `--diff` |
 | STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 09:20Z (79 min); FL1-WO1 10:15Z (43 min); VS1-WO1 10:53Z (41 min) | | combined branch wp/STAB1; VS1-WO2 from 11:05Z |
 
@@ -74,8 +74,9 @@ with F8), one per package at its widening end.
 ## Next action (the only one)
 
 STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). **Agents running: opus-engineer
-VS1-WO2** (certify on the claim; brief `docs/briefs/LINE07-VS1-WO2.md`, worktree stab1) **and sonnet-implementer RR
-close-out** (worktree rr). Then WO-VS1-3, WO-VS1-4, merge main (after RR), one re-take, reviewer, CI, merge. Background: hub inbox watcher
+VS1-WO2** (certify on the claim; brief `docs/briefs/LINE07-VS1-WO2.md`, worktree stab1) . **wp/RR pushed (f228f9f8), CI 49769413358**
+(watch shell; log `~/.cache/line07/rr-ci-49769413358.watch`): green -> merge into main (standing approval), F0, push main,
+remove worktree rr; then merge main into wp/STAB1. Then WO-VS1-3, WO-VS1-4, merge main (after RR), one re-take, reviewer, CI, merge. Background: hub inbox watcher
 (`hubmsg wait` PID 1911533; restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until
 Thu 2026-12-17 13:00 CET; the cards authorised STAB1-WO1's start.
 
