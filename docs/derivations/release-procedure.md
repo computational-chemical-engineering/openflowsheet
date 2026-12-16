@@ -652,6 +652,29 @@ As alpha §8.3, with R7 1 and R8 1:
   after C get their CI push run automatically. Nothing else re-runs locally.
 - `release.yml` is unchanged apart from §3.5's resolution. Its `gate` job runs no suite. The dry run stays.
 
+### 6.11 RC preflight: the verifier's audit over the corpus (ADR 0081 D6)
+
+Once per release candidate, in the RC preflight before the local full gate (`CLAUDE.md`, "One gate rule"), at C,
+locally on `ref-x86-64`:
+
+    PYTHONPATH=src python scripts/vs1_audit_preflight.py --json <rc-dir>/vs1-audit.json
+
+The list is every v2-compiled end-to-end case of the corpus: each run of `corpus_identity.run_corpus()` (RC step 4's
+enumeration and the basis cases) is solved as step 4 writes it, and each certificate the v2-compiled route issues is
+certified again with `certify(..., audit=True)` (rows `audit.rediscovery.<point>`, `audit.stability.<point>`,
+`audit.scan.<point>`, `audit.stream_point.<connection>`). A run on another route issues no v2 certificate and is not
+audited. The script prints one line (`PASS`/`FAIL`, the counts) and writes every audit row to the JSON file.
+
+- An audit row `fail` fails the preflight and is a STOP to the design lane (ADR 0081 D6, derivation §6). It is not
+  re-pinned or waived; the candidate waits for the ruling.
+- An `unsupported(saturation_ambiguous(<connection>))` row is recorded in the release's decisions log with its case
+  and is not a STOP. Any other `unsupported` audit row is listed in the same log with its reason.
+- The audit adds ids only: a default status that moves under the audit without an audit row deciding it fails the
+  preflight.
+- The two audit CI tests (F5 cold, `tests/f5/test_vs1_audit.py`; FB-04, `tests/f6/test_fb04_verified.py`
+  `test_e_vs1_10_2_fb04_audit`) run in every CI run; the preflight is the only corpus-wide audit. The audit never runs
+  in a user's run.
+
 ## 7. Version, pin and working form (R-875, R-460, R-902, R-458)
 
 ### 7.1 At K3
