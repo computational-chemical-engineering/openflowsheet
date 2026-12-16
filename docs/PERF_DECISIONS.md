@@ -1174,3 +1174,12 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   byte-pinned (hashed against the index before the parse), so libyaml there sees only the eight known files.
 - Measurement note: the runner's `store` boundary (`LegacyStore.store`'s first call) now times the open only; the
   import of the one file a solve reads lands in the boundary around that read. The judged totals carry both.
+- DECISION E0-3 (a working pin re-taken, pre-1.0 policy): the built-in `registry_sha256` (E-F1-5,
+  `tests/fixtures/registry/builtin-sha256.txt`) moves 7887fe75... -> 84ab0c02... because the `legacy-yaml` data
+  source's implementation module `records/importers/legacy.py` changed (libyaml parse, `available_parts`); the
+  descriptor tables and `tables.sha256` are unchanged (`registry_builtin.py --write` rewrote only the constant;
+  `--check` clean). The source's output is byte-equal (test A), so its descriptor version stays 1.0.0. No other file
+  pins the value. Found by `tests/test_f1_builtin_identity.py` (3 failures at the head, green after the re-take).
+  Alternative: keep `legacy.py` byte-identical and give up libyaml in the importer (the lazy store alone parses one
+  file per cold solve, so the cold numbers would barely change); not taken because the brief names the libyaml
+  loader. Reversible by reverting 87b84e4a and the re-take together.
