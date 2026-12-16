@@ -3712,3 +3712,6 @@ it. P1 code complete; next PERF-6.
   - vs1 A: `mark ADR 0081 Accepted with VS1-Q1, Q7, Q11 defaults on main (R-1089 accepted) and start the WO-VS1 work orders after STAB1-WO1`
   - vs1 B: `mark ADR 0081 Accepted with Q11 = scan in default mode on main and start the WO-VS1 work orders after STAB1-WO1`
   - vs1 C: `leave ADR 0081 proposed and start no build`
+- Hub filed the three cards (stab1, fl1, vs1 in order, actions verbatim, hub concurs with A). Hub's note: STAB-1 is in
+  released 0.6.0; a 0.6.x patch release or a published notice would be its own card (not requested yet; no final
+  certificate is known to be wrong). Open item for a later card.
