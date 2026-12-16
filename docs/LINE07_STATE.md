@@ -37,6 +37,15 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 - Worktrees: perf (wp/PERF), rr (wp/RR), pol (wp/POL), k0 (wp/K0 f9d1396e), k1p (pilot/K1P), w3 (wp/W3),
   stab1 (wp/STAB1), codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
 
+## Wall clock per package (fast-lane card item 3; dates UTC)
+
+| Package | Started | Code complete | On main | Note |
+| --- | --- | --- | --- | --- |
+| PERF (P0, P1) | 12-13 | 12-15 | waiting CI 49729481628 (05:48Z, 2 of 4 legs green at 08:42Z) | F5 cold 398 -> 108 s |
+| RR | 12-14 | 12-15 (f7952f53) | after PERF, close-out, CI | 903 capped RR calls -> 0 |
+| POL | 12-14 | 12-15 (428acc01) | after PERF, close-out, CI | F0 `--diff` |
+| STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | | | combined branch wp/STAB1 |
+
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
 | # | Step | Who | Pass criterion |
@@ -78,10 +87,10 @@ Thu 2026-12-17 13:00 CET; the cards authorised STAB1-WO1's start.
    `phase_admissibility.phase_report`), run that module, push main via
    `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; delete the perf worktree.
    Red: `gh run view 49729481628 --log-failed | tail`, fix on wp/PERF.
-2. **Cards executed 2026-12-16 07:55Z:** stab1, fl1, vs1 all A, VERIFIED locally. ADR 0064 Am. 5 (R-1091), Am. 4
-   (R-1090, OQ-5 no) and ADR 0081 (R-1089) Accepted on main. Order: STAB1-WO1 (running) -> STAB1-WO2 (Opus; Sonnet for
-   the manifest) -> FL1-WO1/WO2 and WO-VS1 (on STAB1's base) -> one reviewer pass per package. STAB1-WO2 waits for wp/RR
-   on main (F0 re-pin wants RR + PERF numerics; merge main into wp/STAB1 then).
+2. **Fast lane (card `ofs-line07-fastlane` A, 08:41Z; rule in LINE07_RULES).** One combined branch wp/STAB1 for
+   STAB1 + FL1 + VS1 (ADR 0064 Am. 5, Am. 4, ADR 0081, all Accepted 12-16): STAB1-WO1 (running) -> FL1 WO (Opus, from
+   Am. 4 + an open-source oracle fixture, default `thermo`) -> VS1 WO (Opus, from ADR 0081) -> merge main (after RR
+   lands) -> one registered re-take (pins, census, F0) -> one reviewer -> one CI run -> merge. No further design rounds.
 3. **wp/PERF head e5f80c5f pushed; CI 49729481628 running** (watch log `~/.cache/line07/perf-ci-49729481628.watch`).
    Fixes since 7147af24: changelog ids, `taskset`/CoolProp skips (d9952e27), exact pins judged on the OpenBLAS kernel
    `x86_64/Haswell` only (e5f80c5f, DECISION PERF-pins-1; cause: CI runners differ in kernel, SkylakeX vs Haswell).
