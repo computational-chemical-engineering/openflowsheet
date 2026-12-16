@@ -85,7 +85,7 @@ import struct
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Final, cast
+from typing import TYPE_CHECKING, Any, Final, Literal, cast
 
 import numpy as np
 import scipy.sparse as sp
@@ -101,6 +101,7 @@ from openflowsheet.material.model import (
     StatePointRefusedError,
 )
 from openflowsheet.material.scales import EnergyScales, energy_tolerance
+from openflowsheet.phase.labels import candidates_of
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2.routing import Phase, route
 from openflowsheet.verify import (
@@ -115,7 +116,13 @@ from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 from openflowsheet.verify.phase_check import PhasePoint, phase_check
 from openflowsheet.verify.phase_report import PhaseReport
 from openflowsheet.verify.regularity import RegularityEvidence, screen
-from openflowsheet.verify.stream_point import StreamPoint, StreamPointInput, stream_point_checks
+from openflowsheet.verify.stream_point import (
+    SourceSlot,
+    StreamPoint,
+    StreamPointInput,
+    StreamSource,
+    stream_point_checks,
+)
 from openflowsheet.verify.verdict import CheckPolicy, SolutionCertificate, grade
 
 if TYPE_CHECKING:
@@ -256,7 +263,8 @@ class _Route:
     (`None` when dormant or undetermined); `reason` says why the routing is undetermined;
     `rows` holds each routed row's value and Jacobian entries, and `energy` each routed
     enthalpy row's increment to its declared value and the entries added to its declared row,
-    by compiled row id."""
+    by compiled row id; `members` each port's slots (indices in the point's signature, the
+    assignment's order: ADR 0081 D5's membership)."""
 
     rendering: str | None
     near_threshold: bool = False
@@ -264,6 +272,7 @@ class _Route:
     reason: str | None = None
     rows: Mapping[str, tuple[float, tuple[tuple[str, float], ...]]] = MappingProxyType({})
     energy: Mapping[str, tuple[float, tuple[tuple[str, float], ...]]] = MappingProxyType({})
+    members: Mapping[str, tuple[int, ...]] = MappingProxyType({})
 
 
 def _opened(
@@ -322,6 +331,12 @@ class _Verifier:
         #: each point without a bound claim, the reason its check (5) rows carry.
         self.claims: Mapping[str, ClaimedState | str] = {}
         self.unbound: dict[str, str] = {}
+        #: ADR 0081 D5: check (2)'s fresh evaluation and result per point, each routed port's
+        #: (instance, point, port) by its amount variables, and each flowing connection's source.
+        self.evaluations: dict[str, PointEvaluation] = {}
+        self.state_results: dict[str, str] = {}
+        self.ports: dict[tuple[str, ...], tuple[str, str, str]] = {}
+        self.stream_sources: tuple[tuple[str, str], ...] = ()
 
     def inputs(self, point: str) -> tuple[float, ...]:
         return tuple(self.at[v] for v in self.e.points[point][1])
@@ -513,6 +528,13 @@ class _Verifier:
                 )
             )
         self.recomposed_floats = floats
+        self.evaluations = evaluations
+        self.state_results = {c.subject: c.result for c in points}
+        self.ports = {
+            tuple(vid for _, vid in rows): (name, found.point, port)
+            for name, found in fresh.compiled.routed.items()
+            for port, rows in found.ports
+        }
         self.selection = self.select(fresh, model, refused)
         self.routing = {
             name: self.route(fresh, model, name, evaluations) for name in fresh.compiled.routed
@@ -782,7 +804,14 @@ class _Verifier:
                     (v, -(h * dn + n * dh)) for v, (dn, dh) in zip(inputs, pairs, strict=True)
                 )
             energy[row] = (-flow, tuple(added))
-        return _Route(assignment.render(), bool(answer.near_threshold), rows=values, energy=energy)
+        members = {port: tuple(slots[p] for p in assignment.port(port)) for port, _ in routed.ports}
+        return _Route(
+            assignment.render(),
+            bool(answer.near_threshold),
+            rows=values,
+            energy=energy,
+            members=members,
+        )
 
     def form_checks(self, fresh: FreshCompile) -> list[CheckResult]:
         """R7: the run's claimed forms against the selection (O4: a mismatch fails; O5: no check
@@ -1050,8 +1079,118 @@ class _Verifier:
             )
             for s in self.e.streams
         ]
-        checks, self.stream_points = stream_point_checks(model, streams)
+        sources: dict[str, StreamSource] = {}
+        kinds: list[tuple[str, str]] = []
+        for stream, inputs in zip(self.e.streams, streams, strict=True):
+            if _dormant(inputs.n):
+                continue
+            source = self.source(stream, found, provider)
+            kinds.append((stream.connection, "rediscovered" if source is None else source.kind))
+            if source is not None:
+                sources[stream.connection] = source
+        self.stream_sources = tuple(kinds)
+        checks, self.stream_points = stream_point_checks(model, streams, sources)
         return found, list(checks)
+
+    def source(
+        self, stream: StreamSlots, phase: Sequence[CheckResult], provider: Any
+    ) -> StreamSource | None:
+        """ADR 0081 D5: the source of the flowing connection `stream`, (a) a non-dormant point
+        of its producer whose amount inputs are its amounts, at its P bitwise, else (b) a routed
+        port of such a point carrying its amounts, else `None` (c)."""
+        producer = next((u for u in self.e.units if stream.connection in u.outlets), None)
+        if producer is None:
+            return None
+        pressure = _bits(self.at[stream.pressure])
+
+        def flowing(point: str) -> bool:
+            spec = self.e.points[point][0]
+            values = self.inputs(point)
+            count = len(values) - 2
+            at = count + [name for name, _ in spec].index("P")
+            return not _dormant(values[:count]) and _bits(values[at]) == pressure
+
+        for point, (_, variables) in self.e.points.items():
+            if point.split("#")[0] != producer.instance:
+                continue
+            if tuple(variables[: len(variables) - 2]) == stream.amounts and flowing(point):
+                return self.sourced("point", point, stream, producer, phase, provider, None)
+        found = self.ports.get(tuple(stream.amounts))
+        if found is None or found[0] != producer.instance or not flowing(found[1]):
+            return None
+        return self.sourced("routed", found[1], stream, producer, phase, provider, found)
+
+    def sourced(
+        self,
+        kind: Literal["point", "routed"],
+        point: str,
+        stream: StreamSlots,
+        producer: UnitTerms,
+        phase: Sequence[CheckResult],
+        provider: Any,
+        port: tuple[str, str, str] | None,
+    ) -> StreamSource:
+        """D5's parent rule and members for `stream`'s source `point` (module docstring)."""
+        claim = self.claims.get(point)
+        prefix = f"phase_admissibility.{point}"
+        rows = [c for c in phase if c.id == prefix or c.id.startswith(f"{prefix}.")]
+        evaluation = self.evaluations.get(point)
+        indices: tuple[int, ...] | None = None
+        if isinstance(claim, ClaimedState):
+            if port is None:
+                indices = tuple(range(len(claim.slots)))
+            elif self.routing[port[0]].reason is None:
+                indices = self.routing[port[0]].members.get(port[2])
+        verified = (
+            isinstance(claim, ClaimedState)
+            and point not in self.unbound
+            and self.state_results.get(point) == "pass"
+            and bool(rows)
+            # a row that does not apply (a TP point's `spec`, a one-phase `equilibrium`) is not
+            # a failure of the parent (DECISION VS1-WO3-1)
+            and all(c.result in ("pass", "not_applicable") for c in rows)
+            and evaluation is not None
+            and len(evaluation.phase_enthalpies) == len(claim.slots)
+            and indices is not None
+        )
+        state: Literal["verified", "unverified", "absent"] = (
+            "absent" if isinstance(claim, str) else "verified" if verified else "unverified"
+        )
+        members: tuple[SourceSlot, ...] = ()
+        families: tuple[str, ...] = ()
+        if verified:
+            assert isinstance(claim, ClaimedState) and evaluation is not None
+            assert indices is not None
+            members = tuple(
+                SourceSlot(j, claim.signature[j], claim.slots[j].n, evaluation.phase_enthalpies[j])
+                for j in indices
+            )
+            # the point's own candidates (its registration succeeded, so this does not refuse)
+            families = tuple(p.family for p in candidates_of(provider))
+        description = provider.describe()
+        return StreamSource(
+            kind,
+            point,
+            state,
+            claim.temperature if isinstance(claim, ClaimedState) else math.nan,
+            members,
+            self.mass_flow(stream),
+            self.producer_tolerance(producer),
+            description.domain.get("T"),
+            families,
+        )
+
+    def producer_tolerance(self, unit: UnitTerms) -> float | None:
+        """τ_E of the producer `unit` (ADR 0063 D6), as `unit_tolerance` forms a balanced
+        unit's: its duties, works and every stream's ṁ, inlets first."""
+        if self.e.energy is None:
+            return None
+        return energy_tolerance(
+            self.e.energy,
+            [self.at[v] for v in unit.duties],
+            [self.at[v] for v in unit.works],
+            [self.mass_flow(self.streams[c]) for c in (*unit.inlets, *unit.outlets)],
+        )
 
     def _masses(self, amounts: Sequence[str]) -> tuple[float, ...]:
         if self._molar_masses is None:
@@ -1164,6 +1303,9 @@ class Certified:
     certificate: SolutionCertificate
     recomposed_floats: int
     stream_points: tuple[StreamPoint, ...]
+    #: ADR 0081 D5: each flowing connection's source, `point`, `routed` or `rediscovered` (a
+    #: side number outside the certificate).
+    stream_sources: tuple[tuple[str, str], ...] = ()
 
 
 def certify(
@@ -1216,7 +1358,9 @@ def certify(
         statements=STATEMENTS,
         phase_report=evidence.phase_report,
     )
-    return Certified(certificate, verifier.recomposed_floats, verifier.stream_points)
+    return Certified(
+        certificate, verifier.recomposed_floats, verifier.stream_points, verifier.stream_sources
+    )
 
 
 def _unscreened(reason: str) -> RegularityEvidence:
