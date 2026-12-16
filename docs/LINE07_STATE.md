@@ -35,7 +35,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   check claim 3) and VERIFY-1 (the phase check does not bind a claimed point's T, P to x; codex VS1-CHK item 1, shown on
   `_judge`). Codex STAB-1 sent (reply-by 2026-12-16T18:00Z).
 - Worktrees: rr (wp/RR), pol (wp/POL), k0 (wp/K0 f9d1396e), k1p (pilot/K1P), w3 (wp/W3),
-  stab1 (wp/STAB1), vs1 (wp/VS1), codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
+  stab1 (wp/STAB1), codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
@@ -44,7 +44,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 | PERF (P0, P1) | 12-13 | 12-15 | 12-16 10:40Z (749f67ef) | F5 cold 398 -> 108 s; CI 4 h 50 min |
 | RR | 12-14 | 12-15 (f7952f53) | after PERF, close-out, CI | 903 capped RR calls -> 0 |
 | POL | 12-14 | 12-15 (428acc01) | after PERF, close-out, CI | F0 `--diff` |
-| STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 09:20Z (79 min); FL1-WO1 10:15Z (43 min) | | combined branch wp/STAB1; VS1-WO1 from 09:20Z on wp/VS1 |
+| STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 09:20Z (79 min); FL1-WO1 10:15Z (43 min); VS1-WO1 10:53Z (41 min) | | combined branch wp/STAB1; VS1-WO2 from 11:05Z |
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -73,10 +73,9 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**FL1-WO1 judged PASS** (wp/STAB1 134409c8; F5 cold 16.9 s diagnostic). **Agent running: opus-engineer VS1-WO1** (brief `docs/briefs/LINE07-VS1-WO1.md`,
-worktree `.claude/worktrees/vs1`, branch wp/VS1 from e94c384f; merges into wp/STAB1 after; DECISION in LINE07_DECISIONS
-"VS1 parallel"). Then WO-VS1-2..4 (ADR 0081 "Work orders"). On wp/PERF's merge: launch RR close-out (`docs/briefs/LINE07-RR-close.md`, sonnet-implementer). On its report: judge on the brief's
-acceptance alone, `git -C .claude/worktrees/stab1 status`, ListAgents. Background: hub inbox watcher
+STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). **Agents running: opus-engineer
+VS1-WO2** (certify on the claim; brief `docs/briefs/LINE07-VS1-WO2.md`, worktree stab1) **and sonnet-implementer RR
+close-out** (worktree rr). Then WO-VS1-3, WO-VS1-4, merge main (after RR), one re-take, reviewer, CI, merge. Background: hub inbox watcher
 (`hubmsg wait` PID 1911533; restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until
 Thu 2026-12-17 13:00 CET; the cards authorised STAB1-WO1's start.
 
