@@ -70,6 +70,17 @@ returns a witness stages that witness's slot once and solves at the point's (T, 
 it and the closure's labels return, the closure is stable `within_tau_beta` (LINE07-X08 round 3,
 ruling 2). The box ends' TP flashes prove the root inside the box; a failure there refuses the
 point.
+**The early union** (ADR 0064 Amendment 4, 64-i; Michelsen 1987, Michelsen and Mollerup ch. 11,
+12): at a bracket whose ends hold S slots each (S the feed's support) and share S − 1 of them,
+matched one to one on (model, root), the union (lo's slots and hi's other one) is solved with T
+free from the lever amounts at the bracket's midpoint, instead of bisecting T onto the invariant
+point. It is speculative: it is accepted only if the solve returns a converged state (recomputed
+there) with every slot above τ_β n, T inside the bracket, no two slots collapsed, and a stability
+test that passes with an answered job on every candidate model; a rejection is recorded, and
+every rejection but `no_convergence` settles its pair of end keys for the flash. Otherwise the
+bisection runs as before. The TP flash's apparent set change at an invariant T lies within
+τ_tm/|dtm*/dT| of it (FL1 §2.5: 2.35e-7 K at the X08 drum), so the end path's union may
+converge outside its own final bracket, and that is not an error (64-k).
 **TV, PBETA, TBETA** (D1; F5-W2b). The free variable is T for PBETA and P for TV and TBETA
 (the fixed-set Newton's last unknown, its rows' d_t or d_p); the spec row is (Σ_p n_p v_p − V)/V
 or (Σ_{p of the phase's model} n_p − β n)/n. The bracket on the free variable runs over the TP
@@ -138,6 +149,9 @@ type Array = NDArray[np.float64]
 type Form = Literal["TP", "PH", "PS", "TV", "PBETA", "TBETA"]
 #: A given opening (module docstring): `opening(z, T, P)` -> the slots of the provider's TP flash.
 type Opening = Callable[[Array, float, float], Sequence[Slot]]
+#: 64-i's key of an end set (`_kappa`), and the key pair an early attempt settles.
+type _Kappa = tuple[tuple[str, int], ...]
+type _Pair = tuple[_Kappa, _Kappa]
 
 #: ADR 0064 D1's removal threshold on a slot's amount fraction.
 TAU_BETA: Final = 1e-12
@@ -151,6 +165,13 @@ _LN_F_TARGET: Final = 1e-10  # D1's ln-fugacity residual target (O-2)
 #: The specs whose free variable is T, and those whose free variable is P (ADR 0064 D1).
 _FREE_T: Final = ("PH", "PS", "PBETA")
 _FREE_P: Final = ("TV", "TBETA")
+#: ADR 0064 Amendment 4 (64-i): PH and PS attempt the early union; False restores today's
+#: `_bracketed` bit for bit (E-F5-11's EU switch).
+_EARLY_UNION = True
+#: 64-i A1's bounds on the attempt's returned state, recomputed there: the balance rows and the
+#: spec row (the ln-fugacity rows take `_LN_F_TARGET`).
+_EARLY_BALANCE: Final = 1e-11
+_EARLY_SPEC: Final = 1e-11
 
 
 @dataclass(frozen=True, slots=True)
@@ -1618,9 +1639,11 @@ def _bracketed(
     the union) whose test returns a witness stages its slot once and solves at TP: dropped by
     τ_β with the closure's labels returned, the closure is stable `within_tau_beta`. With
     `opening` the in-set solve is accepted whatever its test reports and there is no τ_β
-    closure (module docstring, "A given opening")."""
+    closure (module docstring, "A given opening"). Without `opening`, each bracket also tries the
+    early union (`_early_union`, ADR 0064 Amendment 4) after the in-set attempt."""
     name = "h" if form == "PH" else "s"
     given = opening is not None
+    settled: set[_Pair] = set()
 
     def at(t: float) -> tuple[list[Slot], float]:
         slots, *_ = _tp(face, z, t, p, None, point, reverse, opening)
@@ -1655,6 +1678,13 @@ def _bracketed(
                     records.append(f"bracket [{lo!r}, {hi!r}] K, one set")
                     return slots, t, residual, count, report, {s.phase for s in slots}
                 records.append(f"fixed-set solve on [{lo!r}, {hi!r}] K not stable")
+        if _EARLY_UNION and not given:
+            early = _early_union(
+                face, z, p, target, name, lo, hi, s_lo, s_hi, reverse, settled, records
+            )
+            if early is not None:
+                slots, t, residual, count, report = early
+                return slots, t, residual, count, report, {s.phase for s in slots}
         if hi - lo <= 1e-12 * hi:
             break
         mid = 0.5 * (lo + hi)
@@ -1686,6 +1716,209 @@ def _bracketed(
         report = closed[0]
         records.append(closed[1])
     return slots, t, residual, count, report, {s.phase for s in slots}
+
+
+def _kappa(slots: Sequence[Slot]) -> _Kappa:
+    """64-i's key of an end set: the sorted multiset of (model, root)."""
+    return tuple(sorted((s.model, s.root) for s in slots))
+
+
+def _early_union(
+    face: PhaseModelEvaluator,
+    z: Array,
+    p: float,
+    target: float,
+    name: str,
+    lo: float,
+    hi: float,
+    s_lo: Sequence[Slot],
+    s_hi: Sequence[Slot],
+    reverse: bool,
+    settled: set[_Pair],
+    records: list[str],
+) -> tuple[list[Slot], float, float, int, TangentPlaneReport] | None:
+    """ADR 0064 Amendment 4 (64-i): the early union at the bracket [lo, hi] of PH (`name` "h")
+    or PS ("s"). Unless the key pair (κ(lo), κ(hi)) is settled, the gate G1 to G4 on the end
+    sets; where it holds, the union solved with T free from the gate's amounts at t0 = (lo +
+    hi)/2, accepted iff A1 to A5 hold. Speculative: it reads the ends and changes nothing but
+    `records` (its own record) and `settled` (every rejection but `no_convergence` settles the
+    pair). Returns the accepted slots, T, residual, Newton steps and test, else `None`."""
+    key = (_kappa(s_lo), _kappa(s_hi))
+    if key in settled:
+        return None
+    n_total = float(z.sum())
+    support = int(np.count_nonzero(z > 0.0))
+    # G1: both ends hold exactly S slots
+    if len(s_lo) != support or len(s_hi) != support:
+        return None
+    # G2: one to one on (model, root), closest pairs first (max|Δx|, then lo's, then hi's index)
+    pairs = sorted(
+        (float(np.max(np.abs(_x(a) - _x(b)))), i, j)
+        for i, a in enumerate(s_lo)
+        for j, b in enumerate(s_hi)
+        if a.model == b.model and a.root == b.root
+    )
+    used_lo: set[int] = set()
+    used_hi: set[int] = set()
+    for _, i, j in pairs:
+        if i not in used_lo and j not in used_hi:
+            used_lo.add(i)
+            used_hi.add(j)
+    free_hi = [j for j in range(len(s_hi)) if j not in used_hi]
+    if len(free_hi) != 1:
+        return None
+    extra = s_hi[free_hi[0]]
+    union = [*s_lo, replace(extra, phase=_next(s_lo, extra.model))]
+    # a state-determined order (`solve_set`'s, then the root), so that the lever's arithmetic does
+    # not depend on the ends' slot order (FL1.A7)
+    models = face.phase_models
+    union.sort(key=lambda s: (models.index(s.model), tuple(_x(s)), s.root))
+    # G3: no two slots of U share model and root within τ_comp
+    if _collapsed(face, union, None, p):
+        return None
+    # G4: `_lever`'s system at t0, unclamped, of full numerical rank with every amount > τ_β n
+    t0 = 0.5 * (lo + hi)
+    rows = [_x(s) for s in union]
+    try:
+        spec = []
+        for s in union:
+            point = _at(face, s.model, t0, p, np.asarray(s.n), s.root)
+            spec.append(point.h if name == "h" else point.s)
+        scale = abs(target) / n_total if target else 1.0
+        a = np.vstack([np.array(rows).T, np.array(spec)[None, :] / scale])
+        b = np.concatenate([z, [target / scale]])
+        amounts, _, rank, _ = np.linalg.lstsq(a, b, rcond=None)
+    except (FlashError, np.linalg.LinAlgError):
+        return None
+    if rank < len(union) or not bool(np.all(amounts > TAU_BETA * n_total)):
+        return None
+    start = [
+        replace(s, n=tuple(float(v) for v in amount * x))
+        for s, amount, x in zip(union, amounts, rows, strict=True)
+    ]
+    head = f"early union at [{lo!r}, {hi!r}] K"
+    form: Form = "PH" if name == "h" else "PS"
+    code = _early_code(face, start, z, p, t0, form, target, name, lo, hi, reverse)
+    if isinstance(code, str):
+        records.append(f"{head} not accepted: {code}")
+        if code != "no_convergence":
+            settled.add(key)
+        return None
+    slots, t, residual, count, removed, report = code
+    records.extend(removed)
+    records.append(f"{head}: union of {len(slots)} slots")
+    return slots, t, residual, count, report
+
+
+def _early_code(
+    face: PhaseModelEvaluator,
+    start: Sequence[Slot],
+    z: Array,
+    p: float,
+    t0: float,
+    form: Form,
+    target: float,
+    name: str,
+    lo: float,
+    hi: float,
+    reverse: bool,
+) -> str | tuple[list[Slot], float, float, int, list[str], TangentPlaneReport]:
+    """64-i's acceptance of the union `start`: the solved set (slots, T, residual, steps,
+    removal records, test) when A1 to A5 hold, else the rejection code."""
+    n_total = float(z.sum())
+    try:
+        slots, t, residual, count, removed = _union_solve(face, start, z, p, t0, form, target)
+    except (FlashError, np.linalg.LinAlgError):
+        return "no_convergence"
+    # A2 (before A1's residuals, which read the amounts): no slot removed, each amount finite
+    # and > τ_β n at the returned state
+    amounts = [sum(s.n) for s in slots]
+    if len(slots) != len(start) or not all(
+        math.isfinite(a) and a > TAU_BETA * n_total for a in amounts
+    ):
+        return "vanished"
+    # A1: the returned state converged, recomputed there
+    if not (math.isfinite(t) and _early_converged(face, slots, z, p, t, target, name)):
+        return "no_convergence"
+    if not lo <= t <= hi:  # A3
+        return "outside_bracket"
+    if _collapsed(face, slots, t, p):  # A4
+        return "collapsed"
+    report = _union_test(face, slots, t, p, reverse)  # A5
+    if report.result == "fail":
+        return "witness"
+    if report.result != "pass":
+        return f"unassessed ({report.reason})"
+    _, models = tested(face, slots)
+    scalar = {m for m, _ in report.solids}
+    for model in models:
+        if model not in scalar and not any(
+            o.model == model and math.isfinite(o.tm) for o in report.trials
+        ):
+            return f"unassessed (uncovered {model})"
+    return slots, t, residual, count, removed, report
+
+
+def _early_converged(
+    face: PhaseModelEvaluator,
+    slots: Sequence[Slot],
+    z: Array,
+    p: float,
+    t: float,
+    target: float,
+    name: str,
+) -> bool:
+    """64-i A1's bounds at the state: max |Δ ln f| ≤ `_LN_F_TARGET` (each (p, i) against the
+    first slot holding i), every balance row |Σ_p n_{p,i} − z_i|/z_i ≤ `_EARLY_BALANCE`, the
+    spec row |Σ_p n_p y_p − Y*|/(|Y*|/Σz) ≤ `_EARLY_SPEC`."""
+    n = np.array([s.n for s in slots], dtype=float)
+    ats = [_at(face, s.model, t, p, n[k], s.root) for k, s in enumerate(slots)]
+    on = z > 0.0
+    first: dict[int, float] = {}
+    worst = 0.0
+    for k, at in enumerate(ats):
+        held = np.flatnonzero(on & (n[k] > 0.0))
+        ln_f = np.log(n[k][held] / n[k].sum()) + at.ln_phi[held]
+        for i, value in zip((int(j) for j in held), ln_f.tolist(), strict=True):
+            if i in first:
+                worst = max(worst, abs(value - first[i]))
+            else:
+                first[i] = value
+    balance = float(np.max(np.abs(n.sum(axis=0)[on] - z[on]) / z[on]))
+    extensive = sum(float(n[k].sum()) * (at.h if name == "h" else at.s) for k, at in enumerate(ats))
+    scale = abs(target) / float(z.sum()) if target else 1.0
+    spec = abs(extensive - target) / scale
+    return worst <= _LN_F_TARGET and balance <= _EARLY_BALANCE and spec <= _EARLY_SPEC
+
+
+def _collapsed(face: PhaseModelEvaluator, slots: Sequence[Slot], t: float | None, p: float) -> bool:
+    """64-i G3 (`t` None) and A4: two slots share model and root within τ_comp in x (and, for
+    FLUID at `t`, within τ_comp in ln v)."""
+    for k, a in enumerate(slots):
+        for b in slots[k + 1 :]:
+            if a.model != b.model or a.root != b.root:
+                continue
+            if float(np.max(np.abs(_x(a) - _x(b)))) > TAU_COMP:
+                continue
+            if t is not None and face.fluid_model == "single":
+                v1 = _at(face, a.model, t, p, np.asarray(a.n), a.root).v
+                v2 = _at(face, b.model, t, p, np.asarray(b.n), b.root).v
+                if abs(math.log(v1) - math.log(v2)) > TAU_COMP:
+                    continue
+            return True
+    return False
+
+
+#: E-F5-11's seams: the early attempt's solve and its stability test (test doubles replace
+#: these names; the flash's other solves and tests are untouched).
+_union_solve = solve_set
+
+
+def _union_test(
+    face: PhaseModelEvaluator, slots: Sequence[Slot], t: float, p: float, reverse: bool
+) -> TangentPlaneReport:
+    """The early attempt's stability test (`_test`; a seam of E-F5-11)."""
+    return _test(face, slots, t, p, reverse)
 
 
 def _lever(
