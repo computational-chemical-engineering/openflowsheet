@@ -1265,9 +1265,9 @@ class _Verifier:
             checks += audit_checks(provider, state)
         for connection, source in self.sources.items():
             stream = self.streams[connection]
-            claim = self.claims.get(source.point)
+            parent = self.claims.get(source.point)
             check_id = f"audit.stream_point.{connection}"
-            if source.state != "verified" or not isinstance(claim, ClaimedState):
+            if source.state != "verified" or not isinstance(parent, ClaimedState):
                 reason = f"stream_point_unsourced({connection}, {source.point})"
                 checks.append(
                     unsupported(
@@ -1291,9 +1291,9 @@ class _Verifier:
             checks.append(
                 stream_check(
                     connection,
-                    claim.temperature,
-                    [claim.slots[member.index] for member in source.members],
-                    [slot for j, slot in enumerate(claim.slots) if j not in indices],
+                    parent.temperature,
+                    [parent.slots[member.index] for member in source.members],
+                    [slot for j, slot in enumerate(parent.slots) if j not in indices],
                     state_found,
                 )
             )
