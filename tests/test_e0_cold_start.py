@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import copy
 import re
+import threading
+import time
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
@@ -200,6 +202,41 @@ def test_b_a_part_whose_loader_raises_once_is_retried() -> None:
         store.record(sha)
     assert store.record(sha) == record
     assert calls == 2
+
+
+def test_b_two_threads_reading_one_part_import_it_once_and_no_other() -> None:
+    """Review S1: the second of two concurrent first reads of one part waits for the first and
+    then finds the record; it does not take the miss branch and import every part."""
+    first, second = _index_shas()[:2]
+    full = INSTALLATION_LEGACY.store()
+    records = {sha: full.record(sha) for sha in (first, second)}
+    calls: dict[str, int] = {first: 0, second: 0}
+    entered = threading.Event()
+
+    def loader(sha: str) -> Callable[[], list[Mapping[str, Any]]]:
+        def load() -> list[Mapping[str, Any]]:
+            calls[sha] += 1
+            if sha == first:
+                entered.set()
+                time.sleep(0.2)
+            record = records[sha]
+            assert record is not None
+            return [record]
+
+        return load
+
+    parts = {first: loader(first), second: loader(second)}
+    store = LegacyStore.by_digest(lambda: parts).store()
+    found: list[Any] = []
+    one = threading.Thread(target=lambda: found.append(store.record(first)))
+    one.start()
+    assert entered.wait(5)
+    two = threading.Thread(target=lambda: found.append(store.record(first)))
+    two.start()
+    one.join(5)
+    two.join(5)
+    assert found == [records[first], records[first]]
+    assert calls == {first: 1, second: 0}
 
 
 @pytest.mark.parametrize(

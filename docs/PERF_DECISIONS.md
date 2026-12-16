@@ -1189,3 +1189,16 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   after the E0-3 re-take; `test_e_f3_11` fails identically at dafaaa97 (catalogue misses for `verify/` codes, not E0).
 - Left over: the syn001 column stack in `model_signatures`' tables (about 85 ms of import beyond scipy.sparse) needs
   those tables restructured; `registry` (0.08 s) is outside §10.3; F5's `start` (1.03 s) is flash numerics.
+- 2026-12-16 E0 review (docs/reviews/E0-review.md, 0 must-fix) fix round (orchestrator):
+  - S1 fixed: `_PartStore._load` re-checks the requested SHA under the lock (records/stack.py), so a second concurrent
+    first read of one part returns instead of importing every part; test
+    `test_b_two_threads_reading_one_part_import_it_once_and_no_other` (fails without the re-check, passes with it).
+  - S2 (amends E0-3's text): the registry_sha256 re-take also means bundles recorded before E0 that used `legacy-yaml`
+    replay as `compatible_reproduction` instead of `exact_replay` (replay_v2.py:196-197, 266-270); accepted under the
+    pre-1.0 policy (no user bundles exist; honest provenance kept). The stated alternative (leave legacy.py untouched)
+    would also need `available_parts` moved out of legacy.py.
+  - E0-1 amends PERF-P2-design §10.3's "a record whose bytes do not match fails at open": file bytes are still checked
+    at open; a stale per-record SHA in the index is refused at the first read of its file (or at a listing).
+  - Follow-ups, not E0: the parse-equality test checks nothing on a host without libyaml (note); the message catalogue
+    and extension discovery already send extension YAML to the C loader, so a deeply nested extension file can crash
+    the process (pre-existing; to the next code-health item).

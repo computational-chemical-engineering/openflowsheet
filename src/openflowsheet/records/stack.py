@@ -83,6 +83,11 @@ class _PartStore(RecordStore):
 
     def _load(self, sha: str | None) -> None:
         with self._filling:
+            # Another thread may have loaded the part while this one waited (review S1): re-check
+            # under the lock, so a second first-read of one part neither imports every part nor
+            # meets a refusal that depends on thread timing.
+            if sha is not None and super().object_bytes(sha) is not None:
+                return
             if sha is None or sha not in self._parts:
                 loaders = list(dict.fromkeys(self._parts.values()))
             else:
