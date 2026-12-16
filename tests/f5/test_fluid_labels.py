@@ -41,7 +41,6 @@ from compose_support import SUBSTREAM, method  # noqa: E402
 from m04_schema_fixtures import machine_class  # noqa: E402
 from material_support import ELEMENTAL  # noqa: E402
 from test_x08_lock import x08_lock  # noqa: E402
-from x08_platform_support import same_or_within_policy  # noqa: E402
 
 from openflowsheet.material.phase_id import PhaseId  # noqa: E402
 from openflowsheet.methods.native import NativeProvider, compose_method  # noqa: E402
@@ -124,7 +123,9 @@ PINNED_ON: Final = "x86_64/Haswell"
 def _half_masses(liquid: float, vapour: float) -> bool:
     if machine_class() == PINNED_ON:
         return (liquid, vapour) == HALF_MASSES
-    return same_or_within_policy(liquid, vapour)
+    # D2.1 itself, not `same_or_within_policy`: that one is bitwise on every Linux x86-64, but the
+    # last bit follows the kernel (x86_64/SkylakeX is not PINNED_ON; CI 49822754424, STAB1F-CI-1)
+    return abs(liquid - vapour) <= 1e-9 * max(abs(liquid), abs(vapour))
 
 
 @pytest.mark.parametrize("beta", [0.25, 0.5, 0.75])
