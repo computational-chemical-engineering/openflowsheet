@@ -3945,3 +3945,13 @@ it. P1 code complete; next PERF-6.
   design PERF-P2-design §10.3; E0-0 then E0 in one Opus WO, wall-clock rule) starts on wp/E0 from dafaaa97, worktree
   e0; brief `docs/briefs/LINE07-E0.md`. Alternative: wait for the merge and branch from main. Reversible by: dropping
   wp/E0. Stale watcher on the cancelled wp/STAB1 run 49812638058 killed.
+- 2026-12-16 DECISION LINE07-E0-judged: E0 (opus-engineer, about 282k tokens, 68 min) PASS on A-E at wp/E0 8d41ab21.
+  E0-0 at dafaaa97: F5 cold 3.562 s (import 0.856, store 0.817, registry 0.079, start 1.035); `start` is the drum's
+  initial flash (also in the warm process), not cold-start cost, so the design's scenario thresholds were replaced by
+  measured ones written before code (f35357ab): F5 cold <= 2.75, F1 cold <= 1.25, import <= 0.70, store <= 0.08 s.
+  After: F5 cold 2.539 s, F1 cold 1.069 s, import 0.640, store 0.001 s; digests equal; suites per test equal (4 092).
+  Orchestrator spot-check: tests/test_e0_cold_start.py 10 passed; F0 PASS M1 50/50 .. M9 42/42. Decisions E0-1 (stale
+  index refused at first read), E0-2 (user-file loader stays Python: C loader segfaults on deep nesting), E0-3
+  (registry_sha256 re-taken 7887fe75 -> 84ab0c02) go to the reviewer (`docs/briefs/LINE07-E0-review.md`). Left over:
+  about 85 ms syn001 import; registry 0.08 s. Pre-existing failure `test_e_f3_11` (missing catalogue entries for
+  `verify/` codes) also at dafaaa97: a separate item.
