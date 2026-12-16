@@ -324,35 +324,41 @@ def report(paths: Sequence[Path]) -> int:
 
 @contextmanager
 def _counted(force_v1: bool) -> Iterator[Counter[str]]:
-    from openflowsheet.phase import stability, trials  # noqa: PLC0415
+    """Face evaluations (`evaluate` on the face `run_trial_set` is handed: the v1 jobs'
+    `evaluate_point` and job 2's `_held_points` both end there) inside each trial set."""
+    import importlib  # noqa: PLC0415
 
+    # by module path: `openflowsheet.phase` re-exports a function named `stability`
+    stability = importlib.import_module("openflowsheet.phase.stability")
+    trials = importlib.import_module("openflowsheet.phase.trials")
     counts: Counter[str] = Counter()
-    inside = [False]
-    evaluate, run_set = trials.evaluate_point, stability.run_trial_set
+    run_set = stability.run_trial_set
 
-    def counted_evaluate(*arguments: Any, **keywords: Any) -> Any:
-        if inside[0]:
-            counts["evaluations"] += 1
-        return evaluate(*arguments, **keywords)
-
-    def counted_set(*arguments: Any, **keywords: Any) -> Any:
+    def counted_set(evaluator: Any, *arguments: Any, **keywords: Any) -> Any:
         if force_v1:
             keywords["trial_set"] = trials.TRIAL_SET_V1
-        inside[0] = True
+        kind = type(evaluator)
+        evaluate = kind.evaluate
+
+        def counted_evaluate(face: Any, *a: Any, **k: Any) -> Any:
+            counts["evaluations"] += 1
+            return evaluate(face, *a, **k)
+
+        kind.evaluate = counted_evaluate
         try:
-            run = run_set(*arguments, **keywords)
+            run = run_set(evaluator, *arguments, **keywords)
         finally:
-            inside[0] = False
+            kind.evaluate = evaluate
         counts["tests"] += 1
         counts["skipped"] += bool(run.skipped)
+        counts["job2"] += any(o.trial.startswith(trials.IDEAL_VAPOUR) for o in run.outcomes)
         return run
 
-    trials.evaluate_point = counted_evaluate
     stability.run_trial_set = counted_set
     try:
         yield counts
     finally:
-        trials.evaluate_point, stability.run_trial_set = evaluate, run_set
+        stability.run_trial_set = run_set
 
 
 def cost() -> int:
@@ -367,7 +373,8 @@ def cost() -> int:
     print(
         f"{verdict} cost (STAB1.A12, F5 direct): trial-job face evaluations v1 {v1} "
         f"({measured['v1'][0]['tests']} tests; {measured['v1'][1]} {measured['v1'][2]}), v2 {v2} "
-        f"({measured['v2'][0]['tests']} tests, job 2 skipped at {measured['v2'][0]['skipped']}; "
+        f"({measured['v2'][0]['tests']} tests, job 2 run at {measured['v2'][0]['job2']}, skipped "
+        f"at {measured['v2'][0]['skipped']}; "
         f"{measured['v2'][1]} {measured['v2'][2]}): v2 - v1 = {share:+.1%} of v1 (band "
         f"{BAND:.0%}; above {REPORT_ABOVE:.0%} goes to the design lane: "
         f"{'yes' if share > REPORT_ABOVE else 'no'})"
