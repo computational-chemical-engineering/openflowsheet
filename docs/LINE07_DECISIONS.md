@@ -3877,3 +3877,26 @@ it. P1 code complete; next PERF-6.
   x86_64/Haswell only, KKT everywhere); before-push checks clean; old run cancelled; CI 49799895636 (watch log
   `~/.cache/line07/rr-ci-49799895636.watch`). Lesson for every close-out: an exact float pin on a BLAS path needs
   the PINNED_ON guard before the push (the combined branch's re-take must check its new pins for this).
+
+## 2026-12-16 STAB1 combined close-out judged (opus-engineer, about 397k tokens, 1 h 05 min); one STOP ruled
+
+- wp/STAB1 f01eef21 (merge wp/RR f713c95d; two conflicts resolved keeping both sides), 4fb1537d + 633ac45a (one re-take,
+  cause per pin, PINNED_ON guards on the native PR digest and the Q4.A8 masses), census fixes 3dfc1f06/224a330c/b86a3525,
+  569d8c29 log, 61db6b48 manifest `evidence/STAB1/633ac45a.../manifest.json` `tested` (STAB1, FL1, VS1) with harvest
+  HARVEST_SIZE (130, 1340, 193). F5 VERIFIED 46 (id, result) (WO-VS1-4's 42 + VR's 4). STAB1.A11 met (cold, c1, c2
+  VERIFIED, state within (γ), 1.43e-14 rel, FL1's); A13 (d) F0 PASS; FL1.A14 met (3 drum early-union records); A14
+  census 341 certified passes, no witness at an unmutated state (3 at deliberately mutated test states: E-VS1-10.5,
+  E-VS1-4, E-VS1-6.7; DECISION STAB1-close-5 not decisive; for the reviewer). PERF counts 14 937 / 5 628 -> 640 / 415.
+  F5 cold median 3.452 s (parent 37.391 s); c2 1.676 s (35.988 s); certify 0.3338 s. Suites: f5 658 passed 14 xfailed,
+  f6 584, x08+t03 50, t07 2351, t08_w2+m07a 194, perf 126, evidence+harvest+f1 804; F0, registry, doc_pages, ruff,
+  format, mypy (516) clean. Orchestrator spot-check: `tests/test_perf2_ab.py` 4 passed.
+- STOP STAB1-close-Q1 (A12 cost band) NOT ruled by the orchestrator: +17.6 % against the 15 % band both at the head
+  (380 -> 447) and on the STAB1-only base e94c384f (14 634 -> 17 208, 560 -> 595 tests, job 2 at 251, skipped at 344),
+  against the derivation's prediction +10.2 % (+1 490). The engineer's "FL1 removed the skip-rule tests" does not
+  explain the base figure; per job-2 test the base gives about 10 evaluations, the head 6.7. The prediction itself is
+  in question (design lane). It goes to the reviewer pass with these numbers; recorded as a miss in the manifest
+  meanwhile. Absolute cost at the head is small (67 face evaluations; F5 cold 3.45 s), so it does not block speed.
+- DECISION LINE07-RR-via-STAB1: wp/RR's head f713c95d fails two pins locally (PERF counts, F1 certificate digest;
+  moves RR never re-pinned); CI 49799895636 cancelled. RR lands inside wp/STAB1 (which merged it and re-took both), with
+  its own manifest `evidence/RR/...` `tested`: one CI run and one merge instead of two. Alternative: fix wp/RR and run
+  its CI (2.5 h). Reversible by: none needed (RR's commits are on wp/STAB1 unchanged).
