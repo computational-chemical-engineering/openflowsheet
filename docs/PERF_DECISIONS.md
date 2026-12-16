@@ -1088,3 +1088,40 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   platform, locks, thread pins in default-install; hiding CoolProp locally leaves 5628 (hypothesis "the CoolProp
   anchor" rejected). To an engineer: order or process-state dependence (a test defect) or solver nondeterminism (a
   defect). No re-pin and no platform gate until the cause is known.
+
+## 2026-12-16: LINE07-PERF-PINS: the default-install pins move with the OpenBLAS kernel (opus-engineer)
+
+- Cause (class 3, an environment difference that is not recorded): CPU-dependent OpenBLAS kernel selection. CI
+  49675451620's `default-install` job ran on an AMD EPYC 9V45 (AVX-512), where NumPy's and SciPy's bundled OpenBLAS
+  load the **SkylakeX** kernel; the `check (ubuntu-latest)` job ran on an EPYC 7763 with the **Haswell** kernel, as TR09
+  (Threadripper 2950X, `m04_schema_fixtures.machine_class()` = `x86_64/Haswell`). Evidence: the THM-09 line R-796 prints
+  (`perf-ci-default-install.log:1039` `cpu_model=AMD EPYC 9V45 ... openblas_numpy=SkylakeX openblas_scipy=SkylakeX`;
+  `perf-ci-checkubuntulatest.log:1180` `cpu_model=AMD EPYC 7763 ... Haswell`) and `test_m04_schemas.py`'s E41 skip
+  ("this is x86_64/SkylakeX") in the default-install log only. Installed sets differ only by the server and coolprop
+  extras (numpy 2.2.4, scipy 1.15.3, casadi 3.8.0 in both).
+- Reproduced on TR09 by the kernel alone (`OPENBLAS_CORETYPE=Sandybridge`, the three tests in isolation, thread pins):
+  the same three failures with the CI signature: F5 drum on [6375]*3 (off [73319]*8; SkylakeX 6691 / 35889; pins
+  5628 / 14937), F4-cold certificate 6e19e471... (pin de76bd51...), judge row `differing=F1:cold,F1:replay,F4:cold,
+  F5D:cold`. In that set F4's and F5D's `x_sha256` also differ from count-run3; F1 cold and replay are equal (the v2
+  route's digests did not move). Hits (M0 4, M1 1, M2 0), outcome CONVERGED/VERIFIED and the off/on byte equality held.
+  Controls: the same three alone at the Haswell kernel 3 passed (651 s); with NumPy's own SIMD dispatch off
+  (`NPY_DISABLE_CPU_FEATURES="AVX AVX2 FMA3 F16C"`, Haswell BLAS) 5628 and the digests held, so NumPy's ufunc dispatch
+  is not the lever here. Not test order or process state: the certificate samples come from a fresh child, and both
+  isolated runs reproduce in-process and child results.
+- DECISION PERF-pins-1: the PERF exact pins (F5 counts, `fresh` certificate and x digests, the judge's `differing=`
+  row) are judged on the class they were taken on, `PINNED_ON = "x86_64/Haswell"` by E41's `machine_class()`
+  (`scripts/m04_schema_fixtures.py`), unchanged there. Elsewhere the discrete and structural assertions still run (hits,
+  outcome, A/B bytes, three equal on-counts below eight equal off-counts, binding, hash scheme, bundle digest equality,
+  the judge's missing/unexpected/presence/pins/bundle fields, VR's pairs among the differing ones) and the test skips
+  with the measured values (pre-1.0 policy: a working pin reports a diff). No pin value changed. This also covers the
+  arm, macOS and Windows values (ADR 0080). Alternative: F0's `ref-x86-64` (CPU-model list), which would stop CI's
+  Haswell runners from judging the pins. Reversible by reverting the commit.
+- OPEN to the design lane (not fixed; provenance): `run/manifest.py` `Environment` records the BLAS name and version
+  but not the runtime OpenBLAS kernel, and `replay_rules._alike_and_pinned` gives `exact_replay` on an equal identity,
+  version and threads. A bundle written on a SkylakeX host and replayed on a Haswell host is therefore an exact replay
+  candidate although F4/F5D-class floats differ between the two. Recording the kernel (as `machine_class()` reads it)
+  would change the manifest document and F0's inputs: an ADR 0007 D6 question.
+- Checks after the change (thread pins): `test_perf2_ab.py` + `test_perf2_reconstruct.py` at the Haswell kernel 44
+  passed (775 s); the three tests at `OPENBLAS_CORETYPE=Sandybridge` 1 passed, 2 skipped with the measured diff; the
+  three in a fresh default-install venv (`pip install -c requirements.lock -e '.[dev]'`, no extras) 3 passed (743 s).
+  `mypy` clean (514 files), `ruff check .` and `ruff format --check .` clean.

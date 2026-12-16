@@ -39,6 +39,9 @@ import pytest
 
 ROOT: Final = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from m04_schema_fixtures import machine_class  # noqa: E402
 
 from benchmarks.perf import reconstruct, run  # noqa: E402
 from benchmarks.perf.run import identity_across  # noqa: E402
@@ -356,6 +359,12 @@ VR_DIFFERING: Final = "F1:cold,F1:replay,F5D:cold"
 #: F1's canonical bundle-certificate digest before VR (wp/PERF 600a4d34, timing-run4-f1replay's one
 #: bundle digest on all five replays).
 PRE_VR_F1_CANONICAL: Final = "ea1ace6540a52cb9c4c46edcbc225369c319569b683db16e06d725e2f99049fa"
+#: The machine class (CPU architecture and OpenBLAS kernel) the reference samples were taken on:
+#: TR09 and CI's Haswell-kernel x86-64 runners. The `fresh` samples' digests and the judge's
+#: `differing=` row are compared exactly there only: another OpenBLAS kernel moves F4's and F5D's
+#: certificate and x digests (DECISION PERF-pins-1: SkylakeX, CI 49675451620 default-install;
+#: Sandybridge forced on TR09).
+PINNED_ON: Final = "x86_64/Haswell"
 
 
 def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> None:
@@ -364,11 +373,19 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
     samples = reconstruct.load_samples(fresh)
     reference = reconstruct.load_samples(reconstruct.HEAD_SAMPLES)
     assert sorted(samples) == ["F1-cold-1", "F1-replay-1", "F4-cold-1", "F5D-cold-1"]
+    here = machine_class()
+    moved = []
     for key, sample in samples.items():
         assert run.binding_required(PROTOCOL, sample)
         expected = VR_MOVED.get(key, reference[key]["certificate_sha256"])
-        assert sample["certificate_sha256"] == expected
-        assert sample["x_sha256"] == reference[key]["x_sha256"]
+        if here == PINNED_ON:
+            assert sample["certificate_sha256"] == expected
+            assert sample["x_sha256"] == reference[key]["x_sha256"]
+        elif (sample["certificate_sha256"], sample["x_sha256"]) != (
+            expected,
+            reference[key]["x_sha256"],
+        ):
+            moved.append(key)
         assert sample["hash_scheme"] == run.HASH_SCHEME
         assert not [f for f in sample["flags"] if f.startswith("certificate_bundle_")]  # load may
         bundle = reconstruct.bundle_of(sample)
@@ -385,6 +402,11 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
         # The pack was built before VR (see VR_MOVED): it holds the pre-VR F1 bundle certificate.
         packed = reconstruct.DEFAULT_PACK / "head/F1-cold-1/bundle" / reconstruct.CERTIFICATE
         assert hashlib.sha256(packed.read_bytes()).hexdigest() == PRE_VR_F1_CANONICAL
+    if here != PINNED_ON:
+        pytest.skip(
+            f"digests judged on {PINNED_ON} only, this is {here}: certificate or x moved on "
+            f"{','.join(moved) or '-'} (DECISION PERF-pins-1)"
+        )
 
 
 #: In a control's edit: the sample's own canonical digest (a bundle digest no mismatch can catch).
@@ -412,8 +434,20 @@ def test_a_new_sample_set_meets_the_presence_rules(
     registered move remain."""
     code, line = _judge([reconstruct.HEAD_SAMPLES, fresh], capsys)
     assert code == 1
-    expected = f"missing=- unexpected=- differing={VR_DIFFERING} presence=- pins=F5D:cold bundle=-"
-    assert expected in line
+    fields = dict(f.split("=", 1) for f in line.split() if "=" in f)
+    assert {k: fields[k] for k in ("missing", "unexpected", "presence", "pins", "bundle")} == {
+        "missing": "-",
+        "unexpected": "-",
+        "presence": "-",
+        "pins": "F5D:cold",
+        "bundle": "-",
+    }
+    # Off the pinned class an OpenBLAS kernel's moves add pairs to VR's (DECISION PERF-pins-1).
+    differing = fields["differing"]
+    if machine_class() == PINNED_ON:
+        assert differing == VR_DIFFERING
+    else:
+        assert set(VR_DIFFERING.split(",")) <= set(differing.split(","))
     assert not any(
         run.binding_required(PROTOCOL, s)
         for path in (*reconstruct.P0_SETS, reconstruct.HEAD_SAMPLES)
