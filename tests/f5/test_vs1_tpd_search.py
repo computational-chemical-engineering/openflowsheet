@@ -17,6 +17,7 @@ import ast
 import json
 import math
 import sys
+from dataclasses import replace
 from decimal import Decimal, localcontext
 from pathlib import Path
 from types import SimpleNamespace
@@ -500,6 +501,53 @@ def test_e_vs1_6_7_the_narrow_basin(sigma: str) -> None:
         assert swept.result == "fail" and _rel(least, _f(ref["grid_least_tm"]), 1e-6)
     else:
         assert swept.result == "pass" and least is not None and least > -1e-8
+
+
+# -- D7 at a pure solid (STAB1 review should-fix 1) ---------------------------------------------
+
+
+class _Ice(_Narrow):
+    """A binary `single` face with one ideal fluid (ln φ = 0, one root) and the pure solid
+    `SOLID(A)`, ln φ_A^S = `ln_phi_s` at every (T, P): at the fluid claim x = (0.5, 0.5),
+    d_A = ln 0.5 and the solid's scalar tm* = ln_phi_s − ln 0.5."""
+
+    phase_models = ("FLUID", "SOLID(A)")
+
+    def __init__(self, ln_phi_s: float) -> None:
+        super().__init__(1.0)
+        self.a, self.ln_phi_s = 0.0, ln_phi_s
+
+    def evaluate(self, phase: str, t: Any, p: Any, n: Any) -> PhaseModelValues:
+        found = super().evaluate("FLUID", t, p, n)
+        if phase == "FLUID":
+            return found
+        ln_phi = np.zeros_like(found.ln_phi.value)
+        ln_phi[0, :, 0] = self.ln_phi_s
+        zero = np.zeros_like(ln_phi)
+        field = type(found.ln_phi)(ln_phi, zero, zero, np.zeros((*ln_phi.shape, 2)))
+        return replace(found, phase=phase, ln_phi=field)
+
+
+@pytest.mark.parametrize(("ln_phi_s", "expected"), [(-2.0, "fail"), (0.0, "pass")])
+def test_a_claim_missing_a_precipitating_solid_fails(ln_phi_s: float, expected: str) -> None:
+    """ADR 0081 D7 (the search contains every job of the solver's final test): a fluid claim at
+    x = (0.5, 0.5) on a face whose pure solid `SOLID(A)` has tm* = ln φ_A^S − ln 0.5 < 0 fails
+    `stability` on the solid's scalar job; the same solid at tm* = ln 2 > 0 passes `local`."""
+    face = _Ice(ln_phi_s)
+    point, entry = _claim(face, "ice", 270.0, 1e5, [("FLUID", 0, (0.5, 0.5))])
+    row = _rows(face, point, entry)["stability"]
+    found = _search(face, point)
+    tm = ln_phi_s - math.log(0.5)
+    print(f"\nice ln phi_S {ln_phi_s}: {row.result} {row.value!r} {row.reason}; jobs {found.jobs}")
+    assert found.jobs.count("pure_phase[A]") == 1
+    assert row.result == expected
+    if expected == "fail":
+        assert found.witness is not None and found.witness.model == "SOLID(A)"
+        assert found.witness.job == "pure_phase[A]" and found.witness.tm == row.value
+        assert abs(tm - row.value) <= 1e-15
+    else:
+        assert row.reason == LOCAL_LIMITATION and row.value is not None
+        assert abs(row.value - tm) <= 1e-15
 
 
 # -- E-VS1-8: canonical claims -----------------------------------------------------------------

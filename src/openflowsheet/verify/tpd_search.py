@@ -17,8 +17,12 @@ over the support with W_i > 0 (a zero W_i contributes its limit 0).
 method; the unconfined fluid models of a `split` one): for each active phase j in signature order,
 base b = x_j: `as_is[<label>]` (W = b), `wilson_vapour[<label>]` (b·K), `wilson_liquid[<label>]`
 (b/K); then the `bases` a caller adds (the audit's z, D6) the same way; then `near_pure[<c>]` per
-support component (others 1e-10); then `ideal_vapour` (W = exp(d) on the support) on a `single`
-model whose face has R ≥ 2 roots and no composition-free K. Every job but `ideal_vapour` takes
+support component (others 1e-10); then `pure_phase[<c>]`, the scalar test (one evaluation at the
+unit vector of c, tm* = ln φ_c − d_c), for each fluid model whose declared support meets the
+point's in c alone (DECISION VS1-WO1-3) and for each pure solid `SOLID(<c>[,<form>])` with c in the
+support (the solver's final test runs it, ADR 0081 D7; STAB1 review should-fix 1); then
+`ideal_vapour` (W = exp(d) on the support) on a `single` model whose face has R ≥ 2 roots and no
+composition-free K. Every job but `ideal_vapour` takes
 ln φ on the least-Gibbs present root at every evaluation (the envelope); `ideal_vapour` runs on
 the largest present root. K is ADR 0064 D2's: `saturation_pressures(T)/P`, else composition-free
 φ^L/φ^V, else Wilson's from `critical_constants`, else the Wilson jobs are skipped and recorded.
@@ -265,6 +269,18 @@ def _candidates(face: PhaseModelEvaluator) -> tuple[str, ...]:
     return tuple(m for m in face.phase_models if "(" not in m and not m.startswith("SOLID"))
 
 
+def _solid(face: PhaseModelEvaluator, model: str, on: NDArray[np.bool_]) -> int | None:
+    """The support component of a pure solid `SOLID(<c>[,<form>])` (its scalar test, as in
+    the solver's final test, ADR 0064 D2), else `None` (not a solid, or c outside the support)."""
+    if not (model.startswith("SOLID(") and model.endswith(")")):
+        return None
+    component = model[len("SOLID(") : -1].partition(",")[0]
+    if component not in face.components:
+        return None
+    k = face.components.index(component)
+    return k if bool(on[k]) else None
+
+
 def _narrow(face: PhaseModelEvaluator, model: str, on: NDArray[np.bool_]) -> int | None:
     """The one component in which `model`'s declared proper support (Q4.R8, the face's
     `supports`) meets the point's, else `None` (DECISION VS1-WO1-3: such a model takes the
@@ -400,6 +416,11 @@ def _jobs(
         if met is not None:
             pure = np.eye(on.size)[met]
             jobs.append((f"pure_phase[{face.components[met]}]", model, "pure", pure))
+    for model in face.phase_models:
+        solid = _solid(face, model, on)
+        if solid is not None:
+            pure = np.eye(on.size)[solid]
+            jobs.append((f"pure_phase[{face.components[solid]}]", model, "pure", pure))
     if (
         face.fluid_model == "single"
         and not getattr(face, "composition_free_k", False)
