@@ -16,16 +16,19 @@ is changed). The rows are collected while a pytest selection runs (`collect`) or
 c1 and c2 run on the direct route (`f5`; c1, c2 as `benchmarks/perf/protocol.json`'s F5
 changes); each collector writes one JSON line per certified pass. `report` merges the files.
 
-**Cost (STAB1.A12).** F5's case on the direct route twice, the trial set as registered
-(F5-trials-v2) and forced to F5-trials-v1 at every stability test: the face evaluations inside
-the trial jobs (`phase.trials.evaluate_point` calls under `run_trial_set`), the tests and the
-tests where the skip rule S dropped job 2. Band: v2 - v1 <= 15 % of v1 (a count above 12 % is
-reported to the design lane, STAB1-Q8).
+**Cost (STAB1.A12', the STAB1 review's criterion replacing A12's 15 % band, which stays recorded
+as missed).** F5's case on the direct route twice, the trial set as registered (F5-trials-v2) and
+forced to F5-trials-v1 at every stability test: the face evaluations inside the trial jobs
+(`phase.trials.evaluate_point` calls under `run_trial_set`), the tests, the tests where the skip
+rule S dropped job 2, and job 2's own face evaluations. PASS iff (i) no test runs job 2 after an
+earlier job retained a witness (S applied) and (ii) job 2 costs at most 10 face evaluations per
+run on average. v2 - v1 on v2's own flow is reported as information, with no band (A12' (iv)).
+`cost --no-skip` runs v2 with S off, the falsifier of (i).
 
     PYTHONPATH=src:.:scripts python scripts/stab1_census.py collect OUT.jsonl -- tests/f5 ...
     PYTHONPATH=src:.:scripts python scripts/stab1_census.py f5 OUT.jsonl
     PYTHONPATH=src:.:scripts python scripts/stab1_census.py report OUT.jsonl ...
-    PYTHONPATH=src:.:scripts python scripts/stab1_census.py cost
+    PYTHONPATH=src:.:scripts python scripts/stab1_census.py cost [--no-skip]
     PYTHONPATH=src:.:scripts python scripts/stab1_census.py records   # FL1.A14's records
 
 Each prints one summary line (`SUMMARY ...` or `PASS`/`FAIL ...`). Thread pins: set
@@ -52,9 +55,8 @@ ROOT: Final = Path(__file__).resolve().parents[1]
 TERNARY_U: Final = np.arange(-120, 121) / 2.0
 #: Evaluations per face call (the S = 3 grid is evaluated in slices).
 CHUNK: Final = 8192
-#: A12's band and its report threshold (STAB1-Q8).
-BAND: Final = 0.15
-REPORT_ABOVE: Final = 0.12
+#: A12' (ii): job 2's mean face evaluations per run, at most (STAB1 review, STAB1-close-Q1).
+JOB2_EVALUATIONS: Final = 10
 
 
 def _bits(value: float) -> str:
@@ -335,9 +337,12 @@ def report(paths: Sequence[Path]) -> int:
 
 
 @contextmanager
-def _counted(force_v1: bool) -> Iterator[Counter[str]]:
+def _counted(force_v1: bool, skip: bool = True) -> Iterator[Counter[str]]:
     """Face evaluations (`evaluate` on the face `run_trial_set` is handed: the v1 jobs'
-    `evaluate_point` and job 2's `_held_points` both end there) inside each trial set."""
+    `evaluate_point` and job 2's `_held_points` both end there) inside each trial set; job 2's
+    share of them (`job2_evaluations`, its `_run_job` call with `held`) and the tests where job 2
+    ran after an earlier job retained a witness (`job2_after_witness`). `skip=False` turns S off
+    (the falsifier of A12' (i))."""
     import importlib  # noqa: PLC0415
 
     # by module path: `openflowsheet.phase` re-exports a function named `stability`
@@ -345,10 +350,20 @@ def _counted(force_v1: bool) -> Iterator[Counter[str]]:
     trials = importlib.import_module("openflowsheet.phase.trials")
     counts: Counter[str] = Counter()
     run_set = stability.run_trial_set
+    run_job = trials._run_job
+
+    def counted_job(*arguments: Any, **keywords: Any) -> Any:
+        before = counts["evaluations"]
+        found = run_job(*arguments, **keywords)
+        if keywords.get("held"):
+            counts["job2_evaluations"] += counts["evaluations"] - before
+        return found
 
     def counted_set(evaluator: Any, *arguments: Any, **keywords: Any) -> Any:
         if force_v1:
             keywords["trial_set"] = trials.TRIAL_SET_V1
+        if not skip:
+            keywords["skip"] = False
         kind = type(evaluator)
         evaluate = kind.evaluate
 
@@ -363,35 +378,50 @@ def _counted(force_v1: bool) -> Iterator[Counter[str]]:
             kind.evaluate = evaluate
         counts["tests"] += 1
         counts["skipped"] += bool(run.skipped)
-        counts["job2"] += any(o.trial.startswith(trials.IDEAL_VAPOUR) for o in run.outcomes)
+        ideal = [j for j, o in enumerate(run.outcomes) if o.trial.startswith(trials.IDEAL_VAPOUR)]
+        counts["job2"] += bool(ideal)
+        counts["job2_after_witness"] += any(
+            any(w is not None for w in run.witnesses[:j]) for j in ideal
+        )
         return run
 
     stability.run_trial_set = counted_set
+    trials._run_job = counted_job
     try:
         yield counts
     finally:
         stability.run_trial_set = run_set
+        trials._run_job = run_job
 
 
-def cost() -> int:
-    measured = {}
-    for name, force in (("v2", False), ("v1", True)):
-        with _counted(force) as counts:
-            found = _f5_run(None)
-        measured[name] = (counts, found.result.outcome, found.certificate.verification_status)
-    v1, v2 = measured["v1"][0]["evaluations"], measured["v2"][0]["evaluations"]
-    share = (v2 - v1) / v1
-    verdict = "PASS" if share <= BAND else "FAIL"
+def measure(force_v1: bool, skip: bool = True) -> tuple[Counter[str], str, str]:
+    """F5 cold on the direct route under `_counted`: the counts, the outcome and the status."""
+    with _counted(force_v1, skip) as counts:
+        found = _f5_run(None)
+    return counts, found.result.outcome, found.certificate.verification_status
+
+
+def a12(counts: Counter[str]) -> tuple[bool, float]:
+    """A12' (i) and (ii) on v2's counts: whether both hold, and job 2's mean per run."""
+    mean = counts["job2_evaluations"] / counts["job2"] if counts["job2"] else 0.0
+    return counts["job2_after_witness"] == 0 and mean <= JOB2_EVALUATIONS, mean
+
+
+def cost(skip: bool = True) -> int:
+    v2, outcome2, status2 = measure(False, skip)
+    v1, outcome1, status1 = measure(True)
+    share = (v2["evaluations"] - v1["evaluations"]) / v1["evaluations"]
+    held, mean = a12(v2)
     print(
-        f"{verdict} cost (STAB1.A12, F5 direct): trial-job face evaluations v1 {v1} "
-        f"({measured['v1'][0]['tests']} tests; {measured['v1'][1]} {measured['v1'][2]}), v2 {v2} "
-        f"({measured['v2'][0]['tests']} tests, job 2 run at {measured['v2'][0]['job2']}, skipped "
-        f"at {measured['v2'][0]['skipped']}; "
-        f"{measured['v2'][1]} {measured['v2'][2]}): v2 - v1 = {share:+.1%} of v1 (band "
-        f"{BAND:.0%}; above {REPORT_ABOVE:.0%} goes to the design lane: "
-        f"{'yes' if share > REPORT_ABOVE else 'no'})"
+        f"{'PASS' if held else 'FAIL'} cost (STAB1.A12', F5 direct{'' if skip else ', S off'}): "
+        f"(i) tests running job 2 after a retained witness {v2['job2_after_witness']} (0); "
+        f"(ii) job 2 {v2['job2_evaluations']} face evaluations in {v2['job2']} runs, mean "
+        f"{mean:.2f} (<= {JOB2_EVALUATIONS}); skipped at {v2['skipped']}; information: "
+        f"trial-job face evaluations v1 {v1['evaluations']} ({v1['tests']} tests; {outcome1} "
+        f"{status1}), v2 {v2['evaluations']} ({v2['tests']} tests; {outcome2} {status2}), "
+        f"v2 - v1 = {share:+.1%} of v1 (A12's 15 % band recorded as missed, not a criterion)"
     )
-    return 0 if verdict == "PASS" else 1
+    return 0 if held else 1
 
 
 def records() -> int:
@@ -442,7 +472,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     f.add_argument("out", type=Path)
     r = sub.add_parser("report")
     r.add_argument("paths", type=Path, nargs="+")
-    sub.add_parser("cost")
+    sub.add_parser("cost").add_argument("--no-skip", action="store_true")
     sub.add_parser("records")
     args = parser.parse_args(argv)
     if args.mode == "collect":
@@ -454,7 +484,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return report(args.paths)
     if args.mode == "records":
         return records()
-    return cost()
+    return cost(skip=not args.no_skip)
 
 
 if __name__ == "__main__":
