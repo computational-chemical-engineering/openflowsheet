@@ -3788,3 +3788,11 @@ it. P1 code complete; next PERF-6.
   FL1-WO1-4 (an absent-component solid counts as uncovered; union rejected, fallback decides; no registered case): for
   the reviewer. Orchestrator fix 134409c8: STAB1's `TRIAL_SET_TITLE` wrapped for ruff (value unchanged); ruff check and
   format clean tree-wide.
+
+## 2026-12-16 wp/PERF merged into main (749f67ef), pushed (a420b5e4)
+
+- CI 49729481628 success on all four check legs, default-install, identity, codehealth at e5f80c5f. Merge under the
+  standing merge approval; F0 PASS on main (M1-M9 full). `VR_MOVED` comment corrected a420b5e4 (DECISION
+  LINE07-PERF-comment; `tests/test_perf2_reconstruct.py` 32 passed 8 skipped). Pushed main 05f59301..a420b5e4.
+  Worktree perf removed; its untracked timing runs (evidence/PERF/65c67bcd.../timing-run1,2) kept at
+  `~/.cache/line07/perf-evidence-untracked/`. RR close-out (sonnet-implementer) launched on wp/RR.
