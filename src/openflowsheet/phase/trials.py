@@ -112,7 +112,9 @@ TRIAL_SET_V1_TITLE: Final = (
     "Stability trial set F5-trials-v1 (Wilson vapour, Wilson liquid, near-pure)"
 )
 #: 64-l's title (108 characters) shortened to the descriptor schema's 80 (DECISION STAB1-WO1-1).
-TRIAL_SET_TITLE: Final = "Stability trial set F5-trials-v2 (v1's jobs, ideal vapour on the largest root)"
+TRIAL_SET_TITLE: Final = (
+    "Stability trial set F5-trials-v2 (v1's jobs, ideal vapour on the largest root)"
+)
 GENERATORS: Final = ("wilson_vapour", "wilson_liquid", "near_pure")
 #: 64-l's job 2: W = exp(d) held on the largest present root.
 IDEAL_VAPOUR: Final = "ideal_vapour"
