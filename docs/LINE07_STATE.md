@@ -35,7 +35,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   check claim 3) and VERIFY-1 (the phase check does not bind a claimed point's T, P to x; codex VS1-CHK item 1, shown on
   `_judge`). Codex STAB-1 sent (reply-by 2026-12-16T18:00Z).
 - Worktrees: perf (wp/PERF), rr (wp/RR), pol (wp/POL), k0 (wp/K0 f9d1396e), k1p (pilot/K1P), w3 (wp/W3),
-  stab1 (wp/STAB1), codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
+  stab1 (wp/STAB1), vs1 (wp/VS1), codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
@@ -74,8 +74,9 @@ with F8), one per package at its widening end.
 ## Next action (the only one)
 
 **Agent running: opus-engineer FL1-WO1** (brief `docs/briefs/LINE07-FL1-WO1.md`, worktree `.claude/worktrees/stab1`,
-branch wp/STAB1 at e94c384f; STAB1-WO1 judged PASS). Next on the branch: VS1 WO (brief to write from ADR 0081 "Work
-orders"). On wp/PERF's merge: launch RR close-out (`docs/briefs/LINE07-RR-close.md`, sonnet-implementer). On its report: judge on the brief's
+branch wp/STAB1 at e94c384f; STAB1-WO1 judged PASS) **and opus-engineer VS1-WO1** (brief `docs/briefs/LINE07-VS1-WO1.md`,
+worktree `.claude/worktrees/vs1`, branch wp/VS1 from e94c384f; merges into wp/STAB1 after; DECISION in LINE07_DECISIONS
+"VS1 parallel"). Then WO-VS1-2..4 (ADR 0081 "Work orders"). On wp/PERF's merge: launch RR close-out (`docs/briefs/LINE07-RR-close.md`, sonnet-implementer). On its report: judge on the brief's
 acceptance alone, `git -C .claude/worktrees/stab1 status`, ListAgents. Background: PERF CI watch (49729481628, `gh run
 watch` PID 2199229; on its end read `~/.cache/line07/perf-ci-49729481628.watch` and item 1), hub inbox watcher
 (`hubmsg wait` PID 1911533; restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until

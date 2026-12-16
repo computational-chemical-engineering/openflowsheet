@@ -3771,3 +3771,7 @@ it. P1 code complete; next PERF-6.
 - DECISION LINE07-FL1-oracle: FL1 keeps its existing independent reference (`fl1_reference.py`, 49 claims); no new
   open-source oracle for FL1 (its derivation is already done; adding one costs time and adds no independence the
   generator lacks). Alternative: a `thermo` PH-flash fixture. Reversible by: adding it in the re-take.
+- DECISION LINE07-VS1-parallel: WO-VS1-1 runs on wp/VS1 (from wp/STAB1 e94c384f, worktree vs1) beside FL1-WO1 on
+  wp/STAB1 (disjoint files: verify/ vs phase/multiphase.py); wp/VS1 merges into wp/STAB1 when both are judged. The
+  second agent slot goes to VS1 rather than RR's close-out: RR is needed only at the combined branch's final merge.
+  Alternative: VS1 after FL1 in sequence. Reversible by: merging at any time.
