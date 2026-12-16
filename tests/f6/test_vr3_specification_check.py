@@ -52,6 +52,7 @@ from openflowsheet.application import v2_compiled_run as route  # noqa: E402
 from openflowsheet.application.revision_run import run_v2_compiled_session  # noqa: E402
 from openflowsheet.compile.structure_v2 import compiler_sha256  # noqa: E402
 from openflowsheet.compiled import EvaluationContext  # noqa: E402
+from openflowsheet.material.model import ClaimedSlot, ClaimedState  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
 from openflowsheet.records.importers.legacy import available_records  # noqa: E402
 from openflowsheet.records.stack import LegacyStore, StoreStack  # noqa: E402
@@ -565,8 +566,30 @@ def _fresh_xform(given: Any) -> tuple[float, float]:
     built = given.fresh_material()
     fresh = given.fresh_compile(built)
     at = dict(zip(given.variable_ids, given.x, strict=True))
-    for point in fresh.compiled.points:  # opened at `x`, as the verifier's check (2) opens them
-        built[0].open(point, tuple(at[v] for v in given.points[point][1]))
+    for point in fresh.compiled.points:
+        # opened as the verifier's check (2) opens them: on the solver's claim at `x` (ADR 0081
+        # D1, D2, `open_claimed`; re-taken on wp/STAB1, before VS1 an unrestricted open at `x`),
+        # a dormant point by `open`
+        spec, variables = given.points[point]
+        values = tuple(at[v] for v in variables)
+        count = len(values) - 2
+        if all(value == 0.0 for value in values[:count]):
+            built[0].open(point, values)
+            continue
+        found = given.solver_model.evaluate(point, values)
+        roots = found.roots or (None,) * len(found.phase_amounts)
+        claim = ClaimedState(
+            tuple(given.solver_model.signature(point)),
+            found.temperature,
+            values[count + [name for name, _ in spec].index("P")],
+            tuple(
+                ClaimedSlot(model, root, tuple(n))
+                for model, root, n in zip(
+                    found.phase_models, roots, found.phase_amounts, strict=True
+                )
+            ),
+        )
+        built[0].open_claimed(point, values, claim)
     meta = fresh.backend.metadata
     context = EvaluationContext(meta.model_version, meta.constants_sha256)
     x = np.array(given.x, dtype=np.float64)

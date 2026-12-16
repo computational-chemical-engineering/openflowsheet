@@ -311,8 +311,19 @@ def test_rc7_a_run_without_closure_writes_no_reconciliation(fb04: Any) -> None:
     per_point = tuple(f"phase_admissibility.{p}." for p in FB04_POINTS)
     assert not [check_id for check_id in checks if check_id.startswith(per_point)]
     assert _failing(found) == set()
+    # ADR 0081 D5 (E-VS1-12.7's registered class; re-taken on wp/STAB1): S1's source point
+    # `feed#feed` is not verified without a phase report, so S1 is not judged
+    s1 = checks["stream_point.S1"]
+    assert (s1.result, s1.reason) == ("unsupported", "stream_point_unsourced(S1, feed#feed)"), s1
     control = _certified(fb04, _report(fb04))
-    _others_equal(found, control, RECONCILED, *(f"phase_admissibility.{p}" for p in FB04_POINTS))
+    assert _checks(control)["stream_point.S1"].result == "pass"
+    _others_equal(
+        found,
+        control,
+        RECONCILED,
+        "stream_point.S1",
+        *(f"phase_admissibility.{p}" for p in FB04_POINTS),
+    )
 
 
 # -- RC-10: the id cannot collide ----------------------------------------------------------------

@@ -97,5 +97,7 @@ def _mass_flow_calls(units: int, work: Path) -> int:
 @needs_taskset
 def test_s1_mass_flow_calls_are_linear_in_the_unit_count(tmp_path: Path) -> None:
     few, many = _mass_flow_calls(10, tmp_path), _mass_flow_calls(100, tmp_path)
-    assert (few, many) == (20, 200)
+    # (20, 200) before WO-VS1-3 (1348f11f; ADR 0081 D5): each stream point now also reads its
+    # mass flow and its unit's tolerance (re-taken on wp/STAB1, ADR 0080 D4); still linear
+    assert (few, many) == (40, 400)
     assert many / few == 10.0
