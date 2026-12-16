@@ -3822,3 +3822,5 @@ it. P1 code complete; next PERF-6.
 - DECISION LINE07-POL-after-RR: POL's close-out waits until wp/RR is on main. Both add a manifest, harvest rows,
   `HARVEST_SIZE` and a work-package id to the schema pattern; closing POL on today's main would conflict with RR's on
   the same lines. POL is not on the critical path. Alternative: close POL now on wp/RR's head. Reversible by: launching it.
+- Correction: wp/RR's CI is run 49769413199 (`ci`); 49769413358 was the `Site` workflow (success). Times in the
+  state file's wall-clock table corrected to UTC (earlier entries were written an hour late).
