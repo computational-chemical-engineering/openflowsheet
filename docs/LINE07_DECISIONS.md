@@ -3688,3 +3688,13 @@ it. P1 code complete; next PERF-6.
 - Finding FL1-F5 (to STAB1-WO1): the STAB1 count harness and the FL1 probe score the exp(d) job on its held root, so a
   point that is a witness only on its reporting (least-Gibbs) root is not counted; the real v2 implementation's counts
   settle it (FL1 OQ-6).
+- VS1-FIX judged (specifier, 86f2e3ae): every brief item landed (fix-round section in ADR 0081; log
+  `docs/VS1_DECISIONS.md`). Restricted theorem under M1 (PR: c_p^ig > R) and M3 as contact injectivity over every
+  zero-TPD contact; PS from the same M3; Lemma 3 corrected at an azeotrope; a VERIFIED certificate claims the weaker,
+  toleranced, `local` reading. Binding D1.1 (P, TP T, support, order, spec target, models, root ranges from x; mismatch
+  -> `state_point` `claim_unbound(<cause>)`); D2 evaluates at the claim with no Newton step. D7 states what default
+  mode does not prove; audit adds rediscovery, `audit.stability` (z starts) and `audit.scan` (961-point grid, binary
+  supports, WH-340 registered). Count: 12 jobs drum, 9 feed (14/11 audit), worst case 1 281 evaluations against 1 500.
+  Spot-check: `vs1_reference.py --check` PASS (127 claims); ruff clean on docs/. Open for the user: VS1-Q1..Q9, Q11
+  (the scan), Q12 (a fact); Q10 settled, Q8 narrowed, Q7 default amended. Milestone: STAB1, FL1, VS1 each designed,
+  twice checked (STAB1) or checked and fixed (FL1, VS1); acceptance cards next, STAB1 first.
