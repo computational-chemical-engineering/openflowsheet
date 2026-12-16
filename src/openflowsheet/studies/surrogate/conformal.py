@@ -21,8 +21,6 @@ from fractions import Fraction
 from math import comb
 from typing import Final, Literal
 
-from scipy.stats import beta
-
 #: The score (spec §6.1): s = max(|e_X|/w_X, |e_ΔT|/w_ΔT), the scales being the width limits.
 SCORE_ID: Final = "joint-max-scaled-abs-v1"
 WIDTH_X: Final = 0.0025
@@ -178,6 +176,8 @@ def clopper_pearson_lower(hits: int, m: int) -> float:
         raise ValueError(f"H = {hits} is not in [0, m = {m}]")
     if hits == 0:
         return 0.0
+    from scipy.stats import beta  # noqa: PLC0415 (0.2 s at import, PERF E0; used here only)
+
     return float(beta.ppf(float(DELTA), hits, m - hits + 1))
 
 
