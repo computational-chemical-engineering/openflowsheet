@@ -75,18 +75,14 @@ with F8), one per package at its widening end.
 
 STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). VS1-WO2, VS1-WO3 judged PASS (2e7fc8a8; F5 certify 0.334 s;
 F5 cold whole process 3.58 s: numerics 0.6 s, fixed cold start 2.9 s). VS1-WO4 judged (30947e11; E-VS1-10.7 ambiguous case a recorded
-miss, xfail strict). **Agent running: opus-engineer STAB1-close** (brief
-`docs/briefs/LINE07-STAB1-close.md`: merge wp/RR now, one re-take, end-to-end exits, manifest). Then reviewer, CI, merge
-(after RR is on main: merge main again, trivial). Hub jobwatch: rc=1 muted for line07-stab1* (pre-re-take runs); lift it
-when the close-out reports. Next speed target: cold start (import, start, store). **wp/RR pushed (f228f9f8), CI 49799895636** (f713c95d after the RR-pins-1 fix)
-(watch shell; log `~/.cache/line07/rr-ci-49799895636.watch`): green -> merge into main (standing approval), F0, push main,
-remove worktree rr; then merge main into wp/STAB1. Then WO-VS1-3, WO-VS1-4, merge main (after RR), one re-take, reviewer, CI, merge. Background: hub inbox watcher
-(`hubmsg wait` PID 1911533; restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until
-Thu 2026-12-17 13:00 CET; the cards authorised STAB1-WO1's start.
+miss, xfail strict). STAB1 close-out judged (61db6b48; RR merged in and re-taken;
+F5 cold median 3.45 s; A12 cost-band STOP open). **Agent running: reviewer on wp/STAB1** (brief
+`docs/briefs/LINE07-STAB1-review.md`, decides A12). **wp/STAB1 pushed, CI 49812638058** (watch log
+`~/.cache/line07/stab1-ci-49812638058.watch`). wp/RR lands inside wp/STAB1 (its CI cancelled; DECISION
+LINE07-RR-via-STAB1). On review + green CI: fix round if must-fix (docs-only fixes need no new CI), merge wp/STAB1 into
+main (standing approval), F0, push main, remove worktrees stab1 and rr; then POL's close-out on the new main.
 
-1. **wp/PERF merged** (749f67ef, pushed a420b5e4; main CI from that push runs). **RR close-out running**
-   (sonnet-implementer, `docs/briefs/LINE07-RR-close.md`): on its report judge, push wp/RR, CI, merge, F0, push.
-   Then POL's close-out the same way.
+1. **wp/PERF merged** (749f67ef, pushed a420b5e4). RR closed (manifest `tested`) and lands via wp/STAB1.
 2. **Fast lane (card `ofs-line07-fastlane` A, 08:41Z; rule in LINE07_RULES).** One combined branch wp/STAB1 for
    STAB1 + FL1 + VS1 (ADR 0064 Am. 5, Am. 4, ADR 0081, all Accepted 12-16): STAB1-WO1 (running) -> FL1 WO (Opus, from
    Am. 4 + an open-source oracle fixture, default `thermo`) -> VS1 WO (Opus, from ADR 0081) -> merge main (after RR

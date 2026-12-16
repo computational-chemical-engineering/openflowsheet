@@ -3900,3 +3900,7 @@ it. P1 code complete; next PERF-6.
   moves RR never re-pinned); CI 49799895636 cancelled. RR lands inside wp/STAB1 (which merged it and re-took both), with
   its own manifest `evidence/RR/...` `tested`: one CI run and one merge instead of two. Alternative: fix wp/RR and run
   its CI (2.5 h). Reversible by: none needed (RR's commits are on wp/STAB1 unchanged).
+- Reviewer pass on wp/STAB1 launched (brief `docs/briefs/LINE07-STAB1-review.md`). DECISION LINE07-STAB1-ci-parallel:
+  wp/STAB1 pushed at 61db6b48 and CI 49812638058 started beside the review (before-push checks clean: registry 95,
+  f1 identity 6 passed). A review with no source must-fix makes this run the merge run (saves about 2.5 h); a source
+  fix costs one more run. Alternative: push after the review. Reversible by: cancelling the run.
