@@ -29,7 +29,8 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 - **STAB-1 CONFIRMED (two sources; `docs/derivations/STAB-1-codex.md`); VERIFY-1 not live on the shipped certify
   path (LINE07_DECISIONS 2026-12-16), a VS1 requirement.** STAB1 done: ADR 0064 Amendment 5 proposed (6e1fe2bd, R-1091,
   `docs/derivations/STAB1-trial-coverage.md`, generator 100 claims PASS). Both checks in and judged (LINE07_DECISIONS
-  "STAB1-CHK judged", DECISION LINE07-STAB1-skip). Fix-round specifier running (brief `docs/briefs/LINE07-STAB1-FIX.md`). Open for the user: STAB1-Q4..Q6 (defaults §12). Original note: STAB-1 (the shipped stability trial set
+  "STAB1-CHK judged", DECISION LINE07-STAB1-skip). STAB1-FIX done and judged (c002e5ac; 111 claims; skip rule S +1 490
+  evaluations, +10.2 %). FL1-FIX and VS1-FIX specifiers running (briefs `docs/briefs/LINE07-{FL1,VS1}-FIX.md`). Open for the user: STAB1-Q4..Q6 (defaults §12). Original note: STAB-1 (the shipped stability trial set
   misses the vapour root: z = (0.1, 99.9), 340 K, 1 atm certifies single liquid; truth L1 + V at 339.99806 K; FL1
   check claim 3) and VERIFY-1 (the phase check does not bind a claimed point's T, P to x; codex VS1-CHK item 1, shown on
   `_judge`). Codex STAB-1 sent (reply-by 2026-12-16T18:00Z).
@@ -63,7 +64,7 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**Agent running: specifier STAB1-FIX.** Background: PERF CI watch (49675451620), hub inbox watcher (`hubmsg wait`;
+**Agents running (2, the cap): specifier FL1-FIX, specifier VS1-FIX.** Background: PERF CI watch (49675451620), hub inbox watcher (`hubmsg wait`;
 restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until Thu 2026-12-17 13:00 CET; the
 user overrode it for FL1/VS1 ("start them now").
 
@@ -74,11 +75,10 @@ user overrode it for FL1/VS1 ("start them now").
    `phase_admissibility.phase_report`), run that module, push main via
    `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; delete the perf worktree.
    Red: `gh run view 49675451620 --log-failed | tail`, fix on wp/PERF.
-2. **On STAB1-FIX's report:** judge against its brief; spot-check `stab1_reference.py --check` and the new skip-rule
-   cost; then the FL1 and VS1 fix rounds (item 3) take derivation §10's consequences. STAB1 acceptance card first.
-3. **FL1 and VS1 fix rounds** (fresh specifier each, briefs to write from the four check files above; FL1 also G2 as
-   the general trigger, A5 explicit pass, LinAlgError; VS1 also the restricted theorem, claim bound to x, independence
-   stated honestly, E-VS1-6.1 replaced). Then one acceptance card per ADR via hub (with FL1 OQ-5, VS1-Q1..Q10, STAB1-Q4..Q6); STAB1 first.
+2. **On FL1-FIX / VS1-FIX reports:** judge each against its brief; spot-check its `--check` generator and its one
+   headline number. Then three acceptance cards via hub (STAB1 first: Q4-Q8; FL1: OQ-5; VS1: Q1-Q10).
+3. **wp/PERF macOS fixes (uncommitted in the perf worktree):** changelog glob excludes PERF; `taskset` skips;
+   CoolProp skip; F5 exact-count pin (5628 on x86-64 Linux, 5169 on macOS) waits on the arm and Windows legs.
 4. After wp/PERF lands: merge main into wp/RR and wp/POL; their close-outs (Sonnet: WP ids `RR`, `POL` per ADR 0059
    D3, manifests `tested`, harvest, and `tests/test_evidence_manifests.py`), CI, merges.
 5. Later: K0e (licence record staged at `~/.cache/line07/k0/ci-49346250271/`, 5 tests to move), K1 proper, W3.
