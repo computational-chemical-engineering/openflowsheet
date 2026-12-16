@@ -3856,3 +3856,19 @@ it. P1 code complete; next PERF-6.
   injected defects, no status change. Registered as a third expected-move class beside E-VS1-7.3 and 12.7; the six
   failing-id sets are re-taken in the branch's one re-take. For the reviewer. VS1-WO3-Q1 (E-VS1-12.5 as written cannot
   hold: `V~P` is the drum's own P; tested x[L~P] + 1000 for its intent) accepted for the reviewer. VS1-WO3-1..8 accepted.
+
+## 2026-12-16 VS1-WO4 (WO-VS1-4, no manifest) judged: PASS except E-VS1-10.7's ambiguous case (a miss, recorded)
+
+- wp/STAB1 34b7a767..30947e11 (opus-engineer, about 252k tokens, about 40 min). `certify(audit=True)`: D6 audit on a
+  third fresh composition (`verify/audit.py`), the saturation class; CI tests `tests/f5/test_vs1_audit.py`,
+  `tests/f6/test_fb04_verified.py::test_e_vs1_10_2_fb04_audit`; scripts `vs1_counts.py`, `vs1_audit_preflight.py`;
+  RC preflight §6.11. Default mode unchanged: certify 0.3359 s, PR evaluate 174, 42 (id, result) equal. E-VS1-1.2
+  (streams) 0, 1.3, 10.1-10.6, 10.8 pass; F0, vs1_reference, lint clean; no new pin move. Orchestrator spot-check:
+  `tests/f5/test_vs1_audit.py` 11 passed 1 xfailed.
+- Miss: E-VS1-10.7's ambiguous case passes where the ADR expects `unsupported` (the re-flash's condensate tm about
+  5e-10 is below τ_tm, so the flash does not see it); marked `xfail(strict)`, not re-pinned. Recorded as a miss for the
+  reviewer (VS1-WO4-Q1; default: keep the pass, the expectation's reference shift to be revised by the reviewer's
+  ruling). VS1-WO4-Q2 ruled (orchestrator): register F5 and FB-04 as RC preflight cases at the close-out, so the
+  preflight is not empty (the corpus holds no v2 run). Alternative: as built. Reversible by: removing the entries.
+- VS1 build complete (WO-VS1-1..4). Next on wp/STAB1: merge main after RR lands, then the close-out (one re-take,
+  manifest STAB1 with FL1 and VS1, harvest, preflight cases), the reviewer, CI, merge.
