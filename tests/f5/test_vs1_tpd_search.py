@@ -518,9 +518,10 @@ class _Ice(_Narrow):
         self.a, self.ln_phi_s = 0.0, ln_phi_s
 
     def evaluate(self, phase: str, t: Any, p: Any, n: Any) -> PhaseModelValues:
-        found = super().evaluate("FLUID", t, p, n)
         if phase == "FLUID":
-            return found
+            return super().evaluate(phase, t, p, n)
+        # the fluid's arrays at a composition-free point, the solid's ln φ in place of its own
+        found = super().evaluate("FLUID", t, p, np.ones_like(np.asarray(n, dtype=float)))
         ln_phi = np.zeros_like(found.ln_phi.value)
         ln_phi[0, :, 0] = self.ln_phi_s
         zero = np.zeros_like(ln_phi)
@@ -548,6 +549,23 @@ def test_a_claim_missing_a_precipitating_solid_fails(ln_phi_s: float, expected: 
     else:
         assert row.reason == LOCAL_LIMITATION and row.value is not None
         assert abs(row.value - tm) <= 1e-15
+
+
+@pytest.mark.parametrize(
+    ("reason", "expected"), [("within_tau_beta", "unsupported"), ("stable", "fail")]
+)
+def test_vs1_wo1_q1_a_witness_against_within_tau_beta(reason: str, expected: str) -> None:
+    """VS1-WO1-Q1 (STAB1 review): the solver's `stable` with reason `within_tau_beta` meets a
+    retained witness (the face double's precipitating solid): the row is
+    `unsupported(within_tau_beta)`, not `fail` and never a pass; a plain `stable` claim fails."""
+    face = _Ice(-2.0)
+    point, entry = _claim(face, "ice", 270.0, 1e5, [("FLUID", 0, (0.5, 0.5))])
+    stated = replace(entry.phase_stability, reason=reason)
+    row = _rows(face, point, replace(entry, phase_stability=stated))["stability"]
+    print(f"\nwithin_tau_beta, reason {reason}: {row.result} {row.reason}")
+    assert row.result == expected
+    if expected == "unsupported":
+        assert row.reason == "within_tau_beta"
 
 
 # -- E-VS1-8: canonical claims -----------------------------------------------------------------

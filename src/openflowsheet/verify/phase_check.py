@@ -72,7 +72,9 @@ rows:
   root, tm* NaN on the face's absent fields, is unanswered, not a witness),
   a witness iff tm* < −τ_tm, and the row passes with the limitation "local search; global
   stability not established"; `exact` is accepted only where the face declares composition-free
-  K (Q5.R4), judged also by each inactive model's closed-form stationary point.
+  K (Q5.R4), judged also by each inactive model's closed-form stationary point. A search witness
+  against a `stable` claim with reason `within_tau_beta` (the solver staged that witness and τ_β
+  dropped its slot) is `unsupported(within_tau_beta)`, never a pass (VS1-WO1-Q1, STAB1 review).
 
 A point without compositions, a method with neither face, a `single` state without roots, or a slot
 other than an unconfined fluid (confined, pure solid, adsorbed) at C > 1 has its six checks
@@ -125,6 +127,8 @@ __all__ = [
 TAU_LNF: Final = 1e-10
 #: The claim of the one-component test.
 CLAIM_EXACT: Final = "exact"
+#: The solver's `stable` reason for a set whose witness's slot τ_β dropped (`phase_report.REASONS`).
+WITHIN_TAU_BETA: Final = "within_tau_beta"
 #: A claim of a local search (Q5.R4; the solver's `CLAIM_LOCAL`, restated) and its limitation.
 CLAIM_LOCAL: Final = "local"
 LOCAL_LIMITATION: Final = "local search; global stability not established"
@@ -736,6 +740,10 @@ def _stability_many(
         )
     found = tpd_search(face, point.temperature, point.pressure, *claim)
     judged = _searched(identifier, name, found)
+    if judged is not None and judged.result == "fail" and claimed.reason == WITHIN_TAU_BETA:
+        # VS1-WO1-Q1 (STAB1 review): the solver staged this set's witness and τ_β dropped its
+        # slot; a retained witness here refutes nothing the claim states (never a pass)
+        return unsupported(id=identifier, category=CATEGORY, subject=name, reason=WITHIN_TAU_BETA)
     if judged is not None:
         return judged
     tm_min = found.value
