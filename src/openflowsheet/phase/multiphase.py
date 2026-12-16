@@ -136,6 +136,7 @@ __all__ = [
     "FaceFlash",
     "FaceRows",
     "Slot",
+    "claimed_face",
     "flash_face",
     "implicit_rows",
     "next_slot",
@@ -2021,4 +2022,44 @@ def _closure(
         tuple(records),
         residual,
         iterations,
+    )
+
+
+#: ADR 0081 D2: a claimed state is opened untested; the verifier runs its own stability test
+#: (`verify/tpd_search.py`), so no trial runs here and nothing reads this report's numbers.
+_UNTESTED: Final = TangentPlaneReport(
+    "unsupported", None, None, "", "claim_untested", False, None, None, (), (), (), None,
+    math.nan, None, (),
+)  # fmt: skip
+
+
+def claimed_face(
+    face: PhaseModelEvaluator,
+    slots: Sequence[Slot],
+    t: float,
+    p: float,
+    keys: Sequence[int],
+    molar_masses: Sequence[float],
+    point: str = "point",
+) -> FaceFlash:
+    """ADR 0081 D2: the point at a claimed state, opened without a flash or a Newton step: the
+    claimed slots at the claimed (T, P), labelled and ordered by Q4.R3 from their models
+    (`_closure`, so a slot's id is the method's rendering, never the claim's), their
+    characters, Π, v and ρ from the face. `residual` is the worst |ln f_p,i − ln f_q,i| over
+    the components each pair of slots carries (the fixed-set residual at the claim, recomputed
+    on `face`); `iterations` 0; `stability` untested (`_UNTESTED`). Raises `FlashError` where a
+    slot's root is absent (`_at`)."""
+    worst = 0.0
+    first: dict[int, float] = {}
+    for slot in slots:
+        n = np.asarray(slot.n, dtype=float)
+        on = _carries(face, slot.model) & (n > 0.0)
+        ln_f = _ln_f(_at(face, slot.model, t, p, n, slot.root), n, on)
+        for i, value in zip(np.flatnonzero(on), ln_f, strict=True):
+            if int(i) in first:
+                worst = max(worst, abs(float(value) - first[int(i)]))
+            else:
+                first[int(i)] = float(value)
+    return _closure(
+        face, list(slots), t, p, _UNTESTED, [], worst, 0, keys, molar_masses, None, set(), point
     )
