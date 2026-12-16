@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-16, about 00:30 CET)
+## Position (2026-12-16, about 22:55 CET)
 
 - 0.6.0 released. main local is ahead of origin/main (05f59301) by docs and log commits only. Register next free:
   R-1091 (R-1087 on wp/K0; R-1089 ADR 0081, R-1090 ADR 0064 Am. 4, both proposed, on main).
@@ -78,7 +78,7 @@ STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). 
 F5 cold whole process 3.58 s: numerics 0.6 s, fixed cold start 2.9 s). VS1-WO4 judged (30947e11; E-VS1-10.7 ambiguous case a recorded
 miss, xfail strict). STAB1 close-out judged (61db6b48; RR merged in and re-taken;
 F5 cold median 3.45 s; A12 cost-band STOP open). Review in (no must-fix; `docs/reviews/STAB1-review.md`). STAB1F (should-fixes) judged
-PASS at wp/STAB1F dafaaa97. **CI 49822754424 RED (18:30Z); fixes b64edc5a (STAB1F-CI-1), c0c8bbaa (STAB1F-msg, judged PASS); pushed, CI 49874039742 running (watch log `~/.cache/line07/stab1f-ci-49874039742.watch`; on green: the merge below).** **E0 (cold start) judged PASS at wp/E0 8d41ab21 (F5 cold 3.56 -> 2.54 s, F1 2.11 -> 1.07 s); review 0 must-fix, fix round done at ec107bab. Waits for wp/STAB1F to land: then one close-out for POL and E0 on wp/E0 (brief `docs/briefs/LINE07-POLE0-close.md`, Sonnet; DECISION LINE07-POLE0-one-branch), push, CI, merge. wp/STAB1F pushed, CI 49822754424** (started 14:41Z; codehealth red, informational) (watch log
+PASS at wp/STAB1F dafaaa97. **CI 49822754424 RED (18:30Z); fixes b64edc5a (STAB1F-CI-1), c0c8bbaa (STAB1F-msg). CI 49874039742 RED (21:50Z; one fixture with the old catalogue sha256 on every leg); fix 275547e6 (STAB1F-CI-2) pushed, CI 49913709946 running (watch log `~/.cache/line07/stab1f-ci-49913709946.watch`; on green: the merge below).** **E0 (cold start) judged PASS at wp/E0 8d41ab21 (F5 cold 3.56 -> 2.54 s, F1 2.11 -> 1.07 s); review 0 must-fix, fix round done at ec107bab. Waits for wp/STAB1F to land: then one close-out for POL and E0 on wp/E0 (brief `docs/briefs/LINE07-POLE0-close.md`, Sonnet; DECISION LINE07-POLE0-one-branch), push, CI, merge. wp/STAB1F pushed, CI 49822754424** (started 14:41Z; codehealth red, informational) (watch log
 `~/.cache/line07/stab1f-ci-49822754424.watch`; wp/STAB1's CI cancelled, DECISION LINE07-STAB1F-merge). On green (all
 four check legs + default-install; codehealth is informational): merge wp/STAB1F into main (standing approval; it
 carries RR, STAB1, FL1, VS1), F0 on main, push main, remove worktrees stab1, stab1f, rr; then LINE07-POLE0-close, CI, merge (then remove pol, e0). Then (E0 did the cold start; left over: syn001 import about 85 ms, registry 0.08 s) next speed item; earlier note: (import 0.84, start 1.03, store 0.81 s of

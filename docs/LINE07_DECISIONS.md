@@ -3977,3 +3977,11 @@ it. P1 code complete; next PERF-6.
   `saturation_ambiguous`; the kinds are the engineer's choice, reviewer may revisit), `docs-site/messages/refusals.md`
   re-emitted. Orchestrator spot-check: the three CI tests + test_msg_docs 12 passed; F0 PASS M1 50/50 .. M9 42/42.
   wp/STAB1F c0c8bbaa pushed 19:0xZ, CI 49874039742 (watch log `~/.cache/line07/stab1f-ci-49874039742.watch`).
+- 2026-12-16 STAB1F CI 49874039742 (c0c8bbaa) RED, judged at 21:50Z: one failure, the same on every leg (macOS 20930
+  passed, ubuntu 24210, arm 24180, Windows 20722, default-install 20569):
+  `test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today`. Cause: STAB1F-msg's 10
+  catalogue entries moved the catalogue sha256 f613a051 -> 0b8dac28; two schema fixtures embed it. A miss of the
+  STAB1F-msg judgement (its acceptance did not name `scripts/t07_schema_fixtures.py` or that test). Fix 275547e6
+  (STAB1F-CI-2, orchestrator, two lines re-emitted by `t07_schema_fixtures.py --write`; the test file 51 passed; the
+  pre-push F1 identity 6 passed and `registry_builtin --check` clean). Pushed; CI 49913709946 from 21:50Z. Lesson for
+  briefs that add catalogue entries: run `scripts/t07_schema_fixtures.py` (check) in the acceptance.
