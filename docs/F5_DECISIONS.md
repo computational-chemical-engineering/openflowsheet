@@ -1841,3 +1841,42 @@ R0 artifacts (script `~/.cache/line07/f5-wo2b5-scratch/g9.py`, out `g9.out`): `N
 **Step 5 / battery** (`~/.cache/line07/f5-wo2b5.log`): GATE registry=0 records=0 matrix=1 (expected, above) zeroflow=0 verified_rows=0 (33/33 identical)
 ruff=0 format=0 docpages=0 pytest=1 (test_std_registered[std.turbine], fixed after) slice 8/8, F0 PASS (M1-M9). pytest 5036 passed, 1 failed.
 Surface suites (t07, t08_w2, m07a) in the battery pass: no served digest moved.
+
+## STAB1 (LINE07-STAB1): the stability trial set misses a vapour basin; ADR 0064 Amendment 5 proposed (2026-12-16)
+
+Design lane (`specifier`), brief `docs/briefs/LINE07-STAB1.md`. No production code. Outputs: ADR 0064 "## Amendment 5
+(proposed, 2026-12-16, LINE07-STAB1)" (64-l to 64-n, exit test E-F5-12 with STAB1.A0 to A15, work orders STAB1-WO1/2,
+findings STAB1-F1 to F5); derivation `docs/derivations/STAB1-trial-coverage.md`; references
+`docs/derivations/scripts/stab1_reference.{py,json}` (`--check` PASS, 100 claims, about 80 s, independent 50-digit PR of
+`x08_reference.py`); measurement harness `docs/derivations/scripts/stab1_f5_count.py`. Register entry: the orchestrator's
+(R-1091).
+
+**Result.** Stability under the least-Gibbs root rule is equivalent to tpd ≥ 0 on both outer root branches (the middle
+root is never least-Gibbs; at a fold the survivor is). The envelope's switching points are concave kinks, so a local
+search never crosses them; at WH-340 the vapour basin is x_W ∈ (0.013287, 0.956367) and all four v1 starts lie outside
+it (Wilson's K_W = 0.3196 against the true 104.9). F5-trials-v2 adds `ideal_vapour` (exp(d), held on the largest root)
+for `single` models with R ≥ 2, a skip rule, end classes and witness retention; `unconverged` gives `unsupported`
+(`trial_search_incomplete`), claim `inconclusive`.
+
+**Measured at wp/RR f7952f53** (harness above, the decanter A22 route, solve and certify): 560 tests, v1 trial
+evaluations 14 634; job 2 +3 885 without the skip rule, **+1 043 (+7.1 %) with it** (407 skips; skipped and run ends agree
+to 3.1e-13 in x, 8.9e-16 in tm*); liquid-held twins +662 jobs, +4 616 (+31.5 %), no decisive witness; 0 unconverged ends;
+**12 tests where only job 2 finds a witness**, all single L1 at x_W = 0.0018967 (L1 at T₃) and 335.1677775 to 337.5 K (the
+L outlet's PH re-flash), tm* −4.8e-8 to −0.064. Panel floors, production against the reference: |Δtm*| ≤ 2.9e-15,
+|Δx| ≤ 9.4e-14; v1's expected and measured verdicts agree at all nine states (wrong at WH-339, -340, -341).
+
+- DECISION STAB1-1: job 2 is held on the largest present root, not run on the envelope. Alternative: exp(d) on the
+  envelope (reaches the aqueous minimum at WO-340). Reversible by: 64-l item 2's root clause.
+- DECISION STAB1-2: skip rule (S) included. Alternative: always run job 2 (+26.5 % on F5). Reversible by: 64-l item 3.
+- DECISION STAB1-3: no liquid-held twins (STAB1-Q2). Alternative: twins (+31.5 %, nothing decisive on F5). Reversible by:
+  a 64-l item 4.
+- DECISION STAB1-4: a job's witness is its final point when that is one, else its least retained evaluation, so v1's
+  witnesses (and the slots they seed) do not move. Alternative: the least evaluation always. Reversible by: 64-l's
+  retention sentence.
+- DECISION STAB1-5: `inconclusive` is `unsupported` with reason `trial_search_incomplete` (UNVERIFIED), and the
+  `near_critical` rule reads the v1 jobs only. Alternative: a `stable` result with claim `inconclusive` (the verifier would
+  fail it as an unknown claim). Reversible by: 64-m (STAB1-Q5).
+- DECISION STAB1-6: panel faces W/HO and H/HO, the other two binary faces of the X08 ternary (same vertex, two branches;
+  near-ideal control). Alternative: MG (`split`, its jobs are v1's; covered by STAB1.A13 (a)).
+
+Open questions with defaults: STAB1-Q1 to Q6 (derivation §12).
