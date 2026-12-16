@@ -7,7 +7,8 @@ candidate fluid model, at every point of a fixed grid; S = 2 on STAB1 §8's logi
 per-state windows (`verify.tpd_search.scan_grid`, 961 points, DECISION STAB1-close-2), S = 3 on
 u_k = ln(x_k / x_3), k = 1, 2, over [-60, 60]^2 at step 0.5 (58 081 points). A grid point with
 tm < -tau_tm on a present outer root is a witness (Corollary 1). A certified pass with a witness
-is a STOP (§9); the count by support size goes to the decisions file.
+on a production face is a STOP (§9); one on a test double (a constructed face of the suites, such
+as E-VS1-6.7's narrow basin) is listed; the counts by support size go to the decisions file.
 
 A certified pass is the `phase_admissibility.<point>.stability` row `pass` that
 `verify.phase_check._many` returns (the verifier's C > 1 path, wrapped here; nothing it returns
@@ -183,7 +184,9 @@ class Recorder:
             return
         face, claimed, reference, _ = claim
         ref = claimed[reference]
+        # within one test (a face's id is reused once it is collected)
         key = (
+            os.environ.get("PYTEST_CURRENT_TEST", self.case),
             id(face),
             _bits(point.temperature),
             _bits(point.pressure),
@@ -198,11 +201,12 @@ class Recorder:
             {
                 "point": point.point_id,
                 "method": type(method).__name__,
+                "face": f"{type(face).__module__}.{type(face).__qualname__}",
                 "T": point.temperature,
                 "P": point.pressure,
                 "reference": [ref.model, ref.root, list(ref.x)],
                 "phases": [label for label, _ in point.phases],
-                "state": "-".join(key[1:3]) + "-" + "-".join(key[5]),
+                "state": "-".join(key[2:4]) + "-" + "-".join(key[6]),
                 **found,
             }
         )
@@ -296,30 +300,38 @@ def report(paths: Sequence[Path]) -> int:
     unclaimed = [r for r in rows if "unclaimed" in r]
     scanned = [r for r in rows if "support" in r]
     states: dict[str, dict[str, Any]] = {}
-    tests: dict[str, set[str]] = {}
     for r in scanned:
         states.setdefault(r["state"], r)
-        tests.setdefault(r["state"], set()).add(r["test"])
     by_support = Counter(r["support"] for r in states.values())
     passes_by_support = Counter(r["support"] for r in scanned)
-    witnessed = {s: r for s, r in states.items() if r["witnesses"]}
+    # a witness at a pass on a production face (`openflowsheet.*`) is a STOP (§9); one on a test
+    # double (a constructed face of the suites) is listed, its limitation being the double's point
+    witnessed = [r for r in scanned if r["witnesses"]]
+    decisive = [r for r in witnessed if r.get("face", "").startswith("openflowsheet.")]
     least = min((r["least"] for r in states.values() if r["least"] is not None), default=None)
-    for state, r in sorted(witnessed.items()):
+    seen: set[tuple[str, str]] = set()
+    for r in witnessed:
+        if (r["state"], r["test"]) in seen:
+            continue
+        seen.add((r["state"], r["test"]))
         print(
-            f"WITNESS {r['point']} T={r['T']!r} P={r['P']!r} support={r['support']} "
-            f"least={r['least']!r} models={json.dumps(r['models'])} tests={sorted(tests[state])}"
+            f"WITNESS {'decisive' if r in decisive else 'double'} {r['point']} T={r['T']!r} "
+            f"P={r['P']!r} support={r['support']} face={r.get('face')} least={r['least']!r} "
+            f"models={json.dumps(r['models'])} test={r['test']}"
         )
     for r in errors[:20]:
         print(f"ERROR {r['test']} {r['point']}: {r['error']}")
+    ok = not decisive and not errors
+    where = len({r["test"] for r in scanned})
     print(
-        f"{'PASS' if not witnessed and not errors else 'FAIL'} census: certified passes "
-        f"{len(scanned)} ({dict(sorted(passes_by_support.items()))} by support), distinct states "
-        f"{len(states)} ({dict(sorted(by_support.items()))}), not scanned (S > 3) "
-        f"{sum(1 for r in states.values() if not r['scanned'])}, witnesses at "
-        f"{len(witnessed)} states, least grid tm {least!r}, unclaimed {len(unclaimed)}, "
-        f"errors {len(errors)}"
+        f"{'PASS' if ok else 'FAIL'} census: certified passes {len(scanned)} "
+        f"({dict(sorted(passes_by_support.items()))} by support) in {where} "
+        f"tests or runs, distinct (T, P, x) {len(states)} ({dict(sorted(by_support.items()))}), "
+        f"not scanned (S > 3) {sum(1 for r in states.values() if not r['scanned'])}, witnesses: "
+        f"decisive {len(decisive)}, on test doubles {len(witnessed) - len(decisive)}; least grid "
+        f"tm {least!r}; unclaimed {len(unclaimed)}, errors {len(errors)}"
     )
-    return 0 if not witnessed and not errors else 1
+    return 0 if ok else 1
 
 
 @contextmanager
