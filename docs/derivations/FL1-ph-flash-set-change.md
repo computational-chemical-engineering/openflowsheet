@@ -3,9 +3,10 @@
 Design lane (`specifier`), 2026-12-15, brief `docs/briefs/LINE07-FL1.md`, on `main` at 6c448707; code read at wp/RR
 f7952f53 (`.claude/worktrees/rr`). Reference values: `docs/derivations/scripts/fl1_reference.json`, written by
 `docs/derivations/scripts/fl1_reference.py` (mpmath, 50 digits, 40 emitted; the PR arithmetic of `x08_reference.py`,
-independent of `openflowsheet`; `--check` recomputes at 50 and 60 digits and byte-compares; it asserts 41 claims and
+independent of `openflowsheet`; `--check` recomputes at 50 and 60 digits and byte-compares; it asserts 49 claims and
 refuses to emit when one fails). The JSON governs every number; this text quotes 17 digits or fewer. The decisions are
-proposed as ADR 0064 Amendment 4 (end of that ADR).
+proposed as ADR 0064 Amendment 4 (end of that ADR). Amended in place by the fix round of 2026-12-16 (LINE07-FL1-FIX;
+§7 lists each item); measurements of the fix round: `docs/derivations/scripts/fl1_fix_probe.py`.
 
 ## 0. Authority and scope
 
@@ -43,21 +44,34 @@ At fixed P the intensive degrees of freedom are F′ = S − π + 1. With π = S
 composition are fixed by P alone. For F5's drum (S = 2, HO at zero flow) VLLE exists at the one temperature
 T₃ = 335.16777575300861 K.
 
-**Monotonicity.** For a fixed configuration (amounts and compositions of each phase), G(T) is concave in T, because
-∂²G/∂T² = −C_p/T < 0 for every mechanically stable phase. G_eq is the minimum of concave functions, so it is concave.
-Hence S_eq = −dG_eq/dT is non-decreasing, and since dH_eq = T dS_eq at fixed (P, n), **H_eq(T) is non-decreasing**.
-It increases strictly inside a regime (C_p,eff > 0; generator: 98.7 to 2593 J/(mol K) at the registered states) and
-can jump where G_eq has a kink.
+**Monotonicity.** Premise (P1): every phase considered has C_p > 0. That is thermal stability (C_v > 0) together
+with mechanical stability ((∂P/∂V)_T < 0, which gives C_p ≥ C_v). Mechanical stability alone does not imply C_p > 0
+(fix round, codex), so P1 is a premise of the model, not a consequence of root selection. Under P1, for a fixed
+configuration (amounts and compositions of each phase), G(T) is concave in T, because ∂²G/∂T² = −C_p/T < 0. G_eq is
+the minimum of concave functions, so it is concave. Hence S_eq = −dG_eq/dT is non-decreasing, and since
+dH_eq = T dS_eq at fixed (P, n), **H_eq(T) is non-decreasing**. It increases strictly inside a regime (C_p,eff > 0;
+generator: 98.7 to 2593 J/(mol K) at the registered states) and can jump where G_eq has a kink. Nothing is claimed
+where a model violates P1; the generator asserts C_p,eff > 0 at every registered state, not P1 everywhere.
 
-**Where it jumps.** At a fixed T with π equilibrium phases, the amounts β (per mole of feed) satisfy Xβ = z, where X
-is the S × π matrix of phase compositions. H = Σ_p β_p h_p is single-valued if and only if that system fixes β.
-- *π ≤ S, distinct phases.* X has full column rank, β is unique, and H_eq is continuous. A set change here (a bubble,
-  dew or LLE boundary) adds a phase with β = 0, so H_eq has a **kink**: C_p,eff jumps.
-- *π = S + 1.* X has a one-dimensional null space spanned by ν (Σ_p ν_p = 0 and Xν = 0). The admissible amounts are
-  β₀ + tν, t ∈ [t₋, t₊], the interval on which every β_p ≥ 0, and H = H₀ + t (h·ν). **H_eq jumps** at T₃ by
-  ΔH = (t₊ − t₋)(h·ν), which is nonzero if and only if the reaction enthalpy Δh_r = h·ν ≠ 0. For the drum, normalised
-  to ν_V = 1: ν = (L1 −0.80836156958778393, V 1, aq −0.19163843041221601) and Δh_r = 32 113.920661790893 J/mol.
-- *Degenerate π ≤ S* (an azeotropic feed, where two phases have equal composition) also leaves β non-unique. It is
+**Where it jumps.** At a fixed T with π equilibrium phases, the amounts β (per mole of feed) satisfy Xβ = z and
+β ≥ 0, where X is the S × π matrix of phase compositions. Call d a *feasible difference* when Xd = 0 and β ± εd is
+admissible for some ε > 0. H = Σ_p β_p h_p is single-valued if and only if h·d = 0 for every feasible difference
+(codex); it is in particular single-valued when no feasible difference exists, that is when the admissible β is
+unique. Compositions lie on the hyperplane Σ_i x_i = 1, which misses the origin, so the columns of X are linearly
+independent if and only if the π compositions are **affinely independent**. For S = 2 two distinct compositions are
+affinely independent; for S ≥ 3 pairwise distinct compositions need not be (three collinear compositions are not).
+- *π ≤ S, rank X = π (affinely independent phases).* β is unique, and H_eq is continuous. A set change here (a
+  bubble, dew or LLE boundary) adds a phase with β = 0, so H_eq has a **kink**: C_p,eff jumps.
+- *π = S + 1, rank X = S (the S + 1 compositions affinely span the composition simplex).* X has a one-dimensional null
+  space spanned by ν (Σ_p ν_p = 0 and Xν = 0). The admissible amounts are β₀ + tν, t ∈ [t₋, t₊], the interval on
+  which every β_p ≥ 0, and H = H₀ + t (h·ν). **H_eq jumps** at T₃ by ΔH = (t₊ − t₋)(h·ν), which is nonzero if and
+  only if the feasible interval has nonzero length (t₋ < t₊: the feed lies in the relative interior of the hull of the
+  S + 1 compositions, so an admissible β with every β_p > 0 exists) and the reaction enthalpy Δh_r = h·ν ≠ 0. For the
+  drum, normalised to ν_V = 1: ν = (L1 −0.80836156958778393, V 1, aq −0.19163843041221601) and
+  Δh_r = 32 113.920661790893 J/mol. A feed outside that hull has no admissible β with all S + 1 phases: its H_eq has
+  no jump at T₃ (the misfire feed of 2.6, z_W = 0.001 < x_W(L1) = 0.0019, is one; generator claim).
+- *Degenerate cases:* rank X < π with π ≤ S (an azeotropic feed, where two phases have equal composition, or for
+  S ≥ 3 affinely dependent phases), and rank X < S at π = S + 1, leave β with more than one free direction. They are
   outside the scope of this note.
 
 PS is the same with s: across the jump T dS = dH at constant T₃, so ΔS = ΔH/T₃ and s·ν = (h·ν)/T₃. The proof uses
@@ -87,15 +101,26 @@ sums. The Jacobian therefore splits:
 
 1. *Intensive block:* the invariant point E(x, T) = 0, with S² unknowns and S² rows. By Gibbs–Duhem at dP = 0,
    x_p·dμ + s_p dT = 0 for every one of the S + 1 phases. The point is isolated (regular) if and only if
-   det[Xᵀ | s] ≠ 0, which is det[Xᵀ | h] ≠ 0 after a row operation. Each phase must also be intrinsically stable
-   (∂μ/∂x nonsingular: not at a spinodal or a critical point) and the phases must be distinct.
-2. *Extensive block:* the lever system M β = (z; H*), regular if and only if det M ≠ 0.
+   det[Xᵀ | s] ≠ 0, which is det[Xᵀ | h] ≠ 0 after a row operation. Each phase block must also be regular: ∂ ln f/∂n
+   of the phase, restricted to the complement of its null vector n_p, nonsingular (intrinsically stable: not at a
+   spinodal or a critical point); and rank X = S (2.1). Pairwise distinct compositions do not give rank S for S ≥ 3.
+2. *Extensive block:* the lever system M β = (z; H*), regular if and only if det M ≠ 0. Positive amounts at the
+   solution need, in addition, a nonzero feasible interval (2.1) with H* strictly inside the jump.
 
-The two determinants are the same condition. **The union system is regular at T₃ if and only if (R1) each phase is
-intrinsically stable and no two are equal, and (R2) Δh_r ≠ 0, that is, the jump exists.** Under R1 and R2 Newton
-converges locally quadratically. For the drum, `_lever`'s scaled matrix (rows x_W, x_H, h/|ĥ*|) has
-σ_min/σ_max = 0.185, so `numpy.linalg.lstsq` reports full rank with a margin of 10^14. The regularity is a property
-of the point, not of the bracket that led there: no bracket width enters.
+The two determinants are the same condition. **The union system is regular at T₃ if and only if (R1) each phase block
+is regular and rank X = S, and (R2) Δh_r ≠ 0, that is, the jump exists.** Under R1 and R2 Newton converges locally
+quadratically. For the drum, `_lever`'s scaled matrix (rows x_W, x_H, h/|ĥ*|) has σ_min/σ_max = 0.185, so
+`numpy.linalg.lstsq` reports full rank with a margin of 10^14. The regularity is a property of the point, not of the
+bracket that led there: no bracket width enters.
+
+**Rank is not conditioning (fix round, codex).** Full numerical rank of the lever says only that the start exists.
+The accuracy of a converged union is that of the fixed-set solve at the invariant point: an error in β of order
+κ·(the residual), κ the union Jacobian's condition number. The end path's union solves the same system at the same
+point, so the two paths share that accuracy, and FL1 claims it only at the registered states. There the lever's
+σ_min/σ_max is emitted per feed (`jump.<feed>.lever_sigma_min_over_max`, 0.185 drum, 0.172 hexane side at θ = 1/2),
+and the probe measured 0.128 to 0.341 for `_lever`'s matrix at the accepted brackets' t0 (2.7). The gate does not
+filter on conditioning (Amendment 4, Alternatives rejected); a near-degenerate lever is a constructed unit case
+(FL1.A8 (j)).
 
 ### 2.4 What certifies the result: one tangent-plane test
 
@@ -112,16 +137,33 @@ The function Φ(T) = (G_eq(T) − H*)/T satisfies Φ′ = (H* − H_eq)/T². Its
 Φ(T*) = −S_max(H*). This is the one-dimensional form of the isenthalpic problem. By 2.1 the maximiser is unique: H_eq
 is monotone, strictly so inside a regime, and set-valued only at T₃.
 
-Consequences for the design:
-- *Correctness does not depend on how the candidate set was found.* Any candidate that satisfies the theorem's
-  premises is the answer, whatever the bracket width, the matching or the starting amounts. Bracket width, matching
-  and starting amounts affect cost only.
-- *The premises are checkable:* the converged fixed-set solve (equal fugacities, balances, spec), positive amounts
-  (no slot below τ_β), and one call to D2's trial set at the converged (T, P).
-- *The finite trial set is the only gap,* and it is the gap every D1 closure already has. The claim level `local` or
-  `global` is the test's, unchanged. An early union accepted on these premises makes exactly the claim the end path's
-  union makes. If the trial set misses a witness, both paths are wrong in the same way, because they solve the same
-  set (2.6).
+The theorem's test is **exact**: tm* ≥ 0 for every composition on every root of every candidate model (an all-phase
+supporting plane). The global PH (PS) conclusion holds for exactly that.
+
+Consequences for the design (amended by the fix round, from the derivation check, claim 3, and codex FL1-CHK):
+- *With an exact test, correctness does not depend on how the candidate set was found.* Any candidate that satisfies
+  the theorem's premises is the answer, whatever the bracket width, the matching, the starting amounts, the gate or
+  the settling of a key pair. For an exact test these decide cost only.
+- *The premises are checkable, and the acceptance checks them explicitly:* the converged fixed-set solve, recomputed
+  at the returned state (equal fugacities, balances, spec: `_newton` may stop on a tiny full step without its
+  residual test, `multiphase.py:899`), finite amounts above τ_β n after the final update (`_newton` tests β before
+  its last step, `:849`-`:853`), no collapse, and one call to D2's trial set at the converged (T, P) whose result is
+  `pass` with an answered job on every candidate model.
+- *The shipped test is not exact, and it has two gaps.* (1) **τ_tm:** it passes at tm* ≥ −τ_tm, not tm* ≥ 0, so a
+  set metastable by less than τ_tm passes; near T₃ that is the band of 2.5 (2.35e-7 K at the drum). (2) **The finite
+  trial set:** a local multistart can miss a branch, and two starts with the same (model, root) key can converge to
+  different stationary points. Gap 2 is measured: STAB1 (ADR 0064 Amendment 5,
+  `docs/derivations/STAB1-trial-coverage.md`) found the shipped v1 set passing single L1 at WH-340, and F5-trials-v2
+  narrows the gap without closing it.
+- *Hence an accepted union is the PH (PS) solution to the extent of its test's claim.* With `local` it inherits the
+  trial set's limitation, as the fallback does; with a pass inside the τ_tm band it is near threshold, as at every
+  closure. The claim level is the test's, unchanged.
+- *Withdrawn: "both paths are wrong in the same way".* It holds only for the union itself. An early acceptance at
+  bracket k skips every later in-set attempt and the end path. When the test misses a witness, the fallback can
+  reach a different set, so the discrete results of the two paths can differ. Neither is then certified. For the
+  same reason the gate and settling are cost-only only for an exact test: with the finite test, settling a key pair
+  selects between an early result and the fallback's. E-F5-11 therefore judges each path on its own against
+  independent truth (FL1.A1, A2, A16), and asserts parity only in addition.
 
 ### 2.5 What the 1e-12 bisection actually resolves: the τ_tm band
 
@@ -151,8 +193,10 @@ about 2.3e-10 K (7e-13 relative). Two consequences:
 
 The bracket's job is to propose a candidate set. Its ends' TP sets say which regimes they lie in. For a feed strictly
 inside the composition simplex of the S + 1 phases, the regimes adjacent to T₃ both have S phases, each the union
-minus one phase. Both registered feeds satisfy this (generator: both edge states have exactly one vanishing amount).
-So the phase rule says when the ends have reached the invariant point's neighbourhood:
+minus one phase, so the two ends share S − 1 phases and differ in one (for S = 2, "share one phase"; in general one
+slot unmatched on each side). Both registered feeds satisfy this (generator: both edge states have exactly one
+vanishing amount). So the phase rule gives a **necessary** condition for the ends to have reached the invariant
+point's neighbourhood, and the gate tests it:
 
 - **G1.** Both ends hold exactly S slots.
 - **G2.** A one-to-one matching of hi's slots to lo's (same model, same root, closest pairs first by max|Δx|, ties by
@@ -166,13 +210,32 @@ So the phase rule says when the ends have reached the invariant point's neighbou
   numerical rank and every amount > τ_β n. A property evaluation that fails (`root_absent`) fails the gate.
 
 These use only D1's existing constants (τ_comp, τ_β) and numpy's documented rank cutoff. The gate is a **cost
-filter**. Correctness rests on 2.4. Its failure is not an attempt and costs about S + 1 property evaluations.
+filter**. Correctness rests on 2.4 and the acceptance. Its failure is not an attempt and costs about S + 1 property
+evaluations. A `FlashError` (`root_absent`) or `numpy.linalg.LinAlgError` raised while the gate evaluates is a gate
+failure.
 
-**Outcome and retry.** An attempt solves U with the spec from the gate's amounts. A failed attempt either *settles*
-the key pair κ = (multiset of (model, root) at lo, the same at hi) or does not:
-- A `FlashError` (no convergence: the start was too far) settles nothing. The next bracket retries with a better start.
-- A vanished slot, a witness, a T outside the closed bracket, or a collapsed pair settles κ. U's own solution at T₃ is
-  then not the answer, and a narrower bracket of the same key pair solves the same U.
+**The gate is not sufficient (fix round; derivation check, claim 5).** G1 and G2 also hold across two kinks with a
+regime between, where no invariant point lies. The measured case is the feed of STAB1's WH-340, z_W = 0.001 (100 mol),
+on the constructed bracket [300, 342] K with the target n h_L1(341 K): its ends are L1 + aq at 300 K and L1 + V at
+342 K (generator `states.misfire_lo`, `misfire_hi`), they share only L1, and the single-L1 regime lies between. The
+feed lies outside the three-phase interval (z_W < x_W(L1) = 0.0019 at T₃), so its H_eq has no jump. The gate holds
+there (G4's lever at t0 = 321 K: L1 87.29, aq 0.0360, V 12.67 mol, `fl1_fix_probe.py`). The attempt then loses the
+aqueous slot (amount fraction 9.2e-14) and is rejected `vanished`, settling the pair, at the cost of one solve. The
+natural bisection of the box does not reach that bracket for this target (no gate opens on it: every bracket has a
+single-slot end or, at the last, two equal key sets; 2.7), and the derivation check found no misfire on a face of the
+simplex or with a trace third component (S = 3). The cost bound below covers misfires: at most one settling attempt per key pair.
+
+**Outcome and retry.** An attempt is speculative: it works on copies, and whatever its outcome the bracket (lo, hi,
+their sets and residuals), the tried set and every record except its own are left as they were, so a rejection
+continues exactly as EU off would. It solves U with the spec from the gate's amounts. A failed attempt either
+*settles* the key pair κ = (multiset of (model, root) at lo, the same at hi) or does not:
+- No convergence settles nothing: a `FlashError` or a `numpy.linalg.LinAlgError` (a singular Newton matrix) raised by
+  the solve, or a returned state whose recomputed residuals exceed the solve's own bounds. The next bracket retries
+  with a better start. Any other exception is a defect and propagates.
+- A vanished slot (removed, or at or below τ_β n after the final update), a T outside the closed bracket, a collapsed
+  pair, a witness, or a test that does not assess the union (`unassessed`) settles κ. With an exact test U's own
+  solution at T₃ is then not the answer, and a narrower bracket of the same key pair would solve the same U. With the
+  finite test a later start might converge elsewhere (2.4), so settling forgoes that retry; the fallback then decides.
 
 The extra cost is therefore bounded: at most one settling attempt per key pair, plus failed-convergence retries,
 which are no more than today's per-bracket in-set attempts.
@@ -184,16 +247,47 @@ doubles and claims every midpoint before the gate lies at least 1e-3 K from T₃
 band. With T_dew(z_W = 0.4) = 351.27256204413322 K, the gate first opens at bracket k = 4, [300, 350] K, t0 = 325 K.
 The lever there is (L1 0.4607, V 0.2245, aq 0.3148), all three slots have both PR branches, and the cost is
 **N_TP = 6 if that attempt converges** (codex's ablation, with a 3.125 K threshold, measured 10 at k = 8). For pure W
-(C = 1) at θ = 1/2, the PR cubic has one root at (600 K, P), so the gate fails at k = 0 and opens at k = 1, [200, 600] K
-(t0 = 400 K, β_V = 0.4638): **N_TP = 3**. Whether Newton converges from those starts is a fact the build measures
-(OQ-1).
+(C = 1) at θ = 1/2 the draft predicted k = 1 and N_TP = 3. **That was wrong** (fix round, measured). A slot's root is
+an index among the present roots. At 1000 K and at 600 K the PR cubic of pure W has one root, so the vapour end's slot
+is (FLUID, 0), the liquid end's key: G2 matches the two and leaves no slot over, at k = 0 and at k = 1. The gate opens
+at k = 2, [200, 400] K (t0 = 300 K, β_V = 0.5938): **N_TP = 4** (`pure_W.first_gate`; the generator now models G2's
+root indices and claims k = 2).
+
+**Re-measured (fix round), `fl1_fix_probe.py` at wp/RR f7952f53.** The probe records today's bisection trace (EU off)
+and runs Amendment 4's gate and attempt, as fixed here, on each bracket in order. An early union changes nothing before
+it is accepted, so N_TP with EU on is 2 + k at the first accepted bracket. It runs each flash twice: with the shipped
+trial set (v1), and with an emulation of F5-trials-v2. The emulation adds job 2 (W = exp(d), held on the largest
+root) unless a v1 job already ends on a witness, and enters job 2's end only when it is a witness, reported and
+rescored on its reporting root. It does not emulate retention of non-terminal points; on F5's case retention adds no
+`fail` (STAB1 §6.1 (3), `retention_only` 0).
+
+| PH flash (box (200, 1000) K) | N_TP, EU off: v1 / v2 | N_TP, EU on: v1 / v2 | first accepted bracket, Newton steps | tests v1 / v2 |
+| --- | --- | --- | --- | --- |
+| X08 drum (θ_drum) and drum θ = 1/4, 1/2, 3/4 | 44 / 44 | 6 / 6 | k = 4, [300, 350] K, 5 | 143 / 143 |
+| hexane side θ = 1/4, 1/2, 3/4 | 44 / 44 | 8 / 8 | k = 6, [325, 337.5] K, 4 to 5 | 140 / 140 |
+| pure W θ = 1/2 | 43 / 43 | 4 / 4 | k = 2, [200, 400] K, 8 (G2 failed at k = 0, 1) | 0 / 0 |
+| WH-340 (`[stab1: ph]`) | 7 / 11 | 7 / 11 | none (one G2 failure under v2) | 10 / 19 |
+
+Under the v2 emulation, job 2 adds no witness in any drum or hexane-side flash (98 of 143 drum tests skip it; none of
+the 45 it runs ends below −τ_tm on its held root); pure W takes the scalar test (C = 1), not the trial set. A point that
+is a witness only on its reporting root is not emulated, so this is a measurement of the emulation, not of v2 (OQ-6).
+On it, the TP phase sets along those bisections, and the predicted N_TP, are unchanged: **6 for the drum (the
+prediction stands), 4 for pure W, 8 for the hexane side**. The 12 intermediate tests that v2 changes in F5's run (STAB1 §1) are the verifier's re-flash of the L outlet, a kink target outside the early
+path (2.8). At WH-340, v2 changes the result as STAB1.A9 expects: v1 stops at k = 5 on a wrong in-set single L1 at
+341 K, and the emulated v2 continues to L1 + V at 339.99806094966465 K (reference 339.99806094966475 K,
+`[stab1: ph.T]`), with no early attempt on either path. Every accepted union had all recomputed residuals at or below
+5.2e-14 (ln f), 2.7e-14 (balance) and 6.1e-13 (spec), and stability `pass`; its T equals T₃ (or T_sat) to within
+6e-14 K, as codex measured. These are emulated counts: FL1.A13 re-measures them on the base FL1-WO1 builds on (OQ-6).
 
 ### 2.8 Kinks are not changed
 
 At a non-invariant change the union is the larger end set, and the target lies on one side. A union attempt there
 either converges with a trace slot, or loses a slot by τ_β and returns the other side's set. At a target at the kink
 itself (a saturated outlet re-flashed at its own ĥ, H7), which of the two the solve returns depends on rounding, so an
-early rule would move discrete results. G1 excludes these cases (|U| ≤ S), so they keep today's path bit for bit. H7's
+early rule would move discrete results. G1 excludes these cases (|U| ≤ S), so they keep today's path bit for bit.
+Two kinks with a regime between can pass G1 and G2 (the misfire of 2.6). The attempt there cannot be accepted with
+every slot positive unless the union is a genuine invariant point of the feed, so it is rejected (measured:
+`vanished`) at the cost of one solve, and the path continues as today's. H7's
 remedy is the verifier's (remedy 2), not this one. The same holds for a feed on a face of the simplex inside a jump
 (z = y₃): the upper side has fewer than S slots, G1 fails, and that case costs today's 44 TP. It is named as a
 limitation (OQ-5).
@@ -217,6 +311,11 @@ limitation (OQ-5).
 | Single regime: 320 K LL, 340 K V + aq, 380 K V | ĥ −33 927.451121984093; −5 166.9057873410111; 7 889.8134560089047 |
 | Dew points [`dew`] | 351.27256204413322 K (z_W = 0.4); 338.63167655882677 K (z_W = 0.1) |
 | Pure W [`pure_W`] | T_sat 374.52605110843488 K, Δh_vap 41 997.218057801925 J/mol |
+| Pure W first gate [`pure_W.first_gate`] | k = 2, [200, 400] K, t0 = 300 K, β_V = 0.59383974237728165, N_TP = 4 |
+| θ spacing [`theta_spacing`] | least grid β_V gap 0.18591314153701769 (drum), 0.12822293314214307 (hexane side); drum θ to θ = 1/4: 0.014086858462982340 |
+| Misfire, z_W = 0.001, 300 K, L1 + aq [`states.misfire_lo`] | x_W^L1 3.9285751735907e-4; β_aq 6.0738109687073677e-4; ĥ −31 024.690089401197 J/mol |
+| Misfire, 342 K, L1 + V [`states.misfire_hi`] | x_W^L1 2.2102194061231359e-5, y_W 2.3438851751617548e-3; β_V 0.42118398398942775; ĥ −10 914.908904788773 J/mol |
+| Misfire target [`states.misfire_lo.h_target_molar`] | n h_L1(341 K)/n = −23 295.022280198387 J/mol (STAB1's to 1.1e-21 relative) |
 
 The registered states are chosen for these reasons:
 - θ = 1/4, 1/2 and 3/4 lie inside the jump, so all three amounts are nonzero. A permuted θ moves β_V by at least 0.12.
@@ -225,6 +324,8 @@ The registered states are chosen for these reasons:
 - The single-regime states lie 1 K or more inside their regimes.
 - z_W = 0.1 is the feed on which the strict and greedy unions disagree.
 - Pure W is the C = 1 jump.
+- The misfire states (fix round) are registered *because* the feed has no jump (z_W < x_W(L1) at T₃) while the
+  bracket's ends satisfy G1 and G2: they make the gate's insufficiency executable (FL1.A18).
 
 Every registered state's stability is asserted by a 400-point scan on both roots, with least non-trivial tm* ≥ 0.0227.
 
@@ -245,8 +346,15 @@ No result here depends on a citation. Every step is derived above, and the numbe
 
 ## 5. What this does not establish
 
-- **No global-minimum proof beyond the trial set.** 2.4 is exact for an exact tangent-plane test. With D2's finite
-  trial set the claim level stays `local` or `global` as the test reports it, the same as the end path's.
+- **No global-minimum proof beyond the test.** 2.4 is exact for an exact tangent-plane test. The shipped test has two
+  gaps, τ_tm and the finite trial set (2.4), and the claim level stays `local` or `global` as the test reports it, the
+  same as the end path's. F5-trials-v2 narrows the second gap and does not close it.
+- **No agreement of the two paths where the test misses a witness.** There an early acceptance and the fallback can
+  return different discrete results (2.4). Parity at the registered states (FL1.A2) is not a correctness argument.
+- **No conditioning bound.** The gate tests rank only; accuracy is claimed only at the registered states (2.3).
+- **No claim that the gate fires only at an invariant change.** It does not (2.6, the misfire).
+- **No measurement of v2 itself.** The fix round's counts under v2 come from an emulation (2.7: job 2 scored on its
+  held root, no retention). FL1.A13 and A16 measure the implementation (OQ-6).
 - **No convergence proof for Newton from the gate's start.** Local quadratic convergence follows from R1 and R2. The
   basin and the predicted N_TP = 6 and 3 are measured by the build (OQ-1).
 - **No timing.** Counts are predicted. Times are the work order's measurements (codex's 12.84 s F5 cold is one
@@ -258,10 +366,13 @@ No result here depends on a citation. Every step is derived above, and the numbe
 
 ## 6. Open questions (each with a recommended default; work proceeds on the default)
 
-- **OQ-1 (needs a fact).** Does the drum's first attempt (k = 4, t0 = 325 K) converge, and does pure W's (k = 1,
-  t0 = 400 K)? *Measurement:* FL1-WO1's trace of every attempt (bracket, code, Newton steps). *Default:* the retry
-  rule of 2.6 as written. A measured N_TP other than 6 (drum) or 3 (pure W) is reported with its codes, and this note
-  is amended (rule 6). It is not a failure unless A13's bound fails.
+- **OQ-1 (needs a fact; partly answered by the fix round).** Does the drum's first attempt (k = 4, t0 = 325 K)
+  converge, and does pure W's? *Measured by the probe (2.7):* the drum's converges in 5 Newton steps and is accepted
+  (codex measured the same); pure W's gate opens at k = 2, not k = 1 (the draft's prediction was wrong and is
+  amended), and its attempt converges in 8 steps. *Remaining measurement:* FL1-WO1's trace of every attempt (bracket,
+  code, Newton steps) on the implementation. *Default:* the retry rule of 2.6 as written. A measured N_TP other than
+  6 (drum) or 4 (pure W) is reported with its codes, and this note is amended (rule 6). It is not a failure unless
+  A13's bound fails.
 - **OQ-2 (needs a fact).** The floor of the implicit dT/dH inside the jump (exact value 0). *Measurement:* FL1-WO1
   quotes |dT/dĥ| at the θ states. *Default:* FL1.A11's tolerance 1e-6 × |dT/dĥ| outside. The tolerance is amended if
   the measured floor is within a factor 10 of it.
@@ -274,3 +385,37 @@ No result here depends on a citation. Every step is derived above, and the numbe
 - **OQ-5 (needs the user's preference).** Should the 44-TP cost of face-of-simplex jumps (z = y₃) and of kink targets
   (H7) be attacked in the flash? *Default:* no. Remedy 2 (verifier) covers the measured H7 cost; a kink rule would
   move discrete results at rounding-ambiguous edges.
+- **OQ-6 (needs a fact; fix round).** Do N_TP and the WH-340 result on the implemented F5-trials-v2 equal the
+  emulation's (2.7: drum 6, pure W 4, hexane side 8; WH-340 11 TP, L1 + V at 339.99806094966465 K, no early attempt)?
+  *Measurement:* FL1.A13 and A16 on a base with STAB1-WO1. *Default:* the emulated values are the predictions. A
+  difference is reported with the trace, and 2.7 is amended (rule 6). It is a failure only if A13's bound or A16's
+  checks fail.
+- **OQ-7 (needs a fact; fix round).** Does any F0 run or registered case reach an accepted early union whose test
+  misses a witness, so that its discrete result differs from EU off's? *Measurement:* FL1-WO2's F0 `--diff` (any row
+  whose discrete fields differ between EU on and off). *Default:* none expected (FL1.A2 and A14 at the registered
+  states). A row that differs is a discrete change: it is investigated and reported, never re-pinned as a float move.
+
+## 7. Fix round (2026-12-16, LINE07-FL1-FIX)
+
+Applied in place from the derivation check (`docs/reviews/FL1-derivation-check.md`, "checker"), codex's check
+(`docs/derivations/FL1-CHK-codex.md`, "codex") and STAB1's consequences (STAB1 §10; codex STAB1-CHK item 4). The
+early-union design, the bit-identical fallback and the (200, 1000) K box are not reopened. Generator: 49 claims (was
+41). New measurement script: `fl1_fix_probe.py` (at wp/RR f7952f53; it changes no production file).
+
+| # | item | where it landed |
+| --- | --- | --- |
+| 1 | Checker claims 1, 2: rank X = S and "affinely independent" for S ≥ 3, in place of "π ≤ S, distinct phases" | 2.1, 2.3 |
+| 2 | Codex: §2.1/§2.3 conditions (rank X = S, nonzero feasible interval, regular phase blocks); H single-valued iff h annihilates the feasible differences; mechanical stability alone does not give C_p > 0 (premise P1) | 2.1, 2.3 |
+| 3 | Checker claim 3, codex: two gaps (τ_tm and the trial set); "the finite trial set is the only gap" and "both paths wrong in the same way" withdrawn; "settling is cost-only" holds for an exact test only | 2.4; 5 |
+| 4 | Checker claim 5: the gate is necessary, not sufficient; G2 (one slot unmatched per side, S − 1 shared) is the general rule; the misfire at z_W = 0.001 on [300, 342] K registered and measured (`vanished`, one solve) | 2.6; 3; generator `states.misfire_*`; FL1.A18 |
+| 5 | Codex: explicit final amounts, residual, balance, spec and no collapse (`_newton`'s tiny-step stop and its β test before the final update) | 2.4, 2.6; 64-i A1, A2; FL1.A8 (h), (i) |
+| 6 | Codex: LinAlgError in the speculative try is a failure with the bracket intact | 2.6; 64-i; FL1.A8 (g), (k) |
+| 7 | Codex: conditioning beyond rank; near-degenerate levers tested | 2.3; Amendment 4 Alternatives rejected; FL1.A8 (j) |
+| 8 | Codex: A5's "no witness" includes `unsupported` (`stability.py:402`); STAB1 §10: A5 reads result `pass` and coverage per candidate, rejects all-refused, new code `unassessed` distinct from `witness` | 64-i A5; FL1.A1, A17 |
+| 9 | STAB1 §10: 64-j "to the extent of the test's claim" | 64-j; 2.4 |
+| 10 | Codex: FL1.A3 impossible as written (seven results, not eight; the drum θ lies 0.014 from θ = 1/4) | FL1.A3; generator `theta_spacing` (2 claims) |
+| 11 | STAB1 §10: N_TP re-measured with F5-trials-v2 (emulated): drum 6 unchanged, pure W 4 (the draft's 3 was wrong), hexane side 8 | 2.7; generator `pure_W.first_gate`; FL1.A13; OQ-1, OQ-6 |
+| 12 | STAB1 §10, codex STAB1-CHK item 4: WH-340, each path against independent truth (`[stab1: ph]`), then parity; v1's shared defect asserted for EU off | FL1.A2, A16 |
+| 13 | Codex: keep A14 | FL1.A14 unchanged |
+| 14 | (found here) the generator failed `ruff check` and `ruff format --check`, which CI runs | `fl1_reference.py` linted; output unchanged |
+

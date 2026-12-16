@@ -25,9 +25,22 @@
     "335.16777551794803"
    ],
    "drum_tp_flashes": "44",
+   "fix_round_probe": {
+    "drum_tp_flashes_eu": "6",
+    "misfire_code": "vanished",
+    "misfire_removed_fraction": "9.221495526574096e-14",
+    "pure_W_tp_flashes_eu": "4"
+   },
    "source": "docs/derivations/F5-perf-hypotheses.md, Test 2 (wp/RR f7952f53)",
    "stream_V_final_width": "3.7e-7",
    "stream_V_tp_flashes": "33"
+  },
+  "misfire": {
+   "T_hi": "342",
+   "T_lo": "300",
+   "T_target_L1": "341",
+   "stab1_h_target_molar": "-23295.02228019838667090290152132755576097",
+   "zW": "0.001"
   },
   "single_regime_T": {
    "LL": "320",
@@ -126,6 +139,8 @@
    "d beta / d h sums to zero (the total amount does not move with H)",
    "the lever matrix has full numerical rank under numpy's lstsq cutoff (margin 1e3)",
    "the drum's theta state reproduces X08's decanter outlet amounts to 1e-30",
+   "FL1.A3: beta_V differs by 0.12 or more between any two grid thetas of one feed",
+   "FL1.A3: the drum theta's beta_V lies between 0.01 and 0.12 from the nearest grid theta's",
    "inside the jump d beta/d h is the same for both feeds (a property of the invariant point alone)",
    "d beta/d h equals X08's decanter dn/dH (mol/J) to 1e-30",
    "both dew points lie more than 1 K above T3",
@@ -135,6 +150,10 @@
    "the effective heat capacity dH_eq/dT is positive in every regime",
    "the single-regime states lie 1 K or more inside their regimes",
    "the below (above) targets lie under H- (over H+) of their feed's jump",
+   "the misfire feed z_W = 0.001 lies below x_W(L1) at T3: no three-phase jump",
+   "the misfire target n h_L1(341 K) equals STAB1's PH target to 1e-18 (independent PR codes)",
+   "the misfire target lies between the bracket ends' H (a valid bracket)",
+   "the misfire ends share exactly one phase (L1): G2 leaves one slot unmatched per side",
    "drum: the aqueous phase at T_below and T_above lies within tau_comp/10, so the strict and the greedy union agree (3 slots)",
    "hexane side: the hexane-rich phase at T_below and T_above differs by more than 10 tau_comp, so the strict union has 4 slots and the greedy 3",
    "each third-phase trial has tm* = 0 at T3",
@@ -152,6 +171,8 @@
    "pure W: h_L and h_V at T_sat equal X08's to 1e-36",
    "pure W: the gate opens within the bisection",
    "pure W at (600 K, P): one PR root only, so the gate cannot open at the first bracket",
+   "the predicted first-gate TP counts (drum 6, pure W 4) equal the fix round's probe",
+   "pure W: one root at 1000 K and at 600 K, so G2 fails at k = 0 and 1 and the gate opens at k = 2, [200, 400] K (fix round; FL1 OQ-1 measured 4 TP flashes)",
    "the 50- and 60-digit chains agree to 1e-40 relative on every emitted value (1e-28 on the finite-difference values, keys ending _fd)"
   ],
   "dew": {
@@ -312,15 +333,16 @@
    "first_gate": {
     "bracket": [
      "200.0",
-     "600.0"
+     "400.0"
     ],
-    "k": 1,
-    "lever_beta_V_at_t0": "0.46376930319076383",
-    "t0": "400.0",
-    "tp_flashes": 3
+    "k": 2,
+    "lever_beta_V_at_t0": "0.59383974237728165",
+    "t0": "300.0",
+    "tp_flashes": 4
    },
    "h_L": "-39528.48948204781804122279233842794553745",
    "h_V": "2468.728575754107813850391986621910622917",
+   "roots_at_1000K": 1,
    "roots_at_600K": 1
   },
   "states": {
@@ -479,6 +501,53 @@
       "1.944033109412921021779647821563990429335e-18"
      ]
     }
+   },
+   "misfire_hi": {
+    "T": "342.0000000000000000000000000000000000000",
+    "beta": {
+     "L1": "0.5788160160105722672706739867637914908256",
+     "V": "0.4211839839894277327293260132362085091744"
+    },
+    "cp_eff_molar_fd": "160179.0511833881173270061",
+    "dT_dh_fd": "6.243013631383703750958712e-6",
+    "feed": "misfire",
+    "h_molar": "-10914.90890478877251033870837393187712683",
+    "kind": "VL1",
+    "tm_min_nontrivial": "0.9982013327397521543180841784910150964384",
+    "x": {
+     "L1": [
+      "2.210219406123135946922189628555977530875e-5",
+      "0.9999778978059387686405307781037144402247"
+     ],
+     "V": [
+      "0.002343885175161754810446780338048200375051",
+      "0.9976561148248382451895532196619517996249"
+     ]
+    }
+   },
+   "misfire_lo": {
+    "T": "300.0000000000000000000000000000000000000",
+    "beta": {
+     "L1": "0.9993926189031292632323762429226516664075",
+     "aq": "0.0006073810968707367676237570773483335925117"
+    },
+    "cp_eff_molar_fd": "187.1787936324734698169233",
+    "dT_dh_fd": "0.005342485548675482844803087",
+    "feed": "misfire",
+    "h_molar": "-31024.69008940119655979318163094291669227",
+    "h_target_molar": "-23295.02228019838667049832670998452679690",
+    "kind": "LL",
+    "tm_min_nontrivial": "0.7434333839052863541043678787719720870651",
+    "x": {
+     "L1": [
+      "0.0003928575173590707200774413555452421102818",
+      "0.9996071424826409292799225586444547578897"
+     ],
+     "aq": [
+      "0.9999999999999999999996498996037042939599",
+      "3.501003962957060401051015696398305103302e-22"
+     ]
+    }
    }
   },
   "tau_tm_band": {
@@ -498,6 +567,13 @@
     "tm_at_T3": "-2.078770209995900920578268058335897729433e-51"
    },
    "measured_offset_below_T3": "2.3506058440275064e-7"
+  },
+  "theta_spacing": {
+   "drum_theta_nearest_grid_beta_V_gap": "0.01408685846298234021236464050871209499519",
+   "min_grid_beta_V_gap": {
+    "drum": "0.1859131415370176913894729795806421360754",
+    "hexane_side": "0.1282229331421430693141127705686334526954"
+   }
   }
  }
 }

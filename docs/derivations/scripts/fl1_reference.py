@@ -1,3 +1,4 @@
+# ruff: noqa: N802, N803, N806, N818
 """Reference values for `docs/derivations/FL1-ph-flash-set-change.md` (LINE07-FL1).
 
 The PH/PS flash at a phase-set change: the binary W/H Peng-Robinson system of the X08 registration
@@ -29,10 +30,11 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
-from mpmath import exp, findroot, log, mp, mpf, svd_r, matrix
+from mpmath import exp, findroot, log, matrix, mp, mpf, svd_r
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -82,12 +84,30 @@ INPUTS: dict[str, Any] = {
     "T_above": "335.75",
     "single_regime_T": {"LL": "320", "VL": "340", "V": "380"},
     "thetas": ["0", "0.25", "0.5", "0.75", "1"],
+    # the derivation-checker's misfire (FL1 fix round, FL1 §2.6): the feed of STAB1's WH-340 case,
+    # its constructed bracket, and its PH target n h_L1(341 K) (`[stab1: ph.h_target_J_per_mol]`)
+    "misfire": {
+        "zW": "0.001",
+        "T_lo": "300",
+        "T_hi": "342",
+        "T_target_L1": "341",
+        "stab1_h_target_molar": "-23295.02228019838667090290152132755576097",
+    },
     "measured": {
         "source": "docs/derivations/F5-perf-hypotheses.md, Test 2 (wp/RR f7952f53)",
         "drum_final_bracket": ["335.16777551776613", "335.16777551794803"],
         "drum_tp_flashes": "44",
         "stream_V_tp_flashes": "33",
         "stream_V_final_width": "3.7e-7",
+        # the fix round's probe (`fl1_fix_probe.py` at wp/RR f7952f53), copied verbatim: TP flashes
+        # per PH flash with the early union emulated on today's trace, under v1 and the v2 emulation
+        # (equal in both)
+        "fix_round_probe": {
+            "drum_tp_flashes_eu": "6",
+            "pure_W_tp_flashes_eu": "4",
+            "misfire_code": "vanished",
+            "misfire_removed_fraction": "9.221495526574096e-14",
+        },
     },
 }
 
@@ -203,9 +223,7 @@ def tm_scan(pr: Any, T: Any, P: Any, d: list, trivial: list[tuple[list, str]]) -
         for k in range(len(ws) - 1):
             if gv[k] == 0 or gv[k] * gv[k + 1] < 0:
                 r = X.bracket_root(g, ws[k], ws[k + 1])
-                if any(
-                    which == root and abs(r - x[0]) <= mpf("1e-6") for x, root in trivial
-                ):
+                if any(which == root and abs(r - x[0]) <= mpf("1e-6") for x, root in trivial):
                     continue
                 tm = 1 - sum_w(r)
                 if best is None or tm < best:
@@ -236,13 +254,16 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
                       ("xH_L2", ph["aq"][1]), ("h_molar_L1", h3["L1"]),
                       ("h_molar_V", h3["V"]), ("h_molar_L2", h3["aq"])):  # fmt: skip
         theirs = mpf(ref[key])
-        claim(abs(mine - theirs) <= mpf("1e-38") * abs(theirs),
-              "T3, the three compositions and enthalpies equal X08's PR_VLLE to 1e-38 relative")  # fmt: skip
+        claim(
+            abs(mine - theirs) <= mpf("1e-38") * abs(theirs),
+            "T3, the three compositions and enthalpies equal X08's PR_VLLE to 1e-38 relative",
+        )
     resid = max(
         abs(a - b)
         for k in ("V", "aq")
-        for a, b in zip(pr.lnf(T3, P, ph["L1"], "liquid"), pr.lnf(T3, P, ph[k], ROOT_OF[k]),
-                        strict=True)  # fmt: skip
+        for a, b in zip(
+            pr.lnf(T3, P, ph["L1"], "liquid"), pr.lnf(T3, P, ph[k], ROOT_OF[k]), strict=True
+        )  # fmt: skip
     )
     claim(resid <= mpf(10) ** (-mp.dps + 5), "the three phases have equal ln f at T3 (to 1e-45)")
     order = ("L1", "V", "aq")
@@ -282,7 +303,9 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
               "the jump's edge states have non-negative amounts")  # fmt: skip
         vanish_lo = [k for k in order if b_lo[k] == 0]
         vanish_hi = [k for k in order if b_hi[k] == 0]
-        claim(vanish_lo == ["V"], "at the lower edge (theta = 0) exactly the vapour amount vanishes")
+        claim(
+            vanish_lo == ["V"], "at the lower edge (theta = 0) exactly the vapour amount vanishes"
+        )
         claim(len(vanish_hi) == 1 and vanish_hi[0] in ("L1", "aq"),
               "at the upper edge (theta = 1) exactly one liquid amount vanishes")  # fmt: skip
         H_lo = sum(b_lo[k] * h3[k] for k in order)
@@ -302,8 +325,10 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
             m = matrix([[ph[k][0] for k in order], [ph[k][1] for k in order],
                         [h3[k] for k in order]])  # fmt: skip
             sol = mp.lu_solve(m, matrix([zw, 1 - zw, target]))
-            claim(max(abs(sol[i] - beta[order[i]]) for i in range(3)) <= mpf(10) ** (-mp.dps + 8),
-                  "the 3 x 3 lever solve at H(theta) gives the theta-interpolated amounts")  # fmt: skip
+            claim(
+                max(abs(sol[i] - beta[order[i]]) for i in range(3)) <= mpf(10) ** (-mp.dps + 8),
+                "the 3 x 3 lever solve at H(theta) gives the theta-interpolated amounts",
+            )
             thetas[t] = {"beta": {k: s(beta[k]) for k in order}, "h_target_molar": s(target)}
         dbeta = {k: (b_hi[k] - b_lo[k]) / dH for k in order}
         claim(abs(sum(dbeta.values())) <= mpf(10) ** (-mp.dps + 8) / abs(dH),
@@ -315,8 +340,10 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
         sv = svd_r(a, compute_uv=False)
         svs = [sv[i] for i in range(sv.rows)]
         ratio = min(svs) / max(svs)
-        claim(ratio > 1000 * 3 * mpf(2) ** -52,
-              "the lever matrix has full numerical rank under numpy's lstsq cutoff (margin 1e3)")  # fmt: skip
+        claim(
+            ratio > 1000 * 3 * mpf(2) ** -52,
+            "the lever matrix has full numerical rank under numpy's lstsq cutoff (margin 1e3)",
+        )
         out["jump"][name] = {
             "zW": s(zw),
             "lower_edge_beta": {k: s(b_lo[k]) for k in order},
@@ -338,9 +365,29 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
               * mpf(jd["upper_edge_beta"][k]) for k in order}  # fmt: skip
     for k, port in (("L1", "light"), ("V", "vapor"), ("aq", "heavy")):
         theirs = mpf(dec[port]["n_total"]) / 100
-        claim(abs(beta_d[k] - theirs) <= mpf("1e-30") * max(abs(theirs), mpf("1e-3")),
-              "the drum's theta state reproduces X08's decanter outlet amounts to 1e-30")  # fmt: skip
+        claim(
+            abs(beta_d[k] - theirs) <= mpf("1e-30") * max(abs(theirs), mpf("1e-3")),
+            "the drum's theta state reproduces X08's decanter outlet amounts to 1e-30",
+        )
     jd["drum_theta"] = s(theta_d)
+    # FL1.A3 (fix round): beta_V is spaced by 0.12 or more between the grid thetas of one feed; the
+    # drum theta (beta_V = 0.2) is compared apart: it lies 0.014 from theta = 1/4 (codex FL1-CHK)
+    grid = ("0.25", "0.5", "0.75")
+    gaps = {}
+    for name in feeds:
+        bv = [mpf(out["jump"][name]["theta"][t]["beta"]["V"]) for t in grid]
+        gaps[name] = min(abs(a - b) for a, b in combinations(bv, 2))
+    claim(
+        min(gaps.values()) >= mpf("0.12"),
+        "FL1.A3: beta_V differs by 0.12 or more between any two grid thetas of one feed",
+    )
+    near_d = min(abs(mpf(jd["theta"][t]["beta"]["V"]) - beta_d["V"]) for t in grid)
+    claim(
+        mpf("0.01") <= near_d < mpf("0.12"),
+        "FL1.A3: the drum theta's beta_V lies between 0.01 and 0.12 from the nearest grid theta's",
+    )
+    out["theta_spacing"] = {"min_grid_beta_V_gap": {k: s(v) for k, v in gaps.items()},
+                            "drum_theta_nearest_grid_beta_V_gap": s(near_d)}  # fmt: skip
     dn_dh = x08["PR_DECANTER"]["dn_dH_mol_per_J"]
     for k, port in (("L1", "light"), ("V", "vapor"), ("aq", "heavy")):
         mine = [mpf(out["jump"][f]["dbeta_dh_per_J_per_mol"][k]) for f in out["jump"]]
@@ -351,26 +398,29 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
               "d beta/d h equals X08's decanter dn/dH (mol/J) to 1e-30")  # fmt: skip
     jd["drum_beta"] = {k: s(beta_d[k]) for k in order}
 
-    # --- dew points --------------------------------------------------------------------------------
+    # --- dew points -------------------------------------------------------------------------------
     T_dew = {}
     T_dew["drum"], _ = dew(pr, P, feeds["drum"], "aq", T3 + 14, log(ph["aq"][1]))
     T_dew["hexane_side"], _ = dew(pr, P, feeds["hexane_side"], "L1", T3 + 2, log(ph["L1"][0]))
     claim(all(T_dew[k] > T3 + 1 for k in T_dew), "both dew points lie more than 1 K above T3")
     out["dew"] = {k: s(v) for k, v in T_dew.items()}
 
-    # --- two-phase states either side of T3, and single-regime states -------------------------------
-    def state(name: str, zw: Any, T: Any, kind: str) -> dict[str, Any]:
+    # --- two-phase states either side of T3, and single-regime states -----------------------------
+    def state(name: str, zw: Any, T: Any, kind: str, guess: tuple | None = None) -> dict[str, Any]:
         if kind == "LL":
             phases = lle(pr, T, P, (ph["L1"][0], ph["aq"][1]))
         elif kind == "Vaq":
             phases = vle(pr, T, P, "aq", log(ph["aq"][1]), ph["V"][0])
         elif kind == "VL1":
-            phases = vle(pr, T, P, "L1", log(ph["L1"][0]), ph["V"][0])
+            gu, gy = guess if guess is not None else (log(ph["L1"][0]), ph["V"][0])
+            phases = vle(pr, T, P, "L1", gu, gy)
         else:  # one vapour phase
             phases = {"V": [zw, 1 - zw]}
         beta = lever(zw, phases) if len(phases) == 2 else {"V": mpf(1)}
-        claim(all(0 < b < 1 for b in beta.values()) or len(beta) == 1,
-              "every registered two-phase state has both amounts strictly inside (0, 1)")  # fmt: skip
+        claim(
+            all(0 < b < 1 for b in beta.values()) or len(beta) == 1,
+            "every registered two-phase state has both amounts strictly inside (0, 1)",
+        )
         k0 = next(iter(phases))
         d = d_of(pr, T, P, phases[k0], ROOT_OF[k0])
         tm = tm_scan(pr, T, P, d, [(phases[k], ROOT_OF[k]) for k in phases])
@@ -406,15 +456,18 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
         }
 
     Tb, Ta = D(INPUTS["T_below"]), D(INPUTS["T_above"])
-    claim(T3 - Tb > mpf("0.1") and Ta - T3 > mpf("0.1") and Ta < min(T_dew.values()) - 1,
-          "T_below and T_above lie 0.1 K or more from T3, and T_above 1 K below both dew points")  # fmt: skip
+    claim(
+        T3 - Tb > mpf("0.1") and Ta - T3 > mpf("0.1") and Ta < min(T_dew.values()) - 1,
+        "T_below and T_above lie 0.1 K or more from T3, and T_above 1 K below both dew points",
+    )
     st: dict[str, Any] = {}
     st["drum_below"] = state("drum", feeds["drum"], Tb, "LL")
     st["drum_above"] = state("drum", feeds["drum"], Ta, "Vaq")
     st["hexane_below"] = state("hexane_side", feeds["hexane_side"], Tb, "LL")
     st["hexane_above"] = state("hexane_side", feeds["hexane_side"], Ta, "VL1")
     sr = {k: D(v) for k, v in INPUTS["single_regime_T"].items()}
-    claim(sr["LL"] < T3 - 1 and T3 + 1 < sr["VL"] < T_dew["drum"] - 1 and sr["V"] > T_dew["drum"] + 1,
+    inside = sr["LL"] < T3 - 1 and T3 + 1 < sr["VL"] < T_dew["drum"] - 1
+    claim(inside and sr["V"] > T_dew["drum"] + 1,
           "the single-regime states lie 1 K or more inside their regimes")  # fmt: skip
     st["drum_single_LL"] = state("drum", feeds["drum"], sr["LL"], "LL")
     st["drum_single_VL"] = state("drum", feeds["drum"], sr["VL"], "Vaq")
@@ -426,9 +479,35 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
         hv = mpf(st[key]["h_molar"])
         ok = hv < mpf(j["h_minus_molar"]) if side < 0 else hv > mpf(j["h_plus_molar"])
         claim(ok, "the below (above) targets lie under H- (over H+) of their feed's jump")
+    # the misfire (fix round): a feed outside the three-phase interval, so its H_eq has no jump, and
+    # a bracket whose ends hold S = 2 slots sharing L1 (G1, G2 hold) with no invariant point between
+    mi = INPUTS["misfire"]
+    zm = D(mi["zW"])
+    claim(
+        zm < ph["L1"][0],
+        "the misfire feed z_W = 0.001 lies below x_W(L1) at T3: no three-phase jump",
+    )
+    st["misfire_lo"] = state("misfire", zm, D(mi["T_lo"]), "LL")
+    # guesses from the TP flash at 342 K (`fl1_fix_probe.py`: x_W 2.2e-5, y_W 2.3e-3)
+    st["misfire_hi"] = state("misfire", zm, D(mi["T_hi"]), "VL1", (log(mpf("2e-5")), mpf("0.0025")))
+    h_m = h_of(pr, D(mi["T_target_L1"]), P, {"L1": [zm, 1 - zm]}, {"L1": mpf(1)})
+    # the two generators' PR implementations are independent; measured agreement 1.1e-21 relative
+    claim(
+        abs(h_m - mpf(mi["stab1_h_target_molar"])) <= mpf("1e-18") * abs(h_m),
+        "the misfire target n h_L1(341 K) equals STAB1's PH target to 1e-18 (independent PR codes)",
+    )
+    claim(
+        mpf(st["misfire_lo"]["h_molar"]) < h_m < mpf(st["misfire_hi"]["h_molar"]),
+        "the misfire target lies between the bracket ends' H (a valid bracket)",
+    )
+    claim(
+        set(st["misfire_lo"]["x"]) & set(st["misfire_hi"]["x"]) == {"L1"},
+        "the misfire ends share exactly one phase (L1): G2 leaves one slot unmatched per side",
+    )
+    st["misfire_lo"]["h_target_molar"] = s(h_m)
     out["states"] = st
 
-    # --- near duplicates: the common phase across the bracket ---------------------------------------
+    # --- near duplicates: the common phase across the bracket -------------------------------------
     def max_dx(a: list, b: list) -> Any:
         return max(abs(a[i] - b[i]) for i in range(2))
 
@@ -438,12 +517,15 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
                     [mpf(v) for v in st["hexane_above"]["x"]["L1"]])  # fmt: skip
     claim(dx_drum < tau_comp / 10, "drum: the aqueous phase at T_below and T_above lies within "
           "tau_comp/10, so the strict and the greedy union agree (3 slots)")  # fmt: skip
-    claim(dx_hex > 10 * tau_comp, "hexane side: the hexane-rich phase at T_below and T_above "
-          "differs by more than 10 tau_comp, so the strict union has 4 slots and the greedy 3")  # fmt: skip
+    claim(
+        dx_hex > 10 * tau_comp,
+        "hexane side: the hexane-rich phase at T_below and T_above "
+        "differs by more than 10 tau_comp, so the strict union has 4 slots and the greedy 3",
+    )
     out["near_duplicate"] = {"drum_common_aq_max_dx": s(dx_drum),
                              "hexane_common_L1_max_dx": s(dx_hex)}  # fmt: skip
 
-    # --- the tau_tm band: slopes of the third phase's tm* at T3 ------------------------------------
+    # --- the tau_tm band: slopes of the third phase's tm* at T3 -----------------------------------
     eps = mpf(10) ** (-int(0.4 * mp.dps))
 
     def tm_vap_on_LL(T: Any) -> Any:
@@ -486,7 +568,7 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
     band["measured_offset_below_T3"] = s(offset, 17)
     out["tau_tm_band"] = band
 
-    # --- the bisection on the box (IEEE doubles, as `_bracketed` computes it) -----------------------
+    # --- the bisection on the box (IEEE doubles, as `_bracketed` computes it) ---------------------
     t3, tdew = float(T3), float(T_dew["drum"])
     lo, hi = (float(v) for v in INPUTS["box_T"])
 
@@ -509,16 +591,24 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
             hi, r_hi = mid, regime(mid)
         k += 1
     claim(first is not None, "the drum bisection reaches a bracket with LL and V + aq ends")
-    claim(2 + k == int(INPUTS["measured"]["drum_tp_flashes"]),
-          "today's stop rule on the box (200, 1000) K gives 2 + 42 = 44 TP flashes (measured 44)")
+    claim(
+        2 + k == int(INPUTS["measured"]["drum_tp_flashes"]),
+        "today's stop rule on the box (200, 1000) K gives 2 + 42 = 44 TP flashes (measured 44)",
+    )
     width = hi - lo
     mw = float(INPUTS["measured"]["drum_final_bracket"][1]) - float(
-        INPUTS["measured"]["drum_final_bracket"][0])
-    claim(width == mw == 800.0 / 2**42,
-          "the final bracket width is 800/2^42 K, bitwise the measured one (box (200, 1000) K)")
+        INPUTS["measured"]["drum_final_bracket"][0]
+    )
+    claim(
+        width == mw == 800.0 / 2**42,
+        "the final bracket width is 800/2^42 K, bitwise the measured one (box (200, 1000) K)",
+    )
     near = min(min(abs(m - t3), abs(m - tdew)) for m in path[: first["k"]])
-    claim(near > 1e-3, "every midpoint before the gate opens lies 1e-3 K or more from T3 and the "
-          "dew point, far outside the tau_tm band, so the regimes there are unambiguous")  # fmt: skip
+    claim(
+        near > 1e-3,
+        "every midpoint before the gate opens lies 1e-3 K or more from T3 and the "
+        "dew point, far outside the tau_tm band, so the regimes there are unambiguous",
+    )
     # the gate at the first S+S bracket: the lever at t0 with the ends' own equilibrium phases
     flo, fhi = (D(v) for v in first["bracket"])
     t0 = (flo + fhi) / 2
@@ -526,22 +616,27 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
     e_hi = vle(pr, fhi, P, "aq", log(ph["aq"][1]), ph["V"][0])
     gate = {"L1": e_lo["L1"], "aq": e_lo["aq"], "V": e_hi["V"]}  # union: lo's slots + hi's extra
     roots = {k: len(pr.Zroots(t0, P, gate[k])[0]) for k in order}
-    claim(all(v >= 2 for v in roots.values()),
-          "at t0 every union slot's composition has both PR branches (two or more roots)")  # fmt: skip
+    claim(
+        all(v >= 2 for v in roots.values()),
+        "at t0 every union slot's composition has both PR branches (two or more roots)",
+    )
     hg = {k: pr.h(t0, P, gate[k], ROOT_OF[k]) for k in order}
     target = mpf(out["jump"]["drum"]["h_minus_molar"]) + mpf(jd["drum_theta"]) * mpf(
-        out["jump"]["drum"]["jump_molar"])
+        out["jump"]["drum"]["jump_molar"]
+    )
     mg = matrix([[gate[k][0] for k in order], [gate[k][1] for k in order], [hg[k] for k in order]])
     bg = mp.lu_solve(mg, matrix([feeds["drum"], 1 - feeds["drum"], target]))
-    claim(all(bg[i] > tau_beta for i in range(3)),
-          "at the first S + S bracket the lever amounts at t0 are all above tau_beta: the gate opens")
+    claim(
+        all(bg[i] > tau_beta for i in range(3)),
+        "at the first S + S bracket the lever amounts at t0 are all above tau_beta: the gate opens",
+    )
     first["t0"] = repr(float(t0))
     first["lever_beta_at_t0"] = {order[i]: s(bg[i], 17) for i in range(3)}
     first["roots_at_t0"] = roots
     out["bisection_drum"] = {"stop_k": k, "tp_flashes_today": 2 + k,
                              "final_width": repr(width), "first_gate": first}  # fmt: skip
 
-    # --- C = 1: pure W -----------------------------------------------------------------------------
+    # --- C = 1: pure W ----------------------------------------------------------------------------
     pw = X.PR(c, ("W",))
     wref = x08["PR_WATER_SAT"]
 
@@ -560,7 +655,11 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
     for kk in range(60):
         t0 = 0.5 * (lo + hi)  # the gate's t0 at bracket kk (both ends are one slot each, L and V)
         z_roots = len(pw.Zroots(D(repr(t0)), P, [mpf(1)])[0])
-        if z_roots >= 2:
+        # G2 (fix round, measured by `fl1_fix_probe.py`): the vapour end's slot has root index
+        # (roots - 1), the liquid end's 0; with one root at hi both are (FLUID, 0), G2 matches
+        # them and no slot is left over, so the gate also needs two or more roots at hi
+        hi_roots = len(pw.Zroots(D(repr(hi)), P, [mpf(1)])[0])
+        if z_roots >= 2 and hi_roots >= 2:
             hl0 = pw.h(D(repr(t0)), P, [mpf(1)], "liquid")
             hv0 = pw.h(D(repr(t0)), P, [mpf(1)], "vapour")
             bv = ((hL + hV) / 2 - hl0) / (hv0 - hl0)
@@ -576,8 +675,22 @@ def compute() -> dict[str, Any]:  # noqa: C901, PLR0915 - one linear chain, kept
     out["pure_W"] = {"T_sat": s(Ts), "h_L": s(hL), "h_V": s(hV), "dh_vap": s(hV - hL),
                      "first_gate": gate1,
                      "roots_at_600K": len(pw.Zroots(mpf(600), P, [mpf(1)])[0])}  # fmt: skip
-    claim(out["pure_W"]["roots_at_600K"] == 1,
-          "pure W at (600 K, P): one PR root only, so the gate cannot open at the first bracket")
+    claim(
+        out["pure_W"]["roots_at_600K"] == 1,
+        "pure W at (600 K, P): one PR root only, so the gate cannot open at the first bracket",
+    )
+    out["pure_W"]["roots_at_1000K"] = len(pw.Zroots(mpf(1000), P, [mpf(1)])[0])
+    fp = INPUTS["measured"]["fix_round_probe"]
+    claim(
+        out["bisection_drum"]["first_gate"]["tp_flashes"] == int(fp["drum_tp_flashes_eu"])
+        and gate1["tp_flashes"] == int(fp["pure_W_tp_flashes_eu"]),
+        "the predicted first-gate TP counts (drum 6, pure W 4) equal the fix round's probe",
+    )
+    claim(
+        out["pure_W"]["roots_at_1000K"] == 1 and gate1["k"] == 2,
+        "pure W: one root at 1000 K and at 600 K, so G2 fails at k = 0 and 1 and the gate opens "
+        "at k = 2, [200, 400] K (fix round; FL1 OQ-1 measured 4 TP flashes)",
+    )
 
     out["claims"] = list(CLAIMS)
     return out

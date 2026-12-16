@@ -1921,3 +1921,59 @@ final witness +1.03e-10 (none retains one); WO-340's superseded job 2 rescored o
   `INPUTS.measured.fix_round_probe`, so the cross-checks are reproducible. Alternative: a scratch probe, as before.
 
 Open questions with defaults: STAB1-Q1 to Q8 (derivation §12; Q4's default changed to "not a pass", Q7 and Q8 new).
+
+## FL1-FIX (LINE07-FL1-FIX): fix round of ADR 0064 Amendment 4 (2026-12-16)
+
+Brief `docs/briefs/LINE07-FL1-FIX.md`; checks `docs/reviews/FL1-derivation-check.md` (derivation-checker) and
+`docs/derivations/FL1-CHK-codex.md` (codex); STAB1's consequences (Amendment 5 STAB1-F1, STAB1 §10, codex STAB1-CHK
+item 4). Amended in place: ADR 0064 Amendment 4 (its "Fix round" note lists every item and where it landed) and
+`docs/derivations/FL1-ph-flash-set-change.md` (§7). `fl1_reference.py --check` PASS, 49 claims (was 41: θ spacing 2,
+misfire 4, pure-W G2 1, probe cross-check 1). The early-union design, the bit-identical fallback and the box are not
+reopened.
+
+**Measured at wp/RR f7952f53** (`fl1_fix_probe.py`, new; 4 min 40 s single-threaded; it wraps `_tp` and
+`stability.run_trials` and changes no production file). Early union emulated on today's bisection trace, v1 and an
+emulation of F5-trials-v2 (job 2 held on the largest root, entered only as a witness, rescored on its reporting root;
+no retention):
+- drum (X08 point and θ = 1/4, 1/2, 3/4): N_TP 44 EU off, **6 EU on** (k = 4, [300, 350] K, 5 Newton steps), v1 and
+  v2 equal; 143 tests, job 2 skipped 98 and run 45, no witness added. Prediction 6 stands.
+- hexane side θ = 1/4, 1/2, 3/4: 44 off, 8 on (k = 6, [325, 337.5] K, 4 to 5 steps); 140 tests.
+- pure W θ = 1/2: 43 off, **4 on** (k = 2, [200, 400] K, 8 steps). G2 fails at k = 0 and 1 because the single PR root
+  at 1000 K and 600 K has index 0, the liquid's key. The draft's 3 was wrong; FL1 §2.7 and the generator corrected.
+- WH-340 `[stab1: ph]`: v1 7 TP, single L1 at 341.00000000000006 K (in-set attempt at k = 5, the shared defect); v2
+  emulation 11 TP, L1 + V at 339.99806094966465 K (reference 339.99806094966475 K); no early attempt on either (one G2
+  failure under v2, both ends L1 + V). Before the reporting-root rescoring, the emulation still returned single L1:
+  staging job 2's witness on its held root does not reproduce STAB1.A9, staging it on the least-Gibbs root does.
+- misfire, z_W = 0.001, bracket [300, 342] K, target n h_L1(341 K): the gate opens (lever L1 87.29, aq 0.0360, V 12.67
+  mol, σ_min/σ_max 0.160); the solve reaches L1 + V at 339.998 K after removing aq (fraction 9.2e-14): `vanished`.
+- Accepted unions: |Δ ln f| ≤ 5.2e-14, balance ≤ 2.7e-14, spec ≤ 6.1e-13 (A1's bounds 1e-10, 1e-11, 1e-11); T within
+  6e-14 K of T₃ (T_sat); `_lever` σ_min/σ_max 0.128 to 0.341; stability pass (`local`; `exact` for pure W).
+
+- DECISION FL1-FIX-1: A1's recomputed bounds are the solve's own stall bounds (`multiphase.py:887`: ln f 1e-10, the
+  scaled rows 1e-11), applied row by row, not a new constant. Alternative: a tighter bound from the measured floor.
+  Reversible by: 64-i A1's numbers.
+- DECISION FL1-FIX-2: a residual failure after return is `no_convergence` (not settling; a later start may converge),
+  and a slot at or below τ_β n after the final update is `vanished` (settling). Alternative: a new code. Reversible by:
+  64-i's code list.
+- DECISION FL1-FIX-3: `unassessed (<reason>)` carries the test's `unsupported` reason or `uncovered <model>`; it settles
+  the pair, as STAB1 §10 says. Alternative: not settling (retry at the next bracket). Reversible by: 64-i's settling
+  sentence.
+- DECISION FL1-FIX-4: no conditioning bound in G4 (codex's point answered by scope: accuracy is the fixed-set solve's
+  at the invariant point, shared with the end path, claimed at the registered states only); near-degenerate levers
+  are unit cases (FL1.A8 (j)). Alternative: σ_min/σ_max ≥ 1e-8. Reversible by: one clause in G4 and an A8 case.
+- DECISION FL1-FIX-5: FL1.A17 (b) to (d) run on either base (doubles); only (a) waits for STAB1-WO1. This narrows
+  STAB1-F1's "A16 and A17 blocked". Alternative: all of A17 blocked. Reversible by: the work order's acceptance.
+- DECISION FL1-FIX-6: the misfire is registered (generator `states.misfire_lo/hi`, FL1.A18) on the checker's
+  constructed bracket, since the natural bisection does not reach it. Alternative: a prose finding only (rule 4
+  rejects it).
+- DECISION FL1-FIX-7: the cross-generator target check (FL1's PR against STAB1's) is held at 1e-18 relative; the two
+  independent codes agree to 1.1e-21, not to 1e-30. Alternative: find the input-precision source. Left as recorded;
+  1e-21 is far below every tolerance.
+
+- DECISION FL1-FIX-8: `fl1_reference.py` (61 ruff findings as committed, never linted; CI runs `ruff check .` and
+  `ruff format --check .`) gets a file-level `# ruff: noqa: N802, N803, N806, N818`, as `stab1_reference.py`, and
+  wrapped lines; the JSON is byte-identical (`--check`). Alternative: a per-file ignore in `pyproject.toml` (a
+  build-lane file). `vs1_reference.py:729` has one E501 of its own; not touched (ADR 0081's specifier).
+
+Open questions with defaults: FL1 OQ-1 (partly measured), OQ-2 to OQ-4 unchanged, OQ-5 (the user's preference)
+unchanged, OQ-6 and OQ-7 new (derivation §6).
