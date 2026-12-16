@@ -3955,3 +3955,8 @@ it. P1 code complete; next PERF-6.
   (registry_sha256 re-taken 7887fe75 -> 84ab0c02) go to the reviewer (`docs/briefs/LINE07-E0-review.md`). Left over:
   about 85 ms syn001 import; registry 0.08 s. Pre-existing failure `test_e_f3_11` (missing catalogue entries for
   `verify/` codes) also at dafaaa97: a separate item.
+- 2026-12-16 DECISION LINE07-E0-review: reviewer (about 125k tokens, 6 min, read-only) on wp/E0 8d41ab21: 0 must-fix,
+  2 should-fix (`docs/reviews/E0-review.md`, f1a74a78). Fix round by the orchestrator at ec107bab: S1 lock re-check in
+  `_PartStore._load` + two-thread test (fails without, passes with; e0 tests 11 passed; ruff, mypy clean); S2 and the
+  E0-1 amendment of §10.3's wording in PERF_DECISIONS. Next for E0: after wp/STAB1F lands, merge main into wp/E0,
+  manifest `tested` (WP id E0), CI, merge.
