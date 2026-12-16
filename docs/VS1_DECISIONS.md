@@ -238,3 +238,102 @@ corpus run moved). `vs1_reference.py --check` PASS (127 claims). ruff, ruff form
 
 **Open for the design lane.** VS1-WO2-Q1: D2 on faceless points (DECISION VS1-WO2-2). Default: as built; no corpus
 (id, result) moved.
+
+## 2026-12-16 LINE07-VS1-WO3 (build lane, opus-engineer): WO-VS1-3, stream points from their claim source
+
+Brief `docs/briefs/LINE07-VS1-WO3.md`. Commits 1348f11f (`verify/stream_point.py`, `verify/v2_certificate.py`: D5's
+sources, parent rule, rows, `stream_sources`; the re-flash kept for (c)), f12940e8 (tests `tests/f5/test_vs1_streams.py`
+and three seams), then this entry. No `material/` or `phase/` file is edited: `compiler_sha256` does not move.
+
+**Measured** (F5 as WO-VS1-2's probe, in process, thread pins 1, host 16 cores):
+
+| Assertion | WO-VS1-2 (aa89eb5b) | WO-VS1-3 | Band / note |
+| --- | --- | --- | --- |
+| E-VS1-1.1 F5 status, (id, result) | VERIFIED, 42 | VERIFIED, 42 equal to the parent | exact |
+| E-VS1-1.4 PR `CubicPR.evaluate` under `certify` | 5 743 (streams 5 569) | 174 | ≤ 1 500 (parent bad82fdd: 6 741) |
+| E-VS1-1.2 (streams) re-flash points opened under `certify` | 4 | 0 | WO-VS1-4 counts the wrapped functions |
+| `certify` wall, median of 3 | 11.54 s | 0.3344 s (0.3409, 0.3335, 0.3344; load 0.48) | cost model: under 1 s |
+| F5 cold, solve + certify, N = 1 | 12.70 s | 1.58 s (load 0.48) | in-process route |
+| E-VS1-1.5 `stream_sources` | | I point; V, L, H routed; none rediscovered | exact |
+| E-VS1-1.6 outlet T; rendering | H 2 ulps below the drum T; I 300.00000000000006 | V, L, H T bitwise the drum claim's 335.16777575300864; each ('FLUID',) as the parent; I 300.0 = the feed claim's, ('FLUID', 'FLUID.2') | registered float move (ADR 0080 D4) |
+| E-VS1-3.1 least non-trivial tm* (V, L, H) | | −1.1e-16, +1.1e-15, −1.59e-14; each `pass` | ≥ −1e-12 |
+| E-VS1-3.2 sibling ends | | V: near_pure[W], near_pure[H]; L: near_pure[W], ideal_vapour; H: near_pure[H], ideal_vapour | ≥ 1 |
+| E-VS1-3.3 as-is at the drum claim | | as_is[FLUID], [FLUID.2], [FLUID.3] trivial | exact |
+| E-VS1-7.1 x[V~h] + 2.4059125 J/kg | pass (re-flash) | fail `stream_point_inconsistent(V, h)`, 3.513054025519523 W; `dec_h_vapor` fail; FAILED | [3.477923, 3.548185] |
+| E-VS1-7.2 + 0.00024059 J/kg | | pass, 3.513054e-4 W | |
+| E-VS1-7.3 the parent's (c) re-flash at 7.1's state | | pass, T 335.1692203894051 ('FLUID',) | registered change, old pass → new fail |
+| E-VS1-7.4 E-F6-22 (x[S2~h] = 5e7) | refused | `stream_point_refused(S2)`; S2 source `rediscovered` (the turbine has no outlet point on S2's amounts) | unchanged |
+| E-VS1-12.1 L, H swapped | | each fail `stream_point_inconsistent(<c>, n)` (∓43.863432); FAILED | |
+| E-VS1-12.2 drum without L2 | | balance fail −36.053216; H `unsupported(stream_point_unsourced(H, decanter#drum))`; FAILED | |
+| E-VS1-12.3 E-VS1-6.1 (a)'s claim | | V, L, H each `unsupported(stream_point_unsourced(<c>, decanter#drum))`; FAILED | none passes |
+| E-VS1-12.4 λ = 1e-9, Δĥ = 0.5 τ_E/(λ ṁ_V) | | pass, 0.017565270127597708 W (0.5 τ_E = 0.0175652701); λ = 1: fail (h) | |
+| E-VS1-12.5 x[L~P] + 1000 Pa | | L rediscovered, `dec_p_light` fail 1000.0, FAILED | the ADR's x[V~P]: DECISION VS1-WO3-4 |
+| E-VS1-12.6 port {L1, L2} | | pass 0.0, rendering ('FLUID', 'FLUID.2'); without L2's amounts fail (n) −36.053216 | |
+
+**Decisions** (each reversible in its own place):
+- DECISION VS1-WO3-1: the parent rule reads a `not_applicable` `phase_admissibility` row (a TP point's `spec`, a
+  one-phase `equilibrium`) as not failing the parent; any other result than `pass` does. Alternative: D5's literal
+  "every row `pass`", which makes every TP feed unsourced (F5's I `unsupported`, F5 UNVERIFIED), against E-VS1-1.1 and
+  1.5. Reversible by: one line in `_Verifier.sourced`.
+- DECISION VS1-WO3-2: the producer side is the unit whose `outlets` hold the connection (`UnitTerms`), its points those
+  named `<instance>#…`; (a) is tried before (b), the first matching point in the evidence's order. "Method is the
+  connection's" holds by construction in the v2 slice (`run_v2_compiled` puts every connection and point on the
+  run's one substream) and is not tested apart. Alternative: carry each point's substream in `V2Evidence`.
+  Reversible by: that field and one comparison.
+- DECISION VS1-WO3-3: a verified parent whose routing is undetermined (R3's reason set) or whose evaluation has no
+  per-slot enthalpy is `stream_point_unsourced` (never (c)); a source point with no claim (`claim_absent`) is
+  `stream_point_refused` (D5's results). Alternative: fall to (c). Reversible by: `sourced`'s `verified`.
+- DECISION VS1-WO3-4: E-VS1-12.5 as written (x[`V~P`] + 1000 Pa: V `rediscovered`) does not hold at F5: `V~P` is the
+  drum point's own P input (`evidence.points`), so the mutation moves the source's P with it. Measured: V routed
+  (fails `stream_point_inconsistent(V, n)`, 0.1105622: the claim re-solved at the new P), L and H rediscovered,
+  `dec_p_vapor` fail 1000.0, FAILED. The assertion's intent (a P mismatch falls visibly to (c), the routed pressure
+  residual fails, FAILED) is tested on x[`L~P`] + 1000 Pa; both cases are in the test. For the design lane: VS1-WO3-Q1.
+- DECISION VS1-WO3-5: τ_E of a producer that is not a balanced unit (a feed: no inlets) is ADR 0063 D6's over its
+  duties, works and every stream's ṁ, inlets first: `unit_tolerance`'s formula, bitwise the same on balanced units.
+  Alternative: `unsupported` for every feed's stream. Reversible by: `_Verifier.producer_tolerance`.
+- DECISION VS1-WO3-6: one check per connection (D8: no id added); its value is the deciding row's: the amounts row's
+  signed worst n_c − Σ_j n_j,c on its failure, else the enthalpy row's signed ṁĥ − Σ_j n_j h_j (also on a pass), with
+  that row's tolerance. T outside the method's domain fails `stream_point_refused(<c>)` (D5 names no reason; the
+  module's "a refused derived state is outside the method's domain"); no τ_E is `unsupported("stream_point: no energy
+  tolerance given …")`. The derived `StreamPoint` is emitted on a pass only, as the re-flash's was.
+- DECISION VS1-WO3-7: `stream_sources` lists the flowing connections (a dormant one has no derived state) in the
+  evidence's order; the kind stays `point` or `routed` when the parent is unverified or has no claim.
+- DECISION VS1-WO3-8: a port's rendering is Q4.R3's on the subset without a face evaluation: `phase/order.py`'s
+  `order` sorts per slot within each chain, so a subset keeps the source's order; labels are renumbered per chain and
+  the chains put in D6's order. Alternative: `multiphase.claimed_face` on the subset (two face evaluations per slot).
+
+**Registered classes, listed (E-VS1-2.2, 12.7; logged by a scratch plugin on `_Verifier.point_checks` over the suites
+below).** E-VS1-12.7 (`stream_point_unsourced`), 40 certificates, all on mutated or test-only claims:
+`tests/f5/test_vs1_certify_claim.py` (E-VS1-4 ±1e-4, 5, 6.1, 6.5, 6.8, 9.3, 11.1 ×8, 11.2, 11.3 ×2, 11.5),
+`tests/f5/test_boundary_diagnostics.py` (`test_f_b1_…` and 13 `test_the_four_classes_…` carriers),
+`tests/f5/test_exact_reuse.py::test_poison_…`, `tests/f6/test_std_feed.py` (`…negative_control…`, `…phase_check[drop,
+swap]`), `tests/f6/test_v2_certificate_routing.py::test_r3_a_phase_the_fresh_signature_lacks…`, and this order's 12.2,
+12.3. Only E-VS1-9.3's test asserted the rows; it now admits this class. E-VS1-7.3 (`inconsistent(<c>, h)`): only
+this order's 7.1.
+
+**STOP for the design lane (VS1-WO3-Q2): an unregistered class.** `tests/f6/test_v2_certificate_routing.py`
+`test_cr3_exchanged_outlets…`, `test_cr4_n9_consistent_forgery…`, `test_cr5_n10_verifier_without_the_vapour_family…`
+(each [B75], [FLS-1]) fail: the failing-id set gains `stream_point.V` and `stream_point.L`, each pass → fail
+`stream_point_inconsistent(<c>, n)` (statuses already FAILED, every other id unchanged). This is E-VS1-12.1's behaviour
+(swapped ports fail the amounts row), which D5 requires, but Migration impact registers only E-VS1-7.3's and 12.7's
+classes, so by E-VS1-2.2 it is a STOP, not re-pinned. Proposed: register "(c) a routed connection whose amounts are
+not its port's fails `stream_point_inconsistent(<c>, n)`" (E-VS1-12.1's class) and re-take the six sets.
+
+**Seams moved** (recorded, not re-pinned): `tests/f6/test_x08_r7_saturated_point.py`'s spy takes the sources and passes
+them through, and `_o1` registers the check's own point (O1, O2 are routed, so the verifier opens none); `TABLE`
+unchanged and green (E-VS1-2.3). `tests/f5/test_vs1_certify_claim.py::test_e_vs1_9_3…` admits E-VS1-12.7's class.
+
+**(c) elsewhere.** Many other flowsheets keep the re-flash (`rediscovered`): every std.heater, valve, machine, mixer,
+splitter outlet and inlet in `tests/f6`, FB-04's S2, coverage O1/O2. Their producer points do not carry the
+connection's amount variables (or P differs), so D5 (c) applies as written; E-VS1-1.4's saving is F5's.
+
+**Suites** (thread pins 1, four in parallel, host load about 4): `tests/f6` 526 passed, 8 failed
+(16 min 52 s): the compiler pin and FB-04's `recomposed_floats` (moved by WO-VS1-2) and the six above. `tests/f5` +
+`tests/x08` 683 passed, 5 failed (23 min 11 s): the five already moved by WO-VS1-2 (`test_native_method_flashes_…`,
+`test_q5_a4_pr_lle_state`, two Q4.A8, `test_poison_…`). `tests/test_t07_*` 2 351 passed (23 min 40 s);
+`tests/test_t08_w2_*` + `tests/test_m07a_surface_chain.py` 194 passed. E-VS1-2.4: x08 A22, A23 pass. F0 `--check`
+PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42.
+`vs1_reference.py --check` PASS (127 claims). ruff, ruff format, mypy (513 files) clean.
+
+**Open for the design lane.** VS1-WO3-Q1: E-VS1-12.5's mutation (DECISION VS1-WO3-4); default: test both, as built.
+VS1-WO3-Q2: the STOP above; default: register E-VS1-12.1's class and re-take the six sets.
