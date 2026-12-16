@@ -1,5 +1,16 @@
 """The certificate of a v2-compiled run (LINE07-slice D-S6; ADR 0063 D8, ADR 0064 D7, ADR 0065 D11).
 
+**The claim (ADR 0081 D1, D1.1, D2).** `certify` first captures, by value, each non-dormant
+point's claimed state from the solver model's evaluation at `x` (signature, T, x's P, each
+slot's model, held root and amounts; `ClaimedState`); a capture that raises is
+`claim_absent(<refusal>)`. Each claim is bound to `x` and the fresh composition (causes
+`nonfinite`, `P`, `T`, `support`, `model`, `root`, then `label` from the fresh rendering) before
+anything is evaluated; an unbound claim fails `state_point.<point>` `claim_unbound(<cause>)` and
+the point's check (5) rows are `unsupported(claim_unbound)`. A bound point is opened at its
+claim (`MaterialModel.open_claimed`: no unrestricted flash, no bracketed search, no Newton step
+at `x`), so checks (1), (5), (8), R2 and R3 judge one state, the claim. `claim_override` is the
+tests' seam on the captured claims.
+
 The existing `SolutionCertificate` and `grade()` carry D-S6's eight checks, each required; a check
 that cannot run is `unsupported` in a required category, so the run grades `UNVERIFIED`. No notice
 enters the certificate (ADR 0067 D6). The verifier is handed the run's state `x`, the solver's
@@ -9,17 +20,19 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
 
 1. `residual.<row>`: every compiled row of the fresh compile at `x`, within the policy's row
    tolerance a + r·s of its kind (K04's rule |e| <= a + r s, the policy's `residual_tolerances`);
-2. `state_point.<point>`: every state point opened and evaluated on the fresh compile's model at
-   the solver-side inputs, its signature equal and its values bitwise equal to the solver's
-   (E-F4-8); the value is the number of differing floats;
+2. `state_point.<point>`: ADR 0081 D3, at each claimed phase (T, P, x_j, model) every output of
+   the fresh phase model (`MaterialModel.phase_outputs`) bitwise against the solver's at the
+   identical inputs (E-F4-8); the value is the number of differing floats (a dormant point: its
+   evaluation's values, as before);
 3. `material_balance.<unit>.<component>`: per balanced unit (one with material inlets and
    outlets), Σ_out n_c − Σ_in n_c from the slots, within K04's flow tolerance;
 4. `energy_balance.<unit>` and `.overall` (`verify/energy_check.py`), Ḣ = ṁ ĥ from the slots;
    `unsupported` when the policy carries no `energy_check`;
-5. `phase_admissibility.<point>.*` (`verify/phase_check.py`) on points the verifier registers on
-   a second fresh model, outputs T, Ḣ, Ṡ and every phase's n; a PH point's spec tolerance is τ_E of
-   its unit, a PS point's τ_E / T (ADR 0064 Amendment 1 D7); without τ_E the row is `unsupported`;
-   a dormant point (its amounts in `x` all exactly 0.0) is `not_applicable(ZERO_FLOW)`, unopened;
+5. `phase_admissibility.<point>.*` (`verify/phase_check.py`) on the claim's floats as given (ADR
+   0081 D4: T, P, each slot's amounts and root; no point opened for it), judged on a fresh
+   composition; a PH point's spec tolerance is τ_E of its unit, a PS point's τ_E / T (ADR 0064
+   Amendment 1 D7), its target from `x`; without τ_E the row is `unsupported`; a dormant point
+   (its amounts in `x` all exactly 0.0) is `not_applicable(ZERO_FLOW)`, unopened;
 6. `stream_point.<connection>` (`verify/stream_point.py`) for every material connection;
 7. the units' one-sided checks (`std.turbine`: `bounds_and_domain.<unit>.p_out` P_spec <= P_I,
    `bounds_and_domain.<unit>.work` W <= 0, `bounds_and_domain.<unit>.efficiency` 0 < eta <= 1
@@ -44,7 +57,8 @@ label row) with the run.
 
 Routed outlets (ruling LINE07-F6-cert R3, R6 to R8, R10; CERT-2). Each routed instance, in the
 fresh compile's order, is routed from `x`: `discover` on the fresh model at the point's inputs
-and `units_v2.routing.route` over each phase's id, family, character, q and 1/v. Each routed row
+(the claim's answer at its opening, ADR 0081 D2; no flash) and `units_v2.routing.route` over
+each phase's id, family, character, q and 1/v. Each routed row
 `<instance>.route_<port>_<k>` is `x[port_k] - sum_{p in port} n_p,k` (from +0.0, assignment
 order, check (2)'s stored evaluation's per-slot amounts at the fresh signature's slot), its
 Jacobian row `+1` at the port's amount and `-dn_p,k/d(inputs)` at the point's inputs, replacing
@@ -71,7 +85,7 @@ import struct
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, cast
 
 import numpy as np
 import scipy.sparse as sp
@@ -79,11 +93,11 @@ import scipy.sparse as sp
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.model import (
+    ClaimedSlot,
+    ClaimedState,
+    ClaimNotRenderedError,
     MaterialModel,
-    OutputRequest,
-    PhasePolicy,
     PointEvaluation,
-    StateInputs,
     StatePointRefusedError,
 )
 from openflowsheet.material.scales import EnergyScales, energy_tolerance
@@ -109,18 +123,19 @@ if TYPE_CHECKING:
     from openflowsheet.methods.native import NativeProvider
     from openflowsheet.units_v2.compile import CompiledUnitsV2
 
-__all__ = ["FreshCompile", "StreamSlots", "UnitTerms", "V2Evidence", "certify"]
+__all__ = ["ClaimOverride", "FreshCompile", "StreamSlots", "UnitTerms", "V2Evidence", "certify"]
 
-#: The verifier's point outputs for D-S6 (5).
-_PHASE_OUTPUTS: Final = OutputRequest(
-    per_phase=("n",), mixture=("T", "enthalpy_flow", "entropy_flow")
-)
-#: The same without the entropy flow, for a method that describes no `s` (ruling
-#: LINE07-F5-WO2b4-F2); nothing reads the entropy flow, and such a point would be refused.
-_PHASE_OUTPUTS_NO_S: Final = OutputRequest(per_phase=("n",), mixture=("T", "enthalpy_flow"))
 _TURBINE: Final = "std.turbine"
 #: ADR 0065 D9's attempt-signature coordinate of a routed instance (R7).
 _ROUTING: Final = "phase_routing"
+#: Check (5)'s rows, in order (`phase_check`), each `unsupported` at a point without a bound
+#: claim (ADR 0081 D1, D1.1).
+_PHASE_ROWS: Final = ("signature", "amounts", "balance", "equilibrium", "spec", "stability")
+
+#: ADR 0081 D1's claim-override seam (tests only): handed the captured claims by point (a
+#: `ClaimedState`, or a capture's refusal as its message; dormant points absent) after the
+#: capture and before any check, it returns the claims the verifier judges.
+type ClaimOverride = Callable[[Mapping[str, ClaimedState | str]], Mapping[str, ClaimedState | str]]
 
 
 @dataclass(frozen=True)
@@ -203,6 +218,20 @@ class V2Evidence:
 
 def _bits(value: float) -> bytes:
     return struct.pack("<d", value)
+
+
+def _total(values: Sequence[float]) -> float:
+    """Σ values from +0.0 in order (the material model's `_sum`)."""
+    total = 0.0
+    for value in values:
+        total += value
+    return total
+
+
+def _fractions(n: Sequence[float]) -> tuple[float, ...]:
+    """x_j = n_j / Σ n_j (ADR 0081 D3's claimed composition)."""
+    total = _total(n)
+    return tuple(a / total for a in n)
 
 
 def _dormant(values: Sequence[float]) -> bool:
@@ -289,9 +318,125 @@ class _Verifier:
         self._energy_units: list[UnitEnergy] | None = None
         self._energy_by_unit: dict[str, UnitEnergy] | None = None
         self._molar_masses: dict[tuple[str, ...], tuple[float, ...]] | None = None
+        #: ADR 0081 D1: each non-dormant point's claim (`capture`), or its capture's refusal;
+        #: each point without a bound claim, the reason its check (5) rows carry.
+        self.claims: Mapping[str, ClaimedState | str] = {}
+        self.unbound: dict[str, str] = {}
 
     def inputs(self, point: str) -> tuple[float, ...]:
         return tuple(self.at[v] for v in self.e.points[point][1])
+
+    # -- ADR 0081 D1, D1.1: the claim --
+
+    def capture(self) -> dict[str, ClaimedState | str]:
+        """D1: each non-dormant point's claimed state, by value, from the solver model's
+        evaluation at `x` (its T, slots' models, roots and amounts) and signature; P is x's.
+        A capture that raises is the refusal's message (`claim_absent`)."""
+        claims: dict[str, ClaimedState | str] = {}
+        solver = self.e.solver_model
+        for point, (spec, _) in self.e.points.items():
+            values = self.inputs(point)
+            count = len(values) - 2
+            if _dormant(values[:count]):
+                continue
+            try:
+                found = solver.evaluate(point, values)
+                signature = solver.signature(point)
+            except (DomainError, StatePointRefusedError) as error:
+                claims[point] = str(error)
+                continue
+            if signature is None:
+                claims[point] = f"{point}: not opened"
+                continue
+            roots: Sequence[int | None] = found.roots or (None,) * len(found.phase_amounts)
+            claims[point] = ClaimedState(
+                tuple(signature),
+                found.temperature,
+                values[count + [name for name, _ in spec].index("P")],
+                tuple(
+                    ClaimedSlot(model, root, tuple(n))
+                    for model, root, n in zip(
+                        found.phase_models, roots, found.phase_amounts, strict=True
+                    )
+                ),
+            )
+        return claims
+
+    def bind(
+        self, point: str, claim: ClaimedState, model: MaterialModel, provider: Any
+    ) -> str | None:
+        """D1.1 causes 1 to 6, in order, from `x` and the fresh composition only: the first
+        that fails, or `None` (cause 7, `label`, is `open_claimed`'s)."""
+        spec = self.e.points[point][0]
+        values = self.inputs(point)
+        count = len(values) - 2
+        names = [name for name, _ in spec]
+        floats = [claim.temperature, claim.pressure, *(a for s in claim.slots for a in s.n)]
+        if not all(math.isfinite(value) for value in floats):
+            return "nonfinite"
+        if _bits(claim.pressure) != _bits(values[count + names.index("P")]):
+            return "P"
+        if "T" in names:
+            if _bits(claim.temperature) != _bits(values[count + names.index("T")]):
+                return "T"
+        else:
+            box = provider.describe().domain.get("T")
+            if box is not None and not box[0] <= claim.temperature <= box[1]:
+                return "T"
+        support = [amount > 0.0 for amount in values[:count]]
+        for slot in claim.slots:
+            if len(slot.n) != count or any(
+                a != 0.0 for a, held in zip(slot.n, support, strict=True) if not held
+            ):
+                return "support"
+            if not _total(slot.n) > 0.0:
+                return "support"
+        face = model.phase_face(point)
+        description = provider.describe_method()
+        models = (
+            face.phase_models
+            if face is not None
+            else tuple(m.phase for m in description.phase_models)
+        )
+        if not claim.slots or any(slot.model not in models for slot in claim.slots):
+            return "model"
+        if description.fluid_model == "single":
+            for slot in claim.slots:
+                if face is None or slot.root is None:
+                    return "root"
+                x = _fractions(slot.n)
+                present = face.evaluate(
+                    slot.model,
+                    np.array([claim.temperature]),
+                    np.array([claim.pressure]),
+                    np.array([x], dtype=float),
+                ).present
+                if not (0 <= slot.root < present.shape[0] and bool(present[slot.root, 0])):
+                    return "root"
+        return None
+
+    def recompose(self, point: str, model: MaterialModel, claim: ClaimedState) -> tuple[int, int]:
+        """D3: at each claimed phase (T, P, x_j, model) every output of the fresh face against
+        the solver face's at the identical inputs, bitwise; (differing floats, floats
+        compared). A refusal on one side only differs by one; on both, by its message."""
+        differing = compared = 0
+        for slot in claim.slots:
+            x = _fractions(slot.n)
+            fresh = model.phase_outputs(point, slot.model, claim.temperature, claim.pressure, x)
+            solver = self.e.solver_model.phase_outputs(
+                point, slot.model, claim.temperature, claim.pressure, x
+            )
+            if isinstance(fresh, str) or isinstance(solver, str):
+                differing += int(fresh != solver)
+                continue
+            mine = [(name, v) for name, found in fresh for v in found]
+            theirs = [(name, v) for name, found in solver for v in found]
+            compared += len(mine)
+            differing += abs(len(mine) - len(theirs)) + sum(
+                a[0] != b[0] or _bits(a[1]) != _bits(b[1])
+                for a, b in zip(mine, theirs, strict=False)
+            )
+        return differing, compared
 
     def mass_flow(self, stream: StreamSlots) -> float:
         total = 0.0
@@ -303,7 +448,7 @@ class _Verifier:
 
     def compiled_checks(self) -> tuple[list[CheckResult], list[CheckResult], RegularityEvidence]:
         built = self.e.fresh_material()
-        model = built[0]
+        model, provider = built
         fresh = self.e.fresh_compile(built)
         points: list[CheckResult] = []
         refused: set[str] = set()
@@ -313,27 +458,51 @@ class _Verifier:
         for point in fresh.compiled.points:
             values = self.inputs(point)
             subject = f"state_point.{point}"
+            claim = self.claims.get(point)
+            if isinstance(claim, str):
+                points.append(_failed(subject, "residual", point, f"claim_absent({claim})"))
+                self.unbound[point] = "claim_absent"
+                refused.add(point)
+                continue
+            cause = None if claim is None else self.bind(point, claim, model, provider)
             try:
-                model.open(point, values)
-                evaluations[point] = model.evaluate(point, values)
-                found = evaluations[point].values
+                if claim is None:
+                    # a dormant point (ADR 0065 D6): no claim, no flash (DECISION F6-W4b3a-2)
+                    model.open(point, values)
+                elif cause is None:
+                    model.open_claimed(point, values, claim)
+                if cause is None:
+                    evaluations[point] = model.evaluate(point, values)
+            except ClaimNotRenderedError:
+                cause = "label"
             except (DomainError, StatePointRefusedError) as error:
                 points.append(
                     _failed(subject, "residual", point, f"fresh evaluation refused: {error}")
                 )
                 refused.add(point)
                 continue
-            solver = self.e.solver_model.evaluate(point, values).values
-            if model.signature(point) != self.e.solver_model.signature(point):
-                reason = (
-                    f"signature {model.signature(point)} != {self.e.solver_model.signature(point)}"
-                )
-                points.append(_failed(subject, "residual", point, reason))
+            if cause is not None:
+                points.append(_failed(subject, "residual", point, f"claim_unbound({cause})"))
+                self.unbound[point] = "claim_unbound"
+                refused.add(point)
                 continue
-            differing = sum(_bits(a) != _bits(b) for a, b in zip(found, solver, strict=True)) + abs(
-                len(found) - len(solver)
-            )
-            floats += len(found)
+            if claim is not None:
+                differing, compared = self.recompose(point, model, claim)
+            else:
+                found = evaluations[point].values
+                solver = self.e.solver_model.evaluate(point, values).values
+                if model.signature(point) != self.e.solver_model.signature(point):
+                    reason = (
+                        f"signature {model.signature(point)} != "
+                        f"{self.e.solver_model.signature(point)}"
+                    )
+                    points.append(_failed(subject, "residual", point, reason))
+                    continue
+                differing = sum(
+                    _bits(a) != _bits(b) for a, b in zip(found, solver, strict=True)
+                ) + abs(len(found) - len(solver))
+                compared = len(found)
+            floats += compared
             points.append(
                 evaluated(
                     id=subject,
@@ -546,6 +715,10 @@ class _Verifier:
             )
         reason = None
         try:
+            if routed.point in self.unbound:
+                # ADR 0081 D1, D1.1: no bound claim, nothing to route (no rediscovery)
+                raise DomainError(f"{routed.point}: {self.unbound[routed.point]}")
+            # ADR 0081 D2: at the claim's opening the claim's answer, no flash
             result = model.discover(routed.point, tuple(self.at[v] for v in inputs))
         except (DomainError, StatePointRefusedError) as error:
             reason = f"fresh routing refused: {error}"
@@ -806,34 +979,21 @@ class _Verifier:
                 )
                 self.labels[point] = ()
                 continue
-            own = f"verify:{point}"
-            try:
-                symbols = model.state_point(
-                    own,
-                    StateInputs(
-                        tuple(f"{own}.n{i}" for i in range(count)), (f"{own}.a", f"{own}.b")
-                    ),
-                    spec,
-                    _substream(self.e.streams),
-                    PhasePolicy("method", "equilibrium"),
-                    _PHASE_OUTPUTS
-                    if "s" in provider.describe().properties
-                    else _PHASE_OUTPUTS_NO_S,
-                )
-                model.open(own, values)
-                evaluation = model.evaluate(own, values)
-            except (DomainError, StatePointRefusedError) as error:
-                found.append(
+            claim = self.claims.get(point)
+            if point in self.unbound or not isinstance(claim, ClaimedState):
+                # ADR 0081 D1, D1.1: no bound claim, nothing judged
+                reason = self.unbound.get(point, "claim_absent")
+                found += [
                     unsupported(
-                        id=f"phase_admissibility.{point}",
+                        id=f"phase_admissibility.{point}.{row}",
                         category="phase_admissibility",
                         subject=point,
-                        reason=f"verifier point refused: {error}",
+                        reason=reason,
                     )
-                )
+                    for row in _PHASE_ROWS
+                ]
                 continue
-            out = dict(zip(symbols.outputs, evaluation.values, strict=True))
-            labels = model.signature(own) or ()
+            labels = claim.signature
             self.labels[point] = labels
             if entry is None:
                 found.append(
@@ -845,7 +1005,7 @@ class _Verifier:
                     )
                 )
                 continue
-            temperature = float(out["T"])
+            temperature = claim.temperature
             quantity, kind = spec[0]
             flow, tolerance = None, None
             if quantity in ("h", "s"):
@@ -860,21 +1020,24 @@ class _Verifier:
                 unit_tau = self.unit_tolerance(point.split("#")[0])
                 if unit_tau is not None:
                     tolerance = unit_tau if quantity == "h" else unit_tau / temperature
+            # ADR 0081 D4: the claim's floats as given (no Newton step); P is x's (D1.1)
+            roots = tuple(slot.root for slot in claim.slots)
             state = PhasePoint(
                 point,
                 values[:count],
                 temperature,
-                values[-1],
-                # the active phases' amounts in signature order (bitwise each `<label>.n` where
-                # the label names an output; a further FLUID slot has none, F5-W2a2-3)
-                tuple(zip(labels, evaluation.amounts, strict=True)),
+                claim.pressure,
+                # the claimed slots' totals in signature order (summed from +0.0 in component
+                # order, as the opening's `amounts`)
+                tuple(zip(labels, (_total(slot.n) for slot in claim.slots), strict=True)),
                 flow,
                 tolerance,
-                # the slots' held roots (a `single` method's root identity, F5-W2c-1)
-                evaluation.roots,
-                # each active slot's component amounts in signature order, the opening's
-                # `phase_amounts` (read at C > 1 only; finding F6-W5b1-F1)
-                evaluation.phase_amounts,
+                # the slots' held roots (a `single` method's root identity, F5-W2c-1); none for
+                # a faceless point
+                () if None in roots else cast(tuple[int, ...], roots),
+                # each claimed slot's component amounts in signature order (read at C > 1 only;
+                # finding F6-W5b1-F1)
+                tuple(slot.n for slot in claim.slots),
             )
             found += phase_check(provider, state, entry, context)
         streams = [
@@ -987,13 +1150,6 @@ class _Verifier:
         return found
 
 
-def _substream(streams: Sequence[StreamSlots]) -> str:
-    found = {s.substream for s in streams}
-    if len(found) != 1:
-        raise ValueError(f"the slice's verifier holds one substream, not {sorted(found)}")
-    return next(iter(found))
-
-
 def _failed(check_id: str, category: Any, subject: str, reason: str) -> CheckResult:
     return CheckResult(
         id=check_id, category=category, subject=subject, result="fail", reason=reason
@@ -1010,10 +1166,18 @@ class Certified:
     stream_points: tuple[StreamPoint, ...]
 
 
-def certify(evidence: V2Evidence, check_policy: CheckPolicy | None = None) -> Certified:
-    """D-S6's certificate of the run `evidence` describes (module docstring)."""
+def certify(
+    evidence: V2Evidence,
+    check_policy: CheckPolicy | None = None,
+    *,
+    claim_override: ClaimOverride | None = None,
+) -> Certified:
+    """D-S6's certificate of the run `evidence` describes (module docstring). The claims are
+    captured first (ADR 0081 D1); `claim_override` is the tests' seam on them."""
     policy = check_policy or CheckPolicy()
     verifier = _Verifier(evidence)
+    claims = verifier.capture()
+    verifier.claims = dict(claims if claim_override is None else claim_override(claims))
     rows, points, regularity = verifier.compiled_checks()
     phase, streams = verifier.point_checks()
     checks = [
