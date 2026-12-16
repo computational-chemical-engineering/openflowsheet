@@ -75,8 +75,9 @@ with F8), one per package at its widening end.
 
 STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). VS1-WO2, VS1-WO3 judged PASS (2e7fc8a8; F5 certify 0.334 s;
 F5 cold whole process 3.58 s: numerics 0.6 s, fixed cold start 2.9 s). VS1-WO4 judged (30947e11; E-VS1-10.7 ambiguous case a recorded
-miss, xfail strict). **No agent running.** Then: merge main (after RR), one re-take (pins,
-registered classes, F0, census), manifest, reviewer, CI, merge. Next speed target: cold start (import, start, store). **wp/RR pushed (f228f9f8), CI 49799895636** (f713c95d after the RR-pins-1 fix)
+miss, xfail strict). **Agent running: opus-engineer STAB1-close** (brief
+`docs/briefs/LINE07-STAB1-close.md`: merge wp/RR now, one re-take, end-to-end exits, manifest). Then reviewer, CI, merge
+(after RR is on main: merge main again, trivial). Next speed target: cold start (import, start, store). **wp/RR pushed (f228f9f8), CI 49799895636** (f713c95d after the RR-pins-1 fix)
 (watch shell; log `~/.cache/line07/rr-ci-49799895636.watch`): green -> merge into main (standing approval), F0, push main,
 remove worktree rr; then merge main into wp/STAB1. Then WO-VS1-3, WO-VS1-4, merge main (after RR), one re-take, reviewer, CI, merge. Background: hub inbox watcher
 (`hubmsg wait` PID 1911533; restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until
