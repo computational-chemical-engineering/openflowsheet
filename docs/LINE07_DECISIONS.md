@@ -3964,3 +3964,11 @@ it. P1 code complete; next PERF-6.
   lands, then merge wp/POL; manifests POL and E0 `tested`, harvest), one CI run and one merge instead of two each.
   Brief `docs/briefs/LINE07-POLE0-close.md` (Sonnet), launched when wp/STAB1F is on main. Alternative: POL and E0
   separately (two CI runs, about 2.5 to 5 h each). Reversible by: closing POL on its own branch.
+- 2026-12-16 STAB1F CI 49822754424 (dafaaa97) RED, judged at 18:30Z: every check leg 3 failed (macOS 20929 passed,
+  ubuntu 24212, arm 24178, Windows 20721), default-install 5 failed; identity red as a consequence ("G05 needs two
+  platforms; found 0"); codehealth informational. Causes: (1) 10 reason codes from STAB1/FL1/VS1 without a catalogue
+  entry (test_g2, test_e_f3_11, test_e_f1_10 on every leg; the "pre-existing" failure E0 saw at dafaaa97); (2) Q4.A8
+  half masses on the SkylakeX default-install runner: values equal HALF_MASSES but the off-PINNED_ON path called
+  `same_or_within_policy`, bitwise on every Linux x86-64. DECISION STAB1F-CI-1: that path uses ADR 0007 D2.1 itself
+  (b64edc5a; tested locally and with the SkylakeX class simulated). Codes: Sonnet WO `docs/briefs/LINE07-STAB1F-msg.md`.
+  Then push wp/STAB1F, CI again. A miss recorded: STAB1 close-out and E0 did not run the message-coverage tests.
