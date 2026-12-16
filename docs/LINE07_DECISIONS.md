@@ -3702,3 +3702,13 @@ it. P1 code complete; next PERF-6.
   STAB1-Q4..Q8 defaults, start STAB1-WO1), `ofs-line07-fl1-accept` (A: Amendment 4 with OQ-5 no, FL1-WO1 after
   STAB1-WO1), `ofs-line07-vs1-accept` (A: ADR 0081 with Q1, Q7, Q11 defaults, WO-VS1 after STAB1-WO1). Recommendation
   A on each. Act only on VERIFIED with the exact action text sent.
+  Exact action texts (for `decision_desk_verify.py --action`):
+  - stab1 A: `mark ADR 0064 Amendment 5 Accepted with defaults STAB1-Q4..Q8 on main (R-1091 accepted) and start STAB1-WO1`
+  - stab1 B: `mark ADR 0064 Amendment 5 Accepted with Q4 reversed (all-refused passes local) and the other defaults, and start STAB1-WO1`
+  - stab1 C: `leave ADR 0064 Amendment 5 proposed and start no build`
+  - fl1 A: `mark ADR 0064 Amendment 4 Accepted with FL1 OQ-5 default (no) on main (R-1090 accepted) and start FL1-WO1 after STAB1-WO1`
+  - fl1 B: `mark ADR 0064 Amendment 4 Accepted with OQ-5 yes on main and brief a specifier for the kink rule before FL1-WO1`
+  - fl1 C: `leave ADR 0064 Amendment 4 proposed and start no build`
+  - vs1 A: `mark ADR 0081 Accepted with VS1-Q1, Q7, Q11 defaults on main (R-1089 accepted) and start the WO-VS1 work orders after STAB1-WO1`
+  - vs1 B: `mark ADR 0081 Accepted with Q11 = scan in default mode on main and start the WO-VS1 work orders after STAB1-WO1`
+  - vs1 C: `leave ADR 0081 proposed and start no build`
