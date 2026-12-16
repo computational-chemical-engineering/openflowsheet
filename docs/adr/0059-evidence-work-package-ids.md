@@ -99,3 +99,13 @@ Amendment 2's `|VR` (renumbered from 2 when wp/VR and wp/PERF met in the merge o
 id is admitted (`PER`, `PERF1` and `perf` stay refused). It is applied in one isolated commit (subject
 `PERF-1: work-package id PERF (ADR 0059 D3)`) with the pinned pattern string in `tests/test_evidence_manifests.py`
 updated. Build-lane application of D3 (DECISION PERF-1-11 in `docs/PERF_DECISIONS.md`); revertible by that commit.
+
+## Amendment 4 (2026-12-16, by D3): `RR`
+
+The LINE07 Rachford-Rice package (`docs/RR_DECISIONS.md`, branch `wp/RR`) is a named track, and its evidence package is
+`RR` (`evidence/RR/<commit>/`). The single alternative `|RR` is appended to `properties.work_package.pattern` in
+`schemas/evidence-manifest.schema.json`, before `)$` and after Amendment 3's `|PERF`. The change is additive: every id
+the previous pattern accepts is still accepted, and no other id is admitted (`RR1` and `rr` stay refused). It is applied
+in one isolated commit (subject `RR-close: work-package id RR (ADR 0059 D3)`) with the pinned pattern string in
+`tests/test_evidence_manifests.py` updated. Build-lane application of D3 (DECISION RR-close-1 in
+`docs/RR_DECISIONS.md`); revertible by that commit.
