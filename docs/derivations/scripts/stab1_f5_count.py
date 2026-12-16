@@ -17,6 +17,26 @@ calls) and, for every call on a `single` face with the registered generators, co
   one (the first 12 recorded with T, P, z and the witness);
 - `v1_unconverged`, `new_unconverged`: non-trivial ends without convergence.
 
+Added by the fix round (LINE07-STAB1-FIX, 2026-12-16; STAB1 §6.1 (3), §6.5): every trial
+evaluation is also scored as §6.3's retention scores it (tm* on the least-Gibbs root at W, from
+the full face; triviality on that root), so the default skip rule (S) can be counted:
+
+- `v1_retained_witness`: calls where some v1 evaluation is a retained witness (non-trivial on
+  its least-Gibbs root, tm* < -tau_tm); `retention_only`: of those, calls without a v1 final-point
+  witness (retention adds a `fail`); `retention_deeper`: calls with a v1 final-point witness where
+  a job without one retains a lower score (the reported witness moves), `retention_deeper_max`
+  the largest such drop in tm*;
+- `skip_S`, `ideal_evals_S`: calls where (S) skips job 2 (a witness is already retained), and the
+  job-2 evaluations spent where it does not; `S_skip_deeper`: skipped calls where job 2 run anyway
+  retains a lower score than the v1 jobs (the reported witness would differ); `S_skip_new_minimum`:
+  skipped calls where job 2 ends converged, non-trivial and least-Gibbs at a composition no v1
+  non-trivial end shares within tau_comp (`minima` would gain it);
+- `S0_trivial_trigger`: calls where the draft rule's trigger (a converged end on root index 2) is
+  only a trivial end; `ideal_evals_S0x`: job-2 evaluations under the draft rule with trivial ends
+  excluded from the trigger (the rejected-for-now alternative); `v1_refused`, `all_refused`:
+  refused v1 jobs, and calls where every v1 job is refused; `v1_nonfinite`, `ideal_nonfinite`:
+  answered ends with a non-finite tm* or gradient.
+
 Run at the numerics head (wp/RR f7952f53 for the numbers quoted in the derivation):
 
     cd <worktree> && STAB1_COUNT_OUT=<file.json> \\
@@ -47,8 +67,15 @@ STATS: dict[str, Any] = {
     "skip_maxdx": 0.0, "skip_maxdtm": 0.0, "skip_mismatch": 0, "twin_jobs": 0, "twin_evals": 0,
     "v1_witness": 0, "new_only": 0, "new_only_cases": [], "v1_unconverged": 0,
     "new_unconverged": 0,
+    "v1_retained_witness": 0, "retention_only": 0, "retention_deeper": 0, "skip_S": 0,
+    "ideal_evals_S": 0, "S_skip_deeper": 0, "S_skip_new_minimum": 0, "S0_trivial_trigger": 0,
+    "v1_refused": 0, "all_refused": 0, "v1_nonfinite": 0, "ideal_nonfinite": 0,
+    "retention_deeper_max": 0.0, "ideal_evals_S0x": 0,
 }  # fmt: skip
 _ROOTS: list[int] = []
+#: the retention context of the job being counted: (d, on, active, scores); `scores` gets one
+#: least-Gibbs tm* per trial evaluation, +inf where the point is trivial on that root
+_CTX: list[Any] = []
 _evaluate_point = tr.evaluate_point
 _run_trials = st.run_trials
 
@@ -57,6 +84,18 @@ def _logged_evaluate_point(evaluator: Any, model: str, t: float, p: float, n: An
                            root: int | None = None, *, answered: bool = False) -> Any:  # fmt: skip
     point = _evaluate_point(evaluator, model, t, p, n, root, answered=answered)
     _ROOTS.append(point.root)
+    if _CTX and answered:
+        d, on, active, scores = _CTX[-1]
+        inner = getattr(evaluator, "inner", None)
+        least = point if inner is None else _evaluate_point(inner, model, t, p, n, None)
+        w = np.asarray(n, dtype=float)
+        x = w / w.sum()
+        trivial = any(
+            m == model and float(np.max(np.abs(x - xa))) <= tr.TAU_COMP
+            and abs(least.ln_v - lv) <= tr.TAU_COMP
+            for m, xa, lv in active
+        )  # fmt: skip
+        scores.append(math.inf if trivial else tr.tm_star(w, least.ln_phi, d, on))
     return point
 
 
@@ -91,6 +130,10 @@ class Held:
         return select_roots(values, index)
 
 
+def _finite(o: Any) -> bool:
+    return math.isfinite(o.tm) and math.isfinite(o.gradient)
+
+
 def _unconverged(outcomes: Any) -> int:
     return sum(1 for o in outcomes if o.tm != math.inf and not o.converged and o.reached is None)
 
@@ -101,15 +144,24 @@ def _counted_run_trials(evaluator: Any, temperature: float, pressure: float, ref
     n0 = len(_ROOTS)
     tops: list[int] = []
     minimise = tr._minimise
+    single = getattr(evaluator, "fluid_model", None) == "single" and starts is None
+    v1_scores: list[float] = []
+
+    spans: list[tuple[int, int]] = []
 
     def tracked(*args: Any, **kwargs: Any) -> Any:
-        j0 = len(_ROOTS)
+        j0, s0 = len(_ROOTS), len(v1_scores)
         try:
             return minimise(*args, **kwargs)
         finally:
             tops.append(max(_ROOTS[j0:]) if len(_ROOTS) > j0 else 0)
+            spans.append((s0, len(v1_scores)))
 
     tr._minimise = tracked
+    z = np.asarray(reference, dtype=float)
+    on = z > 0.0
+    if single:
+        _CTX.append((np.asarray(d, dtype=float), on, list(active), v1_scores))
     try:
         outs, records = _run_trials(
             evaluator, temperature, pressure, reference, d, models, active,
@@ -117,29 +169,77 @@ def _counted_run_trials(evaluator: Any, temperature: float, pressure: float, ref
         )  # fmt: skip
     finally:
         tr._minimise = minimise
-    if getattr(evaluator, "fluid_model", None) != "single" or starts is not None:
+        if single:
+            _CTX.pop()
+    if not single:
         return outs, records
     STATS["calls"] += 1
     STATS["v1_evals"] += len(_ROOTS) - n0
     STATS["v1_unconverged"] += _unconverged(outs)
     v1_witness = any(o.reached is None and o.tm < -TAU_TM for o in outs)
     STATS["v1_witness"] += int(v1_witness)
+    refused = sum(1 for o in outs if o.tm == math.inf)
+    STATS["v1_refused"] += refused
+    STATS["all_refused"] += int(bool(outs) and refused == len(outs))
+    STATS["v1_nonfinite"] += sum(1 for o in outs if o.tm != math.inf and not _finite(o))
+    # STAB1 sec 6.3: a job's witness is its final point if that is one, else its least retained
+    # non-trivial score below -tau_tm; the test's witness is the least over the jobs
+    final = min((o.tm for o in outs if o.reached is None and o.tm < -TAU_TM), default=math.inf)
+    per_job = [
+        o.tm if o.reached is None and o.tm < -TAU_TM else min(v1_scores[a:b], default=math.inf)
+        for o, (a, b) in zip(outs, spans, strict=True)
+    ]
+    retained = min(per_job, default=math.inf)
+    held_witness = retained < -TAU_TM
+    STATS["v1_retained_witness"] += int(held_witness)
+    STATS["retention_only"] += int(held_witness and not v1_witness)
+    STATS["retention_deeper"] += int(v1_witness and retained < final)
+    if v1_witness and retained < final:
+        STATS["retention_deeper_max"] = max(STATS["retention_deeper_max"], final - retained)
     found: list[Any] = []
-    z = np.asarray(reference, dtype=float)
-    on = z > 0.0
     w0 = np.where(on, np.exp(np.where(on, d, 0.0)), 0.0)
     for model in models:
         m0 = len(_ROOTS)
-        o2, _ = _run_trials(
-            Held(evaluator, "largest"), temperature, pressure, reference, d, [model], active,
-            root_rule=root_rule, starts=[("ideal_vapour", w0)],
-        )  # fmt: skip
+        o2_scores: list[float] = []
+        _CTX.append((np.asarray(d, dtype=float), on, list(active), o2_scores))
+        try:
+            o2, _ = _run_trials(
+                Held(evaluator, "largest"), temperature, pressure, reference, d, [model], active,
+                root_rule=root_rule, starts=[("ideal_vapour", w0)],
+            )  # fmt: skip
+        finally:
+            _CTX.pop()
         spent = len(_ROOTS) - m0
         STATS["ideal_evals"] += spent
         STATS["new_unconverged"] += _unconverged(o2)
+        STATS["ideal_nonfinite"] += sum(1 for o in o2 if o.tm != math.inf and not _finite(o))
         found += [("ideal_vapour", o.tm, o.composition.tolist()) for o in o2
                   if o.reached is None and o.tm < -TAU_TM]  # fmt: skip
-        vapour = [o for o in outs if o.model == model and o.converged and o.root == 2]
+        if held_witness:
+            STATS["skip_S"] += 1
+            e2 = o2[0]
+            own = min(o2_scores, default=math.inf)
+            if e2.reached is None and e2.tm < -TAU_TM:
+                own = e2.tm
+            STATS["S_skip_deeper"] += int(own < retained)
+            end = o2[0]
+            w_end = np.asarray(end.w, dtype=float)
+            face = evaluator.evaluate(model, np.array([temperature]), np.array([pressure]),
+                                      w_end[None])  # fmt: skip
+            largest = int(face.present[:, 0].sum()) - 1
+            lg = _evaluate_point(evaluator, model, temperature, pressure, w_end, None)
+            new_min = (end.converged and end.reached is None and lg.root == largest
+                       and not any(o.reached is None and o.tm != math.inf and float(
+                           np.max(np.abs(o.composition - end.composition))) <= tr.TAU_COMP
+                           for o in outs))  # fmt: skip
+            STATS["S_skip_new_minimum"] += int(new_min)
+        else:
+            STATS["ideal_evals_S"] += spent
+        trig = [o for o in outs if o.model == model and o.converged and o.root == 2]
+        STATS["S0_trivial_trigger"] += int(bool(trig) and all(o.reached is not None for o in trig))
+        if not any(o.reached is None for o in trig):
+            STATS["ideal_evals_S0x"] += spent
+        vapour = trig
         if vapour:
             STATS["skip"] += 1
             end = o2[0].composition

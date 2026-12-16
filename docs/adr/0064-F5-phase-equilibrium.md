@@ -464,12 +464,12 @@ One `reviewer` pass covers both before the merge. The merge waits for this amend
 **Status: proposed.** The ADR stays Accepted as amended through Amendment 3 (Amendment 4 is proposed). This amendment
 takes effect only when it is accepted on a signed Decision Desk card. Derivation: `docs/derivations/STAB1-trial-coverage.md`
 (cited as STAB1 §n). References: `docs/derivations/scripts/stab1_reference.json`, from `stab1_reference.py` (`--check`;
-100 claims; independent 50-digit PR, cited `[stab1: <key>]`). Measurements: `docs/derivations/scripts/stab1_f5_count.py`
-at wp/RR f7952f53. Motive (two sources, FL1 check claim 3 and codex STAB-1; STAB1 §1): at W/H, n = (0.1, 99.9) mol,
-340 K, 101 325 Pa the shipped test certifies single L1 (`pass`, `local`, tm_min 0.5628) while a vapour witness has
+111 claims; independent 50-digit PR, cited `[stab1: <key>]`). Measurements: `docs/derivations/scripts/stab1_f5_count.py`
+and `stab1_panel_probe.py` at wp/RR f7952f53. Amended in place by the fix round of 2026-12-16 (note at the end). Motive (two sources, FL1 check claim 3 and codex STAB-1; STAB1 §1): at W/H, n = (0.1, 99.9) mol,
+340 K, 101 325 Pa the shipped test passes single L1 (`pass`, `local`, tm_min 0.5628) while a vapour witness has
 tm* = −0.0432744961; PH at H = n h_L(341 K) returns L1 at 341 K instead of L1 + V at 339.998060949665 K. In F5's own
-decanter run, 12 tests make the same error, by composition and T the L outlet's re-flash (STAB1 §1,
-measured). The cause (STAB1 §3-§4):
+decanter run, 12 tests make the same error, all in the verifier's bracketed re-flash of the L outlet (`stream_point.L`;
+call stack measured, STAB1 §1): intermediate tests, no final certificate known wrong. The cause (STAB1 §3-§4):
 the least-Gibbs root rule is right pointwise, but a local search on the envelope cannot cross its concave kinks, and
 no v1 start lies in the vapour minimum's basin, because Wilson's ideal-solution K puts the vapour start next to the
 feed.
@@ -483,30 +483,43 @@ feed.
      least-Gibbs root at every evaluation (`single`) or on their model (`split`), with v1's K source and minimiser;
   2. `ideal_vapour`, only for a `single` model whose face has R ≥ 2 roots: start W_i = exp(d_i) on the support (0
      elsewhere), v1's minimiser with ln φ taken at every evaluation on the largest present root;
-  3. the skip rule: job 2 is not run for a model when one of its envelope jobs ended converged on the largest present
-     root with at least two roots present (root index R_present − 1 ≥ 1).
-  Each job ends in exactly one class: `witness` (below); `trivial` (Q5.R3); `stationary` (converged, non-trivial, its
-  root least-Gibbs at its end); `superseded` (job 2 only: converged and non-trivial where the largest root is not
-  least-Gibbs); `refused` (`trial_unanswered`, Q5.R5); `unconverged` (otherwise: the cap without a witness, or a
-  non-finite tm* or gradient). **Witness retention:** every evaluation of every job, iterate or line-search point W,
-  is scored on the least-Gibbs root at W, from the same face evaluation; a job's witness is its final point if that
-  scores below −τ_tm and is non-trivial, else its least-scoring non-trivial evaluation below −τ_tm; the test's witness
-  is the least over the jobs (ties by job order, then evaluation order), reported with W, its score as tm* and the
-  least-Gibbs root at W. `split` methods and composition-free-K methods get no job 2. The descriptor payload adds
-  `{"id": "ideal_vapour", "start": "exp(d)", "root": "largest_present", "for": "single, R >= 2", "skip":
-  "an envelope job converged on the largest present root, >= 2 present"}` and `"retention": "least_gibbs_score"` to
-  v1's payload, title `Stability trial set F5-trials-v2 (Wilson vapour, Wilson liquid, near-pure, ideal vapour on the
-  largest root)`."
-- **64-m** (D2, D7; Q5.R4 as adopted, the claim at C > 1). "In order: `fail` if a witness exists; `unsupported` with
-  `near_critical` or `near_spinodal` by Q5.R4's rule read on the v1 jobs only; `unsupported` with reason
-  `trial_search_incomplete` and claim level `inconclusive` if a job ended `unconverged`, with the record
-  `trial_search_incomplete(<point>, <model>: <trial>, <gradient>)` naming the first; else `pass`, `exact` where Q5.R4
-  says so and `local` otherwise, the limitation text unchanged. `inconclusive` is never read as pass: the flash closes
-  on its set as for `near_critical`, and the verifier's stability row is `unsupported`, so the run is UNVERIFIED with
-  `unsupported_check`. A `refused` job is the method's admissibility decision, not a gap."
-- **64-n** (D5). "`tm_min` and the FLUID `minima` (hence ι) read the `stationary` and `witness` ends and the scalar
-  tests; a `superseded` end is recorded in the trials only. A W found by job 2 is continued on the least-Gibbs root,
-  as every tracked W is."
+  3. the skip rule (S): job 2 is not run once the test has retained a witness from an earlier job (a witness already
+     decides `fail`; S changes only which witness is reported and whether job 2's end enters `minima`);
+  4. jobs are merged (run once, the outcome reported under each id) only when identical: the same model, the same root
+     policy (envelope, or held on the largest present root) and bitwise the same start W; never by W alone.
+  Each job has a terminal point and, kept apart, an optional witness. The terminal point takes exactly one class, the
+  first that applies in this order: `refused` (an iterate had no present root, `trial_unanswered`, Q5.R5: no terminal
+  point); `nonfinite` (its tm*, gradient or composition not finite); `trivial` (Q5.R3, tested on the reporting root;
+  converged or not, as v1); `superseded` (job 2 only: converged and non-trivial where the largest root is not
+  least-Gibbs); `stationary` (converged, non-trivial, its root least-Gibbs there); `capped` (non-trivial, not converged
+  at the Newton cap). The **reporting root** of a point is the least-Gibbs present root at its W, from the same face
+  evaluation: tm* is reported on it and triviality is tested on it (for the v1 jobs it is the root they ran on).
+  **Witness retention:** every evaluation of every job, iterate or line-search point W, is scored on its reporting
+  root; W is retained if it is non-trivial there and scores below −τ_tm; a job's witness is its terminal point if that
+  is retained, else its least-scoring retained point (ties by evaluation order); the test's witness is the least over
+  the jobs (ties by job order). The witness record {job, evaluation index, W, reporting root, score as tm*, `terminal`}
+  is separate from the job's terminal data {W, root, tm*, class, converged, gradient}. `split` methods and
+  composition-free-K methods get no job 2. The descriptor payload adds `{"id": "ideal_vapour", "start": "exp(d)",
+  "root": "largest_present", "for": "single, R >= 2", "skip": "a witness already retained"}`, `"merge": "identical
+  model, root policy and start"` and `"retention": "least_gibbs_score"` to v1's payload, title `Stability trial set
+  F5-trials-v2 (Wilson vapour, Wilson liquid, near-pure, ideal vapour on the largest root)`."
+- **64-m** (D2, D7; Q5.R4 as adopted, the claim at C > 1). "In order: `fail` if a witness exists, whatever the other
+  jobs' classes; `unsupported` with `near_critical` or `near_spinodal` by Q5.R4's rule read on the v1 jobs only;
+  `unsupported` with reason `trial_search_incomplete` and claim level `inconclusive` if a job ended `capped` or
+  `nonfinite`, with the record `trial_search_incomplete(<point>, <model>: <trial>, <gradient>)` naming the first;
+  `unsupported` with reason `trial_search_refused` and claim level `inconclusive` if a candidate model has no answered
+  job (every job on it `refused`), with the record `trial_search_refused(<point>, <model>)` naming the first, so a test
+  whose every job is refused is never a pass; else `pass`, `exact` where Q5.R4 says so and `local` otherwise, the
+  limitation text unchanged. `inconclusive` is never read as pass: the flash closes on its set as for `near_critical`,
+  and the verifier's stability row is `unsupported`, so the run is UNVERIFIED with `unsupported_check`. A `refused` job
+  is the method's admissibility decision at its composition, not a gap among the jobs that answered; a pass with
+  refused jobs keeps their records."
+- **64-n** (D5). "The FLUID `minima` (hence D5's tracked W and ι) read the `stationary` ends only; `tm_min` is the
+  least of the `stationary` ends' tm*, the test's witness score and the scalar tests; a `superseded` end is recorded in
+  the trials only. A retained point that is not a `stationary` end proves `fail` but is no minimum: it supplies no
+  tracked W or ι by itself. What supplies them is a `stationary` end (witness or not). What every witness supplies is
+  the flash's seed (the stage-wise loop stages its model's slot from W on its reporting root), which needs tm*(W) < 0,
+  not stationarity. A W found by job 2 is continued on the least-Gibbs root, as every tracked W is."
 - **Unchanged:** the C = 1 scalar test and root enumeration; pure solids and one-component confined candidates; D6;
   τ_tm, τ_comp, the near-threshold band; the minimiser and its tolerances; the K source; the `starts` and `reverse`
   test seams (a test double runs only its own starts, `trial_set` `test-double`).
@@ -514,18 +527,32 @@ feed.
 ### Alternatives rejected
 
 Every start on every branch, and liquid-held twins (+31.5 % evaluations on F5's case, no decisive witness; STAB1 §6.4
-and STAB1-Q2); exp(d) on the envelope (it reaches the aqueous minimum at WO-340, not the vapour branch); a dense scan
-at run time (binary only; it is the oracle); a fixed root index, Wilson starts alone, FL1's A5 as sufficient (ruled
-out by the brief); a global method (Q5).
+and STAB1-Q2; Theorem 1 requires both branches searched but does not show that only the largest lacked a start: that
+is premise (L), supported by the panel and the scans); exp(d) on the envelope (it reaches the aqueous minimum at
+WO-340, not the vapour branch); a dense scan at run time (binary only; it is the oracle); a fixed root index, Wilson
+starts alone, FL1's A5 as sufficient (ruled out by the brief); a global method (Q5).
+
+**The draft skip rule S0, rejected for now** (DECISION LINE07-STAB1-skip; STAB1 §6.4): job 2 not run when an envelope
+job ended converged on the largest present root with at least two present. Its endpoint equivalence fails at SB-300
+(codex STAB1-CHK item 2): the trivial Wilson ends at a composition maximum trigger it while job 2 ends 0.019 away in
+x1 (no false pass there, none found by either check). Cost +1 043 (+7.1 %) on F5's case, 290 of its 407 skips on
+trivial ends only. **S0 without trivial triggers (S0x)** costs +3 066 (+21.0 %), more than S. Either is admitted as a
+solver-only cost heuristic (never in the verifier) only with (i) a proof of (V)'s uniqueness clause for the model
+class, (ii) a run-time check that the triggering end is a strict local minimum on the largest root (for a trivial end,
+λ_min > 0 at the reference), and (iii) the forced-on versus skipped comparison as an assertion (STAB1-Q7).
 
 ### Affected requirements and migration impact
 
 - **This ADR:** D2 (64-l), D2 and D7 (64-m), D5 (64-n); Q5.R2, Q5.R3's "any W" (retention) and Q5.R4 as adopted by the
-  header; new catalogue code `trial_search_incomplete`; E-F5-3 and E-F5-9 unchanged; new exit test E-F5-12.
+  header; Q5.R5's refusal as read by the claim (a candidate refused at every job is not assessed, so not a pass;
+  STAB1-Q4); new catalogue codes `trial_search_incomplete` and `trial_search_refused`; E-F5-3 and E-F5-9 unchanged;
+  new exit test E-F5-12.
 - **No schema change:** `phase_stability.claim_level` is a string and `result` keeps its three words;
-  `verify/phase_report.py` `REASONS["unsupported"]` gains `trial_search_incomplete`.
-- **Cost** (STAB1 §6.5, measured): +6 or +7 face evaluations per test where job 2 runs; on F5's case +1 043 on 14 634
-  trial evaluations (+7.1 %), 407 of 560 tests skipping. Retention costs no evaluation.
+  `verify/phase_report.py` `REASONS["unsupported"]` gains `trial_search_incomplete` and `trial_search_refused`.
+- **Cost** (STAB1 §6.5, measured on v1's flow): +6 or +7 face evaluations per test where job 2 runs on the X08 faces;
+  on F5's case **+1 490 on 14 634 trial evaluations (+10.2 %)** under S, 344 of 560 tests skipping (every test with a v1
+  witness; +3 885, +26.5 %, with no skip). Retention costs no evaluation; on F5's case it adds no `fail` and moves no
+  reported witness. In 14 skipped tests job 2 would have added a minimum to `minima`, in none a deeper witness.
 - **ADR 0080.** An algorithmic change to the stability test. Its discrete changes are intended exactly where v1 misses
   a decisive witness; this amendment is the D4.6.3 ruling that accepts them, naming the rows (E-F5-12's WH-339,
   WH-340, WH-341 and their flashes, STAB1.A1, A8, A9) and their references (`[stab1: …]`). Elsewhere:
@@ -533,7 +560,8 @@ out by the brief); a global method (Q5).
     path above T₃, and an (id, result) change there is a STOP); D2.8 (labels, models, roots, counts); D2.9 (cache on
     and off; E-F5-1 and E-F5-2 are unaffected, v1-path runs never reach the test and split jobs are v1's).
   - *Moved:* phase-report `trial_set` (a word in the R0 projection of every v2 run at C > 1) and `tm_min` where job 2
-    reaches a positive vapour minimum below v1's (WH-338: 0.5275 → 0.0137); D5's ι where that minimum is now tracked;
+    reaches a positive vapour minimum below v1's (WH-338: 0.5275 → 0.0137); D5's ι where that minimum is now tracked
+    (only at tests without a witness, under S);
     working pins over them (D3.5) re-pinned with reason "STAB1: trial set F5-trials-v2"; served digests by the
     `without_<pkg>` rule; `registry_sha256` and the built-in pins (D2.11) for the new descriptor.
   - *F0:* predicted PASS. No M2-M6 corpus run takes the C > 1 test (SYN-001, T05b, m02 and s11-gp are v1 runs on
@@ -542,15 +570,18 @@ out by the brief); a global method (Q5).
 - **FL1 and VS1:** findings STAB1-F1 and STAB1-F2 below; neither must be re-sequenced behind this amendment as a whole
   (STAB1 §10).
 
-### Exit test E-F5-12 (assertions STAB1.A0 to A15)
+### Exit test E-F5-12 (assertions STAB1.A0 to A18)
 
 **Setup.** Method `cubic.pr-v1` on the X08 PR records (as `tests/f5/test_stability_cgt1.py` `_pr` builds it),
-P = 101 325 Pa. States: `inputs.states` of the JSON, z = n/Σn, the active set one FLUID phase at z on its least-Gibbs
-root, the candidates `("FLUID",)`. *v1 forced:* `F5-trials-v1` selected. Seams: skip rule off; retention off; job 2
-capped (SS 0, Newton 0). Expected values are the JSON's.
+P = 101 325 Pa; for SB-300 on the synthetic records `inputs.synthetic.SB` (T_c, P_c, ω, k_ij as given; M and
+cp_ig_b0 enter nothing tested) at the state's own `P`. States: `inputs.states` of the JSON (ten), z = n/Σn, the
+active set one FLUID phase at z on its least-Gibbs root, the candidates `("FLUID",)`. *v1 forced:* `F5-trials-v1`
+selected. Seams: skip rule off; retention off; job 2 capped (SS 0, Newton 0). Face doubles (A6, A17, A18): a
+two-component `single` (A17 (b): `split`) evaluator returning scripted roots and ln φ per call, as `tests/f5` already
+builds doubles. Expected values are the JSON's.
 
-**Tolerances** (STAB1 §8; floors measured on all nine states, production against the reference: |Δtm*| ≤ 2.9e-15,
-|Δx| ≤ 9.4e-14):
+**Tolerances** (STAB1 §8; floors measured, production against the reference: on the nine X08 states |Δtm*| ≤ 2.9e-15,
+|Δx| ≤ 9.4e-14; at SB-300 |Δtm*| ≤ 1.3e-16, |Δx| ≤ 2.2e-13, job 2's shallow minimum):
 - **tm\*, tm_min, a witness's tm\*: 1e-10 absolute**, 4.5 decades above the floor; the smallest error worth catching is
   a job stopped at its start (8.0e-4 at WH-340) or a wrong basin (0.055 or more, the closest pair of distinct minima on
   the panel, WH-z2-335).
@@ -559,7 +590,7 @@ capped (SS 0, Newton 0). Expected values are the JSON's.
 - **Counts:** exact, except A12's cost band.
 
 **Assertions.**
-- **STAB1.A0** `stab1_reference.py --check` PASS (100 claims).
+- **STAB1.A0** `stab1_reference.py --check` PASS (111 claims).
 - **STAB1.A1** *The defect.* At WH-339, WH-340, WH-341: `fail`; witness trial `ideal_vapour`, tm* within 1e-10 of
   `states.<s>.expected.v2.witness.tm_star`, its x_W within tolerance of `….witness.x1`; its root is root 2 and is the
   least-Gibbs root at W; `recheck_witness` reproduces tm* within 1e-12 (Q5.A3). v1 forced: `pass`, `local`, tm_min
@@ -568,22 +599,27 @@ capped (SS 0, Newton 0). Expected values are the JSON's.
   `….expected.v2.tm_min` (0.0137120896, the vapour); v1 forced: tm_min of `….expected.v1` (0.5274583469). At z of
   WH-340 and T = `bubble.T_double`: `pass`; job 2 runs and sets tm_min, |tm_min| ≤ 1e-12 (the reference −1.34e-16; the
   floor about 3e-15); not `near_threshold` (|tm_min| < 1e-9, Q5.R3's band).
-- **STAB1.A3** *The panel against the oracle.* At each of the nine states: the result is `oracle.result` and
+- **STAB1.A3** *The panel against the oracle.* At each of the ten states: the result is `oracle.result` and
   `expected.v2.result`; a `fail` has `expected.v2.witness` (trial exact, tm* and x within tolerance); a `pass` has
-  `local` and tm_min within 1e-10 of `expected.v2.tm_min`; job 2's class is `expected.ideal_vapour_job` (`skipped`: no
-  `ideal_vapour` outcome). v1 forced reproduces `expected.v1` the same way, so v1 is wrong exactly at WH-339, WH-340,
-  WH-341.
+  `local` and tm_min within 1e-10 of `expected.v2.tm_min`; job 2 matches `expected.ideal_vapour_job` (`run` false: no
+  `ideal_vapour` outcome; else its terminal class is `class` and it has a witness iff `witness`). v1 forced reproduces
+  `expected.v1` the same way, so v1 is wrong exactly at WH-339, WH-340, WH-341.
 - **STAB1.A4** *Each job's end against the descent basins.* At each state, each v1 job's end is trivial iff
-  `starts.<job>.envelope_descent_ends.trivial`, else within tolerance of its x1 and tm*; job 2's end (where it runs)
-  is `starts.ideal_vapour.largest_descent_ends`. Under v2 every v1 job's outcome is bitwise v1 forced's.
-- **STAB1.A5** *The skip rule.* At WO-z5-380, HO-z5-450, HO-z5-500 there is no `ideal_vapour` outcome; with the skip
-  off, job 2 ends within tolerance of `starts.ideal_vapour.largest_descent_ends` and of the envelope job that
-  triggered the skip, and result, witness, tm_min and `minima` are unchanged. At the other six states job 2 runs.
+  `starts.<job>.envelope_descent_ends.trivial` (a start at z, `stationary_start`, ends there converged), else within
+  tolerance of its x1 and tm*; job 2's end (where it runs) is `starts.ideal_vapour.largest_descent_ends`. Under v2
+  every v1 job's minimisation is bitwise v1 forced's.
+- **STAB1.A5** *The skip rule S.* At WH-z2-335, WO-z5-380, HO-z5-500 and SB-300 (`skip_rule_predicts_skip`) there is no
+  `ideal_vapour` outcome; at the other six job 2 runs. With S off (seam), at all ten states: result, witness and tm_min
+  equal `expected.v2_skip_off` (= `expected.v2`); job 2 ends within tolerance of
+  `starts.ideal_vapour.largest_descent_ends` with `expected.ideal_vapour_job_skip_off`'s class and witness; `minima`
+  gains an entry exactly where `adds_a_minimum` (WH-z2-335) and is otherwise unchanged. S also fires on a retained
+  witness that is not a terminal point (A18 (c)).
 - **STAB1.A6** *Retention and the reported root.* (a) A constructed face double (two components, `single`, one root)
   on which a job's first evaluation scores tm* = −0.01 and its end is trivial: `fail` with that job's witness at
-  −0.01; with retention off, `pass`. (b) WO-340: job 2 is `superseded`; tm_min, `minima` and the result are v1
-  forced's bitwise. (c) A witness found by job 2 is reported on the least-Gibbs root at W (A1).
-- **STAB1.A7** *Inconclusive is a result.* WH-338 with job 2 capped: job 2 `unconverged` (its start scores
+  −0.01; with retention off, `pass`. (b) WO-340: job 2 is `superseded`, its score on the reporting root within
+  1e-10 of `starts.ideal_vapour.largest_descent_ends.rescored_tm_star` (+0.757160158, no witness); tm_min, `minima` and
+  the result are v1 forced's bitwise. (c) A witness found by job 2 is reported on the least-Gibbs root at W (A1).
+- **STAB1.A7** *Inconclusive is a result.* WH-338 with job 2 capped: job 2 `capped` (its start scores
   +0.0144863221, `states.WH-338.tm_star_at_exp_d_on_largest`); result `unsupported`, reason `trial_search_incomplete`,
   claim level `inconclusive`, the record names `ideal_vapour`; in a certificate the `phase_admissibility.<p>.stability`
   row is `unsupported` and the status UNVERIFIED with `unsupported_check`, never VERIFIED. Control: the same cap at
@@ -600,18 +636,49 @@ capped (SS 0, Newton 0). Expected values are the JSON's.
   new witnesses are in the L outlet's re-flash), else within (γ) with every discrete field equal and the cause
   reported; `stream_point.L`'s derived signature equal and T within (γ). The count of tests where only job 2 has a
   witness is reported (12 at f7952f53's flow). Any (id, result) or status change is a STOP (D2.3).
-- **STAB1.A12** *Cost.* Over F5's case, face evaluations inside the trial jobs: v2 − v1 ≤ 12 % of v1 (prediction
-  +7.1 %, 1 043 on 14 634); the skip count reported (prediction 407 of 560). The band catches the skip rule missing
-  (+26.5 %) and twins (+31.5 %).
+- **STAB1.A12** *Cost.* Over F5's case, face evaluations inside the trial jobs: v2 − v1 ≤ 15 % of v1 (prediction
+  +10.2 %, 1 490 on 14 634, measured on v1's flow; v2's own flow differs where the 12 new witnesses re-route the
+  verifier's re-flash, so the count is reported with that difference); the skip count reported (prediction 344 of 560,
+  every test with a v1 witness). The band catches the skip rule missing (+26.5 %) and twins (+31.5 %); a count above
+  12 % is reported to the design lane (STAB1-Q8), not absorbed.
 - **STAB1.A13** *Unchanged paths.* (a) The MG and SYN-001 states of `tests/f5/test_stability_cgt1.py`: v2's report
   bitwise v1 forced's except `trial_set`. (b) E-F5-1 and E-F5-2 bitwise. (c) Over tests/f5, tests/x08, tests/f6 and
-  F5 cold, c1, c2: the count of tests with an `unconverged` job (prediction 0); a VERIFIED run that turns UNVERIFIED is
-  a STOP (STAB1-Q1). (d) F0 as predicted under migration impact.
+  F5 cold, c1, c2: the counts of tests with a `capped` or `nonfinite` job and of tests with a candidate whose every
+  job is `refused` (prediction 0 and 0); a VERIFIED run that turns UNVERIFIED is a STOP (STAB1-Q1). (d) F0 as
+  predicted under migration impact.
 - **STAB1.A14** *Census* (STAB1 §9). Every certified `pass` at C > 1 in the suites of A13 (c), re-judged on the method's
   face on both outer roots: S = 2 on STAB1 §8's logit grid; S = 3 on u_k = ln(x_k/x_3), k = 1, 2, over [−60, 60]² at
   step 0.5. A grid point with tpd < −τ_tm on any present root is a witness (Corollary 1); its count at certified
   passes must be 0, else a STOP. Counts by support size go into the decisions file.
-- **STAB1.A15** *Determinism.* A1, A3 and A11 rerun in a fresh process are bitwise equal (ADR 0080 D2.1).
+- **STAB1.A15** *Determinism.* A1, A3, A11 and A16 rerun in a fresh process are bitwise equal (ADR 0080 D2.1).
+- **STAB1.A16** *A trivial end at a composition maximum (SB-300; codex STAB1-CHK item 2).* (a) `wilson_vapour` and
+  `wilson_liquid` end converged and `trivial` at z (|Δx| ≤ 1e-8) on root 2 with three roots present, each without a
+  witness (`starts.<job>.envelope_descent_ends`: `stationary_start`); λ_min of the stability matrix at z is negative
+  (sign only; −0.476 measured at f7952f53: z is a maximum, `reference_stationary.kind`). (b) Result `fail`, witness `near_pure[S1]`, tm* within 1e-10
+  of `expected.v2.witness.tm_star` (−0.146788980523), x1 within tolerance; `near_pure[S2]` ends within tolerance of
+  `starts.ideal_vapour.largest_descent_ends` (x1 0.877047302543, tm* −1.9227065025e-4). (c) Under S: no `ideal_vapour`
+  outcome. (d) S off: job 2 ends `stationary` with a witness, x1 within 1e-8 and tm* within 1e-10 of
+  `starts.ideal_vapour.largest_descent_ends`, one root present there; result, witness and tm_min equal
+  `expected.v2_skip_off`; `minima` unchanged (job 2's end is near_pure[S2]'s). (e) v1 forced: (a) and (b) bitwise.
+  The generator's claims make (a) S0's trigger and (d)'s end 0.019 away from it: the case on which S0's endpoint
+  equivalence fails.
+- **STAB1.A17** *Coverage and refusals (64-m).* Face doubles: (a) every job refused: result `unsupported`, reason
+  `trial_search_refused`, claim `inconclusive`, the record names the model; in a certificate the stability row is
+  `unsupported` and the status UNVERIFIED, never VERIFIED. (b) A `split` double with candidates (VAPOR, LIQUID) whose
+  LIQUID jobs are all refused and whose VAPOR jobs answer without a witness: `unsupported` `trial_search_refused`
+  naming LIQUID. (c) Some jobs refused on each candidate, the others answered without a witness: `pass` `local` with
+  the `trial_unanswered` records. (d) A refused job before a job that finds a witness: `fail` with that witness. The
+  control (c) keeps (a) and (b) from passing by an accidental "never pass".
+- **STAB1.A18** *End classes, the reporting root and the witness record (64-l, 64-n).* Face doubles: (a) priority: a
+  job whose terminal point is non-finite at the reference composition is `nonfinite`, not `trivial`, and the test is
+  `inconclusive`; the same job with a finite terminal point at z is `trivial` and the test passes (control). (b) A
+  retained witness at a job's first evaluation (tm* −0.01) followed by each of a `trivial`, `superseded` (job 2),
+  `refused` and `capped` terminal: in each, `fail` with the witness's W, reporting root and score from the retained
+  point, `terminal` false, and the job's own terminal class as constructed; the witness is in neither `minima` nor D5's
+  tracked W (`indicators.open_tracking` gives no tracked W from it). (c) The same retained witness on a v1 job of an R
+  = 3 double: no `ideal_vapour` outcome under S. (d) Job 2 whose terminal point is z on the held largest root while the
+  least-Gibbs root at z is the reference's: `trivial` on the reporting root (tm* 0), not `superseded` and not a
+  witness.
 
 An implementation that cannot run an assertion reports it `blocked` with the reason in the decisions file. A missing
 assertion is never a pass.
@@ -620,7 +687,7 @@ assertion is never a pass.
 
 | # | WO | Files | Acceptance | Identity | Lane |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **STAB1-WO1** Trial set v2 | `phase/trials.py` (job 2, the skip rule, end classes, retention, payload and ids), `phase/stability.py` (64-m, 64-n, `CLAIM_INCONCLUSIVE`), `verify/phase_report.py` (the reason), `registry/builtin/phase.json` by `scripts/registry_builtin.py --write`; `tests/f5/test_stab1_coverage.py` with the four seams | STAB1.A0 to A9, A13 (a) to (c) on the suites, A15; `tests/f5`, `tests/x08`, `tests/test_t03_phase*` green except the working pins that move, listed and not re-pinned | moves discrete results at the named rows only | Opus |
+| 1 | **STAB1-WO1** Trial set v2 | `phase/trials.py` (job 2, the skip rule S, merging, end classes and priority, the reporting root, retention and the witness record, payload and ids), `phase/stability.py` (64-m with coverage, 64-n, `CLAIM_INCONCLUSIVE`), `verify/phase_report.py` (the two reasons), `registry/builtin/phase.json` by `scripts/registry_builtin.py --write`; `tests/f5/test_stab1_coverage.py` with the seams and the face doubles | STAB1.A0 to A9, A13 (a) to (c) on the suites, A15 to A18; `tests/f5`, `tests/x08`, `tests/test_t03_phase*` green except the working pins that move, listed and not re-pinned | moves discrete results at the named rows only | Opus |
 | 2 | **STAB1-WO2** The registered move | F5 end to end, the cost count, the census script (`scripts/stab1_census.py`), F0 `--diff` (or D4.7's report), working pins and provenance re-pinned with cause, manifest and its harvest rows | STAB1.A11, A12, A14, A13 (d); the surface suites `tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py` | registered move (ADR 0080 D4.6.3, this amendment) | Opus; Sonnet for the manifest |
 
 One `reviewer` pass covers both before the merge, which waits for this amendment's card. No method's `coverage.feed`
@@ -628,21 +695,57 @@ changes, so no admitted triple moves.
 
 ### Findings for the orchestrator (no other document is edited here)
 
-- **STAB1-F1 (Amendment 4, FL1).** A5 must read the result: accept iff the test returns `stable`; an `unsupported` test
-  rejects with a new code `unassessed`, settling the pair like `witness`. 64-j must say the union is the solution to
-  the extent of the test's claim (a `local` union inherits the trial set's limitation; τ_tm band as at every closure),
-  and FL1 §2.4 must name both gaps (FL1 check gaps 1 and 2). New assertion FL1.A16: STAB1.A9 with EU on and off, both
-  L1 + V within (γ), discrete fields equal; v1 forced, EU off single L1 (EU on reported). FL1-WO1 can proceed now;
-  FL1.A16 is `blocked` until STAB1-WO1 is on its base. Recommended order: STAB1 merges first.
-- **STAB1-F2 (ADR 0081, VS1).** D4.1 gains `ideal_vapour` held on the largest root with the skip rule, the end classes
-  and retention (codex VS1-CHK item 4 asks for retention); E-VS1-1.3's counts are re-derived (prediction: drum 11,
-  feed point 9); new E-VS1-6.5: the claimed single L1 at WH-340 fails stability with tm* within 1e-3 relative of
-  −0.0432744961, status FAILED, and passes with `ideal_vapour` removed (the non-vacuous test the VS1 check found
-  missing). E-VS1-6.5 needs VERIFY-1 (T and P bound to x; one source so far): a claim with T rewritten to 338 K while x
-  holds 340 K must fail by the binding. WO-VS1-1 waits for this text, not its code; WO-VS1-2 to -4 proceed.
+- **STAB1-F1 (Amendment 4, FL1; STAB1 §10).** A5 accepts iff the test's result is `pass` (`stable` is the reason) and
+  every candidate has an answered job (usable coverage); `fail` rejects with `witness`, every `unsupported` reason
+  and an uncovered pass with a new code `unassessed`, kept distinct from `witness`; an all-refused test is a
+  rejection. 64-j must say the union is the solution to the extent of the test's claim (a `local` union inherits the
+  trial set's limitation; τ_tm band as at every closure), and FL1 §2.4 must name both gaps (FL1 check gaps 1 and 2).
+  New FL1.A16: STAB1.A9 with EU on and off, each path judged against `[stab1: ph]` on its own, then within (γ) of each
+  other (parity alone is not evidence); v1 forced, EU off single L1 (EU on reported). New FL1.A17: all-refused,
+  `near_critical` and `fail` doubles give `unassessed`, `unassessed`, `witness`. FL1.A13's N_TP per PH flash is
+  re-measured on the STAB1 base (changed intermediate TP phase sets can move the bracketing). FL1-WO1 can proceed
+  now; FL1.A16 and A17 are `blocked` until STAB1-WO1 is on its base. Recommended order: STAB1 merges first.
+- **STAB1-F2 (ADR 0081, VS1; STAB1 §10).** D4.1 runs a superset of the solver's jobs with no skip: v1's and VS1's
+  as-is starts plus `ideal_vapour` held on the largest root, always; jobs merged only by model, root policy and W; the
+  end classes with their priority, the reporting root and retention with its separate witness record. E-VS1-1.3's
+  counts and the audit-mode counts are re-derived with v2 (prediction: drum 12, feed point 9). New E-VS1-6.5: the
+  claimed single L1 at WH-340 fails stability with tm* within 1e-3 relative of −0.0432744961, status FAILED, and
+  passes with `ideal_vapour` removed. New E-VS1-6.6: STAB1.A18 (b)'s four retained-witness cases on the verifier's
+  search. E-VS1-6.5 needs VERIFY-1's binding (T and P bound to x; one source so far, not live on the shipped certify
+  path): a claim with T rewritten to 338 K while x holds 340 K must fail by the binding. WO-VS1-1 waits for this text,
+  not its code; WO-VS1-2 to -4 proceed.
 - **STAB1-F3.** Q5.R4's "unsupported … not by itself preventing VERIFIED" contradicts `verify/verdict.py` `grade`
   (an `unsupported` row in a required category gives UNVERIFIED); 64-m relies on the code (STAB1-Q5, Q6).
 - **STAB1-F4.** ADR 0080 D5's family table could gain "S7 trial coverage: E-F5-12's panel, its bubble state and either
   side"; not edited here.
-- **STAB1-F5.** `docs/roadmap/foundation-rulings.md` Q5.R2 and Q5.R4 describe v1; a pointer to this amendment is due
-  when it is accepted.
+- **STAB1-F5.** `docs/roadmap/foundation-rulings.md` Q5.R2 and Q5.R4 describe v1, and Q5.R5 does not say that a
+  candidate refused at every job is not assessed; a pointer to this amendment is due when it is accepted.
+
+### Fix round (2026-12-16, LINE07-STAB1-FIX)
+
+Applied in place from the derivation check (`docs/reviews/STAB1-derivation-check.md`, "checker") and codex's check
+(`docs/derivations/STAB1-CHK-codex.md`, "codex"), as judged in `docs/LINE07_DECISIONS.md` ("STAB1-CHK judged";
+DECISION LINE07-STAB1-skip). Theorem 1, Corollary 1 and exp(d) as a generator are not reopened; the WH-340 numbers are
+not re-measured. Reference: 111 claims (was 100); the nine X08 states' values are unchanged, SB-300 is added.
+
+| # | item | where it landed |
+| --- | --- | --- |
+| 1a | Checker must-fix 1: assumption (a), the reference on its own least-Gibbs root | STAB1 §2 |
+| 1b | Checker must-fix 2: (V)'s uniqueness only among points with at least two roots | STAB1 §5 (V) |
+| 1c | Checker must-fix 4: §1 "certify" → "pass"; the measured caller (`stream_point.L`, the verifier's bracketed re-flash; 413 of 560 tests are verifier calls) | STAB1 §1; this amendment's motive |
+| 1d | Checker must-fix 5: §5 "only if" → "if" (a sufficient condition) | STAB1 §5 |
+| 1e | Codex item 1: tm* and tpd share a sign at s = 1 or after minimising the scale, not at any s; thresholds kept distinct | STAB1 §2 |
+| 1f | Codex item 1: §6.4's "only the largest branch lacked a start" is not Theorem 1's: qualified as premise (L), with its support | STAB1 §6.4; Alternatives rejected |
+| 2a | The skip rule: S, "skip job 2 once a witness is retained" (checker must-fix 3 is moot: no trivial-end trigger remains) | 64-l item 3; STAB1 §6.1 (3) |
+| 2b | S's cost on F5's case (`stab1_f5_count.py` at f7952f53): **+1 490 on 14 634 (+10.2 %)**, 344 skips; +447 against the draft S0's +1 043, −2 395 against no skip's +3 885; no reported witness moved, 14 tests where `minima` would gain job 2's end | STAB1 §6.5; migration impact; A12 (band 15 %) |
+| 2c | Codex's synthetic binary registered as SB-300 (Tc 343.235 K, Pc 1 256 981 Pa, ω 0, k_ij 0.775, 300 K, 1e6 Pa, z (0.89621, 0.10379), reference root 2; job 2 ends x1 0.877047302543, tm* −1.92270650e-4), exit assertion **STAB1.A16** | `inputs.states.SB-300`; STAB1 §8; A3, A5, A16 |
+| 2d | The draft rule S0, and S0 without trivial triggers (S0x, +3 066, +21.0 %), rejected for now, with the proof that would admit either (STAB1-Q7) | Alternatives rejected; STAB1 §6.4 |
+| 2e | The verifier runs exp(d) without a skip | STAB1-F2; STAB1 §10 |
+| 3a | A refused job cannot make `local` pass vacuously: usable coverage per candidate; all-refused is `unsupported` (`trial_search_refused`, `inconclusive`), never a pass; FL1's `unassessed` kept distinct from `witness` (checker item 6, codex item 4; STAB1-Q4's default changed) | 64-m; STAB1 §7; **STAB1.A17**; A13 (c) |
+| 3b | The witness record separate from terminal convergence; a non-stationary witness supplies no D5 seed or indicator (a `stationary` end does; every witness seeds the flash's slot) | 64-l, 64-n; STAB1 §6.3 |
+| 3c | Priority among `refused`, `nonfinite`, `trivial`, `superseded`, `stationary`, `capped` (`unconverged` split into the last and `nonfinite`); rescoring and triviality on the reporting root; merging only by model, root policy and W | 64-l; STAB1 §6.1 (4), §6.2; **STAB1.A18** |
+| 4 | §10, codex item 4 in full: FL1 A5 reads `pass` and coverage, rejects all-refused; N_TP re-measured; FL1.A16 judges each EU path against `[stab1: ph]`, new FL1.A17; VS1 a no-skip superset with the binding mutation (VERIFY-1), E-VS1-6.5 (WH-340 fails) and new E-VS1-6.6 | STAB1 §10; STAB1-F1, STAB1-F2 |
+
+Not applied: nothing of the brief. New measurement scripts: `stab1_panel_probe.py` and the counters added to
+`stab1_f5_count.py`. Open for the user: STAB1-Q4 (now defaulting to "not a pass"), Q5, Q6, and the new Q7 (admit S0 or
+S0x) and Q8 (A12's band), with defaults in STAB1 §12.

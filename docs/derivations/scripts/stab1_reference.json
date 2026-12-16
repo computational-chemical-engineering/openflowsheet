@@ -2,7 +2,29 @@
  "inputs": {
   "P": "101325",
   "measured": {
+   "codex_stab1_chk": {
+    "SB300_F_z1_minus_1e-5": "5.10623e-5",
+    "SB300_F_z1_plus_1e-5": "-5.11937e-5",
+    "SB300_exp_d_end_tm_star": "-0.00019227065027",
+    "SB300_exp_d_end_x1": "0.877047302543",
+    "SB300_g_roots": [
+     "-0.41112362",
+     "-0.40926273",
+     "-0.41170414"
+    ],
+    "SB300_near_pure_deeper_tm_star": "-0.14678898",
+    "source": "docs/derivations/STAB1-CHK-codex.md item 2 (codex on f7952f53), verbatim"
+   },
    "exp_d_x1_WH340": "0.10614944",
+   "fix_round_probe": {
+    "SB300_job2_tm_star": "-0.00019227065024951528",
+    "SB300_job2_x1": "0.8770473025430295",
+    "SB300_near_pure_S1_tm_star": "-0.14678898052322253",
+    "SB300_near_pure_S2_x1": "0.8770473025432519",
+    "WO340_job2_rescored_tm_star": "0.7571601579334012",
+    "least_retained_score_of_v1_jobs_without_a_witness": "1.0289247232009302e-10",
+    "source": "docs/derivations/scripts/stab1_panel_probe.py at f7952f53 (fix round), repr"
+   },
    "ph_H": "-2329502.22802",
    "ph_T": "339.998060949665",
    "ph_beta_V": "0.00686332393",
@@ -33,7 +55,9 @@
    "step_inner": "0.1",
    "step_outer": "0.5",
    "variable": "u = ln(x1/x2)",
-   "why_U": "the aqueous minimum on W/HO lies at u = 124 (x_HO = 1.8e-54, 340 K)"
+   "why_U": "the aqueous minimum on W/HO lies at u = 124 (x_HO = 1.8e-54, 340 K)",
+   "why_windows": "a state's three-root windows narrower than step_inner (SB-300: x1 in (0.892, 0.903) and (0.097, 0.108)) are scanned at windows_step (halved for the check)",
+   "windows_step": "0.002"
   },
   "states": {
    "HO-z5-450": {
@@ -59,6 +83,30 @@
      "95"
     ],
     "why": "near-ideal face: vapour witness v1 already finds (control)"
+   },
+   "SB-300": {
+    "P": "1000000",
+    "T": "300",
+    "face": [
+     "S1",
+     "S2"
+    ],
+    "n_mol": [
+     "0.89621",
+     "0.10379"
+    ],
+    "scan_windows": [
+     [
+      "-2.40",
+      "-2.05"
+     ],
+     [
+      "2.05",
+      "2.40"
+     ]
+    ],
+    "system": "SB",
+    "why": "codex STAB1-CHK item 2: the reference is a stationary maximum of its own (largest of three) root, so the equal-K Wilson starts end trivial there on root 2; the draft skip rule fired on that end, while exp(d) held on the largest root ends elsewhere (x1 0.877, tm* -1.9e-4): endpoint equivalence fails; the near-pure jobs find the deeper witness, so the verdict does not depend on the skip"
    },
    "WH-338": {
     "T": "338",
@@ -145,7 +193,22 @@
     "why": "vapour witness at the W vertex, where the envelope takes the vapour root: the liquid-branch twin reaches the aqueous minimum"
    }
   },
-  "system": "X08 registration section 2, system PR (W, H, HO); its three binary faces",
+  "synthetic": {
+   "SB": {
+    "M": "0.1",
+    "P_c": "1256981",
+    "T_c": "343.235",
+    "components": [
+     "S1",
+     "S2"
+    ],
+    "cp_ig_b0": "4",
+    "k_ij": "0.775",
+    "omega": "0",
+    "source": "docs/derivations/STAB1-CHK-codex.md item 2 (both components equal, k_ij symmetric); M and cp_ig_b0 enter no tangent-plane quantity"
+   }
+  },
+  "system": "X08 registration section 2, system PR (W, H, HO); its three binary faces; and codex's synthetic binary SB (STAB1-CHK item 2), state SB-300",
   "tau_comp": "1e-6",
   "tau_tm": "1e-8",
   "wilson_constant": "5.373"
@@ -169,12 +232,13 @@
    "the reference is never the middle root",
    "lnphi_z reproduces x08_reference PR.lnphi on the reference root",
    "Lemma 1: the middle root never has the least Gibbs energy (every scanned point)",
+   "the reference's root count holds at z1 -/+ 1e-5",
    "the scan's two steps find the same number of minima per branch",
    "every refined stationary point lies inside its scan bracket",
    "the fine scan brackets the same stationary points as the coarse scan",
    "every refined stationary point has F = 0",
    "a trivial minimum has tpd = 0 to 1e-40",
-   "every state's reference is a (trivial) branch minimum",
+   "every state whose reference is a local minimum of its root's tpd has it as a (trivial) branch minimum of the scan",
    "Lemma 2: the least branch minimum, if negative, lies where its branch is least-Gibbs",
    "no scanned point lies below the least refined minimum (both steps' grids)",
    "every descent ends at an interior bracket",
@@ -232,16 +296,26 @@
    "WO-z5-380: one aqueous minimum of the smallest branch at the W vertex, where the largest root is least-Gibbs (the envelope cannot reach it)",
    "WO-z5-380: at the near-pure W start the envelope takes the largest root",
    "WO-z5-380: the vapour witness is the least",
-   "WO-z5-380: an envelope start already descends to the vapour minimum, so the skip rule drops ideal_vapour",
-   "WO-z5-380: ideal_vapour held on the largest root would reach the same (unique) vapour minimum: the skip is exact here",
-   "HO-z5-450: an envelope start already descends to the vapour minimum, so the skip rule drops ideal_vapour",
-   "HO-z5-450: ideal_vapour held on the largest root would reach the same (unique) vapour minimum: the skip is exact here",
-   "HO-z5-500: an envelope start already descends to the vapour minimum, so the skip rule drops ideal_vapour",
-   "HO-z5-500: ideal_vapour held on the largest root would reach the same (unique) vapour minimum: the skip is exact here",
+   "the default skip rule S drops ideal_vapour exactly at WH-z2-335, WO-z5-380, HO-z5-500 and SB-300, the states where a v1 job already has a witness; job 2 runs at the other six",
+   "with S off, the verdict, the reported witness and tm_min are unchanged at every panel state",
+   "with S off, job 2 adds a minimum (D5's minima) at a skipped state only at WH-z2-335 (the vapour minimum beside the deeper aqueous witness)",
+   "the draft rule S0 fires at WO-z5-380, HO-z5-450, HO-z5-500 and SB-300",
+   "WO-z5-380: S0's trigger is a non-trivial end, and ideal_vapour held on the largest root reaches the same (unique) vapour minimum: S0 is exact here",
+   "HO-z5-450: S0's trigger is a non-trivial end, and ideal_vapour held on the largest root reaches the same (unique) vapour minimum: S0 is exact here",
+   "HO-z5-500: S0's trigger is a non-trivial end, and ideal_vapour held on the largest root reaches the same (unique) vapour minimum: S0 is exact here",
    "WH-338: the held job's first evaluation is not a witness (a cap there is inconclusive)",
-   "WH-338: the skip rule keeps ideal_vapour",
-   "WH-z2-335: the skip rule keeps ideal_vapour",
-   "WO-340: the skip rule keeps ideal_vapour",
+   "SB-300: three roots at z with sum x ln phi reproducing codex's to 8 digits; the largest (root 2) is least-Gibbs and is the reference",
+   "SB-300: z is a stationary maximum of tpd on its own root (F > 0 at z1 - 1e-5, F < 0 at z1 + 1e-5, codex's values to their printed digits)",
+   "at every other panel state the reference is a local minimum of its root's tpd",
+   "SB-300: the window scan resolves the maximum at z and both switching points",
+   "SB-300: both Wilson starts are z (equal K) and end there, trivial, on the largest of three roots (the gradient vanishes at a maximum too)",
+   "SB-300: S0 fires on the trivial Wilson ends alone; with trivial ends excluded it does not",
+   "SB-300: exp(d) held on the largest root ends at codex's x1 (to its 12 decimals) and tm* (to 3e-14: codex's last printed digit is 2 units off), with one root there",
+   "SB-300: the production probe's ends agree with the reference within the floors (|dx1| <= 3e-13, |dtm*| <= 3e-15)",
+   "WO-340: the superseded job 2 end rescored on its least-Gibbs root reproduces the probe and is positive (no witness)",
+   "measured: at every panel state no v1 job without a final witness retains one (the expected reports do not model retention; on the panel they need not)",
+   "SB-300: job 2 ends more than 0.01 in x1 from S0's triggering end: S0's endpoint equivalence fails here",
+   "SB-300: near_pure[S1] reaches codex's deeper witness, the oracle's least; near_pure[S2] reaches job 2's end; so S skips job 2 and the verdict does not depend on it",
    "HO-z5-450: stable",
    "HO-z5-500: a vapour witness",
    "v1's expected verdict is wrong exactly at WH-339, WH-340 and WH-341 on the panel",
@@ -250,7 +324,7 @@
    "the closest pair of distinct reported minima in one panel state differs by 0.055 in tm* (WH-z2-335): a wrong basin moves tm* by at least that",
    "WH-340: a job stopped at its start (exp(d)) is 8.0e-4 above the vapour minimum in tm*",
    "WO-340: the aqueous minimum lies at u between 120 and 130, inside the scan's U",
-   "the panel holds both verdicts on every face it covers",
+   "the panel holds both verdicts on each X08 face",
    "TP 340 K: beta_V reproduces codex",
    "TP 340 K: the vapour of the answer is a stationary point of the largest branch, tm* = 0",
    "TP 340 K: no other branch minimum is negative (the answer is stable)",
@@ -338,14 +412,38 @@
      "-0.7441735057742578542620633434573037948260",
      "-3.630414356691601316518894315124099303950"
     ],
+    "draft_skip_S0": {
+     "fires": true,
+     "fires_excluding_trivial": true,
+     "trigger_trivial_only": false,
+     "triggers": [
+      "wilson_vapour",
+      "near_pure[H]"
+     ]
+    },
     "expected": {
-     "ideal_vapour_job": "skipped",
+     "ideal_vapour_job": {
+      "class": "stationary",
+      "run": true,
+      "witness": false
+     },
+     "ideal_vapour_job_skip_off": {
+      "adds_a_minimum": false,
+      "class": "stationary",
+      "run": true,
+      "witness": false
+     },
      "v1": {
       "result": "pass",
       "tm_min": "0.4870219619746471246151995642946113654853",
       "witness": null
      },
      "v2": {
+      "result": "pass",
+      "tm_min": "0.4870219619746471246151995642946113654853",
+      "witness": null
+     },
+     "v2_skip_off": {
       "result": "pass",
       "tm_min": "0.4870219619746471246151995642946113654853",
       "witness": null
@@ -369,13 +467,19 @@
     },
     "reference_root": 0,
     "reference_root_count": 3,
-    "skip_rule_predicts_skip": true,
+    "reference_stationary": {
+     "F_at_z1_minus_1e-5": "-0.0002102065679010068577128750804873832572323",
+     "F_at_z1_plus_1e-5": "0.0002101666713413591776096941973483295436410",
+     "kind": "minimum"
+    },
+    "skip_rule_predicts_skip": false,
     "starts": {
      "ideal_vapour": {
       "envelope_descent_ends": {
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.4870219619746471246151995642946113654853",
        "trivial": false,
        "x1": "0.9433654956138540975590015706774104438422"
@@ -385,6 +489,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.4870219619746471246151995642946113654853",
        "trivial": false,
        "x1": "0.9433654956138540975590015706774104438422"
@@ -398,6 +503,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.05000000000000000000000000000000000000000"
@@ -407,6 +513,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.4870219619746471246151995642946113654853",
        "trivial": false,
        "x1": "0.9433654956138540975590015706774104438422"
@@ -420,6 +527,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.4870219619746471246151995642946113654853",
        "trivial": false,
        "x1": "0.9433654956138540975590015706774104438422"
@@ -429,6 +537,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.4870219619746471246151995642946113654853",
        "trivial": false,
        "x1": "0.9433654956138540975590015706774104438422"
@@ -442,6 +551,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.05000000000000000000000000000000000000000"
@@ -451,6 +561,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.4870219619746471246151995642946113654853",
        "trivial": false,
        "x1": "0.9433654956138540975590015706774104438422"
@@ -464,6 +575,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.4870219619746471246151995642946113654853",
        "trivial": false,
        "x1": "0.9433654956138540975590015706774104438422"
@@ -473,6 +585,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.4870219619746471246151995642946113654853",
        "trivial": false,
        "x1": "0.9433654956138540975590015706774104438422"
@@ -550,8 +663,27 @@
      "-0.1273336758842050487781720510446834142500",
      "-2.110288866388140160055316956048432701777"
     ],
+    "draft_skip_S0": {
+     "fires": true,
+     "fires_excluding_trivial": true,
+     "trigger_trivial_only": false,
+     "triggers": [
+      "wilson_vapour",
+      "near_pure[H]"
+     ]
+    },
     "expected": {
-     "ideal_vapour_job": "skipped",
+     "ideal_vapour_job": {
+      "class": null,
+      "run": false,
+      "witness": false
+     },
+     "ideal_vapour_job_skip_off": {
+      "adds_a_minimum": false,
+      "class": "stationary",
+      "run": true,
+      "witness": true
+     },
      "v1": {
       "result": "fail",
       "tm_min": "-0.02206879573663395079695761960173343362518",
@@ -562,6 +694,15 @@
       }
      },
      "v2": {
+      "result": "fail",
+      "tm_min": "-0.02206879573663395079695761960173343362518",
+      "witness": {
+       "tm_star": "-0.02206879573663395079695761960173343362518",
+       "trial": "wilson_vapour",
+       "x1": "0.8723471938763064382709131243331732158076"
+      }
+     },
+     "v2_skip_off": {
       "result": "fail",
       "tm_min": "-0.02206879573663395079695761960173343362518",
       "witness": {
@@ -589,6 +730,11 @@
     },
     "reference_root": 0,
     "reference_root_count": 3,
+    "reference_stationary": {
+     "F_at_z1_minus_1e-5": "-0.0002098813716466504606106022216283089399941",
+     "F_at_z1_plus_1e-5": "0.0002098414665024168436984779000363840826052",
+     "kind": "minimum"
+    },
     "skip_rule_predicts_skip": true,
     "starts": {
      "ideal_vapour": {
@@ -596,6 +742,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.02206879573663395079695761960173343362518",
        "trivial": false,
        "x1": "0.8723471938763064382709131243331732158076"
@@ -605,6 +752,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.02206879573663395079695761960173343362518",
        "trivial": false,
        "x1": "0.8723471938763064382709131243331732158076"
@@ -618,6 +766,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.05000000000000000000000000000000000000000"
@@ -627,6 +776,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.02206879573663395079695761960173343362518",
        "trivial": false,
        "x1": "0.8723471938763064382709131243331732158076"
@@ -640,6 +790,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.02206879573663395079695761960173343362518",
        "trivial": false,
        "x1": "0.8723471938763064382709131243331732158076"
@@ -649,6 +800,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.02206879573663395079695761960173343362518",
        "trivial": false,
        "x1": "0.8723471938763064382709131243331732158076"
@@ -662,6 +814,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.05000000000000000000000000000000000000000"
@@ -671,6 +824,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.02206879573663395079695761960173343362518",
        "trivial": false,
        "x1": "0.8723471938763064382709131243331732158076"
@@ -684,6 +838,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.02206879573663395079695761960173343362518",
        "trivial": false,
        "x1": "0.8723471938763064382709131243331732158076"
@@ -693,6 +848,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.02206879573663395079695761960173343362518",
        "trivial": false,
        "x1": "0.8723471938763064382709131243331732158076"
@@ -716,6 +872,305 @@
     "z": [
      "0.05000000000000000000000000000000000000000",
      "0.9500000000000000000000000000000000000000"
+    ]
+   },
+   "SB-300": {
+    "T": "300",
+    "branches": {
+     "largest": {
+      "maxima_brackets": 1,
+      "minima": [
+       {
+        "W": [
+         "0.8772159329984115680564963495547813822300",
+         "0.1229763376518379716561185613034493017480"
+        ],
+        "branch": "largest",
+        "branch_is_least_gibbs": true,
+        "root_count": 1,
+        "tm_star": "-0.0001922706502495397126149108582306839780794",
+        "tpd": "-0.0001922521686170117381425325568043870122232",
+        "trivial": false,
+        "u": "1.964761219800361498389529154687455475956",
+        "x": [
+         "0.8770473025432519722148584908988725317211",
+         "0.1229526974567480277851415091011274682789"
+        ]
+       },
+       {
+        "W": [
+         "1.141108868521870347373081332203637527920",
+         "0.005680112001352058425391832706440475457539"
+        ],
+        "branch": "largest",
+        "branch_is_least_gibbs": true,
+        "root_count": 1,
+        "tm_star": "-0.1467889805232224057984731649100780033779",
+        "tpd": "-0.1369658460894073209273473160510686129289",
+        "trivial": false,
+        "u": "5.302784809229825241854315411234555727329",
+        "x": [
+         "0.9950469422903239725459548223199165633019",
+         "0.004953057709676027454045177680083436698087"
+        ]
+       }
+      ]
+     },
+     "smallest": {
+      "maxima_brackets": 0,
+      "minima": [
+       {
+        "W": [
+         "0.8772159329984115680564963495547813822300",
+         "0.1229763376518379716561185613034493017480"
+        ],
+        "branch": "smallest",
+        "branch_is_least_gibbs": true,
+        "root_count": 1,
+        "tm_star": "-0.0001922706502495397126149108582306839780794",
+        "tpd": "-0.0001922521686170117381425325568043870122232",
+        "trivial": false,
+        "u": "1.964761219800361498389529154687455475956",
+        "x": [
+         "0.8770473025432519722148584908988725317211",
+         "0.1229526974567480277851415091011274682789"
+        ]
+       },
+       {
+        "W": [
+         "1.141108868521870347373081332203637527920",
+         "0.005680112001352058425391832706440475457539"
+        ],
+        "branch": "smallest",
+        "branch_is_least_gibbs": true,
+        "root_count": 1,
+        "tm_star": "-0.1467889805232224057984731649100780033779",
+        "tpd": "-0.1369658460894073209273473160510686129289",
+        "trivial": false,
+        "u": "5.302784809229825241854315411234555727329",
+        "x": [
+         "0.9950469422903239725459548223199165633019",
+         "0.004953057709676027454045177680083436698087"
+        ]
+       }
+      ]
+     }
+    },
+    "d": [
+     "-0.6450388275410161633277405338166366426662",
+     "-1.608492370258565655113454733530095311640"
+    ],
+    "draft_skip_S0": {
+     "fires": true,
+     "fires_excluding_trivial": false,
+     "trigger_trivial_only": true,
+     "triggers": [
+      "wilson_vapour",
+      "wilson_liquid"
+     ]
+    },
+    "expected": {
+     "ideal_vapour_job": {
+      "class": null,
+      "run": false,
+      "witness": false
+     },
+     "ideal_vapour_job_skip_off": {
+      "adds_a_minimum": false,
+      "class": "stationary",
+      "run": true,
+      "witness": true
+     },
+     "v1": {
+      "result": "fail",
+      "tm_min": "-0.1467889805232224057984731649100780033779",
+      "witness": {
+       "tm_star": "-0.1467889805232224057984731649100780033779",
+       "trial": "near_pure[S1]",
+       "x1": "0.9950469422903239725459548223199165633019"
+      }
+     },
+     "v2": {
+      "result": "fail",
+      "tm_min": "-0.1467889805232224057984731649100780033779",
+      "witness": {
+       "tm_star": "-0.1467889805232224057984731649100780033779",
+       "trial": "near_pure[S1]",
+       "x1": "0.9950469422903239725459548223199165633019"
+      }
+     },
+     "v2_skip_off": {
+      "result": "fail",
+      "tm_min": "-0.1467889805232224057984731649100780033779",
+      "witness": {
+       "tm_star": "-0.1467889805232224057984731649100780033779",
+       "trial": "near_pure[S1]",
+       "x1": "0.9950469422903239725459548223199165633019"
+      }
+     }
+    },
+    "oracle": {
+     "grid_envelope_min_tpd": "-0.136965828458",
+     "least_nontrivial": {
+      "W": [
+       "1.141108868521870347373081332203637527920",
+       "0.005680112001352058425391832706440475457539"
+      ],
+      "branch": "smallest",
+      "tm_star": "-0.1467889805232224057984731649100780033779",
+      "x": [
+       "0.9950469422903239725459548223199165633019",
+       "0.004953057709676027454045177680083436698087"
+      ]
+     },
+     "result": "fail"
+    },
+    "reference_root": 2,
+    "reference_root_count": 3,
+    "reference_stationary": {
+     "F_at_z1_minus_1e-5": "5.106232570845030423918328004900913720326e-5",
+     "F_at_z1_plus_1e-5": "-5.119366260994630760927336750778923145217e-5",
+     "kind": "maximum"
+    },
+    "skip_rule_predicts_skip": true,
+    "starts": {
+     "ideal_vapour": {
+      "envelope_descent_ends": {
+       "branch": "smallest",
+       "branch_is_least_gibbs": true,
+       "root_count": 1,
+       "stationary_start": false,
+       "tm_star": "-0.0001922706502495397126149108582306839780794",
+       "trivial": false,
+       "x1": "0.8770473025432519722148584908988725317211"
+      },
+      "envelope_root": "only",
+      "largest_descent_ends": {
+       "branch": "largest",
+       "branch_is_least_gibbs": true,
+       "root_count": 1,
+       "stationary_start": false,
+       "tm_star": "-0.0001922706502495397126149108582306839780794",
+       "trivial": false,
+       "x1": "0.8770473025432519722148584908988725317211"
+      },
+      "root_count": 1,
+      "u": "0.9634535427175494917857141997134586689741",
+      "x1": "0.7238127288273744131461367709941861305117"
+     },
+     "near_pure[S1]": {
+      "envelope_descent_ends": {
+       "branch": "smallest",
+       "branch_is_least_gibbs": true,
+       "root_count": 1,
+       "stationary_start": false,
+       "tm_star": "-0.1467889805232224057984731649100780033779",
+       "trivial": false,
+       "x1": "0.9950469422903239725459548223199165633019"
+      },
+      "envelope_root": "only",
+      "largest_descent_ends": {
+       "branch": "largest",
+       "branch_is_least_gibbs": true,
+       "root_count": 1,
+       "stationary_start": false,
+       "tm_star": "-0.1467889805232224057984731649100780033779",
+       "trivial": false,
+       "x1": "0.9950469422903239725459548223199165633019"
+      },
+      "root_count": 1,
+      "u": "23.02585092994045680374771723134590116050",
+      "x1": "0.9999999999000000000099999963557802691790"
+     },
+     "near_pure[S2]": {
+      "envelope_descent_ends": {
+       "branch": "smallest",
+       "branch_is_least_gibbs": true,
+       "root_count": 1,
+       "stationary_start": false,
+       "tm_star": "-0.0001922706502495397126149108582306839780794",
+       "trivial": false,
+       "x1": "0.8770473025432519722148584908988725317211"
+      },
+      "envelope_root": "only",
+      "largest_descent_ends": {
+       "branch": "largest",
+       "branch_is_least_gibbs": true,
+       "root_count": 1,
+       "stationary_start": false,
+       "tm_star": "-0.0001922706502495397126149108582306839780794",
+       "trivial": false,
+       "x1": "0.8770473025432519722148584908988725317211"
+      },
+      "root_count": 1,
+      "u": "-23.02585092994045680374771723134590116050",
+      "x1": "9.999999999000000364421973082103021171591e-11"
+     },
+     "wilson_liquid": {
+      "envelope_descent_ends": {
+       "branch": "largest",
+       "branch_is_least_gibbs": true,
+       "root_count": 3,
+       "stationary_start": true,
+       "tm_star": "0.0",
+       "trivial": true,
+       "x1": "0.8962100000000000008643086246706844146986"
+      },
+      "envelope_root": "largest",
+      "largest_descent_ends": {
+       "branch": "largest",
+       "branch_is_least_gibbs": true,
+       "root_count": 3,
+       "stationary_start": true,
+       "tm_star": "0.0",
+       "trivial": true,
+       "x1": "0.8962100000000000008643086246706844146986"
+      },
+      "root_count": 3,
+      "u": "2.155805133536203320626678821910390606730",
+      "x1": "0.8962100000000000008643086246706844146986"
+     },
+     "wilson_vapour": {
+      "envelope_descent_ends": {
+       "branch": "largest",
+       "branch_is_least_gibbs": true,
+       "root_count": 3,
+       "stationary_start": true,
+       "tm_star": "0.0",
+       "trivial": true,
+       "x1": "0.8962100000000000008643086246706844146986"
+      },
+      "envelope_root": "largest",
+      "largest_descent_ends": {
+       "branch": "largest",
+       "branch_is_least_gibbs": true,
+       "root_count": 3,
+       "stationary_start": true,
+       "tm_star": "0.0",
+       "trivial": true,
+       "x1": "0.8962100000000000008643086246706844146986"
+      },
+      "root_count": 3,
+      "u": "2.155805133536203320626678821910390606730",
+      "x1": "0.8962100000000000008643086246706844146986"
+     }
+    },
+    "switches_u": [
+     "-2.160829490225231417550093951773558382294",
+     "2.160829490225231417550093951773558382294"
+    ],
+    "switches_x1": [
+     "0.1033235757110769203631275291515292542587",
+     "0.8966764242889230796368724708484707457413"
+    ],
+    "tm_star_at_exp_d_on_largest": "0.06743668371173883464972454978006915620759",
+    "wilson_K": [
+     "0.5794788951926135474166301582347152681209",
+     "0.5794788951926135474166301582347152681209"
+    ],
+    "z": [
+     "0.8962100000000000008643086246706844146986",
+     "0.1037899999999999991356913753293155853014"
     ]
    },
    "WH-338": {
@@ -787,14 +1242,35 @@
      "-2.249716079937743122015842502662235632497",
      "-0.1668724083771877653374529588697944581000"
     ],
+    "draft_skip_S0": {
+     "fires": false,
+     "fires_excluding_trivial": false,
+     "trigger_trivial_only": false,
+     "triggers": []
+    },
     "expected": {
-     "ideal_vapour_job": "stationary",
+     "ideal_vapour_job": {
+      "class": "stationary",
+      "run": true,
+      "witness": false
+     },
+     "ideal_vapour_job_skip_off": {
+      "adds_a_minimum": true,
+      "class": "stationary",
+      "run": true,
+      "witness": false
+     },
      "v1": {
       "result": "pass",
       "tm_min": "0.5274583469299655194037974560220976018681",
       "witness": null
      },
      "v2": {
+      "result": "pass",
+      "tm_min": "0.01371208964186036752917923115154225413239",
+      "witness": null
+     },
+     "v2_skip_off": {
       "result": "pass",
       "tm_min": "0.01371208964186036752917923115154225413239",
       "witness": null
@@ -818,6 +1294,11 @@
     },
     "reference_root": 0,
     "reference_root_count": 3,
+    "reference_stationary": {
+     "F_at_z1_minus_1e-5": "-0.01003560729545399175955127563537896403534",
+     "F_at_z1_plus_1e-5": "0.009935601904270071779282736160689748982631",
+     "kind": "minimum"
+    },
     "skip_rule_predicts_skip": false,
     "starts": {
      "ideal_vapour": {
@@ -825,6 +1306,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.01371208964186036752917923115154225413239",
        "trivial": false,
        "x1": "0.1050558242774285986529212492230978585221"
@@ -834,6 +1316,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.01371208964186036752917923115154225413239",
        "trivial": false,
        "x1": "0.1050558242774285986529212492230978585221"
@@ -847,6 +1330,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -856,6 +1340,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.01371208964186036752917923115154225413239",
        "trivial": false,
        "x1": "0.1050558242774285986529212492230978585221"
@@ -869,6 +1354,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.5274583469299655194037974560220976018681",
        "trivial": false,
        "x1": "0.9999999999999999911301901863046420353524"
@@ -878,6 +1364,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.01371208964186036752917923115154225413239",
        "trivial": false,
        "x1": "0.1050558242774285986529212492230978585221"
@@ -891,6 +1378,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -900,6 +1388,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.01371208964186036752917923115154225413239",
        "trivial": false,
        "x1": "0.1050558242774285986529212492230978585221"
@@ -913,6 +1402,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -922,6 +1412,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.01371208964186036752917923115154225413239",
        "trivial": false,
        "x1": "0.1050558242774285986529212492230978585221"
@@ -1018,14 +1509,39 @@
      "-2.242756155726557549825711919142960688163",
      "-0.1359164698480230363734255618836851959368"
     ],
+    "draft_skip_S0": {
+     "fires": false,
+     "fires_excluding_trivial": false,
+     "trigger_trivial_only": false,
+     "triggers": []
+    },
     "expected": {
-     "ideal_vapour_job": "witness",
+     "ideal_vapour_job": {
+      "class": "stationary",
+      "run": true,
+      "witness": true
+     },
+     "ideal_vapour_job_skip_off": {
+      "adds_a_minimum": true,
+      "class": "stationary",
+      "run": true,
+      "witness": true
+     },
      "v1": {
       "result": "pass",
       "tm_min": "0.5455397002032260677120732651717083284809",
       "witness": null
      },
      "v2": {
+      "result": "fail",
+      "tm_min": "-0.01446410854047438243344259385403135765999",
+      "witness": {
+       "tm_star": "-0.01446410854047438243344259385403135765999",
+       "trial": "ideal_vapour",
+       "x1": "0.1028509405086373942483393772686755021359"
+      }
+     },
+     "v2_skip_off": {
       "result": "fail",
       "tm_min": "-0.01446410854047438243344259385403135765999",
       "witness": {
@@ -1053,6 +1569,11 @@
     },
     "reference_root": 0,
     "reference_root_count": 3,
+    "reference_stationary": {
+     "F_at_z1_minus_1e-5": "-0.01003572131499385160822137350509145483811",
+     "F_at_z1_plus_1e-5": "0.009935715926893619436377016341721038184077",
+     "kind": "minimum"
+    },
     "skip_rule_predicts_skip": false,
     "starts": {
      "ideal_vapour": {
@@ -1060,6 +1581,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.01446410854047438243344259385403135765999",
        "trivial": false,
        "x1": "0.1028509405086373942483393772686755021359"
@@ -1069,6 +1591,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.01446410854047438243344259385403135765999",
        "trivial": false,
        "x1": "0.1028509405086373942483393772686755021359"
@@ -1082,6 +1605,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -1091,6 +1615,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.01446410854047438243344259385403135765999",
        "trivial": false,
        "x1": "0.1028509405086373942483393772686755021359"
@@ -1104,6 +1629,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.5455397002032260677120732651717083284809",
        "trivial": false,
        "x1": "0.9999999999999999885528370908903484171158"
@@ -1113,6 +1639,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.01446410854047438243344259385403135765999",
        "trivial": false,
        "x1": "0.1028509405086373942483393772686755021359"
@@ -1126,6 +1653,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -1135,6 +1663,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.01446410854047438243344259385403135765999",
        "trivial": false,
        "x1": "0.1028509405086373942483393772686755021359"
@@ -1148,6 +1677,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -1157,6 +1687,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.01446410854047438243344259385403135765999",
        "trivial": false,
        "x1": "0.1028509405086373942483393772686755021359"
@@ -1261,14 +1792,39 @@
      "-2.235883899693804083822728240502535878408",
      "-0.1051932095938029161068868874462104043284"
     ],
+    "draft_skip_S0": {
+     "fires": false,
+     "fires_excluding_trivial": false,
+     "trigger_trivial_only": false,
+     "triggers": []
+    },
     "expected": {
-     "ideal_vapour_job": "witness",
+     "ideal_vapour_job": {
+      "class": "stationary",
+      "run": true,
+      "witness": true
+     },
+     "ideal_vapour_job_skip_off": {
+      "adds_a_minimum": true,
+      "class": "stationary",
+      "run": true,
+      "witness": true
+     },
      "v1": {
       "result": "pass",
       "tm_min": "0.5628275440033026415063849299456715986849",
       "witness": null
      },
      "v2": {
+      "result": "fail",
+      "tm_min": "-0.04327449605093120696925637557983424203143",
+      "witness": {
+       "tm_star": "-0.04327449605093120696925637557983424203143",
+       "trial": "ideal_vapour",
+       "x1": "0.1007003826455174143235201840752195101668"
+      }
+     },
+     "v2_skip_off": {
       "result": "fail",
       "tm_min": "-0.04327449605093120696925637557983424203143",
       "witness": {
@@ -1296,6 +1852,11 @@
     },
     "reference_root": 0,
     "reference_root_count": 3,
+    "reference_stationary": {
+     "F_at_z1_minus_1e-5": "-0.01003583422654245992922150358636437580511",
+     "F_at_z1_plus_1e-5": "0.009935828841497632977497959274952496127168",
+     "kind": "minimum"
+    },
     "skip_rule_predicts_skip": false,
     "starts": {
      "ideal_vapour": {
@@ -1303,6 +1864,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.04327449605093120696925637557983424203143",
        "trivial": false,
        "x1": "0.1007003826455174143235201840752195101668"
@@ -1312,6 +1874,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.04327449605093120696925637557983424203143",
        "trivial": false,
        "x1": "0.1007003826455174143235201840752195101668"
@@ -1325,6 +1888,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -1334,6 +1898,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.04327449605093120696925637557983424203143",
        "trivial": false,
        "x1": "0.1007003826455174143235201840752195101668"
@@ -1347,6 +1912,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.5628275440033026415063849299456715986849",
        "trivial": false,
        "x1": "0.9999999999999999852505515504287137723077"
@@ -1356,6 +1922,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.04327449605093120696925637557983424203143",
        "trivial": false,
        "x1": "0.1007003826455174143235201840752195101668"
@@ -1369,6 +1936,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -1378,6 +1946,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.04327449605093120696925637557983424203143",
        "trivial": false,
        "x1": "0.1007003826455174143235201840752195101668"
@@ -1391,6 +1960,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -1400,6 +1970,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.04327449605093120696925637557983424203143",
        "trivial": false,
        "x1": "0.1007003826455174143235201840752195101668"
@@ -1504,14 +2075,39 @@
      "-2.229098826943153791172398505136947738952",
      "-0.07470055405277865631436519384425514882770"
     ],
+    "draft_skip_S0": {
+     "fires": false,
+     "fires_excluding_trivial": false,
+     "trigger_trivial_only": false,
+     "triggers": []
+    },
     "expected": {
-     "ideal_vapour_job": "witness",
+     "ideal_vapour_job": {
+      "class": "stationary",
+      "run": true,
+      "witness": true
+     },
+     "ideal_vapour_job_skip_off": {
+      "adds_a_minimum": true,
+      "class": "stationary",
+      "run": true,
+      "witness": true
+     },
      "v1": {
       "result": "pass",
       "tm_min": "0.5793609875952923784941741271863172070343",
       "witness": null
      },
      "v2": {
+      "result": "fail",
+      "tm_min": "-0.07272753984461023480290575245312651093009",
+      "witness": {
+       "tm_star": "-0.07272753984461023480290575245312651093009",
+       "trial": "ideal_vapour",
+       "x1": "0.09860270478167220639553003997890499160667"
+      }
+     },
+     "v2_skip_off": {
       "result": "fail",
       "tm_min": "-0.07272753984461023480290575245312651093009",
       "witness": {
@@ -1539,6 +2135,11 @@
     },
     "reference_root": 0,
     "reference_root_count": 3,
+    "reference_stationary": {
+     "F_at_z1_minus_1e-5": "-0.01003594603289218188875810310241707921880",
+     "F_at_z1_plus_1e-5": "0.009935940650874445241602121580144134096497",
+     "kind": "minimum"
+    },
     "skip_rule_predicts_skip": false,
     "starts": {
      "ideal_vapour": {
@@ -1546,6 +2147,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.07272753984461023480290575245312651093009",
        "trivial": false,
        "x1": "0.09860270478167220639553003997890499160667"
@@ -1555,6 +2157,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.07272753984461023480290575245312651093009",
        "trivial": false,
        "x1": "0.09860270478167220639553003997890499160667"
@@ -1568,6 +2171,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -1577,6 +2181,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.07272753984461023480290575245312651093009",
        "trivial": false,
        "x1": "0.09860270478167220639553003997890499160667"
@@ -1590,6 +2195,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.5793609875952923784941741271863172070343",
        "trivial": false,
        "x1": "0.9999999999999999810261766219708713056819"
@@ -1599,6 +2205,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.07272753984461023480290575245312651093009",
        "trivial": false,
        "x1": "0.09860270478167220639553003997890499160667"
@@ -1612,6 +2219,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -1621,6 +2229,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.07272753984461023480290575245312651093009",
        "trivial": false,
        "x1": "0.09860270478167220639553003997890499160667"
@@ -1634,6 +2243,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -1643,6 +2253,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.07272753984461023480290575245312651093009",
        "trivial": false,
        "x1": "0.09860270478167220639553003997890499160667"
@@ -1747,8 +2358,24 @@
      "-1.580487196263552460366435380648605361318",
      "-0.2621551700782787937449000230075817091482"
     ],
+    "draft_skip_S0": {
+     "fires": false,
+     "fires_excluding_trivial": false,
+     "trigger_trivial_only": false,
+     "triggers": []
+    },
     "expected": {
-     "ideal_vapour_job": "witness",
+     "ideal_vapour_job": {
+      "class": null,
+      "run": false,
+      "witness": false
+     },
+     "ideal_vapour_job_skip_off": {
+      "adds_a_minimum": true,
+      "class": "stationary",
+      "run": true,
+      "witness": true
+     },
      "v1": {
       "result": "fail",
       "tm_min": "-0.06128082225441701024071413010723057316245",
@@ -1759,6 +2386,15 @@
       }
      },
      "v2": {
+      "result": "fail",
+      "tm_min": "-0.06128082225441701024071413010723057316245",
+      "witness": {
+       "tm_star": "-0.06128082225441701024071413010723057316245",
+       "trial": "near_pure[W]",
+       "x1": "0.9999999999999999979540909166299885786026"
+      }
+     },
+     "v2_skip_off": {
       "result": "fail",
       "tm_min": "-0.06128082225441701024071413010723057316245",
       "witness": {
@@ -1786,13 +2422,19 @@
     },
     "reference_root": 0,
     "reference_root_count": 3,
-    "skip_rule_predicts_skip": false,
+    "reference_stationary": {
+     "F_at_z1_minus_1e-5": "-0.004997424445883734748531335214403658339978",
+     "F_at_z1_plus_1e-5": "0.004972423732008548448595946174153611997401",
+     "kind": "minimum"
+    },
+    "skip_rule_predicts_skip": true,
     "starts": {
      "ideal_vapour": {
       "envelope_descent_ends": {
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.005899648982352260790392299030750340571102",
        "trivial": false,
        "x1": "0.2023106295379478070556409795675281874584"
@@ -1802,6 +2444,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.005899648982352260790392299030750340571102",
        "trivial": false,
        "x1": "0.2023106295379478070556409795675281874584"
@@ -1815,6 +2458,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.002000000000000000167643676718398642350076"
@@ -1824,6 +2468,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.005899648982352260790392299030750340571102",
        "trivial": false,
        "x1": "0.2023106295379478070556409795675281874584"
@@ -1837,6 +2482,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.06128082225441701024071413010723057316245",
        "trivial": false,
        "x1": "0.9999999999999999979540909166299885786026"
@@ -1846,6 +2492,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.005899648982352260790392299030750340571102",
        "trivial": false,
        "x1": "0.2023106295379478070556409795675281874584"
@@ -1859,6 +2506,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.002000000000000000167643676718398642350076"
@@ -1868,6 +2516,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.005899648982352260790392299030750340571102",
        "trivial": false,
        "x1": "0.2023106295379478070556409795675281874584"
@@ -1881,6 +2530,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.002000000000000000167643676718398642350076"
@@ -1890,6 +2540,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-0.005899648982352260790392299030750340571102",
        "trivial": false,
        "x1": "0.2023106295379478070556409795675281874584"
@@ -2003,14 +2654,35 @@
      "-2.238837854917771353167089496387007204156",
      "-8.916948400738385095063435709990008740088"
     ],
+    "draft_skip_S0": {
+     "fires": false,
+     "fires_excluding_trivial": false,
+     "trigger_trivial_only": false,
+     "triggers": []
+    },
     "expected": {
-     "ideal_vapour_job": "superseded",
+     "ideal_vapour_job": {
+      "class": "superseded",
+      "run": true,
+      "witness": false
+     },
+     "ideal_vapour_job_skip_off": {
+      "adds_a_minimum": false,
+      "class": "superseded",
+      "run": true,
+      "witness": false
+     },
      "v1": {
       "result": "pass",
       "tm_min": "0.5641170263892011631026145298068645584932",
       "witness": null
      },
      "v2": {
+      "result": "pass",
+      "tm_min": "0.5641170263892011631026145298068645584932",
+      "witness": null
+     },
+     "v2_skip_off": {
       "result": "pass",
       "tm_min": "0.5641170263892011631026145298068645584932",
       "witness": null
@@ -2034,6 +2706,11 @@
     },
     "reference_root": 0,
     "reference_root_count": 1,
+    "reference_stationary": {
+     "F_at_z1_minus_1e-5": "-0.01005161354465833437016725908844803973777",
+     "F_at_z1_plus_1e-5": "0.009951608413724933687419402208475896702953",
+     "kind": "minimum"
+    },
     "skip_rule_predicts_skip": false,
     "starts": {
      "ideal_vapour": {
@@ -2041,6 +2718,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.5641170263892011631026145298068645584932",
        "trivial": false,
        "x1": "1.000000000000000000000000000000000000000"
@@ -2049,7 +2727,9 @@
       "largest_descent_ends": {
        "branch": "largest",
        "branch_is_least_gibbs": false,
+       "rescored_tm_star": "0.7571601579334010542579698992988952026154",
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.8920915636480411187463995916865930743807",
        "trivial": false,
        "x1": "0.9987100715202632946839880073932547536906"
@@ -2063,6 +2743,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 1,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -2072,6 +2753,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 1,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -2085,6 +2767,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.5641170263892011631026145298068645584932",
        "trivial": false,
        "x1": "1.000000000000000000000000000000000000000"
@@ -2093,7 +2776,9 @@
       "largest_descent_ends": {
        "branch": "largest",
        "branch_is_least_gibbs": false,
+       "rescored_tm_star": "0.7571601579334010542579698992988952026154",
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.8920915636480411187463995916865930743807",
        "trivial": false,
        "x1": "0.9987100715202632946839880073932547536906"
@@ -2107,6 +2792,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 1,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -2116,6 +2802,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 1,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -2129,6 +2816,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 1,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.0009999999999999999986122212192185544034336"
@@ -2137,7 +2825,9 @@
       "largest_descent_ends": {
        "branch": "largest",
        "branch_is_least_gibbs": false,
+       "rescored_tm_star": "0.7571601579334010542579698992988952026154",
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.8920915636480411187463995916865930743807",
        "trivial": false,
        "x1": "0.9987100715202632946839880073932547536906"
@@ -2234,8 +2924,27 @@
      "1.884023035608624935765558490410254552961",
      "-6.602700707541476021649997885608632104223"
     ],
+    "draft_skip_S0": {
+     "fires": true,
+     "fires_excluding_trivial": true,
+     "trigger_trivial_only": false,
+     "triggers": [
+      "wilson_vapour",
+      "near_pure[W]"
+     ]
+    },
     "expected": {
-     "ideal_vapour_job": "skipped",
+     "ideal_vapour_job": {
+      "class": null,
+      "run": false,
+      "witness": false
+     },
+     "ideal_vapour_job_skip_off": {
+      "adds_a_minimum": false,
+      "class": "stationary",
+      "run": true,
+      "witness": true
+     },
      "v1": {
       "result": "fail",
       "tm_min": "-5.635818504705051650691256398709320685530",
@@ -2246,6 +2955,15 @@
       }
      },
      "v2": {
+      "result": "fail",
+      "tm_min": "-5.635818504705051650691256398709320685530",
+      "witness": {
+       "tm_star": "-5.635818504705051650691256398709320685530",
+       "trial": "wilson_vapour",
+       "x1": "0.9997901697279746456518859065105010357019"
+      }
+     },
+     "v2_skip_off": {
       "result": "fail",
       "tm_min": "-5.635818504705051650691256398709320685530",
       "witness": {
@@ -2273,6 +2991,11 @@
     },
     "reference_root": 0,
     "reference_root_count": 3,
+    "reference_stationary": {
+     "F_at_z1_minus_1e-5": "-0.0002018749660241348059914754447363584695884",
+     "F_at_z1_plus_1e-5": "0.0002018348399565863723664458098926939574104",
+     "kind": "minimum"
+    },
     "skip_rule_predicts_skip": true,
     "starts": {
      "ideal_vapour": {
@@ -2280,6 +3003,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-5.635818504705051650691256398709320685530",
        "trivial": false,
        "x1": "0.9997901697279746456518859065105010357019"
@@ -2289,6 +3013,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-5.635818504705051650691256398709320685530",
        "trivial": false,
        "x1": "0.9997901697279746456518859065105010357019"
@@ -2302,6 +3027,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.05000000000000000000000000000000000000000"
@@ -2311,6 +3037,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-5.635818504705051650691256398709320685530",
        "trivial": false,
        "x1": "0.9997901697279746456518859065105010357019"
@@ -2324,6 +3051,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-5.635818504705051650691256398709320685530",
        "trivial": false,
        "x1": "0.9997901697279746456518859065105010357019"
@@ -2333,6 +3061,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-5.635818504705051650691256398709320685530",
        "trivial": false,
        "x1": "0.9997901697279746456518859065105010357019"
@@ -2346,6 +3075,7 @@
        "branch": "smallest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "0.0",
        "trivial": true,
        "x1": "0.05000000000000000000000000000000000000000"
@@ -2355,6 +3085,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-5.635818504705051650691256398709320685530",
        "trivial": false,
        "x1": "0.9997901697279746456518859065105010357019"
@@ -2368,6 +3099,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-5.635818504705051650691256398709320685530",
        "trivial": false,
        "x1": "0.9997901697279746456518859065105010357019"
@@ -2377,6 +3109,7 @@
        "branch": "largest",
        "branch_is_least_gibbs": true,
        "root_count": 3,
+       "stationary_start": false,
        "tm_star": "-5.635818504705051650691256398709320685530",
        "trivial": false,
        "x1": "0.9997901697279746456518859065105010357019"

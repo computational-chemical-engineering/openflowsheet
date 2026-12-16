@@ -23,7 +23,10 @@ What is computed, per registered state (a feed z on its least-Gibbs root at (T, 
 - the oracle's verdict: unstable iff the least non-trivial branch minimum has tm* < -tau_tm.
 Plus, on the W/H face at z = (0.1, 99.9) mol: the fixed-T split at 340 K, the PH answer at the
 target H = n h_L(341 K, z) (the v1 answer's enthalpy), and the bubble point (where the vapour
-branch's tm* vanishes).
+branch's tm* vanishes). Fix round (LINE07-STAB1-FIX): state SB-300, codex's synthetic binary
+(`INPUTS["synthetic"]`, its own P, its three-root windows scanned at `windows_step`), where the
+reference is a stationary maximum; the default skip rule S and the draft rule S0 side by side; the
+production probe's values (`stab1_panel_probe.py`) as cross-checks.
 
 Every claim the derivation makes about these numbers is asserted here; the script refuses to
 emit when one fails (rule 4). Refined values are recomputed at 60 digits and must agree with the
@@ -79,8 +82,22 @@ def claim(ok: bool, what: str) -> None:
 
 
 INPUTS: dict[str, Any] = {
-    "system": "X08 registration section 2, system PR (W, H, HO); its three binary faces",
+    "system": "X08 registration section 2, system PR (W, H, HO); its three binary faces; and "
+    "codex's synthetic binary SB (STAB1-CHK item 2), state SB-300",
     "P": "101325",
+    "synthetic": {
+        "SB": {
+            "components": ["S1", "S2"],
+            "T_c": "343.235",
+            "P_c": "1256981",
+            "omega": "0",
+            "k_ij": "0.775",
+            "M": "0.1",
+            "cp_ig_b0": "4",
+            "source": "docs/derivations/STAB1-CHK-codex.md item 2 (both components equal, k_ij "
+            "symmetric); M and cp_ig_b0 enter no tangent-plane quantity",
+        },
+    },
     "tau_tm": "1e-8",
     "tau_comp": "1e-6",
     "wilson_constant": "5.373",
@@ -94,6 +111,9 @@ INPUTS: dict[str, Any] = {
         "check": "the same grid at half both steps",
         "digits": str(SCAN_DPS),
         "why_U": "the aqueous minimum on W/HO lies at u = 124 (x_HO = 1.8e-54, 340 K)",
+        "windows_step": "0.002",
+        "why_windows": "a state's three-root windows narrower than step_inner (SB-300: x1 in "
+        "(0.892, 0.903) and (0.097, 0.108)) are scanned at windows_step (halved for the check)",
     },  # fmt: skip
     "states": {
         "WH-340": {
@@ -154,6 +174,19 @@ INPUTS: dict[str, Any] = {
             "T": "500",
             "why": "near-ideal face: vapour witness v1 already finds (control)",
         },
+        "SB-300": {
+            "face": ["S1", "S2"],
+            "system": "SB",
+            "P": "1000000",
+            "n_mol": ["0.89621", "0.10379"],
+            "T": "300",
+            "scan_windows": [["-2.40", "-2.05"], ["2.05", "2.40"]],
+            "why": "codex STAB1-CHK item 2: the reference is a stationary maximum of its own "
+            "(largest of three) root, so the equal-K Wilson starts end trivial there on root 2; "
+            "the draft skip rule fired on that end, while exp(d) held on the largest root ends "
+            "elsewhere (x1 0.877, tm* -1.9e-4): endpoint equivalence fails; the near-pure jobs "
+            "find the deeper witness, so the verdict does not depend on the skip",
+        },
     },
     "ph": {
         "state": "WH-340",
@@ -177,6 +210,24 @@ INPUTS: dict[str, Any] = {
         "ph_beta_V": "0.00686332393",
         "ph_dG_RT": "0.012189",
         "tp340_beta_V": "0.00687848",
+        "codex_stab1_chk": {
+            "source": "docs/derivations/STAB1-CHK-codex.md item 2 (codex on f7952f53), verbatim",
+            "SB300_g_roots": ["-0.41112362", "-0.40926273", "-0.41170414"],
+            "SB300_F_z1_minus_1e-5": "5.10623e-5",
+            "SB300_F_z1_plus_1e-5": "-5.11937e-5",
+            "SB300_exp_d_end_x1": "0.877047302543",
+            "SB300_exp_d_end_tm_star": "-0.00019227065027",
+            "SB300_near_pure_deeper_tm_star": "-0.14678898",
+        },
+        "fix_round_probe": {
+            "source": "docs/derivations/scripts/stab1_panel_probe.py at f7952f53 (fix round), repr",
+            "SB300_job2_x1": "0.8770473025430295",
+            "SB300_job2_tm_star": "-0.00019227065024951528",
+            "SB300_near_pure_S1_tm_star": "-0.14678898052322253",
+            "SB300_near_pure_S2_x1": "0.8770473025432519",
+            "WO340_job2_rescored_tm_star": "0.7571601579334012",
+            "least_retained_score_of_v1_jobs_without_a_witness": "1.0289247232009302e-10",
+        },
     },
 }
 
@@ -268,8 +319,9 @@ def start_region(pr: Any, T: Any, P: Any, w: list) -> dict[str, Any]:
             else ("smallest" if k == 0 else "largest")}  # fmt: skip
 
 
-def grid(halve: bool) -> list:
-    """u from -U to U: step_outer beyond U_inner, step_inner inside (both halved for the check)."""
+def grid(halve: bool, windows: list | None = None) -> list:
+    """u from -U to U: step_outer beyond U_inner, step_inner inside (both halved for the check);
+    inside each of a state's `scan_windows`, windows_step instead (halved for the check)."""
     sc = INPUTS["scan"]
     ui, uo = mpf(sc["U_inner"]), mpf(sc["U"])
     hi, ho = mpf(sc["step_inner"]), mpf(sc["step_outer"])
@@ -288,6 +340,16 @@ def grid(halve: bool) -> list:
     while u <= uo:
         out.append(u)
         u += ho
+    if windows:
+        hw = mpf(sc["windows_step"]) / (2 if halve else 1)
+        spans = [(mpf(a), mpf(b)) for a, b in windows]
+        out = [u for u in out if not any(a <= u <= b for a, b in spans)]
+        for a, b in spans:
+            k = 0
+            while a + k * hw <= b:
+                out.append(a + k * hw)
+                k += 1
+        out.sort()
     return out
 
 
@@ -355,8 +417,14 @@ def refine_switch(pr: Any, T: Any, P: Any, br: tuple) -> Any:
 
 def state(name: str, spec: dict[str, Any], scans: dict[str, Any]) -> dict[str, Any]:  # noqa: C901
     c = X.setup()
+    if "system" in spec:  # a synthetic system: its components join the X08 PR inputs here only
+        syn = INPUTS["synthetic"][spec["system"]]
+        for comp in syn["components"]:
+            for key in ("T_c", "P_c", "omega", "M", "cp_ig_b0"):
+                c["PR"][key][comp] = D(syn[key])
+        c["PR"]["kij"]["|".join(syn["components"])] = D(syn["k_ij"])
     pr = X.PR(c, tuple(spec["face"]))
-    T, P = D(spec["T"]), D(INPUTS["P"])
+    T, P = D(spec["T"]), D(spec.get("P", INPUTS["P"]))
     n = [D(v) for v in spec["n_mol"]]
     z = [n[0] / sum(n), n[1] / sum(n)]
     ref = plane(pr, T, P, z)
@@ -380,7 +448,11 @@ def state(name: str, spec: dict[str, Any], scans: dict[str, Any]) -> dict[str, A
     if name not in scans:  # the scan does not depend on the refinement's precision
         with mp.workdps(SCAN_DPS):
             dd = [+v for v in d]
-            scans[name] = (scan(pr, T, P, dd, grid(False)), scan(pr, T, P, dd, grid(True)))
+            win = spec.get("scan_windows")
+            scans[name] = (
+                scan(pr, T, P, dd, grid(False, win)),
+                scan(pr, T, P, dd, grid(True, win)),
+            )
     coarse, fine = scans[name]
     tau_comp, tau_tm = D(INPUTS["tau_comp"]), D(INPUTS["tau_tm"])
     out: dict[str, Any] = {
@@ -389,6 +461,17 @@ def state(name: str, spec: dict[str, Any], scans: dict[str, Any]) -> dict[str, A
         "wilson_K": [s(v) for v in K],
         "starts": {k: {"x1": s(v["x1"]), "u": s(v["u"]), "root_count": v["count"],
                        "envelope_root": v["envelope_root"]} for k, v in starts.items()},
+    }  # fmt: skip
+    # the reference is a stationary point of its own root's tpd (F(z) = 0 by the plane's d); which
+    # kind, from F's sign at z1 -/+ 1e-5 on that root (a binary has one composition direction)
+    refb = "largest" if ref["root"] == len(ref["Z"]) - 1 and ref["count"] == 3 else "smallest"
+    hz = mpf("1e-5")
+    Fm, cm = tpd_F(pr, T, P, [z[0] - hz, z[1] + hz], d, refb)[1:]
+    Fp, cp = tpd_F(pr, T, P, [z[0] + hz, z[1] - hz], d, refb)[1:]
+    claim(cm == cp == ref["count"], "the reference's root count holds at z1 -/+ 1e-5")
+    out["reference_stationary"] = {
+        "kind": "minimum" if Fm < 0 < Fp else "maximum" if Fm > 0 > Fp else "other",
+        "F_at_z1_minus_1e-5": s(Fm), "F_at_z1_plus_1e-5": s(Fp),
     }  # fmt: skip
     minima: list[dict[str, Any]] = []
     branches: dict[str, Any] = {}
@@ -420,11 +503,14 @@ def state(name: str, spec: dict[str, Any], scans: dict[str, Any]) -> dict[str, A
                    "W": [s(v * exp(-tpd)) for v in x], "root_count": cnt,
                    "branch_is_least_gibbs": on_least, "trivial": trivial}  # fmt: skip
             mins.append(row)
-            minima.append({**row, "_tm": tm, "_least": on_least, "_trivial": trivial, "_u": u})
+            minima.append({**row, "_tm": tm, "_least": on_least, "_trivial": trivial, "_u": u,
+                           "_x": x, "_tpd": tpd})  # fmt: skip
         branches[b] = {"minima": mins, "maxima_brackets": len(brackets(coarse, b, "max"))}
     out["branches"] = branches
     claim(
-        any(m["_trivial"] for m in minima), "every state's reference is a (trivial) branch minimum"
+        out["reference_stationary"]["kind"] != "minimum" or any(m["_trivial"] for m in minima),
+        "every state whose reference is a local minimum of its root's tpd has it as a (trivial) "
+        "branch minimum of the scan",
     )
     nontrivial = [m for m in minima if not m["_trivial"]]
     least = min(nontrivial, key=lambda m: m["_tm"]) if nontrivial else None
@@ -455,6 +541,16 @@ def state(name: str, spec: dict[str, Any], scans: dict[str, Any]) -> dict[str, A
     # least-Gibbs branch at each point (the envelope; continuous by Lemma 1, also at folds) or on
     # the held branch, and stops at the first F sign change from - to +: a minimum bracket ------
     def end(start_u: Any, held: str | None) -> dict[str, Any]:
+        if abs(xu(start_u)[0] - z[0]) < mpf(10) ** (-mp.dps + 10) and (
+            held is None or held in ref["ref_branches"]
+        ):
+            # a start at z on the reference's root: the gradient vanishes there, so the
+            # minimiser ends at its start, converged and trivial, whatever kind of stationary
+            # point z is (SB-300: a maximum)
+            return {"branch": held or refb, "x1": s(z[0]), "trivial": True, "tm_star": s(mpf(0)),
+                    "root_count": ref["count"], "branch_is_least_gibbs": True,
+                    "stationary_start": True}  # fmt: skip
+
         def br(i: int) -> str:
             p = fine[i]
             return held or ("smallest" if p["smallest"][2] <= p["largest"][2] else "largest")
@@ -480,20 +576,42 @@ def state(name: str, spec: dict[str, Any], scans: dict[str, Any]) -> dict[str, A
         claim(len(cands) == 1, "every descent ends in a bracket holding one refined minimum of its "
               "branch")  # fmt: skip
         m = cands[0]
-        return {"branch": b, "x1": m["x"][0], "trivial": m["_trivial"], "tm_star": m["tm_star"],
-                "root_count": m["root_count"], "branch_is_least_gibbs": m["_least"]}  # fmt: skip
+        e = {"branch": b, "x1": m["x"][0], "trivial": m["_trivial"], "tm_star": m["tm_star"],
+             "root_count": m["root_count"], "branch_is_least_gibbs": m["_least"],
+             "stationary_start": False}  # fmt: skip
+        if not m["_least"] and not m["_trivial"]:
+            # superseded: rescored on the least-Gibbs root at its W (STAB1 sec 6.3), W = x s with
+            # s = exp(-tpd_b): tm*_least(W) = 1 + s (tpd_least(x) + ln s - 1)
+            xm = m["_x"]
+            Zm, auxm = at(pr, T, P, xm)
+            gm = [gres(pr, q, auxm) for q in Zm]
+            lpm = lnphi_z(pr, xm, Zm[min(range(len(Zm)), key=lambda i: gm[i])], auxm)
+            tpd_l = sum(xm[i] * (log(xm[i]) + lpm[i] - d[i]) for i in range(2))
+            sc = exp(-m["_tpd"])
+            e["rescored_tm_star"] = s(1 + sc * (tpd_l + log(sc) - 1))
+        return e
 
     order = ["wilson_vapour", "wilson_liquid"] + [f"near_pure[{c}]" for c in spec["face"]]
     v1_starts = order
     for k, v in starts.items():
         out["starts"][k]["envelope_descent_ends"] = end(v["u"], None)
         out["starts"][k]["largest_descent_ends"] = end(v["u"], "largest")
-    skip = any(
-        out["starts"][k]["envelope_descent_ends"]["branch"] == "largest"
+    # the draft skip rule S0 (Amendment 5 as first proposed, rejected for now): an envelope v1 job
+    # ended converged on the largest of three roots; the measurement counted trivial ends too
+    trig = [
+        k for k in v1_starts
+        if out["starts"][k]["envelope_descent_ends"]["branch"] == "largest"
         and out["starts"][k]["envelope_descent_ends"]["root_count"] == 3
-        for k in v1_starts
-    )
-    out["skip_rule_predicts_skip"] = skip
+    ]  # fmt: skip
+    out["draft_skip_S0"] = {
+        "fires": bool(trig),
+        "trigger_trivial_only": bool(trig)
+        and all(out["starts"][k]["envelope_descent_ends"]["trivial"] for k in trig),
+        "fires_excluding_trivial": any(
+            not out["starts"][k]["envelope_descent_ends"]["trivial"] for k in trig
+        ),
+        "triggers": trig,
+    }
     # the held job's first evaluation: tm* at W = exp(d) (unnormalised) on the largest root
     w0 = [exp(d[0]), exp(d[1])]
     x0 = [w0[0] / sum(w0), w0[1] / sum(w0)]
@@ -505,14 +623,23 @@ def state(name: str, spec: dict[str, Any], scans: dict[str, Any]) -> dict[str, A
 
     # -- the expected reports: each job's end from its descent, scored as the amendment says ----
     def report(jobs: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
+        """STAB1 sec 6.2-6.3 and 64-n on the emulated ends: a stationary end is a minimum (tm_min);
+        a superseded end is none, but its rescored value can be a witness; tm_min also takes the
+        witness. Retention is not emulated: the panel probe measures that no v1 job retains a
+        witness its end does not carry (stab1_panel_probe.py)."""
         wit, tmin = None, None
         for trial, e in jobs:
-            if e["trivial"] or not e["branch_is_least_gibbs"]:
-                continue  # trivial, or superseded (a held job's end off its least-Gibbs root)
-            tm = mpf(e["tm_star"])
-            tmin = tm if tmin is None or tm < tmin else tmin
+            if e["trivial"]:
+                continue
+            if e["branch_is_least_gibbs"]:  # stationary
+                tm = mpf(e["tm_star"])
+                tmin = tm if tmin is None or tm < tmin else tmin
+            else:  # superseded (a held job's end off its least-Gibbs root): no minimum
+                tm = mpf(e["rescored_tm_star"])
             if tm < -tau_tm and (wit is None or tm < wit[1]):
                 wit = (trial, tm, e["x1"])
+        if wit is not None and (tmin is None or wit[1] < tmin):
+            tmin = wit[1]
         return {
             "result": "fail" if wit else "pass",
             "tm_min": None if tmin is None else s(tmin),
@@ -523,15 +650,29 @@ def state(name: str, spec: dict[str, Any], scans: dict[str, Any]) -> dict[str, A
 
     v1_jobs = [(k, out["starts"][k]["envelope_descent_ends"]) for k in order]
     held = out["starts"]["ideal_vapour"]["largest_descent_ends"]
+    v1_report = report(v1_jobs)
+    # the default skip rule S (fix round): job 2 is not run once a witness is retained
+    skip = v1_report["witness"] is not None
+    out["skip_rule_predicts_skip"] = skip
     v2_jobs = v1_jobs + ([] if skip else [("ideal_vapour", held)])
-    ideal_class = ("skipped" if skip else "trivial" if held["trivial"] else
-                   "superseded" if not held["branch_is_least_gibbs"] else
-                   "witness" if mpf(held["tm_star"]) < -tau_tm else "stationary")  # fmt: skip
+    ideal_class = ("trivial" if held["trivial"] else
+                   "superseded" if not held["branch_is_least_gibbs"] else "stationary")  # fmt: skip
+    ideal_witness = (not held["trivial"]) and mpf(
+        held["tm_star"] if held["branch_is_least_gibbs"] else held["rescored_tm_star"]
+    ) < -tau_tm
+    gains = ideal_class == "stationary" and not any(
+        not e["trivial"] and e["branch_is_least_gibbs"]
+        and abs(mpf(e["x1"]) - mpf(held["x1"])) <= tau_comp for _, e in v1_jobs
+    )  # fmt: skip
     out["expected"] = {
-        "v1": report(v1_jobs),
+        "v1": v1_report,
         "v2": report(v2_jobs),
-        "ideal_vapour_job": ideal_class,
-    }
+        "v2_skip_off": report(v1_jobs + [("ideal_vapour", held)]),
+        "ideal_vapour_job": {"run": not skip, "class": None if skip else ideal_class,
+                             "witness": False if skip else ideal_witness},
+        "ideal_vapour_job_skip_off": {"run": True, "class": ideal_class, "witness": ideal_witness,
+                                      "adds_a_minimum": gains},
+    }  # fmt: skip
     claim(
         out["expected"]["v2"]["result"] == out["oracle"]["result"],
         "on every panel state the expected v2 verdict is the oracle's",
@@ -767,22 +908,137 @@ def compute(scans: dict[str, Any]) -> dict[str, Any]:  # noqa: C901 - one chain,
         r["oracle"]["result"] == "fail" and r["oracle"]["least_nontrivial"]["branch"] == "largest",
         "WO-z5-380: the vapour witness is the least",
     )
-    for nm in ("WO-z5-380", "HO-z5-450", "HO-z5-500"):
+    # -- the skip rules: S (the default, fix round) and the draft S0 (rejected for now) ---------
+    skipped = sorted(k for k, v in st.items() if v["skip_rule_predicts_skip"])
+    claim(
+        skipped == ["HO-z5-500", "SB-300", "WH-z2-335", "WO-z5-380"],
+        "the default skip rule S drops ideal_vapour exactly at WH-z2-335, WO-z5-380, HO-z5-500 "
+        "and SB-300, the states where a v1 job already has a witness; job 2 runs at the other six",
+    )
+    for v in st.values():
         claim(
-            st[nm]["skip_rule_predicts_skip"],
-            f"{nm}: an envelope start already descends to the "
-            "vapour minimum, so the skip rule drops ideal_vapour",
+            v["expected"]["v2_skip_off"]["result"] == v["expected"]["v2"]["result"]
+            and v["expected"]["v2_skip_off"]["witness"] == v["expected"]["v2"]["witness"]
+            and v["expected"]["v2_skip_off"]["tm_min"] == v["expected"]["v2"]["tm_min"],
+            "with S off, the verdict, the reported witness and tm_min are unchanged at every "
+            "panel state",
         )
+    gain = sorted(k for k, v in st.items()
+                  if v["skip_rule_predicts_skip"]
+                  and v["expected"]["ideal_vapour_job_skip_off"]["adds_a_minimum"])  # fmt: skip
+    claim(
+        gain == ["WH-z2-335"],
+        "with S off, job 2 adds a minimum (D5's minima) at a skipped state only at WH-z2-335 (the "
+        "vapour minimum beside the deeper aqueous witness)",
+    )
+    fired = sorted(k for k, v in st.items() if v["draft_skip_S0"]["fires"])
+    claim(
+        fired == ["HO-z5-450", "HO-z5-500", "SB-300", "WO-z5-380"],
+        "the draft rule S0 fires at WO-z5-380, HO-z5-450, HO-z5-500 and SB-300",
+    )
+    for nm in ("WO-z5-380", "HO-z5-450", "HO-z5-500"):
         vmin = [m for m in st[nm]["_minima"] if m["branch"] == "largest" and not m["_trivial"]]
         claim(len(vmin) == 1 and st[nm]["starts"]["ideal_vapour"]["largest_descent_ends"]["x1"]
-              == vmin[0]["x"][0], f"{nm}: ideal_vapour held on the largest root would reach the "
-              "same (unique) vapour minimum: the skip is exact here")  # fmt: skip
+              == vmin[0]["x"][0] and not st[nm]["draft_skip_S0"]["trigger_trivial_only"],
+              f"{nm}: S0's trigger is a non-trivial end, and ideal_vapour held on the largest "
+              "root reaches the same (unique) vapour minimum: S0 is exact here")  # fmt: skip
     claim(
         mpf(st["WH-338"]["tm_star_at_exp_d_on_largest"]) > tau_tm,
         "WH-338: the held job's first evaluation is not a witness (a cap there is inconclusive)",
     )
-    for nm in ("WH-338", "WH-z2-335", "WO-340"):
-        claim(not st[nm]["skip_rule_predicts_skip"], f"{nm}: the skip rule keeps ideal_vapour")
+
+    # -- SB-300 (codex STAB1-CHK item 2): a trivial end at a composition maximum ---------------
+    r = st["SB-300"]
+    cx = meas["codex_stab1_chk"]
+    pr_sb, T_sb, P_sb, z_sb = r["_pr"], r["_T"], r["_P"], r["_z"]
+    Zs, auxs = at(pr_sb, T_sb, P_sb, z_sb)
+    claim(
+        len(Zs) == 3 and r["reference_root"] == 2
+        and all(close(gres(pr_sb, q, auxs), g, "5e-9")
+                for q, g in zip(Zs, cx["SB300_g_roots"], strict=True)),
+        "SB-300: three roots at z with sum x ln phi reproducing codex's to 8 digits; the largest "
+        "(root 2) is least-Gibbs and is the reference",
+    )  # fmt: skip
+    rs = r["reference_stationary"]
+    claim(
+        rs["kind"] == "maximum"
+        and close(rs["F_at_z1_minus_1e-5"], cx["SB300_F_z1_minus_1e-5"], "5e-11")
+        and close(rs["F_at_z1_plus_1e-5"], cx["SB300_F_z1_plus_1e-5"], "5e-11"),
+        "SB-300: z is a stationary maximum of tpd on its own root (F > 0 at z1 - 1e-5, F < 0 at "
+        "z1 + 1e-5, codex's values to their printed digits)",
+    )
+    claim(
+        all(v["reference_stationary"]["kind"] == "minimum" for k, v in st.items() if k != "SB-300"),
+        "at every other panel state the reference is a local minimum of its root's tpd",
+    )
+    claim(
+        r["branches"]["largest"]["maxima_brackets"] >= 1 and len(r["switches_x1"]) == 2,
+        "SB-300: the window scan resolves the maximum at z and both switching points",
+    )
+    se = r["starts"]
+    for k in ("wilson_vapour", "wilson_liquid"):
+        e = se[k]["envelope_descent_ends"]
+        claim(
+            close(se[k]["x1"], z_sb[0], "1e-40") and e["stationary_start"] and e["trivial"]
+            and e["branch"] == "largest" and e["root_count"] == 3,
+            "SB-300: both Wilson starts are z (equal K) and end there, trivial, on the largest of "
+            "three roots (the gradient vanishes at a maximum too)",
+        )  # fmt: skip
+    claim(
+        r["draft_skip_S0"]["fires"] and r["draft_skip_S0"]["trigger_trivial_only"]
+        and not r["draft_skip_S0"]["fires_excluding_trivial"],
+        "SB-300: S0 fires on the trivial Wilson ends alone; with trivial ends excluded it does not",
+    )  # fmt: skip
+    h2 = se["ideal_vapour"]["largest_descent_ends"]
+    pb = meas["fix_round_probe"]
+    claim(
+        close(h2["x1"], cx["SB300_exp_d_end_x1"], "5e-13")
+        and close(h2["tm_star"], cx["SB300_exp_d_end_tm_star"], "3e-14")
+        and h2["root_count"] == 1 and h2["branch_is_least_gibbs"] and not h2["trivial"],
+        "SB-300: exp(d) held on the largest root ends at codex's x1 (to its 12 decimals) and tm* "
+        "(to 3e-14: codex's last printed digit is 2 units off), with one root there",
+    )  # fmt: skip
+    claim(
+        close(h2["x1"], pb["SB300_job2_x1"], "3e-13")
+        and close(h2["tm_star"], pb["SB300_job2_tm_star"], "3e-15")
+        and close(np1_tm := se["near_pure[S1]"]["envelope_descent_ends"]["tm_star"],
+                  pb["SB300_near_pure_S1_tm_star"], "3e-15")
+        and close(se["near_pure[S2]"]["envelope_descent_ends"]["x1"],
+                  pb["SB300_near_pure_S2_x1"], "3e-13") and mpf(np1_tm) < 0,
+        "SB-300: the production probe's ends agree with the reference within the floors "
+        "(|dx1| <= 3e-13, |dtm*| <= 3e-15)",
+    )  # fmt: skip
+    wo = st["WO-340"]["starts"]["ideal_vapour"]["largest_descent_ends"]
+    claim(
+        close(wo["rescored_tm_star"], pb["WO340_job2_rescored_tm_star"], "1e-12")
+        and mpf(wo["rescored_tm_star"]) > 0,
+        "WO-340: the superseded job 2 end rescored on its least-Gibbs root reproduces the probe "
+        "and is positive (no witness)",
+    )
+    claim(
+        mpf(pb["least_retained_score_of_v1_jobs_without_a_witness"]) > 0,
+        "measured: at every panel state no v1 job without a final witness retains one (the "
+        "expected reports do not model retention; on the panel they need not)",
+    )
+    claim(
+        abs(mpf(h2["x1"]) - z_sb[0]) > mpf("0.01"),
+        "SB-300: job 2 ends more than 0.01 in x1 from S0's triggering end: S0's endpoint "
+        "equivalence fails here",
+    )
+    np1, np2 = (
+        se["near_pure[S1]"]["envelope_descent_ends"],
+        se["near_pure[S2]"]["envelope_descent_ends"],
+    )
+    claim(
+        close(np1["tm_star"], cx["SB300_near_pure_deeper_tm_star"], "5e-9")
+        and close(np2["x1"], h2["x1"], "1e-30")
+        and r["expected"]["v1"]["witness"]["trial"] == "near_pure[S1]"
+        and r["oracle"]["result"] == "fail"
+        and close(r["expected"]["v1"]["witness"]["tm_star"],
+                  r["oracle"]["least_nontrivial"]["tm_star"], "1e-35"),
+        "SB-300: near_pure[S1] reaches codex's deeper witness, the oracle's least; near_pure[S2] "
+        "reaches job 2's end; so S skips job 2 and the verdict does not depend on it",
+    )  # fmt: skip
     claim(st["HO-z5-450"]["oracle"]["result"] == "pass", "HO-z5-450: stable")
     claim(st["HO-z5-500"]["oracle"]["result"] == "fail"
           and st["HO-z5-500"]["oracle"]["least_nontrivial"]["branch"] == "largest",
@@ -799,14 +1055,19 @@ def compute(scans: dict[str, Any]) -> dict[str, Any]:  # noqa: C901 - one chain,
         "WH-338: v1 and v2 pass with different tm_min (the vapour minimum is reached only by v2)",
     )
     claim(
-        st["WO-340"]["expected"]["ideal_vapour_job"] == "superseded"
+        st["WO-340"]["expected"]["ideal_vapour_job"]
+        == {"run": True, "class": "superseded", "witness": False}
         and st["WO-340"]["expected"]["v1"] == st["WO-340"]["expected"]["v2"],
         "WO-340: the held job ends where the liquid root is least-Gibbs (superseded); v2 = v1",
     )
     gaps = []
     for v in st.values():
-        rep_min = [m["_tm"] for m in v["_minima"] if not m["_trivial"] and m["_least"]]
-        gaps += [abs(a - b) for i, a in enumerate(rep_min) for b in rep_min[i + 1 :]]
+        rep: list[Any] = []  # one entry per point (a one-root minimum is a row on both branches)
+        for m in v["_minima"]:
+            if not m["_trivial"] and m["_least"] and all(abs(m["_u"] - q) > mpf("1e-20")
+                                                         for q, _ in rep):  # fmt: skip
+                rep.append((m["_u"], m["_tm"]))
+        gaps += [abs(a[1] - b[1]) for i, a in enumerate(rep) for b in rep[i + 1 :]]
     claim(
         mpf("0.05") < min(gaps) < mpf("0.06"),
         "the closest pair of distinct reported minima in one "
@@ -824,11 +1085,12 @@ def compute(scans: dict[str, Any]) -> dict[str, Any]:  # noqa: C901 - one chain,
         "WO-340: the aqueous minimum lies at u between 120 and 130, inside the scan's U",
     )
     out["min_reported_minimum_gap"] = s(min(gaps))
-    verdicts = {k: v["oracle"]["result"] for k, v in st.items()}
-    claim(
-        sorted(verdicts.values()).count("fail") >= 4 and "pass" in verdicts.values(),
-        "the panel holds both verdicts on every face it covers",
-    )
+    for face in (["W", "H"], ["W", "HO"], ["H", "HO"]):
+        claim(
+            {v["oracle"]["result"] for k, v in st.items()
+             if INPUTS["states"][k]["face"] == face} == {"pass", "fail"},
+            "the panel holds both verdicts on each X08 face",
+        )  # fmt: skip
 
     # -- the two-phase answers at z = (0.1, 99.9) mol ------------------------------------------
     r = st["WH-340"]

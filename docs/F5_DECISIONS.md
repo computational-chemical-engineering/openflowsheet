@@ -1880,3 +1880,44 @@ L outlet's PH re-flash), tm* −4.8e-8 to −0.064. Panel floors, production aga
   near-ideal control). Alternative: MG (`split`, its jobs are v1's; covered by STAB1.A13 (a)).
 
 Open questions with defaults: STAB1-Q1 to Q6 (derivation §12).
+
+## STAB1-FIX (LINE07-STAB1-FIX): fix round of ADR 0064 Amendment 5 (2026-12-16)
+
+Brief `docs/briefs/LINE07-STAB1-FIX.md`; checks `docs/reviews/STAB1-derivation-check.md` (derivation-checker) and
+`docs/derivations/STAB1-CHK-codex.md` (codex), judged in `docs/LINE07_DECISIONS.md` ("STAB1-CHK judged"). Amended in
+place: ADR 0064 Amendment 5 (its "Fix round" note lists every item and where it landed) and
+`docs/derivations/STAB1-trial-coverage.md`; `stab1_reference.py --check` PASS, 111 claims (was 100; the nine X08
+states' values unchanged, SB-300 added). Theorem 1, Corollary 1 and exp(d) not reopened; WH-340 not re-measured.
+
+**Measured at wp/RR f7952f53** (`stab1_f5_count.py` with the new counters, the decanter A22 route, 52.6 s; a detached
+worktree at f7952f53): 560 tests, v1 trial evaluations 14 634. Job 2: no skip +3 885 (+26.5 %); draft S0 +1 043
+(+7.1 %, 407 skips, 290 on trivial ends only); S0 without trivial triggers +3 066 (+21.0 %); **S (skip once a witness is
+retained) +1 490 (+10.2 %)**, 344 skips = every test with a v1 witness, job 2 runs in 216. Retention: 344 tests with a
+retained witness, all of them v1 final-point witnesses (`retention_only` 0, `retention_deeper` 0). On S's skipped tests
+job 2 would retain a lower score in 0 and add a minimum to `minima` in 14. Refused 0, all-refused 0, non-finite 0,
+unconverged 0. `stab1_panel_probe.py` (ten states): SB-300 reproduces codex (Wilson ends trivial at z on root 2,
+gradient 0; near_pure[S1] −0.14678898052322253; job 2 x1 0.8770473025430295, tm* −1.9227065024951528e-4, one root, 10
+evaluations); λ_min at SB-300's z −0.4756 (production `stability_matrix`); least retained score among v1 jobs without a
+final witness +1.03e-10 (none retains one); WO-340's superseded job 2 rescored on its least-Gibbs root +0.75716.
+
+- DECISION STAB1-FIX-1: S is read per test (a witness retained by any earlier job), not per model. Alternative: per
+  model. Reversible by: 64-l item 3's wording (no difference on a `single` method, which has one FLUID model).
+- DECISION STAB1-FIX-2: usable coverage is per candidate model (a candidate with every job refused makes the test
+  `inconclusive`), which contains "all-refused is not a pass". Alternative: only a test whose every job is refused.
+  Reversible by: 64-m's coverage clause (STAB1-Q4).
+- DECISION STAB1-FIX-3: end-class priority `refused` > `nonfinite` > `trivial` > `superseded` > `stationary` > `capped`;
+  `unconverged` split into `capped` and `nonfinite`, both under `trial_search_incomplete`. Alternative: trivial before
+  non-finite (what v1's NaN comparisons do). Reversible by: 64-l's class sentence.
+- DECISION STAB1-FIX-4: a new reason `trial_search_refused` rather than reusing `trial_search_incomplete`, so a refusal
+  (admissibility) is not read as non-convergence (numerics). Alternative: one reason. Reversible by: 64-m.
+- DECISION STAB1-FIX-5: A12's band 15 % (prediction 10.2 % on v1's flow; v2's own flow differs at the 12 re-routed
+  re-flash tests). Alternative: keep 12 % (1.8 points of margin). Reversible by: STAB1-Q8.
+- DECISION STAB1-FIX-6: SB-300's three-root windows (0.2 wide in u) scanned at step 0.002 (`scan_windows`), not a finer
+  global grid. Alternative: the global inner step at 0.002 (about 50 times the scan). Reversible by: the state's input.
+- DECISION STAB1-FIX-7: codex's printed SB-300 tm* (−0.00019227065027) is 2.0e-14 from the reference; the generator
+  compares it at 3e-14 and the fix round's probe at 3e-15. The expectation is the reference's value. Alternative: none
+  (the reference is the authority; the discrepancy is recorded, not absorbed).
+- DECISION STAB1-FIX-8: the panel probe is committed (`stab1_panel_probe.py`) and its values are copied verbatim into
+  `INPUTS.measured.fix_round_probe`, so the cross-checks are reproducible. Alternative: a scratch probe, as before.
+
+Open questions with defaults: STAB1-Q1 to Q8 (derivation §12; Q4's default changed to "not a pass", Q7 and Q8 new).
