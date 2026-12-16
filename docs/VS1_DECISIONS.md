@@ -140,3 +140,101 @@ tests `tests/f5/test_vs1_tpd_search.py` (17). Runs: main's `.venv`, `PYTHONPATH=
 - VS1-WO1-Q2: pure-solid candidates at C > 1 are not searched by the verifier (D4.1 reads "candidate fluid model";
   the solver runs the scalar test on them). Default: as D4.1 says; alternative: a `pure_phase` job per solid model,
   as DECISION VS1-WO1-3 does for narrow-support fluid models.
+
+## 2026-12-16 LINE07-VS1-WO2 (build lane, opus-engineer): WO-VS1-2, certify checks the claim
+
+Brief `docs/briefs/LINE07-VS1-WO2.md`. Commits 84eaf1f1 (material/model.py `open_claimed`, phase `claimed_face`,
+`claimed_flash`), dd6a8a9e (verify/v2_certificate.py), then the tests and this entry. Tests
+`tests/f5/test_vs1_certify_claim.py`; E-VS1-2.1 and the re-targeted seam in `tests/f6/test_fb04_verified.py`.
+
+**Measured** (F5 = `tests/f6/test_std_decanter.py`'s case through `run_v2_compiled`, in process; host 16 cores,
+load 0.9 to 1.4, thread pins 1; parent = bad82fdd in a detached worktree, same probe):
+
+| Assertion | Parent | WO-VS1-2 | Band / note |
+| --- | --- | --- | --- |
+| E-VS1-1.1 F5 status, (id, result) | VERIFIED, 42 checks | VERIFIED, 42 equal; every check value bitwise equal too | exact |
+| E-VS1-1.2 at the points: `_bracketed`, `_spec_bracket`, `_tp`, `native_flash`, `solve_set` | 2, 0, 14, 4, 0 | 0, 0, 0, 0, 0 | exact 0 (streams apart: 4, 0, 73, 4, 0, WO-VS1-3) |
+| E-VS1-1.4 PR `CubicPR.evaluate` calls under `certify` | 6 741 (points 1 172) | 5 743 (points 174) | points ≤ 1 500; total waits for D5 |
+| `certify` wall, median of 3 | 13.80 s (points 2.36 s) | 11.54 s (points 0.33 s) | streams 11.2 s both sides |
+| F5 cold total (solve + certify, N = 1) | 15.17 s | 12.70 s | in-process route |
+| E-VS1-1.7 drum stability | pass `local` | pass, reason = `LOCAL_LIMITATION` byte-identical | |
+| E-VS1-1.9 drum claim T | | 335.16777575300864, +7.9e-17 relative to T₃ | ≤ 1e-12 |
+| E-VS1-2.1 FB-04 status, (id, result) | VERIFIED, 39 | VERIFIED, 39 equal | exact |
+| E-VS1-4 δ = +1e-4: equilibrium, spec | | −2.2080912e-5 (ref 2.2080912e-5), −1.3661804 W | ±1 % (magnitudes) |
+| E-VS1-4 δ = −1e-4: equilibrium, spec | | 2.2080926e-5 (ref 2.2080926e-5), +1.3661804 W | ±1 %; balance, amounts bitwise as unperturbed |
+| E-VS1-5 wrong lever: spec; balance | | −3.5130540 W; 1.4e-14 | ±1 % of 3.513054; FAILED |
+| E-VS1-11.3 V on liquid root; L1 on vapour root | | 4.094732558127958; 4.610340729652806 | ±1 % of 4.094733, 4.610341 |
+| E-VS1-11.5 assembly seam (spec half) | | CONVERGED, spec −3.5130540 W, FAILED | ±1 % of 3.513054 |
+| `recomposed_floats` F5; FB-04 | 5; 11 | 480; 48 | D3 counts the phase models' floats (re-pin, ADR 0080 D4) |
+| E-VS1-6.1 (a) LL drum (T within 1e-5 K of T_m) | | stability −2.6054536879508925, witness `as_is[FLUID]` w_W 0.30499059; equilibrium, balance, amounts, spec pass; FAILED | 1e-3 rel of −2.605454; w_W ±1e-3 |
+| E-VS1-6.1 (b) generator jobs alone; (c) as-is alone | | −2.6054536879508925; −2.6054536879508925 (both fail) | (b) in [−2.6081, −2.6018] |
+| E-VS1-6.5 status (one-point case, 340 K, single L1 claimed) | | fail −0.04327449605093148, w_W 0.100700383; FAILED | 1e-3 rel of −0.0432744961 |
+| E-VS1-6.8 status: 338 K capped; 340 K capped | | `unsupported(tpd_unconverged(ideal_vapour) …)`, UNVERIFIED (no failed row); fail −0.0424767047830904, FAILED | 340 K: 1e-10 of −0.0424767048 |
+| E-VS1-9.1 fresh caches at entry | | `_cache`, `_native`, `_faces`, `_solved` empty on every fresh composition | |
+| E-VS1-9.2 solver exact cache poisoned after capture | | every check but `state_point.*` keeps (id, result, value bits) | exact |
+| E-VS1-9.3 one ulp of ln φ on the solver face | | F5 `state_point.decanter#drum` fail 1.0; FB-04 `state_point.turbine#isen` fail; one ulp on the point evaluation: VERIFIED, (id, result) unchanged | ≥ 1 |
+| E-VS1-11.1 (a) to (h) | | each `claim_unbound(<cause>)` as listed, six rows `unsupported(claim_unbound)`, FAILED | exact |
+| E-VS1-11.2 WH-340 claim T 338 K | | `claim_unbound(T)`, stability `unsupported(claim_unbound)`, no search run | exact |
+| E-VS1-11.4 one state | | 0 fixed-set solves; each claimed slot `evaluate_root` on a fresh face at the claim's (model, T, n, root); 1 fresh face evaluation per point | |
+
+**Blocked here (later orders):** E-VS1-11.5's routing-swap half (`stream_point_inconsistent`, D5: WO-VS1-3); E-VS1-1.2
+for the streams (the re-flash stays until WO-VS1-3); E-VS1-1.4's total ≤ 1 500 (5 743 today, 5 569 of them the
+stream re-flash). E-VS1-1.8's "under 1 s" is met at the points (0.33 s), not with the streams.
+
+**Provenance (ADR 0080 D7.12).** `compiler_sha256` 8f832b04acc7c9eaaa0412e47cc0f0ff987ea88cce8a5de9f4abba453e3e037b
+(bad82fdd) → b0d3d4ed8bedad3a3e234cbb5c4995f91f05324d65adac7b8b0839404067be6f (84eaf1f1; edited
+`material/model.py`, `phase/flash.py`, `phase/multiphase.py`, all in `COMPILER_MODULES`); every v2 `model_version`
+moves with it. Pin `tests/f6/test_structure_v2.py::test_the_compiler_digest_is_pinned` not re-taken (the branch's one
+re-take does).
+
+**Seams moved** (the mechanism they hooked is gone; recorded, not re-pinned): `tests/f6/test_fb04_verified.py`'s
+`_OneUlp` to the solver face (E-VS1-9.3), its old form kept as the twin test; `tests/f6/test_std_feed.py`'s
+`test_f6s_a1_two_phase_feed_phase_check[swap, drop]` shifted the `verify:` point's amounts, now the captured claim's
+(same rows fail: swap equilibrium 0.04275, drop balance −0.001 and equilibrium); `tests/f6/test_std_machines.py`'s
+`test_f6s_a11_the_counter_counts_a_flowing_inlet` asserted the `verify:` points were evaluated, now that none is.
+**Pins moved, not re-pinned:** `tests/f6/test_structure_v2.py::test_the_compiler_digest_is_pinned` (provenance above);
+`tests/f6/test_fb04_verified.py::test_fb04_is_verified_with_every_d_s6_check_passing`'s `recomposed_floats == 11`
+(now 48, D3; ADR 0080 D4 float move).
+
+`tests/f5/test_delegated_verifier.py`'s heater tests spied the `verify:` points' requests (ruling LINE07-F5-WO2b4-F2),
+now asserted empty; pr-c1's rows still all evaluated. `tests/f5/test_exact_reuse.py::
+test_poison_the_solver_store_check_2_fails_and_the_verifier_starts_empty`: the one-ulp T poison of the solver's feed
+face is now captured as the claim and refused by the binding: `state_point.feed#feed` still `fail` (id, result
+unchanged), reason `claim_unbound(T)`, value `None` where the test asserts > 0 (E-VS1-9.3's seam class; not re-pinned).
+
+**Suites** (serial, thread pins 1): `tests/f6` 529 passed, 5 failed: the compiler pin, FB-04's `recomposed_floats`,
+and the three moved seams above (re-run green after the move). Surface (`tests/test_t07_*`, `tests/test_t08_w2_*`,
+`tests/test_m07a_surface_chain.py`, `tests/f5`, `tests/x08`; 54 min 41 s): 3 212 passed, 7 failed: the four pins
+already moved on the branch (`test_native_method_flashes_bitwise_as_before`, `test_q5_a4_pr_lle_state`, two Q4.A8 in
+`test_fluid_labels.py`), the two delegated-verifier seams (re-run green after the move) and the poison test above.
+F0 `--check` PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 (no M2
+corpus run moved). `vs1_reference.py --check` PASS (127 claims). ruff, ruff format, mypy (513 files) clean.
+
+**Decisions** (each reversible in its own place):
+- DECISION VS1-WO2-1: the claim's slot models come from a new `PointEvaluation.phase_models` channel (a face slot's
+  model; a faceless point's family), P from x's inputs; a face slot's root is captured also under `split` (the root
+  test runs under `single` only, as D1.1 says), a faceless slot's root is `None`. Alternative: read the solver's face
+  slots directly. Reversible by: the channel.
+- DECISION VS1-WO2-2: a faceless point (FB-04's C = 1 composed method) opens at the claim's signature with no flash;
+  its evaluation stays the method's at that signature (T from x's h or s by `point_solve`; C = 1 π = 2 by
+  `solve_fixed_set`), so D2's "no Newton step at x" holds on faces only; check (5) judges the claim's floats; D3
+  compares `evaluate_phase` (h, s, lnphi over the support, with T, P, n derivatives) at each claimed phase.
+  Alternative: a C = 1 evaluation at the claim's T (new `_evaluate` path). For the design lane: VS1-WO2-Q1.
+- DECISION VS1-WO2-3: the claim-override seam is `certify(..., claim_override=)`: a callable on the captured claims,
+  run after the capture and before any check (it also carries E-VS1-9.2's poison). Alternative: a module hook.
+- DECISION VS1-WO2-4: E-VS1-11.5's seam: the drum point has no mixture enthalpy output (outputs T, `FLUID.h`,
+  `FLUID.n`), so the seam offsets the solver's PH target assembly (`native_target`) by 100 τ_E during the solve only.
+- DECISION VS1-WO2-5: D3 compares every field of `face.evaluate` at every root (`present` as 1.0/0.0) at
+  x_j = n_j / Σ n_j; a refusal on one side counts 1. Cause 7 (`label`) is tested inside `open_claimed` (Q4.R3's
+  `_closure` ordering needs the face's v), cause 6 evaluates the fresh face: "before any fresh evaluation" read as
+  before any point evaluation.
+- DECISION VS1-WO2-6: a routed point without a bound claim gets the routing reason `fresh routing refused: <p>:
+  claim_unbound` (or `claim_absent`) with no `discover`; a point whose fresh evaluation is refused keeps today's
+  `discover`. The six check (5) rows are each `unsupported(<reason>)`. The one-substream guard of the `verify:`
+  points (`_substream`) goes with them.
+- DECISION VS1-WO2-7: E-VS1-4, 5 and 11.5 compare |value| with the reference: the rows are signed (spec: target − Σ n h;
+  equilibrium: the signed worst difference), the reference states magnitudes. E-VS1-6.1, 6.5 and 6.8 replace the
+  claimed point's `phase_report` entry labels with the claim's (a claim comes with its report).
+
+**Open for the design lane.** VS1-WO2-Q1: D2 on faceless points (DECISION VS1-WO2-2). Default: as built; no corpus
+(id, result) moved.
