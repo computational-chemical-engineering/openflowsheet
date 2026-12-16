@@ -3754,3 +3754,20 @@ it. P1 code complete; next PERF-6.
   results committed as JSON with the generating script. Alternative: Clapeyron.jl. Reversible by: swapping the fixture.
 - Wall clock (from today, state file table): F5 speed work started 2026-12-13 (P0); STAB1 defect found 12-15, code
   started 12-16 08:00Z.
+
+## 2026-12-16 STAB1-WO1 judged PASS (opus-engineer, about 312k tokens, 79 min wall clock)
+
+- wp/STAB1 0ca62cf6 (trial set v2, 64-l/m/n, reasons), a72e36bb (DECISION STAB1-WO1-3: an unsupported stability
+  reason reaches the phase report as `unsupported`; before, `near_critical` and the new reasons raised in
+  `PhaseStabilityEntry`), bbbb93e7 tests, e94c384f log. A0 (111), A1-A9, A13 (a)-(c), A15-A18 pass; A10 blocked (VS1).
+  A8 β_V 0.0068784804114; A9 T 339.99806094966 K; panel cost 311 -> 347 (+11.6 %, 377 without S); F0 PASS.
+  Orchestrator spot-check: `tests/f5/test_stab1_coverage.py` 57 passed 1 skipped (A10).
+- Rulings (fast lane, no design round): the `compiler_sha256` move 45b1e19e -> 612a676a is not a STOP: a source hash
+  over edited files, a working pin (precedent RR1 126fbd4d); folded into the branch's one re-take with the other moved
+  pins (`test_q5_a4_pr_lle_state`, `test_native_method_flashes_bitwise_as_before`, descriptor count 94 -> 95). STAB1-WO1-4
+  exact-float ties kept (deterministic; HO-z5-500 with S off, job 2 by 2.2e-16): for the reviewer. Certificate-schema
+  description text listing four reasons: fixed in the re-take (text only). a72e36bb is a behaviour change on the
+  `near_critical` path: named for the reviewer.
+- DECISION LINE07-FL1-oracle: FL1 keeps its existing independent reference (`fl1_reference.py`, 49 claims); no new
+  open-source oracle for FL1 (its derivation is already done; adding one costs time and adds no independence the
+  generator lacks). Alternative: a `thermo` PH-flash fixture. Reversible by: adding it in the re-take.
