@@ -566,7 +566,10 @@ def test_e_vs1_9_3_one_ulp_on_the_solver_face_at_f5(f5: Any) -> None:
     others = [
         (c.id, c.result)
         for c in certified.certificate.checks
-        if c.result != "pass" and c.id != f"state_point.{DRUM}"
+        if c.result != "pass"
+        and c.id != f"state_point.{DRUM}"
+        # E-VS1-12.7's registered class (WO-VS1-3): the drum's routed outlets lose their parent
+        and c.reason != f"stream_point_unsourced({c.subject}, {DRUM})"
     ]
     assert all(r in ("not_applicable",) for _, r in others), others
     ok = certify(

@@ -235,6 +235,8 @@ def test_e_f6_22_an_outlet_outside_the_domain_fails_stream_point_refused(
     certified = _mutated(run, x=_x(run, **{H_S2: 5.0e7}))
     _failed(certified, "stream_point.S2")
     assert _check(certified, "stream_point.S2").reason == "stream_point_refused(S2)"
+    # E-VS1-7.4: S2 has no claim source (ADR 0081 D5 (c)), so its re-flash still refuses it
+    assert dict(certified.stream_sources)["S2"] == "rediscovered"
 
 
 def test_mutation_1_a_moved_outlet_fails_its_row(run: V2CompiledRun) -> None:
