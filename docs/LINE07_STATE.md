@@ -64,27 +64,26 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**Agent running: opus-engineer PERF-PINS (in the perf worktree).** Background: PERF CI watch (49675451620), hub inbox watcher (`hubmsg wait`;
+**No agent of this session running.** Background: PERF CI watch (49729481628), hub inbox watcher (`hubmsg wait`;
 restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until Thu 2026-12-17 13:00 CET; the
 user overrode it for FL1/VS1 ("start them now").
 
-1. **On PERF CI 49675451620's notice:** green on all four legs -> merge wp/PERF into main (merge commit citing the standing approval,
+1. **On PERF CI 49729481628's notice:** green on all four legs -> merge wp/PERF into main (merge commit citing the standing approval,
    `docs/LINE07_RULES.md` "Standing merge approval"), F0 `scripts/corpus_identity.py --check` on main, then one commit
    on main correcting the `VR_MOVED` comment in `tests/test_perf2_reconstruct.py` (DECISION LINE07-PERF-comment: F1 gains
    `specification.n_feed` + `phase_admissibility.phase_report`; F5D gains `specification.{n_I_W,n_I_H,q_decanter}` +
    `phase_admissibility.phase_report`), run that module, push main via
    `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; delete the perf worktree.
-   Red: `gh run view 49675451620 --log-failed | tail`, fix on wp/PERF.
+   Red: `gh run view 49729481628 --log-failed | tail`, fix on wp/PERF.
 2. **Cards sent (hub): `ofs-line07-stab1-accept`, `ofs-line07-fl1-accept`, `ofs-line07-vs1-accept`** (FL1-FIX ee2713d1
    49 claims; VS1-FIX 86f2e3ae 127 claims; STAB1-FIX c002e5ac 111 claims; all judged). On a signed card: verify with
    the exact action text in LINE07_DECISIONS, mark Accepted, write `executed`; then STAB1-WO1 brief (Opus, on a wp/ branch
    from main after wp/RR lands: it needs RR's numerics), then FL1-WO1/WO2 and WO-VS1.
-3. **wp/PERF:** CI 49675451620 at 7147af24 red on all four legs and default-install. Fixed at d9952e27 (local, not
-   pushed): changelog package ids, `taskset` skips, CoolProp skip (DECISION PERF-ci2-1..3). OPEN: the exact pins hold on
-   TR09 and CI ubuntu-latest `check` but differ on x86-64 Linux `default-install` (count 6691, digest 8d62724d); CoolProp
-   hypothesis rejected. Engineer PERF-PINS running (brief `docs/briefs/LINE07-PERF-PINS.md`): test defect (order or
-   state) -> fix; solver nondeterminism -> STOP. After it: platform gating per ADR 0080 :35/:38 for arm/macOS/Windows,
-   one push, CI. No merge until both are settled.
+3. **wp/PERF head e5f80c5f pushed; CI 49729481628 running** (watch log `~/.cache/line07/perf-ci-49729481628.watch`).
+   Fixes since 7147af24: changelog ids, `taskset`/CoolProp skips (d9952e27), exact pins judged on the OpenBLAS kernel
+   `x86_64/Haswell` only (e5f80c5f, DECISION PERF-pins-1; cause: CI runners differ in kernel, SkylakeX vs Haswell).
+   Green on all four legs -> item 1's merge procedure (the `VR_MOVED` comment commit included). Design-lane findings
+   REPLAY-KERNEL-1 and DRUM-KERNEL-1 (LINE07_DECISIONS) wait for the next design pass.
 4. After wp/PERF lands: merge main into wp/RR and wp/POL; their close-outs (Sonnet: WP ids `RR`, `POL` per ADR 0059
    D3, manifests `tested`, harvest, and `tests/test_evidence_manifests.py`), CI, merges.
 5. Later: K0e (licence record staged at `~/.cache/line07/k0/ci-49346250271/`, 5 tests to move), K1 proper, W3.
