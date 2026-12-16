@@ -43,12 +43,15 @@ __all__ = [
 StabilityResult = Literal["stable", "witness", "unsupported"]
 #: `phase_stability.result`'s words.
 STABILITY_RESULTS: Final = ("stable", "witness", "unsupported")
-#: D7: the reasons a stability claim may be `unsupported` with.
+#: D7: the reasons a stability claim may be `unsupported` with (ADR 0064 Amendment 5, 64-m:
+#: `trial_search_incomplete` and `trial_search_refused`, claim level `inconclusive`).
 UNSUPPORTED_REASONS: Final = (
     "no_fugacity_model",
     "charged_species_tpd",
     "near_critical",
     "near_spinodal",
+    "trial_search_incomplete",
+    "trial_search_refused",
 )
 #: `phase_stability.reason`'s words, per result: a closed vocabulary, no free text (F-5).
 REASONS: Final[Mapping[str, tuple[str, ...]]] = {
