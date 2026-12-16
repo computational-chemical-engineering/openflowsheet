@@ -15,9 +15,9 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 - 0.6.0 released. main local is ahead of origin/main (05f59301) by docs and log commits only. Register next free:
   R-1091 (R-1087 on wp/K0; R-1089 ADR 0081, R-1090 ADR 0064 Am. 4, both proposed, on main).
 - ADR 0080 Accepted with Amendment 1 (card ofs-line07-adr0080-am1 executed 2026-12-15).
-- **wp/PERF** (P1 exact reuse) complete: head **7147af24 pushed** (CI 49664049500 was red: Windows import of
-  `resource`, mypy/ruff on card.py; fixed, DECISION PERF-win-1), CI **49675451620** running (watch shell, log
-  `~/.cache/line07/perf-ci-49675451620.watch`). Manifest `tested` at 600a4d34; main merged in (efaa2a48); certificate
+- **wp/PERF** (P1 exact reuse) complete: head **e5f80c5f pushed** (CI 49664049500 and 49675451620 red: Windows import of
+  `resource`, mypy/ruff on card.py; fixed, DECISION PERF-win-1), CI **49729481628** running (watch shell, log
+  `~/.cache/line07/perf-ci-49729481628.watch`). Manifest `tested` at 600a4d34; main merged in (efaa2a48); certificate
   move = VR's added checks (F1 two, F5D four) + PERF's model_version (LINE07_DECISIONS "PERF-M", codex FL1-CHK follow-up).
 - **wp/RR** (Rachford-Rice stop rule, π > S) code complete at f7952f53 (review and fix round done): F5 capped 903 -> 0.
 - **wp/POL** (F0 `--diff`, ADR 0080 D4) code complete at 428acc01 (review and fix round done).
