@@ -3922,3 +3922,22 @@ it. P1 code complete; next PERF-6.
   tests (job 2's new witnesses) explain the excess (251 × 6.9 + 35 × 24.1 ≈ 2 574); at the head job 2 costs 6.7 per run
   as predicted. New criterion (follow-up WO, recorded in Amendment 5's exit text): (i) zero tests run job 2 after an
   earlier witness; (ii) job 2 costs at most 10 face evaluations per run; the old 15 % recorded as missed, not widened.
+
+## 2026-12-16 STAB1F judged PASS (opus-engineer, about 265k tokens, 40 min); wp/STAB1F becomes the merge branch
+
+- wp/STAB1F dafaaa97 (9 commits from 4b97a0b4): items 1-6 of `docs/briefs/LINE07-STAB1F.md`, each fail-before /
+  pass-after: pure solids (`pure_phase[<c>]` job, tm* −1.307 on the double), face-less claims bitwise vs the fresh
+  evaluation, `open_claimed` saturation refusal, E-VS1-10.7 re-registered (`condensing` at −2500 δH*: tm −1.08e-7,
+  −1.63e-7; `unsupported(saturation_ambiguous(V))`; vs1_reference 130 claims; xfail removed), `unsupported(within_tau_beta)`,
+  A12' (0 job-2 runs after a witness; 6.70 evaluations per run; `tests/f5/test_stab1_a12_cost.py`). F5 cold/c1/c2
+  VERIFIED, 46 (id, result) and values bitwise equal to 4b97a0b4; certify median of 7 0.3331 s. Suites f5 666, f6 572
+  + re-pin, x08 42, t07 2351, t08_w2/m07a 194, perf + f1 131 + re-pin; F0, registry, lint clean. Re-pin fbff2b0f:
+  `compiler_sha256` b0d3d4ed -> b85bace6 (model.py edit) and the F1/F5D certificate digests (PINNED_ON). Orchestrator
+  spot-check: test_stab1_a12_cost + test_vs1_tpd_search 24 passed; before-push registry clean, f1 + evidence + harvest
+  810 passed.
+- Defaults kept (STAB1F-Q1: one-component confined fluids at C > 1 not searched by the verifier, the solids' gap;
+  STAB1F-Q2: `audit.stability` cannot see `within_tau_beta`): logged for the next design pass, not blocking.
+- DECISION LINE07-STAB1F-merge: wp/STAB1's CI 49812638058 cancelled (about 1 h in); wp/STAB1F (which contains
+  wp/STAB1 and wp/RR) pushed, CI 49822754424, and merges into main as the one merge for RR + STAB1 + FL1 + VS1 + the
+  review fixes. Saves about 1.5 h and one merge. Manifests: RR and STAB1 (`tested`); the STAB1F delta is logged here
+  and in the package files. Alternative: merge wp/STAB1 first, then STAB1F. Reversible by: none needed.

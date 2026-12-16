@@ -76,13 +76,13 @@ with F8), one per package at its widening end.
 STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). VS1-WO2, VS1-WO3 judged PASS (2e7fc8a8; F5 certify 0.334 s;
 F5 cold whole process 3.58 s: numerics 0.6 s, fixed cold start 2.9 s). VS1-WO4 judged (30947e11; E-VS1-10.7 ambiguous case a recorded
 miss, xfail strict). STAB1 close-out judged (61db6b48; RR merged in and re-taken;
-F5 cold median 3.45 s; A12 cost-band STOP open). Review in: no source must-fix (`docs/reviews/STAB1-review.md`,
-4b97a0b4), A12 decided. **Agent running: opus-engineer STAB1F** (the 4 should-fixes + VS1-WO1-Q1 + A12 criterion;
-brief `docs/briefs/LINE07-STAB1F.md`, worktree stab1f, branch wp/STAB1F from 4b97a0b4; own CI and merge after
-wp/STAB1's). **wp/STAB1 pushed, CI 49812638058** (watch log
-`~/.cache/line07/stab1-ci-49812638058.watch`). wp/RR lands inside wp/STAB1 (its CI cancelled; DECISION
-LINE07-RR-via-STAB1). On green CI: set the STAB1 and RR manifests' review field (docs-only commit), merge wp/STAB1 into
-main (standing approval), F0, push main, remove worktrees stab1 and rr; then POL's close-out on the new main.
+F5 cold median 3.45 s; A12 cost-band STOP open). Review in (no must-fix; `docs/reviews/STAB1-review.md`). STAB1F (should-fixes) judged
+PASS at wp/STAB1F dafaaa97. **No agent running. wp/STAB1F pushed, CI 49822754424** (watch log
+`~/.cache/line07/stab1f-ci-49822754424.watch`; wp/STAB1's CI cancelled, DECISION LINE07-STAB1F-merge). On green (all
+four check legs + default-install; codehealth is informational): merge wp/STAB1F into main (standing approval; it
+carries RR, STAB1, FL1, VS1), F0 on main, push main, remove worktrees stab1, stab1f, rr; then POL's close-out
+(merge main into wp/POL, manifest, harvest), CI, merge. Then: cold start (import 0.84, start 1.03, store 0.81 s of
+F5's 3.45 s) as the next speed item; STAB1F-Q1/Q2 to the next design pass.
 
 1. **wp/PERF merged** (749f67ef, pushed a420b5e4). RR closed (manifest `tested`) and lands via wp/STAB1.
 2. **Fast lane (card `ofs-line07-fastlane` A, 08:41Z; rule in LINE07_RULES).** One combined branch wp/STAB1 for
