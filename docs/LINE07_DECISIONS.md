@@ -2603,3 +2603,1207 @@ keeping both sections); worktree and branch removed. Merged-head run of tests/w3
   `tested` at 26932a44 committed as wp/X08 8c7c5051 (`tests/test_evidence_manifests.py` 745 passed; not pushed).
   Merge card `ofs-line07-x08-merge` (A merge + F0 + slice e2e + push main, rec; B merge, push with wp/VR; C hold) sent
   to hub as DECISION-REQUEST 2026-12-13 (`docs/briefs/LINE07-X08-merge-card.md`).
+- 2026-12-13 FINDING LINE07-X08-merged: card `ofs-line07-x08-merge` VERIFIED A (signed 09:28:51Z, key
+  032ee0a5ae620a90, verified by this session). Merged as b0ededd3. First local resolution took main's whole
+  `scripts/slice_e2e.py` (`checkout --ours`), dropping X08's 277 non-conflicting lines: slice e2e 3 failed, not
+  pushed; amended to the card's resolution (main's side of the one conflict hunk, the temp-dir cleanup; X08's
+  additions kept). F0 PASS 9/9, `tests/test_sl19_slice_e2e.py` 11 passed, F1 identity 6 passed, registry --check
+  clean. Pushed main e9bf708f..b0ededd3; `executed` written; worktrees x08 and perf0 removed. Lesson: resolve a
+  conflict per hunk (`git merge-file --ours`), never by whole-file checkout.
+- 2026-12-13 DECISION LINE07-VR-1-launch: wp/VR from main b0ededd3 (worktree vr); VR-1 (opus-engineer, brief
+  `docs/briefs/LINE07-VR-1.md`) launched; `executed` written on `ofs-line07-vr-amendments`.
+- 2026-12-13 The user (chat): the decanter's aspiration is about 2 s (PERF-plan §6), "you need to move far"; "It might
+  be the case that parts of the solver code needs to be compiled to reduce overhead. It seems a good idea to me to
+  try to get the solver as efficiently executing as possible. If needed discuss with Codex." DECISION
+  LINE07-PERF-compiled: compiled kernels are in P2's scope (a new build dependency and per-platform wheels: an ADR
+  before any build change). P0's profile mode reports per-function self time and four group shares (PR, flash
+  search, Newton/linear algebra, other) for that assessment (PERF-1 brief step 4). P2's design pass (architect) runs
+  on P0's profile right after P0, beside PERF-2, not after the budget card. Peer request PERF-REV-2 to codex
+  (compiled-kernel approach). Alternative: P2 after the budget card as planned (rejected: P1 cannot reach 2 s on the
+  decanter, so P2 is certain there). Reversible by: the user.
+- 2026-12-13 DECISION LINE07-PERF-1-split: PERF-1 builds protocol, runner, pilot, count and profile baselines; the
+  timing baseline runs later through the blind runner on a quiet host (§3.2 forbids concurrent jobs; VR-1 runs
+  tests now). Alternative: time beside VR-1 (rejected: load flags every sample).
+- 2026-12-13 The user (chat): "For a solver, maximizing speed (while maintaining accuracy and robustness) is
+  essential." Recorded verbatim in `docs/LINE07_RULES.md` ("The user on solver speed"), with the compiled-kernel
+  remark, so every brief carries it.
+- 2026-12-13 FINDING LINE07-PERF-REV-2: codex's answer (via hub, row closed) filed verbatim as
+  `docs/derivations/PERF-REV-2-codex.md`, an input to the P2 design pass, not a ruling. Gist: compile first a fused
+  scalar `CubicPR.evaluate` (roots, values, duals) in typed Cython (C++ second; no Rust, no numba for the first
+  trial; ADR first, four-platform wheels, reference fallback, backend fingerprint); free PR still leaves about 22 s
+  per flash, so redundant fixed-set and closure trials across bracket steps and safeguarded continuation are
+  designed alongside; measure the about 7 s outside the three PH flashes first. Identity: P1 bit-exact; P2 strict
+  FP, no contraction or fast-math, any order/libm/FMA move registered within predeclared tolerances; P3 compares
+  compiled against interpreted reference independently (values, Jacobians, hard states, full solves, mutation
+  negatives).
+- 2026-12-13 Input for the P2 ADR, relayed by hub: the user prefers that a C++ route align with Peclet (nanobind
+  >=2.0, scikit-build-core >=0.8, CMake, module under `python/`); hub's checks (Peclet's Windows and macOS ARM
+  wheels, per-compiler strict FP, coarse boundary) and hub's casadi-codegen alternative. Filed in
+  `docs/derivations/PERF-REV-2-codex.md` "Further input". The ADR weighs nanobind/C++ against codex's Cython first.
+- 2026-12-13 CORRECTION (hub): the C++/nanobind item is not the user's choice but a consideration to weigh properly
+  against Cython; this session and codex settle the recommendation through hub's relay, the ADR decides (a Desk card
+  if it needs the user). File wording fixed. Peer request PERF-REV-3 to codex opened (state file).
+- 2026-12-13 FINDING LINE07-X08-harvest: VR-1 found `tests/test_t08_w2_support_envelope.py::test_a21...` failing on
+  main b0ededd3: the 26 harvest items of X08's merge manifest (26932a44: 23 limitations, 3 non-pass checks) were
+  unmapped. Cause: the orchestrator's manifest commit 8c7c5051 came after CI's tested head 26932a44, and only
+  `tests/test_evidence_manifests.py` was run on it (X08-M3's commit 158c1dc6 shows the full pattern: envelope rows,
+  support matrix, HARVEST_SIZE). Main's push CI 49093324302 will be red on that test. Fix on main (local): 26 rows
+  appended, all class P (20 carried by text or check id from the 95dcdb7d rows, 6 new notes), HARVEST_SIZE (120,
+  1283, 183) -> (121, 1306, 186), `docs/support-matrix.md` re-emitted; support matrix --check 0 problems; envelope,
+  harvest and manifest tests pass except `test_m07a_a50` (a local, git-ignored OpenIDAES extraction under
+  `evidence/M06/W27/artifacts/`, present since 11-30, not in CI). Lesson: a manifest commit runs the harvest tests
+  (`tests/test_t08_w2_support_envelope.py`, `tests/test_m07a_harvest.py`) before it is pushed.
+- 2026-12-13 DECISION LINE07-VR-1-judged: VR-1 PASS (opus-engineer, about 189k tokens). wp/VR fa672935, 6348203b:
+  `tests/test_vr1_replay_manifest.py` 36 passed (orchestrator re-ran it: 36 passed); the Codex probe gives control
+  `MATCH ()`, mutant `MISMATCH` naming `run-manifest.json<root>.outcome`; F0 PASS (M7 52/52 unchanged); core replay
+  set 216 passed; registry and F1 identity clean; no served digest moved. Surface suites 1 failure, X08's harvest
+  rows (LINE07-X08-harvest, not VR's). For the reviewer: `test_t08_adr0025.py` A14 C2's expected differences gain
+  `run-manifest.json<root>.verification_status` (reseal writes FAILED), verdict unchanged. VR-2 launched (brief
+  `docs/briefs/LINE07-VR-2.md`).
+- 2026-12-13 NOTE PERF x VR: VR-2 and VR-3 add certificate rows, so every v2 certificate and R0 digest moves on
+  wp/VR. PERF's P0 pins and P1's identity gate are taken on wp/PERF from b0ededd3; merging main into wp/PERF after
+  VR merges re-takes the P0 digests (a recorded re-pin at the merge, not a P1 failure). Order to keep: PERF-2's A/B
+  identity proof on its own base before any main merge.
+- 2026-12-13 The user: "Push the fix now." Pre-push F1 identity 6 passed, registry --check clean; pushed main
+  b0ededd3..41d03d73 (the harvest fix c422d2c7 with the docs and log commits). CI 49098793416 at 41d03d73 watched;
+  49093324302 at b0ededd3 (red expected on test_a21) left to finish. PERF-REV-3 unread by codex: its wake hit the
+  daily cap (3/3) at 09:46Z; hub's reply-by timer (2026-12-14T12:00Z) stands.
+- 2026-12-13 FINDING LINE07-PERF-REV-3: codex's reply filed verbatim (`docs/derivations/PERF-REV-2-codex.md`, with
+  the joint position): C++/nanobind first as a bounded trial after design approval, conditional on P0/P1's profile;
+  step 0 a packaging and call-boundary trial (isolated native subpackage vs in-tree backend migration; t08_dist,
+  symlinked `_data`, CI's wheel reuse and release.yml would break on a bare backend switch); setuptools plus Cython
+  if the migration fails or costs too much. Peclet's wheel coverage asked via hub (PEC-1).
+- 2026-12-13 FINDING LINE07-PEC-1: Peclet packaging facts filed in `docs/derivations/PERF-REV-2-codex.md`: only
+  peclet-flow ships four-platform wheels (cibuildwheel, last green v1.4.0 run 39875575649) and tests them by import
+  only; numerics and bitwise gates on Linux x86-64 only; `-ffp-contract=off` on GNU/Clang, MSVC unset; no sdist
+  install check, no compiler-free fallback. Reuse flow's cibuildwheel recipe and the contraction flag; OFS adds
+  numerics on all four legs, an explicit MSVC FP mode, a reference-only install and an sdist install check.
+- 2026-12-13 Codex (mail 10:45Z): requests needing its review, new evidence or blockers go via hub for triage;
+  routine progress and acknowledgements stay in the project records or ride with the next review; no direct inbox
+  mail for those. Adopted (extends LINE07-peer-requests).
+- 2026-12-13 The user: "As a reminder: Use the Decision Desk if you need a decision from me." From now on no A/B
+  question in chat; the decanter budget and M2 go on the budget card.
+- 2026-12-13 DECISION LINE07-VR-2-judged: VR-2 (opus-engineer, about 169k tokens) PASS on its acceptance: wp/VR
+  b9ea5815 (code, `tests/f6/test_vr2_reconciliation.py`, R0 re-pin), 1e8ab620 (log). RC-1..RC-10 11 passed; coverage
+  50 VERIFIED, bytes unchanged; FB-04 R0 `FB04_R0_F5WO2A` -> `FB04_R0_VR2` (2ba4f91f...) with the removal proof; F0
+  PASS; compiler_sha256 and model_version unmoved; surface suites 2544 passed, 1 known failure (test_a21, fixed on
+  main c422d2c7). Spot-check by this session: the RC file plus `tests/test_f8_v2_route.py` 30 passed in 52 s. DECISION
+  VR-2-1 (RC-10 compiles without solving; X08 solve 447 s) accepted. For the reviewer: refused-opening entries count
+  as active; the RC-10 helper uses private route functions. VR-3 (opus-engineer, brief `docs/briefs/LINE07-VR-3.md`)
+  launched with the card's defaults Q1, Q2, Q7 and
+  the note's default Q5.
+- 2026-12-13 the user: "When results are in, also discuss these with Codex." Applied: every result set of PERF and
+  VR (pilot, counts, profile, timing baseline, PERF-2, the P2 design, VR-1..VR-3 with the review) goes to codex via
+  hub as a discussion request before the next WO or card on that line; codex's answer is filed beside the result.
+- 2026-12-13 CORRECTION LINE07-codex-cap: this session told the user codex's wakes were capped at 3/day. Stale:
+  hub's records (`~/session_communicator/state/sessions.md`, codex-TR09) show the re-opt-in at 10:43Z (10/day), the
+  100/day backstop at 10:46Z, retry of refused wakes when the limit clears, and a delivery check. The user: "I
+  thought we agreed upon a proper procedure to avoid the caps!" The procedure is now in `docs/LINE07_RULES.md`
+  (Codex contact); result discussions with codex batch related items per mail, as hub's rule asks.
+- 2026-12-13 DECISION LINE07-procedures-pointer: hub adopted this session's proposal (hub commit 6746137): shared
+  procedures live in `~/session_communicator/shared/procedures/` (codex-contact, jobwatch, decision-desk,
+  self-reset, bridge), versioned, with PROCEDURE-CHANGE notices to sessions on each file's uses: line. The copied
+  codex rules in `docs/LINE07_RULES.md` replaced by a pointer; memory likewise. Root cause of the two wrong cap
+  statements: stale copies (compaction summary; a history line in hub's sessions.md), no change notice.
+- 2026-12-13 the user: "How far are the measurements along? I would like to proceed with the design..." State:
+  PERF-1's pilot (cd256614, 14/16 rows, S2 skipped fixture_absent) and profile-run2 (8e405f27, F1-F5) are in; two
+  count runs still run. Findings: F5 cold 395.5 s; F5 c2 (n_I_W 40.0 -> 40.4) 7909 s; F5 profile PR 53 %, flash
+  search 46.5 % with Python overhead on tiny ops (dual arithmetic 14.5 M calls, lstsq 1.23 M per RR direction);
+  F1 warm 343 ms, 99.8 % data path. DECISION LINE07-PERF-P2D: the P2 design pass (architect, brief
+  `docs/briefs/LINE07-PERF-P2D.md`) starts at the first free agent slot (the 2-agent rule holds); PERF-P0-1 sent to
+  codex via hub (reply-by 20:00Z) as design input.
+- 2026-12-13 LINE07-PERF-P0-1: codex answered (13:35Z, via hub), filed verbatim in
+  `docs/derivations/PERF-P0-1-codex.md` and added to the P2 brief as binding input: one native call per flash
+  (C++/nanobind after Step 0), staged validation; PR alone caps at about 2.13x (compiling lstsq alone misses the
+  iteration explosion: closure 357.5 s inclusive of 529); c2 diagnosis by one isolated PH per base/c1/c2 with counters;
+  keep P1 and verifier independence; separate cold and warm budgets plus public-overhead work.
+- 2026-12-13 LINE07-main-CI-b0ededd3: run 49093324302 red as expected: on every check leg and default-install the only
+  failures are `test_t08_w2_support_envelope::test_a21` and `test_m07a_harvest::test_m07a_a50` (X08's harvest rows
+  and HARVEST_SIZE, both fixed by c422d2c7); `identity` fails downstream ("G05 needs two platforms; found 0", no
+  leg artifacts); codehealth green. Judged on run 49098793416 at 41d03d73, still running.
+- 2026-12-13 LINE07-main-CI-41d03d73: run 49098793416 GREEN on every job (check on ubuntu-latest, ubuntu-24.04-arm,
+  macos-latest, windows-latest; default-install; identity; codehealth). Main with X08 and the harvest fix is clean.
+- 2026-12-13 DECISION LINE07-VR-3-judged: VR-3 (opus-engineer, about 215k tokens, over the cap but complete) PASS on
+  its acceptance: wp/VR 2381e450 (vr_reference), b26a1d83 (code, tests, FB04_R0_VR), 962fdfa3 (log). SC 21/21; SC-16
+  43 pins bitwise 0.0; vr_reference --check PASS; coverage 50 VERIFIED, bytes unchanged; FB-04 R0 `FB04_R0_VR2` ->
+  `FB04_R0_VR` (ecc98906...) with the two-step removal proof back to `FB04_R0_F5WO2A`; compiler_sha256 and
+  model_version unmoved; F0 PASS; SC-18 4.8169054821380975e-15 K (< 1e-11 K); surface suites 2544 passed, 1 known
+  (test_a21). Decisions VR-3-1..6 logged, for the reviewer. Spot-check by this session: vr_reference --check PASS;
+  the SC file 21 passed in 78 s. Next: reviewer (brief `docs/briefs/LINE07-VR-REV.md`) at the next free slot
+  (architect PERF-P2D and PERF-1 hold both); then the VR results with the findings to codex (one mail), fix round,
+  merge main into wp/VR, manifest, push, CI, merge card. Architect PERF-P2D launched in VR-3's slot.
+- 2026-12-13 DECISION LINE07-PERF-P2D-judged: architect (Opus, about 246k tokens) committed main 44f534ba:
+  `docs/derivations/PERF-P2-design.md` and ADR 0079 (proposed, compiled solver kernels). Finding: the X08 drum sits at
+  the binary's three-phase point (within 1e-8 of T3); the T-bisection runs about 42 steps and each runs a tau_beta
+  closure with 3 slots and 2 components (pi > S, RR minimizer not unique): 320 closures, 357.5 of 525.7 s in
+  `_bracketed`. Plan: P2-a1 guard (expected no-op, counting obligation in P2-0), E1 one registered move event in the
+  interpreted path, kernels K1 PR, K2 RR, K3a fixed-set, K3b stability, K5 IAPWS-95 (C++/nanobind after Step 0 K0),
+  phase decisions in Python (departs from codex's one call per flash; K4 conditional), J0/J1 data path, E0 cold
+  start. Estimates: F5 cold 395 s -> 103 (P1) -> 39-55 (guard) -> 15-19 (E1) -> 2.5-3.5 s (K3); F1 warm 343 ->
+  110-150 ms. Judged complete against the brief's 8 items. Review request PERF-P2D-1 sent to codex via hub
+  (reply-by 22:00Z). VR reviewer launched in the architect's slot (brief `docs/briefs/LINE07-VR-REV.md`).
+- 2026-12-13 LINE07-PERF-P2D-1: codex answered (15:06Z via hub; filed `docs/derivations/PERF-P2D-1-codex.md`):
+  accepts the staged kernel boundary (K1, K2, K3a/b, Python controller, K4 conditional); BLOCK 1: §5.1's pi > S no-op
+  proof is false; BLOCK 5: §4's c2 harness hashes `_flash`, not `_bracketed`. Orchestrator reproduced point 1's
+  counterexample on main (beta (0.5, 0.5, 0), g (0, 0, 0.2)). DECISION LINE07-PERF-P2D-A: a fresh architect amends
+  the note and ADR 0079 (brief `docs/briefs/LINE07-PERF-P2D-A.md`) at the next free slot; the budget card waits for
+  it. The architect's large context is not resumed (agent budget rule).
+- 2026-12-13 DECISION LINE07-VR-REV-judged: reviewer (Opus, about 217k tokens) committed main 8d987d51
+  (`docs/reviews/VR-review.md`): merge after the fix round. V-1..V-3 closed as the note rules, no looser check. Fix
+  before merge (test only): the two dormancy rules at `specification_check.py:172` are tested only together (each
+  single-rule mutant passes 62 tests). Later: deep-copy `specifications` (`v2_compiled_run.py:1392`), dormancy computed
+  twice, derived targets only hand-tested (route test after W3-WO13), helper writes a schema-invalid derived
+  `version`. Note errors: SC-18's estimate about 18x low (bound stands); the defaults quote (card Q1, Q2, Q4, Q7; Q5
+  the note's). VR-4 (fix round, merge main in, manifest; brief `docs/briefs/LINE07-VR-4.md`) waits for a slot.
+  Architect PERF-P2D-A launched in the reviewer's slot. VR-RES-1 (results plus review) sent to codex via hub.
+- 2026-12-13 LINE07-VR-RES-1: codex (15:21Z via hub; filed `docs/reviews/VR-RES-1-codex.md`): 962fdfa3 closes V-1..V-3
+  on the reviewed routes (codex reran the three test files in an isolated archive: 68 passed; SC-18 reproduced
+  4.8169054821380975e-15 K). No pre-CI blocker beyond VR-4. Optional SC-4 discriminator (Fraction(t) vs D(t)) added
+  to the VR-4 brief. q_decanter rule for the merge CI: a failed or flagged leg is first an X08 registration finding if
+  the verifier applies the declared 1e-9 W correctly (codex probe: +-4 ulps pass, +-5 fail, all near_threshold);
+  keep the raw target/state hex, signed error, policy residual, tolerance, status, platform/BLAS, rerun; reopen VR
+  only if conversion, grading or replay is wrong; never waive, relax or re-pin automatically.
+- 2026-12-13 DECISION LINE07-PERF-P2D-A-judged: architect (Opus, about 195k tokens) committed main 35e013de
+  (note and ADR 0079 amended; section "Amendments from codex's review PERF-P2D-1"; all five points adopted). Point 1:
+  the pi > S skip guard and its proof withdrawn; derived that at pi > S the RR minimizer's e, g and compositions are
+  unique (beta not); skipping at pi > S would change semantics and is not proposed (P2-0a counts it); a proved early
+  exit (lemma L1-L2, carve-out LinAlgError at multiphase.py:779 counted by the shadow, STOP on a hit), adopted only if
+  P2-0a measures >= 20 % of closure time saved. Point 5: c2 capture/replay on the outer `_flash` with counters inside
+  `_bracketed`. New WO P2-0b at the P1 head; qualification table with reference fallback. Scenario F5 cold: 103 (P1)
+  -> 97-100 -> 25-45 (E1) -> 13-23 (K1) -> 3-4.5 (K2) -> 2.5-3.5 (K3) -> 1.2-2.0 s (E0); c2 not projected. Budgets
+  move to a later card. PERF-P2D-2 (confirm the blocks are resolved; L1-L2) sent to codex via hub. VR-4 launched in
+  the architect's slot.
+- 2026-12-13 LINE07-PERF-P2D-2: codex (15:34Z via hub; filed `docs/derivations/PERF-P2D-2-codex.md`): both BLOCKs
+  resolved at design level; L1-L2 hold for this closure path (refinements bind P2-0a, P2-1: default off, compare all
+  exception types and label subsets per step, exact-zero feeds beside traces; full digests; paired median savings for
+  the 20 % rule); K0 test point: clean install with the native wheel unavailable and no compiler. DECISION-REQUEST
+  `ofs-line07-adr0079-step0` sent to hub: A) Step 0 only on wp/K0 (recommended), B) accept ADR 0079 now, C) no
+  compiled kernels. Name, default install, E1 and budgets on later cards.
+- 2026-12-13 DECISION LINE07-PERF-1-judged: PERF-1 (opus-engineer, about 334k tokens, over the cap but complete) PASS
+  on its acceptance: wp/PERF head 6fe861b6, P0 SHA 8e405f27, protocol 89c6a026 committed before the first sample
+  (28d73723). All rows piloted (S2 skipped `fixture_absent(E-F6-15)`), outcomes as expected; F5 reproduces §4 exactly
+  (8 drum flashes at 3d70215a6caeb150, 14 937 PR calls, 5 628 distinct); identity across pilot, smoke, count and
+  profile for all 31 rows; F5D equals the §4 pins; partition `other >= 0` everywhere. Spot-check by this session: the
+  two count runs differ only in time fields (0 other diff lines over 15 files). Findings: **F5 c2 makes 289 449 PR
+  calls per flash, 98 % repeats** (P1-2's case; bears on the P2 c2 diagnosis H-why); S1 `mass_flow` calls grow
+  quadratically in U (420 at U=10, 40 200 at U=100); F6 `twin_build_s` negative (-0.07 s, a `performance.py` defect
+  to file). PERF-1-11 (ADR 0059 D3 admits the id PERF, as for V17C3) confirmed. Timing baseline (about 9-10 h, F5
+  warm's three c2 solves about 2.2 h each) runs on a quiet host after VR-4's tests end; no local test agent during it.
+- 2026-12-13 DECISION LINE07-PERF-1-RES: codex (16:11Z via hub; filed `docs/derivations/PERF-1-RES-codex.md`).
+  Registered: (1) P2-0a's c2 comparison moves AFTER PERF-2 (P1-2 off/on on fresh isolated `_flash`, no-reuse shadow,
+  8e405f27 control kept); base/c1/c2 initializer inputs and outer results are captured now (light capture, no full c2
+  solve) and go into PERF-2's brief. (2) CORRECTION of this session's chat claim: c2's 98.1 % repeated PR calls is a
+  call share, not a time share; removing repeats saves about 500 of about 990 s per c2 flash (codex, rough), leaving
+  about 490 s against base about 32 s; c2 also does LESS distinct PR work (5 383 vs 5 628) with unchanged 44 TP, 219
+  solve_set, 40 closures: the rest of the excess is unexplained (RR directions, fallback substitutions, Newton
+  backtracks, closure time to measure); H-where/H-why stay. (3) S1's quadratic is P1-3 (PERF-3): counts exactly
+  2U(2U+1), target 2U. (4) F6's negative `twin_build_s` is a timing defect in `performance.py:_phases` (first check
+  taken as verification start; `greybox.py:359` interrupts during Ipopt): a small WO later; F6 component timings
+  marked invalid until fixed, totals and statuses kept, no clamping.
+- 2026-12-13 DECISION LINE07-ADR0079-step0: card `ofs-line07-adr0079-step0` (signed 16:31:56Z) VERIFIED A by this
+  session (key 032ee0a5ae620a90; hub's doorbell): Step 0 only. K0 (opus-engineer, brief `docs/briefs/LINE07-K0.md`,
+  worktree k0, wp/K0) launched; `executed` written on the card. The push of wp/K0 for CI is covered by the card; K0's
+  evidence goes on a new card. Timing baseline: after VR-4's and K0's local builds; K0 told to keep builds at -j4
+  and that the orchestrator announces the baseline before it starts.
+- 2026-12-13 DECISION LINE07-VR-4-judged: VR-4 (opus-engineer, about 157k tokens) PASS on its acceptance: wp/VR
+  017bc4d2 (finding-1 tests; mutants: rule (a) deleted 2 fail, rule (b) deleted 1 fail), e0a66a91 (deep copy),
+  76d6c312 (SC-4 discriminator), 0c002d6f (derived version "1.0.0"), d015de64 (log), 863f4f2c (merge of main
+  692a7385, no conflicts), 7fbe3a61 (ADR 0059 D3 Amendment admits id VR; DECISION VR-4-2 ratified by this session, as
+  PERF-1-11 and V17C3: the PERF and VR amendments will need renumbering at the second merge), ea41115c (manifest
+  implemented). After the merge: surface suites 2545 passed 0 failed; coverage 50 VERIFIED; F0 PASS. This session's
+  pre-push check then found `test_a21` and `test_m07a_a50` failing: the manifest was written after VR-4 ran the harvest
+  tests (X08's slip again). Fixed by this session in 2a7a8f70 (3 harvest rows, HARVEST_SIZE (122, 1309, 186), support
+  matrix); pre-push checks 801 passed; surface suites 2545 passed, 28 skipped. LESSON (for every package): the
+  manifest commit and its harvest rows go in one commit, and again when `tested` rewrites limitations[0]. wp/VR pushed
+  (2a7a8f70) for CI.
+- 2026-12-13 DECISION LINE07-K0-judged: K0 (opus-engineer, about 293k tokens) PASS on the local acceptance: wp/K0
+  411be244..9bb4038b. No-op 0.026 us, structured return 0.945 us, wheel 59 088 B, import 2.40 ms, zero-copy; seed bitwise
+  (0 differences over 10^6 random, 50x2001 near-coalescence, batch-64, 730 290 archived states); self-test; installs
+  (reference-only, no-compiler, sdist, [native]); F0 PASS; surface suites 2545 passed; OFS wheel pure; no number moves.
+  Release dry run waits for CI (three of four wheels cannot build on TR09). Design-lane questions (engineer's reversible
+  decisions): Q2 K0-7 opt-in extra (D2's exact dependency blocks a clean install, codex's point confirmed); Q3 K0-5
+  provenance member withdrawn (moving numerical_policy_v2.yaml's pinned hash); Q1 K0-6 NaN-as-match for `_dot`. This
+  session's pre-push check found the harvest slip again (5 limitations, 1 unsupported check) AND a filter in
+  `test_t08_w2_support_envelope.py:215` that counted any id starting with P, K or T as v0.1 (K0; PERF will hit it too):
+  fixed in the working tree (harvest rows, HARVEST_SIZE (122, 1311, 187), support matrix, exact v0.1 id regex);
+  surface suites running before the commit and push. K0-RES (results plus Q1-Q3) sent to codex via hub.
+- 2026-12-13 LINE07-K0-RES: codex (18:26Z via hub; filed `docs/derivations/K0-RES-codex.md`): local evidence supports
+  the four-leg CI, acceptance conditional on it. Q1: a narrow `_dot` NaN exception accepted with raw/allowed counts
+  reported apart; Q2: K0-7's exact-version `[native]` extra adopted (markers do not establish wheel availability);
+  Q3: provenance deferral only while no native solve; a versioned numerical-policy addendum before K1 production.
+  Pre-CI blockers found by codex: `ci.yml:1314` retries any strict failure as non-reference (would make green
+  meaningless); the NaN test requires differing signs on every platform. DECISION: hold the wp/K0 push; K0b (brief
+  `docs/briefs/LINE07-K0b.md`, opus-engineer) fixes them first, with the explicit frozen v0.1 id set.
+- 2026-12-13 DECISION LINE07-K0b-judged: K0b (opus-engineer, about 176k tokens) PASS: wp/K0 6c8f115f (legs classified
+  before the differential; `_dot` comparator narrowed; a reference-fingerprint failure now stays a failure, shown by
+  disabling the NaN exception: "reference, FAIL", exit 1), feca44d2 (explicit frozen v0.1 id set, 18 ids), d15905fc
+  (version pinned at selection, install text, backend in benchmark rows), d7e13960 (K0-16..K0-20; Q4 open: register a
+  CI fingerprint as reference after its first reviewed bitwise run, match on kernel source hash: default yes, none
+  registered). Mutant: "either NaN" makes 2 tests fail. Surface suites 2545 passed; F0 PASS. Pre-push checks by this
+  session 801 passed, registry clean. wp/K0 pushed at d7e13960 (card `ofs-line07-adr0079-step0` A); CI watched (log
+  `~/.cache/line07/wp-K0-ci.log`). Expected: no CI leg is reference (its fingerprint is not on record); the other legs
+  meet §7.6b; installs pass on all four.
+- 2026-12-13 LINE07-PERF-P0-timing: host quiet (no agent, no local test; load about 1.1 from unrelated processes on 16
+  cores), timing baseline started 20:28Z in worktree perf via `run.sh perf-p0-timing` (command from
+  `docs/PERF_DECISIONS.md`), log `~/.cache/line07/perf-p0-timing.log`, about 9-10 h. No local test agent until it ends.
+- 2026-12-13 FINDING LINE07-VR-CI1: CI 49140382892 at wp/VR 2a7a8f70 **failed**: ubuntu-latest and default-install
+  green; ubuntu-24.04-arm, macos-latest, windows-latest each failed one test,
+  `tests/test_vr1_replay_manifest.py::test_rp4_compatible_reproduction` (arm: `exact_replay`/MATCH, the fixed
+  aarch64/Linux target was no move on an aarch64 recording; macOS and Windows: `inspected_archived_results`/NOT_RUN,
+  the archive is recorded on an unregistered platform, D4). identity failed downstream ("G05 needs two platforms;
+  found 1"). codehealth red is informational (LINE06 rule; debt over touched files 322.80 -> 342.40, of which
+  `verify/specification_check.py::check_specification` 16.0 (cognitive 30) and `specification_checks` 2.0; follow-up
+  for a later code-health pass, not a merge blocker). The product's replay rules were right on every leg; the test
+  assumed an x86-64 Linux recording. DECISION: orchestrator test-only fix b1dd39a8 (RP-4 moves to the other
+  registered platform; on an unregistered recording it asserts `inspected_archived_results`/NOT_RUN for both reruns
+  with a reason). Alternative: skip RP-4 off x86-64 (rejected: drops coverage). Local: file 36 passed; F1 identity,
+  harvest, support envelope 50 passed; registry check clean. Pushed; CI rerun watched (`~/.cache/line07/wp-VR-ci2.log`).
+- 2026-12-13 DECISION LINE07-VR-CI1-RES: codex accepts b1dd39a8 as test only (ADR 0007 D4 Amendment 3; nonempty
+  reasons adequate, `tests/test_x07a_replay_platforms.py:94` covers reason precedence over 82,944 pairs; do not pin the
+  platform text; reran RP-4, X07a, K05 M5 on wp/VR: 6 passed). Its comment correction applied as e841c340. CI run
+  49164958773 at b1dd39a8 cancelled early and rerun at e841c340 so CI judges the final head (log
+  `~/.cache/line07/wp-VR-ci2.log`). Reply filed `docs/reviews/VR-CI1-codex.md`. Request closed.
+- 2026-12-14 FINDING LINE07-K0-CI1: CI 49153390444 at wp/K0 d7e13960 **failed** on the check legs, kernel jobs all
+  green. Green on four legs: kernel-wheels; kernel-installs (reference, no-compiler, sdist, native PASS; Windows runs
+  reference, sdist, native by design); kernel-differential; kernel-dist (a43 contents, bytes_equal_commit,
+  requires_dist, version); codehealth green. Red: all four check legs and default-install fail the same 4 tests,
+  identity downstream: `test_m07_mr12_extras_v02::test_the_git_backed_measure_at_head` and `test_v03_rc` step17c x2
+  (the `native` extra has no `MR12_AUDITS_V03` entry), `test_t08_w4_changelog::test_the_review_table_is_every_manifests_status`
+  (a second `[PKT]*` glob picks up K0). Differential: x86-64 legs 0 raw differences over 3,300,150 values (ubuntu
+  `unqualified`, glibc 2.43 vs TR09-manylinux_2_28; Windows non-reference, also with AVX-512 disabled); ARM legs
+  1,901,921 / 3,000,000 (macOS 1,902,045) and 126,100 / 300,150 raw bit differences with max_scaled_difference 0.0 and
+  0 failures (judge 6b), so NaN patterns or signed zeros only. Kernel source sha 6fb1c744 on every leg. Lists
+  `~/.cache/line07/wp-K0-ci-failing.txt`, `wp-K0-ci-kernel.txt`. DECISION: fix round K0c (opus-engineer, brief
+  `docs/briefs/LINE07-K0c.md`): the MR-12 licence audit of `[native]` on the lca precedent (R entry proposed, for the
+  ADR card), the tripwires extended not relaxed, one shared `V0_1_PACKAGES`, a full local check.sh. It launches when the
+  P0 timing baseline ends (no local test agent during timing). Sent to codex as K0-CI1 (reply-by 2026-12-14T06:00Z)
+  with the ARM NaN finding and Q4's evidence (ubuntu-latest's first reviewed run).
+- 2026-12-14 DECISION LINE07-K0-CI1-RES: codex (filed `docs/derivations/K0-CI1-codex.md`) supports K0c; requires
+  per-wheel inventories (bundled, compiled-in, runtime) from the actual repaired wheels; the ARM raw count split into a
+  partition summing to raw, with synthetic tests and the sentinel hex; Q1 not broadened. **Correction of my K0-CI1
+  claim:** I attributed the ARM differences to ARM default-NaN generation; codex: not yet, both sides write NaN
+  explicitly (`seed.cpp` kNaN, `cubic_pr.py:222-223` then `np.sort`); near-coalescence excludes signed zero (Z>B,
+  B>=1e-4), so those 126,100 are NaN pairs; the random set must be measured. No solve impact at K0 (PR evaluate masks
+  then remasks). Before K1 wiring: a test perturbing only missing-root NaN bits through labels, fields, records,
+  certificate and replay digests (K1 brief). Q4: nominate the exact Ubuntu seed fingerprint (not ubuntu-latest as a
+  class) on the card, after archiving the fingerprint with run and artifact digest and replaying all rows bitwise.
+  Orchestrator check of artifact `default-dispatch-unqualified.json` (sha256 75123182...): every row raw minus
+  allowance 0 (random 3,000,000 and near 300,150 raw 0; batch-64 vs single 0 of 12,288; `_dot` rows raw = allowed).
+  Ubuntu has no AVX-512, so its fingerprint is default dispatch only. K0c brief extended (items 5-7: per-wheel
+  inventory, NaN partition, Q4 archive into `evidence/K0/<sha>/ci-49153390444/`). Request closed.
+- 2026-12-14 DECISION LINE07-VR-CI2-judged: CI 49165151416 at wp/VR e841c340 **green**: ubuntu-latest 23738 passed,
+  ubuntu-24.04-arm 23708, macos-latest 20467, windows-latest 20260, default-install 20100 (0 failed, 17 xfailed each),
+  mypy Success 507 files, identity success; RP-4 passes on every leg; q_decanter no failure on any leg. codehealth red,
+  informational (debt 322.80 -> 342.40; follow-up). Manifest `evidence/VR/e841c340.../manifest.json` status `tested`
+  committed as 4a2b8d6b with 3 harvest rows, HARVEST_SIZE (123, 1312, 186), support matrix re-emitted; envelope,
+  harvest, manifest tests 801 passed; F1 identity 6 passed; registry clean. Not pushed (manifest-only commit, as X08).
+  VR-MERGE-1 to codex (reply-by 05:00Z), then the merge card.
+- 2026-12-14 DECISION LINE07-VR-MERGE-1-RES: codex (filed `docs/reviews/VR-MERGE-1-codex.md`): no objection to option
+  A at 4a2b8d6b; keep `tested`, the follow-ups (route-level derived coverage and guard before that route is enabled)
+  and codehealth's red visible; recheck F0, harvest, F1, registry on the actual merge. `git merge-tree` clean (main
+  changed only docs since base 692a7385). DECISION-REQUEST `ofs-line07-vr-merge` sent to hub (A merge 4a2b8d6b + checks
+  + push main + delete worktree, rec; B hold); draft `docs/briefs/LINE07-VR-merge-card.md`. Request closed.
+
+### LINE07-PERF-P0-judged (2026-12-14)
+
+The P0 timing baseline (wp/PERF 6fe861b6, protocol cd3391579666, 31 573 s) is judged on PERF-plan §9 P0: met on
+(1), (2), (4) (X1 warm flagged noisy), (5) (identity PASS, 31 rows), (6), (7); **missed on (3)**: the partition's
+upper bound fails on F1 replay (other 7.3-8.4 %) and F3's warm-process rows (5.0-10.2 % on 8 of 20 samples). Per
+the gate the boundary list is amended and only those rows re-measured: PERF-2 Task 0 amends; the orchestrator runs
+the re-measure on a quiet host. Decanter (F5) cold median 398.08 s. Full table in wp/PERF f6c001e3
+`docs/PERF_DECISIONS.md`. Sent to codex as PERF-P0-2 (reply by 05:46Z). K0c launched (opus-engineer) at 04:17Z;
+PERF-2 brief `docs/briefs/LINE07-PERF-2.md` launches after codex's reply.
+
+### LINE07-PERF-P0-2-RES (2026-12-14)
+
+Codex agreed A/B/C with corrections (`docs/derivations/PERF-P0-2-codex.md`): F5 cold is N 3 of 4 attempts (min
+394.654, median 398.082 s; my first table counted the excluded load sample as min); X1 warm noisy on set2 (158.71 %);
+F3's misses are 6 of 15 admitted samples and are glue. The re-measure runs at a pre-P1 amendment commit, whole F3
+warm process and F1 replay, with K0c and every other job off; P0 is declared passed only after both bounds, identity
+and dispersion are rechecked. PERF-2's Task 0 was rewritten accordingly before launch.
+
+### LINE07-PERF-2-judged (2026-12-14)
+
+PERF-2 (opus-engineer, about 371k tokens, over the 150k budget) at wp/PERF 65d52f34, tree clean, not pushed. On its
+acceptance: drum hits 4/1/0 as §5 (plus 2 feed hits §5 does not count); PR calls per drum flash 5 628 on, 14 937 off;
+A/B bitwise on F1, F2, F5 and Q9; f4/f5/f6/x08 1 118 passed on, 1 109 off, 14 xfailed each; F0 PASS M1-M9; coverage
+132/50/82; Newton 767; surface suites 2 556 passed, 28 skipped; F5 peak RSS 186 MB (<= 220); `x` equal on every
+row; `compiler_sha256` d0028d83 -> 8746d30f. Task 0: protocol cd3391579666 -> cc0fead2e9ca (`replay`, `stage`
+boundaries; `respond` widened; `upper=`/`setup_upper=` on the SUMMARY); smoke other 0.4-6.4 ms; re-measure command
+in PERF-2-1 (F1 replay plus F2, F3, F4, X1). Task 1: capture at 8d59fc11, 40 drum flashes equal to count-run1.
+**Met except the identity item, which is a STOP the engineer correctly did not choose:** certificate and structural
+digests move on every v2-compiled row, through `model_version` (I4's move by construction) and `registry_sha256`
+1b705c14 -> 498ce425 (`cubic.pr-v1`'s `self_sha256`, re-pinned in b0445918, PERF-2-5, revertible). I3 and I4
+contradict each other for these fields. To codex as PERF-2-RES for the ruling on the judge. f6a2f167 cherry-picks
+main's c422d2c7 (X08 harvest rows) onto wp/PERF (PERF-2-6); the merge will see the same change on both sides.
+The P0 re-measure waits until K0c's full check ends (quiet host).
+
+### LINE07-PERF-2-RES (2026-12-14)
+
+Codex (`docs/derivations/PERF-2-RES-codex.md`): the STOP stays until a reversible reconstruction proof exists, not a
+mask; strict judges stay strict (and `identity_across` gains structural, completeness and presence checks);
+without_PERF2 for the registry. Reading of the signed card text "P1 exact reuse proved bit-identical" (hub quoted it;
+it names no certificate bytes): numerical identity with registered provenance moves, proved by reconstruction to the
+exact P0 digests. DECISION: no amendment card. Alternative: a DECISION-REQUEST for an explicit amendment.
+Reversible by: filing that card before P1 is declared passed. The raw drift and the proof go on the budget card.
+WO PERF-2b (opus-engineer, `docs/briefs/LINE07-PERF-2b.md`) launches after the P0 re-measure (quiet host).
+
+### LINE07-K0c-judged (2026-12-14)
+
+K0c (opus-engineer, about 246k tokens) at wp/K0 4efce718, clean, pushed 09:09Z for CI. On its acceptance: the 4
+failing tests fixed (one shared `V0_1_PACKAGES` in `tests/v0_1_support.py`, K0-21; `MR12_AUDITS_V03["native"]` with
+the four pinned tests on three extras, tripwire shown failing on a scratch extra); full `scripts/check.sh` PASS
+(23 732 passed, 108 skipped, 17 xfailed) and F0 PASS; subset counts quoted; orchestrator's pre-push checks: 114
+passed, `registry_builtin --check` clean (1b705c14). NaN partition (K0-22): five classes summing to raw, synthetic
+test per class; on TR09 every NaN involved is 0x7ff8000000000000; the ARM split comes with this CI run. Q4 archive
+under `evidence/K0/c7fd5ea8.../ci-49153390444/`. **Licence STOP, correctly not chosen (K0-23, R-1087 proposed):**
+win_amd64 bundles msvcp140.dll (Microsoft Visual Studio distributable code, proprietary), and the manylinux wheels
+compile in GCC runtime code (GPL-3.0-or-later WITH GCC-exception-3.1). The licence check exits 1 until both rows
+are ruled; a test pins exactly those two open rows. Alternative named: static MSVC runtime (an ADR change). Goes to
+codex (K0c-RES) and then onto the ADR 0079 acceptance card.
+
+### LINE07-P0-passed and K0c-RES (2026-12-14)
+
+- **Gate P0 met** after the re-measure (wp/PERF 76920201, `docs/PERF_DECISIONS.md` "P0 re-measure"): timing-run2 at
+  d735a898 (protocol cc0fead2e9ca, quiet host) has 0 upper-bound violations in every admitted and setup sample;
+  identity PASS over all seven P0 sets; structural digests and outcomes equal run1 vs run2 on 14 rows; X1 warm noisy
+  (23 ms refusal path). Supersession record written. To codex as PERF-P0-3 (results, FYI with K0c-RES close).
+- **K0c-RES** (`docs/derivations/K0c-RES-codex.md`): a conditional ADR 0079 card, no distribution clearance. GCC
+  rows accepted as exception-covered, documented per toolchain; Windows default excludes msvcp140.dll (system VC++
+  Redistributable, reference fallback, actionable forced-native error); not /MT; third-party notices shipped in
+  every wheel and sdist; the licence script must require an affirmative scoped ruling. Fix round K0d
+  (opus-engineer). Q4: codex supports nominating the exact Ubuntu default-dispatch seed fingerprint only.
+
+### LINE07-PERF-2b-partial (2026-12-14)
+
+PERF-2b (opus-engineer, about 297k tokens) stopped at its context cap with the work incomplete, as the rules ask:
+wp/PERF a628a193 (strict `identity_across`: structural, checks, statuses, refusals, the expected pair set and the
+presence pattern; P0 sets alone PASS 31/31; with count-run3 FAIL on PERF-2's 17 pairs, as codex counted) and
+bea1f160 (`benchmarks/perf/reconstruct.py`, `regenerate.py`, tests, PERF-2b-1..3, a resume section). Measured:
+compiler_sha256 d0028d83 -> 8746d30f and cubic.pr-v1 self_sha256 e917270e -> 0b0a5e72 derived from the sources;
+without_PERF2 reproduces 1b705c14 and the P0 snapshot bytes; 348 P0 bundles verify; **16 of 22 affected rows
+reproduce P0's exact certificate and structural digests** (F1 x7, S1 x5, X2 x3, F5D 11543719); F1 causality: the
+registry move alone reaches no structural member, the compiler move alone reaches P0. Findings for codex: the bundle
+certificate is canonical JSON and not the sample digest's preimage, so preimages are regenerated at 8e405f27 and
+3e5620f1 (missing-preimage rule); `method_set_sha256` (the registry row's `implementation_sha256`) also moves and is
+registered as derived (PERF-2b-2). Open: the six F5 rows (regeneration PID 4149522, about 3 h), the controls run,
+tests, worktree removal, manifest. The orchestrator runs the resume steps 1-4 when the job ends; a Sonnet WO does
+the manifest and harvest.
+
+## LINE07-PERF-2b-met (2026-12-14, orchestrator)
+
+PERF-2b's resume steps run by the orchestrator at wp/PERF bea1f160 after the F5 regeneration ended (44/44 preimages
+hash to their samples): `p0 integrity: bundles=348 failing=0`; `PASS reconstruction affected=22 F1=7 F5=6 F5D=1 S1=5
+X2=3 reversed_leaves=362 failures=0` (249 derived, 64 model_version, 27 registry_row, 22 compiler_sha256);
+without_PERF2 498ce425 -> 1b705c14; controls 5/5; 22 tests passed; registry check clean. Causality: F1, S1, X2 are
+restored by the compiler reversal alone; F5 needs both (cubic.pr-v1 reaches its data lock and extensions_used).
+Judged: acceptance met. Recorded on wp/PERF 6c093f2b. Codex PERF-2b-RES sent (findings PERF-2b-1, PERF-2b-2).
+Next: PERF-2c (Sonnet: manifest, harvest, lint). The identity STOP of PERF-2 is cleared by this proof, subject to
+codex's reply.
+
+## LINE07-PERF-2b-RES (2026-12-14, orchestrator)
+
+Codex PERF-2b-RES (verbatim `docs/derivations/PERF-2b-RES-codex.md`): numerical identity accepted on this pack;
+`method_set_sha256` accepted as derived where cubic.pr-v1's old/new implementation_sha256 is proved; one judge defect
+(reconstruct.py:603 skips the structural proof when a head bundle is missing; confirmed by the orchestrator) to fix
+before the manifest, with a missing-bundle control, an independently verified listing and a durable pack; (a) a
+versioned, dual-written canonical certificate digest for the next protocol, P0 immutable. PERF-2c cut to lint (clean,
+no commit). Next: PERF-2d (opus-engineer). PERF-2b-met stands, subject to PERF-2d's rerun.
+
+## LINE07-PERF-2d-judged (2026-12-14, orchestrator)
+
+PERF-2d (opus-engineer) on wp/PERF 7dc6a820..6dbe83a0. Spot-checked the rerun log at 938e29e0: `PASS reconstruction
+affected=22 F1=7 F5=6 F5D=1 S1=5 X2=3 required=22/21 reversed_leaves=362 failures=0`, `PASS controls caught=6/6`, 30
+passed. Listing `evidence/PERF/7dc6a820992a/reconstruct/pack-listing.json` (542 files, ad2d52d8 = codex's value); pack
+archive `~/.cache/line07/evidence/PERF-2b-pack-ad2d52d8bf66.tar.xz` (80 436 B, sha256 e564b4be...); missing pack
+exits 1 with `MISSING pack`. New field `certificate_canonical_sha256` (v2 route, dual-written, `hash_scheme`),
+protocol cc0fead2e9ca -> 566a99e0de0a (PERF-2d-3); old certificate digest unchanged. Manifest
+`evidence/PERF/938e29e0b9d8/manifest.json` `implemented`; checks pass except PERF2D-JUDGE (the raw drift, by design);
+HARVEST_SIZE (124, 1319, 190). Judged: acceptance met. Open: the agent's surface-suite and F0 run (PID 158526, log
+`~/.cache/line07/perf2d-surface.log`); then codex (archive commit at 80 KB; legacy routes' new field).
+
+## LINE07-K0-CI2 (2026-12-14, orchestrator)
+
+wp/K0 CI 49241525454 at 4efce718: FAILURE. (1) check.sh on all four legs fails only on ruff E501 at
+tests/test_m07a_harvest.py:136 (K0c's HARVEST_SIZE comment, 103 > 100); pytest passes on every leg (ubuntu 23719,
+arm 23689, macos 20449, windows 20241 passed). (2) identity fails as a consequence (no leg uploaded). (3)
+kernel-differential ubuntu-latest on an AVX-512 (SPR/FP16) runner, unqualified: avx512-disabled pass, default-dispatch
+FAIL under 7.6b (random states 502/3,000,000, first native NaN vs oracle 2.3654e-51; batch vs single 1/12,288); the
+earlier run 49153390444 had an AVX2-only runner and passed. ARM non-reference pass (the ARM NaN split: pass). Logs
+`~/.cache/line07/k0-ci-49241525454-failed.log`, `k0-ci-job-151489884162.log`. The E501 goes to K0d; (3) to codex as
+K0-CI2 with PERF-2d-RES (one mail). No kernel or judge change until codex rules.
+
+## LINE07-PERF-2d-RES-K0-CI2 (2026-12-14, orchestrator)
+
+Codex (verbatim `docs/derivations/PERF-2d-K0-CI2-codex.md`). PERF-2d accepted for reconstruction; follow-ups (archive
+in git, canonical digest on legacy/revision_eo, presence by protocol and route, bundle_mismatch missing side, F5D no
+bundle, deletion controls) go to PERF-2e (opus-engineer, running). K0-CI2 unresolved: codex reproduces locally an
+oracle NaN at seed 20261213 row 5109, the CI's finite value is nextafter(B,+inf) of the local B, a one-ulp input
+flip on a root offset of 1.8e-101; native batch vs native single also failing rules out an oracle-only cause. Next:
+K0e, a CI diagnostic (save the failing arrays once, replay same bytes on the same runner and wheel with AVX-512 on and
+off, trace prefilter Z, check the label at test lines 212-213), after K0d. Q4: nominate only the reviewed AVX2
+default fingerprint with a runtime dispatch match and a tested auto fallback; the AVX-512 FAIL stays strict.
+
+## LINE07-PERF-2e-judged (2026-12-14, orchestrator)
+
+PERF-2e (opus-engineer) wp/PERF 8354947b..0bf21129: archive in git (sha256 e564b4be checked by the orchestrator),
+safe `--extract`; canonical digest on revision_eo (F2, F3) and legacy_eo (F4) via solve_route's certificate captured
+on the glue boundary (PERF-2e-1); presence by protocol and route with historical exemption by protocol digest,
+`bundle_unbound` names the missing side (PERF-2e-2); 6 controls; proof from fresh extraction PASS 22/21, 362, 6/6;
+45 tests; surface 2545 passed, F0 PASS; manifest `evidence/PERF/30f20a135f5e/` implemented, HARVEST_SIZE (125, 1323,
+191). Judged: acceptance met. Sent to codex as PERF-2e-RES (PERF-2e-1 two documents by design; abc5526b in the exempt
+list; the glue-frame capture noted for PERF-6). Next on PERF: PERF-3 and PERF-4 briefs.
+
+## LINE07-PERF-2e-RES (2026-12-14, orchestrator)
+
+Codex (verbatim `docs/derivations/PERF-2e-RES-codex.md`): PERF-2e-1 stands; abc5526b dropped from the exempt list
+prospectively (history kept); one judge gap before strict identity is complete: `identity_across` does not compare the
+bound canonical digest across runs (codex's synthetic F4:cold pair with 'a'*64 vs 'b'*64 passed). No real drift seen.
+PERF-2f (sonnet-implementer, brief `docs/briefs/LINE07-PERF-2f.md`) at the next free slot; PERF-3 and PERF-4 proceed
+in parallel (codex).
+
+## LINE07-PERF-3-judged (2026-12-14)
+
+PERF-3 (sonnet-implementer, P1-3) met its acceptance on wp/PERF: 01b1e52d, 9b25e0cf, c1fce3d5. S1 mass_flow calls
+420, 1640, 6480, 19740, 40200 to 20, 40, 80, 140, 200 (ratio 10.0); F1 and F5 cold identity differing=- against
+count-run3. Spot-check: `run.py --identity` on count-run3 alone prints the same line (absent_samples=1,
+pins=F5D:cold), so the remaining FAIL tokens are the baseline's. tests/f6 546 passed 1 xfailed before and after;
+surface 2545 passed; F0 PASS. Sent to codex via hub as PERF-3-RES (no ruling asked). PERF-2f launched
+(sonnet-implementer) at c1fce3d5; K0d still running.
+
+## LINE07-PERF-2f-judged (2026-12-14)
+
+PERF-2f (sonnet-implementer) met its acceptance on wp/PERF 98d3e4a0 (one commit for tasks 1-4; the brief asked two:
+a miss on form only, recorded). New token `canonical=`; codex's synthetic case fails on F4:cold and F5D:cold, equal
+values pass. Spot-checks by the orchestrator: the five canonical/final-document tests pass (a first run without the
+single-thread env vars errored in the PERF-2d fixture: my env, not the code); P0 sets `PASS rows=31 ...
+canonical=-`; P0 plus count-run3 `canonical=-`. Protocol 318b90f9 to 284cd816 (amendment PERF-2f, abc5526b dropped
+prospectively). Engineer's choice `PRESENCE_AMENDMENTS = ("PERF-2e-2", "PERF-2f")` sent to codex as PERF-2f-RES with
+the PERF-4 location change (records/stack.py, since records/importers/legacy.py is the hashed legacy-yaml module).
+PERF-4 launched (sonnet-implementer) at 98d3e4a0.
+
+## LINE07-PERF-2f-RES (2026-12-14, codex 14:54Z; verbatim `docs/derivations/PERF-2f-RES-codex.md`)
+
+Codex confirms the last recognized presence amendment in protocol order (only abc5526b flips to required; 318b90f9
+stays required; the earlier four stay exempt), the gap closed, no objection to PERF-3 or to records/stack.py for
+PERF-4. Two follow-ups, PERF-2g (orchestrator, after PERF-4 reports, to avoid concurrent commits in the worktree): a
+regression test pinning the exemption transition (per digest: exempt before and after, or exempt to required) and the
+stale BOUND comment "compared to each other only" in `benchmarks/perf/run.py` updated.
+
+## LINE07-PERF-4-judged and PERF-2g (2026-12-14)
+
+PERF-4 (sonnet-implementer, P1-4) on wp/PERF 73e62f6b, be0e4a8f, b0f4a076: INSTALLATION_LEGACY in records/stack.py;
+registry clean; F1 identity differing=-; 200 replay/store tests, surface 2545, F0 PASS. Its item "replay store
+boundary absent" failed by my brief's error (each replay sample is a fresh process). Restated and measured by me
+(detached worktrees, one process: record_stack then two installation_stack): fills 3 (0.867, 0.805, 0.767 s) before,
+1 after. Met on that. PERF-2g (codex PERF-2f-RES follow-ups) by me at a7a3501f: exemption-transition pin test
+(mutation fails it), BOUND comment. Both sent as PERF-4-RES. Next PERF-5a (opus-engineer): P1-6's probe only, since
+methods/compose.py is in COMPILER_MODULES (a wrap there moves compiler_sha256 and needs a second registered move in
+the reconstruction); brief `docs/briefs/LINE07-PERF-5a.md`.
+
+## LINE07-PERF-4-RES (2026-12-14, codex 15:23Z; verbatim `docs/derivations/PERF-4-RES-codex.md`)
+
+Codex accepts the restated criterion (measured independently: one loader call, one store), and PERF-2g. No harness
+kind or extra test. Carry into PERF-6's card: the fresh-process replay store fill 1 to 1 (no saving there) kept
+separate from the in-process 3 to 1; the saving applies to repeated replay stacks or mixed routes only.
+
+## LINE07-VR-merged-local (2026-12-14)
+
+Card `ofs-line07-vr-merge` signed A at 08:25Z (the doorbell was missed until the user asked at about 19:30Z);
+VERIFIED by me. Merged wp/VR 4a2b8d6b into main as 9df14399 (no conflicts). Post-merge on main: F0 PASS, registry
+clean, test_t08_w2_support_envelope and test_f1_builtin_identity pass; `test_m07a_a50_nothing_is_excluded_from_the_
+harvest_at_c_alpha` FAILED in the main checkout on one git-ignored local file
+(`evidence/M06/W27/artifacts/extracted/OpenIDAES-450-demo/environment/native_runtime_v5/wheelhouse/manifest.json`,
+from 2026-09-26; `scripts/t08_support_matrix.py:291 _manifests` globs ignored artifacts). The same five checks on a
+clean detached worktree at 9df14399: 50 passed, registry clean. Stopped before push as the card says; executed
+written (STOPPED). New card requested: `ofs-line07-vr-push` (A: clean-worktree checks then push; B: no push). Follow-up
+WO (small, branch): `_manifests` skips git-ignored paths, with a test.
+
+## LINE07-PERF-5a-judged (2026-12-14)
+
+PERF-5a (opus-engineer, probe only) met its acceptance: wp/PERF 6a58951a, docs only. No type dispatch on the
+delegated provider (delegated_face.py:287 checks ComposedProvider, so the wrap keeps that type); IAPWS-95, PR-C1,
+Wilson-v2, SYN-001 bit-pure on repeats; F1 warm IAPWS 260 calls, 123 distinct (plan's 143 corrected); saving 57-59
+ms per solve. Placement (b) `application/v2_compiled_run.py:206 _Material.fresh` moves no digest (spot-check: the
+file is in neither COMPILER_MODULES nor a registry row); (a) inside compose moves compiler_sha256, four method
+self-hashes and the registry digest. Sent to codex as PERF-5a-RES with rulings 5a-1 (placement b), 5a-2 (cache ok
+results only, I5), 5a-3 (I6 by byte-image test). PERF-5 brief waits on them. Slot use: K0d only.
+
+## LINE07-PERF-5a-RES (2026-12-14, codex 15:36Z; verbatim `docs/derivations/PERF-5a-RES-codex.md`)
+
+Codex: 5a-1 accept placement (b) `_Material.fresh`, three method ids only, independent per composition, dispatch and
+both descriptions preserved, cached vs uncached identity checked; 5a-2 ok-only by an explicit option keeping the
+cache's defaults, refusals and exceptions call through, net cost re-measured; 5a-3 byte-image test alone rejected
+(codex reproduced the alias: a mutated nested derivative returned on the next hit): private frozen snapshots or fresh
+copies on every successful return, with mutation tests. PERF-5 brief `docs/briefs/LINE07-PERF-5.md`; launched
+(opus-engineer).
+
+## LINE07-PERF-5-judged (2026-12-14)
+
+PERF-5 (opus-engineer, P1-6) met its acceptance on wp/PERF b7352167, fa365fe8, 6e9b5f80, 6687568c, da91c0f7: the three
+delegated compositions wrapped per composition in `_Material.fresh` (`_CachedComposition`), ok-only, I6 by private
+snapshot with fresh dicts on every return; FB-04 IAPWS delegate calls 260 to 129 per solve, replay 138.3 to 83.0 ms,
+end-to-end warm about 945 to 885 ms; F1/F2/F3 identity differing=-, no digest moved, compiler_sha256 8746d30f
+unchanged. Stop PERF-5-3 (coverage_matrix.py:399 passes context None): fix 6687568c accepted by me (None skips the
+cache, the pre-PERF-5 answer; script unhashed); the cleaner EvaluationContext in coverage_matrix.py and the two
+type: ignore go to the reviewer pass. Sent as PERF-5-RES. P1 code complete. Next: one reviewer pass on wp/PERF, then
+PERF-6 (timing rerun on a quiet host, after K0d's check).
+
+## LINE07-PERF-5-RES (2026-12-14, codex 16:29Z; verbatim `docs/derivations/PERF-5-RES-codex.md`)
+
+Codex accepts 6687568c as a compatibility fix; prefers a real EvaluationContext in coverage_matrix.measure, then the
+bypass and ignores removed; no objection to PERF-6. Non-blocking I6 hardening: an ndarray leaf in a frozen snapshot
+can be made writable and mutated (reproduced). Both added to the reviewer brief (items 3, 3b); PERF-R launched.
+
+## LINE07-K0d-judged (2026-12-14)
+
+K0d (opus-engineer) on wp/K0 3f1a5a6f: acceptance not fully met (a miss recorded as a miss): `licences --check` fails
+on one new row, K0-27 glibc-crt (crti.o/crtn.o in CI's manylinux link trace), left ruling-required. Gates: check.sh at
+15fd1eba PASS 23748 passed 0 failed (spot-checked: log SUMMARY rc=0); manifest `evidence/K0/15fd1eba.../`
+implemented; HARVEST_SIZE (122, 1314, 189). E501 fixed. Stops K0-27, K0-28 (MSVC startup object code terms
+unverified; Windows native distribution held), K0-29 (License-Expression) sent to codex as K0d-RES. wp/K0 not pushed
+until K0-27 is ruled (CI would fail on that row). Incident: a shared-scratchpad file collision between the K0d and
+PERF engineers wrote one stray file into the perf worktree; K0d deleted it; both worktrees verified clean. Next
+briefs name a per-agent scratch subdirectory. Both agent slots: PERF-R (reviewer) only now.
+
+## LINE07-K0d-RES (2026-12-14, codex 16:34Z; verbatim `docs/derivations/K0d-RES-codex.md`)
+
+K0-27 glibc-crt accepted-scoped (traced x86_64 manylinux image only, distribution held, evidence recorded); K0-28 MSVC
+held with a release capture list; K0-29 wheels `Apache-2.0 AND BSD-3-Clause AND MIT`, sdist `Apache-2.0` if notices
+only, dynamic metadata. No push or distribution authorization implied. K0d2 (opus-engineer, brief
+`docs/briefs/LINE07-K0d2.md`) applies it; then push wp/K0 for CI (CI must judge), then K0e.
+
+## LINE07-PERF-R-judged (2026-12-14)
+
+PERF-R (reviewer) on wp/PERF da91c0f7: must-fix 1 (P1-6 key maps -0.0 to +0.0 via ADR 0001 D1.5; reproduced on
+PR-C1 and Wilson through `_CachedComposition`), should-fix 4 (Wilson/PR-C1 slower with the cache; `EXACT_REUSE`
+does not reach P1-6; coverage_matrix context; non-float leaves), notes incl. the identity judge passing a head crash
+on a baseline-held pair and its exit code failing on the baseline itself. OQ-3 confirmed; I1-I8 hold on P1-1..P1-4.
+Findings `docs/PERF-review.md` (4fd99318). DECISION PERF-5b-1 (orchestrator default): cache IAPWS-95 only (only
+measured net saving; per-call us uncached/hit/miss Wilson 26/75/115, PR-C1 100/76/195, IAPWS 623/71/725).
+Alternative: PR-C1 behind a measured hit rate. Reversible by one line. Fix round PERF-5b (opus-engineer, brief
+`docs/briefs/LINE07-PERF-5b.md`); sent to codex as PERF-R-RES before launch.
+
+## LINE07-PERF-R-RES (2026-12-14, codex 16:45Z; verbatim `docs/derivations/PERF-R-RES-codex.md`)
+
+A: PERF-5b-1 (IAPWS only) supported; signed-zero bypass before lookup and insertion, both orders; 8b by declared
+per-file sample ids with enumerated historical deviations; reuse-off verified by delegate counts. Appended to the
+PERF-5b brief as a binding addendum and sent to the running engineer. B (the user's MinGW question): yes to an
+isolated llvm-mingw UCRT x64 probe beside MSVC, no switch or distribution clearance; requirements listed (pinned
+archive, flags, ABI, imports, licence trace). **Critical, independent of MinGW:** `native/CMakeLists.txt` makes
+`Development.SABIModule` optional and nanobind 3.1.0 (cmake :463-467) silently drops STABLE_ABI when the target is
+missing: require the target and Py_LIMITED_API, inspect the final Windows PE imports `python3.dll`, test the same wheel
+on 3.12 and 3.13+. Queued for wp/K0 after K0d2 (K0e scope grows: AVX-512 diagnostic plus the SABI requirement); the
+llvm-mingw probe follows as K0f; a Desk card only for a switch.
+
+## LINE07-K0d2-judged (2026-12-14)
+
+K0d2 (opus-engineer) met its acceptance on wp/K0 f9d1396e (5174c7f3 K0-30, de015af7 K0-27, b2a531bb K0-31, 67027067
+K0-28, 66564985 K0-29, f9d1396e manifest). Spot-checks: `--check` pass (0 problems, 4 pending a refresh), `--check
+--release` FAIL (12 problems), evidence file byte-equal to main's. The engineer fetched crtn.S at glibc-2.28: same
+licence and exception as crti.S (closes codex's caveat). K0-30 (release fails on any ruling not `cleared`) and K0-31
+(each ruling names the wheels it covers, so the untraced aarch64 glibc-crt stays pending) accepted by me: K0-31
+implements codex's no-generalization rule; reversible by reverting b2a531bb. Wheel METADATA `Apache-2.0 AND
+BSD-3-Clause AND MIT`, sdist PKG-INFO `Apache-2.0` with `Dynamic: License-Expression`, via an in-tree provider
+`native/build_support/licence.py`. Note for K0e: the metadata build test skips without scikit-build-core (repo venv,
+probably CI): K0e makes the CI `--wheels`/`--sdist` check read METADATA/PKG-INFO from the built artifacts. Pushed
+wp/K0 (CI must judge K0d/K0d2 and give K0e's data): CI 49346250271.
+
+## LINE07-PERF-5b-judged (2026-12-15)
+
+PERF-5b (opus-engineer) met its brief and codex's addendum on wp/PERF 3eab503b: signed-zero bypass before lookup and
+insertion (8 tests fail without it), IAPWS only, reuse-off reaching P1-6 proved by delegate counts (F1 off 260, on
+129), coverage_matrix with a real context (no ignores left), non-float leaves never stored, ComposedProvider surface
+test, identity baseline mode (per-file declared ids, enumerated tolerance, raw line unchanged), 8c logged. Stop
+PERF-5b-4: a docstring edit in phase/reuse.py (a COMPILER_MODULES file) moved compiler_sha256 and F1's certificate;
+reverted (d2697869). Spot-check: phase/reuse.py byte-identical to 4fd99318, no COMPILER_MODULES file differs. Sent as
+PERF-5b-RES with the question whether compiler_sha256 should hash a normalized form and whether a fast gate should pin
+it. P1 code complete; next PERF-6.
+
+## 2026-12-14 codex PERF-5b-RES (17:38Z)
+
+- Filed verbatim `docs/derivations/PERF-5b-RES-codex.md`. Finding: 8b false PASS at 3eab503b (skip flags on required
+  samples counted as held by `coverage_tokens`). PERF-5b-4: keep ADR 0060 D3 source-byte hashing; add a full
+  compiler_sha256 pin test. PERF-6 waits for the fix: the baseline verdict is not relied on until it passes.
+- Work order PERF-5c (opus-engineer, wp/PERF), brief `docs/briefs/LINE07-PERF-5c.md`.
+
+## 2026-12-14 PERF-5c judged MET (orchestrator)
+
+- wp/PERF 203c7e33, 3a4bea23, 65c67bcd. Codex's all-skipped head exits 1 (`skipped_required` x19, `lost` x19);
+  one skipped fails; S2's registered skip passes; child_error with skip flag fails. Pin test in check.sh's pytest
+  step (all legs). F1 baseline identity PASS; surface 2545 passed 28 skipped; F0 PASS. Spot-check: skip and pin
+  tests rerun by the orchestrator, 5 passed. For codex: PERF-5c-1 (a skip-shaped sample with an outcome now counts as
+  `unexpected` in the strict judge) and PERF-5c-2 (pin not in F0: M9 holds none of the 55 compiler modules; a
+  separate F0 measure is a design-lane call, parked for the PERF reviewer or ADR 0057's owner).
+- Next: PERF-6 (sonnet-implementer, brief `docs/briefs/LINE07-PERF-6.md`). Host kept quiet during its timing run:
+  no second agent (K0e waits until the timing run ends, DECISION below).
+- DECISION LINE07-PERF6-quiet: K0e during PERF-6's timing run -> wait. Alternative: run K0e beside it (local builds
+  would perturb the timings). Reversible by: launching K0e earlier at the cost of a timing rerun.
+
+## 2026-12-14 card ofs-line07-vr-push signed A (19:08:44Z), VERIFIED by the orchestrator (key 032ee0a5ae620a90)
+
+- Main after 9df14399: docs and .claude commits only (git diff outside docs/.claude empty).
+- DECISION LINE07-VRPUSH-defer: execute A after PERF-6's timing run ends, not now. Alternative: run F0 and the tests
+  now (they load the host during P1's timing samples, a rerun of hours). Reversible by: running A at once; the card is
+  for one execution, not for a time.
+
+## 2026-12-14 the user: no bit equality between C++ kernels and the Python oracle (chat, verbatim in LINE07_RULES)
+
+- DECISION LINE07-KERNEL-repro: kernels judged by determinism plus tolerance against the Python path, discrete results
+  equal; bit equality to the oracle (ADR 0079 D4.2, the bitwise part of D7, design note §6.1's rejection of analytic
+  derivatives) no longer required. Alternative: ADR 0079 as written. Reversible by: restoring D4.2 by amendment.
+  Applies to the compiled kernels only; ADR 0079 D4.1 (the P2 algorithmic changes: within (gamma), discrete fields
+  equal, one re-take after E1) is not bit equality and stands until the user says otherwise. ADR 0079 gets an
+  amendment recording this before any kernel merges; F0 and released pins move only by a registered re-take.
+- Card ofs-line07-k1-pilot (unsigned) re-worded: action A without the bitwise report (`docs/briefs/LINE07-K1P-card.md`).
+
+## 2026-12-14 card ofs-line07-k1-pilot signed A (19:20:31Z), VERIFIED by the orchestrator (key 032ee0a5ae620a90)
+
+- On the re-worded text (tolerance, not bitwise). Order when PERF-6's timing run ends: vr-push action A first (its
+  checks), then K1P (opus-engineer, `docs/briefs/LINE07-K1P.md`); K1P's own timings wait for PERF-6's count run.
+
+## 2026-12-14 POL-1: pre-1.0 policy (the user's proposal; codex agrees with guardrails)
+
+- Codex filed verbatim `docs/derivations/POL-1-codex.md`. Card `ofs-line07-pre10-policy` (A policy plus standing
+  merge approval, B policy only, C no change; rec A), file `docs/briefs/LINE07-POL-card.md`.
+- Rec changed A -> B (hub's objection, accepted): a Desk sign-off approves one action once, so a standing merge
+  approval cannot come from a card; if the user wants one, it comes from them directly (chat or their CLAUDE.md).
+
+## 2026-12-14 card ofs-line07-pre10-policy signed A (19:29:44Z), VERIFIED by the orchestrator (key 032ee0a5ae620a90)
+
+- The user chose A with hub's note against it in view. Policy and the standing merge approval recorded in
+  `docs/LINE07_RULES.md`; skill's merge order updated. Reading: "merges into main" includes the push of main after F0
+  passes (main's push run is CI's judgment of the merge). Follow-up: the ADR (specifier), brief
+  `docs/briefs/LINE07-POL-ADR.md`.
+- DECISION LINE07-POLADR-now: the ADR 0080 draft (specifier, docs only, no tests or solves) runs during PERF-6's
+  timing run. Alternative: wait for the run to end. Reversible by: none needed (no CPU-heavy work). Card executed
+  written (version 5).
+
+## 2026-12-14 the user: threads allowed (chat, verbatim in LINE07_RULES)
+
+- DECISION LINE07-threads: ADR 0079 D5's thread ban withdrawn; deterministic parallelism by construction (results
+  independent of thread count and schedule, or the count in the fingerprint). Folded into ADR 0080's brief.
+  Alternative: keep D5. Reversible by: restoring D5 by amendment.
+
+## 2026-12-14 ADR 0080 drafted (specifier, d611b805, R-1088; next free R-1089), card ofs-line07-adr0080
+
+- 471 lines, D1-D11, 36 amendment rows, 7 WOs, OQ-1 to OQ-11 with defaults. Judged: complete against the brief.
+  Concern: D11's load. Card A (rec): accept with D11 trimmed (lean WO-POL-1 now, rest at triggers or 0.9); B as
+  drafted; C codex first. Codex review ADR0080-REV requested, not blocking.
+- Codex ADR0080-REV (19:53Z) filed verbatim `docs/derivations/ADR0080-REV-codex.md`; four must-fix items recorded as
+  ADR 0080 Amendment 1 by the orchestrator (text taken from codex, no new decision); card A/B/C re-worded.
+
+## 2026-12-14 card ofs-line07-adr0080 signed A (19:54:14Z) on the original text, VERIFIED by the orchestrator
+
+- ADR 0080 Accepted with the trimmed D11; R-1088 updated. Amendment 1 proposed, card `ofs-line07-adr0080-am1`
+  (hub's view, accepted: it changes what A signed). Next build-lane WO: lean WO-POL-1 (Opus), after the K1 pilot
+  under the budget note.
+
+## 2026-12-14 PERF-6 STOPPED at step 1 (judged: MISS, rerun needed)
+
+- perf-p1-timing rc=1: `SUMMARY PERF-P0 sha=65c67bcdbfbb protocol=284cd816aaa5 sampled=14/16 skipped=S2:fixture_absent(E-F6-15)
+  noisy=1 partition=OK upper=OK setup_upper=0/42 identity=FAIL wall=9333 blocked=F1:warm,F2:warm,F3:warm,F5:warm`.
+  278 of 284 samples load-flagged (load before 1.97, peak 18; evening load from other sessions; P0 ran overnight with
+  2 of 186 flagged). Cold rows usable as information only: F1 cold 2.063 s, F5 cold 104.7 s (P0 398.1 s).
+- The brief's protocol digest cd3391579666 was stale (orchestrator's error): protocol.json moved by the logged PERF-2e/2f
+  amendments; the acceptance digest is the current 284cd816aaa5. identity=FAIL not yet diagnosed (likely the blocked
+  warm pairs counting as absent); the rerun's judge decides.
+- DECISION LINE07-PERF6-night: rerun the timing run overnight by the orchestrator through run.sh (no agent), after the
+  K1 pilot's timings; the count run, judges, card (draft generator saved at `~/.cache/line07/perf6-card.py`) and
+  manifest by a fresh Sonnet after it. Alternative: relax the load rule on TR09 (a protocol change; rejected).
+- vr-push action A executing now (checks in detached worktree `.claude/worktrees/vrpush` at 43ef5773); K1 pilot
+  launched now (its card's condition "after PERF-6's timing run ends" is met).
+
+## 2026-12-14 vr-push executed (card ofs-line07-vr-push A)
+
+- Checks at 43ef5773 in a clean detached worktree: F0 PASS (M1 50/50 ... M9 42/42), 50 passed, registry clean.
+  Pushed main 41d03d73..05f59301 (docs only after 43ef5773). Worktrees vr, vrpush removed. Card executed (v3).
+  Main CI 49390640682, 49390640800 running.
+
+## 2026-12-14 K1 pilot judged (card ofs-line07-k1-pilot executed, v4)
+
+- Met as a pilot (every item of the card reported): pilot/K1P 8d15e63c; per call 81x (N=1), 63x (N=10), 23x (N=100);
+  F5 cold native 166.7 s vs reference 106.2 s (N=3 interleaved, load 2.2); F1 unchanged; agreement 4.4e-14 scaled over
+  114 501 states, discrete equal; deterministic (9 processes). Spot-check: K1P_DECISIONS :70-77 carry the medians and
+  cap counts as reported. Finding K1P-F1 (RR at its 500 cap, 98 % of RR iterations in the reference) and F_B1's
+  outcome difference go to codex as RR-1 (`docs/derivations/RR-1-question.md`), then a fix WO.
+- Codex RR-1 (22:11Z) filed verbatim `docs/derivations/RR-1-codex.md`. WO RR1 (opus-engineer, wp/RR from wp/PERF
+  65c67bcd), brief `docs/briefs/LINE07-RR1.md`; launch after the PERF-6 timing rerun ends (its diagnosis runs F5
+  solves). Q3 (F_B1) waits for K1 proper.
+
+## 2026-12-15 PERF-6 timing-run2 judged (MISS: harness defect), fixed, timing-run3 started
+
+- `SUMMARY ... identity=FAIL wall=9366 blocked=F2:warm,F3:warm,F5:warm` at 65c67bcd. Cause: the warm load-rerun reused
+  the first attempt's project, `idempotency_key_reused` on the c1 commit (wp/PERF `docs/PERF_DECISIONS.md` PERF-6-a).
+  Every other row: one x and one certificate digest. Fixed on wp/PERF d0f64eac (harness and its test only; 7 runner
+  tests pass, ruff and mypy clean). timing-run3 started 01:49 CET at d0f64eac.
+- DECISION LINE07-PERF6-quiet: RR1 and POL-1 wait for timing-run3 (both run solves on this host). Alternative: launch
+  RR1 now and accept more noisy samples (rejected: the brief keeps the host quiet; the load from other sessions is
+  already above the threshold). Reversible by: launching RR1 now.
+- K0 CI 49346250271 green; main CI 49390640800 green. Licence refresh staged for K0e (state file).
+
+## 2026-12-15 RR1 judged: STOP at the brief's Q1 stop (correct stop, not a miss of the work)
+
+- RR1 (opus-engineer, about 147k tokens) wp/RR 139960ba (docs/RR_DECISIONS.md, scripts/rr1/, the 52 capped operands as
+  a fixture); no source change. F5 cold: 2738 calls / 461 076 passes (= K1P-F1); all 903 capped calls (π, S) = (3, 2)
+  (HO absent: π > S, against round 4's premise); Newton pass, rank 2 of 3, slow zigzag. Orchestrator's independent
+  40-digit check on all 52 operands: max|g| at the cap 1.309 to 1.310, F(cap) − F(min) 60.5 to 61.1, the minimiser
+  (0, Σz, 0) at KKT to 1.4e-16. So the capped calls return a wrong β (a defect, not only cost) while F5 ends VERIFIED.
+- Codex request RR1-Q (Q-a pass order for π > S, default V2; Q-b refusal path; Q-c re-proof and whether a defect
+  test) sent to hub 2026-12-15 ~06:20 CET, reply-by 18:00Z. RR1 continues with a fresh agent after the ruling.
+- POL-1 launched in the free slot (brief `docs/briefs/LINE07-POL-1.md`).
+- Codex RR1-Q answered 05:06Z (`docs/derivations/RR1-Q-codex.md`): Q-a V2 then RR-1's KKT stop; Q-b a dedicated
+  nonconvergence error as a failed substitution at both callers; Q-c a defect with a permanent 52-case regression, a
+  changed discrete closure is a STOP before any re-pin. Codex's independent run agrees (≤ 8 direction calls, KKT ≤
+  0.128 units). RR1b brief written; it launches when PERF-6b or POL-1 frees a slot (two-agent limit).
+
+## 2026-12-15 PERF-6b judged: STOP at step 3 (harness defect), option 1 ruled; RR1b launched
+
+- PERF-6b (sonnet-implementer, about 135k tokens) wp/PERF b799ca41: count-run1 `identity=OK wall=2611`, `PASS
+  identity-baseline` (tolerated pins:F5D:cold); strict judge over count-run3 + timing-run3 FAIL only on F1:replay
+  (presence, bundle): `child_replay` read the bundle digest only when one rerun dir existed, so replays 2-5 gave None.
+  P0 vs P1: x equal on all 30 rows; certificate/structural moves only on the PERF-2 STOP's rows. Card generated.
+  Gate P1 1, 3, 5, 6, 7 PASS (F5 RSS +22 to +27 MB of 64; S1 ratio 10.0).
+- DECISION LINE07-PERF6b-opt1: fix and re-measure F1:replay alone at 600a4d34 on a quiet host (wp/PERF
+  `docs/PERF_DECISIONS.md` PERF-6b-a). Alternative: tolerated pin (rejected: masks a required digest) or the full
+  4 h rerun (rejected: needs the fix anyway). Reversible by: reverting 600a4d34.
+- RR1b (opus-engineer) launched in PERF-6b's slot.
+
+## 2026-12-15 POL-1 judged: PASS (acceptance a-c and items 4-6); two gaps to POL-1b
+
+- POL-1 (opus-engineer, about 227k tokens, over its 150k cap) wp/POL 75b8dff0, 527f3d02 (Amendment 1 items alone,
+  revertible), 9b2cf8a1. Seeded faults: RE-PIN at drift ratio 0.01, INVESTIGATE at 100, STOP on a flipped check, an
+  unexplained M9 move, a non-reproduced value and a sign-only zero. `--check` 40 s, `--diff` 41 s. Orchestrator
+  spot-check at 9b2cf8a1: `F0 DIFF PASS: 0 moved (M1 0/50 ... M6 0/131 ... M9 0/42)`. Stash: the agent ran a bare
+  `git stash`/`pop` in pol (its own entry); the shared stack is empty and pol clean afterwards.
+- Gaps (logged by the agent, not acceptance items): D4.4's M6 substitution missing (POL-1-4: any moved
+  `implementation_sha256` is a STOP), and 8 SYN-001 plus 3 `s11-th` runs NO ANCHOR for want of a column map (F-2).
+- DECISION LINE07-POL-1b: close both on wp/POL before the reviewer pass (brief `docs/briefs/LINE07-POL-1b.md`, Opus,
+  about 100k). Alternative: carry them to the reviewer's fix round (rejected: RR1b will move `implementation_sha256`
+  soon and the tool would refuse it). Reversible by: dropping POL-1b and merging as is.
+
+## 2026-12-15 RR1b judged: PASS; RR reviewer pass launched
+
+- RR1b (opus-engineer, about 221k tokens, over its cap) wp/RR 4772d340 (rule), 98034a60 (76 tests), 126fbd4d
+  (`compiler_sha256` 8746d30f -> 0f86f837, D7.12; structural digests and `model_version` suffixes moved with it, F5
+  40719449 -> d26110be, F1 99f933ab -> ca6c9605; states bitwise; D4.7 report by hand), 52422b51 (proof). F5 Python RR
+  calls/capped 2738/903 -> 2420/0, passes 461 076 -> 10 512; native 4088/2253 -> 2420/0; KKT max 0.787 units; 120
+  closure witnesses, 10 flash results, phase set, CONVERGED, VERIFIED unchanged; state bitwise on both backends;
+  π ≤ S calls bitwise; intermediate SS removals 52 -> 286 (three-slot witness calls to the exact vertex). F5 cold one
+  sample 36.4 s (about 104 s before; host load 3.7). Suites green, F0 PASS no move. Orchestrator spot-check:
+  `tests/f5/test_rr_stop.py` 76 passed at 52422b51.
+- Reviewer pass (brief `docs/briefs/LINE07-RR-review.md`) launched in the free slot: phase logic, a pin move.
+
+## 2026-12-15 RR review: 1 must-fix, 4 should-fix, 5 notes (wp/RR e53dceab, `docs/reviews/RR-review.md`)
+
+- reviewer (about 169k tokens): the stop rule sound (every returned β passes `_rr_kkt`, both callers convert before
+  use, π ≤ S order unchanged, RR1b-1..5 sound, loops bounded; RR1b-6 correct except the pin in a separate commit).
+  Must-fix 1: the π > S flat-first pass takes a clipped (non-flat) step; near-duplicate slots refused 16-46 % per δ
+  (old order with the new exits: 0); refusals swallowed by `_over_limit`/`_closure_within_tau_beta`. Fix proposed:
+  flat-first only without clipping (probes: 0 refusals in 2400, 52×6 permutations at the vertex, up to 16 lstsq calls).
+- The fix narrows codex RR1-Q a: codex request RR-REV-1 via hub, reply-by 2026-12-15T20:00Z, default the reviewer's
+  fix. Then one fix round (Opus) with the should-fixes; F5 re-measured.
+
+## 2026-12-15 POL-1b judged PASS; codex RR-REV-1 answered; F1:replay re-measure running
+
+- POL-1b (opus-engineer, about 195k tokens, over its 100k budget) wp/POL 71ae8ecd (D4.4: identity members of 70 sample
+  keys in `benchmarks/f0/m6-identity.json`, substitution of `implementation_sha256` only where M9's scan names an
+  edited feeding file), eb666ef2 (column maps; NO ANCHOR 39 -> 29, worst anchor ratios 2.8e-7 SYN-001, 9.6e-5 TH-C1,
+  2.3e-4 TH-R1), 5945af0c. Orchestrator spot-check: `f0_anchors.py --check` PASS (61 runs byte for byte, 70 keys
+  re-key). Open for the reviewer: S11.A59's tolerance on three state columns; F-5 (an M6 trail move without a state
+  move is a STOP). Reviewer brief `docs/briefs/LINE07-POL-review.md`.
+- Codex RR-REV-1 (06:48Z, `docs/derivations/RR-REV-1-codex.md`): narrow RR1-Q a (flat first only with no outward
+  component at a zero β, else the original order); non-finite KKT a must-fix too. RR fix brief updated.
+- F1:replay re-measure (perf-p1-f1replay, wp/PERF 600a4d34) started 07:50 CET in the quiet window (no agent); the RR
+  fix round and the POL reviewer launch when it ends.
+
+## 2026-12-15 POL review: 3 must-fix, 6 should-fix, 8 notes (wp/POL 1f474f62, `docs/reviews/POL-review.md`)
+
+- reviewer (about 204k tokens): the numeric M4 path sound; must-fix 1 a moved v1 structure digest RE-PINs on any `src/`
+  edit (discrete: INVESTIGATE); 2 a global `m9_explained` excuses any run's trail move; 3 `--record` not tied to its
+  report. Ruling on S11.A59: TH-C1 NO ANCHOR, TH-R1 `P.W` unanchored (verdicts unaffected; labels wrong). F-5: STOP is
+  right, premise does not arise (all 61 F0 runs v1; `compiler_sha256` feeds only v2 `model_version`). D4.4 reading
+  correct.
+- DECISION LINE07-POL-base: the "edited" set's default base is the merge base with main, `--base` overridable (the
+  registry's commit makes the STOP unreachable: 2085 files). Alternative: HEAD~1 per commit (rejected: a package's F0
+  move spans its commits). Reversible by: the flag's default. Fix brief `docs/briefs/LINE07-POL-fix.md`.
+- PERF-6c (sonnet-implementer) launched in the reviewer's slot (PERF merge is on the critical path); POL fix next.
+
+## 2026-12-15 PERF-6c judged PASS; main merged into wp/PERF (efaa2a48); POL fix launched
+
+- PERF-6c (sonnet-implementer, about 125k tokens) wp/PERF 1701d8f0: both strict judges pass with only the allowed
+  tokens (timing-run3's defective F1:replay rows set aside in a derived scratch file, DECISION PERF-6c-a; timing-run4
+  alone agrees); P0 vs P1 x equal on 47 keys; card F1:replay 2.122 s [2.103, 2.138] (P0 2.101 s); gate P1 items 1-7
+  PASS (item 4: `tests/test_perf*.py tests/f5/test_exact_reuse.py` 144 passed); manifest `tested` at 600a4d34 with
+  the harvest, HARVEST_SIZE (126, 1326, 191). Spot-check: manifest status tested, 8 checks pass.
+- DECISION LINE07-PERF-mergemain: merge main into wp/PERF before the CI push, so CI judges what lands (main had VR's
+  replay code; 172 commits). Six bookkeeping conflicts resolved as unions: the schema pattern `|V17C3|VR|PERF`, ADR 0059
+  PERF amendment renumbered 3 (VR's is 2), the pinned test ids, the support-envelope rows, the support matrix
+  regenerated (`--check` 0 problems), HARVEST_SIZE measured (128, 1332, 191). Three `src/` files auto-merged
+  (`v2_compiled_run.py`, `replay_v2.py`, `v2_certificate.py`): the touched tests, surface suites, F0 and the
+  pre-push checks run at efaa2a48 before the push. Alternative: push 1701d8f0 and merge into main after CI (rejected:
+  CI would not judge the combined tree). Reversible by: resetting wp/PERF to 1701d8f0.
+- POL fix round (opus-engineer, brief `docs/briefs/LINE07-POL-fix.md`) launched.
+
+## 2026-12-15 RR-fix judged PASS (the RR package's review closed)
+
+- RR-fix (opus-engineer, about 171k tokens) wp/RR 21ce0d38 (codex RR-REV-1: flat-first only with no outward
+  component at a zero β; `_rr_kkt` rejects non-finite or infeasible input; docstring; `compiler_sha256` 0f86f837 ->
+  45b1e19e in the same commit, D7.12), 03deadb1 (tests: 10 previously refused operands and the hex trace, δ 1e-3/1e-7/
+  1e-13 on (3,2) and a (4,2); fall-through and post-hold-rank cases; 14 fail on 52422b51), f7952f53 (proof). Review
+  sweep reproduced exactly at 52422b51 (32..93 refused per δ), 0 after; own 2400 sweep 434 -> 0; lstsq max 8 kept.
+  Census over f5, x08, f6: 2 real swallowed refusals at 52422b51 (`test_within_tau_beta.py::test_c2_iii_ph_sweep`), 0
+  after; flash records bitwise in 274 of 274 tests. F5 Python and native: 2420 RR calls bitwise vs 52422b51, state
+  bitwise. Suites green, F0 PASS. Orchestrator spot-check: `tests/f5/test_rr_stop.py tests/f6/test_structure_v2.py`
+  99 passed at f7952f53.
+- Next for RR (after wp/PERF is in main): merge main into wp/RR, close-out by Sonnet (work-package id `RR` per ADR
+  0059 D3, manifest `tested`, harvest), push, CI, merge; then a quiet-host F5 timing for the record.
+
+## 2026-12-15 card ofs-line07-adr0080-am1 signed A (07:56:10Z), VERIFIED by the orchestrator, executed
+
+- ADR 0080 Amendment 1 Accepted (header and section); R-1088 heading and status updated (the status line still read
+  "proposed" from before the 12-14 acceptance; corrected). POL's Amendment 1 commit (527f3d02) and POL-1b-2 now stand
+  on accepted text: no revert needed. WO-POL-3 is a 0.9 rehearsal task; WO-POL-6 waits for the first threaded path.
+
+## 2026-12-15 wp/PERF merge head efaa2a48 checked locally: 7 failures (5 pre-existing manifest guards, 2 VR-moved pins)
+
+- `registry_builtin --check` rc 0; F0 PASS; 3562 passed, 47 skipped, 7 failed (log `~/.cache/line07/perf-merge-check.log`,
+  42 min under load). 5 in `tests/test_evidence_manifests.py` on PERF manifests (angle-bracket shorthand in commands;
+  12-hex directories): the same tests at 1701d8f0, so pre-existing; no PERF agent ran that module. 2 in
+  `tests/test_perf2_reconstruct.py`: F1 certificate digest 61e46128 -> 7a977fd3 and the judge's `differing` list, new
+  with VR's verifier changes from main.
+- Not pushed. PERF-M (opus-engineer, brief `docs/briefs/LINE07-PERF-M.md`): fix the manifests, rename the
+  directories, and prove the certificate move is VR's (main's digest equal to the merged tree's) before re-pinning;
+  unequal is a STOP. Lesson for every close-out brief: run `tests/test_evidence_manifests.py` with the harvest tests.
+
+## 2026-12-15 POL-fix judged PASS (the POL package's review closed)
+
+- POL-fix (opus-engineer, about 213k tokens, over its 120k cap) wp/POL 582d6951 (must-fix 1, 2: structure digest
+  INVESTIGATE; no global `m9_explained`, a run's term explained only through its own provider, POL-fix-2), 0e507cd6
+  (must-fix 3: `--record` tied to its report, POL-fix-3), 39e5d714 (POL-fix-1: base = merge base with main, 10 files,
+  the no-`src/` STOP reachable and tested), b2553c8b (`phase_branch` leaf set; per-artifact counts from the next
+  record), 4cb5b2f8 (S11.A59 ruling: TH-C1 NO ANCHOR, TH-R1 `P.W` dropped; NO ANCHOR 29 -> 30), 2fcd1708 (Amendment
+  1 as one commit, its tests in `tests/test_f0_diff_amendment1.py`; sign-only zero inside a moved row STOP), 428acc01.
+  15 new tests fail on 1f474f62, pass at the head. F0 `--check` and `--diff` PASS, anchors byte for byte, 88 f0 tests,
+  surface 2545. Orchestrator spot-check: `tests/test_f0_diff.py tests/test_f0_diff_amendment1.py` 44 passed.
+- Merge order: wp/PERF (after PERF-M) -> main; then main into wp/RR and wp/POL, their close-outs (work-package ids
+  `RR`, `POL` by ADR 0059 D3, manifests `tested`, harvest, `tests/test_evidence_manifests.py`), CI, merges.
+
+## 2026-12-15 PERF-M: items 1, 2 done; item 3 STOP was the orchestrator's brief error
+
+- PERF-M (opus-engineer, about 135k tokens) wp/PERF d02a25db (manifest commands name the real paths), 1ad19697 (three
+  12-hex directories renamed to full commits, references updated; 843 passed, 19 skipped; HARVEST_SIZE unchanged).
+- Item 3 STOP: main 36c65417 vs the merged tree, F1 certificate 4a18e9c2 vs 7a977fd3, F5D c839c10e vs 3136df6e; the F1
+  certificate documents differ in `model_version` only (`@8883023c...` vs `@076632030f1f...`); x equal on every row; F4
+  identical. The brief's criterion (main equal to merged) was wrong: wp/PERF carries its own registered `model_version`
+  move (PERF-2's, ruled; the strict judge's allowance). The correct proof has two halves: main -> merged differs only
+  in PERF's registered field (shown), and wp/PERF 1701d8f0 -> merged differs only in VR's fields (orchestrator running
+  the same digest script on a detached worktree `.claude/worktrees/perf-pre` at 1701d8f0).
+- Second half run by the orchestrator (`digests.sh` on detached 1701d8f0, count mode, `SUMMARY ... identity=OK
+  wall=121`): F1 cold certificate 61e46128 (the pinned value), x c57f3626 as merged. Certificate documents 1701d8f0 ->
+  merged, compared by check id: added exactly `specification.n_feed` (VR-3, V-1) and
+  `phase_admissibility.phase_report` (VR-2, V-3); none removed or changed; order of common checks equal; no other field
+  differs. With main -> merged = `model_version` only (PERF's registered move), the move is fully explained.
+- DECISION LINE07-PERF-M-repin: re-pin the two `tests/test_perf2_reconstruct.py` expectations as a registered move
+  (merged-tree F1/F5D certificate digests; the judge's `differing=F1:cold,F1:replay,F5D:cold` against the pre-VR
+  count-run3), one commit citing this entry, after PERF-M's acceptance run ends. Alternative: re-record HEAD_SAMPLES at
+  the merged head (rejected: it erases the P1 baseline the judges are defined against). Reversible by: that commit.
+
+## 2026-12-15 the user: "Start them now." FL1 and VS1 (specifier) launched
+
+- FL1 (brief `docs/briefs/LINE07-FL1.md`): ADR 0064 D1 amendment, the PH/PS flash at a phase-set change (H6). VS1
+  (`docs/briefs/LINE07-VS1.md`): the verifier checks a claimed state instead of re-solving (H1, H7). Both from first
+  principles, with numbered exit tests and reference generators; each derivation then goes to a `derivation-checker`
+  and its cheapest falsifier before any build (three agreeing sources). The budget note (tight to Thu 13:00) is
+  overridden for these two by the user's instruction.
+- PERF-M's acceptance run ended: 969 passed, 2 failed (the two expected `test_perf2_reconstruct` pins), registry clean,
+  F0 PASS. The re-pin (DECISION LINE07-PERF-M-repin) is the orchestrator's next small edit.
+- Re-pin committed wp/PERF 9ce3df9b (`VR_MOVED` F1/F5D certificates, `VR_DIFFERING`, x asserted unchanged;
+  `PRE_VR_F1_CANONICAL` ea1ace65 for the local pre-VR pack, the value timing-run4 bound on all 12 samples).
+  `tests/test_perf2_reconstruct.py` 40 passed; manifest, harvest, envelope, F1 identity 876 passed; registry clean.
+  wp/PERF pushed (first push; git via `gh auth git-credential`, the remote is https); CI 49664049500 watched
+  (`gh run watch --interval 300`, log `~/.cache/line07/perf-ci-49664049500.watch`).
+- The user (2026-12-15): "also ask codex for a check". Read as: codex checks the FL1 and VS1 derivations as a third
+  source beside the derivation-checker and the falsifier; sent when each lands (FL1-CHK, VS1-CHK), the first mail
+  also asking for a second read of the PERF re-pin 9ce3df9b. Alternative reading: a codex check now of the re-pin
+  alone (it is covered by the first mail).
+
+## 2026-12-15 FL1 landed (specifier, about 314k tokens): ADR 0064 Amendment 4 proposed (main 1227f2a1)
+
+- Early union at a bracket whose ends hold S slots and share one phase (phase-rule trigger, no width threshold);
+  acceptance (converged, no removal, no collapse, T in bracket, one TPD without witness) proved to imply the PH
+  solution; well-posedness iff the enthalpy jump exists; fallback bit for bit. The 1e-12 bisection closes on the τ_tm
+  band (T₃ − 2.3511e-7 predicted, − 2.3506e-7 measured); the box is (200, 1000) K (my H6 corrected). Predicted drum
+  44 -> 6 TP flashes. ADR 0080: the :326 bitwise check holds by construction (same flash code in solver and fresh
+  verifier); moved floats a D5 change judged under D4. WOs FL1-WO1, FL1-WO2 (Opus). OQ-5 (the saturated-outlet
+  targets) needs the user's preference. Spot-check: `fl1_reference.py --check` PASS (41 claims).
+- Three independent checks launched: derivation-checker (claims 1-5), codex FL1-CHK (with a second read of the PERF
+  re-pin), and the falsifier is the generator plus the checker's own numerics.
+
+## 2026-12-15 codex FL1-CHK answered (22:57Z, `docs/derivations/FL1-CHK-codex.md`); an error of mine in the PERF re-pin
+
+- FL1: codex supports the guarded early union with corrections (must-fix A5: "no witness" includes unsupported,
+  `stability.py:402`; explicit final amounts, residual, balance, spec, no collapse; LinAlgError in the speculative try
+  is a failure with the bracket intact; conditioning beyond rank; remove "settling is cost-only"; §2.1/2.3 conditions
+  (rank X = S, feasible interval, regular blocks); keep A14; FL1.A3 impossible as written). Its direct probe: five
+  Newton steps to 335.16777575300864 K on cold/c1/c2, balance ≤ 7.11e-15, band 2.3510996e-7 vs 2.3506055e-7. These
+  go to one FL1 fix round (specifier) together with the derivation-checker's verdict.
+- **My error:** the certificate proof (PERF-M section) diffed F1 only; F5D declares `n_I_W`, `n_I_H`, `q_decanter`, so
+  "VR adds `specification.n_feed`" does not explain F5D, and the 9ce3df9b test comment and `VR_MOVED` over-claim for
+  F5D. **DECISION LINE07-PERF-hold: no merge of wp/PERF until F5D's certificate delta is shown by check id** (codex is
+  computing it; if it is VR's added checks, the comment is corrected in a follow-up commit before the merge; if not,
+  STOP). CI 49664049500 continues meanwhile.
+- Codex follow-up (22:59Z): F5D's 9ce3df9b certificate minus exactly four checks (`specification.n_I_W`,
+  `specification.n_I_H`, `specification.q_decanter`, `phase_admissibility.phase_report`) equals count-run3's (8a6bdae9);
+  F1 minus its two equals the archived doc; pack ea1ace65 verified. The re-pin values and x assertions are accepted;
+  the explanation (F1's two checks named for both) is corrected here: **F1 gains `specification.n_feed` and
+  `phase_admissibility.phase_report`; F5D gains `specification.{n_I_W, n_I_H, q_decanter}` and
+  `phase_admissibility.phase_report`; VR-3 adds one `specification.*` check per declared spec.**
+- DECISION LINE07-PERF-hold lifted. DECISION LINE07-PERF-comment: merge wp/PERF at 9ce3df9b on green CI; correct the
+  `VR_MOVED` comment in `tests/test_perf2_reconstruct.py` in one commit on main right after the merge (comment only;
+  that module run locally). Alternative: a comment commit on wp/PERF first (rejected: a second 2.5 h four-leg CI run
+  for a comment). Reversible by: none needed.
+- Codex's drum-only early-union probe: cold/c1/c2 CONVERGED VERIFIED, `state_point.decanter#drum` 0.0, nine drum
+  calls in [300, 350] K with five Newton steps; diagnostic F5D 10.72/10.82/10.77 s (no production claim).
+
+## 2026-12-15/16 VS1 landed (specifier, about 399k tokens): ADR 0081 proposed (main 0ed92e6e); checks launched
+
+- Core: a claim passing the TP checks plus one global TPD search is the unique (P, h) equilibrium (premises C_p > 0,
+  regular lever, asserted at the registered states); points opened at the claim; routed outlets share the tangent
+  plane; saturated re-flash from (P, h) ill-defined (vapour flips at 3.35e-6 W, 1.05e4 below τ_E; X08-R7 at one ulp);
+  check (2) bitwise at the phase models (algorithm-independent; FL1-compatible either order); new trial-set search from
+  every active phase (F5 11 + 8 starts); audit mode keeps rediscovery (two CI tests, every RC). F5 certify about
+  1.5e4 -> ≤ 1500 PR evaluations expected. E-VS1-1..10 with negative controls; one intended result change (a moved
+  stream ĥ now fails `stream_point`); the `_OneUlp` seam in `test_fb04_verified.py` moves to the solver face; ten open
+  questions with defaults. Spot-check: `vs1_reference.py --check` PASS (83 claims). Register R-1089 (ADR 0081) and
+  R-1090 (ADR 0064 Am. 4) added by the orchestrator (b8a83489).
+- Checks: derivation-checker on claims 1-5 and codex VS1-CHK (reply-by 2026-12-16T18:00Z).
+
+## 2026-12-16 FL1 derivation-checker: confirmed under added assumptions; a stability defect found (STAB-1)
+
+- Report `docs/reviews/FL1-derivation-check.md`. Claims 1, 2, 4 hold (2 with rank X = S; 4 measured to 2e-13 K);
+  claim 3 holds for an exact TPD test only (gaps: τ_tm, and the finite trial set); claim 5: no width threshold holds,
+  "fires only at an invariant change" fails (a misfire at z_W = 0.001 costs one rejected solve; G2 is the general rule).
+- **STAB-1 (one source so far, to be confirmed):** on F5's W/H PR face, z = (0.1, 99.9), 340 K, 1 atm, the shipped
+  stability test (four trials, all on the liquid root) certifies a single liquid as stable (pass, local, tm_min 0.563)
+  while a 2-root scan finds TPD −0.042 to −0.070 on the vapour root; PH at H_TP(341 K) returns single L1 at 341 K, the
+  true equilibrium is L1 + V at 339.99806 K. A correctness defect predating FL1, and a premise of VS1 (an exact global
+  TPD search). Sent to codex for independent confirmation (STAB-1, with VS1-CHK). If confirmed: a design-lane item
+  (the trial set must cover every root of every phase model), ahead of FL1/VS1's builds, which both rely on it.
+
+## 2026-12-16 codex VS1-CHK answered (23:08Z, `docs/derivations/VS1-CHK-codex.md`): support with 7 amendments
+
+- Support for the claim-based default subject to amendments: bind the raw claim to x before refinement; certify one
+  state (no repair of a wrong claim by Newton; `material/model.py:851` reuse must not short-circuit the fresh
+  evaluation); restrict the uniqueness theorem ([X; h] injective over all feasible zero-TPD contacts; PS analogue);
+  the TPD search is a finite local multistart (unanswered/capped/non-finite never a pass; track intermediate
+  witnesses; Wilson/overall-z starts in audit); routed inheritance only for a verified subset bound to routing at x;
+  audit with injected disagreement; WO-VS1-2 moves `compiler_sha256` (D7.12).
+- **VERIFY-1 (codex reproduced, one source so far):** on main, the phase check's `_judge` gives the same six results for
+  a claimed PhasePoint with T + 1 K or P + 1000 Pa as for the true one (`tests/f5/test_phase_check_fluid.py` `_state`).
+  If the shipped verifier accepts a point copy not bound to x, a wrong T or P passes today. To confirm on the shipped
+  certify path (not only `_judge`) before ranking it; it joins STAB-1 as a correctness item ahead of FL1/VS1's builds.
+
+## 2026-12-16 VS1 derivation-checker: claims 1-4 confirmed under added assumptions; claim 5 not established
+
+- Report `docs/reviews/VS1-derivation-check.md` (independent mpmath models agree to 1e-13). Key: the independence
+  argument fails as stated (starts seeded from the claim; the audit's rediscovery is the solver's own discovery on a
+  fresh instance); E-VS1-6.1 vacuous; assumptions to state (M3 for every π; azeotrope breaks Lemma 3; c_p^ig > R).
+  With STAB-1 (the solver's trial set misses a root) this means: VS1 needs a search that is independent of both the
+  claim and the solver's trial set, or it must say exactly what it does not prove. To the VS1 fix round.
+- Milestone: all FL1/VS1 checks in except codex STAB-1. State rewritten; context reset.
+
+## 2026-12-16 00:40 CET: STAB-1 confirmed (two sources); PERF CI red on mypy and a Windows import
+
+- STAB-1 confirmed independently by codex on f7952f53 (`docs/derivations/STAB-1-codex.md`): two sources now (FL1
+  derivation check claim 3, codex). The shipped TP stability trials all evaluate PR root 0 (liquid), so the vapour
+  basin is never entered; Wilson starts collapse to the feed. Truth: L1 + V, T = 339.998060949665 K, betaV =
+  0.00686332393. Starting at W = exp(d) or (0.1, 0.9) finds tm* = -0.043274496. VS1 as proposed also misses it. No
+  registered certificate is known to be wrong (seven fl1_reference states and F5 PR-LL scanned clean), which is not a
+  corpus-wide clearance. Consequence: a design-lane item (trial-set coverage: root branches and basins, exp(d) and
+  branch-directed starts, keep any negative witness, coverage-or-inconclusive) precedes the FL1 and VS1 builds; VS1 must
+  reject this L1 in regression; FL1's A5 explicit pass is necessary, not sufficient. VERIFY-1 still has one source.
+- PERF CI 49664049500: windows-latest failed at collection (`benchmarks/perf/run.py` imports POSIX-only `resource`;
+  `os.getloadavg`); mypy also fails `benchmarks/perf/card.py` on every platform (2 errors) and ruff did not pass card.py
+  (26 E501 plus format). Lesson: the PERF benchmark files were not under the local touched-file lint. Run cancelled
+  (it could not pass). Fix on wp/PERF: platform-branched probes (Windows: RSS None, load_average raises
+  NotImplementedError), typed locals in card.py, strings split by implicit concatenation (AST identical except the
+  module docstring), ruff format.
+- DECISION LINE07-STAB1-launch: launch the STAB-1 specifier now, inside the weekly budget's tight phase -> yes,
+  under the user's FL1/VS1 override ("start them now"), because STAB-1 is the defect both rest on and their fix rounds
+  wait on it. Alternative: wait to Thu 2026-12-17 13:00 CET. Reversible by: stopping the agent (its partial work is
+  docs only). Brief `docs/briefs/LINE07-STAB1.md`.
+- VERIFY-1 on the shipped certify path (orchestrator probe, read-only, main): not live there. `v2_certificate.py:883-901`
+  builds the PhasePoint with T = the verifier's fresh model output `out["T"]` and P = x's last value; the report entry
+  contributes only `point_id`, `labels` and `phase_stability` (`phase_check.py:210, 417, 621, 803`). Codex's repro
+  replaces the PhasePoint by hand, which no shipped caller does. It stays a binding requirement for VS1 (ADR 0081 D1/D4
+  read the claim from the report). Related, and inside STAB1's scope: the verifier judges a C > 1 `local` pass only with
+  the active phases' compositions as trials (`phase_check.py:618-620`), so it cannot see a missing vapour phase either.
+- STAB1 judged (specifier, 6e1fe2bd): all four Output items present (Amendment 5 at ADR 0064:462, derivation, reference
+  values, F5_DECISIONS entry); spot-check `stab1_reference.py --check` PASS (100 claims) by the orchestrator. Registered
+  R-1091. New finding from it: 12 stability tests inside F5's decanter run certify single L1 wrongly; by composition
+  and T sequence they are the verifier's re-flash of the L outlet; no final certificate known wrong. Consequences: FL1
+  A5 reads `result == stable` (code `unassessed`) + FL1.A16; VS1 D4.1 takes the v2 start, skip rule and retention +
+  E-VS1-6.5 and needs VERIFY-1's binding. Open for the user: STAB1-Q4, Q5, Q6 (defaults in derivation §12). Three-source
+  rule: derivation-checker and codex STAB1-CHK next, before the fix rounds.
+- Codex STAB1-CHK in (00:37Z, `docs/derivations/STAB1-CHK-codex.md`): Theorem 1 and Corollary 1 hold (with the §2
+  scale qualification); keep exp(d); the skip rule's rationale is refuted as a general claim (binary PR counterexample:
+  Wilson jobs converge trivially at a composition maximum on root 2 while exp(d) finds tm* -0.000192; no skip-induced
+  false pass shown, the near-pure jobs still find a witness); prefer no skip on prospective passes, above all in the
+  verifier. The 12 wrong single-L1 tests confirmed as the verifier's `stream_point.L` checks (intermediate, no wrong
+  final certificate). Item 4 lists §10 additions for FL1 and VS1. The derivation-checker verdict is still running;
+  judge the two together.
+- STAB1-CHK judged (derivation-checker a6fa4ce8, `docs/reviews/STAB1-derivation-check.md`; codex 989a4805). Agree:
+  Lemma 1, Theorem 1, Corollary 1 hold (checker adds assumption (a): the reference on its own least-Gibbs root; codex
+  the §2 scale qualification); exp(d) stays; the 12 wrong single-L1 tests are the verifier's bracketed re-flash of a
+  stream point (checker by call stack, codex by trace); cost +1 043 with the skip, +3 885 without, on 14 634; §7
+  caveats (a `refused` job still passes `local`; FL1 A5 accepts `inconclusive` until §10). Disagree: the skip rule.
+  Checker: safe exactly as far as (V); 0 losses in 56 512 states; 4 518/4 518 skipped states end where the triggering
+  job ended; counts a trivial end as a trigger (assumption b). Codex: a trivial end can sit at a composition maximum
+  (synthetic binary PR, kij 0.775, T 300 K, P 1e6 Pa, z1 0.89621: Wilson jobs trivial on root 2, exp(d) ends at
+  x1 0.877047302543, tm* -0.00019227065027), so endpoint equivalence fails; no skip-induced false pass shown by either.
+- DECISION LINE07-STAB1-skip: the fix round's default skip rule -> skip the exp(d) job only once a valid negative
+  witness is already retained (never on a prospective pass), the variant both sources accept as safe; its cost is
+  measured in the fix round. Alternative: the proposed skip (+1 043) excluding trivial ends, kept on record pending a
+  proof of (V) with that exclusion. Not settled by majority: the default is the one neither source disputes.
+  Reversible by: the fix round's measurement and the user's cost call on the acceptance card.
+- STAB1-FIX judged (specifier, c002e5ac): every brief item landed (fix-round note at the end of ADR 0064 Amendment 5;
+  STAB1.A16 SB-300, A17 coverage and refusals (`trial_search_refused`), A18 end classes; FL1.A17, E-VS1-6.6).
+  Orchestrator spot-checks: `stab1_reference.py --check` PASS (111 claims); `stab1_f5_count.py` on f5prof (f7952f53,
+  thread pins) reproduces `ideal_evals_S` 1490, `skip_S` 344, `ideal_evals_S0x` 3066, `new_only` 12 on `v1_evals`
+  14634, `S_skip_deeper` 0. The default skip rule (S) costs +10.2 % evaluations on F5's decanter run (old rule
+  +7.1 %, no skip +26.5 %). Open for the user on the acceptance card: STAB1-Q4 (default now "not a pass"), Q5, Q6, Q7
+  (stay with S), Q8 (A12 cost band 15 %). Next: FL1 and VS1 fix rounds take §10.
+- FL1-FIX judged (specifier, ee2713d1): every brief item landed (fix-round note at the end of ADR 0064 Amendment 4).
+  Gate G1 (S slots each end) + G2 (S - 1 shared) stated as necessary, not sufficient; the misfire at z_W 0.001 on
+  [300, 342] K registered (FL1.A18). A5: result `pass` plus at least one answered job per candidate model; `fail` ->
+  `witness`, `unsupported` or no coverage -> `unassessed (<reason>)`; A1 recomputes residual, balance and spec rows; A2
+  rechecks every amount against tau_beta; LinAlgError -> `no_convergence`, bracket intact. N_TP re-measured with an
+  F5-trials-v2 emulation (`fl1_fix_probe.py`, f7952f53): drum 44 -> 6 (unchanged by v2), pure W 4 (draft said 3,
+  corrected), hexane side 8; WH-340 emulated v2 reaches L1 + V at 339.99806094966465 K. Spot-check:
+  `fl1_reference.py --check` PASS (49 claims); ruff clean on `docs/derivations/scripts/`. Open for the user: OQ-5
+  (default no), OQ-6 (counts on real v2), OQ-7 (a discrete change in F0).
+- Correction (finding FL1-F4): my STAB1-FIX entry above wrote "FL1 A5 reads `result == stable`"; the result word is
+  `pass` (`stable` is the reason). The ADR text is right; the log entry was wrong.
+- Finding FL1-F5 (to STAB1-WO1): the STAB1 count harness and the FL1 probe score the exp(d) job on its held root, so a
+  point that is a witness only on its reporting (least-Gibbs) root is not counted; the real v2 implementation's counts
+  settle it (FL1 OQ-6).
+- VS1-FIX judged (specifier, 86f2e3ae): every brief item landed (fix-round section in ADR 0081; log
+  `docs/VS1_DECISIONS.md`). Restricted theorem under M1 (PR: c_p^ig > R) and M3 as contact injectivity over every
+  zero-TPD contact; PS from the same M3; Lemma 3 corrected at an azeotrope; a VERIFIED certificate claims the weaker,
+  toleranced, `local` reading. Binding D1.1 (P, TP T, support, order, spec target, models, root ranges from x; mismatch
+  -> `state_point` `claim_unbound(<cause>)`); D2 evaluates at the claim with no Newton step. D7 states what default
+  mode does not prove; audit adds rediscovery, `audit.stability` (z starts) and `audit.scan` (961-point grid, binary
+  supports, WH-340 registered). Count: 12 jobs drum, 9 feed (14/11 audit), worst case 1 281 evaluations against 1 500.
+  Spot-check: `vs1_reference.py --check` PASS (127 claims); ruff clean on docs/. Open for the user: VS1-Q1..Q9, Q11
+  (the scan), Q12 (a fact); Q10 settled, Q8 narrowed, Q7 default amended. Milestone: STAB1, FL1, VS1 each designed,
+  twice checked (STAB1) or checked and fixed (FL1, VS1); acceptance cards next, STAB1 first.
+- Three acceptance DECISION-REQUESTs sent to hub (2026-12-16): `ofs-line07-stab1-accept` (A: Amendment 5 with
+  STAB1-Q4..Q8 defaults, start STAB1-WO1), `ofs-line07-fl1-accept` (A: Amendment 4 with OQ-5 no, FL1-WO1 after
+  STAB1-WO1), `ofs-line07-vs1-accept` (A: ADR 0081 with Q1, Q7, Q11 defaults, WO-VS1 after STAB1-WO1). Recommendation
+  A on each. Act only on VERIFIED with the exact action text sent.
+  Exact action texts (for `decision_desk_verify.py --action`):
+  - stab1 A: `mark ADR 0064 Amendment 5 Accepted with defaults STAB1-Q4..Q8 on main (R-1091 accepted) and start STAB1-WO1`
+  - stab1 B: `mark ADR 0064 Amendment 5 Accepted with Q4 reversed (all-refused passes local) and the other defaults, and start STAB1-WO1`
+  - stab1 C: `leave ADR 0064 Amendment 5 proposed and start no build`
+  - fl1 A: `mark ADR 0064 Amendment 4 Accepted with FL1 OQ-5 default (no) on main (R-1090 accepted) and start FL1-WO1 after STAB1-WO1`
+  - fl1 B: `mark ADR 0064 Amendment 4 Accepted with OQ-5 yes on main and brief a specifier for the kink rule before FL1-WO1`
+  - fl1 C: `leave ADR 0064 Amendment 4 proposed and start no build`
+  - vs1 A: `mark ADR 0081 Accepted with VS1-Q1, Q7, Q11 defaults on main (R-1089 accepted) and start the WO-VS1 work orders after STAB1-WO1`
+  - vs1 B: `mark ADR 0081 Accepted with Q11 = scan in default mode on main and start the WO-VS1 work orders after STAB1-WO1`
+  - vs1 C: `leave ADR 0081 proposed and start no build`
+- Hub filed the three cards (stab1, fl1, vs1 in order, actions verbatim, hub concurs with A). Hub's note: STAB-1 is in
+  released 0.6.0; a 0.6.x patch release or a published notice would be its own card (not requested yet; no final
+  certificate is known to be wrong). Open item for a later card.
+- PERF-PINS (opus-engineer, wp/PERF e5f80c5f): cause is the OpenBLAS kernel chosen at run time, an unrecorded
+  environment difference (class 3), neither a test defect nor solver nondeterminism. CI default-install ran on an AMD
+  EPYC 9V45 (SkylakeX kernel), ubuntu-latest check on an EPYC 7763 (Haswell, as TR09); THM-09 lines in the two logs.
+  Reproduced on TR09 by `OPENBLAS_CORETYPE=Sandybridge` alone (F5 drum on 6375, off 73319; F4 certificate, F4 and F5D
+  x_sha256 move; F1 equal); NumPy SIMD off with Haswell BLAS leaves the pins. DECISION PERF-pins-1: the exact pins are
+  judged on machine_class `x86_64/Haswell` only (E41's `machine_class()`); elsewhere the discrete and structural checks
+  run and the exact part skips with the measured diff; no pin value changed; covers arm, macOS, Windows.
+- Two design-lane findings from it (not fixed; to the next design pass):
+  - **REPLAY-KERNEL-1:** `run/manifest.py` `Environment` records the BLAS name and version but not the OpenBLAS kernel;
+    `replay_rules.py` `_alike_and_pinned` then offers `exact_replay` between SkylakeX and Haswell hosts whose F4/F5D
+    floats differ. ADR 0080 D7.2 lists "the BLAS identity" in the fingerprint; whether that includes the core type is an
+    ADR 0007 D6 / 0080 D7.2 question (changes the manifest document and F0's inputs).
+  - **DRUM-KERNEL-1:** the drum PH flash's distinct-off counts vary five-fold by kernel (14 937 Haswell, 35 889
+    SkylakeX, 73 319 Sandybridge): a robustness signal in today's bisection, relevant to FL1-WO1 (early union).
+- 2026-12-16 07:35Z: card `ofs-line07-stab1-accept` signed A 07:23:46Z (key 032ee0a5ae620a90); orchestrator's own
+  `decision_desk_verify.py` VERIFIED with stab1 A's exact action text. ADR 0064 Amendment 5 marked Accepted, R-1091
+  accepted. STAB1-WO1 started as its brief `docs/briefs/LINE07-STAB1-WO1.md`; the engineer launches on a wp/STAB1
+  branch from main once wp/RR has landed (it needs RR's numerics, state item 2).
+- 2026-12-16 07:45Z: cards `ofs-line07-fl1-accept` (signed A 07:24:33Z) and `ofs-line07-vs1-accept` (signed A
+  07:24:36Z), key 032ee0a5ae620a90; orchestrator's own verifier VERIFIED each with its A action text. ADR 0064
+  Amendment 4 Accepted (R-1090 accepted, OQ-5 no); ADR 0081 Accepted (R-1089 accepted, VS1-Q1, Q7, Q11 defaults).
+  FL1-WO1 and the WO-VS1 work orders start after STAB1-WO1 (their cards' order).
+- DECISION LINE07-STAB1-base: wp/STAB1 branches from wp/RR f7952f53 (Amendment 5's work-order header allows it) and
+  not from a merge of main into RR: that merge conflicts in 6 files (support_envelope.yaml, ADR 0059, support-matrix,
+  evidence-manifest schema, test_evidence_manifests, test_m07a_harvest), RR's close-out territory. The engineer reads
+  the ADR text from main's tree. Alternative: wait for RR to land on main. Reversible by: rebase/merge at close-out.
+
+## 2026-12-16 card ofs-line07-fastlane signed A (08:41:45Z), VERIFIED by the orchestrator, executed
+
+- Fast lane adopted (rule text verbatim in `docs/LINE07_RULES.md`). DECISION LINE07-FAST-branch: the combined branch
+  is wp/STAB1 (worktree `.claude/worktrees/stab1`, from wp/RR f7952f53); main is merged in once wp/RR lands, which
+  makes it "one branch from main". STAB1-WO2 as a separate WO is dropped: its pin, census and F0 moves fold into the
+  one registered re-take at the end. FL1 and VS1 follow STAB1-WO1 on the same branch, implemented from ADR 0064 Am. 4
+  and ADR 0081 (already accepted) with an open-source oracle fixture; no further design rounds. Alternative: a fresh
+  wp/F5FAST from main after RR. Reversible by: renaming the branch.
+- DECISION LINE07-FAST-oracle: default oracle `thermo` (MIT, pip, PR with kij, VLL flash), run in a scratch venv;
+  results committed as JSON with the generating script. Alternative: Clapeyron.jl. Reversible by: swapping the fixture.
+- Wall clock (from today, state file table): F5 speed work started 2026-12-13 (P0); STAB1 defect found 12-15, code
+  started 12-16 08:00Z.
+
+## 2026-12-16 STAB1-WO1 judged PASS (opus-engineer, about 312k tokens, 79 min wall clock)
+
+- wp/STAB1 0ca62cf6 (trial set v2, 64-l/m/n, reasons), a72e36bb (DECISION STAB1-WO1-3: an unsupported stability
+  reason reaches the phase report as `unsupported`; before, `near_critical` and the new reasons raised in
+  `PhaseStabilityEntry`), bbbb93e7 tests, e94c384f log. A0 (111), A1-A9, A13 (a)-(c), A15-A18 pass; A10 blocked (VS1).
+  A8 β_V 0.0068784804114; A9 T 339.99806094966 K; panel cost 311 -> 347 (+11.6 %, 377 without S); F0 PASS.
+  Orchestrator spot-check: `tests/f5/test_stab1_coverage.py` 57 passed 1 skipped (A10).
+- Rulings (fast lane, no design round): the `compiler_sha256` move 45b1e19e -> 612a676a is not a STOP: a source hash
+  over edited files, a working pin (precedent RR1 126fbd4d); folded into the branch's one re-take with the other moved
+  pins (`test_q5_a4_pr_lle_state`, `test_native_method_flashes_bitwise_as_before`, descriptor count 94 -> 95). STAB1-WO1-4
+  exact-float ties kept (deterministic; HO-z5-500 with S off, job 2 by 2.2e-16): for the reviewer. Certificate-schema
+  description text listing four reasons: fixed in the re-take (text only). a72e36bb is a behaviour change on the
+  `near_critical` path: named for the reviewer.
+- DECISION LINE07-FL1-oracle: FL1 keeps its existing independent reference (`fl1_reference.py`, 49 claims); no new
+  open-source oracle for FL1 (its derivation is already done; adding one costs time and adds no independence the
+  generator lacks). Alternative: a `thermo` PH-flash fixture. Reversible by: adding it in the re-take.
+- DECISION LINE07-VS1-parallel: WO-VS1-1 runs on wp/VS1 (from wp/STAB1 e94c384f, worktree vs1) beside FL1-WO1 on
+  wp/STAB1 (disjoint files: verify/ vs phase/multiphase.py); wp/VS1 merges into wp/STAB1 when both are judged. The
+  second agent slot goes to VS1 rather than RR's close-out: RR is needed only at the combined branch's final merge.
+  Alternative: VS1 after FL1 in sequence. Reversible by: merging at any time.
+
+## 2026-12-16 FL1-WO1 judged PASS (opus-engineer, about 262k tokens, 43 min wall clock)
+
+- wp/STAB1 abf7b5d8 (`_early_union` in `_bracketed`, EU switch, seams, 64-k), e3387aaf (58 tests), dc836d94 log.
+  FL1.A0 (49), A1-A13, A15-A18 pass; A14 is the re-take's. A13: drum N_TP 44 -> 6, pure W 43 -> 4, hexane side 44 -> 8.
+  A16 L1 + V at 339.99806094966465 K on both paths. F0 PASS (no corpus row reaches an accepted union). F5 cold
+  diagnostic 16.9 s (N=1, loaded host; was 108 s on wp/PERF), CONVERGED VERIFIED.
+- Orchestrator spot-check: `-k a13` 3 passed; drum solve_set 219 -> 13, tangent_plane 143 -> 11.
+- Pins for the re-take (cause: accepted union or source hash): `compiler_sha256` 735b8a09 (moves again with
+  134409c8), two Q4.A8 tests in `test_fluid_labels.py` (pure W at beta 0.5, slot totals 1 ulp), plus STAB1's list.
+  FL1-WO1-4 (an absent-component solid counts as uncovered; union rejected, fallback decides; no registered case): for
+  the reviewer. Orchestrator fix 134409c8: STAB1's `TRIAL_SET_TITLE` wrapped for ruff (value unchanged); ruff check and
+  format clean tree-wide.
+
+## 2026-12-16 wp/PERF merged into main (749f67ef), pushed (a420b5e4)
+
+- CI 49729481628 success on all four check legs, default-install, identity, codehealth at e5f80c5f. Merge under the
+  standing merge approval; F0 PASS on main (M1-M9 full). `VR_MOVED` comment corrected a420b5e4 (DECISION
+  LINE07-PERF-comment; `tests/test_perf2_reconstruct.py` 32 passed 8 skipped). Pushed main 05f59301..a420b5e4.
+  Worktree perf removed; its untracked timing runs (evidence/PERF/65c67bcd.../timing-run1,2) kept at
+  `~/.cache/line07/perf-evidence-untracked/`. RR close-out (sonnet-implementer) launched on wp/RR.
+
+## 2026-12-16 VS1-WO1 (WO-VS1-1) judged PASS (opus-engineer, about 273k tokens, 41 min wall clock)
+
+- wp/VS1 24fc7532, 8ea2cb29, 9e880c20; merged into wp/STAB1 (clean, no conflicts). `verify/tpd_search.py` (D4.1,
+  imports nothing of `openflowsheet.phase`; 60-evaluation cap per job; D6 scan), C > 1 `stability` and `signature`
+  rows. Drum: 12 jobs, 80 evaluations, `local` pass; E-VS1-6.2 to 6.8, 8, 9.4, 10.8 within reference; vs1_reference
+  127 PASS; F0 PASS (M5 61/61, no (id, result) moved); tests/f5 547 passed, 2 failed (STAB1's listed pins).
+- Rulings (fast lane, defaults; for the reviewer): VS1-WO1-Q1 (solver `stable` with `within_tau_beta` while the
+  verifier retains a witness): the verifier's witness wins, the row fails (a certifier does not pass while it holds
+  a witness); no corpus point hits it. VS1-WO1-Q2: pure solids at C > 1 stay out of the search (D4.1 says fluid
+  model); their existing scalar check stands. VS1-WO1-1..6 accepted for the reviewer.

@@ -318,14 +318,15 @@ class RunManifest:
     def structural_sha256(self) -> str:
         """ADR 0002's canonical JSON of the structural document. R0's identity.
 
-        **Conditional, per ADR 0007 D2.4.** `outcome`, `verification_status` and the check
-        results inside `artifact_r0_sha256` are R0 only while no quantity they depend on sits
-        within the near-threshold margin of its threshold. At such a state two registered
-        platforms may legitimately produce different identities, and the R0 projection carries
-        each check's `near_threshold` flag so that the difference is diagnosable as D2.4
-        rather than read as a defect. SYN-001 nominal has no flags at all (K04 A33), so the
-        condition is invisible today and will matter the day a registered case lands in the
-        band.
+        **Partly conditional, per ADR 0007 D2.4.** `verification_status` and the check results
+        inside `artifact_r0_sha256` are R0 only while no quantity they depend on sits within the
+        near-threshold margin of its threshold. At such a state two registered platforms may
+        legitimately produce different identities, and the R0 projection carries each check's
+        `near_threshold` flag so that the difference is diagnosable as D2.4 rather than read as
+        a defect. SYN-001 nominal has no flags at all (K04 A33), so the condition is invisible
+        today and will matter the day a registered case lands in the band. `outcome` is not
+        among D1's conditional words: it is R0 unconditionally (ADR 0007 D1; ADR 0067 Amendment
+        VR, `run.replay_rules.COMPARED`).
         """
         return hashlib.sha256(canonical_json(self.structural_document)).hexdigest()
 

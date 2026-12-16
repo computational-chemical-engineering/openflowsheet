@@ -22,6 +22,7 @@ here, each against a call-counting spy rather than the cache's own counters:
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import math
 import struct
@@ -540,7 +541,18 @@ def test_v_the_wilson_composition_keeps_its_delegated_face() -> None:
 
 @pytest.mark.parametrize(
     "identifier",
-    ["composed.pr-c1-v1", "composed.wilson-ig-v2", "composed.coolprop-heos-v1", "cubic.pr-v1"],
+    [
+        "composed.pr-c1-v1",
+        "composed.wilson-ig-v2",
+        pytest.param(
+            "composed.coolprop-heos-v1",
+            marks=pytest.mark.skipif(
+                importlib.util.find_spec("CoolProp") is None,
+                reason="the coolprop extra is not installed (CoolProp==8.0.0)",
+            ),
+        ),
+        "cubic.pr-v1",
+    ],
 )
 def test_vi_pr_c1_wilson_coolprop_and_native_are_not_wrapped(identifier: str) -> None:
     _, provider = _material_of(identifier).fresh()

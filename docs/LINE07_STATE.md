@@ -10,24 +10,41 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-13)
+## Position (2026-12-16, about 00:30 CET)
 
-- 0.6.0 released. SM merged and pushed 2026-12-04. main local is ahead of origin/main by docs and log commits only.
-  Register next free: R-1087 (main R-1084, wp/X08 R-1085 and R-1086 (X08-CID-3), wp/W3 R-1083).
-- v17-c3 done: G17 MET (27/30).
-- **W2 (X08, decanter)** on wp/X08 (worktree x08): complete except the overshoot fix. X08-CID-3 (K03 §5.3 (d), D5 item
-  1) running. Reviewer pass done (`docs/reviews/X08-review.md`). Manifest `tested` names 95dcdb7d: refresh at the
-  candidate head before the merge card (triage 3.2c).
-- **W3 (Seider VCM, row-5 panel)** on wp/W3 (worktree w3) head 76137479: D4-1 trial path merged (c07d54be, merged head
-  green), D4-2 PASS, reviewer pass done (M1 closed by W3-RV-1). W3-D5-1 (S1, W3-RV-1-F1) running. 31 mypy errors.
-- **Codex review 2026-12-12** triaged (`docs/reviews/EXT-codex-2026-12-12-triage.md`): V-1 spec tolerance not
-  verified, V-2 replay ignores the outcome, V-3 surplus phase-report entries, all reproduced at X08 7f85dae9, all
-  0.7 blockers (the user), none in v0.6.0. VR-0 ruling brief `docs/briefs/LINE07-VR-0.md` (specifier) waits for a
-  free slot.
-- Running (2026-12-13): X08-CID-3 (opus-engineer, x08, brief `docs/briefs/LINE07-X08-CID-3.md`) and VR-0 (specifier,
-  main checkout, brief `docs/briefs/LINE07-VR-0.md`; commits `docs/derivations/VR-verification-repairs.md` on main:
-  stage named paths only while it runs). W3-D5-1 PASS (wp/W3 0f52eaac). Detached scratch worktree
-  `.claude/worktrees/cdx-x08` (7f85dae9, the review's probe; remove it once VR-0 has reported).
+- 0.6.0 released. main local is ahead of origin/main (05f59301) by docs and log commits only. Register next free:
+  R-1091 (R-1087 on wp/K0; R-1089 ADR 0081, R-1090 ADR 0064 Am. 4, both proposed, on main).
+- ADR 0080 Accepted with Amendment 1 (card ofs-line07-adr0080-am1 executed 2026-12-15).
+- **wp/PERF** (P1 exact reuse) complete: head **e5f80c5f pushed** (CI 49664049500 and 49675451620 red: Windows import of
+  `resource`, mypy/ruff on card.py; fixed, DECISION PERF-win-1), CI **49729481628** running (watch shell, log
+  `~/.cache/line07/perf-ci-49729481628.watch`). Manifest `tested` at 600a4d34; main merged in (efaa2a48); certificate
+  move = VR's added checks (F1 two, F5D four) + PERF's model_version (LINE07_DECISIONS "PERF-M", codex FL1-CHK follow-up).
+- **wp/RR** (Rachford-Rice stop rule, π > S) code complete at f7952f53 (review and fix round done): F5 capped 903 -> 0.
+- **wp/POL** (F0 `--diff`, ADR 0080 D4) code complete at 428acc01 (review and fix round done).
+- **F5 diagnosis** (the user: first principles): `docs/derivations/F5-perf-hypotheses.md` (cost model, tests 1-2, H6
+  corrected by FL1, H7), codex `docs/derivations/F5-REV-1-codex.md`.
+- **Remedies, designed** (the user: "start them now"): FL1 = ADR 0064 Amendment 4 proposed (1227f2a1); VS1 = ADR 0081
+  proposed (0ed92e6e). Checks all in: FL1 `docs/reviews/FL1-derivation-check.md` + codex `docs/derivations/FL1-CHK-codex.md`;
+  VS1 `docs/reviews/VS1-derivation-check.md` + codex `docs/derivations/VS1-CHK-codex.md`.
+- **STAB-1 CONFIRMED (two sources; `docs/derivations/STAB-1-codex.md`); VERIFY-1 not live on the shipped certify
+  path (LINE07_DECISIONS 2026-12-16), a VS1 requirement.** STAB1 done: ADR 0064 Amendment 5 proposed (6e1fe2bd, R-1091,
+  `docs/derivations/STAB1-trial-coverage.md`, generator 100 claims PASS). Both checks in and judged (LINE07_DECISIONS
+  "STAB1-CHK judged", DECISION LINE07-STAB1-skip). STAB1-FIX done and judged (c002e5ac; 111 claims; skip rule S +1 490
+  evaluations, +10.2 %). FL1-FIX and VS1-FIX done; all three accepted 2026-12-16 (cards A). Open for the user: STAB1-Q4..Q6 (defaults §12). Original note: STAB-1 (the shipped stability trial set
+  misses the vapour root: z = (0.1, 99.9), 340 K, 1 atm certifies single liquid; truth L1 + V at 339.99806 K; FL1
+  check claim 3) and VERIFY-1 (the phase check does not bind a claimed point's T, P to x; codex VS1-CHK item 1, shown on
+  `_judge`). Codex STAB-1 sent (reply-by 2026-12-16T18:00Z).
+- Worktrees: rr (wp/RR), pol (wp/POL), k0 (wp/K0 f9d1396e), k1p (pilot/K1P), w3 (wp/W3),
+  stab1 (wp/STAB1), codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
+
+## Wall clock per package (fast-lane card item 3; dates UTC)
+
+| Package | Started | Code complete | On main | Note |
+| --- | --- | --- | --- | --- |
+| PERF (P0, P1) | 12-13 | 12-15 | 12-16 10:40Z (749f67ef) | F5 cold 398 -> 108 s; CI 4 h 50 min |
+| RR | 12-14 | 12-15 (f7952f53) | after PERF, close-out, CI | 903 capped RR calls -> 0 |
+| POL | 12-14 | 12-15 (428acc01) | after PERF, close-out, CI | F0 `--diff` |
+| STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 09:20Z (79 min); FL1-WO1 10:15Z (43 min); VS1-WO1 10:53Z (41 min) | | combined branch wp/STAB1; VS1-WO2 from 11:05Z |
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -56,37 +73,49 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**PAUSE in force (card `ofs-line07-perf-gate` VERIFIED A, 2026-12-13): no new feature work order starts until
-PERF passes (P0, P1 bit-identical, budgets signed on a later card, P2 unless waived, codex's P3 rerun).** Only
-X08's merge and VR-1..3 continue. Card `ofs-line07-vr-amendments` VERIFIED A (defaults Q1, Q2, Q4, Q7): VR on wp/VR
-after X08 merges, `executed` at VR-1's launch. CI 49044228072 green on all legs (Windows attempt 2 passed). Codex inbox watcher:
-`hubmsg wait --name OpenFlowsheet-TR09` in the background (restart after a reset). PERF-0 done (plan `docs/derivations/PERF-plan.md`; codex's amendments in as §0.1 A1-A5,
-2026-12-13). No agent running.
+STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). **Agents running: opus-engineer
+VS1-WO2** (certify on the claim; brief `docs/briefs/LINE07-VS1-WO2.md`, worktree stab1) **and sonnet-implementer RR
+close-out** (worktree rr). Then WO-VS1-3, WO-VS1-4, merge main (after RR), one re-take, reviewer, CI, merge. Background: hub inbox watcher
+(`hubmsg wait` PID 1911533; restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until
+Thu 2026-12-17 13:00 CET; the cards authorised STAB1-WO1's start.
 
-1. **X08 merge card `ofs-line07-x08-merge` sent to hub (2026-12-13).** Candidate wp/X08 8c7c5051 (manifest `tested`
-   at 26932a44). On VERIFIED A: merge with the two conflict resolutions on the card, F0 + `tests/test_sl19_slice_e2e.py`
-   on main, push main, write `executed`, delete the x08 worktree and perf0. On B: the same, no push. On C: hold.
-2. **After the X08 merge, two slots:** `wp/VR` from main (worktree `.claude/worktrees/vr`), VR-1 (opus-engineer; brief `docs/briefs/LINE07-VR-1.md` written,
-   from the VR note §7; write `executed` on `ofs-line07-vr-amendments` at launch),
-   then VR-2, VR-3; reviewer; CI; merge card; milestone mail to codex. In parallel `wp/PERF` from main, PERF-1
-   (PERF-plan §8) with codex's amendments (PERF-plan §0.1 A1-A5, in).
-3. **W3** (W3-D5-1 PASS, head 0f52eaac). After X08 is on main: one WO merging main into wp/W3 (conflicts in
-   `verify/phase_check.py`, registry re-pin, the 31 mypy errors, the joint D5 (d) x trial-map control, triage 3.2b);
-   the U-2 card (text `docs/derivations/W3-U2-card-text.md` on wp/W3); WO6; W3 close-out with slice §7 vs gate table
-   reconciled (triage 2.1c).
-4. **1.0 contract revision** (the user's Q1-Q8 feedback via codex, LINE07-C10-feedback): one specifier pass in a free
-   slot off the critical path (revised `docs/roadmap/1.0-contract-draft.md`, ADR and roadmap amendment text; Q5's
-   fourth study as a separate option with cost; never the ammonia manuscript). Agreed points: `docs/roadmap/1.0-contract-revision-notes.md`
-   (mail to codex via hub, milestones only: VR ready, draft before the card). Census, performance and gap assessment,
-   and the 0.8-1.0 priorities first in 0.8; then one Desk card (A with the fourth study, B without, C hold).
-5. Then the tail (WT), the X items, REL070 (line file carries the per-exit table, triage 2.1d; the four W3 outcomes
-   and the `local` qualifier, 2.1a-b; the 3.3 manifest guard in the RC preflight).
-
-Older positions and next-action blocks: `docs/LINE07_STATE_history.md`.
+1. **wp/PERF merged** (749f67ef, pushed a420b5e4; main CI from that push runs). **RR close-out running**
+   (sonnet-implementer, `docs/briefs/LINE07-RR-close.md`): on its report judge, push wp/RR, CI, merge, F0, push.
+   Then POL's close-out the same way.
+2. **Fast lane (card `ofs-line07-fastlane` A, 08:41Z; rule in LINE07_RULES).** One combined branch wp/STAB1 for
+   STAB1 + FL1 + VS1 (ADR 0064 Am. 5, Am. 4, ADR 0081, all Accepted 12-16): STAB1-WO1 (running) -> FL1 WO (Opus, from
+   Am. 4 + an open-source oracle fixture, default `thermo`) -> VS1 WO (Opus, from ADR 0081) -> merge main (after RR
+   lands) -> one registered re-take (pins, census, F0) -> one reviewer -> one CI run -> merge. No further design rounds.
+3. **wp/PERF head e5f80c5f pushed; CI 49729481628 running** (watch log `~/.cache/line07/perf-ci-49729481628.watch`).
+   Fixes since 7147af24: changelog ids, `taskset`/CoolProp skips (d9952e27), exact pins judged on the OpenBLAS kernel
+   `x86_64/Haswell` only (e5f80c5f, DECISION PERF-pins-1; cause: CI runners differ in kernel, SkylakeX vs Haswell).
+   Green on all four legs -> item 1's merge procedure (the `VR_MOVED` comment commit included). Design-lane findings
+   REPLAY-KERNEL-1 and DRUM-KERNEL-1 (LINE07_DECISIONS) wait for the next design pass.
+4. After wp/PERF lands: merge main into wp/RR and wp/POL; their close-outs (Sonnet: WP ids `RR`, `POL` per ADR 0059
+   D3, manifests `tested`, harvest, and `tests/test_evidence_manifests.py`), CI, merges.
+5. Later: K0e (licence record staged at `~/.cache/line07/k0/ci-49346250271/`, 5 tests to move), K1 proper, W3.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
-None open. PERF-REV-1 (codex, PERF-plan §3 and P1-5) answered 2026-12-13 09:23Z, adopted as PERF-plan §0.1.
+- Closed: VR-MERGE-1 answered 02:13Z (`docs/reviews/VR-MERGE-1-codex.md`): no objection to A.
+- Closed: `ofs-line07-vr-merge` executed (wp/VR merged 9df14399, main pushed 05f59301).
+- Open card: `ofs-line07-adr0080-am1` (status open at 23:15 CET 12-14).
+- Closed: K0-CI1 answered 00:30Z (`docs/derivations/K0-CI1-codex.md`): K0c supported and extended (items 5-7);
+  Q4: nominate the exact Ubuntu fingerprint on the card; K1 brief owes a NaN-bits digest test.
+- Closed: VR-CI1 answered 21:17Z (`docs/reviews/VR-CI1-codex.md`): fix accepted, comment fixed e841c340, no blocker.
+- Closed: PERF-1-RES answered 16:11Z (`docs/derivations/PERF-1-RES-codex.md`): P2-0a after PERF-2; capture c2 inputs
+  now; S1 is PERF-3; F6 timing defect is a separate small WO.
+- Closed: PERF-P2D-2 answered 15:34Z (`docs/derivations/PERF-P2D-2-codex.md`): blocks resolved; K0 card may go.
+- Closed: K0-RES answered 18:26Z (`docs/derivations/K0-RES-codex.md`): pre-CI fixes -> K0b.
+- Closed: VR-RES-1 answered 15:21Z (`docs/reviews/VR-RES-1-codex.md`): V-1..V-3 closed; q_decanter rule for CI there.
+- Closed: PERF-P2D-1 answered 15:06Z (`docs/derivations/PERF-P2D-1-codex.md`): two BLOCKs; amendment brief
+  `docs/briefs/LINE07-PERF-P2D-A.md` (architect, next free slot) before the budget card.
+- Closed: PERF-P0-1 answered 13:35Z (`docs/derivations/PERF-P0-1-codex.md`, input to the P2 brief).
+- Closed: PEC-1 (Peclet wheels) answered 2026-12-13: flow only, four platforms, import smoke test only.
+- Closed: PERF-REV-3 (Cython vs nanobind) answered 2026-12-13: C++/nanobind first after a packaging trial,
+  Cython fallback; `docs/derivations/PERF-REV-2-codex.md`.
+- Closed: PERF-REV-2 (compiled kernels) answered 2026-12-13, `docs/derivations/PERF-REV-2-codex.md`.
+- Closed: PERF-REV-1 (PERF-plan §3, P1-5) answered 09:23Z, adopted as PERF-plan §0.1.
 
 ## Open decisions (defaults stand until the user says otherwise)
 

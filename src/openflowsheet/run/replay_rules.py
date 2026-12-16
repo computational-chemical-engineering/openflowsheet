@@ -4,7 +4,8 @@ comparison helpers (F8, the cycle `run.replay` <-> `run.replay_v2`).
 Split out of `run.replay`, whose docstring states the design, so that `run.replay_v2` reuses them
 without importing `run.replay`, which dispatches to it (ADR 0067 D5 step 2). `run.replay`
 re-exports every public name here and imports back the helpers its `replay` calls; both replays
-compare through `_compare_artifacts`.
+compare through `_compare_artifacts`, and the rerun's manifest through `manifest_differences`
+(ADR 0067 and ADR 0007 Amendment VR: the partition `COMPARED`, `CONDITIONAL`, `EXCLUDED`).
 """
 
 from __future__ import annotations
@@ -12,12 +13,13 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
-from openflowsheet.run.bundle import BundleIntegrity, read_artifact
+from openflowsheet.run.bundle import MANIFEST_NAME, BundleIntegrity, read_artifact
 from openflowsheet.run.compare import CURRENT_POLICY_ID, KNOWN_POLICY_IDS, differences
+from openflowsheet.run.evidence import CERTIFICATE_NAME
 from openflowsheet.run.lock import TEMPLATES
-from openflowsheet.run.manifest import Environment
+from openflowsheet.run.manifest import Environment, RunManifest
 from openflowsheet.run.manifest_v2 import refuse_reserved_mode
 
 #: Amendment 12 (ADR 0067 D8) adds `forced_replay`, reserved: a report in it is refused
@@ -210,6 +212,65 @@ class Rerun:
     #: that reran, from the compiled problem it solved — never inferred from a name. `None` when
     #: the rerun supplies none; v2 then refuses to compare a solution state (a difference).
     variable_kinds: Mapping[str, str] | None = None
+    #: ADR 0007 Amendment VR (D4) and ADR 0067 Amendment VR (D5 step 7): the manifest the rerun
+    #: wrote. A v1 replay compares its `RESULT_WORDS` when it is handed, a v2 replay its whole
+    #: structural document (`manifest_differences`); a v2 rerun without one does not match.
+    manifest: RunManifest | None = None
+
+
+#: ADR 0067 Amendment VR (`docs/derivations/VR-verification-repairs.md` §2.2): each member of a
+#: manifest's structural document (`RunManifest.structural_document`) is in exactly one of these
+#: three classes, and no member of `NON_STRUCTURAL` is in any (a test checks both, so a member
+#: added to the manifest fails until it is classed). The comparison itself is by exclusion: a
+#: structural member that is not `EXCLUDED` is compared.
+#:
+#: R0 exact (ADR 0007 D1): the identity words and the event `outcome`, which is not one of D1's
+#: conditional words. A difference is `MISMATCH` whatever else agrees.
+COMPARED: Final[frozenset[str]] = frozenset(
+    {
+        "outcome",
+        "model_version",
+        "constants_sha256",
+        "policy_id",
+        "plan_id",
+        "policy_sha256",
+        "check_policy_sha256",
+        "seeds",
+        "reproducibility_class",
+        "data_lock_sha256",
+        "run_kind",
+        "documents",
+    }
+)
+#: ADR 0007 D2.4 and D4: listed always, forgiven exactly when the certificate's drift rule fired.
+CONDITIONAL: Final[frozenset[str]] = frozenset({"verification_status"})
+#: Decided elsewhere: `artifact_r0_sha256` by its preimage (artifact by artifact, where D2.4
+#: applies), `numerical_policy_id` by D5 step 3 and `_as_recorded` (ADR 0025), `extensions_used`
+#: by D5 steps 5 and 7.
+EXCLUDED: Final[frozenset[str]] = frozenset(
+    {"artifact_r0_sha256", "numerical_policy_id", "extensions_used"}
+)
+#: ADR 0007 Amendment VR: a v1 rerun's manifest is compared in its result words only (the
+#: ruling's Q4 default; revision bundles enforce their policy hashes before the rerun).
+RESULT_WORDS: Final[frozenset[str]] = frozenset({"outcome", *CONDITIONAL})
+
+
+def manifest_differences(
+    fresh: RunManifest, archived: RunManifest, members: frozenset[str] | None = None
+) -> list[str]:
+    """The structural members of the rerun's manifest `fresh` that differ from the archive's,
+    each `run-manifest.json<root>.<member>: <rerun!r> against <archive!r>` in code-point order
+    of the member, values as the manifests' documents hold them (`None` for an absent member).
+    `members` restricts the comparison (v1: `RESULT_WORDS`); by default every structural member
+    but `EXCLUDED` is compared. `_is_verdict_only` decides which entries D2.4 forgives."""
+    rerun, archive = fresh.structural_document, archived.structural_document
+    names = set(rerun) | set(archive)
+    compared = names - EXCLUDED if members is None else names & members
+    return [
+        f"{MANIFEST_NAME}<root>.{name}: {rerun.get(name)!r} against {archive.get(name)!r}"
+        for name in sorted(compared)
+        if rerun.get(name) != archive.get(name)
+    ]
 
 
 def _compare_artifacts(
@@ -318,7 +379,11 @@ def _verdict_drift(name: str, fresh: Any, archived: Any) -> list[str]:
 
 
 def _is_verdict_only(entry: str, drifted: set[str]) -> bool:
-    """D2.4 forgives a verdict difference **only** on an artifact whose drift rule fired."""
+    """D2.4 forgives a verdict difference **only** on an artifact whose drift rule fired. The
+    manifest's `CONDITIONAL` members follow the certificate's rule (ADR 0067 Amendment VR)."""
+    if entry.startswith(f"{MANIFEST_NAME}<root>."):
+        conditional = tuple(f"{MANIFEST_NAME}<root>.{name}:" for name in sorted(CONDITIONAL))
+        return entry.startswith(conditional) and CERTIFICATE_NAME in drifted
     if not entry.startswith(tuple(drifted)):
         return False
     return "<root>.verification_status:" in entry

@@ -125,7 +125,7 @@
       "description": "the pack's committed per-file listing, listing_sha256 ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316"
     },
     {
-      "path": "evidence/PERF/3e5620f198fc/reconstruct/artifacts/pack",
+      "path": "evidence/PERF/3e5620f198fcae1df18317366b8577fdefd1cc15/reconstruct/artifacts/pack",
       "sha256": "ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316",
       "description": "the preimage pack (ignored, 18223593 bytes, 542 files; sha256 is its listing digest); archive outside the repository ~/.cache/line07/evidence/PERF-2b-pack-ad2d52d8bf66.tar.xz, 80436 bytes, sha256 e564b4be190c12064132d2d53db459e802d1df7f0d1e57eb1bd44016398b4248"
     }
@@ -133,7 +133,7 @@
   "limitations": [
     "The strict judge's raw FAIL on the 17 pairs is visible by design: P1's certificate and structural digests differ from P0's on every v2-compiled row; the reconstruction proof explains the difference and does not mask it.",
     "Numerical identity across P0 and P1 is accepted on this pack only (codex PERF-2b-RES): listing ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316; another pack, or a later revision, needs its own proof.",
-    "The proof needs the ignored pack at evidence/PERF/3e5620f198fc/reconstruct/artifacts/pack (restore from ~/.cache/line07/evidence/PERF-2b-pack-ad2d52d8bf66.tar.xz, sha256 e564b4be190c12064132d2d53db459e802d1df7f0d1e57eb1bd44016398b4248); without it reconstruct.py --check exits non-zero (MISSING pack) and the pack tests skip (pack absent: proof not reproduced here), and the proof is not reviewed there.",
+    "The proof needs the ignored pack at evidence/PERF/3e5620f198fcae1df18317366b8577fdefd1cc15/reconstruct/artifacts/pack (restore from ~/.cache/line07/evidence/PERF-2b-pack-ad2d52d8bf66.tar.xz, sha256 e564b4be190c12064132d2d53db459e802d1df7f0d1e57eb1bd44016398b4248); without it reconstruct.py --check exits non-zero (MISSING pack) and the pack tests skip (pack absent: proof not reproduced here), and the proof is not reviewed there.",
     "method_set_sha256 is accepted as derived only where the exact old and new implementation_sha256 of cubic.pr-v1 are proved and the recomputed declarations, data lock, structure and model_version reach P0's (codex PERF-2b-RES (b))."
   ],
   "review": {

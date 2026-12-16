@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -26,6 +27,11 @@ from sheet_method import evidence  # noqa: E402
 from test_std_machines import TRB_1, SheetTurbine, run_machine  # noqa: E402
 
 from openflowsheet.verify.v2_certificate import _Verifier  # noqa: E402
+
+#: The PERF runner pins each child to a core with `taskset` (Linux); without it the runner fails.
+needs_taskset = pytest.mark.skipif(
+    shutil.which("taskset") is None, reason="the PERF runner pins a core with taskset (Linux only)"
+)
 
 
 def _verifier() -> _Verifier:
@@ -88,6 +94,7 @@ def _mass_flow_calls(units: int, work: Path) -> int:
     return int(document["cold#1"]["calls"]["verifier.mass_flow"])
 
 
+@needs_taskset
 def test_s1_mass_flow_calls_are_linear_in_the_unit_count(tmp_path: Path) -> None:
     few, many = _mass_flow_calls(10, tmp_path), _mass_flow_calls(100, tmp_path)
     assert (few, many) == (20, 200)

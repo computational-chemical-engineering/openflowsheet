@@ -255,3 +255,21 @@ tests/f6/test_structure_v2.py` 107 passed at 03deadb1; `tests/test_f1_builtin_id
 `scripts/registry_builtin.py --check` clean (94 descriptors); surface suites (`tests/test_t07_*.py tests/test_t08_w2_*.py
 tests/test_m07a_surface_chain.py`) 2545 passed, 28 skipped at 03deadb1. ruff (check, format) clean on the touched files; mypy
 (`MYPYPATH=src`) clean on `phase/multiphase.py` and `tests/f5/test_rr_stop.py`. No timing sample (brief).
+
+## RR-close (LINE07-RR-close.md)
+
+- **DECISION RR-close-1 (work-package id `RR`).** The manifest schema's `work_package` pattern did not admit `RR`; the
+  brief names the id per ADR 0059 D3. Appended `|RR` (ADR 0059 Amendment 4, schema, pinned pattern in
+  `tests/test_evidence_manifests.py`) in one isolated commit, as PERF-1-11 did for `PERF`. Alternative: a different id
+  (rejected: the brief fixes `work_package: "RR"`). Reversible by reverting that commit.
+- The merge of main (749f67ef) into wp/RR (f6abebb8) had no conflict. The manifest `evidence/RR/f6abebb8.../manifest.json`
+  is `tested`, never `reviewed`; its harvest (3 limitations, 0 non-pass checks) moves `HARVEST_SIZE` to (129, 1335, 191).
+
+## RR-pins-1 (orchestrator, 2026-12-16): the fast-call bitwise pin judged on its recording kernel only
+
+CI 49769413199 at f228f9f8: `tests/f5/test_rr_stop.py::test_fast_calls_bitwise_unchanged` failed on ubuntu-latest
+(EPYC 9V74, OpenBLAS SkylakeX), ubuntu-24.04-arm and macOS with β a few ulps from the pre-rule β (every other test
+passed: 24 006 on ubuntu-latest). Cause class 3 of DECISION PERF-pins-1: the OpenBLAS kernel, chosen at load time,
+moves `lstsq`'s last bits. Fix: the bitwise half is judged on `x86_64/Haswell` (TR09, where the β were recorded)
+only; KKT within the rule is judged everywhere. No value changed. Codehealth's debt ratchet (multiphase.py 444.7 ->
+468.7) is informational (`continue-on-error`), not a leg.

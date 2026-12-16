@@ -955,3 +955,173 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42`. Lint: ruff check and format clean
   on the 3 touched Python files; mypy clean on `run.py` and the PERF-5b judge tests; `tests/f6/test_structure_v2.py:170`
   has one pre-existing `import-not-found` (`registry_builtin`, not in this diff).
+
+## PERF-6: warm load-rerun on a fresh project (orchestrator, 2026-12-15)
+
+- timing-run2 at 65c67bcd (protocol 284cd816aaa5, 23:10-01:46 CET, load 1.24 before, 3.63 after; 236 of 273 samples
+  load-flagged): `identity=FAIL wall=9366 blocked=F2:warm,F3:warm,F5:warm`. Diagnosis: the three blocked rows are the
+  only `child_error` samples, and their `None` digests are the only identity differences (every other row has one x
+  and one certificate digest). Each child log ends in `idempotency_key_reused`: the load rule reran the whole warm
+  process on the first attempt's project, which already held its c1 and c2 commits, so `perf-<row>-c1` was sent again
+  against a moved head and the store refused it. P0 ran on a quiet host, where no warm process was load-rerun. Run 1's
+  blocked warm rows are taken to be the same defect (not re-diagnosed).
+- DECISION PERF-6-a: the warm rerun gets a fresh copy of the template (`warm_process(..., refresh)`, label
+  `<warm|warm2>-rerun`); test `test_perf_loaded_warm_process_reruns_on_a_fresh_project`. A harness defect, no change to
+  the protocol, the N rule or any P1 source. timing-run3 runs at this commit; timing-run1 and timing-run2 stay as
+  records (untracked samples). Alternative: judge timing-run2 with the warm rows absent (rejected: the card needs F2,
+  F3, F5 warm). Reversible by: reverting this commit.
+
+### PERF-6b (sonnet-implementer, 2026-12-15): count run, judges, card, gate P1 evidence; STOPPED before the manifest
+
+- timing-run3 (orchestrator): `SUMMARY PERF-P0 sha=d0f64eace9d7 protocol=284cd816aaa5 sampled=14/16 skipped=S2:fixture_absent(E-F6-15)
+  noisy=1 partition=OK upper=OK setup_upper=0/64 identity=OK wall=14638`; load average 2.76 (1-min) at the start, 1.41 at the end.
+- count-run1 (`evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/count-run1`, `perf-p1-count`): `SUMMARY PERF-P0
+  sha=d0f64eace9d7 protocol=284cd816aaa5 sampled=15/16 skipped=S2:fixture_absent(E-F6-15) noisy=0 partition=OK upper=n/a
+  setup_upper=n/a identity=OK wall=2611`. Baseline judge (`--identity` count-run1 `--identity-baseline` count-run3 `--mode
+  count`): `PASS identity-baseline baseline=3e5620f198fc heads=1 added=- lost=- extra=- crashed=- skipped_required=-
+  skip_outcome=- tolerated=pins:F5D:cold`.
+- **STOP (step 3, strict judge, FOR THE CALLER).** (a) `run.py --identity` over count-run3 + timing-run3: `FAIL identity rows=31
+  expected=31 absent_samples=3 missing=- unexpected=- differing=- presence=F1:replay pins=F5D:cold bundle=F1:replay
+  canonical=-`. The brief allows `pins:F5D:cold` only. (b) over P0 timing-run1 + timing-run3: `x` equal on every one of the
+  30 rows (checked per row from the samples); certificate and structural digests differ on F1 (all kinds), F5 (c1, c2, cold,
+  warm), S1-U10..U100 and X2 (cold, warm), none on F2, F3, F4, X1, F6, F7 (the PERF-2 STOP's list, F5D has no timing row);
+  the same `presence=F1:replay bundle=F1:replay` tokens. Cause (read, not fixed): `child_replay` (`benchmarks/perf/run.py`
+  about line 752) takes the bundle digest from `jobs/*/rerun` only when `len(reruns) == 1`; the second and later replays on
+  the same project see more than one `rerun` directory, so `bundle_certificate_sha256` is `None` and the sample carries
+  `certificate_bundle_missing_bundle` (timing-run3: 9 of 10 F1:replay samples; the same 1 of 5 in timing-run2 and 1 of 10 in
+  timing-run1; count mode has one replay, so count-run1 is bound). P0 was exempt from the binding rules (PERF-2e-2),
+  P1's protocol 284cd816aaa5 requires it. x and certificate digests of F1:replay equal cold's. Options (the caller's, not
+  mine): (1) fix `child_replay` to pick the rerun of its own replay (a harness defect, no protocol or N change) and rerun
+  F1 replay only (`--fixture F1 --kinds replay`, minutes) into a new timing run, then the card takes F1:replay from it; (2)
+  rerun the whole timing run (4 h); (3) register the F1:replay presence/bundle tokens as a tolerated pin (a judge change).
+  I chose none. The manifest is not written.
+- Card: `benchmarks/perf/card.py` (committed) generated `evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/card.md`
+  from timing-run1, timing-run2, timing-run3 and the two count runs (every number read; notes section included). Its
+  F1:replay row (the defective rows' timing) will move with option (1).
+- **Gate P1 (§9) so far.** (1) I3 battery: the PERF-5c proof (65c67bcd: F1 baseline identity PASS, F0 M1-M9, surface
+  suites) stands, since 65c67bcd..d0f64eac changed `benchmarks/perf/run.py`, its test and this file only (`git diff
+  --stat -- src` empty); rerun here: `tests/test_perf2_ab.py tests/test_perf_runner.py` 11 passed (550 s). PASS. (2) step 3:
+  FAIL as above (open). (3) counts, count-run1: F5 drum PR calls per miss 5 628 = distinct (M0, M1, M2 drum opens each 5 628;
+  repeats 0), F5 flash structure equal to count-run3's (17 flashes, same per-point PR counts); solver/M1/M2 hits 4 / 1 / 0
+  and face evaluations 5 628 on: `tests/test_perf2_ab.py` passed (the test asserts them); F1 IAPWS delegate calls per solve
+  cold, warm, replay 129, c1 131, c2 124 (PERF-5's registered counts; distinct 123 / 125 / 117: the difference is the
+  refusals called through, 6 / 6 / 7), S1 mass_flow calls(100)/calls(10) = 10.0 (P0 95.7). PASS
+  except that "calls = distinct" holds as PERF-5 registered it (ok requests once, refusals through), not literally. (5) F5
+  peak RSS (timing-run3): cold 179, warm 183, c1 183, c2 183 MB against P0 157, 156, 156, 156: +22 to +27 MB, bound +64.
+  PASS. (6) `compiler_sha256()` = 8746d30f1b835287f10ee8cab1698876a02858662cbb1bf1654a2f34fa8f13e4, `src/` unchanged since
+  3eab503b. PASS. (7) card exists: PASS (regenerate after option (1)).
+
+### PERF-6b ruled (orchestrator, 2026-12-15): option 1
+
+- DECISION PERF-6b-a: option 1. `child_replay` binds the rerun its own replay wrote (the one new `jobs/*/rerun`,
+  listed outside the measured region); test `test_perf_replay_binds_its_own_rerun` (fails on b799ca41's code, passes
+  with the fix; 8 runner tests pass, ruff and mypy clean). Then F1 is re-measured alone at this commit
+  (`--fixture F1 --kinds replay`, the P0 re-measure form above), on a quiet host, out
+  `evidence/PERF/<this sha>/timing-run4-f1replay`, superseding timing-run3's F1:replay row in the card (as P0's
+  timing-run2 superseded named rows). Option 3 rejected: a tolerated pin would mask a digest the protocol requires
+  (the brief's "Rejected"). Option 2 rejected: 4 h, and the same defect would recur without the fix. Reversible by:
+  reverting this commit and rerunning the whole timing run.
+- Judged at PERF-6b: count-run1 PASS identity-baseline; P0-vs-P1 x equal on all 30 rows; gate P1 items 1, 3, 5, 6, 7
+  PASS with the numbers above; item 2 open until the F1:replay re-measure.
+
+### PERF-6c (sonnet-implementer, 2026-12-15): judges with the F1:replay re-measure, card, gate P1, manifest
+
+- `src/` is identical at d0f64eac and 600a4d34 (`git diff --stat d0f64eac 600a4d34 -- src` empty), so timing-run3 (every
+  other row) and timing-run4-f1replay (`SUMMARY PERF-P0 sha=600a4d342847 protocol=284cd816aaa5 sampled=1/1 skipped=-
+  noisy=0 partition=OK upper=OK setup_upper=0/2 identity=OK wall=30`; load 2.46 before, 1.43 after) are one P1 code state.
+- DECISION PERF-6c-a: the strict judge takes several files but does not supersede a row: it merges every sample of the
+  files it is given, so timing-run3's defective F1:replay samples (bundle digest None, 9 of 10) still fail it
+  (`presence=F1:replay bundle=F1:replay`, shown by judging count-run3 + timing-run3 + timing-run4 together). The
+  supersession is done on the input: a derived file (scratch, not evidence) `t3_no_f1replay.jsonl` = timing-run3's
+  samples minus its 10 F1:replay samples (346 to 336), judged with timing-run4's. Alternative: judge timing-run4 alone
+  (also run, below). Reversible by: dropping the derived file; no code change.
+- Step 3 judge (a), count-run3 + timing-run3 minus F1:replay + timing-run4: `FAIL identity rows=31 expected=31
+  absent_samples=3 missing=- unexpected=- differing=- presence=- pins=F5D:cold bundle=- canonical=-`. The only token is
+  `pins=F5D:cold` (count-run3's own registered deviation `pins:F5D:cold`, PERF-5b-3). Timing-run4 alone against count-run3:
+  same line with `absent_samples=1` (`F1:replay modes=count,timing x=c57f36264727 cert=61e46128a25e outcome=exact_replay:MATCH
+  distinct=1`: timing-run4's replay equals count-run3's digests). PASS as allowed.
+- Step 3 judge (b), P0 timing-run1 + timing-run3 minus F1:replay + timing-run4: `FAIL identity rows=30 expected=30
+  absent_samples=4 differing=F1:c1,F1:c2,F1:cold,F1:replay,F1:warm,F5:c1,F5:c2,F5:cold,F5:warm,S1-U100:cold,S1-U10:cold,
+  S1-U20:cold,S1-U40:cold,S1-U70:cold,X2:cold,X2:warm presence=- pins=- bundle=- canonical=-`: the PERF-2 STOP's list
+  (F1, F5 c1/c2/cold/warm, S1, X2), none on F2, F3, F4, X1, F6, F7. `x_sha256` equal on all 47 (fixture, kind) keys of P0 and of
+  P1 (timing-run3 minus F1:replay, plus timing-run4), checked per key. PASS as allowed.
+- Card: `benchmarks/perf/card.py` takes `--p1-override <dir> --p1-override-rows F1:replay` (a named row of the P1 run
+  replaced by a later run, as `--p0-run2` does for P0); `evidence/PERF/d0f64eace9d7160bfb344379b51be60c82167e7e/card.md`
+  regenerated; its header and notes name the supersession and the re-measure's host load (12 samples all load-flagged,
+  1-min load up to 2.77). F1:replay P1 median 2.122 s [2.103, 2.138] (P0 2.101): +1.0 %, against -1.3 % from the defective
+  rows. Other card medians: F1 cold 2.183 to 2.123, warm 0.3228 to 0.2517, F5 cold 398.1 to 108.2, c2 7887.3 to 1465.8.
+  Pre-existing lint (E501, 2 mypy messages) in card.py is untouched beyond the added lines.
+- **Gate P1 (§9), final.** (1) I3 battery: PASS (PERF-6b: 65c67bcd proof stands, `src/` unchanged since; `test_perf2_ab.py
+  test_perf_runner.py` 11 passed). (2) identity: PASS (step 3 above). (3) counts: PASS (PERF-6b numbers: F5 PR calls per
+  miss 5 628 = distinct, solver/M1/M2 hits 4/1/0, F1 IAPWS 129/131/124 as registered, S1 calls(100)/calls(10) = 10.0).
+  (4) falsifiers and poison: `tests/test_perf*.py tests/f5/test_exact_reuse.py` 144 passed (919 s): PASS. (5) F5 peak RSS +22 to +27 MB against bound +64: PASS. (6) `compiler_sha256`
+  8746d30f1b83 unchanged: PASS. (7) card exists, regenerated with the supersession: PASS.
+
+## 2026-12-16: CI 49664049500 red; the benchmark files made portable and lint-clean (orchestrator)
+
+- windows-latest failed at collection of five test modules: `benchmarks/perf/run.py` imported POSIX-only `resource`
+  and called `os.getloadavg`. mypy failed `benchmarks/perf/card.py` on every platform (two errors), and ruff did not
+  pass card.py (26 E501 plus format). The run was cancelled once it could not pass.
+- DECISION PERF-win-1: the two POSIX probes are defined per platform (`sys.platform == "win32"` branch, so mypy checks
+  each side): on Windows `_peak_rss_mb()` is None and `load_average()` raises NotImplementedError (the protocol runs
+  on POSIX hosts; the module stays importable for its tested helpers). Linux behaviour unchanged (`ru_maxrss / 1024`,
+  `os.getloadavg()[0]`). Alternative: skip the five modules on Windows. Reversible by reverting this commit.
+- card.py: typed locals (no numerics), ruff format, long strings split by implicit concatenation; the parsed AST is
+  identical to before apart from the module docstring's usage line.
+- Checks: mypy clean for linux, win32, darwin; `ruff check .` and `ruff format --check .` clean; the five PERF modules
+  92 passed with CI's thread pins (OPENBLAS/OMP/MKL_NUM_THREADS=1). Without the pins the `fresh` fixture's F1 replay is
+  `compatible_reproduction` and 8 setup errors follow, at the unchanged head 9ce3df9b too: environment, not this change.
+
+## 2026-12-16: CI 49675451620 (7147af24): four check legs and default-install red (orchestrator)
+
+- Platform-independent: `tests/test_t08_w4_changelog.py` globbed `evidence/[PKT]*` and caught `PERF` (last sorted PERF
+  manifest `implemented`). DECISION PERF-ci2-1: the review table's package set is the v0.1.0 ids `[PKT]\d\d[a-z]?`.
+- macOS, Windows: `taskset` (Linux) absent: the runner cannot run. DECISION PERF-ci2-2: the nodes that spawn the runner
+  (`test_perf2_reconstruct.py` fixture `fresh`; `test_perf3_verifier_bookkeeping.py` S1 test) skip with the reason where
+  `shutil.which("taskset")` is None.
+- macOS, Windows: CoolProp is installed on Linux legs only (ci.yml "Install the coolprop extra's lock"). DECISION
+  PERF-ci2-3: the `composed.coolprop-heos-v1` case of `test_vi_...` skips without the extra (the `test_s11_routing.py`
+  pattern).
+- OPEN (not fixed here): the PERF exact pins (F5 drum distinct `CubicPR.evaluate` 5628; certificate digest de76bd51...;
+  identity `differing=` row) hold on TR09 and on CI ubuntu-latest `check`, and differ on arm (5140), macOS (5169),
+  Windows (5654) and on **x86-64 Linux `default-install`** (6691, digest 8d62724d..., F4:cold also differing). Same
+  platform, locks, thread pins in default-install; hiding CoolProp locally leaves 5628 (hypothesis "the CoolProp
+  anchor" rejected). To an engineer: order or process-state dependence (a test defect) or solver nondeterminism (a
+  defect). No re-pin and no platform gate until the cause is known.
+
+## 2026-12-16: LINE07-PERF-PINS: the default-install pins move with the OpenBLAS kernel (opus-engineer)
+
+- Cause (class 3, an environment difference that is not recorded): CPU-dependent OpenBLAS kernel selection. CI
+  49675451620's `default-install` job ran on an AMD EPYC 9V45 (AVX-512), where NumPy's and SciPy's bundled OpenBLAS
+  load the **SkylakeX** kernel; the `check (ubuntu-latest)` job ran on an EPYC 7763 with the **Haswell** kernel, as TR09
+  (Threadripper 2950X, `m04_schema_fixtures.machine_class()` = `x86_64/Haswell`). Evidence: the THM-09 line R-796 prints
+  (`perf-ci-default-install.log:1039` `cpu_model=AMD EPYC 9V45 ... openblas_numpy=SkylakeX openblas_scipy=SkylakeX`;
+  `perf-ci-checkubuntulatest.log:1180` `cpu_model=AMD EPYC 7763 ... Haswell`) and `test_m04_schemas.py`'s E41 skip
+  ("this is x86_64/SkylakeX") in the default-install log only. Installed sets differ only by the server and coolprop
+  extras (numpy 2.2.4, scipy 1.15.3, casadi 3.8.0 in both).
+- Reproduced on TR09 by the kernel alone (`OPENBLAS_CORETYPE=Sandybridge`, the three tests in isolation, thread pins):
+  the same three failures with the CI signature: F5 drum on [6375]*3 (off [73319]*8; SkylakeX 6691 / 35889; pins
+  5628 / 14937), F4-cold certificate 6e19e471... (pin de76bd51...), judge row `differing=F1:cold,F1:replay,F4:cold,
+  F5D:cold`. In that set F4's and F5D's `x_sha256` also differ from count-run3; F1 cold and replay are equal (the v2
+  route's digests did not move). Hits (M0 4, M1 1, M2 0), outcome CONVERGED/VERIFIED and the off/on byte equality held.
+  Controls: the same three alone at the Haswell kernel 3 passed (651 s); with NumPy's own SIMD dispatch off
+  (`NPY_DISABLE_CPU_FEATURES="AVX AVX2 FMA3 F16C"`, Haswell BLAS) 5628 and the digests held, so NumPy's ufunc dispatch
+  is not the lever here. Not test order or process state: the certificate samples come from a fresh child, and both
+  isolated runs reproduce in-process and child results.
+- DECISION PERF-pins-1: the PERF exact pins (F5 counts, `fresh` certificate and x digests, the judge's `differing=`
+  row) are judged on the class they were taken on, `PINNED_ON = "x86_64/Haswell"` by E41's `machine_class()`
+  (`scripts/m04_schema_fixtures.py`), unchanged there. Elsewhere the discrete and structural assertions still run (hits,
+  outcome, A/B bytes, three equal on-counts below eight equal off-counts, binding, hash scheme, bundle digest equality,
+  the judge's missing/unexpected/presence/pins/bundle fields, VR's pairs among the differing ones) and the test skips
+  with the measured values (pre-1.0 policy: a working pin reports a diff). No pin value changed. This also covers the
+  arm, macOS and Windows values (ADR 0080). Alternative: F0's `ref-x86-64` (CPU-model list), which would stop CI's
+  Haswell runners from judging the pins. Reversible by reverting the commit.
+- OPEN to the design lane (not fixed; provenance): `run/manifest.py` `Environment` records the BLAS name and version
+  but not the runtime OpenBLAS kernel, and `replay_rules._alike_and_pinned` gives `exact_replay` on an equal identity,
+  version and threads. A bundle written on a SkylakeX host and replayed on a Haswell host is therefore an exact replay
+  candidate although F4/F5D-class floats differ between the two. Recording the kernel (as `machine_class()` reads it)
+  would change the manifest document and F0's inputs: an ADR 0007 D6 question.
+- Checks after the change (thread pins): `test_perf2_ab.py` + `test_perf2_reconstruct.py` at the Haswell kernel 44
+  passed (775 s); the three tests at `OPENBLAS_CORETYPE=Sandybridge` 1 passed, 2 skipped with the measured diff; the
+  three in a fresh default-install venv (`pip install -c requirements.lock -e '.[dev]'`, no extras) 3 passed (743 s).
+  `mypy` clean (514 files), `ruff check .` and `ruff format --check .` clean.

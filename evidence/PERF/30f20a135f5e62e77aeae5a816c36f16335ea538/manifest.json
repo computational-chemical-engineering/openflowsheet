@@ -10,32 +10,32 @@
   },
   "commands": [
     {
-      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode count --pilot --fixture F1 X2 F5D F4 F3 --out <scratch>/smoke<t>/out --work <scratch>/smoke<t>/work --core 3 --tag smoke<t> (t = 1, 2; outside the evidence tree): SUMMARY ... sampled=5/5 identity=OK, twice",
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode count --pilot --fixture F1 X2 F5D F4 F3 --out /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/3f5e3a8f-1ec9-4f3c-a407-36446c8bad27/scratchpad/smoke$t/out --work /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/3f5e3a8f-1ec9-4f3c-a407-36446c8bad27/scratchpad/smoke$t/work --core 3 --tag smoke$t (for t in 1 2, the PERF-2e session scratchpad, outside the evidence tree; script perf2e_verify.sh there, log ~/.cache/line07/perf2e-verify.log): SUMMARY ... sampled=5/5 identity=OK, twice",
       "cwd": ".claude/worktrees/perf",
       "exit_code": 0
     },
     {
-      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity evidence/PERF/3e5620f198fc/count-run3/samples.jsonl <scratch>/smoke<t>/out/samples.jsonl: FAIL identity rows=31 expected=31 missing=- unexpected=- differing=- presence=- pins=F5D:cold bundle=- (t = 1, 2)",
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity evidence/PERF/3e5620f198fc/count-run3/samples.jsonl /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/3f5e3a8f-1ec9-4f3c-a407-36446c8bad27/scratchpad/smoke$t/out/samples.jsonl: FAIL identity rows=31 expected=31 missing=- unexpected=- differing=- presence=- pins=F5D:cold bundle=- (for t in 1 2)",
       "cwd": ".claude/worktrees/perf",
       "exit_code": 1
     },
     {
-      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity <the seven P0 sets (reconstruct.P0_SETS)>: PASS identity rows=31 expected=31 absent_samples=6 ... bundle=-",
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity evidence/PERF/cd25661405d87b939a4a1d84e69dd4631e8ba695/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-smoke/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run1/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run2/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-run1/samples.jsonl evidence/PERF/d735a8983659/timing-run2/samples.jsonl (reconstruct.P0_SETS): PASS identity rows=31 expected=31 absent_samples=6 ... bundle=-",
       "cwd": ".claude/worktrees/perf",
       "exit_code": 0
     },
     {
-      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity <the seven P0 sets> evidence/PERF/3e5620f198fc/count-run3/samples.jsonl: FAIL differing = the 17 pairs of PERF-2's raw drift, presence=- pins=F5D:cold bundle=-",
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --identity evidence/PERF/cd25661405d87b939a4a1d84e69dd4631e8ba695/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-smoke/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run1/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run2/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-run1/samples.jsonl evidence/PERF/d735a8983659/timing-run2/samples.jsonl evidence/PERF/3e5620f198fc/count-run3/samples.jsonl: FAIL differing = the 17 pairs of PERF-2's raw drift, presence=- pins=F5D:cold bundle=-",
       "cwd": ".claude/worktrees/perf",
       "exit_code": 1
     },
     {
-      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/reconstruct.py --extract <scratch>/fresh-extract: PASS extract files=542 listing_sha256=ad2d52d8bf66...",
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/reconstruct.py --extract /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/3f5e3a8f-1ec9-4f3c-a407-36446c8bad27/scratchpad/fresh-extract: PASS extract files=542 listing_sha256=ad2d52d8bf66...",
       "cwd": ".claude/worktrees/perf",
       "exit_code": 0
     },
     {
-      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/reconstruct.py --check --pack <scratch>/fresh-extract/pack --causality --controls: archive pinned=OK, listing committed=OK, PASS reconstruction affected=22 F1=7 F5=6 F5D=1 S1=5 X2=3 required=22/21 reversed_leaves=362 failures=0, PASS controls caught=6/6",
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/reconstruct.py --check --pack /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/3f5e3a8f-1ec9-4f3c-a407-36446c8bad27/scratchpad/fresh-extract/pack --causality --controls: archive pinned=OK, listing committed=OK, PASS reconstruction affected=22 F1=7 F5=6 F5D=1 S1=5 X2=3 required=22/21 reversed_leaves=362 failures=0, PASS controls caught=6/6",
       "cwd": ".claude/worktrees/perf",
       "exit_code": 0
     },

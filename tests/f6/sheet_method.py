@@ -73,6 +73,7 @@ from openflowsheet.numerics.solve_record import Trace  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
 from openflowsheet.phase.contract import ContractResult, solve  # noqa: E402
 from openflowsheet.std import dimension  # noqa: E402
+from openflowsheet.units import KIND_SI_UNITS  # noqa: E402
 from openflowsheet.units_v2 import reactivation  # noqa: E402
 from openflowsheet.units_v2.compile import (  # noqa: E402
     CompiledUnitsV2,
@@ -420,6 +421,30 @@ def solve_from(problem: V2Problem, x0: npt.NDArray[np.float64]) -> ContractResul
     return solve(problem, x0, RUN_POLICY, trace=Trace())
 
 
+def declarations(sheet: Sheet) -> list[dict[str, Any]]:
+    """`sheet`'s specifications as a revision declares them (VR-3): each `SpecificationRow` in the
+    kind's SI unit at its value, with the run policy's by-kind tolerance, so a hand case's
+    `specification.<S>` row judges what its `residual.<S>#spec` row judges."""
+    found = []
+    for spec in sheet.specifications:
+        target: dict[str, Any] = {"variable": spec.target}
+        if spec.derived is not None:
+            target = {"derived": spec.derived[0], "version": "1.0.0", "stream": spec.derived[1]}
+        found.append(
+            {
+                "id": spec.id,
+                "target": target,
+                "kind": spec.kind,
+                "unit": KIND_SI_UNITS[spec.kind],
+                "value": spec.value,
+                "tolerance": dict(RUN_POLICY.residual_tolerances[spec.kind]),
+                "role": "fixed",
+                "provenance": "tests/f6/sheet_method.py",
+            }
+        )
+    return found
+
+
 def evidence(sheet: Sheet, problem: V2Problem, result: ContractResult) -> V2Evidence:
     """The verifier's evidence of `result` (the route's, `run_v2_compiled`)."""
     compiled, model = problem.compiled, problem.model
@@ -472,6 +497,7 @@ def evidence(sheet: Sheet, problem: V2Problem, result: ContractResult) -> V2Evid
         claimed=_claimed(result),
         label_tolerance=label_tolerance,
         label_nominal=label_nominal,
+        specifications=declarations(sheet),
     )
 
 

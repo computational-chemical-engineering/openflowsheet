@@ -7,6 +7,8 @@
 - The P2-0a capture's exact encoding re-proves the digest (PERF-2-2).
 - The profile report's groups sum to one in both partitions.
 - Count identity ignores walls only.
+- A loaded warm process is rerun on a fresh project copy, never on the first attempt's (PERF-6).
+- A replay binds the certificate of the rerun it wrote, also after earlier replays (PERF-6b).
 """
 
 from __future__ import annotations
@@ -21,8 +23,12 @@ ROOT: Final = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from benchmarks.perf.run import (  # noqa: E402
+    CERTIFICATE_FILE,
     Boundaries,
+    Runner,
+    child_replay,
     compare_counts,
+    file_sha256,
     profile_report,
     within_upper_bound,
 )
@@ -152,3 +158,47 @@ def test_perf_count_identity_ignores_walls_only(tmp_path: Path) -> None:
     document["cold#1"]["calls"]["tp"] = 3
     (second / "F1.json").write_text(json.dumps(document))
     assert compare_counts(first, second) == 1
+
+
+def test_perf_loaded_warm_process_reruns_on_a_fresh_project(tmp_path: Path) -> None:
+    runner = object.__new__(Runner)
+    spawned: list[str] = []
+    added: list[list[str]] = []
+    first = tmp_path / "warm"
+    fresh = tmp_path / "warm-rerun"
+
+    def spawn(spec: dict[str, Any]) -> tuple[Any, None, float, float, str]:
+        spawned.append(spec["project"])
+        return [], None, 9.0, 9.0, "log"
+
+    def add(*args: Any) -> None:
+        added.append(args[-1])
+
+    for name, value in (
+        ("spawn", spawn),
+        ("add", add),
+        ("rerunning", lambda: True),
+        ("loaded", lambda load: True),
+    ):
+        setattr(runner, name, value)
+    spec = {"row": "F2", "project": str(first)}
+    runner.warm_process("F2", {}, spec, False, lambda: fresh)
+    assert spawned == [str(first), str(fresh)]
+    assert spec["project"] == str(first)
+
+
+def test_perf_replay_binds_its_own_rerun(tmp_path: Path) -> None:
+    for job in ("j1", "j2"):
+        (tmp_path / "jobs" / job / "rerun" / CERTIFICATE_FILE).parent.mkdir(parents=True)
+        (tmp_path / "jobs" / job / "rerun" / CERTIFICATE_FILE).write_text(job, encoding="utf-8")
+    new = tmp_path / "jobs" / "j3" / "rerun"
+
+    class FakeChild:
+        def measured(self, call: Any, label: str) -> dict[str, Any]:
+            (new / CERTIFICATE_FILE).parent.mkdir(parents=True)
+            (new / CERTIFICATE_FILE).write_text("j3", encoding="utf-8")
+            return {"label": label}
+
+    spec = {"project": str(tmp_path), "index": 3, "job_id": "j0"}
+    [record] = child_replay(FakeChild(), spec)  # type: ignore[arg-type]
+    assert record["bundle_certificate_sha256"] == file_sha256(new / CERTIFICATE_FILE)

@@ -81,12 +81,31 @@ other id is admitted (`V17`, `V17C`, `V17C4` and `V03` stay refused). It is appl
 `V17C3-CO: work-package id V17C3 (ADR 0059 D3)`) with the pinned pattern string in
 `tests/test_evidence_manifests.py` updated.
 
-## Amendment 2 (2026-12-13, by D3): `PERF`
+## Amendment 2 (2026-12-13, by D3): `VR`
+
+The LINE07 verification-repairs package (V-1, V-2, V-3; ADR 0065 Amendment VR; branch `wp/VR`) is a named track not
+in D1, and its evidence package is `VR`. The single alternative `|VR` is appended to
+`properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after `|V17C3`. The
+change is additive: every id the previous pattern accepts is still accepted, and no other id is admitted (`V`, `VR1`,
+`VRS` and `vr` stay refused). It is applied in one isolated commit (subject `VR-4: work-package id VR (ADR 0059 D3)`)
+with the pinned pattern string in `tests/test_evidence_manifests.py` updated.
+
+## Amendment 3 (2026-12-13, by D3): `PERF`
 
 The LINE07 performance track (card `ofs-line07-perf-gate`, `docs/derivations/PERF-plan.md`) is a named track, and its
 evidence package is `PERF` (`evidence/PERF/<commit>/`, PERF-plan §3.6 and §8). The single alternative `|PERF` is
 appended to `properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after
-Amendment 1's `|V17C3`. The change is additive: every id the previous pattern accepts is still accepted, and no other
+Amendment 2's `|VR` (renumbered from 2 when wp/VR and wp/PERF met in the merge of main into wp/PERF, 2026-12-15). The change is additive: every id the previous pattern accepts is still accepted, and no other
 id is admitted (`PER`, `PERF1` and `perf` stay refused). It is applied in one isolated commit (subject
 `PERF-1: work-package id PERF (ADR 0059 D3)`) with the pinned pattern string in `tests/test_evidence_manifests.py`
 updated. Build-lane application of D3 (DECISION PERF-1-11 in `docs/PERF_DECISIONS.md`); revertible by that commit.
+
+## Amendment 4 (2026-12-16, by D3): `RR`
+
+The LINE07 Rachford-Rice package (`docs/RR_DECISIONS.md`, branch `wp/RR`) is a named track, and its evidence package is
+`RR` (`evidence/RR/<commit>/`). The single alternative `|RR` is appended to `properties.work_package.pattern` in
+`schemas/evidence-manifest.schema.json`, before `)$` and after Amendment 3's `|PERF`. The change is additive: every id
+the previous pattern accepts is still accepted, and no other id is admitted (`RR1` and `rr` stay refused). It is applied
+in one isolated commit (subject `RR-close: work-package id RR (ADR 0059 D3)`) with the pinned pattern string in
+`tests/test_evidence_manifests.py` updated. Build-lane application of D3 (DECISION RR-close-1 in
+`docs/RR_DECISIONS.md`); revertible by that commit.

@@ -38,8 +38,8 @@ is a miss. After it reports: `git status` in the worktree and ListAgents before 
 ## Merge order per package
 
 All WOs pass -> manifest `tested` -> reviewer pass and fix round -> ADR acceptance card (DECISION-REQUEST to hub) ->
-push the branch (CI must judge it) -> CI green on all legs -> merge card -> merge into main (merge commit) -> F0 on
-main -> push main -> delete the worktree.
+push the branch (CI must judge it) -> CI green on all legs -> merge into main (merge commit; no merge card: the
+standing merge approval in `docs/LINE07_RULES.md`) -> F0 on main -> push main -> delete the worktree.
 
 ## Waits for the user (Decision Desk via hub; "the user", action text per option)
 
