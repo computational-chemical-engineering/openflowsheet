@@ -3904,3 +3904,21 @@ it. P1 code complete; next PERF-6.
   wp/STAB1 pushed at 61db6b48 and CI 49812638058 started beside the review (before-push checks clean: registry 95,
   f1 identity 6 passed). A review with no source must-fix makes this run the merge run (saves about 2.5 h); a source
   fix costs one more run. Alternative: push after the review. Reversible by: cancelling the run.
+
+## 2026-12-16 STAB1 review (reviewer): no source must-fix; 4 should-fix; A12 decided
+
+- `docs/reviews/STAB1-review.md` (wp/STAB1 4b97a0b4). No path lets a wrong state certify on a registered method;
+  binding, opening at the claim, the verifier search (imports nothing from `phase/`, pinned), the D5 parent rule and
+  FL1's gates match their ADRs. CI 49812638058 at 61db6b48 may be the merge run.
+- Should-fix (latent on registered methods; a follow-up WO after the merge, DECISION LINE07-STAB1-followup): (1) pure
+  solids at C > 1 get no verifier job under `local` (one scalar `pure_phase` job per solid in the support); (2) a
+  face-less point judged on two states (bitwise compare of claim vs fresh evaluation in `state_point`); (3)
+  `open_claimed` skips `open`'s saturation refusal (`model.py:593`); (4) E-VS1-10.7 re-registered with a shift giving
+  the condensate tm <= -10 τ_tm (VS1-WO4-Q1 reversed).
+- Rulings: all upheld except VS1-WO4-Q1 (reversed, item 4); VS1-WO1-Q1 upheld as "never pass", adopted in the
+  follow-up as `unsupported(within_tau_beta)` instead of `fail` (reviewer's recommendation); VS1-WO1-Q2 and VS1-WO2-Q1
+  upheld with fixes 1 and 2.
+- A12 decided (reviewer): the 15 % band was predicted on v1's test flow and counted on v2's own; on the base 35 added
+  tests (job 2's new witnesses) explain the excess (251 × 6.9 + 35 × 24.1 ≈ 2 574); at the head job 2 costs 6.7 per run
+  as predicted. New criterion (follow-up WO, recorded in Amendment 5's exit text): (i) zero tests run job 2 after an
+  earlier witness; (ii) job 2 costs at most 10 face evaluations per run; the old 15 % recorded as missed, not widened.
