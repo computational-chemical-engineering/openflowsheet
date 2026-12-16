@@ -12,6 +12,30 @@
   and state commits stay local and ride along. No backup pushes. **At a release the merge commit goes straight to
   `main`** (the user, 2026-11-29: "Yes, for next releases push the merge commit straight to main."); main's push run is
   its one CI check, and the release dispatch waits for it green.
+- **The user on solver speed** (2026-12-13, chat): "For a solver, maximizing speed (while maintaining accuracy and
+  robustness) is essential." And: "It might be the case that parts of the solver code needs to be compiled to reduce
+  overhead. It seems a good idea to me to try to get the solver as efficiently executing as possible." Speed is a
+  first-class requirement of every solver-touching work order, never bought with a looser check, a narrower case set
+  or a weaker certificate; compiled kernels are in scope (ADR before any build change).
+- **The user on bit equality of compiled kernels** (2026-12-14, chat): "I am getting a bit impatient with the bit
+  equality. I see the value once we have a table code, results should be reproducible etc. However, at this stage no
+  one is using the code. So this bit-equality is not of so much value. I would prefer to have a lean and efficient C++
+  implementation, make sure that it is such that results are bit reproducible, but are not be too strict it exactly
+  equals the current Python code. There is not much value, I feel, and it makes development very sluggish." Reading
+  (DECISION LINE07-KERNEL-repro): a C++ kernel need not reproduce the Python oracle's bits or operation order; it must
+  be deterministic (same inputs, same build and platform: the same bits, run to run and process to process; ADR 0079
+  D5 flags stay); against the Python path it is judged by tolerance (D4.3-style) with every discrete result equal
+  (root count, character, phase sets, outcome, VERIFIED certificate). Moving a pinned digest by switching a kernel on
+  is a registered move, not a STOP.
+- **Codex contact: hub's `~/session_communicator/shared/procedures/codex-contact.md` is the only source** (current
+  version and live values there; hub sends PROCEDURE-CHANGE when it changes). Do not copy its rules or numbers here.
+  Before stating another session's limits or availability, read that file or ask hub.
+- **Evidence manifest and the harvest (X08 and VR slipped on it, 2026-12-13).** A new or rewritten
+  `evidence/**/manifest.json` changes the support-envelope harvest: in the same commit add or update its rows in
+  `benchmarks/t08/support_envelope.yaml` (sha256 of each item's UTF-8 text), move `HARVEST_SIZE` in
+  `tests/test_m07a_harvest.py` with its comment line, re-emit `docs/support-matrix.md`, and run
+  `tests/test_t08_w2_support_envelope.py tests/test_m07a_harvest.py` after the manifest exists. Setting `tested`
+  rewrites the limitations, so it needs the same step.
 - **Authority:** the package's ADR as it stands, read by section; `CLAUDE.md` (Scientific conduct; Branch and merge
   discipline; the two lanes; never set `reviewed` on your own package); for V17 the T07 tasks spec
   `docs/derivations/T07-v17-tasks-spec.md` and R-111 to R-116; for the release RP
@@ -21,6 +45,37 @@
   merges into `main` only after its ADR is Accepted on a signed Decision Desk card. Where an ADR is silent, the engineer
   takes the reading that changes no existing byte, logs it as `DECISION` in the package's decisions file, isolated in
   one commit, and carries on.
+- **Pre-1.0 policy (card `ofs-line07-pre10-policy` A, signed 2026-12-14T19:29:44Z; policy text
+  `docs/briefs/LINE07-POL-card.md` "## The policy"; codex `docs/derivations/POL-1-codex.md`).** New work follows it
+  now; an ADR amends the conflicting ADRs and these rules once. Kept exact: same-fingerprint determinism and replay;
+  the independent verifier and valid refusals; honest provenance; exact hash validation (never a tolerance on a hash);
+  F0 M5, M6, M7, M8; X08 phase/root identity, rank, ties, NaN masks, refusal paths; exact cache on/off bitwise.
+  Relaxed: F0 M2/M4/M9 and working pins report a diff; a moved digit with equal discrete results and numeric fields
+  within predeclared tolerances of fixed independent anchors is re-pinned in the same commit with a reason (a breach
+  or a discrete change is investigated first). This replaces the "Identity" and "a change that would move F0" stop
+  below wherever they conflict. Deferred to a 0.9 rehearsal: cross-build bit gates, freezes, move paperwork.
+- **The user on threads** (2026-12-14, chat): "There is one thing I feel a bit doubtful about: no threads. I
+  understand bit-equality might be hard without threads. However, for my codes performance is very important. I do
+  not want be restrictive in this." Reading (DECISION LINE07-threads): threads are allowed (ADR 0079 D5's "no OpenMP,
+  no threads" and "kernels hold the GIL" withdrawn); determinism is kept by construction: results must not depend on
+  the thread count or the schedule (independent work items, static partition, fixed-order combination after the
+  join, no floating-point atomics); a parallel reduction whose result depends on the thread count is allowed only
+  with the thread count recorded in the fingerprint. Kernels may release the GIL.
+- **Fast lane for literature numerics (card `ofs-line07-fastlane` A, signed 2026-12-16T08:41:45Z; the user in chat:
+  "developments take a long time ... with every addition you drag along lots of weight").** Card text verbatim:
+  "Adopt a fast lane for numerics with a literature method: (1) the engineer implements from the cited method
+  (Michelsen and Mollerup or the paper), with tolerance tests against an independent open-source oracle (results only,
+  no code copied) in place of a specifier derivation and two derivation checks; one reviewer pass after the code. (2)
+  Build STAB1, FL1 and VS1 together on one branch from main once wp/RR lands: one review, one CI run, one merge; the
+  pin and F0 moves as one registered re-take in that branch. (3) Report wall-clock time per package in the state file.
+  Specifier derivations stay for new science and semantics; ADRs, CI green before a merge, and F0 on main stay."
+  How: the oracle's results are committed as a JSON fixture with the script that made them (the oracle is never a
+  runtime or CI dependency); default oracle `thermo` (MIT, pip), alternative Clapeyron.jl. Weigh wall-clock time: no
+  design round, re-check or CI run that the card does not require.
+- **Standing merge approval (same card, A).** A work-package branch merges into `main` (merge commit, then push main)
+  without a merge card when CI is green on all four legs at its head and F0 passes on `main` after the merge. Cite
+  this rule in the merge commit and the decisions log; never reuse the card. ADR acceptances, releases, tags, PyPI
+  and billed runs keep their own cards.
 - **Identity:** no work order changes a released number, hash or replay. F0 (`scripts/corpus_identity.py --check`)
   passes on every branch before its merge and on `main` after it. A changed digit is a bug in the change until shown
   otherwise. ADR 0065 D17's legacy freeze: `std.*` is proved equivalent to the legacy units; legacy bytes never move.
@@ -46,7 +101,12 @@
   work order (the `without_<pkg>` pattern in `tests/test_t08_w2_surface_digest.py`).
 - **Runs:** tests a commit touches run locally; the full gate (`scripts/gate.sh`) only before a release-candidate cut,
   in its own clean detached worktree (`PATH=<main>/.venv/bin:$PATH PYTHONPATH=src`), no commits during the run. Long
-  runs go through `.claude/skills/line07/run.sh` (one summary line, log in a file, PID recorded). GitHub: poll CI every
+  runs go through `.claude/skills/line07/run.sh` (one summary line, log in a file, PID recorded), **never** `nohup`,
+  `setsid` or a scratchpad script of your own: run.sh registers the job with hub's jobwatch (procedure
+  `~/session_communicator/shared/procedures/jobwatch.md`). Set `LINE07_EXPECT=<seconds>` for any run over an hour
+  (jobwatch kills at 3x; default 7200), `LINE07_CORES=<n>` if it uses more than one, no `LINE07_QUIET` (jobwatch's quiet
+  windows are not enabled on TR09: jobrun refuses `--quiet`; timing runs get a quiet host arranged by hand, no agent
+  or test job running). GitHub: poll CI every
   300 s at most (shared API quota).
 - **Before any push** (Codex 12-12, triage 3.2a): `tests/test_f1_builtin_identity.py` and
   `scripts/registry_builtin.py --check` at the head to be pushed (a stale pin turned CI 48998122709 red on every leg).

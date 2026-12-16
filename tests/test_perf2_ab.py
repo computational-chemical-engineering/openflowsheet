@@ -30,6 +30,9 @@ import pytest
 
 ROOT: Final = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from m04_schema_fixtures import machine_class  # noqa: E402
 
 import openflowsheet.application.v2_compiled_run as route  # noqa: E402
 from benchmarks.perf.fixtures import BUILDERS  # noqa: E402
@@ -43,6 +46,12 @@ DRUM: Final = "decanter#drum"
 #: PERF-1 count-run1 (P0 SHA 8e405f27): `CubicPR.evaluate` calls per drum PH flash, all / distinct.
 PR_CALLS: Final = 14_937
 PR_DISTINCT: Final = 5_628
+#: The machine class (`m04_schema_fixtures.machine_class()`, CPU architecture and OpenBLAS kernel)
+#: the counts were measured on: TR09 and CI's Haswell-kernel x86-64 runners. The OpenBLAS kernel
+#: is chosen at load time from the CPU; another kernel moves the drum flash's iterates and so its
+#: evaluation counts (DECISION PERF-pins-1: 6 691 / 35 889 on SkylakeX, 6 375 / 73 319 on
+#: Sandybridge, under unchanged hits, outcome and A/B equality).
+PINNED_ON: Final = "x86_64/Haswell"
 
 
 def _cli(*argv: str) -> tuple[int, Any]:
@@ -212,7 +221,17 @@ def test_perf2_a_b_and_exact_counts_on_f5(tmp_path: Path) -> None:
     assert all(n == 0 for p in points for n in off_spies.hits(p).values())
     assert on_spies.hits(DRUM) == {"M0": 4, "M1": 1}
     assert on_spies.hits(f"verify:{DRUM}") == {"M2": 0}
-    assert drum_on == [PR_DISTINCT] * 3  # M0, M1 and M2 run one drum flash each
+    # M0, M1 and M2 run one drum flash each, off eight; the same count on each, fewer on.
+    assert len(drum_on) == 3 and len(set(drum_on)) == 1
+    assert len(drum_off) == 8 and len(set(drum_off)) == 1
+    assert drum_on[0] < drum_off[0]
+    here = machine_class()
+    if here != PINNED_ON:
+        pytest.skip(
+            f"exact counts judged on {PINNED_ON} only, this is {here}: on {drum_on[0]} "
+            f"(pin {PR_DISTINCT}), off {drum_off[0]} (pin {PR_CALLS}) (DECISION PERF-pins-1)"
+        )
+    assert drum_on == [PR_DISTINCT] * 3
     assert drum_off == [PR_CALLS] * 8
 
 

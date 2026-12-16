@@ -30,7 +30,9 @@ from benchmarks.perf.run import (  # noqa: E402
 )
 
 PROTOCOL: Final = json.loads((ROOT / "benchmarks/perf/protocol.json").read_text("utf-8"))
-BASELINE: Final = ROOT / "evidence/PERF/3e5620f198fc/count-run3/samples.jsonl"
+BASELINE: Final = (
+    ROOT / "evidence/PERF/3e5620f198fcae1df18317366b8577fdefd1cc15/count-run3/samples.jsonl"
+)
 HEAD_ROWS: Final = ("F1", "F2", "F3")
 
 

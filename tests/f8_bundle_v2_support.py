@@ -227,20 +227,7 @@ def _record(
     revision = artifacts["revision.json"]
     registry = registry if registry is not None else default_registry()
     snapshot = registry.snapshot()
-    used = registry.extensions_used(references(revision, lock))
-    assert used.unregistered == (), used.unregistered
-
-    fields = {
-        entry.name: getattr(manifest, entry.name) for entry in dataclasses.fields(RunManifest)
-    }
-    recorded = RunManifestV2(
-        **fields,
-        data_lock_sha256=data_lock_sha256(lock),
-        extensions_used=extensions_used_rows(used.descriptors),
-        environment_registry=EnvironmentRegistry(
-            registry.registry_sha256, document_sha256(snapshot)
-        ),
-    )
+    recorded = as_v2(manifest, revision, lock, registry)
     evidence = run_evidence(
         recorded,
         artifacts,
@@ -255,6 +242,29 @@ def _record(
     return Recorded(v1, v2, complete, artifacts, lock, snapshot, stack, evidence)
 
 
+def as_v2(
+    manifest: RunManifest,
+    revision: Mapping[str, Any],
+    lock: Mapping[str, Any],
+    registry: ExtensionRegistry,
+) -> RunManifestV2:
+    """The v1 route's `manifest` of `revision` as this factory records it in a v2 manifest:
+    D2's members from `lock` and from what `registry` resolves for the revision's references."""
+    used = registry.extensions_used(references(revision, lock))
+    assert used.unregistered == (), used.unregistered
+    fields = {
+        entry.name: getattr(manifest, entry.name) for entry in dataclasses.fields(RunManifest)
+    }
+    return RunManifestV2(
+        **fields,
+        data_lock_sha256=data_lock_sha256(lock),
+        extensions_used=extensions_used_rows(used.descriptors),
+        environment_registry=EnvironmentRegistry(
+            registry.registry_sha256, document_sha256(registry.snapshot())
+        ),
+    )
+
+
 def rerun_v2(bundle: Path, directory: Path) -> RerunV2:
     """Rerun the revision the v2 bundle in `bundle` records into `directory`, as
     `application.revision_replay` reruns a v1 revision bundle (its recorded document, the route
@@ -263,7 +273,9 @@ def rerun_v2(bundle: Path, directory: Path) -> RerunV2:
 
     The recorded revision is a v1 document: its binder reads the packaged legacy files, not a
     record store, so the stack `replay_v2.served_stack` gives a caller is not consulted
-    (DECISION F8-WO3-1)."""
+    (DECISION F8-WO3-1). The rerun's manifest (ADR 0067 Amendment VR) is its v1 manifest recorded
+    as the factory records one (`as_v2`), over the bundle's data lock and the process
+    registry."""
     from openflowsheet.application.revision_run import select_route  # noqa: PLC0415
     from openflowsheet.orchestrator.policies import (  # noqa: PLC0415
         DEFAULT_POLICY_ID,
@@ -288,9 +300,11 @@ def rerun_v2(bundle: Path, directory: Path) -> RerunV2:
             check_policy=CheckPolicy(),
             policy_requested=DEFAULT_POLICY_ID,
         )
+    lock = read_artifact(bundle, bundle_v2.DATA_LOCK_NAME)
     return RerunV2(
         {item: read_artifact(directory, item) for item in sorted(fresh.artifacts)},
         variable_kinds=declared_kinds(route.binding.spec),
+        manifest=as_v2(fresh, revision, lock, default_registry()),
         usage=used.sorted(),
     )
 

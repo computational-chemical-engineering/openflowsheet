@@ -139,6 +139,9 @@ def test_the_review_table_is_every_manifests_status() -> None:
     statuses = {}
     # The v0.1.0 section reviews the release's packages (P, K, T); v0.2's (M01 on) are not in it.
     for path in sorted((REPO_ROOT / "evidence").glob("[PKT]*/*/manifest.json")):
+        # P00-P03, K01-K06, T01-T08 (T05b); not a later package whose name starts so (PERF)
+        if not re.fullmatch(r"[PKT]\d\d[a-z]?", path.parent.parent.name):
+            continue
         document = json.loads(path.read_text(encoding="utf-8"))
         statuses[document["work_package"]] = document["status"]
     rows = dict(re.findall(r"^\| (\w+) \| `(\w+)` \|", section(), flags=re.MULTILINE))

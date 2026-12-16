@@ -38,7 +38,6 @@ import io  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
 import platform  # noqa: E402
-import resource  # noqa: E402
 import shutil  # noqa: E402
 import statistics  # noqa: E402
 import struct  # noqa: E402
@@ -751,8 +750,11 @@ def child_replay(child: Child, spec: Mapping[str, Any]) -> list[dict[str, Any]]:
             "differences": len(report.differences),
         }
 
+    # The rerun this replay wrote: the one new `jobs/*/rerun` (a project replayed N times holds N;
+    # taking the only one bound replay 1 alone, PERF-6b). Listed outside the measured region.
+    before = set(Path(spec["project"]).glob("jobs/*/rerun"))
     record = child.measured(replay, f"replay{spec['index']}")
-    reruns = sorted(Path(spec["project"]).glob("jobs/*/rerun"))
+    reruns = sorted(set(Path(spec["project"]).glob("jobs/*/rerun")) - before)
     record["bundle_certificate_sha256"] = bundle_certificate_sha256(
         reruns[0] if len(reruns) == 1 else None
     )
@@ -863,7 +865,7 @@ def child_main(spec_path: Path) -> int:
         for record in result:
             record["child_t0_ns"] = T0_NS
             record["child_import_ns"] = child.t_import_ns
-            record["peak_rss_mb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+            record["peak_rss_mb"] = _peak_rss_mb()
     Path(spec["result"]).write_text(json.dumps(result, default=str), encoding="utf-8")
     return 0
 
@@ -871,8 +873,25 @@ def child_main(spec_path: Path) -> int:
 # == parent =======================================================================================
 
 
-def load_average() -> float:
-    return os.getloadavg()[0]
+# The protocol runs on POSIX hosts. On Windows the module stays importable (its pure helpers are
+# tested there) and the two POSIX-only probes say so instead of failing at import.
+if sys.platform == "win32":
+
+    def _peak_rss_mb() -> float | None:
+        return None
+
+    def load_average() -> float:
+        raise NotImplementedError("the PERF protocol runs on POSIX hosts (os.getloadavg)")
+
+else:
+    import resource
+
+    def _peak_rss_mb() -> float | None:
+        """Peak resident set size of this process in MB (Linux ru_maxrss is in KiB)."""
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+
+    def load_average() -> float:
+        return float(os.getloadavg()[0])
 
 
 def git_state() -> tuple[str, bool]:
@@ -1273,9 +1292,19 @@ class Runner:
         return self.add(row, fixture, kind, index, record, spawned, (lb, la), log, flags)
 
     def warm_process(
-        self, row: str, fixture: Mapping[str, Any], spec: dict[str, Any], rerun_set: bool
+        self,
+        row: str,
+        fixture: Mapping[str, Any],
+        spec: dict[str, Any],
+        rerun_set: bool,
+        refresh: Callable[[], Path],
     ) -> None:
-        """The warm process under the load rule (the whole process is rerun once when loaded)."""
+        """The warm process under the load rule (the whole process is rerun once when loaded).
+
+        The rerun runs on a fresh copy of the template (`refresh`): the first attempt committed c1
+        and c2 into its project, and repeating their idempotency keys against the moved head is
+        refused (`idempotency_key_reused`; PERF-6 timing-run2, F2, F3, F5 warm).
+        """
 
         def write(result: Any, load: tuple[float, float], log: str, extra: list[str]) -> None:
             if result is None:
@@ -1298,6 +1327,7 @@ class Runner:
         result, _spawned, lb, la, log = self.spawn(dict(spec))
         if self.rerunning() and self.loaded((lb, la)):
             write(result, (lb, la), log, [*base, "load_rerun"])
+            spec = {**spec, "project": str(refresh())}
             result, _spawned, lb, la, log = self.spawn(dict(spec))
             write(
                 result,
@@ -1396,7 +1426,8 @@ class Runner:
                 self.process_sample(row, fixture, spec, extra)
 
         def warm(extra_set: bool) -> None:
-            project = self.fresh(row, template, "warm2" if extra_set else "warm")
+            label = "warm2" if extra_set else "warm"
+            project = self.fresh(row, template, label)
             spec = {
                 "row": row,
                 "plan": "warm",
@@ -1408,7 +1439,13 @@ class Runner:
                 "n": self.n_for(row, "warm"),
                 "changes": "c1" in kinds,
             }
-            self.warm_process(row, fixture, spec, extra_set)
+            self.warm_process(
+                row,
+                fixture,
+                spec,
+                extra_set,
+                lambda: self.fresh(row, template, f"{label}-rerun"),
+            )
 
         if "cold" in kinds or "replay" in kinds:
             if self.args.mode == "timing":

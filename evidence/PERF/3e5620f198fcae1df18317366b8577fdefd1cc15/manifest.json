@@ -118,7 +118,7 @@
       "description": "40 exact encodings (ignored; sha256 of the sorted `sha256sum` listing; each file's sha256 in the committed index p2-0a-capture/*.json)"
     },
     {
-      "path": "evidence/PERF/3e5620f198fc/count-run3/samples.jsonl",
+      "path": "evidence/PERF/3e5620f198fcae1df18317366b8577fdefd1cc15/count-run3/samples.jsonl",
       "sha256": "408f68be9192d98921e73c9d8b331016dbfb5c4f4db657fbbcb13e0e522ed844",
       "description": "count run at the P1 code"
     }

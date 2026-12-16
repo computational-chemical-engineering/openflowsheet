@@ -713,7 +713,11 @@ def test_e_f8_6_a_hidden_resolve_is_extension_use_undeclared(
 def test_e_f8_6_a_rerun_without_a_usage_set_does_not_match(
     plain: Recorded, plain_rerun: RerunV2
 ) -> None:
-    rerun = Rerun(plain_rerun.artifacts, variable_kinds=plain_rerun.variable_kinds)
+    rerun = Rerun(
+        plain_rerun.artifacts,
+        variable_kinds=plain_rerun.variable_kinds,
+        manifest=plain_rerun.manifest,
+    )
     report = _valid(_replay(plain, rerun))
     assert report.verdict == "MISMATCH"
     assert report.differences == (NO_USAGE,)

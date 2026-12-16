@@ -1,0 +1,200 @@
+{
+ "work_package": "VR",
+ "commit": "e841c3403390f04ed71b50227958992665b07556",
+ "requirements": [],
+ "status": "tested",
+ "inputs": {
+  "case_id": "LINE07-VR (V-1, V-2, V-3; ADR 0065 Amendment VR; ruling docs/derivations/VR-verification-repairs.md), VR-4 fix round of docs/reviews/VR-review.md (docs/briefs/LINE07-VR-4.md), main 692a7385 merged in; candidate head 7fbe3a61 = merge 863f4f2c + one commit (ADR 0059 Amendment 2: work-package id VR in schemas/evidence-manifest.schema.json and its pinned test; no code under test changed)",
+  "case_hash": "2ed703daf798bd4dcb939165346062b667002c36e8d77501a96df59aa74b051a",
+  "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+ },
+ "commands": [
+  {
+   "cmd": "PATH=../../../.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f6 tests/test_vr1_replay_manifest.py tests/test_f8_v2_route.py tests/test_f8_replay_v2.py tests/test_t08_adr0025.py (at 0c002d6f, before the merge: 744 passed, 1 xfailed in 2241.98 s)",
+   "cwd": ".claude/worktrees/vr",
+   "exit_code": 0
+  },
+  {
+   "cmd": "PATH=../../../.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider -k sc17 tests/f6/test_vr3_specification_check.py with specification_check.py:172 rule (a) deleted (scratch edit, restored): 2 failed, 1 passed; with rule (b) deleted: 1 failed, 2 passed",
+   "cwd": ".claude/worktrees/vr",
+   "exit_code": 1
+  },
+  {
+   "cmd": "PATH=../../../.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider -k sc4 tests/f6/test_vr3_specification_check.py with specification_check.py:106 Fraction(target) replaced by _decimal(target) (scratch edit, restored): 1 failed",
+   "cwd": ".claude/worktrees/vr",
+   "exit_code": 1
+  },
+  {
+   "cmd": "PATH=../../../.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_vr1_replay_manifest.py tests/f6/test_vr2_reconciliation.py tests/f6/test_vr3_specification_check.py tests/test_f8_v2_route.py tests/test_m07a_harvest.py (at 863f4f2c, the merge: 94 passed in 142.19 s)",
+   "cwd": ".claude/worktrees/vr",
+   "exit_code": 0
+  },
+  {
+   "cmd": "PATH=../../../.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_t07_*.py tests/test_t08_w2_*.py tests/test_m07a_surface_chain.py (at 863f4f2c, the merge: 2545 passed, 28 skipped in 1561.79 s)",
+   "cwd": ".claude/worktrees/vr",
+   "exit_code": 0
+  },
+  {
+   "cmd": "PATH=../../../.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_f1_builtin_identity.py tests/test_evidence_manifests.py (at 863f4f2c, the merge: 751 passed, 19 skipped, before this manifest was written)",
+   "cwd": ".claude/worktrees/vr",
+   "exit_code": 0
+  },
+  {
+   "cmd": "PATH=../../../.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python scripts/coverage_matrix.py --check (at 863f4f2c, the merge: clean, 132 triples; 50 admitted, 50 cases VERIFIED; 82 refused)",
+   "cwd": ".claude/worktrees/vr",
+   "exit_code": 0
+  },
+  {
+   "cmd": "PATH=../../../.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python scripts/corpus_identity.py --check (at 863f4f2c, the merge: F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42)",
+   "cwd": ".claude/worktrees/vr",
+   "exit_code": 0
+  },
+  {
+   "cmd": "PATH=../../../.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python scripts/vr_reference.py --check (at 863f4f2c, the merge: PASS)",
+   "cwd": ".claude/worktrees/vr",
+   "exit_code": 0
+  },
+  {
+   "cmd": "PATH=../../../.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python scripts/registry_builtin.py --check (at 863f4f2c, the merge: clean, 94 descriptors in 8 tables; registry_sha256 1b705c146ca70d586764e86b4c0656643e7c82ebf8beb10fa3d10537866726bd)",
+   "cwd": ".claude/worktrees/vr",
+   "exit_code": 0
+  },
+  {
+   "cmd": "PATH=../../../.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 ruff check and ruff format --check on src/openflowsheet/application/v2_compiled_run.py scripts/vr_reference.py tests/f6/test_vr3_specification_check.py tests/f6/sheet_method.py (at 863f4f2c, the merge: clean); mypy (Success: no issues found in 507 source files)",
+   "cwd": ".claude/worktrees/vr",
+   "exit_code": 0
+  },
+  {
+   "cmd": "PATH=../../../.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests python -m pytest -q -p no:cacheprovider tests/test_f1_builtin_identity.py tests/test_evidence_manifests.py; python scripts/registry_builtin.py --check (at 7fbe3a61, this manifest present: 757 passed, 19 skipped; registry clean, 94 descriptors in 8 tables)",
+   "cwd": ".claude/worktrees/vr",
+   "exit_code": 0
+  },
+  {
+   "cmd": "PATH=../../../.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests python scripts/coverage_matrix.py --check; python scripts/corpus_identity.py --check (at 7fbe3a61: coverage clean, 50 admitted, 50 VERIFIED; F0 PASS M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42)",
+   "cwd": ".claude/worktrees/vr",
+   "exit_code": 0
+  },
+  {
+   "cmd": "GitHub Actions CI run 49165151416 (workflow ci) at wp/VR e841c340, scripts/check.sh per leg: ubuntu-latest 23738 passed 120 skipped 17 xfailed 0 failed (2:46:37), mypy Success 507 files; ubuntu-24.04-arm 23708 passed 118 skipped 17 xfailed 0 failed (2:36:53), mypy Success 507 files; macos-latest 20467 passed 3359 skipped 17 xfailed 0 failed (2:02:47), mypy Success 507 files; windows-latest 20260 passed 3566 skipped 17 xfailed 0 failed (4:44:25), mypy Success 507 files; default-install 20100 passed 3726 skipped 17 xfailed 0 failed (3:24:23); identity success; codehealth failure (informational debt ratchet). The previous run 49140382892 at 2a7a8f70 failed RP-4 on arm, macOS, Windows (LINE07-VR-CI1); 49164958773 at b1dd39a8 was cancelled for the comment fix. Log ~/.cache/line07/wp-VR-ci2.log.",
+   "cwd": "GitHub Actions",
+   "exit_code": 0
+  }
+ ],
+ "checks": [
+  {
+   "id": "VR.finding1.dormancy_rules",
+   "description": "each dormancy rule of specification_check (verifier swap of S#spec or S#xform; a dormant S#xp) gives not_applicable(ZERO_FLOW) alone, and a dormant std.heater with a variable pin on its outlet h certifies VERIFIED with specification.S not_applicable(ZERO_FLOW); each deleted-rule mutant fails a new test",
+   "result": "pass",
+   "value": "test_sc17_each_dormancy_rule_alone_leaves_not_applicable, test_sc17_a_swapped_variable_pin_on_a_dormant_heater_certifies"
+  },
+  {
+   "id": "VR.sc4.fraction_discriminator",
+   "description": "1.1 K, relative 1e-9, no scale: tau bitwise 0x1.2e5d9e5c45271p-30 (Fraction(t)), not 0x1.2e5d9e5c45270p-30 (D(t)); regenerated by scripts/vr_reference.py --check",
+   "result": "pass",
+   "value": "test_sc4_relative_with_and_without_a_scale"
+  },
+  {
+   "id": "VR.vr_tests",
+   "description": "VR-1, VR-2, VR-3 test files, tests/test_f8_v2_route.py and tests/test_m07a_harvest.py after main merged in",
+   "result": "pass",
+   "value": "94 passed"
+  },
+  {
+   "id": "VR.surface",
+   "description": "surface suites tests/test_t07_*.py, tests/test_t08_w2_*.py (incl. test_t08_w2_support_envelope.py), tests/test_m07a_surface_chain.py after the merge",
+   "result": "pass",
+   "value": "2545 passed, 28 skipped, 0 failed"
+  },
+  {
+   "id": "VR.coverage",
+   "description": "coverage_matrix --check bytes unchanged",
+   "result": "pass",
+   "value": "50 VERIFIED"
+  },
+  {
+   "id": "VR.f0",
+   "description": "corpus identity F0 after the merge",
+   "result": "pass",
+   "value": "PASS"
+  },
+  {
+   "id": "VR.registry",
+   "description": "test_f1_builtin_identity and registry_builtin --check at the head",
+   "result": "pass",
+   "value": "clean"
+  },
+  {
+   "id": "VR.ci1.rp4",
+   "description": "VR-CI1: RP-4 moves the replay environment to the other registered platform; on an unregistered recording (macOS, Windows) both reruns are inspected_archived_results/NOT_RUN with a reason (ADR 0007 D4 Amendment 3; codex VR-CI1 accepted, docs/reviews/VR-CI1-codex.md)",
+   "result": "pass",
+   "value": "tests/test_vr1_replay_manifest.py 36 passed locally; test_rp4_compatible_reproduction passed on all four legs in CI 49165151416"
+  },
+  {
+   "id": "VR.ci",
+   "description": "CI run 49165151416 (workflow ci) at e841c340: scripts/check.sh on the four legs, default-install and identity",
+   "result": "pass",
+   "value": "four check legs, default-install and identity success; codehealth failure (informational)"
+  }
+ ],
+ "artifacts": [
+  {
+   "path": "src/openflowsheet/verify/specification_check.py",
+   "sha256": "64187fcb30e4048364a2a9cf9f94101eba7c32b2b34d40406167e8fca1581a9d",
+   "description": "the specification rows, one per declaration (V-1)"
+  },
+  {
+   "path": "src/openflowsheet/verify/v2_certificate.py",
+   "sha256": "1c5ed44ceed0cb4ea89190b5195d05343e533e259f7e8d5bbe19985c475328d6",
+   "description": "the verifier: specification rows and phase-report reconciliation (V-1, V-3)"
+  },
+  {
+   "path": "src/openflowsheet/application/v2_compiled_run.py",
+   "sha256": "fa2c1252efe540760626ec44f39342fcc726a62a264b70dc3f3b8c412b107aff",
+   "description": "the route's evidence (deep-copied specifications, VR-4 item 2)"
+  },
+  {
+   "path": "tests/f6/test_vr3_specification_check.py",
+   "sha256": "480e11b3402e36eb402ae8b0290d5010d3edf22e694f86ec5238ecb646a33d86",
+   "description": "SC-1 to SC-21 and the VR-4 dormancy and SC-4 discriminator tests"
+  },
+  {
+   "path": "tests/f6/test_vr2_reconciliation.py",
+   "sha256": "04c7805b4f8c80fb257b0046b3abb3e8986269164d1f4a095f6d8911ffd09730",
+   "description": "VR-2 tests"
+  },
+  {
+   "path": "tests/test_vr1_replay_manifest.py",
+   "sha256": "9c9802126c6ce0da922ae9b606f1d69f4e49516e0ac338e0920a74c9867f3748",
+   "description": "VR-1 tests, RP-4 per VR-CI1"
+  },
+  {
+   "path": "scripts/vr_reference.py",
+   "sha256": "8dbc1c9fac56b0d4d06b378369b4be0abd3be836e5a6cc247875c527ea7ce985",
+   "description": "exact expected numbers"
+  },
+  {
+   "path": "benchmarks/vr/reference.json",
+   "sha256": "ffba60c6a662e5ad583577b6a5387220a156649660dafc72ec76665bd83e687f",
+   "description": "the generated reference numbers"
+  },
+  {
+   "path": "docs/VR_DECISIONS.md",
+   "sha256": "d2f344b5beb9fb9cb3bd236ca7911df2a336dfdafa7099ad7e517f22e67bc62c",
+   "description": "build decisions VR-1 to VR-4, mutant runs, gate numbers"
+  },
+  {
+   "path": "docs/briefs/LINE07-VR-4.md",
+   "sha256": "2ed703daf798bd4dcb939165346062b667002c36e8d77501a96df59aa74b051a",
+   "description": "the work order"
+  }
+ ],
+ "limitations": [
+  "Evidence class: numerical verification (software) at e841c340 (wp/VR), judged by CI run 49165151416 on every leg (see commands); the checks carry over from the manifest at 7fbe3a61 (kept beside it), plus VR-CI1's test-only RP-4 fix (b1dd39a8, e841c340). Status is tested only: not reviewed by a human. codehealth is red on this run (informational, LINE06 rule; debt over touched files 322.80 -> 342.40, mostly verify/specification_check.py::check_specification), recorded for a later code-health pass.",
+  "Follow-ups recorded, not done: review item 3 (one dormancy helper for v2_certificate.py:512 and :830) and item 4 (route-level derived SC-18 twin and specification_derived_unavailable guard, waiting for W3-WO13).",
+  "The derived-target path is exercised only by hand-assembled sheets (M8); the route runs no {derived} target on this branch."
+ ],
+ "review": {
+  "numerical": "pending",
+  "process_model": "pending"
+ }
+}

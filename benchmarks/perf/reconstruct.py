@@ -81,7 +81,7 @@ P0_SHA: Final = "8e405f27aebd7578f06943946667dde21b50897f"
 HEAD_SHA: Final = "3e5620f198fcae1df18317366b8577fdefd1cc15"
 EVIDENCE: Final = ROOT / "evidence/PERF"
 P0_SAMPLES: Final = EVIDENCE / P0_SHA / "count-run1/samples.jsonl"
-HEAD_SAMPLES: Final = EVIDENCE / "3e5620f198fc/count-run3/samples.jsonl"
+HEAD_SAMPLES: Final = EVIDENCE / HEAD_SHA / "count-run3/samples.jsonl"
 PROTOCOL: Final = ROOT / "benchmarks/perf/protocol.json"
 #: Every P0 set (gate P0's identity inputs): each bundle they name is validated in `--prepare`.
 P0_SETS: Final = (
@@ -92,7 +92,7 @@ P0_SETS: Final = (
     ),
     EVIDENCE / "d735a8983659/timing-run2/samples.jsonl",
 )
-DEFAULT_PACK: Final = EVIDENCE / "3e5620f198fc/reconstruct/artifacts/pack"
+DEFAULT_PACK: Final = EVIDENCE / HEAD_SHA / "reconstruct/artifacts/pack"
 #: The pack's committed per-file listing (PERF-2d, DECISION PERF-2d-1: taken at 7dc6a820992a);
 #: `--check` refuses a pack whose listing differs from it.
 PACK_LISTING: Final = EVIDENCE / "7dc6a820992a/reconstruct/pack-listing.json"

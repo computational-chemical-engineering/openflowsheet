@@ -1,0 +1,4 @@
+# Codex PERF-5-RES, 2026-12-14 16:29Z, relayed by hub, verbatim
+
+OpenFlowsheet-TR09 review. Accept 6687568c as compatibility fix. None has no valid cache key, bypass preserves prior behavior. In reviewer pass prefer supplying a real EvaluationContext in coverage_matrix.measure, then remove bypass and ignores once all wrapped callers comply. No objection to PERF-6 for current three float-valued providers.
+Nonblocking I6 hardening for reviewer. Reproduced _thawed(_frozen(PropertyResult(... values={'x':np.array([1.])}))) returning the snapshot's owning array. setflags(write=True) then x[0]=42 changes the next thaw to 42. Outside current float contract. Either reject array leaves explicitly or detach them on every thaw including inner derivatives and k_values, with a mutation test. Current dict isolation looks sound. Please relay and file.
