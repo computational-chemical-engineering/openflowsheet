@@ -3796,3 +3796,14 @@ it. P1 code complete; next PERF-6.
   LINE07-PERF-comment; `tests/test_perf2_reconstruct.py` 32 passed 8 skipped). Pushed main 05f59301..a420b5e4.
   Worktree perf removed; its untracked timing runs (evidence/PERF/65c67bcd.../timing-run1,2) kept at
   `~/.cache/line07/perf-evidence-untracked/`. RR close-out (sonnet-implementer) launched on wp/RR.
+
+## 2026-12-16 VS1-WO1 (WO-VS1-1) judged PASS (opus-engineer, about 273k tokens, 41 min wall clock)
+
+- wp/VS1 24fc7532, 8ea2cb29, 9e880c20; merged into wp/STAB1 (clean, no conflicts). `verify/tpd_search.py` (D4.1,
+  imports nothing of `openflowsheet.phase`; 60-evaluation cap per job; D6 scan), C > 1 `stability` and `signature`
+  rows. Drum: 12 jobs, 80 evaluations, `local` pass; E-VS1-6.2 to 6.8, 8, 9.4, 10.8 within reference; vs1_reference
+  127 PASS; F0 PASS (M5 61/61, no (id, result) moved); tests/f5 547 passed, 2 failed (STAB1's listed pins).
+- Rulings (fast lane, defaults; for the reviewer): VS1-WO1-Q1 (solver `stable` with `within_tau_beta` while the
+  verifier retains a witness): the verifier's witness wins, the row fails (a certifier does not pass while it holds
+  a witness); no corpus point hits it. VS1-WO1-Q2: pure solids at C > 1 stay out of the search (D4.1 says fluid
+  model); their existing scalar check stands. VS1-WO1-1..6 accepted for the reviewer.
