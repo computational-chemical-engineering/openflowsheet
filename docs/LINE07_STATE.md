@@ -77,8 +77,13 @@ user overrode it for FL1/VS1 ("start them now").
    Red: `gh run view 49675451620 --log-failed | tail`, fix on wp/PERF.
 2. **On FL1-FIX / VS1-FIX reports:** judge each against its brief; spot-check its `--check` generator and its one
    headline number. Then three acceptance cards via hub (STAB1 first: Q4-Q8; FL1: OQ-5; VS1: Q1-Q10).
-3. **wp/PERF macOS fixes (uncommitted in the perf worktree):** changelog glob excludes PERF; `taskset` skips;
-   CoolProp skip; F5 exact-count pin (5628 on x86-64 Linux, 5169 on macOS) waits on the arm and Windows legs.
+3. **wp/PERF CI 49675451620 fixes (uncommitted in the perf worktree, ruff clean, touched modules 96 passed):**
+   changelog glob excludes PERF; `taskset` skips; CoolProp skip. Open: PERF's bitwise/count pins differ off x86-64
+   (F5 distinct PR calls 5628 x86 TR09, 5169 macOS, 5140 arm; certificate digest and F1/F4/F5D identity rows on arm;
+   F0 PASS on arm). ADR 0080 :35/:38 judges state digests and trails on the reference platform only. If ubuntu-latest
+   passes them: a marker restricting these nodes to (x86_64, Linux) (`tests/test_perf2_ab.py`,
+   `tests/test_perf2_reconstruct.py` digest/identity tests), one commit, push, CI. If ubuntu-latest fails them too:
+   design-lane question (pins valid on TR09 only), STOP the merge and escalate.
 4. After wp/PERF lands: merge main into wp/RR and wp/POL; their close-outs (Sonnet: WP ids `RR`, `POL` per ADR 0059
    D3, manifests `tested`, harvest, and `tests/test_evidence_manifests.py`), CI, merges.
 5. Later: K0e (licence record staged at `~/.cache/line07/k0/ci-49346250271/`, 5 tests to move), K1 proper, W3.
