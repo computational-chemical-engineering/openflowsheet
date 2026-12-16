@@ -3839,3 +3839,20 @@ it. P1 code complete; next PERF-6.
   signature) as built. Seams re-targeted to the claim (`_OneUlp`, test_std_feed, test_std_machines, two
   delegated-verifier tests), all green.
 - Next: WO-VS1-3 (stream points, D5): the stream re-flash is now 11.2 of 11.5 s of certify.
+
+## 2026-12-16 VS1-WO3 (WO-VS1-3) judged PASS with its STOP ruled (opus-engineer, about 246k tokens, 37 min)
+
+- wp/STAB1 1348f11f (D5 stream sources, `stream_sources`), f12940e8 (`tests/f5/test_vs1_streams.py`, seams),
+  2e7fc8a8 log. F5: PR evaluate under certify 5 743 -> 174 (bound 1 500); certify median of 3 11.54 -> 0.334 s; F5
+  in-process solve + certify 12.70 -> 1.58 s; VERIFIED, 42 (id, result) equal; outlet T bitwise the drum claim's.
+  E-VS1-1.5, 1.6, 2.3, 2.4, 3, 7.1-7.4, 12.1-12.4, 12.6 pass; F0 PASS; vs1_reference 127 PASS; lint clean.
+- Orchestrator measurement (PERF runner, `--mode timing --fixture F5 --kinds cold`, wp/STAB1 2e7fc8a8, core 3, load
+  0.51): F5 cold whole process 3.58 s (warm-up 3.62 s): solve 0.196, certify.points 0.266, certify.compiled 0.069,
+  import 0.844, start 1.026, store 0.814, registry 0.078, other small. Numerics about 0.6 s; fixed cold-start cost
+  about 2.9 s (PERF-plan H5; E0 cold start). P0 was 398 s, P1 108 s.
+- STOP VS1-WO3-Q2 ruled (fast lane, orchestrator): the six `test_v2_certificate_routing` failures (CR-3, CR-4 N9, CR-5
+  for B75 and FLS-1) gain `stream_point.V`/`.L` failing `stream_point_inconsistent` under routing mutations whose
+  status was already FAILED. This is D5's required behaviour (E-VS1-12.1, swapped ports): more failures detected under
+  injected defects, no status change. Registered as a third expected-move class beside E-VS1-7.3 and 12.7; the six
+  failing-id sets are re-taken in the branch's one re-take. For the reviewer. VS1-WO3-Q1 (E-VS1-12.5 as written cannot
+  hold: `V~P` is the drum's own P; tested x[L~P] + 1000 for its intent) accepted for the reviewer. VS1-WO3-1..8 accepted.
