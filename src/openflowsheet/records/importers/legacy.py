@@ -9,11 +9,12 @@ read, never edited; their loaders (`pr_c1`, `pr_lib`, `wilson_ig`) are untouched
 
 The committed **legacy index** (`records/legacy_index.json`, written by
 `scripts/records_legacy_index.py`) pins each file's SHA-256, each record's SHA and its findings.
-`available_records` is the legacy store's loader (`records.stack.LegacyStore`): it imports the
-profiled files available here (package data, or a source checkout) and refuses a file whose
-bytes or records differ from the index `legacy_record_drift(<file>, <id>)`. The files are parsed
-by libyaml when PyYAML has it (`messages.yaml_io`; PERF E0: the same documents as PyYAML's
-`SafeLoader`, by equal record bytes).
+`available_records` imports the profiled files available here (package data, or a source
+checkout) and refuses a file whose bytes or records differ from the index
+`legacy_record_drift(<file>, <id>)`; `available_parts` is the installation legacy store's opener
+(`records.stack.INSTALLATION_LEGACY`, PERF E0): it checks every file's bytes at once and imports a
+file at the first read of one of its records. The files are parsed by libyaml when PyYAML has it
+(`messages.yaml_io`; PERF E0: the same documents as PyYAML's `SafeLoader`, by equal record bytes).
 
 D12's parameter rows are public (`molar_mass`, `constant`, `constant_entry`, `correlation_entry`
 with `CP` and `PSAT`, `formation`, `note`, `number` and the v1 parameter names): the user-file
@@ -27,7 +28,7 @@ import hashlib
 import json
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
-from functools import cache
+from functools import cache, partial
 from importlib.resources import files
 from itertools import zip_longest
 from pathlib import Path
@@ -674,8 +675,9 @@ def committed_index() -> Mapping[str, Any]:
 
 
 def available_records() -> list[Mapping[str, Any]]:
-    """The legacy store's loader: the identity projections of every indexed file available
-    here (`available_bytes`), in index order. A file that is not available contributes nothing.
+    """The identity projections of every indexed file available here (`available_bytes`), in
+    index order: `available_parts` imported at once (a `LegacyStore` loader). A file that is not
+    available contributes nothing.
     Raises `RecordStoreError(legacy_record_drift(<file>, <id>))` for the first record whose
     file bytes or SHA differ from the committed index (the file's first record when its bytes
     differ)."""
@@ -685,6 +687,25 @@ def available_records() -> list[Mapping[str, Any]]:
         if data is not None:
             found += _held(entry, data)
     return found
+
+
+def available_parts() -> dict[str, Callable[[], list[Mapping[str, Any]]]]:
+    """The legacy store's lazy opener (PERF E0, design §10.3): every indexed file available here
+    is read and its bytes checked against the committed index now, as `available_records` does
+    (`legacy_record_drift(<file>, <its first id>)` for the first file whose bytes differ), and each
+    indexed record SHA is mapped to the loader of its file. The loader imports the file and checks
+    its records against the index (`_held`) when the store first reads one of them, so a record
+    whose SHA differs from the index is refused at that read (DECISION E0-1)."""
+    parts: dict[str, Callable[[], list[Mapping[str, Any]]]] = {}
+    for entry in committed_index()["files"]:
+        data = available_bytes(entry["path"])
+        if data is None:
+            continue
+        if file_sha256(data) != entry["file_sha256"]:
+            raise RecordStoreError(drift(entry["path"], entry["records"][0]["id"]))
+        load = partial(_held, entry, data)
+        parts.update(dict.fromkeys((record["sha256"] for record in entry["records"]), load))
+    return parts
 
 
 def available_bytes(path: str) -> bytes | None:

@@ -28,6 +28,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -80,9 +81,7 @@ def importtime(top: int) -> dict[str, Any]:
         self_us, cumulative_us, name = (part.strip() for part in line[12:].split("|"))
         rows.append((int(cumulative_us), int(self_us), name))
     rows.sort(reverse=True)
-    timed = (
-        f"import time as t; s = t.perf_counter(); {statement}; print(t.perf_counter() - s)"
-    )
+    timed = f"import time as t; s = t.perf_counter(); {statement}; print(t.perf_counter() - s)"
     walls = [float(_python("-c", timed).stdout) for _ in range(3)]
     return {
         "modules": len(rows),
@@ -129,11 +128,14 @@ def store() -> dict[str, Any]:
         split["read_hash"] += time.perf_counter() - start
         return data
 
-    safe_load = yaml.safe_load
-    legacy.available_bytes = available_bytes  # type: ignore[assignment]
-    legacy.yaml = type("Y", (), {"safe_load": staticmethod(timed("yaml_parse", safe_load))})  # type: ignore[assignment]
-    legacy.identify = timed("identify", legacy.identify)  # type: ignore[assignment]
-    legacy.import_file = timed("import_file", legacy.import_file)  # type: ignore[assignment]
+    setattr(legacy, "available_bytes", available_bytes)  # noqa: B010
+    if hasattr(legacy, "yaml_load"):  # from E0: the module's own loader (libyaml when present)
+        setattr(legacy, "yaml_load", timed("yaml_parse", legacy.yaml_load))  # noqa: B010
+    else:  # before E0: `yaml.safe_load` through the module's `yaml`
+        timed_load = staticmethod(timed("yaml_parse", yaml.safe_load))
+        setattr(legacy, "yaml", type("Y", (), {"safe_load": timed_load}))  # noqa: B010
+    setattr(legacy, "identify", timed("identify", getattr(legacy, "identify")))  # noqa: B009, B010
+    setattr(legacy, "import_file", timed("import_file", legacy.import_file))  # noqa: B010
     records = legacy.available_records
 
     added = {"s": 0.0, "n": 0}
@@ -171,7 +173,22 @@ def store() -> dict[str, Any]:
         c_s = time.perf_counter() - start
         equal = py_docs == c_docs
     build = split["import_file"] - split["yaml_parse"] - split["identify"]
+    lazy: dict[str, float] = {}
+    if hasattr(legacy, "available_parts"):  # from E0: the installation store's open and reads
+        split.update(read_hash=0.0, yaml_parse=0.0, identify=0.0, import_file=0.0)
+        files_before = len(texts)
+        start = time.perf_counter()
+        opened = stack.LegacyStore.by_digest(legacy.available_parts).store()
+        lazy["open_s"] = time.perf_counter() - start
+        for profile in ("x08", "s05"):
+            (entry,) = [e for e in legacy.committed_index()["files"] if e["profile"] == profile]
+            start = time.perf_counter()
+            opened.record(entry["records"][0]["sha256"])
+            lazy[f"first_read_{profile}_s"] = time.perf_counter() - start
+        lazy.update({f"lazy_{k}_s": v for k, v in split.items()})
+        del texts[files_before:]  # the lazy open read them again
     return {
+        "lazy": {k: round(v, 4) for k, v in lazy.items()},
         "registry_build_s_outside": round(registry_s, 4),
         "files": len(texts),
         "bytes": sum(len(t.encode()) for t in texts),
@@ -183,9 +200,7 @@ def store() -> dict[str, Any]:
         "object_build_identify_s": round(split["identify"], 4),
         "store_add_s": round(added["s"], 4),
         "store_add_n": added["n"],
-        "other_s": round(
-            total - split["read_hash"] - split["import_file"] - added["s"], 4
-        ),
+        "other_s": round(total - split["read_hash"] - split["import_file"] - added["s"], 4),
         "reparse_python_safeloader_s": round(py_s, 4),
         "reparse_libyaml_csafeloader_s": None if c_s is None else round(c_s, 4),
         "libyaml_documents_equal": equal,
@@ -194,8 +209,8 @@ def store() -> dict[str, Any]:
 
 def reads(fixture: str) -> dict[str, Any]:
     sys.path.insert(0, str(ROOT))
-    from benchmarks.perf.run import child_setup
     from benchmarks.perf.fixtures import BUILDERS, sha256_json
+    from benchmarks.perf.run import child_setup
 
     with tempfile.TemporaryDirectory() as work:
         project = Path(work) / "project"
@@ -217,7 +232,7 @@ def _reads_child(project: str, revision: str) -> dict[str, Any]:
     seen: dict[str, set[str]] = {"record": set(), "object_bytes": set()}
     lookups = {"n": 0}
     legacy_ids: set[int] = set()
-    original = {
+    original: dict[str, Callable[..., Any]] = {
         "record": RecordStore.record,
         "object_bytes": RecordStore.object_bytes,
         "shas_for": RecordStore.shas_for,
