@@ -20902,3 +20902,22 @@ fallback.
 
 **What would reopen it.** A metastable or wrong-branch state that passes the acceptance; a trigger that fires wrongly
 or misses an invariant set change.
+
+## R-1091: The stability trial set must reach every root branch's basin (ADR 0064 Amendment 5, proposed) (2026-12-16)
+
+(2026-12-16; design lane `specifier`, LINE07-STAB1; text: ADR 0064 Amendment 5 (`docs/adr/0064-F5-phase-equilibrium.md`
+:462); derivation `docs/derivations/STAB1-trial-coverage.md`; generator `docs/derivations/scripts/stab1_reference.py
+--check`, 100 claims, on X08's independent 50-digit PR model; main 6e1fe2bd. Defect STAB-1 confirmed by two sources
+(`docs/reviews/FL1-derivation-check.md` claim 3; `docs/derivations/STAB-1-codex.md`). Status: **proposed**, accepted
+only on a signed card after an independent derivation check. Register entry added by the orchestrator.)
+
+**Chosen.** Trial set `F5-trials-v2`: the v1 jobs unchanged plus an exp(d) start held on the largest root for a
+single-model method with two or more roots (skipped when an envelope job already converged there); any negative tm*
+met at any evaluation kept as the witness; a job that does not converge gives `unsupported(trial_search_incomplete)`,
+claim `inconclusive`, so the run is UNVERIFIED instead of passing. Cost on F5's decanter run: +1 043 evaluations on
+14 634 (about 7 %).
+
+**Rejected.** A fixed root index; Wilson starts alone; treating FL1's A5 explicit pass as sufficient.
+
+**What would reopen it.** A state whose deciding minimum lies outside every start's basin on its branch (a missed
+witness with v2), or a measured cost that breaks the user's speed budget.

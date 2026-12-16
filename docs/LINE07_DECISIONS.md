@@ -3639,3 +3639,10 @@ it. P1 code complete; next PERF-6.
   replaces the PhasePoint by hand, which no shipped caller does. It stays a binding requirement for VS1 (ADR 0081 D1/D4
   read the claim from the report). Related, and inside STAB1's scope: the verifier judges a C > 1 `local` pass only with
   the active phases' compositions as trials (`phase_check.py:618-620`), so it cannot see a missing vapour phase either.
+- STAB1 judged (specifier, 6e1fe2bd): all four Output items present (Amendment 5 at ADR 0064:462, derivation, reference
+  values, F5_DECISIONS entry); spot-check `stab1_reference.py --check` PASS (100 claims) by the orchestrator. Registered
+  R-1091. New finding from it: 12 stability tests inside F5's decanter run certify single L1 wrongly; by composition
+  and T sequence they are the verifier's re-flash of the L outlet; no final certificate known wrong. Consequences: FL1
+  A5 reads `result == stable` (code `unassessed`) + FL1.A16; VS1 D4.1 takes the v2 start, skip rule and retention +
+  E-VS1-6.5 and needs VERIFY-1's binding. Open for the user: STAB1-Q4, Q5, Q6 (defaults in derivation §12). Three-source
+  rule: derivation-checker and codex STAB1-CHK next, before the fix rounds.
