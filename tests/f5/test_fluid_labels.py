@@ -35,8 +35,10 @@ from numpy.typing import NDArray
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f4"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 from compose_support import SUBSTREAM, method  # noqa: E402
+from m04_schema_fixtures import machine_class  # noqa: E402
 from material_support import ELEMENTAL  # noqa: E402
 from test_x08_lock import x08_lock  # noqa: E402
 from x08_platform_support import same_or_within_policy  # noqa: E402
@@ -110,6 +112,21 @@ def _keys(found: FaceFlash, *, v_hat: bool) -> list[SlotKey]:
     return keys
 
 
+#: Q4.A8's β = 0.5 slot masses (liquid, vapour) on the machine class they were recorded on. FL1's
+#: early union (ADR 0064 Amendment 4; re-taken on wp/STAB1, ADR 0080 D4) accepts this pure-W PH
+#: flash at [200, 400] K: slot totals 0.5 / 0.49999999999999994, one ulp apart (EU off 0.5 / 0.5,
+#: bitwise equal masses). The order is v̂'s either way (the labels and flags are unchanged). The
+#: last bit follows the OpenBLAS kernel (DECISION PERF-pins-1), so elsewhere ADR 0007 D2.1 holds.
+HALF_MASSES: Final = (0.009007634, 0.009007633999999999)
+PINNED_ON: Final = "x86_64/Haswell"
+
+
+def _half_masses(liquid: float, vapour: float) -> bool:
+    if machine_class() == PINNED_ON:
+        return (liquid, vapour) == HALF_MASSES
+    return same_or_within_policy(liquid, vapour)
+
+
 @pytest.mark.parametrize("beta", [0.25, 0.5, 0.75])
 def test_q4_a8_pure_fluid_order_by_v_hat(beta: float) -> None:
     found = _a8(beta)
@@ -129,9 +146,10 @@ def test_q4_a8_pure_fluid_order_by_v_hat(beta: float) -> None:
     print(f"\nQ4.A8 beta {beta}: n {liquid.n[0]!r} {vapour.n[0]!r}, masses {masses!r}, "
           f"T - T_sat {found.temperature - T_SAT:.3e}")  # fmt: skip
     if beta == 0.5:
-        # bitwise: v̂ alone decides (registered for that reason); off Linux x86-64 the masses
-        # differ by one ulp (aarch64, macOS: 0.009007634 against 0.009007634000000002), D2.1
-        assert same_or_within_policy(masses[0], masses[1]), masses
+        # v̂ alone decides (registered for that reason); the masses are HALF_MASSES (one ulp
+        # apart since FL1) on PINNED_ON, D2.1-equal elsewhere (aarch64, macOS: 0.009007634
+        # against 0.009007634000000002 before FL1)
+        assert _half_masses(*masses), masses
 
 
 def test_q4_a8_mutation_mass_alone_swaps_the_labels_between_a_quarter_and_three_quarters() -> None:
@@ -147,7 +165,7 @@ def test_q4_a8_mutation_mass_alone_swaps_the_labels_between_a_quarter_and_three_
     # at β = 0.5 every key but v̂ ties: with v̂ dropped the order is undecided there
     liquid, vapour = _keys(_a8(0.5), v_hat=False)
     assert liquid.x == vapour.x
-    assert same_or_within_policy(liquid.mass, vapour.mass), (liquid.mass, vapour.mass)  # X08-CI1
+    assert _half_masses(liquid.mass, vapour.mass), (liquid.mass, vapour.mass)  # X08-CI1, FL1
 
 
 # -- Q4.A9 ---------------------------------------------------------------------------------------

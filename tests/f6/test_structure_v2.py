@@ -189,7 +189,11 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
     assert compiler_sha256(root=tmp_path) != compiler_sha256()
 
 
-#: `compiler_sha256()` after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
+#: `compiler_sha256()` after STAB1, FL1 and VS1 (wp/STAB1's one re-take, ADR 0080 D4 and D7.12):
+#: 45b1e19e -> 612a676a (STAB1-WO1: `phase/trials.py`, `phase/stability.py`) -> 735b8a09 (FL1-WO1:
+#: `phase/multiphase.py`) -> b0d3d4ed (WO-VS1-2: `material/model.py`, `phase/flash.py`,
+#: `phase/multiphase.py`); no later order edits a hashed module (the three decisions logs).
+#: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
 #: 8746d30f1b835287f10ee8cab1698876a02858662cbb1bf1654a2f34fa8f13e4 at 3eab503b, PERF-5c; identity
@@ -199,7 +203,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "45b1e19e4c62be8db108946ca7a3002948ba52cd9cd7fe722640e929784512cc"
+COMPILER_SHA256_PIN = "b0d3d4ed8bedad3a3e234cbb5c4995f91f05324d65adac7b8b0839404067be6f"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

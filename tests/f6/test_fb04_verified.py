@@ -110,7 +110,10 @@ def test_fb04_is_verified_with_every_d_s6_check_passing(run: V2CompiledRun) -> N
         f"  (8) regularity {certificate.regularity.status}, rcond_1 "
         f"{certificate.regularity.rcond_1:.3e}"
     )
-    assert run.certified.recomposed_floats == 11  # feed 4, in 3, isen 4 outputs
+    # ADR 0081 D3 (WO-VS1-2; re-taken on wp/STAB1, ADR 0080 D4): `state_point` compares every
+    # output of each claimed phase model (`MaterialModel.phase_outputs`), 48 floats; before D3 the
+    # point evaluation's 11 (feed 4, in 3, isen 4 outputs)
+    assert run.certified.recomposed_floats == 48
     assert abs(energy.value) <= energy.tolerance  # E-F6-16
     assert math.isclose(energy.tolerance, float(_ref("tau_E_turbine")), rel_tol=1e-12)
     model_version = run.problem.backend.metadata.model_version
@@ -288,7 +291,18 @@ def test_e_vs1_2_1_every_id_result_as_the_parent(run: V2CompiledRun) -> None:
         (ROOT / "tests/f5/data/vs1_parent_certificates.json").read_text(encoding="utf-8")
     )["FB-04"]
     assert run.certificate.verification_status == "VERIFIED" == parent["status"]
-    assert [[c.id, c.result] for c in run.certificate.checks] == parent["checks"]
+    # VR's rows (main, merged on wp/STAB1 at the close-out; ADR 0065 Amendment VR, ADR 0064
+    # Amendment VR D7; DECISION LINE07-PERF-M-repin) postdate the parent: judged apart
+    checks = [[c.id, c.result] for c in run.certificate.checks]
+    assert [c for c in checks if not _vr(c[0])] == parent["checks"]
+    assert [c for c in checks if _vr(c[0])] == [
+        ["specification.n_feed", "pass"],
+        ["phase_admissibility.phase_report", "pass"],
+    ]
+
+
+def _vr(check_id: str) -> bool:
+    return check_id.startswith("specification.") or check_id == "phase_admissibility.phase_report"
 
 
 def test_mutation_2_a_recomposed_value_one_ulp_off_fails(run: V2CompiledRun) -> None:

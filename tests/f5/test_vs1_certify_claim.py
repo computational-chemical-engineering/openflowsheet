@@ -202,7 +202,20 @@ def test_e_vs1_1_1_f5_verified_and_every_id_result_as_the_parent(f5: Any) -> Non
     print(f"\n1.1: {certificate.verification_status}, recomposed floats "
           f"{f5.certified.recomposed_floats}")  # fmt: skip
     assert certificate.verification_status == "VERIFIED" == PARENT["F5"]["status"]
-    assert [[c.id, c.result] for c in certificate.checks] == PARENT["F5"]["checks"]
+    # VR's rows (main, merged on wp/STAB1 at the close-out; ADR 0065 Amendment VR, ADR 0064
+    # Amendment VR D7; DECISION LINE07-PERF-M-repin) postdate the parent: judged apart
+    checks = [[c.id, c.result] for c in certificate.checks]
+    assert [c for c in checks if not _vr(c[0])] == PARENT["F5"]["checks"]
+    assert [c for c in checks if _vr(c[0])] == [
+        ["specification.n_I_W", "pass"],
+        ["specification.n_I_H", "pass"],
+        ["specification.q_decanter", "pass"],
+        ["phase_admissibility.phase_report", "pass"],
+    ]
+
+
+def _vr(check_id: str) -> bool:
+    return check_id.startswith("specification.") or check_id == "phase_admissibility.phase_report"
 
 
 def test_e_vs1_1_2_and_11_4_no_rediscovery_at_the_points(f5: Any) -> None:

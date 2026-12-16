@@ -289,8 +289,10 @@ def test_q5_a4_pr_lle_state() -> None:
     )  # fmt: skip
     assert report.result == "pass"
     assert report.claim_level == CLAIM_LOCAL
-    # every trial reaches an active phase; near_pure[W] the aqueous one
-    assert {o.reached for o in report.trials} == {0, 1}
+    # every trial reaches an active phase; near_pure[W] the aqueous one. None: STAB1's job 2
+    # runs and is superseded, recorded in the trials only (64-l item 2, 64-n; re-taken on
+    # wp/STAB1, ADR 0080 D4); result and tm_min unchanged
+    assert {o.reached for o in report.trials} == {0, 1, None}
     (aqueous,) = [o for o in report.trials if o.trial == "near_pure[W]"]
     assert aqueous.reached == 1
     assert report.lambda_min > 1e-4
