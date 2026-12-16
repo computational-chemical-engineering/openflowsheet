@@ -1079,6 +1079,72 @@ The capability flash:PH is not known, so the extension that declares it is not l
 
 - **Summary:** Refused: checkpoint incompatible.
 
+<a id="claim_absent"></a>
+
+## `claim_absent`: The solver's claimed state at a point could not be captured
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The state the solver claims at a state point could not be captured from the solution: &lt;refusal&gt;.
+- **Why:** The verifier judges the state the solver claims at each flowing point (its temperature, phases, roots and amounts) against a fresh evaluation. The claim is read from the solver's own model at the solved values; when that evaluation raises a refusal there is no claim, so nothing at the point can be judged and the point's phase checks are left unsupported.
+- **Do:** Read the refusal text, which names why the solver's model cannot evaluate the point at the solved values, and re-solve from a state where it can.
+- **Parameters:** `refusal` (text)
+
+Example:
+
+```text
+The state the solver claims at a state point could not be captured from the solution: drum: not opened.
+  Why:     The verifier judges the state the solver claims at each flowing point (its temperature, phases, roots and amounts) against a fresh evaluation. The claim is read from the solver's own model at the solved values; when that evaluation raises a refusal there is no claim, so nothing at the point can be judged and the point's phase checks are left unsupported.
+  Do:      Read the refusal text, which names why the solver's model cannot evaluate the point at the solved values, and re-solve from a state where it can.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    claim_absent (openflowsheet explain claim_absent)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#claim_absent
+```
+
+<a id="claim_not_canonical"></a>
+
+## `claim_not_canonical`: The solver's claimed phase set is not in canonical form
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The claimed phase set is not canonical (cause: &lt;cause&gt;), so its signature check fails.
+- **Why:** A claimed phase set is canonical when its labels are distinct and the phases the solver keeps are those a fresh flash would keep. A claim with a duplicate phase, or with a phase below the amount resolution that it still lists (`below_tau_beta`), is not canonical; the verifier fails its signature row instead of accepting a set it would not itself produce.
+- **Do:** Re-solve; if the point is a genuine phase boundary, move the specification slightly away from it. Report the certificate if the cause persists on a fresh solve.
+- **Parameters:** `cause` (text)
+
+Example:
+
+```text
+The claimed phase set is not canonical (cause: duplicate), so its signature check fails.
+  Why:     A claimed phase set is canonical when its labels are distinct and the phases the solver keeps are those a fresh flash would keep. A claim with a duplicate phase, or with a phase below the amount resolution that it still lists (`below_tau_beta`), is not canonical; the verifier fails its signature row instead of accepting a set it would not itself produce.
+  Do:      Re-solve; if the point is a genuine phase boundary, move the specification slightly away from it. Report the certificate if the cause persists on a fresh solve.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    claim_not_canonical (openflowsheet explain claim_not_canonical)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#claim_not_canonical
+```
+
+<a id="claim_unbound"></a>
+
+## `claim_unbound`: The solver's claimed state does not match the solution
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The state the solver claims at a state point does not match the solved values (cause: &lt;cause&gt;), so the point was not evaluated further.
+- **Why:** Before the verifier evaluates anything, it checks the claimed state against the solved values and the fresh composition. A claim that disagrees (cause `T` or `P` for the temperature or pressure, `support` for the phase amounts, `nonfinite` for a non-finite value, `model` or `root` for a phase's model or density root, `label` for a phase label it cannot render) is not judged: judging it would certify a state the solution does not hold.
+- **Do:** Re-solve so that the claimed state and the solved values agree; if the cause persists on a fresh solve, report it with the certificate.
+- **Parameters:** `cause` (text)
+
+Example:
+
+```text
+The state the solver claims at a state point does not match the solved values (cause: T), so the point was not evaluated further.
+  Why:     Before the verifier evaluates anything, it checks the claimed state against the solved values and the fresh composition. A claim that disagrees (cause `T` or `P` for the temperature or pressure, `support` for the phase amounts, `nonfinite` for a non-finite value, `model` or `root` for a phase's model or density root, `label` for a phase label it cannot render) is not judged: judging it would certify a state the solution does not hold.
+  Do:      Re-solve so that the claimed state and the solved values agree; if the cause persists on a fresh solve, report it with the certificate.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    claim_unbound (openflowsheet explain claim_unbound)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#claim_unbound
+```
+
 <a id="closure_route"></a>
 
 ## `closure_route`: Closure route
@@ -3549,6 +3615,30 @@ The grant to revoke holds a right this credential does not hold.
 
 - **Summary:** Refused: routing order changed.
 
+<a id="saturation_ambiguous"></a>
+
+## `saturation_ambiguous`: A stream at saturation cannot be matched to one phase set
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The audit cannot decide the phase set of connection &lt;connection&gt;: it lies at saturation and the re-flash differs from the derived state only by slots that match sibling phases.
+- **Why:** At a saturation point the re-flash and the state derived from the solver's claim can differ only by phases that are copies of sibling phases. Which of them is present is then not determined by the point, so the audit records the row as unsupported instead of passing or failing it.
+- **Do:** Nothing is needed: the row is a record, not a failure. Move the stream slightly away from saturation if a decided audit row is required.
+- **Parameters:** `connection` (text)
+- **Not supported:** missing capability: an audit that decides the phase set of a stream exactly at saturation
+- **See also:** [`capability_missing`](#capability_missing)
+
+Example:
+
+```text
+The audit cannot decide the phase set of connection V: it lies at saturation and the re-flash differs from the derived state only by slots that match sibling phases.
+  Why:     At a saturation point the re-flash and the state derived from the solver's claim can differ only by phases that are copies of sibling phases. Which of them is present is then not determined by the point, so the audit records the row as unsupported instead of passing or failing it.
+  Do:      Nothing is needed: the row is a record, not a failure. Move the stream slightly away from saturation if a decided audit row is required.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    saturation_ambiguous (openflowsheet explain saturation_ambiguous)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#saturation_ambiguous
+```
+
 <a id="schema_invalid"></a>
 
 ## `schema_invalid`: Schema invalid
@@ -4150,6 +4240,28 @@ The project directory C:\Users\me\projects\plant is too long a path for the reco
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#store_path_too_long
 ```
 
+<a id="stream_point_inconsistent"></a>
+
+## `stream_point_inconsistent`: A stream's flows disagree with its source
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** Connection &lt;connection&gt; disagrees with its source in &lt;quantity&gt;: `n` is its component amounts, `h` its specific enthalpy.
+- **Why:** The amounts and the energy flow of a connection must equal the sum over the members of the source point that feeds it, within the check's tolerance. A difference beyond the tolerance means the stream does not carry what its source produces.
+- **Do:** Re-solve; if the difference persists, check the unit that produces &lt;connection&gt; for a balance that was not closed, and report it with the certificate.
+- **Parameters:** `connection` (text), `quantity` (text)
+
+Example:
+
+```text
+Connection V disagrees with its source in h: `n` is its component amounts, `h` its specific enthalpy.
+  Why:     The amounts and the energy flow of a connection must equal the sum over the members of the source point that feeds it, within the check's tolerance. A difference beyond the tolerance means the stream does not carry what its source produces.
+  Do:      Re-solve; if the difference persists, check the unit that produces V for a balance that was not closed, and report it with the certificate.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    stream_point_inconsistent (openflowsheet explain stream_point_inconsistent)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#stream_point_inconsistent
+```
+
 <a id="stream_point_refused"></a>
 
 ## `stream_point_refused`: A flowing stream's state cannot be evaluated
@@ -4170,6 +4282,28 @@ The state of flowing connection S2 at its solved enthalpy and pressure is refuse
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    stream_point_refused (openflowsheet explain stream_point_refused)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#stream_point_refused
+```
+
+<a id="stream_point_unsourced"></a>
+
+## `stream_point_unsourced`: A stream's source point is not verified
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** Connection &lt;connection&gt; cannot be checked because its source point &lt;point&gt; is not verified.
+- **Why:** A stream is checked against the state point that produces it. When that point has no verified claim, the stream has nothing to be checked against; the row is left unsupported and never passes.
+- **Do:** Resolve the failure at &lt;point&gt; first; the stream check follows once its source is verified.
+- **Parameters:** `connection` (text), `point` (text)
+
+Example:
+
+```text
+Connection H cannot be checked because its source point decanter#drum is not verified.
+  Why:     A stream is checked against the state point that produces it. When that point has no verified claim, the stream has nothing to be checked against; the row is left unsupported and never passes.
+  Do:      Resolve the failure at decanter#drum first; the stream check follows once its source is verified.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    stream_point_unsourced (openflowsheet explain stream_point_unsourced)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#stream_point_unsourced
 ```
 
 <a id="surrogate_input_undefined"></a>
@@ -4327,6 +4461,94 @@ Definition aqueous uses a thermal coordinate that differs from the one the docum
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    thermal_coordinate_mismatch (openflowsheet explain thermal_coordinate_mismatch)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#thermal_coordinate_mismatch
+```
+
+<a id="tpd_unanswered"></a>
+
+## `tpd_unanswered`: No stability search job answered for a model
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** Every stability search job on model &lt;model&gt; was refused, so its stability is not decided.
+- **Why:** A candidate fluid model whose every search job is refused by the property method has no answer. Stability is neither confirmed nor refuted for it, and the row is unsupported, never a pass.
+- **Do:** Check that the state lies inside the range of &lt;model&gt;, or choose a property method that covers it.
+- **Parameters:** `model` (text)
+
+Example:
+
+```text
+Every stability search job on model FLUID was refused, so its stability is not decided.
+  Why:     A candidate fluid model whose every search job is refused by the property method has no answer. Stability is neither confirmed nor refuted for it, and the row is unsupported, never a pass.
+  Do:      Check that the state lies inside the range of FLUID, or choose a property method that covers it.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    tpd_unanswered (openflowsheet explain tpd_unanswered)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#tpd_unanswered
+```
+
+<a id="tpd_unconverged"></a>
+
+## `tpd_unconverged`: The verifier's stability search did not converge
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** The verifier's stability search did not converge in job &lt;job&gt;, so stability is not decided.
+- **Why:** The verifier looks for a trial phase that would lower the free energy by several starts. A start that ended at its evaluation cap or on a non-finite value has not answered; stability is then neither confirmed nor refuted, and the row is unsupported, never a pass.
+- **Do:** Nothing is needed if an unsupported stability row is acceptable. Otherwise re-solve at a state away from a critical point or spinodal, where the search converges.
+- **Parameters:** `job` (text)
+
+Example:
+
+```text
+The verifier's stability search did not converge in job ideal_vapour, so stability is not decided.
+  Why:     The verifier looks for a trial phase that would lower the free energy by several starts. A start that ended at its evaluation cap or on a non-finite value has not answered; stability is then neither confirmed nor refuted, and the row is unsupported, never a pass.
+  Do:      Nothing is needed if an unsupported stability row is acceptable. Otherwise re-solve at a state away from a critical point or spinodal, where the search converges.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    tpd_unconverged (openflowsheet explain tpd_unconverged)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#tpd_unconverged
+```
+
+<a id="trial_search_incomplete"></a>
+
+## `trial_search_incomplete`: A stability trial search ended without an answer
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** At &lt;point&gt; the trial search of &lt;model&gt; (&lt;trial&gt;) ended at its cap or on a non-finite value, with gradient &lt;gradient&gt;; stability is not decided.
+- **Why:** A trial that ends before it converges has not answered, so the phase set cannot be called stable. The result is unsupported with the claim level inconclusive; the first such trial is named.
+- **Do:** Nothing is needed if an inconclusive stability claim is acceptable. Otherwise move the state away from a critical point or spinodal.
+- **Parameters:** `point` (text), `model` (text), `trial` (text), `gradient` (text)
+
+Example:
+
+```text
+At drum#drum the trial search of FLUID (V~) ended at its cap or on a non-finite value, with gradient 1.2e-3; stability is not decided.
+  Why:     A trial that ends before it converges has not answered, so the phase set cannot be called stable. The result is unsupported with the claim level inconclusive; the first such trial is named.
+  Do:      Nothing is needed if an inconclusive stability claim is acceptable. Otherwise move the state away from a critical point or spinodal.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    trial_search_incomplete (openflowsheet explain trial_search_incomplete)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#trial_search_incomplete
+```
+
+<a id="trial_search_refused"></a>
+
+## `trial_search_refused`: A fluid model refused every stability trial
+
+**Kind:** Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+
+- **Summary:** At &lt;point&gt; every stability trial of model &lt;model&gt; was refused, so stability is not decided.
+- **Why:** A candidate fluid model whose every trial is refused has no answer. The result is unsupported with the claim level inconclusive; the first such model is named.
+- **Do:** Check that the state lies inside the range of &lt;model&gt;, or choose a property method that covers it.
+- **Parameters:** `point` (text), `model` (text)
+
+Example:
+
+```text
+At drum#drum every stability trial of model FLUID was refused, so stability is not decided.
+  Why:     A candidate fluid model whose every trial is refused has no answer. The result is unsupported with the claim level inconclusive; the first such model is named.
+  Do:      Check that the state lies inside the range of FLUID, or choose a property method that covers it.
+  Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
+  Code:    trial_search_refused (openflowsheet explain trial_search_refused)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#trial_search_refused
 ```
 
 <a id="unit_coordinate_unsupported"></a>
