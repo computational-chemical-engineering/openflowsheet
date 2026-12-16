@@ -1183,3 +1183,9 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   Alternative: keep `legacy.py` byte-identical and give up libyaml in the importer (the lazy store alone parses one
   file per cold solve, so the cold numbers would barely change); not taken because the brief names the libyaml
   loader. Reversible by reverting 87b84e4a and the re-take together.
+- Acceptance (`evidence/PERF/1feb7eb5c5e0/E0.md`): D PASS, F5 cold 3.562 -> 2.539 s (<= 2.75), F1 cold 2.110 ->
+  1.069 s (<= 1.25); import 0.856/0.872 -> 0.640/0.643 (<= 0.70); store 0.817/0.836 -> 0.001 (<= 0.08); every digest
+  equal to the base run's. A, B, E pass; C: F0 PASS at 1feb7eb5, surface/replay/VR suites per test equal to dafaaa97
+  after the E0-3 re-take; `test_e_f3_11` fails identically at dafaaa97 (catalogue misses for `verify/` codes, not E0).
+- Left over: the syn001 column stack in `model_signatures`' tables (about 85 ms of import beyond scipy.sparse) needs
+  those tables restructured; `registry` (0.08 s) is outside §10.3; F5's `start` (1.03 s) is flash numerics.
