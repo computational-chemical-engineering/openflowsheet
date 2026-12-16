@@ -11301,3 +11301,21 @@ harvest:
   class: P
   to: []
   note: "process note: derived targets verified on hand-assembled sheets only until W3-WO13 admits the route (VR note M8); VR reviewer"
+- manifest: evidence/RR/f6abebb8f06c62719b4c448a3fcdfb4f1e00fce2/manifest.json
+  item: limitations[0]
+  sha256: c1b0d43f6d44da77dca734924e32e8318408175e8cf927675447cff4deea3b44
+  class: P
+  to: []
+  note: "process note: RR evidence scope (tested not reviewed, review fix round, no numerical sign-off), for the RR reviewer"
+- manifest: evidence/RR/f6abebb8f06c62719b4c448a3fcdfb4f1e00fce2/manifest.json
+  item: limitations[1]
+  sha256: 3d294ea06638f23b51de6ce2a935f4993f65121c7e809d84886cff155689e5ff
+  class: P
+  to: []
+  note: "process note: RR refusal census and bitwise-equality proof scope (in-process census; F5 and F1 only), for the RR reviewer"
+- manifest: evidence/RR/f6abebb8f06c62719b4c448a3fcdfb4f1e00fce2/manifest.json
+  item: limitations[2]
+  sha256: 26f6990ae52b7f1316ed15042cc190a747952bebee80b383902c2d814dbbc441
+  class: P
+  to: []
+  note: "process note: RR hold test's descent precondition is BLAS-dependent (cannot fail spuriously), for the RR reviewer"

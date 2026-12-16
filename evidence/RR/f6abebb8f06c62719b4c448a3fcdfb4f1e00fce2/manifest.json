@@ -1,0 +1,111 @@
+{
+  "work_package": "RR",
+  "commit": "f6abebb8f06c62719b4c448a3fcdfb4f1e00fce2",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE07 RR (docs/briefs/LINE07-RR1.md, RR1b, RR-fix, LINE07-RR-close.md): the Rachford-Rice stop rule and the pi > S pass order, built on wp/PERF 65c67bcd, merged with main 749f67ef",
+    "case_hash": "39b90f3a835c73433cf6ec9107d31993da48c45b4373b457576a33cbb5df1ef6",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/f5/test_rr_stop.py tests/f5/test_rachford_rice.py tests/test_f1_builtin_identity.py tests/f6/test_structure_v2.py -q (at the merge head): 129 passed",
+      "cwd": ".claude/worktrees/rr",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/registry_builtin.py --check (at the merge head): clean, 94 descriptors in 8 tables, registry_sha256 498ce42568513a67970a35d8e870fd35ae2e19b83e445188815bf09cc2c76350",
+      "cwd": ".claude/worktrees/rr",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check (at the merge head): F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/rr",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/doc_pages.py --check (at the merge head): generated pages: up to date",
+      "cwd": ".claude/worktrees/rr",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cited, run at 03deadb1/f7952f53 (docs/RR_DECISIONS.md 'RR-fix', proof): OPENBLAS_NUM_THREADS=1 python scripts/rr1/record_b.py (Python and native, OFS_KERNEL=native): 2420 RR calls bitwise equal on both backends, capped 0, refused 0",
+      "cwd": ".claude/worktrees/rr",
+      "exit_code": 0
+    },
+    {
+      "cmd": "cited, run at 21ce0d38 (docs/RR_DECISIONS.md 'RR-fix', refusal census): _RRNotConvergedError and FaceFlash census over tests/f5 tests/x08 tests/f6 at 52422b51 and 21ce0d38: real refusals 2 -> 0; FaceFlash 2339 in 274 tests, records equal 274/274, bitwise 274/274",
+      "cwd": ".claude/worktrees/rr",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "RR-F5-CAPPED",
+      "description": "F5 capped RR calls 903 -> 0 (RR1 diagnosis 139960ba, proof at 52422b51); after RR-fix capped 0 and refused 0 on Python and native",
+      "result": "pass"
+    },
+    {
+      "id": "RR-CENSUS",
+      "description": "refusal census over tests/f5 tests/x08 tests/f6: 2 swallowed refusals at 52422b51 (test_within_tau_beta.py c2_iii_ph_sweep 1e-08-2-stable and 1e-06-2-stable) -> 0 after RR-fix; 5 negative-control refusals unchanged",
+      "result": "pass"
+    },
+    {
+      "id": "RR-FLASH-RECORDS",
+      "description": "FaceFlash records (slots, T, amounts as hex) bitwise equal in 274 of 274 tests (2339 FaceFlash built) between 52422b51 and RR-fix",
+      "result": "pass"
+    },
+    {
+      "id": "RR-F5-BITWISE",
+      "description": "F5 Python and native: 2420 RR calls (operands, beta, pass count) bitwise equal before and after RR-fix; solution state bitwise; certificate and VERIFIED equal",
+      "result": "pass"
+    },
+    {
+      "id": "RR-NEAR-DUPLICATE",
+      "description": "review finding 1: pi > S near-duplicate sweep refused 434 of 2400 at 52422b51, 0 after RR-fix (KKT40 max 2.06 units); 10 captured operands pass at KKT40 <= 3 units",
+      "result": "pass"
+    },
+    {
+      "id": "RR-TESTS",
+      "description": "tests/f5/test_rr_stop.py, tests/f5/test_rachford_rice.py, tests/test_f1_builtin_identity.py, tests/f6/test_structure_v2.py: 129 passed at the merge head",
+      "result": "pass"
+    },
+    {
+      "id": "RR-REGISTRY",
+      "description": "scripts/registry_builtin.py --check clean at the merge head (94 descriptors)",
+      "result": "pass"
+    },
+    {
+      "id": "RR-F0",
+      "description": "scripts/corpus_identity.py --check: F0 PASS at the merge head (M1 50/50 ... M9 42/42)",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/RR_DECISIONS.md",
+      "sha256": "be2d51eeeddd4d8b54348c9ffffa3b1ca7a1fb467c6c43a576d430da8c4549f2",
+      "description": "the package's build decisions, the proof and the refusal census"
+    },
+    {
+      "path": "docs/reviews/RR-review.md",
+      "sha256": "313ecabaec610e146d26529d43787f7bb96a71cd19700b68153b5e98e3d8bc9e",
+      "description": "the design-lane review of wp/RR at 52422b51"
+    },
+    {
+      "path": "tests/f5/data/rr_fix_near_duplicate_operands.json",
+      "sha256": "39b90f3a835c73433cf6ec9107d31993da48c45b4373b457576a33cbb5df1ef6",
+      "description": "the captured near-duplicate operands of review finding 1"
+    }
+  ],
+  "limitations": [
+    "Status tested, not reviewed: the RR review's findings are fixed (21ce0d38, 03deadb1, f7952f53) but the human numerical sign-off is pending; the design-lane reviewer has not re-read the fix round. The design-lane review is docs/reviews/RR-review.md: 1 must-fix (finding 1, the clipped flat-first step), 4 should-fix (findings 2 to 5) and 5 notes, fixed in 21ce0d38 (rule and _rr_kkt), 03deadb1 (tests) and f7952f53 (proof and census).",
+    "The refusal census is in-process over tests/f5 tests/x08 tests/f6 only; the proof of bitwise equality covers F5 (Python and native) and F1 (no RR call), not every multiphase flash.",
+    "The hold test's descent precondition is rounding-dependent: on another BLAS it may not discriminate, though it cannot fail spuriously."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}
