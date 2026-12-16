@@ -3646,3 +3646,10 @@ it. P1 code complete; next PERF-6.
   A5 reads `result == stable` (code `unassessed`) + FL1.A16; VS1 D4.1 takes the v2 start, skip rule and retention +
   E-VS1-6.5 and needs VERIFY-1's binding. Open for the user: STAB1-Q4, Q5, Q6 (defaults in derivation §12). Three-source
   rule: derivation-checker and codex STAB1-CHK next, before the fix rounds.
+- Codex STAB1-CHK in (00:37Z, `docs/derivations/STAB1-CHK-codex.md`): Theorem 1 and Corollary 1 hold (with the §2
+  scale qualification); keep exp(d); the skip rule's rationale is refuted as a general claim (binary PR counterexample:
+  Wilson jobs converge trivially at a composition maximum on root 2 while exp(d) finds tm* -0.000192; no skip-induced
+  false pass shown, the near-pure jobs still find a witness); prefer no skip on prospective passes, above all in the
+  verifier. The 12 wrong single-L1 tests confirmed as the verifier's `stream_point.L` checks (intermediate, no wrong
+  final certificate). Item 4 lists §10 additions for FL1 and VS1. The derivation-checker verdict is still running;
+  judge the two together.
