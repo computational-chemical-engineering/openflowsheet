@@ -3715,3 +3715,17 @@ it. P1 code complete; next PERF-6.
 - Hub filed the three cards (stab1, fl1, vs1 in order, actions verbatim, hub concurs with A). Hub's note: STAB-1 is in
   released 0.6.0; a 0.6.x patch release or a published notice would be its own card (not requested yet; no final
   certificate is known to be wrong). Open item for a later card.
+- PERF-PINS (opus-engineer, wp/PERF e5f80c5f): cause is the OpenBLAS kernel chosen at run time, an unrecorded
+  environment difference (class 3), neither a test defect nor solver nondeterminism. CI default-install ran on an AMD
+  EPYC 9V45 (SkylakeX kernel), ubuntu-latest check on an EPYC 7763 (Haswell, as TR09); THM-09 lines in the two logs.
+  Reproduced on TR09 by `OPENBLAS_CORETYPE=Sandybridge` alone (F5 drum on 6375, off 73319; F4 certificate, F4 and F5D
+  x_sha256 move; F1 equal); NumPy SIMD off with Haswell BLAS leaves the pins. DECISION PERF-pins-1: the exact pins are
+  judged on machine_class `x86_64/Haswell` only (E41's `machine_class()`); elsewhere the discrete and structural checks
+  run and the exact part skips with the measured diff; no pin value changed; covers arm, macOS, Windows.
+- Two design-lane findings from it (not fixed; to the next design pass):
+  - **REPLAY-KERNEL-1:** `run/manifest.py` `Environment` records the BLAS name and version but not the OpenBLAS kernel;
+    `replay_rules.py` `_alike_and_pinned` then offers `exact_replay` between SkylakeX and Haswell hosts whose F4/F5D
+    floats differ. ADR 0080 D7.2 lists "the BLAS identity" in the fingerprint; whether that includes the core type is an
+    ADR 0007 D6 / 0080 D7.2 question (changes the manifest document and F0's inputs).
+  - **DRUM-KERNEL-1:** the drum PH flash's distinct-off counts vary five-fold by kernel (14 937 Haswell, 35 889
+    SkylakeX, 73 319 Sandybridge): a robustness signal in today's bisection, relevant to FL1-WO1 (early union).
