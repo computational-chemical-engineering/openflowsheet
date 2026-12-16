@@ -193,6 +193,8 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: 45b1e19e -> 612a676a (STAB1-WO1: `phase/trials.py`, `phase/stability.py`) -> 735b8a09 (FL1-WO1:
 #: `phase/multiphase.py`) -> b0d3d4ed (WO-VS1-2: `material/model.py`, `phase/flash.py`,
 #: `phase/multiphase.py`); no later order edits a hashed module (the three decisions logs).
+#: -> b85bace6 (wp/STAB1F, the STAB1 review's should-fix 3: `material/model.py`'s `open_claimed`
+#: applies sheet C3's refusal; `docs/STAB1_DECISIONS.md` "STAB1F").
 #: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
@@ -203,7 +205,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "b0d3d4ed8bedad3a3e234cbb5c4995f91f05324d65adac7b8b0839404067be6f"
+COMPILER_SHA256_PIN = "b85bace68e90991bb7eefcdab76bdc7c6c26f9eba5db19fb4ed14bdc19b014c8"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
