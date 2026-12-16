@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import io
 import json
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -332,6 +333,8 @@ def test_extraction_refuses_an_unsafe_member_or_unpinned_bytes(
 def fresh(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """A new count-mode sample set at this protocol (PERF-2e-2's rules apply): F1 cold and
     replay (v2, bundle), F4 cold (legacy_eo, bundle) and F5D cold (direct, no bundle)."""
+    if shutil.which("taskset") is None:
+        pytest.skip("the PERF runner pins a core with taskset (Linux only)")
     tmp = tmp_path_factory.mktemp("fresh")
     argv = ["--mode", "count", "--pilot", "--fixture", "F1", "F4", "F5D", "--kinds", "cold"]
     out, work = tmp / "out", tmp / "work"

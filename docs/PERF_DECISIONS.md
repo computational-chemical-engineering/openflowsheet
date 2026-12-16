@@ -1071,3 +1071,20 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
 - Checks: mypy clean for linux, win32, darwin; `ruff check .` and `ruff format --check .` clean; the five PERF modules
   92 passed with CI's thread pins (OPENBLAS/OMP/MKL_NUM_THREADS=1). Without the pins the `fresh` fixture's F1 replay is
   `compatible_reproduction` and 8 setup errors follow, at the unchanged head 9ce3df9b too: environment, not this change.
+
+## 2026-12-16: CI 49675451620 (7147af24): four check legs and default-install red (orchestrator)
+
+- Platform-independent: `tests/test_t08_w4_changelog.py` globbed `evidence/[PKT]*` and caught `PERF` (last sorted PERF
+  manifest `implemented`). DECISION PERF-ci2-1: the review table's package set is the v0.1.0 ids `[PKT]\d\d[a-z]?`.
+- macOS, Windows: `taskset` (Linux) absent: the runner cannot run. DECISION PERF-ci2-2: the nodes that spawn the runner
+  (`test_perf2_reconstruct.py` fixture `fresh`; `test_perf3_verifier_bookkeeping.py` S1 test) skip with the reason where
+  `shutil.which("taskset")` is None.
+- macOS, Windows: CoolProp is installed on Linux legs only (ci.yml "Install the coolprop extra's lock"). DECISION
+  PERF-ci2-3: the `composed.coolprop-heos-v1` case of `test_vi_...` skips without the extra (the `test_s11_routing.py`
+  pattern).
+- OPEN (not fixed here): the PERF exact pins (F5 drum distinct `CubicPR.evaluate` 5628; certificate digest de76bd51...;
+  identity `differing=` row) hold on TR09 and on CI ubuntu-latest `check`, and differ on arm (5140), macOS (5169),
+  Windows (5654) and on **x86-64 Linux `default-install`** (6691, digest 8d62724d..., F4:cold also differing). Same
+  platform, locks, thread pins in default-install; hiding CoolProp locally leaves 5628 (hypothesis "the CoolProp
+  anchor" rejected). To an engineer: order or process-state dependence (a test defect) or solver nondeterminism (a
+  defect). No re-pin and no platform gate until the cause is known.
