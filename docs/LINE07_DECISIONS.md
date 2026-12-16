@@ -3674,3 +3674,17 @@ it. P1 code complete; next PERF-6.
   14634, `S_skip_deeper` 0. The default skip rule (S) costs +10.2 % evaluations on F5's decanter run (old rule
   +7.1 %, no skip +26.5 %). Open for the user on the acceptance card: STAB1-Q4 (default now "not a pass"), Q5, Q6, Q7
   (stay with S), Q8 (A12 cost band 15 %). Next: FL1 and VS1 fix rounds take §10.
+- FL1-FIX judged (specifier, ee2713d1): every brief item landed (fix-round note at the end of ADR 0064 Amendment 4).
+  Gate G1 (S slots each end) + G2 (S - 1 shared) stated as necessary, not sufficient; the misfire at z_W 0.001 on
+  [300, 342] K registered (FL1.A18). A5: result `pass` plus at least one answered job per candidate model; `fail` ->
+  `witness`, `unsupported` or no coverage -> `unassessed (<reason>)`; A1 recomputes residual, balance and spec rows; A2
+  rechecks every amount against tau_beta; LinAlgError -> `no_convergence`, bracket intact. N_TP re-measured with an
+  F5-trials-v2 emulation (`fl1_fix_probe.py`, f7952f53): drum 44 -> 6 (unchanged by v2), pure W 4 (draft said 3,
+  corrected), hexane side 8; WH-340 emulated v2 reaches L1 + V at 339.99806094966465 K. Spot-check:
+  `fl1_reference.py --check` PASS (49 claims); ruff clean on `docs/derivations/scripts/`. Open for the user: OQ-5
+  (default no), OQ-6 (counts on real v2), OQ-7 (a discrete change in F0).
+- Correction (finding FL1-F4): my STAB1-FIX entry above wrote "FL1 A5 reads `result == stable`"; the result word is
+  `pass` (`stable` is the reason). The ADR text is right; the log entry was wrong.
+- Finding FL1-F5 (to STAB1-WO1): the STAB1 count harness and the FL1 probe score the exp(d) job on its held root, so a
+  point that is a witness only on its reporting (least-Gibbs) root is not counted; the real v2 implementation's counts
+  settle it (FL1 OQ-6).
