@@ -35,7 +35,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   check claim 3) and VERIFY-1 (the phase check does not bind a claimed point's T, P to x; codex VS1-CHK item 1, shown on
   `_judge`). Codex STAB-1 sent (reply-by 2026-12-16T18:00Z).
 - Worktrees: rr (wp/RR), pol (wp/POL), k0 (wp/K0 f9d1396e), k1p (pilot/K1P), w3 (wp/W3),
-  stab1 (wp/STAB1), stab1f (wp/STAB1F), codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
+  stab1 (wp/STAB1), stab1f (wp/STAB1F), e0 (wp/E0), codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
@@ -77,7 +77,7 @@ STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). 
 F5 cold whole process 3.58 s: numerics 0.6 s, fixed cold start 2.9 s). VS1-WO4 judged (30947e11; E-VS1-10.7 ambiguous case a recorded
 miss, xfail strict). STAB1 close-out judged (61db6b48; RR merged in and re-taken;
 F5 cold median 3.45 s; A12 cost-band STOP open). Review in (no must-fix; `docs/reviews/STAB1-review.md`). STAB1F (should-fixes) judged
-PASS at wp/STAB1F dafaaa97. **No agent running. wp/STAB1F pushed, CI 49822754424** (watch log
+PASS at wp/STAB1F dafaaa97. **E0 (cold start) running: opus-engineer on wp/E0 (worktree e0, from dafaaa97), brief `docs/briefs/LINE07-E0.md`; judge on its A-E; merges after wp/STAB1F. wp/STAB1F pushed, CI 49822754424** (started 14:41Z; codehealth red, informational) (watch log
 `~/.cache/line07/stab1f-ci-49822754424.watch`; wp/STAB1's CI cancelled, DECISION LINE07-STAB1F-merge). On green (all
 four check legs + default-install; codehealth is informational): merge wp/STAB1F into main (standing approval; it
 carries RR, STAB1, FL1, VS1), F0 on main, push main, remove worktrees stab1, stab1f, rr; then POL's close-out
