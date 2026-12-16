@@ -160,6 +160,7 @@ from openflowsheet.units_v2.types import (
     ZeroFlowFormInstance,
 )
 from openflowsheet.verify.phase_report import (
+    UNSUPPORTED_REASONS,
     PhaseReport,
     PhaseStabilityEntry,
     PointPhaseReport,
@@ -1367,7 +1368,13 @@ def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | N
                 labels,
                 (),
                 PhaseStabilityEntry(
-                    "witness" if witness is not None else "stable",
+                    # an `unsupported` test is told by its reason (ADR 0064 Amendment 5, 64-m:
+                    # `inconclusive` is never read as a pass; DECISION STAB1-WO1-3)
+                    "witness"
+                    if witness is not None
+                    else "unsupported"
+                    if report.reason in UNSUPPORTED_REASONS
+                    else "stable",
                     report.claim,
                     witness,
                     report.trial_set,
