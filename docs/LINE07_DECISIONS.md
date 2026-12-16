@@ -3775,3 +3775,16 @@ it. P1 code complete; next PERF-6.
   wp/STAB1 (disjoint files: verify/ vs phase/multiphase.py); wp/VS1 merges into wp/STAB1 when both are judged. The
   second agent slot goes to VS1 rather than RR's close-out: RR is needed only at the combined branch's final merge.
   Alternative: VS1 after FL1 in sequence. Reversible by: merging at any time.
+
+## 2026-12-16 FL1-WO1 judged PASS (opus-engineer, about 262k tokens, 43 min wall clock)
+
+- wp/STAB1 abf7b5d8 (`_early_union` in `_bracketed`, EU switch, seams, 64-k), e3387aaf (58 tests), dc836d94 log.
+  FL1.A0 (49), A1-A13, A15-A18 pass; A14 is the re-take's. A13: drum N_TP 44 -> 6, pure W 43 -> 4, hexane side 44 -> 8.
+  A16 L1 + V at 339.99806094966465 K on both paths. F0 PASS (no corpus row reaches an accepted union). F5 cold
+  diagnostic 16.9 s (N=1, loaded host; was 108 s on wp/PERF), CONVERGED VERIFIED.
+- Orchestrator spot-check: `-k a13` 3 passed; drum solve_set 219 -> 13, tangent_plane 143 -> 11.
+- Pins for the re-take (cause: accepted union or source hash): `compiler_sha256` 735b8a09 (moves again with
+  134409c8), two Q4.A8 tests in `test_fluid_labels.py` (pure W at beta 0.5, slot totals 1 ulp), plus STAB1's list.
+  FL1-WO1-4 (an absent-component solid counts as uncovered; union rejected, fallback decides; no registered case): for
+  the reviewer. Orchestrator fix 134409c8: STAB1's `TRIAL_SET_TITLE` wrapped for ruff (value unchanged); ruff check and
+  format clean tree-wide.
