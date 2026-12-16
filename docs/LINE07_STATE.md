@@ -64,7 +64,7 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**No agent of this session running.** Background: PERF CI watch (49675451620), hub inbox watcher (`hubmsg wait`;
+**Agent running: opus-engineer PERF-PINS (in the perf worktree).** Background: PERF CI watch (49675451620), hub inbox watcher (`hubmsg wait`;
 restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until Thu 2026-12-17 13:00 CET; the
 user overrode it for FL1/VS1 ("start them now").
 
@@ -79,13 +79,12 @@ user overrode it for FL1/VS1 ("start them now").
    49 claims; VS1-FIX 86f2e3ae 127 claims; STAB1-FIX c002e5ac 111 claims; all judged). On a signed card: verify with
    the exact action text in LINE07_DECISIONS, mark Accepted, write `executed`; then STAB1-WO1 brief (Opus, on a wp/ branch
    from main after wp/RR lands: it needs RR's numerics), then FL1-WO1/WO2 and WO-VS1.
-3. **wp/PERF CI 49675451620 fixes (uncommitted in the perf worktree, ruff clean, touched modules 96 passed):**
-   changelog glob excludes PERF; `taskset` skips; CoolProp skip. Open: PERF's bitwise/count pins differ off x86-64
-   (F5 distinct PR calls 5628 x86 TR09, 5169 macOS, 5140 arm; certificate digest and F1/F4/F5D identity rows on arm;
-   F0 PASS on arm). ADR 0080 :35/:38 judges state digests and trails on the reference platform only. If ubuntu-latest
-   passes them: a marker restricting these nodes to (x86_64, Linux) (`tests/test_perf2_ab.py`,
-   `tests/test_perf2_reconstruct.py` digest/identity tests), one commit, push, CI. If ubuntu-latest fails them too:
-   design-lane question (pins valid on TR09 only), STOP the merge and escalate.
+3. **wp/PERF:** CI 49675451620 at 7147af24 red on all four legs and default-install. Fixed at d9952e27 (local, not
+   pushed): changelog package ids, `taskset` skips, CoolProp skip (DECISION PERF-ci2-1..3). OPEN: the exact pins hold on
+   TR09 and CI ubuntu-latest `check` but differ on x86-64 Linux `default-install` (count 6691, digest 8d62724d); CoolProp
+   hypothesis rejected. Engineer PERF-PINS running (brief `docs/briefs/LINE07-PERF-PINS.md`): test defect (order or
+   state) -> fix; solver nondeterminism -> STOP. After it: platform gating per ADR 0080 :35/:38 for arm/macOS/Windows,
+   one push, CI. No merge until both are settled.
 4. After wp/PERF lands: merge main into wp/RR and wp/POL; their close-outs (Sonnet: WP ids `RR`, `POL` per ADR 0059
    D3, manifests `tested`, harvest, and `tests/test_evidence_manifests.py`), CI, merges.
 5. Later: K0e (licence record staged at `~/.cache/line07/k0/ci-49346250271/`, 5 tests to move), K1 proper, W3.
