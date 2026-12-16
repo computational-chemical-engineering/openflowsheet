@@ -1125,3 +1125,20 @@ binding). One thread (`OPENBLAS/MKL/OMP_NUM_THREADS=1`).
   passed (775 s); the three tests at `OPENBLAS_CORETYPE=Sandybridge` 1 passed, 2 skipped with the measured diff; the
   three in a fresh default-install venv (`pip install -c requirements.lock -e '.[dev]'`, no extras) 3 passed (743 s).
   `mypy` clean (514 files), `ruff check .` and `ruff format --check .` clean.
+
+## E0
+
+### E0-0 (opus-engineer, 2026-12-16): measured at dafaaa97, thresholds written before any code
+
+- Tables: `evidence/PERF/dafaaa97ca73/E0-0.md` (probe `benchmarks/perf/e0_probe.py`). Cold judged medians: F1 2.110 s
+  (import 0.872, store 0.836, registry 0.079), F5 3.562 s (import 0.856, store 0.817, registry 0.079, start 1.035).
+- `start` is the drum's initial flash (`_flash_start` -> `model.open` -> `native_flash`); the F5 warm process has it at
+  1.025 s too, so it is numerics, not cold-start cost, and E0 leaves it alone.
+- Store: the legacy store's fill, YAML parse 0.403 s (libyaml 0.041 s, equal documents) and D2 `identify` 0.352 s of
+  0.796 s; F5 reads 4 records (all of `benchmarks/x08/components.yaml`), F1 1 (`benchmarks/s05/components.yaml`), no
+  key lookups. Import: `scipy.stats` (through `studies.surrogate.conformal`, unused by the cold solve) -0.20 s when
+  stubbed; `run.compare`'s policy YAML at import 26.7 ms (libyaml 2.6 ms).
+- **Thresholds for E0 step 3 D** (judged medians, PERF runner, core 3): F5 cold <= 2.75 s, F1 cold <= 1.25 s; store
+  <= 0.08 s and import <= 0.70 s on both. Set from the measurement (estimates F5 about 2.55-2.6 s, F1 about 1.1 s),
+  not from the design's scenario (F5 1.2-2.0, F1 0.65-0.9), which counted F5's `start` as fixed cost and an import of
+  0.35-0.5 s that the importtime table does not support without restructuring `model_signatures`' tables.
