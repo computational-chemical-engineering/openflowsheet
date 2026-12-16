@@ -3824,3 +3824,18 @@ it. P1 code complete; next PERF-6.
   the same lines. POL is not on the critical path. Alternative: close POL now on wp/RR's head. Reversible by: launching it.
 - Correction: wp/RR's CI is run 49769413199 (`ci`); 49769413358 was the `Site` workflow (success). Times in the
   state file's wall-clock table corrected to UTC (earlier entries were written an hour late).
+
+## 2026-12-16 VS1-WO2 (WO-VS1-2) judged PASS (opus-engineer, about 326k tokens, about 1 h 30 min wall clock)
+
+- wp/STAB1 84eaf1f1 (`open_claimed`, claim channels), dd6a8a9e (certify judges the captured claim: D1, D1.1, D3, D4),
+  5fdccd63 tests, aa89eb5b log. F5 VERIFIED, all 42 (id, result) equal and values bitwise; at the points 0
+  `_bracketed`/`_spec_bracket`/`_tp`/unrestricted/`solve_set` (parent 2, 0, 14, 4, 0); PR evaluate under certify
+  6 741 -> 5 743 (points 1 172 -> 174; 5 569 are the stream re-flash). certify median of 3: 13.80 -> 11.54 s (points
+  2.36 -> 0.33 s; streams about 11.2 s both); F5 cold N=1 15.17 -> 12.70 s. FB-04 VERIFIED 39 equal. F0 PASS;
+  vs1_reference 127 PASS; ruff/format/mypy clean. Orchestrator spot-check: E-VS1-1.1, 1.2 2 passed.
+- Pins for the re-take: `compiler_sha256` b0d3d4ed, FB-04 `recomposed_floats` 11 -> 48, the earlier four;
+  `test_exact_reuse` poison: still `fail`, reason now `claim_unbound(T)`, value None. Rulings (fast lane): the poison
+  move is in E-VS1-9.3's seam class (accepted); VS1-WO2-Q1 (face-less points evaluate from x at the claim's
+  signature) as built. Seams re-targeted to the claim (`_OneUlp`, test_std_feed, test_std_machines, two
+  delegated-verifier tests), all green.
+- Next: WO-VS1-3 (stream points, D5): the stream re-flash is now 11.2 of 11.5 s of certify.
