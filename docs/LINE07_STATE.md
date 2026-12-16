@@ -44,7 +44,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 | PERF (P0, P1) | 12-13 | 12-15 | 12-16 09:40Z (749f67ef) | F5 cold 398 -> 108 s; CI 4 h 50 min |
 | RR | 12-14 | 12-15 (f7952f53); closed 12-16 09:55Z | CI 49769413199 from 09:58Z | 903 capped RR calls -> 0 |
 | POL | 12-14 | 12-15 (428acc01) | after PERF, close-out, CI | F0 `--diff` |
-| STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 08:20Z (79 min); FL1-WO1 09:15Z (43 min); VS1-WO1 09:53Z (41 min) | | combined branch wp/STAB1; VS1-WO2 11:30Z (about 1 h 30 min); VS1-WO3 from 11:35Z |
+| STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 08:20Z (79 min); FL1-WO1 09:15Z (43 min); VS1-WO1 09:53Z (41 min) | | combined branch wp/STAB1; VS1-WO2 11:30Z (about 1 h 30 min); VS1-WO3 12:02Z (37 min); VS1-WO4 from 12:10Z |
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -73,9 +73,10 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). VS1-WO2 judged PASS (aa89eb5b; certify points
-2.36 -> 0.33 s, streams 11.2 s remain). **Agent running: opus-engineer VS1-WO3** (stream points; brief
-`docs/briefs/LINE07-VS1-WO3.md`, worktree stab1). **wp/RR pushed (f228f9f8), CI 49769413199**
+STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). VS1-WO2, VS1-WO3 judged PASS (2e7fc8a8; F5 certify 0.334 s;
+F5 cold whole process 3.58 s: numerics 0.6 s, fixed cold start 2.9 s). **Agent running: opus-engineer VS1-WO4**
+(audit; brief `docs/briefs/LINE07-VS1-WO4.md`, worktree stab1). Then: merge main (after RR), one re-take (pins,
+registered classes, F0, census), manifest, reviewer, CI, merge. Next speed target: cold start (import, start, store). **wp/RR pushed (f228f9f8), CI 49769413199**
 (watch shell; log `~/.cache/line07/rr-ci-49769413199.watch`): green -> merge into main (standing approval), F0, push main,
 remove worktree rr; then merge main into wp/STAB1. Then WO-VS1-3, WO-VS1-4, merge main (after RR), one re-take, reviewer, CI, merge. Background: hub inbox watcher
 (`hubmsg wait` PID 1911533; restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until
