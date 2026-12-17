@@ -196,3 +196,57 @@ at 706d2315 (`claims OK`; route-off digest 0df553c6fda34d01… equal on a 00ee59
 - **X09-FL1-R (orchestrator, 2026-12-17)** Renumbered: the X09-FL1 ruling's ADR 0064 amendment is **Amendment 7**, not 6.
   wp/W3 already holds ADR 0064 Amendment 6 (Proposed 2026-12-17, LINE07-W3-A2, the near band at C > 1). Text, decision
   ids (64-o to 64-q) and R-1121 unchanged; only the number moved, in the ADR, this file, the register, FL1 §8 and X09 §12.
+
+## X09-FL1-WO and X09-WO3 (FL1 test split; route cases, `opus-engineer`, 2026-12-17)
+
+Brief `docs/briefs/LINE07-X09-WO3.md`. Commits: 2b8f323f (FL1 split), eefe0d5e (conftest clash), 41755673 (route cases).
+
+- **X09-FL1-WO-1** Steps 1-7 applied to `tests/f5/test_fl1_early_union.py` alone (plus `_cost`'s signature typed:
+  mypy on the file 15 -> 14 errors, all pre-existing; tests are outside CI's mypy `files`). Counts (A13 (b), pure W,
+  θ 0.5): route on {evaluations 16, tp 0, solve_set 0, tangent_plane 1} against (a) route off {685, 4, 10, 7}, as the
+  instruction expected. `pytest tests/f5/test_fl1_early_union.py tests/x09`: 90 passed (59 + 31) at 2b8f323f's tree;
+  `x09_fl1_probe.py`: `claims OK`, route-off digest 0df553c6fda34d01…; F0 PASS. Mutations (run once, not committed):
+  (m1) route forced off in the (b) calls: 5 failed (A9 (b) ×3, A10 (b) at `_on_route`; A13 (b) at `_on_route`), the
+  3 A13 cost cases pass; (m2) route left on in the (a) calls: 5 failed (A9 (a) ×3 at `assert len(_accepted(on)) ==
+  1`, A10 (a) at `len(_accepted(mech)) == 1`, A13 `pure_W` at `(record,) = _accepted(new)`). Both caught.
+- **X09-WO3-1** *The separator's route closure.* §8 A13 registers `std.flash` with a T specification 253.15 K, ΔP 0.
+  On the public route a `{derived: T, version: 1.0.0, stream: V}` target passes binding (`units_v2/binding.py`) and
+  the validator (READY), then the run raises `KeyError('t_flash~x[T]')` in `V2Problem.__init__`
+  (`application/v2_compiled_run.py:577`, `topology.kinds` has no kind for a derived specification's X input): an
+  untyped crash, not a typed refusal. Choice: `benchmarks/x09/separator.json` closes the drum by Q = 0 with the feed
+  at 253.15 K, 1e7 Pa, ΔP 0; an adiabatic flash at the feed's own P is the feed's equilibrium state, so the drum is
+  the registered state (route T 253.14999999999998 K, worst of the 11 cells 1.1e-16). The registered T
+  specification is kept as `test_x09_a13_separator_route_t_specification`, a strict xfail naming the KeyError: it
+  turns red when the route runs the case. No src change. Alternative: fix the route (a kind for `<S>~x[X]` in the
+  topology, then whatever the run needs after it): route code with a design-lane review, outside this WO.
+  Reversible by: replacing the duty row with `separator_t_specification()`'s row and dropping the xfail.
+  **Finding for the caller:** the KeyError is a route defect (a derived T target on any routed outlet of the public
+  route crashes instead of refusing `construct_unavailable(...)`), not an X09 matter.
+- **X09-WO3-2** *The conftest clash.* `tests/x09/conftest.py` was imported as top-level `conftest`; root tests that
+  `from conftest import REPO_ROOT, load_json` (e.g. `tests/test_t07_adr0008_jobs.py`) then failed at collection when
+  run in one pytest call with `tests/x09` (either order). Fix: an empty `tests/x09/__init__.py` (the conftest becomes
+  `x09.conftest`); no other file changes. Alternative: move the fixtures to a support module (two test files edit
+  their imports, F811 on fixture parameters). Reversible by: deleting the file.
+- **X09-WO3-3** *Pattern followed.* X08's decanter case (`tests/x08/test_decanter.py`: change-set generator, `api
+  commit_change` and `api solve` in an empty project, a spy on `run_v2_compiled`, the spied run asserted equal to
+  the bundle's state); the `std.flash` instance and sinks as E-F6-10 (e) (`tests/f6/test_v2_certificate_routing.py`
+  `_pr_revision`). No `revision.json` per case (the brief names the change sets only); the files test asserts each
+  file equals its generator and validates READY with the revision's content hash. Regenerate:
+  `python tests/x09/test_x09_route.py --write`. The flash's `semantic_role` is `flash` (`std.flash`'s manifest).
+- **X09-WO3-4** *A14 and A16 inside the module.* A14 (b): the separator change set with `composed.pr-c1-v1` validates
+  INVALID with `construct_unavailable(property_methods, F4); liquid_components_excluded(std.flash,
+  composed.pr-c1-v1)`. A14 (c): `tests/test_m02_wo8_g7.py` and `tests/test_m02_wo8_verifier.py` run unchanged in a
+  subprocess (68 passed). A16: `scripts/corpus_identity.py --check` in a subprocess (about 40 s). A15's miss fails
+  the test with "X09.A15 outcome mismatch" in the message (never hidden; the §11 ledger is WO6's).
+- **X09-WO3-5** *Measured* (route, from the bundle; T from the run's certified stream points): letdown V 0.04879736058981768
+  mol/s (|d| 3.9e-16), L 0.9512026394101823, T 240.08817569046343 K (rel 2.4e-16), 1.8 s; valve T 255.02737042756573 K
+  (rel 1.1e-15), 0.2 s; compressor T 456.01437159427 K (rel 0), 0.4 s; separator worst cell y_H2 1.1e-16, 3.1 s; each
+  CONVERGED, VERIFIED. A15 (b) PR − HEOS: T_sat +0.254, +0.082, −0.268 K (band 1 K); P_sat −0.99 %, −0.23 %, +0.64 %
+  (2 %); Δh_vap +2.17 %, +3.75 %, +3.08 % (5 %): no miss. No F0 or working pin moved.
+- **X09-WO3-6** *Acceptance at 41755673* (thread pins 1, no `-n`): one pytest call `tests/x09 tests/test_t07_*.py
+  tests/test_t08_w2_*.py tests/test_m07a_surface_chain.py tests/test_f1_builtin_identity.py`: 2595 passed, 28
+  skipped, 1 xfailed (X09-WO3-1's pin) in 27.6 min, collection clean (X09-WO3-2); `tests/x09` alone: 44 passed, 1
+  xfailed (31 + 13); `tests/f5`: 667 passed, 1 skipped, 13 xfailed (0 failed; 5 at 706d2315); `tests/f6`: 588
+  passed, 1 xfailed; `scripts/registry_builtin.py --check` clean (registry_sha256 7887fe75…); F0 PASS (M1 50/50, M2
+  61/61, M3-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). ruff and ruff format clean on the touched files;
+  mypy clean on `tests/x09/test_x09_route.py`.
