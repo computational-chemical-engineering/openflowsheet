@@ -20925,8 +20925,8 @@ witness with v2), or a measured cost that breaks the user's speed budget.
 ## R-1111: PrISMa in 0.7 is the adsorbed phase (Langmuir-IAST), TP and PH flash, records; the cycle and KPIs wait for 0.8 (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-PrISMa-spec; text: `docs/derivations/PrISMa-registration.md` section 1.1;
-generator `docs/derivations/scripts/prisma_reference.py --check`, 61 claims; base ba4a7ed5. Status: **proposed**; goes to
-the user as Q1 of the PrISMa card, default A.)
+generator `docs/derivations/scripts/prisma_reference.py --check`, 61 claims; base ba4a7ed5. Status: **accepted**
+2026-12-17 (the user, Decision Desk `ofs-line07-prisma-adr`, choice A, scope A); R-1112 to R-1116 with it.)
 
 **Chosen.** 0.7: isotherm phase model `langmuir-iast-v1` (single-site Langmuir per adsorbate, van 't Hoff b(T),
 constant q_sat, IAST mixture) behind `SOLID(model=<id>)`; the flash with an active adsorbed slot at TP and PH; sorbent

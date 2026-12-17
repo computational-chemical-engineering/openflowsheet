@@ -796,3 +796,13 @@ section "F3 ruling round 2 applied" above holds the rulings of F3 review 2.)
 Ruled without an ADR edit: F3-3-1 (the six package-data caches stay on G20's allowlist), F3-3-3 (the store's
 `finally` rollback kept; T07 §8.1's lint gains a `finally` check), F3-3-4 (the facade's duplication left), the E-F3-8
 first-opening fix (sound; a deterministic test added), the manifest form (no schema change).
+
+## Amendment 2 (Accepted 2026-12-17, LINE07-PRISMA): isotherm entries, sorbent record, the Zenodo source
+
+*Numbered after Amendment 1 (X11, wp/X11).*
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-prisma-adr`, choice A (PrISMa's 0.7 scope A), signed 2026-12-17T07:32:37Z; proposed 2026-12-17). Design lane (`specifier`), registration `docs/derivations/PrISMa-registration.md` section 9 (this text), section 11 (work orders); register R-1111 to R-1116.
+
+*Decision.* Section 1.4's property names and rules; the catalogue code `isotherm_parameter_invalid(<set>, <key>,
+<property>)` (records.yaml); the rights-register row for `zenodo.11244258` (CC-BY-4.0, conditions = attribution).
+*Migration:* one new code in `released-codes.txt` at release. *Evidence:* A19, A21.

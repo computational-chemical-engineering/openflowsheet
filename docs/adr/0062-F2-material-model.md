@@ -441,3 +441,12 @@ Status stays Proposed. Cross-ADR edits from the W1 P3 review's consolidated list
 | B-7 | D10: a `{derived: X, stream: S}` target on an `h_mass` connection compiles by the F6 sheet's C3. |
 
 Not applied: none of the edits for this ADR.
+
+## Amendment PRISMA-A2 (Accepted 2026-12-17, LINE07-PRISMA): the sorbent's amount basis
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-prisma-adr`, choice A (PrISMa's 0.7 scope A), signed 2026-12-17T07:32:37Z; proposed 2026-12-17). Design lane (`specifier`), registration `docs/derivations/PrISMa-registration.md` section 9 (this text), section 11 (work orders); register R-1111 to R-1116.
+
+*Decision.* A component confined to an adsorbed phase has `amount_basis: mol` with the formula unit's molar mass; a
+`kg`-basis one is refused `construct_unavailable(sorbent_basis:kg)` in 0.7. *Alternative rejected:* `kg` basis now
+(mixes amount kinds inside one slot's n_tot, h and v̂; ADR 0064 D1's rows assume one kind). *Affected:* Q7.R1's NC
+rule gains this exception for stoichiometric frameworks. *Migration:* none. *Evidence:* A11, A16.
