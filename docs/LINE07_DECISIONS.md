@@ -4033,3 +4033,8 @@ it. P1 code complete; next PERF-6.
   proceeds meanwhile.
 - DECISION LINE07-kernels-to-0.8: K0e and K1 proper (ADR 0079 beyond Step 0; worktrees k0, k1p) leave 0.7 for the 0.8
   kernel item (chat 2026-12-17). Alternative: K0e in 0.7. Reversible by: launching K0e from its staged record.
+- 2026-12-17 Correction to the recon and the scope card (orchestrator, read on wp/W3 0f52eaac against
+  `docs/derivations/W3-seider-vcm-registration.md` §14): D5 items 2-3 are done (W3-D5-1). Not built: WO2
+  `std.conversion_reactor`, WO3 `std.component_separator` + heater T mode, WO6 the case (A1-A17, Table 2.7), WO7 run and
+  ledger, close-out; card U-2; main into wp/W3 (696 commits behind; 31 mypy). Pre-WO6 rulings R1-1, R1-2, R1-3, R1-7
+  done (R1-7 at a0bd33d0). Correction sent to hub for card `ofs-line07-scope` (actions unchanged).

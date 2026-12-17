@@ -82,8 +82,10 @@ text in LINE07_DECISIONS and `docs/LINE07_STATE_history.md`):
    push main, remove worktrees stab1, stab1f, rr, f5prof. On red: judge, fix, push.
 2. **POL+E0 close-out** (Sonnet, `docs/briefs/LINE07-POLE0-close.md`; add `scripts/t07_schema_fixtures.py` check to
    its acceptance), CI, merge; remove pol, e0.
-3. **W3 to merge** (wp/W3 0f52eaac): main into wp/W3; D5 items 2-3 WO; card U-2; WO6; the 31 mypy errors; Table 2.7
-   recorded against its tolerances; manifest `tested`; CI; merge.
+3. **W3 to merge** (wp/W3 0f52eaac; registration §14): main into wp/W3 after STAB1F lands (696 behind; 31 mypy; Opus);
+   WO2 `std.conversion_reactor` (Opus); WO3 `std.component_separator` + heater T mode (Opus); WO6 the case, A1-A17
+   against Table 2.7 (Opus); WO7 run and ledger (Sonnet); close-out (Sonnet); card U-2
+   (`docs/derivations/W3-U2-card-text.md`); reviewer; CI; merge. D5 items and R1-1/2/3/7 done.
 4. **Exit harvest** (Sonnet/recon): re-take F4/F5/F6 exit status at main's head, so the open list is real (manifests
    are at the slice commits).
 5. **Line items**: turbine record; coverage "complete" defined (specifier) then met; std.* equivalence (F6-WO6);
