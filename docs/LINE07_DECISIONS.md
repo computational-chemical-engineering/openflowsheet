@@ -4094,3 +4094,26 @@ it. P1 code complete; next PERF-6.
 - DECISION LINE07-X10G-build-before-card: X10G WO1-WO4 may be built on wp/X10G while card `ofs-line07-adr0065-am8` is
   open; the merge into main waits for it (precedent W3-D4-1). Alternative: wait for the card. Reversible by: dropping
   the branch commits.
+- 2026-12-17 DECISION LINE07-X17-spec-judged: X17 specifier pass (specifier, about 210k tokens, 19 min) PASS at wp/X17
+  692663e2 (`docs/derivations/X17-registration.md`, scripts `x17_reference.py` (27 claims) and `x17_oracle.py`
+  (chemicals 1.5.2 in a separate venv; never a runtime/CI dependency), `benchmarks/x17/*.json`, R-1100..R-1104;
+  next free R-1105). Scope 0.7: `transport.coolprop-v1` (mu, lambda of one-component phases, all ten registry
+  components) and `transport.kinetic-gas-v1` (gas mixtures at reduced density <= 0.05: Lucas mu, Chung lambda,
+  Wilke / Mason-Saxena mixing, Chapman-Enskog D); everything else typed refusals (the NH3 loop at 15 MPa refused). To
+  0.8: dense gas and liquid mixtures, liquid diffusion, Fick matrices, polar-gas lambda, derivatives, batched
+  interface, core record ids (X11). 17 assertions; faithfulness 1e-10 (kinetic) / 1e-9 (CoolProp), floor 4e-16;
+  B1 against CoolProp reported, not gated (worst mu 7.4 %, lambda 8.2 % non-polar, 31 % H2O). No printed textbook
+  values cited (not checkable). Records unchanged: parameter set `x17-transport-v1`. ADR text A1 (0062 D1 four kinds),
+  A2 (0063 vocab-v2, property_source, routing `<item>@<FAMILY>`), A3 (0068/0019 `get_stream_table(transport=True)`),
+  one card. WOs: WO1 Sonnet, WO2 Opus + reviewer, WO3 Opus + reviewer, WO4 Opus, WO5 Sonnet. Q1 (dipole values unchecked
+  against the table; WO1 confirms) to Q4 defaults stand. Orchestrator spot-check: tree clean, `x17_reference.py
+  --check` PASS (27 claims); `x17_oracle.py --check` not reproduced (chemicals not in main's venv; secondary oracle).
+- 2026-12-17 W3-MM (opus-engineer, about 119k tokens) stopped before reporting (no hand-back; listed completed while
+  its f6 runs were in progress). Merge resolved and staged in worktree w3; committed by the orchestrator as 5597418b
+  (NOT judged). Engineer's logs (scratchpad m1/, mref/, f0.log, mypy_merge.log; `~/.cache/line07/w3mm-*.log`): F0 PASS;
+  tests/w3 130 passed 1 xfailed; tests/f5 1 FAILED of 688 (`test_stab1_coverage.py::test_stab1_a2_stable_side_and_
+  the_vanishing_state`: `near_threshold` True on the merged tree, False on main where f5 is 666 passed 0 failed);
+  mypy 3 errors (benchmarks/perf/fixtures.py:71 two, v2_compiled_run.py:553 one); tests/f6 not completed; no
+  W3-MM DECISION entries. The A2 failure is two accepted rulings disagreeing at one state (W3-R1-5's C > 1 near band
+  in `phase/stability.py` vs STAB1 A2): W3-MM2 diagnoses it (facts only) and STOPs to the design lane if no
+  composition keeps both.
