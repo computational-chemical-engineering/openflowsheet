@@ -2714,11 +2714,12 @@ entries:
       value:    {type: text, label: value at the state}
       bound:    {type: text, label: bound}
     summary: "The property source {source!raw} gives no transport properties here: {variable!raw} is {value!raw}, beyond the bound {bound!raw}."
-    why: "The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure."
-    action: "Ask for transport properties at a lower pressure or a higher temperature, or assign them to a source that covers dense gases."
+    why: "The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. Lucas's polar factor F_P is not defined for a polar component whose critical compressibility Z_c exceeds 0.292, so such a component, at any mole fraction, makes the source refuse viscosity and thermal conductivity (variable critical_compressibility); diffusivities are still given. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure."
+    action: "Ask for transport properties at a lower pressure or a higher temperature, or a state on the phase's own branch, or assign them to another source."
     see_also: [transport_phase_unsupported]
     examples:
       - params: {source: transport.kinetic-gas-v1, variable: reduced_density, value: "0.18437870623", bound: "0.05"}
+      - params: {source: transport.kinetic-gas-v1, variable: critical_compressibility, value: "0.3", bound: "0.292"}
       - params: {source: transport.coolprop-v1, variable: state, value: "(298.15 K, 101325.0 Pa)", bound: "the VAPOR branch of CoolProp Water"}
 
   - code: record_parameter_missing

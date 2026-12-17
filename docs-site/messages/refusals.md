@@ -4584,8 +4584,8 @@ The property source transport.coolprop-v1 gives transport properties of a one-co
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** The property source &lt;source&gt; gives no transport properties here: &lt;variable&gt; is &lt;value&gt;, beyond the bound &lt;bound&gt;.
-- **Why:** The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure.
-- **Do:** Ask for transport properties at a lower pressure or a higher temperature, or assign them to a source that covers dense gases.
+- **Why:** The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. Lucas's polar factor F_P is not defined for a polar component whose critical compressibility Z_c exceeds 0.292, so such a component, at any mole fraction, makes the source refuse viscosity and thermal conductivity (variable critical_compressibility); diffusivities are still given. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure.
+- **Do:** Ask for transport properties at a lower pressure or a higher temperature, or a state on the phase's own branch, or assign them to another source.
 - **Parameters:** `source` (text), `variable` (text), `value` (text), `bound` (text)
 - **See also:** [`transport_phase_unsupported`](#transport_phase_unsupported)
 
@@ -4593,8 +4593,19 @@ Example:
 
 ```text
 The property source transport.kinetic-gas-v1 gives no transport properties here: reduced_density is 0.18437870623, beyond the bound 0.05.
-  Why:     The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure.
-  Do:      Ask for transport properties at a lower pressure or a higher temperature, or assign them to a source that covers dense gases.
+  Why:     The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. Lucas's polar factor F_P is not defined for a polar component whose critical compressibility Z_c exceeds 0.292, so such a component, at any mole fraction, makes the source refuse viscosity and thermal conductivity (variable critical_compressibility); diffusivities are still given. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure.
+  Do:      Ask for transport properties at a lower pressure or a higher temperature, or a state on the phase's own branch, or assign them to another source.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    transport_out_of_domain (openflowsheet explain transport_out_of_domain)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#transport_out_of_domain
+```
+
+Example:
+
+```text
+The property source transport.kinetic-gas-v1 gives no transport properties here: critical_compressibility is 0.3, beyond the bound 0.292.
+  Why:     The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. Lucas's polar factor F_P is not defined for a polar component whose critical compressibility Z_c exceeds 0.292, so such a component, at any mole fraction, makes the source refuse viscosity and thermal conductivity (variable critical_compressibility); diffusivities are still given. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure.
+  Do:      Ask for transport properties at a lower pressure or a higher temperature, or a state on the phase's own branch, or assign them to another source.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    transport_out_of_domain (openflowsheet explain transport_out_of_domain)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#transport_out_of_domain
@@ -4604,8 +4615,8 @@ Example:
 
 ```text
 The property source transport.coolprop-v1 gives no transport properties here: state is (298.15 K, 101325.0 Pa), beyond the bound the VAPOR branch of CoolProp Water.
-  Why:     The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure.
-  Do:      Ask for transport properties at a lower pressure or a higher temperature, or assign them to a source that covers dense gases.
+  Why:     The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. Lucas's polar factor F_P is not defined for a polar component whose critical compressibility Z_c exceeds 0.292, so such a component, at any mole fraction, makes the source refuse viscosity and thermal conductivity (variable critical_compressibility); diffusivities are still given. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure.
+  Do:      Ask for transport properties at a lower pressure or a higher temperature, or a state on the phase's own branch, or assign them to another source.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    transport_out_of_domain (openflowsheet explain transport_out_of_domain)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#transport_out_of_domain
