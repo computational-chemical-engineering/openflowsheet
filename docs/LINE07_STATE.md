@@ -76,8 +76,9 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-Running at this write: X17-WO4 (opus-engineer, wp/X17 from cd4da279; WO1-WO3 PASS). X11 reviewer (wp/X11 f5dd0c74; WO1, WO3, WO5 PASS; WO2 two held reds: description
-review, V17-c3 effect row; brief docs/briefs/LINE07-X11-review.md). Orchestrator job: `tests/f6` at wp/X10G 7e1733b5 (log
+Running at this write: X17-WO4 (opus-engineer, wp/X17 from cd4da279; WO1-WO3 PASS). X11-FIX (sonnet-implementer, wp/X11 e3033bba; review 1 must-fix M1 fit_record.md text,
+S1-S5, ruling 4a; brief docs/briefs/LINE07-X11-FIX.md). Then a design-lane check of the new fit_record.md hash, the
+human description card, push, CI, merge (X11 renumbers c_18 -> c_19 if X17 merges first). Orchestrator job: `tests/f6` at wp/X10G 7e1733b5 (log
 /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/34420b93-845e-4f9c-85d8-3a9afbbdb06b/scratchpad/x10gfix_f6.log;
 if lost, rerun `pytest tests/f6 -q` in the x10g worktree with thread pins).
 
@@ -89,10 +90,10 @@ At most 2 agents, in this order:
    round; B close with no box, child_cont.py leaves). On A: architect/specifier pass picks the fix, then one WO, box
    rerun. On B: remove child_cont.py + CHILD_SCRIPTS entry (X09-WO5-3), close-out, reviewer (incl. X09-WO2-1 beta
    naming), CI, merge.
-3. **X17-WO4 and the X11 reviewer running.** Then X11 fix round (fit_record.md design review; V17-c3 effect_classes row; X17/X11 both c_18) + human description card, X17-WO4, PrISMa WO1/WO2, W3-WO2a (grammar,
+3. **X17-WO4 and X11-FIX running.** Then (fit_record.md design review; V17-c3 effect_classes row; X17/X11 both c_18) + human description card, X17-WO4, PrISMa WO1/WO2, W3-WO2a (grammar,
    Opus; merge main into wp/W3 first: `tests/fixtures/registry/builtin-sha256.txt` conflicts, regenerate with
    `scripts/registry_builtin.py`), W3-WO3a after X09's route is on wp/W3.
-4. Then per-branch reviewer, close-out, CI, merge; CH07 after X09 and W3 merge; exit harvest; line items; REL070.
+4. REL070 gains `msg_catalogue.py freeze` + `check` at the RC head (X11 review ruling 4b). Then per-branch reviewer, close-out, CI, merge; CH07 after X09 and W3 merge; exit harvest; line items; REL070.
 
 Every brief for code names the code-health rule (LINE07_RULES "Code health", DECISION LINE07-CH-1).
 

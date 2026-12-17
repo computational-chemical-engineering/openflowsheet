@@ -4481,3 +4481,18 @@ it. P1 code complete; next PERF-6.
   `tested`, HARVEST_SIZE in the test file as reported. **X11-WO5 PASS.** Launched X11 reviewer
   (`docs/briefs/LINE07-X11-review.md`; includes the design-lane review of fit_record.md and rulings on the two reds,
   E4's freeze and the c_18 collision with X17).
+
+### 2026-12-17 19:30Z: X11 review 1 must-fix; fix round launched (LINE07-X11-FIX-1)
+
+- X11 reviewer (e3033bba, `docs/reviews/X11-review.md`): **1 must-fix**, 5 should-fix, 7 notes; fit.py implements
+  §1.3 exactly, no request found giving two SHAs. M1: fit_record.md's example table lacks `variable` and `result`
+  (dispatch refuses it at /table/variable); replacement text given (1498 chars); design-lane review therefore not
+  recorded. S1 overflow crash (c_p 1e200, T 1e-300); S2 undefined `rounding` members ignored; S3 released-codes list
+  exists (365 codes); S4 codehealth paydown item missing; S5 2 s wall-clock assert on every CI leg. Rulings: (a) c3
+  untouched (scores pin b839c85e), `POST_C3_WRITES = {"fit_record": "draft"}` in the test, next V17 reference carries the
+  row; (b) released-codes freeze is REL070's step (0.5.0 and 0.6.0 skipped it): add to REL070's list; (c) the branch
+  merging second renumbers its chain link to c_19 before its CI run (expected X11).
+- DECISION LINE07-X11-FIX-1: fix all six now in one Sonnet round (`docs/briefs/LINE07-X11-FIX.md`): S1 default
+  refuse `fit_table_invalid` at /points; S2 `invalid_request` at /rounding/<member>; S5 to the repo's timing marker
+  (STOP if none). Then a short design-lane check records the review of the new fit_record.md hash, then the human
+  description card. REL070 item added: `msg_catalogue.py freeze` + `check` at the RC head.
