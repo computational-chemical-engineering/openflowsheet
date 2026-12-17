@@ -254,7 +254,7 @@ the NH3 states (`docs/derivations/scripts/x09_fl1_probe.py`; `test_x09_route_agr
 
 - **F8** (added 2026-12-17) Section 0's "amends nothing" fails for section 4. ADR 0064 D1 answers every non-TP
   spec by the bracketed search, and E-F5-11 (FL1.A9, A10, A13) asserts the early union for pure W on a `single`
-  face, which is exactly section 4's class. *Resolution:* ADR 0064 Amendment 6 (Proposed: 64-o adopts section 4
+  face, which is exactly section 4's class. *Resolution:* ADR 0064 Amendment 7 (Proposed: 64-o adopts section 4
   into D1, 64-p the switch, 64-q splits the three FL1 assertions into the early union with the route off and
   production on the route; FL1 §8). X09 merges after its acceptance.
 

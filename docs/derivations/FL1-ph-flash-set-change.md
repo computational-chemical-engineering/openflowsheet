@@ -424,7 +424,7 @@ early-union design, the bit-identical fallback and the (200, 1000) K box are not
 ## 8. Amendment of 2026-12-17: pure W after X09's saturation route (LINE07-X09-FL1, DECISION X09-FL1-1)
 
 Design lane (`specifier`), brief `docs/briefs/LINE07-X09-FL1.md`, on `wp/X09` at 706d2315. Proposed with ADR 0064
-Amendment 6 (64-o to 64-q); the assertions below are E-F5-11's as that amendment amends them. Sections 0 to 7 are not
+Amendment 7 (64-o to 64-q); the assertions below are E-F5-11's as that amendment amends them. Sections 0 to 7 are not
 edited; this section supersedes them where it says so. Measurements: `docs/derivations/scripts/x09_fl1_probe.py`
 (it changes no production file and exits non-zero when one of its claims fails).
 

@@ -105,12 +105,12 @@ Registration §4, §15 row 2. Code: `phase/multiphase.py` (`_pure`, `_saturation
 
 ## X09-FL1 (design-lane ruling on X09-WO2-7, `specifier`, 2026-12-17)
 
-Brief `docs/briefs/LINE07-X09-FL1.md`. Text: ADR 0064 Amendment 6 (Proposed, 64-o to 64-q); FL1 §8 (amended FL1.A9,
+Brief `docs/briefs/LINE07-X09-FL1.md`. Text: ADR 0064 Amendment 7 (Proposed, 64-o to 64-q); FL1 §8 (amended FL1.A9,
 A10, A13, old text kept); X09 registration §12 (F6 note, F8). Measurements: `docs/derivations/scripts/x09_fl1_probe.py`
 at 706d2315 (`claims OK`; route-off digest 0df553c6fda34d01… equal on a 00ee594c tree).
 
 - **X09-FL1-1** *Which registration governs a production C_active = 1 PH/PS on a `single` face:* X09 §4, the
-  saturation route, adopted into ADR 0064 D1 by Amendment 6 (64-o). FL1 (64-i) governs every flash that reaches
+  saturation route, adopted into ADR 0064 D1 by Amendment 7 (64-o). FL1 (64-i) governs every flash that reaches
   `_bracketed`: at C_active = 1 those are flashes outside 64-o's class, and in tests the route off
   (`multiphase._PURE_SATURATION` False, 64-p). *What FL1.A9, A10's pure half and A13's `pure_W` assert from now on:*
   each in two parts. (a) The early union with the route off is the accepted text unchanged: acceptance record,
@@ -132,13 +132,13 @@ at 706d2315 (`claims OK`; route-off digest 0df553c6fda34d01… equal on a 00ee59
     - a face hiding `critical_constants` in place of the switch: it would tie FL1 to 64-o's "when".
   - **ADR: yes.** FL1.A9, A10 and A13 are text of Amendment 4's E-F5-11, which is Accepted (card
     `ofs-line07-fl1-accept`). D1's non-TP rule has no C_active = 1 exception. X09 §0 says it amends nothing, and that
-    statement fails at both. `wp/X09` merges only after Amendment 6 is Accepted. The engineer's test edit below
+    statement fails at both. `wp/X09` merges only after Amendment 7 is Accepted. The engineer's test edit below
     proceeds now on the recommended option, as one isolated commit.
-  - Reversible by: reverting that commit and recording Amendment 6 as Rejected (option B).
+  - Reversible by: reverting that commit and recording Amendment 7 as Rejected (option B).
   - Register: R-1121 (proposed).
 - **Engineer instruction (X09-FL1-WO, Sonnet; one commit; file `tests/f5/test_fl1_early_union.py` only).**
   1. Module docstring: after the *EU off* sentence add "*Route off* is the private switch
-     `multiphase._PURE_SATURATION` (ADR 0064 Amendment 6, 64-p; FL1 §8): FL1.A9 (a), A10 (a) and A13 (a) run with it
+     `multiphase._PURE_SATURATION` (ADR 0064 Amendment 7, 64-p; FL1 §8): FL1.A9 (a), A10 (a) and A13 (a) run with it
      False."
   2. `_flash(which, n, form, value, eu, v1=False, route=True)`: save, set and restore `mp._PURE_SATURATION` exactly
      as `mp._EARLY_UNION` is. `route` is part of the cache key.
@@ -179,17 +179,20 @@ at 706d2315 (`claims OK`; route-off digest 0df553c6fda34d01… equal on a 00ee59
      Log the counts and both mutation results here as X09-FL1-WO-1.
 - **Card (proposed; for hub, id suggestion `ofs-line07-x09-fl1`).**
   - Question: "Pure-component PH/PS flash (one component in the feed): which path answers in production? ADR 0064
-    Amendment 6."
+    Amendment 7."
   - Context: "X09 added a saturation route for a one-component feed: 13 to 17 property evaluations per state. FL1's
     accepted exit test asserts the early union for pure water on the same kind of face: 246 to 1 297 evaluations,
     the same answers to 7e-16. Both cannot hold, so accepted ADR text must change."
-  - **A (recommended):** "Accept ADR 0064 Amendment 6. A one-component PH, PS, PBETA or TBETA flash on a single-fluid
+  - **A (recommended):** "Accept ADR 0064 Amendment 7. A one-component PH, PS, PBETA or TBETA flash on a single-fluid
     face takes the saturation route. FL1's pure-water checks keep testing the early union with the route switched
     off, and production checks on the route are added at the same states. No check is relaxed." Action: "Set ADR
-    0064 Amendment 6 to Accepted and R-1121 to accepted. Add the pointer lines under FL1.A9, A10 and A13 in
+    0064 Amendment 7 to Accepted and R-1121 to accepted. Add the pointer lines under FL1.A9, A10 and A13 in
     Amendment 4. wp/X09 then merges under the standing merge approval once CI is green on all four legs."
-  - **B:** "Reject Amendment 6. The early union stays the production path for one-component PH and PS. The
+  - **B:** "Reject Amendment 7. The early union stays the production path for one-component PH and PS. The
     saturation route is kept for PBETA, TBETA and the refusal above the critical point." Action: "Record ADR 0064
-    Amendment 6 as Rejected. The design lane amends X09 §4 and X09.A10 (PH/PS budget: measured 60 to 1 632
+    Amendment 7 as Rejected. The design lane amends X09 §4 and X09.A10 (PH/PS budget: measured 60 to 1 632
     evaluations, over 20). The engineer restricts `_pure`'s dispatch to PBETA and TBETA. FL1's tests stay as
     accepted."
+- **X09-FL1-R (orchestrator, 2026-12-17)** Renumbered: the X09-FL1 ruling's ADR 0064 amendment is **Amendment 7**, not 6.
+  wp/W3 already holds ADR 0064 Amendment 6 (Proposed 2026-12-17, LINE07-W3-A2, the near band at C > 1). Text, decision
+  ids (64-o to 64-q) and R-1121 unchanged; only the number moved, in the ADR, this file, the register, FL1 §8 and X09 §12.

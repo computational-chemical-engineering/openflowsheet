@@ -896,7 +896,7 @@ Not applied: nothing of the brief. New measurement scripts: `stab1_panel_probe.p
 `stab1_f5_count.py`. Open for the user: STAB1-Q4 (now defaulting to "not a pass"), Q5, Q6, and the new Q7 (admit S0 or
 S0x) and Q8 (A12's band), with defaults in STAB1 §12.
 
-## Amendment 6 (Proposed 2026-12-17, LINE07-X09-FL1): the saturation route at C_active = 1
+## Amendment 7 (Proposed 2026-12-17, LINE07-X09-FL1): the saturation route at C_active = 1
 
 **Status: Proposed, 2026-12-17.** Design lane (`specifier`), brief `docs/briefs/LINE07-X09-FL1.md`, on `wp/X09` at
 706d2315; ruling DECISION X09-FL1-1 (`docs/X09_DECISIONS.md`). Registration of the route: `docs/derivations/
@@ -929,7 +929,7 @@ amends no ADR, and that statement fails at D1 and at E-F5-11. Both are Accepted 
     20 face evaluations (X09 §4's budget).
 
   The text is FL1 §8. The drum and hexane-side parts of A10 and A13 are unchanged. On acceptance a pointer line
-  ("amended by Amendment 6, 64-q; FL1 §8") is added under FL1.A9, A10 and A13 in Amendment 4's E-F5-11. Their text
+  ("amended by Amendment 7, 64-q; FL1 §8") is added under FL1.A9, A10 and A13 in Amendment 4's E-F5-11. Their text
   above is kept.
 
 ### Alternatives rejected

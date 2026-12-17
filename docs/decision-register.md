@@ -20983,10 +20983,10 @@ whichever of W3-WO3/WO5 and X09-WO2 lands first; the other adds only its states.
 
 **What would reopen it.** W3 or X08 dropping a state X09 relies on.
 
-## R-1121: Production C_active = 1 PH/PS on a `single` face is X09 §4's saturation route; FL1's pure-W assertions judge the early union with the route off (ADR 0064 Amendment 6, proposed) (2026-12-17)
+## R-1121: Production C_active = 1 PH/PS on a `single` face is X09 §4's saturation route; FL1's pure-W assertions judge the early union with the route off (ADR 0064 Amendment 7, proposed) (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X09-FL1; ruling DECISION X09-FL1-1 in `docs/X09_DECISIONS.md`; text: ADR
-0064 Amendment 6 (64-o to 64-q), `docs/derivations/FL1-ph-flash-set-change.md` §8, X09 registration §12 F8;
+0064 Amendment 7 (64-o to 64-q), `docs/derivations/FL1-ph-flash-set-change.md` §8, X09 registration §12 F8;
 measurements `docs/derivations/scripts/x09_fl1_probe.py` at 706d2315. Status: **proposed**; accepted with Amendment
 6's card.)
 
