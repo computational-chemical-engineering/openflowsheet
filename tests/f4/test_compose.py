@@ -356,8 +356,10 @@ def test_e_f4_6_two_sources_of_one_item_without_assign_is_source_conflict() -> N
     with pytest.raises(CompositionRefusedError) as raised:
         compose(method("composed.pr-c1-v1"), lock, SUBSTREAM, [source])
     assert raised.value.coded.code == "source_conflict"
+    # Amendment X17-A2: the conflict names (item, family); a source without `phases` serves every
+    # family, so the first conflicting family, VAPOR, is named (DECISION X17-WO3-7).
     assert dict(raised.value.coded.params) == {
-        "item": "h",
+        "item": "h@VAPOR",
         "a": "composed.pr-c1-v1",
         "b": "test.enthalpy-source",
     }
