@@ -4668,3 +4668,9 @@ it. P1 code complete; next PERF-6.
 - Card ofs-line07-x09-n7: executed written (v5; first write carried a wrong timestamp, corrected at once).
 - Launched X09-WO6 close-out (sonnet, `docs/briefs/LINE07-X09-WO6.md`): ledger, manifest, harvest, CHANGELOG. Then the
   X09 reviewer (X09-WO2-1 beta naming, X09-WO7-6 timeout), CI, merge.
+- 22:53Z: X09-WO6 (sonnet-implementer) head b2c1e8b1: ledger (3 rows) + manifest evidence/X09/e6778f68.../ (tested, 18
+  checks, 8 limitations); 8 harvest rows, HARVEST_SIZE (132, 1346, 193) -> (133, 1354, 193) on the branch (the merge
+  with main adds main's rows, X09-WO6-3); support-matrix re-emitted; CHANGELOG X09 subsection. Envelope/harvest/
+  manifests 861 passed; tests/x09 95; F0 PASS; registry, f1, matrix, doc_pages, legacy index clean; whole-tree ruff and
+  format clean. Spot-check: manifest status tested. **X09-WO6 PASS.** X09-WO6-1 (thermo wall_s null, no record holds
+  it) accepted. Next for X09: reviewer.

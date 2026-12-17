@@ -80,7 +80,7 @@ with F8), one per package at its widening end.
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
 Running at this write (12-17 ~23:05Z):
-- X09-WO6 close-out (sonnet-implementer, wp/X09 from e6778f68, `docs/briefs/LINE07-X09-WO6.md`).
+- (X09-WO6 PASS at b2c1e8b1; next for X09: write and launch the X09 reviewer brief.)
 - PRISMA-WO3b (sonnet-implementer, wp/PRISMA from f801185b, `docs/briefs/LINE07-PRISMA-WO3.md` incl. relaunch section).
 - X11 CI run 50159229878 at wp/X11 c5a28525 (orchestrator poll shell; if lost: `gh run view 50159229878`, poll <= 300 s).
 
