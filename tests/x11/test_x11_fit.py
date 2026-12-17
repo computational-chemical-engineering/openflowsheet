@@ -395,7 +395,7 @@ def test_x11_r5_a_legacy_base_is_reserved() -> None:
         ({"origin": ["guessed"]}, "/origin"),
         ({"rounding": {"decimals": 16}}, "/rounding/decimals"),
         ({"rounding": {"decimals": True}}, "/rounding"),
-        # `rounding` is a closed object (X11-FIX-2): a member it does not define is refused, not dropped.
+        # `rounding` is a closed object (X11-FIX-2): an undefined member is refused, not dropped.
         ({"rounding": {"decimals": 6, "mode": "half_up"}}, "/rounding/mode"),
         ({"source": {"version": "1"}}, "/source"),
         ({"source": {**SOURCE, "id": "base", "citation": "another"}}, "/source/id"),
