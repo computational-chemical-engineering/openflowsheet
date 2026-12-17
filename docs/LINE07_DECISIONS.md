@@ -4406,3 +4406,22 @@ it. P1 code complete; next PERF-6.
 - Orchestrator spot-check: compiler_sha256() at 8eda6779 = c088e230... = pin; `registry_builtin.py --check` clean,
   registry_sha256 eb13fafa... = fixture. **X17-WO1 (+WO1b) PASS.** Open for the X17 reviewer: the four rights rows.
 - Launched X17-WO2 (opus-engineer, wp/X17 8eda6779, `docs/briefs/LINE07-X17-WO2.md`).
+
+### 2026-12-17 16:48Z: X11-WO2 judged; X11-WO3 launched
+
+- X11-WO2 (sonnet-implementer) head 478a1e7a: `fit_record` on four transports (right draft, `POST /v1/records/fit`,
+  MCP, CLI `records fit --request`), `RecordRegistrationResult` unchanged; chain link c_18 `without_x11` (R-1109);
+  served MCP digest 46ab5311 -> 1b78c8a8, `without_x11` restores 46ab5311 exactly; tools 35 -> 36, routes 37 -> 38; no
+  record, index or registry SHA moved; tests/x11 77 passed; F0 PASS; legacy index, registry clean; f1 identity pass;
+  ruff, mypy clean. Codehealth 26.00 -> 32.00 (X11-WO2-5: parameter counts of the frozen seven-keyword `fit_record`
+  signature in contract.py, local.py, records_service.py; ADR 0019 Am. 19 fixes the signature; paydown: CH07 may
+  consider a request object only by ADR).
+- Orchestrator surface run at 478a1e7a: 2 failed, 2629 passed, 28 skipped. **Judged: acceptance missed on two surface
+  tests, each blocked on an act no build agent may do; carried as X11 merge conditions, not re-briefed:**
+  (1) `test_t08_w2_description_reviews`: fit_record.md pending; design-lane review at X11's reviewer pass, the human
+  review by a Desk card (X06 precedent, card ofs-x06-descriptions-human, LINE06_DECISIONS:217-249).
+  (2) `test_t07_v17_c3::test_a8_effect_classes...`: the V17-c3 reference holds 14 write operations; fit_record is a
+  15th. Question for X11's reviewer (batched): add the row to `t07_reference_c3.json` via `t07_reference.py`
+  (EFFECT_CLASSES; register_record's row is `{right: draft, class: register_record}`) or a new reference version.
+- Merge note: X11 and X17 both use chain link c_18 (`without_x11`, `without_x17`); the second to merge renumbers.
+- Launched X11-WO3 (sonnet-implementer, wp/X11 478a1e7a, `docs/briefs/LINE07-X11-WO3.md`).
