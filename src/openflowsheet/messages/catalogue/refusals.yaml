@@ -2646,3 +2646,56 @@ entries:
     action: "Check that the state lies inside the range of {model!raw}, or choose a property method that covers it."
     examples:
       - params: {point: "drum#drum", model: FLUID}
+
+  # X17 registration §7 (R-1101; X17-WO2). Emitter: `methods/transport/kinetic_gas.py`
+  # (S-KG, `transport.kinetic-gas-v1`); refusal per transport item and phase.
+  - code: transport_phase_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: The transport property source does not cover this phase
+    args: [source, family]
+    params:
+      source: {type: text, label: property source}
+      family: {type: text, label: phase family}
+    summary: "The property source {source!raw} does not give transport properties of a {family!raw} phase."
+    why: "Each transport property source covers stated phase families. The kinetic-gas source is a low-density gas method; a liquid or solid phase is outside what its equations describe, so it gives no number rather than a wrong one."
+    action: "Assign the transport properties of {family!raw} phases to a source that covers them, or leave them unreported."
+    gap: {limitation: null, capability: "transport properties of a {family!raw} phase from {source!raw}"}
+    see_also: [transport_out_of_domain]
+    examples:
+      - params: {source: transport.kinetic-gas-v1, family: LIQUID}
+
+  - code: transport_out_of_domain
+    family: refusal
+    kind: input
+    complete: true
+    title: The state lies outside the transport property source's domain
+    args: [source, variable, value, bound]
+    params:
+      source:   {type: text, label: property source}
+      variable: {type: text, label: domain variable}
+      value:    {type: text, label: value at the state}
+      bound:    {type: text, label: bound}
+    summary: "The property source {source!raw} gives no transport properties here: {variable!raw} is {value!raw}, beyond the bound {bound!raw}."
+    why: "The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation."
+    action: "Ask for transport properties at a lower pressure or a higher temperature, or assign them to a source that covers dense gases."
+    see_also: [transport_phase_unsupported]
+    examples:
+      - params: {source: transport.kinetic-gas-v1, variable: reduced_density, value: "0.18437870623", bound: "0.05"}
+
+  - code: record_parameter_missing
+    family: refusal
+    kind: input
+    complete: true
+    title: A component record lacks a parameter the property source needs
+    args: [source, component, id]
+    params:
+      source:    {type: text, label: property source}
+      component: {type: text, label: component}
+      id:        {type: text, label: parameter}
+    summary: "The property source {source!raw} needs parameter {id!raw} of component {component!raw}, and neither its record nor a matched parameter set gives it."
+    why: "A property source reads stated parameters of each component's record or of a parameter set matched to it. A quantity whose formula needs a parameter that is not there is not given; the quantities that do not need it are still given."
+    action: "Add {id!raw} for {component!raw} in a parameter set matched to its record, or use a source that does not need it."
+    examples:
+      - params: {source: transport.kinetic-gas-v1, component: NH3, id: x17.dipole_moment}

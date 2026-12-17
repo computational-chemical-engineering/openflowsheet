@@ -3347,6 +3347,28 @@ Stream S2 flows at this opening, its specific enthalpy was last written by a zer
 
 - **Summary:** Refused: reactor not accepted.
 
+<a id="record_parameter_missing"></a>
+
+## `record_parameter_missing`: A component record lacks a parameter the property source needs
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The property source &lt;source&gt; needs parameter &lt;id&gt; of component &lt;component&gt;, and neither its record nor a matched parameter set gives it.
+- **Why:** A property source reads stated parameters of each component's record or of a parameter set matched to it. A quantity whose formula needs a parameter that is not there is not given; the quantities that do not need it are still given.
+- **Do:** Add &lt;id&gt; for &lt;component&gt; in a parameter set matched to its record, or use a source that does not need it.
+- **Parameters:** `source` (text), `component` (text), `id` (text)
+
+Example:
+
+```text
+The property source transport.kinetic-gas-v1 needs parameter x17.dipole_moment of component NH3, and neither its record nor a matched parameter set gives it.
+  Why:     A property source reads stated parameters of each component's record or of a parameter set matched to it. A quantity whose formula needs a parameter that is not there is not given; the quantities that do not need it are still given.
+  Do:      Add x17.dipole_moment for NH3 in a parameter set matched to its record, or use a source that does not need it.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    record_parameter_missing (openflowsheet explain record_parameter_missing)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#record_parameter_missing
+```
+
 <a id="record_schema_invalid"></a>
 
 ## `record_schema_invalid`: A record does not match the record format
@@ -4505,6 +4527,53 @@ The verifier's stability search did not converge in job ideal_vapour, so stabili
   Kind:    Numerical failure: the solver did not find the solution; your flowsheet may be correct.
   Code:    tpd_unconverged (openflowsheet explain tpd_unconverged)
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#tpd_unconverged
+```
+
+<a id="transport_out_of_domain"></a>
+
+## `transport_out_of_domain`: The state lies outside the transport property source's domain
+
+**Kind:** Input problem: something in the flowsheet or the request needs to change.
+
+- **Summary:** The property source &lt;source&gt; gives no transport properties here: &lt;variable&gt; is &lt;value&gt;, beyond the bound &lt;bound&gt;.
+- **Why:** The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation.
+- **Do:** Ask for transport properties at a lower pressure or a higher temperature, or assign them to a source that covers dense gases.
+- **Parameters:** `source` (text), `variable` (text), `value` (text), `bound` (text)
+- **See also:** [`transport_phase_unsupported`](#transport_phase_unsupported)
+
+Example:
+
+```text
+The property source transport.kinetic-gas-v1 gives no transport properties here: reduced_density is 0.18437870623, beyond the bound 0.05.
+  Why:     The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation.
+  Do:      Ask for transport properties at a lower pressure or a higher temperature, or assign them to a source that covers dense gases.
+  Kind:    Input problem: something in the flowsheet or the request needs to change.
+  Code:    transport_out_of_domain (openflowsheet explain transport_out_of_domain)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#transport_out_of_domain
+```
+
+<a id="transport_phase_unsupported"></a>
+
+## `transport_phase_unsupported`: The transport property source does not cover this phase
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** The property source &lt;source&gt; does not give transport properties of a &lt;family&gt; phase.
+- **Why:** Each transport property source covers stated phase families. The kinetic-gas source is a low-density gas method; a liquid or solid phase is outside what its equations describe, so it gives no number rather than a wrong one.
+- **Do:** Assign the transport properties of &lt;family&gt; phases to a source that covers them, or leave them unreported.
+- **Parameters:** `source` (text), `family` (text)
+- **Not supported:** missing capability: transport properties of a {family!raw} phase from {source!raw}
+- **See also:** [`transport_out_of_domain`](#transport_out_of_domain)
+
+Example:
+
+```text
+The property source transport.kinetic-gas-v1 does not give transport properties of a LIQUID phase.
+  Why:     Each transport property source covers stated phase families. The kinetic-gas source is a low-density gas method; a liquid or solid phase is outside what its equations describe, so it gives no number rather than a wrong one.
+  Do:      Assign the transport properties of LIQUID phases to a source that covers them, or leave them unreported.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    transport_phase_unsupported (openflowsheet explain transport_phase_unsupported)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#transport_phase_unsupported
 ```
 
 <a id="trial_search_incomplete"></a>
