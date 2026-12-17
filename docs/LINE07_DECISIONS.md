@@ -4076,3 +4076,21 @@ it. P1 code complete; next PERF-6.
   defaults (Q1 REAL_BOX unchanged in 0.7; Q4 pr-c1 liquid stays refused): defaults stand, to the X09 ADR/acceptance
   card. Finding F4: PR liquid NH3 volume +11.7 % vs CoolProp at 253 K, 10 MPa (a limitation). Orchestrator spot-check:
   tree clean, `x09_reference.py --check` PASS, 23 assertion rows, WO table with acceptance numbers.
+- 2026-12-17 DECISION LINE07-X10G-spec-judged: X10G specifier pass (specifier, about 230k tokens, 15 min) PASS at
+  wp/X10G 887b40b8 (`docs/derivations/X10G-registration.md`, `docs/derivations/scripts/x10g_reference.py` + json,
+  R-1096..R-1099 proposed; next free R-1100). Base `coverage_matrix.py --check` at 71cab3aa clean (132/50/50/82). Rule:
+  meaningful = MP-1 (the unit's coverage feed state exists in the method's model) and MP-2 (min_components <=
+  max_components); five classes built / not_meaningful / limitation / built_as / internal, set by the first refusing
+  admission step. Legacy rows: coolprop, iapws95, pr-c1, wilson-ig-v2 built_as (their composed.*); pr-lib-v1,
+  wilson-ig-v1 internal; syn001 limitation (composed.syn001-v1 not in 0.7); all keep capability_missing(conn:mat-v1),
+  no code. "Complete" = `--check` 0 unclassified rows and 0 rule/admission disagreements (C1-C15, mutation controls
+  M1-M6); base 50/3/13/44/22 = 132, projected 0.7.0 with W3's units 58/5/15/52/26 = 156. The brief's example "a
+  decanter needs two liquid phases" rejected with argument (§2.3: one-liquid decanter is a valid registered state;
+  admission cannot see the components). ADR 0065 Amendment 8 drafted (§9, Proposed): step 0b `too_few_components`,
+  coverage min/max_components, bases per-unit `units`, table v3. WOs: WO1 Opus classifier/table v3, WO2 Sonnet tests,
+  WO3 Opus + reviewer step 0b (after the card), WO4 Sonnet close-out. Q1-Q4 defaults stand (Q2 Amendment 8 on its own
+  card: yes; Q3 modes axis not in 0.7; Q4 composed.syn001-v1 not in 0.7). Orchestrator spot-check: tree clean,
+  `x10g_reference.py --check` PASS, class sums 132 and 156.
+- DECISION LINE07-X10G-build-before-card: X10G WO1-WO4 may be built on wp/X10G while card `ofs-line07-adr0065-am8` is
+  open; the merge into main waits for it (precedent W3-D4-1). Alternative: wait for the card. Reversible by: dropping
+  the branch commits.
