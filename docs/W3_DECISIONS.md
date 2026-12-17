@@ -1115,3 +1115,29 @@ last clause, or bound W3's band below at C > 1 for this case).
   both in `benchmarks/perf/fixtures.py:71`; fixed by 01a548a4, now 0 both ways).
 - **Where W3-MM2 stopped.** Everything but A2 is green. A2 waits for the design-lane ruling on W3-MM-F1; no rule or test
   was changed.
+
+## W3-A2 (design ruling on W3-MM-F1; specifier; brief `docs/briefs/LINE07-W3-A2-ruling.md`)
+
+- **DECISION W3-A2-1** (2026-12-17, at bcfc91c0). W3-R1-5 states what `near_threshold` means at a state whose tm_min
+  is zero to round-off: at C > 1 the band is |tm_min| ≤ 1e-7 and contains 0, so the bubble state of STAB1.A2 is
+  `near_threshold`. STAB1.A2's last clause is amended; W3-R1-5 and the code stay. Argument: the phase boundary is
+  tm_min = 0, and a band with a lower edge leaves the flag off on the boundary while setting it beside it (about
+  3.5e-8 K to 3.5e-6 K from T_b along WH-340's z). Amendment 5's clause only restated the base's code band. C = 1
+  already flags |tm| ≤ τ_tm. Text: ADR 0064 **Amendment 6 (Proposed)**, which also adopts W3-R1-5 as Q5.R3's band at
+  C > 1. It needs the user's card (default: the W3 amendment card, U-2 (a)); wp/W3 does not merge before it.
+  Rejected: keeping the lower edge at C > 1 (PB-C prop's flag at 4.5166315132405543e-11, R5.A4, would vanish); a
+  special case for boundary states; dropping A2's flag clause.
+- **Build-lane edit** (`tests/f5/test_stab1_coverage.py`, `test_stab1_a2_stable_side_and_the_vanishing_state`):
+  - after line 242 (`    _check_expected(report, expected["v2"])`) insert
+    `    assert not report.near_threshold  # STAB1.A2 (ADR 0064 Am. 6): tm_min 0.0137 > 1e-7` and
+    `    assert report.tm_min is not None and report.tm_min > NEAR_BAND[1]`;
+  - line 255: old `    assert not found.near_threshold and abs(found.tm_min) < NEAR_BAND[0]`, new
+    `    assert found.near_threshold  # STAB1.A2 (ADR 0064 Am. 6): the boundary is in the band`.
+  Measured at bcfc91c0 (probe on the merged tree): bubble tm_min −1.1102230246251565e-15, flag True; WH-338 v2 tm_min
+  0.013712089641861769, flag False. Margins: 1e-7 is 5 decades over A2's 1e-12 bound, and WH-338 is 5.1 decades over
+  1e-7. Every other panel state has |tm_min| ≥ 0.0137 and its flag False.
+- **Nothing else moves.** grep `near_threshold|NEAR_BAND` in `tests/f5`, `tests/w3`, `docs/derivations/scripts/
+  stab1_reference.*` and ADR 0064: the STAB1 generator has no flag claim (111 claims, bubble |tm*| < 1e-12 unchanged);
+  `test_stability_cgt1.py:231, :359` test [1e-9, 1e-7] without the flag and stay true; W3's `test_row5_*` near
+  clauses are unchanged; F0 passed at cf0cdd6e with the rule in force. One stale text is left by default: E-F5-3's
+  "every registered feed outside [1e-9, 1e-7]" (Amendment 6 A6-Q1, needs a fact).

@@ -895,3 +895,79 @@ not re-measured. Reference: 111 claims (was 100); the nine X08 states' values ar
 Not applied: nothing of the brief. New measurement scripts: `stab1_panel_probe.py` and the counters added to
 `stab1_f5_count.py`. Open for the user: STAB1-Q4 (now defaulting to "not a pass"), Q5, Q6, and the new Q7 (admit S0 or
 S0x) and Q8 (A12's band), with defaults in STAB1 §12.
+
+## Amendment 6 (Proposed, 2026-12-17, LINE07-W3-A2): the near band at C > 1 contains 0
+
+**Status: Proposed, 2026-12-17** (design lane, `specifier`; DECISION W3-A2-1 in `docs/W3_DECISIONS.md`; finding
+W3-MM-F1). Takes effect on a signed Decision Desk card (recommended: the W3 amendment card, W3 rulings U-2 (a); A6-Q2).
+Until then Amendment 5's text stands. Amends, once accepted: Q5.R3 as adopted by this ADR (its near band at C > 1) and
+Amendment 5's STAB1.A2 (its last clause). Nothing else in Amendment 5, the STAB1 derivation or
+`stab1_reference.json` changes.
+
+### Decisions
+
+1. **Q5.R3's near band at C > 1** (adopts W3 rulings §4, W3-R1-5, as ADR text): `near_threshold` at C > 1 is set iff
+   tm_min is defined and |tm_min| ≤ 1e-7 (10 τ_tm). The band contains 0. Q5.R3's "|tm*_min| ∈ [1e-9, 1e-7]" is
+   withdrawn at C > 1. C = 1 keeps |tm| ≤ τ_tm, which already contains 0. τ_tm, the witness rule (tm* < −τ_tm) and the
+   result words do not change. `phase/stability.py` on wp/W3 implements this (`near = tm_min is not None and
+   abs(tm_min) <= NEAR_BAND[1]`). `NEAR_BAND[0]` decides nothing.
+2. **STAB1.A2 as amended** (the full bullet, replacing Amendment 5's):
+   - **STAB1.A2** *Stable side and the vanishing state.* WH-338: `pass`, `local`, tm_min within 1e-10 of
+     `….expected.v2.tm_min` (0.0137120896, the vapour), and not `near_threshold` (tm_min above 1e-7); v1 forced:
+     tm_min of `….expected.v1` (0.5274583469). At z of WH-340 and T = `bubble.T_double`: `pass`; job 2 runs and sets
+     tm_min, |tm_min| ≤ 1e-12 (the reference −1.34e-16; the floor about 3e-15); `near_threshold` (the phase boundary
+     lies inside the C > 1 band |tm_min| ≤ 1e-7, Amendment 6).
+
+### Why
+
+- **What the flag means here.** It marks a stability answer that an input change too small for the run to resolve
+  would reverse. The phase boundary is tm_min = 0; τ_tm only keeps round-off from producing a witness. A band with a
+  lower edge turns the flag off as the state approaches the boundary. Along WH-340's z, tm_min is about linear in T near
+  T_b (+0.013712089641861769 at 338 K, −0.014464108540475973 at 339 K, measured at bcfc91c0; slope about −0.028 per K,
+  an estimate), so [1e-9, 1e-7] flags roughly 3.5e-8 K ≤ |T − T_b| ≤ 3.5e-6 K and leaves the boundary itself
+  unflagged. A flag that is off on the boundary and on beside it serves no reading of "near".
+- **ADR 0007 D2.4.** Its ratio band is written for a quantity against a non-zero threshold. Q5.R3 applied it to |tm|,
+  which already was not D2.4's literal threshold (−τ_tm). It took D2.4's scale, not its logic. The result word `pass` is
+  indeed robust at tm_min = −1e-15, but the phase layer's flag also carries the phase set's ambiguity (W3 rulings §14.2,
+  §14.3: the phase report and the verifier's `near_threshold` limitation). That ambiguity is largest at 0.
+- **Consistency.** C = 1 already flags |tm| ≤ τ_tm. STAB1's own §11 lists the bubble state as sitting in the τ_tm band
+  (not established). Amendment 5's clause gives no argument of its own: it states what the code band at its base gave.
+  Over-flagging is the safe direction, because the flag adds a limitation and never removes one.
+- **Rejected.** (a) Keep the lower edge at C > 1: this reopens W3-R1-5, PB-C prop loses its flag (tm_min
+  4.5166315132405543e-11, R5.A4), and the non-monotonicity above remains. (b) A special case for boundary states: a rule
+  keyed on a state is not a rule. (c) Drop A2's flag clause: the vanishing state would then carry no assertion on the
+  flag that exists for it.
+
+### Exit test (E-F5-12, STAB1.A2): the assertions it implies
+
+- At the bubble state, `found.near_threshold` is True. Measured at bcfc91c0: tm_min −1.1102230246251565e-15, flag True.
+- At WH-338 (v2), `report.near_threshold` is False and tm_min > 1e-7. Measured: 0.013712089641861769, flag False.
+- **Margins.** The band edge 1e-7 sits 5 decades above A2's own bound 1e-12 and about 8 decades above the measured
+  value. WH-338's tm_min sits 5.1 decades above the edge. A platform effect (floor about 3e-15) cannot flip either flag.
+- **What the pair catches.** A lower edge put back fails the bubble clause. A dropped flag fails the bubble clause. A
+  flag stuck on, or a band with no upper edge, fails the WH-338 clause.
+
+### Affected requirements and migration impact
+
+- **Code:** none; wp/W3 already implements decision 1. **Test:** two lines in `tests/f5/test_stab1_coverage.py`
+  (DECISION W3-A2-1).
+- **Nothing pinned moves.** No reference value, generator claim, pin, digest or registered run moves.
+  `stab1_reference.py --check` keeps 111 claims; its bubble claim is |tm*| < 1e-12, unchanged. F0 passed on the merged
+  tree cf0cdd6e with decision 1 in force (W3-MM2: M1 50/50 to M9 42/42), so U-1 (a released flag flip) does not arise.
+- **Order:** `main` keeps the lower edge and Amendment 5's clause until wp/W3 merges. This amendment takes effect with
+  that merge.
+- **Not changed:** `tests/f5/test_stability_cgt1.py:231` and `:359` test |tm_min| against [1e-9, 1e-7] without reading
+  the flag. Both stay true; `:232` asserts the flag itself at the MG feeds. E-F5-3's parenthetical (A6-Q1).
+
+### Open questions (each with a default)
+
+| id | question | kind | default | what settles it |
+| --- | --- | --- | --- | --- |
+| A6-Q1 | E-F5-3 says "every registered feed outside [1e-9, 1e-7]". Under decision 1, "not flagged" means \|tm_min\| > 1e-7. Should it read that? | needs a fact | Leave the text unchanged. It stays literally true, and `test_x08_a8_feeds` asserts the flag off at the MG feeds. | tm_min of each registered Q5.A1–A10 feed at C > 1 on wp/W3. If all exceed 1e-7, rewrite the parenthetical. If any lies below 1e-9, that is a U-1 flip and goes to the user. |
+| A6-Q2 | Which card carries this amendment? | the user's preference | The W3 amendment card (U-2 (a)), action "accept ADR 0064 Amendment 6 (the C > 1 near band contains 0; STAB1.A2's vanishing state is near_threshold)". wp/W3 does not merge before it. | the user |
+
+### What this amendment does not establish
+
+- That any stability verdict near tm_min = 0 is reproducible across platforms. It changes only when the flag is set.
+- Anything about C = 1's band, or a unified upper edge for C = 1 and C > 1 (W3 rulings Q-3 stays open).
+- That registered runs beyond the tests carry no new flag. F0's result is the evidence for that, not this text.
