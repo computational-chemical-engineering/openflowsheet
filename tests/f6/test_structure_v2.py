@@ -195,6 +195,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `phase/multiphase.py`); no later order edits a hashed module (the three decisions logs).
 #: -> b85bace6 (wp/STAB1F, the STAB1 review's should-fix 3: `material/model.py`'s `open_claimed`
 #: applies sheet C3's refusal; `docs/STAB1_DECISIONS.md` "STAB1F").
+#: -> 5bff6cc6 (wp/PRISMA, PRISMA-WO3: `units/__init__.py` registers ADR 0062 Amendment PRISMA-A2's
+#: three quantity kinds; x, state values, check values, reasons and outcomes bitwise equal to
+#: b2467c1e, `docs/PRISMA_DECISIONS.md` "PRISMA-WO3 identity").
 #: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
@@ -205,7 +208,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "b85bace68e90991bb7eefcdab76bdc7c6c26f9eba5db19fb4ed14bdc19b014c8"
+COMPILER_SHA256_PIN = "5bff6cc61aa85c4ca4036140085c2dd80ed6cde5b7a7aa5c941bf750b3e90156"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

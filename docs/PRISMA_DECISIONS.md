@@ -98,3 +98,59 @@ failure(s)" (the first run flagged the new `methods -> registry.tokens` edge; fi
 surface-suite counts above ran at the tree before that fix, which changed only `isotherm.py` (imported by no other
 module) and its test; whole-tree ruff, ruff format, mypy on `isotherm.py` and `tests/prisma` (51 passed) re-ran
 after it. **Not done in WO1:** `compose_native` wiring (WO1-2); finding F1 awaits the design lane.
+
+## PRISMA-WO3 (build lane, sonnet-implementer, 2026-12-17/18; base f801185b, rulings registration section 14)
+
+Scope: record validation (A19, A24, A25), the three quantity kinds (A26), `confined` from the isotherm sets and the
+refusals A16, A17 (A27 without its equality clause). The catalogue code and its sha re-pin are a73ce0b2 and f394974c
+(first attempt). Rule 0 (composition wiring) is WO2's.
+
+- **DECISION PRISMA-WO3-1** (WO1-2 (a), the property-name mapping; section 14.4 fixes the names, so this is the
+  table): sorbent record `solid_cp` (J/(mol K) per formula unit, `s:<form>` class) -> `IsothermParameters.sorbent_cp`;
+  `solid_density` (kg/m3, same phase) -> `sorbent_density`; `molar_mass` -> `sorbent_molar_mass`; set entries
+  `isotherm_q_sat` (mol/kg) -> `q_sat`, `isotherm_b_ref` (1/Pa) -> `b_ref`, `isotherm_q` (J/mol) -> `heat`,
+  `isotherm_t_ref` (K, one index) -> `t_ref`, each adsorbate tuple in the order of the set's first appearance of the
+  adsorbate in the normalised entries; the set's `validity.T` -> `validity`. Alternative: namespaced `isotherm.*`
+  (rejected in 14.4). Reversible by: renaming in WO2's wiring (nothing reads the names yet).
+- **DECISION PRISMA-WO3-2** Edge readings of 14.4 where its text does not say, in `records/isotherm_rules.py`
+  (one module, reversible there): (i) with no `isotherm_t_ref` and an indexless first isotherm entry the key is the
+  empty string; a `isotherm_t_ref` with other than one index names its last index; two or more name each further one
+  by its own index and leave the sorbent undetermined, so (ii) does not report every adsorbate entry a second time.
+  (ii) with the sorbent known an entry must be `[sorbent, adsorbate]`; unknown, only `a != s`. (iii) counts the
+  adsorbates of the entries that pass (ii). (iv) a non-finite `isotherm_q` is flagged (JSON cannot carry one, so only
+  a Python-built record reaches it). Duplicate (key, property) pairs are reported once. Alternative: report every
+  breach of every rule. Reason: one finding per fault, as the generic set rules.
+- **DECISION PRISMA-WO3-3** The served move is chain link `c_18`, register label `PRISMA-A2` (no R-number: the
+  register entry belongs with the ADR 0062 / 0061 amendment text on card `ofs-line07-prisma-r1`; R-1117 to R-1121 are
+  taken on other branches). The kind enum's description gains one sentence (`PRISMA_KIND_NOTE`, as X17 did for its
+  four kinds, DECISION X17-WO1-8). The three kinds append to the enum, so X17's four will follow them or precede them
+  at the second merge: the second to merge rebases `without_*` order and the two digests. D_17 `46ab5311` -> D_18
+  `68933ab5`; `list_models` resolved snapshot -> `7e52d1e4` (`SNAPSHOT_PRISMA`); `without_prisma` restores both
+  exactly (`test_prisma_surface_move_decomposes_onto_sl18ds`, `test_prisma_without_its_additions_...`).
+- **DECISION PRISMA-WO3-4** A27 is run on the X08 decanter case (`tests/f6/test_record_admission.py`'s project, W and H
+  as the set's adsorbates, matched by record SHA) with S1 added to `component_set` only, not on a three-component
+  `std.flash` revision over CO2 and N2: the compiled branch and the record stack are what the rule reads, and the case
+  exists. Alternative: a new flash fixture. Reversible by: swapping the fixture.
+- **DECISION PRISMA-WO3-5** WO1's `test_a8_role_conflict` filters the errors to `solid_role_conflict`: its context's
+  sorbent is a `kg`-basis component, which A16 now refuses as well (the F2 context carries both facts). The assertion
+  on the role conflict is unchanged.
+- **DECISION PRISMA-WO3-6** `tests/fixtures/schemas/quantity/invalid/unknown-kind.yaml` and
+  `test_unknown_kind_is_not_defaulted` named `mass_density` as the unregistered kind; it is registered now, so both
+  name `magnetic_flux_density` (an SI quantity no model needs).
+- **DECISION PRISMA-WO3-7** `records.lock.matches(match, sha, inchikey)` is D5's matching as one function;
+  `_matched` (the lock's check) and `units_v2.binding.with_confined` both call it. Behaviour of `_matched` unchanged.
+
+### PRISMA-WO3 identity (registered move)
+
+`units/__init__.py` is a `COMPILER_MODULES` file, so the kinds move `compiler_sha256` **b85bace6 -> 5bff6cc6**
+(`tests/f6/test_structure_v2.py` `COMPILER_SHA256_PIN`). Proof against a detached worktree of b2467c1e (scripts in the
+session scratchpad, not committed): F5 cold, c1, c2 (public route, in process): CONVERGED VERIFIED each; 8082 equal
+leaves (x, 19 state values in hex, every check's value, result and reason, the registry snapshot, data lock), 24
+differing: `model_version` (`FSR2-d9d65463f660@dc2d2783... -> @8079d900...`, 6), `structural_sha256` (6), the manifest
+and certificate hashes that carry them, `started_at`, `elapsed_seconds`. FB-04 (`run_v2_compiled_session`): 2206 equal
+leaves, 7 differing: `model_version` `@8bf7f33e -> @b5541a30`, `structural_sha256` `0197e7e1 -> 6f8baae1`, the
+certificate and manifest hashes, timing. PERF fresh (`benchmarks.perf.run --mode count --pilot`, F1 cold and replay,
+F4 cold, F5D cold): `x_sha256`, outcome and `checks_sha256` equal in 4 of 4; F1 and F5D `certificate_sha256` moved
+(F1 `ad0e2180 -> 2fc83c8f`, F5D `5ee0b9cf -> a85d7e16`, via `model_version`; `PRISMA_MOVED` in
+`tests/test_perf2_reconstruct.py`), F4 (legacy_eo) unmoved. Cause of every move: `compiler_sha256` through
+`model_version`. No numeric field, reason or outcome differs.
