@@ -102,3 +102,94 @@ Registration §4, §15 row 2. Code: `phase/multiphase.py` (`_pure`, `_saturation
   mechanism on a pure feed, plus a note in FL1's registration that production C_active = 1 PH/PS on `single` faces
   is X09 §4's. Alternative: restrict §4 to faces FL1 does not register (no principled line). Needs: a design-lane
   ruling amending FL1.A9/A10/A13's route clause.
+
+## X09-FL1 (design-lane ruling on X09-WO2-7, `specifier`, 2026-12-17)
+
+Brief `docs/briefs/LINE07-X09-FL1.md`. Text: ADR 0064 Amendment 6 (Proposed, 64-o to 64-q); FL1 §8 (amended FL1.A9,
+A10, A13, old text kept); X09 registration §12 (F6 note, F8). Measurements: `docs/derivations/scripts/x09_fl1_probe.py`
+at 706d2315 (`claims OK`; route-off digest 0df553c6fda34d01… equal on a 00ee594c tree).
+
+- **X09-FL1-1** *Which registration governs a production C_active = 1 PH/PS on a `single` face:* X09 §4, the
+  saturation route, adopted into ADR 0064 D1 by Amendment 6 (64-o). FL1 (64-i) governs every flash that reaches
+  `_bracketed`: at C_active = 1 those are flashes outside 64-o's class, and in tests the route off
+  (`multiphase._PURE_SATURATION` False, 64-p). *What FL1.A9, A10's pure half and A13's `pure_W` assert from now on:*
+  each in two parts. (a) The early union with the route off is the accepted text unchanged: acceptance record,
+  (γ) of EU off, and for A13 N_TP = 2 + k = 4 at k = 2, [200, 400] K, ≤ 8. (b) Production at the defaults: the same
+  values against `fl1_reference.json` (2 slots, T within τ_T of `pure_W.T_sat`, β_V within 1e-8 of θ); a
+  `pure_saturation(` record and no `early union` or `set change at` record; within (γ) of (a) with every discrete
+  field equal; for A13 (b) also ≤ 20 face evaluations (measured 16). No check is relaxed. (a) judges the same
+  computation as before, bit for bit (equal digests). (b) adds a production check on a second component that X09
+  did not have.
+  - Reason: on FL1's pure-W states the route is 15 to 80 times cheaper than the early union, and the answers agree:
+    |ΔT|/T ≤ 4.6e-16 and |Δβ_V| ≤ 6.7e-16, every discrete field equal. G2's one-root key is still live code and
+    keeps its only registered state through (a). Dropping the record line alone would turn (γ) of EU off into the
+    route against itself, which the probe measures as bitwise equal: a tautology.
+  - Rejected:
+    - restricting §4 to faces FL1 does not register: the line would run by record set;
+    - FL1 asserting the route only: G2's C = 1 state would be lost;
+    - the early union as the production path (card option B): 246 to 1 297 face evaluations on pure W against 16,
+      over X09.A10's 20;
+    - a face hiding `critical_constants` in place of the switch: it would tie FL1 to 64-o's "when".
+  - **ADR: yes.** FL1.A9, A10 and A13 are text of Amendment 4's E-F5-11, which is Accepted (card
+    `ofs-line07-fl1-accept`). D1's non-TP rule has no C_active = 1 exception. X09 §0 says it amends nothing, and that
+    statement fails at both. `wp/X09` merges only after Amendment 6 is Accepted. The engineer's test edit below
+    proceeds now on the recommended option, as one isolated commit.
+  - Reversible by: reverting that commit and recording Amendment 6 as Rejected (option B).
+  - Register: R-1121 (proposed).
+- **Engineer instruction (X09-FL1-WO, Sonnet; one commit; file `tests/f5/test_fl1_early_union.py` only).**
+  1. Module docstring: after the *EU off* sentence add "*Route off* is the private switch
+     `multiphase._PURE_SATURATION` (ADR 0064 Amendment 6, 64-p; FL1 §8): FL1.A9 (a), A10 (a) and A13 (a) run with it
+     False."
+  2. `_flash(which, n, form, value, eu, v1=False, route=True)`: save, set and restore `mp._PURE_SATURATION` exactly
+     as `mp._EARLY_UNION` is. `route` is part of the cache key.
+  3. New helper `_on_route(found)`. It asserts that some record starts with `pure_saturation(`, that no record
+     starts with `EARLY`, and that no record contains `set change at`.
+  4. `test_fl1_a9_pure_w(theta)`:
+     - (a) `on = _flash("W", (100.0,), "PH", h, True, route=False)` and `off` the same with `eu=False`. Assert
+       `_check_pure(on, theta)`, `len(_accepted(on)) == 1` and `_gamma(on, off)`.
+     - (b) `prod = _flash("W", (100.0,), "PH", h, True)`. Assert `_check_pure(prod, theta)`, `_on_route(prod)` and
+       `_gamma(prod, on)`.
+  5. `test_fl1_a10_ps`: the drum lines are unchanged. For pure W with `s = _pure_target(0.5, "s")`:
+     - (a) `mech = _flash("W", (100.0,), "PS", s, True, route=False)`. Assert `_check_pure(mech, 0.5)` and
+       `len(_accepted(mech)) == 1`.
+     - (b) `prod = _flash("W", (100.0,), "PS", s, True)`. Assert `_check_pure(prod, 0.5)`, `_on_route(prod)` and
+       `_gamma(prod, mech)`.
+  6. `_cost(monkeypatch, which, n, h, eu, route=True)`:
+     - add `patch.setattr(mp, "_PURE_SATURATION", route)`;
+     - pass the face wrapped in a counter of `evaluate` calls (the `Counting` pattern of `tests/x09/test_x09_pure.py`,
+       written in this file) and return its count as `counts["evaluations"]`.
+
+     In `test_fl1_a13_cost`, call both `_cost`s with `route=(case != "pure_W")`. Every assertion is unchanged, so
+     the pure-W case is (a).
+  7. New `test_fl1_a13_b_pure_w_on_the_route(monkeypatch)`:
+     - `found, counts = _cost(monkeypatch, "W", (100.0,), _pure_target(0.5), True)` (the route on);
+     - assert `_check_pure(found, 0.5)`, `_on_route(found)` and `counts["evaluations"] <= 20`;
+     - print `counts` against (a)'s: `_cost(..., True, route=False)`.
+
+     Expected at 706d2315: 16 evaluations, 0 `tp`, 0 `solve_set` and 1 `tangent_plane`, against 685, 4, 10 and 7.
+  8. Acceptance:
+     - `pytest tests/f5/test_fl1_early_union.py tests/x09 -q`: the 5 failing tests pass; the new A13 (b) test
+       passes; every other test passes unchanged (`tests/x09` 31 passed);
+     - the LINE07 surface suites and F0 `--check`;
+     - `python docs/derivations/scripts/x09_fl1_probe.py` prints `claims OK`;
+     - two mutations, run once and not committed, each caught:
+       - (m1) route forced off in the (b) calls: A9 (b) ×3, A10 (b) and A13 (b) fail at `_on_route` or the count;
+       - (m2) route left on in the (a) calls: A9 (a) ×3, A10 (a) and A13 `pure_W` fail at the acceptance-record line.
+
+     Log the counts and both mutation results here as X09-FL1-WO-1.
+- **Card (proposed; for hub, id suggestion `ofs-line07-x09-fl1`).**
+  - Question: "Pure-component PH/PS flash (one component in the feed): which path answers in production? ADR 0064
+    Amendment 6."
+  - Context: "X09 added a saturation route for a one-component feed: 13 to 17 property evaluations per state. FL1's
+    accepted exit test asserts the early union for pure water on the same kind of face: 246 to 1 297 evaluations,
+    the same answers to 7e-16. Both cannot hold, so accepted ADR text must change."
+  - **A (recommended):** "Accept ADR 0064 Amendment 6. A one-component PH, PS, PBETA or TBETA flash on a single-fluid
+    face takes the saturation route. FL1's pure-water checks keep testing the early union with the route switched
+    off, and production checks on the route are added at the same states. No check is relaxed." Action: "Set ADR
+    0064 Amendment 6 to Accepted and R-1121 to accepted. Add the pointer lines under FL1.A9, A10 and A13 in
+    Amendment 4. wp/X09 then merges under the standing merge approval once CI is green on all four legs."
+  - **B:** "Reject Amendment 6. The early union stays the production path for one-component PH and PS. The
+    saturation route is kept for PBETA, TBETA and the refusal above the critical point." Action: "Record ADR 0064
+    Amendment 6 as Rejected. The design lane amends X09 §4 and X09.A10 (PH/PS budget: measured 60 to 1 632
+    evaluations, over 20). The engineer restricts `_pure`'s dispatch to PBETA and TBETA. FL1's tests stay as
+    accepted."

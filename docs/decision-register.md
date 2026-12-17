@@ -20982,3 +20982,25 @@ whichever of W3-WO3/WO5 and X09-WO2 lands first; the other adds only its states.
 **Rejected.** Re-registering W3's liquid checks under X09 ids (two expectations for one behaviour).
 
 **What would reopen it.** W3 or X08 dropping a state X09 relies on.
+
+## R-1121: Production C_active = 1 PH/PS on a `single` face is X09 §4's saturation route; FL1's pure-W assertions judge the early union with the route off (ADR 0064 Amendment 6, proposed) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09-FL1; ruling DECISION X09-FL1-1 in `docs/X09_DECISIONS.md`; text: ADR
+0064 Amendment 6 (64-o to 64-q), `docs/derivations/FL1-ph-flash-set-change.md` §8, X09 registration §12 F8;
+measurements `docs/derivations/scripts/x09_fl1_probe.py` at 706d2315. Status: **proposed**; accepted with Amendment
+6's card.)
+
+**Chosen.** ADR 0064 D1 gains the saturation route for a PH, PS, PBETA or TBETA flash with one component of positive
+amount on a `single` FLUID face that states critical constants, without a given opening (64-o). `_PURE_SATURATION`
+is a private test switch (64-p). FL1.A9, A10's pure half and A13's `pure_W` are split (64-q): (a) the early union with
+the route off, the accepted text unchanged (N_TP 4 at k = 2); (b) production on the route, the same values against
+`fl1_reference.json`, the `pure_saturation` record, no bracket record, within (γ) of (a), and at most 20 face
+evaluations (measured 16 against the early union's 246 to 1 297). With the route off the results are bitwise
+00ee594c's. R-1093's premise ("about 43 halvings per in-dome state") is EU off's. The route is kept for cost.
+
+**Rejected.** The early union as the production path at C_active = 1 (15 to 80 times the face evaluations); a §4
+carve-out for faces FL1 registers; FL1 asserting the route only (G2's one-root key loses its state); dropping the
+record clause at the defaults (then (γ) of EU off compares the route with itself).
+
+**What would reopen it.** A one-component state where the route and the core's bracket differ in a discrete field or
+beyond (γ); a route count above 20 at a registered state; the user choosing option B on the card.

@@ -246,6 +246,18 @@ a reactor point that cannot be run (environment missing) is `blocked`, not `ok`.
 - **F7** SEP's composition is representative: a converged loop on the v2 route needs cycles (W3-WO4). *Default:* SEP
   as registered; the loop state is a later registration.
 
+*Amended 2026-12-17 (LINE07-X09-FL1, DECISION X09-FL1-1; the text above is kept).* F6's premise predates FL1's
+early union (ADR 0064 Amendment 4). The core's in-dome PH at C_active = 1 now closes at the first gated bracket
+with 4 TP flashes (pure W, FL1 §2.7), and the 43 halvings are EU off's. The route is kept for its cost: 16 face
+evaluations against the early union's 246 to 1 297 on FL1's pure-W states, and 13 to 17 against 60 to 1 632 at
+the NH3 states (`docs/derivations/scripts/x09_fl1_probe.py`; `test_x09_route_agrees_with_the_core_bracket`).
+
+- **F8** (added 2026-12-17) Section 0's "amends nothing" fails for section 4. ADR 0064 D1 answers every non-TP
+  spec by the bracketed search, and E-F5-11 (FL1.A9, A10, A13) asserts the early union for pure W on a `single`
+  face, which is exactly section 4's class. *Resolution:* ADR 0064 Amendment 6 (Proposed: 64-o adopts section 4
+  into D1, 64-p the switch, 64-q splits the three FL1 assertions into the early union with the route off and
+  production on the route; FL1 §8). X09 merges after its acceptance.
+
 ## 13. Open questions (each with a default)
 
 - **Q1** (*the user's preference*) Should M05's `REAL_BOX` widen to the selected box? *Default:* no in 0.7: released
