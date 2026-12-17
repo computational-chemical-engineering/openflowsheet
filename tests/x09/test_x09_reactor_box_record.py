@@ -1,6 +1,7 @@
-"""X09-WO5 T9 (design note `docs/design/X09-reactor-start.md` §6; registration §6, §8 X09.R1-R4,
-R6, DG0-DG2): the committed record of the reactor box runs, judged again from its own entries in
-the default gate (``benchmarks/x09/reactor_box.py`` made it, opt-in, in the pinned environment).
+"""X09-WO5 T9 (design note `docs/design/X09-reactor-start.md` §6, §8; registration §6, §8
+X09.R1-R4, R6, DG0-DG2; note §8 DG3, DG4): the committed record of the reactor box runs, judged
+again from its own entries in the default gate (``benchmarks/x09/reactor_box.py`` made it,
+opt-in, in the pinned environment).
 
 The record belongs to `child.py`, `child_cont.py`, the provisional document, v3 and (when a box is
 selected) v4: a change to any of them leaves the record stale and fails here until it is run again.
@@ -28,6 +29,20 @@ REFERENCE: dict[str, Any] = json.loads(
     (ROOT / "benchmarks" / "x09" / "reference.json").read_text(encoding="utf-8")
 )["reactor_box"]
 PROVISIONAL = ROOT / "benchmarks" / "x09" / "variant-v4-provisional.json"
+WO5_PATH = ROOT / "benchmarks" / "x09" / "reactor-box-wo5.json"
+WO5: dict[str, dict[str, Any]] = json.loads(WO5_PATH.read_text(encoding="utf-8"))["results"]
+#: §8.1's probe: T_out at WO5's three certificate refusals after §8's round 2.
+PROBE_T_OUT = {"i10": 795.6860266427276, "i20": 794.4600668233126, "i35": 783.2220804146035}
+DG3_FIELDS = (
+    "outcome",
+    "stage",
+    "tube_outlet",
+    "stages",
+    "continuation",
+    "certificate",
+    "defect_round1",
+    "element_defect_rel",
+)
 V3_ID = "pymrm-6089593-g2-nz800-s123-v3"
 V4_ID = "pymrm-6089593-g2-nz800-s123-v4"
 REL = 1e-6
@@ -68,6 +83,8 @@ def test_the_record_is_a_measurement_of_these_files() -> None:
     assert hashes["provisional_document_sha256"] == document_sha256(provisional)
     assert provisional["evaluation"]["runner_sha256"] == hashes["child_cont_py"]
     assert hashes["v3_document_sha256"] == variants.registry()[V3_ID]
+    assert hashes["wo5_record"] == file_sha256(WO5_PATH)
+    assert provisional["evaluation"]["profile"]["id"] == "M01-S123C-v2"
     if RECORD["v4"] is not None:
         assert RECORD["v4"]["document_sha256"] == variants.registry()[V4_ID]
 
@@ -175,3 +192,64 @@ def test_v4s_timeout_and_path_independence_follow_5_3() -> None:
     floor = max(1.56e-8, RECORD["summary"]["DG1"]["max_rel"])
     assert floor <= v4["path_independence_rel"] <= floor * 1.01
     assert float(f"{v4['path_independence_rel']:.3g}") == v4["path_independence_rel"]
+
+
+def _dg3_view(entry: dict[str, Any]) -> dict[str, Any]:
+    view = {name: entry.get(name) for name in DG3_FIELDS}
+    if view["certificate"]:
+        view["certificate"] = {k: v for k, v in view["certificate"].items() if k != "wall_s"}
+    return view
+
+
+def _fired() -> list[str]:
+    return sorted(
+        {k for n in FULL for k, e in RESULTS[n].items() if e["round2_trigger"] == "certificate"}
+    )
+
+
+def test_dg3_where_the_trigger_did_not_fire_every_entry_is_wo5s_bitwise() -> None:
+    fired = _fired()
+    refused = sorted(
+        {
+            key
+            for name in FULL
+            for key, entry in WO5[name].items()
+            if entry["stage"] == "certificate" and "round2_steps" not in entry["stages"]["S3"]
+        }
+    )
+    assert fired == refused == ["i10", "i20", "i35"]
+    single = [(n, k) for n in RESULTS if n not in FULL for k in RESULTS[n]]
+    full = [(n, k) for n in FULL for k in RESULTS[n] if k not in fired]
+    assert (len(single), len(full)) == (93, 2 * 58)
+    for name, key in single + full:
+        assert _dg3_view(RESULTS[name][key]) == _dg3_view(WO5[name][key]), (name, key)
+    for run in RESULTS.values():
+        for entry in run.values():
+            if entry["round2_trigger"] != "certificate":
+                assert entry["round2_trigger"] == (
+                    "defect" if "round2_steps" in (entry["stages"].get("S3") or {}) else None
+                )
+    summary = RECORD["summary"]["DG3"]
+    assert summary["pass"] is True and summary["fired"] == fired and summary["differ"] == []
+
+
+def test_dg3_where_the_trigger_fired_the_outlet_is_the_probes() -> None:
+    for name in FULL:
+        for key in _fired():
+            assert RESULTS[name][key]["tube_outlet"]["temperature"] == PROBE_T_OUT[key]
+
+
+def test_dg4_where_the_trigger_fired_certificate_2_and_both_routes_agree() -> None:
+    for name in FULL:
+        for key in _fired():
+            entry = RESULTS[name][key]
+            assert entry["outcome"] == "ok"
+            assert entry["certificate_round1"]["kpi_drift_ok"] is False
+            assert entry["certificate_round1"]["kpi_drift_rel_max"] > 1e-3
+            assert entry["certificate"]["kpi_drift_rel_max"] <= 1e-5
+            assert entry["defect_round1"] <= 1e-7
+            for route in ("v3_direct", "cold_march"):
+                other = RESULTS[route][key]
+                assert other["outcome"] == "ok"
+                assert _relative(entry["tube_outlet"], other["tube_outlet"]) <= REL
+    assert RECORD["summary"]["DG4"]["pass"] is True
