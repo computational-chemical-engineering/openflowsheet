@@ -437,3 +437,243 @@ workstation work order); text in `docs/decision-register.md`.
 
 mpmath 1.3.0 and scipy 1.15.3 (main's venv). The JSON is written with sorted keys and Python's shortest float repr;
 `floors_bound` stores powers of ten so that a platform's libm cannot move a byte.
+
+## 14. Rulings R1 (build-lane questions of WO1 and WO3)
+
+Design lane, `specifier`, LINE07-PRISMA-R1 (2026-12-17; base f394974c). Answers DECISION PRISMA-WO1-2 (a) to (c)
+and the five questions WO3 stopped on. Authority: sections 1 to 13 and the accepted amendments (ADR 0064 Amendment
+8, ADR 0062 PRISMA-A2, ADR 0063 PRISMA-A3, ADR 0061 Amendment 2). Two rulings need text beyond them (14.8); the build
+lane proceeds on these rulings and the branch's merge waits for that card. **This section supersedes** section 1.4's
+"phase = `SOLID(model=<id>)`" and its sentence leaving the sorbent's property names to a build-lane mapping; nothing
+else above changes. Codes and pointers marked *measured* were taken at f394974c with `records.validate` on the F3
+fixture `parameter-set-maximal` with one entry changed.
+
+### 14.1 R1-0: the sorbent in the composition (conventions, `_temperature_box`, `_kij`)
+
+**Binding.** A substream's lock composes an isotherm phase model when it matches an *isotherm set*: a
+`parameter_set` with at least one `isotherm_*` entry. Its sorbent is the component matched (ADR 0061 D5, the lock's
+own matching by record SHA or InChIKey) to the single index of its `isotherm_t_ref` entry; its adsorbates are the
+components matched to the second index of its other entries. The model is `SOLID(model=<the set record's id>)` of kind
+`langmuir-iast-v1` (record ids, `^[A-Za-z0-9][A-Za-z0-9_.:-]*$`, fit `labels._RENDERED`). In 0.7 a substream has at
+most one isotherm set; a second is `construct_unavailable(isotherm_set:several:<substream>, design-lane)`. Only a
+native method composes it (`cubic.pr-v1`); a delegating method keeps refusing a set it does not read
+(`records_not_delegable`, unchanged).
+
+**Partition** in `compose_native` (`methods/native.py:279`): the sorbent's record goes to `IsothermParameters`
+(`molar_mass`, and `solid_cp`, `solid_density` in its anchor phase, 14.4); every other substream record is a fluid
+record, and only fluid records reach `factory.parameters`, `_kij` and `_temperature_box`. The provider's `components`
+are the substream's in substream order, sorbent included; its evaluator is `AdsorbedMethod(components, fluid face,
+[LangmuirIast])`; `describe_method().phase_models` is `AdsorbedMethod.phase_model_supports()`, so `FLUID` holds the
+fluid components, `SOLID(model=<id>)` holds `LangmuirIast.support`, and `phase.labels.confined_components` gives
+exactly the sorbent.
+
+**`_temperature_box`** (`native.py:398`) stays the intersection of the fluid records' `ideal_gas_cp` validity (the
+adsorbates are among them, so h_ig is inside its range). The set's `validity` is not intersected into it: it is the
+model's own `out_of_domain` when the slot is evaluated (DECISION PRISMA-WO1-5, A18). *Rejected:* intersecting it
+(refuses states with a dormant sorbent whose slot is never evaluated; adds nothing where it is).
+
+**`_kij`** (`native.py:367`) reads the non-isotherm sets only, as today. An isotherm set with an entry that is not
+`isotherm_*`, and a `cubic.pr_kij` entry with an index matched to the sorbent, are `records_not_delegable(<method>,
+<substream>)`, the existing code for a set the method does not read. *Rejected:* passing over a sorbent k_ij (silence
+for a mis-keyed set).
+
+**Reference state.** The sorbent's native datum in a composition is zero: h_s(T°) = s_s(T°) = 0 in section 2.4's H
+and S. Its formation enters once, through `convention.shifts` (`methods/convention.py:149`), as every other
+component's does. The composition's `AnchorEvaluator` answers for the sorbent `phases(sorbent) = (a,)`, with a its
+record's `anchor_phase`, which must be the `s:<form>` carrying both `solid_cp` and `solid_density` (else
+`records_not_delegable`), and `evaluate(sorbent, a)` = the model's own pure-framework value at (T°, P°),
+`AnchorValue(h_s^0(T°) + v̂_s (P° − P°), s_s^0(T°))`, which is (0.0, 0.0) exactly; for every other component it
+answers as `CubicAnchors` (`methods/cubic_pr.py:487`). D4 then gives Δ_s = Δf h°_s(a) and Δˢ_s = s°_s(a), or Q2.R4's
+0 with the notice `entropy_datum(<sorbent>)` when the record has no formation. On ELEMENTAL-ref-v1 this is section
+1.2's "formation values when present, else 0", read as the shifted values. `IsothermParameters.sorbent_h_ref` and
+`sorbent_s_ref` (`methods/isotherm.py:123-124`) are removed in the wiring commit, with the two arguments at
+`tests/prisma/test_isotherm_model.py:107-108` (both 0.0 in `reference.json`): a second entry point for a datum is how
+it gets counted twice. No reference value moves. *Rejected:* baking the formation into the model and reporting it as
+the anchor value (totals agree, but the datum lives in two places and `shifts` reports Δ_s = 0 for a sorbent that has
+formation data); a bridge (no method evaluates a sorbent in another phase).
+
+**Identity.** `isotherm.py` computes the slot, so it joins `cubic.pr-v1`'s implementation modules and the method's
+self_sha256 moves. `cubic.pr-v1` is in no released registry (*measured*: absent from `v0.6.0`'s
+`registry/builtin/methods.json`), so every pin it moves is re-pinned in the same commit with its reason (pre-1.0
+policy). F0 is expected unchanged; a move of F0 is a STOP. A composition without an isotherm set is unchanged bitwise.
+Assertions PRISMA.A22, A23.
+
+### 14.2 R1-1: the phase of `isotherm_*` entries
+
+**`phase: null`** on every `isotherm_*` entry. Record phase tokens are `ig|aq|l|s:<form>` (ADR 0061 D3,
+`$defs/phase`), and the model id is a composition name that a record cannot know. Precedent: `wilson_lambda`, a
+liquid-phase parameter stored with phase null. The key (property, null, indices) then admits one value per
+(sorbent, adsorbate) pair. *Rejected:* widening `$defs/phase` with `SOLID(model=<id>)` (a frozen-schema change for a
+name owned by the method side); the sorbent's `s:<form>` (claims a property of the pure framework, and two forms would
+admit two values for one pair). *Measured:* phase `SOLID(model=x)` is `record_schema_invalid(/entries/<i>/phase)` by
+the schema, and `s:MOF` on a core id whose row says null is the same code and pointer by the core table
+(`records/validate.py:323`). Card sentence 14.8 (b). Assertion PRISMA.A24.
+
+### 14.3 R1-2: quantity kinds
+
+Section 9.2 does not cover them, and a namespace does not avoid them: every constant entry needs a registered kind
+(`_form_errors` calls `_si`, `records/validate.py:284`); *measured:* `isotherm.q_sat` with kind `specific_amount` is
+`record_unit_invalid(/entries/0)` today. ADR 0062 D1 gains three kinds, additively as X17-A1 added four:
+
+| Kind | SI unit | Dimension (L, M, t, Θ, N, I, J) | Exclusive lower bound | Used by |
+| --- | --- | --- | --- | --- |
+| `specific_amount` | `mol/kg` | (0, −1, 0, 0, 1, 0, 0) | none | `isotherm_q_sat` (IUPAC's "specific amount adsorbed") |
+| `reciprocal_pressure` | `1/Pa` | (1, −1, 2, 0, 0, 0, 0) | none | `isotherm_b_ref` |
+| `mass_density` | `kg/m3` | (−3, 1, 0, 0, 0, 0, 0) | 0 | `solid_density` |
+
+q_sat > 0 and b_ref > 0 are the set's rules (14.4), not the kinds', as for `pressure`. Q stays `molar_enthalpy`,
+T_ref `temperature`, c_p `molar_heat_capacity`. Rows go into `schemas/units.json`, the three tables of
+`units/__init__.py` and the kind enum of `schemas/quantity.schema.json` (agreement tests
+`tests/test_schemas_p01.py::test_units_json_and_the_python_table_agree` and
+`::test_quantity_schema_kind_enum_matches_the_unit_table`). That enum is served, so the served MCP tool list
+moves; register it with a `without_prisma` link as F2 and X17 did. X17-A1 edits the same tables on `wp/X17`; the second to merge rebases.
+*Rejected:* existing kinds by reparametrising: q_sat per formula unit ties the set to one record's formula unit (the
+confusion N5 measures at 13 %); 1/b in Pa renames the accepted `isotherm_b_ref`; density as `molar_volume` rewrites
+section 1.4's accepted "density kg/m3" and turns a published value into a transformed one. Card sentence 14.8 (a).
+Assertion PRISMA.A26.
+
+### 14.4 R1-3: core ids, not namespaced ids
+
+Parameter-set core ids, `CORE_PROPERTIES["parameter_set"]` (`records/model.py:83`); ADR 0061 Amendment 2 adopts these
+names, which is D4's "additive amendment":
+
+| Id | Form | Kind | Phase | Indices | Value |
+| --- | --- | --- | --- | --- | --- |
+| `isotherm_q_sat` | constant | `specific_amount` | null | [sorbent, adsorbate] | finite, > 0 |
+| `isotherm_b_ref` | constant | `reciprocal_pressure` | null | [sorbent, adsorbate] | finite, > 0 |
+| `isotherm_q` | constant | `molar_enthalpy` | null | [sorbent, adsorbate] | finite, any sign |
+| `isotherm_t_ref` | constant | `temperature` | null | [sorbent] | finite, > 0 |
+
+Component core ids, new (card sentence 14.8 (b)):
+
+| Id | Form | Kind | Phase | Meaning |
+| --- | --- | --- | --- | --- |
+| `solid_cp` | constant | `molar_heat_capacity` | class `s:` (any `s:<form>`) | J/(mol K) per formula unit |
+| `solid_density` | constant | `mass_density` | class `s:` | kg/m3 of the crystal |
+
+`CoreProperty.phase` gains the value `"s:"` (`PHASE_CLASSES[-1]`), meaning the class: `_core_errors` compares by
+`phase_class` for such a row and exactly otherwise. With these entries and no formation, D6 step 3 derives the anchor
+`s:<form>`, with no `anchor_defaulted`.
+
+**Set structure** (record validation, `_set_errors`, for a set with any `isotherm_*` entry). Each breach is
+`isotherm_parameter_invalid(<set id>, <key>, <property>)`, entries taken in normalised order:
+(i) exactly one `isotherm_t_ref`, with one index s (the sorbent) and a value > 0; when it is missing, key = the first
+index of the first `isotherm_*` entry; a second one names its own index;
+(ii) every other `isotherm_*` entry has indices [s, a] with a ≠ s; else key = its last index;
+(iii) each adsorbate a has all three of q_sat, b_ref and q; property = the first one missing in table order;
+(iv) the values of the table above (key a, or s for T_ref);
+(v) no `isotherm_*` entry carries its own `validity` (the set's is the domain, 1.5);
+(vi) the set's `validity` names `T` only; another variable is the existing `validity_range_invalid(/validity,
+<variable>)` (the generic set rule admits `P`).
+*Rejected:* `isotherm.*` namespaced ids. X17's precedent served another need: X11 owns transport core ids in 0.8 and
+X17 must not move component record SHAs. Here the sorbent record is new, Amendment 2 already adopts core-syntax
+names, `solid_cp` and `solid_density` belong to every solid (F6's too), and moving a namespace to core later renames
+entries and moves every SHA that carries them. Assertions PRISMA.A24, A25.
+
+### 14.5 R1-4: construct strings for A16 and A17
+
+`construct_unavailable` keeps its two params; the names go inside `construct`, after a fixed prefix, as in
+`flash_face:<spec>:adsorbed`:
+- **A16:** `construct_unavailable(sorbent_basis:kg:<component id>, design-lane)`, once per confined component whose
+  record has `amount_basis: kg`; the id is the revision's `component_set` id.
+- **A17:** `construct_unavailable(reaction:confined_sorbent:<reaction_set id>/<reaction id>/<component id>,
+  design-lane)`, once per (reaction, confined component in its stoichiometry, any coefficient). Reaction ids are unique
+  only within their set (`revision_v2/validate.py:176`); `/` is outside the uid alphabet, so the three ids split
+  unambiguously.
+- **Foundation `design-lane`:** both are 0.8 design passes (1.1), like the adsorbed-slot refusals A15 keeps. Not `F4`:
+  `v2_admission` drops F2's `construct_unavailable(<c>, F4)` as previews on the compiled branch (`_f4_preview`,
+  `application/validation.py:595`), so the revision would be admitted. Not `F5`: F5 is in this version.
+*Rejected:* a new catalogue code with a component slot (a released code for two 0.8 placeholders); the bare
+`sorbent_basis:kg` (names no component, which A16 requires). Assertion PRISMA.A27.
+
+### 14.6 R1-5: where `confined` comes from
+
+**From the records, at validation.** On `v2_admission`'s compiled branch, beside
+`units_v2.binding.with_record_components` (`units_v2/binding.py:167`; the same record-stack reads and the same
+`data_unavailable` skip), `ValidationContext.confined` is the set of sorbents of the isotherm sets listed in
+`component_set.parameter_sets`, each `isotherm_t_ref` key matched to a component by the lock's D5 matching (one
+function, reused). The A16 rule (a confined component whose facts say `kg`) and the A17 rule (in `reactions()`,
+`revision_v2/validate.py:212`) are F2 errors. A populated `confined` also makes the existing
+`solid_role_conflict(<sorbent>)` (`revision_v2/validate.py:261`) live, as Q8.R2 intends. *Rejected:*
+`phase.labels.confined_components` of a method composed at validation (validation composes nothing today, and a
+`kg`-basis sorbent fails composition for want of a molar mass before its confinement is known, so A16 could never be
+emitted); a revision member listing confined components (a second statement of what the set states, free to disagree
+with it). Under R1-0 the composed description holds the same set; PRISMA.A27 asserts the equality.
+
+### 14.7 Assertions added
+
+Every expectation below is a code, a string or an exact float, except A22's one tolerance.
+
+- **PRISMA.A22** (R1-0, convention) `cubic.pr-v1` composed on ELEMENTAL-ref-v1 over {CO2, N2, S1} with set NE:
+  `describe_method().anchors["S1"] == ("s:crystal", AnchorValue(0.0, 0.0))` exactly. S1 without formation:
+  `shifts["S1"] == 0.0`, `entropy_shifts["S1"] == 0.0`, notice `entropy_datum(S1)`. S1 with formation in `s:crystal`
+  h = −1.0e6 J/mol, s = 200 J/(mol K): `shifts["S1"] == -1.0e6`, `entropy_shifts["S1"] == 200.0` exactly, and at M1-M8
+  the slot's shifted H with that formation minus H without it equals n_S·(−1.0e6) within **1e-12 relative**.
+  Floor: a binary64 replica of `shift_flow`'s operation order at M1-M8 with Δf h° ∈ {−1e6, −2.5e6, 3.3e5} errs by at
+  most 1.2e-16 relative (*measured* this pass), margin ≥ 8e3; the defects it catches (sorbent shift dropped, or
+  counted twice through the removed fields) err by 1.
+- **PRISMA.A23** (R1-0, partition) Same composition: provider `components` in substream order with S1;
+  `phase_models` = (`FLUID` over {CO2, N2}, `SOLID(model=<set id>)` over S1's support);
+  `confined_components(...) == ("S1",)`; `capabilities.domain["T"]` equals the fluid records' `ideal_gas_cp` box with
+  the set's validity [273.15, 473.15] present; a `cubic.pr_kij` CO2-N2 set beside NE is read. `records_not_delegable`
+  for (a) a `cubic.pr_kij` entry inside the isotherm set, (b) a `cubic.pr_kij` entry indexed on S1, (c) S1 without
+  `solid_density` in its anchor phase; `construct_unavailable(isotherm_set:several:<substream>, design-lane)` for two
+  isotherm sets. Control: at f394974c the same call is `records_not_delegable` (`parameters_from_records` refuses S1).
+  Every existing `cubic.pr-v1` test passes unchanged (the no-isotherm path, bitwise).
+- **PRISMA.A24** (R1-1, R1-3, records) S1 as a record (`synthetic: true`, `amount_basis: mol`, `molar_mass` 0.125
+  kg/mol, `charge: 0`, `elements: null`, `solid_cp` 112.5 J/(mol K) and `solid_density` 1500 kg/m3 on `s:crystal`)
+  registers with no error and anchor `s:crystal`, no `anchor_defaulted`. Set NE (S1, CO2, N2; phase null) registers
+  with no error. With i the entry's index in the normalised record: `solid_cp` on `ig` or null, and an `isotherm_*`
+  entry on `s:crystal` or `SOLID(model=x)`, are `record_schema_invalid(/entries/<i>/phase)`; `isotherm_q_sat` with kind
+  `dimensionless`, or with unit `mol/g`, is `record_unit_invalid(/entries/<i>)`. Control (*measured* at f394974c): an
+  `isotherm_q_sat` entry is `record_schema_invalid(/entries/<i>/property)` today.
+- **PRISMA.A25** (R1-3, set structure; extends A19) One case per rule (i) to (vi) of 14.4 with its exact code and
+  params; set NE passes.
+- **PRISMA.A26** (R1-2, kinds) `KINDS`, `KIND_SI_UNITS`, `KIND_LOWER_BOUNDS_EXCLUSIVE` and `schemas/units.json` carry
+  14.3's three rows exactly and `tests/test_schemas_p01.py` passes; the served-list move is registered, and
+  `without_prisma` restores the previous digest exactly.
+- **PRISMA.A27** (R1-4, R1-5, validation) Through `v2_admission(revision, records)`: a revision over {CO2, N2, S1}
+  with set NE and one `std.flash` has `confined == {"S1"}`, equal to `set(confined_components(...))` of its composed
+  method, and carries neither refusal below. S1 with `amount_basis: kg` (fed by mass): outcome `refused`, refusals
+  contain `construct_unavailable(sorbent_basis:kg:S1, design-lane)`. Reaction `r1` of set `rs` naming S1: refusals
+  contain `construct_unavailable(reaction:confined_sorbent:rs/r1/S1, design-lane)`. Controls: both revisions without
+  NE in `parameter_sets` carry neither refusal (an empty `confined` cannot pass this); S1 in a `solid` substream gives
+  `solid_role_conflict(S1)`.
+
+Work orders: A24 to A26 and A27 without its equality clause are WO3's (with R1-5's `confined` source); A22, A23,
+A27's equality clause and the wiring of R1-0 go to a WO after WO2 (or WO2's second part), since WO5's compiled
+`std.flash` example needs them.
+
+### 14.8 ADR text that needs a card (one card for both)
+
+- **(a) ADR 0062, Amendment PRISMA-A2, appended:** "D1 gains three quantity kinds (additive): `specific_amount`
+  `mol/kg` (0,−1,0,0,1,0,0), `reciprocal_pressure` `1/Pa` (1,−1,2,0,0,0,0), `mass_density` `kg/m3` (−3,1,0,0,0,0,0);
+  exclusive lower bounds none, none and 0."
+- **(b) ADR 0061, Amendment 2, appended:** "Isotherm entries carry `phase: null` (D3's tokens do not include
+  `SOLID(model=<id>)`; registration section 14 corrects section 1.4). The core component ids gain `solid_cp`
+  (constant, `molar_heat_capacity`) and `solid_density` (constant, `mass_density`), each on a phase of the
+  `s:<form>` class."
+
+R1-0, R1-4, R1-5 and the four parameter-set core ids are inside the accepted text.
+
+### 14.9 Open, not ruled here (each with a default)
+
+- **WO1-F1** (A3's margin at M2, column S; *needs a ruling*, the fact is measured: 5.0e-11 against 1e-10). Not in
+  this brief. Default: WO1's reading, the column's scale is max(largest |n_k ∂ln f_k/∂n_j|, 1); ruled in the
+  package's `reviewer` round.
+- **`isotherm:<kind>`'s foundation** (WO1 wrote `F5`; *design consistency*). Default: `design-lane` in the wiring
+  commit, for 14.5's reason (F5 is in this version); unreleased, so no released byte moves.
+- **A22's floor in the generator** (*needs a fact from the implementation*). This pass commits section 14 alone, so
+  the replica floor is not a generator claim. Default: the wiring WO logs its measured worst in
+  `docs/PRISMA_DECISIONS.md`; the generator gains it as claim C12 at its next change.
+
+### 14.10 What this section does not establish
+
+- No new science: these rulings are records, composition and refusal plumbing for the model of sections 1 and 2.
+  Section 10 stands unchanged.
+- The data-driven binding (one isotherm set per substream, native methods only) is the 0.7 reading of PRISMA-A3, not
+  a design for several sorbents, other isotherm kinds or delegating methods.
+- The record route and the composed description agree on the registered fixtures (A27); that is not a proof for
+  every lock.
+- A22's floor comes from a replica of `shift_flow`'s operation order, not from the implementation.
+- The kind names are this repository's; `specific_amount` follows IUPAC's adsorption term, not a unit standard.
