@@ -23,3 +23,11 @@ entry's `value` is the claimed tm_min and its `threshold` τ_tm."
 - W3 review S1 (`_Run.blocked` builds x̂ = result.x + d on a cyclic problem with the trial path): `docs/reviews/W3-review.md`
   in the main checkout (not on `wp/W3`); design round `docs/briefs/LINE07-D5.md`.
 - Finding W3-RV-1-F1: `docs/briefs/LINE07-D5.md`, `docs/LINE07_DECISIONS.md`.
+
+## ADR 0064 Amendment 6 (DECISION W3-A2-1, 2026-12-17)
+
+- Action text: "accept ADR 0064 Amendment 6 (the C > 1 near band contains 0; STAB1.A2's vanishing state is
+  near_threshold)". Text in `docs/adr/0064-F5-phase-equilibrium.md` (Amendment 6, Proposed); ruling in
+  `docs/W3_DECISIONS.md` W3-A2-1. wp/W3 does not merge before it is signed.
+- X11-FD1 (`docs/derivations/X11-registration.md` §9 on wp/X11): profile `w3`'s `ideal_gas_cp` origin {computed} ->
+  {measured} (ADR 0061 D12), five record SHAs re-pinned; a W3 work item before the merge, covered by the X11 card.
