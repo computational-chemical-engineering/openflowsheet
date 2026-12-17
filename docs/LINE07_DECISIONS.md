@@ -4283,3 +4283,5 @@ it. P1 code complete; next PERF-6.
 - 2026-12-17 08:20Z Launched X09-WO3b (opus-engineer, wp/X09 e8cde605) and X10G-WO3 (opus-engineer, brief
   docs/briefs/LINE07-X10G-WO3.md, wp/X10G 90c1758d). Code-health rule (LINE07-CH-1) added to WO3b by message, in
   X10G-WO3's brief.
+- 2026-12-17 07:57Z Correction: the three entries above stamped 08:05Z, 08:50Z and 08:20Z happened at about 07:48Z,
+  07:55Z and 07:50Z (`date -u` 07:56Z at the commit). The cards' `executed.at` was rewritten to 07:55Z.

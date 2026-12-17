@@ -91,10 +91,10 @@ its notice prints `SUMMARY pole0 ci 49981808796 ...`.
 4. Then per-branch reviewer, close-out, CI, merge; exit harvest; line items; REL070.
 
 
-**Card actions of 12-17 07:3x all executed 08:50Z** (LINE07_DECISIONS; branch heads: X09 e8cde605, X10G 90c1758d, X11
+**Card actions of 12-17 07:3x all executed 07:55Z** (LINE07_DECISIONS; branch heads: X09 e8cde605, X10G 90c1758d, X11
 ced1a2f8, X17 bafc6fc0, PRISMA 2e1963b4, W3 72fba854). Amendment naming: DECISION LINE07-AMNUM-1.
 
-Cards open at hub: `ofs-line07-codehealth` (filed 12-17 ~08:10Z; A pay down 5 largest new modules on wp/CH07 before REL070,
+Cards open at hub: `ofs-line07-codehealth` (filed 12-17 ~07:50Z; A pay down 5 largest new modules on wp/CH07 before REL070,
 B = A + CI codehealth blocking, C = rule only, debt to 0.8; DECISION LINE07-CH-1). Verify before acting; write `executed`.
 Waiting for the user: PrISMa WO4's Zenodo download approval. Parked to 0.8: K0e, K1, F5 start flash, batch interface,
 ADR 0080 D7.9 question.
