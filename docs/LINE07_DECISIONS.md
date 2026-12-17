@@ -4139,3 +4139,5 @@ it. P1 code complete; next PERF-6.
   proposed (next free R-1111). Card `ofs-line07-x11-adr` requested from hub (A recommended: fit + flag in 0.7,
   estimator and fetchers to 0.8; B +Joback; C +NIST fetcher). FD1 for W3 (profile w3 `ideal_gas_cp` origin
   {computed} -> {measured}, five record SHAs re-pinned) queued as a W3 item after W3-MM2.
+- 2026-12-17 ~03:55Z Hub filed `ofs-line07-x11-adr` (A/B/C, rec A; hub note: A narrows scope B, no option keeps
+  both estimation and a fetcher). PrISMa recon launched (`docs/briefs/LINE07-PrISMa-recon.md`) in slot 2.
