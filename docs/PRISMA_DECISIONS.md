@@ -25,3 +25,76 @@ reversible. Append-only. Authority: `docs/derivations/PrISMa-registration.md` (t
   extrapolate with a notice. Reason: the property-method rule. Reversible by: an amendment. R-1115.
 - **DECISION PRISMA-S-7** The Zenodo extract -> WO4 on the workstation; A21 blocked until then. Alternative: none
   without download approval. Reason: the session's permission layer refused the download. R-1116.
+
+## PRISMA-WO1 (build lane, opus-engineer, 2026-12-17; base 8fca10ed)
+
+- **DECISION PRISMA-WO1-1** (premise Q2, registration 8) Can a `SOLID` phase model of a composed method read the
+  method's `h_ig`, `s_ig` of the adsorbates without a new interface? -> **Yes.** Grep: `methods/cubic_pr.py:279`
+  `CubicPR.ideal_gas(temperature) -> (h_ig, c_p, s_ig at P°)`, each (N, C), native datum 0 at (T°, P°). Call:
+  `CubicPR(params).ideal_gas([298.15, 310.15])` with c_p 37.1, 29.1 J/(mol K) gives h = (0, 0), (445.2000000000005,
+  349.2000000000004) and s = (0, 0), (1.4639413600354314, 1.1482666732353384) = c_p (T − T°), c_p ln(T/T°) to an
+  ulp. The model takes that callable (`isotherm.IdealGas`, the same signature); no protocol changes. Limit: only a
+  native method has it at any T (a delegating method exposes its `ig` anchor at T° only). Reversible by: 9.3's
+  amendment carrying an interface if a delegating method must host an isotherm.
+- **DECISION PRISMA-WO1-2** "Registration in the method composition" -> `isotherm.AdsorbedMethod` (a method's fluid
+  face plus its isotherm models as one `PhaseModelEvaluator` with the `supports` mapping F5 reads) and
+  `isotherm.check_kind` (`construct_unavailable(isotherm:<kind>)`). **Not done here:** `native.compose_native`
+  reading an isotherm `parameter_set` from the lock. It needs (a) the sorbent record's property names for c_p and
+  density (WO3's mapping DECISION), (b) a route for the sorbent's anchor into `convention.shifts` (registration 1.2
+  gives the value, formation of `s:<form>` else 0, but `CubicAnchors` evaluates `ig` only and bridges `s:` anchors),
+  (c) `_temperature_box` and `_kij` to pass a sorbent record and `isotherm_*` entries, which they refuse today.
+  Alternative: wire it now, guessing (a) and (b). Reason: (a) is WO3's, (b) is a convention question for the design
+  lane. Consequence: no `COMPILER_MODULES` file and no descriptor's implementation set changed, so no digest moves
+  (identity below). Reversible by: WO2 or WO3 adds the wiring and registers the digest move.
+- **DECISION PRISMA-WO1-3** A5's scale for S and s̄ -> abs(value) + R (entropy's unit), not + RT read literally.
+  Alternative: + RT (looser by T). Reason: dimensionally consistent and stricter; it passes. Reversible by: one
+  constant in `tests/prisma/test_isotherm_model.py`.
+- **DECISION PRISMA-WO1-4** ψ root (registration 2.2, "any safeguarded method") -> Newton from the lower bound
+  −q_min ln(1 − Σθ), which rises monotonically because Φ is convex and decreasing, clipped to the upper bound
+  −q_max ln(1 − Σθ), stopped when an iterate no longer rises (at most 100 steps). At equal capacities both bounds are
+  the root (claim C1's closed form). Alternative: bisection to adjacent doubles (the generator's replica). Reason:
+  about six vectorised steps instead of about sixty. Reversible by: `isotherm.spreading_pressure`.
+- **DECISION PRISMA-WO1-5** A temperature outside the set's validity -> `IsothermRefusedError("out_of_domain",
+  {what, value, low, high, unit, detail})`, detail in the catalogue's `detail_pattern` form. It carries code and
+  params, not a `Coded`: codehealth's `repo-layers` contract flags a new `methods -> registry.tokens` edge, and
+  `methods` does not import `phase`, so WO2 builds the `Coded` and maps it to the flash's refusal. A component outside the support (a gas without isotherm
+  entries) and the sorbent in the fluid's fields are NaN, as the test faces do; WO2's PH rows must not multiply such
+  a NaN by a zero amount. Reversible by: WO2.
+- **FINDING PRISMA-WO1-F1** (for the design lane; not a stop, A3 passes) A3's margin at M2, column S, is 2 (5.0e-11
+  against 1e-10; every other column ≤ 3.5e-15). Cause: A2's identity recovers ∂ln f_S/∂n_S = 3.9e-8 by adding 1/n_S −
+  1/n_tot (0.0625 each) to ln φ's ∂/∂n, so the absolute rounding ulp(0.0625) = 1.4e-17 bounds the relative error near
+  3.6e-10. The registration's floor for A3 ("a few ε times the largest term") does not count the ln φ face. The
+  number is deterministic. Suggested reading: judge A3 against the larger of the column's largest term and 1 (the
+  size of n_k/n_k, the term A2's identity adds back), or state the M2 floor; the build lane changes nothing until
+  ruled.
+- **DECISION PRISMA-WO1-6** Whole-tree `ruff check .` failed at base 8fca10ed on the specifier's generator
+  `docs/derivations/scripts/prisma_reference.py` (113 findings; `ruff format --check` also failed on it) -> formatted
+  it with `ruff format` (one unused import removed by `--fix`) and waived B023, E501, E731, N802, N803, N806 for that
+  one file in `pyproject.toml`, as for `x08_reference.py`. Alternative: rewrite its lambdas, closures and string
+  literals. Reason: the closures are called within their own loop iteration and the long lines are literals written
+  into `reference.json`; `--check` after the change: "PASS: reference.json reproduced; 61 claims hold". Reversible
+  by: reverting that one commit.
+
+### PRISMA-WO1 measured worst errors (tests/prisma/test_isotherm_model.py, M1-M8; tolerance in brackets)
+
+A1 ln f abs 2.49e-14 [1e-11]; A2 ∂ln f/∂n row-relative 2.34e-14, T ∂ln f/∂T 4.30e-15, P ∂ln f/∂P 6.57e-17 [1e-9];
+A3 Gibbs-Duhem 5.00e-11 (M2 column S; finding F1; every other column ≤ 3.5e-15), symmetry 2.08e-16 [1e-10];
+A4 H 1.53e-16, h̄ 1.22e-16 [1e-11], Cp 0 [1e-9]; A5 S 1.77e-14, s̄ 3.13e-15 [1e-11, scale WO1-3]; A6 V 1.63e-16,
+ρ 0 [1e-14]; A8 q 7.33e-16 [1e-12]; ψ against the reference 3.29e-15 (not gated). A7 (X1, X2 absent, all NaN), A18
+model side (393.15 K evaluates; 500 K `out_of_domain`, temperature, 500.0, [273.15, 473.15], detail matches the
+catalogue pattern), the kind refusal and parameter refusals pass. 51 tests.
+
+### PRISMA-WO1 identity
+
+No digest moved: `isotherm.py` is in no descriptor's implementation set and not in `COMPILER_MODULES`, and no file of
+either changed (DECISION PRISMA-WO1-2). Measured at the WO1 tree: F0 PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61,
+M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `registry_builtin.py --check` clean (95 descriptors);
+`tests/test_f1_builtin_identity.py` 6 passed. No re-take was needed, so the bitwise comparison of F5 cold/c1/c2, PERF
+fresh and FB-04 against 8fca10ed was not run (no pinned value can move without a moved digest or a changed solver
+file). Suites: `tests/f5` 666 passed, 1 skipped, 13 xfailed; surface suites 2545 passed, 28 skipped.
+
+Code health: `codehealth diff --base main --head 740847ef` "DIFF PASS ... 1 touched files, debt 0.00 -> 0.00, 0
+failure(s)" (the first run flagged the new `methods -> registry.tokens` edge; fixed by WO1-5). The `tests/f5` and
+surface-suite counts above ran at the tree before that fix, which changed only `isotherm.py` (imported by no other
+module) and its test; whole-tree ruff, ruff format, mypy on `isotherm.py` and `tests/prisma` (51 passed) re-ran
+after it. **Not done in WO1:** `compose_native` wiring (WO1-2); finding F1 awaits the design lane.
