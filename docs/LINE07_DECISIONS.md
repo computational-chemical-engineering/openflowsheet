@@ -4674,3 +4674,11 @@ it. P1 code complete; next PERF-6.
   manifests 861 passed; tests/x09 95; F0 PASS; registry, f1, matrix, doc_pages, legacy index clean; whole-tree ruff and
   format clean. Spot-check: manifest status tested. **X09-WO6 PASS.** X09-WO6-1 (thermo wall_s null, no record holds
   it) accepted. Next for X09: reviewer.
+- 23:39Z (12-18): PRISMA-WO3b (sonnet-implementer) head 6332eb02 on registration §14: A16, A17, A19, A24-A26 pass, A27
+  without its equality clause (WO2's); tests/prisma 77; battery 3283 passed 0 failed (prisma, msg, f1, structure_v2,
+  perf2, f8 route, t07, t08_w2, m07a chain, schema, X06, M02/M04); F0 PASS; registry clean; generator --check PASS;
+  whole-tree ruff and format clean; codehealth 167.50 -> 167.50. Moved: served D_18 68933ab5 (c_18 `without_prisma`
+  restores D_17 46ab5311), list_models 7e52d1e4; compiler b85bace6 -> 5bff6cc6 (units/__init__.py), F1 cert ad0e2180 ->
+  2fc83c8f, F5D 5ee0b9cf -> a85d7e16 after bitwise proof vs b2467c1e (F5 8082 leaves, FB-04 2206, PERF fresh).
+  Orchestrator spot-check: compiler_sha256() at head equals the pin (below). **PRISMA-WO3b PASS.** Merge conflict
+  note: X11, X17 and PRISMA all add a c_18 link and kinds; the later merges renumber and rebase digests.
