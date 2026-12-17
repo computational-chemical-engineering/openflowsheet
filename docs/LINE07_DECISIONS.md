@@ -4236,3 +4236,9 @@ it. P1 code complete; next PERF-6.
   amendment 6 -> **7** (687f457f): wp/W3 already holds ADR 0064 Amendment 6 (W3-A2). Card `ofs-line07-x09-fl1`
   filed by hub (A rec). X09-WO3 launched (Part 1 the FL1 test split, Part 2 route cases A12-A16),
   `docs/briefs/LINE07-X09-WO3.md`. Running: X10G-WO1, X09-WO3; CI 49981808796.
+- 2026-12-17 06:34Z X10G-WO1 judged PASS (wp/X10G eb33711e; code fb74be32): classifier in admission order, table v3,
+  limitations file. Orchestrator rerun `coverage_matrix.py --check` exit 0, 132 triples, classes 50/3/13/44/22 (the
+  registered base). Engineer: 0 class / counterpart mismatches vs x10g_reference.json; M1-M3, M6 exit 1; f6 588 passed
+  1 xfailed at base and head; F0 PASS; surface 2545. Table v3 is Amendment 8 (3): wp/X10G merges after card am8.
+  Mutation scripts kept at ~/.cache/line07/x10g_{mutations,m6}.py. X10G-WO2 launched (sonnet-implementer),
+  `docs/briefs/LINE07-X10G-WO2.md`. Running: X09-WO3, X10G-WO2; CI 49981808796.
