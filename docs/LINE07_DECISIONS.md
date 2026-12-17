@@ -4015,3 +4015,10 @@ it. P1 code complete; next PERF-6.
   batch 64 = 53 x per point; dropped there because a serial flash search offers batches of 2 to 6 (about 3 x). The
   gain comes from callers with many independent states (flowsheet iterate, trial starts, Jacobian columns,
   certification points, sweeps and studies); which callers can batch is a premise check for the 0.8 design pass.
+- 2026-12-17 Batch interface, refined (chat with the user): per-state branching is a reason not to vectorize every
+  method, not a reason against the batched contract. Rule proposed for the 0.8 design: each method has one
+  implementation, either scalar (served in batches by a generic loop adapter, cost as today) or vectorized (a scalar
+  call is a batch of one), never both; vectorize only branch-light hot methods (activity models; cubic EOS, shown by
+  P2-c's 53 x); branch- and iteration-heavy hot methods (IAPWS-95) go to C++. The deciding premise is whether callers
+  supply large batches; if not, the item is worth about 3 x and is dropped. Batch N = N single calls bitwise must be
+  tested under numpy's SIMD dispatch (in the fingerprint, ADR 0080 D7.2).
