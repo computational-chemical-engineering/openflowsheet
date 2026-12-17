@@ -1,4 +1,4 @@
-"""F4-WO1: the vocabulary registry `vocab-v1` and its `vocab` validator in F1 (ADR 0063 D1)."""
+"""F4-WO1: the vocabulary registry (`vocab-v1`, now `vocab-v2`) and its F1 validator."""
 
 from __future__ import annotations
 
@@ -18,8 +18,9 @@ TABLE = {
 
 
 def test_version_and_the_eleven_items() -> None:
-    assert vocabulary.VERSION == "vocab-v1"
-    assert set(vocabulary.ITEMS) == {
+    """`vocab-v2` = the eleven items of `vocab-v1` unchanged plus X17's three (tests/x17)."""
+    assert vocabulary.VERSION == "vocab-v2"
+    assert set(vocabulary.ITEMS) - {"mu", "lambda", "D_ms"} == {
         "h", "s", "g", "v", "Z", "cp", "lnphi", "Psat", "Tsat", "h_ig", "s_ig"
     }  # fmt: skip
     for name, item in vocabulary.ITEMS.items():

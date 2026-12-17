@@ -91,7 +91,11 @@
         "segment_molar_volume",
         "enthalpy_flow",
         "mass_fraction",
-        "number_flow"
+        "number_flow",
+        "dynamic_viscosity",
+        "thermal_conductivity",
+        "diffusivity",
+        "electric_dipole_moment"
       ],
       "description": "ADR 0001 D1.3, plus `molar_mass` for ComponentRecord.molecular_weight and the two kinds `molar_heat_capacity` and `molar_volume` that the SYN-001 ComponentRecord parameters c_p and v_i need; the latter two are a P01 addition awaiting Fable's confirmation (docs/progress.md, 'Opus -> Fable, P01 handoff'). `temperature` and `temperature_difference` share a dimension and are not interchangeable. The last 14 are ADR 0062 D1's (F2-WO1)."
     }

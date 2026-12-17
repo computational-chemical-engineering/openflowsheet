@@ -109,6 +109,11 @@ _KIND_DIMENSIONS: Final[dict[str, Dimension]] = {
     "enthalpy_flow": (2, 1, -3, 0, 0, 0, 0),
     "mass_fraction": (0, 0, 0, 0, 0, 0, 0),
     "number_flow": (0, 0, -1, 0, 0, 0, 0),
+    # X17 registration decision 2a (ADR 0062 D1, additive).
+    "dynamic_viscosity": (-1, 1, -1, 0, 0, 0, 0),
+    "thermal_conductivity": (1, 1, -3, -1, 0, 0, 0),
+    "diffusivity": (2, 0, -1, 0, 0, 0, 0),
+    "electric_dipole_moment": (1, 0, 1, 0, 0, 1, 0),
 }
 
 _KIND_SI_UNITS: Final[dict[str, str]] = {
@@ -139,6 +144,10 @@ _KIND_SI_UNITS: Final[dict[str, str]] = {
     "enthalpy_flow": "W",
     "mass_fraction": "1",
     "number_flow": "1/s",
+    "dynamic_viscosity": "Pa s",
+    "thermal_conductivity": "W/(m K)",
+    "diffusivity": "m2/s",
+    "electric_dipole_moment": "C m",
 }
 
 _KIND_LOWER_BOUNDS_EXCLUSIVE: Final[dict[str, float | None]] = {
@@ -169,6 +178,10 @@ _KIND_LOWER_BOUNDS_EXCLUSIVE: Final[dict[str, float | None]] = {
     "enthalpy_flow": None,
     "mass_fraction": None,
     "number_flow": None,
+    "dynamic_viscosity": 0.0,
+    "thermal_conductivity": 0.0,
+    "diffusivity": 0.0,
+    "electric_dipole_moment": None,
 }
 
 KINDS: Final[Mapping[str, Dimension]] = MappingProxyType(_KIND_DIMENSIONS)

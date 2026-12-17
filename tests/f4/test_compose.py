@@ -89,7 +89,7 @@ def test_e_f4_1_i_describe_equals_the_legacy_provider_but_for_identity_and_d2(
     assert description.fluid_model == "split"
     assert [model.phase for model in description.phase_models] == ["LIQUID", "VAPOR"]
     assert all(model.support == legacy.components for model in description.phase_models)
-    assert description.vocabulary_version == "vocab-v1"
+    assert description.vocabulary_version == "vocab-v2"
 
 
 @pytest.mark.parametrize("identifier", sorted(METHODS))
