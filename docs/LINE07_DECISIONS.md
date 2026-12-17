@@ -4555,3 +4555,18 @@ it. P1 code complete; next PERF-6.
   `docs/briefs/LINE07-X09-R1.md` (architect) written; launches at the next free agent slot (X17-WO5b and PRISMA-WO1
   running). executed is written when the box rerun has selected (or not).
 - 20:22Z: hub PROCEDURE-CHANGE jobwatch v2 (shared/procedures/jobwatch.md): quiet runs allowed on TR09 for PERF timings (night, <= 30 min, one at a time, tell hub first); `jobrun --cancel`; jobwait exit 3 only OVERDUE/STALLED. LINE07_RULES run-jobs paragraph updated (pointer, not a copy).
+
+### 2026-12-17 21:00Z: X17-WO5b reported; X09-R1 architect launched
+
+- X17-WO5b (sonnet-implementer) head f49a1dc0: x17-transport-v1 as package data (record sha256 f0b3987c unchanged;
+  count 17 -> 18; new test), NOTICE X17 section (CoolProp, NSRDS-NBS 10, Lucas), CHANGELOG Unreleased +
+  limitations page (README left: pinned to released 0.6.0, X17-WO5-4); X17-WO5-2: resources.py is in COMPILER_MODULES
+  and the four composed methods' import closure; re-take after proof vs 62d63a0b (x, checks, outcomes, solve path,
+  Newton counters equal in every solve of PERF count mode F1/F4/F5/F5D cold+replay and F5 base/c1/c2): registry
+  8fd8f647 -> bda5e3a2, compiler 17feda87 -> 20810088 (orchestrator spot-check: compiler_sha256() = 20810088 = pin),
+  PRIOR 4b11c9b9 -> a95574e5, WITH_STAB1 3fda2e5b -> f884e42b, P0 83ac9871 -> 26db03eb, F1 cert a98b7f8e -> 338db23f,
+  F5D cert ec5be9aa -> b8c84579. test_a32 (inventory, ATTRIBUTED_DATA) fixed at 874acc1c. Manifest
+  evidence/X17/874acc1c.../manifest.json tested, 8 limitations; HARVEST_SIZE (132, 1346, 193) -> (133, 1354, 193).
+  tests/x17 119; F0 PASS; registry, f1; ruff, format, mypy clean; codehealth 67.30 (WO4 rise only). Not run: wheel
+  build (T08.A43). Orchestrator surface rerun at f49a1dc0 running before the judgment.
+- Launched X09-R1 (architect, `docs/briefs/LINE07-X09-R1.md`) on card ofs-line07-x09-n7 A.
