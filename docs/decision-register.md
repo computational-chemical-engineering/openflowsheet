@@ -20921,3 +20921,48 @@ claim `inconclusive`, so the run is UNVERIFIED instead of passing. Cost on F5's 
 
 **What would reopen it.** A state whose deciding minimum lies outside every start's basin on its branch (a missed
 witness with v2), or a measured cost that breaks the user's speed budget.
+
+## R-1100: X17 serves μ, λ of gas and liquid phases and gas Đ_ij from two property sources (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X17; text: `docs/derivations/X17-registration.md` section 1.1; generator
+`docs/derivations/scripts/x17_reference.py --check`, 27 claims; oracle `x17_oracle.py` (chemicals 1.5.2). Status:
+**proposed**.)
+
+**Chosen.** `transport.coolprop-v1` (μ, λ of one-component phases, CoolProp HEOS at (T, P) with the phase imposed) and
+`transport.kinetic-gas-v1` (Lucas μ_i, Chung λ_i, Wilke, Wassiljewa-Mason-Saxena ε = 1, Chapman-Enskog Đ_ij with
+Tee-Gotoh-Stewart LJ; vapour at ρ_r ≤ 0.05). Dense and liquid mixtures, liquid diffusion, Fick, polar λ: 0.8.
+
+**Rejected.** CoolProp's mixture transport (undocumented model, binary pairs missing: NH3-H2 refused); Chung's dense
+method now (no oracle for its tables); Fuller diffusivity (new data, no oracle).
+
+**What would reopen it.** A 0.7 consumer that needs dense-gas or liquid-mixture transport.
+
+## R-1101: Transport items are vocab-v2 add-on items, routed per (item, phase family), output only (2026-12-17)
+
+(Same source, section 1.2; ADR text A1, A2 of section 11, proposed.)
+
+**Chosen.** Kinds `dynamic_viscosity`, `thermal_conductivity`, `diffusivity`, `electric_dipole_moment`; items `mu`,
+`lambda`, `D_ms` at derivative order 0; `assign` keys `<item>@<FAMILY>`; computed on read, never in a residual.
+
+**Rejected.** Transport as phase properties of thermo methods (every method would carry it); per-item routing only
+(F4-WO2-5's reading; a liquid and a vapour phase could not use different sources).
+
+**What would reopen it.** A unit model whose residual needs a transport property (then derivatives and identity).
+
+## R-1102: X17's record values ship as a namespaced parameter set (2026-12-17)
+
+(Same source, section 1.3.) **Chosen.** `parameter_set` `x17-transport-v1`, InChIKey matching, ids
+`x17.critical_volume`, `x17.dipole_moment`, `x17.lucas_quantum_parameter`. **Rejected.** New entries in the m01/l01
+component records (moves record SHAs and legacy digests); core ids now (X11's, 0.8). **What would reopen it.** X11.
+
+## R-1103: Transport is exposed by `get_stream_table(transport=True)` (2026-12-17)
+
+(Same source, section 1.4; ADR text A3.) **Chosen.** One keyword, an optional phase object, the `without_x17` chain
+link. **Rejected.** A new MCP tool; storing transport values in the solution state. **What would reopen it.** A
+consumer needing transport outside a finished job.
+
+## R-1104: X17 is judged against a 50-digit generator cross-checked by chemicals 1.5.2 (2026-12-17)
+
+(Same source, sections 5-6.) **Chosen.** (a) 1e-10 relative (S-KG) and 1e-9 (S-CP) over measured floors 4e-16 and 0;
+(b) against CoolProp, reported as `mismatch`, not gated. **Rejected.** Printed textbook examples as the gate (not
+available verbatim to this pass). **What would reopen it.** A confirmed transcription difference (Q1).
