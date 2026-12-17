@@ -4473,3 +4473,11 @@ it. P1 code complete; next PERF-6.
   2 failed (the two held reds), 2801 passed, 28 skipped. **X11-WO3 PASS.** Launched X11-WO5 close-out
   (sonnet-implementer, `docs/briefs/LINE07-X11-WO5.md`); then X11's reviewer pass (questions: V17-c3 effect_classes
   row; fit_record.md design review; E4 released-codes freeze; c_18 numbering with X17) and the human description card.
+- 19:21Z: X11-WO5 (sonnet-implementer) head f5dd0c74: manifest `evidence/X11/0ecfa3e4.../manifest.json` status tested
+  (F1-F7, R1-R6, E1-E6 pass; 7 limitations incl. no review, two held reds, E4 released-codes half, WO4 not run);
+  7 harvest rows, HARVEST_SIZE (132, 1346, 193) -> (133, 1353, 193); support-matrix re-emitted; README/CHANGELOG
+  restrictions; envelope/harvest/manifest tests 861 passed 19 skipped; tests/x11 80; F0 PASS; registry, f1 identity,
+  support matrix, doc_pages, legacy index checks clean; whole-tree ruff and format clean. Spot-check: manifest status
+  `tested`, HARVEST_SIZE in the test file as reported. **X11-WO5 PASS.** Launched X11 reviewer
+  (`docs/briefs/LINE07-X11-review.md`; includes the design-lane review of fit_record.md and rulings on the two reds,
+  E4's freeze and the c_18 collision with X17).
