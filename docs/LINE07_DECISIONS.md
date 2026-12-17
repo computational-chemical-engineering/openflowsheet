@@ -4535,3 +4535,9 @@ it. P1 code complete; next PERF-6.
   unchanged. Ruling LINE07-X17-WO5-R1: the route is right; registered re-pin, cause "X17-WO5 package data", after
   naming where PACKAGED enters the digest and the F5/PERF bitwise proof vs 62d63a0b; NOTICE check for the sources.
   Relaunched as X17-WO5b (same brief with the ruling section).
+- 20:09Z: design-lane check (reviewer) recorded the design-lane review of fit_record.md at ca6f9fde (wp/X11 b45dc399):
+  example accepted through dispatch (created true then false), each named refusal as stated; note: `ideal_gas_cp` with
+  another form is invalid_request at /form, the text's "others: fit_form_unsupported" loose but not wrong. Description
+  test's only open item: "fit_record: human pending". DECISION-REQUEST `ofs-line07-x11-desc-human` sent to hub (text
+  verbatim; A record the user's review at ca6f9fde; B comments to a fix round). wp/X11 is not pushed until it is
+  recorded (CI would be red on T08.A18).
