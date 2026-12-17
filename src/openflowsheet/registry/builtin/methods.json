@@ -443,6 +443,45 @@
   {
     "data_rights": null,
     "descriptor_format": "openflowsheet-extension-v1",
+    "id": "transport.coolprop-v1",
+    "implementation": {
+      "factory": {
+        "attribute": "CoolPropTransport",
+        "key": null,
+        "module": "openflowsheet.methods.transport.coolprop"
+      },
+      "modules": [
+        "openflowsheet/methods/transport/coolprop.py",
+        "openflowsheet/methods/transport/results.py"
+      ]
+    },
+    "kind": "property_source",
+    "limitations": [],
+    "payload": {
+      "options": {},
+      "phases": [
+        "VAPOR",
+        "LIQUID",
+        "FLUID"
+      ],
+      "requires": []
+    },
+    "pip_extra": "coolprop",
+    "platforms": [
+      "any"
+    ],
+    "provides": [
+      "vocab:mu:0",
+      "vocab:lambda:0"
+    ],
+    "requires": [],
+    "status": "implemented",
+    "title": "Property source transport.coolprop-v1 (mu, lambda)",
+    "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
     "id": "transport.kinetic-gas-v1",
     "implementation": {
       "factory": {
@@ -451,7 +490,8 @@
         "module": "openflowsheet.methods.transport.kinetic_gas"
       },
       "modules": [
-        "openflowsheet/methods/transport/kinetic_gas.py"
+        "openflowsheet/methods/transport/kinetic_gas.py",
+        "openflowsheet/methods/transport/results.py"
       ]
     },
     "kind": "property_source",

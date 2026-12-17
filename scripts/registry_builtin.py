@@ -199,7 +199,10 @@ NOT_BINDABLE: Final = "syn001.cascade"
 #: D6 (R-301): the id F0 attributes no file to takes the files of the model it is the surrogate of.
 SURROGATE_OF: Final[Mapping[str, str]] = {"c1.reactor_surrogate": "c1.reactor"}
 #: D6: the optional dependency whose `pyproject.toml` extra is a method's `pip_extra`.
-OPTIONAL_DEPENDENCY: Final[Mapping[str, str]] = {"coolprop-heos-v1": "CoolProp"}
+OPTIONAL_DEPENDENCY: Final[Mapping[str, str]] = {
+    "coolprop-heos-v1": "CoolProp",
+    "transport.coolprop-v1": "CoolProp",
+}
 #: D6's factories (`implementation.factory`): the units' builders (ADR 0076 I-19) and the
 #: methods' binder.
 UNIT_BUILDERS: Final = "openflowsheet.application.model_builders"
@@ -1008,6 +1011,7 @@ def native() -> list[dict[str, Any]]:
 #: ADR 0063 Amendment X17-A2's `property_source`s (X17 registration §1 decision 1): (id, module,
 #: factory attribute).
 SOURCES: Final[tuple[tuple[str, str, str], ...]] = (
+    ("transport.coolprop-v1", "openflowsheet.methods.transport.coolprop", "CoolPropTransport"),
     ("transport.kinetic-gas-v1", "openflowsheet.methods.transport.kinetic_gas", "KineticGas"),
 )
 
@@ -1015,8 +1019,9 @@ SOURCES: Final[tuple[tuple[str, str, str], ...]] = (
 def sources() -> list[dict[str, Any]]:
     """X17-A2's `property_source` descriptors (`{id, version, provides, phases, requires,
     options}`), read from each source module's `SOURCE_ID`, `ITEMS`, `PHASES`, `REQUIRES` and
-    `QUANTUM_FORMULAS`: the factory is the module's evaluator class, the implementation set its
-    import closure (ADR 0060 D3); level-0 `vocab` tokens (no derivatives, R-1101)."""
+    (where it has them) `QUANTUM_PARAMETER`, `QUANTUM_FORMULAS`: the factory is the module's
+    evaluator class, the implementation set its import closure (ADR 0060 D3); level-0 `vocab`
+    tokens (no derivatives, R-1101); `pip_extra` the extra of its `OPTIONAL_DEPENDENCY`."""
     _modules()
     found = []
     for identifier, module, attribute in SOURCES:
@@ -1026,7 +1031,8 @@ def sources() -> list[dict[str, Any]]:
         for item in source.ITEMS:
             for name in source.REQUIRES[item]:
                 needs.setdefault(name, []).append(item)
-        quantum = ", ".join(sorted(source.QUANTUM_FORMULAS))
+        quantum = ", ".join(sorted(getattr(source, "QUANTUM_FORMULAS", ())))
+        quantum_parameter = getattr(source, "QUANTUM_PARAMETER", None)
         found.append(
             _descriptor(
                 "property_source",
@@ -1044,7 +1050,7 @@ def sources() -> list[dict[str, Any]]:
                             "items": items,
                             "condition": (
                                 f"a component whose formula is {quantum}"
-                                if name == source.QUANTUM_PARAMETER
+                                if name == quantum_parameter
                                 else "every component"
                             ),
                         }
@@ -1052,7 +1058,7 @@ def sources() -> list[dict[str, Any]]:
                     ],
                     "options": {},
                 },
-                pip_extra=None,
+                pip_extra=_pip_extra(identifier),
                 status=METHODS_STATUS,
             )
         )
