@@ -280,6 +280,28 @@ The functional_contributor acme.cost is of a kind whose format is still in previ
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#preview_kind
 ```
 
+<a id="pure_saturation"></a>
+
+## `pure_saturation`: A one-component flash was solved through the saturation point
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** At &lt;point&gt; the flash of one component was solved through its saturation point (&lt;saturation&gt; saturation steps, &lt;one_phase&gt; one-phase steps).
+- **Why:** With one component present, a two-phase state at a given pressure lies at one temperature only, the saturation temperature, so an enthalpy or entropy specification cannot be met by searching temperature for a change of phases. The flash first solves the saturation (equal fugacity of the liquid and vapour roots), then compares the specification with the saturated liquid and vapour: between them the vapour fraction follows from the lever rule, outside them one phase is solved in temperature. `none` means the method has no saturation at that pressure (at or above its critical pressure), and one fluid phase was solved directly.
+- **Do:** Nothing is needed; the record names the route the flash took.
+- **Parameters:** `point` (text), `saturation` (text), `one_phase` (text)
+
+Example:
+
+```text
+At valve#outlet the flash of one component was solved through its saturation point (4 saturation steps, 0 one-phase steps).
+  Why:     With one component present, a two-phase state at a given pressure lies at one temperature only, the saturation temperature, so an enthalpy or entropy specification cannot be met by searching temperature for a change of phases. The flash first solves the saturation (equal fugacity of the liquid and vapour roots), then compares the specification with the saturated liquid and vapour: between them the vapour fraction follows from the lever rule, outside them one phase is solved in temperature. `none` means the method has no saturation at that pressure (at or above its critical pressure), and one fluid phase was solved directly.
+  Do:      Nothing is needed; the record names the route the flash took.
+  Kind:    Notice: not a failure.
+  Code:    pure_saturation (openflowsheet explain pure_saturation)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#pure_saturation
+```
+
 <a id="reaction_element_unchecked"></a>
 
 ## `reaction_element_unchecked`: A reaction's element balance could not be checked

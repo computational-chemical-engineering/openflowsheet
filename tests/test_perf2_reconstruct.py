@@ -384,6 +384,16 @@ STAB1F_MOVED: Final = {
     "F1-replay-1": "ad0e218063aef49dd26c3fdd11b79faaa9960ea36064f71cf99033e97a759fed",
     "F5D-cold-1": "5ee0b9cfa947a115fa68fefbbd270bc985477f233a0b0144ca98d9bc6a151625",
 }
+#: Re-taken on wp/X09 (X09-WO2's saturation route edits `phase/multiphase.py`, a
+#: `COMPILER_MODULES` file): `model_version` follows `compiler_sha256` (b85bace6 -> 93fb7943),
+#: nothing else; F1's bundle artifacts and F5D's certificate document compared field by field
+#: against 00ee594c (only `/model_version` differs), `x` unchanged (`docs/X09_DECISIONS.md`
+#: X09-WO2-6).
+X09_MOVED: Final = {
+    "F1-cold-1": "97ddf10fd68727d2d3721b89f40640b44d824c49586ac44633f41eba6b6e7bba",
+    "F1-replay-1": "97ddf10fd68727d2d3721b89f40640b44d824c49586ac44633f41eba6b6e7bba",
+    "F5D-cold-1": "667c4287525694b1af76d796b6ab978c4ab4fa385bb777d54c99d1ba7b865ec9",
+}
 STAB1_X_MOVED: Final = {
     "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",
 }
@@ -408,8 +418,11 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
     moved = []
     for key, sample in samples.items():
         assert run.binding_required(PROTOCOL, sample)
-        expected = STAB1F_MOVED.get(
-            key, STAB1_MOVED.get(key, VR_MOVED.get(key, reference[key]["certificate_sha256"]))
+        expected = X09_MOVED.get(
+            key,
+            STAB1F_MOVED.get(
+                key, STAB1_MOVED.get(key, VR_MOVED.get(key, reference[key]["certificate_sha256"]))
+            ),
         )
         x_expected = STAB1_X_MOVED.get(key, reference[key]["x_sha256"])
         if here == PINNED_ON:
