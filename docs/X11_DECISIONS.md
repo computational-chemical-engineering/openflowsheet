@@ -125,3 +125,31 @@ Moved digests: served MCP list `46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be1
   fails: it holds a committed copy of the V17-c3 reference's `effect_classes` (14 rows, one per non-`read` operation) and
   `fit_record` (right `draft`) is a 15th. Adding the row means editing the registered c3 reference
   (`benchmarks/t07/v17/`, its `reference_sha256` and scorer), which the brief does not cover; left red for the caller.
+
+## X11-WO3 the estimated flag (sonnet-implementer, 2026-12-17; base 478a1e7a)
+
+Code: `run/evidence.py` (`evidence_notices(rows, entries=())`), `application/records_service.py` (`record_origins`),
+`schemas/record-results.schema.json` (`origins`, required), `messages/catalogue/records.yaml` (`estimated_data_read`).
+Tests: E1 `tests/f4/test_q9_route.py`, E2 `tests/test_f8_run_evidence.py`, E3 and E4 `tests/x11/test_x11_origins.py`.
+Identity: no `solution-state-v2` float or R0 projection moves (E1 compares every float's hex and the R0 projections of
+the measured and estimated runs); the catalogue sha256 `e0620199...` -> `1bfe9f63...` re-pinned in the two message
+fixtures in its own commit; no `COMPILER_MODULES` file and no registry digest moved (`registry_builtin.py --check` clean).
+
+- **DECISION X11-WO3-1** Which quantities `origins` unions -> `records.normalize.quantities` (`molar_mass`, formation and
+  transition `h`/`s`, entries, and a parameter set's segment-type `molar_mass`), a quantity without a provenance object
+  contributing nothing. Alternative: the five members 1.4 names, without segment-type molar masses. Reason: the helper
+  is the one existing enumeration of "every Constant and entry" and a segment type's molar mass is a Constant with an
+  origin. Reversible by: `records_service.record_origins`.
+- **DECISION X11-WO3-2** Surface move of `origins` -> the same chain link c_18: `without_x11` also strips `origins` from
+  every `record_page` item schema, so `D_18` moves `1b78c8a8...` -> `fea0824dd620b011b35af2da1beb8b15665c07936d11c512239c2eedcfe1ca25`
+  and `without_x11` restores `D_17` exactly; `search_records`' response snapshot `e52240dd...` -> `95a2e5a1...` (in
+  `SNAPSHOT_X11`, `without_x11` restores F3's). Alternative: a new link c_19. Reason: ADR 0019 Amendment 19 names both
+  changes as X11's one move, and c_18 is unreleased. Reversible by: removing the strip clause and re-pinning
+  (`tests/x11_schema_support.py`, `tests/test_t08_w2_surface_digest.py`, `scripts/m07a_rc.py`, R-1109's text).
+- **DECISION X11-WO3-3** E4 -> there is no released-codes list in the repository, so E4 is the catalogue entry's
+  completeness (`complete: true`, kind notice, args) in `tests/x11/test_x11_origins.py`, with `openflowsheet explain
+  estimated_data_read` rendering. The four section-6 codes are complete entries (WO1 three, WO3 one).
+- **DECISION X11-WO3-4** The notice's catalogue home -> `records.yaml` (registration 6), family `notice`, params type
+  `text` as `preview_kind`'s. Alternative: `registry.yaml` with the other evidence notices. Reversible by: moving the entry.
+- **DECISION X11-WO3-5** Code health -> `codehealth diff --base main` (worktree) debt 29.00 -> 35.00 over 9 touched
+  files; WO3's own change adds 0 (the +6 is WO2's `fit_record` signature, X11-WO2-5).
