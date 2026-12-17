@@ -4229,3 +4229,10 @@ it. P1 code complete; next PERF-6.
   `docs/briefs/LINE07-X09-FL1.md`. Noted for X09 close-out: tests/x09/conftest.py import clash when collected with
   root tests/*.py in one call. X09-WO2-1 (β named vapour_like/liquid_like on a single face) goes to X09's reviewer.
   Running: X10G-WO1, X09-FL1 (specifier); CI 49981808796.
+- 2026-12-17 06:01Z X09-FL1 judged PASS (specifier, wp/X09 36221d35): production C_active = 1 PH/PS on a single face is
+  X09 §4's route; FL1.A9/A10-pure/A13 split into (a) route off = accepted text, bitwise as 00ee594c, and (b) route on,
+  same values plus `pure_saturation(` record, A13 (b) <= 20 evaluations (16). ADR 0064 amendment Proposed; probe
+  x09_fl1_probe.py claims OK (orchestrator rerun). R-1121 proposed (next free R-1122). Orchestrator renumbered the
+  amendment 6 -> **7** (687f457f): wp/W3 already holds ADR 0064 Amendment 6 (W3-A2). Card `ofs-line07-x09-fl1`
+  filed by hub (A rec). X09-WO3 launched (Part 1 the FL1 test split, Part 2 route cases A12-A16),
+  `docs/briefs/LINE07-X09-WO3.md`. Running: X10G-WO1, X09-WO3; CI 49981808796.
