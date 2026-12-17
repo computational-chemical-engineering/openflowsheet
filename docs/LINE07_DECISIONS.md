@@ -4270,3 +4270,16 @@ it. P1 code complete; next PERF-6.
   src/, rises logged with a paydown item, reviewer checks). Alternative: leave as is. Reversible by: removing the rule.
   Paydown of the existing 0.7 debt and making CI's codehealth job blocking go to the user (DECISION-REQUEST to hub,
   card `ofs-line07-codehealth`).
+- 2026-12-17 08:50Z Six signed cards executed (re-fetched; answers equal the VERIFIED copies; `executed` written on
+  each): x09-fl1 -> wp/X09 e8cde605 (ADR 0064 Am. 7, R-1121, FL1 pointers); am8 -> wp/X10G 90c1758d (ADR 0065 Am. 8,
+  R-1096..R-1099); x11-adr -> wp/X11 ced1a2f8 (ADR 0061 Am. 1, ADR 0019 Am. 19, ADR 0067 D6 pointer, R-1105..R-1110);
+  x17-adr -> wp/X17 bafc6fc0 (ADR 0062 X17-A1, ADR 0063 X17-A2, ADR 0068 X17-A3, ADR 0019 Am. 20, R-1100..R-1104);
+  prisma-adr -> wp/PRISMA 2e1963b4 (ADR 0064 Am. 8, ADR 0061 Am. 2, ADR 0062 PRISMA-A2, ADR 0063 PRISMA-A3,
+  R-1111..R-1116); w3-s1 -> wp/W3 72fba854 (ADR 0065 Am. 9, R-1117..R-1120).
+  DECISION LINE07-AMNUM-1: amendment names where branches race: a numbered sequence where the ADR has one (0064: W3 6,
+  X09 7, PrISMa 8; 0061: X11 1, PrISMa 2; 0019: X11 19, X17 20), a package tag where it has none or uses tags (0062,
+  0063: X17-A1/A2, PRISMA-A2/A3; 0068: X17-A3). Merge order must keep these; a conflict at merge keeps both texts.
+  Alternative: renumber at merge. Reversible by: renaming headings.
+- 2026-12-17 08:20Z Launched X09-WO3b (opus-engineer, wp/X09 e8cde605) and X10G-WO3 (opus-engineer, brief
+  docs/briefs/LINE07-X10G-WO3.md, wp/X10G 90c1758d). Code-health rule (LINE07-CH-1) added to WO3b by message, in
+  X10G-WO3's brief.

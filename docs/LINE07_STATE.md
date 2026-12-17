@@ -91,30 +91,11 @@ its notice prints `SUMMARY pole0 ci 49981808796 ...`.
 4. Then per-branch reviewer, close-out, CI, merge; exit harvest; line items; REL070.
 
 
-**Cards VERIFIED by the orchestrator, action not yet taken (do these first after the reset, once each, then write
-`executed: {at, by, result}` on each card; card JSON and keys in `~/.cache/line07/desk/`):**
-- `ofs-line07-adr0065-am8` A (signed 07:31:53Z): write ADR 0065 Amendment 8 into `docs/adr/0065-*.md` on wp/X10G as
-  Accepted, text from `docs/derivations/X10G-registration.md` §9 (wait until X10G-WO2 has reported and its tree is
-  clean). Unlocks X10G-WO3 (step 0b, `min_components`, bases `units`) and WO4; wp/X10G merges after reviewer + CI.
-- `ofs-line07-x11-adr` A (signed 07:32:03Z): write ADR 0061 Amendment 1 and ADR 0019 Amendment 19 into the ADR files
-  on wp/X11 as Accepted, text from `docs/derivations/X11-registration.md` §10.1 (:364) and §10.2 (:388), scope A.
-  Unlocks X11-WO1 (Opus fit core + reviewer) and the rest of §12's WOs.
-- `ofs-line07-prisma-adr` A (signed 07:32:37Z): write the PrISMa amendments to ADR 0061, 0062, 0063, 0064 as on
-  wp/PRISMA at ab9ae46e into the ADR files as Accepted, scope A (texts in `docs/derivations/PrISMa-*registration*.md`,
-  §11 WOs). Note ADR 0064: wp/W3 holds Am. 6, wp/X09 Am. 7: number PrISMa's after those (check wp/PRISMA's draft
-  numbers against both before writing). Unlocks PrISMa WO1 (Opus isotherm), WO2 (Opus PH flash + reviewer), WO3,
-  WO5; WO4 still waits for the user's Zenodo download approval.
-- `ofs-line07-w3-s1` A (signed 07:33:23Z): on wp/W3 set ADR 0065 Amendment 9 (line ~795) to Accepted and R-1117..R-1120
-  to accepted. Note ADR 0065 Am. 8 lands from wp/X10G: both branches touch ADR 0065 (merge conflict to resolve at
-  merge). Unlocks W3-WO2a (grammar, Opus) and then WO2c; WO2b/WO3b after X10G-WO3 on main (and X09-WO2 for WO3b).
-- `ofs-line07-x17-adr` A (signed 07:33:35Z): write X17's A1 (ADR 0062 D1), A2 (ADR 0063), A3 (ADR 0068 with its ADR
-  0019 amendment) from `docs/derivations/X17-registration.md` §11 on wp/X17 (692663e2) into the ADRs as Accepted.
-  ADR 0019: wp/X11 writes Amendment 19 there; number X17's after it. Unlocks X17-WO1..WO5.
-- `ofs-line07-x09-fl1` A (signed 07:33:40Z): on wp/X09 set ADR 0064 Amendment 7 to Accepted, R-1121 to accepted, and
-  add the pointer lines under FL1.A9, A10 and A13 in Amendment 4 (text in the amendment, "amended by Amendment 7, 64-q;
-  FL1 §8"). wp/X09 then merges after WO3b, WO5, close-out, reviewer and green CI.
+**Card actions of 12-17 07:3x all executed 08:50Z** (LINE07_DECISIONS; branch heads: X09 e8cde605, X10G 90c1758d, X11
+ced1a2f8, X17 bafc6fc0, PRISMA 2e1963b4, W3 72fba854). Amendment naming: DECISION LINE07-AMNUM-1.
 
-Cards open at hub: none of tonight's (all six signed A, actions above) (verify with decision_desk_verify.py before acting; write `executed`).
+Cards open at hub: `ofs-line07-codehealth` (filed 12-17 ~08:10Z; A pay down 5 largest new modules on wp/CH07 before REL070,
+B = A + CI codehealth blocking, C = rule only, debt to 0.8; DECISION LINE07-CH-1). Verify before acting; write `executed`.
 Waiting for the user: PrISMa WO4's Zenodo download approval. Parked to 0.8: K0e, K1, F5 start flash, batch interface,
 ADR 0080 D7.9 question.
 
