@@ -4145,3 +4145,9 @@ it. P1 code complete; next PERF-6.
   slot exists, `phase/multiphase.py:22-26`). No isotherm model, IAST or cyclic construct in code; no pyiast/pygaps.
   Worktree prisma (wp/PRISMA from ba4a7ed5); PrISMa specifier launched on `docs/briefs/LINE07-PrISMa-spec.md`
   (register from R-1111).
+- 2026-12-17 ~04:20Z W3-MM2 judged against its acceptance: PASS with a STOP (the brief's allowed outcome). wp/W3 head
+  bcfc91c0, tree clean; W3-MM-1..7 logged; mypy 0 (main 0, 2 with scripts/ on path; fixed 01a548a4); compiler digest
+  re-pinned b85bace6 -> b3fc8ab8 under ADR 0080 D7.12 (cf0cdd6e, logged); all item-4 suites pass except A2; F0 PASS.
+  Orchestrator spot-check: A2 reproduced failing at its last assertion. STOP W3-MM-F1 (W3-R1-5's near band contains 0
+  at C > 1; STAB1.A2 expects not near at tm_min ~ -1e-15) goes to one specifier ruling,
+  `docs/briefs/LINE07-W3-A2-ruling.md`.
