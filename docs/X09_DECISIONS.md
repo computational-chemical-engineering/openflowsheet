@@ -289,3 +289,56 @@ Brief `docs/briefs/LINE07-X09-WO3.md`. Commits: 2b8f323f (FL1 split), eefe0d5e (
   the debt-only commit (8c2de29e): `tests/x09` plus `tests/f6` `test_std_flash`, `test_std_heater_modes`,
   `test_vr3_specification_check`, `test_route_c3`, `test_v2_certificate_routing`, `test_specifications` 135 passed,
   1 xfailed; F0 PASS (same counts); `scripts/registry_builtin.py --check` clean.
+
+## X09-WO5 (reactor box runs, `opus-engineer`, 2026-12-17)
+
+- **X09-WO5-1** *Result: the selected box is `none`.* Record `benchmarks/x09/reactor-box.json` (d244fe4e), job
+  `x09-wo5-box2` (`~/.cache/line07/x09-wo5-box2.log`), 12 workers, 2231 s elapsed for everything (run 1 7738
+  worker-s, run 2 7730 worker-s, slowest point 380 s; v3 boundary 1975, v3 direct 2980, cold march 5246 worker-s).
+  R1: W1 19/21 ok in each run, W2 20/21 in each run. The three refusals are all stage `certificate` at the hot side,
+  identical in both runs: W1-10 corner (773.15 K, 9 MPa, H2/N2 3.5, y_inert 0.035), W1-20 T face (773.15 K) and W2-14
+  corner (733.15 K, 11 MPa, 3.5, 0.035); C accepted every step there (25-32 pseudo-steps), S3 converged in 9 steps,
+  the S3 defect was 9.27e-8 to 9.60e-8 (just under round 2's 1e-7 trigger, so no round 2), and the group's KPI-drift
+  certificate then measured 1.075e-3 to 1.128e-3 (fails; it passes at 9.93e-4, a V5 corner's value under v3 and v4
+  alike). At the same three inlets v3-direct (S1 cold) and the cold march pass (drift 1.79e-4 at W2-14 under v3).
+  The cold face, the case the design targeted, passed: all 9 W1 points at 573.15 K are `ok` via C + M (M at 9
+  inlets, largest 1625 of 4000 steps; C largest 39 of 100). Every other acceptance number holds: R2 116 ok entries,
+  defect <= 2.11e-8, Ar/CH4 <= 6.12e-8; R3 21/21 (max 0.0); DG0 21/21 bitwise; R4 61/61 bitwise; R6 no violation;
+  DG1 1.21e-7 over 36 inlets (each with >= 2 accepted routes); DG2 none. No v4 is registered.
+- **X09-WO5-2** *Escalation (design lane), not a choice.* The refusal is not a bug of the runner (it does what §5.2
+  says) and not route dependence of the answer (DG1 holds where v4 answers): it is the certificate's margin. Every
+  `ok` point sits at drift <= 9.93e-4 against a threshold near 1e-3, and a C-warm start at the hot face lands
+  inside S3's tolerance at a state whose drift is 7.5-13 % over it. The WO4 probe at the W2-14 corner (an inlet 2^-40
+  away, the probe harness with the same calls) passed at drift 2.78e-5; the num_timesteps 100 of C is not the cause
+  (a probe with and without it: identical steps and drift). Options for the design lane: S1 on the hot side (rejected
+  in §4 for simplicity; it passes at all three), a round-2 trigger after C, or the selection reported as `none` and
+  N7 to the user (registration §6). **Default taken:** none of these; the record stands as `none`.
+- **X09-WO5-3** *`child_cont.py` stays in the package for now* (§6 says a `none` result removes it and its
+  `CHILD_SCRIPTS` entry, the X02 WO-6 precedent). Kept until the design lane rules on X09-WO5-2, since every option
+  but the last keeps the file. Alternative: remove it now. Reversible by one commit (delete the file, the entry and
+  the parametrized test cases; T9 then pins the record to the file's hash in git history).
+- **X09-WO5-4** *Inlet count 61, not 60.* W1's centre is at the flow midpoint (1.25 F_nom), not at V5's B3-centre
+  (F_nom); only W1's two flow edges coincide with B3-centre-x0.5/x2. Distinct inlets 21 + 21 + 21 - 2 = 61, 36 outside
+  V5 (as stated). §6's "W2's 18 not shared with W1" miscounts; nothing depends on it.
+- **X09-WO5-5** *Harness fix* (first run `x09-wo5-box`, record kept at `~/.cache/line07/x09-wo5-reactor-box-first.json`):
+  M05's two V5 points are at N_tubes 1000; the first run built them at 1 tube, so they ended `out_of_domain`
+  (F_ret_in) unexecuted (R3, DG0 19/21, R6 6). Fixed in reactor_box.py, whole job rerun; every other entry of the two
+  jobs is identical in outcome, stage and `tube_outlet` (bitwise), and the three certificate refusals repeat.
+- **X09-WO5-6** *Tests.* T1-T5 and T7 (`tests/x09/test_x09_child_cont.py`, `tests/test_m02_pymrm_child.py`
+  parametrized over both scripts, allowlist entry naming both), T9 (`tests/x09/test_x09_reactor_box_record.py`; its
+  §5.3 timeout case skips with no v4). T6 and T8 need a registered v4: drafted (`test_x09_v4_variant.py`, the G6 (b)
+  change with CURRENT_IDS (v3, v4)) and not committed.
+- **X09-WO5-7** *Ledger.* No `evidence/X09/<commit>/ledger.jsonl` row: the §11 ledger is WO6's (X09-WO3 above), and
+  "box not selected" is not one of §9's four outcomes. The numbers are in the record and here.
+- **X09-WO5-8** *Code health.* `codehealth diff --base main --head HEAD`: `child_cont.py` 0.0 -> 4.0 (new file; all
+  from parameter counts: `_window` 1.0, forced by the base's signature; `_anchor` 1.0, `_continue` 2.0). Not paid down
+  now: any edit to `child_cont.py` changes its runner hash and voids the 37-minute record. Paydown item: fold
+  `stages`/`record` into `diagnostics` and the compositions into one argument at the next change of the runner
+  (which needs new runs anyway). backends.py unchanged in debt; the branch's multiphase.py +47.0 and
+  v2_compiled_run.py +0.1 are earlier WOs'.
+- **X09-WO5-9** *Acceptance* (thread pins 1, no `-n`, at d244fe4e): `tests/x09` 79 passed, 1 skipped (T9's v4
+  timeout case); touched suites (`test_m02_variants`, `test_m02_pymrm_child`, `test_m02_wo12b_v3`,
+  `test_m02_experiments`, `test_x02_wo4_external`, `test_t07_global_state`, `test_f1_builtin_identity`) 213 passed;
+  surface (`tests/test_t07_*.py tests/test_t08_w2_*.py tests/test_m07a_surface_chain.py`) 2545 passed, 28 skipped;
+  F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42; nothing moved);
+  `scripts/registry_builtin.py --check` clean; ruff, ruff format, mypy clean on the touched files.
