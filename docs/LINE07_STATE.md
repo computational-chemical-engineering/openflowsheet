@@ -84,9 +84,8 @@ registry, f1), push, CI, merge (X11 renumbers c_18 -> c_19 if X17 merges first).
 if lost, rerun `pytest tests/f6 -q` in the x10g worktree with thread pins).
 
 At most 2 agents, in this order:
-1. **X10G**: fix round 7e1733b5 PASS. CI 50075398222 red on ruff E501 only (pytest green); fixed d57c253b; CI 50114062886 running,
-   polled every 300 s. When green on all four legs: merge into main (standing approval), F0 on main, push main, remove
-   the x10g worktree; refresh the manifest only if the merge needs it.
+1. **X10G**: MERGED 2dc25d27 (CI 50114062886 green), main pushed. **X11** next: merge main into wp/X11 (b143aac4;
+   pins that X10G and X11 both touch: regenerate, never hand-merge digests), pre-push checks, push, CI, merge.
 2. **X09**: WO5 PASS (box none, c30df860). Card `ofs-line07-x09-n7` signed A: architect X09-R1 running; then the WO, box rerun. On A: architect/specifier pass picks the fix, then one WO, box
    rerun. On B: remove child_cont.py + CHILD_SCRIPTS entry (X09-WO5-3), close-out, reviewer (incl. X09-WO2-1 beta
    naming), CI, merge.

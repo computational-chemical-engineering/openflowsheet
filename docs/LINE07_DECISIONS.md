@@ -4570,3 +4570,11 @@ it. P1 code complete; next PERF-6.
   tests/x17 119; F0 PASS; registry, f1; ruff, format, mypy clean; codehealth 67.30 (WO4 rise only). Not run: wheel
   build (T08.A43). Orchestrator surface rerun at f49a1dc0 running before the judgment.
 - Launched X09-R1 (architect, `docs/briefs/LINE07-X09-R1.md`) on card ofs-line07-x09-n7 A.
+
+### 2026-12-17 21:11Z: X10G merged (2dc25d27), main pushed
+
+- CI 50114062886 at d57c253b: green on four legs, codehealth, default-install, identity. Merged wp/X10G into main
+  (merge commit 2dc25d27; main had only docs commits since the merge base, so the merged code tree is the CI-tested
+  one). On main: F0 PASS (M1 50/50 .. M9 42/42); whole-tree ruff and format clean; registry --check clean (95);
+  f1 identity 6 passed. main pushed; x10g worktree removed. Next merges rebase onto this: X11 (merge main into wp/X11
+  first, then CI), X17 (after its reviewer), X09, PrISMa, W3 (builtin-sha256 conflicts expected: regenerate).
