@@ -86,3 +86,54 @@
   HTTP and solve policies, t08 b50): 345 passed, 8 skipped (perf2 pack absent), 1 deselected. F0 PASS 9/9.
   `registry_builtin.py --check` clean (eb13fafa). ruff clean on 19 touched files; `mypy` 517 files, no issues.
   `codehealth diff --base main`: DIFF PASS, 2 touched files, debt 15.00 -> 15.00, 0 failures.
+
+## X17-WO2 (S-KG `transport.kinetic-gas-v1`; brief `docs/briefs/LINE07-X17-WO2.md`)
+
+- **DECISION X17-WO2-1 (where the descriptor lives).** The `property_source` descriptor is generated into
+  `methods.json` (ADR 0063's table) from `scripts/registry_builtin.py`'s `SOURCES` (id, module, factory attribute),
+  read from the module (`SOURCE_ID`, `ITEMS`, `PHASES`, `REQUIRES`, `QUANTUM_FORMULAS`). Payload is X17-A2's
+  `{phases, requires, options}`: `phases` [VAPOR, FLUID]; `requires` one row per record id `{id, items, condition}`;
+  `options` {}. `provides` the level-0 tokens `vocab:mu:0`, `vocab:lambda:0`, `vocab:D_ms:0`, no `conn:` token (a
+  source is not a method); token-level `requires` []; factory `KineticGas`; status `implemented`; implementation set
+  the import closure, `methods/transport/kinetic_gas.py` alone. Alternative: a new `transport.json` table (needs a
+  discovery change). Reversible by: moving the rows to a new table.
+- **DECISION X17-WO2-2 (which item needs which record parameter; §7 says "per item").** `REQUIRES`: T_c, P_c, M and
+  `x17.critical_volume` (ρ_r) for every item; `x17.dipole_moment` and, for formula H2/D2/He, Q for μ and λ (λ_i is
+  built on μ_i); ω and `ideal_gas_cp` for λ; ω for Đ. So NH3 without a dipole and H2 without Q refuse μ and λ and
+  serve Đ (R3 tests). The first missing (component order, then `REQUIRES` order) is named. Alternative: dipole for
+  every item (§7's "for every component" read as source-wide). Reversible by: editing `REQUIRES`.
+- **DECISION X17-WO2-3 (domain per item).** ρ_r > 0.05 refuses every item (R1); T* outside [0.3, 100] refuses
+  `D_ms` only (Lucas and Chung do not read T*; a pure phase has no pair), naming the first pair (i < j) outside, with
+  its value and the bound it crosses. A non-finite ρ_r or T* reads as outside. Values are `repr(float)`, bounds
+  `repr` of the constants ("0.05", "0.3", "100.0").
+- **DECISION X17-WO2-4 (catalogue).** Three codes, the ones S-KG raises: `transport_phase_unsupported(source,
+  family)` (not_supported), `transport_out_of_domain(source, variable, value, bound)` (input; the schema allows no
+  `gap` on input), `record_parameter_missing(source, component, id)` (input). S-CP's two codes are WO3's. The
+  existing `property_not_provided` has args (provider, property), not §7's (item, FAMILY): left to WO3/WO4.
+- **DECISION X17-WO2-5 (layering).** `codehealth diff` flagged `methods.transport.kinetic_gas ->
+  registry.tokens` (for `Coded`) as a new repo-layers violation. The module returns its own `Refusal(code, params)`;
+  the WO3 router maps it to `Coded`. Its codes are in `REFUSAL_CODES` for the MSG G2 scan.
+- **DECISION X17-WO2-6 (parameter-set matching).** A set's key matches every component whose InChIKey (or record
+  SHA, through `record_shas`) its `match` names, so two components with one InChIKey both get the values (A4's N2
+  split); one value stated twice for a component is a `ValueError`.
+- **DECISION X17-WO2-7 (PERF-2 reconstruction, instead of a re-pin).** `test_perf2_reconstruct` leaves the new
+  descriptor out (`X17_SOURCE`, beside STAB1's trial set, `without_perf2`'s `added`), so `PRIOR_REGISTRY_PIN`
+  f77abad1, `WITH_STAB1_REGISTRY_PIN` c62bbb66 and `P0_SNAPSHOT_SHA256` b5d832cf hold unchanged. Alternative:
+  re-pin the three (WO1's form). Reversible by: re-pinning.
+- **Open (for the reviewer).** (i) Lucas's F_P is undefined for a polar component (μ_r ≥ 0.022) with Z_c > 0.292
+  ((0.292 − Z_c)^1.72 of a negative base): NaN would be served; no registered component reaches it, no code was
+  invented. (ii) A state whose fractions are all zero gives NaN with a RuntimeWarning (caller error, not checked).
+- **WO2 acceptance (head c63fc477, code; this entry docs-only).** `tests/x17` 82 passed: A1 20 states, worst
+  4.4e-16 relative (μ, λ); A2 μ_i, λ_i, μ, λ at MX1-MX4 and A3 26 pairs, worst 6.7e-16 (tolerance 1e-10); Đ_ij = Đ_ji
+  bitwise (components reversed), Đ(2P) = Đ(P)/2 to 1e-15; A4 bitwise (y = e_1, a zero-fraction sixth component) and
+  1e-15 (N2 split 0.3/0.7); A5 Ar 300 and 600 K to 1e-6; R1 ρ_r 0.18437870623 (1e-10) for μ, λ, Đ, NaN values; R2
+  LIQUID and SOLID; R3 NH3 dipole, H2 Q (μ, λ refused, Đ bitwise served), CH4 c_p (λ refused, μ and Đ bitwise
+  served); E4 Herning-Zipperer graded `failure` of A2 at MX1-MX4. B1 (not gated) `verified`: worst μ 7.388 %, λ
+  nonpolar 8.248 %, λ polar 30.98 % (bands 8, 10, 35 %; registration C26 7.39, 8.25, 30.98). §9 speed (reported):
+  MX4, 10⁴ states in one batch 15.8 ms median (1.58 µs per state); one state 0.66 ms (loaded host). Surface
+  (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`) 2549 passed, 28 skipped;
+  touched (x17, f4, F1 builtin identity and legacy builtins, F3 lock rights, f6 structure, f8 v2 route, perf2
+  reconstruct, m02, m04, x06 MCP HTTP and solve policies, t08 b50, msg engine, doc pages) 774 passed, 8 skipped
+  (perf2 pack absent), 1 deselected. F0 PASS 9/9. `registry_builtin.py --check` clean, 96 descriptors, a3307b87.
+  `msg_catalogue.py check` PASS (502 entries). ruff clean on touched files; `mypy` 519 files, no issues.
+  `codehealth diff --base main`: DIFF PASS, 4 touched files, debt 15.00 -> 15.00, 0 failures.
