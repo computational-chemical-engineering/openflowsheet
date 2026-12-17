@@ -4215,3 +4215,8 @@ it. P1 code complete; next PERF-6.
 - DECISION LINE07-W3-order: W3-WO3a waits for X09-WO2 (both edit phase/multiphase.py PBETA paths; X09 decision 4
   "implemented once"). Alternative: run in parallel and merge. Reversible by: start WO3a any time.
 - X10G-WO1 launched (opus-engineer, `docs/briefs/LINE07-X10G-WO1.md`). Running: X09-WO2, X10G-WO1; CI 49974831890.
+- 2026-12-17 05:12Z Old run 49955846580 Windows leg: the 9 known failures plus
+  `test_record_appends_one_repin_entry_only_after_a_re_pin[RE-PIN]` (CRLF in m6-identity.json from Path.write_text).
+  Orchestrator fix POLE0-CI1-4 (wp/E0 575d709b): newline="\n" on the F0 byte-identity writers; four F0 test files
+  72 passed, F0 --check PASS (M1 50/50 ... M9 42/42), f1_builtin_identity 6 passed, registry check clean. Pushed;
+  run 49974831890 cancelled (would fail on Windows); new CI 49981808796 (watch ~/.cache/line07/pole0-ci-49981808796.watch).
