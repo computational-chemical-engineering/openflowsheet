@@ -14,9 +14,10 @@ given (§9): no case override, no warm start. Outlet amounts and the certificate
 - X09.A12: NH3 1 mol/s at TP1 through `std.flash` (Q = 0, ΔP to 101 325 Pa): `vapor` β and
   `liquid` 1 − β mol/s, T of A5; `std.valve` TP1 to 1e6 Pa: T of A6; `std.compressor`
   isentropic, η = 1, PS1's inlet to 1.5e6 Pa: T of A8; each `VERIFIED`.
-- X09.A13: SEP on the five-component face (core, TP) and through `std.flash` (the feed at
-  253.15 K, Q = 0, ΔP 0: the T specification's state; the T specification itself is a strict
-  xfail, DECISION X09-WO3-1): β_V, x, y (11 cells) within 1e-8, every x_i > 0.
+- X09.A13: SEP on the five-component face (core, TP) and through `std.flash`, both as
+  registered (T specification 253.15 K on `V`, ΔP 0; DECISION X09-WO3b-3) and as the closure
+  X09-WO3-1 committed (the feed at 253.15 K, Q = 0, ΔP 0): β_V, x, y (11 cells) within 1e-8,
+  every x_i > 0.
 - X09.A14: (b) `composed.pr-c1-v1` at `std.flash` refused at admission; (c) the legacy refusals'
   tests, run here unchanged.
 - X09.A15: (b) against HEOS (§7 (b) band); a miss is the outcome **mismatch**, reported, never
@@ -283,8 +284,7 @@ def case_revision(name: str) -> dict[str, Any]:
     assert name == "separator"  # A13: SEP at 253.15 K, 1e7 Pa -> std.flash, Q = 0, ΔP 0
     # The drum of an adiabatic flash at the feed's own P is the feed's equilibrium state, T =
     # 253.15 K: the registered T specification's state. The T specification itself
-    # (`{derived: T}` on `V`) is not run by the route yet (DECISION X09-WO3-1;
-    # `test_x09_a13_separator_route_t_specification`).
+    # (`{derived: T}` on `V`) is `separator_t_specification` (DECISIONs X09-WO3-1, X09-WO3b-3).
     sep = reference["separator"]
     duty = _fixed("q_flash", {"variable": "flash~Q[duty]"}, "heat_rate", "W", 0.0)
     z = tuple(_f(v) for v in sep["z"])
@@ -529,17 +529,10 @@ def test_x09_a13_separator_route(public: dict[str, SimpleNamespace], x09_referen
         assert _rel(_stream(case, connection).temperature, _f(sep["T_K"])) <= REL
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="DECISION X09-WO3-1: the route raises KeyError('t_flash~x[T]') (topology.kinds has no "
-    "kind for a derived specification's X input; v2_compiled_run.V2Problem.__init__), an untyped "
-    "crash, not a refusal",
-)
-def test_x09_a13_separator_route_t_specification(
-    tmp_path: Path, x09_reference: Mapping[str, Any]
-) -> None:
-    """A13's route case with the registered T specification: pinned as not run (strict xfail);
-    it passes, and the xfail fails, once the route runs a derived T target on `std.flash`."""
+@pytest.fixture(scope="module")
+def separator_t(tmp_path_factory: pytest.TempPathFactory) -> SimpleNamespace:
+    """§8 A13's route case as registered (`separator_t_specification`), solved once."""
+    base = tmp_path_factory.mktemp("x09-separator-t")
     document = separator_t_specification()
     change_set = {
         "edits": [
@@ -551,15 +544,44 @@ def test_x09_a13_separator_route_t_specification(
         "idempotency_key": "x09-separator-t-changeset-1",
         "new_revision_id": document["revision_id"],
     }
-    file = tmp_path / "separator-t.json"
+    file = base / "separator-t.json"
     file.write_text(json.dumps(change_set), encoding="utf-8")
-    case = _solve_public(tmp_path, "separator-t", file)
+    return _solve_public(base, "separator-t", file)
+
+
+def test_x09_a13_separator_route_t_specification(
+    separator_t: SimpleNamespace, x09_reference: Mapping[str, Any]
+) -> None:
+    """A13's route case with the registered T specification 253.15 K on `V` (`{derived: T}`),
+    ΔP 0, the duty free (DECISION X09-WO3b-3): β_V, x, y within 1e-8, every x_i > 0, VERIFIED."""
+    case = separator_t
     _verified(case, "separator (T specification)")
     sep = x09_reference["separator"]
     vapour, liquid = _amounts_at(case, "V", SEP), _amounts_at(case, "L", SEP)
     x = [a / sum(liquid) for a in liquid]
     y = [a / sum(vapour) for a in vapour]
     assert _sep_misses(sum(vapour) / (sum(vapour) + sum(liquid)), x, y, sep) == {}
+    assert all(v > 0.0 for v in x)
+    for connection in ("V", "L"):
+        assert _rel(_stream(case, connection).temperature, _f(sep["T_K"])) <= REL
+
+
+def test_x09_wo3b_route_derived_x_input_has_its_kind(separator_t: SimpleNamespace) -> None:
+    """Regression (X09-WO3-1's `KeyError('t_flash~x[T]')` in `V2Problem.__init__`): every
+    variable the compiler adds has a quantity kind in the route's topology, a derived
+    specification's X input `<S>~x[X]` X's (sheet C3), so its column nominal is the policy's for
+    that kind; the start holds it at its specified value (DECISION X09-WO3b-2)."""
+    problem = separator_t.run.problem
+    kinds = problem.topology.kinds
+    assert set(problem.variable_ids) <= set(kinds)
+    (derived,) = (s for s in problem.topology.specifications if s.derived is not None)
+    assert (derived.target, derived.derived, kinds[derived.target]) == (
+        "t_flash~x[T]",
+        ("T", "V"),
+        "temperature",
+    )
+    assert problem.column_nominal[derived.target] == float(problem.policy.scales["temperature"])
+    assert separator_t.run.state()[derived.target] == derived.value
 
 
 # -- X09.A14 -----------------------------------------------------------------------------------
