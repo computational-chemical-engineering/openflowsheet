@@ -173,20 +173,19 @@ class ContReactor(base.Reactor):  # type: ignore[misc]
     ) -> str | tuple[dict[str, Any], dict[str, Any]]:
         """R-251's window (the base's): the stage refused at (`S1`, `S2`, `continuation`, `S3`),
         or the certificate and the outlet."""
-        stages: dict[str, Any] = diagnostics["stages"]
         model = self.model_class(backflow)
         if self.cold_march:
             diagnostics["continuation"] = {"anchor_T_K": None, "path_T_K": [], "cold_march": True}
-            stages["C"] = []
-            reached = self._march(model, tube, y_in, None, stages)
+            diagnostics["stages"]["C"] = []
+            reached = self._march(model, tube, y_in, None, diagnostics)
         else:
             t_a, path = continuation_path(float(tube["temperature"]))
             record = {"anchor_T_K": t_a, "path_T_K": path, "fallback_from_T_K": None}
             diagnostics["continuation"] = record
             anchor = tube if not path else at_temperature(tube, t_a)
-            reached = self._anchor(model, anchor, y_in, y_trace, s2_dt_init, stages)
+            reached = self._anchor(model, anchor, (y_in, y_trace), s2_dt_init, diagnostics)
             if not isinstance(reached, str):
-                reached = self._continue(model, tube, y_in, path, reached, stages, record)
+                reached = self._continue(model, tube, y_in, reached, diagnostics)
         if isinstance(reached, str):
             return reached
         return self._polish(reached[0], reached[1], tube, y_in, diagnostics)
@@ -204,12 +203,14 @@ class ContReactor(base.Reactor):  # type: ignore[misc]
         self,
         model: Any,
         anchor: dict[str, Any],
-        y_in: list[float],
-        y_trace: list[float],
+        compositions: tuple[list[float], list[float]],
         s2_dt_init: float | None,
-        stages: dict[str, Any],
+        diagnostics: dict[str, Any],
     ) -> str | tuple[Any, Any]:
-        """The base's S1 and S2 at `anchor`: S2's model and meta, or the stage refused at."""
+        """The base's S1 and S2 at `anchor` (`compositions`: the request's and the trace start's):
+        S2's model and meta, or the stage refused at."""
+        y_in, y_trace = compositions
+        stages: dict[str, Any] = diagnostics["stages"]
         started = time.perf_counter()
         config1, meta = self.config(anchor, y_trace)
         first = model(config=config1)
@@ -233,12 +234,14 @@ class ContReactor(base.Reactor):  # type: ignore[misc]
         model: Any,
         tube: dict[str, Any],
         y_in: list[float],
-        path: list[float],
         reached: tuple[Any, Any],
-        stages: dict[str, Any],
-        record: dict[str, Any],
+        diagnostics: dict[str, Any],
     ) -> str | tuple[Any, Any]:
-        """C along `path` from S2's fields; at the first refused step, the fallback march."""
+        """C along the recorded path from S2's fields; at the first refused step, the fallback
+        march."""
+        record: dict[str, Any] = diagnostics["continuation"]
+        path: list[float] = record["path_T_K"]
+        stages: dict[str, Any] = diagnostics["stages"]
         previous, meta = reached
         stages["C"] = []
         stages["M"] = None
@@ -258,7 +261,7 @@ class ContReactor(base.Reactor):  # type: ignore[misc]
             stages["C"].append({**stage, "T_K": t_k})
             if not stage["accepted"]:
                 record["fallback_from_T_K"] = t_k
-                return self._march(model, tube, y_in, previous, stages)
+                return self._march(model, tube, y_in, previous, diagnostics)
             previous, meta = current, step_meta
         return previous, meta
 
@@ -268,10 +271,11 @@ class ContReactor(base.Reactor):  # type: ignore[misc]
         tube: dict[str, Any],
         y_in: list[float],
         previous: Any,
-        stages: dict[str, Any],
+        diagnostics: dict[str, Any],
     ) -> str | tuple[Any, Any]:
         """The fixed-dt march at the request's inlet from `previous`'s fields (the inlet state
         when None): its model and meta, or the stage `continuation`."""
+        stages: dict[str, Any] = diagnostics["stages"]
         march: Any = PROFILE_C["C"]["fallback"]
         started = time.perf_counter()
         config, meta = self.config(tube, y_in)
