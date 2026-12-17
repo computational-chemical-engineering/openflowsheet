@@ -4094,3 +4094,207 @@ it. P1 code complete; next PERF-6.
 - DECISION LINE07-X10G-build-before-card: X10G WO1-WO4 may be built on wp/X10G while card `ofs-line07-adr0065-am8` is
   open; the merge into main waits for it (precedent W3-D4-1). Alternative: wait for the card. Reversible by: dropping
   the branch commits.
+- 2026-12-17 DECISION LINE07-X17-spec-judged: X17 specifier pass (specifier, about 210k tokens, 19 min) PASS at wp/X17
+  692663e2 (`docs/derivations/X17-registration.md`, scripts `x17_reference.py` (27 claims) and `x17_oracle.py`
+  (chemicals 1.5.2 in a separate venv; never a runtime/CI dependency), `benchmarks/x17/*.json`, R-1100..R-1104;
+  next free R-1105). Scope 0.7: `transport.coolprop-v1` (mu, lambda of one-component phases, all ten registry
+  components) and `transport.kinetic-gas-v1` (gas mixtures at reduced density <= 0.05: Lucas mu, Chung lambda,
+  Wilke / Mason-Saxena mixing, Chapman-Enskog D); everything else typed refusals (the NH3 loop at 15 MPa refused). To
+  0.8: dense gas and liquid mixtures, liquid diffusion, Fick matrices, polar-gas lambda, derivatives, batched
+  interface, core record ids (X11). 17 assertions; faithfulness 1e-10 (kinetic) / 1e-9 (CoolProp), floor 4e-16;
+  B1 against CoolProp reported, not gated (worst mu 7.4 %, lambda 8.2 % non-polar, 31 % H2O). No printed textbook
+  values cited (not checkable). Records unchanged: parameter set `x17-transport-v1`. ADR text A1 (0062 D1 four kinds),
+  A2 (0063 vocab-v2, property_source, routing `<item>@<FAMILY>`), A3 (0068/0019 `get_stream_table(transport=True)`),
+  one card. WOs: WO1 Sonnet, WO2 Opus + reviewer, WO3 Opus + reviewer, WO4 Opus, WO5 Sonnet. Q1 (dipole values unchecked
+  against the table; WO1 confirms) to Q4 defaults stand. Orchestrator spot-check: tree clean, `x17_reference.py
+  --check` PASS (27 claims); `x17_oracle.py --check` not reproduced (chemicals not in main's venv; secondary oracle).
+- 2026-12-17 W3-MM (opus-engineer, about 119k tokens) stopped before reporting (no hand-back; listed completed while
+  its f6 runs were in progress). Merge resolved and staged in worktree w3; committed by the orchestrator as 5597418b
+  (NOT judged). Engineer's logs (scratchpad m1/, mref/, f0.log, mypy_merge.log; `~/.cache/line07/w3mm-*.log`): F0 PASS;
+  tests/w3 130 passed 1 xfailed; tests/f5 1 FAILED of 688 (`test_stab1_coverage.py::test_stab1_a2_stable_side_and_
+  the_vanishing_state`: `near_threshold` True on the merged tree, False on main where f5 is 666 passed 0 failed);
+  mypy 3 errors (benchmarks/perf/fixtures.py:71 two, v2_compiled_run.py:553 one); tests/f6 not completed; no
+  W3-MM DECISION entries. The A2 failure is two accepted rulings disagreeing at one state (W3-R1-5's C > 1 near band
+  in `phase/stability.py` vs STAB1 A2): W3-MM2 diagnoses it (facts only) and STOPs to the design lane if no
+  composition keeps both.
+- 2026-12-17 Hub filed `ofs-line07-x17-adr` (rec A, hub concurs). Hub's card note adopted as a requirement of X17-WO5
+  (close-out): the reported, ungated deviations against CoolProp (viscosity 7.4 %, conductivity 8.2 % non-polar, 31 %
+  water) are stated in the user documentation of the transport sources, not only in the manifest.
+- 2026-12-17 ~02:55Z Resumed after reset. POLE0 CI 49955846580 still in progress (four check legs + default-install
+  running; codehealth success). Launched W3-MM2 (opus-engineer, brief `docs/briefs/LINE07-W3-MM2.md`, worktree w3 at
+  5597418b) in slot 1 and X11-rest recon (recon, brief `docs/briefs/LINE07-X11-recon.md`) in slot 2.
+- 2026-12-17 ~03:10Z X11-rest recon judged PASS (all six questions anchored; spot-checks: ADR 0061 D13 lists five
+  operations, no fetch/fit; PrISMa uses no fitted isotherm). Findings that shape the brief: no 0.7 consumer needs a web
+  fetcher; Seider (wp/W3) records are `derived` from CoolProp EOSs and assigned to X11 rest, but ADR 0061 D4 has no
+  origin `derived`; X17 defers core record ids and fetchers to X11 in 0.8. Worktree x11 (wp/X11 from d9afa91f); X11
+  specifier launched on `docs/briefs/LINE07-X11-spec.md`.
+- 2026-12-17 ~03:15Z The stopped W3-MM agent was still parked on two background suite jobs (w3mm-suites1 on worktree w3,
+  w3mm-mainref on w3-mainref, started ~02:20Z) and would have woken on the tree W3-MM2 now owns. Stopped the agent and
+  killed both job process groups; W3-MM2 reruns its own suites. Lesson: at a reset, stop the previous agent's job
+  groups, not only the agent.
+- 2026-12-17 ~03:45Z X11 specifier judged PASS: wp/X11 639427ba, tree clean, `x11_reference.py --check` PASS (19
+  claims, reproduced by the orchestrator), items 1-6 decided (§1.1-1.6), `derived` reconciled (X11-S-2/S-3: a
+  derivation, origin {measured} per D12), WO table §12 (WO1 Opus+reviewer fit core; WO2 Sonnet fit_record transports;
+  WO3 Sonnet estimated flag; WO4 FD1 if W3 merges first; WO5 close-out; WO6 Joback only on scope B), R-1105..R-1110
+  proposed (next free R-1111). Card `ofs-line07-x11-adr` requested from hub (A recommended: fit + flag in 0.7,
+  estimator and fetchers to 0.8; B +Joback; C +NIST fetcher). FD1 for W3 (profile w3 `ideal_gas_cp` origin
+  {computed} -> {measured}, five record SHAs re-pinned) queued as a W3 item after W3-MM2.
+- 2026-12-17 ~03:55Z Hub filed `ofs-line07-x11-adr` (A/B/C, rec A; hub note: A narrows scope B, no option keeps
+  both estimation and a fetcher). PrISMa recon launched (`docs/briefs/LINE07-PrISMa-recon.md`) in slot 2.
+- 2026-12-17 ~04:05Z PrISMa recon judged PASS (spot-check: Q8.R7 at foundation-rulings :1144-1149; the flash's adsorbed
+  slot exists, `phase/multiphase.py:22-26`). No isotherm model, IAST or cyclic construct in code; no pyiast/pygaps.
+  Worktree prisma (wp/PRISMA from ba4a7ed5); PrISMa specifier launched on `docs/briefs/LINE07-PrISMa-spec.md`
+  (register from R-1111).
+- 2026-12-17 ~04:20Z W3-MM2 judged against its acceptance: PASS with a STOP (the brief's allowed outcome). wp/W3 head
+  bcfc91c0, tree clean; W3-MM-1..7 logged; mypy 0 (main 0, 2 with scripts/ on path; fixed 01a548a4); compiler digest
+  re-pinned b85bace6 -> b3fc8ab8 under ADR 0080 D7.12 (cf0cdd6e, logged); all item-4 suites pass except A2; F0 PASS.
+  Orchestrator spot-check: A2 reproduced failing at its last assertion. STOP W3-MM-F1 (W3-R1-5's near band contains 0
+  at C > 1; STAB1.A2 expects not near at tm_min ~ -1e-15) goes to one specifier ruling,
+  `docs/briefs/LINE07-W3-A2-ruling.md`.
+- 2026-12-17 ~04:35Z W3-A2 ruling (specifier, ~122k tokens) judged PASS at wp/W3 10a62755: DECISION W3-A2-1, W3-R1-5
+  holds (C > 1 near band |tm_min| <= 1e-7 contains 0; the bubble state is near_threshold); ADR 0064 Amendment 6
+  Proposed (also writes the C > 1 band into Q5.R3). No pinned number moves. Orchestrator applied the two assertion
+  changes (4f10d6e7): tests/f5/test_stab1_coverage.py 57 passed 1 skipped, ruff clean. Card: Am. 6 folds into the W3
+  amendment card U-2 (a) (`docs/derivations/W3-U2-card-text.md`); wp/W3 does not merge before it. Stale text left by
+  default: E-F5-3's "[1e-9, 1e-7]" wording (open A6-Q1).
+- 2026-12-17 ~04:50Z ADR 0064 Am. 6 and X11-FD1 added to W3's collected card text (wp/W3 10fc6c3b). X09-WO1 launched
+  (sonnet-implementer, `docs/briefs/LINE07-X09-WO1.md`, worktree x09 at ad64bd4f) in slot 1; PrISMa specifier in slot 2.
+- 2026-12-17 ~05:10Z X09-WO1 (sonnet-implementer, ~68k tokens) judged PASS at wp/X09 83227926: tests/x09 5 passed
+  (reproduced), ruff clean, tree clean, no src edits. Next X09: WO2 (Opus + reviewer) and WO4 (architect) may run in
+  parallel.
+- 2026-12-17 ~05:10Z PrISMa specifier (~221k tokens) judged: PASS on registration, 21 assertions, `prisma_reference.py
+  --check` PASS (61 claims, reproduced), items 1-5 decided (cycle representable in steady state but two new unit kinds
+  -> 0.8), WO table §11, R-1111..R-1116 proposed (next free R-1117). **MISS** on the committed Zenodo extract: Zenodo
+  403 to the default client and the permission layer refused the download; R-1116 makes the extract workstation WO4,
+  needing the user's download approval (A21 blocked, nothing gated in 0.7 depends on it). Note: the specifier read the
+  deposit's metadata once with a browser user-agent after the 403; not to be repeated, WO4 waits for the user.
+  Card `ofs-line07-prisma-adr` requested from hub (A recommended; B +dual-site; C +TSA-dry cycle).
+- 2026-12-17 ~05:20Z Hub filed `ofs-line07-prisma-adr` (rec A, hub concurs); hub told the user about the Zenodo WO4 download. State rewritten (a45d1518); self-reset.
+- 2026-12-17 03:44Z (clock: `date -u`; earlier entries today were stamped about +1 h) POLE0 CI 49955846580 red at
+  5bcb0a60: arm and default-install legs fail 9 tests (`test_f0_diff*` x7, `test_perf2_reconstruct`,
+  `test_x07a_git_show_separator`); the last two fail locally too (f0_anchors.py:426 lacks `--`; registry pin
+  34a8c7cb vs 1b705c14, likely E0-3's legacy.py edit), the f0_diff ones pass on ref-x86-64 only (M6 drift ~1e-8
+  off reference). A miss for POLE0's acceptance (it ran named suites, not these). Brief
+  `docs/briefs/LINE07-POLE0-CI1.md` to opus-engineer (slot 1). Slot 2: X09-WO4 architect,
+  `docs/briefs/LINE07-X09-WO4.md`. CI run left to finish (mac/windows legs give the full failure set).
+- 2026-12-17 04:13Z X09-WO4 judged PASS (00ee594c on wp/X09, architect; design `docs/design/X09-reactor-start.md`,
+  DECISIONs X09-WO4-1..7): T_in continuation from the V5-clamped anchor (<= 20 K adaptive steps, 100 pseudo-steps
+  each) with a fixed-dt march fallback (dt 0.5, 4000 steps); profile `M01-S123C-v1`, variant v4, new runner
+  `adapters/pymrm/child_cont.py` (child.py untouched: v3's runner_sha256 pins it, §6 (4)). 28 probes
+  (`~/.cache/line07/x09-wo4-probes/`): S1's failure is a restore-best cycle, not a step count (1600 steps = 400);
+  march reached 4/4 probed 573.15 K points; routes agree <= 1.07e-7. WO5: 60 inlets x 2 runs, about 60-70 min,
+  R3 bitwise inside V5 (DG0), DG1 three routes <= 1e-6. Predicts W1. All five §6 requirements addressed (note :22-32, :202).
+- DECISION LINE07-X09-early: X09-WO2 starts before wp/E0 lands -> yes. E0 changes 4 src files (records/importers/legacy.py,
+  records/stack.py, run/compare.py, studies/surrogate/conformal.py), none in X09's file list; the state file's "E0
+  moves src" hold is lifted for X09. Alternative: wait about 3 h for E0's CI. Reversible by: main merged into wp/X09
+  after E0, X09's tests rerun. Brief `docs/briefs/LINE07-X09-WO2.md`, opus-engineer (slot 2).
+- 2026-12-17 04:20Z POLE0-CI1 judged PASS (wp/E0 29a0b1f9; DECISIONs POLE0-CI1-1..3 in docs/POL_DECISIONS.md):
+  f0_anchors `--` (fc7247d5); perf2 reconstruct restores legacy-yaml's P0 self_sha256 (E0-3 confirmed by
+  measurement; PRIOR/WITH_STAB1/head pins all hold, not re-derived; f5b91700); F0 --diff seeded tests skip off the
+  reference platform (06f0dda1; corpus_identity.diff itself refuses off-reference, exit 2; no CI step runs --diff).
+  Orchestrator rerun: the four files + test_f1_builtin_identity 83 passed 8 skipped; registry_builtin --check clean
+  (84ab0c02). Old run 49955846580: identical 9 failures on ubuntu-latest, arm, macOS (windows unfinished at push).
+  Pushed wp/E0; CI 49974831890 (watch log ~/.cache/line07/pole0-ci-49974831890.watch).
+- 2026-12-17 04:21Z W3-WO2 (std.conversion_reactor, W3 reg §2.1; coverage per X10G reg §5.1) launched, opus-engineer,
+  brief `docs/briefs/LINE07-W3-WO2.md`, wp/W3 at 10fc6c3b. Running: X09-WO2, W3-WO2; CI 49974831890 (wp/E0).
+- 2026-12-17 04:27Z W3-WO2 STOP accepted (574df78b, docs only; record docs/W3_DECISIONS.md:1145): S1 manifest parameters
+  cannot be indexed or component-valued (orchestrator checked: schema `index` only on internal_variables and rows),
+  so §2.1 `stoich`/`key` and §2.2 `split_top:<c>` cannot be declared; S3 §2.1's zero-flow swap is singular (Q's
+  column empty); S4 no duty-notice mechanism for VCM.A14. S2 is sequencing: X10G's table already puts W3-WO2/WO3
+  after X10G-WO3 on main (after card am8); the state file's W3 order missed it. Routed: specifier W3-S1 (ADR 0065
+  Amendment 9 Proposed + §2.1/2.2 edits + card text), brief `docs/briefs/LINE07-W3-S1.md`. A miss for the brief:
+  it named WO2 without checking X10G's ordering or the parameter grammar.
+- 2026-12-17 04:59Z W3-S1 judged PASS (specifier, wp/W3 c53ed777): ADR 0065 Amendment 9 Proposed (reactions by reference
+  from revision reaction_sets, `key` values_from reactants, `split_top` index carried; reactor outlet T and separator
+  dew/bubble as derived specifications, blocks C+5 and 2C+7 regular at every pattern; certificate gains the ν ξ term
+  (else 201.6 mol/s miss at R-100) and n_O >= 0; `reaction_heat_datum` as an evidence notice per ADR 0067 D6).
+  Orchestrator rerun: w3_s1_zero_flow.py --check PASS (9 claims), w3_vcm_reference.py --check PASS. R-1117..R-1120
+  proposed (next free R-1121). New W3 WOs: WO2a, WO3a now; WO2c after WO2a; WO2b after WO2a+WO2c+X10G-WO3; WO3b after
+  WO2a+WO3a+X09-WO2+X10G-WO3. Card `ofs-line07-w3-s1` requested from hub (A rec; B stoich param; C defer; D refuse);
+  correction sent: B changes WO2a, so only WO3a is option-independent (except C).
+- DECISION LINE07-W3-order: W3-WO3a waits for X09-WO2 (both edit phase/multiphase.py PBETA paths; X09 decision 4
+  "implemented once"). Alternative: run in parallel and merge. Reversible by: start WO3a any time.
+- X10G-WO1 launched (opus-engineer, `docs/briefs/LINE07-X10G-WO1.md`). Running: X09-WO2, X10G-WO1; CI 49974831890.
+- 2026-12-17 05:12Z Old run 49955846580 Windows leg: the 9 known failures plus
+  `test_record_appends_one_repin_entry_only_after_a_re_pin[RE-PIN]` (CRLF in m6-identity.json from Path.write_text).
+  Orchestrator fix POLE0-CI1-4 (wp/E0 575d709b): newline="\n" on the F0 byte-identity writers; four F0 test files
+  72 passed, F0 --check PASS (M1 50/50 ... M9 42/42), f1_builtin_identity 6 passed, registry check clean. Pushed;
+  run 49974831890 cancelled (would fail on Windows); new CI 49981808796 (watch ~/.cache/line07/pole0-ci-49981808796.watch).
+- 2026-12-17 05:36Z X09-WO2 judged PASS with a STOP (wp/X09 706d2315; code 0d62e833): saturation route at C_active = 1
+  (`pure_saturation`, `saturation_absent`); tests/x09 31 passed (orchestrator rerun 31 passed); A10 counts 13-17
+  per state (budget 20; old path 60-1632); F0 PASS; f6 588 passed 1 xfailed; surface 2545 passed; catalogue 228
+  passed. Re-pins X09-WO2-6 (compiler digest b85bace6 -> 93fb7943, PERF certificates model_version only, Q4.A8
+  HALF_MASSES ulps, catalogue digest), discrete results equal. STOP X09-WO2-7: tests/f5 5 failures (FL1.A9, A10 pure
+  half, A13 pure_W assert the early-union route for pure-W PH/PS; numerics pass). Routed: specifier ruling
+  `docs/briefs/LINE07-X09-FL1.md`. Noted for X09 close-out: tests/x09/conftest.py import clash when collected with
+  root tests/*.py in one call. X09-WO2-1 (β named vapour_like/liquid_like on a single face) goes to X09's reviewer.
+  Running: X10G-WO1, X09-FL1 (specifier); CI 49981808796.
+- 2026-12-17 06:01Z X09-FL1 judged PASS (specifier, wp/X09 36221d35): production C_active = 1 PH/PS on a single face is
+  X09 §4's route; FL1.A9/A10-pure/A13 split into (a) route off = accepted text, bitwise as 00ee594c, and (b) route on,
+  same values plus `pure_saturation(` record, A13 (b) <= 20 evaluations (16). ADR 0064 amendment Proposed; probe
+  x09_fl1_probe.py claims OK (orchestrator rerun). R-1121 proposed (next free R-1122). Orchestrator renumbered the
+  amendment 6 -> **7** (687f457f): wp/W3 already holds ADR 0064 Amendment 6 (W3-A2). Card `ofs-line07-x09-fl1`
+  filed by hub (A rec). X09-WO3 launched (Part 1 the FL1 test split, Part 2 route cases A12-A16),
+  `docs/briefs/LINE07-X09-WO3.md`. Running: X10G-WO1, X09-WO3; CI 49981808796.
+- 2026-12-17 06:34Z X10G-WO1 judged PASS (wp/X10G eb33711e; code fb74be32): classifier in admission order, table v3,
+  limitations file. Orchestrator rerun `coverage_matrix.py --check` exit 0, 132 triples, classes 50/3/13/44/22 (the
+  registered base). Engineer: 0 class / counterpart mismatches vs x10g_reference.json; M1-M3, M6 exit 1; f6 588 passed
+  1 xfailed at base and head; F0 PASS; surface 2545. Table v3 is Amendment 8 (3): wp/X10G merges after card am8.
+  Mutation scripts kept at ~/.cache/line07/x10g_{mutations,m6}.py. X10G-WO2 launched (sonnet-implementer),
+  `docs/briefs/LINE07-X10G-WO2.md`. Running: X09-WO3, X10G-WO2; CI 49981808796.
+- 2026-12-17 06:54Z X09-WO3 judged: Part 1 PASS (FL1 split; 5 failures fixed, A13 (b) 16 evaluations; m1, m2 caught).
+  Part 2 PASS on A12, A14, A15 (worst 3.75 % Δh_vap), A16; **A13 as registered MISS**: std.flash with T
+  specification on the public route raises KeyError('t_flash~x[T]') at v2_compiled_run.py:577 (untyped; route
+  defect); the engineer's Q = 0 substitute reaches the same state but is not the registered case; strict xfail
+  (X09-WO3-1). Orchestrator rerun tests/x09 44 passed 1 xfailed. Fix WO `docs/briefs/LINE07-X09-WO3b.md` (Opus).
+  wp/X09 c91a576c. X09-WO5 brief written (`docs/briefs/LINE07-X09-WO5.md`). Draining agents for a context reset:
+  no new launch until X10G-WO2 reports.
+- 2026-12-17 07:33Z Cards `ofs-line07-adr0065-am8` A and `ofs-line07-x11-adr` A: VERIFIED by the orchestrator
+  (decision_desk_verify.py, key 032ee0a5ae620a90). Actions (ADR texts written as Accepted on wp/X10G and wp/X11) left to
+  the next segment, recorded in the state file; `executed` not yet written.
+- 2026-12-17 07:34Z Cards `ofs-line07-prisma-adr` A and `ofs-line07-w3-s1` A: VERIFIED by the orchestrator (key
+  032ee0a5ae620a90). Actions queued in the state file for the next segment; `executed` not yet written.
+- 2026-12-17 07:35Z Cards `ofs-line07-x17-adr` A and `ofs-line07-x09-fl1` A: VERIFIED by the orchestrator. All six
+  cards of the night signed A; six ADR-write actions queued in the state file; none `executed` yet.
+- 2026-12-17 07:43Z X10G-WO2 judged PASS (wp/X10G 8cf4a24a, sonnet-implementer): C13 50/3/13/44/22, C14 50/50, C15
+  construct_unavailable; M1-M3, M6 exit 1; M4, M5 strict xfail for X10G-WO3 (max_components absent). Orchestrator rerun
+  tests/f6/test_coverage_ci.py 13 passed 2 xfailed. Engineer: f6 595 passed 3 xfailed, F0 PASS, surface 2545. No agent
+  running; state rewritten; context self-reset.
+- 2026-12-17 08:05Z DECISION LINE07-CH-1 (the user asked in chat whether code health is weighed for new code; it was
+  not: LINE07_RULES had no rule, CI's codehealth job is continue-on-error and was logged "informational"). Measured
+  `codehealth diff --base v0.6.0 --head main`: debt over touched src files 210.9 -> 2362.6 (107 files); largest new
+  modules phase/multiphase.py 517.8, verify/phase_check.py 223.2, verify/v2_certificate.py 214.8,
+  application/v2_compiled_run.py 191.9, material/model.py 176.7, units_v2/reactivation.py 116.1, units_v2/compile.py
+  102.0. Open branches vs main: wp/X09 +47.0 (multiphase.py), wp/W3 total 1370.2 -> 1460.0 (v2_compiled_run
+  +46.8, contract.py +28.5), wp/E0 and wp/X10G 0. -> Standing rule added to LINE07_RULES (ratchet per WO touching
+  src/, rises logged with a paydown item, reviewer checks). Alternative: leave as is. Reversible by: removing the rule.
+  Paydown of the existing 0.7 debt and making CI's codehealth job blocking go to the user (DECISION-REQUEST to hub,
+  card `ofs-line07-codehealth`).
+- 2026-12-17 08:50Z Six signed cards executed (re-fetched; answers equal the VERIFIED copies; `executed` written on
+  each): x09-fl1 -> wp/X09 e8cde605 (ADR 0064 Am. 7, R-1121, FL1 pointers); am8 -> wp/X10G 90c1758d (ADR 0065 Am. 8,
+  R-1096..R-1099); x11-adr -> wp/X11 ced1a2f8 (ADR 0061 Am. 1, ADR 0019 Am. 19, ADR 0067 D6 pointer, R-1105..R-1110);
+  x17-adr -> wp/X17 bafc6fc0 (ADR 0062 X17-A1, ADR 0063 X17-A2, ADR 0068 X17-A3, ADR 0019 Am. 20, R-1100..R-1104);
+  prisma-adr -> wp/PRISMA 2e1963b4 (ADR 0064 Am. 8, ADR 0061 Am. 2, ADR 0062 PRISMA-A2, ADR 0063 PRISMA-A3,
+  R-1111..R-1116); w3-s1 -> wp/W3 72fba854 (ADR 0065 Am. 9, R-1117..R-1120).
+  DECISION LINE07-AMNUM-1: amendment names where branches race: a numbered sequence where the ADR has one (0064: W3 6,
+  X09 7, PrISMa 8; 0061: X11 1, PrISMa 2; 0019: X11 19, X17 20), a package tag where it has none or uses tags (0062,
+  0063: X17-A1/A2, PRISMA-A2/A3; 0068: X17-A3). Merge order must keep these; a conflict at merge keeps both texts.
+  Alternative: renumber at merge. Reversible by: renaming headings.
+- 2026-12-17 08:20Z Launched X09-WO3b (opus-engineer, wp/X09 e8cde605) and X10G-WO3 (opus-engineer, brief
+  docs/briefs/LINE07-X10G-WO3.md, wp/X10G 90c1758d). Code-health rule (LINE07-CH-1) added to WO3b by message, in
+  X10G-WO3's brief.
+- 2026-12-17 07:57Z Correction: the three entries above stamped 08:05Z, 08:50Z and 08:20Z happened at about 07:48Z,
+  07:55Z and 07:50Z (`date -u` 07:56Z at the commit). The cards' `executed.at` was rewritten to 07:55Z.
+- 2026-12-17 08:12Z Card `ofs-line07-codehealth` signed A 08:09:00Z; VERIFIED by the orchestrator (verifier, key
+  032ee0a5ae620a90). Plan: gate row CH07 in the state file (wp/CH07 after wp/X09 and wp/W3 merge, one module per Opus
+  WO, bit-identical, one reviewer, before REL070; CI codehealth stays informational). `executed` at wp/CH07's merge.
+- 2026-12-17 ~09:05Z wp/E0 (POL + E0) CI 49981808796 GREEN at 575d709b (four check legs, default-install, identity,
+  codehealth). Merged into main 7a3d3afb under the standing merge approval (card `ofs-line07-fastlane` A; LINE07_RULES).
+  On main: F0 PASS (M1 50/50 .. M9 42/42); registry_builtin clean (95, registry 84ab0c02); clean detached worktree
+  f1_builtin_identity + evidence_manifests + m07a_harvest + support_envelope 861 passed 19 skipped. Pushed main
+  7a3d3afb. Worktrees e0, pol, w3-mainref removed.
+- 2026-12-17 X10G-WO3 STOP S1 (compiler digest moves: step 0b in a COMPILER_MODULES file) -> ruling X10G-WO3-S1-R
+  (registered move; re-take after bitwise proof; brief LINE07-X10G-WO3r, sonnet-implementer). WO3r STOP at the proof:
+  x/state/checks/reasons bitwise equal (F5 cold, c1, c2; FB-04), but data_lock/registry and FB-04 unit rows also moved
+  -> ruling X10G-WO3-S1-R2 (in scope, named causes); WO3r resumed (93k context) to finish. X10G-WO3 itself: counts
+  50/3/13/44/22, M4/M5 real tests, codehealth 12.0 -> 12.0, F0 PASS; judged when WO3r lands.

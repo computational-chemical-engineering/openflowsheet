@@ -9,7 +9,10 @@ installed. A SHA no layer holds is `data_unavailable(<sha>)`.
 The **legacy store** is read-only and virtual: on first access it stores, in memory, the records
 its loader gives (F3-WO3's import of the profiled files available as package data or in a source
 checkout, with its drift check against the committed legacy index). A file that is not available
-contributes no records.
+contributes no records. The installation's legacy store is opened by digest (PERF E0, design
+§10.3): its first access reads and checks every file's bytes (integrity stays eager), and a file is
+imported at the first read of one of its records; a key lookup or a listing imports every file
+first.
 """
 
 from __future__ import annotations
@@ -18,13 +21,16 @@ import threading
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Final
 
-from openflowsheet.records.importers.legacy import available_records
+from openflowsheet.records.importers.legacy import available_parts
 from openflowsheet.records.model import RecordOutcome
-from openflowsheet.records.store import RecordStore, RecordStoreError, Registration
+from openflowsheet.records.store import ObjectRow, RecordStore, RecordStoreError, Registration
 from openflowsheet.registry.tokens import Coded
 
 #: What a legacy loader returns: the normalised identity projections of the available records.
 LegacyLoader = Callable[[], Iterable[Mapping[str, Any]]]
+#: What a legacy opener returns (PERF E0): each record's SHA mapped to the loader of the part (a
+#: legacy file) that holds it; one loader gives every record of its part.
+LegacyOpener = Callable[[], Mapping[str, Callable[[], Iterable[Mapping[str, Any]]]]]
 
 
 def unavailable(sha: str) -> Coded:
@@ -34,17 +40,28 @@ def unavailable(sha: str) -> Coded:
 
 class LegacyStore:
     """D8's read-only virtual legacy store: an in-memory store filled from `loader` at its
-    first access (the loader runs once)."""
+    first access (the loader runs once), or opened by digest from `opener` (`by_digest`)."""
 
-    def __init__(self, loader: LegacyLoader) -> None:
+    def __init__(self, loader: LegacyLoader | None, *, opener: LegacyOpener | None = None) -> None:
         self._loader = loader
+        self._opener = opener
         self._store: RecordStore | None = None
         self._lock = threading.Lock()
 
+    @classmethod
+    def by_digest(cls, opener: LegacyOpener) -> LegacyStore:
+        """A legacy store whose first access runs `opener` (the eager checks and the digest
+        index) and whose parts are loaded at the first read of one of their records."""
+        return cls(None, opener=opener)
+
     def store(self) -> RecordStore:
-        """The filled in-memory store (filled at the first call)."""
+        """The in-memory store: filled, or opened by digest, at the first call."""
         with self._lock:
             if self._store is None:
+                if self._opener is not None:
+                    self._store = _PartStore(self._opener())
+                    return self._store
+                assert self._loader is not None
                 store = RecordStore.in_memory()
                 for record in self._loader():
                     store.add(record)
@@ -52,8 +69,67 @@ class LegacyStore:
             return self._store
 
 
-#: ADR 0061 D8: the installation's records, one legacy store per process (PERF P1-4).
-INSTALLATION_LEGACY: Final = LegacyStore(available_records)
+class _PartStore(RecordStore):
+    """An in-memory store filled part by part (PERF E0): reading a SHA loads the part that holds
+    it, and a SHA no part is indexed under loads every part before it is answered as not held, so
+    a stale index is refused as the eager fill refuses it (DECISION E0-1); a key lookup, the object
+    list, registrations, rights and a rebuild load every part first. A part whose loader raises
+    stays unloaded, so the next read retries it."""
+
+    def __init__(self, parts: Mapping[str, Callable[[], Iterable[Mapping[str, Any]]]]) -> None:
+        super().__init__(None)
+        self._parts = dict(parts)
+        self._filling = threading.Lock()
+
+    def _load(self, sha: str | None) -> None:
+        with self._filling:
+            # Another thread may have loaded the part while this one waited (review S1): re-check
+            # under the lock, so a second first-read of one part neither imports every part nor
+            # meets a refusal that depends on thread timing.
+            if sha is not None and super().object_bytes(sha) is not None:
+                return
+            if sha is None or sha not in self._parts:
+                loaders = list(dict.fromkeys(self._parts.values()))
+            else:
+                loaders = [self._parts[sha]]
+            for load in loaders:
+                for record in list(load()):
+                    self.add(record)
+                self._parts = {k: v for k, v in self._parts.items() if v is not load}
+
+    def object_bytes(self, sha: str) -> bytes | None:
+        found = super().object_bytes(sha)
+        if found is None and self._parts:
+            self._load(sha)
+            found = super().object_bytes(sha)
+        return found
+
+    def shas_for(
+        self, scheme: str, value: str, *, record_type: str | None = None
+    ) -> frozenset[str]:
+        self._load(None)
+        return super().shas_for(scheme, value, record_type=record_type)
+
+    def objects(self) -> list[ObjectRow]:
+        self._load(None)
+        return super().objects()
+
+    def registrations(self, sha: str) -> list[dict[str, Any]]:
+        self._load(None)
+        return super().registrations(sha)
+
+    def rights_rows(self) -> list[dict[str, Any]]:
+        self._load(None)
+        return super().rights_rows()
+
+    def rebuild(self) -> tuple[Coded, ...]:
+        self._load(None)
+        return super().rebuild()
+
+
+#: ADR 0061 D8: the installation's records, one legacy store per process (PERF P1-4), opened by
+#: digest (PERF E0).
+INSTALLATION_LEGACY: Final = LegacyStore.by_digest(available_parts)
 
 
 class StoreStack:
