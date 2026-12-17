@@ -24,7 +24,7 @@ reduced_density, …)`, every item); for `D_ms` only, the first pair (i < j) who
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -304,10 +304,13 @@ class KineticGas:
         static = {item: self._static(item, phase) for item in ITEMS}
         if all(code is not None for code in static.values()):
             return {item: self._refused(item, t.shape[0], static[item]) for item in ITEMS}
-        dense = [_dense(value) for value in self.reduced_density(t, p, y)]
+        rho_r = self.reduced_density(t, p, y)
+        dense = _per_state(~(rho_r <= RHO_R_MAX), lambda n: _dense(float(rho_r[n])))
         mu_i, lambda_i = self.pure(t)
         denominators = _wilke(y, mu_i, self._mass)
         d, t_star = self.diffusivities(t, p)
+        outside = np.any(~((t_star >= TSTAR_MIN) & (t_star <= TSTAR_MAX)), axis=1)
+        wide = _per_state(np.asarray(outside), lambda n: _t_star_refusal(t_star[n]))
         values = {
             "mu": _mixed(y, mu_i, denominators),
             "lambda": _mixed(y, lambda_i, denominators),
@@ -315,12 +318,14 @@ class KineticGas:
         }
         found = {}
         for item in ITEMS:
-            refusals = tuple(static[item] or code for code in dense)
-            if item == "D_ms":
-                refusals = tuple(
-                    code or _t_star_refusal(t_star[n]) for n, code in enumerate(refusals)
-                )
-            found[item] = _masked(values[item], refusals)
+            code = static[item]
+            if code is not None:
+                found[item] = self._refused(item, t.shape[0], code)
+                continue
+            refusals = (
+                dense if item != "D_ms" else [a or b for a, b in zip(dense, wide, strict=True)]
+            )
+            found[item] = _masked(values[item], tuple(refusals))
         return found
 
     def _static(self, item: str, phase: str) -> Coded | None:
@@ -364,19 +369,26 @@ def _mixed(y: Array, values: Array, denominators: Array) -> Array:
     return total
 
 
-def _dense(rho_r: float) -> Coded | None:
-    if rho_r <= RHO_R_MAX:
-        return None
-    return _out_of_domain("reduced_density", float(rho_r), RHO_R_MAX)
+def _per_state(mask: NDArray[np.bool_], refusal: Callable[[int], Coded]) -> list[Coded | None]:
+    """The refusal of each state: `refusal(n)` where `mask` holds, else None."""
+    found: list[Coded | None] = [None] * mask.shape[0]
+    for n in np.flatnonzero(mask):
+        found[n] = refusal(int(n))
+    return found
 
 
-def _t_star_refusal(row: Array) -> Coded | None:
+def _dense(rho_r: float) -> Coded:
+    return _out_of_domain("reduced_density", rho_r, RHO_R_MAX)
+
+
+def _t_star_refusal(row: Array) -> Coded:
+    """The first pair's T* outside [TSTAR_MIN, TSTAR_MAX] (a NaN T* reads as above it)."""
     for value in row:
         if value < TSTAR_MIN:
             return _out_of_domain("Tstar", float(value), TSTAR_MIN)
-        if value > TSTAR_MAX:
+        if not value <= TSTAR_MAX:
             return _out_of_domain("Tstar", float(value), TSTAR_MAX)
-    return None
+    raise AssertionError("no T* outside the range")
 
 
 def _out_of_domain(variable: str, value: float, bound: float) -> Coded:
