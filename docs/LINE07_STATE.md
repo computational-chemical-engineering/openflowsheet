@@ -90,7 +90,7 @@ At most 2 agents, in this order:
    inside); then close-out, reviewer, CI, merge; executed on the card after the selection. On A: architect/specifier pass picks the fix, then one WO, box
    rerun. On B: remove child_cont.py + CHILD_SCRIPTS entry (X09-WO5-3), close-out, reviewer (incl. X09-WO2-1 beta
    naming), CI, merge.
-3. **X09-WO7 and PRISMA-WO3 (sonnet, wp/PRISMA b2467c1e) running; X17 part 2 waits on its card; X11 waits on its description card.** Then (fit_record.md design review; V17-c3 effect_classes row; X17/X11 both c_18) + human description card, X17-WO4, PrISMa WO2 (after WO1), WO3, W3-WO2a (grammar,
+3. **X09-WO7 and PRISMA-R1 (specifier, six rulings; wp/PRISMA f394974c) running; PRISMA-WO3 stopped on spec gaps, resumes after R1; X17 part 2 waits on its card; X11 waits on its description card.** Then (fit_record.md design review; V17-c3 effect_classes row; X17/X11 both c_18) + human description card, X17-WO4, PrISMa WO2 (after WO1), WO3, W3-WO2a (grammar,
    Opus; merge main into wp/W3 first: `tests/fixtures/registry/builtin-sha256.txt` conflicts, regenerate with
    `scripts/registry_builtin.py`), W3-WO3a after X09's route is on wp/W3.
 4. REL070 gains `msg_catalogue.py freeze` + `check` at the RC head (X11 review ruling 4b) and closing X17's Q1

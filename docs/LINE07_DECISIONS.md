@@ -4636,3 +4636,9 @@ it. P1 code complete; next PERF-6.
   the schema enum has no "verified") accepted: no schema change for a reported, ungated check. Part 2 waits on card
   `ofs-line07-x17-routing` (brief fresh on VERIFIED; the part-1 agent has ended).
 - 22:17Z: launched PRISMA-WO3 (sonnet-implementer, wp/PRISMA b2467c1e, `docs/briefs/LINE07-PRISMA-WO3.md`): records, refusals A16/A17/A19, property-name mapping for WO1-2; composition wiring left to WO2.
+- 22:22Z: PRISMA-WO3 (sonnet-implementer) STOPPED partway, correctly: catalogue code `isotherm_parameter_invalid` added
+  (a73ce0b2; refusals page regenerated) and catalogue sha re-pinned (f394974c; msg tests 186 passed); A16, A17, A19
+  blocked on five spec points (entry phase token vs `ig|aq|l|s:<form>`; no kinds for mol/kg, 1/Pa, kg/m3; sorbent
+  property ids; `construct_unavailable` params; source of `confined`). Batched with WO1-2 (composition wiring) into
+  one design pass: specifier PRISMA-R1 (`docs/briefs/LINE07-PRISMA-R1.md`) launched. Any ADR text beyond §9.1-9.4
+  goes to a card.
