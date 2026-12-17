@@ -4285,3 +4285,6 @@ it. P1 code complete; next PERF-6.
   X10G-WO3's brief.
 - 2026-12-17 07:57Z Correction: the three entries above stamped 08:05Z, 08:50Z and 08:20Z happened at about 07:48Z,
   07:55Z and 07:50Z (`date -u` 07:56Z at the commit). The cards' `executed.at` was rewritten to 07:55Z.
+- 2026-12-17 08:12Z Card `ofs-line07-codehealth` signed A 08:09:00Z; VERIFIED by the orchestrator (verifier, key
+  032ee0a5ae620a90). Plan: gate row CH07 in the state file (wp/CH07 after wp/X09 and wp/W3 merge, one module per Opus
+  WO, bit-identical, one reviewer, before REL070; CI codehealth stays informational). `executed` at wp/CH07's merge.
