@@ -80,3 +80,9 @@
   the chain link (`_before_f8_route` now starts from `_before_x17`). No numerics, no frozen interface.
 - **Q1 (not established).** The NSRDS-NBS 10 table was not readable here; the registered Debye values (NH3 1.47, H2O
   1.85, C3H8 0.084) stand and match the record; the table check itself is listed open for the close-out manifest.
+- **WO1b acceptance (head 25570b47).** Surface (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`,
+  `tests/test_m07a_surface_chain.py`, v17_c3 harness included): 2549 passed, 28 skipped. Touched (`tests/x17`,
+  `tests/f4`, F1 builtin identity, F3 lock/rights, f6 structure, f8 v2 route, perf2 reconstruct, m02, m04, x06 MCP
+  HTTP and solve policies, t08 b50): 345 passed, 8 skipped (perf2 pack absent), 1 deselected. F0 PASS 9/9.
+  `registry_builtin.py --check` clean (eb13fafa). ruff clean on 19 touched files; `mypy` 517 files, no issues.
+  `codehealth diff --base main`: DIFF PASS, 2 touched files, debt 15.00 -> 15.00, 0 failures.
