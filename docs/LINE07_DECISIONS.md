@@ -4288,3 +4288,13 @@ it. P1 code complete; next PERF-6.
 - 2026-12-17 08:12Z Card `ofs-line07-codehealth` signed A 08:09:00Z; VERIFIED by the orchestrator (verifier, key
   032ee0a5ae620a90). Plan: gate row CH07 in the state file (wp/CH07 after wp/X09 and wp/W3 merge, one module per Opus
   WO, bit-identical, one reviewer, before REL070; CI codehealth stays informational). `executed` at wp/CH07's merge.
+- 2026-12-17 ~09:05Z wp/E0 (POL + E0) CI 49981808796 GREEN at 575d709b (four check legs, default-install, identity,
+  codehealth). Merged into main 7a3d3afb under the standing merge approval (card `ofs-line07-fastlane` A; LINE07_RULES).
+  On main: F0 PASS (M1 50/50 .. M9 42/42); registry_builtin clean (95, registry 84ab0c02); clean detached worktree
+  f1_builtin_identity + evidence_manifests + m07a_harvest + support_envelope 861 passed 19 skipped. Pushed main
+  7a3d3afb. Worktrees e0, pol, w3-mainref removed.
+- 2026-12-17 X10G-WO3 STOP S1 (compiler digest moves: step 0b in a COMPILER_MODULES file) -> ruling X10G-WO3-S1-R
+  (registered move; re-take after bitwise proof; brief LINE07-X10G-WO3r, sonnet-implementer). WO3r STOP at the proof:
+  x/state/checks/reasons bitwise equal (F5 cold, c1, c2; FB-04), but data_lock/registry and FB-04 unit rows also moved
+  -> ruling X10G-WO3-S1-R2 (in scope, named causes); WO3r resumed (93k context) to finish. X10G-WO3 itself: counts
+  50/3/13/44/22, M4/M5 real tests, codehealth 12.0 -> 12.0, F0 PASS; judged when WO3r lands.
