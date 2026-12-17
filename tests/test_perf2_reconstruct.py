@@ -57,7 +57,9 @@ DRIFT: Final = (
 #: contains them moved (1b705c14 -> f77abad1; with STAB1's trial set c3fd6c6f -> c62bbb66).
 #: Re-taken on wp/X17 (WO3, X17-WO3-10): `methods/compose.py` is in the four composed methods'
 #: implementation sets, so their `self_sha256` moved (f77abad1 -> 4b11c9b9; c62bbb66 -> 3fda2e5b).
-PRIOR_REGISTRY_PIN: Final = "4b11c9b9750c3487ddf12b61135f6f2ad67ec7d53849c2ff4393555b587b402d"
+#: Re-taken on wp/X17 (WO5, X17-WO5-2): `resources.py` is in those sets too and `PACKAGED` gained
+#: the `x17-transport-v1` record (4b11c9b9 -> a95574e5).
+PRIOR_REGISTRY_PIN: Final = "a95574e5db4e7ac33c8ee346e30a0673103b70651e1b9e4f69f55a07753dbb9f"
 #: The descriptor STAB1 added after PERF-2, and the head's registry without PERF-2's change but
 #: with it (wp/STAB1 close-out).
 STAB1_TRIAL_SET: Final = ("stability_trial_set", "F5-trials-v2", "1.0.0")
@@ -69,7 +71,7 @@ X17_SOURCES: Final = frozenset(
         ("property_source", "transport.coolprop-v1", "1.0.0"),
     }
 )
-WITH_STAB1_REGISTRY_PIN: Final = "3fda2e5b25f70aad8ccac87cc01db54db78f84097e1bb2c4f018a82a50f416c2"
+WITH_STAB1_REGISTRY_PIN: Final = "f884e42b52a6c591833c2d08aa6c35733abcfa61672921ce4a5e7d077cd35034"
 #: The data source whose implementation module E0 changed after PERF-2 (DECISION E0-3:
 #: `records/importers/legacy.py`, libyaml parse; built-in pin 7887fe75 -> 84ab0c02): its
 #: `self_sha256` is restored to the P0 sources' value with the method's (DECISION POLE0-CI1-1).
@@ -77,8 +79,8 @@ LEGACY_YAML: Final = ("data_source", "legacy-yaml", "1.0.0")
 #: The pack's listing digest, independently verified by codex (PERF-2b-RES).
 PACK_LISTING_SHA256: Final = "ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316"
 #: Re-taken on wp/X17 (ruling LINE07-X17-WO1-R3, `vocab-v2`): 384910f3 -> b5d832cf; (WO3,
-#: `methods/compose.py`, X17-WO3-10) -> 83ac9871.
-P0_SNAPSHOT_SHA256: Final = "83ac98717b2bb50851980817a2042b3d5e33c0748a53e3333f5b189984265133"
+#: `methods/compose.py`, X17-WO3-10) -> 83ac9871; (WO5, `resources.py`) -> 26db03eb.
+P0_SNAPSHOT_SHA256: Final = "26db03eb843107fea045bce664cb466e7ef0f78e37ecece7d3157f3ba76fd322"
 HAS_P0_OBJECTS: Final = (
     subprocess.run(
         ["git", "-C", str(ROOT), "cat-file", "-e", f"{reconstruct.P0_SHA}^{{commit}}"],
@@ -418,11 +420,13 @@ STAB1F_MOVED: Final = {
 #: `docs/X17_DECISIONS.md` X17-WO1-6). F4 (legacy) unmoved. Re-taken on wp/X17 (WO3, X17-WO3-10):
 #: `compiler_sha256` (`methods/compose.py`: c088e230 -> 17feda87) and the composed methods'
 #: implementation digests move `model_version` only (F1 a041a302 -> a98b7f8e, F5D 94a18b3a ->
-#: ec5be9aa); `x`, outcome, verification status and `checks_sha256` equal to 36658eab's.
+#: ec5be9aa); `x`, outcome, verification status and `checks_sha256` equal to 36658eab's. Re-taken
+#: on wp/X17 (WO5, X17-WO5-2: `resources.py`, `compiler_sha256` 17feda87 -> 20810088): F1
+#: a98b7f8e -> 338db23f, F5D ec5be9aa -> b8c84579; the same four fields equal to 62d63a0b's.
 X17_MOVED: Final = {
-    "F1-cold-1": "a98b7f8e57a7b9b5892539333e6f1ccd3333826dbb1e4f836e50059d470ede5e",
-    "F1-replay-1": "a98b7f8e57a7b9b5892539333e6f1ccd3333826dbb1e4f836e50059d470ede5e",
-    "F5D-cold-1": "ec5be9aa1aa7a7b9b3968ae53928b6dcd2dac7b940f053ed46b03b2bbb7f7fd7",
+    "F1-cold-1": "338db23f67ffa2078d988fbda7bf96ed334908821685398628e3e47aab385ad6",
+    "F1-replay-1": "338db23f67ffa2078d988fbda7bf96ed334908821685398628e3e47aab385ad6",
+    "F5D-cold-1": "b8c8457922a54681f081750406b714598e19b00e6bcee72a6006ea8f52ac95ac",
 }
 STAB1_X_MOVED: Final = {
     "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",

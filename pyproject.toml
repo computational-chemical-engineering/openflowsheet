@@ -109,6 +109,8 @@ openflowsheet = [
     # in NOTICE.
     "_data/benchmarks/s10/records.yaml",
     "_data/benchmarks/s10/vle/kurihara1993_binaries.csv",
+    # X17 (registration §13 row 5): the transport parameter set, with its sources' notices in NOTICE.
+    "_data/benchmarks/x17/x17-transport-v1.json",
     # M06 (ADR 0030 D2): the diagnostic web shell, `_data/web` → `apps/web/`, one glob per
     # directory (`serve-http --ui`).
     "_data/web/*.html",

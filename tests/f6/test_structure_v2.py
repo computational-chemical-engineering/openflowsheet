@@ -199,6 +199,8 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: kinds), ruling LINE07-X17-WO1-R3; `docs/X17_DECISIONS.md` X17-WO1-6).
 #: -> 17feda87 (wp/X17, WO3: `methods/compose.py`, per-(item, family) source routing;
 #: `docs/X17_DECISIONS.md` X17-WO3-10).
+#: -> 20810088 (wp/X17, WO5: `resources.py`'s `PACKAGED` gains the `x17-transport-v1` record;
+#: `docs/X17_DECISIONS.md` X17-WO5-2).
 #: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
@@ -209,7 +211,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "17feda870e7dc795d29e99040840d5d3601698c7109fd5ead56260de5e1054d7"
+COMPILER_SHA256_PIN = "20810088e61acb92bc3f361bebffb185c13f15ba71d7ad86224a6480fcdc1953"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
