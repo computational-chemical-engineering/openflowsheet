@@ -4496,3 +4496,19 @@ it. P1 code complete; next PERF-6.
   refuse `fit_table_invalid` at /points; S2 `invalid_request` at /rounding/<member>; S5 to the repo's timing marker
   (STOP if none). Then a short design-lane check records the review of the new fit_record.md hash, then the human
   description card. REL070 item added: `msg_catalogue.py freeze` + `check` at the RC head.
+
+### 2026-12-17 20:06Z: X17-WO4 judged PASS (62d63a0b); X17-WO5 close-out launched
+
+- X17-WO4 (opus-engineer): step 0 lint (per-file-ignores for the two specifier scripts, SYN-001 form; reference and
+  oracle --check PASS; benchmarks/x17 JSON sha256s 689ea556, 701e4259, b15d54df, f0b3987c unchanged; whole-tree ruff
+  and format clean); exposure `get_stream_table(transport=...)` on four transports; E1-E3 on TH-C1 (two-phase water;
+  transport=False table c8a8bfac as on main); served D_18 e5c04710 -> 0b168aaa by the new input property only,
+  `without_x17` restores 46ab5311; no description text, job number, certificate or F0 moved; registry 8fd8f647 unmoved.
+  Codehealth +0.10 (67.20 -> 67.30), X17-WO4-6: facade keyword as display_units was added; paydown is an interface
+  change (CH07 list). Orchestrator surface rerun at 62d63a0b: 2673 passed, 28 skipped, 0 failed; ruff clean.
+  **X17-WO4 PASS.**
+- For X17's reviewer: X17-WO4-2 routing (μ, λ -> S-CP; Đ -> S-KG; S-KG μ/λ unreachable from the table; one constant
+  `ASSIGN`); ADR 0019 Amendment 20 says the served tool list does not move, decision 4 says it does (text correction);
+  plus earlier: rights rows, Lucas F_P Z_c > 0.292, X17-WO3-4 no-state refusal code, Q1.
+- Launched X17-WO5 (sonnet-implementer, `docs/briefs/LINE07-X17-WO5.md`): parameter set as package data (bytes equal),
+  manifest, harvest, README/CHANGELOG.
