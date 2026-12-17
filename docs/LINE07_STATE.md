@@ -24,13 +24,15 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   credential.helper='!gh auth git-credential' push`), remove worktrees e0, pol, w3-mainref. Then merge main into the X
   branches and wp/W3 (E0 touches only records/importers/legacy.py, records/stack.py, run/compare.py,
   studies/surrogate/conformal.py; low conflict risk).
-- **wp/X09** 687f457f: WO1, WO4 (design `docs/design/X09-reactor-start.md`, profile M01-S123C-v1, runner
+- **wp/X09** c91a576c (X09-WO3 judged: Part 1 PASS, Part 2 PASS except A13 as registered MISS, strict xfail
+  X09-WO3-1; fix brief LINE07-X09-WO3b): WO1, WO4 (design `docs/design/X09-reactor-start.md`, profile M01-S123C-v1, runner
   child_cont.py), WO2 (saturation route, tests/x09 31 passed) PASS; ruling X09-FL1 (ADR 0064 **Amendment 7** Proposed,
   renumbered from 6 because wp/W3 holds Am. 6). **X09-WO3 running** (Part 1 FL1 test split per X09-FL1-WO; Part 2
   route cases A12-A16; brief docs/briefs/LINE07-X09-WO3.md). Then WO5 (reactor box runs, Opus, workstation, about
   60-70 min of runs), close-out, reviewer (incl. X09-WO2-1 beta naming), card x09-fl1, CI, merge.
-- **wp/X10G** eb33711e: WO1 PASS (classes 50/3/13/44/22). **X10G-WO2 running** (Sonnet, brief
-  docs/briefs/LINE07-X10G-WO2.md). WO3 after card am8; then W3-WO2b/WO3b.
+- **wp/X10G** 8cf4a24a: WO1 PASS (classes 50/3/13/44/22), WO2 PASS (tests/f6/test_coverage_ci.py 13 passed, 2 strict
+  xfail M4/M5 "X10G-WO3": `max_components` absent from src). Next: the am8 ADR write (below), then X10G-WO3 (Opus;
+  must turn M4, M5 into real tests), WO4 close-out, reviewer, CI, merge.
 - **wp/W3** c53ed777: W3-WO2 STOPPED (574df78b); ruling W3-S1 = ADR 0065 **Amendment 9** Proposed (reactions by
   reference; new WOs WO2a, WO2c, WO3a, WO2b, WO3b in ADR 0065 Am. 9 "Work orders"); card w3-s1 filed. Before signing
   only **W3-WO3a** (βP state point; edits material/model.py, phase/multiphase implicit_rows) may start, and it waits
@@ -77,7 +79,8 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-At most 2 agents. Running at this write: X09-WO3 (opus-engineer), X10G-WO2 (sonnet-implementer), CI 49981808796.
+At most 2 agents. Running at this write: no agent. CI 49981808796 (wp/E0) watched by a background shell from the previous segment;
+its notice prints `SUMMARY pole0 ci 49981808796 ...`.
 
 1. Judge each report on its brief's acceptance alone; log in LINE07_DECISIONS.
 2. When CI 49981808796 is green: the E0 merge in Position, then main into the branches.

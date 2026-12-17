@@ -4256,3 +4256,7 @@ it. P1 code complete; next PERF-6.
   032ee0a5ae620a90). Actions queued in the state file for the next segment; `executed` not yet written.
 - 2026-12-17 07:35Z Cards `ofs-line07-x17-adr` A and `ofs-line07-x09-fl1` A: VERIFIED by the orchestrator. All six
   cards of the night signed A; six ADR-write actions queued in the state file; none `executed` yet.
+- 2026-12-17 07:43Z X10G-WO2 judged PASS (wp/X10G 8cf4a24a, sonnet-implementer): C13 50/3/13/44/22, C14 50/50, C15
+  construct_unavailable; M1-M3, M6 exit 1; M4, M5 strict xfail for X10G-WO3 (max_components absent). Orchestrator rerun
+  tests/f6/test_coverage_ci.py 13 passed 2 xfailed. Engineer: f6 595 passed 3 xfailed, F0 PASS, surface 2545. No agent
+  running; state rewritten; context self-reset.
