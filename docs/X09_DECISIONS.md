@@ -250,3 +250,42 @@ Brief `docs/briefs/LINE07-X09-WO3.md`. Commits: 2b8f323f (FL1 split), eefe0d5e (
   passed, 1 xfailed; `scripts/registry_builtin.py --check` clean (registry_sha256 7887fe75…); F0 PASS (M1 50/50, M2
   61/61, M3-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). ruff and ruff format clean on the touched files;
   mypy clean on `tests/x09/test_x09_route.py`.
+- **X09-WO3b-1** *The cause, and main.* The route never ran a `{derived}` target: F2 refused them when the route was
+  built (finding F6-W5b2b-F2), so every derived-specification test (`std.heater` T mode, `std.flash` T spec) is
+  hand-assembled through `tests/f6/sheet_method.py`, which supplies three things the route lacked. Once F2 validates
+  the target READY the route fails in turn at each: (a) `_topology` builds `kinds` from the connections' slots and
+  the units' owned variables, never the compiler's `<S>~x[X]` (`KeyError('t_flash~x[T]')`, `V2Problem.__init__`);
+  (b) the evidence's point specs read only declarations' `state_points` (`_declared_spec`), not the compiler's XP
+  point (`KeyError('t_flash#xp')`); (c) `_start` leaves `<S>~x[X]` at 0.0, so the XP point opens at T = 0 K
+  (`EVALUATION_ERROR`, `root_absent ... T = 0.0 K`). `std.heater`'s T mode does not avoid it: it has never run on the
+  route. **main is affected**: the separator T case run on main's head 8ce8859f (tests/x09 copied into a temporary
+  detached worktree) raises `KeyError('t_flash~x[T]')`; `v2_compiled_run.py`, `units_v2/` are identical on main and
+  wp/X09. Fix (`application/v2_compiled_run.py`, what the harness does by hand): (a) `kinds.update(_derived_kinds(
+  specifications))`, the kind `SpecificationRow.kind` that `units_v2.binding` fixes and `units_v2.compile` uses (X's
+  kind, sheet C3; no new kind or nominal); (b) `_declared_spec` returns `compiled.derived[pid]` for an XP point.
+  Inert for a revision without a derived target (no kind added, `compiled.derived` empty).
+- **X09-WO3b-2** *The X input's start* (isolated commit). `_start` seeds `<S>~x[X]` at its specification's value
+  (`_derived_values`),
+  as `sheet_method`'s `run_t` does by hand; the pin row `<S>#spec` holds it there. Alternative: the XP point's own
+  closed seed (none exists). Reversible by: reverting that commit (the case then fails at the opening).
+- **X09-WO3b-3** *Tests.* The strict xfail is gone: `test_x09_a13_separator_route_t_specification` runs the
+  registered case (T 253.15 K on `V`, ΔP 0, duty free) on the public route and asserts β_V, x, y (11 cells, 1e-8),
+  every x_i > 0, both outlets' T (REL), VERIFIED; `test_x09_wo3b_route_derived_x_input_has_its_kind` is the
+  regression for the KeyError class (every problem variable has a topology kind, `t_flash~x[T]` `temperature`, its
+  column nominal the policy's, its solved value the specified one); both share one module-scoped solve. The
+  committed `separator.json` (Q = 0 closure, X09-WO3-1) stays as a second case (no file regenerated).
+- **X09-WO3b-4** *Code health* (standing rule, main 2d01a5ba). `codehealth diff --base e8cde605 --head HEAD` (this
+  WO alone): `v2_compiled_run.py` 191.9 -> 192.0. The first form (filtered comprehensions inline, an `or` at the call)
+  rose 5.1 (`_topology` +2.1, `_start` +2.0, `run_v2_compiled` +1.0); helpers `_derived_kinds`, `_derived_values`
+  (debt 0) and the XP lookup inside `_declared_spec` (debt 0) took it back. The +0.1 left is forced: `_topology`'s
+  one added statement (nloc 96 -> 97); folding it into the `return` exceeds the line limit and the formatter splits
+  it into more lines. Against `main` (merge-base aab70a08): v2_compiled_run.py 191.9 -> 192.0, multiphase.py 517.8
+  -> 564.8 (earlier WOs').
+- **X09-WO3b-5** *Acceptance* (thread pins 1, no `-n`; at f4531d00, before the debt-only commit): `tests/x09` 46
+  passed (was 44 + 1 xfailed); `tests/f6` 588 passed, 1 xfailed; `tests/f5` 667 passed, 1 skipped, 13 xfailed;
+  surface (`tests/test_t07_*.py tests/test_t08_w2_*.py tests/test_m07a_surface_chain.py`) 2545 passed, 28 skipped;
+  F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42; no move). A13 T specification: CONVERGED,
+  VERIFIED, 3.6 to 5.6 s, worst of 11 cells y_H2 1.1e-16. ruff, ruff format, mypy clean on the touched files. After
+  the debt-only commit (8c2de29e): `tests/x09` plus `tests/f6` `test_std_flash`, `test_std_heater_modes`,
+  `test_vr3_specification_check`, `test_route_c3`, `test_v2_certificate_routing`, `test_specifications` 135 passed,
+  1 xfailed; F0 PASS (same counts); `scripts/registry_builtin.py --check` clean.
