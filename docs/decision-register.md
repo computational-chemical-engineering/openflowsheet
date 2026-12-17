@@ -20922,12 +20922,12 @@ claim `inconclusive`, so the run is UNVERIFIED instead of passing. Cost on F5's 
 **What would reopen it.** A state whose deciding minimum lies outside every start's basin on its branch (a missed
 witness with v2), or a measured cost that breaks the user's speed budget.
 
-## R-1117: a unit's reactions come from the revision's reaction sets by `references`; component and carried-indexed unit parameters (ADR 0065 Amendment 9-1 to 9-4, proposed) (2026-12-17)
+## R-1117: a unit's reactions come from the revision's reaction sets by `references`; component and carried-indexed unit parameters (ADR 0065 Amendment 9-1 to 9-4, accepted) (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-W3-S1; text: ADR 0065 Amendment 9 (Proposed,
 `docs/adr/0065-F6-unit-model-framework.md`), DECISION W3-S1-1 in `docs/W3_DECISIONS.md`; evidence: W3-WO2's STOP
-W3-WO2-S1 at 10fc6c3b; card text `docs/derivations/W3-S1-card-text.md`. Status: **proposed**, until the card is
-signed. Register entry added by the specifier.)
+W3-WO2-S1 at 10fc6c3b; card text `docs/derivations/W3-S1-card-text.md`. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-w3-s1`, choice A).
+Register entry added by the specifier.)
 
 **Chosen.** A manifest `reactions` member; an instance's `references` name reaction sets whose reactions bind to the
 unit (`UnitBinding.reactions`, `xi[<reaction id>]`); `references_invalid(<instance>, <reason>)`; a component
@@ -20946,7 +20946,7 @@ correlation-defined yield), or a need for indexed parameters that are structural
 
 (2026-12-17; design lane `specifier`, LINE07-W3-S1; text: W3 registration §2.1, §2.2 (amended), DECISION W3-S1-2;
 evidence: `docs/derivations/scripts/w3_s1_zero_flow.py --check`, 9 claims, `benchmarks/w3/zero_flow_forms.json`; the
-STOP W3-WO2-S3. Status: **proposed**, with R-1117's card.)
+STOP W3-WO2-S3. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-w3-s1`, choice A).)
 
 **Chosen.** Sheet C3's `{derived: T}` and `{derived: vapor_fraction}` specifications on the outlets, as `std.heater`'s
 T mode; zero-flow forms on the outlet ports swapping the energy row, so C5 swaps the specification row and the energy
@@ -20962,7 +20962,7 @@ internal state point that no connection carries).
 ## R-1119: the reaction-heat notice is evidence, not verification (ADR 0065 Amendment 9-6; VCM.A14 amended) (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-W3-S1; text: Amendment 9-6, DECISION W3-S1-3, VCM.A14 as amended; the
-STOP W3-WO2-S4. Status: **proposed**, with R-1117's card.)
+STOP W3-WO2-S4. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-w3-s1`, choice A).)
 
 **Chosen.** `reaction_heat_datum(<instance>, <component>)` in `run-evidence.json` `notices` (ADR 0067 D6) for each
 reacting component without a formation datum on the run's convention; the certificate unchanged; VCM.A14 asserts the
@@ -20974,11 +20974,11 @@ formation data as v1 does (would refuse W3.1a; card option D).
 **What would reopen it.** Formation data registered for the W3 components (W3 registration Q3), or a consumer that
 reads a reactor duty as a reaction heat.
 
-## R-1120: a reacting unit's material balance includes ν ξ read from the revision, and its outlet amounts are checked non-negative (ADR 0065 Amendment 9-5, proposed) (2026-12-17)
+## R-1120: a reacting unit's material balance includes ν ξ read from the revision, and its outlet amounts are checked non-negative (ADR 0065 Amendment 9-5, accepted) (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-W3-S1; text: Amendment 9-5, DECISION W3-S1-4; found in the ruling: the
-v2 certificate's `material_balance` is Σ_out − Σ_in and would miss by 201.6 mol/s at R-100. Status: **proposed**, with
-R-1117's card; W3-WO2c builds it under a `reviewer` pass.)
+v2 certificate's `material_balance` is Σ_out − Σ_in and would miss by 201.6 mol/s at R-100. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-w3-s1`, choice A);
+W3-WO2c builds it under a `reviewer` pass.)
 
 **Chosen.** Check (3) subtracts ν_c,r ξ_r for each reaction of the unit, ν from the revision's referenced sets, ξ from
 x; check (7) gains `bounds_and_domain.<unit>.outlet_amounts`; both at K04's flow tolerance; non-reacting units bitwise

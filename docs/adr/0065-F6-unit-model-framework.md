@@ -792,9 +792,10 @@ Accepted by the user on Decision Desk card `ofs-line07-x08-adr-amend` (option A,
 
 Item 7 supersedes the review's last line ("E-F6-4's case half not met"). Reviewed text: `docs/reviews/X08-review.md` lines 274-320.
 
-## Amendment 9 (Proposed, 2026-12-17, LINE07-W3-S1): reactions by reference, component and carried-indexed parameters, reacting units in the certificate and the evidence
+## Amendment 9 (Accepted, 2026-12-17, LINE07-W3-S1): reactions by reference, component and carried-indexed parameters, reacting units in the certificate and the evidence
 
-**Status: Proposed, 2026-12-17** (design lane, `specifier`; brief `docs/briefs/LINE07-W3-S1.md`; DECISIONs W3-S1-1 to
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-w3-s1`, choice A, signed
+2026-12-17T07:33:23Z; proposed 2026-12-17; design lane, `specifier`; brief `docs/briefs/LINE07-W3-S1.md`; DECISIONs W3-S1-1 to
 W3-S1-7 in `docs/W3_DECISIONS.md`; the STOP W3-WO2-S1, -S3, -S4 at 10fc6c3b, `docs/W3_DECISIONS.md` "W3-WO2"). Takes
 effect on a signed Decision Desk card (text `docs/derivations/W3-S1-card-text.md`); wp/W3 does not merge before it.
 Until then D1, D2, D3, D4, D16 and ADR 0062 D11 stand as Amendments 6 and 7 left them. Amendment 8 (X10G, proposed on
