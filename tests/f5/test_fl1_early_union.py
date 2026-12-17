@@ -6,11 +6,12 @@ Setup as the amendment states it: `cubic.pr-v1` on the X08 W/H records (HO absen
 `docs/derivations/scripts/fl1_reference.json`, the method's box (200, 1000) K. Target rule: a PH
 (PS) target is Σ_p n β_p h_p (s_p) from the method's own TP evaluation at the registered (T, P,
 x_p, β_p), each phase on its least-Gibbs root. *EU off* is the private switch
-`multiphase._EARLY_UNION`. Seams: `multiphase._union_solve` (the attempt's solve) and
-`multiphase._union_test` (its stability test); the gate-and-union helper is
-`multiphase._early_union`. Tolerances the amendment's: T 1e-10 relative; x 1e-8 absolute and
-|Δ ln x| ≤ 1e-8 below 1e-2; β 1e-8 per mole of feed; (γ) of ADR 0080 D4.2(d) for EU on against
-off.
+`multiphase._EARLY_UNION`. *Route off* is the private switch `multiphase._PURE_SATURATION` (ADR
+0064 Amendment 7, 64-p; FL1 §8): FL1.A9 (a), A10 (a) and A13 (a) run with it False. Seams:
+`multiphase._union_solve` (the attempt's solve) and `multiphase._union_test` (its stability
+test); the gate-and-union helper is `multiphase._early_union`. Tolerances the amendment's: T
+1e-10 relative; x 1e-8 absolute and |Δ ln x| ≤ 1e-8 below 1e-2; β 1e-8 per mole of feed; (γ) of
+ADR 0080 D4.2(d) for EU on against off.
 """
 
 from __future__ import annotations
@@ -124,18 +125,24 @@ def _pure_target(theta: float, kind: str = "h") -> float:
 
 @functools.cache
 def _flash(
-    which: str, n: tuple[float, ...], form: str, value: float, eu: bool, v1: bool = False
+    which: str,
+    n: tuple[float, ...],
+    form: str,
+    value: float,
+    eu: bool,
+    v1: bool = False,
+    route: bool = True,
 ) -> FaceFlash:
     face: Any = WH if which == "WH" else W1
     if v1:
         face = _Selected(face, TRIAL_SET_V1)
     keys = WH_KEYS if which == "WH" else None
-    saved = mp._EARLY_UNION
-    mp._EARLY_UNION = eu
+    saved, saved_route = mp._EARLY_UNION, mp._PURE_SATURATION
+    mp._EARLY_UNION, mp._PURE_SATURATION = eu, route
     try:
         return flash_face(face, n, form, P, value, face.molar_masses, t_box=BOX, keys=keys)
     finally:
-        mp._EARLY_UNION = saved
+        mp._EARLY_UNION, mp._PURE_SATURATION = saved, saved_route
 
 
 class _Selected:
@@ -268,6 +275,13 @@ def _gamma(new: FaceFlash, base: FaceFlash) -> None:
 
 def _accepted(found: FaceFlash) -> list[str]:
     return [r for r in found.records if r.startswith(EARLY) and "not accepted" not in r]
+
+
+def _on_route(found: FaceFlash) -> None:
+    """The saturation route answered (ADR 0064 Amendment 7, 64-o): its record, no early union."""
+    assert any(r.startswith("pure_saturation(") for r in found.records), found.records
+    assert not any(r.startswith(EARLY) for r in found.records), found.records
+    assert not any("set change at" in r for r in found.records), found.records
 
 
 def _assert_stable_and_covered(found: FaceFlash) -> None:
@@ -731,19 +745,33 @@ def _check_pure(found: FaceFlash, theta: float) -> None:
 @pytest.mark.parametrize("theta", [0.25, 0.5, 0.75])
 def test_fl1_a9_pure_w(theta: float) -> None:
     h = _pure_target(theta)
-    on, off = _flash("W", (100.0,), "PH", h, True), _flash("W", (100.0,), "PH", h, False)
+    # (a) the early union with the route off (FL1 §8)
+    on = _flash("W", (100.0,), "PH", h, True, route=False)
+    off = _flash("W", (100.0,), "PH", h, False, route=False)
     _check_pure(on, theta)
     assert len(_accepted(on)) == 1, on.records
     _gamma(on, off)
+    # (b) production at the defaults: the saturation route
+    prod = _flash("W", (100.0,), "PH", h, True)
+    _check_pure(prod, theta)
+    _on_route(prod)
+    _gamma(prod, on)
 
 
 def test_fl1_a10_ps() -> None:
     drum = _theta_flash("drum", "0.5", True, "PS")
     _check_theta(drum, "drum", "0.5")
     assert len(_accepted(drum)) == 1, drum.records
-    pure = _flash("W", (100.0,), "PS", _pure_target(0.5, "s"), True)
-    _check_pure(pure, 0.5)
-    assert len(_accepted(pure)) == 1, pure.records
+    s = _pure_target(0.5, "s")
+    # (a) the early union with the route off (FL1 §8)
+    mech = _flash("W", (100.0,), "PS", s, True, route=False)
+    _check_pure(mech, 0.5)
+    assert len(_accepted(mech)) == 1, mech.records
+    # (b) production at the defaults: the saturation route
+    prod = _flash("W", (100.0,), "PS", s, True)
+    _check_pure(prod, 0.5)
+    _on_route(prod)
+    _gamma(prod, mech)
 
 
 # -- FL1.A11: derivatives -----------------------------------------------------------------------
@@ -824,13 +852,37 @@ class _Count:
         return counted
 
 
-def _cost(monkeypatch: pytest.MonkeyPatch, which: str, n: tuple, h: float, eu: bool) -> tuple:
+class _Counting:
+    """The face, counting the `evaluate` calls that reach it (`tests/x09/test_x09_pure.py`)."""
+
+    def __init__(self, face: Any) -> None:
+        self.face = face
+        self.calls = 0
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.face, name)
+
+    def evaluate(self, *args: Any) -> Any:
+        self.calls += 1
+        return self.face.evaluate(*args)
+
+
+def _cost(
+    monkeypatch: pytest.MonkeyPatch,
+    which: str,
+    n: tuple[float, ...],
+    h: float,
+    eu: bool,
+    route: bool = True,
+) -> tuple[FaceFlash, dict[str, int]]:
     with pytest.MonkeyPatch.context() as patch:
         count = _Count(patch)
         patch.setattr(mp, "_EARLY_UNION", eu)
+        patch.setattr(mp, "_PURE_SATURATION", route)
         face = WH if which == "WH" else W1
-        found = flash_face(face, n, "PH", P, h, face.molar_masses, t_box=BOX)
-    return found, dict(count.n)
+        counting = _Counting(face)
+        found = flash_face(counting, n, "PH", P, h, face.molar_masses, t_box=BOX)
+    return found, {**count.n, "evaluations": counting.calls}
 
 
 @pytest.mark.parametrize(
@@ -847,8 +899,9 @@ def test_fl1_a13_cost(monkeypatch: pytest.MonkeyPatch, case: str, predicted: int
         which, n, h = "W", (100.0,), _pure_target(0.5)
     else:
         which, n, h = "WH", FEEDS["hexane_side"], _theta_target("hexane_side", "0.5")
-    new, counts_new = _cost(monkeypatch, which, n, h, True)
-    old, counts_old = _cost(monkeypatch, which, n, h, False)
+    route = case != "pure_W"  # pure W is (a): the early union with the route off (FL1 §8)
+    new, counts_new = _cost(monkeypatch, which, n, h, True, route=route)
+    old, counts_old = _cost(monkeypatch, which, n, h, False, route=route)
     (record,) = _accepted(new)
     lo, hi = (float(v) for v in record.split("[", 1)[1].split("]", 1)[0].split(", "))
     measured_k = round(math.log2(800.0 / (hi - lo)))
@@ -861,6 +914,17 @@ def test_fl1_a13_cost(monkeypatch: pytest.MonkeyPatch, case: str, predicted: int
         assert counts_new["tp"] <= predicted + 4
         assert (measured_k, counts_new["tp"]) == (k, predicted)
     _gamma(new, old)
+
+
+def test_fl1_a13_b_pure_w_on_the_route(monkeypatch: pytest.MonkeyPatch) -> None:
+    """FL1.A13 (b) (FL1 §8): pure W at the defaults takes the saturation route, ≤ 20 evaluations."""
+    h = _pure_target(0.5)
+    found, counts = _cost(monkeypatch, "W", (100.0,), h, True)
+    _check_pure(found, 0.5)
+    _on_route(found)
+    _, counts_a = _cost(monkeypatch, "W", (100.0,), h, True, route=False)
+    print(f"\nA13 (b) pure_W: {counts} against (a) {counts_a}")
+    assert counts["evaluations"] <= 20
 
 
 # -- FL1.A15: determinism -----------------------------------------------------------------------
