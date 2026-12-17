@@ -76,20 +76,20 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-Running at this write: X09-R1 architect (wp/X09 c30df860). X17-WO5b reported f49a1dc0 (orchestrator surface rerun, log scratchpad
-x17wo5_surface.log); then the X17 reviewer at the next free slot. X11 at b45dc399: all WOs, review, fix PASS; design-lane description review recorded.
+Running at this write: X09-R1 architect (wp/X09 c30df860). X17 reviewer (wp/X17 f49a1dc0; WO1-WO5 PASS pending the orchestrator surface rerun,
+log scratchpad x17wo5_surface.log). PRISMA-WO1 PASS (b2467c1e); WO2 next (carries WO1-2 composition wiring). X11 at b45dc399: all WOs, review, fix PASS; design-lane description review recorded.
 Human review recorded (b143aac4). After X10G merges: merge main into wp/X11, pre-push checks (whole-tree ruff,
 registry, f1), push, CI, merge (X11 renumbers c_18 -> c_19 if X17 merges first).
 /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/34420b93-845e-4f9c-85d8-3a9afbbdb06b/scratchpad/x10gfix_f6.log;
 if lost, rerun `pytest tests/f6 -q` in the x10g worktree with thread pins).
 
 At most 2 agents, in this order:
-1. **X10G**: MERGED 2dc25d27 (CI 50114062886 green), main pushed. **X11** next: merge main into wp/X11 (b143aac4;
-   pins that X10G and X11 both touch: regenerate, never hand-merge digests), pre-push checks, push, CI, merge.
+1. **X10G**: MERGED 2dc25d27, main pushed. **X11**: main merged (c5a28525), pushed, CI 50159229878 running; when
+   green: merge into main, F0, push, remove worktree.
 2. **X09**: WO5 PASS (box none, c30df860). Card `ofs-line07-x09-n7` signed A: architect X09-R1 running; then the WO, box rerun. On A: architect/specifier pass picks the fix, then one WO, box
    rerun. On B: remove child_cont.py + CHILD_SCRIPTS entry (X09-WO5-3), close-out, reviewer (incl. X09-WO2-1 beta
    naming), CI, merge.
-3. **X09-R1 and PRISMA-WO1 (opus-engineer, wp/PRISMA 8fca10ed) running; X17 reviewer next; X11 waits on its description card.** Then (fit_record.md design review; V17-c3 effect_classes row; X17/X11 both c_18) + human description card, X17-WO4, PrISMa WO2 (after WO1), WO3, W3-WO2a (grammar,
+3. **X09-R1 and the X17 reviewer running; X11 waits on its description card.** Then (fit_record.md design review; V17-c3 effect_classes row; X17/X11 both c_18) + human description card, X17-WO4, PrISMa WO2 (after WO1), WO3, W3-WO2a (grammar,
    Opus; merge main into wp/W3 first: `tests/fixtures/registry/builtin-sha256.txt` conflicts, regenerate with
    `scripts/registry_builtin.py`), W3-WO3a after X09's route is on wp/W3.
 4. REL070 gains `msg_catalogue.py freeze` + `check` at the RC head (X11 review ruling 4b). Then per-branch reviewer, close-out, CI, merge; CH07 after X09 and W3 merge; exit harvest; line items; REL070.

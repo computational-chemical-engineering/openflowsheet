@@ -4578,3 +4578,22 @@ it. P1 code complete; next PERF-6.
   one). On main: F0 PASS (M1 50/50 .. M9 42/42); whole-tree ruff and format clean; registry --check clean (95);
   f1 identity 6 passed. main pushed; x10g worktree removed. Next merges rebase onto this: X11 (merge main into wp/X11
   first, then CI), X17 (after its reviewer), X09, PrISMa, W3 (builtin-sha256 conflicts expected: regenerate).
+
+### 2026-12-17 21:15Z: X11 merged main and pushed for CI; PRISMA-WO1 judged PASS; X17 reviewer launched
+
+- wp/X11: merged main (X10G) as c5a28525. Conflicts resolved: decision-register (append-only union), catalogue sha256
+  in two message fixtures recomputed from the merged catalogue (`CATALOGUE.sha256()` = 5b0d33a4...), support_envelope
+  rows (union), HARVEST_SIZE (133, 1349) + (133, 1353) over base (132, 1346) -> (134, 1356, 193), support-matrix
+  re-emitted (--check 0 problems). Harvest, envelope, manifests and msg tests 1053 passed; whole-tree ruff and format
+  clean; registry clean; f1 identity 6 passed; F0 PASS. Pushed; CI 50159229878 polled every 300 s.
+- PRISMA-WO1 (opus-engineer) head b2467c1e: Q2 yes (`CubicPR.ideal_gas(T)`, cubic_pr.py:279, matches c_p(T-T0) and c_p
+  ln(T/T0) to an ulp; no new interface); `methods/isotherm.py` langmuir-iast-v1 with analytic derivatives;
+  `AdsorbedMethod` composition piece; tests/prisma 51; generator --check PASS 61 claims; worst errors A1 2.5e-14
+  (1e-11), A2 2.3e-14 (1e-9), A3 5.0e-11 (1e-10), A5 1.8e-14, A6 1.6e-16, A8 7.3e-16; tests/f5 666 passed; F0;
+  registry; f1; surface 2545; ruff; codehealth 0. No digest moved. **PRISMA-WO1 PASS** on its acceptance. Carried:
+  WO1-2 `compose_native` does not yet read an isotherm parameter set from the lock (needs WO3's property-name mapping,
+  a design ruling on the sorbent's `s:<form>` anchor into convention.shifts, `_temperature_box`/`_kij` changes):
+  to WO2/WO3 with the design question to PrISMa's reviewer. Finding F1 (A3 margin x2 at M2 sorbent column; rounding
+  bound ~3.6e-10 vs 1e-10): reviewer.
+- Launched X17 reviewer (`docs/briefs/LINE07-X17-review.md`). Orchestrator surface rerun at X17 f49a1dc0 still
+  running.
