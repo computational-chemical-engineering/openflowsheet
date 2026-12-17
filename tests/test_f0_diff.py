@@ -46,6 +46,15 @@ def diff(
     m9: bool = False,
 ) -> tuple[str, list[dict[str, Any]]]:
     """The rule on the one run `RUN` (and M9), with `faults` seeded in both processes."""
+    platform = gate.reference_class()
+    if platform != registered["reference_platform"]:
+        # ADR 0080 D4.5 and X07a: M4 and M6's run trails are registered and judged on the
+        # reference platform only (`--diff` refuses elsewhere); off it the unseeded run already
+        # moves them (CI 49955846580: RUN's M4 and M6, drift ratios about 1e-8).
+        pytest.skip(
+            f"{platform}: --diff measures against values registered on "
+            f"{registered['reference_platform']} only (ADR 0080 D4.5, X07a reference-only rule)"
+        )
     seam = tmp_path / "seam.json"
     seam.write_text(json.dumps([{"run": RUN, **f} for f in faults]), encoding="utf-8")
     monkeypatch.setenv(f0_diff.SEAM_VARIABLE, str(seam))
