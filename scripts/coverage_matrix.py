@@ -29,14 +29,26 @@ row's `case` holds the outcome's stable members: `status` (the certificate's
 with the reason: no `coverage` block, no bases entry, no such state), the solve `outcome`, the
 number of `attempts` and the `failing` check ids. The log adds per case the worst residual check
 against its tolerance and the energy check's value and tolerance (E-F6-19); `null` for a refused
-triple. The table is `-v2` (rows gained `case`).
+triple.
+
+**Classes** (X10G-registration section 2.2; ADR 0065 Amendment 8 (3), proposed): each row is in
+one of `CLASSES`, decided by `predict` from declared descriptor facts alone by the first failing
+step in admission's order: `built`, `not_meaningful` (the meaningful-pair rule's MP-1 fails),
+`limitation` (meaningful, a capability clause unsatisfied; stated in
+`benchmarks/f6/coverage-limitations.yaml`), `built_as` (a legacy method whose physics a delegating
+v2 method carries; the row names it as `counterpart`), `internal` (a legacy method with no
+counterpart, not selectable). The table is `-v3` (rows gained `class` and, for `built_as`,
+`counterpart`; `-v2` had gained `case`).
 
 **Check:** the committed table equals the regenerated one; every refusal carries a catalogued
 code (D16: "CI fails ... on an untyped refusal"); every admitted case is `VERIFIED` (a missing
 bases entry or state is a failure, never a skip; no exception list); every bases state's phase set
 re-measured by the method's own TP flash (`measure`) equals the recorded one. The summary line
-names each problem, the misses by triple. D2's rule (`coverage` required at `implemented`) is
-checked here too (`uncovered`).
+names each problem, the misses by triple, and the class counts. D2's rule (`coverage` required at
+`implemented`) is checked here too (`uncovered`), and X10G.C1-C4 and C7-C9 (`classify`): the row
+count, `mat-v1` rows only, one class per row, the rule's predicted verdict equal to admission's,
+every `limitation` row stated by exactly one entry and no entry stale, a `built_as` row's
+counterpart built, an `internal` method not selectable.
 """
 
 from __future__ import annotations
@@ -51,9 +63,25 @@ from typing import Any, Final
 
 ROOT: Final = Path(__file__).resolve().parent.parent
 TABLE: Final = ROOT / "benchmarks" / "f6" / "coverage-matrix.json"
-TABLE_FORMAT: Final = "openflowsheet-coverage-matrix-v2"
+TABLE_FORMAT: Final = "openflowsheet-coverage-matrix-v3"
 BASES: Final = ROOT / "benchmarks" / "f6" / "coverage-bases.yaml"
 BASES_FORMAT: Final = "openflowsheet-coverage-bases-v1"
+LIMITATIONS: Final = ROOT / "benchmarks" / "f6" / "coverage-limitations.yaml"
+LIMITATIONS_FORMAT: Final = "openflowsheet-coverage-limitations-v1"
+#: An entry's fields that must be non-empty (X10G.C7).
+LIMITATION_FIELDS: Final = ("reason", "remedy", "owner", "register")
+#: X10G-registration section 2.2's five classes.
+CLASSES: Final = ("built", "not_meaningful", "limitation", "built_as", "internal")
+#: MP-1 (a): the phases a D16 named feed state needs the method to model (`FLUID` models both).
+FEED_PHASES: Final = {
+    "liquid": frozenset({"LIQUID"}),
+    "vapour": frozenset({"VAPOR"}),
+    "two_phase": frozenset({"LIQUID", "VAPOR"}),
+    "supercritical": frozenset(),
+}
+#: The rule's prediction for MP-1 (a), which no admission step refuses yet (X10G section 2.2):
+#: such a row always disagrees with admission (X10G.C4).
+FEED_PHASE_UNMODELLED: Final = "feed_phase_unmodelled"
 #: D16's named feed states.
 STATES: Final = ("liquid", "vapour", "two_phase", "supercritical")
 #: The case's header (convention, sections, provenance) is FB-04's revision's.
@@ -126,6 +154,194 @@ def verdict_rows(registry: Any) -> list[dict[str, Any]]:
                     }
                 )
     return rows
+
+
+# -- the classes (X10G-registration sections 2.2, 6, 7) --
+
+
+def _legacy(method: Any) -> bool:
+    return any(token.startswith("legacy:") for token in method.provides)
+
+
+def counterparts(methods: Iterable[Any]) -> dict[str, str]:
+    """`built_as`'s M' by legacy method id: the registered method whose factory is a `Delegate`
+    (ADR 0063 D2) whose `adapter.provider_id` is the legacy method."""
+    import importlib
+
+    from openflowsheet.methods.compose import Delegate
+
+    found: dict[str, str] = {}
+    for method in methods:
+        factory = method.document.get("implementation", {}).get("factory")
+        if _legacy(method) or not factory:
+            continue
+        built = getattr(importlib.import_module(factory["module"]), factory["attribute"])
+        if isinstance(built, Delegate):
+            found[built.adapter.provider_id] = method.id
+    return found
+
+
+def predict(
+    unit: Any, method: Any, definition: Any, counterpart: Mapping[str, str]
+) -> dict[str, Any]:
+    """X10G-registration section 2.2: the triple's class and the verdict the rule predicts
+    (`admitted`, refusal `code`, `capability`), from declared descriptor facts alone (never
+    `admit`), decided by the first failing step in admission's order: step 0, MP-1 (a) and (b)
+    (step 0a), then steps 1, 2, 3. A unit refused at step 0 has no class (`class` `None`). MP-2
+    (step 0b, `min_components`) is X10G-WO3's (DECISION X10G-WO1-2)."""
+    from openflowsheet.registry.tokens import parse, render, satisfied
+
+    def row(
+        cls: str | None, code: str | None = None, capability: str | None = None
+    ) -> dict[str, Any]:
+        return {"class": cls, "admitted": cls == "built", "code": code, "capability": capability}
+
+    if unit.payload.get("bindable") is False:
+        return row(None, "model_unsupported")
+    feed = (unit.payload.get("coverage") or {}).get("feed")
+    phases = method.payload.get("phase_models")
+    if feed in FEED_PHASES and phases is not None:
+        modelled = {entry["phase"] for entry in phases}
+        if "FLUID" not in modelled and not FEED_PHASES[feed] <= modelled:
+            return row("not_meaningful", FEED_PHASE_UNMODELLED)  # MP-1 (a)
+    if feed == "liquid" and method.payload.get("liquid_excludes"):
+        return row("not_meaningful", "liquid_components_excluded")  # MP-1 (b), step 0a
+    unresolved = {
+        (t.space, t.name)
+        for t in map(parse, (*unit.unresolved, *method.unresolved, *definition.unresolved))
+    }
+
+    def held(token: str, provisions: Iterable[str]) -> bool:
+        return satisfied(token, provisions, lambda t: (t.space, t.name) not in unresolved)
+
+    p_m, p_d = tuple(method.provides), tuple(definition.provides)
+    own = f"conn:{definition.id}"
+    if not held(own, p_m):  # step 1
+        if _legacy(method) and method.id in counterpart:
+            return row("built_as", "capability_missing", own)
+        if _legacy(method) and method.payload.get("selectable") is False:
+            return row("internal", "capability_missing", own)
+        return row("limitation", "capability_missing", own)
+    clauses = [
+        *unit.requires,
+        *(clause for side in unit.payload.get("sides", ()) for clause in side["requires"]),
+    ]
+    for clause in clauses:  # step 2
+        if not any(
+            held(token, p_d if parse(token).space == "conn" else (*p_m, *p_d)) for token in clause
+        ):
+            return row("limitation", "capability_missing", render(clause))
+    for clause in method.requires:  # step 3
+        if not any(held(token, p_d) for token in clause):
+            return row("limitation", "capability_missing", render(clause))
+    return row("built")
+
+
+def load_limitations(path: Path = LIMITATIONS) -> list[dict[str, Any]]:
+    """The stated limitations (X10G.C7), each `{method, capability, reason, remedy, owner,
+    register}` (`[]` when the file is missing: every `limitation` row is then unmatched)."""
+    import yaml
+
+    if not path.is_file():
+        return []
+    document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if document.get("limitations_format") != LIMITATIONS_FORMAT:
+        raise ValueError(f"{path}: limitations_format {document.get('limitations_format')!r}")
+    return [dict(entry) for entry in document["limitations"]]
+
+
+def classify(
+    registry: Any, rows: list[dict[str, Any]], limitations: Sequence[Mapping[str, Any]]
+) -> list[str]:
+    """Each row gains `class` (and, for `built_as`, `counterpart`); the problems of X10G.C1-C4 and
+    C7-C9, each naming its triple or entry (section 7). C5 is `untyped`, C6 the cases' misses."""
+    from openflowsheet.registry.tokens import satisfied
+
+    units = {(u.id, u.version): u for u in registry.descriptors(("unit_model",))}
+    methods = registry.descriptors(("property_method",))
+    by_key = {(m.id, m.version): m for m in methods}
+    definitions = {d.id: d for d in registry.descriptors(("connection_definition",))}
+    counterpart = counterparts(methods)
+    problems = []
+    expected = sum(
+        len(methods) * len(accepted_definitions(unit))
+        for unit in units.values()
+        if _v2_native(unit)
+    )
+    if len(rows) != expected:  # C1
+        problems.append(f"C1 rows {len(rows)}, expected {expected}")
+    keys = {(r["unit"], r["method"], r["definition"]) for r in rows}
+    for unit in sorted({r["unit"] for r in rows if r["definition"] != "mat-v1"}):  # C2
+        problems.append(f"C2 definition_without_case({unit})")
+    for row in rows:
+        unit = units[(row["unit"], row["unit_version"])]
+        method = by_key[(row["method"], row["method_version"])]
+        where = f"{row['unit']}, {row['method']}, {row['definition']}"
+        rule = predict(unit, method, definitions[row["definition"]], counterpart)
+        row["class"] = rule["class"]
+        if rule["class"] is None:  # C3
+            problems.append(f"C3 unclassified({where})")
+            continue
+        verdict = (row["admitted"], (row["refusal"] or {}).get("code"), _capability(row))
+        predicted = (rule["admitted"], rule["code"], rule["capability"])
+        if verdict != predicted:  # C4
+            problems.append(f"C4 disagreement({where}): rule {predicted}, admission {verdict}")
+        if rule["class"] == "built_as":  # C8
+            twin = counterpart[method.id]
+            row["counterpart"] = twin
+            if not any(
+                m.id == twin and satisfied("conn:mat-v1", m.provides, lambda _: True)
+                for m in methods
+            ):
+                problems.append(f"C8 counterpart({where}): {twin} lacks conn:mat-v1")
+            if (row["unit"], twin, row["definition"]) not in keys:
+                problems.append(f"C8 counterpart({where}): no row ({row['unit']}, {twin})")
+        if rule["class"] == "internal" and (  # C9
+            method.payload.get("selectable") is not False or method.id in counterpart
+        ):
+            problems.append(f"C9 internal({where}): selectable or with a counterpart")
+    problems.extend(_limitation_problems(rows, limitations))
+    return problems
+
+
+def _capability(row: Mapping[str, Any]) -> Any:
+    """The refusal's `capability` parameter, or `None` (an admitted row, an untyped refusal)."""
+    return ((row["refusal"] or {}).get("params") or {}).get("capability")
+
+
+def _limitation_problems(
+    rows: Sequence[Mapping[str, Any]], limitations: Sequence[Mapping[str, Any]]
+) -> list[str]:
+    """X10G.C7: every `limitation` row matched by exactly one entry (method, capability); every
+    entry matches a row; an entry's `LIMITATION_FIELDS` non-empty."""
+    problems = []
+    for row in rows:
+        if row.get("class") != "limitation":
+            continue
+        capability = _capability(row)
+        pair = (row["method"], capability)
+        matched = [e for e in limitations if (e.get("method"), e.get("capability")) == pair]
+        if len(matched) != 1:
+            problems.append(
+                f"C7 limitation {row['unit']}, {row['method']}, {row['definition']} ({capability})"
+                f" matched by {len(matched)} entries"
+            )
+    for entry in limitations:
+        pair = (entry.get("method"), entry.get("capability"))
+        if not any(
+            r.get("class") == "limitation" and (r["method"], _capability(r)) == pair for r in rows
+        ):
+            problems.append(f"C7 stale limitation {pair[0]} ({pair[1]})")
+        empty = [name for name in LIMITATION_FIELDS if not str(entry.get(name) or "").strip()]
+        if empty:
+            problems.append(f"C7 limitation {pair[0]} ({pair[1]}) without {', '.join(empty)}")
+    return problems
+
+
+def class_counts(rows: Iterable[Mapping[str, Any]]) -> dict[str, int]:
+    """Rows per class, in `CLASSES`' order (X10G.C13)."""
+    found = [row.get("class") for row in rows]
+    return {name: found.count(name) for name in CLASSES}
 
 
 # -- the generated cases (D16; F6-W5b6a) --
@@ -252,7 +468,7 @@ def case_revision(unit: Any, method: Any, entry: Mapping[str, Any]) -> dict[str,
         for connection in fed
         for c, z in zip(components, state["z"], strict=True)
     ]
-    document = json.loads(TEMPLATE.read_text(encoding="utf-8"))
+    document: dict[str, Any] = json.loads(TEMPLATE.read_text(encoding="utf-8"))
     document.update(
         revision_id=f"coverage-{unit.id}-{method.id}",
         convention=entry["convention"],
@@ -451,9 +667,11 @@ def _counts(registry: Any, rows: Sequence[Mapping[str, Any]]) -> str:
     methods = len(registry.descriptors(("property_method",)))
     admitted = [row for row in rows if row["admitted"]]
     verified = sum(1 for row in admitted if row["case"]["status"] == VERIFIED)
+    classes = ", ".join(f"{name} {count}" for name, count in class_counts(rows).items())
     return (
         f"{len(rows)} triples ({units} v2 native units x {methods} methods x accepted definitions; "
-        f"{len(admitted)} admitted, {verified} cases VERIFIED; {len(rows) - len(admitted)} refused)"
+        f"{len(admitted)} admitted, {verified} cases VERIFIED; {len(rows) - len(admitted)} refused;"
+        f" classes {classes})"
     )
 
 
@@ -470,12 +688,13 @@ def _log(
             f"{row['unit']} {row['unit_version']} | {row['method']} {row['method_version']} | "
             f"{row['definition']} | "
         )
+        tail = f" | class {row.get('class')}"
         if not row["admitted"]:
-            body.append(head + json.dumps(row["refusal"], sort_keys=True))
+            body.append(head + json.dumps(row["refusal"], sort_keys=True) + tail)
             continue
         case = json.dumps(row["case"], sort_keys=True)
         body.append(
-            head + f"admitted | case {case}" + (f" | {details[key]}" if details[key] else "")
+            head + f"admitted | case {case}" + (f" | {details[key]}" if details[key] else "") + tail
         )
     path.write_text("\n".join([*body, *lines]) + "\n", encoding="utf-8")
 
@@ -573,11 +792,18 @@ def domain_problems(
     return problems, lines
 
 
-def run(mode: str, log: Path, table: Path = TABLE, bases_path: Path = BASES) -> int:
+def run(
+    mode: str,
+    log: Path,
+    table: Path = TABLE,
+    bases_path: Path = BASES,
+    limitations_path: Path = LIMITATIONS,
+) -> int:
     from openflowsheet.messages.catalogue import CATALOGUE
 
     registry = _builtin_registry()
     rows = verdict_rows(registry)
+    classified = classify(registry, rows, load_limitations(limitations_path))
     bases = load_bases(bases_path)
     units = {(u.id, u.version): u for u in registry.descriptors(("unit_model",))}
     methods = {(m.id, m.version): m for m in registry.descriptors(("property_method",))}
@@ -594,7 +820,7 @@ def run(mode: str, log: Path, table: Path = TABLE, bases_path: Path = BASES) -> 
             if row["case"]["status"] != VERIFIED:
                 misses.append(f"{row['unit']}@{row['method']}")
     text = render(table_document(rows))
-    problems = [f"untyped refusal {item}" for item in untyped(rows, CATALOGUE)]
+    problems = [*classified, *(f"untyped refusal {item}" for item in untyped(rows, CATALOGUE))]
     problems.extend(f"no coverage block at implemented: {item}" for item in uncovered(registry))
     bases_found, lines = _bases_problems(registry, bases)
     problems.extend(bases_found)

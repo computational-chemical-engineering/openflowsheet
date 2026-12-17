@@ -57,7 +57,8 @@ def test_check_on_the_builtin_registry(tmp_path: Path, capsys: pytest.CaptureFix
     code = cm.main(["--check", "--log", str(tmp_path / "coverage-matrix.log")])
     line = capsys.readouterr().out
     print(f"\n{line}")
-    assert TABLE["table_format"] == "openflowsheet-coverage-matrix-v2"
+    # X10G-WO1: `-v3`, rows gained `class` and, for `built_as`, `counterpart`.
+    assert TABLE["table_format"] == "openflowsheet-coverage-matrix-v3"
     # 55 less pr-c1's compressor and turbine (F5-WO2b 5.6) and its pump, flash and decanter
     # (`liquid_components_excluded`, ADR 0065 D5 amendment; DECISION X08-DA-3).
     assert len(ADMITTED) == 50
