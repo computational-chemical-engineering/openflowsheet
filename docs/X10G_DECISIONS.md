@@ -59,3 +59,22 @@ Build lane, opus-engineer, worktree `.claude/worktrees/x10g`, base 887b40b8.
 - At the code commit fb74be32: `--check` exit 0 (counts as above); M1, M2, M3, M6 each exit 1 again with the same
   problems; `tests/f6` 588 passed, 1 xfailed (1076 s), equal to the base. Mutation scripts (not committed; WO2 writes
   the tests): the scratchpad's `x10g_mutations.py` (M1-M3) and `x10g_m6.py` (M6, registry view).
+
+## X10G-WO2 (coverage CI tests; registration §13 row 2)
+
+- DECISION X10G-WO2-1: C13-C15 and M1-M6 are in `tests/f6/test_coverage_ci.py` (new tests, existing ones kept).
+  C13 pins `class_counts` 50/3/13/44/22 (and 132 rows); C14 checks the 50 reference rows `class: built`,
+  `projected: false` are `built` in the committed table by triple; C15 poses `std.pump` with `work_model:
+  incompressible` on `composed.wilson-ig-v2` by replacing the unit's `coverage.parameters.work_model` on a
+  descriptor copy and calling `run_case`: `refused`, `construct_unavailable`, `params.construct`
+  `property:v:composed.wilson-ig-v2` (also `foundation: F4-WO4`, not asserted).
+- DECISION X10G-WO2-2: M1, M2, M3, M6 run `cm.run("check", ...)` with the mutation (tmp limitations file,
+  monkeypatched `admission.admit`, a registry view swapping `wilson-ig-v1` to `selectable: true`), exit 1 and the
+  summary names the entry (M1 `C7 limitation std.pump, syn001, ...matched by 0 entries`; M2 `C7 stale limitation
+  cubic.pr-v1 (vocab:s:1)`; M3 `C4 disagreement(std.pump, composed.pr-c1-v1, mat-v1)` plus 3 cases not VERIFIED; M6
+  `C7 limitation std.pump, wilson-ig-v1, ...`).
+- DECISION X10G-WO2-3: M4 (C10, `max_components`) and M5 (MP-1 (a) admission step) are `xfail(strict=True)` with
+  reason "X10G-WO3: ..."; neither mechanic exists on this head (`max_components` appears nowhere in `src`). WO3 turns
+  them into real tests.
+- Numbers: `test_coverage_ci.py` 13 passed, 2 xfailed (313 s); `tests/f6` 595 passed, 3 xfailed (1155 s);
+  `coverage_matrix.py --check` exit 0; F0 PASS (M1 50/50 ... M9 42/42); ruff clean on the test file.
