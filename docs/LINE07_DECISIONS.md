@@ -4512,3 +4512,21 @@ it. P1 code complete; next PERF-6.
   plus earlier: rights rows, Lucas F_P Z_c > 0.292, X17-WO3-4 no-state refusal code, Q1.
 - Launched X17-WO5 (sonnet-implementer, `docs/briefs/LINE07-X17-WO5.md`): parameter set as package data (bytes equal),
   manifest, harvest, README/CHANGELOG.
+
+### 2026-12-17 20:07Z: X11-FIX judged; S5 ruling; design-lane description check launched
+
+- X11-FIX (sonnet-implementer) head 78790e98: M1 fit_record.md replaced (1498 chars, sha256 ca6f9fde...; dispatch
+  accepts its example, new test); S1 overflow -> `fit_table_invalid` /points (why-text clause, catalogue 1bfe9f63 ->
+  0800d54f re-pinned); S2 `/rounding/<member>` refused; S3 E4/E6 manifest text and limitations corrected, four harvest
+  row hashes recomputed; S4 paydown item; ruling 4a POST_C3_WRITES, c3 JSON b839c85e unchanged (c3 test 32 passed).
+  M1 moved D_18 fea0824d -> eff1f10a (re-pinned m07a_rc.py, surface digest test, R-1109). Suites 3648 passed, 1 failed
+  (description reviews, pending as allowed); F0 PASS; registry clean; whole-tree ruff clean; codehealth round +0.
+  S5 STOPPED as briefed: no timing marker exists (markers nlp, pymrm, browser, bitwise_baseline); plain wall-clock
+  asserts are the repo's pattern (tests/test_f3_operations.py:601).
+- Ruling LINE07-X11-FIX-S5: keep the 10000-point timing test plain, the repository's existing pattern (2 s budget,
+  0.95 s measured, ~2x margin). Alternative: invent a marker (rejected: a new CI convention for one test). Reversible:
+  if a CI leg fails it, the budget question goes back to the design lane, never a relaxed budget.
+  **X11-FIX PASS** (S5 closed by this ruling). Open: the T07 spec open-items note of ruling 4a (X11-FIX-4) goes with
+  the next V17 reference work.
+- Launched a bounded design-lane check (reviewer, `docs/briefs/LINE07-X11-desc-review.md`) to record the design-lane
+  review of fit_record.md at ca6f9fde; then the human description card via hub.
