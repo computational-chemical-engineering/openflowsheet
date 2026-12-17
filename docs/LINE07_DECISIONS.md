@@ -4038,3 +4038,11 @@ it. P1 code complete; next PERF-6.
   `std.conversion_reactor`, WO3 `std.component_separator` + heater T mode, WO6 the case (A1-A17, Table 2.7), WO7 run and
   ledger, close-out; card U-2; main into wp/W3 (696 commits behind; 31 mypy). Pre-WO6 rulings R1-1, R1-2, R1-3, R1-7
   done (R1-7 at a0bd33d0). Correction sent to hub for card `ofs-line07-scope` (actions unchanged).
+- 2026-12-17 Card `ofs-line07-scope` VERIFIED **B** (signed 2026-12-17T01:05:40Z, key 032ee0a5ae620a90;
+  decision_desk_verify.py on the exact B action): 0.7.0 keeps the full roadmap scope: the line acceptance plus X09, X17,
+  X11 rest, PrISMa and X10 gaps, each with a specifier pass and work orders, before REL070. Signed on the original facts
+  (the W3 correction arrived after; W3 is in both options; hub told the user). DECISION LINE07-X-order (orchestrator,
+  revertible): the build slot runs STAB1F -> POLE0 -> W3-MM -> W3 WO2/WO3/WO6/WO7; the second slot runs the specifier
+  passes one at a time, X09 first (PR liquid regime is next to W3-WO5 and F5), then X10 gaps, X17, X11 rest, PrISMa
+  (scoping note `docs/briefs/PrISMa-scoping.md`); their work orders follow in the build slot after W3. Alternative:
+  X items after W3. Reversible by: reordering the queue.

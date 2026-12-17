@@ -46,9 +46,12 @@ Work-package ids `POL` and `E0` per ADR 0059 D3 (`docs/adr/0059-evidence-work-pa
 5. Run: `tests/test_evidence_manifests.py tests/test_t08_w2_support_envelope.py tests/test_m07a_harvest.py
    tests/test_f0_diff.py tests/test_f0_diff_amendment1.py tests/test_e0_cold_start.py tests/test_f1_builtin_identity.py
    tests/f5/test_rr_stop.py`, `scripts/registry_builtin.py --check`, `scripts/corpus_identity.py --check` (F0),
-   `scripts/corpus_identity.py --diff` (POL's D4 diff, against main), `scripts/doc_pages.py --check`. Known
-   pre-existing failure, not yours: `test_e_f3_11` (missing catalogue entries for `verify/` codes); do not fix it,
-   report whether it still fails.
+   `scripts/corpus_identity.py --diff` (POL's D4 diff, against main), `scripts/doc_pages.py --check`,
+   `scripts/t07_schema_fixtures.py` (check mode; exits 0 when every fixture is `same`), and
+   `tests/test_t07_w5e_application_results.py` and `tests/test_f3_operations.py -k e_f3_11` (wp/STAB1F fixed the catalogue entries and the
+   catalogue-digest fixtures, CI 49822754424 and 49874039742; these must pass after the merge of main; a failure is
+   yours to report, not to re-pin by hand: re-emit with `t07_schema_fixtures.py --write` only if the catalogue changed
+   in this branch, and say so).
 
 ## Acceptance (judged on this alone)
 

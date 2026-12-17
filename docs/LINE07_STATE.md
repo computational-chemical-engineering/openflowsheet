@@ -74,7 +74,7 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-Order to 0.7.0 (2026-12-17; card `ofs-line07-scope` open, default A until answered; history of earlier next-action
+Order to 0.7.0 (2026-12-17; card `ofs-line07-scope` VERIFIED B: full scope; DECISION LINE07-X-order; history of earlier next-action
 text in LINE07_DECISIONS and `docs/LINE07_STATE_history.md`):
 
 1. **Land wp/STAB1F**: CI 49913709946 (head 275547e6; watch log `~/.cache/line07/stab1f-ci-49913709946.watch`). On green
@@ -90,7 +90,8 @@ text in LINE07_DECISIONS and `docs/LINE07_STATE_history.md`):
    are at the slice commits).
 5. **Line items**: turbine record; coverage "complete" defined (specifier) then met; std.* equivalence (F6-WO6);
    v2 schema preview freeze (specifier names the parts, ADR).
-6. Card B only: X09, X17, X11 rest, PrISMa, X10 gaps (specifier pass each).
+6. **X items (card B)**: specifier passes in the second slot, one at a time, from now: X09, X10 gaps, X17, X11 rest,
+   PrISMa; their work orders in the build slot after W3.
 7. **REL070** (rel050 order).
 
 Parked to 0.8: K0e, K1 (DECISION LINE07-kernels-to-0.8); F5 start flash (LINE07-F5-speed-stop); batch property
