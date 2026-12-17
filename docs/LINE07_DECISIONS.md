@@ -4128,3 +4128,7 @@ it. P1 code complete; next PERF-6.
   fetcher; Seider (wp/W3) records are `derived` from CoolProp EOSs and assigned to X11 rest, but ADR 0061 D4 has no
   origin `derived`; X17 defers core record ids and fetchers to X11 in 0.8. Worktree x11 (wp/X11 from d9afa91f); X11
   specifier launched on `docs/briefs/LINE07-X11-spec.md`.
+- 2026-12-17 ~03:15Z The stopped W3-MM agent was still parked on two background suite jobs (w3mm-suites1 on worktree w3,
+  w3mm-mainref on w3-mainref, started ~02:20Z) and would have woken on the tree W3-MM2 now owns. Stopped the agent and
+  killed both job process groups; W3-MM2 reruns its own suites. Lesson: at a reset, stop the previous agent's job
+  groups, not only the agent.
