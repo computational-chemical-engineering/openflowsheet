@@ -1,6 +1,7 @@
 """X17 oracle rows: the open-source library `chemicals` 1.5.2 (MIT) at the X17 registered inputs.
 
-Registration: `docs/derivations/X17-registration.md` section 6. Output: `benchmarks/x17/oracle-chemicals.json`.
+Registration: `docs/derivations/X17-registration.md` section 6.
+Output: `benchmarks/x17/oracle-chemicals.json`.
 Fast-lane rule (LINE07_RULES): results only, no code copied; the oracle is never a runtime or CI
 dependency. Run it in an environment that has chemicals 1.5.2 (`pip install chemicals==1.5.2`):
 
@@ -51,8 +52,12 @@ def build() -> str:
             "sigma_m": repr(sigma_Tee_Gotoh_Steward_2(c["Tc_K"], c["Pc_Pa"], c["omega"])),
             "epsilon_k_K": repr(epsilon_Tee_Gotoh_Steward_2(c["Tc_K"], c["omega"])),
         }
-    omega11 = {repr(t): repr(collision_integral_Neufeld_Janzen_Aziz(t, 1, 1)) for t in inp["Tstar_grid"]}
-    omega22 = {repr(t): repr(collision_integral_Neufeld_Janzen_Aziz(t, 2, 2)) for t in inp["Tstar_grid"]}
+    omega11 = {
+        repr(t): repr(collision_integral_Neufeld_Janzen_Aziz(t, 1, 1)) for t in inp["Tstar_grid"]
+    }
+    omega22 = {
+        repr(t): repr(collision_integral_Neufeld_Janzen_Aziz(t, 2, 2)) for t in inp["Tstar_grid"]
+    }
     wilke = {}
     for key, m in inp["wilke_cases"].items():
         wilke[key] = repr(Wilke(m["y"], m["mu_Pa_s"], m["M_g_mol"]))
