@@ -82,9 +82,9 @@ wp/X17 from ec3569d7). Orchestrator job: `tests/f6` at wp/X10G 7e1733b5 (log
 if lost, rerun `pytest tests/f6 -q` in the x10g worktree with thread pins).
 
 At most 2 agents, in this order:
-1. **X10G**: fix round 7e1733b5 reported (LINE07_DECISIONS 14:23Z): all acceptance met except `tests/f6` not rerun at
-   the head. When that run is 0 failures: judge PASS, push wp/X10G, CI four legs (poll <= every 300 s), merge into main
-   (standing approval), F0 on main, push main, remove the x10g worktree.
+1. **X10G**: fix round 7e1733b5 PASS (tests/f6 633 passed, 1 xfailed). Pushed; CI run 50075398222 (`ci`) running,
+   polled every 300 s. When green on all four legs: merge into main (standing approval), F0 on main, push main, remove
+   the x10g worktree; refresh the manifest only if the merge needs it.
 2. **X09**: WO5 PASS (box none, c30df860). Parked on card `ofs-line07-x09-n7` (hub filed; rec A one more hot-side start
    round; B close with no box, child_cont.py leaves). On A: architect/specifier pass picks the fix, then one WO, box
    rerun. On B: remove child_cont.py + CHILD_SCRIPTS entry (X09-WO5-3), close-out, reviewer (incl. X09-WO2-1 beta

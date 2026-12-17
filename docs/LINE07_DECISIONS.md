@@ -4361,3 +4361,5 @@ it. P1 code complete; next PERF-6.
   wider box, child_cont.py leaves. Hub filed it, concurs with A. X09 parked on it.
 - Launched X11-WO1 (opus-engineer, wp/X11 e03fca43, `docs/briefs/LINE07-X11-WO1.md`) and X17-WO1
   (sonnet-implementer, wp/X17 ec3569d7, `docs/briefs/LINE07-X17-WO1.md`).
+- 14:40Z: `tests/f6` at wp/X10G 7e1733b5 (orchestrator, thread pins, serial): 633 passed, 1 xfailed (F6-W5b2b-F1), 0
+  failures. **X10G-FIX judged PASS.** wp/X10G pushed; CI run 50075398222 (`ci`) at 7e1733b5, watched by a 300 s poll.
