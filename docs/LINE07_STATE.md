@@ -77,10 +77,8 @@ with F8), one per package at its widening end.
 Order to 0.7.0 (2026-12-17; card `ofs-line07-scope` VERIFIED B: full scope; DECISION LINE07-X-order; history of earlier next-action
 text in LINE07_DECISIONS and `docs/LINE07_STATE_history.md`):
 
-1. **Land wp/STAB1F**: CI 49913709946 (head 275547e6; watch log `~/.cache/line07/stab1f-ci-49913709946.watch`). On green
-   (four check legs + default-install; codehealth informational): merge into main (standing approval), F0 on main,
-   push main, remove worktrees stab1, stab1f, rr, f5prof. On red: judge, fix, push.
-2. **POL+E0 close-out** (Sonnet, `docs/briefs/LINE07-POLE0-close.md`; add `scripts/t07_schema_fixtures.py` check to
+1. **wp/STAB1F landed** (3fc16c72, main pushed aab70a08; worktrees stab1, stab1f, rr, f5prof removed).
+2. **POL+E0 close-out RUNNING** (sonnet-implementer, launched 2026-12-17 ~01:40Z in worktree e0; then CI, merge; Sonnet, `docs/briefs/LINE07-POLE0-close.md`; add `scripts/t07_schema_fixtures.py` check to
    its acceptance), CI, merge; remove pol, e0.
 3. **W3 to merge** (wp/W3 0f52eaac; registration §14): main into wp/W3 after STAB1F lands (696 behind; 31 mypy; Opus);
    WO2 `std.conversion_reactor` (Opus); WO3 `std.component_separator` + heater T mode (Opus); WO6 the case, A1-A17
@@ -90,7 +88,7 @@ text in LINE07_DECISIONS and `docs/LINE07_STATE_history.md`):
    are at the slice commits).
 5. **Line items**: turbine record; coverage "complete" defined (specifier) then met; std.* equivalence (F6-WO6);
    v2 schema preview freeze (specifier names the parts, ADR).
-6. **X items (card B)**: specifier passes in the second slot, one at a time, from now: X09, X10 gaps, X17, X11 rest,
+6. **X items (card B)**: X09 specifier RUNNING (wp/X09 at aab70a08, worktree x09, brief `docs/briefs/LINE07-X09-spec.md`); specifier passes in the second slot, one at a time, from now: X09, X10 gaps, X17, X11 rest,
    PrISMa; their work orders in the build slot after W3.
 7. **REL070** (rel050 order).
 
