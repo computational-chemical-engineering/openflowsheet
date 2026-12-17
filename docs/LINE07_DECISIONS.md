@@ -4151,3 +4151,9 @@ it. P1 code complete; next PERF-6.
   Orchestrator spot-check: A2 reproduced failing at its last assertion. STOP W3-MM-F1 (W3-R1-5's near band contains 0
   at C > 1; STAB1.A2 expects not near at tm_min ~ -1e-15) goes to one specifier ruling,
   `docs/briefs/LINE07-W3-A2-ruling.md`.
+- 2026-12-17 ~04:35Z W3-A2 ruling (specifier, ~122k tokens) judged PASS at wp/W3 10a62755: DECISION W3-A2-1, W3-R1-5
+  holds (C > 1 near band |tm_min| <= 1e-7 contains 0; the bubble state is near_threshold); ADR 0064 Amendment 6
+  Proposed (also writes the C > 1 band into Q5.R3). No pinned number moves. Orchestrator applied the two assertion
+  changes (4f10d6e7): tests/f5/test_stab1_coverage.py 57 passed 1 skipped, ruff clean. Card: Am. 6 folds into the W3
+  amendment card U-2 (a) (`docs/derivations/W3-U2-card-text.md`); wp/W3 does not merge before it. Stale text left by
+  default: E-F5-3's "[1e-9, 1e-7]" wording (open A6-Q1).
