@@ -4682,3 +4682,10 @@ it. P1 code complete; next PERF-6.
   2fc83c8f, F5D 5ee0b9cf -> a85d7e16 after bitwise proof vs b2467c1e (F5 8082 leaves, FB-04 2206, PERF fresh).
   Orchestrator spot-check: compiler_sha256() at head equals the pin (below). **PRISMA-WO3b PASS.** Merge conflict
   note: X11, X17 and PRISMA all add a c_18 link and kinds; the later merges renumber and rebase digests.
+- 2026-12-17 23:50Z: X11 CI 50159229878 at c5a28525 red on four legs and default-install with the same 3 tests
+  (test_doc_pages: refusals.md not regenerated after X11-FIX's fit_table_invalid text; test_m02_schemas g1c and
+  test_m04_study_job a42: KeyError fit_record, X11_OPERATIONS missing from the rows that postdate the snapshot).
+  codehealth job red 29 -> 35 (informational; logged X11-WO3-5). Run cancelled (windows in progress). Fix
+  6a995129 on wp/X11 by the orchestrator (36 passed locally; ruff check/format clean; registry --check clean; f1
+  identity passed); pushed; CI 50185692528. Lesson: a WO adding an operation runs the snapshot-decomposition tests
+  (`grep -l X06_OPERATIONS tests/`) and `scripts/doc_pages.py --check`.
