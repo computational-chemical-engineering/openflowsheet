@@ -4052,3 +4052,13 @@ it. P1 code complete; next PERF-6.
   899 passed 1 failed in the pre-push set, the failure `test_m07a_a50_...` on the known git-ignored local artifact
   (LINE07_DECISIONS :3114-3118); on a clean detached worktree at 3fc16c72 the harvest and envelope tests 44 passed.
   Carries RR, STAB1, FL1, VS1 and the STAB1F should-fixes.
+- 2026-12-17 DECISION LINE07-POLE0-judged: POLE0-close (sonnet-implementer, about 97k tokens, 10 min) PASS at wp/E0
+  5bcb0a60 (6a4c37ea merge main aab70a08, bedf273d merge wp/POL, both clean; c39f3d97 ids POL, E0 = ADR 0059 Amendment
+  6, as Am. 4/5 for RR/STAB1; 5bcb0a60 manifests `tested` at c39f3d97 + harvest, HARVEST_SIZE (132, 1346, 193)). Item 5
+  all pass (manifests 799, envelope 39, harvest 5, f0_diff 39 + 5, e0 11, f1 identity 6, rr_stop 92, w5e 51, e_f3_11
+  5; registry clean; F0 PASS; F0 --diff 0 moved; doc_pages, t07 fixtures 79 same, support matrix 0 problems).
+  Accepted interpretations: `review` "pending (...)" with the review files and fix commits (schema allows only pending
+  or a reviewer identity; the reviews are in); `evidence/POL/` added to test_a21's v0.1 prefix exclusion as PERF's
+  (pin unchanged). Orchestrator spot-check: tree clean, both manifests `tested`, manifests + envelope 850 passed.
+  Pushed; CI 49955846580 (watch log `~/.cache/line07/pole0-ci-49955846580.watch`). On green: merge (standing approval),
+  F0, push, remove worktrees e0, pol.
