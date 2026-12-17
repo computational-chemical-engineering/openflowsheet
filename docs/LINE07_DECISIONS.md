@@ -4260,3 +4260,13 @@ it. P1 code complete; next PERF-6.
   construct_unavailable; M1-M3, M6 exit 1; M4, M5 strict xfail for X10G-WO3 (max_components absent). Orchestrator rerun
   tests/f6/test_coverage_ci.py 13 passed 2 xfailed. Engineer: f6 595 passed 3 xfailed, F0 PASS, surface 2545. No agent
   running; state rewritten; context self-reset.
+- 2026-12-17 08:05Z DECISION LINE07-CH-1 (the user asked in chat whether code health is weighed for new code; it was
+  not: LINE07_RULES had no rule, CI's codehealth job is continue-on-error and was logged "informational"). Measured
+  `codehealth diff --base v0.6.0 --head main`: debt over touched src files 210.9 -> 2362.6 (107 files); largest new
+  modules phase/multiphase.py 517.8, verify/phase_check.py 223.2, verify/v2_certificate.py 214.8,
+  application/v2_compiled_run.py 191.9, material/model.py 176.7, units_v2/reactivation.py 116.1, units_v2/compile.py
+  102.0. Open branches vs main: wp/X09 +47.0 (multiphase.py), wp/W3 total 1370.2 -> 1460.0 (v2_compiled_run
+  +46.8, contract.py +28.5), wp/E0 and wp/X10G 0. -> Standing rule added to LINE07_RULES (ratchet per WO touching
+  src/, rises logged with a paydown item, reviewer checks). Alternative: leave as is. Reversible by: removing the rule.
+  Paydown of the existing 0.7 debt and making CI's codehealth job blocking go to the user (DECISION-REQUEST to hub,
+  card `ofs-line07-codehealth`).
