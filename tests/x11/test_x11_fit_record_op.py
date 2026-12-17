@@ -324,9 +324,12 @@ def test_x11_e6_the_served_list_moves_by_fit_record_and_the_http_routes_by_one()
 
     served = [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
     stripped = without_x11(copy.deepcopy(served))
-    assert [t["name"] for t in served if t not in stripped] == ["fit_record"]
+    # fit_record is the one new tool; search_records moved by WO3's `origins` member (E3)
+    assert [t["name"] for t in served if t not in stripped] == ["fit_record", "search_records"]
     assert len(served) == len(stripped) + 1 == TOOLS_BEFORE_X11 + 1
-    assert [t for t in served if t["name"] != "fit_record"] == stripped
+    assert [t for t in served if t["name"] not in ("fit_record", "search_records")] == [
+        t for t in stripped if t["name"] != "search_records"
+    ]
     assert len(http.HTTP_OPERATIONS) == ROUTES_BEFORE_X11 + 1
 
 
