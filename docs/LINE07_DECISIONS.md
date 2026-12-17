@@ -4597,3 +4597,15 @@ it. P1 code complete; next PERF-6.
   bound ~3.6e-10 vs 1e-10): reviewer.
 - Launched X17 reviewer (`docs/briefs/LINE07-X17-review.md`). Orchestrator surface rerun at X17 f49a1dc0 still
   running.
+
+### 2026-12-17 21:22Z: X09-R1 (architect) chose a post-continuation round-2 trigger; X09-WO7 launched
+
+- X09-R1 (architect) amendment §8 "Amendment R1: hot-side fallback" (wp/X09 180cf187): option (b), profile
+  M01-S123C-v2: when the continuation path is non-empty, cert1 refuses and δ1 <= 1e-7, S3's round 2 runs once and a
+  second certificate decides; inside V5 and under the cold-march switch the path is empty, v3 unchanged. Cause: S3
+  stopped short of steady state (cert march moved NH3_prod_out 1.08e-3..1.13e-3). Probe x09-r1-probe: round 2 one step,
+  cert2 2.2e-8 / 7.9e-8 / 5.1e-8 at W1-10 / W1-20 / W2-14; outlets within 6.3e-8 of v3-direct and cold march. Option (a)
+  rejected: v3-direct passes there at drift 8.0e-4, 9.0e-4, 1.8e-4 (thin margins). New gates DG3 (other entries
+  bit-identical to WO5's record) and DG4 (cert2 <= 1e-5). Orchestrator spot-check: probe log W1-10 cert1 max
+  1.1282779614e-3 ok false; round2 1 step converged; cert2 max 2.2347e-8 ok true.
+- Launched X09-WO7 (opus-engineer, `docs/briefs/LINE07-X09-WO7.md`; the WO is §8 of the design note).
