@@ -715,9 +715,9 @@
         },
         {
           "review_kind": "human",
-          "status": "pending",
-          "reviewed_by": null,
-          "reviewed_at": null
+          "status": "reviewed",
+          "reviewed_by": "the user, Decision Desk ofs-line07-x11-desc-human",
+          "reviewed_at": "2026-12-17"
         }
       ]
     }
