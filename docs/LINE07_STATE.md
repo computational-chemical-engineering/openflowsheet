@@ -76,7 +76,7 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-At most 2 agents. Running at this write: X09-WO3b (opus-engineer, wp/X09 from e8cde605) and X10G-WO3r (sonnet-implementer,
+At most 2 agents. Running at this write: X09-WO5 (opus-engineer, wp/X09 from f95b3039; WO3b PASS 2e529271) and X10G-WO3r (sonnet-implementer,
 resumed with ruling S1-R2, wp/X10G from 0cf17019). No CI running.
 
 1. Judge each report on its brief's acceptance alone; log in LINE07_DECISIONS.
