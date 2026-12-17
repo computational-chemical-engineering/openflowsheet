@@ -1857,7 +1857,7 @@ Fitting the correlation form ln_psat_abcd_theta to a table is not supported.
 **Kind:** Input problem: something in the flowsheet or the request needs to change.
 
 - **Summary:** The table to fit is not valid at &lt;pointer&gt;.
-- **Why:** A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location.
+- **Why:** A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero, small and large enough that every fitted coefficient and statistic has a binary64 value. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location.
 - **Do:** Correct the table at the location given, in the stated units, and keep it to at most 10000 points.
 - **Parameters:** `pointer` (text)
 
@@ -1865,7 +1865,7 @@ Example:
 
 ```text
 The table to fit is not valid at /points/2/1.
-  Why:     A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location.
+  Why:     A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero, small and large enough that every fitted coefficient and statistic has a binary64 value. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location.
   Do:      Correct the table at the location given, in the stated units, and keep it to at most 10000 points.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    fit_table_invalid (openflowsheet explain fit_table_invalid)
@@ -1876,7 +1876,7 @@ Example:
 
 ```text
 The table to fit is not valid at /result/unit.
-  Why:     A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location.
+  Why:     A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero, small and large enough that every fitted coefficient and statistic has a binary64 value. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location.
   Do:      Correct the table at the location given, in the stated units, and keep it to at most 10000 points.
   Kind:    Input problem: something in the flowsheet or the request needs to change.
   Code:    fit_table_invalid (openflowsheet explain fit_table_invalid)
