@@ -26,7 +26,7 @@ release with a new description and the project links; it changes no code).
 | **Not** established | Optimality evidence; human numerical or process-modeling review — `review.numerical` and `review.process_model` are `pending` in every evidence manifest and no agent may set them |
 
 What 0.6.0 claims, and what it is not (judged on Linux only, no global optimality, no liquid–liquid split, no
-rate-based columns, no solve that reads the component record store, a plugin that adds no unit model a solve uses,
+rate-based columns, no solve that reads the component record store, a fit only of the ideal-gas heat-capacity correlation (estimation and fetchers are in 0.8), a plugin that adds no unit model a solve uses,
 among others), is in the
 [changelog](https://github.com/computational-chemical-engineering/openflowsheet/blob/main/CHANGELOG.md).
 

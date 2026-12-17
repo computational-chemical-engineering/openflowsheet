@@ -153,3 +153,23 @@ fixtures in its own commit; no `COMPILER_MODULES` file and no registry digest mo
   `text` as `preview_kind`'s. Alternative: `registry.yaml` with the other evidence notices. Reversible by: moving the entry.
 - **DECISION X11-WO3-5** Code health -> `codehealth diff --base main` (worktree) debt 29.00 -> 35.00 over 9 touched
   files; WO3's own change adds 0 (the +6 is WO2's `fit_record` signature, X11-WO2-5).
+
+## X11-WO5 close-out (sonnet-implementer, 2026-12-17; base 0ecfa3e4)
+
+`evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json` (status `tested`), the harvest rows
+(`benchmarks/t08/support_envelope.yaml`), `HARVEST_SIZE`, `docs/support-matrix.md`, README and CHANGELOG current
+restrictions.
+
+- **DECISION X11-WO5-1** Manifest commit -> the tested head 0ecfa3e4, the evidence commit following it (E0's and X10G's
+  form). Alternative: name the evidence commit itself (impossible: a commit cannot contain its own SHA). Reversible by:
+  moving the directory and the harvest rows' paths.
+- **DECISION X11-WO5-2** E4 -> recorded `pass` for the half the repository can test (the four section-6 codes are
+  complete catalogue entries and `explain` renders them); the released-codes half (no such list exists, X11-WO3-3)
+  is a limitation, so the harvest carries it. Alternative: a non-`pass` check. Reason: the tested half passed and the
+  absent half is not a failed check. Reversible by: editing the manifest check and its harvest row.
+- **DECISION X11-WO5-3** Harvest rows -> class `P`, `to: []` for every limitation (process notes for the X11 reviewer,
+  as E0's); no non-`pass` check, so `HARVEST_SIZE` moves by one file and the limitations only.
+- **DECISION X11-WO5-4** README and CHANGELOG -> one "Current restrictions (X11)" paragraph under CHANGELOG
+  "Unreleased" and one sentence in the README status text: fit available (ideal-gas c_p correlation `cp_ig_poly4_theta`);
+  estimation and fetchers in 0.8 (registration 1.1). Nothing is claimed as released.
+- **DECISION X11-WO5-5** `environment_lock_hash` -> `requirements.lock`'s SHA-256 (`ead4edf1...`, unchanged since E0).

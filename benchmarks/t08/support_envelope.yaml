@@ -11400,3 +11400,45 @@ harvest:
   class: P
   to: []
   note: "process note: E0 registry_sha256 re-take (E0-3, pre-1.0 policy; bundles recorded before E0 with legacy-yaml differ), for the E0 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[0]
+  sha256: fd4a92df2e4a4533db036e344475a44a1fa8539023782a10ff81fffc6182881c
+  class: P
+  to: []
+  note: "process note: X11 evidence scope (tested not reviewed, no reviewer pass yet, no numerical sign-off), for the X11 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[1]
+  sha256: 39b112d2b41be492ff8c4d3c3e71a0ed1851af259cfc3cb25038507a9bd641b6
+  class: P
+  to: []
+  note: "process note: X11 two held reds (V17-c3 effect-class row for fit_record; fit_record description review pending), merge conditions for the design lane"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[2]
+  sha256: 3c1d6e7ea6dcb0e1c9572f02d66b8442485c0d7e35d37bd1a4593b41c2450b24
+  class: P
+  to: []
+  note: "process note: X11 E4 released-codes half not established (no released-codes list exists), for the X11 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[3]
+  sha256: 4ca8fd5c95c54948877b289cfaad69c922f41f92e6e32ef5998248667fbfa56c
+  class: P
+  to: []
+  note: "process note: X11 WO4 not run (W3 not merged), for the W3 close-out"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[4]
+  sha256: e7760e016dd728b08fc025bc07a156088cce34945f6b18b3ce815e5353939812
+  class: P
+  to: []
+  note: "process note: X11 what the registration section 11 does not establish (no validation against experiment, no estimated value in 0.7, Constants not flagged), for the X11 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[5]
+  sha256: e22c8bdd63a7f8f1da1c06163c3e283aee2f867e9c4741e3e6a94483597803b5
+  class: P
+  to: []
+  note: "process note: X11 moved pins (catalogue sha256 twice, served digest D_18, search_records snapshot), for the X11 reviewer"
+- manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
+  item: limitations[6]
+  sha256: e0daa5eae81c6a86245a677edc138706a3cc15b25c52b295cd349fb84c03ac31
+  class: P
+  to: []
+  note: "process note: X11 code health debt rise from the frozen fit_record signature, for the X11 reviewer"
