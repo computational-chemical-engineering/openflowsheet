@@ -1048,3 +1048,54 @@ Ruling: `docs/derivations/W3-round1-rulings.md` §15.3, §15.4 (normative design
   tests); tests/f5 393 passed 13 xfailed; tests/f6 555 passed 2 skipped 2 xfailed; tests/x08 18 passed; surface suites
   2546 passed 28 skipped; 0 failed everywhere. bb68ecc9 (assertion order only) reran its file: 3 passed.
 - **Findings.** None new. The `/tmp/.git` of Q-D5-7 did not show (`test_t07_w7a_harness.py` passed in the surface run).
+
+## W3-MM (merge of main 9561e431 into wp/W3 0f52eaac: merge 5597418b; Opus; briefs `docs/briefs/LINE07-W3-MM.md`, `LINE07-W3-MM2.md`)
+
+Resolutions read from `git show --remerge-diff 5597418b` (seven conflicted `src/` files; the catalogue and registry
+fixtures re-emitted by their generators). Each keeps both sides; none chooses one side's numerics.
+
+- **DECISION W3-MM-1** `application/v2_compiled_run.py`. Imports: W3's `VariableId` and `UnitConversionError,
+  normalize_zero` and main's `EvaluationState, StreamState`, `openflowsheet.thermo` and `ExactPropertyCache`, the union.
+  `_topology`: W3's `seeds, refused = _hint_seeds(...)` became `seeds, unread = ...`, because `refused` is already bound
+  by main's `specification_rows` to another type (the mypy error at :553 the W3-MM run reported); a rename, no
+  behaviour change.
+- **DECISION W3-MM-2** `material/model.py`. W3-RV-1's `openings`/`restore_openings` (W3 side) and ADR 0081 D2's
+  `open_claimed` with its `_claimed` map (main side) both kept. `open` pops `_claimed[point]` (main), so a restore that
+  must leave the point "as if no `open` had run since" (W3-RV-1) has to restore the claim too: `Openings.saved` gains an
+  eighth member, the claim entry, saved and `_put` back like the others. Without it a refused restart would drop a
+  point's claim that the frozen opening held.
+- **DECISION W3-MM-3** `messages/catalogue/refusals.yaml`. W3's `initialization_hint_invalid` (W4-D5) and main's
+  ADR 0081 D1 (VS1) entries are independent codes: both kept, W3's first. The message-entry fixtures and
+  `tests/fixtures/registry/builtin-sha256.txt` were re-emitted by their generators.
+- **DECISION W3-MM-4** `phase/multiphase.py` (module docstring only). W3's sentence "(holding its root's declared branch
+  at W)" (rulings §12) kept in main's text, followed by main's **The early union** paragraph (ADR 0064 Am. 4).
+- **DECISION W3-MM-5** `phase/stability.py`. Constants: main's `CLAIM_INCONCLUSIVE` (64-m) and W3's `NEAR_BAND` comment
+  (rulings §4) both kept. `tangent_plane`: main's restructured claim (`_claim_v2` for F5-trials-v2, else `_claim_v1`)
+  kept whole; W3's C > 1 near rule `abs(tm_min) <= NEAR_BAND[1]` (W3-R1-5, rulings §4) kept in place of the line main
+  carried unchanged from the merge base (`NEAR_BAND[0] <= abs(tm_min) <= NEAR_BAND[1]`). Both rules are applied as
+  written; at one STAB1 state they disagree: finding W3-MM-F1 below (STOP).
+- **DECISION W3-MM-6** `phase/trials.py`. Main split `evaluate_point` into `_model_point` (shared with job 2's
+  `_held_points`, 64-l) and added `ModelPoint`'s root count; W3 reads a given root on its density branch (`held_root`,
+  rulings §12). Kept: `held_root` applied inside `_model_point`, so both callers read the held root's branch, and main's
+  three-argument `TrialUnansweredError`. `_held_points` passes `largest`, a present root, which `held_root` returns
+  unchanged: job 2 reads what main reads.
+- **DECISION W3-MM-7** `verify/phase_check.py` `_many`. Main moved the active-phase loop before the signature check
+  (an absent root recorded in `absent`, its rows unsupported after the signature rows); W3 reads the root through
+  `held_root`. Kept: main's loop and placement with W3's `held_root` test and `(values, read)`; W3's `_near(entry, ...)`
+  wrapper (rulings §14.3) around main's `_stability_many` call with its new `(claimed, reference)` argument; imports the
+  union (`replace`, `cast`).
+
+**W3-MM-F1 (STOP, design lane): W3-R1-5's near band meets STAB1.A2 at the vanishing state.**
+`tests/f5/test_stab1_coverage.py::test_stab1_a2_stable_side_and_the_vanishing_state` passes on main 9561e431 and fails
+on the merged tree at its last assertion (`assert not found.near_threshold and abs(found.tm_min) < NEAR_BAND[0]`).
+State: `tangent_plane(method of WH-340, T = bubble.T_double, p and z of WH-340, [ActivePhase("FLUID", z)])` (water/
+hexane binary, C = 2, z_W = 0.001, `docs/derivations/STAB1-trial-coverage.md` "The vanishing state", T_b =
+338.48944836399 K). Measured on the merged tree: `result` pass, job 2 sets `tm_min = -1.1102230246251565e-15` (reference
+-1.34202e-16), `near_threshold` True. Set at `phase/stability.py:433` (`near = tm_min is not None and abs(tm_min) <=
+NEAR_BAND[1]`). Rules: W3 rulings §4 (W3-R1-5): "near at C > 1 := `tm_min is not None and abs(tm_min) <= 1e-7`", the
+band contains 0 because tm_min's decision is its sign, and "R1-5 stops on any such flip (U-1)". ADR 0064 STAB1.A2
+(Am. 5): at this state "`pass`; job 2 runs and sets tm_min, |tm_min| ≤ 1e-12 ...; not `near_threshold` (|tm_min| <
+1e-9, Q5.R3's band)", written against the band (1e-9, 1e-7) with a lower edge. Not a resolution error: main never
+changed the near line (it equals the merge base's), and W3's rule is kept as W3 wrote it. Under W3's rule the flag must
+be True here; under STAB1.A2 it must be False. Neither rule nor test changed. Needs a design-lane ruling (amend A2's
+last clause, or bound W3's band below at C > 1 for this case).
