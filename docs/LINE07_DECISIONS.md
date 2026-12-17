@@ -4188,3 +4188,10 @@ it. P1 code complete; next PERF-6.
   records/stack.py, run/compare.py, studies/surrogate/conformal.py), none in X09's file list; the state file's "E0
   moves src" hold is lifted for X09. Alternative: wait about 3 h for E0's CI. Reversible by: main merged into wp/X09
   after E0, X09's tests rerun. Brief `docs/briefs/LINE07-X09-WO2.md`, opus-engineer (slot 2).
+- 2026-12-17 04:20Z POLE0-CI1 judged PASS (wp/E0 29a0b1f9; DECISIONs POLE0-CI1-1..3 in docs/POL_DECISIONS.md):
+  f0_anchors `--` (fc7247d5); perf2 reconstruct restores legacy-yaml's P0 self_sha256 (E0-3 confirmed by
+  measurement; PRIOR/WITH_STAB1/head pins all hold, not re-derived; f5b91700); F0 --diff seeded tests skip off the
+  reference platform (06f0dda1; corpus_identity.diff itself refuses off-reference, exit 2; no CI step runs --diff).
+  Orchestrator rerun: the four files + test_f1_builtin_identity 83 passed 8 skipped; registry_builtin --check clean
+  (84ab0c02). Old run 49955846580: identical 9 failures on ubuntu-latest, arm, macOS (windows unfinished at push).
+  Pushed wp/E0; CI 49974831890 (watch log ~/.cache/line07/pole0-ci-49974831890.watch).
