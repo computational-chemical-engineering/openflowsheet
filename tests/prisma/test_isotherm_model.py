@@ -359,10 +359,7 @@ def test_a8_role_conflict() -> None:
     assert confined == ("sorbent",)
     derived = replace(context(), confined=frozenset(confined))
     errors, _ = validate(parse(_patched(_refusal("solid_role_conflict_confined"))), derived)
-    # The context's sorbent is a `kg`-basis component, which registration 14.5 (A16) refuses too;
-    # this test reads the role conflict.
-    conflict = [error for error in errors if error.code == "solid_role_conflict"]
-    assert conflict == [Coded("solid_role_conflict", {"component": "sorbent"})]
+    assert list(errors) == [Coded("solid_role_conflict", {"component": "sorbent"})]
 
 
 # -- A18 (model side) and the kind ----------------------------------------------------------------

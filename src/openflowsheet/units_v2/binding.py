@@ -11,9 +11,7 @@ only from tests until SL-18 opens the public route (D-S5).
 `with_record_components(context, revision, records)` widens such a context by each component the
 v1 bases do not know, from its component record in the project's stack, with the facts the run
 reads (`record_component_facts`, DECISION S3-6; X08 design round 5 ruling 1, R-1084). It is read
-only on D-S5's compiled branch (`application.validation.v2_admission`), as is
-`with_confined(context, revision, records)`, which confines the sorbents of the revision's isotherm
-sets (PrISMa registration 14.6).
+only on D-S5's compiled branch (`application.validation.v2_admission`).
 
 Refused as `construct_unavailable(<construct>, <work order>)` (I4): `expression:<reaction set>`
 for an `expression` kinetics body (F6-WO3; the only place a v2 revision can name an expression
@@ -65,8 +63,6 @@ from typing import TYPE_CHECKING, Any, Final
 
 from openflowsheet.material.layout import ComponentFacts
 from openflowsheet.material.vid import VariableId
-from openflowsheet.records.isotherm_rules import isotherm_sorbents
-from openflowsheet.records.lock import matches
 from openflowsheet.records.store import RecordStoreError
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units import KINDS, UnitConversionError, convert_input_value
@@ -87,7 +83,6 @@ __all__ = [
     "specification_rows",
     "v2_units",
     "validation_context",
-    "with_confined",
     "with_record_components",
 ]
 
@@ -193,58 +188,6 @@ def with_record_components(
     if not added:
         return context
     return replace(context, components={**context.components, **added})
-
-
-def with_confined(
-    context: ValidationContext, revision: RevisionV2, records: StoreStack
-) -> ValidationContext:
-    """`context` with the sorbents of the revision's isotherm sets confined (PrISMa registration
-    14.6): each `component_set` parameter set with an `isotherm_*` entry names its sorbent by the
-    key of its `isotherm_t_ref`, and the revision's components that key matches (ADR 0061 D5,
-    `records.lock.matches`) are confined. A record no layer holds (`data_unavailable`) adds
-    nothing, as in `with_record_components`; any other store error propagates. `context` itself
-    when nothing is added."""
-    document = revision.document["component_set"]
-    keys = [
-        (entry["id"], entry["record"], _inchikey(records, entry["record"]))
-        for entry in document["components"]
-    ]
-    confined = {
-        ident
-        for sha in document["parameter_sets"]
-        for match in _sorbent_matches(records, sha)
-        for ident, record_sha, inchikey in keys
-        if matches(match, record_sha, inchikey)
-    }
-    if confined <= context.confined:
-        return context
-    return replace(context, confined=context.confined | frozenset(confined))
-
-
-def _read(records: StoreStack, sha: str) -> Mapping[str, Any] | None:
-    """The record `sha`, `None` when no layer holds it (`data_unavailable`)."""
-    try:
-        found: Mapping[str, Any] = records.record(sha)
-    except RecordStoreError as error:
-        if error.coded is not None and error.coded.code == "data_unavailable":
-            return None
-        raise
-    return found
-
-
-def _inchikey(records: StoreStack, sha: str) -> str | None:
-    record = _read(records, sha)
-    return None if record is None else record.get("identifiers", {}).get("inchikey")
-
-
-def _sorbent_matches(records: StoreStack, sha: str) -> list[Mapping[str, Any]]:
-    """The `match` of each component of parameter set `sha` that is the sorbent of its isotherm
-    entries (none for a record that is no isotherm set)."""
-    record = _read(records, sha)
-    if record is None or record["record_type"] != "parameter_set":
-        return []
-    named = isotherm_sorbents(record)
-    return [item["match"] for item in record["components"] if item["key"] in named]
 
 
 def _unavailable(construct: str, foundation: str) -> Coded:

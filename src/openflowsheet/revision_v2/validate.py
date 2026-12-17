@@ -48,6 +48,7 @@ from openflowsheet.material.layout import (
     draft_connection,
 )
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.revision_v2.confined import confined_reaction_errors, sorbent_basis_errors
 from openflowsheet.revision_v2.parse import RevisionV2
 
 __all__ = [
@@ -180,16 +181,9 @@ class _Checker:
         for key in d["materials"].get("phase_order_keys", ()):
             if key not in self.components:
                 self.errors.append(_coded("component_unknown", component=key))
-        for component in self.components:
-            facts = self.context.components.get(component)
-            if component in self.context.confined and facts and facts.amount_basis == "kg":
-                self.errors.append(  # PrISMa 14.5 (A16): a 0.8 design pass
-                    _coded(
-                        "construct_unavailable",
-                        construct=f"sorbent_basis:kg:{component}",
-                        foundation="design-lane",
-                    )
-                )
+        self.errors += sorbent_basis_errors(
+            self.components, self.context.components, self.context.confined
+        )
 
     def methods(self) -> None:
         convention = self.document["convention"]
@@ -229,18 +223,10 @@ class _Checker:
                     if not found:
                         self.errors.append(_schema(f"{at}/scope/{k}"))
                     scope |= found
+                self.errors += confined_reaction_errors(
+                    reaction_set["id"], reaction, self.context.confined
+                )
                 for component, (p, q) in reaction["stoichiometry"].items():
-                    if component in self.context.confined:
-                        self.errors.append(  # PrISMa 14.5 (A17): a 0.8 design pass
-                            _coded(
-                                "construct_unavailable",
-                                construct=(
-                                    f"reaction:confined_sorbent:{reaction_set['id']}/"
-                                    f"{reaction['id']}/{component}"
-                                ),
-                                foundation="design-lane",
-                            )
-                        )
                     if component not in self.components:
                         self.errors.append(_coded("component_unknown", component=component))
                     elif math.gcd(p, q) != 1:

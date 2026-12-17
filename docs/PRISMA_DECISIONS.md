@@ -131,14 +131,20 @@ refusals A16, A17 (A27 without its equality clause). The catalogue code and its 
   as the set's adsorbates, matched by record SHA) with S1 added to `component_set` only, not on a three-component
   `std.flash` revision over CO2 and N2: the compiled branch and the record stack are what the rule reads, and the case
   exists. Alternative: a new flash fixture. Reversible by: swapping the fixture.
-- **DECISION PRISMA-WO3-5** WO1's `test_a8_role_conflict` filters the errors to `solid_role_conflict`: its context's
-  sorbent is a `kg`-basis component, which A16 now refuses as well (the F2 context carries both facts). The assertion
-  on the role conflict is unchanged.
+- **DECISION PRISMA-WO3-5** F2's frozen context fixture (`tests/fixtures/schemas/v2/context.yaml`) gives its confined
+  `sorbent` the `kg` basis (Q8.A7's design), which A16 now refuses beside the role conflict that
+  `solid_role_conflict_confined` and WO1's A8 test expect alone. The fixture's sorbent becomes `mol`, molar mass 0.125
+  kg/mol (the registered S1's); only that fixture uses it. Alternative: expect both codes in the fixture. Reversible
+  by: restoring the line and listing the `construct_unavailable` in the three expectations.
 - **DECISION PRISMA-WO3-6** `tests/fixtures/schemas/quantity/invalid/unknown-kind.yaml` and
   `test_unknown_kind_is_not_defaulted` named `mass_density` as the unregistered kind; it is registered now, so both
   name `magnetic_flux_density` (an SI quantity no model needs).
+- **DECISION PRISMA-WO3-8** Where the code lives, from the codehealth layer rules: `with_confined` is
+  `application/confinement.py` (a `units_v2.binding -> records` edge to `records.lock` and `records.isotherm_rules` is a
+  new `repo-layers` violation; `application` may import `records`), and A16, A17 are `revision_v2/confined.py` (two
+  small functions called from `_Checker.ids` and `.reactions`; inlining raised `validate.py`'s debt 144 -> 154).
 - **DECISION PRISMA-WO3-7** `records.lock.matches(match, sha, inchikey)` is D5's matching as one function;
-  `_matched` (the lock's check) and `units_v2.binding.with_confined` both call it. Behaviour of `_matched` unchanged.
+  `_matched` (the lock's check) and `application.confinement.with_confined` both call it. Behaviour of `_matched` unchanged.
 
 ### PRISMA-WO3 identity (registered move)
 

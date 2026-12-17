@@ -25,6 +25,7 @@ for part in ("tests", "tests/f6", "tests/prisma"):
 from test_isotherm_records import _adsorbate, _entry, _sorbent  # noqa: E402
 from test_record_admission import X08, _projections, case_revision  # noqa: E402
 
+from openflowsheet.application.confinement import with_confined  # noqa: E402
 from openflowsheet.application.local import LocalApplication  # noqa: E402
 from openflowsheet.application.operations import dispatch  # noqa: E402
 from openflowsheet.application.validation import v2_admission  # noqa: E402
@@ -32,7 +33,6 @@ from openflowsheet.records import identify  # noqa: E402
 from openflowsheet.revision_v2 import parse  # noqa: E402
 from openflowsheet.units_v2.binding import (  # noqa: E402
     validation_context,
-    with_confined,
     with_record_components,
 )
 

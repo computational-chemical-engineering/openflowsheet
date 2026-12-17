@@ -12,7 +12,7 @@ components:
   SO4_2m: {amount_basis: mol, molar_mass: 0.09605709715981813, charge: -2}
   # 5e-7 relative above Na_p + Cl_m: Q3.R7's 4-epsilon check reports it.
   NaClaq: {amount_basis: mol, molar_mass: 0.0584398, charge: 0}
-  sorbent: {amount_basis: kg, molar_mass: null, charge: 0}
+  sorbent: {amount_basis: mol, molar_mass: 0.125, charge: 0}
 # Attribute kinds (ADR 0062 D5 payloads): the test-only probe kinds of tests/test_f2_vid_layout.py.
 attribute_kinds:
   probe.partition: {scope: component, partition: true, classed: true, quantity_kind: molar_flow}
