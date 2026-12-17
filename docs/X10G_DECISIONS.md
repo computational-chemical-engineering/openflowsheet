@@ -78,3 +78,75 @@ Build lane, opus-engineer, worktree `.claude/worktrees/x10g`, base 887b40b8.
   them into real tests.
 - Numbers: `test_coverage_ci.py` 13 passed, 2 xfailed (313 s); `tests/f6` 595 passed, 3 xfailed (1155 s);
   `coverage_matrix.py --check` exit 0; F0 PASS (M1 50/50 ... M9 42/42); ruff clean on the test file.
+
+## X10G-WO3 (step 0b, `min_components`, bases `units`; registration §13 row 3)
+
+Build lane, opus-engineer, worktree `.claude/worktrees/x10g`, base 90c1758d. Commits e30662be (admission), e0509e0f
+(coverage matrix and tests).
+
+- DECISION X10G-WO3-1: steps 0a and 0b share one helper, `registry/capability.py` `_coverage_refusal` (0a first, then
+  0b; 0a's verdict unchanged); the unit-side default is `MIN_COMPONENTS_DEFAULT = 1` there. `units_v2/manifest.py`
+  only documents `min_components` and `{from: bases}`: the closed schema states the integer >= 1 (no rule a schema
+  cannot state), so `manifest_problem` needs no new rule. Alternative: an accessor in `manifest.py` (registry would
+  import units_v2 at admission). Reversible by: moving the constant.
+- DECISION X10G-WO3-2: `max_components: 1` is derived in `scripts/registry_builtin.py` from the delegate's ADR 0063 D2
+  rule (`SINGLE_RECORD_RULES = {identity, record}`), not a hand list; C10 restates the rule independently in
+  `coverage_matrix.py` (`max_components_problems`, reported from `classify`).
+- DECISION X10G-WO3-3 (digests, pre-1.0 policy): registry_sha256 7887fe75 -> 00f3a0bb; `tables.sha256` methods
+  df9c718c -> 9341e364 (other lines unchanged); descriptor_sha256 composed.iapws95-v1 f1b63c05 -> 849cfc47,
+  composed.coolprop-heos-v1 90e6f088 -> dfb080d9 (the two payloads Amendment 8 (1) names; read as part of "the
+  registry digests"; no other descriptor moves); catalogue sha256 0b8dac28 -> e45d48fe. The application-results
+  fixtures were rewritten by `t07_schema_fixtures.py --write` (as F4-WO2-6a did), which also refreshed their masked
+  volatile members (distribution_version 0.6.0 -> 0.7.0.dev0, registry_sha256, self_sha256; `REGISTRY_VOLATILE`).
+  No legacy byte moves. Admitted-triple delta: none (`coverage-matrix.json` byte-identical).
+- DECISION X10G-WO3-4: a sub-entry's reaction is `reaction: {<component>: [p, q]}` (ADR 0065 Amendment 9-8, accepted
+  on wp/W3: "§5.3's `stoich` reads as that member"); `key` and `split_top` stay `{from: bases}` parameters. C11 and
+  C12 check it; the generated case does not write it as a reaction set yet (that needs 9-1's admission of reaction
+  sets on the v2-compiled route, on wp/W3; W3-WO2b adds it). Reversible by: one branch in `case_revision`.
+- DECISION X10G-WO3-5: C11 is computed exactly (`Fraction` of the records' stored `molar_mass` doubles, as
+  `records/reactions.py` D7 does). Section 5.3's pr-c1 ammonia reaction gives 6.37e-18 relative (the registration's
+  0.0 is a binary64 sum of the same values); the 1e-4 bound is unaffected.
+- DECISION X10G-WO3-6: C12's reading: in a sub-entry's `parameters` a string must name a component (W3 `key`), a map
+  of quantities must have exactly the (sub-)entry's components as keys (`split_top`); a `reaction`'s components must
+  be among them (then C11 is skipped for it). A choice parameter stays inline in the manifest (a choice string from
+  the bases would be flagged). A component map is instantiated entry by entry as `{c: Quantity}` (Amendment 9-3's
+  form; the revision schema's third arm is wp/W3's).
+- DECISION X10G-WO3-7: M5 needed no admission step: WO2-3's xfail reason read it as "MP-1 (a) step not built", but
+  the registration's M5 is a mutation that must fail C4 *because* MP-1 (a) has no step (section 2.2; X10G-WO1-4).
+  M5 cuts composed.iapws95-v1's `phase_models` to `[VAPOR]` on a registry view: std.pump (feed liquid) is predicted
+  `feed_phase_unmodelled`, admitted by `admit`, so `C4 disagreement(std.pump, composed.iapws95-v1, mat-v1)`. M4
+  deletes iapws95's `max_components` on a registry view: `C10 max_components(composed.iapws95-v1): declared None,
+  rule identity gives 1`. The view helper `_patched_registry` is shared with M6 (M6 unchanged in effect).
+- Anchor: `docs/derivations/F5-WO2b-design.md:89` `registry/capability.py:61` -> `:66` (codehealth drift warning).
+
+### STOP X10G-WO3-S1 (at e0509e0f): the edit moves the compiler digest and the digests that follow it
+
+The brief's STOP "the digest re-pin moves anything other than the registry and catalogue digests" is met. Amendment
+8 (1) puts step 0b in `registry/capability.py`, which is in `COMPILER_MODULES` (`compile/structure_v2.py:123`; ADR
+0060 D3 hashes those sources, docstrings included), so any edit there moves `compiler_sha256` and, through
+`model_version`, v2 certificate and structure digests. X08-DA's step 0a moved it the same way (a9e7a8a6 -> c90e4c92).
+Not re-pinned here. Failing at e0509e0f, all passing at 90c1758d (same commands):
+- `tests/f6/test_structure_v2.py::test_the_compiler_digest_is_pinned`: b85bace6 -> a5f4c18f.
+- `tests/test_perf2_reconstruct.py`: `test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot`
+  (1b705c14 -> 1134d5d6), `test_the_canonical_certificate_digest_is_the_bundles_bytes` (F1-cold-1 ad0e2180 ->
+  58e663f9, ...).
+- `tests/test_f8_v2_route.py`: `test_sl18c_c7_g3_no_float_moves_and_the_structure_moves_only_in_unit_sources`,
+  `test_fr2_f3_r0_moves_only_by_the_efficiency_row`, `test_fr2_f6_model_version_moves_only_by_the_descriptive_members`
+  (e.g. FSR2 model_version af8e16b7 -> b2553515).
+Default if ruled a registered move (pre-1.0 policy, STAB1F's pattern, fbff2b0f): re-take `COMPILER_SHA256_PIN`, an
+`X10G_MOVED` map in `test_perf2_reconstruct.py` and the F8 route pins in one commit, after showing x, check values,
+reasons and outcomes bitwise equal to 90c1758d's. Alternative: move step 0b out of a hashed module (contradicts
+Amendment 8 (1)'s placement).
+
+### Gate (WO3, at e0509e0f)
+
+- `coverage_matrix.py --check` exit 0: 132 triples, 50 admitted, 50 VERIFIED, 82 refused; classes 50/3/13/44/22;
+  table byte-identical (admitted-triple delta none). C10-C12 run (0 problems on the built-in bases).
+- `tests/f6`: 1 failed (the compiler pin above), 621 passed, 1 xfailed (`test_f6s_a4_quality_b25`, F6-W5b2b-F1),
+  1228 s; at 8cf4a24a (= 90c1758d's code) 595 passed, 3 xfailed. M4 and M5 now pass (0 xfail for them); new
+  `test_too_few_components.py` (16) and `test_coverage_bases_units.py` (8).
+- Surface suites: 2545 passed, 28 skipped. `test_f1_builtin_identity.py` + `tests/x08/test_liquid_admission.py`
+  17 passed; `registry_builtin.py --check` clean; F0 PASS (M1 50/50 ... M9 42/42).
+- ruff check/format clean, mypy clean on the touched src files and `coverage_matrix.py`.
+- codehealth diff --base main --head HEAD: DIFF PASS, 2 touched files, debt 12.00 -> 12.00, 0 failures; one anchor
+  drift fixed (above).
