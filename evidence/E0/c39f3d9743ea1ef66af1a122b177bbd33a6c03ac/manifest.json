@@ -1,0 +1,121 @@
+{
+  "work_package": "E0",
+  "commit": "c39f3d9743ea1ef66af1a122b177bbd33a6c03ac",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE07 E0 on wp/E0 (cold-start and import cost: lazy legacy store E0-1, loader E0-2 not switched, registry_sha256 re-take E0-3; docs/briefs/LINE07-E0.md), carried with POL on one branch and merged with main aab70a08 (docs/briefs/LINE07-POLE0-close.md; case_hash = sha256 of that brief as committed at the parent of the manifest commit)",
+    "case_hash": "8df8d0d18e7fec18a6515b72a89ad4e8e3b92febf86f3513f7add607d6aa3aaf",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_e0_cold_start.py: 11 passed (at c39f3d97)",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_f1_builtin_identity.py: 6 passed (at c39f3d97)",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f5/test_rr_stop.py: 92 passed (at c39f3d97)",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "E0 acceptance run at 8d41ab21 against the thresholds written before code (f35357ab): F5 cold 3.562 -> 2.539 s (<= 2.75), F1 cold 1.069 s (<= 1.25), import 0.640 s (<= 0.70), store 0.001 s (<= 0.08); digests equal; suites per test equal (docs/PERF_DECISIONS.md; cited, timings not re-run here)",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_evidence_manifests.py tests/test_t08_w2_support_envelope.py tests/test_m07a_harvest.py (at c39f3d97, before these manifests): 843 passed, 19 skipped",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check (at c39f3d97): F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/registry_builtin.py --check: clean, 95 descriptors in 8 tables; registry_sha256 84ab0c02d6ab1a06b67972e59f12f472eabb8ce5199548d560bc8688b9e5da54",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/doc_pages.py --check: generated pages: up to date",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/t07_schema_fixtures.py (check mode): 79 fixtures, every one same",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_t07_w5e_application_results.py: 51 passed",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_f3_operations.py -k e_f3_11: 5 passed, 20 deselected",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "E0.F5-cold",
+      "description": "F5 cold 3.562 -> 2.539 s against the threshold 2.75 s written before code (f35357ab)",
+      "result": "pass"
+    },
+    {
+      "id": "E0.F1-cold",
+      "description": "F1 cold 1.069 s against the threshold 1.25 s",
+      "result": "pass"
+    },
+    {
+      "id": "E0.import",
+      "description": "import 0.640 s against the threshold 0.70 s",
+      "result": "pass"
+    },
+    {
+      "id": "E0.store",
+      "description": "store 0.001 s against the threshold 0.08 s",
+      "result": "pass"
+    },
+    {
+      "id": "E0.digests-equal",
+      "description": "served and replay digests equal before and after (8d41ab21); registry_sha256 re-taken 7887fe75 -> 84ab0c02 (E0-3, working pin, pre-1.0 policy), 84ab0c02d6ab1a06b67972e59f12f472eabb8ce5199548d560bc8688b9e5da54 confirmed by scripts/registry_builtin.py --check at c39f3d97",
+      "result": "pass"
+    },
+    {
+      "id": "E0.F0-check",
+      "description": "scripts/corpus_identity.py --check at c39f3d97: F0 PASS, M1 50/50 to M9 42/42",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/PERF_DECISIONS.md",
+      "sha256": "b996c972e6be9bfa2391733e2e7cc6d76a58880b36d274e02afc25ca3e223b58",
+      "description": "E0-1 to E0-3, the acceptance numbers and the review fix round (S1, S2)"
+    },
+    {
+      "path": "docs/reviews/E0-review.md",
+      "sha256": "0acb1c9416a8acfe64c7b4e73e920e2064ed8204d15ec3bab784e226d975dd4f",
+      "description": "Independent reviewer pass: 0 must-fix, 2 should-fix, 6 notes"
+    }
+  ],
+  "limitations": [
+    "Status tested, not reviewed: one design-lane reviewer pass (docs/reviews/E0-review.md: 0 must-fix, 2 should-fix, 6 notes) preceded the fix commit ec107bab (S1 lock re-check with a two-thread test; S2 and E0-1 decision text); the fix was not re-reviewed; no human numerical sign-off.",
+    "E0 ships on the same branch as POL (DECISION LINE07-POLE0-one-branch): its evidence commit is the branch head after merging main and wp/POL; the cold-start timings are those measured at 8d41ab21 and were not re-timed on the merged head.",
+    "E0-3 re-takes the working pin registry_sha256 (7887fe75 -> 84ab0c02) under the pre-1.0 policy; bundles recorded before E0 that used legacy-yaml differ in that hash (S2 amends E0-3's text)."
+  ],
+  "review": {
+    "numerical": "pending (reviewer pass docs/reviews/E0-review.md done, 0 must-fix, 2 should-fix, 6 notes, fixed in ec107bab; no numerical sign-off)",
+    "process_model": "pending"
+  }
+}

@@ -1,0 +1,27 @@
+{
+ "fixture": "F5",
+ "watched_loaded_after_solve": [
+  "jsonschema",
+  "openflowsheet.application.coupled_run",
+  "openflowsheet.models.syn001",
+  "openflowsheet.orchestrator",
+  "openflowsheet.run.compare",
+  "openflowsheet.studies",
+  "scipy.linalg",
+  "scipy.optimize",
+  "scipy.sparse",
+  "scipy.stats",
+  "yaml"
+ ],
+ "outcome": "CONVERGED",
+ "legacy_filled": true,
+ "records_loaded": 153,
+ "distinct_read_by_record": 4,
+ "distinct_read_by_object_bytes": 4,
+ "distinct_read_any": 4,
+ "files_of_reads": {
+  "benchmarks/x08/components.yaml": 4
+ },
+ "shas_for_lookups": 0,
+ "in_memory_stores": 1
+}
