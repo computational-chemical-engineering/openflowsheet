@@ -4390,3 +4390,19 @@ it. P1 code complete; next PERF-6.
   reference.json's `none` coefficients to about 9 digits (b0 13.18750803 vs 13.187508031304143).
   **X11-WO1 PASS.**
 - Launched X11-WO2 (sonnet-implementer, wp/X11 972bc0fd, `docs/briefs/LINE07-X11-WO2.md`).
+
+### 2026-12-17 15:44Z: X17-WO1b judged PASS (8eda6779); X17-WO2 launched
+
+- X17-WO1b (opus-engineer): WO1's work committed (cf03034d); R2 rights rows with the ruling's decided_by, D11 test
+  extended to 14 (dc51e4a1); R3 re-take c4b9aca9, cause "X17-WO1 vocab-v2", after proof vs ec3569d7: F5 cold/c1/c2
+  19 state values hex and 46 checks equal (only model_version differs of 1779 fields), PERF fresh 4/4, FB-04 x 9/9 and
+  r0 ecc98906 equal. Moved: registry 84ab0c02 -> eb13fafa (WO1's 88a980fc did not reproduce); COMPILER b85bace6 ->
+  c088e230; PRIOR_REGISTRY 1b705c14 -> f77abad1; WITH_STAB1_REGISTRY c3fd6c6f -> c62bbb66; P0_SNAPSHOT 384910f3 ->
+  b5d832cf; F1 cert ad0e2180 -> a041a302; F5D cert 5ee0b9cf -> 94a18b3a; FB-04 data_lock aececa47 -> 77ccf306;
+  composed.iapws95-v1 f1b63c05 -> af980ae1; served list 46ab5311 -> e5c04710 (`without_x17` c_18 restores
+  46ab5311); R4-G3 list_models 854fab33 -> c75074f7 (restored). X17-WO1-9: the 42 v17_c3 harness errors were caused by
+  the kinds (strip chain), fixed by c_18, no numeric change. Q1 not established. Surface 2549 passed 28 skipped;
+  touched 345 passed; F0 9/9; registry clean; ruff; mypy 517 files clean; codehealth 15.00 -> 15.00.
+- Orchestrator spot-check: compiler_sha256() at 8eda6779 = c088e230... = pin; `registry_builtin.py --check` clean,
+  registry_sha256 eb13fafa... = fixture. **X17-WO1 (+WO1b) PASS.** Open for the X17 reviewer: the four rights rows.
+- Launched X17-WO2 (opus-engineer, wp/X17 8eda6779, `docs/briefs/LINE07-X17-WO2.md`).
