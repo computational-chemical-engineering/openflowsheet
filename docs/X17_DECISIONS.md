@@ -195,3 +195,69 @@
   PASS 9/9. `registry_builtin.py --check` clean, 97 descriptors, 8fd8f647. `msg_catalogue.py check` PASS (504
   entries). `mypy` 521 files, no issues. ruff clean on every touched file (tree: the open item above).
   `codehealth diff --base main`: DIFF PASS, 7 touched files, debt 33.00 -> 30.00 (compose.py 18 -> 15), 0 failures.
+
+## X17-WO4 (exposure of the transport items; lint debt of the X17 scripts; brief `docs/briefs/LINE07-X17-WO4.md`)
+
+- **DECISION X17-WO4-1 (lint debt, step 0).** `ruff format` on `x17_oracle.py` and `x17_reference.py`; B905
+  `zip(..., strict=True)` (three); three long lines wrapped by hand (a docstring line, a comment, the claims
+  f-string through a local `claims`); N803, N806, N817 waived for the two files by a per-file-ignores entry in the
+  SYN-001 form (physical symbols T, P, M, Tc, FP, FQ, ...; CoolProp's module as `CP`), not renamed. Proof:
+  `x17_reference.py --check` PASS (27 claims) and `x17_oracle.py --check` PASS (chemicals 1.5.2, scratch venv),
+  before and after; `benchmarks/x17/*.json` sha256 unchanged (oracle-chemicals 689ea556..., oracle-inputs
+  701e4259..., reference b15d54df..., x17-transport-v1 f0b3987c...). Whole tree: `ruff check .` and
+  `ruff format --check .` clean. Alternative: rename to snake case. Reversible by: reverting fa0e5803.
+- **DECISION X17-WO4-2 (which sources the stream table routes through; OPEN for the design lane).** A revision
+  declares no `sources` or `assign` (ADR 0063 D5's method set has them; neither the v1 nor the v2 revision schema
+  carries them yet), and decision 4 gives the request only a boolean. The table therefore routes by D3's rule over
+  the fixed stack `(transport.coolprop-v1, transport.kinetic-gas-v1)` with `assign = {mu: S-CP, lambda: S-CP}`
+  (bare keys, X17-WO3-6): μ, λ to S-CP at VAPOR, LIQUID, FLUID; Đ to S-KG at VAPOR, FLUID; Đ at LIQUID and every
+  item at SOLID `property_not_provided(<provider>, <item>@<FAMILY>)`. Reason: reference correlations for the pure
+  streams decision 1 names (steam, product NH3, N2, CO2) and a typed `transport_mixture_unsupported` for a gas
+  mixture's μ, λ rather than S-KG's value; measured: TH-C1's steam is served by S-CP, while under R4's
+  `{mu@VAPOR, lambda@VAPOR: S-KG}` it is refused (`record_parameter_missing(…, H2O, critical_temperature)`: the
+  s05 water record has no critical constants). Cost: S-KG's μ and λ are not reachable from the table. Tested equal
+  to `compose.route_items` on `composed.pr-c1-v1`. Alternative: R4's assignment (S-KG for VAPOR and FLUID), or a
+  request member or revision `sources`/`assign` (an interface change: the design lane's). Reversible by:
+  `stream_transport.ASSIGN` (one constant) and `test_the_routing_is_compose_route_items_with_the_stack_and_assignment`.
+- **DECISION X17-WO4-3 (HTTP query boolean).** `GET /v1/jobs/{job_id}/stream-table?transport=true`: the HTTP
+  binding read query values as JSON numbers under a numeric member and as strings otherwise, so `true` would be
+  the string `"true"` and refused by the schema. A query value under a member the request schema declares
+  `boolean` is now that boolean when its text is `true` or `false` (anything else stays a string for the schema to
+  refuse). Inert for every other operation: no other GET operation has a boolean member (measured over
+  `OPERATIONS`). Alternative: a string member `"true"`/`"false"` (not decision 4's `bool`). Reversible by: the
+  HTTP commit (`bindings/http.py` `_query_value`).
+- **DECISION X17-WO4-4 (a source that cannot be built).** Its cells are refused with existing registry codes:
+  `dependency_missing(transport.coolprop-v1, coolprop)` without CoolProp, `factory_unavailable(property_source,
+  transport.coolprop-v1)` for another CoolProp build (S-CP raises `RuntimeError`, X17-WO3-9). No new code. A phase
+  whose properties are blocked (failed flash, refused `Tsat`) carries that same `absent` reason in every cell.
+- **DECISION X17-WO4-5 (cell shapes and the printed forms).** `mu`, `lambda`: one cell; `D_ms`: a list of cells,
+  one per pair i < j in the **declared** component order, each with `pair: [a, b]` (S-KG's value is symmetric,
+  C5). A cell is `{value, unit, kind, source}` or `{refused, params}`. The text form prints one row per item (and
+  pair) and phase family after `phases` (`mu[VAPOR] [Pa s]`), a refusal as `-` with its footnote; `json` carries the
+  objects; `csv` keeps ST's fixed columns (a table without `transport` prints byte-identically in all three).
+- **X17-WO4 open items (not this WO's to decide).** (1) ADR 0019 Amendment 20 says "The served MCP tool list does
+  not move"; decision 4 and E2 say it moves by one input property, and it does (`e5c04710...` -> `0b168aaa...`):
+  the amendment's sentence wants a design-lane correction. (2) The `x17-transport-v1` parameter set is not package
+  data (`resources.PACKAGED`), so an installed wheel without the checkout refuses S-KG's cells
+  `record_parameter_missing`; shipping it (symlink, `PACKAGED`, `pyproject` package-data, NOTICE for NSRDS-NBS 10)
+  is close-out scope.
+- **DECISION X17-WO4-6 (code health: a +0.10 rise over the touched files).** `codehealth diff --base main` at
+  df97b21e: 17 touched files, debt 67.20 -> 67.30 (compose.py 18 -> 15 from WO3; contract.py 4 -> 5,
+  local.py 4 -> 5, stream_table.py 4 -> 5, artifact_service.py 0.2 -> 0.3; stream_table_format.py and the new
+  stream_transport.py at their base and 5 -> 0 after the split commit df97b21e). The rises are parameter counts:
+  `Inspection.get_stream_table`/`LocalApplication.get_stream_table` 7 (the facade's convention, one keyword per
+  request member, as `display_units` was added; decision 4 names the keyword) and `stream_table.build` 8 (the
+  `transport` flag). Paydown item: a facade-wide request object for projection reads (an interface change: ADR,
+  not this WO). Reversible by: n/a (forced by the frozen interface).
+- **WO4 acceptance (head df97b21e; this entry docs-only).** Step 0: `x17_reference.py --check` PASS and
+  `x17_oracle.py --check` PASS, JSON sha256s equal (X17-WO4-1); whole-tree `ruff check .` and
+  `ruff format --check .` clean. Battery at 250f0864 (tests/x17, test_st_*, test_x04_stream_table,
+  test_x06_mcp_http, test_m04_study_job, test_f1_builtin_identity, test_t07_*, test_t08_w2_*,
+  test_m07a_surface_chain): 2842 passed, 31 skipped, 1 failed (`test_x17_link_c_18_is_x17s_strip_and_digest`:
+  R-1101 lacked the new `D_18`; registered, then that file 51 passed). At df97b21e: tests/x17 + F1 builtin
+  identity + surface digest + description reviews 146 passed; stream-table suites 69 passed, 2 skipped. E1
+  (TH-C1, S-CP cells bitwise at the stored state, S4 VAPOR and LIQUID), E2 (TH-C1 `transport=False`
+  `c8a8bfac…` = main's; served list moves only by `transport`, `without_x17` restores `46ab5311…`), E3 (bundle
+  bytes, state, certificate unchanged) pass. Served digest `D_18` e5c04710 -> 0b168aaa (cause: the input property;
+  no description text moved, description reviews green). F0 PASS (M1 50/50 ... M9 42/42). `registry_builtin.py
+  --check` clean, 97 descriptors, 8fd8f647 (unmoved). mypy 522 files, no issues.
