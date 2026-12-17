@@ -60,3 +60,23 @@
   the five methods' `descriptor_sha256` and `self_sha256` (iapws 90e6f088/f1b63c05 -> 2ef0fc96/af980ae1), the page's
   `registry_sha256` (e0d20b1a, stale and masked, -> eb13fafa); the generator also writes the package's
   `distribution_version` 0.7.0.dev0 over 0.6.0 (masked by `stable`, no cause of this WO).
+- **DECISION X17-WO1-7 (R4: what in the served surface reads the kinds).** Measured on the head: the kind enum of
+  `quantity.schema.json` reaches the served MCP tool list only in `list_models`' `outputSchema` (two places: the pins'
+  and the choice options' `specifications[].kind`), and the resolved responses only in `list_models`
+  (`model_registry_view`), as for F2's 14 kinds. The three vocab-v2 items and the version name reach no served schema
+  and no resolved response (zero occurrences of `"mu"`, `"lambda"`, `D_ms`, `vocab` in the served list), so
+  `without_x17` has nothing of theirs to strip; the c_18 test asserts their absence. With the four kinds stripped the
+  served list is `46ab5311...` (SL-18d's `D_17`) exactly and `list_models` is `854fab33...` (`SNAPSHOT_F2`) exactly.
+  The previous engineer's "de241b22 -> 7c5cdcb6" was the v17_c3 harness's `_before_f5` view (F8's 0.6 list with the
+  X17 kinds still in it), not the served digest. Alternative: none. Reversible by: n/a (a measurement).
+- **DECISION X17-WO1-8 (the kind enum's description).** It ended "The last 14 are ADR 0062 D1's (F2-WO1).", false
+  once four kinds follow; one sentence is appended, " The 4 after them are R-1101's (X17-WO1).", which `without_x17`
+  removes (F2's form). Served `D_18` = `e5c04710...` includes it (without it the served digest would be `90bcb012...`).
+  Alternative: leave the description as it was. Reversible by: reverting the schema commit and re-measuring `D_18`
+  and `SNAPSHOT_X17`.
+- **DECISION X17-WO1-9 (R5).** `tests/test_t07_v17_c3_harness.py` at ec3569d7 (clean detached worktree): 42 passed.
+  On the X17 tree before the link: 42 errors, all in the module fixture `served_at_c`, which strips the 0.7 layers by
+  `test_t08_w2_surface_digest._before_f5` and found the X17 kinds still in `list_models`. Caused by this work; fixed by
+  the chain link (`_before_f8_route` now starts from `_before_x17`). No numerics, no frozen interface.
+- **Q1 (not established).** The NSRDS-NBS 10 table was not readable here; the registered Debye values (NH3 1.47, H2O
+  1.85, C3H8 0.084) stand and match the record; the table check itself is listed open for the close-out manifest.

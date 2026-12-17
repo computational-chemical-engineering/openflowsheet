@@ -20949,6 +20949,13 @@ method now (no oracle for its tables); Fuller diffusivity (new data, no oracle).
 
 **What would reopen it.** A unit model whose residual needs a transport property (then derivatives and identity).
 
+**Surface link c_18** (X17-WO1b, ruling LINE07-X17-WO1-R4; `docs/X17_DECISIONS.md` X17-WO1-7, -8). The four kinds and
+one sentence in `quantity.schema.json`'s kind enum, which `list_models`' `outputSchema` reaches twice, move the served
+MCP tool list from `D_17` = `46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab` (R-1081) to `D_18` =
+`e5c04710e320613c4539a201d4e26ea975f0ba07276720c8afb131f3b775c69e`; `without_x17` (`tests/x17_schema_support.py`)
+restores `D_17` exactly. R4-G3: `list_models` 854fab33… -> c75074f7…, no other row. The three vocab-v2 items reach no
+served schema. X17-WO4 extends the link with R-1103's input property.
+
 ## R-1102: X17's record values ship as a namespaced parameter set (2026-12-17)
 
 (Same source, section 1.3.) **Chosen.** `parameter_set` `x17-transport-v1`, InChIKey matching, ids

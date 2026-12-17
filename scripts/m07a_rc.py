@@ -139,6 +139,12 @@ function, a registered digest and Frank's carry extended to name it):
   (`tests/test_t08_w2_surface_digest.py`'s `F8_ROUTE_SERVED_SHA256`), which decomposes onto F6's
   c_16 (`D_16` = `046edf69…`). SL-18d adds no tool and changes no description text, so item 4 is
   unchanged by it.
+- c_18, R-1101 (X17-WO1, ruling LINE07-X17-WO1-R4): R-1101's four quantity kinds and one sentence
+  in the kind enum, served twice in `list_models`' `outputSchema`, stripped by
+  `tests/x17_schema_support.py`'s `without_x17`; `D_18` = `e5c04710…`
+  (`tests/test_t08_w2_surface_digest.py`'s `X17_SERVED_SHA256`), which decomposes onto SL-18d's
+  c_17 (`D_17` = `46ab5311…`). X17 adds no tool and changes no description text, so item 4 is
+  unchanged by it. X17-WO4 extends this link with `get_stream_table`'s input property (R-1103).
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -446,6 +452,17 @@ def strip_f8_route(tools: Tools) -> Tools:
     return stripped
 
 
+def strip_x17(tools: Tools) -> Tools:
+    """s_18 (R-1101): `tools` without R-1101's four quantity kinds and their sentence
+    (`x17_schema_support.without_x17`)."""
+    t08_rc._tests_on_path()
+    from x17_schema_support import without_x17  # noqa: PLC0415
+
+    stripped = without_x17(copy.deepcopy(tools))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 @dataclass(frozen=True)
 class Link:
     """One registered surface change c_k: its register entry, its strip function s_k, and the
@@ -560,6 +577,12 @@ LINKS: Final = (
         strip_f8_route,
         "46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab",
     ),
+    Link(
+        "c_18",
+        "R-1101",
+        strip_x17,
+        "e5c04710e320613c4539a201d4e26ea975f0ba07276720c8afb131f3b775c69e",
+    ),
 )
 
 
@@ -652,7 +675,7 @@ def texts_before_links(texts: Mapping[str, str]) -> dict[str, str]:
     `get_stream_table.md`, F1's c_9 `list_capabilities.md` and `check_admission.md`, F3's c_10
     five `Records` files, X06's c_12 nine files (`Branches`, `SolvePolicies`, `Administration`),
     each pinned at its own hash; F2's c_11 added none; F8's c_13, F5's c_14, F4's c_15, F6's
-    c_16 and F8's c_17 changed no file and added none)."""
+    c_16, F8's c_17 and X17's c_18 changed no file and added none)."""
     t08_rc._tests_on_path()
     from f2_schema_support import F2_DESCRIPTIONS, pre_f2_text  # noqa: PLC0415
     from opt_schema_support import OPT_DESCRIPTIONS, pre_opt_text  # noqa: PLC0415
