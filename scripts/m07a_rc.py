@@ -140,7 +140,8 @@ function, a registered digest and Frank's carry extended to name it):
   c_16 (`D_16` = `046edf69…`). SL-18d adds no tool and changes no description text, so item 4 is
   unchanged by it.
 - c_18, R-1109 (ADR 0019 Amendment 19, ADR 0061 Amendment 1 item 3; X11-WO2): the tool `fit_record`
-  (X11 registration 1.5), stripped by `tests/x11_schema_support.py`'s `without_x11`; `D_18` is
+  (X11 registration 1.5) and, from X11-WO3, the member `origins` of each `search_records` item
+  (registration 1.4), both stripped by `tests/x11_schema_support.py`'s `without_x11`; `D_18` is
   `tests/test_t08_w2_surface_digest.py`'s `X11_SERVED_SHA256`, which decomposes onto SL-18d's c_17
   (`D_17` = `46ab5311…`). Its one new file is pinned at its own hash (`X11_FILE_SHA256`); X11
   changes no existing text.
@@ -584,7 +585,7 @@ LINKS: Final = (
         "c_18",
         "R-1109",
         strip_x11,
-        "1b78c8a88cb2d99caa8eb8674c50f42c3a20a097a49e282267ef5cc2c4a9eb06",
+        "fea0824dd620b011b35af2da1beb8b15665c07936d11c512239c2eedcfe1ca25",
     ),
 )
 

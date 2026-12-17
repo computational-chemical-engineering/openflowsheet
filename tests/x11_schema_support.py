@@ -6,8 +6,14 @@ existing response `$def` (`record_registration_result`): no existing `$def` move
 operation's resolved response does. The one MCP-visible change is its tool in the served list; no
 existing description text changes.
 
-`without_x11(node)` takes that tool out of a served MCP tool list (any other node is returned as
-it is, copied). With it removed the served list is the one before X11: F8-SL-18d's
+X11-WO3 (registration 1.4) adds one more thing to the same link: the member `origins` of each
+`search_records` item (`record_page`, `schemas/record-results.schema.json`), optional nowhere (it is
+in `required`), so it moves that one resolved response and the served list's `search_records`
+output schema, and no other `$def` or operation.
+
+`without_x11(node)` takes that tool out of a served MCP tool list and `origins` out of every
+`record_page` item schema, its property and its entry in `required` (any other node is returned as
+it is, copied). With both removed the served list is the one before X11: F8-SL-18d's
 (`F8_ROUTE_SERVED_SHA256`, link c_17).
 """
 
@@ -17,6 +23,10 @@ from typing import Any, Final
 
 #: The operations X11 added (registration 1.5): their rows, and their MCP tools, are new.
 X11_OPERATIONS: Final = frozenset({"fit_record"})
+#: The operation whose existing response X11 moved (WO3: `origins` on each `RecordPage` item).
+X11_MOVED_OPERATIONS: Final = frozenset({"search_records"})
+#: The members that identify a `record_page` item schema among the nodes of a response.
+_ITEM_MEMBERS: Final = frozenset({"origins", "record_sha256", "source_ids"})
 
 
 def _is_x11_tool(node: Any) -> bool:
@@ -30,7 +40,12 @@ def without_x11(node: Any) -> Any:
         return [without_x11(item) for item in node if not _is_x11_tool(item)]
     if not isinstance(node, dict):
         return node
-    return {key: without_x11(value) for key, value in node.items()}
+    out = {key: without_x11(value) for key, value in node.items()}
+    properties = out.get("properties")
+    if isinstance(properties, dict) and _ITEM_MEMBERS <= set(properties):
+        out["properties"] = {key: value for key, value in properties.items() if key != "origins"}
+        out["required"] = [member for member in out["required"] if member != "origins"]
+    return out
 
 
 def fit_request(record_sha256: str) -> dict[str, Any]:

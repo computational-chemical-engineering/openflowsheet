@@ -39,6 +39,7 @@ from openflowsheet.records.identity import identify
 from openflowsheet.records.importers import legacy
 from openflowsheet.records.importers.user_file import import_user_file
 from openflowsheet.records.model import RecordOutcome, pointer
+from openflowsheet.records.normalize import quantities
 from openflowsheet.records.reactions import check_reactions
 from openflowsheet.records.stack import StoreStack
 from openflowsheet.records.store import RecordStoreError
@@ -118,6 +119,19 @@ def reaction_defects(
             if key not in named:
                 at = pointer(f"/reactions/{index}/stoichiometry", key)
                 yield at, f"stoichiometry key {key!r} is not a components key"
+
+
+def record_origins(record: Mapping[str, Any]) -> list[str]:
+    """X11 1.4: the sorted union of `provenance.origin` over the record's Constants and entries
+    (`normalize.quantities`); a quantity without a provenance object contributes nothing."""
+    return sorted(
+        {
+            origin
+            for _, quantity in quantities(record)
+            if isinstance(provenance := quantity.get("provenance"), Mapping)
+            for origin in provenance.get("origin") or ()
+        }
+    )
 
 
 def report_items(found: Sequence[tuple[Coded, str]]) -> list[dict[str, Any]]:
@@ -249,6 +263,7 @@ class RecordsService:
             "identifiers": dict(record.get("identifiers") or {}),
             "amount_basis": record.get("amount_basis"),
             "source_ids": sorted(record.get("sources") or {}),
+            "origins": record_origins(record),
             "store": store,
             "effective_rights": {
                 ident: effective_document(item) for ident, item in sorted(found.items())

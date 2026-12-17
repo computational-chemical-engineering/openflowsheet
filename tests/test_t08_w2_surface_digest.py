@@ -257,10 +257,11 @@ F6_SERVED_SHA256 = "046edf692ea61e920898523755b61847f7e6882e80d6f73d8ded72cc1e4f
 #: measured at SL-18d on `wp/F8` over F6's list (`scripts/m07a_rc.py`'s `D_17`). Without them it is
 #: `F6_SERVED_SHA256` (c_17 onto c_16).
 F8_ROUTE_SERVED_SHA256 = "46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab"
-#: X11 (ADR 0061 Amendment 1 item 3, R-1109): the served digest with the tool `fit_record`, measured
-#: at X11-WO2 on `wp/X11` over SL-18d's list (`scripts/m07a_rc.py`'s `D_18`). Without it it is
-#: `F8_ROUTE_SERVED_SHA256` (c_18 onto c_17).
-X11_SERVED_SHA256 = "1b78c8a88cb2d99caa8eb8674c50f42c3a20a097a49e282267ef5cc2c4a9eb06"
+#: X11 (ADR 0061 Amendment 1 items 3 and 4, R-1108, R-1109): the served digest with the tool
+#: `fit_record` (X11-WO2; `1b78c8a8…` alone) and the `origins` member of each `search_records` item
+#: (X11-WO3), measured on `wp/X11` over SL-18d's list (`scripts/m07a_rc.py`'s `D_18`). Without
+#: both it is `F8_ROUTE_SERVED_SHA256` (c_18 onto c_17).
+X11_SERVED_SHA256 = "fea0824dd620b011b35af2da1beb8b15665c07936d11c512239c2eedcfe1ca25"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -903,11 +904,12 @@ def test_f8_routes_surface_move_decomposes_onto_f6s(mcp: ModuleType) -> None:
 
 
 def test_x11s_surface_move_decomposes_onto_sl18ds(mcp: ModuleType) -> None:
-    """X11 (ADR 0061 Amendment 1 item 3, R-1109; X11.E6): the served list is `X11_SERVED_SHA256`;
-    minus `fit_record` it is SL-18d's (`F8_ROUTE_SERVED_SHA256`, which decomposes onto F6's and the
-    earlier lists above). X11 added the one tool, served from its file, after `register_record`, and
-    moved
-    no other tool at all: name, description, input or output schema."""
+    """X11 (ADR 0061 Amendment 1 items 3 and 4, R-1108, R-1109; X11.E3, X11.E6): the served list is
+    `X11_SERVED_SHA256`; minus `fit_record` and the `origins` member of `search_records`' items it
+    is SL-18d's (`F8_ROUTE_SERVED_SHA256`, which decomposes onto F6's and the earlier lists above).
+    X11 added the one tool, served from its file, after `register_record`, and moved no other
+    tool: name, description, input or output schema, `search_records`' output schema by the one
+    member."""
     served = _tools(mcp)
     stripped = without_x11(served)
     assert _digest(served) == X11_SERVED_SHA256
@@ -915,7 +917,16 @@ def test_x11s_surface_move_decomposes_onto_sl18ds(mcp: ModuleType) -> None:
     names = [t["name"] for t in served]
     assert names.index("fit_record") == names.index("register_record") + 1
     (added,) = [t for t in served if t["name"] == "fit_record"]
-    assert [t for t in served if t is not added] == stripped
+    others = [t for t in served if t is not added]
+    assert [t for t in others if t["name"] != "search_records"] == [
+        t for t in stripped if t["name"] != "search_records"
+    ]
+    (search,) = [t for t in others if t["name"] == "search_records"]
+    (before,) = [t for t in stripped if t["name"] == "search_records"]
+    assert search != before
+    assert {k: v for k, v in search.items() if k != "outputSchema"} == {
+        k: v for k, v in before.items() if k != "outputSchema"
+    }
     assert added["description"] == (DESCRIPTIONS / "fit_record.md").read_text("utf-8")
 
 

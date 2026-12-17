@@ -49,7 +49,7 @@ from st_schema_support import ST_OPERATIONS
 from x02_schema_support import without_x02
 from x04_schema_support import without_x04
 from x06_schema_support import X06_OPERATIONS, without_x06
-from x11_schema_support import X11_OPERATIONS
+from x11_schema_support import X11_MOVED_OPERATIONS, X11_OPERATIONS, without_x11
 
 from openflowsheet.application.operations import OPERATIONS, Operation
 from openflowsheet.canonical import canonical_json
@@ -350,10 +350,13 @@ SNAPSHOT_F3: dict[str, str | None] = {
     "validate_record": "eb6a1cfac1228e68222dea0d162a130ffd885746a821d28e74c89252863b5ac0",
     "assess_rights": "75d3f1093dd2a4e564d3e77763f5e2c4487f4f29bf147a0e68be192d524364ee",
 }
-#: X11 (ADR 0019 Amendment 19; R-1109): `fit_record` answers F3's `record_registration_result`, so
-#: its row is `register_record`'s value and no other snapshot moves (`x11_schema_support`).
+#: X11 (ADR 0019 Amendment 19; R-1108, R-1109): `fit_record` answers F3's
+#: `record_registration_result`, so its row is `register_record`'s value; `search_records` moved by
+#: the one member `origins` of each page item (X11-WO3: `e52240dd…` -> `95a2e5a1…`, which
+#: `without_x11` restores exactly); no other snapshot moves (`x11_schema_support`).
 SNAPSHOT_X11: dict[str, str | None] = {
     "fit_record": "59785fe388c3f7a54885c7c761e1c2909aca2c649289a385d3a008219e9d4f94",
+    "search_records": "95a2e5a1906a063250231d9156390ff4e63deddf65ec49b856854488e712a02e",
 }
 #: F2 (ADR 0062 D1, F2-WO2b): WO1's 14 quantity kinds widen `quantity.schema.json`'s kind enum (and
 #: its description), which `model_registry_view`'s `specifications` reach. `list_models`' snapshot
@@ -493,8 +496,11 @@ def test_r4_g3_every_resolved_response_schema_equals_the_snapshot() -> None:
     assert set(SNAPSHOT_F2) == F2_MOVED_OPERATIONS
     assert set(SNAPSHOT_F8) == F8_MOVED_OPERATIONS
     assert set(SNAPSHOT_F3) == F3_OPERATIONS
-    assert set(SNAPSHOT_X11) == X11_OPERATIONS
+    assert set(SNAPSHOT_X11) == X11_OPERATIONS | X11_MOVED_OPERATIONS
     assert SNAPSHOT_X11["fit_record"] == SNAPSHOT_F3["register_record"]
+    search = resolved_response(OPERATIONS["search_records"])
+    assert _digest(without_x11(search)) == SNAPSHOT_F3["search_records"]
+    assert _digest(search) == SNAPSHOT_X11["search_records"]
     assert SNAPSHOT_ST["get_stream_table"] == SNAPSHOT_AT_B13D556["get_artifact"]
     for operation in OPERATIONS.values():
         assert "$ref" not in canonical_json(resolved_response(operation)).decode("utf-8")

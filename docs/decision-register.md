@@ -21000,9 +21000,10 @@ existing `RecordRegistrationResult`, audited, idempotent by content.
 **Served surface (X11-WO2, chain link c_18).** The served MCP tool list gains the one tool `fit_record` (one request
 schema; the response is F3's `record_registration_result`, so no existing `$def` moves) and its text
 (`bindings/descriptions/fit_record.md`, reviews pending in `REVIEW.json`). The served digest moves from SL-18d's
-`D_17` = `46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab` to `D_18` = `1b78c8a88cb2d99caa8eb8674c50f42c3a20a097a49e282267ef5cc2c4a9eb06`
-(`X11_SERVED_SHA256`, `scripts/m07a_rc.py` link c_18); `without_x11` (`tests/x11_schema_support.py`) restores `D_17`
-exactly. The HTTP route list gains `POST /v1/records/fit`. No record, index or registry SHA moves.
+`D_17` = `46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab` to `D_18` = `fea0824dd620b011b35af2da1beb8b15665c07936d11c512239c2eedcfe1ca25`
+(`X11_SERVED_SHA256`, `scripts/m07a_rc.py` link c_18; WO2's tool alone gave `1b78c8a88cb2d99caa8eb8674c50f42c3a20a097a49e282267ef5cc2c4a9eb06`,
+and WO3's `origins` member of `search_records` items (R-1108) moved it to the value above); `without_x11`
+(`tests/x11_schema_support.py`) restores `D_17` exactly. The HTTP route list gains `POST /v1/records/fit`. No record, index or registry SHA moves.
 
 ## R-1110: Fetched records are identified by content and replay never fetches (2026-12-17)
 

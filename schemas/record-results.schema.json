@@ -25,6 +25,7 @@
               "id",
               "identifiers",
               "name",
+              "origins",
               "record_sha256",
               "record_type",
               "source_ids",
@@ -56,6 +57,13 @@
                 ]
               },
               "source_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "origins": {
+                "description": "X11 registration 1.4: the sorted union of `provenance.origin` over the record's Constants and entries.",
                 "type": "array",
                 "items": {
                   "type": "string"

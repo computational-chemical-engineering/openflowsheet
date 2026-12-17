@@ -425,3 +425,19 @@ entries:
     action: "Add points at further temperatures, so that the table has at least as many distinct temperatures as the form has coefficients."
     examples:
       - params: {distinct: "4", required: "5"}
+
+  # X11 registration 1.4, 6: a run read an entry whose origin contains `estimated` (evidence, not verification).
+  - code: estimated_data_read
+    family: notice
+    kind: notice
+    complete: true
+    title: A run read an estimated property value
+    args: [component, entry]
+    params:
+      component: {type: text, label: component}
+      entry: {type: text, label: property entry}
+    summary: "The run read the estimated entry {entry!raw} of {component!raw}."
+    why: "An estimated value comes from a method that predicts a property rather than from a measurement or a reference calculation, so its validation is weaker. The result is not wrong for that reason, and no verification verdict or identity changes; the notice records which entries carry this weaker validation."
+    action: "Check the entry's provenance in the run evidence, and replace it with a measured or reference-computed value where the result needs that confidence."
+    examples:
+      - params: {component: water, entry: "cp_ig:ig"}
