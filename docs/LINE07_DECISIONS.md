@@ -4220,3 +4220,12 @@ it. P1 code complete; next PERF-6.
   Orchestrator fix POLE0-CI1-4 (wp/E0 575d709b): newline="\n" on the F0 byte-identity writers; four F0 test files
   72 passed, F0 --check PASS (M1 50/50 ... M9 42/42), f1_builtin_identity 6 passed, registry check clean. Pushed;
   run 49974831890 cancelled (would fail on Windows); new CI 49981808796 (watch ~/.cache/line07/pole0-ci-49981808796.watch).
+- 2026-12-17 05:36Z X09-WO2 judged PASS with a STOP (wp/X09 706d2315; code 0d62e833): saturation route at C_active = 1
+  (`pure_saturation`, `saturation_absent`); tests/x09 31 passed (orchestrator rerun 31 passed); A10 counts 13-17
+  per state (budget 20; old path 60-1632); F0 PASS; f6 588 passed 1 xfailed; surface 2545 passed; catalogue 228
+  passed. Re-pins X09-WO2-6 (compiler digest b85bace6 -> 93fb7943, PERF certificates model_version only, Q4.A8
+  HALF_MASSES ulps, catalogue digest), discrete results equal. STOP X09-WO2-7: tests/f5 5 failures (FL1.A9, A10 pure
+  half, A13 pure_W assert the early-union route for pure-W PH/PS; numerics pass). Routed: specifier ruling
+  `docs/briefs/LINE07-X09-FL1.md`. Noted for X09 close-out: tests/x09/conftest.py import clash when collected with
+  root tests/*.py in one call. X09-WO2-1 (β named vapour_like/liquid_like on a single face) goes to X09's reviewer.
+  Running: X10G-WO1, X09-FL1 (specifier); CI 49981808796.
