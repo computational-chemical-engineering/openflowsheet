@@ -423,7 +423,7 @@ def _a0_registry(registered: Mapping[str, Any]) -> Mapping[str, Any]:
         return own
     old = json.loads(ANCHORS.read_text(encoding="utf-8"))["a0_commit"]
     shown = subprocess.run(
-        ["git", "show", f"{old}:benchmarks/f0/corpus.json"],
+        ["git", "show", f"{old}:benchmarks/f0/corpus.json", "--"],
         cwd=ROOT,
         check=True,
         capture_output=True,
