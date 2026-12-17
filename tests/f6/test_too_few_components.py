@@ -6,8 +6,10 @@
   alike, and admitted on a multicomponent one.
 - `min_components: 1`, or none, is admitted on the single-component methods: the declared count
   decides, not the unit id.
-- Step 0a precedes step 0b: a liquid-feed unit with `min_components: 2` on `composed.pr-c1-v1`
-  keeps `liquid_components_excluded`.
+- Step 0a precedes step 0b: a liquid-feed unit with `min_components: 2` on a method that has
+  `liquid_excludes` and `max_components: 1` keeps `liquid_components_excluded`.
+- Registration refuses a method payload whose `max_components` is not an integer >= 1 (not a
+  `bool`): `extension_invalid(<entry point>, /descriptors/0/payload/max_components)`.
 - Exactly the two methods declare `max_components`, 1 each (X10G.C10's fact).
 - The manifest schema takes `min_components` as an integer >= 1 and nothing else.
 - The code is catalogued with exactly the params the step emits.
@@ -16,12 +18,13 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 from typing import Any, Final
 
 import pytest
 
 from openflowsheet.messages.catalogue import CATALOGUE
-from openflowsheet.registry import default_registry
+from openflowsheet.registry import ExtensionPackage, Registry, default_registry, discovery
 from openflowsheet.registry.capability import admit
 from openflowsheet.registry.descriptor import Registered
 from openflowsheet.registry.tokens import Coded
@@ -75,11 +78,22 @@ def test_one_component_declared_or_default_is_admitted(method: str) -> None:
 
 
 def test_step_0a_comes_before_step_0b() -> None:
+    """Both steps would refuse (`liquid_excludes` non-empty, `max_components: 1` below the
+    unit's 2), so only the order decides which code is returned (review X10G S2)."""
     unit = _with_coverage("std.pump", min_components=2)
-    method = DESCRIPTORS["composed.pr-c1-v1"]
+    base = DESCRIPTORS["composed.pr-c1-v1"]
+    assert base.payload["liquid_excludes"]
+    payload = {**base.payload, "max_components": 1}
+    method = replace(base, document={**base.document, "payload": payload})
     verdict = admit(unit, method, MAT)
     assert verdict.refusal == Coded(
         "liquid_components_excluded", {"unit": "std.pump", "method": method.id}
+    )
+    without_0a = replace(
+        method, document={**method.document, "payload": {**payload, "liquid_excludes": []}}
+    )
+    assert admit(unit, without_0a, MAT).refusal == Coded(
+        CODE, {"unit": "std.pump", "method": method.id}
     )
 
 
@@ -108,3 +122,53 @@ def test_the_code_is_catalogued_with_its_params() -> None:
     entry = CATALOGUE.entry(CODE)
     assert entry is not None
     assert set(entry.params) == {"unit", "method"}
+
+
+def _method_package(**payload: Any) -> ExtensionPackage:
+    document: dict[str, Any] = {
+        "descriptor_format": "openflowsheet-extension-v1",
+        "kind": "property_method",
+        "id": "bad.method",
+        "version": "1.0.0",
+        "title": "bad.method",
+        "status": "declared",
+        "requires": [],
+        "provides": ["conn:mat-v1"],
+        "limitations": [],
+        "platforms": ["any"],
+        "pip_extra": None,
+        "data_rights": None,
+        "implementation": {"modules": [], "factory": None},
+        "payload": payload,
+    }
+    return ExtensionPackage(
+        distribution="bad-dist",
+        distribution_version="1.2.3",
+        entry_point="bad",
+        import_root=Path(__file__).resolve().parents[2],
+        document={
+            "package_format": "openflowsheet-extension-package-v1",
+            "namespace": "bad",
+            "descriptors": [document],
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    ("payload", "valid"),
+    [({}, True), ({"max_components": 1}, True), ({"max_components": 3}, True)]
+    + [({"max_components": bad}, False) for bad in ("1", 0, -1, True, 1.0, None)],
+)
+def test_registration_takes_a_positive_integer_max_components(
+    payload: dict[str, Any], valid: bool
+) -> None:
+    registry = Registry.build(
+        builtin_tables=discovery.builtin_tables(), packages=[_method_package(**payload)]
+    )
+    reasons = [record.reason for record in registry.quarantined]
+    if valid:
+        assert reasons == []
+        assert registry.resolve("property_method", "bad.method").id == "bad.method"
+    else:
+        pointer = "/descriptors/0/payload/max_components"
+        assert reasons == [Coded("extension_invalid", {"entry_point": "bad", "pointer": pointer})]

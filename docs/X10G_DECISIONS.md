@@ -188,3 +188,36 @@ Amendment 8 (1)'s placement).
   `tests/f6` 622 passed, 1 xfailed (`test_f6s_a4_quality_b25`, F6-W5b2b-F1), 0 failed, 749.78 s; F0 PASS (M1 50/50 ...
   M9 42/42); `registry_builtin.py --check` clean (registry_sha256 eec7b884); `test_f1_builtin_identity.py` 6 passed.
   Finding F3 closed: `docs/F6_DECISIONS.md`, last section.
+
+## X10G-FIX (fix round after the review `docs/reviews/X10G-review.md`; base e594304b), 2026-12-17
+
+- DECISION X10G-FIX-1 (S1): a `property_method` payload's `max_components`, when present, must be an `int` (not
+  `bool`) >= 1, else the registration refusal is `extension_invalid(<entry point>, <where>/payload/max_components)`,
+  no new code. It is `_method_problem` in `registry/__init__.py`, reached from `_manifest_problem` (both
+  registration paths; a separate call in each caller raised `Registry._package_descriptors`'s debt 8 -> 10, so none;
+  `registry/__init__.py` debt 11.0 -> 11.0); not in `descriptor.py`'s `descriptor_problem`, whose module is in the composed methods'
+  implementation sets (ADR 0060 D3: a source edit there would move the built-in registry identity). `registry/__init__.py`
+  is a `COMPILER_MODULES` file: the re-take of DECISION X10G-FIX-5. `admit` unchanged. Tests: `"1"`, `0`, `-1`, `True`,
+  `1.0`, `None` refused; `1`, `3` and absent accepted (`tests/f6/test_too_few_components.py`). Alternative: a schema
+  `minimum` in `extension-descriptor.schema.json` (the payload is `{"type": "object"}` for every v2 kind, a schema
+  change). Reversible by: removing `_method_problem` and its two calls.
+- DECISION X10G-FIX-2 (S2): the ordering test uses `composed.pr-c1-v1` with `max_components: 1` added (a test double;
+  it has `liquid_excludes`) against `std.pump` with `min_components: 2`, so both steps would refuse; it asserts
+  `liquid_components_excluded`, then, with `liquid_excludes` emptied, `too_few_components`. With steps 0a and 0b
+  swapped in `capability.py` it fails (`test_step_0a_comes_before_step_0b`, 1 failed, 24 passed); restored.
+- DECISION X10G-FIX-3 (S3): the `scripts/coverage_matrix.py` docstring now says C8 checks that the counterpart is
+  registered with `conn:mat-v1` and its row present, not that the counterpart row is built. Classes and counts
+  unchanged (table bytes unchanged). The review's suggested line in registration section 12 is not added (outside the
+  work order).
+- DECISION X10G-FIX-4 (N5): `ZeroDivisionError` joins the C11 handler's tuple; a zero denominator or an all-zero
+  reaction is a `C11 <where> reaction: ZeroDivisionError: ...` problem on that row
+  (`tests/f6/test_coverage_bases_units.py`, two cases).
+- DECISION X10G-FIX-5 (re-pin, one cause: "X10G-FIX S1, `registry/__init__.py`"). Proof, e594304b (detached worktree,
+  removed) vs the fix: F5 cold, c1, c2 on the direct route (1776 fields over the three): equal except
+  `certificate/model_version` (3 of 3); state values (hex) and every check's value, result and reason equal. perf2
+  `fresh` (`benchmarks.perf.run --mode count --pilot`, F1 cold, replay, F4 cold, F5D cold): `x_sha256`, `checks_sha256`,
+  outcome, status, newton counters equal in 4 of 4; only certificate digests, F1's `structural_sha256`, timings and
+  load differ; F4 digests unmoved. FB-04 (`fb04_run`, tests/test_f8_v2_route.py): passes unchanged, `x` and r0 equal
+  (its structure pins are history-undone). Moves: `COMPILER_SHA256_PIN` a5f4c18f -> 23b7d596; F1 cold/replay
+  certificate 58e663f9 -> f346e153 (canonical e31dbeb4 -> d60804b8, structural bbb27a33 -> 09775b76), F5D 6a6e54a5 ->
+  19b2d87d (`model_version`; `X10GF_MOVED`). No `registry_sha256` move, no admitted-triple change.

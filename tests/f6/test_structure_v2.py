@@ -207,7 +207,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "a5f4c18f8c362907e024c400e809913d83ac7ddb4c2a71fd828add88634bc4d8"
+COMPILER_SHA256_PIN = "23b7d596af391c83107236b649831696d1b362a1cdf2d20f695913af372c0234"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

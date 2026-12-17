@@ -406,6 +406,15 @@ X10G_MOVED: Final = {
     "F1-replay-1": "58e663f9803cd52b4438d5a38adca49849147c3b8993a63e2a602f227c76663e",
     "F5D-cold-1": "6a6e54a562469ba5aa102f3f628f7f8febc8b5a284ef341e930bbbc837ae4eea",
 }
+#: Re-taken on wp/X10G (X10G-FIX S1, `registry/__init__.py`, a `COMPILER_MODULES` file, validates
+#: `max_components` at registration): `model_version` follows `compiler_sha256` (a5f4c18f ->
+#: 23b7d596), nothing else; `x`, (id, result), check values and reasons equal to e594304b's (F5
+#: cold, c1, c2, and the four PERF samples, `docs/X10G_DECISIONS.md`). F4 (legacy) unmoved.
+X10GF_MOVED: Final = {
+    "F1-cold-1": "f346e15345ad9c5da563d6c5fbb81cd1e01ad23ddf671d5e57e43e5b8fe71e06",
+    "F1-replay-1": "f346e15345ad9c5da563d6c5fbb81cd1e01ad23ddf671d5e57e43e5b8fe71e06",
+    "F5D-cold-1": "19b2d87de84c83af72768c379327a7119f3dae374545d763c7d2141416c7662f",
+}
 STAB1_X_MOVED: Final = {
     "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",
 }
@@ -430,10 +439,14 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
     moved = []
     for key, sample in samples.items():
         assert run.binding_required(PROTOCOL, sample)
-        expected = X10G_MOVED.get(
+        expected = X10GF_MOVED.get(
             key,
-            STAB1F_MOVED.get(
-                key, STAB1_MOVED.get(key, VR_MOVED.get(key, reference[key]["certificate_sha256"]))
+            X10G_MOVED.get(
+                key,
+                STAB1F_MOVED.get(
+                    key,
+                    STAB1_MOVED.get(key, VR_MOVED.get(key, reference[key]["certificate_sha256"])),
+                ),
             ),
         )
         x_expected = STAB1_X_MOVED.get(key, reference[key]["x_sha256"])

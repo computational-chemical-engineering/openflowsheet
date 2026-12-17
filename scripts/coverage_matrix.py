@@ -48,7 +48,8 @@ names each problem, the misses by triple, and the class counts. D2's rule (`cove
 `implemented`) is checked here too (`uncovered`), and X10G.C1-C4 and C7-C9 (`classify`): the row
 count, `mat-v1` rows only, one class per row, the rule's predicted verdict equal to admission's,
 every `limitation` row stated by exactly one entry and no entry stale, a `built_as` row's
-counterpart built, an `internal` method not selectable; X10G.C10 (`max_components` declared
+counterpart registered with `conn:mat-v1` and its row present (not that the counterpart row is
+built), an `internal` method not selectable; X10G.C10 (`max_components` declared
 exactly by the single-record delegating methods), C11 (each bases reaction conserves mass) and
 C12 (each component-indexed bases parameter names exactly its components).
 
@@ -874,7 +875,7 @@ def unit_entry_problems(bases: Mapping[str, Any]) -> tuple[list[str], list[str]]
             store = store or _store()
             try:
                 relative = _imbalance(reaction, components, store)
-            except (KeyError, TypeError, ValueError) as error:
+            except (KeyError, TypeError, ValueError, ZeroDivisionError) as error:
                 problems.append(f"C11 {where} reaction: {type(error).__name__}: {error}")
                 continue
             lines.append(f"reaction {where}: relative mass imbalance {float(relative)!r}")

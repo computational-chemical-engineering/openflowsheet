@@ -5,7 +5,8 @@ ADR 0065 Amendment 8 (2), (3)), X10G.C11 and C12 (section 7).
   generated case equals the one with the value given inline; absent, the case is `missing`.
 - A sub-entry's own `states` (and components) are the unit's case's and are re-measured.
 - A component map is instantiated entry by entry.
-- C11: a mass-conserving reaction passes, a non-conserving one fails, named by sub-entry.
+- C11: a mass-conserving reaction passes, a non-conserving one fails, named by sub-entry; a
+  zero denominator or all-zero coefficients is a C11 problem on that row, not a crash.
 - C12: a component map, a component string and a reaction name the sub-entry's components.
 
 The mutations are on copies of the built-in descriptors and of the bases file; no case is solved.
@@ -18,6 +19,8 @@ import dataclasses
 import sys
 from pathlib import Path
 from typing import Any, Final
+
+import pytest
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -110,6 +113,20 @@ def test_c11_a_non_conserving_reaction_fails() -> None:
     assert len(problems) == 1
     assert problems[0].startswith(f"C11 {PR_C1} units.test.reactor reaction: relative mass")
     assert problems[0].endswith("> 0.0001")
+
+
+@pytest.mark.parametrize(
+    "reaction",
+    [{**AMMONIA, "NH3": [1, 0]}, {name: [0, 1] for name in AMMONIA}],
+    ids=["zero-denominator", "all-zero"],
+)
+def test_c11_a_degenerate_reaction_is_a_problem_not_a_crash(
+    reaction: dict[str, list[int]],
+) -> None:
+    problems, lines = cm.unit_entry_problems(_bases(PR_C1, "test.reactor", {"reaction": reaction}))
+    assert len(problems) == 1
+    assert problems[0].startswith(f"C11 {PR_C1} units.test.reactor reaction: ZeroDivisionError")
+    assert lines == []
 
 
 def test_c12_component_indexed_values_name_the_components() -> None:
