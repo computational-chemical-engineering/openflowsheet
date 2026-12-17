@@ -1,0 +1,96 @@
+{
+  "work_package": "X10g",
+  "commit": "58875472550ba3ed3c50fb90b15cd7b496f20665",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "X10G registration docs/derivations/X10G-registration.md (assertions X10G.C1-C15, M1-M6; ADR 0065 Amendment 8; R-1096..R-1099; E-F6-4's closure); work orders X10G-WO1, WO2, WO3, WO3r, WO4 (docs/briefs/LINE07-X10G-WO*.md)",
+    "case_hash": "b826f7a202d5ef9c0491deabde756431eaa9135e7d216c91a065a372231a29ef",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/coverage_matrix.py --check (at 58875472): clean, 132 triples (11 v2 native units x 12 methods x accepted definitions; 50 admitted, 50 cases VERIFIED; 82 refused; classes built 50, not_meaningful 3, limitation 13, built_as 44, internal 22); X10G.C1-C15 judged by it",
+      "cwd": ".claude/worktrees/x10g",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f6 (at 58875472): 622 passed, 1 xfailed (test_f6s_a4_quality_b25, F6-W5b2b-F1), 0 failed, 749.78 s; includes M1-M6 mutation controls (M4, M5 real since WO3) and C13-C15",
+      "cwd": ".claude/worktrees/x10g",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check (at 58875472): F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/x10g",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/registry_builtin.py --check (at 58875472): clean, 95 descriptors in 8 tables; registry_sha256 eec7b884066a3325f7fd2afa01a30fdc72b6f15e523ab5d3e584c3474c6f478d",
+      "cwd": ".claude/worktrees/x10g",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_f1_builtin_identity.py (at 58875472): 6 passed",
+      "cwd": ".claude/worktrees/x10g",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_evidence_manifests.py tests/test_t08_w2_support_envelope.py tests/test_m07a_harvest.py (at 58875472, before this manifest): 855 passed, 19 skipped",
+      "cwd": ".claude/worktrees/x10g",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "X10G.C1-C15",
+      "description": "coverage_matrix.py --check at 58875472: 132 triples, 0 unclassified rows, 0 rule-admission disagreements (C4), classes 50/3/13/44/22, stated limitations matched (C7), max_components and min_components rules (C10-C12), CI tests (C13-C15); R-1098's 132-row base",
+      "result": "pass"
+    },
+    {
+      "id": "X10G.M1-M6",
+      "description": "mutation controls M1-M6 in tests/f6/test_coverage_ci.py each fail the check they target (M4, M5 real since X10G-WO3); tests/f6 622 passed, 1 xfailed, 0 failed",
+      "result": "pass"
+    },
+    {
+      "id": "X10G.E-F6-4",
+      "description": "E-F6-4 closed: 50 admitted cases, 50 VERIFIED, matrix check clean (ADR 0065 Amendment 8; R-1098); docs/F6_DECISIONS.md closing line",
+      "result": "pass"
+    },
+    {
+      "id": "X10G.F0",
+      "description": "F0 PASS at 58875472 after the registered digest move (X10G-WO3r, ruling S1-R2)",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/derivations/X10G-registration.md",
+      "sha256": "b826f7a202d5ef9c0491deabde756431eaa9135e7d216c91a065a372231a29ef",
+      "description": "X10G registration (assertions X10G.C1-C15, M1-M6)"
+    },
+    {
+      "path": "docs/X10G_DECISIONS.md",
+      "sha256": "c01f945bbb49ab24ff53426eeb38dc61b1c19ed7b8160c85a5a9153e099a0c35",
+      "description": "X10G-WO1-1..5, WO2-1..3, WO3-1..7, STOP S1 and rulings S1-R, S1-R2, WO4-1..2, gate numbers"
+    },
+    {
+      "path": "benchmarks/f6/coverage-limitations.yaml",
+      "sha256": "f83208f251c3d1daa1842c9ec741daf0b833a7ccdd99bf73e5b6b3098cedf3aa",
+      "description": "stated limitations of the coverage matrix (X10G.C7)"
+    },
+    {
+      "path": "docs/F6_DECISIONS.md",
+      "sha256": "888e3f427ab3c2ac0506d3b0ba3038e012f40a5048e8d4a5608a0d80fc06d593",
+      "description": "closing line on E-F6-4 (finding F3)"
+    }
+  ],
+  "limitations": [
+    "Status tested, not reviewed: no reviewer pass on X10G yet (the one pass before the merge into main is the design lane's); no human numerical sign-off. WOs: WO1 fb74be32, eb33711e; WO2 8cf4a24a; WO3 e30662be, e0509e0f, 361b82c4 with rulings S1-R 992d9f2b and S1-R2 0cf17019; WO3r 1928bbf9; checks at 58875472 (main E0 merged).",
+    "Registered digest moves (ruling S1-R2, pre-1.0 policy; docs/X10G_DECISIONS.md): registry_sha256 and data_lock (max_components), FB-04 unit source rows (min_components), compiler_sha256 b85bace6 -> a5f4c18f and model_version; x, check values, reasons and outcomes proved bitwise equal at 0cf17019 against 90c1758d; no legacy byte moves.",
+    "The 132-row base is judged here (R-1098); W3's 156-row counts at 0.7.0 are W3's and are not established by this manifest; the evidence directory is X10g (DECISION X10G-WO4-1: the manifest schema admits no upper-case suffix)."
+  ],
+  "review": {
+    "numerical": "pending (no reviewer pass yet; no numerical sign-off)",
+    "process_model": "pending"
+  }
+}

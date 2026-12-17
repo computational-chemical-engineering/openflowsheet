@@ -20921,3 +20921,66 @@ claim `inconclusive`, so the run is UNVERIFIED instead of passing. Cost on F5's 
 
 **What would reopen it.** A state whose deciding minimum lies outside every start's basin on its branch (a missed
 witness with v2), or a measured cost that breaks the user's speed budget.
+
+## R-1096: X10G's meaningful-pair rule: a triple is meaningful iff its inlet state exists in the method's model (MP-1) and its equations can be posed on the method's component set (MP-2); every coverage row is in one of five classes (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` sections 2 and 4;
+generator `docs/derivations/scripts/x10g_reference.py --check`. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
+
+**Chosen.** MP-1: the D16 coverage feed's phase is one the method models, and a liquid feed can hold the method's
+components (today's step 0a, `liquid_components_excluded`). MP-2: `coverage.min_components` ≤ the method's
+`max_components` (proposed step 0b, `too_few_components`; the conversion reactor needs two). Classes, by the first
+failing admission step: `built` (must be `VERIFIED`), `not_meaningful`, `limitation` (a capability not provided, stated
+in `benchmarks/f6/coverage-limitations.yaml` with remedy and owner), `built_as` (a legacy method whose delegating v2
+counterpart is registered), `internal` (a legacy method not selectable). `composed.pr-c1-v1` at the compressor and
+turbine is a `limitation` (no entropy; remedy `cubic.pr-v1` on the m01 records); at the pump, flash and decanter
+`not_meaningful`. Structural modes are not an axis; the incompressible pump on Wilson is a typed run refusal (measured).
+
+**Rejected.** "A decanter needs two liquid phases" (single-liquid operation is a registered valid state; two-liquid
+formation depends on components and state, which admission does not see); a hand list; a physics token space; refusing
+at case time.
+
+**What would reopen it.** A unit whose need is neither an inlet phase nor a component count, or a user need for a mode
+axis.
+
+## R-1097: The 77 legacy-method rows stay refused `capability_missing(conn:mat-v1)`; four are `built_as`, two `internal`, `syn001` a stated limitation (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` section 3. Status:
+**accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
+
+**Chosen.** `coolprop-heos-v1`, `iapws95-v1`, `pr-c1-v1`, `wilson-ig-v2`: `built_as` their `composed.*` delegates.
+`pr-lib-v1`, `wilson-ig-v1`: `internal` (`selectable: false`). `syn001`: `limitation`, remedy `composed.syn001-v1`
+(ADR 0065 D17 A4-a), owner the package that retires `syn001`, not 0.7. No new refusal code.
+
+**Rejected.** `conn:mat-v1` on the released legacy descriptors (moves frozen bytes to duplicate ADR 0063 D2); D17's v1
+adapter (it wraps legacy units, not methods); a new legacy-method refusal code (moves served admission responses).
+
+**What would reopen it.** `composed.syn001-v1` being scheduled, or a user need for a non-selectable legacy method.
+
+## R-1098: "A complete coverage matrix" is `coverage_matrix.py --check` with X10G.C1-C15: 0 unclassified rows and 0 rule-admission disagreements over 132 rows at the base and 156 at 0.7.0 (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` sections 6 to 8.
+Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
+
+**Chosen.** Class counts built/not_meaningful/limitation/built_as/internal: base 50/3/13/44/22 (agreement with the
+committed table executed over all 132 rows by the reference); 0.7.0 projected 58/5/15/52/26 with W3's two units; a
+projected W3 row may move built to limitation one for one with a stated entry. The 50 base-built triples stay built.
+Mutation controls M1-M6. E-F6-4's case half closed at X08-DA; E-F6-4 closes when C1-C15 pass at the release head.
+
+**Rejected.** "Complete" as "every refusal typed" alone (a matrix of refusals would pass); a count without the
+no-regression floor.
+
+**What would reopen it.** W3's rows failing Q1 beyond the move rule, or a change to the axes.
+
+## R-1099: ADR 0065 Amendment 8 accepted: D5 step 0b (`too_few_components`), `coverage.min_components`, method `max_components`, bases `units` sub-entries, table v3 (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` section 9. Status:
+**accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
+
+**Chosen.** The amendment text of section 9; `max_components: 1` on `composed.iapws95-v1` and
+`composed.coolprop-heos-v1`. No legacy byte moves; registry and catalogue digests re-pinned in the same commit.
+
+**Rejected.** Deriving the component bound inside `admit` from the factory (admission reads three descriptors only);
+a "multicomponent" capability token (would read as a buildable limitation).
+
+**What would reopen it.** A delegating method whose component bound is not 1, or a unit whose need is not a count.
