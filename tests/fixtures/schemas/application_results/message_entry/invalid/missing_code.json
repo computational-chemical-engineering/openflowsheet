@@ -4,7 +4,7 @@
     "action": "Change the phase declared for <stream> to the one that matches the computed state.",
     "catalogue": {
       "id": "openflowsheet-messages-v1",
-      "sha256": "e0620199ff4110da416f4d469e914476c772a2e91097d32a7d6cdf095b9d261e"
+      "sha256": "1bfe9f633cb71583216093e97b94eead270c93cb159837bb7b643a3a577c1981"
     },
     "complete": true,
     "context": null,
