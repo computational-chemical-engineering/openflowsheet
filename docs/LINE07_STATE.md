@@ -88,7 +88,7 @@ text in LINE07_DECISIONS and `docs/LINE07_STATE_history.md`):
    are at the slice commits).
 5. **Line items**: turbine record; coverage "complete" defined (specifier) then met; std.* equivalence (F6-WO6);
    v2 schema preview freeze (specifier names the parts, ADR).
-6. **X items (card B)**: X09 specifier RUNNING (wp/X09 at aab70a08, worktree x09, brief `docs/briefs/LINE07-X09-spec.md`); specifier passes in the second slot, one at a time, from now: X09, X10 gaps, X17, X11 rest,
+6. **X items (card B)**: X09 registration judged PASS (wp/X09 ad64bd4f; 6 WOs, WO1 first, WO2 // WO4); next X10 gaps (recon, then specifier); specifier passes in the second slot, one at a time, from now: X09, X10 gaps, X17, X11 rest,
    PrISMa; their work orders in the build slot after W3.
 7. **REL070** (rel050 order).
 

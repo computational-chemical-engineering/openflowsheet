@@ -4062,3 +4062,17 @@ it. P1 code complete; next PERF-6.
   (pin unchanged). Orchestrator spot-check: tree clean, both manifests `tested`, manifests + envelope 850 passed.
   Pushed; CI 49955846580 (watch log `~/.cache/line07/pole0-ci-49955846580.watch`). On green: merge (standing approval),
   F0, push, remove worktrees e0, pol.
+- 2026-12-17 DECISION LINE07-X09-spec-judged: X09 specifier pass (specifier, about 247k tokens, 18 min) PASS at wp/X09
+  ad64bd4f (c34d2dfd registration `docs/derivations/X09-registration.md`, `benchmarks/x09/reference.json`, generator
+  `docs/derivations/scripts/x09_reference.py`; R-1092..R-1095 proposed, next free R-1096). 23 assertions (X09.A1-A17,
+  R1-R6); oracles mpmath 1.3.0 (PR at 50 digits, cross-checked by equal-area and Clapeyron) and CoolProp 8.0.0
+  HEOS::Ammonia; `thermo` absent from main's venv (finding F1; the brief was wrong). Decisions: (1) PR liquid lifted on
+  the v2 route; legacy `c1.tp_flash`/verifier refusals stay (ADR 0065 D17, F0 M9); `composed.pr-c1-v1` stays refused on
+  liquid (card prc1-liquid-2 A). (2) pure NH3 TP/PH/PS/PBETA/TBETA at C_active = 1 by a saturation route (Newton on
+  T_sat, lever rule, <= 20 evaluations; replaces about 43 bisections); `saturation_absent` above the EOS critical
+  point. (3) reactor box candidates W1 573.15-773.15 K, W2 643.15-733.15 K, 21 points x two runs, appended as variant
+  v4, else N7 to the user; start strategy architect first. (4) no W3/X08 state registered twice. WOs: WO1 Sonnet, WO2
+  Opus + reviewer, WO3 Opus, WO4 architect, WO5 Opus (workstation reactor env), WO6 Sonnet close-out. Open Q1-Q5 with
+  defaults (Q1 REAL_BOX unchanged in 0.7; Q4 pr-c1 liquid stays refused): defaults stand, to the X09 ADR/acceptance
+  card. Finding F4: PR liquid NH3 volume +11.7 % vs CoolProp at 253 K, 10 MPa (a limitation). Orchestrator spot-check:
+  tree clean, `x09_reference.py --check` PASS, 23 assertion rows, WO table with acceptance numbers.
