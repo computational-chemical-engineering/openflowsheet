@@ -160,3 +160,39 @@ Branch `wp/POL` from `main` ad865028. Brief `docs/briefs/LINE07-POL-1.md`. Appen
   byte (61 runs), `m6-identity.json` re-keys 70. `tests/test_f0_corpus_identity.py test_f0_diff.py
   test_f0_diff_amendment1.py test_s11_thermal_solve.py` 88 passed; surface suites 2545 passed, 28 skipped (1702 s).
   ruff and format clean on touched files; project mypy clean (507 files). Left: the reviewer's check of this round.
+
+## POLE0-CI1: wp/E0 green in CI (2026-12-17, brief `docs/briefs/LINE07-POLE0-CI1.md`)
+
+CI 49955846580 (push of 5bcb0a60): `check (ubuntu-24.04-arm)` and `default-install` (x86, not ref-x86-64) failed the
+same 9 tests: 6 in `test_f0_diff.py` and 1 in `test_f0_diff_amendment1.py` (all through the `diff()` helper), plus
+the two that also failed locally.
+
+- DECISION POLE0-CI1-1 (fc7247d5): `scripts/f0_anchors.py` `_a0_registry` runs `git show <rev>:<path> --` (X07a rule,
+  `tests/test_x07a_git_show_separator.py`). No behaviour change. Not done: `scripts/m07_journey.py:1710` has the same
+  form without `--`; the x07a test does not flag it (out of this brief). Reversible by reverting fc7247d5.
+- DECISION POLE0-CI1-2 (f5b91700): `test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot` restored
+  34a8c7cb instead of PRIOR 1b705c14. Cause confirmed by measurement: the head registry differs from the P0 sources
+  (8e405f27) in exactly two `self_sha256`s, `cubic.pr-v1` (PERF-2) and `legacy-yaml` (E0's `legacy.py`, DECISION
+  E0-3; 87b84e4a and f1082a4d are after P0). `benchmarks/perf/reconstruct.py` gains `self_at(into, keys)` (a
+  descriptor's `self_sha256` from a SHA's extracted sources and built-in tables) and `without_perf2(..., moved=)`
+  (restores those descriptors with the method's), the same pattern as `added` for STAB1's trial set. With `legacy-yaml`
+  restored the three pins hold unchanged: PRIOR 1b705c14, WITH_STAB1 c3fd6c6f, head 84ab0c02 (no pin re-derived); the
+  test also asserts that without the restore the result is not PRIOR. Alternative: exclude `legacy-yaml` with `added`
+  (wrong: it is not new, its hash moved). Reversible by reverting f5b91700.
+- DECISION POLE0-CI1-3 (06f0dda1): hypothesis confirmed. In both CI logs the no-fault run moves
+  `k05/SYN-001-nominal` M4 (run trail) and M6 (drift ratios 1.44e-8 `x/U-FLASH.Q`, 2.87e-8 `x/S5.N`, discrete results
+  all equal); seeded tests then see M4+M5+M6 or M4+M6+M9 rows where one row is asserted. The registry's M4 and M6
+  trails are measured on `ref-x86-64` only (X07a), and `corpus_identity.diff` itself returns 2 ("--diff refused on
+  <platform>") before `judge` off the reference platform, so `judge` is never reached there on a real run: no
+  mis-classification for the design lane. The `diff()` test helper now skips when `reference_class()` is not the
+  registry's `reference_platform` (ADR 0080 D4.5, X07a reference-only rule); the other 37 tests of the two files
+  (synthetic measures, `_judge_rows`, `_judge_m6`, anchors, record) keep running everywhere. CI runs only
+  `corpus_identity.py --check` (ci.yml:249), never `--diff`. Alternative: register per-platform M4/M6 values (a
+  design-lane change to the registry). Reversible by reverting 06f0dda1.
+- Gates at 06f0dda1 (TR09, ref-x86-64, threads pinned to 1): the four brief files 77 passed, 8 skipped (PERF-2b pack
+  absent); with `corpus_identity.reference_class` forced to `ref-arm64` (pytest plugin `-p offref` setting it) 70
+  passed, 15 skipped: the 7 `diff()` tests by name plus the same 8. F0 `--check` PASS (M1 50/50, M2 61/61, M3 61/61,
+  M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `registry_builtin.py --check` clean (84ab0c02).
+  `test_f1_builtin_identity.py` 6 passed, `test_f3_operations.py -k e_f3_11` 5 passed, surface suites 2545 passed,
+  28 skipped: each equal to 5bcb0a60 run alongside in a detached worktree. ruff, format clean; mypy clean on
+  `benchmarks/perf/reconstruct.py` (scripts and tests are outside the project mypy `files`).
