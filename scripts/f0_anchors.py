@@ -331,7 +331,7 @@ def emit(at: str = "HEAD") -> int:
     a0 = {run: f0_diff.encode(fields) for run, fields in raw.items()}
     document, refusals = build(a0, registered["measures"]["M4"], list(raw), commit)
     if document is not None:
-        ANCHORS.write_text(text(document), encoding="utf-8")
+        ANCHORS.write_text(text(document), encoding="utf-8", newline="\n")
         print(f"PASS wrote {ANCHORS.relative_to(ROOT)} (A0 at {commit})")
     return _finish(document, refusals)
 
@@ -358,7 +358,7 @@ def refresh() -> int:
     document, refusals, runs = rebuild()
     code = _finish(document, refusals)
     if document is not None:
-        ANCHORS.write_text(text(document), encoding="utf-8")
+        ANCHORS.write_text(text(document), encoding="utf-8", newline="\n")
         print(f"PASS rewrote {ANCHORS.relative_to(ROOT)} from the committed A0 ({runs} runs)")
     return code
 

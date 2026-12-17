@@ -618,7 +618,9 @@ def m6_identity(path: Path = M6_IDENTITY, sample: Path = M6_SAMPLE) -> Any:
 
 
 def write_m6_identity(document: Mapping[str, Any], path: Path = M6_IDENTITY) -> None:
-    path.write_text(json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    path.write_text(
+        json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
+    )
 
 
 def m6_sample_entries(requests: Mapping[str, Sequence[dict[str, Any]]]) -> dict[str, Any]:
@@ -1001,6 +1003,7 @@ def measure_all(
         M6_SAMPLE.write_text(
             json.dumps(m6_sample_entries(requests), indent=1, sort_keys=True) + "\n",
             encoding="utf-8",
+            newline="\n",
         )
     measured = {
         measure: {run: values[measure] for run, values in per_run.items()}
@@ -1231,7 +1234,9 @@ def write_registry(
     if repins:
         document["repins"] = list(repins)
     registry.parent.mkdir(parents=True, exist_ok=True)
-    registry.write_text(json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    registry.write_text(
+        json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
+    )
     print(f"recorded {registry.relative_to(ROOT) if registry.is_relative_to(ROOT) else registry}")
 
 
@@ -1267,7 +1272,9 @@ def diff(out: Path, reason: str | None, registry: Path = REGISTRY, base: str | N
         verdict, rows, counts, registry=registry, reason=reason, edited=edited, base=commit
     )
     f0_diff.validate(document)
-    out.write_text(json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    out.write_text(
+        json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
+    )
     print(f"{document['summary']} (report {out})")
     return 0 if verdict in ("PASS", "RE-PIN") else 1
 

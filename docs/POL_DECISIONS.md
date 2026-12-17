@@ -196,3 +196,10 @@ the two that also failed locally.
   `test_f1_builtin_identity.py` 6 passed, `test_f3_operations.py -k e_f3_11` 5 passed, surface suites 2545 passed,
   28 skipped: each equal to 5bcb0a60 run alongside in a detached worktree. ruff, format clean; mypy clean on
   `benchmarks/perf/reconstruct.py` (scripts and tests are outside the project mypy `files`).
+- DECISION POLE0-CI1-4 (orchestrator, 2026-12-17): the old run 49955846580's Windows leg failed one more test than the
+  other legs, `tests/test_f0_diff.py::test_record_appends_one_repin_entry_only_after_a_re_pin[RE-PIN]`: the re-pin
+  path wrote `m6-identity.json` with CRLF (`Path.write_text` translates "\n" on Windows), so its bytes differ from the
+  committed LF file. Every writer of a committed byte-identity file in `scripts/corpus_identity.py` (M6 identity, M6
+  sample, registry, report) and `scripts/f0_anchors.py` (anchors, two sites) now passes `newline="\n"`. No change on
+  Linux or macOS (bytes identical). Alternative: a `.gitattributes` eol rule (does not fix the bytes the script
+  writes). Reversible by reverting the commit. Checks: the four F0 test files 72 passed; F0 --check at the head.
