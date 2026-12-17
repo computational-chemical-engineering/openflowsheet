@@ -4170,3 +4170,10 @@ it. P1 code complete; next PERF-6.
   deposit's metadata once with a browser user-agent after the 403; not to be repeated, WO4 waits for the user.
   Card `ofs-line07-prisma-adr` requested from hub (A recommended; B +dual-site; C +TSA-dry cycle).
 - 2026-12-17 ~05:20Z Hub filed `ofs-line07-prisma-adr` (rec A, hub concurs); hub told the user about the Zenodo WO4 download. State rewritten (a45d1518); self-reset.
+- 2026-12-17 03:44Z (clock: `date -u`; earlier entries today were stamped about +1 h) POLE0 CI 49955846580 red at
+  5bcb0a60: arm and default-install legs fail 9 tests (`test_f0_diff*` x7, `test_perf2_reconstruct`,
+  `test_x07a_git_show_separator`); the last two fail locally too (f0_anchors.py:426 lacks `--`; registry pin
+  34a8c7cb vs 1b705c14, likely E0-3's legacy.py edit), the f0_diff ones pass on ref-x86-64 only (M6 drift ~1e-8
+  off reference). A miss for POLE0's acceptance (it ran named suites, not these). Brief
+  `docs/briefs/LINE07-POLE0-CI1.md` to opus-engineer (slot 1). Slot 2: X09-WO4 architect,
+  `docs/briefs/LINE07-X09-WO4.md`. CI run left to finish (mac/windows legs give the full failure set).
