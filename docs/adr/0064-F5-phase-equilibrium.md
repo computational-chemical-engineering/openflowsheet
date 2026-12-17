@@ -480,8 +480,10 @@ narrow a bracket whose answer is already fixed (FL1 §1, §2.5, §2.7).
   - (k) An exception of another type (a `TypeError` double) propagates out of the flash.
 - **FL1.A9** *C = 1.* Pure W at θ = 1/4, 1/2 and 3/4: 2 slots, T within τ_T of `pure_W.T_sat`, β_V within 1e-8 of θ,
   the acceptance record, and within (γ) of EU off with every discrete field equal.
+  - *Amended by Amendment 7, 64-q; FL1 §8.*
 - **FL1.A10** *PS.* Drum θ = 1/2 and pure W θ = 1/2, with the target rule on s: the T, x and β of A1 and A9 (θ is
   convention-free), and the acceptance record.
+  - *Amended by Amendment 7, 64-q; FL1 §8.*
 - **FL1.A11** *Derivatives* (the implicit rows).
   - At drum θ = 1/2, dβ_p/dĥ is within 1e-6 relative of `dbeta_dh_per_J_per_mol`.
   - At the same state, |dT/dĥ| ≤ 1e-6 × the value at `drum_below`. The derivative vanishes there: FL1 OQ-2 measures
@@ -490,6 +492,7 @@ narrow a bracket whose answer is already fixed (FL1 §1, §2.5, §2.7).
 - **FL1.A12** *Unchanged paths.* E-F5-1 and E-F5-2 pass bitwise. A PH flash with a given opening carries no
   `early union` record and is bitwise equal with EU on and off.
 - **FL1.A13** *Cost* (re-measured by the fix round, FL1 §2.7).
+  - *Amended by Amendment 7, 64-q; FL1 §8.*
   - On the X08 drum point, `_tp` calls per PH flash = 2 + k, where k is read from the accepted record's bracket width
     (800/2^k K).
   - Prediction: k = 4, bracket [300.0, 350.0] K, N_TP = 6 (`bisection_drum.first_gate`); pure W θ = 1/2: k = 2,
@@ -896,9 +899,10 @@ Not applied: nothing of the brief. New measurement scripts: `stab1_panel_probe.p
 `stab1_f5_count.py`. Open for the user: STAB1-Q4 (now defaulting to "not a pass"), Q5, Q6, and the new Q7 (admit S0 or
 S0x) and Q8 (A12's band), with defaults in STAB1 §12.
 
-## Amendment 7 (Proposed 2026-12-17, LINE07-X09-FL1): the saturation route at C_active = 1
+## Amendment 7 (Accepted 2026-12-17, LINE07-X09-FL1): the saturation route at C_active = 1
 
-**Status: Proposed, 2026-12-17.** Design lane (`specifier`), brief `docs/briefs/LINE07-X09-FL1.md`, on `wp/X09` at
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-x09-fl1`, choice A, signed 2026-12-17T07:33:40Z;
+proposed 2026-12-17). Design lane (`specifier`), brief `docs/briefs/LINE07-X09-FL1.md`, on `wp/X09` at
 706d2315; ruling DECISION X09-FL1-1 (`docs/X09_DECISIONS.md`). Registration of the route: `docs/derivations/
 X09-registration.md` §4 (X09.A1 to A11, A17). Amended assertion text: `docs/derivations/FL1-ph-flash-set-change.md` §8.
 Measurements: `docs/derivations/scripts/x09_fl1_probe.py` (exits non-zero when a claim fails). Motive: X09-WO2 built
