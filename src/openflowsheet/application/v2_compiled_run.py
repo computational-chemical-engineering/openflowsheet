@@ -502,6 +502,9 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         )
     specifications, refused = specification_rows(revision)
     refusals.extend(refused)
+    # a derived specification's X input `<S>~x[X]`: the compiler adds it with X's kind (sheet C3,
+    # `units_v2.compile`; an instance owning it is the compiler's refusal)
+    kinds.update((s.target, s.kind) for s in specifications if s.derived is not None)
     if refusals:
         raise V2RunRefusedError(refusals)
     return _Topology(layouts, tuple(units), tuple(terms), forms, kinds, specifications)
@@ -1444,7 +1447,8 @@ def run_v2_compiled(
     )
     points = {
         pid: (
-            material_spec(_declared_spec(compiled, pid)),
+            # a derived specification's XP point is the compiler's, not a declaration's (sheet C3)
+            material_spec(compiled.derived.get(pid) or _declared_spec(compiled, pid)),
             (*bound.amounts, *bound.spec_inputs),
         )
         for pid, bound in compiled.points.items()
