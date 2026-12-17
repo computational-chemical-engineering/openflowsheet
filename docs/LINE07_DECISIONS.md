@@ -4626,3 +4626,12 @@ it. P1 code complete; next PERF-6.
 - Launched X17-FIX (opus-engineer, `docs/briefs/LINE07-X17-FIX.md`): part 1 now (M1, S1, S2, S3, N1); part 2 (M2 +
   ADR texts) after the card, by message. Orchestrator surface rerun at f49a1dc0 stopped (superseded by the fix head).
 - Q1 (NSRDS-NBS 10 dipole values) added to REL070's list as an open fact to close before 0.7.0.
+- 22:17Z: X17-FIX part 1 (opus-engineer) head dc6b5284: M1 `data_unavailable(sha)` with a no-checkout test (fails at
+  883ab7bb with FileNotFoundError); S1 F_P refusal at Z_c > 0.292 (μ, λ only; F_P base 0 not NaN for refused
+  components, X17-FIX-2); N1 wording; S2 five-component m02 vapour bundle, 20 Đ cells bitwise, order-sensitive;
+  S3 new manifest at 09e4ef56. Moved: registry bda5e3a2 -> 43a889ee (S-KG descriptor hashes kinetic_gas.py),
+  catalogue 9e9fe651 -> 37ac818f, HARVEST_SIZE -> (134, 1362, 194); compiler unmoved. tests/x17 122, f4 150, F0 PASS,
+  registry, f1, surface + ST + manifests + harvest 3512 passed in one run at the final tree; ruff clean; mypy one
+  pre-existing import-untyped. **Part 1 PASS.** X17-FIX-5 (B1 `not_applicable` with "verified" in its description;
+  the schema enum has no "verified") accepted: no schema change for a reported, ungated check. Part 2 waits on card
+  `ofs-line07-x17-routing` (brief fresh on VERIFIED; the part-1 agent has ended).
