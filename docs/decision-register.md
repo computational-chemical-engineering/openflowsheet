@@ -20921,3 +20921,64 @@ claim `inconclusive`, so the run is UNVERIFIED instead of passing. Cost on F5's 
 
 **What would reopen it.** A state whose deciding minimum lies outside every start's basin on its branch (a missed
 witness with v2), or a measured cost that breaks the user's speed budget.
+
+## R-1092: X09's PR liquid regime is lifted on the v2 route with `cubic.pr-v1`; the legacy C1 refusals and `liquid_components_excluded` stay (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09; text: `docs/derivations/X09-registration.md` section 1 item 1;
+generator `docs/derivations/scripts/x09_reference.py --check`. Status: **proposed**.)
+
+**Chosen.** N5 (M02 §12) is lifted by route: liquid and two-phase NH3 states are evaluated on the v2 route by
+`cubic.pr-v1` with the C1 records (states SEP, TP1, PH1, PH2, PS2; X09.A4-A9, A12, A13). The legacy `c1.tp_flash`
+(`pure_nh3_flash_unsupported`) and the legacy verifier (`pr_liquid_regime_unsupported`) are not changed (ADR 0065 D17
+byte freeze, F0 M9); `composed.pr-c1-v1` stays refused at `std.flash`, `std.pump`, `std.decanter` (ADR 0065 D5
+amendment, card `ofs-line07-prc1-liquid-2` A). X09.A14 asserts all three refusals unchanged.
+
+**Rejected.** Admitting LIQUID in the legacy `c1.tp_flash` (moves frozen modules for nothing the v2 route lacks);
+reopening `composed.pr-c1-v1`'s liquid (the user's signed option A; option B needs a new card).
+
+**What would reopen it.** A user need for a legacy-route revision with a pure-NH3 feed, or a new card on option B.
+
+## R-1093: At C_active = 1, PH, PS, PBETA and TBETA take the saturation route; above the EOS critical point `saturation_absent` (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09; text: `docs/derivations/X09-registration.md` section 4; X09.A1-A11.
+Status: **proposed**.)
+
+**Chosen.** T_sat(P) (or P_sat(T)) by safeguarded Newton on ln φ^L − ln φ^V from Edmister's seed, then the lever rule
+in h or s, or a 1-D single-phase solve outside the dome; PBETA and TBETA give the same T (P) for β = 0 and 1; no
+three-root interval gives the typed refusal `saturation_absent(<component>, P|T)` (new catalogue code). Budget: at most
+20 face evaluations per state from a cold start (X09.A10).
+
+**Rejected.** The F5 core's T bisection to 1e-12 relative before the union (about 43 halvings per in-dome state,
+DECISION LINE07-F5-speed-stop's cost pattern); answering a supercritical PBETA with a number.
+
+**What would reopen it.** A measured count above 20 (the registration is amended, not the test), or a method whose
+pure face lacks a liquid-like or vapour-like root inside the dome.
+
+## R-1094: X09's reactor box: W1 (T_in 573.15-773.15 K) then W2 (643.15-733.15 K), V5's other bounds, 21 points, two full runs; start strategy architect first (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09; text: `docs/derivations/X09-registration.md` section 6; X09.R1-R6;
+amends nothing in R-315. Status: **proposed**.)
+
+**Chosen.** The widest candidate whose 21 registered points all end `ok` in two full runs is appended as variant v4 with
+a new start profile; v3 (V5), its profile and M05's `REAL_BOX` are unchanged in X09. The start strategy is a pure,
+count-limited function of the request and the variant (N6 stands), designed by X09-WO4 (architect first), and must
+reproduce v3's outlets within 1e-6 relative at v3's points (X09.R3). Outside the selected box: `out_of_domain` naming
+the bound. If neither candidate qualifies, v3 stays and N7 goes to the user.
+
+**Rejected.** Widening v3 in place (variants are append-only); a warm start from another request (history-dependent);
+widening P and H2/N2 in the same step (no measurement; Q2).
+
+**What would reopen it.** The architect finding no start that meets the requirements, or the user's answer to Q1.
+
+## R-1095: X09 registers no W3 or X08 state; shared capabilities are implemented once (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X09; text: `docs/derivations/X09-registration.md` section 1 item 4 and
+finding F5. Status: **proposed**.)
+
+**Chosen.** X09's states are NH3 (pure) and the C1 five-component separator; W3 keeps the Seider VC/EDC/HCl liquid
+states (VCM.A6-A11) and X08 the W/H/HO liquid-liquid states. PBETA at C_active = 1 on `cubic.pr-v1` is implemented by
+whichever of W3-WO3/WO5 and X09-WO2 lands first; the other adds only its states.
+
+**Rejected.** Re-registering W3's liquid checks under X09 ids (two expectations for one behaviour).
+
+**What would reopen it.** W3 or X08 dropping a state X09 relies on.
