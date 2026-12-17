@@ -26,7 +26,6 @@ import sys
 from pathlib import Path
 
 import mpmath as mp
-import numpy as np
 from scipy.optimize import fsolve
 
 mp.mp.dps = 50
@@ -67,8 +66,13 @@ def P(s, sorb=None):
     """Parameters of set s as mpf, with the sorbent (default S1)."""
     sb = SORB if sorb is None else sorb
     ads = {k: tuple(mp.mpf(x) for x in v) for k, v in SETS[s]["ads"].items()}
-    return {"T_ref": mp.mpf(SETS[s]["T_ref"]), "ads": ads, "M": mp.mpf(sb["M"]),
-            "cp": mp.mpf(sb["cp_mass"]), "vhat": mp.mpf(sb["M"]) / mp.mpf(sb["rho"])}
+    return {
+        "T_ref": mp.mpf(SETS[s]["T_ref"]),
+        "ads": ads,
+        "M": mp.mpf(sb["M"]),
+        "cp": mp.mpf(sb["cp_mass"]),
+        "vhat": mp.mpf(sb["M"]) / mp.mpf(sb["rho"]),
+    }
 
 
 def b_of(par, i, T):
@@ -108,8 +112,10 @@ def lnf_model(par, T, Pr, n):
     if psi is None:
         return None
     Na = sum(n[i] for i in q)
-    out = {i: mp.log(n[i] / Na) + mp.log(mp.expm1(psi / par["ads"][i][0])) - mp.log(b_of(par, i, T))
-           for i in q}
+    out = {
+        i: mp.log(n[i] / Na) + mp.log(mp.expm1(psi / par["ads"][i][0])) - mp.log(b_of(par, i, T))
+        for i in q
+    }
     out["S"] = par["vhat"] * (Pr - P0) / (R * T) - par["M"] * psi
     out["psi"] = psi
     return out
@@ -153,23 +159,30 @@ def mp_props(par, T, Pr, n):
     comps = [k for k in keys if k in base]
     d_n = {}
     for j in comps:
+
         def g(x, j=j):
             nn = dict(n)
             nn[j] = x
             return lnf_model(par, T, Pr, nn)
+
         d_n[j] = {k: mp.diff(lambda x, k=k: g(x)[k], n[j]) for k in comps}
     d_t = {k: mp.diff(lambda x, k=k: lnf_model(par, x, Pr, n)[k], T) for k in comps}
     d_p = {k: mp.diff(lambda x, k=k: lnf_model(par, T, x, n)[k], Pr) for k in comps}
     hbar = {k: h0(par, k, T, Pr) - R * T**2 * d_t[k] for k in comps}
-    sbar = {k: s0(par, k, T) - R * (base[k] - (mp.log(P0) if k != "S" else 0)) - R * T * d_t[k]
-            for k in comps}
+    sbar = {
+        k: s0(par, k, T) - R * (base[k] - (mp.log(P0) if k != "S" else 0)) - R * T * d_t[k]
+        for k in comps
+    }
     return base, comps, d_n, d_t, d_p, hbar, sbar
 
 
 def H_only(par, T, Pr, n, comps):
     """H of the slot from the Gibbs-Helmholtz relation (mp.diff of ln f in T only)."""
-    return sum(n[k] * (h0(par, k, T, Pr) - R * T**2 * mp.diff(lambda x, k=k: lnf_model(par, x, Pr, n)[k], T))
-               for k in comps)
+    return sum(
+        n[k]
+        * (h0(par, k, T, Pr) - R * T**2 * mp.diff(lambda x, k=k: lnf_model(par, x, Pr, n)[k], T))
+        for k in comps
+    )
 
 
 # ---------------------------------------------------------------- binary64 replica (floors only)
@@ -179,8 +192,11 @@ def f64_model(par, T, Pr, n):
     M, vh = float(par["M"]), float(par["vhat"])
     ads = [i for i in par["ads"] if float(n.get(i, 0)) > 0]
     qs = {i: float(par["ads"][i][0]) for i in ads}
-    bT = {i: float(par["ads"][i][1]) * math.exp(float(par["ads"][i][2]) / float(R)
-                                                   * (1 / T - 1 / float(par["T_ref"]))) for i in ads}
+    bT = {
+        i: float(par["ads"][i][1])
+        * math.exp(float(par["ads"][i][2]) / float(R) * (1 / T - 1 / float(par["T_ref"])))
+        for i in ads
+    }
     nn = {k: float(v) for k, v in n.items()}
     m = nn["S"] * M
     q = {i: nn[i] / m for i in ads}
@@ -197,7 +213,9 @@ def f64_model(par, T, Pr, n):
     q0 = {i: -qs[i] * math.expm1(-psi / qs[i]) for i in ads}
     Na = sum(nn[i] for i in ads)
     D = sum(q[i] * math.exp(-psi / qs[i]) / q0[i] ** 2 for i in ads)
-    lnf = {i: math.log(nn[i] / Na) + math.log(math.expm1(psi / qs[i])) - math.log(bT[i]) for i in ads}
+    lnf = {
+        i: math.log(nn[i] / Na) + math.log(math.expm1(psi / qs[i])) - math.log(bT[i]) for i in ads
+    }
     lnf["S"] = vh * (Pr - float(P0)) / (float(R) * T) - M * psi
     comps = ads + ["S"]
     dpsi = {j: 1 / (q0[j] * m * D) for j in ads}
@@ -205,8 +223,9 @@ def f64_model(par, T, Pr, n):
     dn = {j: {} for j in comps}
     for j in comps:
         for i in ads:
-            dn[j][i] = ((1 / nn[i] if i == j else 0.0) - (1 / Na if j != "S" else 0.0)
-                        + dpsi[j] / q0[i])
+            dn[j][i] = (
+                (1 / nn[i] if i == j else 0.0) - (1 / Na if j != "S" else 0.0) + dpsi[j] / q0[i]
+            )
         dn[j]["S"] = -M * dpsi[j]
     rt2 = float(R) * T * T
     dt = {i: float(par["ads"][i][2]) / rt2 for i in ads}
@@ -245,19 +264,38 @@ def state_from_fugacities(s, T, f, ns=16):
 
 STATES = [
     # id, set, T, P, n (mol; S = sorbent formula units), why
-    ("M1", "A8", "298.15", 100000, {"CO2": 5.0, "S": 16.0}, "Q8.A7 face, theta = 1/2: f = 1e5 Pa exactly"),
+    (
+        "M1",
+        "A8",
+        "298.15",
+        100000,
+        {"CO2": 5.0, "S": 16.0},
+        "Q8.A7 face, theta = 1/2: f = 1e5 Pa exactly",
+    ),
     ("M2", "A8", "298.15", 100000, {"CO2": 1e-5, "S": 16.0}, "Henry regime, theta = 1e-6"),
     ("M3", "A8", "298.15", 100000, {"CO2": 9.99, "S": 16.0}, "near saturation, theta = 0.999"),
-    ("M4", "EQ", "310.15", 101325, {"CO2": 2.0, "N2": 0.5, "S": 16.0}, "equal q_sat: IAST = extended Langmuir"),
+    (
+        "M4",
+        "EQ",
+        "310.15",
+        101325,
+        {"CO2": 2.0, "N2": 0.5, "S": 16.0},
+        "equal q_sat: IAST = extended Langmuir",
+    ),
     ("M5", "EQ", "393.15", 101325, {"CO2": 0.2, "N2": 0.05, "S": 16.0}, "equal q_sat at T_HIGH"),
     ("M6", "NE", "310.15", 101325, None, "unequal q_sat, cement dry feed fugacities at T_LOW"),
     ("M7", "NE", "393.15", 101325, None, "unequal q_sat at T_HIGH, CO2-rich"),
     ("M8", "NE", "298.15", 101325, None, "unequal q_sat near saturation (Sum theta = 0.98)"),
 ]
-FUG = {"M6": {"CO2": "20042.085", "N2": "81282.915"}, "M7": {"CO2": "100000", "N2": "1000"},
-       "M8": {"CO2": "3e6", "N2": "3e6"}}
-DOMAIN = [("X1", "NE", {"CO2": 4.0, "N2": 6.0, "S": 16.0}, "Sum q/q_sat = 1 exactly: no root"),
-          ("X2", "NE", {"CO2": 4.8, "N2": 7.2, "S": 16.0}, "Sum q/q_sat = 1.2: no root")]
+FUG = {
+    "M6": {"CO2": "20042.085", "N2": "81282.915"},
+    "M7": {"CO2": "100000", "N2": "1000"},
+    "M8": {"CO2": "3e6", "N2": "3e6"},
+}
+DOMAIN = [
+    ("X1", "NE", {"CO2": 4.0, "N2": 6.0, "S": 16.0}, "Sum q/q_sat = 1 exactly: no root"),
+    ("X2", "NE", {"CO2": 4.8, "N2": 7.2, "S": 16.0}, "Sum q/q_sat = 1.2: no root"),
+]
 
 
 def build_states():
@@ -272,7 +310,11 @@ def build_states():
         if sid in FUG:  # C2: forward and inverse agree at the rounded state
             fwd = {k: mp.log(mp.mpf(v)) for k, v in FUG[sid].items()}
             worst = max(abs(base[k] - fwd[k]) for k in fwd)
-            claim(f"C2.{sid}", worst < 1e-11, f"max |ln f(inverse at rounded state) - ln f(chosen)| = {mp.nstr(worst, 3)}")
+            claim(
+                f"C2.{sid}",
+                worst < 1e-11,
+                f"max |ln f(inverse at rounded state) - ln f(chosen)| = {mp.nstr(worst, 3)}",
+            )
         if s == "EQ":  # C1: IAST equals extended Langmuir at equal q_sat
             f = {k: mp.exp(base[k]) for k in comps if k != "S"}
             el = ext_langmuir(par, T, f)
@@ -282,17 +324,26 @@ def build_states():
         for i in comps:
             if i != "S":
                 qst = R * T**2 * d_t[i]
-                claim(f"C3.{sid}.{i}", abs(qst - par["ads"][i][2]) < mp.mpf("1e-20"),
-                      f"|R T^2 dlnf/dT - Q| = {mp.nstr(abs(qst - par['ads'][i][2]), 3)}")
+                claim(
+                    f"C3.{sid}.{i}",
+                    abs(qst - par["ads"][i][2]) < mp.mpf("1e-20"),
+                    f"|R T^2 dlnf/dT - Q| = {mp.nstr(abs(qst - par['ads'][i][2]), 3)}",
+                )
         # C4: Gibbs-Duhem per column and symmetry
         gd = max(abs(sum(nmp[k] * d_n[j][k] for k in comps)) for j in comps)
         sym = max(abs(d_n[j][k] - d_n[k][j]) for j in comps for k in comps)
-        claim(f"C4.{sid}", gd < mp.mpf("1e-18") and sym < mp.mpf("1e-18"),
-              f"Gibbs-Duhem {mp.nstr(gd, 3)}, symmetry {mp.nstr(sym, 3)}")
+        claim(
+            f"C4.{sid}",
+            gd < mp.mpf("1e-18") and sym < mp.mpf("1e-18"),
+            f"Gibbs-Duhem {mp.nstr(gd, 3)}, symmetry {mp.nstr(sym, 3)}",
+        )
         # N2 (negative control): a sorbent ln f without psi breaks Gibbs-Duhem visibly
         gd_bad = max(abs(sum(nmp[k] * d_n[j][k] for k in comps if k != "S")) for j in comps)
-        claim(f"N2.{sid}", gd_bad > mp.mpf("1e-7") * max(1, max(abs(v) for v in d_n[comps[0]].values())),
-              f"Gibbs-Duhem without the sorbent column {mp.nstr(gd_bad, 3)}")
+        claim(
+            f"N2.{sid}",
+            gd_bad > mp.mpf("1e-7") * max(1, max(abs(v) for v in d_n[comps[0]].values())),
+            f"Gibbs-Duhem without the sorbent column {mp.nstr(gd_bad, 3)}",
+        )
         # C7: binary64 replica of the analytic formulas against the mp references (the floor)
         lnf64, dn64, dt64, dp64, hb64, _ = f64_model(par, T, Pm, n)
         e_lnf = max(abs(lnf64[k] - zf(base[k])) for k in comps)
@@ -308,24 +359,47 @@ def build_states():
         Hs = sum(nmp[k] * hbar[k] for k in comps)
         Ss = sum(nmp[k] * sbar[k] for k in comps)
         # C11: the slot's heat capacity at fixed n has no adsorption term (Q_i constant)
-        cp_closed = nmp["S"] * par["M"] * par["cp"] + sum(nmp[k] * mp.mpf(GAS[k]["cp"]) for k in comps if k != "S")
+        cp_closed = nmp["S"] * par["M"] * par["cp"] + sum(
+            nmp[k] * mp.mpf(GAS[k]["cp"]) for k in comps if k != "S"
+        )
         dl = mp.mpf("1e-12")
-        cp_fd = (H_only(par, T + dl, Pm, nmp, comps) - H_only(par, T - dl, Pm, nmp, comps)) / (2 * dl)
-        claim(f"C11.{sid}", abs(cp_fd / cp_closed - 1) < mp.mpf("1e-18"), f"dH/dT|n vs closed form {mp.nstr(abs(cp_fd / cp_closed - 1), 3)}")
-        out.append({
-            "id": sid, "set": s, "T": zf(T), "P": zf(Pm), "n": n, "why": why,
-            "ln_f": {k: zf(base[k]) for k in comps}, "psi": zf(base["psi"]),
-            "d_ln_f_d_n": {j: {k: zf(d_n[j][k]) for k in comps} for j in comps},
-            "d_ln_f_d_T": {k: zf(d_t[k]) for k in comps}, "d_ln_f_d_P": {k: zf(d_p[k]) for k in comps},
-            "h_bar": {k: zf(hbar[k]) for k in comps}, "s_bar": {k: zf(sbar[k]) for k in comps},
-            "H": zf(Hs), "S": zf(Ss), "Cp": zf(cp_closed), "V": zf(nmp["S"] * par["vhat"]),
-            "loading": {k: zf(nmp[k] / (nmp["S"] * par["M"])) for k in comps if k != "S"},
-        })
+        cp_fd = (H_only(par, T + dl, Pm, nmp, comps) - H_only(par, T - dl, Pm, nmp, comps)) / (
+            2 * dl
+        )
+        claim(
+            f"C11.{sid}",
+            abs(cp_fd / cp_closed - 1) < mp.mpf("1e-18"),
+            f"dH/dT|n vs closed form {mp.nstr(abs(cp_fd / cp_closed - 1), 3)}",
+        )
+        out.append(
+            {
+                "id": sid,
+                "set": s,
+                "T": zf(T),
+                "P": zf(Pm),
+                "n": n,
+                "why": why,
+                "ln_f": {k: zf(base[k]) for k in comps},
+                "psi": zf(base["psi"]),
+                "d_ln_f_d_n": {j: {k: zf(d_n[j][k]) for k in comps} for j in comps},
+                "d_ln_f_d_T": {k: zf(d_t[k]) for k in comps},
+                "d_ln_f_d_P": {k: zf(d_p[k]) for k in comps},
+                "h_bar": {k: zf(hbar[k]) for k in comps},
+                "s_bar": {k: zf(sbar[k]) for k in comps},
+                "H": zf(Hs),
+                "S": zf(Ss),
+                "Cp": zf(cp_closed),
+                "V": zf(nmp["S"] * par["vhat"]),
+                "loading": {k: zf(nmp[k] / (nmp["S"] * par["M"])) for k in comps if k != "S"},
+            }
+        )
     for sid, s, n, why in DOMAIN:
         par = P(s)
         none = lnf_model(par, mp.mpf("298.15"), P0, {k: mp.mpf(v) for k, v in n.items()}) is None
         claim(f"C8.{sid}", none, "no spreading-pressure root")
-        out.append({"id": sid, "set": s, "T": 298.15, "P": 100000.0, "n": n, "why": why, "present": False})
+        out.append(
+            {"id": sid, "set": s, "T": 298.15, "P": 100000.0, "n": n, "why": why, "present": False}
+        )
     return out, floors
 
 
@@ -362,22 +436,36 @@ def build_flash():
         r = flash_tp(par, T, P_FEED, FEED, NS)
         if s == "EQ":
             r2 = flash_tp(par, T, P_FEED, FEED, NS, rule="el")
-            claim("C1.F1", max(abs(r2["ads"][k] / r["ads"][k] - 1) for k in FEED) < mp.mpf("1e-35"), "IAST = EL")
+            claim(
+                "C1.F1",
+                max(abs(r2["ads"][k] / r["ads"][k] - 1) for k in FEED) < mp.mpf("1e-35"),
+                "IAST = EL",
+            )
         else:
             r2 = flash_tp(par, T, P_FEED, FEED, NS, rule="el")
             d = max(abs(r2["ads"][k] / r["ads"][k] - 1) for k in FEED)
-            claim("N1.F2", d > mp.mpf("1e-3"), f"EL with unequal q_sat moves an adsorbed amount by {mp.nstr(d, 3)} rel")
+            claim(
+                "N1.F2",
+                d > mp.mpf("1e-3"),
+                f"EL with unequal q_sat moves an adsorbed amount by {mp.nstr(d, 3)} rel",
+            )
         par_bad = P(s)
         par_bad["ads"] = {k: (v[0], v[1], -v[2]) for k, v in par["ads"].items()}
         rb = flash_tp(par_bad, T, P_FEED, FEED, NS)
         d = abs(rb["ads"]["CO2"] / r["ads"]["CO2"] - 1)
-        claim(f"N4.{cid}", d > mp.mpf("0.1"), f"van 't Hoff sign flipped moves CO2 adsorbed by {mp.nstr(d, 3)} rel")
+        claim(
+            f"N4.{cid}",
+            d > mp.mpf("0.1"),
+            f"van 't Hoff sign flipped moves CO2 adsorbed by {mp.nstr(d, 3)} rel",
+        )
         # binary64 replica floor
         m = float(NS * par["M"])
         par64 = {i: tuple(float(x) for x in par["ads"][i]) for i in par["ads"]}
 
         def q64(T_, f):
-            bT = {i: par64[i][1] * math.exp(par64[i][2] / float(R) * (1 / T_ - 1 / 298.15)) for i in f}
+            bT = {
+                i: par64[i][1] * math.exp(par64[i][2] / float(R) * (1 / T_ - 1 / 298.15)) for i in f
+            }
             Fn = lambda x: sum(f[i] * bT[i] / math.expm1(x / par64[i][0]) for i in f) - 1
             lo, hi = 0.0, 1.0
             while Fn(hi) > 0:
@@ -398,14 +486,27 @@ def build_flash():
             return [(1.978 - g[0] - m * q["CO2"]) / 1.978, (8.022 - g[1] - m * q["N2"]) / 8.022]
 
         g64 = fsolve(r64, [float(r["gas"]["CO2"]) * 1.01, float(r["gas"]["N2"])], xtol=1e-13)
-        floors["amount"] = max(floors["amount"], rel(float(g64[0]), zf(r["gas"]["CO2"])),
-                               rel(1.978 - float(g64[0]), zf(r["ads"]["CO2"])))
+        floors["amount"] = max(
+            floors["amount"],
+            rel(float(g64[0]), zf(r["gas"]["CO2"])),
+            rel(1.978 - float(g64[0]), zf(r["ads"]["CO2"])),
+        )
         H = H_total(par, T, P_FEED, r["gas"], r["ads"], NS)
-        out.append({"id": cid, "spec": "TP", "set": s, "T": zf(T), "P": zf(P_FEED),
-                    "feed": {"CO2": 1.978, "N2": 8.022, "S": 16.0},
-                    "gas": {k: zf(v) for k, v in r["gas"].items()}, "adsorbed": {k: zf(v) for k, v in r["ads"].items()},
-                    "y_CO2": zf(r["gas"]["CO2"] / (r["gas"]["CO2"] + r["gas"]["N2"])),
-                    "loading": {k: zf(v / (NS * par["M"])) for k, v in r["ads"].items()}, "H": zf(H)})
+        out.append(
+            {
+                "id": cid,
+                "spec": "TP",
+                "set": s,
+                "T": zf(T),
+                "P": zf(P_FEED),
+                "feed": {"CO2": 1.978, "N2": 8.022, "S": 16.0},
+                "gas": {k: zf(v) for k, v in r["gas"].items()},
+                "adsorbed": {k: zf(v) for k, v in r["ads"].items()},
+                "y_CO2": zf(r["gas"]["CO2"] / (r["gas"]["CO2"] + r["gas"]["N2"])),
+                "loading": {k: zf(v / (NS * par["M"])) for k, v in r["ads"].items()},
+                "H": zf(H),
+            }
+        )
         if cid == "F2":
             F2, parNE = r, par
     # F3: the same 2 kg as 1.6 mol of a 1.25 kg/mol formula unit (c_p per kg unchanged)
@@ -419,14 +520,30 @@ def build_flash():
     claim("C6.F3.H", abs(H10 / H2 - 1) < mp.mpf("1e-30"), "enthalpy invariant under M_s")
     rbad = flash_tp(P("NE", dict(SORB, M="1")), T_LOW, P_FEED, FEED, mp.mpf("1.6"))
     d = abs(rbad["ads"]["CO2"] / F2["ads"]["CO2"] - 1)
-    claim("N5.F3", d > mp.mpf("0.1"), f"loading per formula unit instead of per kg moves CO2 adsorbed by {mp.nstr(d, 3)}")
-    out.append({"id": "F3", "spec": "TP", "set": "NE", "sorbent_M": 1.25, "T": zf(T_LOW), "P": zf(P_FEED),
-                "feed": {"CO2": 1.978, "N2": 8.022, "S": 1.6}, "equals": "F2",
-                "gas": {k: zf(v) for k, v in r10["gas"].items()}, "adsorbed": {k: zf(v) for k, v in r10["ads"].items()},
-                "H": zf(H10)})
+    claim(
+        "N5.F3",
+        d > mp.mpf("0.1"),
+        f"loading per formula unit instead of per kg moves CO2 adsorbed by {mp.nstr(d, 3)}",
+    )
+    out.append(
+        {
+            "id": "F3",
+            "spec": "TP",
+            "set": "NE",
+            "sorbent_M": 1.25,
+            "T": zf(T_LOW),
+            "P": zf(P_FEED),
+            "feed": {"CO2": 1.978, "N2": 8.022, "S": 1.6},
+            "equals": "F2",
+            "gas": {k: zf(v) for k, v in r10["gas"].items()},
+            "adsorbed": {k: zf(v) for k, v in r10["ads"].items()},
+            "H": zf(H10),
+        }
+    )
     # F4: PH, adiabatic adsorption of the unmixed feed at T_LOW
     Hspec = sum(FEED[k] * h0(parNE, k, T_LOW, P_FEED) for k in FEED) + NS * (
-        parNE["M"] * parNE["cp"] * (T_LOW - T0) + parNE["vhat"] * (P_FEED - P0))
+        parNE["M"] * parNE["cp"] * (T_LOW - T0) + parNE["vhat"] * (P_FEED - P0)
+    )
 
     def ph(T):
         r = flash_tp(parNE, T, P_FEED, FEED, NS)
@@ -434,51 +551,120 @@ def build_flash():
 
     T4 = mp.findroot(ph, (T_LOW + 5, T_LOW + 15), solver="secant", tol=mp.mpf("1e-40"))
     r4 = flash_tp(parNE, T4, P_FEED, FEED, NS)
-    claim("C10.F4", T4 > T_LOW, f"adiabatic adsorption heats: T_out - T_feed = {mp.nstr(T4 - T_LOW, 8)} K")
-    out.append({"id": "F4", "spec": "PH", "set": "NE", "P": zf(P_FEED), "H_spec": zf(Hspec),
-                "feed": {"CO2": 1.978, "N2": 8.022, "S": 16.0}, "feed_note": "unmixed gas and clean sorbent at 310.15 K",
-                "T": zf(T4), "gas": {k: zf(v) for k, v in r4["gas"].items()},
-                "adsorbed": {k: zf(v) for k, v in r4["ads"].items()}})
+    claim(
+        "C10.F4",
+        T4 > T_LOW,
+        f"adiabatic adsorption heats: T_out - T_feed = {mp.nstr(T4 - T_LOW, 8)} K",
+    )
+    out.append(
+        {
+            "id": "F4",
+            "spec": "PH",
+            "set": "NE",
+            "P": zf(P_FEED),
+            "H_spec": zf(Hspec),
+            "feed": {"CO2": 1.978, "N2": 8.022, "S": 16.0},
+            "feed_note": "unmixed gas and clean sorbent at 310.15 K",
+            "T": zf(T4),
+            "gas": {k: zf(v) for k, v in r4["gas"].items()},
+            "adsorbed": {k: zf(v) for k, v in r4["ads"].items()},
+        }
+    )
     # F5: heating duty of the F2 inventory from T_LOW to T_HIGH (closed, everything leaves together)
     r5 = flash_tp(parNE, T_HIGH, P_FEED, FEED, NS)
     H5 = H_total(parNE, T_HIGH, P_FEED, r5["gas"], r5["ads"], NS)
     duty = H5 - H2
-    sens = sum(FEED[k] * (h0(parNE, k, T_HIGH, P_FEED) - h0(parNE, k, T_LOW, P_FEED)) for k in FEED) + NS * parNE["M"] * parNE["cp"] * (T_HIGH - T_LOW)
+    sens = sum(
+        FEED[k] * (h0(parNE, k, T_HIGH, P_FEED) - h0(parNE, k, T_LOW, P_FEED)) for k in FEED
+    ) + NS * parNE["M"] * parNE["cp"] * (T_HIGH - T_LOW)
     desorb = sum(parNE["ads"][k][2] * (F2["ads"][k] - r5["ads"][k]) for k in FEED)
-    claim("C5.F5", abs((duty - sens - desorb) / duty) < mp.mpf("1e-25"), "duty = sensible + Sum Q_i (desorbed)")
-    claim("N3.F5", desorb / duty > mp.mpf("0.1"), f"the isosteric term is {mp.nstr(desorb / duty, 4)} of the duty")
+    claim(
+        "C5.F5",
+        abs((duty - sens - desorb) / duty) < mp.mpf("1e-25"),
+        "duty = sensible + Sum Q_i (desorbed)",
+    )
+    claim(
+        "N3.F5",
+        desorb / duty > mp.mpf("0.1"),
+        f"the isosteric term is {mp.nstr(desorb / duty, 4)} of the duty",
+    )
     claim("C10.F5", r5["ads"]["CO2"] < F2["ads"]["CO2"], "heating desorbs CO2")
-    out.append({"id": "F5", "spec": "TP pair (heater)", "set": "NE", "P": zf(P_FEED), "T_in": zf(T_LOW), "T_out": zf(T_HIGH),
-                "feed": {"CO2": 1.978, "N2": 8.022, "S": 16.0}, "duty": zf(duty), "sensible": zf(sens),
-                "desorption": zf(desorb), "gas_out": {k: zf(v) for k, v in r5["gas"].items()},
-                "adsorbed_out": {k: zf(v) for k, v in r5["ads"].items()}})
+    out.append(
+        {
+            "id": "F5",
+            "spec": "TP pair (heater)",
+            "set": "NE",
+            "P": zf(P_FEED),
+            "T_in": zf(T_LOW),
+            "T_out": zf(T_HIGH),
+            "feed": {"CO2": 1.978, "N2": 8.022, "S": 16.0},
+            "duty": zf(duty),
+            "sensible": zf(sens),
+            "desorption": zf(desorb),
+            "gas_out": {k: zf(v) for k, v in r5["gas"].items()},
+            "adsorbed_out": {k: zf(v) for k, v in r5["ads"].items()},
+        }
+    )
     # F6: Q8.A7 with the production model (set A8, pure CO2, 10 mol, 2 kg)
     par = P("A8")
     for Pr, qref in ((mp.mpf(100000), mp.mpf("2.5")), (mp.mpf(10000), mp.mpf(5) / 11)):
         q = forward(par, T0, {"CO2": Pr})[0]["CO2"]
         claim(f"C9.{int(Pr)}", abs(q / qref - 1) < mp.mpf("1e-40"), f"Q8.A7 q = {mp.nstr(q, 20)}")
-        out.append({"id": f"F6.{int(Pr)}", "spec": "TP", "set": "A8", "T": 298.15, "P": zf(Pr),
-                    "feed": {"CO2": 10.0, "S": 16.0}, "loading": {"CO2": zf(q)}, "adsorbed": {"CO2": zf(2 * q)},
-                    "gas": {"CO2": zf(10 - 2 * q)}})
+        out.append(
+            {
+                "id": f"F6.{int(Pr)}",
+                "spec": "TP",
+                "set": "A8",
+                "T": 298.15,
+                "P": zf(Pr),
+                "feed": {"CO2": 10.0, "S": 16.0},
+                "loading": {"CO2": zf(q)},
+                "adsorbed": {"CO2": zf(2 * q)},
+                "gas": {"CO2": zf(10 - 2 * q)},
+            }
+        )
     return out, floors
 
 
 # ---------------------------------------------------------------- PrISMa (reported, 0.8)
 PRISMA = {
     "status": "reported, not gated in 0.7; the extract is not committed (download refused in the specifier "
-              "session); work order WO4 commits it with the archives' SHA-256",
-    "source": {"doi": "10.5281/zenodo.11244258", "concept_doi": "10.5281/zenodo.8042598", "licence": "CC-BY-4.0",
-               "published": "2024-05-22", "title": "A Holistic Platform for Accelerating Sorbent-Based Carbon Capture",
-               "md5_from_zenodo_metadata": {"KPIs_Simulated.zip": "d0c80bbc828ad1064e895f008f8704fa",
-                                            "Material_Properties.zip": "2fe178fd3c1a0d3bdb921d2f247dfb4a"},
-               "attribution": "Charalambous et al., Nature 632 (2024) 89-94, doi:10.1038/s41586-024-07683-8; "
-                              "data doi:10.5281/zenodo.11244258 (CC-BY-4.0)"},
+    "session); work order WO4 commits it with the archives' SHA-256",
+    "source": {
+        "doi": "10.5281/zenodo.11244258",
+        "concept_doi": "10.5281/zenodo.8042598",
+        "licence": "CC-BY-4.0",
+        "published": "2024-05-22",
+        "title": "A Holistic Platform for Accelerating Sorbent-Based Carbon Capture",
+        "md5_from_zenodo_metadata": {
+            "KPIs_Simulated.zip": "d0c80bbc828ad1064e895f008f8704fa",
+            "Material_Properties.zip": "2fe178fd3c1a0d3bdb921d2f247dfb4a",
+        },
+        "attribution": "Charalambous et al., Nature 632 (2024) 89-94, doi:10.1038/s41586-024-07683-8; "
+        "data doi:10.5281/zenodo.11244258 (CC-BY-4.0)",
+    },
     "cement_uk_tsa_dry_digest": {
         "units_inferred": "purity, recovery %; working_capacity mol/kg; spec_heat_tot GJ/t CO2",
-        "Zeolite_13X": {"purity": 98.05, "recovery": 99.93, "working_capacity": 1.87, "spec_heat_tot": 1.63},
-        "MgMOF74": {"purity": 96.92, "recovery": 99.92, "working_capacity": 3.02, "spec_heat_tot": 1.31},
-        "provenance": "docs/briefs/PrISMa-scoping.md section 5 (inspected 2026-10-27, no file hash recorded)"},
-    "conditions": {"T_LOW_K": 310.15, "T_HIGH_K": 393.15, "P_Pa": 101325.0, "y_dry": {"CO2": 0.1978, "N2": 0.8022}},
+        "Zeolite_13X": {
+            "purity": 98.05,
+            "recovery": 99.93,
+            "working_capacity": 1.87,
+            "spec_heat_tot": 1.63,
+        },
+        "MgMOF74": {
+            "purity": 96.92,
+            "recovery": 99.92,
+            "working_capacity": 3.02,
+            "spec_heat_tot": 1.31,
+        },
+        "provenance": "docs/briefs/PrISMa-scoping.md section 5 (inspected 2026-10-27, no file hash recorded)",
+    },
+    "conditions": {
+        "T_LOW_K": 310.15,
+        "T_HIGH_K": 393.15,
+        "P_Pa": 101325.0,
+        "y_dry": {"CO2": 0.1978, "N2": 0.8022},
+    },
 }
 
 
@@ -490,8 +676,12 @@ def build():
     CLAIMS.clear()
     states, f1 = build_states()
     flash, f2 = build_flash()
-    floors = {"ln_f_abs": pow10_ceiling(f1["ln_f"]), "deriv_row_rel": pow10_ceiling(f1["deriv"]),
-              "h_rel": pow10_ceiling(f1["h"]), "flash_amount_rel": pow10_ceiling(f2["amount"])}
+    floors = {
+        "ln_f_abs": pow10_ceiling(f1["ln_f"]),
+        "deriv_row_rel": pow10_ceiling(f1["deriv"]),
+        "h_rel": pow10_ceiling(f1["h"]),
+        "flash_amount_rel": pow10_ceiling(f2["amount"]),
+    }
     for k, v in floors.items():
         claim(f"C7.{k}", v <= TOL[k] / 10, f"binary64 replica floor <= {v:g}, tolerance {TOL[k]:g}")
     return {
@@ -499,10 +689,15 @@ def build():
         "registration": "docs/derivations/PrISMa-registration.md",
         "precision": "mpmath 1.3.0, 50 digits; floats are the binary64 rounding of the 50-digit values",
         "constants": {"R": 8.31446261815324, "T0": 298.15, "P0": 100000.0},
-        "parameter_sets": SETS, "sorbent": SORB, "gas": GAS,
-        "tolerances": TOL, "floors_bound": floors,
-        "phase_model_states": states, "flash_cases": flash,
-        "claims": dict(sorted(CLAIMS.items())), "prisma_0_8": PRISMA,
+        "parameter_sets": SETS,
+        "sorbent": SORB,
+        "gas": GAS,
+        "tolerances": TOL,
+        "floors_bound": floors,
+        "phase_model_states": states,
+        "flash_cases": flash,
+        "claims": dict(sorted(CLAIMS.items())),
+        "prisma_0_8": PRISMA,
     }
 
 
