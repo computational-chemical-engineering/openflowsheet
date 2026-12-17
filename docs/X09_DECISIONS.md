@@ -392,3 +392,27 @@ Brief `docs/briefs/LINE07-X09-WO3.md`. Commits: 2b8f323f (FL1 split), eefe0d5e (
   skipped; whole-tree `ruff check .` and `ruff format --check .` clean; mypy clean on the touched files. Codehealth
   `diff --base main`: `child_cont.py` 0.0 -> 1.0 (was 4.0 at WO5); the branch FAIL line (711.50 -> 759.60) is
   `multiphase.py` +47.0 and `v2_compiled_run.py` +0.1, earlier WOs' (X09-WO5-8). No push.
+
+## X09-WO6 (close-out: ledger, manifest, harvest, CHANGELOG; `sonnet-implementer`, 2026-12-17)
+
+- **X09-WO6-1** *Ledger values.* `evidence/X09/e6778f68.../ledger.jsonl`, three rows, outcome `verified` (§9: all (a)
+  and A15 pass), `a_failed` and `b_mismatch` empty, reactor `selected_box` "W1", the other two "none" (the field is the
+  reactor group's result). Evaluations: thermo `{A10_min_per_state 13, A10_max_per_state 17, A10_budget 20}` (the
+  logs record the range, not a per-state table; nothing re-run to get one); route `{A13b_separator_core 16}`; reactor
+  `{W1 21, W2 21, inlets 61, runs 2}`. `wall_s`: reactor 2230.456 (the record's `elapsed_s`), route 5.5 (the sum of
+  X09-WO3-5's four route timings, 1.8 + 0.2 + 0.4 + 3.1), thermo `null` (no record holds one; a number would be
+  invented). Alternative: re-time the thermo group (about a minute). Reversible by: rewriting that row.
+- **X09-WO6-2** *Manifest form.* As X11's: `tested`, review `pending`; `case_hash` is the sha256 of
+  `benchmarks/x09/reference.json`, `environment_lock_hash` that of `requirements.lock` (ead4edf1, as X11); commands are
+  the WO reports' summaries (cited, not re-run), each tagged with its commit. The directory commit is the head before
+  this commit (e6778f68), as X11's manifest names the code head. 8 limitations, all harvest class P, 0 non-pass checks.
+- **X09-WO6-3** *Harvest.* 8 rows appended at the end of `harvest:`; `HARVEST_SIZE` (132, 1346, 193) -> (133, 1354, 193)
+  on this branch's base (E0 merged); the merge into main adds whatever main's own rows add, as X11's did.
+- **X09-WO6-4** *CHANGELOG.* One "X09" subsection under Unreleased: pure ammonia, the derived-T route fix (main is
+  affected until the merge), the wider box. No v0.7 heading was added.
+- **X09-WO6-5** *Acceptance* (thread pins 1, no `-n`, on the close-out tree over e6778f68): `tests/test_t08_w2_support_envelope.py
+  tests/test_m07a_harvest.py tests/test_evidence_manifests.py` 861 passed, 19 skipped; `tests/x09` 95 passed; F0 PASS
+  (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `registry_builtin.py --check` clean and
+  `test_f1_builtin_identity` 6 passed; `t08_support_matrix.py --check` 0 problems, `doc_pages.py --check` and
+  `records_legacy_index.py --check` clean; whole-tree `ruff check .` and `ruff format --check .` clean (1641 files).
+  Code health: no `src/` file touched by this WO; the branch's rise stands as X09-WO7-8 (CH07).

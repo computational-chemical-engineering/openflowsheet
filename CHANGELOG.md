@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### X09 — the PR liquid regime, pure-ammonia flash and the wider reactor box (registration `docs/derivations/X09-registration.md`)
+
+- **Pure ammonia on `cubic.pr-v1`.** PH, PS, PBETA and TBETA at one active component (C_active = 1) take a saturation
+  route (record `pure_saturation`; 13 to 17 face evaluations a state against 60 to 1632 on the old path), and a
+  saturation request above the critical point is the typed refusal `saturation_absent`. The route cases (a `std.flash`
+  letdown, `std.valve`, `std.compressor`, the separator with a T specification) run on the public v2 route and verify;
+  PR minus HEOS stays inside the registered band (T_sat 0.27 K, P_sat 0.99 %, dh_vap 3.75 % at worst). The legacy
+  route's refusals are unchanged. PR with k_ij = 0 is not validated for ammonia, and its liquid NH3 volume is 11.7 %
+  high at TP1.
+- **Derived T specification on the public route.** A `{derived: T}` target on a routed outlet (`std.flash` T mode) ran
+  into an untyped `KeyError`; the route now types and starts the derived specification's X input (X09-WO3b).
+- **The wider reactor box (variant v4, W1).** `pymrm-6089593-g2-nz800-s123-v4` (start profile `M01-S123C-v2`: a
+  continuation in T_in with a round-2 step after C) is registered for T_in 573.15 to 773.15 K (v3's box was 643.15 to
+  733.15 K); 21 of 21 points of W1 ran `ok` in each of two bitwise-equal full runs. v3 and M05's `REAL_BOX` are
+  unchanged; v4 is chosen by explicit variant choice. Results are a regression at the pin, not a validation.
+
 ## v0.6.0 — released 2026-11-29
 
 *Notes at the release candidate C' = `139a20e774ee45c506a7577414f01231e12b5b42` (RP §9.2 step 3; line `0.6`, gate set

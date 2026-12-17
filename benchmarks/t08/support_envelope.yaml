@@ -11399,3 +11399,51 @@ harvest:
   class: P
   to: []
   note: "process note: E0 registry_sha256 re-take (E0-3, pre-1.0 policy; bundles recorded before E0 with legacy-yaml differ), for the E0 reviewer"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[0]
+  sha256: 18f706b73e6f1a827cda07f901172bebbce1d4f52c63396b936da8d89c15389a
+  class: P
+  to: []
+  note: "process note: X09 evidence scope (tested not reviewed, no reviewer pass yet, no numerical sign-off; thermo wall_s null), for the X09 reviewer"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[1]
+  sha256: e692e4772714653d7a2b3619adc7884f63a02adb8e85c764f9eb59fa8fced2f0
+  class: P
+  to: []
+  note: "process note: X09-WO7-6 v4 timeout_s 7560 against the note's 2000-3000 s, a reviewer ruling"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[2]
+  sha256: a396a3700f164cd0c7406238d491e5d393f54e86574fedf72a5d2efbd2e8dea4
+  class: P
+  to: []
+  note: "process note: X09-WO2-1 beta named vapour_like/liquid_like on a single face, for the X09 reviewer"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[3]
+  sha256: f8a1957f6a47d50d76babb7710c1abbf6518e86e2fb2d446495cd55cca51c241
+  class: P
+  to: []
+  note: "process note: X09 code health rise (multiphase.py +47.0, v2_compiled_run.py +0.1), paydown item CH07"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[4]
+  sha256: ac439941ff95d35661d5ffc0192e9d21049fcc7dc0908603d50bd9ec03c49a37
+  class: P
+  to: []
+  note: "process note: X09 what registration section 14 does not establish (PR accuracy for ammonia, liquid volume, critical region, reactor correctness, M05 wider box), for the X09 reviewer"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[5]
+  sha256: cda76d420c46c6806860aae8e7c5b54cc97b55820ff6d020d8d61c552101b97f
+  class: P
+  to: []
+  note: "process note: X09 moved pins (compiler digest, PERF certificates, Q4.A8 HALF_MASSES, catalogue digest, v4 registry row), for the X09 reviewer"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[6]
+  sha256: 25cc736e5f1313008825e9179ee8d4d15d1a6e1d3c43e96f7cd26346aee8088a
+  class: P
+  to: []
+  note: "process note: X09 main defect (derived T target on the public route) fixed only on wp/X09, a merge condition note for the design lane"
+- manifest: evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/manifest.json
+  item: limitations[7]
+  sha256: 67071af239c6605f9d92bc6695e6374da8f4884c9523694cd8c9b0a30eb2d728
+  class: P
+  to: []
+  note: "process note: X09 reactor box W1 by explicit v4 choice, hot-side points on the round-2 trigger, a regression not validation, for the X09 reviewer"
