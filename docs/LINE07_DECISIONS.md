@@ -4336,3 +4336,28 @@ it. P1 code complete; next PERF-6.
   edits to move the compiler digest once. Reason: a TypeError path in public admission should not merge. Reversible
   by: reverting the fix commit. S3 ruled docstring correction, classes unchanged. Fix round:
   docs/briefs/LINE07-X10G-FIX.md (sonnet-implementer).
+
+### 2026-12-17 14:23Z: X10G-FIX reported; X09-WO5 judged PASS (box none); card ofs-line07-x09-n7; X11-WO1, X17-WO1 launched
+
+- X10G-FIX (sonnet-implementer) reported head 7e1733b5: S1 `max_components` refused at registration via
+  `_method_problem` from `_manifest_problem` (`extension_invalid`, `/payload/max_components`; no new code); S2 shown to
+  fail swapped (1 failed, 24 passed); S3 docstring; N5 C11 problem with two tests. Proof vs e594304b: F5 cold/c1/c2
+  1776 fields, only `certificate/model_version` differs; PERF fresh 4/4 equal; FB-04 unpinned pass. Moved, cause
+  "X10G-FIX S1, registry/__init__.py": COMPILER_SHA256_PIN a5f4c18f -> 23b7d596; F1 cold/replay certificate
+  58e663f9 -> f346e153; F5D 6a6e54a5 -> 19b2d87d. coverage 50/3/13/44/22 clean; registry clean; F0 PASS; surface 2555;
+  codehealth 23.00 -> 23.00. Orchestrator checks: compiler_sha256() at head = 23b7d596... (spot-check, equals pin);
+  mypy's 3 errors in tests/f6/test_coverage_bases_units.py exist at e594304b too (pre-existing, not touched lines);
+  `tests/f6` was not rerun after the fold-in, so the orchestrator runs it at 7e1733b5 before judging.
+- X09-WO5 (opus-engineer) judged **PASS** on its acceptance (head c30df860): selected box `none` (W1 19/21, W2 20/21
+  in both runs; W1-10, W1-20, W2-14 refused at `certificate`, KPI drift 1.08e-3..1.13e-3 vs ~1e-3; S1 and the cold
+  march pass there); R2 defect 2.11e-8, Ar/CH4 6.12e-8; R3 21/21 max 0.0; DG0 21/21; R4 61/61; R6 none; DG1 1.21e-7
+  over 36 inlets; DG2 none; R5 is T8 on a registered v4, not applicable with no v4; 2231 s per job; tests/x09 79+1s;
+  touched suites incl. f1 identity 213; surface 2545; F0, registry, ruff, mypy clean; codehealth child_cont.py +4.0
+  logged X09-WO5-8 with paydown. Spot-check: `benchmarks/x09/reactor-box.json` summary `selected_box: none`, R2/R3/R4
+  numbers as reported. Registration §6 (line 155): no box -> v3 stays and N7 goes to the user. child_cont.py kept
+  pending the card (X09-WO5-3).
+- DECISION-REQUEST `ofs-line07-x09-n7` sent to hub (brief `docs/briefs/LINE07-X09-N7-card.md`): A (rec) one more
+  hot-side start round (design lane picks S1 fallback or post-C round-2 trigger; one WO; box rerun); B close with no
+  wider box, child_cont.py leaves. Hub filed it, concurs with A. X09 parked on it.
+- Launched X11-WO1 (opus-engineer, wp/X11 e03fca43, `docs/briefs/LINE07-X11-WO1.md`) and X17-WO1
+  (sonnet-implementer, wp/X17 ec3569d7, `docs/briefs/LINE07-X17-WO1.md`).
