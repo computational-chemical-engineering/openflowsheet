@@ -48,7 +48,16 @@ names each problem, the misses by triple, and the class counts. D2's rule (`cove
 `implemented`) is checked here too (`uncovered`), and X10G.C1-C4 and C7-C9 (`classify`): the row
 count, `mat-v1` rows only, one class per row, the rule's predicted verdict equal to admission's,
 every `limitation` row stated by exactly one entry and no entry stale, a `built_as` row's
-counterpart built, an `internal` method not selectable.
+counterpart built, an `internal` method not selectable; X10G.C10 (`max_components` declared
+exactly by the single-record delegating methods), C11 (each bases reaction conserves mass) and
+C12 (each component-indexed bases parameter names exactly its components).
+
+**Bases sub-entries** (X10G-registration section 5.3; Amendment 8 (3)): a method entry may carry
+`units.<unit id>` with `parameters` (the values of the unit's `{from: bases}` coverage
+parameters, Amendment 8 (2); absent, the case is `missing`), optionally its own `components`,
+`parameter_sets`, `total_flow` and `states` (used for that unit's case only; its states are
+re-measured like the entry's) and `reaction` (`{<component>: [p, q]}`, Amendment 9-8: checked by
+C11 and C12 here; the case does not write it yet).
 """
 
 from __future__ import annotations
@@ -58,6 +67,7 @@ import json
 import sys
 import tempfile
 from collections.abc import Iterable, Mapping, Sequence
+from fractions import Fraction
 from pathlib import Path
 from typing import Any, Final
 
@@ -82,6 +92,18 @@ FEED_PHASES: Final = {
 #: The rule's prediction for MP-1 (a), which no admission step refuses yet (X10G section 2.2):
 #: such a row always disagrees with admission (X10G.C4).
 FEED_PHASE_UNMODELLED: Final = "feed_phase_unmodelled"
+#: MP-2's unit-side default: `coverage.min_components` when absent (ADR 0065 Amendment 8 (2)).
+MIN_COMPONENTS: Final = 1
+#: X10G.C10: ADR 0063 D2's composition rules that admit exactly one record; a delegating method
+#: composed by one declares `max_components: 1`, and no other method declares it.
+SINGLE_RECORD_RULES: Final = frozenset({"identity", "record"})
+#: Amendment 8 (2): a coverage parameter whose value is the method's bases sub-entry's.
+FROM_BASES: Final = {"from": "bases"}
+#: X10G-registration section 5.3: the members of a bases entry's `units.<unit id>` sub-entry that,
+#: where given, replace the entry's own for that unit's case.
+UNIT_ENTRY_MEMBERS: Final = ("components", "parameter_sets", "total_flow", "states")
+#: X10G.C11's bound on a coverage reaction's |sum nu M| / sum |nu| M.
+MASS_TOLERANCE: Final = Fraction(1, 10_000)
 #: D16's named feed states.
 STATES: Final = ("liquid", "vapour", "two_phase", "supercritical")
 #: The case's header (convention, sections, provenance) is FB-04's revision's.
@@ -163,22 +185,44 @@ def _legacy(method: Any) -> bool:
     return any(token.startswith("legacy:") for token in method.provides)
 
 
-def counterparts(methods: Iterable[Any]) -> dict[str, str]:
-    """`built_as`'s M' by legacy method id: the registered method whose factory is a `Delegate`
-    (ADR 0063 D2) whose `adapter.provider_id` is the legacy method."""
+def _delegate(method: Any) -> Any:
+    """The v2 method's factory when it is a `Delegate` (ADR 0063 D2), else `None`."""
     import importlib
 
     from openflowsheet.methods.compose import Delegate
 
+    factory = method.document.get("implementation", {}).get("factory")
+    if _legacy(method) or not factory:
+        return None
+    built = getattr(importlib.import_module(factory["module"]), factory["attribute"])
+    return built if isinstance(built, Delegate) else None
+
+
+def counterparts(methods: Iterable[Any]) -> dict[str, str]:
+    """`built_as`'s M' by legacy method id: the registered method whose factory is a `Delegate`
+    (ADR 0063 D2) whose `adapter.provider_id` is the legacy method."""
     found: dict[str, str] = {}
     for method in methods:
-        factory = method.document.get("implementation", {}).get("factory")
-        if _legacy(method) or not factory:
-            continue
-        built = getattr(importlib.import_module(factory["module"]), factory["attribute"])
-        if isinstance(built, Delegate):
-            found[built.adapter.provider_id] = method.id
+        delegate = _delegate(method)
+        if delegate is not None:
+            found[delegate.adapter.provider_id] = method.id
     return found
+
+
+def max_components_problems(methods: Iterable[Any]) -> list[str]:
+    """X10G.C10: a delegating method whose composition rule is in `SINGLE_RECORD_RULES` declares
+    `max_components: 1`; no other method declares it."""
+    problems = []
+    for method in methods:
+        rule = getattr(_delegate(method), "rule", None)
+        expected = 1 if rule in SINGLE_RECORD_RULES else None
+        declared = method.payload.get("max_components")
+        if declared != expected:
+            problems.append(
+                f"C10 max_components({method.id}): declared {declared}, rule {rule}"
+                f" gives {expected}"
+            )
+    return problems
 
 
 def predict(
@@ -187,8 +231,8 @@ def predict(
     """X10G-registration section 2.2: the triple's class and the verdict the rule predicts
     (`admitted`, refusal `code`, `capability`), from declared descriptor facts alone (never
     `admit`), decided by the first failing step in admission's order: step 0, MP-1 (a) and (b)
-    (step 0a), then steps 1, 2, 3. A unit refused at step 0 has no class (`class` `None`). MP-2
-    (step 0b, `min_components`) is X10G-WO3's (DECISION X10G-WO1-2)."""
+    (step 0a), MP-2 (step 0b), then steps 1, 2, 3. A unit refused at step 0 has no class (`class`
+    `None`)."""
     from openflowsheet.registry.tokens import parse, render, satisfied
 
     def row(
@@ -198,14 +242,9 @@ def predict(
 
     if unit.payload.get("bindable") is False:
         return row(None, "model_unsupported")
-    feed = (unit.payload.get("coverage") or {}).get("feed")
-    phases = method.payload.get("phase_models")
-    if feed in FEED_PHASES and phases is not None:
-        modelled = {entry["phase"] for entry in phases}
-        if "FLUID" not in modelled and not FEED_PHASES[feed] <= modelled:
-            return row("not_meaningful", FEED_PHASE_UNMODELLED)  # MP-1 (a)
-    if feed == "liquid" and method.payload.get("liquid_excludes"):
-        return row("not_meaningful", "liquid_components_excluded")  # MP-1 (b), step 0a
+    meaningless = _not_meaningful(unit.payload.get("coverage") or {}, method.payload)
+    if meaningless is not None:
+        return row("not_meaningful", meaningless)
     unresolved = {
         (t.space, t.name)
         for t in map(parse, (*unit.unresolved, *method.unresolved, *definition.unresolved))
@@ -237,6 +276,24 @@ def predict(
     return row("built")
 
 
+def _not_meaningful(coverage: Mapping[str, Any], payload: Mapping[str, Any]) -> str | None:
+    """The meaningful-pair rule (section 2.1) on a unit's `coverage` and a method's payload: the
+    refusal code of its first failing clause, MP-1 (a), MP-1 (b) (step 0a), MP-2 (step 0b), or
+    `None`."""
+    feed = coverage.get("feed")
+    phases = payload.get("phase_models")
+    if feed in FEED_PHASES and phases is not None:
+        modelled = {entry["phase"] for entry in phases}
+        if "FLUID" not in modelled and not FEED_PHASES[feed] <= modelled:
+            return FEED_PHASE_UNMODELLED  # MP-1 (a)
+    if feed == "liquid" and payload.get("liquid_excludes"):
+        return "liquid_components_excluded"  # MP-1 (b), step 0a
+    bound = payload.get("max_components")
+    if bound is not None and coverage.get("min_components", MIN_COMPONENTS) > bound:
+        return "too_few_components"  # MP-2, step 0b
+    return None
+
+
 def load_limitations(path: Path = LIMITATIONS) -> list[dict[str, Any]]:
     """The stated limitations (X10G.C7), each `{method, capability, reason, remedy, owner,
     register}` (`[]` when the file is missing: every `limitation` row is then unmatched)."""
@@ -254,7 +311,8 @@ def classify(
     registry: Any, rows: list[dict[str, Any]], limitations: Sequence[Mapping[str, Any]]
 ) -> list[str]:
     """Each row gains `class` (and, for `built_as`, `counterpart`); the problems of X10G.C1-C4 and
-    C7-C9, each naming its triple or entry (section 7). C5 is `untyped`, C6 the cases' misses."""
+    C7-C10, each naming its triple, entry or method (section 7). C5 is `untyped`, C6 the cases'
+    misses, C11 and C12 `unit_entry_problems`."""
     from openflowsheet.registry.tokens import satisfied
 
     units = {(u.id, u.version): u for u in registry.descriptors(("unit_model",))}
@@ -301,6 +359,7 @@ def classify(
         ):
             problems.append(f"C9 internal({where}): selectable or with a counterpart")
     problems.extend(_limitation_problems(rows, limitations))
+    problems.extend(max_components_problems(methods))
     return problems
 
 
@@ -358,6 +417,38 @@ def load_bases(path: Path = BASES) -> dict[str, Any]:
     if document.get("bases_format") != BASES_FORMAT:
         raise ValueError(f"{path}: bases_format {document.get('bases_format')!r}")
     return dict(document["methods"])
+
+
+def unit_entry(entry: Mapping[str, Any], unit_id: str) -> dict[str, Any]:
+    """Section 5.3: the bases entry `unit_id`'s case reads, the method entry with its
+    `units.<unit id>` sub-entry's `UNIT_ENTRY_MEMBERS` over the entry's own."""
+    sub = (entry.get("units") or {}).get(unit_id) or {}
+    return {**entry, **{name: sub[name] for name in UNIT_ENTRY_MEMBERS if name in sub}}
+
+
+def bases_parameters(unit: Any, entry: Mapping[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """The unit's coverage parameters, each `{from: bases}` replaced by the entry's
+    `units.<unit id>.parameters.<name>` (Amendment 8 (2)), and the names the entry lacks."""
+    given = ((entry.get("units") or {}).get(unit.id) or {}).get("parameters") or {}
+    found: dict[str, Any] = {}
+    absent = []
+    for name, value in unit.payload["coverage"]["parameters"].items():
+        if value != FROM_BASES:
+            found[name] = value
+        elif name in given:
+            found[name] = given[name]
+        else:
+            absent.append(name)
+    return found, absent
+
+
+def _component_map(value: Any) -> bool:
+    """A component-indexed value `{<component>: <quantity>}` (W3 section 2.2's `split_top`)."""
+    return (
+        isinstance(value, Mapping)
+        and bool(value)
+        and all(isinstance(item, Mapping) for item in value.values())
+    )
 
 
 def _store() -> Any:
@@ -421,20 +512,33 @@ def _instantiated(name: str, kind: str, given: Mapping[str, Any], state: Mapping
     return _quantity(kind, given["unit"], float(given["value"]), f"coverage {name}")
 
 
+def _coverage_value(name: str, kind: str, given: Any, state: Mapping[str, Any]) -> Any:
+    """A coverage parameter's instance value: a string as given (a choice, X08 ruling 6; a
+    component, W3 `key`), a component map entry by entry, else one quantity (`_instantiated`)."""
+    if isinstance(given, str):
+        return given
+    if _component_map(given):
+        return {c: _instantiated(f"{name}[{c}]", kind, q, state) for c, q in given.items()}
+    return _instantiated(name, kind, given, state)
+
+
 def case_revision(unit: Any, method: Any, entry: Mapping[str, Any]) -> dict[str, Any]:
     """D16's case of (unit, method, `mat-v1`): feed(s) at the bases entry's state named by the
     unit's `coverage.feed` -> the unit (instance `unit`, its `coverage` parameters and
-    specifications) -> sink(s), as a v2 revision on FB-04's header (DECISION F6-W5b6a-3)."""
+    specifications) -> sink(s), as a v2 revision on FB-04's header (DECISION F6-W5b6a-3). The
+    entry is the method's; the unit's sub-entry, where it has one, is applied here
+    (`unit_entry`, `bases_parameters`)."""
     from openflowsheet.registry import default_registry
 
     coverage = unit.payload["coverage"]
+    given, absent = bases_parameters(unit, entry)
+    if absent:
+        raise ValueError(f"bases entry lacks units.{unit.id}.parameters {absent}")
+    entry = unit_entry(entry, unit.id)
     state = entry["states"][coverage["feed"]]
     kinds = {p["name"]: p["quantity_kind"] for p in unit.payload["parameters"]}
     parameters = {
-        name: given
-        if isinstance(given, str)  # a choice parameter's string, as given (X08 ruling 6)
-        else _instantiated(name, kinds[name], given, state)
-        for name, given in coverage["parameters"].items()
+        name: _coverage_value(name, kinds[name], value, state) for name, value in given.items()
     }
     feed_unit = default_registry().resolve("unit_model", FEED)
     sink_unit = default_registry().resolve("unit_model", SINK)
@@ -532,8 +636,12 @@ def run_case(unit: Any, method: Any, bases: Mapping[str, Any]) -> tuple[dict[str
         return {"status": "missing", "reason": "no coverage block"}, ""
     if entry is None:
         return {"status": "missing", "reason": "no bases entry"}, ""
-    if coverage["feed"] not in entry["states"]:
+    if coverage["feed"] not in unit_entry(entry, unit.id)["states"]:
         return {"status": "missing", "reason": f"bases entry lacks state {coverage['feed']}"}, ""
+    absent = bases_parameters(unit, entry)[1]
+    if absent:
+        reason = f"bases entry lacks units.{unit.id}.parameters {', '.join(absent)}"
+        return {"status": "missing", "reason": reason}, ""
     try:
         found = run_v2_compiled(case_revision(unit, method, entry), _store(), F6_COMPILED_V1)
     except ImportError as error:
@@ -718,25 +826,95 @@ def uncovered(registry: Any) -> list[str]:
 
 
 def _bases_problems(registry: Any, bases: Mapping[str, Any]) -> tuple[list[str], list[str]]:
-    """Each bases state re-measured (`measure`): the problems (a phase set that differs from the
-    recorded one, a state outside `STATES`, a measurement that raises) and the log lines."""
+    """Each bases state re-measured (`measure`), a `units.<unit id>` sub-entry's own states on its
+    own components (section 5.3): the problems (a phase set that differs from the recorded one, a
+    state outside `STATES`, a measurement that raises) and the log lines."""
     problems, lines = [], []
     for method_id, entry in sorted(bases.items()):
         method = registry.resolve("property_method", method_id)
-        for name, state in entry["states"].items():
-            if name not in STATES:
-                problems.append(f"bases {method_id}: unknown state {name}")
+        scopes = [(method_id, entry)] + [
+            (f"{method_id} units.{unit_id}", unit_entry(entry, unit_id))
+            for unit_id, sub in sorted((entry.get("units") or {}).items())
+            if "states" in sub
+        ]
+        for where, local in scopes:
+            for name, state in local["states"].items():
+                if name not in STATES:
+                    problems.append(f"bases {where}: unknown state {name}")
+                    continue
+                try:
+                    found = measure(method, local, name)
+                except Exception as error:  # noqa: BLE001 - a measurement that raises is a problem
+                    found = [f"{type(error).__name__}: {error}"]
+                lines.append(f"bases {where} {name} T={state['T']!r} P={state['P']!r} -> {found}")
+                if found != list(state["phase_set"]):
+                    problems.append(
+                        f"bases {where} {name}: measured {found}, recorded {state['phase_set']}"
+                    )
+    return problems, lines
+
+
+def unit_entry_problems(bases: Mapping[str, Any]) -> tuple[list[str], list[str]]:
+    """X10G.C11 and C12 over every `units.<unit id>` sub-entry: its component-indexed parameters
+    (a component string, a component map) and its `reaction` name exactly (a map) or only (a
+    string, the reaction) the sub-entry's components; each reaction's relative mass imbalance
+    |sum nu M| / sum |nu| M (exact, over the records' molar masses) is at most `MASS_TOLERANCE`.
+    The problems and one log line per reaction."""
+    problems, lines = [], []
+    store = None
+    for method_id, entry in sorted(bases.items()):
+        for unit_id, sub in sorted((entry.get("units") or {}).items()):
+            where = f"{method_id} units.{unit_id}"
+            components = {c["id"]: c["record"] for c in unit_entry(entry, unit_id)["components"]}
+            found = _indexed_problems(where, sub, components)
+            problems.extend(found)
+            reaction = sub.get("reaction")
+            if not reaction or found:
                 continue
+            store = store or _store()
             try:
-                found = measure(method, entry, name)
-            except Exception as error:  # noqa: BLE001 - a measurement that raises is a problem
-                found = [f"{type(error).__name__}: {error}"]
-            lines.append(f"bases {method_id} {name} T={state['T']!r} P={state['P']!r} -> {found}")
-            if found != list(state["phase_set"]):
+                relative = _imbalance(reaction, components, store)
+            except (KeyError, TypeError, ValueError) as error:
+                problems.append(f"C11 {where} reaction: {type(error).__name__}: {error}")
+                continue
+            lines.append(f"reaction {where}: relative mass imbalance {float(relative)!r}")
+            if relative > MASS_TOLERANCE:
                 problems.append(
-                    f"bases {method_id} {name}: measured {found}, recorded {state['phase_set']}"
+                    f"C11 {where} reaction: relative mass imbalance {float(relative)!r}"
+                    f" > {float(MASS_TOLERANCE)!r}"
                 )
     return problems, lines
+
+
+def _indexed_problems(
+    where: str, sub: Mapping[str, Any], components: Mapping[str, str]
+) -> list[str]:
+    """X10G.C12 for one sub-entry (`unit_entry_problems`)."""
+    problems = []
+    for name, value in (sub.get("parameters") or {}).items():
+        if isinstance(value, str) and value not in components:
+            problems.append(f"C12 {where} {name}: {value} is not a component")
+        elif _component_map(value) and set(value) != set(components):
+            problems.append(
+                f"C12 {where} {name}: names {sorted(value)}, components {sorted(components)}"
+            )
+    outside = sorted(set(sub.get("reaction") or {}) - set(components))
+    if outside:
+        problems.append(f"C12 {where} reaction: {outside} are not components")
+    return problems
+
+
+def _imbalance(
+    reaction: Mapping[str, Sequence[int]], components: Mapping[str, str], store: Any
+) -> Fraction:
+    """|sum nu M| / sum |nu| M of `{<component>: [p, q]}` over the components' records, exact."""
+    from openflowsheet.records.reactions import exact
+
+    terms = [
+        Fraction(p, q) * exact(store.record(components[c])["molar_mass"]["value"], c)
+        for c, (p, q) in reaction.items()
+    ]
+    return abs(sum(terms, Fraction(0))) / sum((abs(t) for t in terms), Fraction(0))
 
 
 def domain_problems(
@@ -766,11 +944,12 @@ def domain_problems(
             continue
         ratios = {
             name: given
-            for name, given in coverage["parameters"].items()
+            for name, given in bases_parameters(unit, entry)[0].items()
             if not isinstance(given, str) and "of" in given
         }
         if not ratios:
             continue
+        entry = unit_entry(entry, unit.id)
         kinds = {p["name"]: p["quantity_kind"] for p in unit.payload["parameters"]}
         state = entry["states"].get(coverage["feed"])
         for name, given in ratios.items():
@@ -827,6 +1006,9 @@ def run(
     domain_found, domain_lines = domain_problems(rows, units, methods, bases)
     problems.extend(domain_found)
     lines.extend(domain_lines)
+    entry_found, entry_lines = unit_entry_problems(bases)
+    problems.extend(entry_found)
+    lines.extend(entry_lines)
     if misses:
         problems.append(f"{len(misses)} admitted cases not VERIFIED: {', '.join(misses)}")
     if mode == "write":

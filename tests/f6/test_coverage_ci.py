@@ -352,43 +352,15 @@ def test_x10g_m3_admit_without_step_0a_fails_the_check(
     assert "3 admitted cases not VERIFIED" in summary
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="X10G-WO3: C10 and `max_components` on a delegating method (step 0b) are not built",
-)
-def test_x10g_m4_a_deleted_max_components_fails_the_check(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    registry = cm._builtin_registry()
-    method = next(
-        m for m in registry.descriptors(("property_method",)) if m.id == "composed.iapws95-v1"
-    )
-    assert "max_components" in method.payload  # absent on this head: nothing to delete
-    raise AssertionError("C10 is not built")
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="X10G-WO3: MP-1 (a) admission step (a unit's `coverage.feed` against `phase_models`) "
-    "is not built",
-)
-def test_x10g_m5_a_feed_phase_outside_phase_models_fails_the_check() -> None:
-    """A test unit with `coverage.feed: liquid` on a method with `phase_models: [VAPOR]` must
-    make C4 disagree; today admission has no step for it."""
-    raise AssertionError("MP-1 (a) admission step is not built")
-
-
-@pytest.mark.usefixtures("memo")
-def test_x10g_m6_a_selectable_legacy_method_without_counterpart_fails_the_check(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """`Registry.build` rejects `selectable: true` on `wilson-ig-v1` (`extension_invalid`), so
-    the one descriptor is swapped on a registry view after the build."""
+def _patched_registry(monkeypatch: pytest.MonkeyPatch, kind: str, ident: str, edit: Any) -> None:
+    """`coverage_matrix`'s registry as a view of the built-in one in which the one descriptor
+    (`kind`, `ident`) has its payload replaced by `edit(payload)` (a mutation `Registry.build`
+    might refuse; WO1's finding for M6)."""
     real = cm._builtin_registry()
 
     def patched(entry: Any) -> Any:
-        if entry.kind == "property_method" and entry.id == "wilson-ig-v1":
-            payload = {**entry.payload, "selectable": True}
+        if entry.kind == kind and entry.id == ident:
+            payload = edit(dict(entry.payload))
             return dataclasses.replace(entry, document={**entry.document, "payload": payload})
         return entry
 
@@ -400,6 +372,67 @@ def test_x10g_m6_a_selectable_legacy_method_without_counterpart_fails_the_check(
             return patched(real.resolve(*args, **kwargs))
 
     monkeypatch.setattr(cm, "_builtin_registry", _View)
+
+
+def _without(name: str) -> Any:
+    return lambda payload: {k: v for k, v in payload.items() if k != name}
+
+
+@pytest.mark.usefixtures("memo")
+def test_x10g_m4_a_deleted_max_components_fails_the_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """C10: `composed.iapws95-v1`'s composition rule (`identity`) admits one record, so its
+    payload must declare `max_components: 1`."""
+    method = cm._builtin_registry().resolve("property_method", "composed.iapws95-v1")
+    assert method.payload["max_components"] == 1
+    _patched_registry(monkeypatch, "property_method", method.id, _without("max_components"))
+    code, summary = _mutated_check(tmp_path, capsys)
+    assert code == 1
+    assert "C10 max_components(composed.iapws95-v1): declared None, rule identity gives 1" in (
+        summary
+    )
+
+
+def test_x10g_c10_holds_on_the_builtin_methods() -> None:
+    methods = cm._builtin_registry().descriptors(("property_method",))
+    assert cm.max_components_problems(methods) == []
+
+
+@pytest.mark.usefixtures("memo")
+def test_x10g_m5_a_feed_phase_outside_phase_models_fails_the_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """MP-1 (a) has no admission step (section 2.2): a unit with `coverage.feed: liquid`
+    (std.pump) on a method that models `VAPOR` only (composed.iapws95-v1 with its
+    `phase_models` cut to `[VAPOR]`) is predicted `feed_phase_unmodelled` and admitted, so C4
+    disagrees."""
+    assert (
+        cm._builtin_registry().resolve("unit_model", "std.pump").payload["coverage"]["feed"]
+        == "liquid"
+    )
+
+    def vapour_only(payload: dict[str, Any]) -> dict[str, Any]:
+        return {**payload, "phase_models": [{"phase": "VAPOR"}]}
+
+    _patched_registry(monkeypatch, "property_method", "composed.iapws95-v1", vapour_only)
+    code, summary = _mutated_check(tmp_path, capsys)
+    assert code == 1
+    assert (
+        "C4 disagreement(std.pump, composed.iapws95-v1, mat-v1): rule (False,"
+        " 'feed_phase_unmodelled', None), admission (True, None, None)" in summary
+    ), summary
+
+
+@pytest.mark.usefixtures("memo")
+def test_x10g_m6_a_selectable_legacy_method_without_counterpart_fails_the_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`Registry.build` rejects `selectable: true` on `wilson-ig-v1` (`extension_invalid`), so
+    the one descriptor is swapped on a registry view after the build."""
+    _patched_registry(
+        monkeypatch, "property_method", "wilson-ig-v1", lambda p: {**p, "selectable": True}
+    )
     code, summary = _mutated_check(tmp_path, capsys)
     assert code == 1
     assert (
