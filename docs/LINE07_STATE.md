@@ -76,17 +76,22 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-Agent pause of 12-17 10:14-13:00 CET over. Running at this write: X09-WO5 (opus-engineer, wp/X09 from f95b3039, relaunched
-13:05 CET) and X10G-FIX (sonnet-implementer, wp/X10G from e594304b; review 0 must-fix).
+Running at this write (14:23Z): X11-WO1 (opus-engineer, wp/X11 from e03fca43) and X17-WO1 (sonnet-implementer,
+wp/X17 from ec3569d7). Orchestrator job: `tests/f6` at wp/X10G 7e1733b5 (log
+/tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/34420b93-845e-4f9c-85d8-3a9afbbdb06b/scratchpad/x10gfix_f6.log;
+if lost, rerun `pytest tests/f6 -q` in the x10g worktree with thread pins).
 
 At most 2 agents, in this order:
-1. **X10G**: WO3 + WO3r PASS at 1928bbf9; main merged 58875472 (conflicts in perf2 pins and builtin-sha256 resolved,
-   80 passed, F0 PASS). WO4 PASS 705d2ad9. Review e594304b: 0 must-fix. Fix round running (`docs/briefs/LINE07-X10G-FIX.md`). Then push, CI, merge.
-2. **X09-WO5** (opus-engineer, `docs/briefs/LINE07-X09-WO5.md` with its 12-17 addendum; wp/X09 f95b3039): a fresh
-   launch, about 60-70 min of runs. Then X09 close-out, reviewer (incl. X09-WO2-1 beta naming), CI, merge.
-3. Then: X11-WO1 (Opus; ADR 0061 Am. 1 Accepted, brief to write from X11-registration §12), X17-WO1, PrISMa WO1/WO2,
-   W3-WO2a (grammar, Opus; merge main into wp/W3 first: `tests/fixtures/registry/builtin-sha256.txt` conflicts,
-   regenerate it with `scripts/registry_builtin.py`), W3-WO3a after X09's route is on wp/W3.
+1. **X10G**: fix round 7e1733b5 reported (LINE07_DECISIONS 14:23Z): all acceptance met except `tests/f6` not rerun at
+   the head. When that run is 0 failures: judge PASS, push wp/X10G, CI four legs (poll <= every 300 s), merge into main
+   (standing approval), F0 on main, push main, remove the x10g worktree.
+2. **X09**: WO5 PASS (box none, c30df860). Parked on card `ofs-line07-x09-n7` (hub filed; rec A one more hot-side start
+   round; B close with no box, child_cont.py leaves). On A: architect/specifier pass picks the fix, then one WO, box
+   rerun. On B: remove child_cont.py + CHILD_SCRIPTS entry (X09-WO5-3), close-out, reviewer (incl. X09-WO2-1 beta
+   naming), CI, merge.
+3. **X11-WO1, X17-WO1 running.** Then X11-WO2/WO3 (WO3 independent), X17-WO2/WO3, PrISMa WO1/WO2, W3-WO2a (grammar,
+   Opus; merge main into wp/W3 first: `tests/fixtures/registry/builtin-sha256.txt` conflicts, regenerate with
+   `scripts/registry_builtin.py`), W3-WO3a after X09's route is on wp/W3.
 4. Then per-branch reviewer, close-out, CI, merge; CH07 after X09 and W3 merge; exit harvest; line items; REL070.
 
 Every brief for code names the code-health rule (LINE07_RULES "Code health", DECISION LINE07-CH-1).
@@ -94,7 +99,7 @@ Every brief for code names the code-health rule (LINE07_RULES "Code health", DEC
 **Card actions of 12-17 07:3x all executed 07:55Z** (LINE07_DECISIONS; branch heads: X09 e8cde605, X10G 90c1758d, X11
 ced1a2f8, X17 bafc6fc0, PRISMA 2e1963b4, W3 72fba854). Amendment naming: DECISION LINE07-AMNUM-1.
 
-Cards open at hub: none. `ofs-line07-codehealth` signed A 08:09Z, VERIFIED by the orchestrator: wp/CH07 (gate row CH07);
+Cards open at hub: `ofs-line07-x09-n7` (filed about 14:25Z). `ofs-line07-codehealth` signed A 08:09Z, VERIFIED by the orchestrator: wp/CH07 (gate row CH07);
 `executed` is written when wp/CH07 merges.
 Waiting for the user: PrISMa WO4's Zenodo download approval. Parked to 0.8: K0e, K1, F5 start flash, batch interface,
 ADR 0080 D7.9 question.
