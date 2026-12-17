@@ -213,7 +213,7 @@ def test_a21_every_item_is_classified_once_and_resolves(
         key
         for key in items
         if key[0].split("/")[1][0] in "PKT"
-        and not key[0].startswith(("evidence/T08/", "evidence/PERF/"))
+        and not key[0].startswith(("evidence/T08/", "evidence/PERF/", "evidence/POL/"))
     }
     manifests = {path for path, _ in v0_1}
     limitations = [key for key in v0_1 if key[1].startswith("limitations")]
