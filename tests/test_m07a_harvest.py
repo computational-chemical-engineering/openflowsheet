@@ -145,7 +145,8 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: case; LINE07 STAB1-close, 2026-12-16) moves it.
 #: POL's and E0's manifests (c39f3d97, 3 limitations each, 0 non-pass checks; LINE07 POLE0-close,
 #: 2026-12-17) move it.
-#: X10G's manifest (58875472, 3 limitations, 0 non-pass checks; LINE07 X10G-WO4, 2026-12-17) moves it.
+#: X10G's manifest (58875472, 3 limitations, 0 non-pass checks; LINE07 X10G-WO4, 2026-12-17)
+#: moves it.
 HARVEST_SIZE = (133, 1349, 193)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"

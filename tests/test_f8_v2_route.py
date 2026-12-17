@@ -473,7 +473,8 @@ def _rows_before_f5wo2a(document: Any) -> Any:
     return json.loads(json.dumps(document).replace(f'turbine.{new}"', f'turbine.{old}"'))
 
 
-#: LINE07-X10G-WO3 (ruling S1-R2 (a)): `methods.json` gained `max_components` (ADR 0065 Amendment 8),
+#: LINE07-X10G-WO3 (ruling S1-R2 (a)): `methods.json` gained `max_components`
+#: (ADR 0065 Amendment 8),
 #: so the run's `data_lock_sha256` (the structure's `data_lock` row) and the composed method's
 #: `descriptor_sha256` (its `extensions_used` entry) moved. Their values before that move.
 FB04_DATA_LOCK_BEFORE_X10G: Final = (
@@ -519,7 +520,8 @@ FB04_ROWS_BEFORE_SL19B: Final = {
 
 
 def _data_lock_before_x10g(sources: list[Any]) -> list[Any]:
-    """`sources` with the `data_lock` row at its value before X10G-WO3 (`FB04_DATA_LOCK_BEFORE_X10G`)."""
+    """`sources` with the `data_lock` row at its value before X10G-WO3
+    (`FB04_DATA_LOCK_BEFORE_X10G`)."""
     return [
         [role, ident, FB04_DATA_LOCK_BEFORE_X10G if role == "data_lock" else sha]
         for role, ident, sha in sources
