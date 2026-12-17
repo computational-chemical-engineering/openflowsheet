@@ -115,12 +115,15 @@ def inlets(variant: variants.Variant) -> list[dict[str, Any]]:
     wide = box["candidates"][box["order"][0]]["bounds"]
     found: dict[tuple[Any, ...], dict[str, Any]] = {}
 
-    def add(label: str, member: str, inlet: StreamState, nudged: dict[str, Any]) -> None:
-        key = (*inlet.n, inlet.temperature, inlet.pressure)
+    def add(
+        label: str, member: str, inlet: StreamState, nudged: dict[str, Any], tubes: float = 1.0
+    ) -> None:
+        key = (*inlet.n, inlet.temperature, inlet.pressure, tubes)
         entry = found.setdefault(key, {"key": f"i{len(found):02d}", "labels": [], "boxes": []})
         entry["labels"].append(label)
         entry["boxes"].append(member)
         entry.update(n=list(inlet.n), T_K=inlet.temperature, P_Pa=inlet.pressure, nudged=nudged)
+        entry["n_tubes"] = tubes
 
     for name in box["order"]:
         for index, point in enumerate(box["candidates"][name]["points"]):
@@ -130,7 +133,8 @@ def inlets(variant: variants.Variant) -> list[dict[str, Any]]:
     for point in g11["points"]:
         if "V5" in (point.get("boxes") or []):
             inlet = StreamState(tuple(point["inlet_n_mol_s"]), point["T_in_K"], point["P_in_Pa"])
-            add(f"V5-{point['label']}", "V5", inlet, point.get("nudged") or {})
+            nudged = point.get("nudged") or {}
+            add(f"V5-{point['label']}", "V5", inlet, nudged, point["n_tubes"])
     ordered = list(found.values())
     for entry in ordered:
         entry["outside_V5"] = not V5_T[0] <= entry["T_K"] <= V5_T[1]
@@ -188,15 +192,20 @@ def _fields(document: dict[str, Any], timing: dict[str, Any]) -> dict[str, Any]:
         "wall_s": timing.get("wall_s"),
         "solve_s": timing.get("solve_s"),
         "certificate_wall_s": (diagnostics.get("certificate") or {}).get("wall_s"),
+        "certificate": diagnostics.get("certificate"),
+        "defect_round1": ((diagnostics.get("stages") or {}).get("S3") or {}).get("defect_round1"),
         "seconds_per_step": _seconds_per_step(diagnostics),
     }
 
 
-def _boundary(variant: variants.Variant, inlet: StreamState, work: Path, job: str) -> Any:
+def _boundary(variant: variants.Variant, inlet: StreamState, tubes: float, work: Path) -> Any:
     runner = ExperimentRunner(
-        ExperimentStore(work / "records", ListArtifactSink()), PrC1Provider(), CONTEXT, job_id=job
+        ExperimentStore(work / "records", ListArtifactSink()),
+        PrC1Provider(),
+        CONTEXT,
+        job_id="x09-box",
     )
-    outcome = runner.run(variant, inlet, COMPONENTS, 1.0)
+    outcome = runner.run(variant, inlet, COMPONENTS, tubes)
     entry: dict[str, Any] = {"envelope": dict(outcome.envelope), "attempts": len(outcome.attempts)}
     entry["outcome"] = outcome.envelope["status"]
     execution = dict(outcome.attempts[-1]["execution"]) if outcome.attempts else {}
@@ -204,12 +213,14 @@ def _boundary(variant: variants.Variant, inlet: StreamState, work: Path, job: st
     return entry
 
 
-def _direct(variant: variants.Variant, inlet: StreamState, work: Path, cold: bool) -> Any:
+def _direct(
+    variant: variants.Variant, inlet: StreamState, tubes: float, work: Path, cold: bool
+) -> Any:
     backend = OutOfProcessBackend(variant, test_environment=COLD_MARCH if cold else None)
     environment = backend.environment(work / "handshake")
     if environment.failure is not None:
         return {"outcome": "error", "execution_status": environment.failure.status}
-    tube = tube_inlet(inlet, 1.0, variant.sweep_ratio)
+    tube = tube_inlet(inlet, tubes, variant.sweep_ratio)
     direct = backend.evaluate(tube, work / "evaluation", LaunchProgress(), None)
     document = {
         "status": direct.status,
@@ -231,9 +242,10 @@ def run_task(task: dict[str, Any]) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix=f"x09-box-{task['run']}-{task['key']}-") as scratch:
         work = Path(scratch)
         if task["path"] == "boundary":
-            entry = _boundary(variant, inlet, work, f"x09-box-{task['run']}-{task['key']}")
+            entry = _boundary(variant, inlet, task["n_tubes"], work)
         else:
-            entry = _direct(variant, inlet, work, task["run"] == "cold_march")
+            cold = task["run"] == "cold_march"
+            entry = _direct(variant, inlet, task["n_tubes"], work, cold)
     entry["elapsed_s"] = time.perf_counter() - started
     return {"run": task["run"], "key": task["key"], **entry}
 
@@ -290,7 +302,7 @@ def _bitwise(first: dict[str, Any], second: dict[str, Any]) -> bool:
 def conservation(point: dict[str, Any], entry: dict[str, Any]) -> dict[str, Any]:
     """X09.R2 at an `ok` entry: the boundary's defect and Ar, CH4 against the inlet."""
     flows = entry["tube_outlet"]["flows"]
-    inert = [abs(flows[i] / point["n"][i] - 1.0) for i in (3, 4)]
+    inert = [abs(point["n_tubes"] * flows[i] / point["n"][i] - 1.0) for i in (3, 4)]
     return {"defect_rel": entry["envelope"].get("defect_rel"), "ar_ch4_rel": max(inert)}
 
 
