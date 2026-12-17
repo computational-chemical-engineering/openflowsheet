@@ -4132,3 +4132,10 @@ it. P1 code complete; next PERF-6.
   w3mm-mainref on w3-mainref, started ~02:20Z) and would have woken on the tree W3-MM2 now owns. Stopped the agent and
   killed both job process groups; W3-MM2 reruns its own suites. Lesson: at a reset, stop the previous agent's job
   groups, not only the agent.
+- 2026-12-17 ~03:45Z X11 specifier judged PASS: wp/X11 639427ba, tree clean, `x11_reference.py --check` PASS (19
+  claims, reproduced by the orchestrator), items 1-6 decided (§1.1-1.6), `derived` reconciled (X11-S-2/S-3: a
+  derivation, origin {measured} per D12), WO table §12 (WO1 Opus+reviewer fit core; WO2 Sonnet fit_record transports;
+  WO3 Sonnet estimated flag; WO4 FD1 if W3 merges first; WO5 close-out; WO6 Joback only on scope B), R-1105..R-1110
+  proposed (next free R-1111). Card `ofs-line07-x11-adr` requested from hub (A recommended: fit + flag in 0.7,
+  estimator and fetchers to 0.8; B +Joback; C +NIST fetcher). FD1 for W3 (profile w3 `ideal_gas_cp` origin
+  {computed} -> {measured}, five record SHAs re-pinned) queued as a W3 item after W3-MM2.
