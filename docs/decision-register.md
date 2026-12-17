@@ -20925,8 +20925,8 @@ witness with v2), or a measured cost that breaks the user's speed budget.
 ## R-1105: X11 rest in 0.7 is regression and the estimated flag; estimation and fetchers wait for 0.8 (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.1; generator
-`docs/derivations/scripts/x11_reference.py --check`, 19 claims; base d9afa91f. Status: **proposed**; the scope narrows
-card `ofs-line07-scope` B's "X11 rest", so it goes to the user as Q1 (registration 10.3), default A.)
+`docs/derivations/scripts/x11_reference.py --check`, 19 claims; base d9afa91f. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A); the scope narrows
+card `ofs-line07-scope` B's "X11 rest" (registration 10.3).)
 
 **Chosen.** 0.7: `fit_record` for the ideal-gas c_p correlation `cp_ig_poly4_theta`, and the estimated flag (search
 `origins`, run-evidence notice). 0.8: group-contribution estimation, web fetchers, X17's core record ids, other fit
@@ -20940,7 +20940,7 @@ consumer; X17 defers fetchers to 0.8); operations that could only answer "unsupp
 ## R-1106: "Derived" is a derivation, not an origin; c_p^0 fitted to a reference EOS is {measured} (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` sections 1.2, 1.2a, 9
-(X11-FD1); ADR 0061 D12 as written. Status: **proposed**.)
+(X11-FD1); ADR 0061 D12 as written. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A).)
 
 **Chosen.** No origin `derived`. W3's values map onto D4 per value: M and T_c, P_c {measured} direct; ω {measured}
 generated; b_k {measured} fitted. Origin classifies the cited source (a reference EOS: {measured}, D12, W1 P1 ruling 1);
@@ -20956,7 +20956,7 @@ too).
 ## R-1107: A fit is the correctly rounded exact least-squares solution, identified by its table's SHA (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` sections 1.3, 4, 5;
-ADR 0061 Amendment 1 item 1 (proposed). Status: **proposed**.)
+ADR 0061 Amendment 1 item 1. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A).)
 
 **Chosen.** Table `openflowsheet-fit-table-v1`, normalised by sorting, identified by `document_sha256`; inputs `{file,
 sha, path: null}`; exact rational OLS on c_p/R with R the exact decimal and θ = T/1000 exact; one correctly rounded
@@ -20973,7 +20973,7 @@ arithmetic is too slow (measured 0.51 s at 10 000 points).
 ## R-1108: Estimated data is flagged in search and in the run evidence, never in a verdict (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.4; ADR 0061
-Amendment 1 items 3 and 4 (proposed; item 4 amends ADR 0067 D6 by pointer). Status: **proposed**.)
+Amendment 1 items 3 and 4 (item 4 amends ADR 0067 D6 by pointer). Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A).)
 
 **Chosen.** `search_records` items gain `origins` (union over entries and Constants); `run-evidence.json` notices gain
 `estimated_data_read(<component>, <entry>)` per validation row of origin `estimated`. Certificate, verdict, identity and
@@ -20987,7 +20987,7 @@ obligations of the 0.8 estimator and of the v2 stream table amendment.
 ## R-1109: One new records operation, `fit_record` (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.5; ADR 0019
-Amendment 19 (proposed). Status: **proposed**.)
+Amendment 19. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A).)
 
 **Chosen.** `fit_record` (right `draft`, `POST /v1/records/fit`, MCP tool, CLI `records fit --request`), returning the
 existing `RecordRegistrationResult`, audited, idempotent by content.
@@ -21000,7 +21000,7 @@ existing `RecordRegistrationResult`, audited, idempotent by content.
 ## R-1110: Fetched records are identified by content and replay never fetches (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.6. Status:
-**proposed**; binding on the 0.8 fetcher package.)
+**accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x11-adr`, choice A, scope A); binding on the 0.8 fetcher package.)
 
 **Chosen.** Network facts only in D2's volatile set; replay resolves by SHA from the store stack, a miss is
 `data_unavailable`; CI never opens a connection (injected transport, recorded responses with their request and SHA);

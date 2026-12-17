@@ -154,6 +154,10 @@ untouched by review status. The run's report is its `RunResult` plus `run-eviden
 `EntryRead = (component, entry, record_sha256, validity: {variable: (lo, hi)})`, determined from the composed method's
 phase models and the point's active phases at the converged state; the evidence writer judges extrapolation from it.
 
+**X11 (ADR 0061 Amendment 1 item 4, Accepted 2026-12-17, card `ofs-line07-x11-adr` A):** the run evidence's
+`notices` gain `estimated_data_read(<component>, <entry>)` once per validation row whose origin contains `estimated`;
+outside every identity and every verdict, as this decision's other notices.
+
 ### D7. Per-platform reference records (after ADR 0025's classification step; F8-WO5)
 
 R0 is identical on every registered platform (ADR 0007 D3.3's registered set, as amended; ids spelled in ADR 0060
