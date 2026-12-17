@@ -1,6 +1,6 @@
-"""The reactor child of profile `M01-S123C-v1`: v3's child (`child.py`) with a continuation in
+"""The reactor child of profile `M01-S123C-v2`: v3's child (`child.py`) with a continuation in
 T_in from the request's projection onto V5's T interval (X09 design note
-`docs/design/X09-reactor-start.md` §4, §5.1, §5.2; registration §6; ADR 0070 D8, D10).
+`docs/design/X09-reactor-start.md` §4, §5.1, §5.2, §8; registration §6; ADR 0070 D8, D10).
 
 Run as `child.py` is (`<env>/venv/bin/python -I child_cont.py [--handshake]`, one fresh process
 per attempt) when a variant's `runner_sha256` is this file's. It loads the packaged `child.py`
@@ -18,8 +18,11 @@ most 20 K, each an adaptive group solve of at most 100 pseudo-steps warm from th
 fields, the last step at the request's own inlet; at the first refused step the rest of the path
 is skipped and one fixed-dt march (dt 0.5, 4000 steps) runs at the request from the last
 accepted fields (the fallback M; refused: the stage `continuation`); then S3, its second round,
-the certificate and the outlet exactly as the base's, at the request's inlet. Inside V5 the path
-is empty and every call, argument and inlet dictionary is the base's: the outlet is v3's bitwise.
+the certificate and the outlet exactly as the base's, at the request's inlet. One more trigger
+for the base's round 2 (§8, `round2_after_C`): after a non-empty path, when the first certificate
+refused and round 2 did not run (δ₁ at or below its threshold), round 2 runs verbatim on the same
+object and the repeated certificate decides. Inside V5 the path is empty and every call, argument
+and inlet dictionary is the base's: the outlet is v3's bitwise.
 
 **Evidence-only switch** `OFS_EVIDENCE_COLD_MARCH = "1"` (besides the base's two, read alike and
 keyed by the fingerprint's `env_allowlist`): S1, S2 and C are replaced by the march at the
@@ -76,7 +79,7 @@ C_MAX_STEPS = 100
 #: The solver profile this runner implements (design note §5.1); the variant's `profile` must
 #: equal it. S1, S2 and S3 are the base's, verbatim.
 PROFILE_C: dict[str, Any] = {
-    "id": "M01-S123C-v1",
+    "id": "M01-S123C-v2",
     "anchor": {
         "T_K": [653.15, 693.15],
         "rule": "T_a = min(max(T_in, 653.15), 693.15); S1 and S2 at the request's inlet with "
@@ -108,6 +111,13 @@ PROFILE_C: dict[str, Any] = {
         "refusal_stage": "continuation (the fallback refused)",
     },
     "S3": copy.deepcopy(base.PROFILE["S3"]),
+    "round2_after_C": {
+        "when": "the C path is not empty, certificate₁ refused and δ₁ <= "
+        "S3.round2.defect_threshold",
+        "polish": "S3.round2 verbatim on the same object",
+        "accepted": "S3 is accepted iff round 2 converged; the repeated certificate decides",
+        "at_most": 1,
+    },
     "acceptance": [
         "the continuation accepted (every step, or the fallback)",
         *base.PROFILE["acceptance"],
@@ -323,12 +333,41 @@ class ContReactor(base.Reactor):  # type: ignore[misc]
             stages["S3"],
             diagnostics,
         )
+        if refused == "certificate" and _round2_after_c(diagnostics):
+            refused, certificate = self._round2_after_certificate(second, target, meta, diagnostics)
         if refused == "S3" or certificate is None:
             return "S3"
         outlet = self.outlet(
             second, float(tube["temperature"]), float(tube["coolant_temperature"]), y_in
         )
         return certificate, outlet
+
+    def _round2_after_certificate(
+        self, second: Any, target: float, meta: Any, diagnostics: dict[str, Any]
+    ) -> tuple[str | None, dict[str, Any] | None]:
+        """§8's `round2_after_C`: the tail of the base's `after_s3` (round 2 on the same object,
+        S3's acceptance its convergence, certificate₂ decides), triggered by certificate₁'s
+        refusal; `diagnostics.certificate` holds certificate₁ on entry, the deciding one after."""
+        stage: dict[str, Any] = diagnostics["stages"]["S3"]
+        status, record = self._round2(second, target)
+        record["trigger"] = "certificate"
+        record["certificate_round1"] = diagnostics["certificate"]
+        stage["round2"] = record
+        stage["accepted"] = bool(record["converged"])
+        if not stage["accepted"]:
+            return "S3", None
+        started = time.perf_counter()
+        certificate = self.runner.certify_convergence_1d(second, status, meta)
+        elapsed = time.perf_counter() - started
+        diagnostics["certificate"] = base.certificate_diagnostics(certificate, elapsed)
+        return (None if base.certificate_passed(certificate) else "certificate"), certificate
+
+
+def _round2_after_c(diagnostics: dict[str, Any]) -> bool:
+    """§8's trigger beyond the base's, given certificate₁ refused: the C path is not empty and
+    round 2 did not run (δ₁ at or below its threshold); at most one round 2 per evaluation."""
+    ran = diagnostics["stages"]["S3"]["round2"] is not None
+    return bool(diagnostics["continuation"]["path_T_K"]) and not ran
 
 
 # -- main (the base `main` with this file's hash, `_configuration_c` and `ContReactor`) -----------

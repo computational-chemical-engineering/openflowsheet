@@ -181,7 +181,13 @@
         ],
         "rule": "T_a = min(max(T_in, 653.15), 693.15); S1 and S2 at the request's inlet with temperature and coolant_temperature set to T_a; at the request's own inlet when n = 0"
       },
-      "id": "M01-S123C-v1"
+      "id": "M01-S123C-v2",
+      "round2_after_C": {
+        "accepted": "S3 is accepted iff round 2 converged; the repeated certificate decides",
+        "at_most": 1,
+        "polish": "S3.round2 verbatim on the same object",
+        "when": "the C path is not empty, certificate\u2081 refused and \u03b4\u2081 <= S3.round2.defect_threshold"
+      }
     },
     "reactor": {
       "commit": "6089593464fc9bc2c0a0cb58e30ad5433ece6332",
@@ -191,7 +197,7 @@
       "repository": "https://github.com/computational-chemical-engineering/ammonia_synthesis_reactor",
       "used_by_reference": true
     },
-    "runner_sha256": "87a6c7f1f212bc0850c5082320ac9b45647bae18a91987f8141b6ea26848a9ea"
+    "runner_sha256": "15fb96f51ceede9b6eef295058379849eb8a1402ab8b1a603f209088ca92b583"
   },
   "execution": {
     "kill_grace_s": 2,

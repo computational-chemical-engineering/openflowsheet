@@ -81,7 +81,14 @@ def test_t2_the_profile_is_the_provisionals_with_the_bases_s1_s2_s3() -> None:
     profile = CONT.PROFILE_C
     provisional = _provisional()
     assert provisional.evaluation["profile"] == profile
-    assert profile["id"] == "M01-S123C-v1"
+    assert profile["id"] == "M01-S123C-v2"
+    assert profile["round2_after_C"] == {
+        "when": "the C path is not empty, certificate₁ refused and δ₁ <= "
+        "S3.round2.defect_threshold",
+        "polish": "S3.round2 verbatim on the same object",
+        "accepted": "S3 is accepted iff round 2 converged; the repeated certificate decides",
+        "at_most": 1,
+    }
     for name in ("S1", "S2", "S3"):
         assert profile[name] == BASE.PROFILE[name]
     assert profile["acceptance"][1:] == BASE.PROFILE["acceptance"]
@@ -145,10 +152,18 @@ TUBE = {
 }
 
 
-def _stub(cls: Any, refuse: Any = None, failing: str | None = None, cold: bool = False) -> Any:
+def _stub(
+    cls: Any,
+    refuse: Any = None,
+    failing: str | None = None,
+    cold: bool = False,
+    certificates: list[bool] | None = None,
+) -> Any:
     """`cls` (the base `Reactor` or `ContReactor`) without the pinned model. Model k's fields
     hold k, so a solve's start is the index of the model its fields came from (None: no fields).
-    `refuse(name, T)` makes that solve not accepted; `failing` names a solve that raises."""
+    `refuse(name, T)` makes that solve not accepted; `failing` names a solve that raises;
+    `certificates` are the certificates' verdicts in call order (default: every one passes)."""
+    verdicts = list(certificates or [])
     import numpy as np
 
     calls: list[dict[str, Any]] = []
@@ -207,7 +222,8 @@ def _stub(cls: Any, refuse: Any = None, failing: str | None = None, cold: bool =
 
     def certify(model: Any, status: Any, meta: Any) -> dict[str, Any]:
         calls.append({"name": "certificate", "model": model.index, "meta": meta})
-        return {"kpi_drift_ok": True, "kpi_drift_rel": {"NH3": 0.0}, "achieved_residual": 0.0}
+        passed = verdicts.pop(0) if verdicts else True
+        return {"kpi_drift_ok": passed, "kpi_drift_rel": {"NH3": 0.0}, "achieved_residual": 0.0}
 
     def outlet(model: Any, t_in: float, t_coolant: float, composition: list[float]) -> Any:
         calls.append({"name": "outlet", "model": model.index, "T": t_in, "coolant_T": t_coolant})
@@ -353,6 +369,80 @@ def test_t4_the_cold_march_switch_is_one_march_from_no_fields() -> None:
     assert _solves(calls)[:2] == [("M", 573.15, 0, None), ("S3", 573.15, 0, None)]
     assert "S1" not in document["diagnostics"]["stages"]
     assert document["diagnostics"]["continuation"]["cold_march"] is True
+
+
+def _sequence(calls: list[dict[str, Any]]) -> list[tuple[Any, ...]]:
+    """From S3 on: each call's name and model."""
+    first = next(i for i, call in enumerate(calls) if call["name"] == "S3")
+    return [(call["name"], call["model"]) for call in calls[first:]]
+
+
+def test_t4_a_refused_first_certificate_after_c_runs_round_2_on_the_same_model() -> None:
+    reactor, calls = _stub(CONT.ContReactor, certificates=[False, True])
+    document = _evaluate(reactor)
+    assert document["outcome"] == "outlet"
+    assert _sequence(calls) == [
+        ("S3", 5),
+        ("certificate", 5),
+        ("round2", 5),
+        ("certificate", 5),
+        ("outlet", 5),
+    ]
+    round2 = calls[-3]
+    assert round2["start"] == 4 and round2["options"]["steady_state_atol"] == pytest.approx(1e-7)
+    s3 = document["diagnostics"]["stages"]["S3"]
+    assert s3["round2"]["trigger"] == "certificate" and s3["accepted"] is True
+    assert s3["round2"]["certificate_round1"]["kpi_drift_ok"] is False
+    assert s3["defect_round1"] == 0.0
+    assert document["diagnostics"]["certificate"]["kpi_drift_ok"] is True
+
+
+def test_t4_a_refused_second_certificate_is_the_stage_certificate() -> None:
+    reactor, calls = _stub(CONT.ContReactor, certificates=[False, False])
+    document = _evaluate(reactor)
+    assert (document["outcome"], document["stage"]) == ("not_accepted", "certificate")
+    assert [name for name, _ in _sequence(calls)] == [
+        "S3",
+        "certificate",
+        "round2",
+        "certificate",
+        "outlet",  # read as the base reads it; the certificate's refusal decides
+    ]
+
+
+def test_t4_an_unconverged_round_2_after_c_is_the_stage_s3() -> None:
+    reactor, calls = _stub(
+        CONT.ContReactor, refuse=lambda name, t: name == "round2", certificates=[False]
+    )
+    document = _evaluate(reactor)
+    assert (document["outcome"], document["stage"]) == ("not_accepted", "S3")
+    assert [name for name, _ in _sequence(calls)] == ["S3", "certificate", "round2"]
+    assert document["diagnostics"]["stages"]["S3"]["accepted"] is False
+
+
+@pytest.mark.parametrize("cold", [False, True])
+def test_t4_no_round_2_after_a_refused_certificate_without_a_c_path(cold: bool) -> None:
+    tube = TUBE if cold else {**TUBE, "temperature": 673.15, "coolant_temperature": 673.15}
+    reactor, calls = _stub(CONT.ContReactor, cold=cold, certificates=[False, True])
+    document = _evaluate(reactor, tube)
+    assert (document["outcome"], document["stage"]) == ("not_accepted", "certificate")
+    assert [name for name, _ in _sequence(calls)] == ["S3", "certificate", "outlet"]
+    assert document["diagnostics"]["stages"]["S3"]["round2"] is None
+
+
+def test_t4_after_the_bases_round_2_a_refused_certificate_gets_no_second_round_2() -> None:
+    reactor, calls = _stub(CONT.ContReactor, certificates=[False, False, True])
+    reactor._defect = lambda model, composition: 1e-6  # δ₁ over the threshold: v3's trigger
+    document = _evaluate(reactor)
+    assert (document["outcome"], document["stage"]) == ("not_accepted", "certificate")
+    assert [name for name, _ in _sequence(calls)] == [
+        "S3",
+        "certificate",
+        "round2",
+        "certificate",
+        "outlet",  # read as the base reads it; the certificate's refusal decides
+    ]
+    assert "trigger" not in document["diagnostics"]["stages"]["S3"]["round2"]
 
 
 # -- T5 ----------------------------------------------------------------------------------------
