@@ -4000,3 +4000,11 @@ it. P1 code complete; next PERF-6.
   a high quality, i.e. also numerically efficient, process simulator." Recorded as a candidate for the 0.8 planning:
   ADR 0079 beyond Step 0 (K0e, acceptance card, K1 proper, then K2/K3 and a property-method kernel interface), with the
   parked F5 start flash (LINE07-F5-speed-stop) as its first measured customer. No work order in 0.7.
+- 2026-12-17 Correction (orchestrator): my chat answer said compiled kernels need a bitwise comparison with the Python
+  oracle. Wrong since ADR 0080 D6 (Accepted 12-14): kernels are judged by tolerance against the reference backend
+  (property fields within 2^-40 scaled, discrete results equal), switching a kernel on is a re-pin under D4, and only
+  same-fingerprint determinism (D2.1, D6.3) stays bitwise. The user (chat) doubts that a Python implementation must be
+  kept beside a C++ one. That is ADR 0080 D7.9 (a runnable reference backend on every platform: oracle and replay
+  backend). Open question for the 0.8 planning, with the kernel work: amend D7.9 to "one authoritative implementation
+  per method; C++-only methods tested against independent oracles". Default until amended: D7.9 stands. Needs an ADR
+  amendment and the user's card when it is taken up; nothing changes in 0.7.
