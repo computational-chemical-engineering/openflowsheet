@@ -241,6 +241,8 @@ def test_stab1_a2_stable_side_and_the_vanishing_state() -> None:
     report = _test("WH-338")
     _check_expected(report, expected["v2"])
     assert abs(_f(expected["v2"]["tm_min"]) - 0.0137120896) <= 1e-10
+    assert not report.near_threshold  # STAB1.A2 (ADR 0064 Am. 6): tm_min 0.0137 > 1e-7
+    assert report.tm_min is not None and report.tm_min > NEAR_BAND[1]
     _check_expected(_v1("WH-338"), expected["v1"])
     bubble = STAB1["values"]["bubble"]
     _, p, _, z = _where("WH-340")
@@ -252,7 +254,7 @@ def test_stab1_a2_stable_side_and_the_vanishing_state() -> None:
     job = _ideal(found)
     assert job is not None and found.tm_min == job.tm
     assert found.tm_min is not None and abs(found.tm_min) <= 1e-12
-    assert not found.near_threshold and abs(found.tm_min) < NEAR_BAND[0]
+    assert found.near_threshold  # STAB1.A2 (ADR 0064 Am. 6): the boundary is in the band
 
 
 # -- STAB1.A3, A4, A5: the panel --------------------------------------------------------------
