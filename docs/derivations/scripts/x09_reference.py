@@ -669,7 +669,7 @@ def main() -> dict:
         min(gaps) > mp.mpf("1e-3"),
         f"C14 registered T values distinct by > 1e-3 K (min {min(gaps)})",
     )
-    ref["claims"] = "C1-C14 asserted; see the generator"
+    ref["claims"] = "C1-C16 asserted; see the generator"
     return ref
 
 
