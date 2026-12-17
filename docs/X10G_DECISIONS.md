@@ -173,3 +173,18 @@ Amendment 8 (1)'s placement).
   (canonical 99c570b8 -> e31dbeb4, structural 0197e7e1 -> bbb27a33), F5D 5ee0b9cf -> 6a6e54a5 (a, b, c, via
   `model_version`; `X10G_MOVED`); FB-04 `model_version` @8bf7f33e -> @a961db2a, `structural_sha256` 0197e7e1 ->
   bbb27a33 (the f8 history tests undo `data_lock_sha256` and the descriptor: `_data_lock_before_x10g`).
+
+## X10G-WO4 (close-out; registration §13 row 4), 2026-12-17 (base 58875472)
+
+- DECISION X10G-WO4-1: the evidence directory and `work_package` are `X10g`, not `X10G`. The manifest schema's
+  pattern (`X[0-9]{2}[a-z]?`, ADR 0059 D1, pinned by `test_rid_a01_pattern_is_one_alternative_added`) admits no
+  upper-case suffix, and `test_evidence_manifests` requires directory name = `work_package`; the existing X10a, X10b,
+  X10c use the lower-case form. Alternative: widen the pattern by an `X10G` alternative (a schema change and its pinned
+  test; an ADR matter). Reversible by: renaming `evidence/X10g/` and the manifest field with that alternative.
+- DECISION X10G-WO4-2: the manifest's directory commit is 58875472 (the head the checks ran at, as E0's c39f3d97);
+  the WO4 commit itself carries manifest, harvest rows, `HARVEST_SIZE` (132, 1346, 193) -> (133, 1349, 193),
+  `docs/support-matrix.md` and the F6 closing line. Three limitations, 0 non-pass checks, all class P.
+- Gate (WO4, at 58875472): `coverage_matrix.py --check` clean, 132 triples, 50/50 VERIFIED, classes 50/3/13/44/22;
+  `tests/f6` 622 passed, 1 xfailed (`test_f6s_a4_quality_b25`, F6-W5b2b-F1), 0 failed, 749.78 s; F0 PASS (M1 50/50 ...
+  M9 42/42); `registry_builtin.py --check` clean (registry_sha256 eec7b884); `test_f1_builtin_identity.py` 6 passed.
+  Finding F3 closed: `docs/F6_DECISIONS.md`, last section.
