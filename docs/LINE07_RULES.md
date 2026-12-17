@@ -110,6 +110,8 @@
   300 s at most (shared API quota).
 - **Before any push** (Codex 12-12, triage 3.2a): `tests/test_f1_builtin_identity.py` and
   `scripts/registry_builtin.py --check` at the head to be pushed (a stale pin turned CI 48998122709 red on every leg).
+  Also `ruff check .` and `ruff format --check .` over the whole tree (CI's first step; three E501 comment lines
+  turned X10G's CI 50075398222 red on every leg after 3 h, DECISION LINE07-PUSH-LINT-1).
   A merge card names the manifest at the candidate head and the delta from the tested SHA (triage 3.2c).
 - **Admission is public:** an edit to a method's `coverage.feed` (or any input of `registry/capability.py`'s
   selection) changes which triples are admitted; list the affected triples in the work order's report for the

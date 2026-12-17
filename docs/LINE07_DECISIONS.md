@@ -4425,3 +4425,23 @@ it. P1 code complete; next PERF-6.
   (EFFECT_CLASSES; register_record's row is `{right: draft, class: register_record}`) or a new reference version.
 - Merge note: X11 and X17 both use chain link c_18 (`without_x11`, `without_x17`); the second to merge renumbers.
 - Launched X11-WO3 (sonnet-implementer, wp/X11 478a1e7a, `docs/briefs/LINE07-X11-WO3.md`).
+
+### 2026-12-17 17:30Z: X10G CI red on lint; X17-WO2 judged PASS; X17-WO3 launched
+
+- X10G CI 50075398222 at 7e1733b5: pytest green on all four legs (24326/20827/24292/21035 passed), `check.sh` red at
+  its first step, `ruff check`: three E501 lines (tests/test_f8_v2_route.py:476, :522, tests/test_m07a_harvest.py:148;
+  comment and docstring only), from X10G-WO3/WO4. Identity job red only because no check artifact existed. The
+  orchestrator's pre-push check missed it (ran registry + f1 only). Fixed by wrapping the lines (d57c253b; ruff and
+  format clean, harvest test 5 passed), pushed; CI 50114062886 polled every 300 s.
+- DECISION LINE07-PUSH-LINT-1: "Before any push" gains `ruff check .` and `ruff format --check .` over the whole tree
+  (LINE07_RULES). Alternative: rely on per-file ruff in briefs. Reversible by: removing the sentence.
+- X17-WO2 (opus-engineer) head 36658eab: S-KG `methods/transport/kinetic_gas.py`; A1 worst 4.4e-16, A2/A3 6.7e-16
+  (tol 1e-10); Đ symmetric bitwise, Đ(2P)=Đ(P)/2 to 1e-15; A4 bitwise; R1 ρ_r 0.18437870623; E4 fails A2 at all four
+  mixtures; B1 μ 7.388 %, λ nonpolar 8.248 %, polar 30.98 % (not gated); MX4 1e4 states 15.8 ms; tests/x17 82; surface
+  2549; touched incl. f4 774; F0 9/9; registry clean 96 descriptors; ruff, mypy 519 clean; codehealth 15 -> 15.
+  Moved (cause "X17-WO2 S-KG descriptor"): registry eb13fafa -> a3307b87, methods table b3d75119 -> 91e30d50, count
+  95 -> 96; catalogue (own commit efe3f74e) 0b8dac28 -> 8ece7c03. Proof vs 8eda6779: F5 1779/1779, PERF fresh 4/4,
+  FB-04 111/111. Orchestrator spot-check: reference G-Ar-300 μ is 1.05 % off CoolProp 8.0.0 (independent), and
+  λ/(3.75 R μ/M) = 1.00000000002. **X17-WO2 PASS.** Reviewer questions logged: Lucas F_P for Z_c > 0.292 (NaN path,
+  no registered component); property_not_provided params (to WO3).
+- Launched X17-WO3 (opus-engineer, wp/X17 36658eab, `docs/briefs/LINE07-X17-WO3.md`).
