@@ -4323,3 +4323,8 @@ it. P1 code complete; next PERF-6.
   X10G's WITH_STAB1 pin 47375d80 + main's LEGACY_YAML) and builtin-sha256.txt (regenerated eec7b884); f1 identity,
   perf2, f8 route, f6 structure + coverage 80 passed 8 skipped; registry clean; F0 PASS. Relaunched X09-WO5
   (opus-engineer, f95b3039); launched X10G-WO4 (sonnet-implementer, brief docs/briefs/LINE07-X10G-WO4.md).
+- 2026-12-17 X10G-WO4 judged PASS (sonnet-implementer, wp/X10G 705d2ad9): manifest evidence/X10g/58875472 tested
+  (directory X10g: schema pattern X[0-9]{2}[a-z]?, as X10a-c; accepted, X10G-WO4-1); 3 harvest rows, HARVEST_SIZE
+  (133, 1349, 193); support-matrix 0 problems; F6 closing line; f6 622/1 xfail; F0 PASS; registry clean.
+  Orchestrator rerun: envelope + harvest + manifests 861 passed 19 skipped. Launched the X10G reviewer pass (brief
+  docs/briefs/LINE07-X10G-review.md; diff 14b6d69c..705d2ad9).
