@@ -76,17 +76,25 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-At most 2 agents. Running at this write: X09-WO5 (opus-engineer, wp/X09 from f95b3039; WO3b PASS 2e529271) and X10G-WO3r (sonnet-implementer,
-resumed with ruling S1-R2, wp/X10G from 0cf17019). No CI running.
+**AGENT PAUSE until Thu 2026-12-17 13:00 CET (12:00Z)** (the user, 10:10 CET: "Pause agent work until the reset at 1PM.
+Make sure all can resume well at that time."). No new agent before then. X09-WO5 was stopped at launch (wp/X09 clean
+at f95b3039, nothing of it committed). X10G-WO3r (sonnet-implementer) was let finish its re-pin commit; if its report
+arrived before the reset, it is judged in LINE07_DECISIONS; otherwise judge it first (below, step 1).
 
-1. Judge each report on its brief's acceptance alone; log in LINE07_DECISIONS.
-2. (done) E0 merged 7a3d3afb. On X10G-WO3r's report: judge WO3 + WO3r together on WO3's brief, then X10G close-out (WO4).
-3. Next slots, in order: **X09-WO3b** (`docs/briefs/LINE07-X09-WO3b.md`: std.flash T-spec KeyError at
-   v2_compiled_run.py:577; X09.A13 as registered is a MISS until it passes), **X09-WO5** (`docs/briefs/LINE07-X09-WO5.md`;
-   after WO3b, same tree), X10G-WO3 (after the am8 ADR write), X11-WO1, W3-WO3a after X09's route is on wp/W3. Cards
-   signed later unlock: X10G-WO3 (am8), W3-WO2a/2c (w3-s1), X17 WO2-4, X11/PrISMa WOs, X09 merge (x09-fl1).
-4. Then per-branch reviewer, close-out, CI, merge; exit harvest; line items; REL070.
+From 13:00 CET, at most 2 agents, in this order:
+1. **X10G**: if WO3r reported, judge WO3 + WO3r together on `docs/briefs/LINE07-X10G-WO3.md`'s acceptance (pins
+   re-taken with causes (a)-(c) of ruling X10G-WO3-S1-R2; six tests pass; f6, perf2_reconstruct, f8_v2_route 0 failures;
+   F0). If WO3r did not finish (tree dirty or no re-pin commit at `git -C .claude/worktrees/x10g log`): commit nothing
+   of it, brief a fresh sonnet-implementer on `docs/briefs/LINE07-X10G-WO3r.md` + ruling S1-R2. Then merge main into
+   wp/X10G, then X10G close-out (WO4, Sonnet; registration §13 row 4).
+2. **X09-WO5** (opus-engineer, `docs/briefs/LINE07-X09-WO5.md` with its 12-17 addendum; wp/X09 f95b3039): a fresh
+   launch, about 60-70 min of runs. Then X09 close-out, reviewer (incl. X09-WO2-1 beta naming), CI, merge.
+3. Then: X11-WO1 (Opus; ADR 0061 Am. 1 Accepted, brief to write from X11-registration §12), X17-WO1, PrISMa WO1/WO2,
+   W3-WO2a (grammar, Opus; merge main into wp/W3 first: `tests/fixtures/registry/builtin-sha256.txt` conflicts,
+   regenerate it with `scripts/registry_builtin.py`), W3-WO3a after X09's route is on wp/W3.
+4. Then per-branch reviewer, close-out, CI, merge; CH07 after X09 and W3 merge; exit harvest; line items; REL070.
 
+Every brief for code names the code-health rule (LINE07_RULES "Code health", DECISION LINE07-CH-1).
 
 **Card actions of 12-17 07:3x all executed 07:55Z** (LINE07_DECISIONS; branch heads: X09 e8cde605, X10G 90c1758d, X11
 ced1a2f8, X17 bafc6fc0, PRISMA 2e1963b4, W3 72fba854). Amendment naming: DECISION LINE07-AMNUM-1.

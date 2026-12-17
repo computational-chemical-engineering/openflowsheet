@@ -4304,3 +4304,8 @@ it. P1 code complete; next PERF-6.
   point spec, start seed X09-WO3b-2). x09 46, f6 588/1 xfail, f5 667, surface 2545, F0 PASS. Orchestrator rerun: A13
   7 passed, 0 xfail. Codehealth v2_compiled_run +0.1 (X09-WO3b-4). main merged into wp/X09 f95b3039 (x09 46 passed,
   registry clean). Next: X09-WO5.
+- 2026-12-17 10:14 CET (09:14Z) The user paused agent work until the 13:00 CET reset. X09-WO5 stopped one minute after
+  launch (wp/X09 clean f95b3039, nothing committed; relaunch fresh after 13:00). X10G-WO3r let finish (mid re-pin
+  commit; a half-written tree would cost more). DECISION LINE07-PAUSE-1: stop the just-started agent, let the
+  near-finished one land. Alternative: stop both. Reversible by: n/a (WO5 relaunches from its brief). Resume order in
+  the state file's Next action.
