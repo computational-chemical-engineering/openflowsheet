@@ -4363,3 +4363,17 @@ it. P1 code complete; next PERF-6.
   (sonnet-implementer, wp/X17 ec3569d7, `docs/briefs/LINE07-X17-WO1.md`).
 - 14:40Z: `tests/f6` at wp/X10G 7e1733b5 (orchestrator, thread pins, serial): 633 passed, 1 xfailed (F6-W5b2b-F1), 0
   failures. **X10G-FIX judged PASS.** wp/X10G pushed; CI run 50075398222 (`ci`) at 7e1733b5, watched by a 300 s poll.
+
+### 2026-12-17 15:00Z: X17-WO1 STOP (identity); rulings LINE07-X17-WO1-R1..R5; X17-WO1b launched
+
+- X17-WO1 (sonnet-implementer) stopped as briefed, nothing committed (work uncommitted in the x17 tree): vocab-v2's
+  VERSION moves the built-in registry SHA (84ab0c02 -> 88a980fc) and every v2 model_version (vocabulary.py in
+  COMPILER_MODULES); four rights rows break the D11 pin (10 -> 14); the new kinds move the served digest (de241b22 ->
+  7c5cdcb6; 63 failed in the surface suites); 42 errors in test_t07_v17_c3_harness undiagnosed; Q1 unread. Judged a
+  correct STOP, not a miss.
+- Rulings (brief `docs/briefs/LINE07-X17-WO1b.md`): R1 accept X17-WO1-1..3; R2 rights rows accepted on the F3 ruling
+  round 1 reading (published constants with citations), D11 test extended not relaxed, design-lane check at the X17
+  reviewer pass; R3 re-pin under the pre-1.0 policy after the bitwise proof vs ec3569d7 (Q4 foresees it); R4 the
+  `without_x17` chain link moves forward from WO4 into WO1 and must restore the pre-X17 served digest exactly; R5
+  diagnose the harness errors against ec3569d7. Q1 stays an open fact; registered values stand.
+- Launched X17-WO1b (opus-engineer; Opus because R4 and R5 need judgment).
