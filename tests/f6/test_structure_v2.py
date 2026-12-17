@@ -197,6 +197,8 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: applies sheet C3's refusal; `docs/STAB1_DECISIONS.md` "STAB1F").
 #: -> c088e230 (wp/X17, WO1: `methods/vocabulary.py` (`vocab-v2`) and `units/__init__.py` (four
 #: kinds), ruling LINE07-X17-WO1-R3; `docs/X17_DECISIONS.md` X17-WO1-6).
+#: -> 2b18f1ac (wp/X17, WO3: `methods/compose.py`, per-(item, family) source routing;
+#: `docs/X17_DECISIONS.md` X17-WO3-10).
 #: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
@@ -207,7 +209,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "c088e2307a4025dc9fbc3e54da5bd9de7e6fb73f1898ec1e99a089e112f278f3"
+COMPILER_SHA256_PIN = "2b18f1acfb23252e266c28df637b8d19935700c50451aeaa5943b6bdd41175a9"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

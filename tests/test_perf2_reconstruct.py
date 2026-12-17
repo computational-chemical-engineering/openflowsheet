@@ -55,22 +55,30 @@ DRIFT: Final = (
 #: Re-taken on wp/X17 (WO1, ruling LINE07-X17-WO1-R3): `methods/vocabulary.py`'s `VERSION`
 #: (`vocab-v2`) is written into the five `methods.json` descriptors, so every registry digest that
 #: contains them moved (1b705c14 -> f77abad1; with STAB1's trial set c3fd6c6f -> c62bbb66).
-PRIOR_REGISTRY_PIN: Final = "f77abad1f2c32b4d1990e6dae3ced3ce5e478fe1ff96e57bdfb94d14bc02da3b"
+#: Re-taken on wp/X17 (WO3, X17-WO3-10): `methods/compose.py` is in the four composed methods'
+#: implementation sets, so their `self_sha256` moved (f77abad1 -> 5e47d675; c62bbb66 -> c147832f).
+PRIOR_REGISTRY_PIN: Final = "5e47d675ba23dcd8b833241a7eec2ce185c8eab595ecfc37c95d1eee98372164"
 #: The descriptor STAB1 added after PERF-2, and the head's registry without PERF-2's change but
 #: with it (wp/STAB1 close-out).
 STAB1_TRIAL_SET: Final = ("stability_trial_set", "F5-trials-v2", "1.0.0")
-#: The `property_source` X17-WO2 registered after PERF-2 (S-KG; left out with STAB1's trial set,
-#: so the pins below do not move for it).
-X17_SOURCE: Final = ("property_source", "transport.kinetic-gas-v1", "1.0.0")
-WITH_STAB1_REGISTRY_PIN: Final = "c62bbb66c90fde1920464f093b877af29998576a9c17f55f637a6c6090c5fd1c"
+#: The `property_source`s X17-WO2 and X17-WO3 registered after PERF-2 (S-KG, S-CP; left out
+#: with STAB1's trial set, so the pins below do not move for them).
+X17_SOURCES: Final = frozenset(
+    {
+        ("property_source", "transport.kinetic-gas-v1", "1.0.0"),
+        ("property_source", "transport.coolprop-v1", "1.0.0"),
+    }
+)
+WITH_STAB1_REGISTRY_PIN: Final = "c147832f97cfe997d1ec60f42376dc251b2d0f26207be28e0132ab9fa103dbf5"
 #: The data source whose implementation module E0 changed after PERF-2 (DECISION E0-3:
 #: `records/importers/legacy.py`, libyaml parse; built-in pin 7887fe75 -> 84ab0c02): its
 #: `self_sha256` is restored to the P0 sources' value with the method's (DECISION POLE0-CI1-1).
 LEGACY_YAML: Final = ("data_source", "legacy-yaml", "1.0.0")
 #: The pack's listing digest, independently verified by codex (PERF-2b-RES).
 PACK_LISTING_SHA256: Final = "ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316"
-#: Re-taken on wp/X17 (ruling LINE07-X17-WO1-R3, `vocab-v2`): 384910f3 -> b5d832cf.
-P0_SNAPSHOT_SHA256: Final = "b5d832cf137d2192de3c7365170b36a82b4d993663ce3b893872ceaa230f35bf"
+#: Re-taken on wp/X17 (ruling LINE07-X17-WO1-R3, `vocab-v2`): 384910f3 -> b5d832cf; (WO3,
+#: `methods/compose.py`, X17-WO3-10) -> 2c7532fc.
+P0_SNAPSHOT_SHA256: Final = "2c7532fcad22b055dba8b28f1273b8b8dd078ee1586ce98b293385a91a539a1a"
 HAS_P0_OBJECTS: Final = (
     subprocess.run(
         ["git", "-C", str(ROOT), "cat-file", "-e", f"{reconstruct.P0_SHA}^{{commit}}"],
@@ -234,14 +242,14 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
     # STAB1-WO1 registered `F5-trials-v2` after PERF-2 (ADR 0064 Amendment 5, D2.11; re-taken on
     # wp/STAB1, ADR 0080 D4): the head holds it, so it is left out with PERF-2's own change.
     # E0 changed `legacy-yaml`'s implementation after PERF-2 (DECISION E0-3): restored with it.
-    # X17-WO2 registered `transport.kinetic-gas-v1` after PERF-2: left out the same way.
-    restored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET, X17_SOURCE}), e0)
+    # X17-WO2 and X17-WO3 registered the two transport sources after PERF-2: left out the same way.
+    restored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET, *X17_SOURCES}), e0)
     pin = (ROOT / "tests/fixtures/registry/builtin-sha256.txt").read_text("utf-8").strip()
     assert restored["head_registry_sha256"] == pin != PRIOR_REGISTRY_PIN
     assert restored["registry_sha256"] == PRIOR_REGISTRY_PIN
-    with_stab1 = reconstruct.without_perf2(old, frozenset({X17_SOURCE}), e0)
+    with_stab1 = reconstruct.without_perf2(old, X17_SOURCES, e0)
     assert with_stab1["registry_sha256"] == WITH_STAB1_REGISTRY_PIN
-    unrestored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET, X17_SOURCE}))
+    unrestored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET, *X17_SOURCES}))
     assert unrestored["registry_sha256"] != PRIOR_REGISTRY_PIN  # E0's move is load-bearing
     import hashlib
 
@@ -407,11 +415,14 @@ STAB1F_MOVED: Final = {
 #: sides' `method_set_sha256`), and (b) `compiler_sha256` (`methods/vocabulary.py`,
 #: `units/__init__.py`: b85bace6 -> c088e230); nothing else. `x`, (id, result), check values and
 #: reasons equal to ec3569d7's (F5 cold, c1, c2, and the four PERF samples,
-#: `docs/X17_DECISIONS.md` X17-WO1-6). F4 (legacy) unmoved.
+#: `docs/X17_DECISIONS.md` X17-WO1-6). F4 (legacy) unmoved. Re-taken on wp/X17 (WO3, X17-WO3-10):
+#: `compiler_sha256` (`methods/compose.py`: c088e230 -> 2b18f1ac) and the composed methods'
+#: implementation digests move `model_version` only (F1 a041a302 -> af4f0e87, F5D 94a18b3a ->
+#: 9f72f558); `x`, outcome, verification status and `checks_sha256` equal to 36658eab's.
 X17_MOVED: Final = {
-    "F1-cold-1": "a041a302a27d9b8c87e6289e82583374a14b10435ec62772c0d1ff35810c95f2",
-    "F1-replay-1": "a041a302a27d9b8c87e6289e82583374a14b10435ec62772c0d1ff35810c95f2",
-    "F5D-cold-1": "94a18b3afabde810b41fe6bafaa32dc58d91fef5060999df51566da8a7ade0c3",
+    "F1-cold-1": "af4f0e87a77e0f7c22f80dcb4ce42f7b06023c036a6cc721cba5ba394d342988",
+    "F1-replay-1": "af4f0e87a77e0f7c22f80dcb4ce42f7b06023c036a6cc721cba5ba394d342988",
+    "F5D-cold-1": "9f72f55866f86b525a8692c42c21b42dc341e423a89c2cb8e7ee780f61c924e2",
 }
 STAB1_X_MOVED: Final = {
     "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",
