@@ -438,6 +438,11 @@ ATTRIBUTED_DATA = {
     "openflowsheet/_data/benchmarks/s05/components.yaml": (
         "2950a28ed5f1fcf87d27677f63f0a8734de1e0f7bd07d252f1ece5227bae5db7"
     ),
+    # X17-WO5: the transport parameter set, under the same rule, with its sources' citations
+    # (`X17_ATTRIBUTION`) in NOTICE beside its own path.
+    "openflowsheet/_data/benchmarks/x17/x17-transport-v1.json": (
+        "f0b3987c716028ee6a17359ad6226ae4c14915e6ec443bce1bba4c6c2122d7d0"
+    ),
 }
 IAPWS_ATTRIBUTION = (
     "\u00a9 2018 International Association for the Properties of Water and Steam",
@@ -501,10 +506,22 @@ WILSON_ATTRIBUTION = {
         "J. Chem. Eng. Data 38 (1993) 446-449, Table II",
     ),
 }
+#: X17-WO5: the citations NOTICE gives the transport parameter set (CoolProp's critical volumes,
+#: NSRDS-NBS 10's dipole moments, Lucas's quantum parameter).
+X17_ATTRIBUTION = {
+    "openflowsheet/_data/benchmarks/x17/x17-transport-v1.json": (
+        "the CoolProp library, version 8.0.0",
+        "Ind. Eng. Chem. Res. 53 (2014) 2498-2508",
+        "NSRDS-NBS 10 (1967)",
+        "Chem. Ing. Tech. 53 (1981) 959",
+    ),
+}
 #: The NOTICE before the Wilson section (bytes): it attributes the IAPWS file and neither of these.
 PRE_WILSON_NOTICE_BYTES = 2237
 #: The NOTICE before LINE07-SL-19b's section (bytes): it names no water record.
 PRE_SL19B_NOTICE_BYTES = 9207
+#: The NOTICE before X17-WO5's section (bytes): it names no transport parameter set.
+PRE_X17_NOTICE_BYTES = 10187
 
 
 def _attributed(name: str, content: bytes, notice: bytes) -> bool:
@@ -512,7 +529,9 @@ def _attributed(name: str, content: bytes, notice: bytes) -> bool:
     if path not in ATTRIBUTED_DATA:
         return False
     text = " ".join(notice.decode("utf-8").split())
-    strings = {**E01_ATTRIBUTION, **WILSON_ATTRIBUTION}.get(path, IAPWS_ATTRIBUTION)
+    strings = {**E01_ATTRIBUTION, **WILSON_ATTRIBUTION, **X17_ATTRIBUTION}.get(
+        path, IAPWS_ATTRIBUTION
+    )
     return (
         hashlib.sha256(content).hexdigest() == ATTRIBUTED_DATA[path]
         and path in text
@@ -553,6 +572,10 @@ def test_a32_no_third_party_data_in_the_sdist_or_the_wheel(built: dict[str, Path
             assert _attributed(water, contents[water], notice)
             assert not _attributed(water, contents[water], notice[:PRE_SL19B_NOTICE_BYTES])
             assert not _attributed(water, contents[water] + b"\n", notice)
+            transport = "openflowsheet/_data/benchmarks/x17/x17-transport-v1.json"
+            assert _attributed(transport, contents[transport], notice)
+            assert not _attributed(transport, contents[transport], notice[:PRE_X17_NOTICE_BYTES])
+            assert not _attributed(transport, contents[transport] + b"\n", notice)
         other = [
             name
             for name in members
