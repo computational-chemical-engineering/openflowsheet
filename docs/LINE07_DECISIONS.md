@@ -4652,3 +4652,19 @@ it. P1 code complete; next PERF-6.
   of component_set.parameter_sets. Open with defaults: WO1-F1 (A3 margin, reviewer); isotherm:<kind> foundation
   design-lane. DECISION-REQUEST `ofs-line07-prisma-r1` sent (A: ADR 0062 PRISMA-A2 three kinds; ADR 0061 Am. 2 phase
   null + solid_cp/solid_density; B: records to 0.8). Relaunched PRISMA-WO3b (sonnet) on §14; rule 0 is WO2's.
+
+### 2026-12-17 22:46Z: X09-WO7 judged PASS (W1 selected, v4 registered); card ofs-line07-x09-n7 executed; X09-WO6 launched
+
+- X09-WO7 (opus-engineer) head e6778f68: paydown 9fe0fb3c (child_cont.py debt 4.0 -> 1.0; 4 WO5 entries reproduced
+  bitwise); trigger + profile M01-S123C-v2 (adc78ce2); reactor_box.py records the trigger (15b790e6); WO5's record kept
+  as reactor-box-wo5.json; new record 7c920099; v4 registered fda0cc79 (document 075ff608...6ad9; T5, T6, T8, G6 (b)).
+  Box job x09-wo7-box 2230 s, 12 workers. R1 W1 21/21 and W2 21/21 in both runs; R2 122 ok, defect <= 2.11e-8; R3/DG0
+  21/21; R4 61/61; R6, DG2 none; DG1 1.21e-7; DG3 fired only at i10, i20, i35, the other 209 entries bitwise WO5's;
+  DG4 cert2 2.23e-8 / 7.93e-8 / 5.06e-8. tests/x09 95; touched 207 + f1 6; registry clean; F0 PASS nothing moved;
+  surface 2545; ruff, format, mypy clean. Orchestrator spot-check: record summary selected_box W1, candidates W1 [21,
+  21], W2 [21, 21], DG4 values and DG3 compared 209 differ [] as reported. **X09-WO7 PASS.** For the reviewer:
+  X09-WO7-6 (v4 timeout_s 7560 from §5.3's formula, max s/pseudo-step 0.819 from a one-step round-2 stage incl.
+  setup; median would give ~2500 s; no rerun needed to change it).
+- Card ofs-line07-x09-n7: executed written (v5; first write carried a wrong timestamp, corrected at once).
+- Launched X09-WO6 close-out (sonnet, `docs/briefs/LINE07-X09-WO6.md`): ledger, manifest, harvest, CHANGELOG. Then the
+  X09 reviewer (X09-WO2-1 beta naming, X09-WO7-6 timeout), CI, merge.

@@ -86,11 +86,9 @@ if lost, rerun `pytest tests/f6 -q` in the x10g worktree with thread pins).
 At most 2 agents, in this order:
 1. **X10G**: MERGED 2dc25d27, main pushed. **X11**: main merged (c5a28525), pushed, CI 50159229878 running; when
    green: merge into main, F0, push, remove worktree.
-2. **X09**: WO5 PASS (box none, c30df860). Card `ofs-line07-x09-n7` signed A: X09-R1 chose a round-2 trigger (design §8); X09-WO7 running (box rerun
-   inside); then close-out, reviewer, CI, merge; executed on the card after the selection. On A: architect/specifier pass picks the fix, then one WO, box
-   rerun. On B: remove child_cont.py + CHILD_SCRIPTS entry (X09-WO5-3), close-out, reviewer (incl. X09-WO2-1 beta
-   naming), CI, merge.
-3. **X09-WO7 and PRISMA-WO3b (sonnet, on registration §14 R1; wp/PRISMA f801185b) running; card `ofs-line07-prisma-r1` pending (merge gate); PRISMA-WO2 next (composition wiring rule 0 + flash); X17 part 2 waits on its card; X11 waits on its description card.** Then (fit_record.md design review; V17-c3 effect_classes row; X17/X11 both c_18) + human description card, X17-WO4, PrISMa WO2 (after WO1), WO3, W3-WO2a (grammar,
+2. **X09**: WO7 PASS (W1 selected, v4 registered, e6778f68); card x09-n7 executed. X09-WO6 close-out running;
+   then reviewer (X09-WO2-1, X09-WO7-6), fix round, merge main into wp/X09, CI, merge.
+3. **X09-WO6 and PRISMA-WO3b (sonnet, on registration §14 R1; wp/PRISMA f801185b) running; card `ofs-line07-prisma-r1` pending (merge gate); PRISMA-WO2 next (composition wiring rule 0 + flash); X17 part 2 waits on its card; X11 waits on its description card.** Then (fit_record.md design review; V17-c3 effect_classes row; X17/X11 both c_18) + human description card, X17-WO4, PrISMa WO2 (after WO1), WO3, W3-WO2a (grammar,
    Opus; merge main into wp/W3 first: `tests/fixtures/registry/builtin-sha256.txt` conflicts, regenerate with
    `scripts/registry_builtin.py`), W3-WO3a after X09's route is on wp/W3.
 4. REL070 gains `msg_catalogue.py freeze` + `check` at the RC head (X11 review ruling 4b) and closing X17's Q1
