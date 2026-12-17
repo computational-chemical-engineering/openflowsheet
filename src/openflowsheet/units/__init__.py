@@ -109,6 +109,10 @@ _KIND_DIMENSIONS: Final[dict[str, Dimension]] = {
     "enthalpy_flow": (2, 1, -3, 0, 0, 0, 0),
     "mass_fraction": (0, 0, 0, 0, 0, 0, 0),
     "number_flow": (0, 0, -1, 0, 0, 0, 0),
+    # ADR 0062 Amendment PRISMA-A2 (PRISMA-WO3).
+    "specific_amount": (0, -1, 0, 0, 1, 0, 0),
+    "reciprocal_pressure": (1, -1, 2, 0, 0, 0, 0),
+    "mass_density": (-3, 1, 0, 0, 0, 0, 0),
 }
 
 _KIND_SI_UNITS: Final[dict[str, str]] = {
@@ -139,6 +143,9 @@ _KIND_SI_UNITS: Final[dict[str, str]] = {
     "enthalpy_flow": "W",
     "mass_fraction": "1",
     "number_flow": "1/s",
+    "specific_amount": "mol/kg",
+    "reciprocal_pressure": "1/Pa",
+    "mass_density": "kg/m3",
 }
 
 _KIND_LOWER_BOUNDS_EXCLUSIVE: Final[dict[str, float | None]] = {
@@ -169,6 +176,9 @@ _KIND_LOWER_BOUNDS_EXCLUSIVE: Final[dict[str, float | None]] = {
     "enthalpy_flow": None,
     "mass_fraction": None,
     "number_flow": None,
+    "specific_amount": None,
+    "reciprocal_pressure": None,
+    "mass_density": 0.0,
 }
 
 KINDS: Final[Mapping[str, Dimension]] = MappingProxyType(_KIND_DIMENSIONS)

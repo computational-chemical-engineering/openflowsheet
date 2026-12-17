@@ -129,6 +129,11 @@ additively** — the route value `v2_compiled` and its sentence in `get_job_resu
 additions removed first (`without_f8_route`, `tests/f8_route_schema_support.py`) the list is F6's
 served digest `046edf69…` exactly (`test_f8_routes_surface_move_decomposes_onto_f6s`), and every
 decomposition below holds as before.
+**PRISMA-WO3 (ADR 0062 Amendment PRISMA-A2) widens it once more, additively** — three quantity
+kinds and one sentence in the kind enum `list_models`' `outputSchema` embeds — so the served digest
+moves to `PRISMA_SERVED_SHA256`. With them removed first (`without_prisma`,
+`tests/prisma_schema_support.py`) the list is SL-18d's served digest `46ab5311…` exactly
+(`test_prisma_surface_move_decomposes_onto_sl18ds`), and every decomposition below holds as before.
 """
 
 from __future__ import annotations
@@ -153,6 +158,7 @@ from m02_schema_support import without_m02
 from m04_schema_support import without_m04
 from msg_schema_support import MSG_OPERATIONS, without_msg
 from opt_schema_support import OPT_DESCRIPTIONS, pre_opt_text, without_opt
+from prisma_schema_support import without_prisma
 from st_schema_support import ST_OPERATIONS, without_st
 from x02_schema_support import without_x02
 from x04_schema_support import X04_DESCRIPTIONS, pre_x04_text, without_x04
@@ -250,6 +256,11 @@ F6_SERVED_SHA256 = "046edf692ea61e920898523755b61847f7e6882e80d6f73d8ded72cc1e4f
 #: measured at SL-18d on `wp/F8` over F6's list (`scripts/m07a_rc.py`'s `D_17`). Without them it is
 #: `F6_SERVED_SHA256` (c_17 onto c_16).
 F8_ROUTE_SERVED_SHA256 = "46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab"
+#: PRISMA-WO3 (ADR 0062 Amendment PRISMA-A2; registration 14.3): the served digest with the three
+#: isotherm kinds and one sentence appended to the kind enum that `list_models`' `outputSchema`
+#: embeds, measured at PRISMA-WO3 on `wp/PRISMA` over SL-18d's list (`scripts/m07a_rc.py`'s
+#: `D_18`). Without them it is `F8_ROUTE_SERVED_SHA256` (c_18 onto c_17).
+PRISMA_SERVED_SHA256 = "68933ab5f9081a8d3b0e3e511be725d31fcd52f57bdaebee55fb698927bd9369"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -285,10 +296,18 @@ def _tools(mcp: ModuleType) -> list[dict[str, Any]]:
     return [tool.model_dump(mode="json", exclude_none=True) for tool in mcp.tools()]
 
 
+def _before_prisma(mcp: ModuleType) -> list[dict[str, Any]]:
+    """The served tool list without the three isotherm kinds and their sentence
+    (`without_prisma`), SL-18d's list."""
+    stripped = without_prisma(_tools(mcp))
+    assert isinstance(stripped, list)
+    return stripped
+
+
 def _before_f8_route(mcp: ModuleType) -> list[dict[str, Any]]:
     """The served tool list without SL-18d's route value and its sentence (`without_f8_route`),
     F6's list."""
-    stripped = without_f8_route(_tools(mcp))
+    stripped = without_f8_route(_before_prisma(mcp))
     assert isinstance(stripped, list)
     return stripped
 
@@ -863,7 +882,7 @@ def test_f8_routes_surface_move_decomposes_onto_f6s(mcp: ModuleType) -> None:
     one tool that moved is `get_job_result`, in exactly its output schema's `solve_path`: the value
     `v2_compiled` appended to the enum and one sentence appended to its description, nothing
     else. No served schema lists the offered policies, so `F6-compiled-v1` appears nowhere."""
-    served = _tools(mcp)
+    served = _before_prisma(mcp)
     stripped = without_f8_route(served)
     assert _digest(served) == F8_ROUTE_SERVED_SHA256
     assert _digest(stripped) == F6_SERVED_SHA256
@@ -882,6 +901,26 @@ def test_f8_routes_surface_move_decomposes_onto_f6s(mcp: ModuleType) -> None:
     assert route["enum"] == [*PRE_F8_ROUTES, F8_ROUTE] and prior["enum"] == list(PRE_F8_ROUTES)
     assert route["description"] == prior["description"] + F8_ROUTE_SENTENCE
     assert json.dumps(served).count(F8_ROUTE) == 2  # the enum value and the sentence
+
+
+def test_prisma_surface_move_decomposes_onto_sl18ds(mcp: ModuleType) -> None:
+    """PRISMA-WO3 (ADR 0062 Amendment PRISMA-A2; registration A26): the served list is
+    `PRISMA_SERVED_SHA256`; minus the three isotherm kinds and their sentence it is SL-18d's
+    (`F8_ROUTE_SERVED_SHA256`). No tool was added and no tool's name or description text changed;
+    the one tool that moved is `list_models`, in exactly its output schema's two kind enums, each
+    by the three kinds at its end and one appended sentence."""
+    served = _tools(mcp)
+    stripped = without_prisma(served)
+    assert _digest(served) == PRISMA_SERVED_SHA256
+    assert _digest(stripped) == F8_ROUTE_SERVED_SHA256
+    assert [(t["name"], t["description"]) for t in served] == [
+        (t["name"], t["description"]) for t in stripped
+    ]
+    moved = [(t, u) for t, u in zip(served, stripped, strict=True) if t != u]
+    assert tuple(t["name"] for t, _ in moved) == ("list_models",)
+    ((tool, before),) = moved
+    assert tool["inputSchema"] == before["inputSchema"]
+    assert json.dumps(served).count("mass_density") == 2  # the two kind enums
 
 
 def test_a26_the_model_facing_size_of_the_tool_list(mcp: ModuleType) -> None:

@@ -4,15 +4,15 @@
 expect_error: kind
 document:
   value: 1.0
-  unit: kg/m3
+  unit: T
   dimension:
-  - -3
+  - 0
   - 1
+  - -2
   - 0
   - 0
+  - -1
   - 0
-  - 0
-  - 0
-  kind: mass_density
-  meaning: Mass density, which no SYN-001 model needs and which is not registered
+  kind: magnetic_flux_density
+  meaning: Magnetic flux density, which no model needs and which is not registered
   role: fixed
