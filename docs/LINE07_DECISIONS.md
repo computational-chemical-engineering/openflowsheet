@@ -4120,3 +4120,6 @@ it. P1 code complete; next PERF-6.
 - 2026-12-17 Hub filed `ofs-line07-x17-adr` (rec A, hub concurs). Hub's card note adopted as a requirement of X17-WO5
   (close-out): the reported, ungated deviations against CoolProp (viscosity 7.4 %, conductivity 8.2 % non-polar, 31 %
   water) are stated in the user documentation of the transport sources, not only in the manifest.
+- 2026-12-17 ~02:55Z Resumed after reset. POLE0 CI 49955846580 still in progress (four check legs + default-install
+  running; codehealth success). Launched W3-MM2 (opus-engineer, brief `docs/briefs/LINE07-W3-MM2.md`, worktree w3 at
+  5597418b) in slot 1 and X11-rest recon (recon, brief `docs/briefs/LINE07-X11-recon.md`) in slot 2.
