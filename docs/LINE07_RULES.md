@@ -104,9 +104,10 @@
   runs go through `.claude/skills/line07/run.sh` (one summary line, log in a file, PID recorded), **never** `nohup`,
   `setsid` or a scratchpad script of your own: run.sh registers the job with hub's jobwatch (procedure
   `~/session_communicator/shared/procedures/jobwatch.md`). Set `LINE07_EXPECT=<seconds>` for any run over an hour
-  (jobwatch kills at 3x; default 7200), `LINE07_CORES=<n>` if it uses more than one, no `LINE07_QUIET` (jobwatch's quiet
-  windows are not enabled on TR09: jobrun refuses `--quiet`; timing runs get a quiet host arranged by hand, no agent
-  or test job running). GitHub: poll CI every
+  (jobwatch kills at 3x; default 7200), `LINE07_CORES=<n>` if it uses more than one. `LINE07_QUIET=1` (jobwatch v2,
+  2026-12-17) only for PERF timings, at night, at most 30 min, one at a time, and only after telling hub; otherwise a
+  quiet host is arranged by hand (no agent or test job running). A withdrawn job is stopped with `jobrun --cancel NAME
+  REASON` (no alert). GitHub: poll CI every
   300 s at most (shared API quota).
 - **Before any push** (Codex 12-12, triage 3.2a): `tests/test_f1_builtin_identity.py` and
   `scripts/registry_builtin.py --check` at the head to be pushed (a stale pin turned CI 48998122709 red on every leg).
