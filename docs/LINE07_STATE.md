@@ -77,8 +77,8 @@ with F8), one per package at its widening end.
 ## Next action (the only one)
 
 Running at this write: X17-WO5 close-out (sonnet-implementer, wp/X17 from 62d63a0b; WO1-WO4 PASS). Then the X17 reviewer. X11 at b45dc399: all WOs, review, fix PASS; design-lane description review recorded.
-Waits on card `ofs-line07-x11-desc-human` (on VERIFIED A: record the human review in REVIEW.json), then pre-push
-checks (whole-tree ruff), push, CI, merge (X11 renumbers c_18 -> c_19 if X17 merges first).
+Human review recorded (b143aac4). After X10G merges: merge main into wp/X11, pre-push checks (whole-tree ruff,
+registry, f1), push, CI, merge (X11 renumbers c_18 -> c_19 if X17 merges first).
 /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/34420b93-845e-4f9c-85d8-3a9afbbdb06b/scratchpad/x10gfix_f6.log;
 if lost, rerun `pytest tests/f6 -q` in the x10g worktree with thread pins).
 
@@ -86,8 +86,8 @@ At most 2 agents, in this order:
 1. **X10G**: fix round 7e1733b5 PASS. CI 50075398222 red on ruff E501 only (pytest green); fixed d57c253b; CI 50114062886 running,
    polled every 300 s. When green on all four legs: merge into main (standing approval), F0 on main, push main, remove
    the x10g worktree; refresh the manifest only if the merge needs it.
-2. **X09**: WO5 PASS (box none, c30df860). Parked on card `ofs-line07-x09-n7` (hub filed; rec A one more hot-side start
-   round; B close with no box, child_cont.py leaves). On A: architect/specifier pass picks the fix, then one WO, box
+2. **X09**: WO5 PASS (box none, c30df860). Card `ofs-line07-x09-n7` signed A: launch architect `docs/briefs/LINE07-X09-R1.md`
+   at the next free slot. On A: architect/specifier pass picks the fix, then one WO, box
    rerun. On B: remove child_cont.py + CHILD_SCRIPTS entry (X09-WO5-3), close-out, reviewer (incl. X09-WO2-1 beta
    naming), CI, merge.
 3. **X17-WO5b and PRISMA-WO1 (opus-engineer, wp/PRISMA 8fca10ed) running; X11 waits on its description card.** Then (fit_record.md design review; V17-c3 effect_classes row; X17/X11 both c_18) + human description card, X17-WO4, PrISMa WO2 (after WO1), WO3, W3-WO2a (grammar,
@@ -100,7 +100,7 @@ Every brief for code names the code-health rule (LINE07_RULES "Code health", DEC
 **Card actions of 12-17 07:3x all executed 07:55Z** (LINE07_DECISIONS; branch heads: X09 e8cde605, X10G 90c1758d, X11
 ced1a2f8, X17 bafc6fc0, PRISMA 2e1963b4, W3 72fba854). Amendment naming: DECISION LINE07-AMNUM-1.
 
-Cards open at hub: `ofs-line07-x09-n7` (filed about 14:25Z), `ofs-line07-x11-desc-human` (sent 20:09Z). `ofs-line07-codehealth` signed A 08:09Z, VERIFIED by the orchestrator: wp/CH07 (gate row CH07);
+Cards open at hub: none unexecuted except `ofs-line07-x09-n7` (signed A, VERIFIED; executed after the box rerun). `ofs-line07-x11-desc-human` executed. `ofs-line07-codehealth` signed A 08:09Z, VERIFIED by the orchestrator: wp/CH07 (gate row CH07);
 `executed` is written when wp/CH07 merges.
 Waiting for the user: PrISMa WO4's Zenodo download approval. Parked to 0.8: K0e, K1, F5 start flash, batch interface,
 ADR 0080 D7.9 question.

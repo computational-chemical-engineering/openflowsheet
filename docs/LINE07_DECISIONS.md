@@ -4544,3 +4544,13 @@ it. P1 code complete; next PERF-6.
 - 20:10Z: hub filed `ofs-line07-x11-desc-human` (rec A); its flag on "a legacy. source id" answered: intentional (the
   reserved `legacy.` prefix); a wording change is B. Launched PRISMA-WO1 (opus-engineer, wp/PRISMA 8fca10ed,
   `docs/briefs/LINE07-PRISMA-WO1.md`; premise check Q2 first).
+
+### 2026-12-17 20:20Z: cards ofs-line07-x09-n7 and ofs-line07-x11-desc-human signed A, VERIFIED
+
+- `ofs-line07-x11-desc-human`: VERIFIED A (key 032ee0a5ae620a90, signed 20:18:36Z). Human review of fit_record.md at
+  ca6f9fde recorded in REVIEW.json (wp/X11 b143aac4); test_t08_w2_description_reviews 1 passed; executed written (card
+  v6). X11 is complete on the branch; push after X10G merges and main is merged into wp/X11 (one CI run on the merged
+  state).
+- `ofs-line07-x09-n7`: VERIFIED A (signed 20:17:42Z): one more hot-side start round. Design brief
+  `docs/briefs/LINE07-X09-R1.md` (architect) written; launches at the next free agent slot (X17-WO5b and PRISMA-WO1
+  running). executed is written when the box rerun has selected (or not).
