@@ -154,3 +154,10 @@ Amendment 8 (1)'s placement).
   (LINE07_RULES): step 0b must live in `registry/capability.py` (Amendment 8 (1)), a COMPILER_MODULES file, so
   `compiler_sha256` and the digests that carry it move. Re-take in one commit after a bitwise proof of x, check values,
   reasons and outcomes against 90c1758d, as STAB1F fbff2b0f. Work order `docs/briefs/LINE07-X10G-WO3r.md` (on main).
+- DECISION X10G-WO3-S1-R2 (orchestrator, 2026-12-17, on WO3r's STOP): in scope of the registered move, each with its
+  named cause and with x, state values (hex), check values, reasons, outcomes and r0 bitwise equal at 361b82c4 vs
+  90c1758d (F5 cold, c1, c2; FB-04): (a) `registry_sha256` and the `data_lock` source row, from `methods.json`'s
+  `max_components: 1` (Amendment 8 (1); the amendment names the registry digest as re-pinned); (b) FB-04's unit
+  source rows (feed, sink, turbine), from `units_v2/manifest.py`'s bytes (Amendment 8 (2), `min_components`);
+  (c) `compiler_sha256` and what carries it via `model_version`. Re-take all in one commit with these causes. Any
+  other moved digest, or any numeric difference in the perf2 `fresh` sample (F1 cold/replay, F5D), is still a STOP.
