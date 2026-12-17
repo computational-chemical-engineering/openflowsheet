@@ -31,6 +31,8 @@ from typing import Any, Final
 import numpy as np
 from numpy.typing import NDArray
 
+from openflowsheet.methods.transport.results import Refusal, Served
+
 __all__ = [
     "ITEMS",
     "PHASES",
@@ -102,16 +104,6 @@ REFUSAL_CODES: Final = (
 
 
 @dataclass(frozen=True, slots=True)
-class Refusal:
-    """A typed refusal: a catalogued code and its params. The caller maps it to the registry's
-    `Coded`; this module imports nothing above `numpy` (repo-layers: `methods` sits below
-    `registry`), so its implementation set is itself."""
-
-    code: str
-    params: Mapping[str, str]
-
-
-@dataclass(frozen=True, slots=True)
 class KineticGasParameters:
     """The records' inputs, in component order; NaN where a record does not give one."""
 
@@ -122,15 +114,6 @@ class KineticGasParameters:
     cp_coefficients: tuple[tuple[float, ...], ...]
     #: The `REQUIRES` names each component's records do not give.
     missing: tuple[frozenset[str], ...]
-
-
-@dataclass(frozen=True, slots=True)
-class Served:
-    """One item over N states: `values` (N,) for `mu` and `lambda`, (N, pairs) for `D_ms`, NaN
-    at a refused state; `refusals` the typed refusal of each state, None where served."""
-
-    values: Array
-    refusals: tuple[Refusal | None, ...]
 
 
 def parameters_from_records(
