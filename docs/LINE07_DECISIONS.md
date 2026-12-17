@@ -4204,3 +4204,14 @@ it. P1 code complete; next PERF-6.
   after X10G-WO3 on main (after card am8); the state file's W3 order missed it. Routed: specifier W3-S1 (ADR 0065
   Amendment 9 Proposed + §2.1/2.2 edits + card text), brief `docs/briefs/LINE07-W3-S1.md`. A miss for the brief:
   it named WO2 without checking X10G's ordering or the parameter grammar.
+- 2026-12-17 04:59Z W3-S1 judged PASS (specifier, wp/W3 c53ed777): ADR 0065 Amendment 9 Proposed (reactions by reference
+  from revision reaction_sets, `key` values_from reactants, `split_top` index carried; reactor outlet T and separator
+  dew/bubble as derived specifications, blocks C+5 and 2C+7 regular at every pattern; certificate gains the ν ξ term
+  (else 201.6 mol/s miss at R-100) and n_O >= 0; `reaction_heat_datum` as an evidence notice per ADR 0067 D6).
+  Orchestrator rerun: w3_s1_zero_flow.py --check PASS (9 claims), w3_vcm_reference.py --check PASS. R-1117..R-1120
+  proposed (next free R-1121). New W3 WOs: WO2a, WO3a now; WO2c after WO2a; WO2b after WO2a+WO2c+X10G-WO3; WO3b after
+  WO2a+WO3a+X09-WO2+X10G-WO3. Card `ofs-line07-w3-s1` requested from hub (A rec; B stoich param; C defer; D refuse);
+  correction sent: B changes WO2a, so only WO3a is option-independent (except C).
+- DECISION LINE07-W3-order: W3-WO3a waits for X09-WO2 (both edit phase/multiphase.py PBETA paths; X09 decision 4
+  "implemented once"). Alternative: run in parallel and merge. Reversible by: start WO3a any time.
+- X10G-WO1 launched (opus-engineer, `docs/briefs/LINE07-X10G-WO1.md`). Running: X09-WO2, X10G-WO1; CI 49974831890.
