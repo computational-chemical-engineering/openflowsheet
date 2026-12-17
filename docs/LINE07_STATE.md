@@ -76,33 +76,38 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-Running at this write: X09-WO7 (opus-engineer, wp/X09 180cf187). X17-FIX part 1 PASS (wp/X17 dc6b5284). Part 2 (M2 routing + ADR texts, brief
-`docs/briefs/LINE07-X17-FIX.md` part 2) waits on card `ofs-line07-x17-routing`: on VERIFIED, launch it fresh (opus). PRISMA-WO1 PASS (b2467c1e); WO2 next (carries WO1-2 composition wiring). X11 at b45dc399: all WOs, review, fix PASS; design-lane description review recorded.
-Human review recorded (b143aac4). After X10G merges: merge main into wp/X11, pre-push checks (whole-tree ruff,
-registry, f1), push, CI, merge (X11 renumbers c_18 -> c_19 if X17 merges first).
-/tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/34420b93-845e-4f9c-85d8-3a9afbbdb06b/scratchpad/x10gfix_f6.log;
-if lost, rerun `pytest tests/f6 -q` in the x10g worktree with thread pins).
+**Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
+context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-At most 2 agents, in this order:
-1. **X10G**: MERGED 2dc25d27, main pushed. **X11**: main merged (c5a28525), pushed, CI 50159229878 running; when
-   green: merge into main, F0, push, remove worktree.
-2. **X09**: WO7 PASS (W1 selected, v4 registered, e6778f68); card x09-n7 executed. X09-WO6 close-out running;
-   then reviewer (X09-WO2-1, X09-WO7-6), fix round, merge main into wp/X09, CI, merge.
-3. **X09-WO6 and PRISMA-WO3b (sonnet, on registration §14 R1; wp/PRISMA f801185b) running; card `ofs-line07-prisma-r1` pending (merge gate); PRISMA-WO2 next (composition wiring rule 0 + flash); X17 part 2 waits on its card; X11 waits on its description card.** Then (fit_record.md design review; V17-c3 effect_classes row; X17/X11 both c_18) + human description card, X17-WO4, PrISMa WO2 (after WO1), WO3, W3-WO2a (grammar,
-   Opus; merge main into wp/W3 first: `tests/fixtures/registry/builtin-sha256.txt` conflicts, regenerate with
-   `scripts/registry_builtin.py`), W3-WO3a after X09's route is on wp/W3.
-4. REL070 gains `msg_catalogue.py freeze` + `check` at the RC head (X11 review ruling 4b) and closing X17's Q1
-   (read NSRDS-NBS 10 dipoles of NH3, H2O, C3H8). Then per-branch reviewer, close-out, CI, merge; CH07 after X09 and W3 merge; exit harvest; line items; REL070.
+Running at this write (12-17 ~23:05Z):
+- X09-WO6 close-out (sonnet-implementer, wp/X09 from e6778f68, `docs/briefs/LINE07-X09-WO6.md`).
+- PRISMA-WO3b (sonnet-implementer, wp/PRISMA from f801185b, `docs/briefs/LINE07-PRISMA-WO3.md` incl. relaunch section).
+- X11 CI run 50159229878 at wp/X11 c5a28525 (orchestrator poll shell; if lost: `gh run view 50159229878`, poll <= 300 s).
 
-Every brief for code names the code-health rule (LINE07_RULES "Code health", DECISION LINE07-CH-1).
+Order (judge each report on its brief's acceptance; spot-check one number; log in LINE07_DECISIONS):
+1. **X11**: all WOs, review, fix, both description reviews PASS; main (X10G) merged in c5a28525. When CI 50159229878
+   is green on four legs: merge wp/X11 into main (merge commit, standing approval), F0 on main, whole-tree ruff,
+   registry --check, f1 identity, push main, remove the x11 worktree. If X17 merges first, X11 renumbers c_18 -> c_19.
+2. **X09**: WO1-WO5, WO7 PASS (W1 selected, v4 registered; card x09-n7 executed). After WO6: X09 reviewer (brief to
+   write: X09-WO2-1 beta naming, X09-WO7-6 v4 timeout_s 7560 vs 2000-3000 s, §8 trigger, manifest), fix round, merge
+   main into wp/X09 (regenerate digests, never hand-merge), CI, merge.
+3. **X17**: WO1-WO5 and FIX part 1 PASS (wp/X17 dc6b5284). Part 2 (M2 routing + ADR 0068 X17-A3 sentence + ADR 0019
+   Am. 20 corrected text, brief `docs/briefs/LINE07-X17-FIX.md` part 2) waits on card `ofs-line07-x17-routing`
+   (A/B/C; rec A). On VERIFIED: launch part 2 fresh (opus), then merge main, CI, merge.
+4. **PrISMa**: WO1 PASS (b2467c1e); R1 rulings §14 (f801185b); WO3b running; card `ofs-line07-prisma-r1` (rec A) gates
+   the merge. Then WO2 (opus: composition wiring rule 0 + flash with sorbent at PH, A9-A15, A20), reviewer (WO1-F1 A3
+   margin), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
+5. **W3**: W3-WO2a (grammar, opus; merge main into wp/W3 first, regenerate builtin-sha256.txt), W3-WO3a after X09's
+   route is on main.
+6. CH07 after X09 and W3 merge (card ofs-line07-codehealth A; executed at wp/CH07's merge); exit harvest; line items;
+   REL070 (add: `msg_catalogue.py freeze` + `check` at the RC head; close X17 Q1 by reading NSRDS-NBS 10).
 
-**Card actions of 12-17 07:3x all executed 07:55Z** (LINE07_DECISIONS; branch heads: X09 e8cde605, X10G 90c1758d, X11
-ced1a2f8, X17 bafc6fc0, PRISMA 2e1963b4, W3 72fba854). Amendment naming: DECISION LINE07-AMNUM-1.
+Every brief for code names the code-health rule and the pre-push lint rule (whole-tree `ruff check .` and
+`ruff format --check .`, DECISION LINE07-PUSH-LINT-1).
 
-Cards open at hub: `ofs-line07-x17-routing` (filed ~22:30Z, rec A), `ofs-line07-prisma-r1` (sent 22:37Z, rec A). Unexecuted: `ofs-line07-x09-n7` (signed A, VERIFIED; executed after the box rerun). `ofs-line07-x11-desc-human` executed. `ofs-line07-codehealth` signed A 08:09Z, VERIFIED by the orchestrator: wp/CH07 (gate row CH07);
-`executed` is written when wp/CH07 merges.
-Waiting for the user: PrISMa WO4's Zenodo download approval. Parked to 0.8: K0e, K1, F5 start flash, batch interface,
-ADR 0080 D7.9 question.
+Cards open at hub: `ofs-line07-x17-routing` (rec A), `ofs-line07-prisma-r1` (rec A). Executed today: x09-n7,
+x11-desc-human, codehealth (executed at CH07 merge). Waiting for the user: PrISMa WO4's Zenodo approval. Parked to 0.8:
+K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
