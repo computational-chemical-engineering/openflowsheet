@@ -1099,3 +1099,8 @@ band contains 0 because tm_min's decision is its sign, and "R1-5 stops on any su
 changed the near line (it equals the merge base's), and W3's rule is kept as W3 wrote it. Under W3's rule the flag must
 be True here; under STAB1.A2 it must be False. Neither rule nor test changed. Needs a design-lane ruling (amend A2's
 last clause, or bound W3's band below at C > 1 for this case).
+- **W3-MM compiler digest (ADR 0080 D7.12).** `compiler_sha256` b85bace68e90991b... -> b3fc8ab849b5c0cb50e90a0a47d23de2
+  02cc33b7a80ad1c9679f8d5cf85a1667 at merge 5597418b (pin re-taken in `tests/f6/test_structure_v2.py` by the W3-MM2
+  commit that carries this line). Edited hashed modules against main 9561e431: `material/model.py`,
+  `methods/cubic_pr.py`, `methods/native.py`, `methods/phase_model.py`, `phase/multiphase.py`, `phase/stability.py`,
+  `phase/trials.py` (W3's own edits; main's test did not exist on wp/W3, so W3's earlier moves were never pinned).
