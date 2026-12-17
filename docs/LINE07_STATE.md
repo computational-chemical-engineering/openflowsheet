@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-16, about 22:55 CET)
+## Position (2026-12-17)
 
 - 0.6.0 released. main local is ahead of origin/main (05f59301) by docs and log commits only. Register next free:
   R-1091 (R-1087 on wp/K0; R-1089 ADR 0081, R-1090 ADR 0064 Am. 4, both proposed, on main).
@@ -74,29 +74,25 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). VS1-WO2, VS1-WO3 judged PASS (2e7fc8a8; F5 certify 0.334 s;
-F5 cold whole process 3.58 s: numerics 0.6 s, fixed cold start 2.9 s). VS1-WO4 judged (30947e11; E-VS1-10.7 ambiguous case a recorded
-miss, xfail strict). STAB1 close-out judged (61db6b48; RR merged in and re-taken;
-F5 cold median 3.45 s; A12 cost-band STOP open). Review in (no must-fix; `docs/reviews/STAB1-review.md`). STAB1F (should-fixes) judged
-PASS at wp/STAB1F dafaaa97. **CI 49822754424 RED (18:30Z); fixes b64edc5a (STAB1F-CI-1), c0c8bbaa (STAB1F-msg). CI 49874039742 RED (21:50Z; one fixture with the old catalogue sha256 on every leg); fix 275547e6 (STAB1F-CI-2) pushed, CI 49913709946 running (watch log `~/.cache/line07/stab1f-ci-49913709946.watch`; on green: the merge below).** **E0 (cold start) judged PASS at wp/E0 8d41ab21 (F5 cold 3.56 -> 2.54 s, F1 2.11 -> 1.07 s); review 0 must-fix, fix round done at ec107bab. Waits for wp/STAB1F to land: then one close-out for POL and E0 on wp/E0 (brief `docs/briefs/LINE07-POLE0-close.md`, Sonnet; DECISION LINE07-POLE0-one-branch), push, CI, merge. wp/STAB1F pushed, CI 49822754424** (started 14:41Z; codehealth red, informational) (watch log
-`~/.cache/line07/stab1f-ci-49822754424.watch`; wp/STAB1's CI cancelled, DECISION LINE07-STAB1F-merge). On green (all
-four check legs + default-install; codehealth is informational): merge wp/STAB1F into main (standing approval; it
-carries RR, STAB1, FL1, VS1), F0 on main, push main, remove worktrees stab1, stab1f, rr; then LINE07-POLE0-close, CI, merge (then remove pol, e0). Then no further F5 speed WO in 0.7 (DECISION LINE07-F5-speed-stop: F5 cold 2.54 s accepted; drum start flash 1.03 s parked for the next design pass); earlier note: (import 0.84, start 1.03, store 0.81 s of
-F5's 3.45 s) as the next speed item; STAB1F-Q1/Q2 to the next design pass.
+Order to 0.7.0 (2026-12-17; card `ofs-line07-scope` open, default A until answered; history of earlier next-action
+text in LINE07_DECISIONS and `docs/LINE07_STATE_history.md`):
 
-1. **wp/PERF merged** (749f67ef, pushed a420b5e4). RR closed (manifest `tested`) and lands via wp/STAB1.
-2. **Fast lane (card `ofs-line07-fastlane` A, 08:41Z; rule in LINE07_RULES).** One combined branch wp/STAB1 for
-   STAB1 + FL1 + VS1 (ADR 0064 Am. 5, Am. 4, ADR 0081, all Accepted 12-16): STAB1-WO1 (running) -> FL1 WO (Opus, from
-   Am. 4 + an open-source oracle fixture, default `thermo`) -> VS1 WO (Opus, from ADR 0081) -> merge main (after RR
-   lands) -> one registered re-take (pins, census, F0) -> one reviewer -> one CI run -> merge. No further design rounds.
-3. **wp/PERF head e5f80c5f pushed; CI 49729481628 running** (watch log `~/.cache/line07/perf-ci-49729481628.watch`).
-   Fixes since 7147af24: changelog ids, `taskset`/CoolProp skips (d9952e27), exact pins judged on the OpenBLAS kernel
-   `x86_64/Haswell` only (e5f80c5f, DECISION PERF-pins-1; cause: CI runners differ in kernel, SkylakeX vs Haswell).
-   Green on all four legs -> item 1's merge procedure (the `VR_MOVED` comment commit included). Design-lane findings
-   REPLAY-KERNEL-1 and DRUM-KERNEL-1 (LINE07_DECISIONS) wait for the next design pass.
-4. After wp/PERF lands: merge main into wp/RR and wp/POL; their close-outs (Sonnet: WP ids `RR`, `POL` per ADR 0059
-   D3, manifests `tested`, harvest, and `tests/test_evidence_manifests.py`), CI, merges.
-5. Later: K0e (licence record staged at `~/.cache/line07/k0/ci-49346250271/`, 5 tests to move), K1 proper, W3.
+1. **Land wp/STAB1F**: CI 49913709946 (head 275547e6; watch log `~/.cache/line07/stab1f-ci-49913709946.watch`). On green
+   (four check legs + default-install; codehealth informational): merge into main (standing approval), F0 on main,
+   push main, remove worktrees stab1, stab1f, rr, f5prof. On red: judge, fix, push.
+2. **POL+E0 close-out** (Sonnet, `docs/briefs/LINE07-POLE0-close.md`; add `scripts/t07_schema_fixtures.py` check to
+   its acceptance), CI, merge; remove pol, e0.
+3. **W3 to merge** (wp/W3 0f52eaac): main into wp/W3; D5 items 2-3 WO; card U-2; WO6; the 31 mypy errors; Table 2.7
+   recorded against its tolerances; manifest `tested`; CI; merge.
+4. **Exit harvest** (Sonnet/recon): re-take F4/F5/F6 exit status at main's head, so the open list is real (manifests
+   are at the slice commits).
+5. **Line items**: turbine record; coverage "complete" defined (specifier) then met; std.* equivalence (F6-WO6);
+   v2 schema preview freeze (specifier names the parts, ADR).
+6. Card B only: X09, X17, X11 rest, PrISMa, X10 gaps (specifier pass each).
+7. **REL070** (rel050 order).
+
+Parked to 0.8: K0e, K1 (DECISION LINE07-kernels-to-0.8); F5 start flash (LINE07-F5-speed-stop); batch property
+interface and ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 

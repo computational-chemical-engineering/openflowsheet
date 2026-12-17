@@ -4022,3 +4022,14 @@ it. P1 code complete; next PERF-6.
   P2-c's 53 x); branch- and iteration-heavy hot methods (IAPWS-95) go to C++. The deciding premise is whether callers
   supply large batches; if not, the item is worth about 3 x and is dropped. Batch N = N single calls bitwise must be
   tested under numpy's SIMD dispatch (in the fingerprint, ADR 0080 D7.2).
+- 2026-12-17 LINE07-REST-recon (recon, about 76k tokens, read-only; brief `docs/briefs/LINE07-REST-recon.md`): status
+  table of the remaining 0.7 items. Orchestrator spot-check: W3's open list at :2447-2449 as reported; no X09, X17, X11
+  or PrISMa brief beyond `docs/briefs/PrISMa-scoping.md`. Findings: X09, X17, X11 rest, PrISMa, X10 gaps not started;
+  W3 unmerged (D5 items 2-3, U-2, WO6, 31 mypy, manifest; Table 2.7 not recorded met); line items turbine (S-1..S-8
+  passed, not recorded as the line item), coverage "complete" (no numeric definition; 132/50/82), std.* equivalence
+  (F6-WO6), v2 preview freeze open; F4/F5/F6 manifests at the slice commits (exits possibly met but unrecorded).
+- DECISION-REQUEST `ofs-line07-scope` sent to hub (brief `docs/briefs/LINE07-scope-card.md`): A (recommendation) ship
+  the line acceptance and move X09, X17, X11 rest, PrISMa, X10 gaps to 0.8; B full scope. Work common to A and B
+  proceeds meanwhile.
+- DECISION LINE07-kernels-to-0.8: K0e and K1 proper (ADR 0079 beyond Step 0; worktrees k0, k1p) leave 0.7 for the 0.8
+  kernel item (chat 2026-12-17). Alternative: K0e in 0.7. Reversible by: launching K0e from its staged record.
