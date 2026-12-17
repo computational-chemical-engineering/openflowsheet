@@ -20921,3 +20921,84 @@ claim `inconclusive`, so the run is UNVERIFIED instead of passing. Cost on F5's 
 
 **What would reopen it.** A state whose deciding minimum lies outside every start's basin on its branch (a missed
 witness with v2), or a measured cost that breaks the user's speed budget.
+
+## R-1111: PrISMa in 0.7 is the adsorbed phase (Langmuir-IAST), TP and PH flash, records; the cycle and KPIs wait for 0.8 (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-PrISMa-spec; text: `docs/derivations/PrISMa-registration.md` section 1.1;
+generator `docs/derivations/scripts/prisma_reference.py --check`, 61 claims; base ba4a7ed5. Status: **proposed**; goes to
+the user as Q1 of the PrISMa card, default A.)
+
+**Chosen.** 0.7: isotherm phase model `langmuir-iast-v1` (single-site Langmuir per adsorbate, van 't Hoff b(T),
+constant q_sat, IAST mixture) behind `SOLID(model=<id>)`; the flash with an active adsorbed slot at TP and PH; sorbent
+record, isotherm `parameter_set`, Zenodo rights row. 0.8: dual-site and tabulated GCMC isotherms with Clausius-Clapeyron,
+the cycle as a steady-state chain of bed sub-step units with the CSS as a recycle tear (ruled faithful to PrISMa's
+ideal equilibrium model), the KPI reproduction, kinetics, a `kg` sorbent, PS/TV/PBETA/TBETA with a sorbent. Refused:
+PrISMa's TEA CAPEX and LCA (licensed inputs).
+
+**Rejected.** Extended Langmuir as the mixture rule (no Gibbs energy at unequal capacities); the cycle in 0.7 (two new
+unit kinds and the extract, a design pass); PrISMa's tabulated isotherm in 0.7 (nested inverse, loading-dependent heat).
+
+**What would reopen it.** The user choosing B or C on the card; a 0.7 consumer that needs dual-site Langmuir.
+
+## R-1112: The adsorbed phase's fugacities; the sorbent's carries the spreading pressure; the sorbent is `mol` basis (2026-12-17)
+
+(Same pass; registration 1.2, 2.2, 2.3; claims C2, C4, C6, N2, N5.)
+
+**Chosen.** Adsorbate ln f = the gas fugacity in equilibrium with the loadings (inverse IAST); sorbent
+ln f_s = v̂_s (P − P°)/(RT) − M_s ψ, so Gibbs-Duhem holds over the whole support and the TP Gibbs descent sees the true
+Gibbs energy; `ln_phi` derived by `ln_fugacity`'s identity; absent root outside Σθ < 1. Sorbent: `mol` basis with the
+formula unit's molar mass (results invariant at fixed mass); loading per kg of activated framework, absolute.
+
+**Rejected.** A constant sorbent fugacity (Gibbs-Duhem residual of order one); a `kg`-basis sorbent in 0.7 (mixes kinds
+in one slot's n_tot, h, v̂); a nominal M = 1 kg/mol (a convention without a formula unit).
+
+**What would reopen it.** A sorbent with no formula unit that a user needs in 0.7.
+
+## R-1113: Adsorbed-phase enthalpy by Gibbs-Helmholtz; PH admitted with an adsorbed slot (2026-12-17)
+
+(Same pass; registration 1.3, 2.4; claims C3, C5, C11, N3.)
+
+**Chosen.** h̄_i = h_i^ig(T) − Q_i; h̄_s = h_s^0(T) + v̂_s (P − P°); s̄ and V as in section 2.4; the isosteric heat is
+exactly Q_i for this model; PH with an active adsorbed slot admitted; PS, TV, PBETA, TBETA keep today's refusal bytes.
+
+**Rejected.** PrISMa's accounting formula (m c_p ΔT + Σ Q_i n_i) as the model's enthalpy (neglects gas sensible heat;
+not a state function of the slot); admitting PS and TV without a registered flash case.
+
+**What would reopen it.** A 0.7 unit that needs PS or TV with a sorbent.
+
+## R-1114: Isotherm parameters as `parameter_set` entries; the sorbent record; the Zenodo deposit as a CC-BY source (2026-12-17)
+
+(Same pass; registration 1.4; assertions A19, A21.)
+
+**Chosen.** Entries `isotherm_q_sat`, `isotherm_b_ref`, `isotherm_q` on [sorbent, adsorbate], `isotherm_t_ref` on
+[sorbent], phase `SOLID(model=<id>)`, validity T only; new code `isotherm_parameter_invalid`; sorbent record with
+formula-unit M, molar c_p and crystal density for `s:<form>`; rights row `zenodo.11244258` permitted, conditions the
+CC-BY-4.0 attribution; a hashed extract of the rows 0.8's first cases need, never the archives.
+
+**Rejected.** A new isotherm record type (ADR 0061:10 rules it out); committing the 180 MB archive.
+
+**What would reopen it.** ADR 0061 D4's vocabulary lacking a needed property name (the build lane logs the mapping).
+
+## R-1115: Validity and tolerances of the PrISMa 0.7 cases (2026-12-17)
+
+(Same pass; registration 1.5, 5, 6.)
+
+**Chosen.** T outside the set's validity is `out_of_domain`; ln f 1e-11 absolute; derivatives 1e-9 row-relative;
+Gibbs-Duhem 1e-10; h, s 1e-11 relative to abs(value) + RT; V 1e-14; flash amounts 1e-9 relative, PH T 1e-6 K, duty
+1e-9; Q8.A7 1e-12 (unchanged). Floors measured by a binary64 replica: ≤ 1e-13 (ln f, derivatives), ≤ 1e-15 (flash).
+
+**Rejected.** Extrapolation outside the declared T range with a notice (the property-method rule stops instead).
+
+**What would reopen it.** A measured implementation floor above a tolerance/10 (amend the registration, not the test).
+
+## R-1116: The Zenodo extract is a workstation work order; PrISMa numbers are reported, not gated, in 0.7 (2026-12-17)
+
+(Same pass; registration 8 F1, 10.)
+
+**Chosen.** The specifier session could not download (Zenodo 403 to the default client; the retry was refused by the
+permission layer). WO4 commits the extract with each archive's SHA-256 and the Zenodo md5 on the workstation; A21 is
+blocked until then; the scoping digest's KPI numbers are reported and may not be cited as evidence before WO4.
+
+**Rejected.** Using the digest's numbers as references (no file hash); retrying the download around the refusal.
+
+**What would reopen it.** WO4's extract disagreeing with the digest's numbers or units.
