@@ -20921,3 +20921,70 @@ claim `inconclusive`, so the run is UNVERIFIED instead of passing. Cost on F5's 
 
 **What would reopen it.** A state whose deciding minimum lies outside every start's basin on its branch (a missed
 witness with v2), or a measured cost that breaks the user's speed budget.
+
+## R-1117: a unit's reactions come from the revision's reaction sets by `references`; component and carried-indexed unit parameters (ADR 0065 Amendment 9-1 to 9-4, proposed) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-W3-S1; text: ADR 0065 Amendment 9 (Proposed,
+`docs/adr/0065-F6-unit-model-framework.md`), DECISION W3-S1-1 in `docs/W3_DECISIONS.md`; evidence: W3-WO2's STOP
+W3-WO2-S1 at 10fc6c3b; card text `docs/derivations/W3-S1-card-text.md`. Status: **proposed**, until the card is
+signed. Register entry added by the specifier.)
+
+**Chosen.** A manifest `reactions` member; an instance's `references` name reaction sets whose reactions bind to the
+unit (`UnitBinding.reactions`, `xi[<reaction id>]`); `references_invalid(<instance>, <reason>)`; a component
+parameter (`domain.values_from: reactants`) for the reactor's key; a carried-indexed quantity parameter (`index:
+carried`, a map by component, ids `p[<name>][<c>]`) for split fractions; the configuration source keeps an indexed
+parameter's keys.
+
+**Rejected.** A general component-indexed grammar carrying ν as a `stoich` parameter (a second copy of the
+stoichiometry, hidden from the configuration source, and the verifier reading the unit's own parameter); undeclared
+per-component parameters; flat `split_top:<c>` names; a component list for perfect splits only.
+
+**What would reopen it.** A unit whose reaction data cannot live in a revision reaction set (for example a
+correlation-defined yield), or a need for indexed parameters that are structural or manipulable.
+
+## R-1118: the conversion reactor's outlet T and the component separator's dew and bubble states are specifications (W3 registration §2.1, §2.2 amended) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-W3-S1; text: W3 registration §2.1, §2.2 (amended), DECISION W3-S1-2;
+evidence: `docs/derivations/scripts/w3_s1_zero_flow.py --check`, 9 claims, `benchmarks/w3/zero_flow_forms.json`; the
+STOP W3-WO2-S3. Status: **proposed**, with R-1117's card.)
+
+**Chosen.** Sheet C3's `{derived: T}` and `{derived: vapor_fraction}` specifications on the outlets, as `std.heater`'s
+T mode; zero-flow forms on the outlet ports swapping the energy row, so C5 swaps the specification row and the energy
+row keeps Q. Blocks: reactor C + 5 (T) or C + 4 (duty); separator 2C + 7 or 2C + 6; every outlet pattern regular.
+
+**Rejected.** §2.1 as written (not square on `h_mass`; with a link row and `rx_energy` swapped, Q's column empty at
+dormancy); an owned `t_out` with a tie row and the link row swapped (regular, but larger and a second T-mode
+mechanism).
+
+**What would reopen it.** A unit whose outlet state cannot be a derived specification (for example one fixed by an
+internal state point that no connection carries).
+
+## R-1119: the reaction-heat notice is evidence, not verification (ADR 0065 Amendment 9-6; VCM.A14 amended) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-W3-S1; text: Amendment 9-6, DECISION W3-S1-3, VCM.A14 as amended; the
+STOP W3-WO2-S4. Status: **proposed**, with R-1117's card.)
+
+**Chosen.** `reaction_heat_datum(<instance>, <component>)` in `run-evidence.json` `notices` (ADR 0067 D6) for each
+reacting component without a formation datum on the run's convention; the certificate unchanged; VCM.A14 asserts the
+six notices and that no assertion compares a reactor duty (a generator claim).
+
+**Rejected.** Taking the duty out of the certificate (ADR 0067 D6, Q9.A4); refusing reaction uses of h without
+formation data as v1 does (would refuse W3.1a; card option D).
+
+**What would reopen it.** Formation data registered for the W3 components (W3 registration Q3), or a consumer that
+reads a reactor duty as a reaction heat.
+
+## R-1120: a reacting unit's material balance includes ν ξ read from the revision, and its outlet amounts are checked non-negative (ADR 0065 Amendment 9-5, proposed) (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-W3-S1; text: Amendment 9-5, DECISION W3-S1-4; found in the ruling: the
+v2 certificate's `material_balance` is Σ_out − Σ_in and would miss by 201.6 mol/s at R-100. Status: **proposed**, with
+R-1117's card; W3-WO2c builds it under a `reviewer` pass.)
+
+**Chosen.** Check (3) subtracts ν_c,r ξ_r for each reaction of the unit, ν from the revision's referenced sets, ξ from
+x; check (7) gains `bounds_and_domain.<unit>.outlet_amounts`; both at K04's flow tolerance; non-reacting units bitwise
+unchanged.
+
+**Rejected.** Reading ν from the unit's declaration (not independent of the unit's code); an element balance instead
+(open as A9-Q4, default no).
+
+**What would reopen it.** A reacting unit whose extents are not owned `xi` variables.

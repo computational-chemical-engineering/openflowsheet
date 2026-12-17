@@ -31,3 +31,9 @@ entry's `value` is the claimed tm_min and its `threshold` τ_tm."
   `docs/W3_DECISIONS.md` W3-A2-1. wp/W3 does not merge before it is signed.
 - X11-FD1 (`docs/derivations/X11-registration.md` §9 on wp/X11): profile `w3`'s `ideal_gas_cp` origin {computed} ->
   {measured} (ADR 0061 D12), five record SHAs re-pinned; a W3 work item before the merge, covered by the X11 card.
+
+## ADR 0065 Amendment 9 (W3-S1, 2026-12-17)
+
+A separate card: `docs/derivations/W3-S1-card-text.md` (reactions by reference, component and carried-indexed
+parameters, outlet states as specifications, the reaction term in the certificate, the reaction-heat notice). It can be
+filed alongside this one; wp/W3 does not merge before both are signed.

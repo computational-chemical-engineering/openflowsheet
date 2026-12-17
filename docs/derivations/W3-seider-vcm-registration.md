@@ -3,6 +3,12 @@
 Design lane, `specifier`, 2026-12-11. Branch `wp/W3` (base 158c1dc6). Reference values:
 `benchmarks/w3/reference.json` from `docs/derivations/scripts/w3_vcm_reference.py` (`--check`). Assertion ids `VCM.A<n>`.
 
+**Amended 2026-12-17 by W3-S1** (design lane, `specifier`; DECISIONs W3-S1-1 to W3-S1-7 in `docs/W3_DECISIONS.md`; ADR
+0065 Amendment 9, Proposed): section 2's table (how the reactors and separators are specified), sections 2.1, 2.2,
+VCM.A14, sections 10, 11 (F1, F2) and 14. No reference value, tolerance or other assertion changes; `reference.json` is
+byte-identical (its generator gains one claim, A14's). Zero-flow evidence: `docs/derivations/scripts/w3_s1_zero_flow.py`
+(`--check`, 9 claims) writing `benchmarks/w3/zero_flow_forms.json`.
+
 ## 0. Authority and scope
 
 This registration is the authority for the W3 case: the flowsheet OpenFlowsheet runs, its inputs, the property method
@@ -54,17 +60,17 @@ mol/s, 1 lb/h = 0.45359237/3600 kg/s. Feed flow n_F = 1600 lbmol/h = 201.5966088
 | PFD (Fig. 2.17) | OpenFlowsheet unit | Specification (book units) | Out |
 | --- | --- | --- | --- |
 | Feed 1, Feed 2 | `std.feed` ×2 | pure C2H4, pure Cl2; n_F each; 25 C; 1.5 atm | 1, 2 |
-| R-100 + E-100 | **`std.conversion_reactor`** (new, X10 gaps) | C2H4 + Cl2 -> EDC; key C2H4; X = 1; T_out 90 C; P_out 1.5 atm | 3 |
+| R-100 + E-100 | **`std.conversion_reactor`** (new, X10 gaps) | C2H4 + Cl2 -> EDC (a referenced reaction set); key C2H4; X = 1; P_out 1.5 atm; T_out 90 C (a `{derived: T}` specification on 3) | 3 |
 | junction 3 + 16 | `std.mixer` | inlets in the order **3, 16** (outlet P = first inlet's, 1.5 atm); adiabatic | 4 |
 | P-100 | `std.pump` | `work_model: isentropic`; p_spec 26 atm; eta = 1 (section 12, Q1) | 5 |
 | E-101 | `std.heater`, **T mode** (F6-W5b2b) | T_out 242 C; ΔP = 0 | 6 |
-| F-100 | **`std.conversion_reactor`** | EDC -> VC + HCl; key EDC; X = 0.6; T_out 500 C; P_out 26 atm | 7 |
+| F-100 | **`std.conversion_reactor`** | EDC -> VC + HCl (a referenced reaction set); key EDC; X = 0.6; P_out 26 atm; T_out 500 C (`{derived: T}` on 7) | 7 |
 | V-100 + E-102 + P-101 | `std.heater`, T mode | T_out 170 C; ΔP = 0 (the quench as a cooler; its loop has no stream number) | 8 |
 | E-103 | `std.heater`, T mode | T_out 6 C; ΔP = 0 | 9 |
 | valve 9-10 | `std.valve` | p_spec 12 atm (isenthalpic) | 10 |
-| T-100 + E-104, E-105, V-101, P-102 | **`std.component_separator`** (new, X10 gaps) | to top: HCl, C2H4, Cl2 (ξ = 1); to bottom: VC, EDC (ξ = 0); top at its dew point, bottom at its bubble point, both at 12 atm | 11, 12 |
+| T-100 + E-104, E-105, V-101, P-102 | **`std.component_separator`** (new, X10 gaps) | to top: HCl, C2H4, Cl2 (ξ = 1); to bottom: VC, EDC (ξ = 0); top at its dew point, bottom at its bubble point (`{derived: vapor_fraction}` 1 on 11, 0 on 12), both at 12 atm | 11, 12 |
 | valve 12-13 | `std.valve` | p_spec 4.8 atm | 13 |
-| T-101 + E-106, E-107, V-102, P-103 | **`std.component_separator`** | to top: VC, HCl, C2H4, Cl2; to bottom: EDC; dew/bubble at 4.8 atm | 14, 15 |
+| T-101 + E-106, E-107, V-102, P-103 | **`std.component_separator`** | to top: VC, HCl, C2H4, Cl2; to bottom: EDC; dew/bubble at 4.8 atm (`vapor_fraction` 1 on 14, 0 on 15) | 14, 15 |
 | P-104 + E-108 | `std.heater`, T mode | T_out 90 C; ΔP = 0 (Table 2.7 shows 4.8 atm on both sides of P-104: no pressure change, so no pump) | 16 |
 | products 11, 14 | `std.sink` ×2 | none | |
 
@@ -74,35 +80,100 @@ recycle amount, the system is square (every unit row count equals its unknowns; 
 because the furnace's conversion row fixes its outlet in terms of its inlet). Reactor and separator duties, heater
 duties and the pump work are outputs.
 
-### 2.1 `std.conversion_reactor` (new; std-seed style, F6-std-seed §4)
+### 2.1 `std.conversion_reactor` (new; std-seed style, F6-std-seed §4; amended by W3-S1)
 
-Ports `inlet`, `outlet` (material), `duty` (energy, inlet; the unit-owned `Q[duty]`). Parameters: `stoich` (ν_c, one
-reaction, integers here), `key` (a component id with ν_key < 0), `conversion` X in [0, 1], `p_spec` (Pa), `t_spec` (K).
-Owned: the extent ξ (`molar_flow`). Rows:
-- `rx_extent`: ξ·(−ν_key) − X·n_I,key;
-- `mole[<c>]`: n_O,c − n_I,c − ν_c ξ (one per carried amount, in the binding's order);
-- `rx_p`: P_O − p_spec; `rx_t`: T_O − t_spec (the T mode's row; outlet point PT(n_O, T_O, P_O), the method's candidates);
+Ports `inlet` (material, multiplicity `many`: R-100 takes streams 1 and 2), `outlet` (material), `duty` (energy,
+inlet; the unit-owned `Q[duty]`). Manifest `reactions: {multiplicity: 1}` (ADR 0065 Amendment 9, 9-1). **The
+reaction** is the revision's: the instance's `references` names one reaction set holding one reaction `{id,
+stoichiometry: {<c>: [p, q]}, scope}` (ADR 0062 D11), and ν_c is the double nearest p/q (R-100: C2H4 −1, Cl2 −1, EDC +1;
+F-100: EDC −1, VC +1, HCl +1; every other ν_c is 0 and absent). Parameters: `key` (a component parameter,
+`values_from: reactants`, 9-2: a component with ν_key < 0), `conversion` X in [0, 1] (dimensionless), `p_spec` (Pa);
+none structural except `key`, none manipulable. Owned: the extent ξ = `xi[<reaction id>]` (`molar_flow`) and Q. Inlet
+sums run over the port's connections in the revision's `connections` order, from +0.0: n_I,c = Σ_k n_k,c and
+ṁ_I ĥ_I = Σ_k ṁ_k ĥ_k. **Rows** (C + 3, C the carried amounts):
+- `rx_extent`: (−ν_key)·ξ − X·n_I,key;
+- `mole[<c>]`: n_O,c − n_I,c − ν_c·ξ (the last term absent where ν_c = 0), one per carried amount, in the binding's
+  order;
+- `rx_p`: P_O − p_spec;
 - `rx_energy`: Q + ṁ_I ĥ_I − ṁ_O ĥ_O.
-Admissibility (verifier): n_O,c ≥ 0 for every c (X = 1 with a stoichiometric co-reactant gives exact zeros: R-100's
-C2H4 and Cl2 are n_F − 1·n_F = 0.0 in floating point). Zero-flow form (D7): a dormant inlet gives ξ = 0 and swaps
-`rx_energy` as `std.heater` does. **Energy basis:** `rx_energy` is only a reaction heat if every component with ν_c ≠ 0
-has a formation enthalpy on the method's convention; otherwise the duty carries the notice
-`reaction_heat_datum(<c>)` (finding F2; VCM.A14). "Basis-independent" (ADR 0056 :89): the rows are written in amounts
-only; a mass-basis key or conversion is out of scope here.
 
-### 2.2 `std.component_separator` (new)
+**The thermal mode is a specification** (sheet C3, as `std.heater`'s T mode; DECISION W3-S1-2). The case gives the
+outlet T as `{derived: T, version: 1.0.0, stream: <outlet>}` (R-100: 363.15 K on 3; F-100: 773.15 K on 7), compiled to
+the variable `<S>~x[T]`, the row `<S>#spec` and the X-form row `<S>#xform`: ṁ_O ĥ_O − Ḣ^TP(n_O, x[T], P_O). An
+adiabatic or fixed-duty reactor specifies `{variable: <U>~Q[duty]}` instead. The unit has no state point and no owned
+T. With the T specification the reactor's block is square with C + 5 rows and columns; with the duty, C + 4. Without
+either it is one row short and refused before the compile (`specification_missing`, SL-17).
 
-Ports `inlet`, `top`, `bottom` (material), `duty` (energy). Parameters: `split_top` ξ_c ∈ [0, 1] for **every** carried
-component (no default: a missing ξ_c is refused `missing_parameter(split_top:<c>)`), `p_top`, `p_bottom` (Pa),
-`top_spec` and `bottom_spec` each one of `dew` (β = 1), `bubble` (β = 0) or `tp` (with a T). Rows:
-- `sep_top[<c>]`: n_T,c − ξ_c n_I,c; `sep_bot[<c>]`: n_B,c − (1 − ξ_c) n_I,c;
-- `sep_p_top`, `sep_p_bot`: P − p_spec;
-- the outlet points are PBETA (ADR 0064, `phase/multiphase.py`) with β = 1 (top, `dew`) and β = 0 (bottom, `bubble`)
-  on the outlet's own amounts; they determine T_T and T_B;
+**Zero-flow form** (ADR 0065 D7, Amendment 7-1): `reactor_dormant`, trigger `{port: outlet}`, swap `[rx_energy]`,
+labels `[{row: h_label, field: h, label: first_inlet}]`. With the T specification, C5 takes `<S>#xform` instead
+(reported `not_applicable(zero_flow)`) and `rx_energy` stays, so Q = 0 at a dormant root. With the duty specified,
+`rx_energy` leaves and must hold at closure: a dormant inlet with Q_spec ≠ 0 closes `zero_flow_conflict(rx_energy)`.
+
+**Column argument** (generator `docs/derivations/scripts/w3_s1_zero_flow.py`, claims R1 to R5, table
+`benchmarks/w3/zero_flow_forms.json`). The block is the reactor's rows and its outlet specification's rows against the
+columns they determine: ξ, n_O (C), P_O, x[T], ĥ_O, Q. Inlet variables are their producers' columns, so no inlet pattern
+changes an entry of the block, and the 2^(k+1) dormancy patterns reduce to the outlet's two. In the order (ξ, n_O,
+P_O, x[T], ĥ_O, Q) against (rx_extent, mole, rx_p, `<S>#spec`, `<S>#xform`, rx_energy) no row has an entry right of
+its diagonal: the block is lower triangular with diagonal (−ν_key, 1, ..., 1, 1, 1, ṁ_O, 1) and determinant −ν_key·ṁ_O,
+non-zero where the outlet flows. At a dormant outlet ṁ_O = 0 empties ĥ_O's column (its entries in `<S>#xform` and
+`rx_energy`); the label row replaces `<S>#xform` with the entry 1 on ĥ_O, Q keeps `rx_energy`'s entry 1, and the
+determinant is −ν_key. In duty mode the tail (ĥ_O, Q) against (rx_energy, the duty row) is [[−ṁ_O, 1], [0, 1]] where
+the outlet flows; at a dormant outlet the label replaces `rx_energy` and the duty row keeps Q (determinant ±ν_key).
+**Before W3-S1** this section listed `rx_t`: T_O − t_spec on an outlet PT point. On `h_mass` T_O is then an owned
+variable and the section had C + 4 rows against C + 5 columns (claim R3). With the missing link row ṁ_O ĥ_O − Ḣ^TP and
+`rx_energy` swapped, as the text said, Q's column is structurally empty at every dormant outlet (claim R4: W3-WO2-S3).
+Swapping the link row instead is regular (R5); it is rejected only as the larger of two regular forms (DECISION
+W3-S1-2).
+
+**Dormancy at a root.** The outlet is dormant iff every inlet is: with every inlet dormant, `rx_extent` gives ξ = 0
+and the mole rows n_O = 0; with one flowing, ξ ≥ 0, and either ξ > 0 and a product (one exists:
+`references_invalid(<instance>, one_sided)` otherwise) has n_O,c ≥ ν_c ξ > 0, or ξ = 0 and n_O = n_I ≠ 0.
+**Reactivation** (D8): `unit_code`, as `std.heater`'s: with the X-form specification Ḣ^TP(n_O, T_spec, P_O)/ṁ_O, else
+(ṁ_I ĥ_I + Q)/ṁ_O; `t_seed {specification}`. **Seeds** (§8): ξ from `rx_extent`, n_O from the mole rows in their float
+order, P_O = p_spec, ĥ_O by the reactivation rule, Q from `rx_energy`.
+**Admissibility** (the certificate's check (7), Amendment 9-5): n_O,c ≥ 0 for every c, as
+`bounds_and_domain.<unit>.outlet_amounts` at K04's flow tolerance. X = 1 with a stoichiometric co-reactant gives exact
+zeros at the registered doubles (R-100's C2H4 and Cl2: n_F − 1·n_F = 0.0). **Material balance** (check (3), 9-5):
+Σ_out n_c − Σ_in n_c − ν_c ξ, ν read by the verifier from the revision.
+**Energy basis** (VCM.A14, finding F2): `rx_energy` is a total-enthalpy balance on the run's convention, and its Q is a
+reaction heat only where every component with ν_c ≠ 0 carries a formation datum (9-6). Otherwise the run's evidence
+(`run-evidence.json` `notices`, ADR 0067 D6) carries `reaction_heat_datum(<instance>, <c>)` for each such c; the
+certificate is unchanged. "Basis-independent" (ADR 0056 :89): the rows are written in amounts only; a mass-basis key or
+conversion is out of scope here.
+
+### 2.2 `std.component_separator` (new; amended by W3-S1)
+
+Ports `inlet` (material, multiplicity 1), `top`, `bottom` (material outlets), `duty` (energy, inlet; `Q[duty]`).
+Parameters: `split_top` ξ_c in [0, 1], a carried-indexed parameter (Amendment 9-3) with a member for **every** carried
+component (no default: a missing ξ_c is refused `parameter_missing(<instance>, split_top[<c>])`), `p_top`, `p_bottom`
+(Pa); none structural, none manipulable. **Rows** (2C + 3):
+- `sep_top[<c>]`: n_T,c − ξ_c n_I,c; `sep_bot[<c>]`: n_B,c − (1 − ξ_c) n_I,c (1 − ξ_c is arithmetic on the one double,
+  exact at ξ_c in {0, 1});
+- `sep_p_top`: P_T − p_top; `sep_p_bot`: P_B − p_bottom;
 - `sep_energy`: Q + ṁ_I ĥ_I − ṁ_T ĥ_T − ṁ_B ĥ_B (Q is the net of condenser and reboiler; the split between them is not
   modelled and not asserted).
-An outlet with all ξ-routed amounts zero is dormant (D7): its PBETA point is not evaluated. A PBETA point on a single
-component (streams 11, 14, 15) is that component's saturation temperature.
+
+**Outlet states are specifications** (sheet C3; DECISION W3-S1-2): each outlet's state is `{derived: vapor_fraction}`
+(dew 1, bubble 0) or `{derived: T}` on its connection; the X-form row of `vapor_fraction` reads a βP point (PBETA,
+ADR 0064; built into the material layer by W3-WO3a, closing finding F6-W5b2b-F1). Seider: 1 on 11 and 14, 0 on 12 and
+15. Square configurations: both outlets specified with Q free (2C + 7 rows and columns), or Q specified with one outlet
+specified (2C + 6). With Q alone, one outlet alone, or nothing, the block is one, one or two rows short (claim S2) and
+the run is refused before the compile (`specification_missing`).
+
+**Zero-flow forms**: `top_dormant`, trigger `{port: top}`, swap `[sep_energy]`, labels `[{row: h_label_top, field: h,
+label: first_inlet}]`; `bottom_dormant` likewise on `bottom`. Under C5 a dormant outlet's specification row leaves if
+it has one, else `sep_energy`; in every square configuration at most one form leaves `sep_energy` (claim S3). A dormant
+outlet's specification point is not evaluated (C4).
+**Column argument** (claims S1 to S4): columns (n_T, n_B, P_T, P_B, x_top, x_bottom, ĥ_T, ĥ_B, Q) against (sep_top,
+sep_bot, the pressure rows, the two `#spec` rows, the two `#xform` rows, `sep_energy`) form a lower-triangular block
+with diagonal (1, ..., 1, ṁ_T, ṁ_B, 1); a dormant outlet's ṁ is replaced by its label row's 1. In the duty-plus-one
+configurations the unspecified outlet's ĥ is matched to `sep_energy` (entry −ṁ) and Q to the duty row, and at its
+dormancy the label replaces `sep_energy`. **Before W3-S1** the outlets' PBETA points had no row on ĥ_T or ĥ_B: 2C + 3
+rows against 2C + 5 columns (claim S4).
+A βP point on a single component (streams 11, 14, 15) is that component's saturation temperature (X09-WO2's route at
+C_active = 1; W3 finding F5). **Reactivation** `unit_code` per outlet: with its X-form specification Ḣ^XP(n, X_spec,
+P)/ṁ; the outlet without one (duty mode) from `sep_energy`: (Q + ṁ_I ĥ_I − ṁ_other ĥ_other)/ṁ; `t_seed
+{specification}`.
 
 ## 3. Property method and data
 
@@ -228,7 +299,7 @@ Each carries its id, the expectation, the tolerance (section 6), what it serves,
 | VCM.A11 | β of the 15 single-phase streams exact (0 or 1) with a single-phase label; streams 8 and 10 single-phase although within 14.3 K and 1.2 atm of a boundary | `beta`, `margins` | exact | phase logic near the boundary | failure |
 | VCM.A12 | Duties of E-101, V-100, E-103, E-108, T-100, T-101 | `duties_W` | 1e-8 rel. + τ_E | energy rows, separator Q | failure |
 | VCM.A13 | Table 2.7, every cell: T (computed 3.0 K; specified exact), P, vf, molar totals, component flows, mass (160 cells) | `book` | section 6 (b) | the published-flowsheet comparison | **mismatch** |
-| VCM.A14 | R-100 and F-100 duties are reported with `reaction_heat_datum(<c>)` and are absent from the verified set | the notice | exact | no silent reaction heat on datum 0 | failure |
+| VCM.A14 | (W3-S1) `run-evidence.json` `notices` holds exactly six `reaction_heat_datum` notices, (R-100, C2H4), (R-100, Cl2), (R-100, EDC), (F-100, EDC), (F-100, HCl), (F-100, VC) (instance ids as the case names them), and no other; the certificate carries none (ADR 0067 D6); no assertion compares an R-100 or F-100 duty (`duties_W` holds neither: a generator claim) | the notices; the claim | exact | no silent reaction heat on datum 0 | failure |
 | VCM.A15 | `benchmarks/w3/components.yaml` equals `reference.json` `inputs` (float equality); its `derived` flags present | `inputs` | exact | records = registration | failure |
 | VCM.A16 | The run starts from section 8's start and converges inside its budget; the ledger records iterations and wall time | section 8 | budget | Codex item 2 | failure |
 | VCM.A17 | Negative control: the same change set with F-100's X = 0.5 is graded **failure** (A1 listed), never verified or mismatch | outcome | exact | the harness can say no | failure of the harness |
@@ -268,17 +339,24 @@ Public route (change set -> revision -> v2-compiled run), v2 bundle, replay from
 
 A unit or construct not yet built is `refused` with its WO named (`construct_unavailable(<construct>, <WO>)`), and the
 assertions that depend on it are listed `not_yet_built(<WO>)` in the test module docstring, never as passes. A refused
-PBETA point (e.g., a delegated face, ADR 0064 :89) makes the run `refused`, not `failed`. `cubic.pr-v1` refusing a
+PBETA point (e.g., a delegated face, ADR 0064 :89) makes the run `refused`, not `failed`. A reacting instance whose
+reaction cannot be bound is `refused` `references_invalid(<instance>, <reason>)` (ADR 0065 Amendment 9-1); a reactor or
+separator without its outlet specifications is `refused` `specification_missing`. `cubic.pr-v1` refusing a
 state as `out_of_domain` is `refused` with the state named. No path reports `verified` with an assertion skipped.
 
 ## 11. Findings (each with a default; no ADR is amended here)
 
 - **F1** ADR 0065 D16's seed has no conversion reactor and no component separator, and `std.heater` has no T mode
   (F6-W5b2b, not built). *Default:* sections 2.1 and 2.2 are the equations; X10 gaps builds them (WO2, WO3).
+  *W3-S1:* the heater's T mode is built (F6-W5b2b; on the route by W3-WO13); its quality mode and the separators'
+  dew and bubble states need the βP point (W3-WO3a); the two units join the seed by ADR 0065 Amendment 9-7.
 - **F2** ADR 0063 D4 refuses reaction uses of `s` without an entropy datum (`component_not_reaction_consistent`) but is
   silent on reaction uses of `h` on Q2.R4's datum 0: a conversion reactor would report a reaction heat that is an
   artefact of the per-component datum. *Default:* the reactor's duty carries `reaction_heat_datum(<c>)` and is never in
-  a verified set (VCM.A14) until formation data are registered (Q3).
+  a verified set (VCM.A14) until formation data are registered (Q3). *Ruled (W3-S1, ADR 0065 Amendment 9-6):* the
+  notice is an evidence notice in `run-evidence.json`; "never in a verified set" reads "compared by no assertion",
+  because ADR 0067 D6 keeps notices out of the certificate and no data origin may change a verification verdict
+  (Q9.A4). The certificate verifies that the duty satisfies its energy row on the convention, which is true.
 - **F3** ADR 0065 D16's mixer takes the first inlet's P (DECISION F6-W5b2-3); Seider's junction of 3 (1.5 atm) and 16
   (4.8 atm) relies on that order. *Default:* the case lists 3 first and VCM.A4 checks it; a mixer `p_out` mode is not
   needed here.
@@ -318,8 +396,11 @@ a purge or a non-stoichiometric conversion added to make the loop non-trivial; a
 | # | WO | Files | Assertions / exits | Identity | Lane |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **W3-WO1** Records | `benchmarks/w3/components.yaml` (five records, `derived` flags, rights per R-715); a test that it equals `reference.json` `inputs` | A15 | no | Sonnet |
-| 2 | **W3-WO2** `std.conversion_reactor` | `std/conversion_reactor.py`; manifest; coverage-bases; matrix; digest registration (`without_<pkg>`) | E-F6-4, -9; A1 (R-100, F-100 rows), A14 | no | Opus |
-| 3 | **W3-WO3** `std.component_separator`; `std.heater` T mode (F6-W5b2b) | `std/component_separator.py`, `std/heater.py`; manifest; coverage-bases; matrix | E-F6-4, -9; A5, A6, A7, A12 | no | Opus |
+| 2a | **W3-WO2a** reaction path and parameter grammar (ADR 0065 Amendment 9-1 to 9-4) | the manifest and revision schemas; `units_v2/{manifest,types,binding}.py`; `application/v2_compiled_run.py`; `compile/structure_v2.py`; catalogue; `tests/f2/vid_parse.py`; E-F6-2 fixtures; `tests/w3/test_w3s1_grammar.py` | Amendment 9 WO row 1: 4 fixtures, 12 typed refusals, E-F6-17's coefficient clause, F8-FR1 unchanged | no | Opus |
+| 2c | **W3-WO2c** reacting units in the certificate and the evidence (9-5, 9-6) | `verify/v2_certificate.py`; `run/evidence.py`; `application/revision_run.py`; catalogue | Amendment 9 WO row 2: check (3) exact at R-100, ≤ 1e-12 mol/s at F-100, mutation misses by 201.6 mol/s; check (7); the notice rule on 6 cases; A14's mechanism | no | Opus; `reviewer` (certificates) |
+| 3a | **W3-WO3a** the βP state point (F6-W5b2b-F1) | `material/model.py`; `units_v2/{compile,binding}.py`; `tests/f6/test_std_heater_modes.py` | Amendment 9 WO row 3: F6S.A4 quality passes; T12 and the stream-7 dew point within 1e-8 rel.; derivative rows ≤ 1e-6 rel. (floor quoted); mutation > 1e-3 | no | Opus; `reviewer` (phase logic) |
+| 2b | **W3-WO2b** `std.conversion_reactor` (section 2.1) | `std/conversion_reactor.py`; `std.json`; bases `units` sub-entries (9-8); matrix; digest registration (`without_<pkg>`) | Amendment 9 WO row 4: A1 (streams 3, 7), A5 (3, 7), A14; zero flow in both modes; blocks 10/10 and 9/9; E-F6-4, -9 | no | Opus |
+| 3b | **W3-WO3b** `std.component_separator` (section 2.2); the heaters' T mode at the case's states | `std/component_separator.py`; `std.json`; bases; matrix; `tests/w3/test_component_separator.py`, `tests/w3/test_w3_heaters.py` | Amendment 9 WO row 5: A6, A7, A12 (T-100, T-101, four heaters), A5 (6, 8, 9, 16); blocks 17/17 and 16/16; E-F6-4, -9 | no | Opus |
 | 4 | **W3-WO4** Cycle start on the v2 route (`initializer:cycle`) | `application/v2_compiled_run.py` and its start rules | A2, A16 | no | **architect first**: tear selection (declared by the case or found), the seed's source and form, and whether the EO solve then runs on the whole cycle (D-S2) or iterates the tear |
 | 5 | **W3-WO5** `cubic.pr-v1` selectable (X01) and its PR-liquid checks at the case's states (X09) | the selectability path; tests at streams 3, 4, 9, 10, 16 | A9, A10, A11 | no | Opus |
 | 6 | **W3-WO6** The case | `benchmarks/w3/{changeset.json, revision.json}`; `tests/w3/test_seider_vcm.py` (A1 to A17, the four outcomes, the negative control) | A1 to A17 | no | Opus |
@@ -327,6 +408,9 @@ a purge or a non-stoichiometric conversion added to make the loop non-trivial; a
 | 8 | **W3 close-out** | manifest, decisions file, catalogue | all VCM.A | no | Sonnet |
 
 Each acceptance includes the LINE07 surface suites and F0. WO1 first; WO6 needs WO2 to WO5; WO7 needs WO6.
+**W3-S1 order** (the full acceptance numbers are ADR 0065 Amendment 9's work-order table, the one place they are kept):
+WO2a and WO3a first; WO2c after WO2a; WO2b after WO2a, WO2c and X10G-WO3 on `main`; WO3b after WO2a, WO3a, X09-WO2
+and X10G-WO3 on `main`; WO6 after WO2b and WO3b. WO1, WO4 and WO5 are done (`docs/W3_DECISIONS.md`).
 
 ## 15. Reproduce
 

@@ -1179,3 +1179,63 @@ them (the five row families) is a few lines once they are decided. Read at 10fc6
 - **W3-WO2-S4 (A14 mechanism, not a stop by itself).** No unit-level notice on an owned duty exists
   (`reaction_heat_datum` is in no catalogue; grep `src/`), and "absent from the verified set" needs certificate
   plumbing: design-lane review scope (certificates) once S1 is decided.
+
+## W3-S1 (design ruling on W3-WO2's STOP; `specifier`; brief `docs/briefs/LINE07-W3-S1.md`), 2026-12-17 at 574df78b
+
+No production code. Normative text: ADR 0065 Amendment 9 (Proposed), W3 registration §2.1, §2.2, VCM.A14 (amended),
+`docs/derivations/W3-S1-card-text.md`. Generators: `docs/derivations/scripts/w3_s1_zero_flow.py --check` (9 claims,
+`benchmarks/w3/zero_flow_forms.json`, new) and `docs/derivations/scripts/w3_vcm_reference.py --check` (one claim added,
+`reference.json` byte-identical), both PASS.
+
+- **DECISION W3-S1-1 (S1).** The reaction path: ν from the revision's `reaction_sets`, named by the instance's
+  `references` (manifest `reactions: {multiplicity: 1}`, `UnitBinding.reactions`, owned `xi[<reaction id>]`); `key` a
+  component parameter (`domain.values_from: reactants`); `split_top` a carried-indexed parameter (`index: carried`,
+  instance value a map by component, ids `<U>~p[split_top][<c>]`). ADR 0065 Amendment 9-1 to 9-4. Why (a) over (b): one
+  copy of the stoichiometry (ADR 0062 D11, Q7.A3); the configuration source already keeps reaction sets whole, so
+  E-F6-17's "moves on a stoichiometric coefficient" holds with no special rule, where (b)'s quantity parameter would be
+  reduced to its kind; the verifier's balance reads ν from the revision, not from the unit; the core fields `xi`,
+  `index: reaction` and `references` get their meaning. The engineer's default was (a); adopted with the parameter forms
+  made exact. Needs the user's card.
+- **DECISION W3-S1-2 (S3).** The reactor's outlet T and the separator's dew and bubble states are specifications
+  (sheet C3: `{derived: T}`, `{derived: vapor_fraction}`), as `std.heater`'s T mode; the units own no T and no point.
+  Reactor: C + 3 unit rows (`rx_extent`, `mole[<c>]`, `rx_p`, `rx_energy`), block C + 5 with the T specification (10 at
+  C = 5), C + 4 with the duty specified (9); form `reactor_dormant`, trigger outlet, swap `rx_energy`, label
+  first_inlet, so C5 swaps the X-form row and `rx_energy` keeps Q. Separator: 2C + 3 unit rows, block 2C + 7 (17) with
+  both outlets specified, 2C + 6 (16) with the duty and one; forms `top_dormant`, `bottom_dormant` swapping
+  `sep_energy`, at most one of them in any square configuration. Column argument and claims R1 to R5, S1 to S4 in the
+  generator; measured: every adopted block regular at every outlet pattern (determinants −ν_key ṁ_O, ±ṁ_T ṁ_B at the
+  probe; ±1 or ±ν_key at dormancy); §2.1 as written non-square (9 rows, 10 columns); the engineer's reading with
+  `rx_energy` swapped: structural rank 9 of 10, Q's column empty (W3-WO2-S3 confirmed); the engineer's default (swap the link
+  row): regular, rejected as the larger form (one owned variable, one point, two rows more; no adiabatic mode). §2.2
+  as written was 13 rows against 15 columns. Not a scientific change: every equation, state and assertion stands.
+- **DECISION W3-S1-3 (S4).** `reaction_heat_datum(<instance>, <component>)` is an evidence notice in
+  `run-evidence.json` (ADR 0067 D6's existing channel), emitted by the v2-compiled route from the revision and the
+  locked records: for each reacting component unless it carries a formation datum (`ELEMENTAL-ref-v1`: a `formation`
+  entry in its anchor phase; a native convention: in ADR 0011 D2's reaction-consistent set). The certificate is not
+  touched: ADR 0067 D6 forbids a data origin to change a verification verdict, and the duty does satisfy its energy row
+  on the convention. VCM.A14 now asserts the six notices exactly and that no assertion compares a reactor duty (a
+  generator claim, added). Controls in W3-WO2c: six cases, vanishing (formation data, `PR-C1-ref-v1`, inert
+  components) and non-vanishing (W3 records, `WILSON-IG-ref-v1`, a partial record set).
+- **DECISION W3-S1-4 (found here, not in the STOP).** The v2 certificate's `material_balance.<unit>.<c>` is Σ_out −
+  Σ_in; for a reactor it would miss by ν_c ξ (201.6 mol/s at R-100), so no reactor run could be VERIFIED. Amendment
+  9-5 subtracts ν ξ (ν from the revision) and adds `bounds_and_domain.<unit>.outlet_amounts` (the registration's
+  admissibility n_O,c ≥ 0). Non-reacting units bitwise unchanged. Design-lane review scope (certificates): WO2c.
+- **DECISION W3-S1-5 (WO3's prerequisite).** `{derived: vapor_fraction}` is refused today (finding F6-W5b2b-F1: the
+  material layer solves TP, PH, PS only; `material/model.py` `SPECS`). The separators need it in either formulation;
+  `phase/multiphase.py` already has PBETA and its implicit rows (F5-W2b, W2c2: measured derivative floor 2.81e-9 at
+  MG-PBETA). New W3-WO3a routes it; C_active = 1 is X09-WO2's (X09 registration decision 4).
+- **DECISION W3-S1-6 (X10G coordination; for the orchestrator).** X10G registration §5.3 lists `stoich` as a coverage
+  parameter. Under 9-1 it is not a parameter: Amendment 9-8 reads it as a bases sub-entry member `reaction: {<c>: [p,
+  q]}` that the coverage generator writes as the generated revision's reaction set `coverage` and the instance's
+  `references`. `key` and `split_top` stay `{from: bases}`. Default: X10G-WO3 or W3-WO2b carries it, whichever runs
+  after the card.
+- **DECISION W3-S1-7 (work orders).** W3-WO2 and WO3 are replaced by WO2a, WO2c, WO3a (startable now; WO2c after
+  WO2a), WO2b (after WO2a, WO2c, X10G-WO3) and WO3b (after WO2a, WO3a, X09-WO2, X10G-WO3); acceptance numbers in ADR 0065
+  Amendment 9's table, summary in the registration §14. One correction to the W3-WO2 brief: "the exact zeros exactly
+  0.0" holds for the rows at the registered doubles (residuals exactly 0.0 at R-100); a solved value is judged at
+  VCM.A1's 2.016e-7 mol/s, its bits recorded, not asserted (exactness after a scaled linear solve is the solver's,
+  A9-Q2).
+- **Register (proposed, from R-1117):** R-1117 (9-1 to 9-4), R-1118 (W3-S1-2), R-1119 (W3-S1-3, 9-6), R-1120 (W3-S1-4,
+  9-5), in `docs/decision-register.md`, status proposed until the card is signed.
+- **Not decided here (open, with defaults):** A9-Q1 to A9-Q5 in Amendment 9. STOP: none; no scientific requirement of
+  the registration changes.

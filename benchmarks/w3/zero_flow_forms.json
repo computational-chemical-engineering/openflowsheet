@@ -1,0 +1,2034 @@
+{
+ "schema": "w3-s1-zero-flow-v1",
+ "generator": "docs/derivations/scripts/w3_s1_zero_flow.py",
+ "normative": "docs/derivations/W3-seider-vcm-registration.md sections 2.1, 2.2 (W3-S1); DECISION W3-S1-2",
+ "components": [
+  "C2H4",
+  "Cl2",
+  "EDC",
+  "VC",
+  "HCl"
+ ],
+ "claims": [
+  "R1 adopted reactor: square and regular at every (case, mode, outlet pattern); unit rows C + 3",
+  "R2 adopted reactor: block rows C + 5 with the T specification, C + 4 with the duty specified",
+  "R3 section 2.1 literal: C + 4 rows against C + 5 columns (not square)",
+  "R4 swap_energy: regular where the outlet flows; at a dormant outlet the Q column is structurally empty",
+  "R5 swap_link (the engineer's default): square and regular at every pattern; unit rows C + 5",
+  "S1 adopted separator: square and regular at every pattern of every square specification set; unit rows 2C + 3",
+  "S2 adopted separator: with both outlets flowing the sets {Q}, {top} and {} are 1, 1 and 2 rows short",
+  "S3 adopted separator: at most one present form leaves sep_energy at any pattern of a square set",
+  "S4 section 2.2 literal: 2C + 3 rows against 2C + 5 columns (not square)"
+ ],
+ "configurations": [
+  {
+   "unit": "std.conversion_reactor",
+   "case": "R-100",
+   "variant": "adopted",
+   "mode": "T",
+   "pattern": {
+    "outlet": "flowing"
+   },
+   "unit_rows": 8,
+   "forms": [],
+   "rows": 10,
+   "columns": 10,
+   "square": true,
+   "structural_rank": 10,
+   "numeric_rank": 10,
+   "determinant": "17981/20000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_energy",
+    "S#spec",
+    "S#xform"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "R-100",
+   "variant": "adopted",
+   "mode": "T",
+   "pattern": {
+    "outlet": "dormant"
+   },
+   "unit_rows": 8,
+   "forms": [
+    {
+     "form": "reactor_dormant",
+     "trigger": "outlet",
+     "leaves": "S#xform",
+     "label": "h_label"
+    }
+   ],
+   "rows": 10,
+   "columns": 10,
+   "square": true,
+   "structural_rank": 10,
+   "numeric_rank": 10,
+   "determinant": "1",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_energy",
+    "S#spec",
+    "h_label"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "R-100",
+   "variant": "adopted",
+   "mode": "Q",
+   "pattern": {
+    "outlet": "flowing"
+   },
+   "unit_rows": 8,
+   "forms": [],
+   "rows": 9,
+   "columns": 9,
+   "square": true,
+   "structural_rank": 9,
+   "numeric_rank": 9,
+   "determinant": "-17981/20000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_energy",
+    "Q#spec"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "R-100",
+   "variant": "adopted",
+   "mode": "Q",
+   "pattern": {
+    "outlet": "dormant"
+   },
+   "unit_rows": 8,
+   "forms": [
+    {
+     "form": "reactor_dormant",
+     "trigger": "outlet",
+     "leaves": "rx_energy",
+     "label": "h_label"
+    }
+   ],
+   "rows": 9,
+   "columns": 9,
+   "square": true,
+   "structural_rank": 9,
+   "numeric_rank": 9,
+   "determinant": "-1",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "Q#spec",
+    "h_label"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "R-100",
+   "variant": "literal",
+   "mode": "T",
+   "pattern": {
+    "outlet": "flowing"
+   },
+   "unit_rows": 9,
+   "forms": [],
+   "rows": 9,
+   "columns": 10,
+   "square": false,
+   "structural_rank": 9,
+   "numeric_rank": 9,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_energy",
+    "rx_t"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "R-100",
+   "variant": "literal",
+   "mode": "T",
+   "pattern": {
+    "outlet": "dormant"
+   },
+   "unit_rows": 9,
+   "forms": [
+    {
+     "form": "reactor_dormant",
+     "trigger": "outlet",
+     "leaves": "rx_energy",
+     "label": "h_label"
+    }
+   ],
+   "rows": 9,
+   "columns": 10,
+   "square": false,
+   "structural_rank": 9,
+   "numeric_rank": 9,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [
+    "Q"
+   ],
+   "numerically_empty_columns": [
+    "Q"
+   ],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_t",
+    "h_label"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "R-100",
+   "variant": "swap_energy",
+   "mode": "T",
+   "pattern": {
+    "outlet": "flowing"
+   },
+   "unit_rows": 10,
+   "forms": [],
+   "rows": 10,
+   "columns": 10,
+   "square": true,
+   "structural_rank": 10,
+   "numeric_rank": 10,
+   "determinant": "17981/20000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_energy",
+    "rx_t",
+    "rx_h"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "R-100",
+   "variant": "swap_energy",
+   "mode": "T",
+   "pattern": {
+    "outlet": "dormant"
+   },
+   "unit_rows": 10,
+   "forms": [
+    {
+     "form": "reactor_dormant",
+     "trigger": "outlet",
+     "leaves": "rx_energy",
+     "label": "h_label"
+    }
+   ],
+   "rows": 10,
+   "columns": 10,
+   "square": true,
+   "structural_rank": 9,
+   "numeric_rank": 9,
+   "determinant": "0",
+   "regular": false,
+   "structurally_empty_columns": [
+    "Q"
+   ],
+   "numerically_empty_columns": [
+    "Q"
+   ],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_t",
+    "rx_h",
+    "h_label"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "R-100",
+   "variant": "swap_link",
+   "mode": "T",
+   "pattern": {
+    "outlet": "flowing"
+   },
+   "unit_rows": 10,
+   "forms": [],
+   "rows": 10,
+   "columns": 10,
+   "square": true,
+   "structural_rank": 10,
+   "numeric_rank": 10,
+   "determinant": "17981/20000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_energy",
+    "rx_t",
+    "rx_h"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "R-100",
+   "variant": "swap_link",
+   "mode": "T",
+   "pattern": {
+    "outlet": "dormant"
+   },
+   "unit_rows": 10,
+   "forms": [
+    {
+     "form": "reactor_dormant",
+     "trigger": "outlet",
+     "leaves": "rx_h",
+     "label": "h_label"
+    }
+   ],
+   "rows": 10,
+   "columns": 10,
+   "square": true,
+   "structural_rank": 10,
+   "numeric_rank": 10,
+   "determinant": "1",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_energy",
+    "rx_t",
+    "h_label"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "F-100",
+   "variant": "adopted",
+   "mode": "T",
+   "pattern": {
+    "outlet": "flowing"
+   },
+   "unit_rows": 8,
+   "forms": [],
+   "rows": 10,
+   "columns": 10,
+   "square": true,
+   "structural_rank": 10,
+   "numeric_rank": 10,
+   "determinant": "17981/20000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_energy",
+    "S#spec",
+    "S#xform"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "F-100",
+   "variant": "adopted",
+   "mode": "T",
+   "pattern": {
+    "outlet": "dormant"
+   },
+   "unit_rows": 8,
+   "forms": [
+    {
+     "form": "reactor_dormant",
+     "trigger": "outlet",
+     "leaves": "S#xform",
+     "label": "h_label"
+    }
+   ],
+   "rows": 10,
+   "columns": 10,
+   "square": true,
+   "structural_rank": 10,
+   "numeric_rank": 10,
+   "determinant": "1",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_energy",
+    "S#spec",
+    "h_label"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "F-100",
+   "variant": "adopted",
+   "mode": "Q",
+   "pattern": {
+    "outlet": "flowing"
+   },
+   "unit_rows": 8,
+   "forms": [],
+   "rows": 9,
+   "columns": 9,
+   "square": true,
+   "structural_rank": 9,
+   "numeric_rank": 9,
+   "determinant": "-17981/20000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_energy",
+    "Q#spec"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "F-100",
+   "variant": "adopted",
+   "mode": "Q",
+   "pattern": {
+    "outlet": "dormant"
+   },
+   "unit_rows": 8,
+   "forms": [
+    {
+     "form": "reactor_dormant",
+     "trigger": "outlet",
+     "leaves": "rx_energy",
+     "label": "h_label"
+    }
+   ],
+   "rows": 9,
+   "columns": 9,
+   "square": true,
+   "structural_rank": 9,
+   "numeric_rank": 9,
+   "determinant": "-1",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "Q#spec",
+    "h_label"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "F-100",
+   "variant": "literal",
+   "mode": "T",
+   "pattern": {
+    "outlet": "flowing"
+   },
+   "unit_rows": 9,
+   "forms": [],
+   "rows": 9,
+   "columns": 10,
+   "square": false,
+   "structural_rank": 9,
+   "numeric_rank": 9,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_energy",
+    "rx_t"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "F-100",
+   "variant": "literal",
+   "mode": "T",
+   "pattern": {
+    "outlet": "dormant"
+   },
+   "unit_rows": 9,
+   "forms": [
+    {
+     "form": "reactor_dormant",
+     "trigger": "outlet",
+     "leaves": "rx_energy",
+     "label": "h_label"
+    }
+   ],
+   "rows": 9,
+   "columns": 10,
+   "square": false,
+   "structural_rank": 9,
+   "numeric_rank": 9,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [
+    "Q"
+   ],
+   "numerically_empty_columns": [
+    "Q"
+   ],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_t",
+    "h_label"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "F-100",
+   "variant": "swap_energy",
+   "mode": "T",
+   "pattern": {
+    "outlet": "flowing"
+   },
+   "unit_rows": 10,
+   "forms": [],
+   "rows": 10,
+   "columns": 10,
+   "square": true,
+   "structural_rank": 10,
+   "numeric_rank": 10,
+   "determinant": "17981/20000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_energy",
+    "rx_t",
+    "rx_h"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "F-100",
+   "variant": "swap_energy",
+   "mode": "T",
+   "pattern": {
+    "outlet": "dormant"
+   },
+   "unit_rows": 10,
+   "forms": [
+    {
+     "form": "reactor_dormant",
+     "trigger": "outlet",
+     "leaves": "rx_energy",
+     "label": "h_label"
+    }
+   ],
+   "rows": 10,
+   "columns": 10,
+   "square": true,
+   "structural_rank": 9,
+   "numeric_rank": 9,
+   "determinant": "0",
+   "regular": false,
+   "structurally_empty_columns": [
+    "Q"
+   ],
+   "numerically_empty_columns": [
+    "Q"
+   ],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_t",
+    "rx_h",
+    "h_label"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "F-100",
+   "variant": "swap_link",
+   "mode": "T",
+   "pattern": {
+    "outlet": "flowing"
+   },
+   "unit_rows": 10,
+   "forms": [],
+   "rows": 10,
+   "columns": 10,
+   "square": true,
+   "structural_rank": 10,
+   "numeric_rank": 10,
+   "determinant": "17981/20000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_energy",
+    "rx_t",
+    "rx_h"
+   ]
+  },
+  {
+   "unit": "std.conversion_reactor",
+   "case": "F-100",
+   "variant": "swap_link",
+   "mode": "T",
+   "pattern": {
+    "outlet": "dormant"
+   },
+   "unit_rows": 10,
+   "forms": [
+    {
+     "form": "reactor_dormant",
+     "trigger": "outlet",
+     "leaves": "rx_h",
+     "label": "h_label"
+    }
+   ],
+   "rows": 10,
+   "columns": 10,
+   "square": true,
+   "structural_rank": 10,
+   "numeric_rank": 10,
+   "determinant": "1",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "rx_extent",
+    "mole[C2H4]",
+    "mole[Cl2]",
+    "mole[EDC]",
+    "mole[VC]",
+    "mole[HCl]",
+    "rx_p",
+    "rx_energy",
+    "rx_t",
+    "h_label"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "top+bottom",
+   "pattern": {
+    "top": "flowing",
+    "bottom": "flowing"
+   },
+   "unit_rows": 13,
+   "forms": [],
+   "forms_swapping_sep_energy": 0,
+   "rows": 17,
+   "columns": 17,
+   "square": true,
+   "structural_rank": 17,
+   "numeric_rank": 17,
+   "determinant": "-323316361/400000000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy",
+    "S_top#spec",
+    "S_top#xform",
+    "S_bottom#spec",
+    "S_bottom#xform"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "top+bottom",
+   "pattern": {
+    "top": "flowing",
+    "bottom": "dormant"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "bottom_dormant",
+     "trigger": "bottom",
+     "leaves": "S_bottom#xform",
+     "label": "h_label_bottom"
+    }
+   ],
+   "forms_swapping_sep_energy": 0,
+   "rows": 17,
+   "columns": 17,
+   "square": true,
+   "structural_rank": 17,
+   "numeric_rank": 17,
+   "determinant": "-17981/20000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy",
+    "S_top#spec",
+    "S_top#xform",
+    "S_bottom#spec",
+    "h_label_bottom"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "top+bottom",
+   "pattern": {
+    "top": "dormant",
+    "bottom": "flowing"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "top_dormant",
+     "trigger": "top",
+     "leaves": "S_top#xform",
+     "label": "h_label_top"
+    }
+   ],
+   "forms_swapping_sep_energy": 0,
+   "rows": 17,
+   "columns": 17,
+   "square": true,
+   "structural_rank": 17,
+   "numeric_rank": 17,
+   "determinant": "-17981/20000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy",
+    "S_top#spec",
+    "S_bottom#spec",
+    "S_bottom#xform",
+    "h_label_top"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "top+bottom",
+   "pattern": {
+    "top": "dormant",
+    "bottom": "dormant"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "top_dormant",
+     "trigger": "top",
+     "leaves": "S_top#xform",
+     "label": "h_label_top"
+    },
+    {
+     "form": "bottom_dormant",
+     "trigger": "bottom",
+     "leaves": "S_bottom#xform",
+     "label": "h_label_bottom"
+    }
+   ],
+   "forms_swapping_sep_energy": 0,
+   "rows": 17,
+   "columns": 17,
+   "square": true,
+   "structural_rank": 17,
+   "numeric_rank": 17,
+   "determinant": "1",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy",
+    "S_top#spec",
+    "S_bottom#spec",
+    "h_label_top",
+    "h_label_bottom"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "Q+top",
+   "pattern": {
+    "top": "flowing",
+    "bottom": "flowing"
+   },
+   "unit_rows": 13,
+   "forms": [],
+   "forms_swapping_sep_energy": 0,
+   "rows": 16,
+   "columns": 16,
+   "square": true,
+   "structural_rank": 16,
+   "numeric_rank": 16,
+   "determinant": "323316361/400000000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy",
+    "S_top#spec",
+    "S_top#xform",
+    "Q#spec"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "Q+top",
+   "pattern": {
+    "top": "flowing",
+    "bottom": "dormant"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "bottom_dormant",
+     "trigger": "bottom",
+     "leaves": "sep_energy",
+     "label": "h_label_bottom"
+    }
+   ],
+   "forms_swapping_sep_energy": 1,
+   "rows": 16,
+   "columns": 16,
+   "square": true,
+   "structural_rank": 16,
+   "numeric_rank": 16,
+   "determinant": "17981/20000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "S_top#spec",
+    "S_top#xform",
+    "Q#spec",
+    "h_label_bottom"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "Q+top",
+   "pattern": {
+    "top": "dormant",
+    "bottom": "flowing"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "top_dormant",
+     "trigger": "top",
+     "leaves": "S_top#xform",
+     "label": "h_label_top"
+    }
+   ],
+   "forms_swapping_sep_energy": 0,
+   "rows": 16,
+   "columns": 16,
+   "square": true,
+   "structural_rank": 16,
+   "numeric_rank": 16,
+   "determinant": "-17981/20000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy",
+    "S_top#spec",
+    "Q#spec",
+    "h_label_top"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "Q+top",
+   "pattern": {
+    "top": "dormant",
+    "bottom": "dormant"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "top_dormant",
+     "trigger": "top",
+     "leaves": "S_top#xform",
+     "label": "h_label_top"
+    },
+    {
+     "form": "bottom_dormant",
+     "trigger": "bottom",
+     "leaves": "sep_energy",
+     "label": "h_label_bottom"
+    }
+   ],
+   "forms_swapping_sep_energy": 1,
+   "rows": 16,
+   "columns": 16,
+   "square": true,
+   "structural_rank": 16,
+   "numeric_rank": 16,
+   "determinant": "-1",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "S_top#spec",
+    "Q#spec",
+    "h_label_top",
+    "h_label_bottom"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "Q+bottom",
+   "pattern": {
+    "top": "flowing",
+    "bottom": "flowing"
+   },
+   "unit_rows": 13,
+   "forms": [],
+   "forms_swapping_sep_energy": 0,
+   "rows": 16,
+   "columns": 16,
+   "square": true,
+   "structural_rank": 16,
+   "numeric_rank": 16,
+   "determinant": "-323316361/400000000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy",
+    "S_bottom#spec",
+    "S_bottom#xform",
+    "Q#spec"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "Q+bottom",
+   "pattern": {
+    "top": "flowing",
+    "bottom": "dormant"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "bottom_dormant",
+     "trigger": "bottom",
+     "leaves": "S_bottom#xform",
+     "label": "h_label_bottom"
+    }
+   ],
+   "forms_swapping_sep_energy": 0,
+   "rows": 16,
+   "columns": 16,
+   "square": true,
+   "structural_rank": 16,
+   "numeric_rank": 16,
+   "determinant": "17981/20000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy",
+    "S_bottom#spec",
+    "Q#spec",
+    "h_label_bottom"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "Q+bottom",
+   "pattern": {
+    "top": "dormant",
+    "bottom": "flowing"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "top_dormant",
+     "trigger": "top",
+     "leaves": "sep_energy",
+     "label": "h_label_top"
+    }
+   ],
+   "forms_swapping_sep_energy": 1,
+   "rows": 16,
+   "columns": 16,
+   "square": true,
+   "structural_rank": 16,
+   "numeric_rank": 16,
+   "determinant": "-17981/20000",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "S_bottom#spec",
+    "S_bottom#xform",
+    "Q#spec",
+    "h_label_top"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "Q+bottom",
+   "pattern": {
+    "top": "dormant",
+    "bottom": "dormant"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "top_dormant",
+     "trigger": "top",
+     "leaves": "sep_energy",
+     "label": "h_label_top"
+    },
+    {
+     "form": "bottom_dormant",
+     "trigger": "bottom",
+     "leaves": "S_bottom#xform",
+     "label": "h_label_bottom"
+    }
+   ],
+   "forms_swapping_sep_energy": 1,
+   "rows": 16,
+   "columns": 16,
+   "square": true,
+   "structural_rank": 16,
+   "numeric_rank": 16,
+   "determinant": "-1",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "S_bottom#spec",
+    "Q#spec",
+    "h_label_top",
+    "h_label_bottom"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "Q",
+   "pattern": {
+    "top": "flowing",
+    "bottom": "flowing"
+   },
+   "unit_rows": 13,
+   "forms": [],
+   "forms_swapping_sep_energy": 0,
+   "rows": 14,
+   "columns": 15,
+   "square": false,
+   "structural_rank": 14,
+   "numeric_rank": 14,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy",
+    "Q#spec"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "Q",
+   "pattern": {
+    "top": "flowing",
+    "bottom": "dormant"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "bottom_dormant",
+     "trigger": "bottom",
+     "leaves": "sep_energy",
+     "label": "h_label_bottom"
+    }
+   ],
+   "forms_swapping_sep_energy": 1,
+   "rows": 14,
+   "columns": 15,
+   "square": false,
+   "structural_rank": 14,
+   "numeric_rank": 14,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [
+    "T.h"
+   ],
+   "numerically_empty_columns": [
+    "T.h"
+   ],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "Q#spec",
+    "h_label_bottom"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "Q",
+   "pattern": {
+    "top": "dormant",
+    "bottom": "flowing"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "top_dormant",
+     "trigger": "top",
+     "leaves": "sep_energy",
+     "label": "h_label_top"
+    }
+   ],
+   "forms_swapping_sep_energy": 1,
+   "rows": 14,
+   "columns": 15,
+   "square": false,
+   "structural_rank": 14,
+   "numeric_rank": 14,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [
+    "B.h"
+   ],
+   "numerically_empty_columns": [
+    "B.h"
+   ],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "Q#spec",
+    "h_label_top"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "Q",
+   "pattern": {
+    "top": "dormant",
+    "bottom": "dormant"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "top_dormant",
+     "trigger": "top",
+     "leaves": "sep_energy",
+     "label": "h_label_top"
+    },
+    {
+     "form": "bottom_dormant",
+     "trigger": "bottom",
+     "leaves": "sep_energy",
+     "label": "h_label_bottom"
+    }
+   ],
+   "forms_swapping_sep_energy": 2,
+   "rows": 15,
+   "columns": 15,
+   "square": true,
+   "structural_rank": 15,
+   "numeric_rank": 15,
+   "determinant": "1",
+   "regular": true,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "Q#spec",
+    "h_label_top",
+    "h_label_bottom"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "top",
+   "pattern": {
+    "top": "flowing",
+    "bottom": "flowing"
+   },
+   "unit_rows": 13,
+   "forms": [],
+   "forms_swapping_sep_energy": 0,
+   "rows": 15,
+   "columns": 16,
+   "square": false,
+   "structural_rank": 15,
+   "numeric_rank": 15,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy",
+    "S_top#spec",
+    "S_top#xform"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "top",
+   "pattern": {
+    "top": "flowing",
+    "bottom": "dormant"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "bottom_dormant",
+     "trigger": "bottom",
+     "leaves": "sep_energy",
+     "label": "h_label_bottom"
+    }
+   ],
+   "forms_swapping_sep_energy": 1,
+   "rows": 15,
+   "columns": 16,
+   "square": false,
+   "structural_rank": 15,
+   "numeric_rank": 15,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [
+    "Q"
+   ],
+   "numerically_empty_columns": [
+    "Q"
+   ],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "S_top#spec",
+    "S_top#xform",
+    "h_label_bottom"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "top",
+   "pattern": {
+    "top": "dormant",
+    "bottom": "flowing"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "top_dormant",
+     "trigger": "top",
+     "leaves": "S_top#xform",
+     "label": "h_label_top"
+    }
+   ],
+   "forms_swapping_sep_energy": 0,
+   "rows": 15,
+   "columns": 16,
+   "square": false,
+   "structural_rank": 15,
+   "numeric_rank": 15,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy",
+    "S_top#spec",
+    "h_label_top"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "top",
+   "pattern": {
+    "top": "dormant",
+    "bottom": "dormant"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "top_dormant",
+     "trigger": "top",
+     "leaves": "S_top#xform",
+     "label": "h_label_top"
+    },
+    {
+     "form": "bottom_dormant",
+     "trigger": "bottom",
+     "leaves": "sep_energy",
+     "label": "h_label_bottom"
+    }
+   ],
+   "forms_swapping_sep_energy": 1,
+   "rows": 15,
+   "columns": 16,
+   "square": false,
+   "structural_rank": 15,
+   "numeric_rank": 15,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [
+    "Q"
+   ],
+   "numerically_empty_columns": [
+    "Q"
+   ],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "S_top#spec",
+    "h_label_top",
+    "h_label_bottom"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "",
+   "pattern": {
+    "top": "flowing",
+    "bottom": "flowing"
+   },
+   "unit_rows": 13,
+   "forms": [],
+   "forms_swapping_sep_energy": 0,
+   "rows": 13,
+   "columns": 15,
+   "square": false,
+   "structural_rank": 13,
+   "numeric_rank": 13,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "",
+   "pattern": {
+    "top": "flowing",
+    "bottom": "dormant"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "bottom_dormant",
+     "trigger": "bottom",
+     "leaves": "sep_energy",
+     "label": "h_label_bottom"
+    }
+   ],
+   "forms_swapping_sep_energy": 1,
+   "rows": 13,
+   "columns": 15,
+   "square": false,
+   "structural_rank": 13,
+   "numeric_rank": 13,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [
+    "Q",
+    "T.h"
+   ],
+   "numerically_empty_columns": [
+    "Q",
+    "T.h"
+   ],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "h_label_bottom"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "",
+   "pattern": {
+    "top": "dormant",
+    "bottom": "flowing"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "top_dormant",
+     "trigger": "top",
+     "leaves": "sep_energy",
+     "label": "h_label_top"
+    }
+   ],
+   "forms_swapping_sep_energy": 1,
+   "rows": 13,
+   "columns": 15,
+   "square": false,
+   "structural_rank": 13,
+   "numeric_rank": 13,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [
+    "B.h",
+    "Q"
+   ],
+   "numerically_empty_columns": [
+    "B.h",
+    "Q"
+   ],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "h_label_top"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "adopted",
+   "mode": "",
+   "pattern": {
+    "top": "dormant",
+    "bottom": "dormant"
+   },
+   "unit_rows": 13,
+   "forms": [
+    {
+     "form": "top_dormant",
+     "trigger": "top",
+     "leaves": "sep_energy",
+     "label": "h_label_top"
+    },
+    {
+     "form": "bottom_dormant",
+     "trigger": "bottom",
+     "leaves": "sep_energy",
+     "label": "h_label_bottom"
+    }
+   ],
+   "forms_swapping_sep_energy": 2,
+   "rows": 14,
+   "columns": 15,
+   "square": false,
+   "structural_rank": 14,
+   "numeric_rank": 14,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [
+    "Q"
+   ],
+   "numerically_empty_columns": [
+    "Q"
+   ],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "h_label_top",
+    "h_label_bottom"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "literal",
+   "mode": "",
+   "pattern": {
+    "top": "flowing",
+    "bottom": "flowing"
+   },
+   "unit_rows": 13,
+   "forms": [],
+   "forms_swapping_sep_energy": 0,
+   "rows": 13,
+   "columns": 15,
+   "square": false,
+   "structural_rank": 13,
+   "numeric_rank": 13,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "literal",
+   "mode": "",
+   "pattern": {
+    "top": "flowing",
+    "bottom": "dormant"
+   },
+   "unit_rows": 13,
+   "forms": [],
+   "forms_swapping_sep_energy": 0,
+   "rows": 13,
+   "columns": 15,
+   "square": false,
+   "structural_rank": 13,
+   "numeric_rank": 13,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [
+    "B.h"
+   ],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "literal",
+   "mode": "",
+   "pattern": {
+    "top": "dormant",
+    "bottom": "flowing"
+   },
+   "unit_rows": 13,
+   "forms": [],
+   "forms_swapping_sep_energy": 0,
+   "rows": 13,
+   "columns": 15,
+   "square": false,
+   "structural_rank": 13,
+   "numeric_rank": 13,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [
+    "T.h"
+   ],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy"
+   ]
+  },
+  {
+   "unit": "std.component_separator",
+   "case": "T-100",
+   "variant": "literal",
+   "mode": "",
+   "pattern": {
+    "top": "dormant",
+    "bottom": "dormant"
+   },
+   "unit_rows": 13,
+   "forms": [],
+   "forms_swapping_sep_energy": 0,
+   "rows": 13,
+   "columns": 15,
+   "square": false,
+   "structural_rank": 13,
+   "numeric_rank": 13,
+   "determinant": null,
+   "regular": false,
+   "structurally_empty_columns": [],
+   "numerically_empty_columns": [
+    "B.h",
+    "T.h"
+   ],
+   "row_ids": [
+    "sep_top[C2H4]",
+    "sep_top[Cl2]",
+    "sep_top[EDC]",
+    "sep_top[VC]",
+    "sep_top[HCl]",
+    "sep_bot[C2H4]",
+    "sep_bot[Cl2]",
+    "sep_bot[EDC]",
+    "sep_bot[VC]",
+    "sep_bot[HCl]",
+    "sep_p_top",
+    "sep_p_bot",
+    "sep_energy"
+   ]
+  }
+ ]
+}
