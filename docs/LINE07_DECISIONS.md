@@ -4141,3 +4141,7 @@ it. P1 code complete; next PERF-6.
   {computed} -> {measured}, five record SHAs re-pinned) queued as a W3 item after W3-MM2.
 - 2026-12-17 ~03:55Z Hub filed `ofs-line07-x11-adr` (A/B/C, rec A; hub note: A narrows scope B, no option keeps
   both estimation and a fetcher). PrISMa recon launched (`docs/briefs/LINE07-PrISMa-recon.md`) in slot 2.
+- 2026-12-17 ~04:05Z PrISMa recon judged PASS (spot-check: Q8.R7 at foundation-rulings :1144-1149; the flash's adsorbed
+  slot exists, `phase/multiphase.py:22-26`). No isotherm model, IAST or cyclic construct in code; no pyiast/pygaps.
+  Worktree prisma (wp/PRISMA from ba4a7ed5); PrISMa specifier launched on `docs/briefs/LINE07-PrISMa-spec.md`
+  (register from R-1111).
