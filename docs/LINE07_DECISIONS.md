@@ -4046,3 +4046,9 @@ it. P1 code complete; next PERF-6.
   passes one at a time, X09 first (PR liquid regime is next to W3-WO5 and F5), then X10 gaps, X17, X11 rest, PrISMa
   (scoping note `docs/briefs/PrISMa-scoping.md`); their work orders follow in the build slot after W3. Alternative:
   X items after W3. Reversible by: reordering the queue.
+- 2026-12-17 wp/STAB1F CI 49913709946 (275547e6) GREEN: four check legs, default-install, identity success; codehealth
+  red (informational). Merged into main 3fc16c72 under the standing merge approval (card `ofs-line07-fastlane` A;
+  LINE07_RULES). On main: F0 PASS (M1 50/50 .. M9 42/42); registry_builtin clean; t07_schema_fixtures all same;
+  899 passed 1 failed in the pre-push set, the failure `test_m07a_a50_...` on the known git-ignored local artifact
+  (LINE07_DECISIONS :3114-3118); on a clean detached worktree at 3fc16c72 the harvest and envelope tests 44 passed.
+  Carries RR, STAB1, FL1, VS1 and the STAB1F should-fixes.
