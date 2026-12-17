@@ -4689,3 +4689,13 @@ it. P1 code complete; next PERF-6.
   6a995129 on wp/X11 by the orchestrator (36 passed locally; ruff check/format clean; registry --check clean; f1
   identity passed); pushed; CI 50185692528. Lesson: a WO adding an operation runs the snapshot-decomposition tests
   (`grep -l X06_OPERATIONS tests/`) and `scripts/doc_pages.py --check`.
+- 2026-12-18 ~00:15Z: X09 reviewer (wp/X09 9ffba832, `docs/reviews/X09-review.md`): **1 must-fix**. M1: the
+  saturation route raises an untyped FlashError (44 evals) when T_sat lies outside the 150-1500 K box with three roots
+  at the box end (CH4 PH 1e5/5e5/1e6 Pa, CH4 PS 2e6 -> 5e5 Pa, NH3 PH 10 Pa); route off answers vapour (T 300 K; PS
+  212.19966933 K): a discrete change Amendment 7 64-o did not measure. Related: N2 PBETA 1e6 Pa refused
+  saturation_absent (T_sat ~104 K exists); CH4 PBETA 5e5, NH3 TBETA 170 K untyped. Should-fix S1 (44-evaluation no-
+  saturation exits), S2 (multiphase.py +47.0 debt unlogged; `_saturation` 31.0). Rulings: X09-WO2-1 keep
+  vapour_like/liquid_like (docstring at multiphase.py:1436 only); X09-WO7-6 keep timeout_s 7560. Sound: A13 fix, child_cont
+  per §5/R1, DG3 only i10/i20/i35, W1 by the unchanged rule, manifest; doc_pages and the M02/M04 tests green (36).
+  Spot-check deferred to the fix round's acceptance: the new tests must fail at 9ffba832. Fix brief
+  `docs/briefs/LINE07-X09-FIX.md` (opus-engineer).
