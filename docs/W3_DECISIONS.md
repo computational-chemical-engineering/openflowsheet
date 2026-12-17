@@ -1141,3 +1141,41 @@ last clause, or bound W3's band below at C > 1 for this case).
   `test_stability_cgt1.py:231, :359` test [1e-9, 1e-7] without the flag and stay true; W3's `test_row5_*` near
   clauses are unchanged; F0 passed at cf0cdd6e with the rule in force. One stale text is left by default: E-F5-3's
   "every registered feed outside [1e-9, 1e-7]" (Amendment 6 A6-Q1, needs a fact).
+
+## W3-WO2 (`std.conversion_reactor`; Opus; brief `docs/briefs/LINE07-W3-WO2.md`): STOP at 10fc6c3b, nothing built
+
+The engineer stopped before writing code: two of the brief's stop conditions hold and the work that does not depend on
+them (the five row families) is a few lines once they are decided. Read at 10fc6c3b; no test was run.
+
+- **W3-WO2-S1 (interface; blocks the unit, its registration and its matrix rows).** §2.1's parameters `stoich` (ν_c,
+  a vector over components) and `key` (a component id) cannot be written in ADR 0065 D2's parameter grammar as built:
+  a manifest parameter is a scalar quantity or a choice string from fixed `domain.values`
+  (`schemas/model-manifest-v2.schema.json`, no `index` member); an instance string on a non-choice parameter is
+  refused `parameter_quantity_invalid` (`application/v2_compiled_run.py:_parameter_refusals`, LINE07-X08 ruling 6);
+  BUILDERS take `Mapping[str, float | str]`. F6-S1 rulings §9 item 1 already recorded that indexed parameters "need D2
+  `parameters[].index` and a D11 change to instance quantities" and avoided them for the feed. The framework's own
+  reaction path is the other candidate: the revision's `reaction_sets` (ADR 0062 D11, ν as `[p, q]`), an instance's
+  `references`, the owned extent `xi[<reaction id>]` (ADR 0065 D4 field table) and ADR 0065's note that the
+  `configuration` source must see stoichiometric coefficients (quantity parameters are stripped to their kind there,
+  `compile/structure_v2.py:configuration_document`); both are refused today (`reaction_set:<id>`,
+  `references:<instance>`, `construct_unavailable(.., F6)`, `units_v2/binding.py` :205-216). Either way `key` is a
+  new component-valued parameter. Same question for W3-WO3's `split_top:<c>`. Default the engineer would take: the
+  reaction path (ν from `reaction_sets`, one reaction referenced by the instance, owned `xi[<reaction id>]`, `key`
+  a component-valued structural parameter validated against the reaction's components), by an ADR 0065 amendment;
+  needs the design lane (architect or specifier) and the user's card. Rejected: undeclared per-component instance
+  parameters read by the builder (invents an interface, hides ν from the configuration source).
+- **W3-WO2-S2 (coverage; blocks E-F6-4 with the unit included).** X10G §5.1/§5.3's `coverage.min_components` and the
+  bases `units.<unit id>` sub-entries with `{from: bases}` parameters are registered on wp/X10G only (887b40b8, not an
+  ancestor of wp/W3 or main); `scripts/coverage_matrix.py` here has neither, so the reactor's matrix case cannot be
+  given its per-method reaction. Default: wait for X10G's implementing WO, or carry §5.3 into the W3 WO after S1.
+- **W3-WO2-S3 (zero-flow form; §2.1 as written is singular).** "Swaps `rx_energy` as `std.heater` does": on the
+  `h_mass` coordinate the T row needs the outlet point PT(n_O, T_O, P_O) tied to ĥ_O, ṁ_O ĥ_O − Ḣ^TP = 0 (sheet C3's
+  X-form; as a built unit, `std.feed`'s pattern: owned `x[t_out]` read by the point, `rx_t` = T_O − t_spec as the tie
+  row, one link row more than §2.1 lists). At a dormant outlet that link row and `rx_energy` both lose ĥ_O, and Q
+  appears only in `rx_energy`: swapping `rx_energy` leaves Q's column empty at every dormant opening. Sheet §4.5's
+  T-mode heater swaps the X-form row instead (C5) and its energy row gives Q = 0. Default: form trigger `{port:
+  outlet}` (ruling 7-1), swap the link row, label `first_inlet`; reactivation `feed_spec`, `t_seed {parameter:
+  t_spec}`. A §2.1 text edit for the specifier.
+- **W3-WO2-S4 (A14 mechanism, not a stop by itself).** No unit-level notice on an owned duty exists
+  (`reaction_heat_datum` is in no catalogue; grep `src/`), and "absent from the verified set" needs certificate
+  plumbing: design-lane review scope (certificates) once S1 is decided.
