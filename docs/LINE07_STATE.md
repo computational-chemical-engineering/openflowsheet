@@ -96,8 +96,16 @@ At most 2 agents. Running at this write: X09-WO3 (opus-engineer), X10G-WO2 (sonn
 - `ofs-line07-x11-adr` A (signed 07:32:03Z): write ADR 0061 Amendment 1 and ADR 0019 Amendment 19 into the ADR files
   on wp/X11 as Accepted, text from `docs/derivations/X11-registration.md` §10.1 (:364) and §10.2 (:388), scope A.
   Unlocks X11-WO1 (Opus fit core + reviewer) and the rest of §12's WOs.
+- `ofs-line07-prisma-adr` A (signed 07:32:37Z): write the PrISMa amendments to ADR 0061, 0062, 0063, 0064 as on
+  wp/PRISMA at ab9ae46e into the ADR files as Accepted, scope A (texts in `docs/derivations/PrISMa-*registration*.md`,
+  §11 WOs). Note ADR 0064: wp/W3 holds Am. 6, wp/X09 Am. 7: number PrISMa's after those (check wp/PRISMA's draft
+  numbers against both before writing). Unlocks PrISMa WO1 (Opus isotherm), WO2 (Opus PH flash + reviewer), WO3,
+  WO5; WO4 still waits for the user's Zenodo download approval.
+- `ofs-line07-w3-s1` A (signed 07:33:23Z): on wp/W3 set ADR 0065 Amendment 9 (line ~795) to Accepted and R-1117..R-1120
+  to accepted. Note ADR 0065 Am. 8 lands from wp/X10G: both branches touch ADR 0065 (merge conflict to resolve at
+  merge). Unlocks W3-WO2a (grammar, Opus) and then WO2c; WO2b/WO3b after X10G-WO3 on main (and X09-WO2 for WO3b).
 
-Cards open at hub: `ofs-line07-x17-adr`, `ofs-line07-prisma-adr`, `ofs-line07-w3-s1`, `ofs-line07-x09-fl1` (verify with decision_desk_verify.py before acting; write `executed`).
+Cards open at hub: `ofs-line07-x17-adr`, `ofs-line07-x09-fl1` (verify with decision_desk_verify.py before acting; write `executed`).
 Waiting for the user: PrISMa WO4's Zenodo download approval. Parked to 0.8: K0e, K1, F5 start flash, batch interface,
 ADR 0080 D7.9 question.
 
