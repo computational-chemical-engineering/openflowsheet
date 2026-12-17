@@ -152,7 +152,7 @@ def test_e1_a_multicomponent_vapour_is_the_cores_evaluation_bitwise(
     record_source = revision["component_set"]["record_source"]
     cells = stream_transport.cells_for(record_source, "pr-c1-v1", provider, declared)
     pairs = [(ident, cells.records[ident]) for ident in provider]
-    sources = {
+    sources: dict[str, CoolPropTransport | KineticGas] = {
         coolprop.SOURCE_ID: CoolPropTransport(pairs),
         kinetic_gas.SOURCE_ID: KineticGas(
             kinetic_gas.parameters_from_records(pairs, cells.parameter_sets)
