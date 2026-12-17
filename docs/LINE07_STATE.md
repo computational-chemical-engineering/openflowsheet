@@ -81,13 +81,23 @@ At most 2 agents. Running at this write: X09-WO3 (opus-engineer), X10G-WO2 (sonn
 
 1. Judge each report on its brief's acceptance alone; log in LINE07_DECISIONS.
 2. When CI 49981808796 is green: the E0 merge in Position, then main into the branches.
-3. Next slots, in order: X09-WO5 (brief from `docs/design/X09-reactor-start.md` §3; Opus; runs via
-   `.claude/skills/line07/run.sh`), X11-WO1 (Opus, card-independent), W3-WO3a after X09's route is on wp/W3. Cards
+3. Next slots, in order: **X09-WO3b** (`docs/briefs/LINE07-X09-WO3b.md`: std.flash T-spec KeyError at
+   v2_compiled_run.py:577; X09.A13 as registered is a MISS until it passes), **X09-WO5** (`docs/briefs/LINE07-X09-WO5.md`;
+   after WO3b, same tree), X10G-WO3 (after the am8 ADR write), X11-WO1, W3-WO3a after X09's route is on wp/W3. Cards
    signed later unlock: X10G-WO3 (am8), W3-WO2a/2c (w3-s1), X17 WO2-4, X11/PrISMa WOs, X09 merge (x09-fl1).
 4. Then per-branch reviewer, close-out, CI, merge; exit harvest; line items; REL070.
 
-Cards open at hub: `ofs-line07-adr0065-am8`, `ofs-line07-x17-adr`, `ofs-line07-x11-adr`, `ofs-line07-prisma-adr`,
-`ofs-line07-w3-s1`, `ofs-line07-x09-fl1` (verify with decision_desk_verify.py before acting; write `executed`).
+
+**Cards VERIFIED by the orchestrator, action not yet taken (do these first after the reset, once each, then write
+`executed: {at, by, result}` on each card; card JSON and keys in `~/.cache/line07/desk/`):**
+- `ofs-line07-adr0065-am8` A (signed 07:31:53Z): write ADR 0065 Amendment 8 into `docs/adr/0065-*.md` on wp/X10G as
+  Accepted, text from `docs/derivations/X10G-registration.md` §9 (wait until X10G-WO2 has reported and its tree is
+  clean). Unlocks X10G-WO3 (step 0b, `min_components`, bases `units`) and WO4; wp/X10G merges after reviewer + CI.
+- `ofs-line07-x11-adr` A (signed 07:32:03Z): write ADR 0061 Amendment 1 and ADR 0019 Amendment 19 into the ADR files
+  on wp/X11 as Accepted, text from `docs/derivations/X11-registration.md` §10.1 (:364) and §10.2 (:388), scope A.
+  Unlocks X11-WO1 (Opus fit core + reviewer) and the rest of §12's WOs.
+
+Cards open at hub: `ofs-line07-x17-adr`, `ofs-line07-prisma-adr`, `ofs-line07-w3-s1`, `ofs-line07-x09-fl1` (verify with decision_desk_verify.py before acting; write `executed`).
 Waiting for the user: PrISMa WO4's Zenodo download approval. Parked to 0.8: K0e, K1, F5 start flash, batch interface,
 ADR 0080 D7.9 question.
 

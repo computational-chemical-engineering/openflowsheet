@@ -4249,3 +4249,6 @@ it. P1 code complete; next PERF-6.
   (X09-WO3-1). Orchestrator rerun tests/x09 44 passed 1 xfailed. Fix WO `docs/briefs/LINE07-X09-WO3b.md` (Opus).
   wp/X09 c91a576c. X09-WO5 brief written (`docs/briefs/LINE07-X09-WO5.md`). Draining agents for a context reset:
   no new launch until X10G-WO2 reports.
+- 2026-12-17 07:33Z Cards `ofs-line07-adr0065-am8` A and `ofs-line07-x11-adr` A: VERIFIED by the orchestrator
+  (decision_desk_verify.py, key 032ee0a5ae620a90). Actions (ADR texts written as Accepted on wp/X10G and wp/X11) left to
+  the next segment, recorded in the state file; `executed` not yet written.
