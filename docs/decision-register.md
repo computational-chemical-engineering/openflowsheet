@@ -20921,3 +20921,92 @@ claim `inconclusive`, so the run is UNVERIFIED instead of passing. Cost on F5's 
 
 **What would reopen it.** A state whose deciding minimum lies outside every start's basin on its branch (a missed
 witness with v2), or a measured cost that breaks the user's speed budget.
+
+## R-1105: X11 rest in 0.7 is regression and the estimated flag; estimation and fetchers wait for 0.8 (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.1; generator
+`docs/derivations/scripts/x11_reference.py --check`, 19 claims; base d9afa91f. Status: **proposed**; the scope narrows
+card `ofs-line07-scope` B's "X11 rest", so it goes to the user as Q1 (registration 10.3), default A.)
+
+**Chosen.** 0.7: `fit_record` for the ideal-gas c_p correlation `cp_ig_poly4_theta`, and the estimated flag (search
+`origins`, run-evidence notice). 0.8: group-contribution estimation, web fetchers, X17's core record ids, other fit
+forms and objectives, fits from records, k_ij regression.
+
+**Rejected.** Joback in 0.7 (no consumer: W3's data are CoolProp-derived, none estimated); a web fetcher in 0.7 (no
+consumer; X17 defers fetchers to 0.8); operations that could only answer "unsupported".
+
+**What would reopen it.** The user choosing B or C on the card; a 0.7 consumer that needs an estimate or a fetch.
+
+## R-1106: "Derived" is a derivation, not an origin; c_p^0 fitted to a reference EOS is {measured} (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` sections 1.2, 1.2a, 9
+(X11-FD1); ADR 0061 D12 as written. Status: **proposed**.)
+
+**Chosen.** No origin `derived`. W3's values map onto D4 per value: M and T_c, P_c {measured} direct; ω {measured}
+generated; b_k {measured} fitted. Origin classifies the cited source (a reference EOS: {measured}, D12, W1 P1 ruling 1);
+how the EOS's ideal-gas part was obtained is inside the source and belongs in `note`. Profile `w3`'s `ideal_gas_cp`
+row changes from {computed} to {measured} (W3-WO5-1 asked for this ruling); five W3 record SHAs move on `wp/W3`.
+
+**Rejected.** {computed} for c_p^0 from an EOS (W3-WO5-1; it would give a fit to one CoolProp EOS a different origin
+from s10's fit to another); a new origin value.
+
+**What would reopen it.** A ruling that origin should trace the data inside a source (it would reclassify s10 and m01
+too).
+
+## R-1107: A fit is the correctly rounded exact least-squares solution, identified by its table's SHA (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` sections 1.3, 4, 5;
+ADR 0061 Amendment 1 item 1 (proposed). Status: **proposed**.)
+
+**Chosen.** Table `openflowsheet-fit-table-v1`, normalised by sorting, identified by `document_sha256`; inputs `{file,
+sha, path: null}`; exact rational OLS on c_p/R with R the exact decimal and θ = T/1000 exact; one correctly rounded
+conversion (optional half-even decimals first); residual statistics with the stored coefficients; validity the data's
+T span; fit description as canonical JSON in `transformation`. Coefficients judged bitwise; the same request gives one
+record SHA on every IEEE-754 platform. A legacy base is refused `reserved_namespace(legacy)`.
+
+**Rejected.** Binary64 least squares with a tolerance (98 to 42 400 ulps off on the registered tables, so
+platform-dependent record SHAs); a repository path in identity; a `record-v2` schema member for the statistics.
+
+**What would reopen it.** A form whose fit is not linear in its coefficients, or a table size at which exact
+arithmetic is too slow (measured 0.51 s at 10 000 points).
+
+## R-1108: Estimated data is flagged in search and in the run evidence, never in a verdict (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.4; ADR 0061
+Amendment 1 items 3 and 4 (proposed; item 4 amends ADR 0067 D6 by pointer). Status: **proposed**.)
+
+**Chosen.** `search_records` items gain `origins` (union over entries and Constants); `run-evidence.json` notices gain
+`estimated_data_read(<component>, <entry>)` per validation row of origin `estimated`. Certificate, verdict, identity and
+`RunResult` unchanged (ADR 0067 D14, Q9.A4). Estimated Constants in run evidence and the v2 stream table are named
+obligations of the 0.8 estimator and of the v2 stream table amendment.
+
+**Rejected.** A `RunResult` warning; a refusal of estimated data.
+
+**What would reopen it.** The 0.8 estimator (Constants), or a user who needs the flag at a surface not listed.
+
+## R-1109: One new records operation, `fit_record` (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.5; ADR 0019
+Amendment 19 (proposed). Status: **proposed**.)
+
+**Chosen.** `fit_record` (right `draft`, `POST /v1/records/fit`, MCP tool, CLI `records fit --request`), returning the
+existing `RecordRegistrationResult`, audited, idempotent by content.
+
+**Rejected.** A fit mode of `register_record` (a computing verb hidden in a storing one); `estimate_record` and
+`fetch_record` without an implementation behind them.
+
+**What would reopen it.** The 0.8 estimator and fetchers, each adding its operation by the same pattern.
+
+## R-1110: Fetched records are identified by content and replay never fetches (2026-12-17)
+
+(2026-12-17; design lane `specifier`, LINE07-X11; text: `docs/derivations/X11-registration.md` section 1.6. Status:
+**proposed**; binding on the 0.8 fetcher package.)
+
+**Chosen.** Network facts only in D2's volatile set; replay resolves by SHA from the store stack, a miss is
+`data_unavailable`; CI never opens a connection (injected transport, recorded responses with their request and SHA);
+a failed fetch is a typed result; a web source gets a rights row before any of its records is embedded.
+
+**Rejected.** Re-fetching on a store miss; network tests in CI.
+
+**What would reopen it.** A source whose terms forbid storing its responses (then recorded-response tests need another
+form, decided with that source's rights row).
