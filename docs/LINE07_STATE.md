@@ -80,7 +80,8 @@ with F8), one per package at its widening end.
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
 Running at this write (12-18 ~00:00Z):
-- **X09 reviewer** (agent, brief `docs/briefs/LINE07-X09-review.md`, writes `docs/reviews/X09-review.md` on wp/X09).
+- **X09-FIX** (opus-engineer, brief `docs/briefs/LINE07-X09-FIX.md`, on wp/X09 from 9ffba832): the reviewer's M1
+  (out-of-box saturation exit), S1, S2, notes, one re-pin, manifest re-take. Review: 1 must-fix (LINE07_DECISIONS 00:15Z).
 - **X11 CI 50185692528** at wp/X11 6a995129 (orchestrator poll shell; if lost: `gh run view 50185692528`, poll
   <= 300 s). The first run 50159229878 at c5a28525 went red on 3 tests (fixed in 6a995129; LINE07_DECISIONS 23:50Z).
 
