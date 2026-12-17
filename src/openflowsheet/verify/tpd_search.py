@@ -1,0 +1,727 @@
+"""The verifier's tangent-plane search on a claimed state (ADR 0081 D4.1, D6's scan; VS1).
+
+An independent implementation: it imports nothing of `openflowsheet.phase` (pinned by
+`tests/f5/test_vs1_tpd_search.py`, E-VS1-9.4). It applies ADR 0064 Amendment 5's rules (64-l
+items 1, 2 and 4; 64-m; 64-n's `tm_min`) in its own code, on a **superset of the solver's jobs
+with no skip rule** (64-l item 3 is not applied; DECISION LINE07-STAB1-skip), on a fresh
+phase-model face (`methods.phase_model`).
+
+**Plane.** d_i = ln x_i + ln φ_i(x) of the reference phase (the first active phase whose support
+holds the point's) on its claimed root, over its support (x_i > 0). Q5.R1's
+
+    tm*(W) = 1 + Σ_i W_i (ln W_i + ln φ_i(W) − d_i − 1)
+
+over the support with W_i > 0 (a zero W_i contributes its limit 0).
+
+**Jobs**, in this order (ties by it), each on every candidate fluid model (FLUID of a `single`
+method; the unconfined fluid models of a `split` one): for each active phase j in signature order,
+base b = x_j: `as_is[<label>]` (W = b), `wilson_vapour[<label>]` (b·K), `wilson_liquid[<label>]`
+(b/K); then the `bases` a caller adds (the audit's z, D6) the same way; then `near_pure[<c>]` per
+support component (others 1e-10); then `pure_phase[<c>]`, the scalar test (one evaluation at the
+unit vector of c, tm* = ln φ_c − d_c), for each fluid model whose declared support meets the
+point's in c alone (DECISION VS1-WO1-3) and for each pure solid `SOLID(<c>[,<form>])` with c in the
+support (the solver's final test runs it, ADR 0081 D7; STAB1 review should-fix 1); then
+`ideal_vapour` (W = exp(d) on the support) on a `single` model whose face has R ≥ 2 roots and no
+composition-free K. Every job but `ideal_vapour` takes
+ln φ on the least-Gibbs present root at every evaluation (the envelope); `ideal_vapour` runs on
+the largest present root. K is ADR 0064 D2's: `saturation_pressures(T)/P`, else composition-free
+φ^L/φ^V, else Wilson's from `critical_constants`, else the Wilson jobs are skipped and recorded.
+Jobs merge (run once, reported under each id) only when identical in model, root policy and start
+W bitwise.
+
+**Minimiser** (ADR 0064 D2's, in Michelsen's α = 2√W): `SUBSTITUTIONS` successive substitutions
+ln W ← d − ln φ(W), then Newton on √W ⊙ G, G = ln W + ln φ(W) − d, Hessian
+I + √(W_i W_j) ∂ln φ_i/∂W_j + diag(G)/2 shifted to positive definite where it is not, a halving
+line search on tm* (accepted outright once max|∇| < 1e-6), until max|∇| ≤ 1e-12, at most
+`NEWTON_STEPS` steps and at most `EVALUATIONS` face evaluations per job, a line-search point
+counting (D4.1's evaluation budget; DECISION VS1-WO1-1). The terminal point is the last point
+evaluated.
+
+**End classes** (64-l, the first that applies): `refused` (an iterate had no present root, no
+terminal point), `nonfinite`, `trivial` (normalised W within τ_comp of an active phase of the same
+model and, under FLUID, |Δ ln v| ≤ τ_comp, on the reporting root), `superseded` (`ideal_vapour`
+converged where its held root is not the least-Gibbs), `stationary`, `capped`. The **reporting
+root** of a point is its least-Gibbs present root from the same face evaluation. **Retention:**
+every evaluation is scored on its reporting root and retained when non-trivial there with
+tm* < −τ_tm; a job's witness is its terminal point if retained, else its least retained point
+(ties by evaluation order); the search's witness is the least over the jobs (ties by job order).
+
+**Result** (D4.1), the first that applies: `fail` iff a witness is retained, value its score;
+`unsupported` `near_critical` / `near_spinodal` when every answered job but `ideal_vapour` ended
+`trivial` and λ_min of B = I + √(x_i x_j) ∂ln φ_i/∂n_j at the reference is below τ_spin (|c3| below
+τ_crit names `near_critical`; ADR 0064 D7, Q5.R4); `unsupported` `tpd_unconverged(<job>)` iff a job
+ended `capped` or `nonfinite`; `unsupported` `tpd_unanswered(<model>)` iff a candidate model has no
+answered job; else `pass`, value the least tm* over the `stationary` ends (`None` without one).
+
+**The scan** (D6, `audit.scan`): at a binary support, tm(w) = Σ_i w_i (ln w_i + ln φ_i(w) − d_i)
+at the 961 compositions u = ln(w_1/w_2) ∈ {m/2 : 41 ≤ |m| ≤ 320} ∪ {k/10 : |k| ≤ 200} on every
+candidate model, on the least-Gibbs present root at w; fail iff a grid point has tm < −τ_tm.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
+from typing import Final
+
+import numpy as np
+from numpy.typing import NDArray
+
+from openflowsheet.methods.phase_model import PhaseModelEvaluator, PhaseModelValues
+
+__all__ = [
+    "EVALUATIONS",
+    "NEWTON_STEPS",
+    "SUBSTITUTIONS",
+    "TAU_TM",
+    "ClaimedPhase",
+    "JobEnd",
+    "ScanResult",
+    "SearchResult",
+    "WitnessRecord",
+    "scan",
+    "scan_grid",
+    "search_jobs",
+    "tpd_search",
+]
+
+type Array = NDArray[np.float64]
+
+#: Q5.R3's τ_tm: a retained point scores below −τ_tm.
+TAU_TM: Final = 1e-8
+#: Q5.R3's τ_comp, in composition and, under FLUID, in ln v.
+TAU_COMP: Final = 1e-6
+#: D2: the minimisation's tolerance on max|∇_α tm*|.
+TAU_GRADIENT: Final = 1e-12
+#: Q5.R2: a near-pure start's other components.
+NEAR_PURE_OTHERS: Final = 1e-10
+#: The substitution stage (ADR 0064 D2's five, within D4.1's at most 30; DECISION VS1-WO1-1).
+SUBSTITUTIONS: Final = 5
+#: D4.1: at most 30 Newton steps and at most 60 face evaluations per job.
+NEWTON_STEPS: Final = 30
+EVALUATIONS: Final = 60
+#: Q5.R4: λ_min below τ_spin with every job trivial is `unsupported`; |c3| < τ_crit names it.
+TAU_SPIN: Final = 1e-4
+TAU_CRIT: Final = 1e-2
+IDEAL_VAPOUR: Final = "ideal_vapour"
+#: D2's record of skipped Wilson jobs (the solver's text, restated).
+WILSON_SKIPPED: Final = "wilson generators skipped: no K source"
+_WILSON: Final = 5.373
+FLUID: Final = "FLUID"
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimedPhase:
+    """An active phase of the claim: its label, phase model, root on the face and composition
+    (amounts in the face's component order, any scale)."""
+
+    label: str
+    model: str
+    root: int
+    x: tuple[float, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class JobEnd:
+    """One job's terminal data (64-l): W (unnormalised, the face's order), tm* and the reporting
+    root there, convergence, the class, the face evaluations it made and, for a trivial end, the
+    active phase it reached."""
+
+    job: str
+    model: str
+    w: tuple[float, ...]
+    tm: float
+    root: int
+    converged: bool
+    gradient: float
+    evaluations: int
+    end: str
+    reached: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class WitnessRecord:
+    """64-l's witness record: the job, the evaluation index (0: the start), W, its reporting
+    root, its score (tm* there) and whether W is the job's terminal point."""
+
+    job: str
+    model: str
+    evaluation: int
+    w: tuple[float, ...]
+    root: int
+    tm: float
+    terminal: bool
+
+
+@dataclass(frozen=True, slots=True)
+class SearchResult:
+    """The search on one claim: the row's result, reason and value; the witness; per job (in job
+    order) its id, end and witness record; the records; the merges and the face evaluations."""
+
+    result: str
+    reason: str
+    value: float | None
+    witness: WitnessRecord | None
+    ends: tuple[JobEnd, ...]
+    witnesses: tuple[WitnessRecord | None, ...]
+    records: tuple[str, ...]
+    merged: int
+    evaluations: int
+
+    @property
+    def jobs(self) -> tuple[str, ...]:
+        return tuple(end.job for end in self.ends)
+
+
+@dataclass(frozen=True, slots=True)
+class _Point:
+    """One model at one W from one face evaluation: ln φ and ∂ln φ/∂n on the root the job runs
+    on, the reporting root's ln φ, root index and ln v, and the face's root count."""
+
+    ln_phi: Array
+    d_ln_phi: Array
+    report_ln_phi: Array
+    report_root: int
+    report_ln_v: float
+    run_root: int
+    roots: int
+
+
+class _RefusedError(Exception):
+    """An iterate at which the model has no present root (Q5.R5)."""
+
+    def __init__(self, w: Array) -> None:
+        super().__init__("no present root at a trial iterate")
+        self.w = w
+
+
+class _BudgetError(Exception):
+    """The job's evaluation cap is reached."""
+
+
+def _least_gibbs(values: PhaseModelValues, n: Array) -> int:
+    """The least Σ n_i ln φ_i over the present roots (n_i > 0 only)."""
+    ln_phi = values.ln_phi.value[:, 0, :]
+    weights = np.where(n > 0.0, n, 0.0)
+    gibbs = np.where(values.present[:, 0], np.nansum(ln_phi * weights, axis=1), np.inf)
+    return int(np.argmin(gibbs))
+
+
+def _ln_v(values: PhaseModelValues, root: int) -> float:
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return float(np.log(values.v.value[root, 0]))
+
+
+def _evaluate(
+    face: PhaseModelEvaluator, model: str, t: float, p: float, n: Array
+) -> PhaseModelValues:
+    return face.evaluate(model, np.array([t]), np.array([p]), np.asarray(n, dtype=float)[None])
+
+
+def _tm(w: Array, ln_phi: Array, d: Array, on: NDArray[np.bool_]) -> float:
+    """Q5.R1's tm* over the support, a zero W_i contributing its limit 0."""
+    total = 1.0
+    for i in np.flatnonzero(on):
+        if w[i] > 0.0:
+            total += float(w[i] * (math.log(w[i]) + ln_phi[i] - d[i] - 1.0))
+        elif not w[i] == 0.0:
+            return math.nan
+    return total
+
+
+def scan_grid() -> Array:
+    """D6's 961 logit points u in ascending order."""
+    coarse = [m / 2.0 for m in range(-320, -40)]
+    fine = [k / 10.0 for k in range(-200, 201)]
+    return np.array([*coarse, *fine, *(-u for u in reversed(coarse))])
+
+
+@dataclass(frozen=True, slots=True)
+class ScanResult:
+    """D6's scan: the result (`fail`, `pass` or `not_applicable`), the least grid tm, its u and
+    model, and per model (least tm, its u, the grid witnesses, the unanswered grid points)."""
+
+    result: str
+    value: float | None
+    u: float | None
+    model: str | None
+    by_model: Mapping[str, tuple[float | None, float | None, int, int]]
+
+
+def _plane(
+    face: PhaseModelEvaluator, t: float, p: float, reference: ClaimedPhase
+) -> tuple[Array, Array, NDArray[np.bool_], PhaseModelValues]:
+    """The reference's normalised composition, d over its support and its face evaluation."""
+    x = np.asarray(reference.x, dtype=float)
+    x = x / x.sum()
+    on = x > 0.0
+    values = _evaluate(face, reference.model, t, p, x)
+    ln_phi = values.ln_phi.value[reference.root, 0]
+    d = np.where(on, np.log(np.where(on, x, 1.0)) + ln_phi, 0.0)
+    return x, d, on, values
+
+
+def _candidates(face: PhaseModelEvaluator) -> tuple[str, ...]:
+    """The candidate fluid models: FLUID of a `single` face, else the unconfined fluid models."""
+    if face.fluid_model == "single":
+        return (FLUID,)
+    return tuple(m for m in face.phase_models if "(" not in m and not m.startswith("SOLID"))
+
+
+def _solid(face: PhaseModelEvaluator, model: str, on: NDArray[np.bool_]) -> int | None:
+    """The support component of a pure solid `SOLID(<c>[,<form>])` (its scalar test, as in
+    the solver's final test, ADR 0064 D2), else `None` (not a solid, or c outside the support)."""
+    if not (model.startswith("SOLID(") and model.endswith(")")):
+        return None
+    component = model[len("SOLID(") : -1].partition(",")[0]
+    if component not in face.components:
+        return None
+    k = face.components.index(component)
+    return k if bool(on[k]) else None
+
+
+def _narrow(face: PhaseModelEvaluator, model: str, on: NDArray[np.bool_]) -> int | None:
+    """The one component in which `model`'s declared proper support (Q4.R8, the face's
+    `supports`) meets the point's, else `None` (DECISION VS1-WO1-3: such a model takes the
+    scalar test, as in the solver, F5-WO2b design note 5.3)."""
+    declared = getattr(face, "supports", None)
+    support = None if declared is None else declared.get(model)
+    if support is None or set(face.components) <= set(support):
+        return None
+    met = [i for i, c in enumerate(face.components) if on[i] and c in support]
+    return met[0] if len(met) == 1 else None
+
+
+def scan(
+    face: PhaseModelEvaluator,
+    temperature: float,
+    pressure: float,
+    reference: ClaimedPhase,
+    models: Sequence[str] | None = None,
+) -> ScanResult:
+    """D6's scan against `reference`'s plane on `models` (default: every candidate fluid
+    model; module docstring)."""
+    models = _candidates(face) if models is None else tuple(models)
+    _, d, on, _ = _plane(face, temperature, pressure, reference)
+    support = np.flatnonzero(on)
+    if support.size != 2:
+        return ScanResult("not_applicable", None, None, None, {})
+    u = scan_grid()
+    points = u.size
+    n = np.zeros((points, on.size))
+    n[:, support[0]] = 1.0 / (1.0 + np.exp(-u))
+    n[:, support[1]] = 1.0 / (1.0 + np.exp(u))
+    t, p = np.full(points, temperature), np.full(points, pressure)
+    by_model: dict[str, tuple[float | None, float | None, int, int]] = {}
+    for model in models:
+        values = face.evaluate(model, t, p, n)
+        ln_phi = values.ln_phi.value  # (R, N, C)
+        gibbs = np.where(values.present, np.nansum(ln_phi * n[None], axis=2), np.inf)
+        root = np.argmin(gibbs, axis=0)
+        answered = values.present[root, np.arange(points)]
+        least: tuple[float, float] | None = None
+        witnesses = 0
+        for k in range(points):
+            if not answered[k]:
+                continue
+            w, at = n[k], ln_phi[root[k], k]
+            tm = float(sum(w[i] * (math.log(w[i]) + at[i] - d[i]) for i in support))
+            witnesses += tm < -TAU_TM
+            if least is None or tm < least[0]:
+                least = (tm, float(u[k]))
+        by_model[model] = (
+            None if least is None else least[0],
+            None if least is None else least[1],
+            witnesses,
+            int(points - np.count_nonzero(answered)),
+        )
+    best: tuple[float, float, str] | None = None
+    for model, (low, at_u, _, _) in by_model.items():
+        if low is not None and at_u is not None and (best is None or low < best[0]):
+            best = (low, at_u, model)
+    result = "fail" if any(v[2] for v in by_model.values()) else "pass"
+    if best is None:
+        return ScanResult(result, None, None, None, by_model)
+    return ScanResult(result, *best, by_model)
+
+
+def _k_values(
+    face: PhaseModelEvaluator, t: float, p: float, x: Array, on: NDArray[np.bool_]
+) -> tuple[Array | None, int]:
+    """ADR 0064 D2's K sources in order, or `None` (the Wilson jobs skipped), and the face
+    evaluations it made."""
+    psat = getattr(face, "saturation_pressures", None)
+    if psat is not None:
+        return np.asarray(psat(t), dtype=float) / p, 0
+    models = face.phase_models
+    if getattr(face, "composition_free_k", False) and {"VAPOR", "LIQUID"} <= set(models):
+        z = np.where(on, x, 0.0)
+        liquid = _evaluate(face, "LIQUID", t, p, z)
+        vapour = _evaluate(face, "VAPOR", t, p, z)
+        return np.exp(
+            liquid.ln_phi.value[_least_gibbs(liquid, z), 0]
+            - vapour.ln_phi.value[_least_gibbs(vapour, z), 0]
+        ), 2
+    critical = getattr(face, "critical_constants", None)
+    if critical is not None:
+        tc, pc, omega = (np.asarray(part, dtype=float) for part in critical)
+        return (pc / p) * np.exp(_WILSON * (1.0 + omega) * (1.0 - tc / t)), 0
+    return None, 0
+
+
+def search_jobs(
+    face: PhaseModelEvaluator,
+    temperature: float,
+    pressure: float,
+    phases: Sequence[ClaimedPhase],
+    reference: int,
+    *,
+    bases: Sequence[tuple[str, tuple[float, ...]]] = (),
+) -> tuple[list[tuple[str, str, str, Array]], tuple[str, ...]]:
+    """D4.1's jobs (module docstring) as (id, model, root policy, start W) in job order, and the
+    records (the Wilson jobs' skip)."""
+    x, d, on, values = _plane(face, temperature, pressure, phases[reference])
+    k, _ = _k_values(face, temperature, pressure, x, on)
+    return _jobs(face, phases, bases, d, on, k, int(values.present.shape[0]))
+
+
+def _jobs(
+    face: PhaseModelEvaluator,
+    phases: Sequence[ClaimedPhase],
+    bases: Sequence[tuple[str, tuple[float, ...]]],
+    d: Array,
+    on: NDArray[np.bool_],
+    k: Array | None,
+    roots: int,
+) -> tuple[list[tuple[str, str, str, Array]], tuple[str, ...]]:
+    narrow = {m: _narrow(face, m, on) for m in _candidates(face)}
+    models = [m for m, k in narrow.items() if k is None]
+    starts: list[tuple[str, Array]] = []
+    for name, amounts in [(phase.label, phase.x) for phase in phases] + list(bases):
+        b = np.asarray(amounts, dtype=float)
+        # a claimed amount below zero (the `amounts` row fails it) starts the job at 0.0
+        b = np.where(on, np.maximum(b / b.sum(), 0.0), 0.0)
+        starts.append((f"as_is[{name}]", b))
+        if k is not None:
+            starts.append((f"wilson_vapour[{name}]", np.where(on, b * k, 0.0)))
+            starts.append((f"wilson_liquid[{name}]", np.where(on, b / k, 0.0)))
+    for i, component in enumerate(face.components):
+        if on[i]:
+            start = np.where(on, NEAR_PURE_OTHERS, 0.0)
+            start[i] = 1.0
+            starts.append((f"near_pure[{component}]", start))
+    jobs = [(name, model, "envelope", start) for name, start in starts for model in models]
+    for model, met in narrow.items():
+        if met is not None:
+            pure = np.eye(on.size)[met]
+            jobs.append((f"pure_phase[{face.components[met]}]", model, "pure", pure))
+    for model in face.phase_models:
+        solid = _solid(face, model, on)
+        if solid is not None:
+            pure = np.eye(on.size)[solid]
+            jobs.append((f"pure_phase[{face.components[solid]}]", model, "pure", pure))
+    if (
+        face.fluid_model == "single"
+        and not getattr(face, "composition_free_k", False)
+        and roots >= 2
+    ):
+        start = np.where(on, np.exp(np.where(on, d, 0.0)), 0.0)
+        jobs += [(IDEAL_VAPOUR, model, "held", start) for model in models]
+    return jobs, (() if k is not None else (WILSON_SKIPPED,))
+
+
+def tpd_search(
+    face: PhaseModelEvaluator,
+    temperature: float,
+    pressure: float,
+    phases: Sequence[ClaimedPhase],
+    reference: int,
+    *,
+    bases: Sequence[tuple[str, tuple[float, ...]]] = (),
+    drop: Sequence[str] = (),
+    limits: Mapping[str, tuple[int, int, int]] | None = None,
+) -> SearchResult:
+    """D4.1's search on the claim `phases` (signature order) against the plane of
+    `phases[reference]` (module docstring). Test seams: `bases` adds bases after the phases'
+    (the audit's z); `drop` removes the jobs whose id is listed (E-VS1-6.1, 6.5); `limits` sets a
+    job's (substitutions, Newton steps, evaluations) by id (E-VS1-6.6, 6.8)."""
+    ref = phases[reference]
+    x, d, on, values = _plane(face, temperature, pressure, ref)
+    single = face.fluid_model == "single"
+    active: list[tuple[str, Array, float]] = []
+    for phase in phases:
+        xp = np.asarray(phase.x, dtype=float)
+        at = (
+            values
+            if phase is ref
+            else _evaluate(face, phase.model, temperature, pressure, xp / xp.sum())
+        )
+        active.append((phase.model, xp / xp.sum(), _ln_v(at, phase.root)))
+    k, evaluations = _k_values(face, temperature, pressure, x, on)
+    jobs, records = _jobs(face, phases, bases, d, on, k, int(values.present.shape[0]))
+    jobs = [job for job in jobs if job[0] not in drop]
+    evaluations += len(phases)
+    ends: list[JobEnd] = []
+    witnesses: list[WitnessRecord | None] = []
+    ran: dict[tuple[str, str, bytes], int] = {}
+    merged = 0
+    for name, model, held, start in jobs:
+        key = (model, held, start.tobytes())
+        if key in ran:
+            merged += 1
+            end, witness = ends[ran[key]], witnesses[ran[key]]
+            ends.append(replace(end, job=name))
+            witnesses.append(None if witness is None else replace(witness, job=name))
+            continue
+        ran[key] = len(ends)
+        steps = (SUBSTITUTIONS, NEWTON_STEPS, EVALUATIONS) if held != "pure" else (0, 0, 1)
+        if limits is not None and name in limits:
+            steps = limits[name]
+        end, witness = _job(face, name, model, held, start, temperature, pressure, d, on,
+                            active, single, steps)  # fmt: skip
+        evaluations += end.evaluations
+        ends.append(end)
+        witnesses.append(witness)
+    return _judge(face, temperature, pressure, ref, x, on, values, ends, witnesses, records,
+                  merged, evaluations)  # fmt: skip
+
+
+def _reached(
+    model: str,
+    w: Array,
+    ln_v: float,
+    active: Sequence[tuple[str, Array, float]],
+    single: bool,
+    policy: str,
+) -> int | None:
+    """Q5.R3: the first active phase of `model` within τ_comp of W (and, under FLUID, in ln v).
+    The scalar test (`pure`) has no triviality, as in the solver: its tm* at an active phase is
+    that phase's ln f against the plane's."""
+    if policy == "pure":
+        return None
+    composition = w / w.sum()
+    for index, (active_model, x, active_ln_v) in enumerate(active):
+        if active_model != model or float(np.max(np.abs(composition - x))) > TAU_COMP:
+            continue
+        if single and abs(ln_v - active_ln_v) > TAU_COMP:
+            continue
+        return index
+    return None
+
+
+def _job(
+    face: PhaseModelEvaluator,
+    name: str,
+    model: str,
+    policy: str,
+    start: Array,
+    t: float,
+    p: float,
+    d: Array,
+    on: NDArray[np.bool_],
+    active: Sequence[tuple[str, Array, float]],
+    single: bool,
+    steps: tuple[int, int, int],
+) -> tuple[JobEnd, WitnessRecord | None]:
+    """One job: its terminal data and its witness record (module docstring)."""
+    substitutions, newton, cap = steps
+    count = [0]
+    last: list[tuple[Array, _Point]] = []
+    best: list[WitnessRecord] = []
+
+    def score(w: Array, point: _Point) -> float | None:
+        if not bool(np.isfinite(w / w.sum()).all()):
+            return None
+        if _reached(model, w, point.report_ln_v, active, single, policy) is not None:
+            return None
+        tm = _tm(w, point.report_ln_phi, d, on)
+        return tm if math.isfinite(tm) and tm < -TAU_TM else None
+
+    def at(n: Array) -> _Point:
+        if count[0] >= cap:
+            raise _BudgetError
+        values = _evaluate(face, model, t, p, n)
+        index = count[0]
+        count[0] += 1
+        present = values.present[:, 0]
+        if not bool(present.any()):
+            raise _RefusedError(np.array(n, dtype=float))
+        report = _least_gibbs(values, n)
+        run = int(np.flatnonzero(present)[-1]) if policy == "held" else report
+        point = _Point(
+            values.ln_phi.value[run, 0].copy(),
+            values.ln_phi.d_n[run, 0].copy(),
+            values.ln_phi.value[report, 0].copy(),
+            report,
+            _ln_v(values, report),
+            run,
+            int(present.shape[0]),
+        )
+        w = np.array(n, dtype=float)
+        last[:] = [(w, point)]
+        found = score(w, point)
+        if found is not None and (not best or found < best[0].tm):
+            best[:] = [WitnessRecord(name, model, index, tuple(float(v) for v in w), report,
+                                     found, False)]  # fmt: skip
+        return point
+
+    try:
+        _minimise(at, d, on, start, substitutions, newton)
+    except _RefusedError as refused:
+        end = JobEnd(name, model, tuple(float(v) for v in refused.w), math.inf, 0, False,
+                     math.inf, count[0], "refused")  # fmt: skip
+        return end, (best[0] if best else None)
+    except _BudgetError:
+        pass
+    w, point = last[-1]
+    idx = np.flatnonzero((w > 0.0) & on) if policy == "pure" else np.flatnonzero(on)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        gradient = float(
+            np.max(np.abs(np.sqrt(w[idx]) * (np.log(w[idx]) + point.ln_phi[idx] - d[idx])))
+        )
+    if policy == "pure":  # the scalar test: one composition, exhaustive by construction
+        gradient = 0.0
+    converged = gradient <= TAU_GRADIENT
+    reached = _reached(model, w, point.report_ln_v, active, single, policy)
+    tm = _tm(w, point.report_ln_phi, d, on)
+    if not (math.isfinite(tm) and math.isfinite(gradient) and bool(np.isfinite(w / w.sum()).all())):
+        cls = "nonfinite"
+    elif reached is not None:
+        cls = "trivial"
+    elif converged:
+        cls = "superseded" if point.run_root != point.report_root else "stationary"
+    else:
+        cls = "capped"
+    end = JobEnd(name, model, tuple(float(v) for v in w), tm, point.report_root, converged,
+                 gradient, count[0], cls, reached)  # fmt: skip
+    terminal = score(w, point)
+    if terminal is not None:
+        return end, WitnessRecord(name, model, count[0] - 1, end.w, point.report_root, terminal,
+                                  True)  # fmt: skip
+    return end, (best[0] if best else None)
+
+
+def _minimise(
+    evaluate: Callable[[Array], _Point],
+    d: Array,
+    on: NDArray[np.bool_],
+    start: Array,
+    substitutions: int,
+    newton: int,
+) -> None:
+    """The minimisation (module docstring); `evaluate` evaluates W and records it as the last
+    point (the terminal point is the last one evaluated)."""
+    w = start.copy()
+    point = evaluate(w)
+    for _ in range(substitutions):
+        w = np.where(on, np.exp(np.where(on, d - point.ln_phi, 0.0)), 0.0)
+        point = evaluate(w)
+    idx = np.flatnonzero(on)
+    for _ in range(newton):
+        wo = w[idx]
+        g = np.log(wo) + point.ln_phi[idx] - d[idx]
+        root_w = np.sqrt(wo)
+        grad = root_w * g
+        gradient = float(np.max(np.abs(grad)))
+        if not gradient > TAU_GRADIENT:  # converged, or not finite (the caller classifies it)
+            return
+        hess = (
+            np.eye(idx.size)
+            + np.outer(root_w, root_w) * point.d_ln_phi[np.ix_(idx, idx)]
+            + np.diag(g / 2.0)
+        )
+        hess = np.asarray((hess + hess.T) / 2.0, dtype=np.float64)
+        lowest = float(np.linalg.eigvalsh(hess)[0])
+        if lowest <= 1e-10:
+            hess = hess + (1e-3 - lowest) * np.eye(idx.size)
+        delta = np.linalg.solve(hess, -grad)
+        alpha = 2.0 * root_w
+        current = _tm(w, point.ln_phi, d, on)
+        scale = 1.0
+        for _ in range(30):
+            trial = w.copy()
+            trial[idx] = np.maximum((alpha + scale * delta) ** 2 / 4.0, 1e-300)
+            trial_point = evaluate(trial)
+            if gradient < 1e-6 or _tm(trial, trial_point.ln_phi, d, on) <= current:
+                break
+            scale /= 2.0
+        w, point = trial, trial_point
+
+
+def _stability_matrix(
+    face: PhaseModelEvaluator, t: float, p: float, ref: ClaimedPhase, x: Array,
+    on: NDArray[np.bool_], values: PhaseModelValues,
+) -> tuple[float, float]:  # fmt: skip
+    """Q5.R4's λ_min of B at the reference (n = x, Σ n = 1) and c3, the second derivative in s
+    of Σ_i Δn_i ln f_i(x + sΔn) along Δn = √x ⊙ u (u the unit eigenvector of λ_min), by a
+    central difference of the analytic first derivative (step 1e-4 min √x_i)."""
+    idx = np.flatnonzero(on)
+    root_x = np.sqrt(x[idx])
+    jac = values.ln_phi.d_n[ref.root, 0][np.ix_(idx, idx)]
+    b = np.eye(idx.size) + np.outer(root_x, root_x) * jac
+    eigenvalues, vectors = np.linalg.eigh((b + b.T) / 2.0)
+    u = vectors[:, 0] if vectors[0, 0] >= 0.0 else -vectors[:, 0]
+    dn = np.zeros_like(x)
+    dn[idx] = root_x * u
+    step = 1e-4 * float(np.min(root_x))
+
+    def slope(s: float) -> float:
+        n = x + s * dn
+        at = _evaluate(face, ref.model, t, p, n)
+        nn = n[idx]
+        ln_f = (
+            np.diag(1.0 / nn) - 1.0 / float(n.sum()) + at.ln_phi.d_n[ref.root, 0][np.ix_(idx, idx)]
+        )
+        return float(dn[idx] @ ln_f @ dn[idx])
+
+    return float(eigenvalues[0]), (slope(step) - slope(-step)) / (2.0 * step)
+
+
+def _judge(
+    face: PhaseModelEvaluator,
+    t: float,
+    p: float,
+    ref: ClaimedPhase,
+    x: Array,
+    on: NDArray[np.bool_],
+    values: PhaseModelValues,
+    ends: list[JobEnd],
+    witnesses: list[WitnessRecord | None],
+    records: tuple[str, ...],
+    merged: int,
+    evaluations: int,
+) -> SearchResult:
+    """D4.1's result, the first that applies (module docstring)."""
+    witness: WitnessRecord | None = None
+    for record in witnesses:  # job order; the first least wins
+        if record is not None and (witness is None or record.tm < witness.tm):
+            witness = record
+
+    def result(kind: str, reason: str, value: float | None) -> SearchResult:
+        return SearchResult(kind, reason, value, witness, tuple(ends), tuple(witnesses),
+                            records, merged, evaluations)  # fmt: skip
+
+    if witness is not None:
+        return result("fail", f"witness {witness.job} on {witness.model} (tm* = {witness.tm!r} "
+                      f"< -{TAU_TM!r}, evaluation {witness.evaluation})", witness.tm)  # fmt: skip
+    answered = [e for e in ends if e.job != IDEAL_VAPOUR and e.end != "refused"]
+    if answered and all(e.end == "trivial" for e in answered):
+        lam, c3 = _stability_matrix(face, t, p, ref, x, on, values)
+        evaluations += 2
+        if lam < TAU_SPIN:
+            word = "near_critical" if abs(c3) < TAU_CRIT else "near_spinodal"
+            return result("unsupported", f"{word} (lambda_min {lam!r}, c3 {c3!r})", None)
+    incomplete = [e for e in ends if e.end in ("capped", "nonfinite")]
+    if incomplete:
+        first = incomplete[0]
+        reason = (
+            f"tpd_unconverged({first.job}): {first.model} {first.end}, gradient "
+            f"{first.gradient!r} after {first.evaluations} evaluations"
+        )
+        return result("unsupported", reason, None)
+    for model in dict.fromkeys(e.model for e in ends):
+        if all(e.end == "refused" for e in ends if e.model == model):
+            return result("unsupported", f"tpd_unanswered({model})", None)
+    stationary = [e.tm for e in ends if e.end == "stationary"]
+    return result("pass", "", min(stationary, default=None))

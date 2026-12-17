@@ -937,16 +937,21 @@ def listing_failures(pack: Path, committed: Path = PACK_LISTING) -> tuple[str, l
 # == without_PERF2 (the registry, PERF-2-RES 2) ==================================================
 
 
-def without_perf2(old: Sources) -> dict[str, Any]:
+def without_perf2(
+    old: Sources, added: frozenset[tuple[str, str, str]] = frozenset()
+) -> dict[str, Any]:
     """The head's built-in registry with only `cubic.pr-v1`'s `self_sha256` restored to the P0
-    sources' value: its `registry_sha256` and snapshot, by the production functions."""
+    sources' value: its `registry_sha256` and snapshot, by the production functions. `added`
+    names (kind, id, version) descriptors registered after PERF-2 by another package, left out."""
     from openflowsheet.registry import Registry, discovery
 
     registry = Registry.build(builtin_tables=discovery.builtin_tables())
     entries = [
         replace(e, self_sha256=old.method_self) if (e.kind, e.id, e.version) == METHOD else e
         for e in registry.descriptors()
+        if (e.kind, e.id, e.version) not in added
     ]
+    assert len(entries) == len(registry.descriptors()) - len(added), "an `added` id is not held"
     assert sum((e.kind, e.id, e.version) == METHOD for e in entries) == 1
     return {
         "head_registry_sha256": registry.registry_sha256,

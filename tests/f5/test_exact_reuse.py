@@ -291,7 +291,9 @@ def test_poison_the_solver_store_check_2_fails_and_the_verifier_starts_empty(
     (point,) = poisoned
     checks = {c.id: c for c in found.certificate.checks}
     check = checks[f"state_point.{point}"]
-    assert check.result == "fail" and check.value is not None and check.value > 0.0, check
+    # ADR 0081 D1.1 (WO-VS1-2; E-VS1-9.3's seam class, re-taken on wp/STAB1): the poisoned face is
+    # captured as the claim and its T refused by the binding, so the row fails unbound, no value
+    assert (check.result, check.value, check.reason) == ("fail", None, "claim_unbound(T)"), check
     assert found.certificate.verification_status != "VERIFIED"
     assert len(born) >= 2 and all(entry == {} for entry in born)  # born empty, never the solver's
 

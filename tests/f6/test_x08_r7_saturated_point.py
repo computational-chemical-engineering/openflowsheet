@@ -98,9 +98,11 @@ def _run(method: str) -> dict[str, Any]:
     captured: dict[str, Any] = {}
     original = vc.stream_point_checks
 
-    def spy(model: Any, streams: Any) -> Any:
+    def spy(model: Any, streams: Any, *sources: Any) -> Any:
+        # every connection's inputs, sourced or not (ADR 0081 D5: a routed outlet is not
+        # re-flashed, so the table's points are this test's own, `_point`)
         captured["model"], captured["streams"] = model, {s.connection: s for s in streams}
-        return original(model, streams)
+        return original(model, streams, *sources)
 
     registry = cm._builtin_registry()  # noqa: SLF001 - the matrix's own registry
     vc.stream_point_checks = spy
@@ -171,6 +173,7 @@ def _table(case: dict[str, Any], method: str) -> None:
 
 def _o1(case: dict[str, Any]) -> tuple[Any, ...]:
     stream = case["streams"]["O1"]
+    _point(case, "O1", 0)  # a point of the check's own spec on the model (ADR 0081 D5)
     point = next(p for i, p in case["model"]._points.items() if i.startswith("stream_point:"))  # noqa: SLF001
     provider = point.composition.provider
     context = EvaluationContext(point.composition.method, provider.describe().data_sha256)

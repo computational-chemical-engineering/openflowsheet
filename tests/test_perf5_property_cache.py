@@ -706,8 +706,11 @@ def fb04() -> Iterator[tuple[Recorder, Any, Recorder, Any]]:
 
 
 #: FB-04 per instance (solver, verifier fresh, verifier second fresh), PERF-5a (iv): distinct
-#: delegate requests. Re-measured here (PERF-5 decisions).
-DISTINCT: Final = (40, 35, 48)
+#: delegate requests. Re-measured here (PERF-5 decisions): (40, 35, 48). Re-taken on wp/STAB1 (ADR
+#: 0080 D4), bisected: WO-VS1-2 (dd6a8a9e; ADR 0081 D1-D4, the solver's claim captured, the
+#: verifier opens on the claim) (44, 20, 33); WO-VS1-3 (1348f11f; D5, streams judged on their
+#: sources, no re-flash) (44, 20, 18).
+DISTINCT: Final = (44, 20, 18)
 
 
 def test_iv_each_fresh_composition_holds_its_own_cache(fb04: Any) -> None:

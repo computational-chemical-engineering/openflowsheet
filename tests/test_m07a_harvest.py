@@ -140,7 +140,10 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: PERF-2e's manifest (30f20a13, 4 limitations, 1 non-pass check) moves it.
 #: PERF-6c's manifest (600a4d34, 3 limitations, 0 non-pass checks) moves it.
 #: The merge of main (VR) into wp/PERF (2026-12-15) unites both; measured.
-HARVEST_SIZE = (128, 1332, 191)
+#: RR's manifest (f6abebb8, 3 limitations, 0 non-pass checks; LINE07 RR-close, 2026-12-16) moves it.
+#: STAB1's manifest (633ac45a, 5 limitations, 2 non-pass checks: STAB1.A12, E-VS1-10.7's ambiguous
+#: case; LINE07 STAB1-close, 2026-12-16) moves it.
+HARVEST_SIZE = (130, 1340, 193)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

@@ -166,6 +166,9 @@
    "saturation edge: at -10 dH* both condensate slots exceed tau_beta n_V",
    "saturation edge: at -dH_first / 10 both slots are below tau_beta n_V",
    "saturation edge: +10 dH* moves T by < 1e-10 relative (audit band / 10)",
+   "saturation edge condensing: |dH| < tau_E / 4 (default rows pass)",
+   "saturation edge: at -10 dH* the condensate lies inside tau_tm at V alone",
+   "saturation edge: -2500 dH* puts both condensates at tm <= -10 tau_tm",
    "double sigma 0.3: the well holds a witness (tm < -1e-6)",
    "double 0.3: |ln phi_1| < 1e-50 at every start (first step: z)",
    "double sigma 0.03: the well holds a witness (tm < -1e-6)",
@@ -495,7 +498,10 @@
      "dh_J_per_kg": "-2.295280264883257005384656884928887770067e-5",
      "slot_L1_over_tau_beta_n": "42.18160041537549763407580625811859972436",
      "slot_L2_over_tau_beta_n": "10.00000000000000000000000000000000000000",
-     "superheat_dT_relative": "0.0"
+     "superheat_dT_relative": "0.0",
+     "tm_L1_at_v_alone": "-4.320976315670554231522684598909102278349e-10",
+     "tm_L2_at_v_alone": "-6.500146798650804129903217071882993577358e-10",
+     "v_alone_dT_relative": "-4.111991098116060357553401161120782645132e-11"
     },
     "clean": {
      "dH_W": "-7.945434783142170940835559563215232399974e-8",
@@ -503,6 +509,16 @@
      "slot_L1_over_tau_beta_n": "0.1000000000000000000000000000000000000000",
      "slot_L2_over_tau_beta_n": "0.02370701894078662758288670529208840829487",
      "superheat_dT_relative": "0.0"
+    },
+    "condensing": {
+     "dH_W": "-0.008378778878723218118118092041810488704308",
+     "dh_J_per_kg": "-0.005738200662208142513461642212322219425167",
+     "slot_L1_over_tau_beta_n": "10545.40010384387440851895156452964993109",
+     "slot_L2_over_tau_beta_n": "2500.000000000000000000000000000000000000",
+     "superheat_dT_relative": "0.0",
+     "tm_L1_at_v_alone": "-1.080244092922896731444776978694964527389e-7",
+     "tm_L2_at_v_alone": "-1.625036719348769789645852827074583301257e-7",
+     "v_alone_dT_relative": "-1.027997774529015089388350290280195661283e-8"
     },
     "superheat": {
      "dH_W": "3.351511551489287247247236816724195481723e-5",

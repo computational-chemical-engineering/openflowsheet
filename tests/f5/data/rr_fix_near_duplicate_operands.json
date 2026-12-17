@@ -1,0 +1,239 @@
+{
+ "operands": [
+  {
+   "source": "shape (3, 2) delta 0.001 seed 7 draw 4; 52422b51: 500 passes, KKT residual 3.3076824485173075",
+   "ln_phi": [
+    [
+     "-0x1.31c318c44e759p+1",
+     "-0x1.3920486a74e88p+2"
+    ],
+    [
+     "-0x1.31a61df7871f2p+1",
+     "-0x1.3929d836a65a3p+2"
+    ],
+    [
+     "-0x1.02693d982babep+2",
+     "-0x1.4d05b2be0c017p-3"
+    ]
+   ],
+   "z": [
+    "0x1.a89ea34cdb049p-4",
+    "0x1.caec2b96649f6p-1"
+   ]
+  },
+  {
+   "source": "shape (3, 2) delta 0.001 seed 7 draw 5; 52422b51: 500 passes, KKT residual 0.5615696669200354",
+   "ln_phi": [
+    [
+     "0x1.46900c12207dap-2",
+     "-0x1.880492c3cc3d2p+2"
+    ],
+    [
+     "0x1.46af55c8accabp-2",
+     "-0x1.880f15496389ap+2"
+    ],
+    [
+     "-0x1.ef16178f6d877p+2",
+     "0x1.1300a13ac06d6p+2"
+    ]
+   ],
+   "z": [
+    "0x1.cfc4c71a6270dp-1",
+    "0x1.81d9c72cec791p-4"
+   ]
+  },
+  {
+   "source": "shape (3, 2) delta 0.001 seed 7 draw 8; 52422b51: 500 passes, KKT residual 0.8968752798806725",
+   "ln_phi": [
+    [
+     "-0x1.3ec983ad1540dp+3",
+     "-0x1.286dc02c286afp+1"
+    ],
+    [
+     "-0x1.3ecc88a2c269dp+3",
+     "-0x1.2875f2f6b075ep+1"
+    ],
+    [
+     "0x1.b937ef60b7302p+1",
+     "-0x1.a2d54b25554e3p+0"
+    ]
+   ],
+   "z": [
+    "0x1.b5e2c01522a6bp-4",
+    "0x1.c943a7fd5bab3p-1"
+   ]
+  },
+  {
+   "source": "shape (3, 2) delta 1e-07 seed 7 draw 4; 52422b51: 500 passes, KKT residual 0.00015327579055391888",
+   "ln_phi": [
+    [
+     "-0x1.31c318c44e759p+1",
+     "-0x1.3920486a74e88p+2"
+    ],
+    [
+     "-0x1.31c31806629cbp+1",
+     "-0x1.392048a91ecb7p+2"
+    ],
+    [
+     "-0x1.02693d982babep+2",
+     "-0x1.4d05b2be0c017p-3"
+    ]
+   ],
+   "z": [
+    "0x1.a89ea34cdb049p-4",
+    "0x1.caec2b96649f6p-1"
+   ]
+  },
+  {
+   "source": "shape (3, 2) delta 1e-07 seed 7 draw 5; 52422b51: 500 passes, KKT residual 0.0077535844440706145",
+   "ln_phi": [
+    [
+     "0x1.46900c12207dap-2",
+     "-0x1.880492c3cc3d2p+2"
+    ],
+    [
+     "0x1.46900cdf2cf24p-2",
+     "-0x1.88049308acd7cp+2"
+    ],
+    [
+     "-0x1.ef16178f6d877p+2",
+     "0x1.1300a13ac06d6p+2"
+    ]
+   ],
+   "z": [
+    "0x1.cfc4c71a6270dp-1",
+    "0x1.81d9c72cec791p-4"
+   ]
+  },
+  {
+   "source": "shape (3, 2) delta 1e-07 seed 7 draw 7; 52422b51: 500 passes, KKT residual 0.0033833324822081768",
+   "ln_phi": [
+    [
+     "-0x1.288450370dc43p+1",
+     "0x1.45cea04049c94p-1"
+    ],
+    [
+     "-0x1.28844f411e855p+1",
+     "0x1.45ce9bcf62f25p-1"
+    ],
+    [
+     "-0x1.f642fe2405ae0p-1",
+     "0x1.1f9abc84df39ap+2"
+    ]
+   ],
+   "z": [
+    "0x1.4da8066059bf0p-1",
+    "0x1.64aff33f4c821p-2"
+   ]
+  },
+  {
+   "source": "shape (3, 2) delta 1e-13 seed 7 draw 4; 52422b51: 500 passes, KKT residual 0.27350454371035227",
+   "ln_phi": [
+    [
+     "-0x1.31c318c44e759p+1",
+     "-0x1.3920486a74e88p+2"
+    ],
+    [
+     "-0x1.31c318c44e692p+1",
+     "-0x1.3920486a74ecap+2"
+    ],
+    [
+     "-0x1.02693d982babep+2",
+     "-0x1.4d05b2be0c017p-3"
+    ]
+   ],
+   "z": [
+    "0x1.a89ea34cdb049p-4",
+    "0x1.caec2b96649f6p-1"
+   ]
+  },
+  {
+   "source": "shape (3, 2) delta 1e-13 seed 7 draw 6; 52422b51: 500 passes, KKT residual 0.03276539259362268",
+   "ln_phi": [
+    [
+     "-0x1.7fc5bf323f41fp+2",
+     "0x1.7d85e94fe4cfap-2"
+    ],
+    [
+     "-0x1.7fc5bf323f3d4p+2",
+     "0x1.7d85e94fe5719p-2"
+    ],
+    [
+     "0x1.b51004a743dc3p+1",
+     "-0x1.549194f52f9ffp-2"
+    ]
+   ],
+   "z": [
+    "0x1.431b7afaa5b83p-1",
+    "0x1.79c90a0ab48fdp-2"
+   ]
+  },
+  {
+   "source": "shape (3, 2) delta 1e-13 seed 7 draw 7; 52422b51: 500 passes, KKT residual 0.2701493992320976",
+   "ln_phi": [
+    [
+     "-0x1.288450370dc43p+1",
+     "0x1.45cea04049c94p-1"
+    ],
+    [
+     "-0x1.288450370db41p+1",
+     "0x1.45cea040497ecp-1"
+    ],
+    [
+     "-0x1.f642fe2405ae0p-1",
+     "0x1.1f9abc84df39ap+2"
+    ]
+   ],
+   "z": [
+    "0x1.4da8066059bf0p-1",
+    "0x1.64aff33f4c821p-2"
+   ]
+  },
+  {
+   "source": "shape (4, 2) delta 1e-07 seed 13 draw 1; 52422b51: 500 passes, KKT residual 0.3099980373980089",
+   "ln_phi": [
+    [
+     "0x1.2447f2ddbb4bap+3",
+     "-0x1.ec88799c55670p+3"
+    ],
+    [
+     "0x1.2447f2c2044acp+3",
+     "-0x1.ec88797d2b474p+3"
+    ],
+    [
+     "0x1.a5d70abf42d8fp+2",
+     "0x1.ed9afe1d9ed56p+0"
+    ],
+    [
+     "0x1.245c836d42a27p+3",
+     "0x1.450e5c285b84ep-3"
+    ]
+   ],
+   "z": [
+    "0x1.e055e9ec07a13p-3",
+    "0x1.87ea8584fe17ap-1"
+   ]
+  },
+  {
+   "source": "RR review finding 1 trace (500 passes, residual 0.33331692 at 52422b51)",
+   "ln_phi": [
+    [
+     "0x1.5410db050ff6dp+3",
+     "-0x1.09685544f25abp+4"
+    ],
+    [
+     "0x1.5410db048e38cp+3",
+     "-0x1.09685544cdd61p+4"
+    ],
+    [
+     "0x1.3f46b619e7811p+4",
+     "0x1.656d48dc4a798p+4"
+    ]
+   ],
+   "z": [
+    "0x1.1af742161cc95p-1",
+    "0x1.ca117bd3c66d5p-2"
+   ]
+  }
+ ]
+}

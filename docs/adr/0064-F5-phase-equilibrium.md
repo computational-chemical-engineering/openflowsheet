@@ -784,6 +784,9 @@ builds doubles. Expected values are the JSON's.
   verifier's re-flash, so the count is reported with that difference); the skip count reported (prediction 344 of 560,
   every test with a v1 witness). The band catches the skip rule missing (+26.5 %) and twins (+31.5 %); a count above
   12 % is reported to the design lane (STAB1-Q8), not absorbed.
+  *Note (2026-12-16, STAB1 review `docs/reviews/STAB1-review.md`, STOP STAB1-close-Q1 decided):* the 15 % band is
+  missed on v2's flow (+17.6 %) and stays recorded as missed; A12 is judged by A12': (i) zero tests run job 2 after an
+  earlier job retained a witness, (ii) job 2 costs at most 10 face evaluations per run (`tests/f5/test_stab1_a12_cost.py`).
 - **STAB1.A13** *Unchanged paths.* (a) The MG and SYN-001 states of `tests/f5/test_stability_cgt1.py`: v2's report
   bitwise v1 forced's except `trial_set`. (b) E-F5-1 and E-F5-2 bitwise. (c) Over tests/f5, tests/x08, tests/f6 and
   F5 cold, c1, c2: the counts of tests with a `capped` or `nonfinite` job and of tests with a candidate whose every

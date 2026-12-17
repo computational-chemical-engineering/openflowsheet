@@ -53,6 +53,10 @@ DRIFT: Final = (
     "S1-U10:cold,S1-U20:cold,S1-U40:cold,S1-U70:cold,X2:cold,X2:warm"
 )
 PRIOR_REGISTRY_PIN: Final = "1b705c146ca70d586764e86b4c0656643e7c82ebf8beb10fa3d10537866726bd"
+#: The descriptor STAB1 added after PERF-2, and the head's registry without PERF-2's change but
+#: with it (wp/STAB1 close-out).
+STAB1_TRIAL_SET: Final = ("stability_trial_set", "F5-trials-v2", "1.0.0")
+WITH_STAB1_REGISTRY_PIN: Final = "c3fd6c6f67c452615b65ad98749d0442e9311a617b076392397e763304c54c64"
 #: The pack's listing digest, independently verified by codex (PERF-2b-RES).
 PACK_LISTING_SHA256: Final = "ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316"
 P0_SNAPSHOT_SHA256: Final = "384910f39ad21aaeb55930bfe858de590dac33fcd9620f5be94791c678fd144a"
@@ -215,10 +219,13 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
 
     with tempfile.TemporaryDirectory() as tmp:
         old = reconstruct.sources_at(reconstruct.P0_SHA, Path(tmp))
-    restored = reconstruct.without_perf2(old)
+    # STAB1-WO1 registered `F5-trials-v2` after PERF-2 (ADR 0064 Amendment 5, D2.11; re-taken on
+    # wp/STAB1, ADR 0080 D4): the head holds it, so it is left out with PERF-2's own change
+    restored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET}))
     pin = (ROOT / "tests/fixtures/registry/builtin-sha256.txt").read_text("utf-8").strip()
     assert restored["head_registry_sha256"] == pin != PRIOR_REGISTRY_PIN
     assert restored["registry_sha256"] == PRIOR_REGISTRY_PIN
+    assert reconstruct.without_perf2(old)["registry_sha256"] == WITH_STAB1_REGISTRY_PIN
     import hashlib
 
     assert hashlib.sha256(canonical_json(restored["snapshot"])).hexdigest() == P0_SNAPSHOT_SHA256
@@ -358,6 +365,28 @@ VR_MOVED: Final = {
     "F5D-cold-1": "3136df6e6beff3401e10f4b6a68f312a08313052aaa513ec1d97d0ddaf0c81b1",
 }
 VR_DIFFERING: Final = "F1:cold,F1:replay,F5D:cold"
+#: Re-taken on wp/STAB1 (ADR 0080 D4 and D7.12; the v2 certificates after VR's). F1 (FB-04):
+#: `model_version` follows `compiler_sha256` (RR's `phase/multiphase.py`, then STAB1, FL1, VS1),
+#: and `stream_point.S1` is judged on its source's claim (ADR 0081 D5: value 1.2e-10 against
+#: 3.6e-3, pass as before). F5D: the same provenance and VS1's rows, and `x` moves with FL1's early
+#: union (abf7b5d8: 8 of 19 entries, at most 2.4e-15 relative); (id, result) unchanged on both.
+STAB1_MOVED: Final = {
+    "F1-cold-1": "dcc6c431b058b55d9b0df6fdd170281eed0c36e542d3c63decd0f1f6b17051f2",
+    "F1-replay-1": "dcc6c431b058b55d9b0df6fdd170281eed0c36e542d3c63decd0f1f6b17051f2",
+    "F5D-cold-1": "940d32a47caa4ff758b1dd76360690ce329e1e1676d58da9689be49f49f9a292",
+}
+#: Re-taken on wp/STAB1F (the STAB1 review's should-fix 3 edits `material/model.py`, a
+#: `COMPILER_MODULES` file): `model_version` follows `compiler_sha256` (b0d3d4ed -> b85bace6),
+#: nothing else; (id, result), check values and reasons and `x` unchanged (F5 cold, c1, c2
+#: compared field by field against 4b97a0b4, `docs/STAB1_DECISIONS.md` "STAB1F").
+STAB1F_MOVED: Final = {
+    "F1-cold-1": "ad0e218063aef49dd26c3fdd11b79faaa9960ea36064f71cf99033e97a759fed",
+    "F1-replay-1": "ad0e218063aef49dd26c3fdd11b79faaa9960ea36064f71cf99033e97a759fed",
+    "F5D-cold-1": "5ee0b9cfa947a115fa68fefbbd270bc985477f233a0b0144ca98d9bc6a151625",
+}
+STAB1_X_MOVED: Final = {
+    "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",
+}
 #: F1's canonical bundle-certificate digest before VR (wp/PERF 600a4d34, timing-run4-f1replay's one
 #: bundle digest on all five replays).
 PRE_VR_F1_CANONICAL: Final = "ea1ace6540a52cb9c4c46edcbc225369c319569b683db16e06d725e2f99049fa"
@@ -379,14 +408,14 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
     moved = []
     for key, sample in samples.items():
         assert run.binding_required(PROTOCOL, sample)
-        expected = VR_MOVED.get(key, reference[key]["certificate_sha256"])
+        expected = STAB1F_MOVED.get(
+            key, STAB1_MOVED.get(key, VR_MOVED.get(key, reference[key]["certificate_sha256"]))
+        )
+        x_expected = STAB1_X_MOVED.get(key, reference[key]["x_sha256"])
         if here == PINNED_ON:
             assert sample["certificate_sha256"] == expected
-            assert sample["x_sha256"] == reference[key]["x_sha256"]
-        elif (sample["certificate_sha256"], sample["x_sha256"]) != (
-            expected,
-            reference[key]["x_sha256"],
-        ):
+            assert sample["x_sha256"] == x_expected
+        elif (sample["certificate_sha256"], sample["x_sha256"]) != (expected, x_expected):
             moved.append(key)
         assert sample["hash_scheme"] == run.HASH_SCHEME
         assert not [f for f in sample["flags"] if f.startswith("certificate_bundle_")]  # load may

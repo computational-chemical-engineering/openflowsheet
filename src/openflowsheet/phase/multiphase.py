@@ -70,6 +70,17 @@ returns a witness stages that witness's slot once and solves at the point's (T, 
 it and the closure's labels return, the closure is stable `within_tau_beta` (LINE07-X08 round 3,
 ruling 2). The box ends' TP flashes prove the root inside the box; a failure there refuses the
 point.
+**The early union** (ADR 0064 Amendment 4, 64-i; Michelsen 1987, Michelsen and Mollerup ch. 11,
+12): at a bracket whose ends hold S slots each (S the feed's support) and share S − 1 of them,
+matched one to one on (model, root), the union (lo's slots and hi's other one) is solved with T
+free from the lever amounts at the bracket's midpoint, instead of bisecting T onto the invariant
+point. It is speculative: it is accepted only if the solve returns a converged state (recomputed
+there) with every slot above τ_β n, T inside the bracket, no two slots collapsed, and a stability
+test that passes with an answered job on every candidate model; a rejection is recorded, and
+every rejection but `no_convergence` settles its pair of end keys for the flash. Otherwise the
+bisection runs as before. The TP flash's apparent set change at an invariant T lies within
+τ_tm/|dtm*/dT| of it (FL1 §2.5: 2.35e-7 K at the X08 drum), so the end path's union may
+converge outside its own final bracket, and that is not an error (64-k).
 **TV, PBETA, TBETA** (D1; F5-W2b). The free variable is T for PBETA and P for TV and TBETA
 (the fixed-set Newton's last unknown, its rows' d_t or d_p); the spec row is (Σ_p n_p v_p − V)/V
 or (Σ_{p of the phase's model} n_p − β n)/n. The bracket on the free variable runs over the TP
@@ -125,6 +136,7 @@ __all__ = [
     "FaceFlash",
     "FaceRows",
     "Slot",
+    "claimed_face",
     "flash_face",
     "implicit_rows",
     "next_slot",
@@ -138,6 +150,9 @@ type Array = NDArray[np.float64]
 type Form = Literal["TP", "PH", "PS", "TV", "PBETA", "TBETA"]
 #: A given opening (module docstring): `opening(z, T, P)` -> the slots of the provider's TP flash.
 type Opening = Callable[[Array, float, float], Sequence[Slot]]
+#: 64-i's key of an end set (`_kappa`), and the key pair an early attempt settles.
+type _Kappa = tuple[tuple[str, int], ...]
+type _Pair = tuple[_Kappa, _Kappa]
 
 #: ADR 0064 D1's removal threshold on a slot's amount fraction.
 TAU_BETA: Final = 1e-12
@@ -151,6 +166,13 @@ _LN_F_TARGET: Final = 1e-10  # D1's ln-fugacity residual target (O-2)
 #: The specs whose free variable is T, and those whose free variable is P (ADR 0064 D1).
 _FREE_T: Final = ("PH", "PS", "PBETA")
 _FREE_P: Final = ("TV", "TBETA")
+#: ADR 0064 Amendment 4 (64-i): PH and PS attempt the early union; False restores today's
+#: `_bracketed` bit for bit (E-F5-11's EU switch).
+_EARLY_UNION = True
+#: 64-i A1's bounds on the attempt's returned state, recomputed there: the balance rows and the
+#: spec row (the ln-fugacity rows take `_LN_F_TARGET`).
+_EARLY_BALANCE: Final = 1e-11
+_EARLY_SPEC: Final = 1e-11
 
 
 @dataclass(frozen=True, slots=True)
@@ -368,23 +390,27 @@ def _least_gibbs_root(
 
 def _rachford_rice(ln_phi: Array, z: Array) -> Array:
     """Michelsen's multiphase phase fractions: β ≥ 0 minimising F = Σβ_p − Σ_i z_i ln E_i,
-    E_i = Σ_p β_p / φ_{p,i} (`ln_phi` (π, S), `z` (S,)). F is convex, and strictly so for π ≤ S
-    distinct slots: the minimiser is unique. Its KKT conditions are on g_p = 1 − r_p, r_p =
-    Σ_i x_{p,i} the slot's composition sum: g_p = 0 where β_p > 0, g_p ≥ 0 where β_p = 0.
-    **Converged** means the slot sums hold within their own rounding bound: |g_p| within 2τ r_p
-    on the free slots (the stop enforces |q| ≤ τ r and |ρ| ≤ τ r, and g = ρ − q), τ = 2(π+S)ε;
-    nothing below τ is resolved by binary64 (X08 design round 4). The gate 3(π+S)εr is
-    empirical, not implied by the algorithm (X08-WO2c2: max 2.26 in units of (π+S)εr, 0
-    exceptions in 62412 calls).
+    E_i = Σ_p β_p / φ_{p,i} (`ln_phi` (π, S), `z` (S,), S the components with z_i > 0). F is
+    convex, and strictly so for π ≤ S distinct slots: the minimiser is unique. Its KKT
+    conditions are on g_p = 1 − r_p, r_p = Σ_i x_{p,i} the slot's composition sum: g_p = 0 where
+    β_p > 0, g_p ≥ 0 where β_p = 0.
+
+    **Converged** (codex RR-1 Q1) is the scaled projected KKT test `_rr_kkt`, at finite β with
+    E > 0: v_p = |g_p| where β_p > 0, max(0, −g_p) where β_p = 0, every v_p ≤ τ r_p, τ =
+    2(π+S)ε; nothing below τ is resolved by binary64 (X08 design round 4). It is the only way
+    out with a β: every exit (the gradient stop, no direction, an exhausted line search, a
+    repeated iterate, the pass cap) applies it, and an exit that fails it raises
+    `_RRNotConvergedError`, never a β (the gradient stop takes another pass instead). The gate
+    3(π+S)εr of the tests is empirical, not implied by the algorithm (X08-WO2c2: max 2.26 in
+    units of (π+S)εr, 0 exceptions in 62412 calls).
 
     Each pass takes `_rr_direction`'s step, (N), (Fl) or (C), on the free fractions F (β_p > 0,
-    or β_p = 0 with g_p < 0); none applies: converged. A flat step (Fl) is cut at the first slot
-    to reach zero. A trial is backtracked until feasible and F(trial) ≤ F(β), or its directional
-    derivative along the step is ≤ 0 (F's rounding is ε|F|, its slope's is ε|s|r). The loop also
-    stops on the gradient (1e-15), after 60 halvings, and at 500 passes. For π > S the Hessian
-    is singular; the flat pass reaches the minimiser, slowly (probe: up to 216 passes); the
-    controller does not reach that case: TP holds π ≤ C before substitution, and substitution
-    runs at TP only."""
+    or β_p = 0 with g_p < 0). A flat step (Fl) is cut at the first slot to reach zero. A trial is
+    backtracked until feasible and F(trial) ≤ F(β), or its directional derivative along the
+    step is ≤ 0 (F's rounding is ε|F|, its slope's is ε|s|r), at most 60 halvings; at most 500
+    passes. For π > S the Hessian is singular (rank ≤ S) and F is linear along its null space;
+    the controller reaches that case (F5: three FLUID slots on a two-component support, RR1-Q1),
+    and there the flat pass goes first where lstsq truncated (codex RR1-Q a, `_rr_direction`)."""
     pi, components = ln_phi.shape
     tau = 2.0 * (pi + components) * float(np.finfo(float).eps)
     a = np.exp(-ln_phi - np.max(-ln_phi, axis=0))  # (π, S), 1/φ scaled per component
@@ -392,19 +418,26 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
     def objective(beta: Array) -> float:
         return float(beta.sum() - z @ np.log(beta @ a))
 
+    def refused(reason: str, beta: Array) -> _RRNotConvergedError:
+        return _RRNotConvergedError(reason, _rr_kkt(beta, a, z, tau)[1])
+
     beta: Array = np.full(pi, float(z.sum()) / pi)
     value = objective(beta)
+    seen = {beta.tobytes()}
     for _ in range(500):
         e = beta @ a
         r = a @ (z / e)
         g = 1.0 - r
         free = np.flatnonzero((beta > 0.0) | (g < 0.0))
         if free.size == 0 or float(np.max(np.abs(g[free]))) <= 1e-15:
-            break
+            if _rr_kkt(beta, a, z, tau)[0]:
+                return beta
         h = (a * (z / e**2)) @ a.T
-        direction = _rr_direction(beta, g, r, h, free, tau)
+        direction = _rr_direction(beta, g, r, h, free, tau, flat_first=pi > components)
         if direction is None:
-            break  # converged
+            if _rr_kkt(beta, a, z, tau)[0]:
+                return beta
+            raise refused("no direction", beta)
         step, flat = direction
         if flat:
             limit, blocking = math.inf, -1
@@ -431,17 +464,64 @@ def _rachford_rice(ln_phi: Array, z: Array) -> Array:
                 break
             lam *= 0.5
         else:
-            break
+            if _rr_kkt(beta, a, z, tau)[0]:
+                return beta
+            raise refused("line search exhausted", beta)
         beta, value = trial, objective(trial)
-    return beta
+        if beta.tobytes() in seen:  # the passes are a function of β: a repeat is a cycle
+            if _rr_kkt(beta, a, z, tau)[0]:
+                return beta
+            raise refused("repeated iterate", beta)
+        seen.add(beta.tobytes())
+    if _rr_kkt(beta, a, z, tau)[0]:
+        return beta
+    raise refused("500 passes", beta)
+
+
+def _rr_kkt(beta: Array, a: Array, z: Array, tau: float) -> tuple[bool, float]:
+    """`_rachford_rice`'s stop test (codex RR-1 Q1) at β: whether every v_p ≤ τ r_p, and the
+    worst v_p / r_p. Not met, worst inf, where β is not finite and ≥ 0 or E or r is not finite
+    with E > 0 (codex RR-REV-1: z/E can overflow); v_p = r_p = 0 is no violation."""
+    if not (np.all(np.isfinite(beta)) and np.all(beta >= 0.0)):
+        return False, math.inf
+    e = beta @ a
+    if not (np.all(np.isfinite(e)) and np.all(e > 0.0)):
+        return False, math.inf
+    with np.errstate(over="ignore"):
+        r = a @ (z / e)
+    if not np.all(np.isfinite(r)):
+        return False, math.inf
+    g = 1.0 - r
+    v = np.where(beta > 0.0, np.abs(g), np.maximum(-g, 0.0))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        worst = float(np.max(np.where(v == 0.0, 0.0, v / r)))
+    return bool(np.all(v <= tau * r)), worst
+
+
+class _RRNotConvergedError(Exception):
+    """`_rachford_rice` exited without its stop test (`reason`); `residual` is the worst
+    v_p / r_p at the last β. The callers route it as a failed substitution (codex RR1-Q b): a
+    FlashError, never a β and never a removal."""
+
+    def __init__(self, reason: str, residual: float) -> None:
+        super().__init__(f"{reason}, KKT residual {residual!r}")
+        self.reason = reason
+        self.residual = residual
 
 
 def _rr_direction(
-    beta: Array, g: Array, r: Array, h: Array, free: NDArray[np.intp], tau: float
+    beta: Array,
+    g: Array,
+    r: Array,
+    h: Array,
+    free: NDArray[np.intp],
+    tau: float,
+    *,
+    flat_first: bool = False,
 ) -> tuple[Array, bool] | None:
     """One pass's direction of `_rachford_rice` at β (gradient g = 1 − r, Hessian h, free slots
-    `free`, τ = 2(π+S)ε): `(step, flat)`, or None where none of (N), (Fl), (C) applies
-    (converged; X08-CID ruling 1).
+    `free`, τ = 2(π+S)ε): `(step, flat)`, or None where none of (N), (Fl), (C) applies (no
+    direction; the caller applies the KKT test `_rr_kkt`, X08-CID ruling 1, codex RR-1 Q1).
 
     The least-squares Newton step on the free fractions F (β_p > 0, or β_p = 0 with g_p < 0),
     Jacobi-scaled (D = diag(h)^-1/2, so rcond sees collinearity and not the slots' scale
@@ -450,20 +530,31 @@ def _rr_direction(
     where q exceeds τ r (the gradient when the step is no descent), (Fl) a flat pass along the
     directions lstsq truncated, where ρ exceeds τ r and F is linear to rounding (unbounded step,
     `flat` true), or (C) a coordinate step into the held slot of most negative g_p/r_p beyond
-    τ r_p; none applies: converged."""
+    τ r_p; none applies: no direction. **π > S** (`flat_first`, codex RR1-Q a narrowed by
+    RR-REV-1): where the final (post-hold) lstsq truncated (its rank below |F|) and ρ exceeds
+    τ r, the flat pass −ρ/d goes first only if no component points out at a zero β (clipping
+    would take it out of h's null space) and it is a nonzero descent (g·s < 0); otherwise the
+    order above. For π ≤ S the order above is unchanged."""
     pi = beta.size
     diagonal = np.diag(h)
     d = np.where(diagonal > 0.0, diagonal, 1.0)
     on = free
-    step = _rr_newton(h, d, g, on)
+    step, rank = _rr_newton(h, d, g, on)
     out = (beta[on] == 0.0) & (step[on] < 0.0)
     while out.any():  # hold: at most π re-solves
         on = on[~out]
-        step = _rr_newton(h, d, g, on)
+        step, rank = _rr_newton(h, d, g, on)
         out = (beta[on] == 0.0) & (step[on] < 0.0)
     q = h[np.ix_(on, on)] @ step[on]
     rho = g[on] + q
     bound = tau * r[on]
+    if flat_first and rank < on.size and np.any(np.abs(rho) > bound):
+        first = np.zeros(pi)
+        first[on] = -rho / d[on]
+        if not np.any((beta == 0.0) & (first < 0.0)) and (
+            np.any(first != 0.0) and float(g @ first) < 0.0
+        ):
+            return first, True
     flat = False
     if np.any(np.abs(q) > bound):  # (N)
         if float(g @ step) >= 0.0:
@@ -479,21 +570,24 @@ def _rr_direction(
             held = np.setdiff1d(free, on)
             held = held[(beta[held] == 0.0) & (g[held] < -tau * r[held])]
             if held.size == 0:
-                return None  # converged
+                return None  # no direction: the caller applies the KKT test
             k = int(held[np.argmin(g[held] / r[held])])
             step[k] = -g[k] / h[k, k]
     return step, flat
 
 
-def _rr_newton(h: Array, d: Array, g: Array, on: NDArray[np.intp]) -> Array:
+def _rr_newton(h: Array, d: Array, g: Array, on: NDArray[np.intp]) -> tuple[Array, int]:
     """The Jacobi-scaled least-squares Newton step of `_rachford_rice` on the slots `on`, 0
-    elsewhere (D_pp = d_p^-1/2, d_p = h_pp or 1 where h_pp ≤ 0; rcond 1e-14)."""
+    elsewhere (D_pp = d_p^-1/2, d_p = h_pp or 1 where h_pp ≤ 0; rcond 1e-14), and the rank
+    lstsq used (0 where `on` is empty)."""
     step = np.zeros(g.size)
-    if on.size:
-        scale = 1.0 / np.sqrt(d[on])
-        scaled = h[np.ix_(on, on)] * np.outer(scale, scale)
-        step[on] = scale * np.linalg.lstsq(scaled, -g[on] * scale, rcond=1e-14)[0]
-    return step
+    if not on.size:
+        return step, 0
+    scale = 1.0 / np.sqrt(d[on])
+    scaled = h[np.ix_(on, on)] * np.outer(scale, scale)
+    solution, _, rank, _ = np.linalg.lstsq(scaled, -g[on] * scale, rcond=1e-14)
+    step[on] = scale * solution
+    return step, int(rank)
 
 
 def _ln_f(at: _At, n: Array, on: NDArray[np.bool_]) -> Array:
@@ -530,7 +624,10 @@ def solve_set(
     t = temperature
     float(z.sum())
     for _ in range(successive):
-        slots = _substitution(face, slots, z, pressure, t, records)
+        try:
+            slots = _substitution(face, slots, z, pressure, t, records)
+        except _RRNotConvergedError as failed:  # codex RR1-Q b: a failed substitution
+            raise FlashError(f"successive substitution: Rachford-Rice {failed}") from None
     if incipient is not None:
         try:
             solved, t, residual, iterations = _newton(
@@ -550,7 +647,10 @@ def solve_set(
             fallbacks += 1
             if fallbacks > _MAX_FALLBACK:
                 raise FlashError(f"no Gibbs descent after {_MAX_FALLBACK} substitutions") from None
-            slots = _substitution(face, stalled.slots, z, pressure, t, records)
+            try:
+                slots = _substitution(face, stalled.slots, z, pressure, t, records)
+            except _RRNotConvergedError as failed:  # codex RR1-Q b: a failed substitution
+                raise FlashError(f"fallback substitution: Rachford-Rice {failed}") from None
             if not slots:
                 raise FlashError("every slot vanished") from None
         except _VanishedError as gone:
@@ -573,7 +673,8 @@ def _substitution(
     records: list[str],
 ) -> list[Slot]:
     """One successive substitution: φ at the slots' compositions, β from Rachford-Rice, then
-    x_{p,i} = z_i / (φ_{p,i} E_i); a slot with β ≤ τ_β n is removed."""
+    x_{p,i} = z_i / (φ_{p,i} E_i); a slot with β ≤ τ_β n is removed. Rachford-Rice's
+    `_RRNotConvergedError` passes through before any record or removal."""
     on = z > 0.0
     ats = [_at(face, s.model, t, pressure, np.asarray(s.n), s.root) for s in slots]
     ln_phi = np.array([a.ln_phi[on] for a in ats])
@@ -1539,9 +1640,11 @@ def _bracketed(
     the union) whose test returns a witness stages its slot once and solves at TP: dropped by
     τ_β with the closure's labels returned, the closure is stable `within_tau_beta`. With
     `opening` the in-set solve is accepted whatever its test reports and there is no τ_β
-    closure (module docstring, "A given opening")."""
+    closure (module docstring, "A given opening"). Without `opening`, each bracket also tries the
+    early union (`_early_union`, ADR 0064 Amendment 4) after the in-set attempt."""
     name = "h" if form == "PH" else "s"
     given = opening is not None
+    settled: set[_Pair] = set()
 
     def at(t: float) -> tuple[list[Slot], float]:
         slots, *_ = _tp(face, z, t, p, None, point, reverse, opening)
@@ -1576,6 +1679,13 @@ def _bracketed(
                     records.append(f"bracket [{lo!r}, {hi!r}] K, one set")
                     return slots, t, residual, count, report, {s.phase for s in slots}
                 records.append(f"fixed-set solve on [{lo!r}, {hi!r}] K not stable")
+        if _EARLY_UNION and not given:
+            early = _early_union(
+                face, z, p, target, name, lo, hi, s_lo, s_hi, reverse, settled, records
+            )
+            if early is not None:
+                slots, t, residual, count, report = early
+                return slots, t, residual, count, report, {s.phase for s in slots}
         if hi - lo <= 1e-12 * hi:
             break
         mid = 0.5 * (lo + hi)
@@ -1607,6 +1717,209 @@ def _bracketed(
         report = closed[0]
         records.append(closed[1])
     return slots, t, residual, count, report, {s.phase for s in slots}
+
+
+def _kappa(slots: Sequence[Slot]) -> _Kappa:
+    """64-i's key of an end set: the sorted multiset of (model, root)."""
+    return tuple(sorted((s.model, s.root) for s in slots))
+
+
+def _early_union(
+    face: PhaseModelEvaluator,
+    z: Array,
+    p: float,
+    target: float,
+    name: str,
+    lo: float,
+    hi: float,
+    s_lo: Sequence[Slot],
+    s_hi: Sequence[Slot],
+    reverse: bool,
+    settled: set[_Pair],
+    records: list[str],
+) -> tuple[list[Slot], float, float, int, TangentPlaneReport] | None:
+    """ADR 0064 Amendment 4 (64-i): the early union at the bracket [lo, hi] of PH (`name` "h")
+    or PS ("s"). Unless the key pair (κ(lo), κ(hi)) is settled, the gate G1 to G4 on the end
+    sets; where it holds, the union solved with T free from the gate's amounts at t0 = (lo +
+    hi)/2, accepted iff A1 to A5 hold. Speculative: it reads the ends and changes nothing but
+    `records` (its own record) and `settled` (every rejection but `no_convergence` settles the
+    pair). Returns the accepted slots, T, residual, Newton steps and test, else `None`."""
+    key = (_kappa(s_lo), _kappa(s_hi))
+    if key in settled:
+        return None
+    n_total = float(z.sum())
+    support = int(np.count_nonzero(z > 0.0))
+    # G1: both ends hold exactly S slots
+    if len(s_lo) != support or len(s_hi) != support:
+        return None
+    # G2: one to one on (model, root), closest pairs first (max|Δx|, then lo's, then hi's index)
+    pairs = sorted(
+        (float(np.max(np.abs(_x(a) - _x(b)))), i, j)
+        for i, a in enumerate(s_lo)
+        for j, b in enumerate(s_hi)
+        if a.model == b.model and a.root == b.root
+    )
+    used_lo: set[int] = set()
+    used_hi: set[int] = set()
+    for _, i, j in pairs:
+        if i not in used_lo and j not in used_hi:
+            used_lo.add(i)
+            used_hi.add(j)
+    free_hi = [j for j in range(len(s_hi)) if j not in used_hi]
+    if len(free_hi) != 1:
+        return None
+    extra = s_hi[free_hi[0]]
+    union = [*s_lo, replace(extra, phase=_next(s_lo, extra.model))]
+    # a state-determined order (`solve_set`'s, then the root), so that the lever's arithmetic does
+    # not depend on the ends' slot order (FL1.A7)
+    models = face.phase_models
+    union.sort(key=lambda s: (models.index(s.model), tuple(_x(s)), s.root))
+    # G3: no two slots of U share model and root within τ_comp
+    if _collapsed(face, union, None, p):
+        return None
+    # G4: `_lever`'s system at t0, unclamped, of full numerical rank with every amount > τ_β n
+    t0 = 0.5 * (lo + hi)
+    rows = [_x(s) for s in union]
+    try:
+        spec = []
+        for s in union:
+            point = _at(face, s.model, t0, p, np.asarray(s.n), s.root)
+            spec.append(point.h if name == "h" else point.s)
+        scale = abs(target) / n_total if target else 1.0
+        a = np.vstack([np.array(rows).T, np.array(spec)[None, :] / scale])
+        b = np.concatenate([z, [target / scale]])
+        amounts, _, rank, _ = np.linalg.lstsq(a, b, rcond=None)
+    except (FlashError, np.linalg.LinAlgError):
+        return None
+    if rank < len(union) or not bool(np.all(amounts > TAU_BETA * n_total)):
+        return None
+    start = [
+        replace(s, n=tuple(float(v) for v in amount * x))
+        for s, amount, x in zip(union, amounts, rows, strict=True)
+    ]
+    head = f"early union at [{lo!r}, {hi!r}] K"
+    form: Form = "PH" if name == "h" else "PS"
+    code = _early_code(face, start, z, p, t0, form, target, name, lo, hi, reverse)
+    if isinstance(code, str):
+        records.append(f"{head} not accepted: {code}")
+        if code != "no_convergence":
+            settled.add(key)
+        return None
+    slots, t, residual, count, removed, report = code
+    records.extend(removed)
+    records.append(f"{head}: union of {len(slots)} slots")
+    return slots, t, residual, count, report
+
+
+def _early_code(
+    face: PhaseModelEvaluator,
+    start: Sequence[Slot],
+    z: Array,
+    p: float,
+    t0: float,
+    form: Form,
+    target: float,
+    name: str,
+    lo: float,
+    hi: float,
+    reverse: bool,
+) -> str | tuple[list[Slot], float, float, int, list[str], TangentPlaneReport]:
+    """64-i's acceptance of the union `start`: the solved set (slots, T, residual, steps,
+    removal records, test) when A1 to A5 hold, else the rejection code."""
+    n_total = float(z.sum())
+    try:
+        slots, t, residual, count, removed = _union_solve(face, start, z, p, t0, form, target)
+    except (FlashError, np.linalg.LinAlgError):
+        return "no_convergence"
+    # A2 (before A1's residuals, which read the amounts): no slot removed, each amount finite
+    # and > τ_β n at the returned state
+    amounts = [sum(s.n) for s in slots]
+    if len(slots) != len(start) or not all(
+        math.isfinite(a) and a > TAU_BETA * n_total for a in amounts
+    ):
+        return "vanished"
+    # A1: the returned state converged, recomputed there
+    if not (math.isfinite(t) and _early_converged(face, slots, z, p, t, target, name)):
+        return "no_convergence"
+    if not lo <= t <= hi:  # A3
+        return "outside_bracket"
+    if _collapsed(face, slots, t, p):  # A4
+        return "collapsed"
+    report = _union_test(face, slots, t, p, reverse)  # A5
+    if report.result == "fail":
+        return "witness"
+    if report.result != "pass":
+        return f"unassessed ({report.reason})"
+    _, models = tested(face, slots)
+    scalar = {m for m, _ in report.solids}
+    for model in models:
+        if model not in scalar and not any(
+            o.model == model and math.isfinite(o.tm) for o in report.trials
+        ):
+            return f"unassessed (uncovered {model})"
+    return slots, t, residual, count, removed, report
+
+
+def _early_converged(
+    face: PhaseModelEvaluator,
+    slots: Sequence[Slot],
+    z: Array,
+    p: float,
+    t: float,
+    target: float,
+    name: str,
+) -> bool:
+    """64-i A1's bounds at the state: max |Δ ln f| ≤ `_LN_F_TARGET` (each (p, i) against the
+    first slot holding i), every balance row |Σ_p n_{p,i} − z_i|/z_i ≤ `_EARLY_BALANCE`, the
+    spec row |Σ_p n_p y_p − Y*|/(|Y*|/Σz) ≤ `_EARLY_SPEC`."""
+    n = np.array([s.n for s in slots], dtype=float)
+    ats = [_at(face, s.model, t, p, n[k], s.root) for k, s in enumerate(slots)]
+    on = z > 0.0
+    first: dict[int, float] = {}
+    worst = 0.0
+    for k, at in enumerate(ats):
+        held = np.flatnonzero(on & (n[k] > 0.0))
+        ln_f = np.log(n[k][held] / n[k].sum()) + at.ln_phi[held]
+        for i, value in zip((int(j) for j in held), ln_f.tolist(), strict=True):
+            if i in first:
+                worst = max(worst, abs(value - first[i]))
+            else:
+                first[i] = value
+    balance = float(np.max(np.abs(n.sum(axis=0)[on] - z[on]) / z[on]))
+    extensive = sum(float(n[k].sum()) * (at.h if name == "h" else at.s) for k, at in enumerate(ats))
+    scale = abs(target) / float(z.sum()) if target else 1.0
+    spec = abs(extensive - target) / scale
+    return worst <= _LN_F_TARGET and balance <= _EARLY_BALANCE and spec <= _EARLY_SPEC
+
+
+def _collapsed(face: PhaseModelEvaluator, slots: Sequence[Slot], t: float | None, p: float) -> bool:
+    """64-i G3 (`t` None) and A4: two slots share model and root within τ_comp in x (and, for
+    FLUID at `t`, within τ_comp in ln v)."""
+    for k, a in enumerate(slots):
+        for b in slots[k + 1 :]:
+            if a.model != b.model or a.root != b.root:
+                continue
+            if float(np.max(np.abs(_x(a) - _x(b)))) > TAU_COMP:
+                continue
+            if t is not None and face.fluid_model == "single":
+                v1 = _at(face, a.model, t, p, np.asarray(a.n), a.root).v
+                v2 = _at(face, b.model, t, p, np.asarray(b.n), b.root).v
+                if abs(math.log(v1) - math.log(v2)) > TAU_COMP:
+                    continue
+            return True
+    return False
+
+
+#: E-F5-11's seams: the early attempt's solve and its stability test (test doubles replace
+#: these names; the flash's other solves and tests are untouched).
+_union_solve = solve_set
+
+
+def _union_test(
+    face: PhaseModelEvaluator, slots: Sequence[Slot], t: float, p: float, reverse: bool
+) -> TangentPlaneReport:
+    """The early attempt's stability test (`_test`; a seam of E-F5-11)."""
+    return _test(face, slots, t, p, reverse)
 
 
 def _lever(
@@ -1709,4 +2022,44 @@ def _closure(
         tuple(records),
         residual,
         iterations,
+    )
+
+
+#: ADR 0081 D2: a claimed state is opened untested; the verifier runs its own stability test
+#: (`verify/tpd_search.py`), so no trial runs here and nothing reads this report's numbers.
+_UNTESTED: Final = TangentPlaneReport(
+    "unsupported", None, None, "", "claim_untested", False, None, None, (), (), (), None,
+    math.nan, None, (),
+)  # fmt: skip
+
+
+def claimed_face(
+    face: PhaseModelEvaluator,
+    slots: Sequence[Slot],
+    t: float,
+    p: float,
+    keys: Sequence[int],
+    molar_masses: Sequence[float],
+    point: str = "point",
+) -> FaceFlash:
+    """ADR 0081 D2: the point at a claimed state, opened without a flash or a Newton step: the
+    claimed slots at the claimed (T, P), labelled and ordered by Q4.R3 from their models
+    (`_closure`, so a slot's id is the method's rendering, never the claim's), their
+    characters, Π, v and ρ from the face. `residual` is the worst |ln f_p,i − ln f_q,i| over
+    the components each pair of slots carries (the fixed-set residual at the claim, recomputed
+    on `face`); `iterations` 0; `stability` untested (`_UNTESTED`). Raises `FlashError` where a
+    slot's root is absent (`_at`)."""
+    worst = 0.0
+    first: dict[int, float] = {}
+    for slot in slots:
+        n = np.asarray(slot.n, dtype=float)
+        on = _carries(face, slot.model) & (n > 0.0)
+        ln_f = _ln_f(_at(face, slot.model, t, p, n, slot.root), n, on)
+        for i, value in zip(np.flatnonzero(on), ln_f, strict=True):
+            if int(i) in first:
+                worst = max(worst, abs(float(value) - first[int(i)]))
+            else:
+                first[int(i)] = float(value)
+    return _closure(
+        face, list(slots), t, p, _UNTESTED, [], worst, 0, keys, molar_masses, None, set(), point
     )

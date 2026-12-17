@@ -454,7 +454,7 @@
     },
     "phase_report": {
       "type": "object",
-      "description": "ADR 0064 D7 (LINE07-slice SL-14, verify/phase_report.py): one entry per state point whose phase set the method discovers. Optional and absent, never null, when a run has none, so no earlier certificate changes. `signature` is the active set's renderings joined by `+` in signature order and equals `labels` so joined; `relabels` lists the relabel and root-switch records (none at C = 1). `phase_stability.result` is `witness` exactly when `witness` is non-null, and `unsupported` only with one of D7's reasons (no_fugacity_model, charged_species_tpd, near_critical, near_spinodal), which JSON Schema does not express; `PhaseReport.from_document` checks them.",
+      "description": "ADR 0064 D7 (LINE07-slice SL-14, verify/phase_report.py): one entry per state point whose phase set the method discovers. Optional and absent, never null, when a run has none, so no earlier certificate changes. `signature` is the active set's renderings joined by `+` in signature order and equals `labels` so joined; `relabels` lists the relabel and root-switch records (none at C = 1). `phase_stability.result` is `witness` exactly when `witness` is non-null, and `unsupported` only with one of D7's six reasons (no_fugacity_model, charged_species_tpd, near_critical, near_spinodal, trial_search_incomplete, trial_search_refused; ADR 0064 Amendment 5), which JSON Schema does not express; `PhaseReport.from_document` checks them.",
       "additionalProperties": false,
       "required": [
         "points"
