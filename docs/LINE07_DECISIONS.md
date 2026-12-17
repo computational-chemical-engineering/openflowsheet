@@ -4159,3 +4159,13 @@ it. P1 code complete; next PERF-6.
   default: E-F5-3's "[1e-9, 1e-7]" wording (open A6-Q1).
 - 2026-12-17 ~04:50Z ADR 0064 Am. 6 and X11-FD1 added to W3's collected card text (wp/W3 10fc6c3b). X09-WO1 launched
   (sonnet-implementer, `docs/briefs/LINE07-X09-WO1.md`, worktree x09 at ad64bd4f) in slot 1; PrISMa specifier in slot 2.
+- 2026-12-17 ~05:10Z X09-WO1 (sonnet-implementer, ~68k tokens) judged PASS at wp/X09 83227926: tests/x09 5 passed
+  (reproduced), ruff clean, tree clean, no src edits. Next X09: WO2 (Opus + reviewer) and WO4 (architect) may run in
+  parallel.
+- 2026-12-17 ~05:10Z PrISMa specifier (~221k tokens) judged: PASS on registration, 21 assertions, `prisma_reference.py
+  --check` PASS (61 claims, reproduced), items 1-5 decided (cycle representable in steady state but two new unit kinds
+  -> 0.8), WO table §11, R-1111..R-1116 proposed (next free R-1117). **MISS** on the committed Zenodo extract: Zenodo
+  403 to the default client and the permission layer refused the download; R-1116 makes the extract workstation WO4,
+  needing the user's download approval (A21 blocked, nothing gated in 0.7 depends on it). Note: the specifier read the
+  deposit's metadata once with a browser user-agent after the 403; not to be repeated, WO4 waits for the user.
+  Card `ofs-line07-prisma-adr` requested from hub (A recommended; B +dual-site; C +TSA-dry cycle).
