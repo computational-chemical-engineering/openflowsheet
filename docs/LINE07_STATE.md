@@ -76,8 +76,8 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-Running at this write (14:23Z): X11-WO1 (opus-engineer, wp/X11 from e03fca43) and X17-WO1 (sonnet-implementer,
-wp/X17 from ec3569d7). Orchestrator job: `tests/f6` at wp/X10G 7e1733b5 (log
+Running at this write: X11-WO1 (opus-engineer, wp/X11 from e03fca43) and X17-WO1b (opus-engineer, wp/X17 at
+ec3569d7 with WO1's uncommitted tree; X17-WO1 STOPPED on identity, rulings R1-R5 in LINE07_DECISIONS). Orchestrator job: `tests/f6` at wp/X10G 7e1733b5 (log
 /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/34420b93-845e-4f9c-85d8-3a9afbbdb06b/scratchpad/x10gfix_f6.log;
 if lost, rerun `pytest tests/f6 -q` in the x10g worktree with thread pins).
 
@@ -89,7 +89,7 @@ At most 2 agents, in this order:
    round; B close with no box, child_cont.py leaves). On A: architect/specifier pass picks the fix, then one WO, box
    rerun. On B: remove child_cont.py + CHILD_SCRIPTS entry (X09-WO5-3), close-out, reviewer (incl. X09-WO2-1 beta
    naming), CI, merge.
-3. **X11-WO1, X17-WO1 running.** Then X11-WO2/WO3 (WO3 independent), X17-WO2/WO3, PrISMa WO1/WO2, W3-WO2a (grammar,
+3. **X11-WO1, X17-WO1b running.** Then X11-WO2/WO3 (WO3 independent), X17-WO2/WO3, PrISMa WO1/WO2, W3-WO2a (grammar,
    Opus; merge main into wp/W3 first: `tests/fixtures/registry/builtin-sha256.txt` conflicts, regenerate with
    `scripts/registry_builtin.py`), W3-WO3a after X09's route is on wp/W3.
 4. Then per-branch reviewer, close-out, CI, merge; CH07 after X09 and W3 merge; exit harvest; line items; REL070.
