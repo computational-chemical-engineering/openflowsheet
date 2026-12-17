@@ -59,6 +59,9 @@ PRIOR_REGISTRY_PIN: Final = "f77abad1f2c32b4d1990e6dae3ced3ce5e478fe1ff96e57bdfb
 #: The descriptor STAB1 added after PERF-2, and the head's registry without PERF-2's change but
 #: with it (wp/STAB1 close-out).
 STAB1_TRIAL_SET: Final = ("stability_trial_set", "F5-trials-v2", "1.0.0")
+#: The `property_source` X17-WO2 registered after PERF-2 (S-KG; left out with STAB1's trial set,
+#: so the pins below do not move for it).
+X17_SOURCE: Final = ("property_source", "transport.kinetic-gas-v1", "1.0.0")
 WITH_STAB1_REGISTRY_PIN: Final = "c62bbb66c90fde1920464f093b877af29998576a9c17f55f637a6c6090c5fd1c"
 #: The data source whose implementation module E0 changed after PERF-2 (DECISION E0-3:
 #: `records/importers/legacy.py`, libyaml parse; built-in pin 7887fe75 -> 84ab0c02): its
@@ -231,12 +234,14 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
     # STAB1-WO1 registered `F5-trials-v2` after PERF-2 (ADR 0064 Amendment 5, D2.11; re-taken on
     # wp/STAB1, ADR 0080 D4): the head holds it, so it is left out with PERF-2's own change.
     # E0 changed `legacy-yaml`'s implementation after PERF-2 (DECISION E0-3): restored with it.
-    restored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET}), e0)
+    # X17-WO2 registered `transport.kinetic-gas-v1` after PERF-2: left out the same way.
+    restored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET, X17_SOURCE}), e0)
     pin = (ROOT / "tests/fixtures/registry/builtin-sha256.txt").read_text("utf-8").strip()
     assert restored["head_registry_sha256"] == pin != PRIOR_REGISTRY_PIN
     assert restored["registry_sha256"] == PRIOR_REGISTRY_PIN
-    assert reconstruct.without_perf2(old, moved=e0)["registry_sha256"] == WITH_STAB1_REGISTRY_PIN
-    unrestored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET}))
+    with_stab1 = reconstruct.without_perf2(old, frozenset({X17_SOURCE}), e0)
+    assert with_stab1["registry_sha256"] == WITH_STAB1_REGISTRY_PIN
+    unrestored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET, X17_SOURCE}))
     assert unrestored["registry_sha256"] != PRIOR_REGISTRY_PIN  # E0's move is load-bearing
     import hashlib
 

@@ -508,8 +508,9 @@ def test_the_generator_check_is_clean(capsys: pytest.CaptureFixture[str]) -> Non
     # the re-implemented `cubic.pr-v1` in `methods.json` (ADR 0063 D2); 86 once F5-W1 registered
     # the trial set `F5-trials-v1` in `phase.json` (ADR 0064 D2); 94 once X08-WO2 registered
     # `std.decanter` in `std.json`; 95 once STAB1-WO1 registered the trial set `F5-trials-v2` in
-    # `phase.json` (ADR 0064 Amendment 5, D2.11).
-    assert line.startswith("registry_builtin --check: clean, 95 descriptors in 8 tables")
+    # `phase.json` (ADR 0064 Amendment 5, D2.11); 96 once X17-WO2 registered the property source
+    # `transport.kinetic-gas-v1` in `methods.json` (ADR 0063 Amendment X17-A2).
+    assert line.startswith("registry_builtin --check: clean, 96 descriptors in 8 tables")
 
 
 def test_the_generator_check_reports_a_changed_table_by_pointer(

@@ -93,7 +93,9 @@ legacy provider module, joined with the delegate's own legacy implementation set
 An edit of any module in it moves the method's `self_sha256`, and an import added to the closure
 fails `--check`. Payload values D2 does not fix are DECISION F4-WO2-6 (`docs/F4_DECISIONS.md`);
 each provides `conn:mat-v1` besides its `vocab` tokens (F4-WO2-6a); every one's status is
-`implemented` until F4's close-out.
+`implemented` until F4's close-out. Beside them, ADR 0063 Amendment X17-A2's `property_source`
+descriptors (`SOURCES`, X17-WO2 on): payload `{phases, requires, options}`, read from the source
+module, status `implemented` until X17's close-out.
 """
 
 from __future__ import annotations
@@ -1003,6 +1005,60 @@ def native() -> list[dict[str, Any]]:
     return found
 
 
+#: ADR 0063 Amendment X17-A2's `property_source`s (X17 registration §1 decision 1): (id, module,
+#: factory attribute).
+SOURCES: Final[tuple[tuple[str, str, str], ...]] = (
+    ("transport.kinetic-gas-v1", "openflowsheet.methods.transport.kinetic_gas", "KineticGas"),
+)
+
+
+def sources() -> list[dict[str, Any]]:
+    """X17-A2's `property_source` descriptors (`{id, version, provides, phases, requires,
+    options}`), read from each source module's `SOURCE_ID`, `ITEMS`, `PHASES`, `REQUIRES` and
+    `QUANTUM_FORMULAS`: the factory is the module's evaluator class, the implementation set its
+    import closure (ADR 0060 D3); level-0 `vocab` tokens (no derivatives, R-1101)."""
+    _modules()
+    found = []
+    for identifier, module, attribute in SOURCES:
+        source = importlib.import_module(module)
+        assert source.SOURCE_ID == identifier, (source.SOURCE_ID, identifier)
+        needs: dict[str, list[str]] = {}
+        for item in source.ITEMS:
+            for name in source.REQUIRES[item]:
+                needs.setdefault(name, []).append(item)
+        quantum = ", ".join(sorted(source.QUANTUM_FORMULAS))
+        found.append(
+            _descriptor(
+                "property_source",
+                identifier,
+                f"Property source {identifier} ({', '.join(source.ITEMS)})",
+                requires=[],
+                provides=[f"vocab:{item}:0" for item in source.ITEMS],
+                modules=import_closure(module),
+                factory={"module": module, "attribute": attribute, "key": None},
+                payload={
+                    "phases": list(source.PHASES),
+                    "requires": [
+                        {
+                            "id": name,
+                            "items": items,
+                            "condition": (
+                                f"a component whose formula is {quantum}"
+                                if name == source.QUANTUM_PARAMETER
+                                else "every component"
+                            ),
+                        }
+                        for name, items in sorted(needs.items())
+                    ],
+                    "options": {},
+                },
+                pip_extra=None,
+                status=METHODS_STATUS,
+            )
+        )
+    return found
+
+
 # -- the tables ------------------------------------------------------------------------------
 
 
@@ -1037,7 +1093,7 @@ def phase_table() -> list[dict[str, Any]]:
 
 def methods_table() -> list[dict[str, Any]]:
     """The methods table (`methods.json`), sorted by (kind, id)."""
-    return _sorted([*composed(), *native()])
+    return _sorted([*composed(), *native(), *sources()])
 
 
 def unit_coordinates() -> list[dict[str, Any]]:

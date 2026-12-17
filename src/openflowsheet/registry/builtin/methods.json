@@ -439,5 +439,111 @@
     "status": "implemented",
     "title": "Property method cubic.pr-v1 (re-implemented, single fluid model)",
     "version": "1.0.0"
+  },
+  {
+    "data_rights": null,
+    "descriptor_format": "openflowsheet-extension-v1",
+    "id": "transport.kinetic-gas-v1",
+    "implementation": {
+      "factory": {
+        "attribute": "KineticGas",
+        "key": null,
+        "module": "openflowsheet.methods.transport.kinetic_gas"
+      },
+      "modules": [
+        "openflowsheet/methods/transport/kinetic_gas.py"
+      ]
+    },
+    "kind": "property_source",
+    "limitations": [],
+    "payload": {
+      "options": {},
+      "phases": [
+        "VAPOR",
+        "FLUID"
+      ],
+      "requires": [
+        {
+          "condition": "every component",
+          "id": "acentric_factor",
+          "items": [
+            "lambda",
+            "D_ms"
+          ]
+        },
+        {
+          "condition": "every component",
+          "id": "critical_pressure",
+          "items": [
+            "mu",
+            "lambda",
+            "D_ms"
+          ]
+        },
+        {
+          "condition": "every component",
+          "id": "critical_temperature",
+          "items": [
+            "mu",
+            "lambda",
+            "D_ms"
+          ]
+        },
+        {
+          "condition": "every component",
+          "id": "ideal_gas_cp",
+          "items": [
+            "lambda"
+          ]
+        },
+        {
+          "condition": "every component",
+          "id": "molar_mass",
+          "items": [
+            "mu",
+            "lambda",
+            "D_ms"
+          ]
+        },
+        {
+          "condition": "every component",
+          "id": "x17.critical_volume",
+          "items": [
+            "mu",
+            "lambda",
+            "D_ms"
+          ]
+        },
+        {
+          "condition": "every component",
+          "id": "x17.dipole_moment",
+          "items": [
+            "mu",
+            "lambda"
+          ]
+        },
+        {
+          "condition": "a component whose formula is D2, H2, He",
+          "id": "x17.lucas_quantum_parameter",
+          "items": [
+            "mu",
+            "lambda"
+          ]
+        }
+      ]
+    },
+    "pip_extra": null,
+    "platforms": [
+      "any"
+    ],
+    "provides": [
+      "vocab:mu:0",
+      "vocab:lambda:0",
+      "vocab:D_ms:0"
+    ],
+    "requires": [],
+    "status": "implemented",
+    "title": "Property source transport.kinetic-gas-v1 (mu, lambda, D_ms)",
+    "version": "1.0.0"
   }
 ]
