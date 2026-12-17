@@ -403,6 +403,16 @@ def _builder(
     return found
 
 
+def _derived_kinds(specifications: Sequence[SpecificationRow]) -> dict[str, str]:
+    """Each derived specification's X input `<S>~x[X]` (sheet C3) -> X's kind."""
+    return {s.target: s.kind for s in specifications if s.derived is not None}
+
+
+def _derived_values(specifications: Sequence[SpecificationRow]) -> dict[str, float]:
+    """Each derived specification's X input `<S>~x[X]` (sheet C3) -> its specified value."""
+    return {s.target: s.value for s in specifications if s.derived is not None}
+
+
 def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     document = revision.document
     facts = _facts(revision, material.lock)
@@ -505,7 +515,7 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     refusals.extend(refused)
     # a derived specification's X input `<S>~x[X]`: the compiler adds it with X's kind (sheet C3,
     # `units_v2.compile`; an instance owning it is the compiler's refusal)
-    kinds.update((s.target, s.kind) for s in specifications if s.derived is not None)
+    kinds.update(_derived_kinds(specifications))
     if refusals:
         raise V2RunRefusedError(refusals)
     return _Topology(layouts, tuple(units), tuple(terms), forms, kinds, specifications)
@@ -1087,7 +1097,7 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
     topology, model, compiled = problem.topology, problem.model, problem.compiled
     fixed = {s.target: s.value for s in topology.specifications}
     # a derived specification's X input at its specified value (sheet C3): its XP point opens there
-    values = {s.target: s.value for s in topology.specifications if s.derived is not None}
+    values = _derived_values(topology.specifications)
     states: dict[str, tuple[float, ...]] = {}  # connection -> (n..., h, P)
     pending = list(zip(topology.units, topology.terms, compiled.declarations, strict=True))
     while pending:
@@ -1449,8 +1459,7 @@ def run_v2_compiled(
     )
     points = {
         pid: (
-            # a derived specification's XP point is the compiler's, not a declaration's (sheet C3)
-            material_spec(compiled.derived.get(pid) or _declared_spec(compiled, pid)),
+            material_spec(_declared_spec(compiled, pid)),
             (*bound.amounts, *bound.spec_inputs),
         )
         for pid, bound in compiled.points.items()
@@ -1512,6 +1521,8 @@ def _components(layout: ConnectionLayout) -> list[str]:
 
 
 def _declared_spec(compiled: CompiledUnitsV2, point_id: str) -> Any:
+    if point_id in compiled.derived:  # a derived specification's XP point (sheet C3)
+        return compiled.derived[point_id]
     instance, point = point_id.split("#")
     for decl in compiled.declarations:
         if decl.instance == instance:
