@@ -76,14 +76,12 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-**AGENT PAUSE until Thu 2026-12-17 13:00 CET (12:00Z)** (the user, 10:10 CET: "Pause agent work until the reset at 1PM.
-Make sure all can resume well at that time."). No new agent before then. X09-WO5 was stopped at launch (wp/X09 clean
-at f95b3039, nothing of it committed). X10G-WO3r finished (1928bbf9) and X10G-WO3 + WO3r are judged PASS (LINE07_DECISIONS);
-no agent is running.
+Agent pause of 12-17 10:14-13:00 CET over. Running at this write: X09-WO5 (opus-engineer, wp/X09 from f95b3039, relaunched
+13:05 CET) and X10G-WO4 close-out (sonnet-implementer, wp/X10G from 58875472 = main merged, F0 PASS).
 
-From 13:00 CET, at most 2 agents, in this order:
-1. **X10G**: WO3 + WO3r PASS at 1928bbf9. Merge main into wp/X10G (check `scripts/registry_builtin.py --check` and the
-   moved-pin tests after), then X10G close-out (WO4, Sonnet; registration §13 row 4; brief to write).
+At most 2 agents, in this order:
+1. **X10G**: WO3 + WO3r PASS at 1928bbf9; main merged 58875472 (conflicts in perf2 pins and builtin-sha256 resolved,
+   80 passed, F0 PASS). WO4 close-out running (`docs/briefs/LINE07-X10G-WO4.md`). Then reviewer (admission), CI, merge.
 2. **X09-WO5** (opus-engineer, `docs/briefs/LINE07-X09-WO5.md` with its 12-17 addendum; wp/X09 f95b3039): a fresh
    launch, about 60-70 min of runs. Then X09 close-out, reviewer (incl. X09-WO2-1 beta naming), CI, merge.
 3. Then: X11-WO1 (Opus; ADR 0061 Am. 1 Accepted, brief to write from X11-registration §12), X17-WO1, PrISMa WO1/WO2,

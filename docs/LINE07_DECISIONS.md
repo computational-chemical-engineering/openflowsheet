@@ -4319,3 +4319,7 @@ it. P1 code complete; next PERF-6.
   f6 622 passed 1 xfail (F6-W5b2b-F1, not M4/M5); perf2 + f8 + f1 identity 57 passed 8 skipped; surface 2545; F0 PASS;
   registry clean; counts 50/3/13/44/22; codehealth 12.0 -> 12.0. Orchestrator rerun: the moved-pin tests 5 passed.
   Next (after the pause): merge main into wp/X10G, X10G close-out (WO4, Sonnet).
+- 2026-12-17 13:05 CET Pause over. main merged into wp/X10G 58875472: conflicts tests/test_perf2_reconstruct.py (kept
+  X10G's WITH_STAB1 pin 47375d80 + main's LEGACY_YAML) and builtin-sha256.txt (regenerated eec7b884); f1 identity,
+  perf2, f8 route, f6 structure + coverage 80 passed 8 skipped; registry clean; F0 PASS. Relaunched X09-WO5
+  (opus-engineer, f95b3039); launched X10G-WO4 (sonnet-implementer, brief docs/briefs/LINE07-X10G-WO4.md).
