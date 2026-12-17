@@ -76,7 +76,7 @@
           "Psat",
           "Tsat"
         ],
-        "version": "vocab-v1"
+        "version": "vocab-v2"
       }
     },
     "pip_extra": "coolprop",
@@ -168,7 +168,7 @@
           "Psat",
           "Tsat"
         ],
-        "version": "vocab-v1"
+        "version": "vocab-v2"
       }
     },
     "pip_extra": null,
@@ -261,7 +261,7 @@
           "Z",
           "lnphi"
         ],
-        "version": "vocab-v1"
+        "version": "vocab-v2"
       }
     },
     "pip_extra": null,
@@ -345,7 +345,7 @@
           "s",
           "lnphi"
         ],
-        "version": "vocab-v1"
+        "version": "vocab-v2"
       }
     },
     "pip_extra": null,
@@ -419,7 +419,7 @@
           "h_ig",
           "s_ig"
         ],
-        "version": "vocab-v1"
+        "version": "vocab-v2"
       }
     },
     "pip_extra": null,

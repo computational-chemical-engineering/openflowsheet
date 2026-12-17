@@ -33,3 +33,30 @@
   the level-zero spelling; `VERSION` enters only the five descriptors above. Q1: the record's three polar
   dipole moments equal the registered Debye values (NH3 1.47, H2O 1.85, C3H8 0.084) times 1e-21/c; the
   NSRDS-NBS 10 table itself was not read (no access here), so Q1 is open as a fact.
+
+## X17-WO1b (rulings LINE07-X17-WO1-R1..R5, 2026-12-17)
+
+- **R1, R2 applied.** X17-WO1-1..3 accepted. X17-WO1-4: the four rows' `decided_by` is "orchestrator ruling
+  LINE07-X17-WO1-R2 (F3 ruling round 1 reading); design-lane rights check at the X17 reviewer pass"; the D11 test
+  keeps its seed, r880 and s07 assertions and adds the four X17 rows (ids and digests from the record, `permitted`,
+  `decided_by`) and the total 14.
+- **X17-WO1-6 (R3 proof and re-take).** Head (vocab-v2, descriptors regenerated) against ec3569d7 in a detached
+  worktree. F5 direct route cold, c1, c2: CONVERGED VERIFIED each; 19 of 19 state values (hex), 46 of 46 checks
+  (id, result, value hex, reason) equal; of 1 779 dumped fields only `model_version` differs (1 each). PERF `fresh`
+  (`benchmarks.perf.run --mode count --pilot --fixture F1 F4 F5D --kinds cold replay`): `x_sha256`, outcome,
+  verification status, `checks_sha256`, refusal code equal in 4 of 4; flash (point, result) equal (F1 cold 6, F1
+  replay 6, F4 0, F5D 8); F4 (legacy) digests unmoved. FB-04 (`fb04_run`): 9 of 9 `x` equal, r0 `ecc98906` equal.
+  Moved, all with cause "X17-WO1 vocab-v2": built-in `registry_sha256` 84ab0c02 -> eb13fafa (`methods.json`
+  `vocabulary.version` x5; `tables.sha256` methods df9c718c -> b3d75119); `COMPILER_SHA256_PIN` b85bace6 -> c088e230
+  (`methods/vocabulary.py`, `units/__init__.py`); `PRIOR_REGISTRY_PIN` 1b705c14 -> f77abad1, `WITH_STAB1_REGISTRY_PIN`
+  c3fd6c6f -> c62bbb66, `P0_SNAPSHOT_SHA256` 384910f3 -> b5d832cf (`methods.json`); F1 cold/replay certificate
+  ad0e2180 -> a041a302 (canonical 99c570b8 -> 53449657, F1 cold structural 0197e7e1 -> fea59545), F5D 5ee0b9cf ->
+  94a18b3a (canonical 7d632dae -> 889473a4) via `model_version` (`X17_MOVED`); FB-04: structure rows `compiler`,
+  `data_lock` aececa47 -> 77ccf306, `unit` feed/sink/turbine (the sides' `method_set_sha256`), structural document
+  `data_lock_sha256`, `composed.iapws95-v1` descriptor f1b63c05 -> af980ae1 and implementation 1b6c459e -> 6c7f424f,
+  `model_version` (the f8 history tests undo them: `_data_lock_before_x17`, `FB04_IAPWS_BEFORE_X17`).
+  The previous engineer's "88a980fc" was not reproduced: regenerating at the committed tree gives eb13fafa.
+  The four capability fixtures (`scripts/t07_schema_fixtures.py --write`) follow the descriptors: `vocabulary.version`,
+  the five methods' `descriptor_sha256` and `self_sha256` (iapws 90e6f088/f1b63c05 -> 2ef0fc96/af980ae1), the page's
+  `registry_sha256` (e0d20b1a, stale and masked, -> eb13fafa); the generator also writes the package's
+  `distribution_version` 0.7.0.dev0 over 0.6.0 (masked by `stable`, no cause of this WO).

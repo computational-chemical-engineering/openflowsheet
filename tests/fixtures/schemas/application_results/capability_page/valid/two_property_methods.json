@@ -3,9 +3,9 @@
     {
       "data_rights": null,
       "descriptor_format": "openflowsheet-extension-v1",
-      "descriptor_sha256": "90e6f0884f17c7ee866b46cae1bd0d62fecce6a461d9ef40be0f45ba07ddf18f",
+      "descriptor_sha256": "2ef0fc9634e25abe9b3f7ab3486ab748dcf7540bccda75e8d75538d2c70fed9d",
       "distribution": "openflowsheet",
-      "distribution_version": "0.6.0",
+      "distribution_version": "0.7.0.dev0",
       "effective_status": "implemented",
       "entry_point": null,
       "evidence_class": "unreviewed",
@@ -84,7 +84,7 @@
             "Psat",
             "Tsat"
           ],
-          "version": "vocab-v1"
+          "version": "vocab-v2"
         }
       },
       "pip_extra": "coolprop",
@@ -103,7 +103,7 @@
         "vocab:v:1"
       ],
       "requires": [],
-      "self_sha256": "894f442a1c9092ac0d73d59a6472386efb775cbcc4a00915a0a1e3d457368cea",
+      "self_sha256": "49e1478489006840980ca90a146f933c8c44ba1bb308f5070a2c322fdf9ca4ce",
       "stability": "preview",
       "status": "implemented",
       "title": "Delegating property method composed.coolprop-heos-v1 (coolprop-heos-v1)",
@@ -112,9 +112,9 @@
     {
       "data_rights": null,
       "descriptor_format": "openflowsheet-extension-v1",
-      "descriptor_sha256": "f1b63c0577b4bebf0ade6d0be11166e21540502ef0fceb83e788e38e5170a0c6",
+      "descriptor_sha256": "af980ae1cf7a323c733ac61a97ae466e20e0d0ed2c2b0a9da3eb68c1ce47ef63",
       "distribution": "openflowsheet",
-      "distribution_version": "0.6.0",
+      "distribution_version": "0.7.0.dev0",
       "effective_status": "implemented",
       "entry_point": null,
       "evidence_class": "unreviewed",
@@ -185,7 +185,7 @@
             "Psat",
             "Tsat"
           ],
-          "version": "vocab-v1"
+          "version": "vocab-v2"
         }
       },
       "pip_extra": null,
@@ -204,7 +204,7 @@
         "vocab:v:1"
       ],
       "requires": [],
-      "self_sha256": "560f9fbc8971826f1690e76acea9ac84f259a6690684ddf469bd6b8f6b5743a7",
+      "self_sha256": "6c7f424f99ffe0cfdd484c9e78498fd6677eef73e2a6a03d6569a280ab05167a",
       "stability": "preview",
       "status": "implemented",
       "title": "Delegating property method composed.iapws95-v1 (iapws95-v1)",
@@ -212,5 +212,5 @@
     }
   ],
   "next_cursor": "WyJwcm9wZXJ0eV9tZXRob2QiLCJjb21wb3NlZC5pYXB3czk1LXYxIiwiMS4wLjAiXQ",
-  "registry_sha256": "e0d20b1a75a4564abe31200071ce52c0e25b94fc714f78e8d8770f49198acccc"
+  "registry_sha256": "eb13fafa0a7c4371aaddcb81e9449422307da83c55cc6ccbbc15244294a05d30"
 }

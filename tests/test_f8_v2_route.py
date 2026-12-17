@@ -473,21 +473,39 @@ def _rows_before_f5wo2a(document: Any) -> Any:
     return json.loads(json.dumps(document).replace(f'turbine.{new}"', f'turbine.{old}"'))
 
 
+#: LINE07-X17-WO1 (ruling R3): `methods/vocabulary.py`'s `VERSION` is `vocab-v2`, written into the
+#: five `methods.json` descriptors' `vocabulary.version`, so the run's `data_lock_sha256` (the
+#: structure's `data_lock` row) and the composed method's `descriptor_sha256` and, through it and
+#: `vocabulary.py` in its module set, its `implementation_sha256` (its `extensions_used` entry)
+#: moved. Their values before that move (`docs/X17_DECISIONS.md` X17-WO1-6).
+FB04_DATA_LOCK_BEFORE_X17: Final = (
+    "aececa47518cca67fd17cc771c9b0698d2e818de11e5156f3ca04c00d0c33f5a"
+)
+FB04_IAPWS_BEFORE_X17: Final = (
+    "f1b63c0577b4bebf0ade6d0be11166e21540502ef0fceb83e788e38e5170a0c6",
+    "1b6c459e9248b3353560a218a95fdc7308a55d52375641e193de4af8f1f83e69",
+)
+
+
 def _implementations_before_w4b3b(structural: dict[str, Any]) -> dict[str, Any]:
     """The structural document with `std.feed`'s and `std.turbine`'s `implementation_sha256` set
     back to their values before F6-W4b3b (`FB04_IMPLEMENTATIONS_BEFORE_W4B3B`), and the `std.*`
     descriptors' `descriptor_sha256` and `std.sink`'s `implementation_sha256` to theirs before
-    F6-W5b6a, and the policy shas to theirs before X08-R3."""
+    F6-W5b6a, and the policy shas to theirs before X08-R3; `composed.iapws95-v1`'s two digests
+    and `data_lock_sha256` to theirs before X17-WO1."""
     implementations = {
         **FB04_IMPLEMENTATIONS_BEFORE_W4B3B,
         "std.sink": FB04_SINK_IMPLEMENTATION_BEFORE_W5B6A,
     }
     restored = dict(structural)
+    restored["data_lock_sha256"] = FB04_DATA_LOCK_BEFORE_X17
     for member in ("policy_sha256", "check_policy_sha256"):
         if restored.get(member) == policy_sha256(F6_COMPILED_V1):
             restored[member] = F6_COMPILED_V1_SHA256_BEFORE_X08R3
     restored["extensions_used"] = [
-        [
+        [*entry[:3], *FB04_IAPWS_BEFORE_X17, *entry[5:]]
+        if entry[1] == "composed.iapws95-v1"
+        else [
             *entry[:3],
             FB04_DESCRIPTORS_BEFORE_W5B6A.get(entry[1], entry[3]),
             implementations.get(entry[1], entry[4]),
@@ -502,6 +520,14 @@ FB04_ROWS_BEFORE_SL19B: Final = {
     "compiler": "73fa6630a4a0a63216514cb373e51f6a336edcdd9fc5c70963678dc7fdabc0a8",
     "data_lock": "93d71487d59c3395dd66d597012ac48e371d4878ddcb9f9be71847b41b5429e1",
 }
+
+
+def _data_lock_before_x17(sources: list[Any]) -> list[Any]:
+    """`sources` with the `data_lock` row before X17-WO1 (`FB04_DATA_LOCK_BEFORE_X17`)."""
+    return [
+        [role, ident, FB04_DATA_LOCK_BEFORE_X17 if role == "data_lock" else sha]
+        for role, ident, sha in sources
+    ]
 
 
 def _plain(value: Any) -> Any:
@@ -532,7 +558,7 @@ def test_sl18c_c7_g3_no_float_moves_and_the_structure_moves_only_in_unit_sources
     # values before it.
     structure["sources"] = [
         [role, ident, FB04_ROWS_BEFORE_FR2.get(role, sha)]
-        for role, ident, sha in structure["sources"]
+        for role, ident, sha in _data_lock_before_x17(structure["sources"])
     ]
     assert document_sha256(structure) == FB04_STRUCTURE_NO_UNIT_SL19B
     structure["sources"] = [
@@ -621,6 +647,7 @@ def test_fr2_f6_model_version_moves_only_by_the_descriptive_members(fb04_run: _R
     assert rows == {"compiler": compiler_sha256(), "configuration": FB04_CONFIGURATION_FR2}
     assert v2_model_version(FB04_CONFIGURATION_FR2, structure) == fb04_run.manifest.model_version
     structure = _rows_before_f5wo2a(structure)  # F5-WO2a's row id move, undone
+    structure["sources"] = _data_lock_before_x17(structure["sources"])  # X17-WO1's, undone
     structure["sources"] = [
         [
             role,
