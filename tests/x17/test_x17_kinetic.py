@@ -19,7 +19,6 @@ from conftest import REPO_ROOT
 from openflowsheet.methods.transport import kinetic_gas
 from openflowsheet.methods.transport.kinetic_gas import SOURCE_ID, KineticGas, Served
 from openflowsheet.records.importers import legacy
-from openflowsheet.registry.tokens import Coded
 
 #: §6 (a): S-KG against the JSON; identities.
 TOL_A = 1e-10
@@ -272,7 +271,8 @@ def test_a5_argon_lambda_is_the_eucken_limit(t: float, build: Callable[..., Kine
 
 def _assert_refused(served: Served, code: str, params: Mapping[str, str]) -> None:
     (refusal,) = served.refusals
-    assert refusal == Coded(code, params)
+    assert refusal is not None
+    assert (refusal.code, dict(refusal.params)) == (code, dict(params))
     assert np.all(np.isnan(served.values))
 
 

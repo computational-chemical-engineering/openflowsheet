@@ -31,11 +31,10 @@ from typing import Any, Final
 import numpy as np
 from numpy.typing import NDArray
 
-from openflowsheet.registry.tokens import Coded
-
 __all__ = [
     "ITEMS",
     "PHASES",
+    "REFUSAL_CODES",
     "REQUIRES",
     "RHO_R_MAX",
     "SOURCE_ID",
@@ -43,6 +42,7 @@ __all__ = [
     "TSTAR_MIN",
     "KineticGas",
     "KineticGasParameters",
+    "Refusal",
     "Served",
     "parameters_from_records",
 ]
@@ -93,6 +93,24 @@ REQUIRES: Final[Mapping[str, tuple[str, ...]]] = {
 }
 
 
+#: The catalogued codes this source refuses with (registration §7).
+REFUSAL_CODES: Final = (
+    "transport_phase_unsupported",
+    "record_parameter_missing",
+    "transport_out_of_domain",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Refusal:
+    """A typed refusal: a catalogued code and its params. The caller maps it to the registry's
+    `Coded`; this module imports nothing above `numpy` (repo-layers: `methods` sits below
+    `registry`), so its implementation set is itself."""
+
+    code: str
+    params: Mapping[str, str]
+
+
 @dataclass(frozen=True, slots=True)
 class KineticGasParameters:
     """The records' inputs, in component order; NaN where a record does not give one."""
@@ -112,7 +130,7 @@ class Served:
     at a refused state; `refusals` the typed refusal of each state, None where served."""
 
     values: Array
-    refusals: tuple[Coded | None, ...]
+    refusals: tuple[Refusal | None, ...]
 
 
 def parameters_from_records(
@@ -171,7 +189,8 @@ def _matched(
     parameter_sets: Sequence[Mapping[str, Any]],
     record_shas: Mapping[str, str],
 ) -> dict[str, dict[str, float]]:
-    """The X17 entries of the parameter sets, by component id."""
+    """The X17 entries of the parameter sets, by component id. A set's key matches every
+    component whose InChIKey or record SHA its `match` names."""
     by_match: dict[tuple[str, str | None], list[str]] = {}
     for ident, record in components:
         inchikey = record.get("identifiers", {}).get("inchikey")
@@ -179,21 +198,30 @@ def _matched(
         by_match.setdefault(("record", record_shas.get(ident)), []).append(ident)
     found: dict[str, dict[str, float]] = {}
     for record in parameter_sets:
-        keys = {
-            item["key"]: dict.fromkeys(
-                ident for pair in item["match"].items() for ident in by_match.get(pair, ())
-            )
-            for item in record.get("components", ())
-        }
-        for entry in record.get("entries", ()):
-            if entry["property"] not in _SCALARS or len(entry["indices"]) != 1:
-                continue
-            for ident in keys.get(entry["indices"][0], ()):
-                row = found.setdefault(ident, {})
-                if entry["property"] in row:
-                    raise ValueError(f"{record['id']}: {entry['property']} of {ident} twice")
-                row[entry["property"]] = float(entry["value"])
+        for ident, name, value in _set_values(record, by_match):
+            row = found.setdefault(ident, {})
+            if name in row:
+                raise ValueError(f"{record['id']}: {name} of {ident} twice")
+            row[name] = value
     return found
+
+
+def _set_values(
+    record: Mapping[str, Any], by_match: Mapping[tuple[str, str | None], list[str]]
+) -> list[tuple[str, str, float]]:
+    """(component id, name, value) of each one-index `_SCALARS` entry of a parameter set."""
+    keys = {
+        item["key"]: dict.fromkeys(
+            ident for pair in item["match"].items() for ident in by_match.get(pair, ())
+        )
+        for item in record.get("components", ())
+    }
+    return [
+        (ident, entry["property"], float(entry["value"]))
+        for entry in record.get("entries", ())
+        if entry["property"] in _SCALARS and len(entry["indices"]) == 1
+        for ident in keys.get(entry["indices"][0], ())
+    ]
 
 
 class KineticGas:
@@ -294,13 +322,7 @@ class KineticGas:
         self, phase: str, temperature: Array, pressure: Array, fractions: Array
     ) -> dict[str, Served]:
         """`ITEMS` of a `phase` phase at N states (T (N,), P (N,), y (N, C)), each `Served`."""
-        t = np.asarray(temperature, dtype=np.float64)
-        p = np.asarray(pressure, dtype=np.float64)
-        y = np.asarray(fractions, dtype=np.float64)
-        if phase not in _FAMILIES:
-            raise ValueError(f"{SOURCE_ID}: no phase family {phase!r}")
-        if y.shape != (t.shape[0], len(self.parameters.components)) or p.shape != t.shape:
-            raise ValueError(f"{SOURCE_ID}: states of shapes {t.shape}, {p.shape}, {y.shape}")
+        t, p, y = self._states(phase, temperature, pressure, fractions)
         static = {item: self._static(item, phase) for item in ITEMS}
         if all(code is not None for code in static.values()):
             return {item: self._refused(item, t.shape[0], static[item]) for item in ITEMS}
@@ -316,32 +338,41 @@ class KineticGas:
             "lambda": _mixed(y, lambda_i, denominators),
             "D_ms": d,
         }
-        found = {}
-        for item in ITEMS:
-            code = static[item]
-            if code is not None:
-                found[item] = self._refused(item, t.shape[0], code)
-                continue
-            refusals = (
-                dense if item != "D_ms" else [a or b for a, b in zip(dense, wide, strict=True)]
-            )
-            found[item] = _masked(values[item], tuple(refusals))
-        return found
+        wide = [a or b for a, b in zip(dense, wide, strict=True)]
+        return {
+            item: _masked(values[item], tuple(wide if item == "D_ms" else dense))
+            if static[item] is None
+            else self._refused(item, t.shape[0], static[item])
+            for item in ITEMS
+        }
 
-    def _static(self, item: str, phase: str) -> Coded | None:
+    def _states(
+        self, phase: str, temperature: Array, pressure: Array, fractions: Array
+    ) -> tuple[Array, Array, Array]:
+        """The states as float64 arrays; `ValueError` for an unknown family or off shapes."""
+        t = np.asarray(temperature, dtype=np.float64)
+        p = np.asarray(pressure, dtype=np.float64)
+        y = np.asarray(fractions, dtype=np.float64)
+        if phase not in _FAMILIES:
+            raise ValueError(f"{SOURCE_ID}: no phase family {phase!r}")
+        if y.shape != (t.shape[0], len(self.parameters.components)) or p.shape != t.shape:
+            raise ValueError(f"{SOURCE_ID}: states of shapes {t.shape}, {p.shape}, {y.shape}")
+        return t, p, y
+
+    def _static(self, item: str, phase: str) -> Refusal | None:
         """The refusal of `item` at every state of a `phase` phase, if any."""
         if phase not in PHASES:
-            return Coded("transport_phase_unsupported", {"source": SOURCE_ID, "family": phase})
+            return Refusal("transport_phase_unsupported", {"source": SOURCE_ID, "family": phase})
         for ident, absent in zip(self.parameters.components, self.parameters.missing, strict=True):
             for name in REQUIRES[item]:
                 if name in absent:
-                    return Coded(
+                    return Refusal(
                         "record_parameter_missing",
                         {"source": SOURCE_ID, "component": ident, "id": name},
                     )
         return None
 
-    def _refused(self, item: str, count: int, code: Coded | None) -> Served:
+    def _refused(self, item: str, count: int, code: Refusal | None) -> Served:
         width = (len(self.pairs),) if item == "D_ms" else ()
         return Served(np.full((count, *width), np.nan), (code,) * count)
 
@@ -369,19 +400,19 @@ def _mixed(y: Array, values: Array, denominators: Array) -> Array:
     return total
 
 
-def _per_state(mask: NDArray[np.bool_], refusal: Callable[[int], Coded]) -> list[Coded | None]:
+def _per_state(mask: NDArray[np.bool_], refusal: Callable[[int], Refusal]) -> list[Refusal | None]:
     """The refusal of each state: `refusal(n)` where `mask` holds, else None."""
-    found: list[Coded | None] = [None] * mask.shape[0]
+    found: list[Refusal | None] = [None] * mask.shape[0]
     for n in np.flatnonzero(mask):
         found[n] = refusal(int(n))
     return found
 
 
-def _dense(rho_r: float) -> Coded:
+def _dense(rho_r: float) -> Refusal:
     return _out_of_domain("reduced_density", rho_r, RHO_R_MAX)
 
 
-def _t_star_refusal(row: Array) -> Coded:
+def _t_star_refusal(row: Array) -> Refusal:
     """The first pair's T* outside [TSTAR_MIN, TSTAR_MAX] (a NaN T* reads as above it)."""
     for value in row:
         if value < TSTAR_MIN:
@@ -391,14 +422,14 @@ def _t_star_refusal(row: Array) -> Coded:
     raise AssertionError("no T* outside the range")
 
 
-def _out_of_domain(variable: str, value: float, bound: float) -> Coded:
-    return Coded(
+def _out_of_domain(variable: str, value: float, bound: float) -> Refusal:
+    return Refusal(
         "transport_out_of_domain",
         {"source": SOURCE_ID, "variable": variable, "value": repr(value), "bound": repr(bound)},
     )
 
 
-def _masked(values: Array, refusals: tuple[Coded | None, ...]) -> Served:
+def _masked(values: Array, refusals: tuple[Refusal | None, ...]) -> Served:
     refused = np.array([code is not None for code in refusals], dtype=bool)
     shape = (-1,) + (1,) * (values.ndim - 1)
     return Served(np.where(refused.reshape(shape), np.nan, values), refusals)
