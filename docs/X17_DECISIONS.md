@@ -261,3 +261,60 @@
   bytes, state, certificate unchanged) pass. Served digest `D_18` e5c04710 -> 0b168aaa (cause: the input property;
   no description text moved, description reviews green). F0 PASS (M1 50/50 ... M9 42/42). `registry_builtin.py
   --check` clean, 97 descriptors, 8fd8f647 (unmoved). mypy 522 files, no issues.
+
+## X17-WO5 (close-out: the parameter set as package data, manifest, harvest; brief `docs/briefs/LINE07-X17-WO5.md`)
+
+- **DECISION X17-WO5-1 (how the record ships; ruling LINE07-X17-WO5-R1).** As the Wilson and S05 sets ship: a link
+  `src/openflowsheet/_data/benchmarks/x17/x17-transport-v1.json` to `benchmarks/x17/x17-transport-v1.json`, an entry
+  in `resources.PACKAGED`, a `_data/...` line in `pyproject.toml` package-data. `stream_transport` already reads
+  the set through `legacy.available_bytes` (packaged copy first, else the checkout), so no reader changed;
+  `tests/x17/conftest.py` keeps reading `benchmarks/x17/`, the same bytes through the link. sha256 before and after
+  `f0b3987c716028ee6a17359ad6226ae4c14915e6ec443bce1bba4c6c2122d7d0` (equal; `tests/x17/test_x17_wo5.py` pins it and
+  checks the packaged read against the repository file). `tests/test_t08_w4_package_data.py` 17 -> 18 packaged
+  files. NOTICE gains the section "Third-party data: the X17 transport parameter set" (CoolProp critical volumes,
+  MIT, Bell et al. 2014; NSRDS-NBS 10, a US Government work; the zero dipole moments by symmetry; Lucas 1981 as given
+  by Poling et al. 2001). The CoolProp string is written "the CoolProp library, version 8.0.0" because
+  `test_v03_wilson_ship` requires "CoolProp 8.0.0" once in NOTICE. The wheel's file-by-file build check (T08.A43)
+  was not run here (no wheel built); the installed-package route is the same `packaged()` read.
+- **DECISION X17-WO5-2 (where `PACKAGED` enters `registry_sha256`; the registered re-pin).** `openflowsheet/resources.py`
+  is in the import closure of the four composed methods (`composed.coolprop-heos-v1`, `composed.iapws95-v1`,
+  `composed.pr-c1-v1`, `composed.wilson-ig-v2`), whose implementation set is that closure (ADR 0060 D3,
+  `scripts/registry_builtin.py` `import_closure`), and in `structure_v2.COMPILER_MODULES`. Measured: building the
+  registry at 62d63a0b and at the head, exactly those four entries' (descriptor, self) digests differ, of 97; the eight
+  table digests (`tables.sha256`) and `methods.json` bytes are unchanged (the implementation hash is computed at
+  load). Hence one edit of `resources.py` moves: `registry_sha256` 8fd8f647 -> bda5e3a2; `COMPILER_SHA256_PIN`
+  17feda87 -> 20810088; `PRIOR_REGISTRY_PIN` 4b11c9b9 -> a95574e5, `WITH_STAB1_REGISTRY_PIN` 3fda2e5b -> f884e42b,
+  `P0_SNAPSHOT_SHA256` 83ac9871 -> 26db03eb; `X17_MOVED` F1 a98b7f8e -> 338db23f, F5D ec5be9aa -> b8c84579. The earlier
+  attempt's 6354d2eb was taken at a different text of `resources.py` (its comment lines; not reproduced); the digest
+  hashes comments (ADR 0060 D3), so the value is a function of the final text of `resources.py`. Pre-1.0 policy
+  re-pin, cause "X17-WO5 package data, resources.py PACKAGED". No other digest (F0, surface, records, certificate
+  `x`) moved.
+- **X17-WO5-3 (proof against 62d63a0b).** PERF count mode (`benchmarks/perf/run.py --mode count --pilot`) in a clean
+  detached worktree at 62d63a0b and at the head: F1 cold, F1 replay, F4 cold, F5 cold, F5D cold, and the F5 warm
+  process's base, c1, c2 solves (eight solves in all): `x_sha256`, outcome (CONVERGED or exact_replay:MATCH),
+  `verification_status`, `checks_sha256`, `refusal_code`, `solve_path` and the Newton counters equal in every one;
+  only `certificate_sha256`, `certificate_canonical_sha256` and `structural_sha256` differ (cause: the compiler row
+  and the composed methods' implementation digests, `model_version`; F4 legacy unmoved). F0 PASS 9/9 at the head.
+- **DECISION X17-WO5-4 (README).** README.md has no "current restrictions" section; its Status table and prose
+  describe the released 0.6.0 and `tests/test_readme_current.py` pins them to the release, so an unreleased feature is
+  not added there (REL060's K3 rewrites it at the release). The restrictions are in CHANGELOG "Unreleased" and in
+  `docs-site/guide/limitations.md` ("Known limitations"). Alternative: a README sentence now. Reversible by: one
+  paragraph.
+- **DECISION X17-WO5-5 (manifest and harvest).** `evidence/X17/874acc1cb26b86586ecb3a60f927eae9fccd368d/manifest.json`,
+  status `tested`, `review` pending; its eight limitations are classed P in `benchmarks/t08/support_envelope.yaml`
+  (checks all pass, so no check rows), `HARVEST_SIZE` moves (132, 1346, 193) -> (133, 1354, 193), comment line citing 874acc1c, `docs/support-matrix.md`
+  re-emitted.
+- **X17-WO5-6 (surface acceptance; one test registered).** The surface suites (`tests/test_t07_*.py`,
+  `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`) at 0c347cb2: 2548 passed, 28 skipped, 1 failed:
+  `tests/test_t08_w2_inventory.py::test_a32_no_third_party_data_in_the_sdist_or_the_wheel` found the new package-data
+  file in the sdist and wheel as unattributed third-party data (it passed in two earlier selections of mine, at the
+  commit before and after the NOTICE edit; why is not established, the `built` fixture may have reused artifacts
+  built before the file existed). Registered at 874acc1c (test only): the file joins `ATTRIBUTED_DATA` with its sha256 and
+  `X17_ATTRIBUTION` (four NOTICE citations), with the two controls the other attributed files have (the NOTICE before
+  X17's section, 10187 bytes, and a changed byte); the test then passes (23 passed), as do the release-candidate,
+  wheel and package-data tests that name packaged files (452 passed, 2 skipped). No check was relaxed. The evidence
+  directory is 874acc1c; its sources equal 0c347cb2's, so F0, the registry digest and the PERF proof above stand.
+- **Open items carried to the reviewer (not this WO's to decide).** ADR 0019 Amendment 20's sentence on the served list
+  (X17-WO4 open item 1); X17-WO4-2 (routing: mu and lambda to S-CP in the stream table); Q1; the rights rows' design-lane
+  check; the code-health +0.10 (X17-WO4-6). `codehealth diff --base main` at the head: 18 touched files, debt 67.20 ->
+  67.30, the WO4 rise only (this WO touches no function: `resources.py` gains a tuple entry).
