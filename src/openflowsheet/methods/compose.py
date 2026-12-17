@@ -59,6 +59,7 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from importlib.resources import files
+from itertools import product
 from typing import TYPE_CHECKING, Any, Final, Literal, Protocol
 
 from openflowsheet.canonical import document_sha256
@@ -293,14 +294,7 @@ def route_items(
     not build) and `ValueError` for an `assign` entry naming an item no source provides, a family
     the method has no phase of, or a source that does not provide the item there."""
     families = _families(method)
-    stack: dict[tuple[str, str], list[str]] = {}
-    for descriptor in (method, *sources):
-        covered = families if descriptor is method else _phases(descriptor, families)
-        for item in _vocabulary(descriptor):
-            for family in families:
-                served = stack.setdefault((item, family), [])
-                if family in covered:
-                    served.append(descriptor.id)
+    stack = _stack(method, sources, families)
     _check_assign(assign, stack, families)
     routed: dict[str, str | Coded] = {}
     for (item, family), ids in sorted(stack.items(), key=_route_order):
@@ -310,6 +304,20 @@ def route_items(
         if isinstance(source, str) and source != method.id and source not in BUILT_SOURCES:
             _refuse_construct(f"property_source:{source}", SOURCE_FOUNDATION)
     return routed
+
+
+def _stack(
+    method: Registered, sources: Sequence[Registered], families: tuple[str, ...]
+) -> dict[tuple[str, str], list[str]]:
+    """(item, family) -> the ids serving it, the method first, then `sources` in order."""
+    stack: dict[tuple[str, str], list[str]] = {}
+    for descriptor in (method, *sources):
+        covered = families if descriptor is method else _phases(descriptor, families)
+        for item, family in product(_vocabulary(descriptor), families):
+            served = stack.setdefault((item, family), [])
+            if family in covered:
+                served.append(descriptor.id)
+    return stack
 
 
 def _route(
