@@ -4609,3 +4609,20 @@ it. P1 code complete; next PERF-6.
   bit-identical to WO5's record) and DG4 (cert2 <= 1e-5). Orchestrator spot-check: probe log W1-10 cert1 max
   1.1282779614e-3 ok false; round2 1 step converged; cert2 max 2.2347e-8 ok true.
 - Launched X09-WO7 (opus-engineer, `docs/briefs/LINE07-X09-WO7.md`; the WO is §8 of the design note).
+
+### 2026-12-17 21:26Z: X17 review 2 must-fix; card ofs-line07-x17-routing; X17 fix round part 1 launched
+
+- X17 reviewer (wp/X17 883ab7bb, `docs/reviews/X17-review.md`): **2 must-fix**, 4 should-fix, 7 notes. Numerics match
+  §4 term by term; output-only sound (transport=False byte-identical on four transports); rights rows confirmed; Q1
+  acceptable as a limitation for the merge, close before 0.7.0 by reading NSRDS-NBS 10 (bounded: NH3 F_P branch flips
+  only at a 2.1 % lower dipole, ~0.5 % in μ). M1: installed wheel raises FileNotFoundError on transport=True for
+  SYN-001 and s07 jobs (records not in PACKAGED). M2: `ASSIGN` refuses every gas mixture's μ, λ; ruling 3 prefers
+  one-component -> S-CP, other VAPOR/FLUID -> S-KG, which adds a sentence to ADR 0068 X17-A3 (card). Ruling 1: Lucas
+  F_P refusal at Z_c > 0.292. Ruling 5: corrected ADR 0019 Amendment 20 text (served list moves by `transport` and the
+  four kinds in list_models).
+- DECISION-REQUEST `ofs-line07-x17-routing` sent (A rec: the routing sentence + Am. 20 correction; B: R4's split, no
+  ADR routing text; C: keep ASSIGN as a limitation); hub filed, concurs A; hub note "a pure non-CoolProp fluid is
+  refused under A" confirmed (no fallback).
+- Launched X17-FIX (opus-engineer, `docs/briefs/LINE07-X17-FIX.md`): part 1 now (M1, S1, S2, S3, N1); part 2 (M2 +
+  ADR texts) after the card, by message. Orchestrator surface rerun at f49a1dc0 stopped (superseded by the fix head).
+- Q1 (NSRDS-NBS 10 dipole values) added to REL070's list as an open fact to close before 0.7.0.

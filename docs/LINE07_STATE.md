@@ -76,8 +76,8 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-Running at this write: X09-WO7 (opus-engineer, wp/X09 180cf187). X17 reviewer (wp/X17 f49a1dc0; WO1-WO5 PASS pending the orchestrator surface rerun,
-log scratchpad x17wo5_surface.log). PRISMA-WO1 PASS (b2467c1e); WO2 next (carries WO1-2 composition wiring). X11 at b45dc399: all WOs, review, fix PASS; design-lane description review recorded.
+Running at this write: X09-WO7 (opus-engineer, wp/X09 180cf187). X17-FIX part 1 (opus-engineer, wp/X17 883ab7bb; review 2 must-fix). Part 2 (M2 routing + ADR texts) waits on card
+`ofs-line07-x17-routing`: on VERIFIED, SendMessage the outcome to the X17-FIX agent if still running, else brief part 2 fresh. PRISMA-WO1 PASS (b2467c1e); WO2 next (carries WO1-2 composition wiring). X11 at b45dc399: all WOs, review, fix PASS; design-lane description review recorded.
 Human review recorded (b143aac4). After X10G merges: merge main into wp/X11, pre-push checks (whole-tree ruff,
 registry, f1), push, CI, merge (X11 renumbers c_18 -> c_19 if X17 merges first).
 /tmp/claude-1000/-home-eajfpeters-Code-OpenFlowsheet/34420b93-845e-4f9c-85d8-3a9afbbdb06b/scratchpad/x10gfix_f6.log;
@@ -90,17 +90,18 @@ At most 2 agents, in this order:
    inside); then close-out, reviewer, CI, merge; executed on the card after the selection. On A: architect/specifier pass picks the fix, then one WO, box
    rerun. On B: remove child_cont.py + CHILD_SCRIPTS entry (X09-WO5-3), close-out, reviewer (incl. X09-WO2-1 beta
    naming), CI, merge.
-3. **X09-WO7 and the X17 reviewer running; X11 waits on its description card.** Then (fit_record.md design review; V17-c3 effect_classes row; X17/X11 both c_18) + human description card, X17-WO4, PrISMa WO2 (after WO1), WO3, W3-WO2a (grammar,
+3. **X09-WO7 and X17-FIX running; X11 waits on its description card.** Then (fit_record.md design review; V17-c3 effect_classes row; X17/X11 both c_18) + human description card, X17-WO4, PrISMa WO2 (after WO1), WO3, W3-WO2a (grammar,
    Opus; merge main into wp/W3 first: `tests/fixtures/registry/builtin-sha256.txt` conflicts, regenerate with
    `scripts/registry_builtin.py`), W3-WO3a after X09's route is on wp/W3.
-4. REL070 gains `msg_catalogue.py freeze` + `check` at the RC head (X11 review ruling 4b). Then per-branch reviewer, close-out, CI, merge; CH07 after X09 and W3 merge; exit harvest; line items; REL070.
+4. REL070 gains `msg_catalogue.py freeze` + `check` at the RC head (X11 review ruling 4b) and closing X17's Q1
+   (read NSRDS-NBS 10 dipoles of NH3, H2O, C3H8). Then per-branch reviewer, close-out, CI, merge; CH07 after X09 and W3 merge; exit harvest; line items; REL070.
 
 Every brief for code names the code-health rule (LINE07_RULES "Code health", DECISION LINE07-CH-1).
 
 **Card actions of 12-17 07:3x all executed 07:55Z** (LINE07_DECISIONS; branch heads: X09 e8cde605, X10G 90c1758d, X11
 ced1a2f8, X17 bafc6fc0, PRISMA 2e1963b4, W3 72fba854). Amendment naming: DECISION LINE07-AMNUM-1.
 
-Cards open at hub: none unexecuted except `ofs-line07-x09-n7` (signed A, VERIFIED; executed after the box rerun). `ofs-line07-x11-desc-human` executed. `ofs-line07-codehealth` signed A 08:09Z, VERIFIED by the orchestrator: wp/CH07 (gate row CH07);
+Cards open at hub: `ofs-line07-x17-routing` (filed ~22:30Z, rec A). Unexecuted: `ofs-line07-x09-n7` (signed A, VERIFIED; executed after the box rerun). `ofs-line07-x11-desc-human` executed. `ofs-line07-codehealth` signed A 08:09Z, VERIFIED by the orchestrator: wp/CH07 (gate row CH07);
 `executed` is written when wp/CH07 merges.
 Waiting for the user: PrISMa WO4's Zenodo download approval. Parked to 0.8: K0e, K1, F5 start flash, batch interface,
 ADR 0080 D7.9 question.
