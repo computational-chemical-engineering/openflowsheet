@@ -1016,7 +1016,7 @@ def command_streams(arguments: argparse.Namespace) -> int:
                 return _print_refusal(refused.error, document=as_json)
     else:
         try:
-            document = stream_table.from_bundle(arguments.bundle)
+            document = stream_table.from_bundle(arguments.bundle, transport=arguments.transport)
         except stream_table.StreamTableError as error:
             mapped = cli_streams.stream_table_refusal(error.code, error.message, error.detail)
             return _print_refusal(mapped, document=as_json)
@@ -1263,6 +1263,11 @@ def _add_streams_parser(commands: argparse._SubParsersAction[argparse.ArgumentPa
             'also show each number in these units, for example "eng" or "eng,pressure=barg" '
             "(ADR 0075); the SI values stay"
         ),
+    )
+    streams_command.add_argument(
+        "--transport",
+        action="store_true",
+        help="also show each phase's viscosity, thermal conductivity and diffusivities (X17)",
     )
     streams_command.set_defaults(handler=command_streams)
 

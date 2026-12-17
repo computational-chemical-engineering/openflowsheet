@@ -654,6 +654,7 @@ class LocalApplication:
         cursor: str | None = None,
         limit: int = DEFAULT_PAGE,
         display_units: str | None = None,
+        transport: bool = False,
     ) -> Projection:
         """ADR 0068 (ST note §6.1): an ended job's stream table and energy summary, the
         `stream-table-v1` document computed on read from its replay bundle's revision, solution
@@ -675,6 +676,10 @@ class LocalApplication:
             project's declared ambient pressure: each converted number gains a `display` item
             beside it and the root echoes the preference; the SI members are unchanged, and the
             `sha256` is the displayed document's.
+        transport
+            ADR 0068 Amendment X17-A3: each listed phase gains its `transport` object (`mu`,
+            `lambda`, `D_ms` cells, `application.stream_transport`), computed on read; `False`
+            gives the document without it, byte-identical to one read before X17.
 
         Returns
         -------
@@ -699,6 +704,7 @@ class LocalApplication:
                 cursor=cursor,
                 limit=limit,
                 display_units=display_units,
+                transport=transport,
             ),
         )
 

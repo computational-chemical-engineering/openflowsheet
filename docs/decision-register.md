@@ -20954,7 +20954,10 @@ one sentence in `quantity.schema.json`'s kind enum, which `list_models`' `output
 MCP tool list from `D_17` = `46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab` (R-1081) to `D_18` =
 `e5c04710e320613c4539a201d4e26ea975f0ba07276720c8afb131f3b775c69e`; `without_x17` (`tests/x17_schema_support.py`)
 restores `D_17` exactly. R4-G3: `list_models` 854fab33… -> c75074f7…, no other row. The three vocab-v2 items reach no
-served schema. X17-WO4 extends the link with R-1103's input property.
+served schema. X17-WO4 (R-1103) extends the link with `get_stream_table`'s optional input property `transport`
+(`{"type": "boolean"}`), which moves `D_18` to `0b168aaa6872a7dbc46011a254a1982d883b3d986d7a18139f4cd3f681687628`
+(the value above is `D_18` before X17-WO4); `without_x17` strips both and still restores `D_17` exactly; no description
+text moves.
 
 ## R-1102: X17's record values ship as a namespaced parameter set (2026-12-17)
 

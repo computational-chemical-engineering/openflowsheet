@@ -260,8 +260,10 @@ F8_ROUTE_SERVED_SHA256 = "46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858
 #: X17-WO1 (R-1101; ruling LINE07-X17-WO1-R4): the served digest with R-1101's four quantity kinds
 #: and their sentence in `list_models`' output schema, measured at X17-WO1b on `wp/X17` over
 #: SL-18d's list (`scripts/m07a_rc.py`'s `D_18`). Without them it is `F8_ROUTE_SERVED_SHA256`
-#: (c_18 onto c_17).
-X17_SERVED_SHA256 = "e5c04710e320613c4539a201d4e26ea975f0ba07276720c8afb131f3b775c69e"
+#: (c_18 onto c_17). X17-WO4 (R-1103, ADR 0068 Amendment X17-A3) moved it from `e5c04710…` by
+#: one input property, `get_stream_table`'s optional `transport` (`{"type": "boolean"}`); the
+#: link `without_x17` takes both out.
+X17_SERVED_SHA256 = "0b168aaa6872a7dbc46011a254a1982d883b3d986d7a18139f4cd3f681687628"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
@@ -906,10 +908,11 @@ def test_f8_routes_surface_move_decomposes_onto_f6s(mcp: ModuleType) -> None:
 def test_x17s_surface_move_decomposes_onto_f8_routes(mcp: ModuleType) -> None:
     """X17-WO1 (R-1101; ruling LINE07-X17-WO1-R4): the served list is `X17_SERVED_SHA256`; minus
     X17's additions it is SL-18d's (`F8_ROUTE_SERVED_SHA256`, which decomposes onto F6's and the
-    earlier lists above). X17 added no tool and changed no tool's name or description text; the one
-    tool that moved is `list_models`, in exactly its output schema's two kind enums: R-1101's four
-    kinds appended after F2's 14 and one sentence appended to the description, nothing else. The
-    three `vocab-v2` items reach no served schema (DECISION X17-WO1-7)."""
+    earlier lists above). X17 added no tool and changed no tool's name or description text; two
+    tools moved. `list_models`, in exactly its output schema's two kind enums: R-1101's four kinds
+    appended after F2's 14 and one sentence appended to the description, nothing else. And
+    (X17-WO4, R-1103) `get_stream_table`, in exactly its input schema: the optional boolean
+    `transport`. The three `vocab-v2` items reach no served schema (DECISION X17-WO1-7)."""
     served = _tools(mcp)
     stripped = without_x17(served)
     assert _digest(served) == X17_SERVED_SHA256
@@ -917,9 +920,17 @@ def test_x17s_surface_move_decomposes_onto_f8_routes(mcp: ModuleType) -> None:
     assert [(t["name"], t["description"]) for t in served] == [
         (t["name"], t["description"]) for t in stripped
     ]
-    moved = [(t, u) for t, u in zip(served, stripped, strict=True) if t != u]
-    assert tuple(t["name"] for t, _ in moved) == ("list_models",)
-    ((tool, before),) = moved
+    moved = {t["name"]: (t, u) for t, u in zip(served, stripped, strict=True) if t != u}
+    assert sorted(moved) == ["get_stream_table", "list_models"]
+    table, table_before = moved["get_stream_table"]
+    assert {k: v for k, v in table.items() if k != "inputSchema"} == {
+        k: v for k, v in table_before.items() if k != "inputSchema"
+    }
+    added = table["inputSchema"]["properties"].keys() - table_before["inputSchema"]["properties"]
+    assert added == {"transport"}
+    assert table["inputSchema"]["properties"]["transport"] == {"type": "boolean"}
+    assert "transport" not in table["inputSchema"].get("required", [])
+    tool, before = moved["list_models"]
     assert tool["inputSchema"] == before["inputSchema"]
     pins, options = (
         tool["outputSchema"]["properties"]["models"]["items"]["properties"][member]

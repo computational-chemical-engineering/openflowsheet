@@ -141,10 +141,11 @@ function, a registered digest and Frank's carry extended to name it):
   unchanged by it.
 - c_18, R-1101 (X17-WO1, ruling LINE07-X17-WO1-R4): R-1101's four quantity kinds and one sentence
   in the kind enum, served twice in `list_models`' `outputSchema`, stripped by
-  `tests/x17_schema_support.py`'s `without_x17`; `D_18` = `e5c04710…`
-  (`tests/test_t08_w2_surface_digest.py`'s `X17_SERVED_SHA256`), which decomposes onto SL-18d's
-  c_17 (`D_17` = `46ab5311…`). X17 adds no tool and changes no description text, so item 4 is
-  unchanged by it. X17-WO4 extends this link with `get_stream_table`'s input property (R-1103).
+  `tests/x17_schema_support.py`'s `without_x17`, and (X17-WO4, R-1103) `get_stream_table`'s
+  optional input property `transport`, stripped by the same link; `D_18` = `0b168aaa…`
+  (`e5c04710…` before X17-WO4; `tests/test_t08_w2_surface_digest.py`'s `X17_SERVED_SHA256`), which
+  decomposes onto SL-18d's c_17 (`D_17` = `46ab5311…`). X17 adds no tool and changes no
+  description text, so item 4 is unchanged by it.
 
 The released 0.2.0a1 ran the two-link chain (its committed record at `C_α²`); a re-run of the
 alpha's step 8 uses this script at the tag.
@@ -581,7 +582,7 @@ LINKS: Final = (
         "c_18",
         "R-1101",
         strip_x17,
-        "e5c04710e320613c4539a201d4e26ea975f0ba07276720c8afb131f3b775c69e",
+        "0b168aaa6872a7dbc46011a254a1982d883b3d986d7a18139f4cd3f681687628",
     ),
 )
 
