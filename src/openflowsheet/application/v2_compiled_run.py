@@ -32,9 +32,10 @@ outlet is its inlet at P = p_spec; a unit whose every outlet port is D8 `copy_in
 `std.heater`) seeds it from its own `reseed` at the start (`_unit_code_start`; finding F6-W5b1-F5,
 DECISION F6-W5b6b-1); any other unit's outlets are unseeded, so a unit downstream of one never
 starts (`initializer:cycle`). Owned variables are the units' `initialize` seeds, any
-other owned variable (W) 0.0. A feed whose outlet is exactly dormant opens its point dormant
-(sheet C4, ADR 0065 D6: not evaluated, outputs labels; DECISION F6-W4b3a-2) and seeds the outlet's
-ĥ with the label `+0.0` (D7's `zero`: a feed has no inlet).
+other owned variable (W) 0.0. A derived specification's X input `<S>~x[X]` starts at its
+specified value (sheet C3; DECISION X09-WO3b-2). A feed whose outlet is exactly dormant opens its
+point dormant (sheet C4, ADR 0065 D6: not evaluated, outputs labels; DECISION F6-W4b3a-2) and
+seeds the outlet's ĥ with the label `+0.0` (D7's `zero`: a feed has no inlet).
 
 **The no-read rule per opening** (ADR 0065 D6, Q5.R7; F6-W4b3a). The raw-read sets are the
 compiler's; the opening's inactive set is every candidate family an `equilibrium` point's opened
@@ -1085,7 +1086,8 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
     """Upstream propagation (module docstring)."""
     topology, model, compiled = problem.topology, problem.model, problem.compiled
     fixed = {s.target: s.value for s in topology.specifications}
-    values: dict[str, float] = {}
+    # a derived specification's X input at its specified value (sheet C3): its XP point opens there
+    values = {s.target: s.value for s in topology.specifications if s.derived is not None}
     states: dict[str, tuple[float, ...]] = {}  # connection -> (n..., h, P)
     pending = list(zip(topology.units, topology.terms, compiled.declarations, strict=True))
     while pending:
