@@ -52,7 +52,7 @@ import sys
 import tarfile
 import tempfile
 from collections import Counter
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final
@@ -937,17 +937,45 @@ def listing_failures(pack: Path, committed: Path = PACK_LISTING) -> tuple[str, l
 # == without_PERF2 (the registry, PERF-2-RES 2) ==================================================
 
 
+def self_at(into: Path, keys: Iterable[tuple[str, str, str]]) -> dict[tuple[str, str, str], str]:
+    """The `self_sha256` of the (kind, id, version) descriptors `keys`, from the sources
+    `sources_at` extracted into `into`: each module set read from that SHA's built-in tables,
+    each hash by the production function."""
+    root = into / "src"
+    rows = [
+        row
+        for table in sorted((root / "openflowsheet/registry/builtin").glob("*.json"))
+        for row in json.loads(table.read_text("utf-8"))
+    ]
+    found: dict[tuple[str, str, str], str] = {}
+    for key in keys:
+        (row,) = [r for r in rows if (r["kind"], r["id"], r["version"]) == key]
+        found[key] = self_sha256(root, row["implementation"]["modules"])
+    return found
+
+
 def without_perf2(
-    old: Sources, added: frozenset[tuple[str, str, str]] = frozenset()
+    old: Sources,
+    added: frozenset[tuple[str, str, str]] = frozenset(),
+    moved: Mapping[tuple[str, str, str], str] | None = None,
 ) -> dict[str, Any]:
     """The head's built-in registry with only `cubic.pr-v1`'s `self_sha256` restored to the P0
     sources' value: its `registry_sha256` and snapshot, by the production functions. `added`
-    names (kind, id, version) descriptors registered after PERF-2 by another package, left out."""
+    names (kind, id, version) descriptors registered after PERF-2 by another package, left out;
+    `moved` maps descriptors whose implementation another package changed after PERF-2 to their
+    P0 `self_sha256` (`self_at`), restored with the method's."""
     from openflowsheet.registry import Registry, discovery
 
+    moved = moved or {}
     registry = Registry.build(builtin_tables=discovery.builtin_tables())
+    held = {(e.kind, e.id, e.version) for e in registry.descriptors()}
+    assert set(moved) <= held - {METHOD}, "a `moved` id is not held, or is the method"
     entries = [
-        replace(e, self_sha256=old.method_self) if (e.kind, e.id, e.version) == METHOD else e
+        replace(e, self_sha256=old.method_self)
+        if (e.kind, e.id, e.version) == METHOD
+        else replace(e, self_sha256=moved[(e.kind, e.id, e.version)])
+        if (e.kind, e.id, e.version) in moved
+        else e
         for e in registry.descriptors()
         if (e.kind, e.id, e.version) not in added
     ]

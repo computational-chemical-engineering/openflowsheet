@@ -142,11 +142,11 @@ def _registered_policy(
     relative: str = "benchmarks/k04/reference_values.yaml",
     policy_id: str = "K04-numerical-policy-v1",
 ) -> dict[str, Any]:
-    import yaml  # noqa: PLC0415
+    from openflowsheet.messages.yaml_io import yaml_load  # noqa: PLC0415 (libyaml, PERF E0)
 
     candidate = packaged(relative)
     if candidate.is_file():
-        policy = yaml.safe_load(candidate.read_text(encoding="utf-8"))["numerical_policy"]
+        policy = yaml_load(candidate.read_text(encoding="utf-8"))["numerical_policy"]
         assert policy["id"] == policy_id, policy["id"]
         return dict(policy)
     raise RuntimeError(
