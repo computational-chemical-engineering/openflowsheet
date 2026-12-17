@@ -20925,7 +20925,7 @@ witness with v2), or a measured cost that breaks the user's speed budget.
 ## R-1096: X10G's meaningful-pair rule: a triple is meaningful iff its inlet state exists in the method's model (MP-1) and its equations can be posed on the method's component set (MP-2); every coverage row is in one of five classes (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` sections 2 and 4;
-generator `docs/derivations/scripts/x10g_reference.py --check`. Status: **proposed**.)
+generator `docs/derivations/scripts/x10g_reference.py --check`. Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
 
 **Chosen.** MP-1: the D16 coverage feed's phase is one the method models, and a liquid feed can hold the method's
 components (today's step 0a, `liquid_components_excluded`). MP-2: `coverage.min_components` ≤ the method's
@@ -20946,7 +20946,7 @@ axis.
 ## R-1097: The 77 legacy-method rows stay refused `capability_missing(conn:mat-v1)`; four are `built_as`, two `internal`, `syn001` a stated limitation (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` section 3. Status:
-**proposed**.)
+**accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
 
 **Chosen.** `coolprop-heos-v1`, `iapws95-v1`, `pr-c1-v1`, `wilson-ig-v2`: `built_as` their `composed.*` delegates.
 `pr-lib-v1`, `wilson-ig-v1`: `internal` (`selectable: false`). `syn001`: `limitation`, remedy `composed.syn001-v1`
@@ -20960,7 +20960,7 @@ adapter (it wraps legacy units, not methods); a new legacy-method refusal code (
 ## R-1098: "A complete coverage matrix" is `coverage_matrix.py --check` with X10G.C1-C15: 0 unclassified rows and 0 rule-admission disagreements over 132 rows at the base and 156 at 0.7.0 (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` sections 6 to 8.
-Status: **proposed**.)
+Status: **accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
 
 **Chosen.** Class counts built/not_meaningful/limitation/built_as/internal: base 50/3/13/44/22 (agreement with the
 committed table executed over all 132 rows by the reference); 0.7.0 projected 58/5/15/52/26 with W3's two units; a
@@ -20972,10 +20972,10 @@ no-regression floor.
 
 **What would reopen it.** W3's rows failing Q1 beyond the move rule, or a change to the axes.
 
-## R-1099: ADR 0065 Amendment 8 proposed: D5 step 0b (`too_few_components`), `coverage.min_components`, method `max_components`, bases `units` sub-entries, table v3 (2026-12-17)
+## R-1099: ADR 0065 Amendment 8 accepted: D5 step 0b (`too_few_components`), `coverage.min_components`, method `max_components`, bases `units` sub-entries, table v3 (2026-12-17)
 
 (2026-12-17; design lane `specifier`, LINE07-X10G; text: `docs/derivations/X10G-registration.md` section 9. Status:
-**proposed**; acceptance needs a signed Decision Desk card.)
+**accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-adr0065-am8`, choice A).)
 
 **Chosen.** The amendment text of section 9; `max_components: 1` on `composed.iapws95-v1` and
 `composed.coolprop-heos-v1`. No legacy byte moves; registry and catalogue digests re-pinned in the same commit.
