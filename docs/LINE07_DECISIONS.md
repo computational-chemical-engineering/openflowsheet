@@ -4177,3 +4177,14 @@ it. P1 code complete; next PERF-6.
   off reference). A miss for POLE0's acceptance (it ran named suites, not these). Brief
   `docs/briefs/LINE07-POLE0-CI1.md` to opus-engineer (slot 1). Slot 2: X09-WO4 architect,
   `docs/briefs/LINE07-X09-WO4.md`. CI run left to finish (mac/windows legs give the full failure set).
+- 2026-12-17 04:13Z X09-WO4 judged PASS (00ee594c on wp/X09, architect; design `docs/design/X09-reactor-start.md`,
+  DECISIONs X09-WO4-1..7): T_in continuation from the V5-clamped anchor (<= 20 K adaptive steps, 100 pseudo-steps
+  each) with a fixed-dt march fallback (dt 0.5, 4000 steps); profile `M01-S123C-v1`, variant v4, new runner
+  `adapters/pymrm/child_cont.py` (child.py untouched: v3's runner_sha256 pins it, §6 (4)). 28 probes
+  (`~/.cache/line07/x09-wo4-probes/`): S1's failure is a restore-best cycle, not a step count (1600 steps = 400);
+  march reached 4/4 probed 573.15 K points; routes agree <= 1.07e-7. WO5: 60 inlets x 2 runs, about 60-70 min,
+  R3 bitwise inside V5 (DG0), DG1 three routes <= 1e-6. Predicts W1. All five §6 requirements addressed (note :22-32, :202).
+- DECISION LINE07-X09-early: X09-WO2 starts before wp/E0 lands -> yes. E0 changes 4 src files (records/importers/legacy.py,
+  records/stack.py, run/compare.py, studies/surrogate/conformal.py), none in X09's file list; the state file's "E0
+  moves src" hold is lifted for X09. Alternative: wait about 3 h for E0's CI. Reversible by: main merged into wp/X09
+  after E0, X09's tests rerun. Brief `docs/briefs/LINE07-X09-WO2.md`, opus-engineer (slot 2).
