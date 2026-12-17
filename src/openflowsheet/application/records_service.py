@@ -9,7 +9,7 @@ then the operation's request schema), so the Python transport refuses what the o
 code in `detail.reason` and its `{code, params}` in `detail.refusal` (F3 decision WO5b-1), its
 place in `detail.pointer` (the request member continued by the refusal's own `pointer`), and a
 refused submission's every error in `detail.errors` (R-1052). `register_record` and
-`assess_rights` write one audit row each.
+`fit_record` and `assess_rights` write one audit row each.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from openflowsheet.application.service_core import ServiceCore
 from openflowsheet.application.store_records import AuditEntry
 from openflowsheet.canonical import canonical_json, document_sha256
 from openflowsheet.messages.catalogue import CATALOGUE
-from openflowsheet.records import resolve, rights
+from openflowsheet.records import fit, resolve, rights
 from openflowsheet.records.identity import identify
 from openflowsheet.records.importers import legacy
 from openflowsheet.records.importers.user_file import import_user_file
@@ -83,6 +83,17 @@ def refusals(outcome: RecordOutcome) -> tuple[Coded, ...]:
     forged (D11), then its D2 errors in their order (the normaliser's, then D7's sorted)."""
     reserved = (Coded("reserved_namespace", {"namespace": "legacy"}),) if forged(outcome) else ()
     return reserved + outcome.errors
+
+
+def _refusal_place(coded: Coded, source: Mapping[str, Any]) -> str:
+    """Where in a `fit_record` request `coded` refuses: a table defect continues from `/table`, a
+    reserved namespace is the request's `source.id` when that names it, else the base."""
+    if coded.code == "fit_table_invalid":
+        return "/table"
+    if coded.code == "reserved_namespace":
+        named = str(source.get("id", "")).startswith(LEGACY_PREFIX)
+        return "/source/id" if named else "/record_sha256"
+    return ""
 
 
 def reaction_defects(
@@ -332,6 +343,68 @@ class RecordsService:
                     "findings": [finding.as_document() for finding in item.findings],
                 }
                 for item in stored
+            )
+        )
+
+    def fit_record(
+        self,
+        *,
+        record_sha256: str,
+        property: str,  # noqa: A002 (the request member's name)
+        form: str,
+        table: Mapping[str, Any],
+        origin: Sequence[str],
+        source: Mapping[str, Any],
+        rounding: Mapping[str, Any] | None = None,
+    ) -> RecordRegistrationResult:
+        """X11 registration 1.3, 1.5: fit a correlation to `table`, write it onto the stored
+        component `record_sha256` and store the result as `register_record` stores a record.
+        The request is checked, then the base is read (`not_found`), then the fit's own refusals
+        (`records.fit`) and `register_record`'s `refusals` apply; one audit row."""
+        name = "fit_record"
+        request = _present(
+            record_sha256=record_sha256,
+            property=property,
+            form=form,
+            table=table,
+            origin=origin,
+            source=source,
+        )
+        if rounding is not None:
+            request["rounding"] = rounding
+        self._checked(name, request)
+        caller = self._core.authorize(name)
+        try:
+            fit.check_request(request)
+            base = self._read(record_sha256, name, "/record_sha256")
+            outcome = fit.fit_record(base, request)
+        except fit.FitRequestError as error:
+            self._core.refuse(
+                "invalid_request", error.message, operation=name, pointer=error.pointer
+            )
+        refused = refusals(outcome)
+        if refused:
+            self._refuse_coded(
+                name,
+                refused[0],
+                _refusal_place(refused[0], source),
+                errors=[coded.as_document() for coded in refused],
+                errors_total=len(refused),
+            )
+        try:
+            stored = self.stack.register(outcome, principal=caller.principal_id, at=_now())
+        except RecordStoreError as error:
+            self._refuse_store(name, error)
+        self._audit(
+            name, caller.principal_id, request, f"records:{document_sha256([stored.record_sha256])}"
+        )
+        return RecordRegistrationResult(
+            (
+                {
+                    "record_sha256": stored.record_sha256,
+                    "created": stored.created,
+                    "findings": [finding.as_document() for finding in stored.findings],
+                },
             )
         )
 

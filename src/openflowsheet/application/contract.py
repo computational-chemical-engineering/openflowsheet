@@ -246,9 +246,10 @@ class Records(Protocol):
 
     `search_records` lists the records a D9 key matches (every record without a key) with D9's
     resolution over them; `get_record` reads one by SHA; `register_record` stores a record, or
-    the records of a user file (D12), idempotently by content; `validate_record` runs D7, and
-    the reaction checks, without storing; `assess_rights` appends a project register row
-    (right `policy`). The writes are audited."""
+    the records of a user file (D12), idempotently by content; `fit_record` (X11, ADR 0019
+    Amendment 19) fits a correlation to a table and stores the stored component with it;
+    `validate_record` runs D7, and the reaction checks, without storing; `assess_rights` appends
+    a project register row (right `policy`). The writes are audited."""
 
     def search_records(
         self,
@@ -268,6 +269,18 @@ class Records(Protocol):
         record: Mapping[str, Any] | None = None,
         file: Mapping[str, Any] | None = None,
         defaults: Mapping[str, Any] | None = None,
+    ) -> RecordRegistrationResult: ...
+
+    def fit_record(
+        self,
+        *,
+        record_sha256: str,
+        property: str,  # noqa: A002 (the request member's name)
+        form: str,
+        table: Mapping[str, Any],
+        origin: Sequence[str],
+        source: Mapping[str, Any],
+        rounding: Mapping[str, Any] | None = None,
     ) -> RecordRegistrationResult: ...
 
     def validate_record(

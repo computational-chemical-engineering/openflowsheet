@@ -88,3 +88,40 @@ carry the catalogue sha256, which the three new codes move, 0b8dac28... -> e0620
 then that file and `test_msg_explain.py` 77 passed). `tests/x11/test_x11_fit.py` 65 passed; ruff, mypy clean;
 codehealth diff PASS, debt 0.00 -> 0.00 over 2 touched files (`exact_fit` split into `_normal_equations` and
 `_gauss_jordan` to keep its cognitive complexity in bounds).
+
+## X11-WO2 `fit_record` on four transports (sonnet-implementer, 2026-12-17; base 972bc0fd)
+
+Operation row `fit_record` (right `draft`, `POST /v1/records/fit`) in `application/operations.py`, authz, `Records`
+protocol (`contract.py`), `local.py`, `RecordsService.fit_record` (`records_service.py`), CLI `records fit --request`,
+description `bindings/descriptions/fit_record.md`, chain link c_18 (`tests/x11_schema_support.py`, `scripts/m07a_rc.py`),
+tests `tests/x11/test_x11_fit_record_op.py`. No record, index or registry SHA moved; `RecordRegistrationResult` unchanged.
+
+- **DECISION X11-WO2-1** Request schema -> closed object; `record_sha256`, `property`, `form`, `origin`, `source`
+  {id, version, citation required; `licence_stated`, `url` nullable}, `table` only `{type: object}`, `rounding` object or
+  null; the semantic checks stay in `records.fit` (`check_request`, then the base, then the table), so each defect has
+  its pointer (`/origin`, `/rounding/decimals`, `/table/points/2/1`). Alternative: the schema enumerates origins and
+  bounds the table. Reason: the registered pointers (R3) are table-internal, and a schema refusal would name a coarser
+  one. Reversible by: `FIT_RECORD_REQUEST`.
+- **DECISION X11-WO2-2** Refusal places -> `fit_table_invalid` continues from `/table`; `reserved_namespace` is at
+  `/source/id` when the request's source id is in the `legacy.` namespace (the service's `forged` check on the new record)
+  and at `/record_sha256` for a legacy base; `detail.errors` lists the refusals. Alternative: `""`. Reversible by:
+  `records_service._refusal_place`.
+- **DECISION X11-WO2-3** Register entry for link c_18 -> R-1109 (the operation's own entry), extended with the digests;
+  no new R number. Alternative: a new R-1111 (collides with other branches' numbering). Reversible by: renaming the link.
+- **DECISION X11-WO2-4** The description text is recorded `pending_design_review` / `pending` in `REVIEW.json`, as X06's
+  were; `tests/test_t08_w2_description_reviews.py` is therefore red by design (36 tools) until the design lane and the
+  user review `fit_record.md` (hash `04623540...`, 1456 characters). No agent marks a review done.
+
+Moved digests: served MCP list `46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858e637c267ab` ->
+`1b78c8a88cb2d99caa8eb8674c50f42c3a20a097a49e282267ef5cc2c4a9eb06` (`without_x11` restores the first exactly); tools 35 ->
+36; HTTP routes 37 -> 38; `RecordsService` audit: one `fit_record` row per allowed call (refused calls write a refused row).
+- **DECISION X11-WO2-5** Code health -> `codehealth diff --base main` (worktree) debt 26.00 -> 32.00 over 8 touched
+  files; the rise is `contract.py` 4.0 -> 6.0, `local.py` 4.0 -> 6.0, `records_service.py` 2.0 -> 4.0, each by the one new
+  method `fit_record` with the seven keyword parameters ADR 0019 Amendment 19 freezes (`record_sha256, property, form,
+  table, origin, source, rounding`), a parameter count the tool bounds. Reason: the signature is the accepted interface and
+  mirrors the request members; folding them into one mapping would hide the schema's members from the Python caller.
+  Paydown item: none registered; a request-object signature would need an ADR amendment. Reversible by: that amendment.
+- **OPEN (reported, not decided)** `tests/test_t07_v17_c3.py::test_a8_effect_classes_hold_every_write_operation_and_its_right`
+  fails: it holds a committed copy of the V17-c3 reference's `effect_classes` (14 rows, one per non-`read` operation) and
+  `fit_record` (right `draft`) is a 15th. Adding the row means editing the registered c3 reference
+  (`benchmarks/t07/v17/`, its `reference_sha256` and scorer), which the brief does not cover; left red for the caller.

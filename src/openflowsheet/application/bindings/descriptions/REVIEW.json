@@ -700,6 +700,26 @@
           "reviewed_at": "2026-11-27"
         }
       ]
+    },
+    "fit_record": {
+      "tool": "fit_record",
+      "file": "fit_record.md",
+      "sha256": "046235404fbd13b81a96aea9cc43936a45f351fc9d4c97ed8fe9348eb226f187",
+      "characters": 1456,
+      "reviews": [
+        {
+          "review_kind": "design-lane",
+          "status": "pending_design_review",
+          "reviewed_by": null,
+          "reviewed_at": null
+        },
+        {
+          "review_kind": "human",
+          "status": "pending",
+          "reviewed_by": null,
+          "reviewed_at": null
+        }
+      ]
     }
   }
 }

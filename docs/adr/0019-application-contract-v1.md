@@ -449,4 +449,4 @@ gains `fit_record(*, record_sha256, property, form, table, origin, source, round
 RecordRegistrationResult` on all four transports (route `POST /v1/records/fit`, MCP tool `fit_record`, CLI `records
 fit --request`), right `draft`, one audit row per call; no new result type. `RecordPage` items gain the member
 `origins`. `docs/interfaces-frozen.md` §2's Records line gains both; the served MCP tool list moves by one tool
-(chain link `without_x11`).
+(chain link `without_x11`). Built by X11-WO2 (`docs/X11_DECISIONS.md`).
