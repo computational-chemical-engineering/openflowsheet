@@ -560,6 +560,7 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
         admit,
         unit_field_targets,
         validation_context,
+        with_confined,
         with_record_components,
     )
 
@@ -569,7 +570,9 @@ def v2_admission(revision: RevisionV2, records: StoreStack | None = None) -> V2A
         lowered = lower(revision, legacy_providers())
     except LoweringError:
         if records is not None:
-            widened = with_record_components(context, revision, records)
+            widened = with_confined(
+                with_record_components(context, revision, records), revision, records
+            )
             if widened is not context:
                 errors, notices = v2_validate(revision, widened)
         judged = unit_field_targets(revision)
