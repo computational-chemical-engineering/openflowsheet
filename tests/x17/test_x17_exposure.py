@@ -24,6 +24,8 @@ from openflowsheet.canonical import document_sha256
 from openflowsheet.methods.compose import route_items
 from openflowsheet.methods.transport import coolprop, kinetic_gas
 from openflowsheet.methods.transport.coolprop import CoolPropTransport
+from openflowsheet.methods.transport.kinetic_gas import KineticGas
+from openflowsheet.models.revision_flowsheet import lowered_document, parse_revision
 from openflowsheet.records.importers import legacy
 from openflowsheet.registry import default_registry
 from openflowsheet.schema_check import schema_errors
@@ -102,6 +104,92 @@ def test_e1_each_cell_is_the_sources_evaluation_at_the_stored_state_bitwise(bund
     assert families == {"VAPOR", "LIQUID"}
     wet = [phase["id"]["family"] for stream, phase in _phases(document) if stream["id"] == "S4"]
     assert wet == ["VAPOR", "LIQUID"]
+
+
+@pytest.fixture(scope="module")
+def vapour_bundle(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict[str, Any]]:
+    """Review S2: a converged multi-component vapour inside S-KG's domain. M02's registered C1
+    flash (`m01` records, `pr-c1`) at 10 bar, the flash at 240 K, its component set declared
+    CH4, NH3, H2, Ar, N2 against the provider's H2, N2, NH3, Ar, CH4: five components, ten pairs,
+    pairs that reverse between the two orders."""
+    revision = f0.revision_document("m02", "C1-FLASH-F1-M02-v1")
+    revision["component_set"]["components"] = ["CH4", "NH3", "H2", "Ar", "N2"]
+    for spec in revision["specifications"]:
+        if spec["kind"] == "pressure":
+            spec["value"] = 1.0e6
+        elif spec["kind"] == "temperature" and spec["target"]["object_id"] != "S1":
+            spec["value"] = 240.0
+    directory = tmp_path_factory.mktemp("x17-m02-vapour")
+    with f0.pinned_threads():
+        f0.solve("m02", "C1-FLASH-F1-M02-v1", directory, revision)
+    return directory, revision
+
+
+def _expected(item: str, source: str, served: Any, column: int | None) -> dict[str, Any]:
+    """The cell `served` (one state) gives: its refusal, or its value (`column` of Đ)."""
+    (refusal,) = served.refusals
+    if refusal is not None:
+        return {"refused": refusal.code, "params": dict(refusal.params)}
+    kind, unit = stream_transport.KINDS[item]
+    value = served.values[0] if column is None else served.values[0, column]
+    return {"value": float(value), "unit": unit, "kind": kind, "source": source}
+
+
+def test_e1_a_multicomponent_vapour_is_the_cores_evaluation_bitwise(
+    vapour_bundle: tuple[Path, dict[str, Any]],
+) -> None:
+    """Review S2: every cell of every phase of a five-component bundle equals its routed source's
+    evaluation at the stored state (T, P, the phase's amounts in provider order), bitwise; each Đ
+    cell is S-KG's column of its pair (`KineticGas.pairs`, provider order), whichever order the
+    pair is declared in."""
+    bundle, revision = vapour_bundle
+    document = stream_table.from_bundle(bundle, transport=True)
+    assert document["verification_status"] == "VERIFIED"
+    assert schema_errors("stream-table.schema.json", document) == []
+    provider = parse_revision({**lowered_document(revision), "specifications": []}).components
+    declared = tuple(c["id"] for c in document["components"])
+    assert declared != provider and sorted(declared) == sorted(provider)
+    record_source = revision["component_set"]["record_source"]
+    cells = stream_transport.cells_for(record_source, "pr-c1-v1", provider, declared)
+    pairs = [(ident, cells.records[ident]) for ident in provider]
+    sources = {
+        coolprop.SOURCE_ID: CoolPropTransport(pairs),
+        kinetic_gas.SOURCE_ID: KineticGas(
+            kinetic_gas.parameters_from_records(pairs, cells.parameter_sets)
+        ),
+    }
+    routed = stream_transport.routes()
+    valued = []
+    for stream, phase in _phases(document):
+        family = phase["id"]["family"]
+        amounts = dict(zip(declared, phase["n"], strict=True))
+        n = [amounts[ident] for ident in provider]
+        total = sum(n)
+        y = np.array([[value / total for value in n]])
+        t, p = np.array([stream["T"]]), np.array([stream["P"]])
+        found = {name: source.evaluate(family, t, p, y) for name, source in sources.items()}
+        got = phase["transport"]
+        for item in ("mu", "lambda"):
+            source = routed[f"{item}@{family}"]
+            assert source is not None
+            assert got[item] == _expected(item, source, found[source][item], None), item
+        source = routed[f"D_ms@{family}"]
+        if source is None:
+            unserved = {"provider": "pr-c1-v1", "property": f"D_ms@{family}"}
+            assert {cell["refused"] for cell in got["D_ms"]} == {"property_not_provided"}
+            assert all(cell["params"] == unserved for cell in got["D_ms"])
+            continue
+        kg = sources[source]
+        assert isinstance(kg, KineticGas)
+        listed = [(a, b) for k, a in enumerate(declared) for b in declared[k + 1 :]]
+        assert [cell["pair"] for cell in got["D_ms"]] == [list(pair) for pair in listed]
+        for cell, (a, b) in zip(got["D_ms"], listed, strict=True):
+            column = kg.pairs.index(tuple(sorted((provider.index(a), provider.index(b)))))
+            want = _expected("D_ms", source, found[source]["D_ms"], column)
+            assert cell == {"pair": [a, b], **want}, (stream["id"], a, b)
+            assert cell["value"].hex() == want["value"].hex()
+            valued.append((stream["id"], a, b))
+    assert len(valued) == 20  # S1 (feed, 673.15 K) and S2 (flash vapour, 240 K), ten pairs each
 
 
 def test_e2_without_transport_the_document_is_mains_byte_for_byte(bundle: Path) -> None:
