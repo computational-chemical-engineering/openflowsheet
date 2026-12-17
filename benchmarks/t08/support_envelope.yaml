@@ -11442,3 +11442,21 @@ harvest:
   class: P
   to: []
   note: "process note: X11 code health debt rise from the frozen fit_record signature, for the X11 reviewer"
+- manifest: evidence/X10g/58875472550ba3ed3c50fb90b15cd7b496f20665/manifest.json
+  item: limitations[0]
+  sha256: 41dd9a359d35158e0f2d901a26c8116485d039f176213edc0b66f938ed4739ea
+  class: P
+  to: []
+  note: "process note: X10G evidence scope (tested not reviewed, WO list and SHAs, checks at 58875472), for the X10G reviewer"
+- manifest: evidence/X10g/58875472550ba3ed3c50fb90b15cd7b496f20665/manifest.json
+  item: limitations[1]
+  sha256: 5ccff1d2b9b0d643eca5de21008b506214815f306d4d791f62ca81f6cba00708
+  class: P
+  to: []
+  note: "process note: X10G registered digest moves (ruling S1-R2: registry, data_lock, unit source rows, compiler), for the X10G reviewer"
+- manifest: evidence/X10g/58875472550ba3ed3c50fb90b15cd7b496f20665/manifest.json
+  item: limitations[2]
+  sha256: f250fc442bb741b28d1b801c935230da1557d96f474ad718c90093a894895031
+  class: P
+  to: []
+  note: "process note: X10G 132-row base judged here, W3's 156-row counts are W3's; evidence directory X10g (X10G-WO4-1), for the X10G reviewer"

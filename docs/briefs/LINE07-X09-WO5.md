@@ -34,3 +34,10 @@ R6 exact; DG1 three routes within 1e-6 at the 36 new inlets; DG2 no refusal at t
 none) with every point's outcome in the record; wall time per run. Plus `tests/x09` all pass (the A13 xfail of
 X09-WO3-1 stays as it is), F0 `--check` PASS, surface suites, `test_f1_builtin_identity.py`, `registry_builtin.py
 --check`, ruff and mypy on touched files. DECISION X09-WO5-<n> entries. Report the head SHA, the box and the counts.
+
+## Added 2026-12-17 (orchestrator)
+
+Head is **f95b3039** (WO3b PASS at 2e529271, main merged). Code health (LINE07_RULES "Code health"): run
+`/home/eajfpeters/Code/OpenFlowsheet/.venv-codehealth/bin/codehealth diff --base main --head HEAD` before the last
+commit; report the summary line and each src file whose debt rose beyond the branch's existing multiphase.py +47.0 and
+v2_compiled_run.py +0.1. A rise of your own needs a logged DECISION with its reason.
