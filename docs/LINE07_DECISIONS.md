@@ -4123,3 +4123,8 @@ it. P1 code complete; next PERF-6.
 - 2026-12-17 ~02:55Z Resumed after reset. POLE0 CI 49955846580 still in progress (four check legs + default-install
   running; codehealth success). Launched W3-MM2 (opus-engineer, brief `docs/briefs/LINE07-W3-MM2.md`, worktree w3 at
   5597418b) in slot 1 and X11-rest recon (recon, brief `docs/briefs/LINE07-X11-recon.md`) in slot 2.
+- 2026-12-17 ~03:10Z X11-rest recon judged PASS (all six questions anchored; spot-checks: ADR 0061 D13 lists five
+  operations, no fetch/fit; PrISMa uses no fitted isotherm). Findings that shape the brief: no 0.7 consumer needs a web
+  fetcher; Seider (wp/W3) records are `derived` from CoolProp EOSs and assigned to X11 rest, but ADR 0061 D4 has no
+  origin `derived`; X17 defers core record ids and fetchers to X11 in 0.8. Worktree x11 (wp/X11 from d9afa91f); X11
+  specifier launched on `docs/briefs/LINE07-X11-spec.md`.
