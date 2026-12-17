@@ -3985,3 +3985,13 @@ it. P1 code complete; next PERF-6.
   (STAB1F-CI-2, orchestrator, two lines re-emitted by `t07_schema_fixtures.py --write`; the test file 51 passed; the
   pre-push F1 identity 6 passed and `registry_builtin --check` clean). Pushed; CI 49913709946 from 21:50Z. Lesson for
   briefs that add catalogue entries: run `scripts/t07_schema_fixtures.py` (check) in the acceptance.
+- 2026-12-17 The user (chat): accept the last 0.5 s to the 2 s aspiration unless there is an obvious improvement; "It
+  should not become a very forced effort"; go further only if start-up really takes too long. DECISION
+  LINE07-F5-speed-stop (orchestrator, on that latitude): no further F5 speed work order in 0.7. F5 cold 2.54 s at wp/E0
+  (398 s at P0). Basis (E0-0, `evidence/PERF/dafaaa97ca73/E0-0.md` on wp/E0): the fixed start-up left is import 0.64 s
+  (numpy/scipy floor plus about 85 ms syn001; less needs `model_signatures` restructured) and registry 0.08 s, not
+  worth a WO; the largest item is `start` 1.03 s, the drum's initial PH flash (`_bracketed`, 502 PR evaluations; the
+  drum sits at the binary's three-phase point), numerics also paid warm, not start-up. Its two levers are neither
+  obvious nor cheap: a three-phase-point treatment (design lane, replay identity move) or K1 compiled PR (ADR 0079
+  build and wheel chain). Both parked for the next design pass as candidates, not commitments. Alternative: an E1 WO
+  on the start flash now. Reversible by: the user asking for it.
