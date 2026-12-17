@@ -3807,3 +3807,248 @@ it. P1 code complete; next PERF-6.
   verifier retains a witness): the verifier's witness wins, the row fails (a certifier does not pass while it holds
   a witness); no corpus point hits it. VS1-WO1-Q2: pure solids at C > 1 stay out of the search (D4.1 says fluid
   model); their existing scalar check stands. VS1-WO1-1..6 accepted for the reviewer.
+
+## 2026-12-16 RR close-out judged PASS (sonnet-implementer, about 102k tokens, 7 min); wp/RR pushed, CI 49769413358
+
+- wp/RR f6abebb8 (merge of main 749f67ef, clean), ccea87c8 (work-package id `RR` admitted: schema pattern, its test
+  lists, ADR 0059 Amendment 4, DECISION RR-close-1; PERF-1 precedent f271f59e), 1e8157d5 (manifest
+  `evidence/RR/f6abebb8.../manifest.json` `tested`, harvest 3 class-P rows, HARVEST_SIZE (129, 1335, 191)). Six named
+  files 959 passed 19 skipped; registry clean 94; F0 PASS; doc_pages and t08_support_matrix checks clean.
+- Orchestrator: merged main again (f228f9f8: docs and the PERF comment only); before-push checks at f228f9f8:
+  registry_builtin clean (94), test_f1_builtin_identity + test_evidence_manifests + test_m07a_harvest 804 passed 19
+  skipped. Pushed wp/RR; CI 49769413358 (watch log `~/.cache/line07/rr-ci-49769413358.watch`). Green -> merge under the
+  standing approval, F0 on main, push main. RR has no separate reviewer pass pending: its review and fix round were
+  done before (RR-review, RR-fix).
+- DECISION LINE07-POL-after-RR: POL's close-out waits until wp/RR is on main. Both add a manifest, harvest rows,
+  `HARVEST_SIZE` and a work-package id to the schema pattern; closing POL on today's main would conflict with RR's on
+  the same lines. POL is not on the critical path. Alternative: close POL now on wp/RR's head. Reversible by: launching it.
+- Correction: wp/RR's CI is run 49769413199 (`ci`); 49769413358 was the `Site` workflow (success). Times in the
+  state file's wall-clock table corrected to UTC (earlier entries were written an hour late).
+
+## 2026-12-16 VS1-WO2 (WO-VS1-2) judged PASS (opus-engineer, about 326k tokens, about 1 h 30 min wall clock)
+
+- wp/STAB1 84eaf1f1 (`open_claimed`, claim channels), dd6a8a9e (certify judges the captured claim: D1, D1.1, D3, D4),
+  5fdccd63 tests, aa89eb5b log. F5 VERIFIED, all 42 (id, result) equal and values bitwise; at the points 0
+  `_bracketed`/`_spec_bracket`/`_tp`/unrestricted/`solve_set` (parent 2, 0, 14, 4, 0); PR evaluate under certify
+  6 741 -> 5 743 (points 1 172 -> 174; 5 569 are the stream re-flash). certify median of 3: 13.80 -> 11.54 s (points
+  2.36 -> 0.33 s; streams about 11.2 s both); F5 cold N=1 15.17 -> 12.70 s. FB-04 VERIFIED 39 equal. F0 PASS;
+  vs1_reference 127 PASS; ruff/format/mypy clean. Orchestrator spot-check: E-VS1-1.1, 1.2 2 passed.
+- Pins for the re-take: `compiler_sha256` b0d3d4ed, FB-04 `recomposed_floats` 11 -> 48, the earlier four;
+  `test_exact_reuse` poison: still `fail`, reason now `claim_unbound(T)`, value None. Rulings (fast lane): the poison
+  move is in E-VS1-9.3's seam class (accepted); VS1-WO2-Q1 (face-less points evaluate from x at the claim's
+  signature) as built. Seams re-targeted to the claim (`_OneUlp`, test_std_feed, test_std_machines, two
+  delegated-verifier tests), all green.
+- Next: WO-VS1-3 (stream points, D5): the stream re-flash is now 11.2 of 11.5 s of certify.
+
+## 2026-12-16 VS1-WO3 (WO-VS1-3) judged PASS with its STOP ruled (opus-engineer, about 246k tokens, 37 min)
+
+- wp/STAB1 1348f11f (D5 stream sources, `stream_sources`), f12940e8 (`tests/f5/test_vs1_streams.py`, seams),
+  2e7fc8a8 log. F5: PR evaluate under certify 5 743 -> 174 (bound 1 500); certify median of 3 11.54 -> 0.334 s; F5
+  in-process solve + certify 12.70 -> 1.58 s; VERIFIED, 42 (id, result) equal; outlet T bitwise the drum claim's.
+  E-VS1-1.5, 1.6, 2.3, 2.4, 3, 7.1-7.4, 12.1-12.4, 12.6 pass; F0 PASS; vs1_reference 127 PASS; lint clean.
+- Orchestrator measurement (PERF runner, `--mode timing --fixture F5 --kinds cold`, wp/STAB1 2e7fc8a8, core 3, load
+  0.51): F5 cold whole process 3.58 s (warm-up 3.62 s): solve 0.196, certify.points 0.266, certify.compiled 0.069,
+  import 0.844, start 1.026, store 0.814, registry 0.078, other small. Numerics about 0.6 s; fixed cold-start cost
+  about 2.9 s (PERF-plan H5; E0 cold start). P0 was 398 s, P1 108 s.
+- STOP VS1-WO3-Q2 ruled (fast lane, orchestrator): the six `test_v2_certificate_routing` failures (CR-3, CR-4 N9, CR-5
+  for B75 and FLS-1) gain `stream_point.V`/`.L` failing `stream_point_inconsistent` under routing mutations whose
+  status was already FAILED. This is D5's required behaviour (E-VS1-12.1, swapped ports): more failures detected under
+  injected defects, no status change. Registered as a third expected-move class beside E-VS1-7.3 and 12.7; the six
+  failing-id sets are re-taken in the branch's one re-take. For the reviewer. VS1-WO3-Q1 (E-VS1-12.5 as written cannot
+  hold: `V~P` is the drum's own P; tested x[L~P] + 1000 for its intent) accepted for the reviewer. VS1-WO3-1..8 accepted.
+
+## 2026-12-16 VS1-WO4 (WO-VS1-4, no manifest) judged: PASS except E-VS1-10.7's ambiguous case (a miss, recorded)
+
+- wp/STAB1 34b7a767..30947e11 (opus-engineer, about 252k tokens, about 40 min). `certify(audit=True)`: D6 audit on a
+  third fresh composition (`verify/audit.py`), the saturation class; CI tests `tests/f5/test_vs1_audit.py`,
+  `tests/f6/test_fb04_verified.py::test_e_vs1_10_2_fb04_audit`; scripts `vs1_counts.py`, `vs1_audit_preflight.py`;
+  RC preflight §6.11. Default mode unchanged: certify 0.3359 s, PR evaluate 174, 42 (id, result) equal. E-VS1-1.2
+  (streams) 0, 1.3, 10.1-10.6, 10.8 pass; F0, vs1_reference, lint clean; no new pin move. Orchestrator spot-check:
+  `tests/f5/test_vs1_audit.py` 11 passed 1 xfailed.
+- Miss: E-VS1-10.7's ambiguous case passes where the ADR expects `unsupported` (the re-flash's condensate tm about
+  5e-10 is below τ_tm, so the flash does not see it); marked `xfail(strict)`, not re-pinned. Recorded as a miss for the
+  reviewer (VS1-WO4-Q1; default: keep the pass, the expectation's reference shift to be revised by the reviewer's
+  ruling). VS1-WO4-Q2 ruled (orchestrator): register F5 and FB-04 as RC preflight cases at the close-out, so the
+  preflight is not empty (the corpus holds no v2 run). Alternative: as built. Reversible by: removing the entries.
+- VS1 build complete (WO-VS1-1..4). Next on wp/STAB1: merge main after RR lands, then the close-out (one re-take,
+  manifest STAB1 with FL1 and VS1, harvest, preflight cases), the reviewer, CI, merge.
+- wp/RR CI 49769413199 red: one test on three legs (`test_rr_stop.py::test_fast_calls_bitwise_unchanged`, bitwise β a
+  few ulps off on SkylakeX, aarch64, macOS; PERF-pins-1 class). Fixed on wp/RR f713c95d (RR-pins-1: bitwise on
+  x86_64/Haswell only, KKT everywhere); before-push checks clean; old run cancelled; CI 49799895636 (watch log
+  `~/.cache/line07/rr-ci-49799895636.watch`). Lesson for every close-out: an exact float pin on a BLAS path needs
+  the PINNED_ON guard before the push (the combined branch's re-take must check its new pins for this).
+
+## 2026-12-16 STAB1 combined close-out judged (opus-engineer, about 397k tokens, 1 h 05 min); one STOP ruled
+
+- wp/STAB1 f01eef21 (merge wp/RR f713c95d; two conflicts resolved keeping both sides), 4fb1537d + 633ac45a (one re-take,
+  cause per pin, PINNED_ON guards on the native PR digest and the Q4.A8 masses), census fixes 3dfc1f06/224a330c/b86a3525,
+  569d8c29 log, 61db6b48 manifest `evidence/STAB1/633ac45a.../manifest.json` `tested` (STAB1, FL1, VS1) with harvest
+  HARVEST_SIZE (130, 1340, 193). F5 VERIFIED 46 (id, result) (WO-VS1-4's 42 + VR's 4). STAB1.A11 met (cold, c1, c2
+  VERIFIED, state within (γ), 1.43e-14 rel, FL1's); A13 (d) F0 PASS; FL1.A14 met (3 drum early-union records); A14
+  census 341 certified passes, no witness at an unmutated state (3 at deliberately mutated test states: E-VS1-10.5,
+  E-VS1-4, E-VS1-6.7; DECISION STAB1-close-5 not decisive; for the reviewer). PERF counts 14 937 / 5 628 -> 640 / 415.
+  F5 cold median 3.452 s (parent 37.391 s); c2 1.676 s (35.988 s); certify 0.3338 s. Suites: f5 658 passed 14 xfailed,
+  f6 584, x08+t03 50, t07 2351, t08_w2+m07a 194, perf 126, evidence+harvest+f1 804; F0, registry, doc_pages, ruff,
+  format, mypy (516) clean. Orchestrator spot-check: `tests/test_perf2_ab.py` 4 passed.
+- STOP STAB1-close-Q1 (A12 cost band) NOT ruled by the orchestrator: +17.6 % against the 15 % band both at the head
+  (380 -> 447) and on the STAB1-only base e94c384f (14 634 -> 17 208, 560 -> 595 tests, job 2 at 251, skipped at 344),
+  against the derivation's prediction +10.2 % (+1 490). The engineer's "FL1 removed the skip-rule tests" does not
+  explain the base figure; per job-2 test the base gives about 10 evaluations, the head 6.7. The prediction itself is
+  in question (design lane). It goes to the reviewer pass with these numbers; recorded as a miss in the manifest
+  meanwhile. Absolute cost at the head is small (67 face evaluations; F5 cold 3.45 s), so it does not block speed.
+- DECISION LINE07-RR-via-STAB1: wp/RR's head f713c95d fails two pins locally (PERF counts, F1 certificate digest;
+  moves RR never re-pinned); CI 49799895636 cancelled. RR lands inside wp/STAB1 (which merged it and re-took both), with
+  its own manifest `evidence/RR/...` `tested`: one CI run and one merge instead of two. Alternative: fix wp/RR and run
+  its CI (2.5 h). Reversible by: none needed (RR's commits are on wp/STAB1 unchanged).
+- Reviewer pass on wp/STAB1 launched (brief `docs/briefs/LINE07-STAB1-review.md`). DECISION LINE07-STAB1-ci-parallel:
+  wp/STAB1 pushed at 61db6b48 and CI 49812638058 started beside the review (before-push checks clean: registry 95,
+  f1 identity 6 passed). A review with no source must-fix makes this run the merge run (saves about 2.5 h); a source
+  fix costs one more run. Alternative: push after the review. Reversible by: cancelling the run.
+
+## 2026-12-16 STAB1 review (reviewer): no source must-fix; 4 should-fix; A12 decided
+
+- `docs/reviews/STAB1-review.md` (wp/STAB1 4b97a0b4). No path lets a wrong state certify on a registered method;
+  binding, opening at the claim, the verifier search (imports nothing from `phase/`, pinned), the D5 parent rule and
+  FL1's gates match their ADRs. CI 49812638058 at 61db6b48 may be the merge run.
+- Should-fix (latent on registered methods; a follow-up WO after the merge, DECISION LINE07-STAB1-followup): (1) pure
+  solids at C > 1 get no verifier job under `local` (one scalar `pure_phase` job per solid in the support); (2) a
+  face-less point judged on two states (bitwise compare of claim vs fresh evaluation in `state_point`); (3)
+  `open_claimed` skips `open`'s saturation refusal (`model.py:593`); (4) E-VS1-10.7 re-registered with a shift giving
+  the condensate tm <= -10 τ_tm (VS1-WO4-Q1 reversed).
+- Rulings: all upheld except VS1-WO4-Q1 (reversed, item 4); VS1-WO1-Q1 upheld as "never pass", adopted in the
+  follow-up as `unsupported(within_tau_beta)` instead of `fail` (reviewer's recommendation); VS1-WO1-Q2 and VS1-WO2-Q1
+  upheld with fixes 1 and 2.
+- A12 decided (reviewer): the 15 % band was predicted on v1's test flow and counted on v2's own; on the base 35 added
+  tests (job 2's new witnesses) explain the excess (251 × 6.9 + 35 × 24.1 ≈ 2 574); at the head job 2 costs 6.7 per run
+  as predicted. New criterion (follow-up WO, recorded in Amendment 5's exit text): (i) zero tests run job 2 after an
+  earlier witness; (ii) job 2 costs at most 10 face evaluations per run; the old 15 % recorded as missed, not widened.
+
+## 2026-12-16 STAB1F judged PASS (opus-engineer, about 265k tokens, 40 min); wp/STAB1F becomes the merge branch
+
+- wp/STAB1F dafaaa97 (9 commits from 4b97a0b4): items 1-6 of `docs/briefs/LINE07-STAB1F.md`, each fail-before /
+  pass-after: pure solids (`pure_phase[<c>]` job, tm* −1.307 on the double), face-less claims bitwise vs the fresh
+  evaluation, `open_claimed` saturation refusal, E-VS1-10.7 re-registered (`condensing` at −2500 δH*: tm −1.08e-7,
+  −1.63e-7; `unsupported(saturation_ambiguous(V))`; vs1_reference 130 claims; xfail removed), `unsupported(within_tau_beta)`,
+  A12' (0 job-2 runs after a witness; 6.70 evaluations per run; `tests/f5/test_stab1_a12_cost.py`). F5 cold/c1/c2
+  VERIFIED, 46 (id, result) and values bitwise equal to 4b97a0b4; certify median of 7 0.3331 s. Suites f5 666, f6 572
+  + re-pin, x08 42, t07 2351, t08_w2/m07a 194, perf + f1 131 + re-pin; F0, registry, lint clean. Re-pin fbff2b0f:
+  `compiler_sha256` b0d3d4ed -> b85bace6 (model.py edit) and the F1/F5D certificate digests (PINNED_ON). Orchestrator
+  spot-check: test_stab1_a12_cost + test_vs1_tpd_search 24 passed; before-push registry clean, f1 + evidence + harvest
+  810 passed.
+- Defaults kept (STAB1F-Q1: one-component confined fluids at C > 1 not searched by the verifier, the solids' gap;
+  STAB1F-Q2: `audit.stability` cannot see `within_tau_beta`): logged for the next design pass, not blocking.
+- DECISION LINE07-STAB1F-merge: wp/STAB1's CI 49812638058 cancelled (about 1 h in); wp/STAB1F (which contains
+  wp/STAB1 and wp/RR) pushed, CI 49822754424, and merges into main as the one merge for RR + STAB1 + FL1 + VS1 + the
+  review fixes. Saves about 1.5 h and one merge. Manifests: RR and STAB1 (`tested`); the STAB1F delta is logged here
+  and in the package files. Alternative: merge wp/STAB1 first, then STAB1F. Reversible by: none needed.
+- 2026-12-16 DECISION LINE07-E0-start: while wp/STAB1F's CI 49822754424 runs (from 14:41Z), cold start (PERF P2-e,
+  design PERF-P2-design §10.3; E0-0 then E0 in one Opus WO, wall-clock rule) starts on wp/E0 from dafaaa97, worktree
+  e0; brief `docs/briefs/LINE07-E0.md`. Alternative: wait for the merge and branch from main. Reversible by: dropping
+  wp/E0. Stale watcher on the cancelled wp/STAB1 run 49812638058 killed.
+- 2026-12-16 DECISION LINE07-E0-judged: E0 (opus-engineer, about 282k tokens, 68 min) PASS on A-E at wp/E0 8d41ab21.
+  E0-0 at dafaaa97: F5 cold 3.562 s (import 0.856, store 0.817, registry 0.079, start 1.035); `start` is the drum's
+  initial flash (also in the warm process), not cold-start cost, so the design's scenario thresholds were replaced by
+  measured ones written before code (f35357ab): F5 cold <= 2.75, F1 cold <= 1.25, import <= 0.70, store <= 0.08 s.
+  After: F5 cold 2.539 s, F1 cold 1.069 s, import 0.640, store 0.001 s; digests equal; suites per test equal (4 092).
+  Orchestrator spot-check: tests/test_e0_cold_start.py 10 passed; F0 PASS M1 50/50 .. M9 42/42. Decisions E0-1 (stale
+  index refused at first read), E0-2 (user-file loader stays Python: C loader segfaults on deep nesting), E0-3
+  (registry_sha256 re-taken 7887fe75 -> 84ab0c02) go to the reviewer (`docs/briefs/LINE07-E0-review.md`). Left over:
+  about 85 ms syn001 import; registry 0.08 s. Pre-existing failure `test_e_f3_11` (missing catalogue entries for
+  `verify/` codes) also at dafaaa97: a separate item.
+- 2026-12-16 DECISION LINE07-E0-review: reviewer (about 125k tokens, 6 min, read-only) on wp/E0 8d41ab21: 0 must-fix,
+  2 should-fix (`docs/reviews/E0-review.md`, f1a74a78). Fix round by the orchestrator at ec107bab: S1 lock re-check in
+  `_PartStore._load` + two-thread test (fails without, passes with; e0 tests 11 passed; ruff, mypy clean); S2 and the
+  E0-1 amendment of §10.3's wording in PERF_DECISIONS. Next for E0: after wp/STAB1F lands, merge main into wp/E0,
+  manifest `tested` (WP id E0), CI, merge.
+- 2026-12-16 DECISION LINE07-POLE0-one-branch: POL and E0 close out on one branch, wp/E0 (merge main after wp/STAB1F
+  lands, then merge wp/POL; manifests POL and E0 `tested`, harvest), one CI run and one merge instead of two each.
+  Brief `docs/briefs/LINE07-POLE0-close.md` (Sonnet), launched when wp/STAB1F is on main. Alternative: POL and E0
+  separately (two CI runs, about 2.5 to 5 h each). Reversible by: closing POL on its own branch.
+- 2026-12-16 STAB1F CI 49822754424 (dafaaa97) RED, judged at 18:30Z: every check leg 3 failed (macOS 20929 passed,
+  ubuntu 24212, arm 24178, Windows 20721), default-install 5 failed; identity red as a consequence ("G05 needs two
+  platforms; found 0"); codehealth informational. Causes: (1) 10 reason codes from STAB1/FL1/VS1 without a catalogue
+  entry (test_g2, test_e_f3_11, test_e_f1_10 on every leg; the "pre-existing" failure E0 saw at dafaaa97); (2) Q4.A8
+  half masses on the SkylakeX default-install runner: values equal HALF_MASSES but the off-PINNED_ON path called
+  `same_or_within_policy`, bitwise on every Linux x86-64. DECISION STAB1F-CI-1: that path uses ADR 0007 D2.1 itself
+  (b64edc5a; tested locally and with the SkylakeX class simulated). Codes: Sonnet WO `docs/briefs/LINE07-STAB1F-msg.md`.
+  Then push wp/STAB1F, CI again. A miss recorded: STAB1 close-out and E0 did not run the message-coverage tests.
+- 2026-12-16 LINE07-STAB1F-msg judged PASS (sonnet-implementer, about 88k tokens, 4 min): c0c8bbaa, ten `refusal`
+  entries in `refusals.yaml` (kinds: numerical 8, input 1 `stream_point_unsourced`, not_supported 1
+  `saturation_ambiguous`; the kinds are the engineer's choice, reviewer may revisit), `docs-site/messages/refusals.md`
+  re-emitted. Orchestrator spot-check: the three CI tests + test_msg_docs 12 passed; F0 PASS M1 50/50 .. M9 42/42.
+  wp/STAB1F c0c8bbaa pushed 19:0xZ, CI 49874039742 (watch log `~/.cache/line07/stab1f-ci-49874039742.watch`).
+- 2026-12-16 STAB1F CI 49874039742 (c0c8bbaa) RED, judged at 21:50Z: one failure, the same on every leg (macOS 20930
+  passed, ubuntu 24210, arm 24180, Windows 20722, default-install 20569):
+  `test_t07_w5e_application_results.py::test_the_fixtures_are_what_real_responses_emit_today`. Cause: STAB1F-msg's 10
+  catalogue entries moved the catalogue sha256 f613a051 -> 0b8dac28; two schema fixtures embed it. A miss of the
+  STAB1F-msg judgement (its acceptance did not name `scripts/t07_schema_fixtures.py` or that test). Fix 275547e6
+  (STAB1F-CI-2, orchestrator, two lines re-emitted by `t07_schema_fixtures.py --write`; the test file 51 passed; the
+  pre-push F1 identity 6 passed and `registry_builtin --check` clean). Pushed; CI 49913709946 from 21:50Z. Lesson for
+  briefs that add catalogue entries: run `scripts/t07_schema_fixtures.py` (check) in the acceptance.
+- 2026-12-17 The user (chat): accept the last 0.5 s to the 2 s aspiration unless there is an obvious improvement; "It
+  should not become a very forced effort"; go further only if start-up really takes too long. DECISION
+  LINE07-F5-speed-stop (orchestrator, on that latitude): no further F5 speed work order in 0.7. F5 cold 2.54 s at wp/E0
+  (398 s at P0). Basis (E0-0, `evidence/PERF/dafaaa97ca73/E0-0.md` on wp/E0): the fixed start-up left is import 0.64 s
+  (numpy/scipy floor plus about 85 ms syn001; less needs `model_signatures` restructured) and registry 0.08 s, not
+  worth a WO; the largest item is `start` 1.03 s, the drum's initial PH flash (`_bracketed`, 502 PR evaluations; the
+  drum sits at the binary's three-phase point), numerics also paid warm, not start-up. Its two levers are neither
+  obvious nor cheap: a three-phase-point treatment (design lane, replay identity move) or K1 compiled PR (ADR 0079
+  build and wheel chain). Both parked for the next design pass as candidates, not commitments. Alternative: an E1 WO
+  on the start flash now. Reversible by: the user asking for it.
+- 2026-12-17 The user (chat): no effort now, but compiled Peng-Robinson "and in general efficient evaluation of property
+  methods sounds attractive in the future"; "OpenFlowsheet should not be computationally wasteful. I am trying to build
+  a high quality, i.e. also numerically efficient, process simulator." Recorded as a candidate for the 0.8 planning:
+  ADR 0079 beyond Step 0 (K0e, acceptance card, K1 proper, then K2/K3 and a property-method kernel interface), with the
+  parked F5 start flash (LINE07-F5-speed-stop) as its first measured customer. No work order in 0.7.
+- 2026-12-17 Correction (orchestrator): my chat answer said compiled kernels need a bitwise comparison with the Python
+  oracle. Wrong since ADR 0080 D6 (Accepted 12-14): kernels are judged by tolerance against the reference backend
+  (property fields within 2^-40 scaled, discrete results equal), switching a kernel on is a re-pin under D4, and only
+  same-fingerprint determinism (D2.1, D6.3) stays bitwise. The user (chat) doubts that a Python implementation must be
+  kept beside a C++ one. That is ADR 0080 D7.9 (a runnable reference backend on every platform: oracle and replay
+  backend). Open question for the 0.8 planning, with the kernel work: amend D7.9 to "one authoritative implementation
+  per method; C++-only methods tested against independent oracles". Default until amended: D7.9 stands. Needs an ADR
+  amendment and the user's card when it is taken up; nothing changes in 0.7.
+- 2026-12-17 The user (chat): a batch interface for property methods, so that Python implementations can be reasonably
+  efficient too. Added to the 0.8 kernel item: one batched contract (arrays of T, P, n in; values and derivatives out;
+  per point independent, so batch N equals N single calls bitwise on one fingerprint) shared by Python (numpy) and
+  C++ implementations and by user-defined methods. Measured basis: PERF-P2 design note "P2-c batching", numpy PR at
+  batch 64 = 53 x per point; dropped there because a serial flash search offers batches of 2 to 6 (about 3 x). The
+  gain comes from callers with many independent states (flowsheet iterate, trial starts, Jacobian columns,
+  certification points, sweeps and studies); which callers can batch is a premise check for the 0.8 design pass.
+- 2026-12-17 Batch interface, refined (chat with the user): per-state branching is a reason not to vectorize every
+  method, not a reason against the batched contract. Rule proposed for the 0.8 design: each method has one
+  implementation, either scalar (served in batches by a generic loop adapter, cost as today) or vectorized (a scalar
+  call is a batch of one), never both; vectorize only branch-light hot methods (activity models; cubic EOS, shown by
+  P2-c's 53 x); branch- and iteration-heavy hot methods (IAPWS-95) go to C++. The deciding premise is whether callers
+  supply large batches; if not, the item is worth about 3 x and is dropped. Batch N = N single calls bitwise must be
+  tested under numpy's SIMD dispatch (in the fingerprint, ADR 0080 D7.2).
+- 2026-12-17 LINE07-REST-recon (recon, about 76k tokens, read-only; brief `docs/briefs/LINE07-REST-recon.md`): status
+  table of the remaining 0.7 items. Orchestrator spot-check: W3's open list at :2447-2449 as reported; no X09, X17, X11
+  or PrISMa brief beyond `docs/briefs/PrISMa-scoping.md`. Findings: X09, X17, X11 rest, PrISMa, X10 gaps not started;
+  W3 unmerged (D5 items 2-3, U-2, WO6, 31 mypy, manifest; Table 2.7 not recorded met); line items turbine (S-1..S-8
+  passed, not recorded as the line item), coverage "complete" (no numeric definition; 132/50/82), std.* equivalence
+  (F6-WO6), v2 preview freeze open; F4/F5/F6 manifests at the slice commits (exits possibly met but unrecorded).
+- DECISION-REQUEST `ofs-line07-scope` sent to hub (brief `docs/briefs/LINE07-scope-card.md`): A (recommendation) ship
+  the line acceptance and move X09, X17, X11 rest, PrISMa, X10 gaps to 0.8; B full scope. Work common to A and B
+  proceeds meanwhile.
+- DECISION LINE07-kernels-to-0.8: K0e and K1 proper (ADR 0079 beyond Step 0; worktrees k0, k1p) leave 0.7 for the 0.8
+  kernel item (chat 2026-12-17). Alternative: K0e in 0.7. Reversible by: launching K0e from its staged record.
+- 2026-12-17 Correction to the recon and the scope card (orchestrator, read on wp/W3 0f52eaac against
+  `docs/derivations/W3-seider-vcm-registration.md` §14): D5 items 2-3 are done (W3-D5-1). Not built: WO2
+  `std.conversion_reactor`, WO3 `std.component_separator` + heater T mode, WO6 the case (A1-A17, Table 2.7), WO7 run and
+  ledger, close-out; card U-2; main into wp/W3 (696 commits behind; 31 mypy). Pre-WO6 rulings R1-1, R1-2, R1-3, R1-7
+  done (R1-7 at a0bd33d0). Correction sent to hub for card `ofs-line07-scope` (actions unchanged).
+- 2026-12-17 Card `ofs-line07-scope` VERIFIED **B** (signed 2026-12-17T01:05:40Z, key 032ee0a5ae620a90;
+  decision_desk_verify.py on the exact B action): 0.7.0 keeps the full roadmap scope: the line acceptance plus X09, X17,
+  X11 rest, PrISMa and X10 gaps, each with a specifier pass and work orders, before REL070. Signed on the original facts
+  (the W3 correction arrived after; W3 is in both options; hub told the user). DECISION LINE07-X-order (orchestrator,
+  revertible): the build slot runs STAB1F -> POLE0 -> W3-MM -> W3 WO2/WO3/WO6/WO7; the second slot runs the specifier
+  passes one at a time, X09 first (PR liquid regime is next to W3-WO5 and F5), then X10 gaps, X17, X11 rest, PrISMa
+  (scoping note `docs/briefs/PrISMa-scoping.md`); their work orders follow in the build slot after W3. Alternative:
+  X items after W3. Reversible by: reordering the queue.
+- 2026-12-17 wp/STAB1F CI 49913709946 (275547e6) GREEN: four check legs, default-install, identity success; codehealth
+  red (informational). Merged into main 3fc16c72 under the standing merge approval (card `ofs-line07-fastlane` A;
+  LINE07_RULES). On main: F0 PASS (M1 50/50 .. M9 42/42); registry_builtin clean; t07_schema_fixtures all same;
+  899 passed 1 failed in the pre-push set, the failure `test_m07a_a50_...` on the known git-ignored local artifact
+  (LINE07_DECISIONS :3114-3118); on a clean detached worktree at 3fc16c72 the harvest and envelope tests 44 passed.
+  Carries RR, STAB1, FL1, VS1 and the STAB1F should-fixes.

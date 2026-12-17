@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-16, about 00:30 CET)
+## Position (2026-12-17)
 
 - 0.6.0 released. main local is ahead of origin/main (05f59301) by docs and log commits only. Register next free:
   R-1091 (R-1087 on wp/K0; R-1089 ADR 0081, R-1090 ADR 0064 Am. 4, both proposed, on main).
@@ -35,16 +35,17 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
   check claim 3) and VERIFY-1 (the phase check does not bind a claimed point's T, P to x; codex VS1-CHK item 1, shown on
   `_judge`). Codex STAB-1 sent (reply-by 2026-12-16T18:00Z).
 - Worktrees: rr (wp/RR), pol (wp/POL), k0 (wp/K0 f9d1396e), k1p (pilot/K1P), w3 (wp/W3),
-  stab1 (wp/STAB1), codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
+  stab1 (wp/STAB1), stab1f (wp/STAB1F), e0 (wp/E0), codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
 
 | Package | Started | Code complete | On main | Note |
 | --- | --- | --- | --- | --- |
-| PERF (P0, P1) | 12-13 | 12-15 | 12-16 10:40Z (749f67ef) | F5 cold 398 -> 108 s; CI 4 h 50 min |
-| RR | 12-14 | 12-15 (f7952f53) | after PERF, close-out, CI | 903 capped RR calls -> 0 |
+| PERF (P0, P1) | 12-13 | 12-15 | 12-16 09:40Z (749f67ef) | F5 cold 398 -> 108 s; CI 4 h 50 min |
+| RR | 12-14 | 12-15 (f7952f53); closed 12-16 09:55Z | CI 49799895636 from 12:45Z (first run red: RR-pins-1) | 903 capped RR calls -> 0 |
 | POL | 12-14 | 12-15 (428acc01) | after PERF, close-out, CI | F0 `--diff` |
-| STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 09:20Z (79 min); FL1-WO1 10:15Z (43 min); VS1-WO1 10:53Z (41 min) | | combined branch wp/STAB1; VS1-WO2 from 11:05Z |
+| E0 (cold start) | 12-16 14:50Z | 12-16 15:58Z (8d41ab21); review + fixes ec107bab | | F5 cold 3.56 -> 2.54 s |
+| STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 08:20Z (79 min); FL1-WO1 09:15Z (43 min); VS1-WO1 09:53Z (41 min) | | combined branch wp/STAB1; VS1-WO2 11:30Z (about 1 h 30 min); VS1-WO3 12:02Z (37 min); VS1-WO4 from 12:10Z |
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -73,27 +74,28 @@ with F8), one per package at its widening end.
 
 ## Next action (the only one)
 
-STAB1-WO1, FL1-WO1, WO-VS1-1 judged PASS (wp/STAB1 bad82fdd, wp/VS1 merged in). **Agents running: opus-engineer
-VS1-WO2** (certify on the claim; brief `docs/briefs/LINE07-VS1-WO2.md`, worktree stab1) **and sonnet-implementer RR
-close-out** (worktree rr). Then WO-VS1-3, WO-VS1-4, merge main (after RR), one re-take, reviewer, CI, merge. Background: hub inbox watcher
-(`hubmsg wait` PID 1911533; restart after a reset if `pgrep -af "hubmsg wait"` shows none). Budget: weekly tight until
-Thu 2026-12-17 13:00 CET; the cards authorised STAB1-WO1's start.
+Order to 0.7.0 (2026-12-17; card `ofs-line07-scope` VERIFIED B: full scope; DECISION LINE07-X-order; history of earlier next-action
+text in LINE07_DECISIONS and `docs/LINE07_STATE_history.md`):
 
-1. **wp/PERF merged** (749f67ef, pushed a420b5e4; main CI from that push runs). **RR close-out running**
-   (sonnet-implementer, `docs/briefs/LINE07-RR-close.md`): on its report judge, push wp/RR, CI, merge, F0, push.
-   Then POL's close-out the same way.
-2. **Fast lane (card `ofs-line07-fastlane` A, 08:41Z; rule in LINE07_RULES).** One combined branch wp/STAB1 for
-   STAB1 + FL1 + VS1 (ADR 0064 Am. 5, Am. 4, ADR 0081, all Accepted 12-16): STAB1-WO1 (running) -> FL1 WO (Opus, from
-   Am. 4 + an open-source oracle fixture, default `thermo`) -> VS1 WO (Opus, from ADR 0081) -> merge main (after RR
-   lands) -> one registered re-take (pins, census, F0) -> one reviewer -> one CI run -> merge. No further design rounds.
-3. **wp/PERF head e5f80c5f pushed; CI 49729481628 running** (watch log `~/.cache/line07/perf-ci-49729481628.watch`).
-   Fixes since 7147af24: changelog ids, `taskset`/CoolProp skips (d9952e27), exact pins judged on the OpenBLAS kernel
-   `x86_64/Haswell` only (e5f80c5f, DECISION PERF-pins-1; cause: CI runners differ in kernel, SkylakeX vs Haswell).
-   Green on all four legs -> item 1's merge procedure (the `VR_MOVED` comment commit included). Design-lane findings
-   REPLAY-KERNEL-1 and DRUM-KERNEL-1 (LINE07_DECISIONS) wait for the next design pass.
-4. After wp/PERF lands: merge main into wp/RR and wp/POL; their close-outs (Sonnet: WP ids `RR`, `POL` per ADR 0059
-   D3, manifests `tested`, harvest, and `tests/test_evidence_manifests.py`), CI, merges.
-5. Later: K0e (licence record staged at `~/.cache/line07/k0/ci-49346250271/`, 5 tests to move), K1 proper, W3.
+1. **Land wp/STAB1F**: CI 49913709946 (head 275547e6; watch log `~/.cache/line07/stab1f-ci-49913709946.watch`). On green
+   (four check legs + default-install; codehealth informational): merge into main (standing approval), F0 on main,
+   push main, remove worktrees stab1, stab1f, rr, f5prof. On red: judge, fix, push.
+2. **POL+E0 close-out** (Sonnet, `docs/briefs/LINE07-POLE0-close.md`; add `scripts/t07_schema_fixtures.py` check to
+   its acceptance), CI, merge; remove pol, e0.
+3. **W3 to merge** (wp/W3 0f52eaac; registration §14): main into wp/W3 after STAB1F lands (696 behind; 31 mypy; Opus);
+   WO2 `std.conversion_reactor` (Opus); WO3 `std.component_separator` + heater T mode (Opus); WO6 the case, A1-A17
+   against Table 2.7 (Opus); WO7 run and ledger (Sonnet); close-out (Sonnet); card U-2
+   (`docs/derivations/W3-U2-card-text.md`); reviewer; CI; merge. D5 items and R1-1/2/3/7 done.
+4. **Exit harvest** (Sonnet/recon): re-take F4/F5/F6 exit status at main's head, so the open list is real (manifests
+   are at the slice commits).
+5. **Line items**: turbine record; coverage "complete" defined (specifier) then met; std.* equivalence (F6-WO6);
+   v2 schema preview freeze (specifier names the parts, ADR).
+6. **X items (card B)**: specifier passes in the second slot, one at a time, from now: X09, X10 gaps, X17, X11 rest,
+   PrISMa; their work orders in the build slot after W3.
+7. **REL070** (rel050 order).
+
+Parked to 0.8: K0e, K1 (DECISION LINE07-kernels-to-0.8); F5 start flash (LINE07-F5-speed-stop); batch property
+interface and ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
