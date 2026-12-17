@@ -260,6 +260,23 @@ entries:
     examples:
       - params: {set: S10-wilson-ig-real-v1, key: CH3OH}
 
+  # PrISMa registration 1.4, 1.5 (ADR 0061 Amendment 2): an isotherm entry breaks its rule.
+  - code: isotherm_parameter_invalid
+    family: refusal
+    kind: input
+    complete: true
+    title: An isotherm parameter set has an entry that breaks its rule
+    args: [set, key, property]
+    params:
+      set: {type: text, label: parameter set}
+      key: {type: text, label: component key}
+      property: {type: text, label: property}
+    summary: "The isotherm parameter set {set!raw} has an invalid {property!raw} entry for the component {key!raw}."
+    why: "An isotherm parameter set states, for each adsorbate on the sorbent, a saturation loading and an affinity that must be above zero, a heat of adsorption, and a reference temperature above zero. An entry indexed on the sorbent alone as if it were an adsorbate, or a value outside these rules, describes no isotherm."
+    action: "Correct the entry for that component and property so that it is above zero (the heat of adsorption may have either sign) and indexed on the sorbent and one adsorbate, then select the set again."
+    examples:
+      - params: {set: S-iast-eq, key: CO2, property: isotherm_q_sat}
+
   # D8: a project path too long for the record store on Windows without long paths.
   - code: store_path_too_long
     family: refusal
