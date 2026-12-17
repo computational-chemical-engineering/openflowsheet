@@ -4157,3 +4157,5 @@ it. P1 code complete; next PERF-6.
   changes (4f10d6e7): tests/f5/test_stab1_coverage.py 57 passed 1 skipped, ruff clean. Card: Am. 6 folds into the W3
   amendment card U-2 (a) (`docs/derivations/W3-U2-card-text.md`); wp/W3 does not merge before it. Stale text left by
   default: E-F5-3's "[1e-9, 1e-7]" wording (open A6-Q1).
+- 2026-12-17 ~04:50Z ADR 0064 Am. 6 and X11-FD1 added to W3's collected card text (wp/W3 10fc6c3b). X09-WO1 launched
+  (sonnet-implementer, `docs/briefs/LINE07-X09-WO1.md`, worktree x09 at ad64bd4f) in slot 1; PrISMa specifier in slot 2.
