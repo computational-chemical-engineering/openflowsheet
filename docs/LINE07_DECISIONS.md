@@ -4197,3 +4197,10 @@ it. P1 code complete; next PERF-6.
   Pushed wp/E0; CI 49974831890 (watch log ~/.cache/line07/pole0-ci-49974831890.watch).
 - 2026-12-17 04:21Z W3-WO2 (std.conversion_reactor, W3 reg §2.1; coverage per X10G reg §5.1) launched, opus-engineer,
   brief `docs/briefs/LINE07-W3-WO2.md`, wp/W3 at 10fc6c3b. Running: X09-WO2, W3-WO2; CI 49974831890 (wp/E0).
+- 2026-12-17 04:27Z W3-WO2 STOP accepted (574df78b, docs only; record docs/W3_DECISIONS.md:1145): S1 manifest parameters
+  cannot be indexed or component-valued (orchestrator checked: schema `index` only on internal_variables and rows),
+  so §2.1 `stoich`/`key` and §2.2 `split_top:<c>` cannot be declared; S3 §2.1's zero-flow swap is singular (Q's
+  column empty); S4 no duty-notice mechanism for VCM.A14. S2 is sequencing: X10G's table already puts W3-WO2/WO3
+  after X10G-WO3 on main (after card am8); the state file's W3 order missed it. Routed: specifier W3-S1 (ADR 0065
+  Amendment 9 Proposed + §2.1/2.2 edits + card text), brief `docs/briefs/LINE07-W3-S1.md`. A miss for the brief:
+  it named WO2 without checking X10G's ordering or the parameter grammar.
