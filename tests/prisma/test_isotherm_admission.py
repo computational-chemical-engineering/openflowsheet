@@ -23,7 +23,11 @@ for part in ("tests", "tests/f6", "tests/prisma"):
     sys.path.insert(0, str(ROOT / part))
 
 from test_isotherm_records import _adsorbate, _entry, _sorbent  # noqa: E402
-from test_record_admission import X08, _projections, case_revision  # noqa: E402
+from test_record_admission import (  # type: ignore[import-not-found]  # noqa: E402
+    X08,
+    _projections,
+    case_revision,
+)
 
 from openflowsheet.application.confinement import with_confined  # noqa: E402
 from openflowsheet.application.local import LocalApplication  # noqa: E402
@@ -78,6 +82,7 @@ class Case:
     def __init__(self, app: LocalApplication, basis: str, with_set: bool) -> None:
         s1 = _s1(basis)
         sha = identify(s1).record_sha256
+        assert sha is not None
         records = [*_projections(), json.loads(json.dumps(s1)), _ne(sha)]
         out = dispatch(
             app,
