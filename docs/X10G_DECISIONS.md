@@ -150,3 +150,7 @@ Amendment 8 (1)'s placement).
 - ruff check/format clean, mypy clean on the touched src files and `coverage_matrix.py`.
 - codehealth diff --base main --head HEAD: DIFF PASS, 2 touched files, debt 12.00 -> 12.00, 0 failures; one anchor
   drift fixed (above).
+- DECISION X10G-WO3-S1-R (orchestrator, 2026-12-17): STOP S1 resolved as a registered move under the pre-1.0 policy
+  (LINE07_RULES): step 0b must live in `registry/capability.py` (Amendment 8 (1)), a COMPILER_MODULES file, so
+  `compiler_sha256` and the digests that carry it move. Re-take in one commit after a bitwise proof of x, check values,
+  reasons and outcomes against 90c1758d, as STAB1F fbff2b0f. Work order `docs/briefs/LINE07-X10G-WO3r.md` (on main).
