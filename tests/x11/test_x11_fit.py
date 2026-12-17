@@ -395,6 +395,8 @@ def test_x11_r5_a_legacy_base_is_reserved() -> None:
         ({"origin": ["guessed"]}, "/origin"),
         ({"rounding": {"decimals": 16}}, "/rounding/decimals"),
         ({"rounding": {"decimals": True}}, "/rounding"),
+        # `rounding` is a closed object (X11-FIX-2): a member it does not define is refused, not dropped.
+        ({"rounding": {"decimals": 6, "mode": "half_up"}}, "/rounding/mode"),
         ({"source": {"version": "1"}}, "/source"),
         ({"source": {**SOURCE, "id": "base", "citation": "another"}}, "/source/id"),
     ],
@@ -417,6 +419,19 @@ def test_x11_an_identical_existing_source_is_reused() -> None:
     request = _request(_table("s2-perturbed"), source={"id": "base", **base["sources"]["base"]})
     outcome = fit.fit_record(base, request)
     assert outcome.record["sources"] == base["sources"]
+
+
+# -- values the table format admits but the fit cannot represent (X11-FIX-1) -----------------------
+
+
+@pytest.mark.parametrize("scale", [(1.0, 1e200), (1e-300, 1.0)], ids=["c_p 1e200", "T 1e-300"])
+def test_x11_a_fit_that_overflows_is_refused_at_points(scale: tuple[float, float]) -> None:
+    t_scale, cp_scale = scale
+    points = [[t_scale * (200.0 + 100.0 * k), cp_scale * (30.0 + k)] for k in range(6)]
+    table = {**_table("s1-exact"), "points": points}
+    assert fit.table_defect(table) is None
+    outcome = fit.fit_record(_base(), _request(table, rounding=None))
+    assert _refused(outcome) == Coded("fit_table_invalid", {"pointer": "/points"})
 
 
 # -- timing: a 10000-point fit (registration 1.3: 0.51 s measured) ---------------------------------

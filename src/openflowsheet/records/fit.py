@@ -299,6 +299,12 @@ def check_request(request: Mapping[str, Any]) -> None:
 def _decimals(rounding: object) -> int | None:
     if rounding is None:
         return None
+    if isinstance(rounding, Mapping):
+        for member in rounding:
+            if member != "decimals":
+                raise FitRequestError(
+                    pointer("/rounding", member), "rounding defines only decimals"
+                )
     decimals = rounding.get("decimals") if isinstance(rounding, Mapping) else None
     if isinstance(decimals, bool) or not isinstance(decimals, int):
         raise FitRequestError("/rounding", "rounding must be null or {decimals: <integer>}")
@@ -354,7 +360,12 @@ def fit_record(
     if distinct < len(COEFFICIENTS):
         insufficient = {"distinct": str(distinct), "required": str(len(COEFFICIENTS))}
         return RecordOutcome({}, None, None, (Coded("fit_data_insufficient", insufficient),))
-    return identify(built_record(base, request, normalized), registry=registry)
+    try:
+        built = built_record(base, request, normalized)
+    except OverflowError:
+        # Values so large or small that a coefficient or a statistic has no binary64 value.
+        return RecordOutcome({}, None, None, (table_invalid(pointer("", _POINTS)),))
+    return identify(built, registry=registry)
 
 
 def built_record(

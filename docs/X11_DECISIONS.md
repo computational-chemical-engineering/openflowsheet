@@ -173,3 +173,44 @@ restrictions.
   "Unreleased" and one sentence in the README status text: fit available (ideal-gas c_p correlation `cp_ig_poly4_theta`);
   estimation and fetchers in 0.8 (registration 1.1). Nothing is claimed as released.
 - **DECISION X11-WO5-5** `environment_lock_hash` -> `requirements.lock`'s SHA-256 (`ead4edf1...`, unchanged since E0).
+
+## X11-FIX: fix round after the design-lane review (sonnet-implementer, 2026-12-17; base e3033bba)
+
+Review `docs/reviews/X11-review.md`: M1, S1-S5, ruling 4 (a). Brief `docs/briefs/LINE07-X11-FIX.md`.
+
+- **DECISION X11-FIX-1** (S1) A table that passes the table checks but overflows in the fit -> `fit.fit_record` catches
+  `OverflowError` around `built_record` and refuses `fit_table_invalid` at `/points` (`/table/points` on the wire; no
+  record, the audit as for any refusal); `fit_table_invalid`'s why-text gains "small and large enough that every fitted
+  coefficient and statistic has a binary64 value", which moves the catalogue sha256 `1bfe9f63...` -> `0800d54f...`
+  (re-pinned in the two message fixtures). Tests: c_p = 1e200 and T = 1e-300, at `fit.fit_record` and through `dispatch`.
+  Default taken (the review's). Alternative: bound T and c_p in the table format (a section 1.3 amendment). Reversible by:
+  reverting the fit.py hunk, the why-text clause and the fixtures' pin.
+- **DECISION X11-FIX-2** (S2) `rounding` with a member other than `decimals` -> `invalid_request` at
+  `/rounding/<member>` (first in key order), by `_decimals`; rows added to `test_x11_request_defects` and the operation's
+  request-refusal test (`{decimals: 6, mode: "half_up"}`). Alternative: ignore the member (rejected: it dropped a caller's
+  stated intent silently). Reversible by: removing the loop in `_decimals`.
+- **DECISION X11-FIX-3** (S3) Correction of X11-WO3-3 and X11-WO5-2 (the log is append-only; those texts stand as
+  history): the released-codes list exists (`src/openflowsheet/messages/catalogue/released-codes.txt`, 365 codes, written
+  by `msg_catalogue.py freeze` at MSG WO-2). By ruling 4 (b) it is written at a release, so X11's four codes enter it at
+  REL070's freeze; E4 stays `pass` for the catalogue half and the released half is a limitation naming REL070. The
+  manifest's E4 description, limitation 3 and its harvest row, and E6's description (the served list moves by
+  `fit_record` and `search_records`' `origins`) are corrected; nothing else in the manifest is rewritten.
+- **DECISION X11-FIX-4** (ruling 4a) `tests/test_t07_v17_c3.py` gains `POST_C3_WRITES = {"fit_record": "draft"}` and
+  compares the live write rows to `{**EFFECT_RIGHTS, **POST_C3_WRITES}`; c3's own 14-row checks are unchanged;
+  `t07_reference_c3.json` is untouched (sha256 `b839c85e...` before and after). A package that adds a write operation
+  extends `POST_C3_WRITES` in its own commit. Open for the next V17 reference document: the row `fit_record: {right:
+  draft, class: register_record}` (not recorded in the T07 spec here: outside this brief).
+- **DECISION X11-FIX-5** (M1) `fit_record.md` replaced by the review's text (1498 characters, limit 1500), hash
+  `046235404fbd...` -> `ca6f9fde86862bcb860774b5746df5c5b3266506ade60eecd2031eaff2095cfc`; `REVIEW.json` (hash,
+  `characters`) and `X11_FILE_SHA256` re-pinned; the served digest `D_18` `fea0824d...` -> `eff1f10af209119bf90f47cd4bec038d197554793157fa652c3de0322a31a6f6`
+  (`X11_SERVED_SHA256`, `scripts/m07a_rc.py` c_18, R-1109's text); `without_x11` still restores `D_17`. Both reviews stay
+  `pending_design_review` / `pending`; the design lane checks the new hash next. The text's example table is accepted by
+  `dispatch` (test `test_x11_m1_the_description_example_is_accepted`). This supersedes the hash in X11-WO2-4.
+- **DECISION X11-FIX-6** (S4) Code-health paydown for X11-WO2-5's rise (+6, and WO3's carried +6): the rise is the frozen
+  seven-keyword signature of ADR 0019 Amendment 19 on `contract.py`, `local.py` and `records_service.py`. Paydown item:
+  a request-object form of the `Records` protocol methods that mirror a frozen request schema, by a later ADR; listed for
+  CH07's review. Reversible by: n/a (a registered item, not a code change).
+- **DECISION X11-FIX-7** (S5) STOPPED, not done: the repository has no timing or perf marker for wall-clock budgets
+  (`pyproject.toml` markers: `nlp`, `pymrm`, `browser`, `bitwise_baseline`); other tests assert wall-clock in plain tests
+  (`tests/test_f3_operations.py:601`, `elapsed < 1.0`). `test_x11_a_10000_point_fit_within_two_seconds` is left as is
+  (plain, 2 s) until the orchestrator names the pattern. 0.92 to 0.96 s on TR09.

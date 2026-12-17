@@ -406,7 +406,7 @@ entries:
     args: [pointer]
     params: {pointer: {type: text, label: location in the table}}
     summary: "The table to fit is not valid at {pointer!raw}."
-    why: "A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location."
+    why: "A table to fit names its format (openflowsheet-fit-table-v1), its variable (T, a temperature in K) and its result (a molar heat capacity in J/(mol K)), and holds 1 to 10000 points, each a pair of a temperature and a heat capacity, both finite numbers greater than zero, small and large enough that every fitted coefficient and statistic has a binary64 value. Values are in these SI units; no unit is converted. The location is a JSON pointer into the table as submitted, the first place where it differs from the format; a member the format does not define is reported at its own location."
     action: "Correct the table at the location given, in the stated units, and keep it to at most 10000 points."
     examples:
       - params: {pointer: /points/2/1}

@@ -133,7 +133,7 @@
     },
     {
       "id": "X11.E4",
-      "description": "The four section-6 codes are complete catalogue entries and explain renders estimated_data_read; the released-codes half is not established (no such list exists, X11-WO3-3; see limitations)",
+      "description": "The four section-6 codes are complete catalogue entries and explain renders estimated_data_read; the released-codes half is REL070's step (the list exists, messages/catalogue/released-codes.txt; its freeze is at the release, X11-FIX-3; see limitations)",
       "result": "pass"
     },
     {
@@ -143,7 +143,7 @@
     },
     {
       "id": "X11.E6",
-      "description": "F0 --check, records_legacy_index --check, registry_builtin --check and test_f1_builtin_identity pass; served MCP list moves by fit_record and the without_x11 link restores D_17 exactly; HTTP routes 37 -> 38",
+      "description": "F0 --check, records_legacy_index --check, registry_builtin --check and test_f1_builtin_identity pass; served MCP list moves by fit_record and search_records' origins member (WO3) and the without_x11 link restores D_17 exactly; HTTP routes 37 -> 38",
       "result": "pass"
     }
   ],
@@ -166,12 +166,12 @@
   ],
   "limitations": [
     "Status tested, not reviewed: no reviewer pass of X11 has run yet (registration section 12: WO1 Opus with reviewer); no human numerical or process-modelling sign-off.",
-    "Two surface tests are red by design and are merge conditions: tests/test_t07_v17_c3.py::test_a8_effect_classes_hold_every_write_operation_and_its_right (fit_record, right draft, is a 15th effect-class row; the registered V17-c3 reference and its scorer are not edited here, X11-WO2 OPEN) and tests/test_t08_w2_description_reviews.py::test_every_description_is_reviewed_by_both_lanes (fit_record.md is pending_design_review, X11-WO2-4; no agent marks a review done).",
-    "E4's released-codes half is not established: the repository has no released-codes list (X11-WO3-3); only the catalogue entries' completeness and the explain rendering are tested.",
+    "Two surface tests are red by design and are merge conditions: tests/test_t07_v17_c3.py::test_a8_effect_classes_hold_every_write_operation_and_its_right (fit_record, right draft, is a 15th effect-class row; the registered V17-c3 reference and its scorer are not edited here, X11-WO2 OPEN) and tests/test_t08_w2_description_reviews.py::test_every_description_is_reviewed_by_both_lanes (fit_record.md is pending_design_review, X11-WO2-4; no agent marks a review done). After the review round (X11-FIX-4, ruling 4a) the first is a post-c3 write row (POST_C3_WRITES) and passes; the second stays red, now on fit_record.md at ca6f9fde (X11-FIX-5, review M1 applied), until the design-lane check of that hash and the user's review.",
+    "E4's released-codes half is REL070's: the list exists (messages/catalogue/released-codes.txt, 365 codes, frozen at MSG WO-2) and is written at a release (review ruling 4b); X11's four codes enter it at REL070's freeze (X11-FIX-3). Only the catalogue entries' completeness and the explain rendering are tested here.",
     "X11-WO4 (re-pinning the W3 tests) is not run: W3 is not merged (registration section 12 row 4).",
     "Section 11 stands: no correlation is validated against experiment; the registered tables are synthetic or derived fixtures, not data; no estimated value is produced in 0.7 (the flag is tested with records labelled estimated); estimated Constants are not flagged in run evidence (entries_read lists entries only); the stream table does not carry the flag; determinism is claimed for IEEE-754 binary64 platforms (CPython on the four CI legs); other forms, weights, record inputs, k_ij regression and coefficient uncertainty are not specified; no rights decision on any web source.",
-    "Moved pins, all intended and re-taken in the WO commits under the pre-1.0 policy: catalogue sha256 0b8dac28 -> e0620199 (WO1, three fit codes added) and e0620199 -> 1bfe9f63 (WO3, estimated_data_read added), re-pinned in the two message fixtures; served MCP digest D_17 46ab5311 -> D_18 1b78c8a8 (WO2) -> fea0824d (WO3, c_18 also strips origins), without_x11 restoring D_17 exactly; search_records response snapshot e52240dd -> 95a2e5a1 (X11-WO3-2); no record, index or registry SHA moved.",
-    "Code health (codehealth diff --base main): debt rose 26.00 -> 32.00 (WO2) and 29.00 -> 35.00 (WO3, of which WO3's own change adds 0) over the touched files, by the frozen seven-parameter fit_record signature in contract.py, local.py and records_service.py (X11-WO2-5, X11-WO3-5); no paydown item is registered."
+    "Moved pins, all intended and re-taken in the WO commits under the pre-1.0 policy: catalogue sha256 0b8dac28 -> e0620199 (WO1, three fit codes added) and e0620199 -> 1bfe9f63 (WO3, estimated_data_read added) -> 0800d54f (X11-FIX, fit_table_invalid why-text), re-pinned in the two message fixtures; served MCP digest D_17 46ab5311 -> D_18 1b78c8a8 (WO2) -> fea0824d (WO3, c_18 also strips origins) -> eff1f10a (X11-FIX, new fit_record.md text), without_x11 restoring D_17 exactly; search_records response snapshot e52240dd -> 95a2e5a1 (X11-WO3-2); no record, index or registry SHA moved.",
+    "Code health (codehealth diff --base main): debt rose 26.00 -> 32.00 (WO2) and 29.00 -> 35.00 (WO3, of which WO3's own change adds 0) over the touched files, by the frozen seven-parameter fit_record signature in contract.py, local.py and records_service.py (X11-WO2-5, X11-WO3-5); paydown item: request-object signatures by a later ADR, listed for CH07's review (X11-FIX-6)."
   ],
   "review": {
     "numerical": "pending",

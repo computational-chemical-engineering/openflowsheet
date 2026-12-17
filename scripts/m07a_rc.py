@@ -249,7 +249,7 @@ X06_FILE_SHA256: Final = {
 #: c_18 (R-1109): the tool X11-WO2 added, its file pinned as F3's are. Its reviews are pending in
 #: `REVIEW.json`.
 X11_FILE_SHA256: Final = {
-    "fit_record": "046235404fbd13b81a96aea9cc43936a45f351fc9d4c97ed8fe9348eb226f187",
+    "fit_record": "ca6f9fde86862bcb860774b5746df5c5b3266506ade60eecd2031eaff2095cfc",
 }
 #: The two changed files as R-133 carried them: their reviewed hashes in `REVIEW.json` as v0.1.0
 #: released it (`PUBLIC_ROOT`).
@@ -585,7 +585,7 @@ LINKS: Final = (
         "c_18",
         "R-1109",
         strip_x11,
-        "fea0824dd620b011b35af2da1beb8b15665c07936d11c512239c2eedcfe1ca25",
+        "eff1f10af209119bf90f47cd4bec038d197554793157fa652c3de0322a31a6f6",
     ),
 )
 

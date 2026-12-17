@@ -11408,16 +11408,16 @@ harvest:
   note: "process note: X11 evidence scope (tested not reviewed, no reviewer pass yet, no numerical sign-off), for the X11 reviewer"
 - manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
   item: limitations[1]
-  sha256: 39b112d2b41be492ff8c4d3c3e71a0ed1851af259cfc3cb25038507a9bd641b6
+  sha256: 9bef14370edacd9e606d43b0cf6375a666dcb09b82da25b82cd433e35d749eb8
   class: P
   to: []
   note: "process note: X11 two held reds (V17-c3 effect-class row for fit_record; fit_record description review pending), merge conditions for the design lane"
 - manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
   item: limitations[2]
-  sha256: 3c1d6e7ea6dcb0e1c9572f02d66b8442485c0d7e35d37bd1a4593b41c2450b24
+  sha256: 88606ca35f49fc3db2abeaac9adf5995e526e75878f224eba7382671fd05bcc0
   class: P
   to: []
-  note: "process note: X11 E4 released-codes half not established (no released-codes list exists), for the X11 reviewer"
+  note: "process note: X11 E4 released-codes half is REL070's (the list exists; X11's four codes enter it at the release freeze), for the X11 reviewer"
 - manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
   item: limitations[3]
   sha256: 4ca8fd5c95c54948877b289cfaad69c922f41f92e6e32ef5998248667fbfa56c
@@ -11432,13 +11432,13 @@ harvest:
   note: "process note: X11 what the registration section 11 does not establish (no validation against experiment, no estimated value in 0.7, Constants not flagged), for the X11 reviewer"
 - manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
   item: limitations[5]
-  sha256: e22c8bdd63a7f8f1da1c06163c3e283aee2f867e9c4741e3e6a94483597803b5
+  sha256: 91cf53801f4d0ca9615866dd3e9917bbaa54c1cc412c4e8fbed0f2248654d9d8
   class: P
   to: []
   note: "process note: X11 moved pins (catalogue sha256 twice, served digest D_18, search_records snapshot), for the X11 reviewer"
 - manifest: evidence/X11/0ecfa3e45ce03f4caf139809f77b345388a3cba8/manifest.json
   item: limitations[6]
-  sha256: e0daa5eae81c6a86245a677edc138706a3cc15b25c52b295cd349fb84c03ac31
+  sha256: 9a06a779b4603e57af16e9d275dc30896f97b5ca115394d056ccb0d1cdf49fbb
   class: P
   to: []
   note: "process note: X11 code health debt rise from the frozen fit_record signature, for the X11 reviewer"

@@ -68,6 +68,11 @@ def _refusal(app: LocalApplication, request: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+DESCRIPTIONS: Final = (
+    Path(__file__).resolve().parents[2] / "src/openflowsheet/application/bindings/descriptions"
+)
+
+
 @pytest.fixture
 def app() -> Iterator[LocalApplication]:
     with LocalApplication.in_memory() as opened:
@@ -152,6 +157,10 @@ def test_x11_r4_request_refusals_are_not_found_and_invalid_request(app: LocalApp
         "an empty origin": ({"origin": []}, "/origin"),
         "an unknown origin": ({"origin": ["guessed"]}, "/origin"),
         "a rounding that is no decimals": ({"rounding": {"decimals": 16}}, "/rounding/decimals"),
+        "a rounding member it does not define": (
+            {"rounding": {"decimals": 6, "mode": "half_up"}},
+            "/rounding/mode",
+        ),
     }
     for label, (members, pointer) in cases.items():
         refused = _refusal(app, {**good, **members})
@@ -177,6 +186,39 @@ def test_x11_r4_a_table_that_is_not_a_table_is_a_catalogue_refusal(app: LocalApp
         app, _fit_request(base_sha, form="ln_psat_abcd_theta", property="vapour_pressure")
     )
     assert other["detail"]["reason"] == "fit_form_unsupported"
+
+
+@pytest.mark.parametrize(
+    "points",
+    [
+        [[200.0 + 100.0 * k, 1e200 * (30.0 + k)] for k in range(6)],
+        [[1e-300 * (200.0 + 100.0 * k), 30.0 + k] for k in range(6)],
+    ],
+    ids=["c_p 1e200", "T 1e-300"],
+)
+def test_x11_s1_a_fit_that_overflows_is_refused_not_a_crash(
+    app: LocalApplication, points: list[list[float]]
+) -> None:
+    base_sha = _register(app, _base())
+    table = {**_table("s2-perturbed"), "points": points}
+    refused = _refusal(app, _fit_request(base_sha, table=table, rounding=None))
+    assert refused["code"] == "invalid_request"
+    assert refused["detail"]["reason"] == "fit_table_invalid"
+    assert refused["detail"]["pointer"] == "/table/points"
+    assert _fit_rows(app) == []
+
+
+def test_x11_m1_the_description_example_is_accepted(app: LocalApplication) -> None:
+    """The example table of `fit_record.md` (review M1) is the table `dispatch` accepts."""
+    text = (DESCRIPTIONS / "fit_record.md").read_text(encoding="utf-8")
+    variable = {"name": "T", "kind": "temperature", "unit": "K"}
+    result = {"kind": "molar_heat_capacity", "unit": "J/(mol K)"}
+    assert json.dumps(variable) in text and json.dumps(result) in text
+    assert '"table_format": "openflowsheet-fit-table-v1"' in text
+    table = {**_table("s2-perturbed"), "variable": variable, "result": result}
+    base_sha = _register(app, _base())
+    done = dispatch(app, "fit_record", _fit_request(base_sha, table=table))
+    assert done["results"][0]["created"] is True
 
 
 def test_x11_r4_a_read_only_principal_is_forbidden(tmp_path: Path) -> None:

@@ -261,7 +261,7 @@ F8_ROUTE_SERVED_SHA256 = "46ab5311f91ddea0c391d1afb5bb74952fafc844ed363be11f5858
 #: `fit_record` (X11-WO2; `1b78c8a8…` alone) and the `origins` member of each `search_records` item
 #: (X11-WO3), measured on `wp/X11` over SL-18d's list (`scripts/m07a_rc.py`'s `D_18`). Without
 #: both it is `F8_ROUTE_SERVED_SHA256` (c_18 onto c_17).
-X11_SERVED_SHA256 = "fea0824dd620b011b35af2da1beb8b15665c07936d11c512239c2eedcfe1ca25"
+X11_SERVED_SHA256 = "eff1f10af209119bf90f47cd4bec038d197554793157fa652c3de0322a31a6f6"
 #: The files N1 and N2 changed; the only difference from `v17-c2`'s served texts.
 CHANGED = ("commit_change", "validate")
 #: Each description's SHA-256 as `v17-c2` served it: the table of
