@@ -77,11 +77,11 @@ with F8), one per package at its widening end.
 ## Next action (the only one)
 
 Agent pause of 12-17 10:14-13:00 CET over. Running at this write: X09-WO5 (opus-engineer, wp/X09 from f95b3039, relaunched
-13:05 CET) and the X10G reviewer pass (reviewer, wp/X10G 705d2ad9; WO4 PASS).
+13:05 CET) and X10G-FIX (sonnet-implementer, wp/X10G from e594304b; review 0 must-fix).
 
 At most 2 agents, in this order:
 1. **X10G**: WO3 + WO3r PASS at 1928bbf9; main merged 58875472 (conflicts in perf2 pins and builtin-sha256 resolved,
-   80 passed, F0 PASS). WO4 PASS 705d2ad9. Reviewer running (`docs/briefs/LINE07-X10G-review.md`). Then fix round, push, CI, merge.
+   80 passed, F0 PASS). WO4 PASS 705d2ad9. Review e594304b: 0 must-fix. Fix round running (`docs/briefs/LINE07-X10G-FIX.md`). Then push, CI, merge.
 2. **X09-WO5** (opus-engineer, `docs/briefs/LINE07-X09-WO5.md` with its 12-17 addendum; wp/X09 f95b3039): a fresh
    launch, about 60-70 min of runs. Then X09 close-out, reviewer (incl. X09-WO2-1 beta naming), CI, merge.
 3. Then: X11-WO1 (Opus; ADR 0061 Am. 1 Accepted, brief to write from X11-registration §12), X17-WO1, PrISMa WO1/WO2,

@@ -4328,3 +4328,11 @@ it. P1 code complete; next PERF-6.
   (133, 1349, 193); support-matrix 0 problems; F6 closing line; f6 622/1 xfail; F0 PASS; registry clean.
   Orchestrator rerun: envelope + harvest + manifests 861 passed 19 skipped. Launched the X10G reviewer pass (brief
   docs/briefs/LINE07-X10G-review.md; diff 14b6d69c..705d2ad9).
+- 2026-12-17 X10G review (reviewer, e594304b): 0 must-fix, 3 should-fix, 8 notes (docs/reviews/X10G-review.md): S1
+  max_components unvalidated (TypeError or refuse-all), S2 ordering test cannot fail, S3 docstring claims more than
+  C8, N5 ZeroDivisionError in C11. No admitted-triple change; re-pins trace to their causes. The reviewer withdrew
+  its own surface-suite job (jobwatch alert 12:32Z, expected). DECISION LINE07-X10G-FIX-1: fix S1 now in a hashed
+  module with a second re-take (bitwise proof as WO3r) rather than defer it. Alternative: defer S1 to W3's admission
+  edits to move the compiler digest once. Reason: a TypeError path in public admission should not merge. Reversible
+  by: reverting the fix commit. S3 ruled docstring correction, classes unchanged. Fix round:
+  docs/briefs/LINE07-X10G-FIX.md (sonnet-implementer).
