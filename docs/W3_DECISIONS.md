@@ -1104,3 +1104,14 @@ last clause, or bound W3's band below at C > 1 for this case).
   commit that carries this line). Edited hashed modules against main 9561e431: `material/model.py`,
   `methods/cubic_pr.py`, `methods/native.py`, `methods/phase_model.py`, `phase/multiphase.py`, `phase/stability.py`,
   `phase/trials.py` (W3's own edits; main's test did not exist on wp/W3, so W3's earlier moves were never pinned).
+- **W3-MM2 runs at cf0cdd6e** (logs in the W3-MM2 scratchpad `logs/`): tests/w3 130 passed 1 xfailed (A16 [0.001],
+  carried; `test_row5_hr.py` near clauses pass); tests/f5 687 passed 1 skipped 13 xfailed **1 failed** (W3-MM-F1, STOP;
+  main 9561e431: 666 passed, 0 failed); tests/f6 612 passed 2 xfailed (after the D7.12 re-pin; before it
+  `test_the_compiler_digest_is_pinned` failed); tests/x08 42 passed; surface suites 2546 passed 28 skipped;
+  `test_f1_builtin_identity.py` 6 passed; `test_f3_operations.py -k e_f3_11` 5 passed; `registry_builtin.py --check`
+  clean (registry_sha256 f3a0c1ba...); `t07_schema_fixtures.py` 79 same, 0 differ; `coverage_matrix.py --check` clean
+  132/50 admitted/50 VERIFIED/82 refused; F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42);
+  slice_e2e PASS 8/8; ruff check and format clean; mypy 0 (main 9561e431: 0 without `scripts/` on PYTHONPATH, 2 with it,
+  both in `benchmarks/perf/fixtures.py:71`; fixed by 01a548a4, now 0 both ways).
+- **Where W3-MM2 stopped.** Everything but A2 is green. A2 waits for the design-lane ruling on W3-MM-F1; no rule or test
+  was changed.
