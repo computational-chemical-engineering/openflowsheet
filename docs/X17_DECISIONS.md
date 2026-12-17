@@ -137,3 +137,61 @@
   (perf2 pack absent), 1 deselected. F0 PASS 9/9. `registry_builtin.py --check` clean, 96 descriptors, a3307b87.
   `msg_catalogue.py check` PASS (502 entries). ruff clean on touched files; `mypy` 519 files, no issues.
   `codehealth diff --base main`: DIFF PASS, 4 touched files, debt 15.00 -> 15.00, 0 failures.
+
+## X17-WO3 (S-CP `transport.coolprop-v1`, per-(item, family) routing; brief `docs/briefs/LINE07-X17-WO3.md`)
+
+- **DECISION X17-WO3-1 (`property_not_provided`, X17-WO2 question 2).** The catalogued code keeps its params
+  (provider, property); an unrouted (item, family) is the cell `property_not_provided(<method id>,
+  <item>@<FAMILY>)`, the property spelled as an `assign` key. No catalogue or frozen-interface change.
+  Alternative: §7's (item, FAMILY) params (a change to an existing code's params: the brief's STOP). Reversible by:
+  `compose._route`'s one line and R4's two tests.
+- **DECISION X17-WO3-2 (history independence).** Each state is evaluated on a fresh `AbstractState("HEOS", fluid)`
+  with the phase imposed, so a value never depends on what was evaluated before it (tested: a batch, the batch
+  reversed and each state alone bitwise). Cost measured (NH3 liquid, CP3): 105 µs fresh against 15 µs reused.
+  Alternative: one state per (fluid, family), reused. Reversible by: `CoolPropTransport._coolprop`.
+- **DECISION X17-WO3-3 (one-component phase).** A state is one-component when exactly one fraction is nonzero, so a
+  pure stream of a multi-component flowsheet is served (bitwise equal to the one-component list); two or more
+  present is `transport_mixture_unsupported(source, FAMILY)`; none present is a `ValueError` (caller error).
+- **DECISION X17-WO3-4 (CoolProp finds no state; OPEN for the reviewer).** §7 has no S-CP code for it. CoolProp
+  raises for an imposed phase with no root (water VAPOR at 298.15 K, 1 atm; NH3 VAPOR at 239 K, 15 MPa; H2 VAPOR at
+  10 K) and for a fluid without a model. The latter is `transport_component_unsupported` (the fluid JSON's
+  `TRANSPORT` keys, per item: H2S and cyclohexane have μ but no λ); the former, or a non-finite value, is
+  `transport_out_of_domain(source, state, "(T K, P Pa)", "the <FAMILY> branch of CoolProp <fluid>")`. No new code;
+  the entry's `why` gains one sentence and an example. Alternative: a dedicated code. Reversible by: one helper.
+- **DECISION X17-WO3-5 (`BUILT_SOURCES`).** The two source ids are named in `compose.py` as strings, not imported,
+  so the transport modules stay out of the composed methods' implementation sets and `COMPILER_MODULES`.
+- **DECISION X17-WO3-6 (a bare `assign` key).** `<item>` applies at each family where its source serves the item;
+  elsewhere the family routes as unassigned. A key whose source serves the item at none of its families, an item no
+  source provides, or a family the method has no phase of is a `ValueError`, checked before routing. Order: the
+  vocabulary's items, then VAPOR, LIQUID, FLUID, SOLID; the families in play are the method's `phase_models`.
+- **DECISION X17-WO3-7 (descriptor without `phases`; f4 test).** A source without `phases` serves every family of
+  the method. `test_e_f4_6`'s conflict is now `h@VAPOR` (Amendment X17-A2's spelling), not F4-WO2-5's `h`.
+- **DECISION X17-WO3-8 (shared results).** `Refusal` and `Served` moved to `methods/transport/results.py`
+  (re-exported by `kinetic_gas`); S-KG's implementation set gains it. No numeric change (tests/x17 bitwise).
+- **DECISION X17-WO3-9 (S-CP descriptor).** `pip_extra` `coolprop` (`OPTIONAL_DEPENDENCY`); payload `phases`
+  [VAPOR, LIQUID, FLUID], `requires` [] (the fluid is named by CAS); the generator reads `QUANTUM_*` only where a
+  module has them (S-KG's descriptor bytes unchanged). Construction raises `ImportError` without CoolProp and
+  `RuntimeError` for a build other than 8.0.0 at gitrevision ae81610e (what the exposure does then is WO4's).
+  `as_coded` maps a source `Refusal` to `Coded` (X17-WO2-5).
+- **X17-WO3-10 (identity; proof and re-take).** `compose.py` is in `COMPILER_MODULES` and in the four composed
+  methods' implementation sets. Head 62968c87 against 36658eab (detached worktree): F5 direct cold, c1, c2: of 1 779
+  dumped fields (x hex, outcome, status, certificate) only `model_version` differs (1 each). PERF fresh: x_sha256,
+  outcome, verification status, checks_sha256, refusal code equal in 4 of 4; flashes (point, result) equal (6, 6, 0,
+  8); counts differ only in wall times; F4 unmoved. FB-04: 9 of 9 x, outcome, r0 equal; moved: compiler row, data
+  lock, the sides' rows, composed.iapws95 implementation 6c7f424f -> 37a7c0f4, model_version, structural digest.
+  Re-pinned with this cause: `COMPILER_SHA256_PIN` c088e230 -> 17feda87; registry a3307b87 -> 8fd8f647 (also the S-CP
+  descriptor and S-KG's module list); PERF-2 reconstruction (both sources left out) `PRIOR_REGISTRY_PIN` f77abad1 ->
+  4b11c9b9, `WITH_STAB1` c62bbb66 -> 3fda2e5b, P0 snapshot b5d832cf -> 83ac9871 (the composed methods'
+  `self_sha256`); `X17_MOVED` F1 a041a302 -> a98b7f8e, F5D 94a18b3a -> ec5be9aa; message catalogue 8ece7c03 ->
+  9e9fe651 (two S-CP codes); descriptor count 96 -> 97.
+- **Open (not WO3's).** `ruff check .` reports 104 findings and `ruff format --check .` two files, all in
+  `docs/derivations/scripts/x17_oracle.py` and `x17_reference.py` (specifier commit 692663e2); identical at
+  36658eab; CI will fail on them until fixed. X17-WO2 question 1 (Lucas F_P) left to the reviewer.
+- **WO3 acceptance (head 62968c87, code; this entry docs-only).** `tests/x17` 111 passed (A6: CP1-CP7 μ and λ worst
+  relative 0.0, tolerance 1e-9; CP3/CP4 μ ratio 32.09; R2, R4, R5 codes exact). Touched (x17, f4, F1 builtin identity
+  and legacy builtins, F3 lock rights, f6 structure, f8 v2 route, perf2 reconstruct, m02, m04, x06 MCP HTTP and solve
+  policies, t08 b50, msg engine, doc pages): 803 passed, 8 skipped (perf2 pack absent), 1 deselected. Surface
+  (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`) 2549 passed, 28 skipped. F0
+  PASS 9/9. `registry_builtin.py --check` clean, 97 descriptors, 8fd8f647. `msg_catalogue.py check` PASS (504
+  entries). `mypy` 521 files, no issues. ruff clean on every touched file (tree: the open item above).
+  `codehealth diff --base main`: DIFF PASS, 7 touched files, debt 33.00 -> 30.00 (compose.py 18 -> 15), 0 failures.
