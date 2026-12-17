@@ -16,6 +16,11 @@ as G11v3 builds a box point, nudged inward by at most 2^-40) and V5's 21 points 
 inlet with T_in outside V5 under v3 by the direct path (domain check bypassed) and under the
 provisional with ``OFS_EVIDENCE_COLD_MARCH=1`` by the direct path (X09.DG1's two routes).
 
+**Amendment R1** (design note §8): each entry records its round-2 trigger (``defect``: v3's;
+``certificate``: §8's after C) and certificate₁'s summary; X09.DG3 compares every entry where
+§8's trigger did not fire with WO5's record (``reactor-box-wo5.json``) bitwise, and X09.DG4
+bounds certificate₂ and both independent routes where it fired.
+
 **Selection** (registration §6): W1 if its 21 points end ``ok`` in every full run, else W2 by the
 same rule, else ``none``. ``--smoke`` runs V5's centre under the provisional and under v3 only and
 compares their outlets bitwise. ``--write-provisional`` writes the provisional document;
@@ -61,6 +66,23 @@ from benchmarks.m02.g11_coverage_v3 import below_floor, box_domain  # noqa: E402
 
 REFERENCE = REPO / "benchmarks" / "x09" / "reference.json"
 G11V3 = REPO / "benchmarks" / "m02" / "g11-coverage-v3.json"
+#: X09-WO5's record (profile `M01-S123C-v1`), DG3's reference.
+WO5_RECORD = REPO / "benchmarks" / "x09" / "reactor-box-wo5.json"
+#: DG3's compared fields (never wall times; the certificate's `wall_s` is dropped).
+DG3_FIELDS = (
+    "outcome",
+    "stage",
+    "tube_outlet",
+    "stages",
+    "continuation",
+    "certificate",
+    "defect_round1",
+    "element_defect_rel",
+)
+#: §8.1's probe (job `x09-r1-probe`): T_out after the trigger at WO5's three refusals.
+PROBE_T_OUT = {"i10": 795.6860266427276, "i20": 794.4600668233126, "i35": 783.2220804146035}
+#: X09.DG4's bound on certificate₂ where §8's trigger fired.
+DG4_CERTIFICATE = 1e-5
 VARIANT_DIR = REPO / "src" / "openflowsheet" / "adapters" / "variants"
 CHILD_DIR = REPO / "src" / "openflowsheet" / "adapters" / "pymrm"
 V3_ID = "pymrm-6089593-g2-nz800-s123-v3"
@@ -178,8 +200,18 @@ def _seconds_per_step(diagnostics: dict[str, Any]) -> float | None:
     return max(rates, default=None)
 
 
+def _round2(diagnostics: dict[str, Any]) -> tuple[str | None, Any]:
+    """The round-2 trigger (None, `defect`: v3's, `certificate`: §8's) and certificate₁."""
+    s3 = (diagnostics.get("stages") or {}).get("S3") or {}
+    round2 = s3.get("round2")
+    if round2 is None:
+        return None, diagnostics.get("certificate")
+    return round2.get("trigger", "defect"), round2.get("certificate_round1")
+
+
 def _fields(document: dict[str, Any], timing: dict[str, Any]) -> dict[str, Any]:
     diagnostics = document.get("diagnostics") or {}
+    trigger, certificate_round1 = _round2(diagnostics)
     return {
         "execution_status": document.get("status"),
         "stage": document.get("stage"),
@@ -194,6 +226,8 @@ def _fields(document: dict[str, Any], timing: dict[str, Any]) -> dict[str, Any]:
         "certificate_wall_s": (diagnostics.get("certificate") or {}).get("wall_s"),
         "certificate": diagnostics.get("certificate"),
         "defect_round1": ((diagnostics.get("stages") or {}).get("S3") or {}).get("defect_round1"),
+        "round2_trigger": trigger,
+        "certificate_round1": certificate_round1,
         "seconds_per_step": _seconds_per_step(diagnostics),
     }
 
@@ -306,6 +340,89 @@ def conservation(point: dict[str, Any], entry: dict[str, Any]) -> dict[str, Any]
     return {"defect_rel": entry["envelope"].get("defect_rel"), "ar_ch4_rel": max(inert)}
 
 
+def _dg3_view(entry: dict[str, Any]) -> str:
+    view = {name: entry.get(name) for name in DG3_FIELDS}
+    if view["certificate"]:
+        view["certificate"] = {k: v for k, v in view["certificate"].items() if k != "wall_s"}
+    return json.dumps(view, sort_keys=True)
+
+
+def dg3(by_run: dict[str, dict[str, Any]], wo5: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """§8.4: every entry at an inlet where §8's trigger did not fire equals WO5's bitwise; the
+    trigger fires exactly where WO5's certificate₁ refused without round 2."""
+    fired = sorted(
+        {
+            k
+            for n, run in by_run.items()
+            for k, e in run.items()
+            if e["round2_trigger"] == "certificate"
+        }
+    )
+    expected = sorted(
+        {
+            k
+            for n, run in wo5.items()
+            if n.startswith("run")
+            for k, e in run.items()
+            if e["stage"] == "certificate" and "round2_steps" not in e["stages"]["S3"]
+        }
+    )
+    compared = [
+        (name, key)
+        for name, run in by_run.items()
+        for key in run
+        if not (name.startswith("run") and key in fired)
+    ]
+    differ = [f"{n}:{k}" for n, k in compared if _dg3_view(by_run[n][k]) != _dg3_view(wo5[n][k])]
+    probe = {
+        f"{n}:{k}": by_run[n][k]["tube_outlet"] is not None
+        and by_run[n][k]["tube_outlet"]["temperature"] == PROBE_T_OUT.get(k)
+        for n, run in by_run.items()
+        if n.startswith("run")
+        for k in fired
+    }
+    single = sum(not n.startswith("run") for n, _ in compared)
+    return {
+        "fired": fired,
+        "expected_fired": expected,
+        "single_run_entries": single,
+        "full_run_inlets": len({k for n, k in compared if n.startswith("run")}),
+        "compared": len(compared),
+        "differ": differ,
+        "fired_T_out_equals_probe": probe,
+        "pass": fired == expected and not differ,
+    }
+
+
+def dg4(by_run: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """§8.5: where §8's trigger fired, certificate₂ <= 1e-5 and the outlet within REL of both
+    independent routes (v3-direct and the cold march), both accepted."""
+    per: dict[str, Any] = {}
+    for name, run in by_run.items():
+        for key, entry in run.items():
+            if not name.startswith("run") or entry["round2_trigger"] != "certificate":
+                continue
+            routes = [by_run[route][key] for route in ("v3_direct", "cold_march")]
+            per[f"{name}:{key}"] = {
+                "outcome": entry["outcome"],
+                "certificate_round1": (entry["certificate_round1"] or {}).get("kpi_drift_rel_max"),
+                "certificate": (entry["certificate"] or {}).get("kpi_drift_rel_max"),
+                "rel": [
+                    relative(entry["tube_outlet"], r["tube_outlet"])
+                    if r["outcome"] == "ok"
+                    else None
+                    for r in routes
+                ],
+            }
+    passed = all(
+        e["certificate"] is not None
+        and e["certificate"] <= DG4_CERTIFICATE
+        and all(r is not None and r <= REL for r in e["rel"])
+        for e in per.values()
+    )
+    return {"per": per, "pass": passed}
+
+
 def select(points: list[dict[str, Any]], runs: dict[str, dict[str, Any]], count: int) -> Any:
     """Registration §6: the first candidate whose points all end `ok` in every full run."""
     box = json.loads(REFERENCE.read_text(encoding="utf-8"))["reactor_box"]
@@ -326,7 +443,12 @@ def select(points: list[dict[str, Any]], runs: dict[str, dict[str, Any]], count:
     return selected, verdicts
 
 
-def summarise(points: list[dict[str, Any]], by_run: dict[str, dict[str, Any]], count: int) -> Any:
+def summarise(
+    points: list[dict[str, Any]],
+    by_run: dict[str, dict[str, Any]],
+    count: int,
+    wo5: dict[str, dict[str, Any]],
+) -> Any:
     runs = {name: by_run[name] for name in by_run if name.startswith("run")}
     first = runs["run1"]
     selected, verdicts = select(points, runs, count)
@@ -405,6 +527,8 @@ def summarise(points: list[dict[str, Any]], by_run: dict[str, dict[str, Any]], c
         "R6": {"violations": r6_bad},
         "DG1": {"inlets": len(dg1), "max_rel": dg1_max, "pass": dg1_max <= REL, "per": dg1},
         "DG2": {"W_entries_at_S1_or_S2": dg2},
+        "DG3": dg3(by_run, wo5),
+        "DG4": dg4(by_run),
         "margins": {
             "max_C_steps": max(c_steps, default=None),
             "C_count": 100,
@@ -548,7 +672,8 @@ def main() -> int:
     for entry in results:
         by_run.setdefault(entry["run"], {})[entry["key"]] = entry
     by_run = {name: dict(sorted(run.items())) for name, run in sorted(by_run.items())}
-    summary = summarise(points, by_run, arguments.runs)
+    wo5 = json.loads(WO5_RECORD.read_text(encoding="utf-8"))["results"]
+    summary = summarise(points, by_run, arguments.runs, wo5)
     v4 = None
     if summary["selected_box"] != "none":
         selected = summary["selected_box"]
@@ -575,6 +700,7 @@ def main() -> int:
             "v3_document_sha256": variants.registry()[V3_ID],
             "reference_json": file_sha256(REFERENCE),
             "g11_coverage_v3_json": file_sha256(G11V3),
+            "wo5_record": file_sha256(WO5_RECORD),
         },
         "environment": provisional.evaluation["environment"],
         "concurrency": {"workers": arguments.workers, "cpu_count": os.cpu_count()},
@@ -594,7 +720,9 @@ def main() -> int:
         f"max {s['R3']['max_rel']} | DG0 {s['DG0']['bitwise']}/{s['DG0']['of']} | "
         f"R4 {s['R4']['bitwise']}/{s['R4']['of']} | R6 {len(s['R6']['violations'])} | "
         f"DG1 {s['DG1']['max_rel']:.3g} over {s['DG1']['inlets']} | "
-        f"DG2 {len(s['DG2']['W_entries_at_S1_or_S2'])} | margins {s['margins']} | "
+        f"DG2 {len(s['DG2']['W_entries_at_S1_or_S2'])} | "
+        f"DG3 {s['DG3']['pass']} fired {s['DG3']['fired']} differ {len(s['DG3']['differ'])} | "
+        f"DG4 {s['DG4']['pass']} | margins {s['margins']} | "
         f"worker-s {json.dumps({k: round(v) for k, v in walls.items()})} | "
         f"elapsed {record['elapsed_s']:.0f} s"
     )
