@@ -2662,9 +2662,45 @@ entries:
     why: "Each transport property source covers stated phase families. The kinetic-gas source is a low-density gas method; a liquid or solid phase is outside what its equations describe, so it gives no number rather than a wrong one."
     action: "Assign the transport properties of {family!raw} phases to a source that covers them, or leave them unreported."
     gap: {limitation: null, capability: "transport properties of a {family!raw} phase from {source!raw}"}
-    see_also: [transport_out_of_domain]
+    see_also: [transport_out_of_domain, transport_mixture_unsupported]
     examples:
       - params: {source: transport.kinetic-gas-v1, family: LIQUID}
+
+  # X17 registration §7 (X17-WO3). Emitter: `methods/transport/coolprop.py` (S-CP,
+  # `transport.coolprop-v1`); refusal per transport item and phase.
+  - code: transport_mixture_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: The transport property source covers pure fluids only
+    args: [source, family]
+    params:
+      source: {type: text, label: property source}
+      family: {type: text, label: phase family}
+    summary: "The property source {source!raw} gives transport properties of a one-component phase only, and this {family!raw} phase holds more than one component."
+    why: "The CoolProp source evaluates the pure-fluid transport correlations of one fluid at the phase's temperature and pressure. A phase with more than one component present has no such correlation, and the source does not mix pure-fluid values into a guess."
+    action: "Assign the transport properties of mixed {family!raw} phases to a source that covers mixtures, or leave them unreported."
+    gap: {limitation: null, capability: "transport properties of a mixed {family!raw} phase from {source!raw}"}
+    see_also: [transport_component_unsupported, transport_phase_unsupported]
+    examples:
+      - params: {source: transport.coolprop-v1, family: VAPOR}
+
+  - code: transport_component_unsupported
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: The transport property source has no model of this component
+    args: [source, component]
+    params:
+      source:    {type: text, label: property source}
+      component: {type: text, label: component}
+    summary: "The property source {source!raw} has no transport model of component {component!raw}."
+    why: "The CoolProp source identifies a component by the CAS number of its record and serves a transport property only where CoolProp has a fluid of that CAS number with a correlation of that property. Without one it gives no number rather than an estimate."
+    action: "Assign the transport properties of {component!raw} to another source, or leave them unreported."
+    gap: {limitation: null, capability: "transport properties of {component!raw} from {source!raw}"}
+    see_also: [transport_mixture_unsupported]
+    examples:
+      - params: {source: transport.coolprop-v1, component: NH3}
 
   - code: transport_out_of_domain
     family: refusal
@@ -2678,11 +2714,12 @@ entries:
       value:    {type: text, label: value at the state}
       bound:    {type: text, label: bound}
     summary: "The property source {source!raw} gives no transport properties here: {variable!raw} is {value!raw}, beyond the bound {bound!raw}."
-    why: "The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation."
+    why: "The kinetic-gas source is dilute-gas kinetic theory. Its domain is a reduced density P Σ y_i V_c,i/(R T) of at most 0.05, where the dense-gas excess stays a few percent, and a reduced temperature T* of every pair inside the range of Neufeld's collision integral, 0.3 to 100. Outside it the source gives no number rather than an extrapolation. The CoolProp source names the variable state where CoolProp finds no state of the imposed phase at the temperature and pressure."
     action: "Ask for transport properties at a lower pressure or a higher temperature, or assign them to a source that covers dense gases."
     see_also: [transport_phase_unsupported]
     examples:
       - params: {source: transport.kinetic-gas-v1, variable: reduced_density, value: "0.18437870623", bound: "0.05"}
+      - params: {source: transport.coolprop-v1, variable: state, value: "(298.15 K, 101325.0 Pa)", bound: "the VAPOR branch of CoolProp Water"}
 
   - code: record_parameter_missing
     family: refusal
