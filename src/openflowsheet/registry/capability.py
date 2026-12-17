@@ -8,6 +8,8 @@ every platform (R0). The steps, in order, stop at the first refusal:
 0. unit.payload.bindable is false               -> model_unsupported(<unit id>)
 0a. unit.payload.coverage.feed is "liquid" and method.payload.liquid_excludes is non-empty
                                                 -> liquid_components_excluded(U, M)
+0b. unit.payload.coverage.min_components (default 1) > method.payload.max_components (default
+    unbounded)                                  -> too_few_components(U, M)
 1. P_m = provides(method), P_d = provides(definition)
    "conn:<definition id>" not satisfied by P_m  -> capability_missing(U, M, conn:<definition id>)
 2. for clause in normalised unit.requires:
@@ -20,7 +22,10 @@ every platform (R0). The steps, in order, stop at the first refusal:
 
 Step 0a is ADR 0065 D5's amendment (card ofs-line07-prc1-liquid-2): a unit whose D16 coverage feed
 is a liquid is refused on a method whose liquid cannot hold some of its components (`pr-c1-v1`'s
-H2, N2, Ar and CH4, ADR 0026), since no liquid state of the method's components exists.
+H2, N2, Ar and CH4, ADR 0026), since no liquid state of the method's components exists. Step 0b is
+ADR 0065 Amendment 8 (1) (card ofs-line07-adr0065-am8): a unit whose equations need at least k
+distinct components (a conversion reaction: k = 2) is refused on a method whose composition
+represents fewer (`composed.iapws95-v1`, `composed.coolprop-heos-v1`: `max_components: 1`).
 `capability_unresolved(<token>)` notices (D4) are attached whether the pair is admitted or
 refused. Admission checks no platform, component coverage, parameter or revision content: factory
 resolution and validation do. The frozen core is D5 for **single-side units** (D12); ADR-F6 may add
@@ -31,7 +36,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Final, Protocol
 
 from openflowsheet.registry.descriptor import Registered
 from openflowsheet.registry.tokens import Coded, Token, parse, render, satisfied
@@ -63,6 +68,25 @@ def _expect(descriptor: Registered, kind: str) -> None:
         raise ValueError(f"{descriptor.id!r} is a {descriptor.kind}, not a {kind}")
 
 
+#: ADR 0065 Amendment 8 (2): a unit's `coverage.min_components` when it declares none.
+MIN_COMPONENTS_DEFAULT: Final = 1
+
+
+def _coverage_refusal(unit: Registered, method: Registered) -> Coded | None:
+    """Steps 0a and 0b: the refusal of a unit whose D16 `coverage` the method cannot pose, or
+    `None` (a unit without a `coverage` block is not judged here)."""
+    coverage = unit.payload.get("coverage")
+    if not isinstance(coverage, Mapping):
+        return None
+    pair = {"unit": unit.id, "method": method.id}
+    if coverage.get("feed") == "liquid" and method.payload.get("liquid_excludes"):
+        return Coded("liquid_components_excluded", pair)
+    bound = method.payload.get("max_components")
+    if bound is not None and coverage.get("min_components", MIN_COMPONENTS_DEFAULT) > bound:
+        return Coded("too_few_components", pair)
+    return None
+
+
 def admit(unit: Registered, method: Registered, definition: Registered) -> Admission:
     """D5 over three registered descriptors (`unit_model`, `property_method`,
     `connection_definition`). A token is resolved unless one of the three lists it in its
@@ -88,17 +112,9 @@ def admit(unit: Registered, method: Registered, definition: Registered) -> Admis
         return Admission(
             False, Coded("model_unsupported", {"model": unit.id}), _sorted_notices(flags)
         )
-    coverage = unit.payload.get("coverage")
-    if (
-        isinstance(coverage, Mapping)
-        and coverage.get("feed") == "liquid"
-        and method.payload.get("liquid_excludes")
-    ):
-        return Admission(
-            False,
-            Coded("liquid_components_excluded", {"unit": unit.id, "method": method.id}),
-            _sorted_notices(flags),
-        )
+    excluded = _coverage_refusal(unit, method)
+    if excluded is not None:
+        return Admission(False, excluded, _sorted_notices(flags))
     p_m = method.provides
     p_d = definition.provides
     own = f"conn:{definition.id}"

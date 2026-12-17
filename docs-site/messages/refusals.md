@@ -4463,6 +4463,30 @@ Definition aqueous uses a thermal coordinate that differs from the one the docum
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#thermal_coordinate_mismatch
 ```
 
+<a id="too_few_components"></a>
+
+## `too_few_components`: The unit model needs more components than the property method represents
+
+**Kind:** Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+
+- **Summary:** Unit model &lt;unit&gt; is not admitted with property method &lt;method&gt;: the method represents fewer components than the unit's equations need.
+- **Why:** A unit model declares the fewest distinct components its equations can be posed on (its coverage `min_components`); a conversion reaction, for example, needs two, since with one component no stoichiometry conserves mass. The property method declares the most components it can represent (`max_components`; a single-substance method such as composed.iapws95-v1 represents one). With fewer components than the unit needs, the unit cannot be operated on the method at all, so it is refused at admission.
+- **Do:** Choose a property method that represents a mixture of the components the unit needs (for example cubic.pr-v1), or a unit model that can be posed on one component.
+- **Parameters:** `unit` (text), `method` (text)
+- **Not supported:** missing capability: a property method that represents at least as many components as the unit model needs
+- **See also:** [`capability_missing`](#capability_missing), [`liquid_components_excluded`](#liquid_components_excluded)
+
+Example:
+
+```text
+Unit model std.conversion_reactor is not admitted with property method composed.iapws95-v1: the method represents fewer components than the unit's equations need.
+  Why:     A unit model declares the fewest distinct components its equations can be posed on (its coverage `min_components`); a conversion reaction, for example, needs two, since with one component no stoichiometry conserves mass. The property method declares the most components it can represent (`max_components`; a single-substance method such as composed.iapws95-v1 represents one). With fewer components than the unit needs, the unit cannot be operated on the method at all, so it is refused at admission.
+  Do:      Choose a property method that represents a mixture of the components the unit needs (for example cubic.pr-v1), or a unit model that can be posed on one component.
+  Kind:    Not supported in this version: a limitation of OpenFlowsheet, not an error in your flowsheet.
+  Code:    too_few_components (openflowsheet explain too_few_components)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/refusals/#too_few_components
+```
+
 <a id="tpd_unanswered"></a>
 
 ## `tpd_unanswered`: No stability search job answered for a model

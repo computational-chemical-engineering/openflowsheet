@@ -877,6 +877,11 @@ COMPOSED_CONNECTION: Final = "mat-v1"
 #: keeps H2, N2, Ar and CH4 out of its liquid (ADR 0026; `limitations.yaml`): `admit()` refuses a
 #: unit whose coverage feed is a liquid on it, `liquid_components_excluded`.
 LIQUID_EXCLUDES: Final[dict[str, tuple[str, ...]]] = {"pr-c1-v1": ("H2", "N2", "Ar", "CH4")}
+#: ADR 0065 Amendment 8 (1) (card ofs-line07-adr0065-am8): ADR 0063 D2's composition rules that
+#: admit exactly one record, so a delegating method composed by one declares `max_components: 1`
+#: and `admit()` step 0b refuses a unit with `coverage.min_components` >= 2 on it,
+#: `too_few_components` (X10G.C10 checks the payload against the rule).
+SINGLE_RECORD_RULES: Final = frozenset({"identity", "record"})
 
 
 def import_closure(module: str) -> list[str]:
@@ -948,7 +953,8 @@ def composed() -> list[dict[str, Any]]:
                     {"liquid_excludes": list(LIQUID_EXCLUDES[provider_id])}
                     if provider_id in LIQUID_EXCLUDES
                     else {}
-                ),
+                )
+                | ({"max_components": 1} if delegate.rule in SINGLE_RECORD_RULES else {}),
                 pip_extra=source["pip_extra"],
                 status=METHODS_STATUS,
             )
