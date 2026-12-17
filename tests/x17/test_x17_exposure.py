@@ -11,18 +11,20 @@ import hashlib
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import numpy as np
 import pytest
 from conftest import REPO_ROOT
 
+from openflowsheet import resources
 from openflowsheet.application import stream_table, stream_table_format, stream_transport
 from openflowsheet.application.cli import main
 from openflowsheet.canonical import document_sha256
 from openflowsheet.methods.compose import route_items
 from openflowsheet.methods.transport import coolprop, kinetic_gas
 from openflowsheet.methods.transport.coolprop import CoolPropTransport
+from openflowsheet.records.importers import legacy
 from openflowsheet.registry import default_registry
 from openflowsheet.schema_check import schema_errors
 
@@ -34,6 +36,9 @@ pytest.importorskip("CoolProp")
 #: TH-C1's `transport=False` document as `main` gives it (d434c311, measured with this commit's
 #: tree too): E2's byte identity.
 TH_C1_TABLE_SHA256 = "c8a8bfac94debbade97b91721e9283943afffa951d2dbdf7765e3ef23417aa4f"
+#: Two record files an installed package does not carry (review M1).
+SYN: Final = "benchmarks/syn001/components.yaml"
+S07: Final = "benchmarks/s07/components.yaml"
 
 
 @pytest.fixture(scope="module")
@@ -198,3 +203,47 @@ def test_a_missing_coolprop_refuses_its_cells(monkeypatch: pytest.MonkeyPatch) -
         "params": {"id": coolprop.SOURCE_ID, "extra": "coolprop"},
     }
     assert found == {"mu": refusal, "lambda": copy.deepcopy(refusal), "D_ms": []}
+
+
+def test_a_record_file_an_installed_package_lacks_refuses_its_cells(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review M1, DECISION X17-FIX-1: outside a checkout the SYN-001 and CoolProp-HEOS (s07)
+    record files are not available (not in `resources.PACKAGED`); every cell a source would serve
+    is `data_unavailable(<sha>)`, the committed index's SHA of the first component's record (the
+    record the importer gives in a checkout), and the table is a valid, hashable document."""
+    with f0.pinned_threads():
+        f0.solve("g8", "SYN-001-all-vapor-420K", tmp_path)
+    expected = {}
+    for source in (SYN, S07):
+        assert source not in resources.PACKAGED
+        profile = next(p for p in legacy.profiles() if p.file == source)
+        data = legacy.available_bytes(source)
+        assert data is not None
+        outcomes = reversed(legacy.import_file(profile, data).records)
+        expected[source] = {
+            o.record["id"]: o.record_sha256
+            for o in outcomes
+            if o.record["record_type"] == "component"
+        }
+    monkeypatch.setattr(legacy, "_checkout_root", lambda: None)
+    refusal = {"refused": "data_unavailable", "params": {"sha": expected[SYN]["A"]}}
+    document = stream_table.from_bundle(tmp_path, transport=True)
+    assert schema_errors("stream-table.schema.json", document) == []
+    assert len(document_sha256(document)) == 64
+    families = set()
+    for _, phase in _phases(document):
+        families.add(family := phase["id"]["family"])
+        cells = phase["transport"]
+        assert cells["mu"] == cells["lambda"] == refusal
+        assert cells["D_ms"]
+        for pair in cells["D_ms"]:
+            if family in kinetic_gas.PHASES:
+                assert pair == {"pair": pair["pair"], **refusal}
+            else:
+                assert pair["refused"] == "property_not_provided"
+    assert "VAPOR" in families
+    heos = stream_transport.cells_for(S07, "coolprop-heos", ("N2", "H2O"), ("H2O", "N2"))
+    s07 = {"refused": "data_unavailable", "params": {"sha": expected[S07]["N2"]}}
+    vapor = heos.object("VAPOR", (400.0, 101325.0), (0.5, 0.5))
+    assert vapor == {"mu": s07, "lambda": s07, "D_ms": [{"pair": ["H2O", "N2"], **s07}]}

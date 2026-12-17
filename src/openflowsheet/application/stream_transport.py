@@ -22,7 +22,9 @@ record source (ADR 0061 D12; `records.importers.legacy.available_bytes`); S-KG's
 `x17.*` parameters come from the shipped `x17-transport-v1` parameter set, matched by InChIKey.
 A source that cannot be built here refuses each of its cells: `dependency_missing(<source>,
 coolprop)` without CoolProp, `factory_unavailable(property_source, <source>)` for a CoolProp
-other than the pinned build (DECISION X17-WO4-4).
+other than the pinned build (DECISION X17-WO4-4), and `data_unavailable(<sha>)` when the record
+file is not available here (an installed package ships only `resources.PACKAGED`; `<sha>` is the
+committed legacy index's SHA of the first component's record, DECISION X17-FIX-1).
 """
 
 from __future__ import annotations
@@ -114,6 +116,8 @@ class TransportCells:
     declared: tuple[str, ...]
     records: Mapping[str, Mapping[str, Any]]
     parameter_sets: Sequence[Mapping[str, Any]]
+    #: The refusal of every source's cells when the records are not available here, else `None`.
+    unavailable: Cell | None = None
     _built: dict[str, Any] = field(default_factory=dict)
 
     def object(self, family: str, state: tuple[float, float], n: Sequence[float]) -> dict[str, Any]:
@@ -176,6 +180,8 @@ class TransportCells:
         return found
 
     def _source(self, source: str) -> Any:
+        if self.unavailable is not None:
+            return self.unavailable
         if source not in self._built:
             pairs = [(ident, self.records[ident]) for ident in self.components]
             try:
@@ -199,17 +205,25 @@ def cells_for(
     record_source: str, provider_id: str, components: tuple[str, ...], declared: tuple[str, ...]
 ) -> TransportCells:
     """The `TransportCells` of a revision whose records come from the legacy file
-    `record_source` (its importer profile's records, ADR 0061 D12)."""
+    `record_source` (its importer profile's records, ADR 0061 D12); with that file not available
+    here, every source's cells are `data_unavailable(<sha>)` (DECISION X17-FIX-1)."""
     from openflowsheet.records.importers import legacy  # noqa: PLC0415
 
+    shipped = legacy.available_bytes(PARAMETER_SET)
+    sets = [] if shipped is None else [json.loads(shipped)]
     profile = next(p for p in legacy.profiles() if p.file == record_source)
     data = legacy.available_bytes(profile.file)
     if data is None:
-        raise FileNotFoundError(record_source)
+        entry = next(e for e in legacy.committed_index()["files"] if e["path"] == record_source)
+        sha = next(
+            r["sha256"]
+            for r in entry["records"]
+            if r["record_type"] == "component" and r["id"] == components[0]
+        )
+        refusal = _refused("data_unavailable", {"sha": sha})
+        return TransportCells(provider_id, components, declared, {}, sets, unavailable=refusal)
     records: dict[str, Mapping[str, Any]] = {}
     for outcome in legacy.import_file(profile, data).records:
         if outcome.record["record_type"] == "component":
             records.setdefault(outcome.record["id"], outcome.record)
-    shipped = legacy.available_bytes(PARAMETER_SET)
-    sets = [] if shipped is None else [json.loads(shipped)]
     return TransportCells(provider_id, components, declared, records, sets)
