@@ -318,3 +318,54 @@
   (X17-WO4 open item 1); X17-WO4-2 (routing: mu and lambda to S-CP in the stream table); Q1; the rights rows' design-lane
   check; the code-health +0.10 (X17-WO4-6). `codehealth diff --base main` at the head: 18 touched files, debt 67.20 ->
   67.30, the WO4 rise only (this WO touches no function: `resources.py` gains a tuple entry).
+
+## X17-FIX (fix round after the review: M1, S1-S3, N1; brief `docs/briefs/LINE07-X17-FIX.md`, part 1)
+
+Review `docs/reviews/X17-review.md` (883ab7bb). M2 (routing) and ruling 5 (ADR 0019 Amendment 20 sentence) wait
+for the card `ofs-line07-x17-routing` (part 2). Commits bde22f3b (M1), 99d7fc2e (S1), 3694c2f0 (N1 and S1
+catalogue), 589ec6fe and 09e4ef56 (S2).
+
+- **DECISION X17-FIX-1 (M1, the refusal of an unavailable record file).** Outside a checkout `cells_for` gives
+  every cell a source would serve `data_unavailable(<sha>)`, `<sha>` the committed legacy index's SHA of the
+  first component's record (provider order) in the revision's record file: the record the importer gives in a
+  checkout (the test checks it equals `import_file`'s `record_sha256`). An existing code whose `why` names the
+  case ("Some of those come only with a source checkout, not with an installed package"); `property_not_provided`
+  cells (no source serves the item) are unchanged. Rejected: `dependency_missing(<source>, records:<file>)` (its
+  action tells the user to `pip install` an extra that does not exist), `record_parameter_missing` (one parameter,
+  not a file), a new code (a catalogue change for a case an existing code covers), packaging the files (moves the
+  inventory pins; the larger change). Affected record files: syn001, l01, s07, x08 and s10's verification records
+  (not in `resources.PACKAGED`). Reversible by: the branch in `cells_for`.
+- **DECISION X17-FIX-2 (S1, ruling 1).** As ruled: `_fp_undefined = polar & ~(z_c <= 0.292)`; for `mu` and `lambda`,
+  after the missing-parameter check, `transport_out_of_domain(transport.kinetic-gas-v1, critical_compressibility,
+  repr(Z_c), "0.292")` for the first such component at every fraction; `D_ms` unaffected. Beyond the ruling: such a
+  component's F_P base is 0 instead of NaN (a negative base to 1.72 raised a RuntimeWarning at every build); it is
+  refused, so no served value changes (`tests/x17` 122 passed, A1-A6 unchanged). Alternative: keep the NaN and the
+  warning. Reversible by: one `np.where` mask. Re-pinned with cause (S-KG's descriptor hashes `kinetic_gas.py`):
+  `registry_sha256` bda5e3a2 -> 43a889ee; no table moves.
+- **DECISION X17-FIX-3 (catalogue).** N1's wording verbatim ("…or a state on the phase's own branch, or assign them
+  to another source"); S1's `why` sentence and one example. Catalogue sha 9e9fe651 -> 37ac818f, re-pinned in the
+  two `message_entry` fixtures (`t07_schema_fixtures.py --write`; every other fixture "same");
+  `docs-site/messages/refusals.md` regenerated.
+- **DECISION X17-FIX-4 (S2's bundle).** M02's registered C1 flash (`m01`, `pr-c1`) solved in the test at 10 bar with
+  the flash at 240 K and the component set declared CH4, NH3, H2, Ar, N2 (provider order H2, N2, NH3, Ar, CH4): two
+  vapour phases inside S-KG's domain, 20 valued Đ cells, pairs reversed between the orders; each Đ cell's column comes
+  from `KineticGas.pairs`, not from `stream_transport`. μ and λ are compared with the source `routes()` names, so M2
+  changes the routing, not the test's form. Falsifier: mapping pairs through the declared order fails it (the
+  two-component test passes it). Not a registered corpus revision (that would move F0). Alternative: X09's let-down
+  once merged. Reversible by: the fixture.
+- **DECISION X17-FIX-5 (manifest, S3).** A new manifest at 09e4ef56 supersedes 874acc1c's (kept, as every package
+  keeps its superseded manifests). B1's result is `not_applicable` with the outcome word `verified` (registration §9)
+  in its text: the schema's enum (pass, fail, unsupported, not_applicable) has no `verified`, and B1 is reported, not
+  gated. Alternative: an enum change (a schema ADR). E2 cites the unchanged ST suites; P1 claims the package data only,
+  and the installed-package read is P2 (M1, checkout hidden), not an installed wheel run. Q1's limitation carries
+  ruling 4's bound.
+- **Identity.** No `COMPILER_MODULES` file is touched (the compiler digest does not move); F0 PASS at 589ec6fe (M1
+  50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). Moved: `registry_sha256` (X17-FIX-2), the catalogue
+  sha (X17-FIX-3), the harvest (X17-FIX-5).
+- **Acceptance (589ec6fe; 09e4ef56 differs by one test annotation, `tests/x17` re-run there).** `tests/x17` 122
+  passed; `tests/f4` 150 passed; `tests/test_f1_builtin_identity.py` 6 passed; `registry_builtin.py --check` clean,
+  97 descriptors, 43a889ee; `doc_pages.py --check` up to date; `msg_catalogue.py check` PASS (504 entries); `test_msg_*`
+  and `test_doc_pages` 206 passed, 3 xfailed (at 3694c2f0); `ruff check .` clean, `ruff format --check .` 1644 files;
+  mypy on the four touched files: clean but `tests/x17/test_x17_exposure.py:34` import-untyped `corpus_identity`, as at
+  883ab7bb. `codehealth diff --base main`: 18 touched files, debt 67.20 -> 67.30, the X17-WO4-6 rise only (neither
+  `stream_transport.py` nor `kinetic_gas.py` rises).

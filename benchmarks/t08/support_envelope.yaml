@@ -11447,3 +11447,58 @@ harvest:
   class: P
   to: []
   note: "process note: X17 moved pins (registry, compiler, certificate digests; pre-1.0 policy re-takes, X17-WO1-6 to X17-WO5-2), for the X17 reviewer"
+- manifest: evidence/X17/09e4ef562d00b51b10e4b6ebf1cec6ccda32b3c8/manifest.json
+  item: limitations[0]
+  sha256: 07bab0e80fd0923617f8e19a06c5950256d9dad75146699962554b48c797dc70
+  class: P
+  to: []
+  note: "process note: X17 evidence scope (tested not reviewed; review ran, fix round answers it; no requirement id, no numerical sign-off), for the X17 reviewer"
+- manifest: evidence/X17/09e4ef562d00b51b10e4b6ebf1cec6ccda32b3c8/manifest.json
+  item: limitations[1]
+  sha256: e3c1c9a9ff495c1f6de64f2583a3c1f22360bba77c74af1bc5df951ccaecd824
+  class: P
+  to: []
+  note: "process note: X17 Q1 (NSRDS-NBS 10 dipole table not read; ruling 4's bound; close before 0.7.0), for the design lane"
+- manifest: evidence/X17/09e4ef562d00b51b10e4b6ebf1cec6ccda32b3c8/manifest.json
+  item: limitations[2]
+  sha256: f0d78cad3a0e6f1d654b5f578a514c28c0bd1e8022db7ad208006ddec5268cab
+  class: P
+  to: []
+  note: "process note: X17 rights rows of the x17-transport-v1 sources (confirmed by the reviewer, ruling 4)"
+- manifest: evidence/X17/09e4ef562d00b51b10e4b6ebf1cec6ccda32b3c8/manifest.json
+  item: limitations[3]
+  sha256: 168b3b4867c46fcb26d7f5b7588bf157f350e03dc7c7ccdb076728554acbe28e
+  class: P
+  to: []
+  note: "process note: X17 routing X17-WO4-2 (review M2; waits for the card ofs-line07-x17-routing), for the design lane"
+- manifest: evidence/X17/09e4ef562d00b51b10e4b6ebf1cec6ccda32b3c8/manifest.json
+  item: limitations[4]
+  sha256: be1dcdd2ff247e757a679e396937287ac034da0f5635e641a304675a3589f3ed
+  class: P
+  to: []
+  note: "process note: X17 ADR 0019 Amendment 20 served-list sentence (ruling 5's correction, with the card), for the design lane"
+- manifest: evidence/X17/09e4ef562d00b51b10e4b6ebf1cec6ccda32b3c8/manifest.json
+  item: limitations[5]
+  sha256: 90fe19c8252b804825946a9a53044a7d91cce834c3fbcb408be3aa2f1a540ef3
+  class: P
+  to: []
+  note: "process note: X17 registration section 12 (no experimental validation, no dense-gas or liquid mixtures, no liquid diffusion)"
+- manifest: evidence/X17/09e4ef562d00b51b10e4b6ebf1cec6ccda32b3c8/manifest.json
+  item: limitations[6]
+  sha256: 468ff8c6c2586a12ba04b3fae1510e1940e9147004320b351b372dd88a28502e
+  class: P
+  to: []
+  note: "process note: X17 code health (debt 67.20 -> 67.30, X17-WO4-6; paydown item named), for the design lane"
+- manifest: evidence/X17/09e4ef562d00b51b10e4b6ebf1cec6ccda32b3c8/manifest.json
+  item: limitations[7]
+  sha256: e302da0b9c20f7ed3f172dfb43204b4aa4ce286be6663fda3f44a03a76e82bf0
+  class: P
+  to: []
+  note: "process note: X17 moved pins (registry, compiler, certificate digests; pre-1.0 policy re-takes, X17-WO1-6 to X17-FIX-3), for the X17 reviewer"
+- manifest: evidence/X17/09e4ef562d00b51b10e4b6ebf1cec6ccda32b3c8/manifest.json
+  item: checks[16]
+  check_id: X17.B1
+  sha256: 8bf912c073c005e3232e6edce4cc707938b29f931236318c9ba3d903161fd5ef
+  class: P
+  to: []
+  note: "process note: X17 B1 reported, not gated (outcome verified, registration section 9; X17-FIX-5)"
