@@ -285,3 +285,77 @@ moved; a moved item is a WO5 bug. M05, M07 and the real loop stay on v3: no stud
   ignited state persists to 573.15 K (a property of the group's model, not checked against data).
 - **STOP points:** none. The registration is executable as written; the one departure is the runner's file
   (X09-WO4-2), forced by its own §6 (4).
+
+## 8. Amendment R1: hot-side fallback
+
+Design lane (`architect`), 2026-12-17, at c30df860. Card `ofs-line07-x09-n7` (A, VERIFIED); brief
+`docs/briefs/LINE07-X09-R1.md`; evidence X09-WO5-1..9 and job `x09-r1-probe` (log and script, sha256 731de3104eb43b10…,
+under `~/.cache/line07/`). §6's selection rule, the certificate (20 steps, 1e-3) and §6's acceptance numbers stand.
+
+### 8.1 The cause (measured)
+
+The certificate marches 20 implicit steps at `dt_max` from S3's state and compares the KPIs; the outlet is read after
+that march. At the three refusals the march moved `NH3_prod_out` by 1.08e-3 to 1.13e-3 (X_H2 by 2.5e-4): S3 stopped
+short of the steady state, δ₁ (9.3e-8 to 9.6e-8) kept round 2 off, and certificate₁ decided. The probe ran
+`child_cont.py`'s window at the exact inlets (certificate₁ bitwise WO5's), then the sequence of 8.3:
+
+| Inlet | cert₁ | round 2 | cert₂ | cert repeated, no round 2 | outlet vs v3-direct / cold march | T_out (K) |
+| --- | --- | --- | --- | --- | --- | --- |
+| W1-10 | 1.128e-3 | 1 step | 2.235e-8 | 1.03e-6 | 4.72e-8 / 2.84e-8 | 795.6860266427276 |
+| W1-20 | 1.099e-3 | 1 step | 7.927e-8 | 9.96e-7 | 6.29e-8 / 2.80e-8 | 794.4600668233126 |
+| W2-14 | 1.075e-3 | 1 step | 5.064e-8 | 7.22e-7 | 1.61e-8 / 1.61e-8 | 783.2220804146035 |
+
+Round 2 addresses the drift, though certificate₁'s march does most of it (1.1e-3 to about 1e-6); round 2 lowers it 10
+to 50 times more and moves the outlet toward both independent routes (1.2e-7 to 1.6e-7 from v3-direct after
+certificate₁ alone). In WO5's record, wherever round 2 ran on any route, the deciding drift is 6.4e-10 to 2.2e-4 (77 entries).
+
+### 8.2 Decision (X09-R1-1)
+
+**Chosen: (b), a round-2 trigger after the continuation start.** When the C path is not empty, certificate₁ refuses
+and δ₁ ≤ 1e-7 (v3's trigger did not fire), S3's round 2 runs verbatim on the same object; S3's acceptance becomes its
+convergence and the repeated certificate decides. This is v3's round-2 sequence (§14.6 E1) with one more trigger; at
+most one round 2 per evaluation.
+
+Rejected: *(a) S1 fallback*: v3-direct passes at the three at drift 8.02e-4, 9.02e-4, 1.79e-4, the margins that just
+failed, adds a second full route, and DG1 there would compare v3-direct with itself. *Round 2 after every C start*: a
+second certificate (up to 53 s) at all 36 outside inlets, every outside outlet moves; the refusal trigger costs about
+45 s only where it fires. *Certificate repeated without round 2*: not the card's option; 10-50 times the drift.
+
+### 8.3 The change
+
+- `PROFILE_C`: `id` `M01-S123C-v2`; all members verbatim plus `"round2_after_C": {"when": "the C path is not empty,
+  certificate₁ refused and δ₁ <= S3.round2.defect_threshold", "polish": "S3.round2 verbatim on the same object",
+  "accepted": "S3 is accepted iff round 2 converged; the repeated certificate decides", "at_most": 1}`.
+- `ContReactor._polish`: when `base.after_s3` returns `"certificate"` with `stages["S3"]["round2"]` None and
+  `diagnostics["continuation"]["path_T_K"]` not empty, a new method runs `after_s3`'s tail (child.py 575-584) on
+  `second`, adding `record["trigger"] = "certificate"`. `child.py` is untouched; inside V5 and under the cold-march
+  switch the path is empty, so only v3's trigger applies.
+- v4's document and the provisional: `evaluation.profile` and `runner_sha256` follow. The worst case (6000
+  pseudo-steps, two certificates) and §5.3's timeout formula are unchanged.
+
+### 8.4 What stays bitwise
+
+`child.py`, v3, R3/DG0 and R4 as before. **DG3**: against WO5's record (copied unchanged to
+`benchmarks/x09/reactor-box-wo5.json`), the 93 single-run entries and the run-1/run-2 entries at the 58 other inlets
+are bitwise equal (outcome, stage, step counts, certificate values, `tube_outlet`; never wall times): the trigger fires
+only where certificate₁ refused with δ₁ ≤ 1e-7, in WO5 exactly the three. There the entries are expected bitwise equal
+to the table; a difference is investigated before registration.
+
+### 8.5 Risk: a second certificate hiding a wrong answer
+
+The deciding certificate is measured on the reported state with v3's march and threshold; a state still moving, or
+on another branch, fails it or DG1. Only the claim that S3 alone converged is given up. **DG4**: wherever the trigger
+fires, cert₂ ≤ 1e-5 (probes ≤ 7.9e-8) and DG1 ≤ 1e-6 against both independent routes (probes ≤ 6.3e-8), so a pass is
+convergence, not a second draw.
+
+### 8.6 Work order X09-WO7 (Opus, workstation; the package's one `reviewer` pass after)
+
+1. X09-WO5-8's paydown in `child_cont.py`, structure only (T1-T5 pass unchanged).
+2. The trigger with tests: T2 (id, new member); T4 stub cases: certificate₁ refused at n ≥ 1 (S3, certificate, round2
+   on the same model, certificate, outlet; trigger recorded), then cert₂ refused (`certificate`), round 2 unconverged
+   (`S3`); at n = 0 or cold march no round 2; δ₁ > 1e-7 with cert₂ refused: no second round 2. Provisional updated.
+3. `reactor_box.py`: `round2_trigger` and certificate₁'s drift recorded; DG3, DG4 summarised, judged by T9. §6's job
+   unchanged (about 40 min).
+4. Acceptance: R1 W1 and W2 21/21 in both runs (W1 selected by the unchanged rule); R2 as §6; R3 and DG0 21/21
+   bitwise; R4 61/61; R6, DG2 none; DG1 ≤ 1e-6; DG3; DG4. A DG miss stops before registration. Then §6's registration,
+   T6, T8, suites, F0, pre-push checks; `child_cont.py` debt at most 4.0; decisions X09-WO7-n.
