@@ -4169,3 +4169,4 @@ it. P1 code complete; next PERF-6.
   needing the user's download approval (A21 blocked, nothing gated in 0.7 depends on it). Note: the specifier read the
   deposit's metadata once with a browser user-agent after the 403; not to be repeated, WO4 waits for the user.
   Card `ofs-line07-prisma-adr` requested from hub (A recommended; B +dual-site; C +TSA-dry cycle).
+- 2026-12-17 ~05:20Z Hub filed `ofs-line07-prisma-adr` (rec A, hub concurs); hub told the user about the Zenodo WO4 download. State rewritten (a45d1518); self-reset.

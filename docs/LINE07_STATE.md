@@ -39,7 +39,7 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
     WO4 FD1 if W3 merges first, WO5 close-out); card `ofs-line07-x11-adr` filed (A/B/C, rec A).
   - **wp/PRISMA** ab9ae46e: registration PASS, Zenodo extract MISS (needs the user's download approval; WO4); WOs §11:
     WO1 Opus isotherm model, WO2 Opus PH flash (+ reviewer), WO3 Sonnet records, WO5 docs; card
-    `ofs-line07-prisma-adr` requested at hub (A/B/C, rec A).
+    `ofs-line07-prisma-adr` filed (A/B/C, rec A).
 - Worktrees: e0, pol, w3, w3-mainref (stale, remove), x09, x10g, x17, x11, prisma, k0, k1p (0.8), codex-review-20261212.
 
 ## Wall clock per package (fast-lane card item 3; dates UTC)
@@ -94,7 +94,7 @@ At most 2 agents. No agent of this session is running at the reset.
    preview freeze), then REL070.
 
 Cards open at hub: `ofs-line07-adr0065-am8`, `ofs-line07-x17-adr`, `ofs-line07-x11-adr`, `ofs-line07-prisma-adr`
-(requested 05:10Z) (verify with decision_desk_verify.py before acting; write `executed`). Waiting for the user: PrISMa
+(verify with decision_desk_verify.py before acting; write `executed`). Waiting for the user: PrISMa
 WO4's Zenodo download approval. Parked to 0.8: K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
