@@ -4309,3 +4309,13 @@ it. P1 code complete; next PERF-6.
   commit; a half-written tree would cost more). DECISION LINE07-PAUSE-1: stop the just-started agent, let the
   near-finished one land. Alternative: stop both. Reversible by: n/a (WO5 relaunches from its brief). Resume order in
   the state file's Next action.
+- 2026-12-17 ~10:40 CET X10G-WO3 + WO3r judged PASS together on WO3's brief (wp/X10G 1928bbf9, clean). Proof vs
+  90c1758d: F5 cold/c1/c2 19/19 state hex and all certificate fields equal except model_version; PERF fresh (F1 cold,
+  F1 replay, F4 cold, F5D cold) x_sha256, outcomes, (id, result), check values, reasons equal 4/4; FB-04 x and r0
+  equal. Pins re-taken with causes: compiler b85bace6 -> a5f4c18f (c); prior-registry 1b705c14 -> 1134d5d6,
+  with-STAB1 registry c3fd6c6f -> 47375d80, P0 snapshot 384910f3 -> 5f1ec715 (a); F1 cold/replay cert ad0e2180 ->
+  58e663f9, F5D 5ee0b9cf -> 6a6e54a5 (X10G_MOVED; a, b, c); FB-04 history tests restore data_lock and the iapws95
+  descriptor f1b63c05 -> 849cfc47 (a; descriptor not named in the ruling, same cause max_components: accepted).
+  f6 622 passed 1 xfail (F6-W5b2b-F1, not M4/M5); perf2 + f8 + f1 identity 57 passed 8 skipped; surface 2545; F0 PASS;
+  registry clean; counts 50/3/13/44/22; codehealth 12.0 -> 12.0. Orchestrator rerun: the moved-pin tests 5 passed.
+  Next (after the pause): merge main into wp/X10G, X10G close-out (WO4, Sonnet).

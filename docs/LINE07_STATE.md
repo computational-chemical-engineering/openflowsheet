@@ -78,15 +78,12 @@ with F8), one per package at its widening end.
 
 **AGENT PAUSE until Thu 2026-12-17 13:00 CET (12:00Z)** (the user, 10:10 CET: "Pause agent work until the reset at 1PM.
 Make sure all can resume well at that time."). No new agent before then. X09-WO5 was stopped at launch (wp/X09 clean
-at f95b3039, nothing of it committed). X10G-WO3r (sonnet-implementer) was let finish its re-pin commit; if its report
-arrived before the reset, it is judged in LINE07_DECISIONS; otherwise judge it first (below, step 1).
+at f95b3039, nothing of it committed). X10G-WO3r finished (1928bbf9) and X10G-WO3 + WO3r are judged PASS (LINE07_DECISIONS);
+no agent is running.
 
 From 13:00 CET, at most 2 agents, in this order:
-1. **X10G**: if WO3r reported, judge WO3 + WO3r together on `docs/briefs/LINE07-X10G-WO3.md`'s acceptance (pins
-   re-taken with causes (a)-(c) of ruling X10G-WO3-S1-R2; six tests pass; f6, perf2_reconstruct, f8_v2_route 0 failures;
-   F0). If WO3r did not finish (tree dirty or no re-pin commit at `git -C .claude/worktrees/x10g log`): commit nothing
-   of it, brief a fresh sonnet-implementer on `docs/briefs/LINE07-X10G-WO3r.md` + ruling S1-R2. Then merge main into
-   wp/X10G, then X10G close-out (WO4, Sonnet; registration §13 row 4).
+1. **X10G**: WO3 + WO3r PASS at 1928bbf9. Merge main into wp/X10G (check `scripts/registry_builtin.py --check` and the
+   moved-pin tests after), then X10G close-out (WO4, Sonnet; registration §13 row 4; brief to write).
 2. **X09-WO5** (opus-engineer, `docs/briefs/LINE07-X09-WO5.md` with its 12-17 addendum; wp/X09 f95b3039): a fresh
    launch, about 60-70 min of runs. Then X09 close-out, reviewer (incl. X09-WO2-1 beta naming), CI, merge.
 3. Then: X11-WO1 (Opus; ADR 0061 Am. 1 Accepted, brief to write from X11-registration §12), X17-WO1, PrISMa WO1/WO2,
