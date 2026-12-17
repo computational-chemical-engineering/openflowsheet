@@ -342,3 +342,53 @@ Brief `docs/briefs/LINE07-X09-WO3.md`. Commits: 2b8f323f (FL1 split), eefe0d5e (
   surface (`tests/test_t07_*.py tests/test_t08_w2_*.py tests/test_m07a_surface_chain.py`) 2545 passed, 28 skipped;
   F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42; nothing moved);
   `scripts/registry_builtin.py --check` clean; ruff, ruff format, mypy clean on the touched files.
+
+## X09-WO7 (Amendment R1: round-2 trigger after C, box rerun; `opus-engineer`, 2026-12-17)
+
+- **X09-WO7-1** *Paydown of X09-WO5-8, structure only* (9fe0fb3c). `_anchor` takes the two compositions as one
+  argument and the diagnostics for the stages; `_continue` reads the path, the continuation record and the stages from
+  the diagnostics; `_march` takes the diagnostics. Calls, arguments and insertion order unchanged. `child_cont.py` debt
+  4.0 -> 1.0 (the 1.0 left is `_window`'s six parameters, the base's signature). Proof: T1-T5 unchanged and passing;
+  a probe at 9fe0fb3c (job `x09-wo7-paydown-probe`) reran run1 i01 (C + M), run1 i12 (hot C), run1 i39 (V5, n = 0) and
+  cold_march i22 bitwise equal to WO5's record (4/4; outcome, stage, stages, continuation, certificate without wall
+  time, tube_outlet, defect_round1, element_defect_rel); DG3 then covers every untriggered entry (WO7-4).
+- **X09-WO7-2** *The trigger* (adc78ce2). `PROFILE_C` id `M01-S123C-v2` plus `round2_after_C` (§8.3's text).
+  `_polish` calls `_round2_after_certificate` when `after_s3` returns `certificate` and `_round2_after_c` holds (path
+  not empty, `stages.S3.round2` None): the tail of `after_s3` verbatim on the same object, with
+  `record["trigger"] = "certificate"` and `certificate_round1` = the summary `after_s3` left in
+  `diagnostics.certificate`. DECISION: v3's own round 2 records carry no `trigger` key (`child.py` untouched);
+  `reactor_box.py` reads its absence as `defect`. T2 pins the member; five new T4 stub cases (trigger on the same
+  model, cert₂ refused -> `certificate`, round 2 unconverged -> `S3`, no path or cold march -> no round 2, base round 2
+  then cert₂ refused -> no second round 2). A refused certificate still reads the outlet, as the base does.
+- **X09-WO7-3** *Record* (15b790e6, 7c920099). WO5's record copied unchanged to `benchmarks/x09/reactor-box-wo5.json`
+  (its sha256 in the new record's `hashes.wo5_record`). Entries gain `round2_trigger` and `certificate_round1`;
+  the summary gains DG3 and DG4; T9 judges both from the record, the fired outlets against §8.1's probe T_out.
+- **X09-WO7-4** *Result: the selected box is W1.* Job `x09-wo7-box` (`~/.cache/line07/x09-wo7-box.log`), 12
+  workers, 2230 s elapsed (run 1 7914, run 2 7962, v3 boundary 1971, v3 direct 3008, cold march 5190 worker-s).
+  R1 W1 21/21 and W2 21/21 in each run; R2 122 ok entries, defect <= 2.11e-8, Ar/CH4 <= 6.12e-8; R3 21/21 (max 0.0);
+  DG0 21/21 bitwise; R4 61/61; R6 none; DG1 1.21e-7 over 36 inlets; DG2 none. DG3: the trigger fired exactly at
+  i10, i20, i35 (WO5's three refusals, both runs); 209 entries (93 single-run, both runs at the 58 other inlets)
+  bitwise WO5's. DG4: cert₁ 1.128e-3 / 1.099e-3 / 1.075e-3 -> one round-2 step -> cert₂ 2.23e-8 / 7.93e-8 / 5.06e-8;
+  outlet vs v3-direct 4.72e-8 / 6.29e-8 / 1.61e-8, vs cold march 2.84e-8 / 2.80e-8 / 1.61e-8; T_out bitwise the
+  probe's (795.6860266427276, 794.4600668233126, 783.2220804146035) in both runs. Margins: C 39 of 100, M 1625 of
+  4000 (as WO5). Slowest point 372 s.
+- **X09-WO7-5** *v4 registered* (fda0cc79) by `reactor_box.py --register`: hard_domain T_K [573.15, 773.15],
+  runner `child_cont.py` 15fb96f5…, profile `M01-S123C-v2`, `measured_path_independence_rel` 1.22e-7, document
+  sha256 075ff608…6ad9 (registry row added; nothing else moved). T5, T6, T8 (`tests/x09/test_x09_v4_variant.py`, WO5's
+  draft with the v2 id) and `test_m02_variants` G6 (b) with CURRENT_IDS (v3, v4).
+- **X09-WO7-6** *Finding for the reviewer: `timeout_s` 7560, not §5.3's expected 2000-3000 s.* §5.3's formula as
+  written: max(120, 3 × 372.2, 1.5 × (6000 × 0.8188 + 2 × 61.84)) = 7554.5 -> 7560. The rate term is the largest
+  seconds per pseudo-step of any stage, 0.819 s (run2 i08, a stage of one pseudo-step, a round 2 whose wall time
+  includes its setup); the median over entries is 0.262 s/step, which would give about 2500 s. WO5's record has the same
+  maximum (0.859 s), so it is the formula's reading, not WO7's change. Default taken: the formula as written (a longer
+  timeout never turns a refusal into a transient failure). Alternative: a rate over stages of more than one
+  pseudo-step. Reversible without runs: the timeout is computed from the record; re-register v4 before the merge.
+- **X09-WO7-7** *Ledger and WO5-3.* No ledger row (as X09-WO5-7). `child_cont.py` and its `CHILD_SCRIPTS` entry stay:
+  a box was selected, so X09-WO5-3's hold resolves to keep.
+- **X09-WO7-8** *Acceptance* (thread pins 1, at fda0cc79): `tests/x09` 95 passed; touched suites
+  (`test_m02_variants`, `test_m02_pymrm_child`, `test_m02_wo12b_v3`, `test_m02_experiments`, `test_x02_wo4_external`,
+  `test_t07_global_state`) 207 passed; `test_f1_builtin_identity` 6 passed; `registry_builtin.py --check` clean; F0
+  PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42; nothing moved); surface 2545 passed, 28
+  skipped; whole-tree `ruff check .` and `ruff format --check .` clean; mypy clean on the touched files. Codehealth
+  `diff --base main`: `child_cont.py` 0.0 -> 1.0 (was 4.0 at WO5); the branch FAIL line (711.50 -> 759.60) is
+  `multiphase.py` +47.0 and `v2_compiled_run.py` +0.1, earlier WOs' (X09-WO5-8). No push.
