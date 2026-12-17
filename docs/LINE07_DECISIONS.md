@@ -4008,3 +4008,10 @@ it. P1 code complete; next PERF-6.
   backend). Open question for the 0.8 planning, with the kernel work: amend D7.9 to "one authoritative implementation
   per method; C++-only methods tested against independent oracles". Default until amended: D7.9 stands. Needs an ADR
   amendment and the user's card when it is taken up; nothing changes in 0.7.
+- 2026-12-17 The user (chat): a batch interface for property methods, so that Python implementations can be reasonably
+  efficient too. Added to the 0.8 kernel item: one batched contract (arrays of T, P, n in; values and derivatives out;
+  per point independent, so batch N equals N single calls bitwise on one fingerprint) shared by Python (numpy) and
+  C++ implementations and by user-defined methods. Measured basis: PERF-P2 design note "P2-c batching", numpy PR at
+  batch 64 = 53 x per point; dropped there because a serial flash search offers batches of 2 to 6 (about 3 x). The
+  gain comes from callers with many independent states (flowsheet iterate, trial starts, Jacobian columns,
+  certification points, sweeps and studies); which callers can batch is a premise check for the 0.8 design pass.
