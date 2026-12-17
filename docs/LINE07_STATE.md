@@ -79,9 +79,8 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-17 ~23:05Z):
+Running at this write (12-18, after the last agent reported): no agent. Only:
 - (X09-WO6 PASS at b2c1e8b1; next for X09: write and launch the X09 reviewer brief.)
-- PRISMA-WO3b (sonnet-implementer, wp/PRISMA from f801185b, `docs/briefs/LINE07-PRISMA-WO3.md` incl. relaunch section).
 - X11 CI run 50159229878 at wp/X11 c5a28525 (orchestrator poll shell; if lost: `gh run view 50159229878`, poll <= 300 s).
 
 Order (judge each report on its brief's acceptance; spot-check one number; log in LINE07_DECISIONS):
@@ -94,7 +93,7 @@ Order (judge each report on its brief's acceptance; spot-check one number; log i
 3. **X17**: WO1-WO5 and FIX part 1 PASS (wp/X17 dc6b5284). Part 2 (M2 routing + ADR 0068 X17-A3 sentence + ADR 0019
    Am. 20 corrected text, brief `docs/briefs/LINE07-X17-FIX.md` part 2) waits on card `ofs-line07-x17-routing`
    (A/B/C; rec A). On VERIFIED: launch part 2 fresh (opus), then merge main, CI, merge.
-4. **PrISMa**: WO1 PASS (b2467c1e); R1 rulings §14 (f801185b); WO3b running; card `ofs-line07-prisma-r1` (rec A) gates
+4. **PrISMa**: WO1 PASS (b2467c1e); R1 rulings §14 (f801185b); WO3b PASS (6332eb02); card `ofs-line07-prisma-r1` (rec A) gates
    the merge. Then WO2 (opus: composition wiring rule 0 + flash with sorbent at PH, A9-A15, A20), reviewer (WO1-F1 A3
    margin), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
 5. **W3**: W3-WO2a (grammar, opus; merge main into wp/W3 first, regenerate builtin-sha256.txt), W3-WO3a after X09's
