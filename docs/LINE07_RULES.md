@@ -114,3 +114,12 @@
 - **Admission is public:** an edit to a method's `coverage.feed` (or any input of `registry/capability.py`'s
   selection) changes which triples are admitted; list the affected triples in the work order's report for the
   reviewer (triage 2.1e).
+- **Code health (the user, 2026-12-17, chat: "codehealth is decreasing. Do you keep codehealth into account for new
+  parts of the code?"; DECISION LINE07-CH-1).** Every work order that touches `src/` runs
+  `/home/eajfpeters/Code/OpenFlowsheet/.venv-codehealth/bin/codehealth diff --base main --head HEAD` in its worktree
+  before its last commit and reports the summary line (debt before -> after over touched files) plus each file whose
+  debt rose. Debt does not rise without cause: split a function that grew past the tool's limits, reuse a helper instead
+  of copying, keep new modules small. Where the numerics or a frozen interface force a rise, log a DECISION in the
+  package file with the file, the rise, the reason, and the paydown item it goes to. The `reviewer` checks the diff's
+  rises as a should-fix finding. A work order that raises debt with no logged reason is a miss on its acceptance.
+  Moving or restructuring code never changes numerics (F0 and the touched tests bitwise).

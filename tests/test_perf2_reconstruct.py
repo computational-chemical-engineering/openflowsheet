@@ -60,6 +60,10 @@ PRIOR_REGISTRY_PIN: Final = "1134d5d6ee2ed1ca9d6a847e6a7066bdef7203354a3114b1c92
 #: with it (wp/STAB1 close-out).
 STAB1_TRIAL_SET: Final = ("stability_trial_set", "F5-trials-v2", "1.0.0")
 WITH_STAB1_REGISTRY_PIN: Final = "47375d80ed3dc6800e108a8dfd33c2321586cf32958f5fa89b6952c99ebde90c"
+#: The data source whose implementation module E0 changed after PERF-2 (DECISION E0-3:
+#: `records/importers/legacy.py`, libyaml parse; built-in pin 7887fe75 -> 84ab0c02): its
+#: `self_sha256` is restored to the P0 sources' value with the method's (DECISION POLE0-CI1-1).
+LEGACY_YAML: Final = ("data_source", "legacy-yaml", "1.0.0")
 #: The pack's listing digest, independently verified by codex (PERF-2b-RES).
 PACK_LISTING_SHA256: Final = "ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316"
 #: Re-taken on wp/X10G (ruling S1-R2 (a), `max_components`): 384910f3 -> 5f1ec715.
@@ -223,13 +227,17 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
 
     with tempfile.TemporaryDirectory() as tmp:
         old = reconstruct.sources_at(reconstruct.P0_SHA, Path(tmp))
+        e0 = reconstruct.self_at(Path(tmp), [LEGACY_YAML])
     # STAB1-WO1 registered `F5-trials-v2` after PERF-2 (ADR 0064 Amendment 5, D2.11; re-taken on
-    # wp/STAB1, ADR 0080 D4): the head holds it, so it is left out with PERF-2's own change
-    restored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET}))
+    # wp/STAB1, ADR 0080 D4): the head holds it, so it is left out with PERF-2's own change.
+    # E0 changed `legacy-yaml`'s implementation after PERF-2 (DECISION E0-3): restored with it.
+    restored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET}), e0)
     pin = (ROOT / "tests/fixtures/registry/builtin-sha256.txt").read_text("utf-8").strip()
     assert restored["head_registry_sha256"] == pin != PRIOR_REGISTRY_PIN
     assert restored["registry_sha256"] == PRIOR_REGISTRY_PIN
-    assert reconstruct.without_perf2(old)["registry_sha256"] == WITH_STAB1_REGISTRY_PIN
+    assert reconstruct.without_perf2(old, moved=e0)["registry_sha256"] == WITH_STAB1_REGISTRY_PIN
+    unrestored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET}))
+    assert unrestored["registry_sha256"] != PRIOR_REGISTRY_PIN  # E0's move is load-bearing
     import hashlib
 
     assert hashlib.sha256(canonical_json(restored["snapshot"])).hexdigest() == P0_SNAPSHOT_SHA256

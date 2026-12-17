@@ -348,6 +348,49 @@ def energy_closure(
     return supplied - (sum(enthalpy[s] for s in products) - sum(enthalpy[s] for s in feeds))
 
 
+def th_c1_expected(reference: Mapping[str, Any]) -> dict[str, tuple[float, float]]:
+    """S11.A59's state columns against the reference cycle, `column -> (value, bound)`: the
+    pump, boiler and turbine duties within 1e-7 relative (`f0_anchors.py` reads them too)."""
+    return {
+        column: (reference[key], 1e-7 * abs(reference[key]))
+        for column, key in (("P.W", "W_pump"), ("B.Q", "Q_boiler"), ("T.W", "W_turbine"))
+    }
+
+
+def th_r1_expected(reference: Mapping[str, Any]) -> dict[str, tuple[float, float]]:
+    """S11.A61's state columns against the reference script's sequential-modular solution,
+    `column -> (value, bound)`: every stream's flow within 1e-6 relative and T within 1e-5 K, the
+    drum's vapour and the pump's work within 1e-6 relative (`f0_anchors.py` reads them too)."""
+    expected = {
+        "S2": reference["mixer_outlet"],
+        "S3": reference["heater_outlet"],
+        "S4": reference["drum"],
+        "S7": reference["pump_outlet"],
+    }
+    drum = reference["drum"]
+    flows = {
+        **{stream: entry["n"] for stream, entry in expected.items()},
+        "S1": 1.0,
+        "S5": drum["V"],
+        "S6": drum["L"],
+        "S8": reference["recycle"]["n"],
+        "S9": reference["purge"]["n"],
+    }
+    temperatures = {
+        **{stream: entry["T"] for stream, entry in expected.items()},
+        "S5": drum["T"],
+        "S6": drum["T"],
+        "S8": reference["pump_outlet"]["T"],
+        "S9": reference["pump_outlet"]["T"],
+    }
+    return {
+        **{f"{stream}.n.H2O": (flow, 1e-6 * flow) for stream, flow in flows.items()},
+        **{f"{stream}.T": (temperature, 1e-5) for stream, temperature in temperatures.items()},
+        "S4.sat.V": (drum["V"], 1e-6 * drum["V"]),
+        "P.W": (reference["W_pump"], 1e-6 * reference["W_pump"]),
+    }
+
+
 def test_a59_th_c1_rankine() -> None:
     """S11.A59: CONVERGED and every C5 check passing; the cycle's energy closes within 5 τ_E;
     (−W_t − W_p)/Q_b equals CoolProp's reference cycle within 1e-7 relative."""
@@ -361,8 +404,8 @@ def test_a59_th_c1_rankine() -> None:
     reference = FLOWSHEETS["TH-C1"]
     efficiency = (-state["T.W"] - state["P.W"]) / state["B.Q"]
     assert abs(efficiency - reference["efficiency"]) <= 1e-7 * reference["efficiency"]
-    for column, key in (("P.W", "W_pump"), ("B.Q", "Q_boiler"), ("T.W", "W_turbine")):
-        assert abs(state[column] - reference[key]) <= 1e-7 * abs(reference[key]), column
+    for column, (value, bound) in th_c1_expected(reference).items():
+        assert abs(state[column] - value) <= bound, column
     beta = state["S4.sat.V"] / state["S4.n.H2O"]
     assert abs(beta - reference["turbine_outlet"]["beta"]) <= 1e-7
 
@@ -398,34 +441,8 @@ def test_a61_th_r1_recycle() -> None:
     all_pass(document, state)
     assert abs(energy_closure(document, state, ("S1",), ("S5", "S9"))) <= 5.0 * TAU_E
     reference = FLOWSHEETS["TH-R1"]
-    expected = {
-        "S2": reference["mixer_outlet"],
-        "S3": reference["heater_outlet"],
-        "S4": reference["drum"],
-        "S7": reference["pump_outlet"],
-    }
-    drum = reference["drum"]
-    flows = {
-        **{stream: entry["n"] for stream, entry in expected.items()},
-        "S1": 1.0,
-        "S5": drum["V"],
-        "S6": drum["L"],
-        "S8": reference["recycle"]["n"],
-        "S9": reference["purge"]["n"],
-    }
-    for stream, flow in flows.items():
-        assert abs(state[f"{stream}.n.H2O"] - flow) <= 1e-6 * flow, stream
-    temperatures = {
-        **{stream: entry["T"] for stream, entry in expected.items()},
-        "S5": drum["T"],
-        "S6": drum["T"],
-        "S8": reference["pump_outlet"]["T"],
-        "S9": reference["pump_outlet"]["T"],
-    }
-    for stream, temperature in temperatures.items():
-        assert abs(state[f"{stream}.T"] - temperature) <= 1e-5, stream
-    assert abs(state["S4.sat.V"] - drum["V"]) <= 1e-6 * drum["V"]
-    assert abs(state["P.W"] - reference["W_pump"]) <= 1e-6 * reference["W_pump"]
+    for column, (value, bound) in th_r1_expected(reference).items():
+        assert abs(state[column] - value) <= bound, column
     assert 0.1 < state["S4.sat.V"] / state["S4.n.H2O"] < 0.9
 
 

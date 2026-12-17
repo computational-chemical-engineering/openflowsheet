@@ -11363,3 +11363,39 @@ harvest:
   class: P
   to: []
   note: "process note: E-VS1-10.7 ambiguous case recorded miss (VS1-WO4-Q1), for the STAB1 reviewer"
+- manifest: evidence/POL/c39f3d9743ea1ef66af1a122b177bbd33a6c03ac/manifest.json
+  item: limitations[0]
+  sha256: c5bcf42fb680a421b75d47a3d2b4682ba270dcfb5044857985e9f4ccb4ae204a
+  class: P
+  to: []
+  note: "process note: POL evidence scope (tested not reviewed, review fixes not re-reviewed, no numerical sign-off), for the POL reviewer"
+- manifest: evidence/POL/c39f3d9743ea1ef66af1a122b177bbd33a6c03ac/manifest.json
+  item: limitations[1]
+  sha256: df4f146fc525842f0a9f7beb6f5238434a193cd2e591131739461398bbad993d
+  class: P
+  to: []
+  note: "process note: POL evidence on the shared POL and E0 branch (head after merge, proof cited from wp/POL), for the POL reviewer"
+- manifest: evidence/POL/c39f3d9743ea1ef66af1a122b177bbd33a6c03ac/manifest.json
+  item: limitations[2]
+  sha256: ef28f65c155177a2ce29d536ca6019dad9dc5e7c7eef6c17dcdca40c8a7df1b8
+  class: P
+  to: []
+  note: "process note: POL open items (D4.4 identity members only; ADR 0080 Amendment 1 items in 2fcd1708, card open), for the design lane"
+- manifest: evidence/E0/c39f3d9743ea1ef66af1a122b177bbd33a6c03ac/manifest.json
+  item: limitations[0]
+  sha256: 82f08a1d35c2bd87c38f62cfd78e9f71463df02119b5f7e8f5e8949d40855ac9
+  class: P
+  to: []
+  note: "process note: E0 evidence scope (tested not reviewed, review fix not re-reviewed, no numerical sign-off), for the E0 reviewer"
+- manifest: evidence/E0/c39f3d9743ea1ef66af1a122b177bbd33a6c03ac/manifest.json
+  item: limitations[1]
+  sha256: 01f95b548840443a3197e349b1917bb4e4fc35053e2db8bb6492a26f9cb17238
+  class: P
+  to: []
+  note: "process note: E0 evidence on the shared POL and E0 branch (timings from 8d41ab21, not re-timed on the merged head), for the E0 reviewer"
+- manifest: evidence/E0/c39f3d9743ea1ef66af1a122b177bbd33a6c03ac/manifest.json
+  item: limitations[2]
+  sha256: c4979e321fb57f85de5c6205a42a91177265fea8d976a78533a7172174839889
+  class: P
+  to: []
+  note: "process note: E0 registry_sha256 re-take (E0-3, pre-1.0 policy; bundles recorded before E0 with legacy-yaml differ), for the E0 reviewer"
