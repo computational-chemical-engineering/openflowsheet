@@ -4469,3 +4469,7 @@ it. P1 code complete; next PERF-6.
   refusal reuses transport_out_of_domain), -2 (fresh CoolProp state per call, 105 us/state).
 - Launched X17-WO4 (opus-engineer, wp/X17 cd4da279, `docs/briefs/LINE07-X17-WO4.md`): lint debt of the two scripts
   (per-file-ignores in the SYN-001 form, output byte-identical), then exposure (E1-E3).
+- 19:15Z: orchestrator surface rerun at wp/X11 0ecfa3e4 (x11, f4, f8 evidence, t07, t08_w2, m07a chain, f1 identity):
+  2 failed (the two held reds), 2801 passed, 28 skipped. **X11-WO3 PASS.** Launched X11-WO5 close-out
+  (sonnet-implementer, `docs/briefs/LINE07-X11-WO5.md`); then X11's reviewer pass (questions: V17-c3 effect_classes
+  row; fit_record.md design review; E4 released-codes freeze; c_18 numbering with X17) and the human description card.
