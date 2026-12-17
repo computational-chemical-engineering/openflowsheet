@@ -4541,3 +4541,6 @@ it. P1 code complete; next PERF-6.
   test's only open item: "fit_record: human pending". DECISION-REQUEST `ofs-line07-x11-desc-human` sent to hub (text
   verbatim; A record the user's review at ca6f9fde; B comments to a fix round). wp/X11 is not pushed until it is
   recorded (CI would be red on T08.A18).
+- 20:10Z: hub filed `ofs-line07-x11-desc-human` (rec A); its flag on "a legacy. source id" answered: intentional (the
+  reserved `legacy.` prefix); a wording change is B. Launched PRISMA-WO1 (opus-engineer, wp/PRISMA 8fca10ed,
+  `docs/briefs/LINE07-PRISMA-WO1.md`; premise check Q2 first).
