@@ -489,18 +489,21 @@ def _transport_rows(substreams: Sequence[Mapping[str, Any]], notes: _Footnotes) 
     prints as `-` with its footnote. None for a table read without `transport`."""
     keyed: dict[str, list[Mapping[str, Any] | None]] = {}
     for column, sub in enumerate(substreams):
-        for phase in sub["phases"]:
-            family = phase["id"]["family"]
-            for item, found in phase.get("transport", {}).items():
-                cells = found if isinstance(found, list) else [found]
-                for cell in cells:
-                    name = "D[" + ",".join(cell["pair"]) + "]" if "pair" in cell else item
-                    unit = _TRANSPORT_UNITS[item]
-                    row = keyed.setdefault(f"{name}[{family}] [{unit}]", [None] * len(substreams))
-                    row[column] = cell
+        for label, cell in _transport_cells(sub):
+            keyed.setdefault(label, [None] * len(substreams))[column] = cell
     return [
         _row(label, [_transport_cell(c, notes) for c in cells]) for label, cells in keyed.items()
     ]
+
+
+def _transport_cells(substream: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[str, Any]]]:
+    """Each transport cell of a substream's phases with its row label."""
+    for phase in substream["phases"]:
+        family = phase["id"]["family"]
+        for item, found in phase.get("transport", {}).items():
+            for cell in found if isinstance(found, list) else [found]:
+                name = "D[" + ",".join(cell["pair"]) + "]" if "pair" in cell else item
+                yield f"{name}[{family}] [{_TRANSPORT_UNITS[item]}]", cell
 
 
 def _transport_cell(cell: Mapping[str, Any] | None, notes: _Footnotes) -> str:

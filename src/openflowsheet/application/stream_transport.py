@@ -69,20 +69,18 @@ type Cell = dict[str, Any]
 def routes() -> dict[str, str | None]:
     """`<item>@<FAMILY>` -> the source it routes to, `None` where no source serves it: D3's rule
     (`compose.route_items`) over `SOURCES` with `ASSIGN`, the specific key first."""
-    routed: dict[str, str | None] = {}
-    for item in ITEMS:
-        for family in _FAMILIES:
-            key = f"{item}@{family}"
-            serving = [
-                source
-                for source in SOURCES
-                if item in _SERVED[source][0] and family in _SERVED[source][1]
-            ]
-            chosen = ASSIGN.get(key) or (ASSIGN.get(item) if ASSIGN.get(item) in serving else None)
-            if chosen is None and len(serving) > 1:
-                raise AssertionError(f"ASSIGN leaves {key} in conflict: {serving}")
-            routed[key] = chosen if chosen is not None else (serving[0] if serving else None)
-    return routed
+    return {f"{item}@{family}": _route(item, family) for item in ITEMS for family in _FAMILIES}
+
+
+def _route(item: str, family: str) -> str | None:
+    serving = [s for s in SOURCES if item in _SERVED[s][0] and family in _SERVED[s][1]]
+    bare = ASSIGN.get(item)
+    chosen = ASSIGN.get(f"{item}@{family}") or (bare if bare in serving else None)
+    if chosen is not None:
+        return chosen
+    if len(serving) > 1:
+        raise AssertionError(f"ASSIGN leaves {item}@{family} in conflict: {serving}")
+    return serving[0] if serving else None
 
 
 def _refused(code: str, params: Mapping[str, Any]) -> Cell:
