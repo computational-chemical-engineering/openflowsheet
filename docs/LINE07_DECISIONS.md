@@ -4635,3 +4635,4 @@ it. P1 code complete; next PERF-6.
   pre-existing import-untyped. **Part 1 PASS.** X17-FIX-5 (B1 `not_applicable` with "verified" in its description;
   the schema enum has no "verified") accepted: no schema change for a reported, ungated check. Part 2 waits on card
   `ofs-line07-x17-routing` (brief fresh on VERIFIED; the part-1 agent has ended).
+- 22:17Z: launched PRISMA-WO3 (sonnet-implementer, wp/PRISMA b2467c1e, `docs/briefs/LINE07-PRISMA-WO3.md`): records, refusals A16/A17/A19, property-name mapping for WO1-2; composition wiring left to WO2.
