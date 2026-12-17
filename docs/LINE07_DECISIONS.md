@@ -4242,3 +4242,10 @@ it. P1 code complete; next PERF-6.
   1 xfailed at base and head; F0 PASS; surface 2545. Table v3 is Amendment 8 (3): wp/X10G merges after card am8.
   Mutation scripts kept at ~/.cache/line07/x10g_{mutations,m6}.py. X10G-WO2 launched (sonnet-implementer),
   `docs/briefs/LINE07-X10G-WO2.md`. Running: X09-WO3, X10G-WO2; CI 49981808796.
+- 2026-12-17 06:54Z X09-WO3 judged: Part 1 PASS (FL1 split; 5 failures fixed, A13 (b) 16 evaluations; m1, m2 caught).
+  Part 2 PASS on A12, A14, A15 (worst 3.75 % Δh_vap), A16; **A13 as registered MISS**: std.flash with T
+  specification on the public route raises KeyError('t_flash~x[T]') at v2_compiled_run.py:577 (untyped; route
+  defect); the engineer's Q = 0 substitute reaches the same state but is not the registered case; strict xfail
+  (X09-WO3-1). Orchestrator rerun tests/x09 44 passed 1 xfailed. Fix WO `docs/briefs/LINE07-X09-WO3b.md` (Opus).
+  wp/X09 c91a576c. X09-WO5 brief written (`docs/briefs/LINE07-X09-WO5.md`). Draining agents for a context reset:
+  no new launch until X10G-WO2 reports.
