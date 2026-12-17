@@ -1,0 +1,1721 @@
+{
+ "source": "F5 cold (benchmarks/x08/changeset.json, default policy), wp/PERF 65c67bcd, Python path",
+ "operands": [
+  {
+   "first_call": 30,
+   "calls": 3,
+   "ln_phi": [
+    [
+     "0x1.36a734c1d8a2ap+2",
+     "0x1.cc1e204a79278p-1"
+    ],
+    [
+     "0x1.15fd106fc96cep-8",
+     "-0x1.d48e8de9ef4d1p-6"
+    ],
+    [
+     "0x1.96627eb23d600p-4",
+     "0x1.0a83ec207f5c3p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7b67620aac13fp+4",
+    "0x1.d5415712fb160p+4",
+    "0x1.975f469e6a4a8p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 31,
+   "calls": 3,
+   "ln_phi": [
+    [
+     "0x1.3684acdb3a8f5p+2",
+     "0x1.cc20aa52da048p-1"
+    ],
+    [
+     "0x1.baa766bca8ef0p-9",
+     "-0x1.cdfc1b0798134p-6"
+    ],
+    [
+     "0x1.96627eb23d6c0p-4",
+     "0x1.0a83ec207f5f4p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.797908e3e1822p+4",
+    "0x1.d622af7d5d29fp+4",
+    "0x1.96401accbd3f8p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 2
+  },
+  {
+   "first_call": 32,
+   "calls": 3,
+   "ln_phi": [
+    [
+     "0x1.36841cea60a7ap+2",
+     "0x1.cc20b58032700p-1"
+    ],
+    [
+     "0x1.b9ca9f2f52138p-9",
+     "-0x1.cdee93d8deb9dp-6"
+    ],
+    [
+     "0x1.96627eb23d700p-4",
+     "0x1.0a83ec207f5f1p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7974cdd663259p+4",
+    "0x1.d624979676f2ap+4",
+    "0x1.963db293f64fcp+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 33,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.36841a444ce2ap+2",
+     "0x1.cc20b5b4e5588p-1"
+    ],
+    [
+     "0x1.b9c8ef8bf4e80p-9",
+     "-0x1.cdee796343d74p-6"
+    ],
+    [
+     "0x1.96627eb23d700p-4",
+     "0x1.0a83ec207f5f1p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7974c530ae644p+4",
+    "0x1.d6249b76277f1p+4",
+    "0x1.963dad83d7cabp+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 2
+  },
+  {
+   "first_call": 34,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.36841a370140ep+2",
+     "0x1.cc20b5b5edde8p-1"
+    ],
+    [
+     "0x1.b9c8ec2de8c30p-9",
+     "-0x1.cdee792e6be99p-6"
+    ],
+    [
+     "0x1.96627eb23d700p-4",
+     "0x1.0a83ec207f5f1p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7974c51d80418p+4",
+    "0x1.d6249b7ea2071p+4",
+    "0x1.963dad77e65ebp+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 2
+  },
+  {
+   "first_call": 35,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.36161a9c4f140p+2",
+     "0x1.cc2aae3afcc08p-1"
+    ],
+    [
+     "0x1.2a7cf1aabccb0p-10",
+     "-0x1.b92c14cabdc8ep-6"
+    ],
+    [
+     "0x1.96627eb23d680p-4",
+     "0x1.0a83ec207f65ep+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7215ffd1aa9d6p+4",
+    "0x1.d962e02a9927dp+4",
+    "0x1.926f8ca6eeffep+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 36,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.368251636997ep+2",
+     "0x1.cc20d94f82ca0p-1"
+    ],
+    [
+     "0x1.b7a4117ca7788p-9",
+     "-0x1.cdcccb1e7803ap-6"
+    ],
+    [
+     "0x1.96627eb23d700p-4",
+     "0x1.0a83ec207f5f1p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.796a21dfb3623p+4",
+    "0x1.d62964f624006p+4",
+    "0x1.963798339f3adp+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 37,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.3616c73d07e32p+2",
+     "0x1.cc2a9c5cbfec8p-1"
+    ],
+    [
+     "0x1.2db95360a2788p-10",
+     "-0x1.b94de4e3d5dbbp-6"
+    ],
+    [
+     "0x1.96627eb23d680p-4",
+     "0x1.0a83ec207f65dp+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7223ab96cf25bp+4",
+    "0x1.d95cfc0e9d3a7p+4",
+    "0x1.92762289b5b43p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 38,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.368254214681ap+2",
+     "0x1.cc20d918ab628p-1"
+    ],
+    [
+     "0x1.b7a6ef8ed5b2cp-9",
+     "-0x1.cdccf83618b40p-6"
+    ],
+    [
+     "0x1.96627eb23d700p-4",
+     "0x1.0a83ec207f5f1p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.796a3036599f2p+4",
+    "0x1.d6295e8405802p+4",
+    "0x1.9637a06db5c8bp+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 39,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.3616101f9a417p+2",
+     "0x1.cc2aaf5119288p-1"
+    ],
+    [
+     "0x1.2a78ccd361c80p-10",
+     "-0x1.b92be9748cb4ep-6"
+    ],
+    [
+     "0x1.96627eb23d680p-4",
+     "0x1.0a83ec207f65ep+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7215ec7e03986p+4",
+    "0x1.d962e84812832p+4",
+    "0x1.926f823ec7b97p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 40,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.3682512d1e85ep+2",
+     "0x1.cc20d953c0d60p-1"
+    ],
+    [
+     "0x1.b7a40d90e5ae8p-9",
+     "-0x1.cdcccae0cf6a6p-6"
+    ],
+    [
+     "0x1.96627eb23d700p-4",
+     "0x1.0a83ec207f5f1p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.796a21c00e3a4p+4",
+    "0x1.d62965039e4c5p+4",
+    "0x1.9637981cd3a60p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 41,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.3616c73b967bbp+2",
+     "0x1.cc2a9c5ce6208p-1"
+    ],
+    [
+     "0x1.2db953682f1a8p-10",
+     "-0x1.b94de4e4249e8p-6"
+    ],
+    [
+     "0x1.96627eb23d680p-4",
+     "0x1.0a83ec207f65dp+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7223ab96a9b25p+4",
+    "0x1.d95cfc0ea5352p+4",
+    "0x1.9276228979484p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 42,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.3615b5c7f59d1p+2",
+     "0x1.cc2ab8adfbb78p-1"
+    ],
+    [
+     "0x1.2f3aca85ec2f8p-10",
+     "-0x1.b95d9bff1279bp-6"
+    ],
+    [
+     "0x1.96627eb23d680p-4",
+     "0x1.0a83ec207f65dp+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7229c235a41f8p+4",
+    "0x1.d95a547eafd52p+4",
+    "0x1.9278e967b5d05p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 43,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.36824e1d26b49p+2",
+     "0x1.cc20d991032d0p-1"
+    ],
+    [
+     "0x1.b7a83c32e3bdcp-9",
+     "-0x1.cdcd0ca4fefeep-6"
+    ],
+    [
+     "0x1.96627eb23d700p-4",
+     "0x1.0a83ec207f5f1p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.796a34fb14540p+4",
+    "0x1.d6295c43be534p+4",
+    "0x1.9637a27f9b04dp+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 2
+  },
+  {
+   "first_call": 44,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.36161142f7180p+2",
+     "0x1.cc2aaf32ea1f0p-1"
+    ],
+    [
+     "0x1.2a7ebcddde340p-10",
+     "-0x1.b92c278cfca6fp-6"
+    ],
+    [
+     "0x1.96627eb23d680p-4",
+     "0x1.0a83ec207f65ep+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.72160599a92a5p+4",
+    "0x1.d962dd7612797p+4",
+    "0x1.926f8e52e8e48p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 45,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.3615b3d40149fp+2",
+     "0x1.cc2ab8e1d1820p-1"
+    ],
+    [
+     "0x1.2f3dfcd3e04e0p-10",
+     "-0x1.b95dbd587ab19p-6"
+    ],
+    [
+     "0x1.96627eb23d680p-4",
+     "0x1.0a83ec207f65dp+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7229cf2ee022dp+4",
+    "0x1.d95a4ed855ad3p+4",
+    "0x1.9278ef5c60581p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 46,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.3615ace717d21p+2",
+     "0x1.cc2ab999a4000p-1"
+    ],
+    [
+     "0x1.2f39660ca2968p-10",
+     "-0x1.b95d8d77f2da3p-6"
+    ],
+    [
+     "0x1.96627eb23d680p-4",
+     "0x1.0a83ec207f65dp+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7229babee1833p+4",
+    "0x1.d95a578586438p+4",
+    "0x1.9278e4d3c30a4p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 47,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.36824deea63aep+2",
+     "0x1.cc20d994a5668p-1"
+    ],
+    [
+     "0x1.b7a83abe27ed4p-9",
+     "-0x1.cdcd0c8e19a40p-6"
+    ],
+    [
+     "0x1.96627eb23d700p-4",
+     "0x1.0a83ec207f5f1p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.796a34e90e02ap+4",
+    "0x1.d6295c4b2db4ap+4",
+    "0x1.9637a2711fc26p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 48,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.3616c71f16797p+2",
+     "0x1.cc2a9c5fd8bc0p-1"
+    ],
+    [
+     "0x1.2db950468da08p-10",
+     "-0x1.b94de4c372e19p-6"
+    ],
+    [
+     "0x1.96627eb23d680p-4",
+     "0x1.0a83ec207f65dp+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7223ab844149fp+4",
+    "0x1.d95cfc15f74b7p+4",
+    "0x1.9276227d6bd4dp+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 49,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.36825420a9498p+2",
+     "0x1.cc20d918b7ab0p-1"
+    ],
+    [
+     "0x1.b7a6ef8b518a8p-9",
+     "-0x1.cdccf835e176ap-6"
+    ],
+    [
+     "0x1.96627eb23d700p-4",
+     "0x1.0a83ec207f5f1p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.796a303623610p+4",
+    "0x1.d6295e841b9bdp+4",
+    "0x1.9637a06d88896p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 50,
+   "calls": 15,
+   "ln_phi": [
+    [
+     "0x1.368411a7f601ap+2",
+     "0x1.cc20b66039698p-1"
+    ],
+    [
+     "0x1.b9c4bc8094360p-9",
+     "-0x1.cdee377ca24d0p-6"
+    ],
+    [
+     "0x1.96627eb23d700p-4",
+     "0x1.0a83ec207f5f1p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7974af2c19822p+4",
+    "0x1.d624a54be2c2bp+4",
+    "0x1.963da071bd5eep+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 71,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.36a734c1d8a2ap+2",
+     "0x1.cc1e204a79278p-1"
+    ],
+    [
+     "0x1.15fd106fc96d4p-8",
+     "-0x1.d48e8de9ef4cfp-6"
+    ],
+    [
+     "0x1.96627eb23d600p-4",
+     "0x1.0a83ec207f5c3p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7b67620aac10dp+4",
+    "0x1.d5415712fb17dp+4",
+    "0x1.975f469e6a479p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 72,
+   "calls": 12,
+   "ln_phi": [
+    [
+     "0x1.3684acdb3a8f5p+2",
+     "0x1.cc20aa52da048p-1"
+    ],
+    [
+     "0x1.baa766bca8edcp-9",
+     "-0x1.cdfc1b0798139p-6"
+    ],
+    [
+     "0x1.96627eb23d6c0p-4",
+     "0x1.0a83ec207f5f4p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.797908e3e1833p+4",
+    "0x1.d622af7d5d297p+4",
+    "0x1.96401accbd40ap+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 2
+  },
+  {
+   "first_call": 73,
+   "calls": 12,
+   "ln_phi": [
+    [
+     "0x1.36841cea60a7ap+2",
+     "0x1.cc20b58032700p-1"
+    ],
+    [
+     "0x1.b9ca9f2f5213cp-9",
+     "-0x1.cdee93d8deb9fp-6"
+    ],
+    [
+     "0x1.96627eb23d700p-4",
+     "0x1.0a83ec207f5f1p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7974cdd663259p+4",
+    "0x1.d624979676f2ap+4",
+    "0x1.963db293f64fcp+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 97,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.36a734c1d8a2ap+2",
+     "0x1.cc1e204a79278p-1"
+    ],
+    [
+     "0x1.15fd106fc96e2p-8",
+     "-0x1.d48e8de9ef4c9p-6"
+    ],
+    [
+     "0x1.96627eb23d600p-4",
+     "0x1.0a83ec207f5c3p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7b67620aac10dp+4",
+    "0x1.d5415712fb17dp+4",
+    "0x1.975f469e6a479p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 179,
+   "calls": 24,
+   "ln_phi": [
+    [
+     "0x1.36a734c1d8a2ap+2",
+     "0x1.cc1e204a79278p-1"
+    ],
+    [
+     "0x1.15fd106fc96d4p-8",
+     "-0x1.d48e8de9ef4cfp-6"
+    ],
+    [
+     "0x1.96627eb23d5c0p-4",
+     "0x1.0a83ec207f5c5p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7b67620aac117p+4",
+    "0x1.d5415712fb16fp+4",
+    "0x1.975f469e6a4a3p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 180,
+   "calls": 96,
+   "ln_phi": [
+    [
+     "0x1.3684acdb3a8f6p+2",
+     "0x1.cc20aa52da058p-1"
+    ],
+    [
+     "0x1.baa766bca8fd0p-9",
+     "-0x1.cdfc1b079813dp-6"
+    ],
+    [
+     "0x1.96627eb23d5c0p-4",
+     "0x1.0a83ec207f5f4p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.797908e3e1915p+4",
+    "0x1.d622af7d5d230p+4",
+    "0x1.96401accbd48cp+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 2
+  },
+  {
+   "first_call": 181,
+   "calls": 96,
+   "ln_phi": [
+    [
+     "0x1.36841cea60a7ap+2",
+     "0x1.cc20b58032700p-1"
+    ],
+    [
+     "0x1.b9ca9f2f52164p-9",
+     "-0x1.cdee93d8deb9ap-6"
+    ],
+    [
+     "0x1.96627eb23d680p-4",
+     "0x1.0a83ec207f5f2p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7974cdd663210p+4",
+    "0x1.d624979676f50p+4",
+    "0x1.963db293f64bep+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 182,
+   "calls": 96,
+   "ln_phi": [
+    [
+     "0x1.36841a444ce2ap+2",
+     "0x1.cc20b5b4e5580p-1"
+    ],
+    [
+     "0x1.b9c8ef8bf4e64p-9",
+     "-0x1.cdee796343d77p-6"
+    ],
+    [
+     "0x1.96627eb23d680p-4",
+     "0x1.0a83ec207f5f2p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7974c530ae62ep+4",
+    "0x1.d6249b76277eep+4",
+    "0x1.963dad83d7cf1p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 2
+  },
+  {
+   "first_call": 183,
+   "calls": 96,
+   "ln_phi": [
+    [
+     "0x1.36841a370140cp+2",
+     "0x1.cc20b5b5edde0p-1"
+    ],
+    [
+     "0x1.b9c8ec2de8c64p-9",
+     "-0x1.cdee792e6be96p-6"
+    ],
+    [
+     "0x1.96627eb23d680p-4",
+     "0x1.0a83ec207f5f2p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7974c51d8045ap+4",
+    "0x1.d6249b7ea2057p+4",
+    "0x1.963dad77e661cp+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 2
+  },
+  {
+   "first_call": 189,
+   "calls": 21,
+   "ln_phi": [
+    [
+     "0x1.36a734c1d8a2ap+2",
+     "0x1.cc1e204a79278p-1"
+    ],
+    [
+     "0x1.15fd106fc96dap-8",
+     "-0x1.d48e8de9ef4d0p-6"
+    ],
+    [
+     "0x1.96627eb23d5c0p-4",
+     "0x1.0a83ec207f5c5p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7b67620aac117p+4",
+    "0x1.d5415712fb16fp+4",
+    "0x1.975f469e6a4a3p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 214,
+   "calls": 45,
+   "ln_phi": [
+    [
+     "0x1.36a734c1d8a2ap+2",
+     "0x1.cc1e204a79278p-1"
+    ],
+    [
+     "0x1.15fd106fc96dap-8",
+     "-0x1.d48e8de9ef4cdp-6"
+    ],
+    [
+     "0x1.96627eb23d5c0p-4",
+     "0x1.0a83ec207f5c5p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7b67620aac117p+4",
+    "0x1.d5415712fb16fp+4",
+    "0x1.975f469e6a4a3p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 250,
+   "calls": 3,
+   "ln_phi": [
+    [
+     "0x1.36a734c1d8a2ap+2",
+     "0x1.cc1e204a79258p-1"
+    ],
+    [
+     "0x1.15fd106fc96d0p-8",
+     "-0x1.d48e8de9ef4d6p-6"
+    ],
+    [
+     "0x1.96627eb23d500p-4",
+     "0x1.0a83ec207f5c6p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7b67620aac116p+4",
+    "0x1.d5415712fb16fp+4",
+    "0x1.975f469e6a4f7p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 251,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.3684acdb3a8f7p+2",
+     "0x1.cc20aa52da048p-1"
+    ],
+    [
+     "0x1.baa766bca91c8p-9",
+     "-0x1.cdfc1b0798126p-6"
+    ],
+    [
+     "0x1.96627eb23d540p-4",
+     "0x1.0a83ec207f5f7p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.797908e3e18bap+4",
+    "0x1.d622af7d5d26dp+4",
+    "0x1.96401accbd435p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 2
+  },
+  {
+   "first_call": 252,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.36841cea60a7cp+2",
+     "0x1.cc20b580326e0p-1"
+    ],
+    [
+     "0x1.b9ca9f2f5213cp-9",
+     "-0x1.cdee93d8deba0p-6"
+    ],
+    [
+     "0x1.96627eb23d500p-4",
+     "0x1.0a83ec207f5f4p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7974cdd6633e6p+4",
+    "0x1.d624979676ec2p+4",
+    "0x1.963db293f6535p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 2
+  },
+  {
+   "first_call": 253,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.36841a444ce2ap+2",
+     "0x1.cc20b5b4e5568p-1"
+    ],
+    [
+     "0x1.b9c8ef8bf4e24p-9",
+     "-0x1.cdee796343d7fp-6"
+    ],
+    [
+     "0x1.96627eb23d500p-4",
+     "0x1.0a83ec207f5f4p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7974c530ae660p+4",
+    "0x1.d6249b76277eap+4",
+    "0x1.963dad83d7d12p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 2
+  },
+  {
+   "first_call": 254,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.36841a370140ep+2",
+     "0x1.cc20b5b5edde0p-1"
+    ],
+    [
+     "0x1.b9c8ec2de8d48p-9",
+     "-0x1.cdee792e6be9fp-6"
+    ],
+    [
+     "0x1.96627eb23d500p-4",
+     "0x1.0a83ec207f5f4p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7974c51d80588p+4",
+    "0x1.d6249b7ea1feep+4",
+    "0x1.963dad77e6678p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 2
+  },
+  {
+   "first_call": 255,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.3616d071cf1e3p+2",
+     "0x1.cc2a9b6901380p-1"
+    ],
+    [
+     "0x1.2db7726f71768p-10",
+     "-0x1.b94dd14655fa5p-6"
+    ],
+    [
+     "0x1.96627eb23d540p-4",
+     "0x1.0a83ec207f660p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7223a574ff97bp+4",
+    "0x1.d95cfee93205fp+4",
+    "0x1.927620adedd87p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 256,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.3682545253cc4p+2",
+     "0x1.cc20d914d6348p-1"
+    ],
+    [
+     "0x1.b7a6ee24a66d8p-9",
+     "-0x1.cdccf81fd93d0p-6"
+    ],
+    [
+     "0x1.96627eb23d640p-4",
+     "0x1.0a83ec207f5f2p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.796a303b4807bp+4",
+    "0x1.d6295e828cfb9p+4",
+    "0x1.9637a0752a3fap+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 257,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.36161020efc5bp+2",
+     "0x1.cc2aaf50f5c50p-1"
+    ],
+    [
+     "0x1.2a78ccd099cc8p-10",
+     "-0x1.b92be9746f9c2p-6"
+    ],
+    [
+     "0x1.96627eb23d5c0p-4",
+     "0x1.0a83ec207f660p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7215ec7e376f6p+4",
+    "0x1.d962e84803b81p+4",
+    "0x1.926f823f07d1bp+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 258,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.3614f955b49aep+2",
+     "0x1.cc2acc3bdd9b8p-1"
+    ],
+    [
+     "0x1.2bf05e4508bc0p-10",
+     "-0x1.b93b3fb09a601p-6"
+    ],
+    [
+     "0x1.96627eb23d640p-4",
+     "0x1.0a83ec207f65ep+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.721bde3a0b77dp+4",
+    "0x1.d96050b0fffc4p+4",
+    "0x1.927236525b105p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 259,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.36824b0f0ba27p+2",
+     "0x1.cc20d9ce20cc8p-1"
+    ],
+    [
+     "0x1.b7a5510e61d8cp-9",
+     "-0x1.cdccdebfde2c3p-6"
+    ],
+    [
+     "0x1.96627eb23d640p-4",
+     "0x1.0a83ec207f5f2p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.796a2652f7f7cp+4",
+    "0x1.d62962d97aab4p+4",
+    "0x1.96379a108e539p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 260,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.3616c70f7ad7cp+2",
+     "0x1.cc2a9c6175fb8p-1"
+    ],
+    [
+     "0x1.2db952df4e2f8p-10",
+     "-0x1.b94de4de8f7cfp-6"
+    ],
+    [
+     "0x1.96627eb23d540p-4",
+     "0x1.0a83ec207f660p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7223ab8c3151dp+4",
+    "0x1.d95cfc12309eap+4",
+    "0x1.9276227f66be7p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 261,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.3682542056461p+2",
+     "0x1.cc20d918be258p-1"
+    ],
+    [
+     "0x1.b7a6ef8d330a8p-9",
+     "-0x1.cdccf835ff012p-6"
+    ],
+    [
+     "0x1.96627eb23d640p-4",
+     "0x1.0a83ec207f5f2p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.796a303618a10p+4",
+    "0x1.d6295e841f31cp+4",
+    "0x1.9637a06d7a936p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 262,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.3616c74bc4d6dp+2",
+     "0x1.cc2a9c5b39af8p-1"
+    ],
+    [
+     "0x1.2db950d419db8p-10",
+     "-0x1.b94de4c938c46p-6"
+    ],
+    [
+     "0x1.96627eb23d540p-4",
+     "0x1.0a83ec207f660p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7223ab8ee8a39p+4",
+    "0x1.d95cfc125adc2p+4",
+    "0x1.92762287a5a55p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 263,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.3614fb5068dcap+2",
+     "0x1.cc2acc073e670p-1"
+    ],
+    [
+     "0x1.2bed346f57c90p-10",
+     "-0x1.b93b1ea19397fp-6"
+    ],
+    [
+     "0x1.96627eb23d640p-4",
+     "0x1.0a83ec207f65ep+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.721bd159a49dcp+4",
+    "0x1.d960564c6f0d3p+4",
+    "0x1.9272306b9da0dp+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 264,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.3615aaf557cbbp+2",
+     "0x1.cc2ab9cd40508p-1"
+    ],
+    [
+     "0x1.2f3cac5692ce0p-10",
+     "-0x1.b95dafa1e0545p-6"
+    ],
+    [
+     "0x1.96627eb23d540p-4",
+     "0x1.0a83ec207f65fp+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7229c80befb1bp+4",
+    "0x1.d95a51baffc21p+4",
+    "0x1.9278eaf09d3d5p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 265,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.36824de390763p+2",
+     "0x1.cc20d99583230p-1"
+    ],
+    [
+     "0x1.b7a83d945ed14p-9",
+     "-0x1.cdcd0cbab58ecp-6"
+    ],
+    [
+     "0x1.96627eb23d640p-4",
+     "0x1.0a83ec207f5f2p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.796a34f3f4209p+4",
+    "0x1.d6295c4613278p+4",
+    "0x1.9637a2761c76ep+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.8ffffffffffffp+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 266,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.36160ff4c23edp+2",
+     "0x1.cc2aaf5589648p-1"
+    ],
+    [
+     "0x1.2a78d67c2ecf0p-10",
+     "-0x1.b92be9d99123dp-6"
+    ],
+    [
+     "0x1.96627eb23d5c0p-4",
+     "0x1.0a83ec207f660p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7215ec9e8b114p+4",
+    "0x1.d962e839116e2p+4",
+    "0x1.926f82495036bp+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 267,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.3682512c39ff0p+2",
+     "0x1.cc20d953d2af8p-1"
+    ],
+    [
+     "0x1.b7a40d9849080p-9",
+     "-0x1.cdcccae14394cp-6"
+    ],
+    [
+     "0x1.96627eb23d640p-4",
+     "0x1.0a83ec207f5f2p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.796a21bffb063p+4",
+    "0x1.d6296503a3710p+4",
+    "0x1.9637981cb308ep+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 273,
+   "calls": 3,
+   "ln_phi": [
+    [
+     "0x1.36a734c1d8a2ap+2",
+     "0x1.cc1e204a79258p-1"
+    ],
+    [
+     "0x1.15fd106fc96c2p-8",
+     "-0x1.d48e8de9ef4d8p-6"
+    ],
+    [
+     "0x1.96627eb23d500p-4",
+     "0x1.0a83ec207f5c6p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7b67620aac116p+4",
+    "0x1.d5415712fb16fp+4",
+    "0x1.975f469e6a4f7p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  },
+  {
+   "first_call": 591,
+   "calls": 6,
+   "ln_phi": [
+    [
+     "0x1.36a734c1d8a2ap+2",
+     "0x1.cc1e204a79278p-1"
+    ],
+    [
+     "0x1.15fd106fc96e2p-8",
+     "-0x1.d48e8de9ef4cbp-6"
+    ],
+    [
+     "0x1.96627eb23d5c0p-4",
+     "0x1.0a83ec207f5c5p+5"
+    ]
+   ],
+   "z": [
+    "0x1.4000000000000p+5",
+    "0x1.e000000000000p+5"
+   ],
+   "beta_capped": [
+    "0x1.7b67620aac117p+4",
+    "0x1.d5415712fb16fp+4",
+    "0x1.975f469e6a4a3p+4"
+   ],
+   "beta_minimiser": [
+    "0x0.0p+0",
+    "0x1.9000000000000p+6",
+    "0x0.0p+0"
+   ],
+   "zero_slot_at_minimiser": 0
+  }
+ ]
+}

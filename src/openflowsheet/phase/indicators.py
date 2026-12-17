@@ -61,7 +61,7 @@ from openflowsheet.phase.trials import (
 from openflowsheet.phase.types import FlashError, Incipient, StabilityReport
 
 if TYPE_CHECKING:
-    from openflowsheet.methods.compose import ComposedProvider
+    from openflowsheet.material.point_eval import EvaluatingMethod
     from openflowsheet.methods.phase_model import PhaseModelEvaluator
 
 __all__ = [
@@ -116,7 +116,7 @@ class Indicators:
 
 
 def indicators(
-    method: ComposedProvider,
+    method: EvaluatingMethod,
     n: tuple[float, ...],
     temperature: float,
     pressure: float,

@@ -56,6 +56,7 @@ from openflowsheet.units_v2.types import (
     WiringV2,
     algebraic_row,
 )
+from openflowsheet.verify import v2_certificate
 from openflowsheet.verify.stream_point import StreamPointInput, stream_point_checks
 
 REFERENCE: Final = json.loads(
@@ -256,19 +257,28 @@ def test_f6s_a1_two_phase_feed_phase_check(
     sheet, problem, result = _feed_2ph()
     if shift is not None:
         moved, _ = SHIFTS[shift]
-        evaluate = MaterialModel.evaluate
+        # ADR 0081 D1: the verifier judges the captured claim, so the shift moves the claim
+        # (it moved the verifier's own `verify:` point's amounts before WO-VS1-2)
+        capture = v2_certificate._Verifier.capture
 
-        def shifted(self: MaterialModel, point: str, *args: Any, **kwargs: Any) -> Any:
-            found = evaluate(self, point, *args, **kwargs)
-            if not point.startswith("verify:"):
-                return found
-            amounts = tuple(
-                tuple(a + d for a, d in zip(x, dx, strict=True))
-                for x, dx in zip(found.phase_amounts, moved, strict=True)
-            )
-            return dataclasses.replace(found, phase_amounts=amounts)
+        def shifted(verifier: Any) -> Any:
+            claims = capture(verifier)
+            return {
+                point: claim
+                if isinstance(claim, str)
+                else dataclasses.replace(
+                    claim,
+                    slots=tuple(
+                        dataclasses.replace(
+                            slot, n=tuple(a + d for a, d in zip(slot.n, dx, strict=True))
+                        )
+                        for slot, dx in zip(claim.slots, moved, strict=True)
+                    ),
+                )
+                for point, claim in claims.items()
+            }
 
-        monkeypatch.setattr(MaterialModel, "evaluate", shifted)
+        monkeypatch.setattr(v2_certificate._Verifier, "capture", shifted)
     certificate = certified(sheet, problem, result)
     phase = _phase_checks(certificate)
     print(f"\nFEED 350 K ({shift}): {certificate.certificate.verification_status}; {phase}")

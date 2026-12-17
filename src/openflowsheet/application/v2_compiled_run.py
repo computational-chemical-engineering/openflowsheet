@@ -96,6 +96,7 @@ amounts; masses as `_mass`. Every acyclic problem has `trial_map = None`, the tr
 
 from __future__ import annotations
 
+import copy
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -126,8 +127,10 @@ from openflowsheet.material.model import (
 )
 from openflowsheet.material.phase_id import render_phase_set
 from openflowsheet.material.scales import EnergyScales, PolicyScalesError, energy_scales
+from openflowsheet.material.state import EvaluationState, StreamState
 from openflowsheet.material.vid import VariableId
 from openflowsheet.methods.compose import ComposedProvider, CompositionRefusedError
+from openflowsheet.methods.description import MethodDescription
 from openflowsheet.methods.lock_view import DataLock
 from openflowsheet.methods.native import NativeProvider, compose_method
 from openflowsheet.numerics.newton import TrialMap
@@ -141,6 +144,7 @@ from openflowsheet.phase.contract import (
     solve,
 )
 from openflowsheet.phase.labels import label
+from openflowsheet.phase.reuse import EXACT_REUSE
 from openflowsheet.records.lock import (
     build_lock,
     data_lock_sha256,
@@ -152,6 +156,14 @@ from openflowsheet.registry import FactoryRefusedError, Registry, default_regist
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.revision_v2 import RevisionV2, parse
 from openflowsheet.run.solution_state import document_v2
+from openflowsheet.thermo import (
+    FlashRequest,
+    FlashResult,
+    PropertyCapabilities,
+    PropertyRequest,
+    PropertyResult,
+)
+from openflowsheet.thermo.cache import ExactPropertyCache
 from openflowsheet.units import UnitConversionError, convert_input_value, normalize_zero
 from openflowsheet.units_v2 import forms as zero_flow
 from openflowsheet.units_v2 import reactivation
@@ -183,6 +195,7 @@ from openflowsheet.units_v2.types import (
     ZeroFlowFormInstance,
 )
 from openflowsheet.verify.phase_report import (
+    UNSUPPORTED_REASONS,
     PhaseReport,
     PhaseStabilityEntry,
     PointPhaseReport,
@@ -223,6 +236,64 @@ def _unavailable(construct: str, foundation: str) -> Coded:
 
 # -- the lock and the material model --
 
+#: PERF-5 (PERF-plan §5 P1-6, codex PERF-5a-RES): the delegating methods whose answers go through
+#: the exact property cache. PERF-5b-1 (PERF-R finding 2, codex PERF-R-RES A): IAPWS-95 only, the
+#: one method with a measured net saving (FB-04); the key costs about 70 us a call, so
+#: `composed.pr-c1-v1` breaks even near 80 % hits and `composed.wilson-ig-v2` loses even on a hit.
+#: Not `composed.coolprop-heos-v1` (its `AbstractState` carries state between calls, OQ-6) and no
+#: native method.
+_CACHED_METHODS: Final[frozenset[str]] = frozenset({"composed.iapws95-v1"})
+
+
+class _CachedComposition(ComposedProvider):
+    """A composed provider whose answers come through its own exact property cache (P1-6).
+
+    A `ComposedProvider` still, so `delegated_face.py`'s type dispatch holds; `describe()` and
+    `describe_method()` are the composed provider's, unchanged. `evaluate_phase` and `flash` go
+    through one `ExactPropertyCache` per instance, so the solver's composition and each verifier
+    fresh composition hold their own (I2). It stores `ok` results only (I5) and keeps them private
+    (I6). `ComposedProvider.__init__` is deliberately not called: every public method is
+    forwarded, and the composed provider's private fields stay its own.
+    """
+
+    def __init__(self, composed: ComposedProvider) -> None:
+        self._composed = composed
+        self._cache = ExactPropertyCache(composed, ok_only=True, isolate=True)
+
+    def describe(self) -> PropertyCapabilities:
+        return self._composed.describe()
+
+    def describe_method(self) -> MethodDescription:
+        return self._composed.describe_method()
+
+    # A request with a negative zero among its numbers is answered uncached (PERF-R finding 1,
+    # I1): the key encodes -0.0 as +0.0 (ADR 0001 D1.5), so such a request is neither looked up
+    # nor stored.
+
+    def evaluate_phase(
+        self, request: PropertyRequest, context: EvaluationContext
+    ) -> PropertyResult:
+        if _negative_zero(request.state):
+            return self._composed.evaluate_phase(request, context)
+        return self._cache.evaluate_phase(request, context)
+
+    def flash(self, request: FlashRequest, context: EvaluationContext) -> FlashResult:
+        if _negative_zero(request.state):
+            return self._composed.flash(request, context)
+        return self._cache.flash(request, context)
+
+
+def _negative_zero(state: StreamState | EvaluationState) -> bool:
+    """Does any number the P1-6 key encodes (`thermo/cache.py` `_state_document`: n, T, P and
+    every attribute value; the rest of the key is strings) carry a negative zero?"""
+    values = (
+        *state.n,
+        state.temperature,
+        state.pressure,
+        *(value for _, found in getattr(state, "attributes", ()) for value in found),
+    )
+    return any(value == 0.0 and math.copysign(1.0, value) < 0.0 for value in values)
+
 
 @dataclass(frozen=True)
 class _Material:
@@ -235,9 +306,17 @@ class _Material:
     def fresh(self) -> tuple[MaterialModel, ComposedProvider | NativeProvider]:
         """A fresh composition on the lock (ADR 0063 D8) and a material model over it, through
         `compose_method` (a delegating method by `compose`, unchanged; a native one by
-        `compose_native`, F4-WO5c)."""
+        `compose_native`, F4-WO5c). A delegating method of `_CACHED_METHODS` is wrapped in its own
+        `_CachedComposition` (PERF-5), unless `exact_reuse_disabled()` holds (PERF-R finding 3):
+        the switch is read once per composition, so its store is built or skipped as a whole."""
         (substream,) = self.substreams  # the slice: one substream (F5-WO2 widens it)
         provider = compose_method(self.descriptor, self.lock, substream, convention=self.convention)
+        if (
+            isinstance(provider, ComposedProvider)
+            and self.descriptor.id in _CACHED_METHODS
+            and EXACT_REUSE.get()
+        ):
+            provider = _CachedComposition(provider)
         composition = Composition(substream, self.descriptor.id, self.descriptor.version, provider)
         return MaterialModel(self.lock, [composition], self.scales), provider
 
@@ -471,8 +550,8 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     refusals.extend(refused)
     # a derived specification's X input `<S>~x[X]` (sheet C3, `units_v2.compile`; F6-W5b2b-F2)
     kinds.update((s.target, s.kind) for s in specifications if s.derived is not None)
-    seeds, refused = _hint_seeds(document, layouts)
-    refusals.extend(refused)
+    seeds, unread = _hint_seeds(document, layouts)
+    refusals.extend(unread)
     if refusals:
         raise V2RunRefusedError(refusals)
     return _Topology(layouts, tuple(units), tuple(terms), forms, kinds, specifications, seeds)
@@ -1339,9 +1418,9 @@ def _flash_start(
     for port, _ in routed.ports:
         (connection,) = (c.connection for c in unit.wiring.material[port])
         layout = problem.topology.layouts[connection]
-        phases = chosen.get(port, ())
+        port_phases = chosen.get(port, ())
         port_amounts = [0.0] * len(amounts)
-        for phase in phases:
+        for phase in port_phases:
             slot = signature.index(phase)
             for k in range(len(amounts)):
                 port_amounts[k] += evaluation.phase_amounts[slot][k]
@@ -1350,7 +1429,7 @@ def _flash_start(
         else:
             # h_p by slot from the channel (LINE07-X08 ruling 5)
             flow = reactivation.slot_enthalpy_flow(
-                evaluation, (signature.index(phase) for phase in phases)
+                evaluation, (signature.index(phase) for phase in port_phases)
             )
             enthalpy = flow / _mass(layout, port_amounts)
         found[connection] = (*port_amounts, enthalpy, p)
@@ -1640,7 +1719,13 @@ def _phase_report(problem: V2Problem, result: ContractResult) -> PhaseReport | N
                 labels,
                 (),
                 PhaseStabilityEntry(
-                    "witness" if witness is not None else "stable",
+                    # an `unsupported` test is told by its reason (ADR 0064 Amendment 5, 64-m:
+                    # `inconclusive` is never read as a pass; DECISION STAB1-WO1-3)
+                    "witness"
+                    if witness is not None
+                    else "unsupported"
+                    if report.reason in UNSUPPORTED_REASONS
+                    else "stable",
                     report.claim,
                     witness,
                     report.trial_set,
@@ -1745,6 +1830,7 @@ def run_v2_compiled(
         claimed=_claimed(result),
         label_tolerance=label_tolerance,
         label_nominal=label_nominal,
+        specifications=tuple(copy.deepcopy(parsed.document["specifications"])),
     )
     certified = certify(evidence, check_policy)
     layout = MaterialLayout.build(

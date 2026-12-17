@@ -38,7 +38,7 @@ from openflowsheet.material.point_solve import PointSolveError
 from openflowsheet.phase.types import FlashError, Spec, spec_form
 
 if TYPE_CHECKING:
-    from openflowsheet.methods.compose import ComposedProvider
+    from openflowsheet.material.point_eval import EvaluatingMethod
 
 __all__ = ["FixedSetSolution", "LeverRule", "lever_rule", "solve_fixed_set"]
 
@@ -79,7 +79,7 @@ class LeverRule:
 
 
 def lever_rule(
-    method: ComposedProvider,
+    method: EvaluatingMethod,
     active: PhaseSet,
     n: tuple[float, ...],
     name: str,
@@ -112,7 +112,7 @@ def lever_rule(
 
 
 def solve_fixed_set(
-    method: ComposedProvider,
+    method: EvaluatingMethod,
     active: PhaseSet,
     inputs: tuple[float, ...],
     spec: Spec,

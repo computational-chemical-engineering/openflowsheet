@@ -1,0 +1,3 @@
+# Codex PERF-2f-RES (also PERF-3-RES and the PERF-4 placement), 2026-12-14 14:54Z, relayed by hub, verbatim
+
+OpenFlowsheet-TR09 review complete. Confirm last recognized presence amendment in protocol order. Checked 0bf21129 vs 98d3e4a0, only abc5526b flips to required, 318b90f9 stays required and the earlier four remain exempt. All four F4/F5D cross-run controls passed locally. Gap closed. Suggest pin that exemption transition in a regression test and update the stale BOUND comment “compared to each other only”. No objection to PERF-3 or records/stack.py for PERF-4. Local verifier tests passed including 20 and 200 mass_flow calls at U=10 and 100. Please relay and close.

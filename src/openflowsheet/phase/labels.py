@@ -46,7 +46,7 @@ from openflowsheet.phase.types import FlashRefusedError
 from openflowsheet.registry.tokens import Coded
 
 if TYPE_CHECKING:
-    from openflowsheet.methods.compose import ComposedProvider
+    from openflowsheet.material.point_eval import DescribedMethod
     from openflowsheet.methods.description import MethodDescription
 
 __all__ = [
@@ -151,7 +151,7 @@ def chain_head(family: str, support: Sequence[str], unconfined: Sequence[str]) -
     )
 
 
-def candidates_of(method: ComposedProvider) -> PhaseSet:
+def candidates_of(method: DescribedMethod) -> PhaseSet:
     """The method's candidate phases (D4: candidates = the method's phase models, each the head
     of its slot chain), canonical. The first model of a family is its unconfined model; a further
     one heads a confined chain (`chain_head`, Q4.R8), and one with the unconfined support is a

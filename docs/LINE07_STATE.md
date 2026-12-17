@@ -10,25 +10,42 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-04: SM merged and pushed; main = origin/main = e9bf708f)
+## Position (2026-12-17)
 
-- 0.6.0 released, line closed in LINE06. 0.7 work on worktrees f4, f5, f6, f8 (heads **wp/F4 f7b94617, wp/F5
-  95b2de9c, wp/F6 647599a9, wp/F8 b1bc93d1 (pushed)**, each carrying its `tested` slice manifest; forward merges F4->F5->F6->F8
-  done in SL-21, rulings SL-21-R1..R3) and v17c3 (wp/V17C3 d8bf1962). Only wp/F8 pushed (2026-12-03). main (local) is ahead of
-  origin/main (0c9774ad and later, unpushed).
-- main merged into wp/F8 at 6a0c587b. wp/F4, F5, F6 do not have main; at SM they merge into main first, then wp/F8.
-- **Known defect on local main:** 3 tests in `tests/test_t07_v17_c3_harness.py` fail on main since 0c9774ad; fixed
-  only on wp/F8 (57facc1a). Do not push main before the F8 merge brings it.
-- **Known on wp/F6 alone:** `test_v03_semantic_roles::test_a31_a` fails; fixed on wp/F8 (340ad118, SL-20 ruling 1).
-  Closed on main when wp/F8 merges after wp/F6 (one push at the end).
-- **Slice complete; SX PASS 2026-12-03 at 0b70bfd2 (8/8, surface 2544 passed); line notes 9f74219c.** SL-18e (G11 miss) -> ruling SL-18-R2 (a3304391) -> SL-18f PASS; SL-19 harness
-  `scripts/slice_e2e.py` + SL-19b PASS (water record packaged); SL-20 review `docs/reviews/F6F8-slice-review.md`
-  (yes after must-fixes) -> FR1 (bc9cb3f8) + FR2 (eca9f965) PASS. At eca9f965: `SUMMARY slice_e2e PASS 8/8`, F0 9/9,
-  battery 4566 passed 0 failed. FB-04 G17 strings: model_version FSR2-4dc08514026c@af8e16b7..., structural
-  44c3dc5f, R0 71b6cdde, state b77e8241 (moves registered and decomposed; `docs/F8_DECISIONS.md` FR2).
-- Register next free R-1083; surface links up to c_17 (no served digest moved in SL-18e..FR2).
-- v17-c3: V0, V0r, V1 met; V2 G17 MET (27/30).
-- No agent, job or background shell running at this reset.
+- 0.6.0 released. main local is ahead of origin/main (05f59301) by docs and log commits only. Register next free:
+  R-1091 (R-1087 on wp/K0; R-1089 ADR 0081, R-1090 ADR 0064 Am. 4, both proposed, on main).
+- ADR 0080 Accepted with Amendment 1 (card ofs-line07-adr0080-am1 executed 2026-12-15).
+- **wp/PERF** (P1 exact reuse) complete: head **e5f80c5f pushed** (CI 49664049500 and 49675451620 red: Windows import of
+  `resource`, mypy/ruff on card.py; fixed, DECISION PERF-win-1), CI **49729481628** running (watch shell, log
+  `~/.cache/line07/perf-ci-49729481628.watch`). Manifest `tested` at 600a4d34; main merged in (efaa2a48); certificate
+  move = VR's added checks (F1 two, F5D four) + PERF's model_version (LINE07_DECISIONS "PERF-M", codex FL1-CHK follow-up).
+- **wp/RR** (Rachford-Rice stop rule, π > S) code complete at f7952f53 (review and fix round done): F5 capped 903 -> 0.
+- **wp/POL** (F0 `--diff`, ADR 0080 D4) code complete at 428acc01 (review and fix round done).
+- **F5 diagnosis** (the user: first principles): `docs/derivations/F5-perf-hypotheses.md` (cost model, tests 1-2, H6
+  corrected by FL1, H7), codex `docs/derivations/F5-REV-1-codex.md`.
+- **Remedies, designed** (the user: "start them now"): FL1 = ADR 0064 Amendment 4 proposed (1227f2a1); VS1 = ADR 0081
+  proposed (0ed92e6e). Checks all in: FL1 `docs/reviews/FL1-derivation-check.md` + codex `docs/derivations/FL1-CHK-codex.md`;
+  VS1 `docs/reviews/VS1-derivation-check.md` + codex `docs/derivations/VS1-CHK-codex.md`.
+- **STAB-1 CONFIRMED (two sources; `docs/derivations/STAB-1-codex.md`); VERIFY-1 not live on the shipped certify
+  path (LINE07_DECISIONS 2026-12-16), a VS1 requirement.** STAB1 done: ADR 0064 Amendment 5 proposed (6e1fe2bd, R-1091,
+  `docs/derivations/STAB1-trial-coverage.md`, generator 100 claims PASS). Both checks in and judged (LINE07_DECISIONS
+  "STAB1-CHK judged", DECISION LINE07-STAB1-skip). STAB1-FIX done and judged (c002e5ac; 111 claims; skip rule S +1 490
+  evaluations, +10.2 %). FL1-FIX and VS1-FIX done; all three accepted 2026-12-16 (cards A). Open for the user: STAB1-Q4..Q6 (defaults §12). Original note: STAB-1 (the shipped stability trial set
+  misses the vapour root: z = (0.1, 99.9), 340 K, 1 atm certifies single liquid; truth L1 + V at 339.99806 K; FL1
+  check claim 3) and VERIFY-1 (the phase check does not bind a claimed point's T, P to x; codex VS1-CHK item 1, shown on
+  `_judge`). Codex STAB-1 sent (reply-by 2026-12-16T18:00Z).
+- Worktrees: rr (wp/RR), pol (wp/POL), k0 (wp/K0 f9d1396e), k1p (pilot/K1P), w3 (wp/W3),
+  stab1 (wp/STAB1), stab1f (wp/STAB1F), e0 (wp/E0), codex-review-20261212, f5prof (detached f7952f53, scratch: remove when no longer needed).
+
+## Wall clock per package (fast-lane card item 3; dates UTC)
+
+| Package | Started | Code complete | On main | Note |
+| --- | --- | --- | --- | --- |
+| PERF (P0, P1) | 12-13 | 12-15 | 12-16 09:40Z (749f67ef) | F5 cold 398 -> 108 s; CI 4 h 50 min |
+| RR | 12-14 | 12-15 (f7952f53); closed 12-16 09:55Z | CI 49799895636 from 12:45Z (first run red: RR-pins-1) | 903 capped RR calls -> 0 |
+| POL | 12-14 | 12-15 (428acc01) | after PERF, close-out, CI | F0 `--diff` |
+| E0 (cold start) | 12-16 14:50Z | 12-16 15:58Z (8d41ab21); review + fixes ec107bab | | F5 cold 3.56 -> 2.54 s |
+| STAB1+FL1+VS1 | design 12-15, code 12-16 08:00Z | STAB1-WO1 12-16 08:20Z (79 min); FL1-WO1 09:15Z (43 min); VS1-WO1 09:53Z (41 min) | | combined branch wp/STAB1; VS1-WO2 11:30Z (about 1 h 30 min); VS1-WO3 12:02Z (37 min); VS1-WO4 from 12:10Z |
 
 ## Order and gates (pass criteria fixed before the run; the orchestrator judges each, a miss is recorded as a miss)
 
@@ -47,47 +64,65 @@ preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` 
 | WT | tail (§7) | as each package | every remaining E-F4, E-F5, E-F6 exit; manifests `tested` in full |
 | Xs | specifier passes for X09, X08, X17, X11 rest, PrISMa; then their WOs; X10 gaps; X01 | specifier, engineers | each item's registered exits; F0 |
 | per pkg r, m | reviewer pass; ADR acceptance card; CI; merge card; merge; F0 on main | reviewer, the user | no open must-fix; card VERIFIED; CI `success` on all four legs; F0 PASS |
+| VR | V-1 to V-3 repairs (Codex 12-12; 0.7 blockers, the user): VR-0 ruling, ADR card, VR-1..3 on `wp/VR` after X08 merges, reviewer, CI | specifier, Opus, reviewer, the user | VR-0 tests met; the review's three controls fail before and pass after; F0 PASS and matrix VERIFIED rows judged, never re-pinned; card VERIFIED |
+| PERF | performance first (the user via codex): P0 baseline, P1 exact reuse bit-identical, budgets signed, P2 PH/PR (design lane), P3 codex rerun | architect, Opus, reviewer, codex, the user | gate per the user's PERF card; P1 F0/matrix/pins bitwise; budgets met in P3 with every scientific check unchanged |
 | R | REL070: line file 0.7 (specifier), K3, J, C, RC, verdict, ledger, H1, step 18, merge straight to main, dry run, dispatch | rel050 order | step 18 `v0.7.0 tag may be proposed: YES`; release run `success`; PyPI approved by the user |
 
 Critical path (LINE07-slice §8): SL-02, 05, 07, 08 -> SL-10, 13 -> SL-15, 17 -> SL-18, 19 -> SX, SM -> W2 -> W3 ->
 X10, X08 rest -> REL070. Lane B beside it. At most two agents. Reviewer passes: three at the slice (F4; F5; F6
 with F8), one per package at its widening end.
 
-## Next action (2026-12-04, SM pushed)
+## Next action (the only one)
 
-1. **SM CLOSED 2026-12-04: main e9bf708f, CI 47333042441 success on four legs.** Next: **W2, the decanter (§7 of
-   `docs/derivations/LINE07-slice.md`)**: write `docs/briefs/LINE07-X08-spec.md` for the specifier (X08 decanter
-   specification: E-F5-3, -4, -5, -10; E-F6-9, -10), with a curated digest (ADR 0064/0065 Exit tests by section, the
-   slice's VLE/VLLE state). Open `wp/X08` worktree from main. Worktrees not yet reviewed for removal: codex-review,
-   rel060, rel060-after, v17c3-run (1 dirty file). No agent or job running.
-2. **SM history** (done):
-   - **CI 47226279885 green on four legs (03:25). Card `ofs-line07-sm-merge` SENT to hub 2026-12-04**; wait for
-     VERIFIED (draft `docs/briefs/LINE07-SM-merge-card.md`).
-     Hub notes: after the push write `executed` on this card AND on `ofs-line07-merge-v17c3-rel060after` (A, 11-30;
-     its V17C3 part c007f635 superseded by d8bf1962). The NOTICE line for components.yaml after the merge is a
-     separate main push and needs its own card (or ride with the next main push that has one). wp/REL060-after is already
-     on main (no merge). Merge card: names `v2_compiled`, `F6-compiled-v1`, foundation `unassigned` (route note §11, R2 §12.9: stream
-     table v2 owner, R2-1); F8-1 Q1; F8-SL18d-7; **F-5: the user's ship sign-off for `benchmarks/s05/components.yaml`
-     in the wheel (IAPWS attribution in NOTICE)**; wp/V17C3 and wp/REL060-after merges; order F4, F5, F6, F8, F0 after
-     each, one push.
-3. After SM: F4 owns SL19-5 (project records validate on the public route, before REL070); carries F5-WO2 (F-8
-   coupling, S2-4 `mole[<component>]` before 0.7.0), F6-WO5 (S15a-6), F6-WO7 (S2-3), S15a-5 line note (WT).
-   Codex row 10 (card A, VERIFIED): specifier writes `docs/roadmap/1.0-contract-draft.md`; write `executed` after.
-4. Backlog: slice_e2e subset SUMMARY wording (prints FAIL with exit 0, SL19-9); harvest test tracked files only;
-   `test_m05_study_record` order dependence; F4-FR1-2 CoolProp molar-mass clause; row 5 panel, row 3 RC preflight,
-   row 4 W27 v4 census registration. v17-c3 carry: T01/T03/T04 no judged certificate in three campaigns.
+Order to 0.7.0 (2026-12-17; card `ofs-line07-scope` VERIFIED B: full scope; DECISION LINE07-X-order; history of earlier next-action
+text in LINE07_DECISIONS and `docs/LINE07_STATE_history.md`):
+
+1. **wp/STAB1F landed** (3fc16c72, main pushed aab70a08; worktrees stab1, stab1f, rr, f5prof removed).
+2. **POL+E0 close-out judged PASS** (wp/E0 5bcb0a60 pushed; CI 49955846580, watch `~/.cache/line07/pole0-ci-49955846580.watch`; on green merge, F0, push, remove e0, pol; Sonnet, `docs/briefs/LINE07-POLE0-close.md`; add `scripts/t07_schema_fixtures.py` check to
+   its acceptance), CI, merge; remove pol, e0.
+3. **W3 to merge** (wp/W3 0f52eaac; registration §14): main into wp/W3 after STAB1F lands (696 behind; 31 mypy; Opus);
+   WO2 `std.conversion_reactor` (Opus); WO3 `std.component_separator` + heater T mode (Opus); WO6 the case, A1-A17
+   against Table 2.7 (Opus); WO7 run and ledger (Sonnet); close-out (Sonnet); card U-2
+   (`docs/derivations/W3-U2-card-text.md`); reviewer; CI; merge. D5 items and R1-1/2/3/7 done.
+4. **Exit harvest** (Sonnet/recon): re-take F4/F5/F6 exit status at main's head, so the open list is real (manifests
+   are at the slice commits).
+5. **Line items**: turbine record; coverage "complete" defined (specifier) then met; std.* equivalence (F6-WO6);
+   v2 schema preview freeze (specifier names the parts, ADR).
+6. **X items (card B)**: X09 specifier RUNNING (wp/X09 at aab70a08, worktree x09, brief `docs/briefs/LINE07-X09-spec.md`); specifier passes in the second slot, one at a time, from now: X09, X10 gaps, X17, X11 rest,
+   PrISMa; their work orders in the build slot after W3.
+7. **REL070** (rel050 order).
+
+Parked to 0.8: K0e, K1 (DECISION LINE07-kernels-to-0.8); F5 start flash (LINE07-F5-speed-stop); batch property
+interface and ADR 0080 D7.9 question.
+
+## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
+
+- Closed: VR-MERGE-1 answered 02:13Z (`docs/reviews/VR-MERGE-1-codex.md`): no objection to A.
+- Closed: `ofs-line07-vr-merge` executed (wp/VR merged 9df14399, main pushed 05f59301).
+- Open card: `ofs-line07-adr0080-am1` (status open at 23:15 CET 12-14).
+- Closed: K0-CI1 answered 00:30Z (`docs/derivations/K0-CI1-codex.md`): K0c supported and extended (items 5-7);
+  Q4: nominate the exact Ubuntu fingerprint on the card; K1 brief owes a NaN-bits digest test.
+- Closed: VR-CI1 answered 21:17Z (`docs/reviews/VR-CI1-codex.md`): fix accepted, comment fixed e841c340, no blocker.
+- Closed: PERF-1-RES answered 16:11Z (`docs/derivations/PERF-1-RES-codex.md`): P2-0a after PERF-2; capture c2 inputs
+  now; S1 is PERF-3; F6 timing defect is a separate small WO.
+- Closed: PERF-P2D-2 answered 15:34Z (`docs/derivations/PERF-P2D-2-codex.md`): blocks resolved; K0 card may go.
+- Closed: K0-RES answered 18:26Z (`docs/derivations/K0-RES-codex.md`): pre-CI fixes -> K0b.
+- Closed: VR-RES-1 answered 15:21Z (`docs/reviews/VR-RES-1-codex.md`): V-1..V-3 closed; q_decanter rule for CI there.
+- Closed: PERF-P2D-1 answered 15:06Z (`docs/derivations/PERF-P2D-1-codex.md`): two BLOCKs; amendment brief
+  `docs/briefs/LINE07-PERF-P2D-A.md` (architect, next free slot) before the budget card.
+- Closed: PERF-P0-1 answered 13:35Z (`docs/derivations/PERF-P0-1-codex.md`, input to the P2 brief).
+- Closed: PEC-1 (Peclet wheels) answered 2026-12-13: flow only, four platforms, import smoke test only.
+- Closed: PERF-REV-3 (Cython vs nanobind) answered 2026-12-13: C++/nanobind first after a packaging trial,
+  Cython fallback; `docs/derivations/PERF-REV-2-codex.md`.
+- Closed: PERF-REV-2 (compiled kernels) answered 2026-12-13, `docs/derivations/PERF-REV-2-codex.md`.
+- Closed: PERF-REV-1 (PERF-plan §3, P1-5) answered 09:23Z, adopted as PERF-plan §0.1.
 
 ## Open decisions (defaults stand until the user says otherwise)
 
 - 0.7 size: about 2.5 to 3 times 0.6 (below). Default: the roadmap's scope as recorded. Not yet asked as a card.
-- v17-c3's model pin: v17-c2 used `claude-sonnet-5` (T07_DECISIONS 2026-09-28). The specifier proposes; the user
-  signs it on the V1 card.
-
-- Codex review triage: decided 2026-11-29 (LINE07_DECISIONS "the user adopts rows 1, 3, 4, 5"; rows 2, 6, 7 as
-  planned; 8 when PTC is next touched; 9 the user at 0.8). Row 10 (1.0 contract draft): card `ofs-line07-codex-row10`
-  signed A (adopt after SM) 2026-11-30; `executed` not yet written (after the specifier's draft, Next action 3).
-- `wp/REL060-after` (0.7.0.dev0, re-takes, CHANGELOG date; head aaa83570) CI 46308637141 (watcher bv5vzsddr);
-  reaches main with the V17C3 merge, one card naming both merges, one main push.
+- Codex review 2026-11-29: rows decided 2026-11-29 (LINE07_DECISIONS). Row 10 (1.0 contract draft on main 1d9f0484)
+  waits for the user's review (Q1-Q8); card `ofs-line07-codex-row10` `executed` not yet written.
+- Codex review 2026-12-12: triage §3 decisions (VR after X08; 1.0 census at 0.8 planning; manifest guard as a test).
 
 ## Estimate (extrapolated, not measured)
 

@@ -356,7 +356,7 @@ class Machine:
             )
             for row in names + self._rows()
         )
-        owned = (OwnedVariable(work, "power", "work"),)
+        owned: tuple[OwnedVariable, ...] = (OwnedVariable(work, "power", "work"),)
         if self.isentropic:
             owned = (OwnedVariable(isen_s[0], "entropy_flow", "isentropic_entropy_flow"), *owned)
         return ContributionV2(

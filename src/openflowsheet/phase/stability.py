@@ -9,8 +9,10 @@ is O-2's quantity (≤ 1e-10 at a converged equilibrium, E-F5-9). A candidate th
 (T, P) (outside the legacy guard's band a metastable phase is `phase_not_stable`) is the method's
 admissibility decision (Q5.R5): it is recorded as unanswered and is not a witness.
 
-**C > 1** (F5-W1; ADR 0064 D2, D7; Q5.R1–R4): `tangent_plane` runs the registered trial set
-`F5-trials-v1` (`phase/trials.py`) on the phase-model face against the first active phase, and
+**C > 1** (F5-W1; ADR 0064 D2, D7; Q5.R1–R4): `tangent_plane` runs a registered trial set
+(`phase/trials.py`: the built-in `F5-trials-v2`, or `F5-trials-v1` where the face's
+`stability_trial_set` or the `trial_set` seam selects it) on the phase-model face against the
+first active phase, and
 the scalar test tm_S = ln φ_k^S − d_k for each pure-solid candidate `SOLID(<k>)` and, with its
 own chemical potential on its least-Gibbs root, for each one-component confined fluid candidate
 `<FAMILY>(<k>)` (Q4.R8; trial `pure_phase`, F5-W2a5). The answer is a
@@ -23,6 +25,18 @@ with `LOCAL_LIMITATION`. A `fail` whose witness's slot, staged and solved at (T,
 τ_β while every other slot survives lies below D1's amount resolution: the flash converts it with
 `within_tau_beta` to a `pass` with reason `within_tau_beta`, claim `local`, no witness and the
 witness's tm* kept in `tm_min` (LINE07-X08 round 3, ruling 2).
+
+**`F5-trials-v2`'s claim** (Amendment 5, 64-m; STAB1 §7), in order: `fail` if a job retained a
+witness (or a scalar test is one), whatever the other jobs' classes; `unsupported`
+(`near_critical` / `near_spinodal`) by the rule above read on the v1 jobs only; `unsupported`
+(`trial_search_incomplete`, claim `inconclusive`) if a job ended `capped` or `nonfinite`, the
+first named in the record `trial_search_incomplete(<point>, <model>: <trial>, <gradient>)`;
+`unsupported` (`trial_search_refused`, claim `inconclusive`) if a fluid candidate model has
+every job `refused`, the first named in `trial_search_refused(<point>, <model>)`; else `pass` as
+above. `inconclusive` is never a pass: the flash closes on its set as for `near_critical`, and the
+verifier's row is `unsupported`. 64-n: `minima` (hence D5's tracked W and ι) are the `stationary`
+ends only, and `tm_min` is the least of their tm*, the witness's score and the scalar tests. The
+one-component path (`enumerate_roots`) and `F5-trials-v1` keep the rules above unchanged.
 """
 
 from __future__ import annotations
@@ -39,20 +53,28 @@ from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
 from openflowsheet.material.point_eval import evaluate_state
 from openflowsheet.phase.trials import (
+    IDEAL_VAPOUR,
+    NEWTON_STEPS,
+    SS_STEPS,
     TAU_COMP,
+    TAU_TM,
     TRIAL_SET_ID,
+    TRIAL_SET_V2,
+    TRIAL_SETS,
+    RetainedPoint,
     TrialOutcome,
     enumerate_roots,
     evaluate_point,
-    run_trials,
+    run_trial_set,
 )
 from openflowsheet.phase.types import CLAIM_EXACT, FlashError, StabilityReport
 
 if TYPE_CHECKING:
-    from openflowsheet.methods.compose import ComposedProvider
+    from openflowsheet.material.point_eval import EvaluatingMethod
     from openflowsheet.methods.phase_model import PhaseModelEvaluator
 
 __all__ = [
+    "CLAIM_INCONCLUSIVE",
     "CLAIM_LOCAL",
     "LOCAL_LIMITATION",
     "NEAR_BAND",
@@ -73,14 +95,12 @@ __all__ = [
     "within_tau_beta",
 ]
 
-#: τ_tm (E-F5-3): |tm*| at or below it flags `near_threshold`.
-TAU_TM: Final = 1e-8
 #: The trial set of the one-component test (not a registered `stability_trial_set`).
 TRIAL_SET_SCALAR: Final = "scalar-c1"
 
 
 def stability(
-    method: ComposedProvider,
+    method: EvaluatingMethod,
     n: tuple[float, ...],
     temperature: float,
     pressure: float,
@@ -143,6 +163,8 @@ type Array = NDArray[np.float64]
 #: Q5.R4: the claim of a test that is not exhaustive by construction, and its limitation text.
 CLAIM_LOCAL: Final = "local"
 LOCAL_LIMITATION: Final = "local search; global stability not established"
+#: 64-m: the claim of an `unsupported` test whose search is incomplete or refused (never a pass).
+CLAIM_INCONCLUSIVE: Final = "inconclusive"
 #: Q5.R3: the near-threshold band of |tm*_min| (ADR 0007 D2.4). tm_min's decision is its sign
 #: (threshold 0, τ_tm its tolerance), so the flag is `|tm_min| <= NEAR_BAND[1]` and the band
 #: contains 0 (rulings §4); the lower edge is kept for the readers that bound a band test away
@@ -166,13 +188,17 @@ class ActivePhase:
 
 @dataclass(frozen=True, slots=True)
 class Witness:
-    """D7's witness {W, tm, trial}, with the phase model and root W was evaluated on."""
+    """D7's witness {W, tm, trial}, with the phase model and root W was evaluated on (its
+    reporting root), and 64-l's evaluation index within its job and whether W is the job's
+    terminal point (a scalar test's witness: 0, terminal)."""
 
     w: tuple[float, ...]
     tm: float
     trial: str
     model: str
     root: int
+    evaluation: int = 0
+    terminal: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -185,7 +211,10 @@ class TangentPlaneReport:
     composition within τ_comp and, under FLUID, ln v within τ_comp; the first by generator
     order), and `iota` their least tm* (Q5.R8's FLUID ι at an opening; `None` without one).
     `lambda_min` and `c3` describe the reference phase (c3 only when the `unsupported` rule was
-    evaluated). `records` carries the trial set's records (`WILSON_SKIPPED`)."""
+    evaluated). `records` carries the trial set's records (`WILSON_SKIPPED`). Under
+    `F5-trials-v2` (64-n) `minima` and `tm_min` read the `stationary` ends only (module
+    docstring); `retained` is each trial's witness record (`None` without one), aligned with
+    `trials`."""
 
     result: str
     claim_level: str | None
@@ -202,6 +231,7 @@ class TangentPlaneReport:
     lambda_min: float
     c3: float | None
     records: tuple[str, ...]
+    retained: tuple[RetainedPoint | None, ...] = ()
 
 
 def _ln_f_jacobian(point_d: Array, n: Array, on: NDArray[np.bool_]) -> Array:
@@ -330,11 +360,19 @@ def tangent_plane(
     root_rule: bool = True,
     starts: Sequence[tuple[str, Array]] | None = None,
     reverse_trials: bool = False,
+    trial_set: str | None = None,
+    skip: bool = True,
+    retain: bool = True,
+    ideal_steps: tuple[int, int] = (SS_STEPS, NEWTON_STEPS),
 ) -> TangentPlaneReport:
     """Q5's test of the state (`active`, the first the reference) against the phase models
     `models` of its candidates (fluid models take the trial set; `SOLID(<k>)` the scalar test).
-    `root_rule`, `starts` and `reverse_trials` are `run_trials`' test seams (Q5.A10 (a), Q5.A6,
-    Q4.A1)."""
+    `root_rule`, `starts` and `reverse_trials` are `run_trial_set`'s test seams (Q5.A10 (a),
+    Q5.A6, Q4.A1); `trial_set` selects the set (default: the face's `stability_trial_set`, else
+    the built-in), and `skip`, `retain` and `ideal_steps` are v2's seams (E-F5-12's setup)."""
+    selected = trial_set or str(getattr(evaluator, "stability_trial_set", TRIAL_SET_ID))
+    if selected not in TRIAL_SETS:
+        raise FlashError(f"stability: trial set {selected!r} is not registered")
     plane = reference_plane(evaluator, temperature, pressure, active)
     z, on, d, phases = plane.z, plane.on, plane.d, list(plane.phases)
     one_component = int(np.count_nonzero(on)) == 1
@@ -347,16 +385,20 @@ def tangent_plane(
     }
     fluid = [m for m in models if scalar[m] is None]
     solid_models = [m for m in models if scalar[m] is not None]
-    if one_component and starts is None:
+    enumerated = one_component and starts is None
+    if enumerated:
         outcomes = enumerate_roots(
             evaluator, temperature, pressure, z, d, fluid, phases, root_rule=root_rule
         )
         records: list[str] = []
+        retained: tuple[RetainedPoint | None, ...] = tuple(None for _ in outcomes)
     else:
-        outcomes, records = run_trials(
-            evaluator, temperature, pressure, z, d, fluid, phases, root_rule=root_rule,
-            starts=starts, reverse=reverse_trials,
+        run = run_trial_set(
+            evaluator, temperature, pressure, z, d, fluid, phases, trial_set=selected,
+            root_rule=root_rule, starts=starts, reverse=reverse_trials, skip=skip,
+            retain=retain, ideal_steps=ideal_steps,
         )  # fmt: skip
+        outcomes, records, retained = list(run.outcomes), list(run.records), run.witnesses
     solids: list[tuple[str, float]] = []
     roots: dict[str, int] = {}
     for model in solid_models:
@@ -368,56 +410,36 @@ def tangent_plane(
         at = evaluate_point(evaluator, model, temperature, pressure, pure)
         solids.append((model, float(at.ln_phi[k] - d[k])))
         roots[model] = at.root
-    # an unanswered trial (tm = +inf, `trials.UNANSWERED`) is no witness and no minimum
-    answered = [o for o in outcomes if o.tm != math.inf]
-    found = [o for o in answered if o.reached is None]
-    candidates: list[tuple[float, Witness]] = [
-        (o.tm, Witness(o.w, o.tm, o.trial, o.model, o.root)) for o in found
-    ]
+    scalars: list[tuple[float, Witness]] = []
     for model, tm in solids:
         k = evaluator.components.index(str(scalar[model]))
         unit = tuple(1.0 if i == k else 0.0 for i in range(z.size))
         if _solid_component(model) is not None:
-            candidates.append((tm, Witness(unit, tm, "pure_solid", model, 0)))
+            scalars.append((tm, Witness(unit, tm, "pure_solid", model, 0)))
         else:  # a one-component confined fluid on its least-Gibbs root (Q4.R8)
-            candidates.append((tm, Witness(unit, tm, "pure_phase", model, roots[model])))
-    tm_min = min((tm for tm, _ in candidates), default=None)
-    witness = None
-    for tm, item in candidates:  # generator order, then the solids; the first least wins
-        if tm < -TAU_TM and (witness is None or tm < witness.tm):
-            witness = item
-    minima: list[TrialOutcome] = []
-    for outcome in found:
-        if not any(
-            m.model == outcome.model
-            and float(np.max(np.abs(m.composition - outcome.composition))) <= TAU_COMP
-            and (evaluator.fluid_model != "single" or abs(m.ln_v - outcome.ln_v) <= TAU_COMP)
-            for m in minima
-        ):
-            minima.append(outcome)
+            scalars.append((tm, Witness(unit, tm, "pure_phase", model, roots[model])))
     lam, _, c3 = stability_matrix(evaluator, active[0].model, temperature, pressure, z, plane.root)
-    exhaustive = (one_component and starts is None) or all(
+    exhaustive = enumerated or all(
         scalar[m] is not None or getattr(evaluator, "composition_free_k", False) for m in models
     )
-    near = tm_min is not None and abs(tm_min) <= NEAR_BAND[1]
-    if witness is not None:
-        result, claim, reason, limitation, cubic = "fail", None, "witness", None, None
-    elif answered and not found and lam < TAU_SPIN:
-        result, claim, limitation, cubic = "unsupported", None, None, c3
-        reason = "near_critical" if abs(c3) < TAU_CRIT else "near_spinodal"
+    if selected == TRIAL_SET_V2 and not enumerated:
+        found = _claim_v2(evaluator, temperature, pressure, outcomes, retained, scalars, lam, c3)
     else:
-        result, reason, cubic = "pass", "stable", None
+        found = _claim_v1(evaluator, outcomes, scalars, lam, c3)
+    witness, tm_min, minima, (result, claim, reason, cubic), extra = found
+    if result == "pass":
         claim = CLAIM_EXACT if exhaustive else CLAIM_LOCAL
-        limitation = None if exhaustive else LOCAL_LIMITATION
+    limitation = None if result != "pass" or exhaustive else LOCAL_LIMITATION
+    near = tm_min is not None and abs(tm_min) <= NEAR_BAND[1]
     if starts is not None:
-        trial_set = "test-double"
+        reported = "test-double"
     else:
-        trial_set = TRIAL_SET_SCALAR if one_component else TRIAL_SET_ID
+        reported = TRIAL_SET_SCALAR if one_component else selected
     return TangentPlaneReport(
         result=result,
         claim_level=claim,
         witness=witness,
-        trial_set=trial_set,
+        trial_set=reported,
         reason=reason,
         near_threshold=near,
         tm_min=tm_min,
@@ -428,8 +450,124 @@ def tangent_plane(
         iota=min((m.tm for m in minima), default=None),
         lambda_min=lam,
         c3=cubic,
-        records=tuple(records),
+        records=(*records, *extra),
+        retained=tuple(retained),
     )
+
+
+type _Claim = tuple[
+    Witness | None,
+    float | None,
+    list[TrialOutcome],
+    tuple[str, str | None, str, float | None],
+    tuple[str, ...],
+]
+
+
+def _distinct(evaluator: PhaseModelEvaluator, ends: Sequence[TrialOutcome]) -> list[TrialOutcome]:
+    """The distinct outcomes of `ends` (one per model, composition within τ_comp and, under
+    FLUID, ln v within τ_comp; the first by generator order)."""
+    minima: list[TrialOutcome] = []
+    for outcome in ends:
+        if not any(
+            m.model == outcome.model
+            and float(np.max(np.abs(m.composition - outcome.composition))) <= TAU_COMP
+            and (evaluator.fluid_model != "single" or abs(m.ln_v - outcome.ln_v) <= TAU_COMP)
+            for m in minima
+        ):
+            minima.append(outcome)
+    return minima
+
+
+def _near(lam: float, c3: float) -> tuple[str, str | None, str, float | None]:
+    """Q5.R4's `unsupported` (claim and limitation filled by the caller)."""
+    return "unsupported", None, "near_critical" if abs(c3) < TAU_CRIT else "near_spinodal", c3
+
+
+def _claim_v1(
+    evaluator: PhaseModelEvaluator,
+    outcomes: Sequence[TrialOutcome],
+    scalars: Sequence[tuple[float, Witness]],
+    lam: float,
+    c3: float,
+) -> _Claim:
+    """`F5-trials-v1`'s witness, tm_min, minima and (result, claim, reason, c3) (module
+    docstring, "C > 1"): unchanged from F5-W1."""
+    # an unanswered trial (tm = +inf, `trials.UNANSWERED`) is no witness and no minimum
+    answered = [o for o in outcomes if o.tm != math.inf]
+    found = [o for o in answered if o.reached is None]
+    candidates: list[tuple[float, Witness]] = [
+        (o.tm, Witness(o.w, o.tm, o.trial, o.model, o.root, o.evaluation)) for o in found
+    ]
+    candidates.extend(scalars)
+    tm_min = min((tm for tm, _ in candidates), default=None)
+    witness = None
+    for tm, item in candidates:  # generator order, then the solids; the first least wins
+        if tm < -TAU_TM and (witness is None or tm < witness.tm):
+            witness = item
+    minima = _distinct(evaluator, found)
+    if witness is not None:
+        decided: tuple[str, str | None, str, float | None] = ("fail", None, "witness", None)
+    elif answered and not found and lam < TAU_SPIN:
+        decided = _near(lam, c3)
+    else:
+        decided = ("pass", None, "stable", None)
+    return witness, tm_min, minima, decided, ()
+
+
+def _claim_v2(
+    evaluator: PhaseModelEvaluator,
+    temperature: float,
+    pressure: float,
+    outcomes: Sequence[TrialOutcome],
+    retained: Sequence[RetainedPoint | None],
+    scalars: Sequence[tuple[float, Witness]],
+    lam: float,
+    c3: float,
+) -> _Claim:
+    """`F5-trials-v2`'s witness, tm_min, minima and (result, claim, reason, c3) with the
+    claim's record (module docstring, 64-m and 64-n)."""
+    candidates: list[tuple[float, Witness]] = [
+        (r.tm, Witness(r.w, r.tm, r.trial, r.model, r.root, r.evaluation, r.terminal))
+        for r in retained
+        if r is not None
+    ]
+    candidates.extend(scalars)
+    witness = None
+    for tm, item in candidates:  # job order, then the solids; the first least wins
+        if tm < -TAU_TM and (witness is None or tm < witness.tm):
+            witness = item
+    stationary = [o for o in outcomes if o.end == "stationary"]
+    scores = [o.tm for o in stationary] + [tm for tm, _ in scalars]
+    if witness is not None:
+        scores.append(witness.tm)
+    tm_min = min(scores, default=None)
+    minima = _distinct(evaluator, stationary)
+    point = f"({temperature!r}, {pressure!r})"
+    v1_answered = [o for o in outcomes if o.trial != IDEAL_VAPOUR and o.end != "refused"]
+    incomplete = [o for o in outcomes if o.end in ("capped", "nonfinite")]
+    refused = [
+        m
+        for m in dict.fromkeys(o.model for o in outcomes)
+        if all(o.end == "refused" for o in outcomes if o.model == m)
+    ]
+    extra: tuple[str, ...] = ()
+    if witness is not None:
+        decided: tuple[str, str | None, str, float | None] = ("fail", None, "witness", None)
+    elif v1_answered and all(o.end == "trivial" for o in v1_answered) and lam < TAU_SPIN:
+        decided = _near(lam, c3)
+    elif incomplete:
+        first = incomplete[0]
+        decided = ("unsupported", CLAIM_INCONCLUSIVE, "trial_search_incomplete", None)
+        extra = (
+            f"trial_search_incomplete({point}, {first.model}: {first.trial}, {first.gradient!r})",
+        )
+    elif refused:
+        decided = ("unsupported", CLAIM_INCONCLUSIVE, "trial_search_refused", None)
+        extra = (f"trial_search_refused({point}, {refused[0]})",)
+    else:
+        decided = ("pass", None, "stable", None)
+    return witness, tm_min, minima, decided, extra
 
 
 def within_tau_beta(report: TangentPlaneReport) -> TangentPlaneReport:

@@ -1,0 +1,258 @@
+{
+  "work_package": "STAB1",
+  "commit": "633ac45a43d901cbcc454af8a7f47b4f1b3685d6",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE07 STAB1 + FL1 + VS1 on wp/STAB1 (card ofs-line07-fastlane A; ADR 0064 Amendments 4 and 5, ADR 0081, ADR 0080 D4/D5): STAB1-WO1, FL1-WO1, WO-VS1-1..4, merged with wp/RR f713c95d (main a420b5e4 with wp/PERF and VR), the one re-take, the end-to-end exits (docs/briefs/LINE07-STAB1-close.md; case_hash = sha256 of that brief as committed at 9c295234)",
+    "case_hash": "94b485e28bc763be4c9beb02412115e23b40365aa51e3cd055cfb5244c4425d5",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f5 (four parallel jobs, at 224a330c): 658 passed, 1 skipped, 14 xfailed",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f6 (three parallel jobs, at 224a330c): 582 passed, 1 xfailed, 2 failed (rc7, sc18; re-taken at 633ac45a)",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/x08 tests/test_t03_phase*.py (at 224a330c): 50 passed",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_t07_*.py (four parallel jobs, at 224a330c): 2351 passed, 28 skipped",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_t08_w2_*.py tests/test_m07a_surface_chain.py (at 224a330c): 194 passed",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_perf*.py (at 224a330c): 124 passed, 8 skipped, 2 failed (perf3, perf5; re-taken at 633ac45a)",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_evidence_manifests.py tests/test_m07a_harvest.py tests/test_f1_builtin_identity.py (at 224a330c): 804 passed, 19 skipped",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/f6/test_vr3_specification_check.py tests/f6/test_vr2_reconciliation.py tests/test_perf5_property_cache.py tests/test_perf3_verifier_bookkeeping.py (at 633ac45a): 78 passed",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check (at b86a3525; src unchanged to 633ac45a): F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/registry_builtin.py --check: clean, 95 descriptors in 8 tables",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/doc_pages.py --check: generated pages: up to date",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ruff check . ; ruff format --check . (1622 files); mypy (516 source files): clean",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/stab1_census.py collect (tests/f5 x4, tests/f6 x3, tests/x08) and f5, then report: 341 certified C > 1 passes, 0 witnesses at unmutated states; 3 at mutated states (strict line FAIL decisive 3)",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/stab1_census.py cost: FAIL +17.6 % (v1 380, v2 447 on F5 direct; STAB1-only base: v1 14634, v2 17208)",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/stab1_census.py records: PASS, 3 drum _bracketed calls, each with an accepted early-union record",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/vs1_audit_preflight.py --case F5 --case FB-04: PASS, 2 v2 certificates audited, 20 audit rows, fail 0",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/vs1_counts.py --repeats 3: certify median 0.3338 s, PR evaluate 174; audit VERIFIED 12.99 s",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python benchmarks/perf/run.py --mode timing --smoke --fixture F5 --kinds cold (x3, core 3, wp/STAB1 633ac45a and wp/RR f713c95d): F5 cold 3.432/3.452/3.477 s against 36.825/37.391/37.398 s",
+      "cwd": ".claude/worktrees/stab1",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "STAB1.A0-A9",
+      "description": "E-F5-12 STAB1.A0 to A9 (stab1_reference 111 claims; WH-338..341; ten states; doubles; capped; TP and PH WH-340): pass at STAB1-WO1 (docs/STAB1_DECISIONS.md table), suites green at the close-out",
+      "result": "pass"
+    },
+    {
+      "id": "STAB1.A10",
+      "description": "VS1 on the base: E-VS1-6.5 (WH-340 single L1 claimed) fails -0.04327449605093148, status FAILED (tests/f5/test_vs1_certify_claim.py green)",
+      "result": "pass"
+    },
+    {
+      "id": "STAB1.A11",
+      "description": "F5 cold, c1, c2 CONVERGED VERIFIED, 46 (id, result) equal to wp/RR f713c95d; state within (gamma) (max relative 1.43e-14, FL1 the cause), discrete fields equal",
+      "result": "pass"
+    },
+    {
+      "id": "STAB1.A12",
+      "description": "MISS (STOP STAB1-close-Q1): trial-job face evaluations on F5, v2 - v1 = +17.6 % of v1 (band 15 %); 447 vs 380 at the head, 17208 vs 14634 on the STAB1-only base",
+      "result": "fail"
+    },
+    {
+      "id": "STAB1.A13",
+      "description": "(a), (b) v2 == v1 forced except trial_set, E-F5-1/2 green; (c) 0 capped/nonfinite/all-refused tests; (d) F0 PASS M1-M9 full as predicted",
+      "result": "pass"
+    },
+    {
+      "id": "STAB1.A14",
+      "description": "census: 341 certified C > 1 passes (S = 2: 155, S = 3: 169; S = 5: 17 not scanned), 0 grid witnesses at unmutated states; 3 at mutated states (E-VS1-10.5 seam, E-VS1-4 moved claim, E-VS1-6.7 double), DECISION STAB1-close-5",
+      "result": "pass"
+    },
+    {
+      "id": "STAB1.A15-A18",
+      "description": "determinism (39 reports bitwise in fresh processes), SB-300, refusal and end-class doubles: pass at STAB1-WO1, green at the close-out",
+      "result": "pass"
+    },
+    {
+      "id": "FL1.A0-A13",
+      "description": "E-F5-11 FL1.A0 to A13 (fl1_reference 49 claims; early union states, gates, edges, A13 drum N_TP 6 from 44): pass at FL1-WO1, test_fl1_early_union.py green",
+      "result": "pass"
+    },
+    {
+      "id": "FL1.A14",
+      "description": "F5 cold, c1, c2 CONVERGED VERIFIED, state_point.decanter#drum 0, (id, result) equal, within (gamma), balances pass, 3 drum early-union acceptance records; F5 cold median 3.452 s vs parent 37.391 s, c2 1.676 s vs 35.988 s",
+      "result": "pass"
+    },
+    {
+      "id": "FL1.A15-A18",
+      "description": "determinism, WH-340 both paths L1 + V at 339.99806094966465 K, codes, gate held: pass at FL1-WO1",
+      "result": "pass"
+    },
+    {
+      "id": "E-VS1-1",
+      "description": "F5 default mode: VERIFIED, 42 (id, result) as the parent (plus VR's 4 apart), no rediscovery at points or streams, jobs as start_jobs, PR evaluate 174 (<= 1500), certify median 0.3338 s (< 1 s), stream T bitwise the drum claim's",
+      "result": "pass"
+    },
+    {
+      "id": "E-VS1-2",
+      "description": "FB-04 VERIFIED, 39 (id, result) as the parent (plus VR's 2); registered classes E-VS1-7.3, 12.7 and ruling VS1-WO3-Q2 re-taken; x08 A22/A23 pass",
+      "result": "pass"
+    },
+    {
+      "id": "E-VS1-3",
+      "description": "least non-trivial tm* at V, L, H within rounding, sibling ends, as-is trivial",
+      "result": "pass"
+    },
+    {
+      "id": "E-VS1-4-5",
+      "description": "moved claimed T +-1e-4 and the wrong lever fail equilibrium/spec within 1 % of the reference",
+      "result": "pass"
+    },
+    {
+      "id": "E-VS1-6",
+      "description": "verifier search: LL drum, near_pure, MG, WH-340, doubles, narrow basin, capped seams as registered",
+      "result": "pass"
+    },
+    {
+      "id": "E-VS1-7",
+      "description": "stream rows on the claim: 7.1-7.4 (inconsistent h, tolerance, parent re-flash class, refused)",
+      "result": "pass"
+    },
+    {
+      "id": "E-VS1-8",
+      "description": "tau_beta canonical claims: 8.1, 8.2",
+      "result": "pass"
+    },
+    {
+      "id": "E-VS1-9",
+      "description": "fresh caches, poisoned solver cache, one-ulp seams, no openflowsheet.phase import in the verifier",
+      "result": "pass"
+    },
+    {
+      "id": "E-VS1-10",
+      "description": "audit (D6): 10.1-10.6 and 10.8 pass; RC preflight with F5 and FB-04 registered: PASS",
+      "result": "pass"
+    },
+    {
+      "id": "E-VS1-10.7-ambiguous",
+      "description": "MISS (recorded, VS1-WO4-Q1): the ambiguous re-flash at x[V~h] - 2.2952803e-5 J/kg passes (T -4.11e-11 relative, one slot) where unsupported(saturation_ambiguous(V)) is expected; xfail(strict)",
+      "result": "fail"
+    },
+    {
+      "id": "E-VS1-11",
+      "description": "claim binding: claim_unbound causes (a)-(h), WH-340 T, roots, one state, assembly seam",
+      "result": "pass"
+    },
+    {
+      "id": "E-VS1-12",
+      "description": "stream sources: swaps, missing L2, unsourced, lambda, P moved, port sets",
+      "result": "pass"
+    },
+    {
+      "id": "RETAKE",
+      "description": "the one re-take (4fb1537d, 633ac45a): every moved pin re-pinned with its cause; exact pins on a LAPACK path guarded by PINNED_ON = x86_64/Haswell; no pin moved without a listed cause",
+      "result": "pass"
+    },
+    {
+      "id": "F0",
+      "description": "corpus_identity --check PASS, M1 50/50 ... M9 42/42",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/STAB1_DECISIONS.md",
+      "sha256": "0adfc5df9682f5643e66abf3f82b208f00a107573fc0b8cad0aa5038a1783462",
+      "description": "STAB1's decisions, the merge, the re-take table, the exits and the close-out's final run"
+    },
+    {
+      "path": "docs/FL1_DECISIONS.md",
+      "sha256": "85418df82f10000f2f3e497c1eaace6c454782413bc2218cc65d2b2599d48edb",
+      "description": "FL1-WO1's assertion table and moved pins"
+    },
+    {
+      "path": "docs/VS1_DECISIONS.md",
+      "sha256": "b3f970626e977ad2dc00813ece091319bbe7a3852ed65dbdbf93ccfb6e3a8910",
+      "description": "VS1's design-lane fix round and WO-VS1-1..4 measurements"
+    },
+    {
+      "path": "scripts/stab1_census.py",
+      "sha256": "1cea5666786894ee21eff0465a54e1892d2a96e3b7546ab4f047d3ee86aa898e",
+      "description": "STAB1.A14's census, A12's cost and FL1.A14's records"
+    }
+  ],
+  "limitations": [
+    "Status tested, not reviewed: one design-lane reviewer pass covers STAB1, FL1 and VS1 before the merge (card ofs-line07-fastlane A); no human numerical sign-off.",
+    "STAB1.A12 is a recorded miss (STOP STAB1-close-Q1): on F5 the v2 trial set costs +17.6 % face evaluations against v1 (band 15 %), because FL1's early union removed most tests where the skip rule S drops job 2; the band is for the design lane to re-argue (STAB1-Q8).",
+    "E-VS1-10.7's ambiguous case is a recorded miss (VS1-WO4-Q1): the audit's re-flash passes inside the 1e-9 band where saturation_ambiguous is expected; the test is xfail(strict).",
+    "The census (STAB1.A14) classifies its three witnesses at mutated states as not decisive (DECISION STAB1-close-5); the script's strict line counts them; S = 5 states and S = 2 per-state windows are outside its grids.",
+    "Exact pins on LAPACK/OpenBLAS paths are judged on x86_64/Haswell only; elsewhere the policy tolerance or no exact assertion applies."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

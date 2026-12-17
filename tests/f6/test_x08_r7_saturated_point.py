@@ -35,6 +35,7 @@ sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 
 import coverage_matrix as cm  # type: ignore[import-not-found]  # noqa: E402
 from s07_coolprop_support import require_coolprop  # noqa: E402
+from x08_platform_support import same_or_within_policy  # noqa: E402
 
 import openflowsheet.verify.stream_point as sp  # noqa: E402
 import openflowsheet.verify.v2_certificate as vc  # noqa: E402
@@ -97,9 +98,11 @@ def _run(method: str) -> dict[str, Any]:
     captured: dict[str, Any] = {}
     original = vc.stream_point_checks
 
-    def spy(model: Any, streams: Any) -> Any:
+    def spy(model: Any, streams: Any, *sources: Any) -> Any:
+        # every connection's inputs, sourced or not (ADR 0081 D5: a routed outlet is not
+        # re-flashed, so the table's points are this test's own, `_point`)
         captured["model"], captured["streams"] = model, {s.connection: s for s in streams}
-        return original(model, streams)
+        return original(model, streams, *sources)
 
     registry = cm._builtin_registry()  # noqa: SLF001 - the matrix's own registry
     vc.stream_point_checks = spy
@@ -158,7 +161,10 @@ def _table(case: dict[str, Any], method: str) -> None:
     for (connection, k), (phases, temperature) in TABLE[method].items():
         found = _point(case, connection, k)
         assert not isinstance(found, BaseException), (connection, k, found)
-        assert found[:2] == (phases, float.fromhex(temperature)), (connection, k, found[:2])
+        # the phase set everywhere; T bitwise on Linux x86-64, ADR 0007 D2.1 on aarch64 (one ulp
+        # apart there: O2 k = 0, 288.8846394202848 against 288.88463942028477; X08-CI1)
+        assert found[0] == phases, (connection, k, found[:2])
+        assert same_or_within_policy(found[1], float.fromhex(temperature)), (connection, k, found)
         ruled = method == METHOD and connection == "O1" and k in RULED
         assert [r for r in found[2] if r.startswith("lever amount")] == (
             [RECORD] if ruled else []
@@ -167,6 +173,7 @@ def _table(case: dict[str, Any], method: str) -> None:
 
 def _o1(case: dict[str, Any]) -> tuple[Any, ...]:
     stream = case["streams"]["O1"]
+    _point(case, "O1", 0)  # a point of the check's own spec on the model (ADR 0081 D5)
     point = next(p for i, p in case["model"]._points.items() if i.startswith("stream_point:"))  # noqa: SLF001
     provider = point.composition.provider
     context = EvaluationContext(point.composition.method, provider.describe().data_sha256)

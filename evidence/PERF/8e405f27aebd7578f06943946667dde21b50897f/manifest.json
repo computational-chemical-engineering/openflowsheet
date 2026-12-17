@@ -1,0 +1,161 @@
+{
+  "work_package": "PERF",
+  "commit": "8e405f27aebd7578f06943946667dde21b50897f",
+  "requirements": [],
+  "status": "implemented",
+  "inputs": {
+    "case_id": "LINE07 PERF-1 (docs/briefs/LINE07-PERF-1.md): the P0 protocol benchmarks/perf/protocol.json (PERF-plan §3 with §0.1 A1-A5), fixtures F1-F7, F5D, S1, S2, X1, X2",
+    "case_hash": "cd3391579666491e0e4434b656eca893fcd30aa20f3822ad49bc27afff3b2076",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode timing --pilot --out evidence/PERF/cd25661405d87b939a4a1d84e69dd4631e8ba695 --tag pilot (at cd256614): SUMMARY PERF-P0 sha=cd25661405d8 sampled=15/16 skipped=S2:fixture_absent(E-F6-15) partition=OK identity=OK; log ~/.cache/line07/perf1-pilot.log",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode timing --smoke --fixture F1 --out evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-smoke --tag smoke: SUMMARY PERF-P0 sha=8e405f27aebd protocol=cd3391579666 sampled=1/1 partition=OK identity=OK wall=13",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode count --core 4 --out evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run1 --tag run1: SUMMARY PERF-P0 sha=8e405f27aebd protocol=cd3391579666 sampled=15/16 skipped=S2:fixture_absent(E-F6-15) noisy=0 partition=OK identity=OK wall=11204",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode count --core 6 --out evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run2 --tag run2: SUMMARY PERF-P0 sha=8e405f27aebd protocol=cd3391579666 sampled=15/16 skipped=S2:fixture_absent(E-F6-15) noisy=0 partition=OK identity=OK wall=11140",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode profile --core 8 --kinds cold --fixture F1 F2 F3 F4 F5 F5D --out evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run1 --tag run1: every row child_error (KeyError 'fixture' in the pstats name, after the solves); samples kept",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 1
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts:tests OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python benchmarks/perf/run.py --mode profile --core 8 --kinds cold --fixture F1 F2 F3 F4 F5 F5D --out evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2 --tag run2 (at 9b095696, run.py only differs): SUMMARY PERF-P0 sha=9b0956966dc8 sampled=6/6 partition=OK identity=OK wall=1082",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python benchmarks/perf/run.py --compare-counts evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run1/counts/count-run1 evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run2/counts/count-run2: PASS count identity files=15 differing=-",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    },
+    {
+      "cmd": "python benchmarks/perf/run.py --identity evidence/PERF/cd25661405d87b939a4a1d84e69dd4631e8ba695/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/timing-smoke/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run1/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/count-run2/samples.jsonl evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/samples.jsonl: PASS identity rows=31 differing=-",
+      "cwd": ".claude/worktrees/perf",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "P0-1",
+      "description": "protocol.json committed (89c6a026) before the first sample file; every sample line carries protocol_sha256",
+      "result": "pass"
+    },
+    {
+      "id": "P0-2",
+      "description": "every fixture piloted on TR09 or skipped with a recorded reason (S2 fixture_absent(E-F6-15); F5D a count/profile row)",
+      "result": "pass",
+      "value": "F1-F7, S1 (5 rows), X1, X2 piloted"
+    },
+    {
+      "id": "P0-3a",
+      "description": "partition: other >= 0 in every sample (pilot, smoke, count, profile)",
+      "result": "pass"
+    },
+    {
+      "id": "P0-3b",
+      "description": "other <= max(10 ms, 5 % of total), judged on the timing baseline",
+      "result": "not_applicable",
+      "value": "timing baseline not run in PERF-1 (brief step 5)"
+    },
+    {
+      "id": "P0-4",
+      "description": "dispersion of the timing baseline",
+      "result": "not_applicable",
+      "value": "timing baseline not run in PERF-1"
+    },
+    {
+      "id": "P0-5",
+      "description": "equal x and certificate digests per fixture and kind across pilot, smoke, count and profile; F5D equal to PERF-plan §4's pins",
+      "result": "pass",
+      "value": "31 rows; F5D x e83e571c6401, certificate 11543719d3cf"
+    },
+    {
+      "id": "P0-6",
+      "description": "two count runs give identical counts (walls excluded)",
+      "result": "pass",
+      "value": "15 files"
+    },
+    {
+      "id": "P0-7",
+      "description": "F5 counts reproduce PERF-plan §4",
+      "result": "pass",
+      "value": "8 drum flashes at 3d70215a6caeb150; 14937 PR calls, 5628 distinct per PH flash",
+      "expected": "8; 14937; 5628"
+    },
+    {
+      "id": "A3",
+      "description": "c1's one-ulp change survives the store's serialization and unit conversion (tests/test_perf_protocol.py)",
+      "result": "pass"
+    },
+    {
+      "id": "F0",
+      "description": "scripts/corpus_identity.py --check",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "benchmarks/perf/protocol.json",
+      "sha256": "cd3391579666491e0e4434b656eca893fcd30aa20f3822ad49bc27afff3b2076",
+      "description": "the frozen P0 protocol with the N table"
+    },
+    {
+      "path": "evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/artifacts/profile-run2/F1-cold1.pstats",
+      "sha256": "d78f73639e84f96e81ce5d9691fb8524f9cf1e091322ee9e8e8670ecbb490c35",
+      "description": "cProfile stats of the cold sample (git-ignored; profile-run2)"
+    },
+    {
+      "path": "evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/artifacts/profile-run2/F2-cold1.pstats",
+      "sha256": "44420a9476e3f9573174436203f685bb0b072e62077dfde4b609151e2c4c12f9",
+      "description": "cProfile stats of the cold sample (git-ignored; profile-run2)"
+    },
+    {
+      "path": "evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/artifacts/profile-run2/F3-cold1.pstats",
+      "sha256": "4a239229f1e1f61782ea19c6eb44d04fbb4c1b02bfa310342fbcdf376d6e3146",
+      "description": "cProfile stats of the cold sample (git-ignored; profile-run2)"
+    },
+    {
+      "path": "evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/artifacts/profile-run2/F4-cold1.pstats",
+      "sha256": "905499eb44277a7407211918bcb7a83628db1286e09bee6d7e13343ae0eeeec9",
+      "description": "cProfile stats of the cold sample (git-ignored; profile-run2)"
+    },
+    {
+      "path": "evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/artifacts/profile-run2/F5-cold1.pstats",
+      "sha256": "cc2a2baffba45f0b5067b2cd587931b4e235324e7f4abcfb17588e85e2f18731",
+      "description": "cProfile stats of the cold sample (git-ignored; profile-run2)"
+    },
+    {
+      "path": "evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/profile-run2/artifacts/profile-run2/F5D-cold1.pstats",
+      "sha256": "bc00fe0467dd4c8935e1165dc9027a56bc0d1d7e3b101b0fd7e6198a20798ae6",
+      "description": "cProfile stats of F5D's cold sample (git-ignored; written under tests/f6/ by the child's chdir, moved here; run.py fixed to an absolute path)"
+    }
+  ],
+  "limitations": [
+    "Status implemented: the timing-mode baseline (brief step 5) is the orchestrator's, on a quiet host; its command is in docs/PERF_DECISIONS.md section PERF-1 results. Gates P0 (3)'s bound and P0 (4) are judged there.",
+    "The pilot ran at cd256614 with the load average above 2 on most samples (a concurrent job); pilot samples are outside the statistic and only set N.",
+    "profile-run2 ran at 9b095696, which differs from this commit in benchmarks/perf/run.py only (the pstats file name).",
+    "F5 c2 (n_I_W x 1.01) is a 7909 s solve (CONVERGED, VERIFIED): the timing baseline's F5 warm process takes about 8 h.",
+    "The schema admits PERF by ADR 0059 Amendment 2 (DECISION PERF-1-11), applied by the build lane; for the orchestrator to confirm.",
+    "Software measurement only: no numerical verification or validation is claimed beyond the digests' equality."
+  ],
+  "review": {
+    "numerical": "pending",
+    "process_model": "pending"
+  }
+}

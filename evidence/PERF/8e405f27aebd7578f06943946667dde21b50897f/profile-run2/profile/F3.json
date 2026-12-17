@@ -1,0 +1,341 @@
+{
+ "cold": {
+  "groups_attributed": {
+   "flash_search": 0.0,
+   "newton_linear_algebra": 0.00679,
+   "other": 0.99321,
+   "peng_robinson": 0.0
+  },
+  "groups_by_file": {
+   "flash_search": 0.0,
+   "newton_linear_algebra": 0.00939,
+   "other": 0.99061,
+   "peng_robinson": 0.0
+  },
+  "pstats": "artifacts/profile-run2/F3-cold1.pstats",
+  "sha256": "4a239229f1e1f61782ea19c6eb44d04fbb4c1b02bfa310342fbcdf376d6e3146",
+  "top": [
+   {
+    "calls": 43238,
+    "function": "canonical.py:325:_canonical_string",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/canonical.py",
+    "per_call_us": 2.655,
+    "share": 0.08189,
+    "tottime_s": 0.114804
+   },
+   {
+    "calls": 235,
+    "function": "<method 'execute' of 'sqlite3.Connection' objects>",
+    "module": "~",
+    "per_call_us": 413.433,
+    "share": 0.06931,
+    "tottime_s": 0.097157
+   },
+   {
+    "calls": 700697,
+    "function": "<method 'append' of 'list' objects>",
+    "module": "~",
+    "per_call_us": 0.108,
+    "share": 0.05407,
+    "tottime_s": 0.075804
+   },
+   {
+    "calls": 9698,
+    "function": "<built-in method casadi._casadi.DM_get>",
+    "module": "~",
+    "per_call_us": 4.668,
+    "share": 0.03229,
+    "tottime_s": 0.045266
+   },
+   {
+    "calls": 16951,
+    "function": "canonical.py:258:_canonical_number",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/canonical.py",
+    "per_call_us": 2.596,
+    "share": 0.03139,
+    "tottime_s": 0.044009
+   },
+   {
+    "calls": 352267,
+    "function": "<built-in method builtins.isinstance>",
+    "module": "~",
+    "per_call_us": 0.122,
+    "share": 0.03065,
+    "tottime_s": 0.042971
+   },
+   {
+    "calls": 39699,
+    "function": "canonical.py:343:_canonical",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/canonical.py",
+    "per_call_us": 0.935,
+    "share": 0.02648,
+    "tottime_s": 0.037123
+   },
+   {
+    "calls": 43313,
+    "function": "copy.py:119:deepcopy",
+    "module": "/usr/lib/python3.13/copy.py",
+    "per_call_us": 0.804,
+    "share": 0.02483,
+    "tottime_s": 0.034802
+   },
+   {
+    "calls": 12236,
+    "function": "validators.py:396:descend",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/jsonschema/validators.py",
+    "per_call_us": 2.789,
+    "share": 0.02435,
+    "tottime_s": 0.034131
+   },
+   {
+    "calls": 15531,
+    "function": "canonical.py:427:_first_noncanonical",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/canonical.py",
+    "per_call_us": 2.013,
+    "share": 0.0223,
+    "tottime_s": 0.031266
+   },
+   {
+    "calls": 61076,
+    "function": "<method 'join' of 'str' objects>",
+    "module": "~",
+    "per_call_us": 0.414,
+    "share": 0.01804,
+    "tottime_s": 0.025292
+   },
+   {
+    "calls": 477,
+    "function": "decoder.py:351:raw_decode",
+    "module": "/usr/lib/python3.13/json/decoder.py",
+    "per_call_us": 49.885,
+    "share": 0.01697,
+    "tottime_s": 0.023795
+   },
+   {
+    "calls": 31,
+    "function": "<method 'close' of 'sqlite3.Connection' objects>",
+    "module": "~",
+    "per_call_us": 758.577,
+    "share": 0.01677,
+    "tottime_s": 0.023516
+   },
+   {
+    "calls": 11347,
+    "function": "validators.py:339:evolve",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/jsonschema/validators.py",
+    "per_call_us": 1.954,
+    "share": 0.01582,
+    "tottime_s": 0.022171
+   },
+   {
+    "calls": 31017,
+    "function": "canonical.py:364:<genexpr>",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/canonical.py",
+    "per_call_us": 0.618,
+    "share": 0.01366,
+    "tottime_s": 0.019154
+   },
+   {
+    "calls": 137992,
+    "function": "<method 'get' of 'dict' objects>",
+    "module": "~",
+    "per_call_us": 0.137,
+    "share": 0.01347,
+    "tottime_s": 0.018883
+   },
+   {
+    "calls": 21731,
+    "function": "_types.py:94:is_type",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/jsonschema/_types.py",
+    "per_call_us": 0.702,
+    "share": 0.01088,
+    "tottime_s": 0.015246
+   },
+   {
+    "calls": 1173,
+    "function": "<built-in method casadi._casadi.new_DM>",
+    "module": "~",
+    "per_call_us": 12.951,
+    "share": 0.01084,
+    "tottime_s": 0.015191
+   },
+   {
+    "calls": 28526,
+    "function": "<method 'encode' of 'str' objects>",
+    "module": "~",
+    "per_call_us": 0.492,
+    "share": 0.01002,
+    "tottime_s": 0.014046
+   },
+   {
+    "calls": 13863,
+    "function": "canonical.py:597:_check_json_model",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/canonical.py",
+    "per_call_us": 0.979,
+    "share": 0.00968,
+    "tottime_s": 0.013574
+   },
+   {
+    "calls": 11465,
+    "function": "validators.py:282:__attrs_post_init__",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/jsonschema/validators.py",
+    "per_call_us": 1.098,
+    "share": 0.00898,
+    "tottime_s": 0.012594
+   },
+   {
+    "calls": 1024,
+    "function": "<built-in method _io.open>",
+    "module": "~",
+    "per_call_us": 11.974,
+    "share": 0.00875,
+    "tottime_s": 0.012261
+   },
+   {
+    "calls": 7948,
+    "function": "<built-in method builtins.sorted>",
+    "module": "~",
+    "per_call_us": 1.258,
+    "share": 0.00713,
+    "tottime_s": 0.009997
+   },
+   {
+    "calls": 89444,
+    "function": "<built-in method builtins.len>",
+    "module": "~",
+    "per_call_us": 0.111,
+    "share": 0.00707,
+    "tottime_s": 0.009904
+   },
+   {
+    "calls": 3993,
+    "function": "copy.py:218:_deepcopy_dict",
+    "module": "/usr/lib/python3.13/copy.py",
+    "per_call_us": 2.435,
+    "share": 0.00694,
+    "tottime_s": 0.009723
+   },
+   {
+    "calls": 311,
+    "function": "feedparser.py:218:_parsegen",
+    "module": "/usr/lib/python3.13/email/feedparser.py",
+    "per_call_us": 31.234,
+    "share": 0.00693,
+    "tottime_s": 0.009714
+   },
+   {
+    "calls": 25610,
+    "function": "feedparser.py:79:readline",
+    "module": "/usr/lib/python3.13/email/feedparser.py",
+    "per_call_us": 0.367,
+    "share": 0.00671,
+    "tottime_s": 0.009402
+   },
+   {
+    "calls": 129,
+    "function": "<built-in method casadi._casadi.Function_call>",
+    "module": "~",
+    "per_call_us": 69.269,
+    "share": 0.00637,
+    "tottime_s": 0.008936
+   },
+   {
+    "calls": 1649,
+    "function": "syn001.py:119:evaluate_phase",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/thermo/syn001.py",
+    "per_call_us": 5.398,
+    "share": 0.00635,
+    "tottime_s": 0.008902
+   },
+   {
+    "calls": 4948,
+    "function": "canonical.py:372:_object_keys",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/canonical.py",
+    "per_call_us": 1.772,
+    "share": 0.00625,
+    "tottime_s": 0.008767
+   },
+   {
+    "calls": 62308,
+    "function": "<built-in method builtins.getattr>",
+    "module": "~",
+    "per_call_us": 0.136,
+    "share": 0.00604,
+    "tottime_s": 0.008474
+   },
+   {
+    "calls": 9698,
+    "function": "<built-in method casadi._casadi.DM___float__>",
+    "module": "~",
+    "per_call_us": 0.859,
+    "share": 0.00595,
+    "tottime_s": 0.008335
+   },
+   {
+    "calls": 9299,
+    "function": "_keywords.py:282:type",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/jsonschema/_keywords.py",
+    "per_call_us": 0.83,
+    "share": 0.0055,
+    "tottime_s": 0.007716
+   },
+   {
+    "calls": 15205,
+    "function": "<built-in method builtins.repr>",
+    "module": "~",
+    "per_call_us": 0.493,
+    "share": 0.00535,
+    "tottime_s": 0.007502
+   },
+   {
+    "calls": 999,
+    "function": "casadi_backend.py:223:eval",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/compile/casadi_backend.py",
+    "per_call_us": 7.458,
+    "share": 0.00531,
+    "tottime_s": 0.00745
+   },
+   {
+    "calls": 2034,
+    "function": "_keywords.py:290:properties",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/jsonschema/_keywords.py",
+    "per_call_us": 3.548,
+    "share": 0.00515,
+    "tottime_s": 0.007218
+   },
+   {
+    "calls": 14596,
+    "function": "canonical.py:306:_number_layout",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/canonical.py",
+    "per_call_us": 0.493,
+    "share": 0.00513,
+    "tottime_s": 0.00719
+   },
+   {
+    "calls": 12504,
+    "function": "_core.py:165:create_resource",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/referencing/_core.py",
+    "per_call_us": 0.574,
+    "share": 0.00512,
+    "tottime_s": 0.007171
+   },
+   {
+    "calls": 24636,
+    "function": "matching.py:32:_augment",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/graph/matching.py",
+    "per_call_us": 0.286,
+    "share": 0.00503,
+    "tottime_s": 0.007045
+   },
+   {
+    "calls": 12504,
+    "function": "<attrs generated methods referencing._core.Resource>:29:__init__",
+    "module": "<attrs generated methods referencing._core.Resource>",
+    "per_call_us": 0.563,
+    "share": 0.00502,
+    "tottime_s": 0.007038
+   }
+  ],
+  "total_self_s": 1.401865
+ }
+}

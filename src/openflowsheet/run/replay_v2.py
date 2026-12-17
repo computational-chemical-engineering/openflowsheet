@@ -22,7 +22,10 @@ The steps run in D5's order and their reasons accumulate in that order:
 7. **Rerun and compare:** the caller's rerun (a `RerunV2`), compared as ADR 0007 D4 compares a
    v1 one, over the run's v1 artifacts (the R0 projection of `run.identity` covers
    `solution-state-v2`); the rerun's `registry.usage()` set must lie in `extensions_used`, each
-   extra (kind, id) a difference `extension_use_undeclared(<kind>, <id>)`.
+   extra (kind, id) a difference `extension_use_undeclared(<kind>, <id>)`; and the rerun's
+   manifest (`RerunV2.manifest`) against the recorded one, every structural member but
+   `replay_rules.EXCLUDED`, `verification_status` under D2.4 (Amendment VR,
+   `replay_rules.manifest_differences`), a rerun without one the difference `NO_MANIFEST`.
 
 Any reason from steps 2, 3, 5 or 6 makes the report `inspected_archived_results` / `NOT_RUN`
 (ADR 0007 D4: nothing is rerun), except step 5's changed built-in. As in v1 the rerun is the
@@ -39,8 +42,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from openflowsheet.canonical import file_sha256
-from openflowsheet.records.importers.legacy import available_records
-from openflowsheet.records.stack import LegacyStore, StoreStack
+from openflowsheet.records.stack import INSTALLATION_LEGACY, StoreStack
 from openflowsheet.records.store import RecordStore, RecordStoreError, object_bytes
 from openflowsheet.registry import Registry, default_registry
 from openflowsheet.registry.tokens import Coded
@@ -71,6 +73,7 @@ from openflowsheet.run.replay_rules import (
     _compare_artifacts,
     _is_verdict_only,
     decide_mode,
+    manifest_differences,
     unknown_policy_reason,
 )
 
@@ -83,6 +86,12 @@ NO_USAGE: Final = (
     "registry usage: the rerun recorded no registry.usage() set, so its extensions cannot be "
     "checked against extensions_used (ADR 0067 D5 step 7)"
 )
+#: ADR 0067 Amendment VR (D5 step 7): a rerun that hands no manifest cannot show its outcome, so
+#: the comparison lists this and the verdict is `MISMATCH` (the `NO_USAGE` pattern).
+NO_MANIFEST: Final = (
+    "run-manifest.json: the rerun supplied no manifest, so its outcome cannot be compared "
+    "(ADR 0067 D5 step 7)"
+)
 
 #: A (kind, id, version) reference, as `registry.Usage` records it.
 Reference = tuple[str, str, str]
@@ -91,8 +100,10 @@ Reference = tuple[str, str, str]
 @dataclass(frozen=True)
 class RerunV2(Rerun):
     """A v2 rerun: `Rerun` and the (kind, id, version) set `registry.usage()` recorded while it
-    ran (`Usage.sorted()`), for D5 step 7's cross-check."""
+    ran (`Usage.sorted()`), for D5 step 7's cross-check; its `manifest` is the v2 manifest the
+    rerun wrote (Amendment VR)."""
 
+    manifest: RunManifestV2 | None = None
     usage: tuple[Reference, ...] | None = None
 
 
@@ -297,7 +308,7 @@ def _unused_differences(
 def installation_stack() -> StoreStack:
     """The local store when the caller names none: an empty project store over the records
     this installation provides (ADR 0061 D8)."""
-    return StoreStack(RecordStore.in_memory(), LegacyStore(available_records))
+    return StoreStack(RecordStore.in_memory(), INSTALLATION_LEGACY)
 
 
 def _embedded(directory: Path) -> list[str]:
@@ -362,7 +373,9 @@ def _compared(
     reasons: tuple[str, ...],
     report: dict[str, Any],
 ) -> ReplayReport:
-    """Step 7: `run.replay.replay`'s comparison over the v1 artifacts, then the usage check."""
+    """Step 7: `run.replay.replay`'s comparison over the v1 artifacts, then the usage check,
+    then the manifests (Amendment VR); D2.4 forgives the certificate's and the manifest's
+    `verification_status` together, exactly when the certificate's drift rule fired."""
     found, bitwise, changed_near_threshold, drifted = _compare_artifacts(
         directory,
         _v1_artifacts(manifest.artifacts),
@@ -371,6 +384,9 @@ def _compared(
         as_recorded=_as_recorded,
     )
     found += _undeclared_use(manifest.extensions_used, rerun)
+    found += (
+        [NO_MANIFEST] if rerun.manifest is None else manifest_differences(rerun.manifest, manifest)
+    )
 
     real = [entry for entry in found if not _is_verdict_only(entry, drifted)]
     verdict: ReplayVerdict = "MATCH" if not real else "MISMATCH"

@@ -20734,3 +20734,190 @@ option 2); extending the golden at `aa5822ac` (23 named-branch requests have no 
 - A later campaign's store exports: each needs its own ruling adding one tuple entry with its count (ruling §7.1).
 - A regenerated `change_set_golden.json`: A6 fails by design.
 - A dry run that writes under `benchmarks/t07/v17/runs`.
+
+## R-1084: on D-S5's compiled branch, F2's context knows a component by its record in the project's stack (2026-12-08)
+
+(2026-12-08; design lane `architect`, X08 round 5 ruling 1; text: `docs/derivations/F6-X08-round5-rulings.md` §1-§3;
+evidence: X08-WO3 step 0 at 6cf34660, INVALID `component_unknown(H); component_unknown(HO); component_unknown(W)` on
+wheel and checkout while `run_v2_compiled`, unpatched, is CONVERGED and VERIFIED; affected X08, F6 D-S5, F2 WO6b-4
+(narrowed)).
+
+**Decision.** For a v2 revision `lower` refuses, a caller holding the project's record stack widens F2's context by
+each component the v1 bases lack, from its component record there, with the run's facts (S3-6, one function); absent
+or non-component records stay `component_unknown`; lowered branch, v1 `record_source` route, `component_basis`,
+`selectable_bases` unchanged; R-569 stands. A unit-field specification target on that branch is judged by the
+compiler's admission with the built unit's fields (DECISION LINE07-X08-WO3a-ii), and the job's route re-bind carries
+the same stack (X08-WO3a3).
+
+**Rejected.** A basis row; facts in the legacy index; widening both branches; admitting without facts; the lock in
+validation; an ambient store.
+
+**Evidence at adoption.** wp/X08 18571326 battery `x08-wo3a3b` (2026-12-09): 4996 passed, 7 xfailed, 0 failed;
+slice 8/8; coverage matrix 26/55 (E-F6-4 strict xfail stands); F0 PASS; registry_sha256 04e2648c.
+
+## R-1085: K03's Newton lands an exact Newton target of `+0.0` that the factorization undershoots (amends R-064's lineage, R-782) (2026-12-12)
+
+| | |
+| --- | --- |
+| Date | 2026-12-12 |
+| Decided by | design lane (`architect`, X08-CID ruling 2, rule R2); the user, Decision Desk card `ofs-line07-x08-cid-landing`, option A, signed 2026-12-12T09:45Z; the build lane implemented it on wp/X08 (X08-CID-2, commits 27ed23d7, 4302b590, dc3dab1c) |
+| Normative text | `docs/derivations/K03-solver-spec.md` §5.3 (c) (amended 2026-12-12); `docs/F6_DECISIONS.md` `## X08-CID` Ruling 2 and the X08-CID-2 work order; `## X08-CID-2` (the measurements) |
+| Evidence | *measured* (wp/X08, local x86-64, OpenBLAS kernels Prescott, Nehalem, Sandybridge, Haswell). Without R2, X08's dormant classes follow the sign of the LU's rounding: F2 (PR-LB' zero-flow cell) fails under Prescott, F3 (dormant heater, ĥ_O at its seed) on macOS and under the 1 − 4ε step falsifier on Linux. With R2: the four acceptance files pass under all four kernels and under the −4ε falsifier; F0 PASS; `coverage_matrix --check` 50 VERIFIED, 82 refused, 0 landings. Landings counted over the gates: see "Landings" below |
+| Affected packages | K03 (Newton core, `numerics/newton.py`); X08 (outlet triggers and route rows that expose the defect); F6 (dormant heater and mixer forms) |
+
+**Decision.** At a Newton step with `α_max = 1`, a component `k` with `lower_k = 0.0`, `x_k > 0.0`, `d_k < 0.0`
+and `x_k + d_k > 0.0` lands on `+0.0` at the full step when some row `r` has `J_rk ∈ {+1.0, −1.0}`, every other
+nonzero entry of row `r` is at a column `j` with `x_j == 0.0` and `d_j == 0.0` (`d` as taken, after R-064/R-782's
+release), and `F_r(x) == J_rk · x_k` bitwise. Then `d_k := −x_k` (and the step record's entry is its scaled value)
+and `k` joins the landing set. Row `r` alone fixes the exact Newton step on `k` at `−x_k`, so only the
+factorization's rounding is discarded, as R-064 discards it on `Z*`. No tolerance. A step that crosses a bound
+(overshoot) and an exact step are untouched. `numerics/newton.py`: `_target_landing`, applied by
+`_bound_aware_step` to `_release_step`'s direction at `α_max == 1.0`.
+
+**Rejected alternatives, and why** (X08-CID Ruling 2).
+- (i) Dormancy within a tolerance at closure: it contradicts D7's exact test (ADR 0001 D3.1).
+- (ii) Landing at a converged attempt in X08's `settle`: it fixes F2, F3, cf2, cf4 and cf7 but not cf3, which
+  never converges (`STAGNATION`), and it would need an ADR 0065 D7 amendment.
+- (iii) Reading dormancy through the rows at the screen and at openings (an X08-local D7 amendment): it makes a
+  copy unit's outlet dormancy its inlet's, the effect S-1 removed, and it rewrites warm-start openings.
+- (iv) A tolerance on the landing test in Newton: a tolerance where an exact criterion exists.
+
+**Landings** (a temporary counter on `_target_landing`, X08-CID-2 item (6), since removed). `coverage_matrix
+--check` 0; X08's bitwise pins 0; F0 0; `main`'s Newton tests (33 files naming `_bound_aware_step` or
+`BOUND_BLOCKED`) 3, all in `tests/test_t06_f4_g7.py` starts 3 (1) and 17 (2): those trajectories change, the G7
+summary line (20/20 VERIFIED, split 6/14, worst 0.0348) is identical with and without R2; `tests/f6` 2 (the dormant
+heater with duty, on the unperturbed Haswell kernel); `tests/f5 tests/x08` 23, all in the new
+`tests/x08/test_x08_rounding_sign.py`; surface suites 0.
+
+**What would reopen it.**
+- A landing in a VERIFIED coverage case or a move of F0.
+- A case where the condition holds and the exact Newton step on `k` is not `−x_k` (it cannot, with `J`
+  nonsingular, unless the row reading is wrong).
+- The overshoot analogue (finding X08-CID-2-F1): a crossing step lands only the components at the exact minimum
+  ratio and leaves the others a residue; a rule for it is a new ruling, not a widening of this one.
+
+**Watch for.**
+- R2 copied into T04's PTC core without its own argument (scope: the Newton core, as the release).
+- A tolerance added to any of the comparisons.
+
+## R-1086: K03's Newton lands every exact `+0.0` target at a shortened step on which only such targets cross (crossing-tie landing; follows R-1085) (2026-12-12)
+
+| | |
+| --- | --- |
+| Date | 2026-12-12 |
+| Decided by | design lane (`architect`, LINE07-D5 item 1, rule B); the user, Decision Desk card `ofs-line07-x08-f1-overshoot`, option A, signed 2026-12-12; the build lane implemented it on wp/X08 (X08-CID-3, commit 7b11ec48); reaches `main` with the X08 merge card, whose action text names K03 §5.3 (c) (R-1085) and (d) (R-1086) |
+| Normative text | `docs/derivations/K03-solver-spec.md` §5.3 (d) (amended 2026-12-12); `docs/F6_DECISIONS.md` `## D5` Item 1 and the X08-CID-3 work order; `## X08-CID-3` (the measurements) |
+| Evidence | *measured* (wp/X08, local x86-64, OpenBLAS kernels Prescott, Nehalem, Sandybridge, Haswell). Without (d), an uneven overshoot of the heater's outlet amounts (one entry of the step a few ulps off) gives the dormant heater CONVERGED with form `absent`, ĥ_O at its seed, and the duty heater `BOUND_BLOCKED` or a false CONVERGED; the +4ε falsifier gives the duty heater `STAGNATION` (X08-CID-2-F1). With (d): the four acceptance files pass under all four kernels, the step falsifier at ±4ε passes; F0 PASS; `coverage_matrix --check` 50 VERIFIED, 82 refused, 0 firings |
+| Affected packages | K03 (Newton core, `numerics/newton.py`); X08 (the dormant heater's outlet triggers); F6 (dormant heater forms) |
+
+**Decision.** Let `T` be the components that R-1085's row criterion names with `lower_k = 0.0`, `x_k > 0.0` and
+`d_k < 0.0`, whatever the sign of `x_k + d_k`, and `C` the components that cross their bound. At a step with
+`0 < α_max < 1`, if `C` is not empty and `C ⊆ T`, every component of `T` joins the landing set (lands on `+0.0` at
+`α_max`). `d`, `α_max` and the step record are unchanged; every comparison is exact, no tolerance. Each member of
+`T` has the exact bound ratio 1, so a step on which only members of `T` cross is, exactly, the full step landing
+all of them. `numerics/newton.py`: `_crossing_tie` (the row test `_exact_targets`, factored out of
+`_target_landing`), applied by `_bound_aware_step` after `_release_step`; PTC's `_bound_aware_alpha` untouched.
+
+**Rejected alternatives, and why** (D5 item 1).
+- (A) `d_k := −x_k` on every member of `T` and `α_max` recomputed: it moves `α_max` to 1 on steps that land
+  correctly today (49 firings in `main`'s Newton files and one failed test, against (d)'s 1 and 0).
+- (B′) A ratio tolerance on the crossing landing: a tolerance where an exact criterion exists, and it misses `T`'s
+  non-crossing members.
+- (C′) Land every crossing component at `α_max`: lands components whose exact step does not reach the bound.
+- (D′) Land all of `T` whenever the minimum ratio is attained in `T`: wrong when a component outside `T` crosses a
+  few ulps later.
+- (E′) A contract-level fix (closure or screen): rejected as X08-CID ruling 2 rejects (ii) and (iii).
+
+**Firings** (a temporary counter outside the repository, X08-CID-3 item (6)). `coverage_matrix --check` 0; F0 0;
+X08's bitwise pins 0; `main`'s Newton tests (33 files) 1, `tests/test_t06_f4_g7.py` (start 3, `α_max`
+0.9999999999999999, landing `(7,)` to `(5, 6, 7, 27, 28, 29)`), the G7 line identical to R-1085's run;
+`tests/f6` 0; surface suites 0; `tests/f5 tests/x08` 15, all in `tests/x08/test_x08_rounding_sign.py`.
+
+**What would reopen it.**
+- A firing in a VERIFIED coverage case, the pins or F0, or a move of F0.
+- A crossing tie with a component outside `T` (Q-D5-1: no rule; a block form of (c) would need its own exactness
+  argument).
+- A CI platform (aarch64, Accelerate, Windows) on which the constructed tie is classed otherwise (Q-D5-2).
+
+**Watch for.**
+- (d) copied into T04's PTC core without its own argument (scope: the Newton core, as (c)).
+- A tolerance added to any of the comparisons.
+
+## R-1088: Pre-1.0 numerics and certification policy: kept exact, relaxed to a re-pin rule, deferred to a 0.9 rehearsal (ADR 0080, accepted 2026-12-14, card ofs-line07-adr0080 A; Amendment 1 accepted 2026-12-15, card ofs-line07-adr0080-am1 A) (2026-12-14)
+
+(2026-12-14; design lane `specifier`, LINE07 POL; text: `docs/adr/0080-pre-1.0-numerics-policy.md`; authority: card
+`ofs-line07-pre10-policy` A, signed 2026-12-14T19:29:44Z, policy text `docs/briefs/LINE07-POL-card.md`; codex
+`docs/derivations/POL-1-codex.md`; DECISION LINE07-KERNEL-repro, DECISION LINE07-threads. Status: **accepted** 2026-12-14
+(card ofs-line07-adr0080 A); Amendment 1 accepted 2026-12-15 (card ofs-line07-adr0080-am1 A). R-1087 is taken on wp/K0.)
+
+**Decision.** Kept exact: same-fingerprint determinism and replay (F0 M7), the verifier and refusals (M5), hash
+validation (M1), cache key semantics (M6 sample), round trips (M8), R0 (M3), X08 discrete identity, same-algorithm
+equivalences, intended no-ops, honest provenance. Relaxed: F0 M2, M4, M9, M6's run key trails and the numeric working
+pins, re-pinned in the same commit with a reason when every move is reproduced in a fresh process, explained,
+discrete-equal, within the anchor's registered tolerance and within `T08-numerical-policy-v2` ((γ), ADR 0079 D4.3 for
+flash and property pins) of a fixed snapshot A0. No tolerance on a hash. ADR 0079's E1 replaced by one P2 suite per change
+and cumulatively against A_P2; kernels judged by D4.3 against the reference backend on every leg; threads allowed with
+results independent of thread count and schedule. The 1.0 equality scope and the 0.9 rehearsal defined.
+
+**Rejected.** The current rules (option C); tolerance on M5, M7 or hashes; re-pinning against the previous pin; new
+F0 tolerances; the backend in `model_version`.
+
+**Amends** (on acceptance; ADR 0080 "Amendments" A1 to C4): ADR 0079 D4.1 to D8 and its rejected alternatives; ADR 0057
+D3 (byte freeze, migration impact); ADR 0065 D17; readings of ADR 0060, 0063, 0067; LINE07 rules "Identity" and
+"Stops"; readings of `CLAUDE.md` "Scientific conduct". Blueprint §8.3: no departure.
+
+**What would reopen it.** A τ_D or 2^-40 floor measured within a factor of 10 of a correct move (OQ-1, OQ-7); a
+regression found that a kept-exact measure missed and a re-pin hid; the user's answer on any of OQ-3 to OQ-10.
+
+## R-1089: The verifier checks the claimed state instead of re-solving it (ADR 0081, accepted 2026-12-16, card ofs-line07-vs1-accept A) (2026-12-15)
+
+(2026-12-15; design lane `specifier`, LINE07-VS1; text: `docs/adr/0081-VS1-verifier-checks-claims.md`; derivation
+`docs/derivations/VS1-certificate-checks.md`; generator `docs/derivations/scripts/vs1_reference.py --check`, 83 claims;
+basis `docs/derivations/F5-perf-hypotheses.md` H1, H7; main 0ed92e6e. Status: **accepted** 2026-12-16 (card
+ofs-line07-vs1-accept A, signed 07:24:36Z, defaults VS1-Q1, Q7, Q11). Register entry added by the orchestrator.)
+
+**Chosen.** A claimed state that passes the TP checks (balance, equal ln f, spec) and one global tangent-plane search
+is the unique (P, h) equilibrium (premises C_p > 0 and a regular lever matrix, asserted at the registered states); the
+verifier opens points at the claim and never rediscovers; routed outlets share their point's tangent plane; an audit
+mode keeps rediscovery (two CI tests, every release candidate).
+
+**Rejected.** Re-flashing saturated outlets from (P, h) (no well-defined phase set: F5's vapour flips at 3.35e-6 W,
+1.05e4 below τ_E); sharing any solver cache; trusting the solver's phase set.
+
+**What would reopen it.** A state that passes the checks and is not the (P, h) equilibrium; a premise failing at a
+registered state; the derivation-checker or codex finding the uniqueness argument wrong.
+
+## R-1090: The PH/PS flash solves the union at a phase-set change (ADR 0064 Amendment 4, accepted 2026-12-16, card ofs-line07-fl1-accept A) (2026-12-15)
+
+(2026-12-15; design lane `specifier`, LINE07-FL1; text: ADR 0064 Amendment 4 (`docs/adr/0064-F5-phase-equilibrium.md`);
+derivation `docs/derivations/FL1-ph-flash-set-change.md`; generator `docs/derivations/scripts/fl1_reference.py --check`,
+41 claims; main 1227f2a1. Codex FL1-CHK (`docs/derivations/FL1-CHK-codex.md`) supports it with must-fixes for a fix
+round. Status: **accepted** 2026-12-16 (card ofs-line07-fl1-accept A, signed 07:24:33Z, OQ-5 default: no). Register entry added by the orchestrator.)
+
+**Chosen.** An early union at a bracket whose ends hold S slots and share one phase (phase-rule trigger, no width
+threshold), accepted only on explicit checks and one stability pass, with today's bisection as a bit-identical
+fallback.
+
+**Rejected.** A width threshold tuned to F5; relaxing the stability or balance checks.
+
+**What would reopen it.** A metastable or wrong-branch state that passes the acceptance; a trigger that fires wrongly
+or misses an invariant set change.
+
+## R-1091: The stability trial set must reach every root branch's basin (ADR 0064 Amendment 5, accepted 2026-12-16, card ofs-line07-stab1-accept A) (2026-12-16)
+
+(2026-12-16; design lane `specifier`, LINE07-STAB1; text: ADR 0064 Amendment 5 (`docs/adr/0064-F5-phase-equilibrium.md`
+:462); derivation `docs/derivations/STAB1-trial-coverage.md`; generator `docs/derivations/scripts/stab1_reference.py
+--check`, 100 claims, on X08's independent 50-digit PR model; main 6e1fe2bd. Defect STAB-1 confirmed by two sources
+(`docs/reviews/FL1-derivation-check.md` claim 3; `docs/derivations/STAB-1-codex.md`). Status: **accepted** 2026-12-16
+(card ofs-line07-stab1-accept A, signed 2026-12-16T07:23:46Z, defaults STAB1-Q4..Q8), after two derivation checks. Register entry added by the orchestrator.)
+
+**Chosen.** Trial set `F5-trials-v2`: the v1 jobs unchanged plus an exp(d) start held on the largest root for a
+single-model method with two or more roots (skipped when an envelope job already converged there); any negative tm*
+met at any evaluation kept as the witness; a job that does not converge gives `unsupported(trial_search_incomplete)`,
+claim `inconclusive`, so the run is UNVERIFIED instead of passing. Cost on F5's decanter run: +1 043 evaluations on
+14 634 (about 7 %).
+
+**Rejected.** A fixed root index; Wilson starts alone; treating FL1's A5 explicit pass as sufficient.
+
+**What would reopen it.** A state whose deciding minimum lies outside every start's basin on its branch (a missed
+witness with v2), or a measured cost that breaks the user's speed budget.

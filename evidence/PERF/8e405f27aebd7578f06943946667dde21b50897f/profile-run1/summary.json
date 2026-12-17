@@ -1,0 +1,100 @@
+{
+ "profile-run1": {
+  "git_sha": "8e405f27aebd7578f06943946667dde21b50897f",
+  "protocol_sha256": "cd3391579666491e0e4434b656eca893fcd30aa20f3822ad49bc27afff3b2076",
+  "rows": {
+   "F1:cold": {
+    "blocked": true,
+    "certificate_sha256": [
+     "None"
+    ],
+    "flagged": [
+     1
+    ],
+    "judged_set": "set1",
+    "n": 0,
+    "other_min_s": null,
+    "x_sha256": [
+     "None"
+    ]
+   },
+   "F2:cold": {
+    "blocked": true,
+    "certificate_sha256": [
+     "None"
+    ],
+    "flagged": [
+     1
+    ],
+    "judged_set": "set1",
+    "n": 0,
+    "other_min_s": null,
+    "x_sha256": [
+     "None"
+    ]
+   },
+   "F3:cold": {
+    "blocked": true,
+    "certificate_sha256": [
+     "None"
+    ],
+    "flagged": [
+     1
+    ],
+    "judged_set": "set1",
+    "n": 0,
+    "other_min_s": null,
+    "x_sha256": [
+     "None"
+    ]
+   },
+   "F4:cold": {
+    "blocked": true,
+    "certificate_sha256": [
+     "None"
+    ],
+    "flagged": [
+     1
+    ],
+    "judged_set": "set1",
+    "n": 0,
+    "other_min_s": null,
+    "x_sha256": [
+     "None"
+    ]
+   },
+   "F5:cold": {
+    "blocked": true,
+    "certificate_sha256": [
+     "None"
+    ],
+    "flagged": [
+     1
+    ],
+    "judged_set": "set1",
+    "n": 0,
+    "other_min_s": null,
+    "x_sha256": [
+     "None"
+    ]
+   },
+   "F5D:cold": {
+    "blocked": true,
+    "certificate_sha256": [
+     "None"
+    ],
+    "flagged": [
+     1
+    ],
+    "judged_set": "set1",
+    "n": 0,
+    "other_min_s": null,
+    "x_sha256": [
+     "None"
+    ]
+   }
+  },
+  "skipped": [],
+  "stops": []
+ }
+}

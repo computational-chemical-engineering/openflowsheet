@@ -275,6 +275,13 @@
       "justification": "F1-WO3 (ADR 0060 D8): the usage recorder, the cross-check of a run's extensions used. A ContextVar by D8's design, so concurrent runs record separately: `usage()` sets a fresh record for its block and resets it on exit; `resolve` and `factory` add to the active record only. Default `None` (nothing recorded); a run's executor copies the context into its workers."
     },
     {
+      "file": "phase/reuse.py",
+      "line": "EXACT_REUSE: Final[ContextVar[bool]] = ContextVar(\"openflowsheet_exact_reuse\", default=True)",
+      "patterns": ["ContextVar"],
+      "occurrences": 1,
+      "justification": "PERF-2 (PERF-plan §5 P1-1, P1-2): the exact-reuse switch, read when a flash starts. A ContextVar so that `exact_reuse_disabled()` (set, then reset on exit) changes only its own thread or task. It holds a bool, never a result: every store lives in one flash call or one MaterialModel (I2)."
+    },
+    {
       "file": "application/records_service.py",
       "line": "@cache",
       "patterns": ["cache"],

@@ -34,6 +34,9 @@ the family's (`<family>` renders the first slot, ADR 0062 D6), +0.0 when it is n
 `FLUID.2`, ...), the pooled value over the k slots (LINE07-X08 round 2, ruling 1): sums from +0.0
 in signature order, `<family>.n` = Σ n_k and `<family>.o` = (Σ n_k o_k) / Σ n_k, rows by the
 quotient rule on the same sums. The channels (`phase_amounts`, `phase_enthalpies`) stay per slot.
+The verifier's `open_claimed` (ADR 0081 D2) opens a point at a claimed state instead of a flash:
+the claim's slots and T are the opening (`phase.flash.claimed_flash`), so `evaluate` at its
+inputs reads the claim on the face and `discover` there returns the claim's answer.
 `indicators` and `stability` are the face's tangent-plane test at the solved state
 (`multiphase.test_set`, `phase.flash.native_report`). A delegating method's point opened at
 more than one component with z > 0 is the same on its delegated face (`_face_provider`;
@@ -74,6 +77,7 @@ from openflowsheet.compile.spec import DomainError
 from openflowsheet.compiled import EvaluationContext
 from openflowsheet.material.phase_id import PhaseSet
 from openflowsheet.material.point_eval import (
+    EvaluatingMethod,
     Partials,
     evaluate_state,
     extensive,
@@ -86,8 +90,10 @@ from openflowsheet.material.point_solve import PointSolveError
 from openflowsheet.material.scales import EnergyScales
 from openflowsheet.methods.delegated_face import DelegatedFace, DelegatedProvider, delegated_face
 from openflowsheet.methods.native import ENTRIES_READ, NativeProvider
+from openflowsheet.methods.phase_model import PhaseModelEvaluator
 from openflowsheet.phase.fixed_set import solve_fixed_set
 from openflowsheet.phase.flash import (
+    claimed_flash,
     delegated_flash,
     flash,
     native_flash,
@@ -103,6 +109,7 @@ from openflowsheet.phase.indicators import (
 )
 from openflowsheet.phase.labels import candidates_of, label
 from openflowsheet.phase.multiphase import FaceFlash, Slot, implicit_rows, solve_set, test_set
+from openflowsheet.phase.reuse import EXACT_REUSE, freeze
 from openflowsheet.phase.stability import stability
 from openflowsheet.phase.types import (
     EquilibriumResult,
@@ -119,6 +126,9 @@ if TYPE_CHECKING:
     from openflowsheet.methods.lock_view import DataLock
 
 __all__ = [
+    "ClaimedSlot",
+    "ClaimedState",
+    "ClaimNotRenderedError",
     "Composition",
     "EntryRead",
     "MaterialModel",
@@ -262,10 +272,10 @@ class PointScales:
 @dataclass(frozen=True, slots=True)
 class Openings:
     """`MaterialModel.openings`: some points' opening state, for `restore_openings` (W3-RV-1).
-    Per point: (point, signature, opened dormant, face, solved state, tracked W_p, cache entry),
-    `None` for an entry the point does not hold."""
+    Per point: (point, signature, opened dormant, face, solved state, tracked W_p, cache entry,
+    claim), `None` for an entry the point does not hold."""
 
-    saved: tuple[tuple[str, Any, bool, Any, Any, Any, Any], ...]
+    saved: tuple[tuple[str, Any, bool, Any, Any, Any, Any, Any], ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -304,6 +314,38 @@ class PointEvaluation:
     phase_enthalpy_rows: tuple[tuple[float, ...], ...] = field(
         default=(), repr=False, compare=False
     )
+    #: An opened point's active slots' phase models in signature order (a face slot's model, a
+    #: faceless point's family; ADR 0081 D1's claim reads them); empty where `phase_amounts` is.
+    #: Out of the repr and the comparison.
+    phase_models: tuple[str, ...] = field(default=(), repr=False, compare=False)
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimedSlot:
+    """ADR 0081 D1: one claimed slot, by value: its phase model, its held root (a face's root
+    index; the face's own index under `split`, `None` for a faceless point) and its component
+    amounts in the method's order."""
+
+    model: str
+    root: int | None
+    n: tuple[float, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimedState:
+    """ADR 0081 D1: a point's claimed state, the answer under test (never a cache): the
+    signature labels in order, T, P and the slots in signature order. It carries no output,
+    residual, derivative or iteration count."""
+
+    signature: tuple[str, ...]
+    temperature: float
+    pressure: float
+    slots: tuple[ClaimedSlot, ...]
+
+
+class ClaimNotRenderedError(DomainError):
+    """ADR 0081 D1.1 cause 7 (`label`): the method's rendering of the claimed slots (Q4.R3's
+    order, Q4.R6's families) is not the claim's signature, slot for slot."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -361,6 +403,12 @@ class MaterialModel:
         #: A delegating composition's delegated face by substream (`_face_provider`), `None`
         #: where the method has none.
         self._delegated: dict[str, DelegatedProvider | None] = {}
+        #: PERF P1-1: a native point's last successful flash, kept by the point object and the
+        #: inputs' exact bits (`_flash`; `phase.reuse`); one entry per point, frozen (I6).
+        self._native: dict[str, tuple[_Point, bytes, tuple[EquilibriumResult, FaceFlash]]] = {}
+        #: ADR 0081 D2: a point opened at a claim (`open_claimed`): the inputs' bits and the
+        #: claim's answer, which `discover` returns at those bits instead of a flash.
+        self._claimed: dict[str, tuple[bytes, EquilibriumResult]] = {}
 
     # -- registration ---------------------------------------------------------------------------
 
@@ -563,6 +611,7 @@ class MaterialModel:
             self._opened_dormant.discard(point_id)
         # each active phase's rendering: its family for a chain's first slot (ADR 0062 D6)
         self._signatures[point_id] = tuple(phase.render() for phase in result.signature)
+        self._claimed.pop(point_id, None)
         self._cache.pop(point_id, None)
         self._solved.pop(point_id, None)
         self._tracked.pop(point_id, None)
@@ -602,13 +651,19 @@ class MaterialModel:
 
     def discover(self, point_id: str, inputs: Sequence[float]) -> EquilibriumResult:
         """`open`'s flash without the opening: the kernel's answer at `inputs` (ADR 0005 D3's
-        "ask the kernel"); the point's signature is unchanged. Raises as `open`."""
+        "ask the kernel"); the point's signature is unchanged. Raises as `open`. At the inputs
+        of an opening at a claim (`open_claimed`) it is the claim's answer, no flash (ADR 0081
+        D2)."""
+        claimed = self._claimed.get(point_id)
+        if claimed is not None and claimed[0] == _bits(inputs):
+            return claimed[1]
         return self._flash(point_id, inputs)[0]
 
     def openings(self, point_ids: Sequence[str]) -> Openings:
         """W3-RV-1 (W3 review M1, D2-Q5): the points' opening state as `open` leaves it (the set,
-        whether dormant, the face, the solved state, the tracked W_p and the cache entry), so that
-        `restore_openings` can undo the openings that follow."""
+        whether dormant, the face, the solved state, the tracked W_p, the cache entry and the
+        claim (`open_claimed`, ADR 0081 D2; DECISION W3-MM-2)), so that `restore_openings` can undo
+        the openings that follow."""
         return Openings(
             tuple(
                 (
@@ -619,6 +674,7 @@ class MaterialModel:
                     self._solved.get(pid),
                     self._tracked.get(pid),
                     self._cache.get(pid),
+                    self._claimed.get(pid),
                 )
                 for pid in point_ids
             )
@@ -627,16 +683,171 @@ class MaterialModel:
     def restore_openings(self, openings: Openings) -> None:
         """Each point of `openings` back to its saved state, as if no `open` had run since: a
         refused restart's partial reopen undone (W3-RV-1)."""
-        for pid, signature, dormant, face, solved, tracked, cached in openings.saved:
+        for pid, signature, dormant, face, solved, tracked, cached, claimed in openings.saved:
             _put(self._signatures, pid, signature)
             _put(self._faces, pid, face)
             _put(self._solved, pid, solved)
             _put(self._tracked, pid, tracked)
             _put(self._cache, pid, cached)
+            _put(self._claimed, pid, claimed)
             if dormant:
                 self._opened_dormant.add(pid)
             else:
                 self._opened_dormant.discard(pid)
+
+    def open_claimed(
+        self, point_id: str, inputs: Sequence[float], claim: ClaimedState
+    ) -> EquilibriumResult | None:
+        """ADR 0081 D2: open a `candidates: "method"` point at the claimed state `claim` (bound
+        to `inputs` by the caller, D1.1), with no unrestricted flash, no bracketed search, no
+        TP flash and no Newton step. On a face (`_face_provider`; a delegating method at more
+        than one component) the opening's slots and T are the claim's (`phase.flash.
+        claimed_flash`), so `evaluate` at `inputs` reads the claim on the face (the `_bits(
+        inputs) == opened` branch of `_evaluate_face`) and `discover` there returns this
+        answer. A faceless point's signature is the claim's, its evaluation the method's at
+        that signature (`_evaluate_open`), and the result `None`. Raises
+        `ClaimNotRenderedError` (nothing opened) when the method's rendering of the claimed
+        slots differs from the claim's signature, `DomainError` where a claimed root is
+        absent, and `open`'s `StatePointRefusedError` (sheet C3, `_degenerate`; nothing opened)
+        at an XP point of one component whose claim the flash's scalar test finds exactly as
+        stable as an inactive candidate (STAB1 review should-fix 3)."""
+        point = self._points[point_id]
+        if not point.candidates:
+            raise ValueError(f'{point_id} declares its phase; only candidates "method" open')
+        self._count_label_input(point_id)
+        count = len(point.masses)
+        provider = self._face_provider(point)
+        faced = provider is not None and (
+            isinstance(provider, NativeProvider) or sum(1 for a in inputs[:count] if a > 0.0) > 1
+        )
+        face: FaceFlash | None = None
+        result: EquilibriumResult | None = None
+        if faced:
+            assert provider is not None
+            slots = tuple(
+                Slot(label(rendering), s.model, 0 if s.root is None else s.root, s.n)
+                for rendering, s in zip(claim.signature, claim.slots, strict=True)
+            )
+            try:
+                result, face = claimed_flash(
+                    tuple(inputs),
+                    point.spec,
+                    provider,
+                    FlashBasis(point.masses),
+                    slots,
+                    claim.temperature,
+                    point=point_id,
+                )
+            except FlashError as error:
+                raise DomainError(f"{point_id}: {error}") from error
+            rendered = tuple((s.phase.render(), s.model, s.root, s.n) for s in face.slots)
+            if rendered != tuple(
+                (r, s.model, s.root, s.n) for r, s in zip(claim.signature, slots, strict=True)
+            ):
+                raise ClaimNotRenderedError(
+                    f"{point_id}: the claimed slots render "
+                    f"{tuple(s.phase.render() for s in face.slots)}, not {claim.signature}"
+                )
+            signature = tuple(phase.render() for phase in result.signature)
+        else:
+            signature, result = claim.signature, None
+        if point.degenerate is not None and _saturated(
+            self._claim_tm_min(point, inputs, claim, face), inputs, count
+        ):
+            raise StatePointRefusedError(point.degenerate)
+        self._opened_dormant.discard(point_id)
+        self._signatures[point_id] = signature
+        self._cache.pop(point_id, None)
+        self._solved.pop(point_id, None)
+        self._tracked.pop(point_id, None)
+        self._faces.pop(point_id, None)
+        self._claimed.pop(point_id, None)
+        if face is not None and result is not None:
+            self._faces[point_id] = (_bits(inputs), face)
+            self._claimed[point_id] = (_bits(inputs), result)
+        return result
+
+    def _claim_tm_min(
+        self, point: _Point, inputs: Sequence[float], claim: ClaimedState, face: FaceFlash | None
+    ) -> float | None:
+        """The scalar test's `tm_min` at a claim of one component, as `open`'s flash computes it
+        at its answer: on the face, the flash's test of the claimed slots (`test_set`); without
+        one, `phase.stability`'s scalar test of the claimed signature against the method's
+        candidates. `None` at more than one component."""
+        n = tuple(float(a) for a in inputs[: len(point.masses)])
+        if sum(1 for a in n if a != 0.0) != 1:
+            return None
+        try:
+            if face is not None:
+                provider = self._face_provider(point)
+                assert provider is not None
+                return test_set(provider.face, face.slots, face.temperature, face.pressure).tm_min
+            method = point.composition.provider
+            context = EvaluationContext(point.composition.method, method.describe().data_sha256)
+            active = tuple(label(rendering) for rendering in claim.signature)
+            return stability(
+                method, n, claim.temperature, claim.pressure, active, candidates_of(method), context
+            ).tm_min
+        except FlashError as error:
+            raise DomainError(f"{point.point_id}: {error}") from error
+
+    def phase_face(self, point_id: str) -> PhaseModelEvaluator | None:
+        """The phase-model face the point's slots are evaluated on (`_face_provider`'s face),
+        `None` for a method without one (ADR 0081 D3 reads it)."""
+        provider = self._face_provider(self._points[point_id])
+        return None if provider is None else provider.face
+
+    def phase_outputs(
+        self,
+        point_id: str,
+        model: str,
+        temperature: float,
+        pressure: float,
+        x: tuple[float, ...],
+    ) -> tuple[tuple[str, tuple[float, ...]], ...] | str:
+        """ADR 0081 D3: every output of the point's phase model `model` at (T, P, x), by
+        name, as floats in a fixed order: on a face (`phase_face`) every field of
+        `face.evaluate` at every root (`present` as 1.0 or 0.0); without one the method's
+        `evaluate_phase` of `h`, `s` (where described) and `lnphi_<c>` over x's support, each
+        with its T, P and n derivatives. A refusal is its message."""
+        point = self._points[point_id]
+        face = self.phase_face(point_id)
+        if face is not None:
+            found = face.evaluate(
+                model, np.array([temperature]), np.array([pressure]), np.array([x], dtype=float)
+            )
+            fields: list[tuple[str, tuple[float, ...]]] = [
+                ("present", tuple(float(v) for v in np.ravel(found.present))),
+                ("character", tuple(float(v) for v in np.ravel(found.character))),
+            ]
+            for name in ("ln_phi", "h", "s", "v", "rho"):
+                values = getattr(found, name)
+                for part in ("value", "d_t", "d_p", "d_n"):
+                    key = name if part == "value" else f"{name}.{part}"
+                    fields.append((key, tuple(float(v) for v in np.ravel(getattr(values, part)))))
+            return tuple(fields)
+        provider = point.composition.provider
+        context = EvaluationContext(point.composition.method, provider.describe().data_sha256)
+        components = provider.describe().components
+        items = (
+            "h",
+            *(("s",) if "s" in provider.describe().properties else ()),
+            *(f"lnphi_{c}" for c, a in zip(components, x, strict=True) if a > 0.0),
+        )
+        result = evaluate_state(provider, model, x, temperature, pressure, items, context)
+        if isinstance(result, str):
+            return result
+        derivatives = ("T", "P", *(f"n_{c}" for c in components))
+        return tuple(
+            (
+                "ln_phi" if item.startswith("lnphi_") else item,
+                (
+                    float(result.values[item]),
+                    *(float(result.derivatives[item][d]) for d in derivatives),
+                ),
+            )
+            for item in items
+        )
 
     def _flash(
         self, point_id: str, inputs: Sequence[float]
@@ -652,9 +863,24 @@ class MaterialModel:
         basis = FlashBasis(point.masses)
         try:
             if isinstance(provider, NativeProvider):
-                return native_flash(
-                    tuple(inputs), point.spec, "method", provider, basis, point=point_id
+                if not EXACT_REUSE.get():
+                    return native_flash(
+                        tuple(inputs), point.spec, "method", provider, basis, point=point_id
+                    )
+                # P1-1 (PERF-plan §5): the flash is a function of the point and the inputs alone
+                # (F5-W2a3 R2); an exact repeat on this model returns the stored answer, and every
+                # caller's bookkeeping runs on it as on a fresh one.
+                bits = _bits(inputs)
+                stored = self._native.get(point_id)
+                if stored is not None and stored[0] is point and stored[1] == bits:
+                    return stored[2]
+                found = freeze(
+                    native_flash(
+                        tuple(inputs), point.spec, "method", provider, basis, point=point_id
+                    )
                 )
+                self._native[point_id] = (point, bits, found)
+                return found
             faced = self._face_provider(point)
             if (
                 isinstance(faced, DelegatedProvider)
@@ -697,7 +923,7 @@ class MaterialModel:
         point_id: str,
         inputs: Sequence[float],
         test: Callable[
-            [ComposedProvider, tuple[float, ...], float, float, PhaseSet, PhaseSet, Any], R
+            [EvaluatingMethod, tuple[float, ...], float, float, PhaseSet, PhaseSet, Any], R
         ],
     ) -> R:
         point = self._points[point_id]
@@ -785,6 +1011,7 @@ class MaterialModel:
             ),
             phase_enthalpies=(by_name[enthalpy][0],),
             phase_enthalpy_rows=(by_name[enthalpy][1],),
+            phase_models=(family,),
         )
 
     def _evaluate_two_phase(
@@ -870,6 +1097,7 @@ class MaterialModel:
             ),
             phase_enthalpies=tuple(h for h, _ in enthalpies),
             phase_enthalpy_rows=tuple(row for _, row in enthalpies),
+            phase_models=signature,
         )
 
     def _evaluate_face(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
@@ -968,8 +1196,8 @@ class MaterialModel:
                     total[j + 1] += row[j]
         for output, total in sums.items():
             values[output] = (total[0], tuple(total[1:]))
-        for family, found in pooled.items():
-            values.update(_pooled(f"{family}.n", found, width))
+        for family, by_output in pooled.items():
+            values.update(_pooled(f"{family}.n", by_output, width))
         found_values, found_rows = zip(
             *(values.get(o) or _inactive_output(o, len(inputs)) for o in point.outputs),
             strict=True,
@@ -991,6 +1219,7 @@ class MaterialModel:
             tuple(phase_rows),
             tuple(h for h, _ in enthalpies),
             tuple(row for _, row in enthalpies),
+            tuple(s.model for s in slots),
         )
 
     def _native_test(
@@ -1230,10 +1459,10 @@ class MaterialModel:
             residual = scaled = 0.0
             if p.form != "TP":
                 name = "h" if p.form == "PH" else "s"
-                value, _, _, _ = extensive(provider, name, result, amounts)
+                achieved, _, _, _ = extensive(provider, name, result, amounts)
                 mass = _sum([m * a for m, a in zip(p.masses, amounts, strict=True)])
                 row_scale = mass * self.point_scales(p.point_id).row
-                residual = value - targets[k]
+                residual = achieved - targets[k]
                 scaled = residual / row_scale if row_scale > 0.0 else math.inf
             partials = [output_partials(provider, o, phase, result, amounts, t) for o in p.outputs]
             d_t = one_phase_sensitivities(
@@ -1364,8 +1593,13 @@ def _degenerate(result: EquilibriumResult, inputs: Sequence[float], count: int) 
     a pure fluid exactly at saturation, where the flash's one-component stability test finds the
     inactive candidate exactly as stable as the active one (`tm_min == 0.0`, ADR 0064 D1's
     scalar test); a mixture's TP state is fixed by (T, P)."""
+    return _saturated(result.stability.tm_min, inputs, count)
+
+
+def _saturated(tm_min: float | None, inputs: Sequence[float], count: int) -> bool:
+    """`_degenerate`'s rule on a scalar test's `tm_min` (`open`'s and `open_claimed`'s)."""
     support = sum(1 for amount in inputs[:count] if amount != 0.0)
-    return support == 1 and result.stability.tm_min == 0.0
+    return support == 1 and tm_min == 0.0
 
 
 def _put[V](store: dict[str, V], key: str, value: V | None) -> None:

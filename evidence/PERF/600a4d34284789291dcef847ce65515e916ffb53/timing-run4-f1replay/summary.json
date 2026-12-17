@@ -1,0 +1,91 @@
+{
+ "timing-p1-run4": {
+  "git_sha": "600a4d34284789291dcef847ce65515e916ffb53",
+  "partition_upper": {
+   "admitted_misses": {},
+   "admitted_n": 5,
+   "judged": true,
+   "line": "OK",
+   "rule": "other <= max(10 ms, 5 % of total)",
+   "setup": [
+    {
+     "fixture": "F1",
+     "index": 0,
+     "kind": "cold-warmup",
+     "other_s": 0.014095328999999879,
+     "total_s": 2.146815563,
+     "within": true
+    },
+    {
+     "fixture": "F1",
+     "index": 1,
+     "kind": "cold",
+     "other_s": 0.014227430000000041,
+     "total_s": 2.167432129,
+     "within": true
+    }
+   ],
+   "setup_line": "0/2"
+  },
+  "protocol_sha256": "284cd816aaa5e39749ea15b68415ff9ee5122d96fd3c5af71da1bfa7e9f6f1e7",
+  "rows": {
+   "F1:replay": {
+    "blocked": false,
+    "certificate_sha256": [
+     "61e46128a25e518c9955bd4ea5d70abbc1341660fe84190109c525d3095264b9"
+    ],
+    "dispersion": 0.01648881599079727,
+    "flagged": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "judged_set": "set1",
+    "max_s": 2.138167595,
+    "median_s": 2.121738821,
+    "min_s": 2.103182634,
+    "n": 5,
+    "noisy": false,
+    "other_max_s": 0.007094557000000279,
+    "other_min_s": 0.00690951999999978,
+    "raw_s": [
+     2.103182634,
+     2.121738821,
+     2.110065684,
+     2.127598029,
+     2.138167595
+    ],
+    "split_at_median": {
+     "bundle": 0.024874339,
+     "certify.compiled": 0.034697607,
+     "certify.energy": 3.5617e-05,
+     "certify.other": 0.000472391,
+     "certify.points": 0.03638429,
+     "compile": 0.007743092,
+     "glue": 0.006313806,
+     "import": 0.864476608,
+     "job": 0.058489985,
+     "material": 0.001018421,
+     "open": 0.009256558,
+     "other": 0.0069207410000000635,
+     "proc": 0.027924355,
+     "registry": 0.081446285,
+     "replay": 0.061738796,
+     "solve": 0.030802937,
+     "start": 0.027567141,
+     "store": 0.835336409,
+     "topology": 0.012553249
+    },
+    "upper_misses": [],
+    "upper_n": 5,
+    "x_sha256": [
+     "c57f3626472712203158a581d710d95813789353ac28d68b5ca1980b6b5812d5"
+    ]
+   }
+  },
+  "skipped": [],
+  "stops": []
+ }
+}

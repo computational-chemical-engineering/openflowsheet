@@ -282,12 +282,14 @@ def test_a_prc1_heater_certificate_evaluates_its_phase_rows(
     assert rows
     assert [c["result"] for c in rows if c["result"] == "unsupported"] == []
     assert {c["result"] for c in rows} <= {"pass", "dormant", "not_applicable"}
-    assert requests
-    assert all(r.mixture == ("T", "enthalpy_flow") for r in requests)
+    # ADR 0081 D4 (WO-VS1-2): check (5) judges the claim; the verifier opens no point of its
+    # own, so no request (before: each asked T and the enthalpy flow, no entropy flow)
+    assert requests == []
 
 
 def test_the_native_point_request_is_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
-    """An iapws95 point still asks for the full request, entropy flow included."""
-    _, requests = _heater_certificate("composed.iapws95-v1", monkeypatch)
-    assert requests
-    assert all(r.mixture == ("T", "enthalpy_flow", "entropy_flow") for r in requests)
+    """An iapws95 heater's verifier opens no point of its own (ADR 0081 D4, WO-VS1-2; before, it
+    asked the full request, entropy flow included)."""
+    document, requests = _heater_certificate("composed.iapws95-v1", monkeypatch)
+    assert requests == []
+    assert [c for c in document["checks"] if c["id"].startswith("phase_admissibility.")]

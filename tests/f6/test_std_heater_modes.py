@@ -43,7 +43,7 @@ from sheet_method import (
 )
 from test_std_heater import BETA_HTR, DUTY, H_HTR, N1, P_R, Q_HTR, T_I, ZERO, SheetHeater, _bits
 
-from openflowsheet.material.model import StatePointRefusedError
+from openflowsheet.material.model import ClaimedSlot, ClaimedState, StatePointRefusedError
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.std.sink import Sink
 from openflowsheet.units import KINDS
@@ -172,6 +172,37 @@ def test_f6s_a4_pure_b_at_saturation_is_degenerate() -> None:
         run_t_mode(PURE_B, 360.0)
     print(f"\npure B, 360 K: {refused.value.coded}")
     assert refused.value.coded == Coded("specification_degenerate", {"specification": SPEC})
+
+
+@pytest.mark.parametrize(("t", "refused"), [(360.0, True), (359.0, False)])
+def test_a_claim_at_saturation_is_refused_as_open_refuses_it(t: float, refused: bool) -> None:
+    """STAB1 review should-fix 3: the verifier's opening at a claim (`open_claimed`) applies
+    sheet C3 as `open` does. The claim is the flash's own answer at x (pure B, T_spec, P_r):
+    at 360 K = T_sat both openings refuse `specification_degenerate(htr_out)`; at 359 K neither
+    does."""
+    problem = mode_sheet(PURE_B, "T", t).problem()
+    values = _start_values(problem, PURE_B, t, 0.0)
+    x = np.array([values.get(v, 0.0) for v in problem.variable_ids])
+    point = f"{SPEC}#xp"
+    inputs = problem.point_inputs(point, x)
+    found = problem.model.discover(point, inputs)
+    claim = ClaimedState(
+        tuple(phase.render() for phase in found.signature),
+        found.temperature,
+        P_R,
+        tuple(ClaimedSlot(o.phase.family, 0, o.n) for o in found.phases),
+    )
+    print(f"\nclaim at {t} K: {claim}; flash tm_min {found.stability.tm_min!r}")
+    if not refused:
+        problem.model.open(point, inputs)
+        assert problem.model.open_claimed(point, inputs, claim) is not None
+        return
+    with pytest.raises(StatePointRefusedError) as by_open:
+        problem.model.open(point, inputs)
+    with pytest.raises(StatePointRefusedError) as by_claim:
+        problem.model.open_claimed(point, inputs, claim)
+    expected = Coded("specification_degenerate", {"specification": SPEC})
+    assert by_open.value.coded == by_claim.value.coded == expected
 
 
 def test_f6s_a4_pure_b_off_saturation_is_not_degenerate() -> None:

@@ -1,0 +1,25 @@
+{
+ "timing-smoke": {
+  "casadi": "3.8.0",
+  "cores": 16,
+  "cpu_model": "AMD Ryzen Threadripper 2950X 16-Core Processor",
+  "glibc": "glibc-2.41",
+  "hostname": "SMM-TR09",
+  "kernel": "6.12.86+deb13-amd64",
+  "numpy": "2.2.4",
+  "numpy_config_sha256": "6d3dda800866a4316fc74d78da8245089aec02990c31f8f994ab60f09ff658ce",
+  "pinned_core": 2,
+  "python": "3.13.5",
+  "scaling_governor": "schedutil",
+  "scipy": "1.15.3",
+  "speed_index": {
+   "calls": 400,
+   "speed_index_ms": 1.7543255
+  },
+  "threads": {
+   "MKL_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_NUM_THREADS": "1"
+  }
+ }
+}

@@ -64,13 +64,16 @@ from openflowsheet.phase.fixed_set import lever_rule, solve_fixed_set
 from openflowsheet.phase.labels import candidates_of, label
 from openflowsheet.phase.multiphase import (
     FaceFlash,
+    Form,
     Opening,
     Slot,
+    claimed_face,
     flash_face,
     implicit_rows,
     next_slot,
 )
 from openflowsheet.phase.order import canonical
+from openflowsheet.phase.reuse import reusing_face
 from openflowsheet.phase.stability import TangentPlaneReport, stability
 from openflowsheet.phase.types import (
     EquilibriumResult,
@@ -90,6 +93,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "FaceProvider",
+    "claimed_flash",
     "delegated_flash",
     "discover",
     "flash",
@@ -250,13 +254,29 @@ def native_flash(
         name = "h" if form == "PH" else "s"
         value = by_name[name]
         target, d_target = native_target(method, name, dict(spec)[name], value, n, basis)
+    face = reusing_face(method.face)  # P1-2: one exact store per call (`phase.reuse`)
     found = flash_face(
-        method.face, n, form, pressure, value if form == "TP" else target, basis.molar_masses,
+        face, n, form, pressure, value if form == "TP" else target, basis.molar_masses,
         t_box=method.describe().domain["T"], keys=method.keys, point=point, opening=opening,
     )  # fmt: skip
-    rows = implicit_rows(
-        method.face, found.slots, z, pressure, found.temperature, form, target, d_target
-    )
+    return _equilibrium(face, found, z, pressure, form, target, d_target, spec, basis), found
+
+
+def _equilibrium(
+    face: PhaseModelEvaluator,
+    found: FaceFlash,
+    z: NDArray[np.float64],
+    pressure: float,
+    form: Form,
+    target: float,
+    d_target: tuple[NDArray[np.float64], float] | None,
+    spec: Spec,
+    basis: FlashBasis,
+) -> EquilibriumResult:
+    """The service's `EquilibriumResult` of the face's answer `found` (`native_flash`,
+    `claimed_flash`): the outlets, the implicit-function rows at `found`, the route."""
+    count = len(z)
+    rows = implicit_rows(face, found.slots, z, pressure, found.temperature, form, target, d_target)
     order = [*range(count), *(count if name != "P" else count + 1 for name, _ in spec)]
     masses = np.asarray(basis.molar_masses, dtype=float)
     outlets = []
@@ -297,7 +317,43 @@ def native_flash(
         found.iterations,
         route,
     )
-    return result, found
+    return result
+
+
+def claimed_flash(
+    inputs: Sequence[float],
+    spec: Spec,
+    method: FaceProvider,
+    basis: FlashBasis,
+    slots: Sequence[Slot],
+    temperature: float,
+    *,
+    point: str = "point",
+) -> tuple[EquilibriumResult, FaceFlash]:
+    """ADR 0081 D2: `native_flash`'s answer at a claimed state instead of a flash: the claimed
+    `slots` at `temperature` and the inputs' P (`multiphase.claimed_face`: no flash, no
+    bracketed search, no Newton step), read as `native_flash` reads its face's answer. The
+    inputs' amounts and spec values form the rows' target as `native_flash` forms them.
+    Raises `FlashError` where a claimed root is absent."""
+    form = spec_form(spec)
+    if form is None:
+        raise _refusal(f"flash_spec:{'/'.join(name for name, _ in spec)}", "F5-WO1")
+    count = len(method.describe().components)
+    values = tuple(float(x) for x in inputs)
+    n = values[:count]
+    by_name = dict(zip((name for name, _ in spec), values[count:], strict=True))
+    pressure = by_name["P"]
+    target: float = 0.0
+    d_target = None
+    if form != "TP":
+        name = "h" if form == "PH" else "s"
+        target, d_target = native_target(method, name, dict(spec)[name], by_name[name], n, basis)
+    face = reusing_face(method.face)
+    found = claimed_face(
+        face, slots, temperature, pressure, method.keys, basis.molar_masses, point=point
+    )
+    z = np.asarray(n, dtype=float)
+    return _equilibrium(face, found, z, pressure, form, target, d_target, spec, basis), found
 
 
 def delegated_flash(
@@ -373,7 +429,7 @@ def native_target(
     value: float,
     n: tuple[float, ...],
     basis: FlashBasis,
-) -> tuple[float, tuple[np.ndarray, float]]:
+) -> tuple[float, tuple[NDArray[np.float64], float]]:
     """Y = target − Σ_c n_c Δ_c on the face's native datum and (∂Y/∂n, ∂Y/∂value)."""
     mass = 0.0
     for amount, molar_mass in zip(n, basis.molar_masses, strict=True):

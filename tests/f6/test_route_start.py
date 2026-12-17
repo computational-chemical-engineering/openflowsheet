@@ -19,6 +19,7 @@ ROOT: Final = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import coverage_matrix as cm  # type: ignore[import-not-found]  # noqa: E402
+from s07_coolprop_support import require_coolprop  # noqa: E402
 
 from openflowsheet.application import v2_compiled_run as route  # noqa: E402
 from openflowsheet.std import stream  # noqa: E402
@@ -36,6 +37,8 @@ def _case(unit_id: str, method_id: str) -> tuple[dict[str, Any], str]:
 @pytest.mark.parametrize("method_id", METHODS)
 @pytest.mark.parametrize("unit_id", ["std.mixer", "std.heater"])
 def test_a_unit_code_outlet_starts_and_the_case_is_verified(unit_id: str, method_id: str) -> None:
+    if method_id == "composed.coolprop-heos-v1":
+        require_coolprop()  # the coolprop extra (S07 spec §17.4); CI installs it on Linux only
     outcome, _ = _case(unit_id, method_id)
     assert outcome == {"status": "VERIFIED", "outcome": "CONVERGED", "attempts": 1, "failing": []}
 

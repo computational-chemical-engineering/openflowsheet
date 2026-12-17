@@ -646,6 +646,7 @@ two-or-more-FLUID case is SQ-F6-5.
 | F6S-a | D11 `stream_point` check; E-F6-22; codes `stream_point_refused`, `dynamic_variant_ambiguous` (TX). |
 | Amendment 5 (2026-11-06) | 0065-5 (D9 rules), 0065-6 (E-F6-10 (g), F6-WO4 acceptance), 0065-7 (header; SQ-F6-5 ruled). |
 | Amendment 6 (2026-11-30) | 6-1 (D2 `inputs`), 6-2 (D3 configuration rule; sources in the spec), 6-3 (D4 specification value and row), 6-4 (D8), 6-5 (D16 sheet notes), 6-6 (E-F6-2, E-F6-17); ruling note `docs/derivations/F6-S1-rulings.md`. |
+| Amendment 7 (2026-12-12) | 7-1 to 7-12 (D7, D8, D9, D6, D2, D16, E-F6-7, header Amends), D1 carried index, R2 (D16), X08-F3 (D16), sheet S-1 to S-3; card `ofs-line07-x08-adr-amend` A; sources in `docs/derivations/F6-X08-*-rulings.md`, `F5-WO2b-design.md`. |
 
 Not applied: none of the edits for this ADR. Two readings: in D11, 0065-3's replacement keeps the inequality
 `max T_A ≥ min T_B − τ_hd` and replaces only its tolerance clause; in D16, the sentence "F6-WO5 builds the T-form
@@ -656,3 +657,138 @@ variants first; the `h_mass` forms wait for the sheet" is dropped with B-4, sinc
 Design lane (`architect`), ruling note `docs/derivations/F6-S1-rulings.md` §5 (R1 to R4 of the F6-S1 build questions).
 Edits 6-1 to 6-6 are applied in place (header Amends list, D2, D3, D4, D8, D16, E-F6-2, E-F6-17) and listed in the
 review table above. Status stays Proposed.
+
+## Amendment 7 (2026-12-12, X08; card ofs-line07-x08-adr-amend A)
+
+Accepted by the user on Decision Desk card `ofs-line07-x08-adr-amend` (option A, signed 2026-12-11T15:17Z, VERIFIED 2026-12-12). Each entry names the section it edits and quotes its source, the design lane's ruling text, verbatim; the amended sections are not rewritten here. Status unchanged.
+
+- **7-1** (D7). Source `docs/derivations/F6-X08-batch-rulings.md:83`, quoted whole:
+  > **7-1** (ADR 0065 D7, inserted after "…or the slot inactive)."): "**A port trigger is the labelled quantity's own
+  > port** (LINE07-X08 ruling 1): a form whose label targets a connection's `h` or `T` triggers on that connection's
+  > port; one whose label targets a unit-owned ĥ triggers on the port whose amounts are the amounts of the state point
+  > that ĥ defines (`std.flash`'s ĥ_D: the inlet). A connection's field is then labelled exactly when the connection is
+  > dormant, at every state, a start included."
+
+- **7-2** (D7). Source `docs/derivations/F6-X08-batch-rulings.md:88`, quoted whole:
+  > **7-2** (ADR 0065 D7, coverage sentence): replace "for every dormancy pattern of a unit's material ports (all 2^k
+  > patterns, k ≤ 6; larger k sampled with a fixed seed)" with "for every dormancy pattern of a unit's material ports
+  > (all 2^k patterns, k ≤ 6; larger k sampled with a fixed seed), whether or not the unit's mole rows hold at it (an
+  > opening may present such a pattern: a warm start writes a feed's amounts while the outlets keep the root's)". After
+  > "…and fails CI." add: "At every pattern each connection's field is labelled iff the connection is dormant."
+
+- **7-3** (D8). Source `docs/derivations/F6-X08-batch-rulings.md:93`, quoted whole:
+  > **7-3** (ADR 0065 D8, last sentence, replaced): "An owned variable that is a state point's `{variable}` input is
+  > re-seeded at an opening where a point reading it is not dormant while the variable still holds the value its tie row
+  > gave with every reading point dormant: the seed is the value its tie row gives at the opening (the unit's
+  > `unit_code` seed's `ReseedValue.owned`), written before that point is opened or evaluated, whether or not the unit's
+  > outlet is released at that opening (sheet C6; Amendment 6; LINE07-X08 ruling 1)."
+
+- **7-4** (Exit tests, E-F6-7). Source `docs/derivations/F6-X08-batch-rulings.md:159`, quoted whole:
+  > **7-4** (ADR 0065 Exit tests, E-F6-7 replaced): "**E-F6-7** Q1.A9 (a)–(c). The mutation control is Q1.A9's, on (b):
+  > keeping the label counts ≥ 1 and the opening is refused out of domain. (b) runs on a store whose water record carries
+  > `standard_formation_enthalpy`, the premise of its 1.3e7 J/kg floor (a datum-0 store is an extra leg without the
+  > floor). For (c), keeping the label at the restart fails (c)'s bitwise opening check (LINE07-X08 rulings 2, 3)."
+
+- **7-5** (D9 (replaced)). Source `docs/derivations/F6-X08-round2-rulings.md:82`, quoted whole:
+  > **7-5 (replaced; ADR 0065 D9, same place)**: "Routed reads, the run's and the certificate's alike, take each assigned
+  > phase's amounts and molar enthalpy by slot, in the point's signature order, from the point's evaluation
+  > (`phase_amounts`, `phase_enthalpies` and their derivative rows), never by output name; a `single` method's chain
+  > (`FLUID`, `FLUID.2`, …) is routed like split families (LINE07-X08 ruling 5; round 2, ruling 1)."
+
+- **7-6** (header, Amends list). Source `docs/derivations/F6-X08-batch-rulings.md:256`, quoted whole:
+  > **7-6** (ADR 0065 header, **Amends** list, new item): "- ADR 0062 D11 (LINE07-X08 ruling 6): an instance's
+  > `parameters` value is a quantity or, for a choice parameter (D2), a string; additive (every v2 document valid before
+  > is valid after and parses to the same objects; v1 untouched)."
+
+- **7-7** (D2, `parameters` row). Source `docs/derivations/F6-X08-batch-rulings.md:259`, quoted whole:
+  > **7-7** (ADR 0065 D2, `parameters` row, replace "`domain: {min?, max?, values?, integer: bool}`"): "`domain: {min?,
+  > max?, values?, integer: bool}` (`values` are numbers, or strings for a **choice** parameter: `structural: true`,
+  > `manipulable: false`, `quantity_kind` `dimensionless`, whose instance value is a string from `values`; any other
+  > value, or a string on a non-choice parameter, is refused `parameter_quantity_invalid`)".
+
+- **7-8** (D16). Source `docs/derivations/F6-X08-batch-rulings.md:288`, quoted whole:
+  > **7-8** (ADR 0065 D16, after "…and the manifest's `coverage` block, whose `feed` names one state;"): "every admitted
+  > method's entry carries that state with every component at z > 0 (no per-method fallback; LINE07-X08 ruling 7);".
+
+- **7-9** (D7). Source `docs/derivations/F6-X08-batch-rulings.md:379`, quoted whole:
+  > **7-9** (ADR 0065 D7, appended to the paragraph on carrying the coordinate): "At a converged attempt the problem
+  > settles each present label row and each `copy_inlet` unit's copy row exactly, in plan order (the target takes its
+  > source's value, or `+0.0`), before closure: the bitwise label (Q1.R4) and the bitwise copy (sheet §5.2) are
+  > properties of the root, not of the start (LINE07-X08 ruling 11)."
+
+- **7-10** (D6). Source `docs/derivations/F6-X08-round2-rulings.md:73`, quoted whole:
+  > **7-10** (ADR 0065 D6, a new paragraph after "…Q5.A8's seam (labels set to 1.0) is the test of this design."):
+  > "**Families of more than one phase (LINE07-X08 round 2, ruling 1).** A candidate slot is a phase model of the
+  > method, named by its family's first phase (`FLUID`, `LIQUID`). When the point's evaluation holds k ≥ 2 phases of
+  > that family (`FLUID`, `FLUID.2`, …), the slot's per-phase outputs are the family's pooled values over those phases,
+  > sums from +0.0 in signature order: `<slot>.n` = Σ_k n_k, and for every other per-phase output o, `<slot>.o` =
+  > (Σ_k n_k o_k) / Σ_k n_k (cp: the frozen value at fixed phase amounts), with derivative rows by the same formulas; at
+  > k = 1 they are that phase's own. Σ over slots of `amount_weighted(o, slot)` is then the point's total over every
+  > phase it holds. Each phase's own amounts and molar enthalpy are read by slot index from the point's channels (D9). A
+  > per-phase output enters `PHASE_OUTPUTS` only with its pooled form stated here."
+
+- **7-11** (D16 (replaced)). Source `docs/derivations/F6-X08-round3-rulings.md:195-202`, quoted whole:
+  > **7-11 (replaced)** (ADR 0065 D16, directly after 7-8's inserted text): "the block's parameters are one set for every
+  > method (no per-method values). A parameter that fixes a point's absolute pressure is given as a ratio to the pressure
+  > of the method's own `feed` state (`{value: r, unit: "1", of: "feed.P"}`), and the case takes r·P_feed. A parameter of
+  > quantity kind `pressure` given in a pressure unit is a difference and is taken as given. Before any case runs,
+  > `--check` verifies that r·P_feed lies inside `describe().domain["P"]` (bounds inclusive) of every admitted method
+  > with a bases entry, whether or not the triple constructs today. A value outside is a defect of the block, named
+  > `coverage_parameter_out_of_domain(<unit>, <method>, <parameter>)`, not a refusal (LINE07-X08 round 2, ruling 2;
+  > round 3, ruling 3);"
+
+- **7-12** (D16, after 7-11). Text as accepted on the card (`docs/reviews/X08-review.md`, "ADR card texts"):
+  > A bases state is chosen so that every state point of each admitted case it feeds (outlets and
+  > internal points included) lies inside the method's domain; a case that leaves it is a defect of the bases entry
+  > or the block, not a refusal (LINE07 X08-R, ruling 3).
+
+- **D1 carried index** (D1, bullet 1). Source `docs/derivations/F5-WO2b-design.md:95-104`, quoted whole:
+  > 
+  > **Q5 (a). Row-id source: option A, the carried index on `BoundConnection`.** `declare(binding)` stays pure; the binding
+  > carries what the rows are named by. B (hidden state) breaks ADR 0065 D1; C (positional ids) still needs C from the
+  > binding and loses D4's index rendering. ADR 0065 D1, bullet 1, amended to read: "`UnitBinding` (frozen): instance path
+  > (D13), validated parameter values, per port the ordered connections, each with its id, its `definition_sha256` and its
+  > **carried index** (the index of each carried amount slot as the connection's `n` renders it, in the layout's carried
+  > order, ADR 0062 D8; `()` for an energy or signal connection and where no layout exists, as in owned-id discovery), per
+  > side the method set (ADR 0063 D5; default one method set), mode. `declare` may name rows by the carried index (D4's
+  > index rendering); owned variable and parameter ids never read it." D3's declaration document is unchanged (the ids
+  > land in `rows`). This joins the ADR 0065 acceptance card.
+
+- **R2** (D16). Source `docs/derivations/F5-WO2b-design.md:240-241`, quoted whole; the review adds "pr-c1 compressor and turbine refused at admission by `requires vocab:s:1` (55 -> 53); the user's preference":
+  > **R2 (user preference)** De-admitting std.compressor and std.turbine on pr-c1 (55 -> 53 admitted). Default: do it
+  > (otherwise two permanent misses). Alternative: keep admitted and refused at registration. Goes on the ADR 0065 card.
+
+- **X08-F3** (D16, line note). Text as accepted on the card (`docs/reviews/X08-review.md`, "ADR card texts"):
+  > `std.decanter` (X08 registration §4) joins the seed; no seeded unit changes (X08-R).
+
+- **S-1** (sheet §4.10). Source `docs/derivations/F6-X08-batch-rulings.md:98`, quoted whole:
+  > **S-1** (sheet §4.10, Forms column): mixer "all inlets → `MIX-energy`" becomes "outlet → `MIX-energy`"; heater
+  > "inlet → `HTR-energy`, or the X-form spec (C5)" becomes "outlet → `HTR-energy`, or the X-form spec (C5)"; pump,
+  > compressor, turbine "inlet → `MCH-energy`" becomes "outlet → `MCH-energy`". The flash row is unchanged.
+
+- **S-2** (sheet §5.1). Source `docs/derivations/F6-X08-batch-rulings.md:101`, quoted whole:
+  > **S-2** (sheet §5.1, replace "When the trigger port is dormant the mole rows make n_O = 0, the row's ĥ_O entry
+  > vanishes, and"): "The trigger is the port whose amounts are the coefficient of the labelled ĥ: the outlet for ĥ_O,
+  > the inlets for the flash's ĥ_D (ADR 0065 D7, LINE07-X08 ruling 1). When it is dormant the row's ĥ_O entry vanishes
+  > whether or not the mole rows hold (a start need not satisfy them); at a root, where they hold,".
+
+- **S-3** (sheet §5.2). Source `docs/derivations/F6-X08-batch-rulings.md:383`, quoted whole:
+  > **S-3** (sheet §5.2, after "…returns the label bitwise"): "at the root, by the settle pass of ADR 0065 D7 (a Newton
+  > update alone is bitwise only from favourable starts, finding F6-W5b1b-F1)".
+
+### Notes accepted with this amendment
+
+3. Diagnostics choices recorded with 64-e/64-f: LINE07-X08-WO4-Q4 (a terminal BOUND_BLOCKED with amount
+   observations reads as zero flow; no new field or code) and X08-WO4-C-1 to -3 (optional `phase_amounts` accessor,
+   class-map precedence in the test only, the stall message names the last `root_absent`; no numeric change).
+4. Named 0.7 limitations: E-F5-5 (X08.A14 kinetic heater half, X08.A15 salt disappearance) not met; finding
+   X08-WO6-F1 (the Rachford-Rice coordinate pass bound 20 + 2Λ holds for π ≤ S only; for π > S, 247 of 372000 calls
+   hit the 500-pass cap; design lane, 0.8).
+5. Defaults set to 0.8: native failure details into bundle v2; an outlet-state coverage pre-check; decanter solve
+   profiling (about 6.5 min per solve, LINE07-X08-WO3a-F1).
+6. For the reader, not changes: X08-DA-1 (admission reads the unit's D16 `coverage.feed` block as its liquid need)
+   and X08-DA-2 (the code `liquid_components_excluded` is catalogued in refusals.yaml).
+7. E-F6-4 is now met in full (case half 50/50), not a limitation.
+
+Item 7 supersedes the review's last line ("E-F6-4's case half not met"). Reviewed text: `docs/reviews/X08-review.md` lines 274-320.
+

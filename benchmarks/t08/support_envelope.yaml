@@ -10951,3 +10951,415 @@ harvest:
   class: P
   to: []
   note: "process note: DECISION X08-DA-2 code catalogued in refusals.yaml, X08-DA-3 E-F6-4 xfails removed, for the X08 reviewer"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: checks[13]
+  check_id: X08.A14
+  sha256: fc1674b7165a8574e3e64d4153372412da13b03dde7eae97cb61d1c467afb3a1
+  class: P
+  to: []
+  note: "process note: X08.A14 kinetic heater half open (F5-W2d2-F2); X08 reviewer"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: checks[14]
+  check_id: X08.A15
+  sha256: e4a4b1a48dd848ff72bc7bc276f33d9959f6026d79c14efc7b418ac9b26bbe32
+  class: P
+  to: []
+  note: "process note: X08.A15 salt disappearance open (F5-W2d-F1); X08 reviewer"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: checks[30]
+  check_id: X08.E-F5-5
+  sha256: 99e5981893ed4c8d93216492bd66cbc7fcc9a1e976b5608ee329accbc788bdac
+  class: P
+  to: []
+  note: "process note: E-F5-5 open in part (F5-W2d2-F2, F5-W2d-F1); X08 reviewer"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[0]
+  sha256: 115ba9059f364eed5ac6312b69b9bc00a404f6c7b440173bc0822982b540bb13
+  class: P
+  to: []
+  note: "provenance note: software verification of wp/X08 at 26932a44, tested, CI 49044228072 green on every leg, not reviewed by a human"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[1]
+  sha256: 0ce1937a52b906019ff0ef50b09d879dc8ee530fa101d5e4835e5e45ae82eb43
+  class: P
+  to: []
+  note: "provenance note: X08 is an ADR exit package; no D or A requirement"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[2]
+  sha256: 3f175b48c93203b3a46376883872ca1b76eb36e5d1a4c3a69e7301bfcd8f45e0
+  class: P
+  to: []
+  note: "process note: coverage matrix 50/50 after X08-DA (card ofs-line07-prc1-liquid-2 option A); E-F6-4 case half met"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[3]
+  sha256: a74ff46d8f9794aa40538781b8bf568ba4ef41bd520db40771392d9d1915ead2
+  class: P
+  to: []
+  note: "process note: X08-WO4 done (X08-WO4-B Part A, X08-WO4-C)"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[4]
+  sha256: 38fe8f210fcd25a2cd2c7432c05f593718acd512bb3bac175315b6608cd369a1
+  class: P
+  to: []
+  note: "process note: X08-R11-Q1 (a), (b) closed by the X08 review ruling 2"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[5]
+  sha256: 5c4387d881a16bb91ac2610447c377c163529495b2b3a31a45608c32766a1473
+  class: P
+  to: []
+  note: "process note: strict xfail, F5-W2d2-F2 kinetic heater"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[6]
+  sha256: 5a950d927ab42d4f35a847360162b612efaee1891bf130df65854fd0a64c73a4
+  class: P
+  to: []
+  note: "process note: strict xfail, F5-W2a4-1 root switch"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[7]
+  sha256: 1f0eea8209f7be4ae5d3df000546eaf21ee7dd7f61be87184ac1409697577235
+  class: P
+  to: []
+  note: "process note: strict xfail, F5-W2d-F1 salt disappearance"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[8]
+  sha256: 8b8080878df8610f3409e273a6e3477a26e055b31ccd0d73c70738c8de9e293b
+  class: P
+  to: []
+  note: "process note: strict xfail, F6-W5b2b-F1 beta P point"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[9]
+  sha256: b9d7a08bae9748d2fab024c3ae81fa6620e31a540e2ee3f919f1dfbaec8b3433
+  class: P
+  to: []
+  note: "process note: catalogue entries added by X08 (root_switch, stable_within_tau_beta, mode_unsupported, reactivation_seed_unavailable and others) listed"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[10]
+  sha256: 0216b7dd267eb7a657223d5e5694f0f7489e1c2d6a77890d7e2c4d45037d16fa
+  class: P
+  to: []
+  note: "process note: interpretation DECISIONs listed for the X08 reviewer"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[11]
+  sha256: 80690d59c08f7e4c3b834a2f7014ff775b28263f32a4f51497c248e4b2845b57
+  class: P
+  to: []
+  note: "process note: performance finding LINE07-X08-WO3a-F1 (decanter solve about 6.5 min) open"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[12]
+  sha256: a7c2e998ade241205de08d89363ddcc9a7de101fed346f673bb0563847c58a38
+  class: P
+  to: []
+  note: "process note: strict xfails 5 to 14, ten MG-face cells of test_boundary_diagnostics (not producible)"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[13]
+  sha256: bd0d7334fc37f5061ff3a10d11327f410c804c02e4f0dc0d82336dafa11ca26c
+  class: P
+  to: []
+  note: "process note: finding X08-WO6-F1 Rachford-Rice bound holds for pi at most S only (design batch)"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[14]
+  sha256: d46e9b172082e8dcc03e3f795ea42eff5b6e80fdc1333675f5fd6bc6fab85098
+  class: P
+  to: []
+  note: "process note: hash moves since 829d1741 (registry_sha256, compiler_sha256, catalogue) with DECISION ids"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[15]
+  sha256: a2ea2fb3ee9c2953f43c4acf5c29099ab5b1f386698c125f8d57a397bf0164a8
+  class: P
+  to: []
+  note: "process note: three defaults for the user, 0.8 (DECISION LINE07-X08-R-judged)"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[16]
+  sha256: d75aa0bada2a67935c062b620f6e5976898de75689a7233f8838b4f69d4ce5a3
+  class: P
+  to: []
+  note: "process note: DECISION X08-DA-1 admission reads the D16 coverage.feed block, for the X08 reviewer"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[17]
+  sha256: b0ec6618140bd907287f8e3caca5dfe04677eda4961285b8c42d46a2dead5622
+  class: P
+  to: []
+  note: "process note: DECISION X08-DA-2 code catalogued in refusals.yaml, X08-DA-3 E-F6-4 xfails removed, for the X08 reviewer"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[18]
+  sha256: 0dcb22a449274a68901b7c85b447897fb94fa9a1900c739de8f3ede6f8e556f7
+  class: P
+  to: []
+  note: "process note: delta from the tested SHA 95dcdb7d (triage 3.2c), 27 commits, 16 src files"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[19]
+  sha256: ad82db7ae8f94f66657c4b2cf0857d5f4635e2745780ffea2a027d4e57c3ae03
+  class: P
+  to: []
+  note: "process note: hash moves since 95dcdb7d (compiler_sha256, registry_sha256), registered R-1085, R-1086"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[20]
+  sha256: 6dd68cdb8c7237d71c520b1b802ba443b230bb7deecf93c04c7969d2f0d4a629
+  class: P
+  to: []
+  note: "process note: full coverage table ran on Linux x86-64 with CoolProp only; other legs deferred to 0.8 (triage 3.2d)"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[21]
+  sha256: 210928391ce4e87297fb94eac1f42c5a3d7ca3e51081621c5f52bd18eb45c8fc
+  class: P
+  to: []
+  note: "process note: codehealth informational failure on every X08 run, for a code-health pass after PERF"
+- manifest: evidence/X08/26932a44de8e54405d007618f16673b138bedcd8/manifest.json
+  item: limitations[22]
+  sha256: ce461d1d2e4c24af5efb9f243b9b9f14e70749b4204bb1932c75a3b723980afe
+  class: P
+  to: []
+  note: "process note: performance finding LINE07-X08-WO3a-F1 stands, now PERF's P1-1"
+- manifest: evidence/PERF/3e5620f198fcae1df18317366b8577fdefd1cc15/manifest.json
+  item: checks[7]
+  check_id: PERF2-ID
+  sha256: 1d381223b4996f9f20a17dd473c8f9bd88d702f48bc879340f6798c0a9d21c34
+  class: P
+  to: []
+  note: "process note: PERF-2 identity STOP (model_version and registry_sha256 moves) for the design lane"
+- manifest: evidence/PERF/3e5620f198fcae1df18317366b8577fdefd1cc15/manifest.json
+  item: limitations[0]
+  sha256: 21272d46eed7a8f5ee275d4b3fe4ff25692a8afb97826c2c2770e576cfdbc768
+  class: P
+  to: []
+  note: "process note: PERF-2 P1 exact reuse, measurement and identity-judge scope, for the PERF reviewer"
+- manifest: evidence/PERF/3e5620f198fcae1df18317366b8577fdefd1cc15/manifest.json
+  item: limitations[1]
+  sha256: c25dcebcf4dfe769303dc98c5c14bfc5909769c58d4c5032e13a3e636c0fe12a
+  class: P
+  to: []
+  note: "process note: PERF-2 P1 exact reuse, measurement and identity-judge scope, for the PERF reviewer"
+- manifest: evidence/PERF/3e5620f198fcae1df18317366b8577fdefd1cc15/manifest.json
+  item: limitations[2]
+  sha256: 32e2c39a113e716e05f747a49ee4ab34c64aec6d11621b460b191dc733957a37
+  class: P
+  to: []
+  note: "process note: PERF-2 P1 exact reuse, measurement and identity-judge scope, for the PERF reviewer"
+- manifest: evidence/PERF/938e29e0b9d8ee35d36cf722ea202b45f9476a06/manifest.json
+  item: checks[0]
+  check_id: PERF2D-JUDGE
+  sha256: 0a6f3cbe1605eb6dbec310f47ac75602592f2ea173a224db883b8ab56a7a3f58
+  class: P
+  to: []
+  note: "process note: PERF-2d strict judge's raw FAIL kept visible by design (codex PERF-2b-RES), for the PERF reviewer"
+- manifest: evidence/PERF/938e29e0b9d8ee35d36cf722ea202b45f9476a06/manifest.json
+  item: limitations[0]
+  sha256: 452245374f2664f88a925269edd9f192e9cff6a58ec7269b853c1f56267fb3e8
+  class: P
+  to: []
+  note: "process note: PERF-2d reconstruction proof scope (raw drift visible, this pack only, the pack's location, method_set_sha256), for the PERF reviewer"
+- manifest: evidence/PERF/938e29e0b9d8ee35d36cf722ea202b45f9476a06/manifest.json
+  item: limitations[1]
+  sha256: ccbc9e7ee0f6ce708e58b063634f27a66512e09cd469829ced4fd716cb592f32
+  class: P
+  to: []
+  note: "process note: PERF-2d reconstruction proof scope (raw drift visible, this pack only, the pack's location, method_set_sha256), for the PERF reviewer"
+- manifest: evidence/PERF/938e29e0b9d8ee35d36cf722ea202b45f9476a06/manifest.json
+  item: limitations[2]
+  sha256: 74551b8d14770eca9dbac024dd944a03ca5bb2f773fba649dc1aaab4da59733b
+  class: P
+  to: []
+  note: "process note: PERF-2d reconstruction proof scope (raw drift visible, this pack only, the pack's location, method_set_sha256), for the PERF reviewer"
+- manifest: evidence/PERF/938e29e0b9d8ee35d36cf722ea202b45f9476a06/manifest.json
+  item: limitations[3]
+  sha256: 435c0631affab5db5757a8aa0c4deeba84268e1281fa57f5ddd5f9dd01741b0a
+  class: P
+  to: []
+  note: "process note: PERF-2d reconstruction proof scope (raw drift visible, this pack only, the pack's location, method_set_sha256), for the PERF reviewer"
+- manifest: evidence/PERF/30f20a135f5e62e77aeae5a816c36f16335ea538/manifest.json
+  item: checks[0]
+  check_id: PERF2E-JUDGE
+  sha256: cb91624e3196cc51214d6ee61de31a217864794dfdab4eed8079b9ed7cd29223
+  class: P
+  to: []
+  note: "process note: PERF-2e strict judge's raw FAIL kept visible by design (codex PERF-2b-RES, PERF-2d-RES), for the PERF reviewer"
+- manifest: evidence/PERF/30f20a135f5e62e77aeae5a816c36f16335ea538/manifest.json
+  item: limitations[0]
+  sha256: 9e62904abacc3fc8b1c938c9c91f8219824181dded9b9e3439d2063c4719ac85
+  class: P
+  to: []
+  note: "process note: PERF-2e proof and binding scope (raw drift visible, this pack only, legacy digests, presence exemption), for the PERF reviewer"
+- manifest: evidence/PERF/30f20a135f5e62e77aeae5a816c36f16335ea538/manifest.json
+  item: limitations[1]
+  sha256: b6741feac6c426c55e4e9c33fc2c78de0967f296ffb731774fb53952af8043c0
+  class: P
+  to: []
+  note: "process note: PERF-2e proof and binding scope (raw drift visible, this pack only, legacy digests, presence exemption), for the PERF reviewer"
+- manifest: evidence/PERF/30f20a135f5e62e77aeae5a816c36f16335ea538/manifest.json
+  item: limitations[2]
+  sha256: b5b6fc89d979f22e5985a0d5923a76b5329a4901402a8e4257cf5dc2cf05797d
+  class: P
+  to: []
+  note: "process note: PERF-2e proof and binding scope (raw drift visible, this pack only, legacy digests, presence exemption), for the PERF reviewer"
+- manifest: evidence/PERF/30f20a135f5e62e77aeae5a816c36f16335ea538/manifest.json
+  item: limitations[3]
+  sha256: 5069b344c5531d19e1e80e70a5505f8480dc8c2b26d8cecd2ab656eb0b0310df
+  class: P
+  to: []
+  note: "process note: PERF-2e proof and binding scope (raw drift visible, this pack only, legacy digests, presence exemption), for the PERF reviewer"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: checks[3]
+  check_id: P0-3b
+  sha256: 6510ffe27340a75f765f496e7d4b077a03bdac8a60c986e18116b91629f2b094
+  class: P
+  to: []
+  note: "process note: PERF-1 gate P0 item judged on the timing baseline (orchestrator), not in this manifest"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: checks[4]
+  check_id: P0-4
+  sha256: ac909eed37656e351dbdd82f8ae4b450ceed8d37d359726f30dcfe998c61f64c
+  class: P
+  to: []
+  note: "process note: PERF-1 gate P0 item judged on the timing baseline (orchestrator), not in this manifest"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: limitations[0]
+  sha256: 32e05af4f4732c129311bcb179951b68a6e7a105a5c4ef8a83c013b546e6735b
+  class: P
+  to: []
+  note: "process note: PERF-1 P0 measurement scope (timing baseline on a quiet host, protocol boundaries), for the PERF reviewer"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: limitations[1]
+  sha256: 6334a609ff4a5a4770679403cc9bb1b360ba9e407ae28ec4fe5c1cc190e7d4c0
+  class: P
+  to: []
+  note: "process note: PERF-1 P0 measurement scope (timing baseline on a quiet host, protocol boundaries), for the PERF reviewer"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: limitations[2]
+  sha256: e1b335573816395bb084ab355fd851a82e421d0a5f25df8c6cc0320ff3a30186
+  class: P
+  to: []
+  note: "process note: PERF-1 P0 measurement scope (timing baseline on a quiet host, protocol boundaries), for the PERF reviewer"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: limitations[3]
+  sha256: e0666880f926d7c1b5d0e87bd58766fbf115c9e3aad7e557dc806e659aa903f6
+  class: P
+  to: []
+  note: "process note: PERF-1 P0 measurement scope (timing baseline on a quiet host, protocol boundaries), for the PERF reviewer"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: limitations[4]
+  sha256: 17e08a6a25f5a429810f014a43f3a7132df7c837c7208c9ceccc5db145fe58b9
+  class: P
+  to: []
+  note: "process note: PERF-1 P0 measurement scope (timing baseline on a quiet host, protocol boundaries), for the PERF reviewer"
+- manifest: evidence/PERF/8e405f27aebd7578f06943946667dde21b50897f/manifest.json
+  item: limitations[5]
+  sha256: dd1a34655447cbde069437c80ef3e22e800ede48d8dc458b6cd3c009c63648a1
+  class: P
+  to: []
+  note: "process note: PERF-1 P0 measurement scope (timing baseline on a quiet host, protocol boundaries), for the PERF reviewer"
+- manifest: evidence/PERF/600a4d34284789291dcef847ce65515e916ffb53/manifest.json
+  item: limitations[0]
+  sha256: 30b9c9625a08586f4f2fef65815968b77b12e308eadfb001f46764a87caab3c5
+  class: P
+  to: []
+  note: "process note: PERF-6 P1 evidence scope (tested not reviewed, supersession, host load), for the PERF reviewer"
+- manifest: evidence/PERF/600a4d34284789291dcef847ce65515e916ffb53/manifest.json
+  item: limitations[1]
+  sha256: fd9db30cbf6cc1a48684921a022e38fa86be8757de1d4b18f3855c6a0087e010
+  class: P
+  to: []
+  note: "process note: PERF-6 P1 evidence scope (tested not reviewed, supersession, host load), for the PERF reviewer"
+- manifest: evidence/PERF/600a4d34284789291dcef847ce65515e916ffb53/manifest.json
+  item: limitations[2]
+  sha256: f33fba8a877710ced8fc3aee5e7df3e3edfccccbb6cbaa82e64c5e61d967b3d9
+  class: P
+  to: []
+  note: "process note: PERF-6 P1 evidence scope (tested not reviewed, supersession, host load), for the PERF reviewer"
+- manifest: evidence/VR/7fbe3a6154d06c4dae112a310f9ad1018651dc79/manifest.json
+  item: limitations[0]
+  sha256: 40c1f90291709592231087b2c17da20e62e3619c0bac56ba61ab1bb649ade7ba
+  class: P
+  to: []
+  note: "provenance note: software verification of wp/VR, implemented, CI on the four legs pending; not reviewed by a human"
+- manifest: evidence/VR/7fbe3a6154d06c4dae112a310f9ad1018651dc79/manifest.json
+  item: limitations[1]
+  sha256: 3c36765e8f1e3f9eb11b5a6c2bd6136c1ef0fa84be2ebc29a18a2a69790b1435
+  class: P
+  to: []
+  note: "process note: VR review items 3 and 4 open as follow-ups (docs/VR_DECISIONS.md ## VR-4); VR reviewer"
+- manifest: evidence/VR/7fbe3a6154d06c4dae112a310f9ad1018651dc79/manifest.json
+  item: limitations[2]
+  sha256: 0a1e39e26b4296d307e78ed9f8e511c20330da41afe34eddf1c87e33381fbfde
+  class: P
+  to: []
+  note: "process note: derived targets verified on hand-assembled sheets only until W3-WO13 admits the route (VR note M8); VR reviewer"
+- manifest: evidence/VR/e841c3403390f04ed71b50227958992665b07556/manifest.json
+  item: limitations[0]
+  sha256: 30ad554a36c54e99358de286ab6649a3fa344d0086435ed6a9f02b9bcf92f9d9
+  class: P
+  to: []
+  note: "provenance note: software verification of wp/VR, tested by CI 49165151416 on the four legs; not reviewed by a human"
+- manifest: evidence/VR/e841c3403390f04ed71b50227958992665b07556/manifest.json
+  item: limitations[1]
+  sha256: 3c36765e8f1e3f9eb11b5a6c2bd6136c1ef0fa84be2ebc29a18a2a69790b1435
+  class: P
+  to: []
+  note: "process note: VR review items 3 and 4 open as follow-ups (docs/VR_DECISIONS.md ## VR-4); VR reviewer"
+- manifest: evidence/VR/e841c3403390f04ed71b50227958992665b07556/manifest.json
+  item: limitations[2]
+  sha256: 0a1e39e26b4296d307e78ed9f8e511c20330da41afe34eddf1c87e33381fbfde
+  class: P
+  to: []
+  note: "process note: derived targets verified on hand-assembled sheets only until W3-WO13 admits the route (VR note M8); VR reviewer"
+- manifest: evidence/RR/f6abebb8f06c62719b4c448a3fcdfb4f1e00fce2/manifest.json
+  item: limitations[0]
+  sha256: c1b0d43f6d44da77dca734924e32e8318408175e8cf927675447cff4deea3b44
+  class: P
+  to: []
+  note: "process note: RR evidence scope (tested not reviewed, review fix round, no numerical sign-off), for the RR reviewer"
+- manifest: evidence/RR/f6abebb8f06c62719b4c448a3fcdfb4f1e00fce2/manifest.json
+  item: limitations[1]
+  sha256: 3d294ea06638f23b51de6ce2a935f4993f65121c7e809d84886cff155689e5ff
+  class: P
+  to: []
+  note: "process note: RR refusal census and bitwise-equality proof scope (in-process census; F5 and F1 only), for the RR reviewer"
+- manifest: evidence/RR/f6abebb8f06c62719b4c448a3fcdfb4f1e00fce2/manifest.json
+  item: limitations[2]
+  sha256: 26f6990ae52b7f1316ed15042cc190a747952bebee80b383902c2d814dbbc441
+  class: P
+  to: []
+  note: "process note: RR hold test's descent precondition is BLAS-dependent (cannot fail spuriously), for the RR reviewer"
+- manifest: evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json
+  item: limitations[0]
+  sha256: 4460f6beaec3417d258f43c08b511b1ba5e3bfe09c5e27603c29fb0a3bc4b2f2
+  class: P
+  to: []
+  note: "process note: STAB1 evidence scope (tested not reviewed, one reviewer pass for STAB1, FL1, VS1, no numerical sign-off), for the STAB1 reviewer"
+- manifest: evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json
+  item: limitations[1]
+  sha256: 01c148498984308571b99872736c07f04a642962bdb9fcea0e032671133e369e
+  class: P
+  to: []
+  note: "process note: STAB1.A12 cost band miss on F5 (+17.6 %), STOP STAB1-close-Q1, for the design lane"
+- manifest: evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json
+  item: limitations[2]
+  sha256: fec91a35835ec4ef487f7ec777d8abbb42d3ac275c556e34056475bb2b0b8a90
+  class: P
+  to: []
+  note: "process note: E-VS1-10.7 ambiguous case a recorded miss (VS1-WO4-Q1, xfail strict), for the STAB1 reviewer"
+- manifest: evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json
+  item: limitations[3]
+  sha256: 5dea1ddd594d1caecd651e9e089a813a2d3c5d93020f3a369584055deb53eb72
+  class: P
+  to: []
+  note: "process note: STAB1.A14 census classification of witnesses at mutated states (DECISION STAB1-close-5), for the STAB1 reviewer"
+- manifest: evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json
+  item: limitations[4]
+  sha256: d38547f45beeb377d6dccd3070e2bbfb540ed486ee49c644455a3209754d77ab
+  class: P
+  to: []
+  note: "process note: exact LAPACK-path pins judged on x86_64/Haswell only (PERF-pins-1), for the STAB1 reviewer"
+- manifest: evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json
+  item: checks[3]
+  check_id: STAB1.A12
+  sha256: 974e18282e85fa9b1a7ee7b8243ac8f8f4fabcffcb091b6dda818f6e49f32d56
+  class: P
+  to: []
+  note: "process note: STAB1.A12 recorded miss (+17.6 % against 15 %), STOP STAB1-close-Q1, for the design lane"
+- manifest: evidence/STAB1/633ac45a43d901cbcc454af8a7f47b4f1b3685d6/manifest.json
+  item: checks[19]
+  check_id: E-VS1-10.7-ambiguous
+  sha256: 6e7920d8f875c7733aadcde6d257265b7fb83222dd2bdafa490cb5a618cf9f0f
+  class: P
+  to: []
+  note: "process note: E-VS1-10.7 ambiguous case recorded miss (VS1-WO4-Q1), for the STAB1 reviewer"

@@ -46,14 +46,14 @@ from __future__ import annotations
 import importlib
 import math
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, cast
 
 import numpy as np
 from numpy.typing import NDArray
 
 from openflowsheet.canonical import document_sha256
 from openflowsheet.compiled import EvaluationContext
-from openflowsheet.material.state import EvaluationState
+from openflowsheet.material.state import EvaluationState, StreamState
 from openflowsheet.methods.compose import (
     STATE_DEFINITION,
     ComposedProvider,
@@ -77,6 +77,7 @@ from openflowsheet.thermo import (
 )
 
 if TYPE_CHECKING:
+    from openflowsheet.methods.convention import AnchorEvaluator
     from openflowsheet.methods.lock_view import DataLock
     from openflowsheet.registry.descriptor import Registered
 
@@ -212,7 +213,9 @@ class NativeProvider:
     ) -> PropertyResult:
         """The frozen protocol at one `EvaluationState` (`evaluate_points` with N = 1)."""
         del context
-        state = request.state
+        # X08-CI2-F1: `PropertyRequest.state` declares a `StreamState`; the composed paths pass
+        # an `EvaluationState` (`material.point_eval.evaluate_state`), the state served here
+        state = cast("StreamState | EvaluationState", request.state)
         unknown = [name for name in request.properties if name not in SERVED]
         if not isinstance(state, EvaluationState) or unknown:
             return self._unsupported(f"{unknown or 'state'} not served by a native composition")
@@ -308,7 +311,10 @@ def compose_native(
             Coded("convention_mismatch", {"method": method.id, "convention": "native"})
         )
     try:
-        constants = shifts(factory.anchors(parameters), convention, records)
+        # X08-CI2-F2: the native anchors' `native_convention` is None (DECISION F4-WO5-3) where
+        # `AnchorEvaluator` declares a str
+        anchors = cast("AnchorEvaluator", factory.anchors(parameters))
+        constants = shifts(anchors, convention, records)
     except ConventionRefusedError as error:
         raise CompositionRefusedError(error.coded) from error
     ids = parameters.components
@@ -341,7 +347,7 @@ def compose_native(
         convention=convention,
         shifts=constants.enthalpy,
         bridges=constants.bridges,
-        native_convention=None,
+        native_convention=cast("str", None),  # X08-CI2-F2: None, `MethodDescription` says str
         boundary_records=(),
         entropy_shifts=constants.entropy,
         notices=constants.notices,

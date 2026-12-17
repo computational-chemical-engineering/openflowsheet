@@ -84,6 +84,10 @@ ROUTED: Final = tuple(
     f"residual.flash.route_{port}_{k}" for port in ("vapor", "liquid") for k in range(3)
 )
 FLS_H: Final = ("residual.flash.fls_h_vapor", "residual.flash.fls_h_liquid")
+#: ADR 0081 D5 (E-VS1-12.1; orchestrator ruling VS1-WO3-Q2, a registered class re-taken on
+#: wp/STAB1): under a routing mutation the outlet streams are judged on their port's claim and
+#: fail `stream_point_inconsistent(<c>, n)`; the status was FAILED before and stays FAILED.
+STREAMS: Final = frozenset({"stream_point.V", "stream_point.L"})
 
 
 @pytest.fixture
@@ -228,7 +232,7 @@ def test_cr3_exchanged_outlets_fail_their_routed_rows(
     certified = certify(replace(found.evidence, x=_exchanged(found)))
     checks = _checks(certified)
     print(f"\nCR-3 {case}: failing {sorted(_failing(certified))}")
-    assert _failing(certified) == _differing(found)
+    assert _failing(certified) == _differing(found) | STREAMS
     assert checks[ROUTING].result == "pass"
     for check in certified.certificate.checks:
         if check.id.startswith(("material_balance.", "energy_balance.")):
@@ -256,7 +260,7 @@ def test_cr4_n9_consistent_forgery_fails(sheet_route: dict[str, Any], case: str)
     forged = replace(found.evidence, x=_exchanged(found), claimed=_swapped_claim(found))
     certified = certify(forged)
     print(f"\nCR-4 N9 {case}: failing {sorted(_failing(certified))}")
-    assert _failing(certified) == _differing(found) | {ROUTING}
+    assert _failing(certified) == _differing(found) | {ROUTING} | STREAMS
 
 
 # -- CR-5 (N10) --
@@ -287,7 +291,7 @@ def test_cr5_n10_verifier_without_the_vapour_family_fails_routed_rows(
         for port in ("vapor", "liquid")
     }
     assert certified.certificate.verification_status == "FAILED"
-    assert failing == moved | set(FLS_H) | {ROUTING}
+    assert failing == moved | set(FLS_H) | {ROUTING} | STREAMS
 
 
 def test_r3_a_phase_the_fresh_signature_lacks_fails_every_routed_row(

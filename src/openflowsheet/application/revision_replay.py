@@ -94,11 +94,12 @@ def registered_flowsheet(case: Mapping[str, Any]) -> Any:
 
 
 def rerun_registered(case: Mapping[str, Any], directory: Path, *, run_id: str) -> Rerun:
-    """`run_session` of a registered variant into `directory`, read back as a `Rerun`."""
+    """`run_session` of a registered variant into `directory`, read back as a `Rerun` with the
+    manifest it wrote (ADR 0007 Amendment VR: `replay` compares its result words)."""
     from openflowsheet.application.run_session import run_session
 
     fresh = run_session(registered_flowsheet(case), directory, run_id=run_id)
-    return Rerun({name: read_artifact(directory, name) for name in fresh.artifacts})
+    return Rerun({name: read_artifact(directory, name) for name in fresh.artifacts}, manifest=fresh)
 
 
 def declared_kinds(*specs: Any) -> dict[str, str]:
@@ -306,7 +307,10 @@ def reproduce_bundle(
     at("compare")
     # On `revision_coupled` the state is written over the final inner spec, whose columns and
     # kinds are the route's binding's (w moves constants only).
-    rerun_result = Rerun(artifacts, variable_kinds=declared_kinds(route.binding.spec))
+    # ADR 0007 Amendment VR: the rerun's manifest, whose result words `replay` compares.
+    rerun_result = Rerun(
+        artifacts, variable_kinds=declared_kinds(route.binding.spec), manifest=rerun_manifest
+    )
     report = replay(directory, rerun_result)
     if not classified_bitwise and report.bitwise_floats:
         report = replace(report, bitwise_floats=False)
@@ -387,6 +391,7 @@ def _reproduce_v2(
     rerun = RerunV2(
         artifacts,
         variable_kinds=declared_kinds(runs[0].problem.compiled.spec),
+        manifest=fresh,  # ADR 0067 Amendment VR: step 7 compares the manifests
         usage=used[0],
     )
     return Reproduction(replay_v2(directory, rerun, store=local), fresh)

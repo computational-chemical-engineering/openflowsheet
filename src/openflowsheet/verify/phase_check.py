@@ -73,7 +73,9 @@ rows:
   root, tm* NaN on the face's absent fields, is unanswered, not a witness),
   a witness iff tm* < −τ_tm, and the row passes with the limitation "local search; global
   stability not established"; `exact` is accepted only where the face declares composition-free
-  K (Q5.R4), judged also by each inactive model's closed-form stationary point.
+  K (Q5.R4), judged also by each inactive model's closed-form stationary point. A search witness
+  against a `stable` claim with reason `within_tau_beta` (the solver staged that witness and τ_β
+  dropped its slot) is `unsupported(within_tau_beta)`, never a pass (VS1-WO1-Q1, STAB1 review).
 
 At either C, an evaluated `stability` row carries the entry's `phase_stability.near_threshold`
 (ADR 0007 D2.4), so the certificate lists it under `limitations` (W3-R1-5b); the entry names the
@@ -82,6 +84,12 @@ claimed tm_min and τ_tm (W3 rulings §14.3, W3-R1-5c).
 A point without compositions, a method with neither face, a `single` state without roots, or a slot
 other than an unconfined fluid (confined, pure solid, adsorbed) at C > 1 has its six checks
 `unsupported`, the reason naming which.
+
+**The audit** (ADR 0081 D6, `audit_checks`; with `certify(..., audit=True)` only): on the same
+claim, `audit.stability.<point>` (C > 1) runs D4.1's search with the base z = n/Σn added after the
+phase bases, judged as the `stability` row's search; `audit.scan.<point>` (a binary support) runs
+D6's 961-point scan against the reference's plane, independent of the claimed compositions and of
+every start generator.
 """
 
 from __future__ import annotations
@@ -89,7 +97,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, cast
 
 import numpy as np
 
@@ -102,6 +110,7 @@ from openflowsheet.verify import CheckResult, dormant, evaluated, unsupported
 from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE
 from openflowsheet.verify.phase_report import PointPhaseReport
 from openflowsheet.verify.tangent_plane import recheck_witness
+from openflowsheet.verify.tpd_search import ClaimedPhase, SearchResult, scan, tpd_search
 
 if TYPE_CHECKING:
     from openflowsheet.methods.compose import ComposedProvider
@@ -116,6 +125,7 @@ __all__ = [
     "TAU_SAME_ROOT",
     "TAU_TM",
     "PhasePoint",
+    "audit_checks",
     "phase_check",
 ]
 
@@ -123,6 +133,8 @@ __all__ = [
 TAU_LNF: Final = 1e-10
 #: The claim of the one-component test.
 CLAIM_EXACT: Final = "exact"
+#: The solver's `stable` reason for a set whose witness's slot τ_β dropped (`phase_report.REASONS`).
+WITHIN_TAU_BETA: Final = "within_tau_beta"
 #: A claim of a local search (Q5.R4; the solver's `CLAIM_LOCAL`, restated) and its limitation.
 CLAIM_LOCAL: Final = "local"
 LOCAL_LIMITATION: Final = "local search; global stability not established"
@@ -135,6 +147,11 @@ PHASE_RULE_REFUSAL: Final = "phase_not_stable"
 #: The family of a `single` method's fluid model (`phase/labels.py`): one chain, slots `FLUID`,
 #: `FLUID.2`, ...
 FLUID: Final = "FLUID"
+#: D4.2 (ADR 0081): two slots of one model within τ_comp (the solver's `TAU_COMP`, restated) in
+#: composition (and ln v under FLUID) are one; a slot below τ_β Σ n (ADR 0064 D1's
+#: removal rule, the solver's `TAU_BETA`, restated) is not a slot.
+TAU_COMP: Final = 1e-6
+TAU_BETA: Final = 1e-12
 #: "The same root" in ln v (the solver's `TAU_COMP`, restated): a present root within it of an
 #: active slot's root is that slot, not an inactive candidate.
 TAU_SAME_ROOT: Final = 1e-6
@@ -394,9 +411,10 @@ def _many(
             for check in CHECKS
         )
 
-    families = [_fluid(label) if single else _slot_family(label, candidates) for label in labels]
-    if None in families:
+    found = [_fluid(label) if single else _slot_family(label, candidates) for label in labels]
+    if None in found:
         return refused("a slot other than an unconfined fluid is not checked at C > 1")
+    families = cast("list[str]", found)  # no None past the refusal above
     if face is None:
         return refused("the method has no phase-model face")
     if len(point.compositions) != len(labels) or any(
@@ -418,15 +436,39 @@ def _many(
     ]
     results: list[CheckResult] = []
 
-    # signature
+    # each active phase on its root at its composition (the face's component order); a root
+    # absent leaves equilibrium, spec and stability unsupported (below)
+    active: list[tuple[Any, int]] = []
+    absent: str | None = None
+    for label, family, root, x in zip(labels, families, roots, point.compositions, strict=True):
+        values = face.evaluate(
+            family,
+            np.array([point.temperature]),
+            np.array([point.pressure]),
+            np.array([[x[j] for j in order]], dtype=float),
+        )
+        read = held_root(values, root)  # the held root on its density branch (rulings §12)
+        if read is None:
+            absent = (
+                f"phase_check: {label} refused at (T, P): root_absent: no root {root} at "
+                f"T={point.temperature!r}, P={point.pressure!r}"
+            )
+            break
+        active.append((values, read))
+
+    # signature: the labels, then D4.2's canonical rules (ADR 0081)
     agrees = entry.point_id == name and entry.labels == labels and len(set(labels)) == len(labels)
+    cause = _not_canonical(point, families, active if absent is None else None, single)
+    reason = "" if agrees else f"report {entry.labels} against the state's {labels}"
+    if agrees and cause is not None:
+        reason = f"claim_not_canonical({cause})"
     results.append(
         CheckResult(
             id=f"{prefix}.signature",
             category=CATEGORY,
             subject=name,
-            result="pass" if agrees else "fail",
-            reason="" if agrees else f"report {entry.labels} against the state's {labels}",
+            result="pass" if agrees and cause is None else "fail",
+            reason=reason,
         )
     )
     # amounts and balance: per component over the phases, and each phase's total against its
@@ -470,27 +512,12 @@ def _many(
         )
     )
 
-    # each active phase on its root at its composition (the face's component order)
-    active: list[tuple[Any, int]] = []
-    for label, family, root, x in zip(labels, families, roots, point.compositions, strict=True):
-        values = face.evaluate(
-            family,
-            np.array([point.temperature]),
-            np.array([point.pressure]),
-            np.array([[x[j] for j in order]], dtype=float),
-        )
-        read = held_root(values, root)  # the held root on its density branch (rulings §12)
-        if read is None:
-            reason = (
-                f"phase_check: {label} refused at (T, P): root_absent: no root {root} at "
-                f"T={point.temperature!r}, P={point.pressure!r}"
-            )
-            results += [
-                unsupported(id=f"{prefix}.{check}", category=CATEGORY, subject=name, reason=reason)
-                for check in ("equilibrium", "spec", "stability")
-            ]
-            return tuple(results)
-        active.append((values, read))
+    if absent is not None:
+        results += [
+            unsupported(id=f"{prefix}.{check}", category=CATEGORY, subject=name, reason=absent)
+            for check in ("equilibrium", "spec", "stability")
+        ]
+        return tuple(results)
 
     # equilibrium: ln x_i + ln φ_i of every phase holding i against the first phase holding it,
     # i within each phase's support only; a component of p's support present in the point
@@ -575,11 +602,52 @@ def _many(
             unsupported(id=f"{prefix}.stability", category=CATEGORY, subject=name, reason=reason)
         )
         return tuple(results)
+    claimed = [ClaimedPhase(label, family, root, x) for label, family, root, x in phases]
     phases.insert(0, phases.pop(reference))
     trials = list(_closed_forms(face, point, phases))
-    stability = _stability_many(prefix, name, entry, face, point, phases, trials, order, single)
+    stability = _stability_many(
+        prefix, name, entry, face, point, phases, trials, order, single, (claimed, reference)
+    )
     results.append(_near(entry, stability))
     return tuple(results)
+
+
+def _not_canonical(
+    point: PhasePoint,
+    families: Sequence[str],
+    active: Sequence[tuple[Any, int]] | None,
+    single: bool,
+) -> str | None:
+    """ADR 0081 D4.2's first cause, in order: `duplicate` (two slots of one model within
+    `TAU_COMP` in composition and, under FLUID, in ln v on their roots; without the faces'
+    answers, on the same root), `below_tau_beta` (a slot with amount < τ_β Σ n), `slot_limit`
+    (more than C slots at TP, C + 1 otherwise; C the components with z_i > 0); else `None`."""
+    xs = []
+    for x in point.compositions:
+        total = sum(x)
+        xs.append([a / total if total else math.nan for a in x])
+    for b in range(len(families)):
+        for a in range(b):
+            if families[a] != families[b]:
+                continue
+            if max(abs(u - v) for u, v in zip(xs[a], xs[b], strict=True)) > TAU_COMP:
+                continue
+            if single and active is not None:
+                ln_v = [
+                    math.log(float(values.v.value[root, 0])) for values, root in active[a : b + 1]
+                ]
+                if abs(ln_v[-1] - ln_v[0]) > TAU_COMP:
+                    continue
+            elif single and point.roots[a] != point.roots[b]:
+                continue
+            return "duplicate"
+    total = math.fsum(point.n)
+    if any(amount < TAU_BETA * total for _, amount in point.phases):
+        return "below_tau_beta"
+    count = sum(1 for amount in point.n if amount > 0.0)
+    if len(point.phases) > (count if point.spec is None else count + 1):
+        return "slot_limit"
+    return None
 
 
 def _closed_forms(
@@ -635,10 +703,12 @@ def _stability_many(
     trials: list[tuple[str, tuple[float, ...]]],
     order: list[int],
     single: bool,
+    claim: tuple[list[ClaimedPhase], int],
 ) -> CheckResult:
     """The entry's stability claim at C > 1 judged at its claim level (module docstring):
-    a witness rechecked (Q5.A3); a `local` pass by the active phases' compositions as trials
-    on the minimum-Gibbs root; an `exact` pass also by `trials`, the closed forms."""
+    a witness rechecked (Q5.A3); a pass by D4.1's search (`verify.tpd_search`) on the claim
+    (`claim`: its phases in signature order and the reference's index); an `exact` pass also by
+    `trials`, the closed forms."""
     claimed = entry.phase_stability
     identifier = f"{prefix}.stability"
     if claimed.result == "unsupported":
@@ -688,24 +758,29 @@ def _stability_many(
         return CheckResult(
             id=identifier, category=CATEGORY, subject=name, result="fail", reason=reason
         )
-    tm_min: float | None = None
-    trial: str | None = None
-    candidates = [(label, (w, model)) for label, model, _, w in phases]
-    candidates += [(model, (w, model)) for model, w in trials] if exact else []
-    for label, (w, model) in candidates:
+    found = tpd_search(face, point.temperature, point.pressure, *claim)
+    judged = _searched(identifier, name, found)
+    if judged is not None and judged.result == "fail" and claimed.reason == WITHIN_TAU_BETA:
+        # VS1-WO1-Q1 (STAB1 review): the solver staged this set's witness and τ_β dropped its
+        # slot; a retained witness here refutes nothing the claim states (never a pass)
+        return unsupported(id=identifier, category=CATEGORY, subject=name, reason=WITHIN_TAU_BETA)
+    if judged is not None:
+        return judged
+    tm_min = found.value
+    for model, w in trials if exact else ():
         tm = recheck_witness(
             face, point.temperature, point.pressure, reference, (w, model, None), 0.0
         ).tm
         if math.isnan(tm):
             # no root of the trial's model at (T, P): unanswered, not a witness (Q5.R5)
             continue
+        if tm < -TAU_TM:
+            reason = f"witness {model} (tm* = {tm!r} < -{TAU_TM!r})"
+            return CheckResult(
+                id=identifier, category=CATEGORY, subject=name, result="fail", reason=reason
+            )
         if tm_min is None or tm < tm_min:
-            tm_min, trial = tm, label
-    if tm_min is not None and tm_min < -TAU_TM:
-        reason = f"witness {trial} (tm* = {tm_min!r} < -{TAU_TM!r})"
-        return CheckResult(
-            id=identifier, category=CATEGORY, subject=name, result="fail", reason=reason
-        )
+            tm_min = tm
     return CheckResult(
         id=identifier,
         category=CATEGORY,
@@ -714,6 +789,31 @@ def _stability_many(
         value=tm_min,
         reason="stable" if exact else LOCAL_LIMITATION,
     )
+
+
+def _searched(identifier: str, name: str, found: SearchResult) -> CheckResult | None:
+    """D4.1's judgement of the search `found` as the row `identifier`: `fail` on a retained
+    witness (the witness record in the reason), `unsupported` on any other result than `pass`,
+    else `None` (the caller's pass)."""
+    witness_found = found.witness
+    if witness_found is not None:
+        reason = (
+            f"witness {witness_found.job} on {witness_found.model} (tm* = "
+            f"{witness_found.tm!r} < -{TAU_TM!r}): evaluation {witness_found.evaluation}, "
+            f"W {witness_found.w!r}, root {witness_found.root}, terminal "
+            f"{str(witness_found.terminal).lower()}"
+        )
+        return CheckResult(
+            id=identifier,
+            category=CATEGORY,
+            subject=name,
+            result="fail",
+            value=witness_found.tm,
+            reason=reason,
+        )
+    if found.result != "pass":
+        return unsupported(id=identifier, category=CATEGORY, subject=name, reason=found.reason)
+    return None
 
 
 def _roots(
@@ -860,4 +960,116 @@ def _stability(
         result="pass",
         value=tm_min,
         reason="no inactive candidate answered" if tm_min is None else "stable",
+    )
+
+
+# -- ADR 0081 D6: the audit's two point rows ---------------------------------------------------
+
+
+def _claimed(
+    method: ComposedProvider | NativeProvider, point: PhasePoint
+) -> tuple[Any, list[ClaimedPhase], int, list[int]] | str:
+    """The claim at C > 1 as `_many` hands it to D4.1's search: the face, the claimed phases
+    in signature order (each over its support, normalised, the face's component order), the
+    reference's index and the face's order of the method's components; else why not."""
+    description = method.describe_method()
+    components = method.describe().components
+    candidates = tuple(model.phase for model in description.phase_models)
+    labels = tuple(label for label, _ in point.phases)
+    single = description.fluid_model == "single"
+    face = getattr(method, "face", None) or delegated_face(method)
+    found = [_fluid(label) if single else _slot_family(label, candidates) for label in labels]
+    if None in found:
+        return "a slot other than an unconfined fluid is not checked at C > 1"
+    families = cast("list[str]", found)
+    if face is None:
+        return "the method has no phase-model face"
+    if len(point.compositions) != len(labels) or any(
+        len(x) != len(components) for x in point.compositions
+    ):
+        return "the state gives no per-phase compositions"
+    if single and len(point.roots) != len(labels):
+        return "the state gives no roots"
+    if sorted(face.components) != sorted(components):
+        return f"the face's components {face.components} are not the method's"
+    order = [components.index(c) for c in face.components]
+    roots = point.roots if single else (0,) * len(labels)
+    supports = getattr(face, "supports", {})
+    holds = [
+        frozenset(components.index(c) for c in supports.get(family, face.components))
+        for family in families
+    ]
+    claimed: list[ClaimedPhase] = []
+    for label, family, root, x, support in zip(
+        labels, families, roots, point.compositions, holds, strict=True
+    ):
+        total = 0.0
+        for amount in x:
+            total += amount
+        w = tuple((x[j] if j in support else 0.0) / total for j in order)
+        claimed.append(ClaimedPhase(label, family, root, w))
+    present = {i for i, amount in enumerate(point.n) if amount}
+    reference = next((j for j, support in enumerate(holds) if present <= support), None)
+    if reference is None:
+        return f"no active phase's support holds the point's (labels {labels})"
+    return face, claimed, reference, order
+
+
+def audit_checks(
+    method: ComposedProvider | NativeProvider, point: PhasePoint
+) -> tuple[CheckResult, CheckResult]:
+    """ADR 0081 D6's `audit.stability.<point>` and `audit.scan.<point>` on the claim `point`
+    (category `phase_admissibility`). At C > 1, D4.1's search with the base z = n/Σn after the
+    phase bases (`as_is[z]`, `wilson_vapour[z]`, `wilson_liquid[z]`), judged as D4.1; a pass is
+    `local`. At a binary support, D6's scan (`verify.tpd_search.scan`) against the reference's
+    plane on every candidate model: fail iff a grid point has tm < −τ_tm, value the least grid
+    tm. At C = 1 the stability row is `not_applicable`; at any support but a binary one the scan
+    is `not_applicable(scan_support_not_binary)`."""
+    name = point.point_id
+    stability_id, scan_id = f"audit.stability.{name}", f"audit.scan.{name}"
+    count = sum(1 for amount in point.n if amount)
+    binary = dormant(id=scan_id, category=CATEGORY, subject=name, reason="scan_support_not_binary")
+    if count <= 1:
+        return dormant(id=stability_id, category=CATEGORY, subject=name, reason="C = 1"), binary
+    claim = _claimed(method, point)
+    if isinstance(claim, str):
+        reason = f"phase_check: audit at C = {count}: {claim}"
+        refused = unsupported(id=stability_id, category=CATEGORY, subject=name, reason=reason)
+        if count != 2:
+            return refused, binary
+        return refused, unsupported(id=scan_id, category=CATEGORY, subject=name, reason=reason)
+    face, claimed, reference, order = claim
+    z = tuple(point.n[j] for j in order)
+    t, p = point.temperature, point.pressure
+    found = tpd_search(face, t, p, claimed, reference, bases=(("z", z),))
+    stability = _searched(stability_id, name, found) or CheckResult(
+        id=stability_id,
+        category=CATEGORY,
+        subject=name,
+        result="pass",
+        value=found.value,
+        reason=LOCAL_LIMITATION,
+    )
+    if count != 2:
+        return stability, binary
+    grid = scan(face, t, p, claimed[reference])
+    if grid.result == "not_applicable":
+        return stability, binary
+    if grid.value is None:
+        reason = "scan: no grid point answered on any candidate model"
+        return stability, unsupported(id=scan_id, category=CATEGORY, subject=name, reason=reason)
+    witnesses = sum(entry[2] for entry in grid.by_model.values())
+    unanswered = sum(entry[3] for entry in grid.by_model.values())
+    reason = (
+        f"scan: least grid tm {grid.value!r} at u {grid.u!r} on {grid.model}; "
+        f"{witnesses} grid witnesses, {unanswered} unanswered grid points"
+    )
+    return stability, CheckResult(
+        id=scan_id,
+        category=CATEGORY,
+        subject=name,
+        result="fail" if grid.result == "fail" else "pass",
+        value=grid.value,
+        tolerance=TAU_TM,
+        reason=reason,
     )

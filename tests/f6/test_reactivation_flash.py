@@ -23,6 +23,7 @@ import numpy as np
 import pytest
 from sheet_method import M, ids, solve_from
 from test_std_flash import FEED_1, SPEC, run_t, t_sheet
+from x08_platform_support import BITWISE_HERE, same_or_within_policy
 
 from openflowsheet.canonical import state_sha256
 from openflowsheet.material.model import LABEL_INPUTS, MaterialModel
@@ -197,7 +198,10 @@ def test_q1_a9_c_restart_vapour_h_is_the_opening_flash_bitwise(
     flash, signature = _opening_flash_vapour_h(opening[1])
     print(f"\n(c) seed {seed!r}; opening flash {flash!r} ({signature}); |d| {abs(seed - flash)!r}")
     assert signature == ("VAPOR", "LIQUID")
-    assert _bits(seed) == _bits(flash)
+    # bitwise on Linux x86-64; on aarch64 one ulp apart (run 48909256489), ADR 0007 D2.1 (X08-CI1)
+    if BITWISE_HERE:
+        assert _bits(seed) == _bits(flash)
+    assert same_or_within_policy(seed, flash), (seed, flash)
 
 
 def _label_kept(root: tuple[Any, np.ndarray]) -> tuple[Any, Any, list[np.ndarray]]:

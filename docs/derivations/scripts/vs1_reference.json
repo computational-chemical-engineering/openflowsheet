@@ -1,0 +1,568 @@
+{
+ "derivation": "docs/derivations/VS1-certificate-checks.md",
+ "schema": "vs1-reference-v1",
+ "source": "docs/derivations/scripts/vs1_reference.py (mpmath; models of x08_reference.py)",
+ "values": {
+  "audit_scan": {
+   "grid": "u = m/2 (41 <= |m| <= 320), u = k/10 (|k| <= 200); 961 points",
+   "points": {
+    "MG-300": {
+     "LIQUID": {
+      "at_u": "1.800000000000000000000000000000000000000",
+      "least_tm": "-0.06548279471780467317964914061855242332878",
+      "witness_points": 47
+     },
+     "VAPOR": {
+      "at_u": "0.9000000000000000000000000000000000000000",
+      "least_tm": "1.021248474322582349926435305571196706017",
+      "witness_points": 0
+     }
+    },
+    "WH-340": {
+     "at_u": "-2.200000000000000000000000000000000000000",
+     "least_tm": "-0.04235935791533097716663052579945980312069",
+     "witness_points": 23
+    },
+    "decanter#drum": {
+     "at_u": "40.50000000000000000000000000000000000000",
+     "least_tm": "2.214845127682277937649806511496199295475e-20",
+     "witness_points": 0
+    },
+    "feed": {
+     "at_u": "49.50000000000000000000000000000000000000",
+     "least_tm": "1.519068630391018027881040523130938777620e-24",
+     "witness_points": 0
+    }
+   }
+  },
+  "canonical": {
+   "3e-12": {
+    "equilibrium_row": "1.238416285743069408998517325523428352761e-11",
+    "y_W": "0.1931716135807264832709745742614317561760"
+   },
+   "3e-13": {
+    "equilibrium_row": "1.238416285732682711874228769337930803393e-12",
+    "y_W": "0.1931716135829049199143072662815086504434"
+   }
+  },
+  "claims": [
+   "drum: T3 reproduces x08 PR_VLLE to 1e-40",
+   "drum: xW_L1 reproduces x08 PR_VLLE to 1e-40",
+   "drum: xH_L2 reproduces x08 PR_VLLE to 1e-40",
+   "drum: yW reproduces x08 PR_VLLE to 1e-40",
+   "drum: n_V reproduces x08 PR_DECANTER to 1e-35",
+   "drum: n_L1 reproduces x08 PR_DECANTER to 1e-35",
+   "drum: n_L2 reproduces x08 PR_DECANTER to 1e-35",
+   "drum: Q_spec reproduces x08 bitwise",
+   "drum: d_i = ln x_i + ln phi_i equal at V, L1, L2 to 1e-40",
+   "drum: tm*(x_p) = 0 against every phase's plane to 1e-40",
+   "drum: V holds its minimum-Gibbs root",
+   "drum: L1 holds its minimum-Gibbs root",
+   "drum: L2 holds its minimum-Gibbs root",
+   "drum: 53-bit equilibrium floor <= 1e-13 (1e-3 of the row's 1e-10)",
+   "drum: 53-bit sibling tm* floor <= 1e-12 (1e-4 of tau_tm)",
+   "drum: the scaled lever matrix is regular, cond_inf < 1e2",
+   "drum: both jump-end levers are positive",
+   "drum: H_- < H_D < H_+ (the PQ target lies inside the jump at T3)",
+   "drum: three phases, each > 1 mol/s",
+   "drum: h_minus_molar agrees with FL1's chain to 1e-30",
+   "drum: h_plus_molar agrees with FL1's chain to 1e-30",
+   "drum: drum_theta agrees with FL1's chain to 1e-30",
+   "drum: c_p of V > 0",
+   "drum: a_m'' > 0 at V (C_v residual >= 0)",
+   "drum: (dP/dv)_T < 0 at V (mechanically stable root)",
+   "drum: c_p of L1 > 0",
+   "drum: a_m'' > 0 at L1 (C_v residual >= 0)",
+   "drum: (dP/dv)_T < 0 at L1 (mechanically stable root)",
+   "drum: c_p of L2 > 0",
+   "drum: a_m'' > 0 at L2 (C_v residual >= 0)",
+   "drum: (dP/dv)_T < 0 at L2 (mechanically stable root)",
+   "drum: the scan finds V, L1 and L2 as stationary points",
+   "drum: the min-Gibbs landscape has no other stationary point on the grid",
+   "drum: tm* = 0 at the three phases",
+   "drum: M3 over every zero-TPD contact (contacts V, L1, L2; [X; h] regular)",
+   "drum: c_p^ig > R for W and H (C_v^ig > 0, so M1 holds)",
+   "drum: tm > 0 at both grid ends (the pure-component sides)",
+   "wrong T 1e-4: equilibrium row >= 1e-8 (first V)",
+   "wrong T 1e-4: equilibrium row >= 1e-8 (first L1)",
+   "wrong T 1e-4: equilibrium row >= 1e-8 (first L2)",
+   "wrong T 1e-4: |spec| >= 10 tau_E",
+   "wrong T -1e-4: equilibrium row >= 1e-8 (first V)",
+   "wrong T -1e-4: equilibrium row >= 1e-8 (first L1)",
+   "wrong T -1e-4: equilibrium row >= 1e-8 (first L2)",
+   "wrong T -1e-4: |spec| >= 10 tau_E",
+   "wrong lever: the shift keeps both component balances to 1e-40",
+   "wrong lever: every amount stays > 0",
+   "wrong lever: a relative shift below 1e-4",
+   "stream V: its condensate splits into L1 and L2 at T3",
+   "stream V: the (P, h) re-flash flips its phase set below tau_E / 1e3",
+   "stream V: L1 holds the larger share of the condensate",
+   "stream V: the one-to-two flip ({V, L1}) precedes the three-phase flip",
+   "stream V: tau_E hides more condensate than 10 x the flow tolerance",
+   "stream V: m_dot reproduces x08",
+   "metastable drum: H_LL reaches H_D within 100 K",
+   "metastable drum: H_LL reaches H_D within 100 K",
+   "metastable drum: H_LL reaches H_D within 100 K",
+   "metastable drum: H_LL reaches H_D within 100 K",
+   "metastable drum: H_LL reaches H_D within 100 K",
+   "metastable drum: H_LL reaches H_D within 100 K",
+   "metastable drum: H_LL reaches H_D within 100 K",
+   "metastable drum: H_LL reaches H_D within 100 K",
+   "metastable drum: H_LL reaches H_D within 100 K",
+   "metastable drum: H_LL(T_m) = H_D to 1e-25 relative",
+   "metastable drum: LLE to 1e-40",
+   "metastable drum: both slots on liquid-like roots (PIP > 1)",
+   "metastable drum: three real roots at both liquids",
+   "metastable drum: positive lever",
+   "metastable drum: exactly one stationary point with tm* < -tau_tm",
+   "metastable drum: its tm* < -1e-3 (a clear witness)",
+   "PR TP: binodal = x08 feed L1",
+   "PR TP: binodal < z_W < spinodal (metastable single liquid)",
+   "PR TP: d ln f_W / d ln x_W > 0 at z_W (locally stable)",
+   "PR TP: z on its min-Gibbs root",
+   "PR TP: exactly one stationary point with tm* < -tau_tm",
+   "PR TP: the witness is water-rich",
+   "PR TP: witness tm* < -1e-6",
+   "MG: binodal = x08 MG_LLE",
+   "MG: binodal < z_A < spinodal",
+   "MG: d2(g/RT)/dx2 > 0 at z_A (locally stable)",
+   "MG: a liquid witness with tm* < -1e-6",
+   "MG: no vapour witness (tm*_V > 0.1)",
+   "canonical f = 3e-12: equilibrium row < 2e-11 (only tau_beta decides)",
+   "canonical f = 3e-12: on its side of tau_beta",
+   "canonical f = 3e-13: equilibrium row < 2e-11 (only tau_beta decides)",
+   "canonical f = 3e-13: on its side of tau_beta",
+   "feed point: two liquids at 300 K (pi = 2)",
+   "decanter#drum: no two jobs share a start (gap > 1e-3)",
+   "decanter#drum audit: no two jobs share a start (gap > 1e-3)",
+   "feed: no two jobs share a start (gap > 1e-3)",
+   "feed audit: no two jobs share a start (gap > 1e-3)",
+   "jobs: 3 pi + C_s + 1 = 12 (drum), 9 (feed)",
+   "audit jobs: + 3 for the base z",
+   "budget: 21 jobs x 60 evaluations + 21 <= 1 500 (E-VS1-1.4)",
+   "metastable drum: the exp(d) start is a witness at its first evaluation",
+   "metastable drum: at the exp(d) start the largest root is the least-Gibbs root",
+   "metastable drum: no start scores below the stationary witness (the least tm*)",
+   "PR TP: three stationary points: z (trivial), one positive, one witness",
+   "wrong root: V on its other root fails equilibrium by > 1e-7",
+   "wrong root: L1 on its other root fails equilibrium by > 1e-7",
+   "wrong root: L2 on its other root fails equilibrium by > 1e-7",
+   "wrong root: at least one drum slot has a second present root",
+   "WH-340: the claimed L1 holds its least-Gibbs root",
+   "WH-340: exactly one stationary point with tm* < -tau_tm (the vapour)",
+   "WH-340: the witness tm* agrees with STAB1's chain to 1e-30",
+   "WH-340: the witness x_W agrees with STAB1's chain to 1e-30",
+   "scan grid: 961 distinct points",
+   "scan: WH-340 has grid witnesses",
+   "scan: WH-340's least grid tm lies between the witness's tm and half of it",
+   "scan: no grid witness at the drum claim (least grid tm > 0)",
+   "scan: no grid witness at the feed claim",
+   "scan MG: liquid grid witnesses at z_A = 0.25",
+   "scan MG: no vapour grid witness",
+   "scan MG: the least grid tm is not below the witness's tm",
+   "saturation edge ambiguous: |dH| < tau_E / 100 (default rows pass)",
+   "saturation edge clean: |dH| < tau_E / 100 (default rows pass)",
+   "saturation edge superheat: |dH| < tau_E / 100 (default rows pass)",
+   "saturation edge: at -10 dH* both condensate slots exceed tau_beta n_V",
+   "saturation edge: at -dH_first / 10 both slots are below tau_beta n_V",
+   "saturation edge: +10 dH* moves T by < 1e-10 relative (audit band / 10)",
+   "saturation edge condensing: |dH| < tau_E / 4 (default rows pass)",
+   "saturation edge: at -10 dH* the condensate lies inside tau_tm at V alone",
+   "saturation edge: -2500 dH* puts both condensates at tm <= -10 tau_tm",
+   "double sigma 0.3: the well holds a witness (tm < -1e-6)",
+   "double 0.3: |ln phi_1| < 1e-50 at every start (first step: z)",
+   "double sigma 0.03: the well holds a witness (tm < -1e-6)",
+   "double 0.03: |ln phi_1| < 1e-50 at every start (first step: z)",
+   "double: the scan finds the wide well",
+   "double: the scan misses the narrow well (no grid tm below -tau_tm; z is 0)",
+   "the 50- and 60-digit chains agree to 1e-30 on every emitted value"
+  ],
+  "constants": {
+   "tau_E_W": "0.03513054025519541",
+   "tau_beta": "1e-12",
+   "tau_eq": "1e-10",
+   "tau_tm": "1e-8"
+  },
+  "drum": {
+   "H_D_W": "-2527774.267329833108980881163923373384875",
+   "H_minus_W": "-3170052.680565651053028615170535903315935",
+   "H_plus_W": "-781892.7296440162626344428449859747824853",
+   "P": "101325.0000000000000000000000000000000000",
+   "T3": "335.1677757530086144312428508510782283770",
+   "floor_53bit": {
+    "equilibrium_row": "6.161737786669618799351155757904052734375e-15",
+    "sibling_tm_star": "5.424721135706887325191264073728643813996e-15"
+   },
+   "lever_cond_inf_scaled": "8.787127721185881190342411578073114863044",
+   "phases": {
+    "L1": {
+     "d": [
+      "-1.632062851918031879487531238334883652878",
+      "-0.2567224476626896337738734588825925077068"
+     ],
+     "h_molar": "-24383.93431505218846459306354031183052504",
+     "n_total": "43.94678416818810125111788138633167220668",
+     "root": "liquid",
+     "x_W": "0.001896655195660498784148507662316662132062"
+    },
+    "L2": {
+     "d": [
+      "-1.632062851918031879487531238334883652878",
+      "-0.2567224476626896337738734588825925077068"
+     ],
+     "h_molar": "-42727.70241635170803759889719445245258589",
+     "n_total": "36.05321583181189558869835660473290468626",
+     "root": "liquid",
+     "x_W": "0.9999999999999999977464910408491494344617"
+    },
+    "V": {
+     "d": [
+      "-1.632062851918031879487531238334883652878",
+      "-0.2567224476626896337738734588825925077068"
+     ],
+     "h_molar": "4214.615419959987647681521024152036050533",
+     "n_total": "20.00000000000000316018376200893542310706",
+     "root": "vapour",
+     "x_W": "0.1931716135831469684302323948048583055758"
+    }
+   },
+   "premises": {
+    "L1": {
+     "a_m_TT": "1.435747492049995715536497082068884144468e-5",
+     "c_p_J_per_mol_K": "189.1764861393759464135218580776268075479",
+     "dP_dv_T": "-2.092661640868244091644519946647703610304e+12"
+    },
+    "L2": {
+     "a_m_TT": "3.145422355312632943103615139118643840544e-6",
+     "c_p_J_per_mol_K": "80.88916259094949857178082619450535020837",
+     "dP_dv_T": "-2.641203363426656455933234505062477237346e+14"
+    },
+    "V": {
+     "a_m_TT": "1.054071904031118913324404693721164653700e-5",
+     "c_p_J_per_mol_K": "121.5895641833813168926485588789944824459",
+     "dP_dv_T": "-3681109.805561749244909005576689276525443"
+    }
+   },
+   "stationary_points": [
+    {
+     "tm_star": "8.018294130276586938421609401454445636446e-51",
+     "u": "-6.265764911388812630928146978107748815284",
+     "w_W": "0.001896655195660498784148507662316662132062"
+    },
+    {
+     "tm_star": "1.336382355046097823070268233575740939408e-51",
+     "u": "-1.429532006058509881789532580053754186172",
+     "w_W": "0.1931716135831469684302323948048583055758"
+    },
+    {
+     "tm_star": "1.069105884036878258456214586860592751526e-50",
+     "u": "40.63404313509169755869382413520989543468",
+     "w_W": "0.9999999999999999977464910408491494344617"
+    }
+   ],
+   "target_fraction_in_jump": "0.2689427954722843866109606385480374898783",
+   "tm_at_grid_ends": [
+    "0.001893944932921979974787647062321611863522",
+    "2.253508780816128804110914344677334385907e-18"
+   ],
+   "wrong_T": {
+    "-1e-4": {
+     "dlnf_by_phase": {
+      "L1": [
+       "-7.266243335283283480665374221020919369328e-7",
+       "-3.174649498697211206402645624539803701327e-6"
+      ],
+      "L2": [
+       "-4.706386811680755611731737635961875413803e-6",
+       "1.890627688604908449201580953291739993769e-5"
+      ],
+      "V": [
+       "9.994338696956819168428926865538785468864e-9",
+       "-3.487438479064003339889527394600985204235e-8"
+      ]
+     },
+     "equilibrium_row_by_first_phase": {
+      "L1": "2.208092638474629569841845515745720363902e-5",
+      "L2": "2.208092638474629569841845515745720363902e-5",
+      "V": "1.894115127083972452541470480686340978974e-5"
+     },
+     "equilibrium_row_resolution_K_by_first_phase": {
+      "L1": "4.528795497868282872861543164409227444233e-10",
+      "L2": "4.528795497868282872861543164409227444233e-10",
+      "V": "5.279510129563875739283379859139427866466e-10"
+     },
+     "spec_row_W": "1.366180367321963697294765465772507736832",
+     "spec_row_resolution_K": "2.571442328955404864412577454682645570596e-6"
+    },
+    "1e-4": {
+     "dlnf_by_phase": {
+      "L1": [
+       "7.266234361667450071757931414934022342533e-7",
+       "3.174647089951473699336390784946221520351e-6"
+      ],
+      "L2": [
+       "4.706383493347736261012182850101663291831e-6",
+       "-1.890626485208582247132803619055788872331e-5"
+      ],
+      "V": [
+       "-9.994327209753155061253113211051783595197e-9",
+       "3.487434775315343927722372657356533363327e-8"
+      ]
+     },
+     "equilibrium_row_by_first_phase": {
+      "L1": "2.208091194203729617066442697550411024366e-5",
+      "L2": "2.208091194203729617066442697550411024366e-5",
+      "V": "1.894113919983897591060525991713145405695e-5"
+     },
+     "equilibrium_row_resolution_K_by_first_phase": {
+      "L1": "4.528798460068198609138234565192814244136e-10",
+      "L2": "4.528798460068198609138234565192814244136e-10",
+      "V": "5.279513494143484912251815806160093964992e-10"
+     },
+     "spec_row_W": "1.366180418093479133917962221246737630377",
+     "spec_row_resolution_K": "2.571442233392606444905063539771300682164e-6"
+    }
+   },
+   "wrong_lever": {
+    "epsilon_mol_per_s": "-0.0001093934951922381960105159264527768845558",
+    "spec_row_W": "3.513054025519540823907505000534001737833",
+    "sum_v_h_J_per_mol": "-32113.92066179089212809216983888536598148",
+    "v_by_phase": {
+     "L1": "0.8083615695877839774611632741636656761181",
+     "L2": "0.1916384304122160225388367258363343238819",
+     "V": "-1.000000000000000000000000000000000000000"
+    }
+   }
+  },
+  "metastable": {
+   "drum_LL": {
+    "T_m": "377.5436647738373885454302045400419001225",
+    "T_m_minus_T3": "42.37588902082877411418735368896367174546",
+    "as_is_tm_on_min_gibbs_root": {
+     "L1": "-0.9633980108080057325007566952599922770667",
+     "L2": "-0.1076087737274965244951248234773079360512"
+    },
+    "generator_start_scores": {
+     "ideal_vapour": "-2.604442986885598857098416429671343676324",
+     "near_pure[H]": "-0.9211144196273266770858418350064017326168",
+     "near_pure[W]": "-0.1076087762193026037882608776921340686050",
+     "wilson_liquid[L1]": "-0.1187789082728567277735213593835839880851",
+     "wilson_liquid[L2]": "-0.06371963570044205037326337995565241549611",
+     "wilson_vapour[L1]": "-1.568272735804909446554276098805587287214",
+     "wilson_vapour[L2]": "-0.1050939079179997126060932323490537377298"
+    },
+    "held_root_is_min_gibbs": {
+     "L1": false,
+     "L2": false
+    },
+    "n_L1": "60.52113414475276290461819938868232008883",
+    "n_L2": "39.47886585524723709538180061131767991117",
+    "witness_tm_star": "-2.605453687950899003583126171250381397603",
+    "witness_w_W": "0.3049905900891932258999394166685520438360",
+    "xH_L2": "8.284451563895112341843441984411893151779e-15",
+    "xW_L1": "0.008610779558536623479483875345459999060268"
+   },
+   "mg_tp_single_liquid": {
+    "P": "100000",
+    "T": "300",
+    "binodal_xA": "0.1707151697971230015520734704878538395497",
+    "spinodal_xA": "0.2958758547680685107021701536428210253560",
+    "vapour_tm_star": "0.6398417536272574196289044435376302815145",
+    "witness_tm_star": "-0.06773829364985057353768116001150958658806",
+    "witness_w_A": "0.8639109569738121268724832188872859649089",
+    "z_A": "0.25"
+   },
+   "pr_tp_single_liquid": {
+    "P": "101325",
+    "T": "300",
+    "binodal_xW": "0.0003928575173590707200774413555452421102818",
+    "spinodal_xW": "0.2490710828366576196785317811117073901249",
+    "stationary_points": [
+     {
+      "tm_star": "8.018294130276586938421609401454445636446e-51",
+      "w_W": "0.009900000000000000813238365537927165860310"
+     },
+     {
+      "tm_star": "0.04484305051571949269269201479895111247727",
+      "w_W": "0.7705056374505407413907717073933347844882"
+     },
+     {
+      "tm_star": "-23.49021250117976335865740572897703038586",
+      "w_W": "0.9999999999999999999999858383406672447587"
+     }
+    ],
+    "witness_tm_star": "-23.49021250117976335865740572897703038586",
+    "witness_w_W": "0.9999999999999999999999858383406672447587",
+    "z_W": "0.0099",
+    "z_W_double": "0.0099"
+   }
+  },
+  "narrow_basin_double": {
+   "by_sigma": {
+    "0.03": {
+     "grid_least_tm": "0.0",
+     "grid_witness_points": 0,
+     "well_least_tm_sampled": "-0.3390341882557597064586398028207047346137"
+    },
+    "0.3": {
+     "grid_least_tm": "-0.3131274028933136880015748828946560701646",
+     "grid_witness_points": 4,
+     "well_least_tm_sampled": "-0.3390490579389622029725636916631417867113"
+    }
+   },
+   "inputs": {
+    "A": "1",
+    "u0": "5.05",
+    "z": [
+     "0.5",
+     "0.5"
+    ]
+   }
+  },
+  "start_jobs": {
+   "decanter#drum": [
+    "as_is[L1]",
+    "wilson_vapour[L1]",
+    "wilson_liquid[L1]",
+    "as_is[V]",
+    "wilson_vapour[V]",
+    "wilson_liquid[V]",
+    "as_is[L2]",
+    "wilson_vapour[L2]",
+    "wilson_liquid[L2]",
+    "as_is[z]",
+    "wilson_vapour[z]",
+    "wilson_liquid[z]",
+    "near_pure[W]",
+    "near_pure[H]",
+    "ideal_vapour"
+   ],
+   "feed": [
+    "as_is[L1]",
+    "wilson_vapour[L1]",
+    "wilson_liquid[L1]",
+    "as_is[L2]",
+    "wilson_vapour[L2]",
+    "wilson_liquid[L2]",
+    "as_is[z]",
+    "wilson_vapour[z]",
+    "wilson_liquid[z]",
+    "near_pure[W]",
+    "near_pure[H]",
+    "ideal_vapour"
+   ]
+  },
+  "starts": {
+   "decanter#drum": 12,
+   "feed": 9
+  },
+  "starts_audit": {
+   "decanter#drum": 15,
+   "feed": 12
+  },
+  "streams": {
+   "outlets": {
+    "L1": {
+     "T": "335.1677757530086144312428508510782283770",
+     "h_molar": "-24383.93431505218846459306354031183052504",
+     "m_dot": "3.781448673600380760266611362754890101075",
+     "n_total": "43.94678416818810125111788138633167220668"
+    },
+    "L2": {
+     "T": "335.1677757530086144312428508510782283770",
+     "h_molar": "-42727.70241635170803759889719445245258589",
+     "m_dot": "0.6495083454719342643158825358103335754730",
+     "n_total": "36.05321583181189558869835660473290468626"
+    },
+    "V": {
+     "T": "335.1677757530086144312428508510782283770",
+     "h_molar": "4214.615419959987647681521024152036050533",
+     "m_dot": "1.460175300927685397295434248730964722648",
+     "n_total": "20.00000000000000316018376200893542310706"
+    }
+   },
+   "reflash_flip": {
+    "condensate_L2_fraction": "0.1916384304122160225388367258363343238819",
+    "condensate_bound_mol_per_s": "1.093934951922381960105159264527768845558e-6",
+    "condensate_bound_over_flow_tolerance": "35.28822425556070124925938678998592235158",
+    "dH_first_W": "7.945434783142170940835559563215232399974e-7",
+    "dH_star_W": "3.351511551489287247247236816724195481723e-6",
+    "first_slot": "L1",
+    "h_V_minus_h_condensate_J_per_mol": "32113.92066179089212809216983888536598148",
+    "tau_E_over_dH_first": "44214.74873814567813360157297673867796832",
+    "tau_E_over_dH_star": "10481.99885797341232920266878621794341940"
+   },
+   "saturation_edge": {
+    "ambiguous": {
+     "dH_W": "-3.351511551489287247247236816724195481723e-5",
+     "dh_J_per_kg": "-2.295280264883257005384656884928887770067e-5",
+     "slot_L1_over_tau_beta_n": "42.18160041537549763407580625811859972436",
+     "slot_L2_over_tau_beta_n": "10.00000000000000000000000000000000000000",
+     "superheat_dT_relative": "0.0",
+     "tm_L1_at_v_alone": "-4.320976315670554231522684598909102278349e-10",
+     "tm_L2_at_v_alone": "-6.500146798650804129903217071882993577358e-10",
+     "v_alone_dT_relative": "-4.111991098116060357553401161120782645132e-11"
+    },
+    "clean": {
+     "dH_W": "-7.945434783142170940835559563215232399974e-8",
+     "dh_J_per_kg": "-5.441425271400112148235441588453890410673e-8",
+     "slot_L1_over_tau_beta_n": "0.1000000000000000000000000000000000000000",
+     "slot_L2_over_tau_beta_n": "0.02370701894078662758288670529208840829487",
+     "superheat_dT_relative": "0.0"
+    },
+    "condensing": {
+     "dH_W": "-0.008378778878723218118118092041810488704308",
+     "dh_J_per_kg": "-0.005738200662208142513461642212322219425167",
+     "slot_L1_over_tau_beta_n": "10545.40010384387440851895156452964993109",
+     "slot_L2_over_tau_beta_n": "2500.000000000000000000000000000000000000",
+     "superheat_dT_relative": "0.0",
+     "tm_L1_at_v_alone": "-1.080244092922896731444776978694964527389e-7",
+     "tm_L2_at_v_alone": "-1.625036719348769789645852827074583301257e-7",
+     "v_alone_dT_relative": "-1.027997774529015089388350290280195661283e-8"
+    },
+    "superheat": {
+     "dH_W": "3.351511551489287247247236816724195481723e-5",
+     "dh_J_per_kg": "2.295280264883257005384656884928887770067e-5",
+     "slot_L1_over_tau_beta_n": "0.0",
+     "slot_L2_over_tau_beta_n": "0.0",
+     "superheat_dT_relative": "4.111991098116060357553401161120782645132e-11"
+    }
+   },
+   "wrong_h": {
+    "connection": "V",
+    "dh_fail_J_per_kg": "2.4059125115235207",
+    "dh_pass_J_per_kg": "0.0002405912511523521",
+    "m_dot_V": "1.4601753009276854"
+   }
+  },
+  "wh340": {
+   "P": "101325.0000000000000000000000000000000000",
+   "T": "340.0000000000000000000000000000000000000",
+   "stab1_key": "states.WH-340.expected.v2.witness",
+   "witness_tm": "-0.04236432073236770017513373304248143745091",
+   "witness_tm_star": "-0.04327449605093120696925637557983424203146",
+   "witness_w_W": "0.1007003826455174143235201840752195101668",
+   "z": [
+    "0.0009999999999999999986122212192185544034336",
+    "0.9990000000000000000013877787807814455966"
+   ]
+  },
+  "wrong_root": {
+   "L1": {
+    "claimed": "vapour",
+    "equilibrium_row": "4.610340729652802479293457488304401832862",
+    "held": "liquid"
+   },
+   "L2": {
+    "claimed": "vapour",
+    "equilibrium_row": "40.38501034895017337831575755928579713016",
+    "held": "liquid"
+   },
+   "V": {
+    "claimed": "liquid",
+    "equilibrium_row": "4.094732558127957359326581764302898729193",
+    "held": "vapour"
+   }
+  }
+ }
+}

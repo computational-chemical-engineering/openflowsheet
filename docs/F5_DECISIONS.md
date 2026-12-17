@@ -1841,3 +1841,139 @@ R0 artifacts (script `~/.cache/line07/f5-wo2b5-scratch/g9.py`, out `g9.out`): `N
 **Step 5 / battery** (`~/.cache/line07/f5-wo2b5.log`): GATE registry=0 records=0 matrix=1 (expected, above) zeroflow=0 verified_rows=0 (33/33 identical)
 ruff=0 format=0 docpages=0 pytest=1 (test_std_registered[std.turbine], fixed after) slice 8/8, F0 PASS (M1-M9). pytest 5036 passed, 1 failed.
 Surface suites (t07, t08_w2, m07a) in the battery pass: no served digest moved.
+
+## STAB1 (LINE07-STAB1): the stability trial set misses a vapour basin; ADR 0064 Amendment 5 proposed (2026-12-16)
+
+Design lane (`specifier`), brief `docs/briefs/LINE07-STAB1.md`. No production code. Outputs: ADR 0064 "## Amendment 5
+(proposed, 2026-12-16, LINE07-STAB1)" (64-l to 64-n, exit test E-F5-12 with STAB1.A0 to A15, work orders STAB1-WO1/2,
+findings STAB1-F1 to F5); derivation `docs/derivations/STAB1-trial-coverage.md`; references
+`docs/derivations/scripts/stab1_reference.{py,json}` (`--check` PASS, 100 claims, about 80 s, independent 50-digit PR of
+`x08_reference.py`); measurement harness `docs/derivations/scripts/stab1_f5_count.py`. Register entry: the orchestrator's
+(R-1091).
+
+**Result.** Stability under the least-Gibbs root rule is equivalent to tpd ≥ 0 on both outer root branches (the middle
+root is never least-Gibbs; at a fold the survivor is). The envelope's switching points are concave kinks, so a local
+search never crosses them; at WH-340 the vapour basin is x_W ∈ (0.013287, 0.956367) and all four v1 starts lie outside
+it (Wilson's K_W = 0.3196 against the true 104.9). F5-trials-v2 adds `ideal_vapour` (exp(d), held on the largest root)
+for `single` models with R ≥ 2, a skip rule, end classes and witness retention; `unconverged` gives `unsupported`
+(`trial_search_incomplete`), claim `inconclusive`.
+
+**Measured at wp/RR f7952f53** (harness above, the decanter A22 route, solve and certify): 560 tests, v1 trial
+evaluations 14 634; job 2 +3 885 without the skip rule, **+1 043 (+7.1 %) with it** (407 skips; skipped and run ends agree
+to 3.1e-13 in x, 8.9e-16 in tm*); liquid-held twins +662 jobs, +4 616 (+31.5 %), no decisive witness; 0 unconverged ends;
+**12 tests where only job 2 finds a witness**, all single L1 at x_W = 0.0018967 (L1 at T₃) and 335.1677775 to 337.5 K (the
+L outlet's PH re-flash), tm* −4.8e-8 to −0.064. Panel floors, production against the reference: |Δtm*| ≤ 2.9e-15,
+|Δx| ≤ 9.4e-14; v1's expected and measured verdicts agree at all nine states (wrong at WH-339, -340, -341).
+
+- DECISION STAB1-1: job 2 is held on the largest present root, not run on the envelope. Alternative: exp(d) on the
+  envelope (reaches the aqueous minimum at WO-340). Reversible by: 64-l item 2's root clause.
+- DECISION STAB1-2: skip rule (S) included. Alternative: always run job 2 (+26.5 % on F5). Reversible by: 64-l item 3.
+- DECISION STAB1-3: no liquid-held twins (STAB1-Q2). Alternative: twins (+31.5 %, nothing decisive on F5). Reversible by:
+  a 64-l item 4.
+- DECISION STAB1-4: a job's witness is its final point when that is one, else its least retained evaluation, so v1's
+  witnesses (and the slots they seed) do not move. Alternative: the least evaluation always. Reversible by: 64-l's
+  retention sentence.
+- DECISION STAB1-5: `inconclusive` is `unsupported` with reason `trial_search_incomplete` (UNVERIFIED), and the
+  `near_critical` rule reads the v1 jobs only. Alternative: a `stable` result with claim `inconclusive` (the verifier would
+  fail it as an unknown claim). Reversible by: 64-m (STAB1-Q5).
+- DECISION STAB1-6: panel faces W/HO and H/HO, the other two binary faces of the X08 ternary (same vertex, two branches;
+  near-ideal control). Alternative: MG (`split`, its jobs are v1's; covered by STAB1.A13 (a)).
+
+Open questions with defaults: STAB1-Q1 to Q6 (derivation §12).
+
+## STAB1-FIX (LINE07-STAB1-FIX): fix round of ADR 0064 Amendment 5 (2026-12-16)
+
+Brief `docs/briefs/LINE07-STAB1-FIX.md`; checks `docs/reviews/STAB1-derivation-check.md` (derivation-checker) and
+`docs/derivations/STAB1-CHK-codex.md` (codex), judged in `docs/LINE07_DECISIONS.md` ("STAB1-CHK judged"). Amended in
+place: ADR 0064 Amendment 5 (its "Fix round" note lists every item and where it landed) and
+`docs/derivations/STAB1-trial-coverage.md`; `stab1_reference.py --check` PASS, 111 claims (was 100; the nine X08
+states' values unchanged, SB-300 added). Theorem 1, Corollary 1 and exp(d) not reopened; WH-340 not re-measured.
+
+**Measured at wp/RR f7952f53** (`stab1_f5_count.py` with the new counters, the decanter A22 route, 52.6 s; a detached
+worktree at f7952f53): 560 tests, v1 trial evaluations 14 634. Job 2: no skip +3 885 (+26.5 %); draft S0 +1 043
+(+7.1 %, 407 skips, 290 on trivial ends only); S0 without trivial triggers +3 066 (+21.0 %); **S (skip once a witness is
+retained) +1 490 (+10.2 %)**, 344 skips = every test with a v1 witness, job 2 runs in 216. Retention: 344 tests with a
+retained witness, all of them v1 final-point witnesses (`retention_only` 0, `retention_deeper` 0). On S's skipped tests
+job 2 would retain a lower score in 0 and add a minimum to `minima` in 14. Refused 0, all-refused 0, non-finite 0,
+unconverged 0. `stab1_panel_probe.py` (ten states): SB-300 reproduces codex (Wilson ends trivial at z on root 2,
+gradient 0; near_pure[S1] −0.14678898052322253; job 2 x1 0.8770473025430295, tm* −1.9227065024951528e-4, one root, 10
+evaluations); λ_min at SB-300's z −0.4756 (production `stability_matrix`); least retained score among v1 jobs without a
+final witness +1.03e-10 (none retains one); WO-340's superseded job 2 rescored on its least-Gibbs root +0.75716.
+
+- DECISION STAB1-FIX-1: S is read per test (a witness retained by any earlier job), not per model. Alternative: per
+  model. Reversible by: 64-l item 3's wording (no difference on a `single` method, which has one FLUID model).
+- DECISION STAB1-FIX-2: usable coverage is per candidate model (a candidate with every job refused makes the test
+  `inconclusive`), which contains "all-refused is not a pass". Alternative: only a test whose every job is refused.
+  Reversible by: 64-m's coverage clause (STAB1-Q4).
+- DECISION STAB1-FIX-3: end-class priority `refused` > `nonfinite` > `trivial` > `superseded` > `stationary` > `capped`;
+  `unconverged` split into `capped` and `nonfinite`, both under `trial_search_incomplete`. Alternative: trivial before
+  non-finite (what v1's NaN comparisons do). Reversible by: 64-l's class sentence.
+- DECISION STAB1-FIX-4: a new reason `trial_search_refused` rather than reusing `trial_search_incomplete`, so a refusal
+  (admissibility) is not read as non-convergence (numerics). Alternative: one reason. Reversible by: 64-m.
+- DECISION STAB1-FIX-5: A12's band 15 % (prediction 10.2 % on v1's flow; v2's own flow differs at the 12 re-routed
+  re-flash tests). Alternative: keep 12 % (1.8 points of margin). Reversible by: STAB1-Q8.
+- DECISION STAB1-FIX-6: SB-300's three-root windows (0.2 wide in u) scanned at step 0.002 (`scan_windows`), not a finer
+  global grid. Alternative: the global inner step at 0.002 (about 50 times the scan). Reversible by: the state's input.
+- DECISION STAB1-FIX-7: codex's printed SB-300 tm* (−0.00019227065027) is 2.0e-14 from the reference; the generator
+  compares it at 3e-14 and the fix round's probe at 3e-15. The expectation is the reference's value. Alternative: none
+  (the reference is the authority; the discrepancy is recorded, not absorbed).
+- DECISION STAB1-FIX-8: the panel probe is committed (`stab1_panel_probe.py`) and its values are copied verbatim into
+  `INPUTS.measured.fix_round_probe`, so the cross-checks are reproducible. Alternative: a scratch probe, as before.
+
+Open questions with defaults: STAB1-Q1 to Q8 (derivation §12; Q4's default changed to "not a pass", Q7 and Q8 new).
+
+## FL1-FIX (LINE07-FL1-FIX): fix round of ADR 0064 Amendment 4 (2026-12-16)
+
+Brief `docs/briefs/LINE07-FL1-FIX.md`; checks `docs/reviews/FL1-derivation-check.md` (derivation-checker) and
+`docs/derivations/FL1-CHK-codex.md` (codex); STAB1's consequences (Amendment 5 STAB1-F1, STAB1 §10, codex STAB1-CHK
+item 4). Amended in place: ADR 0064 Amendment 4 (its "Fix round" note lists every item and where it landed) and
+`docs/derivations/FL1-ph-flash-set-change.md` (§7). `fl1_reference.py --check` PASS, 49 claims (was 41: θ spacing 2,
+misfire 4, pure-W G2 1, probe cross-check 1). The early-union design, the bit-identical fallback and the box are not
+reopened.
+
+**Measured at wp/RR f7952f53** (`fl1_fix_probe.py`, new; 4 min 40 s single-threaded; it wraps `_tp` and
+`stability.run_trials` and changes no production file). Early union emulated on today's bisection trace, v1 and an
+emulation of F5-trials-v2 (job 2 held on the largest root, entered only as a witness, rescored on its reporting root;
+no retention):
+- drum (X08 point and θ = 1/4, 1/2, 3/4): N_TP 44 EU off, **6 EU on** (k = 4, [300, 350] K, 5 Newton steps), v1 and
+  v2 equal; 143 tests, job 2 skipped 98 and run 45, no witness added. Prediction 6 stands.
+- hexane side θ = 1/4, 1/2, 3/4: 44 off, 8 on (k = 6, [325, 337.5] K, 4 to 5 steps); 140 tests.
+- pure W θ = 1/2: 43 off, **4 on** (k = 2, [200, 400] K, 8 steps). G2 fails at k = 0 and 1 because the single PR root
+  at 1000 K and 600 K has index 0, the liquid's key. The draft's 3 was wrong; FL1 §2.7 and the generator corrected.
+- WH-340 `[stab1: ph]`: v1 7 TP, single L1 at 341.00000000000006 K (in-set attempt at k = 5, the shared defect); v2
+  emulation 11 TP, L1 + V at 339.99806094966465 K (reference 339.99806094966475 K); no early attempt on either (one G2
+  failure under v2, both ends L1 + V). Before the reporting-root rescoring, the emulation still returned single L1:
+  staging job 2's witness on its held root does not reproduce STAB1.A9, staging it on the least-Gibbs root does.
+- misfire, z_W = 0.001, bracket [300, 342] K, target n h_L1(341 K): the gate opens (lever L1 87.29, aq 0.0360, V 12.67
+  mol, σ_min/σ_max 0.160); the solve reaches L1 + V at 339.998 K after removing aq (fraction 9.2e-14): `vanished`.
+- Accepted unions: |Δ ln f| ≤ 5.2e-14, balance ≤ 2.7e-14, spec ≤ 6.1e-13 (A1's bounds 1e-10, 1e-11, 1e-11); T within
+  6e-14 K of T₃ (T_sat); `_lever` σ_min/σ_max 0.128 to 0.341; stability pass (`local`; `exact` for pure W).
+
+- DECISION FL1-FIX-1: A1's recomputed bounds are the solve's own stall bounds (`multiphase.py:887`: ln f 1e-10, the
+  scaled rows 1e-11), applied row by row, not a new constant. Alternative: a tighter bound from the measured floor.
+  Reversible by: 64-i A1's numbers.
+- DECISION FL1-FIX-2: a residual failure after return is `no_convergence` (not settling; a later start may converge),
+  and a slot at or below τ_β n after the final update is `vanished` (settling). Alternative: a new code. Reversible by:
+  64-i's code list.
+- DECISION FL1-FIX-3: `unassessed (<reason>)` carries the test's `unsupported` reason or `uncovered <model>`; it settles
+  the pair, as STAB1 §10 says. Alternative: not settling (retry at the next bracket). Reversible by: 64-i's settling
+  sentence.
+- DECISION FL1-FIX-4: no conditioning bound in G4 (codex's point answered by scope: accuracy is the fixed-set solve's
+  at the invariant point, shared with the end path, claimed at the registered states only); near-degenerate levers
+  are unit cases (FL1.A8 (j)). Alternative: σ_min/σ_max ≥ 1e-8. Reversible by: one clause in G4 and an A8 case.
+- DECISION FL1-FIX-5: FL1.A17 (b) to (d) run on either base (doubles); only (a) waits for STAB1-WO1. This narrows
+  STAB1-F1's "A16 and A17 blocked". Alternative: all of A17 blocked. Reversible by: the work order's acceptance.
+- DECISION FL1-FIX-6: the misfire is registered (generator `states.misfire_lo/hi`, FL1.A18) on the checker's
+  constructed bracket, since the natural bisection does not reach it. Alternative: a prose finding only (rule 4
+  rejects it).
+- DECISION FL1-FIX-7: the cross-generator target check (FL1's PR against STAB1's) is held at 1e-18 relative; the two
+  independent codes agree to 1.1e-21, not to 1e-30. Alternative: find the input-precision source. Left as recorded;
+  1e-21 is far below every tolerance.
+
+- DECISION FL1-FIX-8: `fl1_reference.py` (61 ruff findings as committed, never linted; CI runs `ruff check .` and
+  `ruff format --check .`) gets a file-level `# ruff: noqa: N802, N803, N806, N818`, as `stab1_reference.py`, and
+  wrapped lines; the JSON is byte-identical (`--check`). Alternative: a per-file ignore in `pyproject.toml` (a
+  build-lane file). `vs1_reference.py:729` has one E501 of its own; not touched (ADR 0081's specifier).
+
+Open questions with defaults: FL1 OQ-1 (partly measured), OQ-2 to OQ-4 unchanged, OQ-5 (the user's preference)
+unchanged, OQ-6 and OQ-7 new (derivation §6).

@@ -1,0 +1,341 @@
+{
+ "cold": {
+  "groups_attributed": {
+   "flash_search": 0.46567,
+   "newton_linear_algebra": 0.0,
+   "other": 0.00018,
+   "peng_robinson": 0.53415
+  },
+  "groups_by_file": {
+   "flash_search": 0.21855,
+   "newton_linear_algebra": 0.33914,
+   "other": 0.03274,
+   "peng_robinson": 0.40957
+  },
+  "pstats": "artifacts/profile-run2/F5D-cold1.pstats",
+  "sha256": "bc00fe0467dd4c8935e1165dc9027a56bc0d1d7e3b101b0fd7e6198a20798ae6",
+  "top": [
+   {
+    "calls": 127012,
+    "function": "cubic_pr.py:288:evaluate",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/methods/cubic_pr.py",
+    "per_call_us": 346.687,
+    "share": 0.0847,
+    "tottime_s": 44.033347
+   },
+   {
+    "calls": 6663,
+    "function": "multiphase.py:369:_rachford_rice",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/phase/multiphase.py",
+    "per_call_us": 6244.245,
+    "share": 0.08003,
+    "tottime_s": 41.605403
+   },
+   {
+    "calls": 381042,
+    "function": "cubic_pr.py:270:ideal_gas",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/methods/cubic_pr.py",
+    "per_call_us": 89.603,
+    "share": 0.06568,
+    "tottime_s": 34.142628
+   },
+   {
+    "calls": 1225173,
+    "function": "multiphase.py:439:_rr_direction",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/phase/multiphase.py",
+    "per_call_us": 26.972,
+    "share": 0.06357,
+    "tottime_s": 33.045317
+   },
+   {
+    "calls": 6350600,
+    "function": "cubic_pr.py:166:__mul__",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/methods/cubic_pr.py",
+    "per_call_us": 4.486,
+    "share": 0.0548,
+    "tottime_s": 28.490055
+   },
+   {
+    "calls": 1225197,
+    "function": "_linalg.py:2394:lstsq",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/linalg/_linalg.py",
+    "per_call_us": 20.902,
+    "share": 0.04926,
+    "tottime_s": 25.608798
+   },
+   {
+    "calls": 8044712,
+    "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+    "module": "~",
+    "per_call_us": 2.514,
+    "share": 0.0389,
+    "tottime_s": 20.223683
+   },
+   {
+    "calls": 127012,
+    "function": "cubic_pr.py:195:cubic_roots",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/methods/cubic_pr.py",
+    "per_call_us": 155.43,
+    "share": 0.03797,
+    "tottime_s": 19.741473
+   },
+   {
+    "calls": 3810360,
+    "function": "cubic_pr.py:433:_dot",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/methods/cubic_pr.py",
+    "per_call_us": 5.031,
+    "share": 0.03687,
+    "tottime_s": 19.168825
+   },
+   {
+    "calls": 1225189,
+    "function": "multiphase.py:488:_rr_newton",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/phase/multiphase.py",
+    "per_call_us": 14.4,
+    "share": 0.03394,
+    "tottime_s": 17.643136
+   },
+   {
+    "calls": 3048288,
+    "function": "cubic_pr.py:176:__truediv__",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/methods/cubic_pr.py",
+    "per_call_us": 5.37,
+    "share": 0.03149,
+    "tottime_s": 16.368487
+   },
+   {
+    "calls": 381036,
+    "function": "cubic_pr.py:465:_character",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/methods/cubic_pr.py",
+    "per_call_us": 37.85,
+    "share": 0.02774,
+    "tottime_s": 14.422064
+   },
+   {
+    "calls": 2794264,
+    "function": "shape_base.py:380:stack",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/_core/shape_base.py",
+    "per_call_us": 4.712,
+    "share": 0.02533,
+    "tottime_s": 13.166117
+   },
+   {
+    "calls": 1778168,
+    "function": "_stride_tricks_impl.py:340:_broadcast_to",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/lib/_stride_tricks_impl.py",
+    "per_call_us": 6.664,
+    "share": 0.0228,
+    "tottime_s": 11.850567
+   },
+   {
+    "calls": 2457407,
+    "function": "multiphase.py:392:objective",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/phase/multiphase.py",
+    "per_call_us": 4.663,
+    "share": 0.02204,
+    "tottime_s": 11.458498
+   },
+   {
+    "calls": 2592245,
+    "function": "_index_tricks_impl.py:34:ix_",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/lib/_index_tricks_impl.py",
+    "per_call_us": 4.085,
+    "share": 0.02037,
+    "tottime_s": 10.588974
+   },
+   {
+    "calls": 1905180,
+    "function": "cubic_pr.py:455:_split",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/methods/cubic_pr.py",
+    "per_call_us": 5.178,
+    "share": 0.01898,
+    "tottime_s": 9.865651
+   },
+   {
+    "calls": 3175300,
+    "function": "cubic_pr.py:410:<genexpr>",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/methods/cubic_pr.py",
+    "per_call_us": 2.544,
+    "share": 0.01554,
+    "tottime_s": 8.079177
+   },
+   {
+    "calls": 3810360,
+    "function": "_stride_tricks_impl.py:481:broadcast_arrays",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/lib/_stride_tricks_impl.py",
+    "per_call_us": 1.774,
+    "share": 0.013,
+    "tottime_s": 6.760436
+   },
+   {
+    "calls": 3810360,
+    "function": "_stride_tricks_impl.py:413:_broadcast_shape",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/lib/_stride_tricks_impl.py",
+    "per_call_us": 1.654,
+    "share": 0.01212,
+    "tottime_s": 6.301806
+   },
+   {
+    "calls": 2794264,
+    "function": "cubic_pr.py:155:__sub__",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/methods/cubic_pr.py",
+    "per_call_us": 2.112,
+    "share": 0.01135,
+    "tottime_s": 5.900866
+   },
+   {
+    "calls": 1229460,
+    "function": "numeric.py:876:outer",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/_core/numeric.py",
+    "per_call_us": 4.079,
+    "share": 0.00965,
+    "tottime_s": 5.015372
+   },
+   {
+    "calls": 5184494,
+    "function": "numerictypes.py:471:issubdtype",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/_core/numerictypes.py",
+    "per_call_us": 0.925,
+    "share": 0.00923,
+    "tottime_s": 4.796306
+   },
+   {
+    "calls": 7821428,
+    "function": "<method 'reshape' of 'numpy.ndarray' objects>",
+    "module": "~",
+    "per_call_us": 0.61,
+    "share": 0.00917,
+    "tottime_s": 4.767308
+   },
+   {
+    "calls": 10959452,
+    "function": "<built-in method numpy.array>",
+    "module": "~",
+    "per_call_us": 0.401,
+    "share": 0.00845,
+    "tottime_s": 4.393116
+   },
+   {
+    "calls": 2286216,
+    "function": "cubic_pr.py:148:__add__",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/methods/cubic_pr.py",
+    "per_call_us": 1.819,
+    "share": 0.008,
+    "tottime_s": 4.158422
+   },
+   {
+    "calls": 21849647,
+    "function": "<built-in method builtins.issubclass>",
+    "module": "~",
+    "per_call_us": 0.175,
+    "share": 0.00735,
+    "tottime_s": 3.822749
+   },
+   {
+    "calls": 2450762,
+    "function": "fromnumeric.py:89:_wrapreduction_any_all",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/_core/fromnumeric.py",
+    "per_call_us": 1.525,
+    "share": 0.00719,
+    "tottime_s": 3.736419
+   },
+   {
+    "calls": 32565,
+    "function": "multiphase.py:683:system",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/phase/multiphase.py",
+    "per_call_us": 108.166,
+    "share": 0.00678,
+    "tottime_s": 3.522414
+   },
+   {
+    "calls": 10368988,
+    "function": "numerictypes.py:289:issubclass_",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/_core/numerictypes.py",
+    "per_call_us": 0.337,
+    "share": 0.00671,
+    "tottime_s": 3.490582
+   },
+   {
+    "calls": 22329437,
+    "function": "<built-in method builtins.isinstance>",
+    "module": "~",
+    "per_call_us": 0.128,
+    "share": 0.00552,
+    "tottime_s": 2.867994
+   },
+   {
+    "calls": 889084,
+    "function": "cubic_pr.py:187:log",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/perf/src/openflowsheet/methods/cubic_pr.py",
+    "per_call_us": 2.824,
+    "share": 0.00483,
+    "tottime_s": 2.510356
+   },
+   {
+    "calls": 8843918,
+    "function": "<built-in method numpy.asarray>",
+    "module": "~",
+    "per_call_us": 0.281,
+    "share": 0.00477,
+    "tottime_s": 2.481434
+   },
+   {
+    "calls": 3692500,
+    "function": "<method 'astype' of 'numpy.ndarray' objects>",
+    "module": "~",
+    "per_call_us": 0.598,
+    "share": 0.00425,
+    "tottime_s": 2.209811
+   },
+   {
+    "calls": 1240791,
+    "function": "_linalg.py:148:_commonType",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/linalg/_linalg.py",
+    "per_call_us": 1.759,
+    "share": 0.0042,
+    "tottime_s": 2.182271
+   },
+   {
+    "calls": 1380466,
+    "function": "numeric.py:646:flatnonzero",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/_core/numeric.py",
+    "per_call_us": 1.488,
+    "share": 0.00395,
+    "tottime_s": 2.054281
+   },
+   {
+    "calls": 3451268,
+    "function": "<built-in method numpy.zeros>",
+    "module": "~",
+    "per_call_us": 0.589,
+    "share": 0.00391,
+    "tottime_s": 2.033712
+   },
+   {
+    "calls": 845873,
+    "function": "numeric.py:64:zeros_like",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/_core/numeric.py",
+    "per_call_us": 2.392,
+    "share": 0.00389,
+    "tottime_s": 2.023247
+   },
+   {
+    "calls": 1324035,
+    "function": "fromnumeric.py:69:_wrapreduction",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/_core/fromnumeric.py",
+    "per_call_us": 1.465,
+    "share": 0.00373,
+    "tottime_s": 1.939958
+   },
+   {
+    "calls": 1230727,
+    "function": "_twodim_base_impl.py:245:diag",
+    "module": "/home/eajfpeters/Code/OpenFlowsheet/.venv/lib/python3.13/site-packages/numpy/lib/_twodim_base_impl.py",
+    "per_call_us": 1.557,
+    "share": 0.00369,
+    "tottime_s": 1.916594
+   }
+  ],
+  "total_self_s": 519.856626
+ }
+}

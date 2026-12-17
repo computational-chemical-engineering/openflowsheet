@@ -2501,3 +2501,171 @@ entries:
     action: "Correct or remove the hint entry {key!raw} on {connection!raw}: use the connection's rendered variable id as the key, the key's quantity kind, a convertible unit and a value in range."
     examples:
       - params: {connection: S16, key: S16~T}
+
+  # ADR 0081 D1 (VS1): the claim the verifier checks, captured from the solver model at x.
+  # Emitter: `verify/v2_certificate.py` (reason of the failed `state_point.<point>` row; the
+  # point's `phase_admissibility` rows are unsupported with the same code).
+  - code: claim_absent
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The solver's claimed state at a point could not be captured
+    args: [refusal]
+    params:
+      refusal: {type: text, label: solver refusal}
+    summary: "The state the solver claims at a state point could not be captured from the solution: {refusal!raw}."
+    why: "The verifier judges the state the solver claims at each flowing point (its temperature, phases, roots and amounts) against a fresh evaluation. The claim is read from the solver's own model at the solved values; when that evaluation raises a refusal there is no claim, so nothing at the point can be judged and the point's phase checks are left unsupported."
+    action: "Read the refusal text, which names why the solver's model cannot evaluate the point at the solved values, and re-solve from a state where it can."
+    examples:
+      - params: {refusal: "drum: not opened"}
+
+  # ADR 0081 D1.1 (VS1): binding the claim to x before evaluation. Emitter:
+  # `verify/v2_certificate.py` (reason of the failed `state_point.<point>` row).
+  - code: claim_unbound
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The solver's claimed state does not match the solution
+    args: [cause]
+    params:
+      cause: {type: text, label: cause}
+    summary: "The state the solver claims at a state point does not match the solved values (cause: {cause!raw}), so the point was not evaluated further."
+    why: "Before the verifier evaluates anything, it checks the claimed state against the solved values and the fresh composition. A claim that disagrees (cause `T` or `P` for the temperature or pressure, `support` for the phase amounts, `nonfinite` for a non-finite value, `model` or `root` for a phase's model or density root, `label` for a phase label it cannot render) is not judged: judging it would certify a state the solution does not hold."
+    action: "Re-solve so that the claimed state and the solved values agree; if the cause persists on a fresh solve, report it with the certificate."
+    examples:
+      - params: {cause: T}
+
+  # ADR 0081 D4.2 (VS1): canonical claims. Emitter: `verify/phase_check.py`, reason of the
+  # failed `signature` row.
+  - code: claim_not_canonical
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The solver's claimed phase set is not in canonical form
+    args: [cause]
+    params:
+      cause: {type: text, label: cause}
+    summary: "The claimed phase set is not canonical (cause: {cause!raw}), so its signature check fails."
+    why: "A claimed phase set is canonical when its labels are distinct and the phases the solver keeps are those a fresh flash would keep. A claim with a duplicate phase, or with a phase below the amount resolution that it still lists (`below_tau_beta`), is not canonical; the verifier fails its signature row instead of accepting a set it would not itself produce."
+    action: "Re-solve; if the point is a genuine phase boundary, move the specification slightly away from it. Report the certificate if the cause persists on a fresh solve."
+    examples:
+      - params: {cause: duplicate}
+
+  # ADR 0081 D6 (VS1), audit mode only. Emitter: `verify/audit.py`, reason of an unsupported
+  # `audit.stream_point.<connection>` row.
+  - code: saturation_ambiguous
+    family: refusal
+    kind: not_supported
+    complete: true
+    title: A stream at saturation cannot be matched to one phase set
+    args: [connection]
+    params:
+      connection: {type: text, label: connection}
+    summary: "The audit cannot decide the phase set of connection {connection!raw}: it lies at saturation and the re-flash differs from the derived state only by slots that match sibling phases."
+    why: "At a saturation point the re-flash and the state derived from the solver's claim can differ only by phases that are copies of sibling phases. Which of them is present is then not determined by the point, so the audit records the row as unsupported instead of passing or failing it."
+    action: "Nothing is needed: the row is a record, not a failure. Move the stream slightly away from saturation if a decided audit row is required."
+    gap: {limitation: null, capability: "an audit that decides the phase set of a stream exactly at saturation"}
+    see_also: [capability_missing]
+    examples:
+      - params: {connection: V}
+
+  # ADR 0081 D5 (VS1): the stream point of a connection from its source. Emitter:
+  # `verify/stream_point.py` (reason of a failed `stream_point.<connection>` row).
+  - code: stream_point_inconsistent
+    family: refusal
+    kind: numerical
+    complete: true
+    title: A stream's flows disagree with its source
+    args: [connection, quantity]
+    params:
+      connection: {type: text, label: connection}
+      quantity: {type: text, label: quantity}
+    summary: "Connection {connection!raw} disagrees with its source in {quantity!raw}: `n` is its component amounts, `h` its specific enthalpy."
+    why: "The amounts and the energy flow of a connection must equal the sum over the members of the source point that feeds it, within the check's tolerance. A difference beyond the tolerance means the stream does not carry what its source produces."
+    action: "Re-solve; if the difference persists, check the unit that produces {connection!raw} for a balance that was not closed, and report it with the certificate."
+    examples:
+      - params: {connection: V, quantity: h}
+
+  # ADR 0081 D5 (VS1): the parent rule. Emitter: `verify/stream_point.py` and
+  # `verify/v2_certificate.py` (reason of an unsupported `stream_point` or
+  # `audit.stream_point` row).
+  - code: stream_point_unsourced
+    family: refusal
+    kind: input
+    complete: true
+    title: A stream's source point is not verified
+    args: [connection, point]
+    params:
+      connection: {type: text, label: connection}
+      point: {type: text, label: source point}
+    summary: "Connection {connection!raw} cannot be checked because its source point {point!raw} is not verified."
+    why: "A stream is checked against the state point that produces it. When that point has no verified claim, the stream has nothing to be checked against; the row is left unsupported and never passes."
+    action: "Resolve the failure at {point!raw} first; the stream check follows once its source is verified."
+    examples:
+      - params: {connection: H, point: "decanter#drum"}
+
+  # ADR 0081 D4.1 (VS1; ADR 0064 Amendment 5's `trial_search_incomplete`). Emitter:
+  # `verify/tpd_search.py`, reason of an unsupported `stability` row.
+  - code: tpd_unconverged
+    family: refusal
+    kind: numerical
+    complete: true
+    title: The verifier's stability search did not converge
+    args: [job]
+    params:
+      job: {type: text, label: search job}
+    summary: "The verifier's stability search did not converge in job {job!raw}, so stability is not decided."
+    why: "The verifier looks for a trial phase that would lower the free energy by several starts. A start that ended at its evaluation cap or on a non-finite value has not answered; stability is then neither confirmed nor refuted, and the row is unsupported, never a pass."
+    action: "Nothing is needed if an unsupported stability row is acceptable. Otherwise re-solve at a state away from a critical point or spinodal, where the search converges."
+    examples:
+      - params: {job: ideal_vapour}
+
+  # ADR 0081 D4.1 (VS1; ADR 0064 Amendment 5's `trial_search_refused`). Emitter:
+  # `verify/tpd_search.py`, reason of an unsupported `stability` row.
+  - code: tpd_unanswered
+    family: refusal
+    kind: numerical
+    complete: true
+    title: No stability search job answered for a model
+    args: [model]
+    params:
+      model: {type: text, label: fluid model}
+    summary: "Every stability search job on model {model!raw} was refused, so its stability is not decided."
+    why: "A candidate fluid model whose every search job is refused by the property method has no answer. Stability is neither confirmed nor refuted for it, and the row is unsupported, never a pass."
+    action: "Check that the state lies inside the range of {model!raw}, or choose a property method that covers it."
+    examples:
+      - params: {model: FLUID}
+
+  # ADR 0064 Amendment 5 (F5): the flash's stability record. Emitter: `phase/stability.py`.
+  - code: trial_search_incomplete
+    family: refusal
+    kind: numerical
+    complete: true
+    title: A stability trial search ended without an answer
+    args: [point, model, trial, gradient]
+    params:
+      point: {type: text, label: state point}
+      model: {type: text, label: fluid model}
+      trial: {type: text, label: trial}
+      gradient: {type: text, label: gradient}
+    summary: "At {point!raw} the trial search of {model!raw} ({trial!raw}) ended at its cap or on a non-finite value, with gradient {gradient!raw}; stability is not decided."
+    why: "A trial that ends before it converges has not answered, so the phase set cannot be called stable. The result is unsupported with the claim level inconclusive; the first such trial is named."
+    action: "Nothing is needed if an inconclusive stability claim is acceptable. Otherwise move the state away from a critical point or spinodal."
+    examples:
+      - params: {point: "drum#drum", model: FLUID, trial: "V~", gradient: "1.2e-3"}
+
+  # ADR 0064 Amendment 5 (F5): the flash's stability record. Emitter: `phase/stability.py`.
+  - code: trial_search_refused
+    family: refusal
+    kind: numerical
+    complete: true
+    title: A fluid model refused every stability trial
+    args: [point, model]
+    params:
+      point: {type: text, label: state point}
+      model: {type: text, label: fluid model}
+    summary: "At {point!raw} every stability trial of model {model!raw} was refused, so stability is not decided."
+    why: "A candidate fluid model whose every trial is refused has no answer. The result is unsupported with the claim level inconclusive; the first such model is named."
+    action: "Check that the state lies inside the range of {model!raw}, or choose a property method that covers it."
+    examples:
+      - params: {point: "drum#drum", model: FLUID}
