@@ -4298,3 +4298,9 @@ it. P1 code complete; next PERF-6.
   x/state/checks/reasons bitwise equal (F5 cold, c1, c2; FB-04), but data_lock/registry and FB-04 unit rows also moved
   -> ruling X10G-WO3-S1-R2 (in scope, named causes); WO3r resumed (93k context) to finish. X10G-WO3 itself: counts
   50/3/13/44/22, M4/M5 real tests, codehealth 12.0 -> 12.0, F0 PASS; judged when WO3r lands.
+- 2026-12-17 X09-WO3b judged PASS (opus-engineer, wp/X09 2e529271): A13 registered T-spec on the public route
+  CONVERGED VERIFIED, 11 cells worst 1.1e-16, every x_i > 0; strict xfail removed; main affected (KeyError on 8ce8859f;
+  latent, the route never ran a {derived} target; fixed on main when wp/X09 merges); three causes (topology kind, XP
+  point spec, start seed X09-WO3b-2). x09 46, f6 588/1 xfail, f5 667, surface 2545, F0 PASS. Orchestrator rerun: A13
+  7 passed, 0 xfail. Codehealth v2_compiled_run +0.1 (X09-WO3b-4). main merged into wp/X09 f95b3039 (x09 46 passed,
+  registry clean). Next: X09-WO5.
