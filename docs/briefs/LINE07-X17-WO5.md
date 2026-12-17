@@ -1,4 +1,4 @@
-# LINE07-X17-WO5: X17 close-out (X17 registration §13 row 5) and the parameter set as package data
+# LINE07-X17-WO5 (relaunch as WO5b after STOP, ruling LINE07-X17-WO5-R1): X17 close-out (X17 registration §13 row 5) and the parameter set as package data
 
 Build lane, `sonnet-implementer`. **Do not spawn sub-agents yourself.** Rules:
 `/home/eajfpeters/Code/OpenFlowsheet/docs/LINE07_RULES.md` (read it first, especially "Evidence manifest and the
@@ -14,6 +14,22 @@ Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/x17`, branch `wp
 PASS: X17-WO1 + WO1b (8eda6779), WO2 (36658eab), WO3 (cd4da279), WO4 (62d63a0b; orchestrator surface rerun 2673
 passed, 0 failed). Read `docs/X17_DECISIONS.md` and `docs/LINE07_DECISIONS.md` entries for X17. Registration
 `docs/derivations/X17-registration.md` §8, §12 (what this does not establish), §13.
+
+## Ruling after the first attempt's STOP (LINE07-X17-WO5-R1, orchestrator)
+
+The first attempt (nothing committed) shipped the record as the Wilson and S05 sets ship: a symlink
+`src/openflowsheet/_data/benchmarks/x17/x17-transport-v1.json` -> `benchmarks/x17/x17-transport-v1.json`, an entry in
+`PACKAGED` (`src/openflowsheet/resources.py`), a `_data/...` line in `pyproject.toml` package-data; record sha256
+f0b3987c... unchanged through the symlink. It stopped because `registry_sha256` moved 8fd8f647... -> 6354d2eb...
+(the eight table digests held), and `tests/test_t08_w4_package_data.py::test_every_packaged_file_reads_the_repository_bytes`
+counts 17 -> 18. **Ruling:** that route is right; the registry move is a registered re-pin under the pre-1.0 policy,
+cause "X17-WO5 package data, resources.py PACKAGED". Before re-pinning, find and state (DECISION) where `PACKAGED`
+enters `registry_sha256`, and show F5 cold/c1/c2 and PERF fresh (4) x, state values, checks, reasons and outcomes
+bitwise equal to 62d63a0b (form of commit c4b9aca9); then re-take `tests/fixtures/registry/builtin-sha256.txt` and
+every pin that carries the registry digest, in one commit naming each old -> new. The package-data count goes
+17 -> 18 with its comment. Check `NOTICE`/the inventory for the record's third-party sources (rights row conditions:
+CoolProp's MIT notice, R-715): add what is missing. **STOP** only if a numeric field, reason or outcome differs, or a
+certificate moves for a cause you cannot name.
 
 ## Task
 

@@ -4530,3 +4530,8 @@ it. P1 code complete; next PERF-6.
   the next V17 reference work.
 - Launched a bounded design-lane check (reviewer, `docs/briefs/LINE07-X11-desc-review.md`) to record the design-lane
   review of fit_record.md at ca6f9fde; then the human description card via hub.
+- 20:09Z: X17-WO5 (sonnet-implementer) STOPPED at step 1, nothing committed: shipping x17-transport-v1 via PACKAGED moves
+  registry_sha256 8fd8f647 -> 6354d2eb (table digests held), package-data count 17 -> 18; record sha256 f0b3987c
+  unchanged. Ruling LINE07-X17-WO5-R1: the route is right; registered re-pin, cause "X17-WO5 package data", after
+  naming where PACKAGED enters the digest and the F5/PERF bitwise proof vs 62d63a0b; NOTICE check for the sources.
+  Relaunched as X17-WO5b (same brief with the ruling section).
