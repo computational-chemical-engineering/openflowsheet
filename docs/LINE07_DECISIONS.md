@@ -3995,3 +3995,8 @@ it. P1 code complete; next PERF-6.
   obvious nor cheap: a three-phase-point treatment (design lane, replay identity move) or K1 compiled PR (ADR 0079
   build and wheel chain). Both parked for the next design pass as candidates, not commitments. Alternative: an E1 WO
   on the start flash now. Reversible by: the user asking for it.
+- 2026-12-17 The user (chat): no effort now, but compiled Peng-Robinson "and in general efficient evaluation of property
+  methods sounds attractive in the future"; "OpenFlowsheet should not be computationally wasteful. I am trying to build
+  a high quality, i.e. also numerically efficient, process simulator." Recorded as a candidate for the 0.8 planning:
+  ADR 0079 beyond Step 0 (K0e, acceptance card, K1 proper, then K2/K3 and a property-method kernel interface), with the
+  parked F5 start flash (LINE07-F5-speed-stop) as its first measured customer. No work order in 0.7.
