@@ -15,10 +15,13 @@ parameter sets' `x17.critical_volume`, `x17.dipole_moment` (C m) and `x17.lucas_
 
 **Refusals** (§7), per item and state, the first that applies: the phase
 (`transport_phase_unsupported`, every item); a missing record parameter
-(`record_parameter_missing`, the first component in order, then the item's `REQUIRES` order); the
-reduced density ρ_r = P Σ y_i V_c,i / (R T) above `RHO_R_MAX` (`transport_out_of_domain(…,
-reduced_density, …)`, every item); for `D_ms` only, the first pair (i < j) whose T* lies outside
-[`TSTAR_MIN`, `TSTAR_MAX`] (`…, Tstar, …`). A refused state's value is NaN, never a number.
+(`record_parameter_missing`, the first component in order, then the item's `REQUIRES` order); for
+`mu` and `lambda` only, the first polar component whose Z_c = P_c V_c / (R T_c) exceeds 0.292, where
+Lucas's F_P is not defined (`transport_out_of_domain(…, critical_compressibility, …)`, at every
+fraction, review ruling 1); the reduced density ρ_r = P Σ y_i V_c,i / (R T) above `RHO_R_MAX`
+(`transport_out_of_domain(…, reduced_density, …)`, every item); for `D_ms` only, the first pair
+(i < j) whose T* lies outside [`TSTAR_MIN`, `TSTAR_MAX`] (`…, Tstar, …`). A refused state's value
+is NaN, never a number.
 """
 
 from __future__ import annotations
@@ -225,7 +228,11 @@ class KineticGas:
         z_c = column["critical_pressure"] * self._v_c / (R * self._t_c)
         mu_r = 52.46 * (column[DIPOLE_MOMENT] / DEBYE) ** 2 * p_bar / self._t_c**2
         polar = mu_r >= 0.022
-        self._fp_base = 30.55 * np.where(polar, 0.292 - z_c, 0.0) ** 1.72
+        #: Review ruling 1: F_P = 1 + 30.55 (0.292 - Z_c)^1.72 is not defined above 0.292; such a
+        #: component refuses μ and λ (`_static`), so its base is 0 here, not a NaN with a warning.
+        self._z_c = z_c
+        self._fp_undefined = polar & ~(z_c <= 0.292)
+        self._fp_base = 30.55 * np.where(polar & ~self._fp_undefined, 0.292 - z_c, 0.0) ** 1.72
         self._fp_scaled = mu_r >= 0.075
         omega = column["acentric_factor"]
         self._beta = 0.7862 - 0.7109 * omega + 1.3168 * omega**2
@@ -353,6 +360,9 @@ class KineticGas:
                         "record_parameter_missing",
                         {"source": SOURCE_ID, "component": ident, "id": name},
                     )
+        if item != "D_ms":
+            for k in np.flatnonzero(self._fp_undefined)[:1]:
+                return _out_of_domain("critical_compressibility", float(self._z_c[k]), 0.292)
         return None
 
     def _refused(self, item: str, count: int, code: Refusal | None) -> Served:

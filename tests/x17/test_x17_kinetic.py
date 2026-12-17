@@ -361,6 +361,43 @@ def test_r3_a_missing_set_parameter_refuses_mu_and_lambda(
     assert np.array_equal(served["D_ms"].values, full["D_ms"].values)
 
 
+def test_r3_lucas_fp_at_a_critical_compressibility_above_0_292_refuses_mu_and_lambda(
+    build: Callable[..., KineticGas], x17_parameter_set: dict[str, Any]
+) -> None:
+    """Review S1, ruling 1: NH3 (polar) with V_c scaled to Z_c = 0.30, at zero mole fraction in an
+    H2/N2 vapour (the reviewer measured μ = NaN, served): μ and λ are
+    `transport_out_of_domain(…, critical_compressibility, repr(Z_c), "0.292")`, Đ unchanged."""
+    names = ("H2", "N2", "NH3")
+    source = build(names)
+    k = names.index("NH3")
+    t_c = source.parameters.columns["critical_temperature"][k]
+    p_c = source.parameters.columns["critical_pressure"][k]
+    scaled = copy.deepcopy(x17_parameter_set)
+    (entry,) = (
+        e
+        for e in scaled["entries"]
+        if (e["property"], e["indices"]) == ("x17.critical_volume", ["NH3"])
+    )
+    entry["value"] = 0.30 * kinetic_gas.R * t_c / p_c
+    z_c = p_c * entry["value"] / (kinetic_gas.R * t_c)
+    assert z_c > 0.292
+    state = (300.0, 101325.0, [0.75, 0.25, 0.0])
+    served = _one(build(names, scaled), "VAPOR", *state)
+    params = {
+        "source": SOURCE_ID,
+        "variable": "critical_compressibility",
+        "value": repr(float(z_c)),
+        "bound": "0.292",
+    }
+    for item in ("mu", "lambda"):
+        _assert_refused(served[item], "transport_out_of_domain", params)
+    assert served["D_ms"].refusals == (None,)
+    assert np.all(np.isfinite(served["D_ms"].values))
+    assert served["D_ms"].values.tobytes() == _one(source, "VAPOR", *state)["D_ms"].values.tobytes()
+    unscaled = _one(source, "VAPOR", *state)
+    assert unscaled["mu"].refusals == unscaled["lambda"].refusals == (None,)
+
+
 def test_r3_a_missing_cp_refuses_lambda_only(
     build: Callable[..., KineticGas],
     records: dict[str, Record],
