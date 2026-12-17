@@ -80,7 +80,7 @@ text in LINE07_DECISIONS and `docs/LINE07_STATE_history.md`):
 1. **wp/STAB1F landed** (3fc16c72, main pushed aab70a08; worktrees stab1, stab1f, rr, f5prof removed).
 2. **POL+E0 close-out judged PASS** (wp/E0 5bcb0a60 pushed; CI 49955846580, watch `~/.cache/line07/pole0-ci-49955846580.watch`; on green merge, F0, push, remove e0, pol; Sonnet, `docs/briefs/LINE07-POLE0-close.md`; add `scripts/t07_schema_fixtures.py` check to
    its acceptance), CI, merge; remove pol, e0.
-3. **W3 to merge** (wp/W3 0f52eaac; registration §14): main into wp/W3 after STAB1F lands (696 behind; 31 mypy; Opus);
+3. **W3 to merge** (wp/W3 0f52eaac; registration §14): W3-MM RUNNING (opus-engineer, main 9561e431 into wp/W3, brief `docs/briefs/LINE07-W3-MM.md`, launched ~02:00Z);
    WO2 `std.conversion_reactor` (Opus); WO3 `std.component_separator` + heater T mode (Opus); WO6 the case, A1-A17
    against Table 2.7 (Opus); WO7 run and ledger (Sonnet); close-out (Sonnet); card U-2
    (`docs/derivations/W3-U2-card-text.md`); reviewer; CI; merge. D5 items and R1-1/2/3/7 done.
