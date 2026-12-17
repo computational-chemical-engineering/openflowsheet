@@ -4642,3 +4642,13 @@ it. P1 code complete; next PERF-6.
   property ids; `construct_unavailable` params; source of `confined`). Batched with WO1-2 (composition wiring) into
   one design pass: specifier PRISMA-R1 (`docs/briefs/LINE07-PRISMA-R1.md`) launched. Any ADR text beyond §9.1-9.4
   goes to a card.
+- 22:37Z: PRISMA-R1 (specifier) wrote registration §14 "Rulings R1" (wp/PRISMA f801185b; generator --check 61 claims;
+  A22-A27 added): 0 cubic.pr-v1 composes SOLID(model=<set>) when the lock holds an isotherm set, sorbent reference 0,
+  formation data via convention.shifts with the record's s:<form> anchor, isotherm.py joins cubic.pr-v1's
+  implementation (moved digest re-pinned; that method is not in v0.6.0); 1 isotherm entries `phase: null`; 2 three
+  kinds specific_amount, reciprocal_pressure, mass_density (served surface moves: `without_prisma` link); 3 core ids
+  solid_cp, solid_density (s: class) + the four isotherm_* ids; 4 constructs `sorbent_basis:kg:<component>`,
+  `reaction:confined_sorbent:<set>/<reaction>/<component>`, foundation design-lane; 5 confined from the isotherm sets
+  of component_set.parameter_sets. Open with defaults: WO1-F1 (A3 margin, reviewer); isotherm:<kind> foundation
+  design-lane. DECISION-REQUEST `ofs-line07-prisma-r1` sent (A: ADR 0062 PRISMA-A2 three kinds; ADR 0061 Am. 2 phase
+  null + solid_cp/solid_density; B: records to 0.8). Relaunched PRISMA-WO3b (sonnet) on §14; rule 0 is WO2's.

@@ -1,4 +1,4 @@
-# LINE07-PRISMA-WO3: isotherm records and refusals (PrISMa registration §11 row WO3)
+# LINE07-PRISMA-WO3 (relaunch as WO3b after the R1 rulings): isotherm records and refusals (PrISMa registration §11 row WO3)
 
 Build lane, `sonnet-implementer`. **Do not spawn sub-agents yourself.** Rules:
 `/home/eajfpeters/Code/OpenFlowsheet/docs/LINE07_RULES.md` (read "Pre-1.0 policy", "Code health", "Before any
@@ -10,12 +10,26 @@ MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1`; no `-n` (another engineer runs a reac
 
 ## Where
 
-Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/prisma`, branch `wp/PRISMA`, head **b2467c1e**
+Worktree `/home/eajfpeters/Code/OpenFlowsheet/.claude/worktrees/prisma`, branch `wp/PRISMA`, head **f801185b**
 (PRISMA-WO1 PASS: `methods/isotherm.py`; read `docs/PRISMA_DECISIONS.md` WO1-1..6 first, especially WO1-2: the
 composition does not yet read an isotherm parameter set from the lock and needs this WO's property-name mapping).
 Authority: `docs/derivations/PrISMa-registration.md` §1.4 (records and rights), §1.5 (validity and refusal), §3.1-3.2
 (parameter sets, sorbent S1), §7 A16, A17, A19 (lines ~322-330), §8, §9.4 (ADR 0061 amendment, Accepted on this
 branch).
+
+## Relaunch after the STOP (head f801185b): follow registration §14 "Rulings R1"
+
+The first attempt added the catalogue code (a73ce0b2) and re-pinned the catalogue sha (f394974c), then stopped on five
+spec points. The specifier ruled them in `docs/derivations/PrISMa-registration.md` §14 (f801185b; new assertions
+A22-A27). **Do exactly §14:** isotherm entries `phase: null`; the three kinds `specific_amount`,
+`reciprocal_pressure`, `mass_density` (units table, quantity schema, Python table; the served surface moves: add a
+`without_prisma` chain link after the last link on this branch and register the digest); core ids `solid_cp`,
+`solid_density` (phase class `s:`) and the four `isotherm_*` ids in `CORE_PROPERTIES`; A16 construct
+`sorbent_basis:kg:<component>`, A17 `reaction:confined_sorbent:<set>/<reaction>/<component>`, foundation `design-lane`;
+`confined` from the isotherm sets in `component_set.parameter_sets` next to `with_record_components`. Rule 0
+(composition wiring, `isotherm.py` into `cubic.pr-v1`'s implementation modules) is **WO2's**, not this WO's. Assertions:
+A16, A17, A19 and those of A22-A27 that §14 assigns to records/validation. The two ADR sentences are on card
+`ofs-line07-prisma-r1` (pending): build on the rulings; the merge waits for the card.
 
 ## Task
 

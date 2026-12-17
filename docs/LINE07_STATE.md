@@ -90,7 +90,7 @@ At most 2 agents, in this order:
    inside); then close-out, reviewer, CI, merge; executed on the card after the selection. On A: architect/specifier pass picks the fix, then one WO, box
    rerun. On B: remove child_cont.py + CHILD_SCRIPTS entry (X09-WO5-3), close-out, reviewer (incl. X09-WO2-1 beta
    naming), CI, merge.
-3. **X09-WO7 and PRISMA-R1 (specifier, six rulings; wp/PRISMA f394974c) running; PRISMA-WO3 stopped on spec gaps, resumes after R1; X17 part 2 waits on its card; X11 waits on its description card.** Then (fit_record.md design review; V17-c3 effect_classes row; X17/X11 both c_18) + human description card, X17-WO4, PrISMa WO2 (after WO1), WO3, W3-WO2a (grammar,
+3. **X09-WO7 and PRISMA-WO3b (sonnet, on registration §14 R1; wp/PRISMA f801185b) running; card `ofs-line07-prisma-r1` pending (merge gate); PRISMA-WO2 next (composition wiring rule 0 + flash); X17 part 2 waits on its card; X11 waits on its description card.** Then (fit_record.md design review; V17-c3 effect_classes row; X17/X11 both c_18) + human description card, X17-WO4, PrISMa WO2 (after WO1), WO3, W3-WO2a (grammar,
    Opus; merge main into wp/W3 first: `tests/fixtures/registry/builtin-sha256.txt` conflicts, regenerate with
    `scripts/registry_builtin.py`), W3-WO3a after X09's route is on wp/W3.
 4. REL070 gains `msg_catalogue.py freeze` + `check` at the RC head (X11 review ruling 4b) and closing X17's Q1
@@ -101,7 +101,7 @@ Every brief for code names the code-health rule (LINE07_RULES "Code health", DEC
 **Card actions of 12-17 07:3x all executed 07:55Z** (LINE07_DECISIONS; branch heads: X09 e8cde605, X10G 90c1758d, X11
 ced1a2f8, X17 bafc6fc0, PRISMA 2e1963b4, W3 72fba854). Amendment naming: DECISION LINE07-AMNUM-1.
 
-Cards open at hub: `ofs-line07-x17-routing` (filed ~22:30Z, rec A). Unexecuted: `ofs-line07-x09-n7` (signed A, VERIFIED; executed after the box rerun). `ofs-line07-x11-desc-human` executed. `ofs-line07-codehealth` signed A 08:09Z, VERIFIED by the orchestrator: wp/CH07 (gate row CH07);
+Cards open at hub: `ofs-line07-x17-routing` (filed ~22:30Z, rec A), `ofs-line07-prisma-r1` (sent 22:37Z, rec A). Unexecuted: `ofs-line07-x09-n7` (signed A, VERIFIED; executed after the box rerun). `ofs-line07-x11-desc-human` executed. `ofs-line07-codehealth` signed A 08:09Z, VERIFIED by the orchestrator: wp/CH07 (gate row CH07);
 `executed` is written when wp/CH07 merges.
 Waiting for the user: PrISMa WO4's Zenodo download approval. Parked to 0.8: K0e, K1, F5 start flash, batch interface,
 ADR 0080 D7.9 question.
