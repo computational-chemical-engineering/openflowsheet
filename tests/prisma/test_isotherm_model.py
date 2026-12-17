@@ -374,8 +374,8 @@ def test_a18_validity() -> None:
     assert inside.present.tolist() == [[True]]
     with pytest.raises(IsothermRefusedError) as raised:
         m.evaluate(m.phase, np.array([500.0]), np.array([101325.0]), n)
-    params = raised.value.coded.params
-    assert raised.value.coded.code == "out_of_domain"
+    params = raised.value.params
+    assert raised.value.code == "out_of_domain"
     assert (params["what"], params["value"], params["low"], params["high"]) == (
         "temperature", "500.0", "273.15", "473.15",
     )  # fmt: skip
@@ -392,8 +392,9 @@ def test_other_kind_refused() -> None:
     check_kind(KIND)
     with pytest.raises(IsothermRefusedError) as raised:
         check_kind("dual-site-langmuir")
-    assert raised.value.coded == Coded(
-        "construct_unavailable", {"construct": "isotherm:dual-site-langmuir", "foundation": "F5"}
+    assert (raised.value.code, raised.value.params) == (
+        "construct_unavailable",
+        {"construct": "isotherm:dual-site-langmuir", "foundation": "F5"},
     )
 
 

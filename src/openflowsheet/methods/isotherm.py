@@ -37,7 +37,7 @@ in every slot of its own (ln φ, and its ∂/∂n column).
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final, Literal
 
@@ -47,7 +47,6 @@ from numpy.typing import NDArray
 from openflowsheet.methods.convention import P_STD, T_STD
 from openflowsheet.methods.description import PhaseModel
 from openflowsheet.methods.phase_model import Field, PhaseModelEvaluator, PhaseModelValues
-from openflowsheet.registry.tokens import Coded
 
 __all__ = [
     "KIND",
@@ -77,18 +76,21 @@ type IdealGas = Callable[[Array], tuple[Array, Array, Array]]
 
 class IsothermRefusedError(Exception):
     """A typed refusal of an isotherm model: `construct_unavailable(isotherm:<kind>)` or
-    `out_of_domain` (a temperature outside the parameter set's validity)."""
+    `out_of_domain` (a temperature outside the parameter set's validity). It carries the
+    catalogue code and its params; the consumer builds the `Coded` (this module stays below
+    `registry` in the layer order, DECISION PRISMA-WO1-5)."""
 
-    def __init__(self, coded: Coded) -> None:
-        super().__init__(coded.params.get("detail", coded.code))
-        self.coded = coded
+    def __init__(self, code: str, params: Mapping[str, str]) -> None:
+        super().__init__(params.get("detail", code))
+        self.code = code
+        self.params = dict(params)
 
 
 def check_kind(kind: str) -> None:
     """Refuse an isotherm kind other than `langmuir-iast-v1` (registration 8, 9.3)."""
     if kind != KIND:
         raise IsothermRefusedError(
-            Coded("construct_unavailable", {"construct": f"isotherm:{kind}", "foundation": "F5"})
+            "construct_unavailable", {"construct": f"isotherm:{kind}", "foundation": "F5"}
         )
 
 
@@ -243,17 +245,15 @@ class LangmuirIast:
             value = float(outside[0])
             detail = f"temperature {value!r} K outside [{low!r}, {high!r}] K"
             raise IsothermRefusedError(
-                Coded(
-                    "out_of_domain",
-                    {
-                        "what": "temperature",
-                        "value": repr(value),
-                        "low": repr(low),
-                        "high": repr(high),
-                        "unit": "K",
-                        "detail": detail,
-                    },
-                )  # fmt: skip
+                "out_of_domain",
+                {
+                    "what": "temperature",
+                    "value": repr(value),
+                    "low": repr(low),
+                    "high": repr(high),
+                    "unit": "K",
+                    "detail": detail,
+                },
             )
 
     def _fugacities(self, t: Array, p: Array, n: Array) -> _Support:
