@@ -52,14 +52,18 @@ DRIFT: Final = (
     "F1:c1,F1:c2,F1:cold,F1:replay,F1:warm,F5:c1,F5:c2,F5:cold,F5:warm,F5D:cold,S1-U100:cold,"
     "S1-U10:cold,S1-U20:cold,S1-U40:cold,S1-U70:cold,X2:cold,X2:warm"
 )
-PRIOR_REGISTRY_PIN: Final = "1b705c146ca70d586764e86b4c0656643e7c82ebf8beb10fa3d10537866726bd"
+#: Re-taken on wp/X10G (WO3, ruling S1-R2 (a)): `methods.json` gained `max_components` on the two
+#: helmholtz methods (ADR 0065 Amendment 8), so every registry digest that contains it moved
+#: (1b705c14 -> 1134d5d6; with STAB1's trial set c3fd6c6f -> 47375d80).
+PRIOR_REGISTRY_PIN: Final = "1134d5d6ee2ed1ca9d6a847e6a7066bdef7203354a3114b1c92aee92c9965096"
 #: The descriptor STAB1 added after PERF-2, and the head's registry without PERF-2's change but
 #: with it (wp/STAB1 close-out).
 STAB1_TRIAL_SET: Final = ("stability_trial_set", "F5-trials-v2", "1.0.0")
-WITH_STAB1_REGISTRY_PIN: Final = "c3fd6c6f67c452615b65ad98749d0442e9311a617b076392397e763304c54c64"
+WITH_STAB1_REGISTRY_PIN: Final = "47375d80ed3dc6800e108a8dfd33c2321586cf32958f5fa89b6952c99ebde90c"
 #: The pack's listing digest, independently verified by codex (PERF-2b-RES).
 PACK_LISTING_SHA256: Final = "ad2d52d8bf66ccb35535844e0a1066cd7916600dab2092605c21c8e43266c316"
-P0_SNAPSHOT_SHA256: Final = "384910f39ad21aaeb55930bfe858de590dac33fcd9620f5be94791c678fd144a"
+#: Re-taken on wp/X10G (ruling S1-R2 (a), `max_components`): 384910f3 -> 5f1ec715.
+P0_SNAPSHOT_SHA256: Final = "5f1ec7154c24424e87e7f3818ec1010ba8956bc4114b4943de9cdb2f61c16bdd"
 HAS_P0_OBJECTS: Final = (
     subprocess.run(
         ["git", "-C", str(ROOT), "cat-file", "-e", f"{reconstruct.P0_SHA}^{{commit}}"],
@@ -384,6 +388,16 @@ STAB1F_MOVED: Final = {
     "F1-replay-1": "ad0e218063aef49dd26c3fdd11b79faaa9960ea36064f71cf99033e97a759fed",
     "F5D-cold-1": "5ee0b9cfa947a115fa68fefbbd270bc985477f233a0b0144ca98d9bc6a151625",
 }
+#: Re-taken on wp/X10G (WO3, ruling S1-R2): `model_version` follows (a) `data_lock_sha256` and the
+#: composed method's descriptor (`methods.json`'s `max_components`), (b) the unit source rows
+#: (`units_v2/manifest.py`'s bytes) and (c) `compiler_sha256` (`registry/capability.py`, a5f4c18f);
+#: nothing else. `x`, (id, result), check values and reasons equal to 90c1758d's (F5 cold, c1, c2,
+#: and the four PERF samples, `docs/X10G_DECISIONS.md`). F4 (legacy) unmoved.
+X10G_MOVED: Final = {
+    "F1-cold-1": "58e663f9803cd52b4438d5a38adca49849147c3b8993a63e2a602f227c76663e",
+    "F1-replay-1": "58e663f9803cd52b4438d5a38adca49849147c3b8993a63e2a602f227c76663e",
+    "F5D-cold-1": "6a6e54a562469ba5aa102f3f628f7f8febc8b5a284ef341e930bbbc837ae4eea",
+}
 STAB1_X_MOVED: Final = {
     "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",
 }
@@ -408,8 +422,11 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
     moved = []
     for key, sample in samples.items():
         assert run.binding_required(PROTOCOL, sample)
-        expected = STAB1F_MOVED.get(
-            key, STAB1_MOVED.get(key, VR_MOVED.get(key, reference[key]["certificate_sha256"]))
+        expected = X10G_MOVED.get(
+            key,
+            STAB1F_MOVED.get(
+                key, STAB1_MOVED.get(key, VR_MOVED.get(key, reference[key]["certificate_sha256"]))
+            ),
         )
         x_expected = STAB1_X_MOVED.get(key, reference[key]["x_sha256"])
         if here == PINNED_ON:

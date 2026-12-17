@@ -161,3 +161,15 @@ Amendment 8 (1)'s placement).
   source rows (feed, sink, turbine), from `units_v2/manifest.py`'s bytes (Amendment 8 (2), `min_components`);
   (c) `compiler_sha256` and what carries it via `model_version`. Re-take all in one commit with these causes. Any
   other moved digest, or any numeric difference in the perf2 `fresh` sample (F1 cold/replay, F5D), is still a STOP.
+- **S1-R2 proof and re-take (WO3r, 2026-12-17).** 0cf17019 vs 90c1758d, direct route F5 cold, c1, c2: CONVERGED
+  VERIFIED each; 19 of 19 state values (hex) and every certificate field equal except `model_version` (1 field each).
+  perf2 `fresh` (F1 cold, replay, F4 cold, F5D cold; `benchmarks.perf.run --mode count --pilot`): `x_sha256`, outcomes,
+  (id, result), check values and reasons equal in 4 of 4; only certificate digests, F1's `structural_sha256`, timings,
+  logs and `git_sha` differ; F4 (legacy_eo) digests unmoved. FB-04 (`fb04_run`): `x` equal, r0 `ecc98906` equal;
+  structure rows moved: `compiler` (c), `data_lock` (a), `unit` feed, sink, turbine (b); structural document:
+  `data_lock_sha256` (a), `composed.iapws95-v1` descriptor f1b63c05 -> 849cfc47 (a), `model_version`.
+  Moves: `COMPILER_SHA256_PIN` b85bace6 -> a5f4c18f (c); `PRIOR_REGISTRY_PIN` 1b705c14 -> 1134d5d6, with STAB1 trials
+  c3fd6c6f -> 47375d80, `P0_SNAPSHOT_SHA256` 384910f3 -> 5f1ec715 (a); F1 cold/replay certificate ad0e2180 -> 58e663f9
+  (canonical 99c570b8 -> e31dbeb4, structural 0197e7e1 -> bbb27a33), F5D 5ee0b9cf -> 6a6e54a5 (a, b, c, via
+  `model_version`; `X10G_MOVED`); FB-04 `model_version` @8bf7f33e -> @a961db2a, `structural_sha256` 0197e7e1 ->
+  bbb27a33 (the f8 history tests undo `data_lock_sha256` and the descriptor: `_data_lock_before_x10g`).

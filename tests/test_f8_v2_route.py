@@ -473,6 +473,17 @@ def _rows_before_f5wo2a(document: Any) -> Any:
     return json.loads(json.dumps(document).replace(f'turbine.{new}"', f'turbine.{old}"'))
 
 
+#: LINE07-X10G-WO3 (ruling S1-R2 (a)): `methods.json` gained `max_components` (ADR 0065 Amendment 8),
+#: so the run's `data_lock_sha256` (the structure's `data_lock` row) and the composed method's
+#: `descriptor_sha256` (its `extensions_used` entry) moved. Their values before that move.
+FB04_DATA_LOCK_BEFORE_X10G: Final = (
+    "aececa47518cca67fd17cc771c9b0698d2e818de11e5156f3ca04c00d0c33f5a"
+)
+FB04_IAPWS_DESCRIPTOR_BEFORE_X10G: Final = (
+    "f1b63c0577b4bebf0ade6d0be11166e21540502ef0fceb83e788e38e5170a0c6"
+)
+
+
 def _implementations_before_w4b3b(structural: dict[str, Any]) -> dict[str, Any]:
     """The structural document with `std.feed`'s and `std.turbine`'s `implementation_sha256` set
     back to their values before F6-W4b3b (`FB04_IMPLEMENTATIONS_BEFORE_W4B3B`), and the `std.*`
@@ -483,13 +494,16 @@ def _implementations_before_w4b3b(structural: dict[str, Any]) -> dict[str, Any]:
         "std.sink": FB04_SINK_IMPLEMENTATION_BEFORE_W5B6A,
     }
     restored = dict(structural)
+    restored["data_lock_sha256"] = FB04_DATA_LOCK_BEFORE_X10G
     for member in ("policy_sha256", "check_policy_sha256"):
         if restored.get(member) == policy_sha256(F6_COMPILED_V1):
             restored[member] = F6_COMPILED_V1_SHA256_BEFORE_X08R3
     restored["extensions_used"] = [
         [
             *entry[:3],
-            FB04_DESCRIPTORS_BEFORE_W5B6A.get(entry[1], entry[3]),
+            FB04_IAPWS_DESCRIPTOR_BEFORE_X10G
+            if entry[1] == "composed.iapws95-v1"
+            else FB04_DESCRIPTORS_BEFORE_W5B6A.get(entry[1], entry[3]),
             implementations.get(entry[1], entry[4]),
             *entry[5:],
         ]
@@ -502,6 +516,14 @@ FB04_ROWS_BEFORE_SL19B: Final = {
     "compiler": "73fa6630a4a0a63216514cb373e51f6a336edcdd9fc5c70963678dc7fdabc0a8",
     "data_lock": "93d71487d59c3395dd66d597012ac48e371d4878ddcb9f9be71847b41b5429e1",
 }
+
+
+def _data_lock_before_x10g(sources: list[Any]) -> list[Any]:
+    """`sources` with the `data_lock` row at its value before X10G-WO3 (`FB04_DATA_LOCK_BEFORE_X10G`)."""
+    return [
+        [role, ident, FB04_DATA_LOCK_BEFORE_X10G if role == "data_lock" else sha]
+        for role, ident, sha in sources
+    ]
 
 
 def _plain(value: Any) -> Any:
@@ -532,7 +554,7 @@ def test_sl18c_c7_g3_no_float_moves_and_the_structure_moves_only_in_unit_sources
     # values before it.
     structure["sources"] = [
         [role, ident, FB04_ROWS_BEFORE_FR2.get(role, sha)]
-        for role, ident, sha in structure["sources"]
+        for role, ident, sha in _data_lock_before_x10g(structure["sources"])
     ]
     assert document_sha256(structure) == FB04_STRUCTURE_NO_UNIT_SL19B
     structure["sources"] = [
@@ -621,6 +643,7 @@ def test_fr2_f6_model_version_moves_only_by_the_descriptive_members(fb04_run: _R
     assert rows == {"compiler": compiler_sha256(), "configuration": FB04_CONFIGURATION_FR2}
     assert v2_model_version(FB04_CONFIGURATION_FR2, structure) == fb04_run.manifest.model_version
     structure = _rows_before_f5wo2a(structure)  # F5-WO2a's row id move, undone
+    structure["sources"] = _data_lock_before_x10g(structure["sources"])  # X10G-WO3's, undone
     structure["sources"] = [
         [
             role,
