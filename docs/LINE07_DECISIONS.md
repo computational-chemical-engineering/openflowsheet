@@ -4445,3 +4445,27 @@ it. P1 code complete; next PERF-6.
   λ/(3.75 R μ/M) = 1.00000000002. **X17-WO2 PASS.** Reviewer questions logged: Lucas F_P for Z_c > 0.292 (NaN path,
   no registered component); property_not_provided params (to WO3).
 - Launched X17-WO3 (opus-engineer, wp/X17 36658eab, `docs/briefs/LINE07-X17-WO3.md`).
+
+### 2026-12-17 18:55Z: X11-WO3 reported; X17-WO3 judged PASS; X17-WO4 launched
+
+- X11-WO3 (sonnet-implementer) head 0ecfa3e4: `estimated_data_read` notice, `origins` (required) in record results,
+  E1 (no solution-state-v2 float hex or R0 projection moves), E2, E3, E4; F0 PASS; registry, doc_pages clean; ruff and
+  format clean over the whole tree (orchestrator); codehealth branch 29 -> 35, WO3 adds 0. X11-WO3-2: `origins` moved
+  the served surface; `without_x11` (c_18) also strips it, D_18 1b78c8a8 -> fea0824d (D_17 restored), search_records
+  snapshot e52240dd -> 95a2e5a1, re-pinned. Catalogue e0620199 -> 1bfe9f63 (own commit 514dca7f). X11-WO3-4: E4's
+  "released-codes list" exists (`messages/catalogue/released-codes.txt`, written once at MSG WO-2 by
+  `msg_catalogue.py freeze`, never since); the engineer checked catalogue completeness and `explain` only. For
+  X11's reviewer: is the freeze a release step (then E4's second half is REL070's) or the package's. The engineer
+  reran only tests/x11 after its last fix: orchestrator surface rerun at 0ecfa3e4 running.
+- X17-WO3 (opus-engineer) head cd4da279: S-CP and per-(item, family) routing; tests/x17 111; A6 worst rel 0.0, CP3/CP4
+  32.09; R2, R4, R5 exact; touched incl. f4 803; surface 2549; F0 9/9; registry clean 97; msg PASS 504; mypy 521 clean;
+  codehealth 33 -> 30 (compose.py 18 -> 15). Proof vs 36658eab: F5 only model_version differs; PERF fresh 4/4; FB-04
+  9/9 x, outcome, r0. Moved (compose.py in COMPILER_MODULES, new descriptor, catalogue): registry a3307b87 ->
+  8fd8f647; compiler c088e230 -> 17feda87 (orchestrator spot-check: compiler_sha256() at head = 17feda87 = pin);
+  PRIOR f77abad1 -> 4b11c9b9; WITH_STAB1 c62bbb66 -> 3fda2e5b; P0 b5d832cf -> 83ac9871; F1 cert a041a302 -> a98b7f8e;
+  F5D cert 94a18b3a -> ec5be9aa; catalogue 8ece7c03 -> 9e9fe651. Whole-tree ruff: 104 findings + 2 format files, all in
+  `docs/derivations/scripts/x17_oracle.py`, `x17_reference.py` (specifier commit 692663e2), present at 36658eab and
+  earlier: not this WO's; carried into X17-WO4 step 0. **X17-WO3 PASS.** For the reviewer: X17-WO3-4 (no-state
+  refusal reuses transport_out_of_domain), -2 (fresh CoolProp state per call, 105 us/state).
+- Launched X17-WO4 (opus-engineer, wp/X17 cd4da279, `docs/briefs/LINE07-X17-WO4.md`): lint debt of the two scripts
+  (per-file-ignores in the SYN-001 form, output byte-identical), then exposure (E1-E3).
