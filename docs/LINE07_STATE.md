@@ -79,12 +79,13 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18, after the last agent reported): no agent. Only:
-- (X09-WO6 PASS at b2c1e8b1; next for X09: write and launch the X09 reviewer brief.)
-- X11 CI run 50159229878 at wp/X11 c5a28525 (orchestrator poll shell; if lost: `gh run view 50159229878`, poll <= 300 s).
+Running at this write (12-18 ~00:00Z):
+- **X09 reviewer** (agent, brief `docs/briefs/LINE07-X09-review.md`, writes `docs/reviews/X09-review.md` on wp/X09).
+- **X11 CI 50185692528** at wp/X11 6a995129 (orchestrator poll shell; if lost: `gh run view 50185692528`, poll
+  <= 300 s). The first run 50159229878 at c5a28525 went red on 3 tests (fixed in 6a995129; LINE07_DECISIONS 23:50Z).
 
 Order (judge each report on its brief's acceptance; spot-check one number; log in LINE07_DECISIONS):
-1. **X11**: all WOs, review, fix, both description reviews PASS; main (X10G) merged in c5a28525. When CI 50159229878
+1. **X11**: all WOs, review, fix, both description reviews PASS; main (X10G) merged in c5a28525. When CI 50185692528
    is green on four legs: merge wp/X11 into main (merge commit, standing approval), F0 on main, whole-tree ruff,
    registry --check, f1 identity, push main, remove the x11 worktree. If X17 merges first, X11 renumbers c_18 -> c_19.
 2. **X09**: WO1-WO5, WO7 PASS (W1 selected, v4 registered; card x09-n7 executed). After WO6: X09 reviewer (brief to
