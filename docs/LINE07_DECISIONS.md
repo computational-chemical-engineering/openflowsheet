@@ -4377,3 +4377,16 @@ it. P1 code complete; next PERF-6.
   `without_x17` chain link moves forward from WO4 into WO1 and must restore the pre-X17 served digest exactly; R5
   diagnose the harness errors against ec3569d7. Q1 stays an open fact; registered values stand.
 - Launched X17-WO1b (opus-engineer; Opus because R4 and R5 need judgment).
+
+### 2026-12-17 15:28Z: X11-WO1 judged PASS (972bc0fd); X11-WO2 launched
+
+- X11-WO1 (opus-engineer): `records/fit.py` (registration 1.3), three codes, `tests/x11/test_x11_fit.py` 65 tests;
+  F1-F4, F6, F7, R1-R3, R5 pass, all 14 registered fits bitwise equal to reference.json; timings: fits 1.3-4.0 ms
+  (<= 50), R6 refusal 1.9 ms (<= 1 s), 10000-point fit 0.92 s (<= 2 s); F0 PASS; ruff, mypy clean; codehealth 0.00 ->
+  0.00. Catalogue sha256 moved by the three new codes (0b8dac28 -> e0620199), re-pinned in two message fixtures in
+  its own commit 0b0b8e1b (X08-DA precedent). Decisions X11-WO1-1..4.
+- Orchestrator: surface suites + tests/x11 at 972bc0fd (the engineer reran only the affected file after the re-pin):
+  2610 passed, 28 skipped, 0 failed. Spot-check: an independent float least-squares fit of seider-EDC agrees with
+  reference.json's `none` coefficients to about 9 digits (b0 13.18750803 vs 13.187508031304143).
+  **X11-WO1 PASS.**
+- Launched X11-WO2 (sonnet-implementer, wp/X11 972bc0fd, `docs/briefs/LINE07-X11-WO2.md`).
