@@ -20926,7 +20926,7 @@ witness with v2), or a measured cost that breaks the user's speed budget.
 
 (2026-12-17; design lane `specifier`, LINE07-X17; text: `docs/derivations/X17-registration.md` section 1.1; generator
 `docs/derivations/scripts/x17_reference.py --check`, 27 claims; oracle `x17_oracle.py` (chemicals 1.5.2). Status:
-**proposed**.)
+**accepted** 2026-12-17 (the user, Decision Desk `ofs-line07-x17-adr`, choice A); R-1101 to R-1104 with it.)
 
 **Chosen.** `transport.coolprop-v1` (μ, λ of one-component phases, CoolProp HEOS at (T, P) with the phase imposed) and
 `transport.kinetic-gas-v1` (Lucas μ_i, Chung λ_i, Wilke, Wassiljewa-Mason-Saxena ε = 1, Chapman-Enskog Đ_ij with
@@ -20939,7 +20939,7 @@ method now (no oracle for its tables); Fuller diffusivity (new data, no oracle).
 
 ## R-1101: Transport items are vocab-v2 add-on items, routed per (item, phase family), output only (2026-12-17)
 
-(Same source, section 1.2; ADR text A1, A2 of section 11, proposed.)
+(Same source, section 1.2; ADR text A1, A2 of section 11, accepted 2026-12-17, card `ofs-line07-x17-adr` A.)
 
 **Chosen.** Kinds `dynamic_viscosity`, `thermal_conductivity`, `diffusivity`, `electric_dipole_moment`; items `mu`,
 `lambda`, `D_ms` at derivative order 0; `assign` keys `<item>@<FAMILY>`; computed on read, never in a residual.

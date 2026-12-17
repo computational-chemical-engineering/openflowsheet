@@ -441,3 +441,10 @@ Status stays Proposed. Cross-ADR edits from the W1 P3 review's consolidated list
 | B-7 | D10: a `{derived: X, stream: S}` target on an `h_mass` connection compiles by the F6 sheet's C3. |
 
 Not applied: none of the edits for this ADR.
+
+## Amendment X17-A1 (Accepted 2026-12-17, LINE07-X17): transport quantity kinds in D1 (additive)
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-x17-adr`, choice A, signed 2026-12-17T07:33:35Z; proposed 2026-12-17). Design lane (`specifier`), registration `docs/derivations/X17-registration.md` (section 11; decisions section 1; register R-1100 to R-1104).
+
+add `dynamic_viscosity` `Pa s` (−1,1,−1,0,0,0,0), `thermal_conductivity` `W/(m K)`
+(1,1,−3,−1,0,0,0), `diffusivity` `m2/s` (2,0,−1,0,0,0,0), `electric_dipole_moment` `C m` (1,0,1,0,0,1,0).

@@ -441,3 +441,10 @@ schema stays `t07-store-v1`:
   `scripts/m07a_rc.py`, R-1073; `X06_SERVED_SHA256` in `tests/test_t08_w2_surface_digest.py`; `7792576e…` before
   X06-FR0 merged F2); with X06's additions removed (`tests/x06_schema_support.py`, `without_x06`) it is F2's
   `8eee5313…` exactly (F2 merges first, R-1072/R-1073).
+
+## Amendment 20 (Accepted 2026-12-17, LINE07-X17) — pointer to ADR 0068 Amendment X17-A3
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-x17-adr`, choice A, signed 2026-12-17T07:33:35Z; proposed 2026-12-17). Additive. `get_stream_table` gains the keyword `transport: bool = False` on all four
+transports and each phase an optional `transport` object (`docs/derivations/X17-registration.md` section 1.4);
+computed on read, stored nowhere; F0 unchanged. The served MCP tool list does not move; the served schema chain gains
+the link `without_x17`. Numbered after ADR 0019 Amendment 19 (X11, on wp/X11).
