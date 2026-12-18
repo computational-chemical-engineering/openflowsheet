@@ -296,7 +296,9 @@ class LangmuirIast:
         )
         ln_b = self._ln_b_ref + np.outer(1.0 / t - 1.0 / p_.t_ref, self._heat / R)
         rt = R * t
-        ln_f_a = np.log(n_a / sorbed[:, None]) + np.log(np.expm1(psi[:, None] / q_sat)) - ln_b
+        # ln expm1(x) = x + ln(−expm1(−x)): no overflow for x > 709 (review N1)
+        x = psi[:, None] / q_sat
+        ln_f_a = np.log(n_a / sorbed[:, None]) + (x + np.log(-np.expm1(-x))) - ln_b
         ln_f_s = self._v_hat * (p - P_STD) / rt - p_.sorbent_molar_mass * psi
         m = n_a.shape[1]
         d_n = np.empty((n.shape[0], m + 1, m + 1))

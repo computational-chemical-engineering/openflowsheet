@@ -52,6 +52,7 @@ REFERENCE: Final = json.loads((ROOT / "benchmarks/prisma/reference.json").read_t
 TOL: Final = REFERENCE["tolerances"]
 R: Final = REFERENCE["constants"]["R"]
 COMPONENTS: Final = ("CO2", "N2", "S")
+GAS_PAIR: Final = ("CO2", "N2")
 GAS: Final = REFERENCE["gas"]
 SORBENT: Final = REFERENCE["sorbent"]
 STATES: Final = {s["id"]: s for s in REFERENCE["phase_model_states"]}
@@ -388,6 +389,18 @@ def test_a18_validity() -> None:
     (entry,) = [e for e in catalogue["entries"] if e["code"] == "out_of_domain"]
     match = re.fullmatch(entry["detail_pattern"], params["detail"])
     assert match is not None and match["value"] == "500.0" and match["high"] == "473.15"
+
+
+def test_ln_f_finite_near_saturation_at_unequal_capacities() -> None:
+    """Review N1: q_sat (1, 1000) mol/kg at q (0.5, 499) mol/kg (Σθ within about 1e-15 of 1)
+    puts ψ/q_sat,1 above 709: ln expm1 is taken as x + ln(−expm1(−x)), so ln f stays finite."""
+    m = LangmuirIast(
+        replace(parameters("NE"), q_sat=(1.0, 1000.0)), COMPONENTS, ideal_gas(GAS_PAIR)
+    )
+    n = np.array([[1.0, 998.0, 16.0]])  # m_s = 2 kg
+    values = m.evaluate(m.phase, np.array([298.15]), np.array([101325.0]), n)
+    assert values.present.tolist() == [[True]]
+    assert np.isfinite(ln_fugacity(values, np.array([101325.0]), n)[0, 0]).all()
 
 
 def test_other_kind_refused() -> None:
