@@ -316,3 +316,71 @@ PASS (61 claims); F0 PASS; registry_builtin --check clean (95); doc_pages --chec
 ruff format clean; codehealth "DIFF PASS ... 14 touched files, debt 728.30 -> 727.60" (native.py 17.3 -> 16.6,
 no rise). **Left:** A13 through `std.heater` (DECISION WO2-4); DECISION WO2-3's question; WO1-F1 (A3 margin);
 WO4, WO5; the generator's claim C12 for A22's floor (§14.9).
+
+## PRISMA-FIX (build lane, opus-engineer, 2026-12-18; base 84230a4c, review `docs/reviews/PRISMA-review.md`)
+
+The review's fix round: M1, M2 (ruled DECISION LINE07-PRISMA-REV-1), S1-S3, rulings Q2, Q3, Q5, note N1.
+
+- **DECISION PRISMA-FIX-1** Pins re-taken once, in the identity commit at the end (as the brief says): the code
+  commits fe82451a to 1f4e0609 carry the stale compiler pin (530eb2dd) and registry pin (72564565), so
+  `test_the_compiler_digest_is_pinned`, `registry_builtin --check` and `test_f1_builtin_identity` are red between
+  them. Alternative: a pin and a PERF proof per commit (WO2-5's form), five proofs for one round. Reversible by:
+  re-pinning per commit on a rebase.
+- **DECISION PRISMA-FIX-2** M1's mapping sits on `flash_face` (decorator `_typed`), not in `_at`: every evaluation
+  inside one flash (TP, the bracket's box ends, a PH Newton iterate, the test, the closure) leaves as
+  `FlashRefusedError(Coded(code, params))`. A PH Newton iterate outside the validity refuses the point, as the raise
+  did before (the line search backtracks on `FlashError` only; no new numerics). Not covered (left, WO5): the compiled
+  route's direct calls in `material/model.py` (`solve_set`, `test_set`, `implicit_rows`, `face.evaluate`) and
+  `material.point_eval` still raise `IsothermRefusedError`. QUESTION for the design lane: should a PH iterate that
+  leaves the validity backtrack (as `root_absent` does) instead of refusing the point? Default: refuse (A18, no
+  extrapolation).
+- **DECISION PRISMA-FIX-3** M2's empty intersection: refused only when the box and the range are disjoint, `out_of_domain`
+  with the set's range and the box end nearest it (`isotherm.out_of_domain`, A18's params and detail); a box that
+  touches the range at one point goes to the bracket (its `FlashError`). A face without `validity` takes `t_box`
+  unchanged with no extra call, so every non-isotherm path is byte-for-byte the old one.
+- **DECISION PRISMA-FIX-4** M2's test reads "the production box" as l01's `ideal_gas_cp` box (200, 1000) K, the box
+  `native_flash` passes for {CO2, N2}; `BOX` (200, 1500) and `flash_face`'s default (150, 1500) run too.
+- **DECISION PRISMA-FIX-5** S2 at M4-M8 as the review says (M1-M3 hold one adsorbate, so a permutation is invisible
+  there); ρ (A6's form, l01's M_i) added to the heat-capacity test so a misaligned adsorbate-mass tuple fails.
+- **DECISION PRISMA-FIX-6** S3's argument is `modules_moved_by: str | None` (the package's name, "PRISMA-WO2"); given,
+  `_at_p0` asserts that the module set moved; the CLI's printed line passes it too.
+- **DECISION PRISMA-FIX-7** Q5's text is placed at the end of 14.1's "Binding." paragraph (it uses that paragraph's
+  definitions). N1 is one line and fixed in its own commit; N2-N5 are left (below).
+
+### PRISMA-FIX tests that failed before their fix
+
+M1: `test_a18_tp_outside_the_validity_is_refused` and `test_a18_a_ph_newton_iterate_outside_the_validity_is_refused`
+raised `IsothermRefusedError` (500.0 K; 346.65609232995985 K, the second interior T). M2: the three
+`test_a12_ph_box_within_the_validity` boxes raised `IsothermRefusedError` at 200 K, 200 K, 150 K;
+`test_ph_box_outside_the_validity_is_refused` likewise. S1: `test_s1_a_mixed_isotherm_set_is_refused_where_it_does_not_bind`
+"DID NOT RAISE". S2 (a test of existing code): mutations fail it, q_sat permuted (M6-M8; EQ's equal capacities hide
+it at M4, M5), b_ref permuted (M4-M8), Q permuted (M4-M8), `solid_cp` per kg (Cp), adsorbate masses reversed (ρ);
+unmutated it passes. S3: at 84230a4c `without_perf2(old, trials, e0)` gave `PRIOR_REGISTRY_PIN` with no name (the
+move absorbed); the new control asserts `!=`. N1: `test_ln_f_finite_near_saturation_at_unequal_capacities` (ln f_1 =
+inf). A28 and A3 (rulings) passed before.
+
+### PRISMA-FIX measured (tolerance in brackets)
+
+A12 with validity on (200, 1000), (200, 1500), (150, 1500) K: bracket [273.15, 473.15] K, T 5.68e-14 K [1e-6 K],
+amounts 8.03e-16 [1e-9]. S2 through `project.compose`: A1 ln f 5.33e-15 [1e-11]; A2 ∂/∂n row-relative 4.07e-15,
+T ∂/∂T 4.30e-15, P ∂/∂P 6.57e-17 [1e-9]; Cp 0 [1e-9]; ρ 0 [1e-14]. A3 on Q2's scale: Gibbs-Duhem 2.22e-16 (was
+5.00e-11 on the old scale, M2 column S), symmetry 2.08e-16 [1e-10]. N1 moved no worst error of tests/prisma except
+A12 (validity) amounts 9.64e-16 -> 8.03e-16.
+
+### PRISMA-FIX identity
+
+`compiler_sha256` 530eb2dd -> **d1a99170** (`phase/multiphase.py`, `methods/isotherm.py`, `methods/native.py`, all
+`COMPILER_MODULES`); `registry_sha256` 72564565 -> **f3a479da** (`tests/fixtures/registry/builtin-sha256.txt`; the
+same three files are in `cubic.pr-v1`'s import closure, so its `self_sha256` moves; tables unchanged; `cubic.pr-v1` is
+in no released registry). PERF count pilot (thread pins 1, `--mode count --pilot`) at 84230a4c (detached worktree
+`.claude/worktrees/prisma-base`) and at 1f4e0609 (pins aside, the tree committed next), 43 samples each, 15/16
+fixtures (S2 absent as before): 1872 leaves equal; x_sha256, checks_sha256, outcomes, Newton and boundary counters
+equal everywhere. Differing apart from timings, load, host, core, paths and git fields: `structural_sha256` (20) and
+the certificate digests that carry `model_version` (22): F1 cold/replay 99735123 -> aea92107, F5D 82aa6775 -> 611db16b
+(`PRISMA_MOVED`), F5 cold 66f54057 -> 71ba82ca (not pinned), F1 c1, c2 and F5 c1, c2 likewise; F4 (legacy_eo) unmoved.
+`--compare-counts`: F6.json differed on the first base run only, and not by this change: its WilsonIdealGasProvider
+calls split over provider instances #6/#7 (60532 + 1396 calls) where every other run splits them over #6/#7/#8 (1421
++ 59111 + 1396; equal totals, equal distinct counts, equal flash counts). A second F6 run at 84230a4c equals both head
+runs, and with it "PASS count identity files=15 differing=-". FINDING PRISMA-FIX-F1 (left): F6's per-instance call
+split is not run-to-run stable at 84230a4c. F0 PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7
+52/52, M8 105/105, M9 42/42), unmoved.
