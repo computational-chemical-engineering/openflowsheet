@@ -4848,3 +4848,14 @@ it. P1 code complete; next PERF-6.
   to c_19 and its served digests rebase; HARVEST_SIZE as base + both deltas; regenerate, never hand-merge), then the
   pre-push checks, push, CI, merge (standing approval). WO4 (A21) after the user's Zenodo approval, as its own small
   follow-up.
+- 2026-12-18 06:30Z: after the reset. **W3-WO2b launched** (opus-engineer, brief `docs/briefs/LINE07-W3-WO2b.md`, wp/W3
+  cf3cbd49; wp/W3 holds X10G (2dc25d27 ancestor) and merges ccaee322 without conflict, so no main merge first).
+  **PRISMA-mergemain launched** (opus-engineer, brief `docs/briefs/LINE07-PRISMA-mergemain.md`, wp/PRISMA 43548594,
+  merge main ccaee322; 17 conflict files; expected HARVEST_SIZE (135, 1365, 194) = base (132, 1346, 193) + both deltas;
+  PrISMa c_18 -> c_19). Both on the critical path (budget rule 12-17).
+- FINDING LINE07-X09-CI-1: X09 CI 50218078758 at 4f1c0048: ubuntu, arm, default-install green; **macOS red on one test**,
+  `tests/x11/test_x11_fit.py::test_x11_a_10000_point_fit_within_two_seconds` 2.231 s > 2.0 s (21267 passed, 1 failed;
+  1:45 h leg). The same test passed on main's push run 50212935721 (ccaee322); X09 touches no X11 code. Reading: a
+  wall-clock budget asserted on a shared runner. Action: rerun the failed leg once (no check relaxed). Design question
+  for X11's owner (batched, not blocking): should the registered 2 s budget be asserted on CI legs or only on the
+  reference host (`ref-x86-64`), or as CPU time? Until ruled, the bound stays 2.0 s.
