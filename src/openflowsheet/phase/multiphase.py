@@ -1668,8 +1668,12 @@ def _spec_bracket(
         slots, *_ = _tp(face, z, t, p, None, point, reverse)
         if form == "TV":
             return slots, _volume(face, slots, t, p) - target
-        f = sum(sum(s.n) for s in slots if _counted(face, s, t, p, model)) / n_total - target
-        if f == 0.0 and target in (0.0, 1.0):
+        counted = [s for s in slots if _counted(face, s, t, p, model)]
+        f = sum(sum(s.n) for s in counted) / n_total - target
+        # β* = 1 met with the phase alone, by the set: Σ n_p / n is 1 only to roundoff when the
+        # slots' sum and n are summed in different orders (DECISION W3-WO3a-R-4)
+        alone = target == 1.0 and len(counted) == len(slots)
+        if (f == 0.0 or alone) and target in (0.0, 1.0):
             f = -1.0 if target == 0.0 else 1.0
         return slots, f
 

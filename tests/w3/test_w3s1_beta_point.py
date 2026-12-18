@@ -210,3 +210,19 @@ def test_a5_the_incipient_sign_comes_from_the_boundary() -> None:
           f"old sign {wrong!r}, rel {_rel(wrong, fd):.2e}")  # fmt: skip
     assert _rel(row, fd) <= ONE_SIDED
     assert _rel(wrong, fd) > 1.0
+
+
+def test_the_dew_edge_off_the_registered_feed() -> None:
+    """DECISION W3-WO3a-R-4: β* = 1 is met with the phase alone by the set, not by Σ n_p / n
+    == 1. At stream 7's composition with EDC moved by 1e-6 relative, the one vapour slot's
+    amounts are the feed's, yet their sum (left to right) differs from `z.sum()` by an ulp: the
+    bracket's end read r = -2.2e-16 and refused the box before."""
+    z = list(feed(7))
+    z[2] += 1e-6 * z[2]
+    assert sum(z) != float(np.asarray(z).sum())  # the premise: two summation orders
+    face = cubic().face
+    found = flash_face(face, tuple(z), "PBETA", P7, 1.0, face.molar_masses, t_box=_box(),
+                       phase=TOKEN)  # fmt: skip
+    print(f"\ndew edge off the feed: T {found.temperature!r} rel {_rel(found.temperature, T7):.2e}")
+    assert found.characters == ("vapour_like",)
+    assert _rel(found.temperature, T7) <= 1e-6
