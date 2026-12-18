@@ -5090,3 +5090,7 @@ CI 50335781544 success on four legs (plus default-install, codehealth, identity)
 ## 2026-12-18 21:00Z W3-S3-WO judged PASS
 
 Sonnet (180k incl. the resumed turn, about 60 min) wp/W3 a101e9fc (step 1), c4f59f5e (step 2), d6738078 (log). A1 coverage_matrix --check clean 156 triples, 54 admitted, 54 VERIFIED, 54/5/19/52/26 (orchestrator reproduced); A2 only the four rows moved; A3 four yaml entries + R-1122; A4 refused-typed on 5 methods; A5 six flash names; A6/A7 waiting tests pass with derived pins; A8 registry_sha256 eb5b3805 -> e7f88dc5, COMPILER_SHA256_PIN 9facce4f -> f120257c (re-measured per LINE07-W3-S3-WO-1; methods/std table digests equal the prototype), F0 PASS rows unchanged, registry_builtin --check clean 97 (reproduced); A9 x10g_reference --check PASS. Suites: f5 689/1s/13x; f6+w3+f1 1035/2x; x09+x08 160; surface 2555/28s. Mutations (i)-(iv) caught. Lint clean. DECISION W3-S3-WO-2 (std/__init__.py +1.0) to the reviewer batch. Next: W3-WO6 brief (state file).
+
+## 2026-12-18 W3-WO6 launched (steps 0 and 1)
+
+Brief docs/briefs/LINE07-W3-WO6.md, opus-engineer on wp/W3 at d6738078. Step 0: W3-WO3b-F1 and W3-S3-F1/Q-S3-3 typed refusals (one commit). Step 1: benchmarks/w3/{changeset,revision}.json and the W3-cycle-start §6 Q7 probe (P1-P4), Q-S2-2 measured; then a stop for judgment. DECISION LINE07-W3-WO6-split: WO6 runs in two briefs (probe judged before A1-A17 are written, as §6 requires). Alternative: one brief through A17. Reversible by: folding the second brief into a resumed engineer.
