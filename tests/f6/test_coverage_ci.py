@@ -376,7 +376,9 @@ def test_x10g_m3_admit_without_step_0a_fails_the_check(
     # W3-WO2b: without step 0a's `coverage`, step 0b no longer reads the reactor's
     # `min_components` either: its two single-component rows are admitted and miss as well.
     assert "C4 disagreement(std.conversion_reactor, composed.iapws95-v1, mat-v1)" in summary
-    assert "5 admitted cases not VERIFIED" in summary
+    # W3-WO3b: the separator's four delegating cases miss in the unmutated table too (STOP
+    # W3-WO3b-S2, X10G Q1; re-pinned with its ruling): 5 + 4.
+    assert "9 admitted cases not VERIFIED" in summary
 
 
 def _patched_registry(monkeypatch: pytest.MonkeyPatch, kind: str, ident: str, edit: Any) -> None:
