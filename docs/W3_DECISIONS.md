@@ -1812,3 +1812,63 @@ no pin moves.
   τ_tm, `saturation`, the near bands (Q-3). ADR text: three sentences for the W3 card (§19.5: Amendment 6 new item,
   Amendment 6 decision 1 correction, Amendment 9 erratum line). Open: Q-F1-1 (card, default W3 amendment card),
   Q-F1-2, Q-F1-3 (defaults No). Docs only; no gate run (the identity runs were measurements on a scratch tree).
+
+## W3-WO3b (`std.component_separator`, the heaters' T mode; ADR 0065 Am. 9 row 5, steps 0 and 0b first; Opus; brief `docs/briefs/LINE07-W3-WO3b.md`), 2026-12-18
+
+Base 6c910e65. Thread pins 1; battery logs `~/.cache/line07/wo3b-step0/`, `~/.cache/line07/wo3b-step0b/`.
+
+### W3-R5-WO (step 0), commit cd573657
+
+- R5-a in `orchestrator/compiled_policy.py`; R5-c: `beta_policy` and its three marks gone (`grep beta_policy tests/`:
+  none; the only `RUN_POLICY` patch left is W3R5.A4's own, which removes the entries).
+- **W3R5.A1** pass: scales 1.0, tolerance {1e-9, 0.0, 1.0}; the stripped document's digest bff135db… exactly.
+- **A2** pass: d4 21cc1f669b5a9c95f065744df6de55ac6a8aa8e0ff2db7c45330fb6adc739e18 (old value and cause in the comment).
+- **A3** pass: quality 0.25 ĥ_O −163149.99999999997 (rel 5.49e-18 to H_B25, bitwise WO3a-R A12's); edge refusal test
+  passes; W3S1.V1 `VERIFIED`, spec 0.0, VAPOR + 10 tol fails (−3.1000000000336314e-07, FAILED).
+- **A4** pass: `PolicyScalesError` naming `'dimensionless'`. **A5** pass: starts 0.20 and 0.30 give x[β] 0.25,
+  |x − 0.25| = 0.0.
+- **A6**: MV1 to MV4 only (MV4: the two `policy_sha256` lines; `t07_schema_fixtures.py` 0 `differs` after
+  `--write`). f5 689 / 1s / 13x; f6 + w3 889 / 2x (886 + A4 + A5×2); x09 + x08 160; surface 2555 / 28s; policy set
+  (`tests/test_f8_*.py`, x06, vr1, v03, perf5, t05b_literal, f4, f1_builtin_identity) 648 passed, 0 failed; F0 PASS;
+  `coverage_matrix --check`, `registry_builtin --check`, `doc_pages --check` clean; whole-tree ruff clean;
+  `COMPILER_SHA256_PIN` unchanged (f1_builtin_identity passes; the module is no compiler module). codehealth vs
+  6c910e65: PASS, 1 touched file, debt 0.00 -> 0.00.
+
+### W3-F1-WO (step 0b), commit a4c96cd6
+
+- F1-a: `_stability`'s witness rule `tm_min < -TAU_TM`; F1-b: `_band` after `_near` on the C = 1 path; module and
+  function docstrings.
+- **W3F1.A1** (in V3) pass: stability = saturation bitwise, +5.273559366969494e-16, −4.163336342344337e-17,
+  +2.3592239273284576e-16 (streams 11, 14, 15; stream 14 failed before).
+- **A2** pass: tm* −2.722276515321198e-09, −2.5507577161576478e-09, −1.986974348944237e-09 (rel to −slope·d 7.37e-7,
+  5.58e-7, 9.36e-7), stability pass bitwise tm*, flagged, margin (tm*, 1e-8); saturation pass.
+- **A3** pass: tm* −2.7222783610669765e-08, −2.5507562229076797e-08, −1.9869723769105896e-08 (rel 5.93e-8, 2.72e-8,
+  5.67e-8); stability fail, `witness root[0]`, `root[0]`, `root[2]`; saturation pass.
+- **A4** pass: one-phase 1e-7 K tm* +2.72e-9, +2.55e-9, +1.99e-9 (rel ≤ 6.09e-7), 1e-6 K +2.72e-8, +2.55e-8,
+  +1.99e-8 (rel ≤ 6.86e-8); stability pass unflagged; saturation pass, then fail.
+- **A5** pass (stream 14 as a TP point: pass, value bitwise A2's, flagged, no saturation row).
+- **A6** pass: solver T 246.71306226037422, 305.38521528149244, 416.39543335265813 K; report pass exact, tm_min
+  4.44e-16, −6.417089082333405e-14, 5.91e-14; verifier stability = saturation 5.0e-16, −6.415701303552623e-14,
+  5.906386491005833e-14; spec, stability, saturation pass.
+  The slope's relative misses differ from §19.1's (7.37e-7 against 6.78e-7 at stream 11): the test takes h at the
+  edge's claimed and other roots; every miss is ≥ 107× under the 1e-4 bound.
+- **Mutations** (not committed): (i) rule back to `< 0.0`: 6 fail: V3[14] (A1), A2 ×3, A5, A6[14]. (ii) `< -10 τ_tm`:
+  A3 ×3 fail. (iii) F1-b removed: A2 ×3 and A5 fail (their flag clauses). As §19.6 predicts.
+- **A7** pass: f5 689 / 1s / 13x; f6 + w3 902 / 2x (889 + 13 new); x09 + x08 160; surface 2555 / 28s; policy set
+  648, 0 failed; F0 PASS; coverage, registry, doc_pages checks clean; whole-tree ruff clean; `COMPILER_SHA256_PIN`
+  unchanged; V2 unchanged (passes). codehealth vs 6c910e65: PASS, 2 touched files, debt 230.30 -> 230.30 (`_band`
+  is a new small helper; `phase_check.py` no rise). vs main: FAIL 1836.40 -> 1931.30 over 29 files, the branch's
+  earlier work orders (`phase_check.py` 223.2 -> 230.3 already at 6c910e65); no rise from this step.
+
+### Where WO3b stopped (context cap; step 1 not started)
+
+Step 1 (row 5) is untouched: no file of it exists. Q-R5-2 and Q-S1-2 need the separator and are not measured.
+A fresh engineer resumes at **step 1, item (1)** on head a4c96cd6. Anchors:
+- The pattern is W3-WO2b's `std.conversion_reactor` (`src/openflowsheet/std/conversion_reactor.py`, its registry entry
+  `registry/builtin/std.json:323`, `scripts/registry_builtin.py:850`, bases `benchmarks/f6/coverage-bases.yaml:60,81,100`).
+  Its commits list every pin a new std unit moves: 59e297d0 (unit sets, admitted cases, `tests/w3/test_w3s1_grammar.py`
+  `len(std) == 12` -> 13, f6 admission/binding/coverage/vr2/vr3 tests), 444beb16, 2e6c9234 (builtin-sha256), 65179bf2
+  (`tests/test_f1_legacy_builtins.py` descriptor count), f7f77ec5 (the test module, 550 lines, the shape to copy).
+- Equations: W3 registration §2.2 (`docs/derivations/W3-seider-vcm-registration.md:144-177`); `split_top` as
+  `index: carried` (the probe `tests/w3/probe_reactor.py:61-68,127`: parameter ids `<U>~p[split_top][<c>]`).
+- Q-R5-2: assert x[β] == β* bitwise at every Newton iterate of the four edge targets; a miss is a STOP.
