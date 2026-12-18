@@ -4777,3 +4777,16 @@ it. P1 code complete; next PERF-6.
 - 2026-12-18 ~05:00Z: launched W3-WO2a (opus-engineer, `docs/briefs/LINE07-W3-WO2a.md`, wp/W3 72fba854): part 0 merge
   main 7c958ae5 (7 conflicts, ADR 0065 Am. 8 (main) then Am. 9 (W3)), PERF proof; part 1 ADR 0065 Am. 9 row 1. Beside
   the PrISMa reviewer (two agents, both critical path). X09 CI 50218078543 running.
+- 2026-12-18 ~05:20Z: **PrISMa review: 2 must-fix** (reviewer, `docs/reviews/PRISMA-review.md` at wp/PRISMA 84230a4c).
+  Q1 numerics sound (ψ root, derivatives, h/s/v re-derived; stress probe q_sat ratio 1000, <= 18 steps, 5e-15). M1:
+  `IsothermRefusedError` escapes `flash_face` (A18 flash clause unmet). M2: PH bracket evaluates the slot at the fluid
+  `ideal_gas_cp` box ends, so any set with a validity fails PH (probe: box = validity gives A12's 322.9584985299133 K).
+  S1 mixed isotherm/k_ij set passes silently on an unbound substream; S2 no value test on the composed route; S3
+  WO2-11's implicit module set. Rulings: Q2 A3 scale max(1, largest term) (worst 2.2e-16); Q3 keep the refusal for
+  0.7, A28 added; Q5 WO2-6, WO2-8 as §14.1 means, manifest to name A27's case. Identity: no existing residual or state
+  moves.
+- **DECISION LINE07-PRISMA-REV-1** (M2's form): the reviewer's recommendation, `flash_face` intersects `t_box` with
+  each active isotherm model's validity; §14.1's sentence amended (text in `docs/briefs/LINE07-PRISMA-FIX.md`). The rule
+  is registration text only (no ADR states it; grep of ADR 0061-0064), so no card. Rejected: a typed refusal for 0.7
+  (PH unusable with real sets). Reversible by: reverting the fix commit and the §14.1 sentence.
+- Launched PRISMA-FIX (opus-engineer, `docs/briefs/LINE07-PRISMA-FIX.md`), beside W3-WO2a.
