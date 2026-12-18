@@ -4914,3 +4914,9 @@ it. P1 code complete; next PERF-6.
   unsupported vs pass). Label carried by no identity/certificate/digest (9756 leaves, 28 differ, all model_version
   hashes or timestamps). ADR 0081 sentence (§16.4) joins card U-2 (a) (HR1-Q1 default). Next: W3-HR1-WO (Opus,
   brief docs/briefs/LINE07-W3-HR1-WO.md), verify/ and tests only.
+
+- 2026-12-18 11:10Z **W3-HR1-WO judged PASS** (Opus, wp/W3 a70079f7 A, 81b1e969 B, 7be63753 log): every acceptance
+  number met (x09 118; w3+f6 855 passed 3 xfailed; f5 689/1/13; x08 42; surface 2555/28; F0 PASS; pins unmoved; ruff
+  clean). Pre-fix controls fail as registered (A4 claim_unbound(root); A5/A6 unsupported vs pass). Orchestrator
+  spot-check: tests/x09 118 passed at 7be63753. HR1-Q2: 0 differing-integer/agreeing-branch cases; 21 G2 pairs the
+  other way round go to W3's reviewer. Next: W3-WO3a.
