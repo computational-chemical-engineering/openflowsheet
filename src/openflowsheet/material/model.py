@@ -906,7 +906,7 @@ class MaterialModel:
                 return delegated_flash(
                     tuple(inputs), point.spec, "method", faced, basis, point=point_id
                 )
-            return flash(tuple(inputs), point.spec, "method", provider, basis, context), None
+            return _plain_flash(point, provider, tuple(inputs), basis, context), None
         except FlashRefusedError as error:
             raise StatePointRefusedError(error.coded) from error
         except FlashError as error:
@@ -999,6 +999,8 @@ class MaterialModel:
         if len(signature) == 2:
             return self._evaluate_two_phase(point, signature, inputs)
         (family,) = signature
+        if point.form == "PBETA":  # W3-WO3b-F1: β fixes no state at a dormant opening's one family
+            raise DomainError(f"{point.point_id}: state_outside_domain({point.point_id})")
         inactive = tuple(f"{c}." for c in point.candidates if c != family)
         shown = tuple(o for o in point.outputs if not o.startswith(inactive))
         # the channel's h_p (ruling 5): `<family>.h` evaluated beside the outputs when not one
@@ -1818,6 +1820,25 @@ def _spec_index(point: _Point, name: str) -> int:
 _DORMANT_RECORDS: Final = ("dormant_point",)
 #: A dormant point's stability answer: no active phase, so no trial and no witness.
 _DORMANT_STABILITY: Final = StabilityReport(None, None, 0.0, "", "dormant", False, "zero_flow")
+
+
+def _plain_flash(
+    point: _Point,
+    provider: ComposedProvider,
+    inputs: tuple[float, ...],
+    basis: FlashBasis,
+    context: EvaluationContext,
+) -> EquilibriumResult:
+    """`phase.flash` of a point neither the native nor the delegated path takes. The flash reads
+    each outlet's `v`, so on a method without it the failure is the typed refusal X10G.C15 pins
+    for the pump (FINDING W3-S3-F1), not the method's `unknown_property`."""
+    try:
+        return flash(inputs, point.spec, "method", provider, basis, context)
+    except FlashError as error:
+        if "v" not in provider.describe().properties:
+            construct = f"property:v:{point.composition.method}"
+            raise _refusal(construct, FACE_FOUNDATION) from error
+        raise
 
 
 def _refusal(construct: str, foundation: str) -> StatePointRefusedError:
