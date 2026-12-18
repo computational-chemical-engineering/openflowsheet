@@ -30,8 +30,11 @@ outlet is its inlet at P = p_spec; a unit whose every outlet port is D8 `copy_in
 `std.splitter`) seeds each connection on that port with its inlet port's first connection's state
 (amounts, ĥ, P; DECISION F6-W5b1c-6); a unit whose one outlet is D8 `unit_code` (`std.mixer`,
 `std.heater`) seeds it from its own `reseed` at the start (`_unit_code_start`; finding F6-W5b1-F5,
-DECISION F6-W5b6b-1); `std.component_separator`'s two outlets from its split rows and its
-reactivation rule (`_separator_start`, DECISION W3-WO3b-1); any other unit's outlets are unseeded,
+DECISION F6-W5b6b-1), a heater in the T mode at the specification's X* instead (`_heater_start`);
+`std.component_separator`'s two outlets from its split rows and its reactivation rule
+(`_separator_start`, DECISION W3-WO3b-1); `std.conversion_reactor`'s outlet from its rows at
+ξ = X·n_I,key/(−ν_key), P = p_spec and ĥ its T mode's target (`_reactor_start`; W3-cycle-start
+W4-F3, DECISION W3-WO6b-2); any other unit's outlets are unseeded,
 so a unit downstream of one never starts (`initializer:cycle`). Owned variables are the units'
 `initialize` seeds, any other owned variable (W) 0.0. A feed whose outlet is exactly dormant opens
 its point dormant (sheet C4, ADR 0065 D6: not evaluated, outputs labels; DECISION F6-W4b3a-2) and
@@ -1384,8 +1387,8 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 new[outlet] = (*state[:-1], terms.parameters["p_spec"])  # type: ignore[index]
             elif terms.instance in compiled.routed:  # a routed drum (std.flash, std.decanter)
                 new = _flash_start(problem, unit, terms, decl, states, fixed, values)
-            elif terms.model_id == SEPARATOR:  # two `unit_code` outlets (registration §2.2)
-                new = _separator_start(problem, unit, terms, decl, states, fixed, values)
+            elif terms.model_id in _STARTS:  # W4-F3's own start rules
+                new = _STARTS[terms.model_id](problem, unit, terms, decl, states, fixed, values)
             elif copies := _copies(unit, terms):
                 for port, source in copies.items():
                     state = states[unit.wiring.material[source][0].connection]
@@ -1595,18 +1598,9 @@ def _separator_start(
         mass, h = _mass(layout, amounts), math.nan
         if zero_flow.port_dormant(amounts):
             h = h_in
-        elif (target := _outlet_target(problem, connection)) is not None:
-            specification, spec = target
-            flow = seeding.enthalpy_flow(
-                f"separator_start:{connection}",
-                layout,
-                material_spec(spec),
-                (*amounts, specification.value, p),
-                # the TP point's opening check (`MaterialModel.state_point`); a βP point has none
-                Coded("specification_degenerate", {"specification": specification.id})
-                if spec[0][0] == "T"
-                else None,
-            )
+        elif (
+            flow := _target_flow(problem, seeding, "separator_start", connection, amounts, p)
+        ) is not None:
             h = flow / mass
         found[connection] = (mass, h, p)
     enthalpy_in = _mass(layouts[inlet], n_in) * h_in
@@ -1632,6 +1626,117 @@ def _outlet_target(
             if spec is not None:
                 return s, spec
     return None
+
+
+def _target_flow(
+    problem: V2Problem,
+    seeding: _TearSeeding,
+    prefix: str,
+    connection: str,
+    amounts: Sequence[float],
+    p: float,
+) -> float | None:
+    """The mixture Ḣ^XP(n, X*, P) of the derived specification on `connection`
+    (`_outlet_target`) at the given amounts and P: its XP point `<prefix>:<connection>` on the
+    detached sibling (`_TearSeeding.enthalpy_flow`, as `_flash_start`'s R1-1 target); `None`
+    when the connection carries no derived specification."""
+    target = _outlet_target(problem, connection)
+    if target is None:
+        return None
+    specification, spec = target
+    return seeding.enthalpy_flow(
+        f"{prefix}:{connection}",
+        problem.topology.layouts[connection],
+        material_spec(spec),
+        (*amounts, specification.value, p),
+        # the TP point's opening check (`MaterialModel.state_point`); a βP point has none
+        Coded("specification_degenerate", {"specification": specification.id})
+        if spec[0][0] == "T"
+        else None,
+    )
+
+
+def _reactor_start(
+    problem: V2Problem,
+    unit: UnitToCompile,
+    terms: UnitTerms,
+    decl: UnitDeclaration,
+    states: Mapping[str, tuple[float, ...]],
+    fixed: Mapping[str, float],
+    values: dict[str, float],
+) -> dict[str, tuple[float, ...]]:
+    """`std.conversion_reactor`'s start (W3-cycle-start W4-F3; DECISION W3-WO6b-2): n_I,c and
+    ṁ_I ĥ_I the inlet sums as the rows take them (the port's connections in connection order,
+    from +0.0), ξ = X·n_I,key/(−ν_key), n_O,c = n_I,c + ν_c·ξ in the outlet's carried order
+    (n_I,c where ν_c = 0), P = p_spec. ĥ_O: with a derived specification on the outlet and Q not
+    fixed (T mode) Ḣ^XP(n_O, X*, P)/ṁ_O (`_target_flow`) and Q = Ḣ^XP − ṁ_I ĥ_I, so `rx_energy`
+    and the X-form row hold at x0 to rounding; else the unit's `reseed`, (ṁ_I ĥ_I + Q)/ṁ_O; a
+    dormant outlet the form's label ĥ_1. Writes ξ and Q into `values`; returns the outlet's
+    state."""
+    layouts = problem.topology.layouts
+    connections = [c.connection for c in unit.wiring.material["inlet"]]
+    (outlet,) = terms.outlets
+    ((_, nu),) = terms.reactions
+    xi, duty = decl.owned_variables
+    totals: dict[str, float] = {}
+    enthalpy_in = 0.0
+    for connection in connections:
+        *amounts, h, _ = states[connection]
+        for c, n in zip(carried_index(layouts[connection]), amounts, strict=True):
+            totals[c] = totals.get(c, 0.0) + n
+        enthalpy_in = enthalpy_in + _mass(layouts[connection], amounts) * h
+    key: str = unit.model.key  # type: ignore[attr-defined]
+    extent = terms.parameters["conversion"] * totals[key] / -nu[key]  # type: ignore[index]
+    out = tuple(
+        totals.get(c, 0.0) + nu[c] * extent if c in nu else totals.get(c, 0.0)
+        for c in carried_index(layouts[outlet])
+    )
+    p = terms.parameters["p_spec"]  # type: ignore[index]
+    q = fixed.get(duty, values.get(duty, 0.0))
+    mass = _mass(layouts[outlet], out)
+    if zero_flow.port_dormant(out):
+        h_out = states[connections[0]][-2]
+    elif (
+        duty not in fixed
+        and (flow := _target_flow(problem, _TearSeeding(problem), "reactor_start", outlet, out, p))
+        is not None
+    ):
+        h_out, q = flow / mass, flow - enthalpy_in
+    else:
+        h_out = (enthalpy_in + q) / mass
+    values.update({xi: extent, duty: q})
+    return {outlet: (*out, h_out, p)}
+
+
+def _heater_start(
+    problem: V2Problem,
+    unit: UnitToCompile,
+    terms: UnitTerms,
+    decl: UnitDeclaration,
+    states: Mapping[str, tuple[float, ...]],
+    fixed: Mapping[str, float],
+    values: dict[str, float],
+) -> dict[str, tuple[float, ...]]:
+    """`std.heater`'s start: `_unit_code_start`'s (amounts and P the inlet's, ĥ the duty-mode
+    `reseed`), and in the T mode (a derived specification on the outlet, Q not fixed, the
+    outlet flowing; W3-cycle-start W4-F3, DECISION W3-WO6b-2) the reseed at the specification's
+    X*: ĥ_O = Ḣ^XP(n, X*, P)/ṁ (`_target_flow`), Q = Ḣ^XP − ṁ_I ĥ_I, so `htr_energy` and the
+    X-form row hold at x0 to rounding. Writes Q into `values`."""
+    found = _unit_code_start(problem, unit, terms, decl, states, fixed, values)
+    (duty,) = decl.owned_variables
+    if len(found) != 1 or duty in fixed:
+        return found
+    ((outlet, (*amounts, _, p)),) = found.items()
+    if zero_flow.port_dormant(tuple(amounts)):
+        return found
+    flow = _target_flow(problem, _TearSeeding(problem), "heater_start", outlet, amounts, p)
+    if flow is None:
+        return found
+    layouts = problem.topology.layouts
+    (inlet,) = terms.inlets
+    *n_in, h_in, _ = states[inlet]
+    values[duty] = flow - _mass(layouts[inlet], n_in) * h_in
+    return {outlet: (*amounts, flow / _mass(layouts[outlet], amounts), p)}
 
 
 def _unit_code_start(
@@ -1695,6 +1800,14 @@ def _unit_code_start(
     values.update({v: owned[v] for v in decl.owned_variables if v in fixed})
     values.update(seed.owned)
     return {outlet: (*amounts, seed.h, p)}
+
+
+#: The units whose start is their own branch (W3-cycle-start W4-F3): model id -> start.
+_STARTS: Final[Mapping[str, Callable[..., dict[str, tuple[float, ...]]]]] = {
+    SEPARATOR: _separator_start,
+    "std.conversion_reactor": _reactor_start,
+    "std.heater": _heater_start,
+}
 
 
 def _copies(unit: UnitToCompile, terms: UnitTerms) -> Mapping[str, str]:
