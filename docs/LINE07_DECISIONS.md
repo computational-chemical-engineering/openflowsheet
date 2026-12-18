@@ -4837,3 +4837,14 @@ it. P1 code complete; next PERF-6.
   at the package close.
 - DECISION LINE07-RESET-3: no new agent before the self-reset (context near 150k); W3-WO2b (startable: WO2a, WO2c
   PASS, X10G on main) is the next launch after the reset.
+- 2026-12-18 ~08:30Z: **PRISMA-WO5 PASS** (sonnet-implementer, wp/PRISMA 43548594; src unchanged since 0d7017a8). Page
+  `docs-site/guide/adsorbed-phase.md` + nav (mkdocs build --strict 0, scratch venv); 20 anchors re-pointed; manifest
+  `evidence/PrISMa/0d7017a8.../manifest.json` `tested`: A1-A20, A22-A28 pass, A21 `not_applicable` (schema has no
+  `blocked`) with the text "A21 is blocked: WO4 ... waits for the user's download approval" (orchestrator read it);
+  harvest (132, 1346, 193) -> (133, 1355, 194), matrix --check 0; CHANGELOG; 887 + 125 tests passed; F0, registry,
+  doc_pages, ruff clean. DECISIONs WO5-1 (dir/work_package `PrISMa` per the schema pattern), -2 (A21 enum), -3 (example
+  = A10's TP face; no std.flash test exists), -4 (`evidence/PrISMa/` in the P-initial exclusion).
+- Next for PrISMa: merge main into wp/PRISMA (opus; X11's c_18 is on main, so PrISMa's c_18 `without_prisma` renumbers
+  to c_19 and its served digests rebase; HARVEST_SIZE as base + both deltas; regenerate, never hand-merge), then the
+  pre-push checks, push, CI, merge (standing approval). WO4 (A21) after the user's Zenodo approval, as its own small
+  follow-up.

@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-18, 03:00Z; see Next action for the current state, clock `date -u`)
+## Position (2026-12-18, 08:30Z; see Next action for the current state, clock `date -u`)
 
 - 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1122**
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
@@ -79,12 +79,16 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 05:00Z): **one agent** (PRISMA-WO5) and X09's CI.
-- **PRISMA-WO5** (sonnet-implementer, brief `docs/briefs/LINE07-PRISMA-WO5.md`, wp/PRISMA 0d7017a8; FIX2 PASS). Then
-  pre-push checks, push wp/PRISMA, CI, merge (standing approval); WO4 (A21) waits for Zenodo.
-- **X09 CI 50218078758 (ci workflow; 50218078543 was the Site build)** at wp/X09 4f1c0048 (X09-mergemain PASS). Poll every 300 s (shell may notify). Green on four
-  legs: merge wp/X09 into main (standing approval), F0, ruff, registry --check, f1 identity on main, push main (gh
-  credential helper), remove the x09 worktree. Then W3 (WO2a) and, after W3, CH07.
+Running at this write (12-18 08:30Z): **no agent.** Only:
+- **X09 CI 50218078758** (ci workflow) at wp/X09 4f1c0048; a poll shell from the previous context may notify; if not:
+  `gh run view 50218078758`, poll <= 300 s. Green on four legs (codehealth is informational): merge wp/X09 into main
+  (merge commit, standing approval), then on main F0 (`scripts/corpus_identity.py --check`), whole-tree ruff + format,
+  `scripts/registry_builtin.py --check`, f1 identity/discovery/legacy tests; push main with
+  `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; remove the x09 worktree.
+  Red: read failing lines only (`gh run view --log-failed | grep`), brief an Opus fix.
+
+**First after the reset:** write and launch W3-WO2b and PRISMA-mergemain (two agents, both critical path); handle
+X09's CI notice when it comes.
 
 Order (judge each report on its brief's acceptance; spot-check one number; log in LINE07_DECISIONS):
 1. **X11**: DONE, on main ccaee322 (pushed 12-18 ~02:55Z).
@@ -92,7 +96,9 @@ Order (judge each report on its brief's acceptance; spot-check one number; log i
    Am. 7 Accepted). Main merged (ca196c2e, PASS); CI 50218078758 (ci workflow; 50218078543 was the Site build) running; then merge (standing approval).
 3. **X17**: all WOs, review, FIX parts 1-2 PASS (wp/X17 59e389f7; manifest at 93f58df0; card x17-routing executed). Next:
    merge main (c_18 -> c_19 after X11; registration decision 4 wording), CI, merge.
-4. **PrISMa**: WO1, WO3b, WO2 part 1 PASS (wp/PRISMA 9430faae); cards prisma-adr, prisma-r1 executed. WO2b PASS (4cf4deb7); review 2 must-fix; FIX PASS (e3fa7781); FIX2 PASS (0d7017a8); WO5 running; then (WO1-F1 A3 margin; design question WO2-3: adsorbed-only
+4. **PrISMa**: WO1, WO3b, WO2 part 1 PASS (wp/PRISMA 9430faae); cards prisma-adr, prisma-r1 executed. WO2b PASS (4cf4deb7); review 2 must-fix; FIX PASS (e3fa7781); FIX2 PASS (0d7017a8); WO5 PASS (43548594, manifest tested, A21 blocked on
+   Zenodo). **Next: merge main into wp/PRISMA** (opus brief `docs/briefs/LINE07-PRISMA-mergemain.md`, form of
+   LINE07-X09-mergemain.md; c_18 -> c_19 renumber after X11; if X09 is on main by then, include it), then push, CI, merge. Old notes: (WO1-F1 A3 margin; design question WO2-3: adsorbed-only
    state, refusal kept by default, tests on a 200-1500 K box), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
 5. **W3**: W3-WO2a PASS (027dd083), WO2c PASS (cf3cbd49). **Next launch: W3-WO2b** (`std.conversion_reactor`, ADR
    0065 Am. 9 row 4; write `docs/briefs/LINE07-W3-WO2b.md` from row 4 in the form of LINE07-W3-WO2c.md; startable now).
