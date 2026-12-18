@@ -649,3 +649,19 @@ doc_pages --check up to date; support matrix --check 0 problems; whole-tree ruff
   e61e4f4b's; main's own copies were 16 stale, X09 did not move them) and `docs/derivations/X09-registration.md:45`
   `multiphase.py:1627` -> `:1691` (codehealth drift; same line text). Codehealth `diff --base main --head HEAD`
   at the merge: "DIFF PASS ... 15 touched files, debt 930.00 -> 923.90, 0 failure(s)"; no file's debt rose.
+
+### PRISMA-CI-3 identity
+
+FINDING PRISMA-CI-3 (`docs/LINE07_DECISIONS.md`): CI 50299518602 at 35c5a203 failed on
+`test_the_compiler_digest_is_pinned` on ubuntu, arm, macOS and default-install (1 failed each). PRISMA-CI-2's
+annotation-only edit to `material/model.py` (`NDArray[np.bool_]` on `_chained`, `_held_terms`, one import) moves
+`compiler_sha256` c7f787fd -> **1a46d3ae** (CI's value equals the local one) and, through `model_version`, the
+certificate digests; `test_perf2_reconstruct` (skipped on CI) F1 cold/replay e0b1c2b9 -> **a3b4ff61**, F5D
+20a05f38 -> **f649dfb7** (`PRISMA_CI3_MOVED`). `registry_builtin --check` clean (registry 41226551, unmoved). PERF
+count pilot (thread pins 1, `--mode count --pilot`), 43 samples each, at 07146909 (detached worktree
+`.claude/worktrees/prisma-ci2-base`) and at 35c5a203: `--compare-counts` "PASS count identity files=15
+differing=-"; x_sha256 and checks_sha256 equal in all 43; 1011 non-timing fields equal. Differing apart from
+timings, logs, RSS and record paths: `certificate_sha256` (22), `certificate_canonical_sha256` (22),
+`bundle_certificate_sha256` (21), `structural_sha256` (20), one host `load` flag (F1 cold, base run). F4
+(legacy_eo) unmoved, de76bd51 in all three samples. Pins re-taken by the orchestrator in one commit; touched tests
+45 passed, 8 skipped; whole-tree ruff check and format clean.

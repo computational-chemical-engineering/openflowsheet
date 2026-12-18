@@ -479,6 +479,15 @@ PRISMA_MM2_MOVED: Final = {
     "F1-replay-1": "e0b1c2b97957de399665c8f69f0b2b1af94320420eb35f91d285543fc1357f2d",
     "F5D-cold-1": "20a05f38f8d20fa118258a22e2c054af0807820189a2d586a78d9a6ebe4a50bc",
 }
+#: Re-taken after PRISMA-CI-2 (35c5a203, FINDING PRISMA-CI-3): an annotation-only edit to
+#: `material/model.py` moves `compiler_sha256` c7f787fd -> 1a46d3ae and with it `model_version`:
+#: F1 e0b1c2b9 -> a3b4ff61, F5D 20a05f38 -> f649dfb7, against 07146909 ("PRISMA-CI-3 identity").
+#: Each key resolves here first.
+PRISMA_CI3_MOVED: Final = {
+    "F1-cold-1": "a3b4ff610a39a5f448beeea62c89a5e4aafefd7063e3f446a02a9a85d28fa767",
+    "F1-replay-1": "a3b4ff610a39a5f448beeea62c89a5e4aafefd7063e3f446a02a9a85d28fa767",
+    "F5D-cold-1": "f649dfb7f66ae88c40c1f41a591b6b04461e80cc2d7ce5241b94d827c229a965",
+}
 STAB1_X_MOVED: Final = {
     "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",
 }
@@ -527,6 +536,7 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
                 ),
             ),
         )
+        expected = PRISMA_CI3_MOVED.get(key, expected)
         x_expected = STAB1_X_MOVED.get(key, reference[key]["x_sha256"])
         if here == PINNED_ON:
             assert sample["certificate_sha256"] == expected

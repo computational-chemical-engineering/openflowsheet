@@ -238,7 +238,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "c7f787fd58e8bcfb7a10b1d199dd63b0afe7593bf08a055cb71c911231c81045"
+#: 35c5a203 (PRISMA-CI-2, FINDING PRISMA-CI-3): annotation-only edit to `material/model.py`
+#: (`NDArray[np.bool_]` on `_chained`, `_held_terms`); old c7f787fd58e8bcfb7a10b1d199dd63b0afe7593b
+#: f08a055cb71c911231c81045; identity evidence `docs/PRISMA_DECISIONS.md` "PRISMA-CI-3 identity".
+COMPILER_SHA256_PIN = "1a46d3aec2d04fd5ab98092139cd514d4fe37ae1e727d9b8b228e9d16f5a6e37"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
