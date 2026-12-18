@@ -79,14 +79,16 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 ~16:35Z): **no agent.** **First after the reset: launch W3-WO3b-1** (opus-engineer,
-brief `docs/briefs/LINE07-W3-WO3b-1.md`, wp/W3 d5a58172: WO3b step 1 = ADR 0065 Am. 9 row 5 items (1)-(7), Q-R5-2
-asserted (STOP on miss), Q-S1-2 quoted; steps 0 and 0b PASS). Judge on the brief's acceptance; spot-check one row-5
-number (e.g. T11 246.71306226037426 K). Then W3 close-out (manifest), W3 reviewer (batch below), W3 card (batch
-below), merge main into wp/W3 (after PrISMa lands: x04_reference.json and builtin-sha256 regenerate), push, CI, merge.
-**PrISMa CI 50299518602** at wp/PRISMA 35c5a203 (PRISMA-CI-2 mypy fix; the earlier run 50283279375 failed on mypy
-only, on all four legs; identity failed as a consequence). A background waiter shell exists but its notice is not known to a new context: check
-`gh run view 50299518602 --json status,conclusion,jobs` (poll <= 300 s). Green on four legs: merge wp/PRISMA into
+Running at this write (12-18 ~16:45Z): **W3-WO3b-1** (opus-engineer, launched ~15:55Z, wp/W3 from d5a58172,
+brief `docs/briefs/LINE07-W3-WO3b-1.md`: ADR 0065 Am. 9 row 5 items (1)-(7), Q-R5-2 asserted (STOP on miss), Q-S1-2
+quoted). When it reports: judge on the brief's acceptance; spot-check one row-5 number (e.g. T11 246.71306226037426 K);
+`git status` in the w3 worktree and ListAgents. Then W3 close-out (manifest), W3 reviewer (batch below), W3 card
+(batch below), merge main into wp/W3 (after PrISMa lands: x04_reference.json and builtin-sha256 regenerate), push,
+CI, merge.
+**PrISMa CI 50335781544** at wp/PRISMA 65e3326d (PRISMA-CI-3: CI 50299518602 failed only the compiler pin, moved by
+CI-2's annotation edit of material/model.py; pins re-taken with count-pilot evidence, `docs/PRISMA_DECISIONS.md`
+"PRISMA-CI-3 identity"; F0 PASS; mypy 524 clean). After a reset, check `gh run view 50335781544 --json
+status,conclusion,jobs` (poll <= 300 s). Green on four legs: merge wp/PRISMA into
 main (merge commit, standing approval), then on main F0, whole-tree ruff + format, `scripts/registry_builtin.py
 --check`, f1 tests, `tests/test_x04_display_core.py`; push main with
 `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; remove the prisma
