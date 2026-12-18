@@ -285,3 +285,6 @@ review's DC-1…DC-6 and the byte-identity of the 44 served documents.
 False)` and the phase `transport` object of section 1.4; computed on read, stored nowhere; F0 unchanged.
 
 The phase `transport` object is registration section 1.4. ADR 0019 Amendment 20 points here.
+
+With no sources declared, the table routes mu and lambda of a phase with one component present to transport.coolprop-v1 and of any other VAPOR or FLUID phase to transport.kinetic-gas-v1, D to transport.kinetic-gas-v1; each cell names its source.
+(Added 2026-12-18: X17 review ruling 3, Decision Desk `ofs-line07-x17-routing`, choice A, signed 2026-12-18T00:59:55Z; no fallback, a pure fluid CoolProp does not know is refused.)

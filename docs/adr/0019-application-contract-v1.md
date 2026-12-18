@@ -446,5 +446,10 @@ schema stays `t07-store-v1`:
 
 **Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-x17-adr`, choice A, signed 2026-12-17T07:33:35Z; proposed 2026-12-17). Additive. `get_stream_table` gains the keyword `transport: bool = False` on all four
 transports and each phase an optional `transport` object (`docs/derivations/X17-registration.md` section 1.4);
-computed on read, stored nowhere; F0 unchanged. The served MCP tool list does not move; the served schema chain gains
-the link `without_x17`. Numbered after ADR 0019 Amendment 19 (X11, on wp/X11).
+computed on read, stored nowhere; F0 unchanged. The served MCP tool list moves, with no tool added or removed and no
+tool description changed. `get_stream_table`'s input schema gains the optional boolean `transport`. The
+quantity-kind enum in `list_models`' output schema gains the four kinds `dynamic_viscosity`,
+`thermal_conductivity`, `diffusivity` and `electric_dipole_moment`, and its description gains one sentence. The
+served digest is `0b168aaa…`. The served schema chain gains the link c_18 `without_x17`, which removes exactly these
+and restores F8-SL-18d's `46ab5311…`. (Sentence corrected 2026-12-18 by X17 review ruling 5, Decision Desk
+`ofs-line07-x17-routing`, choice A, signed 2026-12-18T00:59:55Z.) Numbered after ADR 0019 Amendment 19 (X11, on wp/X11).
