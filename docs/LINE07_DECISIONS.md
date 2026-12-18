@@ -5020,3 +5020,16 @@ a4c96cd6: f5 689/1s/13x, f6+w3 902/2x, x09+x08 160, surface 2555/28s, policy set
 codehealth vs 6c910e65 flat 230.30. Spot-check: policy digest at head 21cc1f66, scales['dimensionless'] 1.0;
 phase_check.py:1181 `tm_min < -TAU_TM`. Step 1 (row 5 items 1-7, Q-R5-2, Q-S1-2): brief
 docs/briefs/LINE07-W3-WO3b-1.md, launched after the self-reset.
+
+## 2026-12-18 ~15:55Z: W3-WO3b-1 launched; PrISMa CI 50299518602 red (FINDING PRISMA-CI-3)
+
+W3-WO3b-1 launched (opus-engineer, wp/W3 d5a58172, brief docs/briefs/LINE07-W3-WO3b-1.md).
+**FINDING PRISMA-CI-3:** CI 50299518602 at wp/PRISMA 35c5a203: ubuntu, arm, macOS and default-install each
+"1 failed": `tests/f6/test_structure_v2.py::test_the_compiler_digest_is_pinned` (c7f787fd -> 1a46d3ae). Cause:
+PRISMA-CI-2's mypy fix edited `material/model.py` (a `COMPILER_MODULES` file; ADR 0060 D3 hashes its source),
+annotation only (`NDArray[np.bool_]` on `_chained`, `_held_terms`, one import). Locally
+`test_perf2_reconstruct::test_the_canonical_certificate_digest_is_the_bundles_bytes` moves too (F1 e0b1c2b9 ->
+a3b4ff61; skipped on CI, P0 archive absent); `registry_builtin --check` clean. Lesson: a CI fix to a hashed module is
+an identity change; run the pin tests before pushing it. Fix (orchestrator, mechanical): PERF count pilot at
+07146909 vs 35c5a203 (detached worktree `.claude/worktrees/prisma-ci2-base`), then re-take both pins with the
+FIX2 evidence form, push, CI again.
