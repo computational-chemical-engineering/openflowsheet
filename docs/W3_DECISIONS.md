@@ -2073,3 +2073,34 @@ At 2f248180. Probes `~/.cache/line07/w3s2/` (diagnostics, not gate evidence); nu
 - **DECISION W3-S2-4** *ADR text.* One ADR 0081 D2 paragraph and one ADR 0065 Amendment 9 erratum line (§20.6) go to
   the W3 card batch (U-2 (a)) beside §17.5's and §19.5's; default Q-S2-1. Open: Q-S2-2 (a C_active > 1 dew edge in a
   flowsheet, default: A1 stands for it), Q-S2-3 (a character test in the opening, default no).
+
+## W3-S3 (ruling on STOP W3-WO3b-S2, the separator's PBETA points on the delegating methods; W3 rulings §21; design lane `specifier`; brief `docs/briefs/LINE07-W3-S3.md`), 2026-12-18
+
+At 2cdd8a8c. Probes in a detached scratch worktree (diagnostics, not gate evidence; `run.sh` job `w3s3-probe-a`, log
+`~/.cache/line07/w3s3-probe-a.log`); numbers in rulings §21.1 and §21.5.
+
+- **Measured.** The four delegating cases refuse typed at registration (`_beta_admitted`, `material/model.py:1664`),
+  `construct_unavailable(state_point_spec:beta/P, design-lane)`; `cubic.pr-v1` VERIFIED (13.33 s). A delegated face is
+  `split` (LIQUID, VAPOR), where the edges the separator's case needs are refused `split_edge` too (§17.4). ADR 0062 D2
+  (Accepted) already fixes the `flash` space as `TP, PH, PS, TV, PBETA, TBETA`; `FLASHES = {"TP"}` is a build lag since
+  F1-WO1. T mode probe (both outlets `{derived: T}`): VERIFIED on cubic, iapws95, coolprop; UNVERIFIED on pr-c1
+  (stability `trial_search_refused`); untyped `DomainError ... unknown_property ['v']` on Wilson. Prototype of the
+  ruling: `coverage_matrix --check` clean, 156 / 54 admitted / 54 VERIFIED / 54-5-19-52-26; only the four rows changed;
+  `methods`, `std` digests, `registry_sha256` (eb5b3805 → c598e6c5) and `compiler_sha256` (9facce4f → dfaf133d)
+  moved; F0 PASS with 2cdd8a8c's rows; W3S3.A4's two verdicts measured on the five methods.
+- **DECISION W3-S3-1** *Classes (§21.2).* The four delegating separator rows move `built` → `limitation` one for one
+  (X10G §6's move rule), refused `capability_missing(std.component_separator, <M>, flash:PBETA)`, four table entries.
+  0.7.0: 54 / 5 / 19 / 52 / 26 of 156; built + limitation 73. Reversible by reverting W3-S3-WO step 1.
+- **DECISION W3-S3-2** *The token (§21.3).* `flash:PBETA`, ADR 0062 D2's name; `FLASHES` becomes D2's six names (no
+  ADR 0060 D4 amendment; its "`TP` today" is an erratum). Provided by a v2 method iff a βP point registers on its face
+  (today `cubic.pr-v1`), an equivalence asserted both ways (W3S3.A4); required by `std.component_separator` only.
+  Rejected: (b) now (two foundations, §21.4), (c) the T-mode case (not VERIFIED on two of four, a D16 grammar
+  extension), a new name or level, a sixth class.
+- **DECISION W3-S3-3** *Work order (§21.7).* W3-S3-WO, two isolated commits on `wp/W3`: step 1 (token, generator,
+  descriptor, tables, limitations, matrix, pins; W3S3.A1 to A8) and step 2 (the X10G reference re-based, FINDING
+  W3-S3-F2; A9). Identity moves registered there: the two table digests, `registry_sha256`, `COMPILER_SHA256_PIN`; any
+  other is a STOP.
+- **DECISION W3-S3-4** *ADR text (§21.6).* One ADR 0062 D2 sentence, one ADR 0060 D4 erratum, one ADR 0065
+  Amendment 9 row 5 erratum, one Amendment 8 / X10G §6 erratum, for the W3 card batch (U-2 (a)); default Q-S3-1.
+  Open: Q-S3-2 (the T mode refused at admission on the four; default accept), Q-S3-3 (Wilson's untyped TP failure via
+  the heater; default build-lane item). FINDING W3-WO3b-F1 does not block (S3-f).

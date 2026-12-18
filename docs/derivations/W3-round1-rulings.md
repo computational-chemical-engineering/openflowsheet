@@ -1974,3 +1974,238 @@ raises `LinAlgError`.
 | Q-S2-1 | Which card carries §20.6's two texts? | user preference (record form) | The W3 amendment card (U-2 (a)) beside §17.5's and §19.5's; W3-S2-WO is built on `wp/W3` before it (reversible: one commit) |
 | Q-S2-2 | Does a C_active > 1 dew edge (β\* = 1) certify inside a flowsheet? | fact: the first run with one (W3-WO6, or a T-100 variant with a C_active > 1 top) | A1 at stream 7 stands for it; a refusal or FAILED there is a finding to the design lane, not a re-pin |
 | Q-S2-3 | Should the completion also test the incipient's character at W (Π), as the solver's extra-slot test does? | user preference (scope) | No: the `saturation` row judges the character from the verifier's own search (§17.7); a second test in the opening would duplicate it |
+
+## 21. W3-S3 ruling: the separator's PBETA points on the delegating methods (STOP W3-WO3b-S2, X10G Q1)
+
+Design lane (`specifier`), brief `docs/briefs/LINE07-W3-S3.md`, at `wp/W3` 2cdd8a8c, on STOP W3-WO3b-S2
+(`docs/W3_DECISIONS.md`, `## W3-WO3b`). Probes (diagnostics, **not gate evidence**) ran in a detached scratch worktree
+of 2cdd8a8c, since removed: `probe_t_mode.py` (the separator's D16 case on the five v2 methods as registered and with
+its two outlet specifications replaced by `{derived: T}` at r times the method's feed T, through the generator's
+`run_case`), and a prototype of S3-a/S3-b (the four edits of §21.7's first commit) followed by `registry_builtin.py
+--write`, `coverage_matrix.py --write` and `--check`, F0 and the touched suites (`run.sh` job `w3s3-probe-a`, log
+`~/.cache/line07/w3s3-probe-a.log`). Thread pins 1. Authorities read: ADR 0060 D4 and D5; ADR 0062 D2 (Accepted
+2026-11-27); X10G registration §2.2, §2.5, §5, §6, §7, §9 and §11 Q1; ADR 0065 Amendment 9 row 5; §17.4 here. None is
+edited here.
+
+| # | Ruling (one line) | WO |
+| --- | --- | --- |
+| S3-a | The separator's four delegating rows move `built` → `limitation` one for one under X10G §6's move rule, refused at admission step 2 `capability_missing(std.component_separator, <M>, flash:PBETA)`, each with its own entry in `benchmarks/f6/coverage-limitations.yaml`. Counts at 0.7.0: built 54, not_meaningful 5, limitation 19, built_as 52, internal 26 of 156; built + limitation 73; 54 admitted, 54 VERIFIED. This is the engineer's (a), with S3-b's correction | W3-S3-WO |
+| S3-b | The token is `flash:PBETA`, **already in an existing space**: ADR 0062 D2 (Accepted) fixes the static `flash` table as `TP, PH, PS, TV, PBETA, TBETA`, and ADR 0060 D4 gives that table to ADR-F2/F5. `registry/tokens.py`'s `FLASHES = {"TP"}` predates F2 (F1-WO1, 3aa5fbe5) and was never brought to D2: the build implements D2's six names. **No ADR 0060 D4 amendment.** A property method provides `flash:PBETA` iff the material layer registers a βP state point on its face (§17.4 item 2: a `NativeProvider` whose `beta_phase(face)` is not None): today `cubic.pr-v1` only. The unit `std.component_separator` requires `[[conn:mat-v1], [flash:PBETA]]`. The equivalence is a test (W3S3.A4), not a list | W3-S3-WO |
+| S3-c | A delegated method can provide it later, and only by building the foundation (b) is: βP registration on the delegated face **and** the β edge on a `split` face (§17.4's `split_edge`, an inactive family's one-sided column, ADR 0064 D6 and Q5.R7). The four rows then move back `limitation` → `built` one for one, their table entries removed in the same commit (C7 calls a kept one stale) | — (remedy) |
+| S3-d | Identity: the `methods` and `std` table digests, `registry_sha256` (`tests/fixtures/registry/builtin-sha256.txt`) and `COMPILER_SHA256_PIN` move, re-pinned in the WO's commit with the reason (pre-1.0 policy); F0, every served digest, every other descriptor and every other matrix row hold (measured, §21.5). Any other move is a STOP | W3-S3-WO |
+| S3-e | ADR text (§21.6): one ADR 0062 D2 sentence (who provides a non-TP `flash` token), one ADR 0060 D4 table erratum (the stale "`TP` today"), one ADR 0065 Amendment 9 row 5 erratum (item (6)) and one Amendment 8 / X10G erratum (the 0.7.0 counts), for the W3 card batch (U-2 (a)) | card |
+| S3-f | FINDING W3-WO3b-F1 (`KeyError: 's'` at `material/model.py:1418`) does **not** block this ruling: it is on the native `cubic.pr-v1` face at a dormant-outlet βP point, a path S3-a to S3-c neither enter nor change; it stays a build-lane item | — |
+
+### 21.1 Measured
+
+**The refusal, where.** The separator's D16 case (`coverage.specifications`: `{derived: vapor_fraction}` 1 on `O1`, 0
+on `O2`) on the four delegating methods: `run_case` → `refused`, `construct_unavailable`, `params.construct`
+`state_point_spec:beta/P`, `params.foundation` `design-lane` (coolprop 3.67 s, iapws95 0.47 s, pr-c1 0.53 s,
+wilson 0.50 s), raised at point registration by `material/model.py` `_beta_admitted` (lines 1664-1675: the provider
+is a `ComposedProvider`, not a `NativeProvider`). On `cubic.pr-v1`: VERIFIED, CONVERGED, 1 attempt, 13.33 s. This is
+§17.4 item 2's last table row, as ruled; nothing refuses untyped.
+
+**Why the delegated face fails twice.** Every delegating method's payload declares `phase_models` LIQUID and VAPOR, so
+were its registration admitted, `beta_phase(face)` would be `"VAPOR"`, a `split` face, where β\* ∈ {0, 1} is refused
+`state_point:PBETA:split_edge` (§17.4 item 2). The separator's case is edges only (dew 1 on top, bubble 0 on the
+bottom). Lifting the registration alone would change the refusal's text, not the row.
+
+**The token space.** ADR 0062 D2 (Accepted, line 90-91): "The static `flash` token space (ADR 0060 D4) is `TP, PH, PS,
+TV, PBETA, TBETA`; only `TP` is a provider capability." ADR 0062's header lists "ADR 0060 D1/D4: ... the static
+`flash` space table (D2)" among what it amends. ADR 0060 D4's table row: "a static table owned by ADR-F2/F5 (`TP`
+today)". The code: `FLASHES: Final = frozenset({"TP"})` (`registry/tokens.py:49`), unchanged since F1-WO1 (3aa5fbe5,
+before F2). No built-in descriptor provides or requires any `flash:` token (none in the eight tables). So `flash:PBETA`
+is a name of an existing space by an Accepted ADR, absent from its static source by a build lag: X10G Q1's default is
+satisfiable as written.
+
+**The T mode (for alternative (c)).** The same case with both outlets `{derived: T}` at r·T_feed (tolerance 1e-9 K):
+
+| method | T_feed (K) | r = 1.0 | r = 1.05 |
+| --- | --- | --- | --- |
+| `composed.coolprop-heos-v1` | 300 | VERIFIED, 0.54 s | VERIFIED, 0.57 s |
+| `composed.iapws95-v1` | 450 | VERIFIED, 0.52 s | VERIFIED, 0.57 s |
+| `composed.pr-c1-v1` | 300 | UNVERIFIED, CONVERGED: `phase_admissibility.t_top#xp.stability` `unsupported` (`trial_search_refused`), no check fails | UNVERIFIED, the same |
+| `composed.wilson-ig-v2` | 360 | `error` (untyped): `DomainError: separator_start:O2: LIQUID: unknown_property: ['v']` (`material/model.py:913` via `v2_compiled_run._separator_start`) | `error`: the same with `VAPOR` |
+| `cubic.pr-v1` | 700 | VERIFIED, 1.58 s | VERIFIED, 1.55 s |
+
+**The prototype of S3-a/S3-b** (`FLASHES` six names; `cubic.pr-v1` provides `flash:PBETA`; `std.descriptor` gains a
+`requires` keyword and the separator passes `(("conn:mat-v1",), ("flash:PBETA",))`; four table entries):
+`registry_builtin --check` before `--write`: `methods.json differs at 1 pointer(s): /4/provides/7`; after `--write`:
+clean, 97 descriptors; the `methods` (9341e364… → 382c4147…) and `std` (af5bbad5… → 2b645c81…) table digests and
+`registry_sha256` (eb5b3805… → c598e6c5…) moved, nothing else (§21.5). `coverage_matrix
+--write`: 156 triples, 54 admitted, 54 VERIFIED, 102 refused, classes 54 / 5 / 19 / 52 / 26; the table's diff is the
+four separator rows only (`admitted` true → false, `class` built → limitation, `refusal` null →
+`capability_missing(... flash:PBETA)`, `case` the refused case → null); every other of the 156 rows is byte-equal.
+At the prototype, per v2 method, `units_v2.binding.admit` on the separator's case and its compile with admission
+bypassed (rc10's route): the four delegating methods `[capability_missing, flash:PBETA]` and `V2RunRefusedError
+construct_unavailable(state_point_spec:beta/P, design-lane)`; `cubic.pr-v1` no refusal and 3 compiled points (W3S3.A4
+measured). `coverage_matrix --check`: clean, the same summary. F0: PASS, M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5
+61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42. Touched suites: not judged at the prototype (its pins are not re-taken there; W3S3.A6 to A8 are the WO's evidence). `x10g_reference.py --check`: refuses
+at "base rows 156 = 11 x 12 = 132", at 2cdd8a8c as at the prototype (FINDING W3-S3-F2).
+
+### 21.2 Ruling S3-a: the four rows are `limitation` on `flash:PBETA`
+
+X10G §2.2 sorts a row that is not built into physics (`not_meaningful`), implementation (`limitation`: "a property or
+route the model could have but does not") or interface (`built_as`, `internal`). A separator on an ammonia-loop gas,
+a methanol-ethanol-water vapour or water is physically meaningful (MP-1, MP-2 hold), and what is missing is a route the
+model could have: the βP state point on the delegated face. So the class is `limitation`, the refusal the one X10G §2.2
+names for it, `capability_missing(U, M, <clause>)` at admission step 2 (ADR 0060 D5), and C4 agrees because the rule's
+`predict` and admission read the same `requires` clause. The move is X10G §6's: four projected rows `built` →
+`limitation`, one for one, in one commit, each with a table entry (C7 requires exactly one per (method, capability):
+four entries, one per delegating method). No other count moves: built 58 → 54, limitation 15 → 19, the sum 73 holds;
+not_meaningful 5, built_as 52, internal 26; 54 admitted, all 54 VERIFIED (the base 50, the reactor's 3, the separator on
+`cubic.pr-v1`).
+
+The token is required by the **unit**, not by its case, because admission reads three descriptors and nothing a
+revision supplies (ADR 0060 D5). The cost, stated in each entry's reason: the separator's T mode (both outlets
+`{derived: T}`, W3 registration §2.2) is refused with it on the four methods although it needs no βP point. Measured
+(§21.1), that mode certifies on the two single-component methods only, where a component separator is degenerate
+(one component, a split and a heater); on `composed.pr-c1-v1` it is UNVERIFIED and on `composed.wilson-ig-v2` it
+raises untyped (FINDING W3-S3-F1). The refusal is typed and catalogued; nothing that certifies today in a registered
+flowsheet is lost (no registered run puts the separator on a delegating method).
+
+### 21.3 Ruling S3-b: the token, its space, who provides it
+
+1. *Space.* `flash`, static. Its source is ADR 0062 D2's six names; `registry/tokens.py` `FLASHES` becomes
+   `frozenset({"TP", "PH", "PS", "TV", "PBETA", "TBETA"})` with its comment citing ADR 0062 D2. All six, not PBETA alone:
+   D2 states the table, and a partial source would be a second departure from it. Names no descriptor uses change no
+   admission; they only stop being `capability_unknown`.
+2. *Meaning.* A property method's `provides` holds `flash:<spec>` for a specification other than TP when the material
+   layer serves that specification's state points on the method's face (ADR-F5's service over the method), not when the
+   provider answers it itself; that is how ADR 0062 D2's "only `TP` is a provider capability" reads with it (the
+   provider answers TP evaluations; the service solves the rest). Value-dependent refusals at a served specification
+   (§17.4's `single_interior`, `split_edge`) stay typed run refusals: admission does not check what a revision supplies
+   (ADR 0060 D5). A unit whose case would hit one is caught by X10G.C6 (a `built` row not VERIFIED), never silently.
+3. *Who provides `flash:PBETA`.* Exactly the v2 methods on which a βP point registers (§17.4 item 2): `cubic.pr-v1`
+   (`NativeProvider`, `single` face, `beta_phase` `"vapour_like"`). The generator writes it from `NATIVE`'s entry
+   (`scripts/registry_builtin.py`); W3S3.A4 holds the token and the registration equal on every registered v2 method,
+   both ways, so neither can move alone.
+4. *Who requires it.* `std.component_separator`: `requires [[conn:mat-v1], [flash:PBETA]]`, through a `requires`
+   keyword of `std.descriptor` (default `(("conn:mat-v1",),)`, so the other twelve `std` descriptors are byte-equal).
+   No other unit: the reactor's outlet is `{derived: T}` or a duty (W3 registration §2.1), the heaters' T mode is a TP
+   point, and no other `std` coverage case names `vapor_fraction` (measured over the 13 coverage blocks).
+5. *Not provided:* `flash:TP` and the other four names by any method. Nothing requires them; adding them would move
+   every method's digest for no admission. A later unit that requires one brings its own equivalence test.
+
+### 21.4 Alternatives rejected
+
+- **(b) PBETA on the delegated face now.** Two foundations, not one (§21.1): the registration on a `ComposedProvider`
+  face, and the β edge on a `split` face, which §17.4 refused because the incipient's family is inactive and Q5.R7
+  labels its outputs +0.0 (13.5 % and 53.6 % of the β column missing at the cubic edges); that is an ADR 0064 D6 / Q5.R7
+  amendment with its own derivation, outside W3's 0.7 scope and touching `material/model.py` before CH07. It is the
+  limitation's remedy (S3-c).
+- **(c) Re-specify the separator's D16 case in T mode** (X10G §2.5's precedent: the pump's case is isentropic and its
+  incompressible mode a pinned typed refusal, C15). Measured: not VERIFIED on two of the four (pr-c1 UNVERIFIED, Wilson
+  an untyped error), so it would need two further limitation rows under a different capability or two more rulings; it
+  needs a D16 grammar extension (a specification value relative to the feed T, which `coverage_matrix._instantiated`
+  does not have: only `of: feed.P` parameters); and it drops the edge βP points, including the C_active = 1 bubble on
+  `cubic.pr-v1`, from E-F6-4. Its one merit (the T mode not refused at admission) is worth two single-component rows.
+- **An ADR 0060 D4 amendment adding `PBETA`** (the engineer's wording of (a)): not needed, D4 gives the table to
+  ADR-F2/F5 and ADR 0062 D2 already holds PBETA. Only D4's parenthesis "`TP` today" is stale (erratum, §21.6).
+- **A new token space or name** (`flash:PBETA_edge`, a level for edges): a new name in a static table is an ADR
+  amendment, and an edge/interior split is not an order (levels satisfy L′ ≥ L). The value-dependent refusals are
+  typed already.
+- **A sixth class** ("admitted, case refused typed"): changes X10G's five classes and the 0.7.0 counts beyond the move
+  rule, a STOP by the brief; and it would let a built unit stand unverified.
+- **Keeping the four as strict xfails** (`built`, not VERIFIED): `coverage_matrix --check` fails C6, so E-F6-4's
+  "complete" is never reached.
+
+### 21.5 Identity (S3-d)
+
+| What | Moves? | Evidence |
+| --- | --- | --- |
+| `methods` table digest (`tables.sha256`) | yes: `cubic.pr-v1`'s `provides` gains `flash:PBETA` (`methods.json` `/4/provides/7`) | prototype |
+| `std` table digest | yes: the separator's `requires` gains one clause (3 lines of `std.json`); the other 12 `std` descriptors byte-equal | prototype |
+| `registry_sha256`, `tests/fixtures/registry/builtin-sha256.txt` | yes: eb5b3805… → c598e6c5… at the prototype (the WO re-measures at its own head) | prototype |
+| `COMPILER_SHA256_PIN`, every v2 `model_version` | yes: `registry/tokens.py` is in `COMPILER_MODULES` (`compile/structure_v2.py`) | prototype: `compiler_sha256` 9facce4f7d918647… → dfaf133dea760a6d…; `std/*.py` are not in the set |
+| The separator's `self_sha256` and `descriptor_sha256` | yes (its module and descriptor change); no stored run holds them | — |
+| Every other descriptor, the `legacy`, `core`, `records`, `material`, `phase`, `units` tables | no | prototype: `--write` moved two table digests only |
+| Coverage matrix rows | the four separator rows only (S3-a); 152 byte-equal | prototype diff |
+| F0 | no: PASS at the prototype with 2cdd8a8c's rows (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); F0 holds no v2 separator run | prototype |
+| Served digests, schemas, catalogue, frozen interfaces | no: no schema or catalogue entry changes (`capability_missing` exists); `FLASHES` is a static source, not a served document | — |
+
+### 21.6 ADR text for the W3 card batch (not written here; default: the W3 amendment card, U-2 (a), beside §17.5's, §19.5's and §20.6's)
+
+- **ADR 0062 D2, appended after "only `TP` is a provider capability.":** "A property method's descriptor provides
+  `flash:<spec>` for a specification other than TP when the material layer serves that specification's state points on
+  the method's face (ADR-F5's service over the method, not the provider's own flash); value-dependent refusals at such a
+  point stay typed run refusals. Today `flash:PBETA` is provided by `cubic.pr-v1` and required by
+  `std.component_separator` (W3 rulings §21)."
+- **ADR 0060 D4, erratum to the `flash` row:** "a static table owned by ADR-F2/F5 (ADR 0062 D2: `TP, PH, PS, TV, PBETA,
+  TBETA`)" in place of "(`TP` today)".
+- **ADR 0065 Amendment 9's erratum (beside §18.5's, §19.5's and §20.6's lines):** "row 5 item (6): E-F6-4 rows `built`
+  on `cubic.pr-v1` and `limitation` (`capability_missing(flash:PBETA)`, X10G §6's move rule) on the four delegating v2
+  methods (W3 rulings §21)."
+- **ADR 0065 Amendment 8 (proposed) and X10G registration §6, erratum:** "0.7.0 counts 54 / 5 / 19 / 52 / 26 of 156
+  after the move rule (W3 rulings §21: the separator's four delegating rows on `flash:PBETA`); the projection 58 / 5 /
+  15 / 52 / 26 stays X10G's." The registration's §5.4 and Q1 get a one-line pointer to §21 (this commit).
+
+### 21.7 Work order W3-S3-WO
+
+On `wp/W3` at 2cdd8a8c or later. Two isolated commits named "W3-S3-WO", so a reviewer can attribute each; `reviewer`
+with W3-WO3b's (admission is public: the four triples of S3-a change verdict, no other of the 156; list them in the
+report).
+
+| Id | Scope, files | Acceptance | Lane | Order |
+| --- | --- | --- | --- | --- |
+| W3-S3-WO step 1 | `src/openflowsheet/registry/tokens.py` (`FLASHES`, ADR 0062 D2's six, comment); `scripts/registry_builtin.py` (`NATIVE`'s `cubic.pr-v1` gains `flash:PBETA` in `provides`, from the entry, not a special case in `native()`; docstring); `src/openflowsheet/std/__init__.py` (`descriptor(..., requires=(("conn:mat-v1",),))`); `src/openflowsheet/std/component_separator.py` (passes `(("conn:mat-v1",), ("flash:PBETA",))`; the coverage comment names §21); `registry/builtin/*.json`, `tables.sha256`, `tests/fixtures/registry/builtin-sha256.txt` (`registry_builtin.py --write`); `benchmarks/f6/coverage-limitations.yaml` (four entries, A3); `benchmarks/f6/coverage-matrix.json` (`coverage_matrix.py --write`); tests: `tests/w3/test_component_separator.py`, `tests/f6/test_coverage_ci.py`, `tests/f6/test_coverage_cases.py`, `tests/f6/test_vr2_reconciliation.py`, `tests/f6/test_vr3_specification_check.py` (docstring), `tests/f6/test_structure_v2.py` (`COMPILER_SHA256_PIN`), the `FLASHES` test (A5) beside `tests/test_f1_registry_core.py`'s token tests; `docs/decision-register.md` (one entry, A3) | W3S3.A1 to A8 | Opus (or Sonnet: every value is stated) | first |
+| W3-S3-WO step 2 | `docs/derivations/scripts/x10g_reference.py` and its `.json` (FINDING W3-S3-F2) | W3S3.A9 | same engineer | after step 1 |
+
+**States and why each is in the list.** The five registered v2 methods, because they are the whole of the
+separator's meaningful rows and split 1 + 4 on the property that decides (`NativeProvider` or not). Among the four:
+two single-component (`composed.iapws95-v1`, `composed.coolprop-heos-v1`: the bottom dormant under `split_top` 1, so
+only the top's βP point is reached) and two multicomponent (`composed.pr-c1-v1`, `composed.wilson-ig-v2`: both
+outlets' points), so a refusal raised only for one outlet, or only at C_active > 1, fails one pair. `cubic.pr-v1` is in
+the list *because* it is the one row that does not move: the token's presence there is asserted as hard as its absence
+elsewhere.
+
+| Id | Assertion | Tolerance and why | Why it cannot pass by accident |
+| --- | --- | --- | --- |
+| W3S3.A1 | `scripts/coverage_matrix.py --check` exits 0 with the summary `156 triples (...; 54 admitted, 54 cases VERIFIED; 102 refused; classes built 54, not_meaningful 5, limitation 19, built_as 52, internal 26)` and no problem line | exact (integers) | today: FAIL, 1 problem (the four), 58 admitted (measured); the prototype gives exactly this line |
+| W3S3.A2 | The committed table: the four rows (`std.component_separator`, M, `mat-v1`), M the delegating four: `class` `limitation`, `admitted` false, `case` null, `refusal` `{code: capability_missing, params: {unit: std.component_separator, method: M, capability: flash:PBETA}}`; (separator, `cubic.pr-v1`) `built`, case VERIFIED; the other 152 rows byte-equal to 2cdd8a8c's (compare as canonical JSON per triple) | exact | a dropped clause leaves the four `built` (C6 fails); a token on the wrong method moves a fifth row; any unintended row change breaks the 152 |
+| W3S3.A3 | `benchmarks/f6/coverage-limitations.yaml` gains exactly four entries, `capability: flash:PBETA`, one per delegating method; `reason` names the missing βP route on the delegated face **and** that the separator's T mode is refused with it at admission; `remedy` names both foundations of S3-c (delegated-face βP registration; the β edge on a `split` face, ADR 0064 D6 / Q5.R7); `owner` "a later ADR 0064 amendment (not 0.7 scope)"; `register` the new decision-register entry (the next free R- id over `main` and `wp/W3` at the commit; R-1122 if free), whose text states S3-a and S3-b in three sentences | exact; C7 judges the match | C7 counts matches per (method, capability): a missing entry is "matched by 0", a fifth (e.g. on `cubic.pr-v1`) is "stale" |
+| W3S3.A4 | The equivalence, on every registered v2 property method (iterated from the registry: `conn:mat-v1` provided, no `legacy:` token; today the five): build the separator's case (`cm.case_revision`) and (i) `units_v2.binding.admit(parse(case))` is empty iff `flash:PBETA` ∈ `provides(M)`, else exactly one refusal, `capability_missing`, `params.capability` `flash:PBETA`; (ii) compile it **with admission bypassed** (rc10's `_compiled_points` route without its `admit` assertion): it compiles iff `flash:PBETA` ∈ `provides(M)`, else it raises the typed refusal `construct_unavailable` with `params.construct` `state_point_spec:beta/P` and `params.foundation` `design-lane`. Replaces the four strict xfails `test_6_the_delegating_rows_are_verified` (removed) as `test_6_the_delegating_rows_are_refused_typed`, parametrized over the methods | exact (codes and strings) | (ii) is the material layer's own verdict, independent of the token: the token added to a delegating method fails (ii)'s "iff", the token dropped from `cubic.pr-v1` fails it the other way, and a partial (b) that lifts the registration changes the refusal (to `split_edge`) and fails it |
+| W3S3.A5 | `STATIC_SPACES["flash"] == {"TP", "PH", "PS", "TV", "PBETA", "TBETA"}`; validating a descriptor whose `requires` names `flash:PH` gives no `capability_unknown`; `flash:PQ` gives `capability_unknown(flash:PQ)` | exact | an absent name or a misspelt one (`PBeta`) changes the set |
+| W3S3.A6 | The three waiting tests pass: `tests/f6/test_coverage_ci.py::test_coverage_matrix_check_on_the_builtin_registry`, `tests/f6/test_coverage_cases.py::test_e_f6_4_every_admitted_case_is_verified` (MISSES empty), `tests/f6/test_vr2_reconciliation.py::test_rc10_every_compiled_point_id_carries_a_hash` | exact | each fails today (measured, W3-WO3b-3) |
+| W3S3.A7 | The STOP-noted pins, re-taken by these rules and no other: `len(ADMITTED)` 58 → **54** (= 50 base + 3 reactor + 1 separator on `cubic.pr-v1`); rc10's `len(cases)` 53 → **54** (it counts the admitted set; the separator's `cubic.pr-v1` case joins it); `SEPARATOR_COUNTS` built 5 → **1**, limitation 1 → **5** and C13's total `{built 54, not_meaningful 5, limitation 19, built_as 52, internal 26}`, 156 rows; X10G-M3's "9 admitted cases not VERIFIED" → "**5**" (the four leave the admitted set; the mutation's own five stay); SC-20's 54 VERIFIED unchanged (docstring: "its four delegating rows `limitation` on `flash:PBETA`, W3 rulings §21"); `test_6_the_separator_rows_of_the_matrix`: `cubic.pr-v1` `("built", "VERIFIED")`, the four `limitation`. Each re-taken line's comment cites §21; the STOP comments go | exact | a number other than the derived one is a STOP to the design lane, not a re-pin (rule 6) |
+| W3S3.A8 | Identity: `registry_builtin.py --check` clean, 97 descriptors, only the `methods` and `std` table digests and `registry_sha256` moved (old → new in the commit message); `tests/test_f1_builtin_identity.py` passes on the new constant; `COMPILER_SHA256_PIN` re-pinned (old → new; the prototype's 9facce4f… → dfaf133d…); F0 PASS with 2cdd8a8c's rows (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `tests/test_f1_legacy_builtins.py` unchanged; `tests/f5`, `tests/f6`, `tests/w3`, `tests/x09`, `tests/x08` and the surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`) with no changed outcome besides the tests A4, A6 and A7 name; `zero_flow_coverage --check`, `doc_pages --check`; `ruff check .`, `ruff format --check .`; `codehealth diff --base main --head HEAD` reported | exact | §21.5; any other move is a STOP |
+| W3S3.A9 | `python docs/derivations/scripts/x10g_reference.py --check` PASS after step 2, which: (1) takes the base units from the registry **minus** the ids in `PROJECTED_UNITS`, so the base claims (132 rows, 50 / 3 / 13 / 44 / 22) hold as written; (2) restricts the C4 restatement to the committed table's rows of base units (132) and claims the committed triples are exactly the 156 of the 0.7.0 set; (3) keeps the projection's claim 58 / 5 / 15 / 52 / 26; (4) adds the move rule as a claim: every projected row's committed class equals its projection, or the projection is `built`, the committed row `limitation`, and the limitations table has exactly one entry for its (method, capability); the committed counts equal the projection minus m `built` plus m `limitation`; emits `counts.committed` and the sorted `moved` triples with their capability (today m = 4, `flash:PBETA`); (5) re-emits the `.json` | exact; the generator refuses to emit when a claim fails | today `--check` refuses at "base rows 156 = 11 x 12 = 132" (measured at 2cdd8a8c and at the prototype); a fifth moved row, or one without its entry, refuses |
+
+**Mutations** (each run once, reported under the WO in the decisions log with the failing assertions, not committed):
+(i) `flash:PBETA` added to `composed.pr-c1-v1`'s `provides`: A4 (ii) fails at pr-c1 and A1 fails C6 at (separator,
+pr-c1); (ii) the token dropped from `cubic.pr-v1`: A4 (i) and (ii) fail at `cubic.pr-v1`, A1 fails C7 (an unmatched
+fifth `limitation` row); (iii) the separator's `requires` without the flash clause: A1 fails C6 four times (today's
+problem); (iv) one table entry removed: A1 fails C7 "matched by 0 entries" and A9 (4) refuses.
+
+### 21.8 What this does not establish
+
+- That the βP point on `cubic.pr-v1` is right: that is W3-WO3a's, §17, §19 and §20's evidence. A4 shows only that the
+  token and the material layer's registration agree on the five registered methods; an extension method's
+  `flash:PBETA` is judged by its own coverage case (C6), nothing else.
+- That any method serves `flash:PH`, `PS`, `TV` or `TBETA`: they become valid names, provided by none.
+- The delegated-face βP point and the `split`-face edge (S3-c's remedy), and the separator's T mode on any method: the
+  §21.1 T-mode table is a diagnostic probe, not a registered case; its pr-c1 and Wilson outcomes are findings, not
+  rulings.
+- Validation of anything: a VERIFIED coverage case is one self-consistent run at one state (X10G §12).
+- That X10G's projection was wrong: §6's 58 / 5 / 15 / 52 / 26 stays its projection; the committed counts after the
+  registered move are 54 / 5 / 19 / 52 / 26, and A9 makes the difference executable.
+
+### 21.9 Open questions (each with a default)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| Q-S3-1 | Which card carries §21.6's four texts? | user preference (record form) | The W3 amendment card (U-2 (a)) beside §17.5's, §19.5's and §20.6's; W3-S3-WO is built on `wp/W3` before it (reversible: two commits) |
+| Q-S3-2 | Accept that the separator's T mode is refused at admission on the four delegating methods in 0.7 (the price of a unit-level token)? | user preference (scope) | Yes: it certifies there only on the two single-component methods (§21.1), where the unit is degenerate; revisit with S3-c's foundation |
+| Q-S3-3 | Is FINDING W3-S3-F1's untyped `DomainError` also reached by `std.heater`'s T mode on `composed.wilson-ig-v2`? | fact: the heater's coverage case with `{derived: T}` on that method through `run_case` | A build-lane item, not in W3-S3-WO: the TP point's unknown-property failure becomes the typed `construct_unavailable(property:v:composed.wilson-ig-v2, F4-WO4)` that X10G.C15 already pins for the pump |
+
+### 21.10 Findings (each with a default; nothing here amends an ADR)
+
+- **W3-S3-F1** (build lane): on `composed.wilson-ig-v2` a TP X-form state point whose candidates include LIQUID (or
+  VAPOR) raises `DomainError: <point>: LIQUID: unknown_property: ['v']` from `material/model.py:913`, untyped
+  (`run_case` `status: error`), measured through the separator's T-mode start. Unreachable through the separator after
+  S3-a. *Default:* Q-S3-3.
+- **W3-S3-F2** (design lane, repaired by step 2): `x10g_reference.py --check` refuses to emit at 2cdd8a8c ("base rows
+  156 = 11 x 12 = 132"): it reads the live registry, where W3's two units are now registered and also projected, so its
+  base and its C4 restatement have been stale since W3-WO2b. *Default:* W3S3.A9.
+- **W3-S3-F3** (information): on `composed.pr-c1-v1` the separator's T-mode top point (C_active 4, TP) is UNVERIFIED
+  with `phase_admissibility.t_top#xp.stability` `unsupported` (`trial_search_refused`): typed, not silent; no action.
