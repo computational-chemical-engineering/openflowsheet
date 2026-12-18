@@ -416,3 +416,91 @@ Brief `docs/briefs/LINE07-X09-WO3.md`. Commits: 2b8f323f (FL1 split), eefe0d5e (
   `test_f1_builtin_identity` 6 passed; `t08_support_matrix.py --check` 0 problems, `doc_pages.py --check` and
   `records_legacy_index.py --check` clean; whole-tree `ruff check .` and `ruff format --check .` clean (1641 files).
   Code health: no `src/` file touched by this WO; the branch's rise stands as X09-WO7-8 (CH07).
+
+## X09-FIX (the review's fix round: M1, S1, S2, Q2, Q4, N1-N5; `opus-engineer`, 2026-12-18)
+
+Brief `docs/briefs/LINE07-X09-FIX.md`, review `docs/reviews/X09-review.md`, from 9ffba832. Commits: 0125fce7 (S2
+split), 028a2851 (M1, N1), 1ccb0bb0 (S1), 5fd68f99 (Q2, N2, N4, N5), 74ec881e (re-pin).
+
+- **X09-FIX-0** *Premise check.* The review's M1 prescription does not contradict §4 or 64-o. §4 and 64-o refuse
+  `saturation_absent` only where no three-root interval exists (P ≥ P_c,EOS, T ≥ T_c,EOS). A saturation below or above
+  the box exists and is not refused that way. PH and PS outside the dome take "a one-phase solve in T outside the
+  dome" (64-o), on the root stable over the box. PBETA and TBETA get the core's out-of-box error, which `_spec_bracket`
+  already gives when the route is off. No STOP.
+- **X09-FIX-1** *M1.* `_saturation` records which bracket end an evaluation moved. `_unsaturated` classifies a
+  collapse. At a box end that no evaluation moved, with the fixed variable below the record's P_c (T_c for TBETA),
+  the result is `_Beyond(above, message)`. `_pure_spec` then takes `_one_phase` over the box on the largest root
+  (T_s below) or the smallest (T_s above). `_pure_beta` raises `FlashError(message)`, whose message starts with the
+  core's "the spec is outside the box". A collapse inside the box without a three-root point stays
+  `saturation_absent`, and one with a three-root point stays "no convergence". New `tests/x09/test_x09_out_of_box.py`:
+  copied onto 9ffba832, 18 of its 20 tests fail (M1 14, N1 1600 K, S1 3 on the budget; the supercritical control and N1 140 K pass). All 20 pass
+  at the head. Route on/off on the five-component face (T in K, character, evaluations; |ΔT|/T):
+
+  | Case | route (head) | core (route off) | ΔT/T |
+  | --- | --- | --- | --- |
+  | CH4 PH 1e5 Pa | 300.0, vapour, 13 | 300.0, vapour, 138 | 0 |
+  | CH4 PH 5e5 Pa | 300.0, vapour, 14 | 299.99999999999994, vapour, 138 | 1.9e-16 |
+  | CH4 PH 1e6 Pa | 300.0, vapour, 14 | 300.0000000000001, vapour, 137 | 3.8e-16 |
+  | CH4 PS 2e6 -> 5e5 Pa | 212.19966933476033, vapour, 15 | 212.19966933476033, vapour, 164 | 0 |
+  | NH3 PH 10 Pa | 300.0, vapour, 16 | 300.0000000000038, vapour, 65 | 1.3e-14 |
+
+  All of these are within (γ) (`test_fl1_early_union._gamma`), with every discrete field equal. N2 PBETA 1e6 Pa, CH4
+  PBETA 5e5 Pa and NH3 TBETA 170 K end in "the spec is outside the box" at β = 0, 0.5 and 1. CH4 PBETA 6e6 Pa stays
+  `saturation_absent`.
+- **X09-FIX-2** *The out-of-box leg's start and record.* The leg starts where the existing absent fallback starts
+  (Edmister's T clamped into the box). Its record is `pure_saturation(<point>, none, <one-phase steps>)`, and
+  `iterations` counts the one-phase steps only, as the fallback does. So the N2, Ar and H2 PH answers that took the
+  fallback before are bitwise unchanged. Alternative: count the saturation's evaluations in `iterations`. That would
+  move those fields. Reversible by editing `_pure_spec`'s non-saturation branch.
+- **X09-FIX-3** *S1, and how the margin is read.* `_sat_start` (with `_SAT_MARGIN` = 1e-2) uses P/P_c(record), or
+  T/T_c for TBETA:
+  - above 1 + 1e-2: `saturation_absent` with no evaluation;
+  - within ±1e-2: an out-of-box Edmister seed starts at the middle, as before (the bisection stays);
+  - below 1 − 1e-2: an out-of-box seed starts at the box end it lies beyond, so one evaluation classifies M1's case.
+
+  DECISION: the review's "inside that margin" is read as two-sided, so the box-end start is not used within 1 % below
+  P_c, where the character test is least reliable. Alternative: one-sided (box-end start up to P_c). Reversible by
+  one comparison in `_sat_start`. Answers over a 22-case scratch dump (NH3 registered-like PH/PS/PBETA/TBETA states,
+  the fallback cases and the absent refusals) are bitwise those of 9ffba832; only the evaluation counts move. Before ->
+  after: N2 PH 1e6 Pa 53 -> 14, Ar PH 4e6 Pa 54 -> 15, NH3 PH 1.5e7 Pa 57 -> 14, Ar 4.6e6 55 -> 16, CH4 PH 6e6
+  58 -> 14, H2 PH 1e6 53 -> 14. Absent PBETA/TBETA (NH3 1.5e7 Pa, NH3 420 K, N2 4e6 Pa) 40 to 43 -> 0. In-box states are
+  unchanged (13 to 18). Pinned by `test_x09_s1_no_saturation_exits_early` (≤ 20).
+- **X09-FIX-4** *S2 and code health.* `_saturation` is split into `_sat_start`, `_three_root_step`, `_one_root_below`
+  and `_unsaturated` (the S2 commit by itself is bitwise inert over the dump). `codehealth diff --base main --head HEAD`
+  at 5fd68f99 gives `DIFF FAIL ... 4 touched files, debt 711.50 -> 737.60`, against 711.50 -> 759.60 at 9ffba832.
+  `multiphase.py` goes 517.8 -> 542.8 (564.8 at 9ffba832), `v2_compiled_run.py` 191.9 -> 192.0, `child_cont.py` 0.0 ->
+  1.0. DECISION (rise kept, rule LINE07-CH-1): `multiphase.py` +25.0 over main. Of that, +22.0 is the parameter
+  counts of the route's helpers, which take the face, feed, component, form and box (`_pure_spec` 7.0, `_pure_beta`
+  5.0, `_one_phase` 3.0, `_unsaturated` 3.0, `_three_root_step` 2.0, `_saturation` 2.0), and +3.0 is `_spec_flash`'s
+  cognitive debt from the route's dispatch. A context object for (face, z, k) would cut about 7. That is a signature
+  change across six functions, with no numerics in it, and it goes to CH07 as paydown.
+- **X09-FIX-5** *Q2, Q4.* Q2: the `flash_face` docstring now states the character tokens and their refusal elsewhere;
+  nothing else changed. Q4: `timeout_s` 7560 is kept. For the next variant, take the rate term over stages of at least
+  10 pseudo-steps. The 0.819 s rate comes from a one-step round 2 whose time includes setup, and with that rule the
+  timeout would be about 2500 s.
+- **X09-FIX-6** *Re-pin (one registered re-take, 74ec881e).* `COMPILER_SHA256_PIN` 93fb7943 -> 0c8e9186.
+  `tests/test_perf2_reconstruct.py` `X09_MOVED`: F1 cold/replay 97ddf10f -> 8e3d6af0, F5D 667c4287 -> 0a68b70d. PERF
+  count samples were run at 9ffba832 and at 5fd68f99 and diffed field by field: the F1 bundle artifacts and the F5D
+  certificate document differ in `/model_version` only, plus F5D's `structure` compiler source digest. `x_sha256`
+  c57f3626 and 89227638 are unchanged.
+- **X09-FIX-7** *Notes.*
+  - N1: a test showed a wrong result. NH3 PH at 1e5 Pa with a vapour target at 1600 K answered T = 1600 K, outside
+    the box, while the core refuses. `_one_phase` now clamps its start into its bracket, and the case is a
+    `FlashError` on both paths. The root index taken at `t` for `t − δ` is kept; no test shows a root count changing
+    within 1e-13 T.
+  - N2: `tests/x09/test_x09_route.py` spies `multiphase._pure_spec` in the public solve, and A12 asserts
+    `pure_saturation(` records for the letdown, valve and compressor.
+  - N3: no change. No state is registered there, and no test shows a wrong result. The ±1 % margin keeps the bisection
+    near P_c.
+  - N4: `adapters/experiments/backends.py:89` is a comment. No digest covers that file (it is not in
+    `COMPILER_MODULES`, and the variants' `runner_sha256` hashes the child scripts), so it is changed to
+    `M01-S123C-v2`.
+  - N5: X09-WO6-1's ledger path is written out in full. `docs/design/X09-reactor-start.md:292` resolves after the
+    merge, as the review says.
+- **X09-FIX-8** *Acceptance* (at 74ec881e, thread pins 1, through `.claude/skills/line07/run.sh`; log
+  `~/.cache/line07/x09fix-accept.log`): `tests/x09` 115 passed (95 + 20 new); `tests/f5` 667 passed, 1 skipped, 13
+  xfailed; `tests/f6` 588 passed, 1 xfailed; surface suites 2545 passed, 28 skipped; `test_f1_builtin_identity`,
+  `test_doc_pages`, `test_m02_schemas`, `test_m04_study_job` and `test_perf2_reconstruct` 74 passed, 8 skipped; F0
+  PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `registry_builtin.py --check` clean;
+  whole-tree `ruff check .` and `ruff format --check .` clean (1642 files); `x09_fl1_probe.py` `claims OK`. No served
+  digest or F0 row moved. Admission: no `coverage.feed` or capability input was edited.
