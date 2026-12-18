@@ -509,8 +509,9 @@ def isotherm_parameters(
     `ids` maps the set's keys to the substream's components, `sorbent` is the record of the
     component its `isotherm_t_ref` names, `masses` the molar mass of each fluid component. An
     adsorbate key no component matches is not this substream's and is passed over. Raises
-    `ValueError` for an entry other than `isotherm_*`, or a sorbent whose anchor phase is not an
-    `s:<form>` carrying `solid_cp` and `solid_density`."""
+    `ValueError` for an entry other than `isotherm_*`, a sorbent whose anchor phase is not an
+    `s:<form>` carrying `solid_cp` and `solid_density`, or a set none of whose adsorbates the
+    substream holds."""
     entries = record.get("entries", ())
     if any(entry["property"] not in ISOTHERM_PROPERTIES for entry in entries):
         raise ValueError(f"parameter set {record['id']}: an entry that is not isotherm_*")
@@ -531,6 +532,10 @@ def isotherm_parameters(
         raise ValueError(f"sorbent {sorbent.get('id')}: no molar_mass, solid_cp, solid_density")
     validity = record.get("validity", {}).get("T")
     adsorbates = tuple(by_adsorbate)
+    if not adsorbates:  # review N3: bound, but the substream holds none of its adsorbates
+        raise ValueError(
+            f"parameter set {record['id']}: the substream holds none of its adsorbates"
+        )
     return IsothermParameters(
         phase=f"SOLID(model={record['id']})",
         sorbent=ids[t_ref["indices"][0]],

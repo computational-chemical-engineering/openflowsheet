@@ -299,6 +299,25 @@ def test_s1_a_mixed_isotherm_set_is_refused_where_it_does_not_bind(project: Proj
     assert isinstance(gas_only([project.register(isotherm_set(project, "NE", s1))]), NativeProvider)
 
 
+def test_n3_a_bound_set_with_no_adsorbate_in_the_substream_says_so(project: Project) -> None:
+    """Review N3 (registration 14.1 "Binding."): a substream holding the sorbent and none of the
+    set's adsorbates is `records_not_delegable`; its cause names that, not an empty
+    `IsothermParameters` ("one q_sat, b_ref, Q and M per adsorbate")."""
+    s1 = project.register(sorbent())
+    ne = project.register(isotherm_set(project, "NE", s1))
+    everything = [*((g, project.gas[g]) for g in GASES), ("S1", s1)]
+    split = {SUBSTREAM: ["S1"], "gas": list(GASES)}
+    lock = lock_of(everything, [ne], [method(CUBIC)], project.store, substreams=split)
+    with pytest.raises(CompositionRefusedError) as raised:
+        compose_method(method(CUBIC), lock, SUBSTREAM, convention=ELEMENTAL)
+    refused = Coded("records_not_delegable", {"method": CUBIC, "substream": SUBSTREAM})
+    assert raised.value.coded == refused
+    assert (
+        str(raised.value.__cause__)
+        == "parameter set NE: the substream holds none of its adsorbates"
+    )
+
+
 # -- S2: the composed route's values ---------------------------------------------------------
 
 
