@@ -750,6 +750,15 @@ class _NotDescentError(Exception):
         self.slots = slots
 
 
+def _newton_step(jac: Array, r: Array, iterations: int) -> Array:
+    """The fixed-set Newton's step `jac⁻¹ (−r)`; a singular system is the Newton's `FlashError`
+    (DECISION W3-WO6b-1), never an untyped `LinAlgError`."""
+    try:
+        return np.asarray(np.linalg.solve(jac, -r), dtype=np.float64)
+    except np.linalg.LinAlgError:
+        raise FlashError(f"fixed-set Newton: singular step {iterations}") from None
+
+
 class _VanishedError(Exception):
     def __init__(self, index: int, fraction: float, n: list[Array]) -> None:
         super().__init__(index)
@@ -934,10 +943,7 @@ def _newton(
         eq = float(np.max(np.abs(r[:n_eq]))) if n_eq else 0.0
         if iterations >= _MAX_NEWTON:
             raise FlashError(f"fixed-set Newton: {iterations} steps, |r| = {norm!r}")
-        try:
-            step = np.linalg.solve(jac, -r)
-        except np.linalg.LinAlgError:  # DECISION W3-WO6b-1: the fixed-set Newton's failure
-            raise FlashError(f"fixed-set Newton: singular step {iterations}") from None
+        step = _newton_step(jac, r, iterations)
         du = step[:size_u]
         dt = float(step[-1]) if free else 0.0
         big = float(np.max(np.abs(du)))
