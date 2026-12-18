@@ -424,6 +424,16 @@ MERGE_W3_MOVED: Final = {
     "F1-replay-1": "32481bfceef6959390bb6f0882f3a120d206a003b619548954cbcdcd6a0bad5c",
     "F5D-cold-1": "6f8b6a2f93471a99ae215b0d111f92abcf34682759b8c537b80efba802353509",
 }
+#: Re-taken on wp/W3 (W3-WO2a, ADR 0065 Amendment 9-1 to 9-4; `docs/W3_DECISIONS.md` "W3-WO2a"):
+#: `model_version` follows `compiler_sha256` (3f01a2e6 -> 61ed3a07: `units_v2/manifest.py`,
+#: `units_v2/types.py`, `material/vid.py`, `compile/structure_v2.py`), its configuration label
+#: unchanged; `x`, (id, result), check values and reasons, outcome and refusal equal to 0b70b633's
+#: in 43 of 43 PERF count-pilot samples. F4 (legacy) unmoved.
+W3_WO2A_MOVED: Final = {
+    "F1-cold-1": "c5876c2a122f1ebd5819ab4a8c3ddec2d21dc7dcf94d486b15cc0f61f40f92f6",
+    "F1-replay-1": "c5876c2a122f1ebd5819ab4a8c3ddec2d21dc7dcf94d486b15cc0f61f40f92f6",
+    "F5D-cold-1": "ae6e0d937fc1f9894bc30388937bed41eb4b418faecccaf725d5d67c24b855d7",
+}
 STAB1_X_MOVED: Final = {
     "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",
 }
@@ -448,16 +458,19 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
     moved = []
     for key, sample in samples.items():
         assert run.binding_required(PROTOCOL, sample)
-        expected = MERGE_W3_MOVED.get(
+        expected = W3_WO2A_MOVED.get(
             key,
-            X10GF_MOVED.get(
+            MERGE_W3_MOVED.get(
                 key,
-                X10G_MOVED.get(
+                X10GF_MOVED.get(
                     key,
-                    STAB1F_MOVED.get(
+                    X10G_MOVED.get(
                         key,
-                        STAB1_MOVED.get(
-                            key, VR_MOVED.get(key, reference[key]["certificate_sha256"])
+                        STAB1F_MOVED.get(
+                            key,
+                            STAB1_MOVED.get(
+                                key, VR_MOVED.get(key, reference[key]["certificate_sha256"])
+                            ),
                         ),
                     ),
                 ),
