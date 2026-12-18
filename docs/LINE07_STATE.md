@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-18, 02:20Z; see Next action for the current state, clock `date -u`)
+## Position (2026-12-18, 08:30Z; see Next action for the current state, clock `date -u`)
 
 - 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1122**
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
@@ -79,27 +79,32 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 02:20Z): **no agent.** Only:
-- **X11 CI 50185692528** at wp/X11 6a995129: ubuntu, macos, arm, default-install green; windows in progress at 02:15Z.
-  An orchestrator poll shell from the previous context may notify; if not: `gh run view 50185692528`, poll <= 300 s.
-  The first run 50159229878 (c5a28525) went red on 3 tests, fixed in 6a995129.
+Running at this write (12-18 06:30Z): **W3-WO2b** (opus-engineer, wp/W3, brief docs/briefs/LINE07-W3-WO2b.md) .
+**PRISMA-mergemain PASS** (wp/PRISMA e61e4f4b; not pushed, DECISION LINE07-PRISMA-push-order). Judge WO2b on its brief.
+- **X09 CI 50218078758** at wp/X09 4f1c0048: macOS red on X11's 2 s timing test only (FINDING LINE07-X09-CI-1); a
+  background shell waits for Windows, reruns the failed legs once, and reports. Green after the rerun: merge wp/X09 into
+  main (merge commit, standing approval), then on main F0, whole-tree ruff + format, `scripts/registry_builtin.py
+  --check`, f1 identity/discovery/legacy tests; push main with
+  `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; remove the x09 worktree.
+  If the shell is lost: `gh run view 50218078758`, poll <= 300 s. Red again on the same test: design question to X11's
+  owner, not a bound change.
+
+**After X09 lands on main:** PRISMA and W3 each merge main again (X09's code) before their push/WO3a.
 
 Order (judge each report on its brief's acceptance; spot-check one number; log in LINE07_DECISIONS):
-1. **X11**: all WOs, review, fix, both description reviews PASS; main (X10G) merged in c5a28525. When CI 50185692528
-   is green on four legs: merge wp/X11 into main (merge commit, standing approval), F0 on main, whole-tree ruff,
-   registry --check, f1 identity, push main, remove the x11 worktree. If X17 merges first, X11 renumbers c_18 -> c_19.
+1. **X11**: DONE, on main ccaee322 (pushed 12-18 ~02:55Z).
 2. **X09**: all WOs, review (1 must-fix) and X09-FIX PASS (head 8f0f01e6; manifest at 74ec881e tested; ADR 0064
-   Am. 7 Accepted). Next: after X11 is on main, merge main into wp/X09 (regenerate pins, harvest, support matrix; never
-   hand-merge; Sonnet or Opus WO), run the snapshot tests + doc_pages --check, push, CI, merge (standing approval).
+   Am. 7 Accepted). Main merged (ca196c2e, PASS); CI 50218078758 (ci workflow; 50218078543 was the Site build) running; then merge (standing approval).
 3. **X17**: all WOs, review, FIX parts 1-2 PASS (wp/X17 59e389f7; manifest at 93f58df0; card x17-routing executed). Next:
    merge main (c_18 -> c_19 after X11; registration decision 4 wording), CI, merge.
-4. **PrISMa**: WO1, WO3b, WO2 part 1 PASS (wp/PRISMA 9430faae); cards prisma-adr, prisma-r1 executed. Next: write
-   `docs/briefs/LINE07-PRISMA-WO2b.md` (opus, fresh: part 2 of LINE07-PRISMA-WO2.md = R1-0 wiring, A22, A23, A27's
-   equality clause, finding WO2-F1 sorbent_cp x M_s; start from the handoff list at the end of docs/PRISMA_DECISIONS.md;
-   compiler re-pin with proof, WO2-5) and launch. Then reviewer (WO1-F1 A3 margin; design question WO2-3: adsorbed-only
+4. **PrISMa**: WO1, WO3b, WO2 part 1 PASS (wp/PRISMA 9430faae); cards prisma-adr, prisma-r1 executed. WO2b PASS (4cf4deb7); review 2 must-fix; FIX PASS (e3fa7781); FIX2 PASS (0d7017a8); WO5 PASS (43548594, manifest tested, A21 blocked on
+   Zenodo). **Next: merge main into wp/PRISMA** (opus brief `docs/briefs/LINE07-PRISMA-mergemain.md`, form of
+   LINE07-X09-mergemain.md; c_18 -> c_19 renumber after X11; if X09 is on main by then, include it), then push, CI, merge. Old notes: (WO1-F1 A3 margin; design question WO2-3: adsorbed-only
    state, refusal kept by default, tests on a 200-1500 K box), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
-5. **W3**: W3-WO2a (grammar, opus; merge main into wp/W3 first, regenerate builtin-sha256.txt), W3-WO3a after X09's
-   route is on main.
+5. **W3**: W3-WO2a PASS (027dd083), WO2c PASS (cf3cbd49). **Next launch: W3-WO2b** (`std.conversion_reactor`, ADR
+   0065 Am. 9 row 4; write `docs/briefs/LINE07-W3-WO2b.md` from row 4 in the form of LINE07-W3-WO2c.md; startable now).
+   Reviewer questions batched: W3-WO2c-3 (grade of a check (7) miss), W3-WO2c-5. Then W3-WO3a after X09 is on main (merge main
+   again); WO2b, WO3b per Am. 9's After column.
 6. CH07 after X09 and W3 merge (card ofs-line07-codehealth A; executed at wp/CH07's merge); exit harvest; line items;
    REL070 (add: `msg_catalogue.py freeze` + `check` at the RC head; close X17 Q1 by reading NSRDS-NBS 10).
 

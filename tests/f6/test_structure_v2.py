@@ -196,9 +196,13 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> b85bace6 (wp/STAB1F, the STAB1 review's should-fix 3: `material/model.py`'s `open_claimed`
 #: applies sheet C3's refusal; `docs/STAB1_DECISIONS.md` "STAB1F").
 #: -> a5f4c18f (wp/X10G, WO3: `registry/capability.py`, step 0b of ADR 0065 Amendment 8;
-#: `docs/X10G_DECISIONS.md` S1, ruling S1-R).
-#: -> 23b7d596 (main, X10G-FIX S1: `registry/__init__.py` validates `max_components`; the pin
-#: main carries at ccaee322).
+#: `docs/X10G_DECISIONS.md` S1, ruling S1-R) -> 23b7d596 (X10G-FIX S1: `registry/__init__.py`).
+#: On wp/X09, from b85bace6: -> 93fb7943 (X09-WO2: `phase/multiphase.py`'s saturation route at
+#: C_active = 1, registration §4; `docs/X09_DECISIONS.md` X09-WO2-6). -> 0c8e9186 (X09-FIX: the
+#: X09 review's M1, S1, S2 and Q2 edit `phase/multiphase.py`; the route's answers in the box
+#: unchanged; `docs/X09_DECISIONS.md` X09-FIX-6).
+#: -> 6fb51d62 (wp/X09's merge of main at ccaee322: main's `registry/` edits and X09's
+#: `phase/multiphase.py` together; `docs/X09_DECISIONS.md` X09-MM-1).
 #: wp/PRISMA's own history from b85bace6 (the base 1698d8b9's pin):
 #: -> 5bff6cc6 (wp/PRISMA, PRISMA-WO3: `units/__init__.py` registers ADR 0062 Amendment PRISMA-A2's
 #: three quantity kinds; x, state values, check values, reasons and outcomes bitwise equal to
@@ -220,6 +224,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> 65cca388 (the merge of main ccaee322 into wp/PRISMA: the union of both parents' modules,
 #: no hashed module edited on both sides; x, values, checks, reasons and outcomes equal to main's
 #: and PRISMA's own counts as at 43548594, `docs/PRISMA_DECISIONS.md` "PRISMA-MM identity").
+#: -> c7f787fd (the merge of main 19626c66 (wp/X09) into wp/PRISMA: `phase/multiphase.py` edited
+#: on both sides, X09's saturation route and PrISMa's adsorbed phase taken together,
+#: `docs/PRISMA_DECISIONS.md` PRISMA-MM2-1; x, values, checks, reasons, outcomes and Newton
+#: counters equal to main's at 19626c66, `docs/PRISMA_DECISIONS.md` "PRISMA-MM2 identity").
 #: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
@@ -230,7 +238,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "65cca3889c5d32215a69b1ad93c1c2ceaa91d3ab89e76f27acb8c61bc740f8d0"
+COMPILER_SHA256_PIN = "c7f787fd58e8bcfb7a10b1d199dd63b0afe7593bf08a055cb71c911231c81045"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

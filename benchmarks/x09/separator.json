@@ -1,0 +1,374 @@
+{
+ "edits": [
+  {
+   "operation": "set",
+   "path": [
+    "schema_version"
+   ],
+   "value": 2
+  },
+  {
+   "operation": "set",
+   "path": [
+    "convention"
+   ],
+   "value": "ELEMENTAL-ref-v1"
+  },
+  {
+   "operation": "set",
+   "path": [
+    "component_set"
+   ],
+   "value": {
+    "components": [
+     {
+      "id": "H2",
+      "record": "219ec7f1d4e9c48ed8efca6b5cf7a2cfbb353cf2ed8d6ea8c2658684f68735ba"
+     },
+     {
+      "id": "N2",
+      "record": "79e68408b1f3de4dc80c47fc271635576b4ec7e93088fed12517ef4c7f32bbd3"
+     },
+     {
+      "id": "NH3",
+      "record": "83fbd253f84885a6e97384c41c35db06f9200e5cae7848e8d4b335d02bb1f79f"
+     },
+     {
+      "id": "Ar",
+      "record": "378dfbd9d5df932d564bd1fc9ffe28478f8843d089c4823096abbcb1577c5441"
+     },
+     {
+      "id": "CH4",
+      "record": "9652bf6251790af134d9a00dec1f09c0fc6fa80d859e024420113904383f01c1"
+     }
+    ],
+    "parameter_sets": []
+   }
+  },
+  {
+   "operation": "set",
+   "path": [
+    "materials"
+   ],
+   "value": {
+    "thermal_coordinate": "h_mass",
+    "definitions": [
+     {
+      "id": "stream",
+      "template": "mat-v1",
+      "thermal_coordinate": "h_mass",
+      "substreams": [
+       {
+        "id": "mixed",
+        "kind": "mixed",
+        "components": [
+         "H2",
+         "N2",
+         "NH3",
+         "Ar",
+         "CH4"
+        ],
+        "conserved_basis": {
+         "preset": "true"
+        },
+        "grids": [],
+        "attributes": []
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "operation": "set",
+   "path": [
+    "reaction_sets"
+   ],
+   "value": []
+  },
+  {
+   "operation": "set",
+   "path": [
+    "property_methods"
+   ],
+   "value": {
+    "default": "cubic.pr-v1",
+    "overrides": []
+   }
+  },
+  {
+   "operation": "set",
+   "path": [
+    "instances"
+   ],
+   "value": [
+    {
+     "id": "feed",
+     "model": {
+      "id": "std.feed",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "feed",
+     "parameters": {
+      "t_spec": {
+       "kind": "temperature",
+       "unit": "K",
+       "value": 253.15,
+       "dimension": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+       ],
+       "meaning": "inlet temperature",
+       "role": "fixed"
+      },
+      "p_spec": {
+       "kind": "pressure",
+       "unit": "Pa",
+       "value": 10000000.0,
+       "dimension": [
+        -1,
+        1,
+        -2,
+        0,
+        0,
+        0,
+        0
+       ],
+       "meaning": "inlet pressure",
+       "role": "fixed"
+      }
+     },
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "flash",
+     "model": {
+      "id": "std.flash",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "flash",
+     "parameters": {
+      "pressure_drop": {
+       "kind": "pressure",
+       "unit": "Pa",
+       "value": 0.0,
+       "dimension": [
+        -1,
+        1,
+        -2,
+        0,
+        0,
+        0,
+        0
+       ],
+       "meaning": "pressure drop",
+       "role": "fixed"
+      }
+     },
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "sv",
+     "model": {
+      "id": "std.sink",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "product_sink",
+     "parameters": {},
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    },
+    {
+     "id": "sl",
+     "model": {
+      "id": "std.sink",
+      "version": "1.0.0",
+      "artifact_ref": null
+     },
+     "semantic_role": "product_sink",
+     "parameters": {},
+     "policy": {
+      "fidelity": "nominal",
+      "validity": "declared"
+     }
+    }
+   ]
+  },
+  {
+   "operation": "set",
+   "path": [
+    "connections"
+   ],
+   "value": [
+    {
+     "id": "I",
+     "kind": "material",
+     "from": {
+      "instance": "feed",
+      "port": "outlet"
+     },
+     "to": {
+      "instance": "flash",
+      "port": "inlet"
+     },
+     "definition": "stream"
+    },
+    {
+     "id": "V",
+     "kind": "material",
+     "from": {
+      "instance": "flash",
+      "port": "vapor"
+     },
+     "to": {
+      "instance": "sv",
+      "port": "inlet"
+     },
+     "definition": "stream"
+    },
+    {
+     "id": "L",
+     "kind": "material",
+     "from": {
+      "instance": "flash",
+      "port": "liquid"
+     },
+     "to": {
+      "instance": "sl",
+      "port": "inlet"
+     },
+     "definition": "stream"
+    }
+   ]
+  },
+  {
+   "operation": "set",
+   "path": [
+    "specifications"
+   ],
+   "value": [
+    {
+     "id": "n_I_H2",
+     "target": {
+      "variable": "I@mixed~n[H2]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 0.6375,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "X09 registration \u00a72"
+    },
+    {
+     "id": "n_I_N2",
+     "target": {
+      "variable": "I@mixed~n[N2]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 0.2125,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "X09 registration \u00a72"
+    },
+    {
+     "id": "n_I_NH3",
+     "target": {
+      "variable": "I@mixed~n[NH3]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 0.1,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "X09 registration \u00a72"
+    },
+    {
+     "id": "n_I_Ar",
+     "target": {
+      "variable": "I@mixed~n[Ar]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 0.02,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "X09 registration \u00a72"
+    },
+    {
+     "id": "n_I_CH4",
+     "target": {
+      "variable": "I@mixed~n[CH4]"
+     },
+     "kind": "molar_flow",
+     "unit": "mol/s",
+     "value": 0.03,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "X09 registration \u00a72"
+    },
+    {
+     "id": "q_flash",
+     "target": {
+      "variable": "flash~Q[duty]"
+     },
+     "kind": "heat_rate",
+     "unit": "W",
+     "value": 0.0,
+     "tolerance": {
+      "absolute": 1e-09
+     },
+     "role": "fixed",
+     "provenance": "X09 registration \u00a72"
+    }
+   ]
+  },
+  {
+   "operation": "set",
+   "path": [
+    "sections"
+   ],
+   "value": {}
+  },
+  {
+   "operation": "set",
+   "path": [
+    "provenance"
+   ],
+   "value": {
+    "actor": "X09-WO3",
+    "operation": "create",
+    "timestamp": "2026-12-17T00:00:00Z"
+   }
+  }
+ ],
+ "expected_revision": null,
+ "idempotency_key": "x09-separator-changeset-1",
+ "new_revision_id": "x09-separator-r1"
+}

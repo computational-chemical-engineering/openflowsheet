@@ -584,3 +584,63 @@ ruff format --check clean (1652 files).
   `docs/roadmap/1.0-contract-draft.md` (+16, PrISMa's section above main's text; each target line checked equal to
   ccaee322's) and `docs/derivations/S05-IAPWS95-spec.md:471` -> `test_t08_w2_support_envelope.py:331` (+2, WO5's
   exclusion). Codehealth after: see the report line in the orchestrator's log.
+
+## PRISMA-mergemain2 (build lane, opus-engineer, 2026-12-18; wp/PRISMA e61e4f4b + main 19626c66, base ccaee322)
+
+Brief `docs/briefs/LINE07-PRISMA-mergemain2.md`. 11 conflicted paths, one of them code (`phase/multiphase.py`);
+generated and pinned values regenerated, never hand-merged.
+
+- **DECISION PRISMA-MM2-1** `phase/multiphase.py`: both sides kept exactly; no hunk changes a branch the other
+  depends on. Hunk by hunk: (a) imports (the one textual conflict): PrISMa's `methods.isotherm` import and X09's
+  `PhaseModelValues` both taken; (b) module docstring: X09's "One component: the saturation route" paragraph and
+  PrISMa's "Adsorbed phases" text sit in different paragraphs, both kept; (c) constants: PrISMa's `_ADSORBED_FORMS`
+  and X09's `_PURE_SATURATION`, `_SAT_*`, `_EDMISTER`, `_CHARACTERS` both kept; (d) `flash_face` (both touch it):
+  PrISMa's `@_typed` wrapper, `_ADSORBED_FORMS` refusal and `_adsorbed_box` in the bracket branch, X09's `_pure`
+  branch between the TP and bracket branches. They hold together because `_pure` admits only a face whose one model
+  is `FLUID` (no adsorbed model, so `_adsorbed_box` would return `t_box` unchanged and the refusal never fires), and
+  the saturation route raises no `IsothermRefusedError` (`_typed` passes its errors through untouched); (e) X09's
+  new `_pure` called `_carries`, which PrISMa made public as `carries` (PRISMA-FIX2): the call reads `carries`, the
+  same function; (f) X09's `_spec_flash`, `_saturation` .. `_edmister_t` and PrISMa's `_check_heads`,
+  `_confinement`, `tested`, `_adsorbed_box` are each touched by one side only. `_check_heads`'s new `fluid` count
+  equals `len(face.components)` on X09's one-`FLUID` faces (no confinement). Ruff and format clean without edits.
+- **DECISION PRISMA-MM2-2** Text conflicts are unions, main first (PRISMA-MM-1): CHANGELOG (X09's section, then
+  PrISMa's), ADR 0064 (Amendment 7 X09, then Amendment 8 PrISMa), the register (R-1092..R-1095, R-1121, then
+  R-1111..R-1116; no heading twice), `support_envelope.yaml` (PrISMa's two rows after X09's two). Derived values
+  regenerated: message-fixture catalogue sha256 `CATALOGUE.sha256()` = 2b0a3dfc (efbf4d1e wp/PRISMA, a900a7ff main);
+  support matrix re-emitted (1574 items, 90 manifests; `--check` 0 problems); registry unmoved (`--check` clean, 95,
+  41226551); generated doc pages up to date. `HARVEST_SIZE` (137, 1380, 194) = ccaee322's (134, 1356, 193) + main's
+  (2, 15, 0) + PrISMa's (1, 9, 1), as the brief predicted; confirmed by `test_m07a_harvest.py`.
+- **DECISION PRISMA-MM2-3** Identity re-pin, once: `COMPILER_SHA256_PIN` 65cca388 (wp/PRISMA) and 6fb51d62 (main)
+  -> **c7f787fd** (against wp/PRISMA only `phase/multiphase.py` differs among `COMPILER_MODULES`, the hashed module edited on both
+  sides; against main the seven PrISMa modules of PRISMA-MM-3).
+  `PRISMA_MM2_MOVED` (new, looked up first) holds the merged values, F1 cold/replay -> e0b1c2b9, F5D -> 20a05f38;
+  `PRISMA_MOVED`, `MERGE_X09_MOVED` and `X09_MOVED` stay with their history, the chain folded so each key resolves to
+  the merged value. Both parents' compiler-pin history kept in `tests/f6/test_structure_v2.py`.
+- **N-MM2-1** (not a merge choice) `src/openflowsheet.egg-info` (ignored, made 07:19 today, a build artefact) made
+  `pip freeze` in the reactor env list `openflowsheet`, so `pymrm.env verify` failed and the first merged PERF pilot
+  skipped F7 (`environment_unavailable(reactor)`). Moved aside to `~/.cache/line07/mm2/stray-openflowsheet.egg-info`
+  (not deleted); the pilot was rerun.
+
+### PRISMA-MM2 identity
+
+PERF count pilot (`benchmarks.perf.run --mode count --pilot`, thread pins 1), 43 samples each (15 of 16 rows, S2
+absent as before), at main 19626c66 (detached worktree `.claude/worktrees/prisma-mm2-main`) and on the merged tree
+(after N-MM2-1). Leaf comparison: 1956 equal, 881 timing, host, provenance and path leaves, 86 differing:
+`certificate_sha256` (22), `certificate_canonical_sha256` (22), `bundle_certificate_sha256` (21),
+`structural_sha256` (20), and `boundary_calls.store` on F1 warm-discard (1, FINDING PRISMA-MM-F1, carried unchanged:
+1 at main, none merged). `x_sha256`, `checks_sha256` (values and reasons), outcomes, verification status and the
+Newton counters equal in 42 of 42 samples that carry them; `--compare-counts` "PASS count identity files=15
+differing=-" (F7 included). Cause of every digest move: `compiler_sha256` through `model_version` and the bundle
+certificate that carries it. F4 (legacy_eo) unmoved, de76bd51.
+
+### PRISMA-mergemain2 gates (merged tree, before the merge commit)
+
+tests/prisma 119 passed (119 at e61e4f4b); tests/x09 115 passed (115 at main 19626c66, run there first); tests/f5
+666 passed, 1 skipped, 13 xfailed; tests/f6 633 passed, 1 xfailed. Surface (tests/test_t07_*.py,
+tests/test_t08_w2_*.py, test_m07a_surface_chain, test_x06_mcp_http; serial, since xdist collects
+`test_t07_w2d_noncanonical`'s object-repr ids differently per worker): 2583 passed, 28 skipped. test_m07a_harvest,
+test_doc_pages, test_m02_schemas, test_m04_study_job, test_f1_*, tests/x11, test_msg_*: 608 passed, 3 xfailed.
+test_perf2_reconstruct 32 passed, 8 skipped ("pack absent", as before). F0 PASS (M1 50/50, M2 61/61, M3 61/61, M4
+61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). registry_builtin --check clean (95, 41226551);
+doc_pages --check up to date; support matrix --check 0 problems; whole-tree ruff check and ruff format --check clean
+(1665 files). Codehealth `phase/multiphase.py` debt 517.8 (e61e4f4b) and 542.8 (main) -> 542.8 merged.

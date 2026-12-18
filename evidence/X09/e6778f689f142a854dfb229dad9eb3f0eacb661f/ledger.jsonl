@@ -1,0 +1,3 @@
+{"a_failed": [], "b_mismatch": [], "commit": "e6778f689f142a854dfb229dad9eb3f0eacb661f", "evaluations": {"A10_budget": 20, "A10_max_per_state": 17, "A10_min_per_state": 13}, "group": "thermo", "outcome": "verified", "selected_box": "none", "wall_s": null}
+{"a_failed": [], "b_mismatch": [], "commit": "e6778f689f142a854dfb229dad9eb3f0eacb661f", "evaluations": {"A13b_separator_core": 16}, "group": "route", "outcome": "verified", "selected_box": "none", "wall_s": 5.5}
+{"a_failed": [], "b_mismatch": [], "commit": "e6778f689f142a854dfb229dad9eb3f0eacb661f", "evaluations": {"W1": 21, "W2": 21, "inlets": 61, "runs": 2}, "group": "reactor", "outcome": "verified", "selected_box": "W1", "wall_s": 2230.456255674362}

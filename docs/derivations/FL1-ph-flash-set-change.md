@@ -7,6 +7,7 @@ independent of `openflowsheet`; `--check` recomputes at 50 and 60 digits and byt
 refuses to emit when one fails). The JSON governs every number; this text quotes 17 digits or fewer. The decisions are
 proposed as ADR 0064 Amendment 4 (end of that ADR). Amended in place by the fix round of 2026-12-16 (LINE07-FL1-FIX;
 §7 lists each item); measurements of the fix round: `docs/derivations/scripts/fl1_fix_probe.py`.
+Amended on 2026-12-17 by §8 (LINE07-X09-FL1, DECISION X09-FL1-1): pure W's assertions after X09's saturation route.
 
 ## 0. Authority and scope
 
@@ -419,3 +420,83 @@ early-union design, the bit-identical fallback and the (200, 1000) K box are not
 | 13 | Codex: keep A14 | FL1.A14 unchanged |
 | 14 | (found here) the generator failed `ruff check` and `ruff format --check`, which CI runs | `fl1_reference.py` linted; output unchanged |
 
+
+## 8. Amendment of 2026-12-17: pure W after X09's saturation route (LINE07-X09-FL1, DECISION X09-FL1-1)
+
+Design lane (`specifier`), brief `docs/briefs/LINE07-X09-FL1.md`, on `wp/X09` at 706d2315. Proposed with ADR 0064
+Amendment 7 (64-o to 64-q); the assertions below are E-F5-11's as that amendment amends them. Sections 0 to 7 are not
+edited; this section supersedes them where it says so. Measurements: `docs/derivations/scripts/x09_fl1_probe.py`
+(it changes no production file and exits non-zero when one of its claims fails).
+
+**Why.** X09-WO2 (`docs/derivations/X09-registration.md` §4) answers a PH, PS, PBETA or TBETA flash whose feed has one
+component with a positive amount, on a `single` face whose only phase model is the unconfined `FLUID`, holding that
+component and stating `critical_constants`, by a saturation route (DECISION X09-WO2-2's reading). Pure W on X08's
+record is such a face, so in production FL1's pure-W states no longer reach `_bracketed`. FL1.A9, A10's pure half and
+A13's `pure_W` case asserted the early union there and failed at their record line only (X09-WO2-7).
+
+**Scope, amended.** Section 0's scope ("PH and PS on the phase-model face (`_bracketed`), without a given opening")
+now excludes the class above in production: that class is X09 §4's (ADR 0064 64-o, proposed). FL1 still governs every
+PH and PS that reaches `_bracketed`, at C_active = 1 too (a `split` face, a face without `critical_constants`, more
+than one phase model), and its pure-W states are judged on the core's path with the **route off**: the private module
+switch `multiphase._PURE_SATURATION` set False, as EU off is `_EARLY_UNION` set False. Sections 2.7 and 3
+(`pure_W.first_gate`: k = 2, [200, 400] K, N_TP = 4) are facts of that path and are unchanged.
+
+**Measured at 706d2315** (`x09_fl1_probe.py`; P = 101 325 Pa, n = 100 mol, the box (200, 1000) K, FL1's target rule):
+
+| path | PH θ = 1/4, 1/2, 3/4 and PS θ = 1/2 | face evaluations | `_tp` | `solve_set` | `tangent_plane` |
+| --- | --- | --- | --- | --- | --- |
+| route (the defaults) | `pure_saturation(point, 4, 0)`; \|ΔT\|/T 6.1e-16, \|Δβ_V\| ≤ 5.6e-16 | 16, 16, 16, 16 | 0 | 0 | 1 |
+| route off, EU on | `early union at [200.0, 400.0] K`; \|ΔT\|/T 1.5e-16, \|Δβ_V\| ≤ 4.4e-16 | 246, 685, 1 060, 1 297 | 4 | 8 to 11 | 5 to 8 |
+| route off, EU off | `set change at [374.5260511081142, 374.526051108478] K`; \|ΔT\|/T 3.0e-16 | 2 690 to 16 945 | 43 | 86 to 128 | 44 to 86 |
+
+Deviations are against `pure_W.T_sat` and θ. The route is within (γ) of both core paths at all four states, with every
+discrete field equal (labels, (model, root), signature, stability result `pass`, claim level `exact`). With the route
+off, the route-off results (EU on and off, the full result: T, slots, records, residual, iterations, signature,
+characters, stability) are bitwise those of 00ee594c, before X09-WO2: the probe's `route-off digest` is
+0df553c6fda34d01… on both trees. The switch therefore restores the core's path bit for bit, and (a) below judges
+the same computation FL1 registered. At the defaults the EU switch has no effect on these states (the route runs
+before `_bracketed`; measured bitwise), so FL1.A9's "(γ) of EU off" read at the defaults would compare the route with
+itself. That is why the record clause is not simply dropped.
+
+**Amended assertions (E-F5-11).** The old text is kept below each.
+
+- **FL1.A9** *C = 1* (amended 2026-12-17). Pure W at θ = 1/4, 1/2 and 3/4, PH.
+  - (a) *The early union, route off.* With `multiphase._PURE_SATURATION` False: 2 slots, T within τ_T of
+    `pure_W.T_sat`, β_V within 1e-8 of θ, the acceptance record, and within (γ) of EU off (route off too) with every
+    discrete field equal.
+  - (b) *Production, the route.* At the defaults: 2 slots, T within τ_T of `pure_W.T_sat`, β_V within 1e-8 of θ; a
+    record beginning `pure_saturation(`, no record beginning `early union` and none containing `set change at`; and
+    within (γ) of (a)'s EU-on result with every discrete field equal.
+  - Old text (2026-12-16): "Pure W at θ = 1/4, 1/2 and 3/4: 2 slots, T within τ_T of `pure_W.T_sat`, β_V within 1e-8
+    of θ, the acceptance record, and within (γ) of EU off with every discrete field equal."
+- **FL1.A10** *PS* (amended 2026-12-17). The drum at θ = 1/2, unchanged: the T, x and β of A1 and the acceptance
+  record (C = 2; the switch does not reach it). Pure W at θ = 1/2 with the target rule on s:
+  - (a) route off: the T and β of A9 (a) and the acceptance record;
+  - (b) at the defaults: the T and β of A9 (b), its record clause, and within (γ) of (a) with every discrete field
+    equal.
+  - Old text (2026-12-16): "Drum θ = 1/2 and pure W θ = 1/2, with the target rule on s: the T, x and β of A1 and A9
+    (θ is convention-free), and the acceptance record."
+- **FL1.A13** *Cost* (amended 2026-12-17 for pure W only; the drum and hexane-side bullets are unchanged).
+  - (a) Pure W θ = 1/2 with the route off: everything the old text asserts, unchanged (`_tp` calls = 2 + k from the
+    accepted record's bracket; prediction k = 2, [200, 400] K, N_TP = 4; pass if N_TP ≤ 8 and (k, N_TP) = (2, 4);
+    within (γ) of EU off, route off too).
+  - (b) Pure W θ = 1/2 at the defaults: A9 (b)'s values and record clause, and **at most 20 face evaluations** (X09 §4's
+    budget; every `evaluate` call reaching the face handed to `flash_face`, as X09-WO2-5 counts). Measured 16. The
+    `_tp`, `solve_set` and `tangent_plane` counts are reported against (a)'s (measured 0, 0, 1 against 4, 10, 7), not
+    asserted.
+  - Old text (2026-12-16), its pure-W parts: "pure W θ = 1/2: k = 2, bracket [200, 400] K, N_TP = 4
+    (`pure_W.first_gate`; the draft's 3 was wrong, FL1 OQ-1)" and "Pass if N_TP ≤ prediction + 4, which is 10 for the
+    drum (codex's ablation point) and 8 for pure W."
+
+**Tolerances.** τ_T, 1e-8 on β and (γ) are E-F5-11's, unchanged. On the route their floor is the saturation's
+|ln φ^L − ln φ^V| ≤ 1e-12, which bounds |δT|/T by 1e-12 RT/Δh_vap = 7.4e-14 for W at 374.5 K (Δh_vap 41 997 J/mol,
+section 3): τ_T = 1e-10 sits 1 350 times above it, and 1.6e5 times above the measured 6.1e-16. The smallest errors
+worth catching are those of section 2.5 and E-F5-11 (a bracket point, 7e-10 relative; a permuted θ, 0.5 in β_V at
+θ = 1/4 and 3/4, which is why those two states stay in A9: at θ = 1/2 a liquid-vapour swap leaves β_V unchanged).
+The budget of 20 sits 4 above the measured 16 and 12 times below the cheapest core path (246), so it catches the
+bracket running, not the route's own step count.
+
+**What this amendment does not establish.** Not that FL1's early union is exercised by a production pure-component
+PH/PS on a `single` FLUID face with critical constants: it is not, by design. Not the route's correctness beyond the
+four pure-W states and X09's NH3 states (X09.A1 to A11, A17). Not the cost of any other C_active = 1 face. Section 5
+otherwise stands.
