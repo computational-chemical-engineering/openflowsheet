@@ -641,7 +641,8 @@ def test_sc20_the_coverage_matrix_and_f0_hold() -> None:
     """§8's expected effect: run as their own gates (`scripts/coverage_matrix.py --check`,
     `scripts/corpus_identity.py --check`), recorded in `docs/VR_DECISIONS.md` ## VR-3; here the
     committed table still says 50 `VERIFIED`, 53 with W3-WO2b's three reactor cases, 54 with
-    W3-WO3b's separator on `cubic.pr-v1` (its four delegating cases refused: STOP W3-WO3b-S2)."""
+    W3-WO3b's separator on `cubic.pr-v1` (its four delegating rows `limitation` on `flash:PBETA`,
+    W3 rulings §21)."""
     table = json.loads(cm.TABLE.read_text("utf-8"))
     statuses = [(row.get("case") or {}).get("status") for row in table["rows"]]
     assert statuses.count("VERIFIED") == 54

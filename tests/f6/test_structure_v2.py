@@ -233,7 +233,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: `docs/W3_DECISIONS.md` "W3-WO3a-R").
 #: -> 9facce4f (W3-S2-WO, the claimed opening at a β edge, W3 rulings §20.5: `phase/flash.py`;
 #: old 3fceeeca; `docs/W3_DECISIONS.md` "W3-S2-WO").
-COMPILER_SHA256_PIN = "9facce4f7d91864773ba4e69a38bd591df8bd0e0fd44ea4ebbb4302bb1bbcade"
+COMPILER_SHA256_PIN = "f120257c48ed7ede6e47f0fda9619d3b1f20df607dc0b12dcdd50fa51a6432de"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

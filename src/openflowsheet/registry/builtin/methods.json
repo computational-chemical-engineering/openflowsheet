@@ -435,7 +435,8 @@
       "vocab:v:1",
       "vocab:lnphi:1",
       "vocab:h_ig:1",
-      "vocab:s_ig:1"
+      "vocab:s_ig:1",
+      "flash:PBETA"
     ],
     "requires": [],
     "status": "implemented",

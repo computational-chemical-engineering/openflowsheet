@@ -63,10 +63,13 @@ from openflowsheet.application.v2_compiled_run import (  # noqa: E402
     run_v2_compiled,
 )
 from openflowsheet.material.model import MaterialModel  # noqa: E402
+from openflowsheet.material.scales import energy_scales  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
+from openflowsheet.records.lock import data_lock_sha256  # noqa: E402
 from openflowsheet.registry import Coded  # noqa: E402
 from openflowsheet.revision_v2 import parse  # noqa: E402
 from openflowsheet.std import component_separator  # noqa: E402
+from openflowsheet.units_v2.binding import admit  # noqa: E402
 from openflowsheet.units_v2.compile import PointOpening, compile_units  # noqa: E402
 
 MODEL: Final = component_separator.MODEL_ID
@@ -459,7 +462,8 @@ def test_6_e_f6_9_on_t_100(runs: dict[str, tuple[V2CompiledRun, float]]) -> None
 
 # -- (6) E-F6-4: the coverage matrix's separator rows --------------------------------------------
 
-#: X10G registration §5.4: the separator `built` on all five v2 methods.
+#: The five v2 methods: the separator `built` on `cubic.pr-v1`, `limitation` on the four others
+#: (X10G registration §5.4 projected `built`; W3 rulings §21).
 V2_METHODS: Final = (
     "composed.coolprop-heos-v1", "composed.iapws95-v1", "composed.pr-c1-v1",
     "composed.wilson-ig-v2", "cubic.pr-v1",
@@ -474,24 +478,74 @@ def _matrix_rows() -> dict[str, dict[str, Any]]:
 
 
 def test_6_the_separator_rows_of_the_matrix() -> None:
-    """Row 5 item (6), E-F6-4: the committed table's separator rows `built` on all five v2
-    methods; the native `cubic.pr-v1` case VERIFIED."""
+    """Row 5 item (6), E-F6-4 (W3 rulings §21.2): the committed table's separator row `built` on
+    `cubic.pr-v1` (case VERIFIED), `limitation` on the four delegating v2 methods."""
     rows = _matrix_rows()
     found = {m: (rows[m]["class"], (rows[m]["case"] or {}).get("status")) for m in V2_METHODS}
     print(f"\nE-F6-4 {MODEL}: {found}")
-    assert {m: c for m, (c, _) in found.items()} == dict.fromkeys(V2_METHODS, "built")
     assert found["cubic.pr-v1"] == ("built", "VERIFIED")
+    assert {m: c for m, (c, _) in found.items() if m != "cubic.pr-v1"} == dict.fromkeys(
+        V2_METHODS[:4], "limitation"
+    )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="STOP W3-WO3b-S2 (X10G Q1): a delegating method refuses the βP point "
-    "construct_unavailable(state_point_spec:beta/P, design-lane); no flash token names it",
-)
-@pytest.mark.parametrize("method", V2_METHODS[:4])
-def test_6_the_delegating_rows_are_verified(method: str) -> None:
-    """Row 5 item (6), E-F6-4 (X10G §5.4 projected, Q1): the separator's case VERIFIED on each
-    delegating v2 method."""
-    case = _matrix_rows()[method]["case"] or {}
-    print(f"\nE-F6-4 {MODEL}@{method}: {case}")
-    assert case.get("status") == "VERIFIED"
+def _registered_v2_methods(registry: Any) -> list[Any]:
+    """Every registered v2 property method: `conn:mat-v1` provided, no `legacy:` token."""
+    return sorted(
+        (
+            m
+            for m in registry.descriptors(("property_method",))
+            if "conn:mat-v1" in m.document["provides"]
+            and not any(t.startswith("legacy:") for t in m.document["provides"])
+        ),
+        key=lambda m: m.id,
+    )
+
+
+def _methods_under_test() -> list[str]:
+    return [m.id for m in _registered_v2_methods(cm._builtin_registry())]  # noqa: SLF001
+
+
+@pytest.mark.parametrize("method", _methods_under_test())
+def test_6_the_delegating_rows_are_refused_typed(method: str) -> None:
+    """W3S3.A4 (W3 rulings §21.7): on every registered v2 property method the separator's
+    admission is empty iff `flash:PBETA` is provided, else one `capability_missing`; and the
+    case compiled with admission bypassed (rc10's route) compiles iff the token is provided,
+    else the material layer refuses `construct_unavailable(state_point_spec:beta/P,
+    design-lane)`: the token and the registration agree, neither can move alone."""
+    registry = cm._builtin_registry()  # noqa: SLF001
+    (unit,) = [u for u in registry.descriptors(("unit_model",)) if u.id == MODEL]
+    (found,) = [m for m in _registered_v2_methods(registry) if m.id == method]
+    provided = "flash:PBETA" in found.document["provides"]
+    document = cm.case_revision(unit, found, cm.load_bases()[method])
+    parsed = parse(document)
+    refusals = admit(parsed)
+    print(f"\nA4 {method}: provided {provided}, admission {refusals}")
+    if provided:
+        assert refusals == ()
+    else:
+        (refusal,) = refusals
+        assert refusal.code == "capability_missing"
+        assert refusal.params["capability"] == "flash:PBETA"
+
+    def compile_points() -> tuple[str, ...]:
+        material = route._material(  # noqa: SLF001
+            parsed,
+            cm._store(),
+            energy_scales(F6_COMPILED_V1.as_document()),  # noqa: SLF001
+        )
+        topology = route._topology(parsed, material)  # noqa: SLF001
+        compiled = route._compile(  # noqa: SLF001
+            parsed, topology, material.fresh(), data_lock_sha256(material.lock.document)
+        )
+        return tuple(compiled.points)
+
+    if provided:
+        assert len(compile_points()) == 3
+        return
+    with pytest.raises(V2RunRefusedError) as refused:
+        compile_points()
+    (coded,) = refused.value.refusals
+    assert coded.code == "construct_unavailable"
+    assert coded.params["construct"] == "state_point_spec:beta/P"
+    assert coded.params["foundation"] == "design-lane"

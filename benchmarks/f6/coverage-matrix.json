@@ -1,82 +1,74 @@
 {
   "rows": [
     {
-      "admitted": true,
-      "case": {
-        "refusal": {
-          "code": "construct_unavailable",
-          "params": {
-            "construct": "state_point_spec:beta/P",
-            "foundation": "design-lane"
-          }
-        },
-        "status": "refused"
-      },
-      "class": "built",
+      "admitted": false,
+      "case": null,
+      "class": "limitation",
       "definition": "mat-v1",
       "method": "composed.coolprop-heos-v1",
       "method_version": "1.0.0",
-      "refusal": null,
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "flash:PBETA",
+          "method": "composed.coolprop-heos-v1",
+          "unit": "std.component_separator"
+        }
+      },
       "unit": "std.component_separator",
       "unit_version": "1.0.0"
     },
     {
-      "admitted": true,
-      "case": {
-        "refusal": {
-          "code": "construct_unavailable",
-          "params": {
-            "construct": "state_point_spec:beta/P",
-            "foundation": "design-lane"
-          }
-        },
-        "status": "refused"
-      },
-      "class": "built",
+      "admitted": false,
+      "case": null,
+      "class": "limitation",
       "definition": "mat-v1",
       "method": "composed.iapws95-v1",
       "method_version": "1.0.0",
-      "refusal": null,
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "flash:PBETA",
+          "method": "composed.iapws95-v1",
+          "unit": "std.component_separator"
+        }
+      },
       "unit": "std.component_separator",
       "unit_version": "1.0.0"
     },
     {
-      "admitted": true,
-      "case": {
-        "refusal": {
-          "code": "construct_unavailable",
-          "params": {
-            "construct": "state_point_spec:beta/P",
-            "foundation": "design-lane"
-          }
-        },
-        "status": "refused"
-      },
-      "class": "built",
+      "admitted": false,
+      "case": null,
+      "class": "limitation",
       "definition": "mat-v1",
       "method": "composed.pr-c1-v1",
       "method_version": "1.0.0",
-      "refusal": null,
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "flash:PBETA",
+          "method": "composed.pr-c1-v1",
+          "unit": "std.component_separator"
+        }
+      },
       "unit": "std.component_separator",
       "unit_version": "1.0.0"
     },
     {
-      "admitted": true,
-      "case": {
-        "refusal": {
-          "code": "construct_unavailable",
-          "params": {
-            "construct": "state_point_spec:beta/P",
-            "foundation": "design-lane"
-          }
-        },
-        "status": "refused"
-      },
-      "class": "built",
+      "admitted": false,
+      "case": null,
+      "class": "limitation",
       "definition": "mat-v1",
       "method": "composed.wilson-ig-v2",
       "method_version": "1.0.0",
-      "refusal": null,
+      "refusal": {
+        "code": "capability_missing",
+        "params": {
+          "capability": "flash:PBETA",
+          "method": "composed.wilson-ig-v2",
+          "unit": "std.component_separator"
+        }
+      },
       "unit": "std.component_separator",
       "unit_version": "1.0.0"
     },

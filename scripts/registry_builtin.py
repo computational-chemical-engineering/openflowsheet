@@ -966,14 +966,19 @@ def composed() -> list[dict[str, Any]]:
     return found
 
 
-#: ADR 0063 D2's re-implemented method (F4-WO5): (id, module, family, required fields, items).
-NATIVE: Final[tuple[tuple[str, str, str, tuple[str, ...], tuple[str, ...]], ...]] = (
+#: ADR 0063 D2's re-implemented method (F4-WO5): (id, module, family, required fields, items,
+#: flashes). `flashes` are the `flash:` specifications other than TP the material layer serves on
+#: the method's face (ADR 0062 D2; W3 rulings §21.3): `PBETA` on a `NativeProvider` (`single` face).
+NATIVE: Final[
+    tuple[tuple[str, str, str, tuple[str, ...], tuple[str, ...], tuple[str, ...]], ...]
+] = (
     (
         "cubic.pr-v1",
         "openflowsheet.methods.cubic_pr",
         "cubic",
         ("entries", "identity", "molar_mass"),
         ("h", "s", "v", "lnphi", "h_ig", "s_ig"),
+        ("PBETA",),
     ),
 )
 
@@ -986,14 +991,18 @@ def native() -> list[dict[str, Any]]:
     from openflowsheet.methods.vocabulary import VERSION as VOCABULARY
 
     found = []
-    for identifier, module, family, fields, items in NATIVE:
+    for identifier, module, family, fields, items, flashes in NATIVE:
         found.append(
             _descriptor(
                 "property_method",
                 identifier,
                 f"Property method {identifier} (re-implemented, single fluid model)",
                 requires=[],
-                provides=[f"conn:{COMPOSED_CONNECTION}", *(f"vocab:{item}:1" for item in items)],
+                provides=[
+                    f"conn:{COMPOSED_CONNECTION}",
+                    *(f"vocab:{item}:1" for item in items),
+                    *(f"flash:{spec}" for spec in flashes),
+                ],
                 modules=import_closure(module),
                 factory={"module": module, "attribute": "METHOD", "key": None},
                 payload={

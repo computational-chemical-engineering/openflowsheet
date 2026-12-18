@@ -21230,3 +21230,18 @@ unchanged.
 (open as A9-Q4, default no).
 
 **What would reopen it.** A reacting unit whose extents are not owned `xi` variables.
+
+## R-1122: the separator's four delegating rows are `limitation` on `flash:PBETA` (W3 rulings §21, S3-a and S3-b) (2026-12-18)
+
+(2026-12-18; design lane `specifier`, LINE07-W3-S3; text: W3 rulings §21.2, §21.3; the STOP W3-WO3b-S2.)
+
+**Chosen.** The static `flash` space is ADR 0062 D2's six names (`TP, PH, PS, TV, PBETA, TBETA`); `cubic.pr-v1` provides
+`flash:PBETA` (the material layer serves its beta/P points) and `std.component_separator` requires it, so the separator
+on the four delegating methods is `capability_missing(flash:PBETA)` at admission and its four matrix rows move `built`
+to `limitation` (X10G section 6's move rule; counts 54 / 5 / 19 / 52 / 26 of 156). The price is that the separator's T
+mode is refused with it on those four methods.
+
+**Rejected.** beta/P on the delegated face now (two foundations, outside 0.7); re-specifying the case in T mode (not
+VERIFIED on two methods, needs a grammar extension); a new token name or a sixth class.
+
+**What would reopen it.** A delegated-face beta/P registration and a beta edge on a `split` face (ADR 0064 amendment).

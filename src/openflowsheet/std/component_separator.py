@@ -132,7 +132,9 @@ MANIFEST: Final = common_manifest(
     causal_evaluation=False,
     semantic_roles=["separator"],
     # D16's generated case (scripts/coverage_matrix.py; X10G registration §5.2, §5.3: `split_top`
-    # from the method's bases sub-entry; the top at its dew point, the bottom at its bubble point)
+    # from the method's bases sub-entry; the top at its dew point, the bottom at its bubble point).
+    # The vapor_fraction points are βP state points, so the unit requires `flash:PBETA` (below;
+    # W3 rulings §21.3): the four delegating methods are `limitation` rows, `cubic.pr-v1` `built`.
     coverage={
         "feed": "vapour",
         "parameters": {
@@ -163,6 +165,7 @@ DESCRIPTOR: Final = descriptor(
     MANIFEST,
     ["openflowsheet/std/component_separator.py"],
     factory=__name__,
+    requires=(("conn:mat-v1",), ("flash:PBETA",)),
 )
 
 
