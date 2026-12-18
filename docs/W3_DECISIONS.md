@@ -1734,3 +1734,53 @@ Commits on wp/W3 from c8080768: 1a09172b (step 1, flash layer), 88be464d (DECISI
   none for the values; one line on the W3 card's Amendment 9 erratum (row 5 carries W3-R5-WO as step 0). **W3-R5-WO
   folds into W3-WO3b as its step 0, one isolated commit** (W3R5.A1 to A6). Open: Q-R5-1 (in place vs v2, default in
   place), Q-R5-2 (x[β] bitwise β* at the edges in WO3b, default assert and STOP on a miss). Docs only; no gate run.
+
+## W3-WO3c
+
+The β rows of the certificate (W3 rulings §17.7, finding S1-F1), brief `docs/briefs/LINE07-W3-WO3c.md` (main tree), on
+`wp/W3` 62c68f7a. Commits 6add50cd (rows and tests), 666b6083 (the same rows behind helpers, codehealth). Files:
+`verify/phase_check.py`, `verify/v2_certificate.py`, `tests/w3/test_w3s1_beta_rows.py` (new),
+`tests/f6/test_std_heater_modes.py`, `tests/w3/test_w3s1_beta_point.py` (A11, DECISION W3-WO3c-3). No compiler module:
+no pin moves.
+
+- **Rows.** `spec` at a βP point: β* n − Σ_counted n_p (n from +0.0 in component order; counted: VAPOR on a face with a
+  VAPOR model, `vapour_like` slots by Π on the held root on a `single` face), tolerance the certificate's
+  `KIND_TOLERANCE["molar_flow"]` = 3.1e-8 mol/s. `saturation` at β* ∈ {0, 1}: tm* ≤ τ_tm (1e-8) and the attaining
+  trial of the incipient's character; C = 1 the face's other root (largest at β* 0, smallest at 1), C > 1 the
+  stability row's own search (`_stability_many` now returns `(row, search)`; no second search).
+- **V1** (`pytest -s tests/f6/test_std_heater_modes.py -k quality`): F6S.A4 quality 0.25 VERIFIED; spec row value 0.0
+  (tolerance 3.1e-8); the claim's VAPOR amount + 10 × tolerance: spec `fail`, value −3.1000000000336314e-07,
+  certificate FAILED. Uses the local `beta_policy` patch of DECISION W3-WO3a-R-5 (production policy untouched).
+- **V2** (`tests/w3/test_w3s1_beta_rows.py -s`): stream 12 (β 0) at T12: spec 0.0, stability pass 0.0, saturation pass
+  0.0; T − 1e-6 K: stability pass, saturation fail +1.5511344875207556e-08; T + 1e-6 K: stability fail
+  −1.5511346096452883e-08. Stream 7 (β 1) at T7: saturation pass 6.522560269672795e-16; T + 1e-6 K: stability pass,
+  saturation fail +1.3399422918447534e-08; T − 1e-6 K: stability fail −1.3399426762594757e-08. As the specifier's `pd`.
+- **V3**: streams 11, 14, 15 at the reference T: saturation pass, tm* 5.273559366969494e-16, −4.163336342344337e-17,
+  2.3592239273284576e-16 (all ≤ 1e-12); T moved 1e-6 K into the one-phase side: saturation fail 2.72e-8, 2.55e-8,
+  1.99e-8.
+- **V4**: no `src/` file names `phase_check: beta spec not built (W3-WO3c)` (`test_v4_the_interim_reason_is_gone`).
+- **Gate** (`~/.cache/line07/w3-wo3c-gate.log`, at 666b6083): f5 689 passed / 1 skipped / 13 xfailed (as baseline);
+  f6+w3 886 passed / 2 xfailed (879 + 7 new); x09+x08 160 passed; surface 2555 passed / 28 skipped (as baseline); F0
+  `corpus_identity --check` PASS; `registry_builtin --check`, `doc_pages --check`, whole-tree `ruff check .`,
+  `ruff format --check .` clean.
+- **DECISION W3-WO3c-1** `saturation` is `unsupported` at C > 1 when no search ran (a stated witness, a refused claim
+  level) or the search ended at no non-trivial stationary point (a local search's miss refutes nothing); `fail` at
+  C = 1 when the face has no root other than the claimed (equal fugacity needs two roots). Reversible in
+  `_saturation_many` / `_saturation_one`.
+- **DECISION W3-WO3c-2** On a `split` face `saturation` is `unsupported` ("saturation on a split face is not built
+  (state_point:PBETA:split_edge)"): its edges are refused at the opening (§17.4 item 2) and a split model's Π is NaN.
+- **DECISION W3-WO3c-3** `test_w3s1_beta_point.py::test_a11_*` (not in the brief's file list) now asserts the evaluated
+  spec row (pass, value 0.0 at b25 and s12, tolerance 3.1e-8): V4 removes the interim reason it pinned.
+- **DECISION W3-WO3c-4** The β row reads its tolerance from `PhasePoint.spec_tolerance` (the certificate passes
+  `KIND_TOLERANCE["molar_flow"]`); `None` gives `unsupported("no spec tolerance given")`, as the h and s rows.
+- **DECISION W3-WO3c-5** Every β edge point carries a `saturation` row: where its rows were refused before stability
+  was judged, `unsupported` with that refusal's reason.
+- **DECISION W3-WO3c-6 (codehealth)** vs 62c68f7a: debt over touched files 445.90 -> 445.60 (`phase_check` 50.7 ->
+  51.3, `_many` 96.2 -> 96.4, `_stability_many` 19.7 -> 19.1; new helpers ≤ 2 each). vs main: 1836.40 -> 1931.30
+  (all of W3; WO3a-R left 1931.60).
+- **Finding W3-WO3c-F1 (design-lane question).** At C = 1 the stability row's scalar test fails on any tm* < 0.0 (no
+  τ_tm), so a C = 1 β edge at saturation passes stability only by the sign of roundoff: stream 14 at its reference T
+  has tm* −4.16e-17 and stability `fail` (11 and 15 pass at +5.3e-16, +2.4e-16). §17.7's "the two rows together bound
+  |tm*| ≤ τ_tm" holds at C > 1 only. A certified C_active = 1 edge (WO3b's VCM case) can then be FAILED for roundoff.
+  Default: unchanged here (ADR 0064 D2's rule); a ruling could give the C = 1 scalar test −τ_tm at a β edge.
+- **Not done:** the ruling on F1; the ADR texts (§17.5); WO3b.
