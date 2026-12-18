@@ -49,6 +49,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 from openflowsheet.application import v2_compiled_run  # noqa: E402
 from openflowsheet.application.cli import main  # noqa: E402
 from openflowsheet.methods.cubic_pr import CubicPR, parameters_from_records  # noqa: E402
+from openflowsheet.phase import multiphase  # noqa: E402
 from openflowsheet.phase.multiphase import flash_face  # noqa: E402
 from x09.test_x09_pure import REL, _f, _pbeta, _rel, _tbeta  # noqa: E402
 
@@ -350,22 +351,30 @@ def _api(project: Path, operation: str, request: Path | Mapping[str, Any]) -> di
 
 def _solve_public(base: Path, name: str, change_set: Path) -> SimpleNamespace:
     """`change_set` through `api commit_change` and `api solve` (`default`) in an empty project;
-    the bundle's documents and the route's run (spied, returned unchanged)."""
+    the bundle's documents, the route's run and the saturation route's records (`_pure_spec`'s;
+    both spied, returned unchanged)."""
     project = base / name / "project"
     project.parent.mkdir(parents=True)
     code, _ = _cli("project", "init", str(project), "--project-id", f"x09-{name}")
     assert code == 0
     committed = _api(project, "commit_change", change_set)
     runs: list[Any] = []
-    original = v2_compiled_run.run_v2_compiled
+    pure: list[str] = []
+    original, pure_spec = v2_compiled_run.run_v2_compiled, multiphase._pure_spec
 
     def spy(*arguments: Any, **keywords: Any) -> Any:
         run = original(*arguments, **keywords)
         runs.append(run)
         return run
 
+    def spy_pure(*arguments: Any, **keywords: Any) -> Any:
+        found = pure_spec(*arguments, **keywords)
+        pure.append(found[-1])
+        return found
+
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(v2_compiled_run, "run_v2_compiled", spy)
+        patch.setattr(multiphase, "_pure_spec", spy_pure)
         started = time.perf_counter()
         solved = _api(
             project, "solve", {"revision_id": committed["revision_id"], "policy_id": "default"}
@@ -378,6 +387,7 @@ def _solve_public(base: Path, name: str, change_set: Path) -> SimpleNamespace:
         solved=solved,
         wall=wall,
         run=run,
+        pure=pure,
         state=_read(artifacts / "solution-state.json"),
         certificate=_read(artifacts / "solution-certificate.json"),
     )
@@ -405,6 +415,12 @@ def _verified(case: SimpleNamespace, name: str) -> None:
     # the spied run is the bundle's run
     assert case.run.solution_state == case.state
     assert case.run.certificate.verification_status == "VERIFIED"
+
+
+def _on_route(case: SimpleNamespace) -> None:
+    """Review N2: the v2 run took the saturation route (64-o): `pure_saturation` records."""
+    assert case.pure, "no flash reached the saturation route"
+    assert all(r.startswith("pure_saturation(") for r in case.pure), case.pure
 
 
 def _amounts_at(case: SimpleNamespace, connection: str, components: Sequence[str]) -> list[float]:
@@ -450,6 +466,7 @@ def test_x09_a12_letdown_flash(public: dict[str, SimpleNamespace], x09_reference
     """A12 (A5's state on the route): TP1 through `std.flash`, Q = 0, to 101 325 Pa."""
     case = public["letdown"]
     _verified(case, "letdown")
+    _on_route(case)
     ph1 = x09_reference["spec"]["PH1"]
     t, beta = _f(ph1["T_K"]), _f(ph1["beta"])
     (vapour,), (liquid,) = _amounts_at(case, "V", ("NH3",)), _amounts_at(case, "L", ("NH3",))
@@ -473,6 +490,7 @@ def test_x09_a12_valve_and_compressor(
     """A12 (A6, A8 on the route): one phase at the outlet, T of the core state."""
     case = public[name]
     _verified(case, name)
+    _on_route(case)
     t = _f(x09_reference["spec"][state]["T_K"])
     outlet = _stream(case, "O")
     print(f"  outlet T {outlet.temperature!r} K (rel {_rel(outlet.temperature, t):.2e})")

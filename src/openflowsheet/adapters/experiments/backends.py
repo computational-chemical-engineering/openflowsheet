@@ -86,7 +86,7 @@ START_FILE: Final = "start.json"
 PROFILE_FILE: Final = "profile.json"
 #: ADR 0070 D10 (D8 as amended by the X02 review): the packaged child scripts a variant's
 #: `runner_sha256` selects among: `child.py` (profile `M01-S123-v2`) and `child_cont.py` (profile
-#: `M01-S123C-v1`, X09 design note §5.2; it loads `child.py` under a hash check). Neither is
+#: `M01-S123C-v2`, X09 design note §5.2; it loads `child.py` under a hash check). Neither is
 #: start-capable.
 CHILD_SCRIPTS: Final = ("child.py", "child_cont.py")
 

@@ -395,7 +395,7 @@ Brief `docs/briefs/LINE07-X09-WO3.md`. Commits: 2b8f323f (FL1 split), eefe0d5e (
 
 ## X09-WO6 (close-out: ledger, manifest, harvest, CHANGELOG; `sonnet-implementer`, 2026-12-17)
 
-- **X09-WO6-1** *Ledger values.* `evidence/X09/e6778f68.../ledger.jsonl`, three rows, outcome `verified` (§9: all (a)
+- **X09-WO6-1** *Ledger values.* `evidence/X09/e6778f689f142a854dfb229dad9eb3f0eacb661f/ledger.jsonl`, three rows, outcome `verified` (§9: all (a)
   and A15 pass), `a_failed` and `b_mismatch` empty, reactor `selected_box` "W1", the other two "none" (the field is the
   reactor group's result). Evaluations: thermo `{A10_min_per_state 13, A10_max_per_state 17, A10_budget 20}` (the
   logs record the range, not a per-state table; nothing re-run to get one); route `{A13b_separator_core 16}`; reactor

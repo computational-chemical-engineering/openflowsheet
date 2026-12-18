@@ -1442,9 +1442,12 @@ def flash_face(
     `value`: T (K) for TP, the extensive H (J) for PH or S (J/K) for PS on the face's native
     datum, β for PBETA. TV and TBETA take `temperature` and `pressure=None`, and `value` is the
     extensive V (m³) or β; β is the amount fraction of the slots of the phase model `phase`
-    (DECISION F5-W2b-1). `keys` are Q4.R3's composition keys (`order.key_components`), `warm`
-    the previous closure's slots (their labels are the attempt's), `reverse_trials` Q4.A1's
-    seam, `opening` a delegating method's given opening (module docstring)."""
+    (DECISION F5-W2b-1). On a `single` face at C_active = 1, `phase` may also be `vapour_like`
+    or `liquid_like`, and β is then the amount fraction on the roots of that character
+    (DECISION X09-WO2-1); anywhere else such a token is refused `construct_unavailable`.
+    `keys` are Q4.R3's composition keys (`order.key_components`), `warm` the previous
+    closure's slots (their labels are the attempt's), `reverse_trials` Q4.A1's seam, `opening`
+    a delegating method's given opening (module docstring)."""
     feed = np.asarray(z, dtype=float)
     if feed.shape != (len(face.components),) or not np.all(feed >= 0.0) or feed.sum() <= 0.0:
         raise FlashError(f"amounts {tuple(z)} are not a feed of {face.components}")
