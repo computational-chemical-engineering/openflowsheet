@@ -92,6 +92,8 @@ def parameters(
     entry = REFERENCE["parameter_sets"][name]
     ads = tuple(entry["ads"])
     m_s = float(SORBENT["M"]) if molar_mass is None else molar_mass
+    # The sorbent's native datum is zero (registration 14.1): no h_s(T°), s_s(T°) to pass.
+    assert float(SORBENT["h_T0"]) == float(SORBENT["s_T0"]) == 0.0
     return IsothermParameters(
         phase=f"SOLID(model={name.lower()})",
         sorbent=sorbent,
@@ -101,11 +103,9 @@ def parameters(
         heat=tuple(float(entry["ads"][a][2]) for a in ads),
         t_ref=float(entry["T_ref"]),
         sorbent_molar_mass=m_s,
-        sorbent_cp=float(SORBENT["cp_mass"]),
+        sorbent_cp=m_s * float(SORBENT["cp_mass"]),
         sorbent_density=float(SORBENT["rho"]),
         adsorbate_molar_mass=tuple(float(GAS[a]["M"]) for a in ads),
-        sorbent_h_ref=float(SORBENT["h_T0"]),
-        sorbent_s_ref=float(SORBENT["s_T0"]),
         validity=validity,
     )
 
@@ -394,7 +394,7 @@ def test_other_kind_refused() -> None:
         check_kind("dual-site-langmuir")
     assert (raised.value.code, raised.value.params) == (
         "construct_unavailable",
-        {"construct": "isotherm:dual-site-langmuir", "foundation": "F5"},
+        {"construct": "isotherm:dual-site-langmuir", "foundation": "design-lane"},
     )
 
 

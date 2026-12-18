@@ -5,7 +5,8 @@ a reaction naming it (A17) is refused `construct_unavailable(<construct>, design
 The revision is `tests/f6/test_record_admission.py`'s X08 case (W, H; `std.decanter`) with the
 sorbent S1 last in `component_set` (in no substream, no feed, as HO there) and the isotherm set
 NE beside the `pr_kij` set, whose adsorbates are W and H (the case's own records, matched by SHA).
-The equality of `confined` with the composed method's `confined_components` is WO2's."""
+A27's equality clause (PRISMA-WO2) puts S1 in the decanter's substream and composes `cubic.pr-v1`
+on the revision's lock as the compiled run builds it (DECISION PRISMA-WO2-8)."""
 
 from __future__ import annotations
 
@@ -33,7 +34,12 @@ from openflowsheet.application.confinement import with_confined  # noqa: E402
 from openflowsheet.application.local import LocalApplication  # noqa: E402
 from openflowsheet.application.operations import dispatch  # noqa: E402
 from openflowsheet.application.validation import v2_admission  # noqa: E402
+from openflowsheet.methods.lock_view import DataLock  # noqa: E402
+from openflowsheet.methods.native import compose_method  # noqa: E402
+from openflowsheet.phase.labels import confined_components  # noqa: E402
 from openflowsheet.records import identify  # noqa: E402
+from openflowsheet.records.lock import build_lock, method_entry  # noqa: E402
+from openflowsheet.registry import default_registry  # noqa: E402
 from openflowsheet.revision_v2 import parse  # noqa: E402
 from openflowsheet.units_v2.binding import (  # noqa: E402
     validation_context,
@@ -173,3 +179,29 @@ def test_a27_a_confined_sorbent_in_a_solid_substream_is_a_role_conflict(
     substreams.append({**copy.deepcopy(substreams[0]), "id": "sol", "kind": "solid"})
     substreams[-1]["components"] = ["S1"]
     assert "solid_role_conflict(S1)" in _rendered(case.admission())
+
+
+def test_a27_confined_equals_the_composed_methods_confined_components(
+    app: LocalApplication,
+) -> None:
+    """A27's equality clause: with S1 in the substream, the revision is admitted without either
+    refusal and `confined` is the composed method's `confined_components`, {S1}."""
+    case = Case(app, "mol", with_set=True)
+    document = case.document
+    substream = document["materials"]["definitions"][0]["substreams"][0]
+    substream["components"].append("S1")
+    admission = case.admission()
+    assert admission.outcome == "compiled"
+    assert A16 not in _rendered(admission)
+    assert not any("reaction:confined_sorbent" in r for r in _rendered(admission))
+    store = app._core.records  # noqa: SLF001
+    descriptor = default_registry().resolve("property_method", "cubic.pr-v1")
+    components = [(c["id"], c["record"]) for c in document["component_set"]["components"]]
+    rows = [method_entry(substream["id"], descriptor)]
+    lock = build_lock(components, document["component_set"]["parameter_sets"], rows, {}, store)
+    view = DataLock.resolved(lock, store.record, {substream["id"]: substream["components"]})
+    provider = compose_method(
+        descriptor, view, substream["id"], convention=document.get("convention")
+    )
+    composed = set(confined_components(provider.describe_method()))
+    assert case.confined() == composed == {"S1"}

@@ -24,14 +24,18 @@ validity is refused `out_of_domain` (`IsothermRefusedError`), never extrapolated
     H = n_s [h_s^0(T) + v̂_s (P − P°)] + Σ_i n_i [h_i^ig(T) − Q_i],
     S = n_s [s_s^0(T) + R M_s ψ] + Σ_i n_i [s_i^ig(T) − R ln(f_i/P°) − Q_i/T],   V = n_s v̂_s,
 
-h_s^0 = h_s(T°) + M_s c_p,s (T − T°), s_s^0 = s_s(T°) + M_s c_p,s ln(T/T°); ρ = (m_s + Σ n_i M_i)/V.
+h_s^0 = c_p,s (T − T°), s_s^0 = c_p,s ln(T/T°) with c_p,s per formula unit; ρ = (m_s + Σ n_i M_i)/V.
+The sorbent's native datum is zero, h_s(T°) = s_s(T°) = 0: its formation enters once, through the
+convention's shifts (registration 14.1; `AdsorbedAnchors`).
 Derivatives are analytic (registration 2.4). h_i^ig, s_i^ig and c_p,i come from the composed
 method's own ideal-gas evaluation (`IdealGas`, ADR 0063 `ig` state; DECISION PRISMA-WO1-1), in the
 method's native datum. A component outside the support (a gas without isotherm entries) has NaN
 in every slot of its own (ln φ, and its ∂/∂n column).
 
 `AdsorbedMethod` composes a method's fluid face with isotherm models into one
-`PhaseModelEvaluator` (registration 9.3). Evaluation is vectorised NumPy over the N points.
+`PhaseModelEvaluator` (registration 9.3); `isotherm_parameters` reads one from an isotherm set
+and its sorbent record (registration 14.1, 14.4), and `AdsorbedAnchors` answers the convention for
+the sorbent. Evaluation is vectorised NumPy over the N points.
 """
 
 from __future__ import annotations
@@ -39,24 +43,29 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Final, Literal
+from typing import Any, Final, Literal
 
 import numpy as np
 from numpy.typing import NDArray
 
-from openflowsheet.methods.convention import P_STD, T_STD
+from openflowsheet.methods.convention import P_STD, T_STD, AnchorEvaluator, AnchorValue
 from openflowsheet.methods.description import PhaseModel
 from openflowsheet.methods.phase_model import Field, PhaseModelEvaluator, PhaseModelValues
 
 __all__ = [
+    "ISOTHERM_PROPERTIES",
     "KIND",
     "R",
+    "T_REF",
+    "AdsorbedAnchors",
     "AdsorbedMethod",
     "IdealGas",
     "IsothermParameters",
     "IsothermRefusedError",
     "LangmuirIast",
     "check_kind",
+    "has_isotherm",
+    "isotherm_parameters",
     "spreading_pressure",
 ]
 
@@ -66,6 +75,11 @@ type Array = NDArray[np.float64]
 KIND: Final = "langmuir-iast-v1"
 #: J/(mol K), exact in the 2019 SI.
 R: Final = 8.31446261815324
+#: The parameter-set entries of an isotherm set (ADR 0061 Amendment 2; registration 14.4), as
+#: `records.isotherm_rules` names them (restated: this module stays below `records`).
+ADSORBATE_PROPERTIES: Final = ("isotherm_q_sat", "isotherm_b_ref", "isotherm_q")
+T_REF: Final = "isotherm_t_ref"
+ISOTHERM_PROPERTIES: Final = (*ADSORBATE_PROPERTIES, T_REF)
 #: Newton steps on ψ at most (quadratic from the lower bound: about six are used).
 _NEWTON_STEPS: Final = 100
 
@@ -90,7 +104,7 @@ def check_kind(kind: str) -> None:
     """Refuse an isotherm kind other than `langmuir-iast-v1` (registration 8, 9.3)."""
     if kind != KIND:
         raise IsothermRefusedError(
-            "construct_unavailable", {"construct": f"isotherm:{kind}", "foundation": "F5"}
+            "construct_unavailable", {"construct": f"isotherm:{kind}", "foundation": "design-lane"}
         )
 
 
@@ -113,15 +127,12 @@ class IsothermParameters:
     t_ref: float
     #: kg/mol of the sorbent's formula unit.
     sorbent_molar_mass: float
-    #: J/(mol K) per formula unit (M_s times the per-kg value).
+    #: J/(mol K) per formula unit (the record's `solid_cp`; M_s times a per-kg value).
     sorbent_cp: float
     #: kg/m3 of the crystal.
     sorbent_density: float
     #: kg/mol of each adsorbate (the method's records).
     adsorbate_molar_mass: tuple[float, ...]
-    #: h_s(T°), s_s(T°) of the sorbent's `s:<form>` (0 when the record has no formation values).
-    sorbent_h_ref: float = 0.0
-    sorbent_s_ref: float = 0.0
     #: [T_lo, T_hi] in K of the parameter set's `validity`, or None (every T > 0).
     validity: tuple[float, float] | None = None
 
@@ -209,6 +220,13 @@ class LangmuirIast:
         held = {*self.parameters.adsorbates, self.parameters.sorbent}
         return tuple(c for c in self._components if c in held)
 
+    def sorbent_anchor(self) -> AnchorValue:
+        """The pure framework at (T°, P°) by `_fields`' formulas, h_s^0(T°) + v̂_s (P° − P°) and
+        s_s^0(T°): (0.0, 0.0) exactly, the native datum (registration 14.1)."""
+        cp_s = self.parameters.sorbent_cp
+        h = cp_s * (T_STD - T_STD) + self._v_hat * (P_STD - P_STD)
+        return AnchorValue(h, cp_s * math.log(T_STD / T_STD))
+
     def evaluate(
         self, phase: str, temperature: Array, pressure: Array, n: Array
     ) -> PhaseModelValues:
@@ -292,9 +310,9 @@ class LangmuirIast:
         n, m = local.n, local.n.shape[1] - 1
         total = n.sum(axis=1)
         h_ig, cp_ig, s_ig = self._ideal_gas(t)
-        cp_s = p_.sorbent_molar_mass * p_.sorbent_cp
-        h_s0 = p_.sorbent_h_ref + cp_s * (t - T_STD)
-        s_s0 = p_.sorbent_s_ref + cp_s * np.log(t / T_STD)
+        cp_s = p_.sorbent_cp
+        h_s0 = cp_s * (t - T_STD)
+        s_s0 = cp_s * np.log(t / T_STD)
         h_bar = np.column_stack([h_ig - self._heat, h_s0 + self._v_hat * (p - P_STD)])
         s_bar = np.column_stack(
             [
@@ -380,6 +398,11 @@ class AdsorbedMethod:
     def phase_models(self) -> tuple[str, ...]:
         return (*self._fluid.phase_models, *self._isotherms)
 
+    @property
+    def isotherms(self) -> tuple[LangmuirIast, ...]:
+        """The isotherm models, in the order given."""
+        return tuple(self._isotherms.values())
+
     def phase_model_supports(self) -> tuple[PhaseModel, ...]:
         """Each phase model with its support (`MethodDescription.phase_models`' form)."""
         return tuple(PhaseModel(model, held) for model, held in self.supports.items())
@@ -421,4 +444,91 @@ def _widen(field: Field, index: Array, comps: int, *, per_component: bool) -> Fi
         spread(field.d_t, own) if own else field.d_t,
         spread(field.d_p, own) if own else field.d_p,
         spread(field.d_n, own + 1),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class AdsorbedAnchors:
+    """D4 step 2 of a composition with an isotherm model (registration 14.1): the sorbent is
+    evaluated in its record's anchor phase `anchor` (an `s:<form>`) as the model's pure framework
+    at (T°, P°), (0.0, 0.0); every other component as the method's own `fluid` anchors."""
+
+    fluid: AnchorEvaluator
+    sorbent: str
+    anchor: str
+    model: LangmuirIast
+
+    @property
+    def method(self) -> str:
+        return self.fluid.method
+
+    @property
+    def native_convention(self) -> str:
+        return self.fluid.native_convention
+
+    @property
+    def provides_entropy(self) -> bool:
+        return self.fluid.provides_entropy
+
+    def phases(self, component: str) -> tuple[str, ...]:
+        return (self.anchor,) if component == self.sorbent else self.fluid.phases(component)
+
+    def evaluate(self, component: str, phase: str) -> AnchorValue | str:
+        if component != self.sorbent:
+            return self.fluid.evaluate(component, phase)
+        if phase != self.anchor:
+            return f"anchor_phase_unsupported: the sorbent {component} is anchored in {self.anchor}"
+        return self.model.sorbent_anchor()
+
+
+def has_isotherm(record: Mapping[str, Any]) -> bool:
+    """Whether a parameter set carries an `isotherm_*` entry (registration 14.1's isotherm set)."""
+    return any(entry["property"] in ISOTHERM_PROPERTIES for entry in record.get("entries", ()))
+
+
+def isotherm_parameters(
+    record: Mapping[str, Any],
+    ids: Mapping[str, str],
+    sorbent: Mapping[str, Any],
+    masses: Mapping[str, float],
+) -> IsothermParameters:
+    """The model of the isotherm set `record` (registration 14.1, 14.4; DECISION PRISMA-WO3-1):
+    `ids` maps the set's keys to the substream's components, `sorbent` is the record of the
+    component its `isotherm_t_ref` names, `masses` the molar mass of each fluid component. An
+    adsorbate key no component matches is not this substream's and is passed over. Raises
+    `ValueError` for an entry other than `isotherm_*`, or a sorbent whose anchor phase is not an
+    `s:<form>` carrying `solid_cp` and `solid_density`."""
+    entries = record.get("entries", ())
+    if any(entry["property"] not in ISOTHERM_PROPERTIES for entry in entries):
+        raise ValueError(f"parameter set {record['id']}: an entry that is not isotherm_*")
+    (t_ref,) = (entry for entry in entries if entry["property"] == T_REF)
+    by_adsorbate: dict[str, dict[str, float]] = {}
+    for entry in entries:
+        adsorbate = ids.get(entry["indices"][-1])
+        if entry["property"] != T_REF and adsorbate is not None:
+            by_adsorbate.setdefault(adsorbate, {})[entry["property"]] = float(entry["value"])
+    anchor = sorbent.get("anchor_phase") or ""
+    solid = {
+        entry["property"]: float(entry["value"])
+        for entry in sorbent.get("entries", ())
+        if entry.get("phase") == anchor and anchor.startswith("s:")
+    }
+    mass = sorbent.get("molar_mass")
+    if "solid_cp" not in solid or "solid_density" not in solid or not isinstance(mass, Mapping):
+        raise ValueError(f"sorbent {sorbent.get('id')}: no molar_mass, solid_cp, solid_density")
+    validity = record.get("validity", {}).get("T")
+    adsorbates = tuple(by_adsorbate)
+    return IsothermParameters(
+        phase=f"SOLID(model={record['id']})",
+        sorbent=ids[t_ref["indices"][0]],
+        adsorbates=adsorbates,
+        q_sat=tuple(by_adsorbate[a]["isotherm_q_sat"] for a in adsorbates),
+        b_ref=tuple(by_adsorbate[a]["isotherm_b_ref"] for a in adsorbates),
+        heat=tuple(by_adsorbate[a]["isotherm_q"] for a in adsorbates),
+        t_ref=float(t_ref["value"]),
+        sorbent_molar_mass=float(mass["value"]),
+        sorbent_cp=solid["solid_cp"],
+        sorbent_density=solid["solid_density"],
+        adsorbate_molar_mass=tuple(masses[a] for a in adsorbates),
+        validity=None if validity is None else (float(validity[0]), float(validity[1])),
     )

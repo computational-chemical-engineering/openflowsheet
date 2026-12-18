@@ -14,6 +14,18 @@ profile, F4-WO5c), absent pairs 0. An entry whose indices are not both substream
 is not this substream's and is passed over. A matched set with any other entry, a pair stated
 twice, or a record missing an input is refused `records_not_delegable`.
 
+**An isotherm set** (PrISMa registration 14.1, R1-0): a matched parameter set with an `isotherm_*`
+entry whose `isotherm_t_ref` key matches a substream component (the sorbent) binds the model
+`SOLID(model=<set id>)` (`methods/isotherm.py`). The sorbent's record goes to the model only, the
+other records are the fluid's (`parameters`, `_kij`, `_temperature_box`); the face is
+`AdsorbedMethod` over the substream's components, the description's phase models its supports,
+and the sorbent is anchored in its record's `s:<form>` at the model's datum 0 (`AdsorbedAnchors`).
+At most one set per substream (a second: `construct_unavailable(isotherm_set:several:<substream>,
+design-lane)`); an isotherm set whose sorbent the substream does not hold is not its and is passed
+over (DECISION PRISMA-WO2-6); a k_ij on the sorbent, a non-isotherm entry in an isotherm set, or a
+sorbent record without `molar_mass`, `solid_cp` and `solid_density` in its anchor phase is
+`records_not_delegable`.
+
 **Identity** is `compose`'s formula with no delegate data: `implementation_sha256` of the
 registered descriptor, `data_sha256 = document_sha256({"method_lock": L_m,
 "delegate_data_sha256": None})`.
@@ -46,6 +58,7 @@ from __future__ import annotations
 import importlib
 import math
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final, cast
 
 import numpy as np
@@ -64,6 +77,14 @@ from openflowsheet.methods.compose import (
 from openflowsheet.methods.convention import ConventionRefusedError, shifts
 from openflowsheet.methods.cubic_pr import CubicPR, NativeMethod
 from openflowsheet.methods.description import MethodDescription, PhaseModel
+from openflowsheet.methods.isotherm import (
+    T_REF,
+    AdsorbedAnchors,
+    AdsorbedMethod,
+    IsothermParameters,
+    has_isotherm,
+    isotherm_parameters,
+)
 from openflowsheet.methods.phase_model import PhaseModelValues
 from openflowsheet.methods.vocabulary import VERSION
 from openflowsheet.registry.selfhash import implementation_sha256
@@ -118,7 +139,7 @@ class NativeProvider:
 
     def __init__(
         self,
-        face: CubicPR,
+        face: CubicPR | AdsorbedMethod,
         capabilities: PropertyCapabilities,
         description: MethodDescription,
         water: str | None = None,
@@ -301,22 +322,31 @@ def compose_native(
     records = [(ident, lock.record(sha)) for ident, sha in lock.components(substream)]
     if not records:
         raise CompositionRefusedError(refused)
+    sets = _matched_sets(lock, substream)
+    binding = _isotherm_set(sets, substream)
+    sorbent = None if binding is None else binding.sorbent
+    fluid = [(ident, record) for ident, record in records if ident != sorbent]
     try:
-        parameters = factory.parameters(records, _kij(lock, substream))
+        parameters = factory.parameters(fluid, _kij(sets, sorbent))
+        isotherm = None if binding is None else binding.parameters(records, parameters.molar_mass)
     except ValueError as error:
         raise CompositionRefusedError(refused) from error
     if convention is None:
         raise CompositionRefusedError(
             Coded("convention_mismatch", {"method": method.id, "convention": "native"})
         )
+    ids = tuple(ident for ident, _ in records)
+    face = factory.build(parameters)
+    evaluator = face if isotherm is None else factory.adsorbed(face, ids, isotherm)
     try:
         # X08-CI2-F2: the native anchors' `native_convention` is None (DECISION F4-WO5-3) where
         # `AnchorEvaluator` declares a str
         anchors = cast("AnchorEvaluator", factory.anchors(parameters))
+        if isinstance(evaluator, AdsorbedMethod):
+            anchors = _sorbent_anchors(anchors, evaluator, dict(records))
         constants = shifts(anchors, convention, records)
     except ConventionRefusedError as error:
         raise CompositionRefusedError(error.coded) from error
-    ids = parameters.components
     narrowed = lock.narrowed(substream, method.id, method.version)
     capabilities = PropertyCapabilities(
         provider_id=method.id,
@@ -329,7 +359,7 @@ def compose_native(
         properties=SERVED,
         flashes=(),
         derivative_order={"T": 1, "P": 1},
-        domain={"T": _temperature_box(records, refused), "P": (0.0, math.inf)},
+        domain={"T": _temperature_box(fluid, refused), "P": (0.0, math.inf)},
         uncertainty="the records' (each entry's provenance)",
         data_provenance=f"lock records of substream {substream}",
         thread_safety="thread_safe",
@@ -339,8 +369,12 @@ def compose_native(
     )
     phases = tuple(model["phase"] for model in method.payload["phase_models"])
     description = MethodDescription(
-        fluid_model=factory.build(parameters).fluid_model,
-        phase_models=tuple(PhaseModel(phase, ids) for phase in phases),
+        fluid_model=evaluator.fluid_model,
+        phase_models=(
+            tuple(PhaseModel(phase, ids) for phase in phases)
+            if isinstance(evaluator, CubicPR)
+            else evaluator.phase_model_supports()
+        ),
         vocabulary_version=VERSION,
         attributes_read=tuple(method.payload["attributes_read"]),
         convention=convention,
@@ -361,18 +395,21 @@ def compose_native(
         ),
         None,
     )
-    return NativeProvider(factory.build(parameters), capabilities, description, water)
+    return NativeProvider(evaluator, capabilities, description, water)
 
 
-def _kij(lock: DataLock, substream: str) -> dict[tuple[str, str], float]:
-    """k_ij by (component id, component id) from the substream's matched parameter sets (module
-    docstring). Raises `ValueError` for an entry other than `PR_KIJ` or a pair stated twice."""
+#: A matched parameter set and its keys' component ids (ADR 0061 D5).
+type _Matched = tuple[Mapping[str, Any], dict[str, str]]
+
+
+def _matched_sets(lock: DataLock, substream: str) -> list[_Matched]:
+    """The substream's matched parameter sets, each with its keys matched to the substream's
+    components by record SHA or InChIKey (D5; a key matched to none is absent)."""
     pairs = lock.components(substream)
     by_sha = {sha: ident for ident, sha in pairs}
     keys = {ident: lock.record(sha).get("identifiers", {}).get("inchikey") for ident, sha in pairs}
     by_key = {key: ident for ident, key in keys.items() if key is not None}
-    seen: set[frozenset[str]] = set()
-    found: dict[tuple[str, str], float] = {}
+    found: list[_Matched] = []
     for sha in lock.parameter_sets(substream):
         record = lock.record(sha)
         ids = {}
@@ -381,12 +418,74 @@ def _kij(lock: DataLock, substream: str) -> dict[tuple[str, str], float]:
             ident = by_sha.get(match.get("record", "")) or by_key.get(match.get("inchikey", ""))
             if ident is not None:
                 ids[component["key"]] = ident
+        found.append((record, ids))
+    return found
+
+
+@dataclass(frozen=True, slots=True)
+class _IsothermSet:
+    """The substream's isotherm set (module docstring): the set, its keys' ids and the sorbent."""
+
+    record: Mapping[str, Any]
+    ids: dict[str, str]
+    sorbent: str
+
+    def parameters(
+        self, records: Sequence[tuple[str, Mapping[str, Any]]], masses: Sequence[float]
+    ) -> IsothermParameters:
+        """The model's parameters; `masses` are the fluid components' in substream order.
+        Raises `ValueError` (`isotherm.isotherm_parameters`)."""
+        fluid = [ident for ident, _ in records if ident != self.sorbent]
+        sorbent = dict(records)[self.sorbent]
+        by_fluid = dict(zip(fluid, masses, strict=True))
+        return isotherm_parameters(self.record, self.ids, sorbent, by_fluid)
+
+
+def _isotherm_set(sets: Sequence[_Matched], substream: str) -> _IsothermSet | None:
+    """The isotherm set whose sorbent the substream holds, if any (module docstring). Raises
+    `CompositionRefusedError` for a second one."""
+    bound = [
+        _IsothermSet(record, ids, ids[key])
+        for record, ids in sets
+        if has_isotherm(record)
+        for entry in record["entries"]
+        if entry["property"] == T_REF and (key := entry["indices"][0]) in ids
+    ]
+    if len(bound) > 1:
+        construct = f"isotherm_set:several:{substream}"
+        raise CompositionRefusedError(
+            Coded("construct_unavailable", {"construct": construct, "foundation": "design-lane"})
+        )
+    return bound[0] if bound else None
+
+
+def _sorbent_anchors(
+    fluid: AnchorEvaluator, face: AdsorbedMethod, records: Mapping[str, Mapping[str, Any]]
+) -> AnchorEvaluator:
+    """`fluid` with the sorbent of `face`'s one isotherm model anchored at its datum."""
+    (model,) = face.isotherms
+    sorbent = model.parameters.sorbent
+    anchor = cast("str", records[sorbent]["anchor_phase"])  # checked by `isotherm_parameters`
+    return AdsorbedAnchors(fluid, sorbent, anchor, model)
+
+
+def _kij(sets: Sequence[_Matched], sorbent: str | None) -> dict[tuple[str, str], float]:
+    """k_ij by (component id, component id) from the substream's matched parameter sets other
+    than isotherm sets (module docstring). Raises `ValueError` for an entry other than `PR_KIJ`,
+    a pair stated twice, or a pair on the sorbent."""
+    seen: set[frozenset[str]] = set()
+    found: dict[tuple[str, str], float] = {}
+    for record, ids in sets:
+        if has_isotherm(record):
+            continue
         for entry in record.get("entries", ()):
             if entry["property"] != PR_KIJ or len(entry["indices"]) != 2:
                 raise ValueError(f"parameter set {record['id']}: {entry['property']} is not read")
             i, j = (ids.get(key) for key in entry["indices"])
             if i is None or j is None:
                 continue
+            if sorbent in (i, j):
+                raise ValueError(f"parameter set {record['id']}: k_ij on the sorbent {sorbent}")
             pair = frozenset((i, j))
             if pair in seen or len(pair) != 2:
                 raise ValueError(f"parameter set {record['id']}: k_ij of {i}, {j} again")

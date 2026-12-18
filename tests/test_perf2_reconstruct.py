@@ -398,11 +398,13 @@ STAB1F_MOVED: Final = {
 #: b2467c1e's in 4 of 4 samples (`docs/PRISMA_DECISIONS.md` "PRISMA-WO3 identity"). F4 (legacy_eo)
 #: is unmoved. Re-taken again by PRISMA-WO2 part 1 (`phase/multiphase.py` admits PH with an
 #: adsorbed slot; 5bff6cc6 -> 5c333187): F1 2fc83c8f -> a6608b8d, F5D a85d7e16 -> 9b971b01, the same
-#: cause and the same equalities against a705632b ("PRISMA-WO2 identity").
+#: cause and the same equalities against a705632b ("PRISMA-WO2 identity"); and by part 2
+#: (`methods/native.py`, `methods/isotherm.py`; 5c333187 -> 530eb2dd): F1 a6608b8d -> 99735123, F5D
+#: 9b971b01 -> 82aa6775, against 9430faae ("PRISMA-WO2 identity (part 2)").
 PRISMA_MOVED: Final = {
-    "F1-cold-1": "a6608b8daeee4ab41264b999604492202bc76bad3323f8984b3e3cecccff9ee2",
-    "F1-replay-1": "a6608b8daeee4ab41264b999604492202bc76bad3323f8984b3e3cecccff9ee2",
-    "F5D-cold-1": "9b971b0101adb126eaf98903272f145344e55eba2591a848dcbde9fba64f806c",
+    "F1-cold-1": "997351232785626a6230d60c95bd88a545a057bdef6b3d593f166c2caf740edb",
+    "F1-replay-1": "997351232785626a6230d60c95bd88a545a057bdef6b3d593f166c2caf740edb",
+    "F5D-cold-1": "82aa677511eef25a9efe9559000e415d366136b4e4744b09d984f7c5f64506c3",
 }
 STAB1_X_MOVED: Final = {
     "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",
