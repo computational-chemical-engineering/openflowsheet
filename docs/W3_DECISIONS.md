@@ -1860,7 +1860,72 @@ Base 6c910e65. Thread pins 1; battery logs `~/.cache/line07/wo3b-step0/`, `~/.ca
   is a new small helper; `phase_check.py` no rise). vs main: FAIL 1836.40 -> 1931.30 over 29 files, the branch's
   earlier work orders (`phase_check.py` 223.2 -> 230.3 already at 6c910e65); no rise from this step.
 
-### Where WO3b stopped (context cap; step 1 not started)
+### W3-WO3b step 1 (first engineer of LINE07-W3-WO3b-1), commits fc8f01ff, 23c1e4b2, b03870cf, 6bfe882c
+
+- **Unit** `std/component_separator.py` (fc8f01ff): §2.2's rows in the order of `zero_flow_forms.json`
+  (`sep_top[c]` x C, `sep_bot[c]` x C, `sep_p_top`, `sep_p_bot`, `sep_energy`); `split_top` ids
+  `<U>~p[split_top][<c>]` (f-string after `owned_id`, as the probe; no `material.vid` import); forms
+  `top_dormant`, `bottom_dormant`; `reactivation` `unit_code` on both outlets; coverage block X10G §5.2-5.3
+  (`split_top {from: bases}`, `p_top`/`p_bottom` ratio 1 of `feed.P`, specs `beta_top` 1 on O1, `beta_bottom` 0 on
+  O2, Q free). `registry_sha256` 141ebd58 -> f816f59a -> **eb5b3805** (std table 733e6be5 -> af5bbad5; the second
+  move is the module's self_sha256 after a mypy fix, 23c1e4b2); descriptors 96 -> 97 and the std set in
+  `test_f1_legacy_builtins`; `without_PERF2` leaves the unit out (`W3_UNITS`). `COMPILER_SHA256_PIN` unmoved.
+- **DECISION W3-WO3b-1** *The separator's start* (b03870cf, isolated). A unit with two `unit_code` outlets left both
+  unseeded: T-100 and T-101 refused `initializer:cycle` (measured). `_separator_start` in `v2_compiled_run.py`
+  (branch on the model id, as the machines'): amounts the split rows' products (exact at x0), P the pressure
+  parameters, ĥ the §2.2 reactivation rule (XP point of a derived spec on the detached sibling, as `_flash_start`'s
+  R1-1 target; dormant: ĥ_I; duty mode: from `sep_energy`), Q its spec else `sep_energy`'s. The unit's `reseed` is
+  (Q + ṁ_I ĥ_I − ṁ_other ĥ_other)/ṁ in every mode (as W3-WO2b-3). Alternative: a unit `start` member (a D1 interface
+  change). Reversible by reverting b03870cf.
+- **STOP W3-WO3b-S1 (design lane): the verifier cannot reopen a β-edge claim.** Both unit solves converge (T11
+  246.71306226037422 K, rel 1.6e-16 to VCM.A6; T14 305.38521528149244 K, rel 8.2e-15), then `certify` raises
+  `LinAlgError: Singular matrix` in `compiled_checks` -> `open_claimed(S_top#xp)` -> `flash.claimed_flash` ->
+  `_equilibrium` -> `multiphase.implicit_rows` (`phase/multiphase.py:1132`). `claimed_face` returns `incipient=None`
+  (`_closure(..., None, ...)`), so the PBETA rows at a β ∈ {0, 1} edge lack the incipient slot. Not C = 1 only: T-100
+  in duty mode with the bottom (stream 12, C = 2, β 0) alone fails the same way. No route run with a β-edge X-form
+  spec had been certified before (WO3a tested the material layer, WO3c `phase_check`). Blocks row 5 items (2), (3)
+  and E-F6-4's VERIFIED rows (the coverage case uses β specs). Question: what does ADR 0081 D2's claimed path do at a
+  β edge: (a) the claim carries the incipient phase (W), (b) the verifier re-solves W at the claimed (T, P) (a Newton
+  step on the claimed path), (c) the claimed path builds no implicit rows (the verifier reads values only)? My default:
+  (c) if no certificate check reads the rows, else (b). Not built (phase logic; CH07 files).
+- **Q-R5-2** (measured, not yet a test): every `evaluate`/`open`/`settle` of `S_top#xp`, `S_bottom#xp` at T-100 and
+  T-101 saw x[β] bitwise β* (one value each: 0x1p+0, 0x0.0p+0). **Q-S1-2:** T-100 12.65 s to the certificate (the C = 2
+  bubble edge S_bottom: 43 TP flashes per opening, and 43 more at the start's detached opening of the same point:
+  87 TP flashes in the run), T-101 0.92 s (both edges C = 1, X09's saturation route, 0 TP flashes). The start doubles
+  the edge cost: a PERF item if the case's wall clock matters (§17.9's default).
+- **Finding W3-WO3b-F1 (stale pin before this WO):** `tests/test_perf2_reconstruct.py::
+  test_the_canonical_certificate_digest_is_the_bundles_bytes` fails at 6c910e65, cd573657 and d5a58172 alike (F1
+  3abb3a52 against `MERGE_W3_X09_MOVED` f2b1546d, F5D 0e746e9f against 34b5a719; x c57f3626, 89227638 unchanged);
+  this WO does not move it (F1's bundle at d5a58172 and at the head: every artifact leaf equal except the registry
+  snapshot and the manifest digests carrying it). Not re-pinned here; the PERF chain's owner re-takes it.
+
+- **DECISION W3-WO3b-2** *Code health.* `codehealth diff --base d5a58172 --head 6bfe882c`: `DIFF FAIL`, 2 touched
+  files, debt 218.90 -> 222.90, all in `application/v2_compiled_run.py` (`_separator_start`, `_outlet_target`; the new
+  unit module scores 0). Cause: the start must sit beside `_flash_start`/`_TearSeeding` it reuses. Paydown: move the
+  route's unit starts (`_flash_start`, `_unit_code_start`, `_separator_start`) into one `application/v2_start.py`
+  (an S19-style move, numerics bitwise); or revert with W3-WO3b-1 if the design lane picks a unit `start` member.
+- **Battery at 6bfe882c** (thread pins 1, `run.sh`, log `~/.cache/line07/wo3b1-f6w3.log`): `tests/f6` + `tests/w3` +
+  f1 identity/legacy builtins: 918 passed, 2 xfailed, **10 failed**, all the 13th-std-unit pins that W3-WO2b's
+  59e297d0 re-took for the 12th and that wait for the coverage step: `test_admission_sides` (2), `test_binding`
+  (validation context), `test_coverage_cases::test_check_on_the_builtin_registry`, `test_coverage_ci` (4: matrix and
+  E-F6-9 generator, no separator rows or registration row yet), `test_vr2_reconciliation::rc10`, `test_w3s1_grammar`
+  (`len(std) == 12`). `registry_builtin --check` clean; f1 identity and legacy builtins pass; ruff and mypy clean on
+  the touched files. Not run yet: f5, x09, x08, surface suites, F0, `coverage_matrix --check`, `doc_pages --check`.
+
+### Where WO3b-1 stopped (context cap), resume here at head 6bfe882c (+ this log)
+
+Done: the unit and its registration; the route start (W3-WO3b-1); item (4) (`test_4_split_top_without_vc_is_refused`,
+passes); Q-R5-2 and Q-S1-2 measured (above). **Blocked by STOP W3-WO3b-S1:** items (2) and (3) VERIFIED and E-F6-4's
+`built`/VERIFIED rows; do not work around it (no T-spec substitute in the registered cases). **Not blocked, left:**
+item (1) (rows at the registered doubles, the reactor test's `_rows`/`_registered_state` pattern; parameter ids
+`T-100~p[split_top][<c>]`), item (5) `tests/w3/test_w3_heaters.py` (four heaters in T mode, TP points only), item (6)
+E-F6-9 (hand-built T-100 case as the reactor's `_e_f6_9_case`; spec ids `S_top`, `S_bottom`, `Q`; blocks 17/17, 16/16;
+`zero_flow_coverage.py` `REGISTRATION_ROWS` gains the separator), the bases sub-entries `units.std.component_separator`
+(`split_top` per X10G §5.3: lights 1, heaviest 0; single-component methods 1), `coverage_matrix.py --write` (its
+VERIFIED rows wait for S1), the 10 pins above, Q-R5-2 as an assertion (the `q.py` hook: wrap `MaterialModel.evaluate`,
+`open`, `settle` for `*#xp`, x[β] = inputs[-2]), then the full row 5 battery and F0.
+
+### Where WO3b stopped before step 1 (context cap; superseded by the entry above)
 
 Step 1 (row 5) is untouched: no file of it exists. Q-R5-2 and Q-S1-2 need the separator and are not measured.
 A fresh engineer resumes at **step 1, item (1)** on head a4c96cd6. Anchors:
