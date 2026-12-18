@@ -1539,3 +1539,60 @@ Commits 51bbe087 (unit, registry), 89dbd5a3 (coverage, E-F6-9 generator), f7f77e
   W3 amendment card U-2 (a) (HR1-Q1, proposed text in §16.4). No numeric change, no frozen interface change.
 - **DECISION W3-HR1-2** *Section number.* The brief asks for "§14"; §14 (design round 3) and §15 (round 4) exist, so
   the ruling is §16. Nothing else is renumbered.
+
+## W3-HR1-WO (the verifier reads held roots on their branch; (γ) compares read branches; rulings §16.6; Opus; brief `docs/briefs/LINE07-W3-HR1-WO.md`), 2026-12-18
+
+- **Commits.** Part A a70079f7: `verify/audit.py` `read_branch`, `on_branches` (exported); FL1 `_gamma(new, base, face)`
+  compares §16.3's b, the 6 call sites pass `WH` (A2, A16), `W1` (A9 x2, A10), by `which` (A13); X09 out-of-box
+  `_gamma(route, core, face)`, the `HELD` table (HR1.A2) and `test_x09_hr1_gamma_fails_on_another_branch` (HR1.A3, 2 cases:
+  the assertion text is `([2], [0])` at NH3 10 Pa, `([2], [None])` at CH4 1e5 Pa). Part B 81b1e969: claim check cause
+  `root` through `held_root`; `_many`'s stability phases carry `active`'s read index; `_claimed` reads each phase through
+  `_read_index` (`root_absent: no root <r> at T=.., P=..` on None, reported `unsupported` by `audit_checks`);
+  `audit()` maps both sides of `audit.rediscovery` and `audit.stream_point` (parent before slicing) by `_on_branches`;
+  tests HR1.A4 (`test_x09_route.py`), HR1.A5-A7 (`tests/w3/test_w3_hr1_reads.py`, 4 cases).
+- **Pre-fix controls at a0e193cf (= cf8664c7's code)**, the new tests run there (A7 needs `on_branches`, not run):
+  HR1.A4 FAILED: ("completed", "CONVERGED", "FAILED"), rows `state_point.compressor#isen` fail `claim_unbound(root)`,
+  `residual.all` unsupported `fresh residual: invalid_trial_state`, `phase_admissibility.compressor#isen.*` unsupported
+  `claim_unbound`; the wrapper mapped (0, 2) twice. HR1.A5 1e5 and 1e6 Pa FAILED: roots (2,) `unsupported
+  tpd_unanswered(FLUID)` against (0,) `pass` `local search; global stability not established`. HR1.A6 FAILED the same
+  (so A6 does test the fix). After: all three pass, equal rows, result `pass`; the pass rows carry no value (None), so
+  "bitwise in value" compares None with None.
+- **Acceptance (at 81b1e969).** `tests/x09` 118 passed; `tests/w3` + `tests/f6` 855 passed, 3 xfailed; `tests/f5` 689
+  passed, 1 skipped, 13 xfailed; `tests/x08` 42 passed (cf8664c7's count, measured at a0e193cf: 42 passed); surface
+  suites 2555 passed, 28 skipped; F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42);
+  `tests/test_f1_builtin_identity.py` 6 passed, `registry_builtin.py --check` clean (registry_sha256 141ebd58...);
+  no `COMPILER_MODULES` file touched (`tests/f6/test_structure_v2.py` holds `COMPILER_SHA256_PIN`); whole-tree `ruff
+  check .` and `ruff format --check .` clean; mypy on `verify/` clean. Part A alone: `tests/x09` +
+  `tests/f5/test_fl1_early_union.py` 176 passed (117 + 59).
+- **DECISION W3-HR1-WO-1** *`_claimed` reads `single` slots only.* Step 4 says "per phase one face evaluation"; a `split`
+  family's root stays 0 unevaluated (`_read_index` returns it), so no `split` audit can turn `root_absent` where it did
+  not before (the reading that changes no existing byte). Alternative: evaluate `split` too, as `_many` does. Reversible
+  by dropping the `single` argument.
+- **DECISION W3-HR1-WO-2** *Code health.* `codehealth diff --base a0e193cf --head HEAD`: 3 touched files, debt 441.00 ->
+  443.30 (`phase_check.py` 224.2 -> 227.2: `_claimed` 13 -> 16 for the read and its refusal in the loop;
+  `v2_certificate.py` 214.8 -> 214.1; `audit.py` unchanged 2.0). The first cut was 449.9; the helpers `_read_index` and
+  `_on_branches` took it to 443.3. Paydown item: `_many` and `_claimed` copy the same claim preamble (families, face,
+  compositions, roots, supports); one shared helper removes the rise. `--base main --head HEAD` (all of W3): 25 files,
+  1689.40 -> 1756.70 (`phase_check.py` 223.2 -> 227.2, `v2_certificate.py` 214.8 -> 214.1).
+- **Step 5, the remaining held-root reads in `verify/`** (13): `audit._same` compares `on_branches` labels (callers map);
+  `phase_check._many` `active` (held_root, 443-452) and its uses in equilibrium and spec (read indices); `_many`'s
+  `phases`/`claimed` (read indices, fixed here); `_not_canonical` 637 (read indices) and 641 (stored-integer inequality
+  on the absent path, HR1-Q2's item, unchanged); `_closed_forms` and `_stability_many`'s reference (`phases[0]`, a read
+  index); 803 `witness_found.root` (reason text, an index `tpd_search` returned); `_roots` 849-856 (held_root; the
+  stored integer only in refusal text); `_roots.trials` (enumeration of present roots); `_claimed` (`_read_index`, fixed
+  here); `tangent_plane._ln_phi` 61 (the reference's read index or None -> least-Gibbs); `tpd_search` 260, 460, 661, 674
+  (`ClaimedPhase.root`, built only by `_many` and `_claimed`, read indices); `v2_certificate` claim check (held_root,
+  fixed here) and 1162-1175 (stored integers into `PhasePoint.roots`, read downstream through `held_root`).
+- **HR1-Q2 counter probe** (diagnostic, an instrumented copy of `multiphase.py`/`phase_check.py` in a scratch worktree,
+  never committed; events in `~/.cache/line07/w3hr1/q2_<suite>.jsonl`). At each stored-integer comparison between slots
+  of different provenance whose model is equal and composition within τ_comp (`_spec_bracket`'s incipient `extra`,
+  `_bracketed`'s union, `_early_union`'s G2 pairs, `phase_check` 641), b of each side at its own (T, P):
+  178 decisive comparisons over `tests/f5` (166), `tests/x08` (1), `tests/w3` (0), `tests/x09` (11), every suite
+  passing under the probe (689 passed 1 skipped 13 xfailed; 42; 194 passed 1 xfailed; 118). **Integers differ while the
+  branches agree: 0** (HR1-Q2's count; its default holds, nothing built). Integers equal and branches equal 145
+  (`spec_extra` 31, `_bracketed` union 16, G2 98); integers differ and branches differ 12 (union 4, G2 8), where the
+  stored and the read comparison agree. Recorded for the design lane, not asked by Q2: **integers equal while the
+  branches differ: 21, all at `_early_union`'s G2** (f5 12, x09 9; e.g. held 0 at 150 K on the bottom of three roots
+  against held 0 at 1500 K on a lone top root, branch 0 against 2, at 101325 and 1e6 Pa; in f5 e.g. 200 K against
+  1000 K). G2 pairs those ends as one slot by (model, stored root); the probe does not show whether a G2 pass then
+  changes an answer (every test passes), only that the pairing crosses a branch. `phase_check` 641: 0 events.
