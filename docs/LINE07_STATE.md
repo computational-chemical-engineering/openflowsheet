@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-18, 08:30Z; see Next action for the current state, clock `date -u`)
+## Position (2026-12-18, 12:55Z; see Next action for the current state, clock `date -u`)
 
 - 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1122**
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
@@ -79,16 +79,23 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 12:20Z): **W3-WO3a-R** (opus-engineer, brief `docs/briefs/LINE07-W3-WO3a-R.md`,
-wp/W3 c8080768; rulings §17 PASS). Judge on W3S1.A1-A12; spot-check T at stream 12. Then W3-WO3c (§17.7, Opus), then
-WO3b. W3 card batch gains §17.5's ADR texts (0064 Am. 6; 0065 Am. 9 erratum rows 3, 5) and Q-S1-1, Q-S1-5. **PRISMA CI 50283279375** at wp/PRISMA
-07146909 (fix PRISMA-CI-1 for the x04 reference; the red run 50263715362 cancelled). A background waiter may notify;
-if not: `gh run view 50283279375`, poll <= 300 s. Green on four legs: merge wp/PRISMA into main (merge commit,
-standing approval), then on main F0, whole-tree ruff + format, `scripts/registry_builtin.py --check`, f1 tests,
-`tests/test_x04_display_core.py`; push main with
+Running at this write (12-18 12:55Z): **no agent.** Only **PRISMA CI 50283279375** at wp/PRISMA 07146909 (fix
+PRISMA-CI-1, the x04 reference; started ~11:25Z, about 2.5-5 h). Its waiter shell does not survive into the new
+context's knowledge: check `gh run view 50283279375 --json status,conclusion,jobs` (poll <= 300 s, or start a waiter).
+Green on four legs: merge wp/PRISMA into main (merge commit, standing approval), then on main F0, whole-tree ruff +
+format, `scripts/registry_builtin.py --check`, f1 tests, `tests/test_x04_display_core.py`; push main with
 `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; remove the prisma
-worktree (PrISMa WO4/A21 waits for the user's Zenodo approval: a later small branch). Then wp/W3 merges main (expect
-the x04 reference and builtin-sha256 pins to need regeneration). Red: read failing lines only, Opus fix.
+worktree (PrISMa WO4/A21 waits for the user's Zenodo approval: a later small branch). Red: failing lines only, Opus fix.
+
+**First after the reset (both on W3's critical path, so two at once is allowed):** launch **W3-WO3c**
+(opus-engineer, brief `docs/briefs/LINE07-W3-WO3c.md`, wp/W3 62c68f7a) and **W3-R5** (specifier, brief
+`docs/briefs/LINE07-W3-R5.md`: a `dimensionless` nominal in F6_COMPILED_V1; blocks WO3b's βP case). Then WO3b (ADR
+0065 Am. 9 row 5, with R5's WO folded in if §18 says so), W3 close-out, reviewer, card, CI, merge. After PrISMa lands
+on main, wp/W3 merges main once more (expect x04_reference.json and builtin-sha256 to need regeneration).
+- W3 state: WO2a, WO2c, HR1-WO, **WO3a-S1 ruling (§17), WO3a-R PASS (62c68f7a)**. W3's reviewer batch: HR1-Q2 (21 G2
+  pairs in `_early_union`), W3-HR1-WO-2 (phase_check debt), WO3a-R A7 2.46e-7 at stream 7, R-3, R-4, R-6 (codehealth
+  +27.9 on touched files), W3-WO2c-3, -5. W3 card batch: §13.1, §14.3, §16.4 ADR 0081 sentence (U-2 (a)), §17.5 texts
+  (ADR 0064 Am. 6; ADR 0065 Am. 9 erratum rows 3, 5), Q-S1-1, Q-S1-5, and R5's if any.
 - X09 DONE (main 19626c66, pushed 7b81bc6a). W3-WO2b PASS (83d9fe8d).
 - W3-mergemain STOP resolved: **W3-HR1 PASS** (specifier, rulings §16, a0e193cf) and **W3-HR1-WO PASS** (Opus,
   wp/W3 7be63753: x09 118, w3+f6 855/3x, f5 689/1s/13x, x08 42, surface 2555/28s, F0 PASS, pins unmoved; spot-check
@@ -96,7 +103,7 @@ the x04 reference and builtin-sha256 pins to need regeneration). Red: read faili
   but different branches; no answer change shown), DECISION W3-HR1-WO-2 (phase_check `_claimed` debt +3.0, paydown
   item), ADR 0081 sentence §16.4 joins card U-2 (a) (HR1-Q1 default).
 
-**Done:** W3-WO3a launched 11:35Z. Formerly: write and launch **W3-WO3a** (Opus; brief `docs/briefs/LINE07-W3-WO3a.md` from ADR 0065
+Formerly (done): write and launch **W3-WO3a** (Opus; brief `docs/briefs/LINE07-W3-WO3a.md` from ADR 0065
 Am. 9 "Work orders" row 3, form of LINE07-W3-WO2c.md; wp/W3 head 7be63753, X09's code is in wp/W3). Then WO3b. If
 wp/PRISMA lands on main first, wp/W3 merges main once more before its push.
 

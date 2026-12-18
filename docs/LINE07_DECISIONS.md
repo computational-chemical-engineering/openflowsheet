@@ -4946,3 +4946,13 @@ it. P1 code complete; next PERF-6.
   `unsupported` in WO3a-R, real rows in new W3-WO3c (before WO3b). ADR texts (0064 Am. 6, 0065 Am. 9 erratum rows 3,
   5) go to the W3 card (Q-S1-1 default; Q-S1-5 split-face edge deferred, default). W3-WO3a-R launched (Opus, brief
   docs/briefs/LINE07-W3-WO3a-R.md).
+- 12-18 12:51Z: **W3-WO3a-R judged PASS** (opus-engineer, wp/W3 62c68f7a: 1a09172b flash, 88be464d R-4, e0fb1707
+  material/verifier/re-pin, 62c68f7a log). A1-A12 pass; spot-check A1 reproduced (stream 12 T 366.72242697504487 rel
+  1.55e-16; stream 7 rel 0.0). Gate: f5 689/1s/13x as baseline; f6+w3 879/2x (+23 tests, b25 xfail now passes);
+  x09+x08 160; surface 2555/28s; F0, registry, doc_pages, ruff clean; f5 prints bitwise. Re-pin COMPILER_SHA256_PIN
+  76de5411 -> 3fceeeca (only pin; units_v2/compile.py is hashed, contrary to §17.5's wording). Codehealth touched files
+  1320.50 -> 1348.40 (R-6, CH07 paydown). For W3's reviewer: A7 z/P column worst 2.46e-7 at stream 7 (above the 1e-7
+  report line, within 1e-6); R-4 (β* = 1 met judged by all slots counted; own commit); R-3 (A6 against Σ n_b).
+  Open design question R-5 (no `dimensionless` nominal in F6_COMPILED_V1; blocks WO3b's βP case): ruling brief
+  docs/briefs/LINE07-W3-R5.md. Next: W3-WO3c (brief docs/briefs/LINE07-W3-WO3c.md) and W3-R5, both on W3's critical
+  path, launched after the reset. Brief MG-TBETA 6.75e-9 was stale (prints 1.01e-08 at c8080768, unmoved).
