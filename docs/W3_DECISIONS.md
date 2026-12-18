@@ -2292,3 +2292,32 @@ FAIL P3 FAIL P4 met | LINE_SEARCH_FAILED FAILED, attempts 1, iterations [0], wal
   M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `registry_builtin --check` clean
   (97); `coverage_matrix --check` clean (156, 54/54 VERIFIED, classes 54/5/19/52/26); `doc_pages --check` up to date;
   whole-tree ruff check and format clean (1685 files). No table digest, registry digest, F0 row or outcome moved.
+
+## W3-S4 (ruling on FINDING W3-WO6b-F1, the βP edge's exactness under a rounding-level Newton step; W3 rulings §22; design lane `specifier`; brief `docs/briefs/LINE07-W3-S4.md`), 2026-12-19
+
+At a9708a3f. Falsifier: a throwaway patch of `numerics/newton.py` in a scratch copy of `src/` (never committed), run
+from a mirror of the worktree through `run.sh` (`w3-s4-probe`, `w3-s4-sd-patched`, `w3-s4-sd-base`; logs
+`~/.cache/line07/w3-s4-*.log`); diagnostics, not gate evidence; numbers in rulings §22.1.
+
+- **Measured.** With K03 §5.3 (e) (a closed singleton row's step entry discarded to `+0.0`): `SUMMARY q7_probe P1 PASS
+  P2 PASS P3 PASS P4 met | CONVERGED VERIFIED, attempts 1, iterations [2], wall 24.8 s`; n_EDC at 7, 15, 16
+  134.39773925925928 (worst abs 2.842170943040401e-14 from 134.39773925925926). Iteration 0 had 41 closed singleton
+  rows, 7 nonzero entries (beta_11 −1.54e-16, beta_12 −7.80e-19, beta_14 3.86e-17, T_7/T_8/T_9 ≤ 1.23e-16 K, `S12~P`
+  4.77e-12 Pa on `T-100.sep_p_bot`). Start digests 54/54 bitwise equal to the unpatched a9708a3f; the rule fired there
+  on 2 of 21 Newton iterations (5 feed-amount entries, |d| ≤ 1.14e-18), none changing a trial point. Cost 76 µs per
+  call (n 136). The failing path is `newton.py` `_line_search`/`_rejection`, not `anderson.py`.
+- **DECISION W3-S4-1** *The ruling (§22.2).* The engineer's (a) as a generic Newton-core rule, K03 §5.3 (e): for a
+  row with exactly one nonzero `J_rk` (unscaled, duplicates summed) and `F_r == 0.0` bitwise, `d_k := +0.0` with its
+  record, before `_bound_aware_step`. Exact (row `r` alone gives `d_k = 0`), no tolerance, no new interface;
+  `_edge_solve` unchanged. Rejected (§22.4): (b) a band in `_edge_solve` (function/Jacobian mismatch inside the band,
+  a tolerance, moves `COMPILER_SHA256_PIN`); (c) the X input out of the unknowns (shapes, ids, replay of every β case;
+  ADR 0065 C3/D4); a reduced factorization (moves every LU); `−F_r/J_rk` for `F_r ≠ 0` (unneeded, unmeasured).
+- **DECISION W3-S4-2** *Identity (§22.5).* Moves: the VCM case FAILED → VERIFIED. Cannot move: `COMPILER_SHA256_PIN`,
+  `model_version`, registry digests (`numerics/` is outside `COMPILER_MODULES`). The rest is W3-S4-WO's census and
+  gates; a gate move the census attributes to the rule invokes the pre-ruled fallback S4-a′ (`Problem.exact_columns`,
+  default empty, listing the derived `vapor_fraction` inputs), logged, not a STOP.
+- **DECISION W3-S4-3** *ADR (§22.5).* None. K03 §5.3 (e) (§22.3's text, Proposed) and one register row join the W3
+  card batch (Q-S4-3). §17.4 item 4 gets the erratum of §22.5; Q-R5-2 closed (answered no; remedy (e)). Q-S2-2: the
+  default stands, no variant (§22.6); beta_12 (C_active 2, β* = 0) certifies in the flowsheet.
+- **DECISION W3-S4-4** *Work order (§22.7).* W3-S4-WO on `wp/W3`, Opus: step 1 code and `tests/test_k03_pinned_step.py`
+  (W3S4.A1, A8, A10, A11), step 2 docs (A12), step 3 gates, census, then the Q7 probe rerun (A2 to A7, A9).

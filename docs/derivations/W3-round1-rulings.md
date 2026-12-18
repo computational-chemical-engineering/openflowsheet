@@ -2209,3 +2209,188 @@ problem); (iv) one table entry removed: A1 fails C7 "matched by 0 entries" and A
   base and its C4 restatement have been stale since W3-WO2b. *Default:* W3S3.A9.
 - **W3-S3-F3** (information): on `composed.pr-c1-v1` the separator's T-mode top point (C_active 4, TP) is UNVERIFIED
   with `phase_admissibility.t_top#xp.stability` `unsupported` (`trial_search_refused`): typed, not silent; no action.
+
+---
+
+## 22. W3-S4 ruling: the βP edge's exactness under a rounding-level Newton step (FINDING W3-WO6b-F1)
+
+Design lane (`specifier`), brief `docs/briefs/LINE07-W3-S4.md`, at `wp/W3` a9708a3f, on FINDING W3-WO6b-F1
+(`docs/W3_DECISIONS.md`, `## W3-WO6b`). Authorities read, none edited: §17.4 (items 3, 4), §18.8 (Q-R5-2), §20.9
+(Q-S2-2), §15.4 (the trial map), `docs/derivations/K03-solver-spec.md` §5.3 with its amendments (R-064, R-782,
+R-1085, R-1086), `material/model.py` `_edge_solve`, `numerics/newton.py` `solve_newton`, `_line_search`,
+`_rejection`, `_bound_aware_step`, `_released`, `_exact_targets`, `units_v2/compile.py`'s docstring (the `<S>#spec`
+row). The falsifier is a throwaway patch of `numerics/newton.py` in a scratch copy of `src/` (scratchpad, never
+committed), run from a mirror of the worktree with `PYTHONPATH=<scratch>/src:<mirror>:<mirror>/scripts`, thread pins
+1, through `run.sh` (`w3-s4-probe`, `w3-s4-sd-patched`, `w3-s4-sd-base`; logs `~/.cache/line07/w3-s4-*.log`). Its
+numbers are diagnostics, **not gate evidence**; W3-S4-WO's are.
+
+| # | Ruling (one line) | WO |
+| --- | --- | --- |
+| S4-a | The engineer's (a), as a Newton-core rule: K03 §5.3 **(e) pinned components**. A row whose only nonzero Jacobian entry is `J_rk` and whose residual is exactly `0.0` fixes the exact Newton step on `k` at `0.0`; the factorization's rounding there is discarded, with its record. Generic, exact, no tolerance, no new interface | W3-S4-WO |
+| S4-b | (b) a rounding band in `_edge_solve` and (c) the X input out of the unknowns are **rejected**; so are "hold the input fixed" (a reduced factorization), the `−F_r/J_rk` extension for `F_r ≠ 0`, and an opt-in column list (kept only as the pre-ruled fallback S4-a′) | — |
+| S4-c | Identity: measured, 54/54 start digests bitwise unchanged under the rule; the VCM case moves FAILED → VERIFIED (intended); `COMPILER_SHA256_PIN` and `model_version` cannot move (`numerics/` is outside `COMPILER_MODULES`). The rest is the WO's census and gates | W3-S4-WO |
+| S4-d | No ADR amendment. The normative text is a K03 §5.3 (e) amendment and one register row, for the W3 card batch; §17.4 item 4 and Q-R5-2 are closed here | W3-S4-WO |
+
+### 22.1 Measured
+
+| What | Number | Source |
+| --- | --- | --- |
+| The failing path | `numerics/newton.py` `_line_search` → `_rejection` (`status != "ok"` → `invalid_trial`), not `anderson.py` (its `_search` is the twin, not on this path); 21 trials, `step_halvings_max + 1` | code read; WO6b trace |
+| The spec row's shape | `<S>#spec` is `target − <S>~p` (`units_v2/compile.py` docstring): one nonzero entry, `J = 1.0`, in column `<S>~x[X]`; at the start `F = 0.0` exactly (C3: the X input starts at the spec's value) | code read; WO6b P1 |
+| β\* at the four points | beta_11 1.0, beta_12 0.0, beta_14 1.0, beta_15 0.0 (§17.1 `pf`; WO6b's messages "edge 1.0", "edge 0.0") | §17.1 |
+| The LU's entries on closed singleton rows, VCM iteration 0 (scratch counter) | 41 such rows, 7 nonzero entries: beta_11 −1.543940671868855e-16, beta_12 −7.802565477547003e-19, beta_14 3.857520550453737e-17, T_7 2.713908812560754e-17 K, T_8 −1.2292062179324282e-16 K, T_9 −1.5860931534915357e-17 K, `S12~P` (row `T-100.sep_p_bot`) 4.7730882230700156e-12 Pa. Of these, beta_11's changes the trials at α = 1 and 0.5 (1 − 1.54e-16 and 1 − 0.77e-16 round to 0.9999999999999999, WO6b's message) and beta_12's every trial (0 + α d ≠ 0); the others are below half an ulp of their component | `w3-s4-probe`, pin log |
+| Iteration 1 | 43 rows, 4 nonzero entries, all ≤ 3.2e-25 in magnitude (beta_11 −1.85e-31, beta_12 7.96e-32, beta_14 −2.53e-30, `S12~P` −3.16e-25) | same |
+| **The falsifier: the VCM probe with (e)** | `SUMMARY q7_probe P1 PASS P2 PASS P3 PASS P4 met \| CONVERGED VERIFIED, attempts 1, iterations [2], wall 24.8 s \| Q7 closed: EO suffices, D-S2 stands, WO6 continues`; walls solve 14.3 s, certify 3.6 s; n_EDC at 7, 15, 16 = 134.39773925925928 each (reference 134.39773925925926, worst abs 2.842170943040401e-14); no failing check; at beta_12 (C_active 2) every row passes, `saturation` −1.22e-15 against 1e-8 | `w3-s4-probe`, `<scratch>/q7-s4.json` |
+| Without (e) (WO6b, de043117) | LINE_SEARCH_FAILED, 0 iterations, 21 `invalid_trial` | WO6b |
+| Identity, start digests (54 admitted cases; x0, x, status, refusals) | **54/54 bitwise equal** between the scratch patch and the unpatched a9708a3f (`sd-patched.json` vs `sd-base.json`). The rule fired in that run on 2 of 21 Newton iterations, 5 entries, all on feed-amount spec rows `n_F1_<c>#spec` (`F1@mixed~n[CH3OH]` −1.1317725574150785e-18, `[H2O]` 4.96e-20, `[C2H5OH]`), none of which changed a trial point | `w3-s4-sd-*` |
+| Cost | 76 µs per call (n = 136, nnz 1626, one CSR pass and two `bincount`s) against about 7 s per VCM Newton iteration | timeit, offline |
+
+### 22.2 Ruling S4-a: K03 §5.3 (e), pinned components
+
+1. *The rule.* After the scaled step is solved and unscaled, and **before** `_bound_aware_step`: for every row `r`
+   whose row of `J` (the unscaled matrix the core assembled, duplicate entries summed) has exactly one nonzero entry
+   `J_rk`, with `F_r(x) == 0.0` bitwise, if `d_k != 0.0` then `d_k := +0.0` and the scaled step's entry `k := +0.0`.
+   Every comparison is exact.
+2. *Why it is the exact step.* The factorization just succeeded, so `J` is nonsingular (R-064's premise), and row `r`
+   of `J d = −F` reads `J_rk d_k = −F_r = 0`. No other row enters: `d_k = 0` exactly, whatever the rest of `J`. The rule
+   discards only the factorization's rounding, as R-064 does on `Z*` and R-1085 on an exact `+0.0` target.
+3. *What it guarantees.* A component that starts an attempt on a closed singleton row stays bitwise at its value at
+   every trial and every iterate of that attempt: `x_k + α·(+0.0) = x_k`, `normalize_zero` keeps it, the §15.4 trial
+   map moves only `specific_enthalpy` carriers, the terminal refinement (ADR 0018) takes its extra step through the
+   same loop, and `F_r` stays `0.0` because `x_k` does. So §17.4 item 4's "β is pinned by the specification row" holds
+   at every evaluate of a Newton attempt, not only at a converged one; Q-R5-2's property becomes a property of the
+   core instead of an accident of one LU.
+4. *Interaction with §5.3.* α_max, the landing set, the release (R-064, R-782), (c) and (d) all read the pinned
+   direction; a pinned `k` has `d_k = 0`, so it is never a crossing, a landing or a target candidate. `solve_newton`'s
+   `targeted` test compares against the pinned direction, so (c)'s record logic is unchanged. A pinned component on
+   a bound is also in `Z*` when `Z*` applies; both give `+0.0`.
+5. *Where it lives.* `numerics/newton.py`, one helper `_pinned_components(direction, residual, jacobian) ->
+   tuple[int, ...]` (the indices to zero, ascending) called in `solve_newton`'s loop. The core stays ignorant of
+   thermodynamics: the criterion is the matrix's and the residual's bits. `material/model.py` is not touched:
+   `_edge_solve` keeps its bitwise test and its `SetChangedError`, which stays the typed refusal for any path that
+   moves β (§22.6 Q-S4-1).
+6. *Generalization.* It applies to every closed singleton row of every problem the core solves: the v2 compiler's
+   `<S>#spec` rows (`{variable}` and `{derived}` targets alike), unit rows of the same shape (`T-100.sep_p_bot`
+   measured), the legacy problems' spec rows. This is the generalization the brief asks about, and it is wanted: the
+   discarded entries are rounding wherever they occur.
+
+### 22.3 K03 §5.3 (e), text for the W3 card batch (the WO writes it into K03 §5.3 as Proposed; not written here)
+
+> *Amended 2026-12-19 (Proposed; design lane, W3 rulings §22; register R-<next>; W3 card batch).* **(e) Pinned
+> components (R-<next>).** After the step is solved and unscaled, and before α_max is computed, every component `k`
+> for which some row `r` has exactly one nonzero Jacobian entry, `J_rk` (the unscaled `J`, duplicate entries summed),
+> and `F_r(x) == 0.0` bitwise, takes `d_k := +0.0` when `d_k ≠ 0.0`, and the step record's entry `+0.0` with it.
+> `J` is nonsingular (its factorization just succeeded), so row `r` alone fixes the exact Newton step on `k` at zero;
+> only the factorization's rounding is discarded, as R-064 discards it on `Z*`. No tolerance: a row with `F_r ≠ 0.0`
+> or a second nonzero entry is untouched. α_max, the landing, the release, (c) and (d) read the direction so taken. A
+> component that opens an attempt on such a row therefore stays bitwise at its value at every trial and iterate of
+> the attempt unless the problem's `trial_map` moves it.
+
+### 22.4 Alternatives rejected
+
+- **(b) A rounding band in `_edge_solve`, evaluated at the edge.** The point would be evaluated at a β other than
+  x's: inside the band the residual is flat in β while the Jacobian carries the one-sided β column (§17.4 item 3),
+  so `J` is not the derivative of `F` there (CLAUDE.md: the same function at the same state). It is a tolerance
+  where an exact criterion exists (R-1085's rejected (iv)), Q-R5-2's default forbids it ("never a clamp or a looser
+  tolerance"), the band's width has no derivation (1 ulp at β\* = 1 is not 1 ulp at β\* = 0, where 7.8e-19 arrived),
+  a replay would have to reproduce the band, and it moves `COMPILER_SHA256_PIN` (`material/model.py` is a compiler
+  module).
+- **(c) The X input out of the unknowns.** It changes variable ids, row ids and the problem's shape for every case
+  with a derived β spec (the separator's coverage case among them), so its digests and replay bundles move; it
+  rewrites sheet C3 and the specification check's `x[<S>~x[X]] − r/J` reading (ADR 0065 D3, D4, Amendment 6): an
+  ADR-level change for a defect that is rounding.
+- **Hold the input fixed inside the factorization** (eliminate the pinned rows and columns before the solve). The
+  same step in exact arithmetic, but a different matrix: the LU, its record (`nnz_l`, `nnz_u`, the U diagonal) and the
+  other components' rounding move in every case with a spec row, whether or not the rule would have fired.
+- **`d_k := −F_r/J_rk` for `F_r ≠ 0.0`.** Also exact, but not needed (every derived X input starts on its spec, C3)
+  and its footprint is unmeasured: it would change trajectories wherever a variable spec opens off its target.
+- **An opt-in list of exact columns on `Problem`.** A new field and a v2 wiring for a rule that is exact everywhere and
+  measured neutral on 54 cases. Kept as the fallback S4-a′ (§22.5) only.
+
+### 22.5 Identity (S4-c)
+
+- *Cannot move:* `COMPILER_SHA256_PIN` (4c026e7a…), `model_version`, `registry_sha256`, every table digest: no file in
+  `COMPILER_MODULES` or the registry is touched. No frozen interface (`docs/interfaces-frozen.md`) and no trace or
+  manifest schema changes; `Problem` gains no field.
+- *Moves by design:* the VCM case (W3 registration §8), FAILED → VERIFIED. It pins nothing yet (WO6b recorded the run
+  `failed`).
+- *May move, and where:* a run's bits change only where an entry the rule zeroes would have changed a trial point
+  (`x_k + α d_k ≠ x_k`) or was the maximum of the step record (`step_inf_scaled`). Measured: neither happened in the 54
+  start digests (§22.1). Everything else is W3-S4-WO's gates and census (W3S4.A4 to A9).
+- *Pre-ruled fallback S4-a′:* if a gate shows a moved pinned number, digest or outcome that the census attributes to
+  the rule, the engineer restricts (e) to the components the problem lists in a new `Problem.exact_columns:
+  frozenset[str] = frozenset()` (empty: today's path, bit for bit), the v2 compiled problem listing its derived
+  `vapor_fraction` X inputs, reruns the gates and logs the moved item, its cause and the switch as a DECISION. That
+  is not a STOP. A move that persists under S4-a′ is a STOP to the design lane.
+- *ADR (S4-d):* none. The normative text is §22.3 (K03 §5.3, as R-1085 and R-1086 were) and one register row, for the
+  W3 card batch beside §17.5's, §19.5's, §20.6's and §21.6's. Erratum here: §17.4 item 4's last sentence reads "β is
+  pinned by the specification row, and K03 §5.3 (e) keeps it at β_b bitwise at every trial and iterate of a Newton
+  attempt that opens there, so a run reaches only β_b". Q-R5-2 is answered: no, not in a 16-stream LU (WO6b); the
+  remedy is (e), not a clamp. No ADR text carries §17.4 item 4 (searched `docs/adr/`).
+
+### 22.6 Q-S2-2
+
+The default stands; no variant is needed for W3. This case has no C_active > 1 dew edge (stream 7 is T-specified).
+With (e) it certifies a C_active = 2 bubble edge inside a flowsheet (beta_12, every row `pass`) and two C_active = 1
+dew edges (beta_11, beta_14), so S1-a's incipient rows at both signs `s = ±1` are exercised in the flowsheet; what
+stays untested in one is the extra-slot character test at β\* = 1 with C_active > 1, for which §17.1's stream-7 unit
+check (A1) stands. Q-S2-2 stays open with its default.
+
+### 22.7 Work order W3-S4-WO
+
+On `wp/W3` at a9708a3f or later. Opus (Newton core). One code commit "W3-S4-WO: K03 §5.3 (e) pinned components", one
+docs commit (K03 §5.3 (e) as Proposed from §22.3 verbatim, the register row R-<next>, the log), then the probe rerun.
+`reviewer` with W3's pass. Run as the brief's environment; long runs through `run.sh`.
+
+| Id | Scope, files | Acceptance | Order |
+| --- | --- | --- | --- |
+| step 1 | `src/openflowsheet/numerics/newton.py`: `_pinned_components` and its call in `solve_newton` between `unscale_state` and `_bound_aware_step` (zeroing `newton_direction` and `step_scaled` entries on copies); docstring citing K03 §5.3 (e). `tests/test_k03_pinned_step.py` (new) | A1, A8, A10, A11 | first |
+| step 2 | `docs/derivations/K03-solver-spec.md` §5.3 (e) (Proposed), `docs/decision-register.md` (R-<next>, Proposed), `docs/W3_DECISIONS.md` | A12 | after step 1 |
+| step 3 | gates and census, then the Q7 probe rerun (`scripts/w3/q7_probe.py` unchanged) | A2 to A7, A9 | last |
+
+**States and why each is in the list.** The synthetic problem (A1) because it isolates the core from thermodynamics
+and makes the LU's rounding a controlled input: β\* = 0.0 with δ = −7.802565477547003e-19 (beta_12's measured entry:
+any nonzero moves a zero) and β\* = 1.0 with δ = −1.543940671868855e-16 (beta_11's: above half an ulp below 1.0), and
+δ = +1.0e-18 at β\* = 1.0 *because* it does not change the trial point, so the rule's firing and a trial's change are
+told apart. The VCM case (A2, A3) because it is the case that failed. The 54 admitted coverage cases, F0 and the
+suites (A4 to A7) because they are every existing trajectory the generic rule can reach.
+
+| Id | Assertion | Tolerance and why | Why it cannot pass by accident |
+| --- | --- | --- | --- |
+| W3S4.A1 | `tests/test_k03_pinned_step.py`, a 3-variable `Problem` (rows `x0 − c`; two coupled rows with a unique root), whose evaluator returns a non-ok status for any `x0 != c` bitwise (`_edge_solve`'s contract), x0's state scale 1.0 (scaled and unscaled entries agree), `solve_linear` monkeypatched to add δ to entry 0 of the step: (i) with (e), for (c, δ) ∈ {(0.0, −7.802565477547003e-19), (1.0, −1.543940671868855e-16), (1.0, +1.0e-18)}: `CONVERGED`, every evaluated `x0` bitwise `c` (count ≥ 2), every `trial`/`step_accepted` event's `step_inf_scaled` equal to the run without δ, and the helper names index 0 at the first iteration; (ii) the helper patched to return `()`: for the first two (c, δ), `LINE_SEARCH_FAILED` with `step_halvings_max + 1` `invalid_trial` events (WO6b's failure); for (1.0, +1.0e-18) `CONVERGED` (the trial point is unchanged: the firing and a trial's change are distinct); (iii) `_pinned_components` direct: `F_r = 5e-324` → not named; a second nonzero `1e-300` in row `r` → not named; an explicit stored `0.0` in row `r` → named; duplicates `+a`, `−a` at another column → named; `d_k = −0.0` → not named; `J_rk = 2.5` → named | exact (bits, counts) | (i) fails without the rule (ii is the proof), (iii)'s controls fail a tolerance, a missing `sum_duplicates`, a `!= 0` on stored entries replaced by a structural count, a sign test |
+| W3S4.A2 | The Q7 probe at the WO's head: `SUMMARY q7_probe P1 PASS P2 PASS P3 PASS P4 met \| CONVERGED VERIFIED, attempts 1, iterations [2]`, no failing check, n_EDC at 7, 15, 16 within P3's registered tolerance of 134.39773925925926 (§6) | P1 to P4 as the registration's §6 judges them (the probe's code, unchanged) | today: P2, P3 FAIL (WO6b). The scratch run's values (134.39773925925928 at all three, worst 2.842170943040401e-14, iterations [2]) are a regression expectation only: a bitwise difference is reported with its cause, not judged |
+| W3S4.A3 | In the probe's solve, every evaluation's `beta_11~x[vapor_fraction]`, `beta_14~…` equal 1.0 and `beta_12~…`, `beta_15~…` equal `+0.0`, bitwise (a wrapper on the problem's residual, in the probe's log only; count reported, misses 0) | exact | Q-R5-2's property, now required; one rounding entry through makes a miss |
+| W3S4.A4 | `scripts/w3/start_digests.py`: 54 cases, each of the 4 fields equal to a base run at a9708a3f (detached worktree) | bitwise | measured 54/54 with the scratch patch; a trial-changing firing moves `x` |
+| W3S4.A5 | F0 `scripts/corpus_identity.py --check` PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42 | exact | F0 pins replay and result bytes |
+| W3S4.A6 | `scripts/coverage_matrix.py --check` clean: 156 triples, 54 admitted, 54 VERIFIED, classes 54/5/19/52/26 | exact | an outcome change shows |
+| W3S4.A7 | Suites at a9708a3f's counts, plus A1's tests: tests/f5 689 passed, 1 skipped, 13 xfailed; tests/f6 + tests/w3 + f1 identity/legacy/registry_core 1043 passed, 2 xfailed; tests/x09 + tests/x08 160 passed; surface (t07, t08_w2, m07a_surface_chain) 2555 passed, 28 skipped; every Newton test (files naming `solve_newton`, `_bound_aware_step` or `BOUND_BLOCKED`) passes | exact counts | pinned trajectories and records |
+| W3S4.A8 | `scripts/registry_builtin.py --check` clean (97); `COMPILER_SHA256_PIN` unchanged (4c026e7a51e12134ae3d4c4592a0e93416e16e32ae8ad1d7c66edfdf465b654b); `tests/test_f1_builtin_identity.py` passes; whole-tree `ruff check`, `ruff format --check` clean | exact | a stray edit to a compiler module moves the pin |
+| W3S4.A9 | Census (a temporary counter, removed before the commit, as X08-CID-2 item (6)): over A4 to A7, per suite, the iterations where (e) fired, the entries, and how many changed a trial point; logged in `docs/W3_DECISIONS.md`. A trial-changing firing outside the VCM case, with every gate green, is reported, not a failure; a gate miss it explains invokes S4-a′ (§22.5) | counts | makes "changes no converged number" a measurement |
+| W3S4.A10 | Cost: time inside `_pinned_components` over the probe's solve ≤ 1 % of the solve wall | 1 %: offline 76 µs per call against about 7 s per iteration (1e-5); the bound leaves two orders for a larger problem | a quadratic implementation (a Python loop over rows) shows on a larger case first; reported, not tuned |
+| W3S4.A11 | `codehealth diff --base main --head HEAD`: summary line; `numerics/newton.py`'s rise only the new helper's, logged as a DECISION if any | as LINE07-CH-1 | — |
+| W3S4.A12 | K03 §5.3 (e) is §22.3's text verbatim, marked Proposed; the register row names this section, the falsifier, A2 and A4 | exact text | — |
+
+**Mutations** (once each, reported under the WO, not committed): (i) the helper returns `()`: A1 (i) fails and A2
+reverts to WO6b's LINE_SEARCH_FAILED with 21 `invalid_trial`; (ii) `F_r == 0.0` replaced by `abs(F_r) <= 1e-300`: A1
+(iii)'s subnormal control fails; (iii) the call moved after `_bound_aware_step`: A1 (i) still passes (report it: the
+order is ruled for α_max's sake, §22.2 item 4, and no registered state separates the two).
+
+### 22.8 What this does not establish
+
+- Validation of the VCM numbers: A2's P3 compares against the registration's reference; that comparison is W3
+  registration §6's evidence, not this ruling's. One start, one platform (local x86-64, one OpenBLAS kernel); the
+  iteration count 2 is not claimed robust.
+- That PTC (`numerics/ptc.py`), Anderson or any core other than K03's Newton keeps a pinned input exact: they are
+  not amended (Q-S4-1). A trial they take off a βP edge is refused typed (`SetChangedError` → `invalid_trial`), never
+  served.
+- That the rule is neutral on suites, kernels or platforms beyond the census: §22.1 measures 54 start digests only.
+- A C_active > 1 dew edge inside a flowsheet (§22.6).
+- Anything about `F_r ≠ 0.0` rows or rows with more than one nonzero entry.
+
+### 22.9 Open questions (each with a default)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| Q-S4-1 | Extend (e) to PTC and Anderson? | fact: a registered case whose attempt ladder reaches PTC or Anderson with a βP edge or another exact-valued input | No; their refusal at an edge stays typed. Revisit with that case |
+| Q-S4-2 | Extend (e) to `d_k := −F_r/J_rk` when `F_r ≠ 0.0`? | fact: a case whose pinned input opens off its spec, and the census of A9 rerun with the extension | No (§22.4) |
+| Q-S4-3 | Which card carries §22.3 and the register row? | user preference (record form) | The W3 amendment card (U-2 (a)) beside §17.5's, §19.5's, §20.6's, §21.6's; W3-S4-WO is built on `wp/W3` before it (reversible: revert the code commit) |
