@@ -79,9 +79,8 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 ~00:00Z):
-- **X09-FIX** (opus-engineer, brief `docs/briefs/LINE07-X09-FIX.md`, on wp/X09 from 9ffba832): the reviewer's M1
-  (out-of-box saturation exit), S1, S2, notes, one re-pin, manifest re-take. Review: 1 must-fix (LINE07_DECISIONS 00:15Z).
+Running at this write (12-18 ~01:40Z):
+- **PRISMA-WO2** (opus-engineer, brief `docs/briefs/LINE07-PRISMA-WO2.md`, wp/PRISMA from a705632b).
 - **X17-FIX2** (opus-engineer, brief `docs/briefs/LINE07-X17-FIX2.md`, wp/X17 from dc6b5284): M2 routing per card
   `ofs-line07-x17-routing` A (VERIFIED 01:05Z; write `executed` when FIX2 is judged).
 - **X11 CI 50185692528** at wp/X11 6a995129 (orchestrator poll shell; if lost: `gh run view 50185692528`, poll
@@ -91,12 +90,12 @@ Order (judge each report on its brief's acceptance; spot-check one number; log i
 1. **X11**: all WOs, review, fix, both description reviews PASS; main (X10G) merged in c5a28525. When CI 50185692528
    is green on four legs: merge wp/X11 into main (merge commit, standing approval), F0 on main, whole-tree ruff,
    registry --check, f1 identity, push main, remove the x11 worktree. If X17 merges first, X11 renumbers c_18 -> c_19.
-2. **X09**: WO1-WO5, WO7 PASS (W1 selected, v4 registered; card x09-n7 executed). After WO6: X09 reviewer (brief to
-   write: X09-WO2-1 beta naming, X09-WO7-6 v4 timeout_s 7560 vs 2000-3000 s, §8 trigger, manifest), fix round, merge
-   main into wp/X09 (regenerate digests, never hand-merge), CI, merge.
+2. **X09**: all WOs, review (1 must-fix) and X09-FIX PASS (head 8f0f01e6; manifest at 74ec881e tested; ADR 0064
+   Am. 7 Accepted). Next: after X11 is on main, merge main into wp/X09 (regenerate pins, harvest, support matrix; never
+   hand-merge; Sonnet or Opus WO), run the snapshot tests + doc_pages --check, push, CI, merge (standing approval).
 3. **X17**: WO1-WO5 and FIX part 1 PASS (wp/X17 dc6b5284). Part 2 running (card A VERIFIED); then merge main (c_18 -> c_19 after X11), CI, merge.
 4. **PrISMa**: WO1 PASS (b2467c1e); R1 rulings §14 (f801185b); WO3b PASS (6332eb02); card `ofs-line07-prisma-r1` A executed (sentences on
-   a705632b). Then WO2 (opus: composition wiring rule 0 + flash with sorbent at PH, A9-A15, A20), reviewer (WO1-F1 A3
+   a705632b). WO2 running (part 1 A9-A15, A20; part 2 R1-0 wiring, A22, A23, A27 =); then reviewer (WO1-F1 A3
    margin), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
 5. **W3**: W3-WO2a (grammar, opus; merge main into wp/W3 first, regenerate builtin-sha256.txt), W3-WO3a after X09's
    route is on main.
