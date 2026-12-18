@@ -3,7 +3,11 @@
 `state_point(point_id, inputs, spec, methods, phases, outputs, formulation)` is the only path from
 a unit to properties. A point is the amounts of one substream plus two specifications, each with
 its quantity kind: TP (`T`, `P`), PH (`h` as `specific_enthalpy`, `molar_enthalpy` or
-`enthalpy_flow`, with `P`), PS (`s` likewise, with `P`). The point is evaluated by the
+`enthalpy_flow`, with `P`), PS (`s` likewise, with `P`), PBETA (`beta`, the molar vapour fraction,
+`dimensionless`, with `P`; a native method's `candidates: "method"` point only, W3 rulings §17.4:
+served at β 0 and 1 on a `single` face and inside (0, 1) on a face with a VAPOR model, the other
+cells refused typed before the flash; at a served edge the incipient phase adds its one-sided β
+column to its family's rows, `_incipient_rows`). The point is evaluated by the
 substream's composed method at the one phase `phases` names (LINE07-slice SL-08: discovery is
 F5's; a policy with another mode or more than one candidate is refused). PH and PS solve T with
 `material.point_solve` (D-S3), seeded and bracketed by the phase and the method's declared box.
@@ -71,6 +75,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Final, Literal, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 from openflowsheet.canonical import normalize_zero
 from openflowsheet.compile.spec import DomainError
@@ -93,6 +98,7 @@ from openflowsheet.methods.native import ENTRIES_READ, NativeProvider
 from openflowsheet.methods.phase_model import PhaseModelEvaluator
 from openflowsheet.phase.fixed_set import solve_fixed_set
 from openflowsheet.phase.flash import (
+    beta_phase,
     claimed_flash,
     delegated_flash,
     flash,
@@ -149,13 +155,19 @@ SPEC_KINDS: Final[Mapping[str, frozenset[str]]] = {
     "P": frozenset({"pressure"}),
     "h": frozenset({"specific_enthalpy", "molar_enthalpy", "enthalpy_flow"}),
     "s": frozenset({"specific_entropy", "molar_entropy", "entropy_flow"}),
+    "beta": frozenset({"dimensionless"}),
 }
-#: The pairs this work order solves: TP (no solve), PH and PS (T solved, π = 1).
+#: The pairs this work order solves: TP (no solve), PH and PS (T solved, π = 1); PBETA (β, P),
+#: the molar vapour fraction, at a native method's `candidates: "method"` point (W3 rulings
+#: §17.4).
 SPECS: Final[Mapping[frozenset[str], str]] = {
     frozenset({"T", "P"}): "TP",
     frozenset({"h", "P"}): "PH",
     frozenset({"s", "P"}): "PS",
+    frozenset({"beta", "P"}): "PBETA",
 }
+#: The foundation of the βP point's refusals (W3 rulings §17.4 item 2).
+BETA_FOUNDATION: Final = "design-lane"
 #: Mixture outputs and per-phase outputs (per-phase `h`, `s` are Ḣ/n, Ṡ/n on the convention).
 MIXTURE_OUTPUTS: Final = ("T", "enthalpy_flow", "entropy_flow")
 PHASE_OUTPUTS: Final = ("h", "s", "v", "Z", "cp", "n")
@@ -446,6 +458,8 @@ class MaterialModel:
         description = provider.describe_method()
         phase_models = {model.phase for model in description.phase_models}
         discovered = phases.candidates == "method"
+        if form == "PBETA":
+            _beta_admitted(provider, discovered, names)
         if discovered:
             if phases.mode != "equilibrium":
                 raise ValueError(f'{point_id}: candidates "method" take the mode equilibrium')
@@ -563,6 +577,7 @@ class MaterialModel:
             "PH": self._scales.enthalpy,
             "PS": self._scales.capacity_ref,
             "TP": self._scales.temperature,
+            "PBETA": 1.0,  # the β row is scaled by the amount (`_evaluate_face`; Q-S1-3)
         }[form]
         return PointScales(row, self._scales.capacity_ref)
 
@@ -857,6 +872,8 @@ class MaterialModel:
             raise ValueError(f'{point_id} declares its phase; only candidates "method" open')
         if _dormant(inputs, len(point.masses)):
             return _dormant_result(point, len(inputs)), None
+        if point.form == "PBETA":
+            _beta_refusal(point, inputs)
         self._count_label_input(point_id)
         provider = point.composition.provider
         context = EvaluationContext(point.composition.method, provider.describe().data_sha256)
@@ -1111,30 +1128,20 @@ class MaterialModel:
         by_name = dict(zip(names, inputs[count:], strict=True))
         pressure = by_name["P"]
         z = np.asarray(n, dtype=float)
-        form = cast(Literal["TP", "PH", "PS"], point.form)
-        target, d_target = 0.0, None
-        if form != "TP":
-            name = "h" if form == "PH" else "s"
-            target, d_target = native_target(
-                provider, name, dict(point.spec)[name], by_name[name], n, FlashBasis(point.masses)
-            )
+        form = cast(Literal["TP", "PH", "PS", "PBETA"], point.form)
+        target, d_target, phase = _face_target(provider, point, by_name, n)
+        incipient = found.incipient
         try:
             if _bits(inputs) == opened:
                 slots, t = found.slots, found.temperature
                 ln_f, iterations = found.residual, found.iterations
             else:
                 t0 = by_name["T"] if form == "TP" else found.temperature
-                removals: list[tuple[str, float]] = []
-                solved, t, ln_f, iterations, removed = solve_set(
-                    provider.face, found.slots, z, pressure, t0, form, target, removals=removals
+                slots, t, ln_f, iterations, incipient = _face_solve(
+                    point, provider.face, (found, opened), z, (pressure, t0), target, phase
                 )
-                if removed:
-                    raise SetChangedError(
-                        f"{point.point_id}: {'; '.join(removed)} (the set changed)", tuple(removals)
-                    )
-                by_phase = {s.phase: s for s in solved}
-                slots = tuple(by_phase[s.phase] for s in found.slots)
-            rows = implicit_rows(provider.face, slots, z, pressure, t, form, target, d_target)
+            rows = implicit_rows(provider.face, slots, z, pressure, t, form, target, d_target,
+                                 phase=phase, incipient=incipient)  # fmt: skip
         except FlashError as error:
             raise DomainError(f"{point.point_id}: {error}") from error
         self._solved[point.point_id] = (_bits(inputs), slots, t, ln_f)
@@ -1198,14 +1205,21 @@ class MaterialModel:
             values[output] = (total[0], tuple(total[1:]))
         for family, by_output in pooled.items():
             values.update(_pooled(f"{family}.n", by_output, width))
+        if incipient is not None:
+            column = count + names.index("beta")
+            state = (t, pressure, z, target)
+            _incipient_rows(provider, point, values, slots, incipient, state, column)
         found_values, found_rows = zip(
             *(values.get(o) or _inactive_output(o, len(inputs)) for o in point.outputs),
             strict=True,
         )
-        mass = _sum([m * a for m, a in zip(point.masses, n, strict=True)])
-        row_scale = mass * self.point_scales(point.point_id).row
         residual = rows.residual
-        scaled = residual / row_scale if row_scale > 0.0 else math.inf
+        if form == "PBETA":  # Q-S1-3: n_V − β n over n (`_newton`'s scale); Σ W − 1 as it is
+            scaled = residual if incipient is not None else residual / float(z.sum())
+        else:
+            mass = _sum([m * a for m, a in zip(point.masses, n, strict=True)])
+            row_scale = mass * self.point_scales(point.point_id).row
+            scaled = residual / row_scale if row_scale > 0.0 else math.inf
         return PointEvaluation(
             tuple(found_values),
             tuple(found_rows),
@@ -1645,6 +1659,155 @@ def _dormant_result(point: _Point, width: int) -> EquilibriumResult:
         0,
         "one_phase",
     )
+
+
+def _beta_admitted(
+    provider: ComposedProvider | NativeProvider, discovered: bool, names: Sequence[str]
+) -> None:
+    """W3 rulings §17.4 item 2: a βP point registers only as a native method's `candidates:
+    "method"` point on a face where β names a phase (`beta_phase`), else
+    `state_point_spec:beta/P`."""
+    if not (
+        discovered
+        and isinstance(provider, NativeProvider)
+        and beta_phase(provider.face) is not None
+    ):
+        raise _refusal(f"state_point_spec:{'/'.join(names)}", BETA_FOUNDATION)
+
+
+def _beta_refusal(point: _Point, inputs: Sequence[float]) -> None:
+    """W3 rulings §17.4 item 2: a βP point's value-dependent refusals, from the inputs' β before
+    any flash (so `open`, `discover` and `settle` raise them alike): an edge (β 0 or 1) on a face
+    with a VAPOR model (`split_edge`: the incipient's family is inactive, Q5.R7, so its one-sided
+    β column cannot be reported), an interior β on a `single` face (`single_interior`: no counted
+    set through the fixed-set solve)."""
+    beta = inputs[len(point.masses) + _spec_index(point, "beta")]
+    provider = point.composition.provider
+    assert isinstance(provider, NativeProvider)  # registration admits no other
+    phase = beta_phase(provider.face)
+    edge = beta in (0.0, 1.0)
+    if phase == "VAPOR" and edge:
+        raise _refusal("state_point:PBETA:split_edge", BETA_FOUNDATION)
+    if phase == "vapour_like" and not edge:
+        raise _refusal("state_point:PBETA:single_interior", BETA_FOUNDATION)
+
+
+def _face_target(
+    provider: NativeProvider | DelegatedProvider,
+    point: _Point,
+    by_name: Mapping[str, float],
+    n: tuple[float, ...],
+) -> tuple[float, tuple[NDArray[np.float64], float] | None, str | None]:
+    """An opened native point's spec target for `multiphase`, its partials and β's phase: 0.0
+    at TP; β and `beta_phase` at PBETA; Y on the native datum at PH, PS (`native_target`)."""
+    if point.form == "PBETA":
+        return by_name["beta"], None, beta_phase(provider.face)
+    if point.form == "TP":
+        return 0.0, None, None
+    name = "h" if point.form == "PH" else "s"
+    target, d_target = native_target(
+        provider, name, dict(point.spec)[name], by_name[name], n, FlashBasis(point.masses)
+    )
+    return target, d_target, None
+
+
+def _face_solve(
+    point: _Point,
+    face: PhaseModelEvaluator,
+    opening: tuple[FaceFlash, bytes],
+    z: NDArray[np.float64],
+    start: tuple[float, float],
+    target: float,
+    phase: str | None,
+) -> tuple[tuple[Slot, ...], float, float, int, Slot | None]:
+    """An opened native point away from its opening's inputs (module docstring): the opening's
+    slots solved at their fixed set from `start` (P, T0), a vanished slot `SetChangedError`; a
+    βP edge's by `_edge_solve`. The slots in the opening's order, T, the ln f residual, the
+    iterations and the incipient slot (None but at an edge)."""
+    found, opened = opening
+    pressure, t0 = start
+    if found.incipient is not None:  # a βP edge (W3 rulings §17.4 items 3, 4)
+        return _edge_solve(point, face, found, opened, z, pressure, target)
+    removals: list[tuple[str, float]] = []
+    form = cast(Literal["TP", "PH", "PS", "PBETA"], point.form)
+    solved, t, ln_f, iterations, removed = solve_set(
+        face, found.slots, z, pressure, t0, form, target, model=phase, removals=removals
+    )
+    if removed:
+        raise SetChangedError(
+            f"{point.point_id}: {'; '.join(removed)} (the set changed)", tuple(removals)
+        )
+    by_phase = {s.phase: s for s in solved}
+    return tuple(by_phase[s.phase] for s in found.slots), t, ln_f, iterations, None
+
+
+def _edge_solve(
+    point: _Point,
+    face: PhaseModelEvaluator,
+    found: FaceFlash,
+    opened: bytes,
+    z: NDArray[np.float64],
+    pressure: float,
+    target: float,
+) -> tuple[tuple[Slot, ...], float, float, int, Slot]:
+    """W3 rulings §17.4 items 3, 4: an opened βP edge point at other inputs. At the opening's β
+    the bulk and the incipient are solved at their fixed set in D1's ln W form; at another β the
+    opened set does not apply (`SetChangedError`: the incipient would be a bulk slot)."""
+    assert found.incipient is not None
+    width = len(opened) // 8
+    edge = struct.unpack(f"<{width}d", opened)[len(point.masses) + _spec_index(point, "beta")]
+    if target != edge:
+        raise SetChangedError(
+            f"{point.point_id}: beta {target!r} leaves the opened edge {edge!r} (the set changed)"
+        )
+    solved, t, ln_f, iterations, _ = solve_set(
+        face, found.slots, z, pressure, found.temperature, "PBETA", target,
+        incipient=found.incipient,
+    )  # fmt: skip
+    by_phase = {s.phase: s for s in solved[:-1]}
+    return tuple(by_phase[s.phase] for s in found.slots), t, ln_f, iterations, solved[-1]
+
+
+def _incipient_rows(
+    provider: NativeProvider | DelegatedProvider,
+    point: _Point,
+    values: dict[str, tuple[float, tuple[float, ...]]],
+    slots: Sequence[Slot],
+    incipient: Slot,
+    state: tuple[float, float, NDArray[np.float64], float],
+    column: int,
+) -> None:
+    """W3 rulings §17.4 item 3: a served edge's incipient as a member of its family with amount
+    +0.0 and amount row s n W in the β column (s = +1 at β_b = 0, −1 at 1; n = Σ z; `state` is
+    (T, P, z, β_b)), `_pooled`'s
+    algebra with n_k = 0, so that the family's Σ n_p h_p has the one-sided β column: `<family>.n`
+    += s n ΣW, an intensive `<family>.o` += s n ΣW (o_inc − o_f) / n_f, a mixture output += s n
+    y(W), the incipient's values on the convention at (T, P, W, its root). Values unchanged."""
+    t, pressure, z, edge = state
+    family = incipient.phase.family
+    items = sorted({"h"} | _items(point.outputs, "") | _items(point.outputs, family))
+    result = provider.evaluate_root(incipient.model, t, pressure, incipient.n, items,
+                                    incipient.root)  # fmt: skip
+    if isinstance(result, str):
+        raise DomainError(f"{point.point_id}: the incipient {family}: {result}")
+    sign = 1.0 if edge == 0.0 else -1.0
+    n_total = float(z.sum())
+    n_f = 0.0
+    for slot in slots:
+        if slot.phase.family == family:
+            n_f += _sum(slot.n)
+    amount = sign * n_total * _sum(incipient.n)
+    for output in point.outputs:
+        mixture = output in _EXTENSIVE
+        if output not in values or not (mixture or output.startswith(f"{family}.")):
+            continue
+        value, row = values[output]
+        if output == f"{family}.n":
+            d = amount
+        else:
+            y = output_partials(provider, output, family, result, incipient.n, t)[0]
+            d = sign * n_total * y if mixture else amount * (y - value) / n_f
+        values[output] = (value, tuple(r + d if j == column else r for j, r in enumerate(row)))
 
 
 def _spec_index(point: _Point, name: str) -> int:

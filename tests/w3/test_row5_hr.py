@@ -527,11 +527,7 @@ def test_r1_1_the_drum_starts_at_its_target(hr: dict[str, SimpleNamespace], phi:
     ("derived", "stream", "refusal"),
     [
         ("T", "h3", None),
-        (
-            "vapor_fraction",
-            "h3",
-            "construct_unavailable(state_point_spec:vapor_fraction/P, F5-WO1)",
-        ),
+        ("vapor_fraction", "h3", None),
         ("T", "h9", "specification_target_unknown(t_drum)"),
     ],
 )
@@ -539,9 +535,10 @@ def test_validation_admits_the_derived_targets_the_route_runs(
     derived: str, stream: str, refusal: str | None
 ) -> None:
     """W3-WO13 step 3 (DECISION W3-WO13-4): a `{derived}` target the route runs (T on a material
-    connection) commits READY; one the compile refuses from the revision alone (β: no XP point,
-    finding F6-W5b2b-F1; a stream that is no connection) is refused at validation with the
-    compiler's own code (`units_v2.binding.derived_targets`), not at the solve."""
+    connection, β at the edge 1.0 since its βP point, W3 rulings §17.4) commits READY; one the
+    compile refuses from the revision alone (a stream that is no connection) is refused at
+    validation with the compiler's own code (`units_v2.binding.derived_targets`), not at the
+    solve."""
     from openflowsheet.application.local import LocalApplication  # noqa: PLC0415
     from openflowsheet.application.transaction_types import Change  # noqa: PLC0415
     from openflowsheet.revision_v2 import parse  # noqa: PLC0415
@@ -551,7 +548,7 @@ def test_validation_admits_the_derived_targets_the_route_runs(
     spec = next(s for s in document["specifications"] if s["id"] == "t_drum")
     spec["target"] = {"derived": derived, "version": "1.0.0", "stream": stream}
     if derived == "vapor_fraction":
-        spec.update(kind="dimensionless", unit="1", value=0.25)
+        spec.update(kind="dimensionless", unit="1", value=1.0)
     found = [f"{c.code}({', '.join(c.params.values())})" for c in admit(parse(document))]
     change, expected, key = Change.from_change_set(case_change_set(document))
     with LocalApplication.in_memory() as app:

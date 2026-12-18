@@ -56,8 +56,9 @@ becomes a `SpecificationRow` whose `derived` is (X, S) and whose target is the X
 `quantity_kind_mismatch(<S>)`. Any other derived id (ŝ, v, ...) stays refused so. `admit` holds
 such a target to the compiler's rule wherever that rule reads the revision alone
 (`derived_targets`; DECISION W3-WO13-3): S not a material connection is
-`specification_target_unknown(<S>)`, X without an XP point (`vapor_fraction`, finding F6-W5b2b-F1)
-`construct_unavailable(state_point_spec:<X>/P, F5-WO1)`, the codes `units_v2.compile` gives. What
+`specification_target_unknown(<S>)`, X without an XP point `construct_unavailable(state_point_spec:
+<X>/P, F5-WO1)` (none of `DERIVED` since `vapor_fraction`'s βP point, W3 rulings §17.4, admitted
+through `units_v2.compile._XP_SPECS`), the codes `units_v2.compile` gives. What
 reads the compiled units (`derived_stream:<S>`, `derived_input:<S>~x[X]`) stays the compile's.
 """
 

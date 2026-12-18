@@ -1168,6 +1168,8 @@ class _Verifier:
                 unit_tau = self.unit_tolerance(point.split("#")[0])
                 if unit_tau is not None:
                     tolerance = unit_tau if quantity == "h" else unit_tau / temperature
+            elif quantity == "beta":  # its row is W3-WO3c's (W3 rulings §17.4 item 5)
+                flow = (quantity, values[count])
             # ADR 0081 D4: the claim's floats as given (no Newton step); P is x's (D1.1)
             roots = tuple(slot.root for slot in claim.slots)
             state = PhasePoint(

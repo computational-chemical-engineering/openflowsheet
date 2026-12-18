@@ -228,7 +228,10 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "76de54119377f1228538e0ff28572b5675ba88d3bd1881e7acc0af6d5af251bd"
+#: -> 3fceeeca (W3-WO3a-R, the βP point, W3 rulings §17.5 (v): `phase/multiphase.py`,
+#: `phase/flash.py`, `phase/types.py`, `material/model.py`, `units_v2/compile.py`; old 76de5411;
+#: `docs/W3_DECISIONS.md` "W3-WO3a-R").
+COMPILER_SHA256_PIN = "3fceeeca05ec9dfd8049377045cf7730092c4f81ea66ca77728d603c3531f5f2"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

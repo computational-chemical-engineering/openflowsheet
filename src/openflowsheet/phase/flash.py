@@ -5,13 +5,14 @@
 `construct_unavailable(flash:zero_flow, F6-WO4)`.
 
 **A native method** (`methods.native.NativeProvider`, its phase models on a face) flashes at any
-C by `phase.multiphase.flash_face` (`native_flash`; TP, PH, PS): the spec value goes to the
-face's native datum by the convention constants, Y = target − Σ_c z_c Δ_c (ADR 0063 D4); the
-result carries every active slot, the tangent-plane report, the face's records, and
-dT/d(inputs) and d n_p/d(inputs) by the implicit-function theorem on the converged augmented
-Jacobian (`multiphase.implicit_rows`). It takes the method's candidates whole: a narrower list
-is refused `construct_unavailable(flash_candidates:subset, design-lane)` (DECISION F5-W2a2-2;
-owner F5-W2c2-3).
+C by `phase.multiphase.flash_face` (`native_flash`; TP, PH, PS, and PBETA with β's phase
+`beta_phase(face)`, W3 rulings §17.4; any other method refuses PBETA `flash_spec:beta/P`): the
+spec value goes to the face's native datum by the convention constants, Y = target − Σ_c z_c Δ_c
+(ADR 0063 D4); the result carries every active slot, the tangent-plane report, the face's
+records, and dT/d(inputs) and d n_p/d(inputs) by the implicit-function theorem on the converged
+augmented Jacobian (`multiphase.implicit_rows`). It takes the method's candidates whole: a
+narrower list is refused `construct_unavailable(flash_candidates:subset, design-lane)`
+(DECISION F5-W2a2-2; owner F5-W2c2-3).
 
 **A delegating method** answers TP evaluations through the frozen protocol. At one component
 with z > 0 it takes the route below. At more it flashes on its delegated face
@@ -93,6 +94,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "FaceProvider",
+    "beta_phase",
     "claimed_flash",
     "delegated_flash",
     "discover",
@@ -154,7 +156,7 @@ def flash(
     spec order). Raises `FlashRefusedError` (typed, not built) or `FlashError` (this state)."""
     form = spec_form(spec)
     names = "/".join(name for name, _ in spec)
-    if form is None:
+    if form is None or (form == "PBETA" and not isinstance(method, NativeProvider)):
         raise _refusal(f"flash_spec:{names}", "F5-WO1")
     capabilities = method.describe()
     components = capabilities.components
@@ -248,18 +250,45 @@ def native_flash(
     by_name = dict(zip((name for name, _ in spec), values[count:], strict=True))
     pressure = by_name["P"]
     z = np.asarray(n, dtype=float)
-    if form == "TP":
-        value, target, d_target = by_name["T"], 0.0, None
-    else:
-        name = "h" if form == "PH" else "s"
-        value = by_name[name]
-        target, d_target = native_target(method, name, dict(spec)[name], value, n, basis)
+    value, target, d_target = _spec_value(method, form, spec, by_name, n, basis)
     face = reusing_face(method.face)  # P1-2: one exact store per call (`phase.reuse`)
     found = flash_face(
         face, n, form, pressure, value if form == "TP" else target, basis.molar_masses,
-        t_box=method.describe().domain["T"], keys=method.keys, point=point, opening=opening,
+        t_box=method.describe().domain["T"], keys=method.keys, point=point,
+        phase=beta_phase(face) if form == "PBETA" else None, opening=opening,
     )  # fmt: skip
     return _equilibrium(face, found, z, pressure, form, target, d_target, spec, basis), found
+
+
+def beta_phase(face: PhaseModelEvaluator) -> str | None:
+    """The phase β names on `face` (W3 rulings §17.4 item 1): `VAPOR` on a face with a VAPOR
+    model, `vapour_like` on a `single` face of the one model FLUID (DECISION X09-WO2-1), else
+    None (no βP point)."""
+    if "VAPOR" in face.phase_models:
+        return "VAPOR"
+    if face.fluid_model == "single" and tuple(face.phase_models) == ("FLUID",):
+        return "vapour_like"
+    return None
+
+
+def _spec_value(
+    method: FaceProvider,
+    form: Form,
+    spec: Spec,
+    by_name: Mapping[str, float],
+    n: tuple[float, ...],
+    basis: FlashBasis,
+) -> tuple[float, float, tuple[NDArray[np.float64], float] | None]:
+    """The spec value, the face's target and its partials: T for TP (target 0.0), β for PBETA
+    (the target itself, no partials), Y on the native datum for PH, PS (`native_target`)."""
+    if form == "TP":
+        return by_name["T"], 0.0, None
+    if form == "PBETA":
+        return by_name["beta"], by_name["beta"], None
+    name = "h" if form == "PH" else "s"
+    value = by_name[name]
+    target, d_target = native_target(method, name, dict(spec)[name], value, n, basis)
+    return value, target, d_target
 
 
 def _equilibrium(
@@ -276,7 +305,9 @@ def _equilibrium(
     """The service's `EquilibriumResult` of the face's answer `found` (`native_flash`,
     `claimed_flash`): the outlets, the implicit-function rows at `found`, the route."""
     count = len(z)
-    rows = implicit_rows(face, found.slots, z, pressure, found.temperature, form, target, d_target)
+    phase = beta_phase(face) if form == "PBETA" else None
+    rows = implicit_rows(face, found.slots, z, pressure, found.temperature, form, target, d_target,
+                         phase=phase, incipient=found.incipient)  # fmt: skip
     order = [*range(count), *(count if name != "P" else count + 1 for name, _ in spec)]
     masses = np.asarray(basis.molar_masses, dtype=float)
     outlets = []
@@ -343,11 +374,7 @@ def claimed_flash(
     n = values[:count]
     by_name = dict(zip((name for name, _ in spec), values[count:], strict=True))
     pressure = by_name["P"]
-    target: float = 0.0
-    d_target = None
-    if form != "TP":
-        name = "h" if form == "PH" else "s"
-        target, d_target = native_target(method, name, dict(spec)[name], by_name[name], n, basis)
+    _, target, d_target = _spec_value(method, form, spec, by_name, n, basis)
     face = reusing_face(method.face)
     found = claimed_face(
         face, slots, temperature, pressure, method.keys, basis.molar_masses, point=point

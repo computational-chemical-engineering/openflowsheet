@@ -14,7 +14,8 @@ Its checks, each with id `phase_admissibility.<point>.<name>`, in this order:
 - `equilibrium`: at π = 2, ln f_V − ln f_L within 1e-10 (O-2; at C = 1, x = 1 and
   ln f_p = ln φ_p + ln P); at π = 1 not applicable;
 - `spec`: at a PH or PS point, the spec flow minus Σ_p n_p x_p(T, P) on the method's convention
-  (Ḣ or Ṡ plus Σ_c n_c Δ_c), within the caller's tolerance; at a TP point not applicable;
+  (Ḣ or Ṡ plus Σ_c n_c Δ_c), within the caller's tolerance; at a TP point not applicable; at a
+  βP point (spec `("beta", β)`) `unsupported` until W3-WO3c (W3 rulings §17.4 item 5);
 - `stability`: the claim is `exact` (the scalar test, ADR 0064 D2), tm* = ln φ_trial − ln φ_ref
   of every inactive candidate the method answers at (T, P) is ≥ 0, and the entry's result agrees.
 
@@ -163,8 +164,8 @@ class PhasePoint:
 
     `n` is the point's component amounts (the method's component order, mol/s); `phases` the
     active phases' renderings and amounts (mol/s) in signature order; `spec` the point's second
-    spec as `("h", Ḣ)` in W or `("s", Ṡ)` in W/K on the method's convention, `None` for TP, with
-    `spec_tolerance` in the same unit."""
+    spec as `("h", Ḣ)` in W or `("s", Ṡ)` in W/K on the method's convention, `("beta", β)` at a
+    βP point (its row W3-WO3c's), `None` for TP, with `spec_tolerance` in the same unit."""
 
     point_id: str
     n: tuple[float, ...]
@@ -292,7 +293,7 @@ def phase_check(
         ask, trials = _roots(face, point, component, labels, lnphi)
     elif face is not None:
         ask, trials = _models(face, point, components, component, labels, lnphi)
-    items = (lnphi,) if point.spec is None else (lnphi, point.spec[0])
+    items = (lnphi,) if point.spec is None or point.spec[0] == "beta" else (lnphi, point.spec[0])
     active: dict[str, dict[str, float]] = {}
     for label in labels:
         found = ask(label, items)
@@ -342,6 +343,8 @@ def phase_check(
         results.append(
             dormant(id=f"{prefix}.spec", category=CATEGORY, subject=name, reason="TP_POINT")
         )
+    elif point.spec[0] == "beta":
+        results.append(_beta_unbuilt(prefix, name))
     elif point.spec_tolerance is None:
         results.append(
             unsupported(
@@ -374,6 +377,17 @@ def phase_check(
 
 
 CHECKS: Final = ("signature", "amounts", "balance", "equilibrium", "spec", "stability")
+
+
+def _beta_unbuilt(prefix: str, name: str) -> CheckResult:
+    """W3 rulings §17.4 item 5 (finding S1-F1): a βP point's spec row is `unsupported` until
+    W3-WO3c builds it, never `not_applicable(TP_POINT)`."""
+    return unsupported(
+        id=f"{prefix}.spec",
+        category=CATEGORY,
+        subject=name,
+        reason="phase_check: beta spec not built (W3-WO3c)",
+    )
 
 
 def _slot_family(label: str, candidates: Sequence[str]) -> str | None:
@@ -559,6 +573,8 @@ def _many(
         results.append(
             dormant(id=f"{prefix}.spec", category=CATEGORY, subject=name, reason="TP_POINT")
         )
+    elif point.spec[0] == "beta":
+        results.append(_beta_unbuilt(prefix, name))
     elif point.spec_tolerance is None:
         results.append(
             unsupported(

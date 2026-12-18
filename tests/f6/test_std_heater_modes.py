@@ -11,8 +11,9 @@ through `run_v2_compiled` (finding F6-W5b2b-F2).
   vapour amounts, ĥ_O and Q of sheet §4.5 (S, P);
 - pure B (0, 1, 0) at 300 K, T_spec = 360 K = T_sat(P_r): `specification_degenerate(htr_out)` at
   the XP point's opening;
-- quality β = 0.25: refused typed at compile, no βP point (finding F6-W5b2b-F1; the registered
-  ĥ_O is a strict xfail);
+- quality β = 0.25: the XP point is a βP point (W3 rulings §17, finding F6-W5b2b-F1 closed): ĥ_O
+  the registered FLS-B25's; quality 0 (a split face's edge) refused typed at the XP point's
+  opening, `state_point:PBETA:split_edge` (W3S1.A12);
 - C5, the dormant inlet in T mode: the X-form row leaves for ĥ_O's label (`not_applicable`,
   `zero_flow`), `htr_energy` stays: ĥ_O bitwise ĥ_I, Q = +0.0 (B); `VERIFIED` on the opened
   system (ruling LINE07-F6-cert, CF-6).
@@ -22,11 +23,13 @@ Run with `-s` for the measured numbers.
 
 from __future__ import annotations
 
+import dataclasses
 from decimal import Decimal
 from typing import Any, Final
 
 import numpy as np
 import pytest
+import sheet_method
 from sheet_method import (
     STARTS,
     M,
@@ -48,7 +51,6 @@ from openflowsheet.registry.tokens import Coded
 from openflowsheet.std.sink import Sink
 from openflowsheet.units import KINDS
 from openflowsheet.units_v2.binding import DERIVED
-from openflowsheet.units_v2.compile import CompileRefusedError
 from openflowsheet.units_v2.types import SpecificationRow
 
 SPEC: Final = "htr_out"
@@ -223,24 +225,51 @@ def test_f6s_a4_pure_b_off_saturation_is_not_degenerate() -> None:
     assert certificate.verification_status == "VERIFIED"
 
 
-def test_f6s_a4_quality_mode_is_refused_typed() -> None:
-    """Quality β = 0.25 on pure B: no βP point exists (finding F6-W5b2b-F1)."""
-    with pytest.raises(CompileRefusedError) as refused:
-        mode_sheet(PURE_B, "vapor_fraction", 0.25).problem()
-    assert [str(c.code) for c in refused.value.refusals] == ["construct_unavailable"]
-    assert dict(refused.value.refusals[0].params) == {
-        "construct": "state_point_spec:vapor_fraction/P",
-        "foundation": "F5-WO1",
-    }
+@pytest.fixture
+def beta_policy(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The sheet's run policy with a nominal and a row tolerance for the `dimensionless` X input
+    and its pin (`F6_COMPILED_V1` carries none; DECISION W3-WO3a-R-5, design-lane question)."""
+    policy = sheet_method.RUN_POLICY
+    monkeypatch.setattr(
+        sheet_method,
+        "RUN_POLICY",
+        dataclasses.replace(
+            policy,
+            scales={**policy.scales, "dimensionless": 1.0},
+            residual_tolerances={
+                **policy.residual_tolerances,
+                "dimensionless": {"absolute": 1e-9, "relative": 0.0, "scale": 1.0},
+            },
+        ),
+    )
 
 
-@pytest.mark.xfail(strict=True, reason="finding F6-W5b2b-F1: no βP state point (flash spec)")
+@pytest.mark.usefixtures("beta_policy")
+def test_f6s_a4_quality_edge_is_refused_typed() -> None:
+    """Quality 0 on pure B: the split face's edge is refused typed at the XP point's opening
+    (W3 rulings §17.4 item 2: the incipient's family is inactive, Q5.R7)."""
+    problem = mode_sheet(PURE_B, "vapor_fraction", 0.0).problem()
+    values = _start_values(problem, PURE_B, 360.0, 0.0)
+    x = np.array([values.get(v, 0.0) for v in problem.variable_ids])
+    point = f"{SPEC}#xp"
+    with pytest.raises(StatePointRefusedError) as refused:
+        problem.model.open(point, problem.point_inputs(point, x))
+    assert refused.value.coded == Coded(
+        "construct_unavailable",
+        {"construct": "state_point:PBETA:split_edge", "foundation": "design-lane"},
+    )
+
+
+@pytest.mark.usefixtures("beta_policy")
 def test_f6s_a4_quality_b25() -> None:
-    """Pure B, β = 0.25: ĥ_O = FLS-B25's ĥ (R)."""
+    """Pure B, β = 0.25: ĥ_O = FLS-B25's ĥ (R). The X input starts at its pinned value."""
     sheet = mode_sheet(PURE_B, "vapor_fraction", 0.25)
     problem = sheet.problem()
-    result = solve_from(problem, start(problem, _start_values(problem, PURE_B, 360.0, 0.0)))
+    values = {**_start_values(problem, PURE_B, 360.0, 0.0), f"{SPEC}~x[vapor_fraction]": 0.25}
+    result = solve_from(problem, start(problem, values))
+    assert result.outcome == "CONVERGED", result.message
     h = problem.at(ids(problem.topology.layouts["O"])["h"], result.x)
+    print(f"\nquality 0.25: h_O {h!r} rel {abs(Decimal(h) - H_B25) / abs(H_B25):.2e}")
     assert abs(Decimal(h) - H_B25) <= Decimal("1e-12") * abs(H_B25)
 
 

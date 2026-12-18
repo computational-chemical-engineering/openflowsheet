@@ -1569,15 +1569,7 @@ def _spec_flash(
     if form == "TV":
         if not target > 0.0:
             raise FlashError(f"TV: the volume {target!r} m3 is not positive")
-    elif (
-        model in _CHARACTERS
-        and _pure(face, z, None) is None
-        and not (
-            target in (0.0, 1.0)
-            and face.fluid_model == "single"
-            and face.phase_models == ("FLUID",)
-        )
-    ):
+    elif model in _CHARACTERS and not _token_built(face, z, target):
         # DECISION X09-WO2-1: a character's β is built at C_active = 1 (§4) and, on a `single`
         # face, at β = 0 or 1 at C_active > 1 (W3 rulings §17.2 item 2)
         raise FlashRefusedError(
@@ -1611,6 +1603,14 @@ def _spec_flash(
     if incipient is None:
         return found
     return replace(found, incipient=replace(incipient, phase=_next(found.slots, incipient.model)))
+
+
+def _token_built(face: PhaseModelEvaluator, z: Array, target: float) -> bool:
+    """Where a character token's β is built: at C_active = 1 (§4's route, DECISION X09-WO2-1),
+    and on a `single` face of the one model FLUID at β = 0 or 1 (W3 rulings §17.2 item 2)."""
+    if _pure(face, z, None) is not None:
+        return True
+    return target in (0.0, 1.0) and face.fluid_model == "single" and face.phase_models == ("FLUID",)
 
 
 def _volume(face: PhaseModelEvaluator, slots: Sequence[Slot], t: float, p: float) -> float:
@@ -1730,6 +1730,28 @@ def _spec_bracket(
                                                 "foundation": "design-lane"})
             )  # fmt: skip
         return found
+    ends = (lo, s_lo, hi, s_hi)
+    return _spec_edge(face, z, form, model, target, tp, ends, sign, reverse, records)
+
+
+def _spec_edge(
+    face: PhaseModelEvaluator,
+    z: Array,
+    form: Literal["TV", "PBETA", "TBETA"],
+    model: str | None,
+    target: float,
+    tp: Callable[[float], tuple[float, float]],
+    ends: tuple[float, list[Slot], float, list[Slot]],
+    sign: float,
+    reverse: bool,
+    records: list[str],
+) -> tuple[list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], Slot]:
+    """D1's edge (β* = 0 or 1) on `_spec_bracket`'s collapsed bracket `ends` (lo, its slots, hi,
+    its slots; `sign` orients β): the bulk is the side where the phase is absent (β* = 0) or
+    alone (β* = 1); the other side's one extra slot, counted at β* = 0 and not at β* = 1 at its
+    own side's (T, P), seeds the incipient phase, solved with the bulk in D1's ln W form from the
+    midpoint (`tp` maps the free variable to (T, P))."""
+    lo, s_lo, hi, s_hi = ends
     low, high = (s_lo, s_hi) if sign > 0.0 else (s_hi, s_lo)  # the low-β and high-β sides
     bulk, other = (low, high) if target == 0.0 else (high, low)
     at_other = tp(hi if (other is s_hi) else lo)  # (T, P) of the side the extra slot is on
