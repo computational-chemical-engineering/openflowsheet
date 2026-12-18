@@ -34,6 +34,10 @@ Four things here are not the textbook and each is a rule from the blueprint or t
   every such component lands at `α_max`, crossing or not (§5.3 (d), R-1086): the exact step is
   the full one, and the split between landed members and residues is the factorization's
   rounding.
+- **A component pinned by a closed singleton row does not move** (§5.3 (e), W3 rulings §22): where
+  a row has one nonzero Jacobian entry `J_rk` and `F_r == 0.0` bitwise, the exact step on `k` is
+  zero, so its factorization rounding is discarded before `α_max` is computed; an evaluator that
+  accepts only the pinned value (the βP edge) is never asked for another.
 
 One more is optional and off unless the caller supplies it (ADR 0018, `eo_core =
 "newton_refined"`): a `CONVERGED` exit at `k ≥ 1` whose chord correction — one back-solve against
@@ -389,9 +393,9 @@ def solve_newton(
         solved = run._linear_step(iteration, scaled, infinity, merit)
         if isinstance(solved, NewtonResult):
             return solved
-        step_scaled = solved
 
-        newton_direction = problem.scaling.unscale_state(step_scaled, problem.variable_ids)
+        # §5.3 (e): a closed singleton row fixes its component's exact step at zero.
+        newton_direction, step_scaled = _pinned_step(problem, solved, run.values, unscaled)
         direction, alpha_max, landing, released = _bound_aware_step(
             run.x,
             newton_direction,
@@ -1039,6 +1043,49 @@ def _bound_aware_alpha(
         or (lower[index] - x[index]) / direction[index] == alpha
     )
     return alpha, landing
+
+
+def _pinned_step(
+    problem: Problem,
+    step_scaled: npt.NDArray[np.float64],
+    residual: Sequence[float],
+    jacobian: sp.csc_matrix,
+) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
+    """The Newton direction, unscaled, and the scaled step it is recorded by, with §5.3 (e)
+    applied: each component `_pinned_components` names takes `+0.0` in both (on copies), so the
+    factorization's rounding there is discarded in the direction and in its record."""
+    direction = problem.scaling.unscale_state(step_scaled, problem.variable_ids)
+    pinned = list(_pinned_components(direction, residual, jacobian))
+    if not pinned:
+        return direction, step_scaled
+    direction = direction.copy()
+    direction[pinned] = 0.0
+    step_scaled = step_scaled.copy()
+    step_scaled[pinned] = 0.0
+    return direction, step_scaled
+
+
+def _pinned_components(
+    direction: npt.NDArray[np.float64],
+    residual: Sequence[float],
+    jacobian: sp.csc_matrix,
+) -> tuple[int, ...]:
+    """§5.3 (e) (W3 rulings §22.2): the components whose exact Newton step a closed singleton row
+    fixes at zero, ascending.
+
+    A row `r` of the unscaled `J` (duplicate entries summed) with exactly one nonzero entry `J_rk`
+    and `F_r(x) == 0.0` reads `J_rk d_k = 0` in `J d = −F`; the factorization just succeeded, so
+    `J` is nonsingular and `d_k = 0` exactly, whatever the rest of `J`. A `k` is named only when
+    its `d_k != 0.0`: the caller sets it to `+0.0`, discarding the factorization's rounding as
+    R-064 does on `Z*`. Every comparison is exact; a stored `0.0` is not an entry."""
+    rows = sp.csr_matrix(jacobian, copy=True)
+    rows.sum_duplicates()
+    nonzero = rows.data != 0.0
+    row_of = np.repeat(np.arange(rows.shape[0]), np.diff(rows.indptr))
+    count = np.bincount(row_of[nonzero], minlength=rows.shape[0])
+    closed = (count == 1) & (np.asarray(residual, dtype=np.float64) == 0.0)
+    columns = rows.indices[nonzero & closed[row_of]]
+    return tuple(int(k) for k in np.unique(columns[direction[columns] != 0.0]))
 
 
 def _bound_aware_step(
