@@ -5010,3 +5010,13 @@ Old run 50283279375 finished `failure` on all four check legs and `identity`. Ev
 line only (model.py:1164, fixed in 35c5a203); pytest passed on each (windows 21189/3600s, macos 21396/3393s, arm
 24653/136s, ubuntu 24683/138s, 17 xfailed each). `identity` failed with "G05 needs two platforms; found 0": no leg
 uploaded its artifacts after the failed check, so a consequence, not a finding. New run 50299518602 judges the fix.
+
+## W3-WO3b steps 0, 0b judged PASS; step 1 to a fresh engineer (2026-12-18 ~16:35Z)
+
+Opus stopped at its context cap before step 1 (wp/W3 d5a58172). Step 0 W3-R5-WO cd573657: W3R5.A1-A6 pass (d4 ->
+21cc1f66; ĥ_O −163149.99999999997 bitwise; only MV1-MV4 moved). Step 0b W3-F1-WO a4c96cd6: W3F1.A1-A7 pass, three
+mutations caught as §19.6 predicts; stream 14 passes at T_ref (−4.16e-17) and solver T (−6.4157e-14). Gate at
+a4c96cd6: f5 689/1s/13x, f6+w3 902/2x, x09+x08 160, surface 2555/28s, policy set 648, F0 PASS, pins unchanged;
+codehealth vs 6c910e65 flat 230.30. Spot-check: policy digest at head 21cc1f66, scales['dimensionless'] 1.0;
+phase_check.py:1181 `tm_min < -TAU_TM`. Step 1 (row 5 items 1-7, Q-R5-2, Q-S1-2): brief
+docs/briefs/LINE07-W3-WO3b-1.md, launched after the self-reset.

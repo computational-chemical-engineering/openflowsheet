@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-18, 12:55Z; see Next action for the current state, clock `date -u`)
+## Position (2026-12-18, 16:35Z; see Next action for the current state, clock `date -u`)
 
 - 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1122**
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
@@ -79,19 +79,19 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 ~15:15Z): **W3-WO3b** (opus-engineer, brief `docs/briefs/LINE07-W3-WO3b.md`, wp/W3
-from 6c910e65: step 0 W3-R5-WO, step 0b W3-F1-WO, then ADR 0065 Am. 9 row 5; Q-R5-2 a STOP on miss). Judge on the
-brief's acceptance; spot-check one row-5 number (e.g. T11 246.71306226037426 K). Then W3 close-out (manifest), W3
-reviewer (batch below), W3 card (batch below), merge main into wp/W3 (after PrISMa lands: x04_reference.json and
-builtin-sha256 regenerate), push, CI, merge.
+Running at this write (12-18 ~16:35Z): **no agent.** **First after the reset: launch W3-WO3b-1** (opus-engineer,
+brief `docs/briefs/LINE07-W3-WO3b-1.md`, wp/W3 d5a58172: WO3b step 1 = ADR 0065 Am. 9 row 5 items (1)-(7), Q-R5-2
+asserted (STOP on miss), Q-S1-2 quoted; steps 0 and 0b PASS). Judge on the brief's acceptance; spot-check one row-5
+number (e.g. T11 246.71306226037426 K). Then W3 close-out (manifest), W3 reviewer (batch below), W3 card (batch
+below), merge main into wp/W3 (after PrISMa lands: x04_reference.json and builtin-sha256 regenerate), push, CI, merge.
 **PrISMa CI 50299518602** at wp/PRISMA 35c5a203 (PRISMA-CI-2 mypy fix; the earlier run 50283279375 failed on mypy
-only). A background waiter shell exists but its notice is not known to a new context: check
+only, on all four legs; identity failed as a consequence). A background waiter shell exists but its notice is not known to a new context: check
 `gh run view 50299518602 --json status,conclusion,jobs` (poll <= 300 s). Green on four legs: merge wp/PRISMA into
 main (merge commit, standing approval), then on main F0, whole-tree ruff + format, `scripts/registry_builtin.py
 --check`, f1 tests, `tests/test_x04_display_core.py`; push main with
 `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; remove the prisma
 worktree (PrISMa WO4/A21 waits for the user's Zenodo approval). Red: failing lines only, Opus fix.
-- Done today: W3-WO3c PASS (3e41fe8c), W3-R5 PASS (ca4675d8, §18), W3-F1 PASS (6c910e65, §19).
+- Done today: W3-WO3b steps 0, 0b PASS (cd573657, a4c96cd6), W3-WO3c PASS (3e41fe8c), W3-R5 PASS (ca4675d8, §18), W3-F1 PASS (6c910e65, §19).
 - W3 card batch additions: R5 erratum line, Q-R5-1, Q-R5-2; F1's Am. 6 item + decision-1 correction + Am. 9 erratum
   line (rows 0/0b), Q-F1-1..3. Reviewer batch addition: DECISION W3-WO3c-3 (A11 test edited outside the brief).
 - W3 state: WO2a, WO2c, HR1-WO, **WO3a-S1 ruling (§17), WO3a-R PASS (62c68f7a)**. W3's reviewer batch: HR1-Q2 (21 G2
