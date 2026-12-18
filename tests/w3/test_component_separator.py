@@ -280,6 +280,65 @@ def test_2_the_unit_solves_are_verified(
         assert _within(t, t_ref)
 
 
+# -- (3) zero flow -------------------------------------------------------------------------------
+
+#: T-100's feed 10 of EDC and VC only (the top dormant under T-100's split), and of HCl only (the
+#: bottom dormant).
+HEAVIES: Final = {c: float(STREAMS[10]["n_mol_s"][c]) if c in ("EDC", "VC") else 0.0 for c in IDS}
+LIGHTS: Final = {c: float(STREAMS[10]["n_mol_s"][c]) if c == "HCl" else 0.0 for c in IDS}
+
+
+def _bits(value: float) -> str:
+    return float(value).hex()
+
+
+def _label(run: V2CompiledRun, form: str) -> tuple[str, tuple[str, str]]:
+    (label,) = run.problem.compiled.labels[("T-100", form)]
+    return label.swapped, label.report
+
+
+def test_3_top_dormant() -> None:
+    """Row 5 item (3): an inlet of EDC and VC only under T-100's split, both outlets specified:
+    `top_dormant` present, `S_top#xform` swapped (`not_applicable(zero_flow)`), ĥ_T bitwise ĥ_I,
+    `sep_energy` kept, VERIFIED."""
+    run = _run(separator_revision("T-100", amounts=HEAVIES))
+    state = run.state()
+    print(
+        f"\nT-100 top dormant: {run.result.outcome} {run.certificate.verification_status}; "
+        f"{_label(run, 'top_dormant')}; h_T {_bits(state['S11~h'])}, h_I {_bits(state['S10~h'])}; "
+        f"Q {state['T-100~Q[duty]']!r} W"
+    )
+    assert run.problem.zero_flow_form("T-100:top_dormant", run.result.x) == "present"
+    assert run.problem.zero_flow_form("T-100:bottom_dormant", run.result.x) == "absent"
+    assert _label(run, "top_dormant") == ("S_top#xform", ("not_applicable", "zero_flow"))
+    assert "T-100.sep_energy" in run.problem.row_ids
+    assert _bits(state["S11~h"]) == _bits(state["S10~h"])
+    assert run.certificate.verification_status == "VERIFIED"
+
+
+def test_3_duty_and_top_with_the_bottom_dormant() -> None:
+    """Row 5 item (3): an inlet of HCl only, Q and the top specified, the bottom dormant:
+    `bottom_dormant` swaps `sep_energy` (`tested`, `zero_flow_conflict`), ĥ_B bitwise ĥ_I,
+    VERIFIED. Q is the one of the two-specification solve on the same inlet (its bottom
+    dormant too, there `S_bottom#xform` leaves), so the swapped row holds at closure."""
+    both = _run(separator_revision("T-100", amounts=LIGHTS))
+    assert both.certificate.verification_status == "VERIFIED"
+    assert _label(both, "bottom_dormant") == ("S_bottom#xform", ("not_applicable", "zero_flow"))
+    q = both.state()["T-100~Q[duty]"]
+    run = _run(separator_revision("T-100", outlets=("top",), duty=q, amounts=LIGHTS))
+    state = run.state()
+    print(
+        f"\nT-100 duty + top, bottom dormant: {run.result.outcome} "
+        f"{run.certificate.verification_status}; {_label(run, 'bottom_dormant')}; "
+        f"h_B {_bits(state['S12~h'])}, h_I {_bits(state['S10~h'])}; Q {q!r} W"
+    )
+    assert run.problem.zero_flow_form("T-100:bottom_dormant", run.result.x) == "present"
+    assert _label(run, "bottom_dormant") == ("T-100.sep_energy", ("tested", "zero_flow_conflict"))
+    assert "T-100.sep_energy" not in run.problem.row_ids
+    assert _bits(state["S12~h"]) == _bits(state["S10~h"])
+    assert run.certificate.verification_status == "VERIFIED"
+
+
 # -- (4) a split without a member ----------------------------------------------------------------
 
 
