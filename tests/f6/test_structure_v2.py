@@ -236,7 +236,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> f120257c (W3-S3-WO, DECISION LINE07-W3-S3-WO-1; old 9facce4f).
 #: -> 0245b67b (W3-WO6 step 0, the two typed refusals: `material/model.py`; old f120257c;
 #: `docs/W3_DECISIONS.md` "W3-WO6").
-COMPILER_SHA256_PIN = "0245b67b0364d269c1e5d79fe9125b20afef5e3b6ec6e4b00a4332a85c9c8705"
+#: -> 99523b41 (W3-WO6b step 2, a singular fixed-set Newton step is its `FlashError`, DECISION
+#: W3-WO6b-1: `phase/multiphase.py`; old 0245b67b; `docs/W3_DECISIONS.md` "W3-WO6b").
+COMPILER_SHA256_PIN = "99523b41f27a94116f81ee6adf9ba9e2cd563e2aa0b92ff6cc398ee1249d2ee7"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

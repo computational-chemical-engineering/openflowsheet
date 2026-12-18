@@ -777,7 +777,8 @@ def _newton(
     carrying it holds at exactly 0.0 is seeded in each such slot p at (z_j / Σ_k z_k) S_p, S_p the
     slot's total as given (an incipient slot's W total); with every such S_p = 0.0 it stays 0.0.
     Without the seed its ln n is −inf in every slot, and no call returns (TP: NaN amounts, then
-    `root_absent`), so every call that returned before the seed returns the same bits."""
+    `root_absent`), so every call that returned before the seed returns the same bits. A singular
+    Newton system is the Newton's `FlashError`, as its step cap (DECISION W3-WO6b-1)."""
     on = z > 0.0
     cs = int(on.sum())
     pi = len(slots)
@@ -933,7 +934,10 @@ def _newton(
         eq = float(np.max(np.abs(r[:n_eq]))) if n_eq else 0.0
         if iterations >= _MAX_NEWTON:
             raise FlashError(f"fixed-set Newton: {iterations} steps, |r| = {norm!r}")
-        step = np.linalg.solve(jac, -r)
+        try:
+            step = np.linalg.solve(jac, -r)
+        except np.linalg.LinAlgError:  # DECISION W3-WO6b-1: the fixed-set Newton's failure
+            raise FlashError(f"fixed-set Newton: singular step {iterations}") from None
         du = step[:size_u]
         dt = float(step[-1]) if free else 0.0
         big = float(np.max(np.abs(du)))
