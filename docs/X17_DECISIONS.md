@@ -388,3 +388,12 @@ card's sentence verbatim; ADR 0019 Amendment 20's tool-list sentence is replaced
 - Cells moved (output only, no pinned digest): every μ, λ of a multi-component VAPOR or FLUID phase, from S-CP's
   `transport_mixture_unsupported` to S-KG's value or refusal. `registry_sha256` 43a889ee held (no descriptor hashes
   `stream_transport.py`); not in `COMPILER_MODULES`, so the compiler digest does not move.
+- **DECISION X17-FIX-7 (manifest re-take).** A new manifest at 93f58df0 supersedes 09e4ef56's (kept). E1 names the
+  routed sources (the m02 bundle's flash liquid is NH3 alone, so S-CP's); new check R7 (M2, card A); limitations 0, 3,
+  4 and 7 rewritten (routing done; Amendment 20 corrected, registration decision 4's omission left; part 2 moves no
+  pin). Harvest: eight limitation rows and the B1 row, class P; `HARVEST_SIZE` (134, 1362, 194) -> (135, 1370, 195).
+- **Acceptance (93f58df0).** `tests/x17` 123 passed; `tests/f4` 150 passed; F0 PASS (M1 50/50, M2-M5 61/61, M6
+  85/85, M7 52/52, M8 105/105, M9 42/42); `registry_builtin.py --check` clean, 43a889ee; `test_f1_builtin_identity`
+  6 passed; `doc_pages.py --check` up to date; `test_doc_pages`, `test_m02_schemas`, `test_m04_study_job` 36 passed;
+  `ruff check .` clean, `ruff format --check .` 1644 files; mypy (pyproject list) no issues in 522 files;
+  `codehealth diff --base main`: 18 touched files, debt 67.20 -> 67.30 (X17-WO4-6 only).

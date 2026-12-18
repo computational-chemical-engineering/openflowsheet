@@ -148,7 +148,9 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: X17's manifest (874acc1c, 8 limitations, 0 non-pass checks; LINE07 X17-WO5, 2026-12-17) moves it.
 #: X17's fix-round manifest (09e4ef56, 8 limitations, 1 non-pass check: X17.B1, reported not gated;
 #: LINE07 X17-FIX, 2026-12-17) moves it.
-HARVEST_SIZE = (134, 1362, 194)
+#: X17's fix-round part 2 manifest (93f58df0, 8 limitations, 1 non-pass check: X17.B1; LINE07
+#: X17-FIX2, 2026-12-18) moves it.
+HARVEST_SIZE = (135, 1370, 195)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.
