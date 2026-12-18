@@ -1801,3 +1801,176 @@ platform; (ii) the rule at −10 τ_tm: A3 fails ×3; (iii) F1-b removed: A2's a
 | Q-F1-1 | Which card carries §19.5's three sentences? | user preference (record form) | The W3 amendment card (U-2 (a)) beside §17.5's; W3-F1-WO is built on `wp/W3` before it (reversible: one commit) |
 | Q-F1-2 | Should the solver's faceless scalar test (`phase/stability.py:144`) take −τ_tm too, for one rule at C = 1? | fact: F0 and `tests/f5` with that line changed (a moved flag, witness or registered run) | No: it is phase logic on a path no β edge reaches, and the verifier fails its stated witnesses either way. Revisit if a faceless C = 1 claim is FAILED by a sign disagreement |
 | Q-F1-3 | Should F1-b's flag also apply to a C > 1 `stability` pass with a negative value? | fact: whether any C > 1 verifier pass row carries a value < 0 without the claim's flag (the claim flags at 1e-7) | No; C > 1 rows unchanged |
+
+## 20. W3-S2 ruling: the claimed opening at a β edge (STOP W3-WO3b-S1)
+
+Design lane (`specifier`), brief `docs/briefs/LINE07-W3-S2.md`, at `wp/W3` 2f248180, on STOP W3-WO3b-S1
+(`docs/W3_DECISIONS.md`, `## W3-WO3b`). Probes (diagnostics, **not gate evidence**) in `~/.cache/line07/w3s2/`, each
+with its `.log`: `s2_repro.py` (the failure), `s2_complete.py` (S2-a and S2-b prototyped by replacing
+`material.model.claimed_flash` in the process, then `certify` on the evidence with claim overrides), `s2_material.py`
+(the completed claimed opening against the solver's opening at the material layer), `s2_identity.sh` with
+`s2_plugin.py` (the suites with and without the prototype). Run from the worktree with `PATH=<main>/.venv/bin:$PATH
+PYTHONPATH=src:.:scripts`, thread pins 1. Authorities read: ADR 0081 D1, D1.1, D2, D7 and D8; ADR 0065 Amendment 9 row
+5; §17 (S1-a item 7, S1-c items 3 and 4) and §19 here; ADR 0064 D2 (the incipient phase and the Wilson generators).
+None is edited here.
+
+| # | Ruling (one line) | WO |
+| --- | --- | --- |
+| S2-a | At a PBETA point on a `single` face with β* ∈ {0, 1}, the claimed opening **completes** the claim with the incipient slot, a function of the claim that is not part of it: at C_active = 1 in closed form (no iteration), at C_active > 1 the tangent-plane stationary point at the claim's (T, P) against the claimed slot. No claimed float moves; nothing but W is solved. This is the engineer's (b), narrowed | W3-S2-WO |
+| S2-b | A completion that finds no stationary point, lands on the claimed slot, or leaves the implicit-function rows singular **refuses the fresh evaluation, typed**: `state_point.<point>` fails `fresh evaluation refused: …claimed_incipient(<point>: unsolved \| trivial)` or `…claimed_rows(<point>: singular)`. No `LinAlgError` leaves `certify` from a claimed opening, at any form | W3-S2-WO |
+| S2-c | Scope: β edges only (S2-a); the singular guard (S2-b) on every claimed opening. Every other claimed opening, the solver path and the audit are unchanged | — |
+| S2-d | Identity: `COMPILER_SHA256_PIN` moves (one compiler module, `phase/flash.py`); no certificate row, pinned test outcome, served digest or F0 row moves (measured with the prototype, §20.1). D2.3 kept: no check id is added or removed; the two new reason texts occur only on refused openings | W3-S2-WO |
+| S2-e | W3-S2-WO **folds into W3-WO3b as its step 1b**, one isolated commit before items (2), (3) and E-F6-4's VERIFIED rows. ADR 0081 D2 gains one paragraph and ADR 0065 Amendment 9's erratum one line, as text for the W3 card batch (§20.6) | WO3b step 1b |
+
+### 20.1 Measured
+
+| What | Number | Probe |
+| --- | --- | --- |
+| The failure, cheapest case (T-101, both edges C_active = 1) | `certify` raises `LinAlgError: Singular matrix` after 1.16 s: `v2_certificate.py:548` `compiled_checks` → `material/model.py:747` `open_claimed` → `phase/flash.py:383` `claimed_flash` → `flash.py:309` `_equilibrium` → `multiphase.py:1132` `implicit_rows` (`np.linalg.solve`) | `s2_repro` |
+| Why singular | `claimed_face` returns `FaceFlash.incipient` None, so `implicit_rows` takes its PBETA branch without an incipient: the spec row counts slots with `s.model == phase`; under the token `vapour_like` no slot's model is a token, so that row of J_u is zero. The solver's opening of the same point has the incipient (X09's `_pure_beta` at C_active = 1, `_spec_bracket` at C_active > 1) and builds regular rows | code at 2f248180 |
+| Which checks read the rows | (i) `specification.<S>` of a `{derived: vapor_fraction}` spec: the actual is x[β] − r/J, J the fresh Jacobian entry of `<S>#xform` in column `<S>~x[vapor_fraction]` (`verify/specification_check.py:10-12`, `v2_certificate.py:740-773`), the β column of the point's h rows, which S1-c item 3 builds from the incipient; (ii) check (8), the regularity screen of the fresh Jacobian at x (`v2_certificate.py:698-737`), every column of the point's rows: at an edge T(z, P) is the bubble, dew or saturation temperature, defined only with the incipient's equations, so every column (amounts, β, P) needs W, not only β's. Check (1)'s residual rows, check (5) (`phase_check`, the claim's floats and its own face evaluations) and D5's stream rows read values only | code at 2f248180 |
+| The β column at the five served edges (solver's opening; outputs T, FLUID.h, FLUID.n) | stream 12 (C_active 2, β 0): (27.63817442, 20655.29304245, 0.0); stream 7 (3, β 1): (83.94434547, 26404.83845438, 0.0); streams 11, 14 (1, β 1): (0.0, 13776.8848859, 0.0), (0.0, 19778.76483793, 0.0); stream 15 (1, β 0): (−0.0, 28644.28295157, 0.0). At C_active = 1 the h entry is h_V − h_L of §19.1 (13776.884885900101, 19778.764837934035, 28644.282951570793 J/mol) | `s2_material` |
+| The completion against the solver's incipient (S2-a prototyped) | C_active = 1 (11, 14, 15): W, root and every row entry **bitwise** the solver's; values bitwise. Stream 12: 5 substitutions + 1 Newton step, gradient 1.61e-16, tm* −1.11e-15, ΣW − 1 9.0e-16 before normalising, max\|W − W_solver\| 1.39e-17, rows max relative 5.68e-14 (an absolute −5.68e-14 against the solver's 0.0 in the n entry); stream 7: 5 + 1, gradient 2.06e-13, ΣW − 1 2.42e-13, rows max relative 4.41e-13; values bitwise at both | `s2_material` |
+| Cost of the claimed opening | 0.019 s at C_active > 1 (12, 7), 0.005 s at C_active = 1; the solver's opening of the same points 5.71 s, 6.58 s (12, 7; 43 TP flashes each, Q-S1-2), 0.013 to 0.015 s (C_active = 1) | `s2_material` |
+| Certificates with the prototype | T-101: **VERIFIED**, 1.40 s, regularity `NO_RANK_LOSS_DETECTED`; stability = saturation −6.415701303552623e-14 (`S_top#xp`) and 5.906386491005833e-14 (`S_bottom#xp`), §19.1's verifier values at the solver's T. T-100: **VERIFIED**, 13.49 s; 4.996003610813204e-16 (top, C_active 1) and −1.2212453270876722e-15 (bottom, C_active 2). T-100 in duty mode (Q 5581743.4465950364 W, VCM.A12) with `S_bottom` alone: **VERIFIED**, 13.48 s, bottom −1.2212453270876722e-15 | `s2_complete` |
+| Perturbed claims (`claim_override` on the run's own evidence, one point at a time), T-100 and T-101 | all **FAILED**. T moved 1e-6 K into the two-phase side (−d at β 1, +d at β 0): `stability` fail (witness root[0] at the dew points 11, 14; root[2] at 15; `wilson_vapour[FLUID]` at 12) with tm* −2.7223e-8 (11), −2.5508e-8 (14), −1.9870e-8 (15), −1.5511e-8 (12); 1e-6 K into the one-phase side: `saturation` fail, +2.7223e-8, +2.5507e-8, +1.9870e-8, +1.5511e-8; both directions also fail `residual.<S>#xform` and `specification.<S>`. At 1e-7 K, both directions: `stability` and `saturation` pass (\|tm*\| 0.16 to 0.27 τ_tm) and `residual.<S>#xform` fails, \|r\| 6.94e-4 W (11), 1.16e-3 W (14), 1.95e-3 W (15), 4.03e-3 W (12). The claimed slot on the other edge's root (the claim states β = 1 − β*): `state_point.<p>` fail `fresh evaluation refused: <p>: claimed_incipient(<p>: trivial)` at all four, `phase_admissibility.<p>.spec` fail (201.59660888888888, −134.39773925925925, 201.59660888888888, −335.99434814814816 mol/s at 11, 15, 14, 12) and `residual.all` `unsupported` (regularity `INCONCLUSIVE`). Without the trivial test the same C_active = 1 claim raised `LinAlgError` (measured on the first prototype) | `s2_complete` |
+| Identity with the prototype | §20.5: the same outcomes with and without it | `s2_identity` |
+
+### 20.2 Ruling S2-a: the completion
+
+1. *What the claim lacks.* At a β edge the solver's fixed set has, besides the claim's unknowns (the bulk slots' ln n and
+   T), the incipient's ln W (§17.2 item 3, DECISION F5-W2c2-2). The claim carries the former, never W (D1: the slots,
+   T, P; the incipient is outside every per-slot field of `PointEvaluation`, S1-c item 3). The rows need W in every
+   column. W is not an answer under test: it adds nothing to any value (S1-c item 3, measured bitwise), and at a
+   correct claim it is determined by the claim. So the opening computes it from the claim, as it computes ln φ and h
+   there; D2's "no Newton step at x" governs the claim's floats, which do not move.
+2. *C_active = 1.* W = z/Σz (the one component), model the face's FLUID, root **2 at β\* = 0 and 0 at β\* = 1**, the
+   phase `_next` of the closure's slots: exactly `_pure_beta`'s incipient (`multiphase.py:2244-2248`). No iteration.
+3. *C_active > 1.* With the claimed slot b (one slot: an edge has one) at the claim's (T, P): the plane
+   d_i = ln x_b,i + ln φ_i(x_b, root_b) over the support; the start **x_b·K at β\* = 0, x_b/K at β\* = 1** with K the
+   face's Wilson K (`trials.k_values` at the claim's T, P), ADR 0064 D2's generators and D4.1's `wilson_vapour[j]` /
+   `wilson_liquid[j]` starts for this base; the minimiser `trials._minimise` (5 substitutions, then Newton,
+   gradient ≤ `TAU_GRADIENT` 1e-12, at most 60 steps) with every evaluation **held on the root of item 2** (`at` =
+   `evaluate_point(face, model, T, P, w, root, answered=True)`, as `phase/indicators.py` imports `_minimise`); W the
+   returned w divided by its sum (Σ W = 1, `FaceFlash.incipient`'s contract). Not from x_b: that start is the trivial
+   solution (§17.2 item 4).
+4. *Where.* `phase/flash.py`: `claimed_flash`, after `claimed_face`, when the form is PBETA, x's β is exactly 0.0 or 1.0
+   and `beta_phase(face)` is `vapour_like`; `found = replace(found, incipient=…)` before `_equilibrium`. The opened
+   `FaceFlash` stored by `open_claimed` then carries it, so `_evaluate_face` at the claimed bits builds the same rows
+   (its `found.incipient`, `material/model.py:1133`). The root rule keys on β\*, not on the claim, so a claim on the
+   wrong root is not paired with a complementary incipient: it meets S2-b's `trivial`.
+5. *What it judges.* Nothing new: the completion is the rows' input. The claim is judged as before by `spec`,
+   `stability` and `saturation` (§17.7, §19), the residual rows and `specification.<S>`; the measured perturbations
+   (§20.1) fail with the completion in place.
+
+### 20.3 Ruling S2-b: refusals are typed
+
+In `claimed_flash` (FlashError; `open_claimed` turns it into `DomainError` with the point's prefix, and
+`compiled_checks` writes `state_point.<point>` `fail`, reason `fresh evaluation refused: <point>: <message>`, today's
+path):
+- `claimed_incipient(<point>: unsolved)`: K unavailable (`k_values` returns None), an iterate the held root does not
+  answer (`TrialUnansweredError`), or `_minimise` not converged;
+- `claimed_incipient(<point>: trivial)`: the incipient's root is the claimed slot's and, at C_active > 1, the
+  normalised W lies within `TAU_COMP` (max norm) of x_b;
+- `claimed_rows(<point>: singular)`: `np.linalg.LinAlgError` from `_equilibrium` (the rows), at any form.
+The run is then FAILED (the row fails) and the regularity screen `INCONCLUSIVE` (`residual.all` `unsupported`,
+measured). Reason: a refusal is a result (rule 5); before this, the same claim crashed `certify`. The singular guard
+is not limited to edges because any claimed opening can reach a singular J_u (a near-critical claim, a claim with two
+identical slots), and silence there is a crash, never a pass.
+
+### 20.4 Alternatives rejected
+
+- **(a) The claim carries W.** W enters only the derivative rows, and D1's claim carries no derivative and serves no
+  value the verifier computes; the solver keeps the incipient out of `PointEvaluation` on purpose (S1-c item 3), so a
+  capture channel, a `ClaimedState` field, D1.1 binding tests for W and a judgement of W would all be new, and the
+  judgement needs a check id (D2.3 forbids one in default mode). At C_active = 1, W is closed form: (a) buys nothing.
+- **(c) No implicit rows at an edge.** Two checks read them (§20.1): `specification.<S>`'s r/J and check (8). Without W
+  every column of the point is wrong, not only β's.
+- **The full fixed set with T free from the claim** (`solve_set(..., incipient=)` at x): D2's withdrawn draft; it
+  moves T and certifies a neighbour.
+- **The verifier's own search supplies W** (`tpd_search`, the `saturation` row's end): the openings precede
+  `point_checks`, and `phase/` would read `verify/` (D7's direction reversed); a larger change in files CH07 will
+  restructure.
+- **Rediscovery at an edge** (the bracket in default mode): 43 TP flashes per C_active > 1 opening, the cost ADR 0081
+  removed, and it judges a rediscovered state.
+- **Key the incipient root on the claim** (the other root than the claimed slot's): a wrong-root claim would open with
+  rows built for a set it does not have; it still fails `spec`, but the opening would be silent about it.
+
+### 20.5 Identity (S2-d)
+
+| What | Moves? | Evidence |
+| --- | --- | --- |
+| `compiler_sha256`, every v2 `model_version`, `COMPILER_SHA256_PIN` | yes, by construction (`phase/flash.py` is in `COMPILER_MODULES`); re-pinned in the WO's commit (precedents W3-WO3a-R, DECISION W3-R1-3b-mv) | `compile/structure_v2.py:86-142` |
+| Stored certificates, registered runs | no: no stored or registered run certifies a β-edge X-form spec (W3-WO3b-S1); every other opening takes the unchanged path | STOP facts; S2-c |
+| Test outcomes `tests/w3`, `tests/x09`, `tests/x08` | no: with the prototype installed (`-p s2_plugin`) and without it, both 396 passed, 1 xfailed, 1 failed, the same one (`test_w3s1_grammar.py::test_every_std_manifest_and_both_probes_are_valid`, the `len(std) == 12` pin of the 10 WO3b pins waiting for the coverage step); 9 min 22 s each. No existing test reaches a β-edge claimed opening, so the result says the change is inert elsewhere, not that it is right (that is A1 to A6) | `s2_identity`, logs `base.txt`, `patched.txt` |
+| F0 | no: F0 holds no v2 `cubic.pr-v1` run (§17.5 (v)); `compiler_sha256` moved in WO3a-R with F0 PASS. A move is a STOP | W3-WO3a-R gate |
+| Served digests, schemas, frozen interfaces | no: no schema, catalogue or served document changes; `FaceFlash`, `ClaimedState`, `implicit_rows` keep their fields and signatures | — |
+
+### 20.6 ADR text for the W3 card batch (not written here; default: the W3 amendment card, U-2 (a), beside §17.5's and §19.5's)
+
+- **ADR 0081 D2, new paragraph:** "At a βP point on a `single` face at β\* ∈ {0, 1} (W3 rulings §17), the opening
+  completes the claim with the incipient slot, which the claim does not carry and which adds nothing to any value: at
+  one component the feed's composition on root 2 (β\* = 0) or 0 (β\* = 1); at more, the tangent-plane stationary point
+  at the claim's (T, P) against the claimed slot, from the Wilson start of the incipient's side and held on that root.
+  No claimed float moves and nothing else is solved; the incipient enters only the implicit-function rows. A completion
+  that finds no stationary point or lands on the claimed slot, and any claimed opening whose rows are singular, refuses
+  the fresh evaluation (`state_point.<point>`: `claimed_incipient(<point>: unsolved | trivial)`,
+  `claimed_rows(<point>: singular)`) (W3 rulings §20)."
+- **ADR 0065 Amendment 9's erratum (beside §18.5's and §19.5's lines):** "row 5 (W3-WO3b) carries W3-S2-WO (W3
+  rulings §20) as its step 1b, before its VERIFIED items."
+
+### 20.7 Work order W3-S2-WO (folds into W3-WO3b as its step 1b)
+
+Folded, not a separate agent: W3-WO3b is its only consumer, its engineer already runs the suites, F0 and the surface
+chain, and the step is one helper in one module with its tests. It is **one isolated commit** named "W3-S2-WO" on the
+current WO3b head, before items (2) and (3), so a reviewer can attribute it. `reviewer` with WO3b's (certificates,
+phase logic).
+
+| Id | Scope, files | Acceptance | Lane | Order |
+| --- | --- | --- | --- | --- |
+| W3-S2-WO | `src/openflowsheet/phase/flash.py` (`claimed_flash`: S2-a's completion in a small helper, S2-b's three refusals; the docstrings of `claimed_flash` and the module's claimed-path sentence); `tests/w3/test_w3s2_claimed_edge.py` (new: W3S2.A1, A5, A6 at the material layer and on the runs); `tests/w3/test_component_separator.py` (W3S2.A2 to A4 become row 5 item (2)'s VERIFIED tests); `tests/f6/test_structure_v2.py` (`COMPILER_SHA256_PIN`) | W3S2.A1 to A7; the four mutations below each caught, reported in the decisions log, not committed | WO3b step 1b | Opus (WO3b's engineer); `reviewer` with WO3b's |
+
+**States and why each is in the list.** The five served edges of §17 (`tests/w3/test_w3s1_beta_point.py` `EDGES` and
+`PURE_EDGES`): stream 12 (C_active 2, β 0, bubble) and stream 7 (C_active 3, β 1, dew) are the only C_active > 1
+edges, one per side, so a swapped start (K against 1/K) or root fails one of them; streams 11, 14 (C_active 1, β 1)
+and 15 (β 0) are the closed-form cases and the VCM's own. On the runs: T-101 (both edges C_active 1, the cheapest),
+T-100 (C_active 1 top and the C_active 2 bubble bottom), T-100 in duty mode with `S_bottom` alone (the brief's case:
+the C_active 2 edge without a C_active 1 sibling).
+
+| Id | Assertion | Tolerance and why | Why it cannot pass by accident |
+| --- | --- | --- | --- |
+| W3S2.A1 | Material layer: at each of the five edges, a solver model opened at the inputs (`open`), its claim built as `_Verifier.capture` builds it, and a fresh model `open_claimed` at the same inputs: no exception; the fresh `evaluate`'s values bitwise the solver's; C_active = 1 (11, 14, 15): the opened `FaceFlash.incipient` (model, root, n) and every row entry bitwise the solver's, and the β column of `FLUID.h` within 1e-10 relative of h_V − h_L from the face's h at the two roots (§19.1's closed form; \|dT/dβ\| ≤ 1e-12 T); C_active > 1 (12, 7): the incipient's root equal to the solver's (2 at 12, 0 at 7), max\|W − W_solver\| ≤ 1e-12, and per column k, max_i \|J[i,k] − J_solver[i,k]\| ≤ 1e-10 · max_i \|J_solver[i,k]\|; all quoted | C_active = 1 is the same arithmetic on the same floats (measured bitwise); the closed form's floor is roundoff (A9's 1e-10). C_active > 1: the floor is the two W's convergence (solver: T free; here: T fixed; gradients ≤ 1e-12), measured ΔW 1.39e-17 and rows 5.68e-14, 4.41e-13 relative; 1e-10 is 227× above the worst and five decades below W3S1.A7's one-sided 1e-5, which validates the solver's rows these are tied to | today `open_claimed` raises `LinAlgError` at all five (measured at T-101); a wrong root or the trivial W changes the β column of h by h_inc − h_b (≈ 2e4 J/mol) or its sign |
+| W3S2.A2 | T-101 (`separator_revision("T-101")`): **VERIFIED**; regularity `NO_RANK_LOSS_DETECTED`; no `state_point` row fails; at both edge points `stability` value bitwise `saturation`'s, \|value\| ≤ 1e-12, quoted (measured −6.415701303552623e-14, 5.906386491005833e-14); T14, T15 within 1e-8 relative of VCM.A6; the duty within 1e-8 relative + τ_E of 3697145.1844835822 W (row 5 item (2)) | 1e-12 is X09's convergence (§19 A6, margin 15); VCM's registered 1e-8 | today `certify` raises (measured) |
+| W3S2.A3 | T-100: **VERIFIED**; regularity as A2; T11 within 1e-8 relative of VCM.A6, T12 of 366.72242697504479 K (VCM.A7); the duty within 1e-8 relative + τ_E of 5581743.4465950364 W; the edge rows as A2, quoted (measured 4.996003610813204e-16, −1.2212453270876722e-15) | as A2 | today `certify` raises; the bottom is the C_active 2 completion |
+| W3S2.A4 | T-100 in duty mode (`Q` 5581743.4465950364 W) with `S_bottom` alone: **VERIFIED**; T12 as A3; the bottom's rows as A3 | as A2 | the brief's case: it fails today without a C_active 1 edge in the run |
+| W3S2.A5 | Perturbed claims (`certify(evidence, claim_override=…)` on A2's and A3's evidence, one edge point at a time, the four of T-100 and T-101): (i) T moved 1e-6 K into the two-phase side: FAILED, `stability` fail with a witness, tm* < −τ_tm; (ii) 1e-6 K into the one-phase side: FAILED, `saturation` fail, tm* > τ_tm; (iii) 1e-7 K either way: FAILED, `residual.<S>#xform` fail, `stability` and `saturation` pass; (iv) the claimed slot on the other root (2 − root): FAILED, `state_point.<p>` reason containing `claimed_incipient(<p>: trivial)`, `phase_admissibility.<p>.spec` fail. No exception in any. Values quoted against §20.1's | tm* at 1e-6 K is 1.55 to 2.72 τ_tm (§19's ladder; Gibbs-Helmholtz slope times d); the xform row's own tolerance decides (iii) (\|r\| 6.94e-4 to 4.03e-3 W measured), quoted with it | they are the wrong-T and wrong-β claims the completion must not repair: S2-a keys nothing on the claim's correctness |
+| W3S2.A6 | The singular guard: a claimed opening whose completion is suppressed (a test seam replacing the helper by one returning no incipient) at T-101's `S_top#xp`: FAILED, `state_point.S_top#xp` reason containing `claimed_rows(S_top#xp: singular)`, no exception | exact | it is today's failure, now a typed row |
+| W3S2.A7 | Identity: `tests/f5`, `tests/f6`, `tests/w3`, `tests/x09`, `tests/x08` no changed outcome besides the tests this step adds or turns from blocked to passing; surface suites as baseline; F0 PASS; `COMPILER_SHA256_PIN` re-pinned (old → new in the commit), no other pin moves; `ruff check .`, `ruff format --check .`; `codehealth diff` reported | exact | §20.5; any other move is a STOP, not a re-pin |
+
+**Mutations** (each run once, reported under the step in the decisions log with the failing assertions, not committed):
+(i) the completion removed, guard kept: A1 ×5, A2, A3, A4 fail (A6's reason appears in their rows); (ii) the C_active > 1
+start x_b (no K): A1 (12, 7), A3, A4 fail (`trivial`); (iii) the root rule keyed on the claim (the other root than the
+claimed slot's): A5 (iv)'s `state_point` clause fails at the C_active = 1 points; (iv) the guard removed with (i): A6
+raises `LinAlgError`.
+
+### 20.8 What this does not establish
+
+- That W is right beyond a differential with the solver's incipient (the same minimiser family from a different
+  solve) and the C_active = 1 closed form. No default-mode row judges W at a converged claim: `specification.<S>`'s
+  r/J has r at roundoff, so a wrong J barely moves it. The rows are validated at the material layer by W3S1.A5, A7 and
+  A9 (one-sided differences, the latent-heat closed form), and A1 ties the claimed opening's rows to them.
+- Interior β on a `single` face, `split`-face edges (refused typed, §17.4), a near-critical edge where Π may not
+  separate the phases (§17.8).
+- A C_active > 1 dew edge inside a certified flowsheet: stream 7 is measured at the material layer only; no WO3b case
+  has one (Q-S2-2).
+- The solver's edge cost (43 TP flashes per opening, twice per T-100 run, Q-S1-2): unchanged.
+- That the VCM flowsheet (W3-WO6) certifies; validation of anything (the expectations are VCM's registered references,
+  §19.1's closed form and the solver's own path as a differential).
+
+### 20.9 Open questions (each with a default)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| Q-S2-1 | Which card carries §20.6's two texts? | user preference (record form) | The W3 amendment card (U-2 (a)) beside §17.5's and §19.5's; W3-S2-WO is built on `wp/W3` before it (reversible: one commit) |
+| Q-S2-2 | Does a C_active > 1 dew edge (β\* = 1) certify inside a flowsheet? | fact: the first run with one (W3-WO6, or a T-100 variant with a C_active > 1 top) | A1 at stream 7 stands for it; a refusal or FAILED there is a finding to the design lane, not a re-pin |
+| Q-S2-3 | Should the completion also test the incipient's character at W (Π), as the solver's extra-slot test does? | user preference (scope) | No: the `saturation` row judges the character from the verifier's own search (§17.7); a second test in the opening would duplicate it |

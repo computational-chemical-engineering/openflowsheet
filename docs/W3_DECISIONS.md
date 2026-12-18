@@ -1937,3 +1937,30 @@ A fresh engineer resumes at **step 1, item (1)** on head a4c96cd6. Anchors:
 - Equations: W3 registration §2.2 (`docs/derivations/W3-seider-vcm-registration.md:144-177`); `split_top` as
   `index: carried` (the probe `tests/w3/probe_reactor.py:61-68,127`: parameter ids `<U>~p[split_top][<c>]`).
 - Q-R5-2: assert x[β] == β* bitwise at every Newton iterate of the four edge targets; a miss is a STOP.
+
+## W3-S2 (ruling on STOP W3-WO3b-S1, the claimed opening at a β edge; W3 rulings §20; design lane `specifier`; brief `docs/briefs/LINE07-W3-S2.md`), 2026-12-18
+
+At 2f248180. Probes `~/.cache/line07/w3s2/` (diagnostics, not gate evidence); numbers in rulings §20.1.
+
+- **Measured.** T-101 reproduces the STOP (1.16 s, `LinAlgError` at `multiphase.py:1132` through `claimed_flash`):
+  `claimed_face` leaves `FaceFlash.incipient` None, so the PBETA spec row of J_u is zero under the token. Two checks
+  read the rows: `specification.<S>` (x[β] − r/J, J the fresh `<S>#xform` entry in `<S>~x[vapor_fraction]`) and
+  check (8)'s regularity screen; at an edge every column of the point needs W. Identity with the prototype: `tests/w3`, `tests/x09`, `tests/x08` the same 396 passed, 1 xfailed, 1 failed (the pending `len(std)` pin) with and without it. With S2-a and S2-b prototyped in the
+  process: T-101, T-100 and T-100 duty + `S_bottom` alone VERIFIED (1.40, 13.49, 13.48 s); the completion is bitwise
+  the solver's incipient and rows at C_active = 1 and within 1.39e-17 (W) and 4.41e-13 (rows, relative) at C_active > 1
+  (streams 12, 7), 0.019 s per opening against the solver's 5.7 to 6.6 s; every perturbed claim (T ± 1e-6 K, ± 1e-7 K,
+  the slot on the other root) FAILED, none raised.
+- **DECISION W3-S2-1** *The ruling (§20.2).* The engineer's (b), narrowed: at a PBETA edge on a `single` face the
+  claimed opening completes the claim with the incipient slot (C_active = 1: closed form, `_pure_beta`'s; C_active > 1:
+  the stationary point at the claim's (T, P), Wilson start, held on root 2 at β* 0 and 0 at β* 1). No claimed float
+  moves. Rejected: (a) (D1 and D2.3; W only feeds derivatives), (c) (two checks read the rows), a T-free solve,
+  W from `tpd_search`, rediscovery (§20.4). Reversible by reverting W3-S2-WO's commit.
+- **DECISION W3-S2-2** *Typed refusals (§20.3).* `claimed_incipient(<point>: unsolved | trivial)` and, at every
+  claimed opening, `claimed_rows(<point>: singular)` as `state_point.<point>` `fresh evaluation refused`; no
+  `LinAlgError` leaves `certify` from a claimed opening.
+- **DECISION W3-S2-3** *Where it sits.* W3-S2-WO folds into W3-WO3b as **step 1b**, one isolated commit before row 5
+  items (2), (3) and E-F6-4's VERIFIED rows (§20.7: W3S2.A1 to A7, four mutations). Identity: `COMPILER_SHA256_PIN`
+  only (`phase/flash.py`); any other move is a STOP (§20.5).
+- **DECISION W3-S2-4** *ADR text.* One ADR 0081 D2 paragraph and one ADR 0065 Amendment 9 erratum line (§20.6) go to
+  the W3 card batch (U-2 (a)) beside §17.5's and §19.5's; default Q-S2-1. Open: Q-S2-2 (a C_active > 1 dew edge in a
+  flowsheet, default: A1 stands for it), Q-S2-3 (a character test in the opening, default no).
