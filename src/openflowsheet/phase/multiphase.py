@@ -90,8 +90,16 @@ flash as for PH (`_spec_bracket`). At β = 0 the phase is incipient: the bulk sl
 feed and the incipient slot's unknowns are ln W_i, its rows ln W_i + ln φ_i(W) − ln f_{r,i}
 (r the first bulk slot holding i) and Σ_i W_i − 1, with no balance contribution; β = 1 is the
 same construction on the other phase. Its composition is `FaceFlash.incipient`. `implicit_rows`
-differentiates these rows (F5-W2c2); there the incipient slot enters the balance as
-±(β − β_b) n W, +0.0 at the boundary, so that its β column is ±n W_i (DECISION F5-W2c2-2).
+differentiates these rows (F5-W2c2); there the incipient slot enters the balance as β n W at
+β_b = 0 and (1 − β) n W at β_b = 1, +0.0 at the boundary, so that its β column is +n W_i at
+β_b = 0 and −n W_i at β_b = 1 (DECISION F5-W2c2-2; the sign from the boundary, W3 rulings §17.2
+item 7). β counts the slots of the phase model `phase`; under a character token on a `single`
+face (`vapour_like`, `liquid_like`; DECISION X09-WO2-1) it counts the FLUID slots whose closure
+character at the bracket point's (T, P) is the token's (`_counted`, W3 rulings §17.2), built at
+C_active > 1 for β = 0 and 1 only. At an interior β whose bracket collapses onto a set change
+at C_active = 1 on a face with a model per phase (π = 2 = C + 1, T independent of β), the two
+sides' slots are joined, the counted one holding β z, and solved once (`_spec_union`, W3 rulings
+§17.3); any other collapse at an interior spec is refused `set_change`.
 
 **One component: the saturation route** (X09 registration §4; `_pure`). PH, PS, PBETA and
 TBETA with exactly one component of positive amount, on a face whose one model is the
@@ -647,8 +655,9 @@ def solve_set(
     ln-fugacity residual, the Newton iterations and the removal records. `target` is the
     extensive H or S (native, J or J/K) for PH or PS, V (m³) for TV, β for PBETA and TBETA
     (the amount fraction of `model`'s slots). For TV and TBETA `pressure` is the start of P,
-    `temperature` the fixed T, and P is returned in T's place. An `incipient` slot (β = 0 of its
-    model, its `n` a composition W) is solved in ADR 0064 D1's form and returned last. Each
+    `temperature` the fixed T, and P is returned in T's place. An `incipient` slot (the phase
+    absent at β = 0 or alone at β = 1, its `n` a composition W) is solved in ADR 0064 D1's form
+    and returned last; the set it joins is the bulk, and no spec row counts a model. Each
     removal of a vanished slot is also appended to `removals` (when given) as data: the slot's
     label and its amount fraction, the record's text without its rendering (X08-WO6)."""
     records: list[str] = []
@@ -996,11 +1005,13 @@ def implicit_rows(
     and convention shift; PH and PS only). `phase` is PBETA's and TBETA's phase model, and
     `incipient` the incipient slot at β = 0 or 1 (`FaceFlash.incipient`, its n the composition W):
     its unknowns are ln W_i, its rows ln W_i + ln φ_i(W) − ln f_{r,i} and Σ W − 1 in the spec
-    row's place, and it enters the balance as ±(β − β_b) n W (DECISION F5-W2c2-2), so its
-    β column is n W_i. Then du/dθ = −J_u⁻¹ J_θ, dn_{p,i} = n_{p,i} du_{p,i}. Over per-slot
-    supports (Q4.R8) the unknowns of slot p are ln n_{p,i} for the components it holds and each
-    equality row pairs (p, i) with the first slot holding i (`_newton`'s layout, F5-W2a5-2);
-    with every support full this is the old arithmetic operation for operation."""
+    row's place, and it enters the balance as β n W at `target` 0.0 and (1 − β) n W at 1.0
+    (DECISION F5-W2c2-2), so its β column is +n W_i or −n W_i: the sign comes from the boundary,
+    whatever `phase` names (W3 rulings §17.2 item 7). Then du/dθ = −J_u⁻¹ J_θ, dn_{p,i} =
+    n_{p,i} du_{p,i}. Over per-slot supports (Q4.R8) the unknowns of slot p are ln n_{p,i} for
+    the components it holds and each equality row pairs (p, i) with the first slot holding i
+    (`_newton`'s layout, F5-W2a5-2); with every support full this is the old arithmetic
+    operation for operation."""
     if form != "TP" and any(adsorbed(s.model) is not None for s in slots):
         raise FlashRefusedError(
             Coded(
@@ -1081,7 +1092,7 @@ def implicit_rows(
     j_theta[row : row + cs, index] = -np.eye(cs)
     n_total = float(z.sum())
     if incipient is not None:  # its amount ±(β − β_b) n W: the β column only, at the boundary
-        sign = 1.0 if incipient.model == phase else -1.0
+        sign = 1.0 if target == 0.0 else -1.0  # + at β_b = 0, − at β_b = 1 (W3 rulings §17.2)
         j_theta[row + held[last], count] = sign * n_total * amounts[last][on][held[last]]
     row += cs
     residual = 0.0
@@ -1480,7 +1491,9 @@ def flash_face(
     extensive V (m³) or β; β is the amount fraction of the slots of the phase model `phase`
     (DECISION F5-W2b-1). On a `single` face at C_active = 1, `phase` may also be `vapour_like`
     or `liquid_like`, and β is then the amount fraction on the roots of that character
-    (DECISION X09-WO2-1); anywhere else such a token is refused `construct_unavailable`.
+    (DECISION X09-WO2-1); on a `single` face at C_active > 1 such a token is built at β = 0 and
+    1, β counting the slots of that closure character (W3 rulings §17.2); anywhere else it is
+    refused `construct_unavailable`.
     `keys` are Q4.R3's composition keys (`order.key_components`), `warm` the previous
     closure's slots (their labels are the attempt's), `reverse_trials` Q4.A1's seam, `opening`
     a delegating method's given opening (module docstring)."""
@@ -1556,8 +1569,17 @@ def _spec_flash(
     if form == "TV":
         if not target > 0.0:
             raise FlashError(f"TV: the volume {target!r} m3 is not positive")
-    elif model in _CHARACTERS and _pure(face, z, None) is None:
-        # DECISION X09-WO2-1: a character's β is built at C_active = 1 only (§4)
+    elif (
+        model in _CHARACTERS
+        and _pure(face, z, None) is None
+        and not (
+            target in (0.0, 1.0)
+            and face.fluid_model == "single"
+            and face.phase_models == ("FLUID",)
+        )
+    ):
+        # DECISION X09-WO2-1: a character's β is built at C_active = 1 (§4) and, on a `single`
+        # face, at β = 0 or 1 at C_active > 1 (W3 rulings §17.2 item 2)
         raise FlashRefusedError(
             Coded("construct_unavailable", {"construct": f"flash_face:{form}:{model}",
                                             "foundation": "design-lane"})
@@ -1598,6 +1620,18 @@ def _volume(face: PhaseModelEvaluator, slots: Sequence[Slot], t: float, p: float
     return total
 
 
+def _counted(face: PhaseModelEvaluator, slot: Slot, t: float, p: float, phase: str | None) -> bool:
+    """Whether `slot` is one of β's phase at (T, P) (W3 rulings §17.2 item 1): of the model
+    `phase`, or under a character token a FLUID slot whose closure character (`_closure`'s
+    expression on its held root) is the token's."""
+    if phase not in _CHARACTERS:
+        return slot.model == phase
+    if slot.phase.family != "FLUID":
+        return False
+    pi = _at(face, slot.model, t, p, np.asarray(slot.n), slot.root).pi
+    return ("liquid_like" if pi > LIQUID_LIKE_ABOVE else "vapour_like") == phase
+
+
 def _spec_bracket(
     face: PhaseModelEvaluator,
     z: Array,
@@ -1618,8 +1652,11 @@ def _spec_bracket(
     interval meets the spec (the phase absent, or alone), which counts as below or above; the
     bracket collapses onto the boundary and the incipient phase (the other side's extra slot) is
     solved in D1's ln W form with the bulk (the side where the phase is absent for β* = 0, alone
-    for β* = 1). A collapse onto a set change at an interior spec (π = C + 1 for TV, PBETA,
-    TBETA) is not built (design lane, F5-W2c2-3)."""
+    for β* = 1). β counts `_counted`'s slots: of the model `model`, or by closure character
+    under a token (W3 rulings §17.2), the extra slot's character read at its own side's (T, P).
+    A collapse onto a set change at an interior spec (π = C + 1 for TV, PBETA, TBETA) is built
+    only as `_spec_union` (S1-b, C_active = 1); any other is refused (design lane,
+    F5-W2c2-3)."""
     free_p = form in _FREE_P
     n_total = float(z.sum())
 
@@ -1631,7 +1668,7 @@ def _spec_bracket(
         slots, *_ = _tp(face, z, t, p, None, point, reverse)
         if form == "TV":
             return slots, _volume(face, slots, t, p) - target
-        f = sum(sum(s.n) for s in slots if s.model == model) / n_total - target
+        f = sum(sum(s.n) for s in slots if _counted(face, s, t, p, model)) / n_total - target
         if f == 0.0 and target in (0.0, 1.0):
             f = -1.0 if target == 0.0 else 1.0
         return slots, f
@@ -1681,12 +1718,17 @@ def _spec_bracket(
         else:
             hi, s_hi, g_hi = mid, s_mid, sign * f_mid
     if not edge:
-        raise FlashRefusedError(
-            Coded("construct_unavailable", {"construct": f"flash_face:{form}:set_change",
-                                            "foundation": "design-lane"})
-        )  # fmt: skip
+        found = _spec_union(face, z, form, model, target, fixed, (lo, hi), s_lo, s_hi, point,
+                            reverse, records)  # fmt: skip
+        if found is None:
+            raise FlashRefusedError(
+                Coded("construct_unavailable", {"construct": f"flash_face:{form}:set_change",
+                                                "foundation": "design-lane"})
+            )  # fmt: skip
+        return found
     low, high = (s_lo, s_hi) if sign > 0.0 else (s_hi, s_lo)  # the low-β and high-β sides
     bulk, other = (low, high) if target == 0.0 else (high, low)
+    at_other = tp(hi if (other is s_hi) else lo)  # (T, P) of the side the extra slot is on
     extra = [
         s
         for s in other
@@ -1697,7 +1739,7 @@ def _spec_bracket(
             for u in bulk
         )
     ]
-    if len(extra) != 1 or (extra[0].model == model) != (target == 0.0):
+    if len(extra) != 1 or _counted(face, extra[0], *at_other, model) != (target == 0.0):
         raise FlashError(f"{form} at beta {target!r}: no single incipient phase at the boundary "
                          f"[{lo!r}, {hi!r}]: {[s.model for s in extra]}")  # fmt: skip
     new = extra[0]
@@ -1709,6 +1751,61 @@ def _spec_bracket(
     t, p = tp(x)
     report = _test(face, slots, t, p, reverse)
     return slots, t, p, residual, count, report, {s.phase for s in slots}, incipient
+
+
+def _spec_union(
+    face: PhaseModelEvaluator,
+    z: Array,
+    form: Literal["TV", "PBETA", "TBETA"],
+    model: str | None,
+    target: float,
+    fixed: float,
+    bracket: tuple[float, float],
+    s_lo: Sequence[Slot],
+    s_hi: Sequence[Slot],
+    point: str,
+    reverse: bool,
+    records: list[str],
+) -> tuple[list[Slot], float, float, float, int, TangentPlaneReport, set[PhaseId], None] | None:
+    """W3 rulings §17.3 (S1-b): an interior β whose bracket collapsed onto a set change at
+    C_active = 1 (π = 2 = C + 1: T independent of β at fixed P, or P at fixed T), the two sides
+    one slot each, exactly one of `model`: their union (`_bracketed`'s join rule), the counted
+    slot holding β z and the other (1 − β) z (exact at C_active = 1), one fixed-set solve from the
+    midpoint, the test and the τ_β closure as `_bracketed`'s union. `None` for any other collapse
+    (the caller's `set_change` refusal)."""
+    if form == "TV" or int(np.count_nonzero(z > 0.0)) != 1 or len(s_lo) != 1 or len(s_hi) != 1:
+        return None
+    if (s_lo[0].model == model) == (s_hi[0].model == model):
+        return None
+    union = list(s_lo)
+    for slot in s_hi:
+        if not any(
+            u.model == slot.model
+            and u.root == slot.root
+            and float(np.max(np.abs(_x(u) - _x(slot)))) <= TAU_COMP
+            for u in s_lo
+        ):
+            union.append(replace(slot, phase=_next(union, slot.model)))
+    if len(union) != 2:
+        return None
+    union = [
+        replace(s, n=tuple(float(v) for v in (target if s.model == model else 1.0 - target) * z))
+        for s in union
+    ]
+    lo, hi = bracket
+    free_p = form in _FREE_P
+    mid = 0.5 * (lo + hi)
+    t, p = (fixed, mid) if free_p else (mid, fixed)
+    records.append(f"set change at [{lo!r}, {hi!r}]: union of {len(union)} slots")
+    slots, x, residual, count, removed = solve_set(face, union, z, p, t, form, target, model=model)
+    records.extend(removed)
+    t, p = (fixed, x) if free_p else (x, fixed)
+    report = _test(face, slots, t, p, reverse)
+    closed = _closure_within_tau_beta(face, slots, z, t, p, report, point)
+    if closed is not None:
+        report = closed[0]
+        records.append(closed[1])
+    return slots, t, p, residual, count, report, {s.phase for s in slots}, None
 
 
 def _bracketed(
