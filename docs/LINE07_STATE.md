@@ -79,7 +79,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 ~18:00Z): **no agent.** **First after the reset: launch W3-WO3b-3** (opus-engineer,
+Running at this write (12-18 17:52Z): **W3-WO3b-3 (opus-engineer, launched 17:52Z)**. On its report: judge it (opus-engineer,
 brief `docs/briefs/LINE07-W3-WO3b-3.md`, wp/W3 e79f3290): Q-R5-2 assertion, row 5 items (3), (5), (6), (7), coverage,
 the 10 std-count pins, battery, F0. Done today on W3: W3-S2 ruling PASS (10ffca69, §20), W3-WO3b-2 partial (268e1c4a
 step 1b PASS, items (1), (2) PASS; mutation (ii) caught at stream 7 only, FINDING W3-S2-F1). W3 reviewer batch adds
