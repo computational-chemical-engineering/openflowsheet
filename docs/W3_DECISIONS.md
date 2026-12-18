@@ -1277,3 +1277,65 @@ No production code. Normative text: ADR 0065 Amendment 9 (Proposed), W3 registra
 - **W3-MM3-5** *Code health.* `codehealth diff --base main --head HEAD` at 3a29b855: `DIFF FAIL ... 15 touched files,
   debt 1370.20 -> 1460.00, 1 failure(s)`, the same line as wp/W3 before the merge (`--base 9561e431 --head
   72fba854`): the merge adds no debt; the rise is wp/W3's own, logged in its earlier work orders.
+
+## W3-WO2a (reaction path and parameter grammar, ADR 0065 Amendment 9-1 to 9-4, row 1; Opus; brief `docs/briefs/LINE07-W3-WO2a.md` part 1), 2026-12-18
+
+Commits 22b07355 (code), 3a0f4595 (code health, no behaviour change), 412f7b99 (PERF re-take).
+
+- **DECISION W3-WO2a-1** *Where the instance checks live.* New module `application/v2_instances.py` (reaction
+  resolution, `references_invalid`, the component-key test, the map arm, carried-member refusals, `bound_reactions`),
+  called by `v2_compiled_run._topology` (through `_instance_refusals`) and by `units_v2.binding._owned_variables`
+  through `v2_compiled_run`'s names (the layer edge `units_v2.binding -> application.v2_compiled_run` exists; a direct
+  import of the new module, or the module under `units_v2` importing `registry.tokens`, is a new `repo-layers`
+  violation). Alternative: all in `v2_compiled_run.py` (a CH07 target). Reversible by moving the module.
+- **DECISION W3-WO2a-2** *The unit's carried order* (Am. 9-1, 9-3 say "the binding's carried order"): the union of
+  the unit's material connections' carried indices, inlets then outlets, in first appearance; "one component per
+  amount" = every such connection has one substream and one-part slot indices. For owned-id discovery
+  (`_owned_variables`, no layouts) the stoichiometry is ordered by the revision's component set: the ids `xi[<r>]`
+  read the reaction ids only.
+- **DECISION W3-WO2a-3** *Refusal order.* Per instance, three stages, the first that refuses decides: (a)
+  `_parameter_refusals` (instance parameter order, then `parameter_missing` in manifest order) and `references_invalid`
+  (9-1's reason order); (b) the existing `carried_index:<c>` ambiguity; (c) the carried-member refusals (map order for
+  `parameter_quantity_invalid(<n>[<c>])`, carried order for `parameter_missing(<n>[<c>])`). A component key on an
+  instance whose reaction count is not 1 is `parameter_quantity_invalid` ("an instance without its reaction") beside
+  `references_invalid(count)`. `parameter_missing` and `parameter_quantity_invalid` keep their uncatalogued arg-less
+  entries (as X08 ruling 6 used them); `references_invalid` is catalogued with `[instance, reason]`.
+- **DECISION W3-WO2a-4** *Silent points, no-byte readings.* The `std/*.py` `BUILDERS` annotations stay (editing them
+  moves every std `self_sha256`, the registry pin and every certificate); the widened signature is
+  `units_v2.types.ParameterValue` and `_builder`'s return type. `UnitBinding.reactions` defaults to `()`.
+  `UnitTerms.parameters` keeps only float values (a map is not a scalar the verifier reads; WO2c decides). The four
+  E-F6-2 fixtures' pointers: `/reactions` (declared, no reaction index), `/parameters/<i>` (the `values_from` form),
+  `/parameters/<i>/domain/values_from` (multiplicity not 1), `/parameters/<i>/index` (the `carried` form); the rules
+  run after the existing ten, so no existing pointer moves.
+- **W3-WO2a-5** *Moved digests, each with cause.* `compiler_sha256` 3f01a2e6 -> **61ed3a07** (`units_v2/manifest.py`,
+  `units_v2/types.py`, `material/vid.py`, `compile/structure_v2.py`; pin comment in `tests/f6/test_structure_v2.py`).
+  PERF count pilot at 0b70b633 vs 22b07355 (thread pins 1): `x_sha256`, `checks_sha256`, outcome, verification
+  status, refusal code, flags equal in 43 of 43; 325405 leaves equal over 600 artifacts; differing only timings,
+  paths, `caller`, `model_version` (the `@compiler` part; the configuration label `FSR2-4dc08514026c` unchanged: no
+  `configuration_sha256` moved), `structural_sha256` and the digests carrying them. `W3_WO2A_MOVED`: F1 cold/replay
+  32481bfc -> c5876c2a, F5D 6f8b6a2f -> ae6e0d93; F4 unmoved. Message catalogue 33f1fe07 -> **5ebddda4**
+  (`references_invalid`; two fixtures re-pinned; `docs-site/messages/refusals.md` regenerated). `registry_sha256`
+  unmoved (5b1ccebb). Schemas: `model-manifest-v2` (`reactions`, `parameters[].index`, `domain.values_from`),
+  `process-revision-v2` (the map arm).
+- **W3-WO2a-6** *A refusal that disappears* (Am. 9 migration): a kinetics-free set referenced by an instance whose
+  manifest declares `reactions`. No registered manifest declares `reactions`, so the count is 0 for every document;
+  a scan of `benchmarks/` and `tests/` found 5 v2 revision files, 1 with a kinetics-free set, 0 referencing one.
+- **W3-WO2a-7** *Code health.* `codehealth diff --base 0b70b633 --head 3a0f4595`: `DIFF PASS ... 7 touched files, debt
+  275.70 -> 253.70` (`v2_compiled_run.py` 238.7 -> 222.7, `structure_v2.py` 11.0 -> 3.0, `binding.py` 6.0 -> 5.0,
+  `manifest.py` 12.0 -> 15.0: the two new rule functions `_values_from_form` 2.0 and `_carried_form` 1.0, the
+  amendment's own rules, offset in the same diff). Against main (`--base main`): 1401.20 -> 1469.00, wp/W3's earlier
+  rise (W3-MM3-5) less this work order's fall.
+- **Not done here:** `docs/interfaces-frozen.md`'s F2 sentence (Am. 9 deltas list; not in row 1's files: W3-WO2c or
+  the package close); `verify/v2_certificate` (9-5), `run/evidence` notices (9-6): W3-WO2c.
+- **W3-WO2a-8** *Acceptance* (at 412f7b99, thread pins 1, `run.sh`, logs `~/.cache/line07/w3wo2a-fin*.log`): (1)
+  the four fixtures refused at their pointers, all 11 `std.*` manifests and both probes valid; (2) 12 refusal tests
+  with exact code and params (`references_invalid` x 5, `parameter_quantity_invalid` x 4, `parameter_missing` x 2,
+  `construct_unavailable(parameter_index:R.split, F6)`), `tests/w3/test_w3s1_grammar.py` 19 passed; (3)
+  `tests/test_f8_fr1.py` unchanged, passes; (4) E-F6-17 through the route: [-1,1] -> [-2,1] moves
+  `configuration_sha256` and `model_version`; split 1 -> 0.5 moves only `constants_sha256`; a renamed map key and a
+  changed `key` move `configuration_sha256` (the key also `model_version`); (5) `R~p[split_top][VC]`, `R~xi[r]`
+  round-trip in `vid_parse`, E-F2-5's generator gains the two-index `p`; (6) F0 PASS (M1 50/50, M2-M5 61/61, M6
+  85/85, M7 52/52, M8 105/105, M9 42/42); surface suites 2555 passed, 28 skipped (no served digest moved); `tests/f6`
+  661 passed, 2 xfailed; `tests/w3` + `tests/x11` + `test_f2_vid_layout` 271 passed, 1 xfailed; f1 identity, msg,
+  harvest, perf2, fr1, `tests/f5` 942 passed, 9 skipped, 16 xfailed; `registry_builtin.py --check` clean;
+  `doc_pages.py --check` up to date; whole-tree `ruff check .` and `ruff format --check .` clean (1656 files).
