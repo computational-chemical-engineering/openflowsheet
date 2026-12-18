@@ -25,7 +25,15 @@ c598e6c5 and `COMPILER_SHA256_PIN` 9facce4f -> dfaf133d, F0 rows unchanged. ADR 
 space as `TP, PH, PS, TV, PBETA, TBETA` (no ADR change is yours to write). The next free register id is R-1122 unless
 `wp/W3` or `main` already uses it (check both with `git grep`).
 
-**Rules that bind you.** Every pin moves only to the value §21.7 A7 derives; any other number, any F0 row change, any
+**Corrigendum (orchestrator, 12-18 19:50Z, DECISION LINE07-W3-S3-WO-1, after STOP 6ad7c35b).** The prototype's
+`registry_sha256` (c598e6c5) and `compiler_sha256` (dfaf133d) are not binding: both hash source bytes (comments and
+docstrings included), and §21.5 says the WO re-measures them at its own head. Binding instead: the `methods` and `std`
+table digests equal the prototype's (382c4147, 2b645c81: measured equal at the STOP), no other table digest moves,
+and F0's rows are unchanged. Re-pin `tests/fixtures/registry/builtin-sha256.txt` and `COMPILER_SHA256_PIN` to the values
+measured at your final step-1 tree (old -> new in the commit message); the STOP's 980abd24 / 49205291 are expected if
+the source text stays as it is. Continue from the uncommitted tree at 6ad7c35b.
+
+**Rules that bind you.** Every count pin moves only to the value §21.7 A7 derives; any other number, any F0 row change, any
 other of the 156 matrix rows changing, or a digest other than the `methods`/`std` tables and `registry_sha256` moving,
 is a **STOP**: commit nothing more, log it under `## W3-S3-WO` in `docs/W3_DECISIONS.md` with the measured value, and
 end. Do not touch FINDING W3-WO3b-F1 or W3-S3-F1 (`material/model.py`); they are separate items. Code-health rule: no
