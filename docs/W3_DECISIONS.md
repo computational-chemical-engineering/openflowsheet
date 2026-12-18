@@ -2205,4 +2205,8 @@ attempts 2, iterations [0, 0], wall 16.7 s | untyped LinAlgError in the run`.
   M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `registry_builtin --check` clean (97);
   `coverage_matrix --check` clean (156, 54/54 VERIFIED, classes 54/5/19/52/26); `doc_pages --check` up to date; ruff check
   and format clean over the whole tree. No table digest, registry digest or F0 row moved.
+- **At the head 6bed9619**: F0 PASS (same nine rows), `registry_builtin`, `coverage_matrix`, `doc_pages` and
+  `vcm_case --check` clean, whole-tree ruff check and format clean. Codehealth vs d6738078: `DIFF PASS ... 1 touched
+  files, debt 187.60 -> 187.60`; vs main: `DIFF FAIL ... 32 touched files, debt 1836.40 -> 1936.30` (the branch's earlier
+  W3 work; this WO adds 0).
 - **Decision rule (§6)**: P1 FAIL -> a start-rule defect, fixed in WO2/WO3, probe reruns. Not a Q7 result. Stopped here.
