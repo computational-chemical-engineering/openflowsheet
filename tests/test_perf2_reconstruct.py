@@ -227,13 +227,19 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
     # STAB1-WO1 registered `F5-trials-v2` after PERF-2 (ADR 0064 Amendment 5, D2.11; re-taken on
     # wp/STAB1, ADR 0080 D4): the head holds it, so it is left out with PERF-2's own change.
     # E0 changed `legacy-yaml`'s implementation after PERF-2 (DECISION E0-3): restored with it.
-    restored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET}), e0)
+    # PRISMA-WO2 part 2 changed `cubic.pr-v1`'s declared module set (DECISION PRISMA-WO2-11):
+    # P0's set is restored, named (review S3).
+    trials, wo2 = frozenset({STAB1_TRIAL_SET}), "PRISMA-WO2"
+    restored = reconstruct.without_perf2(old, trials, e0, modules_moved_by=wo2)
     pin = (ROOT / "tests/fixtures/registry/builtin-sha256.txt").read_text("utf-8").strip()
     assert restored["head_registry_sha256"] == pin != PRIOR_REGISTRY_PIN
     assert restored["registry_sha256"] == PRIOR_REGISTRY_PIN
-    assert reconstruct.without_perf2(old, moved=e0)["registry_sha256"] == WITH_STAB1_REGISTRY_PIN
-    unrestored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET}))
+    with_stab1 = reconstruct.without_perf2(old, moved=e0, modules_moved_by=wo2)
+    assert with_stab1["registry_sha256"] == WITH_STAB1_REGISTRY_PIN
+    unrestored = reconstruct.without_perf2(old, trials, modules_moved_by=wo2)
     assert unrestored["registry_sha256"] != PRIOR_REGISTRY_PIN  # E0's move is load-bearing
+    unnamed = reconstruct.without_perf2(old, trials, e0)
+    assert unnamed["registry_sha256"] != PRIOR_REGISTRY_PIN  # PRISMA-WO2's move is load-bearing
     import hashlib
 
     assert hashlib.sha256(canonical_json(restored["snapshot"])).hexdigest() == P0_SNAPSHOT_SHA256
