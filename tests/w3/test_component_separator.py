@@ -1,0 +1,155 @@
+"""W3-WO3b (ADR 0065 Amendment 9, row 5): `std.component_separator` (W3 registration §2.2 as
+amended by W3-S1).
+
+The cases are small revisions on W3.1a's records and `cubic.pr-v1` (`test_w3_pr_states.revision`),
+run through `run_v2_compiled` under F6-compiled-v1:
+
+- T-100: feed 10 -> T-100 (`split_top` HCl 1, the rest 0; p_top = p_bottom = 1215900 Pa) -> 11
+  (top), 12 (bottom) -> sinks;
+- T-101: feed 13 -> T-101 (VC 1, the rest 0; 486360 Pa) -> 14, 15 -> sinks.
+
+The outlet states are specifications `S_top` (`{derived: vapor_fraction}` 1) and `S_bottom` (0),
+Q free; the duty variant specifies `Q` on `<U>~Q[duty]` and one outlet.
+
+Acceptance (row 5): (1) the rows at the registered doubles: every `sep_top`, `sep_bot` and
+`sep_p_*` residual exactly 0.0; (2) both unit solves VERIFIED, T11, T14, T15 within 1e-8 relative
+of VCM.A6, T12 of VCM.A7, the duties within 1e-8 relative + τ_E of VCM.A12; Q-R5-2: x[β] bitwise
+β* at every point evaluation of the four edge targets; Q-S1-2: the wall clock per unit solve and
+the TP flashes per edge opening (printed); (3) zero flow: an inlet of EDC and VC only under
+T-100's split (top dormant): `top_dormant` present, `S_top#xform` `not_applicable(zero_flow)`,
+ĥ_T bitwise ĥ_I, VERIFIED; duty plus the top with the bottom dormant swaps `sep_energy`; (4)
+`split_top` without VC refused `parameter_missing(<instance>, split_top[VC])`; (6) E-F6-9 block
+sizes 17/17 (two outlet specifications) and 16/16 (duty and one) as
+`benchmarks/w3/zero_flow_forms.json`, and E-F6-4's rows `built` on all five v2 methods. Item (5),
+the heaters, is `test_w3_heaters.py`. Run with `-s` for the numbers.
+"""
+
+from __future__ import annotations
+
+import sys
+from collections.abc import Mapping
+from decimal import Decimal
+from pathlib import Path
+from typing import Any, Final
+
+import pytest
+
+ROOT: Final = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests" / "f4"))
+sys.path.insert(0, str(ROOT / "tests"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from compose_support import stack  # type: ignore[import-not-found]  # noqa: E402
+from test_w3_pr_states import (  # noqa: E402
+    IDS,
+    STREAMS,
+    _connection,
+    _feed,
+    _instance,
+    _pressure,
+    _quantity,
+    _sink,
+    revision,
+)
+
+from openflowsheet.application.v2_compiled_run import (  # noqa: E402
+    V2CompiledRun,
+    V2RunRefusedError,
+    run_v2_compiled,
+)
+from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
+from openflowsheet.registry import Coded  # noqa: E402
+from openflowsheet.std import component_separator  # noqa: E402
+
+MODEL: Final = component_separator.MODEL_ID
+#: VCM.A6, A7, A12: relative tolerances (A12 plus τ_E, the certificate's).
+A6: Final = Decimal("1e-8")
+#: The two cases: (inlet stream, top stream, bottom stream, the components to the top).
+CASES: Final[dict[str, tuple[int, int, int, tuple[str, ...]]]] = {
+    "T-100": (10, 11, 12, ("HCl",)),
+    "T-101": (13, 14, 15, ("VC",)),
+}
+SPECS: Final = {"top": ("S_top", 1.0), "bottom": ("S_bottom", 0.0)}
+
+
+# -- the revisions ---------------------------------------------------------------------------
+
+
+def _fraction(value: float, meaning: str) -> dict[str, Any]:
+    return _quantity("dimensionless", "1", value, [0] * 7, meaning)
+
+
+def _spec(ident: str, target: Mapping[str, Any], kind: str, unit: str, value: float) -> dict:
+    return {
+        "id": ident,
+        "target": dict(target),
+        "kind": kind,
+        "unit": unit,
+        "value": value,
+        "tolerance": {"absolute": 1e-09},
+        "role": "fixed",
+        "provenance": "W3.1a §2 (W3-WO3b)",
+    }
+
+
+def _beta(port: str, connection: str) -> dict[str, Any]:
+    ident, value = SPECS[port]
+    target = {"derived": "vapor_fraction", "version": "1.0.0", "stream": connection}
+    return _spec(ident, target, "dimensionless", "1", value)
+
+
+def separator_revision(
+    name: str,
+    *,
+    outlets: tuple[str, ...] = ("top", "bottom"),
+    duty: float | None = None,
+    amounts: Mapping[str, float] | None = None,
+    split: Mapping[str, float] | None = None,
+) -> dict[str, Any]:
+    """The case `name` (module docstring): the outlets in `outlets` specified by their β (`S_top`,
+    `S_bottom`), with `duty` the specification `Q` on `<U>~Q[duty]` as well; `amounts` replaces
+    the feed's (mol/s by component), `split` the instance's `split_top` map."""
+    inlet, top, bottom, lights = CASES[name]
+    feed, feed_amounts = _feed(inlet)
+    for amount in feed_amounts:
+        if amounts is not None:
+            amount["value"] = float(amounts[amount["target"]["variable"].split("[")[-1][:-1]])
+    p = float(STREAMS[top]["P_Pa"])
+    fractions = split if split is not None else {c: 1.0 if c in lights else 0.0 for c in IDS}
+    parameters = {
+        "split_top": {c: _fraction(v, f"split_top[{c}]") for c, v in fractions.items()},
+        "p_top": _pressure(p, "top P (W3.1a §2)"),
+        "p_bottom": _pressure(p, "bottom P (W3.1a §2)"),
+    }
+    unit = _instance(name, MODEL, "separator", parameters)
+    connections = [
+        _connection(f"S{inlet}", (f"f{inlet}", "outlet"), (name, "inlet")),
+        _connection(f"S{top}", (name, "top"), (f"k{top}", "inlet")),
+        _connection(f"S{bottom}", (name, "bottom"), (f"k{bottom}", "inlet")),
+    ]
+    streams = {"top": f"S{top}", "bottom": f"S{bottom}"}
+    specs = [_beta(port, streams[port]) for port in outlets]
+    if duty is not None:
+        specs.append(_spec("Q", {"variable": f"{name}~Q[duty]"}, "heat_rate", "W", duty))
+    return revision(
+        f"w3-wo3b-{name}", [feed, unit, _sink(top), _sink(bottom)], connections,
+        [*feed_amounts, *specs],
+    )  # fmt: skip
+
+
+def _run(document: Mapping[str, Any]) -> V2CompiledRun:
+    return run_v2_compiled(document, stack(), F6_COMPILED_V1)
+
+
+# -- (4) a split without a member ----------------------------------------------------------------
+
+
+def test_4_split_top_without_vc_is_refused() -> None:
+    """Amendment 9-3: every carried amount needs its member; `split_top` without VC is refused
+    `parameter_missing(<instance>, split_top[VC])` before the compile."""
+    split = {c: 1.0 if c == "HCl" else 0.0 for c in IDS if c != "VC"}
+    with pytest.raises(V2RunRefusedError) as refused:
+        _run(separator_revision("T-100", split=split))
+    found = refused.value.refusals
+    print(f"\nsplit_top without VC: {found}")
+    assert Coded("parameter_missing", {"instance": "T-100", "parameter": "split_top[VC]"}) in found
