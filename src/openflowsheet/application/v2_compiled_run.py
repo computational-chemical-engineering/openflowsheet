@@ -111,6 +111,7 @@ from openflowsheet.application.v2_instances import (
     carried_refusals,
     indexed,
     key_admitted,
+    reaction_terms,
     referenced_reactions,
     references_refusals,
 )
@@ -569,6 +570,7 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
                 tuple(v.vid for v in owned if v.role in _WORK_ROLES),
                 tuple(v.vid for v in owned if v.role in _DUTY_ROLES),
                 {n: v for n, v in parameters.items() if isinstance(v, float)},
+                reaction_terms(instance["id"], reactions),
             )
         )
     specifications, refused = specification_rows(revision)

@@ -13,6 +13,7 @@
   Quantity's members are not all objects, a string is not a mapping).
 - `carried_refusals`: a carried-indexed parameter's map against the unit's carried index (9-3).
 - `bound_reactions`: `UnitBinding.reactions` (9-1) in a given component order.
+- `reaction_terms`: `verify.v2_certificate.UnitTerms.reactions` (9-5), ν from the revision.
 
 A coefficient is ADR 0062 D11's `[p, q]`, the rational p / q (q >= 1, p != 0); its sign is p's.
 """
@@ -22,6 +23,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any, Final
 
+from openflowsheet.material.vid import VariableId
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.units_v2.types import BoundReaction
 
@@ -31,6 +33,7 @@ __all__ = [
     "carried_refusals",
     "indexed",
     "key_admitted",
+    "reaction_terms",
     "referenced_reactions",
     "references_refusals",
 ]
@@ -169,6 +172,21 @@ def bound_reactions(
             tuple(
                 (c, *reaction["stoichiometry"][c]) for c in order if c in reaction["stoichiometry"]
             ),
+        )
+        for reaction in reactions
+    )
+
+
+def reaction_terms(
+    instance: str, reactions: Sequence[Mapping[str, Any]]
+) -> tuple[tuple[str, Mapping[str, float]], ...]:
+    """9-5: per reaction of `instance` its extent's id `<instance>~xi[<r>]` (D4) and ν by
+    component, the double nearest p / q of each coefficient, in the stoichiometry's order (read
+    from the revision, never from the unit's declaration)."""
+    return tuple(
+        (
+            VariableId(tuple(instance.split("/")), "xi", (reaction["id"],)).render(),
+            {c: p / q for c, (p, q) in reaction["stoichiometry"].items()},
         )
         for reaction in reactions
     )

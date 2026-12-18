@@ -30,7 +30,10 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
    method) also counts each of its T and slot amounts that the fresh evaluation does not hold
    bitwise, so checks (1), (5) and (8) judge one state (STAB1 review should-fix 2);
 3. `material_balance.<unit>.<component>`: per balanced unit (one with material inlets and
-   outlets), Σ_out n_c − Σ_in n_c from the slots, within K04's flow tolerance;
+   outlets), Σ_out n_c − Σ_in n_c from the slots, within K04's flow tolerance; for a unit with
+   reactions (ADR 0065 Amendment 9-5) `math.fsum` also takes −ν_c,r·ξ_r of each reaction r in
+   which c has a coefficient, ν from the revision's reaction sets (`UnitTerms.reactions`, never
+   the unit's declaration), ξ_r = x[`<U>~xi[<r>]`] (`unsupported` when x has no such id);
 4. `energy_balance.<unit>` and `.overall` (`verify/energy_check.py`), Ḣ = ṁ ĥ from the slots;
    `unsupported` when the policy carries no `energy_check`;
 5. `phase_admissibility.<point>.*` (`verify/phase_check.py`) on the claim's floats as given (ADR
@@ -46,7 +49,9 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
 7. the units' one-sided checks (`std.turbine`: `bounds_and_domain.<unit>.p_out` P_spec <= P_I,
    `bounds_and_domain.<unit>.work` W <= 0, `bounds_and_domain.<unit>.efficiency` 0 < eta <= 1
    judged exactly as v1's (review F6F8-slice F-3), `phase_admissibility.<unit>.inlet` closed
-   `inadmissible_phase(inlet, LIQUID)` when the verifier's `<unit>#in` holds LIQUID);
+   `inadmissible_phase(inlet, LIQUID)` when the verifier's `<unit>#in` holds LIQUID); then per
+   unit with reactions `bounds_and_domain.<unit>.outlet_amounts` (Amendment 9-5), max(0, −min)
+   over its outlets' carried amounts, within K04's flow tolerance;
 8. the v1 regularity screen (`verify/regularity.screen`) of the fresh Jacobian at `x`, scaled by
    the run's row and column nominals.
 
@@ -191,6 +196,9 @@ class UnitTerms:
     works: tuple[str, ...] = ()
     duties: tuple[str, ...] = ()
     parameters: Mapping[str, float] | None = None
+    #: ADR 0065 Amendment 9-5: per reaction its extent's variable id and ν by component (the
+    #: doubles p / q of the revision's reaction set, non-zero only); `()` without reactions.
+    reactions: tuple[tuple[str, Mapping[str, float]], ...] = ()
 
     @property
     def balanced(self) -> bool:
@@ -984,19 +992,35 @@ class _Verifier:
     # -- (3), (4): balances from the slots --
 
     def material_checks(self) -> list[CheckResult]:
-        found = []
+        found: list[CheckResult] = []
         for unit in self.e.units:
             if not unit.balanced:
                 continue
             inlets = [self.streams[c] for c in unit.inlets]
             outlets = [self.streams[c] for c in unit.outlets]
+            absent = [xi for xi, _ in unit.reactions if xi not in self.at]
             for index, component in enumerate(inlets[0].components):
+                check_id = f"material_balance.{unit.instance}.{component}"
+                if absent:
+                    found.append(
+                        unsupported(
+                            id=check_id,
+                            category="material_balance",
+                            subject=unit.instance,
+                            reason=f"no extent {absent[0]}",
+                        )
+                    )
+                    continue
                 terms = [self.at[s.amounts[index]] for s in outlets] + [
                     -self.at[s.amounts[index]] for s in inlets
                 ]
+                # Amendment 9-5: −ν_c,r ξ_r after the slots (none for a unit without reactions)
+                terms += [
+                    -nu[component] * self.at[xi] for xi, nu in unit.reactions if component in nu
+                ]
                 found.append(
                     evaluated(
-                        id=f"material_balance.{unit.instance}.{component}",
+                        id=check_id,
                         category="material_balance",
                         subject=unit.instance,
                         value=math.fsum(terms),
@@ -1452,6 +1476,25 @@ class _Verifier:
             )
         return found
 
+    def outlet_checks(self) -> list[CheckResult]:
+        """Amendment 9-5's check (7) of each unit with reactions: the most negative outlet amount,
+        `max(0, -min)` (0.0 when every amount is >= 0)."""
+        found = []
+        for unit in self.e.units:
+            if not (unit.reactions and unit.outlets):
+                continue
+            amounts = [self.at[a] for c in unit.outlets for a in self.streams[c].amounts]
+            found.append(
+                evaluated(
+                    id=f"bounds_and_domain.{unit.instance}.outlet_amounts",
+                    category="bounds_and_domain",
+                    subject=unit.instance,
+                    value=max(0.0, -min(amounts)),
+                    tolerance=KIND_TOLERANCE["molar_flow"],
+                )
+            )
+        return found
+
 
 def _reconciled(
     reported: Iterable[str], compiled: Iterable[str], asleep: Iterable[str]
@@ -1530,6 +1573,7 @@ def certify(
         *phase,
         *streams,
         *verifier.unit_checks(),
+        *verifier.outlet_checks(),
     ]
     if audit:
         checks += verifier.audit(rediscovered_override)

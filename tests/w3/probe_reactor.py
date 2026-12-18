@@ -5,7 +5,8 @@ owned extent `xi` indexed by `reaction`, a component parameter `key` (`domain.va
 reactants`) and a carried-indexed parameter `split` (`index: carried`). Rows: `mole[<c>]` (n_out -
 n_in - Σ_r ν_c,r ξ_r, ν the binding's `reactions`), `extent[<r>]` (ν_key ξ + split[key]
 n_in[key]: the fraction `split[key]` of the key's inlet amount reacts; without `key`, the first
-reactant), `vlv_p` (P_out - p_spec) and `vlv_h` (h_out - h_in). Its parameter ids are
+reactant), `vlv_p` (P_out - p_spec) and `vlv_h` (h_out - h_in). Its start copies the inlet
+(`std.valve`'s D8 `copy_inlet`, which the descriptor keeps; W3-WO2c's run). Its parameter ids are
 `<U>~p[p_spec]`, then `<U>~p[split][<c>]` in the binding's carried order; `key` is read from the
 instance, never a parameter id. Served to the route by an extension package whose import
 root is this directory (`package`), so the registry imports `probe_reactor.BUILDERS`.
@@ -179,6 +180,8 @@ class ProbeReactor:
             ),
         )
 
+    #: The manifest's D8 members (the route's start reads them; W3-WO2c).
+    reactivation: Final = DESCRIPTOR["payload"]["reactivation"]
     #: ν by component per reaction (the doubles p / q), set by `declare` from the binding.
     nu: tuple[Mapping[str, float], ...] = ()
 
