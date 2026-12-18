@@ -79,7 +79,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-19 ~00:30Z): **specifier W3-S4** (brief `docs/briefs/LINE07-W3-S4.md`: ruling on FINDING W3-WO6b-F1, the βP edge's bitwise check vs a rounding-level Newton step; output W3 rulings §22 + W3-S4-WO). wp/W3 head a9708a3f; W3-WO6b judged (P1 PASS, P2/P3 FAIL). On its report: judge, brief W3-S4-WO (Opus; ends with the probe rerun), then the A1-A17 brief (WO6 part 2). Q-S2-2 to the W3 card batch.
+Running at this write (12-19 ~00:50Z): **no agent of this session.** wp/W3 head c462a449 (W3-S4 ruling judged PASS, LINE07_DECISIONS). **First after the reset: launch W3-S4-WO** (opus-engineer, brief `docs/briefs/LINE07-W3-S4-WO.md`, 120k cap; ends with the Q7 probe). On its report: judge A1-A10 and the probe; then the A1-A17 brief (WO6 part 2: `tests/w3/test_seider_vcm.py`, VCM.A1-A17, the four outcomes, the negative control; registration §7, §8), split small (the last W3 engineers ran to 223k/268k). Card batch adds: K03 §5.3 (e) + register row (§22.3), Q-S2-2 (beta_12 is a bubble edge; no dew edge with C_active > 1 in the case), separator dormant ĥ_I vs W4-F3 +0.0, codehealth +4.0 v2_compiled_run.py.
 
 **First after the reset: write and launch W3-WO6** (the case; opus-engineer; brief `docs/briefs/LINE07-W3-WO6.md`
 from `docs/derivations/W3-seider-vcm-registration.md` row 6 (line ~406: `benchmarks/w3/{changeset.json, revision.json}`,
