@@ -4803,3 +4803,13 @@ it. P1 code complete; next PERF-6.
   default refuse stands; batched for the design lane.
 - Launched PRISMA-FIX2 (opus-engineer, `docs/briefs/LINE07-PRISMA-FIX2.md`): compiled-route typed refusal, A13 through
   std.heater, N2, N3. Then WO5 (Sonnet: page, manifest naming A27's case, N4 anchors, harvest), push, CI, merge.
+- 2026-12-18 ~06:40Z: **W3-WO2a PASS** (opus-engineer, wp/W3 027dd083). Part 0 merge of main 3a29b855 (+ format
+  0b70b633): ADR 0065 Am. 8 then Am. 9 verbatim; register union (no number twice); refusals union; compiler 23b7d596 /
+  b3fc8ab8 -> 3f01a2e6, registry eec7b884 / f3a0c1ba -> 5b1ccebb, catalogue 33f1fe07, MERGE_W3_MOVED F1 32481bfc, F5D
+  6f8b6a2f; proof 43/43 samples, 324475 leaves equal. Part 1 (22b07355, 3a0f4595, 412f7b99, 027dd083): compiler ->
+  61ed3a07 (proof 43/43, 325405 leaves), no configuration_sha256 moved, W3_WO2A_MOVED F1 c5876c2a, F5D ae6e0d93,
+  catalogue 5ebddda4. Acceptance 1-6 PASS (12 refusal tests, E-F6-17, vid_parse shapes, F0, surface 2555, f6 661, w3
+  271, f5 etc. 942). Codehealth WO 275.70 -> 253.70 (manifest.py 12.0 -> 15.0 logged); vs main 1401.20 -> 1469.00 is
+  W3's pre-existing rise. Orchestrator: no conflict markers; pin = computed 61ed3a07; grammar + f8_fr1 44 passed. Left:
+  `docs/interfaces-frozen.md` sentence (not row 1's file; for the W3 close-out).
+- Launched W3-WO2c (opus-engineer, `docs/briefs/LINE07-W3-WO2c.md`, wp/W3 027dd083), beside PRISMA-FIX2.

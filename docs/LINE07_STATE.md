@@ -79,8 +79,8 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 05:00Z): **two agents** (PRISMA-FIX2; W3-WO2a, brief `docs/briefs/LINE07-W3-WO2a.md`,
-wp/W3 72fba854, merge of main then Am. 9 row 1) and X09's CI.
+Running at this write (12-18 05:00Z): **two agents** (PRISMA-FIX2; W3-WO2c, brief `docs/briefs/LINE07-W3-WO2c.md`,
+wp/W3 027dd083 after W3-WO2a PASS) and X09's CI.
 - **PRISMA-FIX2** (opus-engineer, brief `docs/briefs/LINE07-PRISMA-FIX2.md`, wp/PRISMA e3fa7781; PRISMA-FIX PASS).
   Then WO5 (Sonnet: page, manifest naming A27's case, N4 anchors, harvest), push, CI, merge; WO4 waits for Zenodo.
 - **X09 CI 50218078758 (ci workflow; 50218078543 was the Site build)** at wp/X09 4f1c0048 (X09-mergemain PASS). Poll every 300 s (shell may notify). Green on four
@@ -95,7 +95,7 @@ Order (judge each report on its brief's acceptance; spot-check one number; log i
    merge main (c_18 -> c_19 after X11; registration decision 4 wording), CI, merge.
 4. **PrISMa**: WO1, WO3b, WO2 part 1 PASS (wp/PRISMA 9430faae); cards prisma-adr, prisma-r1 executed. WO2b PASS (4cf4deb7); review 2 must-fix; FIX PASS (e3fa7781); FIX2 running; then (WO1-F1 A3 margin; design question WO2-3: adsorbed-only
    state, refusal kept by default, tests on a 200-1500 K box), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
-5. **W3**: W3-WO2a running (merge of main + grammar). Then WO2c (after WO2a); W3-WO3a after X09 is on main (merge main
+5. **W3**: W3-WO2a PASS (027dd083); WO2c running. Then W3-WO3a after X09 is on main (merge main
    again); WO2b, WO3b per Am. 9's After column.
 6. CH07 after X09 and W3 merge (card ofs-line07-codehealth A; executed at wp/CH07's merge); exit harvest; line items;
    REL070 (add: `msg_catalogue.py freeze` + `check` at the RC head; close X17 Q1 by reading NSRDS-NBS 10).
