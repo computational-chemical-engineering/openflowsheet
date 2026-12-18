@@ -30,28 +30,28 @@ outlet is its inlet at P = p_spec; a unit whose every outlet port is D8 `copy_in
 `std.splitter`) seeds each connection on that port with its inlet port's first connection's state
 (amounts, ĥ, P; DECISION F6-W5b1c-6); a unit whose one outlet is D8 `unit_code` (`std.mixer`,
 `std.heater`) seeds it from its own `reseed` at the start (`_unit_code_start`; finding F6-W5b1-F5,
-DECISION F6-W5b6b-1); any other unit's outlets are unseeded, so a unit downstream of one never
-starts (`initializer:cycle`). Owned variables are the units' `initialize` seeds, any
-other owned variable (W) 0.0. A feed whose outlet is exactly dormant opens its point dormant
-(sheet C4, ADR 0065 D6: not evaluated, outputs labels; DECISION F6-W4b3a-2) and seeds the outlet's
-ĥ with the label `+0.0` (D7's `zero`: a feed has no inlet). A material connection with a
-non-empty `initialization_hint` is a declared tear (W3-cycle-start W4-D1): its state is set from
-the hint before propagation and never overwritten (its source unit still runs its start, and only
-that outlet state is discarded). The hint's keys are the connection's rendered variable ids, each
-carried amount's (omitted: `+0.0`), `<connection>~T` and `<connection>~P` (required), read in SI;
-the seed is (n, ĥ, P), ĥ = Ḣ(T, P, n)/ṁ of a TP point on the material model's `detached()` sibling
-(ADR 0065 D8's Q1.R6 (2) mechanism), or the label `+0.0` with no point when every amount is zero
-(W4-D2). The tear is a start only: the solve stays one EO block (D-S2). A hint on a reachable
-connection overrides propagation there too (finding W4-F8). A cycle with no declared tear is
-refused `initializer:cycle`; a revision without a hint starts byte-identically (W4-D4). A
-derived specification's X input `<S>~x[X]` (sheet C3) starts at the specification's value
-(DECISIONs W3-WO13-1 and X09-WO3b-2, the same start); its XP point's D2 spec is
-`CompiledUnitsV2.derived`'s. A routed drum whose ĥ is pinned by a derived specification starts
-at that specification's state: ĥ_D from the XP point at (n_D, X*, P_D) on the detached sibling,
-Q from the drum's energy balance
-(W3-round1-rulings §8, R1-1); any other drum starts as before. A state point the
-material model refuses at an opening (`StatePointRefusedError`) is the run's typed refusal
-(`V2RunRefusedError`), as one refused at compile.
+DECISION F6-W5b6b-1); `std.component_separator`'s two outlets from its split rows and its
+reactivation rule (`_separator_start`, DECISION W3-WO3b-1); any other unit's outlets are unseeded,
+so a unit downstream of one never starts (`initializer:cycle`). Owned variables are the units'
+`initialize` seeds, any other owned variable (W) 0.0. A feed whose outlet is exactly dormant opens
+its point dormant (sheet C4, ADR 0065 D6: not evaluated, outputs labels; DECISION F6-W4b3a-2) and
+seeds the outlet's ĥ with the label `+0.0` (D7's `zero`: a feed has no inlet). A material connection
+with a non-empty `initialization_hint` is a declared tear (W3-cycle-start W4-D1): its state is set
+from the hint before propagation and never overwritten (its source unit still runs its start, and
+only that outlet state is discarded). The hint's keys are the connection's rendered variable ids,
+each carried amount's (omitted: `+0.0`), `<connection>~T` and `<connection>~P` (required), read in
+SI; the seed is (n, ĥ, P), ĥ = Ḣ(T, P, n)/ṁ of a TP point on the material model's `detached()`
+sibling (ADR 0065 D8's Q1.R6 (2) mechanism), or the label `+0.0` with no point when every amount is
+zero (W4-D2). The tear is a start only: the solve stays one EO block (D-S2). A hint on a reachable
+connection overrides propagation there too (finding W4-F8). A cycle with no declared tear is refused
+`initializer:cycle`; a revision without a hint starts byte-identically (W4-D4). A derived
+specification's X input `<S>~x[X]` (sheet C3) starts at the specification's value (DECISIONs
+W3-WO13-1 and X09-WO3b-2, the same start); its XP point's D2 spec is `CompiledUnitsV2.derived`'s. A
+routed drum whose ĥ is pinned by a derived specification starts at that specification's state: ĥ_D
+from the XP point at (n_D, X*, P_D) on the detached sibling, Q from the drum's energy balance
+(W3-round1-rulings §8, R1-1); any other drum starts as before. A state point the material model
+refuses at an opening (`StatePointRefusedError`) is the run's typed refusal (`V2RunRefusedError`),
+as one refused at compile.
 
 **The no-read rule per opening** (ADR 0065 D6, Q5.R7; F6-W4b3a). The raw-read sets are the
 compiler's; the opening's inactive set is every candidate family an `equilibrium` point's opened
@@ -1384,6 +1384,8 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
                 new[outlet] = (*state[:-1], terms.parameters["p_spec"])  # type: ignore[index]
             elif terms.instance in compiled.routed:  # a routed drum (std.flash, std.decanter)
                 new = _flash_start(problem, unit, terms, decl, states, fixed, values)
+            elif terms.model_id == SEPARATOR:  # two `unit_code` outlets (registration §2.2)
+                new = _separator_start(problem, unit, terms, decl, states, fixed, values)
             elif copies := _copies(unit, terms):
                 for port, source in copies.items():
                     state = states[unit.wiring.material[source][0].connection]
@@ -1555,6 +1557,81 @@ def _derived_target(
         and v2_point(s.id, "xp") in problem.compiled.derived
     ]
     return found[0] if len(found) == 1 else None
+
+
+#: The unit with two D8 `unit_code` outlets whose start its split rows give (`_separator_start`).
+SEPARATOR: Final = "std.component_separator"
+
+
+def _separator_start(
+    problem: V2Problem,
+    unit: UnitToCompile,
+    terms: UnitTerms,
+    decl: UnitDeclaration,
+    states: Mapping[str, tuple[float, ...]],
+    fixed: Mapping[str, float],
+    values: dict[str, float],
+) -> dict[str, tuple[float, ...]]:
+    """`std.component_separator`'s start (W3 registration §2.2; DECISION W3-WO3b-1): each outlet's
+    amounts its split rows' products at the inlet (ξ_c·n_I,c to the top, (1 − ξ_c)·n_I,c to the
+    bottom, so those rows hold exactly at x0), its P its pressure parameter, its ĥ the
+    reactivation rule's: with a derived specification on it Ḣ^XP(n, X*, P)/ṁ (the XP point on the
+    detached sibling, as `_flash_start`'s target), a dormant outlet the label ĥ_I, an outlet
+    without one (duty mode) from `sep_energy`. Q is its specification's value, else
+    `sep_energy`'s. Writes Q into `values`; returns the outlets' states."""
+    (inlet,), outlets = terms.inlets, terms.outlets
+    layouts = problem.topology.layouts
+    *n_in, h_in, _ = states[inlet]
+    split: Mapping[str, float] = unit.model.split_top  # type: ignore[attr-defined]
+    fractions = [split[c] for c in carried_index(layouts[inlet])]
+    top = tuple(f * n for f, n in zip(fractions, n_in, strict=True))
+    bottom = tuple((1.0 - f) * n for f, n in zip(fractions, n_in, strict=True))
+    pressures = (terms.parameters["p_top"], terms.parameters["p_bottom"])  # type: ignore[index]
+    (duty,) = decl.owned_variables
+    seeding = _TearSeeding(problem)
+    found: dict[str, tuple[float, float, float]] = {}  # connection -> (ṁ, ĥ or nan, P)
+    for connection, amounts, p in zip(outlets, (top, bottom), pressures, strict=True):
+        layout = layouts[connection]
+        mass, h = _mass(layout, amounts), math.nan
+        if zero_flow.port_dormant(amounts):
+            h = h_in
+        elif (target := _outlet_target(problem, connection)) is not None:
+            specification, spec = target
+            flow = seeding.enthalpy_flow(
+                f"separator_start:{connection}",
+                layout,
+                material_spec(spec),
+                (*amounts, specification.value, p),
+                # the TP point's opening check (`MaterialModel.state_point`); a βP point has none
+                Coded("specification_degenerate", {"specification": specification.id})
+                if spec[0][0] == "T"
+                else None,
+            )
+            h = flow / mass
+        found[connection] = (mass, h, p)
+    enthalpy_in = _mass(layouts[inlet], n_in) * h_in
+    known = math.fsum(m * h for m, h, _ in found.values() if not math.isnan(h))
+    q = fixed.get(duty, known - enthalpy_in)
+    for connection, (mass, h, p) in found.items():
+        if math.isnan(h):  # the outlet without a specification: from `sep_energy`
+            found[connection] = (mass, (q + enthalpy_in - known) / mass, p)
+    values[duty] = q
+    return {
+        c: (*amounts, found[c][1], found[c][2])
+        for c, amounts in zip(outlets, (top, bottom), strict=True)
+    }
+
+
+def _outlet_target(
+    problem: V2Problem, connection: str
+) -> tuple[SpecificationRow, tuple[tuple[str, str], tuple[str, str]]] | None:
+    """The derived specification (sheet C3) on `connection` with its XP point's D2 spec, if any."""
+    for s in problem.topology.specifications:
+        if s.derived is not None and s.derived[1] == connection:
+            spec = problem.compiled.derived.get(v2_point(s.id, "xp"))
+            if spec is not None:
+                return s, spec
+    return None
 
 
 def _unit_code_start(
