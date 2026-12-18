@@ -126,7 +126,11 @@ import numpy as np
 from numpy.typing import NDArray
 
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
-from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, PhaseModelEvaluator
+from openflowsheet.methods.phase_model import (
+    LIQUID_LIKE_ABOVE,
+    PhaseModelEvaluator,
+    PhaseModelValues,
+)
 from openflowsheet.phase.labels import FLUID_FAMILIES, adsorbed, chain_head, label, pure_solid
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
 from openflowsheet.phase.stability import (
@@ -1807,8 +1811,8 @@ def _saturation(
     """§4's saturation: f = ln φ^L − ln φ^V on the smallest and largest of three roots, Newton
     in T at fixed P (f' = ∂f/∂T > 0) or in ln P at fixed T (∂f/∂ln P = Z^L − Z^V < 0) from
     Edmister's seed, until |f| ≤ 1e-12. Safeguarded: every evaluation narrows a bracket inside
-    `box` (with three roots by the sign of f, with one by its character: liquid-like lies on
-    the low-T, high-P side), and a step leaving the bracket is a bisection. A bracket that
+    `box` (with three roots by the sign of f, `_three_root_step`; with one by its character,
+    `_one_root_below`), and a step leaving the bracket is a bisection. A bracket that
     collapses (1e-12 relative) without a three-root point is no saturation:
     `saturation_absent(<component>, P|T)`, the fixed variable named."""
     model = face.phase_models[0]
@@ -1828,32 +1832,12 @@ def _saturation(
         nxt = math.nan
         if int(np.count_nonzero(values.present[:, 0])) == 3:
             three = True
-            ln_phi = values.ln_phi
-            f = float(ln_phi.value[0, 0, k] - ln_phi.value[2, 0, k])
-            if abs(f) <= _SAT_TARGET:
-                character = values.character[:, 0]
-                if not character[0] > LIQUID_LIKE_ABOVE >= character[2]:
-                    raise FlashError(f"saturation at T = {t!r} K, P = {p!r} Pa: the smallest and "
-                                     f"largest roots have characters {character[0]!r}, "
-                                     f"{character[2]!r}")  # fmt: skip
-                h, s = values.h, values.s
-                branches = tuple(
-                    (float(h.value[r, 0]), float(h.d_t[r, 0]), float(s.value[r, 0]),
-                     float(s.d_t[r, 0]))
-                    for r in (0, 2)
-                )  # fmt: skip
-                return _Saturation(t, p, abs(f), step, (branches[0], branches[1]))
-            if free == "T":
-                slope_f = float(ln_phi.d_t[0, 0, k] - ln_phi.d_t[2, 0, k])
-                below = f < 0.0
-            else:
-                slope_f = p * float(ln_phi.d_p[0, 0, k] - ln_phi.d_p[2, 0, k])
-                below = f > 0.0
-            if slope_f != 0.0:
-                nxt = x - f / slope_f
+            found = _three_root_step(values, k, free, x, t, p, step)
+            if isinstance(found, _Saturation):
+                return found
+            below, nxt = found
         else:
-            liquid = bool(values.character[0, 0] > LIQUID_LIKE_ABOVE)
-            below = liquid if free == "T" else not liquid
+            below = _one_root_below(values, free)
         if below:
             lo = x
         else:
@@ -1870,6 +1854,48 @@ def _saturation(
         )
     raise FlashError(f"saturation of {face.components[k]} at {'P' if free == 'T' else 'T'} = "
                      f"{fixed!r}: no convergence in {step} steps on [{lo!r}, {hi!r}]")  # fmt: skip
+
+
+def _three_root_step(
+    values: PhaseModelValues,
+    k: int,
+    free: Literal["T", "P"],
+    x: float,
+    t: float,
+    p: float,
+    step: int,
+) -> _Saturation | tuple[bool, float]:
+    """One `_saturation` step at a three-root point x (T, or ln P): the saturation when |f| ≤
+    1e-12 (its smallest and largest roots checked liquid- and vapour-like), else whether x lies
+    below the saturation and Newton's next x (NaN where f' = 0)."""
+    ln_phi = values.ln_phi
+    f = float(ln_phi.value[0, 0, k] - ln_phi.value[2, 0, k])
+    if abs(f) <= _SAT_TARGET:
+        character = values.character[:, 0]
+        if not character[0] > LIQUID_LIKE_ABOVE >= character[2]:
+            raise FlashError(f"saturation at T = {t!r} K, P = {p!r} Pa: the smallest and "
+                             f"largest roots have characters {character[0]!r}, "
+                             f"{character[2]!r}")  # fmt: skip
+        h, s = values.h, values.s
+        branches = tuple(
+            (float(h.value[r, 0]), float(h.d_t[r, 0]), float(s.value[r, 0]), float(s.d_t[r, 0]))
+            for r in (0, 2)
+        )
+        return _Saturation(t, p, abs(f), step, (branches[0], branches[1]))
+    if free == "T":
+        slope_f = float(ln_phi.d_t[0, 0, k] - ln_phi.d_t[2, 0, k])
+        below = f < 0.0
+    else:
+        slope_f = p * float(ln_phi.d_p[0, 0, k] - ln_phi.d_p[2, 0, k])
+        below = f > 0.0
+    return below, (x - f / slope_f if slope_f != 0.0 else math.nan)
+
+
+def _one_root_below(values: PhaseModelValues, free: Literal["T", "P"]) -> bool:
+    """Whether a one-root point lies below the saturation in `_saturation`'s variable: liquid-like
+    lies on the low-T, high-P side."""
+    liquid = bool(values.character[0, 0] > LIQUID_LIKE_ABOVE)
+    return liquid if free == "T" else not liquid
 
 
 def _one_phase(
