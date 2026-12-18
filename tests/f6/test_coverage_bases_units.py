@@ -44,6 +44,8 @@ def _unit(ident: str, **parameters: Any) -> Any:
 
 def _bases(method: str, unit: str, sub: dict[str, Any]) -> dict[str, Any]:
     bases = copy.deepcopy(BASES)
+    for entry in bases.values():  # W3-WO2b's reactor sub-entries: each control is its own alone
+        entry.pop("units", None)
     bases[method]["units"] = {unit: sub}
     return bases
 

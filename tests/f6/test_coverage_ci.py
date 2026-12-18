@@ -367,7 +367,10 @@ def test_x10g_m3_admit_without_step_0a_fails_the_check(
     code, summary = _mutated_check(tmp_path, capsys)
     assert code == 1
     assert "C4 disagreement(std.pump, composed.pr-c1-v1, mat-v1)" in summary, summary
-    assert "3 admitted cases not VERIFIED" in summary
+    # W3-WO2b: without step 0a's `coverage`, step 0b no longer reads the reactor's
+    # `min_components` either: its two single-component rows are admitted and miss as well.
+    assert "C4 disagreement(std.conversion_reactor, composed.iapws95-v1, mat-v1)" in summary
+    assert "5 admitted cases not VERIFIED" in summary
 
 
 def _patched_registry(monkeypatch: pytest.MonkeyPatch, kind: str, ident: str, edit: Any) -> None:

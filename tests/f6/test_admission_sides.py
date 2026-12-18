@@ -260,11 +260,11 @@ def test_the_verdict_rows_cover_the_v2_native_units(probed: Registry) -> None:
     units = {row["unit"] for row in rows}
     # The legacy units are outside; SL-18a's `std.json` registers the `std.*` seed units (F6-W5b1:
     # `std.valve`; F6-W5b1b: `std.splitter`; F6-W5b2: `std.mixer`, `std.heater`; F6-W5b3:
-    # `std.pump`, `std.compressor`; X08-WO2: `std.decanter`).
+    # `std.pump`, `std.compressor`; X08-WO2: `std.decanter`; W3-WO2b: `std.conversion_reactor`).
     assert units == {
         "probe.heater", "probe.exchanger", "std.feed", "std.sink", "std.turbine", "std.valve",
         "std.splitter", "std.mixer", "std.heater", "std.pump", "std.compressor",
-        "std.flash", "std.decanter",
+        "std.flash", "std.decanter", "std.conversion_reactor",
     }  # fmt: skip
     methods = len(probed.descriptors(("property_method",)))
     probes = [row for row in rows if row["unit"].startswith("probe.")]
