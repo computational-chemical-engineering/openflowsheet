@@ -4790,3 +4790,16 @@ it. P1 code complete; next PERF-6.
   is registration text only (no ADR states it; grep of ADR 0061-0064), so no card. Rejected: a typed refusal for 0.7
   (PH unusable with real sets). Reversible by: reverting the fix commit and the §14.1 sentence.
 - Launched PRISMA-FIX (opus-engineer, `docs/briefs/LINE07-PRISMA-FIX.md`), beside W3-WO2a.
+- 2026-12-18 ~06:10Z: **PRISMA-FIX PASS** (opus-engineer, wp/PRISMA e3fa7781; code e66c1f0a). M1 `flash_face` `_typed`
+  maps IsothermRefusedError to FlashRefusedError (tests TP 500 K, PH iterate; failed before); M2 per REV-1 (A12 T to
+  5.68e-14 K on boxes (200,1000), (200,1500), (150,1500); dormant sorbent leaves the box; §14.1 amended); S1 in
+  `_fluid_sets`; S2 composed-route values, 5 mutations fail; S3 `modules_moved_by` + negative control; Q2 A3 worst
+  2.22e-16 (was 5.0e-11); Q3 A28 pinned; N1 fixed. compiler 530eb2dd -> d1a99170, registry 72564565 -> f3a479da, F1
+  99735123 -> aea92107, F5D 82aa6775 -> 611db16b (PERF proof vs 84230a4c: x, checks, outcomes, counters equal; FINDING
+  PRISMA-FIX-F1 F6 per-instance call split differed on one base run only). prisma/f5/f6 1367 passed; surface 2549;
+  rest 265; F0, generator, registry, doc_pages, ruff PASS; codehealth 728.30 -> 725.60. Orchestrator: pin = computed
+  d1a99170; tests/prisma 114 passed. Gap: the compiled route (`material/model.py`, `material.point_eval`) still raises
+  untyped (FIX-2) -> PRISMA-FIX2. QUESTION FIX-2 (backtrack a PH iterate leaving the validity instead of refusing):
+  default refuse stands; batched for the design lane.
+- Launched PRISMA-FIX2 (opus-engineer, `docs/briefs/LINE07-PRISMA-FIX2.md`): compiled-route typed refusal, A13 through
+  std.heater, N2, N3. Then WO5 (Sonnet: page, manifest naming A27's case, N4 anchors, harvest), push, CI, merge.

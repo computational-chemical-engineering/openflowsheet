@@ -79,10 +79,10 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 05:00Z): **two agents** (PRISMA-FIX; W3-WO2a, brief `docs/briefs/LINE07-W3-WO2a.md`,
+Running at this write (12-18 05:00Z): **two agents** (PRISMA-FIX2; W3-WO2a, brief `docs/briefs/LINE07-W3-WO2a.md`,
 wp/W3 72fba854, merge of main then Am. 9 row 1) and X09's CI.
-- **PRISMA-FIX** (opus-engineer, brief `docs/briefs/LINE07-PRISMA-FIX.md`, wp/PRISMA 84230a4c; review 2 must-fix,
-  M2 ruled LINE07-PRISMA-REV-1). Then WO5 docs/evidence and manifest (name A27's case); WO4 waits for Zenodo approval.
+- **PRISMA-FIX2** (opus-engineer, brief `docs/briefs/LINE07-PRISMA-FIX2.md`, wp/PRISMA e3fa7781; PRISMA-FIX PASS).
+  Then WO5 (Sonnet: page, manifest naming A27's case, N4 anchors, harvest), push, CI, merge; WO4 waits for Zenodo.
 - **X09 CI 50218078758 (ci workflow; 50218078543 was the Site build)** at wp/X09 4f1c0048 (X09-mergemain PASS). Poll every 300 s (shell may notify). Green on four
   legs: merge wp/X09 into main (standing approval), F0, ruff, registry --check, f1 identity on main, push main (gh
   credential helper), remove the x09 worktree. Then W3 (WO2a) and, after W3, CH07.
@@ -93,7 +93,7 @@ Order (judge each report on its brief's acceptance; spot-check one number; log i
    Am. 7 Accepted). Main merged (ca196c2e, PASS); CI 50218078758 (ci workflow; 50218078543 was the Site build) running; then merge (standing approval).
 3. **X17**: all WOs, review, FIX parts 1-2 PASS (wp/X17 59e389f7; manifest at 93f58df0; card x17-routing executed). Next:
    merge main (c_18 -> c_19 after X11; registration decision 4 wording), CI, merge.
-4. **PrISMa**: WO1, WO3b, WO2 part 1 PASS (wp/PRISMA 9430faae); cards prisma-adr, prisma-r1 executed. WO2b PASS (4cf4deb7); review 2 must-fix; PRISMA-FIX running; then (WO1-F1 A3 margin; design question WO2-3: adsorbed-only
+4. **PrISMa**: WO1, WO3b, WO2 part 1 PASS (wp/PRISMA 9430faae); cards prisma-adr, prisma-r1 executed. WO2b PASS (4cf4deb7); review 2 must-fix; FIX PASS (e3fa7781); FIX2 running; then (WO1-F1 A3 margin; design question WO2-3: adsorbed-only
    state, refusal kept by default, tests on a 200-1500 K box), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
 5. **W3**: W3-WO2a running (merge of main + grammar). Then WO2c (after WO2a); W3-WO3a after X09 is on main (merge main
    again); WO2b, WO3b per Am. 9's After column.
