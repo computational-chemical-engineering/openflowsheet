@@ -270,3 +270,24 @@ def test_a23_refusals(project: Project) -> None:
         "construct_unavailable",
         {"construct": f"isotherm_set:several:{SUBSTREAM}", "foundation": "design-lane"},
     )
+
+
+def test_s1_a_mixed_isotherm_set_is_refused_where_it_does_not_bind(project: Project) -> None:
+    """Review S1 (registration 14.1 "`_kij`"): an isotherm set with a `cubic.pr_kij` entry is
+    `records_not_delegable` on every substream it reaches, bound or not: on the gas-only
+    substream {CO2, N2} it reaches by its adsorbate keys, its k_ij is not dropped in silence."""
+    refused = Coded("records_not_delegable", {"method": CUBIC, "substream": SUBSTREAM})
+    s1 = project.register(sorbent())
+    mixed = project.register(isotherm_set(project, "NE", s1, extra=[_kij_entry(GASES, 0.1)]))
+    everything = [*((g, project.gas[g]) for g in GASES), ("S1", s1)]
+    # the method on the gas-only substream; S1 in a second substream the set's sorbent key reaches
+    split = {SUBSTREAM: list(GASES), "sorbent": ["S1"]}
+
+    def gas_only(sets: list[str]) -> Any:
+        lock = lock_of(everything, sets, [method(CUBIC)], project.store, substreams=split)
+        return compose_method(method(CUBIC), lock, SUBSTREAM, convention=ELEMENTAL)
+
+    assert _refusal(lambda: gas_only([mixed])) == refused
+    assert _refusal(lambda: project.compose(s1, [mixed])) == refused
+    # control: the set without the k_ij entry is passed over there (DECISION PRISMA-WO2-6)
+    assert isinstance(gas_only([project.register(isotherm_set(project, "NE", s1))]), NativeProvider)

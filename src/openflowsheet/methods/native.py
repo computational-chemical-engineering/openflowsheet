@@ -78,6 +78,7 @@ from openflowsheet.methods.convention import ConventionRefusedError, shifts
 from openflowsheet.methods.cubic_pr import CubicPR, NativeMethod
 from openflowsheet.methods.description import MethodDescription, PhaseModel
 from openflowsheet.methods.isotherm import (
+    ISOTHERM_PROPERTIES,
     T_REF,
     AdsorbedAnchors,
     AdsorbedMethod,
@@ -472,11 +473,14 @@ def _sorbent_anchors(
 def _kij(sets: Sequence[_Matched], sorbent: str | None) -> dict[tuple[str, str], float]:
     """k_ij by (component id, component id) from the substream's matched parameter sets other
     than isotherm sets (module docstring). Raises `ValueError` for an entry other than `PR_KIJ`,
-    a pair stated twice, or a pair on the sorbent."""
+    a pair stated twice, a pair on the sorbent, or an isotherm set with an entry that is not
+    `isotherm_*`, bound here or not (registration 14.1; PrISMa review S1)."""
     seen: set[frozenset[str]] = set()
     found: dict[tuple[str, str], float] = {}
     for record, ids in sets:
         if has_isotherm(record):
+            if any(e["property"] not in ISOTHERM_PROPERTIES for e in record.get("entries", ())):
+                raise ValueError(f"parameter set {record['id']}: an entry that is not isotherm_*")
             continue
         for entry in record.get("entries", ()):
             if entry["property"] != PR_KIJ or len(entry["indices"]) != 2:
