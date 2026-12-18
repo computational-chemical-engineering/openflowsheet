@@ -207,9 +207,10 @@ class StatePointRefusedError(Exception):
 def _typed[**P, R](call: Callable[P, R]) -> Callable[P, R]:
     """`call` with an isotherm model's refusal (`IsothermRefusedError`, a slot evaluated outside
     its set's validity) re-raised as the point's typed refusal, as `_flash` re-raises the flash's
-    (`multiphase.flash_face`'s `_typed`, review M1; DECISION PRISMA-FIX2-1). It wraps the public
-    methods that reach the face outside a flash: `solve_set`, `implicit_rows`, `test_set`,
-    `face.evaluate` and `point_eval`'s provider calls."""
+    (`multiphase.flash_face`'s `_typed`, review M1; DECISION PRISMA-FIX2-1). It wraps the methods
+    that reach the face outside a flash (`solve_set`, `implicit_rows`, `test_set`, `face.evaluate`,
+    `point_eval`'s provider calls), never a caller of `_flash` (whose caller frame PERF's counts
+    record)."""
 
     @wraps(call)
     def typed(*args: P.args, **kwargs: P.kwargs) -> R:
@@ -581,7 +582,6 @@ class MaterialModel:
         }[form]
         return PointScales(row, self._scales.capacity_ref)
 
-    @_typed
     def evaluate(self, point_id: str, inputs: Sequence[float]) -> PointEvaluation:
         """The point at `inputs` (its amounts, then its two spec values), through the exact
         cache. Raises `DomainError` when the method or the solve refuses."""
@@ -610,7 +610,6 @@ class MaterialModel:
 
     # -- openings (ADR 0064 D4) -------------------------------------------------------------------
 
-    @_typed
     def open(self, point_id: str, inputs: Sequence[float]) -> EquilibriumResult:
         """D4: the unrestricted flash (`phase.flash`) of a `candidates: "method"` point at
         `inputs`; its signature is the point's active set until the next opening. Raises
@@ -645,7 +644,6 @@ class MaterialModel:
                 )
         return result
 
-    @_typed
     def settle(self, point_id: str, inputs: Sequence[float]) -> EquilibriumResult | None:
         """F5-W2a3 ruling R2: a native opened point's flash at `inputs`, exactly as `open` runs
         it (cold, forward trials, the point's T box). When its rendering equals the point's
@@ -667,7 +665,6 @@ class MaterialModel:
             self._solved.pop(point_id, None)
         return result
 
-    @_typed
     def discover(self, point_id: str, inputs: Sequence[float]) -> EquilibriumResult:
         """`open`'s flash without the opening: the kernel's answer at `inputs` (ADR 0005 D3's
         "ask the kernel"); the point's signature is unchanged. Raises as `open`. At the inputs
@@ -678,7 +675,6 @@ class MaterialModel:
             return claimed[1]
         return self._flash(point_id, inputs)[0]
 
-    @_typed
     def open_claimed(
         self, point_id: str, inputs: Sequence[float], claim: ClaimedState
     ) -> EquilibriumResult | None:
@@ -751,6 +747,7 @@ class MaterialModel:
             self._claimed[point_id] = (_bits(inputs), result)
         return result
 
+    @_typed
     def _claim_tm_min(
         self, point: _Point, inputs: Sequence[float], claim: ClaimedState, face: FaceFlash | None
     ) -> float | None:
@@ -880,7 +877,6 @@ class MaterialModel:
         except FlashError as error:
             raise DomainError(f"{point_id}: {error}") from error
 
-    @_typed
     def indicators(self, point_id: str, inputs: Sequence[float]) -> Indicators:
         """ADR 0064 D5: the opened point's indicators at its solved (T, P) at `inputs`
         (`phase.indicators`): at C = 1 in closed form, at C > 1 a native point's tracked ι
@@ -896,7 +892,6 @@ class MaterialModel:
             return Indicators(self.evaluate(point_id, inputs).temperature, pressure["P"], ())
         return self._at_solved_state(point_id, inputs, indicators)
 
-    @_typed
     def stability(self, point_id: str, inputs: Sequence[float]) -> StabilityReport:
         """The scalar test (`phase.stability`) of the opened point's active set at its solved
         (T, P) at `inputs`: the attempt contract's closure. Raises as `indicators`. A dormant
@@ -905,6 +900,7 @@ class MaterialModel:
             return _DORMANT_STABILITY
         return self._at_solved_state(point_id, inputs, stability)
 
+    @_typed
     def _at_solved_state[R](
         self,
         point_id: str,
@@ -1001,6 +997,7 @@ class MaterialModel:
             phase_models=(family,),
         )
 
+    @_typed
     def _evaluate_two_phase(
         self, point: _Point, signature: tuple[str, ...], inputs: tuple[float, ...]
     ) -> PointEvaluation:
@@ -1087,6 +1084,7 @@ class MaterialModel:
             phase_models=signature,
         )
 
+    @_typed
     def _evaluate_face(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
         """A native method's opened point at `inputs` (module docstring)."""
         provider = self._face_provider(point)
@@ -1211,6 +1209,7 @@ class MaterialModel:
             tuple(s.model for s in slots),
         )
 
+    @_typed
     def _native_test(
         self, point: _Point, inputs: Sequence[float], screen: bool
     ) -> Indicators | StabilityReport:
@@ -1268,6 +1267,7 @@ class MaterialModel:
             )
         return self._delegated[substream]
 
+    @_typed
     def _evaluate(self, point: _Point, inputs: tuple[float, ...]) -> PointEvaluation:
         provider = point.composition.provider
         if isinstance(provider, NativeProvider):
@@ -1316,7 +1316,6 @@ class MaterialModel:
         rows = tuple(_total(p, d_t, point.spec) for p in partials)
         return PointEvaluation(values, rows, temperature, iterations, residual, scaled)
 
-    @_typed
     def evaluate_many(
         self, point_ids: Sequence[str], inputs: Sequence[Sequence[float]]
     ) -> list[PointEvaluation]:
@@ -1354,6 +1353,7 @@ class MaterialModel:
                 found[k] = evaluation
         return [found[k] for k in range(len(point_ids))]
 
+    @_typed
     def _evaluate_native(
         self, points: tuple[_Point, ...], inputs: tuple[tuple[float, ...], ...]
     ) -> list[PointEvaluation]:
