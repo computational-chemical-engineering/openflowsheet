@@ -79,8 +79,10 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 11:35Z): **W3-WO3a** (opus-engineer, brief `docs/briefs/LINE07-W3-WO3a.md`, wp/W3
-7be63753; judge on its acceptance, spot-check T at stream 12's β = 0 point). **PRISMA CI 50283279375** at wp/PRISMA
+Running at this write (12-18 11:50Z): **W3-WO3a-S1 ruling** (specifier, brief
+`docs/briefs/LINE07-W3-WO3a-S1.md`, wp/W3 2bb3f34b; W3-WO3a stopped before code, STOP W3-WO3a-S1: no β token on a
+multicomponent single face, split-face interior β refused). On its report: judge §17 and W3-WO3a-R, then launch
+W3-WO3a-R (Opus). **PRISMA CI 50283279375** at wp/PRISMA
 07146909 (fix PRISMA-CI-1 for the x04 reference; the red run 50263715362 cancelled). A background waiter may notify;
 if not: `gh run view 50283279375`, poll <= 300 s. Green on four legs: merge wp/PRISMA into main (merge commit,
 standing approval), then on main F0, whole-tree ruff + format, `scripts/registry_builtin.py --check`, f1 tests,
