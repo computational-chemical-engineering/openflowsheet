@@ -1660,3 +1660,60 @@ Commits 51bbe087 (unit, registry), 89dbd5a3 (coverage, E-F6-9 generator), f7f77e
   1e-6 K). Work orders: W3-WO3a-R (replaces Am. 9 row 3; A1 to A12), then W3-WO3c (V1 to V4), then WO3b. ADR text for
   the W3 card: ADR 0064 Am. 6 (S1-a, S1-b, S1-c's refusals, the β rows) and an erratum to ADR 0065 Am. 9 rows 3 and 5
   (Q-S1-1). Docs only; no gate run (no generator covers the text).
+
+## W3-WO3a-R (the βP state point, as ruled; W3 rulings §17.6; Opus; brief `docs/briefs/LINE07-W3-WO3a-R.md`), 2026-12-18
+
+Commits on wp/W3 from c8080768: 1a09172b (step 1, flash layer), 88be464d (DECISION W3-WO3a-R-4, isolated), step 2
+(material layer, compile, interim verifier rows, the three pinned tests, the re-pin). Tests
+`tests/w3/test_w3s1_beta_point.py` (`-s` prints every number below).
+
+- **W3S1.A1** stream 12 β 0, 1215900 Pa by character: T 366.72242697504487 K (rel 1.55e-16 vs VCM.A7), characters
+  (liquid_like,), incipient root 2 vapour_like, W_VC 0.9366982808165513 (rel 0.0). Stream 7 β 1, 2634450 Pa: T
+  428.8392621517436 (rel 0.0 vs `Tdew_z7_26atm`), (vapour_like,), incipient root 0 liquid_like.
+- **A2** TBETA: P 1215900.0000000012 (rel 9.57e-16), 2634450.000000005 (rel 1.94e-15). **A3** β 0.5: the refusal,
+  exact. **A4** sheet pure B β 0.25: T 360.0, VAPOR 0.25 / LIQUID 0.75, witness None, `set change at
+  [359.9999999998545, 360.0000000000364]: union of 2 slots`.
+- **A5** dT/dβ 27.638174419971193 vs one-sided 27.638173945945255 (rel 1.72e-8); the old sign −27.638… (rel 2.00).
+  The f5 prints (MG-PBETA 2.81e-09, MG-TBETA 1.01e-08, β lines 1.25e-07 and 2.27e-08) are bitwise those at c8080768.
+  Note: the brief's "MG-TBETA 6.75e-9" is F5_DECISIONS:908's older figure; c8080768 prints 1.01e-08, unchanged here.
+- **A6** values bitwise the bulk slot's own (Σ n_b, h at (T, P, n_b, root)); Σ n_b − Σ z = 5.68e-14 (stream 12, one
+  ulp, rel 1.7e-16), 0.0 (stream 7). **A7** re-opened differences, z and P columns worst 3.02e-8 (12), **2.46e-7 (7),
+  above the 1e-7 reporting line** (bound 1e-6 met; flash-level floor 1.49e-8: the material-layer differences re-open
+  through the edge bracket); β column worst 1.72e-8 (12), 1.04e-8 (7).
+- **A8** (i) incipient rows omitted: n·h β column off 1.35e-1 (12), 5.36e-1 (7); (ii) `_Dropped`: worst 4.29e-1,
+  5.95; (iii) old sign at 12: rel 2.00. **A9** streams 11, 14, 15: T rel 2.30e-16, 8.19e-15, 7.24e-15; n·h β column =
+  s n (h_inc − h_b) rel 0.0 each; dT/dβ 0.0, 0.0, −0.0. **A10** the four refusals exact (split edge by `open` and
+  `discover`). **A11** `unsupported`, `phase_check: beta spec not built (W3-WO3c)`, at C = 1 (sheet) and C > 1 (s12).
+- **A12** `test_f6s_a4_quality_b25` passes, ĥ_O −163149.99999999997 (rel 5.49e-18 vs H_B25);
+  `test_f6s_a4_quality_edge_is_refused_typed` (split_edge); test_specifications β line
+  `construct_unavailable(state_point_spec:beta/P, design-lane)`; test_row5_hr `vapor_fraction` READY at 1.0.
+- **Gate** (run `~/.cache/line07/w3-wo3ar-gate.log`): f5 689 passed / 1 skipped / 13 xfailed (as baseline); f6+w3
+  879 passed / 2 xfailed (855/3x + 23 new + the b25 xfail now a pass); x09+x08 160 passed; surface 2555 passed /
+  28 skipped (as baseline); F0 `corpus_identity --check` PASS; `registry_builtin --check`, `doc_pages --check`,
+  whole-tree `ruff check .`, `ruff format --check .` clean.
+- **Re-pin** `COMPILER_SHA256_PIN` 76de5411… -> 3fceeeca05ec9dfd8049377045cf7730092c4f81ea66ca77728d603c3531f5f2
+  (§17.5 (v); `units_v2/compile.py` is also a compiler module, contrary to §17.5's "not"). No other pin moved.
+- **DECISION W3-WO3a-R-1** A declared-phase (`fixed`) βP point is refused at registration with the same
+  `state_point_spec:beta/P` (design-lane): only a `candidates: "method"` native point has a βP flash. Reversible by
+  narrowing `_beta_admitted`.
+- **DECISION W3-WO3a-R-2** The incipient's family rows use its amount row s n W exactly (FLUID.n += s n ΣW,
+  mixture += s n y(W) extensive at W) where §17.4 item 3 writes s n and y_inc molar; |ΣW − 1| ≤ 2.2e-16.
+- **DECISION W3-WO3a-R-3** A6's "Σ z" read as Σ n_b: the edge solve leaves n_b at z to Newton's roundoff (one ulp at
+  stream 12); forcing n_b = z would move existing FaceFlash numbers. Reviewer question.
+- **DECISION W3-WO3a-R-4** (88be464d, isolated) β* = 1 is met with the phase alone by the set: at stream 7's
+  composition with EDC moved 1e-6 the one vapour slot summed left to right differs from `z.sum()` by an ulp, r =
+  −2.2e-16 at the box top, and the flash refused "outside the box" (found by A7). f's arithmetic unchanged; f5
+  prints bitwise. A latent fragility of today's model-counted β = 1 edge too.
+- **DECISION W3-WO3a-R-5 (design-lane question)** `F6_COMPILED_V1` has no `dimensionless` nominal or row tolerance,
+  so any `vapor_fraction` target raises `PolicyScalesError` at `V2Problem`. The two heater quality tests patch the
+  sheet policy locally (nominal 1.0, absolute 1e-9); production policy untouched (its identity would move). WO3b
+  needs a ruling (and a policy move) before a βP case runs on the route. The b25 test also seeds x[vapor_fraction]
+  at its pin (its start never ran before).
+- **DECISION W3-WO3a-R-6 (codehealth)** debt over touched files 1320.50 -> 1348.40 (base c8080768): existing
+  functions net −2 (`_evaluate_face` 54.8 -> 52.5, `_spec_bracket` 60.0 -> 57.4 after the `_spec_edge`,
+  `_face_solve`, `_face_target` splits; `state_point` +1.2, `flash` +2, `phase_check` +2.2, `_many` +1.2,
+  `point_checks` +1.2, `_derived` +1); new helpers +30 (`_spec_union` 8, `_incipient_rows` 8, `_spec_edge` 5, the
+  rest ≤ 2, mostly the module's parameter-count convention). Paydown: the CH07 items for these four files.
+  vs main: 1836.40 -> 1931.60 (all of W3).
+- **Q-S1-3 default taken**: `point_scales` row 1.0 for PBETA; scaled residual n_V − β n over Σ z, Σ W − 1 as it is.
+- **Not done:** W3-WO3c (§17.7); the policy nominal (R-5); ADR texts (§17.5).
