@@ -10,9 +10,9 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-18, 18:00Z; see Next action for the current state, clock `date -u`)
+## Position (2026-12-18, 21:00Z; see Next action for the current state, clock `date -u`)
 
-- 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1122**
+- 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1123** (R-1122 on wp/W3)
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
   PrISMa R-1111..R-1116, W3 R-1117..R-1120; R-1089..R-1091 on main).
 - On main: v17-c3 (G17 MET), F4/F5/F6/F8 slice, X08, VR, PERF, STAB1F (RR, STAB1, FL1, VS1).
@@ -79,55 +79,47 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 19:38Z): **W3-S3-WO (sonnet-implementer, launched 19:38Z; brief `docs/briefs/LINE07-W3-S3-WO.md`, wp/W3 1959da81)**, implementing W3 rulings §21.7 (W3S3.A1-A9). W3-S3 ruling PASS (LINE07_DECISIONS 19:35Z). On its report: judge on A1-A9, spot-check `coverage_matrix --check` (54 admitted, 54 VERIFIED, 54/5/19/52/26), then a build-lane item for W3-WO3b-F1 + W3-S3-F1 (typed refusals in model.py:1418, :913), then W3-WO6.
-brief `docs/briefs/LINE07-W3-WO3b-3.md`, wp/W3 e79f3290): Q-R5-2 assertion, row 5 items (3), (5), (6), (7), coverage,
-the 10 std-count pins, battery, F0. Done today on W3: W3-S2 ruling PASS (10ffca69, §20), W3-WO3b-2 partial (268e1c4a
-step 1b PASS, items (1), (2) PASS; mutation (ii) caught at stream 7 only, FINDING W3-S2-F1). W3 reviewer batch adds
-W3-S2-F1, DECISION W3-WO3b-3, W3-WO3b-1, -2 (codehealth +4.0 in v2_compiled_run.py). W3 card batch adds Q-S2-1..3
-and §20.6 texts (default U-2 (a)). At W3's merge of main re-take the stale perf2 pin (Finding W3-WO3b-F1).
-Then W3-WO6 (the case), WO7 (run, ledger), close-out, reviewer, card, merge main, push, CI, merge.
-**PrISMa DONE: merged into main 624743ba, main pushed 0f1da2ed (12-18 20:20Z)**; F0 PASS, lint clean; prisma worktree removed, branch wp/PRISMA kept for WO4/A21 (waits for the user's Zenodo approval). wp/W3 merges main (now with PrISMa) before its push.
-- Done today: W3-WO3b steps 0, 0b PASS (cd573657, a4c96cd6), W3-WO3c PASS (3e41fe8c), W3-R5 PASS (ca4675d8, §18), W3-F1 PASS (6c910e65, §19).
-- W3 card batch additions: R5 erratum line, Q-R5-1, Q-R5-2; F1's Am. 6 item + decision-1 correction + Am. 9 erratum
-  line (rows 0/0b), Q-F1-1..3. Reviewer batch addition: DECISION W3-WO3c-3 (A11 test edited outside the brief).
-- W3 state: WO2a, WO2c, HR1-WO, **WO3a-S1 ruling (§17), WO3a-R PASS (62c68f7a)**. W3's reviewer batch: HR1-Q2 (21 G2
-  pairs in `_early_union`), W3-HR1-WO-2 (phase_check debt), WO3a-R A7 2.46e-7 at stream 7, R-3, R-4, R-6 (codehealth
-  +27.9 on touched files), W3-WO2c-3, -5. W3 card batch: §13.1, §14.3, §16.4 ADR 0081 sentence (U-2 (a)), §17.5 texts
-  (ADR 0064 Am. 6; ADR 0065 Am. 9 erratum rows 3, 5), Q-S1-1, Q-S1-5, and R5's if any.
-- X09 DONE (main 19626c66, pushed 7b81bc6a). W3-WO2b PASS (83d9fe8d).
-- W3-mergemain STOP resolved: **W3-HR1 PASS** (specifier, rulings §16, a0e193cf) and **W3-HR1-WO PASS** (Opus,
-  wp/W3 7be63753: x09 118, w3+f6 855/3x, f5 689/1s/13x, x08 42, surface 2555/28s, F0 PASS, pins unmoved; spot-check
-  x09 118 reproduced). For W3's reviewer batch: HR1-Q2 finding (21 G2 pairs in `_early_union` with equal integers
-  but different branches; no answer change shown), DECISION W3-HR1-WO-2 (phase_check `_claimed` debt +3.0, paydown
-  item), ADR 0081 sentence §16.4 joins card U-2 (a) (HR1-Q1 default).
+Running at this write (12-18 ~21:00Z): **no agent of this session** (check `ps` for stray `~/.cache/line07/*.pid` jobs; none needed).
 
-Formerly (done): write and launch **W3-WO3a** (Opus; brief `docs/briefs/LINE07-W3-WO3a.md` from ADR 0065
-Am. 9 "Work orders" row 3, form of LINE07-W3-WO2c.md; wp/W3 head 7be63753, X09's code is in wp/W3). Then WO3b. If
-wp/PRISMA lands on main first, wp/W3 merges main once more before its push.
+**First after the reset: write and launch W3-WO6** (the case; opus-engineer; brief `docs/briefs/LINE07-W3-WO6.md`
+from `docs/derivations/W3-seider-vcm-registration.md` row 6 (line ~406: `benchmarks/w3/{changeset.json, revision.json}`,
+`tests/w3/test_seider_vcm.py` A1 to A17, the four outcomes) in the form of `docs/briefs/LINE07-W3-WO3b-3.md`;
+wp/W3 head **d6738078**). Fold into it, as a separate first commit: FINDING W3-WO3b-F1 (`material/model.py:1418`
+`KeyError 's'` at an X-form betaP point with tiny negative amounts -> a typed refusal) and W3-S3-F1 / Q-S3-3
+(`material/model.py:913` untyped `DomainError ... unknown_property: ['v']` on wilson-ig-v2 TP; check `std.heater`'s
+T mode), each with a test; COMPILER_SHA256_PIN re-taken by measurement (DECISION LINE07-W3-S3-WO-1 form). Name
+Q-S2-2 (C_active > 1 dew edge in a flowsheet) as a fact WO6 measures. Then W3-WO7 (run, ledger), close-out
+(manifest tested), merge main into wp/W3 (main now has PrISMa 624743ba; re-take the stale perf2 pin, Finding
+W3-WO3b-F1 of the X-perf kind, and `builtin-sha256.txt` via `scripts/registry_builtin.py --write`), reviewer, card,
+push, CI, merge.
 
-Order (judge each report on its brief's acceptance; spot-check one number; log in LINE07_DECISIONS):
-1. **X11**: DONE, on main ccaee322 (pushed 12-18 ~02:55Z).
-2. **X09**: all WOs, review (1 must-fix) and X09-FIX PASS (head 8f0f01e6; manifest at 74ec881e tested; ADR 0064
-   Am. 7 Accepted). Main merged (ca196c2e, PASS); CI 50218078758 (ci workflow; 50218078543 was the Site build) running; then merge (standing approval).
-3. **X17**: all WOs, review, FIX parts 1-2 PASS (wp/X17 59e389f7; manifest at 93f58df0; card x17-routing executed). Next:
-   merge main (c_18 -> c_19 after X11; registration decision 4 wording), CI, merge.
-4. **PrISMa**: WO1, WO3b, WO2 part 1 PASS (wp/PRISMA 9430faae); cards prisma-adr, prisma-r1 executed. WO2b PASS (4cf4deb7); review 2 must-fix; FIX PASS (e3fa7781); FIX2 PASS (0d7017a8); WO5 PASS (43548594, manifest tested, A21 blocked on
-   Zenodo). **Next: merge main into wp/PRISMA** (opus brief `docs/briefs/LINE07-PRISMA-mergemain.md`, form of
-   LINE07-X09-mergemain.md; c_18 -> c_19 renumber after X11; if X09 is on main by then, include it), then push, CI, merge. Old notes: (WO1-F1 A3 margin; design question WO2-3: adsorbed-only
-   state, refusal kept by default, tests on a 200-1500 K box), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
-5. **W3**: W3-WO2a PASS (027dd083), WO2c PASS (cf3cbd49). **Next launch: W3-WO2b** (`std.conversion_reactor`, ADR
-   0065 Am. 9 row 4; write `docs/briefs/LINE07-W3-WO2b.md` from row 4 in the form of LINE07-W3-WO2c.md; startable now).
-   Reviewer questions batched: W3-WO2c-3 (grade of a check (7) miss), W3-WO2c-5. Then W3-WO3a after X09 is on main (merge main
-   again); WO2b, WO3b per Am. 9's After column.
-6. CH07 after X09 and W3 merge (card ofs-line07-codehealth A; executed at wp/CH07's merge); exit harvest; line items;
-   REL070 (add: `msg_catalogue.py freeze` + `check` at the RC head; close X17 Q1 by reading NSRDS-NBS 10).
+Done today on W3 (all judged, LINE07_DECISIONS): W3-WO3b-3 (2cdd8a8c; row 5 PASS but STOP W3-WO3b-S2), W3-S3 ruling
+PASS (1959da81, rulings §21: flash:PBETA already in ADR 0062 D2; four delegating separator rows `limitation`;
+counts 54/5/19/52/26), W3-S3-WO PASS (a101e9fc step 1, c4f59f5e step 2, log d6738078; orchestrator reproduced
+`coverage_matrix --check` clean 54 admitted / 54 VERIFIED, `registry_builtin --check` clean 97; registry_sha256
+eb5b3805 -> e7f88dc5, COMPILER_SHA256_PIN 9facce4f -> f120257c re-measured per corrigendum LINE07-W3-S3-WO-1).
+Earlier today: W3-S2 (§20), W3-WO3b-2, W3-WO3b steps 0/0b, WO3c, R5, F1, HR1, WO3a.
+
+**W3 reviewer batch** (one pass before the merge): W3-S2-F1; DECISIONs W3-WO3b-1..-5, W3-WO3c-3, W3-S3-WO-2
+(std/__init__.py debt +1.0), W3-HR1-WO-2; HR1-Q2 (21 G2 pairs in `_early_union`); WO3a-R A7 2.46e-7 at stream 7;
+R-3, R-4, R-6 (codehealth +27.9); W3-WO2c-3, -5; admission verdict change on four triples (separator x coolprop,
+iapws95, pr-c1, wilson). **W3 card batch** (one card, default U-2 (a)): §13.1, §14.3, §16.4 ADR 0081 sentence,
+§17.5, §19.5, §20.6, §21.6 texts (ADR 0062 D2 sentence + errata ADR 0060 D4, Am. 9 row 5, Am. 8 / X10G §6);
+Q-R5-1, Q-R5-2, Q-F1-1..3, Q-S1-1, Q-S1-5, Q-S2-1..3, Q-S3-1..3; R5 erratum line; ADR 0064 Am. 6 (card U-2);
+X11-FD1 pending. Register: R-1122 used on wp/W3 (W3-S3-WO); next free **R-1123**.
+
+**PrISMa DONE**: merged into main 624743ba, main pushed 0f1da2ed (12-18 20:20Z); F0 PASS; prisma worktree removed;
+branch wp/PRISMA kept for WO4/A21 (waits for the user's Zenodo approval).
+
+Order after W3: CH07 (card ofs-line07-codehealth A; executed at wp/CH07's merge; after W3 merges), X10G (WO3 Opus:
+M4, M5 real tests; WO4 close-out, reviewer, CI, merge; ADR 0065 Am. 8 card), exit harvest, line items, REL070 (add
+`msg_catalogue.py freeze` + `check` at the RC head; close X17 Q1 by reading NSRDS-NBS 10).
 
 Every brief for code names the code-health rule and the pre-push lint rule (whole-tree `ruff check .` and
-`ruff format --check .`, DECISION LINE07-PUSH-LINT-1).
+`ruff format --check .`, DECISION LINE07-PUSH-LINT-1; the orchestrator's own docs commits with .py files too).
 
-Cards open at hub: none of LINE07's. prisma-r1 executed 01:02Z. x17-routing executed 02:10Z. Executed today: x09-n7,
-x11-desc-human, codehealth (executed at CH07 merge). Waiting for the user: PrISMa WO4's Zenodo approval. Parked to 0.8:
-K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.
+Cards open at hub: none of LINE07's. Waiting for the user: PrISMa WO4's Zenodo approval. Parked to 0.8: K0e, K1, F5
+start flash, batch interface, ADR 0080 D7.9 question.
 
 ## Open peer requests (blocking reviews: ID, decision needed, reply-by; one follow-up, then the user)
 
