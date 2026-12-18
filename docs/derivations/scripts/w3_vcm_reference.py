@@ -623,7 +623,10 @@ def compute() -> dict[str, Any]:  # noqa: C901 - one linear chain, kept in one p
     }
     # VCM.A14 as amended by W3-S1 (DECISION W3-S1-3): the reactor duties rest on Q2.R4's datum 0 (no formation
     # data in W3.1a); they carry `reaction_heat_datum` and no assertion compares them.
-    claim(not {"R-100", "F-100"} & set(duties), "no reactor duty is a registered expectation (VCM.A14, W3-S1)")
+    claim(
+        not {"R-100", "F-100"} & set(duties),
+        "no reactor duty is a registered expectation (VCM.A14, W3-S1)",
+    )
     claim(abs(Hf(4) - Hf(3) - Hf(16)) < mp.mpf("1e-40") * abs(Hf(4)), "mixer energy")
     claim(abs(Hf(10) - Hf(9)) < mp.mpf("1e-40") * abs(Hf(9)), "valve 9-10 energy")
     claim(abs(Hf(13) - Hf(12)) < mp.mpf("1e-40") * abs(Hf(12)), "valve 12-13 energy")

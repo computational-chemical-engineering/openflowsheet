@@ -1274,3 +1274,6 @@ No production code. Normative text: ADR 0065 Amendment 9 (Proposed), W3 registra
   52/52, M8 105/105, M9 42/42); `registry_builtin.py --check` clean; `doc_pages.py --check` up to date; `ruff check .`
   clean; `ruff format --check .`: one file, `docs/derivations/scripts/w3_vcm_reference.py`, wp/W3's own since
   c53ed777 (not the merge's), formatted in its own commit after the merge.
+- **W3-MM3-5** *Code health.* `codehealth diff --base main --head HEAD` at 3a29b855: `DIFF FAIL ... 15 touched files,
+  debt 1370.20 -> 1460.00, 1 failure(s)`, the same line as wp/W3 before the merge (`--base 9561e431 --head
+  72fba854`): the merge adds no debt; the rise is wp/W3's own, logged in its earlier work orders.
