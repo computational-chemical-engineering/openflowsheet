@@ -1800,6 +1800,15 @@ class _Saturation:
     branches: tuple[tuple[float, float, float, float], tuple[float, float, float, float]]
 
 
+@dataclass(frozen=True, slots=True)
+class _Beyond:
+    """`_saturation`'s saturation lies outside the box, `above` or below it in the free variable
+    (T, or P for TBETA); `message` is the core's out-of-box error (`_spec_bracket`)."""
+
+    above: bool
+    message: str
+
+
 def _saturation(
     face: PhaseModelEvaluator,
     k: int,
@@ -1807,14 +1816,13 @@ def _saturation(
     free: Literal["T", "P"],
     fixed: float,
     box: tuple[float, float],
-) -> _Saturation:
+) -> _Saturation | _Beyond:
     """§4's saturation: f = ln φ^L − ln φ^V on the smallest and largest of three roots, Newton
     in T at fixed P (f' = ∂f/∂T > 0) or in ln P at fixed T (∂f/∂ln P = Z^L − Z^V < 0) from
     Edmister's seed, until |f| ≤ 1e-12. Safeguarded: every evaluation narrows a bracket inside
     `box` (with three roots by the sign of f, `_three_root_step`; with one by its character,
     `_one_root_below`), and a step leaving the bracket is a bisection. A bracket that
-    collapses (1e-12 relative) without a three-root point is no saturation:
-    `saturation_absent(<component>, P|T)`, the fixed variable named."""
+    collapses (1e-12 relative) is classified by `_unsaturated`."""
     model = face.phase_models[0]
     if free == "T":
         lo, hi = box
@@ -1826,6 +1834,7 @@ def _saturation(
     if not lo < x < hi:
         x = 0.5 * (lo + hi)
     three = False
+    moved = [False, False]  # lo, hi: set by an evaluation
     for step in range(1, _SAT_STEPS + 1):
         t, p = (x, fixed) if free == "T" else (fixed, math.exp(x))
         values = face.evaluate(model, np.array([t]), np.array([p]), z[None])
@@ -1842,18 +1851,45 @@ def _saturation(
             lo = x
         else:
             hi = x
+        moved[not below] = True
         if hi - lo <= 1e-12 * abs(hi):
             break
         x = nxt if lo < nxt < hi else 0.5 * (lo + hi)
+    else:
+        moved = [True, True]  # no collapse: no box end is classified
+    where = f"in {step} steps on [{lo!r}, {hi!r}]"
+    return _unsaturated(face, k, free, fixed, box, three, moved, where)
+
+
+def _unsaturated(
+    face: PhaseModelEvaluator,
+    k: int,
+    free: Literal["T", "P"],
+    fixed: float,
+    box: tuple[float, float],
+    three: bool,
+    moved: Sequence[bool],
+    where: str,
+) -> _Beyond:
+    """`_saturation`'s exit without a saturation in the box (X09 review M1). A collapse at a box
+    end that no evaluation moved, with the fixed variable below the record's critical value (P_c,
+    or T_c for TBETA), puts the saturation beyond that end: `_Beyond`. Otherwise without a
+    three-root point there is none, `saturation_absent(<component>, P|T)` (the fixed variable
+    named; the collapse strictly inside the box is the supercritical character boundary), and
+    with one the solve did not converge (`FlashError`)."""
+    tc, pc, _ = (float(c[k]) for c in face.critical_constants)  # type: ignore[attr-defined]
+    variable = "P" if free == "T" else "T"
+    if not all(moved) and fixed < (pc if free == "T" else tc):
+        above = moved[0]
+        return _Beyond(above, f"the spec is outside the box {box}: the saturation of "
+                              f"{face.components[k]} at {variable} = {fixed!r} lies "
+                              f"{'above' if above else 'below'} it")  # fmt: skip
     if not three:
         raise FlashRefusedError(
-            Coded(
-                "saturation_absent",
-                {"component": face.components[k], "variable": "P" if free == "T" else "T"},
-            )
+            Coded("saturation_absent", {"component": face.components[k], "variable": variable})
         )
-    raise FlashError(f"saturation of {face.components[k]} at {'P' if free == 'T' else 'T'} = "
-                     f"{fixed!r}: no convergence in {step} steps on [{lo!r}, {hi!r}]")  # fmt: skip
+    raise FlashError(f"saturation of {face.components[k]} at {variable} = {fixed!r}: no "
+                     f"convergence {where}")  # fmt: skip
 
 
 def _three_root_step(
@@ -1909,10 +1945,12 @@ def _one_phase(
     largest: bool,
 ) -> tuple[float, int, int]:
     """§4's one-phase leg: Newton in T on y(T) = ŷ (y = h or s per mole, ∂y/∂T > 0) on the
-    smallest or `largest` present root, T inside `bracket` (a step leaving it bisects), until
-    |ΔT| ≤ 1e-13 T; returns T, its root index there and the steps (evaluations)."""
+    smallest or `largest` present root, T inside `bracket` (the start clamped into it, review N1;
+    a step leaving it bisects), until |ΔT| ≤ 1e-13 T; returns T, its root index there and the
+    steps (evaluations)."""
     model = face.phase_models[0]
     lo, hi = bracket
+    t = min(max(t, lo), hi)
     for step in range(1, _SAT_STEPS + 1):
         values = face.evaluate(model, np.array([t]), np.array([p]), z[None])
         root = int(np.count_nonzero(values.present[:, 0])) - 1 if largest else 0
@@ -1946,19 +1984,25 @@ def _pure_spec(
     """§4's PH and PS at C_active = 1: T_s = T_sat(P), then ŷ = Y/n against y^L(T_s), y^V(T_s):
     below, the liquid (smallest root) for T < T_s; above, the vapour (largest root) for T > T_s
     (`_one_phase`, its first step from T_s's values); between, T = T_s and β = (ŷ − y^L)/(y^V −
-    y^L), the lever rule. No saturation (P ≥ P_c of the EOS): the one root over the box. A
-    β or 1 − β below τ_β takes the one-phase leg. Returns as `_bracketed`, and the record."""
+    y^L), the lever rule. No saturation (P ≥ P_c of the EOS): the one root over the box; a
+    saturation beyond the box (`_Beyond`): the root stable over it, the largest when T_s lies
+    below, the smallest when above. A β or 1 − β below τ_β takes the one-phase leg. Returns as
+    `_bracketed`, and the record."""
     name = "h" if form == "PH" else "s"
     n_total = float(z.sum())
     y = target / n_total
     model = face.phase_models[0]
     try:
-        sat = _saturation(face, k, z, "T", p, t_box)
+        sat: _Saturation | _Beyond | None = _saturation(face, k, z, "T", p, t_box)
     except FlashRefusedError as absent:
         if absent.coded.code != "saturation_absent":
             raise
+        sat = None
+    if not isinstance(sat, _Saturation):
+        # no saturation, or one beyond the box: the root stable over the box (review M1)
         t0 = min(max(_edmister_t(face, k, p), t_box[0]), t_box[1])
-        t, root, count = _one_phase(face, z, p, y, name, t0, t_box, largest=True)
+        largest = sat is None or not sat.above
+        t, root, count = _one_phase(face, z, p, y, name, t0, t_box, largest=largest)
         slots = [Slot(label(model), model, root, tuple(float(v) for v in z))]
         record = f"pure_saturation({point}, none, {count})"
         return slots, t, 0.0, count, _test(face, slots, t, p, reverse), {slots[0].phase}, record
@@ -2001,6 +2045,8 @@ def _pure_beta(
     as `_spec_bracket`; the record is the caller's."""
     model = face.phase_models[0]
     sat = _saturation(face, k, z, "T" if form == "PBETA" else "P", fixed, box)
+    if isinstance(sat, _Beyond):
+        raise FlashError(sat.message)
     vapour = target if phase == "vapour_like" else 1.0 - target
     incipient = None
     if vapour in (0.0, 1.0):
