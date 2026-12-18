@@ -4813,3 +4813,15 @@ it. P1 code complete; next PERF-6.
   W3's pre-existing rise. Orchestrator: no conflict markers; pin = computed 61ed3a07; grammar + f8_fr1 44 passed. Left:
   `docs/interfaces-frozen.md` sentence (not row 1's file; for the W3 close-out).
 - Launched W3-WO2c (opus-engineer, `docs/briefs/LINE07-W3-WO2c.md`, wp/W3 027dd083), beside PRISMA-FIX2.
+- 2026-12-18 ~07:30Z: **PRISMA-FIX2 PASS** (opus-engineer, wp/PRISMA 0d7017a8; code 5adba110). (1) compiled route:
+  `material/model.py` `_typed` maps IsothermRefusedError to the route's existing `StatePointRefusedError(Coded)` on
+  face calls outside a flash (test failed before: untyped from `solve_set`); (2) A13 through compiled `std.heater`
+  (fix: drop a NaN partial of a component the slot does not hold, as the flash's `carries`; faces without NaN sum as
+  before): duty 206966.9926986425 J rel 4.22e-16, CO2 bitwise, N2 3.75e-15 [1e-9]; (3) N2 typed
+  `construct_unavailable(isotherm:langmuir-iast-v1:psi_newton_cap, design-lane)`, N3 cause text. compiler d1a99170 ->
+  bf5e58a7, registry f3a479da -> 8c580e4a, F1 aea92107 -> f1387559, F5D 611db16b -> ad142c84 (PERF count identity PASS
+  15 files vs e3fa7781; F6 split did not recur). prisma/f5/f6 1372; surface 2549; F0 unmoved PASS; codehealth 905.00
+  -> 898.90. Orchestrator: pin = computed bf5e58a7; tests/prisma 119 passed.
+- Launched PRISMA-WO5 (sonnet-implementer, `docs/briefs/LINE07-PRISMA-WO5.md`): page, N4 anchors, manifest `tested`
+  with A21 blocked (Zenodo), harvest, CHANGELOG. Then pre-push checks, push wp/PRISMA, CI, merge (standing approval);
+  ADR acceptance cards prisma-adr and prisma-r1 already executed.
