@@ -272,7 +272,7 @@ def test_the_verdict_rows_cover_the_v2_native_units(probed: Registry) -> None:
     assert len(probes) == 2 * methods and {row["definition"] for row in probes} == {"nTP-v1"}
     # The `std.*` units name `conn:mat-v1` only.
     std = [row for row in rows if row["unit"].startswith("std.")]
-    assert len(std) == 11 * methods and {row["definition"] for row in std} == {"mat-v1"}
+    assert len(std) == 12 * methods and {row["definition"] for row in std} == {"mat-v1"}
     assert len(rows) == len(probes) + len(std)
     assert coverage_matrix.untyped(rows, CATALOGUE) == []
     by_key = {(r["unit"], r["method"], r["definition"]): r for r in rows}
