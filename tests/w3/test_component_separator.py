@@ -60,6 +60,7 @@ from openflowsheet.application.v2_compiled_run import (  # noqa: E402
     V2RunRefusedError,
     run_v2_compiled,
 )
+from openflowsheet.material.model import MaterialModel  # noqa: E402
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
 from openflowsheet.registry import Coded  # noqa: E402
 from openflowsheet.revision_v2 import parse  # noqa: E402
@@ -200,14 +201,34 @@ RUNS: Final[dict[str, dict[str, Any]]] = {
 }
 
 
+#: Q-R5-2: every x[β] the material layer is handed at an edge point (`<S>#xp`), by run and
+#: point; x[β] is the point's first spec value, `inputs[-2]`.
+BETAS: Final[dict[str, dict[str, list[float]]]] = {}
+#: The entries that take a point's inputs.
+ENTRIES: Final = ("evaluate", "open", "settle")
+
+
+def _recording(key: str, entry: Any) -> Any:
+    def wrapped(self: MaterialModel, point_id: str, inputs: Any, *args: Any, **kw: Any) -> Any:
+        if point_id.endswith("#xp"):
+            BETAS.setdefault(key, {}).setdefault(point_id, []).append(float(inputs[-2]))
+        return entry(self, point_id, inputs, *args, **kw)
+
+    return wrapped
+
+
 @pytest.fixture(scope="module")
 def runs() -> dict[str, tuple[V2CompiledRun, float]]:
-    """Item (2)'s runs and the wall clock of each (Q-S1-2)."""
+    """Item (2)'s runs and the wall clock of each (Q-S1-2); x[β] at every point evaluation of
+    the edge points recorded in `BETAS` (Q-R5-2)."""
     out = {}
     for key, options in RUNS.items():
-        start = time.perf_counter()
-        run = _run(separator_revision(key[:5], **options))
-        out[key] = (run, time.perf_counter() - start)
+        with pytest.MonkeyPatch.context() as patch:
+            for entry in ENTRIES:
+                patch.setattr(MaterialModel, entry, _recording(key, getattr(MaterialModel, entry)))
+            start = time.perf_counter()
+            run = _run(separator_revision(key[:5], **options))
+            out[key] = (run, time.perf_counter() - start)
     return out
 
 
@@ -250,6 +271,9 @@ def test_2_the_unit_solves_are_verified(
         t_ref = Decimal(STREAMS[stream]["T_K"])
         print(f"   {point}: stability {stability.value!r}, saturation {saturation.value!r}; "
               f"T{stream} {t!r} (rel {abs(Decimal(t) - t_ref) / t_ref:.2e})")  # fmt: skip
+        betas = BETAS[key][point]
+        print(f"   {point}: {len(betas)} evaluations, x[beta] {sorted(set(betas))}")
+        assert betas and all(b.hex() == SPECS[port][1].hex() for b in betas), set(betas)
         assert stability.result == saturation.result == "pass"
         assert float(stability.value).hex() == float(saturation.value).hex()
         assert abs(float(stability.value)) <= EDGE_TM
