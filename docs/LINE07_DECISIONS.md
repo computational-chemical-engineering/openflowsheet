@@ -4825,3 +4825,15 @@ it. P1 code complete; next PERF-6.
 - Launched PRISMA-WO5 (sonnet-implementer, `docs/briefs/LINE07-PRISMA-WO5.md`): page, N4 anchors, manifest `tested`
   with A21 blocked (Zenodo), harvest, CHANGELOG. Then pre-push checks, push wp/PRISMA, CI, merge (standing approval);
   ADR acceptance cards prisma-adr and prisma-r1 already executed.
+- 2026-12-18 ~08:00Z: **W3-WO2c PASS** (opus-engineer, wp/W3 cf3cbd49: e646a5a0 9-5, cf3b2d45 9-6, 8e1d337a code
+  health, cf3cbd49 decisions). (1) check (3) R-100 five values 0.0; F-100 max |v| 2.842e-14 mol/s (EDC) <= 1e-12;
+  mutation misses C2H4, Cl2, EDC by 201.59660888888889 mol/s; (2) non-reacting check (3) bitwise fsum(out-in), surface
+  2555, F0 PASS; (3) check (7) 0.0 at R-100, Cl2 case 100.79830444444444 rel 0.0, fails; (4) six notice cases exact
+  (14 tests); (5) notices sorted/unique, not in the certificate, r0 unchanged. Catalogue 5ebddda4 -> 03270600; no
+  COMPILER_MODULES file touched. Codehealth WO 483.80 -> 485.10 (logged W3-WO2c-7). Orchestrator: certificate +
+  notice tests 23 passed. **For the W3 reviewer:** W3-WO2c-3 (9-5 says a check (7) miss grades UNVERIFIED; existing
+  `grade()` grades FAILED on a bounds_and_domain fail; kept), W3-WO2c-5 (probe unit grades FAILED on check (4), 3.87 W
+  vs 0.133 W, molar masses differ 1.2e-7 kg/mol across EDC -> VC + HCl). Left: `docs/interfaces-frozen.md` F2 sentence
+  at the package close.
+- DECISION LINE07-RESET-3: no new agent before the self-reset (context near 150k); W3-WO2b (startable: WO2a, WO2c
+  PASS, X10G on main) is the next launch after the reset.

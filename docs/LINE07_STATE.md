@@ -79,8 +79,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 05:00Z): **two agents** (PRISMA-WO5; W3-WO2c, brief `docs/briefs/LINE07-W3-WO2c.md`,
-wp/W3 027dd083 after W3-WO2a PASS) and X09's CI.
+Running at this write (12-18 05:00Z): **one agent** (PRISMA-WO5) and X09's CI.
 - **PRISMA-WO5** (sonnet-implementer, brief `docs/briefs/LINE07-PRISMA-WO5.md`, wp/PRISMA 0d7017a8; FIX2 PASS). Then
   pre-push checks, push wp/PRISMA, CI, merge (standing approval); WO4 (A21) waits for Zenodo.
 - **X09 CI 50218078758 (ci workflow; 50218078543 was the Site build)** at wp/X09 4f1c0048 (X09-mergemain PASS). Poll every 300 s (shell may notify). Green on four
@@ -95,7 +94,9 @@ Order (judge each report on its brief's acceptance; spot-check one number; log i
    merge main (c_18 -> c_19 after X11; registration decision 4 wording), CI, merge.
 4. **PrISMa**: WO1, WO3b, WO2 part 1 PASS (wp/PRISMA 9430faae); cards prisma-adr, prisma-r1 executed. WO2b PASS (4cf4deb7); review 2 must-fix; FIX PASS (e3fa7781); FIX2 PASS (0d7017a8); WO5 running; then (WO1-F1 A3 margin; design question WO2-3: adsorbed-only
    state, refusal kept by default, tests on a 200-1500 K box), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
-5. **W3**: W3-WO2a PASS (027dd083); WO2c running. Then W3-WO3a after X09 is on main (merge main
+5. **W3**: W3-WO2a PASS (027dd083), WO2c PASS (cf3cbd49). **Next launch: W3-WO2b** (`std.conversion_reactor`, ADR
+   0065 Am. 9 row 4; write `docs/briefs/LINE07-W3-WO2b.md` from row 4 in the form of LINE07-W3-WO2c.md; startable now).
+   Reviewer questions batched: W3-WO2c-3 (grade of a check (7) miss), W3-WO2c-5. Then W3-WO3a after X09 is on main (merge main
    again); WO2b, WO3b per Am. 9's After column.
 6. CH07 after X09 and W3 merge (card ofs-line07-codehealth A; executed at wp/CH07's merge); exit harvest; line items;
    REL070 (add: `msg_catalogue.py freeze` + `check` at the RC head; close X17 Q1 by reading NSRDS-NBS 10).
