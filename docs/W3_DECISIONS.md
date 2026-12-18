@@ -1640,3 +1640,23 @@ Commits 51bbe087 (unit, registry), 89dbd5a3 (coverage, E-F6-9 generator), f7f77e
     `tests/f6/test_std_heater_modes.py` (A4 refusal + strict xfail), `tests/f6/test_specifications.py:316` and
     `tests/w3/test_row5_hr.py:533`; all three change once the point exists (each pins the refusal this WO removes).
     No gate run: no code changed; this entry is docs only.
+- **DECISION W3-WO3a-S1-1** *What β names at a βP point; STOP W3-WO3a-S1 ruled* (rulings §17, design lane `specifier`,
+  at 2bb3f34b; probes and logs `~/.cache/line07/w3s1/`). (a) On a `single` face β counts the slots whose closure
+  character is `vapour_like` (accepted); at C_active > 1 only β* ∈ {0, 1} is built (interior keeps
+  `construct_unavailable(flash_face:<form>:<token>, design-lane)`); the incipient's root and seed are the edge bracket's
+  own extra slot (Wilson K and a fixed 2/0 rule rejected: stream 12 T rel 1.55e-16, W_VC rel 0.0, stream 7 rel 0.0,
+  one Newton step each, 43 TP flashes, 7.3 to 8.6 s); TBETA the same (P rel 9.6e-16, 1.9e-15). `implicit_rows`' incipient
+  sign comes from the boundary (+ at β 0, − at β 1): bitwise on the one existing caller; under `vapour_like` the old rule
+  gave dT/dβ −27.638 against FD +27.638. (b) A `split` face's interior β at C_active = 1: the collapsed bracket's union
+  with the β lever and one fixed-set solve (pure B 0.25: T 360.0, (0.25, 0.75), 1 step, stable); C_active ≥ 2 keeps
+  `set_change`. (c) `vapor_fraction` → `VAPOR` (a VAPOR model) or `vapour_like` (`single`); at a `single` edge the
+  incipient adds its one-sided β rows to the FLUID family with the bulk's values (without them the X-form β column is off
+  by 13.5 % and 53.6 %); refused typed at the material layer: `split` edges (`state_point:PBETA:split_edge`; Q5.R7 labels
+  the inactive family), `single` interior (`state_point:PBETA:single_interior`), non-native or unnamed faces
+  (`state_point_spec:beta/P`, registration). (d) X09-WO2-1 extended, not superseded; no existing number, served digest,
+  frozen interface or F0 item moves; `compiler_sha256`/`model_version` move by construction (re-pin in the WO). Finding
+  S1-F1: the certificate reads a βP point as TP (`not_applicable(TP_POINT)`): interim `unsupported` in W3-WO3a-R, the
+  spec and saturation rows in new W3-WO3c (verifier's search: tm* 0.0, 6.52e-16 at the references, ±1.55e-8, ±1.34e-8 at
+  1e-6 K). Work orders: W3-WO3a-R (replaces Am. 9 row 3; A1 to A12), then W3-WO3c (V1 to V4), then WO3b. ADR text for
+  the W3 card: ADR 0064 Am. 6 (S1-a, S1-b, S1-c's refusals, the β rows) and an erratum to ADR 0065 Am. 9 rows 3 and 5
+  (Q-S1-1). Docs only; no gate run (no generator covers the text).

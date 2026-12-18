@@ -1201,3 +1201,247 @@ Steps (one engineer, about 100k context; two commits, A then B, each with its te
 | HR1-Q2 | Do the core's stored-integer comparisons between slots of different provenance (`multiphase.py` union and incipient `extra`, `phase_check.py:641`) ever see integers that differ while the branches read agree? | fact: a counter probe over `tests/f5`, `tests/x08`, `tests/w3`, `tests/x09` at the WO's head | Nothing built in 0.7 (`multiphase.py` is a compiler module); count 0 recorded with the WO; a count > 0 with a wrong result comes back to the design lane |
 | HR1-Q3 | Does any registered EO run carry a route-held 0 from a one-root state into a three-root state? | fact: the Q-6 probe (read branch per slot at opening and at each `solve_set` exit) over `tests/x09`'s public cases and `tests/w3`'s reactor cases | Not measured in this WO; recorded with the latent-gap words; a wrong result triggers W3-D2-4c, then a one-component opening and route encoding |
 | HR1-Q4 | Is HR1-2 an ADR 0064 amendment (64-q's "every discrete field equal")? | user preference (record form) | No: 64-q does not name the stored integer; DECISION W3-HR1-1 and the register entry at W3's close. If the W3 reviewer judges otherwise, one sentence joins U-2 (a) |
+
+## 17. WO3a-S1 ruling: what β names at a βP point (single face, split face, the β = 0/1 edge)
+
+Design lane (`specifier`), brief `docs/briefs/LINE07-W3-WO3a-S1.md`, at `wp/W3` 2bb3f34b, on STOP W3-WO3a-S1
+(`docs/W3_DECISIONS.md`, `## W3-WO3a`). Probes (diagnostics, **not gate evidence**) in `~/.cache/line07/w3s1/`, each with
+its `.log`: `pa_bracket.py` (the edge bracket with β counted by character, streams 12 and 7), `pb_split.py` (the split
+face at C_active = 1, interior β by union and lever; the split edges), `pc_xform_column.py` (the β column of Σ_p n_p h_p
+with and without the incipient term against one-sided differences), `pd_tpd.py` (the verifier's own search on the edge
+claims), `pe_cols_tbeta.py` (z and P columns against central differences; TBETA controls), `pf_pure_edges.py` (VCM.A6's
+C_active = 1 edges through X09's route). The engineer's probes are `docs/briefs/LINE07-W3-WO3a-S1-probes/` (main tree).
+Run from the worktree with `PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`, thread pins 1. Authorities read: ADR
+0065 Amendment 9 (9-7, row 3, row 5), ADR 0064 Amendments 6 and 7, §12, §13.1, §16 here, X09 registration decision 4,
+`docs/F5_DECISIONS.md` F5-W2c2-2, -3, -F3, `tests/f5/test_implicit_rows_w2c2.py`. None is edited here.
+
+| # | Ruling (one line) | WO |
+| --- | --- | --- |
+| S1-a | On a `single` face β counts the slots whose closure character is `vapour_like` (engineer's default **accepted**), built at β* ∈ {0, 1} only at C_active > 1 (interior refused as today: **narrowed**); the incipient's root and seed are the bracket's own two-phase side, **not** Wilson K and not a fixed 2/0 rule (**rejected**: measured unnecessary) | W3-WO3a-R |
+| S1-b | On a `split` face an interior β at C_active = 1 is the collapsed bracket's union with the β lever and one fixed-set solve (**accepted**, narrowed to C_active = 1, one slot per side); elsewhere `set_change` stays refused | W3-WO3a-R |
+| S1-c | `vapor_fraction` maps to `VAPOR` on a face with a VAPOR model and to `vapour_like` on a `single` face (**accepted**). The incipient's one-sided β column is reported where its family is active, i.e. on a `single` face, as a zero-amount member of FLUID's rows with the bulk's values (**accepted, specified**); on a `split` face the incipient's family is inactive and Q5.R7 labels it, so the column cannot be reported: split edges and single-face interior β are refused typed at the material layer (**amended**). `implicit_rows`' incipient sign comes from the boundary, not from the model | W3-WO3a-R |
+| S1-d | X09-WO2-1 is **extended**, not superseded. Measured: no existing number, served digest, frozen interface or F0 item moves; `compiler_sha256` and `model_version` move by construction (registered re-pin). **Finding S1-F1:** the certificate would read a βP point as a TP point (`phase_admissibility.<point>.spec` `not_applicable(TP_POINT)`, nothing checks β or the saturation): an honest `unsupported` in W3-WO3a-R, the checks in new W3-WO3c before WO3b. ADR text: ADR 0064 Amendment 6 (Proposed, W3's) takes S1-a, S1-b, S1-c's refusals and the β rows; ADR 0065 Amendment 9 row 3 and row 5's order read §17 (erratum on the W3 card) | W3-WO3a-R, W3-WO3c |
+
+### 17.1 Measured
+
+| What | Number | Probe |
+| --- | --- | --- |
+| Stream 12, β* = 0, 1215900 Pa, β by character, edge bracket | T 366.72242697504487 K (rel 1.55e-16 vs VCM.A7); W_VC 0.9366982808165513 (rel 0.0); 43 TP flashes, 1 Newton step, 7.3-7.8 s | `pa` |
+| Stream 7, β* = 1, 2634450 Pa | T 428.8392621517436 K (rel 0.0 at print precision vs `Tdew_z7_26atm`); 43 TP flashes, 1 Newton step, 8.1-8.6 s | `pa` |
+| The bracket's extra slot and the bulk (root, Π) | stream 12: extra (2, 0.5203) vapour_like, bulk (0, 8.1285); stream 7: extra (0, 7.532) liquid_like, bulk (0, 0.4125); W at stream 7 has one root, declared branch 0 | `pa` |
+| TBETA at the reference T, same rule | stream 12 β 0: P 1215900.0000000012 Pa (rel 9.6e-16); stream 7 β 1: P 2634450.000000005 Pa (rel 1.9e-15) | `pe` |
+| `implicit_rows` dT/dβ at stream 12, `phase="vapour_like"` | today's sign rule (`incipient.model == phase`): −27.638174419971186 K; sign by the boundary: +27.638174419971186; one-sided FD (h = 1e-4): 27.638173945661038 (rel 1.7e-8). At stream 7 both rules give −1 (the right sign, by accident) | `pc` |
+| β column of Σ_p n_p h_p (the X-form row's point part), one-sided second-order FD into the two-phase side | stream 12: FD 6.940062e6 W; with the incipient term rel 3.39e-9 (|h| 2e-4: 1.35e-8, 5e-5: 8.4e-10, O(h²)); **without it rel 1.35e-1** (term 9.34e5 W). Stream 7: with 6.86e-12; **without 5.36e-1** (term 7.60e6 W) | `pc` |
+| z and P columns at both edge points (T, bulk amounts, W), Richardson central, relative step 1e-6 | worst 3.97e-9 (stream 12), 1.49e-8 (stream 7) | `pe` |
+| Split face (sheet), pure B, 1e5 Pa, β* = 0.25 | collapse [359.9999999998545, 360.0000000000364] K, sides {LIQUID} / {VAPOR}, 44 TP flashes; union + lever + one solve: T 360.0, amounts VAPOR 0.25, LIQUID 0.75, 1 Newton step, test witness None; rows: dT/dβ −0.0, dn_V/dβ (0, 1, 0), dT/dP 3.5798478510422e-4 K/Pa | `pb` |
+| Split face, β* = 0 and 1 (today's flash) | T 360.0 both; incipient VAPOR (β 0) and LIQUID (β 1), out of the signature | `pb` |
+| Verifier's own search (`verify/tpd_search`) on the bulk claim | at the reference T: tm* 0.0 (stream 12, end on root 2, Π 0.520), 6.52e-16 (stream 7, root 0, Π 7.532), result `pass`. T moved 1e-6 K into the one-phase side: +1.55e-8, +1.34e-8 (`pass`); into the two-phase side: −1.55e-8, −1.34e-8 (`fail`, TAU_TM 1e-8); 1e-3 K: ±1.55e-5, ±1.34e-5 | `pd` |
+| VCM.A6's C_active = 1 edges through X09's route | stream 11 (HCl, β 1, 1215900 Pa): rel 2.3e-16; 14 (VC, β 1, 486360 Pa): 8.2e-15; 15 (EDC, β 0, 486360 Pa): 7.2e-15; incipient on the other root (0 for β 1, 2 for β 0) | `pf` |
+
+### 17.2 Ruling S1-a: β on a `single` face at C_active > 1
+
+1. *What β counts.* β = Σ_p n_p / n over the slots whose character is `vapour_like`: Π ≤ `LIQUID_LIKE_ABOVE` at the
+   slot's own (T, P, x_p) on the root `held_root` reads, the expression `_closure` writes into `FaceFlash.characters`.
+   In `_spec_bracket` each bracket point's TP flash is counted this way. On a face with a VAPOR model (and wherever
+   `phase` is a model name) the count stays `s.model == phase`, operation for operation. Reasons: it is the quantity
+   the point reports as vapour (`FaceFlash.characters`, `PhaseOutlet.character`, X09-WO2-1's token), so a spec and the
+   stream table read one definition; a held integer is path-dependent (§16.2) and the declared branch flips without a
+   count change at class (iii) states (§13.4), neither of which is a phase name. The near-critical limitation of Π
+   (both slots one character) is the same limitation the reported characters already carry; at the registered states
+   the nearest Π to the threshold is 0.520 (`pa`).
+2. *Where.* At C_active > 1 on a `single` face only β* ∈ {0, 1} is built. An interior β* keeps today's refusal,
+   `construct_unavailable(flash_face:<form>:<token>, design-lane)` (same code and params). Reason: an interior
+   fixed-set solve needs the counted set held through Newton while Π moves with the iterate (a character is a state
+   function with a threshold, not a held label); no registered state or reference exists; neither row 3 nor WO3b needs
+   it (VCM.A6, A7 and the dew point are edges).
+3. *The edge path is today's.* The bracket collapses onto the boundary; the bulk is the side where the counted phase is
+   absent (β* = 0) or alone (β* = 1); the one extra slot of the other side is the incipient seed, its root and
+   composition as that TP flash holds them (a witness born on its declared branch, §13.1). The extra-slot test
+   `(extra.model == model) != (target == 0)` reads, under a character token, "the extra slot's character is the
+   token's at β* = 0 and not the token's at β* = 1", else the existing `FlashError` (same text).
+4. *The engineer's Wilson-K seed and the fixed roots (vapour 2, liquid 0) are rejected.* Measured: the bracket's seed
+   converges in one Newton step to the references (`pa`); the trivial solution of STOP S1 came from seeding W = z by
+   hand, outside the bracket. A second seed path would need its own triviality guard and root choice for no measured
+   gain. The roots the bracket produced (2 and 0) agree with the engineer's rule here; as a rule it would override
+   §13.1's declared-branch birth elsewhere.
+5. *Stability.* As on `split` faces: `_test` on the bulk at the converged T (existing). The verifier's independent
+   search on the same claims gives tm* 0.0 and 6.52e-16 (`pd`).
+6. *TBETA.* The same rule (the bracket is shared; free P). Measured as a control (`pe`); not wired to the material
+   layer (no {beta, T} spec).
+7. *`implicit_rows`.* The incipient slot enters the balance as β n W at β_b = 0 and (1 − β) n W at β_b = 1, so its β
+   column is **+n W_i when `target == 0.0` and −n W_i when `target == 1.0`**; this replaces
+   `1.0 if incipient.model == phase else -1.0`. Every existing call is bitwise unchanged: the only caller with an incipient
+   (`tests/f5/test_implicit_rows_w2c2.py`) passes target 0.0 with a VAPOR incipient (sign +1 both ways) and 1.0 with
+   a LIQUID incipient (−1 both ways). Under a character token the old rule is wrong at β_b = 0 (`pc`: −27.638 against
+   +27.638). The PBETA/TBETA spec row without an incipient keeps `s.model == phase` (split faces only reach it).
+
+### 17.3 Ruling S1-b: an interior β at C_active = 1 on a `split` face
+
+At C_active = 1, π = 2 = C + 1 makes T independent of β at fixed P: β(T) jumps from 0 to 1 at T_sat and the bracket
+collapses onto that jump (F5-W2c2-F3's "set change at an interior spec"). Built: when the collapsed bracket's sides
+differ, the feed has one component of positive amount, and the two sides hold one slot each, exactly one of them counted
+(`s.model == phase`), `_spec_bracket` takes their union (PH's union rule: a side's slot joins unless the same model,
+root and composition within TAU_COMP is already there; the joining slot takes `_next`'s label), sets the counted slot's
+amounts to β* z and the other's to (1 − β*) z (exact at C_active = 1, PH's `_lever` is not used), solves once with
+`solve_set(face, union, z, p, t_mid, form, β*, model=phase)` from the midpoint, records
+`set change at [<lo>, <hi>]: union of 2 slots`, runs `_test`, and applies `_closure_within_tau_beta` as `_bracketed`'s
+union does. Any other collapse at an interior spec (C_active ≥ 2, or other side shapes) keeps
+`construct_unavailable(flash_face:<form>:set_change, design-lane)`. The fixed-set Jacobian is regular there: at
+C_active = 1 the equality row has only its T entry (ln φ is degree 0 in n), and with the balance and the β row
+det J_u = −n_V n_L ∂(ln φ_V − ln φ_L)/∂T ≠ 0 off the critical point (`pb`: dT/dβ −0.0, dn_V/dβ (0, 1, 0)). The general
+union at C_active ≥ 2 is the same code but has no registered state; it waits for one.
+
+### 17.4 Ruling S1-c: what the material layer reports
+
+1. *Names.* `material/model.py` `SPECS` gains {beta, P} → `PBETA` and `SPEC_KINDS["beta"]` = {`dimensionless`};
+   `phase/types.py` `SPECS` the same (the `Literal` widened). `phase/flash.py` gains `beta_phase(face) -> str | None`:
+   `"VAPOR"` when `"VAPOR"` is one of `face.phase_models`; `"vapour_like"` when `face.fluid_model == "single"` and
+   `face.phase_models == ("FLUID",)`; else None. `native_flash` passes `phase=beta_phase(face)` for PBETA.
+   `units_v2/compile.py`: `_XP_SPECS["vapor_fraction"] = ("beta", "molar")` and `_spec_entry("beta", "molar")` →
+   `("beta", "dimensionless")` (any other kind for beta refused as today, `state_point_spec:beta/<kind>`).
+2. *What is served, by face and β\* (else refused typed, `StatePointRefusedError`, foundation `design-lane`).*
+
+| Face | β* ∈ {0, 1} | 0 < β* < 1 |
+| --- | --- | --- |
+| `single`, C_active = 1 | served (X09's `_pure_beta`, incipient on the other root) | refused `state_point:PBETA:single_interior` |
+| `single`, C_active > 1 | served (S1-a) | refused `state_point:PBETA:single_interior` |
+| with a VAPOR model (`split`) | refused `state_point:PBETA:split_edge` | served (in-set bracket, or S1-b at C_active = 1) |
+| `beta_phase` None, or the provider not a `NativeProvider` | refused at registration `state_point_spec:beta/P` | same |
+
+   The two value-dependent refusals are raised in `MaterialModel._flash` before the flash, from the inputs' β, so
+   `open`, `discover` and `settle` raise them alike. Reasons: single-face interior β needs a counted set through
+   `_newton` and `implicit_rows` that no `phase` model name supplies (the solver counts `s.model == phase`; with
+   `vapour_like` it counts nothing and J_u is singular); a split edge needs the incipient's one-sided column in an
+   **inactive** family, whose outputs Q5.R7 labels +0.0 with +0.0 rows, so the X-form row's β column would miss
+   n h_inc (13.5 % and 53.6 % of the column at the two cubic edges, `pc`; the split case is the same algebra) and
+   neither D6 nor Q5.R7 is amended here.
+3. *The incipient at a served edge (`single` face).* `_evaluate_face` passes `model=phase`, and at β* = β_b the
+   opened point's incipient (`FaceFlash.incipient`) as `solve_set(..., incipient=)` and `implicit_rows(...,
+   phase=, incipient=)`. The incipient stays out of the signature and out of every per-slot field of
+   `PointEvaluation` (`amounts`, `roots`, `phase_amounts`, `phase_amount_rows`, `phase_enthalpies`,
+   `phase_enthalpy_rows`, `phase_models`; DECISION F5-W2b-2). It enters the FLUID family's outputs as follows.
+   **Values:** exactly the bulk-only point's (it adds +0.0 to every amount and extensive sum, and a family's
+   intensive output is the bulk slot's own value, not a pooled quotient). **Rows,** added to the bulk-only rows, in
+   the β column only (`s` = +1 at β_b = 0, −1 at β_b = 1, n = Σ z): `FLUID.n` += s n; an intensive per-phase output
+   o (h, s, v, Z, cp) += s n (o_inc − o_b) / n_b, o_inc the incipient's value at (T, P, W, its root) on the
+   convention; a mixture output (`enthalpy_flow`, `entropy_flow`) += s n y_inc(W), y_inc its molar value on the
+   convention. These are the pooled rows of a member with amount +0.0 and amount row s n W (`_pooled`'s algebra with
+   n_k = 0), so `amount_weighted("h", "FLUID")` has the β column d(n_b h_b)/dβ + s n h_inc, the one-sided
+   derivative (`pc`). The incipient's own intensive rows never enter (each is multiplied by its +0.0 amount).
+4. *A served edge point at another β.* At inputs whose β is not β_b, the opened set does not apply: `_evaluate_face`
+   raises `SetChangedError` (the incipient would be a bulk slot), as for a removed slot. β is pinned by the
+   specification row, so a converged run reaches only β_b.
+5. *The certificate in the meantime (S1-F1, §17.5).* `verify/v2_certificate.py` gives a point whose first spec
+   quantity is `beta` its spec as `("beta", β from x)` with no tolerance, and `verify/phase_check.py` writes that
+   point's `phase_admissibility.<point>.spec` as `unsupported`, reason exactly
+   `phase_check: beta spec not built (W3-WO3c)`, requesting no `beta` item from the phase outputs. Never
+   `not_applicable(TP_POINT)`.
+
+### 17.5 Ruling S1-d: X09-WO2-1, identity, certificate, ADR
+
+- **X09-WO2-1 extended.** The character token stays the name of β's phase on a `single` face. It was built at
+  C_active = 1 (every β, X09's route, unchanged); it is now built at C_active > 1 for β* ∈ {0, 1}. The refusal for an
+  interior β at C_active > 1 keeps its code and params. Nothing of X09's route changes.
+- **Identity (measured on the tree at 2bb3f34b).** (i) No existing flash or rows call changes bits: the character
+  count runs only under a token on a non-pure `single` face, which raises today; the sign rule is bitwise on the only
+  incipient caller (§17.2 item 7); the C_active = 1 union runs only where `set_change` raises today. (ii) No test pins
+  `set_change` or a token refusal at C > 1 (`grep` over `tests/`: none); the refusal `state_point_spec:vapor_fraction/P`
+  is pinned only by the three tests named in the brief. (iii) No served surface names it: `grep` of `schemas/`,
+  `benchmarks/t08/`, `src/openflowsheet/messages` and the surface suites (`tests/test_t07_*`, `tests/test_t08_w2_*`,
+  `tests/test_m07a_surface_chain.py`) finds no `vapor_fraction/P`, `PBETA` or `set_change`; the support envelope's
+  four "strict xfail, F6-W5b2b-F1" notes are text of existing manifests, which no WO here rewrites.
+  (iv) `docs/interfaces-frozen.md` names no spec table, `FaceFlash`, `FaceRows` or `implicit_rows`; their fields and
+  signatures do not change. (v) `phase/multiphase.py`, `phase/flash.py`, `phase/types.py` and `material/model.py` are
+  in `COMPILER_MODULES`: `compiler_sha256` and every `model_version` move by construction, a registered re-pin of
+  `COMPILER_SHA256_PIN` in the WO's commit (precedent DECISION W3-R1-3b-mv); `units_v2/` and `verify/` are not. F0
+  holds no v2 `cubic.pr-v1` run (§13.1, §16.5): F0 is expected to pass unchanged, and a move is a STOP.
+- **Finding S1-F1 (certificate).** `v2_certificate.point_checks` builds a spec flow only for `h` and `s`; any other
+  first quantity gets `flow = None`, and `phase_check` then writes `phase_admissibility.<point>.spec` as
+  `not_applicable(TP_POINT)`. A βP point would be certified with nothing checking β, and at an edge nothing fixes T:
+  a subcooled liquid at any T below the bubble point has β = 0, one phase (equilibrium vacuous) and passes stability.
+  S1-c item 5 makes it `unsupported` in W3-WO3a-R; W3-WO3c builds the rows (§17.7).
+- **ADR text (findings; not written here).** ADR 0064 Amendment 6 (Proposed, W3's, rides the W3 card U-2 (a)) takes:
+  S1-a items 1 to 3 and 7 (β's phase on a `single` face at C_active > 1; the incipient sign), S1-b, the table of S1-c
+  item 2, and §17.7's two rows (they extend Amendment 1 D7's phase_check spec row). ADR 0065 Amendment 9 (Accepted)
+  takes an erratum on the same card: row 3 reads W3-WO3a-R and W3-WO3c (§17.6, §17.7), row 5's order gains WO3c, and
+  9-7's "built by W3-WO3a" reads "by W3-WO3a-R (W3 rulings §17)". Row 3's acceptance (3) as written asks for central
+  differences in every column; at β* ∈ {0, 1} the β column has no other side, so it is one-sided (this document
+  amends that clause; F5-W2c2-2 already measured it one-sided).
+
+### 17.6 Work order W3-WO3a-R (replaces ADR 0065 Amendment 9 row 3)
+
+| Id | Scope, files | Acceptance | Lane | Order |
+| --- | --- | --- | --- | --- |
+| W3-WO3a-R the βP state point | `phase/multiphase.py` (`_spec_flash`: the token refusal only for an interior β; `_spec_bracket`: the count of S1-a item 1, the extra-slot test of item 3, S1-b's union; `implicit_rows`' sign, item 7; docstrings of the module's PBETA paragraph, `flash_face`, `solve_set`, `_spec_bracket`, `implicit_rows`); `phase/flash.py` (`beta_phase`, `native_flash`, `_equilibrium` passing `phase` and `incipient`); `phase/types.py`; `material/model.py` (`SPECS`, `SPEC_KINDS`, the registration refusal, `_flash`'s two refusals, `point_scales` and the scaled residual for PBETA (Q-S1-3), `_evaluate_face` per S1-c items 3 and 4); `units_v2/compile.py` (`_XP_SPECS`, `_spec_entry`, the module docstring's refusal sentence); `units_v2/binding.py` (docstrings only: `derived_targets` admits β through `_XP_SPECS`); `verify/v2_certificate.py`, `verify/phase_check.py` (S1-c item 5 only); tests below | W3S1.A1 to A12; `tests/f5`, `tests/f6`, `tests/w3`, `tests/x09`, `tests/x08` no new failures and no changed outcome except the three pinned tests (A12); F0 PASS; surface suites; `COMPILER_SHA256_PIN` re-pinned (the only pin that moves), named in the commit; `ruff check .`, `ruff format --check .`; `codehealth diff` reported (`_spec_bracket` will grow: split S1-b into a helper) | now | Opus; `reviewer` (phase logic, derivatives) |
+
+Steps: (1) flash layer and its tests (A1 to A5), one commit; (2) material layer, compile, the interim verifier rows and
+their tests (A6 to A12), one commit; (3) the decisions log `## W3-WO3a-R` with every number quoted below and the
+re-pin. What may not move: any existing `FaceFlash`, `FaceRows`, `tests/f5` printed number (MG-PBETA 2.81e-9, MG-TBETA
+6.75e-9 and the one-sided β lines of `test_implicit_rows_w2c2.py -s` bitwise), X09's outputs, F0, served digests. A
+move is a STOP, not a re-pin.
+
+**Assertions** (new file `tests/w3/test_w3s1_beta_point.py` unless stated; `pa`…`pf` are §17.1's measurements).
+
+| Id | Assertion | Tolerance and why | Why it cannot pass by accident |
+| --- | --- | --- | --- |
+| W3S1.A1 | `flash_face(..., "PBETA", 1215900.0, 0.0, phase="vapour_like")` at stream 12's amounts: T within 1e-8 rel of 366.72242697504479 K (VCM.A7); signature ("FLUID",), characters ("liquid_like",); incipient `vapour_like` at (T, P, W, its root); W_VC within 1e-8 rel of 0.93669828081655125. Stream 7, 2634450.0 Pa, β 1: T within 1e-8 rel of 428.83926215174357 K; characters ("vapour_like",); incipient `liquid_like` | VCM.A7's registered 1e-8; measured 1.55e-16 and 0.0 (`pa`), margin > 1e7; the next physical error (a wrong phase counted, a trivial W, bubble for dew) moves T by kelvins | today's code refuses both (`construct_unavailable` / outside the box); the incipient's character is asserted, so a count by model or a swapped extra-slot test fails |
+| W3S1.A2 | TBETA controls: T 366.72242697504479 K, β 0, stream 12: P within 1e-8 rel of 1215900 Pa; T 428.83926215174357 K, β 1, stream 7: P within 1e-8 rel of 2634450 Pa | measured 9.6e-16, 1.9e-15 (`pe`); the reference T carries ≈ 1e-16 relative, dlnP/dlnT ≈ 10 | independent anchor: the registered inputs P, reached through the inverse function |
+| W3S1.A3 | interior refusals unchanged: stream 12 β 0.5 `phase="vapour_like"`: `FlashRefusedError`, coded `construct_unavailable` {construct `flash_face:PBETA:vapour_like`, foundation `design-lane`} | exact | registers the boundary of S1-a item 2 |
+| W3S1.A4 | split face (`tests/f6/sheet_method.fresh()`), pure B (0, 1, 0), 1e5 Pa, `phase="VAPOR"`, β 0.25: T within 1e-12 rel of 360.0 K; slots (VAPOR, LIQUID) with amounts within 1e-12 of (0.25, 0.75); `stability.witness` None; a record `set change at [...]: union of 2 slots`. β 0.25 on a two-component sheet feed whose bracket collapses is not registered (none known) | sheet T_sat 360 K by construction; measured 360.0 and (0.25, 0.75) exactly, 1 Newton step (`pb`) | today refuses `set_change`; amounts swapped (β on LIQUID) give (0.75, 0.25) |
+| W3S1.A5 | `implicit_rows(..., "PBETA", 0.0, phase="vapour_like", incipient=)` at A1's stream 12 point: dT/dβ within 1e-5 rel of the one-sided second-order difference (−3f(0) + 4f(h) − f(2h))/2h, h = 1e-4, the displaced points solved by the fixed-set seam of `pc` (a face exposing FLUID twice so the incipient is counted by model); and the four existing incipient lines of `test_implicit_rows_w2c2.py -s` print bitwise as at 2bb3f34b | F5-W2c2's 1e-5; measured 1.7e-8 (`pc`), O(h²) | today's sign rule gives −27.638 against +27.638: relative error 2.0 |
+| W3S1.A6 | the XP point as the compile registers it (spec (("beta", "dimensionless"), ("P", "pressure")), outputs per phase (h, n), candidates "method"), opened at A1's two states: T within 1e-8 rel of the two references; signature ("FLUID",); `FLUID.n` and `FLUID.h` values bitwise the bulk-only values (Σ z in component order from +0.0; the face's h at the bulk slot's (T, P, z, root) on the convention) | as A1; bitwise for the values because S1-c item 3 adds nothing to them | a pooled quotient (n_b h_b)/n_b can differ by an ulp; a dropped bulk changes everything |
+| W3S1.A7 | the A6 point's rows: z (support) and P columns of T, `FLUID.n`, `FLUID.h` and the product n·h against Richardson central differences of the point re-opened at displaced inputs (relative step 1e-6, steps h and 2h): worst ≤ 1e-6, quoted; β column of T and of n·h against the one-sided difference of A5 (Σ_p n_p h_p on the convention): ≤ 1e-5 | flash-level floors measured 3.97e-9, 1.49e-8 (z, P) and 1.7e-8, 3.39e-9, 6.86e-12 (β) (`pc`, `pe`); a worst above 1e-7 (central) or 1e-6 (one-sided) is reported before the margin is relied on | A8's mutations |
+| W3S1.A8 | mutations on A7: (i) the incipient's rows of S1-c item 3 omitted: the β column of n·h off by > 1e-2 relative (measured 1.35e-1, 5.36e-1); (ii) `_Dropped` (component A's ln φ d_t entry zeroed): worst > 1e-3; (iii) the old sign rule under `vapour_like`: dT/dβ off by > 1 relative at stream 12 | the gaps are ≥ 1e3 × the bounds | they are the three defects S1-c and S1-a item 7 remove |
+| W3S1.A9 | VCM.A6 at the material layer (C_active = 1 edges, X09's route): streams 11 (β 1, 1215900 Pa), 14 (β 1, 486360 Pa), 15 (β 0, 486360 Pa): T within 1e-8 rel of 246.71306226037426, 305.38521528149495, 416.39543335266112 K; signature ("FLUID",); the β column of n·h equals s n (h_inc − h_b) from the face's own h at the two roots within 1e-10 rel, |dT/dβ| ≤ 1e-12 T | flash-level measured 2.3e-16, 8.2e-15, 7.2e-15 (`pf`); at C_active = 1 dT/dβ = 0 and the column is the latent heat in closed form, floor roundoff (≈ 1e-15); quoted, a worst above 1e-12 reported | a missing incipient gives −n h_b, the sign of the latent term flips with s |
+| W3S1.A10 | material-layer refusals (`StatePointRefusedError`, `construct_unavailable`, foundation `design-lane`): sheet pure B β 0 and β 1: `state_point:PBETA:split_edge`; stream 12 β 0.5 and stream 14 β 0.5: `state_point:PBETA:single_interior`; `{beta, P}` on `tests/f6/probe_units.material()` (`composed.iapws95-v1`, a `ComposedProvider`): `state_point_spec:beta/P` at registration | exact | the table of S1-c item 2, both sides of each line (A4, A6, A9 are the served cells) |
+| W3S1.A11 | interim certificate rows: a `PhasePoint` with spec ("beta", 0.25) through `phase_check` (built as `tests/f5/test_phase_check_cgt1.py` builds one): `phase_admissibility.<point>.spec` result `unsupported`, reason `phase_check: beta spec not built (W3-WO3c)`, no exception | exact | today the row reads `not_applicable(TP_POINT)` |
+| W3S1.A12 | the three pinned tests. `tests/f6/test_std_heater_modes.py`: `test_f6s_a4_quality_b25` passes with its strict xfail removed (ĥ_O within its 1e-12 of H_B25); `test_f6s_a4_quality_mode_is_refused_typed` is replaced by `test_f6s_a4_quality_edge_is_refused_typed` (pure B, quality 0.0, the A10 split-edge refusal at the XP point's opening); the module docstring's quality bullet says so. `tests/f6/test_specifications.py:316`: the β line asserts `["construct_unavailable(state_point_spec:beta/P, design-lane)"]` (the probe material is a `ComposedProvider`, measured), the docstring updated. `tests/w3/test_row5_hr.py:533`: the `vapor_fraction` case expects no refusal (READY at validation) with value 1.0; the docstring's "β: no XP point" removed | as each test's own | each states the new boundary, not a deletion |
+
+### 17.7 Work order W3-WO3c: the β rows of the certificate (S1-F1)
+
+| Id | Scope, files | Acceptance | Lane | Order |
+| --- | --- | --- | --- | --- |
+| W3-WO3c | `verify/v2_certificate.py` (a `beta` point's spec ("beta", β from x), tolerance `KIND_TOLERANCE["molar_flow"]`); `verify/phase_check.py` (the rows below at C = 1 and C > 1; module docstring); `tests/w3/test_w3s1_beta_rows.py`; `tests/f6/test_std_heater_modes.py` (F6S.A4's quality case certified) | W3S1.V1 to V4; `tests/f5`, `tests/f6`, `tests/w3`, `tests/x09`, `tests/x08` no new failures; F0; surface suites; no pin moves (no compiler module) | after W3-WO3a-R; before WO3b | Opus; `reviewer` with WO3a-R's (certificates) |
+
+Rows at a point whose spec is ("beta", β*):
+- `phase_admissibility.<point>.spec`: value β* n − Σ_counted n_p (mol/s) over the claim's phases, n the point's amounts
+  summed from +0.0 in component order; counted: phases of model VAPOR on a face with a VAPOR model, phases whose
+  character at the fresh evaluation (the claim's T, P, x_p, the root `held_root` reads) is `vapour_like` on a
+  `single` face; tolerance `KIND_TOLERANCE["molar_flow"]` (material_balance's).
+- at β* ∈ {0.0, 1.0} also `phase_admissibility.<point>.saturation`: value tm*, passing iff tm* ≤ `TAU_TM` (1e-8, the
+  stability row's own threshold, so the two rows together bound |tm*| ≤ TAU_TM) and the trial attaining it has the
+  incipient's character (`vapour_like` at 0, `liquid_like` at 1). C > 1: tm* is the stability search's least
+  non-trivial tm* (`SearchResult.value`; the row reuses the stability row's search, it does not run a second one) and
+  its end's root at W. C = 1: tm* = ln φ(other root) − ln φ(claimed root) at the claim's (T, P), the other root the
+  face's largest (β* = 0) or smallest (β* = 1), D2's scalar test. A stability row that is `unsupported` makes this row
+  `unsupported` with the same reason.
+
+| Id | Assertion | Tolerance and why | Why it cannot pass by accident |
+| --- | --- | --- | --- |
+| W3S1.V1 | F6S.A4's quality case (pure B, β 0.25) solved and certified: VERIFIED; its spec row value within `KIND_TOLERANCE["molar_flow"]`; the claim's VAPOR amount moved by 10 × that tolerance (`claim_override`): the spec row fails | the run's own spec row converges to ≤ 1e-12 relative | the mutation |
+| W3S1.V2 | `phase_check` on stream 12 (β 0) and stream 7 (β 1) claims at the reference T, one FLUID phase: spec row passes; saturation passes with value ≤ 1e-8, quoted (measured 0.0 and 6.52e-16, `pd`); T moved 1e-6 K into the one-phase side (−1e-6 for 12, +1e-6 for 7): stability `pass`, saturation `fail` (measured +1.55e-8, +1.34e-8); moved the other way: stability `fail` (−1.55e-8, −1.34e-8) | TAU_TM is D4.1's; with a slope of 1.55e-2 and 1.34e-2 per K the pair resolves a T error of 6.5e-7 K and 7.5e-7 K (1.8e-9 relative), finer than A1's 1e-8 | the moved claims are the subcooled-liquid and superheated-vapour states S1-F1 names |
+| W3S1.V3 | the same at C = 1 on VCM.A6's three states (streams 11, 14, 15 at their reference T): saturation passes, value quoted (expected ≤ 1e-12: X09 converges |ln φ^L − ln φ^V| to 1e-12 and the reference T agrees with X09's to ≤ 8.2e-15 relative, `pf`); T moved 1e-6 K into the one-phase side: saturation fails | as V2 | as V2 |
+| W3S1.V4 | the A11 interim reason is gone: no row anywhere reads `phase_check: beta spec not built (W3-WO3c)` (`grep` over `src/`) | exact | the interim cannot survive WO3c |
+
+### 17.8 What this does not establish
+
+- An interior β on a `single` face at any C_active at the material layer, or at C_active > 1 at the flash layer; the
+  edges at C_active > 1 on a `split` face at the material layer; the union at C_active ≥ 2. Each is refused typed.
+- That Π separates the phases near a critical point. The registered states sit at Π 0.41 to 0.52 and 7.5 to 8.1; a
+  near-critical edge may find two slots of one character (then the bracket refuses with its existing `FlashError`).
+- The speed of the edge bracket: 43 TP flashes and 7.3 to 8.6 s per opening (`pa`), as PH's bisection. Not optimised
+  here (Q-S1-2).
+- Validation of anything: A1, A2, A9 compare with the W3 registration's independent 50-digit references
+  (`docs/derivations/scripts/w3_vcm_reference.py`); A4 with the sheet's closed form; the derivative assertions are
+  differentials of the implementation against its own displaced solves. Probes are diagnostics, not gate evidence.
+- Whether a certified run with a βP point is VERIFIED before W3-WO3c lands: it is not (A11), by design.
+
+### 17.9 Open questions (each with a default)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| Q-S1-1 | Do §17.5's ADR texts go on the W3 amendment card (U-2 (a)) beside §13.1's, §14.3's and §16.4's? | user preference (record form) | Yes; the WOs are built on `wp/W3` before the card (reversible), and W3 merges only after it |
+| Q-S1-2 | Should the edge bisection stop early (the extra slot present and below some fraction, then the incipient solve) to save about 30 TP flashes per opening? | fact: WO3b's measured wall clock for the VCM case with βP points | No change in WO3a-R (the bracket is shared with `split` faces and pinned by `tests/f5`); a PERF item if WO3b's opening time is a measurable share |
+| Q-S1-3 | PBETA's `point_scales` row and `PointEvaluation`'s scaled residual (`FaceRows.residual` is n_V − β n in mol at an interior β, Σ W − 1 at an edge; `EnergyScales` has no amount scale) | fact: which consumer reads a point's scaled residual and at what threshold | The scaled residual is dimensionless: the interior row divided by n (Σ z, as `_newton` scales it), the edge row as it is; `point_scales` returns row 1.0 for PBETA; logged as a DECISION in the WO; a moved existing number is a STOP |
+| Q-S1-4 | Does `_spec_entry`'s `beta` admit a unit declaration's {beta, P} point (D2's grammar)? | user preference (scope) | It becomes bindable through the same code; no seed unit declares one, so no triple's admission changes; recorded for ADR 0065's next amendment, not built further |
+| Q-S1-5 | Is a split face's edge needed in 0.7 (quality 0 or 1 on a sheet or other split method)? | user preference (scope) | No; refused typed (S1-c); building it amends D6 or Q5.R7 for an incipient slot and the claim (ADR 0081) to carry W |
