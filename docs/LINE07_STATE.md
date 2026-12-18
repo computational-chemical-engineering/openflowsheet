@@ -79,7 +79,7 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 19:08Z): **W3-S3 (specifier, launched 19:08Z; brief `docs/briefs/LINE07-W3-S3.md`)**, the ruling on STOP W3-WO3b-S2 (separator PBETA rows on the four delegating methods; X10G Q1). W3-WO3b-3 judged at wp/W3 2cdd8a8c (row 5 PASS but the STOP; LINE07_DECISIONS 19:05Z). On W3-S3's report: judge it, then brief W3-S3-WO (Opus, small: requires/token, limitation table rows, xfails, the 3 waiting tests, pins, F0; plus FINDING W3-WO3b-F1 typed refusal at model.py:1418), then W3-WO6.
+Running at this write (12-18 19:38Z): **W3-S3-WO (sonnet-implementer, launched 19:38Z; brief `docs/briefs/LINE07-W3-S3-WO.md`, wp/W3 1959da81)**, implementing W3 rulings §21.7 (W3S3.A1-A9). W3-S3 ruling PASS (LINE07_DECISIONS 19:35Z). On its report: judge on A1-A9, spot-check `coverage_matrix --check` (54 admitted, 54 VERIFIED, 54/5/19/52/26), then a build-lane item for W3-WO3b-F1 + W3-S3-F1 (typed refusals in model.py:1418, :913), then W3-WO6.
 brief `docs/briefs/LINE07-W3-WO3b-3.md`, wp/W3 e79f3290): Q-R5-2 assertion, row 5 items (3), (5), (6), (7), coverage,
 the 10 std-count pins, battery, F0. Done today on W3: W3-S2 ruling PASS (10ffca69, §20), W3-WO3b-2 partial (268e1c4a
 step 1b PASS, items (1), (2) PASS; mutation (ii) caught at stream 7 only, FINDING W3-S2-F1). W3 reviewer batch adds
