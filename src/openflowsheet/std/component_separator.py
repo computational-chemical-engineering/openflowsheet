@@ -175,8 +175,8 @@ class ComponentSeparator:
     descriptor_sha256 = descriptor_sha256(DESCRIPTOR)
     self_sha256 = self_sha256(__file__, DESCRIPTOR)
 
-    def __init__(self, split_top: Mapping[str, float], p_top: float, p_bottom: float) -> None:
-        if isinstance(split_top, str) or not isinstance(split_top, Mapping):
+    def __init__(self, split_top: Any, p_top: float, p_bottom: float) -> None:
+        if not isinstance(split_top, Mapping):
             raise ValueError(f"{MODEL_ID}: split_top {split_top!r} is not a component map")
         self.split_top = dict(split_top)
         self.p_top = p_top
