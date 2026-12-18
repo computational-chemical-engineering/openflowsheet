@@ -5070,3 +5070,7 @@ step, the 10 pins, a Q-R5-2 assertion, the battery and F0.
 ## 2026-12-18 17:52Z W3-WO3b-3 launched
 
 opus-engineer on wp/W3 e79f3290, brief docs/briefs/LINE07-W3-WO3b-3.md. PrISMa CI 50335781544 still in_progress (default-install, codehealth success; four check legs running); watcher re-armed in this context.
+
+## 2026-12-18 19:05Z W3-WO3b-3 judged; brief W3-S3
+
+W3-WO3b-3 (opus-engineer, about 267k tokens, 65 min) head 2cdd8a8c: Q-R5-2 asserted (x[beta] bitwise beta* at all 10 calls per edge point), item (3) PASS, item (5) PASS (4 heaters VERIFIED, duty rel err <= 6.52e-16 vs VCM.A12), item (6) E-F6-9 PASS (24 patterns, 0 failures), E-F6-4 PASS but for STOP W3-WO3b-S2 (separator PBETA native only; four delegating rows refuse; FLASHES = {"TP"} at registry/tokens.py:49, no token names betaP: STOP valid). Battery: f5 689/1s/13x; f6+w3+f1 949/6x/3 failed (all three wait on the STOP); x09+x08 160; surface 2555/28s (log wo3b3-surf.log checked); F0 PASS; codehealth vs e79f3290 0.00. Spot-check (orchestrator): coverage_matrix --check at 2cdd8a8c FAIL, 1 problem (the four), classes 58/5/15/52/26: reproduced. DECISIONs W3-WO3b-4, -5 to the W3 reviewer batch; FINDING W3-WO3b-F1 (model.py:1418 KeyError s, untyped refusal) is a build-lane item for the next W3 WO. Next: specifier ruling W3-S3, brief docs/briefs/LINE07-W3-S3.md.
