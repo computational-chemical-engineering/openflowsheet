@@ -80,8 +80,8 @@ with F8), one per package at its widening end.
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
 Running at this write (12-18 03:00Z): **two agents** (both critical path), no CI.
-- **PRISMA-WO2b** (opus-engineer, brief `docs/briefs/LINE07-PRISMA-WO2b.md`, wp/PRISMA from 9430faae). Judge on its
-  acceptance; then the PrISMa reviewer.
+- **PrISMa reviewer** (brief `docs/briefs/LINE07-PRISMA-review.md`, wp/PRISMA 4cf4deb7; WO2b PASS). Then a fix round
+  for must-fixes, WO5 docs/evidence and manifest; WO4 waits for the user's Zenodo approval.
 - **X09-mergemain** (opus-engineer, brief `docs/briefs/LINE07-X09-mergemain.md`, wp/X09 8f0f01e6 + main ccaee322).
   Judge; spot-check `git grep '^<<<<<<<'` empty and the compiler pin equals `compiler_sha256()`; then push wp/X09
   (whole-tree ruff + f1 identity + registry --check first), CI poll every 300 s, merge under standing approval.
@@ -92,7 +92,7 @@ Order (judge each report on its brief's acceptance; spot-check one number; log i
    Am. 7 Accepted). Merge of main running (X09-mergemain); then push, CI, merge (standing approval).
 3. **X17**: all WOs, review, FIX parts 1-2 PASS (wp/X17 59e389f7; manifest at 93f58df0; card x17-routing executed). Next:
    merge main (c_18 -> c_19 after X11; registration decision 4 wording), CI, merge.
-4. **PrISMa**: WO1, WO3b, WO2 part 1 PASS (wp/PRISMA 9430faae); cards prisma-adr, prisma-r1 executed. PRISMA-WO2b running. Then reviewer (WO1-F1 A3 margin; design question WO2-3: adsorbed-only
+4. **PrISMa**: WO1, WO3b, WO2 part 1 PASS (wp/PRISMA 9430faae); cards prisma-adr, prisma-r1 executed. WO2b PASS (4cf4deb7). Reviewer running; then (WO1-F1 A3 margin; design question WO2-3: adsorbed-only
    state, refusal kept by default, tests on a 200-1500 K box), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
 5. **W3**: W3-WO2a (grammar, opus; merge main into wp/W3 first, regenerate builtin-sha256.txt), W3-WO3a after X09's
    route is on main.

@@ -4754,3 +4754,14 @@ it. P1 code complete; next PERF-6.
   A23, A27 equality, WO2-F1. Launched X09-mergemain (opus-engineer, `docs/briefs/LINE07-X09-mergemain.md`, wp/X09
   8f0f01e6 + main ccaee322; 10 conflicts; compiler re-pin with proof). Both on the release's critical path (X09 gates
   CH07); two agents.
+- 2026-12-18 ~04:15Z: **PRISMA-WO2b PASS** (opus-engineer, wp/PRISMA 4cf4deb7: code b2b92d15, log 4cf4deb7). A22 worst
+  1.16e-16 vs 1e-12; A23 partition, confinement ("S1",), k_ij set, four refusals; A27 equality clause (compiled);
+  A9-A15, A20 bitwise unchanged. compiler 5c333187 -> 530eb2dd (native.py; isotherm.py into the module set), registry
+  84ab0c02 -> 72564565 (cubic.pr-v1 implementation modules per §14.1), PERF F1 a6608b8d -> 99735123, F5D 9b971b01 ->
+  82aa6775; proof 1928 equal fields vs 9430faae. WO2-F1 fixed (sorbent_cp per formula unit; values bitwise unchanged);
+  sorbent_h_ref/_s_ref removed; isotherm:<kind> foundation design-lane. Surface 2591 passed; prisma/f5/f6 set 1390
+  passed (one PERF-2 history failure fixed by WO2-11 in reconstruct.py, then 32 passed 8 skipped). F0, registry, ruff,
+  doc_pages clean; codehealth 728.30 -> 727.60. Orchestrator: compiler_sha256() = pin 530eb2dd; tests/prisma 100
+  passed. Note: PERF-2 pack-gated proofs skip on TR09 (pack absent), so WO2-11 is exercised by the history test only;
+  put to the reviewer. Left: A13 via std.heater (WO2-4 stands), WO2-3, WO1-F1, WO4 (Zenodo), WO5.
+- Launched the PrISMa reviewer (`docs/briefs/LINE07-PRISMA-review.md`, wp/PRISMA 4cf4deb7), beside X09-mergemain.
