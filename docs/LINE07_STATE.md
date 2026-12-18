@@ -79,16 +79,17 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 08:30Z): **no agent.** Only:
-- **X09 CI 50218078758** (ci workflow) at wp/X09 4f1c0048; a poll shell from the previous context may notify; if not:
-  `gh run view 50218078758`, poll <= 300 s. Green on four legs (codehealth is informational): merge wp/X09 into main
-  (merge commit, standing approval), then on main F0 (`scripts/corpus_identity.py --check`), whole-tree ruff + format,
-  `scripts/registry_builtin.py --check`, f1 identity/discovery/legacy tests; push main with
+Running at this write (12-18 06:30Z): **W3-WO2b** (opus-engineer, wp/W3, brief docs/briefs/LINE07-W3-WO2b.md) and
+**PRISMA-mergemain** (opus-engineer, wp/PRISMA, brief docs/briefs/LINE07-PRISMA-mergemain.md). Judge each on its brief.
+- **X09 CI 50218078758** at wp/X09 4f1c0048: macOS red on X11's 2 s timing test only (FINDING LINE07-X09-CI-1); a
+  background shell waits for Windows, reruns the failed legs once, and reports. Green after the rerun: merge wp/X09 into
+  main (merge commit, standing approval), then on main F0, whole-tree ruff + format, `scripts/registry_builtin.py
+  --check`, f1 identity/discovery/legacy tests; push main with
   `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; remove the x09 worktree.
-  Red: read failing lines only (`gh run view --log-failed | grep`), brief an Opus fix.
+  If the shell is lost: `gh run view 50218078758`, poll <= 300 s. Red again on the same test: design question to X11's
+  owner, not a bound change.
 
-**First after the reset:** write and launch W3-WO2b and PRISMA-mergemain (two agents, both critical path); handle
-X09's CI notice when it comes.
+**After X09 lands on main:** PRISMA and W3 each merge main again (X09's code) before their push/WO3a.
 
 Order (judge each report on its brief's acceptance; spot-check one number; log in LINE07_DECISIONS):
 1. **X11**: DONE, on main ccaee322 (pushed 12-18 ~02:55Z).
