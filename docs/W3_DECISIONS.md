@@ -2104,3 +2104,19 @@ At 2cdd8a8c. Probes in a detached scratch worktree (diagnostics, not gate eviden
   Amendment 9 row 5 erratum, one Amendment 8 / X10G §6 erratum, for the W3 card batch (U-2 (a)); default Q-S3-1.
   Open: Q-S3-2 (the T mode refused at admission on the four; default accept), Q-S3-3 (Wilson's untyped TP failure via
   the heater; default build-lane item). FINDING W3-WO3b-F1 does not block (S3-f).
+
+## W3-S3-WO
+
+**STOP W3-S3-WO-S1 (pins differ from the prototype's; nothing committed).** Step 1 started: `FLASHES` (six names),
+`NATIVE`'s sixth element `flashes` (`cubic.pr-v1`: `PBETA`), `std.descriptor(requires=...)`, the separator's
+`requires` and coverage comment, then `registry_builtin.py --write` (uncommitted in the worktree). Measured:
+`methods` table digest 9341e364... -> 382c4147... and `std` af5bbad5... -> 2b645c81... (both equal the prototype's);
+**`registry_sha256` eb5b3805... -> 980abd24 3483eff5... (full: 980abd243483eff567e11140337de0377b430258dbb3af6c358fd3d3e12af446),
+the prototype's was c598e6c5**; `compiler_sha256()` 9facce4f... -> **49205291a3b5d5b37f4735281c39d5c16cae9cbdaf40d42d1447c62f98632080,
+the prototype's was dfaf133d**. Likely cause: both digests cover source bytes (my `tokens.py`, `std/__init__.py`,
+`component_separator.py` comment and docstring text differs from the prototype's, which is not committed), not a
+structural difference (the two table digests agree). The brief makes any other number a STOP, and the auto-mode
+classifier refused the re-pin of `COMPILER_SHA256_PIN` in `tests/f6/test_structure_v2.py` as an unlisted value. Not
+re-pinned; no commit of step 1 or 2. Decision needed from the orchestrator: accept the re-measured values (§21.5 says
+"the WO re-measures at its own head") or supply the prototype's exact source text. Remaining work after that: A3 yaml
+entries and register R-1122, `coverage_matrix --write`, tests A4 to A7, suites, F0, mutations, step 2 (A9).
