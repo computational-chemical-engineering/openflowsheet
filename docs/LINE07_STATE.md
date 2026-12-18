@@ -79,17 +79,16 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 06:30Z): **W3-WO2b** (opus-engineer, wp/W3, brief docs/briefs/LINE07-W3-WO2b.md) .
-**PRISMA-mergemain PASS** (wp/PRISMA e61e4f4b; not pushed, DECISION LINE07-PRISMA-push-order). Judge WO2b on its brief.
-- **X09 CI 50218078758** at wp/X09 4f1c0048: macOS red on X11's 2 s timing test only (FINDING LINE07-X09-CI-1); a
-  background shell waits for Windows, reruns the failed legs once, and reports. Green after the rerun: merge wp/X09 into
-  main (merge commit, standing approval), then on main F0, whole-tree ruff + format, `scripts/registry_builtin.py
-  --check`, f1 identity/discovery/legacy tests; push main with
-  `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; remove the x09 worktree.
-  If the shell is lost: `gh run view 50218078758`, poll <= 300 s. Red again on the same test: design question to X11's
-  owner, not a bound change.
+Running at this write (12-18): **PRISMA-mergemain2** (opus-engineer, wp/PRISMA from e61e4f4b, merge main 19626c66,
+code conflict multiphase.py; brief docs/briefs/LINE07-PRISMA-mergemain2.md) and **W3-mergemain** (opus-engineer, wp/W3
+from 83d9fe8d, merge main 19626c66, code conflicts multiphase.py and v2_compiled_run.py; brief
+docs/briefs/LINE07-W3-mergemain.md). Judge each on its brief (spot-check HARVEST_SIZE: PrISMa (137, 1380, 194), W3
+(136, 1371, 193); tests/x09 count equal to main's).
+- **X09 DONE**: merged into main 19626c66 (CI 50218078758 green after one macOS rerun), post-merge checks PASS, main
+  pushed 7b81bc6a, x09 worktree removed. W3-WO2b PASS (83d9fe8d).
+- After PRISMA-mergemain2 PASS: whole-tree ruff/format, push wp/PRISMA, CI (poll <= 300 s), merge (standing approval),
+  post-merge checks, push main. After W3-mergemain PASS: W3-WO3a (brief from ADR 0065 Am. 9 row 3), then WO3b.
 
-**After X09 lands on main:** PRISMA and W3 each merge main again (X09's code) before their push/WO3a.
 
 Order (judge each report on its brief's acceptance; spot-check one number; log in LINE07_DECISIONS):
 1. **X11**: DONE, on main ccaee322 (pushed 12-18 ~02:55Z).
