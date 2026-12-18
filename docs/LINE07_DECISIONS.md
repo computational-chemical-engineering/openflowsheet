@@ -4731,3 +4731,15 @@ it. P1 code complete; next PERF-6.
   passed; the sentence present once. Card `ofs-line07-x17-routing` executed (v5). Left: registration decision 4's
   "(one input schema)" wording (same omission as ruling 5; docs, ride along at the merge-main WO). Next for X17: after
   X11 (and X09?) land, merge main into wp/X17 (c_18 -> c_19 renumber), CI, merge.
+- 2026-12-18 02:15Z: **PRISMA-WO2 part 1 PASS** (opus-engineer, ~231k tokens; stopped at the cap; wp/PRISMA 9430faae,
+  part 1 017ee94a). A9 5.8e-16, A10 1.5e-15, A11 8.2e-16 / H 2.1e-15, A12 T 5.7e-14 K, A13 2.8e-16 (two TP flashes,
+  WO2-4), A14 2.5e-8 [1e-6], A15 refusals unchanged, A20 TP and PH. PH 32.3 ms vs TP 10.3 ms (3.15x, no gate).
+  compiler 5bff6cc6 -> 5c333187; PERF F1 2fc83c8f -> a6608b8d, F5D a85d7e16 -> 9b971b01 (model_version; pilot x,
+  checks, outcomes equal); no served digest. prisma/f5/f6 1339; surface + five 2717; F0, registry, doc_pages, ruff
+  clean; codehealth 685.30 -> 685.30. Orchestrator rerun: tests/prisma 87 passed; F0 PASS. **Part 2 not done** (R1-0
+  wiring, A22, A23, A27 =; handoff list at the end of docs/PRISMA_DECISIONS.md) -> fresh agent PRISMA-WO2b. Finding
+  WO2-F1 (sorbent_cp per formula unit but multiplied by M_s) -> fix in WO2b. **Design question WO2-3** (batched for the
+  PrISMa reviewer, LINE07 batching rule): the sorbent taking all of the gas (150 K for this feed) crashed (IndexError);
+  now refused `construct_unavailable(flash_face:adsorbed_alone)`, so PH on the default 150-1500 K box is refused for
+  this feed and the tests use 200-1500 K. Is an adsorbed-only state a valid flash result? (Default kept: refusal.)
+- Job alert line07-prisma-wo2-p1-578773 rc=1 at 02:00Z: the stale compiler pin, re-pinned by the agent (not a defect).

@@ -10,7 +10,7 @@ Procedure: `.claude/skills/line07/SKILL.md`. Host SMM-TR09 (`ref-x86-64`); orche
 no declared phases; a VLLE decanter; a complete coverage matrix; `std.*` proved equivalent to the legacy units; the
 preview parts of the v2 schema frozen. Plus G17 judged on `v17-c3` (no `v17-c2` carry, the user 2026-11-29).
 
-## Position (2026-12-17, about 07:00Z, clock `date -u`)
+## Position (2026-12-18, 02:20Z; see Next action for the current state, clock `date -u`)
 
 - 0.6.0 released. main local ahead of origin/main (aab70a08) by docs/log commits only. Register next free: **R-1122**
   (proposed on branches: X09 R-1092..R-1095 + R-1121, X10G R-1096..R-1099, X17 R-1100..R-1104, X11 R-1105..R-1110,
@@ -79,10 +79,10 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 ~01:40Z):
-- **PRISMA-WO2** (opus-engineer, brief `docs/briefs/LINE07-PRISMA-WO2.md`, wp/PRISMA from a705632b).
-- **X11 CI 50185692528** at wp/X11 6a995129 (orchestrator poll shell; if lost: `gh run view 50185692528`, poll
-  <= 300 s). The first run 50159229878 at c5a28525 went red on 3 tests (fixed in 6a995129; LINE07_DECISIONS 23:50Z).
+Running at this write (12-18 02:20Z): **no agent.** Only:
+- **X11 CI 50185692528** at wp/X11 6a995129: ubuntu, macos, arm, default-install green; windows in progress at 02:15Z.
+  An orchestrator poll shell from the previous context may notify; if not: `gh run view 50185692528`, poll <= 300 s.
+  The first run 50159229878 (c5a28525) went red on 3 tests, fixed in 6a995129.
 
 Order (judge each report on its brief's acceptance; spot-check one number; log in LINE07_DECISIONS):
 1. **X11**: all WOs, review, fix, both description reviews PASS; main (X10G) merged in c5a28525. When CI 50185692528
@@ -93,9 +93,11 @@ Order (judge each report on its brief's acceptance; spot-check one number; log i
    hand-merge; Sonnet or Opus WO), run the snapshot tests + doc_pages --check, push, CI, merge (standing approval).
 3. **X17**: all WOs, review, FIX parts 1-2 PASS (wp/X17 59e389f7; manifest at 93f58df0; card x17-routing executed). Next:
    merge main (c_18 -> c_19 after X11; registration decision 4 wording), CI, merge.
-4. **PrISMa**: WO1 PASS (b2467c1e); R1 rulings §14 (f801185b); WO3b PASS (6332eb02); card `ofs-line07-prisma-r1` A executed (sentences on
-   a705632b). WO2 running (part 1 A9-A15, A20; part 2 R1-0 wiring, A22, A23, A27 =); then reviewer (WO1-F1 A3
-   margin), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
+4. **PrISMa**: WO1, WO3b, WO2 part 1 PASS (wp/PRISMA 9430faae); cards prisma-adr, prisma-r1 executed. Next: write
+   `docs/briefs/LINE07-PRISMA-WO2b.md` (opus, fresh: part 2 of LINE07-PRISMA-WO2.md = R1-0 wiring, A22, A23, A27's
+   equality clause, finding WO2-F1 sorbent_cp x M_s; start from the handoff list at the end of docs/PRISMA_DECISIONS.md;
+   compiler re-pin with proof, WO2-5) and launch. Then reviewer (WO1-F1 A3 margin; design question WO2-3: adsorbed-only
+   state, refusal kept by default, tests on a 200-1500 K box), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
 5. **W3**: W3-WO2a (grammar, opus; merge main into wp/W3 first, regenerate builtin-sha256.txt), W3-WO3a after X09's
    route is on main.
 6. CH07 after X09 and W3 merge (card ofs-line07-codehealth A; executed at wp/CH07's merge); exit harvest; line items;
