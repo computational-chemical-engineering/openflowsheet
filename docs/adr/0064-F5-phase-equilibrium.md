@@ -480,8 +480,10 @@ narrow a bracket whose answer is already fixed (FL1 §1, §2.5, §2.7).
   - (k) An exception of another type (a `TypeError` double) propagates out of the flash.
 - **FL1.A9** *C = 1.* Pure W at θ = 1/4, 1/2 and 3/4: 2 slots, T within τ_T of `pure_W.T_sat`, β_V within 1e-8 of θ,
   the acceptance record, and within (γ) of EU off with every discrete field equal.
+  - *Amended by Amendment 7, 64-q; FL1 §8.*
 - **FL1.A10** *PS.* Drum θ = 1/2 and pure W θ = 1/2, with the target rule on s: the T, x and β of A1 and A9 (θ is
   convention-free), and the acceptance record.
+  - *Amended by Amendment 7, 64-q; FL1 §8.*
 - **FL1.A11** *Derivatives* (the implicit rows).
   - At drum θ = 1/2, dβ_p/dĥ is within 1e-6 relative of `dbeta_dh_per_J_per_mol`.
   - At the same state, |dT/dĥ| ≤ 1e-6 × the value at `drum_below`. The derivative vanishes there: FL1 OQ-2 measures
@@ -490,6 +492,7 @@ narrow a bracket whose answer is already fixed (FL1 §1, §2.5, §2.7).
 - **FL1.A12** *Unchanged paths.* E-F5-1 and E-F5-2 pass bitwise. A PH flash with a given opening carries no
   `early union` record and is bitwise equal with EU on and off.
 - **FL1.A13** *Cost* (re-measured by the fix round, FL1 §2.7).
+  - *Amended by Amendment 7, 64-q; FL1 §8.*
   - On the X08 drum point, `_tp` calls per PH flash = 2 + k, where k is read from the accepted record's bracket width
     (800/2^k K).
   - Prediction: k = 4, bracket [300.0, 350.0] K, N_TP = 6 (`bisection_drum.first_gate`); pure W θ = 1/2: k = 2,
@@ -971,3 +974,79 @@ Amendment 5's STAB1.A2 (its last clause). Nothing else in Amendment 5, the STAB1
 - That any stability verdict near tm_min = 0 is reproducible across platforms. It changes only when the flag is set.
 - Anything about C = 1's band, or a unified upper edge for C = 1 and C > 1 (W3 rulings Q-3 stays open).
 - That registered runs beyond the tests carry no new flag. F0's result is the evidence for that, not this text.
+
+## Amendment 7 (Accepted 2026-12-17, LINE07-X09-FL1): the saturation route at C_active = 1
+
+**Status: Accepted, 2026-12-17** (the user, Decision Desk `ofs-line07-x09-fl1`, choice A, signed 2026-12-17T07:33:40Z;
+proposed 2026-12-17). Design lane (`specifier`), brief `docs/briefs/LINE07-X09-FL1.md`, on `wp/X09` at
+706d2315; ruling DECISION X09-FL1-1 (`docs/X09_DECISIONS.md`). Registration of the route: `docs/derivations/
+X09-registration.md` §4 (X09.A1 to A11, A17). Amended assertion text: `docs/derivations/FL1-ph-flash-set-change.md` §8.
+Measurements: `docs/derivations/scripts/x09_fl1_probe.py` (exits non-zero when a claim fails). Motive: X09-WO2 built
+§4's route, and E-F5-11's FL1.A9, A10 and A13 (Amendment 4, Accepted) assert the early union for exactly that class
+(X09-WO2-7). D1's "non-TP specs: a bracketed search" has no exception for it. The X09 registration stated that it
+amends no ADR, and that statement fails at D1 and at E-F5-11. Both are Accepted text, so they change by amendment.
+
+### Decisions
+
+- **64-o** (D1, *Unrestricted flash, non-TP specs*, appended). "A PH, PS, PBETA or TBETA flash without a given opening,
+  whose feed has exactly one component with a positive amount (C_active = 1, every other amount exactly 0.0), on a
+  face with `fluid_model == "single"` whose only phase model is the unconfined `FLUID`, holding that component and
+  stating `critical_constants`, is answered by the saturation route of the X09 registration §4, not by the bracketed
+  search: T_sat(P) (P_sat(T) for TBETA) by safeguarded Newton on ln φ^L − ln φ^V between the smallest and largest
+  roots, then the lever rule in h or s, or a one-phase solve in T outside the dome. Where no three-root interval
+  exists the request is refused `saturation_absent(<component>, P|T)`. The closure (stability report, slots, labels)
+  is the core's. The record is `pure_saturation(<point>, <saturation steps | none>, <one-phase steps>)`. On a `single`
+  face PBETA and TBETA name β's phase by character, `vapour_like` or `liquid_like` (DECISION X09-WO2-1); `phase=
+  "FLUID"` keeps its old path. Every other flash keeps the core's path, 64-i included: C_active = 1 on a `split` face,
+  on a face without `critical_constants` or with more than one phase model, and any flash with a given opening."
+- **64-p** (the switch). `multiphase._PURE_SATURATION` is a private module switch for tests, as EU off is. False
+  restores the core's path bit for bit for the class of 64-o (measured: FL1's pure-W results, EU on and off, are
+  bitwise 00ee594c's; FL1 §8). It is not a policy, schema field or public option.
+- **64-q** (E-F5-11, FL1.A9, A10 and A13 amended). Each pure-W assertion is split in two:
+  - (a) the early union with the route off: the accepted text unchanged, including A13's N_TP = 4 at k = 2;
+  - (b) production at the defaults: the same values against `fl1_reference.json`, the route's record and no
+    `early union` or `set change at` record, within (γ) of (a) with every discrete field equal; for A13 (b), at most
+    20 face evaluations (X09 §4's budget).
+
+  The text is FL1 §8. The drum and hexane-side parts of A10 and A13 are unchanged. On acceptance a pointer line
+  ("amended by Amendment 7, 64-q; FL1 §8") is added under FL1.A9, A10 and A13 in Amendment 4's E-F5-11. Their text
+  above is kept.
+
+### Alternatives rejected
+
+- *Keep the early union as the production path at C_active = 1* (withdraw §4 for PH and PS). It answers correctly: on
+  FL1's pure-W states it is within 4.6e-16 relative in T and 6.7e-16 in β_V of the route. But it costs 246 to 1 297
+  face evaluations there against the route's 16, and 60 to 1 632 against 13 to 17 at X09's NH3 states. The user's
+  speed requirement (2026-12-13) and X09.A10's budget of 20 decide against it. This is option B on the card.
+- *Restrict 64-o to faces FL1 does not register* (rejected by the engineer, X09-WO2-7). X08's W face and M01's NH3
+  face are the same kind of face, so the line would run by record set, and production behaviour would then depend on
+  which registration names a component.
+- *Rewrite FL1's pure-W assertions to assert the route only.* G2's one-root key ("a one-root vapour end has the
+  liquid's key", 64-i; FL1 §2.7) would lose its only registered state, and it is still live code for C_active = 1
+  outside 64-o's class.
+- *Drop only the record clause and keep (γ) at the defaults.* At the defaults the EU switch does not reach these
+  states (measured: bitwise equal), so "within (γ) of EU off" would compare the route with itself. That relaxes a
+  check.
+- *Reach the core's path through a face that hides `critical_constants`.* It works without a private switch, but it
+  ties FL1's tests to 64-o's "when" (Edmister's seed), which may change. The switch is the established pattern
+  (`_EARLY_UNION`, `_union_solve`, `_union_test`).
+
+### Affected requirements and migration impact
+
+- ADR 0064 D1 (64-o) and E-F5-11 (64-q). R-1093 (X09 §4) rests on this amendment. Its stated premise, "about 43
+  halvings per in-dome state", predates Amendment 4. With the early union the core's cost is 4 TP flashes, and the
+  route is kept for its face-evaluation count (R-1121).
+- No frozen interface or schema changes, and no certificate field. Two catalogue codes are added by X09-WO2:
+  `saturation_absent` (refusal) and `pure_saturation` (notice).
+- ADR 0080: D2.9 holds by construction, since the verifier and the solver run the same `phase/multiphase.py`. Discrete
+  results are equal at every measured state (D2.8). Floats move within (γ) where the route replaces the bracket. The
+  moved pins are X09-WO2-6's registered re-pins (a) to (d) under the pre-1.0 policy, and F0 is unchanged there.
+- `wp/X09` merges only after this amendment is Accepted on a signed card (LINE07 rules, Proposed ADRs).
+
+### Exit evidence
+
+E-F5-11 as amended: FL1.A9 (a) and (b), A10 and A13 (a) and (b) pass in `tests/f5/test_fl1_early_union.py`, every
+other FL1 assertion unchanged. X09.A1 to A11 and A17 pass in `tests/x09/test_x09_pure.py`. `x09_fl1_probe.py` prints
+`claims OK`, and its route-off digest equals the one it prints on a 00ee594c tree. Two mutations are each caught,
+reported in `docs/X09_DECISIONS.md` and not committed: the route forced off in the (b) calls fails each (b), and the
+route left on in the (a) calls fails each (a) at its record line.

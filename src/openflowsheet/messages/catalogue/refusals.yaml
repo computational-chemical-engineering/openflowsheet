@@ -2504,6 +2504,23 @@ entries:
     examples:
       - params: {unit: std.conversion_reactor, method: composed.iapws95-v1}
 
+  # X09 registration §4 (X09-WO2): the pure-component saturation route, `phase/multiphase.py`
+  # (`_saturation`), for a PBETA or TBETA flash with one component present.
+  - code: saturation_absent
+    family: refusal
+    kind: input
+    complete: true
+    title: The pure component has no saturation at the given pressure or temperature
+    args: [component, variable]
+    params:
+      component: {type: text, label: component}
+      variable: {type: text, label: fixed variable}
+    summary: "Component {component!raw} has no vapour-liquid saturation at the given {variable!raw}: it lies at or above the property method's critical point."
+    why: "A bubble or dew specification of a pure component asks for the temperature (at a given pressure) or the pressure (at a given temperature) at which its liquid and vapour coexist. At or above the method's critical pressure or temperature the method gives one fluid root only, so no such state exists, and no number is returned."
+    action: "Give a pressure below the component's critical pressure (or a temperature below its critical temperature) under this method, or specify the state by temperature and pressure instead."
+    examples:
+      - params: {component: NH3, variable: P}
+
   # W3-cycle-start W4-D5 (W3-WO4; ADR 0065 amendment pending): a declared tear's hint the start
   # cannot read.
   - code: initialization_hint_invalid

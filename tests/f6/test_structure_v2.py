@@ -206,6 +206,18 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> 61ed3a07 (W3-WO2a, ADR 0065 Amendment 9-1 to 9-4: `units_v2/manifest.py`'s four rules,
 #: `units_v2/types.py`'s `BoundReaction`, `material/vid.py`'s two-index `p`,
 #: `compile/structure_v2.py`'s carried-map reduction; `docs/W3_DECISIONS.md` "W3-WO2a").
+#: On main at 19626c66 instead (its history):
+#: -> a5f4c18f (wp/X10G, WO3: `registry/capability.py`, step 0b of ADR 0065 Amendment 8;
+#: `docs/X10G_DECISIONS.md` S1, ruling S1-R) -> 23b7d596 (X10G-FIX S1: `registry/__init__.py`).
+#: On wp/X09, from b85bace6: -> 93fb7943 (X09-WO2: `phase/multiphase.py`'s saturation route at
+#: C_active = 1, registration §4; `docs/X09_DECISIONS.md` X09-WO2-6). -> 0c8e9186 (X09-FIX: the
+#: X09 review's M1, S1, S2 and Q2 edit `phase/multiphase.py`; the route's answers in the box
+#: unchanged; `docs/X09_DECISIONS.md` X09-FIX-6).
+#: -> 6fb51d62 (wp/X09's merge of main at ccaee322: main's `registry/` edits and X09's
+#: `phase/multiphase.py` together; `docs/X09_DECISIONS.md` X09-MM-1).
+#: Both -> 76de5411 (merge of main 19626c66 into wp/W3, W3-MM4: X09's `phase/multiphase.py`
+#: saturation route with W3's edits to it and W3's other modules above;
+#: `docs/W3_DECISIONS.md` "W3-MM4-1").
 #: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
@@ -216,7 +228,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "61ed3a0743a780797baa83a1e559f309c022dc93d9583baba97d6f3edd354495"
+COMPILER_SHA256_PIN = "76de54119377f1228538e0ff28572b5675ba88d3bd1881e7acc0af6d5af251bd"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

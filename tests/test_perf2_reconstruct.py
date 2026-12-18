@@ -439,6 +439,41 @@ W3_WO2A_MOVED: Final = {
     "F1-replay-1": "c5876c2a122f1ebd5819ab4a8c3ddec2d21dc7dcf94d486b15cc0f61f40f92f6",
     "F5D-cold-1": "ae6e0d937fc1f9894bc30388937bed41eb4b418faecccaf725d5d67c24b855d7",
 }
+#: Re-taken on wp/X09 (X09-WO2's saturation route edits `phase/multiphase.py`, a
+#: `COMPILER_MODULES` file): `model_version` follows `compiler_sha256` (b85bace6 -> 93fb7943),
+#: nothing else; F1's bundle artifacts and F5D's certificate document compared field by field
+#: against 00ee594c (only `/model_version` differs), `x` unchanged (`docs/X09_DECISIONS.md`
+#: X09-WO2-6). Re-taken by X09-FIX (the review's fix round edits `phase/multiphase.py` again):
+#: 93fb7943 -> 0c8e9186, F1 97ddf10f -> 8e3d6af0, F5D 667c4287 -> 0a68b70d; against 9ffba832
+#: only `/model_version` differs (and F5D's `structure` source digest), `x` unchanged
+#: (X09-FIX-6).
+X09_MOVED: Final = {
+    "F1-cold-1": "8e3d6af0d191059093bba71788db2da95412fcfa6a3fb0cbedfa8ffcb05d32b9",
+    "F1-replay-1": "8e3d6af0d191059093bba71788db2da95412fcfa6a3fb0cbedfa8ffcb05d32b9",
+    "F5D-cold-1": "0a68b70d2fb9d9aeac6f524edc9c61ed7cc76d6bc7ac4ea5e9141d75a55e66c3",
+}
+#: Re-taken on wp/X09's merge of main at ccaee322 (X09-MM-1): `model_version` follows
+#: `compiler_sha256` (23b7d596 on main, 0c8e9186 on wp/X09 -> 6fb51d62: main's `registry/` edits
+#: and X09's `phase/multiphase.py` together). PERF count pilot (thread pins 1) at ccaee322 and at
+#: the merged tree, 43 samples each: x_sha256, checks_sha256, outcome, verification status, Newton
+#: and boundary counters and every flash count equal; only timings, paths, flash callers' line
+#: numbers, `structural_sha256` and the digests carrying `model_version` differ. F4 (legacy)
+#: unmoved.
+MERGE_X09_MOVED: Final = {
+    "F1-cold-1": "134716c17d8247de7a037f1045f58b4b6536b7478e449d6fbc6ea3045ad6ccfc",
+    "F1-replay-1": "134716c17d8247de7a037f1045f58b4b6536b7478e449d6fbc6ea3045ad6ccfc",
+    "F5D-cold-1": "74063f7bcce6810af78901ee80ca61b7bdfdb689ca1a8f5cb3d147f89ae4f6ed",
+}
+#: Re-taken at the merge of main 19626c66 into wp/W3 (W3-MM4, `docs/W3_DECISIONS.md` "W3-MM4-1"):
+#: `model_version` follows `compiler_sha256` (6fb51d62 (main) / 61ed3a07 (wp/W3) -> 76de5411:
+#: X09's `phase/multiphase.py` with W3's edits to it), nothing else; `x`, (id, result), check
+#: values and reasons, outcome and refusal equal to main's in the PERF count pilot. First in the
+#: chain, so each key resolves to the merged value. F4 (legacy) unmoved.
+MERGE_W3_X09_MOVED: Final = {
+    "F1-cold-1": "f2b1546da63615d5a58fb0b575b0169b7256041f428c4662ce09c7817ebed7a6",
+    "F1-replay-1": "f2b1546da63615d5a58fb0b575b0169b7256041f428c4662ce09c7817ebed7a6",
+    "F5D-cold-1": "34b5a71935b0e1c2acb6023b95a328de03c638c4ed8e3cd5d22430b39af45441",
+}
 STAB1_X_MOVED: Final = {
     "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",
 }
@@ -463,18 +498,28 @@ def test_the_canonical_certificate_digest_is_the_bundles_bytes(fresh: Path) -> N
     moved = []
     for key, sample in samples.items():
         assert run.binding_required(PROTOCOL, sample)
-        expected = W3_WO2A_MOVED.get(
+        expected = MERGE_W3_X09_MOVED.get(
             key,
-            MERGE_W3_MOVED.get(
+            W3_WO2A_MOVED.get(
                 key,
-                X10GF_MOVED.get(
+                MERGE_W3_MOVED.get(
                     key,
-                    X10G_MOVED.get(
+                    MERGE_X09_MOVED.get(
                         key,
-                        STAB1F_MOVED.get(
+                        X10GF_MOVED.get(
                             key,
-                            STAB1_MOVED.get(
-                                key, VR_MOVED.get(key, reference[key]["certificate_sha256"])
+                            X10G_MOVED.get(
+                                key,
+                                X09_MOVED.get(
+                                    key,
+                                    STAB1F_MOVED.get(
+                                        key,
+                                        STAB1_MOVED.get(
+                                            key,
+                                            VR_MOVED.get(key, reference[key]["certificate_sha256"]),
+                                        ),
+                                    ),
+                                ),
                             ),
                         ),
                     ),

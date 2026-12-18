@@ -4777,3 +4777,97 @@ it. P1 code complete; next PERF-6.
 - 2026-12-18 ~05:00Z: launched W3-WO2a (opus-engineer, `docs/briefs/LINE07-W3-WO2a.md`, wp/W3 72fba854): part 0 merge
   main 7c958ae5 (7 conflicts, ADR 0065 Am. 8 (main) then Am. 9 (W3)), PERF proof; part 1 ADR 0065 Am. 9 row 1. Beside
   the PrISMa reviewer (two agents, both critical path). X09 CI 50218078543 running.
+- 2026-12-18 ~05:20Z: **PrISMa review: 2 must-fix** (reviewer, `docs/reviews/PRISMA-review.md` at wp/PRISMA 84230a4c).
+  Q1 numerics sound (ψ root, derivatives, h/s/v re-derived; stress probe q_sat ratio 1000, <= 18 steps, 5e-15). M1:
+  `IsothermRefusedError` escapes `flash_face` (A18 flash clause unmet). M2: PH bracket evaluates the slot at the fluid
+  `ideal_gas_cp` box ends, so any set with a validity fails PH (probe: box = validity gives A12's 322.9584985299133 K).
+  S1 mixed isotherm/k_ij set passes silently on an unbound substream; S2 no value test on the composed route; S3
+  WO2-11's implicit module set. Rulings: Q2 A3 scale max(1, largest term) (worst 2.2e-16); Q3 keep the refusal for
+  0.7, A28 added; Q5 WO2-6, WO2-8 as §14.1 means, manifest to name A27's case. Identity: no existing residual or state
+  moves.
+- **DECISION LINE07-PRISMA-REV-1** (M2's form): the reviewer's recommendation, `flash_face` intersects `t_box` with
+  each active isotherm model's validity; §14.1's sentence amended (text in `docs/briefs/LINE07-PRISMA-FIX.md`). The rule
+  is registration text only (no ADR states it; grep of ADR 0061-0064), so no card. Rejected: a typed refusal for 0.7
+  (PH unusable with real sets). Reversible by: reverting the fix commit and the §14.1 sentence.
+- Launched PRISMA-FIX (opus-engineer, `docs/briefs/LINE07-PRISMA-FIX.md`), beside W3-WO2a.
+- 2026-12-18 ~06:10Z: **PRISMA-FIX PASS** (opus-engineer, wp/PRISMA e3fa7781; code e66c1f0a). M1 `flash_face` `_typed`
+  maps IsothermRefusedError to FlashRefusedError (tests TP 500 K, PH iterate; failed before); M2 per REV-1 (A12 T to
+  5.68e-14 K on boxes (200,1000), (200,1500), (150,1500); dormant sorbent leaves the box; §14.1 amended); S1 in
+  `_fluid_sets`; S2 composed-route values, 5 mutations fail; S3 `modules_moved_by` + negative control; Q2 A3 worst
+  2.22e-16 (was 5.0e-11); Q3 A28 pinned; N1 fixed. compiler 530eb2dd -> d1a99170, registry 72564565 -> f3a479da, F1
+  99735123 -> aea92107, F5D 82aa6775 -> 611db16b (PERF proof vs 84230a4c: x, checks, outcomes, counters equal; FINDING
+  PRISMA-FIX-F1 F6 per-instance call split differed on one base run only). prisma/f5/f6 1367 passed; surface 2549;
+  rest 265; F0, generator, registry, doc_pages, ruff PASS; codehealth 728.30 -> 725.60. Orchestrator: pin = computed
+  d1a99170; tests/prisma 114 passed. Gap: the compiled route (`material/model.py`, `material.point_eval`) still raises
+  untyped (FIX-2) -> PRISMA-FIX2. QUESTION FIX-2 (backtrack a PH iterate leaving the validity instead of refusing):
+  default refuse stands; batched for the design lane.
+- Launched PRISMA-FIX2 (opus-engineer, `docs/briefs/LINE07-PRISMA-FIX2.md`): compiled-route typed refusal, A13 through
+  std.heater, N2, N3. Then WO5 (Sonnet: page, manifest naming A27's case, N4 anchors, harvest), push, CI, merge.
+- 2026-12-18 ~06:40Z: **W3-WO2a PASS** (opus-engineer, wp/W3 027dd083). Part 0 merge of main 3a29b855 (+ format
+  0b70b633): ADR 0065 Am. 8 then Am. 9 verbatim; register union (no number twice); refusals union; compiler 23b7d596 /
+  b3fc8ab8 -> 3f01a2e6, registry eec7b884 / f3a0c1ba -> 5b1ccebb, catalogue 33f1fe07, MERGE_W3_MOVED F1 32481bfc, F5D
+  6f8b6a2f; proof 43/43 samples, 324475 leaves equal. Part 1 (22b07355, 3a0f4595, 412f7b99, 027dd083): compiler ->
+  61ed3a07 (proof 43/43, 325405 leaves), no configuration_sha256 moved, W3_WO2A_MOVED F1 c5876c2a, F5D ae6e0d93,
+  catalogue 5ebddda4. Acceptance 1-6 PASS (12 refusal tests, E-F6-17, vid_parse shapes, F0, surface 2555, f6 661, w3
+  271, f5 etc. 942). Codehealth WO 275.70 -> 253.70 (manifest.py 12.0 -> 15.0 logged); vs main 1401.20 -> 1469.00 is
+  W3's pre-existing rise. Orchestrator: no conflict markers; pin = computed 61ed3a07; grammar + f8_fr1 44 passed. Left:
+  `docs/interfaces-frozen.md` sentence (not row 1's file; for the W3 close-out).
+- Launched W3-WO2c (opus-engineer, `docs/briefs/LINE07-W3-WO2c.md`, wp/W3 027dd083), beside PRISMA-FIX2.
+- 2026-12-18 ~07:30Z: **PRISMA-FIX2 PASS** (opus-engineer, wp/PRISMA 0d7017a8; code 5adba110). (1) compiled route:
+  `material/model.py` `_typed` maps IsothermRefusedError to the route's existing `StatePointRefusedError(Coded)` on
+  face calls outside a flash (test failed before: untyped from `solve_set`); (2) A13 through compiled `std.heater`
+  (fix: drop a NaN partial of a component the slot does not hold, as the flash's `carries`; faces without NaN sum as
+  before): duty 206966.9926986425 J rel 4.22e-16, CO2 bitwise, N2 3.75e-15 [1e-9]; (3) N2 typed
+  `construct_unavailable(isotherm:langmuir-iast-v1:psi_newton_cap, design-lane)`, N3 cause text. compiler d1a99170 ->
+  bf5e58a7, registry f3a479da -> 8c580e4a, F1 aea92107 -> f1387559, F5D 611db16b -> ad142c84 (PERF count identity PASS
+  15 files vs e3fa7781; F6 split did not recur). prisma/f5/f6 1372; surface 2549; F0 unmoved PASS; codehealth 905.00
+  -> 898.90. Orchestrator: pin = computed bf5e58a7; tests/prisma 119 passed.
+- Launched PRISMA-WO5 (sonnet-implementer, `docs/briefs/LINE07-PRISMA-WO5.md`): page, N4 anchors, manifest `tested`
+  with A21 blocked (Zenodo), harvest, CHANGELOG. Then pre-push checks, push wp/PRISMA, CI, merge (standing approval);
+  ADR acceptance cards prisma-adr and prisma-r1 already executed.
+- 2026-12-18 ~08:00Z: **W3-WO2c PASS** (opus-engineer, wp/W3 cf3cbd49: e646a5a0 9-5, cf3b2d45 9-6, 8e1d337a code
+  health, cf3cbd49 decisions). (1) check (3) R-100 five values 0.0; F-100 max |v| 2.842e-14 mol/s (EDC) <= 1e-12;
+  mutation misses C2H4, Cl2, EDC by 201.59660888888889 mol/s; (2) non-reacting check (3) bitwise fsum(out-in), surface
+  2555, F0 PASS; (3) check (7) 0.0 at R-100, Cl2 case 100.79830444444444 rel 0.0, fails; (4) six notice cases exact
+  (14 tests); (5) notices sorted/unique, not in the certificate, r0 unchanged. Catalogue 5ebddda4 -> 03270600; no
+  COMPILER_MODULES file touched. Codehealth WO 483.80 -> 485.10 (logged W3-WO2c-7). Orchestrator: certificate +
+  notice tests 23 passed. **For the W3 reviewer:** W3-WO2c-3 (9-5 says a check (7) miss grades UNVERIFIED; existing
+  `grade()` grades FAILED on a bounds_and_domain fail; kept), W3-WO2c-5 (probe unit grades FAILED on check (4), 3.87 W
+  vs 0.133 W, molar masses differ 1.2e-7 kg/mol across EDC -> VC + HCl). Left: `docs/interfaces-frozen.md` F2 sentence
+  at the package close.
+- DECISION LINE07-RESET-3: no new agent before the self-reset (context near 150k); W3-WO2b (startable: WO2a, WO2c
+  PASS, X10G on main) is the next launch after the reset.
+- 2026-12-18 ~08:30Z: **PRISMA-WO5 PASS** (sonnet-implementer, wp/PRISMA 43548594; src unchanged since 0d7017a8). Page
+  `docs-site/guide/adsorbed-phase.md` + nav (mkdocs build --strict 0, scratch venv); 20 anchors re-pointed; manifest
+  `evidence/PrISMa/0d7017a8.../manifest.json` `tested`: A1-A20, A22-A28 pass, A21 `not_applicable` (schema has no
+  `blocked`) with the text "A21 is blocked: WO4 ... waits for the user's download approval" (orchestrator read it);
+  harvest (132, 1346, 193) -> (133, 1355, 194), matrix --check 0; CHANGELOG; 887 + 125 tests passed; F0, registry,
+  doc_pages, ruff clean. DECISIONs WO5-1 (dir/work_package `PrISMa` per the schema pattern), -2 (A21 enum), -3 (example
+  = A10's TP face; no std.flash test exists), -4 (`evidence/PrISMa/` in the P-initial exclusion).
+- Next for PrISMa: merge main into wp/PRISMA (opus; X11's c_18 is on main, so PrISMa's c_18 `without_prisma` renumbers
+  to c_19 and its served digests rebase; HARVEST_SIZE as base + both deltas; regenerate, never hand-merge), then the
+  pre-push checks, push, CI, merge (standing approval). WO4 (A21) after the user's Zenodo approval, as its own small
+  follow-up.
+- 2026-12-18 06:30Z: after the reset. **W3-WO2b launched** (opus-engineer, brief `docs/briefs/LINE07-W3-WO2b.md`, wp/W3
+  cf3cbd49; wp/W3 holds X10G (2dc25d27 ancestor) and merges ccaee322 without conflict, so no main merge first).
+  **PRISMA-mergemain launched** (opus-engineer, brief `docs/briefs/LINE07-PRISMA-mergemain.md`, wp/PRISMA 43548594,
+  merge main ccaee322; 17 conflict files; expected HARVEST_SIZE (135, 1365, 194) = base (132, 1346, 193) + both deltas;
+  PrISMa c_18 -> c_19). Both on the critical path (budget rule 12-17).
+- FINDING LINE07-X09-CI-1: X09 CI 50218078758 at 4f1c0048: ubuntu, arm, default-install green; **macOS red on one test**,
+  `tests/x11/test_x11_fit.py::test_x11_a_10000_point_fit_within_two_seconds` 2.231 s > 2.0 s (21267 passed, 1 failed;
+  1:45 h leg). The same test passed on main's push run 50212935721 (ccaee322); X09 touches no X11 code. Reading: a
+  wall-clock budget asserted on a shared runner. Action: rerun the failed leg once (no check relaxed). Design question
+  for X11's owner (batched, not blocking): should the registered 2 s budget be asserted on CI legs or only on the
+  reference host (`ref-x86-64`), or as CPU time? Until ruled, the bound stays 2.0 s.
+- 2026-12-18: **PRISMA-mergemain PASS** (opus-engineer, about 224k tokens; wp/PRISMA dc835141 merge of ccaee322, e61e4f4b
+  docs anchors). 17 conflicts: text unioned (main first), derived regenerated (catalogue efbf4d1e, registry 41226551,
+  matrix); HARVEST_SIZE (135, 1365, 194) as predicted (orchestrator checked); c_18 = main's eff1f10a, PrISMa c_19 D_19
+  9724cb2a. Compiler bf5e58a7 / 23b7d596 -> 65cca388; count pilot vs ccaee322, 43 samples: x, checks, outcomes, Newton
+  counters equal; 102 digest/wall fields differ as allowed; 1 counter `boundary_calls.store` (F1 warm-discard, timing
+  attribution, already differed on wp/PRISMA before the merge) = FINDING PRISMA-MM-F1, not a STOP (not x, value,
+  check, reason or outcome). PRISMA_MOVED F1 fbcc545b, F5D a49b3065. Tests: prisma 119, f5 665/13 xf, f6 633/1 xf,
+  t07 2357, t08 147, surface + x06 79, F0 PASS, ruff clean, codehealth 905.00 -> 898.90.
+- DECISION LINE07-PRISMA-push-order: wp/PRISMA is not pushed yet. X09's CI (rerun of macOS) is about 2 h from its
+  merge; pushing PrISMa now would test a head that must merge main (X09) again before its own merge, costing a second
+  four-leg run. Default: after X09 lands on main, one small merge of main into wp/PRISMA (X09's code), then push, CI,
+  merge. Alternative: push now for early failure detection. Reversible by: pushing wp/PRISMA at any time.

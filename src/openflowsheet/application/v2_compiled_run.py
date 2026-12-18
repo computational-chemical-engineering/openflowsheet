@@ -45,9 +45,10 @@ the seed is (n, ĥ, P), ĥ = Ḣ(T, P, n)/ṁ of a TP point on the material mode
 connection overrides propagation there too (finding W4-F8). A cycle with no declared tear is
 refused `initializer:cycle`; a revision without a hint starts byte-identically (W4-D4). A
 derived specification's X input `<S>~x[X]` (sheet C3) starts at the specification's value
-(DECISION W3-WO13-1); its XP point's D2 spec is `CompiledUnitsV2.derived`'s. A routed drum whose
-ĥ is pinned by a derived specification starts at that specification's state: ĥ_D from the XP
-point at (n_D, X*, P_D) on the detached sibling, Q from the drum's energy balance
+(DECISIONs W3-WO13-1 and X09-WO3b-2, the same start); its XP point's D2 spec is
+`CompiledUnitsV2.derived`'s. A routed drum whose ĥ is pinned by a derived specification starts
+at that specification's state: ĥ_D from the XP point at (n_D, X*, P_D) on the detached sibling,
+Q from the drum's energy balance
 (W3-round1-rulings §8, R1-1); any other drum starts as before. A state point the
 material model refuses at an opening (`StatePointRefusedError`) is the run's typed refusal
 (`V2RunRefusedError`), as one refused at compile.
@@ -487,6 +488,16 @@ def _builder(
     return found
 
 
+def _derived_kinds(specifications: Sequence[SpecificationRow]) -> dict[str, str]:
+    """Each derived specification's X input `<S>~x[X]` (sheet C3) -> X's kind."""
+    return {s.target: s.kind for s in specifications if s.derived is not None}
+
+
+def _derived_values(specifications: Sequence[SpecificationRow]) -> dict[str, float]:
+    """Each derived specification's X input `<S>~x[X]` (sheet C3) -> its specified value."""
+    return {s.target: s.value for s in specifications if s.derived is not None}
+
+
 def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     document = revision.document
     facts = _facts(revision, material.lock)
@@ -576,8 +587,9 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         )
     specifications, refused = specification_rows(revision)
     refusals.extend(refused)
-    # a derived specification's X input `<S>~x[X]` (sheet C3, `units_v2.compile`; F6-W5b2b-F2)
-    kinds.update((s.target, s.kind) for s in specifications if s.derived is not None)
+    # a derived specification's X input `<S>~x[X]`: the compiler adds it with X's kind (sheet C3,
+    # `units_v2.compile`; an instance owning it is the compiler's refusal)
+    kinds.update(_derived_kinds(specifications))
     seeds, unread = _hint_seeds(document, layouts)
     refusals.extend(unread)
     if refusals:
@@ -1324,9 +1336,9 @@ def _start(problem: V2Problem) -> npt.NDArray[np.float64]:
     """Upstream propagation (module docstring)."""
     topology, model, compiled = problem.topology, problem.model, problem.compiled
     fixed = {s.target: s.value for s in topology.specifications}
-    # a derived specification's X input `<S>~x[X]` starts at its value (sheet C3; DECISION
-    # W3-WO13-1, as `tests/f6`'s hand-assembled C3 cases start it)
-    values = {s.target: s.value for s in topology.specifications if s.derived is not None}
+    # a derived specification's X input `<S>~x[X]` starts at its value (sheet C3; DECISIONs
+    # W3-WO13-1 and X09-WO3b-2, as `tests/f6`'s hand-assembled C3 cases start it)
+    values = _derived_values(topology.specifications)
     states: dict[str, tuple[float, ...]] = {}  # connection -> (n..., h, P)
     tears = frozenset(topology.seeds)  # W4-D4: empty without a hint, so nothing below moves
     seeding = _TearSeeding(problem)
