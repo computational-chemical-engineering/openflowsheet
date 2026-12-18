@@ -39,7 +39,8 @@ composition from the data lock, ADR 0063 D8) and `fresh_compile` (a fresh compil
 5. `phase_admissibility.<point>.*` (`verify/phase_check.py`) on the claim's floats as given (ADR
    0081 D4: T, P, each slot's amounts and root; no point opened for it), judged on a fresh
    composition; a PH point's spec tolerance is τ_E of its unit, a PS point's τ_E / T (ADR 0064
-   Amendment 1 D7), its target from `x`; without τ_E the row is `unsupported`; a dormant point
+   Amendment 1 D7), its target from `x`; without τ_E the row is `unsupported`; a βP point's
+   spec is β* from `x` within `KIND_TOLERANCE["molar_flow"]` (W3 rulings §17.7); a dormant point
    (its amounts in `x` all exactly 0.0) is `not_applicable(ZERO_FLOW)`, unopened;
    with a `phase_report`, `phase_admissibility.phase_report` then reconciles its ids with the
    compiled points (ADR 0064 Amendment VR, D7): an entry for a point not compiled or dormant in
@@ -1168,8 +1169,8 @@ class _Verifier:
                 unit_tau = self.unit_tolerance(point.split("#")[0])
                 if unit_tau is not None:
                     tolerance = unit_tau if quantity == "h" else unit_tau / temperature
-            elif quantity == "beta":  # its row is W3-WO3c's (W3 rulings §17.4 item 5)
-                flow = (quantity, values[count])
+            elif quantity == "beta":  # β* from x, its row in mol/s (W3 rulings §17.7)
+                flow, tolerance = (quantity, values[count]), KIND_TOLERANCE["molar_flow"]
             # ADR 0081 D4: the claim's floats as given (no Newton step); P is x's (D1.1)
             roots = tuple(slot.root for slot in claim.slots)
             state = PhasePoint(

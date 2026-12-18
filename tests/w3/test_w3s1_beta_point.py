@@ -5,7 +5,8 @@ The flash layer (A1 to A5): β on a `single` face at C_active > 1 counted by clo
 collapsed bracket's union (S1-b), and `implicit_rows`' incipient sign from the boundary (S1-a item
 7). The material layer (A6 to A10): the XP point as `units_v2.compile` registers it, its values,
 its rows against differences of the point re-opened at displaced inputs, three mutations, VCM.A6's
-C_active = 1 edges, and the typed refusals of S1-c item 2. A11: the certificate's interim row.
+C_active = 1 edges, and the typed refusals of S1-c item 2. A11: the certificate's β spec row
+(interim `unsupported` in W3-WO3a-R, evaluated since W3-WO3c; its rows `test_w3s1_beta_rows.py`).
 
 The cubic states are `benchmarks/w3/reference.json`'s (`cubic.pr-v1` on the five W3 records):
 stream 12 at its bubble point (β 0, 1215900 Pa, VCM.A7), stream 7's composition at its dew point
@@ -56,6 +57,7 @@ from openflowsheet.phase.multiphase import FaceFlash, Slot, flash_face, implicit
 from openflowsheet.phase.types import FlashRefusedError  # noqa: E402
 from openflowsheet.registry.tokens import Coded  # noqa: E402
 from openflowsheet.units_v2.compile import material_spec  # noqa: E402
+from openflowsheet.verify.kind_tolerance import KIND_TOLERANCE  # noqa: E402
 from openflowsheet.verify.phase_check import PhasePoint, phase_check  # noqa: E402
 from openflowsheet.verify.phase_report import PhaseStabilityEntry, PointPhaseReport  # noqa: E402
 
@@ -559,7 +561,7 @@ def _beta_point(name: str, found: FaceFlash, z: tuple[float, ...], beta: float) 
         found.pressure,
         tuple((label, sum(slot.n)) for label, slot in zip(labels, found.slots, strict=True)),
         ("beta", beta),
-        None,
+        KIND_TOLERANCE["molar_flow"],
         roots=tuple(slot.root for slot in found.slots),
         compositions=tuple(slot.n for slot in found.slots),
     )
@@ -567,10 +569,11 @@ def _beta_point(name: str, found: FaceFlash, z: tuple[float, ...], beta: float) 
     return point, PointPhaseReport(name, "+".join(labels), labels, (), stable)
 
 
-def test_a11_the_beta_spec_row_is_unsupported() -> None:
-    """W3S1.A11: a βP point's `phase_admissibility.<point>.spec` is `unsupported` with the
-    interim reason, at one component (the sheet's pure B, β 0.25) and at several (stream 12's
-    edge); never `not_applicable(TP_POINT)`."""
+def test_a11_the_beta_spec_row_is_evaluated() -> None:
+    """W3S1.A11, as W3-WO3c leaves it (W3 rulings §17.7; DECISION W3-WO3c-3): a βP point's
+    `phase_admissibility.<point>.spec` is evaluated, β* n − Σ_counted n_p within the certificate's
+    tolerance, at one component (the sheet's pure B, β 0.25) and at several (stream 12's edge);
+    never `not_applicable(TP_POINT)`, nor the interim `unsupported` (W3S1.V4)."""
     _, provider = sheet_fresh()
     box: tuple[float, float] = provider.describe().domain["T"]
     z = (0.0, 1.0, 0.0)
@@ -582,6 +585,5 @@ def test_a11_the_beta_spec_row_is_unsupported() -> None:
     for method, point, entry in cases:
         checks = phase_check(method, point, entry, EvaluationContext("w3", ""))
         spec = next(c for c in checks if c.id.endswith(".spec"))
-        print(f"\nA11 {point.point_id}: {spec.result}, {spec.reason}")
-        assert spec.result == "unsupported"
-        assert spec.reason == "phase_check: beta spec not built (W3-WO3c)"
+        print(f"\nA11 {point.point_id}: {spec.result}, {spec.value!r}")
+        assert spec.result == "pass" and spec.tolerance == KIND_TOLERANCE["molar_flow"]
