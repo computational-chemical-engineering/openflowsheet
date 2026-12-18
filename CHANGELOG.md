@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### PrISMa — the adsorbed phase (registration `docs/derivations/PrISMa-registration.md`; ADR 0064 Amendment 8, ADR 0061 Amendment 2, ADR 0062 and 0063 PRISMA-A2 and A3)
+
+- A gas can be flashed against a solid sorbent. The sorbent carries an adsorbed phase, `SOLID(model=<isotherm set id>)`,
+  of the phase model `langmuir-iast-v1` (multi-component single-site Langmuir isotherm, ideal adsorbed solution theory in
+  the inverse direction), composed on `cubic.pr-v1`. TP flashes and PH flashes with the adsorbed phase are available;
+  the property method gains the phase's fugacities, enthalpy, entropy and volume. User page: "Adsorbed phase".
+- Records: isotherm parameters are an ordinary parameter set (`isotherm_q_sat`, `isotherm_b_ref`, `isotherm_q`,
+  `isotherm_t_ref`, with a temperature `validity`); the sorbent is a `mol`-basis component whose amount is per formula
+  unit. Three quantity kinds are added to the served list (chain link `c_18`), and the message `isotherm_parameter_invalid`
+  to the catalogue.
+- Current restrictions, each a typed refusal and never a number: a temperature outside the set's validity
+  (`out_of_domain`); an adsorbed-only state (`flash_face:adsorbed_alone`); PS, TV, PBETA and TBETA flashes with the
+  adsorbed phase; a `kg`-basis sorbent; a reaction naming the sorbent; several isotherm sets in one substream.
+- Evidence is numerical verification on synthetic parameter sets: nothing is validated against PrISMa data or an
+  experiment, and the Zenodo extract (A21) is not made. Tested, not reviewed (`evidence/PrISMa/`).
+
 ## v0.6.0 — released 2026-11-29
 
 *Notes at the release candidate C' = `139a20e774ee45c506a7577414f01231e12b5b42` (RP §9.2 step 3; line `0.6`, gate set

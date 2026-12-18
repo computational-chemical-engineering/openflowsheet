@@ -145,7 +145,9 @@ T08_MANIFEST = "evidence/T08/67c66d98587f23bd7dfe8da28a8facccc92da21e/manifest.j
 #: case; LINE07 STAB1-close, 2026-12-16) moves it.
 #: POL's and E0's manifests (c39f3d97, 3 limitations each, 0 non-pass checks; LINE07 POLE0-close,
 #: 2026-12-17) move it.
-HARVEST_SIZE = (132, 1346, 193)
+#: PrISMa's tested manifest (0d7017a8, 9 limitations, 1 non-pass check: PRISMA.A21, blocked on WO4;
+#: LINE07 PRISMA-WO5) moves it.
+HARVEST_SIZE = (133, 1355, 194)
 #: The 0.2.0 release candidate C′ (M07 spec §25, R-485).
 C_PRIME = "ce993651ce37c1343e771b276160bd6623e43500"
 #: The commit tagged v0.2.0.

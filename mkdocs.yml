@@ -111,6 +111,7 @@ nav:
       - Optimising a revision: guide/optimisation.md
       - Revision continuation: guide/revision-continuation.md
       - Cost estimation and LCA: guide/assessment.md
+      - Adsorbed phase: guide/adsorbed-phase.md
       - Interfaces: guide/interfaces.md
       - Plugins (extensions): guide/plugins.md
       - Limitations and support: guide/limitations.md

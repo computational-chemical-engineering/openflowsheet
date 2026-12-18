@@ -18,7 +18,7 @@ python3.13 -m venv .venv
 .venv/bin/python -m pip install -e '.[dev,server]'        # what `make venv` does (Makefile:7-10); dev = pytest, mypy, ruff, stubs
 ```
 
-- `PYTHONPATH=src` is the habit for scripts run without the editable install; `pyproject.toml:195` sets
+- `PYTHONPATH=src` is the habit for scripts run without the editable install; `pyproject.toml:201` sets
   `pythonpath = ["."]` for pytest. With `pip install -e .` it is not required.
 - Smoke test: `PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_readme_current.py` (a fast file; any
   small targeted test works). Not a documented smoke command; ask if a canonical one is wanted.
@@ -26,7 +26,7 @@ python3.13 -m venv .venv
   `evidence/**/artifacts/` (`:20`) and `.cache/` (`:34`).
 - Node >= 22 is needed by the gate (`scripts/check.sh:36-40`); CI uses Node 22 (`ci.yml:129`).
   Without it set `OPENFLOWSHEET_SKIP_WEB_TESTS=1` (`check.sh:31-34`). A headless Chromium is only needed for the
-  `browser` marker (`pyproject.toml:205`); `OPENFLOWSHEET_REQUIRE_BROWSER=1` makes its absence a failure (`ci.yml:145`).
+  `browser` marker (`pyproject.toml:211`); `OPENFLOWSHEET_REQUIRE_BROWSER=1` makes its absence a failure (`ci.yml:145`).
   How to install Node or Chromium on TR09: not documented; ask.
 - No sudo is assumed in the repo's builds (`docs/reference-environments.md:26`); TR09's privileges: not documented; ask.
 

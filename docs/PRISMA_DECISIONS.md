@@ -484,3 +484,32 @@ anchors (now also F5-WO2b-design, PERF-plan and PERF-P2-design anchors into `mat
 `phase/multiphase.py`), the harvest; WO5's compiled example may certify A13's heater (no certificate here, DECISION
 PRISMA-FIX2-2's note). FIX-2's QUESTION (backtrack instead of refuse) stays open for the design lane. WO4 (A21), the
 generator's claim C12 (§14.9).
+
+## PRISMA-WO5 (build lane, sonnet-implementer, 2026-12-18; base 0d7017a8, brief `docs/briefs/LINE07-PRISMA-WO5.md`)
+
+User page, anchors, manifest, harvest, changelog. No `src/` file changed.
+
+- **DECISION PRISMA-WO5-1** The package's directory is `evidence/PrISMa/<commit>/` and `work_package` is `PrISMa`, not
+  `PRISMA`: `schemas/evidence-manifest.schema.json`'s `work_package` pattern admits `PrISMa` only, and
+  `tests/test_evidence_manifests.py` requires the directory to equal it. The brief and the branch say `PRISMA`.
+  Alternative: add `PRISMA` to the schema's pattern (a schema edit for a name). Reversible by: `git mv` of the
+  directory, the field, and the harvest rows' manifest paths.
+- **DECISION PRISMA-WO5-2** A21 is a check with `result: not_applicable`, its description opening "BLOCKED": the schema's
+  `result` enum has no `blocked` (F8-CO-2's precedent). It is a non-pass check, so it is harvested (class P).
+  Alternative: omit it (hides the open assertion). Reversible by: the check's `result` once WO4 runs.
+- **DECISION PRISMA-WO5-3** The user page's example is F2 as the TP flash on the adsorbed-phase face (A10, the only F2
+  test), not as a `std.flash`: no test runs the adsorbed phase through a `std.flash` unit, and the page shows only
+  what a test asserts. The compiled route is shown through A13's `std.heater`. Alternative: write a `std.flash` test
+  (new test code, outside WO5's scope). Reversible by: a later compiled example replacing the paragraph.
+- **N4** 20 doc anchors re-pointed to their current lines (codehealth `diff --base main` reports none after):
+  NEW_HOST_SETUP.md:21, :29 and roadmap/00-core-inventory.md:836 (`pyproject.toml`, +6, from the generator's per-file
+  ruff ignores); PERF-plan.md:90 and VR-verification-repairs.md:46 (`COMPILER_MODULES` is now structure_v2.py:84-141;
+  PERF-plan's :85-130 was already stale at the base); F5-WO2b-design.md:86, PERF-plan.md:253, :259, :261
+  (`material/model.py`, +27); PERF-plan.md:102, :287, :288 (`cubic_pr.py`, +6); FL1-ph-flash-set-change.md:149,
+  PERF-P2-design.md:73, :189, :195, :627 (`multiphase.py`, +22 to +64); F6-S1-rulings.md:158 (`validate.py`, +1);
+  E01-design.md:1412 (`test_m02_schemas.py`, +1); X07a-a36-ruling.md:159 (`test_m04_study_job.py`, +1).
+- **DECISION PRISMA-WO5-4** The harvest step: `evidence/PrISMa/` joins `tests/test_t08_w2_support_envelope.py`'s
+  exclusion from the v0.1 quote (the test selects P, K, T-initial packages; PrISMa is P-initial, as PERF and POL, which
+  are already excluded). `HARVEST_SIZE` (132, 1346, 193) -> (133, 1355, 194): one manifest, 9 limitations, 1 non-pass
+  check (A21). Rows are class P (process or provenance notes), none an envelope claim. Reversible by: the manifest's
+  rows and the three edits.

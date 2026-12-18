@@ -43,7 +43,7 @@ All probes ran on this host (Linux x86-64, `OPENBLAS_NUM_THREADS=1`), scripts an
 | M6 | FB-04 compiles three points `feed#feed`, `turbine#in`, `turbine#isen`, all reported `stable`; FB-04 at feed amount 0.0 has all three dormant, an empty report and grades `VERIFIED` under `F6-compiled-v1` (28 checks against FB-04's 39) | `points.py` |
 | M7 | v1 audit: `SYN-001-T06-REF01` (`revision_eo`, default policy) rerun with `RouteRun.coupled_outcome := "EVALUATION_ERROR"` (the manifest's outcome alone) replays `MATCH` with no difference; its `solve-events.json` still carries `attempt_closed`, `region_closed`, `solve_closed` with outcome `CONVERGED` | `v1_outcome.py` (on `main`) |
 | M8 | A derived T target on `wp/W3` (FLS-1 T mode, `tests/f6/test_route_derived.py`): `x[fls_t~x[T]] = 350.0`, `residual.fls_t#xform = 0.0`, Jacobian entry `d(fls_t#xform)/d(fls_t~x[T]) = -3424.207765847702` W/K. On `wp/X08` the route does not run a `{derived}` target (finding F6-W5b2b-F2, fixed on `wp/W3` by W3-WO13); only hand-assembled sheet cases reach the verifier | `derived_margin.py` on a `git archive wp/W3` tree |
-| M9 | No module VR-3 edits is in `compile/structure_v2.py` `COMPILER_MODULES`; `openflowsheet/units/__init__.py` **is** in it, so editing it would move every v2 `model_version` | X08 `compile/structure_v2.py:84-140` |
+| M9 | No module VR-3 edits is in `compile/structure_v2.py` `COMPILER_MODULES`; `openflowsheet/units/__init__.py` **is** in it, so editing it would move every v2 `model_version` | X08 `compile/structure_v2.py:84-141` |
 
 ## 2. V-2: the outcome must reach the replay comparison
 

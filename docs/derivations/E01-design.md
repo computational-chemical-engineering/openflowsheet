@@ -1409,7 +1409,7 @@ The other changes:
 **Rejected.**
 - *`classifies_in`*, an addendum that classifies names in schemas it does not own. It makes v2's closed partition
   depend on later tables. It changes an auditor that T08 owns. It also breaks the tests that re-derive the partition
-  (the pattern of `tests/test_m02_schemas.py:69`). Finally, it invites every later package to reach into v2's schemas.
+  (the pattern of `tests/test_m02_schemas.py:70`). Finally, it invites every later package to reach into v2's schemas.
 - *Editing v2.* That moves a registered policy file.
 - *Field names without `sha256`.* They evade a partition whose purpose (ADR 0025 D2.3) is that no digest goes
   unclassified.
