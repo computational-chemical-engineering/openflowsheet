@@ -1784,3 +1784,31 @@ no pin moves.
   |tm*| ≤ τ_tm" holds at C > 1 only. A certified C_active = 1 edge (WO3b's VCM case) can then be FAILED for roundoff.
   Default: unchanged here (ADR 0064 D2's rule); a ruling could give the C = 1 scalar test −τ_tm at a β edge.
 - **Not done:** the ruling on F1; the ADR texts (§17.5); WO3b.
+
+## W3-F1 (ruling on finding W3-WO3c-F1; W3 rulings §19; design lane `specifier`), 2026-12-18
+
+- **DECISION W3-F1-1** *The C = 1 stability row takes Q5.R3's witness rule* (rulings §19.2, F1-a; at 3e41fe8c; probes
+  and logs `~/.cache/line07/w3f1/`). `verify/phase_check.py` `_stability` (`:1166`): a witness iff the least tm* of
+  the answered inactive candidates is < −τ_tm (1e-8), at every C = 1 point, not at a β edge only. Measured: the
+  solver's one-component test on a face already reads −τ_tm (`tangent_plane` → `enumerate_roots` → `_claim_v1`); the
+  verifier's 0.0 fails stream 14 at T_ref (tm* −4.163336342344337e-17) and at the solver's own T (X09's route, T
+  305.38521528149244 K, tm* −6.415701303552623e-14; the solver claims `pass` at −6.417089082333405e-14), streams 11
+  and 15 pass (+5.27e-16, +2.36e-16; at the solved T +5.0e-16, +5.91e-14). 1e-7 K into the two-phase side: tm*
+  −2.72e-9, −2.55e-9, −1.99e-9 (within 7.1e-7 relative of the Gibbs-Helmholtz −(h_V − h_L)/(R T²) · d): fail today,
+  pass under −τ_tm; 1e-6 K: −2.72e-8, −2.55e-8, −1.99e-8 (2.72, 2.55, 1.99 τ_tm): fail under both. Rejected: edge-only,
+  bias the solver, fold stability into saturation, a −1e-12 threshold, a flag that softens a fail.
+- **DECISION W3-F1-2** *The band is never silent* (§19.3, F1-b): an evaluated C = 1 `stability` pass with a value
+  < 0.0 that `_near` did not flag carries `near_threshold` True, `margin` (value, τ_tm). No existing row moves (a C = 1
+  pass with a negative value cannot exist today). Not at C > 1 (Q-F1-3).
+- **DECISION W3-F1-3** *Placement and identity* (§19.5, §19.6, F1-d): W3-F1-WO folds into W3-WO3b as its step 0b, one
+  isolated commit "W3-F1-WO" after W3-R5-WO, Opus (WO3b's engineer), `reviewer` with WO3b's; assertions W3F1.A1 to A7
+  and three mutations. Identity measured on a scratch tree carrying only F1-a's line: no stored C = 1 witness-fail row
+  in 304 tracked files naming `phase_admissibility`; x09 + x08 160 passed; F0 PASS (M1 50/50 to M9 42/42); f5 689 passed / 1 skipped / 13 xfailed; f6 + w3 886 / 2 xfailed; surface 2555 passed / 28 skipped (all as W3-WO3c's gate).
+  `verify/` is not a compiler module: no pin moves.
+- **Finding W3-F1-F1 (ADR text).** ADR 0064 Amendment 6 decision 1's "C = 1 keeps |tm| ≤ τ_tm" holds for the faceless
+  `phase.stability` only; on a face the one-component report is `tangent_plane`'s and flags at |tm_min| ≤ 1e-7
+  (measured: near True at tm_min 2.72e-8, 2.55e-8, 1.99e-8). Correction text in §19.5 for the W3 card.
+- **Unchanged:** the solver's faceless scalar test (`phase/stability.py:144`, Q-F1-2, default unchanged), C > 1,
+  τ_tm, `saturation`, the near bands (Q-3). ADR text: three sentences for the W3 card (§19.5: Amendment 6 new item,
+  Amendment 6 decision 1 correction, Amendment 9 erratum line). Open: Q-F1-1 (card, default W3 amendment card),
+  Q-F1-2, Q-F1-3 (defaults No). Docs only; no gate run (the identity runs were measurements on a scratch tree).

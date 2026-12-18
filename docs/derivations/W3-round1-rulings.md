@@ -1613,3 +1613,191 @@ module).
 | --- | --- | --- | --- |
 | Q-R5-1 | Amend `F6-compiled-v1` in place, or register `F6-compiled-v2`? | user preference (record form) | In place (R5-b; X08 ruling 4's precedent). Reversible by one commit that registers v2 with this document and restores v1's two entries |
 | Q-R5-2 | At β* ∈ {0, 1} on a `single` face (WO3b's T-100/T-101 tops and bottoms), does every Newton iterate keep x[β] bitwise β*? An iterate at 1e-20 instead of 0 opens the XP point as an interior β and is refused `state_point:PBETA:single_interior`, whatever the tolerance | fact: WO3b's x[β] at every iterate of the four edge targets (the route starts x[β] at β*, `_start`) | WO3b asserts x[β] == β* bitwise at each solution and reports any iterate that differs; a miss is a STOP to the design lane, never a clamp or a looser tolerance (measured here: bitwise at an interior β on the sheet from four starts) |
+
+---
+
+## 19. W3-F1 ruling: the C = 1 stability row at a β edge (finding W3-WO3c-F1)
+
+Design lane (`specifier`), brief `docs/briefs/LINE07-W3-F1.md`, at `wp/W3` 3e41fe8c, on finding W3-WO3c-F1
+(`docs/W3_DECISIONS.md`, `## W3-WO3c`). Probes (diagnostics, **not gate evidence**) in `~/.cache/line07/w3f1/`, each
+with its `.log`: `f1_probe.py` (the verifier's rows at VCM.A6's three C = 1 edges at T_ref, T_ref ± 1e-7 K and
+± 1e-6 K, the Gibbs-Helmholtz prediction of tm*, and the rows at the solver's own T), `f1_band.py` (the solver's
+one-component report on the face at the same moves), `f1_root15.py` (the roots each edge holds), `f1_stored_scan.py`
+(every tracked artifact naming `phase_admissibility`), `f1_middle.py` (the middle root's tm*). The identity runs used a detached scratch tree at 3e41fe8c
+carrying exactly F1-a's one line (`w3f1/patch.diff`), logs `w3f1/{f5,f6w3,x,f0,surface}.log`. Run from the worktree
+with `PATH=<main>/.venv/bin:$PATH PYTHONPATH=src:.:scripts`, thread pins 1. Authorities read: ADR 0064 D2, D7 and
+Amendments 6 and 7; §4, §14.3 and §17 here; F5 DECISION F5-W4a-3; FL1 §2.4 (the τ_tm gap of the shipped test). ADR
+0025 D3, named in the brief, fixes how a `near_threshold` limitation's value is compared across platforms; it says
+nothing about the row's threshold. None is edited here.
+
+| # | Ruling (one line) | WO |
+| --- | --- | --- |
+| F1-a | The verifier's scalar test at C = 1 (`verify/phase_check.py` `_stability`) takes Q5.R3's witness rule: a witness iff the least tm* of the answered inactive candidates is **< −τ_tm** (1e-8), at **every** C = 1 point, not only at a β edge. The solver's one-component test on a face already reads it so; the verifier's 0.0 was stricter than any rule the solver or the ADR states. With `saturation` (tm* ≤ τ_tm) a C = 1 edge is bounded \|tm*\| ≤ τ_tm, as §17.7 states | W3-F1-WO |
+| F1-b | An evaluated C = 1 `stability` pass whose own value is < 0.0 carries `near_threshold`, `margin` (value, τ_tm), where the claim did not flag it: the band F1-a admits is never silent | W3-F1-WO |
+| F1-c | Unchanged: the solver's scalar test for a method without a phase-model face (`phase/stability.py:144`, tm* < 0.0), the C > 1 rows, τ_tm, `saturation`, the near bands (Q-3). **Finding W3-F1-F1:** ADR 0064 Amendment 6's "C = 1 keeps \|tm\| ≤ τ_tm" holds for that faceless path only; on a face the one-component report flags at 1e-7 (measured) | card text |
+| F1-d | Identity: nothing moves (measured: stored rows, suites, F0, surface suites). W3-F1-WO **folds into W3-WO3b as its step 0b**, one isolated commit after W3-R5-WO (step 0). ADR: two sentences for Amendment 6 and one for Amendment 9's erratum, on the W3 card | WO3b step 0b |
+
+### 19.1 Measured
+
+| What | Number | Probe |
+| --- | --- | --- |
+| Where the C = 1 witness rule sits | verifier `phase_check.py:1166` `tm_min < 0.0` (all three trial sources: a `single` face's roots, a `split` face's models, `evaluate_phase`); solver without a face `phase/stability.py:144` `tm < 0.0`; solver on a face at one component `tangent_plane` → `enumerate_roots` → `_claim_v1`, `tm < -TAU_TM` (`:506`); verifier at C > 1 (`phase_check.py:996`) and the audit rows: `< -TAU_TM`. A β edge is served on a face only (X09's route, the closure the core's, 64-o); its report reads `trial_set` `scalar-c1`, claim `exact` | code at 3e41fe8c; `f1_probe` |
+| The three C = 1 edges at T_ref (`benchmarks/w3/reference.json`): the verifier's rows on a one-slot claim on the face's top (β 1) or bottom (β 0) present root, claim `exact` | tm* +5.273559366969494e-16 (11), **−4.163336342344337e-17 (14)**, +2.3592239273284576e-16 (15); stability today pass, **fail** (witness root[0]), pass; under −τ_tm pass ×3; saturation pass ×3 | `f1_probe` |
+| The same at the **solver's own T** (`flash_face` PBETA, `phase="vapour_like"`, X09's route, records `pure_saturation(point, 4 \| 3 \| 3, 0)`) | T 246.71306226037422, 305.38521528149244, 416.39543335265813 K (rel 2.30e-16, 8.19e-15, 7.24e-15 to T_ref); bulk root 2, 2, 0, incipient root 0, 0, 2; solver report `pass` `exact`, tm_min 4.440892098500626e-16, **−6.417089082333405e-14**, 5.906386491005833e-14, near True, no witness; verifier tm* 4.996003610813204e-16, **−6.415701303552623e-14**, 5.906386491005833e-14: stability today pass, **fail**, pass; saturation pass ×3 | `f1_probe`, `f1_root15` |
+| Gibbs-Helmholtz slope d(ln φ_L − ln φ_V)/dT at fixed P = (h_V − h_L)/(R T²), h from the face at (T_ref, P, n) on the top and bottom roots, R 8.31446261815324 | h_V − h_L 13776.884885900101, 19778.764837934035, 28644.282951570793 J/mol; slope 0.0272227852251565, 0.02550756292348482, 0.019869724896611526 1/K | `f1_probe` |
+| The verifier's tm* at T_ref moved d into the **two-phase** side (−d at β 1, +d at β 0) | d 1e-7: −2.722276515321198e-09, −2.5507577161576478e-09, −1.986974348944237e-09 (relative to −slope · d: 6.78e-7, 3.33e-7, 7.11e-7): stability today **fail** ×3, under −τ_tm pass ×3; saturation pass. d 1e-6: −2.7222783610669765e-08, −2.5507562229076797e-08, −1.9869723769105896e-08 (5.68e-8, 2.47e-8, 5.42e-8; 2.72, 2.55, 1.99 τ_tm): stability fail under both rules (witness root[0], root[0], root[2]); saturation pass | `f1_probe` |
+| The same into the **one-phase** side | d 1e-7: +2.7222801790571793e-09, +2.5507566336901988e-09, +1.9869731832100612e-09 (6.68e-7, 9.10e-8, 1.24e-7): stability pass, saturation pass. d 1e-6: +2.722278635847175e-08, +2.5507561174364923e-08, +1.986972436585077e-08 (4.42e-8, 6.60e-8, 2.42e-8): stability pass, saturation fail (V3's) | `f1_probe` |
+| The solver's one-component report on the face (`multiphase.test_set` on the edge's slots at its T moved d) | two-phase 1e-7: `pass` `exact`, tm_min −2.722278180655735e-09, −2.550821109892354e-09, −1.9869130785110656e-09, no witness; two-phase 1e-6: `fail`, witness root[0], root[0], root[2] at −2.72e-8, −2.55e-8, −1.99e-8; near True at every move, one-phase 1e-6 included (tm_min 2.72e-8, 2.55e-8, 1.99e-8 > τ_tm: the face path's band is 1e-7) | `f1_band` |
+| Stored artifacts | 304 tracked files under `benchmarks/`, `evidence/`, `tests/fixtures/`, `schemas/` and `docs/` name `phase_admissibility`; C = 1 witness-fail reasons (`witness <trial> (tm* = <v>); reported <r>`): **0** at any tm*, so 0 in [−1e-8, 0) | `f1_stored_scan` |
+| The scratch tree with F1-a's one line, at 3e41fe8c | `tests/x09` + `tests/x08` 160 passed (W3-WO3c's gate: 160); F0 `corpus_identity --check` PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `tests/f5` 689 passed, 1 skipped, 13 xfailed; `tests/f6` + `tests/w3` 886 passed, 2 xfailed (both as W3-WO3c's gate); surface suites (`tests/test_t07_*.py`, `tests/test_t08_w2_*.py`, `tests/test_m07a_surface_chain.py`) 2555 passed, 28 skipped (as W3-WO3c's gate) | `w3f1/*.log` |
+
+### 19.2 Ruling F1-a: the C = 1 witness rule is Q5.R3's, at every C = 1 point
+
+1. *What the row decides.* The scalar test's decision is the sign of tm* (threshold 0); τ_tm is its tolerance (§4;
+   Amendment 6, "Why"). With a threshold of exactly 0.0 the row has no tolerance, and at a β edge tm* = 0 by
+   construction, so its verdict there is the sign of whatever residual the state carries. Measured: one of the three
+   registered edges fails at T_ref (roundoff, −4.2e-17) and one fails at the solver's own T (−6.4e-14). At the solved
+   T the residual is not roundoff but X09's convergence of |ln φ^L − ln φ^V| (1e-12, V3's bound), so a 0.0 test fails
+   a correctly solved edge about half the time. A verdict decided by that sign carries no information.
+2. *The solver already states −τ_tm.* At a C = 1 edge the solver's report is `tangent_plane`'s (one component on a
+   face: `enumerate_roots`, then `_claim_v1`'s `tm < −τ_tm`). It claims `pass` at −6.42e-14, and at −2.55e-9, 1e-7 K
+   into the two-phase side (`f1_band`). The verifier then judges the claim by a rule stricter than any the solver or
+   the ADR states, so the defect is the verifier's. Q5.R3's witness rule (tm* < −τ_tm; Amendment 6 decision 1: "τ_tm,
+   the witness rule (tm* < −τ_tm) and the result words do not change") has no C = 1 exception. D2's "scalar test, claim
+   `exact`" says the test is exhaustive (there is no trial composition to search), not that it has no tolerance. The
+   0.0 is code and docstring ("is ≥ 0") with no ADR sentence or DECISION behind it; the F5 decisions name −τ_tm
+   (F5-W4a-3).
+3. *Every C = 1 point, not the β edge only.* The disagreement of item 2 arises at every C = 1 point on a face whose
+   tm* lies in [−τ_tm, 0): a TBETA edge, a PH or PS target at a saturated enthalpy or entropy, a TP point at T_sat.
+   The β edge is only where it is certain. A threshold keyed on the spec kind is a rule keyed on a state (Amendment 6,
+   rejected (b)). The threshold sits in one function, `_stability`, shared by the three trial sources.
+4. *What the rule admits.* A one-phase claim metastable by less than τ_tm: |T − T_sat| ≤ τ_tm / slope = 3.7e-7,
+   3.9e-7 and 5.0e-7 K at streams 11, 14 and 15 (relative 1.5e-9, 1.3e-9, 1.2e-9), below VCM.A6's registered 1e-8
+   relative in T. It is the gap FL1 §2.4 records for the shipped test ("a set metastable by less than τ_tm passes"),
+   the one C > 1 has always had. At a β edge `saturation` (tm* ≤ τ_tm) closes the other side, so §17.7's sentence "the
+   two rows together bound |tm*| ≤ τ_tm" now holds at both C.
+5. *Resolution.* At d = 1e-6 K into the two-phase side the edges still fail (|tm*| 1.99 to 2.72 τ_tm); at 1e-7 K they
+   pass (0.20 to 0.27 τ_tm). With `saturation` the pair resolves T to about ±5e-7 K on both sides, as at C > 1
+   (1.34 to 1.55 τ_tm at 1e-6 K, §17.7 V2).
+
+**The rule (normative).** In `phase_check._stability`: `witness = trial if tm_min is not None and tm_min < -TAU_TM
+else None`. Nothing else in `_stability` changes: a reported witness still fails the row (Q5.R4, F5-W4a-3), a claim
+level other than `exact` still fails, an unanswered candidate is no witness, and the fail reason and the pass value and
+reason keep their form. The module docstring's `stability` bullet reads "... is ≥ −τ_tm (Q5.R3's witness rule, W3
+rulings §19)", and `_stability`'s docstring names the rule.
+
+*Rejected.* (a) **−τ_tm at a β edge only** (W3-WO3c's suggestion): item 3; the same claim would pass at β* = 1 and
+fail as a TP point at the same (T, P). (b) **Keep 0.0 and bias the solver** (stop the route on the one-phase side, or
+snap T until tm* ≥ 0): it moves registered numbers (VCM.A6's T, W3S1.A9) to hide a verifier rule, and a T biased by
+design is wrong by design. (c) **Fold `stability` into `saturation` at an edge** (`stability` not applicable there,
+`saturation` judging |tm*| ≤ τ_tm): the stability row's sweep over every other present root, the middle root
+included, would be lost exactly where the set is decided, and an edge point's rows change shape. (d) **A C = 1
+threshold of −1e-12** (X09's convergence): a second constant with no registration, coupled to a solver setting that
+may change; its margin at stream 14's solved T is 15×, against 1.6e5× under τ_tm. (e) **Let `near_threshold` soften
+the fail:** a flag never turns a fail into a pass.
+
+### 19.3 Ruling F1-b: the band is never silent
+
+After `_near`, on the C = 1 path: an evaluated `stability` row with result `pass`, a value < 0.0 and `near_threshold`
+False gets `near_threshold` True and `margin` (value, `TAU_TM`). Reason: F1-a admits passes the old rule failed, and
+such a pass must show as a limitation, never as silence. The claim normally flags it already (the solver's band is
+1e-7 on a face and τ_tm without one; `f1_band`: near True at every move), so F1-b binds only a claim whose tm_min is
+absent or differs from the verifier's: a synthetic claim, as in the tests, or a foreign one. No existing row moves:
+today a C = 1 pass with a negative value cannot exist. Not at C > 1 (Q-F1-3). *Rejected:* rely on the claim's flag
+alone (a verifier that relaxes a check on the claim's word is not independent).
+
+### 19.4 Unchanged (F1-c), and finding W3-F1-F1
+
+- *The solver's scalar test without a face* (`phase/stability.py:144`: witness at tm* < 0.0, flag |tm_min| ≤ τ_tm).
+  It is phase logic on the legacy and composed path, which never reaches a β edge (S1-c item 2 refuses `split` edges;
+  64-o's route needs a face). After F1-a the verifier is looser there than the solver by τ_tm. A solver witness in
+  [−τ_tm, 0) is still a stated witness and fails the row (Q5.R4), so no certificate there changes, except a claim whose
+  fresh tm* differs in sign from the solver's by roundoff, which now passes, flagged (F1-b). Q-F1-2.
+- *C > 1* (`_stability_many`, `_saturation_many`), τ_tm, `saturation` at both C, `NEAR_BAND`, Q-3: unchanged.
+- **Finding W3-F1-F1 (ADR text).** Amendment 6 decision 1 says "C = 1 keeps |tm| ≤ τ_tm". That is `phase.stability`'s
+  flag, on the faceless path only. On a face the one-component report is `tangent_plane`'s, whose flag is
+  |tm_min| ≤ `NEAR_BAND[1]` = 1e-7 at any C (`phase/stability.py:433`; measured: near True at tm_min 2.72e-8, 2.55e-8
+  and 1.99e-8, `f1_band`). The code is not changed here; the sentence is corrected on the card (§19.5).
+
+### 19.5 Identity and ADR (F1-d)
+
+| What | Moves? | Evidence |
+| --- | --- | --- |
+| `compiler_sha256`, `model_version`, `COMPILER_SHA256_PIN` | no | `verify/` is not in `COMPILER_MODULES` (§17.5 (v)) |
+| Stored certificates and served documents | no | `f1_stored_scan`: no C = 1 witness-fail row is stored, at any tm*; surface suites on the patched tree 2555 passed, 28 skipped, as W3-WO3c's gate (served digests unchanged) |
+| Test outcomes (`tests/f5`, `tests/f6`, `tests/w3`, `tests/x09`, `tests/x08`) | no | patched tree: f5 689 passed / 1 skipped / 13 xfailed, f6 + w3 886 / 2 xfailed, x09 + x08 160, all as W3-WO3c's gate: f5 689 passed / 1 skipped / 13 xfailed, f6 + w3 886 / 2 xfailed, x09 + x08 160 |
+| F0 | no | PASS on the patched tree (§19.1) |
+| Rows that change | only C = 1 `stability` rows with tm_min in [−1e-8, 0): `fail` becomes `pass` (value tm_min, reason `stable`, flagged by F1-b); none exists in the repository | as above |
+
+ADR text for the W3 card batch (not written here; default: on the W3 amendment card, U-2 (a), beside §17.5's texts):
+
+- **ADR 0064 Amendment 6 (Proposed, W3's), new item:** "At C = 1 the verifier's scalar test takes Q5.R3's witness
+  rule, as the solver's one-component test on a phase-model face does: a witness iff tm* < −τ_tm. An evaluated
+  `stability` pass with tm_min < 0 carries `near_threshold` (W3 rulings §19, F1-a, F1-b)."
+- **Amendment 6 decision 1, correction (W3-F1-F1):** "C = 1 keeps |tm| ≤ τ_tm" reads "C = 1 keeps |tm| ≤ τ_tm on a
+  method without a phase-model face (`phase.stability`); on a face the one-component report is `tangent_plane`'s and
+  is flagged at |tm_min| ≤ 1e-7, as at C > 1."
+- **ADR 0065 Amendment 9's erratum (beside §18.5's line):** "row 5 (W3-WO3b) carries W3-R5-WO and W3-F1-WO (W3
+  rulings §18, §19) as its steps 0 and 0b, before its `{derived: vapor_fraction}` solves."
+
+### 19.6 Work order W3-F1-WO (folds into W3-WO3b as its step 0b)
+
+Folded, not a separate agent: W3-WO3b is its only consumer (its VCM case certifies the three C = 1 edges, and stream
+14 fails today at its solved T), it already runs the suites, F0 and the surface chain, and the step is one line, a
+flag and tests. It is **one isolated commit** named "W3-F1-WO", after W3-R5-WO's commit and before any WO3b code, so a
+reviewer can attribute it. It edits `tests/w3/test_w3s1_beta_rows.py` (W3-WO3c's); W3-R5-WO edits other files.
+
+| Id | Scope, files | Acceptance | Lane | Order |
+| --- | --- | --- | --- | --- |
+| W3-F1-WO | `src/openflowsheet/verify/phase_check.py` (`_stability`: F1-a's rule; F1-b's flag after `_near` on the C = 1 path; the module docstring's `stability` bullet and `_stability`'s docstring); `tests/w3/test_w3s1_beta_rows.py` (W3F1.A1 to A6; V3 gains A1's stability clause; the module docstring) | W3F1.A1 to A7; the three mutations below each caught, reported in the decisions log, not committed | WO3b step 0b, after W3-R5-WO | Opus (WO3b's engineer); `reviewer` with WO3b's (certificates) |
+
+**States.** VCM.A6's three C = 1 edges (`PURE_EDGES` of `tests/w3/test_w3s1_beta_point.py`): stream 11 (HCl, β 1,
+1215900 Pa, 246.71306226037426 K), 14 (VC, β 1, 486360 Pa, 305.38521528149495 K) and 15 (EDC, β 0, 486360 Pa,
+416.39543335266112 K). They are the only registered C = 1 edges and the ones WO3b certifies. Two are dew points and one
+is a bubble point, so the two-phase side (−d at β 1, +d at β 0) and the witness root (root[0] at β 1, root[2] at β 0)
+differ between them: a permuted side or root fails a stream. Stream 14 is the registered instance of the defect; 11 and
+15 pass under both rules and are the controls. The claim is `rows(...)` of `test_w3s1_beta_rows.py`: one FLUID slot on
+the face's top (β 1) or bottom (β 0) present root at T_ref, the synthetic `exact` entry with `near_threshold` False and
+no witness. Moves: T_ref + σ d, σ toward the two-phase or the one-phase side, d ∈ {1e-7, 1e-6} K. The prediction is
+±slope · d with slope = (h_V − h_L)/(R T_ref²), h the face's `h` at (T_ref, P, n) on the top and bottom present roots,
+R = `multiphase.R` (8.31446261815324), the sign − on the two-phase side. tm* is ln φ(other) − ln φ(claimed) from
+`face.evaluate` at the moved T, computed in the test.
+
+The ladder each stream must show, as (stability, saturation): two-phase 1e-6 (fail, pass); two-phase 1e-7 (pass,
+pass); T_ref (pass, pass); one-phase 1e-7 (pass, pass); one-phase 1e-6 (pass, fail).
+
+**Assertions** (in `tests/w3/test_w3s1_beta_rows.py`).
+
+| Id | Assertion | Tolerance and why | Why it cannot pass by accident |
+| --- | --- | --- | --- |
+| W3F1.A1 | At T_ref, streams 11, 14, 15: `stability` pass; its value equal (bitwise) to the `saturation` row's value; \|value\| ≤ 1e-12; quoted (measured +5.27e-16, −4.16e-17, +2.36e-16). V3 gains this clause. The sign of stream 14's value is not asserted | 1e-12 is X09's convergence of the same quantity (V3's bound); measured ≤ 5.3e-16 (margin 1.9e3). Bitwise: both rows read ln φ from `face.evaluate` with identical arguments | today stream 14 fails (witness root[0], measured); the equality catches a stability row reading another root (the middle root's tm* is 0.517, 0.790, 0.767, `f1_middle`) |
+| W3F1.A2 | T_ref moved 1e-7 K into the two-phase side: tm* within 1e-4 relative of −slope · 1e-7 and < −1e-9; `stability` pass with value tm* (bitwise), `near_threshold` True, `margin` (tm*, 1e-8); `saturation` pass | relative floor measured ≤ 7.11e-7 (T_ref ± d is represented to ulp(416 K) = 5.7e-14 K, 5.7e-7 of d; tm* roundoff about 5e-16 of 2e-9; T_ref's own offset ≤ 5.3e-16; curvature about 1e-9): 1e-4 is ≥ 140× above it and 4 decades below a sign, root or factor-2 error. \|tm*\| = 0.20 to 0.27 τ_tm, 7 decades above roundoff | today all three fail (measured); without F1-b the flag is False (the synthetic entry flags nothing); a wrong sign or root misses the prediction |
+| W3F1.A3 | 1e-6 K into the two-phase side: tm* within 1e-4 relative of −slope · 1e-6 and < −τ_tm; `stability` fail, its reason containing `witness root[0]` (β 1) or `witness root[2]` (β 0) and `tm* = <repr(tm*)>`; `saturation` pass | floor measured ≤ 5.68e-8; \|tm*\| = 1.99 to 2.72 τ_tm, the nearest 9.9e-9 beyond the threshold, 7 decades above roundoff | a rule looser than 1.99 τ_tm (e.g. 10 τ_tm), or a dropped test, passes it |
+| W3F1.A4 | Into the one-phase side: at 1e-7 K, tm* within 1e-4 relative of +slope · 1e-7, `stability` pass, `near_threshold` False, `saturation` pass; at 1e-6 K, tm* within 1e-4 relative of +slope · 1e-6, `stability` pass, `near_threshold` False, `saturation` fail | as A2 and A3 (measured ≤ 6.68e-7, ≤ 6.60e-8) | a sign error in the rule (fail at tm* > τ_tm) fails the 1e-6 K line; a flag stuck on fails both |
+| W3F1.A5 | Beyond the edge: A2's stream 14 claim with no spec (`PhasePoint(..., spec None, spec_tolerance None, ...)`, a TP point): `stability` pass, value bitwise A2's, `near_threshold` True; no `saturation` row | as A2 | a rule keyed on the β edge fails it |
+| W3F1.A6 | At the solver's T: `flash_face(face, feed(s), "PBETA", P, β, face.molar_masses, t_box=_box(), phase="vapour_like")` for the three: the solver's report `pass`, `exact`, no witness, \|tm_min\| ≤ 1e-12; the verifier's rows on (its T, its slot's root): `spec`, `stability` and `saturation` pass, `stability`'s value bitwise `saturation`'s, \|value\| ≤ 1e-12; quoted (measured 5.0e-16, −6.42e-14, 5.91e-14) | as A1; measured ≤ 6.42e-14 (margin 15 to X09's 1e-12) | today stream 14 fails at its solved T (measured): the condition WO3b's certificate meets |
+| W3F1.A7 | Identity: `tests/f5`, `tests/f6`, `tests/w3`, `tests/x09`, `tests/x08` no changed outcome besides the new tests (W3-WO3c's gate counts plus the additions); surface suites as their baseline; F0 PASS; `COMPILER_SHA256_PIN` unchanged; V2 unchanged; `ruff check .`, `ruff format --check .`; `codehealth diff` reported | exact | a move is a STOP, not a re-pin (§19.5 measured none) |
+
+**Mutations** (each run once, reported under `## W3-F1-WO` in the decisions log with the failing assertions, not
+committed): (i) the rule back to `tm_min < 0.0`: A2 ×3, A5 and A6 (stream 14) fail, and A1 (stream 14) on this
+platform; (ii) the rule at −10 τ_tm: A3 fails ×3; (iii) F1-b removed: A2's and A5's flag clauses fail.
+
+### 19.7 What this does not establish
+
+- That a C = 1 one-phase claim within τ_tm / slope (≤ 5.0e-7 K here) of saturation lies on its stable side: the row
+  admits it, flagged, as C > 1 has always admitted the same band.
+- Anything about the faceless solver's rule (Q-F1-2), C > 1 (Q-F1-3), or one near band for C = 1 and C > 1 (Q-3).
+- That WO3b's VCM case is VERIFIED. F1-a removes one measured cause of FAILED at its C = 1 edges; its other rows are
+  WO3b's.
+- That stream 14's sign at T_ref (−4.16e-17, roundoff) reproduces on another platform: no assertion reads it.
+- Validation of anything: the expectations are the Gibbs-Helmholtz identity on the method's own h, the registered
+  reference T (W3's 50-digit references, `docs/derivations/scripts/w3_vcm_reference.py`) and X09's tolerance. The
+  probes are diagnostics.
+
+### 19.8 Open questions (each with a default)
+
+| Id | Question | Needs | Default |
+| --- | --- | --- | --- |
+| Q-F1-1 | Which card carries §19.5's three sentences? | user preference (record form) | The W3 amendment card (U-2 (a)) beside §17.5's; W3-F1-WO is built on `wp/W3` before it (reversible: one commit) |
+| Q-F1-2 | Should the solver's faceless scalar test (`phase/stability.py:144`) take −τ_tm too, for one rule at C = 1? | fact: F0 and `tests/f5` with that line changed (a moved flag, witness or registered run) | No: it is phase logic on a path no β edge reaches, and the verifier fails its stated witnesses either way. Revisit if a faceless C = 1 claim is FAILED by a sign disagreement |
+| Q-F1-3 | Should F1-b's flag also apply to a C > 1 `stability` pass with a negative value? | fact: whether any C > 1 verifier pass row carries a value < 0 without the claim's flag (the claim flags at 1e-7) | No; C > 1 rows unchanged |
