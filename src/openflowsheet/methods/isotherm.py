@@ -66,6 +66,7 @@ __all__ = [
     "check_kind",
     "has_isotherm",
     "isotherm_parameters",
+    "out_of_domain",
     "spreading_pressure",
 ]
 
@@ -98,6 +99,23 @@ class IsothermRefusedError(Exception):
         super().__init__(params.get("detail", code))
         self.code = code
         self.params = dict(params)
+
+
+def out_of_domain(value: float, low: float, high: float) -> IsothermRefusedError:
+    """`out_of_domain` for the temperature `value` K outside the set's validity [low, high] K,
+    its detail in the catalogue's form (A18)."""
+    detail = f"temperature {value!r} K outside [{low!r}, {high!r}] K"
+    return IsothermRefusedError(
+        "out_of_domain",
+        {
+            "what": "temperature",
+            "value": repr(value),
+            "low": repr(low),
+            "high": repr(high),
+            "unit": "K",
+            "detail": detail,
+        },
+    )
 
 
 def check_kind(kind: str) -> None:
@@ -260,19 +278,7 @@ class LangmuirIast:
         low, high = bounds
         outside = t[(t < low) | (t > high)]
         if outside.size:
-            value = float(outside[0])
-            detail = f"temperature {value!r} K outside [{low!r}, {high!r}] K"
-            raise IsothermRefusedError(
-                "out_of_domain",
-                {
-                    "what": "temperature",
-                    "value": repr(value),
-                    "low": repr(low),
-                    "high": repr(high),
-                    "unit": "K",
-                    "detail": detail,
-                },
-            )
+            raise out_of_domain(float(outside[0]), low, high)
 
     def _fugacities(self, t: Array, p: Array, n: Array) -> _Support:
         """ln f of the support and its T, P, n derivatives (registration 2.2, 2.4)."""
@@ -384,6 +390,11 @@ class AdsorbedMethod:
         self.supports: dict[str, tuple[str, ...]] = {
             **{m: fluid.components for m in fluid.phase_models},
             **{m.phase: m.support for m in isotherms},
+        }
+        #: Model -> its set's validity [T_lo, T_hi] K, for the models that declare one (the
+        #: duck-typed `validity` PH's bracket reads, PrISMa review M2).
+        self.validity: dict[str, tuple[float, float]] = {
+            m.phase: m.parameters.validity for m in isotherms if m.parameters.validity is not None
         }
 
     @property

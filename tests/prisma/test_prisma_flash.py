@@ -28,6 +28,7 @@ from test_implicit_rows_w2c2 import DERIVATIVE_TOL, _differences, _worst  # noqa
 from test_isotherm_model import GAS, REFERENCE, TOL, parameters  # noqa: E402
 
 from openflowsheet.material.phase_id import render_phase_set  # noqa: E402
+from openflowsheet.methods.isotherm import out_of_domain  # noqa: E402
 from openflowsheet.phase import multiphase as mp  # noqa: E402
 from openflowsheet.phase.multiphase import FaceFlash, flash_face, implicit_rows  # noqa: E402
 from openflowsheet.phase.types import FlashRefusedError  # noqa: E402
@@ -47,11 +48,14 @@ def _record(name: str, error: float) -> float:
     return error
 
 
-def face(name: str, molar_mass: float | None = None) -> PrismaFace:
+def face(
+    name: str, molar_mass: float | None = None, validity: tuple[float, float] | None = None
+) -> PrismaFace:
     """The ideal gas over CO2, N2 beside set `name` on sorbent S (registration 3.1, 3.2)."""
     cp = tuple(float(GAS[g]["cp"]) for g in GASES)
     masses = tuple(float(GAS[g]["M"]) for g in GASES)
-    return PrismaFace(parameters(name, molar_mass=molar_mass), GASES, cp, masses)
+    p = parameters(name, molar_mass=molar_mass, validity=validity)
+    return PrismaFace(p, GASES, cp, masses)
 
 
 def _feed(case: dict[str, Any]) -> tuple[float, float, float]:
@@ -206,6 +210,99 @@ def test_adsorbed_alone_refused() -> None:
         "construct_unavailable",
         {"construct": "flash_face:adsorbed_alone", "foundation": "design-lane"},
     )
+
+
+# -- A18 at the flash (review M1) and PH's box within the validity (review M2) ----------------
+
+#: A18's validity (K).
+VALIDITY: Final = (273.15, 473.15)
+
+
+def _out_of_domain(value: str) -> Coded:
+    """A18's refusal at T = `value` K, the set's range and the catalogue's detail."""
+    detail = f"temperature {value} K outside [273.15, 473.15] K"
+    return Coded(
+        "out_of_domain",
+        {"what": "temperature", "value": value, "low": "273.15", "high": "473.15", "unit": "K",
+         "detail": detail},
+    )  # fmt: skip
+
+
+def test_a18_tp_outside_the_validity_is_refused() -> None:
+    """A18 (review M1): F4's feed at TP 500 K with validity [273.15, 473.15] K is the flash's
+    typed refusal `out_of_domain` (temperature, 500.0, the range's ends); 393.15 K flashes."""
+    c = CASES["F4"]
+    f = face("NE", validity=VALIDITY)
+    inside = flash_face(f, _feed(c), "TP", float(c["P"]), 393.15, f.molar_masses)
+    assert render_phase_set(inside.signature) == "VAPOR+SOLID(model=ne)"
+    with pytest.raises(FlashRefusedError) as refused:
+        flash_face(f, _feed(c), "TP", float(c["P"]), 500.0, f.molar_masses)
+    assert refused.value.coded == _out_of_domain("500.0")
+
+
+class _RefusedInside(PrismaFace):
+    """F4's face whose slot is refused `out_of_domain` at the second temperature away from the
+    box ends: the bracket's TP flashes evaluate it at the ends alone and the fixed-set solve
+    starts at one interior T, so the refusal is raised by a PH Newton step's iterate."""
+
+    def __init__(self) -> None:
+        cp = tuple(float(GAS[g]["cp"]) for g in GASES)
+        super().__init__(parameters("NE"), GASES, cp, tuple(float(GAS[g]["M"]) for g in GASES))
+        self.inside: list[float] = []
+
+    def evaluate(self, phase: str, temperature: Any, pressure: Any, n: Any) -> Any:
+        if phase in self._isotherms:
+            for t in np.asarray(temperature, dtype=float):
+                if float(t) not in BOX and float(t) not in self.inside:
+                    self.inside.append(float(t))
+                    if len(self.inside) == 2:
+                        raise out_of_domain(float(t), *VALIDITY)
+        return super().evaluate(phase, temperature, pressure, n)
+
+
+def test_a18_a_ph_newton_iterate_outside_the_validity_is_refused() -> None:
+    """A18 (review M1): the refusal raised inside a PH Newton step leaves `flash_face` as the
+    typed `FlashRefusedError(out_of_domain)`, not as the model's `IsothermRefusedError`."""
+    c = CASES["F4"]
+    f = _RefusedInside()
+    with pytest.raises(FlashRefusedError) as refused:
+        flash_face(f, _feed(c), "PH", float(c["P"]), float(c["H_spec"]), f.molar_masses,
+                   t_box=BOX)  # fmt: skip
+    assert len(f.inside) == 2 and BOX[0] < f.inside[1] < BOX[1]
+    assert refused.value.coded == _out_of_domain(repr(f.inside[1]))
+
+
+@pytest.mark.parametrize("box", [(200.0, 1000.0), BOX, (150.0, 1500.0)])
+def test_a12_ph_box_within_the_validity(box: tuple[float, float]) -> None:
+    """Review M2 (DECISION LINE07-PRISMA-REV-1): with validity [273.15, 473.15] K, PH's bracket
+    takes the box intersected with it, so F4 on l01's `ideal_gas_cp` box (the box production
+    passes), on `BOX` and on `flash_face`'s default box gives A12's T within 1e-6 K."""
+    c = CASES["F4"]
+    f = face("NE", validity=VALIDITY)
+    found = flash_face(
+        f, _feed(c), "PH", float(c["P"]), float(c["H_spec"]), f.molar_masses, t_box=box
+    )
+    assert "bracket [273.15, 473.15] K, one set" in found.records
+    error = abs(found.temperature - float(c["T"]))
+    assert _record("A12 T abs K (validity)", error) <= TOL["flash_T_abs"], found.temperature
+    _amounts_within(found, "SOLID(model=ne)", c["gas"], c["adsorbed"], "A12 (validity)")
+
+
+def test_ph_box_outside_the_validity_is_refused() -> None:
+    """Review M2: a box that misses the active set's validity is `out_of_domain` with the set's
+    range and the box end nearest it, not an exception; a dormant sorbent narrows nothing."""
+    c = CASES["F4"]
+    f = face("NE", validity=VALIDITY)
+    h = float(c["H_spec"])
+    for box, value in (((500.0, 1500.0), "500.0"), ((150.0, 250.0), "250.0")):
+        with pytest.raises(FlashRefusedError) as refused:
+            flash_face(f, _feed(c), "PH", float(c["P"]), h, f.molar_masses, t_box=box)
+        assert refused.value.coded == _out_of_domain(value)
+    z = (1.978, 8.022, 0.0)
+    tp = flash_face(f, z, "TP", 101325.0, 250.0, f.molar_masses)
+    ph = flash_face(f, z, "PH", 101325.0, _enthalpy(f, tp), f.molar_masses, t_box=BOX)
+    assert f"bracket [{BOX[0]!r}, {BOX[1]!r}] K, one set" in ph.records
+    assert abs(ph.temperature - 250.0) <= TOL["flash_T_abs"]
 
 
 def test_wall_time_ph_against_tp() -> None:

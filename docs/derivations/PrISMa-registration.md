@@ -468,9 +468,11 @@ fluid components, `SOLID(model=<id>)` holds `LangmuirIast.support`, and `phase.l
 exactly the sorbent.
 
 **`_temperature_box`** (`native.py:398`) stays the intersection of the fluid records' `ideal_gas_cp` validity (the
-adsorbates are among them, so h_ig is inside its range). The set's `validity` is not intersected into it: it is the
-model's own `out_of_domain` when the slot is evaluated (DECISION PRISMA-WO1-5, A18). *Rejected:* intersecting it
-(refuses states with a dormant sorbent whose slot is never evaluated; adds nothing where it is).
+adsorbates are among them, so h_ig is inside its range). The set's `validity` is not intersected into
+`_temperature_box`: it is the model's own `out_of_domain` when the slot is evaluated (DECISION PRISMA-WO1-5, A18).
+PH's bracket, which evaluates the slot at the box ends, uses the box intersected with the validity of each active
+isotherm model (review M2, DECISION LINE07-PRISMA-REV-1). *Rejected:* intersecting the validity into
+`_temperature_box` (refuses states with a dormant sorbent whose slot is never evaluated).
 
 **`_kij`** (`native.py:367`) reads the non-isotherm sets only, as today. An isotherm set with an entry that is not
 `isotherm_*`, and a `cubic.pr_kij` entry with an index matched to the sorbent, are `records_not_delegable(<method>,

@@ -29,7 +29,12 @@ The stability test sees the other slots and models only, and the set takes no su
 substitution. A dormant sorbent (feed amount 0.0) leaves the model out of the attempt. PH takes
 D1's bisection on T over that TP flash and the slot's enthalpy (PrISMa registration 1.3); PS, TV,
 PBETA and TBETA with an active adsorbed slot are refused (no flash-level entropy or volume case is
-registered), owner the design lane.
+registered), owner the design lane. PH's box is `t_box` intersected with the validity of each active
+adsorbed model (the face's duck-typed `validity`, model -> [T_lo, T_hi] K), since the bracket
+evaluates the slot at the box ends; a dormant sorbent's slot is never evaluated and narrows
+nothing (PrISMa review M2, DECISION LINE07-PRISMA-REV-1). An isotherm model's refusal
+(`IsothermRefusedError`, a slot evaluated outside its set's validity at a TP point or a PH Newton
+iterate) leaves `flash_face` as `FlashRefusedError(Coded(code, params))` (review M1).
 
 **Equilibrium at a fixed set** (`solve_set`). Unknowns u = ln n_{p,i} for every slot p and every
 component i of the support, plus T for PH and PS. Rows: ln f_{p,i} − ln f_{1,i} (p ≥ 2), the
@@ -111,12 +116,14 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
+from functools import wraps
 from typing import Final, Literal
 
 import numpy as np
 from numpy.typing import NDArray
 
 from openflowsheet.material.phase_id import PhaseId, PhaseSet
+from openflowsheet.methods.isotherm import IsothermRefusedError, out_of_domain
 from openflowsheet.methods.phase_model import LIQUID_LIKE_ABOVE, PhaseModelEvaluator
 from openflowsheet.phase.labels import FLUID_FAMILIES, adsorbed, chain_head, label, pure_solid
 from openflowsheet.phase.order import TAU_COMP, Ordered, SlotKey, order
@@ -1412,6 +1419,41 @@ def _extensive(
     return total
 
 
+def _typed[**P](solve: Callable[P, FaceFlash]) -> Callable[P, FaceFlash]:
+    """`solve` with an isotherm model's refusal re-raised as the flash's typed refusal
+    (module docstring, "Adsorbed phases"; review M1)."""
+
+    @wraps(solve)
+    def typed(*args: P.args, **kwargs: P.kwargs) -> FaceFlash:
+        try:
+            return solve(*args, **kwargs)
+        except IsothermRefusedError as refused:
+            raise FlashRefusedError(Coded(refused.code, refused.params)) from refused
+
+    return typed
+
+
+def _adsorbed_box(
+    face: PhaseModelEvaluator, z: Array, t_box: tuple[float, float]
+) -> tuple[float, float]:
+    """`t_box` intersected with the validity of each active adsorbed model (module docstring,
+    "Adsorbed phases"); a box that misses one is `out_of_domain` at its end nearest the range."""
+    declared = getattr(face, "validity", None)
+    if not declared:
+        return t_box
+    lo, hi = t_box
+    for model in _active_adsorbed(face, z):
+        bounds = declared.get(model)
+        if bounds is None:
+            continue
+        low, high = bounds
+        if hi < low or lo > high:
+            raise out_of_domain(hi if hi < low else lo, low, high)
+        lo, hi = max(lo, low), min(hi, high)
+    return lo, hi
+
+
+@_typed
 def flash_face(
     face: PhaseModelEvaluator,
     z: Sequence[float],
@@ -1468,10 +1510,10 @@ def flash_face(
         )
         records.extend(more)
     else:
+        box = _adsorbed_box(face, feed, t_box)
         slots, t, residual, iterations, report, added = _bracketed(
-            face, feed, form, pressure, float(value), t_box, point, reverse_trials, records,
-            opening,
-        )  # fmt: skip
+            face, feed, form, pressure, float(value), box, point, reverse_trials, records, opening
+        )
     return _closure(
         face, slots, t, pressure, report, records, residual, iterations, keys, molar_masses,
         warm, added, point,
