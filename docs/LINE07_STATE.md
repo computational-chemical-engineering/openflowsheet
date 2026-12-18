@@ -83,14 +83,14 @@ Running at this write (12-18 05:00Z): **two agents** (PRISMA-FIX; W3-WO2a, brief
 wp/W3 72fba854, merge of main then Am. 9 row 1) and X09's CI.
 - **PRISMA-FIX** (opus-engineer, brief `docs/briefs/LINE07-PRISMA-FIX.md`, wp/PRISMA 84230a4c; review 2 must-fix,
   M2 ruled LINE07-PRISMA-REV-1). Then WO5 docs/evidence and manifest (name A27's case); WO4 waits for Zenodo approval.
-- **X09 CI 50218078543** at wp/X09 4f1c0048 (X09-mergemain PASS). Poll every 300 s (shell may notify). Green on four
+- **X09 CI 50218078758 (ci workflow; 50218078543 was the Site build)** at wp/X09 4f1c0048 (X09-mergemain PASS). Poll every 300 s (shell may notify). Green on four
   legs: merge wp/X09 into main (standing approval), F0, ruff, registry --check, f1 identity on main, push main (gh
   credential helper), remove the x09 worktree. Then W3 (WO2a) and, after W3, CH07.
 
 Order (judge each report on its brief's acceptance; spot-check one number; log in LINE07_DECISIONS):
 1. **X11**: DONE, on main ccaee322 (pushed 12-18 ~02:55Z).
 2. **X09**: all WOs, review (1 must-fix) and X09-FIX PASS (head 8f0f01e6; manifest at 74ec881e tested; ADR 0064
-   Am. 7 Accepted). Main merged (ca196c2e, PASS); CI 50218078543 running; then merge (standing approval).
+   Am. 7 Accepted). Main merged (ca196c2e, PASS); CI 50218078758 (ci workflow; 50218078543 was the Site build) running; then merge (standing approval).
 3. **X17**: all WOs, review, FIX parts 1-2 PASS (wp/X17 59e389f7; manifest at 93f58df0; card x17-routing executed). Next:
    merge main (c_18 -> c_19 after X11; registration decision 4 wording), CI, merge.
 4. **PrISMa**: WO1, WO3b, WO2 part 1 PASS (wp/PRISMA 9430faae); cards prisma-adr, prisma-r1 executed. WO2b PASS (4cf4deb7); review 2 must-fix; PRISMA-FIX running; then (WO1-F1 A3 margin; design question WO2-3: adsorbed-only
