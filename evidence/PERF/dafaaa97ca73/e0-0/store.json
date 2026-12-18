@@ -1,0 +1,17 @@
+{
+ "registry_build_s_outside": 0.081,
+ "files": 8,
+ "bytes": 231033,
+ "records_loaded": 153,
+ "fill_total_s": 0.7955,
+ "read_hash_s": 0.0015,
+ "yaml_parse_s": 0.4029,
+ "object_build_mapping_s": -0.004,
+ "object_build_identify_s": 0.3517,
+ "store_add_s": 0.0317,
+ "store_add_n": 153,
+ "other_s": 0.0116,
+ "reparse_python_safeloader_s": 0.3834,
+ "reparse_libyaml_csafeloader_s": 0.0407,
+ "libyaml_documents_equal": true
+}

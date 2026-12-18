@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Current restrictions (X11, tested, not yet reviewed)
+
+- Fit is available: `fit_record` fits the ideal-gas heat-capacity correlation `cp_ig_poly4_theta` to a table of
+  (T, c_p) points (Python, HTTP `POST /v1/records/fit`, MCP and `records fit --request`), and a record search shows
+  each record's origins; a run that reads an estimated entry carries an `estimated_data_read` notice.
+- Estimation (group contribution) and the web fetchers are in 0.8; no estimated value is produced in this line, and no
+  other correlation form can be fitted.
+
 ## v0.6.0 — released 2026-11-29
 
 *Notes at the release candidate C' = `139a20e774ee45c506a7577414f01231e12b5b42` (RP §9.2 step 3; line `0.6`, gate set

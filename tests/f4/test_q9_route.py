@@ -168,6 +168,36 @@ def test_q9_a4_origin_moves_only_the_validation_class(tmp_path: Path) -> None:
     assert projections[0] == projections[1]
 
 
+def test_x11_e1_an_estimated_read_is_a_notice_and_moves_nothing_else(tmp_path: Path) -> None:
+    """X11.E1: two C = 1 runs on `cubic.pr-v1` from records identical but for one read entry's
+    origin, [measured] against [estimated]: the estimated run's `notices` hold exactly one
+    `estimated_data_read{component, entry}` for it and the measured run's none; every other
+    notice, every `solution-state-v2` float and the R0 projections are bitwise equal."""
+    measured = x08_w()
+    entry(measured, "critical_temperature")["provenance"]["origin"] = ["measured"]
+    estimated = copy.deepcopy(measured)
+    entry(estimated, "critical_temperature")["provenance"]["origin"] = ["estimated"]
+    first = session(measured, tmp_path / "measured")
+    second = session(estimated, tmp_path / "estimated")
+    assert not isinstance(first, Coded) and not isinstance(second, Coded)
+    notices = [read_artifact(run, RUN_EVIDENCE_NAME)["notices"] for run in (first, second)]
+    flag = {
+        "code": "estimated_data_read",
+        "params": {"component": "W", "entry": "critical_temperature"},
+    }
+    assert flag not in notices[0] and notices[1].count(flag) == 1
+    assert [n for n in notices[1] if n["code"] == "estimated_data_read"] == [flag]
+    assert [n for n in notices[1] if n != flag] == notices[0]
+    state = "solution-state.json"
+    floats = [_floats(read_artifact(run, state)) for run in (first, second)]
+    assert [(p, f.hex()) for p, f in floats[0]] == [(p, f.hex()) for p, f in floats[1]]
+    certificate = "solution-certificate.json"
+    projections = [
+        r0_projection({certificate: read_artifact(run, certificate)}) for run in (first, second)
+    ]
+    assert projections[0] == projections[1]
+
+
 def test_q9_a7_a_fitted_cp_entry_reports_its_inputs_origin(tmp_path: Path) -> None:
     """Q9.A7: a record whose ideal-gas c_p entry is `derivation: fitted` from inputs of origin
     {estimated} reports origin {estimated}, derivation `fitted`."""

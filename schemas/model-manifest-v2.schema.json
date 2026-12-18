@@ -1050,9 +1050,14 @@
             "two_phase",
             "supercritical"
           ]
+        },
+        "min_components": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "ADR 0065 Amendment 8 (2): the fewest distinct components the unit's equations can be posed on (default 1). Admission step 0b refuses the unit on a method whose payload declares a smaller `max_components`, `too_few_components`."
         }
       },
-      "description": "ADR 0065 D16."
+      "description": "ADR 0065 D16. A coverage parameter may be `{from: bases}` (Amendment 8 (2)): its value is the method's bases entry's `units.<unit id>.parameters.<name>`."
     },
     "validity": {
       "type": "object",

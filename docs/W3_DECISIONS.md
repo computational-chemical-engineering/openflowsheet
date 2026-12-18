@@ -1239,3 +1239,38 @@ No production code. Normative text: ADR 0065 Amendment 9 (Proposed), W3 registra
   9-5), in `docs/decision-register.md`, status proposed until the card is signed.
 - **Not decided here (open, with defaults):** A9-Q1 to A9-Q5 in Amendment 9. STOP: none; no scientific requirement of
   the registration changes.
+
+## W3-MM3 (merge of main 7c958ae5 into wp/W3 72fba854 by regeneration; Opus; brief `docs/briefs/LINE07-W3-WO2a.md` part 0), 2026-12-18
+
+- **W3-MM3-1** *Compiler digest and PERF pins.* `compiler_sha256()` 23b7d596 (main) / b3fc8ab8 (wp/W3) -> **3f01a2e6**
+  (`tests/f6/test_structure_v2.py`, both parents' history in the pin comment). The merged tree differs from main among
+  `COMPILER_MODULES` only in W3's seven modules (`material/model.py`, `methods/cubic_pr.py`, `methods/native.py`,
+  `methods/phase_model.py`, `phase/multiphase.py`, `phase/stability.py`, `phase/trials.py`) and from wp/W3 only in
+  main's three (`registry/__init__.py`, `registry/capability.py`, `units_v2/manifest.py`). Proof: PERF count pilot
+  (`benchmarks.perf.run --mode count --pilot`, thread pins 1, `run.sh`, logs `~/.cache/line07/w3mm3-pilot-*.log`) at
+  a detached 7c958ae5 (core 2) and at the merged tree (core 5), 43 samples each (15/16 fixtures, S2 skipped
+  `fixture_absent` on both): `x_sha256`, `checks_sha256`, outcome, verification status, refusal code, flags equal in
+  43 of 43; `certificate_sha256` moved in 21 (F1, F5, F5D, S1-U*, X2) and `structural_sha256` in 20. Over the 600
+  JSON artifacts of the two work trees, 324475 leaves equal; differing only timings, paths, `caller` line numbers
+  (`v2_compiled_run.py`, `contract.py`: W3's edits shift lines), `/model_version` (44, `FSR2-4dc08514026c@314ef961...
+  -> @64fb6272...`), `structural_sha256`, the registry's implementation self-hashes of W3's method modules
+  (`self_sha256`, `implementation_sha256`, `extensions_used`) and the digests that carry them (`registry_sha256`,
+  snapshot, data lock, certificate, canonical and bundle certificate, run-manifest, optimization-manifest and coupling
+  record hashes). No x, value, check, reason or outcome differs. New table `MERGE_W3_MOVED` first in the PERF chain
+  (`tests/test_perf2_reconstruct.py`): F1 cold/replay f346e153 (main) -> 32481bfc, F5D 19b2d87d -> 6f8b6a2f; F4
+  (legacy) de76bd51 unmoved; x_sha256 F1 c57f3626, F5D 89227638 unchanged. (wp/W3 at 72fba854 had no W3 entry in the
+  chain after its compiler move b3fc8ab8; the merged entry covers both.)
+- **W3-MM3-2** *Unions.* ADR 0065: Amendment 8 (main, X10G) then Amendment 9 (W3), texts verbatim; ADR 0064 Am. 6 is
+  W3's alone (no conflict). Decision register: main's R-1105..R-1110, R-1096..R-1099 then W3's R-1117..R-1120 (no
+  number twice). `refusals.yaml`: `too_few_components` (main) then `initialization_hint_invalid` (W3).
+- **W3-MM3-3** *Regenerated.* `registry_builtin.py --write`: tables byte-identical to main's; `registry_sha256`
+  eec7b884 (main) / f3a0c1ba (wp/W3) -> **5b1ccebb** (implementation self-hashes of W3's method modules over main's
+  tables). Message-fixture catalogue sha256 = `CATALOGUE.sha256()` of the merged catalogue, **33f1fe07** (two
+  fixtures). `HARVEST_SIZE` stays main's (134, 1356, 193): wp/W3 adds no evidence manifest.
+- **W3-MM3-4** *Acceptance* (merged tree before commit, thread pins 1, `run.sh`, logs `~/.cache/line07/w3mm3-*.log`):
+  `tests/f6` 657 passed, 2 xfailed; `tests/w3` + `tests/x11` 216 passed, 1 xfailed; surface suites 2555 passed, 28
+  skipped; f1 identity, `test_msg_*`, harvest, `test_perf2_reconstruct` (32 passed, 8 skipped; the pinned-digest test
+  ran), `test_f8_fr1`, `tests/f5`: 942 passed, 9 skipped, 16 xfailed; F0 PASS (M1 50/50, M2-M5 61/61, M6 85/85, M7
+  52/52, M8 105/105, M9 42/42); `registry_builtin.py --check` clean; `doc_pages.py --check` up to date; `ruff check .`
+  clean; `ruff format --check .`: one file, `docs/derivations/scripts/w3_vcm_reference.py`, wp/W3's own since
+  c53ed777 (not the merge's), formatted in its own commit after the merge.

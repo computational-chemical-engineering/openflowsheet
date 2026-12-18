@@ -48,6 +48,7 @@ from openflowsheet.run.evidence import (
     EVIDENCE_FORMAT,
     NEAR_THRESHOLD_RELATIVE,
     RUN_EVIDENCE_NAME,
+    evidence_notices,
     extension_rows,
     run_evidence,
     validation_entries,
@@ -447,6 +448,57 @@ def test_q9_a7_a_correlation_fitted_to_estimated_points_reports_its_origin() -> 
         row["derivation"],
         row["uncertainty"],
     )
+
+
+def test_x11_e2_estimated_data_read_once_per_row_sorted_with_the_extension_notice() -> None:
+    """X11.E2: validation rows of origins [estimated], [computed, estimated] (two components)
+    and [computed, measured], the first read at three points: exactly two notices, once each,
+    sorted by (code, params) together with an `extension_unreviewed` notice."""
+    origins = {
+        "A": ["estimated"],
+        "B": ["computed", "estimated"],
+        "C": ["computed", "measured"],
+    }
+    entry = {"property": "critical_temperature", "derivation": "direct"}
+    records = {
+        f"{name.lower()}" * 64: {
+            "sources": {"s": {"version": "1"}},
+            "entries": [
+                {**entry, "provenance": {"origin": origin, "derivation": "direct", "source": "s"}}
+            ],
+        }
+        for name, origin in origins.items()
+    }
+    shas = {name: name.lower() * 64 for name in origins}
+
+    class Model:
+        def entries_read(self, point_id: str) -> tuple[EntryRead, ...]:
+            names = (
+                ("A", "B", "C") if point_id == "p1" else ("A",) if point_id == "p2" else ("A", "C")
+            )
+            return tuple(EntryRead(n, "critical_temperature", shas[n], {}) for n in names)
+
+    converged: dict[str, dict[str, float]] = {"p1": {}, "p2": {}, "p3": {}}
+    rows = validation_entries(Model(), converged, records.__getitem__)
+    assert [(r["component"], r["origin"]) for r in rows] == [
+        ("A", ["estimated"]),
+        ("B", ["computed", "estimated"]),
+        ("C", ["computed", "measured"]),
+    ]
+    extension = {
+        "kind": "property_method",
+        "id": "acme.m",
+        "origin": "installed",
+        "evidence_class": "unreviewed",
+        "stability": "stable",
+    }
+    found = [n.as_document() for n in evidence_notices([extension], rows)]
+    flag = "estimated_data_read"
+    assert found == [
+        {"code": flag, "params": {"component": "A", "entry": "critical_temperature"}},
+        {"code": flag, "params": {"component": "B", "entry": "critical_temperature"}},
+        {"code": "extension_unreviewed", "params": {"id": "acme.m", "origin": "installed"}},
+    ]
 
 
 # ----------------------------------------------------------------- Q9.A4, non-interference (D14)

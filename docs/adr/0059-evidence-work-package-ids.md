@@ -120,3 +120,15 @@ the previous pattern accepts is still accepted, and no other id is admitted (`ST
 It is applied in one isolated commit (subject `STAB1-close: work-package id STAB1 (ADR 0059 D3)`) with the pinned
 pattern string in `tests/test_evidence_manifests.py` updated. Build-lane application of D3 (DECISION STAB1-close-1 in
 `docs/STAB1_DECISIONS.md`), as RR-close-1 did for `RR`; revertible by that commit.
+
+## Amendment 6 (2026-12-17, by D3): `POL` and `E0`
+
+The LINE07 packages POL (the F0 diff and re-pin policy, `docs/POL_DECISIONS.md`, branch `wp/POL`) and E0 (cold-start
+and import cost, E0-1 to E0-3 in `docs/PERF_DECISIONS.md`, branch `wp/E0`) are named tracks carried on one branch
+(DECISION LINE07-POLE0-one-branch), and each has its own evidence package (`evidence/POL/<commit>/`,
+`evidence/E0/<commit>/`). The alternatives `|POL` and `|E0` are appended, in that order, to
+`properties.work_package.pattern` in `schemas/evidence-manifest.schema.json`, before `)$` and after Amendment 5's
+`|STAB1`. The change is additive: every id the previous pattern accepts is still accepted, and no other id is admitted
+(`POL1`, `pol` and `e0` stay refused). It is applied in one isolated commit (subject `POLE0-close: work-package ids POL
+and E0 (ADR 0059 D3)`) with the pinned pattern string in `tests/test_evidence_manifests.py` updated; revertible by that
+commit.

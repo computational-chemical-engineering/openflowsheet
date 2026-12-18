@@ -287,9 +287,11 @@ def test_the_verdict_rows_cover_the_v2_native_units(probed: Registry) -> None:
 
 
 def test_the_committed_verdict_table_is_clean(builtin: Registry) -> None:
-    """The committed table's verdict half (every row without its F6-W5b6a `case`) is the
-    regenerated one, with no untyped refusal; its case half is `test_coverage_cases.py`'s."""
+    """The committed table's verdict half (every row without its F6-W5b6a `case` and its X10G
+    `class` and `counterpart`) is the regenerated one, with no untyped refusal; its case half is
+    `test_coverage_cases.py`'s, its classes `test_coverage_ci.py`'s."""
     rows = coverage_matrix.verdict_rows(builtin)
     committed = json.loads(coverage_matrix.TABLE.read_text(encoding="utf-8"))["rows"]
-    assert [{k: v for k, v in row.items() if k != "case"} for row in committed] == rows
+    later = ("case", "class", "counterpart")
+    assert [{k: v for k, v in row.items() if k not in later} for row in committed] == rows
     assert coverage_matrix.untyped(rows, CATALOGUE) == []

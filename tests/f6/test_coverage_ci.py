@@ -217,3 +217,224 @@ def test_e_f6_4_an_untyped_builtin_refusal_fails_the_check(
     assert f"untyped refusal {first['unit']}/{first['method']}/{first['definition']}: None" in (
         summary
     )
+
+
+# -- X10G C13-C15 and mutation controls M1-M6 (registration §6) --
+
+REFERENCE: Final = ROOT / "docs" / "derivations" / "scripts" / "x10g_reference.json"
+#: C13: the base class counts (registration §6; the 0.7.0 counts 58/5/15/52/26 follow the
+#: move rule).
+BASE_COUNTS: Final = {
+    "built": 50,
+    "not_meaningful": 3,
+    "limitation": 13,
+    "built_as": 44,
+    "internal": 22,
+}
+
+
+def _triple(row: Any) -> tuple[str, str, str]:
+    return (row["unit"], row["method"], row["definition"])
+
+
+def _limitations(tmp_path: Path, edit: Any) -> Path:
+    document = yaml.safe_load(cm.LIMITATIONS.read_text(encoding="utf-8"))
+    edit(document["limitations"])
+    path = tmp_path / "coverage-limitations.yaml"
+    path.write_text(yaml.safe_dump(document, sort_keys=False), encoding="utf-8")
+    return path
+
+
+def _mutated_check(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], **kwargs: Any
+) -> tuple[int, str]:
+    """`coverage_matrix --check` (its `run`) with a mutation: exit code and the printed summary."""
+    require_coolprop()
+    code = cm.run("check", tmp_path / "coverage-matrix.log", **kwargs)
+    summary = capsys.readouterr().out
+    print(f"\n{summary}")
+    return code, summary
+
+
+def test_x10g_c13_class_counts_are_pinned() -> None:
+    assert cm.class_counts(TABLE["rows"]) == BASE_COUNTS
+    assert len(TABLE["rows"]) == sum(BASE_COUNTS.values()) == 132
+
+
+def test_x10g_c14_the_base_built_triples_are_built() -> None:
+    reference = json.loads(REFERENCE.read_text(encoding="utf-8"))
+    base = {
+        _triple(row)
+        for row in reference["rows"]
+        if row["class"] == "built" and not row["projected"]
+    }
+    assert len(base) == 50
+    classes = {_triple(row): row["class"] for row in TABLE["rows"]}
+    assert [t for t in sorted(base) if classes.get(t) != "built"] == []
+
+
+def test_x10g_c15_pump_incompressible_on_wilson_ig_v2_is_refused() -> None:
+    """Rule 5: the unsupported mode is a checkable result, refused and typed; a `VERIFIED` or
+    untyped outcome fails."""
+    require_coolprop()
+    registry = cm._builtin_registry()
+    unit = next(u for u in registry.descriptors(("unit_model",)) if u.id == "std.pump")
+    method = next(
+        m for m in registry.descriptors(("property_method",)) if m.id == "composed.wilson-ig-v2"
+    )
+    coverage = unit.payload["coverage"]
+    assert coverage["parameters"]["work_model"] == "isentropic"
+    mutated = {
+        **coverage,
+        "parameters": {**coverage["parameters"], "work_model": "incompressible"},
+    }
+    unit = dataclasses.replace(
+        unit, document={**unit.document, "payload": {**unit.payload, "coverage": mutated}}
+    )
+    outcome, _ = cm.run_case(unit, method, cm.load_bases())
+    print(f"\nC15: {outcome}")
+    assert outcome["status"] == "refused", outcome
+    refusal = outcome["refusal"]
+    assert refusal["code"] == "construct_unavailable"
+    assert refusal["params"]["construct"] == "property:v:composed.wilson-ig-v2"
+
+
+@pytest.mark.usefixtures("memo")
+def test_x10g_m1_a_deleted_syn001_entry_fails_the_check(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def drop(entries: list[dict[str, Any]]) -> None:
+        entries.remove(next(e for e in entries if e["method"] == "syn001"))
+
+    code, summary = _mutated_check(tmp_path, capsys, limitations_path=_limitations(tmp_path, drop))
+    assert code == 1
+    assert "C7 limitation std.pump, syn001, mat-v1 (conn:mat-v1) matched by 0 entries" in summary
+
+
+@pytest.mark.usefixtures("memo")
+def test_x10g_m2_a_stale_limitation_entry_fails_the_check(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    stale = {
+        "method": "cubic.pr-v1",
+        "capability": "vocab:s:1",
+        "reason": "r",
+        "remedy": "r",
+        "owner": "o",
+        "register": "R-0",
+    }
+    code, summary = _mutated_check(
+        tmp_path, capsys, limitations_path=_limitations(tmp_path, lambda e: e.append(stale))
+    )
+    assert code == 1
+    assert "C7 stale limitation cubic.pr-v1 (vocab:s:1)" in summary, summary
+
+
+@pytest.mark.usefixtures("memo")
+def test_x10g_m3_admit_without_step_0a_fails_the_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The unit is passed without its `coverage` block, which only step 0a reads: the rule's
+    prediction and admission disagree."""
+    from openflowsheet.units_v2 import admission
+
+    real = admission.admit
+
+    def without_0a(unit: Any, method: Any, definition: Any) -> Any:
+        payload = {k: v for k, v in unit.payload.items() if k != "coverage"}
+        bare = dataclasses.replace(unit, document={**unit.document, "payload": payload})
+        return real(bare, method, definition)
+
+    monkeypatch.setattr(admission, "admit", without_0a)
+    code, summary = _mutated_check(tmp_path, capsys)
+    assert code == 1
+    assert "C4 disagreement(std.pump, composed.pr-c1-v1, mat-v1)" in summary, summary
+    assert "3 admitted cases not VERIFIED" in summary
+
+
+def _patched_registry(monkeypatch: pytest.MonkeyPatch, kind: str, ident: str, edit: Any) -> None:
+    """`coverage_matrix`'s registry as a view of the built-in one in which the one descriptor
+    (`kind`, `ident`) has its payload replaced by `edit(payload)` (a mutation `Registry.build`
+    might refuse; WO1's finding for M6)."""
+    real = cm._builtin_registry()
+
+    def patched(entry: Any) -> Any:
+        if entry.kind == kind and entry.id == ident:
+            payload = edit(dict(entry.payload))
+            return dataclasses.replace(entry, document={**entry.document, "payload": payload})
+        return entry
+
+    class _View:
+        def descriptors(self, kinds: Any = None) -> tuple[Any, ...]:
+            return tuple(patched(e) for e in real.descriptors(kinds))
+
+        def resolve(self, *args: Any, **kwargs: Any) -> Any:
+            return patched(real.resolve(*args, **kwargs))
+
+    monkeypatch.setattr(cm, "_builtin_registry", _View)
+
+
+def _without(name: str) -> Any:
+    return lambda payload: {k: v for k, v in payload.items() if k != name}
+
+
+@pytest.mark.usefixtures("memo")
+def test_x10g_m4_a_deleted_max_components_fails_the_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """C10: `composed.iapws95-v1`'s composition rule (`identity`) admits one record, so its
+    payload must declare `max_components: 1`."""
+    method = cm._builtin_registry().resolve("property_method", "composed.iapws95-v1")
+    assert method.payload["max_components"] == 1
+    _patched_registry(monkeypatch, "property_method", method.id, _without("max_components"))
+    code, summary = _mutated_check(tmp_path, capsys)
+    assert code == 1
+    assert "C10 max_components(composed.iapws95-v1): declared None, rule identity gives 1" in (
+        summary
+    )
+
+
+def test_x10g_c10_holds_on_the_builtin_methods() -> None:
+    methods = cm._builtin_registry().descriptors(("property_method",))
+    assert cm.max_components_problems(methods) == []
+
+
+@pytest.mark.usefixtures("memo")
+def test_x10g_m5_a_feed_phase_outside_phase_models_fails_the_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """MP-1 (a) has no admission step (section 2.2): a unit with `coverage.feed: liquid`
+    (std.pump) on a method that models `VAPOR` only (composed.iapws95-v1 with its
+    `phase_models` cut to `[VAPOR]`) is predicted `feed_phase_unmodelled` and admitted, so C4
+    disagrees."""
+    assert (
+        cm._builtin_registry().resolve("unit_model", "std.pump").payload["coverage"]["feed"]
+        == "liquid"
+    )
+
+    def vapour_only(payload: dict[str, Any]) -> dict[str, Any]:
+        return {**payload, "phase_models": [{"phase": "VAPOR"}]}
+
+    _patched_registry(monkeypatch, "property_method", "composed.iapws95-v1", vapour_only)
+    code, summary = _mutated_check(tmp_path, capsys)
+    assert code == 1
+    assert (
+        "C4 disagreement(std.pump, composed.iapws95-v1, mat-v1): rule (False,"
+        " 'feed_phase_unmodelled', None), admission (True, None, None)" in summary
+    ), summary
+
+
+@pytest.mark.usefixtures("memo")
+def test_x10g_m6_a_selectable_legacy_method_without_counterpart_fails_the_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`Registry.build` rejects `selectable: true` on `wilson-ig-v1` (`extension_invalid`), so
+    the one descriptor is swapped on a registry view after the build."""
+    _patched_registry(
+        monkeypatch, "property_method", "wilson-ig-v1", lambda p: {**p, "selectable": True}
+    )
+    code, summary = _mutated_check(tmp_path, capsys)
+    assert code == 1
+    assert (
+        "C7 limitation std.pump, wilson-ig-v1, mat-v1 (conn:mat-v1) matched by 0 entries" in summary
+    )

@@ -1,0 +1,111 @@
+{
+  "work_package": "POL",
+  "commit": "c39f3d9743ea1ef66af1a122b177bbd33a6c03ac",
+  "requirements": [],
+  "status": "tested",
+  "inputs": {
+    "case_id": "LINE07 POL on wp/POL (ADR 0080 D4.1 to D4.5, pre-1.0 policy card ofs-line07-pre10-policy A): corpus_identity --diff, f0_anchors.py, m6-identity.json, POL-1, POL-1b, POL-fix, carried on wp/E0 with E0 (DECISION LINE07-POLE0-one-branch), merged with main aab70a08 (docs/briefs/LINE07-POLE0-close.md; case_hash = sha256 of that brief as committed at the parent of the manifest commit)",
+    "case_hash": "8df8d0d18e7fec18a6515b72a89ad4e8e3b92febf86f3513f7add607d6aa3aaf",
+    "environment_lock_hash": "ead4edf1ea3577287a7576d56a9e5db550e5a5be459dd634b10806fdc655b9c4"
+  },
+  "commands": [
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_f0_diff.py: 39 passed (at c39f3d97)",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_f0_diff_amendment1.py: 5 passed (at c39f3d97)",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --diff (at c39f3d97, against main): F0 DIFF PASS: 0 moved (M1 0/50, M2 0/61, M3 0/61, M4 0/61, M5 0/61, M6 0/131, M7 0/52, M8 0/105, M9 0/42)",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "git: 15 new POL tests fail on 1f474f62 and pass at the POL head 428acc01 (docs/POL_DECISIONS.md, POL-fix gate numbers at 2fcd1708; cited proof, not re-run here)",
+      "cwd": ".claude/worktrees/pol",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_evidence_manifests.py tests/test_t08_w2_support_envelope.py tests/test_m07a_harvest.py (at c39f3d97, before these manifests): 843 passed, 19 skipped",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/corpus_identity.py --check (at c39f3d97): F0 PASS: M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/registry_builtin.py --check: clean, 95 descriptors in 8 tables; registry_sha256 84ab0c02d6ab1a06b67972e59f12f472eabb8ce5199548d560bc8688b9e5da54",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/doc_pages.py --check: generated pages: up to date",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python scripts/t07_schema_fixtures.py (check mode): 79 fixtures, every one same",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_t07_w5e_application_results.py: 51 passed",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    },
+    {
+      "cmd": "PATH=/home/eajfpeters/Code/OpenFlowsheet/.venv/bin:$PATH PYTHONPATH=src:.:scripts OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q -p no:cacheprovider tests/test_f3_operations.py -k e_f3_11: 5 passed, 20 deselected",
+      "cwd": ".claude/worktrees/e0",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "POL.seeded-faults",
+      "description": "Seeded faults judged correctly by corpus_identity --diff: RE-PIN at drift 0.01, INVESTIGATE at drift 100, STOP on a flipped check, STOP on an unexplained M9 move, STOP on a non-reproduced value, STOP on a sign-only zero (docs/POL_DECISIONS.md, tests/test_f0_diff.py 39 passed at c39f3d97)",
+      "result": "pass"
+    },
+    {
+      "id": "POL.fail-before-pass-after",
+      "description": "The 15 new tests fail on 1f474f62 (POL review head) and pass at 428acc01 (POL-fix); at c39f3d97 tests/test_f0_diff.py and test_f0_diff_amendment1.py: 44 passed",
+      "result": "pass"
+    },
+    {
+      "id": "POL.F0-check",
+      "description": "scripts/corpus_identity.py --check at c39f3d97: F0 PASS, M1 50/50 to M9 42/42",
+      "result": "pass"
+    },
+    {
+      "id": "POL.F0-diff",
+      "description": "scripts/corpus_identity.py --diff against main at c39f3d97: F0 DIFF PASS, 0 moved in every member",
+      "result": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/POL_DECISIONS.md",
+      "sha256": "77d259fe2ac69c64ebb7fd9292e8b435b2f102d33c15fa41e69cb9b267077d5b",
+      "description": "POL's decisions (POL-1-1 to POL-1-8, POL-1b, POL-fix-1 to -3) and the gate numbers at each head"
+    },
+    {
+      "path": "docs/reviews/POL-review.md",
+      "sha256": "06d9f80d5b984aa5661650f01d5b93c2af2c9d9d93c837aa809a2f3503569f93",
+      "description": "Independent reviewer pass at 5945af0c: 3 must-fix, 6 should-fix, 8 notes, S11.A59 ruling"
+    }
+  ],
+  "limitations": [
+    "Status tested, not reviewed: one design-lane reviewer pass (docs/reviews/POL-review.md at 5945af0c: 3 must-fix, 6 should-fix, 8 notes) preceded the fix commits 582d6951, 0e507cd6, 39e5d714, b2553c8b, 4cb5b2f8, 2fcd1708, 428acc01; the fixes were not re-reviewed; no human numerical sign-off.",
+    "POL ships on the same branch as E0 (DECISION LINE07-POLE0-one-branch): its evidence commit is the branch head after merging main and wp/POL, not wp/POL's own head 428acc01; the proof that the 15 new tests fail on 1f474f62 is cited from wp/POL, not re-run on this branch.",
+    "The POL review's open items: D4.4 members are registered identity members only (m6-identity.json), and ADR 0080 Amendment 1's items (signed-zero masks, molar_flow_squared floor) sit in one separate commit 2fcd1708 that reverts alone; the Amendment's card (ofs-line07-adr0080-am1) was open at POL's close."
+  ],
+  "review": {
+    "numerical": "pending (reviewer pass docs/reviews/POL-review.md done at 5945af0c, 3 must-fix, 6 should-fix, 8 notes, fixed in 582d6951 0e507cd6 39e5d714 b2553c8b 4cb5b2f8 2fcd1708 428acc01; no numerical sign-off)",
+    "process_model": "pending"
+  }
+}

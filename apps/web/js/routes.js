@@ -121,6 +121,21 @@ export const ROUTES = freeze({
     "right": "read",
     "verb": "GET"
   },
+  "fit_record": {
+    "members": [
+      "form",
+      "origin",
+      "property",
+      "record_sha256",
+      "rounding",
+      "source",
+      "table"
+    ],
+    "path": "/v1/records/fit",
+    "path_params": [],
+    "right": "draft",
+    "verb": "POST"
+  },
   "get_artifact": {
     "members": [
       "artifact_id",

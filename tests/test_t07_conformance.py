@@ -102,6 +102,7 @@ from x06_schema_support import (
     solve_policy_document,
     stable_administration,
 )
+from x11_schema_support import fit_request
 
 from openflowsheet.application.authz import OPERATION_RIGHTS, grant, revoke, set_administration
 from openflowsheet.application.jobs.executor import COMPUTE_LOCK
@@ -550,6 +551,10 @@ class Scenario:
             else (assessed["row"]["sequence"] == 1)
         ), assessed
         self.ok("record rights", "get_record", {"record_sha256": sha})
+        # ADR 0019 Amendment 19 (X11): a fit onto the stored record, then the same fit again.
+        fitted = fit_request(sha)
+        assert self.ok("record fit", "fit_record", fitted)["results"][0]["created"] is True
+        assert self.ok("record fit again", "fit_record", fitted)["results"][0]["created"] is False
 
     def _solve_policies(self) -> None:
         """ADR 0078 D4 (X06-WO3): a project policy registered (and the registration replayed,

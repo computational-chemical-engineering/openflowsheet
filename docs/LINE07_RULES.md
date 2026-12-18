@@ -104,13 +104,25 @@
   runs go through `.claude/skills/line07/run.sh` (one summary line, log in a file, PID recorded), **never** `nohup`,
   `setsid` or a scratchpad script of your own: run.sh registers the job with hub's jobwatch (procedure
   `~/session_communicator/shared/procedures/jobwatch.md`). Set `LINE07_EXPECT=<seconds>` for any run over an hour
-  (jobwatch kills at 3x; default 7200), `LINE07_CORES=<n>` if it uses more than one, no `LINE07_QUIET` (jobwatch's quiet
-  windows are not enabled on TR09: jobrun refuses `--quiet`; timing runs get a quiet host arranged by hand, no agent
-  or test job running). GitHub: poll CI every
+  (jobwatch kills at 3x; default 7200), `LINE07_CORES=<n>` if it uses more than one. `LINE07_QUIET=1` (jobwatch v2,
+  2026-12-17) only for PERF timings, at night, at most 30 min, one at a time, and only after telling hub; otherwise a
+  quiet host is arranged by hand (no agent or test job running). A withdrawn job is stopped with `jobrun --cancel NAME
+  REASON` (no alert). GitHub: poll CI every
   300 s at most (shared API quota).
 - **Before any push** (Codex 12-12, triage 3.2a): `tests/test_f1_builtin_identity.py` and
   `scripts/registry_builtin.py --check` at the head to be pushed (a stale pin turned CI 48998122709 red on every leg).
+  Also `ruff check .` and `ruff format --check .` over the whole tree (CI's first step; three E501 comment lines
+  turned X10G's CI 50075398222 red on every leg after 3 h, DECISION LINE07-PUSH-LINT-1).
   A merge card names the manifest at the candidate head and the delta from the tested SHA (triage 3.2c).
 - **Admission is public:** an edit to a method's `coverage.feed` (or any input of `registry/capability.py`'s
   selection) changes which triples are admitted; list the affected triples in the work order's report for the
   reviewer (triage 2.1e).
+- **Code health (the user, 2026-12-17, chat: "codehealth is decreasing. Do you keep codehealth into account for new
+  parts of the code?"; DECISION LINE07-CH-1).** Every work order that touches `src/` runs
+  `/home/eajfpeters/Code/OpenFlowsheet/.venv-codehealth/bin/codehealth diff --base main --head HEAD` in its worktree
+  before its last commit and reports the summary line (debt before -> after over touched files) plus each file whose
+  debt rose. Debt does not rise without cause: split a function that grew past the tool's limits, reuse a helper instead
+  of copying, keep new modules small. Where the numerics or a frozen interface force a rise, log a DECISION in the
+  package file with the file, the rise, the reason, and the paydown item it goes to. The `reviewer` checks the diff's
+  rises as a should-fix finding. A work order that raises debt with no logged reason is a miss on its acceptance.
+  Moving or restructuring code never changes numerics (F0 and the touched tests bitwise).

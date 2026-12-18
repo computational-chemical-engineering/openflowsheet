@@ -1,0 +1,131 @@
+{
+ "modules": 1262,
+ "wall_s_median_of_3": 0.8443,
+ "top": [
+  {
+   "cumulative_ms": 645.5,
+   "self_ms": 2.4,
+   "module": "openflowsheet.application.jobs.runner"
+  },
+  {
+   "cumulative_ms": 537.6,
+   "self_ms": 0.8,
+   "module": "openflowsheet.application.admission"
+  },
+  {
+   "cumulative_ms": 446.0,
+   "self_ms": 0.3,
+   "module": "openflowsheet.application.model_builders"
+  },
+  {
+   "cumulative_ms": 445.3,
+   "self_ms": 2.6,
+   "module": "openflowsheet.application.model_signatures"
+  },
+  {
+   "cumulative_ms": 202.2,
+   "self_ms": 0.9,
+   "module": "openflowsheet.studies.surrogate.reactor"
+  },
+  {
+   "cumulative_ms": 195.5,
+   "self_ms": 2.8,
+   "module": "openflowsheet.studies.surrogate.quadratic"
+  },
+  {
+   "cumulative_ms": 192.1,
+   "self_ms": 2.0,
+   "module": "openflowsheet.studies.surrogate.conformal"
+  },
+  {
+   "cumulative_ms": 190.2,
+   "self_ms": 0.8,
+   "module": "scipy.stats"
+  },
+  {
+   "cumulative_ms": 179.1,
+   "self_ms": 2.0,
+   "module": "openflowsheet.models.syn001.column_unit"
+  },
+  {
+   "cumulative_ms": 167.8,
+   "self_ms": 0.9,
+   "module": "openflowsheet.models.syn001.column_acceptance"
+  },
+  {
+   "cumulative_ms": 157.9,
+   "self_ms": 19.2,
+   "module": "scipy.stats._stats_py"
+  },
+  {
+   "cumulative_ms": 157.8,
+   "self_ms": 2.8,
+   "module": "openflowsheet.models.syn001.cascade_solve"
+  },
+  {
+   "cumulative_ms": 130.7,
+   "self_ms": 0.6,
+   "module": "openflowsheet.application.cli"
+  },
+  {
+   "cumulative_ms": 112.9,
+   "self_ms": 0.8,
+   "module": "openflowsheet.application.errors"
+  },
+  {
+   "cumulative_ms": 99.5,
+   "self_ms": 2.0,
+   "module": "openflowsheet.orchestrator.homotopy"
+  },
+  {
+   "cumulative_ms": 97.5,
+   "self_ms": 3.8,
+   "module": "openflowsheet.numerics.newton"
+  },
+  {
+   "cumulative_ms": 92.7,
+   "self_ms": 0.8,
+   "module": "scipy.sparse"
+  },
+  {
+   "cumulative_ms": 88.9,
+   "self_ms": 2.4,
+   "module": "openflowsheet.application.revision_run"
+  },
+  {
+   "cumulative_ms": 78.3,
+   "self_ms": 0.3,
+   "module": "scipy.stats.distributions"
+  },
+  {
+   "cumulative_ms": 72.1,
+   "self_ms": 11.7,
+   "module": "openflowsheet.application.coupled_run"
+  },
+  {
+   "cumulative_ms": 67.6,
+   "self_ms": 2.7,
+   "module": "openflowsheet.registry"
+  },
+  {
+   "cumulative_ms": 64.0,
+   "self_ms": 2.4,
+   "module": "openflowsheet.application.v2_compiled_run"
+  },
+  {
+   "cumulative_ms": 55.6,
+   "self_ms": 43.4,
+   "module": "scipy.stats._continuous_distns"
+  },
+  {
+   "cumulative_ms": 51.1,
+   "self_ms": 0.6,
+   "module": "scipy.sparse._base"
+  },
+  {
+   "cumulative_ms": 50.3,
+   "self_ms": 0.3,
+   "module": "scipy.sparse._sputils"
+  }
+ ]
+}

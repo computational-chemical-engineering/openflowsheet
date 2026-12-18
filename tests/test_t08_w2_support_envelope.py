@@ -64,7 +64,7 @@ def test_a20_the_axes_equal_the_code(envelope: dict[str, Any], facts: dict[str, 
     # `get_stream_table`, ADR 0060 D11's `list_capabilities` and `check_admission`, and ADR 0061
     # D13's five `Records` operations, and ADR 0078 D2.5's three `Branches` operations and D4.5's
     # two `SolvePolicies` operations and D5.2's four `Administration` operations.
-    assert len(facts["operations"]) == 39
+    assert len(facts["operations"]) == 40
     # Spec §9's 13 SYN-001 models, literal unchanged; M02's join adds the eight C1 models (R-280),
     # the stand-in synthetic only (R-280 (c)); W27 Amendment 3 adds M04's surrogate (R-301), which
     # has no variant, so it is not synthetic only. S11 binds S02's column (ADR 0050, R-810;
@@ -213,7 +213,7 @@ def test_a21_every_item_is_classified_once_and_resolves(
         key
         for key in items
         if key[0].split("/")[1][0] in "PKT"
-        and not key[0].startswith(("evidence/T08/", "evidence/PERF/"))
+        and not key[0].startswith(("evidence/T08/", "evidence/PERF/", "evidence/POL/"))
     }
     manifests = {path for path, _ in v0_1}
     limitations = [key for key in v0_1 if key[1].startswith("limitations")]

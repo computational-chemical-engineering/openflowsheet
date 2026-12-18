@@ -42,6 +42,7 @@ from x06_schema_support import (
     branches_requests,
     solve_policies_requests,
 )
+from x11_schema_support import fit_request
 
 from openflowsheet.application.authz import grant, new_token, revoke
 from openflowsheet.application.errors import API_ERROR_HTTP_STATUS, ApplicationError
@@ -364,6 +365,7 @@ def _scenario(call: Call, raw: Callable[[str, bytes], tuple[int, Any]]) -> list[
     # ADR 0061 D13 (F3): `assess_rights` needs `policy`, which the grant does not hold (403).
     for name, request in records_requests(user_record_sha256()):
         step(name, request)
+    step("fit_record", fit_request(user_record_sha256()))  # ADR 0019 Amendment 19 (X11)
     for name, request in branches_requests(revision):  # ADR 0078 D2.5 (X06)
         step(name, request)
     for name, request in solve_policies_requests():  # ADR 0078 D4.5 (X06)
@@ -419,8 +421,9 @@ def test_g14_every_http_operation_equals_dispatch_as_the_same_principal(
         served_names = {n for n, row in OPERATIONS.items() if "http" in row.transports}
         # 19 with ADR 0019 Amendment 3's `list_audit`, 20 with ADR 0058 D7's `explain`, 21 with
         # ADR 0068's `get_stream_table`, 23 with ADR 0060 D11's two, 28 with ADR 0061 D13's five,
-        # 31 with ADR 0078 D2.5's three, 33 with D4.5's two, 37 with D5.2's four.
-        assert len(served_names) == 37
+        # 31 with ADR 0078 D2.5's three, 33 with D4.5's two, 37 with D5.2's four,
+        # 38 with X11's `fit_record`.
+        assert len(served_names) == 38
         for index, ((status, document), (want_status, want)) in enumerate(
             zip(got, expected, strict=True)
         ):
