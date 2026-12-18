@@ -26,7 +26,9 @@ the heaters, is `test_w3_heaters.py`. Run with `-s` for the numbers.
 
 from __future__ import annotations
 
+import json
 import sys
+import time
 from collections.abc import Mapping
 from decimal import Decimal
 from pathlib import Path
@@ -70,6 +72,8 @@ CASES: Final[dict[str, tuple[int, int, int, tuple[str, ...]]]] = {
     "T-101": (13, 14, 15, ("VC",)),
 }
 SPECS: Final = {"top": ("S_top", 1.0), "bottom": ("S_bottom", 0.0)}
+#: VCM.A12's duties (W).
+REF_DUTIES: Final = json.loads((ROOT / "benchmarks/w3/reference.json").read_text())["duties_W"]
 
 
 # -- the revisions ---------------------------------------------------------------------------
@@ -139,6 +143,74 @@ def separator_revision(
 
 def _run(document: Mapping[str, Any]) -> V2CompiledRun:
     return run_v2_compiled(document, stack(), F6_COMPILED_V1)
+
+
+# -- (2) the unit solves VERIFIED (W3S2.A2 to A4) ---------------------------------------------
+
+#: The edge rows' bound (X09's convergence, §19 A6) and the cases of item (2) (W3 rulings §20.7).
+EDGE_TM: Final = 1e-12
+DUTIES: Final = {name: Decimal(REF_DUTIES[name]) for name in CASES}
+RUNS: Final[dict[str, dict[str, Any]]] = {
+    "T-101": {},
+    "T-100": {},
+    "T-100-duty-bottom": {"outlets": ("bottom",), "duty": float(DUTIES["T-100"])},
+}
+
+
+@pytest.fixture(scope="module")
+def runs() -> dict[str, tuple[V2CompiledRun, float]]:
+    """Item (2)'s runs and the wall clock of each (Q-S1-2)."""
+    out = {}
+    for key, options in RUNS.items():
+        start = time.perf_counter()
+        run = _run(separator_revision(key[:5], **options))
+        out[key] = (run, time.perf_counter() - start)
+    return out
+
+
+def _within(found: float, expected: Decimal, absolute: float = 0.0) -> bool:
+    return abs(Decimal(found) - expected) <= A6 * abs(expected) + Decimal(absolute)
+
+
+@pytest.mark.parametrize("key", list(RUNS))
+def test_2_the_unit_solves_are_verified(
+    runs: dict[str, tuple[V2CompiledRun, float]], key: str
+) -> None:
+    """Row 5 item (2), W3S2.A2 to A4: VERIFIED, regularity `NO_RANK_LOSS_DETECTED`, no
+    `state_point` row failing; at each edge point `stability` bitwise `saturation`, |tm*| within
+    1e-12; the outlet T within 1e-8 relative of VCM.A6 (11, 14, 15) or A7 (12); the duty within
+    1e-8 relative + τ_E of VCM.A12."""
+    run, seconds = runs[key]
+    name = key[:5]
+    _, top, bottom, _ = CASES[name]
+    certificate = run.certificate
+    checks = {c.id: c for c in certificate.checks}
+    points = {p.connection: p for p in run.certified.stream_points}
+    duty = run.state()[f"{name}~Q[duty]"]
+    tau_e = float(checks[f"energy_balance.{name}"].tolerance)
+    outlets = [port for port in ("top", "bottom") if port in RUNS[key].get("outlets", SPECS)]
+    status, regularity = certificate.verification_status, certificate.regularity.status
+    print(f"\n{key}: {status}, regularity {regularity}, {seconds:.2f} s; Q {duty!r} W "
+          f"(VCM.A12 {DUTIES[name]}, tau_E {tau_e!r})")  # fmt: skip
+    assert certificate.verification_status == "VERIFIED"
+    assert certificate.regularity.status == "NO_RANK_LOSS_DETECTED"
+    assert not [
+        c.id for c in certificate.checks if c.id.startswith("state_point.") and c.result == "fail"
+    ]
+    assert _within(duty, DUTIES[name], tau_e)
+    for port in outlets:
+        stream = top if port == "top" else bottom
+        point = f"{SPECS[port][0]}#xp"
+        stability = checks[f"phase_admissibility.{point}.stability"]
+        saturation = checks[f"phase_admissibility.{point}.saturation"]
+        t = points[f"S{stream}"].temperature
+        t_ref = Decimal(STREAMS[stream]["T_K"])
+        print(f"   {point}: stability {stability.value!r}, saturation {saturation.value!r}; "
+              f"T{stream} {t!r} (rel {abs(Decimal(t) - t_ref) / t_ref:.2e})")  # fmt: skip
+        assert stability.result == saturation.result == "pass"
+        assert float(stability.value).hex() == float(saturation.value).hex()
+        assert abs(float(stability.value)) <= EDGE_TM
+        assert _within(t, t_ref)
 
 
 # -- (4) a split without a member ----------------------------------------------------------------

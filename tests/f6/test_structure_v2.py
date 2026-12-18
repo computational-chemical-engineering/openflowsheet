@@ -231,7 +231,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: -> 3fceeeca (W3-WO3a-R, the βP point, W3 rulings §17.5 (v): `phase/multiphase.py`,
 #: `phase/flash.py`, `phase/types.py`, `material/model.py`, `units_v2/compile.py`; old 76de5411;
 #: `docs/W3_DECISIONS.md` "W3-WO3a-R").
-COMPILER_SHA256_PIN = "3fceeeca05ec9dfd8049377045cf7730092c4f81ea66ca77728d603c3531f5f2"
+#: -> 9facce4f (W3-S2-WO, the claimed opening at a β edge, W3 rulings §20.5: `phase/flash.py`;
+#: old 3fceeeca; `docs/W3_DECISIONS.md` "W3-S2-WO").
+COMPILER_SHA256_PIN = "9facce4f7d91864773ba4e69a38bd591df8bd0e0fd44ea4ebbb4302bb1bbcade"
 
 
 def test_the_compiler_digest_is_pinned() -> None:
