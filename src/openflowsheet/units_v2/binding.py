@@ -213,6 +213,18 @@ def _reacting(
     return frozenset(found)
 
 
+def _set_unbuilt(reaction_set: Mapping[str, Any], referenced: set[str]) -> Coded | None:
+    """A reaction set's refusal: `expression:<id>` for an `expression` kinetics body; a set
+    with kinetics, or one no reacting unit references, the lowering's code (DECISION F8-FR1-1);
+    a kinetics-free set a reacting unit references is admitted (Amendment 9-1)."""
+    kinetics = reaction_set.get("kinetics")
+    if isinstance(kinetics, Mapping) and kinetics.get("kind") == "expression":
+        return _unavailable(f"expression:{reaction_set['id']}", "F6-WO3")
+    if kinetics is not None or reaction_set["id"] not in referenced:
+        return _unavailable(f"reaction_set:{reaction_set['id']}", "F6")
+    return None
+
+
 def _unbuilt(document: Mapping[str, Any], reacting: frozenset[str] = frozenset()) -> list[Coded]:
     """The constructs the route does not build (module docstring); `reacting` holds the ids of
     the instances whose manifest declares `reactions` (ADR 0065 Amendment 9-1): their
@@ -224,15 +236,11 @@ def _unbuilt(document: Mapping[str, Any], reacting: frozenset[str] = frozenset()
         if instance["id"] in reacting
         for name in instance.get("references", ())
     }
-    found = []
-    for reaction_set in document.get("reaction_sets", []):
-        kinetics = reaction_set.get("kinetics")
-        if isinstance(kinetics, Mapping) and kinetics.get("kind") == "expression":
-            found.append(_unavailable(f"expression:{reaction_set['id']}", "F6-WO3"))
-        elif kinetics is not None or reaction_set["id"] not in referenced:
-            # A set with kinetics, or one no reacting unit reads (DECISION F8-FR1-1): the
-            # lowering's code.
-            found.append(_unavailable(f"reaction_set:{reaction_set['id']}", "F6"))
+    found = [
+        refused
+        for reaction_set in document.get("reaction_sets", [])
+        if (refused := _set_unbuilt(reaction_set, referenced)) is not None
+    ]
     for instance in document["instances"]:
         if "template" in instance:
             found.append(_unavailable(f"template:{instance['id']}", "F6-WO8"))
@@ -351,8 +359,6 @@ def _owned_variables(
         _builder,
         _parameter,
         _parameter_refusals,
-    )
-    from openflowsheet.application.v2_instances import (
         bound_reactions,
         referenced_reactions,
         references_refusals,

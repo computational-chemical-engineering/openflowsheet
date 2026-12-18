@@ -390,6 +390,21 @@ def _choice(declared: Mapping[str, Any]) -> bool:
     )
 
 
+def _admitted(
+    found: Mapping[str, Any] | None, entry: Any, reactions: Sequence[Mapping[str, Any]]
+) -> bool:
+    """Whether `entry` is a value of the declared parameter `found` (`_parameter_refusals`)."""
+    if found is None:
+        return not isinstance(entry, str) and not indexed(entry)
+    if "values_from" in found["domain"]:
+        return key_admitted(entry, reactions)
+    if found.get("index") == "carried":
+        return indexed(entry)
+    if isinstance(entry, str):
+        return _choice(found) and entry in found["domain"]["values"]
+    return not _choice(found) and not indexed(entry)
+
+
 def _parameter_refusals(
     manifest: Mapping[str, Any],
     instance: Mapping[str, Any],
@@ -405,16 +420,7 @@ def _parameter_refusals(
     declared = {p["name"]: p for p in manifest.get("parameters") or ()}
     refusals = []
     for name, entry in instance["parameters"].items():
-        found = declared.get(name)
-        if found is not None and "values_from" in found["domain"]:
-            admitted = key_admitted(entry, reactions)
-        elif found is not None and found.get("index") == "carried":
-            admitted = indexed(entry)
-        elif isinstance(entry, str):
-            admitted = found is not None and _choice(found) and entry in found["domain"]["values"]
-        else:
-            admitted = (found is None or not _choice(found)) and not indexed(entry)
-        if not admitted:
+        if not _admitted(declared.get(name), entry, reactions):
             refusals.append(
                 Coded("parameter_quantity_invalid", {"instance": instance["id"], "parameter": name})
             )
@@ -513,45 +519,18 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         if isinstance(builder, Coded):
             refusals.append(builder)
             continue
-        manifest = registry.resolve("unit_model", model_id, instance["model"]["version"])
-        payload = manifest.document["payload"]
-        reactions = referenced_reactions(document, instance)
-        ports: dict[str, list[ConnectionLayout]] = {}
-        inlets: list[str] = []
-        outlets: list[str] = []
-        for connection in document["connections"]:
-            if connection["kind"] != "material":
-                continue
-            for end in ("from", "to"):
-                if connection[end].get("instance") == instance["id"]:
-                    ports.setdefault(connection[end]["port"], []).append(layouts[connection["id"]])
-                    (outlets if end == "from" else inlets).append(connection["id"])
-        invalid = _parameter_refusals(payload, instance, reactions)
-        invalid.extend(
-            references_refusals(document, instance, payload, [carried[c] for c in inlets + outlets])
-        )
-        if invalid:
-            refusals.extend(invalid)
-            continue
-        # A carried index that names two amounts alike (two substreams carrying one component)
-        # cannot name one row per amount: the unit is refused typed (F5-WO2b section 6).
-        ambiguous = [
-            _unavailable(f"carried_index:{c}", "design-lane")
-            for c in (*inlets, *outlets)
-            if len(set(carried[c])) != len(carried[c])
+        payload = registry.resolve("unit_model", model_id, instance["model"]["version"]).document[
+            "payload"
         ]
-        if ambiguous:
-            refusals.extend(r for r in ambiguous if r not in refusals)
-            continue
-        order, single = _unit_carried([layouts[c] for c in inlets + outlets])
-        invalid = carried_refusals(instance, payload, order if single else None)
+        reactions = referenced_reactions(document, instance)
+        ports, inlets, outlets = _unit_ports(document, instance["id"], layouts)
+        connected = [layouts[c] for c in inlets + outlets]
+        invalid, order = _instance_refusals(document, instance, payload, reactions, connected)
         if invalid:
-            refusals.extend(invalid)
+            refusals.extend(r for r in invalid if r not in refusals)
             continue
-        parameters = {n: _parameter(n, e) for n, e in instance["parameters"].items()}
         parameters = {
-            n: {c: v[c] for c in order} if isinstance(v, Mapping) else v
-            for n, v in parameters.items()
+            n: _in_order(_parameter(n, e), order) for n, e in instance["parameters"].items()
         }
         unit = builder(parameters)
         binding = UnitBinding(
@@ -601,6 +580,56 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     if refusals:
         raise V2RunRefusedError(refusals)
     return _Topology(layouts, tuple(units), tuple(terms), forms, kinds, specifications, seeds)
+
+
+def _unit_ports(
+    document: Mapping[str, Any], instance: str, layouts: Mapping[str, ConnectionLayout]
+) -> tuple[dict[str, list[ConnectionLayout]], list[str], list[str]]:
+    """The instance's material connections by port (document order), its inlet and its outlet
+    connection ids."""
+    ports: dict[str, list[ConnectionLayout]] = {}
+    inlets: list[str] = []
+    outlets: list[str] = []
+    for connection in document["connections"]:
+        if connection["kind"] != "material":
+            continue
+        for end in ("from", "to"):
+            if connection[end].get("instance") == instance:
+                ports.setdefault(connection[end]["port"], []).append(layouts[connection["id"]])
+                (outlets if end == "from" else inlets).append(connection["id"])
+    return ports, inlets, outlets
+
+
+def _instance_refusals(
+    document: Mapping[str, Any],
+    instance: Mapping[str, Any],
+    payload: Mapping[str, Any],
+    reactions: Sequence[Mapping[str, Any]],
+    connected: Sequence[ConnectionLayout],
+) -> tuple[list[Coded], tuple[str, ...]]:
+    """The instance's refusals before its unit is built, in three stages (the first that refuses
+    decides), and the unit's carried order: its parameters and its reaction references (ADR 0065
+    Amendment 9-1 to 9-3); a carried index that names two amounts alike (two substreams carrying
+    one component) cannot name one row per amount (F5-WO2b section 6); a carried-indexed
+    parameter against the unit's carried index (Amendment 9-3)."""
+    carried = [carried_index(layout) for layout in connected]
+    invalid = _parameter_refusals(payload, instance, reactions)
+    invalid.extend(references_refusals(document, instance, payload, carried))
+    order, single = _unit_carried(connected)
+    if not invalid:
+        invalid = [
+            _unavailable(f"carried_index:{layout.connection}", "design-lane")
+            for layout, index in zip(connected, carried, strict=True)
+            if len(set(index)) != len(index)
+        ]
+    if not invalid:
+        invalid = carried_refusals(instance, payload, order if single else None)
+    return invalid, order
+
+
+def _in_order(value: ParameterValue, order: Sequence[str]) -> ParameterValue:
+    """A carried-indexed parameter's values in the unit's carried order (Amendment 9-3)."""
+    return {c: value[c] for c in order} if isinstance(value, Mapping) else value
 
 
 def _unit_carried(layouts: Sequence[ConnectionLayout]) -> tuple[tuple[str, ...], bool]:
