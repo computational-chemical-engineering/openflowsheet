@@ -175,7 +175,9 @@ class IsothermParameters:
 
 def spreading_pressure(loading: Array, q_sat: Array) -> Array:
     """ψ [mol/kg] at N points from the loadings q (N, m) and capacities q_sat (m,): the IAST root
-    of Φ(ψ) = 0 (module docstring); NaN where Σθ ≥ 1 or a loading is ≤ 0."""
+    of Φ(ψ) = 0 (module docstring); NaN where Σθ ≥ 1 or a loading is ≤ 0. Raises
+    `IsothermRefusedError` (`construct_unavailable`) when an iterate still moves after
+    `_NEWTON_STEPS` steps (review N2; about six are used, the worst seen 18)."""
     theta = (loading / q_sat).sum(axis=1)
     inside = (theta < 1.0) & np.all(loading > 0.0, axis=1)
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -188,9 +190,13 @@ def spreading_pressure(loading: Array, q_sat: Array) -> Array:
         slope = (loading * np.exp(-psi[:, None] / q_sat) / q0**2).sum(axis=1)
         rising = np.minimum(np.fmax(psi + phi / slope, psi), high)
         if np.array_equal(rising, psi, equal_nan=True):
-            break
+            return psi
         psi = rising
-    return psi
+    # review N2: an iterate still moving at the cap is no root (DECISION PRISMA-FIX2-3)
+    raise IsothermRefusedError(
+        "construct_unavailable",
+        {"construct": f"isotherm:{KIND}:psi_newton_cap", "foundation": "design-lane"},
+    )
 
 
 @dataclass(frozen=True, slots=True)

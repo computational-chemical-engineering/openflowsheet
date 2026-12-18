@@ -31,6 +31,7 @@ sys.path.insert(0, str(ROOT / "tests" / "f5"))
 
 from test_f2_revision_v2 import _patched, _refusal, context  # noqa: E402
 
+from openflowsheet.methods import isotherm  # noqa: E402
 from openflowsheet.methods.isotherm import (  # noqa: E402
     KIND,
     AdsorbedMethod,
@@ -401,6 +402,21 @@ def test_ln_f_finite_near_saturation_at_unequal_capacities() -> None:
     values = m.evaluate(m.phase, np.array([298.15]), np.array([101325.0]), n)
     assert values.present.tolist() == [[True]]
     assert np.isfinite(ln_fugacity(values, np.array([101325.0]), n)[0, 0]).all()
+
+
+def test_n2_the_psi_newton_cap_is_a_typed_refusal(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review N2: an iterate still moving at the step cap is refused `construct_unavailable`
+    (`isotherm:langmuir-iast-v1:psi_newton_cap`, design-lane), never returned; at the
+    production cap the same state (N1's, Σθ within about 1e-15 of 1) converges."""
+    loading, q_sat = np.array([[0.5, 499.0]]), np.array([1.0, 1000.0])
+    assert np.isfinite(spreading_pressure(loading, q_sat)).all()
+    monkeypatch.setattr(isotherm, "_NEWTON_STEPS", 1)
+    with pytest.raises(IsothermRefusedError) as raised:
+        spreading_pressure(loading, q_sat)
+    assert (raised.value.code, raised.value.params) == (
+        "construct_unavailable",
+        {"construct": f"isotherm:{KIND}:psi_newton_cap", "foundation": "design-lane"},
+    )
 
 
 def test_other_kind_refused() -> None:
