@@ -119,15 +119,21 @@ def test_e_f6_9_gen_on_the_builtin_registry(
     # registration row (X08 registration §4) joined. W3-WO2b: `std.conversion_reactor`'s
     # registration row (W3 registration §2.1) joined; its case is not generated on the
     # one-component probe material (`min_components` 2, DECISION W3-WO2b-4) but hand-built on
-    # R-100 (`tests/w3/test_conversion_reactor.py`).
-    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 12 std units, ")
+    # R-100 (`tests/w3/test_conversion_reactor.py`). W3-WO3b: `std.component_separator`'s
+    # registration row (W3 registration §2.2) joined; its coverage specifications are derived
+    # (`vapor_fraction`), so its case is hand-built on T-100 (DECISION W3-WO3b-5,
+    # `tests/w3/test_component_separator.py`).
+    assert line.startswith("zero_flow_coverage --check: PASS, 12 cases of 13 std units, ")
     assert (
         "judged 68 (42 with failing mole rows), infeasible 0, failed 0; "
-        "sheet §4.10 10 of 10 rows matched; registration rows 2 of 2 matched; "
+        "sheet §4.10 10 of 10 rows matched; registration rows 3 of 3 matched; "
     ) in line
     assert "§4.10 pid out of scope: std.pid is F6-WO7's" in line
     assert "not generated (min_components above the probe material's components): " in line
-    assert line.split("components): ", 1)[1].startswith("std.conversion_reactor; log ")
+    assert line.split("components): ", 1)[1].startswith(
+        "std.conversion_reactor; not generated (coverage specifications on derived targets): "
+        "std.component_separator; log "
+    )
 
 
 def test_e_f6_9_gen_names_a_missing_form(monkeypatch: pytest.MonkeyPatch) -> None:

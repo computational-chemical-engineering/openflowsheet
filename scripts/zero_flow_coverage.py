@@ -128,7 +128,7 @@ SHEET_4_10: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] 
 #: row (`docs/derivations/X08-decanter-registration.md` §4, `DEC-*` with the routed ports {vapor,
 #: light, heavy}; one inlet connection, as the flash's, DECISION F6-W5b4a-1), and W3
 #: registration §2.1's reactor row (`docs/derivations/W3-seider-vcm-registration.md`, as amended
-#: by W3-S1), in the same words.
+#: by W3-S1), and its §2.2 separator row, in the same words.
 REGISTRATION_ROWS: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], str]]] = {
     "std.decanter": (
         (
@@ -143,6 +143,11 @@ REGISTRATION_ROWS: Final[Mapping[str, tuple[tuple[str, ...], Mapping[str, str], 
     "std.conversion_reactor": (
         ("outlet -> rx_energy (label first_inlet)",),
         {"outlet": "unit_code"},
+        "T_spec",
+    ),
+    "std.component_separator": (
+        ("top -> sep_energy (label first_inlet)", "bottom -> sep_energy (label first_inlet)"),
+        {"top": "unit_code", "bottom": "unit_code"},
         "T_spec",
     ),
 }
@@ -462,6 +467,11 @@ OUT_OF_SCOPE: Final = {"pid": "std.pid is F6-WO7's: not registered, no row gener
 #: here; their E-F6-9 case is hand-built on their own registration's components (DECISION
 #: W3-WO2b-4: `std.conversion_reactor` on W3.1a's R-100, `tests/w3/test_conversion_reactor.py`).
 NOT_GENERATED: Final = "min_components above the probe material's components"
+#: Units whose `coverage.specifications` target a derived quantity (an X-form row on a connection,
+#: sheet C3) are not generated either: this generator pins variables only. Their E-F6-9 case is
+#: hand-built on their registration's case (DECISION W3-WO3b-5: `std.component_separator` on
+#: W3.1a's T-100, `tests/w3/test_component_separator.py`).
+DERIVED_TARGETS: Final = "coverage specifications on derived targets"
 
 
 def _probe() -> tuple[Any, Any]:
@@ -657,6 +667,22 @@ def _too_few(coverage: Mapping[str, Any], entry: Mapping[str, Any]) -> bool:
     return int(coverage.get("min_components", 1)) > len(entry["components"])
 
 
+def _derived(coverage: Mapping[str, Any]) -> bool:
+    """`DERIVED_TARGETS`: a coverage specification targets something other than a variable."""
+    return any(set(spec["target"]) != {"variable"} for spec in coverage["specifications"])
+
+
+def derived_targets(registry: Any) -> list[str]:
+    """The registered v2 `std.*` units `generated_cases` leaves out (`DERIVED_TARGETS`)."""
+    return sorted(
+        unit.id
+        for unit in registry.descriptors(("unit_model",))
+        if unit.id.startswith("std.")
+        and unit.payload.get("coverage") is not None
+        and _derived(unit.payload["coverage"])
+    )
+
+
 def not_generated(registry: Any, bases: Mapping[str, Any]) -> list[str]:
     """The registered v2 `std.*` units `generated_cases` leaves out (`NOT_GENERATED`)."""
     entry = bases.get(METHOD)
@@ -689,6 +715,8 @@ def generated_cases(registry: Any, bases: Mapping[str, Any]) -> tuple[list[Case]
             problems.append(f"{unit.id}: bases entry {METHOD} lacks state {coverage['feed']}")
         elif _too_few(coverage, entry):
             continue  # NOT_GENERATED: not meaningful on the probe material
+        elif _derived(coverage):
+            continue  # DERIVED_TARGETS: hand-built (DECISION W3-WO3b-5)
         else:
             state = entry["states"][coverage["feed"]]
             cases.extend(
@@ -707,6 +735,7 @@ def check(log: Path) -> int:
     bases = coverage_matrix.load_bases(BASES)
     cases, problems = generated_cases(registry, bases)
     skipped = not_generated(registry, bases)
+    derived = derived_targets(registry)
     lines, judged, unbalanced, infeasible, failed = [], 0, 0, 0, 0
     for case in cases:
         report = run([case])
@@ -740,6 +769,8 @@ def check(log: Path) -> int:
     scope = "; ".join(f"§4.10 {row} out of scope: {why}" for row, why in OUT_OF_SCOPE.items())
     if skipped:
         scope += f"; not generated ({NOT_GENERATED}): {', '.join(skipped)}"
+    if derived:
+        scope += f"; not generated ({DERIVED_TARGETS}): {', '.join(derived)}"
     detail = f"; {len(problems)} problems: {' | '.join(problems)}" if problems else ""
     print(
         f"zero_flow_coverage --check: {verdict}, {len(cases)} cases of {len(manifests)} std units, "
