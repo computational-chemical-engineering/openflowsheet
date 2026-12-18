@@ -4706,3 +4706,18 @@ it. P1 code complete; next PERF-6.
 - 2026-12-18 01:02Z: card `ofs-line07-prisma-r1` signed A 01:00:37Z; orchestrator VERIFIED on A's action text; both
   sentences appended verbatim (ADR 0062 PRISMA-A2, ADR 0061 Am. 2) on wp/PRISMA a705632b; `executed` written (card v5).
   PrISMa next: WO2 (opus), after a slot frees (X09-FIX and X17-FIX2 running).
+- 2026-12-18 01:20Z: **X09-FIX PASS** (opus-engineer, ~222k tokens, head 8f0f01e6; code 74ec881e). M1: CH4 PH
+  1e5/5e5/1e6, CH4 PS 2e6->5e5 (212.19966933476033 K), NH3 PH 10 Pa: route = core within (γ), discrete equal, 13-16
+  evals vs 65-164; N2/CH4 PBETA, NH3 TBETA out of box -> the core's typed out-of-box FlashError; new
+  tests/x09/test_x09_out_of_box.py 20 (18 fail on 9ffba832). S1: N2 53->14, Ar 54->15, NH3 1.5e7 57->14 evals, answers
+  bitwise over 22 cases. Codehealth multiphase.py 564.8 -> 542.8 (below 9ffba832); +25.0 over main logged X09-FIX-4
+  (CH07). Re-take 74ec881e: COMPILER_SHA256_PIN 93fb7943 -> 0c8e9186, PERF F1 97ddf10f -> 8e3d6af0, F5D 667c4287 ->
+  0a68b70d (model_version only; x_sha256 unchanged; no served digest or F0 row). x09 115; f5 667; f6 588/1 xfail;
+  surface 2545; F0 PASS; registry, ruff clean; manifest evidence/X09/74ec881e (tested, 7 limitations); HARVEST_SIZE
+  (134, 1361, 193). Readings kept (revertible): X09-FIX-2 (out-of-box PH/PS steps `none`), -3 (±1 % P_c two-sided), N1
+  clamp of `_one_phase` start. Orchestrator rerun: out_of_box 20 passed; F0 PASS. ADR 0064 Am. 7 already Accepted
+  (x09-fl1). Next for X09: after X11 lands on main, merge main into wp/X09 (regenerate pins/harvest, never hand-merge),
+  push, CI, merge under the standing approval.
+- 2026-12-18 ~01:35Z: launched PRISMA-WO2 (opus-engineer, `docs/briefs/LINE07-PRISMA-WO2.md`, wp/PRISMA a705632b):
+  part 1 §11 WO2 (A9-A15, A20, PH/TP timing), part 2 R1-0 wiring (A22, A23, A27 equality). Beside X17-FIX2 (two agents,
+  both on the 0.7 merge path).
