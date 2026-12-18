@@ -4932,3 +4932,8 @@ it. P1 code complete; next PERF-6.
   schemas/units.json); `tests/test_x04*.py` 627 passed; whole-tree ruff clean. Old run cancelled; CI 50283279375 at
   07146909 (waiter polls 300 s).
 - W3-WO3a launched (opus-engineer, brief docs/briefs/LINE07-W3-WO3a.md, wp/W3 7be63753).
+- 12-18 ~11:45Z: **W3-WO3a STOP judged valid** (wp/W3 2bb3f34b, docs only; STOP W3-WO3a-S1). Am. 9 row 3's premise
+  (PBETA below the material layer) holds only at C_active = 1 (X09-WO2-1) or with a caller-chosen phase on a split
+  face; the sheet split-face interior β is refused (F5-W2c2-F3); multicomponent single face has no β token. The
+  solver answers with hand-given roots (stream 12 366.7224269750448 K, rel 0.0 vs VCM.A7; stream 7 rel 1.3e-16 with
+  a liquid-rich seed). Ruling brief docs/briefs/LINE07-W3-WO3a-S1.md (specifier; probes beside it), launched.
