@@ -108,7 +108,14 @@ from openflowsheet.phase.indicators import (
     tracked_indicators,
 )
 from openflowsheet.phase.labels import candidates_of, label
-from openflowsheet.phase.multiphase import FaceFlash, Slot, implicit_rows, solve_set, test_set
+from openflowsheet.phase.multiphase import (
+    FaceFlash,
+    Slot,
+    carries,
+    implicit_rows,
+    solve_set,
+    test_set,
+)
 from openflowsheet.phase.reuse import EXACT_REUSE, freeze
 from openflowsheet.phase.stability import stability
 from openflowsheet.phase.types import (
@@ -1116,6 +1123,7 @@ class MaterialModel:
             if isinstance(result, str):
                 raise DomainError(f"{point.point_id}: {slot.phase.render()}: {result}")
             d_n = [[float(rows.amounts[k, c, j]) for j in order] for c in range(count)]
+            held = carries(provider.face, slot.model)
             phase_amounts.append(tuple(float(a) for a in slot.n))
             phase_rows.append(tuple(tuple(r) for r in d_n))
             # the channel's h_p (ruling 5) first, every slot, by `<family>.h`'s own partials
@@ -1128,8 +1136,9 @@ class MaterialModel:
                 if not (channel or mixture or named):
                     continue
                 y, y_t, y_p, y_n = output_partials(provider, output, family, result, slot.n, t)
+                terms = _held_terms(held, y_n)
                 row = [
-                    sum(y_n[c] * d_n[c][j] for c in range(count))
+                    sum(y_n[c] * d_n[c][j] for c in terms)
                     + y_t * d_t[j]
                     + (y_p if j == is_p else 0.0)
                     for j in range(width)
@@ -1553,6 +1562,14 @@ def _saturated(tm_min: float | None, inputs: Sequence[float], count: int) -> boo
     """`_degenerate`'s rule on a scalar test's `tm_min` (`open`'s and `open_claimed`'s)."""
     support = sum(1 for amount in inputs[:count] if amount != 0.0)
     return support == 1 and tm_min == 0.0
+
+
+def _held_terms(held: Sequence[bool], y_n: Sequence[float]) -> list[int]:
+    """The components whose partial enters a slot's output row: every one except a component
+    outside the slot's support whose partial is NaN (an adsorbed method's fluid fields over its
+    sorbent, `isotherm._widen`); the slot holds none of it, so its amount row is zero and the term
+    is absent, as `multiphase.carries` drops it in the flash (DECISION PRISMA-FIX2-2)."""
+    return [c for c, d in enumerate(y_n) if held[c] or not math.isnan(d)]
 
 
 def _dormant(inputs: Sequence[float], count: int) -> bool:
