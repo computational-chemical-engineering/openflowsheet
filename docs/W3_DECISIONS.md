@@ -2120,3 +2120,24 @@ classifier refused the re-pin of `COMPILER_SHA256_PIN` in `tests/f6/test_structu
 re-pinned; no commit of step 1 or 2. Decision needed from the orchestrator: accept the re-measured values (§21.5 says
 "the WO re-measures at its own head") or supply the prototype's exact source text. Remaining work after that: A3 yaml
 entries and register R-1122, `coverage_matrix --write`, tests A4 to A7, suites, F0, mutations, step 2 (A9).
+
+**Corrigendum applied (DECISION LINE07-W3-S3-WO-1).** Step 1 a101e9fc, step 2 c4f59f5e. Pins re-measured at the final
+tree: `registry_sha256` eb5b3805 -> e7f88dc5f79e849c013f824dc683785fa2ad75f61350f3ba5df5470f2d979480; `COMPILER_SHA256_PIN`
+9facce4f -> f120257c48ed7ede6e47f0fda9619d3b1f20df607dc0b12dcdd50fa51a6432de (both source-byte hashes; the two table
+digests equal the prototype's, no other table moved). A1: `coverage_matrix --check` clean, 54 admitted/54 VERIFIED, classes
+54/5/19/52/26. A2: 156 rows, exactly the four delegating separator rows differ from 1959da81's. A4: 5 methods pass.
+A5: the six names. A6/A7: the waiting tests pass with 54 / 54 / (built 1, limitation 5) / "5 admitted cases not VERIFIED".
+A8: F0 PASS (M1 50/50, M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42);
+`registry_builtin --check` clean (97), `zero_flow_coverage --check` PASS, `doc_pages --check` up to date; suites: tests/f5
+689 passed, 1 skipped, 13 xfailed; tests/f6 + tests/w3 + f1 identity/legacy/registry_core 1035 passed, 2 xfailed;
+tests/x09 + tests/x08 160 passed; surface (t07, t08_w2, m07a_surface_chain) 2555 passed, 28 skipped. A9: `--check` PASS,
+counts.committed 54/5/19/52/26, moved = 4 (flash:PBETA). ruff check and format clean over the whole tree.
+**DECISION W3-S3-WO-2** (code health): `src/openflowsheet/std/__init__.py` debt 0.0 -> 1.0 (codehealth diff vs 1959da81)
+from `descriptor`'s new `requires` keyword that §21.7 prescribes (parameter count); paydown: fold `descriptor`'s
+arguments into a spec object with the next `std` refactor. Alternative: none within §21.7. Reversible by: dropping the keyword.
+**Mutations** (each once, reverted): (i) `flash:PBETA` on pr-c1: A4 fails at pr-c1 (compile bypassing admission passes
+where the refusal is expected); A1 fails C6 ("1 admitted case not VERIFIED: separator@pr-c1"), C7 stale (pr-c1, flash:PBETA).
+(ii) token dropped from cubic.pr-v1: A4 fails at cubic.pr-v1 (the first "iff" asserted, admission), A1 fails C7 ("matched by 0
+entries" at cubic: 53 admitted, 20 limitation). (iii) separator's `requires` without the clause: A1 fails C6 four times ("4
+admitted cases not VERIFIED") plus four C7 stale. (iv) one entry removed: A1 fails C7 "matched by 0 entries" (wilson-ig-v2);
+A9 refuses ("one limitations entry for composed.wilson-ig-v2/flash:PBETA").
