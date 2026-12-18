@@ -79,19 +79,21 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 12:55Z): **no agent.** Only **PRISMA CI 50283279375** at wp/PRISMA 07146909 (fix
-PRISMA-CI-1, the x04 reference; started ~11:25Z, about 2.5-5 h). Its waiter shell does not survive into the new
-context's knowledge: check `gh run view 50283279375 --json status,conclusion,jobs` (poll <= 300 s, or start a waiter).
-Green on four legs: merge wp/PRISMA into main (merge commit, standing approval), then on main F0, whole-tree ruff +
-format, `scripts/registry_builtin.py --check`, f1 tests, `tests/test_x04_display_core.py`; push main with
+Running at this write (12-18 ~15:15Z): **W3-WO3b** (opus-engineer, brief `docs/briefs/LINE07-W3-WO3b.md`, wp/W3
+from 6c910e65: step 0 W3-R5-WO, step 0b W3-F1-WO, then ADR 0065 Am. 9 row 5; Q-R5-2 a STOP on miss). Judge on the
+brief's acceptance; spot-check one row-5 number (e.g. T11 246.71306226037426 K). Then W3 close-out (manifest), W3
+reviewer (batch below), W3 card (batch below), merge main into wp/W3 (after PrISMa lands: x04_reference.json and
+builtin-sha256 regenerate), push, CI, merge.
+**PrISMa CI 50299518602** at wp/PRISMA 35c5a203 (PRISMA-CI-2 mypy fix; the earlier run 50283279375 failed on mypy
+only). A background waiter shell exists but its notice is not known to a new context: check
+`gh run view 50299518602 --json status,conclusion,jobs` (poll <= 300 s). Green on four legs: merge wp/PRISMA into
+main (merge commit, standing approval), then on main F0, whole-tree ruff + format, `scripts/registry_builtin.py
+--check`, f1 tests, `tests/test_x04_display_core.py`; push main with
 `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; remove the prisma
-worktree (PrISMa WO4/A21 waits for the user's Zenodo approval: a later small branch). Red: failing lines only, Opus fix.
-
-**First after the reset (both on W3's critical path, so two at once is allowed):** launch **W3-WO3c**
-(opus-engineer, brief `docs/briefs/LINE07-W3-WO3c.md`, wp/W3 62c68f7a) and **W3-R5** (specifier, brief
-`docs/briefs/LINE07-W3-R5.md`: a `dimensionless` nominal in F6_COMPILED_V1; blocks WO3b's βP case). Then WO3b (ADR
-0065 Am. 9 row 5, with R5's WO folded in if §18 says so), W3 close-out, reviewer, card, CI, merge. After PrISMa lands
-on main, wp/W3 merges main once more (expect x04_reference.json and builtin-sha256 to need regeneration).
+worktree (PrISMa WO4/A21 waits for the user's Zenodo approval). Red: failing lines only, Opus fix.
+- Done today: W3-WO3c PASS (3e41fe8c), W3-R5 PASS (ca4675d8, §18), W3-F1 PASS (6c910e65, §19).
+- W3 card batch additions: R5 erratum line, Q-R5-1, Q-R5-2; F1's Am. 6 item + decision-1 correction + Am. 9 erratum
+  line (rows 0/0b), Q-F1-1..3. Reviewer batch addition: DECISION W3-WO3c-3 (A11 test edited outside the brief).
 - W3 state: WO2a, WO2c, HR1-WO, **WO3a-S1 ruling (§17), WO3a-R PASS (62c68f7a)**. W3's reviewer batch: HR1-Q2 (21 G2
   pairs in `_early_union`), W3-HR1-WO-2 (phase_check debt), WO3a-R A7 2.46e-7 at stream 7, R-3, R-4, R-6 (codehealth
   +27.9 on touched files), W3-WO2c-3, -5. W3 card batch: §13.1, §14.3, §16.4 ADR 0081 sentence (U-2 (a)), §17.5 texts

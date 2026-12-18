@@ -4988,3 +4988,18 @@ reran tests/w3/test_w3s1_beta_rows.py 6 passed, tests/w3/test_w3s1_beta_point.py
 Finding W3-WO3c-F1 (C = 1 stability row fails on roundoff-negative tm*, stream 14 −4.16e-17) -> ruling W3-F1
 (specifier, brief docs/briefs/LINE07-W3-F1.md) launched; WO3b waits for it. DECISION W3-WO3c-3 (A11 test edited,
 not named in the brief) to W3's reviewer batch.
+
+## W3-F1 judged PASS; W3-WO3b launched (2026-12-18 ~15:15Z)
+
+Specifier ruling 6c910e65 on wp/W3 (docs only: W3 rulings §19, DECISION W3-F1-1 to -3). The failing row is the
+verifier's own C = 1 test (`verify/phase_check.py:1166`, witness on tm* < 0.0), stricter than the solver's −τ_tm.
+F1-a: verifier C = 1 witness rule tm* < −τ_tm at every C = 1 point (edge-only keyed on a state, rejected). F1-b:
+a C = 1 pass with negative tm* carries `near_threshold`. Margins: 1e-7 K two-phase side passes (0.20-0.27 τ_tm),
+1e-6 K fails (1.99-2.72 τ_tm). Identity: nothing moves (measured on a scratch tree: suites equal WO3c's gate, F0).
+W3-F1-WO (W3F1.A1-A7, three mutations) = WO3b step 0b. Spot-check: phase_check.py:1166 reads `tm_min < 0.0`
+as stated; 8 W3F1.A lines in §19. Finding W3-F1-F1 (ADR 0064 Am. 6 "C = 1 keeps |tm| <= τ_tm" true only faceless).
+Card batch adds: Am. 6 new item (C = 1 witness rule and flag), Am. 6 decision 1 correction, Am. 9 erratum line
+(row 5 carries W3-R5-WO and W3-F1-WO as steps 0, 0b); Q-F1-1 (which card; default W3 amendment card), Q-F1-2
+(faceless solver rule to −τ_tm; default no), Q-F1-3 (F1-b flag at C > 1; default no).
+W3-WO3b (opus-engineer, brief docs/briefs/LINE07-W3-WO3b.md, wp/W3 6c910e65) launched: step 0 R5-WO, step 0b F1-WO,
+then ADR 0065 Am. 9 row 5; measures Q-R5-2 (STOP on miss) and Q-S1-2.
