@@ -806,3 +806,8 @@ first-opening fix (sound; a deterministic test added), the manifest form (no sch
 *Decision.* Section 1.4's property names and rules; the catalogue code `isotherm_parameter_invalid(<set>, <key>,
 <property>)` (records.yaml); the rights-register row for `zenodo.11244258` (CC-BY-4.0, conditions = attribution).
 *Migration:* one new code in `released-codes.txt` at release. *Evidence:* A19, A21.
+
+*Addition (the user, Decision Desk `ofs-line07-prisma-r1`, choice A, signed 2026-12-18T01:00:37Z; ruling R1 in
+`docs/derivations/PrISMa-registration.md` section 14).* Isotherm entries carry phase: null (D3's tokens do not include
+SOLID(model=<id>); registration section 14 corrects section 1.4). The core component ids gain solid_cp (constant,
+molar_heat_capacity) and solid_density (constant, mass_density), each on a phase of the s:<form> class.

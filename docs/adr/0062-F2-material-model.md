@@ -450,3 +450,8 @@ Not applied: none of the edits for this ADR.
 `kg`-basis one is refused `construct_unavailable(sorbent_basis:kg)` in 0.7. *Alternative rejected:* `kg` basis now
 (mixes amount kinds inside one slot's n_tot, h and v̂; ADR 0064 D1's rows assume one kind). *Affected:* Q7.R1's NC
 rule gains this exception for stoichiometric frameworks. *Migration:* none. *Evidence:* A11, A16.
+
+*Addition (the user, Decision Desk `ofs-line07-prisma-r1`, choice A, signed 2026-12-18T01:00:37Z; ruling R1 in
+`docs/derivations/PrISMa-registration.md` section 14).* D1 gains three quantity kinds (additive): specific_amount
+mol/kg (0,-1,0,0,1,0,0), reciprocal_pressure 1/Pa (1,-1,2,0,0,0,0), mass_density kg/m3 (-3,1,0,0,0,0,0); exclusive
+lower bounds none, none and 0.
