@@ -80,6 +80,7 @@ values, then `utility`, `controller`, `shaft`, `relief_device`), read from
 decisions S2-1, S18a-1 to S18a-3): `std.feed`, `std.sink`, `std.turbine`, `std.valve` (F6-W5b1),
 `std.splitter` (F6-W5b1b), `std.mixer`, `std.heater` (F6-W5b2), `std.pump`, `std.compressor`
 (F6-W5b3), `std.flash` (F6-W5b4a), `std.decanter` (X08-WO2), `std.conversion_reactor` (W3-WO2b),
+`std.component_separator` (W3-WO3b),
 each read from its module's own descriptor constant (`STD_UNITS`), which the unit's declaration
 hashes, so the registered entry and the declaration's `model` cannot differ. Status `implemented`
 until F6's close-out; stability `preview` (the kind's v2 form while ADR 0065 is Proposed, ADR 0060
@@ -848,6 +849,7 @@ STD_UNITS: Final = (
     ("openflowsheet.std.flash", "DESCRIPTOR"),
     ("openflowsheet.std.decanter", "DESCRIPTOR"),
     ("openflowsheet.std.conversion_reactor", "DESCRIPTOR"),
+    ("openflowsheet.std.component_separator", "DESCRIPTOR"),
 )
 
 

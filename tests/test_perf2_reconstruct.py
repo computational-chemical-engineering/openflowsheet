@@ -63,6 +63,9 @@ WITH_STAB1_REGISTRY_PIN: Final = "47375d80ed3dc6800e108a8dfd33c2321586cf32958f5f
 #: The unit W3-WO2b registered after PERF-2 (ADR 0065 Amendment 9-7, `std.json`), left out with
 #: STAB1's trial set: the pins above stay the registries without it.
 W3_REACTOR: Final = ("unit_model", "std.conversion_reactor", "1.0.0")
+#: The unit W3-WO3b registered after PERF-2 (Amendment 9-7), left out as the reactor is.
+W3_SEPARATOR: Final = ("unit_model", "std.component_separator", "1.0.0")
+W3_UNITS: Final = frozenset({W3_REACTOR, W3_SEPARATOR})
 #: The data source whose implementation module E0 changed after PERF-2 (DECISION E0-3:
 #: `records/importers/legacy.py`, libyaml parse; built-in pin 7887fe75 -> 84ab0c02): its
 #: `self_sha256` is restored to the P0 sources' value with the method's (DECISION POLE0-CI1-1).
@@ -234,14 +237,15 @@ def test_without_perf2_reproduces_the_prior_registry_pin_and_p0_snapshot() -> No
     # STAB1-WO1 registered `F5-trials-v2` after PERF-2 (ADR 0064 Amendment 5, D2.11; re-taken on
     # wp/STAB1, ADR 0080 D4): the head holds it, so it is left out with PERF-2's own change.
     # E0 changed `legacy-yaml`'s implementation after PERF-2 (DECISION E0-3): restored with it.
-    # W3-WO2b registered `std.conversion_reactor` after PERF-2: left out as STAB1's set is.
-    restored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET, W3_REACTOR}), e0)
+    # W3-WO2b and WO3b registered `std.conversion_reactor` and `std.component_separator` after
+    # PERF-2: left out as STAB1's set is.
+    restored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET, *W3_UNITS}), e0)
     pin = (ROOT / "tests/fixtures/registry/builtin-sha256.txt").read_text("utf-8").strip()
     assert restored["head_registry_sha256"] == pin != PRIOR_REGISTRY_PIN
     assert restored["registry_sha256"] == PRIOR_REGISTRY_PIN
-    with_stab1 = reconstruct.without_perf2(old, frozenset({W3_REACTOR}), e0)
+    with_stab1 = reconstruct.without_perf2(old, W3_UNITS, e0)
     assert with_stab1["registry_sha256"] == WITH_STAB1_REGISTRY_PIN
-    unrestored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET, W3_REACTOR}))
+    unrestored = reconstruct.without_perf2(old, frozenset({STAB1_TRIAL_SET, *W3_UNITS}))
     assert unrestored["registry_sha256"] != PRIOR_REGISTRY_PIN  # E0's move is load-bearing
     import hashlib
 
