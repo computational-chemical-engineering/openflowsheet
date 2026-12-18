@@ -2210,3 +2210,85 @@ attempts 2, iterations [0, 0], wall 16.7 s | untyped LinAlgError in the run`.
   files, debt 187.60 -> 187.60`; vs main: `DIFF FAIL ... 32 touched files, debt 1836.40 -> 1936.30` (the branch's earlier
   W3 work; this WO adds 0).
 - **Decision rule (§6)**: P1 FAIL -> a start-rule defect, fixed in WO2/WO3, probe reruns. Not a Q7 result. Stopped here.
+
+## W3-WO6b (the new units' start rules, W4-F3; W3-WO6-F1; the Q7 probe rerun; Opus; brief `docs/briefs/LINE07-W3-WO6b.md`), 2026-12-18
+
+**Step 1** (cb475667, "W3-WO6b step 1: start rules"). `_start` dispatches the three units through `_STARTS` (model id ->
+branch, each in WO4's `new`-dict form): `_reactor_start` (new), `_heater_start` (new), `_separator_start` (existing).
+- **DECISION W3-WO6b-2** *W4-F3's states as built.* Reactor: n_I,c and ṁ_I ĥ_I summed as the rows take them (the port's
+  connections in connection order, from +0.0), ξ = X·n_I,key/(−ν_key) (ν from `UnitTerms.reactions`, the key from the
+  instance), n_O,c = n_I,c + ν_c·ξ in the outlet's carried order, P = p_spec; ĥ_O in the T mode (a derived spec on
+  the outlet, Q not fixed) Ḣ^XP(n_O, X*, P)/ṁ_O on the detached sibling and Q = Ḣ^XP − ṁ_I ĥ_I; with Q fixed the
+  unit's reseed (ṁ_I ĥ_I + Q)/ṁ_O; a dormant outlet the form's label ĥ_1. Heater T mode: `_unit_code_start`'s amounts
+  and P (the inlet's, as before), then ĥ_O = Ḣ^XP(n, X*, P)/ṁ, Q = Ḣ^XP − ṁ_I ĥ_I (the "reseed at t_spec"; duty mode
+  unchanged). The XP call is `_target_flow`, shared with the separator (same pid `separator_start:<c>`, same
+  arguments, so the separator's bytes are unchanged: measured below). Alternative: a unit `start` member (a D1
+  interface change; W3-WO3b-1's rejected one). Reversible by: reverting cb475667.
+- **Separator against W4-F3** (the branch existed, DECISION W3-WO3b-1). Equal: amounts ξ_c n_I,c / (1 − ξ_c) n_I,c,
+  P = p_top / p_bottom, ĥ from each outlet's derived XP point (PBETA for a β spec). Differs: (1) a dormant outlet
+  takes ĥ_I, not W4-F3's `+0.0`: the forms `top_dormant`/`bottom_dormant` label the outlet `first_inlet` (ĥ = ĥ_I),
+  so ĥ_I is the label row's root; `+0.0` is the feed's D7 `zero` label (a feed has no inlet). (2) An outlet without a
+  derived spec (duty mode) takes ĥ from `sep_energy`, and Q is written (W4-F3 names neither). Kept as built.
+- **Gates** (`tests/w3/test_w3_start_rules.py`, 4 tests): on the VCM case at x0, 47 material rows (T-100, T-101 2C
+  each, R-100, F-100 C + 1, E-101, V-100, E-103 C; C = 5) have residual **exactly 0.0** (worst 0 ulp; bound 4 ulp
+  of the largest single-variable term). E-108 is exempt: its outlet S16 is the declared tear (seed 1.5 x, propagation
+  1.2 x), its mole[EDC] residual 40.31932177777776 is the seed's offset by design (W4-D1). R-100's outlet S3:
+  C2H4 and Cl2 `+0.0` (sign checked), EDC 201.59660888888888. Six T-mode outlets (R-100, F-100, E-101, V-100, E-103,
+  E-108) start with ĥ_O != ĥ_I. Start digests (`scripts/w3/start_digests.py`, 54 admitted cases, 90 s; base run at
+  4f136cef in a detached worktree): **51 bitwise unchanged** (x0, x, status, refusals), including all 50 cases of
+  `evidence/W3/wo4/start-digests-head.json` (5 heater cases in duty mode, the separator case); **3 moved**, all
+  `std.conversion_reactor` (composed.pr-c1-v1, composed.wilson-ig-v2, cubic.pr-v1; added after WO4, so not in the
+  head file): x0 moved because ξ now starts at X·n_key instead of 0; all three stay VERIFIED; result x bitwise equal
+  for pr-c1 and wilson-ig, cubic.pr-v1 one cell of 25 differs by 3.06e-9 abs (1.6e-14 rel), a different Newton path to
+  the same root. No pinned number moved with them (suites below).
+
+**Step 2** (46831a8c, de043117). **DECISION W3-WO6b-1** *A singular fixed-set Newton system is the Newton's
+`FlashError`.* `phase/multiphase._newton`'s step is `_newton_step(jac, r, iterations)`, which turns
+`np.linalg.LinAlgError` into `FlashError("fixed-set Newton: singular step <k>")`, as its step cap (`_MAX_NEWTON`) and
+as `flash.claimed_flash`'s `claimed_rows(<p>: singular)`. `MaterialModel._evaluate_face` maps it to
+`DomainError("<point>: ...")`, which `v2_certificate.capture` records as the point's absent claim; the failed run
+returns LINE_SEARCH_FAILED uncertified. Alternative: catch `LinAlgError` in `_evaluate_face` (would also cover
+`implicit_rows`' solve at multiphase.py:1136, not reproduced here). Reversible by: reverting 46831a8c and de043117.
+Test `tests/w3/test_w3_failed_run_typed.py`: the pre-step-1 start (`_STARTS` patched to the separator only) gives
+outcome LINE_SEARCH_FAILED, status not VERIFIED, and the certificate names `P-100#isen: fixed-set Newton: singular
+step 0`; at cb475667 the same test fails with `numpy.linalg.LinAlgError: Singular matrix` (mutation run).
+`COMPILER_SHA256_PIN` 0245b67b -> 99523b41 (46831a8c) -> **4c026e7a** (de043117; measured; `phase/multiphase.py`).
+- **DECISION W3-WO6b-3** *Code health.* `codehealth diff --base 4f136cef --head de043117`: `DIFF FAIL`, 2 touched
+  files, debt 783.80 -> 787.80: `phase/multiphase.py` 560.9 -> 560.9 (the try in `_newton` first cost +2.3, cognitive
+  149 -> 151; the helper took it back), `application/v2_compiled_run.py` 222.9 -> 226.9: `_reactor_start` +2.0 and
+  `_heater_start` +2.0 (params: the start branches' seven-argument signature that `_STARTS` dispatches, as
+  `_flash_start`, `_separator_start`, `_unit_code_start` at 2.0 each), `_target_flow` +1.0 (six params),
+  `_separator_start` 3.0 -> 2.0. Paydown item: one start context (problem, states, fixed, values) for the five start
+  branches (-10.0). Against main: debt 1836.40 -> 1940.30 (WO6's head 1936.30; this WO +4.0).
+
+**Step 3, the Q7 probe rerun** (run.sh `w3-q7-probe-wo6b` at 46831a8c and `w3-q7-probe-wo6b-2` at de043117; logs
+`~/.cache/line07/w3-q7-probe-wo6b{,-2}.{log,json}`; the two JSON reports equal but for walls). Summary: `P1 PASS P2
+FAIL P3 FAIL P4 met | LINE_SEARCH_FAILED FAILED, attempts 1, iterations [0], wall 29.1 s`.
+- **P1 PASS**: zero cells 54 = the reference's 54, sets equal; worst mole-fraction difference 1.11e-16; totals of
+  streams 4 to 16 against 1.2 x (16: 1.5 x) worst rel 2.22e-16; 14/14 point signatures equal (all FLUID at x0; no
+  point sits on stream 13; the comparison is with the run's end state, not a converged one).
+- **P2 FAIL**: LINE_SEARCH_FAILED, "no trial accepted in 21 steps from alpha = 1.0", 1 attempt, 0 iterations; walls
+  solve 19.8 s, certify 2.4 s, run_v2_compiled 29.1 s (<= 300 s). **P3 FAIL**: n_EDC at 7, 15, 16 = 161.27728711111112,
+  161.27728711111112, 201.59660888888888 (the start; worst 67.2 mol/s from 134.39773925925926); certificate FAILED
+  (E-108 rows, overall energy, P-100 mch_work, valve-10/13 vlv_p). **P4** "met" only vacuously (1 attempt, 0
+  iterations). Notices, as emitted: `reaction_heat_datum` R-100 {C2H4, Cl2, EDC}, F-100 {EDC, HCl, VC} (six).
+- **FINDING W3-WO6b-F1 (design lane; not fixed): the failure is the βP edge's exactness, not the EO solve.** The
+  trace (read-only: the solve run with a kept `Trace`, its trial events): all 21 trials are `invalid_trial`, none an Armijo rejection.
+  α = 1, 0.5: `beta_11#xp: beta 0.9999999999999999 leaves the opened edge 1.0 (the set changed)`; α = 0.25 down to
+  9.5e-7: `beta_12#xp: beta -1.95e-19·(α/0.25) leaves the opened edge 0.0`. The Newton step gives the derived spec's
+  X input `<S>~x[beta]` a rounding-level step (|dβ| about 1e-16 at beta_11, 7.8e-19 at beta_12, where its own spec row
+  has residual 0 and the exact step is 0), and `_edge_solve` (W3 rulings §17.4 items 3, 4) refuses any β that is not
+  bitwise the edge, so no α > 0 can pass. Q-R5-2's "x[β] bitwise β* at every evaluate" held on the unit cases, not on
+  this 16-stream system's LU. Question for the design lane: (a) the step of a spec-pinned X input whose row holds
+  exactly is snapped to 0 (or the X input is held fixed by the Newton core); (b) `_edge_solve` accepts a β within a
+  rounding band of the edge and evaluates at the edge; (c) the β edge's X input leaves the unknowns. My default: (a),
+  narrowest (it changes no converged number). Not built: phase logic and the Newton core are design-lane.
+- **Decision rule (§6)**: P1 PASS, P2 and P3 FAIL -> Q7 fails as registered; the run is recorded `failed`; registered
+  start, tolerances and budgets unchanged. The failure's cause (F1) is outside §6's two alternatives (nested-EO tear
+  vs a globalization change): neither would reach a trial the β edge accepts. Stopped here.
+- **Suites at de043117** (detached worktree, run.sh `w3-wo6b-battery`): tests/f5 689 passed, 1 skipped, 13 xfailed;
+  tests/f6 + tests/w3 + f1 identity/legacy/registry_core 1043 passed, 2 xfailed (1038 + the 5 new; at cb475667 1042);
+  tests/x09 + tests/x08 160 passed; surface (t07, t08_w2, m07a_surface_chain) 2555 passed, 28 skipped; F0 PASS (M1 50/50,
+  M2 61/61, M3 61/61, M4 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42); `registry_builtin --check` clean
+  (97); `coverage_matrix --check` clean (156, 54/54 VERIFIED, classes 54/5/19/52/26); `doc_pages --check` up to date;
+  whole-tree ruff check and format clean (1685 files). No table digest, registry digest, F0 row or outcome moved.
