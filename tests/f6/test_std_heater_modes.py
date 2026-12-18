@@ -50,6 +50,7 @@ from sheet_method import (
 from test_std_heater import BETA_HTR, DUTY, H_HTR, N1, P_R, Q_HTR, T_I, ZERO, SheetHeater, _bits
 
 from openflowsheet.material.model import ClaimedSlot, ClaimedState, StatePointRefusedError
+from openflowsheet.material.scales import PolicyScalesError
 from openflowsheet.registry.tokens import Coded
 from openflowsheet.std.sink import Sink
 from openflowsheet.units import KINDS
@@ -231,26 +232,6 @@ def test_f6s_a4_pure_b_off_saturation_is_not_degenerate() -> None:
     assert certificate.verification_status == "VERIFIED"
 
 
-@pytest.fixture
-def beta_policy(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The sheet's run policy with a nominal and a row tolerance for the `dimensionless` X input
-    and its pin (`F6_COMPILED_V1` carries none; DECISION W3-WO3a-R-5, design-lane question)."""
-    policy = sheet_method.RUN_POLICY
-    monkeypatch.setattr(
-        sheet_method,
-        "RUN_POLICY",
-        dataclasses.replace(
-            policy,
-            scales={**policy.scales, "dimensionless": 1.0},
-            residual_tolerances={
-                **policy.residual_tolerances,
-                "dimensionless": {"absolute": 1e-9, "relative": 0.0, "scale": 1.0},
-            },
-        ),
-    )
-
-
-@pytest.mark.usefixtures("beta_policy")
 def test_f6s_a4_quality_edge_is_refused_typed() -> None:
     """Quality 0 on pure B: the split face's edge is refused typed at the XP point's opening
     (W3 rulings §17.4 item 2: the incipient's family is inactive, Q5.R7)."""
@@ -266,23 +247,51 @@ def test_f6s_a4_quality_edge_is_refused_typed() -> None:
     )
 
 
-def run_quality_b25() -> tuple[Sheet, Any, Any]:
-    """Pure B at quality 0.25, the X input started at its pinned value."""
+def run_quality_b25(beta0: float = 0.25) -> tuple[Sheet, Any, Any]:
+    """Pure B at quality 0.25, the X input started at `beta0` (its pinned value by default)."""
     sheet = mode_sheet(PURE_B, "vapor_fraction", 0.25)
     problem = sheet.problem()
-    values = {**_start_values(problem, PURE_B, 360.0, 0.0), f"{SPEC}~x[vapor_fraction]": 0.25}
+    values = {**_start_values(problem, PURE_B, 360.0, 0.0), f"{SPEC}~x[vapor_fraction]": beta0}
     result = solve_from(problem, start(problem, values))
     assert result.outcome == "CONVERGED", result.message
     return sheet, problem, result
 
 
-@pytest.mark.usefixtures("beta_policy")
 def test_f6s_a4_quality_b25() -> None:
     """Pure B, β = 0.25: ĥ_O = FLS-B25's ĥ (R). The X input starts at its pinned value."""
     _, problem, result = run_quality_b25()
     h = problem.at(ids(problem.topology.layouts["O"])["h"], result.x)
     print(f"\nquality 0.25: h_O {h!r} rel {abs(Decimal(h) - H_B25) / abs(H_B25):.2e}")
     assert abs(Decimal(h) - H_B25) <= Decimal("1e-12") * abs(H_B25)
+
+
+def test_w3r5_a4_policy_without_dimensionless_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """W3R5.A4 (W3 rulings §18.3): a policy without the two `dimensionless` entries is still
+    refused before the solve, `PolicyScalesError` naming the kind."""
+    policy = sheet_method.RUN_POLICY
+    monkeypatch.setattr(
+        sheet_method,
+        "RUN_POLICY",
+        dataclasses.replace(
+            policy,
+            scales={k: v for k, v in policy.scales.items() if k != "dimensionless"},
+            residual_tolerances={
+                k: v for k, v in policy.residual_tolerances.items() if k != "dimensionless"
+            },
+        ),
+    )
+    with pytest.raises(PolicyScalesError, match="'dimensionless'"):
+        mode_sheet(PURE_B, "vapor_fraction", 0.25).problem()
+
+
+@pytest.mark.parametrize("beta0", [0.20, 0.30])
+def test_w3r5_a5_pin_row_floor(beta0: float) -> None:
+    """W3R5.A5 (W3 rulings §18.2): off-pin starts converge onto the pin, x[β] within one ulp of
+    1.0 of β* = 0.25 (measured 0.0)."""
+    _, problem, result = run_quality_b25(beta0)
+    beta = problem.at(f"{SPEC}~x[vapor_fraction]", result.x)
+    print(f"\nstart {beta0}: x[beta] {beta!r}, |x - 0.25| {abs(beta - 0.25)!r}")
+    assert abs(beta - 0.25) <= 2.2e-16
 
 
 def _vapour_moved(by: float) -> Any:
@@ -300,7 +309,6 @@ def _vapour_moved(by: float) -> Any:
     return seam
 
 
-@pytest.mark.usefixtures("beta_policy")
 def test_f6s_a4_quality_b25_certified() -> None:
     """W3S1.V1 (W3 rulings §17.7): the quality case VERIFIED, its βP spec row β* n − n_V within
     `KIND_TOLERANCE["molar_flow"]`; the claim's VAPOR amount moved by 10 × that tolerance fails

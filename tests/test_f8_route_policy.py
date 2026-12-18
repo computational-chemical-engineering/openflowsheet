@@ -45,8 +45,14 @@ ROUTES: tuple[SolvePath, ...] = ("revision_eo", "legacy_eo", "revision_coupled",
 V1_ROUTES = ROUTES[:3]
 #: d4: `policy_sha256(F6_COMPILED_V1)` measured at 3c63504d, before the move (F8 decision SL18d-1).
 #: Moved by X08-R3 (ruling 4: `specific_enthalpy` row tolerance 1e-6 J/kg); before it was
-#: b65f43774381a4de66bf0db336158316051070573146e33fbcc8524199a87184.
-F6_COMPILED_V1_SHA256 = "bff135dba1f525023db8e89c9010fdb7ee3211c7031f1dd5a05ed03f270dd033"
+#: b65f43774381a4de66bf0db336158316051070573146e33fbcc8524199a87184. Moved by W3-R5 (W3 rulings §18:
+#: `dimensionless` nominal 1.0 and row tolerance 1e-9); before it was
+#: bff135dba1f525023db8e89c9010fdb7ee3211c7031f1dd5a05ed03f270dd033.
+F6_COMPILED_V1_SHA256 = "21cc1f669b5a9c95f065744df6de55ac6a8aa8e0ff2db7c45330fb6adc739e18"
+#: W3R5.A1: the document with exactly the two `dimensionless` entries removed is X08-R3's.
+F6_COMPILED_V1_BEFORE_W3R5_SHA256 = (
+    "bff135dba1f525023db8e89c9010fdb7ee3211c7031f1dd5a05ed03f270dd033"
+)
 
 
 def test_the_route_enum_gains_v2_compiled_last() -> None:
@@ -120,6 +126,24 @@ def test_d3_default_on_v2_compiled_is_f6_compiled_v1() -> None:
 
 def test_d4_the_move_moved_no_policy_byte() -> None:
     assert policy_sha256(F6_COMPILED_V1) == F6_COMPILED_V1_SHA256
+
+
+def test_w3r5_a1_dimensionless_entries() -> None:
+    """W3R5.A1 (W3 rulings §18.2): the two `dimensionless` entries, and nothing else moved."""
+    assert F6_COMPILED_V1.scales["dimensionless"] == 1.0
+    assert F6_COMPILED_V1.residual_tolerances["dimensionless"] == {
+        "absolute": 1e-9,
+        "relative": 0.0,
+        "scale": 1.0,
+    }
+    stripped = replace(
+        F6_COMPILED_V1,
+        scales={k: v for k, v in F6_COMPILED_V1.scales.items() if k != "dimensionless"},
+        residual_tolerances={
+            k: v for k, v in F6_COMPILED_V1.residual_tolerances.items() if k != "dimensionless"
+        },
+    )
+    assert policy_sha256(stripped) == F6_COMPILED_V1_BEFORE_W3R5_SHA256
 
 
 @pytest.fixture
