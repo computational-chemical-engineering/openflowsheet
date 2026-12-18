@@ -1,0 +1,18 @@
+{
+  "base": "controller-signals",
+  "set": {
+    "/parameters/0": {
+      "name": "split",
+      "quantity_kind": "dimensionless",
+      "structural": false,
+      "domain": {"min": 0, "max": 1, "integer": false},
+      "manipulable": false,
+      "index": "carried"
+    }
+  },
+  "rule": "carried form: not structural, not manipulable, a material port",
+  "refusal": {
+    "code": "extension_invalid",
+    "pointer": "/parameters/0/index"
+  }
+}

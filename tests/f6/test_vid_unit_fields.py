@@ -54,6 +54,8 @@ def _random_vid(rng: random.Random) -> VariableId:
     owner = _owner(rng)
     if draw < 0.4:  # a specification's value: `p` without index, owned by the specification id
         return VariableId((_uid(rng),), "p")
+    if draw < 0.45:  # a carried-indexed unit parameter's entry (Amendment 9-3): two indices
+        return VariableId(owner, "p", (_uid(rng), _uid(rng)))
     if draw < 2 / 3:  # unit-owned or parameter field: one index, no point, no substream
         return VariableId(owner, rng.choice((*UNIT_FIELDS, *PARAMETER_FIELDS)), (_uid(rng),))
     field = rng.choice(VOLUME_FIELDS)
@@ -86,6 +88,7 @@ def _shared_owner(rng: random.Random) -> tuple[VariableId, ...]:
     return (
         VariableId((shared,), "p"),
         VariableId((shared,), "p", (name,)),
+        VariableId((shared,), "p", (name, name)),
         VariableId((shared,), "x", (name,)),
     )
 
@@ -108,6 +111,7 @@ def test_e_f2_5_extended_unit_owned_ids_render_injectively_and_parse_back() -> N
             assert text.count("~") == 1
             legacy |= _legacy_forms(vid)
             kind = vid.field if vid.point is None and vid.index else vid.field + "*"
+            kind = "p[][]" if vid.field == "p" and len(vid.index) == 2 else kind
             fields[kind] = fields.get(kind, 0) + 1
     print(f"E-F2-5 (unit-owned ids): {len(seen)} distinct, {len(legacy)} legacy, fields {fields}")
     assert len(seen) > 8_000
@@ -117,6 +121,7 @@ def test_e_f2_5_extended_unit_owned_ids_render_injectively_and_parse_back() -> N
         assert fields.get(field + "*", 0) > 200, field  # control-volume fields
     assert fields.get("Q*", 0) > 100  # a connection's `Q` beside the unit's `Q[<port>]`
     assert fields.get("p*", 0) > 200  # a specification's `<S>~p` beside a unit's `p[<name>]`
+    assert fields.get("p[][]", 0) > 200  # and a carried-indexed entry `p[<name>][<c>]` (9-3)
     assert not set(seen) & legacy
 
 
@@ -156,7 +161,7 @@ def test_d4_examples_render_and_parse(vid: VariableId, text: str) -> None:
         "U1@s~xi[r]",  # unit-owned fields are never on a substream
         "U1@s~p[eta]",
         "U1#pt~p[eta]",  # a parameter id has no point
-        "U1~p[a][b]",  # `p` takes one index (a unit's) or none (a specification's)
+        "U1~p[a][b][c]",  # `p` takes one index (a unit's), two (Amendment 9-3) or none
         "S1@s~p",
         "S1#pt~p",
         "C1~z",  # `z` keeps its one index

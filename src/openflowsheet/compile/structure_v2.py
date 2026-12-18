@@ -23,7 +23,9 @@ is not edited: v1's structure document and its digest stay where they are.
 and prose members (`revision_id`, `parent_revision`, `content_hash`, `title`, `description`,
 `provenance`), each instance parameter reduced to its quantity kind (the value and its unit are
 the pin; a structural parameter's value re-enters through the unit's declaration; a choice
-parameter's string, LINE07-X08 ruling 6, stays as given: it selects rows, it pins nothing), and each
+parameter's string, LINE07-X08 ruling 6, and a component parameter's, ADR 0065 Amendment 9-2, stay
+as given: they select rows, they pin nothing; a carried-indexed parameter's map, Amendment 9-4, is
+reduced to its keys, each value to its kind: which amounts are split selects rows), and each
 specification without `value`, `bounds`, `unit`, `tolerance`, `provenance` and `notes` (its target
 and kind stay: a target kind or quantity selects a row). An instance and a connection keep only
 the members that select rows or ids (`_INSTANCE_MEMBERS`, `_CONNECTION_MEMBERS`), and a `sections`
@@ -185,9 +187,7 @@ def configuration_document(revision: Mapping[str, Any]) -> dict[str, Any]:
     }
     for instance in document.get("instances", []):
         instance["parameters"] = {
-            name: quantity
-            if isinstance(quantity, str)
-            else {key: value for key, value in quantity.items() if key == "kind"}
+            name: _configuration_value(quantity)
             for name, quantity in instance.get("parameters", {}).items()
         }
     for key, kept in (("instances", _INSTANCE_MEMBERS), ("connections", _CONNECTION_MEMBERS)):
@@ -203,6 +203,21 @@ def configuration_document(revision: Mapping[str, Any]) -> dict[str, Any]:
         for specification in document.get("specifications", [])
     ]
     return document
+
+
+def _kind(quantity: Mapping[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in quantity.items() if key == "kind"}
+
+
+def _configuration_value(value: Any) -> Any:
+    """An instance parameter's value in the configuration source: a string as given, a quantity
+    reduced to its kind, a carried-indexed map (Amendment 9-3's arm: every member a quantity) to
+    its keys, each with its quantity's kind (Amendment 9-4)."""
+    if isinstance(value, str):
+        return value
+    if value and all(isinstance(member, Mapping) for member in value.values()):
+        return {key: _kind(member) for key, member in value.items()}
+    return _kind(value)
 
 
 def _kept(element: Mapping[str, Any], members: Sequence[str]) -> dict[str, Any]:

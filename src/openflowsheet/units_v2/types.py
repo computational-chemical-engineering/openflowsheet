@@ -30,11 +30,13 @@ if TYPE_CHECKING:
 __all__ = [
     "DECLARATION_FORMAT",
     "BoundConnection",
+    "BoundReaction",
     "CausalUnitModelV2",
     "ContributionV2",
     "Mode",
     "OpeningView",
     "OwnedVariable",
+    "ParameterValue",
     "PointInput",
     "RawRead",
     "ReseedValue",
@@ -80,17 +82,35 @@ class BoundConnection:
     carried: tuple[str, ...]
 
 
+#: An instance parameter's value as a unit's factory and `UnitBinding` take it (D1 as amended by
+#: Amendment 9-3): a quantity in SI, a string (a choice or a component), or a carried-indexed
+#: parameter's values by component in the binding's carried order.
+type ParameterValue = float | str | Mapping[str, float]
+
+
+@dataclass(frozen=True)
+class BoundReaction:
+    """One of an instance's reactions (Amendment 9-1): its id and, for each non-zero coefficient
+    in the binding's carried order, (component, p, q): the coefficient is the rational p / q (ADR
+    0062 D11), used in a row or a check as the double nearest it (`p / q` on Python ints)."""
+
+    id: str
+    stoichiometry: tuple[tuple[str, int, int], ...]
+
+
 @dataclass(frozen=True)
 class UnitBinding:
     """D1: what `declare` reads. `instance` is the instance path (D13); `parameters` the
     validated values by name; `ports` the ordered connections per port; `method_sets` the method
-    set's SHA per side (ADR 0063 D5; one side `main` by default); `mode` the run's."""
+    set's SHA per side (ADR 0063 D5; one side `main` by default); `mode` the run's; `reactions`
+    the instance's reactions (Amendment 9-1; `()` for a unit whose manifest declares none)."""
 
     instance: str
-    parameters: Mapping[str, float | str]
+    parameters: Mapping[str, ParameterValue]
     ports: Mapping[str, tuple[BoundConnection, ...]]
     method_sets: Mapping[str, str]
     mode: Mode
+    reactions: tuple[BoundReaction, ...] = ()
 
     def __post_init__(self) -> None:
         for name in ("parameters", "ports", "method_sets"):

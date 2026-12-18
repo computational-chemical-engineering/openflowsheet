@@ -2521,6 +2521,23 @@ entries:
     examples:
       - params: {connection: S16, key: S16~T}
 
+  # ADR 0065 Amendment 9-1 (card ofs-line07-w3-s1, 2026-12-17; W3-WO2a): a reacting unit's
+  # `references`, `application/v2_instances.py`.
+  - code: references_invalid
+    family: refusal
+    kind: input
+    complete: true
+    title: A unit's reaction references cannot be used
+    args: [instance, reason]
+    params:
+      instance: {type: text, label: unit}
+      reason:   {type: text, label: reason}
+    summary: "The reactions referenced by unit {instance!raw} cannot be used ({reason!raw})."
+    why: "A unit whose model declares reactions takes them from the reaction sets its references name, in that order. Each reference names a reaction set of the revision (unknown); the number of reactions matches the model's multiplicity, and there is at least one (count); no two reactions share an id (duplicate); every component of a reaction is carried by each material connection of the unit (not_carried); every reaction consumes one component and produces another (one_sided)."
+    action: "Correct the references of {instance!raw}, or the reaction sets they name, so that reason {reason!raw} no longer holds."
+    examples:
+      - params: {instance: R1, reason: count}
+
   # ADR 0081 D1 (VS1): the claim the verifier checks, captured from the solver model at x.
   # Emitter: `verify/v2_certificate.py` (reason of the failed `state_point.<point>` row; the
   # point's `phase_admissibility` rows are unsupported with the same code).

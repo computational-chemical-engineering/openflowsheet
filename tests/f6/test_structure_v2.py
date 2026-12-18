@@ -203,6 +203,9 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: Both -> 3f01a2e6 (merge of main 7c958ae5 into wp/W3, W3-MM3: main's `registry/__init__.py`,
 #: `registry/capability.py`, `units_v2/manifest.py` with W3's seven modules above;
 #: `docs/W3_DECISIONS.md` "W3-MM3-1").
+#: -> 61ed3a07 (W3-WO2a, ADR 0065 Amendment 9-1 to 9-4: `units_v2/manifest.py`'s four rules,
+#: `units_v2/types.py`'s `BoundReaction`, `material/vid.py`'s two-index `p`,
+#: `compile/structure_v2.py`'s carried-map reduction; `docs/W3_DECISIONS.md` "W3-WO2a").
 #: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
@@ -213,7 +216,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "3f01a2e6f2f35176a9590f5af2cbbe327adf35c2a6f76fc5021919c464fabbfd"
+COMPILER_SHA256_PIN = "61ed3a0743a780797baa83a1e559f309c022dc93d9583baba97d6f3edd354495"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

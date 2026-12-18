@@ -106,6 +106,14 @@ import numpy as np
 import numpy.typing as npt
 import scipy.sparse as sp
 
+from openflowsheet.application.v2_instances import (
+    bound_reactions,
+    carried_refusals,
+    indexed,
+    key_admitted,
+    referenced_reactions,
+    references_refusals,
+)
 from openflowsheet.compile.casadi_backend import compile_problem
 from openflowsheet.compile.spec import DomainError
 from openflowsheet.compile.structure_v2 import configuration_sha256
@@ -187,6 +195,7 @@ from openflowsheet.units_v2.routing import Assignment, Phase, Routed, route
 from openflowsheet.units_v2.types import (
     BoundConnection,
     OpeningView,
+    ParameterValue,
     RawRead,
     SpecificationRow,
     UnitBinding,
@@ -356,10 +365,16 @@ def _si(name: str, entry: Mapping[str, Any]) -> float:
     return float(value)
 
 
-def _parameter(name: str, entry: Mapping[str, Any] | str) -> float | str:
+def _parameter(name: str, entry: Mapping[str, Any] | str) -> ParameterValue:
     """An instance parameter as the unit's factory takes it: a quantity in SI (`_si`), a choice
-    parameter's string as given (LINE07-X08 ruling 6; `_parameter_refusals` admitted it)."""
-    return entry if isinstance(entry, str) else _si(name, entry)
+    or component parameter's string as given (LINE07-X08 ruling 6, ADR 0065 Amendment 9-2;
+    `_parameter_refusals` admitted it), a carried-indexed parameter's map (Amendment 9-3) as its
+    values in SI by component, in the map's order (`_topology` reorders it to carried order)."""
+    if isinstance(entry, str):
+        return entry
+    if indexed(entry):
+        return {c: _si(f"{name}[{c}]", quantity) for c, quantity in entry.items()}
+    return _si(name, entry)
 
 
 def _choice(declared: Mapping[str, Any]) -> bool:
@@ -375,23 +390,39 @@ def _choice(declared: Mapping[str, Any]) -> bool:
     )
 
 
-def _parameter_refusals(manifest: Mapping[str, Any], instance: Mapping[str, Any]) -> list[Coded]:
-    """The instance's parameters against its manifest (LINE07-X08 ruling 6): a string only on a
-    choice parameter and only one of its `values`; a quantity on a choice parameter, a string on
-    any other parameter, or a string outside `values` is `parameter_quantity_invalid`."""
+def _parameter_refusals(
+    manifest: Mapping[str, Any],
+    instance: Mapping[str, Any],
+    reactions: Sequence[Mapping[str, Any]] = (),
+) -> list[Coded]:
+    """The instance's parameters against its manifest (LINE07-X08 ruling 6; ADR 0065 Amendment
+    9-2, 9-3), `reactions` the instance's (`referenced_reactions`): a string only on a choice
+    parameter and only one of its `values`, or on a component parameter naming a component whose
+    coefficient in the one reaction is negative; a map only on a carried-indexed parameter, which
+    takes nothing else; any other value is `parameter_quantity_invalid`. Then each manifest
+    parameter the instance omits is `parameter_missing` (D2: every parameter is required). The
+    map's members against the unit's carried index are `carried_refusals`'."""
     declared = {p["name"]: p for p in manifest.get("parameters") or ()}
     refusals = []
     for name, entry in instance["parameters"].items():
         found = declared.get(name)
-        values = found["domain"]["values"] if found is not None and _choice(found) else None
-        if isinstance(entry, str):
-            admitted = values is not None and entry in values
+        if found is not None and "values_from" in found["domain"]:
+            admitted = key_admitted(entry, reactions)
+        elif found is not None and found.get("index") == "carried":
+            admitted = indexed(entry)
+        elif isinstance(entry, str):
+            admitted = found is not None and _choice(found) and entry in found["domain"]["values"]
         else:
-            admitted = values is None
+            admitted = (found is None or not _choice(found)) and not indexed(entry)
         if not admitted:
             refusals.append(
                 Coded("parameter_quantity_invalid", {"instance": instance["id"], "parameter": name})
             )
+    refusals.extend(
+        Coded("parameter_missing", {"instance": instance["id"], "parameter": name})
+        for name in declared
+        if name not in instance["parameters"]
+    )
     return refusals
 
 
@@ -419,7 +450,7 @@ class _Topology:
 
 def _builder(
     registry: Registry, model_id: str, version: str
-) -> Callable[[Mapping[str, float | str]], Any] | Coded:
+) -> Callable[[Mapping[str, ParameterValue]], Any] | Coded:
     """The unit's D7 factory, version-exact through the registry (recorded in the run's usage,
     ADR 0060 D8; LINE07 SL-18-R §5.1), or its refusal (DECISION F8-SL18c-2): no factory is
     `construct_unavailable(v2_unit:<model>, F6-WO5)`; any other factory refusal is its own. A
@@ -483,12 +514,8 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
             refusals.append(builder)
             continue
         manifest = registry.resolve("unit_model", model_id, instance["model"]["version"])
-        invalid = _parameter_refusals(manifest.document["payload"], instance)
-        if invalid:
-            refusals.extend(invalid)
-            continue
-        parameters = {n: _parameter(n, e) for n, e in instance["parameters"].items()}
-        unit = builder(parameters)
+        payload = manifest.document["payload"]
+        reactions = referenced_reactions(document, instance)
         ports: dict[str, list[ConnectionLayout]] = {}
         inlets: list[str] = []
         outlets: list[str] = []
@@ -499,6 +526,13 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
                 if connection[end].get("instance") == instance["id"]:
                     ports.setdefault(connection[end]["port"], []).append(layouts[connection["id"]])
                     (outlets if end == "from" else inlets).append(connection["id"])
+        invalid = _parameter_refusals(payload, instance, reactions)
+        invalid.extend(
+            references_refusals(document, instance, payload, [carried[c] for c in inlets + outlets])
+        )
+        if invalid:
+            refusals.extend(invalid)
+            continue
         # A carried index that names two amounts alike (two substreams carrying one component)
         # cannot name one row per amount: the unit is refused typed (F5-WO2b section 6).
         ambiguous = [
@@ -509,6 +543,17 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
         if ambiguous:
             refusals.extend(r for r in ambiguous if r not in refusals)
             continue
+        order, single = _unit_carried([layouts[c] for c in inlets + outlets])
+        invalid = carried_refusals(instance, payload, order if single else None)
+        if invalid:
+            refusals.extend(invalid)
+            continue
+        parameters = {n: _parameter(n, e) for n, e in instance["parameters"].items()}
+        parameters = {
+            n: {c: v[c] for c in order} if isinstance(v, Mapping) else v
+            for n, v in parameters.items()
+        }
+        unit = builder(parameters)
         binding = UnitBinding(
             instance["id"],
             {},
@@ -521,6 +566,7 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
             },
             {"main": material.method_set_sha256},
             "steady",
+            bound_reactions(reactions, order),
         )
         wiring = WiringV2({p: tuple(found) for p, found in ports.items()}, {})
         declaration = unit.declare(binding)
@@ -543,7 +589,7 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
                 tuple(outlets),
                 tuple(v.vid for v in owned if v.role in _WORK_ROLES),
                 tuple(v.vid for v in owned if v.role in _DUTY_ROLES),
-                {n: v for n, v in parameters.items() if not isinstance(v, str)},
+                {n: v for n, v in parameters.items() if isinstance(v, float)},
             )
         )
     specifications, refused = specification_rows(revision)
@@ -555,6 +601,19 @@ def _topology(revision: RevisionV2, material: _Material) -> _Topology:
     if refusals:
         raise V2RunRefusedError(refusals)
     return _Topology(layouts, tuple(units), tuple(terms), forms, kinds, specifications, seeds)
+
+
+def _unit_carried(layouts: Sequence[ConnectionLayout]) -> tuple[tuple[str, ...], bool]:
+    """A unit's carried order (ADR 0065 Amendment 9-1, 9-3): the union of its material
+    connections' carried indices (inlets, then outlets) in first appearance, and whether every
+    one is one component per amount (one substream, no classes)."""
+    order: dict[str, None] = {}
+    single = True
+    for layout in layouts:
+        order.update(dict.fromkeys(carried_index(layout)))
+        single = single and len(layout.substreams) == 1
+        single = single and all(len(layout.slots[i].index) == 1 for i in _carried(layout))
+    return tuple(order), single
 
 
 def _seedable(layout: ConnectionLayout) -> bool:

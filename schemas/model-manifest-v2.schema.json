@@ -141,11 +141,23 @@
               },
               "integer": {
                 "type": "boolean"
+              },
+              "values_from": {
+                "enum": [
+                  "reactants"
+                ],
+                "description": "ADR 0065 Amendment 9-2: a component parameter; its instance value names a component whose coefficient in the instance's one reaction is negative. Structural, not manipulable, dimensionless, without `values`, `min` or `max`, and only with `reactions: {multiplicity: 1}` (validation rules)."
               }
             }
           },
           "manipulable": {
             "type": "boolean"
+          },
+          "index": {
+            "enum": [
+              "carried"
+            ],
+            "description": "ADR 0065 Amendment 9-3: one quantity per carried amount of the unit's material connections; the instance value is a map by component id, the ids `<U>~p[<name>][<c>]`. Not structural, not manipulable, on a unit with a material port (validation rules)."
           }
         },
         "if": {
@@ -164,6 +176,27 @@
         }
       },
       "description": "Every parameter is required in the instance (R-924). A manipulable parameter is never structural."
+    },
+    "reactions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "multiplicity"
+      ],
+      "properties": {
+        "multiplicity": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "const": "many"
+            }
+          ]
+        }
+      },
+      "description": "ADR 0065 Amendment 9-1: the unit takes its reactions from the reaction sets its instance's `references` name; declared iff an internal variable or a row has `index: reaction` (a validation rule)."
     },
     "internal_variables": {
       "type": "array",
