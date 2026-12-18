@@ -4699,3 +4699,7 @@ it. P1 code complete; next PERF-6.
   per §5/R1, DG3 only i10/i20/i35, W1 by the unchanged rule, manifest; doc_pages and the M02/M04 tests green (36).
   Spot-check deferred to the fix round's acceptance: the new tests must fail at 9ffba832. Fix brief
   `docs/briefs/LINE07-X09-FIX.md` (opus-engineer).
+- 2026-12-18 ~01:05Z: card `ofs-line07-x17-routing` signed A 00:59:55Z; orchestrator VERIFIED (key 032ee0a5ae620a90)
+  on the card's own A action text. Launched X17-FIX part 2 (opus-engineer, fresh; `docs/briefs/LINE07-X17-FIX2.md`) on
+  wp/X17 dc6b5284, beside X09-FIX: both on the merge path to 0.7 (two agents, budget rule). `executed` is written when
+  FIX2 is judged. ofs-line07-prisma-r1 still open.
