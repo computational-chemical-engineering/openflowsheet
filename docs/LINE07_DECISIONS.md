@@ -4859,3 +4859,15 @@ it. P1 code complete; next PERF-6.
   wall-clock budget asserted on a shared runner. Action: rerun the failed leg once (no check relaxed). Design question
   for X11's owner (batched, not blocking): should the registered 2 s budget be asserted on CI legs or only on the
   reference host (`ref-x86-64`), or as CPU time? Until ruled, the bound stays 2.0 s.
+- 2026-12-18: **PRISMA-mergemain PASS** (opus-engineer, about 224k tokens; wp/PRISMA dc835141 merge of ccaee322, e61e4f4b
+  docs anchors). 17 conflicts: text unioned (main first), derived regenerated (catalogue efbf4d1e, registry 41226551,
+  matrix); HARVEST_SIZE (135, 1365, 194) as predicted (orchestrator checked); c_18 = main's eff1f10a, PrISMa c_19 D_19
+  9724cb2a. Compiler bf5e58a7 / 23b7d596 -> 65cca388; count pilot vs ccaee322, 43 samples: x, checks, outcomes, Newton
+  counters equal; 102 digest/wall fields differ as allowed; 1 counter `boundary_calls.store` (F1 warm-discard, timing
+  attribution, already differed on wp/PRISMA before the merge) = FINDING PRISMA-MM-F1, not a STOP (not x, value,
+  check, reason or outcome). PRISMA_MOVED F1 fbcc545b, F5D a49b3065. Tests: prisma 119, f5 665/13 xf, f6 633/1 xf,
+  t07 2357, t08 147, surface + x06 79, F0 PASS, ruff clean, codehealth 905.00 -> 898.90.
+- DECISION LINE07-PRISMA-push-order: wp/PRISMA is not pushed yet. X09's CI (rerun of macOS) is about 2 h from its
+  merge; pushing PrISMa now would test a head that must merge main (X09) again before its own merge, costing a second
+  four-leg run. Default: after X09 lands on main, one small merge of main into wp/PRISMA (X09's code), then push, CI,
+  merge. Alternative: push now for early failure detection. Reversible by: pushing wp/PRISMA at any time.

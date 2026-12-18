@@ -79,8 +79,8 @@ with F8), one per package at its widening end.
 **Budget rule (the user via hub, 12-17 23:00Z; memory reset-at-150k-strict):** reset at each milestone and by ~150k
 context; launch only critical-path agents, one at a time unless two are both on the critical path.
 
-Running at this write (12-18 06:30Z): **W3-WO2b** (opus-engineer, wp/W3, brief docs/briefs/LINE07-W3-WO2b.md) and
-**PRISMA-mergemain** (opus-engineer, wp/PRISMA, brief docs/briefs/LINE07-PRISMA-mergemain.md). Judge each on its brief.
+Running at this write (12-18 06:30Z): **W3-WO2b** (opus-engineer, wp/W3, brief docs/briefs/LINE07-W3-WO2b.md) .
+**PRISMA-mergemain PASS** (wp/PRISMA e61e4f4b; not pushed, DECISION LINE07-PRISMA-push-order). Judge WO2b on its brief.
 - **X09 CI 50218078758** at wp/X09 4f1c0048: macOS red on X11's 2 s timing test only (FINDING LINE07-X09-CI-1); a
   background shell waits for Windows, reruns the failed legs once, and reports. Green after the rerun: merge wp/X09 into
   main (merge commit, standing approval), then on main F0, whole-tree ruff + format, `scripts/registry_builtin.py
