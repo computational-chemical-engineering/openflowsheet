@@ -86,14 +86,7 @@ step 1b PASS, items (1), (2) PASS; mutation (ii) caught at stream 7 only, FINDIN
 W3-S2-F1, DECISION W3-WO3b-3, W3-WO3b-1, -2 (codehealth +4.0 in v2_compiled_run.py). W3 card batch adds Q-S2-1..3
 and §20.6 texts (default U-2 (a)). At W3's merge of main re-take the stale perf2 pin (Finding W3-WO3b-F1).
 Then W3-WO6 (the case), WO7 (run, ledger), close-out, reviewer, card, merge main, push, CI, merge.
-**PrISMa CI 50335781544** at wp/PRISMA 65e3326d (PRISMA-CI-3: CI 50299518602 failed only the compiler pin, moved by
-CI-2's annotation edit of material/model.py; pins re-taken with count-pilot evidence, `docs/PRISMA_DECISIONS.md`
-"PRISMA-CI-3 identity"; F0 PASS; mypy 524 clean). (12-18 18:00Z still in_progress; a background watcher shell from the previous context prints the conclusion when the run completes: that notice is this run.) After a reset, check `gh run view 50335781544 --json
-status,conclusion,jobs` (poll <= 300 s). Green on four legs: merge wp/PRISMA into
-main (merge commit, standing approval), then on main F0, whole-tree ruff + format, `scripts/registry_builtin.py
---check`, f1 tests, `tests/test_x04_display_core.py`; push main with
-`git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`; remove the prisma
-worktree (PrISMa WO4/A21 waits for the user's Zenodo approval). Red: failing lines only, Opus fix.
+**PrISMa DONE: merged into main 624743ba, main pushed 0f1da2ed (12-18 20:20Z)**; F0 PASS, lint clean; prisma worktree removed, branch wp/PRISMA kept for WO4/A21 (waits for the user's Zenodo approval). wp/W3 merges main (now with PrISMa) before its push.
 - Done today: W3-WO3b steps 0, 0b PASS (cd573657, a4c96cd6), W3-WO3c PASS (3e41fe8c), W3-R5 PASS (ca4675d8, §18), W3-F1 PASS (6c910e65, §19).
 - W3 card batch additions: R5 erratum line, Q-R5-1, Q-R5-2; F1's Am. 6 item + decision-1 correction + Am. 9 erratum
   line (rows 0/0b), Q-F1-1..3. Reviewer batch addition: DECISION W3-WO3c-3 (A11 test edited outside the brief).
