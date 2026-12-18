@@ -1596,3 +1596,47 @@ Commits 51bbe087 (unit, registry), 89dbd5a3 (coverage, E-F6-9 generator), f7f77e
   against held 0 at 1500 K on a lone top root, branch 0 against 2, at 101325 and 1e6 Pa; in f5 e.g. 200 K against
   1000 K). G2 pairs those ends as one slot by (model, stored root); the probe does not show whether a G2 pass then
   changes an answer (every test passes), only that the pairing crosses a branch. `phase_check` 641: 0 events.
+
+## W3-WO3a (the βP state point; ADR 0065 Am. 9 row 3; Opus; brief `docs/briefs/LINE07-W3-WO3a.md`), 2026-12-18
+
+- **STOP W3-WO3a-S1 (ADR premise contradicted by the code; scientific ambiguity "which phase β names" and "the β = 0/1
+  edge"). No `src/` change made.** The brief's premise "the flash layer already has PBETA" holds on a `split` face at a β
+  the bracket reaches and on a `single` face at C_active = 1; it does not hold at any of the three acceptance points.
+  Measured at 7be63753 with `flash_face` directly (probes in the session scratchpad, not committed):
+  - (1) the sheet method (`tests/f6/sheet_method.fresh()`, face `('VAPOR', 'LIQUID')`, `split`), pure B, 1e5 Pa:
+    PBETA `phase="VAPOR"` β = 0.25 -> `FlashRefusedError construct_unavailable(flash_face:PBETA:set_change,
+    design-lane)` (F5-W2c2-3/-F3: an interior β at C_active = 1 is a set change at one T, which the bracket cannot
+    enter; X09's saturation route `_pure` is `single`-face only, ADR 0064 64-o). β = 0 and β = 1 give 360.0 K. The
+    `vapour_like` token is refused there too.
+  - (2) `cubic.pr-v1` on the W3 records (face `('FLUID',)`, `single`): stream 12, β = 0, 1215900 Pa and stream 7, β =
+    1, 2634450 Pa: `phase="FLUID"` -> `FlashError the spec is outside the box (240.0, 800.0): r = 1.0, 1.0` (every slot
+    is FLUID, so β ≡ 1); `phase="vapour_like"` -> `construct_unavailable(flash_face:PBETA:vapour_like, design-lane)`
+    (DECISION X09-WO2-1 builds a character's β at C_active = 1 only); `phase="VAPOR"` -> `FlashError ... no spec of
+    this face`. So acceptance (2), (3), (4) have no point to evaluate, and (1) none either.
+  - The numerics underneath do exist. `solve_set(..., "PBETA", β, incipient=seed)` with the roots given by hand:
+    stream 12, bulk FLUID root 0 holding z, incipient FLUID root 2 seeded W = z, T0 360 K: T = 366.7224269750448 K
+    (rel. error 0.0 vs VCM.A7), 6 iterations, W_VC 0.936698 (reference `stream12_incipient_y_VC` 0.93669828...).
+    Stream 7, bulk root 2, incipient root 0: seeded W = z at 430 K it returns the trivial solution (T0 unchanged, 1
+    iteration); seeded W = (0, 0, 0.8, 0.15, 0.05) at 428 K: T = 428.83926215174364 K (rel. 1.3e-16 vs
+    `saturation_K.Tdew_z7_26atm`), 4 iterations. Sheet pure B from two slots (VAPOR 0.3, LIQUID 0.7) at 359 K,
+    `model="VAPOR"`: T = 360.0 K, n_V = 0.25, 4 iterations.
+  - **What is missing (design lane):** (a) on a `single` face at C_active > 1, which slots β counts (by the closure's
+    character? by held root/branch?), how `_spec_bracket` evaluates β over the TP flash on that basis, which root and
+    seed the incipient slot is born on (the dew point's trivial solution above shows a seed rule is needed), and the
+    stability judgement of the result; (b) on a `split` face, an interior β at C_active = 1 (the set-change collapse,
+    F5-W2c2-F3); (c) at the material layer, what an opened βP point reports at β = 0/1 for the incipient phase: it is
+    out of the signature (`FaceFlash.incipient`), so its per-phase `h`, `n` are inactive +0.0 with +0.0 rows (Q5.R7),
+    yet `implicit_rows` gives its amount a β column ±n W_i (DECISION F5-W2c2-2), which the X-form row's Jacobian in
+    x[vapor_fraction] would miss (the term h_inc · ±n W). Whether that one-sided column is reported is the edge question.
+  - **Choices I would make, for the ruling:** (a) β on a `single` face counts the slots whose closure character is
+    `vapour_like` (as X09-WO2-1 at C_active = 1 and the W3-R1-3 tests' "vapour = larger v"), the incipient vapour born
+    on the top density branch (root 2) and the incipient liquid on root 0, seeded by Wilson K at the boundary bracket's
+    T; (b) at C_active = 1 on a `split` face, a two-slot `solve_set` from the two sides of the collapsed bracket (as
+    probed); (c) the material layer maps `vapor_fraction` to `phase="VAPOR"` on a `split` face and `"vapour_like"` on a
+    `single` one, and reports the incipient slot's β column in the point's per-phase rows (the one-sided derivative
+    into the two-phase side), so the X-form row's β column is right at the boundary. None of these is built.
+  - **Not done:** `material/model.py` `SPECS` {beta, P}, `_XP_SPECS["vapor_fraction"]` and the refusal removal, the
+    heater-mode test changes, `tests/w3/test_w3s1_beta_point.py`. The refusal stays pinned by
+    `tests/f6/test_std_heater_modes.py` (A4 refusal + strict xfail), `tests/f6/test_specifications.py:316` and
+    `tests/w3/test_row5_hr.py:533`; all three change once the point exists (each pins the refusal this WO removes).
+    No gate run: no code changed; this entry is docs only.
