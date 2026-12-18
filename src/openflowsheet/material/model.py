@@ -72,6 +72,7 @@ from functools import wraps
 from typing import TYPE_CHECKING, Any, Final, Literal, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 from openflowsheet.canonical import normalize_zero
 from openflowsheet.compile.spec import DomainError
@@ -1588,7 +1589,7 @@ def _saturated(tm_min: float | None, inputs: Sequence[float], count: int) -> boo
 
 def _chained(
     partials: Partials,
-    held: Sequence[bool],
+    held: Sequence[bool] | NDArray[np.bool_],
     d_n: Sequence[Sequence[float]],
     d_t: Sequence[float],
     is_p: int,
@@ -1603,7 +1604,7 @@ def _chained(
     ]
 
 
-def _held_terms(held: Sequence[bool], y_n: Sequence[float]) -> list[int]:
+def _held_terms(held: Sequence[bool] | NDArray[np.bool_], y_n: Sequence[float]) -> list[int]:
     """The components whose partial enters a slot's output row: every one except a component
     outside the slot's support whose partial is NaN (an adsorbed method's fluid fields over its
     sorbent, `isotherm._widen`); the slot holds none of it, so its amount row is zero and the term
