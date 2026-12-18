@@ -10,9 +10,12 @@ fields, a delegating method's factory) and the committed table `benchmarks/f6/co
 which it compares against (X10G.C4 at the base). It refuses to emit when a claim the registration
 makes about these numbers stops being true (the `_claim` calls).
 
-Projected rows: W3's two units (registration W3 section 2.1, 2.2) are not registered at the base;
-their declared facts (section 5 of X10G) are written here and their rows are predicted, marked
-`projected`. The proposed payload field `max_components` (section 3, MP-2) is derived here from a
+Projected rows: W3's two units (registration W3 section 2.1, 2.2) are registered since W3-WO2b and
+W3-WO3b, but the base is the registry minus them; their declared facts (section 5 of X10G) are
+written here and their rows are predicted, marked `projected`. The committed table may differ from
+the projection by the move rule (X10G section 6; W3 rulings section 21): a projected `built` row
+that is `limitation` with exactly one limitations entry; `counts.committed` and `moved` say
+which. The proposed payload field `max_components` (section 3, MP-2) is derived here from a
 delegating method's composition rule (`record`, `identity`: exactly one record).
 """
 
@@ -26,9 +29,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(__file__).with_suffix(".json")
 TABLE = ROOT / "benchmarks" / "f6" / "coverage-matrix.json"
+LIMITATIONS = ROOT / "benchmarks" / "f6" / "coverage-limitations.yaml"
 FORMAT = "openflowsheet-x10g-reference-v1"
 CLASSES = ("built", "not_meaningful", "limitation", "built_as", "internal")
 #: The phases a D16 named feed state needs the method to model (FLUID models both).
@@ -179,9 +185,10 @@ def build() -> dict[str, Any]:
     registry = _registry()
     units, methods = _facts(registry)
     counterpart = {m["delegates_to"]: m["id"] for m in methods if m["delegates_to"]}
-    base_units = sorted(units, key=lambda u: u["id"])
+    projected_ids = {u["id"] for u in PROJECTED_UNITS}
+    base_units = sorted((u for u in units if u["id"] not in projected_ids), key=lambda u: u["id"])
     all_units = sorted(
-        [*units, *({**u, "projected": True} for u in PROJECTED_UNITS)], key=lambda u: u["id"]
+        [*base_units, *({**u, "projected": True} for u in PROJECTED_UNITS)], key=lambda u: u["id"]
     )
     rows = []
     for unit in all_units:
@@ -245,7 +252,10 @@ def build() -> dict[str, Any]:
     # X10G.C4 at the base: the rule agrees with the committed admission table on every row.
     table = json.loads(TABLE.read_text(encoding="utf-8"))["rows"]
     committed = {(r["unit"], r["method"], r["definition"]): r for r in table}
-    _claim(len(committed) == len(base), "the committed table has the base's rows")
+    _claim(
+        {(r["unit"], r["method"], r["definition"]) for r in rows} == set(committed),
+        "the committed triples are exactly the 156 of the 0.7.0 set",
+    )
     for r in base:
         got = committed[(r["unit"], r["method"], r["definition"])]
         refusal = got["refusal"] or {}
@@ -257,6 +267,35 @@ def build() -> dict[str, Any]:
         )
         if r["admitted"]:
             _claim(got["case"]["status"] == "VERIFIED", f"VERIFIED at {r['unit']}/{r['method']}")
+    # X10G section 6's move rule (W3 rulings section 21): a projected row is committed as
+    # projected, or projected `built` and committed `limitation` with one limitations entry.
+    entries = yaml.safe_load(LIMITATIONS.read_text(encoding="utf-8"))["limitations"]
+    moved, committed_counts = [], {c: 0 for c in CLASSES}
+    for r in rows:
+        got = committed[(r["unit"], r["method"], r["definition"])]
+        committed_counts[got["class"]] += 1
+        if got["class"] == r["class"]:
+            continue
+        capability = (got["refusal"] or {}).get("params", {}).get("capability")
+        key = (r["method"], capability)
+        matched = [e for e in entries if (e["method"], e["capability"]) == key]
+        _claim(
+            r["projected"] and r["class"] == "built" and got["class"] == "limitation",
+            f"move rule: {r['unit']}/{r['method']} {r['class']} -> {got['class']}",
+        )
+        _claim(len(matched) == 1, f"one limitations entry for {r['method']}/{capability}")
+        moved.append({"unit": r["unit"], "method": r["method"], "capability": capability})
+    m = len(moved)
+    projected_counts = counts(at_070)
+    _claim(
+        committed_counts
+        == {
+            **projected_counts,
+            "built": projected_counts["built"] - m,
+            "limitation": projected_counts["limitation"] + m,
+        },
+        f"committed counts {committed_counts} = projection - {m} built + {m} limitation",
+    )
     # Section 5.3: the coverage reactions conserve mass; W, H, HO admit none with |nu| <= 6.
     reactions = {}
     for method_id, (nu, path) in REACTIONS.items():
@@ -282,7 +321,12 @@ def build() -> dict[str, Any]:
     return {
         "format": FORMAT,
         "authority": "docs/derivations/X10G-registration.md",
-        "counts": {"base": counts(base), "at_0_7_0": counts(at_070)},
+        "counts": {
+            "base": counts(base),
+            "at_0_7_0": counts(at_070),
+            "committed": committed_counts,
+        },
+        "moved": sorted(moved, key=lambda x: (x["unit"], x["method"])),
         "facts": {"units": all_units, "methods": methods},
         "reactions": reactions,
         "w_h_ho_min_relative_imbalance": best,
