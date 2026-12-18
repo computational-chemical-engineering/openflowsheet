@@ -9,13 +9,15 @@ params}`: the value of the source its (item, family) routes to, evaluated at the
 state (T, P and its mole fractions in provider order, `stream_table._Listed`), or that source's
 typed refusal (registration §7).
 
-**Routing** (DECISION X17-WO4-2). A revision declares no `sources` (ADR 0063 D5's method set has
-none on a v1 or a v2 revision yet), so the table routes as `methods.compose.route_items` does
-for `SOURCES` with `ASSIGN`: μ and λ to S-CP at every family it serves (reference correlations for
-the pure streams registration decision 1 names; a mixture phase is refused
-`transport_mixture_unsupported`, never given a poorer number), Đ to S-KG (VAPOR, FLUID); an
-(item, family) no source serves is the cell `property_not_provided(<provider>, <item>@<FAMILY>)`
-(DECISION X17-WO3-1).
+**Routing** (ADR 0068 X17-A3; card `ofs-line07-x17-routing` A, X17 review ruling 3). A revision
+declares no `sources` (ADR 0063 D5's method set has none on a v1 or a v2 revision yet), so the
+table's own default applies, not D3's `compose.route_items`: μ and λ of a phase with one
+component present (S-CP's rule, DECISION X17-WO3-3) to S-CP, of any other VAPOR or FLUID phase to
+S-KG; Đ to S-KG (VAPOR, FLUID). A LIQUID mixture stays with S-CP, which refuses it
+`transport_mixture_unsupported` (DECISION X17-FIX-6). There is no fallback: a source's refusal is
+the cell (a pure fluid CoolProp does not know is `transport_component_unsupported`, never S-KG's
+number). An (item, family) no source serves is the cell `property_not_provided(<provider>,
+<item>@<FAMILY>)` (DECISION X17-WO3-1).
 
 **Inputs.** The components' v2 records are the legacy importer's records of the revision's
 record source (ADR 0061 D12; `records.importers.legacy.available_bytes`); S-KG's
@@ -43,7 +45,7 @@ from openflowsheet.messages import audit
 from openflowsheet.methods.transport import coolprop, kinetic_gas
 from openflowsheet.methods.transport.results import Refusal, Served
 
-__all__ = ["ASSIGN", "ITEMS", "KINDS", "PARAMETER_SET", "SOURCES", "TransportCells", "routes"]
+__all__ = ["ITEMS", "KINDS", "PARAMETER_SET", "SOURCES", "TransportCells", "route", "routes"]
 
 #: The `vocab-v2` items of the object, in its member order.
 ITEMS: Final = ("mu", "lambda", "D_ms")
@@ -55,34 +57,29 @@ KINDS: Final[Mapping[str, tuple[str, str]]] = {
 }
 #: The add-on sources, in stack order (registration decision 1).
 SOURCES: Final = (coolprop.SOURCE_ID, kinetic_gas.SOURCE_ID)
-#: DECISION X17-WO4-2: μ and λ to S-CP wherever both sources serve them (bare keys, X17-WO3-6).
-ASSIGN: Final[Mapping[str, str]] = {"mu": coolprop.SOURCE_ID, "lambda": coolprop.SOURCE_ID}
 #: The shipped parameter set S-KG reads (registration decision 3).
 PARAMETER_SET: Final = "benchmarks/x17/x17-transport-v1.json"
-_SERVED: Final[Mapping[str, tuple[tuple[str, ...], tuple[str, ...]]]] = {
-    coolprop.SOURCE_ID: (coolprop.ITEMS, coolprop.PHASES),
-    kinetic_gas.SOURCE_ID: (kinetic_gas.ITEMS, kinetic_gas.PHASES),
-}
 _FAMILIES: Final = ("VAPOR", "LIQUID", "FLUID", "SOLID")
 
 type Cell = dict[str, Any]
 
 
-def routes() -> dict[str, str | None]:
-    """`<item>@<FAMILY>` -> the source it routes to, `None` where no source serves it: D3's rule
-    (`compose.route_items`) over `SOURCES` with `ASSIGN`, the specific key first."""
-    return {f"{item}@{family}": _route(item, family) for item in ITEMS for family in _FAMILIES}
+def routes(present: int) -> dict[str, str | None]:
+    """`<item>@<FAMILY>` -> `route(item, family, present)` for every item and family."""
+    return {
+        f"{item}@{family}": route(item, family, present) for item in ITEMS for family in _FAMILIES
+    }
 
 
-def _route(item: str, family: str) -> str | None:
-    serving = [s for s in SOURCES if item in _SERVED[s][0] and family in _SERVED[s][1]]
-    bare = ASSIGN.get(item)
-    chosen = ASSIGN.get(f"{item}@{family}") or (bare if bare in serving else None)
-    if chosen is not None:
-        return chosen
-    if len(serving) > 1:
-        raise AssertionError(f"ASSIGN leaves {item}@{family} in conflict: {serving}")
-    return serving[0] if serving else None
+def route(item: str, family: str, present: int) -> str | None:
+    """The source `item` of a `family` phase with `present` components of nonzero fraction routes
+    to, `None` where no source serves it: the table's default (module docstring, Routing)."""
+    gas = family in kinetic_gas.PHASES
+    if item == "D_ms":
+        return kinetic_gas.SOURCE_ID if gas else None
+    if gas and present != 1:
+        return kinetic_gas.SOURCE_ID
+    return coolprop.SOURCE_ID if family in coolprop.PHASES else None
 
 
 def _refused(code: str, params: Mapping[str, Any]) -> Cell:
@@ -127,7 +124,7 @@ class TransportCells:
         temperature = np.array([state[0]], dtype=np.float64)
         pressure = np.array([state[1]], dtype=np.float64)
         evaluated: dict[str, dict[str, Served] | Cell] = {}
-        routed = routes()
+        routed = routes(int(np.count_nonzero(fractions)))
         cells: dict[str, Any] = {}
         for item in ITEMS:
             source = routed[f"{item}@{family}"]

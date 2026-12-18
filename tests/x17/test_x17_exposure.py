@@ -21,13 +21,11 @@ from openflowsheet import resources
 from openflowsheet.application import stream_table, stream_table_format, stream_transport
 from openflowsheet.application.cli import main
 from openflowsheet.canonical import document_sha256
-from openflowsheet.methods.compose import route_items
 from openflowsheet.methods.transport import coolprop, kinetic_gas
 from openflowsheet.methods.transport.coolprop import CoolPropTransport
 from openflowsheet.methods.transport.kinetic_gas import KineticGas
 from openflowsheet.models.revision_flowsheet import lowered_document, parse_revision
 from openflowsheet.records.importers import legacy
-from openflowsheet.registry import default_registry
 from openflowsheet.schema_check import schema_errors
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
@@ -158,7 +156,6 @@ def test_e1_a_multicomponent_vapour_is_the_cores_evaluation_bitwise(
             kinetic_gas.parameters_from_records(pairs, cells.parameter_sets)
         ),
     }
-    routed = stream_transport.routes()
     valued = []
     for stream, phase in _phases(document):
         family = phase["id"]["family"]
@@ -166,6 +163,10 @@ def test_e1_a_multicomponent_vapour_is_the_cores_evaluation_bitwise(
         n = [amounts[ident] for ident in provider]
         total = sum(n)
         y = np.array([[value / total for value in n]])
+        routed = stream_transport.routes(int(np.count_nonzero(y)))
+        # S1, S2: five-component vapours (S-KG); S3: the flash liquid, NH3 alone (S-CP)
+        scp_or_skg = coolprop.SOURCE_ID if family == "LIQUID" else kinetic_gas.SOURCE_ID
+        assert routed[f"mu@{family}"] == routed[f"lambda@{family}"] == scp_or_skg
         t, p = np.array([stream["T"]]), np.array([stream["P"]])
         found = {name: source.evaluate(family, t, p, y) for name, source in sources.items()}
         got = phase["transport"]
@@ -190,6 +191,12 @@ def test_e1_a_multicomponent_vapour_is_the_cores_evaluation_bitwise(
             assert cell["value"].hex() == want["value"].hex()
             valued.append((stream["id"], a, b))
     assert len(valued) == 20  # S1 (feed, 673.15 K) and S2 (flash vapour, 240 K), ten pairs each
+    served = [
+        (phase["transport"][i]["source"], phase["id"]["family"])
+        for _, phase in _phases(document)
+        for i in ("mu", "lambda")
+    ]
+    assert served == [(kinetic_gas.SOURCE_ID, "VAPOR")] * 4 + [(coolprop.SOURCE_ID, "LIQUID")] * 2
 
 
 def test_e2_without_transport_the_document_is_mains_byte_for_byte(bundle: Path) -> None:
@@ -223,21 +230,53 @@ def test_e3_reading_transport_moves_no_state_certificate_or_bundle_byte(bundle: 
         assert document[member] == plain[member]
 
 
-def test_the_routing_is_compose_route_items_with_the_stack_and_assignment() -> None:
-    """DECISION X17-WO4-2: `routes()` is D3's routing of `SOURCES` with `ASSIGN`, as
-    `compose.route_items` gives it for a split method (VAPOR, LIQUID)."""
-    registry = default_registry()
-    method = registry.resolve("property_method", "composed.pr-c1-v1")
-    sources = [registry.resolve("property_source", s) for s in stream_transport.SOURCES]
-    routed = route_items(method, sources, dict(stream_transport.ASSIGN))
-    mine = stream_transport.routes()
-    for item in stream_transport.ITEMS:
-        for family in ("VAPOR", "LIQUID"):
-            key = f"{item}@{family}"
-            assert mine[key] == (routed[key] if isinstance(routed[key], str) else None), key
-    assert mine["mu@VAPOR"] == mine["lambda@LIQUID"] == coolprop.SOURCE_ID
-    assert mine["D_ms@VAPOR"] == mine["D_ms@FLUID"] == kinetic_gas.SOURCE_ID
-    assert mine["D_ms@LIQUID"] is None and mine["mu@SOLID"] is None
+def test_the_routing_is_the_tables_default_of_adr_0068_x17_a3() -> None:
+    """Card `ofs-line07-x17-routing` A (ADR 0068 X17-A3): μ and λ of a one-component phase to
+    S-CP, of any other VAPOR or FLUID phase to S-KG; Đ to S-KG; a LIQUID mixture stays with S-CP
+    (DECISION X17-FIX-6); SOLID and Đ of a LIQUID are served by no source."""
+    scp, skg = coolprop.SOURCE_ID, kinetic_gas.SOURCE_ID
+    pure, mixture = stream_transport.routes(1), stream_transport.routes(3)
+    for item in ("mu", "lambda"):
+        for family in ("VAPOR", "LIQUID", "FLUID"):
+            assert pure[f"{item}@{family}"] == scp, (item, family)
+        assert mixture[f"{item}@VAPOR"] == mixture[f"{item}@FLUID"] == skg
+        assert mixture[f"{item}@LIQUID"] == scp
+        assert pure[f"{item}@SOLID"] is None and mixture[f"{item}@SOLID"] is None
+    for routed in (pure, mixture):
+        assert routed["D_ms@VAPOR"] == routed["D_ms@FLUID"] == skg
+        assert routed["D_ms@LIQUID"] is None and routed["D_ms@SOLID"] is None
+
+
+def test_a_pure_and_a_mixed_vapour_name_their_sources_with_no_fallback() -> None:
+    """Card A, cell by cell: a pure N2 vapour is S-CP's, an N2-O2 vapour S-KG's (μ, λ and Đ), and
+    a pure fluid CoolProp does not know (N2's record with no CAS match, S-KG's parameters still
+    matched by InChIKey) is S-CP's `transport_component_unsupported`, never S-KG's number."""
+    cells = stream_transport.cells_for(
+        "benchmarks/l01/components.yaml", "pr", ("N2", "O2"), ("O2", "N2")
+    )
+    state = (300.0, 101325.0)
+    pure = cells.object("VAPOR", state, (1.0, 0.0))
+    assert pure["mu"]["source"] == pure["lambda"]["source"] == coolprop.SOURCE_ID
+    assert pure["mu"]["value"] > 0.0 and pure["lambda"]["value"] > 0.0
+    mixed = cells.object("VAPOR", state, (0.79, 0.21))
+    for item in ("mu", "lambda"):
+        assert mixed[item]["source"] == kinetic_gas.SOURCE_ID and mixed[item]["value"] > 0.0
+    ((pair),) = mixed["D_ms"]
+    assert pair["source"] == kinetic_gas.SOURCE_ID
+    unknown = copy.deepcopy(dict(cells.records["N2"]))
+    unknown["identifiers"]["cas"] = "0000-00-0"
+    nameless = stream_transport.TransportCells(
+        "pr", ("X", "O2"), ("X", "O2"), {**cells.records, "X": unknown}, cells.parameter_sets
+    )
+    alone = nameless.object("VAPOR", state, (1.0, 0.0))
+    for item in ("mu", "lambda"):
+        assert alone[item] == {
+            "refused": "transport_component_unsupported",
+            "params": {"source": coolprop.SOURCE_ID, "component": "X"},
+        }
+    with_o2 = nameless.object("VAPOR", state, (0.79, 0.21))
+    assert with_o2["mu"] == {**mixed["mu"]} and with_o2["lambda"] == {**mixed["lambda"]}
+    assert with_o2["D_ms"] == [{**pair, "pair": ["X", "O2"]}]
 
 
 def test_an_unserved_item_and_a_mixture_are_typed_cells() -> None:

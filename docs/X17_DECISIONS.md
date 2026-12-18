@@ -369,3 +369,22 @@ catalogue), 589ec6fe and 09e4ef56 (S2).
   mypy on the four touched files: clean but `tests/x17/test_x17_exposure.py:34` import-untyped `corpus_identity`, as at
   883ab7bb. `codehealth diff --base main`: 18 touched files, debt 67.20 -> 67.30, the X17-WO4-6 rise only (neither
   `stream_transport.py` nor `kinetic_gas.py` rises).
+
+## X17-FIX part 2 (M2 routing per card `ofs-line07-x17-routing` A; ruling 5; brief `docs/briefs/LINE07-X17-FIX2.md`)
+
+Card A signed 2026-12-18T00:59:55Z (VERIFIED by the orchestrator). ADR text in 5f5272eb: ADR 0068 X17-A3 gains the
+card's sentence verbatim; ADR 0019 Amendment 20's tool-list sentence is replaced by ruling 5's text verbatim
+(registration decision 4's "(one input schema)", the same omission, is not in the card's action and is left).
+
+- **DECISION X17-FIX-6 (M2, the table's default routing).** `stream_transport.route(item, family, present)`, with
+  `present` the count of nonzero mole fractions of the phase (S-CP's own one-component rule, X17-WO3-3): Đ -> S-KG at
+  VAPOR, FLUID, else no source; μ, λ of a VAPOR or FLUID phase with `present != 1` -> S-KG; otherwise S-CP at the
+  families it serves (VAPOR, LIQUID, FLUID), SOLID no source. No fallback on a refusal: a pure fluid with no CoolProp
+  CAS match is S-CP's `transport_component_unsupported` (tested with S-KG parameters available for it). The card's
+  sentence is silent on a LIQUID mixture; read as the reviewer's "LIQUID and Đ stay as they are": it stays with S-CP
+  and is refused `transport_mixture_unsupported` (no LIQUID cell changes). Alternative: `property_not_provided` for
+  it. `ASSIGN`, `_SERVED` and the test holding `_route` equal to `compose.route_items` are removed (review N3: the
+  rule is the table's own documented default, not D3's). Reversible by: `route()`.
+- Cells moved (output only, no pinned digest): every μ, λ of a multi-component VAPOR or FLUID phase, from S-CP's
+  `transport_mixture_unsupported` to S-KG's value or refusal. `registry_sha256` 43a889ee held (no descriptor hashes
+  `stream_transport.py`); not in `COMPILER_MODULES`, so the compiler digest does not move.
