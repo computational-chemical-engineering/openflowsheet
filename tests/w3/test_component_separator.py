@@ -54,6 +54,7 @@ from test_w3_pr_states import (  # noqa: E402
     revision,
 )
 
+from openflowsheet.application import v2_compiled_run as route  # noqa: E402
 from openflowsheet.application.v2_compiled_run import (  # noqa: E402
     V2CompiledRun,
     V2RunRefusedError,
@@ -61,6 +62,7 @@ from openflowsheet.application.v2_compiled_run import (  # noqa: E402
 )
 from openflowsheet.orchestrator.compiled_policy import F6_COMPILED_V1  # noqa: E402
 from openflowsheet.registry import Coded  # noqa: E402
+from openflowsheet.revision_v2 import parse  # noqa: E402
 from openflowsheet.std import component_separator  # noqa: E402
 
 MODEL: Final = component_separator.MODEL_ID
@@ -143,6 +145,47 @@ def separator_revision(
 
 def _run(document: Mapping[str, Any]) -> V2CompiledRun:
     return run_v2_compiled(document, stack(), F6_COMPILED_V1)
+
+
+# -- (1) the rows at the registered doubles ----------------------------------------------------
+
+
+def _registered_state(name: str) -> dict[str, float]:
+    """Each connection's amounts and P at the registered doubles."""
+    state = {}
+    for s in CASES[name][:3]:
+        row = STREAMS[s]
+        state.update({f"S{s}@mixed~n[{c}]": float(row["n_mol_s"][c]) for c in IDS})
+        state[f"S{s}~P"] = float(row["P_Pa"])
+    return state
+
+
+def _rows(name: str) -> tuple[dict[str, Any], dict[str, float]]:
+    """The separator's rows (by id, the instance prefix removed) as the route builds them, and
+    its parameter values."""
+    parsed = parse(separator_revision(name))
+    material = route._material(parsed, stack(), route.energy_scales(F6_COMPILED_V1.as_document()))
+    topology = route._topology(parsed, material)
+    (unit,) = [u for u in topology.units if u.binding.instance == name]
+    decl = unit.model.declare(unit.binding)
+    contribution = unit.model.contribute(decl, unit.wiring, None, "steady")
+    rows = {r.equation.equation_id.removeprefix(f"{name}."): r for r in contribution.rows}
+    return rows, dict(contribution.parameters)
+
+
+@pytest.mark.parametrize("name", list(CASES))
+def test_1_the_rows_at_the_registered_doubles(name: str) -> None:
+    """Row 5 item (1): every `sep_top`, `sep_bot` and `sep_p_*` residual exactly 0.0 at the
+    registered doubles (ξ ∈ {0, 1})."""
+    rows, parameters = _rows(name)
+    x = _registered_state(name)
+    checked = [
+        *(f"sep_top[{c}]" for c in IDS), *(f"sep_bot[{c}]" for c in IDS), "sep_p_top", "sep_p_bot",
+    ]  # fmt: skip
+    found = {row: float(rows[row].equation.build(x, {}, parameters, None)) for row in checked}
+    print(f"\n{name} rows at the registered doubles: {found}")
+    assert list(rows) == [*checked, "sep_energy"]
+    assert all(v == 0.0 for v in found.values()), found
 
 
 # -- (2) the unit solves VERIFIED (W3S2.A2 to A4) ---------------------------------------------
