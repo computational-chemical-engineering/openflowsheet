@@ -644,3 +644,8 @@ test_perf2_reconstruct 32 passed, 8 skipped ("pack absent", as before). F0 PASS 
 61/61, M5 61/61, M6 85/85, M7 52/52, M8 105/105, M9 42/42). registry_builtin --check clean (95, 41226551);
 doc_pages --check up to date; support matrix --check 0 problems; whole-tree ruff check and ruff format --check clean
 (1665 files). Codehealth `phase/multiphase.py` debt 517.8 (e61e4f4b) and 542.8 (main) -> 542.8 merged.
+- **N-MM2-2** 10 doc anchors re-pointed after the merge (docs only): nine `CHANGELOG.md:N` in
+  `docs/roadmap/1.0-contract-draft.md` (+15, X09's section above PrISMa's; each target line checked equal to
+  e61e4f4b's; main's own copies were 16 stale, X09 did not move them) and `docs/derivations/X09-registration.md:45`
+  `multiphase.py:1627` -> `:1691` (codehealth drift; same line text). Codehealth `diff --base main --head HEAD`
+  at the merge: "DIFF PASS ... 15 touched files, debt 930.00 -> 923.90, 0 failure(s)"; no file's debt rose.
