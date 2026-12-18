@@ -82,6 +82,8 @@ context; launch only critical-path agents, one at a time unless two are both on 
 Running at this write (12-18 ~00:00Z):
 - **X09-FIX** (opus-engineer, brief `docs/briefs/LINE07-X09-FIX.md`, on wp/X09 from 9ffba832): the reviewer's M1
   (out-of-box saturation exit), S1, S2, notes, one re-pin, manifest re-take. Review: 1 must-fix (LINE07_DECISIONS 00:15Z).
+- **X17-FIX2** (opus-engineer, brief `docs/briefs/LINE07-X17-FIX2.md`, wp/X17 from dc6b5284): M2 routing per card
+  `ofs-line07-x17-routing` A (VERIFIED 01:05Z; write `executed` when FIX2 is judged).
 - **X11 CI 50185692528** at wp/X11 6a995129 (orchestrator poll shell; if lost: `gh run view 50185692528`, poll
   <= 300 s). The first run 50159229878 at c5a28525 went red on 3 tests (fixed in 6a995129; LINE07_DECISIONS 23:50Z).
 
@@ -92,9 +94,7 @@ Order (judge each report on its brief's acceptance; spot-check one number; log i
 2. **X09**: WO1-WO5, WO7 PASS (W1 selected, v4 registered; card x09-n7 executed). After WO6: X09 reviewer (brief to
    write: X09-WO2-1 beta naming, X09-WO7-6 v4 timeout_s 7560 vs 2000-3000 s, §8 trigger, manifest), fix round, merge
    main into wp/X09 (regenerate digests, never hand-merge), CI, merge.
-3. **X17**: WO1-WO5 and FIX part 1 PASS (wp/X17 dc6b5284). Part 2 (M2 routing + ADR 0068 X17-A3 sentence + ADR 0019
-   Am. 20 corrected text, brief `docs/briefs/LINE07-X17-FIX.md` part 2) waits on card `ofs-line07-x17-routing`
-   (A/B/C; rec A). On VERIFIED: launch part 2 fresh (opus), then merge main, CI, merge.
+3. **X17**: WO1-WO5 and FIX part 1 PASS (wp/X17 dc6b5284). Part 2 running (card A VERIFIED); then merge main (c_18 -> c_19 after X11), CI, merge.
 4. **PrISMa**: WO1 PASS (b2467c1e); R1 rulings §14 (f801185b); WO3b PASS (6332eb02); card `ofs-line07-prisma-r1` (rec A) gates
    the merge. Then WO2 (opus: composition wiring rule 0 + flash with sorbent at PH, A9-A15, A20), reviewer (WO1-F1 A3
    margin), WO5 docs/evidence; WO4 waits for the user's Zenodo approval.
@@ -106,7 +106,7 @@ Order (judge each report on its brief's acceptance; spot-check one number; log i
 Every brief for code names the code-health rule and the pre-push lint rule (whole-tree `ruff check .` and
 `ruff format --check .`, DECISION LINE07-PUSH-LINT-1).
 
-Cards open at hub: `ofs-line07-x17-routing` (rec A), `ofs-line07-prisma-r1` (rec A). Executed today: x09-n7,
+Cards open at hub: `ofs-line07-prisma-r1` (rec A). x17-routing signed A (executed pending FIX2). Executed today: x09-n7,
 x11-desc-human, codehealth (executed at CH07 merge). Waiting for the user: PrISMa WO4's Zenodo approval. Parked to 0.8:
 K0e, K1, F5 start flash, batch interface, ADR 0080 D7.9 question.
 
