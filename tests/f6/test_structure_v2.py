@@ -197,6 +197,8 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: applies sheet C3's refusal; `docs/STAB1_DECISIONS.md` "STAB1F").
 #: -> 93fb7943 (X09-WO2: `phase/multiphase.py`'s saturation route at C_active = 1, registration §4;
 #: `docs/X09_DECISIONS.md` X09-WO2-6).
+#: -> 0c8e9186 (X09-FIX: the X09 review's M1, S1, S2 and Q2 edit `phase/multiphase.py`; the route's
+#: answers in the box unchanged; `docs/X09_DECISIONS.md` X09-FIX-6).
 #: 45b1e19e: after the RR fix round (codex RR-REV-1 narrows the flat-first pass and
 #: hardens `_rr_kkt` in `phase/multiphase.py`; old
 #: 0f86f837f4e06d1463a5a9f1c513532e0762bfc54c7ed89de7a3468a4f070578 at 4772d340, RR1b, itself from
@@ -207,7 +209,7 @@ def test_f5_an_edit_to_the_point_solve_moves_the_compiler_hash(tmp_path: Path) -
 #: (PERF-5b-4). An intentional change needs the reviewed old and new digest, the reason and the
 #: affected identity evidence; never refresh this pin automatically. This file is outside every
 #: hashed module.
-COMPILER_SHA256_PIN = "93fb79437ba8a4bf9b90f199ac005ff17ba6453f57b8b311864c34023417affc"
+COMPILER_SHA256_PIN = "0c8e9186d5124aa4febe3a6e0adcf1c5449d99efd0a862f96452815e2092ec93"
 
 
 def test_the_compiler_digest_is_pinned() -> None:

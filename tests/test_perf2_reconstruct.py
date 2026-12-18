@@ -396,11 +396,14 @@ STAB1F_MOVED: Final = {
 #: `COMPILER_MODULES` file): `model_version` follows `compiler_sha256` (b85bace6 -> 93fb7943),
 #: nothing else; F1's bundle artifacts and F5D's certificate document compared field by field
 #: against 00ee594c (only `/model_version` differs), `x` unchanged (`docs/X09_DECISIONS.md`
-#: X09-WO2-6).
+#: X09-WO2-6). Re-taken by X09-FIX (the review's fix round edits `phase/multiphase.py` again):
+#: 93fb7943 -> 0c8e9186, F1 97ddf10f -> 8e3d6af0, F5D 667c4287 -> 0a68b70d; against 9ffba832
+#: only `/model_version` differs (and F5D's `structure` source digest), `x` unchanged
+#: (X09-FIX-6).
 X09_MOVED: Final = {
-    "F1-cold-1": "97ddf10fd68727d2d3721b89f40640b44d824c49586ac44633f41eba6b6e7bba",
-    "F1-replay-1": "97ddf10fd68727d2d3721b89f40640b44d824c49586ac44633f41eba6b6e7bba",
-    "F5D-cold-1": "667c4287525694b1af76d796b6ab978c4ab4fa385bb777d54c99d1ba7b865ec9",
+    "F1-cold-1": "8e3d6af0d191059093bba71788db2da95412fcfa6a3fb0cbedfa8ffcb05d32b9",
+    "F1-replay-1": "8e3d6af0d191059093bba71788db2da95412fcfa6a3fb0cbedfa8ffcb05d32b9",
+    "F5D-cold-1": "0a68b70d2fb9d9aeac6f524edc9c61ed7cc76d6bc7ac4ea5e9141d75a55e66c3",
 }
 STAB1_X_MOVED: Final = {
     "F5D-cold-1": "8922763883478629fef94c015b1e561db6154538b5fcd73dadccb2cb6e7ae745",
