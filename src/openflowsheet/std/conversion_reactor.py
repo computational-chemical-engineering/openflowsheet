@@ -42,7 +42,6 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any, Final
 
-from openflowsheet.material.layout import ConnectionLayout
 from openflowsheet.std import (
     VERSION,
     Stream,
@@ -175,9 +174,11 @@ DESCRIPTOR: Final = descriptor(
 )
 
 
-def _components(connection: ConnectionLayout) -> tuple[str, ...]:
-    """The connection's carried components in its carried order (the binding's carried index of a
-    one-substream connection, as `BoundConnection.carried` renders it)."""
+def _components(connection: Any) -> tuple[str, ...]:
+    """The carried components of `connection` (a `material.layout.ConnectionLayout`, read by its
+    members: the repo-layers rule keeps the import out of `std.*` units) in its carried order: the
+    binding's carried index of a one-substream connection, as `BoundConnection.carried` renders
+    it."""
     (substream,) = connection.substreams
     return tuple(
         "][".join(str(part) for part in connection.slots[i].index) for i in substream.carried
@@ -299,7 +300,7 @@ class ConversionReactor:
         return ReseedValue((_enthalpy_in(intos, values) + values[duty]) / out.mass_flow(values))
 
 
-def _inlet_amounts(inlets: Sequence[ConnectionLayout]) -> dict[str, tuple[str, ...]]:
+def _inlet_amounts(inlets: Sequence[Any]) -> dict[str, tuple[str, ...]]:
     """Component -> its amount variable on each inlet connection that carries it, in connection
     order."""
     found: dict[str, list[str]] = {}
