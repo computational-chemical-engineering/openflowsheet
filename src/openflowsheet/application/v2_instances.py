@@ -14,6 +14,7 @@
 - `carried_refusals`: a carried-indexed parameter's map against the unit's carried index (9-3).
 - `bound_reactions`: `UnitBinding.reactions` (9-1) in a given component order.
 - `reaction_terms`: `verify.v2_certificate.UnitTerms.reactions` (9-5), ν from the revision.
+- `reaction_heat_notices`: 9-6's `reaction_heat_datum(<instance>, <component>)` evidence notices.
 
 A coefficient is ADR 0062 D11's `[p, q]`, the rational p / q (q >= 1, p != 0); its sign is p's.
 """
@@ -24,7 +25,9 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Final
 
 from openflowsheet.material.vid import VariableId
+from openflowsheet.methods.convention import ELEMENTAL
 from openflowsheet.registry.tokens import Coded
+from openflowsheet.thermo.conventions import is_reaction_consistent
 from openflowsheet.units_v2.types import BoundReaction
 
 __all__ = [
@@ -33,6 +36,7 @@ __all__ = [
     "carried_refusals",
     "indexed",
     "key_admitted",
+    "reaction_heat_notices",
     "reaction_terms",
     "referenced_reactions",
     "references_refusals",
@@ -190,3 +194,33 @@ def reaction_terms(
         )
         for reaction in reactions
     )
+
+
+def _formation_datum(record: Mapping[str, Any], convention: str) -> bool:
+    """9-6: whether a component's enthalpy carries a formation datum on `convention`: on
+    `ELEMENTAL-ref-v1` its record has a `formation` entry in its anchor phase (ADR 0063 D4 step
+    4's Δf h°, not Q2.R4's datum 0); on a native convention, the convention is in ADR 0011 D2's
+    reaction-consistent set."""
+    if convention != ELEMENTAL:
+        return is_reaction_consistent(convention)
+    anchor = record.get("anchor_phase")
+    return any(entry["phase"] == anchor for entry in record.get("formation") or ())
+
+
+def reaction_heat_notices(
+    document: Mapping[str, Any], records: Mapping[str, Mapping[str, Any]], convention: str
+) -> tuple[Coded, ...]:
+    """9-6: `reaction_heat_datum(<instance>, <c>)` for each instance with reactions and each
+    component c with a coefficient in one of them, once per pair (instance order, then first
+    appearance), unless c's enthalpy carries a formation datum on the run's `convention`;
+    `records` are the locked records by component id. Evidence, not verification: the writer
+    (`run.evidence.run_evidence`) sorts them with D6's other notices."""
+    found: dict[tuple[str, str], Coded] = {}
+    for instance in document["instances"]:
+        for reaction in referenced_reactions(document, instance):
+            for c in reaction["stoichiometry"]:
+                if (instance["id"], c) in found or _formation_datum(records[c], convention):
+                    continue
+                params = {"instance": instance["id"], "component": c}
+                found[instance["id"], c] = Coded("reaction_heat_datum", params)
+    return tuple(found.values())

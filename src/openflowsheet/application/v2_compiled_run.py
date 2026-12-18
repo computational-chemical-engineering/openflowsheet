@@ -111,6 +111,7 @@ from openflowsheet.application.v2_instances import (
     carried_refusals,
     indexed,
     key_admitted,
+    reaction_heat_notices,
     reaction_terms,
     referenced_reactions,
     references_refusals,
@@ -1760,6 +1761,9 @@ class V2CompiledRun:
     evidence: V2Evidence
     #: The data lock document, whose SHA is `data_lock_sha256` (the bundle v2 writes it).
     data_lock: Mapping[str, Any]
+    #: ADR 0065 Amendment 9-6: the evidence notices of the revision's reactions on the locked
+    #: records (`reaction_heat_notices`), for `run.evidence.run_evidence`; never certified.
+    notices: tuple[Coded, ...] = ()
 
     @property
     def certificate(self) -> Any:
@@ -1942,8 +1946,22 @@ def run_v2_compiled(
         "solution-certificate.json": certified.certificate.as_document(),
         "solution-state.json": state,
     }
+    records = {
+        c: material.lock.record(sha)
+        for substream in material.substreams
+        for c, sha in material.lock.components(substream)
+    }
+    convention = solver[1].describe_method().convention
     return V2CompiledRun(
-        result, problem, certified, state, lock_sha, artifacts, evidence, material.lock.document
+        result,
+        problem,
+        certified,
+        state,
+        lock_sha,
+        artifacts,
+        evidence,
+        material.lock.document,
+        reaction_heat_notices(parsed.document, records, convention),
     )
 
 

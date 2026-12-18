@@ -324,6 +324,28 @@ The element balance of reaction cracking was not checked, because component NBP_
   Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#reaction_element_unchecked
 ```
 
+<a id="reaction_heat_datum"></a>
+
+## `reaction_heat_datum`: A reacting component's enthalpy has no formation datum
+
+**Kind:** Notice: not a failure.
+
+- **Summary:** Component &lt;component&gt; reacts in &lt;instance&gt;, but its enthalpy carries no heat of formation on the run's convention, so a heat of reaction cannot be read from the run's duties.
+- **Why:** On the elemental convention a component's enthalpy includes its heat of formation only when its record gives one in its anchor phase; without it the enthalpy takes a datum of zero there. On a method's own convention only some conventions are consistent across reactions. The energy balances still hold as computed, and flows and temperatures that do not depend on a reaction's heat are unaffected; what is not supported is reading a duty of the reacting unit as a heat of reaction. No verification verdict or identity changes.
+- **Do:** Nothing is needed if the reacting unit's duty is not used. To make it a heat of reaction, give the component's record a formation entry in its anchor phase, or use a convention that is consistent across reactions.
+- **Parameters:** `instance` (text), `component` (text)
+
+Example:
+
+```text
+Component EDC reacts in R-100, but its enthalpy carries no heat of formation on the run's convention, so a heat of reaction cannot be read from the run's duties.
+  Why:     On the elemental convention a component's enthalpy includes its heat of formation only when its record gives one in its anchor phase; without it the enthalpy takes a datum of zero there. On a method's own convention only some conventions are consistent across reactions. The energy balances still hold as computed, and flows and temperatures that do not depend on a reaction's heat are unaffected; what is not supported is reading a duty of the reacting unit as a heat of reaction. No verification verdict or identity changes.
+  Do:      Nothing is needed if the reacting unit's duty is not used. To make it a heat of reaction, give the component's record a formation entry in its anchor phase, or use a convention that is consistent across reactions.
+  Kind:    Notice: not a failure.
+  Code:    reaction_heat_datum (openflowsheet explain reaction_heat_datum)
+  Docs:    https://computational-chemical-engineering.github.io/openflowsheet/messages/notices/#reaction_heat_datum
+```
+
 <a id="root_absent"></a>
 
 ## `root_absent`: A phase's density root does not exist at a state

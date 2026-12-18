@@ -172,3 +172,20 @@ entries:
     action: "Nothing is needed; the phase's amount is below the flash's resolution. If the trace phase matters, increase the amount of the component it is rich in."
     examples:
       - params: {point: "decanter#heavy", slot: FLUID.2, trial: "near_pure[H]", tm: "-8.2e+22", amount: "8.1e-17"}
+  # ADR 0065 Amendment 9-6 (ADR 0067 D6; DECISION W3-S1-3): a reacting component whose enthalpy has
+  # no formation datum on the run's convention (evidence, not verification). Emitter:
+  # `application/v2_instances.py` (`reaction_heat_notices`), written by `run/evidence.py`.
+  - code: reaction_heat_datum
+    family: notice
+    kind: notice
+    complete: true
+    title: A reacting component's enthalpy has no formation datum
+    args: [instance, component]
+    params:
+      instance: {type: text, label: unit}
+      component: {type: text, label: component}
+    summary: "Component {component!raw} reacts in {instance!raw}, but its enthalpy carries no heat of formation on the run's convention, so a heat of reaction cannot be read from the run's duties."
+    why: "On the elemental convention a component's enthalpy includes its heat of formation only when its record gives one in its anchor phase; without it the enthalpy takes a datum of zero there. On a method's own convention only some conventions are consistent across reactions. The energy balances still hold as computed, and flows and temperatures that do not depend on a reaction's heat are unaffected; what is not supported is reading a duty of the reacting unit as a heat of reaction. No verification verdict or identity changes."
+    action: "Nothing is needed if the reacting unit's duty is not used. To make it a heat of reaction, give the component's record a formation entry in its anchor phase, or use a convention that is consistent across reactions."
+    examples:
+      - params: {instance: R-100, component: EDC}
